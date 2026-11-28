@@ -543,6 +543,7 @@ export function buildGameTree(g, host) {
   }), 'the MOT at Hollis Motors (tp to motbay to park, tp me to mot for the clipboard)');
   const village = group(() => ({
     now: text(() => g.villageHost.describe(), 'the village down the lane: its limit, what was last bought and the fuel prices'),
+    sound: text(() => g.villageHost.describeSound(), 'how far into Nether Thornby\'s sound you are and how loud each part of it is where you stand (#1027)'),
     stayed: text(() => `${g.pubVisit.stayed.toFixed(0)} s at the pub with both girls (they say goodbye after ${g.pubParams.pubStay} s)`, 'how long you and the girls have been at the pub'),
     pub: flag(() => false, (v) => v && g.villageHost.debugGoTo('pub'), 'set to true: put you on foot in the pub car park'),
     shop: flag(() => false, (v) => v && g.villageHost.debugGoTo('shop'), 'set to true: put you on foot outside the shop'),
