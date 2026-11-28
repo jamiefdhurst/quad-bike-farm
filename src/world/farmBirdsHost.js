@@ -1,8 +1,8 @@
 // The farm's birds in the running game (#124): the dawn chorus from the hedges and their trees round you, rooks going over at dusk, and the
-// barn's swallows on a warm day and bats as the light goes (#1246), someone else's tractor working a far field and an aeroplane over (#1247), from the schedule in world/farmBirds.js, played through the wildlife's panner (audio/farmBirdsAudio.js); and the debug side's pheasant flush, the
+// barn's swallows on a warm day and bats as the light goes (#1246), the owls and a vixen's scream at night (#1248), someone else's tractor working a far field and an aeroplane over (#1247), from the schedule in world/farmBirds.js, played through the wildlife's panner (audio/farmBirdsAudio.js); and the debug side's pheasant flush, the
 // pheasant being a farm bird too (world/wildlife.js has its rules, game.js its notice for the girls).
 
-import { FarmBirds, BarnBirds, birdsDue, barnBirdsDue, songSpots, DEFAULT_FARM_BIRD_PARAMS, FARM_BIRD_PARAM_RANGES } from './farmBirds.js';
+import { FarmBirds, BarnBirds, NightBirds, birdsDue, barnBirdsDue, nightDue, nightNotice, songSpots, DEFAULT_FARM_BIRD_PARAMS, FARM_BIRD_PARAM_RANGES } from './farmBirds.js';
 import { FarSounds, farSoundsDue, farmBox, DEFAULT_FAR_SOUND_PARAMS, FAR_SOUND_PARAM_RANGES } from './farmBirds.js';
 import { OUTLINE_PLAN, fromPlan } from './layoutNew.js';
 import { FarmBirdsAudio } from '../audio/farmBirdsAudio.js';
@@ -21,6 +21,12 @@ export class FarmBirdsHost {
     const trees = [...(L.hill?.hedgeOaks ?? []), ...(L.fieldLandmarks ?? []).flatMap((l) => l.trees ?? [])];
     this.birds = new FarmBirds({ spots: songSpots(f.hedges, f.inGap, trees), params: this.params, random: createRandom(game.seed ^ 0xb12d5) });
     this.barn = new BarnBirds({ layout: L, params: this.params, random: createRandom(game.seed ^ 0xba7b1) });
+    this.night = new NightBirds({
+      trees: trees.map(([x, z]) => ({ x, z })),
+      hedgeSpots: songSpots(f.hedges, f.inGap),
+      params: this.params,
+      random: createRandom(game.seed ^ 0x0e1f0),
+    });
     this.audio = new FarmBirdsAudio(game.wildlifeAudio, this.params);
     this.farParams = { ...DEFAULT_FAR_SOUND_PARAMS };
     registerTuning('Far sounds', this.farParams, FAR_SOUND_PARAM_RANGES);
@@ -38,6 +44,13 @@ export class FarmBirdsHost {
     // The barn's by the day's warmest, so a warm day has its swallows from mid-morning however cool the morning was.
     const barnDue = barnBirdsDue(g.daylight.hour, g.daylight.p, { month: g.date.month, rain: g.weather.rain, warmest: g.weather.peak }, this.params.swallowWarm);
     for (const e of this.barn.update(dt, barnDue, { x: cam.x, z: cam.z })) this.audio.play(e, groundAt);
+    const night = nightDue(g.daylight.hour, g.daylight.p, { rain: g.weather.rain });
+    for (const e of this.night.update(dt, night, { x: cam.x, z: cam.z })) {
+      this.audio.play(e, groundAt);
+      // A vixen's scream is a notice where she is, which NOTICE_REACTIONS turns into a flinch for a girl near enough.
+      const n = nightNotice(e, this.params.foxVolume, groundAt);
+      if (n) g.notice(n.kind, n.at, n.opts);
+    }
     const farDue = farSoundsDue(g.daylight.hour, g.daylight.p, { rain: g.weather.rain, snow: g.weather.snow });
     for (const e of this.far.update(dt, farDue, { x: cam.x, z: cam.z })) this.farAudio.play(e, groundAt);
     this.farAudio.update();
@@ -55,15 +68,16 @@ export class FarmBirdsHost {
 
   /**
    * The debug panel's and console's: start the dawn chorus round you ('chorus'), send rooks over ('rooks'), or start swallows ('swallows') or bats
-   * ('bats') round the barn for a minute and a half, whatever the hour. False for anything else.
+   * ('bats') round the barn for a minute and a half, owls calling round you for as long ('owls'), or a vixen screaming from a hedge near you ('fox'),
+   * whatever the hour. False for anything else.
    */
-  force(kind) {
-    return this.birds.force(kind) || this.barn.force(kind);
+  force(kind, near) {
+    return this.birds.force(kind) || this.barn.force(kind) || this.night.force(kind, near);
   }
 
   /** What is due and how many are singing, for the panel and the console. */
   describe() {
-    return `${this.birds.describe()}; ${this.barn.describe()}`;
+    return `${this.birds.describe()}; ${this.barn.describe()}; ${this.night.describe()}`;
   }
 
   /** The debug panel's and console's flush: the pheasant nearest you bursts out as if you had walked up to it. */

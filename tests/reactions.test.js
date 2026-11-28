@@ -3,6 +3,7 @@ import { REACTIONS, NOTICE_REACTIONS, reactionTo, reactionWeight, mayInterrupt }
 import { NOTICE_KINDS } from '../src/npc/attention.js';
 import { DEFAULT_COMPANION_PARAMS as P } from '../src/npc/companionParams.js';
 import { CHARACTERS } from '../src/npc/characters.js';
+import { nightNotice } from '../src/world/farmBirds.js';
 
 const n = (kind, o = {}) => ({ kind, x: 0, y: 1, z: 5, strength: 1, ...o });
 const ctx = (o = {}) => ({ distance: 3, own: false, can: () => true, current: null, ...o });
@@ -39,6 +40,29 @@ describe('which notices make her react', () => {
     const bump = { ...jumpy, reactStartleChance: 0.4 };
     expect(reactionTo(n('pheasant'), ctx({ distance: 3 }), bump, () => 0.6)).toBe(null);
     expect(reactionTo(n('pheasant'), ctx({ distance: 3, dark: 1 }), bump, () => 0.6)?.type).toBe('flinch');
+  });
+
+  it('jumps at a vixen screaming in a hedge near her, whichever girl she is, and not at one beyond its range (#1248)', () => {
+    const rule = NOTICE_REACTIONS.fox;
+    for (const ch of CHARACTERS) {
+      const p = { ...P, ...ch.params };
+      expect(reactionTo(n('fox'), ctx({ distance: rule.within - 5, dark: 1 }), p, never)?.type, ch.id).toBe('flinch'); // every time, not by chance
+      const beyond = rule.within * (1 + (p.reactDarkRange ?? 0)) + 5; // past it even with the dark's longer reach
+      expect(reactionTo(n('fox'), ctx({ distance: beyond, dark: 1 }), p, always), ch.id).toBe(null);
+    }
+    expect(reactionTo(n('fox'), ctx({ distance: rule.within + 5 }), P, always)).toBe(null);
+    expect(reactionTo(n('fox', { strength: 0.2 }), ctx({ distance: 10 }), P, always)).toBe(null); // turned right down in the tuning, she barely hears it
+  });
+
+  it('gets the notice the farm\'s night sends for a scream, and none for the owls (#1248)', () => {
+    const scream = { kind: 'fox', x: 40, z: 0, screams: [{ at: 0, len: 1 }], len: 1 };
+    const sent = nightNotice(scream, 1, () => 2);
+    expect(sent).toEqual({ kind: 'fox', at: { x: 40, y: 2.4, z: 0 }, opts: { key: 'fox', strength: 1 } });
+    const notice = { kind: sent.kind, ...sent.at, ...sent.opts };
+    expect(reactionTo(notice, ctx({ distance: 40 }), P, never)?.type).toBe('flinch');
+    expect(reactionTo(notice, ctx({ distance: 200, dark: 1 }), P, always)).toBe(null);
+    expect(nightNotice(scream, 0, () => 2)).toBe(null);
+    expect(nightNotice({ kind: 'owls', hoot: { x: 0, z: 0 }, answer: { x: 20, z: 0, at: 6 }, len: 7 }, 1, () => 2)).toBe(null);
   });
 
   it("the dark doesn't make her cover her ears or cheer any more", () => {
