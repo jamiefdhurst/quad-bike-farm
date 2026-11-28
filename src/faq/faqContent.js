@@ -1550,7 +1550,7 @@ export const FAQ_SECTIONS = [
       {
         q: 'Where do the girls drive when they go off on a quad?',
         a: `Mostly somewhere. More often than not a girl driving a quad on her own picks a place on the farm, such as the drive, the muck heap, the
-          trough, the end of the road, the foot of the hill or a field, goes there by the gateways, stops for a moment and drives back. The rest of the time
+          foot of the hill, the moor gate, the jump or the track, goes there by the gateways, stops for a moment and drives back. The rest of the time
           she potters about in loops near where she started.`,
       },
       {
