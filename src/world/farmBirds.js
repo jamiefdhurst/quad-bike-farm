@@ -397,6 +397,7 @@ export const FAR_SOUND_PARAM_RANGES = {
 export const TRACTOR_FROM = 7; // the hour by the clock a neighbour's tractor starts work, until sunset
 export const TRACTOR_REACH = [300, 800]; // metres beyond the farm's edge it works
 export const TRACTOR_SPELL = [180, 420]; // seconds a spell of work lasts
+export const TRACTOR_EAST_FROM = 480; // metres beyond the lane at the least to the east, past the neighbour's land, the village and the A-road
 export const TRACTOR_SIDES = ['north', 'south', 'east']; // the far fields: rising fields north and south, the valley floor east (the moor is west)
 export const PLANE_CROSS = 30; // seconds an aeroplane takes to cross the sky
 const DRY = 0.05; // rain or snow under this is dry enough to work
@@ -415,9 +416,8 @@ export function farmBox(points) {
 
 /** Which far sounds can come at `hour`: `tractor` (1 or 0) from `TRACTOR_FROM` to `sunset` in dry weather (rain and snow under 5%), `plane` always. */
 export function farSoundsDue(hour, { sunset }, { rain = 0, snow = 0 } = {}) {
-  const h = hour % 24;
-  const dry = rain < DRY && snow < DRY;
-  return { tractor: dry && h >= TRACTOR_FROM && h < sunset ? 1 : 0, plane: 1 };
+  const dry = rain < DRY && snow < DRY; // `hour` past 24 is the same night going on (daylight.js), so no tractor till the next game
+  return { tractor: dry && hour >= TRACTOR_FROM && hour < sunset ? 1 : 0, plane: 1 };
 }
 
 /**
@@ -440,7 +440,7 @@ export function tractorCurve(spell, t) {
 /** How loud the aeroplane is `k` (0..1) of the way across: faint at the ends, loudest just past the middle, as the sound lags the plane. */
 export function planeLoud(k) {
   if (k <= 0 || k >= 1) return 0;
-  return Math.sin(Math.PI * k ** 0.9) ** 1.5;
+  return Math.sin(Math.PI * k ** 1.1) ** 1.5;
 }
 
 export class FarSounds {
@@ -470,7 +470,7 @@ export class FarSounds {
     const { random, box } = this;
     const r = (a, b) => a + random() * (b - a);
     const side = TRACTOR_SIDES[Math.floor(random() * TRACTOR_SIDES.length)];
-    const out = r(...TRACTOR_REACH);
+    const out = side === 'east' ? r(TRACTOR_EAST_FROM, TRACTOR_REACH[1]) : r(...TRACTOR_REACH);
     const x = side === 'east' ? box.maxX + out : r(box.minX, box.maxX);
     const z = side === 'north' ? box.minZ - out : side === 'south' ? box.maxZ + out : r(box.minZ, box.maxZ);
     const len = r(...TRACTOR_SPELL);

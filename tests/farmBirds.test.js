@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { farSoundsDue, FarSounds, tractorCurve, planeLoud, farmBox, DEFAULT_FAR_SOUND_PARAMS, FAR_SOUND_PARAM_RANGES, TRACTOR_FROM, TRACTOR_SPELL, TRACTOR_SIDES, PLANE_CROSS } from '../src/world/farmBirds.js';
+import { farSoundsDue, FarSounds, tractorCurve, planeLoud, farmBox, DEFAULT_FAR_SOUND_PARAMS, FAR_SOUND_PARAM_RANGES, TRACTOR_FROM, TRACTOR_SPELL, TRACTOR_SIDES, TRACTOR_EAST_FROM, PLANE_CROSS } from '../src/world/farmBirds.js';
 import { birdsDue, chorusSeason, ODD_SONG, ODD_SONG_UNTIL, songSpots, FarmBirds, SINGERS, DEFAULT_FARM_BIRD_PARAMS, FARM_BIRD_PARAM_RANGES, barnBirdsDue, BarnBirds, BARN_HEARD, MAX_SWALLOWS, MAX_BATS } from '../src/world/farmBirds.js';
 import { barnShape, barnFrame } from '../src/world/barn.js';
 import { createRandom } from '../src/core/random.js';
@@ -307,7 +307,7 @@ describe('what is heard from beyond the farm', () => {
     expect(farSoundsDue(12, sun, dry).tractor).toBe(1);
     expect(farSoundsDue(sun.sunset - 0.1, sun, dry).tractor).toBe(1);
     for (const hour of [6.9, sun.sunset, 22, 2, 24 + 3]) expect(farSoundsDue(hour, sun, dry).tractor).toBe(0);
-    expect(farSoundsDue(24 + 8, sun, dry).tractor).toBe(1); // the next morning, the clock gone past midnight
+    expect(farSoundsDue(24 + 8, sun, dry).tractor).toBe(0); // past 24 is the same night going on: it never comes round to morning
     expect(farSoundsDue(12, sun, { rain: 0.3 }).tractor).toBe(0);
     expect(farSoundsDue(12, sun, { snow: 0.2 }).tractor).toBe(0);
     expect(farSoundsDue(12, sun, { rain: 0.02 }).tractor).toBe(1); // a spit of rain doesn't stop work
@@ -347,6 +347,7 @@ describe('what is heard from beyond the farm', () => {
     expect(planeLoud(0.5)).toBeGreaterThan(0.9);
     expect(planeLoud(0.1)).toBeLessThan(0.4);
     expect(planeLoud(0.9)).toBeLessThan(0.4);
+    expect(planeLoud(0.55)).toBeGreaterThan(planeLoud(0.45)); // loudest just past the middle, the sound lagging the plane
   });
 
   it('puts the far tractor 300 to 800 m beyond the farm\'s edge, north, south or east, working runs and headland turns for a spell of minutes', () => {
@@ -359,6 +360,7 @@ describe('what is heard from beyond the farm', () => {
       expect(beyond).toBeGreaterThanOrEqual(300);
       expect(beyond).toBeLessThanOrEqual(800);
       expect(s.x).toBeGreaterThanOrEqual(box.minX); // never west, over the moor
+      if (s.side === 'east') expect(s.x - box.maxX).toBeGreaterThanOrEqual(TRACTOR_EAST_FROM); // past the village and the A-road, not on them
       expect(s.len).toBeGreaterThanOrEqual(TRACTOR_SPELL[0]);
       expect(s.len).toBeLessThanOrEqual(TRACTOR_SPELL[1]);
       expect(s.legs.filter((l) => l.turn).length).toBeGreaterThanOrEqual(2);
