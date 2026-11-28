@@ -1,5 +1,5 @@
 // The field landmarks' shapes (#815), pure: the pond's dish in Far Field and which landmarks the game builds itself. `layout.fieldLandmarks` has every
-// field's landmark (layoutNew.js, `FIELD_LANDMARKS_PLAN`); the pieces that draw them are in landmarkProps.js.
+// field's landmark (layout.js, `FIELD_LANDMARKS_PLAN`); the pieces that draw them are in landmarkProps.js.
 
 const smoothstep = (a, b, x) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));

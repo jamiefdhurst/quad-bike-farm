@@ -1,5 +1,5 @@
 // The field landmarks (#815): one thing in each field that is its own and can be seen from its gate. Eight are built here from `layout.fieldLandmarks`
-// (layoutNew.js): the lone oak, the old gateposts, the dead elm, Far Field's pond and willows, the cast-iron roller, the lone ash, the alders along the
+// (layout.js): the lone oak, the old gateposts, the dead elm, Far Field's pond and willows, the cast-iron roller, the lone ash, the alders along the
 // brook and the big oaks. The line, the barn, the hut and rock and the pillar only have their place there (fieldLandmarks.js `BUILT_KINDS`).
 //
 // The kit at the top (`limb`, `grow`, `foliage`, `ivy`, `sticks`, `groundDisc`) is for any tree or worn patch the next items build: #683's veteran oak, #682's oak on the

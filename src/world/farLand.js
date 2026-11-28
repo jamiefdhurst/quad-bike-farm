@@ -4,7 +4,7 @@
 
 import { createLandform } from './landform.js';
 import { PATCH_COLORS, NEAR_GRASS, patchAt, hash2 } from './patchwork.js';
-import { PLAN_ORIGIN } from './layoutNew.js';
+import { PLAN_ORIGIN } from './layout.js';
 
 export const FAR_PARAMS = {
   reach: 3500, // m the ring runs out from the skirt's outer edge

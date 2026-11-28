@@ -1,6 +1,6 @@
 // What makes the lane one other people use (#687): the pair of cottages on its east side with their gardens and front wall, one more field
 // gateway in her hedge, a grit bin on the outside of the northern bend, and at the end of our drive a postbox on its post and a bin stand. Where each goes is
-// `layout.laneFittings` (layoutNew.js `laneFittingsLayout`); the cottages are the village's (villageBuildings.js `buildCottage`, villageKit.js) turned to face the lane.
+// `layout.laneFittings` (layout.js `laneFittingsLayout`); the cottages are the village's (villageBuildings.js `buildCottage`, villageKit.js) turned to face the lane.
 
 import * as THREE from 'three';
 import { roadNetwork } from './roads.js';

@@ -1,7 +1,7 @@
 // What the farmstead's yard and stackyard are dressed with (#817), from the kits' boxes and textures: the barn wall's hose reel, brush, shovel, bucket and twine on a
 // nail; a stack of pallets and a pile of old tyres; the gully grate; the steel gates at the yard's ways out on their stone or timber posts; the stackyard's bales, loose
 // straw and bale spike; nettles and weeds along the walls; and the gloss of standing water. Each group's parts are merged by material (a handful of draw calls) with a
-// collider for whatever you could ride into. Places are `layout.farmstead.yard` (layoutNew.js `yardKitLayout`); the painted ground is yardGround.js.
+// collider for whatever you could ride into. Places are `layout.farmstead.yard` (layout.js `yardKitLayout`); the painted ground is yardGround.js.
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
