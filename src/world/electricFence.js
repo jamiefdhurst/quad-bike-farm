@@ -26,9 +26,8 @@ export const FENCE_PARAM_RANGES = {
 };
 
 /**
- * The fence as a line across the pasture, or null if the layout has none. Written either along x at `z` from `fromX` to `toX` with its gap at x
- * `gap.at` (today's farm), or as a line from `from` to `to` ([x, z] each) with the gap `gap.at` m along it from `from` (the new farm's runs north
- * to south). Either way the energiser is at the end, on the hedge, the gap is `half` m either side of its middle where the wire is down, and
+ * The fence as a line across the pasture, or null if the layout has none. Written as a line from `from` to `to` ([x, z] each) with the gap `gap.at` m along it
+ * from `from` (the pasture's runs north to south), or along x at `z` from `fromX` to `toX` with its gap at x `gap.at`. Either way the energiser is at the end, on the hedge, the gap is `half` m either side of its middle where the wire is down, and
  * `heights` are the strands' heights. Everything below is in metres along the line from its first end.
  */
 export function createElectricFence(layout) {

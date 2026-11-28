@@ -1,5 +1,5 @@
 // The shape of the farm as questions the game asks of it: which field is this, how far to a hedge, what's ahead, the way round through the
-// gateways. The fields are polygons with hedges along their edges (fieldPlan.js has today's farm); this is what the grass field, the farm road east out of it and the stubble fields either side, the hedges between them with
+// gateways. The fields are polygons with hedges along their edges (fieldPlan.js builds them from the layout); this is what each is, the hedges between them with
 // their gateways, what the ground is (grass, stubble or tarmac) and a way round from one field to another through the gateways.
 // Through the south gate, the green lane and the hill pasture (world/hill.js) are fields too, and through the north gate, the wood (world/woods.js), and from the barley field's north hedge, the gravel pit's field (world/quarry.js).
 // Pure: built from the layout (layout.js), used by the terrain, the props, the tyres and the girls.

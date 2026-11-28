@@ -8,7 +8,7 @@ export const YARD_FADE = 14;
 /** 0..1: how much of the yard's bed to play for a listener at (x, z), `indoor` (0..1) how far inside the barn they are: 1 on the concrete, fading to 0 `YARD_FADE` m outside it. */
 export function yardHeard(layout, x, z, indoor = 0, fade = YARD_FADE) {
   const s = layout.farmstead?.slab;
-  if (!s) return 0; // today's farm has no yard of its own
+  if (!s) return 0; // (a stand-in layout with no farmstead)
   const dx = Math.max(s.minX - x, 0, x - s.maxX);
   const dz = Math.max(s.minZ - z, 0, z - s.maxZ);
   const out = Math.hypot(dx, dz);

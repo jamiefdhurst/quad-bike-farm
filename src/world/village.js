@@ -39,9 +39,8 @@ export function forecourtMarkings(garage, pumps) {
 }
 
 /**
- * The rectangles of the village's ground that carry road mud (one grid each, world.js): on today's farm the village's whole area west of the lane; on the
- * new farm, whose village is a 325 m street with a car park and a forecourt off it, the street's own bounds, the car park and the forecourt (a grid
- * over the whole 325 by 226 m of it was 294,000 cells looped every frame, almost all grass, #1031). `roads` is the road network.
+ * The rectangles of the village's ground that carry road mud (one grid each, world.js): the street's own bounds, the car park and the forecourt, as the
+ * village is a 325 m street with those off it (a grid over the whole 325 by 226 m of it was 294,000 cells looped every frame, almost all grass, #1031). `roads` is the road network.
  */
 export function villageMudBounds(layout, roads, margin) {
   const v = layout.village;

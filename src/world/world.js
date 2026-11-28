@@ -57,7 +57,7 @@ export class World {
     this.fields = timed('world · fields', () => createFields(layout));
     this.river = createRiver(layout, this.heights.brook); // the river's crossing and what zone a point is in (river.js)
     this.roads = roadNetwork(layout); // every road: world/roads.js
-    this.cattleGrid = createCattleGrid(layout); // across the road in the grass field's east gateway, or null
+    this.cattleGrid = createCattleGrid(layout); // across the drive by the lane, or null
     const moorLane = layout.moor ? this.roads.road('backLane') : null;
     this.cattleGrids = [this.cattleGrid, ...(moorLane ? moorGrids(moorLane, layout).map((g) => createLaneGrid({ id: g.id, x: g.x, z: g.z, tx: g.tx, tz: g.tz, length: MOOR_GRID_LENGTH, width: 2 * moorLane.halfWidth + 0.5, pitch: MOOR_GRID_PITCH })) : [])].filter(Boolean); // every grid a wheel can cross: the drive's and the Moor's two (#821)
     this.outbuildings = createOutbuildings(layout); // the Dutch barn, the field shed, the muck heap and the trough out east

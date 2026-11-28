@@ -94,7 +94,7 @@ export function buildCattleGrid(c) {
     deck.add(clod);
   }
 
-  // The sign: a red-bordered triangle over a plate, on a galvanised post by the verge, facing the lane. Today's farm has none: the gate across its road swings through that verge.
+  // The sign: a red-bordered triangle over a plate, on a galvanised post by the verge, facing the lane.
   const sign = new THREE.Group();
   const sx = grid.x + length / 2 + 2.2;
   const sz = grid.z - (width / 2 + 1.1);

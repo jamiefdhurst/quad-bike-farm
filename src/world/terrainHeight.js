@@ -31,8 +31,8 @@ import { landmarksOf, pondShape } from './fieldLandmarks.js';
 import { createMoor, laneEdgeAt } from './moor.js';
 
 /**
- * How far beyond its hedges the hill's ground fades into the land's lie on the new farm, metres (#945). Today's farm rises 22 m there, which holds the hill's
- * edge (15.7 m above the lie) up and lets 40 m do; the landform has no such rise, so the same fade was a 33 to 47 degree bank down to Back Lane.
+ * How far beyond its hedges the hill's ground fades into the land's lie, metres (#945). The first farm rose 22 m there, which held the hill's
+ * edge (15.7 m above the lie) up and let 40 m do; the landform has no such rise, so the same fade was a 33 to 47 degree bank down to Back Lane.
  */
 export const HILL_FADE_ON_LANDFORM = 160;
 /** How far past a pond's own radius (in its radii) the ground is eased back to the lie, so the levelled bowl has a shoulder (#946). The ground there falls about 12 degrees, so a shorter one (1.7) made 25 degree banks (#1184). */

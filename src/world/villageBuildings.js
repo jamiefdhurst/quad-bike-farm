@@ -698,7 +698,7 @@ function forecourt(ctx, w, S, b, random) {
   const fidx = [];
   for (let k = 0; k <= fcCols; k++) {
     const px = fc.minX + ((fc.maxX - fc.minX) * k) / fcCols;
-    // On today's farm the slab runs from the street's edge, tucked under it; on the new farm it has its own rectangle (its west edge meets the lane's).
+    // The slab has its own rectangle (its west edge meets the lane's), or runs from the street's edge, tucked under it, where it has none.
     const edge = S.v.garage.forecourt ? fc.minZ : S.roadAt(px, fc.minZ).at.z - S.roadAt(px, fc.minZ).at.tx * (S.roadHalfWidth - 0.4);
     for (let r = 0; r <= fcRows; r++) {
       const pz = edge + ((fc.maxZ - edge) * r) / fcRows;

@@ -1,5 +1,5 @@
 // Harrowing the field: a set of chain harrows on a carrier behind the tractor (or a quad with a rack), tines lowered with T, dragged over a
-// rectangle of the grass field in lines to comb it flat and spread the molehills. Pure logic, no Three.js: the game feeds it where the mat is
+// rectangle of its field in lines to comb it flat and spread the molehills. Pure logic, no Three.js: the game feeds it where the mat is
 // and how fast it is going, and draws what it says (world/harrowView.js, the farm map). The field is a grid of 1 m cells, each either
 // untouched or combed along the way the mat went (the two ways show as different stripes). A harrowed field stays harrowed for a few days
 // and is not on the board until then. Tested in tests/harrowing.test.js.

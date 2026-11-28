@@ -28,7 +28,7 @@ export const FIELD_WORK = {
   harrow: { key: 'harrowField', headland: false },
 };
 
-/** The field `name` in the layout's `fields`, or undefined (today's farm has none). */
+/** The field `name` in the layout's `fields`, or undefined if it has none by that name. */
 export const fieldOf = (layout, name) => layout.fields.find((f) => f.name === name);
 
 /** Metres in from a field's hedge lines a job's ground starts, so a point on the line it shares with the next field is never that field's (#1110). */
@@ -80,7 +80,7 @@ export function fieldWorkPlaces(fields, brook = null) {
   return out;
 }
 
-/** The outline the map draws round a job's place while it is on: its polygon, or its rectangle's corners where it has none (today's farm). */
+/** The outline the map draws round a job's place while it is on: its polygon, or its rectangle's corners where it has none. */
 export const placeOutline = (place) => place.poly ?? rectPolygon(place);
 
 const edgesOf = new WeakMap(); // a place's polygon edges, worked out once

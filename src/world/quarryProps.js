@@ -183,7 +183,7 @@ function takeOldPlantDraws(quarry, random) {
 /**
  * The pit's field's own fence (#685): post and wire along every boundary of kind 'fence' (all four sides of the Old Pit), open at each gateway's gap, with
  * a collider along every span so it is as solid as the hedges it replaces (`hedgeDistance` and `hedgeAhead` count the line from the plan, this is what
- * stops the quad). A set piece for `farDetail.js` (`pitFence`). Null on today's farm, which has hedges.
+ * stops the quad). A set piece for `farDetail.js` (`pitFence`). Null where the pit has no fenced side.
  */
 export function buildPitBoundary({ scene, layout, heights, fixedBox, random }) {
   const lines = layout.boundaries.map((b, index) => ({ b, index })).filter(({ b }) => b.kind === 'fence');

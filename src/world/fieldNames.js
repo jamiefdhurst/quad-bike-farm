@@ -88,7 +88,7 @@ export const usableFieldNames = keptFieldNames;
 /**
  * The layout with this farm's names in its fields' `label`s (what the map writes on each), and `dealtFieldNames` for the save to keep. The farm's
  * own seed deals them; each name an earlier save kept comes back as it was, and the fields it has none for (a save from before names, a broken
- * one, a field added since) are dealt from the seed out of the names left. A field marked `fixed` keeps the name it has. A layout of today's farm, which has no fields as data, comes back as it is.
+ * one, a field added since) are dealt from the seed out of the names left. A field marked `fixed` keeps the name it has.
  */
 export function namedLayout(layout, farmSeed, saved) {
   const dealable = layout.fields.filter((f) => !f.fixed && DEALT_KINDS.includes(f.kind));
@@ -115,5 +115,5 @@ export function fieldPhrase(key, kind, crop) {
   return { hay: 'the hay meadow', ley: 'the ley', pasture: 'the meadow', rough: 'the hill', grass: 'the home field', wood: 'the wood', yard: 'the yard', lane: 'the lane' }[kind] ?? 'the field';
 }
 
-/** One line of what each field is called on this farm, for the debug panel and the console: "Top Field (top), Long Piece (longpiece), ...". Empty on today's farm. */
+/** One line of what each field is called on this farm, for the debug panel and the console: "Top Field (top), Long Piece (longpiece), ...". */
 export const describeFieldNames = (layout) => (layout.fields ? `the fields: ${layout.fields.map((f) => `${f.label ?? f.name} (${f.name})`).join(', ')}` : '');

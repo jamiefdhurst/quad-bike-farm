@@ -1259,7 +1259,7 @@ function farmsteadAway() {
  * (the wood's south side), 38 m east of where the Run's lead-in meets it, so the lead-in bends west inside the south hedge (`leadIn`: from 12 m straight in
  * from the gate, these points to the Run's junction); Jamie chose that over moving the gateway (18 November 2026). The last four `deadwood` trunks lie in the
  * bands north and south of the Run, where the extra ground is; `trees` and `bushes` are the whole wood's, the first farm's density over its bigger field. `logYard` is the anchor of the woodpile, in the Wet Meadow just east of the gate with the south hedge at its back (the stack
- * stands against it as it stood against the grass field's north hedge).
+ * stands against it).
  */
 export const WOOD_PLAN = {
   name: 'Hollow Wood',

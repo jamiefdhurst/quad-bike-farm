@@ -10,7 +10,7 @@ export const LARK_MONTHS = [2, 6];
 
 /** 0..1: how much of the Moor's open sky to play for a listener at (x, z): 1 on the common, fading to 0 over `fade` m past the lane's edge (`moor.laneEdge`), or past its north and south ends. */
 export function moorHeard(moor, x, z, fade = MOOR_FADE) {
-  if (!moor) return 0; // today's farm has no Moor
+  if (!moor) return 0; // (a stand-in layout with no Moor)
   const b = moor.bounds;
   const east = Math.max(0, x - moor.laneEdge(z));
   const ends = Math.max(b.minZ - z, 0, z - b.maxZ);

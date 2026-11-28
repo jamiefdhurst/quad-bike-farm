@@ -85,7 +85,7 @@ export function buildProps(ctx) {
   run('buildPublicLane', () => buildPublicLane(c));
   run('buildBackLane', () => buildBackLane(c));
   run('buildPaddock', () => buildPaddock(c));
-  run('buildGardenWall', () => buildGardenWall(c)); // the new farm's garden plot and Home Ground's rail (#682); today's farm has neither
+  run('buildGardenWall', () => buildGardenWall(c)); // the garden plot and Home Ground's rail (#682)
   run('buildHomeRails', () => buildHomeRails(c));
   run('buildYardGates', () => buildYardGates(c)); // the yard's dressing on the new farm (#817): its steel gates, the barn wall's gear, the heaps and the stackyard's bales
   const yard = run('buildYardFurniture', () => buildYardFurniture(c));
@@ -115,7 +115,7 @@ export function buildProps(ctx) {
   const hillProps = ctx.fields.hill ? run('buildHill', () => buildHill(c)) : null;
   if (ctx.fields.woods) run('buildWoods', () => buildWoods(c));
   const quarrySite = ctx.fields.quarry ? run('buildQuarry', () => buildQuarry(c)) : null; // its scrub's own near and far swap (#1004)
-  run('buildFieldLandmarks', () => buildFieldLandmarks(c)); // the new farm's landmark in each field (#815); today's farm has none
+  run('buildFieldLandmarks', () => buildFieldLandmarks(c)); // the landmark in each field (#815)
   const jumpRamp = ctx.layout.jumpRamp ? run('buildJumpRamp', () => buildJumpRamp(c)) : null;
   const treeSwap = run('scatter', () => c.scatter.build(c.scene)); // every builder's oaks and bushes, the far ones swapped in beyond treeFullDistance
   return { hedgeSwaps: [hedgeSwap, hillProps?.wallSwap, neighbourLand?.hedgeSwap, backLane?.hedgeSwap, moor?.hedgeSwap, aRoad?.hedgeSwap, pitEntrance?.userData.hedgeSwap].filter(Boolean), treeSwaps: [treeSwap, quarrySite?.userData.treeSwap].filter(Boolean), barn, yardLights, vane, jumpRamp, silage, puddles, yard, pitEntrance, gates, neighbourFarm, neighbourLand, village, gateParams: c.gateParams, moor, stream: hillProps?.stream ?? null, hut: hillProps?.hut ?? null, anchors: c.anchors, later: c.later };
@@ -202,7 +202,7 @@ function buildPitLaneGate(c) {
 }
 
 /**
- * A five-bar field gate at (gate.x, z) in a hedge along x. `dir` is the way it swings back into the grass field: 1 towards -z (the south hedge), -1 towards +z.
+ * A five-bar field gate at (gate.x, z) in a hedge along x. `dir` is the way it swings back into its field: 1 towards -z (the south hedge), -1 towards +z.
  * `yaw` turns the whole gate about its middle, for a fence along z (the pit's west side): then +z in the gate's own frame points along `yaw` into the field.
  */
 function buildFiveBarGate({ scene, heights, fixedBox, gateParams }, { id, gate, z: F, dir, gap, yaw = 0 }) {
@@ -367,10 +367,7 @@ export const LANE_TARMAC_LIFT = 0.07; // m the lane's tarmac is laid above the g
 function buildPublicLane({ scene, layout, heights, fixedBox }) {
   const lane = layout.publicLane;
   if (!lane) return;
-  // Invisible walls shut the lane in on today's farm: along its near edge, you can walk through the gate onto the verge, but not out into the road; along
-  // the stretch that is open to ride (layout.publicLane.open, world/neighbourFarm.js) they leave the big gate and the neighbour's wall,
-  // and shut its far side and both ends. The new farm has none (#568, #687): its roads end at the A-road's junctions and the lane's southern line, where
-  // you are turned round (world/turnRound.js).
+  // No invisible walls (#568, #687): the roads end at the A-road's junctions and the lane's southern line, where you are turned round (world/turnRound.js).
   const net = roadNetwork(layout);
   const road = net.road('lane');
   const tarmac = new THREE.CanvasTexture(laneTexture());
