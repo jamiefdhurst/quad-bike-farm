@@ -505,12 +505,10 @@ export function buildGameTree(g, host) {
     moorGate: flag(() => !!g.trafficHost.gate('moor')?.isOpen, (v) => g.trafficHost.gate('moor')?.set(!!v), 'the moor gate in Hill Pasture\'s wall onto Back Lane: true is open (the new farm only)'),
     turnRound: text(() => g.trafficHost.turnRound.describe(), 'being turned round at the A-road\'s junctions and the lane\'s southern line: the lines, and the last time it happened'),
     turnYouRound: flag(() => false, (v) => v && g.trafficHost.turnRound.debugStart(), 'set to true: the fade to black, and you are put 25 m back up the lane from the nearest line (or 25 m east of the moor\'s stile), as if you had crossed it'),
-    kids: flag(() => false, (v) => v && g.trafficHost.debugKids(), 'set to true: the neighbours\' kids ride along the lane now (they stop at the big gate to watch if you or a girl are near it)'),
-    post: flag(() => false, (v) => v && g.trafficHost.debugVisit('post'), 'set to true: the post van comes in at the big gate'),
+    kids: flag(() => false, (v) => v && g.trafficHost.debugKids(), 'set to true: the neighbours\' kids ride along the lane now (they stop at the end of the drive to watch if you or a girl are near it)'),
+    post: flag(() => false, (v) => v && g.trafficHost.debugVisit('post'), 'set to true: the post van comes up the drive over the cattle grid'),
     neighbour: flag(() => false, (v) => v && g.trafficHost.debugVisit('neighbour'), 'set to true: a neighbour calls'),
     southGate: flag(() => g.trafficHost.gate('south').isOpen, (v) => g.trafficHost.gate('south').set(!!v), 'the south gate onto the green lane: true is open'),
-    gridGate: flag(() => !!g.trafficHost.gate('grid')?.isOpen, (v) => g.trafficHost.gate('grid') && g.trafficHost.setGridGate(!!v), 'the gate across the road by the cattle grid: true is open (today\'s farm only)'),
-    bigGate: flag(() => !!g.trafficHost.gate('road')?.isOpen, (v) => g.trafficHost.gate('road')?.set(!!v), 'the big gate in the east hedge: true is open (today\'s farm only)'),
     bypassGate: flag(() => !!g.trafficHost.gate('bypass')?.isOpen, (v) => g.trafficHost.gate('bypass')?.set(!!v), 'the field gate beside the drive\'s cattle grid: true is open (the new farm only)'),
   }), 'the public lane, the A-road, the visitors and the two gates');
   const road = group(() => ({

@@ -40,12 +40,11 @@ const RAW = {
 
   // The tarmac farm road: from just inside the grass field's east gateway, straight east along `z` to a round hardstanding (`pad`) at the far end.
   // `hedgeTo` is where the hedges either side of it stop, `verge` the grass between the tarmac and those hedges, `gaps` the open gateways in them
-  // into the stubble fields (x of each, `gapWidth` wide), north side then south. The tarmac runs on across the hardstanding to a big double
-  // gate (`gate`, `width` m across) in the farm's east hedge, closed. The cattle grid (`grid`) fills the grass field's gateway: `length` m along
-  // the road, bars `pitch` m apart, `margin` m of pit beyond the tarmac each side (world/cattleGrid.js). A steel gate shuts the whole
-  // corridor, hedge to hedge, `gateOffset` m east of the grid's middle, so it has to be opened before you can cross.
+  // into the stubble fields (x of each, `gapWidth` wide), north side then south. The cattle grid (`grid`) is `length` m along the road, bars
+  // `pitch` m apart, `margin` m of pit beyond the tarmac each side (world/cattleGrid.js). These are the old farm's numbers, which layoutNew.js
+  // replaces with the drive (#568): it runs from the lane over its cattle grid with no gate across it, so `gate` and `gateOffset` are left over.
   road: { ...FARM_ROAD, verge: 2.8, hedgeTo: 176, pad: FARM_PAD, gaps: { north: [112, 152], south: [128, 166] }, gapWidth: 6, gate: { width: 7 }, grid: { length: 3.2, pitch: 0.16, margin: 0.3, gateOffset: 2.4 } },
-  // The public lane outside the farm's east hedge, running north to south past the big gate (world/traffic.js): its middle `x`, `halfWidth`,
+  // The public lane outside the farm's east hedge, running north to south (world/traffic.js), replaced by layoutNew.js's lane: its middle `x`, `halfWidth`,
   // and the `minZ` to `maxZ` that is drawn and driven on. Vehicles go by on it and visitors turn in at the gate.
   // `open` is the stretch you can ride or walk along (z from `minZ` to `maxZ`, between the farm's hedge and an invisible wall just east of
   // the tarmac); the rest is as it was, shut off by the wall along its near edge.
@@ -53,7 +52,7 @@ const RAW = {
   // Every road (world/roads.js says what a road is and what is asked of one). Roads are drawn by world/roadMesh.js: the lane and the village street
   // are laid over the ground (`draw: 'mesh'`), the farm road is painted into it (`draw: 'ground'`) so mud, rain, frost and snow lie on it.
   roads: [
-    // The public lane, straight north to south past the farm's big gate: single carriageway with a broken white line down its middle.
+    // The public lane, straight north to south past the old farm's east hedge: single carriageway with a broken white line down its middle.
     { id: 'lane', name: 'the lane', surface: 'tarmac', halfWidth: LANE.halfWidth, points: [[LANE.x, LANE.minZ], [LANE.x, LANE.maxZ]], markings: { centre: 'dashed' }, verge: 1, hedged: false, draw: 'mesh', lift: 0.07 },
     // The farm road from the cattle grid to the hardstanding, laid level across with a 3 m shoulder (starting 2 m before its tarmac does).
     {

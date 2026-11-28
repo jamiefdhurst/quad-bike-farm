@@ -1,5 +1,5 @@
-// The farm's two gates (the south gate onto the green lane, the big gate in the east hedge) as things that open and shut. Pure: how far open
-// each is, how fast it swings and whether something is in the way of shutting it. The meshes and colliders are in props.js; the hedge gap
+// The farm's gates (the south gate onto the green lane, the field gate beside the drive's cattle grid, the moor gate, the Old Pit's farm gate
+// and the neighbour's) as things that open and shut. Pure: how far open each is, how fast it swings and whether something is in the way of shutting it. The meshes and colliders are in props.js; the hedge gap
 // each one fills (world/fields.js) is told when it is shut, so the girls' routes and the runaway tractor read it.
 
 export const DEFAULT_GATE_PARAMS = {

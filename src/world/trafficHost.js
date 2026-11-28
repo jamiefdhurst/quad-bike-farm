@@ -1,5 +1,5 @@
 // The traffic in the running game: owns the lane's simulation (traffic.js), its view and sound, the gates' prompts (E opens or shuts
-// them; the girls open and shut the one by the cattle grid for themselves), and what the girls make of it all. game.js builds it and calls update(); the debug panel and the console use the debug* methods.
+// them), and what the girls make of it all. game.js builds it and calls update(); the debug panel and the console use the debug* methods.
 
 import * as THREE from 'three';
 import { createRandom } from '../core/random.js';
@@ -30,7 +30,6 @@ export class TrafficHost {
     this.mindParams = { ...DEFAULT_GATE_MIND_PARAMS };
     registerTuning('Girls and the grid gate', this.mindParams, GATE_MIND_RANGES);
     this.minder = new GateMinder(this.mindParams);
-    this.lastSeen = new Map(); // girl -> { x, z }: where she was last frame, for how fast she is going
     this.places = visitPlaces(world.layout);
     this.traffic = new Traffic({ places: this.places, params: this.params, random: createRandom(game.seed ^ 0x7a11c) });
     this.kidsParams = { ...DEFAULT_KIDS_PARAMS };
@@ -167,12 +166,10 @@ export class TrafficHost {
       swingSeconds: (road ?? this.gates[0]).state.p.swingSeconds,
       holdVisits: !!drag,
       gate: road ? { get isOpen() { return road.isOpen; }, set: (open) => road.set(open, blockers).ok } : undefined,
-      gates: { grid: this.gridGate() },
     };
     for (const e of this.traffic.update(dt, ctx)) this.onEvent(e);
     this.road.update(dt, ctx);
     this.turnRound.update(dt);
-    this.mindGridGate(dt, blockers);
     const w = g.weather;
     const watchers = this.watchers();
     for (const e of this.kids.update(dt, { darkness: dark, fine: !((w?.rain ?? 0) > 0.05 || (w?.frost ?? 0) > 0.2), watchers, blockers: [] })) this.onKidsEvent(e);
@@ -182,36 +179,6 @@ export class TrafficHost {
       if (this.later[i].left <= 0) this.later.splice(i, 1)[0].run();
     }
     this.sound(dt);
-  }
-
-  /** The console sets the grid gate: the girls then leave it as it is set. */
-  setGridGate(open) {
-    this.gate('grid').set(open);
-    this.minder.taken();
-  }
-
-  /** The gate by the cattle grid as a visit sees it (or undefined, on a farm without one). */
-  gridGate() {
-    const gate = this.gate('grid');
-    if (!gate) return undefined;
-    return { get isOpen() { return gate.isOpen; }, set: (open) => gate.set(open, this.blockers()).ok };
-  }
-
-  /** The girls open the grid's gate as they reach it, and shut it once they have gone through and nobody is near (world/gateMinding.js). */
-  mindGridGate(dt, blockers) {
-    const gate = this.gate('grid');
-    if (!gate) return;
-    const pos = new THREE.Vector3();
-    const girls = this.g.companions.map((c) => {
-      c.root.getWorldPosition(pos);
-      const last = this.lastSeen.get(c);
-      this.lastSeen.set(c, { x: pos.x, z: pos.z });
-      const speed = last && dt > 0 ? Math.hypot(pos.x - last.x, pos.z - last.z) / dt : 0;
-      return { x: pos.x, z: pos.z, speed, going: c.fsm.is('walking') || c.fsm.is('driving') };
-    });
-    const act = this.minder.update(dt, { x: gate.x, z: gate.z, open: gate.isOpen }, girls, blockers);
-    if (act === 'open') gate.set(true);
-    else if (act === 'shut' && gate.set(false, blockers).ok) this.minder.taken();
   }
 
   sound(dt) {
