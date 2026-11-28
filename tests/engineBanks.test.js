@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import * as SPECS from '../src/vehicle/quadSpecs.js';
 import { QUAD_SPECS, EXTRA_SPECS, PLOVER_SPEC, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC } from '../src/vehicle/quadSpecs.js';
 import { AUDIO_PARAM_RANGES, DEFAULT_AUDIO_PARAMS } from '../src/audio/audioParams.js';
@@ -204,6 +204,36 @@ describe('engine banks', () => {
     const plover = JSON.parse(readFileSync(`public/audio/${PLOVER_SPEC.audio.recBank}.json`, 'utf8'));
     expect(plover.grains.filter((g) => g.kind === 'idle' && g.ok !== false)).toHaveLength(171);
   });
+
+  it('plays no idle grain with a spike in it, as one odd cycle read in order comes round as a bump all the way up the revs', () => {
+    // The Griffin's old idle had one cycle whose peak over its RMS stood 7.75 dB over its recording's usual, heard as a bump every
+    // 9 s at idle. The slicer's spike check (tools/slice_engine_audio.py, #1275) marks one 5 dB over its kind's median not ok;
+    // measured here as it measures it, on the bank's kept WAV at its own rate, for every bank, the EQ'd tractor's included.
+    const banks = [
+      ...readdirSync('public/audio').filter((f) => /^engine-bank.*\.json$/.test(f)).map((f) => `public/audio/${f}`),
+      ...readdirSync('source/audio').filter((f) => /^engine-bank.*\.json$/.test(f)).map((f) => `source/audio/${f}`),
+    ];
+    expect(banks.length).toBeGreaterThan(12);
+    let checked = 0;
+    for (const path of banks) {
+      const name = path.split('/').pop().replace(/\.json$/, '');
+      const wav = [`public/audio/${name}.wav`, `source/audio/${name}.wav`].find(existsSync);
+      expect(wav, `${name}: its kept WAV`).toBeTruthy();
+      const { rate, data } = readPcm(wav);
+      const grains = JSON.parse(readFileSync(path, 'utf8')).grains;
+      for (const kind of new Set(grains.map((g) => g.kind).filter((k) => k.startsWith('idle')))) {
+        const group = grains.filter((g) => g.kind === kind);
+        const crests = group.map((g) => crestDb(data, Math.round(g.start * rate), Math.round((g.start + g.dur) * rate)));
+        const median = [...crests].sort((a, b) => a - b)[crests.length >> 1];
+        group.forEach((g, i) => {
+          if (g.ok === false) return;
+          checked++;
+          expect(crests[i] - median, `${name} ${kind} at ${g.start.toFixed(3)} s`).toBeLessThan(5);
+        });
+      }
+    }
+    expect(checked).toBeGreaterThan(3000);
+  });
 });
 
 describe('idles cut into firings (pulseSplit)', () => {
@@ -228,3 +258,30 @@ describe('idles cut into firings (pulseSplit)', () => {
     expect(specs.find((s) => s.id === 'griffin').audio.recVolume).toBeCloseTo(1.1 * 10 ** (-3 / 20), 2);
   });
 });
+
+// A 16-bit mono WAV's samples at its own rate, as the slicer reads it.
+function readPcm(path) {
+  const b = readFileSync(path);
+  let rate;
+  let data;
+  for (let o = 12; o < b.length; ) {
+    const chunk = b.toString('ascii', o, o + 4);
+    const len = b.readUInt32LE(o + 4);
+    if (chunk === 'fmt ') rate = b.readUInt32LE(o + 12);
+    if (chunk === 'data') data = new Int16Array(b.buffer.slice(b.byteOffset + o + 8, b.byteOffset + o + 8 + len));
+    o += 8 + len + (len & 1);
+  }
+  return { rate, data };
+}
+
+// A stretch's peak over its RMS, in dB.
+function crestDb(data, from, to) {
+  let peak = 0;
+  let sum = 0;
+  for (let i = from; i < to; i++) {
+    const x = data[i] / 32768;
+    peak = Math.max(peak, Math.abs(x));
+    sum += x * x;
+  }
+  return to > from ? 20 * Math.log10(peak / (Math.sqrt(sum / (to - from)) + 1e-12) + 1e-12) : 0;
+}
