@@ -189,6 +189,7 @@ These have no external source:
 - **Terrain, track, grass tufts, distant trees and sky**: generated in `src/world/`.
 - **Synthesised engine sound** (selectable in the tuning panel), relay clicks, fuel pump, pouring and wind: synthesised at runtime in `src/audio/`.
 - **Hollow Wood's sound** (the canopy, the autumn leaves, a wren, a chiffchaff, a wood pigeon, a woodpecker's drum, the pond's drips and frogs, a tawny owl): synthesised at runtime in `src/audio/woodsAudio.js`.
+- **Nether Thornby's sound** (the brook under the lane's bridge, the pub's murmur, glasses and door, the shop door's bell, a pump's nozzle, the garage's compressor, the A-road's hum, a dog, the slates in the wind; the rooks and the car going through are the gravel pit's): synthesised at runtime in `src/audio/villageAudio.js`.
 - **The gravel pit's sound** (the wind over the lip, jackdaws, rooks, sand martins, the screening plant's loose tin, the site cabin's door, a car on the lane; the pond's drips and frogs are Hollow Wood's): synthesised at runtime in `src/audio/pitAudio.js`.
 
 ## Generator

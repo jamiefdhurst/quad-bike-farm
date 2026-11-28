@@ -1,4 +1,4 @@
-// The village in the running game: what you can buy there and the glow after dark. The shapes are world/village.js's, the drawing
+// The village in the running game: what you can buy there, the glow after dark and its sound (#1027). The shapes are world/village.js's, the drawing
 // villageProps.js's and the buying world/villageShop.js's; game.js builds this and calls update() inside the frame guard. The debug panel and the
 // console use the debug* methods.
 
@@ -7,6 +7,7 @@ import { CoinAudio } from '../audio/coinAudio.js';
 import { PARTS } from '../workshop/spares.js';
 import { registerTuning } from '../core/tuning.js';
 import { MotHost } from './motHost.js';
+import { villageSpots, villageHeard, describeVillageSound, DEFAULT_VILLAGE_SOUND_PARAMS, VILLAGE_SOUND_RANGES } from './villageBed.js';
 import { DEFAULT_VILLAGE_PARAMS, VILLAGE_PARAM_RANGES, SHOP_STOCK, PUMP_FUELS, GARAGE_PARTS, partWhyNot, buyPart, Till, PumpBill, pounds } from './villageShop.js';
 
 export class VillageHost {
@@ -24,6 +25,22 @@ export class VillageHost {
     this.coins = new CoinAudio(game.audioHub, new THREE.Vector3(), 0.7); // chinks at the counter or the rack you are at, not at the farm's tin
     this.addTargets();
     this.mot = this.props.motProxy ? new MotHost(game, this.props) : null; // the MOT bay and clipboard (world/motHost.js)
+    this.soundParams = { ...DEFAULT_VILLAGE_SOUND_PARAMS }; // how Nether Thornby sounds (villageBed.js, #1027)
+    registerTuning('Village sound', this.soundParams, VILLAGE_SOUND_RANGES);
+    this.spots = villageSpots(game.world.layout, game.world.heights?.brook ?? null); // where each of its sounds comes from: null on a farm without the new village
+  }
+
+  /** What the village sounds like at `at` ({ x, z }, the camera) now: villageHeard's, from the hour and the weather. */
+  heardAt(at) {
+    const g = this.g;
+    const state = { hour: g.daylight?.hour ?? 12, darkness: g.daylight?.darkness ?? 0, wind: Math.min(1, (g.weather?.wind ?? 0) / 1.5), rain: g.weather?.rain ?? 0 };
+    return villageHeard(this.spots, at.x, at.z, state, this.soundParams);
+  }
+
+  /** How loud the village is where you are, and what is loudest (the console's `village.sound` and the panel). */
+  describeSound() {
+    if (!this.spots) return 'no village sound on this farm';
+    return describeVillageSound(this.heardAt(this.g.camera.position));
   }
 
   purseText() {
@@ -142,6 +159,7 @@ export class VillageHost {
     if (this.filling && !g.interaction.focused) this.filling = null;
     const dark = g.daylight?.darkness ?? 0;
     this.props.setNight(dark);
+    if (this.spots) g.audioHub.setVillage(this.heardAt(g.camera.position), this.soundParams.compressorOn);
   }
 
   /** Puts you on foot at the pub, the shop or the garage (the debug panel and the console). False if you are riding or there is no village. */

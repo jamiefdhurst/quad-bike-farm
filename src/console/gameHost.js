@@ -204,6 +204,7 @@ export function createHost(g, { copy = () => {} } = {}) {
     const aRoad = aRoadPlaces(layout, g.world.roads);
     const moorSpots = moorPlaces(layout, g.world.roads);
     const trackSpots = trackPlaces(layout, g.world.roads);
+    const heard = villageSoundPlaces(g.villageHost.spots); // where each of the village's sounds is its own (#1027)
     const spots = {
       start: { x: layout.spawn.player.x, z: layout.spawn.player.z },
       yard: layout.yard,
@@ -253,6 +254,11 @@ export function createHost(g, { copy = () => {} } = {}) {
       neighbour: neighbourGate(layout), // just inside her gateway, looking into her yard
       village: layout.village?.green, // the green, between the pub and the shop
       carpark: layout.village?.pub?.stop, // the pub's car park
+      villagebridge: heard.villagebridge, // on the lane's verge by the bridge over the brook, to hear it under the arch (#1027)
+      pubdoor: heard.pubdoor, // in front of the pub's door, for its murmur (#1027)
+      shopdoor: heard.shopdoor, // in front of the shop's door, for its bell (#1027)
+      pumps: heard.pumps, // on the garage's forecourt by the middle pump, for the pumps and the compressor (#1027)
+      streetend: heard.streetend, // at the street's east end by the A-road, for its hum (#1027)
       approach: layout.village?.approach ? { x: layout.publicLane.x, z: layout.village.approach.signs[0].z - 40 } : null, // the lane 40 m before the 30 signs at the village's north approach: the new farm's, #819
       smallfarm: layout.village?.approach ? { x: layout.village.approach.farm.gateway.x - 9, z: layout.village.approach.farm.gateway.z } : null, // on the track in front of the small farm's gateway: the new farm's, #819
       rollingroad: g.trafficHost.places.rig.stand, // beside the tuner's trailer when it is set up (the Farm tab's "Send the tuner" brings it)
@@ -460,4 +466,17 @@ export function createHost(g, { copy = () => {} } = {}) {
     },
   };
   return host;
+}
+
+/** The places to stand to hear each of Nether Thornby's sounds as its own (#1027), from `villageSpots`: a few metres off each, clear of the walls. */
+export function villageSoundPlaces(spots) {
+  if (!spots) return {};
+  const off = (p, dx, dz) => (p ? { x: p.x + dx, z: p.z + dz } : null);
+  return {
+    villagebridge: off(spots.bridge, 1.5, 0), // on the bridge, on the lane's east half: either side of it is the brook's channel
+    pubdoor: off(spots.pub, 0, 4), // in front of the pub's door
+    shopdoor: off(spots.shop, 0, -3), // in front of the shop's door
+    pumps: off(spots.pumps, 0, 3), // on the forecourt by the garage's middle pump
+    streetend: off(spots.street[spots.street.length - 1], 0, 4), // at the street's east end, by the A-road
+  };
 }

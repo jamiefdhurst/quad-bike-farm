@@ -17,6 +17,7 @@ import { MoorAudio } from './moorAudio.js';
 import { RiverAudio } from './riverAudio.js';
 import { WoodsAudio } from './woodsAudio.js';
 import { PitAudio } from './pitAudio.js';
+import { VillageAudio } from './villageAudio.js';
 import { USE_CUES, useSamples } from './useAudio.js';
 import { STEP_KINDS, stepSamples } from './footstepSamples.js';
 import { wantsBank } from './bankWant.js';
@@ -400,6 +401,13 @@ export class AudioHub {
     if (!this.ready) return;
     this.pitAudio ??= new PitAudio(this);
     this.pitAudio.update(heard, this.params.pitVolume);
+  }
+
+  /** Nether Thornby (#1027): `heard` is `villageHeard`'s (world/villageBed.js), `compressorOn` the share of the garage's hours its compressor runs. */
+  setVillage(heard, compressorOn) {
+    if (!this.ready) return;
+    this.villageAudio ??= new VillageAudio(this);
+    this.villageAudio.update(heard, this.params.villageVolume, compressorOn);
   }
 
   /** The yard's bed: `level` (world/yardBed.js `yardHeard`), the wind and the rain 0..1. The loose tin rattles with the wind; a tap drips every so often. */

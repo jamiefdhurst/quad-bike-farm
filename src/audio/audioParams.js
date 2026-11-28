@@ -15,6 +15,7 @@ export const DEFAULT_SOUND_PARAMS = {
   riverVolume: 0.06, // the river's water: the babble over the crossing and the murmur of the deep (world/riverBed.js, audio/riverAudio.js)
   riverBirdVolume: 0.05, // the rooks, the wagtail and the moorhen by the river by day
   woodsVolume: 0.06, // Hollow Wood's own sound: its birds, the canopy, the autumn leaves, the pond and the owl (world/woodsBed.js, audio/woodsAudio.js)
+  villageVolume: 0.06, // Nether Thornby's own sound: the brook, the pub, the shop bell, the garage, the A-road, a dog, rooks and the slates (world/villageBed.js, audio/villageAudio.js)
   pitVolume: 0.06, // the gravel pit's own sound: the wind over the lip, its birds, the plant's tin, the cabin door, the pond and the lane (world/pitBed.js, audio/pitAudio.js)
 
   // How each quad's sound reaches you (propagation.js)
@@ -87,6 +88,7 @@ export const SOUND_PARAM_RANGES = {
   riverBirdVolume: [0, 0.3, 0.005],
   woodsVolume: [0, 0.4, 0.005],
   pitVolume: [0, 0.4, 0.005],
+  villageVolume: [0, 0.4, 0.005],
   masterVolume: [0, 2, 0.01],
   latency: [0.02, 0.2, 0.005],
   ambientVolume: [0, 0.5, 0.005],
