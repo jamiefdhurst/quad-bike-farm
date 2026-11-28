@@ -1,0 +1,326 @@
+{
+  "note": "Words and names only the first farm had (tests/noOldFarm.test.js fails on any in src or the guides). A piece taken off the map adds its old names here in the same PR (.claude/rules/world.md).",
+  "words": [
+    {
+      "word": "today's farm",
+      "place": "the first farm, as the code said while both farms ran (#692)"
+    },
+    {
+      "word": "today's layout",
+      "place": "the first farm's layout (#692)"
+    },
+    {
+      "word": "east fields",
+      "place": "the barley and wheat fields east of the first farm's yard, gone with it"
+    },
+    {
+      "word": "grass field",
+      "place": "the first farm's middle field, Home Ground now"
+    },
+    {
+      "word": "layout 2",
+      "place": "the console's switch to the plan's farm before it was the only one (#692)"
+    },
+    {
+      "word": "?layout=",
+      "place": "the address switch to the plan's farm before #692"
+    },
+    {
+      "word": "newFarm",
+      "place": "the flag the code read while both farms ran (#692)"
+    },
+    {
+      "word": "gravelStrip",
+      "place": "the first farm's gravel drag strip; the races are on the drive (#616)"
+    },
+    {
+      "word": "layout.trough",
+      "place": "the first farm's trough, taken out in #692"
+    }
+  ],
+  "allowed": [
+    {
+      "file": "src/faq/faqContent.js",
+      "word": "grass field",
+      "text": "the old grass field",
+      "why": "tells a player who knew the first farm where its middle field went"
+    }
+  ],
+  "toGo": [
+    {
+      "file": "docs/game.md",
+      "word": "east fields",
+      "count": 1
+    },
+    {
+      "file": "src/console/gameHost.js",
+      "word": "layout 2",
+      "count": 1
+    },
+    {
+      "file": "src/console/gameHost.js",
+      "word": "layout.trough",
+      "count": 1
+    },
+    {
+      "file": "src/console/gameHost.js",
+      "word": "today's farm",
+      "count": 5
+    },
+    {
+      "file": "src/faq/faqContent.js",
+      "word": "today's farm",
+      "count": 1
+    },
+    {
+      "file": "src/game.js",
+      "word": "grass field",
+      "count": 2
+    },
+    {
+      "file": "src/hud/controls.js",
+      "word": "grass field",
+      "count": 1
+    },
+    {
+      "file": "src/hud/farmMap.js",
+      "word": "grass field",
+      "count": 1
+    },
+    {
+      "file": "src/hud/farmMap.js",
+      "word": "gravelStrip",
+      "count": 3
+    },
+    {
+      "file": "src/hud/farmMap.js",
+      "word": "layout.trough",
+      "count": 1
+    },
+    {
+      "file": "src/hud/farmMap.js",
+      "word": "today's farm",
+      "count": 1
+    },
+    {
+      "file": "src/npc/outings.js",
+      "word": "layout.trough",
+      "count": 1
+    },
+    {
+      "file": "src/world/barnPlan.js",
+      "word": "today's layout",
+      "count": 1
+    },
+    {
+      "file": "src/world/brook.js",
+      "word": "today's farm",
+      "count": 2
+    },
+    {
+      "file": "src/world/cattleGrid.js",
+      "word": "grass field",
+      "count": 1
+    },
+    {
+      "file": "src/world/driveProps.js",
+      "word": "today's farm",
+      "count": 1
+    },
+    {
+      "file": "src/world/electricFence.js",
+      "word": "today's farm",
+      "count": 1
+    },
+    {
+      "file": "src/world/farmJobs.js",
+      "word": "grass field",
+      "count": 1
+    },
+    {
+      "file": "src/world/fieldLandmarks.js",
+      "word": "today's farm",
+      "count": 1
+    },
+    {
+      "file": "src/world/fieldNames.js",
+      "word": "today's farm",
+      "count": 2
+    },
+    {
+      "file": "src/world/fields.js",
+      "word": "grass field",
+      "count": 1
+    },
+    {
+      "file": "src/world/fields.js",
+      "word": "today's farm",
+      "count": 1
+    },
+    {
+      "file": "src/world/flock.js",
+      "word": "today's farm",
+      "count": 1
+    },
+    {
+      "file": "src/world/groundTexture.js",
+      "word": "grass field",
+      "count": 2
+    },
+    {
+      "file": "src/world/groundTexture.js",
+      "word": "layout.trough",
+      "count": 1
+    },
+    {
+      "file": "src/world/harrowing.js",
+      "word": "grass field",
+      "count": 1
+    },
+    {
+      "file": "src/world/haymaking.js",
+      "word": "grass field",
+      "count": 2
+    },
+    {
+      "file": "src/world/jobBoard.js",
+      "word": "today's farm",
+      "count": 1
+    },
+    {
+      "file": "src/world/jobFields.js",
+      "word": "today's farm",
+      "count": 2
+    },
+    {
+      "file": "src/world/layout.js",
+      "word": "grass field",
+      "count": 2
+    },
+    {
+      "file": "src/world/layout.js",
+      "word": "gravelStrip",
+      "count": 1
+    },
+    {
+      "file": "src/world/layout.js",
+      "word": "today's farm",
+      "count": 1
+    },
+    {
+      "file": "src/world/moorBed.js",
+      "word": "today's farm",
+      "count": 1
+    },
+    {
+      "file": "src/world/motHost.js",
+      "word": "today's farm",
+      "count": 1
+    },
+    {
+      "file": "src/world/neighbourFarm.js",
+      "word": "today's farm",
+      "count": 2
+    },
+    {
+      "file": "src/world/neighbourFarmProps.js",
+      "word": "today's farm",
+      "count": 1
+    },
+    {
+      "file": "src/world/outbuildingProps.js",
+      "word": "east fields",
+      "count": 1
+    },
+    {
+      "file": "src/world/outbuildingProps.js",
+      "word": "layout.trough",
+      "count": 2
+    },
+    {
+      "file": "src/world/outbuildings.js",
+      "word": "east fields",
+      "count": 1
+    },
+    {
+      "file": "src/world/outbuildings.js",
+      "word": "layout.trough",
+      "count": 1
+    },
+    {
+      "file": "src/world/props.js",
+      "word": "grass field",
+      "count": 1
+    },
+    {
+      "file": "src/world/props.js",
+      "word": "gravelStrip",
+      "count": 2
+    },
+    {
+      "file": "src/world/props.js",
+      "word": "today's farm",
+      "count": 3
+    },
+    {
+      "file": "src/world/quarryProps.js",
+      "word": "today's farm",
+      "count": 1
+    },
+    {
+      "file": "src/world/terrain.js",
+      "word": "today's farm",
+      "count": 1
+    },
+    {
+      "file": "src/world/terrainHeight.js",
+      "word": "gravelStrip",
+      "count": 2
+    },
+    {
+      "file": "src/world/terrainHeight.js",
+      "word": "today's farm",
+      "count": 1
+    },
+    {
+      "file": "src/world/village.js",
+      "word": "today's farm",
+      "count": 1
+    },
+    {
+      "file": "src/world/villageBuildings.js",
+      "word": "today's farm",
+      "count": 1
+    },
+    {
+      "file": "src/world/villageProps.js",
+      "word": "today's farm",
+      "count": 1
+    },
+    {
+      "file": "src/world/wildlife.js",
+      "word": "grass field",
+      "count": 1
+    },
+    {
+      "file": "src/world/woods.js",
+      "word": "grass field",
+      "count": 1
+    },
+    {
+      "file": "src/world/world.js",
+      "word": "grass field",
+      "count": 1
+    },
+    {
+      "file": "src/world/world.js",
+      "word": "gravelStrip",
+      "count": 2
+    },
+    {
+      "file": "src/world/yardBed.js",
+      "word": "today's farm",
+      "count": 1
+    }
+  ]
+}
