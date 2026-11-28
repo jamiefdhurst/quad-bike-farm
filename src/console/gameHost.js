@@ -114,7 +114,7 @@ export function aRoadPlaces(layout, roads) {
     return { x: p.x, z: p.z };
   };
   const F = layout.laneFittings;
-  const by = layout.aRoadFittings?.layBy && roads.road('aRoad') ? layByOf(roads.road('aRoad'), layout.aRoadFittings.layBy) : null;
+  const by = layByOf(roads.road('aRoad'), layout.aRoadFittings.layBy);
   return {
     junction: on('lane', 17),
     villagejunction: stub ? on('streetEnd', stub.length - 17) : null,
@@ -298,7 +298,7 @@ export function createHost(g, { copy = () => {} } = {}) {
     const inFields = layout.fields ? Object.fromEntries(layout.fields.map((f) => [f.name, labelSpot(g.world.fields.polygons[f.name])])) : {};
     // And the field landmarks (#815) by their kind in lower case (loneoak, oldgateposts, deadelm, farpond, castroller, loneash, brookalders, bigoaks), ten metres
     // south of each: the ones the game builds, so you stand where you can see them. The new farm only.
-    const landmarks = Object.fromEntries((layout.fieldLandmarks ?? []).filter((l) => BUILT_KINDS.includes(l.kind)).map((l) => [l.kind.toLowerCase(), { x: l.at[0], z: l.at[1] + 10 }]));
+    const landmarks = Object.fromEntries(layout.fieldLandmarks.filter((l) => BUILT_KINDS.includes(l.kind)).map((l) => [l.kind.toLowerCase(), { x: l.at[0], z: l.at[1] + 10 }]));
     return Object.fromEntries(Object.entries({ ...landmarks, ...inFields, ...spots }).filter(([, p]) => p && Number.isFinite(p.x) && Number.isFinite(p.z)).map(([k, p]) => [k, { x: p.x, z: p.z }]));
   };
 

@@ -58,7 +58,7 @@ export function buildARoadProps(c) {
     gritBin: () => furniture.buildGritBin(),
     gritHeap: () => furniture.buildGritHeap(),
   };
-  for (const f of junctionFittings(junctionSites(net, layout.junctions ?? []))) {
+  for (const f of junctionFittings(junctionSites(net, layout.junctions))) {
     const obj = f.kind === 'fingerpost'
       ? signs.buildFingerpostArms(random, [{ lines: f.lines, yaw: 0 }])
       : proto[f.kind]();
@@ -69,7 +69,7 @@ export function buildARoadProps(c) {
     if (high > 0) fixedBox(f.x, heights.heightAt(f.x, f.z) + high, f.z, f.kind === 'gritBin' ? 0.5 : 0.07, high, f.kind === 'gritBin' ? 0.32 : 0.07, f.kind === 'gritBin' ? f.yaw : 0);
   }
   // The bus bay's bus stop flag, at its south end.
-  const by = layByOf(a, layout.aRoadFittings?.layBy);
+  const by = layByOf(a, layout.aRoadFittings.layBy);
   if (by) {
     const flag = furniture.buildBusStopFlag();
     flag.position.set(by.flag.x, heights.heightAt(by.flag.x, by.flag.z) - SIGN_FOOT, by.flag.z);

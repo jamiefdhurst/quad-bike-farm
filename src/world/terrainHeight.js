@@ -55,7 +55,7 @@ export function createTerrainHeight(layout, track, { hillFade } = {}) {
   // The Moor's outcrops and peat cuts (#713), clear of the lane and of the stream's line, which have their own shape.
   const stream = layout.hill?.stream;
   const backLane = layout.roads?.find((r) => r.id === 'backLane');
-  const lanePts = backLane ? backLane.points.filter((p) => layout.moor && p[1] <= layout.moor.bounds.maxZ && p[1] >= layout.moor.bounds.minZ - 30) : [];
+  const lanePts = backLane ? backLane.points.filter((p) => p[1] <= layout.moor.bounds.maxZ && p[1] >= layout.moor.bounds.minZ - 30) : [];
   const moor = layout.moor ? createMoor(layout.moor, {
     laneEdge: (z) => (lanePts.length > 1 ? laneEdgeAt(lanePts, z) : Infinity),
     keepClear: (x, z) => !!roads.nearest(x, z, 9) || (!!stream && Math.abs(z - stream.z) < 12 && x > (stream.west?.minX ?? Infinity) - 10),

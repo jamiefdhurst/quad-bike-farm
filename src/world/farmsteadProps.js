@@ -92,7 +92,7 @@ export function buildGardenWall({ scene, layout, heights, fixedBox, random }) {
  * The post-and-rail fence along each boundary of kind 'rail' (Home Ground's whole side to the farmstead, plan z 235 to 440), with a gap at each gateway. Posts every 3 m and three rails, in weathered timber; a collider along each piece.
  */
 export function buildHomeRails({ scene, layout, heights, fixedBox, random }) {
-  const lines = (layout.boundaries ?? []).map((b, index) => ({ b, index })).filter(({ b }) => b.kind === 'rail');
+  const lines = layout.boundaries.map((b, index) => ({ b, index })).filter(({ b }) => b.kind === 'rail');
   if (!lines.length) return null;
   const timber = new THREE.MeshStandardMaterial({ map: woodTexture(random, [118, 98, 72]), roughness: 0.95 });
   const post = new THREE.MeshStandardMaterial({ map: woodTexture(random, [84, 62, 40]), roughness: 0.95 });
@@ -101,7 +101,7 @@ export function buildHomeRails({ scene, layout, heights, fixedBox, random }) {
   const rails = [];
   const caps = [];
   for (const { b, index } of lines) {
-    const gaps = (layout.gateways ?? []).filter((g) => g.boundary === index).map((g) => [g.at - g.half, g.at + g.half]);
+    const gaps = layout.gateways.filter((g) => g.boundary === index).map((g) => [g.at - g.half, g.at + g.half]);
     let s0 = 0;
     for (let i = 0; i + 1 < b.points.length; i++) {
       const [x0, z0] = b.points[i];

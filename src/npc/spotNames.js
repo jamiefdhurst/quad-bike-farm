@@ -29,7 +29,7 @@ export const spotsFor = (L) => {
     lane: L.namedSpots?.lane, hill: L.namedSpots?.hill, wood: L.namedSpots?.wood,
     cattleGrid: L.road?.grid?.x !== undefined && { x: L.road.grid.x, z: L.road.z },
     drive: L.road?.grid?.x !== undefined && { x: L.road.grid.x - 100, z: L.road.z },
-    backLane: L.woods?.backLane, moor: L.moor?.trig && { x: L.moor.trig.at[0], z: L.moor.trig.at[1] }, pit: L.quarry?.centre,
+    backLane: L.woods?.backLane, moor: { x: L.moor.trig.at[0], z: L.moor.trig.at[1] }, pit: L.quarry?.centre,
   };
   return Object.keys(ALL_SPOT_NAMES).filter((id) => at[id]).map((id) => ({ id, x: at[id].x, z: at[id].z, name: ALL_SPOT_NAMES[id] }));
 };

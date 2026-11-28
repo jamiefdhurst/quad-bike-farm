@@ -268,15 +268,6 @@ export function farmMapFeatures(layout, fields, track, margin = MAP_MARGIN) {
   // placed once every name pinned to one spot is down; if none is clear, the first. `spots` are [x, z] in metres, most wanted first.
   const along = [];
   const placeAlong = (text, spots) => along.push({ text, spots });
-  if (!layout.fields) {
-    field('Grass field', 0, -68);
-    if (A.north) field(`${cap(crop('north') ?? 'stubble')} stubble`, (A.north.minX + A.north.maxX) / 2, A.north.minZ + 20);
-    if (A.south) field(`${cap(crop('south') ?? 'stubble')} stubble`, (A.south.minX + A.south.maxX) / 2 + 10, A.south.maxZ - 14);
-    if (A.meadow) field('Wet meadow', (A.meadow.minX + A.meadow.maxX) / 2 - 10, A.meadow.minZ + 10);
-    if (A.sheep) field('Sheep field', (A.sheep.minX + A.sheep.maxX) / 2 + 6, A.sheep.minZ + 8);
-    if (A.riverside) field('Riverside meadow', (A.riverside.minX + A.riverside.maxX) / 2 + 4, A.riverside.maxZ - 18);
-    if (hill) field('Hill pasture', (hill.pasture.minX + hill.pasture.maxX) / 2 + 12, hill.pasture.maxZ - 12);
-  }
   if (v) {
     // Nether Thornby across the lane: its name, and the three buildings you'd go to.
     if (v.green) place(v.name, v.green.x, v.green.z, -v.green.r - 36); // the street is 325 m long: the name is north of its green, above the pub's
@@ -316,8 +307,6 @@ export function farmMapFeatures(layout, fields, track, margin = MAP_MARGIN) {
   }
   if (wood) place('Wood', (wood.minX + wood.maxX) / 2, (wood.minZ + wood.maxZ) / 2);
   if (woods) {
-    const r = woods.rect;
-    if (!layout.fields) field(woods.name, (r.minX + r.maxX) / 2 + 20, r.minZ + 10); // a plan that names its fields writes it below
     // On the way back to the junction, in the open by the gate, or further round where that is taken.
     placeAlong(woods.circuitName, [0.97, 0.9, 0.85, 0.8, 0.75, 0.7].map((f) => { const p = woods.at(woods.track.totalLength * f); return [p.x + 6, p.z - 10]; }));
     if (woods.trail) {
@@ -338,16 +327,14 @@ export function farmMapFeatures(layout, fields, track, margin = MAP_MARGIN) {
     const [x, z] = clear ?? a.spots[0];
     place(a.text, x, z);
   }
-  // A plan that names its fields: each name where its field has the most room, clear of the buildings and of every name already written.
-  if (layout.fields) {
-    const clear = [...buildings, ...small].map((b) => b.rect);
-    for (const l of labels) clear.push(nameBox(l, sheet));
-    for (const f of layout.fields) {
-      const text = f.label ?? f.name;
-      const at = labelSpot(fields.polygons[f.name], clear, nameBox({ text, kind: 'field', x: 0, z: 0 }, sheet));
-      field(text, at.x, at.z);
-      clear.push(nameBox({ text, kind: 'field', ...at }, sheet));
-    }
+  // Each field's name where its field has the most room, clear of the buildings and of every name already written.
+  const clear = [...buildings, ...small].map((b) => b.rect);
+  for (const l of labels) clear.push(nameBox(l, sheet));
+  for (const f of layout.fields) {
+    const text = f.label ?? f.name;
+    const at = labelSpot(fields.polygons[f.name], clear, nameBox({ text, kind: 'field', x: 0, z: 0 }, sheet));
+    field(text, at.x, at.z);
+    clear.push(nameBox({ text, kind: 'field', ...at }, sheet));
   }
 
   // The key, north arrow and scale bar have a strip of their own below the ground (`bounds` is the ground and that strip), at any size of ground.

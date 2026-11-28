@@ -29,7 +29,7 @@ export const FIELD_WORK = {
 };
 
 /** The field `name` in the layout's `fields`, or undefined (today's farm has none). */
-export const fieldOf = (layout, name) => layout.fields?.find((f) => f.name === name);
+export const fieldOf = (layout, name) => layout.fields.find((f) => f.name === name);
 
 /** Metres in from a field's hedge lines a job's ground starts, so a point on the line it shares with the next field is never that field's (#1110). */
 export const FIELD_EDGE = 1;

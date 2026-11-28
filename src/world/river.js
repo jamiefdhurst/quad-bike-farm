@@ -16,7 +16,7 @@ export function createRiver(layout, brook) {
   const anchor = brook.crossing(); // the crossing's one anchor (#999): everything at the crossing stands from it
 
   // The public footpath's line (layout.js `RESERVED_PLAN`), which comes down the south bank past the crossing: a post is kept off it (#999).
-  const paths = layout.reserved?.footpath ?? [];
+  const paths = layout.reserved.footpath;
   const offPath = (x, z) => paths.every((pts) => pts.every(([ax, az], i) => {
     if (!i) return true;
     const [bx, bz] = pts[i - 1];

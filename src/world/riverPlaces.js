@@ -156,7 +156,7 @@ export function riversidePlaces(layout, brook, { roads = roadNetwork(layout), ra
   const byBridge = (x) => river.bridge && Math.abs(x - river.bridge.x) < 10;
   const track = (x, z) => !!roads.surfaceAt(x, z);
   // A footpath's crossing is kept for its stile or gate (farmPlacement.js `SPOT_RADIUS`, 1.5 m, and a plant's own reach).
-  const spots = layout.reserved?.crossings ?? [];
+  const spots = layout.reserved.crossings;
   const kept = (x, z) => spots.some((c) => Math.hypot(x - c.at[0], z - c.at[1]) < 2);
   const lane = layout.publicLane;
   const brookEnd = lane ? lane.x - lane.halfWidth - 2.5 : meadow.maxX;

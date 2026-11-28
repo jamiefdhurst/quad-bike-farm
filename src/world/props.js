@@ -283,8 +283,7 @@ function buildBypassGate({ layout, fields, ...c }) {
 
 /** The moor gate in Hill Pasture's wall onto Back Lane and the common (layout.moor.gate, #713): the same steel gates as the bypass, hung across the wall and swung out onto the lane. */
 function buildMoorGate({ layout, fields, ...c }) {
-  const m = layout.moor?.gate;
-  if (!m) return;
+  const m = layout.moor.gate;
   return buildSteelGate({ ...c, layout, id: 'moor', x: m.x, z: m.z, w: m.width, swing: -1, gap: fields.gates.moor, turn: m.yaw });
 }
 
@@ -387,7 +386,7 @@ function buildPublicLane({ scene, layout, heights, fixedBox }) {
     const texture = new THREE.CanvasTexture(roadTexture({ seed: 421, ...a.texture }));
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
     texture.colorSpace = THREE.SRGBColorSpace;
-    buildRoadMesh({ scene, road: { ...a, edgeBreaks: junctionBreaks(net, a), layBys: [layByOf(a, layout.aRoadFittings?.layBy)].filter(Boolean) }, points: net.pointsAlong('aRoad', { step: 1 }), heights, texture });
+    buildRoadMesh({ scene, road: { ...a, edgeBreaks: junctionBreaks(net, a), layBys: [layByOf(a, layout.aRoadFittings.layBy)].filter(Boolean) }, points: net.pointsAlong('aRoad', { step: 1 }), heights, texture });
   }
   const stub = net.road('streetEnd');
   if (stub) buildRoadMesh({ scene, road: stub, points: net.pointsAlong('streetEnd', { step: 1 }), heights, texture: tarmac });

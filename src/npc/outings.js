@@ -80,7 +80,7 @@ export function outingSpots(layout, hillWait, stripPoint) {
   if (layout.jumpRamp) add('the jump', layout.jumpRamp.x + 9, layout.jumpRamp.z + 9);
   if (hillWait) add('the foot of the hill', hillWait.x, hillWait.z);
   // The common beyond the hill pasture's gate onto Back Lane (the new farm, #713): a girl drives up to look out over the Moor.
-  if (layout.moor?.gate) add('the moor gate', layout.moor.gate.x + 6, layout.moor.gate.z);
+  add('the moor gate', layout.moor.gate.x + 6, layout.moor.gate.z);
   if (layout.road?.gaps) {
     add('the barley field', layout.road.gaps.north[0], layout.road.z - 22);
     add('the wheat field', layout.road.gaps.south[0], layout.road.z + 22);

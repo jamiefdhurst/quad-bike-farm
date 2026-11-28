@@ -124,7 +124,7 @@ export function aRoadGaps(net, a, layout) {
     const s1 = sAlong(a, a.samples[0].x, Math.max(...zs) + 1);
     gaps.push({ s: (s0 + s1) / 2, half: (s1 - s0) / 2 + 2, side: -1 });
   }
-  const by = layByOf(a, layout.aRoadFittings?.layBy);
+  const by = layByOf(a, layout.aRoadFittings.layBy);
   if (by) gaps.push({ s: by.s, half: by.length / 2 + 3, side: by.side });
   return gaps;
 }

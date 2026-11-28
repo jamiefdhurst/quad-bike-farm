@@ -13,7 +13,7 @@ export const BUILT_KINDS = ['loneOak', 'oldGateposts', 'deadElm', 'farPond', 'ca
 export const POND = { depth: 0.9, water: 0.5, reach: 1.25 };
 
 /** The landmarks of `kind` in a layout (none on today's farm, which has no `fieldLandmarks`). */
-export const landmarksOf = (layout, kind) => (layout.fieldLandmarks ?? []).filter((l) => l.kind === kind);
+export const landmarksOf = (layout, kind) => layout.fieldLandmarks.filter((l) => l.kind === kind);
 
 /**
  * The pond at `spot` (`at`, `rx`, `rz` in metres): how far it is cut into the ground at (x, z), and how far (x, z) is through it, 0 at the middle and 1 at the

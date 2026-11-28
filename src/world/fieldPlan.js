@@ -75,12 +75,12 @@ function bentBoundary(def, i) {
 export function fieldPlan(layout) {
   const fields = layout.fields.map((f) => field(f.name, f.kind, f.points));
   const polygons = Object.fromEntries(fields.map((f) => [f.name, f.points]));
-  const defs = (layout.boundaries ?? []).map(bentBoundary);
-  (layout.boundaries ?? []).forEach((b, i) => {
+  const defs = layout.boundaries.map(bentBoundary);
+  layout.boundaries.forEach((b, i) => {
     for (const g of b.gaps ?? []) defs[i].place({ ...g });
   });
   const gateways = [];
-  for (const [i, w] of (layout.gateways ?? []).entries()) {
+  for (const [i, w] of layout.gateways.entries()) {
     const def = defs[w.boundary];
     if (!def) throw new Error(`gateway ${i}: no boundary ${w.boundary}`);
     for (const n of [w.a, w.b]) if (n !== 'out' && !polygons[n]) throw new Error(`gateway ${i}: no field ${n}`);

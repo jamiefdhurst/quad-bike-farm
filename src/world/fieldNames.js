@@ -91,7 +91,6 @@ export const usableFieldNames = keptFieldNames;
  * one, a field added since) are dealt from the seed out of the names left. A field marked `fixed` keeps the name it has. A layout of today's farm, which has no fields as data, comes back as it is.
  */
 export function namedLayout(layout, farmSeed, saved) {
-  if (!layout.fields) return layout;
   const dealable = layout.fields.filter((f) => !f.fixed && DEALT_KINDS.includes(f.kind));
   const kept = usableFieldNames(saved, dealable);
   const dealt = dealFieldNames(dealable.filter((f) => !(f.name in kept)), createRandom((farmSeed ^ NAMES_STREAM) >>> 0), Object.values(kept));
@@ -100,7 +99,7 @@ export function namedLayout(layout, farmSeed, saved) {
 }
 
 /** A field's name for the map and the chalkboard: the dealt name, or its key where the layout has none. */
-export const fieldLabel = (layout, key) => layout.fields?.find((f) => f.name === key)?.label ?? key;
+export const fieldLabel = (layout, key) => layout.fields.find((f) => f.name === key)?.label ?? key;
 
 /** What a girl calls the fields that are places of their own (the pit, the sheep field), by key. */
 const PLACES = { wood: 'the wood', pit: 'the pit', home: 'the home field', farmstead: 'the yard', drive: 'the drive', sheep: 'the sheep field' };

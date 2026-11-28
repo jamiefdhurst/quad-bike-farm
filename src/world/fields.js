@@ -73,7 +73,7 @@ export function createFields(layout) {
   const tarmacBoxes = () => [...roads.hardBoxes('tarmac'), ...(village ? village.tarmacBoxes() : [])];
 
   // The headland (#689): a strip of grass this wide inside every arable field's own edge, where the crop never grows.
-  const headlandWidth = layout.headlands?.width ?? 0;
+  const headlandWidth = layout.headlands.width;
   const arableEdges = {};
   /** 0..1 how much of (x, z) is headland of the arable field `a`: grass, with a soft inner edge a metre across. */
   function headlandAt(a, x, z) {
