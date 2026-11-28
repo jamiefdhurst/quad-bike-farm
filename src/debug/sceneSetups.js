@@ -203,7 +203,7 @@ export function splitter(g, say) {
 }
 
 /**
- * A night with the girls stood in front of you and a vixen screaming from the hedge behind them (#1248): you 40 m out from the hedge nearest
+ * A night with the girls stood in front of you and a vixen screaming from a hedge near them (#1248): you 40 m out from the hedge nearest
  * the yard, towards the yard, so there is a hedge in the fox's 30 to 70 m whatever the farm.
  */
 export function foxNight(g, say) {
@@ -224,7 +224,7 @@ export function foxNight(g, say) {
     stand(g, c, x + along.x * 4 + along.z * side, z + along.z * 4 - along.x * side, me);
   });
   g.farmBirdsHost.force('fox', me);
-  return ['the girls are stood in front of you facing you, and a vixen screams from the hedge behind them: both jump', ...stillDown(g), '`birds fox` for another, scene end lets the girls go'];
+  return ['the girls are stood in front of you facing you, and a vixen screams from a hedge near them: both jump', ...stillDown(g), '`birds fox` for another, scene end lets the girls go'];
 }
 
 /** A quarter of an hour after this farm's sunset, whatever the date: the light going and the owl starting in Hollow Wood (#980). */
