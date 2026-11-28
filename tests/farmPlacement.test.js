@@ -4,7 +4,7 @@ import { LAYOUT } from '../src/world/layout.js';
 import { fromPlan } from '../src/world/layoutNew.js';
 import {
   farmPlacements, placementContext, placementBreaks, PLACEMENT_RULES, PLACEMENT_SOURCES, toPlan, boxCorners, circleCorners, overlapDepth,
-  gatewayBreak, waterBreak, trackBreak, plotBreak, reservedBreak,
+  gatewayBreak, waterBreak, trackBreak, plotBreak, reservedBreak, buildingBreak,
 } from '../src/world/farmPlacement.js';
 import { hedgeReach } from './helpers/hedgeModels.js';
 
@@ -18,9 +18,6 @@ import { hedgeReach } from './helpers/hedgeModels.js';
  */
 const KNOWN = [
   { issue: 1224, rule: 'reserved', name: 'a river gate', at: [640, 606], within: 2 }, // the footpath's crossing out of Brook Meadow is in the river gate's gap
-  { issue: 1217, rule: 'track', name: 'an oak by the yard', at: [545, 267], within: 2 }, // the old farm's tree line, on the stone track north
-  { issue: 1217, rule: 'reserved', name: 'an oak by the yard', at: [434, 385], within: 2 }, // in the sheep pens' place
-  { issue: 1217, rule: 'reserved', name: 'an oak by the yard', at: [430, 351], within: 2 }, // in the machinery shed's place
 ];
 
 const reach = hedgeReach();
@@ -120,6 +117,15 @@ describe('each rule, on things made up for it', () => {
     const [fx, fz] = footpath;
     expect(reservedBreak({ kind: 'prop', name: 'a crate', x: fx, z: fz, corners: boxCorners(fx, fz, 0.4, 0.4), solid: true }, ctx)).toMatch(/footpath/);
     expect(reservedBreak({ kind: 'hedge', name: 'a hedge', x: fx, z: fz, corners: boxCorners(fx, fz, 3, 1.3), solid: true }, ctx)).toBeNull();
+  });
+
+  it('finds something solid inside a building, and leaves what has no collider, the barn\'s inside and the buildings themselves alone (#1217)', () => {
+    expect(buildingBreak(post([446, 270]), ctx)).toMatch(/Dutch barn/); // where four of the old farm's oaks stood
+    expect(buildingBreak(post([446, 270], { solid: false }), ctx)).toBeNull();
+    const dutch = ctx.buildings.find((b) => b.name === 'the Dutch barn');
+    expect(buildingBreak({ ...dutch }, ctx)).toBeNull();
+    const [bx, bz] = [LAYOUT.barn.x, LAYOUT.barn.z];
+    expect(buildingBreak({ kind: 'prop', name: 'a crate', x: bx, z: bz, corners: boxCorners(bx, bz, 0.4, 0.4), solid: true }, ctx)).toBeNull(); // in the barn, not in its walls
   });
 
   it('answers a builder asking before it places: a trough moved into a gateway breaks the gateway rule', () => {

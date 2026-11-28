@@ -39,7 +39,8 @@ import { buildLaneFittings } from './laneFittingsProps.js';
 import { buildRoadMesh, roadTexture, grassStripTexture } from './roadMesh.js';
 import { buildCattleGrid, buildReflectorPosts, buildDriveVerge } from './driveProps.js';
 import { streamFor } from './propStreams.js';
-import { farmTreeSpots, distantTreeSpots } from './treeSpots.js';
+import { hedgeOakSpots, distantTreeSpots, OAK_TRUNK } from './treeSpots.js';
+import { placementContext } from './farmPlacement.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 /** m out from the middle of the yard's concrete that the farmstead's tufts of grass grow to, either way along x and z. */
@@ -585,14 +586,15 @@ function buildBales({ scene, layout, heights, track, physics, RAPIER, random }) 
 
 // Trees ---------------------------------------------------------------------
 
-function buildTrees({ models, layout, heights, physics, RAPIER, random, anchors, scatter }) {
+function buildTrees({ models, layout, heights, fields, physics, RAPIER, random, anchors, scatter }) {
   const mats = [[], []];
-  for (const { x, z, v, s, yaw } of farmTreeSpots(layout, random)) { // where they stand (treeSpots.js)
+  const ctx = placementContext(layout, { fields, heights }); // the placement rules each oak is asked against (#1217)
+  for (const { x, z, v, s, yaw } of hedgeOakSpots(layout, fields, random, ctx)) { // along the farm's hedges (treeSpots.js)
     mats[v].push(matrixAt(x, heights.heightAt(x, z) - 0.15, z, yaw, s));
     physics.createCollider(
-      RAPIER.ColliderDesc.cylinder(2.5 * s, 0.32 * s).setTranslation(x, heights.heightAt(x, z) + 2.5 * s, z),
+      RAPIER.ColliderDesc.cylinder(2.5 * s, OAK_TRUNK * s).setTranslation(x, heights.heightAt(x, z) + 2.5 * s, z),
     );
-    anchors.push({ x, y: heights.heightAt(x, z), z, r: 0.32 * s });
+    anchors.push({ x, y: heights.heightAt(x, z), z, r: OAK_TRUNK * s });
   }
   // Trees and hedges lean and rock in the wind (effects/windSway.js; the metres are at the top in an ordinary wind, wind.js).
   swayMaterials(models.treeA.scene, 'tree', 8);
