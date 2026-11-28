@@ -754,6 +754,36 @@ def whine_check(audio, grains):
     return whining
 
 
+# A spike: an idle grain whose sharpest moment, its peak over its RMS, stands this many dB over its recording's usual. The Griffin's
+# old Carlton idle (engine-bank-corsa) had one cycle 7.75 dB over, where no other was 1 dB over, and as its 65 cycles were read in
+# order it came round as a bump every 9 s at idle and every couple of seconds higher up (#1275). Against each kind's median, so a
+# sharp-firing recording loses nothing for being sharp; the worst grain any other bank kept was 4.8 dB over, the T185's one 5.8.
+SPIKE_OVER = 5.0
+
+
+def crest_db(audio, grain):
+    """A grain's peak over its RMS, in dB, read from the bank's audio from its start for its length."""
+    seg = audio[round(grain['start'] * SR) : round((grain['start'] + grain['dur']) * SR)]
+    if not len(seg):
+        return 0.0
+    return float(20 * np.log10(np.abs(seg).max() / (np.sqrt(np.mean(seg**2)) + 1e-12) + 1e-12))
+
+
+def spike_check(audio, grains):
+    """Marks each idle grain with a spike not ok, against its own kind's median (each kind of idle is one recording). Returns the
+    grains it found spiking."""
+    spiking = []
+    for kind in sorted({g['kind'] for g in grains if g['kind'].startswith('idle')}):
+        group = [g for g in grains if g['kind'] == kind]
+        crests = [crest_db(audio, g) for g in group]
+        median = sorted(crests)[len(crests) // 2]
+        for g, c in zip(group, crests):
+            if c >= median + SPIKE_OVER:
+                spiking.append(g)
+                set_ok(g, False)
+    return spiking
+
+
 def set_ok(grain, ok):
     """'ok': False sits after 'rms', where slicing puts it, so a re-checked bank reads as a re-sliced one."""
     rest = {key: grain.pop(key) for key in list(grain) if key not in ('kind', 'start', 'dur', 'tail', 'rpm', 'src', 'rms')}
@@ -781,7 +811,7 @@ def recheck(name):
     was_ok = [g.get('ok', True) for g in grains]
     base = 0
     rejected = {}
-    passed = []  # the grains every check but the whine passes
+    passed = []  # the grains every check but the whine and the spike passes
     for kind, src, t0, t1, (lo, hi) in config['segments']:
         end = base + int(t1 * SR) - int(t0 * SR)
         mine = [g for g in grains if base <= round(g['start'] * SR) < end]
@@ -796,8 +826,11 @@ def recheck(name):
         base = end
     assert base + sum(int(t1 * SR) - int(t0 * SR) for _, _, t0, t1, *_ in config['oneshots']) == len(audio), f'{name}: BANKS no longer matches its length'
     whining = {id(g) for g in whine_check(audio, grains)}
+    spiking = {id(g) for g in spike_check(audio, grains)}
     usable = {id(g) for g, ok in zip(grains, was_ok) if ok}
     rejected['tonal whine'] = len(whining & usable)  # newly; the print gives every whining firing too
+    rejected['spike'] = len(spiking & usable - whining)
+    whining |= spiking  # out of use for either, as far as the count of ones kept out goes
     # Two cuts at one point aren't in the JSON, so a neighbour's median can come out differently from the slicer's.
     kept = sum(id(g) not in usable and id(g) not in whining for g in passed)
     with open(path, 'w') as f:
@@ -806,7 +839,7 @@ def recheck(name):
         else:
             json.dump(bank, f, separators=(',', ':'), allow_nan=False)  # as wav_to_flac.py writes it
     before, after = sum(was_ok), sum(g.get('ok', True) for g in grains)
-    print(f'{name}: {before} usable grains before, {after} after, rejected {rejected} ({len(whining)} whining in all); {kept} kept out of use that the checks now pass')
+    print(f'{name}: {before} usable grains before, {after} after, rejected {rejected} ({len(whining)} whining or spiking in all); {kept} kept out of use that the checks now pass')
 
 
 def main():
@@ -952,6 +985,9 @@ def main():
     # the gains, gives the same bank).
     was_ok = {id(g) for g in grains if g.get('ok', True)}
     rejected['tonal whine'] = sum(id(g) in was_ok for g in whine_check(audio, grains))
+    # The same for a spike (#1275), counting only grains the whine check left in use.
+    still_ok = {id(g) for g in grains if g.get('ok', True)}
+    rejected['spike'] = sum(id(g) in still_ok for g in spike_check(audio, grains))
 
     os.makedirs(out_dir, exist_ok=True)
     with wave.open(os.path.join(out_dir, f'{args.bank}.wav'), 'wb') as w:
