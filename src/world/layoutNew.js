@@ -1052,21 +1052,59 @@ export function neighbourLandLayout(L = NEIGHBOUR_LAND_PLAN) {
  * `home` is where today's grass field's middle falls on Home Ground, so the Home Loop, the cones, the jump and the line-up keep today's shape in it.
  */
 export const FARMSTEAD_PLAN = {
-  fieldShed: [378, 451], // the stone shed, at the Sheep Field's field-barn spot until #624 builds the barn there
+  // The stone shed, at the Sheep Field's field-barn spot until #624 builds the barn there: its shape, and its seats, can and away spot as offsets from it.
+  fieldShed: {
+    at: [378, 451],
+    shape: { halfX: 3.2, halfZ: 2.2, wall: 0.5, wallHeight: 2.3, ridge: 3.5, door: { halfWidth: 0.9, height: 1.9 } },
+    seats: [
+      { id: 'fieldShed0', kind: 'shelter', x: -0.9, z: 0.8, yaw: 0.15, door: { x: 0, z: 3.6 } },
+      { id: 'fieldShed1', kind: 'shelter', x: 1.4, z: 0.1, yaw: -0.3, door: { x: 0, z: 3.6 } },
+    ],
+    cans: [{ x: 3.9, z: 3.4, yaw: -0.5, where: 'by the field shed' }],
+    away: [{ x: 6, z: 8, jitter: 2, where: 'by the field shed' }],
+  },
   barn: { at: [511, 328], yaw: -Math.PI / 2 }, // the building's middle: one building filling the plan's 498 to 524 by 319 to 337, its doors in the south wall at z 337 (#818, barnPlan.js)
   yard: { at: [517.6, 347], yaw: -Math.PI / 2 }, // 10 m out of the doors, where it was from the first barn's
   tanksMove: [2.9, -5.5], // the petrol tank and what stands by it, from where the yard's frame put them to against the barn's east end (north of the drive, clear of the way to the doors)
-  home: { at: [332, 360] },
+  // Home Ground's middle, and what is in it as offsets from there: the Home Loop's points (`track`), its bogs (`track` a fraction round the loop), the jump, the
+  // cones, the brushwood along the south hedge, the line-up bays, the straw bales and the spots a vehicle is left in.
+  home: {
+    at: [332, 360],
+    track: [[-30, 40], [0, 52], [30, 47], [55, 30], [62, 0], [56, -34], [26, -55], [-8, -48], [-38, -58], [-60, -36], [-58, -6], [-48, 20]],
+    bogs: [{ track: 0.2, radius: 4.5 }, { track: 0.58, radius: 4 }, { x: -30, z: -38, radius: 6 }],
+    jumpRamp: { x: 16, z: -8, yaw: 2.36, length: 7, width: 3.2, height: 1.2 },
+    coneCourse: { x: -38, z: 3, yaw: Math.PI, lead: 5, gates: 6, spacing: 4, swing: 2.2, gateHalf: 2, tail: 5 },
+    brushwood: [[-30, 77, 0.3], [-20, 77.5, 2], [-12, 77, 1.1], [2, 77.5, 0.5], [14, 77, 2.5], [26, 77.5, 1.7]],
+    lineUp: { x: -44, z: 75, yaw: 0, bays: 4, spacing: 3, length: 3 },
+    bales: [[12, 14, 0.4], [14.2, 15.4, 0.5], [10.5, 16.8, 1.9], [42, -18, 1.2], [-22, -24, 2.6], [62, -66, 0.2], [64, -63.4, 0.25], [-70, -68, 0.9], [-50, 66, 0.1]],
+    away: [
+      { x: -27, z: 73, where: 'by the field gate' }, { x: -14, z: 64, where: 'out from the yard' }, { x: 8, z: 70, where: 'by the south hedge' },
+      { x: 28, z: 14, where: 'by the straw bales' }, { x: 47, z: -12, where: 'out past the far bend' }, { x: 70, z: 40, where: 'by the east hedge' },
+      { x: -46, z: -30, where: 'by the bottom of the track' }, { x: 4, z: -32, where: 'in the middle of the field' }, { x: 30, z: -70, where: 'by the north hedge' },
+      { x: -68, z: -50, where: 'in the far corner' }, { x: -72, z: -22, where: 'down the west hedge' }, { x: -68, z: 8, where: 'by the west hedge' },
+    ],
+  },
   bonfire: { at: [400, 424] }, // Home Ground's south-east corner
-  dutch: { at: [446, 268] }, // the Dutch barn's middle, at the stackyard's north, its open front facing south
+  // The Dutch barn's middle, at the stackyard's north, its open front facing south: its shape, and its round bales, seats, away spot and can as offsets from it.
+  dutch: {
+    at: [446, 268],
+    shape: { halfX: 7.5, halfZ: 4.5, bays: 3, eaves: 5.4, rise: 1.6, overhang: 0.4, openBays: 1, layers: 3 },
+    bales: [[-12.8, 0.6, 1.4], [-11.4, -2.2, 1.1]],
+    seats: [
+      { id: 'dutchBarn0', kind: 'shelter', x: -1.2, z: 2.6, yaw: 0, seat: 1.52, door: { x: 0.7, z: 1.4 } },
+      { id: 'dutchBarn1', kind: 'shelter', x: 2.6, z: 2.6, yaw: 0, seat: 1.52, door: { x: 0.7, z: 1.4 } },
+    ],
+    away: [{ x: -5, z: 0.4, jitter: 0.8, tight: true, where: 'in the Dutch barn' }],
+    can: { x: -8.8, z: 5.4, yaw: 2.4, where: 'by the Dutch barn' },
+  },
   slab: [425, 317, 615, 415], // the yard, concrete
   stackyard: [420, 253, 472, 309],
   orchard: [478, 250, 538, 310],
   // The garden behind a stone wall, its gate on the yard side. Its lawn is 40 by 28 m at the north of the plot, about eight minutes with the mower (#1108):
   // the whole plot was 26 minutes, and #693's house stands at 562 to 592 by 284 to 296 facing it, with the vegetable patch on the strip east of the lawn.
   garden: { rect: [552, 250, 615, 312], gate: { x: 583, width: 3.6 }, lawn: [556, 254, 596, 282] },
-  cars: { z: 326, xs: [578, 583.2, 588.4], yaw: Math.PI }, // beside the garden, nosed in towards its wall (plan 572 to 612 by 319 to 333)
-  muck: [486, 416],
+  cars: { names: ['vauclair', 'finch', 'griffin'], z: 326, xs: [578, 583.2, 588.4], yaw: Math.PI }, // beside the garden, nosed in towards its wall (plan 572 to 612 by 319 to 333)
+  muck: { at: [486, 416], halfX: 3.6, halfZ: 2.3, height: 1.5 },
   // What the yard is dressed with (#817), plan metres. The barn's door wall is the plane z 335 (x 501.8 to 520.2), its doors' leaves covering most of it, so `wall` is the gear on
   // the east end wall and the pallets and tyres stand at the door wall's west corner. `gates` are the yard's ways out that are gateways (`layout.gateways`), `along` the way the rail or hedge runs there.
   yardKit: {
@@ -1134,18 +1172,12 @@ const rectOf = ([x0, z0, x1, z1]) => {
   return { minX, minZ, maxX, maxZ };
 };
 
-/** Today's grass field's things that go with Home Ground, and which of today's straw bales stood in it (the rest were at the Dutch barn). */
-const inGrassField = (p) => {
-  const [x, z] = Array.isArray(p) ? p : [p.x, p.z];
-  return Math.abs(x) <= 80 && Math.abs(z) <= 80;
-};
-
 /**
- * Today's layout with the farmstead put in place (#682), in game metres: `anchors` for the barn, yard, bonfire, Home Ground and the Dutch barn, everything
- * written from them resolved again from `raw` (with the barn's own things in its own frame, `barnLocal`), and the places that were not written from one.
- * Everything here is what `NOT_MOVED_YET` named '#682'.
+ * The farmstead (#682), in game metres: `anchors` for the barn, yard, bonfire, Home Ground and the Dutch barn; the barn's and the yard's pieces resolved from
+ * `raw` against them (with the barn's own things in its own frame, `barnLocal`); Home Ground's, the Dutch barn's and the stone shed's pieces from their
+ * offsets in `FARMSTEAD_PLAN` (#1318); and the places written in plan metres.
  */
-export function farmsteadLayout(today, raw) {
+export function farmsteadLayout(raw) {
   const P = FARMSTEAD_PLAN;
   const tanks = (o) => o && { ...o, x: o.x + P.tanksMove[0], z: o.z + P.tanksMove[1] };
   const anchor = (p, yaw = 0, turnable = false) => ({ x: fromPlan(p.at)[0], z: fromPlan(p.at)[1], yaw, ...(turnable && { turnable: true }) });
@@ -1159,29 +1191,25 @@ export function farmsteadLayout(today, raw) {
   };
   const [gx, gz] = fromPlan(P.garden.rect.slice(0, 2));
   const slab = rectOf(P.slab);
-  // Resolved against the new anchors: all of today's that is written from `barn`, `yard` and `bonfire`, and Home Ground's and the Dutch barn's pieces.
-  const homeBales = today.strawBaleSpots.filter(inGrassField);
-  const dutchBales = today.strawBaleSpots.filter((b) => !inGrassField(b)).map(([x, z, yaw]) => [x - today.dutchBarn.x, z - today.dutchBarn.z, yaw]);
-  const dutchSeats = today.restSpots.filter((r) => r.id.startsWith('dutchBarn')).map((r) => ({ ...r, x: r.x - today.dutchBarn.x, z: r.z - today.dutchBarn.z, door: { x: r.door.x - today.dutchBarn.x, z: r.door.z - today.dutchBarn.z } }));
-  const away = today.spawn.away;
-  const shedAt = fromPlan(P.fieldShed);
-  const onShed = (o) => ({ ...o, x: o.x - today.fieldShed.x + shedAt[0], z: o.z - today.fieldShed.z + shedAt[1], ...(o.door && { door: { x: o.door.x - today.fieldShed.x + shedAt[0], z: o.door.z - today.fieldShed.z + shedAt[1] } }) });
-  const homeAway = away.filter(inGrassField);
-  const dutchAway = away.filter((a) => a.where === 'in the Dutch barn').map((a) => ({ ...a, x: a.x - today.dutchBarn.x, z: a.z - today.dutchBarn.z }));
-  const jerry = today.jerryCanSpots.find((j) => j.where === 'by the Dutch barn');
+  // Home Ground's, the Dutch barn's and the stone shed's pieces, resolved from their anchors (the shed's anchor is only for this: nothing else is written from it).
+  const H = P.home;
+  const Dt = P.dutch;
+  const S = P.fieldShed;
   const placed = {
-    track: at('home', today.trackPoints), bogs: at('home', today.bogs), jumpRamp: at('home', today.jumpRamp), coneCourse: at('home', today.coneCourse),
-    brushwood: at('home', today.brushwood), lineUp: at('home', { ...today.lineUp }), homeBales: at('home', homeBales), dutchBales: at('dutch', dutchBales),
-    dutchBarn: at('dutch', { ...today.dutchBarn, x: 0, z: 0 }), dutchSeats: at('dutch', dutchSeats), homeAway: at('home', homeAway), dutchAway: at('dutch', dutchAway),
-    dutchCan: at('dutch', { ...jerry, x: jerry.x - today.dutchBarn.x, z: jerry.z - today.dutchBarn.z }),
+    track: at('home', H.track), bogs: at('home', H.bogs), jumpRamp: at('home', { ...H.jumpRamp }), coneCourse: at('home', { ...H.coneCourse }),
+    brushwood: at('home', H.brushwood), lineUp: at('home', { ...H.lineUp }), homeBales: at('home', H.bales), homeAway: at('home', H.away),
+    dutchBarn: at('dutch', { x: 0, z: 0, ...Dt.shape }), dutchBales: at('dutch', Dt.bales), dutchSeats: at('dutch', Dt.seats), dutchAway: at('dutch', Dt.away),
+    dutchCan: at('dutch', { ...Dt.can }),
+    shedSeats: at('fieldShed', S.seats), shedCans: at('fieldShed', S.cans), shedAway: at('fieldShed', S.away),
   };
-  const again = resolveLayout({ anchors, ...placed });
+  const again = resolveLayout({ anchors: { ...anchors, fieldShed: anchor(S) }, ...placed });
+  const shedAt = fromPlan(S.at);
   const base = resolveWithBarnLocal({ ...raw, ...barnRaw() }, anchors);
   const pt = (p) => fromPlan(p);
   const bin = fromPlan(P.animals.bin);
   const bucket = fromPlan(P.animals.bucket);
   const fences = P.fenceSeats.map((z, i) => ({ id: ['fenceNorth', 'fenceSouth', 'fenceEast', 'fenceWest'][i], kind: 'fence', x: fromPlan([412.45, z])[0], z: fromPlan([412.45, z])[1], yaw: -Math.PI / 2, seat: 1.05 }));
-  const cars = Object.fromEntries(Object.keys(today.cars).map((k, i) => [k, { x: fromPlan([P.cars.xs[i], P.cars.z])[0], z: fromPlan([P.cars.xs[i], P.cars.z])[1], yaw: P.cars.yaw, where: 'by the garden' }]));
+  const cars = Object.fromEntries(P.cars.names.map((k, i) => [k, { x: fromPlan([P.cars.xs[i], P.cars.z])[0], z: fromPlan([P.cars.xs[i], P.cars.z])[1], yaw: P.cars.yaw, where: 'by the garden' }]));
   const moved = Object.fromEntries(['fuelTank', 'dieselBowser', 'oilBottle', 'coolantBottle', 'antiGelBottle', 'plugAdditive', 'hose'].map((k) => [k, tanks(base[k])]));
   return {
     ...base,
@@ -1204,7 +1232,7 @@ export function farmsteadLayout(today, raw) {
     harrows: { x: pt(P.harrows.at)[0], z: pt(P.harrows.at)[1], yaw: P.harrows.yaw },
     ...Object.fromEntries(Object.entries(P.trailers).map(([k, t]) => [k, { x: pt(t.at)[0], z: pt(t.at)[1], yaw: t.yaw }])),
     silage: { x: pt(P.silage)[0], z: pt(P.silage)[1] },
-    muckHeap: { ...today.muckHeap, x: pt(P.muck)[0], z: pt(P.muck)[1] },
+    muckHeap: { x: pt(P.muck.at)[0], z: pt(P.muck.at)[1], halfX: P.muck.halfX, halfZ: P.muck.halfZ, height: P.muck.height },
     paddock: undefined, // the paddock's fences are Home Ground's rails now
     lawns: { garden: { ...rectOf(P.garden.lawn) } },
     farmAnimals: {
@@ -1214,13 +1242,13 @@ export function farmsteadLayout(today, raw) {
     jerryCanSpots: [
       ...base.jerryCanSpots.filter((j) => j.where !== 'by the Dutch barn' && j.where !== 'by the field shed').map((j) => (j.where === 'by the petrol tank' ? tanks(j) : j.where === 'by the silage bales' ? { ...j, x: pt(P.jerryCan)[0], z: pt(P.jerryCan)[1], where: 'behind the barn' } : j)).map((j) => ({ ...j, where: { 'by the paddock': 'by the trailers', 'by the field gate': 'out in the yard' }[j.where] ?? j.where })),
       again.dutchCan,
-      ...today.jerryCanSpots.filter((j) => j.where === 'by the field shed').map(onShed),
+      ...again.shedCans,
     ],
-    restSpots: [...fences, ...again.dutchSeats, ...today.restSpots.filter((r) => r.id.startsWith('fieldShed')).map(onShed)],
+    restSpots: [...fences, ...again.dutchSeats, ...again.shedSeats],
     // The stone shed stands at the Sheep Field's field-barn spot until #624 builds the field barn there; its seats, can and parking spot go with it.
-    fieldShed: { ...today.fieldShed, x: shedAt[0], z: shedAt[1] },
-    // The grass field's spots go with Home Ground and the Dutch barn's with the Dutch barn; the east fields' are gone with the fields, but for the one by the shed.
-    spawn: { ...base.spawn, away: [...again.homeAway, ...farmsteadAway(), ...again.dutchAway, ...away.filter((a) => a.where === 'by the field shed').map(onShed)] },
+    fieldShed: { x: shedAt[0], z: shedAt[1], ...S.shape },
+    // Where a vehicle can be left: in Home Ground, round the farmstead, in the Dutch barn and by the stone shed.
+    spawn: { ...base.spawn, away: [...again.homeAway, ...farmsteadAway(), ...again.dutchAway, ...again.shedAway] },
   };
 }
 
@@ -1755,7 +1783,7 @@ export function layoutNew(today, raw) {
   const [hx, hz] = fromPlan(NORTH_HOLLOW_PLAN.at);
   const drive = driveLayout();
   const neighbour = neighbourLayout();
-  const farmstead = farmsteadLayout(today, raw);
+  const farmstead = farmsteadLayout(raw);
   const wood = woodsLayout(today, raw);
   const hill = hillLayout(today);
   const pit = quarryLayout(today);
