@@ -44,6 +44,24 @@
       "word": "grass field",
       "text": "the old grass field",
       "why": "tells a player who knew the first farm where its middle field went"
+    },
+    {
+      "file": "src/faq/faqContent.js",
+      "word": "today's farm",
+      "text": "today's farm jobs",
+      "why": "the day's jobs on the chalkboard, not the first farm"
+    },
+    {
+      "file": "src/world/jobBoard.js",
+      "word": "today's farm",
+      "text": "today's farm jobs",
+      "why": "the day's jobs on the chalkboard, not the first farm"
+    },
+    {
+      "file": "src/world/layout.js",
+      "word": "grass field",
+      "text": "the first farm's grass field's middle",
+      "why": "says where Home Ground's offsets came from, as history"
     }
   ],
   "toGo": [
@@ -66,11 +84,6 @@
       "file": "src/console/gameHost.js",
       "word": "today's farm",
       "count": 5
-    },
-    {
-      "file": "src/faq/faqContent.js",
-      "word": "today's farm",
-      "count": 1
     },
     {
       "file": "src/game.js",
@@ -183,11 +196,6 @@
       "count": 2
     },
     {
-      "file": "src/world/jobBoard.js",
-      "word": "today's farm",
-      "count": 1
-    },
-    {
       "file": "src/world/jobFields.js",
       "word": "today's farm",
       "count": 2
@@ -195,7 +203,7 @@
     {
       "file": "src/world/layout.js",
       "word": "grass field",
-      "count": 2
+      "count": 1
     },
     {
       "file": "src/world/layout.js",
