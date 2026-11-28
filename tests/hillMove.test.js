@@ -77,7 +77,7 @@ describe('the hill pasture', () => {
     expect(inField('hill', at(rock.at), 10)).toBe(true);
     const shape = hutShape(two);
     expect(shape.x).toBe(H.hut.x);
-    // Level under it and for the 2.5 m round it, then eased back over 5 m into the lie of the land (it is 0.2 at 7 m on today's farm too).
+    // Level under it and for the 2.5 m round it, then eased back over 5 m into the lie of the land.
     for (const [r, most] of [[2.5, 0.01], [4, 0.06], [7, 0.25]]) {
       for (let a = 0; a < 6.3; a += 0.4) {
         const x = H.hut.x + Math.cos(a) * r;

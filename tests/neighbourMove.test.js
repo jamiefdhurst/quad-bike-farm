@@ -319,7 +319,7 @@ describe('her barn\'s big door is framed (#569)', () => {
   });
 });
 
-describe('her gate and today\'s farm\'s random stream (#969)', () => {
+describe('her gate (#969)', () => {
   const ctx = (layout, random) => {
     const c = headlessContext();
     return { ...c, layout, random, heights: createTerrainHeight(layout, new Track(layout.trackPoints)), gateParams: { swingSeconds: 1, blockBelow: 0.5, clearRadius: 3 } };
@@ -328,7 +328,8 @@ describe('her gate and today\'s farm\'s random stream (#969)', () => {
   it('swings its leaves in to the yard when it is open: east, as her gateway is in the west wall', async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
     const { buildNeighbourFarm } = await import('../src/world/neighbourFarmProps.js');
-    for (const [layout, into] of [[two, 1]]) {
+    {
+      const [layout, into] = [two, 1];
       const built = buildNeighbourFarm(ctx(layout, () => 0.5));
       built.gate.state.setOpen(true);
       built.gate.state.update(10);

@@ -12,8 +12,6 @@ const RAW = { ...LAYOUT_SOURCE, ...barnRaw(), anchors: ANCHORS };
 const MOVE = { x: 37, z: -12 };
 const X_KEYS = new Set(['x', 'minX', 'maxX']);
 const Z_KEYS = new Set(['z', 'minZ', 'maxZ']);
-// Read off a point once the layout is resolved (layout.js): they follow a move, but say nothing of a turn, so only the points they come from are checked.
-const DERIVED = new Set(['village.garage.pumps.xs', 'village.garage.pumps.z']);
 
 const moved = (name, change) => {
   const anchors = { ...RAW.anchors, [name]: { ...RAW.anchors[name], ...change(RAW.anchors[name]) } };
@@ -53,13 +51,6 @@ function checkOwned(mode, a, b, m, path, bad) {
   const turned = mode === 'turn';
   for (const k of Object.keys(b)) {
     const here = `${path}.${k}`;
-    if (DERIVED.has(here)) {
-      if (mode === 'move') {
-        const want = Array.isArray(b[k]) ? b[k].map((v) => v + MOVE.x) : b[k] + (X_KEYS.has(k) ? MOVE.x : MOVE.z);
-        if (JSON.stringify(want.length ? want.map((v) => +v.toFixed(4)) : +want.toFixed(4)) !== JSON.stringify(m[k].length ? m[k].map((v) => +v.toFixed(4)) : +m[k].toFixed(4))) bad.push(`${here}: did not move with it`);
-      }
-      continue;
-    }
     if (isNumber(b[k])) {
       let want = b[k];
       if (point && k === 'x') want = point.x;

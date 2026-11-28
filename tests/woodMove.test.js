@@ -131,6 +131,7 @@ describe('the trees, bushes and ground', () => {
 
   it('plants about 250 oaks and 160 hazel and holly', () => {
     expect(W.trees).toBeGreaterThan(245);
+    expect(W.bushes).toBeGreaterThan(155);
     expect(plants.trees.length).toBe(W.trees);
     expect(plants.bushes.length).toBe(W.bushes);
   });

@@ -1206,7 +1206,7 @@ export function farmsteadLayout(raw) {
       bin: { x: bin[0], z: bin[1], yaw: P.animals.bin[2] }, bucket: { x: bucket[0], z: bucket[1], yaw: P.animals.bucket[2] },
     },
     jerryCanSpots: [
-      ...base.jerryCanSpots.filter((j) => j.where !== 'by the Dutch barn' && j.where !== 'by the field shed').map((j) => (j.where === 'by the petrol tank' ? tanks(j) : j.where === 'by the silage bales' ? { ...j, x: pt(P.jerryCan)[0], z: pt(P.jerryCan)[1], where: 'behind the barn' } : j)).map((j) => ({ ...j, where: { 'by the paddock': 'by the trailers', 'by the field gate': 'out in the yard' }[j.where] ?? j.where })),
+      ...base.jerryCanSpots.map((j) => (j.where === 'by the petrol tank' ? tanks(j) : j.where === 'by the silage bales' ? { ...j, x: pt(P.jerryCan)[0], z: pt(P.jerryCan)[1], where: 'behind the barn' } : j)),
       again.dutchCan,
       ...again.shedCans,
     ],
@@ -1762,7 +1762,7 @@ function riverBudgetSpot(hill) {
   return c ? c.landing(-1, 6) : null;
 }
 
-/** The farm: the base layout (resolved) with what the plan moves put in its place. */
+/** The farm: every place's layout from its plan, and `SOURCE` resolved against the plan's anchors. */
 function buildLayout(raw) {
   const [gx0, gz0] = fromPlan([GROUND_PLAN.minX, GROUND_PLAN.minZ]);
   const [gx1, gz1] = fromPlan([GROUND_PLAN.maxX, GROUND_PLAN.maxZ]);
@@ -1874,14 +1874,10 @@ const SOURCE = {
  */
 export const LAYOUT_VERSION = 2;
 
-/** The pieces written from the barn's and the yard's anchors, with their `at(...)` offsets, for the tests that move and turn the anchors. */
+/** What is written from an anchor (the yard's pieces, the bonfire, the log yard) and the settings, for the tests that move and turn the anchors. */
 export const LAYOUT_SOURCE = SOURCE;
 
 export const LAYOUT = buildLayout(SOURCE);
-
-// A few readers want one coordinate of a point on its own. They are read off the points (which are what turn with the anchor), once, here.
-LAYOUT.village.garage.pumps.xs = LAYOUT.village.garage.pumps.spots.map(([x]) => x);
-LAYOUT.village.garage.pumps.z = LAYOUT.village.garage.pumps.spots[0][1];
 
 /**
  * Where (x, z) is on the drag strip: `along` metres from the start line (negative behind it) and `across` metres from its middle line, positive to the
