@@ -375,3 +375,178 @@ export class BarnBirds {
     return `swallows ${pc(this.last.swallows)}${by('swallow')} (on days of ${this.p.swallowWarm} °C or more), bats ${pc(this.last.bats)}${by('bat')}; ${this.sounding('swallow') + this.sounding('bat')} round the barn`;
   }
 }
+
+// Far off (#1247): someone else's tractor working a field beyond the farm's edge, and an aeroplane going over high up, so the farm isn't the
+// only place in the valley. On the same schedule as the birds: `farSoundsDue` says which can come, `FarSounds` when and where, as events for
+// audio/farSoundsAudio.js. Counted in real seconds, not the game's hours (a game hour is five real minutes).
+
+export const DEFAULT_FAR_SOUND_PARAMS = {
+  tractorVolume: 1, // the far tractor's loudness
+  planeVolume: 1, // the aeroplane's loudness
+  tractorEvery: 480, // seconds from one far tractor's spell ending to the next starting, on average, in working hours and dry weather
+  planeEvery: 900, // seconds between aeroplanes going over, on average: four an hour
+};
+
+export const FAR_SOUND_PARAM_RANGES = {
+  tractorVolume: [0, 3, 0.05],
+  planeVolume: [0, 3, 0.05],
+  tractorEvery: [30, 3600, 30],
+  planeEvery: [60, 7200, 60],
+};
+
+export const TRACTOR_FROM = 7; // the hour by the clock a neighbour's tractor starts work, until sunset
+export const TRACTOR_REACH = [300, 800]; // metres beyond the farm's edge it works
+export const TRACTOR_SPELL = [180, 420]; // seconds a spell of work lasts
+export const TRACTOR_EAST_FROM = 480; // metres beyond the lane at the least to the east, past the neighbour's land, the village and the A-road
+export const TRACTOR_SIDES = ['north', 'south', 'east']; // the far fields: rising fields north and south, the valley floor east (the moor is west)
+export const PLANE_CROSS = 30; // seconds an aeroplane takes to cross the sky
+const DRY = 0.05; // rain or snow under this is dry enough to work
+const RUN = [40, 75]; // seconds a run up the field takes
+const TURN = [8, 13]; // seconds a turn on the headland takes
+const PLANE_SPEED = 180; // m/s
+const PLANE_HEIGHT = [1500, 3000]; // metres up
+const FADE = 6; // seconds a spell fades in and out over
+
+/** The farm's edge as a box, { minX, maxX, minZ, maxZ }, from its outline's points ([x, z] in game metres). */
+export function farmBox(points) {
+  const xs = points.map((p) => p[0]);
+  const zs = points.map((p) => p[1]);
+  return { minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) };
+}
+
+/** Which far sounds can come at `hour`: `tractor` (1 or 0) from `TRACTOR_FROM` to `sunset` in dry weather (rain and snow under 5%), `plane` always. */
+export function farSoundsDue(hour, { sunset }, { rain = 0, snow = 0 } = {}) {
+  const dry = rain < DRY && snow < DRY; // `hour` past 24 is the same night going on (daylight.js), so no tractor till the next game
+  return { tractor: dry && hour >= TRACTOR_FROM && hour < sunset ? 1 : 0, plane: 1 };
+}
+
+/**
+ * How the far tractor sounds `t` seconds into `spell` (from `FarSounds.tractorSpell`): `revs` 1 working a run, dipping to about 0.65 and back
+ * through each headland turn; `loud` 0..1, fading in and out at the spell's ends, a little louder on the runs it comes your way and swelling
+ * as it swings round on the headland with its exhaust towards you. 0 for both outside the spell.
+ */
+export function tractorCurve(spell, t) {
+  if (t < 0 || t > spell.len) return { revs: 0, loud: 0 };
+  const fade = smooth(0, FADE, t) * (1 - smooth(spell.len - FADE, spell.len, t));
+  const leg = spell.legs.find((l) => t >= l.at && t < l.at + l.len) ?? spell.legs[spell.legs.length - 1];
+  const k = clamp01((t - leg.at) / leg.len);
+  if (leg.turn) {
+    const dip = Math.sin(k * Math.PI);
+    return { revs: 1 - 0.35 * dip, loud: fade * (0.8 + 0.2 * dip) };
+  }
+  return { revs: 1, loud: fade * (leg.toward ? 0.8 : 0.6) };
+}
+
+/** How loud the aeroplane is `k` (0..1) of the way across: faint at the ends, loudest just past the middle, as the sound lags the plane. */
+export function planeLoud(k) {
+  if (k <= 0 || k >= 1) return 0;
+  return Math.sin(Math.PI * k ** 1.1) ** 1.5;
+}
+
+export class FarSounds {
+  /** `box` the farm's edge from `farmBox`; `params` a DEFAULT_FAR_SOUND_PARAMS copy (read live). */
+  constructor({ box, params = { ...DEFAULT_FAR_SOUND_PARAMS }, random = Math.random }) {
+    this.box = box;
+    this.p = params;
+    this.random = random;
+    this.t = 0;
+    this.nextTractor = null; // seconds until the next spell while one can come; null while not
+    this.nextPlane = random() * params.planeEvery;
+    this.tractor = null; // the spell working now: { ...spell, from, forced }
+    this.plane = null; // the aeroplane going over now: { ...pass, from }
+    this.forced = { tractor: false, plane: false };
+    this.last = { tractor: 0 };
+  }
+
+  /** Starts one now, whatever the hour or the weather: 'tractor' a spell of work, 'plane' one going over. False for anything else. */
+  force(kind) {
+    if (!(kind in this.forced)) return false;
+    this.forced[kind] = true;
+    return true;
+  }
+
+  /** A spell of work in a far field: where (`TRACTOR_REACH` beyond one side of `box`), how long, and its runs and headland turns. */
+  tractorSpell() {
+    const { random, box } = this;
+    const r = (a, b) => a + random() * (b - a);
+    const side = TRACTOR_SIDES[Math.floor(random() * TRACTOR_SIDES.length)];
+    const out = side === 'east' ? r(TRACTOR_EAST_FROM, TRACTOR_REACH[1]) : r(...TRACTOR_REACH);
+    const x = side === 'east' ? box.maxX + out : r(box.minX, box.maxX);
+    const z = side === 'north' ? box.minZ - out : side === 'south' ? box.maxZ + out : r(box.minZ, box.maxZ);
+    const len = r(...TRACTOR_SPELL);
+    const legs = [];
+    let toward = random() < 0.5;
+    for (let at = 0; at < len; ) {
+      const run = r(...RUN);
+      legs.push({ at, len: run, turn: false, toward });
+      at += run;
+      const turn = r(...TURN);
+      legs.push({ at, len: turn, turn: true });
+      at += turn;
+      toward = !toward;
+    }
+    return { kind: 'tractor', side, out, x, z, len, legs };
+  }
+
+  /** An aeroplane's line across the sky over `you`, passing up to a couple of km to one side, high up, `PLANE_CROSS` s from end to end. */
+  planePass(you) {
+    const { random } = this;
+    const heading = random() * Math.PI * 2;
+    const dx = Math.cos(heading);
+    const dz = Math.sin(heading);
+    const half = (PLANE_SPEED * PLANE_CROSS) / 2;
+    const off = (random() * 2 - 1) * 2000;
+    const height = PLANE_HEIGHT[0] + random() * (PLANE_HEIGHT[1] - PLANE_HEIGHT[0]);
+    const from = { x: you.x - dx * half - dz * off, z: you.z - dz * half + dx * off };
+    const to = { x: you.x + dx * half - dz * off, z: you.z + dz * half + dx * off };
+    return { kind: 'plane', heading, height, from, to, len: PLANE_CROSS };
+  }
+
+  /**
+   * One frame: `due` from `farSoundsDue`, `you` the listener's { x, z }. What starts now: [{ kind: 'tractor', x, z, len, legs }],
+   * [{ kind: 'plane', from, to, height, len }], and { kind: 'stop', what: 'tractor' } when the tractor's hours end or the rain comes mid-spell.
+   */
+  update(dt, due, you) {
+    const p = this.p;
+    this.t += dt;
+    this.last = { tractor: due.tractor };
+    const out = [];
+    if (this.tractor && this.t >= this.tractor.from + this.tractor.len) {
+      this.tractor = null;
+      this.nextTractor = p.tractorEvery * (0.5 + this.random());
+    }
+    if (this.tractor && ((!this.tractor.forced && due.tractor <= 0) || this.forced.tractor)) {
+      this.tractor = null; // knocked off (sunset, or the rain came), or one started by hand in its place
+      out.push({ kind: 'stop', what: 'tractor' });
+    }
+    if (due.tractor > 0) this.nextTractor ??= this.random() * p.tractorEvery * 0.5;
+    else this.nextTractor = null;
+    if (this.nextTractor !== null && !this.tractor) this.nextTractor -= dt;
+    if (!this.tractor && (this.forced.tractor || (this.nextTractor !== null && this.nextTractor <= 0))) {
+      const s = this.tractorSpell();
+      this.tractor = { ...s, from: this.t, forced: this.forced.tractor };
+      out.push(s);
+    }
+    this.forced.tractor = false;
+    if (this.plane && this.t >= this.plane.from + this.plane.len) this.plane = null;
+    if (!this.plane) this.nextPlane -= dt * (due.plane > 0 ? 1 : 0);
+    if (!this.plane && (this.forced.plane || this.nextPlane <= 0)) {
+      const s = this.planePass(you);
+      this.plane = { ...s, from: this.t };
+      if (!this.forced.plane) this.nextPlane = p.planeEvery * (0.5 + this.random());
+      this.forced.plane = false; // one started by hand while another is going over waits for it, so there is one at a time
+      out.push(s);
+    }
+    return out;
+  }
+
+  /** One line for the panel and the console: the far tractor and the aeroplane, now or next. */
+  describe() {
+    const min = (s) => `${Math.max(1, Math.round(s / 60))} min`;
+    const tractor = this.tractor
+      ? `a tractor working ${Math.round(this.tractor.out)} m ${this.tractor.side} of the farm (${min(this.tractor.from + this.tractor.len - this.t)} left${this.tractor.forced ? ', started by hand' : ''})`
+      : this.last.tractor > 0 ? `no tractor out (next in about ${min(this.nextTractor ?? 0)})` : 'no tractor out (out of hours or wet)';
+    const plane = this.plane ? 'an aeroplane going over' : `next aeroplane in about ${min(this.nextPlane)}`;
+    return `${tractor}; ${plane}`;
+  }
+}

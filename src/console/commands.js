@@ -41,6 +41,12 @@ const BIRDS_STARTED = {
   swallows: 'swallows start working round the barn',
   bats: 'bats start flitting round the barn\'s ends',
 };
+// What `distant` can start beyond the farm, and what it says when it does (#1247).
+const DISTANT = ['tractor', 'plane'];
+const DISTANT_STARTED = {
+  tractor: 'someone\'s tractor starts working a field beyond the farm',
+  plane: 'an aeroplane is coming over',
+};
 export function buildCommands(host) {
   const vehicleIds = () => host.vehicles().map((v) => v.id);
   const needVehicle = (id) => {
@@ -446,6 +452,21 @@ export function buildCommands(host) {
         if (!BIRDS.includes(k)) throw new Error(`no birds "${kind}". There is ${BIRDS.join(', ')}`);
         host.startBirds(k);
         return BIRDS_STARTED[k];
+      },
+    },
+    {
+      name: 'distant',
+      group: 'World',
+      usage: 'distant [tractor|plane]',
+      help: 'say what is heard from beyond the farm, or start one whatever the hour or the weather: tractor sends someone\'s tractor out to work a field 300 to 800 m beyond the farm\'s edge for a few minutes, plane sends an aeroplane over (after the one going over, if there is one)',
+      examples: ['distant', 'distant tractor', 'distant plane'],
+      complete: (ctx, tokens) => (tokens.length === 0 ? DISTANT : []),
+      run: ([kind]) => {
+        if (!kind) return host.distantNow();
+        const k = kind.toLowerCase();
+        if (!DISTANT.includes(k)) throw new Error(`nothing distant called "${kind}". There is ${DISTANT.join(', ')}`);
+        host.startDistant(k);
+        return DISTANT_STARTED[k];
       },
     },
     {

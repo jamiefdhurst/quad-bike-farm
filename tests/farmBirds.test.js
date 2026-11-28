@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { farSoundsDue, FarSounds, tractorCurve, planeLoud, farmBox, DEFAULT_FAR_SOUND_PARAMS, FAR_SOUND_PARAM_RANGES, TRACTOR_FROM, TRACTOR_SPELL, TRACTOR_SIDES, TRACTOR_EAST_FROM, PLANE_CROSS } from '../src/world/farmBirds.js';
 import { birdsDue, chorusSeason, ODD_SONG, ODD_SONG_UNTIL, songSpots, FarmBirds, SINGERS, DEFAULT_FARM_BIRD_PARAMS, FARM_BIRD_PARAM_RANGES, barnBirdsDue, BarnBirds, BARN_HEARD, MAX_SWALLOWS, MAX_BATS } from '../src/world/farmBirds.js';
 import { barnShape, barnFrame } from '../src/world/barn.js';
 import { createRandom } from '../src/core/random.js';
@@ -288,5 +289,147 @@ describe('swallows and bats round the barn: where', () => {
       expect(DEFAULT_FARM_BIRD_PARAMS[k]).toBeGreaterThanOrEqual(lo);
       expect(DEFAULT_FARM_BIRD_PARAMS[k]).toBeLessThanOrEqual(hi);
     }
+  });
+});
+
+// Far off (#1247): someone else's tractor working a far field, and an aeroplane over. Nothing here makes a sound.
+describe('what is heard from beyond the farm', () => {
+  const box = { minX: -500, maxX: 400, minZ: -350, maxZ: 480 };
+  const run = (far, seconds, due, you = { x: 0, z: 0 }, dt = 0.5) => {
+    const out = [];
+    for (let t = 0; t < seconds; t += dt) out.push(...far.update(dt, due, you));
+    return out;
+  };
+
+  it('has the tractor only from about 07:00 to sunset and only when it is dry, and an aeroplane at any hour', () => {
+    const dry = { rain: 0, snow: 0 };
+    expect(farSoundsDue(TRACTOR_FROM, sun, dry).tractor).toBe(1);
+    expect(farSoundsDue(12, sun, dry).tractor).toBe(1);
+    expect(farSoundsDue(sun.sunset - 0.1, sun, dry).tractor).toBe(1);
+    for (const hour of [6.9, sun.sunset, 22, 2, 24 + 3]) expect(farSoundsDue(hour, sun, dry).tractor).toBe(0);
+    expect(farSoundsDue(24 + 8, sun, dry).tractor).toBe(0); // past 24 is the same night going on: it never comes round to morning
+    expect(farSoundsDue(12, sun, { rain: 0.3 }).tractor).toBe(0);
+    expect(farSoundsDue(12, sun, { snow: 0.2 }).tractor).toBe(0);
+    expect(farSoundsDue(12, sun, { rain: 0.02 }).tractor).toBe(1); // a spit of rain doesn't stop work
+    for (const hour of [0, 3, 7, 12, 20, 23.5]) for (const w of [dry, { rain: 1 }]) expect(farSoundsDue(hour, sun, w).plane).toBe(1);
+  });
+
+  it('sends an aeroplane over a few times an hour by default, one at a time, each taking about half a minute', () => {
+    expect(DEFAULT_FAR_SOUND_PARAMS.planeEvery).toBeGreaterThanOrEqual(600); // rare: no more than six an hour
+    expect(DEFAULT_FAR_SOUND_PARAMS.planeEvery).toBeLessThanOrEqual(1800); // and at least two
+    const far = new FarSounds({ box, random: createRandom(7) });
+    const planes = [];
+    let t = 0;
+    for (; t < 4 * 3600; t += 0.5) for (const e of far.update(0.5, { tractor: 0, plane: 1 }, { x: 0, z: 0 })) if (e.kind === 'plane') planes.push({ t, e });
+    const perHour = planes.length / 4;
+    expect(perHour).toBeGreaterThanOrEqual(2);
+    expect(perHour).toBeLessThanOrEqual(6);
+    for (let i = 1; i < planes.length; i++) expect(planes[i].t - planes[i - 1].t).toBeGreaterThanOrEqual(PLANE_CROSS);
+    for (const { e } of planes) expect(e.len).toBe(PLANE_CROSS);
+    const quick = new FarSounds({ box, params: { ...DEFAULT_FAR_SOUND_PARAMS, planeEvery: 120 }, random: createRandom(7) });
+    expect(run(quick, 3600, { tractor: 0, plane: 1 }).filter((e) => e.kind === 'plane').length).toBeGreaterThan(planes.length / 4 * 3); // planeEvery tells
+  });
+
+  it('flies an aeroplane high across the sky from one side of you to the other', () => {
+    const far = new FarSounds({ box, random: createRandom(3) });
+    for (let i = 0; i < 20; i++) {
+      const you = { x: 100 * i, z: -50 * i };
+      const p = far.planePass(you);
+      expect(p.height).toBeGreaterThanOrEqual(1500);
+      const mid = { x: (p.from.x + p.to.x) / 2 - you.x, z: (p.from.z + p.to.z) / 2 - you.z };
+      const along = { x: p.to.x - p.from.x, z: p.to.z - p.from.z };
+      expect(Math.hypot(along.x, along.z)).toBeGreaterThan(4000); // kilometres of sky crossed
+      expect(Math.hypot(mid.x, mid.z)).toBeLessThanOrEqual(2000.001); // passing within a couple of km to one side
+      expect(Math.abs(mid.x * along.x + mid.z * along.z)).toBeLessThan(1e-6 * Math.hypot(along.x, along.z) * 3000 + 1e-3); // the middle of its line is level with you
+    }
+    expect(planeLoud(0)).toBe(0);
+    expect(planeLoud(1)).toBe(0);
+    expect(planeLoud(0.5)).toBeGreaterThan(0.9);
+    expect(planeLoud(0.1)).toBeLessThan(0.4);
+    expect(planeLoud(0.9)).toBeLessThan(0.4);
+    expect(planeLoud(0.55)).toBeGreaterThan(planeLoud(0.45)); // loudest just past the middle, the sound lagging the plane
+  });
+
+  it('puts the far tractor 300 to 800 m beyond the farm\'s edge, north, south or east, working runs and headland turns for a spell of minutes', () => {
+    const far = new FarSounds({ box, random: createRandom(11) });
+    const sides = new Set();
+    for (let i = 0; i < 60; i++) {
+      const s = far.tractorSpell();
+      sides.add(s.side);
+      const beyond = s.side === 'north' ? box.minZ - s.z : s.side === 'south' ? s.z - box.maxZ : s.x - box.maxX;
+      expect(beyond).toBeGreaterThanOrEqual(300);
+      expect(beyond).toBeLessThanOrEqual(800);
+      expect(s.x).toBeGreaterThanOrEqual(box.minX); // never west, over the moor
+      if (s.side === 'east') expect(s.x - box.maxX).toBeGreaterThanOrEqual(TRACTOR_EAST_FROM); // past the village and the A-road, not on them
+      expect(s.len).toBeGreaterThanOrEqual(TRACTOR_SPELL[0]);
+      expect(s.len).toBeLessThanOrEqual(TRACTOR_SPELL[1]);
+      expect(s.legs.filter((l) => l.turn).length).toBeGreaterThanOrEqual(2);
+    }
+    expect([...sides].sort()).toEqual([...TRACTOR_SIDES].sort());
+  });
+
+  it('drops the tractor\'s revs through each headland turn and brings them back, fading in and out at the spell\'s ends', () => {
+    const far = new FarSounds({ box, random: createRandom(5) });
+    const s = far.tractorSpell();
+    const turn = s.legs.find((l) => l.turn && l.at > 20);
+    const runLeg = s.legs.find((l) => !l.turn && l.at > 0);
+    expect(tractorCurve(s, runLeg.at + runLeg.len / 2).revs).toBe(1);
+    expect(tractorCurve(s, turn.at + turn.len / 2).revs).toBeLessThan(0.7);
+    expect(tractorCurve(s, turn.at + turn.len - 0.01).revs).toBeGreaterThan(0.99);
+    expect(tractorCurve(s, 0).loud).toBe(0);
+    expect(tractorCurve(s, s.len).loud).toBe(0);
+    expect(tractorCurve(s, s.len + 1)).toEqual({ revs: 0, loud: 0 });
+    const toward = s.legs.find((l) => !l.turn && l.toward && l.at > 10);
+    const away = s.legs.find((l) => !l.turn && !l.toward && l.at > 10);
+    expect(tractorCurve(s, toward.at + 5).loud).toBeGreaterThan(tractorCurve(s, away.at + 5).loud); // louder coming your way
+  });
+
+  it('works one far tractor at a time in its hours, knocks off at sunset or in the rain, and comes back after a gap', () => {
+    const far = new FarSounds({ box, random: createRandom(2) });
+    const working = { tractor: 1, plane: 0 };
+    const events = run(far, 3 * 3600, working);
+    const spells = events.filter((e) => e.kind === 'tractor');
+    expect(spells.length).toBeGreaterThan(5);
+    expect(spells.length).toBeLessThan(3 * 3600 / (TRACTOR_SPELL[0] + DEFAULT_FAR_SOUND_PARAMS.tractorEvery * 0.5));
+    expect(events.some((e) => e.kind === 'stop')).toBe(false);
+    expect(run(new FarSounds({ box, random: createRandom(2) }), 3 * 3600, { tractor: 0, plane: 0 }).length).toBe(0); // out of hours: none
+    // Mid-spell, the hours end: it stops at once.
+    const k = new FarSounds({ box, random: createRandom(2) });
+    k.force('tractor');
+    expect(k.update(0.5, working, { x: 0, z: 0 })[0].kind).toBe('tractor');
+    expect(k.update(0.5, { tractor: 0, plane: 0 }, { x: 0, z: 0 })).toEqual([]); // one started by hand works on whatever the hour
+    const own = new FarSounds({ box, random: createRandom(4) });
+    let first = null;
+    for (let t = 0; t < 2000 && !first; t += 0.5) first = own.update(0.5, working, { x: 0, z: 0 }).find((e) => e.kind === 'tractor');
+    expect(first).toBeTruthy();
+    run(own, 30, working); // well into its spell
+    expect(own.update(0.5, { tractor: 0, plane: 0 }, { x: 0, z: 0 })).toEqual([{ kind: 'stop', what: 'tractor' }]);
+    expect(own.tractor).toBe(null);
+  });
+
+  it('starts either by hand, a tractor in place of one working and an aeroplane after the one going over, and refuses anything else', () => {
+    const far = new FarSounds({ box, random: createRandom(9) });
+    const none = { tractor: 0, plane: 0 };
+    expect(far.force('combine')).toBe(false);
+    expect(far.force('tractor')).toBe(true);
+    expect(far.update(0.5, none, { x: 0, z: 0 }).map((e) => e.kind)).toEqual(['tractor']);
+    expect(far.describe()).toContain('started by hand');
+    far.force('tractor');
+    expect(far.update(0.5, none, { x: 0, z: 0 }).map((e) => e.kind)).toEqual(['stop', 'tractor']);
+    far.force('plane');
+    expect(far.update(0.5, none, { x: 0, z: 0 }).map((e) => e.kind)).toEqual(['plane']);
+    far.force('plane');
+    expect(run(far, PLANE_CROSS - 2, none).length).toBe(0); // waits for the one going over
+    expect(run(far, 4, none).map((e) => e.kind)).toEqual(['plane']);
+    expect(far.describe()).toMatch(/a tractor working \d+ m (north|south|east) of the farm .*; an aeroplane going over/);
+  });
+
+  it('has a range for every tunable, and the farm\'s edge from its outline', () => {
+    for (const k of Object.keys(DEFAULT_FAR_SOUND_PARAMS)) {
+      const [lo, hi] = FAR_SOUND_PARAM_RANGES[k];
+      expect(DEFAULT_FAR_SOUND_PARAMS[k]).toBeGreaterThanOrEqual(lo);
+      expect(DEFAULT_FAR_SOUND_PARAMS[k]).toBeLessThanOrEqual(hi);
+    }
+    expect(farmBox([[0, 0], [10, -5], [-3, 8]])).toEqual({ minX: -3, maxX: 10, minZ: -5, maxZ: 8 });
   });
 });

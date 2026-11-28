@@ -424,6 +424,8 @@ export function createHost(g, { copy = () => {} } = {}) {
 
     birdsNow: () => g.farmBirdsHost?.describe() ?? 'no birds on this farm',
     startBirds: (kind) => g.farmBirdsHost.force(kind),
+    distantNow: () => g.farmBirdsHost?.describeFar() ?? 'nothing heard from beyond this farm',
+    startDistant: (kind) => g.farmBirdsHost.forceFar(kind),
     dairyNow: () => g.neighbourHost?.describeDairy() ?? 'no dairy on this farm',
     startDairy: (name) => !!g.neighbourHost?.debugDairy(name),
 

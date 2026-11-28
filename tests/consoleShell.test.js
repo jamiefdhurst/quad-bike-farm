@@ -54,6 +54,8 @@ function makeWorld() {
     layoutNow: () => 'layout 2',
     birdsNow: () => 'dawn chorus 0%, rooks 0%; 0 sounding',
     startBirds: (k) => (state.birds = k),
+    distantNow: () => 'no tractor out (next in about 3 min); next aeroplane in about 12 min',
+    startDistant: (k) => (state.distant = k),
     dairyNow: () => 'afternoon milking, milking (20 min); going: pulse, vacuum',
     startDairy: (n) => (state.dairy = n) !== 'tractor',
     scenes: () => [{ id: 'frost', label: 'Set up a frosty dawn' }],
@@ -356,6 +358,19 @@ describe('the neighbour\'s dairy sounds', () => {
     expect(text(shell.run('dairy goat'))).toContain('no dairy sound "goat". There is all, pulse');
     expect(state.dairy).toBe('pulse');
     expect(text(shell.run('dairy tractor'))).toContain('no dairy to hear that from');
+  });
+});
+
+describe('what is heard from beyond the farm', () => {
+  it('says what is out there, sends a far tractor out or an aeroplane over, and refuses anything else (#1247)', () => {
+    const { shell, state } = makeWorld();
+    expect(text(shell.run('distant'))).toBe('no tractor out (next in about 3 min); next aeroplane in about 12 min');
+    expect(text(shell.run('distant tractor'))).toBe('someone\'s tractor starts working a field beyond the farm');
+    expect(state.distant).toBe('tractor');
+    expect(text(shell.run('distant Plane'))).toBe('an aeroplane is coming over');
+    expect(state.distant).toBe('plane');
+    expect(text(shell.run('distant combine'))).toContain('nothing distant called "combine". There is tractor, plane');
+    expect(state.distant).toBe('plane');
   });
 });
 
