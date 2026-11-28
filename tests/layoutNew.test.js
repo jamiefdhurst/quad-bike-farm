@@ -226,7 +226,7 @@ describe('what has not moved yet', () => {
     for (const k of ['fieldHalf', 'farm', 'trough']) expect(LAYOUT[k], k).toBeUndefined();
   });
   it('puts the stone shed at the Sheep Field\'s field-barn spot, with its seats, can and parking spot', () => {
-    const [x, z] = fromPlan(FARMSTEAD_PLAN.fieldShed);
+    const [x, z] = fromPlan(FARMSTEAD_PLAN.fieldShed.at);
     expect(LAYOUT.fieldShed).toMatchObject({ x, z });
     for (const r of LAYOUT.restSpots.filter((s) => s.id.startsWith('fieldShed'))) expect(Math.hypot(r.x - x, r.z - z)).toBeLessThan(6);
     expect(LAYOUT.spawn.away.find((a) => a.where === 'by the field shed')).toBeDefined();

@@ -10,7 +10,7 @@ const ROUND = 1e6; // numbers to a micrometre, so a sum done in another order is
 const rounded = (layout) => JSON.parse(JSON.stringify(layout, (k, v) => (typeof v === 'number' ? Math.round(v * ROUND) / ROUND + 0 : v)));
 
 /** Every difference between two layouts, by path: a number or a value changed, a key added or gone, a list's length changed. */
-export function differences(a, b, path = 'layout', out = []) {
+function differences(a, b, path = 'layout', out = []) {
   if (Array.isArray(a) || Array.isArray(b)) {
     if (!Array.isArray(a) || !Array.isArray(b)) out.push(`${path}: ${JSON.stringify(a)?.slice(0, 80)} became ${JSON.stringify(b)?.slice(0, 80)}`);
     else if (a.length !== b.length) out.push(`${path}: ${a.length} items became ${b.length}`);
