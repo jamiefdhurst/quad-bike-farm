@@ -2092,6 +2092,15 @@ export const FAQ_SECTIONS = [
         a: `Rooks going home to roost. In the hour before sunset a loose flock goes over every few minutes, high up, cawing as it crosses the sky from one side to the other. Rain keeps some of them quiet.`,
       },
       {
+        q: 'What is twittering round the barn?',
+        a: `Swallows. They nest in the barn and work round it on a warm day, from about ten in the morning to sunset: quick "vit-vit" calls and chattering runs as they swoop along the eaves, in and out through the doors and round the corners. They come only on a day that gets to about 17 °C or more, and only from April to September, when they are here for the summer; rain keeps most of them in. You hear them within about 40 m of the barn.`,
+        tip: 'On a warm summer day swallows twitter round the barn from mid-morning until sunset.',
+      },
+      {
+        q: 'What are the faint ticks round the barn in the evening?',
+        a: `Bats, coming out as the swallows stop. For the hour after sunset, from April to October, one or two flit round the barn's two ends a few metres up, with faint high ticks and now and then a thin squeak. They are quiet, so stand still near the barn to hear them; rain keeps most of them in, and in the winter they are asleep.`,
+      },
+      {
         q: 'Where is the cat, and why is it on my quad?',
         a: `The farm has a tabby cat that prowls the yard and the barn. It likes somewhere warm: it will curl up asleep on an engine that has just been run, or on a seat in the sun, on any open quad. It keeps asleep however close you walk. To get it off, look at it and press E to shoo it; it hisses, hops down and runs, and keeps off that quad for a few minutes. Starting the quad or sitting on it also sends it packing. It is out and about on mild, dry days and goes into the barn when it is raining, snowing, frosty or dark.`,
         tip: 'The cat sleeps on warm engines and sunny seats. Look at it and press E to shoo it off.',
