@@ -35,6 +35,7 @@ export const NOTICE_REACTIONS = {
   rev: { reaction: 'coverEars', within: 5, minStrength: 0.8, chance: 'reactEarsChance', notOwn: true },
   tipped: { reaction: 'gasp', within: 40, notOwn: true },
   pheasant: { reaction: 'flinch', within: 14, chance: 'reactStartleChance' },
+  fox: { reaction: 'flinch', within: 70, minStrength: 0.5 }, // a vixen's scream in the dark: both girls jump, whoever laughs at a pheasant (#1248)
   zap: { reaction: 'flinch', within: 25, notOwn: true },
   thunder: { reaction: 'flinch', within: 400, minStrength: 0.9, chance: 'reactStartleChance' }, // only a close crack: the far rumbles are only heard
   spray: { reaction: 'turnAway', within: 8, chance: 0.5 },

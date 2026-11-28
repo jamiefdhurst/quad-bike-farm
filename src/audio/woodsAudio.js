@@ -94,28 +94,35 @@ export function woodpeckerDrum(ctx, dest, t, volume) {
 
 /** A tawny owl at `t`: the male's long "hoo", a pause, a short "hu", then the wavering "hoo-oo-oo-oo"; now and then the female's sharp "ke-wick" instead. */
 export function owlCall(ctx, dest, t, volume) {
-  if (Math.random() < 0.3) {
-    const osc = ctx.createOscillator();
-    const env = ctx.createGain();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(1500, t);
-    osc.frequency.linearRampToValueAtTime(1900, t + 0.12);
-    osc.frequency.linearRampToValueAtTime(1300, t + 0.4);
-    const soft = ctx.createBiquadFilter();
-    soft.type = 'bandpass';
-    soft.frequency.value = 1700;
-    soft.Q.value = 2;
-    env.gain.setValueAtTime(0.0001, t);
-    env.gain.linearRampToValueAtTime(volume * 0.8, t + 0.03);
-    env.gain.setValueAtTime(volume * 0.8, t + 0.12);
-    env.gain.linearRampToValueAtTime(volume * 0.2, t + 0.18);
-    env.gain.linearRampToValueAtTime(volume * 0.7, t + 0.24);
-    env.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
-    osc.connect(soft).connect(env).connect(dest);
-    osc.start(t);
-    osc.stop(t + 0.45);
-    return t + 0.42;
-  }
+  return Math.random() < 0.3 ? owlKewick(ctx, dest, t, volume) : owlHoot(ctx, dest, t, volume);
+}
+
+/** The female tawny's "ke-wick" at `t`: a sharp, rising then falling nasal call, about 0.4 s. The farm's night owls answer with it too (#1248). */
+export function owlKewick(ctx, dest, t, volume) {
+  const osc = ctx.createOscillator();
+  const env = ctx.createGain();
+  osc.type = 'sawtooth';
+  osc.frequency.setValueAtTime(1500, t);
+  osc.frequency.linearRampToValueAtTime(1900, t + 0.12);
+  osc.frequency.linearRampToValueAtTime(1300, t + 0.4);
+  const soft = ctx.createBiquadFilter();
+  soft.type = 'bandpass';
+  soft.frequency.value = 1700;
+  soft.Q.value = 2;
+  env.gain.setValueAtTime(0.0001, t);
+  env.gain.linearRampToValueAtTime(volume * 0.8, t + 0.03);
+  env.gain.setValueAtTime(volume * 0.8, t + 0.12);
+  env.gain.linearRampToValueAtTime(volume * 0.2, t + 0.18);
+  env.gain.linearRampToValueAtTime(volume * 0.7, t + 0.24);
+  env.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+  osc.connect(soft).connect(env).connect(dest);
+  osc.start(t);
+  osc.stop(t + 0.45);
+  return t + 0.42;
+}
+
+/** The male tawny's hoot at `t`: a long "hoo", a pause, a short "hu", then the wavering "hoo-oo-oo-oo", about 5.6 s in all. */
+export function owlHoot(ctx, dest, t, volume) {
   const osc = ctx.createOscillator();
   const env = ctx.createGain();
   const wave = ctx.createOscillator();

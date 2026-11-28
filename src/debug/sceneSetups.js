@@ -202,6 +202,31 @@ export function splitter(g, say) {
   ];
 }
 
+/**
+ * A night with the girls stood in front of you and a vixen screaming from a hedge near them (#1248): you 40 m out from the hedge nearest
+ * the yard, towards the yard, so there is a hedge in the fox's 30 to 70 m whatever the farm.
+ */
+export function foxNight(g, say) {
+  const night = g.farmBirdsHost?.night;
+  const yard = g.world.layout.yard;
+  const near = (s) => Math.hypot(s.x - yard.x, s.z - yard.z);
+  const hedge = night?.hedges.reduce((a, b) => (near(b) < near(a) ? b : a), night.hedges[0]);
+  if (!hedge) return ['this farm has no hedge for a fox to scream from'];
+  const d = near(hedge) || 1;
+  const x = hedge.x + ((yard.x - hedge.x) / d) * 40;
+  const z = hedge.z + ((yard.z - hedge.z) / d) * 40;
+  const facing = Math.round((Math.atan2(hedge.x - x, hedge.z - z) * 180) / Math.PI); // you face the hedge, the girls between you and it
+  say(`tp me ${Math.round(x)} ${Math.round(z)} ${facing}`);
+  const me = { x, z };
+  const along = { x: (hedge.x - x) / 40, z: (hedge.z - z) / 40 };
+  g.companions.forEach((c, i) => {
+    const side = i === 0 ? -1.3 : 1.3;
+    stand(g, c, x + along.x * 4 + along.z * side, z + along.z * 4 - along.x * side, me);
+  });
+  g.farmBirdsHost.force('fox', me);
+  return ['the girls are stood in front of you facing you, and a vixen screams from a hedge near them: both jump', ...stillDown(g), '`birds fox` for another, scene end lets the girls go'];
+}
+
 /** A quarter of an hour after this farm's sunset, whatever the date: the light going and the owl starting in Hollow Wood (#980). */
 function dusk(g, say) {
   const hour = Math.round((g.daylight.p.sunset + 0.25) * 100) / 100;
@@ -209,4 +234,4 @@ function dusk(g, say) {
   return [`weather.time ${hour}: a quarter of an hour after sunset on this farm's date`];
 }
 
-export const SETUPS = { farHedges, dusk, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, hotrev, hotpink, carboil, end: endScene };
+export const SETUPS = { farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, hotrev, hotpink, carboil, end: endScene };

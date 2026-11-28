@@ -17,6 +17,10 @@ export const DEFAULT_FARM_BIRD_PARAMS = {
   swallowWarm: 17, // °C: the day's warmest at or above which swallows work round the barn from mid-morning to sunset
   swallowEvery: 2.5, // seconds between one swallow's pass round the barn and the next, at the thick of it
   batEvery: 3, // seconds between one bat's flit round the barn's ends and the next, in the hour after sunset
+  owlVolume: 1, // the night's tawny owls' loudness, on top of `volume`
+  foxVolume: 1, // a vixen's scream's loudness, on top of `volume`
+  owlEvery: 70, // seconds between one owl pair's calls and the next through the night, on average
+  foxEvery: 600, // seconds between a vixen's screams in full dark, on average: a few a night
 };
 
 export const FARM_BIRD_PARAM_RANGES = {
@@ -30,6 +34,10 @@ export const FARM_BIRD_PARAM_RANGES = {
   swallowWarm: [5, 30, 0.5],
   swallowEvery: [0.5, 20, 0.5],
   batEvery: [0.5, 20, 0.5],
+  owlVolume: [0, 3, 0.05],
+  foxVolume: [0, 3, 0.05],
+  owlEvery: [10, 600, 5],
+  foxEvery: [30, 3600, 30],
 };
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -548,5 +556,152 @@ export class FarSounds {
       : this.last.tractor > 0 ? `no tractor out (next in about ${min(this.nextTractor ?? 0)})` : 'no tractor out (out of hours or wet)';
     const plane = this.plane ? 'an aeroplane going over' : `next aeroplane in about ${min(this.nextPlane)}`;
     return `${tractor}; ${plane}`;
+  }
+}
+
+// The night (#1248): a pair of tawny owls calling from the farm's trees, the male's hoot and the female's answering "ke-wick", from an hour after
+// sunset to an hour before sunrise; and in full dark, now and then, a vixen screaming from a hedge close enough to make both girls jump. Counted
+// in real seconds like the far sounds, so `owlEvery` and `foxEvery` are what you hear, not game hours.
+
+export const OWLS_AFTER = 1; // hours after sunset the owls start calling, and before sunrise they stop
+export const FOX_AFTER = 2; // hours after sunset a vixen may scream, and before sunrise she stops: full dark only
+export const FOX_NEAR = [30, 70]; // metres from you a vixen screams from: close enough to jump at
+export const OWL_REACH = 100; // metres from you the calling owl's tree can be (nothing is started beyond 120 m)
+export const OWL_ANSWER = [15, 80]; // metres between the hooting male's tree and the answering female's
+const FORCED_NIGHT = 90; // seconds a forced run of owls calls for
+const HOOT_LEN = 5.7; // seconds a tawny's full hoot runs (audio/woodsAudio.js's owlHoot)
+const KEWICK_LEN = 0.45; // and the answering "ke-wick"
+const SCREAM_LEN = [0.7, 1.2]; // seconds one scream lasts
+const SCREAM_GAP = [1.2, 3.5]; // seconds between one scream and the next in a run
+
+/** `hour` (0..24, or past 24 for the same night going on) as hours since the evening before, so a night runs on without a jump at midnight. */
+const evening = (hour, sunrise) => (hour < sunrise ? hour + 24 : hour);
+
+/**
+ * The night's calls due at `hour`, 0..1 each: `owls` from `OWLS_AFTER` after `sunset` to as long before `sunrise` (fading in and out over a
+ * quarter of an hour), `fox` from `FOX_AFTER` after sunset to as long before sunrise. Rain quietens the owls by up to 60% and the fox by half.
+ */
+export function nightDue(hour, { sunrise, sunset }, { rain = 0 } = {}) {
+  const h = evening(hour, sunrise);
+  const r = clamp01(rain);
+  const span = (after) => smooth(sunset + after, sunset + after + 0.25, h) * (1 - smooth(sunrise + 24 - after - 0.25, sunrise + 24 - after, h));
+  return { owls: span(OWLS_AFTER) * (1 - 0.6 * r), fox: span(FOX_AFTER) * (1 - 0.5 * r) };
+}
+
+/**
+ * The notice a night event sends the girls (game.notice's kind, where and its options), or null: a vixen's scream is sudden enough to jump at,
+ * at her height in the hedge, as strong as the tuning makes her (none turned off); the owls are only heard.
+ */
+export function nightNotice(e, foxVolume, groundAt) {
+  if (e.kind !== 'fox' || !(foxVolume > 0)) return null;
+  return { kind: 'fox', at: { x: e.x, y: groundAt(e.x, e.z) + 0.4, z: e.z }, opts: { key: 'fox', strength: Math.min(1.5, foxVolume) } };
+}
+
+export class NightBirds {
+  /** `trees` [{ x, z }] the owls call from, `hedgeSpots` [{ x, z }] along the hedges the fox screams from; `params` the farm birds' (read live). */
+  constructor({ trees, hedgeSpots, params = { ...DEFAULT_FARM_BIRD_PARAMS }, random = Math.random }) {
+    this.trees = trees;
+    this.hedges = hedgeSpots;
+    this.p = params;
+    this.random = random;
+    this.t = 0;
+    this.next = { owls: random() * params.owlEvery * 0.5, fox: null };
+    this.busy = { owls: 0, fox: 0 }; // when the pair, or the vixen, sounding now stops, in this.t's seconds: one of each at a time
+    this.owlsFor = 0; // seconds of forced owls left
+    this.foxNow = false; // a vixen forced to scream on the next update
+    this.foxNear = null; // and where she screams near, if not where you are ({ x, z }, for a scene that has just moved you)
+    this.last = { owls: 0, fox: 0 };
+  }
+
+  /**
+   * Starts one now, whatever the hour: 'owls' calls round you for a minute and a half, 'fox' screams once from a hedge near you (or near `near`,
+   * { x, z }). False for anything else.
+   */
+  force(kind, near = null) {
+    if (kind === 'owls') this.owlsFor = FORCED_NIGHT;
+    else if (kind === 'fox') {
+      this.foxNow = true;
+      this.foxNear = near;
+    } else return false;
+    return true;
+  }
+
+  /** A spot from `spots` between `near` and `far` metres of `you`, at random, or null. */
+  pick(spots, you, near, far) {
+    const ok = spots.filter((s) => {
+      const d = Math.hypot(s.x - you.x, s.z - you.z);
+      return d >= near && d <= far;
+    });
+    return ok.length ? ok[Math.floor(this.random() * ok.length)] : null;
+  }
+
+  /** The pair: the male hoots from a tree within `OWL_REACH`, the female answers "ke-wick" from another `OWL_ANSWER` off, a moment after his hoot ends. */
+  owlPair(you) {
+    const hoot = this.pick(this.trees, you, 0, OWL_REACH);
+    if (!hoot) return null;
+    const other = this.pick(this.trees.filter((s) => s !== hoot && Math.hypot(s.x - you.x, s.z - you.z) <= 115), hoot, ...OWL_ANSWER);
+    const answer = other ?? { x: hoot.x + 6, z: hoot.z + 4 }; // a lone tree: she answers from the hedge beside it
+    const at = HOOT_LEN + 0.5 + this.random() * 1.5;
+    return { kind: 'owls', hoot: { x: hoot.x, z: hoot.z }, answer: { x: answer.x, z: answer.z, at }, len: at + KEWICK_LEN };
+  }
+
+  /** A vixen in a hedge `FOX_NEAR` from you: one to three screams. */
+  vixen(you) {
+    const spot = this.pick(this.hedges, you, ...FOX_NEAR) ?? this.pick(this.hedges, you, 0, 115); // no hedge that close: the nearest there is
+    if (!spot) return null;
+    const r = (a, b) => a + this.random() * (b - a);
+    const screams = [];
+    const n = 1 + Math.floor(this.random() * 3);
+    for (let i = 0, at = 0; i < n; i++) {
+      const len = r(...SCREAM_LEN);
+      screams.push({ at, len });
+      at += len + r(...SCREAM_GAP);
+    }
+    const last = screams[screams.length - 1];
+    return { kind: 'fox', x: spot.x, z: spot.z, screams, len: last.at + last.len };
+  }
+
+  /**
+   * One frame: `due` from `nightDue`, `you` the listener's { x, z }. What starts now: [{ kind: 'owls', hoot: { x, z }, answer: { x, z, at }, len }]
+   * and [{ kind: 'fox', x, z, screams: [{ at, len }], len }] (each `at` seconds after it starts). One pair and one vixen at most at a time.
+   */
+  update(dt, due, you) {
+    const p = this.p;
+    this.t += dt;
+    this.owlsFor = Math.max(0, this.owlsFor - dt);
+    const owls = Math.max(due.owls, this.owlsFor > 0 ? 1 : 0);
+    this.last = { owls, fox: due.fox };
+    const out = [];
+    if (owls > 0.05) {
+      this.next.owls -= dt;
+      if (this.next.owls <= 0 && this.t >= this.busy.owls) {
+        this.next.owls = (p.owlEvery / owls) * (0.5 + this.random());
+        const e = this.owlPair(you);
+        if (e) {
+          this.busy.owls = this.t + e.len;
+          out.push(e);
+        }
+      }
+    } else this.next.owls = this.random() * p.owlEvery * 0.5; // the first call comes soon after they start
+    if (due.fox > 0.05) this.next.fox ??= this.random() * p.foxEvery;
+    else this.next.fox = null;
+    if (this.next.fox !== null) this.next.fox -= dt;
+    if (this.t >= this.busy.fox && (this.foxNow || (this.next.fox !== null && this.next.fox <= 0))) {
+      if (!this.foxNow) this.next.fox = (p.foxEvery / Math.max(0.05, due.fox)) * (0.5 + this.random());
+      const e = this.vixen(this.foxNow && this.foxNear ? this.foxNear : you);
+      this.foxNow = false;
+      this.foxNear = null;
+      if (e) {
+        this.busy.fox = this.t + e.len;
+        out.push(e);
+      }
+    }
+    return out;
+  }
+
+  /** The panel's and the console's part of the line: the night's owls and fox. */
+  describe() {
+    const pc = (v) => `${Math.round(v * 100)}%`;
+    return `owls ${pc(this.last.owls)}${this.owlsFor > 0 ? ' (started by hand)' : ''}, fox ${pc(this.last.fox)}`;
   }
 }

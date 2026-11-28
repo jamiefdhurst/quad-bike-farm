@@ -386,8 +386,12 @@ describe('the farm\'s birds', () => {
     expect(state.birds).toBe('swallows');
     expect(text(shell.run('birds Bats'))).toBe('bats start flitting round the barn\'s ends');
     expect(state.birds).toBe('bats');
-    expect(text(shell.run('birds owl'))).toContain('no birds "owl". There is chorus, rooks, swallows, bats');
-    expect(state.birds).toBe('bats');
+    expect(text(shell.run('birds Owls'))).toBe('a pair of tawny owls start calling from the trees round you');
+    expect(state.birds).toBe('owls');
+    expect(text(shell.run('birds fox'))).toBe('a vixen screams from a hedge near you');
+    expect(state.birds).toBe('fox');
+    expect(text(shell.run('birds owl'))).toContain('no birds "owl". There is chorus, rooks, swallows, bats, owls, fox');
+    expect(state.birds).toBe('fox');
   });
 });
 

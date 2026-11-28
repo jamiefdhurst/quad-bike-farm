@@ -433,3 +433,130 @@ describe('what is heard from beyond the farm', () => {
     expect(farmBox([[0, 0], [10, -5], [-3, 8]])).toEqual({ minX: -3, maxX: 10, minZ: -5, maxZ: 8 });
   });
 });
+
+// The night (#1248): owls from an hour after sunset to an hour before sunrise, and a vixen in full dark.
+import { nightDue, NightBirds, OWLS_AFTER, FOX_AFTER, FOX_NEAR, OWL_REACH, OWL_ANSWER } from '../src/world/farmBirds.js';
+
+describe('the night\'s owls and fox: when', () => {
+  it('has the owls from an hour after sunset to an hour before sunrise, through midnight, and none by day or at dusk', () => {
+    const at = (h) => nightDue(h, sun).owls;
+    expect(at(sun.sunset + OWLS_AFTER + 0.3)).toBe(1);
+    expect(at(23.5)).toBe(1);
+    expect(at(2)).toBe(1); // a game started in the small hours
+    expect(at(26)).toBe(1); // the same night going on past midnight
+    expect(at(sun.sunrise - OWLS_AFTER - 0.3)).toBe(1); // fading out over the quarter hour before
+    expect(at(sun.sunrise - OWLS_AFTER + 0.05)).toBe(0);
+    expect(at(sun.sunset + 0.5)).toBe(0); // the bats' hour, not yet the owls'
+    expect(at(12)).toBe(0);
+    expect(at(sun.sunrise + 1)).toBe(0);
+  });
+
+  it('has the fox only in full dark, two hours after sunset to two before sunrise, a shorter night than the owls\'', () => {
+    const at = (h) => nightDue(h, sun).fox;
+    expect(at(sun.sunset + FOX_AFTER + 0.3)).toBe(1);
+    expect(at(1)).toBe(1);
+    expect(at(sun.sunset + OWLS_AFTER + 0.5)).toBe(0); // the owls are calling, but it isn't full dark yet
+    expect(at(sun.sunrise - 1.5)).toBe(0);
+    expect(at(12)).toBe(0);
+    expect(nightDue(23, sun, { rain: 1 }).owls).toBeCloseTo(0.4);
+    expect(nightDue(23, sun, { rain: 1 }).fox).toBeCloseTo(0.5);
+  });
+
+  it('screams far less often than the owls call over a night', () => {
+    const trees = Array.from({ length: 20 }, (_, i) => ({ x: (i % 5) * 30 - 60, z: Math.floor(i / 5) * 30 - 45 }));
+    const hedgeSpots = Array.from({ length: 30 }, (_, i) => ({ x: i * 15 - 225, z: 50 }));
+    const night = new NightBirds({ trees, hedgeSpots, random: createRandom(5) });
+    const count = { owls: 0, fox: 0 };
+    for (let t = 0; t < 3600; t += 0.5) for (const e of night.update(0.5, nightDue(23, sun), { x: 0, z: 0 })) count[e.kind]++;
+    expect(count.owls).toBeGreaterThan(20);
+    expect(count.fox).toBeGreaterThan(1);
+    expect(count.fox * 5).toBeLessThan(count.owls);
+  });
+});
+
+describe('the night\'s owls and fox: where', () => {
+  const trees = [{ x: 20, z: 0 }, { x: 60, z: 10 }, { x: 300, z: 0 }];
+  const hedgeSpots = [{ x: 10, z: 0 }, { x: 45, z: 0 }, { x: 200, z: 0 }];
+  const you = { x: 0, z: 0 };
+
+  it('hoots from a tree near you and answers "ke-wick" from another tree, after the hoot, one pair at a time', () => {
+    const night = new NightBirds({ trees, hedgeSpots, random: createRandom(2) });
+    night.force('owls');
+    const pairs = [];
+    let overlap = false;
+    let end = 0;
+    for (let t = 0; t < 80; t += 0.25) {
+      for (const e of night.update(0.25, { owls: 0, fox: 0 }, you)) {
+        if (e.kind !== 'owls') continue;
+        if (t < end) overlap = true;
+        end = t + e.len;
+        pairs.push(e);
+      }
+    }
+    expect(pairs.length).toBeGreaterThan(0);
+    expect(overlap).toBe(false);
+    for (const e of pairs) {
+      expect(trees).toContainEqual(e.hoot);
+      expect(Math.hypot(e.hoot.x, e.hoot.z)).toBeLessThanOrEqual(OWL_REACH);
+      const gap = Math.hypot(e.answer.x - e.hoot.x, e.answer.z - e.hoot.z);
+      expect(gap).toBeGreaterThanOrEqual(OWL_ANSWER[0]);
+      expect(gap).toBeLessThanOrEqual(OWL_ANSWER[1]);
+      expect(e.answer.at).toBeGreaterThan(5.5); // after his hoot has finished
+    }
+    expect(night.describe()).toContain('owls 100% (started by hand)');
+  });
+
+  it('screams from a hedge 30 to 70 m off, one to three screams, and only when started or in full dark', () => {
+    const night = new NightBirds({ trees, hedgeSpots, random: createRandom(3) });
+    for (let t = 0; t < 600; t++) expect(night.update(1, nightDue(12, sun), you)).toEqual([]);
+    expect(night.force('fox')).toBe(true);
+    const [e] = night.update(0.1, nightDue(12, sun), you);
+    expect(e).toMatchObject({ kind: 'fox', x: 45, z: 0 });
+    const d = Math.hypot(e.x, e.z);
+    expect(d).toBeGreaterThanOrEqual(FOX_NEAR[0]);
+    expect(d).toBeLessThanOrEqual(FOX_NEAR[1]);
+    expect(e.screams.length).toBeGreaterThanOrEqual(1);
+    expect(e.screams.length).toBeLessThanOrEqual(3);
+    expect(night.force('badger')).toBe(false);
+  });
+
+  it('screams near the spot a scene gives, and makes nothing with no hedge in earshot', () => {
+    const night = new NightBirds({ trees, hedgeSpots, random: createRandom(4) });
+    night.force('fox', { x: 160, z: 0 });
+    expect(night.update(0.1, { owls: 0, fox: 0 }, you)[0]).toMatchObject({ x: 200, z: 0 });
+    const bare = new NightBirds({ trees: [], hedgeSpots: [], random: createRandom(4) });
+    bare.force('fox');
+    bare.force('owls');
+    expect(bare.update(0.1, { owls: 1, fox: 1 }, you)).toEqual([]);
+  });
+
+  it('calls more often with a shorter `owlEvery`', () => {
+    const run = (owlEvery) => {
+      const night = new NightBirds({ trees, hedgeSpots, params: { ...DEFAULT_FARM_BIRD_PARAMS, owlEvery }, random: createRandom(8) });
+      let n = 0;
+      for (let t = 0; t < 1800; t += 0.5) n += night.update(0.5, { owls: 1, fox: 0 }, you).length;
+      return n;
+    };
+    expect(run(20)).toBeGreaterThan(run(200));
+  });
+});
+
+describe('the night\'s tunables', () => {
+  it('has a volume and how often for the owls and the fox, each with a range, on the console under tune.farm-birds', async () => {
+    const { registerTuning } = await import('../src/core/tuning.js');
+    const { buildGameTree } = await import('../src/console/gameTree.js');
+    const { resolve } = await import('../src/console/shell.js');
+    const params = { ...DEFAULT_FARM_BIRD_PARAMS };
+    registerTuning('Farm birds', params, FARM_BIRD_PARAM_RANGES);
+    const tree = buildGameTree({ units: [], companions: [], weather: {} }, {});
+    for (const [key, to] of [['owlVolume', 0.5], ['foxVolume', 2], ['owlEvery', 30], ['foxEvery', 120]]) {
+      const [lo, hi] = FARM_BIRD_PARAM_RANGES[key];
+      expect(DEFAULT_FARM_BIRD_PARAMS[key]).toBeGreaterThanOrEqual(lo);
+      expect(DEFAULT_FARM_BIRD_PARAMS[key]).toBeLessThanOrEqual(hi);
+      const { node, error } = resolve(tree, `tune.farm-birds.${key}`);
+      expect(error, key).toBeUndefined();
+      node.set(to);
+      expect(params[key]).toBe(to);
+    }
+  });
+});

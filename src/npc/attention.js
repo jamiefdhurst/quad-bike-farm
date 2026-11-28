@@ -28,6 +28,7 @@ export const NOTICE_KINDS = {
   traffic: { seconds: 4, range: 70, heard: true }, // something going by on the lane, or a visitor coming in at the gate
   kids: { seconds: 4, range: 70, heard: true }, // the neighbours' kids riding by on the lane, or stopped at the gate to watch
   pheasant: { seconds: 2.5, range: 40, heard: true }, // one bursting out of the hedge in a clatter of wings
+  fox: { seconds: 3, range: 120, heard: true }, // a vixen screaming from a hedge in the night (#1248)
   zap: { seconds: 2.5, range: 50, heard: true }, // someone catching the electric fence
   photo: { seconds: 3, range: 20, heard: false }, // you raising the camera: she looks at you
   creep: { seconds: 2.5, range: 20, heard: true }, // you caught creeping up on them (npc/gossip.js): she turns round to look at you
@@ -54,6 +55,7 @@ export const DEFAULT_NOTICE_PARAMS = {
   photo: 1.5,
   creep: 1.7,
   pheasant: 1.6,
+  fox: 1.7,
   zap: 1.7,
   thunder: 0.9,
   spray: 0.8,

@@ -1,7 +1,10 @@
 // The farm's birds by day, made on the spot (nothing recorded, #124): a blackbird's low fluting phrase ending in a squeaky twitter, a robin's thin,
 // wistful run of high notes, a wren's loud fast trill with a rattle in it, and a rook's harsh "kaah". Each is played from where the bird is
 // through the wildlife's panner (`WildlifeAudio.out`), so it is placed and dulled with distance like the pheasant. world/farmBirds.js says
-// who sings where and when. The barn's swallows twitter and the bats tick as they fly (#1246), the panner moved along each one's path.
+// who sings where and when. The barn's swallows twitter and the bats tick as they fly (#1246), the panner moved along each one's path. At
+// night a tawny owl pair calls from two trees (Hollow Wood's hoot and "ke-wick", audio/woodsAudio.js) and a vixen screams from a hedge (#1248).
+
+import { owlHoot, owlKewick } from './woodsAudio.js';
 
 /** A whistled note on `osc` and its envelope `env`: from `f0` to `f1` Hz over `len` s at `t`, rising to `vol` and back. */
 function whistle(osc, env, t, len, f0, f1, vol) {
@@ -162,6 +165,61 @@ export function batFlit(ctx, dest, t, volume, len = 4, random = Math.random) {
   return t + len;
 }
 
+/**
+ * A vixen's scream at `t`, `len` s: a sudden, hoarse, high "waaagh", leaping up in pitch, held and falling away, with a rasp through it. Two
+ * buzzing sawtooths a little apart (the roughness), shaken at 50 to 70 Hz (the rasp) with breath, through the throat's three formants.
+ */
+export function foxScream(ctx, dest, t, volume, noise, len = 0.9, random = Math.random) {
+  const f = 520 + random() * 160;
+  const env = ctx.createGain();
+  env.gain.setValueAtTime(0.0001, t);
+  env.gain.exponentialRampToValueAtTime(volume, t + 0.04); // sudden
+  env.gain.setValueAtTime(volume, t + len * 0.55);
+  env.gain.exponentialRampToValueAtTime(volume * 0.5, t + len * 0.8);
+  env.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  const rasp = ctx.createGain();
+  rasp.gain.value = 0.6;
+  const shake = ctx.createOscillator();
+  shake.frequency.value = 50 + random() * 20;
+  const shakeDepth = ctx.createGain();
+  shakeDepth.gain.value = 0.4;
+  shake.connect(shakeDepth).connect(rasp.gain);
+  const oscs = [shake];
+  for (const detune of [0, 1.035]) {
+    const osc = ctx.createOscillator();
+    osc.type = 'sawtooth';
+    const g = detune ? f * detune : f;
+    osc.frequency.setValueAtTime(g * 0.7, t);
+    osc.frequency.exponentialRampToValueAtTime(g * 1.25, t + 0.08); // the leap up
+    osc.frequency.linearRampToValueAtTime(g * 1.15, t + len * 0.6);
+    osc.frequency.exponentialRampToValueAtTime(g * 0.75, t + len); // and falling away
+    osc.connect(rasp);
+    oscs.push(osc);
+  }
+  const breath = ctx.createBufferSource();
+  breath.buffer = noise;
+  breath.loop = true;
+  const breathGain = ctx.createGain();
+  breathGain.gain.value = 0.5;
+  breath.connect(breathGain).connect(rasp);
+  oscs.push(breath);
+  for (const [freq, q, g] of [[1100, 3, 1], [2300, 4, 0.7], [3500, 5, 0.35]]) {
+    const band = ctx.createBiquadFilter();
+    band.type = 'bandpass';
+    band.frequency.value = freq * (0.92 + random() * 0.16);
+    band.Q.value = q;
+    const share = ctx.createGain();
+    share.gain.value = g;
+    rasp.connect(band).connect(share).connect(env);
+  }
+  env.connect(dest);
+  for (const o of oscs) {
+    o.start(t);
+    o.stop(t + len + 0.05);
+  }
+  return t + len;
+}
+
 /** Moves `panner` along `path` ({ t, x, y, z }, y above `ground`) from `t0`, so the sound flies the way the bird does. */
 function follow(panner, path, ground, t0) {
   if (!panner?.positionX) return;
@@ -183,7 +241,7 @@ export class FarmBirdsAudio {
     this.p = params;
   }
 
-  /** Plays one event from `FarmBirds.update` or `BarnBirds.update`: a song 2.5 m up in its hedge, a rook flock at its own height, a swallow or a bat along its path. */
+  /** Plays one event from `FarmBirds.update` or `BarnBirds.update`: a song 2.5 m up in its hedge, a rook flock at its own height, a swallow or a bat along its path, an owl pair up in their trees, a vixen low in her hedge. */
   play(e, groundAt) {
     const vol = this.p.volume;
     if (vol <= 0) return;
@@ -197,6 +255,21 @@ export class FarmBirdsAudio {
         const o = this.wildlife.out(c.x, groundAt(c.x, c.z) + e.height, c.z, 0.7 * vol);
         if (o) rookCaw(o.ctx, o.node, o.ctx.currentTime + c.at, 1, this.wildlife.noiseBuffer(o.ctx), c.double);
       }
+    } else if (e.kind === 'owls') {
+      const own = this.p.owlVolume ?? 1;
+      if (own <= 0) return;
+      // Up in their trees, a little lower than the canopy's top.
+      const he = this.wildlife.out(e.hoot.x, groundAt(e.hoot.x, e.hoot.z) + 7, e.hoot.z, 0.8 * vol * own);
+      if (he) owlHoot(he.ctx, he.node, he.ctx.currentTime + 0.02, 1);
+      const she = this.wildlife.out(e.answer.x, groundAt(e.answer.x, e.answer.z) + 7, e.answer.z, 0.6 * vol * own);
+      if (she) owlKewick(she.ctx, she.node, she.ctx.currentTime + 0.02 + e.answer.at, 1);
+    } else if (e.kind === 'fox') {
+      const own = this.p.foxVolume ?? 1;
+      if (own <= 0) return;
+      const o = this.wildlife.out(e.x, groundAt(e.x, e.z) + 0.4, e.z, 1.1 * vol * own);
+      if (!o) return;
+      const t0 = o.ctx.currentTime + 0.02;
+      for (const s of e.screams) foxScream(o.ctx, o.node, t0 + s.at, 1, this.wildlife.noiseBuffer(o.ctx), s.len);
     } else if (FLYERS[e.kind] && e.path?.length) {
       const [call, gain, volumeKey] = FLYERS[e.kind];
       const own = this.p[volumeKey] ?? 1;

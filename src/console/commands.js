@@ -33,13 +33,15 @@ const fmtPos = (p) => `x ${round(p.x)}, z ${round(p.z)}, up ${round(p.y)}, headi
 
 /** @returns {import('./shell.js').Command[]} */
 
-// The birds `birds` can start, and what it says when it does (#124, #1246).
-const BIRDS = ['chorus', 'rooks', 'swallows', 'bats'];
+// The birds `birds` can start, and what it says when it does (#124, #1246, #1248).
+const BIRDS = ['chorus', 'rooks', 'swallows', 'bats', 'owls', 'fox'];
 const BIRDS_STARTED = {
   chorus: 'the dawn chorus starts round you',
   rooks: 'a flock of rooks is coming over',
   swallows: 'swallows start working round the barn',
   bats: 'bats start flitting round the barn\'s ends',
+  owls: 'a pair of tawny owls start calling from the trees round you',
+  fox: 'a vixen screams from a hedge near you',
 };
 // What `distant` can start beyond the farm, and what it says when it does (#1247).
 const DISTANT = ['tractor', 'plane'];
@@ -442,9 +444,9 @@ export function buildCommands(host) {
     {
       name: 'birds',
       group: 'World',
-      usage: 'birds [chorus|rooks|swallows|bats]',
-      help: 'say which of the farm\'s birds are due now and how many are singing, or start one whatever the hour: chorus sings round you for a minute and a half, rooks sends a flock over, swallows and bats fly round the barn for a minute and a half (heard within 40 m of it)',
-      examples: ['birds', 'birds chorus', 'birds rooks', 'birds swallows', 'birds bats'],
+      usage: 'birds [chorus|rooks|swallows|bats|owls|fox]',
+      help: 'say which of the farm\'s birds are due now and how many are singing, or start one whatever the hour: chorus sings round you for a minute and a half, rooks sends a flock over, swallows and bats fly round the barn for a minute and a half (heard within 40 m of it), owls call from the trees round you for as long, fox has a vixen scream from a hedge 30 to 70 m off (and the girls jump)',
+      examples: ['birds', 'birds chorus', 'birds rooks', 'birds swallows', 'birds bats', 'birds owls', 'birds fox'],
       complete: (ctx, tokens) => (tokens.length === 0 ? BIRDS : []),
       run: ([kind]) => {
         if (!kind) return host.birdsNow();
