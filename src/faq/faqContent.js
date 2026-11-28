@@ -1909,6 +1909,15 @@ export const FAQ_SECTIONS = [
         tip: 'Ride into Hollow Wood at sunset and listen for the tawny owl.',
       },
       {
+        q: 'What can I hear in the gravel pit?',
+        a: `The Old Pit has a sound of its own, which comes in under the engine as you ride up to its lane gate or across its field, and is gone again out in the open.
+          The wind moans over the lip, a little even on a still day and more in a wind. By day jackdaws and rooks call off the walls, fewer in rain, and from April to
+          August sand martins twitter over the pond. On the floor the screening plant's loose tin bangs and the site cabin's door creaks on its hinge when the wind is
+          up. Near the pond you hear drips into the water and, from March to August, frogs croaking, more of them as the light goes. Now and then, faint behind the
+          spoil bank, a car goes by on the lane.`,
+        tip: 'Stop on the pit\'s floor on a breezy day and listen for the plant\'s tin and the cabin door.',
+      },
+      {
         q: 'Where is the gravel pit, and how do I get into it?',
         a: `In the north-east corner, beside the lane, there is a field of its own with an old gravel pit in it, roughly 90 m by 70 m and about 14 m deep. Ride up the stone track north from the yard
           to the pit's farm gate (it starts tied open; look at it and press <kbd>E</kbd> to shut it or open it). From the
