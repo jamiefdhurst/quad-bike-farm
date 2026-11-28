@@ -2101,6 +2101,15 @@ export const FAQ_SECTIONS = [
         a: `Bats, coming out as the swallows stop. For the hour after sunset, from April to October, one or two flit round the barn's two ends a few metres up, with faint high ticks and now and then a thin squeak. They are quiet, so stand still near the barn to hear them; rain keeps most of them in, and in the winter they are asleep.`,
       },
       {
+        q: 'What is the tractor I can hear but never see?',
+        a: `Someone else's, working one of their fields beyond the farm's edge, a few hundred metres off to the north, the south or across the valley to the east. You hear a low diesel drone from one place, the revs dropping and picking up again each time it turns on the headland at the end of a run, for a few minutes before it is done. It works from about seven in the morning until sunset, and only when it is dry: rain or snow keeps it in, and if the rain comes while it is out it stops.`,
+        tip: 'The tractor droning far off is a neighbour\'s, working a field beyond the hedge on a dry day.',
+      },
+      {
+        q: 'What is the roar high up in the sky?',
+        a: `An aeroplane going over, far too high to see. It comes in faint from one side, swells as it passes and fades away on the other over about half a minute. One goes over a few times an hour, at any time of day or night and in any weather.`,
+      },
+      {
         q: 'Where is the cat, and why is it on my quad?',
         a: `The farm has a tabby cat that prowls the yard and the barn. It likes somewhere warm: it will curl up asleep on an engine that has just been run, or on a seat in the sun, on any open quad. It keeps asleep however close you walk. To get it off, look at it and press E to shoo it; it hisses, hops down and runs, and keeps off that quad for a few minutes. Starting the quad or sitting on it also sends it packing. It is out and about on mild, dry days and goes into the barn when it is raining, snowing, frosty or dark.`,
         tip: 'The cat sleeps on warm engines and sunny seats. Look at it and press E to shoo it off.',
