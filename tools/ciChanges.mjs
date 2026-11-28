@@ -6,7 +6,7 @@
 
 /** Markdown files the unit tests read, so a change to one still runs them. */
 export const READ_BY_TESTS = [
-  'docs/glossary.md', 'docs/game.md', 'docs/farm-plan.md',
+  'docs/glossary.md', 'docs/game.md', 'docs/farm-plan.md', 'docs/how-its-built.md', 'docs/console-and-panel.md', // the last two by tests/noOldFarm.test.js
   '.claude/commands/todo.md', '.claude/commands/tidy.md', '.claude/commands/perf.md', '.claude/commands/recheck.md', '.claude/commands/test.md', 'CLAUDE.md',
 ];
 
