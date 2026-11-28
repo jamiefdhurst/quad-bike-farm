@@ -1,8 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { LAYOUT, RAW_LAYOUT } from '../src/world/layout.js';
-import {
-  layoutNew, fromPlan, HILL_PLAN, NOT_MOVED_YET, REPLACED, clippedFields, boundariesOf, placeGateways, FIELD_LANDMARKS_PLAN,
-} from '../src/world/layoutNew.js';
+import { LAYOUT } from '../src/world/layout.js';
+import { fromPlan, HILL_PLAN, clippedFields, boundariesOf, placeGateways, FIELD_LANDMARKS_PLAN } from '../src/world/layout.js';
 import { createHill } from '../src/world/hill.js';
 import { createFields } from '../src/world/fields.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
@@ -36,12 +34,6 @@ function steepestOver(pts, probe) {
 }
 
 describe('what the hill side has left behind', () => {
-  it('is off the list of places at today\'s numbers, and on the list of what the new farm replaces', () => {
-    for (const k of ['hill', 'anchors.hut', 'gate']) {
-      expect(NOT_MOVED_YET[k], k).toBeUndefined();
-      expect(REPLACED, k).toContain(k);
-    }
-  });
   it('keeps the hut\'s anchor with the hut, and puts the river, the brook and Brook Meadow on at the end (#565)', () => {
     expect(H.river).toBeDefined();
     expect(H.riverside).toBeDefined();

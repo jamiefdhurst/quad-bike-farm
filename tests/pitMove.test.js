@@ -2,8 +2,7 @@ import { describe, it, expect, beforeAll, vi } from 'vitest';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { LAYOUT } from '../src/world/layout.js';
-import { TODAY } from './helpers/todaysLayout.js';
-import { layoutNew, fromPlan, quarryLayout, PIT_PLAN, GATEWAYS_PLAN, NOT_MOVED_YET, REPLACED } from '../src/world/layoutNew.js';
+import { fromPlan, quarryLayout, PIT_PLAN, GATEWAYS_PLAN } from '../src/world/layout.js';
 import { createFields } from '../src/world/fields.js';
 import { createQuarry, dealtLayout, quarryPlants, descentPath } from '../src/world/quarry.js';
 import { createRandom } from '../src/core/random.js';
@@ -26,11 +25,7 @@ const farm = Q.gates.find((g) => g.id === 'quarry');
 const inside = (g, m, across = 0) => ({ x: g.x + g.inward[0] * m - g.inward[1] * across, z: g.z + g.inward[1] * m + g.inward[0] * across });
 
 describe('the pit on the new farm: its field and gates', () => {
-  it('is out of the lists of what has not moved, and is what the layout replaces', () => {
-    expect(Object.keys(NOT_MOVED_YET)).not.toContain('quarry');
-    expect(Object.keys(NOT_MOVED_YET)).not.toContain('anchors.pit');
-    expect(REPLACED).toEqual(expect.arrayContaining(['quarry', 'anchors.pit']));
-    expect(two.quarry).not.toEqual(TODAY.quarry);
+  it('is dealt about the pit\'s anchor, at the plan\'s centre', () => {
     expect(two.anchors.pit).toEqual({ x: fromPlan(PIT_PLAN.centre)[0], z: fromPlan(PIT_PLAN.centre)[1], yaw: 0 });
   });
   it('is the pit\'s own field, 165 by 170 m or so, with the pit centred about plan (805, 108)', () => {
@@ -117,14 +112,6 @@ describe('the haul road and the girls', () => {
     const [a, b] = [along(gates[0], -6), along(gates[2], 4)];
     for (let i = 0; i <= 60; i++) events.push(...pc.update(0.5, { x: a.x + ((b.x - a.x) * i) / 60, z: a.z + ((b.z - a.z) * i) / 60, riding: true, running: true }));
     expect(events.map((e) => e.type)).toEqual(['start', 'gate', 'finish']);
-  });
-  it('is the same pit on today\'s farm: one gate in its south side, as before', () => {
-    const old = createQuarry(TODAY);
-    expect(old.gates).toHaveLength(1);
-    expect(old.way).toBe(old.gate);
-    expect(old.waitSpot).toEqual({ x: old.gate.x + 3.5, z: old.rect.maxZ - 3.5 });
-    expect(old.pastGate(old.gate.x, old.rect.maxZ - 9)).toBe(true);
-    expect(old.pastGate(old.gate.x, old.rect.maxZ - 7)).toBe(false);
   });
   it('leaves the wait spot and descent unchanged when asked for the road another way round', () => {
     expect(descentPath(q.pit, 1).length).toBeGreaterThan(20);

@@ -3,8 +3,8 @@ import { VillageHost } from '../src/world/villageHost.js';
 import { Spares } from '../src/workshop/spares.js';
 import { Market } from '../src/farm/classifieds.js';
 import { MotHost } from '../src/world/motHost.js';
-import { LAYOUT, RAW_LAYOUT } from '../src/world/layout.js';
-import { layoutNew } from '../src/world/layoutNew.js';
+import { LAYOUT } from '../src/world/layout.js';
+
 import { villageShape } from '../src/world/village.js';
 
 // The village's counters as the player meets them: what the prompt says (an E action carries the key, a refusal is plain text), what the toast

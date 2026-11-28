@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.js';
-import { TODAY } from './helpers/todaysLayout.js';
-import { layoutNew, fromPlan, WOOD_PLAN, NOT_MOVED_YET, REPLACED, clippedFields, boundariesOf, placeGateways } from '../src/world/layoutNew.js';
+import { fromPlan, WOOD_PLAN, clippedFields, boundariesOf, placeGateways } from '../src/world/layout.js';
 import { createWoods, woodsPlants } from '../src/world/woods.js';
 import { createFields } from '../src/world/fields.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
@@ -11,30 +10,18 @@ import { conkerSpots, leavesInAir, leafCover, DEFAULT_AUTUMN_PARAMS, CONKERS_PER
 import { pointInPolygon, polygonArea, polygonBounds, polygonEdges, distanceToEdges } from '../src/world/polygons.js';
 import { paintWoodFloor } from './helpers/woodFloorPaint.js';
 
-// Hollow Wood on the new farm (#683): today's wood carried into the plan's north-west corner, its Run and Trail as they were.
+// Hollow Wood (#683): the first farm's wood with its Run and Trail as they were, in the plan's north-west corner.
 const two = LAYOUT;
 const W = two.woods;
-const old = TODAY.woods;
 const woods = createWoods(two);
-const was = createWoods(TODAY);
 const outline = W.outline;
 const edges = polygonEdges(outline);
 const plan = clippedFields();
 const woodField = plan.find((f) => f.name === 'wood');
-const dx = W.circuit.points[0][0] - old.circuit.points[0][0];
-const dz = W.circuit.points[0][1] - old.circuit.points[0][1];
 const clearOfEdge = (x, z) => distanceToEdges(edges, x, z);
 const sampled = (track) => Array.from({ length: Math.floor(track.totalLength) }, (_, m) => track.sample(m / track.totalLength));
 
 describe('the wood, moved', () => {
-  it('has left the list of places still at today\'s numbers, with the log yard', () => {
-    for (const k of ['woods', 'logYard', 'anchors.logYard']) {
-      expect(NOT_MOVED_YET[k], k).toBeUndefined();
-      expect(REPLACED).toContain(k);
-    }
-    expect(Object.values(NOT_MOVED_YET).join(' ')).not.toMatch(/the wood/);
-  });
-
   it('is the shape of its field, all of it, and is the field the plan names Hollow Wood', () => {
     expect(W.name).toBe('Hollow Wood');
     expect(W.outline).toEqual(woodField.points.map(fromPlan));
@@ -42,30 +29,10 @@ describe('the wood, moved', () => {
     const b = polygonBounds(outline);
     expect([W.minX, W.maxX, W.minZ, W.maxZ]).toEqual([b.minX, b.maxX, b.minZ, b.maxZ]);
     const area = polygonArea(outline);
-    expect(area).toBeGreaterThan(27000); // 1.48 times today's 160 by 120 m
-    expect(area / ((old.maxX - old.minX) * (old.maxZ - old.minZ))).toBeGreaterThan(1.4);
+    expect(area).toBeGreaterThan(27000); // 1.48 times the first farm's 160 by 120 m
   });
 
-  it('carries the Hollow Run, the Fern Trail and their markers over by one shift, unchanged in shape', () => {
-    old.circuit.points.forEach(([x, z], i) => expect([W.circuit.points[i][0] - x, W.circuit.points[i][1] - z]).toEqual([dx, dz]));
-    old.trail.points.forEach(([x, z], i) => {
-      expect(W.trail.points[i][0] - x).toBeCloseTo(dx, 9);
-      expect(W.trail.points[i][1] - z).toBeCloseTo(dz, 9);
-    });
-    expect(W.trail.entrance.x - old.trail.entrance.x).toBeCloseTo(dx, 9);
-    expect(W.pond.x - old.pond.x).toBeCloseTo(dx, 9);
-    expect(W.pond).toMatchObject({ rx: old.pond.rx, rz: old.pond.rz, depth: old.pond.depth, water: old.pond.water });
-    expect(W.hump.z - old.hump.z).toBeCloseTo(dz, 9);
-    expect(W.bogs).toEqual(old.bogs);
-    expect(W.logs).toEqual(old.logs);
-    expect(W.whoops).toEqual(old.whoops);
-    expect(W.trail).toMatchObject({ roots: old.trail.roots, dips: old.trail.dips, hop: old.trail.hop, postEvery: old.trail.postEvery });
-    expect(W.deadwood.slice(0, old.deadwood.length).map(([x, , yaw, len]) => [x - dx, yaw, len])).toEqual(old.deadwood.map(([x, , yaw, len]) => [x, yaw, len]));
-  });
-
-  it('keeps the lap of the Hollow Run and of the Fern Trail as today: the same lengths, closed loops', () => {
-    expect(woods.track.totalLength).toBeCloseTo(was.track.totalLength, 6);
-    expect(woods.trailTrack.totalLength).toBeCloseTo(was.trailTrack.totalLength, 6);
+  it('keeps the lap of the Hollow Run and of the Fern Trail: closed loops of their lengths', () => {
     expect(woods.track.totalLength).toBeGreaterThan(588);
     expect(woods.track.totalLength).toBeLessThan(590);
     expect(woods.trailTrack.totalLength).toBeGreaterThan(389);
@@ -118,7 +85,7 @@ describe('the gates and the lead-in', () => {
     const [[x0, z0], [x1, z1]] = W.south;
     const t = (W.gate.x - x0) / (x1 - x0);
     expect(Math.abs(W.gate.z - (z0 + (z1 - z0) * t))).toBeLessThan(0.5);
-    expect(W.gate).toMatchObject({ width: old.gate.width, open: true });
+    expect(W.gate).toMatchObject({ width: 4.2, open: true });
   });
 
   it('runs the lead-in from the gate, 12 m straight in, then bending west to join the Run where it always did', () => {
@@ -126,8 +93,6 @@ describe('the gates and the lead-in', () => {
     expect(Math.hypot(W.leadIn[1][0] - W.gate.x, W.leadIn[1][1] - W.gate.z)).toBeGreaterThan(10);
     expect(Math.abs(W.leadIn[1][0] - W.gate.x)).toBeLessThan(1);
     const end = W.leadIn[W.leadIn.length - 1];
-    expect(end[0]).toBeCloseTo(old.leadIn[2][0] + dx, 6);
-    expect(end[1]).toBeCloseTo(old.leadIn[2][1] + dz, 6);
     expect(end).toEqual(W.circuit.points[0]);
     // It never turns back on itself, and no bend is sharper than a quad can take.
     for (let i = 1; i < W.leadIn.length - 1; i++) {
@@ -164,10 +129,7 @@ describe('the gates and the lead-in', () => {
 describe('the trees, bushes and ground', () => {
   const plants = woodsPlants(woods, two, createRandom(7));
 
-  it('plants today\'s density over the new area: about 250 oaks and 160 hazel and holly', () => {
-    const area = polygonArea(outline) / ((old.maxX - old.minX) * (old.maxZ - old.minZ));
-    expect(W.trees).toBe(Math.round(old.trees * area));
-    expect(W.bushes).toBe(Math.round(old.bushes * area));
+  it('plants about 250 oaks and 160 hazel and holly', () => {
     expect(W.trees).toBeGreaterThan(245);
     expect(plants.trees.length).toBe(W.trees);
     expect(plants.bushes.length).toBe(W.bushes);
@@ -193,10 +155,6 @@ describe('the trees, bushes and ground', () => {
   });
 
   it('lays the extra deadwood in the bands, inside the wood and off the track', () => {
-    // The Run's own trunks, carried with it by the one shift the Run took, then more in the bands.
-    const [dx, dz] = [W.circuit.points[0][0] - old.circuit.points[0][0], W.circuit.points[0][1] - old.circuit.points[0][1]];
-    old.deadwood.forEach(([x, z, yaw, len], i) => expect(W.deadwood[i]).toEqual([x + dx, z + dz, yaw, len]));
-    expect(W.deadwood.length).toBeGreaterThan(old.deadwood.length);
     for (const [x, z] of W.deadwood) {
       expect(pointInPolygon(outline, x, z, 4)).toBe(true);
       expect(woods.trackDistance(x, z)).toBeGreaterThan(W.circuit.halfWidth + 1.5);
@@ -289,7 +247,7 @@ describe('the thorn and bramble edge', () => {
 });
 
 describe('the wood\'s floor on the new farm (#985)', () => {
-  // Today's wood, which has no outline, is in tests/woods.test.js: it is painted over its rectangle as it was.
+  // A wood with no outline is in tests/woods.test.js: it is painted over its rectangle.
   it('clips its floor and drifts to the wood\'s outline, so no litter lands outside it', () => {
     const bounds = polygonArea(W.outline) / ((W.maxX - W.minX) * (W.maxZ - W.minZ));
     expect(bounds).toBeLessThan(0.9); // the box is a good deal more than the wood, so painting it all would show

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { RAW_LAYOUT } from '../src/world/layout.js';
+import { LAYOUT, LAYOUT_SOURCE } from '../src/world/layout.js';
+import { barnRaw } from '../src/world/barnPlan.js';
 import { resolveWithBarnLocal, BARN_KEYS } from '../src/world/layoutBarn.js';
 import { barnFrame, barnShape, insideBarn, underRoof, indoorLevel, wallBoxes, floorBlend, detourBoxes, outsideDoor, inBarnWalls, inDoorway } from '../src/world/barn.js';
 import { detourVia } from '../src/npc/detour.js';
@@ -7,8 +8,8 @@ import { workSpot } from '../src/npc/girlBench.js';
 import { placeInBarn } from '../src/world/barn.js';
 
 // The barn turned a quarter left on the new farm: its doors face south (+z) and its width runs east and west.
-const A = RAW_LAYOUT.anchors;
-const turned = (yaw) => resolveWithBarnLocal(RAW_LAYOUT, { ...A, barn: { x: 515.6, z: 329.8, yaw, turnable: true } });
+const A = LAYOUT.anchors;
+const turned = (yaw) => resolveWithBarnLocal({ ...LAYOUT_SOURCE, ...barnRaw() }, { ...A, barn: { x: 515.6, z: 329.8, yaw, turnable: true } });
 const L0 = turned(0);
 const L = turned(-Math.PI / 2);
 const near = (a, b) => Math.abs(a - b) < 1e-4;

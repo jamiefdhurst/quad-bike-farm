@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { LAYOUT, RAW_LAYOUT } from '../src/world/layout.js';
-import { layoutNew, fromPlan } from '../src/world/layoutNew.js';
+import { LAYOUT } from '../src/world/layout.js';
+import { fromPlan } from '../src/world/layout.js';
 import { roadNetwork } from '../src/world/roads.js';
-import { GIVE_WAY_AT } from '../src/world/layoutNew.js';
+import { GIVE_WAY_AT } from '../src/world/layout.js';
 import { turnRoundLines, crossed, putBack, TurnRound, DEFAULT_TURN_ROUND_PARAMS as P, headingOf } from '../src/world/turnRound.js';
 
 const two = LAYOUT;

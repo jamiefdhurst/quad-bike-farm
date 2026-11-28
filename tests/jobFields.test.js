@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { LAYOUT, RAW_LAYOUT } from '../src/world/layout.js';
-import { layoutNew } from '../src/world/layoutNew.js';
+import { LAYOUT } from '../src/world/layout.js';
+
+// Small patches, the size the first farm's jobs had, for the jobs' own sums on a field too small for the plan's.
+const SMALL = { hayMeadow: { minX: 44, maxX: 76, minZ: 52, maxZ: 70 }, sprayField: { minX: 134, maxX: 166, minZ: 26, maxZ: 50 }, harrowField: { minX: 26, maxX: 50, minZ: 8, maxZ: 24 } };
+
 import { namedLayout } from '../src/world/fieldNames.js';
 import { JOB_FIELDS, FIELD_WORK, FIELD_EDGE, BROOK_CLEAR, jobPlace, clearOfBrook, placeOutline, inPlace, outsideBy, liveCells, countLive, liveMiddleFirst, jobFieldLabel } from '../src/world/jobFields.js';
 import { createBrook } from '../src/world/brook.js';
@@ -232,16 +235,16 @@ describe('the panel\'s buttons on the new fields (#1069)', () => {
     host.debugHarrow('half');
     expect(h.progress).toBeLessThan(0.52);
   });
-  it('both "half" buttons still do half of the old small patches, where the job is most of the patch', () => {
-    const { game, host } = panel({ sprayField: RAW_LAYOUT.sprayField, harrowField: RAW_LAYOUT.harrowField });
+  it('both "half" buttons still do half of a small patch, where the job is most of the patch', () => {
+    const { game, host } = panel({ sprayField: SMALL.sprayField, harrowField: SMALL.harrowField });
     host.debugSpray('half');
     host.debugHarrow('half');
     expect(game.spray.coverage).toBeCloseTo(DEFAULT_SPRAY_PARAMS.coverNeeded / 2, 2);
     expect(game.harrow.coverage).toBeCloseTo(DEFAULT_HARROW_PARAMS.coverNeeded / 2, 2);
     expect(game.spray.done || game.harrow.done).toBe(false);
   });
-  it('the hay stage that lays the bales ("load", the baling done) has all eight inside the patch, on Hay Meadow and on the old farm\'s patch', () => {
-    for (const [name, hayMeadow] of [['Hay Meadow', two.hayMeadow], ['the old patch', RAW_LAYOUT.hayMeadow]]) {
+  it('the hay stage that lays the bales ("load", the baling done) has all eight inside the patch, on Hay Meadow and on a small patch', () => {
+    for (const [name, hayMeadow] of [['Hay Meadow', two.hayMeadow], ['the small patch', SMALL.hayMeadow]]) {
       const { game, host } = panel({ hayMeadow });
       const hay = game.hay;
       host.debugHayStage('load');
@@ -259,7 +262,7 @@ describe('the panel\'s buttons on the new fields (#1069)', () => {
     }
   });
   it('the bale row closes up rather than run off a patch too narrow for it', () => {
-    const hay = new Haymaking({ rect: RAW_LAYOUT.hayMeadow, params: { ...DEFAULT_HAY_PARAMS, balesNeeded: 16 } });
+    const hay = new Haymaking({ rect: SMALL.hayMeadow, params: { ...DEFAULT_HAY_PARAMS, balesNeeded: 16 } });
     const row = hay.baleRow();
     expect(row.length).toBe(16);
     for (const at of row) expect(inPlace(hay.rect, at.x, at.z - hay.p.baleBehind, -1)).toBe(true);

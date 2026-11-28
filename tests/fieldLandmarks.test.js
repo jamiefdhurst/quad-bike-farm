@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import { coplanarOverlaps } from './helpers/coplanar.js';
 import { headlessContext } from './helpers/worldModels.js';
 import { fakeCanvas } from './helpers/vehicleModels.js';
-import { LAYOUT, RAW_LAYOUT } from '../src/world/layout.js';
-import { layoutNew } from '../src/world/layoutNew.js';
+import { LAYOUT } from '../src/world/layout.js';
+
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
 import { BUILT_KINDS, POND, landmarksOf, pondShape } from '../src/world/fieldLandmarks.js';

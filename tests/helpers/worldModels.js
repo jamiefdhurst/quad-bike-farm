@@ -3,11 +3,10 @@ import { Scatter } from '../../src/world/scatter.js';
 import fs from 'node:fs';
 import { vi } from 'vitest';
 import { fakeCanvas } from './vehicleModels.js';
-import { LAYOUT, RAW_LAYOUT } from '../../src/world/layout.js';
+import { LAYOUT } from '../../src/world/layout.js';
 import { createTerrainHeight } from '../../src/world/terrainHeight.js';
 import { createFields } from '../../src/world/fields.js';
 import { Track } from '../../src/world/track.js';
-import { layoutNew } from '../../src/world/layoutNew.js';
 
 // Every named set piece (SET_PIECE_NAMES, BARN_PROP_NAMES in world/farDetail.js) and every carried item's and fixture's model, built in node
 // the way the game builds them, for the tests that look at them as a whole (bareBlocks.test.js). The textures draw on canvases, so a canvas that

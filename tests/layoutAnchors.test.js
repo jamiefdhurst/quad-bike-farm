@@ -1,28 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { LAYOUT, RAW_LAYOUT } from '../src/world/layout.js';
-import { TODAY } from './helpers/todaysLayout.js';
+import { LAYOUT, LAYOUT_SOURCE } from '../src/world/layout.js';
+import { barnRaw } from '../src/world/barnPlan.js';
 import { resolveLayout, anchoredPaths } from '../src/world/layoutAnchors.js';
-import before from './fixtures/layout-before-anchors.json';
 
-// Every number in the layout before it was written from anchors must still be the number it resolves to.
-function compare(a, b, path, bad) {
-  if (typeof a === 'number') {
-    if (typeof b !== 'number' || Math.abs(a - b) > 0.001) bad.push(`${path}: ${a} became ${b}`);
-  } else if (Array.isArray(a)) {
-    if (!Array.isArray(b) || b.length !== a.length) bad.push(`${path}: list changed`);
-    else a.forEach((v, i) => compare(v, b[i], `${path}[${i}]`, bad));
-  } else if (a && typeof a === 'object') {
-    for (const k of Object.keys(a)) compare(a[k], b?.[k], `${path}.${k}`, bad);
-  } else if (a !== b) bad.push(`${path}: ${JSON.stringify(a)} became ${JSON.stringify(b)}`);
-}
-
-describe('the layout written from anchors', () => {
-  it('resolves to the same numbers the layout always had, to a millimetre', () => {
-    const bad = [];
-    compare(before, TODAY, 'LAYOUT', bad);
-    expect(bad).toEqual([]);
-  });
-});
+// What is written from an anchor (`LAYOUT_SOURCE` and the barn's own, `barnRaw`), resolved against the layout's anchors set straight (yaw 0): the
+// barn and the yard stand turned on the farm, and turning one from straight is what is checked here.
+const ANCHORS = Object.fromEntries(Object.entries(LAYOUT.anchors).map(([k, a]) => [k, { x: a.x, z: a.z, yaw: 0 }]));
+const RAW = { ...LAYOUT_SOURCE, ...barnRaw(), anchors: ANCHORS };
 
 // Moving and turning an anchor. The expected numbers are worked out here from the unmoved layout, not by the resolver.
 const MOVE = { x: 37, z: -12 };
@@ -32,8 +16,8 @@ const Z_KEYS = new Set(['z', 'minZ', 'maxZ']);
 const DERIVED = new Set(['village.garage.pumps.xs', 'village.garage.pumps.z']);
 
 const moved = (name, change) => {
-  const anchors = { ...RAW_LAYOUT.anchors, [name]: { ...RAW_LAYOUT.anchors[name], ...change(RAW_LAYOUT.anchors[name]) } };
-  return resolveLayout({ ...RAW_LAYOUT, anchors });
+  const anchors = { ...RAW.anchors, [name]: { ...RAW.anchors[name], ...change(RAW.anchors[name]) } };
+  return resolveLayout({ ...RAW, anchors });
 };
 const isNumber = (v) => typeof v === 'number';
 const isTuple = (v) => Array.isArray(v) && (v.length === 2 || v.length === 3) && v.every(isNumber);
@@ -101,16 +85,17 @@ function checkUnowned(b, m, path, owned, bad) {
 }
 
 describe('moving and turning an anchor', () => {
-  const unmoved = resolveLayout(RAW_LAYOUT);
-  const pieces = anchoredPaths(RAW_LAYOUT);
+  const unmoved = resolveLayout(RAW);
+  const pieces = anchoredPaths(RAW);
   const at = (tree, path) => path.split(/\.|(?=\[)/).filter(Boolean).reduce((v, k) => v[k.startsWith('[') ? Number(k.slice(1, -1)) : k], tree);
 
-  it('has something on every anchor', () => {
-    for (const name of Object.keys(RAW_LAYOUT.anchors)) expect(pieces.filter((p) => p.anchor === name).length, name).toBeGreaterThan(0);
+  const used = [...new Set(pieces.map((p) => p.anchor))];
+  it('has something on the barn, the yard, the bonfire and the log yard', () => {
+    expect(used.sort()).toEqual(['barn', 'bonfire', 'logYard', 'yard']);
   });
 
-  for (const name of Object.keys(RAW_LAYOUT.anchors)) {
-    const a = RAW_LAYOUT.anchors[name];
+  for (const name of used) {
+    const a = RAW.anchors[name];
     const mine = pieces.filter((p) => p.anchor === name).map((p) => p.path);
     const run = (mode, change) => {
       const after = moved(name, change);
@@ -131,7 +116,7 @@ describe('moving and turning an anchor', () => {
 });
 
 describe('an anchor the game cannot draw turned', () => {
-  const withAnchor = (change) => ({ ...RAW_LAYOUT, anchors: { ...RAW_LAYOUT.anchors, barn: { ...RAW_LAYOUT.anchors.barn, ...change } } });
+  const withAnchor = (change) => ({ ...RAW, anchors: { ...RAW.anchors, barn: { ...RAW.anchors.barn, ...change } } });
 
   it('is refused, naming the anchor, when it has a yaw and is not turnable', () => {
     expect(() => resolveLayout(withAnchor({ yaw: Math.PI / 2 }))).toThrow(/anchor 'barn'.*doesn't honour a yaw/);
@@ -143,10 +128,12 @@ describe('an anchor the game cannot draw turned', () => {
 
   it('needs nothing when the yaw is 0', () => {
     expect(() => resolveLayout(withAnchor({ yaw: 0 }))).not.toThrow();
-    expect(() => resolveLayout({ ...RAW_LAYOUT, anchors: { ...RAW_LAYOUT.anchors, barn: { x: -64, z: 60 } } })).not.toThrow();
+    expect(() => resolveLayout({ ...RAW, anchors: { ...RAW.anchors, barn: { x: -64, z: 60 } } })).not.toThrow();
   });
 
-  it('applies to the shipped layout: no anchor is turned or turnable yet', () => {
-    for (const a of Object.values(RAW_LAYOUT.anchors)) expect(a.yaw ?? 0).toBe(0);
+  it('applies to the shipped layout: only the barn and the yard are turned, and both say they can be', () => {
+    const turned = Object.entries(LAYOUT.anchors).filter(([, a]) => (a.yaw ?? 0) !== 0);
+    expect(turned.map(([k]) => k).sort()).toEqual(['barn', 'yard']);
+    for (const [, a] of turned) expect(a.turnable).toBe(true);
   });
 });

@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { fakeCanvas } from './helpers/vehicleModels.js';
-import { LAYOUT, RAW_LAYOUT } from '../src/world/layout.js';
-import { layoutNew } from '../src/world/layoutNew.js';
+import { LAYOUT } from '../src/world/layout.js';
+
 import { villageShape, motBayRect, forecourtMarkings, villageMudBounds } from '../src/world/village.js';
 import { roadNetwork } from '../src/world/roads.js';
 import { SET_PIECE_NAMES } from '../src/world/farDetail.js';

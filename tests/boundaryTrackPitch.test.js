@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.js';
-import { PLAN_ORIGIN } from '../src/world/layoutNew.js';
+import { PLAN_ORIGIN } from '../src/world/layout.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
 import { roadNetwork } from '../src/world/roads.js';

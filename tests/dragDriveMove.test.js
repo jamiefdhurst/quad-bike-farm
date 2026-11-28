@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import * as THREE from 'three';
-import { LAYOUT, RAW_LAYOUT, stripFrame, stripPoint, gravelStrip } from '../src/world/layout.js';
-import { layoutNew, fromPlan, NOT_MOVED_YET, REPLACED, DRIVE_PLAN, GATEWAYS_PLAN } from '../src/world/layoutNew.js';
+import { LAYOUT, stripFrame, stripPoint, gravelStrip } from '../src/world/layout.js';
+import { fromPlan, DRIVE_PLAN, GATEWAYS_PLAN } from '../src/world/layout.js';
 import { Drag, DEFAULT_DRAG_PARAMS as P, dragRoute } from '../src/npc/drag.js';
 import { Records } from '../src/world/records.js';
 import { Drive, Traffic, DEFAULT_TRAFFIC_PARAMS, visitPlaces } from '../src/world/traffic.js';
@@ -114,10 +114,6 @@ describe('what the new farm does not lay for it', () => {
         expect(withIt.heightAt(p.x, p.z), `${along},${across}`).toBeCloseTo(without.heightAt(p.x, p.z), 6);
       }
     }
-  });
-
-  it('is no longer in the list of places at today\'s numbers, and the old numbers are gone', () => {
-    expect(REPLACED).toContain('dragStrip');
   });
 });
 

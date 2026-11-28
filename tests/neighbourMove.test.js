@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.js';
-import { TODAY } from './helpers/todaysLayout.js';
-import { layoutNew, fromPlan, NEIGHBOUR_PLAN, NOT_MOVED_YET, REPLACED, describeLayout } from '../src/world/layoutNew.js';
+import { fromPlan, NEIGHBOUR_PLAN, describeLayout } from '../src/world/layout.js';
 import { neighbourFarmShape, createNeighbourFarm, neighbourGate, nearNeighbourYard } from '../src/world/neighbourFarm.js';
 import { createRoads } from '../src/world/roads.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
@@ -152,23 +151,10 @@ describe('the neighbour\'s yard across the lane (#569)', () => {
     expect(nearNeighbourYard(two, S.yard.maxX + 200, S.gateway.z, 45)).toBe(false);
   });
 
-  it('puts you just inside the gate for `tp neighbour` on either farm', () => {
+  it('puts you just inside the gate for `tp neighbour`', () => {
     const g = neighbourGate(two);
     expect(g).toEqual({ x: S.gateway.x + 3, z: S.gateway.z });
-    const old = neighbourFarmShape(TODAY);
-    expect(neighbourGate(TODAY)).toEqual({ x: old.gateway.x - 3, z: old.gateway.z });
     expect(neighbourGate({})).toBeNull();
-  });
-
-  it('is off the not-moved list, and her anchor and yard are what the new farm replaces', () => {
-    expect(Object.keys(NOT_MOVED_YET).filter((k) => /neighbour/i.test(k))).toEqual([]);
-    expect(REPLACED).toEqual(expect.arrayContaining(['anchors.neighbour', 'neighbourFarm']));
-  });
-
-  it('is still today\'s on layout 1: the east wall\'s gateway, across no track', () => {
-    const old = neighbourFarmShape(TODAY);
-    expect(old.gateway.side).toBe('east');
-    expect(old.gateway.x).toBeCloseTo(old.yard.maxX - old.yard.wall / 2, 6);
   });
 
   it('plans the visitors\' routes on the lane as before: they come and go along the lane past her track', () => {
@@ -339,10 +325,10 @@ describe('her gate and today\'s farm\'s random stream (#969)', () => {
     return { ...c, layout, random, heights: createTerrainHeight(layout, new Track(layout.trackPoints)), gateParams: { swingSeconds: 1, blockBelow: 0.5, clearRadius: 3 } };
   };
 
-  it('swings its leaves in to the yard when it is open: east on the new farm (gateway in the west wall), west on today\'s', async () => {
+  it('swings its leaves in to the yard when it is open: east, as her gateway is in the west wall', async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
     const { buildNeighbourFarm } = await import('../src/world/neighbourFarmProps.js');
-    for (const [layout, into] of [[two, 1], [TODAY, -1]]) {
+    for (const [layout, into] of [[two, 1]]) {
       const built = buildNeighbourFarm(ctx(layout, () => 0.5));
       built.gate.state.setOpen(true);
       built.gate.state.update(10);
@@ -357,15 +343,5 @@ describe('her gate and today\'s farm\'s random stream (#969)', () => {
         expect(Math.sign(Math.sin(pivot.rotation.y) * along), `leaf at z ${pivot.position.z}`).toBe(into);
       }
     }
-  });
-
-  it('takes the same numbers from the random stream on today\'s farm as it did before the new farm (the trees dealt after it stand where they did)', async () => {
-    vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const { buildNeighbourFarm } = await import('../src/world/neighbourFarmProps.js');
-    let n = 0;
-    let seed = 1234;
-    const random = () => { n++; seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-    buildNeighbourFarm(ctx(TODAY, random));
-    expect(n).toBe(21188); // 9873 until her farmhouse's own textures (#910: stone, slate, limewash, flagstones, flowers and the rest) took their draws
   });
 });

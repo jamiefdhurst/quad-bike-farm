@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
-import { LAYOUT, RAW_LAYOUT } from '../src/world/layout.js';
-import { layoutNew, BACK_LANE_PLAN, OUTLINE_PLAN, fromPlan } from '../src/world/layoutNew.js';
+import { LAYOUT } from '../src/world/layout.js';
+import { BACK_LANE_PLAN, OUTLINE_PLAN, fromPlan } from '../src/world/layout.js';
 import { roadNetwork } from '../src/world/roads.js';
 import { pointInPolygon } from '../src/world/polygons.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';

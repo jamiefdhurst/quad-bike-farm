@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { LAYOUT, RAW_LAYOUT } from '../src/world/layout.js';
-import { layoutNew, fromPlan, clippedFields, boundariesOf, FIELDS_PLAN, GATEWAYS_PLAN, OUTLINE_PLAN } from '../src/world/layoutNew.js';
+import { LAYOUT } from '../src/world/layout.js';
+import { fromPlan, clippedFields, boundariesOf, FIELDS_PLAN, GATEWAYS_PLAN, OUTLINE_PLAN } from '../src/world/layout.js';
 import { createFields } from '../src/world/fields.js';
 import { roadNetwork } from '../src/world/roads.js';
 import { STONE_TRACKS_PLAN, BOUNDARY_TRACK_PLAN, HEADLAND_WIDTH, boundaryTrackPoints, trackGateways, runLength } from '../src/world/farmTracks.js';
