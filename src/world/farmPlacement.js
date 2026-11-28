@@ -25,7 +25,7 @@ import { villageShape, gardenHedges, houseToWorld, hedgeCorners } from './villag
 import { wallPieces } from './moor.js';
 import { createWoods } from './woods.js';
 import { BUILT_KINDS } from './fieldLandmarks.js';
-import { farmTreeSpots, distantTreeSpots } from './treeSpots.js';
+import { hedgeOakSpots, distantTreeSpots, OAK_TRUNK } from './treeSpots.js';
 import { polygonBounds, pointInPolygon } from './polygons.js';
 import { createRiver } from './river.js';
 import { riversidePlaces, fenceStretches } from './riverPlaces.js';
@@ -59,6 +59,7 @@ export function circleCorners(x, z, r) {
   return Array.from({ length: 8 }, (_, i) => [x + R * Math.cos((i * Math.PI) / 4 + Math.PI / 8), z + R * Math.sin((i * Math.PI) / 4 + Math.PI / 8)]);
 }
 
+const boundsOf = (pts) => polygonBounds(pts);
 const rectCorners = (r) => [[r.minX, r.minZ], [r.maxX, r.minZ], [r.maxX, r.maxZ], [r.minX, r.maxZ]];
 
 /** One placed thing: `kind`, `name` (what a message calls it), its middle, its footprint's corners (convex), whether it is solid, and what it may do. */
@@ -96,6 +97,32 @@ function boundaryLines(layout, kind, half) {
       s0 += len;
     }
   });
+  return out;
+}
+
+/**
+ * The farm's buildings, each as its footprint (kind 'building', solid): the barn's walls (its inside is open for what stands in it), the Dutch barn, the
+ * field shed, the shepherd's hut, the neighbour's house and its wing and lean-to, her barn, parlour, tank room and slurry store, and the village's
+ * buildings. `farmPlacements` lists them and the building rule keeps everything else solid out of them (#1217).
+ */
+export function buildingThings(layout) {
+  const out = [];
+  for (const w of wallBoxes(layout)) out.push(box('building', `the barn's ${w.id ?? 'wall'}`, w.x, w.z, w.hx, w.hz, 0, true, { owner: 'farmstead' }));
+  const ob = createOutbuildings(layout);
+  if (ob.barn) out.push(rect('building', 'the Dutch barn', ob.barn.outer, true, { owner: 'farmstead' }));
+  if (ob.shed) out.push(rect('building', 'the field shed', ob.shed.outer, true));
+  const hut = hutShape(layout);
+  if (hut) out.push(rect('building', "the shepherd's hut", hut.box(), true, { owner: 'hill' }));
+  const nf = neighbourFarmShape(layout);
+  if (nf) {
+    for (const [name, d] of [['house', nf.house], ['wing', nf.house?.wing], ['lean-to', nf.house?.leanTo], ['barn', nf.barn], ['parlour', nf.parlour], ['tank room', nf.tankRoom]]) {
+      if (d?.outer) out.push(rect('building', `the neighbour's ${name}`, d.outer, true, { owner: nf.yard }));
+    }
+    if (nf.slurry) out.push(disc('building', "the neighbour's slurry store", nf.slurry.x, nf.slurry.z, nf.slurry.r, true, { owner: nf.yard }));
+  }
+  if (layout.village) {
+    villageShape(layout).footprints.forEach((f, i) => out.push(rect('building', `a village building at plan ${toPlan((f.minX + f.maxX) / 2, (f.minZ + f.maxZ) / 2)}`, f, true, { index: i })));
+  }
   return out;
 }
 
@@ -198,27 +225,19 @@ export function farmPlacements(layout, { fields = createFields(layout), roads = 
     for (const f of junctionFittings(junctionSites(roads, layout.junctions))) add(disc('prop', `the ${f.site} junction's ${f.kind}`, f.x, f.z, f.kind.startsWith('grit') ? 0.55 : 0.1, f.kind !== 'gritHeap'));
   }
 
-  // Buildings: the barn's walls, the Dutch barn, the field shed and the muck heap, the shepherd's hut, the neighbour's yard and the village.
-  for (const w of wallBoxes(layout)) add(box('building', `the barn's ${w.id ?? 'wall'}`, w.x, w.z, w.hx, w.hz, 0, true, { owner: 'farmstead' }));
+  // Buildings (`buildingThings`: the barn's walls, the Dutch barn, the field shed, the shepherd's hut, the neighbour's and the village's), then the muck
+  // heap, the neighbour's yard walls and furniture, and the village's walls and garden hedges.
+  add(...buildingThings(layout));
   const ob = createOutbuildings(layout);
-  if (ob.barn) add(rect('building', 'the Dutch barn', ob.barn.outer, true, { owner: 'farmstead' }));
-  if (ob.shed) add(rect('building', 'the field shed', ob.shed.outer, true));
   if (ob.heap) add(rect('prop', 'the muck heap', ob.heap, true, { owner: 'farmstead' }));
-  const hut = hutShape(layout);
-  if (hut) add(rect('building', "the shepherd's hut", hut.box(), true, { owner: 'hill' }));
   const nf = neighbourFarmShape(layout);
   if (nf) {
     const yard = nf.yard;
     for (const w of nf.walls) add(box('wall', "the neighbour's yard wall", w.x, w.z, w.hx, w.hz, 0, true));
-    for (const [name, d] of [['house', nf.house], ['wing', nf.house?.wing], ['lean-to', nf.house?.leanTo], ['barn', nf.barn], ['parlour', nf.parlour], ['tank room', nf.tankRoom]]) {
-      if (d?.outer) add(rect('building', `the neighbour's ${name}`, d.outer, true, { owner: yard }));
-    }
-    if (nf.slurry) add(disc('building', "the neighbour's slurry store", nf.slurry.x, nf.slurry.z, nf.slurry.r, true, { owner: yard }));
     for (const p of yardFootprints(nf.furniture)) add(rect('prop', `the neighbour's ${p.kind}`, p.outer, true, { owner: yard }));
   }
   if (layout.village) {
     const v = villageShape(layout);
-    v.footprints.forEach((f, i) => add(rect('building', `a village building at plan ${toPlan((f.minX + f.maxX) / 2, (f.minZ + f.maxZ) / 2)}`, f, true, { index: i })));
     for (const w of v.walls ?? []) add(box('wall', 'a village wall', w.x, w.z, w.hx, w.hz, 0, true));
     // The houses' garden hedges (`gardenHedges`, which villageHouses.js and villageBuildings.js draw and make solid), on the street and the lane (#1084).
     for (const b of [...v.buildings.filter((h) => h.kind === 'cottage'), ...v.laneBuildings.filter((h) => h.kind !== 'barn')]) {
@@ -265,8 +284,8 @@ export function farmPlacements(layout, { fields = createFields(layout), roads = 
   const R = layout.reserved;
   for (const t of R?.troughs ?? []) add(box('trough', `the trough held in ${t.field}`, t.at[0], t.at[1], 1.2, 0.4, 0, false, { owner: t.field, reserved: 'trough' }));
   for (const p of R?.powerLine?.poles ?? []) add(disc('pole', 'a pole of the 11 kV line', p[0], p[1], 0.15, false, { reserved: 'pole' }));
-  // The trees: the farm's own oaks (props.js `buildTrees`), solid trunks, and the clumps on the far hedgerows (`buildDistantTrees`), which have none.
-  for (const t of farmTreeSpots(layout, streamFor('buildTrees'))) add(disc('tree', 'an oak by the yard', t.x, t.z, 0.32 * t.s, true));
+  // The trees: the farm's hedgerow oaks (props.js `buildTrees`, #1217), solid trunks, and the clumps on the far hedgerows (`buildDistantTrees`), which have none.
+  for (const t of hedgeOakSpots(layout, fields, streamFor('buildTrees'), placementContext(layout, { fields, roads }))) add(disc('tree', 'a hedgerow oak', t.x, t.z, OAK_TRUNK * t.s, true));
   for (const t of distantTreeSpots(layout, fields, roads, streamFor('buildDistantTrees'))) add(disc('tree', 'a distant tree clump', t.x, t.z, 0.4 * t.s, false));
   for (const [x, z, s] of layout.hill?.hedgeOaks ?? []) add(disc('tree', 'a hedgerow oak on the hill', x, z, 0.32 * s, true));
   // Brook Meadow and the brook past it (hillProps.js `buildRiverside`, #999), on the ground as the game shapes it: the crossing's posts and the river
@@ -414,12 +433,12 @@ export function placementContext(layout, { fields = createFields(layout), roads 
     ...(R.powerLine?.poles ?? []).map((p) => ({ name: 'a pole of the 11 kV line', at: p, for: 'pole' })),
   ];
   const keptClear = (layout.farmstead?.keptClear ?? []).map((k) => ({ name: `the ${k.name} (${k.by})`, rect: k, for: k.name === '11 kV pole' ? 'pole' : null }));
-  const ctx = { layout, fields, roads, heights: h, openings, waterAt, routes, spots, keptClear };
+  const buildings = buildingThings(layout).map((b) => ({ ...b, bounds: boundsOf(b.corners) })); // for the building rule
+  const ctx = { layout, fields, roads, heights: h, openings, waterAt, routes, spots, keptClear, buildings };
   cache.set(layout, ctx);
   return ctx;
 }
 
-const boundsOf = (pts) => polygonBounds(pts);
 
 /** How far the convex shapes `a` and `b` overlap along the axis that parts them most (0 or less: they don't). */
 export function overlapDepth(a, b) {
@@ -556,8 +575,22 @@ export function reservedBreak(t, ctx) {
   return null;
 }
 
+/**
+ * Rule: nothing solid inside a building's footprint (#1217), which a tree in the Dutch barn broke. A building may meet another (a house's wing on
+ * it); the barn is its walls, so what stands in it is left alone.
+ */
+export function buildingBreak(t, ctx) {
+  if (!t.solid || t.kind === 'building') return null;
+  const tb = boundsOf(t.corners);
+  for (const b of ctx.buildings) {
+    if (tb.maxX < b.bounds.minX || tb.minX > b.bounds.maxX || tb.maxZ < b.bounds.minZ || tb.minZ > b.bounds.maxZ) continue;
+    if (overlapDepth(t.corners, b.corners) > PLACE_TOLERANCE) return `inside ${b.name}`;
+  }
+  return null;
+}
+
 /** The rules by name, in the order a message gives them. */
-export const PLACEMENT_RULES = { gateway: gatewayBreak, water: waterBreak, track: trackBreak, plot: plotBreak, reserved: reservedBreak };
+export const PLACEMENT_RULES = { gateway: gatewayBreak, water: waterBreak, track: trackBreak, plot: plotBreak, reserved: reservedBreak, building: buildingBreak };
 
 /**
  * Every rule `t` breaks on `layout`'s farm: [{ rule, why }], empty if it may stand there. For a builder to ask before it places: make `t` with

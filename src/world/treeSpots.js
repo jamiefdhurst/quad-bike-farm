@@ -1,36 +1,59 @@
 // Where props.js stands the farm's own oaks and the distant tree clumps, as numbers (#1187): pure, so the farm's list of placed things
 // (farmPlacement.js) sees the trees the game draws. Each takes the builder's own random stream and draws from it in the order the builder always has.
 
-import { boundaryTreeBlocked } from './boundaryTrees.js';
 import { patchAt } from './patchwork.js';
 import { nearNeighbourYard } from './neighbourFarm.js';
 import { inVillage, nearApproach } from './village.js';
 import { inLaneFittings } from './aRoadFittings.js';
+import { pointInPolygon } from './polygons.js';
+import { Track } from './track.js';
+import { placementBreaks, placementContext, circleCorners } from './farmPlacement.js';
+
+/** The farm's hedgerow oaks (#1217): how far apart, and what they keep clear of. */
+export const HEDGE_OAKS = {
+  first: [15, 60], // m along a line to its first oak
+  gap: [50, 100], // m between oaks along a line: about 50 over the 4.7 km of the farm's hedges that take them
+  gatewayClear: 6, // m beyond a gateway's half-width kept clear, so a crown doesn't hang over the gap
+  endClear: 6, // m kept from each end of a line, where it meets the next hedge at a corner
+  farmsteadClear: 10, // m round the farmstead's outline with no oak: the yard, the stackyard, the orchard and the garden have none
+  homeLoopClear: 8, // m from the Home Loop's line, which isn't one of `layout.roads`, so the track rule doesn't see it
+  oakClear: 25, // m from the hill's own hedgerow oaks (`layout.hill.hedgeOaks`)
+};
+/** The lines that have trees of their own, or none: the wood's and the pit's (their own trees), and the drive's short line with its gates. */
+const OWN_TREES = ['wood', 'pit', 'drive'];
+/** m: an oak's trunk radius at a scale of 1, as its collider. */
+export const OAK_TRUNK = 0.32;
 
 /**
- * The oaks `buildTrees` stands (props.js), each with a trunk collider: [{ x, z, v (which of the two models), s (scale), yaw }]. A spot the wood or the
- * pit takes (`boundaryTreeBlocked`) is drawn for and left out, as the builder does.
+ * The oaks `buildTrees` stands (props.js) along the new farm's hedges (`fields.hedges`), each with a trunk collider, as `laneTrees` stands Back Lane's:
+ * [{ x, z, v (which of the two models), s (scale), yaw }]. A spot is drawn for and then left out if it is by a gateway or an end of its line, by the
+ * farmstead, on the Home Loop, by one of the hill's oaks, or breaks a placement rule (farmPlacement.js: a track, water, a reserved place, a building),
+ * so every draw is taken whatever is kept and one rule changing moves no other oak. `ctx` is `placementContext`'s.
  */
-export function farmTreeSpots(layout, random) {
-  const F = 80; // the old grass field's half-side, which these were laid out against: #1217 stands oaks along the new farm's hedges instead
-  const spots = [];
-  const farm = { maxX: F, maxZ: F };
-  // Tree line along the north boundary, two staggered rows, the length of the farm.
-  for (let x = -115; x <= farm.maxX + 35; x += 7 + random() * 5) {
-    spots.push([x, -F - 8 - random() * 4]);
-    if (random() < 0.7) spots.push([x + 3, -F - 15 - random() * 6]);
-  }
-  // Hedgerow oaks on the east and south hedges (the grass field's east hedge is now between it and the stubble), and the farm's far ones.
-  for (const z of [-58, -18, 24, 62]) spots.push([F + 0.5, z + (random() - 0.5) * 6]);
-  for (const x of [10, 52]) spots.push([x, F + 0.5]);
-  // Behind the barn.
-  spots.push([-76, 72], [-84, 52], [-86, 20], [-90, -14]);
+export function hedgeOakSpots(layout, fields, random, ctx = placementContext(layout, { fields })) {
+  const P = HEDGE_OAKS;
+  const yard = fields.polygons?.farmstead;
+  const loop = layout.trackPoints ? new Track(layout.trackPoints) : null;
+  const hillOaks = layout.hill?.hedgeOaks ?? [];
   const out = [];
-  for (const [x, z] of spots) {
-    const v = random() < 0.5 ? 0 : 1;
-    const s = 1.35 + random() * 0.6;
-    if (boundaryTreeBlocked(layout, x, z)) continue; // the north boundary's tree line would stand in the wood or across the pit's lead-in road
-    out.push({ x, z, v, s, yaw: random() * Math.PI * 2 });
+  for (const h of fields.hedges) {
+    const ownTrees = (h.between ?? []).some((b) => OWN_TREES.includes(b));
+    for (let s = P.first[0] + random() * (P.first[1] - P.first[0]); s < h.length - P.endClear; s += P.gap[0] + random() * (P.gap[1] - P.gap[0])) {
+      const across = (random() - 0.5) * 0.6; // in the hedge, a little either side of its line
+      const v = random() < 0.5 ? 0 : 1;
+      const sc = 1.35 + random() * 0.6;
+      const yaw = random() * Math.PI * 2;
+      if (ownTrees) continue;
+      if (h.gaps.some((g) => Math.abs(s - g.at) < g.half + P.gatewayClear)) continue;
+      const x = h.x1 + h.dx * s - h.dz * across;
+      const z = h.z1 + h.dz * s + h.dx * across;
+      if (yard && pointInPolygon(yard, x, z, -P.farmsteadClear)) continue;
+      if (loop && loop.distanceTo(x, z, P.homeLoopClear + 1) < P.homeLoopClear) continue;
+      if (hillOaks.some(([ox, oz]) => Math.hypot(x - ox, z - oz) < P.oakClear)) continue;
+      const t = { kind: 'tree', name: 'a hedgerow oak', x, z, corners: circleCorners(x, z, OAK_TRUNK * sc), solid: true };
+      if (placementBreaks(t, layout, ctx).length) continue;
+      out.push({ x, z, v, s: sc, yaw });
+    }
   }
   return out;
 }
