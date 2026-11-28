@@ -350,6 +350,8 @@ export function buildGirlsTab(d) {
   button(out, 'Send a flock of rooks over', () => g.farmBirdsHost.force('rooks'));
   button(out, 'Send swallows round the barn', () => g.farmBirdsHost.force('swallows'));
   button(out, 'Send bats round the barn', () => g.farmBirdsHost.force('bats'));
+  button(out, 'Start the owls calling round you', () => g.farmBirdsHost.force('owls'));
+  button(out, 'Make a vixen scream from a hedge near you', () => g.farmBirdsHost.force('fox'));
   show(out, 'heard from beyond the farm', () => g.farmBirdsHost?.describeFar() ?? 'none');
   button(out, 'Send a far tractor out to work', () => g.farmBirdsHost.forceFar('tractor'));
   button(out, 'Send an aeroplane over', () => g.farmBirdsHost.forceFar('plane'));
