@@ -16,9 +16,7 @@ import { hedgeReach } from './helpers/hedgeModels.js';
  * What is filed, by issue: the rule, the thing's name (`farmPlacements`) and where it is on the plan, within `within` m. One entry covers every piece of
  * that name breaking that rule there (a hedge breaks as several boxes and blocks).
  */
-const KNOWN = [
-  { issue: 1224, rule: 'reserved', name: 'a river gate', at: [640, 606], within: 2 }, // the footpath's crossing out of Brook Meadow is in the river gate's gap
-];
+const KNOWN = [];
 
 const reach = hedgeReach();
 const t0 = performance.now();
@@ -65,6 +63,24 @@ describe('everything placed on the new farm (#1187)', () => {
   it('lists nothing filed that is fixed: each entry in KNOWN still breaks its rule (take it out when its issue is done)', () => {
     const gone = KNOWN.filter((k) => !found.some((f) => known(f) === k)).map((k) => `#${k.issue} ${k.rule}: ${k.name} at plan (${k.at})`);
     expect(gone, gone.join('\n')).toEqual([]);
+  });
+
+  it("keeps the footpath's crossing out of Brook Meadow on its line, with 1.5 m to spare from the river gate and the brook's stock fence (#1224)", () => {
+    const [x, z] = fromPlan([640, 592.4]);
+    const spot = ctx.spots.find((s) => s.for === 'crossing' && Math.hypot(s.at[0] - x, s.at[1] - z) < 0.01);
+    expect(spot, 'the crossing at plan (640, 592.4)').toBeTruthy();
+    const line = ctx.routes.filter((r) => r.name === 'the footpath').flatMap((r) => r.pts);
+    const near = Math.min(...line.slice(1).map((b, i) => {
+      const a = line[i];
+      const [dx, dz] = [b[0] - a[0], b[1] - a[1]];
+      const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1)));
+      return Math.hypot(a[0] + t * dx - x, a[1] + t * dz - z);
+    }));
+    expect(near, "metres from the footpath's line").toBeLessThan(0.3);
+    const kept = circleCorners(x, z, 1.5 + 1.5); // the crossing's kept place and 1.5 m to spare
+    const by = things.filter((t) => (t.name === 'a river gate' || t.name === "the brook's stock fence") && Math.hypot(t.x - x, t.z - z) < 40);
+    expect(by.map((t) => t.name)).toEqual(expect.arrayContaining(['a river gate', "the brook's stock fence"]));
+    for (const t of by) expect(overlapDepth(t.corners, kept), `${t.name} at plan (${toPlan(t.x, t.z)})`).toBeLessThanOrEqual(0);
   });
 
   it('checks the whole farm in well under 5 seconds', () => {
