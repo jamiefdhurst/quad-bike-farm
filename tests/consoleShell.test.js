@@ -360,15 +360,19 @@ describe('the neighbour\'s dairy sounds', () => {
 });
 
 describe('the farm\'s birds', () => {
-  it('says what is due, starts the chorus or sends rooks over, and refuses anything else (#124)', () => {
+  it('says what is due, starts the chorus, sends rooks over or starts swallows or bats round the barn, and refuses anything else (#124, #1246)', () => {
     const { shell, state } = makeWorld();
     expect(text(shell.run('birds'))).toBe('dawn chorus 0%, rooks 0%; 0 sounding');
     expect(text(shell.run('birds chorus'))).toBe('the dawn chorus starts round you');
     expect(state.birds).toBe('chorus');
     expect(text(shell.run('birds Rooks'))).toBe('a flock of rooks is coming over');
     expect(state.birds).toBe('rooks');
-    expect(text(shell.run('birds owl'))).toContain('no birds "owl". There is chorus, rooks');
-    expect(state.birds).toBe('rooks');
+    expect(text(shell.run('birds swallows'))).toBe('swallows start working round the barn');
+    expect(state.birds).toBe('swallows');
+    expect(text(shell.run('birds Bats'))).toBe('bats start flitting round the barn\'s ends');
+    expect(state.birds).toBe('bats');
+    expect(text(shell.run('birds owl'))).toContain('no birds "owl". There is chorus, rooks, swallows, bats');
+    expect(state.birds).toBe('bats');
   });
 });
 

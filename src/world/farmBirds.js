@@ -1,7 +1,10 @@
 // The farm's birds by day (#124): a dawn chorus from the hedges round you as the light comes, thinning to the odd song by mid-morning, and rooks
 // going over in a loose flock in the hour before sunset. Pure: the hour, the day's sunrise and sunset, the month and the rain in, which birds are
 // due and how thick (`birdsDue`); then `FarmBirds` picks who sings where and when, and sends a flock across, as events for
-// audio/farmBirdsAudio.js to play. The night's birds (#1248) and the barn's (#1246) join this schedule.
+// audio/farmBirdsAudio.js to play. The barn's swallows on a warm day and its bats at dusk (#1246) are on the same schedule (`barnBirdsDue`),
+// flown round the barn's own walls by `BarnBirds`; the night's birds (#1248) join it too.
+
+import { barnShape, barnFrame } from './barn.js';
 
 export const DEFAULT_FARM_BIRD_PARAMS = {
   volume: 1, // the farm's birds' loudness, on top of the wildlife's own
@@ -9,6 +12,11 @@ export const DEFAULT_FARM_BIRD_PARAMS = {
   rookEvery: 200, // seconds between rook flocks going over at the thick of the evening
   maxVoices: 6, // birds sounding at once, at most, wherever you stand
   singerReach: 90, // metres: how far off a singing bird can be (beyond about 120 m nothing is started anyway)
+  swallowVolume: 1, // the barn's swallows' loudness, on top of `volume`
+  batVolume: 1, // the barn's bats' loudness, on top of `volume`: faint at 1 already
+  swallowWarm: 17, // °C: the day's warmest at or above which swallows work round the barn from mid-morning to sunset
+  swallowEvery: 2.5, // seconds between one swallow's pass round the barn and the next, at the thick of it
+  batEvery: 3, // seconds between one bat's flit round the barn's ends and the next, in the hour after sunset
 };
 
 export const FARM_BIRD_PARAM_RANGES = {
@@ -17,6 +25,11 @@ export const FARM_BIRD_PARAM_RANGES = {
   rookEvery: [20, 900, 10],
   maxVoices: [2, 12, 1], // a passing flock is two voices, so fewer than two would keep the rooks away for good
   singerReach: [20, 120, 5],
+  swallowVolume: [0, 3, 0.05],
+  batVolume: [0, 3, 0.05],
+  swallowWarm: [5, 30, 0.5],
+  swallowEvery: [0.5, 20, 0.5],
+  batEvery: [0.5, 20, 0.5],
 };
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -183,5 +196,182 @@ export class FarmBirds {
   describe() {
     const pc = (v) => `${Math.round(v * 100)}%`;
     return `dawn chorus ${pc(this.last.chorus)}${this.chorusFor > 0 ? ' (started by hand)' : ''}, rooks ${pc(this.last.rooks)}; ${this.sounding()} sounding`;
+  }
+}
+
+// The barn's swallows and bats (#1246).
+
+export const SWALLOWS_FROM = 10; // the hour by the clock swallows are working round the barn from (mid-morning), fading in over the half hour before
+export const SWALLOW_MONTHS = [3, 8]; // April to September (0 for January): here from Africa for the summer
+export const BAT_MONTHS = [3, 9]; // April to October: hibernating the rest of the year
+export const BARN_HEARD = 40; // metres from the barn's middle within which a swallow or a bat is started
+export const MAX_SWALLOWS = 3; // swallow voices at once, at most
+export const MAX_BATS = 2; // bats at once, at most
+const FORCED_BARN = 90; // seconds a forced run of swallows or bats goes on for
+
+const inMonths = (month, [a, b]) => month >= a && month <= b;
+
+/**
+ * The barn's birds due at `hour`, 0..1 each: `swallows` from mid-morning (`SWALLOWS_FROM`) to `sunset`, fading over the last 20 minutes, in
+ * their months and only when `warmest` (the day's warmest, °C) is at or above `warm`; `bats` from `sunset` to an hour after, in theirs. Rain
+ * takes up to 70% off both.
+ */
+export function barnBirdsDue(hour, { sunset }, { month = 6, rain = 0, warmest = 20 } = {}, warm = DEFAULT_FARM_BIRD_PARAMS.swallowWarm) {
+  const wet = 1 - 0.7 * clamp01(rain);
+  const swallows = warmest >= warm && inMonths(month, SWALLOW_MONTHS) ? smooth(SWALLOWS_FROM - 0.5, SWALLOWS_FROM, hour) * (1 - smooth(sunset - 0.33, sunset, hour)) : 0;
+  const bats = inMonths(month, BAT_MONTHS) ? smooth(sunset, sunset + 0.15, hour) * (1 - smooth(sunset + 0.85, sunset + 1, hour)) : 0;
+  return { swallows: swallows * wet, bats: bats * wet };
+}
+
+const SWALLOW_SPEED = 9; // m/s, a swallow hawking round a building
+const BAT_SPEED = 5; // m/s, a pipistrelle's flit
+const STEP = 0.25; // seconds between a path's points
+
+/**
+ * A flight through `pts` (barn-frame points { x, y, z }, y above the barn's floor) at `speed`, as world points { t, x, y, z }, `t` seconds from
+ * its start. `toWorld` takes a barn-frame point to the world's.
+ */
+function fly(pts, speed, toWorld) {
+  const out = [];
+  let t = 0;
+  for (let i = 0; i < pts.length; i++) {
+    if (i) t += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y, pts[i].z - pts[i - 1].z) / speed;
+    const w = toWorld(pts[i].x, pts[i].z);
+    out.push({ t, x: w.x, y: pts[i].y, z: w.z });
+  }
+  return out;
+}
+
+export class BarnBirds {
+  /** `layout` has the barn (`layout.barn`, as barn.js reads it); `params` the farm birds' (read live). */
+  constructor({ layout, params = { ...DEFAULT_FARM_BIRD_PARAMS }, random = Math.random }) {
+    this.shape = barnShape(layout);
+    this.frame = barnFrame(layout);
+    this.p = params;
+    this.random = random;
+    this.t = 0;
+    this.next = { swallow: 0, bat: 0 };
+    this.voices = { swallow: [], bat: [] }; // when each sounding one stops, in this.t's seconds
+    this.forcedFor = { swallow: 0, bat: 0 };
+    this.last = { swallows: 0, bats: 0 };
+  }
+
+  /** Starts swallows ('swallows') or bats ('bats') round the barn for a minute and a half, whatever the hour or the warmth. False for anything else. */
+  force(kind) {
+    const k = { swallows: 'swallow', bats: 'bat' }[kind];
+    if (!k) return false;
+    this.forcedFor[k] = FORCED_BARN;
+    return true;
+  }
+
+  sounding(kind) {
+    return this.voices[kind].filter((end) => end > this.t).length;
+  }
+
+  /** A swallow's pass, in one of three ways: along an eaves wall and away, in or out through the doorway, or a loop round a corner. */
+  swallowPass() {
+    const { random } = this;
+    const s = this.shape;
+    const o = s.outer;
+    const eaves = s.wallHeight;
+    const r = (a, b) => a + random() * (b - a);
+    const way = random();
+    let pts;
+    if (way < 0.4) {
+      // Along one of the long eaves walls (the +x wall with the doors, or the back), swooping in and out from it, then banking away.
+      const side = random() < 0.5 ? 1 : -1;
+      const wallX = side > 0 ? o.maxX : o.minX;
+      const dir = random() < 0.5 ? 1 : -1;
+      const z0 = dir > 0 ? o.minZ - 4 : o.maxZ + 4;
+      const z1 = dir > 0 ? o.maxZ + 4 : o.minZ - 4;
+      pts = [];
+      const n = 8;
+      for (let i = 0; i <= n; i++) {
+        const k = i / n;
+        pts.push({ x: wallX + side * (0.6 + 1.6 * Math.abs(Math.sin(k * Math.PI * 2 + r(0, 1)))), y: eaves - 0.4 + r(-0.5, 0.5), z: z0 + (z1 - z0) * k });
+      }
+      pts.push({ x: wallX + side * r(8, 14), y: r(3, 7), z: z1 + dir * r(3, 8) });
+    } else if (way < 0.75) {
+      // Through the doorway: in from the yard, low over it and up into the rafters, or the other way out.
+      const dz = r(-1, 1) * (s.door.maxZ - s.z) * 0.6;
+      pts = [
+        { x: o.maxX + r(14, 20), y: r(1.5, 3), z: s.z + r(-8, 8) },
+        { x: o.maxX + r(5, 7), y: r(1.2, 2.2), z: s.z + dz * 1.5 },
+        { x: s.door.x, y: Math.min(s.door.height - 0.6, r(1.8, 2.5)), z: s.z + dz },
+        { x: s.x + r(0, 2), y: eaves - 0.3, z: s.z + r(-2.5, 2.5) },
+        { x: s.x - r(1.5, 3), y: eaves + r(0.2, 1), z: s.z + r(-3, 3) },
+      ];
+      if (random() < 0.5) pts.reverse();
+    } else {
+      // A loop round one corner of the eaves, wide and quick.
+      const cx = random() < 0.5 ? o.minX : o.maxX;
+      const cz = random() < 0.5 ? o.minZ : o.maxZ;
+      const rad = r(3, 6);
+      const a0 = random() * Math.PI * 2;
+      const turn = (random() < 0.5 ? 1 : -1) * Math.PI * 1.5;
+      pts = [];
+      for (let i = 0; i <= 10; i++) {
+        const a = a0 + (turn * i) / 10;
+        pts.push({ x: cx + Math.cos(a) * rad, y: eaves + r(-1, 1.5), z: cz + Math.sin(a) * rad });
+      }
+    }
+    return fly(pts, SWALLOW_SPEED * r(0.85, 1.15), this.frame.toWorld);
+  }
+
+  /** A bat's flit round one of the barn's gable ends: quick turns this way and that, 3 to 6 m up, a few metres off the end wall. */
+  batPass() {
+    const { random } = this;
+    const s = this.shape;
+    const o = s.outer;
+    const end = random() < 0.5 ? 1 : -1;
+    const wallZ = end > 0 ? o.maxZ : o.minZ;
+    const n = 4 + Math.floor(random() * 5); // a few quick turns, 6 to 10 s, so bats come and go and `batEvery` tells
+    const pts = [];
+    for (let i = 0; i < n; i++) {
+      pts.push({ x: s.x + (random() * 2 - 1) * (o.maxX - s.x + 2), y: 3 + random() * 3, z: wallZ + end * (1 + random() * 4) });
+    }
+    return fly(pts, BAT_SPEED, this.frame.toWorld);
+  }
+
+  /**
+   * One frame: `due` from `barnBirdsDue`, `you` the listener's { x, z }. What starts now: [{ kind: 'swallow' or 'bat', path: [{ t, x, y, z }], len }],
+   * y above the barn's floor. Nothing is started beyond `BARN_HEARD` of the barn.
+   */
+  update(dt, due, you) {
+    const p = this.p;
+    this.t += dt;
+    const out = [];
+    const near = Math.hypot(you.x - this.frame.x, you.z - this.frame.z) <= BARN_HEARD;
+    const run = (kind, dueNow, every, max, pass) => {
+      this.forcedFor[kind] = Math.max(0, this.forcedFor[kind] - dt);
+      this.voices[kind] = this.voices[kind].filter((end) => end > this.t);
+      const level = Math.max(dueNow, this.forcedFor[kind] > 0 ? 1 : 0);
+      if (level <= 0.05) {
+        this.next[kind] = this.random() * every; // the first comes soon after they start
+        return level;
+      }
+      this.next[kind] -= dt;
+      if (this.next[kind] > 0) return level;
+      this.next[kind] = (every / level) * (0.5 + this.random());
+      if (near && this.voices[kind].length < max) {
+        const path = pass();
+        const len = path[path.length - 1].t;
+        this.voices[kind].push(this.t + len);
+        out.push({ kind, path, len });
+      }
+      return level;
+    };
+    this.last = {
+      swallows: run('swallow', due.swallows, p.swallowEvery, MAX_SWALLOWS, () => this.swallowPass()),
+      bats: run('bat', due.bats, p.batEvery, MAX_BATS, () => this.batPass()),
+    };
+    return out;
+  }
+
+  /** The panel's and the console's part of the line: what is due round the barn and how many are about. */
+  describe() {
+    const pc = (v) => `${Math.round(v * 100)}%`;
+    const by = (k) => (this.forcedFor[k] > 0 ? ' (started by hand)' : '');
+    return `swallows ${pc(this.last.swallows)}${by('swallow')} (on days of ${this.p.swallowWarm} °C or more), bats ${pc(this.last.bats)}${by('bat')}; ${this.sounding('swallow') + this.sounding('bat')} round the barn`;
   }
 }

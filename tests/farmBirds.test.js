@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { birdsDue, chorusSeason, ODD_SONG, ODD_SONG_UNTIL, songSpots, FarmBirds, SINGERS, DEFAULT_FARM_BIRD_PARAMS, FARM_BIRD_PARAM_RANGES } from '../src/world/farmBirds.js';
+import { birdsDue, chorusSeason, ODD_SONG, ODD_SONG_UNTIL, songSpots, FarmBirds, SINGERS, DEFAULT_FARM_BIRD_PARAMS, FARM_BIRD_PARAM_RANGES, barnBirdsDue, BarnBirds, BARN_HEARD, MAX_SWALLOWS, MAX_BATS } from '../src/world/farmBirds.js';
+import { barnShape, barnFrame } from '../src/world/barn.js';
 import { createRandom } from '../src/core/random.js';
 import { boundary, gap } from '../src/world/fieldPlan.js';
 
@@ -150,6 +151,140 @@ describe('its tunables', () => {
   it('has a range for each, with the default inside it', () => {
     expect(Object.keys(FARM_BIRD_PARAM_RANGES).sort()).toEqual(Object.keys(DEFAULT_FARM_BIRD_PARAMS).sort());
     for (const [k, [lo, hi]] of Object.entries(FARM_BIRD_PARAM_RANGES)) {
+      expect(DEFAULT_FARM_BIRD_PARAMS[k]).toBeGreaterThanOrEqual(lo);
+      expect(DEFAULT_FARM_BIRD_PARAMS[k]).toBeLessThanOrEqual(hi);
+    }
+  });
+});
+
+// The barn's swallows and bats (#1246).
+describe('swallows and bats round the barn: when', () => {
+  const july = { sunrise: 5, sunset: 21.25 };
+  const warmJuly = { month: 6, warmest: 22 };
+
+  it('has swallows from mid-morning to sunset on a day at or above the warmth, and none on a cooler one', () => {
+    expect(barnBirdsDue(9, july, warmJuly).swallows).toBe(0);
+    expect(barnBirdsDue(10, july, warmJuly).swallows).toBe(1);
+    expect(barnBirdsDue(15, july, warmJuly).swallows).toBe(1);
+    expect(barnBirdsDue(july.sunset - 0.5, july, warmJuly).swallows).toBe(1);
+    expect(barnBirdsDue(july.sunset, july, warmJuly).swallows).toBe(0);
+    expect(barnBirdsDue(15, july, { month: 6, warmest: 17 }).swallows).toBe(1); // at the warmth counts
+    expect(barnBirdsDue(15, july, { month: 6, warmest: 16.5 }).swallows).toBe(0);
+    expect(barnBirdsDue(15, july, { month: 6, warmest: 19 }, 20).swallows).toBe(0); // the warmth is a tunable
+    expect(DEFAULT_FARM_BIRD_PARAMS.swallowWarm).toBe(17);
+  });
+
+  it('has bats from sunset to an hour after, and none by day or later in the night', () => {
+    expect(barnBirdsDue(july.sunset - 0.1, july, warmJuly).bats).toBe(0);
+    expect(barnBirdsDue(july.sunset + 0.25, july, warmJuly).bats).toBe(1);
+    expect(barnBirdsDue(july.sunset + 0.75, july, warmJuly).bats).toBe(1);
+    expect(barnBirdsDue(july.sunset + 1, july, warmJuly).bats).toBe(0);
+    expect(barnBirdsDue(15, july, warmJuly).bats).toBe(0);
+    expect(barnBirdsDue(15, july, { month: 6, warmest: 8 }).bats).toBe(0);
+    expect(barnBirdsDue(july.sunset + 0.5, july, { month: 6, warmest: 8 }).bats).toBe(1); // a cool evening still has its bats
+  });
+
+  it('keeps them to their months, and rain quietens both', () => {
+    expect(barnBirdsDue(15, july, { month: 0, warmest: 22 }).swallows).toBe(0); // January: in Africa
+    expect(barnBirdsDue(15, july, { month: 9, warmest: 22 }).swallows).toBe(0); // October: gone
+    expect(barnBirdsDue(july.sunset + 0.5, july, { month: 9 }).bats).toBe(1); // October's bats still out
+    expect(barnBirdsDue(july.sunset + 0.5, july, { month: 11 }).bats).toBe(0); // hibernating
+    expect(barnBirdsDue(15, july, { ...warmJuly, rain: 1 }).swallows).toBeCloseTo(0.3);
+    expect(barnBirdsDue(july.sunset + 0.5, july, { ...warmJuly, rain: 1 }).bats).toBeCloseTo(0.3);
+  });
+});
+
+describe('swallows and bats round the barn: where', () => {
+  const layout = { barn: { x: -64, z: 60, yaw: 0, halfX: 5.2, halfZ: 4.6, wall: 0.2, wallHeight: 4.2, ridge: 6.3, door: { halfWidth: 2.3, height: 3.2 } } };
+  const s = barnShape(layout);
+  const run = (kind, random = createRandom(7)) => {
+    const birds = new BarnBirds({ layout, random });
+    birds.force(kind);
+    const events = [];
+    for (let i = 0; i < 6000; i++) events.push(...birds.update(0.05, { swallows: 0, bats: 0 }, { x: s.x + 8, z: s.z }));
+    return { birds, events };
+  };
+  const near = (p, dist) => p.x > s.outer.minX - dist && p.x < s.outer.maxX + dist && p.z > s.outer.minZ - dist && p.z < s.outer.maxZ + dist;
+
+  it('flies swallows along the eaves, in and out of the doorway and round the corners, quick as a swallow', () => {
+    const { events } = run('swallows');
+    const passes = events.filter((e) => e.kind === 'swallow');
+    expect(passes.length).toBeGreaterThan(20);
+    const doorway = (p) => Math.abs(p.x - s.door.x) < 0.5 && p.z > s.door.minZ && p.z < s.door.maxZ && p.y < s.door.height;
+    expect(passes.some((e) => e.path.some(doorway))).toBe(true);
+    const atEaves = (p) => Math.abs(p.y - s.wallHeight) < 1.6 && near(p, 2.5) && !near(p, -0.3);
+    expect(passes.filter((e) => e.path.filter(atEaves).length >= 4).length).toBeGreaterThan(passes.length / 4);
+    for (const e of passes) {
+      expect(e.len).toBe(e.path[e.path.length - 1].t);
+      for (let i = 1; i < e.path.length; i++) {
+        const a = e.path[i - 1];
+        const b = e.path[i];
+        const v = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) / (b.t - a.t);
+        expect(v).toBeGreaterThan(7);
+        expect(v).toBeLessThan(11);
+      }
+    }
+  });
+
+  it('flits bats round the barn\'s two ends, slower, a few metres up', () => {
+    const { events } = run('bats');
+    const passes = events.filter((e) => e.kind === 'bat');
+    expect(passes.length).toBeGreaterThan(8); // in the minute and a half started by hand, two at a time
+    const ends = new Set();
+    for (const e of passes) {
+      for (const p of e.path) {
+        expect(p.y).toBeGreaterThanOrEqual(3);
+        expect(p.y).toBeLessThanOrEqual(6);
+        expect(near(p, 5.5)).toBe(true);
+        expect(p.z > s.outer.maxZ || p.z < s.outer.minZ).toBe(true); // off an end wall, not over the roof
+      }
+      ends.add(e.path[0].z > s.z ? 'north' : 'south');
+    }
+    expect(ends.size).toBe(2);
+  });
+
+  it('follows the barn when it is turned', () => {
+    const turned = { barn: { ...layout.barn, yaw: Math.PI / 2 } };
+    const birds = new BarnBirds({ layout: turned, random: createRandom(3) });
+    const f = barnFrame(turned);
+    birds.force('bats');
+    const out = [];
+    for (let i = 0; i < 2000; i++) out.push(...birds.update(0.05, { swallows: 0, bats: 0 }, { x: s.x, z: s.z }));
+    for (const p of out.flatMap((e) => e.path)) {
+      const l = f.toLocal(p.x, p.z);
+      expect(l.z > s.outer.maxZ || l.z < s.outer.minZ).toBe(true);
+    }
+  });
+
+  it('keeps to three swallows and two bats at once, and starts none beyond earshot of the barn', () => {
+    const birds = new BarnBirds({ layout, params: { ...DEFAULT_FARM_BIRD_PARAMS, swallowEvery: 0.5, batEvery: 0.5 }, random: createRandom(5) });
+    let most = { swallow: 0, bat: 0 };
+    for (let i = 0; i < 4000; i++) {
+      birds.update(0.05, { swallows: 1, bats: 1 }, { x: s.x, z: s.z });
+      most = { swallow: Math.max(most.swallow, birds.sounding('swallow')), bat: Math.max(most.bat, birds.sounding('bat')) };
+    }
+    expect(most).toEqual({ swallow: MAX_SWALLOWS, bat: MAX_BATS });
+    const far = new BarnBirds({ layout, random: createRandom(5) });
+    const heard = [];
+    for (let i = 0; i < 4000; i++) heard.push(...far.update(0.05, { swallows: 1, bats: 1 }, { x: s.x + BARN_HEARD + 2, z: s.z }));
+    expect(heard).toEqual([]);
+  });
+
+  it('comes more often with a shorter `swallowEvery`, and is started by hand by name only', () => {
+    const count = (every) => {
+      const birds = new BarnBirds({ layout, params: { ...DEFAULT_FARM_BIRD_PARAMS, swallowEvery: every }, random: createRandom(9) });
+      let n = 0;
+      for (let i = 0; i < 4000; i++) n += birds.update(0.05, { swallows: 1, bats: 0 }, { x: s.x, z: s.z }).length;
+      return n;
+    };
+    expect(count(2)).toBeGreaterThan(count(10) * 2);
+    const birds = new BarnBirds({ layout });
+    expect(birds.force('owl')).toBe(false);
+    expect(birds.force('bats')).toBe(true);
+    birds.update(0.05, { swallows: 0, bats: 0 }, { x: s.x, z: s.z });
+    expect(birds.describe()).toContain('bats 100% (started by hand)');
+    for (const k of ['swallowVolume', 'batVolume', 'swallowWarm', 'swallowEvery', 'batEvery']) {
+      const [lo, hi] = FARM_BIRD_PARAM_RANGES[k];
       expect(DEFAULT_FARM_BIRD_PARAMS[k]).toBeGreaterThanOrEqual(lo);
       expect(DEFAULT_FARM_BIRD_PARAMS[k]).toBeLessThanOrEqual(hi);
     }
