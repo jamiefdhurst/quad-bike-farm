@@ -126,7 +126,7 @@ function shift(r, d) {
 
 /**
  * The lorry's journeys on the farmstead (plan metres), each a forward drive (a reversing leg is swept as the drive away from where it ends up, see the top of the
- * file). `plan` is `LORRY_PLAN` (layoutNew.js); `driveZ` the drive's line. In the order the lorry meets them:
+ * file). `plan` is `LORRY_PLAN` (layout.js); `driveZ` the drive's line. In the order the lorry meets them:
  *   `turnIn`    from the south in the lane's west carriageway, left onto the drive
  *   `along`     west along the drive and across the yard to the turning circle
  *   `uTurn`     heading west on the drive's line, left round the circle to heading east

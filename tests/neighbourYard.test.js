@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { coplanarOverlaps } from './helpers/coplanar.js';
 import { LAYOUT } from '../src/world/layout.js';
-import { NEIGHBOUR_PLAN, neighbourLayout } from '../src/world/layoutNew.js';
+import { NEIGHBOUR_PLAN, neighbourLayout } from '../src/world/layout.js';
 import { neighbourFarmShape, createNeighbourFarm } from '../src/world/neighbourFarm.js';
 import { YARD_KINDS, yardPiece, yardFootprints, yardMarks } from '../src/world/neighbourYard.js';
 import { createRandom } from '../src/core/random.js';

@@ -1,8 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.js';
 import { createCattleGrid, createLaneGrid, gridNear, gridRumble } from '../src/world/cattleGrid.js';
-import { RAW_LAYOUT } from '../src/world/layout.js';
-import { layoutNew } from '../src/world/layoutNew.js';
+
 import { roadNetwork } from '../src/world/roads.js';
 import { moorGrids, MOOR_GRID_LENGTH, MOOR_GRID_PITCH } from '../src/world/moorProps.js';
 import { DEFAULT_VIBRATION_PARAMS } from '../src/vibration/vibrationParams.js';

@@ -5,7 +5,6 @@ import { createFields } from '../src/world/fields.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
 import { createRandom } from '../src/core/random.js';
-import { TODAY } from './helpers/todaysLayout.js';
 import { paintWoodFloor } from './helpers/woodFloorPaint.js';
 
 const woods = createWoods(LAYOUT);
@@ -167,9 +166,9 @@ describe('the pond and the trees', () => {
 
 });
 
-describe('today\'s wood\'s floor (#985)', () => {
-  // The new wood is clipped to its outline (tests/woodMove.test.js); today's has none, so it is painted over its rectangle as it was.
-  const old = createWoods(TODAY);
+describe('a wood with no outline: its floor (#985)', () => {
+  // Hollow Wood is clipped to its outline (tests/woodMove.test.js); a wood with none is painted over its rectangle.
+  const old = createWoods({ ...LAYOUT, woods: { ...LAYOUT.woods, outline: undefined } });
   const litter = (opts) => paintWoodFloor(old, opts).spots.filter((s) => s.litter);
   it('sets no clip and lays its leaf litter over the whole rectangle, every cell once, then every drift', () => {
     expect(old.outline).toBe(null);

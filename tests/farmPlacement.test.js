@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import { LAYOUT } from '../src/world/layout.js';
-import { fromPlan } from '../src/world/layoutNew.js';
+import { fromPlan } from '../src/world/layout.js';
 import {
   farmPlacements, placementContext, placementBreaks, PLACEMENT_RULES, PLACEMENT_SOURCES, toPlan, boxCorners, circleCorners, overlapDepth,
   gatewayBreak, waterBreak, trackBreak, plotBreak, reservedBreak, buildingBreak,

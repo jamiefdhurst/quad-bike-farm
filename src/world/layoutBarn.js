@@ -15,9 +15,6 @@ export const BARN_KEYS = [
 /** The layout resolved from `raw` with these `anchors`, and `barnLocal` beside it: the barn's keys with the barn not turned. */
 export function resolveWithBarnLocal(raw, anchors) {
   const layout = resolveLayout({ ...raw, anchors });
-  // A few readers want one coordinate of a point on its own: read off the points, once, here.
-  layout.village.garage.pumps.xs = layout.village.garage.pumps.spots.map(([x]) => x);
-  layout.village.garage.pumps.z = layout.village.garage.pumps.spots[0][1];
   const b = anchors.barn;
   const own = resolveLayout({ ...raw, anchors: { ...anchors, barn: { x: b.x, z: b.z, yaw: 0 } } });
   const barnLocal = Object.fromEntries(BARN_KEYS.map((k) => [k, own[k]]));

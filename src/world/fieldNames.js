@@ -6,7 +6,7 @@ import { createRandom } from '../core/random.js';
 import { keptFieldNames } from '../farm/farmSave.js';
 
 /**
- * What a field can be said to be, worked out from the plan (layoutNew.js `traitsOf`) or set by hand where only the plan knows:
+ * What a field can be said to be, worked out from the plan (layout.js `traitsOf`) or set by hand where only the plan knows:
  * `north`/`south` (up or down the farm), `far`/`near` (from the yard), `long` (twice as long as wide or near it), `high`/`low` (on the landform),
  * `water` (beside the river, the brook or the pond), `pond`, `wood` (touching Hollow Wood), `pit` (touching the gravel pit), `lane` (beside a lane or the drive), `sheep` (the sheep field).
  */

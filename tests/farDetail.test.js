@@ -10,7 +10,7 @@ import { headlessContext } from './helpers/worldModels.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
 import { distanceToTile } from '../src/world/tiles.js';
-import { fromPlan, LANE_PLAN } from '../src/world/layoutNew.js';
+import { fromPlan, LANE_PLAN } from '../src/world/layout.js';
 import { approachSignSpecs } from '../src/world/village.js';
 
 const params = { ...DEFAULT_GRAPHICS_PARAMS };

@@ -1,6 +1,6 @@
 // What the farmstead's plan puts round its edges (#682): the garden plot's drystone wall, and the post-and-rail fence along Home Ground's side of the yard
 // (where the paddock's fences were). Each is merged into a draw call or two per material, with a collider per stretch. The data is `layout.farmstead`
-// (layoutNew.js `farmsteadLayout`) and, for the rails, the boundaries and gateways of the fields.
+// (layout.js `farmsteadLayout`) and, for the rails, the boundaries and gateways of the fields.
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';

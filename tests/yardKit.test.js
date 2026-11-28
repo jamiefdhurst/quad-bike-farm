@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { coplanarOverlaps } from './helpers/coplanar.js';
 import { buildWorldModels } from './helpers/worldModels.js';
-import { LAYOUT, RAW_LAYOUT } from '../src/world/layout.js';
-import { layoutNew, PLAN_ORIGIN } from '../src/world/layoutNew.js';
+import { LAYOUT } from '../src/world/layout.js';
+import { PLAN_ORIGIN } from '../src/world/layout.js';
 import { edgeBetween, pointAlong, pointInPolygon } from '../src/world/polygons.js';
 import { wallBoxes } from '../src/world/barn.js';
 import { gatePosts, weedSpots, standingWater, restingHeight } from '../src/world/yardKit.js';

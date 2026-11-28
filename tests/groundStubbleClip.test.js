@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { LAYOUT, RAW_LAYOUT } from '../src/world/layout.js';
-import { layoutNew } from '../src/world/layoutNew.js';
+import { LAYOUT } from '../src/world/layout.js';
+
 import { createFields } from '../src/world/fields.js';
 import { paintContext, paintStubble } from '../src/world/groundTexture.js';
 import { polygonArea } from '../src/world/polygons.js';

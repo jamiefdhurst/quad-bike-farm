@@ -4,7 +4,7 @@
 // wrong place, or null: a builder can ask before it places (`placementBreaks`), and tests/farmPlacement.test.js runs all of them over the whole farm.
 // Positions are game metres; `toPlan` turns one into the plan's metres (docs/farm-plan.md) for a message.
 
-import { PLAN_ORIGIN } from './layoutNew.js';
+import { PLAN_ORIGIN } from './layout.js';
 import { createFields } from './fields.js';
 import { roadNetwork } from './roads.js';
 import { createTerrainHeight } from './terrainHeight.js';
@@ -252,7 +252,7 @@ export function farmPlacements(layout, { fields = createFields(layout), roads = 
     add(box('bridge', 'the farm bridge', b.x, b.z, b.width / 2, b.length / 2, b.yaw ?? 0, false, { water: true }));
   }
 
-  // The farmstead's and Home Ground's things (layoutNew.js `FARMSTEAD_PLAN`), each where its builder stands it.
+  // The farmstead's and Home Ground's things (layout.js `FARMSTEAD_PLAN`), each where its builder stands it.
   const at = (o) => (Array.isArray(o) ? { x: o[0], z: o[1] } : o);
   if (layout.harrows) add(box('prop', 'the chain harrows', layout.harrows.x, layout.harrows.z, 1.6, 1.4, layout.harrows.yaw ?? 0, true));
   for (const k of ['trailer', 'tipTrailer', 'sprayer']) if (layout[k]) add(box('vehicle', `the ${k}`, layout[k].x, layout[k].z, 1.1, 2, layout[k].yaw ?? 0, true));
@@ -272,7 +272,7 @@ export function farmPlacements(layout, { fields = createFields(layout), roads = 
   const woods = createWoods(layout);
   for (const l of [...(woods?.logs ?? []), ...(woods?.deadwood ?? [])]) add(box('prop', 'a log in the wood', l.x, l.z, l.len / 2, l.r, l.yaw, true, { owner: 'wood' }));
 
-  // Each field's landmark (layoutNew.js `FIELD_LANDMARKS_PLAN`), solid where it is built; the pond is water on purpose.
+  // Each field's landmark (layout.js `FIELD_LANDMARKS_PLAN`), solid where it is built; the pond is water on purpose.
   for (const l of layout.fieldLandmarks ?? []) {
     const built = BUILT_KINDS.includes(l.kind);
     const owner = l.field === 'moor' ? null : l.field;
@@ -280,7 +280,7 @@ export function farmPlacements(layout, { fields = createFields(layout), roads = 
     else if (l.trees) l.trees.forEach(([x, z]) => add(disc('tree', `a tree of the ${l.kind}`, x, z, 0.5, built, { owner })));
     else add(disc('landmark', `the ${l.kind}`, l.at[0], l.at[1], 0.6, built, { owner, reserved: l.kind === 'powerLine' ? 'pole' : undefined }));
   }
-  // The troughs and the line's poles held for later items (layoutNew.js `RESERVED_PLAN`).
+  // The troughs and the line's poles held for later items (layout.js `RESERVED_PLAN`).
   const R = layout.reserved;
   for (const t of R?.troughs ?? []) add(box('trough', `the trough held in ${t.field}`, t.at[0], t.at[1], 1.2, 0.4, 0, false, { owner: t.field, reserved: 'trough' }));
   for (const p of R?.powerLine?.poles ?? []) add(disc('pole', 'a pole of the 11 kV line', p[0], p[1], 0.15, false, { reserved: 'pole' }));

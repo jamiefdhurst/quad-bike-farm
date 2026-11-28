@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { LAYOUT, RAW_LAYOUT } from '../src/world/layout.js';
-import { layoutNew, fromPlan, LANDFORM_PLAN, landformPoints, PLAN_ORIGIN } from '../src/world/layoutNew.js';
+import { LAYOUT } from '../src/world/layout.js';
+import { fromPlan, LANDFORM_PLAN, landformPoints, PLAN_ORIGIN } from '../src/world/layout.js';
 import { createLandform } from '../src/world/landform.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
@@ -83,8 +83,8 @@ describe('the ground that is built from it', () => {
     expect(moor - valley).toBeGreaterThan(90);
     expect(moor - valley).toBeLessThan(110);
   });
-  it('has no metre steeper than today\'s hill fade, less the landform\'s own slope, anywhere but where it is cut on purpose (#945)', () => {
-    // 21 degrees is today's hill fade at its worst, measured on `resolveLayout(RAW_LAYOUT)`.
+  it('has no metre steeper than the first farm\'s hill fade, less the landform\'s own slope, anywhere but where it is cut on purpose (#945)', () => {
+    // 21 degrees is the first farm's hill fade at its worst, measured on its layout before #692.
     const cap = Math.tan((21 * Math.PI) / 180);
     const ground = two.ground;
     const h = heights2;

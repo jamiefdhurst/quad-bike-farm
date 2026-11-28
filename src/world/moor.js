@@ -1,5 +1,5 @@
 // The Moor (#713): the open common beyond Back Lane up to the ridge wall (docs/farm-plan.md). Pure: no Three.js, no Rapier. `MOOR_FEATURES_PLAN` is what is
-// on it in plan metres, `moorLayout` lays it in game metres for `layout.moor` (layoutNew.js), `createMoor` reads it for the ground's relief and the
+// on it in plan metres, `moorLayout` lays it in game metres for `layout.moor` (layout.js), `createMoor` reads it for the ground's relief and the
 // questions the props and the paint ask (where the heather is, where a flush is wet). moorProps.js builds it, moorPaint.js paints it.
 
 const smoothstep = (a, b, x) => {
@@ -84,7 +84,7 @@ export function gridPlace(road, near) {
   return { x: at.x, z: at.z, s: at.s };
 }
 
-/** The moor in game metres. `fromPlan` is layoutNew's: plan (x, z) to game [x, z]. `bounds` is `MOOR_PLAN`. */
+/** The moor in game metres. `fromPlan` is layout.js's: plan (x, z) to game [x, z]. `bounds` is `MOOR_PLAN`. */
 export function moorLayout(F, bounds, fromPlan) {
   const pt = (p) => fromPlan(p);
   const [minX, minZ] = fromPlan([bounds.minX, bounds.minZ]);

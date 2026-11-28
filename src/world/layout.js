@@ -1,502 +1,1843 @@
-// Where everything sits on the farm. Kept in one place so the map can be
-// rearranged or extended without hunting through the builders.
+// Where everything on the farm is (docs/farm-plan.md, map docs/farm-plan.svg), in one place so the farm can be rearranged or extended without
+// hunting through the builders. Pure: no Three.js.
 //
-// What belongs to a building or a set piece is written as an offset from its anchor (`anchors`, below) inside `at('barn', ...)`, and
-// `resolveLayout` turns it into the absolute numbers `LAYOUT` has always held (world/layoutAnchors.js says how an offset reads). Moving the
-// barn, the yard, the village and the rest is one anchor each; a number that is not inside an `at(...)` is a place of its own.
-import { at } from './layoutAnchors.js';
-import { layoutNew } from './layoutNew.js';
+// Most positions are written in the plan's own metres, as the map has them (x east, z south, from its north-west corner), so they can be checked
+// against it by eye: the game's (0, 0) is the middle of the yard, so a game position is the plan position less `PLAN_ORIGIN` (`fromPlan`). What
+// belongs to a building or a set piece is written as an offset from its anchor inside `at('barn', ...)` (world/layoutAnchors.js says how an offset
+// reads), and `buildLayout` resolves it against the anchors the plan places. Each piece came in one issue at a time (#681 onward), and
+// docs/decisions/world.md says how each was decided; #1318 to #1320 made it one file (`tests/layoutSame.test.js` holds it where it was).
+
+import { resolveLayout, at } from './layoutAnchors.js';
+import { MOOR_FEATURES_PLAN, moorLayout } from './moor.js';
 import { resolveWithBarnLocal } from './layoutBarn.js';
+import { barnRaw } from './barnPlan.js';
+import { STONE_TRACKS_PLAN, FARM_BRIDGE_PLAN, BOUNDARY_TRACK_PLAN, HEADLAND_WIDTH, boundaryTrackPoints, trackGateways, headlandRing, densify } from './farmTracks.js';
+import { JOB_FIELDS, fieldWorkPlaces } from './jobFields.js';
+import { createBrook } from './brook.js';
+import { intersectPolygons, polygonArea, polygonBounds, clockwise, edgeBetween, insetPolygon, pointInPolygon, distanceToEdges, polygonEdges, pointAlong } from './polygons.js';
 
-// The numbers a road is written with in `roads` and read with by everything beside it (the lane's barriers, the farm's hedges and gates), so each is
-// written once.
-const LANE = { x: 206.4, halfWidth: 2.3, minZ: -205, maxZ: 205 };
-const FARM_ROAD = { z: 2, fromX: 78, toX: 199.5, halfWidth: 2.3 };
-const FARM_PAD = { x: 188, radius: 9 };
+/** Where the game's (0, 0) is on the plan: the middle of the yard. */
+export const PLAN_ORIGIN = [520, 365];
 
-const RAW = {
-  // Where each building or set piece is, and the way it faces (`yaw`, as a quad's). Everything given `at(name, ...)` is placed from here.
-  anchors: {
-    barn: { x: -64, z: 60, yaw: 0 }, // the barn's middle: its contents and its walls' fittings
-    yard: { x: -54, z: 58, yaw: 0 }, // the yard's middle: the bell, tanks, parking, pens, lawns, paddock and what stands round the barn
-    hut: { x: -60, z: 196.5, yaw: 0 }, // the shepherd's hut
-    neighbour: { x: 175, z: 120, yaw: 0 }, // the neighbour's yard, in the middle
-    village: { x: 150, z: 185, yaw: 0 }, // Nether Thornby, about the green
-    pit: { x: 140, z: -140, yaw: 0 }, // the gravel pit's field, in the middle
-    logYard: { x: -17.5, z: -68, yaw: 0 }, // where the tractor stands to split logs
-    bonfire: { x: -6, z: 71, yaw: 0 }, // the bonfire's middle
-  },
-  // The ground: the rectangle (whole metres) that has physics, is drawn in tiles, fine near you and coarse far off (world/groundTiles.js), and is
-  // painted a tile at a time as you come near it (world/groundPaint.js). Not centred on anything: it is as big as the farm and what is round it
-  // needs (#665).
-  ground: { minX: -210, maxX: 210, minZ: -210, maxZ: 210 },
-  // A coarser visual ring extends this far beyond the ground's edge for the horizon (world/terrain.js).
-  outerMargin: 290,
-  // The size of the old centred ring (outerMargin and the ground together), which the distant trees still scatter over.
-  outerSize: 1000,
-  // Places the frame budget stands at besides its built-in ones, by the name `BUDGETS` has them under: `{ x, z }`, written with `at(...)` from the
-  // place's anchor (tools/frameBudget.mjs). Each move adds the spots for what it puts on the map.
-  budgetSpots: {},
+/** A plan position as a game position. */
+export const fromPlan = ([x, z]) => [x - PLAN_ORIGIN[0], z - PLAN_ORIGIN[1]];
 
-  // The tarmac farm road: from just inside the grass field's east gateway, straight east along `z` to a round hardstanding (`pad`) at the far end.
-  // `hedgeTo` is where the hedges either side of it stop, `verge` the grass between the tarmac and those hedges, `gaps` the open gateways in them
-  // into the stubble fields (x of each, `gapWidth` wide), north side then south. The cattle grid (`grid`) is `length` m along the road, bars
-  // `pitch` m apart, `margin` m of pit beyond the tarmac each side (world/cattleGrid.js). These are the old farm's numbers, which layoutNew.js
-  // replaces with the drive (#568): it runs from the lane over its cattle grid with no gate across it, so `gate` and `gateOffset` are left over.
-  road: { ...FARM_ROAD, verge: 2.8, hedgeTo: 176, pad: FARM_PAD, gaps: { north: [112, 152], south: [128, 166] }, gapWidth: 6, gate: { width: 7 }, grid: { length: 3.2, pitch: 0.16, margin: 0.3, gateOffset: 2.4 } },
-  // The public lane outside the farm's east hedge, running north to south (world/traffic.js), replaced by layoutNew.js's lane: its middle `x`, `halfWidth`,
-  // and the `minZ` to `maxZ` that is drawn and driven on. Vehicles go by on it and visitors turn in at the gate.
-  // `open` is the stretch you can ride or walk along (z from `minZ` to `maxZ`, between the farm's hedge and an invisible wall just east of
-  // the tarmac); the rest is as it was, shut off by the wall along its near edge.
-  publicLane: { ...LANE, open: { minZ: -60, maxZ: 200 } },
-  // Every road (world/roads.js says what a road is and what is asked of one). Roads are drawn by world/roadMesh.js: the lane and the village street
-  // are laid over the ground (`draw: 'mesh'`), the farm road is painted into it (`draw: 'ground'`) so mud, rain, frost and snow lie on it.
-  roads: [
-    // The public lane, straight north to south past the old farm's east hedge: single carriageway with a broken white line down its middle.
-    { id: 'lane', name: 'the lane', surface: 'tarmac', halfWidth: LANE.halfWidth, points: [[LANE.x, LANE.minZ], [LANE.x, LANE.maxZ]], markings: { centre: 'dashed' }, verge: 1, hedged: false, draw: 'mesh', lift: 0.07 },
-    // The farm road from the cattle grid to the hardstanding, laid level across with a 3 m shoulder (starting 2 m before its tarmac does).
-    {
-      id: 'farm', name: 'the farm road', surface: 'tarmac', halfWidth: FARM_ROAD.halfWidth, points: [[FARM_ROAD.fromX, FARM_ROAD.z], [FARM_ROAD.toX, FARM_ROAD.z]],
-      markings: { centre: 'none' }, verge: 2.8, hedged: true, draw: 'ground', level: { shoulder: 3, lead: [2, 0] }, pads: [{ x: FARM_PAD.x, z: FARM_ROAD.z, radius: FARM_PAD.radius }],
-    },
-    // The village street, off the lane's west side: it ends on the lane, and the give-way line is across the traffic leaving. The village lays its own
-    // ground level (a plane along the street, village.js), so the street is not levelled here.
-    at('village', {
-      id: 'street', name: 'the village street', surface: 'tarmac', halfWidth: 2.3, pavement: 1.7, junction: { end: 'start', onto: 'lane' }, markings: { centre: 'dashed', edge: true, giveWay: true },
-      points: [[56.4, -14], [50, -9], [40, -4.5], [28, -2], [16, -1.5], [4, 0], [-6, 4], [-16, 6], [-28, 8], [-40, 6], [-45, 7.5], [-48, 11], [-48, 16.5]],
-      verge: 0, hedged: false, draw: 'mesh', lift: 0.075,
-    }),
+/** The rectangle of ground with physics, drawn in tiles (#665): the farm, Back Lane round it, the far side of the lane and the Moor up to its ridge wall, in plan metres. */
+const GROUND_PLAN = { minX: -345, maxX: 1350, minZ: -70, maxZ: 970 };
+
+/** The farm's outer boundary, clockwise from the north-west, plan metres. The east side is straight along the lane. */
+export const OUTLINE_PLAN = [
+  [50, 70], [120, 42], [215, 38], [310, 18], [412, 30], [500, 12], [600, 24], [720, 26], [800, 14], [885, 20], [885, 806], [800, 826], [700, 810],
+  [600, 840], [500, 824], [420, 846], [330, 828], [230, 852], [140, 830], [60, 842], [34, 760], [46, 660], [28, 560], [42, 470], [30, 365],
+  [44, 300], [30, 215], [42, 150],
+];
+
+/** The corners the fields share, plan metres. Those outside the outline are cut back to it. */
+export const CORNERS_PLAN = {
+  o0: [-10, -10], o1: [215, -10], o2: [412, -10], o3: [720, -10], o4: [885, -10],
+  m0: [-10, 215], m1: [200, 225], m2: [412, 235], m3: [618, 228], m4: [720, 195], m5: [885, 200],
+  s0: [618, 335], e1: [885, 335], s1: [618, 355], e2: [885, 355],
+  q0: [-10, 365], q1: [195, 370],
+  p1: [195, 440], pe: [204.2, 440], p2: [412, 440], p3: [618, 440],
+  r0: [-10, 565], r1: [195, 565], re: [204.2, 565], r2: [420, 545], r3: [640, 525], e3: [885, 520],
+  l4: [640, 660], e4: [885, 650],
+  b0: [-10, 880], b2: [420, 880], b3: [640, 880], b4: [885, 880],
+};
+
+/**
+ * Every field: its key (the plan map's id for the place, which the game's code names it by), the plan's name for it (an example: #814 deals
+ * each farm its own), its kind (fieldPlan.js `FIELD_KINDS`) and its corners, clockwise. The order is the one a point is looked for in them.
+ */
+export const FIELDS_PLAN = [
+  { name: 'wood', label: 'Hollow Wood', kind: 'wood', corners: 'o0 o1 m1 m0' },
+  { name: 'north', label: 'North Field', kind: 'arable', corners: 'o1 o2 m2 m1' },
+  { name: 'top', label: 'Top Field', kind: 'arable', corners: 'o2 o3 m4 m3 m2' },
+  { name: 'pit', label: 'The Old Pit', kind: 'rough', corners: 'o3 o4 m5 m4' },
+  { name: 'wet', label: 'Wet Meadow', kind: 'pasture', corners: 'm0 m1 q1 q0' },
+  { name: 'home', label: 'Home Ground', kind: 'grass', corners: 'm1 m2 p2 pe p1 q1' },
+  { name: 'farmstead', label: 'The farmstead', kind: 'yard', corners: 'm2 m3 s0 s1 p3 p2' },
+  { name: 'lanefield', label: 'Lane Field', kind: 'arable', corners: 'm3 m4 m5 e1 s0' },
+  { name: 'drive', label: 'The drive', kind: 'lane', corners: 's0 e1 e2 s1' },
+  { name: 'longpiece', label: 'Long Piece', kind: 'arable', corners: 's1 e2 e3 r3 p3' },
+  { name: 'far', label: 'Far Field', kind: 'arable', corners: 'q0 q1 p1 r1 r0' },
+  { name: 'lane', label: 'The green lane', kind: 'lane', corners: 'p1 pe re r1' },
+  { name: 'sheep', label: 'Sheep Field', kind: 'pasture', corners: 'pe p2 r2 re' },
+  { name: 'hay', label: 'Hay Meadow', kind: 'hay', corners: 'p2 p3 r3 r2' },
+  { name: 'hill', label: 'Hill Pasture', kind: 'rough', corners: 'r0 r1 re r2 b2 b0' },
+  { name: 'brook', label: 'Brook Meadow', kind: 'pasture', corners: 'r2 r3 l4 b3 b2' },
+  { name: 'ley', label: 'Low Ley', kind: 'ley', corners: 'r3 e3 e4 l4' },
+  { name: 'south', label: 'South Field', kind: 'arable', corners: 'l4 e4 b4 b3' },
+];
+
+/** The fields walled in drystone (#696 sets every edge's real kind); every other edge is a hedge for now. */
+const WALLED = ['sheep', 'hill'];
+
+/** The field fenced in post and wire (#685): every side of the Old Pit, whatever is beyond it. */
+const FENCED = ['pit'];
+
+/** The lines railed, post and rail (#682): Home Ground's side to the yard, where the paddock's fences were. */
+const RAILED = ['farmstead|home'];
+
+/** The lines with nothing on them (#568): the drive is open to the fields either side and to the yard, so the crops come up to its verge. */
+const OPEN_LINES = ['drive|lanefield', 'drive|longpiece', 'drive|farmstead', 'hill|lane'];
+
+/**
+ * The gateways, plan metres: from field `a` to `b` (or 'out', off the farm), at the point on the line between them nearest `at`, `half` m
+ * either side. A point nearer a corner than its half and a metre is moved along to clear it. Open gaps for now; gates by kind are #696's.
+ */
+export const GATEWAYS_PLAN = [
+  { a: 'wood', b: 'wet', at: [130, 215], why: 'the wood\'s gate (the wood touches Home Ground only at a corner)' },
+  { a: 'wood', b: 'out', at: [38, 130], why: 'the wood\'s gate onto Back Lane on its west side (#686 lays the lane)' },
+  { a: 'home', b: 'farmstead', at: [412, 368], why: 'Home Ground from the yard' },
+  { a: 'home', b: 'lane', at: [199.6, 440], half: 2.45, gate: true, id: 'south', why: 'the head of the green lane, which runs down between Far Field and the sheep field (#684)' },
+  { a: 'home', b: 'sheep', at: [240, 440], why: 'Home Ground to the sheep field, on the plan\'s map' },
+  { a: 'farmstead', b: 'hay', at: [420, 440], why: 'the stone track south out of the yard into Hay Meadow' },
+  { a: 'hay', b: 'sheep', at: [413, 455], why: 'the sheep field from the stone track just inside Hay Meadow (it touches the farmstead only at a corner)' },
+  { a: 'far', b: 'lane', at: [195, 500], why: 'Far Field\'s gate onto the green lane (#684, #674\'s review)' },
+  { a: 'lane', b: 'sheep', at: [204.2, 500], why: 'the sheep field\'s gate onto the green lane (#684, #674\'s review)' },
+  { a: 'lane', b: 'hill', at: [199.6, 565], half: 3.3, why: 'the ford: the green lane opens into the hill pasture over the stream (#684), as wide as between its two hedges\' solid parts (#1216)' },
+  { a: 'hay', b: 'brook', at: [420, 545], why: 'the stone track on south to the river' },
+  { a: 'farmstead', b: 'top', at: [546, 232], why: 'Top Field from the stone track north' },
+  { a: 'top', b: 'pit', at: [720, 150], half: 2.45, gate: true, id: 'quarry', why: 'the farm gate into the pit\'s field from the stone track north: the way in, tied open (#685)' },
+  { a: 'pit', b: 'out', at: [885, 110], half: 2.45, gate: true, id: 'pitlane', shut: true, why: 'the lane gate the lorries used: shut, chained and solid, no way through (#685)' },
+  { a: 'north', b: 'out', at: [380, 30], why: 'North Field onto Back Lane (#686)' },
+  { a: 'far', b: 'out', at: [40, 440], why: 'Far Field onto Back Lane on its west side (#686)' },
+  { a: 'hill', b: 'out', at: [36, 640], why: 'Hill Pasture onto Back Lane, short of the moor gate (#686)' },
+  { a: 'hill', b: 'out', at: [38, 700], half: 2.45, gate: true, id: 'moor', why: 'the moor gate: Hill Pasture onto Back Lane and the common beyond, where the flock goes up in summer (#713)' },
+  { a: 'home', b: 'north', at: [306, 230], why: 'North Field from Home Ground: its only other way in is Back Lane' },
+  { a: 'home', b: 'wet', at: [197, 296], why: 'Wet Meadow from Home Ground, level with the pond (#684)' },
+  { a: 'drive', b: 'out', at: [885, 345], half: 4.5, why: 'the drive onto the lane: the cattle grid fills it (#568)' },
+  { a: 'drive', b: 'out', at: [885, 351.8], half: 2.05, gate: true, id: 'bypass', shut: true, why: 'the field gate beside the grid, for stock and horses (#568)' },
+  { a: 'farmstead', b: 'drive', at: [618, 345], half: 4, why: 'the drive into the yard' },
+  { a: 'drive', b: 'lanefield', at: [700, 335], why: 'Lane Field from the drive' },
+  { a: 'drive', b: 'longpiece', at: [700, 355], why: 'Long Piece from the drive' },
+  { a: 'brook', b: 'hill', at: [420, 640], why: 'Hill Pasture from the stone track, past the river' },
+  { a: 'brook', b: 'ley', at: [640, 580], why: 'Low Ley from Brook Meadow, north of the river' },
+  { a: 'brook', b: 'south', at: [640, 720], why: 'South Field from the end of the stone track' },
+  // Where the river crosses a boundary: a gap wide enough for the water and its banks, shut with a river gate (hung boards, #565). No way through for you or the girls.
+  { a: 'hill', b: 'brook', at: [420, 572], half: 7, shut: true, river: true, why: 'the river leaves Hill Pasture under its wall (the stream\'s end, the farm bridge\'s place)' },
+  { a: 'brook', b: 'ley', at: [640, 606], half: 8, shut: true, river: true, why: 'the river leaves Brook Meadow for Low Ley' },
+  { a: 'ley', b: 'out', at: [885, 644], half: 3.5, shut: true, river: true, why: 'the brook leaves the farm for the lane\'s verge' },
+];
+
+/**
+ * The drive (#568), plan metres: the road from the lane at (905, 345) west to the yard at (612, 345), 6 m of tarmac with 7 m of verge each side
+ * (the drive's field is 20 m across), open to Lane Field and Long Piece. The cattle grid is at the lane end, inside the boundary at x 885, with a
+ * five-bar field gate beside it on the south side for stock and horses (the big gate onto the lane is gone). `signSpot` is on the north verge by
+ * the grid, where #570's farm sign stands; `reflectors` are the white posts at the lane end; `potholes` hold water; `washes` are where the mud and
+ * straw from the fields' gateways lie on the tarmac. `patches` is how many squares of repair the tarmac has.
+ */
+export const DRIVE_PLAN = {
+  z: 345, fromX: 612, toX: 905, halfWidth: 3, verge: 7,
+  bellmouth: 12, // m: the radius the drive's two corners at the lane are rounded with, so a 16.5 m lorry can turn in off the lane (#816, `LORRY_PLAN`)
+  grid: { x: 881.7, length: 3.6, pitch: 0.16, margin: 0.3 },
+  signSpot: [877, 338.2],
+  reflectors: [[889, 341.4], [889, 348.6], [897, 341.4], [897, 348.6]],
+  potholes: [[798, 343.6, 0.55], [736, 346.4, 0.4], [716, 343.2, 0.6], [851, 347.2, 0.35]], // (the one at 716 was at 668, on the drag run, #616)
+  washes: [[703.5, 341.6], [703.5, 348.4], [790, 341.8]], // the two by the field gateways at 700 are carried a little east of the run's end, #616
+  // The drag races (#616, npc/drag.js): the 56 m run from the start line at `fromX` east along the middle of the tarmac, then the run-off, `width` m across
+  // (the cones stand at the verges, `width / 2 + 0.4` out). The yard's gateway is at x 618 and the field gateways at 700, so the girls' staging point
+  // 11 m behind the line (621) is on the drive and the run-off ends (696) short of the gateways' aprons (697.5).
+  dragStrip: { fromX: 632, length: 56, runOff: 8, width: 10 },
+  patches: 70,
+};
+
+/**
+ * The lane (#568, #687), plan metres: from the A-road's junction in the north (1291, -30) east to west along z -31, round the bend through (936, -26) and
+ * (905, -2) (where Back Lane leaves it), then straight at plan x 905 south for the length of the ground. Two lanes 5.2 m wide with a worn dashed centre
+ * line, not single track (Jamie, 19 November 2026: it has to read as a real road, and differ from Back Lane). The control points down the straight are
+ * 80 m apart so the curve through them does not overshoot. The lane ends at z 970, where the ground does, and runs on into the far landscape (#708).
+ */
+export const LANE_PLAN = {
+  x: 905, halfWidth: 2.6, minZ: -70, maxZ: 970, ridden: [245, 445],
+  north: [[1291, -30], [1210, -31], [1130, -31], [1050, -31], [990, -30], [936, -26], [905, -2], [905, 40]],
+  southStep: 80, // m between control points on the straight, from z 40 to maxZ
+};
+
+/**
+ * The A-road (#687), plan metres: one main road down the valley east of the village, from the map's north edge to its south, curving. Two lanes with a
+ * white centre line and edge lines, 7.3 m of carriageway (the width of a rural single carriageway, wider again than the lane's 5.2), verges and the
+ * neighbour's hedge along its west side. It runs 150 m past the plan's map edge at each end (z -70 and 970, #1025), so what leaves by it goes out of sight 190 m from a junction, not 41. The lane joins it at (1291, -30) and the village street at (1292, 718), so those are control points.
+ * `drawn` is what the far landscape (#708) carries on from.
+ */
+export const A_ROAD_PLAN = {
+  points: [[1330, -215], [1314, -140], [1300, -70], [1291, -30], [1290, 60], [1292, 150], [1294, 250], [1298, 400], [1296, 560], [1292, 718], [1300, 800], [1305, 880], [1296, 970], [1289, 1045], [1281, 1120]],
+  halfWidth: 3.65, verge: 2.4, camber: 0.05, dash: [4, 8], eyes: 18,
+  layBy: { z: 640, length: 30, width: 3.2, side: 1 }, // on the east side (side 1 reads east on a road that runs south), with the bus stop flag at its south end
+};
+
+/** How far from the A-road's middle a side road's give-way line is, in metres: clear of its 3.65 m half width (#1022), so a line across it is crossed before the A-road's tarmac. */
+export const GIVE_WAY_AT = 5.2;
+
+/**
+ * The village street's end at the A-road (#687): a stub of the street from the junction at (1292, 718), 60 m west, with a give-way line and the signs.
+ * #688 runs the village street across from the lane to the stub's start (`VILLAGE_PLAN.street`), so the stub is the street's last 60 m, drawn as a road of the network.
+ */
+export const STREET_STUB_PLAN = { to: [1292, 718], from: [1232, 717], halfWidth: 3 };
+
+/**
+ * The ladder stile in the ridge wall turns you round too (#713): a line across the way up to it, 1.2 m short of the wall at the stile and 3 m either side of it (so walking along the wall's face to the ladder crosses it too), so climbing it is
+ * crossing the line. It is free of any road: you are put back along your way (world/turnRound.js).
+ */
+const MOOR_STILE_LINE = { id: 'moor-stile', free: true, reach: 3, short: 1.2 };
+
+/**
+ * `TURN_ROUND_PLAN` with the moor's stile lines laid across the stile, in game metres: the line across the way up to it and, at each end of it, a short line from
+ * its end to the wall, so walking to the wall 4 m off and along its face to the ladder crosses one of them (#1035). All three are `moor-stile`.
+ */
+function turnRoundLayout() {
+  const [x, z] = fromPlan(MOOR_FEATURES_PLAN.stile.at);
+  const { reach, short, ...line } = MOOR_STILE_LINE;
+  const home = { x: 1, z: 0 };
+  const across = { ...line, a: { x: x + short, z: z - reach }, b: { x: x + short, z: z + reach }, home };
+  const caps = [-1, 1].map((side) => ({ ...line, a: { x: x + short, z: z + side * reach }, b: { x: x - 0.3, z: z + side * reach }, home }));
+  return { lines: [...TURN_ROUND_PLAN.lines, across, ...caps] };
+}
+
+/**
+ * The junctions (#687), plan metres: where a minor road gives way to the A-road, with the fingerpost's place names and miles, and the lane's southern
+ * fingerpost (at Back Lane's south junction, pointing on down the lane). `side` is the side of the minor road the signs stand on, looking out to the A-road.
+ */
+export const JUNCTIONS_PLAN = [
+  { id: 'north', road: 'lane', end: 'start', onto: 'aRoad', lines: ['Kelby 4'] },
+  { id: 'village', road: 'streetEnd', end: 'end', onto: 'aRoad', lines: ['Ashwell 3'] },
+];
+
+/** The fingerpost at Back Lane's south junction, pointing on down the lane (#687). */
+export const SOUTH_FINGERPOST_PLAN = { at: [911, 880], lines: ['Haddon 6', 'Back Lane'] };
+
+/**
+ * Where you are turned round (#687): `s` metres from the `end` of a road, across it. The give-way line of each junction, and the lane's southern line at plan
+ * z 955 (just before the built ground gives way to far landscape, and `wide`, across the whole ground, so there is no way round it). How far back you are
+ * put is the tunable `back` (world/turnRound.js).
+ */
+export const TURN_ROUND_PLAN = {
+  lines: [
+    { id: 'lane-north', road: 'lane', end: 'start', s: GIVE_WAY_AT },
+    { id: 'village', road: 'streetEnd', end: 'end', s: GIVE_WAY_AT },
+    { id: 'lane-south', road: 'lane', end: 'end', s: 15, wide: true }, // z 955 on a lane that ends at 970
   ],
-  // The village, Nether Thornby (world/village.js, villageProps.js): a short ride south down the public lane, where a side road turns off to the
-  // west past the shop, the pub and the garage, with a few cottages along it, ending at a closed gate. `road` is its middle line (smoothed into a
-  // curve, `halfWidth` m either side of it with a `pavement` each side); `area` is the ground you can ride on, shut in by drystone walls (the
-  // lane's own west barrier has a gap into it where the road turns off). Every building faces the road, `yaw` 0 looking south (+z) from the road's
-  // north side and Math.PI looking north from its south side, so each footprint is a plain rectangle; `halfX` runs along the frontage and
-  // `halfZ` is the depth. `limit` is the speed limit in mph, on the signs.
-  village: at('village', {
-    name: 'Nether Thornby',
-    limit: 20,
-    road: { pavement: 1.7 }, // its middle line and width are the village street in `roads`
-    area: { minX: -54, maxX: 53, minZ: -21.5, maxZ: 20 },
-    // The pub: front door on its long south side, a beer garden in front and the car park to its west (`carPark`: the tarmac, with its bays).
-    pub: {
-      name: 'The Plough & Harrow',
-      x: -18, z: -6.7, yaw: 0, halfX: 8.5, halfZ: 5.5, wallHeight: 5.6, ridge: 8.8,
-      door: { x: -18, z: -1.2 }, // its front door, on the south side
-      carPark: { minX: -45, maxX: -29, minZ: -14, maxZ: -1, entry: { minX: -40, maxX: -34, minZ: -1, maxZ: -1 } }, // `entry`: the dropped kerb where it opens onto the road
-      stop: { x: -37, z: -7 }, // where a quad pulls up for the girls' pub stop (the middle of the car park)
-      benches: [{ x: -23.8, z: 1 }, { x: -12.8, z: 0.1 }],
-    },
-    shop: { name: "Pargeter's Stores", sub: 'Post Office', x: 7, z: -11.5, yaw: 0, halfX: 5.5, halfZ: 4.5, wallHeight: 5.3, ridge: 7.8, door: { x: 10.4, z: -7 } },
-    garage: { name: 'Hollis Motors', x: 31, z: 13, yaw: Math.PI, halfX: 8, halfZ: 4.2, wallHeight: 4.4, ridge: 5.6, pumps: { spots: [[27.6, 4.2], [31.6, 4.2], [35.6, 4.2]] } }, // `pumps.xs` and `pumps.z` are read off these
-    cottages: [
-      { id: 'n1', x: 22, z: -10.8, yaw: 0, halfX: 4, halfZ: 3.2, wallHeight: 4.6, ridge: 7, wall: 'render', paint: '#d8cfae', door: '#7a2a22' },
-      { id: 'n2', x: 40, z: -15.1, yaw: 0, halfX: 3.6, halfZ: 3, wallHeight: 4.4, ridge: 6.7, wall: 'stone', door: '#2d4a3a' },
-      { id: 's1', x: 15, z: 10.4, yaw: Math.PI, halfX: 4, halfZ: 3.2, wallHeight: 4.6, ridge: 7, wall: 'brick', door: '#23406b' },
-      { id: 's2', x: 4, z: 11.2, yaw: Math.PI, halfX: 3.6, halfZ: 3.2, wallHeight: 4.4, ridge: 6.7, wall: 'render', paint: '#cfd8c4', door: '#8a5a2b' },
-      { id: 's3', x: -7, z: 14.2, yaw: Math.PI, halfX: 4, halfZ: 3.2, wallHeight: 4.6, ridge: 7, wall: 'stone', door: '#6b2f4a' },
-    ],
-    green: { x: -4, z: -9, r: 4.5 }, // the little green between the pub and the shop: an oak, a bench, the village sign
-    // The village's oaks (the green's, and two in the gaps behind the houses): each keeps its crown (about 5.2 m a unit of `scale`) off every building.
-    trees: [{ x: -4, z: -10.5, scale: 0.8 }, { x: 31, z: -16.5, scale: 0.5 }, { x: -27.5, z: -18, scale: 0.6 }],
-    sign: { x: 47.2, z: -12.6 }, // "Nether Thornby", just inside the turning
-    phone: { x: -18.5, z: 12.4 },
-    busStop: { x: -29.5, z: 13.6 },
-    // The road bends left, south, and is shut at its last point (a gate, with a "road closed" board in front), but the road goes on past it: `beyond`
-    // is its middle line, bending away and rising out of reach between hedges.
-    end: { back: 0.3, beyond: [[-48, 16.5], [-48, 23], [-46, 29], [-42, 34], [-36, 37.5], [-30, 39]], rise: 5 },
-  }),
-  // The neighbour's farm (world/neighbourFarm.js, neighbourFarmProps.js): a walled yard on the lane's west side south of the farm, its gateway
-  // in the east wall onto the lane. `yard` is the wall's outline (`wall` thick, `wallHeight` high); the farmhouse stands at the south with its
-  // door in the north wall, the barn at the west with its big door in the east wall, and three vehicles are parked about. The neighbour herself
-  // stands by `stand` (facing `yaw`, 0 being +z) until dark.
-  neighbourFarm: at('neighbour', {
-    yard: { minX: -29, maxX: 28, minZ: -28, maxZ: 28, wall: 0.5, wallHeight: 1.3 },
-    gateway: { x: 28, z: -16, width: 8 },
-    house: {
-      x: 3, z: 18, halfX: 7.5, halfZ: 4.2, wallHeight: 5, ridge: 7.9, door: { x: 0.5, z: 13.8, halfWidth: 0.55, height: 2.05 }, // the same house as the new farm's (#910)
-      wing: { x: -7, z: 18, halfX: 2.5, halfZ: 3.4, wallHeight: 3.8, ridge: 5.9 },
-      leanTo: { x: 5.5, z: 23.8, halfX: 3.6, halfZ: 1.6, wallHeight: 2.8, backDoor: { x: 4, z: 25.4, halfWidth: 0.45, height: 2 } },
-      garden: { minX: -3.1, maxX: 4.1, minZ: 8.9, maxZ: 13.8, gate: { x: 0.5, z: 8.9, halfWidth: 0.6 } },
-    },
-    barn: { x: -17, z: -12, halfX: 8, halfZ: 6, wallHeight: 4.6, ridge: 6.6, door: { x: -9, z: -12, halfWidth: 2.6, height: 3.6 } },
-    parked: [
-      { kind: 'tor', x: 17, z: 2, yaw: 1.2, colour: 0x5d6d4a, reg: 'K412 PBW' },
-      { kind: 'utv', x: 8, z: 5.5, yaw: 0.35, colour: 0x7a2a22 },
-      { kind: 'tractor', x: -16, z: 6, yaw: 3.0, colour: 0xb02a20 },
-    ],
-    stand: { x: 0.8, z: 10.6, yaw: Math.PI },
-  }),
-  // How each stubble field looks and lies (world/fields.js, groundTexture.js, props.js). `rows` is the way it was drilled (rows along x or z,
-  // half a metre apart), `tramlines` the metres between the sprayer's wheel lines, `ground` the straw's colour on the ground, `stalk` the
-  // stalks' tip and base colours, `stalkHeight` their cut height range and `density` how thick they stand (1 is the wheat's). The north field,
-  // barley, sits in a shallow hollow (`hollow`, an ellipse `depth` m deep in the middle) that holds the wet; the south, wheat, rises `rise` m
-  // towards its far hedge.
-  stubbleFields: {
-    north: {
-      crop: 'barley', rows: 'z', tramlines: 20, ground: '#a7a07c', stalk: [[0.72, 0.68, 0.52], [0.45, 0.42, 0.3]], stalkHeight: [0.05, 0.1], density: 1.6,
-      hollow: { x: 140, z: -44, rx: 26, rz: 16, depth: 1.3 },
-    },
-    south: { crop: 'wheat', rows: 'x', tramlines: 24, ground: '#b3a06a', stalk: [[0.8, 0.66, 0.38], [0.5, 0.4, 0.22]], stalkHeight: [0.08, 0.16], density: 1, rise: 4 },
+};
+
+/**
+ * What makes the lane a lane other people use (#687), plan metres: the pair of cottages on its east side, one more field gateway in her hedge, the grit
+ * bins at the bends (one at the northern bend, one at the junction), the postbox on its post and the bin stand at the end of our drive (the drive meets
+ * the lane at z 345, and these stand on its north verge on the lane's west side). The lane's west side at x 905 is the farm boundary at x 885.
+ */
+export const LANE_FITTINGS_PLAN = {
+  cottages: { rect: [920, 418, 944, 442], yaw: Math.PI / 2, gardenDepth: 12 }, // a pair, semi-detached, their fronts to the lane
+  gateways: [{ at: [912, 205], width: 4.5 }], // none at the small farm's track mouth (z 459.5): a shut leaf stood across its track, and the hedge is open there anyway (#1082)
+  gritBins: [[906, -5]], // by the bend, on its outside, beside Back Lane's mouth (at (905, -2) it stood on the edge of Back Lane's tarmac, #1187); the junctions have their own
+  postbox: [900.8, 338], // west verge, north of the drive's mouth
+  binStand: [900.8, 353], // and south of it
+};
+
+/**
+ * The neighbour's yard (#569), plan metres: a walled yard across the lane, her gateway in its west wall at plan z 292 (our drive meets the lane at
+ * 345, so the two make no crossroads) and a short track out to the lane at x 905, her farmhouse at its south with its door facing in, her barn at the
+ * north-west with its big door in the east wall facing the yard (the plan's footprint, 26 by 17 m), three of her vehicles parked about clear of the
+ * way in, and where she stands by her door. Her ground is levelled to the lie at x 946, just before her gate (the land falls 3 m across the yard, so the far side is built up), and eases out over 16 m so no bank is steeper than 25 degrees.
+ * The plan's parlour, collecting yard, bulk tank room and slurry store are the dairy's (the second half of #569).
+ */
+export const NEIGHBOUR_PLAN = {
+  anchor: [997.5, 292.5], // the yard's middle, in plan metres: everything below is an offset from it (x east, z south), so the yard moves as one (#972)
+  track: { halfWidth: 2, from: [905, 292] }, // from the lane, plan metres: it runs to her gate
+  yard: { minX: -47.5, maxX: 47.5, minZ: -42.5, maxZ: 42.5, wall: 0.5, wallHeight: 1.3 }, // plan (950 to 1045, 250 to 335)
+  gateway: { x: -47.5, z: -0.5, width: 8, side: 'west' }, // plan z 292
+  // Her farmhouse (#910): an upland house, a long low main range of 15 m with its front to the yard and a door off to one side, a lower later wing at the west end, a catslide
+  // over a scullery at the back with its own door, and a small walled garden in front of the door with its gate in line with it.
+  house: {
+    x: 13.5, z: 25.5, halfX: 7.5, halfZ: 4.2, wallHeight: 5, ridge: 7.9, door: { x: 11, z: 21.3, halfWidth: 0.55, height: 2.05 }, // plan (1011, 318)
+    wing: { x: 3.5, z: 25.5, halfX: 2.5, halfZ: 3.4, wallHeight: 3.8, ridge: 5.9 },
+    leanTo: { x: 16, z: 31.3, halfX: 3.6, halfZ: 1.6, wallHeight: 2.8, backDoor: { x: 14.5, z: 32.9, halfWidth: 0.45, height: 2 } },
+    garden: { minX: 7.4, maxX: 14.6, minZ: 16.4, maxZ: 21.3, gate: { x: 11, z: 16.4, halfWidth: 0.6 } },
   },
-  // The hill through the south gate (world/hill.js): a green lane sunk between tall hedges (`lane`: its bed `halfWidth` m either side of x,
-  // falling to the valley floor and `sink` m deeper along its middle, the hedges `hedgeOff` m out on top of its banks and `hedgeHeight`
-  // tall) runs south from the gate to `toZ`, where it opens into a rough hill pasture (`pasture`, hedged all round). Across the bottom runs
-  // a shallow stream (`stream`: its line wanders `wander` m either side of z, `halfWidth` across, `depth` deep with `water` m of water in
-  // it), crossed at the lane by a wider, shallower ford. The ground falls `valley` m from the gate to the stream, then climbs in banks, each
-  // `rise` m over `width` m, centred `at` m up from the stream's far edge (wandering with x); towards the east end every bank spreads out to
-  // `gentle` times as wide, the easy way up. A small wood on the west flank (`wood`), gorse on the banks and bracken in the rough. The
-  // girls' drives stop at the `foot`.
-  hill: {
-    lane: { x: -30, toZ: 134, halfWidth: 2.1, sink: 1, hedgeOff: 4.6, hedgeHeight: 3.3 },
-    pasture: { minX: -96, maxX: 34, minZ: 134, maxZ: 203 },
-    stream: { z: 140, wander: 2.5, halfWidth: 1.6, depth: 0.75, water: 0.32, ford: { halfWidth: 3.4, depth: 0.42, reach: 6 } },
-    // The brook (world/brook.js): the stream carried on east under the pasture's hedge and across the country to the neighbour's, past the south
-    // of her yard and under the public lane in a culvert, to a spring in the field beyond. `points` are [x, z] waypoints from west to east.
-    brook: { points: [[70, 144], [105, 150], [135, 157], [165, 160], [195, 159], [225, 157], [250, 158]], wander: 1.2, source: 18 },
-    // The river (world/brook.js): the brook's western reach widened and deepened from the pasture's hedge (`fromX`, `rampIn` m to full width, full
-    // to `toX` less `rampOut`, then back to the brook): `halfWidth` across, `depth` cut, `water` m standing, deep (counts as drowning water) from
-    // `deepFrom` m. The ground is levelled across it out to `level` m beyond its banks. Its crossing is a raised bed, `half` m either side of
-    // `x` with `ramp` m down to the deep, `water` m over it, marked by posts (`posts`: how many each side, at each end of it).
-    river: { fromX: 34, rampIn: 22, toX: 124, rampOut: 24, halfWidth: 5.5, depth: 1.3, water: 0.95, deepFrom: 0.45, level: 7, crossing: { x: 66, half: 4.5, ramp: 3, water: 0.2, posts: 4 } },
-    // The riverside meadow (hedged all round, with a sheep hurdle across the river at its east end): through the gateway in the pasture's east
-    // hedge (`gate`: z, width), either side of the river.
-    riverside: {
-      minX: 34, maxX: 80, minZ: 118, maxZ: 203, gate: { z: 154, width: 4.8 },
-      // Willows on the banks ([x, side (-1 north, 1 south), metres out from the water]) and oaks in the meadow's corners ([x, z]).
-      willows: [[44, -1, 3.5], [74, -1, 4.5], [58, 1, 4], [49, 1, 8]],
-      trees: [[38, 126], [76, 123], [43, 196], [70, 199], [77, 178]],
+  barn: { x: -26.5, z: -26, halfX: 13, halfZ: 8.5, wallHeight: 4.8, ridge: 7.6, door: { x: -13.5, z: -26, halfWidth: 2.6, height: 3.6 } }, // plan (971, 266.5)
+  // Her Tor, the one she drives to the farm (traffic.js `VISITOR_KINDS.neighbour`), her UTV and her old tractor: none in the way in or the tanker's way.
+  parked: [
+    { kind: 'tor', x: 30.5, z: 13.5, yaw: 1.2, colour: 0x5d6d4a, reg: 'K412 PBW' }, // plan (1028, 306)
+    { kind: 'utv', x: 40.5, z: 29.5, yaw: 0.35, colour: 0x7a2a22 }, // plan (1038, 322)
+    { kind: 'tractor', x: -10.5, z: 9.5, yaw: 3.0, colour: 0xb02a20 }, // plan (987, 302)
+    // Her farm quad by the collecting yard's gap, along its fence on the side the herd comes in, and the tipper beside the barn's door, its drawbar to the south on its jockey
+    // wheel (#925): both outside the 3 m ways to the barn door and the gap (tests/neighbourYard.test.js). `x`, `z` are the vehicle's middle, not its origin.
+    { kind: 'quad', x: 0.4, z: -18.6, yaw: 0.12, colour: 0x4c6a3c }, // plan (998, 274)
+    { kind: 'tipTrailer', x: -10.6, z: -20.8, yaw: -0.08, colour: 0x8a9092 }, // plan (987, 272)
+    // Her newer tractor with the front loader (#926), parked south of the barn with its bucket down, nose to the east: clear of the feed passage, the bale feeder and the ways across the yard (tests/neighbourYard.test.js).
+    { kind: 'loaderTractor', x: -20, z: -11, yaw: 1.45, colour: 0x23548f }, // plan (977.5, 281.5)
+  ],
+  stand: { x: 11.3, z: 18.1, yaw: Math.PI }, // plan (1008.8, 310.6)
+  // The dairy, at the map's places: the parlour (plan 1000 to 1030, 256 to 269) with the collecting yard in front of it (1000 to 1030, 271 to 289, open on its
+  // west side for the herd), the bulk tank's room at (1036, 262) against the parlour's east end with its door to the south, where the tanker comes in
+  // through her gateway, across the yard and up the strip between the collecting yard and the east wall, and the slurry store, round, at (970, 318).
+  parlour: { x: 17.5, z: -30, halfX: 15, halfZ: 6.5, wallHeight: 3.3, ridge: 4.5 },
+  collecting: { minX: 2.5, maxX: 32.5, minZ: -21.5, maxZ: -3.5, gap: { z: -12.5, width: 6 } },
+  tankRoom: { x: 38.5, z: -30.5, halfX: 2.5, halfZ: 1.75, wallHeight: 2.9 },
+  slurry: { x: -27.5, z: 25.5, r: 9, height: 3.6 },
+  floor: { at: { x: -51.5, z: 0 }, reach: 16 }, // levelled to the lie at plan (946, 292.5)
+  // What stands about the yard (#911; neighbourYard.js `YARD_KINDS` gives each its size), as offsets from her anchor: the feed passage along the barn's south wall, the
+  // west strip between the barn and the wall, the gateway's churn and name board, the door's kennel, the muck heap at the south wall and the light's pole.
+  // The way from the gateway to the barn door, the collecting yard's gap and the tank room's strip is kept clear (tests/neighbourYard.test.js).
+  furniture: [
+    { kind: 'silageTrough', x: -27.5, z: -17.08 }, // plan (970, 275.5)
+    { kind: 'mineralTub', x: -20.2, z: -16.95 },
+    { kind: 'waterTrough', x: -17.4, z: -17.15 },
+    { kind: 'hoseHook', x: -15.6, z: -17.3 },
+    { kind: 'yardTap', x: -14.7, z: -17.2 },
+    { kind: 'balefeeder', x: -27.5, z: -11.2 },
+    { kind: 'wrappedBale', x: -34.8, z: -12.6 },
+    { kind: 'wrappedBale', x: -33.2, z: -12.5 },
+    { kind: 'leaningTools', x: -13.1, z: -30.4 },
+    { kind: 'barrow', x: -12.3, z: -32.6 },
+    { kind: 'scrapeBlade', x: -8, z: -37.5 },
+    { kind: 'henCoop', x: -43.5, z: -38 },
+    { kind: 'palletStack', x: -44.8, z: -31.8 },
+    { kind: 'ibcTank', x: -44.5, z: -27.5 },
+    { kind: 'limeBags', x: -45.5, z: -22.3 },
+    { kind: 'feedSacks', x: -43.6, z: -22.5 },
+    { kind: 'tyreStack', x: -44.6, z: -18.5 },
+    { kind: 'catOnWall', x: -47.25, z: -10 },
+    { kind: 'churnStand', x: -45.5, z: -7 },
+    { kind: 'nameBoard', x: -45.4, z: 6.8 },
+    { kind: 'kennel', x: 19.4, z: 19.2 },
+    { kind: 'dogBowl', x: 18.2, z: 18.9 },
+    { kind: 'bootsAtDoor', x: 14.1, z: 33.15 }, // on the scullery's back door step,
+    { kind: 'muckHeap', x: -6, z: 38.8 },
+    { kind: 'yardLight', x: 1.5, z: 0.5 },
+  ],
+  slab: { minX: -47, maxX: 47, minZ: -42, maxZ: 21.3 },
+};
+
+/**
+ * The neighbour's land (#569), plan metres: her fields east of the lane as the plan's map has them, a block from the lane's hedge (x 912) to x 1290
+ * and from z -18 to 560 (#687 cut it back from the map's -60 and 1290), cut by hedges at z 150, x 1110, x 1230 (below z 150) and z 420. Drawn at far-ground detail: each field's own grass tone in
+ * the ground and the outer ring, her hedges as plain strips (hedgeFar.js) with a collider each, no leaves, and her 22 dairy cows on the plan's map
+ * as scenery in the two north fields. `lines` run along x (`x`: a hedge at that x from `from` to `to` in z) or along z (`z`), with `gaps` open
+ * where a gate or a way through will be (the lane's hedge has her track's and her north field gate's). The north field gate is in the lane's hedge
+ * at plan z 130 (the map ends the herd's walk, `M912 286 V130 H930`, there: #714 walks them). The village's field (z 560 on) is #688's.
+ */
+export const NEIGHBOUR_LAND_PLAN = {
+  fields: [
+    { name: 'northWest', rect: [912, -18, 1110, 150], tone: [0.4, 0.53, 0.25] },
+    { name: 'northEast', rect: [1110, -18, 1282, 150], tone: [0.36, 0.48, 0.22] },
+    { name: 'yardField', rect: [912, 150, 1110, 420], tone: [0.44, 0.56, 0.27] },
+    { name: 'middle', rect: [1110, 150, 1230, 560], tone: [0.38, 0.5, 0.24] },
+    { name: 'east', rect: [1230, 150, 1282, 560], tone: [0.52, 0.54, 0.28] },
+    { name: 'south', rect: [912, 420, 1110, 560], tone: [0.42, 0.54, 0.26] },
+  ],
+  // #687 cut her land back where the roads go through it: the north edge is z -18 (the lane runs along z -31 and bends down at x 905 to 936, so the
+  // hedges start where the bend is past: x 912 from z 8, the north hedge from x 950), the east hedge is at x 1282, clear of the A-road's verge (its
+  // edge is at 1287 at the nearest), and the cottages' plot (plan 912 to 960, 405 to 450) is not hedged across: the lane hedge and the z 420 hedge leave it.
+  lines: [
+    { x: 912, from: 8, to: 405, gaps: [[289, 295], [127.5, 132.5], [202.75, 207.25]] }, // it stops at z 405 for the village's approach (#819), the small farm's track and the lane's houses with their own hedges; the stub it had from z 555 on to her z 560 hedge ran in front of l3's (#1084)
+    { x: 1110, from: -18, to: 560, gaps: [[98, 103], [290, 295]] },
+    { x: 1230, from: 150, to: 560, gaps: [[300, 305]] },
+    { x: 1282, from: -18, to: 560, gaps: [] },
+    { z: -18, from: 950, to: 1282, gaps: [] },
+    { z: 150, from: 912, to: 1282, gaps: [[1000, 1005], [1170, 1175]] },
+    { z: 420, from: 962, to: 1110, gaps: [[1000, 1005]] },
+    { z: 560, from: 912, to: 1282, gaps: [] },
+  ],
+  northGate: { at: [912, 130], width: 5 },
+  hedge: { width: 1.6, height: 2.2 },
+  // The map's own 22 dairy cows, from its drawing code.
+  cows: [
+    [1073.5, 124.1], [1123.4, 126.9], [1052.1, 117.8], [1143.6, 111.5], [1052.2, 11.8], [1024.7, 24.5], [1056.3, 71.2], [1179.1, 122.2], [1084.3, 10.1],
+    [1078.3, 43], [1170.8, 18.1], [1097.6, 114.5], [1076.1, 67.1], [1093.9, 99.6], [1131.3, 17.9], [1116.6, 63.5], [1015.3, 46.7], [1052, 120.1],
+    [1066.3, 72], [1001.4, 19.3], [1126.4, 101.3], [1192, 12.8],
+  ],
+};
+
+/** How wide a gateway is either side of its middle when it doesn't say: a five-metre mouth, a field gate and its posts. */
+const GATEWAY_HALF = 2.5;
+
+/**
+ * The lie of the land (#813): metres above the valley floor at each plan x, the heights the farm's rolling rides on (landform.js joins them
+ * smoothly, level at both ends). The land falls east to the valley floor, where the river, the village and the A-road run (flat from the A-road
+ * out); it rises west through the farm and the hill pasture and over Back Lane to the moor's ridge wall, 100 m above the floor, where the crest
+ * levels off and #708 carries the far land on. About 3 degrees across the farm and up to 10 on the moor: nothing near the hill's banks (38).
+ */
+export const LANDFORM_PLAN = [[-330, 100], [-150, 84], [30, 56], [300, 40], [520, 26], [885, 7], [1000, 0]];
+
+/**
+ * How each arable field's stubble looks until the crop year (#697): the first farm's barley and wheat in turn, the barley's hollow (26 by 16 m, 1.3 m
+ * deep) in North Field. Plan metres for the hollow. The wheat's rise was the first farm's landform's; the land's lie is `LANDFORM_PLAN`'s now.
+ */
+const BARLEY = { crop: 'barley', rows: 'z', tramlines: 20, ground: '#a7a07c', stalk: [[0.72, 0.68, 0.52], [0.45, 0.42, 0.3]], stalkHeight: [0.05, 0.1], density: 1.6 };
+const WHEAT = { crop: 'wheat', rows: 'x', tramlines: 24, ground: '#b3a06a', stalk: [[0.8, 0.66, 0.38], [0.5, 0.4, 0.22]], stalkHeight: [0.08, 0.16], density: 1 };
+/** How many clumps of straw the six stubble fields share (the first farm's two shared 60,000: props.js `buildStubble`). */
+const STUBBLE_CLUMPS = 150000;
+const NORTH_HOLLOW_PLAN = { at: [300, 120], rx: 26, rz: 16, depth: 1.3 };
+
+const cornersOf = (f) => f.corners.split(' ').map((k) => {
+  if (!CORNERS_PLAN[k]) throw new Error(`field ${f.name}: no corner ${k}`);
+  return CORNERS_PLAN[k];
+});
+
+const TOL = 1e-6;
+const same = (p, q, tol = 1e-4) => Math.abs(p[0] - q[0]) <= tol && Math.abs(p[1] - q[1]) <= tol;
+
+/**
+ * The fields cut back to the outline, plan metres: { name, label, kind, points }. Throws if a field is cut in two or falls outside.
+ */
+export function clippedFields(outline = OUTLINE_PLAN, fields = FIELDS_PLAN) {
+  return fields.map((f) => {
+    const parts = intersectPolygons(outline, cornersOf(f), TOL);
+    if (parts.length !== 1) throw new Error(`field ${f.name}: ${parts.length} pieces inside the outline, not one`);
+    return { name: f.name, label: f.label, kind: f.kind, points: parts[0] };
+  });
+}
+
+/**
+ * The lines between the fields and round the outside, from the fields' own sides: a side two fields share is one line between them, a side
+ * only one has is on the outline (`b` is 'out'). Each line is a run of points with `a`, `b` and its kind. Sides are split where another
+ * field's corner lies along them first, so a side drawn as one on one field and two on the other still pairs up.
+ */
+export function boundariesOf(fields) {
+  const corners = fields.flatMap((f) => f.points);
+  const sides = [];
+  for (const f of fields) {
+    const pts = f.points;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i];
+      const b = pts[(i + 1) % pts.length];
+      const e = edgeBetween(a[0], a[1], b[0], b[1]);
+      const cuts = corners
+        .map((q) => ({ q, s: (q[0] - a[0]) * e.dx + (q[1] - a[1]) * e.dz, off: Math.abs((q[0] - a[0]) * e.dz - (q[1] - a[1]) * e.dx) }))
+        .filter(({ s, off }) => off < 1e-4 && s > 1e-4 && s < e.length - 1e-4)
+        .sort((u, v) => u.s - v.s);
+      let from = a;
+      for (const { q } of cuts) {
+        if (!same(from, q)) sides.push({ from, to: q, field: f.name });
+        from = q;
+      }
+      if (!same(from, b)) sides.push({ from, to: b, field: f.name });
+    }
+  }
+  // Pair each side with the other field's, which runs the other way.
+  const lines = [];
+  const used = new Set();
+  sides.forEach((s, i) => {
+    if (used.has(i)) return;
+    used.add(i);
+    const j = sides.findIndex((t, k) => !used.has(k) && same(t.from, s.to) && same(t.to, s.from));
+    if (j >= 0) used.add(j);
+    lines.push({ a: s.field, b: j >= 0 ? sides[j].field : 'out', from: s.from, to: s.to });
+  });
+  // Join the pieces of one pair's line that meet end to end into one run of points.
+  const runs = [];
+  const left = [...lines];
+  while (left.length) {
+    const first = left.shift();
+    const run = { a: first.a, b: first.b, points: [first.from, first.to] };
+    for (let grew = true; grew; ) {
+      grew = false;
+      for (let k = 0; k < left.length; k++) {
+        const l = left[k];
+        if (!((l.a === run.a && l.b === run.b) || (l.a === run.b && l.b === run.a))) continue;
+        const [p, q] = l.a === run.a ? [l.from, l.to] : [l.to, l.from];
+        if (same(p, run.points[run.points.length - 1])) run.points.push(q);
+        else if (same(q, run.points[0])) run.points.unshift(p);
+        else continue;
+        left.splice(k, 1);
+        grew = true;
+        break;
+      }
+    }
+    const open = OPEN_LINES.includes([run.a, run.b].sort().join('|'));
+    const fenced = FENCED.includes(run.a) || FENCED.includes(run.b);
+    runs.push({ ...run, kind: open ? 'none' : RAILED.includes([run.a, run.b].sort().join('|')) ? 'rail' : fenced ? 'fence' : WALLED.includes(run.a) || WALLED.includes(run.b) ? 'wall' : 'hedge' });
+  }
+  return runs;
+}
+
+/** Metres along a run of points to the point on it nearest p, and how far p is from it. */
+function alongRun(points, p) {
+  let best = { s: 0, d: Infinity, length: 0 };
+  let from = 0;
+  for (let i = 0; i + 1 < points.length; i++) {
+    const e = edgeBetween(points[i][0], points[i][1], points[i + 1][0], points[i + 1][1]);
+    const t = Math.max(0, Math.min(e.length, (p[0] - e.x1) * e.dx + (p[1] - e.z1) * e.dz));
+    const d = Math.hypot(p[0] - (e.x1 + e.dx * t), p[1] - (e.z1 + e.dz * t));
+    if (d < best.d) best = { s: from + t, d };
+    from += e.length;
+  }
+  return { ...best, length: from };
+}
+
+/** Each gateway on the line between its two fields: { a, b, boundary (its index), at (metres along it), half }. Throws if they don't meet. */
+export function placeGateways(runs, gateways = GATEWAYS_PLAN) {
+  return gateways.map((g) => {
+    let best = null;
+    runs.forEach((r, i) => {
+      if (!((r.a === g.a && r.b === g.b) || (r.a === g.b && r.b === g.a))) return;
+      const hit = alongRun(r.points, g.at);
+      if (!best || hit.d < best.d) best = { ...hit, boundary: i };
+    });
+    if (!best) throw new Error(`gateway ${g.a} to ${g.b}: they share no line`);
+    const half = g.half ?? GATEWAY_HALF;
+    const at = Math.min(Math.max(best.s, half + 1), best.length - half - 1);
+    return { a: g.a, b: g.b, boundary: best.boundary, at, half, moved: Math.abs(at - best.s) + best.d, ...(g.gate && { gate: true, id: g.id, shut: !!g.shut }), ...(!g.gate && g.shut && { shut: true }) };
+  });
+}
+
+// The grass track round the boundary (#689) crosses every line between two fields once: each crossing is a gateway, an open gap, added here so the
+// plan's own list above stays the places the plan names.
+GATEWAYS_PLAN.push(...trackGateways(boundaryTrackPoints(OUTLINE_PLAN), boundariesOf(clippedFields()), GATEWAYS_PLAN));
+
+const movePoints = (pts) => pts.map(fromPlan);
+
+/** The landform as the game reads it: game x and the height above the yard's ground, so the yard keeps the height it had on the first farm. */
+export function landformPoints(plan = LANDFORM_PLAN) {
+  const yard = plan.find(([x]) => x === PLAN_ORIGIN[0]);
+  if (!yard) throw new Error('the landform has no height at the yard');
+  return plan.map(([x, h]) => [x - PLAN_ORIGIN[0], h - yard[1]]);
+}
+
+/**
+ * The fields whose names stay as the plan has them (#814): Hollow Wood and the Old Pit are places the game already names, Home Ground is the girls'
+ * and your own, and the farmstead and the drive are the yard and the road. Every other field is dealt a name per farm (fieldNames.js).
+ */
+export const FIXED_NAMES = ['wood', 'pit', 'home', 'farmstead', 'drive', 'lane'];
+
+/** What the plan knows about a field that its shape and height don't say (fieldNames.js `FIELD_TRAITS`), by the field's key. */
+const HAND_TRAITS = {
+  water: ['wet', 'brook', 'ley'], // beside the pond, the river or its meadow
+  pond: ['wet'],
+  wood: ['north', 'wet'], // touching Hollow Wood's side
+  pit: ['top'], // touching the gravel pit's field
+  lane: ['lanefield', 'longpiece', 'north'], // beside the drive or Back Lane
+  sheep: ['sheep'], // the sheep field itself
+};
+
+/** The land's height above the valley floor at plan x (the straight line between `LANDFORM_PLAN`'s heights: near enough for what stands on it). */
+export function landformHeightAt(x, plan = LANDFORM_PLAN) {
+  if (x <= plan[0][0]) return plan[0][1];
+  for (let i = 1; i < plan.length; i++) {
+    if (x <= plan[i][0]) {
+      const [x0, h0] = plan[i - 1];
+      const [x1, h1] = plan[i];
+      return h0 + ((h1 - h0) * (x - x0)) / (x1 - x0);
+    }
+  }
+  return plan[plan.length - 1][1];
+}
+
+/** What a field is for the name it can be given: how it lies, how it is shaped and what it is beside, in plan metres (fieldNames.js `FIELD_TRAITS`). */
+export function traitsOf(f) {
+  const b = polygonBounds(f.points);
+  const cx = (b.minX + b.maxX) / 2;
+  const cz = (b.minZ + b.maxZ) / 2;
+  const away = Math.hypot(cx - PLAN_ORIGIN[0], cz - PLAN_ORIGIN[1]);
+  const h = landformHeightAt(cx);
+  const along = Math.max(b.maxX - b.minX, b.maxZ - b.minZ) / Math.min(b.maxX - b.minX, b.maxZ - b.minZ);
+  const traits = [];
+  if (cz < 300) traits.push('north');
+  if (cz > 500) traits.push('south');
+  if (away > 300) traits.push('far');
+  if (away < 180) traits.push('near');
+  if (along >= 1.5) traits.push('long');
+  if (h > 42) traits.push('high');
+  if (h < 20) traits.push('low');
+  for (const [t, keys] of Object.entries(HAND_TRAITS)) if (keys.includes(f.name)) traits.push(t);
+  return traits;
+}
+
+/**
+ * The stewardship strips on the arable, placed now (their look through the year is #697), in plan metres: `margin` m of grass round each arable
+ * field (the headlands), a wildflower strip along Long Piece beside the drive, a beetle bank across the middle of Top Field and a skylark plot in
+ * each of Top Field and Far Field. Every other measure is the issue's, or the usual one for the kind of strip.
+ */
+export const STEWARDSHIP_PLAN = {
+  margin: 6,
+  wildflower: { field: 'longpiece', beside: 'drive', width: 6 }, // just inside the headland, the drive's side of the field, 6 m wide (a usual strip)
+  beetleBank: { field: 'top', width: 2, height: 0.4 }, // across the field's long way, headland to headland; 2 m wide and 40 cm high is a usual bank
+  skylarkPlots: [{ field: 'top', clearOfBank: 25 }, { field: 'far' }], // about 4 m square, in the field's roomiest place
+  plotSize: 4,
+};
+
+/** The point inside `points` furthest from its sides that `ok` allows, found on a grid: where there is most room. */
+function roomiestPoint(points, ok = () => true) {
+  const edges = polygonEdges(points);
+  const b = polygonBounds(points);
+  const step = Math.max(1, Math.max(b.maxX - b.minX, b.maxZ - b.minZ) / 80);
+  let best = null;
+  for (let x = b.minX + step / 2; x < b.maxX; x += step) {
+    for (let z = b.minZ + step / 2; z < b.maxZ; z += step) {
+      if (!pointInPolygon(points, x, z, 0, edges) || !ok(x, z)) continue;
+      const d = distanceToEdges(edges, x, z);
+      if (!best || d > best.d) best = { x, z, d };
+    }
+  }
+  return best && [best.x, best.z];
+}
+
+/** The lowest and highest z the polygon has at x, where a vertical line crosses its sides. */
+function acrossAt(points, x) {
+  const zs = [];
+  points.forEach((a, i) => {
+    const c = points[(i + 1) % points.length];
+    if ((a[0] <= x && x <= c[0]) || (c[0] <= x && x <= a[0])) zs.push(a[0] === c[0] ? a[1] : a[1] + ((c[1] - a[1]) * (x - a[0])) / (c[0] - a[0]));
+  });
+  return [Math.min(...zs), Math.max(...zs)];
+}
+
+/**
+ * A field's corners with the tiny sides folded away: a side shorter than `min` metres (where the outline cuts a field's corner, 3 m long) becomes one
+ * point in its middle, so the margin's inner line doesn't fold back on itself there.
+ */
+function withoutShortSides(points, min) {
+  let pts = points;
+  for (let i = 0; i < pts.length && pts.length > 3; ) {
+    const a = pts[i];
+    const b = pts[(i + 1) % pts.length];
+    if (Math.hypot(b[0] - a[0], b[1] - a[1]) >= min) {
+      i++;
+      continue;
+    }
+    const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    pts = pts.filter((_, k) => k !== i && k !== (i + 1) % pts.length);
+    pts.splice(Math.min(i, pts.length), 0, mid);
+    i = 0;
+  }
+  return pts;
+}
+
+/** The strips as the plan has them, from the fields (clippedFields) and the lines between them (boundariesOf): plan metres. */
+export function stewardshipPlan(fields = clippedFields(), runs = boundariesOf(fields), S = STEWARDSHIP_PLAN) {
+  const byName = Object.fromEntries(fields.map((f) => [f.name, f]));
+  const margins = fields.filter((f) => f.kind === 'arable').map((f) => ({ field: f.name, width: S.margin, outer: f.points, inner: insetPolygon(clockwise(withoutShortSides(f.points, S.margin * 2)), S.margin) }));
+  const inner = (name) => margins.find((m) => m.field === name).inner;
+
+  // The wildflower strip: along the line Long Piece shares with the drive, S.width m wide, the headland's width in from it and kept off the headland at each end.
+  const w = S.wildflower;
+  const run = runs.find((r) => (r.a === w.field && r.b === w.beside) || (r.a === w.beside && r.b === w.field));
+  if (!run) throw new Error(`${w.field} and ${w.beside} share no line for the wildflower strip`);
+  const [p, q] = [run.points[0], run.points[run.points.length - 1]];
+  const e = edgeBetween(p[0], p[1], q[0], q[1]);
+  const mid = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+  const inward = pointInPolygon(byName[w.field].points, mid[0] - e.dz * 0.5, mid[1] + e.dx * 0.5) ? 1 : -1;
+  const nx = -e.dz * inward;
+  const nz = e.dx * inward;
+  const endGap = S.margin + 1;
+  const at = (s, d) => [p[0] + e.dx * s + nx * d, p[1] + e.dz * s + nz * d];
+  const wildflower = { field: w.field, width: w.width, points: clockwise([at(endGap, S.margin + 0.5), at(e.length - endGap, S.margin + 0.5), at(e.length - endGap, S.margin + 0.5 + w.width), at(endGap, S.margin + 0.5 + w.width)]) };
+
+  // The beetle bank: a line across Top Field's long way (north to south here) through the middle, from one headland to the other.
+  const bb = S.beetleBank;
+  const top = polygonBounds(inner(bb.field));
+  const bankX = (top.minX + top.maxX) / 2;
+  const [z0, z1] = acrossAt(inner(bb.field), bankX);
+  const beetleBank = { field: bb.field, width: bb.width, height: bb.height, points: [[bankX, z0], [bankX, z1]] };
+
+  // The skylark plots: each in the roomiest place of its field, clear of the bank in Top Field.
+  const skylarkPlots = S.skylarkPlots.map((sp) => {
+    const clear = (x) => sp.clearOfBank === undefined || (sp.field === bb.field && Math.abs(x - bankX) >= sp.clearOfBank);
+    const [x, z] = roomiestPoint(inner(sp.field), (px) => clear(px));
+    return { field: sp.field, at: [x, z], size: S.plotSize };
+  });
+  return { margin: S.margin, margins, wildflower, beetleBank, skylarkPlots };
+}
+
+/** The strips in game metres, as the layout has them. */
+function stewardshipLayout(plan = stewardshipPlan()) {
+  return {
+    margin: plan.margin,
+    margins: plan.margins.map((m) => ({ field: m.field, width: m.width, outer: movePoints(m.outer), inner: movePoints(m.inner) })),
+    wildflower: { ...plan.wildflower, points: movePoints(plan.wildflower.points) },
+    beetleBank: { ...plan.beetleBank, points: movePoints(plan.beetleBank.points) },
+    skylarkPlots: plan.skylarkPlots.map((sp) => ({ ...sp, at: fromPlan(sp.at) })),
+  };
+}
+
+/**
+ * Things the later items put on the farm, given their places now so nothing else is built over them (#709, #713, #710, #711), plan metres. The routes
+ * are the curves on the plan's own map (docs/farm-plan.svg): M a new run, L a line, C a cubic curve, S one that carries on smoothly from the last.
+ */
+export const RESERVED_PLAN = {
+  // The public footpath, the village bridge west along the river to the stone track's bridge, then over the hill pasture, Back Lane and the moor to the ladder stile in the ridge wall.
+  footpath: 'M905 640 C840 634 740 624 680 604 S560 574 470 580 L432 572 M412 586 C360 640 260 700 160 740 S60 780 10 790 C-40 770 -120 720 -200 690 S-300 640 -334 612',
+  // The bridleway, Back Lane in the north down the wood's east edge, between the Wet Meadow and Home Ground, then west along the Wet Meadow's south hedge to Back Lane.
+  bridleway: 'M222 18 C212 80 206 160 200 225 C198 300 196 340 195 368 C140 370 80 366 14 364',
+  // Where a route meets a boundary, on its line. Brook Meadow's east one is where the footpath meets the hedge north of the river gate's gap (598 to 614)
+  // and the brook's stock fence, which starts at (640.4, 599.2): it was at (640, 600), in the gap (#1224).
+  crossings: [
+    { route: 'footpath', at: [885, 638] }, { route: 'footpath', at: [640, 592.4] }, { route: 'footpath', at: [420, 590] }, { route: 'footpath', at: [196, 726] },
+    { route: 'footpath', at: [46, 778] }, { route: 'bridleway', at: [205, 215] }, { route: 'bridleway', at: [196, 365] }, { route: 'bridleway', at: [36, 365] },
+  ],
+  moorGate: { at: [38, 700], field: 'hill' }, // in the hill pasture's wall, onto Back Lane and the moor
+  troughs: [
+    { field: 'hill', at: [150, 700] }, { field: 'sheep', at: [300, 500] }, { field: 'brook', at: [520, 640] }, { field: 'hay', at: [560, 520] }, { field: 'wet', at: [140, 330] },
+  ],
+  // The 11 kV line: a pole on the lane, then across the fields to the last pole by the farmhouse, which carries the transformer.
+  powerLine: { poles: [[905, 168], [848, 186], [790, 204], [732, 222], [674, 240], [616, 258], [566, 274]], transformerPole: 6 },
+};
+
+/** A path of M, L, C and S commands as runs of points, `steps` points on each curve. */
+export function flattenPath(d, steps = 24) {
+  const tokens = d.match(/[MLCS]|-?\d+(?:\.\d+)?/g);
+  const runs = [];
+  let cur = null;
+  let pen = null;
+  let ctrl = null;
+  for (let i = 0; i < tokens.length; ) {
+    const c = tokens[i++];
+    const num = (k) => tokens.slice(i, i + k).map(Number);
+    if (c === 'M') {
+      [pen] = [num(2)];
+      i += 2;
+      cur = [pen];
+      runs.push(cur);
+      ctrl = null;
+    } else if (c === 'L') {
+      pen = num(2);
+      i += 2;
+      cur.push(pen);
+      ctrl = null;
+    } else {
+      let c1;
+      let c2;
+      let end;
+      if (c === 'C') {
+        const v = num(6);
+        c1 = [v[0], v[1]];
+        c2 = [v[2], v[3]];
+        end = [v[4], v[5]];
+        i += 6;
+      } else {
+        const v = num(4);
+        c1 = ctrl ? [2 * pen[0] - ctrl[0], 2 * pen[1] - ctrl[1]] : pen;
+        c2 = [v[0], v[1]];
+        end = [v[2], v[3]];
+        i += 4;
+      }
+      for (let k = 1; k <= steps; k++) {
+        const t = k / steps;
+        const u = 1 - t;
+        cur.push([0, 1].map((a) => u * u * u * pen[a] + 3 * u * u * t * c1[a] + 3 * u * t * t * c2[a] + t * t * t * end[a]));
+      }
+      ctrl = c2;
+      pen = end;
+    }
+  }
+  return runs;
+}
+
+/** The reserved places in game metres: the routes as runs of points, the crossings, the moor gate, the troughs and the power line's poles. */
+function reservedLayout(R = RESERVED_PLAN) {
+  return {
+    footpath: flattenPath(R.footpath).map(movePoints),
+    bridleway: flattenPath(R.bridleway).map(movePoints),
+    crossings: R.crossings.map((c) => ({ route: c.route, at: fromPlan(c.at) })),
+    moorGate: { ...R.moorGate, at: fromPlan(R.moorGate.at) },
+    troughs: R.troughs.map((t) => ({ field: t.field, at: fromPlan(t.at) })),
+    powerLine: { poles: movePoints(R.powerLine.poles), transformerPole: R.powerLine.transformerPole },
+  };
+}
+
+/**
+ * The landmarks in game metres: each with its `at`, and `trees`/`willows` points where it has several. A brook route is dealt out into the points the
+ * alders stand at, `bank` m to one side of the curve.
+ */
+export function fieldLandmarksLayout(plan = FIELD_LANDMARKS_PLAN) {
+  return plan.map((l) => {
+    const out = { ...l };
+    if (l.at) out.at = fromPlan(l.at);
+    if (l.willows) out.willows = l.willows.map(fromPlan);
+    if (l.trees) out.trees = l.trees.map(fromPlan);
+    if (out.trees && !out.at) out.at = out.trees[0];
+    if (l.route) {
+      const run = flattenPath(l.route)[0];
+      const pts = run.slice(1);
+      out.trees = Array.from({ length: l.count }, (_, i) => {
+        const t = l.along[0] + ((l.along[1] - l.along[0]) * i) / (l.count - 1);
+        const k = Math.min(pts.length - 2, Math.floor(t * (pts.length - 1)));
+        const f = t * (pts.length - 1) - k;
+        const [x0, z0] = pts[k];
+        const [x1, z1] = pts[k + 1];
+        const dx = x1 - x0;
+        const dz = z1 - z0;
+        const len = Math.hypot(dx, dz) || 1;
+        return fromPlan([x0 + dx * f - (dz / len) * l.bank, z0 + dz * f + (dx / len) * l.bank]);
+      });
+      delete out.route;
+      out.at = out.trees[Math.floor(l.count / 2)];
+    }
+    return out;
+  });
+}
+
+/**
+ * The tall things seen from across the farm: the church tower (#715), the Dutch barn's roof (#682's stackyard), the trig pillar on the moor's ridge
+ * (#713) and the 11 kV line's last pole (#711). Plan metres and the metres each stands above the ground under it.
+ */
+export const LANDMARKS_PLAN = [
+  { name: 'church tower', at: [1240, 763], height: 18 },
+  { name: 'Dutch barn roof', at: [446, 268], height: 7 },
+  { name: 'trig pillar', at: [-330, 480], height: 1.2 },
+  { name: 'last pole', at: [566, 274], height: 9.5 },
+];
+
+/** The Moor, beyond Back Lane up to the ridge wall (#713), plan metres: not a field of the plan's own, so it has no polygon. */
+export const MOOR_PLAN = { minX: -330, maxX: 30, minZ: 40, maxZ: 920 };
+
+/**
+ * One thing in each field that is its own and can be seen from its gate (#815), plan metres: its `field` (a key of `FIELDS_PLAN`, or 'moor'), its `kind`
+ * and `at`. The place is written here once and a move reads it from here: #624 the field barn, #684 the hut and the flask rock, #713 the trig
+ * pillar, #711 the line (its poles are `RESERVED_PLAN.powerLine`'s). The others are built from it (world/landmarkProps.js). `builtBy` names who builds
+ * a piece this issue only places. The farm plan says each field has one (docs/farm-plan.md, "Every field has a landmark").
+ */
+export const FIELD_LANDMARKS_PLAN = [
+  // A lone oak in mid-field, east of the barley's hollow (300, 120), which is 26 by 16 m.
+  { field: 'north', kind: 'loneOak', at: [352, 150] },
+  // Two old gateposts 3 m apart, where a hedge across the field was grubbed out, the old line running east to west.
+  { field: 'top', kind: 'oldGateposts', at: [480, 150], yaw: 0, gap: 3 },
+  // The 11 kV line's third pole from the lane, in Lane Field: three of its poles stand there.
+  { field: 'lanefield', kind: 'powerLine', at: RESERVED_PLAN.powerLine.poles[3], builtBy: '#711' },
+  // A dead elm in the hedge along Long Piece's south side.
+  { field: 'longpiece', kind: 'deadElm', at: [760, 520.5] },
+  // A small pond in Far Field's low east side with two willows, clear of the green lane, the stream and the skylark plot.
+  { field: 'far', kind: 'farPond', at: [160, 530], rx: 9, rz: 7.5, willows: [[151, 525], [168.2, 535]] },
+  // An old roller left in the corner nearest the stone track's end.
+  { field: 'south', kind: 'castRoller', at: [650, 672], yaw: 0.6 },
+  // A lone ash in the middle of Hay Meadow, well clear of the stone track and the trough.
+  { field: 'hay', kind: 'loneAsh', at: [520, 488] },
+  // Alders on the brook's north bank through Low Ley (the plan map's own curve, flattened), `count` of them from `along` of its run, `bank` m off it.
+  { field: 'ley', kind: 'brookAlders', route: 'M650 600 C700 632 790 648 885 650', along: [0.05, 0.78], count: 6, bank: -4 }, // the first was in the river at 0.08 (#1187)
+  // Big old oaks scattered over the meadow south of the river.
+  { field: 'brook', kind: 'bigOaks', trees: [[480, 670], [560, 700], [590, 640], [500, 775]] },
+  // The Wet Meadow's veteran oak on the pond's west bank (the pond is at (112, 292)), its low limb pointing east over the water (#881).
+  { field: 'wet', kind: 'pollardOak', at: [98, 291], limbYaw: 0 },
+  // The field barn at the top tread of the sheep field (#684's spot).
+  { field: 'sheep', kind: 'fieldBarn', at: [378, 451], builtBy: '#624' },
+  // The shepherd's hut and the flask rock, as the plan has them.
+  { field: 'hill', kind: 'hut', at: [95, 802], builtBy: '#684' },
+  { field: 'hill', kind: 'flaskRock', at: [262, 814], builtBy: '#684' },
+  // The trig pillar on the moor's ridge, where `LANDMARKS_PLAN` has it.
+  { field: 'moor', kind: 'trigPillar', at: LANDMARKS_PLAN.find((l) => l.name === 'trig pillar').at, builtBy: '#713' },
+];
+
+/** How far the farm's views are taken to reach: the draw distance on a clear day (#708). */
+const VIEW_DISTANCE = 1500;
+
+/**
+ * Whether you standing at `from` (an eye 1.7 m up) can see the top of a landmark, by the lie of the land alone: the ground between, from
+ * `LANDFORM_PLAN`, must stay under the line of sight. Hedges and trees aren't counted, which a tall thing clears from a gateway's gap.
+ */
+export function canSee(from, landmark, plan = LANDFORM_PLAN) {
+  const d = Math.hypot(landmark.at[0] - from[0], landmark.at[1] - from[1]);
+  if (d > VIEW_DISTANCE) return false;
+  const eye = landformHeightAt(from[0], plan) + 1.7;
+  const top = landformHeightAt(landmark.at[0], plan) + landmark.height;
+  const steps = Math.max(2, Math.ceil(d / 10));
+  for (let i = 1; i < steps; i++) {
+    const t = i / steps;
+    if (landformHeightAt(from[0] + (landmark.at[0] - from[0]) * t, plan) > eye + (top - eye) * t) return false;
+  }
+  return true;
+}
+
+/** The fields, boundaries, gateways and outline in game metres, as fieldPlan.js `planFromData` reads them. */
+export function newFields() {
+  const fields = clippedFields();
+  const runs = boundariesOf(fields);
+  const gateways = placeGateways(runs);
+  return {
+    outline: movePoints(clockwise(OUTLINE_PLAN)),
+    fields: fields.map((f) => ({ name: f.name, label: f.label, kind: f.kind, points: movePoints(f.points), traits: traitsOf(f), fixed: FIXED_NAMES.includes(f.name) })),
+    boundaries: runs.map((r) => ({ points: movePoints(r.points), kind: r.kind, between: [r.a, r.b] })),
+    gateways: gateways.map(({ a, b, boundary, at, half, gate, id, shut }) => ({ a, b, boundary, at, half, ...(gate && { gate, id }), ...(shut && { shut }) })),
+  };
+}
+
+/** Square metres of each field and of the outline, for the tests and the decisions record. */
+export function areasOf(fields = clippedFields()) {
+  return { outline: polygonArea(clockwise(OUTLINE_PLAN)), fields: Object.fromEntries(fields.map((f) => [f.name, polygonArea(f.points)])) };
+}
+
+/** The drive's two bellmouth corners at the lane (#816), game metres: where its edges meet the lane's, rounded with `D.bellmouth`. */
+function driveFillets(D, L) {
+  const [cornerX, z] = fromPlan([D.toX - L.halfWidth, D.z]);
+  return [-1, 1].map((side) => ({ x: cornerX, z: z + side * D.halfWidth, ux: -1, uz: 0, vx: 0, vz: side, r: D.bellmouth }));
+}
+
+/** The drive and the lane in game metres (#568): `road` as every reader of the farm road has it, `publicLane`, and the road network's two roads. */
+export function driveLayout(D = DRIVE_PLAN, L = LANE_PLAN) {
+  const [fromX, z] = fromPlan([D.fromX, D.z]);
+  const [toX] = fromPlan([D.toX, D.z]);
+  const [gridX] = fromPlan([D.grid.x, D.z]);
+  const bypass = GATEWAYS_PLAN.find((g) => g.id === 'bypass');
+  const [bx, bz] = fromPlan(bypass.at);
+  const mouth = GATEWAYS_PLAN.find((g) => g.a === 'drive' && g.b === 'out' && !g.id);
+  const at = (p) => fromPlan(p);
+  const road = {
+    z, fromX, toX, halfWidth: D.halfWidth, verge: D.verge,
+    grid: { x: gridX, length: D.grid.length, pitch: D.grid.pitch, margin: D.grid.margin, mouth: mouth.half, wingX: fromPlan(mouth.at)[0] }, // the wings close the mouth in the boundary
+    bypass: { x: bx, z: bz, width: 2 * bypass.half - 0.7 }, // the gate between its posts: the gap less the posts' own room
+    signSpot: at(D.signSpot),
+    bellmouth: D.bellmouth,
+    reflectors: D.reflectors.map(at),
+    potholes: D.potholes.map(([x, pz, r]) => ({ x: x - PLAN_ORIGIN[0], z: pz - PLAN_ORIGIN[1], r })),
+    washes: D.washes.map(at),
+    patches: D.patches,
+  };
+  const [dragX] = fromPlan([D.dragStrip.fromX, D.z]);
+  const dragStrip = { x: dragX, z, yaw: Math.PI / 2, length: D.dragStrip.length, runOff: D.dragStrip.runOff, width: D.dragStrip.width, onDrive: true };
+  const [laneX, laneMin] = fromPlan([L.x, L.minZ]);
+  const [, laneMax] = fromPlan([L.x, L.maxZ]);
+  const [, rideMin] = fromPlan([L.x, L.ridden[0]]);
+  const [, rideMax] = fromPlan([L.x, L.ridden[1]]);
+  const lanePoints = [...L.north, ...Array.from({ length: Math.floor((L.maxZ - 40) / L.southStep) }, (_, i) => [L.x, 40 + (i + 1) * L.southStep]), [L.x, L.maxZ]].map(fromPlan);
+  const publicLane = { x: laneX, halfWidth: L.halfWidth, minZ: laneMin, maxZ: laneMax, open: { minZ: rideMin, maxZ: rideMax } };
+  const roads = [
+    { id: 'lane', name: 'the lane', surface: 'tarmac', halfWidth: L.halfWidth, points: lanePoints, junction: { end: 'start', onto: 'aRoad' }, markings: { centre: 'dashed', giveWay: 'start', giveWayAt: GIVE_WAY_AT }, verge: 1, hedged: false, draw: 'mesh', lift: 0.076, camber: 0.03, bellmouth: { width: 2.2, length: 8 } },
+    {
+      id: 'farm', name: 'the drive', surface: 'tarmac', halfWidth: D.halfWidth, points: [[fromX, z], [toX, z]], junction: { end: 'end', onto: 'lane' }, fillets: driveFillets(D, L),
+      markings: { centre: 'none' }, verge: D.verge, hedged: false, draw: 'ground', level: { shoulder: 3, lead: [2, 0] }, edge: 'gravel', patches: D.patches,
+      potholes: road.potholes.map(({ x, z, r }) => ({ x, z, r })), washes: road.washes,
     },
-    valley: 2.5,
-    banks: [
-      { at: 6, rise: 1.2, width: 9 },
-      { at: 16, rise: 5, width: 11 },
-      { at: 25, rise: 1.5, width: 8 },
-      { at: 35, rise: 5.5, width: 12 },
-      { at: 44, rise: 2, width: 8 },
-      { at: 51, rise: 3, width: 9 },
+  ];
+  return { road, publicLane, roads, dragStrip };
+}
+
+/** The A-road as a road of the network, in game metres (#687): two lanes, a dashed white centre line, white edge lines, a crown and cat's eyes. */
+export function aRoadLayout(A = A_ROAD_PLAN) {
+  return {
+    id: 'aRoad', name: 'the A-road', surface: 'tarmac', halfWidth: A.halfWidth, points: A.points.map(fromPlan), markings: { centre: 'dashed', edge: true },
+    dash: A.dash, lineWidth: 0.12, verge: A.verge, hedged: false, draw: 'mesh', lift: 0.07, camber: A.camber, eyes: A.eyes, texture: { patches: 3, bands: 5, crumble: 0.02 },
+  };
+}
+
+/** The village street's end at the A-road, in game metres (#687): the stub #688 replaces. */
+export function streetStubLayout(S = STREET_STUB_PLAN) {
+  return {
+    id: 'streetEnd', name: 'the village street', surface: 'tarmac', halfWidth: S.halfWidth, points: [S.from, S.to].map(fromPlan), junction: { end: 'end', onto: 'aRoad' },
+    markings: { centre: 'dashed', giveWay: 'end', giveWayAt: GIVE_WAY_AT }, verge: 2, hedged: false, draw: 'mesh', lift: 0.076, camber: 0.03, bellmouth: { width: 2.2, length: 8 },
+  };
+}
+
+/**
+ * Back Lane (#686), plan metres: the old single-track road over the hill, leaving the lane at the north, west round the farm, down its west side
+ * through the ford (the stream at about z 572), over the hill's shoulder in two hairpins, east along the south and back to the lane below the village.
+ * About 3 km, outside the farm's outline everywhere (`tests/backLane.test.js`). `passing` is a widening every `spacing` m (12 to 20 round the loop);
+ * `strip` is the stretches (plan z along the west side, plan x along the south) with a grass strip down the middle; `hairpins` and `ford` are where
+ * their signs and boards go. The line is the issue's, smoothed by the road network.
+ */
+export const BACK_LANE_PLAN = {
+  points: [
+    [905, -2], [800, 0], [700, 6], [580, 2], [480, -6], [360, 4], [230, 16], [110, 24], [22, 70], [14, 160], [10, 250], [12, 340], [14, 470], [11, 545],
+    [10, 572], [10, 700], [2, 792], [-30, 840], [60, 874], [300, 880], [560, 878], [820, 880], [905, 886],
+  ],
+  halfWidth: 1.6,
+  passing: { spacing: 190, length: 10, bay: 1.7 },
+  strip: { half: 0.35, rects: [[-20, 90, 60, 800], [60, 850, 880, 900]] }, // the grass down the middle, on the west and south stretches only: plan rectangles [minX, minZ, maxX, maxZ] (settled 13 November)
+  verge: 2.6,
+  level: { shoulder: 2.5, lead: [2, 2], blend: 10, natural: true },
+  cuttings: [[1548, 1633], [1723, 2168]], // m along (7 m less since the point before the ford moved north out of a loop in the road, #1187): where the lane runs in a hollow way into the hill's shoulder (up to 2.6 m, as a sunken old road does), flagged so `cuttings()` accepts it
+  ditch: { centre: 1.9, half: 0.55, depth: 0.45 }, // along the low side, at the hedge's foot: m out from the tarmac's edge, half its width, how deep
+  ford: { at: [10, 572], reach: 14, west: -200 }, // the stream runs on west from the pasture's hedge to the ford, and to plan x `west`: its spring on the moor (#713)
+  hairpins: [[-30, 840], [60, 874]],
+  farViewSpot: [13, 100], // the far view's spot (frameBudget `viewBackLane`, #820): on the lane's middle just after it turns south at the map's north edge, looking down it (the corner's curve puts the middle 6 m west of the straight line between its points)
+  budgetSpot: [-8, 860], // the frame budget's spot (tools/frameBudget.mjs `hairpins`): on the lane between the two hairpins, looking along it, the most hedge and verge in one view
+  footpath: { at: [2, 792], to: [-60, 760] }, // off the road's west side, up the hill: the stile in the hedge at `at`, the path on to `to` (plan metres)
+  upperThornby: [-460, 745], // the hamlet the footpath climbs to, over the Moor's ridge wall on the plateau beyond (plan metres): seen from the ridge, never reached (#1037; it stood on the common at -215)
+  // The gates in the lane's own hedge, each across from the farm's gateway onto the strip between (plan metres), with the lane's gravel track to it.
+  gates: [{ id: 'north', farm: [380, 30] }, { id: 'wood', farm: [38, 130] }, { id: 'far', farm: [40, 440] }, { id: 'hill', farm: [36, 640] }, { id: 'moor', farm: [38, 700] }],
+};
+
+/** Back Lane as a road of the network, in game metres, joined to the lane at both ends. */
+export function backLaneLayout(B = BACK_LANE_PLAN) {
+  return {
+    id: 'backLane', name: 'Back Lane', surface: 'tarmac', halfWidth: B.halfWidth, points: B.points.map(fromPlan),
+    junction: [{ end: 'start', onto: 'lane' }, { end: 'end', onto: 'lane' }], passing: { ...B.passing },
+    markings: { centre: 'none', giveWay: true }, verge: B.verge, hedged: true, draw: 'mesh', lift: 0.05, level: { ...B.level }, camber: 0.04,
+    cuttings: B.cuttings.map(([from, to]) => ({ from, to })),
+    ditch: { ...B.ditch },
+    strip: { half: B.strip.half, rects: B.strip.rects.map(([x0, z0, x1, z1]) => [...fromPlan([x0, z0]), ...fromPlan([x1, z1])]) },
+    texture: { patches: 6, bands: 9, crumble: 0.07 },
+    gates: B.gates.map((g) => ({ id: g.id, farm: fromPlan(g.farm) })),
+    ford: { at: fromPlan(B.ford.at), reach: B.ford.reach },
+    moor: { grids: MOOR_FEATURES_PLAN.grids.map((g) => ({ id: g.id, near: fromPlan(g.near) })) }, // where it crosses the common: unhedged on its moor side between the two cattle grids (#713)
+    hairpins: B.hairpins.map(fromPlan),
+    footpath: { at: fromPlan(B.footpath.at), to: fromPlan(B.footpath.to) },
+  };
+}
+
+/**
+ * The neighbour's yard, her anchor and the track to her gate in game metres (#569): `neighbourFarm` as the yard's shape reads it. The yard's contents are
+ * `at('neighbour', ...)` offsets from her anchor and are resolved with the anchors' own resolver (layoutAnchors.js), so moving `anchor` moves the lot (#972).
+ * The anchor does not turn (`yaw` 0, not `turnable`): the yard was written with its gateway in the west wall, not turned.
+ */
+export function neighbourLayout(N = NEIGHBOUR_PLAN) {
+  const [ax, az] = fromPlan(N.anchor);
+  const { anchor, track: trackPlan, ...local } = N;
+  const { neighbourFarm } = resolveLayout({ anchors: { neighbour: { x: ax, z: az, yaw: 0 } }, neighbourFarm: at('neighbour', local) });
+  const g = neighbourFarm.gateway;
+  const [tx0, tz0] = fromPlan(trackPlan.from);
+  const track = {
+    id: 'neighbour', name: 'her track', surface: 'tarmac', halfWidth: trackPlan.halfWidth, points: [[tx0, tz0], [neighbourFarm.yard.minX, g.z]], junction: { end: 'start', onto: 'lane' },
+    markings: { centre: 'none' }, verge: 1.5, hedged: false, draw: 'ground', level: { shoulder: 3, lead: [0, 2] }, edge: 'gravel',
+  };
+  return { anchor: { x: ax, z: az, yaw: 0 }, neighbourFarm, track };
+}
+
+/** What makes the lane one other people use, in game metres (#687): see `LANE_FITTINGS_PLAN`. */
+export function laneFittingsLayout(F = LANE_FITTINGS_PLAN) {
+  const [x0, z0, x1, z1] = F.cottages.rect;
+  const [cx0, cz0] = fromPlan([x0, z0]);
+  const [cx1, cz1] = fromPlan([x1, z1]);
+  return {
+    cottages: { minX: cx0, minZ: cz0, maxX: cx1, maxZ: cz1, yaw: F.cottages.yaw, gardenDepth: F.cottages.gardenDepth },
+    gateways: F.gateways.map((g) => ({ x: fromPlan(g.at)[0], z: fromPlan(g.at)[1], width: g.width })),
+    gritBins: F.gritBins.map(fromPlan).map(([x, z]) => ({ x, z })),
+    postbox: (([x, z]) => ({ x, z }))(fromPlan(F.postbox)),
+    binStand: (([x, z]) => ({ x, z }))(fromPlan(F.binStand)),
+    southFingerpost: (([x, z]) => ({ x, z, lines: SOUTH_FINGERPOST_PLAN.lines }))(fromPlan(SOUTH_FINGERPOST_PLAN.at)),
+  };
+}
+
+/** Her land in game metres (#569): the fields with their tones, each line as `{ axis, at, from, to, gaps }` (`axis` 'x' runs along z), the gate and the cows. */
+export function neighbourLandLayout(L = NEIGHBOUR_LAND_PLAN) {
+  const px = (x) => x - PLAN_ORIGIN[0];
+  const pz = (z) => z - PLAN_ORIGIN[1];
+  const golden = 2.399963; // the cows face every way, and the same way every game
+  return {
+    fields: L.fields.map((f) => ({ name: f.name, minX: px(f.rect[0]), minZ: pz(f.rect[1]), maxX: px(f.rect[2]), maxZ: pz(f.rect[3]), tone: f.tone })),
+    lines: L.lines.map((l) => (l.x !== undefined
+      ? { axis: 'x', at: px(l.x), from: pz(l.from), to: pz(l.to), gaps: l.gaps.map(([a, b]) => [pz(a), pz(b)]) }
+      : { axis: 'z', at: pz(l.z), from: px(l.from), to: px(l.to), gaps: l.gaps.map(([a, b]) => [px(a), px(b)]) })),
+    gate: { x: px(L.northGate.at[0]), z: pz(L.northGate.at[1]), width: L.northGate.width },
+    hedge: { ...L.hedge },
+    cows: L.cows.map(([x, z], i) => ({ x: px(x), z: pz(z), yaw: (i * golden) % (2 * Math.PI) })),
+  };
+}
+
+/**
+ * The farmstead (#682), plan metres: the middle of the farm at the head of the drive, laid out as a real farmstead (docs/farm-plan.md). Rectangles are
+ * [minX, minZ, maxX, maxZ]. The barn is the first farm's barn (#613 rebuilds it in place), turned a quarter left so its doors face south onto the yard, and
+ * the yard's anchor sits 10 m out of those doors and 2 m along, as the first farm's did from its barn, so everything in the yard keeps its place beside the barn.
+ * `home` is where the first farm's grass field's middle falls on Home Ground, so the Home Loop, the cones, the jump and the line-up kept their shape in it.
+ */
+export const FARMSTEAD_PLAN = {
+  // The stone shed, at the Sheep Field's field-barn spot until #624 builds the barn there: its shape, and its seats, can and away spot as offsets from it.
+  fieldShed: {
+    at: [378, 451],
+    shape: { halfX: 3.2, halfZ: 2.2, wall: 0.5, wallHeight: 2.3, ridge: 3.5, door: { halfWidth: 0.9, height: 1.9 } },
+    seats: [
+      { id: 'fieldShed0', kind: 'shelter', x: -0.9, z: 0.8, yaw: 0.15, door: { x: 0, z: 3.6 } },
+      { id: 'fieldShed1', kind: 'shelter', x: 1.4, z: 0.1, yaw: -0.3, door: { x: 0, z: 3.6 } },
     ],
-    gentle: { fromX: -12, toX: 24, factor: 2.4 },
-    wood: { minX: -94, maxX: -66, minZ: 150, maxZ: 201 },
-    // The two fields either side of the lane, through gateways in its hedges (world/hill.js, hillProps.js): each runs from the grass field's
-    // south hedge to the pasture's north one, the lane's hedge on one side and `minX` / `maxX` (the pasture's own edge) on the other.
-    // A gateway is `gate.z` along the lane and `gate.width` across, and the lane's bank is eased down to it over `ramp` m.
-    // West, the wet meadow: a pond (an ellipse `rx` by `rz` m, `depth` m cut with `water` m standing in it), the muddy way in from the gateway to it
-    // (`track`: points, as far as the water), trees (oaks) round the pond and reeds along its edge.
-    // East, the sheep field: the valley side falling to the stream in broad terraces, like the lynchets on a real hill farm (`terraces`: a bank at
-    // each of `banks` z, `width` m of steady slope, tapering out over `ease` m at the lane's end and the east hedge so nothing outside the field
-    // changes), a drystone wall across it with a gap in it
-    // (`wall`: along z, from x `from` to `to`, `height` high, the `gap` at x `at` and `half` wide), and thorn bushes in clumps (`thorns`).
+    cans: [{ x: 3.9, z: 3.4, yaw: -0.5, where: 'by the field shed' }],
+    away: [{ x: 6, z: 8, jitter: 2, where: 'by the field shed' }],
+  },
+  barn: { at: [511, 328], yaw: -Math.PI / 2 }, // the building's middle: one building filling the plan's 498 to 524 by 319 to 337, its doors in the south wall at z 337 (#818, barnPlan.js)
+  yard: { at: [517.6, 347], yaw: -Math.PI / 2 }, // 10 m out of the doors, where it was from the first barn's
+  tanksMove: [2.9, -5.5], // the petrol tank and what stands by it, from where the yard's frame put them to against the barn's east end (north of the drive, clear of the way to the doors)
+  // Home Ground's middle, and what is in it as offsets from there: the Home Loop's points (`track`), its bogs (`track` a fraction round the loop), the jump, the
+  // cones, the brushwood along the south hedge, the line-up bays, the straw bales and the spots a vehicle is left in.
+  home: {
+    at: [332, 360],
+    track: [[-30, 40], [0, 52], [30, 47], [55, 30], [62, 0], [56, -34], [26, -55], [-8, -48], [-38, -58], [-60, -36], [-58, -6], [-48, 20]],
+    bogs: [{ track: 0.2, radius: 4.5 }, { track: 0.58, radius: 4 }, { x: -30, z: -38, radius: 6 }],
+    jumpRamp: { x: 16, z: -8, yaw: 2.36, length: 7, width: 3.2, height: 1.2 },
+    coneCourse: { x: -38, z: 3, yaw: Math.PI, lead: 5, gates: 6, spacing: 4, swing: 2.2, gateHalf: 2, tail: 5 },
+    brushwood: [[-30, 77, 0.3], [-20, 77.5, 2], [-12, 77, 1.1], [2, 77.5, 0.5], [14, 77, 2.5], [26, 77.5, 1.7]],
+    lineUp: { x: -44, z: 75, yaw: 0, bays: 4, spacing: 3, length: 3 },
+    bales: [[12, 14, 0.4], [14.2, 15.4, 0.5], [10.5, 16.8, 1.9], [42, -18, 1.2], [-22, -24, 2.6], [62, -66, 0.2], [64, -63.4, 0.25], [-70, -68, 0.9], [-50, 66, 0.1]],
+    away: [
+      { x: -27, z: 73, where: 'by the field gate' }, { x: -14, z: 64, where: 'out from the yard' }, { x: 8, z: 70, where: 'by the south hedge' },
+      { x: 28, z: 14, where: 'by the straw bales' }, { x: 47, z: -12, where: 'out past the far bend' }, { x: 70, z: 40, where: 'by the east hedge' },
+      { x: -46, z: -30, where: 'by the bottom of the track' }, { x: 4, z: -32, where: 'in the middle of the field' }, { x: 30, z: -70, where: 'by the north hedge' },
+      { x: -68, z: -50, where: 'in the far corner' }, { x: -72, z: -22, where: 'down the west hedge' }, { x: -68, z: 8, where: 'by the west hedge' },
+    ],
+  },
+  bonfire: { at: [400, 424] }, // Home Ground's south-east corner
+  // The Dutch barn's middle, at the stackyard's north, its open front facing south: its shape, and its round bales, seats, away spot and can as offsets from it.
+  dutch: {
+    at: [446, 268],
+    shape: { halfX: 7.5, halfZ: 4.5, bays: 3, eaves: 5.4, rise: 1.6, overhang: 0.4, openBays: 1, layers: 3 },
+    bales: [[-12.8, 0.6, 1.4], [-11.4, -2.2, 1.1]],
+    seats: [
+      { id: 'dutchBarn0', kind: 'shelter', x: -1.2, z: 2.6, yaw: 0, seat: 1.52, door: { x: 0.7, z: 1.4 } },
+      { id: 'dutchBarn1', kind: 'shelter', x: 2.6, z: 2.6, yaw: 0, seat: 1.52, door: { x: 0.7, z: 1.4 } },
+    ],
+    away: [{ x: -5, z: 0.4, jitter: 0.8, tight: true, where: 'in the Dutch barn' }],
+    can: { x: -8.8, z: 5.4, yaw: 2.4, where: 'by the Dutch barn' },
+  },
+  slab: [425, 317, 615, 415], // the yard, concrete
+  stackyard: [420, 253, 472, 309],
+  orchard: [478, 250, 538, 310],
+  // The garden behind a stone wall, its gate on the yard side. Its lawn is 40 by 28 m at the north of the plot, about eight minutes with the mower (#1108):
+  // the whole plot was 26 minutes, and #693's house stands at 562 to 592 by 284 to 296 facing it, with the vegetable patch on the strip east of the lawn.
+  garden: { rect: [552, 250, 615, 312], gate: { x: 583, width: 3.6 }, lawn: [556, 254, 596, 282] },
+  cars: { names: ['vauclair', 'finch', 'griffin'], z: 326, xs: [578, 583.2, 588.4], yaw: Math.PI }, // beside the garden, nosed in towards its wall (plan 572 to 612 by 319 to 333)
+  muck: { at: [486, 416], halfX: 3.6, halfZ: 2.3, height: 1.5 },
+  // What the yard is dressed with (#817), plan metres. The barn's door wall is the plane z 335 (x 501.8 to 520.2), its doors' leaves covering most of it, so `wall` is the gear on
+  // the east end wall and the pallets and tyres stand at the door wall's west corner. `gates` are the yard's ways out that are gateways (`layout.gateways`), `along` the way the rail or hedge runs there.
+  yardKit: {
+    drain: { x: 517.6, z0: 385, z1: 347 }, // stops at the cattle shed's rectangle (#694), as the paths and the mud stop short of the kept-clear places // the channel along the yard's middle, falling north to the gully
+    paths: [
+      { points: [[615, 345], [540, 345], [524, 343.5], [511, 338]], width: 1.7 }, // on to the barn's doors, at plan x 511
+      { points: [[517.6, 343.9], [517.6, 360], [517.6, 380]], width: 1.7 },
+      { points: [[517.6, 352], [480, 356], [446, 360]], width: 1.7 }, // on towards Home Ground's gate; the rest waits for the machinery shed and scrap corner (#617, #712)
+    ],
+    mud: [{ at: [613, 345], d: [-1, 0], radius: 5 }, { at: [420, 436], d: [0, -1], radius: 4 }],
+    muckLines: [[498, 337.7, 524, 337.7], [524.7, 319, 524.7, 337]],
+    puddles: [[516, 378, 1.6, 1.0], [549, 353, 2.0, 1.3], [468, 372, 1.5, 1.0], [506, 347, 1.1, 0.8], [586, 392, 1.8, 1.1]],
+    gully: [517.6, 347],
+    wall: { at: [524, 329.4], yaw: Math.PI / 2 }, // the barn's east end wall, clear of the tanks, the doors' leaves and the bell: the gear's own frame has x along the wall (north) and z out
+    pallets: { at: [496.9, 338.4], yaw: 0.12 },
+    tyres: { at: [500.2, 338.4] },
+    gates: [{ at: [412, 368], along: 'z' }, { at: [420, 440], along: 'x' }, { at: [545.9, 230.4], along: 'x', inward: 1 }], // the drive's 8 m mouth stays open for the lorry (#816)
+    stack: { at: [440.6, 265.0] }, // square bales under the Dutch barn's west bay, beside its round ones (the stanchion at 443.5 and the first round bale at 444.2 are clear)
+    round: [[436, 279], [437.7, 282.6]], // two out on the hardcore
+    spike: [455.5, 276],
+    straw: [[444, 275], [452, 278], [446, 272.5]],
+    stackyardTrack: [[446, 285, 4], [440, 296, 3]],
+  },
+  harrows: { at: [647, 570], yaw: -Math.PI / 2 }, // at Low Ley's west edge, 6 m in and 10 m north of its gateway from Brook Meadow (640, 580), the tongue towards it (#1117)
+  // The trailers, off the visitors' lane (the drive's line, z 345, and the loop south of the barn's doors to z 353) and clear of the kept-clear places and the spawns.
+  trailers: { trailer: { at: [572, 398], yaw: 2.7 }, tipTrailer: { at: [588, 394], yaw: 0.2 }, sprayer: { at: [538, 326], yaw: 0.3 } }, // (the tipping trailer stood at (562, 366), in the lorry's way to the grain store: #816)
+  // The sprayer stands north of the drive, 12 m from the hose's reel at the barn's east end, so the hose reaches it to fill, and west of the north stone track's
+  // mouth at (546, 320), out of the way to it (#1109; at (560, 380) it was 55 m off). The plan's machinery shed (#617) has to bring a tap or the hose if it takes it.
+  silage: [700, 545], // the wrapped silage's stack's north-west corner, out in Low Ley (#691), 60 m in from its gateway from Brook Meadow and clear of the river
+  jerryCan: [508, 316.5], // the can that stood by the silage, behind the barn's back wall (z 319), the orchard's fence at 310
+  animals: { pen: [486, 270, 492.5, 277], sty: [500, 270, 504.5, 275], bin: [496.5, 266, 0], bucket: [498, 266.4, 0.4] }, // in the orchard
+  fenceSeats: [340, 352, 384, 396], // on Home Ground's rail, at plan z, facing out over the field
+  frontage: [317, 415], // the stretch of Home Ground's rail the yard fronts: where the girls' seats are (the rail itself runs the whole side)
+  // What the later items build, held clear now: no placeholder, plain yard or grass.
+  keptClear: [
+    { name: 'machinery shed', by: '#617', rect: [428, 325, 442, 373] },
+    { name: 'grain store', by: '#699', rect: [582, 355, 612, 381] },
+    { name: 'cattle shed and clamp', by: '#694', rect: [470, 385, 558, 407] },
+    { name: 'sheep pens', by: '#695', rect: [432, 383, 462, 409] },
+    { name: 'scrap corner', by: '#712', rect: [412.5, 325, 424, 371] }, // behind the machinery shed, from Home Ground's rail (plan x 412.45, where the girls' seats are) in
+    { name: '11 kV pole', by: '#711', rect: [564.5, 272.5, 567.5, 275.5] }, // the last pole of the line, by the farmhouse
+    { name: 'lorry turning circle', by: '#816', rect: [465.5, 342.9, 490.5, 367.9] }, // the square round `LORRY_PLAN.circle`, which the lorry's turn needs clear
+  ],
+};
+
+/**
+ * The articulated lorry the farm is laid out for (#816), plan metres: 16.5 m long (`LORRY`, `lorryPath.js`), carrying the livestock wagon, the grain lorry, the feed
+ * lorry and the fuel tanker (#707, #699, #122). It comes up the lane from the south in the west carriageway (`lane`: its middle) and turns left onto the drive
+ * (`turnIn`: the radius its rear axle turns on, which with the drive's 12 m bellmouth keeps its wheels within 1.5 m of the tarmac), along the drive and into the yard to
+ * `circle`, a clear disc 25 m across where it turns round (the drive's line is its north side), and backs to the sheep pens' ramp (`sheep.tail`: where the trailer's
+ * tail meets the ramp's foot, the lorry facing north) or the grain store's door (`grain.tail`, facing west; it stands `run` m short of the circle to back in).
+ * The ramp and the door are #695's and #699's to place, on those faces. `bend`, `settle`, `straighten`, `leaveR` and `leaveRun` shape the legs between (see `lorryJourneys`).
+ */
+export const LORRY_PLAN = {
+  lane: 903.7, turnIn: 11,
+  circle: { at: [478, 355.4], diameter: 25 },
+  sheep: { tail: [460, 383] },
+  grain: { tail: [582, 367], run: 28 },
+  bend: 11, settle: 30, straighten: 20, leaveR: 40, leaveRun: 120,
+};
+
+const rectOf = ([x0, z0, x1, z1]) => {
+  const [minX, minZ] = fromPlan([x0, z0]);
+  const [maxX, maxZ] = fromPlan([x1, z1]);
+  return { minX, minZ, maxX, maxZ };
+};
+
+/**
+ * The farmstead (#682), in game metres: `anchors` for the barn, yard, bonfire, Home Ground and the Dutch barn; the barn's and the yard's pieces resolved from
+ * `raw` against them (with the barn's own things in its own frame, `barnLocal`); Home Ground's, the Dutch barn's and the stone shed's pieces from their
+ * offsets in `FARMSTEAD_PLAN` (#1318); and the places written in plan metres.
+ */
+export function farmsteadLayout(raw) {
+  const P = FARMSTEAD_PLAN;
+  const tanks = (o) => o && { ...o, x: o.x + P.tanksMove[0], z: o.z + P.tanksMove[1] };
+  const anchor = (p, yaw = 0, turnable = false) => ({ x: fromPlan(p.at)[0], z: fromPlan(p.at)[1], yaw, ...(turnable && { turnable: true }) });
+  const anchors = {
+    barn: anchor(P.barn, P.barn.yaw, true),
+    yard: anchor(P.yard, P.yard.yaw, true),
+    bonfire: anchor(P.bonfire),
+    home: anchor(P.home),
+    dutch: anchor(P.dutch),
+  };
+  const [gx, gz] = fromPlan(P.garden.rect.slice(0, 2));
+  const slab = rectOf(P.slab);
+  // Home Ground's, the Dutch barn's and the stone shed's pieces, resolved from their anchors (the shed's anchor is only for this: nothing else is written from it).
+  const H = P.home;
+  const Dt = P.dutch;
+  const S = P.fieldShed;
+  const placed = {
+    track: at('home', H.track), bogs: at('home', H.bogs), jumpRamp: at('home', { ...H.jumpRamp }), coneCourse: at('home', { ...H.coneCourse }),
+    brushwood: at('home', H.brushwood), lineUp: at('home', { ...H.lineUp }), homeBales: at('home', H.bales), homeAway: at('home', H.away),
+    dutchBarn: at('dutch', { x: 0, z: 0, ...Dt.shape }), dutchBales: at('dutch', Dt.bales), dutchSeats: at('dutch', Dt.seats), dutchAway: at('dutch', Dt.away),
+    dutchCan: at('dutch', { ...Dt.can }),
+    shedSeats: at('fieldShed', S.seats), shedCans: at('fieldShed', S.cans), shedAway: at('fieldShed', S.away),
+  };
+  const again = resolveLayout({ anchors: { ...anchors, fieldShed: anchor(S) }, ...placed });
+  const shedAt = fromPlan(S.at);
+  const { logYard, ...own } = raw; // the woodpile is resolved with the wood (`woodsLayout`)
+  const base = resolveWithBarnLocal({ ...own, ...barnRaw() }, anchors);
+  const pt = (p) => fromPlan(p);
+  const bin = fromPlan(P.animals.bin);
+  const bucket = fromPlan(P.animals.bucket);
+  const fences = P.fenceSeats.map((z, i) => ({ id: ['fenceNorth', 'fenceSouth', 'fenceEast', 'fenceWest'][i], kind: 'fence', x: fromPlan([412.45, z])[0], z: fromPlan([412.45, z])[1], yaw: -Math.PI / 2, seat: 1.05 }));
+  const cars = Object.fromEntries(P.cars.names.map((k, i) => [k, { x: fromPlan([P.cars.xs[i], P.cars.z])[0], z: fromPlan([P.cars.xs[i], P.cars.z])[1], yaw: P.cars.yaw, where: 'by the garden' }]));
+  const moved = Object.fromEntries(['fuelTank', 'dieselBowser', 'oilBottle', 'coolantBottle', 'antiGelBottle', 'plugAdditive', 'hose'].map((k) => [k, tanks(base[k])]));
+  return {
+    ...base,
+    ...moved,
+    farmstead: {
+      slab, stackyard: rectOf(P.stackyard), orchard: rectOf(P.orchard),
+      garden: { ...rectOf(P.garden.rect), gate: { x: fromPlan([P.garden.gate.x, 0])[0], width: P.garden.gate.width } },
+      keptClear: P.keptClear.map(({ name, by, rect }) => ({ name, by, ...rectOf(rect) })),
+      yard: yardKitLayout(P.yardKit),
+    },
+    trackPoints: again.track,
+    bogs: again.bogs,
+    jumpRamp: again.jumpRamp,
+    coneCourse: again.coneCourse,
+    brushwood: again.brushwood,
+    lineUp: again.lineUp,
+    dutchBarn: again.dutchBarn,
+    strawBaleSpots: [...again.homeBales, ...again.dutchBales],
+    cars,
+    harrows: { x: pt(P.harrows.at)[0], z: pt(P.harrows.at)[1], yaw: P.harrows.yaw },
+    ...Object.fromEntries(Object.entries(P.trailers).map(([k, t]) => [k, { x: pt(t.at)[0], z: pt(t.at)[1], yaw: t.yaw }])),
+    silage: { x: pt(P.silage)[0], z: pt(P.silage)[1] },
+    muckHeap: { x: pt(P.muck.at)[0], z: pt(P.muck.at)[1], halfX: P.muck.halfX, halfZ: P.muck.halfZ, height: P.muck.height },
+    paddock: undefined, // the paddock's fences are Home Ground's rails now
+    lawns: { garden: { ...rectOf(P.garden.lawn) } },
+    farmAnimals: {
+      pen: rectOf(P.animals.pen), sty: rectOf(P.animals.sty),
+      bin: { x: bin[0], z: bin[1], yaw: P.animals.bin[2] }, bucket: { x: bucket[0], z: bucket[1], yaw: P.animals.bucket[2] },
+    },
+    jerryCanSpots: [
+      ...base.jerryCanSpots.map((j) => (j.where === 'by the petrol tank' ? tanks(j) : j.where === 'by the silage bales' ? { ...j, x: pt(P.jerryCan)[0], z: pt(P.jerryCan)[1], where: 'behind the barn' } : j)),
+      again.dutchCan,
+      ...again.shedCans,
+    ],
+    restSpots: [...fences, ...again.dutchSeats, ...again.shedSeats],
+    // The stone shed stands at the Sheep Field's field-barn spot until #624 builds the field barn there; its seats, can and parking spot go with it.
+    fieldShed: { x: shedAt[0], z: shedAt[1], ...S.shape },
+    // Where a vehicle can be left: in Home Ground, round the farmstead, in the Dutch barn and by the stone shed.
+    spawn: { ...base.spawn, away: [...again.homeAway, ...farmsteadAway(), ...again.dutchAway, ...again.shedAway] },
+  };
+}
+
+/** The yard's dressing (#817) in game metres: `FARMSTEAD_PLAN.yardKit` with each plan position taken from the plan's origin. */
+function yardKitLayout(k) {
+  const pt = ([x, z]) => ({ x: fromPlan([x, z])[0], z: fromPlan([x, z])[1] });
+  return {
+    drain: { x: fromPlan([k.drain.x, 0])[0], z0: fromPlan([0, k.drain.z0])[1], z1: fromPlan([0, k.drain.z1])[1] },
+    paths: k.paths.map((p) => ({ points: p.points.map(fromPlan), width: p.width })),
+    mud: k.mud.map((m) => ({ ...pt(m.at), dx: m.d[0], dz: m.d[1], radius: m.radius })),
+    muckLines: k.muckLines.map(([x0, z0, x1, z1]) => ({ x0: fromPlan([x0, z0])[0], z0: fromPlan([x0, z0])[1], x1: fromPlan([x1, z1])[0], z1: fromPlan([x1, z1])[1] })),
+    puddles: k.puddles.map(([x, z, rx, rz]) => ({ ...pt([x, z]), rx, rz })),
+    gully: pt(k.gully),
+    wall: { ...pt(k.wall.at), yaw: k.wall.yaw },
+    pallets: { ...pt(k.pallets.at), yaw: k.pallets.yaw },
+    tyres: pt(k.tyres.at),
+    gates: k.gates.map((g) => ({ ...pt(g.at), along: g.along, inward: g.inward ?? -1 })),
+    stack: pt(k.stack.at),
+    round: k.round.map(pt),
+    spike: pt(k.spike),
+    straw: k.straw.map(pt),
+    stackyardTrack: k.stackyardTrack.map(([x, z, radius]) => ({ ...pt([x, z]), radius })),
+  };
+}
+
+/** Where a vehicle can be left in the farmstead and on the drive when the day deals it away from the yard (spawn.away), game metres. */
+function farmsteadAway() {
+  const spot = (plan, where, extra = {}) => ({ x: fromPlan(plan)[0], z: fromPlan(plan)[1], where, ...extra });
+  return [
+    spot([447, 345], 'by the stackyard'),
+    spot([560, 400], 'out in the yard'),
+    spot([600, 345.5], 'along the drive', { jitter: 1, tight: true }),
+    spot([455, 352], 'across the yard'),
+  ];
+}
+
+/**
+ * Hollow Wood (#683), plan metres. The Run (`circuit`), the Fern Trail (`trail`), the hump, the pond, the whoops, bogs and logs along the Run (`at` metres
+ * round it) and the first seven `deadwood` trunks are the first farm's wood with its shape kept (Jamie: "keep its shape, the Run and the Trail"), written
+ * where #683 carried them (#1319): the Run's middle at plan (126, 131.5), 5 m east of the field's, because the field's north-west corner is cut by the
+ * outline and the Run's own would stand 1.6 m from it (5 m east leaves 6.4 m). The gate (`gateWidth` wide) is the Wet Meadow gateway in `GATEWAYS_PLAN`
+ * (the wood's south side), 38 m east of where the Run's lead-in meets it, so the lead-in bends west inside the south hedge (`leadIn`: from 12 m straight in
+ * from the gate, these points to the Run's junction); Jamie chose that over moving the gateway (18 November 2026). The last four `deadwood` trunks lie in the
+ * bands north and south of the Run, where the extra ground is; `trees` and `bushes` are the whole wood's, the first farm's density over its bigger field. `logYard` is the anchor of the woodpile, in the Wet Meadow just east of the gate with the south hedge at its back (the stack
+ * stands against it as it stood against the grass field's north hedge).
+ */
+export const WOOD_PLAN = {
+  name: 'Hollow Wood',
+  gateWidth: 4.2,
+  // The Hollow Run, as it was carried over from the first farm's wood (its middle at plan (126, 131.5), 5 m east of the field's), and its bogs, whoops and logs
+  // (`at` metres round it from the lead-in's junction, `side` the side of the track).
+  circuit: {
+    name: 'The Hollow Run', halfWidth: 1.7, depth: 0.1,
+    points: [[95, 171], [125, 174], [153, 170], [179, 173], [195, 161], [191, 146], [173, 142], [151, 143], [127, 147], [109, 142], [101, 128], [113, 118], [133, 121], [161, 118],
+      [185, 120], [199, 109], [191, 95], [169, 92], [143, 95], [117, 89], [91, 96], [67, 90], [53, 105], [63, 125], [57, 145], [69, 161], [81, 169]],
+  },
+  whoops: { from: 34, count: 4, spacing: 11, rise: 0.5, r: 4 },
+  bogs: [{ at: 455, radius: 3.6 }, { at: 560, radius: 3.4 }],
+  logs: [{ at: 152, side: 1, len: 2.2 }, { at: 166, side: -1, len: 2.2 }, { at: 262, side: -1, len: 2.2 }, { at: 276, side: 1, len: 2.2 }, { at: 400, side: 1, len: 2.2 }],
+  // The Fern Trail, its entrance by the lead-in, its roots, dips and hop (`at` metres along it) and a marker post every `postEvery` m.
+  trail: {
+    name: 'The Fern Trail', halfWidth: 1, depth: 0.06, entrance: [91.6, 186.6], postEvery: 28,
+    points: [[89, 184], [107, 180], [125, 185], [145, 180], [165, 184], [181, 180], [177, 169], [171, 159], [155, 155], [141, 161], [133, 155], [131, 143], [133, 134], [151, 136],
+      [169, 132], [183, 131], [181, 126], [165, 127], [147, 125], [127, 128], [119, 136], [117, 145], [113, 155], [99, 160], [85, 155], [83, 165], [86, 176]],
+    roots: { from: 12, spacing: 23, count: 3, rise: 0.07 }, dips: [{ at: 62, len: 14, depth: 0.55 }, { at: 205, len: 12, depth: 0.45 }], hop: { at: 282, len: 2.6, r: 0.2 },
+  },
+  hump: { at: [149, 131], r: 36, rise: 3 }, // the rise the Run climbs over
+  pond: { at: [83, 123], rx: 8.5, rz: 6, depth: 1, water: 0.55 },
+  trees: 252, // in the whole wood
+  bushes: 163,
+  leadIn: [[127, 203.5], [120, 198.5], [110, 194.5], [100, 192], [95, 189], [95, 181], [95, 171]],
+  // Fallen trunks [x, z, yaw, length]: the seven the Run brought with it, then four in the bands north and south of it; the last lay across the boundary track at z 60 (#1187).
+  deadwood: [[113, 155, 0.4, 4.2], [139, 107, 2.2, 3.6], [165, 131, 1.3, 5], [79, 145, 2.8, 3.8], [177, 81, 0.1, 4.4], [105, 81, 1.5, 3.2], [73, 107, 0.7, 4.6],
+    [165, 204, 0.6, 4.4], [62, 202, 2.4, 3.8], [150, 66, 1.1, 4.8], [110, 56, 2.9, 3.6]],
+  oak: [80, 113], // the veteran oak, in the glade north of the pond (19 m from the nearest track)
+  logYard: [142, 235],
+  // The woodpile's scenery, as offsets from `logYard`'s anchor: a lean-to with an old stack under it along the south hedge beyond the working stack (which
+  // stands 9.8 to 13.2 m east of the anchor), and a chopping block by the rounds. The hedge's face is 10.9 m north of the anchor there, and its bushes reach about 1 m past it, so the lean-to stands 2 m off.
+  scenery: { leanTo: { x: 20.2, z: -7.6, yaw: 0, length: 4.6, depth: 2.3 }, block: { x: 5.8, z: -1.6 } },
+};
+
+/** The point `s` metres along a run of points from its first. */
+function pointOnRun(points, s) {
+  let left = s;
+  for (let i = 0; i + 1 < points.length; i++) {
+    const e = edgeBetween(points[i][0], points[i][1], points[i + 1][0], points[i + 1][1]);
+    if (left <= e.length || i + 2 === points.length) {
+      const p = pointAlong(e, left);
+      return [p.x, p.z];
+    }
+    left -= e.length;
+  }
+  return points[0];
+}
+
+/**
+ * Hollow Wood in game metres (#683): `woods` with its field's outline (`outline`, which `woods.js` reads trees, mud and the ground's weight from), the south
+ * side's line (`south`), the gate at its gateway, the lead-in bent from it to the Run, the Run, the Trail and what lies along them from `WOOD_PLAN`, and the
+ * woodpile's anchor beside the gate.
+ */
+export function woodsLayout(raw, P = WOOD_PLAN) {
+  const fields = clippedFields();
+  const runs = boundariesOf(fields);
+  const gateway = placeGateways(runs).find((g) => [g.a, g.b].sort().join('|') === 'wet|wood');
+  const south = runs[gateway.boundary].points;
+  const outlinePlan = fields.find((f) => f.name === 'wood').points;
+  const outline = movePoints(outlinePlan);
+  const b = polygonBounds(outline);
+  const gate = fromPlan(pointOnRun(south, gateway.at));
+  const west = placeGateways(runs).find((g) => [g.a, g.b].sort().join('|') === 'out|wood');
+  const back = fromPlan(pointOnRun(runs[west.boundary].points, west.at));
+  const spot = (p, rest) => ({ x: fromPlan(p.at)[0], z: fromPlan(p.at)[1], ...rest });
+  const anchor = { x: fromPlan(P.logYard)[0], z: fromPlan(P.logYard)[1], yaw: 0 };
+  const resolved = resolveLayout({ anchors: { logYard: anchor }, logYard: raw.logYard, scenery: at('logYard', P.scenery) });
+  return {
+    woods: {
+      name: P.name,
+      minX: b.minX, maxX: b.maxX, minZ: b.minZ, maxZ: b.maxZ, outline, south: [fromPlan(south[0]), fromPlan(south[south.length - 1])],
+      gate: { x: gate[0], z: gate[1], width: P.gateWidth, open: true },
+      circuit: { ...P.circuit, points: P.circuit.points.map(fromPlan) },
+      whoops: P.whoops, bogs: P.bogs, logs: P.logs,
+      backLane: { x: back[0], z: back[1], width: 2 * west.half },
+      leadIn: [gate, [gate[0], gate[1] - 12], ...P.leadIn.map(fromPlan)],
+      hump: spot(P.hump, { r: P.hump.r, rise: P.hump.rise }),
+      pond: spot(P.pond, { rx: P.pond.rx, rz: P.pond.rz, depth: P.pond.depth, water: P.pond.water }),
+      deadwood: P.deadwood.map(([x, z, yaw, len]) => [...fromPlan([x, z]), yaw, len]),
+      trail: { ...P.trail, points: P.trail.points.map(fromPlan), entrance: { x: fromPlan(P.trail.entrance)[0], z: fromPlan(P.trail.entrance)[1] } },
+      oak: { x: fromPlan(P.oak)[0], z: fromPlan(P.oak)[1], clear: 11 },
+      trees: P.trees,
+      bushes: P.bushes,
+    },
+    anchor,
+    logYard: { ...resolved.logYard, scenery: resolved.scenery },
+  };
+}
+
+/** The Old Pit on the new farm (#685), plan metres: where the dealt pit is centred, in the field's west of centre so the lane side has the entrance. */
+export const PIT_PLAN = { name: 'The Gravel Pit', centre: [805, 108], gateWidth: 4.8 };
+
+/**
+ * `layout.quarry`, game metres (#685): from `PIT_PLAN`, with the pit's field as its own shape (`outline`, with `minX` to `maxZ` its bounds),
+ * the pit centred about `PIT_PLAN.centre`, and its two gates (`gates`): the lane gate the haul road ends in, shut and solid, and the farm gate from the
+ * stone track, tied open, the way in. Each is `{ id, x, z, width, open, inward }` where `inward` is the unit vector from it into the field.
+ */
+export function quarryLayout(P = PIT_PLAN) {
+  const fields = clippedFields();
+  const runs = boundariesOf(fields);
+  const outline = movePoints(fields.find((f) => f.name === 'pit').points);
+  const b = polygonBounds(outline);
+  const gateways = placeGateways(runs);
+  const [mx, mz] = [(b.minX + b.maxX) / 2, (b.minZ + b.maxZ) / 2];
+  const gateOf = (id, extra) => {
+    const g = gateways.find((w) => w.id === id);
+    const run = movePoints(runs[g.boundary].points);
+    const [x, z] = movePoints([pointOnRun(runs[g.boundary].points, g.at)])[0];
+    // The stretch of the line the gate is on, and the normal to it that points into the field.
+    const edges = run.slice(1).map((q, i) => edgeBetween(run[i][0], run[i][1], q[0], q[1]));
+    const edge = edges.reduce((best, e) => {
+      const t = Math.max(0, Math.min(e.length, (x - e.x1) * e.dx + (z - e.z1) * e.dz));
+      const d = Math.hypot(x - (e.x1 + e.dx * t), z - (e.z1 + e.dz * t));
+      return d < best.d ? { e, d } : best;
+    }, { e: edges[0], d: Infinity }).e;
+    const turn = (mx - x) * -edge.dz + (mz - z) * edge.dx >= 0 ? 1 : -1;
+    return { id, x, z, width: P.gateWidth, inward: [-edge.dz * turn, edge.dx * turn], ...extra };
+  };
+  const centre = fromPlan(P.centre);
+  const lane = gateOf('pitlane', { open: false, haul: true });
+  return {
+    quarry: {
+      name: P.name, minX: b.minX, maxX: b.maxX, minZ: b.minZ, maxZ: b.maxZ, outline, centre: { x: centre[0], z: centre[1] },
+      gates: [lane, gateOf('quarry', { open: true })],
+    },
+    anchor: { x: centre[0], z: centre[1], yaw: 0 },
+    budgetSpots: { pitGate: { x: lane.x + lane.inward[0] * 8, z: lane.z + lane.inward[1] * 8 } }, // just inside the shut lane gate, looking out at it and in at the pit (#685)
+  };
+}
+
+/**
+ * The hill side on the new farm (#684), plan metres: the green lane, the stream and the ford, Hill Pasture with its banks, climb, fence, hut and flask
+ * rock, the Sheep Field and the Wet Meadow. The shapes are the first farm's (read by world/hill.js), set on the plan's fields.
+ * `lane` is the lane's middle line (the lane field is its hedges' width either side: `CORNERS_PLAN` pe less p1) from the head at Home Ground's
+ * edge to `toZ`, just short of the stream at `stream.z`. `banks` are the first farm's six carried out from the stream, 3.3 times as far, to about 175 m deep, where
+ * the plan's map draws them (Jamie, 16 November 2026): each bank keeps its rise and width, so each is still 38 degrees at its steepest, and the
+ * treads between them lengthen. `gentle` is the easy way up at the east end by Brook Meadow, which the climb takes. `fence` runs north to south
+ * from the stream to the south hedge, its gap 22 m wide from the stream's edge, the whole of the foot, where quads cross it on the way to the climb. `wood` is the copse in the
+ * pasture's north-west, thicker than the first farm's (`trees`, `bushes`). The meadow's pond is at the plan's (112, 292) with its way in from the gateway
+ * at (197, 296); its oaks stand round it as they did, by their offsets from it. The sheep field is walled all round, the lane's side included (the lane has a hedge on Far Field's side and the wall on the other, #674's review). Its cross wall runs near the top at z 468,
+ * its gap mid-field, and its banks fall in two terraces; `thorns` are in clumps clear of the wall, the gateways and the barn's spot.
+ */
+export const HILL_PLAN = {
+  lane: { x: 199.6, top: 440, toZ: 564, halfWidth: 2.1, sink: 1, hedgeOff: 4.6, hedgeHeight: 3.3, gateWidth: 4.2 }, // `gateWidth` the open gate at its head
+  gates: [{ side: -1, z: 500, width: 4.8 }, { side: 1, z: 500, width: 4.8 }],
+  stream: { z: 570, wander: 2.5, halfWidth: 1.6, depth: 0.75, water: 0.32, ford: { halfWidth: 3.4, depth: 0.42, reach: 6 } },
+  valley: 2.5,
+  foot: 7, // metres past the stream's far edge: the bottom of the pasture, where the girls stop driving
+  paddocks: { ramp: 10 }, // how far up from the pasture the meadow's and the sheep field's ground ramps to its own
+  // The pasture's banks up to the hill's top, `at` metres from its foot: the first farm's six, spread 3.3 times as far over the bigger hill.
+  banks: [{ at: 20, rise: 1.2, width: 9 }, { at: 53, rise: 5, width: 11 }, { at: 83, rise: 1.5, width: 8 }, { at: 116, rise: 5.5, width: 12 }, { at: 145, rise: 2, width: 8 }, { at: 168, rise: 3, width: 9 }],
+  hut: { yaw: 3.141593, length: 4, width: 2.2, floor: 0.56, level: 2.5, fade: 5, clear: 8 }, // the shepherd's hut's size and the ground levelled for it; it stands at its landmark
+  slowWander: 4,
+  gentle: { fromX: 300, toX: 380, factor: 2.4 },
+  wood: { minX: 52, maxX: 100, minZ: 610, maxZ: 690, trees: 85, bushes: 150 },
+  crown: { rise: 3.5, r: 55 }, // a swell under the hut, so its roof shows over the last bank from the ford (the plan's landform alone hides it by 2 m)
+  hedgeOaks: [[190, 841, 1.4], [290, 836.5, 1.3], [375, 836, 1.5], [419, 650, 1.5], [419, 790, 1.2]],
+  fence: { from: [232, 574], to: [232, 848], gap: { at: 14, half: 11 } },
+  viewpoint: { at: [262, 814], yaw: Math.PI, height: 0.45 },
+  climb: { points: [[372, 598], [380, 660], [368, 715], [352, 772]], gateHalf: 4.5 },
+  meadow: {
+    pond: { at: [112, 292], rx: 11, rz: 8, depth: 1.1, water: 0.6 },
+    track: [[193, 296], [176, 295.4], [160, 294.6], [144, 293.6], [126, 292.6]],
+    trees: [[-8, 6], [4, 10], [11, 4], [9, -9], [-2, -10], [-11, -12]], // offsets from the pond, the first farm's but for the west bank's, where the veteran oak stands (#881)
+  },
+  sheep: {
+    terraces: { banks: [491, 527], width: 7, ease: 10, stand: [330, 478] },
+    wall: { z: 468, to: 414, gap: { at: 330, half: 2.6 }, height: 1 },
+    thorns: [[222, 512], [231, 540], [258, 498], [266, 553], [290, 486], [312, 530], [336, 548], [348, 500], [362, 525], [384, 492], [396, 538], [240, 478], [318, 478], [404, 512]],
+  },
+};
+
+/**
+ * The river and the brook on the new farm (#565), plan metres: the hill's stream widens at (420, 572) into the river through Brook Meadow, full width
+ * to about x 650, and narrows back to the brook, which runs east under the lane's bridge (#688) and past the north of the village street to a spring by the A-road. The land falls east, so
+ * the water runs with it. `points` are the brook's waypoints after the stream's end; `river` is world/brook.js's (`fromX`, `rampIn`, `toX`,
+ * `rampOut`, `halfWidth`, `bends`, `vary`, `drinks`: [x, side]); `crossing` is the raised bed (its x a plan x); `bridge` is where the farm
+ * bridge (#689) goes over the river, `willows` are [x, side, metres out from the bank] and `crackWillow` the big one by the bridge.
+ */
+export const RIVER_PLAN = {
+  points: [[535, 586], [650, 600], [694, 621], [751, 636], [815, 645], [885, 644], [905, 653], [925, 660], [960, 668], [1000, 674], [1050, 674], [1100, 670], [1150, 668], [1200, 671], [1250, 676]],
+  wander: 1.2,
+  source: 30, // it shallows out to a spring 30 m before its end, short of the A-road's verge (#688)
+  river: {
+    eastward: true, fromX: 420, rampIn: 40, toX: 710, rampOut: 60, halfWidth: 5.25, depth: 1.3, water: 0.95, deepFrom: 0.45, level: 9,
+    bends: { amp: 8, k: 0.068, phase: 0.6 }, vary: { amount: 0.25, k: 0.17, phase: 1 },
+    drinks: [[505, -1], [560, -1], [615, -1], [530, 1], [585, 1], [630, 1]],
+    worn: [[424, 544, 6], [420, 640, 5]], // [x, z, r] the trodden ground at the gateways from Hay Meadow and the stone track
+    // The banks from the bends (#999, world/brook.js): the water stands `freeboard` m under the field; `wall` m from the bed's edge to the field in a
+    // straight, `cut` on a bend's outside; the bar comes out of the water at `bar.from` of the half-width and runs `bar.reach` m on up to the field;
+    // a bend's banks start at `from` of its sine and are full by `full`; the crossing's landings run `landing` m back and a drinking place `drink`;
+    // `relief` m of hummocks on the banks; the brook past the meadow has its own `wall` as far as `brook.to`, the lane's verge.
+    banks: { freeboard: 0.8, wall: 1.6, cut: 0.9, bar: { from: 0.55, reach: 5.5 }, from: 0.25, full: 0.7, landing: 7, drink: 4.5, relief: 0.14, brook: { wall: 1.3, to: 899 } },
+    // The pools and riffles (#1000, world/brook.js): from `from` the surface steps, let down `lead.depth` m over the `lead.reach` m above it so the bank
+    // above the crossing stays 0.3 m clear, until it meets the steady fall again (by `to`). The crossing is the first riffle, `crossing` m long about its
+    // middle and `narrow` of its width narrower; `riffles` are the plan x's where each of the rest begins, `length` m long, the last where the river
+    // narrows into the brook, below which the surface falls `tail.share` as fast as the steady fall until it meets it (the land falls away south of it
+    // there, and its bank would stand only 0.06 m over the water). A pool's surface falls `third` as fast as the river's steady fall, and a riffle drops
+    // it back to `below` m under that, by `drop` m; the water stands `water.head` deep at a pool's head and `water.foot` at its foot, `water.riffle` over
+    // a riffle, which has a gravel bar out of the water from `bar.from` of the half-width (`bar.bend` on a bend, where the bend's own bar is already out
+    // there) and `bar.reach` m on up the bank, running `bar.tail` m past its foot. The land falls 7.2% from the crossing for 100 m and 1.5% for
+    // the 70 m below it, so on the steep reach a riffle comes every 7 to 12 m (0.5 m is the most a riffle drops, and with 12 m pools it couldn't keep
+    // up with the land there) and on the flat the pools are long. Where they go was walked out from the ground: a riffle wherever the pool's surface had
+    // climbed back to the steady fall, its pool 4 m and more from riffle to riffle.
+    steps: {
+      from: 450, to: 760, crossing: 3, length: 2, third: 1 / 3, below: 0.3, drop: [0.3, 0.5], narrow: 0.1, lead: { reach: 15, depth: 0.25 }, tail: { share: 0.8 },
+      riffles: [487.5, 495.5, 502.5, 510.75, 517.75, 526, 534, 543, 554.5, 563, 570, 577, 589, 648, 665],
+      water: { head: 0.95, foot: 1.4, riffle: 0.38 }, bar: { from: 0.35, bend: 0.15, reach: 4, tail: 0.5 },
+    },
+  },
+  crossing: { x: 475, half: 4.5, ramp: 3, water: 0.2, posts: 4 },
+  // The ford where the grass boundary track crosses the brook in Low Ley (#1060), down the farm's east side at plan x 871 (the outline's 885 drawn in 14 m,
+  // farmTracks.js): the bed raised level `half` m either side of the track's middle with a `ramp` m ramp down at each end until `water` m stand over it,
+  // and each bank cut down to a worn landing `landing` m back from the water (world/brook.js `ford`).
+  ford: { x: 871, half: 3, ramp: 1.5, water: 0.2, landing: 4 }, // as shallow as the crossing: the brook never runs shallower than that (tests/riverMove.test.js)
+  bridge: [420, 572],
+  crackWillow: [431, 563],
+  willows: [
+    [447, -1, 3.5], [452, -1, 6.5], [466, 1, 4], [497, 1, 5], [503, 1, 8.5], [521, -1, 4.5], [549, 1, 4], [556, 1, 7.5],
+    [572, -1, 5], [578, -1, 8], [601, 1, 4.5], [606, 1, 8], [624, -1, 4], [628, -1, 7],
+  ],
+};
+
+const boundsRect = (pts) => {
+  const b = polygonBounds(pts);
+  return { minX: b.minX, maxX: b.maxX, minZ: b.minZ, maxZ: b.maxZ };
+};
+
+/** The brook, the river and its meadow for `layout.hill` on the new farm, game metres (#565): `meadow` is Brook Meadow's own outline. */
+export function riverLayout(hill, meadow, P = RIVER_PLAN) {
+  const R = P.river;
+  const [crossX] = fromPlan([P.crossing.x, 0]);
+  const gateXs = [meadow.minX, meadow.maxX, fromPlan([885, 0])[0]]; // the farm's east boundary, along the lane
+  return {
+    brook: { points: P.points.map(fromPlan), wander: P.wander, source: P.source, bridge: true, ford: { ...P.ford, x: fromPlan([P.ford.x, 0])[0] } },
+    river: {
+      ...R, fromX: fromPlan([R.fromX, 0])[0], toX: fromPlan([R.toX, 0])[0], drinks: R.drinks.map(([x, side]) => [fromPlan([x, 0])[0], side]), worn: R.worn.map(([x, z, r]) => [...fromPlan([x, z]), r]),
+      crossing: { ...P.crossing, x: crossX }, bridge: { x: fromPlan(P.bridge)[0], z: fromPlan(P.bridge)[1] },
+      banks: { ...R.banks, brook: { ...R.banks.brook, to: fromPlan([R.banks.brook.to, 0])[0] } },
+      steps: { ...R.steps, from: fromPlan([R.steps.from, 0])[0], to: fromPlan([R.steps.to, 0])[0], riffles: R.steps.riffles.map((x) => fromPlan([x, 0])[0]) },
+    },
+    riverside: {
+      ...meadow, gates: gateXs, trees: [],
+      willows: P.willows.map(([x, side, off]) => [fromPlan([x, 0])[0], side, off]), crackWillow: fromPlan(P.crackWillow),
+    },
+  };
+}
+
+/**
+ * `layout.hill`, game metres (#684): from `HILL_PLAN`, with the places in it and each field's own outline for the pasture, the sheep
+ * field and the meadow. The river, the brook and Brook Meadow are put on at the end (`riverLayout`, #565).
+ */
+export function hillLayout(P = HILL_PLAN) {
+  const fields = Object.fromEntries(clippedFields().map((f) => [f.name, movePoints(f.points)]));
+  const pt = (p) => fromPlan(p);
+  const here = (name) => ({ ...boundsRect(fields[name]), points: fields[name] });
+  const [lx] = pt([P.lane.x, 0]);
+  const [, top] = pt([0, P.lane.top]);
+  const [, toZ] = pt([0, P.lane.toZ]);
+  const [, streamZ] = pt([0, P.stream.z]);
+  const [, wallZ] = pt([0, P.sheep.wall.z]);
+  const pond = pt(P.meadow.pond.at);
+  const climbStand = pt(P.sheep.terraces.stand);
+  const [fx0, fz0] = pt(P.fence.from);
+  const [fx1, fz1] = pt(P.fence.to);
+  const hill = {
+    foot: P.foot,
+    lane: { x: lx, top, toZ, halfWidth: P.lane.halfWidth, sink: P.lane.sink, hedgeOff: P.lane.hedgeOff, hedgeHeight: P.lane.hedgeHeight },
+    pasture: here('hill'),
+    stream: { ...P.stream, z: streamZ, west: { x: fromPlan(BACK_LANE_PLAN.ford.at)[0], minX: fromPlan([BACK_LANE_PLAN.ford.west, 0])[0], halfRoad: BACK_LANE_PLAN.halfWidth } },
+    valley: P.valley,
+    slowWander: P.slowWander,
+    banks: P.banks.map((b) => ({ ...b })),
+    gentle: { fromX: pt([P.gentle.fromX, 0])[0], toX: pt([P.gentle.toX, 0])[0], factor: P.gentle.factor },
+    wood: { minX: pt([P.wood.minX, 0])[0], maxX: pt([P.wood.maxX, 0])[0], minZ: pt([0, P.wood.minZ])[1], maxZ: pt([0, P.wood.maxZ])[1], trees: P.wood.trees, bushes: P.wood.bushes },
+    crown: { x: pt(FIELD_LANDMARKS_PLAN.find((l) => l.kind === 'hut').at)[0], z: pt(FIELD_LANDMARKS_PLAN.find((l) => l.kind === 'hut').at)[1], ...P.crown },
+    hedgeOaks: P.hedgeOaks.map(([x, z, s]) => [...pt([x, z]), s]),
+    gates: P.gates.map((g) => ({ ...g, z: pt([0, g.z])[1] })),
     paddocks: {
-      ramp: 10,
+      ramp: P.paddocks.ramp,
       west: {
-        minX: -96,
-        gate: { z: 104, width: 4.8 },
-        pond: { x: -66, z: 110, rx: 11, rz: 8, depth: 1.1, water: 0.6 },
-        track: [[-38, 104], [-45, 106], [-52, 106.5]],
-        trees: [[-76, 107], [-74, 116], [-62, 120], [-55, 114], [-57, 101], [-68, 100], [-77, 98]],
+        rect: here('wet'),
+        pond: { ...P.meadow.pond, x: pond[0], z: pond[1], at: undefined },
+        track: P.meadow.track.map(pt),
+        trees: P.meadow.trees.map(([dx, dz]) => [pond[0] + dx, pond[1] + dz]),
       },
       east: {
-        maxX: 34,
-        gate: { z: 112, width: 4.8 },
-        terraces: { banks: [102, 118], width: 7, ease: 10, stand: { x: 4, z: 96 } }, // `stand`: its top tread, looking down the banks (the console's `tp terraces`)
-        wall: { z: 92, from: -25.4, to: 34, height: 1, gap: { at: -4, half: 2.6 } },
-        thorns: [[-8, 118], [-6, 120], [14, 96], [17, 94], [28, 108], [-14, 98], [30, 86]],
+        rect: here('sheep'),
+        terraces: { banks: P.sheep.terraces.banks.map((z) => pt([0, z])[1]), width: P.sheep.terraces.width, ease: P.sheep.terraces.ease, stand: { x: climbStand[0], z: climbStand[1] } },
+        wall: { z: wallZ, from: lx + P.lane.hedgeOff, to: pt([P.sheep.wall.to, 0])[0], height: P.sheep.wall.height, gap: { at: pt([P.sheep.wall.gap.at, 0])[0], half: P.sheep.wall.gap.half } },
+        thorns: P.sheep.thorns.map(pt),
       },
     },
-    // The electric fence across the pasture (world/electricFence.js): along x at `z` from `fromX` to `toX` (the energiser stands on the east hedge),
-    // two strands of tape, with a gap `half` m either side of `gap.at` where the climb's line goes through.
-    fence: { z: 176, fromX: -66, toX: 33.4, gap: { at: 14, half: 3.5 } },
-    foot: 7, // metres past the stream's far edge: the bottom of the pasture, where the girls stop driving
-    // The flat rock at the top of the pasture, on the level ground by the far hedge, looking back north over the farm (npc/flask.js): a girl sits on it
-    // (yaw is the way she faces, `height` how high the top is) and the flask and mugs go on the ground beside it.
-    viewpoint: { x: -22, z: 198.5, yaw: Math.PI, height: 0.45 },
-    // The shepherd's hut on the flat top of the pasture, west of the flask rock (world/hut.js, hutBuild.js): a wheeled hut `length` by `width` m on iron
-    // wheels with its floor `floor` m off the ground, the door end (local +z) facing `yaw`'s way, north over the farm. The ground is levelled
-    // for `level` m beyond its walls and eased back over `fade` m more; bracken, gorse and sheep keep `clear` m off it.
-    hut: at('hut', { x: 0, z: 0, yaw: Math.PI, length: 4, width: 2.2, floor: 0.56, level: 2.5, fade: 5, clear: 8 }),
-    // The hill climb (npc/hillClimb.js): cones mark a gate at each of `points` ([x, z]: the start just past the stream, two on the way up, the
-    // finish near the top), each `gateHalf` m either side of the point and across the way to the next (cones stand just outside). The line between them is yours; the points
-    // run up the gentler ground in the east of the pasture, where the banks spread out, so the girls can drive it too.
-    climb: { points: [[8, 152], [16, 168], [12, 182], [-2, 196]], gateHalf: 4.5 },
+    fence: { from: [fx0, fz0], to: [fx1, fz1], gap: P.fence.gap },
+    viewpoint: { x: pt(P.viewpoint.at)[0], z: pt(P.viewpoint.at)[1], yaw: P.viewpoint.yaw, height: P.viewpoint.height },
+    hut: { ...P.hut, x: pt(FIELD_LANDMARKS_PLAN.find((l) => l.kind === 'hut').at)[0], z: pt(FIELD_LANDMARKS_PLAN.find((l) => l.kind === 'hut').at)[1] },
+    climb: { points: P.climb.points.map(pt), gateHalf: P.climb.gateHalf },
+  };
+  Object.assign(hill, riverLayout(hill, here('brook')));
+  delete hill.paddocks.west.pond.at;
+  return hill;
+}
+
+/**
+ * Nether Thornby (#688), plan metres: across the lane, its street leaving the lane's east edge at a junction (the brook passes under the lane's bridge 60 m
+ * north of it) and running east, past the pub, the green, the shop and the cottages, to the stub of it at the A-road (`STREET_STUB_PLAN`). Every building
+ * is centred on its footprint on the plan's map (docs/farm-plan.svg) at the size it was built at, and faces the street: yaw 0 on the north side (its front
+ * to the south), Math.PI on the south. The garage is on the lane itself, its forecourt south of it with a mouth onto the lane. The church's plot, the hall
+ * and the playing field are left clear (`clear`, #715, #716). Everything is an offset from `anchor`, so the village moves as one (layoutAnchors.js).
+ */
+export const VILLAGE_PLAN = {
+  anchor: [1000, 710],
+  limit: 20,
+  pavement: 1.7,
+  street: [[907, 720], [930.5, 720.8], [955, 720.9], [982.6, 720.2], [1013, 719.3], [1047.5, 718.2], [1086, 717.3], [1129, 716.5], [1177.6, 716.3], [1232, 717]],
+  area: [906, 586, 1234, 812], // [minX, minZ, maxX, maxZ]: the street, the garage and its forecourt, the church's plot's front and the playing field
+  pub: {
+    name: 'The Plough & Harrow', at: [981, 698], halfX: 8.5, halfZ: 5.5, wallHeight: 5.6, ridge: 8.8, door: [981, 704.2],
+    carPark: { rect: [932, 690, 964, 712], entry: [942, 951] }, stop: [948, 701], benches: [[974, 710], [988, 709.2]],
   },
-  // The wood through the north gate (world/woods.js): a hedged block of woodland the grass field's width, from its north hedge to `minZ`. Its
-  // east side (`maxX`) is a hedge for now, but it lines up with the barley field's north hedge, so it can grow east along the stubble fields later.
-  // The `gate` is in the grass field's north hedge, tied open like the south one. `circuit` is the Hollow Run, a narrow twisting loop
-  // (`points`, closed, `halfWidth` m either side, bed `depth` m) joined to the gate by `leadIn`. `hump` swells the ground between its rows
-  // (`r` m across, `rise` m high). `whoops` are `count` small humps `spacing` m apart from `from` m round the loop (`rise` m high, `r` m
-  // across, flat to the track's width). `bogs` and `logs` sit `at` metres round the loop; a log lies across the track from `side` (-1 or 1)
-  // with `len` m of it over the track, a chicane. `deadwood` are fallen branches off the track as [x, z, yaw, length]. The pond is the south
-  // one's again (an ellipse `rx` by `rz` m, `depth` cut with `water` standing). `trees` is the count of oaks and `bushes` the hazel and holly.
-  // `trail` is the Fern Trail, a single-track loop for the two-wheelers that winds between the Hollow Run's rows (`points`, closed, `halfWidth` m
-  // either side, bed `depth` m), starting just off the lead-in at `entrance` (the way-marking sign). Four places it crosses the circuit. `roots`
-  // are clusters of `count` roots across it every `spacing` m from `from` m round (`rise` m high); `dips` hollow it `depth` m for `len` m at `at`
-  // metres round; `hop` is the one log lying right across it at `at` metres (`r` m thick, `len` m long, a bump a bike can hop and a quad rolls
-  // over); `postEvery` m apart stand way-marker posts beside it.
-  woods: {
-    name: 'Hollow Wood',
-    minX: -80, maxX: 80, minZ: -200, maxZ: -80,
-    gate: { x: -30, width: 4.2, open: true },
-    circuit: {
-      name: 'The Hollow Run',
-      points: [
-        [-30, -102], [0, -99], [28, -103], [54, -100], [70, -112], [66, -127], [48, -131], [26, -130], [2, -126], [-16, -131], [-24, -145],
-        [-12, -155], [8, -152], [36, -155], [60, -153], [74, -164], [66, -178], [44, -181], [18, -178], [-8, -184], [-34, -177], [-58, -183],
-        [-72, -168], [-62, -148], [-68, -128], [-56, -112], [-44, -104],
-      ],
-      halfWidth: 1.7,
-      depth: 0.1,
-    },
-    leadIn: [[-30, -80], [-30, -92], [-30, -102]],
-    hump: { x: 24, z: -142, r: 36, rise: 3 },
-    whoops: { from: 34, count: 4, spacing: 11, rise: 0.5, r: 4 },
-    bogs: [{ at: 455, radius: 3.6 }, { at: 560, radius: 3.4 }],
-    logs: [{ at: 152, side: 1, len: 2.2 }, { at: 166, side: -1, len: 2.2 }, { at: 262, side: -1, len: 2.2 }, { at: 276, side: 1, len: 2.2 }, { at: 400, side: 1, len: 2.2 }],
-    deadwood: [[-12, -118, 0.4, 4.2], [14, -166, 2.2, 3.6], [40, -142, 1.3, 5], [-46, -128, 2.8, 3.8], [52, -192, 0.1, 4.4], [-20, -192, 1.5, 3.2], [-52, -166, 0.7, 4.6]],
-    pond: { x: -42, z: -150, rx: 8.5, rz: 6, depth: 1, water: 0.55 },
-    trail: {
-      name: 'The Fern Trail',
-      points: [
-        [-36, -89], [-18, -93], [0, -88], [20, -93], [40, -89], [56, -93], [52, -104], [46, -114], [30, -118], [16, -112], [8, -118], [6, -130], [8, -139],
-        [26, -137], [44, -141], [58, -142], [56, -147], [40, -146], [22, -148], [2, -145], [-6, -137], [-8, -128], [-12, -118], [-26, -113], [-40, -118],
-        [-42, -108], [-39, -97],
-      ],
-      halfWidth: 1,
-      depth: 0.06,
-      entrance: { x: -33.4, z: -86.4 },
-      roots: { from: 12, spacing: 23, count: 3, rise: 0.07 },
-      dips: [{ at: 62, len: 14, depth: 0.55 }, { at: 205, len: 12, depth: 0.45 }],
-      hop: { at: 282, len: 2.6, r: 0.2 },
-      postEvery: 28,
-    },
-    trees: 170,
-    bushes: 110,
+  shop: { name: "Pargeter's Stores", sub: 'Post Office', at: [987, 732], halfX: 5.5, halfZ: 4.5, wallHeight: 5.3, ridge: 7.8, door: [983.6, 727.2] },
+  garage: {
+    name: 'Hollis Motors', at: [943, 592.5], halfX: 8, halfZ: 4.2, wallHeight: 4.4, ridge: 5.6,
+    pumps: [[922, 606], [930, 606], [938, 606]], forecourt: [907.4, 596.7, 953, 612], board: [910.6, 610.6],
   },
-  // The gravel pit (world/quarry.js): a hedged field north of the barley field, the wood's east neighbour, through a gate in the barley field's
-  // north hedge (`gate`: x along it, `width`, tied `open`). The pit's own shape is dealt from the farm's seed (`pit`, `dealPit`); without one
-  // the same fixed deal is used.
-  quarry: at('pit', {
-    name: 'The Gravel Pit',
-    minX: -60, maxX: 60, minZ: -60, maxZ: 60,
-    gate: { x: 10, z: 60, width: 4.8, open: true },
-  }),
-  // Named places in the open that no feature stands at (npc/spotNames.js): where a stranded girl says she is when she is nearest one.
-  namedSpots: { lane: { x: -30, z: 112 }, hill: { x: 8, z: 172 }, wood: { x: -30, z: -120 }, road: { x: 130, z: 2 } },
+  // `design` is the house's shape (villageHouses.js: 'cottage' the plain pair of storeys, 'thatched', 'gabled' a larger house with a cross-gable, 'bungalow', 'terrace' three
+  // houses in a row); the others of the issue's "different designs" (#543) are on the lane's approach. n7 and the bench at the far end fill the bare end opposite the pub.
+  cottages: [
+    { id: 'n1', at: [1057, 698.5], yaw: 0, halfX: 4, halfZ: 3.2, wallHeight: 4.6, ridge: 7, wall: 'render', paint: '#d8cfae', door: '#7a2a22' },
+    { id: 'n2', at: [1083, 698.5], yaw: 0, design: 'thatched', halfX: 4.2, halfZ: 3.5, wallHeight: 3.9, ridge: 7.1, wall: 'stone', door: '#2d4a3a' },
+    { id: 'n3', at: [1109, 698.5], yaw: 0, design: 'gabled', halfX: 5.2, halfZ: 3.6, wallHeight: 5, ridge: 7.8, wall: 'brick', door: '#23406b' },
+    { id: 'n4', at: [1137, 698.5], yaw: 0, halfX: 3.6, halfZ: 3.2, wallHeight: 4.4, ridge: 6.7, wall: 'render', paint: '#cfd8c4', door: '#8a5a2b' },
+    { id: 'n5', at: [1165, 698.5], yaw: 0, design: 'bungalow', halfX: 6, halfZ: 4, wallHeight: 2.7, ridge: 4.7, wall: 'render', paint: '#e4dcc4', door: '#6b2f4a' },
+    { id: 'n6', at: [1197, 698.5], yaw: 0, design: 'terrace', halfX: 10.5, halfZ: 3.2, wallHeight: 4.6, ridge: 7, wall: 'brick', door: '#2d4a3a', doors: ['#2d4a3a', '#7a2a22', '#23406b'] },
+    { id: 'n7', at: [1221, 698.5], yaw: 0, halfX: 4, halfZ: 3.2, wallHeight: 4.6, ridge: 7, wall: 'render', paint: '#cfd8c4', door: '#8a5a2b' },
+    { id: 's1', at: [1041, 730.5], yaw: Math.PI, halfX: 4, halfZ: 3.2, wallHeight: 4.6, ridge: 7, wall: 'brick', door: '#23406b' },
+    { id: 's2', at: [1069, 730.5], yaw: Math.PI, design: 'bungalow', halfX: 6, halfZ: 4, wallHeight: 2.7, ridge: 4.7, wall: 'render', paint: '#cfd8c4', door: '#8a5a2b' },
+    { id: 's3', at: [1097, 730.5], yaw: Math.PI, design: 'thatched', halfX: 4.2, halfZ: 3.5, wallHeight: 3.9, ridge: 7.1, wall: 'stone', door: '#6b2f4a' },
+    { id: 's4', at: [1127, 730.5], yaw: Math.PI, design: 'gabled', halfX: 5.2, halfZ: 3.6, wallHeight: 5, ridge: 7.8, wall: 'render', paint: '#d8cfae', door: '#7a2a22' },
+    { id: 's5', at: [1160, 730.5], yaw: Math.PI, design: 'terrace', halfX: 10.5, halfZ: 3.2, wallHeight: 4.6, ridge: 7, wall: 'brick', door: '#2d4a3a', doors: ['#8a5a2b', '#2d4a3a', '#6b2f4a'] },
+  ],
+  green: { at: [1022, 699], r: 9 }, // the plan's green is 12 m across the middle of it: its oak, a bench and the war memorial's place (#716) stand on it
+  trees: [{ at: [1022, 697], scale: 0.8 }, { at: [1070, 697], scale: 0.5 }, { at: [1151, 697], scale: 0.5 }],
+  sign: [917, 714], // "Nether Thornby", at the junction on the street's north side
+  phone: [1002, 725.6],
+  busStop: [972, 725.6],
+  farBench: [1208, 713.4], // a bench at the street's far end, on the north verge, looking over the street (#543)
+  /**
+   * The lane's approach (#819): the village builds up as you drive in. 30 mph discs and a village sign on the lane at z 486 (from the north) and z 800 (from the south) and on the street
+   * at x 1262 (from the A-road), each post's back the national limit for the traffic leaving; three houses facing the lane across their front gardens, and a small farm, a stone
+   * house and a barn round a walled yard with its gateway on a track from the lane. A sign's `yaw` is where its front looks (0 south, Math.PI north, Math.PI / 2 east). The
+   * lane's east verge is x 909.2 and its west x 900.8; the street's verges are 5.3 m either side of its middle. A house's `plot` is the stretch of the lane (plan z) its
+   * front garden's hedge keeps inside (#1084): l3's ends at the face of the neighbour's z 560 hedge.
+   */
+  approach: {
+    limit: 30,
+    houses: [
+      { id: 'l1', at: [927, 500], yaw: -Math.PI / 2, design: 'gabled', halfX: 5.5, halfZ: 4.2, wallHeight: 5, ridge: 7.8, wall: 'brick', door: '#7a2a22', plot: [488, 514.3] },
+      { id: 'l2', at: [927, 526], yaw: -Math.PI / 2, design: 'thatched', halfX: 4.4, halfZ: 3.6, wallHeight: 4, ridge: 7.2, wall: 'stone', door: '#2d4a3a', plot: [514.3, 540] },
+      { id: 'l3', at: [927, 552], yaw: -Math.PI / 2, design: 'bungalow', halfX: 6, halfZ: 4.2, wallHeight: 2.7, ridge: 4.7, wall: 'render', paint: '#d8cfae', door: '#23406b', plot: [540, 559.2] },
+    ],
+    farm: {
+      yard: [932, 442, 982, 478], wall: 0.5, wallHeight: 1.4,
+      gateway: { z: 459.5, width: 4.5 }, // in the west wall
+      track: { from: [905, 459.5], halfWidth: 2 },
+      house: { id: 'fh', name: 'the farmhouse', at: [955, 450.2], yaw: 0, design: 'farmhouse', halfX: 6.5, halfZ: 4.2, wallHeight: 5, ridge: 7.6, wall: 'stone', door: '#2d4a3a' },
+      barn: { id: 'fb', name: 'the barn', at: [957, 470.5], yaw: Math.PI, design: 'barn', halfX: 13, halfZ: 5, wallHeight: 4.4, ridge: 7.2, wall: 'stone', door: '#5a4a32' },
+    },
+    signs: [
+      { kind: 'limit', at: [909.2, 486], yaw: Math.PI }, { kind: 'limit', at: [900.8, 486], yaw: Math.PI }, { kind: 'village', at: [909.2, 481], yaw: Math.PI },
+      { kind: 'limit', at: [900.8, 800], yaw: 0 }, { kind: 'limit', at: [909.2, 800], yaw: 0 }, { kind: 'village', at: [900.8, 805], yaw: 0 },
+      { kind: 'limit', at: [1262, 711.7], yaw: Math.PI / 2 }, { kind: 'limit', at: [1262, 723.3], yaw: Math.PI / 2 }, { kind: 'village', at: [1267, 723.3], yaw: Math.PI / 2 },
+    ],
+  },
+  // Left clear (the church's plot, the hall and the playing field): plan rectangles [minX, minZ, maxX, maxZ].
+  clear: { church: [1228, 740, 1280, 788], hall: [1180, 727, 1200, 738], field: [1036, 756, 1152, 810] },
+  gardenDepth: 6,
+};
+
+/** Nether Thornby on the new farm, game metres (#688): `layout.village` as the village's code reads it, and the anchor it is placed from. */
+export function villageLayout(P = VILLAGE_PLAN) {
+  const [ax, az] = fromPlan(P.anchor);
+  const rel = ([x, z]) => { const [gx, gz] = fromPlan([x, z]); return [gx - ax, gz - az]; };
+  const pt = (p) => { const [x, z] = rel(p); return { x, z }; };
+  const rect = ([x0, z0, x1, z1]) => { const [a, b] = rel([x0, z0]); const [c, d] = rel([x1, z1]); return { minX: a, maxX: c, minZ: b, maxZ: d }; };
+  const building = ({ at: p, door, ...b }) => ({ ...pt(p), ...b, ...(door ? { door: Array.isArray(door) ? pt(door) : door } : {}) });
+  const G = P.garage;
+  const cp = P.pub.carPark;
+  const [, ez0] = rel([0, cp.rect[3]]);
+  const local = {
+    name: 'Nether Thornby',
+    limit: P.limit,
+    road: { pavement: P.pavement },
+    area: rect(P.area),
+    pub: {
+      ...building(P.pub),
+      yaw: 0,
+      carPark: { ...rect(cp.rect), entry: { minX: rel([cp.entry[0], 0])[0], maxX: rel([cp.entry[1], 0])[0], minZ: ez0, maxZ: ez0 } },
+      stop: pt(P.pub.stop),
+      benches: P.pub.benches.map(pt),
+    },
+    shop: { ...building(P.shop), yaw: Math.PI },
+    garage: { ...building(G), yaw: 0, pumps: { spots: G.pumps.map((p) => [rel(p)[0], rel(p)[1]]) }, forecourt: rect(G.forecourt), board: pt(G.board) },
+    cottages: P.cottages.map(building),
+    farBench: pt(P.farBench),
+    approach: {
+      limit: P.approach.limit,
+      houses: P.approach.houses.map(({ plot, ...h }) => ({ ...building(h), ...(plot ? { plot: { minZ: rel([0, plot[0]])[1], maxZ: rel([0, plot[1]])[1] } } : {}) })),
+      farm: {
+        yard: rect(P.approach.farm.yard), wall: P.approach.farm.wall, wallHeight: P.approach.farm.wallHeight,
+        gateway: { ...pt([P.approach.farm.yard[0], P.approach.farm.gateway.z]), width: P.approach.farm.gateway.width },
+        house: building(P.approach.farm.house), barn: building(P.approach.farm.barn),
+      },
+      signs: P.approach.signs.map(({ at: p, ...sign }) => ({ ...pt(p), ...sign })),
+    },
+    green: { ...pt(P.green.at), r: P.green.r },
+    trees: P.trees.map(({ at: p, scale }) => ({ ...pt(p), scale })),
+    sign: pt(P.sign),
+    phone: pt(P.phone),
+    busStop: pt(P.busStop),
+    clear: Object.fromEntries(Object.entries(P.clear).map(([k, r]) => [k, rect(r)])),
+    gardenDepth: P.gardenDepth,
+    flat: false, // the ground is the land's own, not laid to a plane along the street (the street runs 325 m)
+  };
+  const { village } = resolveLayout({ anchors: { village: { x: ax, z: az, yaw: 0 } }, village: at('village', local) });
+  village.garage.pumps.xs = village.garage.pumps.spots.map(([x]) => x);
+  village.garage.pumps.z = village.garage.pumps.spots[0][1];
+  const street = {
+    id: 'street', name: 'the village street', surface: 'tarmac', halfWidth: 2.3, pavement: P.pavement, junction: { end: 'start', onto: 'lane' },
+    markings: { centre: 'dashed', edge: true, giveWay: true }, points: P.street.map(fromPlan), verge: 0, hedged: false, draw: 'mesh', lift: 0.075,
+  };
+  const F = P.approach.farm;
+  const track = {
+    id: 'farmTrack', name: 'the small farm\'s track', surface: 'tarmac', halfWidth: F.track.halfWidth, points: [fromPlan(F.track.from), fromPlan([F.yard[0], F.gateway.z])],
+    junction: { end: 'start', onto: 'lane' },
+  };
+  return { village, anchor: { x: ax, z: az, yaw: 0 }, street, track };
+}
+
+/** The Moor's two budget spots in game metres (#821): beside the trig pillar on the ridge, looking out over the whole common, and in the middle of the common among its heather. */
+export function moorBudgetSpots() {
+  const [rx, rz] = fromPlan([MOOR_FEATURES_PLAN.trig.at[0] + 6, MOOR_FEATURES_PLAN.trig.at[1]]);
+  const [mx, mz] = fromPlan([-190, 470]);
+  return { moorRidge: { x: rx, z: rz }, moorMiddle: { x: mx, z: mz } };
+}
+
+/**
+ * The moor gate (#713) in game metres: the point of the outline's wall nearest `RESERVED_PLAN.moorGate`, the way the wall runs there (`yaw`, the gate's length along it) and
+ * the width between its posts, which is the gateway's gap less the posts' own room, as the drive's bypass gate has it.
+ */
+export function moorGateLayout() {
+  const gw = GATEWAYS_PLAN.find((g) => g.id === 'moor');
+  const [px, pz] = RESERVED_PLAN.moorGate.at;
+  let best = null;
+  OUTLINE_PLAN.forEach((a, i) => {
+    const b = OUTLINE_PLAN[(i + 1) % OUTLINE_PLAN.length];
+    const dx = b[0] - a[0];
+    const dz = b[1] - a[1];
+    const t = Math.min(1, Math.max(0, ((px - a[0]) * dx + (pz - a[1]) * dz) / (dx * dx + dz * dz)));
+    const d = Math.hypot(px - (a[0] + dx * t), pz - (a[1] + dz * t));
+    if (!best || d < best.d) best = { d, at: [a[0] + dx * t, a[1] + dz * t], yaw: Math.atan2(dx, dz) };
+  });
+  const [x, z] = fromPlan(best.at);
+  return { x, z, yaw: best.yaw, width: 2 * gw.half - 0.7 };
+}
+
+/**
+ * The farm's tracks, bridge and headlands in game metres (#689): the two stone tracks and the grass boundary track as roads of the network (painted into
+ * the ground, so the weather lies on them), the farm bridge where the south track crosses the river's head, and each arable field's headland as `{ field, ring }`
+ * (the ring is the strip's inner edge, `width` m in from the field's own edge).
+ */
+export function tracksLayout(T = STONE_TRACKS_PLAN) {
+  const stone = (id, name, pts, worn = []) => ({
+    id, name, surface: 'stone', halfWidth: T.halfWidth, points: densify(pts, 25).map(fromPlan), markings: { centre: 'none' }, verge: T.verge, hedged: false, draw: 'ground',
+    worn: worn.map(([x, z, r]) => [...fromPlan([x, z]), r]), // [x, z, r] ground trodden bare: the banks at the farm bridge's two ends
+  });
+  const loop = boundaryTrackPoints(OUTLINE_PLAN);
+  const B = BOUNDARY_TRACK_PLAN;
+  const roads = [
+    stone('stoneNorth', 'the stone track north', T.north),
+    stone('stoneSouth', 'the stone track south', T.south, [[FARM_BRIDGE_PLAN.at[0], FARM_BRIDGE_PLAN.at[1] - FARM_BRIDGE_PLAN.length / 2 - 2.2, 3.2], [FARM_BRIDGE_PLAN.at[0], FARM_BRIDGE_PLAN.at[1] + FARM_BRIDGE_PLAN.length / 2 + 2.2, 3.2]]),
+    { id: 'boundaryTrack', name: 'the boundary track', surface: 'grass', halfWidth: B.halfWidth, points: [...loop, loop[0]].map(fromPlan), markings: { centre: 'none' }, verge: B.verge, hedged: false, draw: 'ground', loop: true },
+  ];
+  const [bx, bz] = fromPlan(FARM_BRIDGE_PLAN.at);
+  const headlands = clippedFields().filter((f) => f.kind === 'arable').map((f) => ({ field: f.name, ring: movePoints(headlandRing(f.points)) }));
+  return { roads, farmBridge: { x: bx, z: bz, length: FARM_BRIDGE_PLAN.length, width: FARM_BRIDGE_PLAN.width, yaw: FARM_BRIDGE_PLAN.yaw }, headlands: { width: HEADLAND_WIDTH, fields: headlands } };
+}
+
+/** The A-road junction's budget spot (#692): 14 m up the lane from where it meets the A-road, on the lane's centre line, looking at the junction's furniture and the road beyond. */
+function junctionSpot([a, b]) {
+  const t = 14 / Math.hypot(b[0] - a[0], b[1] - a[1]);
+  return { x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t };
+}
+
+/** The frame budget's spot at the river (#999): on the crossing's north landing, 6 m back from the water, from the crossing's one anchor (brook.js `crossing`). */
+function riverBudgetSpot(hill) {
+  const c = createBrook({ hill })?.crossing();
+  return c ? c.landing(-1, 6) : null;
+}
+
+/** The farm: every place's layout from its plan, and `SOURCE` resolved against the plan's anchors. */
+function buildLayout(raw) {
+  const [gx0, gz0] = fromPlan([GROUND_PLAN.minX, GROUND_PLAN.minZ]);
+  const [gx1, gz1] = fromPlan([GROUND_PLAN.maxX, GROUND_PLAN.maxZ]);
+  const arable = FIELDS_PLAN.filter((f) => f.kind === 'arable');
+  const [hx, hz] = fromPlan(NORTH_HOLLOW_PLAN.at);
+  const drive = driveLayout();
+  const neighbour = neighbourLayout();
+  const farmstead = farmsteadLayout(raw);
+  const wood = woodsLayout(raw);
+  const hill = hillLayout();
+  const pit = quarryLayout();
+  const village = villageLayout();
+  const tracks = tracksLayout();
+  const stubbleFields = Object.fromEntries(arable.map((f, i) => [f.name, { ...(i % 2 ? WHEAT : BARLEY) }]));
+  const fieldsLayout = newFields();
+  stubbleFields.north = { ...stubbleFields.north, hollow: { x: hx, z: hz, rx: NORTH_HOLLOW_PLAN.rx, rz: NORTH_HOLLOW_PLAN.rz, depth: NORTH_HOLLOW_PLAN.depth } };
+  const layout = {
+    ...farmstead, ground: { minX: gx0, maxX: gx1, minZ: gz0, maxZ: gz1 }, landform: landformPoints(), stubbleClumps: STUBBLE_CLUMPS, stubbleFields, ...fieldsLayout, ...fieldWorkPlaces(fieldsLayout.fields, createBrook({ hill })), jobFields: JOB_FIELDS,
+    stewardship: stewardshipLayout(), reserved: reservedLayout(),
+    upperThornby: { at: fromPlan(BACK_LANE_PLAN.upperThornby) },
+    junctions: JUNCTIONS_PLAN, turnRound: turnRoundLayout(), laneFittings: laneFittingsLayout(), aRoadFittings: { layBy: { ...A_ROAD_PLAN.layBy, z: A_ROAD_PLAN.layBy.z - PLAN_ORIGIN[1] } },
+    ...drive, roads: [...drive.roads, village.street, village.track, neighbour.track, backLaneLayout(), aRoadLayout(), streetStubLayout(), ...tracks.roads], farmBridge: tracks.farmBridge, headlands: tracks.headlands,
+    woods: wood.woods, logYard: wood.logYard, hill, village: village.village, quarry: pit.quarry, gate: { x: hill.lane.x, z: hill.lane.top, side: 'south', width: HILL_PLAN.lane.gateWidth, open: true },
+    anchors: { ...farmstead.anchors, village: village.anchor, neighbour: neighbour.anchor, logYard: wood.anchor, pit: pit.anchor, hut: { x: hill.hut.x, z: hill.hut.z, yaw: 0 } }, neighbourFarm: neighbour.neighbourFarm, neighbourLand: neighbourLandLayout(),
+    budgetSpots: { ...farmstead.budgetSpots, ...pit.budgetSpots, junction: junctionSpot(drive.roads.find((r) => r.id === 'lane').points), hairpins: (([x, z]) => ({ x, z }))(fromPlan(BACK_LANE_PLAN.budgetSpot)), backLaneNorth: (([x, z]) => ({ x, z }))(fromPlan(BACK_LANE_PLAN.farViewSpot)), neighbour: { x: neighbour.neighbourFarm.gateway.x + 3, z: neighbour.neighbourFarm.gateway.z }, ...moorBudgetSpots(), river: riverBudgetSpot(hill), laneApproach: (([x, z]) => ({ x, z }))(fromPlan([LANE_PLAN.x, 470])) }, // the neighbour's just inside her gateway (#569), the Moor's on its ridge and in its middle (#821), the river's crossing (#999), the lane by the small farm's track, the approach in full and the street 118 m off (#1087)
+    fieldLandmarks: fieldLandmarksLayout(), moor: { ...moorLayout(MOOR_FEATURES_PLAN, MOOR_PLAN, fromPlan), gate: moorGateLayout() },
+    landmarks: LANDMARKS_PLAN.map((l) => ({ ...l, at: fromPlan(l.at) })),
+    // The places a girl names where she is (npc/spotNames.js), where the new farm has them (#690): down the green lane, on the hill by the flask rock, just inside the wood's gate.
+    namedSpots: { lane: { x: hill.lane.x, z: hill.stream.z - 85 }, hill: { x: hill.viewpoint.x, z: hill.viewpoint.z }, wood: { x: wood.woods.gate.x, z: wood.woods.gate.z - 12 } },
+  };
+  return layout;
+}
+
+/**
+ * The pieces written from an anchor rather than in plan metres, and the settings the builders read beside them. `buildLayout` resolves them against
+ * the plan's anchors (`FARMSTEAD_PLAN`, `WOOD_PLAN.logYard`).
+ */
+const SOURCE = {
+  outerMargin: 290, // a coarser visual ring extends this far beyond the ground's edge for the horizon (world/terrain.js)
+  outerSize: 1000, // the size the distant trees scatter over
   hedgeThickness: 1.8,
   hedgeHeight: 2.4,
-
-  // Out in the east fields (world/outbuildings.js, outbuildingProps.js). The Dutch barn stands at the far end of the road, in the barley
-  // field's corner by the hardstanding: open along its front (+z, facing the hardstanding) and its west end, clad at the back and the east
-  // end, a curved tin roof on steel stanchions `bays` bays long, `eaves` m up to the eaves and `rise` m more to the top of the curve. Round
-  // bales are stacked `layers` high in the east bays, leaving the west bay (`openBays`) clear to park in. The stone field shed is in the
-  // barley field's far corner by the grass field, its doorway (`door`, `halfWidth` m either side of x) in its south wall. The muck heap
-  // is in the wheat field by its first gateway, a long heap `halfX` by `halfZ` and `height` high.
-  dutchBarn: { x: 186, z: -14, halfX: 7.5, halfZ: 4.5, bays: 3, eaves: 5.4, rise: 1.6, overhang: 0.4, openBays: 1, layers: 3 },
-  fieldShed: { x: 89, z: -73, halfX: 3.2, halfZ: 2.2, wall: 0.5, wallHeight: 2.3, ridge: 3.5, door: { halfWidth: 0.9, height: 1.9 } },
-  // The hay patch (world/haymaking.js): a rectangle of long grass in the grass field's south-east corner, past the Home Loop's far side, level and dry, that the hay job mows, bales and clears.
-  hayMeadow: { minX: 44, maxX: 76, minZ: 52, maxZ: 70 },
-  // The spray field (world/spraying.js): a rectangle of the wheat stubble in the south field, level and clear of the muck heap and the gateways, that the spraying job goes over in lines.
-  sprayField: { minX: 134, maxX: 166, minZ: 26, maxZ: 50 },
-  // The harrow field (world/harrowing.js): a rectangle of the grass field inside the Home Loop's east side, level and clear of the track, the bogs, the jump's run and the drag strip, with a few molehills in it, that the harrowing job drags the chain harrows over.
-  harrowField: { minX: 26, maxX: 50, minZ: 8, maxZ: 24 },
-  muckHeap: { x: 118, z: 15.2, halfX: 3.6, halfZ: 2.3, height: 1.5 },
-
-  // The barn (world/barn.js): a hollow shed with its big doors open on the +x side, facing the yard. halfX and halfZ are the outside
-  // half-sizes, wall the thickness, wallHeight the eaves and ridge the top of the roof along its length (x). The door is centred on z.
-  barn: at('barn', { x: 0, z: 0, yaw: 0, halfX: 5.2, halfZ: 4.6, wall: 0.2, wallHeight: 4.2, ridge: 6.3, door: { halfWidth: 2.3, height: 3.2 } }),
-  // The bell on its post just north of the barn's north door leaf, arm out towards the yard (world/bellBuild.js): ring it to call the girls back.
-  bell: at('yard', { x: -4.1, z: -3.9, yaw: 0 }),
-  // The wrapped silage, stacked beside the barn's west wall (world/props.js): `x`, `z` are the stack's north-west corner.
-  silage: at('yard', { x: -22.5, z: 4.5 }),
-  // Straw bales inside the barn, [x, z, yaw] (she sits facing yaw, climbing up from behind it): somewhere dry to sit out of the rain.
-  barnBaleSpots: at('barn', [
-    [-2.4, -2.7, Math.PI / 2],
-    [-2.4, 2.7, Math.PI / 2],
-  ]),
-  // The workbench along the north wall: where the toolbox sits (its height is `lift`).
-  // (4.2 long: the east end, with the vice, is where it was; the extra metre at the west end holds the battery charger.)
-  bench: at('barn', { x: 1.2, z: -3.9, yaw: 0, length: 4.2, depth: 0.7, height: 0.92 }),
-  // The trickle charger at the west end of the workbench (workshop/chargerModel.js): faces the bay, the way you stand at the bench.
-  benchCharger: at('barn', { x: -0.5, z: -3.8, yaw: 0 }),
-  // The woodpile at the wood's gate, on the grass field's north side (items/logSplitter.js): `piles` are where the rounds lie, as [x, z, yaw],
-  // `park` where the tractor stands to split them with the stack close by, and `stack` the log stack against the north hedge (`yaw` along it).
+  // The woodpile beside Hollow Wood's gate (items/logSplitter.js): `piles` are where the rounds lie, as [x, z, yaw], `park` where the tractor stands to
+  // split them with the stack close by, and `stack` the log stack against the Wet Meadow's north hedge (`yaw` along it).
   logYard: at('logYard', { piles: [[-4.5, -4.5, 0.3], [4, -3.5, 1.1]], park: { x: 0, z: 0, yaw: Math.PI / 2 }, stack: { x: 11.5, z: -9.2, yaw: 0 } }),
-  // The bonfire site (world/bonfire.js): on the grass field's south side, well clear of the track, the yard's parking and the south hedge. The logs
-  // the girls sit on stand round it. `brushwood` is where the hedge cuttings lie, as [x, z, yaw], along the inside of the south hedge: carry three to the pile.
+  // The bonfire site (world/bonfire.js) in Home Ground's south-east corner: the logs the girls sit on stand round it, `seatRadius` out.
   bonfire: at('bonfire', { x: 0, z: 0, seatRadius: 2.4 }),
-  brushwood: [[-30, 77, 0.3], [-20, 77.5, 2], [-12, 77, 1.1], [2, 77.5, 0.5], [14, 77, 2.5], [26, 77.5, 1.7]],
-  // The diesel generator along the barn's south wall, towards the back, its panel facing away from the wall (items/generator.js): it powers the barn bulb and the charger.
-  generator: at('yard', { x: -9.5, z: 17.7, yaw: 0, stand: { x: -8.8, z: 18.7 } }), // `stand`: where a girl stands to pull the cord
-  // The clock and weather station (world/weatherStation.js) on the north wall past the door end of the bench, at eye height above the floor.
-  weatherStation: at('barn', { x: 4.15, z: -4.4, yaw: 0, y: 1.65 }),
-  // The freestanding clothes rack by the barn's south wall where the two jumpers hang (npc/jumpers.js): its bar runs along x at height `y`, `length`
-  // long, so they hang edge-on to the wall. A girl stands at `stand`, at the end of the rack, to take one down or hang it up, going in and out by the doorway (`door`).
-  jumperRail: at('barn', { x: 2.8, z: 12.4, yaw: 0, y: 1.7, length: 1.3, stand: { x: 4, z: 12.4 }, door: { in: [{ x: 7.5, z: 9.2 }, { x: 4.2, z: 9.2 }], out: { x: 7.5, z: 9.2 } } }),
-  // The hooks on the inside of the barn's south wall for the helmets and goggles (world/helmetHooks.js, npc/headgear.js): the board's middle is at `y`
-  // above the floor and `length` long; a girl stands at `stand` in front of it to take hers down, going in and out by the doorway (`door`).
-  helmetHooks: at('barn', { x: -0.5, z: 13.58, yaw: 0, y: 1.5, length: 1.6, stand: { x: -0.5, z: 12.6 }, door: { in: [{ x: 7.5, z: 9.2 }, { x: 4.2, z: 9.2 }, { x: 2, z: 11.8 }], out: { x: 7.5, z: 9.2 } } }),
-  // The money tin on a shelf on the barn's north wall, in the north-west corner out of the way of the bench (world/moneyTinView.js): `x` along the wall, `z` the
-  // wall's inner face and `y` the shelf's top above the floor.
-  moneyTin: at('barn', { x: -3.9, z: -4.4, y: 1.05 }),
-  // The bay painted on the barn floor in front of the bench: park a quad here to work on it at the bench (workshop/bench.js).
-  bay: at('barn', { x: 1.7, z: -1.5, halfX: 1.5, halfZ: 1.1, yaw: 0 }),
-  // The big bay: the tractor, UTV, the Tor and the Crag and cars are worked on here, at the same bench (workshop/bench.js), with a trolley jack and axle
-  // stands by it (workshop/jackModel.js). These numbers are the old barn's; barnPlan.js gives it, and the rest of the barn's things, their places in the barn (#818).
-  bay2: at('barn', { x: -1.4, z: 9.2, halfX: 3.0, halfZ: 1.9, yaw: 0 }),
-  // The shed kit bought from the catalogue on the workbench (farm/shed.js, workshop/shedModels.js), standing in the barn the morning after it is paid for.
-  // The compressor stands on the west wall beside the barn find, facing the room (yaw is the way it faces, 0 being +z); the parts washer on the floor at the
-  // east end of the bench; the pit is the dark trench in the big bay's floor, `halfX` by `halfZ`, along the bay so a car's wheels straddle it.
-  shed: at('barn', {
-    compressor: { x: -4.65, z: 1.4, yaw: Math.PI / 2 },
-    washer: { x: 3.85, z: -3.65, yaw: 0 },
-    pit: { x: -1.4, z: 9.2, yaw: 0, halfX: 1.9, halfZ: 0.45 }, // `yaw` keeps its sizes its own when the barn turns (shedView turns the pit by it)
-    catalogue: { x: 1.65, z: -3.74, yaw: 0.2 }, // lying on the workbench's front edge between the toolbox and the oil bottle (on the top: `bench.height`)
-  }),
-  jack: at('barn', { x: 0.8, z: 6.6, yaw: 0.25 }),
-  axleStands: at('barn', [{ x: -2.6, z: 6.7, yaw: 0.1 }, { x: -2, z: 6.9, yaw: -0.3 }]),
-  // Where the barn find stands under its tarp (vehicle/barnFind.js), at the back of the barn: clear of the bay, the bales and the ladder.
-  rusty: at('barn', { x: -2.7, z: -0.1, yaw: 0.15 }),
-  // Where the old bike stands under its tarp (the Plover, vehicle/ploverModel.js), always: in the open floor in the middle of the barn, a metre east of the bales and
-  // the barn find, nose to the north wall, so its right side (the kickstart, the carb and the exhaust) is to the room and the girls can walk round to it.
-  plover: at('barn', { x: -1, z: 1.9, yaw: Math.PI }),
   yard: at('yard', { x: 0, z: 0, radius: 20 }),
-  // Where the cars park (game.js): on the tarmac pad at the end of the farm road, in front of the Dutch barn's open side, in a row and nosed in
-  // towards it, yours at the west end (#491: Jamie wanted it beside theirs). 5.2 m apart, so there's room for a girl to walk between them; the row
-  // sits 0.8 m nearer the road than the two did and the pad is 9 m across the radius (it was 8), so all three stand wholly on it. The pad is flat, so nothing needs laying.
-  cars: {
-    vauclair: { x: 182.8, z: -1.6, yaw: Math.PI, where: 'by the Dutch barn' },
-    finch: { x: 188, z: -1.6, yaw: Math.PI, where: 'by the Dutch barn' },
-    griffin: { x: 193.2, z: -1.6, yaw: Math.PI, where: 'by the Dutch barn' },
-  },
-  paddock: at('yard', { x: -12, z: -24, half: 7 }),
-  // The lawns the ride-on mower cuts (world/mowing.js, the 'Mow the lawns' job): the open grass at the yard's east edge, beyond its bare ground (the yard's dirt ends about 13 m from its middle, rideEvents.js) and clear of
-  // the tank, the trailers and the barn's doorway, and the paddock's floor inside its rails (the east side facing the yard is open, so the mower can get in).
-  lawns: {
-    yard: at('yard', { minX: 16, maxX: 30, minZ: -3, maxZ: 11 }),
-    paddock: at('yard', { minX: -18, maxX: -6, minZ: -30, maxZ: -18 }),
-  },
-  // The yard's animals (world/farmAnimals.js, farmAnimalsView.js): the hens' run and the pig's sty west of the barn, clear of the silage, the paddock
-  // and the west hedge; you feed over the fence. The feed bin stands against the barn's north wall, with the bucket beside it (items/feedBucket.js).
-  farmAnimals: {
-    pen: at('yard', { minX: -23, maxX: -16.5, minZ: -13.5, maxZ: -6.5 }),
-    sty: at('yard', { minX: -23, maxX: -18.5, minZ: -4.5, maxZ: 0.5 }),
-    bin: at('barn', { x: -2.6, z: -5.4, yaw: 0 }),
-    bucket: at('barn', { x: -1.5, z: -5.6, yaw: 0.4 }),
-  },
-  gate: { x: -30, side: 'south', width: 4.2, open: true }, // swung back into the field and tied, onto the lane to the hill
-
-  // The jump (world/jumpRamp.js): a plank ramp in the flat middle of the field. x, z is the foot of the slope, yaw the way you ride up it (the
-  // same sense as a quad's yaw), then it rises `height` m over `length` m to a square lip, `width` wide. The ground for the 22 m run-up
-  // behind it and the landing ahead is level to within about 40 cm (a test checks), clear of the track, the bogs and the puddles.
-  jumpRamp: { x: 16, z: -8, yaw: 2.36, length: 7, width: 3.2, height: 1.2 },
-
-  // The drag strip (world/dragStrip.js, npc/drag.js): a level gravel straight in the middle of the field, inside the track (that is as long as the room between the track, the bogs, the bales and the ramp allows). x, z is the start line's
-  // middle, yaw the way you ride along it (the same sense as a quad's yaw), `length` metres to the finish line and `runOff` more beyond it to pull
-  // up, `width` across. The ground is levelled under it (terrainHeight.js); a test checks it is clear of the track, the bogs, the bales and the ramp.
-  dragStrip: { x: -30, z: 19, yaw: Math.PI / 2 - 0.2, length: 56, runOff: 8, width: 10 },
-
-  // The line-up spaces (world/challenges.js, lineUpBays.js): four old railway sleepers half sunk in the grass by the south hedge, west of the
-  // field gate, for the tidiest line-up challenge on the barn's chalkboard. `bays` of them side by side `spacing` m
-  // apart along the hedge, centred on x, z, each `length` m deep with a quad's nose to yaw (a quad's yaw, here towards the hedge); the sleeper lies
-  // across the nose end. Clear of the spawn keep-out and the track (a test checks).
-  lineUp: at('yard', { x: 10, z: 17, yaw: 0, bays: 4, spacing: 3, length: 3 }),
-
-  // Amy's cone course (npc/coneCourse.js): a slalom across the grass west of the middle, ridden from x, z in the direction yaw (a quad's yaw, so
-  // towards -z). `gates` pairs of cones, `spacing` m apart from `lead` m past the start and swinging `swing` m either side of the line in turn, each
-  // gap `gateHalf` m either side of its point, then the finish `tail` m on. The ground along it and its run-up is a gentle slope (under 2 m over 40, a test checks), clear of the track, bogs, puddles and bales.
-  coneCourse: { x: -38, z: 3, yaw: Math.PI, lead: 5, gates: 6, spacing: 4, swing: 2.2, gateHalf: 2, tail: 5 },
-
-  // Closed loop of control points for the dirt track (x, z).
-  trackPoints: [
-    [-30, 40],
-    [0, 52],
-    [30, 47],
-    [55, 30],
-    [62, 0],
-    [56, -34],
-    [26, -55],
-    [-8, -48],
-    [-38, -58],
-    [-60, -36],
-    [-58, -6],
-    [-48, 20],
-  ],
   trackHalfWidth: 2.3,
-  trackName: 'The Home Loop', // the dirt track in the grass field; the wood's is `woods.circuit.name`
+  trackName: 'The Home Loop', // the dirt track in Home Ground; the wood's is `woods.circuit.name`
   trackDepth: 0.14,
   // Puddles sit at these positions along the track (0..1 around the loop).
   puddles: [0.12, 0.31, 0.47, 0.66, 0.9],
   puddleRadius: 1.7,
   puddleDepth: 0.2,
-  // Bogs: deep mud a quad can get stuck in (src/vehicle/bog.js). Two on the track
-  // (at these positions round the loop) and one in the low ground of the field.
-  bogs: [
-    { track: 0.2, radius: 4.5 },
-    { track: 0.58, radius: 4 },
-    { x: -30, z: -38, radius: 6 },
-  ],
-  bogDepth: 0.12, // metres the ground dips
-
-  // Straw bales dotted about the farm as [x, z, yaw]; any too near the track are left out (props.js). The girls ask to be taken to them.
-  strawBaleSpots: [
-    [12, 14, 0.4],
-    [14.2, 15.4, 0.5],
-    [10.5, 16.8, 1.9],
-    [42, -18, 1.2],
-    [-22, -24, 2.6],
-    [62, -66, 0.2],
-    [64, -63.4, 0.25],
-    [-70, -68, 0.9],
-    [-50, 66, 0.1],
-    [173.2, -13.4, 1.4], // two out of the stack, beside the Dutch barn
-    [174.6, -16.2, 1.1],
-  ],
-
-  // Places the girls sit or shelter (npc/places.js). yaw is the way she faces; seat is how high up she sits (none: she stands).
-  // Straw bales are added from strawBaleSpots by the game. Fence seats are on the paddock rail, facing in from outside it.
-  restSpots: [
-    at('yard', { id: 'fenceNorth', kind: 'fence', x: -8.5, z: -31, yaw: 0, seat: 1.05 }),
-    at('yard', { id: 'fenceSouth', kind: 'fence', x: -15.5, z: -17, yaw: Math.PI, seat: 1.05 }),
-    at('yard', { id: 'fenceEast', kind: 'fence', x: -5, z: -27.5, yaw: -Math.PI / 2, seat: 1.05 }),
-    at('yard', { id: 'fenceWest', kind: 'fence', x: -19, z: -20.5, yaw: Math.PI / 2, seat: 1.05 }),
-    // Out of the rain in the east fields. Under the Dutch barn, sat on the two round bales on the ground at the front, facing out, going in between
-    // them (`door`) to climb up from behind. In the field shed, stood just inside the doorway, going in through it.
-    { id: 'dutchBarn0', kind: 'shelter', x: 184.8, z: -11.4, yaw: 0, seat: 1.52, door: { x: 186.7, z: -12.6 } },
-    { id: 'dutchBarn1', kind: 'shelter', x: 188.6, z: -11.4, yaw: 0, seat: 1.52, door: { x: 186.7, z: -12.6 } },
-    { id: 'fieldShed0', kind: 'shelter', x: 88.1, z: -72.2, yaw: 0.15, door: { x: 89, z: -69.4 } },
-    { id: 'fieldShed1', kind: 'shelter', x: 90.4, z: -72.9, yaw: -0.3, door: { x: 89, z: -69.4 } },
-  ],
+  bogDepth: 0.12, // metres the ground dips in a bog (src/vehicle/bog.js)
   baleSeat: 1.52, // how high her hips sit above the ground on a straw bale (the top is at 1.44, and her hips want to be a little above it)
 
-  // Petrol tank by the barn. Each of the three jerry cans (petrol, pre-mix, diesel) starts at a different one of these spots, picked at random.
+  // The petrol tank against the barn's east end (`FARMSTEAD_PLAN.tanksMove` takes it and what stands by it there from the yard's frame). Each of the three
+  // jerry cans (petrol, pre-mix, diesel) starts at a different one of the farm's spots, picked at random: these, the Dutch barn's and the stone shed's.
   fuelTank: at('yard', { x: -7, z: -5.7, yaw: Math.PI / 2 }), // labelled side facing the yard
   jerryCanSpots: [
     at('yard', { x: -4.6, z: -6.4, yaw: 0.4, where: 'by the petrol tank' }),
     at('yard', { x: -3.6, z: -1.4, yaw: 1.2, where: 'by the barn doors' }),
-    at('yard', { x: -4.4, z: -19.5, yaw: 2.1, where: 'by the paddock' }),
-    at('yard', { x: -18.6, z: 8.3, yaw: -0.6, where: 'by the silage bales' }),
-    at('yard', { x: 20.6, z: 18.6, yaw: 0.9, where: 'by the field gate' }), // clear of the gate, swung open into the field, and of the line-up sleepers
-    { x: 177.2, z: -8.6, yaw: 2.4, where: 'by the Dutch barn' }, // by its front corner stanchion, under the eaves
-    { x: 92.9, z: -69.6, yaw: -0.5, where: 'by the field shed' }, // against its wall, beside the doorway
+    at('yard', { x: -4.4, z: -19.5, yaw: 2.1, where: 'by the trailers' }),
+    at('yard', { x: -18.6, z: 8.3, yaw: -0.6, where: 'by the silage bales' }), // `FARMSTEAD_PLAN.jerryCan` puts this one behind the barn
+    at('yard', { x: 20.6, z: 18.6, yaw: 0.9, where: 'out in the yard' }),
   ],
-  // The tractor, UTV, Tor and Crag have no spot of their own: each game they're dealt a parking slot or an open spot like the quads (spawn, below).
-  trailer: at('yard', { x: 12, z: -21, yaw: 2.7 }), // the bale trailer's axle, up the yard past the sprayer with its drawbar to the yard, 8 m or more from every parking and away spot and the line-up sleepers (it was in their way). The tractor is wherever the game put it
-  tipTrailer: at('yard', { x: 5, z: -24.5, yaw: 0.2 }), // the little tipping trailer's axle, in the clear by the paddock with its tongue towards the yard, for a quad to back up to
-  sprayer: at('yard', { x: 15, z: -12, yaw: 0.3 }), // the sprayer trailer's axle, east of the yard spots within the hose's reach, with its tongue towards the yard, for the green quad to back up to
-  harrows: { x: 20, z: 17, yaw: -Math.PI / 2 }, // the chain harrows' carrier axle, left at the harrow field's west edge with its tongue towards the yard, for the tractor or a quad to back up to
   dieselBowser: at('yard', { x: -7, z: -12.4, yaw: Math.PI / 2 }), // red diesel for the tractor, south of the petrol tank (and the hose)
   jerryCanJitter: 0.8, // metres of extra random shift around the chosen spot
-  // The toolbox for tinkering with the quads, on the workbench in the barn.
-  toolbox: at('barn', { x: 1.1, z: -3.9, yaw: 0.1, lift: 0.92 }), // on the barn workbench
-  benchOil: at('barn', { x: 1.95, z: -3.9, yaw: 0.2 }), // the oil bottle's place on the workbench
   oilBottle: at('yard', { x: -5.3, z: -5.1, yaw: 0.3 }), // two-stroke oil, by the petrol tank
   coolantBottle: at('yard', { x: -4.7, z: -4.7, yaw: 0.6 }), // radiator coolant, beside the oil
   antiGelBottle: at('yard', { x: -4.15, z: -5.2, yaw: 0.9 }), // diesel anti-gel, beside the coolant
   plugAdditive: at('yard', { x: -5.75, z: -4.8, yaw: -0.3 }), // plug-saver, a little way from the oil bottle
-  benchLeads: at('barn', { x: 0.45, z: -3.9, yaw: 0.4 }), // where the jump leads lie on the workbench, at the start and when you put them back (the toolbox's place is `toolbox`)
-  benchPack: at('barn', { x: 2.2, z: -3.68, yaw: 0.15 }), // the booster pack's place on the back edge of the workbench, clear of the oil bottle and the logbook
   hose: at('yard', { x: -7.2, z: -8.6, yaw: 0.2 }), // hose reel at the south end of the petrol tank
-
   spawn: {
     player: at('yard', { x: 7, z: -12, yaw: -2.68 }), // facing the quad
     // Parking slots in the yard. Each start the quads are shuffled between them and
@@ -523,26 +1864,7 @@ const RAW = {
     // one of these spots. The tractor, UTV and the Tor and the Crag always are.
     awayChance: 0.4,
     awayJitter: 3,
-    away: [
-      { x: -27, z: 73, where: 'by the field gate' },
-      { x: -14, z: 64, where: 'out from the yard' },
-      { x: 8, z: 70, where: 'by the south hedge' },
-      { x: 28, z: 14, where: 'by the straw bales' },
-      { x: 47, z: -12, where: 'out past the far bend' },
-      { x: 70, z: 40, where: 'by the east hedge' },
-      { x: -46, z: -30, where: 'by the bottom of the track' },
-      { x: 4, z: -32, where: 'in the middle of the field' },
-      { x: 30, z: -70, where: 'by the north hedge' },
-      { x: -68, z: -50, where: 'in the far corner' },
-      { x: -72, z: -22, where: 'down the west hedge' },
-      { x: -68, z: 8, where: 'by the west hedge' },
-    // Out in the east fields. A spot's own `jitter` (metres) is for a tight one: the Dutch barn's open bay. `tight` keeps the tractor, UTV, Tor and Crag out.
-      { x: 181, z: -13.6, jitter: 0.8, tight: true, where: 'in the Dutch barn' },
-      { x: 104, z: 2, jitter: 1, tight: true, where: 'along the road' },
-      { x: 112, z: -40, where: 'out in the barley field' },
-      { x: 150, z: 44, where: 'out in the wheat field' },
-      { x: 95, z: -65, jitter: 2, where: 'by the field shed' },
-    ],
+    // Where else a vehicle can be left: `FARMSTEAD_PLAN`'s Home Ground, farmstead, Dutch barn and stone shed spots (`farmsteadLayout`).
   },
 };
 
@@ -552,14 +1874,10 @@ const RAW = {
  */
 export const LAYOUT_VERSION = 2;
 
-/** The layout as it is written, with its `at(...)` offsets, for the tests that move and turn the anchors. */
-export const RAW_LAYOUT = RAW;
+/** What is written from an anchor (the yard's pieces, the bonfire, the log yard) and the settings, for the tests that move and turn the anchors. */
+export const LAYOUT_SOURCE = SOURCE;
 
-export const LAYOUT = layoutNew(RAW);
-
-// A few readers want one coordinate of a point on its own. They are read off the points (which are what turn with the anchor), once, here.
-LAYOUT.village.garage.pumps.xs = LAYOUT.village.garage.pumps.spots.map(([x]) => x);
-LAYOUT.village.garage.pumps.z = LAYOUT.village.garage.pumps.spots[0][1];
+export const LAYOUT = buildLayout(SOURCE);
 
 /**
  * Where (x, z) is on the drag strip: `along` metres from the start line (negative behind it) and `across` metres from its middle line, positive to the

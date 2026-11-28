@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { LAYOUT, RAW_LAYOUT } from '../src/world/layout.js';
-import { layoutNew, fromPlan, RIVER_PLAN, GATEWAYS_PLAN, NOT_MOVED_YET } from '../src/world/layoutNew.js';
+import { LAYOUT } from '../src/world/layout.js';
+import { fromPlan, RIVER_PLAN, GATEWAYS_PLAN } from '../src/world/layout.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { createFields } from '../src/world/fields.js';
 import { createHill } from '../src/world/hill.js';
@@ -196,8 +196,7 @@ describe('the meadow', () => {
 });
 
 describe('what the move leaves behind', () => {
-  it('is not on the list of places at today\'s numbers, and carries on east past the lane\'s bridge, and today\'s farm keeps its culvert and spring', () => {
-    expect(NOT_MOVED_YET.river).toBeUndefined();
+  it('carries on east past the lane\'s bridge, and the farm keeps its culvert and spring', () => {
     expect(RIVER_PLAN.points.at(-1)[0]).toBeGreaterThan(905); // on, past the lane's bridge (#688)
     expect(createFields(LAYOUT).brook.culvert).toBeTruthy();
   });

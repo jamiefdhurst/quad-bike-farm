@@ -4,7 +4,7 @@
 
 import { FarmBirds, BarnBirds, birdsDue, barnBirdsDue, songSpots, DEFAULT_FARM_BIRD_PARAMS, FARM_BIRD_PARAM_RANGES } from './farmBirds.js';
 import { FarSounds, farSoundsDue, farmBox, DEFAULT_FAR_SOUND_PARAMS, FAR_SOUND_PARAM_RANGES } from './farmBirds.js';
-import { OUTLINE_PLAN, fromPlan } from './layoutNew.js';
+import { OUTLINE_PLAN, fromPlan } from './layout.js';
 import { FarmBirdsAudio } from '../audio/farmBirdsAudio.js';
 import { FarSoundsAudio } from '../audio/farSoundsAudio.js';
 import { registerTuning } from '../core/tuning.js';

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { LAYOUT, RAW_LAYOUT } from '../src/world/layout.js';
-import { layoutNew } from '../src/world/layoutNew.js';
+import { LAYOUT } from '../src/world/layout.js';
+
 import { roadNetwork } from '../src/world/roads.js';
 import { turnRoundLines } from '../src/world/turnRound.js';
 import { TurnRoundHost } from '../src/world/turnRoundHost.js';

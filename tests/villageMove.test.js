@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { LAYOUT, RAW_LAYOUT } from '../src/world/layout.js';
-import { layoutNew, fromPlan, VILLAGE_PLAN, STREET_STUB_PLAN, RIVER_PLAN, NOT_MOVED_YET, REPLACED, villageLayout } from '../src/world/layoutNew.js';
+import { LAYOUT } from '../src/world/layout.js';
+import { fromPlan, VILLAGE_PLAN, STREET_STUB_PLAN, RIVER_PLAN, villageLayout } from '../src/world/layout.js';
 import { villageShape, roadMarks, OAK_CROWN } from '../src/world/village.js';
 import { roadNetwork } from '../src/world/roads.js';
 import { createBrook } from '../src/world/brook.js';
@@ -22,12 +22,6 @@ const overlap = (a, b, m = 0) => a.minX < b.maxX + m && a.maxX > b.minX - m && a
 const planRect = ([x0, z0, x1, z1]) => ({ minX: plan(x0, z0)[0], minZ: plan(x0, z0)[1], maxX: plan(x1, z1)[0], maxZ: plan(x1, z1)[1] });
 
 describe('the village is across the lane on the new farm', () => {
-  it('is no longer on the list of places at today\'s numbers, and is one of the things the new farm puts in place of today\'s', () => {
-    expect(NOT_MOVED_YET.village).toBeUndefined();
-    expect(NOT_MOVED_YET['anchors.village']).toBeUndefined();
-    expect(REPLACED).toEqual(expect.arrayContaining(['village', 'anchors.village']));
-  });
-
   it('stands east of the lane, called Nether Thornby, with no walls round it and no gate shutting its street', () => {
     expect(S.name).toBe('Nether Thornby');
     expect(S.area.minX).toBeGreaterThan(lane.x);
