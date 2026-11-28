@@ -2236,6 +2236,16 @@ export const FAQ_SECTIONS = [
         tip: 'The village builds up as you drive in: 30 signs, three houses, a small farm, then the garage and the street.',
       },
       {
+        q: 'What can I hear in Nether Thornby?',
+        a: `The village has a sound of its own, which comes in as you get near and changes along it. On the lane's bridge you hear the brook running under the arch,
+          louder in rain. By the pub there is the murmur of a room and the chink of glasses: quiet at lunchtime and in the afternoon, busiest from about seven to half
+          past ten in the evening, and shut in the morning and after last orders; now and then the door opens and lets the noise out. The shop door's bell rings as
+          someone goes in, and at the garage a pump's nozzle clicks off and the compressor cuts in and out, both only between eight and six. At the street's east end
+          the A-road hums, quieter at night. A car goes through now and then, a dog barks in a garden and rooks call in the oaks by day, and on a windy day the slates
+          tick and the wind whistles over the roofs.`,
+        tip: 'Go and stand outside the pub on a summer evening, then again at noon, and hear the difference.',
+      },
+      {
         q: 'Why are the village houses all different?',
         a: `They are meant to look like a village that grew over a long time: plain brick, render and stone cottages, a thatched cottage, a larger house with a gable at the front, bungalows, and a terrace of three with a door each in its own colour, with the end of the street opposite the pub filled in with another house and a bench. Each has its own hedge and garden; the lane's three have a gate and a path to the door. You cannot go inside any of them.`,
         tip: 'The houses are different on purpose: thatched, gabled, bungalow and terrace, as a real village is.',
