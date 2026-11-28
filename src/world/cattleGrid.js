@@ -3,7 +3,7 @@
 // sound in audio/rideAudio.js.
 
 /**
- * The grid as a rectangle on the ground, or null if the layout has none. It sits across the road in the grass field's east hedge, the
+ * The grid as a rectangle on the ground, or null if the layout has none. It sits across the drive by the lane, the
  * bars lying across the road (along z) with `pitch` metres from one to the next, and `margin` of pit either side of the tarmac.
  */
 export function createCattleGrid(layout) {

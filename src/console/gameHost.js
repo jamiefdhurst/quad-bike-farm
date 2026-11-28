@@ -59,7 +59,7 @@ export function benchSpot(layout) {
   return b && layout.barn ? barnFrame(layout).toWorld(b.x, b.z + 1.4) : null;
 }
 
-/** The new farm's farmstead places (#682): the stackyard, the orchard, the garden's gate and the cars, and the yard's dressing (#817): the barn wall's gear, Home Ground's steel gate and the stackyard's bales. Today's farm has none of them. */
+/** The farmstead's places (#682): the stackyard, the orchard, the garden's gate and the cars, and the yard's dressing (#817): the barn wall's gear, Home Ground's steel gate and the stackyard's bales. */
 export function farmsteadPlaces(layout) {
   const f = layout.farmstead;
   if (!f) return {}; // (the places read as undefined, and are left out)
@@ -79,7 +79,7 @@ export function farmsteadPlaces(layout) {
 
 /**
  * Back Lane's places (#686), on the new farm: `backlane` 40 m in from the lane at the north end, `backlaneford` 12 m before the ford, `hairpins` on the road
- * between them, and `footpath` at the fingerpost. The road's own point, so you stand on the tarmac. Today's farm has none.
+ * between them, and `footpath` at the fingerpost. The road's own point, so you stand on the tarmac.
  */
 export function backLanePlaces(layout, roads) {
   const road = roads?.road('backLane');
@@ -103,7 +103,7 @@ export function backLanePlaces(layout, roads) {
  * The A-road's and the lane's places (#687), on the new farm: `junction` 14 m up the lane from the give-way line at the A-road, `villagejunction` the same on the
  * village street's end, `lanesouth` 30 m before the lane's southern line, `cottages` in front of the pair on the lane, `postbox` at the end of our drive and
  * `busstop` by the A-road's bus bay. Each on the road or its verge, so you stand where you can see the thing. None of them is on the A-road itself, which turns
- * you round. Today's farm has none.
+ * you round.
  */
 export function aRoadPlaces(layout, roads) {
   const lane = roads?.road('lane');
@@ -114,7 +114,7 @@ export function aRoadPlaces(layout, roads) {
     return { x: p.x, z: p.z };
   };
   const F = layout.laneFittings;
-  const by = layout.aRoadFittings?.layBy && roads.road('aRoad') ? layByOf(roads.road('aRoad'), layout.aRoadFittings.layBy) : null;
+  const by = layByOf(roads.road('aRoad'), layout.aRoadFittings.layBy);
   return {
     junction: on('lane', 17),
     villagejunction: stub ? on('streetEnd', stub.length - 17) : null,
@@ -128,11 +128,11 @@ export function aRoadPlaces(layout, roads) {
 /**
  * The Moor's places (#713), on the new farm: `moor` 70 m out on the heather west of the moor gate, `ridge` beside the trig pillar on the ridge, `stile` 9 m
  * short of the ladder stile (the line that turns you round is 1.2 m from the wall), `moorgrid` on Back Lane 10 m before the first cattle grid, `flush` east of the spring's
- * wet flush and `moorsheep` on Back Lane by the summer flock (#821). Today's farm has none.
+ * wet flush and `moorsheep` on Back Lane by the summer flock (#821).
  */
 export function moorPlaces(layout, roads) {
   const M = layout.moor;
-  if (!M) return {};
+  if (!M) return {}; // (a stand-in layout with no Moor)
   const lane = roads?.road('backLane');
   const grid = lane && M.grids[0] ? gridPlace(lane, M.grids[0].near) : null;
   const p = grid ? roads.pointAt('backLane', Math.max(0, grid.s - 10)) : null;
@@ -157,7 +157,7 @@ export function riffleSpot(brook) {
 
 /**
  * The farm's tracks' places (#689), on the new farm: `stonetrack` on the stone track north a third of the way to the pit, `farmbridge` 9 m up the south track from the
- * bridge, `boundarytrack` on the grass track in Lane Field, and `headland` on the headland inside Lane Field's north-west corner. Today's farm has none.
+ * bridge, `boundarytrack` on the grass track in Lane Field, and `headland` on the headland inside Lane Field's north-west corner.
  */
 export function trackPlaces(layout, roads) {
   if (!layout.farmBridge || !roads) return {};
@@ -248,7 +248,6 @@ export function createHost(g, { copy = () => {} } = {}) {
       homegate: farmstead.homegate, // the steel gate at Home Ground's rail
       stackbales: farmstead.stackbales, // the square bales, straw and spike in the stackyard
       animals: layout.farmAnimals ? { x: layout.farmAnimals.pen.maxX + 2.5, z: (layout.farmAnimals.pen.minZ + layout.farmAnimals.sty.maxZ) / 2 } : null,
-      trough: layout.trough,
       road: layout.road?.pad ?? (layout.road ? { x: (layout.road.fromX + layout.road.toX) / 2, z: layout.road.z } : null), // the pad, or halfway along the drive
       cattlegrid: layout.road?.grid ? { x: layout.road.grid.x - 8, z: layout.road.z } : null, // the drive's cattle grid, from the yard side
       lane: layout.publicLane ? { x: layout.publicLane.x, z: layout.publicLane.open.minZ + 100 } : null, // the public lane's tarmac, on the farm side of the village turning
@@ -295,10 +294,10 @@ export function createHost(g, { copy = () => {} } = {}) {
     };
     // On a plan that says what its fields are (the new farm), one place per field by its key (top, north, lanefield, hay ...), where it has the most room.
     // A place the game already has by that name wins (wood, pit): the wood and the pit have their own, at the wood's gate and the pit's lip.
-    const inFields = layout.fields ? Object.fromEntries(layout.fields.map((f) => [f.name, labelSpot(g.world.fields.polygons[f.name])])) : {};
+    const inFields = Object.fromEntries(layout.fields.map((f) => [f.name, labelSpot(g.world.fields.polygons[f.name])]));
     // And the field landmarks (#815) by their kind in lower case (loneoak, oldgateposts, deadelm, farpond, castroller, loneash, brookalders, bigoaks), ten metres
-    // south of each: the ones the game builds, so you stand where you can see them. The new farm only.
-    const landmarks = Object.fromEntries((layout.fieldLandmarks ?? []).filter((l) => BUILT_KINDS.includes(l.kind)).map((l) => [l.kind.toLowerCase(), { x: l.at[0], z: l.at[1] + 10 }]));
+    // south of each: the ones the game builds, so you stand where you can see them.
+    const landmarks = Object.fromEntries(layout.fieldLandmarks.filter((l) => BUILT_KINDS.includes(l.kind)).map((l) => [l.kind.toLowerCase(), { x: l.at[0], z: l.at[1] + 10 }]));
     return Object.fromEntries(Object.entries({ ...landmarks, ...inFields, ...spots }).filter(([, p]) => p && Number.isFinite(p.x) && Number.isFinite(p.z)).map(([k, p]) => [k, { x: p.x, z: p.z }]));
   };
 
@@ -429,7 +428,7 @@ export function createHost(g, { copy = () => {} } = {}) {
     dairyNow: () => g.neighbourHost?.describeDairy() ?? 'no dairy on this farm',
     startDairy: (name) => !!g.neighbourHost?.debugDairy(name),
 
-    layoutNow: () => ['the farm on the plan (layout 2)', describeFieldNames(g.world.layout)].filter(Boolean).join('. '),
+    layoutNow: () => ['the farm on the plan (docs/farm-plan.md)', describeFieldNames(g.world.layout)].filter(Boolean).join('. '),
 
     dump(text) {
       copy(text);

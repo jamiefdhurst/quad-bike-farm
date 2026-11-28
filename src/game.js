@@ -3560,7 +3560,7 @@ export class Game {
 
   // The bonfire ---------------------------------------------------------------------
 
-  /** The bonfire site on the grass field, the hedge cuttings to carry to it, and the girls' sit by it (world/bonfire.js, npc/fireSit.js). */
+  /** The bonfire site in Home Ground's south-east corner, the hedge cuttings to carry to it, and the girls' sit by it (world/bonfire.js, npc/fireSit.js). */
   setUpBonfire() {
     const L = this.world.layout;
     this.bonfireParams = { ...DEFAULT_BONFIRE_PARAMS };
@@ -11686,7 +11686,7 @@ export class Game {
   }
 
   /**
-   * Rabbits on the grass field and pheasants lying in the hedge feet (world/wildlife.js). Both go from what comes near: the rabbits
+   * Rabbits on Home Ground and pheasants lying in the hedge feet (world/wildlife.js). Both go from what comes near: the rabbits
    * bolt for the hedge and freeze in a headlight after dark, the pheasants burst out and the girls hear it (the 'pheasant' notice).
    */
   setUpWildlife() {

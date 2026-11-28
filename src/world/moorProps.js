@@ -368,7 +368,6 @@ function scatterPlants(c, M, moor, bare, mats) {
 export function buildMoorProps(c) {
   const { scene, layout, heights, fixedBox, random, physics, RAPIER } = c;
   const M = layout.moor;
-  if (!M) return null;
   const moor = heights.moor;
   const net = roadNetwork(layout);
   const lane = net.road('backLane');

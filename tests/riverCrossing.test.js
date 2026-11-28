@@ -22,7 +22,7 @@ const anchor = brook.crossing();
 function tpRiver() {
   const square = (x, z) => [[x, z], [x + 40, z], [x + 40, z + 40], [x, z + 40]];
   const fs = [{ name: 'top', kind: 'arable', points: square(0, -200) }];
-  const layout = { spawn: { player: { x: 1, z: 2 } }, woods: { gate: { x: 10, z: 11 }, leadIn: [[0, 0], [0, 30]], circuit: { points: [[12, 13]] } }, fields: fs, hill: LAYOUT.hill };
+  const layout = { spawn: { player: { x: 1, z: 2 } }, woods: { gate: { x: 10, z: 11 }, leadIn: [[0, 0], [0, 30]], circuit: { points: [[12, 13]] } }, fields: fs, fieldLandmarks: [], hill: LAYOUT.hill };
   const g = {
     units: [],
     companions: [],

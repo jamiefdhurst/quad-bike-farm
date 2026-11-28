@@ -4,7 +4,7 @@
 // threatens them each step, and gets back the events (a bolt, a burst) to sound and tell the girls about.
 
 export const DEFAULT_WILDLIFE_PARAMS = {
-  rabbitCount: 14, // rabbits on the grass field (read when the game is dealt)
+  rabbitCount: 14, // rabbits on Home Ground (read when the game is dealt)
   pheasantCount: 3, // pheasants hidden in the hedge feet at a time (read when the game is dealt)
   rabbitFleeRadius: 8, // m a vehicle or a person can come before a rabbit bolts
   rabbitSpeedReach: 0.9, // extra metres of alarm per m/s of the thing's speed

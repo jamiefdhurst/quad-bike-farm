@@ -202,7 +202,7 @@ export function createTerrain({ scene, physics, RAPIER, layout, heights, track, 
   });
 
   scene.add(timed('terrain · outer ring', () => createOuterRing(layout, bounds, heights, fields, grid)));
-  // The new farm's far landscape (#708) carries on from the ring's edge out to the hills; today's farm has none.
+  // The far landscape (#708) carries on from the ring's edge out to the hills.
   scene.add(timed('terrain · far land', () => createFarLand({ layout, bounds, heights, renderer })));
 
   return {

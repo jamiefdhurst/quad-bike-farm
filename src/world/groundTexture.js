@@ -169,7 +169,7 @@ export function* paintGround(plan, c) {
     for (const { road, plan: roadPlan } of plan.roads) (road.surface === 'tarmac' ? drawRoad : drawTrack)(c, road, roadPlan, fields);
     yield;
     if (fields.hill) yield* paintHill(c, fields);
-    if (layout.moor) yield* paintMoor(c, layout); // the common beyond Back Lane (#713)
+    yield* paintMoor(c, layout); // the common beyond Back Lane (#713)
     if (fields.woods) yield* paintWoods(c, fields, autumn);
     if (fields.quarry) yield* paintQuarry(c, fields.quarry);
   }
@@ -341,7 +341,7 @@ function noiseLayer(c, cell, salt, colorFn, box = INFINITE) {
 }
 
 /**
- * The hill through the south gate (world/hill.js): the pasture's rough, coarser and yellower than the grass field, browner under the
+ * The hill through the south gate (world/hill.js): the pasture's rough, coarser and yellower than Home Ground's, browner under the
  * bracken; leaf litter in the wood; the lane's two worn wheel tracks with grass up the middle, muddy down to the ford; and the stream's bed,
  * dark silt along it and pale gravel where the ford is.
  */
@@ -590,7 +590,7 @@ function paddockCells(c, hill, r, ri, cell) {
 }
 
 /**
- * The wood through the north gate (world/woods.js): a floor of leaf litter, darker and browner than the grass field, patched with moss and
+ * The wood through the north gate (world/woods.js): a floor of leaf litter, darker and browner than the open grass, patched with moss and
  * bare earth; the Hollow Run and its lead-in worn into a narrow dark track with two ruts and a grass strip between; the pond's silt and rushes.
  */
 export function* paintWoods(c, fields, autumn = false) {
@@ -1256,12 +1256,6 @@ function paintOutbuildings(c, plan, wear) {
     ctx.fillStyle = g;
     ctx.fillRect(-1, -1, 2, 2);
     ctx.restore();
-  }
-  const t = layout.trough;
-  if (t) {
-    // On the field side, where the cattle stand to drink (the hedge is behind it).
-    wear(t.x, t.z - 1, 3.2, 'rgba(84,66,44,0.9)');
-    wear(t.x + 0.6, t.z - 1.3, 1.8, 'rgba(66,50,32,0.8)');
   }
 }
 

@@ -32,7 +32,7 @@ export { laneEdgeAt };
 /** Paints the moor into the window of `c` (groundTexture.js's paintContext), as a generator that pauses now and then. */
 export function* paintMoor(c, layout) {
   const M = layout.moor;
-  if (!M || !c.over(M.bounds, 16)) return;
+  if (!c.over(M.bounds, 16)) return;
   const { ctx, s } = c;
   const moor = moorOf(M);
   const lane = layout.roads.find((r) => r.id === 'backLane');

@@ -18,7 +18,6 @@ import { buildProps } from './props.js';
 import { DEFAULT_BARN_PARAMS, BARN_PARAM_RANGES, underRoof, insideBarn, indoorLevel, detourBoxes } from './barn.js';
 import { DEFAULT_WEAR_PARAMS, WEAR_PARAM_RANGES } from './groundWear.js';
 import { WearTiles } from './wearTiles.js';
-import { stripFrame, gravelStrip } from './layout.js';
 import { farFog } from './farLand.js';
 import { Sky, SKY_PARAMS, SKY_RANGES } from './sky.js';
 import { createFields } from './fields.js';
@@ -58,10 +57,10 @@ export class World {
     this.fields = timed('world · fields', () => createFields(layout));
     this.river = createRiver(layout, this.heights.brook); // the river's crossing and what zone a point is in (river.js)
     this.roads = roadNetwork(layout); // every road: world/roads.js
-    this.cattleGrid = createCattleGrid(layout); // across the road in the grass field's east gateway, or null
-    const moorLane = layout.moor ? this.roads.road('backLane') : null;
+    this.cattleGrid = createCattleGrid(layout); // across the drive by the lane, or null
+    const moorLane = this.roads.road('backLane');
     this.cattleGrids = [this.cattleGrid, ...(moorLane ? moorGrids(moorLane, layout).map((g) => createLaneGrid({ id: g.id, x: g.x, z: g.z, tx: g.tx, tz: g.tz, length: MOOR_GRID_LENGTH, width: 2 * moorLane.halfWidth + 0.5, pitch: MOOR_GRID_PITCH })) : [])].filter(Boolean); // every grid a wheel can cross: the drive's and the Moor's two (#821)
-    this.outbuildings = createOutbuildings(layout); // the Dutch barn, the field shed, the muck heap and the trough out east
+    this.outbuildings = createOutbuildings(layout); // the Dutch barn, the field shed and the muck heap round the farmstead
     this.hutShape = hutShape(layout); // the shepherd's hut on the hill (hut.js), or null
 
     this.streamLevel = new StreamLevel(); // how high the stream stands after rain (streamLevel.js)
@@ -96,7 +95,7 @@ export class World {
     ];
 
     // What hides you from a girl as well (npc/sight.js): those, the Dutch barn's clad back and east end (its front and west end are open) and
-    // its bale stack, and the neighbour's house, barn, parlour, tank room and slurry store. The muck heap, the trough and the neighbour's parked vehicles are too low or too varied.
+    // its bale stack, and the neighbour's house, barn, parlour, tank room and slurry store. The muck heap and the neighbour's parked vehicles are too low or too varied.
     const db = this.outbuildings.barn;
     const nb = this.outbuildings.neighbour?.shape;
     this.sightBuildings = [
@@ -109,15 +108,11 @@ export class World {
     this.sky.graphics = graphics;
     registerTuning('Sky', this.sky.params, SKY_RANGES);
 
-    // Tyres wear the fields (groundWear.js); the yard, the drag strip, the barn floors and the road are hard and never do.
-    const strip = gravelStrip(layout);
+    // Tyres wear the fields (groundWear.js); the yard, the barn floors, the roads and the stone tracks are hard and never do.
     const exempt = (x, z) => {
       if (Math.hypot(x - layout.yard.x, z - layout.yard.z) < layout.yard.radius) return true;
       if (this.fields.tarmacAt(x, z) > 0.3 || this.fields.stoneAt(x, z) > 0.3) return true; // the stone tracks are hardcore (#689)
-      if (this.inBarn(x, z, 1) || this.outbuildings.builtAt(x, z, 0.5)) return true;
-      if (!strip) return false;
-      const f = stripFrame(strip, x, z);
-      return Math.abs(f.across) < strip.width / 2 + 1 && f.along > -8 && f.along < strip.length + strip.runOff;
+      return this.inBarn(x, z, 1) || this.outbuildings.builtAt(x, z, 0.5);
     };
     this.wearParams = { ...DEFAULT_WEAR_PARAMS };
     registerTuning('Ground wear', this.wearParams, WEAR_PARAM_RANGES);

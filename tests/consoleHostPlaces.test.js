@@ -16,6 +16,7 @@ const standIn = (extra = {}) => {
     spawn: { player: { x: 1, z: 2 } },
     woods: { gate: { x: 10, z: 11 }, leadIn: [[0, 0], [0, 30]], circuit: { points: [[12, 13]] }, ...extra.woods },
     fields,
+    fieldLandmarks: extra.fieldLandmarks ?? [], // every farm has them (#815)
   };
   const g = {
     units: [],

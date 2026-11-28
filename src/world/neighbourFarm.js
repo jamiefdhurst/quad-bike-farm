@@ -77,7 +77,7 @@ export function neighbourFarmShape(layout) {
   if (!n) return null;
   const y = n.yard;
   const w = y.wall;
-  const side = n.gateway.side ?? 'east'; // which wall the gateway is in: the east wall on today's farm (the lane is beside it), the west on the new one (the lane is away to the west)
+  const side = n.gateway.side ?? 'east'; // which wall the gateway is in: the west, towards the lane (the lane is away to the west)
   const gx = side === 'west' ? y.minX + w / 2 : y.maxX - w / 2;
   const otherX = side === 'west' ? y.maxX - w / 2 : y.minX + w / 2;
   const gz0 = n.gateway.z - n.gateway.width / 2;
@@ -169,7 +169,7 @@ export function createNeighbourFarm(layout) {
     const c = s.outline;
     const near = Math.abs(z - s.gateway.z);
     const eastReach = EAST_REACH + (reach - EAST_REACH) * (1 - smooth(clamp01((near - 6) / 14)));
-    const r = !s.floor && x > c.maxX ? Math.min(reach, eastReach) : reach; // only a lane right beside the wall (today's farm) narrows it
+    const r = !s.floor && x > c.maxX ? Math.min(reach, eastReach) : reach; // only a lane right beside the wall would narrow it
     const d = outside(c, x, z);
     if (d >= r) return null;
     const from = s.floor?.at ?? { x: (c.minX + c.maxX) / 2, z: (c.minZ + c.maxZ) / 2 };

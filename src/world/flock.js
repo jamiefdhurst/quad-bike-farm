@@ -4,7 +4,7 @@
 
 export const DEFAULT_FLOCK_PARAMS = {
   count: 9, // sheep in the hill pasture's flock (read when the game is dealt)
-  hillHalf: -1, // which half of the hill pasture the electric fence leaves the flock (read when the game is dealt): 0 the left of the line from its first end (west on the new farm), 1 the right (the climb's side), -1 by the day (the new farm swaps them each day, so the other half rests; today's farm keeps 1)
+  hillHalf: -1, // which half of the hill pasture the electric fence leaves the flock (read when the game is dealt): 0 the left of the line from its first end (west), 1 the right (the climb's side), -1 by the day (swapped each day, so the other half rests)
   fieldCount: 5, // sheep in the sheep field's own, smaller flock beside the lane (read when the game is dealt)
   moorCount: 12, // sheep in the Moor's summer flock, May to September (read when the game is dealt; 0 for none, #821)
   walkSpeed: 0.8, // m/s drifting from one patch of grass to the next

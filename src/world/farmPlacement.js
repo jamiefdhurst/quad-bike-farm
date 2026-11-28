@@ -73,9 +73,9 @@ const rect = (kind, name, r, solid, extra) => thing(kind, name, (r.minX + r.maxX
 /** The lines of a boundary `kind` (rail, fence) as solid boxes between its gateways, as buildHomeRails and buildPitBoundary lay them (`layout.boundaries`, `layout.gateways`). */
 function boundaryLines(layout, kind, half) {
   const out = [];
-  (layout.boundaries ?? []).forEach((b, index) => {
+  layout.boundaries.forEach((b, index) => {
     if (b.kind !== kind) return;
-    const gaps = (layout.gateways ?? []).filter((g) => g.boundary === index && g.half).map((g) => [g.at - g.half, g.at + g.half]);
+    const gaps = layout.gateways.filter((g) => g.boundary === index && g.half).map((g) => [g.at - g.half, g.at + g.half]);
     let s0 = 0;
     for (let i = 0; i + 1 < b.points.length; i++) {
       const [x0, z0] = b.points[i];
@@ -174,7 +174,7 @@ export function farmPlacements(layout, { fields = createFields(layout), roads = 
   // The rails along Home Ground and the pit's post and wire (farmsteadProps.js `buildHomeRails`, quarryProps.js `buildPitBoundary`).
   add(...boundaryLines(layout, 'rail', 0.07), ...boundaryLines(layout, 'fence', 0.07));
   // The Moor's ridge wall (moor.js `wallPieces`, which moorProps.js makes solid) and the sheep field's paddock wall (hillProps.js `buildWall`).
-  if (layout.moor?.wall) for (const p of wallPieces(layout.moor.wall)) add(box('wall', 'the ridge wall', p.x, p.z, p.len / 2 + 0.05, layout.moor.wall.thickness / 2, p.yaw, true));
+  for (const p of wallPieces(layout.moor.wall)) add(box('wall', 'the ridge wall', p.x, p.z, p.len / 2 + 0.05, layout.moor.wall.thickness / 2, p.yaw, true));
   const pw = layout.hill?.paddocks?.east?.wall;
   if (pw) {
     for (const [a, b] of [[pw.from, pw.gap.at - pw.gap.half], [pw.gap.at + pw.gap.half, pw.to]]) add(box('wall', 'the paddock wall', (a + b) / 2, pw.z, (b - a) / 2, 0.25, 0, true));
@@ -201,7 +201,7 @@ export function farmPlacements(layout, { fields = createFields(layout), roads = 
     }
   }
   if (layout.road?.bypass) add(box('gate', 'the bypass gate', layout.road.bypass.x, layout.road.bypass.z, 0.2, layout.road.bypass.width / 2 + 0.3, 0, true, { gate: true }));
-  if (layout.moor?.gate) add(box('gate', 'the moor gate', layout.moor.gate.x, layout.moor.gate.z, 0.2, layout.moor.gate.width / 2 + 0.3, layout.moor.gate.yaw, true, { gate: true }));
+  add(box('gate', 'the moor gate', layout.moor.gate.x, layout.moor.gate.z, 0.2, layout.moor.gate.width / 2 + 0.3, layout.moor.gate.yaw, true, { gate: true }));
   const backLane = roads.road('backLane');
   if (backLane) {
     for (const g of laneGates(backLane)) {
@@ -221,9 +221,7 @@ export function farmPlacements(layout, { fields = createFields(layout), roads = 
     add(disc('prop', 'the postbox', F.postbox.x, F.postbox.z, 0.15, true), box('prop', 'the bin stand', F.binStand.x, F.binStand.z, 0.4, 0.9, 0, true));
     if (F.southFingerpost) add(disc('prop', 'the south fingerpost', F.southFingerpost.x, F.southFingerpost.z, 0.12, true));
   }
-  if (layout.junctions && roads.road('aRoad')) {
-    for (const f of junctionFittings(junctionSites(roads, layout.junctions))) add(disc('prop', `the ${f.site} junction's ${f.kind}`, f.x, f.z, f.kind.startsWith('grit') ? 0.55 : 0.1, f.kind !== 'gritHeap'));
-  }
+  for (const f of junctionFittings(junctionSites(roads, layout.junctions))) add(disc('prop', `the ${f.site} junction's ${f.kind}`, f.x, f.z, f.kind.startsWith('grit') ? 0.55 : 0.1, f.kind !== 'gritHeap'));
 
   // Buildings (`buildingThings`: the barn's walls, the Dutch barn, the field shed, the shepherd's hut, the neighbour's and the village's), then the muck
   // heap, the neighbour's yard walls and furniture, and the village's walls and garden hedges.
@@ -273,7 +271,7 @@ export function farmPlacements(layout, { fields = createFields(layout), roads = 
   for (const l of [...(woods?.logs ?? []), ...(woods?.deadwood ?? [])]) add(box('prop', 'a log in the wood', l.x, l.z, l.len / 2, l.r, l.yaw, true, { owner: 'wood' }));
 
   // Each field's landmark (layout.js `FIELD_LANDMARKS_PLAN`), solid where it is built; the pond is water on purpose.
-  for (const l of layout.fieldLandmarks ?? []) {
+  for (const l of layout.fieldLandmarks) {
     const built = BUILT_KINDS.includes(l.kind);
     const owner = l.field === 'moor' ? null : l.field;
     if (l.kind === 'farPond') add(thing('landmark', 'the far pond', l.at[0], l.at[1], circleCorners(l.at[0], l.at[1], Math.min(l.rx, l.rz)), false, { owner, water: true }));
@@ -282,8 +280,8 @@ export function farmPlacements(layout, { fields = createFields(layout), roads = 
   }
   // The troughs and the line's poles held for later items (layout.js `RESERVED_PLAN`).
   const R = layout.reserved;
-  for (const t of R?.troughs ?? []) add(box('trough', `the trough held in ${t.field}`, t.at[0], t.at[1], 1.2, 0.4, 0, false, { owner: t.field, reserved: 'trough' }));
-  for (const p of R?.powerLine?.poles ?? []) add(disc('pole', 'a pole of the 11 kV line', p[0], p[1], 0.15, false, { reserved: 'pole' }));
+  for (const t of R.troughs) add(box('trough', `the trough held in ${t.field}`, t.at[0], t.at[1], 1.2, 0.4, 0, false, { owner: t.field, reserved: 'trough' }));
+  for (const p of R.powerLine.poles) add(disc('pole', 'a pole of the 11 kV line', p[0], p[1], 0.15, false, { reserved: 'pole' }));
   // The trees: the farm's hedgerow oaks (props.js `buildTrees`, #1217), solid trunks, and the clumps on the far hedgerows (`buildDistantTrees`), which have none.
   for (const t of hedgeOakSpots(layout, fields, streamFor('buildTrees'), placementContext(layout, { fields, roads }))) add(disc('tree', 'a hedgerow oak', t.x, t.z, OAK_TRUNK * t.s, true));
   for (const t of distantTreeSpots(layout, fields, roads, streamFor('buildDistantTrees'))) add(disc('tree', 'a distant tree clump', t.x, t.z, 0.4 * t.s, false));
@@ -424,7 +422,7 @@ export function placementContext(layout, { fields = createFields(layout), roads 
     }
   }
   const waterAt = farmWaterAt(layout, h);
-  const R = layout.reserved ?? {};
+  const R = layout.reserved;
   const routes = [...(R.footpath ?? []).map((pts) => ({ name: 'the footpath', pts })), ...(R.bridleway ?? []).map((pts) => ({ name: 'the bridleway', pts }))];
   const spots = [
     ...(R.crossings ?? []).map((c) => ({ name: `the ${c.route}'s crossing`, at: c.at, for: 'crossing' })),

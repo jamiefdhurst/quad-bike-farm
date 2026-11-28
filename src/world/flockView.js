@@ -138,7 +138,7 @@ export function setUpMoorFlock(game, random) {
   const { layout, heights } = game.world;
   const moor = heights.moor;
   const count = game.flockParams.moorCount;
-  if (!moor || !layout.moor.gate || !count || !moorFlockOn(game.date)) return;
+  if (!moor || !count || !moorFlockOn(game.date)) return;
   const gridZ = layout.moor.grids.map((g) => g.near[1]).sort((a, b) => a - b);
   const allowed = moorFlockAllowed(moor, gridZ);
   const c = moorFlockCentre(moor, layout.moor.gate);

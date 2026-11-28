@@ -13,6 +13,7 @@ const track = new Track(LAYOUT.trackPoints);
 const features = farmMapFeatures(LAYOUT, fields, track);
 // A layout that says what its fields are, with nothing of today's farm in it: three fields with their own names, a farmhouse, a woodpile, a drive.
 const polygonLayout = {
+  headlands: { width: 0 }, // none: every farm has the key
   outline: [[0, 0], [100, 0], [100, 60], [60, 100], [0, 100]],
   fields: [
     { name: 'West Ley', kind: 'ley', points: [[0, 0], [50, 0], [44, 50], [50, 100], [0, 100]] },

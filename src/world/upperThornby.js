@@ -57,10 +57,9 @@ function lowest(groundAt, x, z, hx, hz) {
   return Math.min(groundAt(x, z), groundAt(x - hx, z - hz), groundAt(x + hx, z - hz), groundAt(x - hx, z + hz), groundAt(x + hx, z + hz));
 }
 
-/** Builds the hamlet's far version at the layout's `upperThornby`, in the scene. Null on a farm without it. */
+/** Builds the hamlet's far version at the layout's `upperThornby`, in the scene. */
 export function buildUpperThornby({ scene, layout, heights }) {
-  const at = layout.upperThornby?.at;
-  if (!at) return null;
+  const { at } = layout.upperThornby;
   const { buildings, walls } = upperThornbyShapes(at, (x, z) => heights.heightAt(x, z));
   // Two meshes: the buildings, and what stands about them (chimneys, pinnacles, walls, yews), as the village's far version keeps its fixtures apart.
   const group = buildFarVersion('upperThornby', { buildings });

@@ -1,6 +1,6 @@
-// The buildings and odds and ends out in the east fields (world/outbuildings.js has their shapes): the Dutch barn with its curved tin roof
-// on steel stanchions and its stack of round bales, the old stone field shed with a rusty tin roof, the muck heap and the galvanised water
-// trough. All procedural, with canvas textures, and colliders for each.
+// The buildings and odds and ends round the farmstead (world/outbuildings.js has their shapes): the Dutch barn with its curved tin roof
+// on steel stanchions and its stack of round bales, the old stone field shed with a rusty tin roof and the muck heap. All procedural, with
+// canvas textures, and colliders for each.
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -200,7 +200,6 @@ export function buildOutbuildings(c) {
   if (ob.barn) buildDutchBarn(c, ob.barn);
   if (ob.shed) buildFieldShed(c, ob.shed);
   if (c.layout.muckHeap) buildMuckHeap(c);
-  if (c.layout.trough) buildTrough(c);
   return ob;
 }
 
@@ -484,39 +483,3 @@ function buildMuckHeap({ scene, layout, heights, physics, RAPIER, random }) {
   if (desc) physics.createCollider(desc.setFriction(0.5));
 }
 
-/** The water trough: galvanised, with a rolled rim, on short legs, full of water, and the ball valve's cover at one end. */
-function buildTrough({ scene, layout, heights, fixedBox }) {
-  const t = layout.trough;
-  const y0 = heights.heightAt(t.x, t.z);
-  const galv = new THREE.MeshStandardMaterial({ color: 0x9aa09e, roughness: 0.5, metalness: 0.65 });
-  const parts = [];
-  const L = t.length;
-  const W = t.width;
-  const H = t.height;
-  const lift = 0.12; // on its legs
-  const sides = H - 0.02;
-  parts.push(at(new THREE.BoxGeometry(L, 0.02, W), 0, lift, 0));
-  for (const s of [-1, 1]) {
-    parts.push(at(new THREE.BoxGeometry(L, sides, 0.02), 0, lift + sides / 2, (s * W) / 2));
-    parts.push(at(new THREE.BoxGeometry(0.02, sides, W), (s * L) / 2, lift + sides / 2, 0));
-    parts.push(tube(new THREE.Vector3(-L / 2, lift + sides, (s * W) / 2), new THREE.Vector3(L / 2, lift + sides, (s * W) / 2), 0.022));
-    parts.push(tube(new THREE.Vector3((s * L) / 2, lift + sides, -W / 2), new THREE.Vector3((s * L) / 2, lift + sides, W / 2), 0.022));
-    for (const e of [-1, 1]) parts.push(at(new THREE.BoxGeometry(0.05, lift + 0.1, 0.05), (s * L) / 2 - s * 0.12, (lift + 0.1) / 2 - 0.1, (e * W) / 2 - e * 0.06));
-  }
-  // The valve's box over the east end.
-  parts.push(at(new THREE.BoxGeometry(0.34, 0.06, W), L / 2 - 0.17, lift + sides + 0.03, 0));
-  parts.push(at(new THREE.BoxGeometry(0.02, 0.12, W), L / 2 - 0.34, lift + sides - 0.03, 0));
-  const g = new THREE.Group();
-  g.add(new THREE.Mesh(mergeGeometries(parts.map((p) => p.deleteAttribute('uv'))), galv));
-  const water = new THREE.Mesh(
-    new THREE.PlaneGeometry(L - 0.38, W - 0.04).rotateX(-Math.PI / 2),
-    new THREE.MeshStandardMaterial({ color: 0x2c3328, roughness: 0.08, metalness: 0.1 }),
-  );
-  water.position.set(-0.17, lift + sides - 0.09, 0);
-  g.add(water);
-  g.position.set(t.x, y0, t.z);
-  enableShadows(g);
-  water.castShadow = false;
-  scene.add(g);
-  fixedBox(t.x, y0 + (lift + H) / 2, t.z, L / 2 + 0.03, (lift + H) / 2, W / 2 + 0.03);
-}

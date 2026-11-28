@@ -482,7 +482,7 @@ export function createQuarry(layout) {
   }
 
   // The places held in the field for later items (layout.js `RESERVED_PLAN`: the 11 kV line's poles, a trough), which the scrub keeps off (#1004).
-  const R = layout.reserved ?? {};
+  const R = layout.reserved;
   const held = [...(R.powerLine?.poles ?? []), ...(R.troughs ?? []).map((t) => t.at), ...(R.crossings ?? []).map((c) => c.at)]
     .filter(([x, z]) => x > rect.minX - 5 && x < rect.maxX + 5 && z > rect.minZ - 5 && z < rect.maxZ + 5);
 

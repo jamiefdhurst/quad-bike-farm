@@ -203,7 +203,7 @@ export function createWoods(layout) {
   /**
    * The wood's ground at (x, z), relative to the farm's gentle rolling (terrainHeight.js adds it to baseHeight): a little roll, the swell
    * between the rows, the pond's bowl, then the circuit's bed, the berms on the outside of its tight bends, and the whoops. It runs in
-   * over the first 14 m from the grass field's hedge, so there is no step at the gate.
+   * over the first 14 m from the wood's hedge, so there is no step at the gate.
    */
   function profile(x, z) {
     const edge = smoothstep(0, 14, southZ(x) - z);

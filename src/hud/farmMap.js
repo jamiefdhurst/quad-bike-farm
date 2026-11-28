@@ -5,7 +5,7 @@ import { createBrook } from '../world/brook.js';
 import { pointAlong, polygonBounds, polygonEdges, pointInPolygon, distanceToEdges } from '../world/polygons.js';
 import { dutchBarnShape, fieldShedShape } from '../world/outbuildings.js';
 import { neighbourFarmShape } from '../world/neighbourFarm.js';
-import { stripPoint, gravelStrip } from '../world/layout.js';
+import { stripPoint } from '../world/layout.js';
 import { barnFrame } from '../world/barn.js';
 import { nearestTrackFraction } from '../world/startLine.js';
 import { roadNetwork } from '../world/roads.js';
@@ -61,7 +61,6 @@ export const MAP_COLOURS = {
   building: '#5b4d42',
   shed: '#7d6c5c',
   muck: '#6b5236',
-  trough: '#8a9aa3',
   fence: '#8a6a45',
   ink: '#2c2a26',
   label: '#4a4438',
@@ -203,11 +202,6 @@ export function farmMapFeatures(layout, fields, track, margin = MAP_MARGIN) {
   });
 
   const strip = layout.dragStrip;
-  const dragStrip = gravelStrip(layout) ? (() => {
-    const along = strip.length + strip.runOff;
-    const mid = along / 2;
-    return boxCorners(strip.x + Math.sin(strip.yaw) * mid, strip.z + Math.cos(strip.yaw) * mid, strip.yaw, along, strip.width);
-  })() : null;
   const r = layout.jumpRamp;
   const ramp = r ? boxCorners(r.x + Math.sin(r.yaw) * r.length / 2, r.z + Math.cos(r.yaw) * r.length / 2, r.yaw, r.length, r.width) : null;
 
@@ -243,15 +237,13 @@ export function farmMapFeatures(layout, fields, track, margin = MAP_MARGIN) {
     for (const k of ['pub', 'shop', 'garage']) if (v[k]) buildings.push({ name: k, rect: centred(v[k].x, v[k].z, v[k].halfX, v[k].halfZ), fill: C.building });
     for (const c of v.cottages ?? []) buildings.push({ name: `cottage ${c.id}`, rect: centred(c.x, c.z, c.halfX, c.halfZ), fill: C.building });
   }
-  const fh = layout.farmhouse; // a farm plan's own house, when it has one (today's farm has none: the one house is the neighbour's)
+  const fh = layout.farmhouse; // the farm's own house, once it has one (#693)
   if (fh) buildings.push({ name: 'farmhouse', rect: centred(fh.x, fh.z, fh.halfX, fh.halfZ), fill: C.building });
   const small = [];
   const yardTurned = Math.abs(Math.sin(layout.anchors?.yard?.yaw ?? 0)) > 0.7; // a quarter turn of the yard turns a tank's rectangle with it
   const side = (o, w, l) => (yardTurned ? [l, w] : [w, l]);
   if (layout.fuelTank) small.push({ name: 'fuelTank', rect: centred(layout.fuelTank.x, layout.fuelTank.z, ...side(layout.fuelTank, 0.8, 1.4)), fill: C.shed });
   if (layout.dieselBowser) small.push({ name: 'dieselBowser', rect: centred(layout.dieselBowser.x, layout.dieselBowser.z, ...side(layout.dieselBowser, 0.7, 1.2)), fill: C.shed });
-  const t = layout.trough;
-  if (t) small.push({ name: 'trough', rect: centred(t.x, t.z, t.length / 2, t.width / 2), fill: C.trough });
   const m = layout.muckHeap;
   const muckHeap = m ? { x: m.x, z: m.z, rx: m.halfX, rz: m.halfZ } : null;
   const p = layout.paddock;
@@ -273,15 +265,6 @@ export function farmMapFeatures(layout, fields, track, margin = MAP_MARGIN) {
   // placed once every name pinned to one spot is down; if none is clear, the first. `spots` are [x, z] in metres, most wanted first.
   const along = [];
   const placeAlong = (text, spots) => along.push({ text, spots });
-  if (!layout.fields) {
-    field('Grass field', 0, -68);
-    if (A.north) field(`${cap(crop('north') ?? 'stubble')} stubble`, (A.north.minX + A.north.maxX) / 2, A.north.minZ + 20);
-    if (A.south) field(`${cap(crop('south') ?? 'stubble')} stubble`, (A.south.minX + A.south.maxX) / 2 + 10, A.south.maxZ - 14);
-    if (A.meadow) field('Wet meadow', (A.meadow.minX + A.meadow.maxX) / 2 - 10, A.meadow.minZ + 10);
-    if (A.sheep) field('Sheep field', (A.sheep.minX + A.sheep.maxX) / 2 + 6, A.sheep.minZ + 8);
-    if (A.riverside) field('Riverside meadow', (A.riverside.minX + A.riverside.maxX) / 2 + 4, A.riverside.maxZ - 18);
-    if (hill) field('Hill pasture', (hill.pasture.minX + hill.pasture.maxX) / 2 + 12, hill.pasture.maxZ - 12);
-  }
   if (v) {
     // Nether Thornby across the lane: its name, and the three buildings you'd go to.
     if (v.green) place(v.name, v.green.x, v.green.z, -v.green.r - 36); // the street is 325 m long: the name is north of its green, above the pub's
@@ -305,14 +288,12 @@ export function farmMapFeatures(layout, fields, track, margin = MAP_MARGIN) {
   if (hut) place('Hut', hut.x - 2, hut.z - 7.5);
   if (b) place('Barn', barnFrame(layout).toWorld(b.x - 5, b.z + b.halfZ + 6).x, barnFrame(layout).toWorld(b.x - 5, b.z + b.halfZ + 6).z); // south-west of it (turned with the barn), clear of the quads parked in the yard (which has no name: it's crowded)
   if (paddock) place('Paddock', p.x, p.z, p.half + 4);
-  if (gravelStrip(layout)) place('Drag strip', strip.x + 6, strip.z + 6); // (the new farm's races are on the drive, which is labelled as the drive)
   if (r) place('Jump', r.x, r.z, 10); // south of the ramp: the lap's name is north of it
   if (roads.some((r) => r.id === 'farm')) place('The drive', (layout.road.fromX + (layout.road.hedgeTo ?? layout.road.toX)) / 2 - 20, layout.road.z - 9);
   if (dutch) place('Dutch barn', layout.dutchBarn.x - 4, layout.dutchBarn.z - layout.dutchBarn.halfZ - 4);
   if (shed) place('Field shed', layout.fieldShed.x - 22, layout.fieldShed.z + 1); // west of it: the muck heap's name is east
   if (nf) place('Neighbour', nf.yard.minX + 14, nf.yard.minZ + 7);
   if (m) place('Muck heap', m.x, m.z, m.halfZ + 4);
-  if (t) place('Trough', t.x, t.z - 5);
   if (hill) {
     place('Lane', hill.lane.x + 9, (hill.top + hill.lane.toZ) / 2);
     place('Ford', hill.lane.x + 9, ford.z + 1);
@@ -322,8 +303,6 @@ export function farmMapFeatures(layout, fields, track, margin = MAP_MARGIN) {
   }
   if (wood) place('Wood', (wood.minX + wood.maxX) / 2, (wood.minZ + wood.maxZ) / 2);
   if (woods) {
-    const r = woods.rect;
-    if (!layout.fields) field(woods.name, (r.minX + r.maxX) / 2 + 20, r.minZ + 10); // a plan that names its fields writes it below
     // On the way back to the junction, in the open by the gate, or further round where that is taken.
     placeAlong(woods.circuitName, [0.97, 0.9, 0.85, 0.8, 0.75, 0.7].map((f) => { const p = woods.at(woods.track.totalLength * f); return [p.x + 6, p.z - 10]; }));
     if (woods.trail) {
@@ -344,16 +323,14 @@ export function farmMapFeatures(layout, fields, track, margin = MAP_MARGIN) {
     const [x, z] = clear ?? a.spots[0];
     place(a.text, x, z);
   }
-  // A plan that names its fields: each name where its field has the most room, clear of the buildings and of every name already written.
-  if (layout.fields) {
-    const clear = [...buildings, ...small].map((b) => b.rect);
-    for (const l of labels) clear.push(nameBox(l, sheet));
-    for (const f of layout.fields) {
-      const text = f.label ?? f.name;
-      const at = labelSpot(fields.polygons[f.name], clear, nameBox({ text, kind: 'field', x: 0, z: 0 }, sheet));
-      field(text, at.x, at.z);
-      clear.push(nameBox({ text, kind: 'field', ...at }, sheet));
-    }
+  // Each field's name where its field has the most room, clear of the buildings and of every name already written.
+  const clear = [...buildings, ...small].map((b) => b.rect);
+  for (const l of labels) clear.push(nameBox(l, sheet));
+  for (const f of layout.fields) {
+    const text = f.label ?? f.name;
+    const at = labelSpot(fields.polygons[f.name], clear, nameBox({ text, kind: 'field', x: 0, z: 0 }, sheet));
+    field(text, at.x, at.z);
+    clear.push(nameBox({ text, kind: 'field', ...at }, sheet));
   }
 
   // The key, north arrow and scale bar have a strip of their own below the ground (`bounds` is the ground and that strip), at any size of ground.
@@ -361,7 +338,7 @@ export function farmMapFeatures(layout, fields, track, margin = MAP_MARGIN) {
   const key = { minX: bounds.minX + 4, maxX: bounds.maxX - 4, minZ: ground.maxZ + 3, maxZ: bounds.maxZ - 4 };
 
   return {
-    bounds, ground, key, areas, hedges, gates, stream, ford, pond, roads, track: { points: track.points, half: layout.trackHalfWidth }, bogs, dragStrip, ramp,
+    bounds, ground, key, areas, hedges, gates, stream, ford, pond, roads, track: { points: track.points, half: layout.trackHalfWidth }, bogs, ramp,
     woodsTrack, woodsTrail, woodsBogs, woodsOaks, woodsPond: woods?.pond ?? null, woodland: woods ? { ...woods.rect } : null,
     quarryPit: quarry ? quarryOutline(quarry) : null,
     buildings, small, muckHeap, paddock, yard, wood, woodpile, labels, marks,

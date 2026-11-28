@@ -4,6 +4,7 @@ import { createFields } from '../src/world/fields.js';
 // A layout that says what its fields are (#662), with nothing else of the old farm in it: no road, hill, wood, quarry, village or gate. A small
 // farm with a slanting corner, three fields, a hedge that bends, a wall and two gateways.
 const layout = {
+  headlands: { width: 0 }, // none: every farm has the key
   outline: [[0, 0], [100, 0], [100, 60], [60, 100], [0, 100]],
   fields: [
     { name: 'west', kind: 'grass', points: [[0, 0], [50, 0], [44, 50], [50, 100], [0, 100]] },

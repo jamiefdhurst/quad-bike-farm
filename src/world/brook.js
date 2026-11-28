@@ -1,7 +1,6 @@
 // The brook (layout.hill.brook): the hill pasture's stream carried on east, out under the pasture's east hedge and across the open country to
 // the neighbour's, where it runs past the south of her yard and goes under the public lane in a culvert, then wanders on to a spring in the
-// field beyond. On today's farm the water flows west, downhill: the land rises all the way from the pasture's bottom (about -2 m) to the lane
-// (about 6 m). On the new farm (#565) the land falls east, so the river runs east with it, in bends (`river.bends`), a width that varies
+// field beyond. The land falls east (#565), so the river runs east with it, in bends (`river.bends`), a width that varies
 // (`river.vary`), a surface that only ever falls (`useGround`) and drinking places (`river.drinks`), to the lane, which crosses it on the village's
 // bridge (`brook.bridge`, brookProps.js: the culvert's span, no channel across the tarmac), and on east past the north of the village (#688) to a spring.
 // Pure: its line, how deep it is cut, where the water stands and where the culvert is, for the terrain, the water's drawing, the map and
@@ -45,7 +44,7 @@ export function createBrook(layout) {
   const bends = river?.bends ?? null;
   const vary = river?.vary ?? null;
   // The banks shaped from the bends (#999, the new farm's `river.banks`): the full river is cut `deepen` m deeper so the water stands `freeboard` m under
-  // the field, with a steep wall on the outside of each bend and a gravel bar built up on the inside. Today's farm has none and is as it was.
+  // the field, with a steep wall on the outside of each bend and a gravel bar built up on the inside.
   const banks = river?.banks ?? null;
   const deepen = banks ? Math.max(0, banks.freeboard - (river.depth - river.water)) : 0;
   const brookBanks = banks?.brook ?? null;

@@ -1,7 +1,6 @@
 import { timed } from '../core/loadSteps.js';
 import * as THREE from 'three';
 import { swayMaterials } from '../effects/windSway.js';
-import { stripFrame, gravelStrip } from './layout.js';
 import { inPlace } from './jobFields.js';
 import { enableShadows, instanceModel, modelBounds } from './assets.js';
 import { tiledInstances } from './tiledInstances.js';
@@ -86,7 +85,7 @@ export function buildProps(ctx) {
   run('buildPublicLane', () => buildPublicLane(c));
   run('buildBackLane', () => buildBackLane(c));
   run('buildPaddock', () => buildPaddock(c));
-  run('buildGardenWall', () => buildGardenWall(c)); // the new farm's garden plot and Home Ground's rail (#682); today's farm has neither
+  run('buildGardenWall', () => buildGardenWall(c)); // the garden plot and Home Ground's rail (#682)
   run('buildHomeRails', () => buildHomeRails(c));
   run('buildYardGates', () => buildYardGates(c)); // the yard's dressing on the new farm (#817): its steel gates, the barn wall's gear, the heaps and the stackyard's bales
   const yard = run('buildYardFurniture', () => buildYardFurniture(c));
@@ -116,7 +115,7 @@ export function buildProps(ctx) {
   const hillProps = ctx.fields.hill ? run('buildHill', () => buildHill(c)) : null;
   if (ctx.fields.woods) run('buildWoods', () => buildWoods(c));
   const quarrySite = ctx.fields.quarry ? run('buildQuarry', () => buildQuarry(c)) : null; // its scrub's own near and far swap (#1004)
-  run('buildFieldLandmarks', () => buildFieldLandmarks(c)); // the new farm's landmark in each field (#815); today's farm has none
+  run('buildFieldLandmarks', () => buildFieldLandmarks(c)); // the landmark in each field (#815)
   const jumpRamp = ctx.layout.jumpRamp ? run('buildJumpRamp', () => buildJumpRamp(c)) : null;
   const treeSwap = run('scatter', () => c.scatter.build(c.scene)); // every builder's oaks and bushes, the far ones swapped in beyond treeFullDistance
   return { hedgeSwaps: [hedgeSwap, hillProps?.wallSwap, neighbourLand?.hedgeSwap, backLane?.hedgeSwap, moor?.hedgeSwap, aRoad?.hedgeSwap, pitEntrance?.userData.hedgeSwap].filter(Boolean), treeSwaps: [treeSwap, quarrySite?.userData.treeSwap].filter(Boolean), barn, yardLights, vane, jumpRamp, silage, puddles, yard, pitEntrance, gates, neighbourFarm, neighbourLand, village, gateParams: c.gateParams, moor, stream: hillProps?.stream ?? null, hut: hillProps?.hut ?? null, anchors: c.anchors, later: c.later };
@@ -203,7 +202,7 @@ function buildPitLaneGate(c) {
 }
 
 /**
- * A five-bar field gate at (gate.x, z) in a hedge along x. `dir` is the way it swings back into the grass field: 1 towards -z (the south hedge), -1 towards +z.
+ * A five-bar field gate at (gate.x, z) in a hedge along x. `dir` is the way it swings back into its field: 1 towards -z (the south hedge), -1 towards +z.
  * `yaw` turns the whole gate about its middle, for a fence along z (the pit's west side): then +z in the gate's own frame points along `yaw` into the field.
  */
 function buildFiveBarGate({ scene, heights, fixedBox, gateParams }, { id, gate, z: F, dir, gap, yaw = 0 }) {
@@ -284,8 +283,7 @@ function buildBypassGate({ layout, fields, ...c }) {
 
 /** The moor gate in Hill Pasture's wall onto Back Lane and the common (layout.moor.gate, #713): the same steel gates as the bypass, hung across the wall and swung out onto the lane. */
 function buildMoorGate({ layout, fields, ...c }) {
-  const m = layout.moor?.gate;
-  if (!m) return;
+  const m = layout.moor.gate;
   return buildSteelGate({ ...c, layout, id: 'moor', x: m.x, z: m.z, w: m.width, swing: -1, gap: fields.gates.moor, turn: m.yaw });
 }
 
@@ -369,10 +367,7 @@ export const LANE_TARMAC_LIFT = 0.07; // m the lane's tarmac is laid above the g
 function buildPublicLane({ scene, layout, heights, fixedBox }) {
   const lane = layout.publicLane;
   if (!lane) return;
-  // Invisible walls shut the lane in on today's farm: along its near edge, you can walk through the gate onto the verge, but not out into the road; along
-  // the stretch that is open to ride (layout.publicLane.open, world/neighbourFarm.js) they leave the big gate and the neighbour's wall,
-  // and shut its far side and both ends. The new farm has none (#568, #687): its roads end at the A-road's junctions and the lane's southern line, where
-  // you are turned round (world/turnRound.js).
+  // No invisible walls (#568, #687): the roads end at the A-road's junctions and the lane's southern line, where you are turned round (world/turnRound.js).
   const net = roadNetwork(layout);
   const road = net.road('lane');
   const tarmac = new THREE.CanvasTexture(laneTexture());
@@ -388,7 +383,7 @@ function buildPublicLane({ scene, layout, heights, fixedBox }) {
     const texture = new THREE.CanvasTexture(roadTexture({ seed: 421, ...a.texture }));
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
     texture.colorSpace = THREE.SRGBColorSpace;
-    buildRoadMesh({ scene, road: { ...a, edgeBreaks: junctionBreaks(net, a), layBys: [layByOf(a, layout.aRoadFittings?.layBy)].filter(Boolean) }, points: net.pointsAlong('aRoad', { step: 1 }), heights, texture });
+    buildRoadMesh({ scene, road: { ...a, edgeBreaks: junctionBreaks(net, a), layBys: [layByOf(a, layout.aRoadFittings.layBy)].filter(Boolean) }, points: net.pointsAlong('aRoad', { step: 1 }), heights, texture });
   }
   const stub = net.road('streetEnd');
   if (stub) buildRoadMesh({ scene, road: stub, points: net.pointsAlong('streetEnd', { step: 1 }), heights, texture: tarmac });
@@ -673,7 +668,6 @@ function buildGrass({ scene, layout, heights, random, drawDistance, fields }) {
   const midX = (slab.minX + slab.maxX) / 2;
   const midZ = (slab.minZ + slab.maxZ) / 2;
   const F = TUFT_REACH;
-  const strip = gravelStrip(layout);
   let tries = 0;
   while (matrices.length < count && tries++ < count * 3) {
     const x = midX + (random() * 2 - 1) * F;
@@ -684,11 +678,6 @@ function buildGrass({ scene, layout, heights, random, drawDistance, fields }) {
     if (underRoof(layout, x, z)) continue; // none growing up through the barn floor, in either span
     if (inHayMeadow(layout, x, z)) continue; // the meadow has its own long grass, and cut hay has none standing in it
     if (fields?.stoneAt?.(x, z) > 0.2 || fields?.grassTrackAt?.(x, z) > 0.5) continue; // none on the farm's stone tracks, nor in the wheel lines of the grass one (#689)
-    if (strip) {
-      // None growing through the gravel of the drag strip.
-      const f = stripFrame(strip, x, z);
-      if (f.along > -3 && f.along < strip.length + strip.runOff + 3 && Math.abs(f.across) < strip.width / 2 + 2) continue;
-    }
     const s = 0.6 + random() * 0.8;
     matrices.push(matrixAt(x, heights.heightAt(x, z) - 0.02, z, random() * 6.28, s, s * (0.7 + random() * 0.6), s));
     tints.push(new THREE.Color().setHSL(0.2 + random() * 0.05, 0.3 + random() * 0.15, 0.55 + random() * 0.2));

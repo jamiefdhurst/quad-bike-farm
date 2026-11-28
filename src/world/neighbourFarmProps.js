@@ -622,7 +622,7 @@ export function buildNeighbourFarm(c) {
     fixedBox(w.x, y0 + s.yard.wallHeight / 2, w.z, w.hx, s.yard.wallHeight / 2 + 0.5, w.hz);
   });
   const gx = s.gateway.x;
-  const out = s.gateway.side === 'west' ? -1 : 1; // which way the lane is from the gateway: east on today's farm, west on the new one
+  const out = s.gateway.side === 'west' ? -1 : 1; // which way the lane is from the gateway: west
   for (const z of [s.gateway.minZ - 0.3, s.gateway.maxZ + 0.3]) {
     box(0.8, 2 + sink + 0.05, 0.8, stone, gx, y0 - sink - 0.05 + (2 + sink + 0.05) / 2, z); // a little deeper than the wall it stands in
     box(0.95, 0.12, 0.95, cap, gx, y0 + 2.06, z, 1);

@@ -183,17 +183,17 @@ function takeOldPlantDraws(quarry, random) {
 /**
  * The pit's field's own fence (#685): post and wire along every boundary of kind 'fence' (all four sides of the Old Pit), open at each gateway's gap, with
  * a collider along every span so it is as solid as the hedges it replaces (`hedgeDistance` and `hedgeAhead` count the line from the plan, this is what
- * stops the quad). A set piece for `farDetail.js` (`pitFence`). Null on today's farm, which has hedges.
+ * stops the quad). A set piece for `farDetail.js` (`pitFence`). Null where the pit has no fenced side.
  */
 export function buildPitBoundary({ scene, layout, heights, fixedBox, random }) {
-  const lines = (layout.boundaries ?? []).map((b, index) => ({ b, index })).filter(({ b }) => b.kind === 'fence');
+  const lines = layout.boundaries.map((b, index) => ({ b, index })).filter(({ b }) => b.kind === 'fence');
   if (!lines.length) return null;
   const parts = new Parts();
   const mats = wireFenceMaterials(random);
   const count = { spans: 0, posts: 0, strainers: 0 };
   const standing = new Set(); // where a strainer already stands, so a corner shared by two sides has one
   for (const { b, index } of lines) {
-    const gaps = (layout.gateways ?? []).filter((g) => g.boundary === index && g.half).map((g) => [g.at - g.half, g.at + g.half]);
+    const gaps = layout.gateways.filter((g) => g.boundary === index && g.half).map((g) => [g.at - g.half, g.at + g.half]);
     const done = wireFenceRun({ parts, mats, points: b.points, gaps, groundY: (x, z) => heights.heightAt(x, z), fixedBox, random, standing });
     for (const k of Object.keys(count)) count[k] += done[k];
   }

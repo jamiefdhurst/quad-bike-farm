@@ -89,7 +89,7 @@ export const CONTROLS = [
   {
     title: 'The bonfire',
     lines: [
-      `Bundles of hedge cuttings lie along the south hedge of the grass field: <kbd>E</kbd> picks one up, <kbd>G</kbd> puts it down. At the ring of stones south of the yard <kbd>E</kbd> puts it on the pile; three make a fire, and <kbd>E</kbd> again lights it. Rain puts it out. Beside a blazing fire <kbd>E</kbd> asks the nearest girl to sit by it`,
+      `Bundles of hedge cuttings lie along the south hedge of Home Ground: <kbd>E</kbd> picks one up, <kbd>G</kbd> puts it down. At the ring of stones in Home Ground's south-east corner <kbd>E</kbd> puts it on the pile; three make a fire, and <kbd>E</kbd> again lights it. Rain puts it out. Beside a blazing fire <kbd>E</kbd> asks the nearest girl to sit by it`,
     ],
   },
   {

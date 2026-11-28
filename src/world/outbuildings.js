@@ -1,5 +1,5 @@
-// The buildings and odds and ends out in the east fields: the Dutch barn at the far end of the road with its stack of round bales, the old
-// stone field shed, the muck heap and the water trough. Pure: their shapes from the layout (layout.js), for the props (outbuildingProps.js),
+// The buildings and odds and ends round the farmstead: the Dutch barn in the stackyard with its stack of round bales, the old
+// stone field shed and the muck heap. Pure: their shapes from the layout (layout.js), for the props (outbuildingProps.js),
 // the terrain (levelled under the two buildings), the stubble (none grows under them) and the rain (none falls under their roofs).
 // The neighbour's yard (neighbourFarm.js) is folded in, so everything that asks "is something built here?" counts it too.
 
@@ -87,11 +87,9 @@ export function createOutbuildings(layout) {
   const barn = dutchBarnShape(layout);
   const shed = fieldShedShape(layout);
   const m = layout.muckHeap;
-  const t = layout.trough;
   const heap = m ? rect(m.x, m.z, m.halfX, m.halfZ) : null;
-  const trough = t ? rect(t.x, t.z, t.length / 2, t.width / 2) : null;
   const neighbour = createNeighbourFarm(layout);
-  const footprints = [barn?.outer, shed?.outer, heap, trough].filter(Boolean);
+  const footprints = [barn?.outer, shed?.outer, heap].filter(Boolean);
   // The trodden ground in front of the Dutch barn's open side, out to the hardstanding: no stubble there either.
   const apron = barn ? { minX: barn.outer.minX - 1, maxX: barn.outer.maxX + 1, minZ: barn.outer.maxZ, maxZ: barn.outer.maxZ + 4 } : null;
 
@@ -100,12 +98,12 @@ export function createOutbuildings(layout) {
     return (!!barn && inRect(barn.roof, x, z)) || (!!shed && inRect(shed.roof, x, z)) || !!neighbour?.covered(x, z);
   }
 
-  /** Whether (x, z) is on a building, the heap or the trough (or the Dutch barn's apron), or within `margin` metres of one: no stubble grows there. */
+  /** Whether (x, z) is on a building or the heap (or the Dutch barn's apron), or within `margin` metres of one: no stubble grows there. */
   function builtAt(x, z, margin = 0) {
     return footprints.some((r) => inRect(r, x, z, margin)) || (!!apron && inRect(apron, x, z, margin)) || !!neighbour?.builtAt(x, z, margin);
   }
 
-  /** Metres from (x, z) to the nearest building, heap or trough (0 on one). */
+  /** Metres from (x, z) to the nearest building or heap (0 on one). */
   function clearance(x, z) {
     return Math.min(Infinity, ...footprints.map((r) => outside(r, x, z)), ...(neighbour?.footprints ?? []).map((r) => outside(r, x, z)));
   }
@@ -123,5 +121,5 @@ export function createOutbuildings(layout) {
     return neighbour?.floorAt(x, z, ground) ?? null;
   }
 
-  return { neighbour, barn, shed, heap, trough, apron, footprints, covered, builtAt, clearance, floorAt };
+  return { neighbour, barn, shed, heap, apron, footprints, covered, builtAt, clearance, floorAt };
 }

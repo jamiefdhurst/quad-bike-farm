@@ -22,8 +22,8 @@ const INNER_Z = BARN_NEW.halfZ - BARN_NEW.wall; // 12.8: the inside faces of the
 const WAY_IN = [{ x: 11.3, z: 0 }, { x: 7.6, z: 0 }, { x: 7.6, z: 8 }];
 
 /**
- * The barn's things as `at('barn', ...)` entries, to lay over today's layout in the new farm. What today's layout writes from the barn that is not here
- * stays (the shed's pit, the barn find, the plover and the bench's bottles are all here because they stand in this room).
+ * The barn's things as `at('barn', ...)` entries, resolved with the rest of the layout's anchored pieces (layout.js `farmsteadLayout`): the shed's pit, the
+ * barn find, the plover and the bench's bottles are all here because they stand in this room.
  */
 export function barnRaw() {
   const bench = { x: -3.5, z: -12.3, length: 4.2 }; // along the north wall, the vice at its +x end as it was

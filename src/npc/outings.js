@@ -66,25 +66,17 @@ export function pathLength(from, path) {
   return total;
 }
 
-/** The places on the farm worth driving to, as { name, x, z }, from the layout and the hill's meeting point. `stripPoint` finds a spot along the drag strip. */
+/** The places on the farm worth driving to, as { name, x, z }, from the layout and the hill's meeting point. `stripPoint` finds a spot along the drive's race line. */
 export function outingSpots(layout, hillWait, stripPoint) {
   const spots = [];
   const add = (name, x, z) => spots.push({ name, x, z });
-  if (layout.dragStrip) {
-    const s = stripPoint(layout.dragStrip, -16, 0);
-    add(layout.dragStrip.onDrive ? 'the drive' : 'the drag strip', s.x, s.z); // (the new farm races along the drive, #616)
-  }
-  if (layout.road?.pad) add('the end of the road', layout.road.pad.x - 4, layout.road.z);
+  const s = stripPoint(layout.dragStrip, -16, 0); // the races run along the drive (#616)
+  add('the drive', s.x, s.z);
   if (layout.muckHeap) add('the muck heap', layout.muckHeap.x - 7, layout.muckHeap.z);
-  if (layout.trough) add('the trough', layout.trough.x, layout.trough.z + 5);
   if (layout.jumpRamp) add('the jump', layout.jumpRamp.x + 9, layout.jumpRamp.z + 9);
   if (hillWait) add('the foot of the hill', hillWait.x, hillWait.z);
-  // The common beyond the hill pasture's gate onto Back Lane (the new farm, #713): a girl drives up to look out over the Moor.
-  if (layout.moor?.gate) add('the moor gate', layout.moor.gate.x + 6, layout.moor.gate.z);
-  if (layout.road?.gaps) {
-    add('the barley field', layout.road.gaps.north[0], layout.road.z - 22);
-    add('the wheat field', layout.road.gaps.south[0], layout.road.z + 22);
-  }
+  // The common beyond the hill pasture's gate onto Back Lane (#713): a girl drives up to look out over the Moor.
+  add('the moor gate', layout.moor.gate.x + 6, layout.moor.gate.z);
   (layout.trackPoints ?? []).forEach(([x, z], i) => {
     if (i % 3 === 1) add('the track', x, z);
   });

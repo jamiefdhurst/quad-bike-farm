@@ -481,7 +481,7 @@ export function buildVillage(c) {
   const curb = S.curb;
   const gap = (s) => (p) => p.x > s.x0 && p.x < s.x1;
   // The street's two sides are the sign of an offset across it: positive is the right of the way it is drawn, the north heading west and the south
-  // heading east. The garage's forecourt opens onto the street on today's farm (the south side); on the new farm it opens onto the lane instead.
+  // heading east. The garage's forecourt opens onto the lane, or onto the street (the south side) where it has no forecourt of its own.
   const northSign = S.eastward ? -1 : 1;
   const forecourtOnStreet = !S.v.garage.forecourt;
   const none = () => false;
