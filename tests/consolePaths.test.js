@@ -88,6 +88,16 @@ describe('console lines', () => {
     expect(check(shell, 'perf')).toMatch(/^ok/);
   });
 
+  it('starts a scene whose id has a capital, typed as it is or in lower case', () => {
+    const shell = new Shell({ root: root(), commands: buildCommands(standIn()) });
+    const capitals = SCENES.filter((s) => s.id !== s.id.toLowerCase()).map((s) => s.id);
+    expect(capitals.length).toBeGreaterThan(0);
+    for (const id of capitals) {
+      expect(check(shell, `scene ${id}`)).toMatch(/^ok/);
+      expect(check(shell, `scene ${id.toLowerCase()}`)).toMatch(/^ok/);
+    }
+  });
+
   it.runIf(asked.length)('answers for the lines asked about', () => {
     const shell = new Shell({ root: root(), commands: buildCommands(standIn()) });
     writeSync(2, `\n${asked.map((l) => check(shell, l)).join('\n')}\n`);

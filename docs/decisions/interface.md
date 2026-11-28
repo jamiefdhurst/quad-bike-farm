@@ -403,3 +403,8 @@ Jamie's answers: **freeze everything** (the sim, the girls, the clock and weathe
 - A name written along a line (each road, the wood's circuit and its trail) is placed after every name pinned to one spot, at the first of a list of spots along it whose box misses the names already down (roads from 0.6 of the way along outwards, the circuit from 0.97 back, the trail from 0.2 on). This moved "The stone track south" clear of the ford, the stream and the river crossing, and "The Hollow Run" clear of the wood's pond and "The Fern Trail", and keeps a later road off the others without hand placing.
 - The names pinned to a spot were moved by hand: Nether Thornby to north of its green, over the pub's name; Jump south of the ramp, as the lap's name is north of it; Field shed west of the shed, as the muck heap's is east; Stream below the water and 85 m in from the pasture's edge; the pit's pond name 34 m east of the pond. Nothing was dropped.
 - Pit climb also moved below where its line finishes: the test never saw it, but on the map its start and finish marks sat on top of the name.
+
+## Scenes with capitals in their names (#1323)
+
+- `scene` lowercased what was typed and compared it with the ids as written, so the three ids with capitals (`bearingHum`, `callThem`, `exhaustBlow`) could never be started from the console, however they were typed; the panel's Scenes folder was unaffected. Found by running every console line in the open walks through `tools/consolePath.sh`.
+- The lookup now lowers both sides, as `weather` already did, and runs the scene by its own id. The ids keep their capitals, as the panel and the walks name them that way. `tests/consolePaths.test.js` starts every scene whose id has a capital, as written and in lower case.
