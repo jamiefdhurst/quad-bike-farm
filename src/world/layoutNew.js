@@ -692,8 +692,10 @@ export const RESERVED_PLAN = {
   footpath: 'M905 640 C840 634 740 624 680 604 S560 574 470 580 L432 572 M412 586 C360 640 260 700 160 740 S60 780 10 790 C-40 770 -120 720 -200 690 S-300 640 -334 612',
   // The bridleway, Back Lane in the north down the wood's east edge, between the Wet Meadow and Home Ground, then west along the Wet Meadow's south hedge to Back Lane.
   bridleway: 'M222 18 C212 80 206 160 200 225 C198 300 196 340 195 368 C140 370 80 366 14 364',
+  // Where a route meets a boundary, on its line. Brook Meadow's east one is where the footpath meets the hedge north of the river gate's gap (598 to 614)
+  // and the brook's stock fence, which starts at (640.4, 599.2): it was at (640, 600), in the gap (#1224).
   crossings: [
-    { route: 'footpath', at: [885, 638] }, { route: 'footpath', at: [640, 600] }, { route: 'footpath', at: [420, 590] }, { route: 'footpath', at: [196, 726] },
+    { route: 'footpath', at: [885, 638] }, { route: 'footpath', at: [640, 592.4] }, { route: 'footpath', at: [420, 590] }, { route: 'footpath', at: [196, 726] },
     { route: 'footpath', at: [46, 778] }, { route: 'bridleway', at: [205, 215] }, { route: 'bridleway', at: [196, 365] }, { route: 'bridleway', at: [36, 365] },
   ],
   moorGate: { at: [38, 700], field: 'hill' }, // in the hill pasture's wall, onto Back Lane and the moor
