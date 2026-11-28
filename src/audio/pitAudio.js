@@ -1,0 +1,302 @@
+// The gravel pit's sound, made on the spot (nothing recorded, #1005): a bed of filtered noise for the wind moaning over the lip, and calls and knocks
+// between it: jackdaws and rooks off the walls by day, sand martins twittering in summer, the screening plant's loose tin and the site cabin's door
+// in the wind, a drip and frogs from the pond (Hollow Wood's, woodsAudio.js), and now and then a car on the lane, faint. `PitAudio` plays what
+// `pitHeard` (world/pitBed.js) says, all through the hub's master, so the master volume and `muted` hold for it.
+
+import { pondDrip, frogCroak } from './woodsAudio.js';
+
+/** A jackdaw at `t`: one to three sharp "tchak"s, a quick fall in pitch through a raw, nasal tone. */
+export function jackdawCall(ctx, dest, t, volume) {
+  let at = t;
+  const calls = 1 + Math.floor(Math.random() * 3);
+  for (let i = 0; i < calls; i++) {
+    const osc = ctx.createOscillator();
+    const band = ctx.createBiquadFilter();
+    const env = ctx.createGain();
+    const f = 1150 + Math.random() * 250;
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(f * 1.25, at);
+    osc.frequency.exponentialRampToValueAtTime(f * 0.8, at + 0.12);
+    band.type = 'bandpass';
+    band.frequency.value = 1700;
+    band.Q.value = 1.4;
+    env.gain.setValueAtTime(0.0001, at);
+    env.gain.linearRampToValueAtTime(volume, at + 0.012);
+    env.gain.exponentialRampToValueAtTime(0.0001, at + 0.14);
+    osc.connect(band).connect(env).connect(dest);
+    osc.start(at);
+    osc.stop(at + 0.16);
+    at += 0.22 + Math.random() * 0.18;
+  }
+  return at;
+}
+
+/** A rook at `t`: a hoarse, drawn-out "kaah" or two, lower than a jackdaw's, roughened by a fast flutter. */
+export function rookCaw(ctx, dest, t, volume) {
+  let at = t;
+  const caws = 1 + Math.floor(Math.random() * 2);
+  for (let i = 0; i < caws; i++) {
+    const osc = ctx.createOscillator();
+    const rough = ctx.createOscillator();
+    const roughDepth = ctx.createGain();
+    const band = ctx.createBiquadFilter();
+    const env = ctx.createGain();
+    const len = 0.35 + Math.random() * 0.15;
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(520 + Math.random() * 80, at);
+    osc.frequency.linearRampToValueAtTime(430, at + len);
+    rough.frequency.value = 55; // the rasp in the throat
+    roughDepth.gain.value = 60;
+    rough.connect(roughDepth).connect(osc.frequency);
+    band.type = 'bandpass';
+    band.frequency.value = 1100;
+    band.Q.value = 0.9;
+    env.gain.setValueAtTime(0.0001, at);
+    env.gain.linearRampToValueAtTime(volume, at + 0.04);
+    env.gain.setValueAtTime(volume, at + len * 0.6);
+    env.gain.exponentialRampToValueAtTime(0.0001, at + len);
+    osc.connect(band).connect(env).connect(dest);
+    for (const o of [osc, rough]) { o.start(at); o.stop(at + len + 0.05); }
+    at += len + 0.25 + Math.random() * 0.2;
+  }
+  return at;
+}
+
+/** Sand martins at `t`: a dry, buzzy twitter of quick chirps from a few birds over the water. */
+export function martinTwitter(ctx, dest, t, volume) {
+  let at = t;
+  const chirps = 6 + Math.floor(Math.random() * 8);
+  for (let i = 0; i < chirps; i++) {
+    const osc = ctx.createOscillator();
+    const buzz = ctx.createOscillator();
+    const buzzDepth = ctx.createGain();
+    const env = ctx.createGain();
+    const f = 3200 + Math.random() * 1200;
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(f, at);
+    osc.frequency.linearRampToValueAtTime(f * 0.85, at + 0.05);
+    buzz.frequency.value = 160; // the martin's rasp, drier than a swallow's
+    buzzDepth.gain.value = 400;
+    buzz.connect(buzzDepth).connect(osc.frequency);
+    env.gain.setValueAtTime(0.0001, at);
+    env.gain.linearRampToValueAtTime(volume * (0.6 + Math.random() * 0.4), at + 0.008);
+    env.gain.exponentialRampToValueAtTime(0.0001, at + 0.06);
+    osc.connect(env).connect(dest);
+    for (const o of [osc, buzz]) { o.start(at); o.stop(at + 0.08); }
+    at += 0.07 + Math.random() * 0.09;
+  }
+  return at;
+}
+
+/** The plant's loose tin at `t`: a sheet lifting and banging down once or twice, a dull metal clatter that rings a moment. */
+export function tinBang(ctx, dest, t, volume, noise) {
+  let at = t;
+  const bangs = 1 + Math.floor(Math.random() * 2);
+  for (let i = 0; i < bangs; i++) {
+    const hit = ctx.createBufferSource();
+    hit.buffer = noise;
+    const band = ctx.createBiquadFilter();
+    const env = ctx.createGain();
+    band.type = 'bandpass';
+    band.frequency.value = 900 + Math.random() * 500;
+    band.Q.value = 3;
+    const loud = volume * (i ? 0.6 : 1);
+    env.gain.setValueAtTime(loud, at);
+    env.gain.exponentialRampToValueAtTime(0.0001, at + 0.35);
+    hit.connect(band).connect(env).connect(dest);
+    hit.start(at, Math.random());
+    hit.stop(at + 0.4);
+    for (const f of [430, 1170, 2050]) { // the sheet's own ring
+      const ring = ctx.createOscillator();
+      const rEnv = ctx.createGain();
+      ring.frequency.value = f * (0.95 + Math.random() * 0.1);
+      rEnv.gain.setValueAtTime(loud * 0.25, at);
+      rEnv.gain.exponentialRampToValueAtTime(0.0001, at + 0.5);
+      ring.connect(rEnv).connect(dest);
+      ring.start(at);
+      ring.stop(at + 0.55);
+    }
+    at += 0.18 + Math.random() * 0.25;
+  }
+  return at + 0.5;
+}
+
+/** The cabin's door at `t`: a slow creak on its dry hinge as the wind takes it, and sometimes a knock as it swings back to the frame. */
+export function doorCreak(ctx, dest, t, volume, noise) {
+  const osc = ctx.createOscillator();
+  const stick = ctx.createOscillator();
+  const stickDepth = ctx.createGain();
+  const band = ctx.createBiquadFilter();
+  const env = ctx.createGain();
+  const len = 0.8 + Math.random() * 0.7;
+  osc.type = 'sawtooth';
+  osc.frequency.setValueAtTime(210 + Math.random() * 60, t);
+  osc.frequency.linearRampToValueAtTime(320 + Math.random() * 120, t + len);
+  stick.frequency.value = 17; // the hinge sticking and slipping
+  stickDepth.gain.value = 35;
+  stick.connect(stickDepth).connect(osc.frequency);
+  band.type = 'bandpass';
+  band.frequency.value = 1400;
+  band.Q.value = 4;
+  env.gain.setValueAtTime(0.0001, t);
+  env.gain.linearRampToValueAtTime(volume, t + 0.15);
+  env.gain.setValueAtTime(volume, t + len - 0.2);
+  env.gain.linearRampToValueAtTime(0.0001, t + len);
+  osc.connect(band).connect(env).connect(dest);
+  for (const o of [osc, stick]) { o.start(t); o.stop(t + len + 0.05); }
+  let end = t + len;
+  if (Math.random() < 0.5) { // back against the frame
+    const knock = ctx.createBufferSource();
+    knock.buffer = noise;
+    const low = ctx.createBiquadFilter();
+    const kEnv = ctx.createGain();
+    low.type = 'lowpass';
+    low.frequency.value = 500;
+    const at = end + 0.3 + Math.random() * 0.4;
+    kEnv.gain.setValueAtTime(volume * 1.5, at);
+    kEnv.gain.exponentialRampToValueAtTime(0.0001, at + 0.12);
+    knock.connect(low).connect(kEnv).connect(dest);
+    knock.start(at, Math.random());
+    knock.stop(at + 0.15);
+    end = at + 0.12;
+  }
+  return end;
+}
+
+/** A car passing on the lane at `t`, heard from the pit: a low wash of tyres that swells and dies over a few seconds. */
+export function carPassing(ctx, dest, t, volume, noise) {
+  const src = ctx.createBufferSource();
+  src.buffer = noise;
+  src.loop = true;
+  const low = ctx.createBiquadFilter();
+  const env = ctx.createGain();
+  const len = 4 + Math.random() * 3;
+  low.type = 'lowpass';
+  low.frequency.setValueAtTime(350, t);
+  low.frequency.linearRampToValueAtTime(700, t + len * 0.5); // brighter as it passes nearest
+  low.frequency.linearRampToValueAtTime(300, t + len);
+  env.gain.setValueAtTime(0.0001, t);
+  env.gain.linearRampToValueAtTime(volume, t + len * 0.5);
+  env.gain.linearRampToValueAtTime(0.0001, t + len);
+  src.connect(low).connect(env).connect(dest);
+  src.start(t, Math.random());
+  src.stop(t + len + 0.05);
+  return t + len;
+}
+
+/** Two seconds of white noise, looped by the bed and cut from for the knocks. */
+function noiseBuffer(ctx) {
+  const buf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  return buf;
+}
+
+export class PitAudio {
+  constructor(hub) {
+    this.hub = hub;
+    this.nodes = null;
+    this.next = { crow: 0, martin: 0, tin: 0, door: 0, drip: 0, frog: 0, car: 0 };
+  }
+
+  /** A panner placed in the world, so a sound from it comes from its side. */
+  panner() {
+    const p = this.hub.ctx.createPanner();
+    p.panningModel = 'equalpower';
+    p.distanceModel = 'linear';
+    p.rolloffFactor = 0; // how loud is pitHeard's
+    p.connect(this.hub.master);
+    return p;
+  }
+
+  /** The bed, made once on first use: noise into the hollow moan of the wind over the lip and a thin whistle above it, each gusting. */
+  build() {
+    const ctx = this.hub.ctx;
+    const noise = noiseBuffer(ctx);
+    const src = ctx.createBufferSource();
+    src.buffer = noise;
+    src.loop = true;
+    const bed = (freq, q, swayHz, swayDepth) => {
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = freq;
+      filter.Q.value = q;
+      const sway = ctx.createOscillator();
+      const depth = ctx.createGain();
+      sway.frequency.value = swayHz;
+      depth.gain.value = swayDepth;
+      const swaying = ctx.createGain();
+      swaying.gain.value = 1;
+      sway.connect(depth).connect(swaying.gain);
+      sway.start();
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+      src.connect(filter).connect(swaying).connect(gain).connect(this.hub.master);
+      return gain;
+    };
+    this.nodes = { src, noise, moan: bed(320, 2.5, 0.09, 0.6), whistle: bed(1900, 9, 0.13, 0.8), plantPan: this.panner(), pondPan: this.panner(), lanePan: this.panner() };
+    src.start();
+  }
+
+  /** The panned, softened output for a bird off the walls: `far` 0..1 (a far call is duller and bounces off the faces). */
+  out(far) {
+    const ctx = this.hub.ctx;
+    const pan = ctx.createStereoPanner();
+    pan.pan.value = (Math.random() * 2 - 1) * 0.9;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 7500 - far * 4000;
+    filter.connect(pan).connect(this.hub.master);
+    return filter;
+  }
+
+  /** Moves panner `p` to `at` ({ x, z }). */
+  place(p, at, t) {
+    const y = this.hub.listenerPosition?.y ?? 0;
+    if (p.positionX) {
+      p.positionX.setTargetAtTime(at.x, t, 0.1);
+      p.positionY.setTargetAtTime(y, t, 0.1);
+      p.positionZ.setTargetAtTime(at.z, t, 0.1);
+    } else p.setPosition(at.x, y, at.z);
+  }
+
+  /** A call due on its own clock: `every` is seconds on average (Infinity resets the clock, so the first call after waits its turn). True when one plays now. */
+  due(key, every, t) {
+    if (every === Infinity) { this.next[key] = 0; return false; }
+    if (t < this.next[key]) return false;
+    const play = this.next[key] > 0;
+    this.next[key] = t + every * (0.5 + Math.random());
+    return play;
+  }
+
+  /** Plays `heard` (pitHeard's) at `volume` (the `pitVolume` param). Called every frame. */
+  update(heard, volume) {
+    const { hub } = this;
+    if (!hub.ready || hub.paused) return;
+    const t = hub.ctx.currentTime;
+    if (!this.nodes) {
+      if (!heard?.level) return; // nothing made until the pit is first heard
+      this.build();
+    }
+    const n = this.nodes;
+    const ctx = hub.ctx;
+    const h = heard ?? { level: 0, wind: 0 };
+    n.moan.gain.setTargetAtTime(volume * 1.6 * h.wind, t, 0.8);
+    n.whistle.gain.setTargetAtTime(volume * 0.25 * h.wind * h.wind, t, 0.8);
+    if (h.plantAt) this.place(n.plantPan, h.plantAt, t);
+    if (h.pondAt) this.place(n.pondPan, h.pondAt, t);
+    if (h.laneAt) this.place(n.lanePan, h.laneAt, t);
+    if (this.due('crow', h.crowsEvery ?? Infinity, t)) {
+      const far = Math.random() * 0.8;
+      const v = volume * h.crows * (1 - far * 0.5);
+      if (Math.random() < 0.6) jackdawCall(ctx, this.out(far), t, v * 0.5);
+      else rookCaw(ctx, this.out(far), t, v * 0.45);
+    }
+    if (this.due('martin', h.martinsEvery ?? Infinity, t)) martinTwitter(ctx, this.out(Math.random() * 0.5), t, volume * 0.35 * h.martins);
+    if (this.due('tin', h.tinEvery ?? Infinity, t)) tinBang(ctx, n.plantPan, t, volume * 0.9 * h.tin, n.noise);
+    if (this.due('door', h.doorEvery ?? Infinity, t)) doorCreak(ctx, n.plantPan, t, volume * 0.5 * h.door, n.noise);
+    if (this.due('drip', h.dripEvery ?? Infinity, t)) pondDrip(ctx, n.pondPan, t, volume * 0.5 * h.pond);
+    if (this.due('frog', h.frogsEvery ?? Infinity, t)) frogCroak(ctx, n.pondPan, t, volume * 0.9 * h.pond);
+    if (this.due('car', h.carsEvery ?? Infinity, t)) carPassing(ctx, n.lanePan, t, volume * 0.35 * h.cars, n.noise);
+  }
+}
