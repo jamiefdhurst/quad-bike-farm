@@ -1,7 +1,7 @@
 // The farm's birds by day, made on the spot (nothing recorded, #124): a blackbird's low fluting phrase ending in a squeaky twitter, a robin's thin,
 // wistful run of high notes, a wren's loud fast trill with a rattle in it, and a rook's harsh "kaah". Each is played from where the bird is
 // through the wildlife's panner (`WildlifeAudio.out`), so it is placed and dulled with distance like the pheasant. world/farmBirds.js says
-// who sings where and when.
+// who sings where and when. The barn's swallows twitter and the bats tick as they fly (#1246), the panner moved along each one's path.
 
 /** A whistled note on `osc` and its envelope `env`: from `f0` to `f1` Hz over `len` s at `t`, rising to `vol` and back. */
 function whistle(osc, env, t, len, f0, f1, vol) {
@@ -109,6 +109,71 @@ export function rookCaw(ctx, dest, t, volume, noise, double = false, random = Ma
   return t + len;
 }
 
+/** A swallow at `t`: quick "vit-vit" calls, runs of warbling twitter and now and then a dry rattle, with short breaths between, `len` s. */
+export function swallowTwitter(ctx, dest, t, volume, len = 3, random = Math.random) {
+  const { osc, env } = voice(ctx, dest, t, t + len);
+  for (let s = 0.02; s < len - 0.1; ) {
+    const kind = random();
+    if (kind < 0.55) {
+      // Two to four "vit" calls, each a quick upward flick.
+      const n = 2 + Math.floor(random() * 3);
+      for (let i = 0; i < n && s < len - 0.08; i++) {
+        const f = 3200 + random() * 900;
+        whistle(osc, env, t + s, 0.045, f, f * (1.35 + random() * 0.25), volume * (0.7 + random() * 0.3));
+        s += 0.045 + 0.06 + random() * 0.03;
+      }
+    } else if (kind < 0.9) {
+      // A warbling run of short notes leaping about.
+      const n = 6 + Math.floor(random() * 8);
+      for (let i = 0; i < n && s < len - 0.06; i++) {
+        const nl = 0.03 + random() * 0.025;
+        const f = 2800 + random() * 3600;
+        whistle(osc, env, t + s, nl, f, Math.min(7000, f * (0.75 + random() * 0.5)), volume * (0.5 + random() * 0.4));
+        s += nl + 0.012;
+      }
+    } else {
+      // The dry rattle, a burr of very short notes on one pitch.
+      const f = 3800 + random() * 500;
+      for (let i = 0; i < 10 && s < len - 0.04; i++) {
+        whistle(osc, env, t + s, 0.014, f, f * 0.9, volume * 0.55);
+        s += 0.024;
+      }
+    }
+    s += 0.08 + random() * 0.3;
+  }
+  return t + len;
+}
+
+/** A bat at `t`: faint, high, dry ticks a dozen a second or so as it hunts, and the odd thin squeak dropping in pitch, `len` s. */
+export function batFlit(ctx, dest, t, volume, len = 4, random = Math.random) {
+  const { osc, env } = voice(ctx, dest, t, t + len);
+  for (let s = 0.02; s < len - 0.06; ) {
+    if (random() < 0.12) {
+      const nl = 0.03 + random() * 0.03;
+      const f = 7500 + random() * 1500;
+      whistle(osc, env, t + s, nl, f, f * 0.72, volume * 0.8);
+      s += nl + 0.05;
+    } else {
+      const f = 8000 + random() * 1800;
+      whistle(osc, env, t + s, 0.006, f, f * 0.8, volume * (0.4 + random() * 0.4));
+      s += 0.05 + random() * 0.08;
+    }
+  }
+  return t + len;
+}
+
+/** Moves `panner` along `path` ({ t, x, y, z }, y above `ground`) from `t0`, so the sound flies the way the bird does. */
+function follow(panner, path, ground, t0) {
+  if (!panner?.positionX) return;
+  const axes = [[panner.positionX, 'x', 0], [panner.positionY, 'y', ground], [panner.positionZ, 'z', 0]];
+  for (const [param, k, add] of axes) {
+    param.setValueAtTime(path[0][k] + add, t0);
+    for (let i = 1; i < path.length; i++) param.linearRampToValueAtTime(path[i][k] + add, t0 + path[i].t);
+  }
+}
+
+const FLYERS = { swallow: [swallowTwitter, 0.45, 'swallowVolume'], bat: [batFlit, 0.16, 'batVolume'] };
+
 const SONGS = { blackbird: [blackbirdSong, 0.55], robin: [robinSong, 0.4], wren: [wrenSong, 0.6] };
 
 export class FarmBirdsAudio {
@@ -118,7 +183,7 @@ export class FarmBirdsAudio {
     this.p = params;
   }
 
-  /** Plays one event from `FarmBirds.update`, from `y` metres up for a song in a hedge (a rook flock has its own height). */
+  /** Plays one event from `FarmBirds.update` or `BarnBirds.update`: a song 2.5 m up in its hedge, a rook flock at its own height, a swallow or a bat along its path. */
   play(e, groundAt) {
     const vol = this.p.volume;
     if (vol <= 0) return;
@@ -132,6 +197,16 @@ export class FarmBirdsAudio {
         const o = this.wildlife.out(c.x, groundAt(c.x, c.z) + e.height, c.z, 0.7 * vol);
         if (o) rookCaw(o.ctx, o.node, o.ctx.currentTime + c.at, 1, this.wildlife.noiseBuffer(o.ctx), c.double);
       }
+    } else if (FLYERS[e.kind] && e.path?.length) {
+      const [call, gain, volumeKey] = FLYERS[e.kind];
+      const own = this.p[volumeKey] ?? 1;
+      if (own <= 0) return;
+      const ground = groundAt(e.path[0].x, e.path[0].z);
+      const o = this.wildlife.out(e.path[0].x, ground + e.path[0].y, e.path[0].z, gain * vol * own);
+      if (!o) return;
+      const t0 = o.ctx.currentTime + 0.02;
+      follow(o.panner, e.path, ground, t0);
+      call(o.ctx, o.node, t0, 1, e.len);
     }
   }
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { blackbirdSong, robinSong, wrenSong, rookCaw, FarmBirdsAudio } from '../src/audio/farmBirdsAudio.js';
+import { blackbirdSong, robinSong, wrenSong, rookCaw, swallowTwitter, batFlit, FarmBirdsAudio } from '../src/audio/farmBirdsAudio.js';
 import { WildlifeAudio } from '../src/audio/wildlifeAudio.js';
 import { DEFAULT_FARM_BIRD_PARAMS } from '../src/world/farmBirds.js';
 import { createRandom } from '../src/core/random.js';
@@ -12,8 +12,9 @@ function fakeCtx(now = 50) {
   const ramps = [];
   const param = (value = 0) => ({
     value,
-    setValueAtTime(v) { ramps.push(v); },
-    linearRampToValueAtTime(v) { ramps.push(v); },
+    steps: [],
+    setValueAtTime(v, t) { ramps.push(v); this.steps.push([v, t]); },
+    linearRampToValueAtTime(v, t) { ramps.push(v); this.steps.push([v, t]); },
     exponentialRampToValueAtTime(v) { if (!(v > 0)) throw new Error(`an exponential ramp to ${v}`); ramps.push(v); },
   });
   const node = () => ({ connect: (n) => n, frequency: param(), gain: param(), Q: param() });
@@ -100,5 +101,44 @@ describe('FarmBirdsAudio', () => {
     params.volume = 0;
     birds.play({ kind: 'song', species: 'wren', x: 4, z: 0, len: 4 }, () => 0);
     expect(f.oscs).toHaveLength(0);
+  });
+});
+
+// The barn's swallows and bats (#1246).
+describe('swallows and bats', () => {
+  const hub = (ctx, at = { x: 0, y: 1.6, z: 0 }) => ({ ready: true, paused: false, ctx, master: { connect: (n) => n }, listenerPosition: at });
+
+  it('twitters a swallow high and quick, and ticks a bat higher still, each for its length', () => {
+    const random = createRandom(4);
+    const f = fakeCtx();
+    expect(swallowTwitter(f.ctx, {}, 10, 1, 3, random)).toBe(13);
+    const sw = spread(f.oscs);
+    expect(sw.lo).toBeGreaterThan(2000);
+    expect(sw.hi).toBeLessThan(7100);
+    expect(f.oscs[0].pitches.length / 2).toBeGreaterThan(20); // many notes in three seconds
+    const b = fakeCtx();
+    expect(batFlit(b.ctx, {}, 10, 1, 4, random)).toBe(14);
+    const bat = spread(b.oscs);
+    expect(bat.lo).toBeGreaterThan(5000);
+    expect(b.oscs[0].pitches.length / 2).toBeGreaterThan(30); // ticks, several a second
+  });
+
+  it('moves the sound along the flight, from the ground at the barn up, and leaves out one whose volume is nothing', () => {
+    const f = fakeCtx();
+    const params = { ...DEFAULT_FARM_BIRD_PARAMS };
+    const birds = new FarmBirdsAudio(new WildlifeAudio(hub(f.ctx)), params);
+    const path = [{ t: 0, x: 10, y: 4, z: 0 }, { t: 0.5, x: 14, y: 4.5, z: 2 }, { t: 1, x: 18, y: 3, z: 0 }];
+    birds.play({ kind: 'swallow', path, len: 1 }, () => 2);
+    expect(f.panners).toHaveLength(1);
+    const t0 = f.ctx.currentTime + 0.02;
+    expect(f.panners[0].positionX.steps).toEqual([[10, t0], [14, t0 + 0.5], [18, t0 + 1]]);
+    expect(f.panners[0].positionY.steps.map(([v]) => v)).toEqual([6, 6.5, 5]);
+    params.batVolume = 0;
+    birds.play({ kind: 'bat', path, len: 1 }, () => 2);
+    expect(f.panners).toHaveLength(1);
+    birds.play({ kind: 'bat', path: [{ t: 0, x: 400, y: 4, z: 0 }, { t: 1, x: 404, y: 4, z: 0 }], len: 1 }, () => 0);
+    params.batVolume = 1;
+    birds.play({ kind: 'bat', path: [{ t: 0, x: 400, y: 4, z: 0 }, { t: 1, x: 404, y: 4, z: 0 }], len: 1 }, () => 0);
+    expect(f.panners).toHaveLength(1); // beyond earshot
   });
 });
