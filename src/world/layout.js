@@ -4,7 +4,7 @@
 // What belongs to a building or a set piece is written as an offset from its anchor (`anchors`, below) inside `at('barn', ...)`, and
 // `resolveLayout` turns it into the absolute numbers `LAYOUT` has always held (world/layoutAnchors.js says how an offset reads). Moving the
 // barn, the yard, the village and the rest is one anchor each; a number that is not inside an `at(...)` is a place of its own.
-import { at, resolveLayout } from './layoutAnchors.js';
+import { at } from './layoutAnchors.js';
 import { layoutNew } from './layoutNew.js';
 import { resolveWithBarnLocal } from './layoutBarn.js';
 
@@ -555,7 +555,7 @@ export const LAYOUT_VERSION = 2;
 /** The layout as it is written, with its `at(...)` offsets, for the tests that move and turn the anchors. */
 export const RAW_LAYOUT = RAW;
 
-export const LAYOUT = layoutNew(resolveLayout(RAW), RAW);
+export const LAYOUT = layoutNew(RAW);
 
 // A few readers want one coordinate of a point on its own. They are read off the points (which are what turn with the anchor), once, here.
 LAYOUT.village.garage.pumps.xs = LAYOUT.village.garage.pumps.spots.map(([x]) => x);

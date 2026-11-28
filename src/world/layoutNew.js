@@ -358,26 +358,26 @@ const GATEWAY_HALF = 2.5;
 export const LANDFORM_PLAN = [[-330, 100], [-150, 84], [30, 56], [300, 40], [520, 26], [885, 7], [1000, 0]];
 
 /**
- * How each arable field's stubble looks until the crop year (#697): today's barley and wheat in turn, the barley's hollow (26 by 16 m, 1.3 m
- * deep) in North Field. Plan metres for the hollow. The wheat's rise was today's landform's; the land's lie is `LANDFORM_PLAN`'s now.
+ * How each arable field's stubble looks until the crop year (#697): the first farm's barley and wheat in turn, the barley's hollow (26 by 16 m, 1.3 m
+ * deep) in North Field. Plan metres for the hollow. The wheat's rise was the first farm's landform's; the land's lie is `LANDFORM_PLAN`'s now.
  */
 const BARLEY = { crop: 'barley', rows: 'z', tramlines: 20, ground: '#a7a07c', stalk: [[0.72, 0.68, 0.52], [0.45, 0.42, 0.3]], stalkHeight: [0.05, 0.1], density: 1.6 };
 const WHEAT = { crop: 'wheat', rows: 'x', tramlines: 24, ground: '#b3a06a', stalk: [[0.8, 0.66, 0.38], [0.5, 0.4, 0.22]], stalkHeight: [0.08, 0.16], density: 1 };
-/** How many clumps of straw the six stubble fields share (today's two share 60,000: props.js `buildStubble`). */
+/** How many clumps of straw the six stubble fields share (the first farm's two shared 60,000: props.js `buildStubble`). */
 const STUBBLE_CLUMPS = 150000;
 const NORTH_HOLLOW_PLAN = { at: [300, 120], rx: 26, rz: 16, depth: 1.3 };
 
-/** Every place in today's layout still at today's numbers on the new farm, by key: none (#692). A test keeps it empty. */
+/** Every place in the first farm's layout still at its numbers, by key: none (#692). A test keeps it empty. */
 export const NOT_MOVED_YET = {};
 
 
-/** What in today's layout is a setting rather than a place, so it never moves. */
+/** What in the first farm's layout is a setting rather than a place, so it never moves. */
 export const SETTINGS = [
   'outerMargin', 'outerSize', 'budgetSpots', 'hedgeThickness', 'hedgeHeight', 'trackHalfWidth', 'trackName', 'trackDepth', 'puddleRadius',
   'puddleDepth', 'bogDepth', 'baleSeat', 'jerryCanJitter',
 ];
 
-/** What the new farm puts in place of today's, by key. */
+/** What the plan puts in place of the first farm's, by key. */
 export const REPLACED = [
   'ground', 'stubbleFields', 'road', 'publicLane', 'roads', 'anchors.neighbour', 'neighbourFarm', 'barnLocal',
   // The farmstead (#682): the barn and the yard with all that stands in them, the stackyard and its Dutch barn, the cars, the muck heap, and Home Ground's play things.
@@ -520,7 +520,7 @@ GATEWAYS_PLAN.push(...trackGateways(boundaryTrackPoints(OUTLINE_PLAN), boundarie
 
 const movePoints = (pts) => pts.map(fromPlan);
 
-/** The landform as the game reads it: game x and the height above the yard's ground, so the yard keeps the height it has today. */
+/** The landform as the game reads it: game x and the height above the yard's ground, so the yard keeps the height it had on the first farm. */
 export function landformPoints(plan = LANDFORM_PLAN) {
   const yard = plan.find(([x]) => x === PLAN_ORIGIN[0]);
   if (!yard) throw new Error('the landform has no height at the yard');
@@ -1047,9 +1047,9 @@ export function neighbourLandLayout(L = NEIGHBOUR_LAND_PLAN) {
 
 /**
  * The farmstead (#682), plan metres: the middle of the farm at the head of the drive, laid out as a real farmstead (docs/farm-plan.md). Rectangles are
- * [minX, minZ, maxX, maxZ]. The barn is today's barn as it is (#613 rebuilds it in place), turned a quarter left so its doors face south onto the yard, and
- * the yard's anchor sits 10 m out of those doors and 2 m along, as today's does from today's barn, so everything in the yard keeps its place beside the barn.
- * `home` is where today's grass field's middle falls on Home Ground, so the Home Loop, the cones, the jump and the line-up keep today's shape in it.
+ * [minX, minZ, maxX, maxZ]. The barn is the first farm's barn as it was (#613 rebuilds it in place), turned a quarter left so its doors face south onto the yard, and
+ * the yard's anchor sits 10 m out of those doors and 2 m along, as the first farm's did from its barn, so everything in the yard keeps its place beside the barn.
+ * `home` is where the first farm's grass field's middle falls on Home Ground, so the Home Loop, the cones, the jump and the line-up kept their shape in it.
  */
 export const FARMSTEAD_PLAN = {
   // The stone shed, at the Sheep Field's field-barn spot until #624 builds the barn there: its shape, and its seats, can and away spot as offsets from it.
@@ -1291,14 +1291,38 @@ function farmsteadAway() {
  * 5 m east of it, because the field's north-west corner is cut by the outline and the Run's own would stand 1.6 m from it (5 m east leaves 6.4 m). The
  * gate is the Wet Meadow gateway in `GATEWAYS_PLAN` (the wood's south side), 38 m east of where the Run's lead-in meets it once the Run is in the
  * middle, so the lead-in bends west inside the south hedge (`leadIn`: 12 m straight in from the gate, then these points to where it runs straight into the
- * Run's junction as today's does); Jamie chose that over moving the gateway (18 November 2026). `deadwood` lies in the bands north and south of the Run, where the
+ * Run's junction as the first farm's did); Jamie chose that over moving the gateway (18 November 2026). `deadwood` lies in the bands north and south of the Run, where the
  * extra ground is. `logYard` is the anchor of the woodpile, in the Wet Meadow just east of the gate with the south hedge at its back (the stack
  * stands against it as it stood against the grass field's north hedge).
  */
 export const WOOD_PLAN = {
-  runAt: [126, 131.5],
-  leadIn: [[127, 203.5], [120, 198.5], [110, 194.5], [100, 192], [95, 189]],
-  deadwood: [[165, 204, 0.6, 4.4], [62, 202, 2.4, 3.8], [150, 66, 1.1, 4.8], [110, 56, 2.9, 3.6]], // the last lay across the boundary track at z 60 (#1187)
+  name: 'Hollow Wood',
+  gateWidth: 4.2,
+  // The Hollow Run, as it was carried over from the first farm's wood (its middle at plan (126, 131.5), 5 m east of the field's), and its bogs, whoops and logs
+  // (`at` metres round it from the lead-in's junction, `side` the side of the track).
+  circuit: {
+    name: 'The Hollow Run', halfWidth: 1.7, depth: 0.1,
+    points: [[95, 171], [125, 174], [153, 170], [179, 173], [195, 161], [191, 146], [173, 142], [151, 143], [127, 147], [109, 142], [101, 128], [113, 118], [133, 121], [161, 118],
+      [185, 120], [199, 109], [191, 95], [169, 92], [143, 95], [117, 89], [91, 96], [67, 90], [53, 105], [63, 125], [57, 145], [69, 161], [81, 169]],
+  },
+  whoops: { from: 34, count: 4, spacing: 11, rise: 0.5, r: 4 },
+  bogs: [{ at: 455, radius: 3.6 }, { at: 560, radius: 3.4 }],
+  logs: [{ at: 152, side: 1, len: 2.2 }, { at: 166, side: -1, len: 2.2 }, { at: 262, side: -1, len: 2.2 }, { at: 276, side: 1, len: 2.2 }, { at: 400, side: 1, len: 2.2 }],
+  // The Fern Trail, its entrance by the lead-in, its roots, dips and hop (`at` metres along it) and a marker post every `postEvery` m.
+  trail: {
+    name: 'The Fern Trail', halfWidth: 1, depth: 0.06, entrance: [91.6, 186.6], postEvery: 28,
+    points: [[89, 184], [107, 180], [125, 185], [145, 180], [165, 184], [181, 180], [177, 169], [171, 159], [155, 155], [141, 161], [133, 155], [131, 143], [133, 134], [151, 136],
+      [169, 132], [183, 131], [181, 126], [165, 127], [147, 125], [127, 128], [119, 136], [117, 145], [113, 155], [99, 160], [85, 155], [83, 165], [86, 176]],
+    roots: { from: 12, spacing: 23, count: 3, rise: 0.07 }, dips: [{ at: 62, len: 14, depth: 0.55 }, { at: 205, len: 12, depth: 0.45 }], hop: { at: 282, len: 2.6, r: 0.2 },
+  },
+  hump: { at: [149, 131], r: 36, rise: 3 }, // the rise the Run climbs over
+  pond: { at: [83, 123], rx: 8.5, rz: 6, depth: 1, water: 0.55 },
+  trees: 252, // in the whole wood
+  bushes: 163,
+  leadIn: [[127, 203.5], [120, 198.5], [110, 194.5], [100, 192], [95, 189], [95, 181], [95, 171]],
+  // Fallen trunks [x, z, yaw, length]: the seven the Run brought with it, then four in the bands north and south of it; the last lay across the boundary track at z 60 (#1187).
+  deadwood: [[113, 155, 0.4, 4.2], [139, 107, 2.2, 3.6], [165, 131, 1.3, 5], [79, 145, 2.8, 3.8], [177, 81, 0.1, 4.4], [105, 81, 1.5, 3.2], [73, 107, 0.7, 4.6],
+    [165, 204, 0.6, 4.4], [62, 202, 2.4, 3.8], [150, 66, 1.1, 4.8], [110, 56, 2.9, 3.6]],
   oak: [80, 113], // the veteran oak, in the glade north of the pond (19 m from the nearest track)
   logYard: [142, 235],
   // The woodpile's scenery, as offsets from `logYard`'s anchor: a lean-to with an old stack under it along the south hedge beyond the working stack (which
@@ -1321,12 +1345,11 @@ function pointOnRun(points, s) {
 }
 
 /**
- * Today's wood carried to the new farm in game metres (#683): `woods` with its field's outline (`outline`, which `woods.js` reads trees, mud and the
- * ground's weight from), the south side's line (`south`), the gate at its gateway, the lead-in bent from it to the Run, everything of the Run's and the
- * Trail's carried by the one shift, the trees and bushes scaled to the area (today's density), and the woodpile's anchor beside the gate.
+ * Hollow Wood in game metres (#683): `woods` with its field's outline (`outline`, which `woods.js` reads trees, mud and the ground's weight from), the south
+ * side's line (`south`), the gate at its gateway, the lead-in bent from it to the Run, the Run, the Trail and what lies along them from `WOOD_PLAN`, and the
+ * woodpile's anchor beside the gate.
  */
-export function woodsLayout(today, raw, P = WOOD_PLAN) {
-  const W = today.woods;
+export function woodsLayout(raw, P = WOOD_PLAN) {
   const fields = clippedFields();
   const runs = boundariesOf(fields);
   const gateway = placeGateways(runs).find((g) => [g.a, g.b].sort().join('|') === 'wet|wood');
@@ -1337,29 +1360,25 @@ export function woodsLayout(today, raw, P = WOOD_PLAN) {
   const gate = fromPlan(pointOnRun(south, gateway.at));
   const west = placeGateways(runs).find((g) => [g.a, g.b].sort().join('|') === 'out|wood');
   const back = fromPlan(pointOnRun(runs[west.boundary].points, west.at));
-  const runBox = polygonBounds(W.circuit.points);
-  const [tx, tz] = fromPlan(P.runAt);
-  const dx = tx - (runBox.minX + runBox.maxX) / 2;
-  const dz = tz - (runBox.minZ + runBox.maxZ) / 2;
-  const moved = ([x, z]) => [x + dx, z + dz];
-  const area = polygonArea(outline) / ((W.maxX - W.minX) * (W.maxZ - W.minZ));
+  const spot = (p, rest) => ({ x: fromPlan(p.at)[0], z: fromPlan(p.at)[1], ...rest });
   const anchor = { x: fromPlan(P.logYard)[0], z: fromPlan(P.logYard)[1], yaw: 0 };
   const resolved = resolveLayout({ anchors: { logYard: anchor }, logYard: raw.logYard, scenery: at('logYard', P.scenery) });
   return {
     woods: {
-      ...W,
+      name: P.name,
       minX: b.minX, maxX: b.maxX, minZ: b.minZ, maxZ: b.maxZ, outline, south: [fromPlan(south[0]), fromPlan(south[south.length - 1])],
-      gate: { x: gate[0], z: gate[1], width: W.gate.width, open: true },
-      circuit: { ...W.circuit, points: W.circuit.points.map(moved) },
+      gate: { x: gate[0], z: gate[1], width: P.gateWidth, open: true },
+      circuit: { ...P.circuit, points: P.circuit.points.map(fromPlan) },
+      whoops: P.whoops, bogs: P.bogs, logs: P.logs,
       backLane: { x: back[0], z: back[1], width: 2 * west.half },
-      leadIn: [gate, [gate[0], gate[1] - 12], ...P.leadIn.map(fromPlan), ...W.leadIn.slice(1).map(moved)],
-      hump: { ...W.hump, x: W.hump.x + dx, z: W.hump.z + dz },
-      pond: { ...W.pond, x: W.pond.x + dx, z: W.pond.z + dz },
-      deadwood: [...W.deadwood.map(([x, z, yaw, len]) => [x + dx, z + dz, yaw, len]), ...P.deadwood.map(([x, z, yaw, len]) => [...fromPlan([x, z]), yaw, len])],
-      trail: { ...W.trail, points: W.trail.points.map(moved), entrance: { x: W.trail.entrance.x + dx, z: W.trail.entrance.z + dz } },
+      leadIn: [gate, [gate[0], gate[1] - 12], ...P.leadIn.map(fromPlan)],
+      hump: spot(P.hump, { r: P.hump.r, rise: P.hump.rise }),
+      pond: spot(P.pond, { rx: P.pond.rx, rz: P.pond.rz, depth: P.pond.depth, water: P.pond.water }),
+      deadwood: P.deadwood.map(([x, z, yaw, len]) => [...fromPlan([x, z]), yaw, len]),
+      trail: { ...P.trail, points: P.trail.points.map(fromPlan), entrance: { x: fromPlan(P.trail.entrance)[0], z: fromPlan(P.trail.entrance)[1] } },
       oak: { x: fromPlan(P.oak)[0], z: fromPlan(P.oak)[1], clear: 11 },
-      trees: Math.round(W.trees * area),
-      bushes: Math.round(W.bushes * area),
+      trees: P.trees,
+      bushes: P.bushes,
     },
     anchor,
     logYard: { ...resolved.logYard, scenery: resolved.scenery },
@@ -1367,15 +1386,14 @@ export function woodsLayout(today, raw, P = WOOD_PLAN) {
 }
 
 /** The Old Pit on the new farm (#685), plan metres: where the dealt pit is centred, in the field's west of centre so the lane side has the entrance. */
-export const PIT_PLAN = { centre: [805, 108], gateWidth: 4.8 };
+export const PIT_PLAN = { name: 'The Gravel Pit', centre: [805, 108], gateWidth: 4.8 };
 
 /**
- * `layout.quarry` on the new farm, game metres (#685): today's, with the pit's field as its own shape (`outline`, with `minX` to `maxZ` its bounds),
+ * `layout.quarry` on the new farm, game metres (#685): the first farm's, with the pit's field as its own shape (`outline`, with `minX` to `maxZ` its bounds),
  * the pit centred about `PIT_PLAN.centre`, and its two gates (`gates`): the lane gate the haul road ends in, shut and solid, and the farm gate from the
  * stone track, tied open, the way in. Each is `{ id, x, z, width, open, inward }` where `inward` is the unit vector from it into the field.
  */
-export function quarryLayout(today, P = PIT_PLAN) {
-  const Q = today.quarry;
+export function quarryLayout(P = PIT_PLAN) {
   const fields = clippedFields();
   const runs = boundariesOf(fields);
   const outline = movePoints(fields.find((f) => f.name === 'pit').points);
@@ -1400,7 +1418,7 @@ export function quarryLayout(today, P = PIT_PLAN) {
   const lane = gateOf('pitlane', { open: false, haul: true });
   return {
     quarry: {
-      name: Q.name, minX: b.minX, maxX: b.maxX, minZ: b.minZ, maxZ: b.maxZ, outline, centre: { x: centre[0], z: centre[1] },
+      name: P.name, minX: b.minX, maxX: b.maxX, minZ: b.minZ, maxZ: b.maxZ, outline, centre: { x: centre[0], z: centre[1] },
       gates: [lane, gateOf('quarry', { open: true })],
     },
     anchor: { x: centre[0], z: centre[1], yaw: 0 },
@@ -1410,22 +1428,26 @@ export function quarryLayout(today, P = PIT_PLAN) {
 
 /**
  * The hill side on the new farm (#684), plan metres: the green lane, the stream and the ford, Hill Pasture with its banks, climb, fence, hut and flask
- * rock, the Sheep Field and the Wet Meadow. The shapes are today's (`layout.hill` in layout.js, read by world/hill.js), set on the plan's fields.
+ * rock, the Sheep Field and the Wet Meadow. The shapes are the first farm's (read by world/hill.js), set on the plan's fields.
  * `lane` is the lane's middle line (the lane field is its hedges' width either side: `CORNERS_PLAN` pe less p1) from the head at Home Ground's
- * edge to `toZ`, just short of the stream at `stream.z`. `bankStretch` carries today's six banks out from the stream to about 175 m deep, where
+ * edge to `toZ`, just short of the stream at `stream.z`. `banks` are the first farm's six carried out from the stream, 3.3 times as far, to about 175 m deep, where
  * the plan's map draws them (Jamie, 16 November 2026): each bank keeps its rise and width, so each is still 38 degrees at its steepest, and the
  * treads between them lengthen. `gentle` is the easy way up at the east end by Brook Meadow, which the climb takes. `fence` runs north to south
  * from the stream to the south hedge, its gap 22 m wide from the stream's edge, the whole of the foot, where quads cross it on the way to the climb. `wood` is the copse in the
- * pasture's north-west, thicker than today's (`trees`, `bushes`). The meadow's pond is at the plan's (112, 292) with its way in from the gateway
+ * pasture's north-west, thicker than the first farm's (`trees`, `bushes`). The meadow's pond is at the plan's (112, 292) with its way in from the gateway
  * at (197, 296); its oaks stand round it as they did, by their offsets from it. The sheep field is walled all round, the lane's side included (the lane has a hedge on Far Field's side and the wall on the other, #674's review). Its cross wall runs near the top at z 468,
  * its gap mid-field, and its banks fall in two terraces; `thorns` are in clumps clear of the wall, the gateways and the barn's spot.
  */
 export const HILL_PLAN = {
-  lane: { x: 199.6, top: 440, toZ: 564, halfWidth: 2.1, sink: 1, hedgeOff: 4.6, hedgeHeight: 3.3 },
+  lane: { x: 199.6, top: 440, toZ: 564, halfWidth: 2.1, sink: 1, hedgeOff: 4.6, hedgeHeight: 3.3, gateWidth: 4.2 }, // `gateWidth` the open gate at its head
   gates: [{ side: -1, z: 500, width: 4.8 }, { side: 1, z: 500, width: 4.8 }],
   stream: { z: 570, wander: 2.5, halfWidth: 1.6, depth: 0.75, water: 0.32, ford: { halfWidth: 3.4, depth: 0.42, reach: 6 } },
   valley: 2.5,
-  bankStretch: 3.3,
+  foot: 7,
+  paddocks: { ramp: 10 }, // how far up from the pasture the meadow's and the sheep field's ground ramps to its own
+  // The pasture's banks up to the hill's top, `at` metres from its foot: the first farm's six, spread 3.3 times as far over the bigger hill.
+  banks: [{ at: 20, rise: 1.2, width: 9 }, { at: 53, rise: 5, width: 11 }, { at: 83, rise: 1.5, width: 8 }, { at: 116, rise: 5.5, width: 12 }, { at: 145, rise: 2, width: 8 }, { at: 168, rise: 3, width: 9 }],
+  hut: { yaw: 3.141593, length: 4, width: 2.2, floor: 0.56, level: 2.5, fade: 5, clear: 8 }, // the shepherd's hut's size and the ground levelled for it; it stands at its landmark
   slowWander: 4,
   gentle: { fromX: 300, toX: 380, factor: 2.4 },
   wood: { minX: 52, maxX: 100, minZ: 610, maxZ: 690, trees: 85, bushes: 150 },
@@ -1437,7 +1459,7 @@ export const HILL_PLAN = {
   meadow: {
     pond: { at: [112, 292], rx: 11, rz: 8, depth: 1.1, water: 0.6 },
     track: [[193, 296], [176, 295.4], [160, 294.6], [144, 293.6], [126, 292.6]],
-    trees: [[-8, 6], [4, 10], [11, 4], [9, -9], [-2, -10], [-11, -12]], // offsets from the pond, today's but for the west bank's, where the veteran oak stands (#881)
+    trees: [[-8, 6], [4, 10], [11, 4], [9, -9], [-2, -10], [-11, -12]], // offsets from the pond, the first farm's but for the west bank's, where the veteran oak stands (#881)
   },
   sheep: {
     terraces: { banks: [491, 527], width: 7, ease: 10, stand: [330, 478] },
@@ -1523,11 +1545,10 @@ export function riverLayout(hill, meadow, P = RIVER_PLAN) {
 }
 
 /**
- * `layout.hill` on the new farm, game metres (#684): today's, with the places in `HILL_PLAN` and each field's own outline for the pasture, the sheep
+ * `layout.hill` on the new farm, game metres (#684): the first farm's, with the places in `HILL_PLAN` and each field's own outline for the pasture, the sheep
  * field and the meadow. The river, the brook and Brook Meadow are put on at the end (`riverLayout`, #565).
  */
-export function hillLayout(today, P = HILL_PLAN) {
-  const T = today.hill;
+export function hillLayout(P = HILL_PLAN) {
   const fields = Object.fromEntries(clippedFields().map((f) => [f.name, movePoints(f.points)]));
   const pt = (p) => fromPlan(p);
   const here = (name) => ({ ...boundsRect(fields[name]), points: fields[name] });
@@ -1541,23 +1562,23 @@ export function hillLayout(today, P = HILL_PLAN) {
   const [fx0, fz0] = pt(P.fence.from);
   const [fx1, fz1] = pt(P.fence.to);
   const hill = {
-    ...T,
-    lane: { ...T.lane, x: lx, top, toZ, halfWidth: P.lane.halfWidth, sink: P.lane.sink, hedgeOff: P.lane.hedgeOff, hedgeHeight: P.lane.hedgeHeight },
+    foot: P.foot,
+    lane: { x: lx, top, toZ, halfWidth: P.lane.halfWidth, sink: P.lane.sink, hedgeOff: P.lane.hedgeOff, hedgeHeight: P.lane.hedgeHeight },
     pasture: here('hill'),
-    stream: { ...T.stream, ...P.stream, z: streamZ, west: { x: fromPlan(BACK_LANE_PLAN.ford.at)[0], minX: fromPlan([BACK_LANE_PLAN.ford.west, 0])[0], halfRoad: BACK_LANE_PLAN.halfWidth } },
+    stream: { ...P.stream, z: streamZ, west: { x: fromPlan(BACK_LANE_PLAN.ford.at)[0], minX: fromPlan([BACK_LANE_PLAN.ford.west, 0])[0], halfRoad: BACK_LANE_PLAN.halfWidth } },
     valley: P.valley,
     slowWander: P.slowWander,
-    banks: T.banks.map((b) => ({ ...b, at: Math.round(b.at * P.bankStretch) })),
-    gentle: { ...T.gentle, fromX: pt([P.gentle.fromX, 0])[0], toX: pt([P.gentle.toX, 0])[0], factor: P.gentle.factor },
+    banks: P.banks.map((b) => ({ ...b })),
+    gentle: { fromX: pt([P.gentle.fromX, 0])[0], toX: pt([P.gentle.toX, 0])[0], factor: P.gentle.factor },
     wood: { minX: pt([P.wood.minX, 0])[0], maxX: pt([P.wood.maxX, 0])[0], minZ: pt([0, P.wood.minZ])[1], maxZ: pt([0, P.wood.maxZ])[1], trees: P.wood.trees, bushes: P.wood.bushes },
     crown: { x: pt(FIELD_LANDMARKS_PLAN.find((l) => l.kind === 'hut').at)[0], z: pt(FIELD_LANDMARKS_PLAN.find((l) => l.kind === 'hut').at)[1], ...P.crown },
     hedgeOaks: P.hedgeOaks.map(([x, z, s]) => [...pt([x, z]), s]),
     gates: P.gates.map((g) => ({ ...g, z: pt([0, g.z])[1] })),
     paddocks: {
-      ramp: T.paddocks.ramp,
+      ramp: P.paddocks.ramp,
       west: {
         rect: here('wet'),
-        pond: { ...T.paddocks.west.pond, ...P.meadow.pond, x: pond[0], z: pond[1], at: undefined },
+        pond: { ...P.meadow.pond, x: pond[0], z: pond[1], at: undefined },
         track: P.meadow.track.map(pt),
         trees: P.meadow.trees.map(([dx, dz]) => [pond[0] + dx, pond[1] + dz]),
       },
@@ -1570,7 +1591,7 @@ export function hillLayout(today, P = HILL_PLAN) {
     },
     fence: { from: [fx0, fz0], to: [fx1, fz1], gap: P.fence.gap },
     viewpoint: { x: pt(P.viewpoint.at)[0], z: pt(P.viewpoint.at)[1], yaw: P.viewpoint.yaw, height: P.viewpoint.height },
-    hut: { ...T.hut, x: pt(FIELD_LANDMARKS_PLAN.find((l) => l.kind === 'hut').at)[0], z: pt(FIELD_LANDMARKS_PLAN.find((l) => l.kind === 'hut').at)[1] },
+    hut: { ...P.hut, x: pt(FIELD_LANDMARKS_PLAN.find((l) => l.kind === 'hut').at)[0], z: pt(FIELD_LANDMARKS_PLAN.find((l) => l.kind === 'hut').at)[1] },
     climb: { points: P.climb.points.map(pt), gateHalf: P.climb.gateHalf },
   };
   Object.assign(hill, riverLayout(hill, here('brook')));
@@ -1776,7 +1797,7 @@ function riverBudgetSpot(hill) {
 }
 
 /** The farm: the base layout (resolved) with what the plan moves put in its place. */
-export function layoutNew(today, raw) {
+export function layoutNew(raw) {
   const [gx0, gz0] = fromPlan([GROUND_PLAN.minX, GROUND_PLAN.minZ]);
   const [gx1, gz1] = fromPlan([GROUND_PLAN.maxX, GROUND_PLAN.maxZ]);
   const arable = FIELDS_PLAN.filter((f) => f.kind === 'arable');
@@ -1784,9 +1805,9 @@ export function layoutNew(today, raw) {
   const drive = driveLayout();
   const neighbour = neighbourLayout();
   const farmstead = farmsteadLayout(raw);
-  const wood = woodsLayout(today, raw);
-  const hill = hillLayout(today);
-  const pit = quarryLayout(today);
+  const wood = woodsLayout(raw);
+  const hill = hillLayout();
+  const pit = quarryLayout();
   const village = villageLayout();
   const tracks = tracksLayout();
   const stubbleFields = Object.fromEntries(arable.map((f, i) => [f.name, { ...(i % 2 ? WHEAT : BARLEY) }]));
@@ -1798,7 +1819,7 @@ export function layoutNew(today, raw) {
     upperThornby: { at: fromPlan(BACK_LANE_PLAN.upperThornby) },
     junctions: JUNCTIONS_PLAN, turnRound: turnRoundLayout(), laneFittings: laneFittingsLayout(), aRoadFittings: { layBy: { ...A_ROAD_PLAN.layBy, z: A_ROAD_PLAN.layBy.z - PLAN_ORIGIN[1] } },
     ...drive, roads: [...drive.roads, village.street, village.track, neighbour.track, backLaneLayout(), aRoadLayout(), streetStubLayout(), ...tracks.roads], farmBridge: tracks.farmBridge, headlands: tracks.headlands,
-    woods: wood.woods, logYard: wood.logYard, hill, village: village.village, quarry: pit.quarry, gate: { x: hill.lane.x, z: hill.lane.top, side: 'south', width: today.gate.width, open: true },
+    woods: wood.woods, logYard: wood.logYard, hill, village: village.village, quarry: pit.quarry, gate: { x: hill.lane.x, z: hill.lane.top, side: 'south', width: HILL_PLAN.lane.gateWidth, open: true },
     anchors: { ...farmstead.anchors, village: village.anchor, neighbour: neighbour.anchor, logYard: wood.anchor, pit: pit.anchor, hut: { x: hill.hut.x, z: hill.hut.z, yaw: 0 } }, neighbourFarm: neighbour.neighbourFarm, neighbourLand: neighbourLandLayout(),
     budgetSpots: { ...farmstead.budgetSpots, ...pit.budgetSpots, junction: junctionSpot(drive.roads.find((r) => r.id === 'lane').points), hairpins: (([x, z]) => ({ x, z }))(fromPlan(BACK_LANE_PLAN.budgetSpot)), backLaneNorth: (([x, z]) => ({ x, z }))(fromPlan(BACK_LANE_PLAN.farViewSpot)), neighbour: { x: neighbour.neighbourFarm.gateway.x + 3, z: neighbour.neighbourFarm.gateway.z }, ...moorBudgetSpots(), river: riverBudgetSpot(hill), laneApproach: (([x, z]) => ({ x, z }))(fromPlan([LANE_PLAN.x, 470])) }, // the neighbour's just inside her gateway (#569), the Moor's on its ridge and in its middle (#821), the river's crossing (#999), the lane by the small farm's track, the approach in full and the street 118 m off (#1087)
     fieldLandmarks: fieldLandmarksLayout(), moor: { ...moorLayout(MOOR_FEATURES_PLAN, MOOR_PLAN, fromPlan), gate: moorGateLayout() },

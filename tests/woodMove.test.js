@@ -96,7 +96,6 @@ describe('the wood, moved', () => {
     const field = polygonBounds(outline);
     expect(Math.abs((run.minX + run.maxX) / 2 - (field.minX + field.maxX) / 2 - 5)).toBeLessThan(2);
     expect(Math.abs((run.minZ + run.maxZ) / 2 - (field.minZ + field.maxZ) / 2)).toBeLessThan(2);
-    expect(WOOD_PLAN.runAt).toEqual([126, 131.5]);
   });
 });
 
@@ -194,7 +193,8 @@ describe('the trees, bushes and ground', () => {
   });
 
   it('lays the extra deadwood in the bands, inside the wood and off the track', () => {
-    expect(W.deadwood.length).toBe(old.deadwood.length + WOOD_PLAN.deadwood.length);
+    expect(W.deadwood.length).toBe(WOOD_PLAN.deadwood.length);
+    expect(W.deadwood.length).toBeGreaterThan(old.deadwood.length); // the Run's own, and more in the bands
     for (const [x, z] of W.deadwood) {
       expect(pointInPolygon(outline, x, z, 4)).toBe(true);
       expect(woods.trackDistance(x, z)).toBeGreaterThan(W.circuit.halfWidth + 1.5);
