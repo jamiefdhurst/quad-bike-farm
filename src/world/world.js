@@ -18,7 +18,6 @@ import { buildProps } from './props.js';
 import { DEFAULT_BARN_PARAMS, BARN_PARAM_RANGES, underRoof, insideBarn, indoorLevel, detourBoxes } from './barn.js';
 import { DEFAULT_WEAR_PARAMS, WEAR_PARAM_RANGES } from './groundWear.js';
 import { WearTiles } from './wearTiles.js';
-import { stripFrame, gravelStrip } from './layout.js';
 import { farFog } from './farLand.js';
 import { Sky, SKY_PARAMS, SKY_RANGES } from './sky.js';
 import { createFields } from './fields.js';
@@ -109,15 +108,11 @@ export class World {
     this.sky.graphics = graphics;
     registerTuning('Sky', this.sky.params, SKY_RANGES);
 
-    // Tyres wear the fields (groundWear.js); the yard, the drag strip, the barn floors and the road are hard and never do.
-    const strip = gravelStrip(layout);
+    // Tyres wear the fields (groundWear.js); the yard, the barn floors, the roads and the stone tracks are hard and never do.
     const exempt = (x, z) => {
       if (Math.hypot(x - layout.yard.x, z - layout.yard.z) < layout.yard.radius) return true;
       if (this.fields.tarmacAt(x, z) > 0.3 || this.fields.stoneAt(x, z) > 0.3) return true; // the stone tracks are hardcore (#689)
-      if (this.inBarn(x, z, 1) || this.outbuildings.builtAt(x, z, 0.5)) return true;
-      if (!strip) return false;
-      const f = stripFrame(strip, x, z);
-      return Math.abs(f.across) < strip.width / 2 + 1 && f.along > -8 && f.along < strip.length + strip.runOff;
+      return this.inBarn(x, z, 1) || this.outbuildings.builtAt(x, z, 0.5);
     };
     this.wearParams = { ...DEFAULT_WEAR_PARAMS };
     registerTuning('Ground wear', this.wearParams, WEAR_PARAM_RANGES);

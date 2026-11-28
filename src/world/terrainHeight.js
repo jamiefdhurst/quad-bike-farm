@@ -17,7 +17,6 @@ export function baseHeight(x, z) {
 }
 
 import { floorBlend } from './barn.js';
-import { stripFrame, gravelStrip } from './layout.js';
 import { createFieldShape } from './fields.js';
 import { createHill } from './hill.js';
 import { hutShape } from './hut.js';
@@ -69,9 +68,6 @@ export function createTerrainHeight(layout, track, { hillFade } = {}) {
   const bogs = (layout.bogs ?? []).map((b) => (b.track !== undefined ? { ...track.sample(b.track), radius: b.radius } : { ...b }));
   if (woods) bogs.push(...woods.bogs.map((b) => ({ ...b })));
   const trackReach = trackHalfWidth + 1.5;
-  // The drag strip is level: the average of the ground along it, blended back into the field over its shoulders.
-  const strip = gravelStrip(layout); // the new farm's races are on the drive, which is its own road's level
-  const stripLevel = strip ? [0, 0.25, 0.5, 0.75, 1].reduce((sum, t) => sum + lie(strip.x + Math.sin(strip.yaw) * strip.length * t, strip.z + Math.cos(strip.yaw) * strip.length * t), 0) / 5 : 0;
 
   /** The ground as the land lies, before anything is built on it or cut into it. */
   function natural(x, z) {
@@ -172,15 +168,6 @@ export function createTerrainHeight(layout, track, { hillFade } = {}) {
 
     // The gravel pit: its patch levelled, the bowl cut into it, the haul road down its wall, the pond and the heaps.
     if (quarry) h = quarry.groundAt(x, z, h, quarryLevel);
-
-    // Level under the drag strip, with a shoulder to ease it back into the field.
-    if (strip) {
-      const f = stripFrame(strip, x, z);
-      const outAcross = Math.abs(f.across) - strip.width / 2;
-      const outAlong = Math.max(-8 - f.along, f.along - (strip.length + strip.runOff), 0);
-      const k = 1 - smoothstep(0, 6, Math.max(outAcross, outAlong));
-      if (k > 0) h += (stripLevel - h) * k;
-    }
 
     // Dished dirt track with softened shoulders.
     const d = track.distanceTo(x, z, trackReach);

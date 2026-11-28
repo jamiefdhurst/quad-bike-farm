@@ -1,7 +1,6 @@
 import { timed } from '../core/loadSteps.js';
 import * as THREE from 'three';
 import { swayMaterials } from '../effects/windSway.js';
-import { stripFrame, gravelStrip } from './layout.js';
 import { inPlace } from './jobFields.js';
 import { enableShadows, instanceModel, modelBounds } from './assets.js';
 import { tiledInstances } from './tiledInstances.js';
@@ -673,7 +672,6 @@ function buildGrass({ scene, layout, heights, random, drawDistance, fields }) {
   const midX = (slab.minX + slab.maxX) / 2;
   const midZ = (slab.minZ + slab.maxZ) / 2;
   const F = TUFT_REACH;
-  const strip = gravelStrip(layout);
   let tries = 0;
   while (matrices.length < count && tries++ < count * 3) {
     const x = midX + (random() * 2 - 1) * F;
@@ -684,11 +682,6 @@ function buildGrass({ scene, layout, heights, random, drawDistance, fields }) {
     if (underRoof(layout, x, z)) continue; // none growing up through the barn floor, in either span
     if (inHayMeadow(layout, x, z)) continue; // the meadow has its own long grass, and cut hay has none standing in it
     if (fields?.stoneAt?.(x, z) > 0.2 || fields?.grassTrackAt?.(x, z) > 0.5) continue; // none on the farm's stone tracks, nor in the wheel lines of the grass one (#689)
-    if (strip) {
-      // None growing through the gravel of the drag strip.
-      const f = stripFrame(strip, x, z);
-      if (f.along > -3 && f.along < strip.length + strip.runOff + 3 && Math.abs(f.across) < strip.width / 2 + 2) continue;
-    }
     const s = 0.6 + random() * 0.8;
     matrices.push(matrixAt(x, heights.heightAt(x, z) - 0.02, z, random() * 6.28, s, s * (0.7 + random() * 0.6), s));
     tints.push(new THREE.Color().setHSL(0.2 + random() * 0.05, 0.3 + random() * 0.15, 0.55 + random() * 0.2));

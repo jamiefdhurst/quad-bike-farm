@@ -5,7 +5,7 @@ import { createBrook } from '../world/brook.js';
 import { pointAlong, polygonBounds, polygonEdges, pointInPolygon, distanceToEdges } from '../world/polygons.js';
 import { dutchBarnShape, fieldShedShape } from '../world/outbuildings.js';
 import { neighbourFarmShape } from '../world/neighbourFarm.js';
-import { stripPoint, gravelStrip } from '../world/layout.js';
+import { stripPoint } from '../world/layout.js';
 import { barnFrame } from '../world/barn.js';
 import { nearestTrackFraction } from '../world/startLine.js';
 import { roadNetwork } from '../world/roads.js';
@@ -203,11 +203,6 @@ export function farmMapFeatures(layout, fields, track, margin = MAP_MARGIN) {
   });
 
   const strip = layout.dragStrip;
-  const dragStrip = gravelStrip(layout) ? (() => {
-    const along = strip.length + strip.runOff;
-    const mid = along / 2;
-    return boxCorners(strip.x + Math.sin(strip.yaw) * mid, strip.z + Math.cos(strip.yaw) * mid, strip.yaw, along, strip.width);
-  })() : null;
   const r = layout.jumpRamp;
   const ramp = r ? boxCorners(r.x + Math.sin(r.yaw) * r.length / 2, r.z + Math.cos(r.yaw) * r.length / 2, r.yaw, r.length, r.width) : null;
 
@@ -305,7 +300,6 @@ export function farmMapFeatures(layout, fields, track, margin = MAP_MARGIN) {
   if (hut) place('Hut', hut.x - 2, hut.z - 7.5);
   if (b) place('Barn', barnFrame(layout).toWorld(b.x - 5, b.z + b.halfZ + 6).x, barnFrame(layout).toWorld(b.x - 5, b.z + b.halfZ + 6).z); // south-west of it (turned with the barn), clear of the quads parked in the yard (which has no name: it's crowded)
   if (paddock) place('Paddock', p.x, p.z, p.half + 4);
-  if (gravelStrip(layout)) place('Drag strip', strip.x + 6, strip.z + 6); // (the new farm's races are on the drive, which is labelled as the drive)
   if (r) place('Jump', r.x, r.z, 10); // south of the ramp: the lap's name is north of it
   if (roads.some((r) => r.id === 'farm')) place('The drive', (layout.road.fromX + (layout.road.hedgeTo ?? layout.road.toX)) / 2 - 20, layout.road.z - 9);
   if (dutch) place('Dutch barn', layout.dutchBarn.x - 4, layout.dutchBarn.z - layout.dutchBarn.halfZ - 4);
@@ -361,7 +355,7 @@ export function farmMapFeatures(layout, fields, track, margin = MAP_MARGIN) {
   const key = { minX: bounds.minX + 4, maxX: bounds.maxX - 4, minZ: ground.maxZ + 3, maxZ: bounds.maxZ - 4 };
 
   return {
-    bounds, ground, key, areas, hedges, gates, stream, ford, pond, roads, track: { points: track.points, half: layout.trackHalfWidth }, bogs, dragStrip, ramp,
+    bounds, ground, key, areas, hedges, gates, stream, ford, pond, roads, track: { points: track.points, half: layout.trackHalfWidth }, bogs, ramp,
     woodsTrack, woodsTrail, woodsBogs, woodsOaks, woodsPond: woods?.pond ?? null, woodland: woods ? { ...woods.rect } : null,
     quarryPit: quarry ? quarryOutline(quarry) : null,
     buildings, small, muckHeap, paddock, yard, wood, woodpile, labels, marks,

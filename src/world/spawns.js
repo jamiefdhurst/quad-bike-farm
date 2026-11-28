@@ -104,12 +104,6 @@ export function spawnKeepOut(layout) {
     const fz = Math.cos(r.yaw);
     for (let a = -22; a <= r.length + 14; a += 6) add(r.x + fx * a, r.z + fz * a, 6, 'the jump');
   }
-  if (L.dragStrip && !L.dragStrip.onDrive) { // (on the new farm the races are on the drive, which is not a spot to keep clear)
-    const d = L.dragStrip;
-    const fx = Math.sin(d.yaw);
-    const fz = Math.cos(d.yaw);
-    for (let a = -8; a <= d.length + d.runOff; a += 6) add(d.x + fx * a, d.z + fz * a, d.width / 2 + 3, 'the drag strip');
-  }
   if (L.bonfire) add(L.bonfire.x, L.bonfire.z, 6, 'the bonfire');
   if (L.farmAnimals) {
     for (const [r, what] of [[L.farmAnimals.pen, "the hens' run"], [L.farmAnimals.sty, "the pig's sty"]]) {

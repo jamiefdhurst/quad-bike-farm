@@ -168,7 +168,6 @@ export class MapView {
 
     // The yard's hardstanding, the paddock, the drag strip's gravel.
     if (f.yard) disc(f.yard.x, f.yard.z, f.yard.r, C.gravel);
-    if (f.dragStrip) poly(f.dragStrip, C.gravel);
     if (f.neighbourYard) {
       // The neighbour's walled yard: gravel inside a wall.
       const y = f.neighbourYard;

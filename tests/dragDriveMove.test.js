@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import * as THREE from 'three';
-import { LAYOUT, stripFrame, stripPoint, gravelStrip } from '../src/world/layout.js';
+import { LAYOUT, stripFrame, stripPoint } from '../src/world/layout.js';
 import { fromPlan, DRIVE_PLAN, GATEWAYS_PLAN } from '../src/world/layout.js';
 import { Drag, DEFAULT_DRAG_PARAMS as P, dragRoute } from '../src/npc/drag.js';
 import { Records } from '../src/world/records.js';
@@ -86,21 +86,20 @@ describe('where the new farm\'s strip is', () => {
   });
 });
 
-describe('what the new farm does not lay for it', () => {
+describe('what the farm does not lay for it', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it('has no gravel strip, levelling or spawn spot, and today\'s farm keeps its own', () => {
-    expect(gravelStrip(two)).toBeNull();
+  it('lays only cones for it, and keeps no spawn spot clear for it', () => {
     const group = buildDragStrip(new THREE.Scene(), () => 0, s);
     expect(group.children.every((c) => c.userData.kind)).toBe(true); // only cones
     expect(spawnKeepOut(two).map((k) => k.what)).not.toContain('the drag strip');
   });
 
-  it('labels no drag strip on the new farm\'s map, which keeps its start and finish marks on the drive', () => {
+  it('labels no drag strip on the map, which keeps its start and finish marks on the drive', () => {
     const on = (L) => farmMapFeatures(L, createFields(L), new Track(L.trackPoints));
     const f2 = on(two);
     expect(f2.labels.map((l) => l.text)).not.toContain('Drag strip');
-    expect(f2.dragStrip).toBeNull();
+    expect(f2.dragStrip).toBeUndefined();
     expect(f2.marks.filter((m) => Math.abs(m.z - road.z) < 1).map((m) => m.kind).sort()).toEqual(['finish', 'start']);
   });
 
