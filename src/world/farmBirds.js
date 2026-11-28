@@ -325,7 +325,7 @@ export class BarnBirds {
     const o = s.outer;
     const end = random() < 0.5 ? 1 : -1;
     const wallZ = end > 0 ? o.maxZ : o.minZ;
-    const n = 10 + Math.floor(random() * 12);
+    const n = 4 + Math.floor(random() * 5); // a few quick turns, 6 to 10 s, so bats come and go and `batEvery` tells
     const pts = [];
     for (let i = 0; i < n; i++) {
       pts.push({ x: s.x + (random() * 2 - 1) * (o.maxX - s.x + 2), y: 3 + random() * 3, z: wallZ + end * (1 + random() * 4) });
