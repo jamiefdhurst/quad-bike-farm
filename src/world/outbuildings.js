@@ -1,5 +1,5 @@
-// The buildings and odds and ends out in the east fields: the Dutch barn at the far end of the road with its stack of round bales, the old
-// stone field shed, the muck heap and the water trough. Pure: their shapes from the layout (layout.js), for the props (outbuildingProps.js),
+// The buildings and odds and ends round the farmstead: the Dutch barn in the stackyard with its stack of round bales, the old
+// stone field shed and the muck heap. Pure: their shapes from the layout (layout.js), for the props (outbuildingProps.js),
 // the terrain (levelled under the two buildings), the stubble (none grows under them) and the rain (none falls under their roofs).
 // The neighbour's yard (neighbourFarm.js) is folded in, so everything that asks "is something built here?" counts it too.
 
@@ -87,11 +87,9 @@ export function createOutbuildings(layout) {
   const barn = dutchBarnShape(layout);
   const shed = fieldShedShape(layout);
   const m = layout.muckHeap;
-  const t = layout.trough;
   const heap = m ? rect(m.x, m.z, m.halfX, m.halfZ) : null;
-  const trough = t ? rect(t.x, t.z, t.length / 2, t.width / 2) : null;
   const neighbour = createNeighbourFarm(layout);
-  const footprints = [barn?.outer, shed?.outer, heap, trough].filter(Boolean);
+  const footprints = [barn?.outer, shed?.outer, heap].filter(Boolean);
   // The trodden ground in front of the Dutch barn's open side, out to the hardstanding: no stubble there either.
   const apron = barn ? { minX: barn.outer.minX - 1, maxX: barn.outer.maxX + 1, minZ: barn.outer.maxZ, maxZ: barn.outer.maxZ + 4 } : null;
 
@@ -123,5 +121,5 @@ export function createOutbuildings(layout) {
     return neighbour?.floorAt(x, z, ground) ?? null;
   }
 
-  return { neighbour, barn, shed, heap, trough, apron, footprints, covered, builtAt, clearance, floorAt };
+  return { neighbour, barn, shed, heap, apron, footprints, covered, builtAt, clearance, floorAt };
 }

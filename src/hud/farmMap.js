@@ -61,7 +61,6 @@ export const MAP_COLOURS = {
   building: '#5b4d42',
   shed: '#7d6c5c',
   muck: '#6b5236',
-  trough: '#8a9aa3',
   fence: '#8a6a45',
   ink: '#2c2a26',
   label: '#4a4438',
@@ -238,15 +237,13 @@ export function farmMapFeatures(layout, fields, track, margin = MAP_MARGIN) {
     for (const k of ['pub', 'shop', 'garage']) if (v[k]) buildings.push({ name: k, rect: centred(v[k].x, v[k].z, v[k].halfX, v[k].halfZ), fill: C.building });
     for (const c of v.cottages ?? []) buildings.push({ name: `cottage ${c.id}`, rect: centred(c.x, c.z, c.halfX, c.halfZ), fill: C.building });
   }
-  const fh = layout.farmhouse; // a farm plan's own house, when it has one (today's farm has none: the one house is the neighbour's)
+  const fh = layout.farmhouse; // the farm's own house, once it has one (#693)
   if (fh) buildings.push({ name: 'farmhouse', rect: centred(fh.x, fh.z, fh.halfX, fh.halfZ), fill: C.building });
   const small = [];
   const yardTurned = Math.abs(Math.sin(layout.anchors?.yard?.yaw ?? 0)) > 0.7; // a quarter turn of the yard turns a tank's rectangle with it
   const side = (o, w, l) => (yardTurned ? [l, w] : [w, l]);
   if (layout.fuelTank) small.push({ name: 'fuelTank', rect: centred(layout.fuelTank.x, layout.fuelTank.z, ...side(layout.fuelTank, 0.8, 1.4)), fill: C.shed });
   if (layout.dieselBowser) small.push({ name: 'dieselBowser', rect: centred(layout.dieselBowser.x, layout.dieselBowser.z, ...side(layout.dieselBowser, 0.7, 1.2)), fill: C.shed });
-  const t = layout.trough;
-  if (t) small.push({ name: 'trough', rect: centred(t.x, t.z, t.length / 2, t.width / 2), fill: C.trough });
   const m = layout.muckHeap;
   const muckHeap = m ? { x: m.x, z: m.z, rx: m.halfX, rz: m.halfZ } : null;
   const p = layout.paddock;
@@ -297,7 +294,6 @@ export function farmMapFeatures(layout, fields, track, margin = MAP_MARGIN) {
   if (shed) place('Field shed', layout.fieldShed.x - 22, layout.fieldShed.z + 1); // west of it: the muck heap's name is east
   if (nf) place('Neighbour', nf.yard.minX + 14, nf.yard.minZ + 7);
   if (m) place('Muck heap', m.x, m.z, m.halfZ + 4);
-  if (t) place('Trough', t.x, t.z - 5);
   if (hill) {
     place('Lane', hill.lane.x + 9, (hill.top + hill.lane.toZ) / 2);
     place('Ford', hill.lane.x + 9, ford.z + 1);
