@@ -350,6 +350,9 @@ export function buildGirlsTab(d) {
   button(out, 'Send a flock of rooks over', () => g.farmBirdsHost.force('rooks'));
   button(out, 'Send swallows round the barn', () => g.farmBirdsHost.force('swallows'));
   button(out, 'Send bats round the barn', () => g.farmBirdsHost.force('bats'));
+  show(out, 'heard from beyond the farm', () => g.farmBirdsHost?.describeFar() ?? 'none');
+  button(out, 'Send a far tractor out to work', () => g.farmBirdsHost.forceFar('tractor'));
+  button(out, 'Send an aeroplane over', () => g.farmBirdsHost.forceFar('plane'));
   show(out, 'the cat', () => `${g.cat.mode}${g.cat.perchId != null ? ` on ${g.cat.perchId}` : ''}${g.cat.purring ? ', purring' : ''}`);
   button(out, 'Call the cat over to you', () => g.debugCat('call'));
   button(out, 'Put the cat asleep on the nearest vehicle', () => g.debugCat('perch') || toast('No open vehicle to put it on'));
