@@ -2243,7 +2243,7 @@ export const FAQ_SECTIONS = [
           someone goes in, and at the garage a pump's nozzle clicks off and the compressor cuts in and out, both only between eight and six. At the street's east end
           the A-road hums, quieter at night. A car goes through now and then, a dog barks in a garden and rooks call in the oaks by day, and on a windy day the slates
           tick and the wind whistles over the roofs.`,
-        tip: 'Go and stand outside the pub on a summer evening, then again at noon, and hear the difference.',
+        tip: 'Go and stand outside the pub in the evening, then again at noon, and hear the difference.',
       },
       {
         q: 'Why are the village houses all different?',
