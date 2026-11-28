@@ -19,6 +19,7 @@ export const DEFAULT_VILLAGE_SOUND_PARAMS = {
   compressorOn: 0.3, // share of the garage's hours its compressor is running
   roadReach: 150, // m from the A-road's junction at which its hum has fallen to nothing
   carsEvery: 40, // seconds between cars going through the village by day (half as many at night)
+  carReach: 60, // m from the street at which a car going through it has fallen to nothing
   dogEvery: 30, // seconds between the dog's barks by day, stood by its garden
   dogReach: 60, // m from the dog's garden at which its bark has fallen to nothing
   rooksEvery: 9, // seconds between rooks' caws in the street's oaks by day
@@ -37,6 +38,7 @@ export const VILLAGE_SOUND_RANGES = {
   compressorOn: [0, 1, 0.05],
   roadReach: [30, 400, 5],
   carsEvery: [5, 300, 1],
+  carReach: [10, 200, 1],
   dogEvery: [5, 300, 1],
   dogReach: [10, 150, 1],
   rooksEvery: [2, 60, 0.5],
@@ -144,7 +146,8 @@ export function villageHeard(spots, x, z, state = {}, p = DEFAULT_VILLAGE_SOUND_
   const pumps = garageNear * open;
   const compressor = near(spots.garage, x, z, p.garageReach) * open;
   const road = near(spots.road, x, z, p.roadReach) * (0.4 + 0.6 * day);
-  const cars = level * (0.5 + 0.5 * day);
+  const streetAt = nearestOn(spots.street, x, z);
+  const cars = level * near(streetAt, x, z, p.carReach) * (0.5 + 0.5 * day); // heard from the street, so faint at the garage and the bridge
   const dog = near(spots.dog, x, z, p.dogReach) * day;
   const oak = nearestOn(spots.oaks, x, z);
   const rooks = level * near(oak, x, z, 60) * day * wet;
@@ -167,7 +170,7 @@ export function villageHeard(spots, x, z, state = {}, p = DEFAULT_VILLAGE_SOUND_
     roadAt: road > 0 ? spots.road : null,
     cars,
     carsEvery: every(p.carsEvery, cars),
-    streetAt: nearestOn(spots.street, x, z),
+    streetAt: cars > 0 ? streetAt : null,
     dog,
     dogAt: dog > 0 ? spots.dog : null,
     dogEvery: every(p.dogEvery, dog),

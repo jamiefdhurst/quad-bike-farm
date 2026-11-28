@@ -46,7 +46,9 @@ describe('Nether Thornby\'s sound (#1027)', () => {
     for (const [place, part] of Object.entries(want)) {
       for (const other of Object.keys(want)) {
         if (other === place) continue;
-        expect(at(places[other], { hour: 20 })[part], `${part} at ${other}`).toBeLessThan(at(places[place], { hour: place === 'pubdoor' ? 20 : 12 })[part] * 0.5);
+        // At the hour the part is going (the pub at evening, the shop and the garage at noon), so each cross-check means something.
+        const hour = part === 'pub' ? 20 : 12;
+        expect(at(places[other], { hour })[part], `${part} at ${other}`).toBeLessThan(at(places[place], { hour })[part] * 0.5);
       }
     }
   });
@@ -78,6 +80,9 @@ describe('Nether Thornby\'s sound (#1027)', () => {
     expect(spots.street).toContainEqual(h.streetAt);
     expect(Math.abs(h.streetAt.x - places.pubdoor.x)).toBeLessThan(3);
     expect(at(places.pubdoor, { darkness: 1 }).carsEvery).toBeGreaterThan(h.carsEvery);
+    // From the street, so faint or gone at the garage up the lane and at the bridge.
+    expect(at(places.pumps).cars).toBeLessThan(h.cars * 0.5);
+    expect(at(places.villagebridge).cars).toBeLessThan(h.cars * 0.5);
   });
 
   it('has the dog and the rooks by day only, fewer rooks in rain, and the slates only in a wind', () => {
@@ -191,6 +196,22 @@ describe('VillageAudio', () => {
     f.targets.length = 0;
     a.update(villageHeard(spots, -2000, -2000), 0.06);
     expect(f.targets.slice(0, 7).every((v) => v === 0)).toBe(true);
+  });
+
+  it('swells the pub\'s murmur while its door stands open, then lets it fall back', () => {
+    const f = fakeHub();
+    const a = new VillageAudio(f.hub);
+    const h = at(places.pubdoor, { hour: 20 });
+    a.update(h, 0.06);
+    a.next.door = 1; // the door's clock has run once, so the next call due opens it
+    f.ctx.currentTime = 500;
+    a.update({ ...h, doorEvery: 40 }, 0.06);
+    expect(a.doorUntil).toBeGreaterThan(500);
+    const shut = 0.06 * 1.3 * h.pub;
+    const open = 0.06 * 3 * h.pub;
+    const murmurAt = (t) => { f.targets.length = 0; f.ctx.currentTime = t; a.update({ ...h, doorEvery: Infinity }, 0.06); return f.targets[2]; };
+    expect(murmurAt(501)).toBeCloseTo(open, 6); // a frame later it is still swelling
+    expect(murmurAt(503)).toBeCloseTo(shut, 6); // shut again
   });
 
   it('runs the compressor a share of the garage\'s hours, cutting in and out', () => {

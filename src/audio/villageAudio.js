@@ -130,6 +130,7 @@ function noiseBuffer(ctx) {
   return buf;
 }
 
+export const DOOR_OPEN = 2.5; // seconds the pub's door stands open, the room's noise out through it
 export const COMPRESSOR_RUN = [20, 60]; // seconds the garage's compressor runs once it cuts in, at least and at most
 
 export class VillageAudio {
@@ -137,6 +138,7 @@ export class VillageAudio {
     this.hub = hub;
     this.nodes = null;
     this.next = { door: 0, clink: 0, bell: 0, pump: 0, car: 0, dog: 0, rook: 0, slate: 0 };
+    this.doorUntil = 0; // the pub's door is open, letting the room out, until this time
     this.compressorUntil = 0; // the compressor runs until this time, then rests until `compressorRests`
     this.compressorRests = 0;
   }
@@ -267,7 +269,8 @@ export class VillageAudio {
     const running = (h.compressor ?? 0) > 0 && this.compressorRunning(t, compressorOn);
     n.babble.gain.setTargetAtTime(volume * 1.4 * (h.brook ?? 0), t, 0.5);
     n.gurgle.gain.setTargetAtTime(volume * 1.0 * (h.brook ?? 0), t, 0.5);
-    n.murmurLow.gain.setTargetAtTime(volume * 1.3 * (h.pub ?? 0), t, 1);
+    const doorOpen = t < this.doorUntil;
+    n.murmurLow.gain.setTargetAtTime(volume * (doorOpen ? 3 : 1.3) * (h.pub ?? 0), t, doorOpen ? 0.1 : 0.4);
     n.murmurHigh.gain.setTargetAtTime(volume * 0.6 * (h.pub ?? 0), t, 1);
     n.compressor.gain.setTargetAtTime(running ? volume * 0.5 * h.compressor : 0, t, 0.3);
     n.roadHum.gain.setTargetAtTime(volume * 1.2 * (h.road ?? 0), t, 1);
@@ -277,9 +280,8 @@ export class VillageAudio {
     if (h.garageAt) this.place(n.garagePan, h.garageAt, t);
     if (h.roadAt) this.place(n.roadPan, h.roadAt, t);
     if (this.due('door', h.doorEvery ?? Infinity, t)) {
-      // The door lets the room out: a swell of the murmur and a chink or two, then shut.
-      n.murmurLow.gain.setTargetAtTime(volume * 3 * h.pub, t, 0.1);
-      n.murmurLow.gain.setTargetAtTime(volume * 1.3 * h.pub, t + 2.5, 0.4);
+      // The door lets the room out: the murmur swells for a couple of seconds (the per-frame target above reads `doorUntil`), with a chink or two.
+      this.doorUntil = t + DOOR_OPEN;
       glassClink(ctx, n.pubPan, t + 0.3, volume * 0.6 * h.pub);
     }
     if (this.due('clink', (h.pub ?? 0) > 0.05 ? 6 / h.pub : Infinity, t)) glassClink(ctx, n.pubPan, t, volume * 0.25 * h.pub);
