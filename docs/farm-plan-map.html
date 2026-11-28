@@ -523,7 +523,7 @@ function drawProposed(root) {
   hit(path(roads, FOOT, '#3f6b30', 1.6, { 'stroke-dasharray': '4 3' }), 'paths');
   const BRIDLE = 'M222 18 C212 80 206 160 200 225 C198 300 196 340 195 368 C140 370 80 366 14 364';
   hit(path(roads, BRIDLE, '#7a5a2a', 1.8, { 'stroke-dasharray': '7 2 1.5 2' }), 'paths');
-  [[885, 638], [640, 600], [420, 590], [196, 726], [46, 778], [205, 215], [196, 365], [36, 365]].forEach(([x, y]) => el('path', { d: `M${x - 2.5} ${y - 2.5} l5 5 m0 -5 l-5 5`, stroke: '#3f6b30', 'stroke-width': 1, class: 'lbl' }, roads));
+  [[885, 638], [640, 592.4], [420, 590], [196, 726], [46, 778], [205, 215], [196, 365], [36, 365]].forEach(([x, y]) => el('path', { d: `M${x - 2.5} ${y - 2.5} l5 5 m0 -5 l-5 5`, stroke: '#3f6b30', 'stroke-width': 1, class: 'lbl' }, roads));
   // the 11 kV line from the lane to the farmstead, poles about 60 m apart
   const pole = [[905, 168], [848, 186], [790, 204], [732, 222], [674, 240], [616, 258], [566, 274]];
   hit(path(roads, 'M' + pole.map(p => p.join(' ')).join(' L'), '#555a4c', 0.8), 'power');

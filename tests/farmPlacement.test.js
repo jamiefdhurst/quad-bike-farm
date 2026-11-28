@@ -69,13 +69,13 @@ describe('everything placed on the new farm (#1187)', () => {
     const [x, z] = fromPlan([640, 592.4]);
     const spot = ctx.spots.find((s) => s.for === 'crossing' && Math.hypot(s.at[0] - x, s.at[1] - z) < 0.01);
     expect(spot, 'the crossing at plan (640, 592.4)').toBeTruthy();
-    const line = ctx.routes.filter((r) => r.name === 'the footpath').flatMap((r) => r.pts);
-    const near = Math.min(...line.slice(1).map((b, i) => {
+    const runs = ctx.routes.filter((r) => r.name === 'the footpath').map((r) => r.pts); // each run on its own, so none is joined to the next
+    const near = Math.min(...runs.flatMap((line) => line.slice(1).map((b, i) => {
       const a = line[i];
       const [dx, dz] = [b[0] - a[0], b[1] - a[1]];
       const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1)));
       return Math.hypot(a[0] + t * dx - x, a[1] + t * dz - z);
-    }));
+    })));
     expect(near, "metres from the footpath's line").toBeLessThan(0.3);
     const kept = circleCorners(x, z, 1.5 + 1.5); // the crossing's kept place and 1.5 m to spare
     const by = things.filter((t) => (t.name === 'a river gate' || t.name === "the brook's stock fence") && Math.hypot(t.x - x, t.z - z) < 40);
