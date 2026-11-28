@@ -2023,3 +2023,9 @@ The old farm's tree line (`farmTreeSpots`, laid against the old grass field's 80
 ## The footpath's crossing out of Brook Meadow, off the river gate (#1224)
 
 The footpath's crossing of Brook Meadow's east hedge (`RESERVED_PLAN.crossings`) was at plan (640, 600), inside the river gate's shut gap (598 to 614), so the stile #709 puts there would have stood across the gate. The footpath's line itself already met that hedge at plan (640, 592.4), north of the gap, so only the crossing moved, onto the line, and the line is as it was. It is 5.6 m north of the gap's end, 6.8 m from where the brook's stock fence starts at (640.4, 599.2) and 10 m south of the Low Ley gateway's edge. A test in `tests/farmPlacement.test.js` keeps it on the line and its kept place 1.5 m clear of the gate and the fence, and the placement test's `KNOWN` list is empty.
+
+## The old farm's gates out of the console and the panel (#1299)
+
+- The new farm has no big gate and no gate across the drive by the cattle grid (#568, #1112), so what still drove them went: the console's `lane.gridGate` and `lane.bigGate`, the Girls tab's "Swing the big gate" and "Swing the cattle grid gate" buttons and the two gates in its "the lane and the gates" readout, and `setGridGate`, `gridGate` and `mindGridGate` in `trafficHost.js` (and the visit's `gates.grid`, which only they filled).
+- `GateMinder` (`gateMinding.js`) and its "Girls and the grid gate" tuning stay: the girls' tidy-up still reads its `shutRadius` (14 m) for which open gates count as left open. Nothing opens or shuts a gate through it any more.
+- The comments that still described the big gate (`sendGirlsHome`, the heads of `gates.js` and `kids.js`, the old farm road's numbers in `layout.js`) now describe the drive over the cattle grid. The FAQ already did (5159f234), so it is unchanged.

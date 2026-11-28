@@ -1,6 +1,6 @@
 // The neighbours' kids on mini motos, now and then along the public lane (#52). Pure: no Three.js, no sound. A `KidsGroup` is one to
-// three riders in single file on the lane's near side. If you or one of the girls is within sight of the big gate as they come up to it
-// they stop outside, turn to look in and watch for a while, then ride on; otherwise they just go by. While they watch, the girls are
+// three riders in single file on the lane's near side. If you or one of the girls is within sight of the end of the drive as they come up
+// to it (where it meets the lane, over the cattle grid) they stop outside, turn to look in and watch for a while, then ride on; otherwise they just go by. While they watch, the girls are
 // keener on what shows off (`showOffBoost`). Traffic (traffic.js) deals the groups and draws them with the lane's vehicles.
 
 import { Drive, laneX, headingTo } from './traffic.js';
@@ -10,7 +10,7 @@ export const DEFAULT_KIDS_PARAMS = {
   firstKids: 240, // s into a game before the first group can set out
   kidsMax: 3, // most riders in a group
   kidsSpeed: 5, // m/s: how fast they ride
-  watchRange: 30, // m: how near the big gate you or a girl must be for them to stop and watch
+  watchRange: 30, // m: how near the end of the drive you or a girl must be for them to stop and watch
   watchSeconds: 25, // s they watch for
   watchGrace: 6, // s they carry on watching after the last of you has gone out of range
   kidsShowOff: 1.5, // how much keener a girl is on showing off (the ramp, doughnuts, a race) while they watch: 1 is no change
@@ -42,7 +42,7 @@ export function showOffBoost(key, watching, params) {
 const wrap = (a) => ((((a + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI;
 
 /**
- * One group on the lane. `count` riders go `dir` (1 is towards +z) from the lane's end; the leader stops level with the big gate and each
+ * One group on the lane. `count` riders go `dir` (1 is towards +z) from the lane's end; the leader stops level with the end of the drive and each
  * of the others a bike's length or two behind. Phases: 'riding', then 'watching' (if anyone was near), then 'leaving'.
  */
 export class KidsGroup {
@@ -77,7 +77,7 @@ export class KidsGroup {
     return this.riders[0];
   }
 
-  /** Whether any of `watchers` ({ x, z }) is within sight of the big gate. */
+  /** Whether any of `watchers` ({ x, z }) is within sight of the end of the drive. */
   anyoneWatching(watchers) {
     const g = this.places.gate;
     return watchers.some((w) => Math.hypot(w.x - g.x, w.z - g.z) < this.p.watchRange);

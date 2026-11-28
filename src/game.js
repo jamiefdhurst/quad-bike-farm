@@ -4695,8 +4695,8 @@ export class Game {
   }
 
   /**
-   * Calling it a day sends the girls home first (npc/goingHome.js): each walks to her own car on the pad by the Dutch barn, drives out through the
-   * big gate and away down the lane; a girl you gave a lift this morning goes and sits in your car to wait. Returns whether anyone is going.
+   * Calling it a day sends the girls home first (npc/goingHome.js): each walks to her own car on the pad by the Dutch barn, drives down the drive,
+   * over the cattle grid and away along the lane; a girl you gave a lift this morning goes and sits in your car to wait. Returns whether anyone is going.
    */
   sendGirlsHome() {
     const girls = [];
