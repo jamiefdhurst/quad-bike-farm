@@ -32,6 +32,15 @@ const round = (v, d = 1) => Math.round(v * 10 ** d) / 10 ** d;
 const fmtPos = (p) => `x ${round(p.x)}, z ${round(p.z)}, up ${round(p.y)}, heading ${Math.round(p.heading)}°`;
 
 /** @returns {import('./shell.js').Command[]} */
+
+// The birds `birds` can start, and what it says when it does (#124, #1246).
+const BIRDS = ['chorus', 'rooks', 'swallows', 'bats'];
+const BIRDS_STARTED = {
+  chorus: 'the dawn chorus starts round you',
+  rooks: 'a flock of rooks is coming over',
+  swallows: 'swallows start working round the barn',
+  bats: 'bats start flitting round the barn\'s ends',
+};
 export function buildCommands(host) {
   const vehicleIds = () => host.vehicles().map((v) => v.id);
   const needVehicle = (id) => {
@@ -427,16 +436,16 @@ export function buildCommands(host) {
     {
       name: 'birds',
       group: 'World',
-      usage: 'birds [chorus|rooks]',
-      help: 'say which of the farm\'s birds are due now and how many are singing, or start one whatever the hour: chorus sings round you for a minute and a half, rooks sends a flock over',
-      examples: ['birds', 'birds chorus', 'birds rooks'],
-      complete: (ctx, tokens) => (tokens.length === 0 ? ['chorus', 'rooks'] : []),
+      usage: 'birds [chorus|rooks|swallows|bats]',
+      help: 'say which of the farm\'s birds are due now and how many are singing, or start one whatever the hour: chorus sings round you for a minute and a half, rooks sends a flock over, swallows and bats fly round the barn for a minute and a half (heard within 40 m of it)',
+      examples: ['birds', 'birds chorus', 'birds rooks', 'birds swallows', 'birds bats'],
+      complete: (ctx, tokens) => (tokens.length === 0 ? BIRDS : []),
       run: ([kind]) => {
         if (!kind) return host.birdsNow();
         const k = kind.toLowerCase();
-        if (!['chorus', 'rooks'].includes(k)) throw new Error(`no birds "${kind}". There is chorus, rooks`);
+        if (!BIRDS.includes(k)) throw new Error(`no birds "${kind}". There is ${BIRDS.join(', ')}`);
         host.startBirds(k);
-        return k === 'chorus' ? 'the dawn chorus starts round you' : 'a flock of rooks is coming over';
+        return BIRDS_STARTED[k];
       },
     },
     {

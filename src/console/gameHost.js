@@ -12,7 +12,7 @@ import { pitRide } from '../world/pitScrub.js';
 import { labelSpot } from '../hud/farmMap.js';
 import { BUILT_KINDS } from '../world/fieldLandmarks.js';
 import { neighbourGate } from '../world/neighbourFarm.js';
-import { barnFrame, barnLocal } from '../world/barn.js';
+import { barnFrame, barnLocal, outsideDoor } from '../world/barn.js';
 import { sAlong } from '../world/laneSigns.js';
 import { layByOf } from '../world/aRoadFittings.js';
 import { gridPlace } from '../world/moor.js';
@@ -209,6 +209,7 @@ export function createHost(g, { copy = () => {} } = {}) {
       start: { x: layout.spawn.player.x, z: layout.spawn.player.z },
       yard: layout.yard,
       barn: layout.barn,
+      barndoor: layout.barn && outsideDoor(layout, 8), // in the yard 8 m out of the barn's doors, to hear its swallows and bats (#1246)
       bench: benchSpot(layout), // stood in front of the workbench in the barn
       bonfire: layout.bonfire,
       generator: layout.generator?.stand, // the barn generator's cord end, where a girl stands to pull it
