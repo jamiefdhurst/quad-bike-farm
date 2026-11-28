@@ -1047,7 +1047,7 @@ export function neighbourLandLayout(L = NEIGHBOUR_LAND_PLAN) {
 
 /**
  * The farmstead (#682), plan metres: the middle of the farm at the head of the drive, laid out as a real farmstead (docs/farm-plan.md). Rectangles are
- * [minX, minZ, maxX, maxZ]. The barn is the first farm's barn as it was (#613 rebuilds it in place), turned a quarter left so its doors face south onto the yard, and
+ * [minX, minZ, maxX, maxZ]. The barn is the first farm's barn (#613 rebuilds it in place), turned a quarter left so its doors face south onto the yard, and
  * the yard's anchor sits 10 m out of those doors and 2 m along, as the first farm's did from its barn, so everything in the yard keeps its place beside the barn.
  * `home` is where the first farm's grass field's middle falls on Home Ground, so the Home Loop, the cones, the jump and the line-up kept their shape in it.
  */
@@ -1286,13 +1286,13 @@ function farmsteadAway() {
 }
 
 /**
- * Hollow Wood on the new farm (#683), plan metres. The Run, the Fern Trail, the pond, the logs and the deadwood keep their shapes and are carried over
- * as they are (Jamie: "keep its shape, the Run and the Trail"); only their place changes. `runAt` is where the Run's middle lies: the field's middle,
- * 5 m east of it, because the field's north-west corner is cut by the outline and the Run's own would stand 1.6 m from it (5 m east leaves 6.4 m). The
- * gate is the Wet Meadow gateway in `GATEWAYS_PLAN` (the wood's south side), 38 m east of where the Run's lead-in meets it once the Run is in the
- * middle, so the lead-in bends west inside the south hedge (`leadIn`: 12 m straight in from the gate, then these points to where it runs straight into the
- * Run's junction as the first farm's did); Jamie chose that over moving the gateway (18 November 2026). `deadwood` lies in the bands north and south of the Run, where the
- * extra ground is. `logYard` is the anchor of the woodpile, in the Wet Meadow just east of the gate with the south hedge at its back (the stack
+ * Hollow Wood (#683), plan metres. The Run (`circuit`), the Fern Trail (`trail`), the hump, the pond, the whoops, bogs and logs along the Run (`at` metres
+ * round it) and the first seven `deadwood` trunks are the first farm's wood with its shape kept (Jamie: "keep its shape, the Run and the Trail"), written
+ * where #683 carried them (#1319): the Run's middle at plan (126, 131.5), 5 m east of the field's, because the field's north-west corner is cut by the
+ * outline and the Run's own would stand 1.6 m from it (5 m east leaves 6.4 m). The gate (`gateWidth` wide) is the Wet Meadow gateway in `GATEWAYS_PLAN`
+ * (the wood's south side), 38 m east of where the Run's lead-in meets it, so the lead-in bends west inside the south hedge (`leadIn`: from 12 m straight in
+ * from the gate, these points to the Run's junction); Jamie chose that over moving the gateway (18 November 2026). The last four `deadwood` trunks lie in the
+ * bands north and south of the Run, where the extra ground is; `trees` and `bushes` are the whole wood's, the first farm's density over its bigger field. `logYard` is the anchor of the woodpile, in the Wet Meadow just east of the gate with the south hedge at its back (the stack
  * stands against it as it stood against the grass field's north hedge).
  */
 export const WOOD_PLAN = {
@@ -1389,7 +1389,7 @@ export function woodsLayout(raw, P = WOOD_PLAN) {
 export const PIT_PLAN = { name: 'The Gravel Pit', centre: [805, 108], gateWidth: 4.8 };
 
 /**
- * `layout.quarry` on the new farm, game metres (#685): the first farm's, with the pit's field as its own shape (`outline`, with `minX` to `maxZ` its bounds),
+ * `layout.quarry`, game metres (#685): from `PIT_PLAN`, with the pit's field as its own shape (`outline`, with `minX` to `maxZ` its bounds),
  * the pit centred about `PIT_PLAN.centre`, and its two gates (`gates`): the lane gate the haul road ends in, shut and solid, and the farm gate from the
  * stone track, tied open, the way in. Each is `{ id, x, z, width, open, inward }` where `inward` is the unit vector from it into the field.
  */
@@ -1443,7 +1443,7 @@ export const HILL_PLAN = {
   gates: [{ side: -1, z: 500, width: 4.8 }, { side: 1, z: 500, width: 4.8 }],
   stream: { z: 570, wander: 2.5, halfWidth: 1.6, depth: 0.75, water: 0.32, ford: { halfWidth: 3.4, depth: 0.42, reach: 6 } },
   valley: 2.5,
-  foot: 7,
+  foot: 7, // metres past the stream's far edge: the bottom of the pasture, where the girls stop driving
   paddocks: { ramp: 10 }, // how far up from the pasture the meadow's and the sheep field's ground ramps to its own
   // The pasture's banks up to the hill's top, `at` metres from its foot: the first farm's six, spread 3.3 times as far over the bigger hill.
   banks: [{ at: 20, rise: 1.2, width: 9 }, { at: 53, rise: 5, width: 11 }, { at: 83, rise: 1.5, width: 8 }, { at: 116, rise: 5.5, width: 12 }, { at: 145, rise: 2, width: 8 }, { at: 168, rise: 3, width: 9 }],
@@ -1545,7 +1545,7 @@ export function riverLayout(hill, meadow, P = RIVER_PLAN) {
 }
 
 /**
- * `layout.hill` on the new farm, game metres (#684): the first farm's, with the places in `HILL_PLAN` and each field's own outline for the pasture, the sheep
+ * `layout.hill`, game metres (#684): from `HILL_PLAN`, with the places in it and each field's own outline for the pasture, the sheep
  * field and the meadow. The river, the brook and Brook Meadow are put on at the end (`riverLayout`, #565).
  */
 export function hillLayout(P = HILL_PLAN) {

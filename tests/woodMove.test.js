@@ -193,8 +193,10 @@ describe('the trees, bushes and ground', () => {
   });
 
   it('lays the extra deadwood in the bands, inside the wood and off the track', () => {
-    expect(W.deadwood.length).toBe(WOOD_PLAN.deadwood.length);
-    expect(W.deadwood.length).toBeGreaterThan(old.deadwood.length); // the Run's own, and more in the bands
+    // The Run's own trunks, carried with it by the one shift the Run took, then more in the bands.
+    const [dx, dz] = [W.circuit.points[0][0] - old.circuit.points[0][0], W.circuit.points[0][1] - old.circuit.points[0][1]];
+    old.deadwood.forEach(([x, z, yaw, len], i) => expect(W.deadwood[i]).toEqual([x + dx, z + dz, yaw, len]));
+    expect(W.deadwood.length).toBeGreaterThan(old.deadwood.length);
     for (const [x, z] of W.deadwood) {
       expect(pointInPolygon(outline, x, z, 4)).toBe(true);
       expect(woods.trackDistance(x, z)).toBeGreaterThan(W.circuit.halfWidth + 1.5);
