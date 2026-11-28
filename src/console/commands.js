@@ -502,7 +502,7 @@ export function buildCommands(host) {
       run: ([name], shell) => {
         const scenes = host.scenes();
         if (!name) return scenes.map((x) => `${x.id.padEnd(10)} ${x.label}`);
-        const scene = scenes.find((x) => x.id === name.toLowerCase());
+        const scene = scenes.find((x) => x.id.toLowerCase() === name.toLowerCase()); // some ids have capitals (bearingHum), so neither side decides the case
         if (!scene) throw new Error(`no scene "${name}". There is ${scenes.map((x) => x.id).join(', ')}`);
         return [scene.label, ...host.runScene(scene.id, shell)];
       },
