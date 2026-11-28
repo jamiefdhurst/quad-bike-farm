@@ -16,6 +16,7 @@ import { moorBed } from '../world/moorBed.js';
 import { MoorAudio } from './moorAudio.js';
 import { RiverAudio } from './riverAudio.js';
 import { WoodsAudio } from './woodsAudio.js';
+import { PitAudio } from './pitAudio.js';
 import { USE_CUES, useSamples } from './useAudio.js';
 import { STEP_KINDS, stepSamples } from './footstepSamples.js';
 import { wantsBank } from './bankWant.js';
@@ -392,6 +393,13 @@ export class AudioHub {
     if (!this.ready) return;
     this.woodsAudio ??= new WoodsAudio(this);
     this.woodsAudio.update(heard, this.params.woodsVolume);
+  }
+
+  /** The gravel pit (#1005): `heard` is `world.pitHeardFrom`'s (null with no pit): the wind over the lip, its birds, the plant's tin, the cabin door, the pond and the lane. */
+  setPit(heard) {
+    if (!this.ready) return;
+    this.pitAudio ??= new PitAudio(this);
+    this.pitAudio.update(heard, this.params.pitVolume);
   }
 
   /** The yard's bed: `level` (world/yardBed.js `yardHeard`), the wind and the rain 0..1. The loose tin rattles with the wind; a tap drips every so often. */

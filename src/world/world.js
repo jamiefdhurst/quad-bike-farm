@@ -37,6 +37,7 @@ import { skyAt } from './daylight.js';
 import { StreamLevel, STREAM_PARAM_RANGES } from './streamLevel.js';
 import { riverHeard, DEFAULT_RIVER_SOUND_PARAMS, RIVER_SOUND_RANGES } from './riverBed.js';
 import { woodsHeard, travelSpeed, DEFAULT_WOODS_SOUND_PARAMS, WOODS_SOUND_RANGES } from './woodsBed.js';
+import { pitHeard, DEFAULT_PIT_SOUND_PARAMS, PIT_SOUND_RANGES } from './pitBed.js';
 import { PuddleIce, DEFAULT_PUDDLE_ICE_PARAMS, PUDDLE_ICE_PARAM_RANGES } from './puddleIce.js';
 import { PuddleIceView } from './puddleIceView.js';
 import * as THREE from 'three';
@@ -69,6 +70,8 @@ export class World {
     registerTuning('River sound', this.riverSoundParams, RIVER_SOUND_RANGES);
     this.woodsSoundParams = { ...DEFAULT_WOODS_SOUND_PARAMS }; // how Hollow Wood sounds (woodsBed.js, #980)
     registerTuning('Woods sound', this.woodsSoundParams, WOODS_SOUND_RANGES);
+    this.pitSoundParams = { ...DEFAULT_PIT_SOUND_PARAMS }; // how the gravel pit sounds (pitBed.js, #1005)
+    registerTuning('Pit sound', this.pitSoundParams, PIT_SOUND_RANGES);
     this.streamStarted = false;
     this.streamEvent = null; // 'up' or 'down' on the frame the stream crossed the line, for the girls
 
@@ -388,6 +391,17 @@ export class World {
     this.woodsLast.z = at.z;
     const state = { darkness, wind: Math.min(1, (windiness ?? 0) / 1.5), month: date?.month ?? 4, autumn: this.autumn, speed: travelSpeed(moved, dt), rain: this.weather?.rain ?? 0 };
     return woodsHeard(woods, at.x, at.z, state, this.woodsSoundParams);
+  }
+
+  /**
+   * The gravel pit's sound (`pitHeard`, pitBed.js) for a listener at `at` ({ x, z }, the camera): null on a farm with no pit. `date` is the farm's,
+   * `darkness` the day's, `windiness` the weather's wind (0 to about 1.5).
+   */
+  pitHeardFrom(at, date, darkness = 0, windiness = 0) {
+    const quarry = this.fields.quarry;
+    if (!quarry) return null;
+    const state = { darkness, wind: Math.min(1, (windiness ?? 0) / 1.5), month: date?.month ?? 4, rain: this.weather?.rain ?? 0 };
+    return pitHeard(quarry, at.x, at.z, state, this.pitSoundParams);
   }
 
   /** Where `at` is at the river (on the crossing, on a riffle, in a deep pool, on the bank) and how far up it is, for the panel and the console. */
