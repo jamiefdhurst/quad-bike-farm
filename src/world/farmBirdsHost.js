@@ -1,9 +1,12 @@
 // The farm's birds in the running game (#124): the dawn chorus from the hedges and their trees round you, rooks going over at dusk, and the
-// barn's swallows on a warm day and bats as the light goes (#1246), from the schedule in world/farmBirds.js, played through the wildlife's panner (audio/farmBirdsAudio.js); and the debug side's pheasant flush, the
+// barn's swallows on a warm day and bats as the light goes (#1246), someone else's tractor working a far field and an aeroplane over (#1247), from the schedule in world/farmBirds.js, played through the wildlife's panner (audio/farmBirdsAudio.js); and the debug side's pheasant flush, the
 // pheasant being a farm bird too (world/wildlife.js has its rules, game.js its notice for the girls).
 
 import { FarmBirds, BarnBirds, birdsDue, barnBirdsDue, songSpots, DEFAULT_FARM_BIRD_PARAMS, FARM_BIRD_PARAM_RANGES } from './farmBirds.js';
+import { FarSounds, farSoundsDue, farmBox, DEFAULT_FAR_SOUND_PARAMS, FAR_SOUND_PARAM_RANGES } from './farmBirds.js';
+import { OUTLINE_PLAN, fromPlan } from './layoutNew.js';
 import { FarmBirdsAudio } from '../audio/farmBirdsAudio.js';
+import { FarSoundsAudio } from '../audio/farSoundsAudio.js';
 import { registerTuning } from '../core/tuning.js';
 import { createRandom } from '../core/random.js';
 
@@ -19,6 +22,10 @@ export class FarmBirdsHost {
     this.birds = new FarmBirds({ spots: songSpots(f.hedges, f.inGap, trees), params: this.params, random: createRandom(game.seed ^ 0xb12d5) });
     this.barn = new BarnBirds({ layout: L, params: this.params, random: createRandom(game.seed ^ 0xba7b1) });
     this.audio = new FarmBirdsAudio(game.wildlifeAudio, this.params);
+    this.farParams = { ...DEFAULT_FAR_SOUND_PARAMS };
+    registerTuning('Far sounds', this.farParams, FAR_SOUND_PARAM_RANGES);
+    this.far = new FarSounds({ box: farmBox(OUTLINE_PLAN.map(fromPlan)), params: this.farParams, random: createRandom(game.seed ^ 0xfa70f) });
+    this.farAudio = new FarSoundsAudio(game.audioHub, this.farParams);
   }
 
   /** Every frame: which birds are due at this hour, season and rain, and the ones that start now played from where they are. */
@@ -31,6 +38,19 @@ export class FarmBirdsHost {
     // The barn's by the day's warmest, so a warm day has its swallows from mid-morning however cool the morning was.
     const barnDue = barnBirdsDue(g.daylight.hour, g.daylight.p, { month: g.date.month, rain: g.weather.rain, warmest: g.weather.peak }, this.params.swallowWarm);
     for (const e of this.barn.update(dt, barnDue, { x: cam.x, z: cam.z })) this.audio.play(e, groundAt);
+    const farDue = farSoundsDue(g.daylight.hour, g.daylight.p, { rain: g.weather.rain, snow: g.weather.snow });
+    for (const e of this.far.update(dt, farDue, { x: cam.x, z: cam.z })) this.farAudio.play(e, groundAt);
+    this.farAudio.update();
+  }
+
+  /** The debug panel's and console's: send someone's tractor out to work a far field ('tractor') or an aeroplane over ('plane'), whatever the hour. */
+  forceFar(kind) {
+    return this.far.force(kind);
+  }
+
+  /** The far tractor and the aeroplane, now or next, for the panel and the console. */
+  describeFar() {
+    return this.far.describe();
   }
 
   /**
