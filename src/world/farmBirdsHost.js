@@ -18,7 +18,7 @@ export class FarmBirdsHost {
     const L = game.world.layout;
     this.params = { ...DEFAULT_FARM_BIRD_PARAMS };
     registerTuning('Farm birds', this.params, FARM_BIRD_PARAM_RANGES);
-    const trees = [...(L.hill?.hedgeOaks ?? []), ...(L.fieldLandmarks ?? []).flatMap((l) => l.trees ?? [])];
+    const trees = [...(L.hill?.hedgeOaks ?? []), ...L.fieldLandmarks.flatMap((l) => l.trees ?? [])];
     this.birds = new FarmBirds({ spots: songSpots(f.hedges, f.inGap, trees), params: this.params, random: createRandom(game.seed ^ 0xb12d5) });
     this.barn = new BarnBirds({ layout: L, params: this.params, random: createRandom(game.seed ^ 0xba7b1) });
     this.night = new NightBirds({

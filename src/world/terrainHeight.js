@@ -56,11 +56,11 @@ export function createTerrainHeight(layout, track, { hillFade } = {}) {
   const stream = layout.hill?.stream;
   const backLane = layout.roads?.find((r) => r.id === 'backLane');
   const lanePts = backLane ? backLane.points.filter((p) => p[1] <= layout.moor.bounds.maxZ && p[1] >= layout.moor.bounds.minZ - 30) : [];
-  const moor = layout.moor ? createMoor(layout.moor, {
+  const moor = createMoor(layout.moor, {
     laneEdge: (z) => (lanePts.length > 1 ? laneEdgeAt(lanePts, z) : Infinity),
     keepClear: (x, z) => !!roads.nearest(x, z, 9) || (!!stream && Math.abs(z - stream.z) < 12 && x > (stream.west?.minX ?? Infinity) - 10),
-  }) : null;
-  const ponds = landmarksOf(layout, 'farPond').map((l) => pondShape(l)); // Far Field's pond dish (#815): the new farm only
+  });
+  const ponds = landmarksOf(layout, 'farPond').map((l) => pondShape(l)); // Far Field's pond dish (#815)
   let hutLevel = null; // the ground at the hut's middle as the land lies, found the first time it's needed
   let findingHutLevel = false;
   const yardHeight = lie(yard.x, yard.z);

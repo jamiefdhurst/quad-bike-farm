@@ -116,4 +116,4 @@ export function fieldPhrase(key, kind, crop) {
 }
 
 /** One line of what each field is called on this farm, for the debug panel and the console: "Top Field (top), Long Piece (longpiece), ...". */
-export const describeFieldNames = (layout) => (layout.fields ? `the fields: ${layout.fields.map((f) => `${f.label ?? f.name} (${f.name})`).join(', ')}` : '');
+export const describeFieldNames = (layout) => `the fields: ${layout.fields.map((f) => `${f.label ?? f.name} (${f.name})`).join(', ')}`;

@@ -98,12 +98,12 @@ export function createOutbuildings(layout) {
     return (!!barn && inRect(barn.roof, x, z)) || (!!shed && inRect(shed.roof, x, z)) || !!neighbour?.covered(x, z);
   }
 
-  /** Whether (x, z) is on a building, the heap or the trough (or the Dutch barn's apron), or within `margin` metres of one: no stubble grows there. */
+  /** Whether (x, z) is on a building or the heap (or the Dutch barn's apron), or within `margin` metres of one: no stubble grows there. */
   function builtAt(x, z, margin = 0) {
     return footprints.some((r) => inRect(r, x, z, margin)) || (!!apron && inRect(apron, x, z, margin)) || !!neighbour?.builtAt(x, z, margin);
   }
 
-  /** Metres from (x, z) to the nearest building, heap or trough (0 on one). */
+  /** Metres from (x, z) to the nearest building or heap (0 on one). */
   function clearance(x, z) {
     return Math.min(Infinity, ...footprints.map((r) => outside(r, x, z)), ...(neighbour?.footprints ?? []).map((r) => outside(r, x, z)));
   }

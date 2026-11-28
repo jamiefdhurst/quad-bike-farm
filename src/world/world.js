@@ -58,9 +58,9 @@ export class World {
     this.river = createRiver(layout, this.heights.brook); // the river's crossing and what zone a point is in (river.js)
     this.roads = roadNetwork(layout); // every road: world/roads.js
     this.cattleGrid = createCattleGrid(layout); // across the drive by the lane, or null
-    const moorLane = layout.moor ? this.roads.road('backLane') : null;
+    const moorLane = this.roads.road('backLane');
     this.cattleGrids = [this.cattleGrid, ...(moorLane ? moorGrids(moorLane, layout).map((g) => createLaneGrid({ id: g.id, x: g.x, z: g.z, tx: g.tx, tz: g.tz, length: MOOR_GRID_LENGTH, width: 2 * moorLane.halfWidth + 0.5, pitch: MOOR_GRID_PITCH })) : [])].filter(Boolean); // every grid a wheel can cross: the drive's and the Moor's two (#821)
-    this.outbuildings = createOutbuildings(layout); // the Dutch barn, the field shed, the muck heap and the trough out east
+    this.outbuildings = createOutbuildings(layout); // the Dutch barn, the field shed and the muck heap round the farmstead
     this.hutShape = hutShape(layout); // the shepherd's hut on the hill (hut.js), or null
 
     this.streamLevel = new StreamLevel(); // how high the stream stands after rain (streamLevel.js)
@@ -95,7 +95,7 @@ export class World {
     ];
 
     // What hides you from a girl as well (npc/sight.js): those, the Dutch barn's clad back and east end (its front and west end are open) and
-    // its bale stack, and the neighbour's house, barn, parlour, tank room and slurry store. The muck heap, the trough and the neighbour's parked vehicles are too low or too varied.
+    // its bale stack, and the neighbour's house, barn, parlour, tank room and slurry store. The muck heap and the neighbour's parked vehicles are too low or too varied.
     const db = this.outbuildings.barn;
     const nb = this.outbuildings.neighbour?.shape;
     this.sightBuildings = [

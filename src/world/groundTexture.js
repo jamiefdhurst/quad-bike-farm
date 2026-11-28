@@ -169,7 +169,7 @@ export function* paintGround(plan, c) {
     for (const { road, plan: roadPlan } of plan.roads) (road.surface === 'tarmac' ? drawRoad : drawTrack)(c, road, roadPlan, fields);
     yield;
     if (fields.hill) yield* paintHill(c, fields);
-    if (layout.moor) yield* paintMoor(c, layout); // the common beyond Back Lane (#713)
+    yield* paintMoor(c, layout); // the common beyond Back Lane (#713)
     if (fields.woods) yield* paintWoods(c, fields, autumn);
     if (fields.quarry) yield* paintQuarry(c, fields.quarry);
   }

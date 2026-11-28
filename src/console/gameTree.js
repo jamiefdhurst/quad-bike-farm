@@ -502,7 +502,7 @@ export function buildGameTree(g, host) {
     aRoad: flag(() => false, (v) => v && g.trafficHost.debugARoad(), 'set to true: a car, van or lorry sets off down the A-road now'),
     moor: text(() => g.world.props.moor?.describe() ?? 'no moor on this farm', 'the Moor beyond Back Lane: what is on it, and the month its heather, bracken and cotton grass are dressed for'),
     moorMonth: num(() => g.world.props.moor?.month ?? 0, (v) => g.world.props.moor?.setDate({ month: Math.max(0, Math.min(11, Math.round(v))), dom: 15 }), 0, 11, '', 'the month the moor\'s plants are dressed for, 0 January to 11 December: 7 and 8 are the purple heather, 5 the white cotton grass, 9 the rust bracken (the new farm only)'),
-    moorGate: flag(() => !!g.trafficHost.gate('moor')?.isOpen, (v) => g.trafficHost.gate('moor')?.set(!!v), 'the moor gate in Hill Pasture\'s wall onto Back Lane: true is open (the new farm only)'),
+    moorGate: flag(() => !!g.trafficHost.gate('moor')?.isOpen, (v) => g.trafficHost.gate('moor')?.set(!!v), 'the moor gate in Hill Pasture\'s wall onto Back Lane: true is open'),
     turnRound: text(() => g.trafficHost.turnRound.describe(), 'being turned round at the A-road\'s junctions and the lane\'s southern line: the lines, and the last time it happened'),
     turnYouRound: flag(() => false, (v) => v && g.trafficHost.turnRound.debugStart(), 'set to true: the fade to black, and you are put 25 m back up the lane from the nearest line (or 25 m east of the moor\'s stile), as if you had crossed it'),
     kids: flag(() => false, (v) => v && g.trafficHost.debugKids(), 'set to true: the neighbours\' kids ride along the lane now (they stop at the end of the drive to watch if you or a girl are near it)'),
