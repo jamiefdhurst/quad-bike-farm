@@ -2110,6 +2110,16 @@ export const FAQ_SECTIONS = [
         a: `An aeroplane going over, far too high to see. It comes in faint from one side, swells as it passes and fades away on the other over about half a minute. One goes over a few times an hour, at any time of day or night and in any weather.`,
       },
       {
+        q: 'What is hooting at night?',
+        a: `A pair of tawny owls. From about an hour after sunset to an hour before sunrise, now and then through the night, the male gives his long wavering hoot from one of the farm's trees and the female answers with a sharp "ke-wick" from another a little way off. Rain quietens them. Hollow Wood has its own owl, which starts at sunset.`,
+        tip: 'After dark, listen for the tawny owls: his hoot from one tree and her "ke-wick" from another.',
+      },
+      {
+        q: 'What was that scream in the dark?',
+        a: `A vixen, a female fox, screaming from a hedge somewhere close. It is a sudden, harsh, almost human shriek, once or a few times in a row, and it comes only in full dark, from about two hours after sunset to two before sunrise, a few times a night at most. It is close enough to make both girls jump, however brave they are about pheasants.`,
+        tip: 'A scream from the hedge in the dead of night is a vixen. Both girls jump at it.',
+      },
+      {
         q: 'Where is the cat, and why is it on my quad?',
         a: `The farm has a tabby cat that prowls the yard and the barn. It likes somewhere warm: it will curl up asleep on an engine that has just been run, or on a seat in the sun, on any open quad. It keeps asleep however close you walk. To get it off, look at it and press E to shoo it; it hisses, hops down and runs, and keeps off that quad for a few minutes. Starting the quad or sitting on it also sends it packing. It is out and about on mild, dry days and goes into the barn when it is raining, snowing, frosty or dark.`,
         tip: 'The cat sleeps on warm engines and sunny seats. Look at it and press E to shoo it off.',
