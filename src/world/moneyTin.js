@@ -194,9 +194,9 @@ export function buildTin() {
   lidBody.add(box(deep + 0.008, lip, skirt, MATS.tin, 0, topY - lip / 2, -(long + 0.008) / 2 + skirt / 2), box(deep + 0.008, lip, skirt, MATS.tin, 0, topY - lip / 2, (long + 0.008) / 2 - skirt / 2));
   lidBody.add(box(skirt, lip, long + 0.008, MATS.tin, -(deep + 0.008) / 2 + skirt / 2, topY - lip / 2, 0), box(skirt, lip, long + 0.008, MATS.tin, (deep + 0.008) / 2 - skirt / 2, topY - lip / 2, 0));
   // The picture reads along the tin's long side, its top towards the back: the plane's x runs along -z (to your right as you face the wall), its y towards -x.
-  const label = new THREE.Mesh(new THREE.PlaneGeometry(long - 0.01, deep - 0.01), new THREE.MeshStandardMaterial({ map: lidTexture(), roughness: 0.5, metalness: 0.3 }));
+  const label = new THREE.Mesh(new THREE.PlaneGeometry(long - 0.01, deep - 0.01), new THREE.MeshStandardMaterial({ map: lidTexture(), roughness: 0.5, metalness: 0.3, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
   label.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, -1), new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 1, 0)));
-  label.position.set(0, topY + 0.0016, 0);
+  label.position.set(0, topY + 0.0022, 0); // 0.7 mm clear of the plate's top face (at +0.0015), and drawn over it, so the two never flicker as the lid turns
   lidBody.add(label);
   lidBody.add(box(deep + 0.01, 0.002, 0.006, MATS.rim, 0, topY + 0.002, -(long + 0.008) / 2 + 0.003), box(deep + 0.01, 0.002, 0.006, MATS.rim, 0, topY + 0.002, (long + 0.008) / 2 - 0.003));
   // A hinge barrel on the back edge.
