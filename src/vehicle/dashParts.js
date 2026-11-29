@@ -212,6 +212,7 @@ export function drum(ctx, x, y, counter, h = 7) {
 }
 
 export const LAMP = { green: '#3fd36b', amber: '#ffb52e', red: '#ff4a3a' };
+export const LAMP_OFF = '#3c3f42'; // an unlit lamp's dull grey
 
 /** A warning lamp: lit in its colour with a glow, or dull grey. */
 export function lamp(ctx, x, y, colour, label, lit, { r = 3.4, shape = 'circle', labelBelow = true, labelColour = '#ddd' } = {}) {
@@ -238,16 +239,16 @@ export function lamp(ctx, x, y, colour, label, lit, { r = 3.4, shape = 'circle',
  * A warning symbol, drawn in millimetres about (x, y): lit in `colour` with a glow behind, or dull when out. `scale` shrinks it for a
  * dial face, and `glow` false drops the glow (for an LCD). Every dash and pod uses these in place of words on its lamps and gauges.
  */
-export function warnSymbol(ctx, kind, x, y, colour, lit, scale = 1, glow = true) {
+export function warnSymbol(ctx, kind, x, y, colour, lit, scale = 1, glow = true, off = LAMP_OFF) {
   if (scale !== 1) {
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(scale, scale);
-    warnSymbol(ctx, kind, 0, 0, colour, lit, 1, glow);
+    warnSymbol(ctx, kind, 0, 0, colour, lit, 1, glow, off);
     ctx.restore();
     return;
   }
-  const c = lit ? colour : '#3c3f42';
+  const c = lit ? colour : off; // an LCD passes its ghost, so an unlit segment is barely there rather than a dark shape like a lit one (#254)
   if (lit && glow) {
     ctx.fillStyle = colour;
     ctx.globalAlpha = 0.22;

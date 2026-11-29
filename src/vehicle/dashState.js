@@ -33,9 +33,11 @@ export function isNeutral({ ignition, reverse, speedMps, rpm, clutchEngageRpm })
 export const DEFAULT_BULB_CHECK_PARAMS = {
   hold: 1, // seconds every lamp stays lit after the key turns on
   step: 0.2, // seconds between one lamp going out and the next
+  flashHz: 2, // how often an LCD's lit temperature warning flashes, on and off once each (#254)
 };
 
 export const BULB_CHECK_PARAM_RANGES = {
+  flashHz: [0.5, 5, 0.25],
   hold: [0, 3, 0.1],
   step: [0, 1, 0.05],
 };
@@ -58,7 +60,7 @@ export const DASH_LAMPS = {
 };
 
 /** The same for the accessory pods (dashPod.js), by kind. */
-export const POD_LAMPS = { analogue: ['n', 'r', 'temp', 'fuel', 'oil'], digital: ['oil', 'fuel'] };
+export const POD_LAMPS = { analogue: ['n', 'r', 'temp', 'fuel', 'oil'], digital: ['fuel', 'oil', 'temp'] } // left to right as drawn;
 
 /** Lamps that are a warning, so a blown one hides something (R and N only say where the lever is). */
 export const WARNING_LAMPS = ['temp', 'hot', 'fuel', 'oil', 'charge', 'glow', 'park', 'belt', 'engine', 'choke'];
@@ -75,6 +77,13 @@ export function bulbCheck(lit, order, { ignition, sinceKeyOn = Infinity, blownLa
   });
   if (blownLamp && blownLamp in out) out[blownLamp] = false;
   return out;
+}
+
+/** Whether a flashing warning shows now: lit, and in the on half of its flash; held steady through the bulb check of a dash with `count` lamps. */
+export function flashLit(lit, { seconds = 0, sinceKeyOn = Infinity }, count, P = DEFAULT_BULB_CHECK_PARAMS) {
+  if (!lit) return false;
+  if (sinceKeyOn < P.hold + count * P.step) return true;
+  return Math.floor(seconds * P.flashHz * 2) % 2 === 0;
 }
 
 /** Seconds since the key went on with power, for the bulb check: 0 while it is off, counting up from the moment it goes on. */

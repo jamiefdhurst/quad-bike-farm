@@ -114,3 +114,14 @@ describe('the tractor spec', () => {
     expect(counterDigits(100.05, 4).key).not.toBe(counterDigits(100.0, 4).key);
   });
 });
+
+describe('a flashing warning (#254)', () => {
+  it('is out when unlit, on and off twice a second when lit, and steady through the bulb check', async () => {
+    const { flashLit, DEFAULT_BULB_CHECK_PARAMS: P } = await import('../src/vehicle/dashState.js');
+    expect(P.flashHz).toBe(2);
+    expect(flashLit(false, { seconds: 0 }, 2)).toBe(false);
+    expect([0, 0.1, 0.3, 0.5, 0.8].map((seconds) => flashLit(true, { seconds }, 2))).toEqual([true, true, false, true, false]);
+    expect(flashLit(true, { seconds: 0.3, sinceKeyOn: P.hold }, 2)).toBe(true); // mid-check: lit
+    expect(flashLit(true, { seconds: 0.3, sinceKeyOn: P.hold + 2 * P.step + 0.01 }, 2)).toBe(false); // the check is over
+  });
+});
