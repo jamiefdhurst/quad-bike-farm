@@ -7,17 +7,18 @@ import { QUAD_SPECS, EXTRA_SPECS } from '../src/vehicle/quadSpecs.js';
 import { BODY_STYLES } from '../src/vehicle/quadModel.js';
 import { CHOKE_STYLES, TAP_STYLES, chokeReach } from '../src/vehicle/controls.js';
 import { MAKER_FOR } from '../src/vehicle/detail/decals.js';
-import { measureModel, proportionErrors, REAL_SIZES } from '../src/vehicle/detail/realSizes.js';
+import { measureModel, proportionErrors, REAL_SIZES, realWheels } from '../src/vehicle/detail/realSizes.js';
 import { buildAllModels } from './helpers/vehicleModels.js';
 
 // The yellow quad as a Hornet-style sport quad (TODO 91): small plastics inside the tyres' edges, an open engine bay with the choke
 // plunger and the fuel tap at the side of the carb, and a key-only dash.
 
 describe('the Hornet body numbers', () => {
-  it('match the game’s wheel layout and tyre widths', () => {
-    expect(HORNET_WHEELS.x).toBe(WHEELS[0].x);
+  it('are its own real one’s track and tyres on the shared wheelbase, and the spec carries them to the physics (#235)', () => {
+    expect(HORNET_WHEELS).toMatchObject(realWheels(REAL_SIZES.hornet));
     expect(HORNET_WHEELS.zFront).toBe(WHEELS[0].z);
     expect(HORNET_WHEELS.zRear).toBe(WHEELS[2].z);
+    expect(QUAD_SPECS.find((s) => s.id === 'hornet').wheels).toBe(HORNET_WHEELS);
   });
 
   it('keeps every panel inside the tyre beside it, so the wheels are the edge of the quad', () => {

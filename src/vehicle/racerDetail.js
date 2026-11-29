@@ -69,8 +69,9 @@ export function addRacerBody(root, MAT, paint) {
   for (const s of [-1, 1]) rbox(0.025, P.h, P.len, 0.008, paint, s * P.x, P.y, P.z, root, 'sidePlate');
   // The tail, its lamp and the silver grab bar round the back (it ends on the tail's sides, not in the air).
   mesh(loftGeometry(RACER_TAIL, { exponent: 4 }), paint, root, 'tail');
-  rbox(0.1, 0.03, 0.015, 0.008, MAT.tail, 0, 0.885, -0.972, root);
-  pipe([[0.13, 0.86, -0.92], [0.17, 0.83, -1.02], [-0.17, 0.83, -1.02], [-0.13, 0.86, -0.92]], 0.012, MAT.chrome, root, { bend: 0.06, steps: 4 });
+  const tailEnd = RACER_TAIL.at(-1).z;
+  rbox(0.1, 0.03, 0.015, 0.008, MAT.tail, 0, 0.885, tailEnd - 0.002, root);
+  pipe([[0.13, 0.86, tailEnd + 0.05], [0.17, 0.83, tailEnd - 0.02], [-0.17, 0.83, tailEnd - 0.02], [-0.13, 0.86, tailEnd + 0.05]], 0.012, MAT.chrome, root, { bend: 0.06, steps: 4 });
 }
 
 /**

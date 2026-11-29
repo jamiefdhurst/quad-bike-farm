@@ -23,6 +23,8 @@
 //     (reserveLitres) it'll only run on RESERVE.
 
 import { sayName, fullName } from './names.js';
+import { HORNET_WHEELS } from './hornetBody.js';
+import { RACER_WHEELS } from './racerBody.js';
 
 export const QUAD_SPECS = [
   {
@@ -163,6 +165,7 @@ export const QUAD_SPECS = [
     bodyColor: 0xe9c21b,
     style: 'hornet',
     dashStyle: 'hornet',
+    wheels: HORNET_WHEELS, // its real one's narrower track and smaller tyres, not the shared layout (#235)
     reverseStyle: 'none', // where the reverse is and what it takes to use it (controls.js)
     barLights: 'switch', // a plain on / off rocker on the left bar (P: off, dipped; lightSwitch.js), starting on
     chokeStyle: 'plunger', // a knob on the side of the carb, which wants it all but stopped to reach
@@ -364,6 +367,7 @@ export const QUAD_SPECS = [
     name: fullName('adder'),
     bodyColor: 0xe86a12,
     style: 'racer', // a single race seat: no room for her on the back
+    wheels: RACER_WHEELS, // its real one's track and small 20-inch tyres, not the shared layout (#235)
     dashStyle: 'adder',
     reverseStyle: 'none', // where the reverse is and what it takes to use it (controls.js)
     barLights: 'switch', // a plain on / off rocker on the left pod (P: off, dipped; lightSwitch.js), starting on

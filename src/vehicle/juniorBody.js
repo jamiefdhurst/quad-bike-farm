@@ -5,11 +5,11 @@
 // square blocks. Built at the other quads' size and scaled to 0.65 with its physics (quadSpecs.js), so these numbers are in the same
 // units as the others'. Pure numbers, no materials, so a test can check them.
 
-import { HORNET_WHEELS } from './hornetBody.js';
+import { SHARED_WHEELS } from './quadPhysics.js';
 
 /** The tyres: fat balloons, nearly as wide at the front as at the back (the other sport quads are 0.22 and 0.29). */
 export const JUNIOR_TYRES = { front: 0.25, rear: 0.27 };
-export const JUNIOR_WHEELS = { ...HORNET_WHEELS, ...JUNIOR_TYRES };
+export const JUNIOR_WHEELS = { ...SHARED_WHEELS, y: 0.3, ...JUNIOR_TYRES }; // the shared layout, scaled down with the rest
 
 /** The tyres' outer edges: nothing is wider than these. */
 export const JUNIOR_TYRE_OUTER = { front: JUNIOR_WHEELS.x + JUNIOR_TYRES.front / 2, rear: JUNIOR_WHEELS.x + JUNIOR_TYRES.rear / 2 };

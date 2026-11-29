@@ -24,7 +24,7 @@ export async function buildAllModels() {
   const { buildUtvModel } = await import('../../src/vehicle/utvModel.js');
   const { buildCabModel } = await import('../../src/vehicle/cabModel.js');
   const { buildCarModel, carLayout } = await import('../../src/vehicle/carModel.js');
-  const { QUAD_LAYOUT } = await import('../../src/vehicle/quadPhysics.js');
+  const { QUAD_LAYOUT, quadLayout } = await import('../../src/vehicle/quadPhysics.js');
   const { MOTO_LAYOUT } = await import('../../src/vehicle/miniMotoModel.js');
   const { T185_LAYOUT } = await import('../../src/vehicle/t185Model.js');
   const { TRACTOR_LAYOUT } = await import('../../src/vehicle/tractorModel.js');
@@ -43,7 +43,10 @@ export async function buildAllModels() {
     else if (spec.utv) [model, layout] = [buildUtvModel(o), UTV_LAYOUT];
     else if (spec.landRover) [model, layout] = [buildCabModel({ ...o, variant: spec.crag ? 'crag' : 'tor' }), spec.crag ? CRAG_LAYOUT : TOR_LAYOUT];
     else if (spec.car) [model, layout] = [buildCarModel({ ...o, kind: spec.car }), carLayout(spec.car)];
-    else model = buildQuadModel({ ...o, style: spec.style, solo: spec.solo, plateNumber: spec.plateNumber, chokeStyle: spec.chokeStyle, tapStyle: spec.tapStyle, driveSwitch: spec.driveSwitch ? { lock: !!spec.diffLock } : null });
+    else {
+      model = buildQuadModel({ ...o, style: spec.style, solo: spec.solo, plateNumber: spec.plateNumber, chokeStyle: spec.chokeStyle, tapStyle: spec.tapStyle, driveSwitch: spec.driveSwitch ? { lock: !!spec.diffLock } : null, wheels: spec.wheels ?? null });
+      if (spec.wheels) layout = quadLayout(spec.wheels);
+    }
     model.updateMatrixWorld(true);
     return { id: spec.id, spec, model, layout };
   });

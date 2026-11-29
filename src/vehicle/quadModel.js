@@ -2,7 +2,7 @@ import { part } from './part.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { WHEELS } from './quadPhysics.js';
+import { WHEELS, quadLayout } from './quadPhysics.js';
 import { buildDash, DASH_PLACE } from './dash.js';
 import {
   bentTube,
@@ -31,7 +31,7 @@ import { buildRb300Pod } from './rb300Controls.js';
 import { addRb300Front, addRb300Rear, addRb300Decals, addRb300Wear, addRb300RackBlocks, addRb300BarParts, addWinchHousing, cageMaterial } from './rb300Detail.js';
 import { HORNET_FENDERS, HORNET_SECTION, HORNET_CARB, HORNET_TAP, HORNET_VBARS, HORNET_EXHAUST, barAt, hornetBarHalf, hornetCross } from './hornetBody.js';
 import { addHornetNose, addHornetTail, addHornetFootrests, addHornetBumper, addHornetEngine, addHornetBars, addHornetDecals, chokeSymbol, silverMaterial } from './hornetDetail.js';
-import { RACER_FENDERS, RACER_SECTION, RACER_SEAT, RACER_EXHAUST, shroudTop } from './racerBody.js';
+import { RACER_FENDERS, RACER_SECTION, RACER_SEAT, RACER_EXHAUST, RACER_BUMPER_BACK, shroudTop } from './racerBody.js';
 import { addRacerBody, addRacerBars, addRacerDecals, racerChokeAt, racerBlue, racerSeatBlue } from './racerDetail.js';
 import { JUNIOR_FENDERS, JUNIOR_SECTION, JUNIOR_SEAT, JUNIOR_EXHAUST, JUNIOR_TYRES, juniorTop } from './juniorBody.js';
 import { addJuniorBody, addJuniorDecals, juniorSeatMaterial } from './juniorDetail.js';
@@ -246,7 +246,7 @@ function cached(key, make) {
   return wheelCache.get(key);
 }
 
-function buildWheel(w, width, style, cfg) {
+function buildWheel(w, width, style, cfg, radius = WHEEL_RADIUS) {
   const s = Math.sign(w.x);
   const wheel = new THREE.Group();
   const spin = new THREE.Group();
@@ -256,7 +256,7 @@ function buildWheel(w, width, style, cfg) {
   const t = cfg.tyre ?? {};
   // The kit's tread (detail/tread.js): an ATV chevron, or square farm blocks on the older ones; a spec's style may name its own kind.
   const kind = t.kind ?? (t.square ? 'farm' : 'atv');
-  const tyre = cached(`tyre${width}|${cfg.rimR}|${kind}|${t.lugs}`, () => treadTyre(kind, { radius: WHEEL_RADIUS, width, rimR: cfg.rimR, count: t.lugs }));
+  const tyre = cached(`tyre${width}|${radius}|${cfg.rimR}|${kind}|${t.lugs}`, () => treadTyre(kind, { radius, width, rimR: cfg.rimR, count: t.lugs }));
   add(tyre, MAT.rubber, spin);
   const rim = cached(`rim${style}|${width}|${s}`, () => rimGeometry(cfg.rimR, width, s, cfg.rimOpts));
   add(rim.rim, cfg.rim, spin);
@@ -287,7 +287,7 @@ function buildWheel(w, width, style, cfg) {
 function buildArms(root, w, i, cfg, rig) {
   const s = Math.sign(w.x);
   const inner = 0.15;
-  const L = 0.25;
+  const L = Math.abs(w.x) - 0.08 - inner; // out to the knuckle, 8 cm inside the wheel's centre: 0.25 on the shared track
   const levels = [
     { y: REST_WHEEL_Y - 0.06, lower: true },
     { y: REST_WHEEL_Y + 0.08, lower: false },
@@ -911,13 +911,14 @@ function nerfBars(root, loops = true) {
 }
 
 /** Race nerf bars: wide loops out past the tyres with heel nets at the back, and pegs. */
-function raceNerfBars(root) {
+function raceNerfBars(root, dx = 0) {
+  // dx: how much nearer the middle its wheels stand than the shared track's (the Adder's, #235), so the loops stay as far past the tyres
   for (const s of [-1, 1]) {
-    pipe(mx(s, [[0.2, 0.33, 0.3], [0.5, 0.35, 0.25], [0.62, 0.37, 0.14], [0.62, 0.37, -0.16], [0.5, 0.35, -0.26], [0.2, 0.33, -0.3]]), 0.017, MAT.frame, root, { bend: 0.08, steps: 5 });
-    tube([s * 0.2, 0.33, 0.06], [s * 0.6, 0.37, 0.06], 0.011, MAT.frame, root);
+    pipe(mx(s, [[0.2, 0.33, 0.3], [0.5 + dx, 0.35, 0.25], [0.62 + dx, 0.37, 0.14], [0.62 + dx, 0.37, -0.16], [0.5 + dx, 0.35, -0.26], [0.2, 0.33, -0.3]]), 0.017, MAT.frame, root, { bend: 0.08, steps: 5 });
+    tube([s * 0.2, 0.33, 0.06], [s * (0.6 + dx), 0.37, 0.06], 0.011, MAT.frame, root);
     // Heel net between the loop and the frame behind the peg.
-    for (const x of [0.3, 0.4, 0.5]) tube([s * x, 0.345, 0.04], [s * x, 0.355, -0.27], 0.005, MAT.frame, root, 4);
-    for (const z of [-0.06, -0.14, -0.22]) tube([s * 0.21, 0.335, z], [s * 0.6, 0.365, z], 0.005, MAT.frame, root, 4);
+    for (const x of [0.3, 0.4, 0.5 + dx]) tube([s * x, 0.345, 0.04], [s * x, 0.355, -0.27], 0.005, MAT.frame, root, 4);
+    for (const z of [-0.06, -0.14, -0.22]) tube([s * 0.21, 0.335, z], [s * (0.6 + dx), 0.365, z], 0.005, MAT.frame, root, 4);
     const parts = [new THREE.CylinderGeometry(0.016, 0.016, 0.11, 10).rotateZ(Math.PI / 2)];
     for (let k = 0; k < 4; k++) parts.push(new THREE.BoxGeometry(0.006, 0.012, 0.04).translate(-0.04 + k * 0.027, 0.016, 0));
     const peg = add(mergeGeometries(parts), MAT.steel, root, s > 0 ? 'pegLeft' : 'pegRight');
@@ -1459,7 +1460,9 @@ function buildChokePlunger(root, choke) {
   add(new THREE.CircleGeometry(0.008, 10).rotateX(Math.PI / 2), CHOKE_MARK, choke).position.set(0, -0.0162, 0); // the mark, on the face you pull by
 }
 
-export function buildQuadModel({ bodyColor = 0xa8271f, dashStyle = 'farm300', style = 'utility', solo = false, plateNumber = '7', chokeStyle = 'thumb', tapStyle = 'left', driveSwitch = null, decay = null } = {}) {
+export function buildQuadModel({ bodyColor = 0xa8271f, dashStyle = 'farm300', style = 'utility', solo = false, plateNumber = '7', chokeStyle = 'thumb', tapStyle = 'left', driveSwitch = null, decay = null, wheels = null } = {}) {
+  // wheels: a quad's own track and tyres (its spec's `wheels`, #235), or null for the shared layout (quadPhysics.js WHEELS)
+  const layoutWheels = wheels ? quadLayout(wheels).wheels : WHEELS;
   const racer = style === 'racer'; // the orange (TODO 92): the Adder's triangle wedge, flat wings, shroud and flanks
   const junior = style === 'junior'; // the kids' quad (TODO 93): the Viper Asp 50's bulky plastics, thick seat and open engine, built full size and scaled
   const race = style === 'sport2' || racer;
@@ -1504,8 +1507,8 @@ export function buildQuadModel({ bodyColor = 0xa8271f, dashStyle = 'farm300', st
   buildExhaust(engine, sport, race, hornet, racer, junior, ursa);
 
   // Suspension: wishbones at the front, a swingarm or more wishbones at the back.
-  for (let i = 0; i < WHEELS.length; i++) {
-    const w = WHEELS[i];
+  for (let i = 0; i < layoutWheels.length; i++) {
+    const w = layoutWheels[i];
     if (w.front || cfg.rear === 'arms') buildArms(root, w, i, cfg, rig);
   }
   if (cfg.rear === 'swingarm') buildSwingarm(root, cfg, sport, rig);
@@ -1523,7 +1526,7 @@ export function buildQuadModel({ bodyColor = 0xa8271f, dashStyle = 'farm300', st
   } else if (racer) {
     // The wedge (racerBody.js): the shroud with its louvres and grille, the flank triangles, the tail; the bumper is blue tube.
     addRacerBody(root, MAT, paint);
-    addHornetBumper(root, MAT, blue);
+    addHornetBumper(root, MAT, blue, RACER_BUMPER_BACK);
   } else if (race) {
     raceBody(root, paint, lensMat);
   } else if (farm) {
@@ -1983,7 +1986,7 @@ export function buildQuadModel({ bodyColor = 0xa8271f, dashStyle = 'farm300', st
   }
 
   // Where the rider's feet go: footwells on the utilities, nerf bars and pegs on the sport quad.
-  if (race) raceNerfBars(root);
+  if (race) raceNerfBars(root, wheels ? Math.abs(layoutWheels[0].x) - WHEELS[0].x : 0);
   else if (junior) {
     nerfBars(root, false); // the pegs, on plates on the frame as the yellow's
     addHornetFootrests(root, MAT, MAT.frame);
@@ -2077,9 +2080,10 @@ export function buildQuadModel({ bodyColor = 0xa8271f, dashStyle = 'farm300', st
   root.add(cameraAnchor);
 
   // Wheels sit outside the body so they don't rock with it.
-  for (const w of WHEELS) {
-    const width = junior ? (w.front ? JUNIOR_TYRES.front : JUNIOR_TYRES.rear) : w.front ? 0.22 : sport ? 0.29 : style === 'utility' ? 0.23 : 0.25; // the Farm 300's rears are not much wider than its fronts
-    const wheel = buildWheel(w, width, style, cfg);
+  for (const w of layoutWheels) {
+    const own = wheels && (w.front ? wheels.front : wheels.rear);
+    const width = own ?? (junior ? (w.front ? JUNIOR_TYRES.front : JUNIOR_TYRES.rear) : w.front ? 0.22 : sport ? 0.29 : style === 'utility' ? 0.23 : 0.25); // the Farm 300's rears are not much wider than its fronts
+    const wheel = buildWheel(w, width, style, cfg, wheels?.radius ?? WHEEL_RADIUS);
     wheel.name = w.name;
     quad.add(wheel);
   }

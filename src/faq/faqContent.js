@@ -380,6 +380,12 @@ export const FAQ_SECTIONS = [
         tip: 'The Farm 300 and Bruin start in 2WD. Press G for 4WD before the mud, not in it.',
       },
       {
+        q: 'Why are the Hornet and the Adder on smaller wheels, closer together?',
+        a: `Because the sport quads they are modelled on are. Both run on small 20-inch tyres, and the Hornet's wheels sit closer together than a farm
+          quad's. The Adder is about as wide as the farm quads but shorter, its nose and tail tucked in close over the wheels. The seat, the bars and the
+          pegs are where they always were, so you sit on them just as before.`,
+      },
+      {
         q: 'How do I go gently, or just give it a little throttle?',
         a: `Tap <kbd>W</kbd>. The throttle opens the longer you hold the key: a quarter at first, wide open a little over a second later, and it snaps shut
           when you let go. Short taps creep you along or blip the engine; hold it down for everything it has.`,

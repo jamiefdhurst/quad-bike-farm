@@ -167,7 +167,7 @@ export class Quad {
 
     this.layout = layout;
     this.groundOffset = groundOffset; // chassis origin to ground, at rest
-    this.model = build ? build({ dashStyle }) : buildQuadModel({ bodyColor, dashStyle, style, solo, plateNumber, chokeStyle, tapStyle, driveSwitch: drive, decay });
+    this.model = build ? build({ dashStyle }) : buildQuadModel({ bodyColor, dashStyle, style, solo, plateNumber, chokeStyle, tapStyle, driveSwitch: drive, decay, wheels: layout.tyre ?? null });
     this.model.scale.setScalar(scale);
     this.dash = this.model.userData.dash;
     // Spotlamps are fitted at the bench to the quads and the Tor and the Crag (not the tractor, the UTV or the cars), by their headlamps (spotlamps.js).
