@@ -1,6 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.js';
-import { setQuirk, setFault, clearFaults, fixEverything, problemSummary, quirkLabel, engineReadouts } from '../src/debug/vehicleDebug.js';
+import { readFileSync } from 'node:fs';
+import { setQuirk, setFault, clearFaults, fixEverything, putRight, problemSummary, quirkLabel, engineReadouts } from '../src/debug/vehicleDebug.js';
+import { FAULT_KINDS } from '../src/vehicle/faults.js';
+import { TyreSet } from '../src/vehicle/tyres.js';
+import { StickyStarter } from '../src/vehicle/stickyStarter.js';
+import { MotWear } from '../src/farm/mot.js';
 import { QuirkSet } from '../src/vehicle/quirks.js';
 import { BrakeState } from '../src/vehicle/brakeState.js';
 import { CarbIcing } from '../src/vehicle/carbIcing.js';
@@ -72,6 +77,93 @@ describe('vehicle debug helpers', () => {
     expect(u.quad.faults.chainOff).toBe(false);
     expect(u.quad.faults.kept.chainLube).toBe(1);
     expect(u.quad.startTrouble).toBe(0); // a hard start is a problem the girls keep a quad alive for
+  });
+
+  // Every problem problemSummary can name, one per `bits.push` in it (the fault kinds' loop is one): a new problem fails this until it is
+  // here, and so until fixEverything clears it too (#259).
+  it('puts right every problem the Problems list can name', () => {
+    const u = unitWith();
+    const q = u.quad;
+    const e = u.engine;
+    const problems = {
+      'a fault': () => FAULT_KINDS.forEach((k) => setFault(q.faults, k, 0.5)),
+      'valves too tight': () => (q.faults.kept.valveTight = true),
+      'chain off the sprocket': () => ((q.faults.hasChain = true), (q.faults.kept.chainOff = true)),
+      'chain dry': () => (q.faults.kept.chainLube = 0),
+      'cable-tied': () => (q.faults.kept.tied = 1),
+      'spotlamps aimed badly': () => ((q.spotlamps = new Spotlamps(true)), q.spotlamps.fit(0.35)),
+      'snorkel leaking': () => ((q.snorkel = new Snorkel(true)), q.snorkel.fit(0.35)),
+      'snow blade pin sloppy': () => ((q.snowBlade = new SnowBlade(true)), q.snowBlade.fit(true)),
+      'snow chains worn': () => ((q.snowChains = new SnowChains(true)), q.snowChains.fit(0), q.snowChains.wear.fill(0.8)),
+      'bulbs, wipers or horn worn out': () => ((q.motWear = new MotWear()), (q.motWear.horn = 0.9)),
+      seized: () => (e.seized = true),
+      scuffed: () => (e.scuff = 0.3),
+      'plug fouled': () => (e.fouling = 0.5),
+      'filter clogged': () => (e.clog = 0.6),
+      worn: () => (e.wear = 0.4),
+      'water in it': () => (e.water = 0.4),
+      'diesel-soaked': () => (e.dieselSoak = 0.4),
+      'water in the fuel': () => (q.fuel.water = 0.05),
+      'bald tyres': () => ((q.tyres = new TyreSet()), (q.tyres.tread = { front: 0.05, rear: 0.05 })),
+      'battery flat': () => (e.battery = 0.1),
+      'brakes wet': () => (q.brakes.wet = 0.8),
+      'brakes hot': () => (q.brakes.heat = 0.8),
+      'brake binding': () => (q.brakes.binding = true),
+      'carb iced': () => (q.carbIce.ice = 0.7),
+      'air in the fuel line': () => (q.fuel.airLock = 0.5),
+      'starter stuck': () => ((q.sticky = new StickyStarter()), (q.sticky.stuck = true)),
+      'diesel waxed': () => (q.fuel.wax = 0.7),
+      'throttle cable frozen': () => (q.iceCable.ice = 0.9),
+      'boiled over': () => (e.boiled = true),
+      'thermostat stuck': () => (e.thermostat = 0.7),
+      overheated: () => (e.heatLocked = true),
+    };
+    const source = readFileSync(new URL('../src/debug/vehicleDebug.js', import.meta.url), 'utf8');
+    const body = source.slice(source.indexOf('export function problemSummary'), source.indexOf('export function engineReadouts'));
+    expect(Object.keys(problems).length).toBe(body.split('bits.push(').length - 1);
+    Object.values(problems).forEach((give) => give());
+    q.fuel.diesel = q.fuel.bowlDiesel = 0.4; // red diesel in a petrol tank, which soaks the engine again as it runs
+    const said = problemSummary(u);
+    for (const name of Object.keys(problems)) if (name !== 'a fault') expect(said).toContain(name);
+    for (const kind of FAULT_KINDS) expect(said).toContain(`${kind} 0.50`);
+    const litres = q.fuel.litres;
+    fixEverything(u);
+    expect(problemSummary(u)).toBe('nothing wrong');
+    expect([q.fuel.diesel, q.fuel.bowlDiesel, q.fuel.litres, e.battery]).toEqual([0, 0, litres, 1]);
+  });
+
+  it('leaves a diesel\'s tank full of diesel when putting it right (#259)', () => {
+    const u = unitWith();
+    u.quad.fuel = new FuelSystem({ ...DEFAULT_FUEL_PARAMS, startDiesel: 1 });
+    fixEverything(u);
+    expect([u.quad.fuel.diesel, u.quad.fuel.bowlDiesel]).toEqual([1, 1]);
+  });
+
+  it('does not list an empty tank as a problem, and putting it right leaves it empty (#259)', () => {
+    const u = unitWith();
+    fixEverything(u);
+    u.quad.fuel.litres = 0;
+    expect(problemSummary(u)).toBe('nothing wrong');
+    fixEverything(u);
+    expect(u.quad.fuel.litres).toBe(0);
+  });
+
+  it('puts right what needs the game too: fits a battery that is out, puts the engine back and straightens the trailer (#259)', () => {
+    const u = unitWith();
+    const calls = [];
+    const game = {
+      power: { debugBatteryIn: (x) => calls.push(['batteryIn', x]) },
+      debugEngineOut: (x, out) => calls.push(['engineOut', x, out]),
+      trailerOf: () => ({ motion: { jammed: true } }),
+      debugJackknife: (x, fold) => calls.push(['jackknife', x, fold]),
+    };
+    u.engine.battery = 0.1;
+    putRight(u, game);
+    expect(problemSummary(u)).toBe('nothing wrong');
+    expect(calls).toEqual([['batteryIn', u], ['engineOut', u, false], ['jackknife', u, false]]);
+    calls.length = 0;
+    putRight(u, { ...game, trailerOf: () => null });
+    expect(calls.map((c) => c[0])).toEqual(['batteryIn', 'engineOut']);
   });
 
   it('lists a cracked plastic and the cable-tied ones as problems, and putting it right gives it new plastics without the ties (#144)', () => {

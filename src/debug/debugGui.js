@@ -8,7 +8,7 @@ import { applicableQuirks, featuresOf, bulbLamps } from '../vehicle/quirks.js';
 import { categoryOf, sortTuneGroups } from './tuneCategories.js';
 import { buildGirlsTab } from './girlsTab.js';
 import { buildFrameTime } from './frameTimeFolder.js';
-import { setQuirk, setBlownBulb, setBodge, setOddTyre, oddTyreName, setFault, clearFaults, fixEverything, setCrackedPlastic, setTiedPlastic, problemSummary, quirkLabel, startWarm, switchOff, engineReadouts, setStarterStuck } from './vehicleDebug.js';
+import { setQuirk, setBlownBulb, setBodge, setOddTyre, oddTyreName, setFault, clearFaults, putRight, setCrackedPlastic, setTiedPlastic, problemSummary, quirkLabel, startWarm, switchOff, engineReadouts, setStarterStuck } from './vehicleDebug.js';
 import { netCharge } from '../engine/charging.js';
 import { sickness, sickEvidence } from '../npc/keepAlive.js';
 import { BRANDS, WHEEL_NAMES } from '../vehicle/tyres.js';
@@ -433,7 +433,7 @@ export class DebugGui {
       clearFaults: () => clearFaults(unit().quad.faults),
       batteryOut: () => this.game.power.debugBatteryOut(unit()),
       batteryIn: () => this.game.power.debugBatteryIn(unit()),
-      fix: () => (fixEverything(unit()), this.game.power.debugBatteryIn(unit()), this.game.debugEngineOut(unit(), false)),
+      fix: () => putRight(unit(), this.game),
       crash: () => unit().quad.crashHeadOn(1),
     };
     p.add(buttons, 'crash').name('Hit a post head-on (bends a rod?)');
@@ -534,7 +534,7 @@ export class DebugGui {
     row(one, 'Hook the tow rope on it / take it off', () => g.hud.toast(g.towing.debugTowRope(this.unit())));
     row(one, 'Jack-knife the trailer on it', () => g.hud.toast(g.debugJackknife(this.unit())));
     row(one, 'Straighten the trailer on it', () => g.hud.toast(g.debugJackknife(this.unit(), false)));
-    row(one, 'Put it right (faults, plug, filter, wear; not quirks)', () => (fixEverything(this.unit()), g.power.debugBatteryIn(this.unit()), g.debugEngineOut(this.unit(), false), g.trailerOf(this.unit().quad)?.motion.jammed && g.debugJackknife(this.unit(), false)));
+    row(one, 'Put it right (faults, plug, filter, wear; not quirks)', () => putRight(this.unit(), g));
     row(one, 'Splat mud on the lens', () => g.debugLens('splat'));
     row(one, 'Wipe the lens (once smears, twice clears)', () => g.debugLens('wipe'));
     row(one, 'Soak its windscreen, as in a downpour', () => g.debugScreenRain(this.unit(), 'soak') || g.hud.toast('It has no windscreen'));
@@ -551,7 +551,7 @@ export class DebugGui {
     row(all, 'Start them all (warm, fuel on)', () => g.units.forEach(startOne));
     row(all, 'Switch them all off (fuel off)', () => g.units.forEach(stopOne));
     row(all, 'Warm them all up', () => g.units.forEach((u) => u.engine.setTemperature(1)));
-    row(all, 'Put them all right (not quirks)', () => g.units.forEach((u) => (fixEverything(u), g.power.debugBatteryIn(u), g.debugEngineOut(u, false))));
+    row(all, 'Put them all right (not quirks)', () => g.units.forEach((u) => putRight(u, g)));
     row(all, 'Put them all back in the yard', () => g.units.forEach((u) => u.resetToSpawn(g.world)));
     all.close();
   }

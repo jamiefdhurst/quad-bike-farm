@@ -153,6 +153,12 @@ export class FuelSystem {
     return lost;
   }
 
+  /** The tank and the bowl back to this vehicle's own fuel (no diesel in a petrol one, all diesel in a diesel), the litres kept (the debug panel's "Put it right"). */
+  clearDiesel() {
+    this.diesel = this.params.startDiesel ?? 0;
+    this.bowlDiesel = this.diesel;
+  }
+
   /** All the water gone from the tank, the carb and the bowl at once (the debug panel's "Put it right"). */
   clearWater() {
     this.water = 0;
