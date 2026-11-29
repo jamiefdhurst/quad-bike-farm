@@ -25,7 +25,7 @@ const engine = { params: { strokes: 4 } };
 describe('the snow blade', () => {
   it('has a range for every tunable, holding the lift under what the frame clears', () => {
     for (const k of Object.keys(S)) expect(SNOW_BLADE_PARAM_RANGES[k], k).toBeTruthy();
-    expect(SNOW_BLADE_PARAM_RANGES.liftHeight[1]).toBeLessThanOrEqual(0.21);
+    expect(SNOW_BLADE_PARAM_RANGES.liftHeight[1]).toBeLessThanOrEqual(0.26);
   });
 
   it('only goes on a vehicle that can have one, and does nothing until it is on', () => {
@@ -204,7 +204,7 @@ describe('the snow blade on the RB300 model', () => {
     for (const name of ['snowBladeWearEdge', 'snowBladeSkids', 'snowBladePin', 'snowBladeStrap', 'snowBladeFrameTubes', 'snowBladeMount']) expect(model.getObjectByName(name), name).toBeTruthy();
   });
 
-  it('stands on its skids let down, with the rubber just off the ground, and its foot about 20 cm up wound up', () => {
+  it('stands on its skids let down, with the rubber just off the ground, and its foot about 25 cm up wound up', () => {
     pose(model, 0, 0);
     expect(boxOf('snowBladeSkids').min.y).toBeCloseTo(0, 2);
     const rubber = boxOf('snowBladeWearEdge').min.y;
@@ -238,13 +238,14 @@ describe('the snow blade on the RB300 model', () => {
     }
   });
 
-  it('keeps its push frame under the quad\'s front cross tube and skid plate, and clear of the front wheels, at every height and angle', () => {
-    for (const h of [0, S.liftHeight / 2, S.liftHeight]) {
+  it('keeps its push frame under the quad\'s front cross tube and clear of the skid plate, and the blade clear of the front wheels, at every height and angle the range allows', () => {
+    for (const h of [0, S.liftHeight / 2, S.liftHeight, SNOW_BLADE_PARAM_RANGES.liftHeight[1]]) {
       for (const a of [-1, 0, 1]) {
         pose(model, h, (a * S.angleDegrees * Math.PI) / 180);
         for (const p of pointsOf('snowBladeFrameTubes')) {
           if (Math.abs(p.x) < 0.22 && p.z > 0.85 && p.z < 0.95) expect(p.y, `cross tube at ${h}`).toBeLessThan(0.294);
           if (Math.abs(p.x) < 0.2 && p.z > -0.31 && p.z < 0.55) expect(p.y, `skid plate at ${h}`).toBeLessThan(0.28);
+          expect(p.z, 'the frame stays in front of the skid plate').toBeGreaterThan(0.55);
         }
         // The blade's ends stay in front of the front tyres (0.62 m forward, about 0.3 m round) however it is swung.
         for (const name of ['snowBladeFace', 'snowBladeSkids']) for (const p of pointsOf(name)) if (Math.abs(p.x) > 0.3 && Math.abs(p.x) < 0.7) expect(p.z, name).toBeGreaterThan(1.0);

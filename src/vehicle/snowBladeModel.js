@@ -16,9 +16,9 @@ const STRAP = new THREE.MeshStandardMaterial({ color: 0x8a6a22, roughness: 0.88,
 
 /** Where it hangs on the RB300, in the body's frame. The pivot is the mount plate's hinge; the pin is the angle pin at the frame's nose. */
 export const SNOW_BLADE_RIG = {
-  // The hinge on the mount plate, on brackets 8 cm under the skid plate (its underside is at 0.279). The frame runs low, as a real one
-  // does, so that wound right up its tubes still pass under the quad's front cross tube (0.31 up at z 0.9) and the skid plate.
-  pivot: [0, 0.2, 0.2],
+  // The hinge on the mount plate, on brackets under the quad's middle front cross tube (0.31 up at z 0.58), between the front wheels. The
+  // frame runs low, as a real one does, and short enough that wound right up its tubes still pass under the front cross tube at z 0.9.
+  pivot: [0, 0.2, 0.65],
   pin: [0, 0.12, 1.38], // the angle pin with the blade right down
   eyeZ: 1.24, // the strap's eye, on the frame's cross tube, in front of the cage's bottom rail
   hook: [0, 0.435, 1.19], // the winch rope's hook below the fairlead (fixedPoints.json, winchHook)
@@ -38,7 +38,7 @@ const bx = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, 
 function tubeGeo(a, b, r) {
   const A = new THREE.Vector3(...a);
   const B = new THREE.Vector3(...b);
-  const g = new THREE.CylinderGeometry(r, r, A.distanceTo(B), 12);
+  const g = new THREE.CylinderGeometry(r, r, A.distanceTo(B), 12, Math.max(1, Math.round(A.distanceTo(B) / 0.05))); // rings every 5 cm, so a test can follow the tube along its length
   g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize()));
   return g.translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2);
 }
@@ -165,8 +165,8 @@ export function addSnowBlade(model, R = SNOW_BLADE_RIG) {
   const group = new THREE.Group();
   group.name = 'snowBlade';
   group.visible = false;
-  // The mount plate stays bolted under the skid plate (its top 2 mm into it), with a bracket down each side to the hinge.
-  const plateY = 0.274;
+  // The mount plate stays bolted up under the cross tube (its top 3 mm into it), with a bracket down each side to the hinge.
+  const plateY = 0.29;
   const mount = [bx(0.34, 0.014, 0.16, R.pivot[0], plateY, R.pivot[2])];
   for (const s of [-1, 1]) mount.push(bx(0.012, plateY - R.pivot[1] + 0.01, 0.06, s * 0.16, (plateY + R.pivot[1]) / 2, R.pivot[2]));
   const plate = new THREE.Mesh(merge(mount), FRAME);

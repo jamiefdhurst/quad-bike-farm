@@ -5,14 +5,14 @@
 
 export const DEFAULT_SNOW_BLADE_PARAMS = {
   liftSeconds: 1.8, // seconds the winch takes to wind it all the way up, or let it all the way down
-  liftHeight: 0.2, // metres its foot comes off the ground when it is right up (the push frame passes under the quad's front cross tube up to about 0.21)
+  liftHeight: 0.25, // metres its foot comes off the ground when it is right up (the push frame passes under the quad's front cross tube up to about 0.26)
   angleDegrees: 25, // how far the pin lets it swing left or right
   sloppyDegrees: 3, // how far a sloppy pin lets it rattle either way at a good speed
 };
 
 export const SNOW_BLADE_PARAM_RANGES = {
   liftSeconds: [0.5, 5, 0.1],
-  liftHeight: [0.05, 0.21, 0.01], // (higher and the push frame would run into the quad's front cross tube)
+  liftHeight: [0.05, 0.26, 0.01], // (higher and the push frame would run into the quad's front cross tube)
   angleDegrees: [10, 35, 1],
   sloppyDegrees: [0, 8, 0.5],
 };
