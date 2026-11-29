@@ -1114,7 +1114,7 @@ export const FAQ_SECTIONS = [
     entries: [
       {
         q: 'How do I know something’s wrong?',
-        a: `Mostly by feel and sound; nothing on screen tells you. A slow puncture pulls the bars towards the soft tyre. A slipping belt flares the revs and
+        a: `Mostly by feel and sound; nothing on screen tells you. A slow puncture pulls the bars towards the soft tyre. A slipping belt (only on a quad with a belt, not a gearbox) flares the revs and
           hardly goes. A sticking throttle lingers after you let go, then sticks for good. A dirty carb hunts and runs rough. A worn clutch on a manual quad flares the revs when you pull away or climb, hardly drives, and smells hot. A split intake boot makes the idle rise and fall by itself and the exhaust pop when you lift off (not on a diesel). Valve clearances that have worn wide make a four-stroke tick from the top of the engine. A hard knock on a post or a bad landing can bend a track rod (the bars pull to one side and a front wheel points out of line) or a rim (a wheel wobbles). A stretched chain (the sport quad, mini moto and three-wheeler) slaps over bumps and can jump off. Worn engine mounts (on any vehicle, but you feel it most on the tractor, the Yak and the Moorlands) shake more through the seat and clonk when you stab the throttle. The girls see what you can't:
           ride off and one behind you may shout about smoke or a soft tyre. Amy's logbook on the workbench records what she has found.`,
         tip: 'Read Amy’s logbook on the workbench: it is always true, unlike what Jess tells you.',
@@ -1353,7 +1353,7 @@ export const FAQ_SECTIONS = [
       {
         q: 'How do I fix things?',
         a: `Pick up the red toolbox from the workbench, take it to a switched-off quad and press <kbd>E</kbd>. Pick a job with <kbd>W</kbd> and <kbd>S</kbd> and press <kbd>E</kbd>: plug a puncture (with a tyre plug from the kit in the toolbox, or a spare inner tube if the kit is empty),
-          swap the belt (using a spare from the rack), oil the cable, clean the carb, nip up the engine mounts or put a chain back on and oil it. Hold <kbd>E</kbd> to clean the air filter
+          swap the belt on a quad that has one rather than a gearbox (using a spare from the rack), oil the cable, clean the carb, nip up the engine mounts or put a chain back on and oil it. Hold <kbd>E</kbd> to clean the air filter
           or to service it. "Clean the battery terminals" scrubs the posts with the wire brush and does clear the fault completely. The other quick fixes that leave a mild fault behind; for a proper job, use the workbench. Each fix does its job if there is one and
           otherwise says all is well, so it doesn't give a fault away.`,
       },
@@ -1374,7 +1374,7 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'Why does the idle keep rising and falling, and why does it pop when I lift off?',
-        a: `Most likely the rubber intake boot between the carb and the engine has split and is sucking in air it shouldn't. The idle drifts up and down by itself, it runs lean, and it pops in the exhaust when you come off the throttle at speed. It settles a little once you open up. It only gets worse, and the toolbox can't mend it: renew the boot at the workbench (spray water round it with the engine revving to find the split). Diesels have no carb boot.`,
+        a: `Most likely the rubber intake boot between the carb (or the throttle body, on an injected engine) and the engine has split and is sucking in air it shouldn't. The idle drifts up and down by itself, it runs lean, and it pops in the exhaust when you come off the throttle at speed. It settles a little once you open up. It only gets worse, and the toolbox can't mend it: renew the boot at the workbench (spray water round it with the engine revving to find the split), on any petrol engine, injected ones too. Diesels have no intake boot.`,
         tip: 'An idle that rises and falls by itself and pops on the overrun is a split intake boot: renew it at the workbench.',
       },
       {
