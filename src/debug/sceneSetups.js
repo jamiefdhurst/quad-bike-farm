@@ -138,9 +138,14 @@ export function bodyWear(g, say) {
   const [aged, fresh] = [...order.map((id) => g.units.find((x) => x.id === id)).filter((u) => u && free(u)), ...g.units.filter(free)]
     .filter((u, i, all) => all.indexOf(u) === i);
   if (!fresh) return ['this farm has not two vehicles free to stand side by side'];
-  say(`tp ${aged.id} to yard`);
-  say(`tp ${fresh.id} to ${aged.id}`);
-  say(`tp me to ${aged.id}`);
+  // Placed by coordinates, as a vehicle sent somewhere only gets there on the next physics step: the second can't be sent to the first.
+  say('tp me to yard'); // you move at once, so where you land is the yard's spot on this farm's layout
+  const y = { x: g.player.position.x, z: g.player.position.z };
+  say(`tp ${aged.id} ${y.x - 1.6} ${y.z} 0`);
+  say(`tp ${fresh.id} ${y.x + 1.6} ${y.z} 0`);
+  // Six metres in front of their noses, facing them (as carboil stands you).
+  g.player.moveTo({ x: y.x, y: g.world.heightAt(y.x, y.z + 6) + 0.5, z: y.z + 6 });
+  g.player.yaw = 0;
   aged.bodyAge.set(0.2); // about what a fortnight of ordinary use puts on a new body (tests/bodyAge.test.js)
   fresh.bodyAge.set(0);
   return [`the ${aged.label} has a fortnight of use on a new body and the ${fresh.label} beside it is as new: look at the edges, the seat and footboards, the folds and the plastics`];
