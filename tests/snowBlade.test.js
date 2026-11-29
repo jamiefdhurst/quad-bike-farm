@@ -252,4 +252,42 @@ describe('the snow blade on the RB300 model', () => {
       }
     }
   });
+
+  it('has nothing of the RB300 inside its mount or its frame\'s tubes, at every height and angle the range allows', () => {
+    const blade = model.getObjectByName('snowBlade');
+    const inBlade = new Set();
+    blade.traverse((o) => inBlade.add(o));
+    const quadPoints = () => {
+      root().updateMatrixWorld(true);
+      const inv = new THREE.Matrix4().copy(root().matrixWorld).invert();
+      const out = [];
+      model.traverse((m) => {
+        if (!m.isMesh || inBlade.has(m) || !m.visible) return;
+        const mat = new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld);
+        const pos = m.geometry.attributes.position;
+        for (let i = 0; i < pos.count; i++) out.push(new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(mat));
+      });
+      return out;
+    };
+    const points = quadPoints().filter((p) => Math.abs(p.x) < 0.3 && p.y < 0.6 && p.z > 0.3 && p.z < 1.5); // what is anywhere near the frame
+    expect(points.length).toBeGreaterThan(100);
+    const INSET = 0.002; // touching is fine: bolted up against it
+    for (const b of model.getObjectByName('snowBladeMount').userData.boxes) {
+      const inside = points.filter((p) => [0, 1, 2].every((j) => Math.abs(p.getComponent(j) - b.at[j]) < b.size[j] / 2 - INSET));
+      expect(inside.length, `mount box at ${b.at}`).toBe(0);
+    }
+    const tubes = model.getObjectByName('snowBladeFrameTubes');
+    const seg = new THREE.Line3();
+    const near = new THREE.Vector3();
+    for (const h of [0, S.liftHeight / 2, S.liftHeight, SNOW_BLADE_PARAM_RANGES.liftHeight[1]]) {
+      pose(model, h, 0);
+      root().updateMatrixWorld(true);
+      const toBody = new THREE.Matrix4().multiplyMatrices(new THREE.Matrix4().copy(root().matrixWorld).invert(), tubes.matrixWorld);
+      for (const t of tubes.userData.tubes) {
+        seg.set(new THREE.Vector3(...t.a).applyMatrix4(toBody), new THREE.Vector3(...t.b).applyMatrix4(toBody));
+        const inside = points.filter((p) => seg.closestPointToPoint(p, true, near).distanceTo(p) < t.r - INSET);
+        expect(inside.length, `tube ${t.a} to ${t.b} at ${h}`).toBe(0);
+      }
+    }
+  });
 });

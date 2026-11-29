@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { boltsMesh, boltRow } from './detail/fixings.js';
 
 // The snow blade's look (#141), after a front-mounted ATV snow blade: a curved steel moldboard 1.3 m wide on a push frame that runs back
-// under the quad to a mount plate bolted under the skid plate, lifted by a strap from the front winch, and swung left or right on an angle
+// under the quad to a mount plate bolted between the front wheels, lifted by a strap from the front winch, and swung left or right on an angle
 // pin through a turntable at the frame's nose. Black paint, which the RB300's own wear layer (effects/mudCoat.js) rubs back to steel and
 // rust on the edges, a rubber wear edge bolted along the foot and a skid shoe at each end. Hidden until fitted at the bench. In the body's
 // frame (bodyRoot): y = 0 is the ground, +z forward, +x the rider's left.
@@ -16,9 +16,10 @@ const STRAP = new THREE.MeshStandardMaterial({ color: 0x8a6a22, roughness: 0.88,
 
 /** Where it hangs on the RB300, in the body's frame. The pivot is the mount plate's hinge; the pin is the angle pin at the frame's nose. */
 export const SNOW_BLADE_RIG = {
-  // The hinge on the mount plate, on brackets under the quad's middle front cross tube (0.31 up at z 0.58), between the front wheels. The
-  // frame runs low, as a real one does, and short enough that wound right up its tubes still pass under the front cross tube at z 0.9.
-  pivot: [0, 0.2, 0.65],
+  // The hinge on the mount plate, bolted up under the grey case between the front wheels (its underside 0.225 up, z 0.54 to 0.70), below
+  // the drive shafts, their boots and the shocks. The frame runs low, as a real one does, and its tubes start 7 cm either side of the
+  // middle, inside the lower arms' bushes, so wound right up they still pass under the front cross tube at z 0.9 and clear the arms.
+  pivot: [0, 0.19, 0.62],
   pin: [0, 0.12, 1.38], // the angle pin with the blade right down
   eyeZ: 1.24, // the strap's eye, on the frame's cross tube, in front of the cage's bottom rail
   hook: [0, 0.435, 1.19], // the winch rope's hook below the fairlead (fixedPoints.json, winchHook)
@@ -129,14 +130,16 @@ function buildFrame(R) {
   frame.name = 'snowBladeFrame';
   const pin = [R.pin[0] - R.pivot[0], R.pin[1] - R.pivot[1], R.pin[2] - R.pivot[2]]; // the pin in the frame's own coordinates
   const at = (z) => [0, (pin[1] * z) / pin[2], z]; // a point along the line from the hinge to the pin
-  const tubes = [];
+  const cross = at(pin[2] - 0.14);
+  const segs = [];
   for (const s of [-1, 1]) {
-    tubes.push(tubeGeo([s * 0.13, 0, 0], [s * 0.12, at(pin[2] - 0.14)[1], pin[2] - 0.14], 0.018));
-    tubes.push(tubeGeo([s * 0.12, at(pin[2] - 0.14)[1], pin[2] - 0.14], [s * 0.05, pin[1] - 0.012, pin[2] - 0.02], 0.018)); // in to the turntable
+    segs.push({ a: [s * 0.07, 0, 0], b: [s * 0.12, cross[1], cross[2]], r: 0.018 });
+    segs.push({ a: [s * 0.12, cross[1], cross[2]], b: [s * 0.05, pin[1] - 0.012, pin[2] - 0.02], r: 0.018 }); // in to the turntable
   }
-  tubes.push(tubeGeo([-0.12, at(pin[2] - 0.14)[1], pin[2] - 0.14], [0.12, at(pin[2] - 0.14)[1], pin[2] - 0.14], 0.016));
-  tubes.push(tubeGeo([-0.166, 0, 0], [0.166, 0, 0], 0.02)); // the hinge's cross tube, through the brackets
-  const tube = new THREE.Mesh(merge(tubes), FRAME);
+  segs.push({ a: [-0.12, cross[1], cross[2]], b: [0.12, cross[1], cross[2]], r: 0.016 });
+  segs.push({ a: [-0.075, 0, 0], b: [0.075, 0, 0], r: 0.016 }); // the hinge's cross tube, through the brackets
+  const tube = new THREE.Mesh(merge(segs.map((t) => tubeGeo(t.a, t.b, t.r))), FRAME);
+  tube.userData.tubes = segs; // in the frame's coordinates, for the test that nothing of the quad is inside them
   tube.name = 'snowBladeFrameTubes';
   tube.userData.keep = true;
   frame.add(tube);
@@ -165,11 +168,12 @@ export function addSnowBlade(model, R = SNOW_BLADE_RIG) {
   const group = new THREE.Group();
   group.name = 'snowBlade';
   group.visible = false;
-  // The mount plate stays bolted up under the cross tube (its top 3 mm into it), with a bracket down each side to the hinge.
-  const plateY = 0.29;
-  const mount = [bx(0.34, 0.014, 0.16, R.pivot[0], plateY, R.pivot[2])];
-  for (const s of [-1, 1]) mount.push(bx(0.012, plateY - R.pivot[1] + 0.01, 0.06, s * 0.16, (plateY + R.pivot[1]) / 2, R.pivot[2]));
-  const plate = new THREE.Mesh(merge(mount), FRAME);
+  // The mount plate stays bolted up under the case between the front wheels (its top 1 mm into it), with a bracket down each side to the hinge.
+  const plateY = 0.2185;
+  const boxes = [{ size: [0.16, 0.014, 0.14], at: [R.pivot[0], plateY, R.pivot[2]] }];
+  for (const s of [-1, 1]) boxes.push({ size: [0.01, plateY - R.pivot[1], 0.05], at: [s * 0.06, (plateY + R.pivot[1]) / 2, R.pivot[2]] });
+  const plate = new THREE.Mesh(merge(boxes.map((b) => bx(...b.size, ...b.at))), FRAME);
+  plate.userData.boxes = boxes; // in the body's frame, for the same test
   plate.name = 'snowBladeMount';
   plate.userData.keep = true;
   group.add(plate);
