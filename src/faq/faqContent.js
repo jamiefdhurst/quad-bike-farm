@@ -2725,7 +2725,14 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'How long do the stripes last?',
-        a: `About five days, fading as the grass grows back. The farm remembers them between days. A lawn you mown yesterday still shows, but it only counts for today's job if you cut it today.`,
+        a: `About five days, fading as the grass grows back. The farm remembers them between days. A lawn you mowed yesterday still shows, but it only counts for today's job if you cut it today.`,
+      },
+      {
+        q: 'Why are my stripes patchy?',
+        a: `Each patch of lawn takes its shade from the way you were going when you cut it: one shade going up the lawn (or along it one way), the other coming back, as a roller lays the
+          grass over. Mow in straight passes up and back, turning on the grass beyond the stripe's end, and you get clean bands. A wavering line, or a turn in the middle of the lawn, leaves
+          a mix of the two shades.`,
+        tip: 'Straight passes up and back make clean stripes; wavering mixes the two shades.',
       },
       {
         q: 'How do I light the bonfire?',
