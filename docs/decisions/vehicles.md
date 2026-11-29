@@ -1415,3 +1415,15 @@ Settled with Jamie before building: this item is the mower itself and the mowing
 - Never below what was dealt, never past 1, and nothing takes it off yet. Barn finds keep the look their restoration gives them.
 - Kept in the save as `body: { wear, outside }`; a save without it loads with the spec's value. The sell offer and the show's judge read it through `bodyWearOf`.
 
+## A snow blade on the RB300 (#141, was TODO 250)
+
+Split with Jamie on 29 November 2026 into this (the blade, fitting it and working it), #1344 (the snow it clears) and #1346 (the yard and farm road job); the save keeps whether it is fitted.
+
+- **Logic** (`src/vehicle/snowBlade.js`, pure, tested): `SnowBlade` per vehicle, `canFit` only for the RB300 (`style === 'rb300'` in `quad.js`). Fitted, lowered (where the winch is taking it), lift 0 to 1, angle 1 left, 0 straight, -1 right, and a sloppy pin. "Snow blade" in the Tune tab.
+- **The lift is 20 cm, not the 25 the issue guessed.** The push frame turns about a hinge on the mount plate (0.2 m up, 0.2 m forward), and above about 0.21 m at the blade its tubes run into the quad's front cross tube (0.31 m up at z 0.9). `tests/snowBlade.test.js` checks every vertex of the tubes stays under it and the skid plate at every height and angle, and the range stops at 0.21. The frame runs low, about 10 cm off the ground at its nose, as real ones do.
+- **The blade stays upright as it lifts** (the head turns back by what the frame turns), so its foot rises exactly as far as the pin: the skids stand on the ground let down and the rubber wear edge is 1 cm above them.
+- **Keys.** `T` from the seat (a vehicle's kit), not the winch's `X`, so neither key means two things; with a trailer on the hook `T` stays the trailer's. `E` on foot at the blade moves the pin, as the real one is pulled by hand. The prompt from the seat shows only under 2 m/s. `SnowBladeHost` (`src/vehicle/snowBladeHost.js`) has the rules, tested on a stand-in game.
+- **The bench** has one row that changes, fit or take off, after the charger's, rather than two rows. A slip on the pin's window, or a botch, fits it sloppy.
+- **Kept** in `captureVehicle`/`restoreVehicle` (`snowBlade: { angle, sloppy }`, null when not fitted); lowered is not kept, so it starts each day wound up. An old save loads with none, so not a breaking change.
+- **The look.** Black paint (`metalness` 0.35, so the wear layer treats it as painted) and parts built inside the RB300 model, so its own mud coat and wear reach them, with `mudRest` on the frame and the head so the dirt moves with them. Down low the mud coat makes the face mostly brown, which matches the rest of the RB300; one round of `tools/shot.mjs` (seed 3) showed the curved face, the wear edge, the skids, the pin and the frame.
+
