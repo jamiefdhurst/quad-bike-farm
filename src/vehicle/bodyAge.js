@@ -51,7 +51,7 @@ export class BodyAge {
     this.wear = grow(this.wear, this.base, { ridden, rain: out * rain, sun: out * sun }, p);
   }
 
-  /** Set from the debug panel or the console: anything 0..1. Set below what it was dealt, it grows on from there. */
+  /** Set from the debug panel or the console: anything 0..1. Set below what it was dealt, it grows on from there until the next load, which starts it again from what was dealt. */
   set(v) {
     if (!num(v)) return;
     this.wear = clamp01(v);

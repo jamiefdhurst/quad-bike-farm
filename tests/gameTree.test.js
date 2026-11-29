@@ -18,7 +18,7 @@ describe('a vehicle in the console tree', () => {
     // Everything else a vehicle's node reads comes back as a harmless stand-in.
     const deep = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'then' ? undefined : deep()), apply: () => deep() });
     const standIn = (o) => new Proxy(o, { get: (t, k) => (k in t ? t[k] : deep()) });
-    const unit = standIn({ id: 'farm300', name: 'Red quad', spec: { id: 'farm300' }, bodyAge: new BodyAge(0.5) });
+    const unit = standIn({ id: 'farm300', name: 'Red quad', spec: { id: 'farm300' }, bodyAge: new BodyAge(0.5), barnFind: null });
     const v = buildGameTree(standIn({ units: [unit], companions: [], weather: {} }), {}).children().vehicle.children().farm300.children();
     expect(v.bodyWear.get()).toBe(0.5);
     v.bodyWear.set(0.8);
