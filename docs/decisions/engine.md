@@ -745,8 +745,8 @@ Reverses "only overheats with a fault" from TODO 59, at Jamie's word: a healthy 
 - Each was measured on the built model (the grille's place and the bonnet's top at the nose) and moved to just behind the grille, under the bonnet's front edge: Tor y 1.08 z 1.58 (grille face 1.6, bonnet edge 1.17), Crag 1.04, 1.67 (1.7, 1.15), Finch 0.62, 1.77 (nose 1.8, top about 0.67), Griffin 0.66, 1.85 (1.88), Vauclair 0.66, 1.92 (1.95), Yak 0.78, 1.36 (grille 1.36 to 1.42, hood edge 0.83), Hartley 1.0, 1.37 (grille 0.66 to 1.04 at 1.39, nose top 1.22), Bruin 0.6, 0.86 (grille 0.47 to 0.62 at 0.88). The Adder's 0.68, 0.86 already sat in the shroud's nose. The old ones were at the grille's face or over the bonnet: the Yak's and the Finch's were 6 to 15 cm above the hood, so it smoked off the top of it.
 - `scene carboil` starts the Finch (or the first car, Tor or Crag the farm has) where it is parked, at 0.3 coolant and 10 °C into the red, so it boils over at once, and stands you 5 m ahead of its nose.
 
-
 ## A boil-over leaves a damp patch, leak or not (#1292)
 
 - A boil-over now raises the damp patch under the vehicle to at least `coolantBoilPuddle` 0.5, as what comes out of the overflow lands on the ground. Before, the patch grew only while the radiator leaked, so since #1288 a sound radiator with a stuck thermostat boiled over with steam and nothing underneath, and the patch is the sign you would look for.
 - It dries at `coolantPuddleFade` 0.003 a second as a leak's does, so a 0.5 patch is gone in under three minutes. Half the full size was chosen so a boil-over reads as a real spill but a long leak still leaves the larger patch.
+- The patch is placed under the vehicle when it is made and when it boils over, as before it was placed only while small and parked, so a spill from a running engine would have sat at the world's origin. Amy's damp-patch lines all say it leaks, so she says them only when it does.

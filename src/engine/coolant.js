@@ -21,7 +21,7 @@ export function leakRate({ running, soak, leak }, p) {
   return soak > p.coolantWeepSoak ? p.coolantLeakRun * p.coolantParkedLeak * leak : 0;
 }
 
-/** The damp patch under it, 0..1: grows while it's leaking and the level's below `coolantPuddleFrom`, and dries slowly. */
+/** The damp patch under it, 0..1: grows while it's leaking and the level's below `coolantPuddleFrom`, and dries slowly. A boil-over raises it too (engineModel.js). */
 export function stepPuddle(puddle, h, { leaking, level }, p) {
   if (leaking && level < p.coolantPuddleFrom) return clamp01(puddle + p.coolantPuddleGrow * h);
   return clamp01(puddle - p.coolantPuddleFade * h);
