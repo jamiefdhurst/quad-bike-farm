@@ -275,7 +275,9 @@ export function hotdash(g, say) {
   const f = u.quad.fuel;
   f.litres = f.params.reserveLitres * 0.8; // on reserve, the tap turned to it so it keeps running
   if (!f.params.noTap) f.tap = 'reserve';
-  u.engine.coolantC = u.engine.params.hotFromC + 8; // too hot, as if revved standing still: it cools back out of the red idling in a minute or two
+  // Too hot, as if revved standing still: it cools back out of the red idling in a minute or two. The loan quad is air-cooled, so its metal.
+  if (u.engine.params.waterCooled) u.engine.coolantC = u.engine.params.hotFromC + 8;
+  else u.engine.metalC = u.engine.params.pinkFromC + 25;
   return [`you are on the ${u.label}, hot and on reserve: look at the dash for the thermometer flashing and the fuel pump lit; let it idle and the thermometer goes out as it cools`];
 }
 
