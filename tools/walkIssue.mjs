@@ -258,6 +258,8 @@ function add(args) {
     if (!hasSection(now.body, n)) writeWalk({ ...walk, body: now.body }, p, withSection(now.body, p, text), labels, false, part);
   }
   console.log(`${dry ? 'would add' : 'added'} #${n} to ${walk ? `#${number}` : 'a new walk,'} ${walkTitle(p, part)}${dry || walk ? '' : ` (#${number})`}`);
+  // What goes into a walk leaves its source: an issue held open for lines the walk now carries is admin for nobody (#1383).
+  console.log(`Now tick or remove these lines wherever else they are (#${n}'s list, another issue's body): the walk carries them, so nothing stays open for them.`);
 }
 
 function fold(args) {
