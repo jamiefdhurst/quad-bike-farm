@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { bentTube, rod } from './quadGeometry.js';
 import { boltsMesh } from './detail/fixings.js';
 import { cableGeometry } from './detail/cables.js';
+import { cableTies } from './detail/cableTies.js';
 import { decalMesh, MAKER_FOR } from './detail/decals.js';
 import { RB300_DECK, RB300_FACE, RB300_CAGE, RB300_RACKS, RB300_TAIL_X, cagePieces, rearFaceAt } from './rb300Body.js';
 
@@ -224,11 +225,9 @@ export function addRb300Wear(root, MAT) {
     crackGeo.push(rod([x, y0, z0 + dz0], [x, y1, z0 + dz1], 0.0022, 4));
   }
   mesh(mergeGeometries(crackGeo), crack, root, 'mudguardCrack');
-  for (const y of [0.742, 0.718, 0.693]) {
-    const t = rbox(0.0045, 0.005, 0.07, 0.0015, tieMat, x, y, z0 + 0.001, root, 'cableTie'); // across the crack, flat on the flare
-    t.rotation.x = 0.0;
-    rbox(0.009, 0.009, 0.014, 0.003, tieMat, x + 0.002, y, z0 + 0.034, root, 'cableTieHead');
-  }
+  // Across the crack, flat on the flare (the detail kit's ties, which a plastic cracked in play gets too), the last one's tail left long.
+  const ties = [0.742, 0.718, 0.693].map((y, i) => ({ at: new THREE.Vector3(x - 0.0005, y, z0 + 0.001), along: new THREE.Vector3(0, 0, 1), normal: new THREE.Vector3(1, 0, 0), tail: i === 2 ? 0.035 : 0 }));
+  cableTies(root, ties, { material: tieMat, name: 'mudguardTies' });
   // Oil weeping on the left case: a wet dark streak low on the crankcase, running down.
   const oil = new THREE.MeshStandardMaterial({ color: 0x7a5420, roughness: 0.12, metalness: 0.3, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   // The left case cover (the engine's dark loft at x 0.145 to 0.235) is what shows below the short side panel, so the weeping runs down its face.
