@@ -2759,7 +2759,7 @@ export const FAQ_SECTIONS = [
           trailer's tub or the bale trailer's bed and press <kbd>E</kbd> to lay it on; the prompt counts them as they go on. They ride with the trailer, and a load drags on whatever
           is pulling it, as muck does. At the log stack, back the tipping trailer up and press <kbd>T</kbd>: the tub tips and the lot slides out in a heap at the stack's foot, to be
           stacked by hand. Off the bale trailer, which does not tip, you take them off one at a time with <kbd>E</kbd>. The tub holds 9 and the bed 20. Wood will not go in a tub that is up,
-          that has muck in it or a friend sitting in it, or on the bale trailer with a quad on it or its ramps down, and the ramps will not come down until the wood is off.`,
+          that has muck in it or a friend sitting in it, or on the bale trailer with a quad or hay bales on it or its ramps down (and no bales go on over wood), and the ramps will not come down until the wood is off.`,
         tip: 'Rounds and logs go on the tipping trailer with E; press T at the log stack to tip them off.',
       },
       {

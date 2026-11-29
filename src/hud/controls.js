@@ -54,6 +54,7 @@ export const CONTROLS = [
       `Leave it running in first gear with the hand throttle open and get off, and it creeps off on its own: the more throttle, the faster (a trickle to a brisk walk)`,
       `Bale spike on the back (no trailer on the drawbar): <kbd>]</kbd> raises the arms and <kbd>[</kbd> lowers them (engine running); the red lever on the left of the seat shows where they are. Reverse the point into a standing silage bale at its middle to spear it, lift to carry, lower it to the ground or onto another and drive on to leave it`,
       `<kbd>J</kbd> hook the bale trailer on when the drawbar is at its ring, or take it off when you're stopped. The girls climb on once you're stopped`,
+      `<kbd>E</kbd> at the bale trailer's bed with a round or a log in your hands lays it on (20 fit, not with a quad or hay bales on it); <kbd>E</kbd> at one lying there takes it off. The ramps stay up while there is wood on the bed`,
     ],
   },
   {
@@ -81,7 +82,7 @@ export const CONTROLS = [
   {
     title: 'The little tipping trailer',
     lines: [
-      `<kbd>J</kbd> on a quad with a rack (or the tractor) hooks it on when the hitch is at its ring, or takes it off when you're stopped (on foot, <kbd>E</kbd> at its drawbar does the same). <kbd>E</kbd> at the tub with a jerry can or the toolbox in your hands stands it in the tub. <kbd>T</kbd> tips the tub (stopped, from the seat or beside it) and tips out whatever is in it. Jess may climb in against the rules, or ask either girl in from the wheel`,
+      `<kbd>J</kbd> on a quad with a rack (or the tractor) hooks it on when the hitch is at its ring, or takes it off when you're stopped (on foot, <kbd>E</kbd> at its drawbar does the same). <kbd>E</kbd> at the tub with a jerry can or the toolbox in your hands stands it in the tub, and a round or a log lays it in the back (9 fit). <kbd>T</kbd> tips the tub (stopped, from the seat or beside it) and tips out whatever is in it: at the log stack the wood lands in a heap at its foot. Jess may climb in against the rules, or ask either girl in from the wheel`,
       `Money: <kbd>E</kbd> at the money tin on the shelf in the barn's north-west corner, on the north wall, to lift the lid and see what the farm has, what moved today and the last few deals`,
       `Small ads: <kbd>E</kbd> at the cork board on the barn's back wall to read what is for sale (most days nothing is), then <kbd>1</kbd> to <kbd>3</kbd> to buy that ad with the money the farm jobs earn (it turns up in the yard the next morning), or <kbd>&rarr;</kbd> for what a buyer would take for yours: its number, then the same number again to sell (it is collected the next morning). <kbd>&larr;</kbd> goes back to the ads. <kbd>B</kbd> or <kbd>Esc</kbd> closes any close view`,
       `Challenges: <kbd>E</kbd> at either chalkboard for the close view, then <kbd>1</kbd> starts the cold-start clock (start every cold quad inside five minutes) and <kbd>2</kbd> judges the quads parked in the painted bays in the yard. A clean hill climb counts on its own`,
