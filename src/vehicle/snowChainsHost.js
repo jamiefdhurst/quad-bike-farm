@@ -6,6 +6,7 @@ import { ChainAudio } from '../audio/chainAudio.js';
 // closes. Driven with chains on ground the snow doesn't cover, each chained wheel clanks. It takes the game as `game`, so a test can stand
 // in for it (tests/snowChainsHost.test.js). The chains' rules are in snowChains.js, their look in snowChainsModel.js.
 
+const REACH = 1.6; // m: only the wheel you are stood at, never one seen through the body from the far side
 const STILL = 0.4; // m/s: a wheel is only worked on with the vehicle stopped, and a job under way is lost once it moves faster than this
 const CLINK_EVERY = 0.7; // seconds between clinks while you hold E on a wheel
 const CLANK_FROM = 1; // m/s: slower than this a chained wheel is quiet on the road
@@ -85,7 +86,8 @@ export class SnowChainsHost {
         if (!box) continue;
         this.game.interaction.add({
           target: box,
-          priority: 1, // the wheel wins over the vehicle's own box round the whole of it
+          priority: 1, // the wheel wins over the vehicle's own box round the whole of it...
+          range: () => REACH, // ...so only close to it, or the far wheel would take E from the near side
           isAvailable: () => this.canWork(unit, i),
           prompt: () => this.prompt(unit, i),
           feedback: 'hold',

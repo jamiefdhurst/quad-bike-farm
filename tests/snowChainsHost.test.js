@@ -34,6 +34,7 @@ describe('fitting snow chains at a wheel', () => {
     expect(added.length).toBe(4);
     for (const it of added) {
       expect(it.priority).toBe(1);
+      expect(it.range()).toBeLessThan(2); // only the wheel you are stood at: reach is 3.2 m, enough to hit the far wheel through the body
       expect(it.feedback).toBe('hold');
       expect(normalisePrompt(it.prompt()).hold).toBe(true);
     }

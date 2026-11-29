@@ -488,7 +488,7 @@ export const FAQ_SECTIONS = [
         q: 'Why take the snow chains off?',
         a: `Off the snow they clank on the road, grip a little less than the tyre would on its own, and wear: both the chains and the tyres under them, which
           wear much faster in chains on tarmac. On the snow they do neither. A set worn right through still helps in the snow, but only about half as much as a
-          new one. Take them off once you are back on a cleared road.`,
+          new one. Take them off once the snow has gone.`,
       },
       {
         q: 'What are the tracks round the farm, and where do they go?',

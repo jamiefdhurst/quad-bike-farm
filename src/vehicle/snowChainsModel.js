@@ -79,7 +79,7 @@ export function buildWheelChain(side) {
   const outer = SIDE_X * side + side * 0.004;
   const hook = new THREE.Mesh(new THREE.TorusGeometry(0.013, 0.003, 5, 10, Math.PI * 1.3).rotateY(Math.PI / 2), STEEL);
   hook.name = 'chainHook';
-  hook.position.copy(round(outer, SIDE_R, Math.PI / RUNGS));
+  hook.position.copy(round(outer, SIDE_R - SAG, Math.PI / RUNGS)); // on the side chain where it droops most, halfway between two cross chains
   hook.rotation.x = -Math.PI / RUNGS;
   const tensioner = new THREE.Group();
   tensioner.name = 'chainTensioner';

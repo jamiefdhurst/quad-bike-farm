@@ -131,6 +131,11 @@ export class SnowChains {
     return this.p.tyreWear;
   }
 
+  /** The metres wheel `i`'s tyre wears as, having rolled `metres` over `snow` cover: its chain wears, and a chained tyre off the snow wears faster. */
+  tyreMetres(i, metres, snow) {
+    return metres * this.roll(i, metres, snow);
+  }
+
   /** New chains, still where they were ("Put it right"). */
   renew() {
     this.wear.fill(0);

@@ -100,6 +100,15 @@ describe('wear', () => {
     expect(c.wear[1]).toBe(0);
   });
 
+  it('wears the tyre as rolling further with a chain on off the snow, and as far as it rolled on the snow or without one', () => {
+    const c = new SnowChains(true);
+    c.fit(0);
+    expect(c.tyreMetres(0, 10, 0)).toBeCloseTo(10 * P.tyreWear, 8);
+    expect(c.tyreMetres(0, 10, 1)).toBe(10);
+    expect(c.tyreMetres(1, 10, 0)).toBe(10);
+    expect(new SnowChains(false).tyreMetres(0, 10, 0)).toBe(10);
+  });
+
   it('takes the tread off a chained tyre faster than a bare one on the road', () => {
     const bare = new TyreSet();
     const chained = new TyreSet();

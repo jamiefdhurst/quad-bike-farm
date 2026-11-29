@@ -1044,9 +1044,8 @@ export class Quad {
         const w = wheels[i];
         if (!w.contact) continue;
         // A chain on it wears off the snow, and wears the tyre under it faster (snowChains.js).
-        const chained = this.snowChains.canFit ? this.snowChains.roll(i, groundSpeed * dt, this.world.weather?.cover ?? 0) : 1;
         this.tyres.wearWheel(i, {
-          metres: groundSpeed * dt * chained,
+          metres: this.snowChains.tyreMetres(i, groundSpeed * dt, this.world.weather?.cover ?? 0),
           tarmac: this.world.roadMud?.tarmacAt(w.point.x, w.point.z) ?? 0,
           mud: Math.max(w.mud ?? 0, w.puddle ?? 0),
           spin: this.physics.spinSlip,
