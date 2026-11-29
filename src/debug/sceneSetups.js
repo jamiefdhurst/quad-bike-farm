@@ -131,6 +131,21 @@ export function carboil(g, say) {
   return [`the ${u.label} is boiling over in front of you: watch the steam come out of the grille and from under the bonnet's front edge, not the cab`];
 }
 
+/** Two vehicles side by side in the yard, one with a fortnight's use on a new body and one as new (#123): the Adder and the Hornet if the farm has them. */
+export function bodyWear(g, say) {
+  const free = (u) => u.bodyAge && !u.barnFind && !u.engineOut && !u.quad.rider && !u.quad.driver;
+  const order = ['adder', 'hornet', 'farm300', 'rb300', 'tz65', 'bruin', 'ursa', 'shepherd'];
+  const [aged, fresh] = [...order.map((id) => g.units.find((x) => x.id === id)).filter((u) => u && free(u)), ...g.units.filter(free)]
+    .filter((u, i, all) => all.indexOf(u) === i);
+  if (!fresh) return ['this farm has not two vehicles free to stand side by side'];
+  say(`tp ${aged.id} to yard`);
+  say(`tp ${fresh.id} to ${aged.id}`);
+  say(`tp me to ${aged.id}`);
+  aged.bodyAge.set(0.2); // about what a fortnight of ordinary use puts on a new body (tests/bodyAge.test.js)
+  fresh.bodyAge.set(0);
+  return [`the ${aged.label} has a fortnight of use on a new body and the ${fresh.label} beside it is as new: look at the edges, the seat and footboards, the folds and the plastics`];
+}
+
 export function flock(g, say) {
   const [cx, cz] = g.world.layout.hill.climb.points[0];
   if (!g.flock) return ['there is no flock on this farm'];
@@ -234,4 +249,4 @@ function dusk(g, say) {
   return [`weather.time ${hour}: a quarter of an hour after sunset on this farm's date`];
 }
 
-export const SETUPS = { farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, hotrev, hotpink, carboil, end: endScene };
+export const SETUPS = { farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, hotrev, hotpink, carboil, bodyWear, end: endScene };

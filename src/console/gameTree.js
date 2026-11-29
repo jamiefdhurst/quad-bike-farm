@@ -246,6 +246,7 @@ export function buildGameTree(g, host) {
       tyres.rearTread = num(() => q().tyres.tread.rear, (v) => (q().tyres.tread.rear = v), 0, 1, '', '0 bald, 1 new');
       out.tyres = group(() => tyres);
       out.strength = text(() => strengthOf(u().spec) ?? 'none', 'its hidden strength (hill, mud or tarmac): what the girls work out by riding');
+      if (u().bodyAge) out.bodyWear = num(() => u().bodyAge.wear, (v) => u().bodyAge.set(v), 0, 1, '', 'how worn its body looks, 0 new to 1 derelict: grows with riding, rain, sun and nights out');
       return out;
     }, `${u().name}`);
   };
