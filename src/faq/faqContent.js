@@ -782,6 +782,14 @@ export const FAQ_SECTIONS = [
         tip: 'Hosing takes off today’s mud, not the years: the old dirt in the corners and the rust stay.',
       },
       {
+        q: 'Does a quad look older the more I use it?',
+        a: `Yes, on a farm that remembers. Every hour its engine runs wears the edges and the places hands and boots go a little further; stood out
+          in the open, rain brings the rust on and sun fades the plastics, and each night left outside adds a little more. Under a roof it keeps
+          as it is. It is slow: a fortnight of ordinary use shows beside a new one. Nothing takes it back off, and a buyer offers less for a worn
+          body, as the show's judge marks it down.`,
+        tip: 'Park under a roof: rain and sun only age a body out in the open.',
+      },
+      {
         q: 'Does mud get inside the cars and Moorlands?',
         a: `No. Mud builds up on the outside, on the wheels, arches, sills and doors, and the inside of the cab stays clean: seats, dash, carpet, and the
           painted door panels, pillars and roof lining too.`,
