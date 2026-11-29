@@ -23,6 +23,11 @@ export function setQuirk(quirks, kind, on) {
   }
 }
 
+/** Blows the bulb in one of a vehicle's warning lamps ('none' puts a good one back): that lamp never lights, at the bulb check or for its warning. */
+export function setBlownBulb(quirks, lamp) {
+  quirks.blownLamp = !lamp || lamp === 'none' ? null : lamp;
+}
+
 /** Sets a fault's level: 0 or less clears it, otherwise it starts (if it hadn't) and holds that level. */
 export function setFault(faults, kind, level) {
   if (level <= 0) return void faults.fix(kind);

@@ -6,6 +6,7 @@ import { findFlockSpot } from '../world/flock.js';
 import { completeStyle, outfitsFor } from '../npc/outfits.js';
 import { wardrobeLook, styleFor, describeLook } from './wardrobe.js';
 import { DEFAULT_GRAPHICS_PARAMS } from '../core/graphics.js';
+import { DASH_LAMPS } from '../vehicle/dashState.js';
 
 const HOLD = 'scene';
 const ground = (g, x, z) => g.world.heightAt(x, z);
@@ -254,4 +255,14 @@ function dusk(g, say) {
   return [`weather.time ${hour}: a quarter of an hour after sunset on this farm's date`];
 }
 
-export const SETUPS = { farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, hotrev, hotpink, carboil, bodyWear, end: endScene };
+/** You beside the Bruin (or, on a farm without one, another vehicle whose dash has warning lamps) with its key off, to turn it and watch the bulb check (#164). */
+export function bulbcheck(g, say) {
+  const free = (u) => !u.engineOut && !u.quad.rider && !u.quad.driver && DASH_LAMPS[u.spec.dashStyle];
+  const u = ['bruin', 'ursa', 'farm300'].map((id) => g.units.find((x) => x.id === id)).find((x) => x && free(x)) ?? g.units.find(free);
+  if (!u) return ['this farm has no free vehicle with warning lamps on its dash'];
+  say(`vehicle.${u.id}.ignition off`);
+  say(`tp me ${u.id}`);
+  return [`you are by the ${u.label} with its key off: get on and turn the key to watch its lamps light for a second and go out one at a time; vehicle.${u.id}.quirks.blownBulb sets a blown one`];
+}
+
+export const SETUPS = { farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, hotrev, hotpink, carboil, bodyWear, bulbcheck, end: endScene };
