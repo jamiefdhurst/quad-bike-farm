@@ -401,3 +401,31 @@ describe('what the girls say about a hot radiator (#860)', () => {
     expect(JESS_HEAT_LINES.heatRevved.length).toBeGreaterThan(1);
   });
 });
+
+describe('the Bruin lights its thermometer when it matters (#254)', () => {
+  /** When the dash's temperature warning first lit, and when it stalled from heat, running with `setup` and `controls`. */
+  function lamp(setup, controls, seconds) {
+    const { e, diesel } = vehicleEngine(BRUIN_SPEC, controls.dayTemp, setup);
+    let litAt = null;
+    for (let t = 0; t < seconds; t += 0.5) {
+      e.update(0.5, { diesel, ...controls });
+      if (litAt === null && lampStates({ ignition: true, gauge: e.gauge, fuelLevel: 1, reserveLevel: 0.1 }).temp) litAt = t;
+      if (e.events.some((x) => x.type === 'overheated')) return { litAt, stallAt: t };
+    }
+    return { litAt, stallAt: null };
+  }
+  const RIDING = { throttle: 0.6, driveLoad: 0.5, speed: 12, ambient: 1, dayTemp: 25 }; // what a sound one copes with all day
+
+  it('with its thermostat stuck shut, riding along on a warm day, before it stalls', () => {
+    const r = lamp({ thermostat: 1 }, RIDING, 3600);
+    expect(r.litAt).not.toBeNull();
+    if (r.stallAt !== null) expect(r.litAt).toBeLessThan(r.stallAt);
+    expect(lamp({}, RIDING, 1800).litAt).toBeNull(); // and not with a good one
+  });
+
+  it('with a leak that has let the coolant down, idling, before it stalls', () => {
+    const r = lamp({ coolant: 0.3, coolantLeak: 1 }, { ambient: 0.5, dayTemp: 12 }, 3600);
+    expect(r.litAt).not.toBeNull();
+    if (r.stallAt !== null) expect(r.litAt).toBeLessThan(r.stallAt);
+  });
+});

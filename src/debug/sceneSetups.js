@@ -265,6 +265,20 @@ export function bulbcheck(g, say) {
   return [`you are by the ${u.label} with its key off: get on and turn the key to watch its lamps light for a second and go out one at a time; vehicle.${u.id}.quirks.blownBulb sets a blown one`];
 }
 
+/** On the Bruin (or the loan quad), running in the yard, hot and on reserve, so its lit warnings show from the seat (#254). */
+export function hotdash(g, say) {
+  const u = ['bruin', 'ursa'].map((id) => g.units.find((x) => x.id === id)).find((x) => x && !x.engineOut && !x.quad.rider && !x.quad.driver);
+  if (!u) return ['this farm has no free Bruin or loan quad'];
+  say(`tp ${u.id} to yard`);
+  say(`start ${u.id}`);
+  say(`tp me ${u.id}`);
+  const f = u.quad.fuel;
+  f.litres = f.params.reserveLitres * 0.8; // on reserve, the tap turned to it so it keeps running
+  if (!f.params.noTap) f.tap = 'reserve';
+  u.engine.coolantC = u.engine.params.hotFromC + 8; // too hot, as if revved standing still: it cools back out of the red idling in a minute or two
+  return [`you are on the ${u.label}, hot and on reserve: look at the dash for the thermometer flashing and the fuel pump lit; let it idle and the thermometer goes out as it cools`];
+}
+
 /** You beside this farm's bodged quad (#165, vehicle/bodges.js), or the Bruin given the bodges on a farm without one, with its key off. */
 export function bodges(g, say) {
   const u = g.units.find((x) => x.quad.bodges?.kinds.length && !x.quad.rider && !x.quad.driver) ?? g.units.find((x) => x.quad.canBodge && !x.quad.rider && !x.quad.driver);
@@ -279,4 +293,4 @@ export function bodges(g, say) {
   return [`you are by the ${u.label}, the bodged quad: start it to hear the loud exhaust, ride with the bars straight to feel the odd tyre pull, and with the key off press 9 for the light bar`];
 }
 
-export const SETUPS = { farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, hotrev, hotpink, carboil, bodyWear, bulbcheck, bodges, end: endScene };
+export const SETUPS = { farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, hotrev, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };
