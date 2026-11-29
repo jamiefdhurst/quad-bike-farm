@@ -318,3 +318,14 @@ describe('the wood\'s oaks on the map (#847)', () => {
     expect(farmMapFeatures(LAYOUT, createFields(LAYOUT), track).woodsOaks).toEqual([]);
   });
 });
+
+describe('the farmstead on the map (#1199)', () => {
+  it('draws the garden and the orchard as their own patches, not as the yard\'s gravel', () => {
+    const f = farmMapFeatures(LAYOUT, fields, track);
+    for (const k of ['garden', 'orchard']) {
+      expect(f[k], k).toBeTruthy();
+      expect(f[k].maxX - f[k].minX, k).toBeGreaterThan(20);
+      expect(f[k], k).toEqual(expect.objectContaining({ minX: LAYOUT.farmstead[k].minX, maxZ: LAYOUT.farmstead[k].maxZ }));
+    }
+  });
+});
