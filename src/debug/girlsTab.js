@@ -279,6 +279,11 @@ export function buildGirlsTab(d) {
   slider(sky, 'wet tarmac (shine)', () => g.world.roadWet.value, (v) => g.world.roadWet.set(v), 0, 1, 0.05);
   slider(sky, 'ice on the puddles (0 open water)', () => g.world.puddleIce.thickness[0] ?? 0, (v) => g.world.puddleIce.setAll(v), 0, 1, 0.05);
   button(sky, 'Break the ice on the puddles', () => g.world.puddleIce.breakAll());
+  show(sky, 'the ponds', () => g.world.pondIce.describe());
+  slider(sky, 'ice on the ponds (0 open water)', () => Math.max(0, ...g.world.pondIce.thickness), (v) => g.world.pondIce.setAll(v), 0, 1, 0.05);
+  button(sky, 'Break the ice on the ponds', () => g.world.pondIce.breakAll());
+  show(sky, 'the river\'s edges', () => g.world.riverIce.describe());
+  slider(sky, 'ice on the river\'s edges (0 none)', () => Math.max(0, ...g.world.riverIce.thickness), (v) => g.world.riverIce.setAll(v), 0, 1, 0.05);
 
   // The workshop and the barn's kit: the bench, charger, generator and the spares.
   const shop = sub('Workshop, generator and spares');
