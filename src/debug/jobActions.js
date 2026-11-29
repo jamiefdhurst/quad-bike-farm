@@ -77,11 +77,13 @@ export function jobActions(g) {
   ]);
 
   if (g.logStack) {
-    add('logs', 'Split and stack logs', () => `${g.splitterFitted ? 'splitter fitted' : 'splitter not fitted'}, ram ${Math.round(g.splitter.ram * 100)}%, ${g.splitter.loaded ? 'a round on the beam' : 'beam empty'}, ${g.logStack.count} of ${g.splitterParams.capacity} logs stacked`, [
+    add('logs', 'Split and stack logs', () => `${g.splitterFitted ? 'splitter fitted' : 'splitter not fitted'}, ram ${Math.round(g.splitter.ram * 100)}%, ${g.splitter.loaded ? 'a round on the beam' : 'beam empty'}, ${g.logStack.count} of ${g.splitterParams.capacity} logs stacked, ${g.tipTrailer.wood.count} in the tipping trailer, ${g.trailer.wood.count} on the bale trailer`, [
       a('fit', 'Fit the log splitter on the tractor', () => g.tractorWork.fitSplitter(true)),
       a('unfit', 'Put the bale spike back on the tractor', () => g.tractorWork.fitSplitter(false)),
       a('done', 'Finish the log job now', () => g.farmJobs.debugFinishLogs()),
       a('reset', 'Empty the log stack (rounds dealt back)', () => g.tractorWork.debugResetLogs()),
+      a('tub', 'Fill the tipping trailer with logs', () => (g.tractorWork.debugLoadWood(g.tipTrailer) ? undefined : g.tractorWork.woodBlocked(g.tipTrailer) ?? 'No logs or rounds left to load')),
+      a('bed', 'Fill the bale trailer with logs', () => (g.tractorWork.debugLoadWood(g.trailer) ? undefined : g.tractorWork.woodBlocked(g.trailer) ?? 'No logs or rounds left to load')),
     ]);
   }
 

@@ -102,6 +102,7 @@ export const SCENES = [
     lines: ['weather sunny', 'weather.time 12', 'tp me to barn', 'girl amy helmet', 'girl amy tag-along'],
   },
   { id: 'splitter', label: 'Put you at the log splitter on the tractor at the woodpile by day, the engine running, its brake on and a round on the beam: hold E to push the ram through and listen to the pump whine, the ram strain in the round and the oil hiss as it comes back', lines: ['weather.kind sunny', 'weather.time 12'], setup: 'splitter' },
+  { id: 'woodTrailer', label: 'Put the tipping trailer at the log stack by day with its tub full of logs, and you beside it: see the logs lying in the tub, press T to tip them out in a heap at the stack\'s foot, and take one out by hand', lines: ['weather.kind sunny', 'weather.time 12'], setup: 'woodTrailer' },
   { id: 'end', label: 'Let the girls go about their day again after a scene', lines: [], setup: 'end' },
 ];
 
