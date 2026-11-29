@@ -4,7 +4,7 @@ import { TYRE_SIZES, tyrePart } from '../vehicle/tyres.js';
 import { boardFont } from '../world/boardFont.js';
 
 // The tyre rack along a wall of the barn (sparesShelf.js places it): a timber and steel frame with two decks, a bay for each size of tyre (tyres.js TYRE_SIZES) with the
-// tyres lying in a stack, as many as the spares shelf has (up to what the bay holds), and a card tag on the front rail that says the size (and NONE when it is empty).
+// tyres lying in a stack, as many as the spares shelf has (up to what the bay holds), and a card tag on the front rail that says the size.
 // Origin on the floor under the middle of the rack, the wall behind it (0.16 m back from the origin), facing +z. `setCounts` shows the stacks.
 
 export const TYRE_RACK_WIDTH = 3.5;
@@ -28,32 +28,30 @@ const STACK_HEIGHT = 1.12; // clear height above a deck
 
 const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, ...o });
 
-/** What a tag says: the size, and NONE on the right when the bay is empty. The tyres are there to be counted, so no number. */
-export function tagText(label, n) {
-  return { label, none: n > 0 ? '' : 'NONE' };
+/** What a tag says: the size, and nothing else. It is a label: the tyres are there to be counted, and an empty bay shows it is empty (#1199). */
+export function tagText(label) {
+  return { label };
 }
 
 const TAG_W = 256;
 const TAG_PAD = 14; // the card's margin inside its border, each side
-const TAG_GAP = 12; // least clear space between the size and NONE
-const NONE_PX = 18;
 const LABEL_PX = 26;
 const LABEL_MIN_PX = 14;
 
 /**
- * Where the tag's two texts go: the size at the largest font (down to a floor) that leaves `TAG_GAP` before NONE, which is a smaller font of its own
- * so the longest label and NONE sit on one card (#939). `measure(text, px)` is the width in pixels, so a test can pass its own.
+ * Where the size goes on the tag: centred, at the largest font (down to a floor) that fits inside the card's margins (#939). `measure(text, px)` is
+ * the width in pixels, so a test can pass its own.
  */
-export function tagLayout(measure, label, none = 'NONE') {
+export function tagLayout(measure, label) {
   const room = TAG_W - 2 * TAG_PAD;
-  const noneW = measure(none, NONE_PX);
   let px = LABEL_PX;
-  while (px > LABEL_MIN_PX && measure(label, px) + TAG_GAP + noneW > room) px -= 1;
-  return { labelPx: px, nonePx: NONE_PX, labelW: measure(label, px), noneW, labelX: TAG_PAD, noneX: TAG_W - TAG_PAD };
+  while (px > LABEL_MIN_PX && measure(label, px) > room) px -= 1;
+  const labelW = measure(label, px);
+  return { labelPx: px, labelW, labelX: TAG_W / 2, left: (TAG_W - labelW) / 2 };
 }
 
-/** The tag's card: the size in capitals and, to the right, NONE if the bay is empty. Redrawn when the bay empties or fills. */
-function drawTag(ctx, label, n) {
+/** The tag's card: the size in capitals, centred. */
+function drawTag(ctx, label) {
   ctx.fillStyle = '#e9e1c6';
   ctx.fillRect(0, 0, TAG_W, 64);
   ctx.strokeStyle = '#6b5a35';
@@ -66,14 +64,9 @@ function drawTag(ctx, label, n) {
     return ctx.measureText(t).width;
   };
   const lay = tagLayout(measure, label);
-  const text = tagText(label, n);
   ctx.font = boardFont('label', lay.labelPx, 'bold');
-  ctx.textAlign = 'left';
-  ctx.fillText(text.label, lay.labelX, 34);
-  ctx.font = boardFont('label', lay.nonePx, 'bold');
-  ctx.textAlign = 'right';
-  ctx.fillStyle = '#a3281c';
-  ctx.fillText(text.none, lay.noneX, 34);
+  ctx.textAlign = 'center';
+  ctx.fillText(tagText(label).label, lay.labelX, 34);
 }
 
 export function buildTyreRackModel() {
@@ -143,27 +136,18 @@ export function buildTyreRackModel() {
     canvas.width = 256;
     canvas.height = 64;
     const ctx = canvas.getContext('2d');
-    drawTag(ctx, b.label, 0);
+    drawTag(ctx, b.label);
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
     const tag = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.075), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
     tag.position.set(x, deck - 0.1, DEPTH[1] + 0.03 + 0.026);
     g.add(tag);
-    stacks.push({ b, mesh, ctx, tex, shown: -1, label: -1 });
+    stacks.push({ b, mesh });
   });
 
-  // Shows that many of each size, and marks an empty bay's tag.
+  // Shows that many of each size; the tags only ever say the size, so they are drawn once.
   g.userData.setCounts = (counts) => {
-    for (const s of stacks) {
-      const n = counts[tyrePart(s.b.size)] ?? 0;
-      s.mesh.count = Math.min(n, s.mesh.instanceMatrix.count);
-      const stocked = n > 0 ? 1 : 0; // the tag only shows whether the bay is empty
-      if (stocked !== s.label) {
-        s.label = stocked;
-        drawTag(s.ctx, s.b.label, n);
-        s.tex.needsUpdate = true;
-      }
-    }
+    for (const s of stacks) s.mesh.count = Math.min(counts[tyrePart(s.b.size)] ?? 0, s.mesh.instanceMatrix.count);
   };
   g.userData.sizes = Object.keys(TYRE_SIZES);
   return g;
