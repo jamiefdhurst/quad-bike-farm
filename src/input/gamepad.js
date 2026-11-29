@@ -78,7 +78,7 @@ export const RADIAL_ITEMS = [
   { label: 'Spark lever back', key: 'BracketLeft', hold: 0.8, note: 'The old bike' },
   { label: 'Spark lever forward', key: 'BracketRight', hold: 0.8, note: 'The old bike' },
   { label: 'Lights', key: 'KeyP', where: 'ride', note: 'Yak, Moorlands and the quads that have a switch' },
-  { label: 'Spotlamps', key: 'Digit9', where: 'ride', note: 'Once fitted at the bench' },
+  { label: 'Spotlamps, light bar', key: 'Digit9', where: 'ride', note: 'Spotlamps once fitted at the bench; a bodged light bar\'s toggle' },
   { label: 'Left indicator', key: 'Comma', where: 'ride' },
   { label: 'Right indicator', key: 'Period', where: 'ride' },
   { label: 'Hazards', key: 'Equal', where: 'ride' },

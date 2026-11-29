@@ -3200,6 +3200,19 @@ export const FAQ_SECTIONS = [
         tip: 'Watch the lamps as you turn the key: one that never lights has a blown bulb.',
       },
       {
+        q: 'Why is one quad so loud, and why does it pull to one side?',
+        spoiler: true,
+        a: `On every farm one of the working quads (the ones with a front rack) was bodged by someone before you had it. It has a fat aftermarket exhaust, louder than standard
+          and a touch quicker (Amy hates it, Jess thinks it is the best thing on the farm), a light bar on the front rack with a toggle on the bars, and a smaller tyre on one
+          back corner that pulls it gently towards that side when you ride with the bars straight. It is the same quad on the same farm every day, and nobody puts it right.`,
+      },
+      {
+        q: 'Why won\'t the light bar come on?',
+        spoiler: true,
+        a: `Whoever fitted it wired it past the key: it lights only with the key off. Flick its toggle with <kbd>9</kbd> (the spotlamps' key) and turn the key off, and it floods the ground
+          in front, which makes it a handy work light but no use for riding. It runs off the battery, so leave it on for long with the engine stopped and the quad won't start.`,
+      },
+      {
         q: 'I put the jump leads down in the field and now I cannot find them.',
         a: `The jump leads and the oil, coolant and anti-gel bottles stay where you put them down with <kbd>G</kbd>, and the farm remembers where, even overnight. In long grass they sink
           in and you only see them when you are almost on top of them, so walk the spot slowly. On tarmac, in the yard or in the barn they show from a long way off. If one of the

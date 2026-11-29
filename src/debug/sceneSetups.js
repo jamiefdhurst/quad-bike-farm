@@ -265,4 +265,18 @@ export function bulbcheck(g, say) {
   return [`you are by the ${u.label} with its key off: get on and turn the key to watch its lamps light for a second and go out one at a time; vehicle.${u.id}.quirks.blownBulb sets a blown one`];
 }
 
-export const SETUPS = { farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, hotrev, hotpink, carboil, bodyWear, bulbcheck, end: endScene };
+/** You beside this farm's bodged quad (#165, vehicle/bodges.js), or the Bruin given the bodges on a farm without one, with its key off. */
+export function bodges(g, say) {
+  const u = g.units.find((x) => x.quad.bodges?.kinds.length && !x.quad.rider && !x.quad.driver) ?? g.units.find((x) => x.quad.canBodge && !x.quad.rider && !x.quad.driver);
+  if (!u) return ['this farm has no free quad that could be bodged'];
+  if (!u.quad.bodges.kinds.length) {
+    say(`vehicle.${u.id}.quirks.exhaustBodge true`);
+    say(`vehicle.${u.id}.quirks.lightBar true`);
+    say(`vehicle.${u.id}.quirks.oddTyre rear left`);
+  }
+  say(`vehicle.${u.id}.ignition off`);
+  say(`tp me ${u.id}`);
+  return [`you are by the ${u.label}, the bodged quad: start it to hear the loud exhaust, ride with the bars straight to feel the odd tyre pull, and with the key off press 9 for the light bar`];
+}
+
+export const SETUPS = { farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, hotrev, hotpink, carboil, bodyWear, bulbcheck, bodges, end: endScene };

@@ -3,6 +3,7 @@ import { tempGaugeFraction, WARM_AT, HOT_FROM } from '../vehicle/tempGauge.js';
 import { FAULT_KINDS, PLASTIC_PIECES, PLASTIC_WORDS } from '../vehicle/faults.js';
 import { idealAdvance } from '../engine/ignitionTiming.js';
 import { condensation } from '../engine/heat.js';
+import { ODD_TYRE_WHEELS } from '../vehicle/bodges.js';
 
 /** Quirks that can't be had together, as the game deals them. */
 const EXCLUSIVE = { fuelHigh: 'fuelSticks', fuelSticks: 'fuelHigh' };
@@ -26,6 +27,25 @@ export function setQuirk(quirks, kind, on) {
 /** Blows the bulb in one of a vehicle's warning lamps ('none' puts a good one back): that lamp never lights, at the bulb check or for its warning. */
 export function setBlownBulb(quirks, lamp) {
   quirks.blownLamp = !lamp || lamp === 'none' ? null : lamp;
+}
+
+/** Gives a quad one of a previous owner's bodges (bodges.js) or takes it away; the odd tyre goes on the rear left unless it is on already. */
+export function setBodge(quad, kind, on) {
+  const b = quad.bodges;
+  const kinds = on ? [...new Set([...b.kinds, kind])] : b.kinds.filter((k) => k !== kind);
+  return quad.giveBodges(kinds, b.tyre >= 0 ? b.tyre : ODD_TYRE_WHEELS[0].index);
+}
+
+/** Which wheel the odd tyre is on, by name ('rear left', 'rear right'), or 'none' to put a matching one back. */
+export function setOddTyre(quad, wheel) {
+  const w = ODD_TYRE_WHEELS.find((x) => x.name === wheel);
+  const kinds = quad.bodges.kinds.filter((k) => k !== 'oddTyre');
+  return quad.giveBodges(w ? [...kinds, 'oddTyre'] : kinds, w?.index);
+}
+
+/** The odd tyre's wheel by name, or 'none'. */
+export function oddTyreName(quad) {
+  return ODD_TYRE_WHEELS.find((x) => x.index === quad.bodges.tyre)?.name ?? 'none';
 }
 
 /** Sets a fault's level: 0 or less clears it, otherwise it starts (if it hadn't) and holds that level. */
