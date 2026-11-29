@@ -5,7 +5,7 @@ import { canPull, engineName, fitEngine, fitIndex, pullEngine, unitFamily } from
 import { SHED_JOBS, SHED_JOB_KINDS, shedJobWhyNot, shedLook } from './shedJobs.js';
 import { registerTuning } from '../core/tuning.js';
 import { DEFAULT_SERVICE_PARAMS, SERVICE_PARAM_RANGES, ServiceRun, servicePlan, factsOf, stateOf, dueBook, applyServiceReward } from './service.js';
-import { DEFAULT_BENCH_PARAMS, BENCH_PARAM_RANGES, JOBS, JOB_KINDS, ENGINE_JOB_KINDS, BenchJob, finishJob, jobAvailable, jobPart, tyreJobFor, inBay, benchCandidates, plugCondition, readPlug, scoringLook, chainLook, bootLook, exhaustJointLook, clutchLook, valvesLook, crashLook } from './benchJobs.js';
+import { DEFAULT_BENCH_PARAMS, BENCH_PARAM_RANGES, JOBS, JOB_KINDS, ENGINE_JOB_KINDS, BenchJob, finishJob, jobAvailable, jobPart, tyreJobFor, inBay, benchCandidates, plugCondition, readPlug, scoringLook, chainLook, bootLook, exhaustJointLook, clutchLook, valvesLook, crashLook, plasticLook } from './benchJobs.js';
 
 // The first ten jobs have a number as a shortcut (the tenth on 0); the rest are picked with W, S and E, and carry no key.
 const jobKey = (i) => (i < 10 ? String((i + 1) % 10) : '');
@@ -187,6 +187,7 @@ export class Bench {
     if (kind in SHED_JOBS) return !this.shedWhyNot(kind, unit);
     if ((kind === 'filter' || kind === 'belt') && !servicePlan(factsOf(unit)).includes(kind)) return false;
     if (kind === 'newTyres' && !this.tyreJob(unit)) return false;
+    if (kind === 'plasticTie' && !unit.quad.faults.has('plastic')) return false; // only while something is cracked
     return this.partOk(kind, unit) && this.batteryHandsOk(kind, unit) && (this.stillFound(unit) && kind !== 'chargeOn' && kind !== 'chargeOff' ? unit.barnFind.available(kind) : this.stillFound(unit) && !unit.barnFind.tarpOff ? false : jobAvailable(kind, unit.engine, this.params, unit.quad.faults.hasChain, unit.quad.faults.hasValves, unit.quad.faults.hasClutch, unit.quad.spotlamps, unit.quad.snorkel, unit.quad.motWear, unit.quad.snowBlade));
   }
 
@@ -305,6 +306,8 @@ export class Bench {
       this.game.hud.toast(`The piston is ${scoringLook(this.unit.engine, this.params)}`);
     } else if (inspected && this.job?.kind === 'chain') {
       this.game.hud.toast(`The chain is ${chainLook(this.unit.quad.faults)}`);
+    } else if (inspected && this.job?.kind === 'plasticTie') {
+      this.game.hud.toast(`Looking it over: ${plasticLook(this.unit.quad.faults)}`);
     } else if (inspected && this.job?.kind === 'crash') {
       this.game.hud.toast(`Looking it over: ${crashLook(this.unit.quad.faults)}`);
     } else if (inspected && this.job?.kind === 'clutch') {
@@ -481,7 +484,7 @@ export class Bench {
           const need = this.partFor(k, unit);
           note = k === 'newTyres' ? ` (needs ${need.count} ${need.count === 1 ? PARTS[need.part].one : PARTS[need.part].many} from the tyre rack)` : ` (no ${PARTS[need.part].one} on the shelf)`;
         }
-        else if (!ok) note = k === 'chargeOn' ? (unit.engine.params.noStarter ? ' (no battery to take out)' : ' (empty your hands first)') : k === 'chargeOff' ? ' (carry its battery here first)' : k === 'newTyres' ? ' (the tread is fine)' : k === 'sump' ? ' (petrol four-strokes only)' : k === 'coolant' ? ' (water-cooled only)' : k === 'electrics' ? ' (the Tor and the Crag only)' : k === 'snorkel' ? (unit.quad.snorkel.fitted ? ' ✓ fitted' : ' (Moorlands only)') : k === 'snowBlade' ? ' (the RB300 only)' : k === 'spotlamps' ? (unit.quad.spotlamps.fitted ? ' ✓ fitted' : ' (quads and the Tor and the Crag only)') : k === 'bore' ? (unit.engine.bore ? ' ✓ fitted' : ' (yellow only)') : k === 'chain' ? ' (chain-driven quads only)' : k === 'valves' ? ' (two-strokes have none)' : k === 'topEnd' ? (unit.engine.params.strokes === 2 ? ' (nothing wrong with it)' : ' (two-strokes only)') : ' (two-strokes only)';
+        else if (!ok) note = k === 'chargeOn' ? (unit.engine.params.noStarter ? ' (no battery to take out)' : ' (empty your hands first)') : k === 'chargeOff' ? ' (carry its battery here first)' : k === 'newTyres' ? ' (the tread is fine)' : k === 'plasticTie' ? (unit.quad.faults.plasticPieces.length ? ' (nothing is cracked)' : ' (quads only)') : k === 'sump' ? ' (petrol four-strokes only)' : k === 'coolant' ? ' (water-cooled only)' : k === 'electrics' ? ' (the Tor and the Crag only)' : k === 'snorkel' ? (unit.quad.snorkel.fitted ? ' ✓ fitted' : ' (Moorlands only)') : k === 'snowBlade' ? ' (the RB300 only)' : k === 'spotlamps' ? (unit.quad.spotlamps.fitted ? ' ✓ fitted' : ' (quads and the Tor and the Crag only)') : k === 'bore' ? (unit.engine.bore ? ' ✓ fitted' : ' (yellow only)') : k === 'chain' ? ' (chain-driven quads only)' : k === 'valves' ? ' (two-strokes have none)' : k === 'topEnd' ? (unit.engine.params.strokes === 2 ? ' (nothing wrong with it)' : ' (two-strokes only)') : ' (two-strokes only)';
         return `<div class="bn-row${ok ? '' : ' off'}${this.row === i ? ' picked' : ''}"><span class="key">${jobKey(i)}</span>${JOBS[k].name}${note}</div>`;
       }).join('') + this.serviceRow(unit, this.row === this.kindsFor(unit).length) + `<div class="bn-row${rows[this.row]?.turn ? ' picked' : ''}"><span class="key"></span>Jobs that need the shed kit<div class="bn-sub">Compressor, parts washer and the pit, and swapping engines</div></div>`
         + (other ? `<div class="bn-row${rows[this.row]?.other ? ' picked' : ''}"><span class="key"></span>Work on the ${other.label} instead<div class="bn-sub">It is also at the bench</div></div>` : '');

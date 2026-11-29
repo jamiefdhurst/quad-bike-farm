@@ -82,6 +82,7 @@ const JOB_TEXT = {
   exhaustJoint: 'exhaust joint sealed with a new gasket',
   clutch: 'new clutch fitted',
   crash: 'crash damage put right',
+  plasticTie: 'cracked plastic held with cable ties',
   sump: 'engine oil topped up',
   filter: 'air filter cleaned',
   belt: 'belt checked and set',
