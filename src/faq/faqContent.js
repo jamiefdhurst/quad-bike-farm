@@ -1046,8 +1046,9 @@ export const FAQ_SECTIONS = [
           through the mud with the throttle open, sooner in the sun: the small two-strokes in about two minutes flat out, the farm four-strokes in about four.
           Hot, they pink when you make them work, pulling away or climbing, not while they sit idling, so you hear it when you open the throttle. Ride along at
           a decent speed to cool it. Some engines never pink: the old Plover and the Clipper's garden engine get hot and lose power but don't rattle. The Adder
-          and the Bruin have a radiator and a fan instead, and cope with idling and riding, but hold their revs up standing still and the needle goes into the
-          red (in a couple of minutes on the Adder, about four on the Bruin), and then they lose power.`,
+          and the Bruin have a radiator and a fan instead, and cope with idling and riding, but hold their revs up standing still and they get too hot (in a
+          couple of minutes on the Adder, about four on the Bruin), and then they lose power. The Bruin's screen flashes a thermometer when it does; the
+          Adder's dash has no gauge, so you feel the power go, or see it on an accessory pod.`,
       },
       {
         q: 'Why does my hot quad only rattle when I open the throttle?',
@@ -1070,14 +1071,14 @@ export const FAQ_SECTIONS = [
           when it is too hot, and a fuel pump at the top left that lights on reserve; both are faint outlines until then, and they light for a second when
           you turn the key. The loan quad has temperature bars on its screen and a red thermometer lamp beside it, and an amber fuel pump lamp under that.
           The Yak has a red thermometer lamp in the row under its speedometer. The tractor, the Tor, the Crag and the cars have a temperature needle that goes
-          into the red, with a red lamp or the gauge's own symbol lighting red as it does. The Farm 300, the RB300, the Hornet, the Adder and the little ones
-          show nothing: you hear it pinking or feel the power go. Fit an accessory pod with the toolbox and it shows it on any quad: the analogue one with
+          into the red, with a red lamp or the gauge's own symbol lighting red as it does. The Farm 300, the RB300, the Hornet, the Adder, the Plover, the Clipper
+          and the little ones show nothing: you hear it pinking or feel the power go. Fit an accessory pod with the toolbox and it shows it on any quad: the analogue one with
           its needle and a red lamp, the digital one with its top bar turning red and its thermometer flashing red.`,
       },
       {
         q: 'The temperature needle is in the red on a car or the tractor. What is wrong?',
         tip: 'Needle in the red on a car? Stop revving it and let it idle. If it stays there, it is low on coolant or the thermostat has stuck.',
-        a: `The gauge reads the engine's real temperature. On anything with a radiator (the cars, the Tor, the Crag, the UTV, the tractor, the Adder and the Bruin) it reads the
+        a: `The gauge reads the engine's real temperature. On anything with a radiator (the cars, the Tor, the Crag, the UTV and the tractor, and a pod fitted to the Adder or the Bruin) it reads the
           coolant: cold at the day's temperature, the middle at about 88 °C, the red from about 108 °C where it starts running too hot, and the top at about 126 °C
           where it cuts out. On the air-cooled quads it reads the metal of the engine instead, the middle when warm and the red where it starts to pink.
           A healthy cooling system keeps the needle in the middle idling all day in the sun and riding along. What it can't cope with is revving hard while

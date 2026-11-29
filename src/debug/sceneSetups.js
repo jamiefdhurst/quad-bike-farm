@@ -99,7 +99,7 @@ export function hotrev(g) {
   if (u.quad.rider || u.quad.driver) return ['the Adder has someone on it already: scene end, then reset it'];
   g.mount(u);
   u.quad.parkBrake = true;
-  return ['you are on the Adder with the parking brake on: hold the throttle and watch the needle climb into the red within a minute or two'];
+  return ['you are on the Adder with the parking brake on: hold the throttle and feel the power go as it gets too hot within a minute or two (its dash has no gauge: fit a pod to watch the needle)'];
 }
 
 /** On a hot air-cooled quad in the yard, running: the Hornet if the farm has it, else another that pinks (#861). */
