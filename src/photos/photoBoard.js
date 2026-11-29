@@ -9,6 +9,9 @@ const PX_W = 1040; // 800 px a metre, so a 160 px shot is a print about 20 cm ac
 const PX_H = 800;
 const PRINT_W = 220; // pixels: white border included
 const PRINT_H = 176;
+/** What the close-up says with nothing pinned: the camera is 7 (game.js), as the controls list says. */
+export const EMPTY_BOARD = 'Nothing pinned yet. Press 7 to take a photo.';
+
 export const HEADING = 'PHOTOS'; // lettered across the top of the cork
 const PIN_COLOURS = ['#c43a2e', '#2f6fb5', '#e0b42c', '#3f9a4c'];
 
@@ -181,6 +184,6 @@ export class PhotoBoardView {
       div.append(img, cap);
       return div;
     });
-    this.gridEl.replaceChildren(...(prints.length ? prints : [Object.assign(document.createElement('div'), { textContent: 'Nothing pinned yet. Press 5 to take a photo.' })]));
+    this.gridEl.replaceChildren(...(prints.length ? prints : [Object.assign(document.createElement('div'), { textContent: EMPTY_BOARD })]));
   }
 }

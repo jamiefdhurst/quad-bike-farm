@@ -17,7 +17,7 @@ describe('the marker at the trail\'s start', () => {
   let sign;
   beforeAll(async () => {
     sign = (await buildWorldModels()).models.find((m) => m.name === 'trailSign').group;
-  });
+  }, 120000); // the whole world's models: 4 s here, over the default 10 s on a busy CI runner (as bareBlocks.test.js allows)
 
   it('is one post about 1.2 m tall, with a band the disc fits inside and a plate no longer than a hand', () => {
     const top = new THREE.Box3().setFromObject(sign).max.y - sign.position.y;

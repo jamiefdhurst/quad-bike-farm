@@ -96,6 +96,24 @@ describe('the board', () => {
   });
 });
 
+describe('what an ad says (#1199)', () => {
+  it('starts with the colour in a capital, as a sentence does', () => {
+    for (const id of Object.keys(FOR_SALE).filter((k) => byId[k])) {
+      const ad = makeAd(createRandom(5), id, byId[id], 0);
+      expect(ad.text[0], ad.text).toBe(ad.text[0].toUpperCase());
+    }
+  });
+
+  it('sells a vehicle on its hours, or on its miles where it counts no hours, never "0 hrs"', () => {
+    for (const id of Object.keys(FOR_SALE).filter((k) => byId[k])) {
+      const ad = makeAd(createRandom(9), id, byId[id], 0);
+      if (byId[id].hoursRange?.[1] > 0) expect(ad.text, id).toMatch(/ hrs\./);
+      else expect(ad.text, id).toContain(`${ad.miles.toLocaleString('en-GB')} miles.`);
+      expect(ad.text, id).not.toMatch(/\b0 hrs/);
+    }
+  });
+});
+
 describe('buying', () => {
   const ad = () => makeAd(createRandom(3), 'hartley', byId.hartley, 0);
 

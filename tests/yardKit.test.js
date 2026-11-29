@@ -21,7 +21,7 @@ describe('the yard kit as models', () => {
   let models;
   beforeAll(async () => {
     models = (await buildWorldModels()).models;
-  });
+  }, 120000); // the whole world's models: 4 s here, over the default 10 s on a busy CI runner (as bareBlocks.test.js allows)
   for (const name of ['yardGates', 'yardFurniture', 'stackyardKit', 'yardLights', 'weatherVane']) {
     it(`${name} is built, in a few merged meshes, with no two faces on one plane`, () => {
       const m = models.find((x) => x.name === name);
@@ -136,7 +136,7 @@ describe('standing on the slope (the yard falls about 3 cm a metre to the east)'
   let furniture;
   beforeAll(async () => {
     furniture = (await buildWorldModels()).models.find((m) => m.name === 'yardFurniture').group;
-  });
+  }, 120000); // the whole world's models: 4 s here, over the default 10 s on a busy CI runner (as bareBlocks.test.js allows)
   const worldVertices = (group, keep) => {
     const out = [];
     group.traverse((o) => {

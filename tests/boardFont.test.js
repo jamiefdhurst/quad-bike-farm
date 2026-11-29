@@ -8,7 +8,9 @@ const SCRIPTS = [
   'src/world/moneyTin.js', 'src/world/biscuitTin.js', 'src/workshop/notebookModel.js', 'src/workshop/tyreRackModel.js', 'src/workshop/sparesModel.js',
   'src/workshop/shedModels.js', 'src/workshop/chargerModel.js',
 ];
-const STYLES = ['src/world/jobBoard.css', 'src/photos/photoBoard.css', 'src/world/classifieds.css', 'src/workshop/notebook.css'];
+const STYLES = ['src/world/jobBoard.css', 'src/photos/photoBoard.css', 'src/workshop/notebook.css'];
+// The ads, the shed catalogue and the tin share classifieds.css and are menus, so they are in the game's own font like the bench (#1199): no family of their own.
+const MENUS = ['src/world/classifieds.css'];
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
 describe('the barn\'s fonts', () => {
@@ -34,6 +36,7 @@ describe('the barn\'s fonts', () => {
       for (const f of families) expect(f, p).toMatch(/var\(--font-(board|label)\)/);
     }
     expect(read('src/style.css')).not.toMatch(/Comic Sans/);
+    for (const p of MENUS) expect(read(p), p).not.toMatch(/font-family/);
   });
   it('are set on the page once, as variables', () => {
     const set = {};

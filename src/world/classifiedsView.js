@@ -211,13 +211,13 @@ export class ClassifiedsView {
       const row = Object.assign(document.createElement('div'), { className: why ? 'cl-ad cl-no' : 'cl-ad' });
       row.append(
         Object.assign(document.createElement('div'), { textContent: `${i + 1}. ${ad.text}` }),
-        Object.assign(document.createElement('div'), { className: 'cl-hint', textContent: why ?? 'Press the number to buy it. It turns up tomorrow.' }),
+        ...(why ? [Object.assign(document.createElement('div'), { className: 'cl-hint', textContent: why })] : []),
       );
       return row;
     });
     const bought = m.bought.length ? `On the way or bought: ${m.bought.length}` : '';
     this.bodyEl.replaceChildren(...(rows.length ? rows : [Object.assign(document.createElement('div'), { textContent: 'Nothing for sale today.' })]));
-    this.keysEl.textContent = `${bought}${bought ? '   ·   ' : ''}→ to sell one of yours   ·   B to step back`;
+    this.keysEl.textContent = `${bought}${bought ? '   ·   ' : ''}A number to buy it: it turns up tomorrow   ·   → to sell one of yours   ·   B to step back`;
   }
 
   /** The page for selling: each vehicle on the farm that a buyer would take, with the offer and what pulled it down. */
@@ -232,12 +232,12 @@ export class ClassifiedsView {
         Object.assign(document.createElement('div'), { textContent: `${i + 1}. ${name}: £${item.offer.price.toLocaleString('en-GB')}${notes}` }),
         Object.assign(document.createElement('div'), {
           className: 'cl-hint',
-          textContent: item.why ?? (armed ? `Press ${i + 1} again to sell it. A buyer collects it in the morning.` : 'Press the number to sell it.'),
+          textContent: item.why ?? (armed ? `Press ${i + 1} again to sell it. A buyer collects it in the morning.` : ''),
         }),
       );
       return row;
     });
     this.bodyEl.replaceChildren(...(rows.length ? rows : [Object.assign(document.createElement('div'), { textContent: 'Nothing here a buyer would take.' })]));
-    this.keysEl.textContent = '← the ads for sale   ·   B to step back';
+    this.keysEl.textContent = 'A number to sell it   ·   ← the ads for sale   ·   B to step back';
   }
 }

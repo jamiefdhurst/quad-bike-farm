@@ -154,13 +154,18 @@ export function makeAd(random, specId, spec, n, P = DEFAULT_MARKET_PARAMS) {
   const wear = Math.round((0.15 + 0.6 * lean) * 100) / 100; // how worn the body looks
   const rate = 1 + (random() * 2 - 1) * P.priceSpread;
   const price = Math.max(10, Math.round((sale.price * rate * (1 - P.wearDiscount * wear)) / 10) * 10);
-  return { id: `ad${n}-${specId}`, specId, colour, hours, miles, wear, bodyWear: wear, price, text: adText(specId, colour, hours, wear, price) };
+  return { id: `ad${n}-${specId}`, specId, colour, hours, miles, wear, bodyWear: wear, price, text: adText(specId, colour, hours, wear, price, hHi > 0 ? null : miles) };
 }
 
-/** How the ad reads on the board: what it is, how it has been looked after, and the price. */
-export function adText(specId, colour, hours, wear, price) {
+/**
+ * How the ad reads on the board: what it is, how it has been looked after, its reading and the price. `miles` is given for a road vehicle (the Tor, the
+ * Crag), whose dash counts miles and no hours; a quad, a tractor or a mower is sold on its hours.
+ */
+export function adText(specId, colour, hours, wear, price, miles = null) {
   const state = wear < 0.3 ? 'Good order' : wear < 0.55 ? 'Some wear' : 'Well used';
-  return `${colourName(colour)} ${fullName(specId)}. ${state}, ${hours.toLocaleString('en-GB')} hrs. £${price.toLocaleString('en-GB')} ono`;
+  const name = colourName(colour);
+  const reading = miles === null ? `${hours.toLocaleString('en-GB')} hrs` : `${miles.toLocaleString('en-GB')} miles`;
+  return `${name[0].toUpperCase()}${name.slice(1)} ${fullName(specId)}. ${state}, ${reading}. £${price.toLocaleString('en-GB')} ono`;
 }
 
 /** The spec a bought vehicle has: the model's own with the colour and readings it was sold with. Same id, so everything that knows the model still does. */

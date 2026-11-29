@@ -23,16 +23,9 @@ describe('the records table', () => {
 });
 
 describe('the tyre rack tags', () => {
-  it('say the size and no number', () => {
-    for (const n of [1, 2, 5]) {
-      const t = tagText('QUAD', n);
-      expect(t.label).toBe('QUAD');
-      expect(`${t.label}${t.none}`).not.toMatch(/\d/);
-    }
-  });
-
-  it('say NONE for an empty bay', () => {
-    expect(tagText('CAR', 0).none).toBe('NONE');
+  it('say the size and nothing else: no number, and no NONE on an empty bay', () => {
+    expect(tagText('QUAD')).toEqual({ label: 'QUAD' });
+    for (const b of BAYS) expect(Object.values(tagText(b.label)).join(' '), b.label).not.toMatch(/\d|NONE/);
   });
 });
 
@@ -62,14 +55,13 @@ describe('the cork boards', () => {
 describe('the tyre rack tags (#939)', () => {
   // A deliberately wide stand-in for bold sans capitals (0.75 em a letter; Arial bold capitals average about 0.7), so the check holds on a wider font.
   const measure = (t, px) => t.length * px * 0.75;
-  it('keeps every label clear of NONE, with the longest ones shrunk to fit', () => {
+  it('centres every label inside the card\'s margins, the longest shrunk to fit', () => {
     for (const b of BAYS) {
       const l = tagLayout(measure, b.label);
-      expect(l.labelX + l.labelW + 8, b.label).toBeLessThanOrEqual(l.noneX - l.noneW);
+      expect(l.labelX, b.label).toBe(128); // the middle of the 256 px card
+      expect(l.left, b.label).toBeGreaterThanOrEqual(14);
       expect(l.labelPx, b.label).toBeGreaterThanOrEqual(14);
     }
-    const widest = BAYS.reduce((a, b) => (b.label.length > a.label.length ? b : a));
-    expect(tagLayout(measure, widest.label).labelPx).toBeLessThan(26);
     expect(tagLayout(measure, 'CAR').labelPx).toBe(26);
   });
 });
