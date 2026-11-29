@@ -9,7 +9,7 @@ import { AMY_STREAM_LINES, JESS_STREAM_LINES } from '../src/npc/streamLines.js';
 describe('what she says about the water', () => {
   const pond = { name: "Far Field's pond" };
 
-  it('says the pond is frozen when you come by one, and the stream lines wait while you are there', () => {
+  it('says the pond is frozen when you come by one, and the stream lines are not said while you are there', () => {
     expect(waterRemark(null, pond)).toBe('pondFrozen');
     expect(waterRemark('up', pond)).toBe('pondFrozen');
     expect(waterRemark('down', pond)).toBe('pondFrozen');

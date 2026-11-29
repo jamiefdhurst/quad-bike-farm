@@ -7076,7 +7076,7 @@ export class Game {
     const w = this.weather;
     this.weatherHost.updateSnowCoat(dt);
     // The stream came up or went back down, or you have come by a pond frozen over (waterRemarks.js, #248): whoever is stood about near you
-    // says so. At a frozen pond the stream's lines wait.
+    // says so. At a frozen pond the stream's lines aren't said.
     const remark = waterRemark(this.world.streamEvent, this.world.pondIce?.frozenNear(this.camera.position.x, this.camera.position.z, POND_REMARK_REACH) ?? null);
     if (remark) {
       const near = this.companions.filter((c) => c.availability().canRemark && c.root.position.distanceTo(this.camera.position) < 40);

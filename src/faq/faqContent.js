@@ -892,8 +892,8 @@ export const FAQ_SECTIONS = [
         q: 'Do the ponds and the river freeze too?',
         a: `The ponds do. On a freezing day the Wet Meadow's pond, the wood's, the pit's and the small one in Far Field ice over, grey-white with
           darker clear patches, cracks, bubbles and the odd leaf caught in it, and the reeds round them go white. The ice stops short of the bank,
-          where a strip of open water and slush stays. On the ice a quad slides like it does on a frozen puddle and stays dry, but it is no
-          stronger: a wheel cracks it and then breaks through, and that hole is ordinary water, deep enough to drown the engine and soak the
+          where a strip of open water and slush stays. On the ice a quad slides like it does on a frozen puddle and stays dry, but it won't
+          hold for long either: a wheel cracks it and then breaks through, and that hole is ordinary water, deep enough to drown the engine and soak the
           brakes if you go in fast. The rest of the pond stays frozen.
 
           The river and the stream never freeze across: they run. In a hard frost, a few degrees below freezing, a white shelf of ice grows out

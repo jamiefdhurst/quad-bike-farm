@@ -1,5 +1,5 @@
 // Which line a girl stood about near you says about the water (#248), pure. A pond frozen over near you comes first, and while you're at one the
-// stream's lines wait: "go through it, go on" is for open water, never for splashing through a frozen pond.
+// stream's lines aren't said: "go through it, go on" is for open water, never for splashing through a frozen pond.
 
 /**
  * @param {'up'|'down'|null} streamEvent  the stream came up or went back down this frame (world.streamEvent)
