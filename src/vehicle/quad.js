@@ -641,7 +641,9 @@ export class Quad {
       // A bodged light bar's toggle is on 9 as well: it is the same kind of lamp, and a quad with both switches both.
       const spot = this.spotlamps.fitted ? this.spotlamps.toggle() : null;
       const bar = this.bodges.toggleBar();
-      if (spot !== null) this.say(spot ? 'Spotlamps on' : 'Spotlamps off');
+      const onOff = (v) => (v ? 'on' : 'off');
+      if (spot !== null && bar !== null) this.say(spot === bar ? `Spotlamps and light bar ${onOff(spot)}` : `Spotlamps ${onOff(spot)}, light bar ${onOff(bar)}`);
+      else if (spot !== null) this.say(spot ? 'Spotlamps on' : 'Spotlamps off');
       else if (bar !== null) this.say(bar ? 'Light bar switched on' : 'Light bar switched off');
     }
     if (this.radio && this.input) this.radioKey(input, dt);
