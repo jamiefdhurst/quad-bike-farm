@@ -295,4 +295,26 @@ export function bodges(g, say) {
   return [`you are by the ${u.label}, the bodged quad: start it to hear the loud exhaust, ride with the bars straight to feel the odd tyre pull, and with the key off press 9 for the light bar`];
 }
 
-export const SETUPS = { farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, hotrev, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };
+/** The tipping trailer backed up to the log stack, its tub full of logs, and you beside it to tip them out with T (#342). Not lines alone,
+ * as where the stack is depends on the farm. */
+export function woodTrailer(g, say) {
+  const site = g.world.layout.logYard?.stack;
+  const t = g.tipTrailer;
+  if (!site || !g.logStack) return ['this farm has no log stack, so there is nowhere to tip the wood'];
+  if (t.hitched) return ['the tipping trailer is hitched to something: unhitch it, then run the scene again'];
+  if (t.bed.tip > 0.02 || t.slots.tub.girl || !g.muck.empty) return ['the tub is up, has someone in it or has muck in it: empty it, then run the scene again'];
+  // Its back to the stack's front (the stack lies along its own x, the hedge behind it), so what is tipped lands at the stack's foot.
+  const c = Math.cos(site.yaw);
+  const n = Math.sin(site.yaw);
+  t.place(site.x + n * 3.6, site.z + c * 3.6, site.yaw);
+  const loaded = g.woodOnTrailers.debugFill(t);
+  const side = { x: site.x + n * 3.4 + c * 2.2, z: site.z + c * 3.4 - n * 2.2 };
+  const heading = ((Math.atan2(t.model.position.x - side.x, t.model.position.z - side.z) * 180) / Math.PI + 360) % 360;
+  say(`tp me ${side.x.toFixed(1)} ${side.z.toFixed(1)} ${Math.round(heading)}`);
+  return [
+    `the tipping trailer is backed up to the log stack with ${loaded} logs in its tub: press T beside it to tip them out at the stack's foot`,
+    'look at a log in the tub and press E to take one out by hand, or with one in your hands, E at the tub to put it back',
+  ];
+}
+
+export const SETUPS = { farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };

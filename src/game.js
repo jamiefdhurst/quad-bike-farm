@@ -118,7 +118,8 @@ import { UtvMount } from './vehicle/utvMount.js';
 import { BENCH_SEATS, benchDismountSpots, pickBenchSeat } from './vehicle/benchSeat.js';
 import { UtvBed, UTV_BED_PARAM_RANGES } from './vehicle/utvBed.js';
 import { TipTrailer, canTow, TIP_TRAILER_PARAM_RANGES } from './vehicle/tipTrailer.js';
-import { DEFAULT_TOW_PARAMS, TOW_PARAM_RANGES, towLoad, towEffect } from './vehicle/towing.js';
+import { DEFAULT_TOW_PARAMS, TOW_PARAM_RANGES, towEffect, tipTrailerKg, baleTrailerKg } from './vehicle/towing.js';
+import { DEFAULT_WOOD_LOAD_PARAMS, WOOD_LOAD_PARAM_RANGES } from './items/woodLoad.js';
 import { DEFAULT_MIRROR_PARAMS, MIRROR_PARAM_RANGES, MirrorView, insideFootprint, lookingForward, mirrorTurn } from './vehicle/mirrorView.js';
 import { TrailerRide, TRAILER_RIDE_PARAM_RANGES } from './npc/trailerRide.js';
 import { poseUtvBed, BED_CARGO_SPOTS, BED_CARGO_YAWS, BED_CARGO_YAW } from './vehicle/utvModel.js';
@@ -1063,10 +1064,12 @@ export class Game {
     this.tipTrailer.place(tt.x, tt.z, tt.yaw);
     this.tipRide = new TrailerRide(undefined, createRandom(this.seed ^ 0x71b7));
     this.towParams = { ...DEFAULT_TOW_PARAMS };
+    this.woodLoadParams = { ...DEFAULT_WOOD_LOAD_PARAMS }; // rounds and logs on the trailers: how many fit and what they weigh (items/woodLoad.js)
     this.tipPuller = null; // the Quad whose drive and brakes the trailer is taking from
     registerTuning('Tipping trailer', this.tipTrailer.p, TIP_TRAILER_PARAM_RANGES);
     registerTuning('Trailer tub', this.tipTrailer.bed.p, UTV_BED_PARAM_RANGES);
     registerTuning('Trailer riders', this.tipRide.p, TRAILER_RIDE_PARAM_RANGES);
+    registerTuning('Wood on a trailer', this.woodLoadParams, WOOD_LOAD_PARAM_RANGES);
     registerTuning('Towing', this.towParams, TOW_PARAM_RANGES);
     this.mirrorParams = { ...DEFAULT_MIRROR_PARAMS };
     this.mirrorViews = new Map(); // unit -> its MirrorView, made the first time you drive it
@@ -2518,10 +2521,11 @@ export class Game {
     t.update(dt, this.loadCtx);
     this.handleLoadEvents(t.events);
     this.noteFolded(t, ridden);
-    // A quad on the back is weight for the tractor (the empty trailer takes nothing, as before).
+    // A quad or wood on the back is weight for the tractor (the empty trailer takes nothing, as before).
     const puller = this.tractorUnit?.quad;
-    if (puller && t.hitched && t.loaded) {
-      Object.assign(puller.tow, towEffect(t.loaded.params.mass ?? 290, true, this.towParams));
+    const kg = baleTrailerKg(t, this.woodLoadParams);
+    if (puller && t.hitched && kg > 0) {
+      Object.assign(puller.tow, towEffect(kg, true, this.towParams));
       this.hayWeighs = true;
     } else if (puller && this.hayWeighs) {
       if (!this.tipTrailer.hitched || this.tipTrailer.puller !== puller) Object.assign(puller.tow, { driveFactor: 1, brakeFactor: 1 });
@@ -2657,6 +2661,7 @@ export class Game {
   debugLoad(unit) {
     const t = this.trailer;
     if (t.load) return 'The trailer already has a quad on it';
+    if (t.wood.count) return 'Take the wood off the bed first';
     const why = this.loadBlock(unit);
     if (why) return why;
     t.rampWant = true;
@@ -3833,7 +3838,7 @@ export class Game {
     // What it takes from the quad (or tractor) in front of it.
     if (this.tipPuller && this.tipPuller !== t.puller) Object.assign(this.tipPuller.tow, { driveFactor: 1, brakeFactor: 1 });
     this.tipPuller = t.puller;
-    if (t.puller) Object.assign(t.puller.tow, towEffect(towLoad(t.girlCount, t.cargo.length + this.muck.load * this.muckParams.towWeight, this.towParams), !!t.puller.tractor || !!t.puller.landRover, this.towParams));
+    if (t.puller) Object.assign(t.puller.tow, towEffect(tipTrailerKg(t, this.muck.load * this.muckParams.towWeight, this.towParams, this.woodLoadParams), !!t.puller.tractor || !!t.puller.landRover, this.towParams));
 
     const riding = !!ridden && t.hitched && ridden.quad === t.puller;
     // T tips the tub, from the seat of whatever pulls it or standing by it.
@@ -12392,7 +12397,7 @@ export class Game {
       const b = this.power.heldBattery();
       this.hud.setStatus(b.unitId === BOOSTER_ID ? `Booster pack  ${Math.round(b.engine.battery * 100)}%\nHold E on a switched-off vehicle to boost its battery, at the bench charger to charge it\nG to put it down` : `${b.name}\nE on its vehicle to fit it, at the bench charger to charge it\nG to put it down`);
     } else if (this.heldWood) {
-      this.hud.setStatus(this.heldWood.kind === 'round' ? 'Round\nE at the log splitter on the tractor to put it on the beam\nG to put it down' : `Log\nE at the stack to add it (${this.logStack.count} of ${this.splitterParams.capacity})\nG to put it down`);
+      this.hud.setStatus(this.heldWood.kind === 'round' ? 'Round\nE at the log splitter on the tractor to put it on the beam, or at a trailer to load it\nG to put it down' : `Log\nE at the stack to add it (${this.logStack.count} of ${this.splitterParams.capacity}), or at a trailer to load it\nG to put it down`);
     } else if (this.heldBrushwood) {
       this.hud.setStatus(`Brushwood\nE at the ring of stones to put it on the pile (${this.bonfire.piled} of ${this.bonfireParams.heapsNeeded})\nG to put it down`);
     } else if (this.coolantBottle.held) {

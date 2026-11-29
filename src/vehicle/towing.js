@@ -2,6 +2,8 @@
 // The trailer isn't a physics body (vehicle/trailer.js), so its weight is faked cheaply: it takes a share of the puller's drive and
 // of its brakes, the more so the more is in it. The tractor barely notices.
 
+import { DEFAULT_WOOD_LOAD_PARAMS, woodKg } from '../items/woodLoad.js';
+
 export const DEFAULT_TOW_PARAMS = {
   emptyKg: 90, // the tub and its wheels
   girlKg: 55, // a girl riding in it
@@ -37,4 +39,14 @@ export function towEffect(kg, heavy, p = DEFAULT_TOW_PARAMS) {
     driveFactor: Math.max(p.minDrive, 1 - kg * p.driveLoss * felt),
     brakeFactor: Math.max(p.minBrake, 1 - kg * p.brakeLoss * felt),
   };
+}
+
+/** Kilograms behind the tipping trailer's puller: the trailer, a girl in it, the cans in the tub, the muck (`muckThings`, counted as things) and any wood. */
+export function tipTrailerKg(t, muckThings = 0, p = DEFAULT_TOW_PARAMS, wood = DEFAULT_WOOD_LOAD_PARAMS) {
+  return towLoad(t.girlCount, t.cargo.length + muckThings, p) + woodKg(t.wood.count, wood);
+}
+
+/** Kilograms the bale trailer puts on the tractor: a quad on its bed and any wood. Empty it takes nothing (0). */
+export function baleTrailerKg(t, wood = DEFAULT_WOOD_LOAD_PARAMS) {
+  return (t.loaded ? (t.loaded.params.mass ?? 290) : 0) + woodKg(t.wood.count, wood);
 }

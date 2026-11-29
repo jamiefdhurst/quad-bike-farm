@@ -3,6 +3,7 @@ import { SPLITTER } from '../vehicle/tractorModel.js';
 import { STACK_SHAPE, stackSlot } from './logSplitter.js';
 import { barkTexture, logEndTexture, woodTexture } from '../world/neighbourTextures.js';
 import { createRandom } from '../core/random.js';
+import { ROUND, LOG } from './woodLoad.js';
 
 // The rounds, the split logs and the stack they go in (items/logSplitter.js is the logic). A round is a short length of trunk lying where the
 // piles are; carry one at a time like the brushwood, put it on the splitter's beam, and the logs it makes lie on the ground to be carried to
@@ -26,8 +27,7 @@ function materials() {
   return made;
 }
 
-export const ROUND = { radius: 0.15, height: 0.3 };
-export const LOG = { radius: 0.15, length: STACK_SHAPE.logLength };
+export { ROUND, LOG }; // the sizes live with the trailer layout (items/woodLoad.js), which is pure
 const BEARER = 0.08; // m: the bearers the stack's lowest logs lie on
 
 /** A round: a short bit of trunk, bark all round and a pale cut face at each end with a ring or two. */
@@ -80,7 +80,7 @@ export class WoodPiece {
     this.gnarled = gnarled;
     this.model = kind === 'round' ? buildRound(random) : buildLog();
     this.home = { x, z, yaw };
-    this.state = 'hidden'; // 'ground' | 'held' | 'beam' | 'hidden'
+    this.state = 'hidden'; // 'ground' | 'held' | 'beam' | 'trailer' | 'tipping' | 'hidden'
     const w = kind === 'round' ? ROUND.radius * 2.4 : LOG.length * 1.4;
     this.proxy = new THREE.Mesh(new THREE.BoxGeometry(w, 0.45, w), new THREE.MeshBasicMaterial({ visible: false }));
     this.model.add(this.proxy);
@@ -93,6 +93,11 @@ export class WoodPiece {
 
   get onGround() {
     return this.state === 'ground';
+  }
+
+  /** Lying in the tipping trailer's tub or on the bale trailer's bed, riding with it. */
+  get onTrailer() {
+    return this.state === 'trailer';
   }
 
   /** Lies on the ground at `position` ({ x, z }). A round stands on its end, a log lies on its curved side. */
@@ -119,6 +124,20 @@ export class WoodPiece {
     tractorModel.add(this.model);
     this.model.position.set(0, SPLITTER.roundY, SPLITTER.roundZ);
     this.model.rotation.set(0, 0, 0);
+  }
+
+  /** On a trailer (items/woodLoad.js): a child of the part it rides on (`anchor`, the tub or the bale trailer's body) at `spot` in its frame. */
+  putOnTrailer(anchor, spot) {
+    this.state = 'trailer';
+    anchor.add(this.model);
+    this.model.position.set(spot.x, spot.y, spot.z);
+    this.model.rotation.set(0, spot.yaw, 0);
+    this.proxy.position.y = 0.1;
+  }
+
+  /** In the air, tipped out of the tub: nobody can pick it up until it lands (vehicle/tipTrailer.js puts it down). */
+  tipping() {
+    this.state = 'tipping';
   }
 
   /** Gone from the hand and the ground (stacked, split, or not dealt yet). */

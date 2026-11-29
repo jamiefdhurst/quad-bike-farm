@@ -348,7 +348,7 @@ export class FieldWorkHost {
     const m = t.model.position;
     const near = hay.nearest(m.x, m.z, hay.p.trailerReach);
     return {
-      ready: hay.canLoad(hay.freeSlot(this.hayCapacity) >= 0 ? 1 : 0) && !!near,
+      ready: hay.canLoad(this.haySlot() >= 0 ? 1 : 0) && !!near,
       at: near,
       girls: g.companions.map((c) => ({
         id: c.character.id,
@@ -373,7 +373,7 @@ export class FieldWorkHost {
     };
     const at = c.root.position;
     const bale = hay.nearest(at.x, at.z);
-    const slotIndex = hay.freeSlot(this.hayCapacity);
+    const slotIndex = this.haySlot();
     if (!bale || slotIndex < 0 || !hay.canLoad(1)) return loading.finished(e.girl, 0);
     hay.claim(bale.id, e.girl, slotIndex);
     c.hold('hay', 'carrying a bale to the trailer');
@@ -432,11 +432,17 @@ export class FieldWorkHost {
     done();
   }
 
+  /** The next free bale slot on the bale trailer, or -1 when it is full or has wood on its bed (#342). */
+  haySlot() {
+    return this.g.trailer.wood.count ? -1 : this.g.hay.freeSlot(this.hayCapacity);
+  }
+
   hayBalePrompt() {
     const g = this.g;
     const m = g.trailer.model.position;
     const p = g.player.position;
     if (Math.hypot(p.x - m.x, p.z - m.z) > this.hayParams.playerReach) return { text: 'Hay bale   ·   bring the trailer closer to heave it on' };
+    if (g.trailer.wood.count) return { text: 'There is wood on the trailer' };
     if (g.hay.freeSlot(this.hayCapacity) < 0) return { text: 'The trailer is full' };
     return 'Heave the bale onto the trailer';
   }
@@ -448,7 +454,7 @@ export class FieldWorkHost {
     const p = g.player.position;
     const m = g.trailer.model.position;
     if (Math.hypot(p.x - m.x, p.z - m.z) > this.hayParams.playerReach) return;
-    const slotIndex = hay.freeSlot(this.hayCapacity);
+    const slotIndex = this.haySlot();
     const bale = hay.nearest(p.x, p.z, 4);
     if (slotIndex < 0 || !bale) return;
     hay.claim(bale.id, 'you', slotIndex);

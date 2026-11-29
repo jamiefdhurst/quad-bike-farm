@@ -2750,8 +2750,17 @@ export const FAQ_SECTIONS = [
           or a trailer on the drawbar). Rounds of trunk lie in two piles in the Wet Meadow by the wood's gate: pick one up with <kbd>E</kbd>, look at the splitter's beam and press
           <kbd>E</kbd> to put it on. Then start the tractor, put its parking brake on (or leave it in neutral), and hold <kbd>E</kbd> at the beam: the ram pushes the round onto the
           wedge, the pump whines and the engine note rises and sags as it works. Let go and the ram comes back. When the round gives way its logs fall either side of the tractor's back. Carry them
-          one at a time to the stack against the hedge and press <kbd>E</kbd> there. <kbd>G</kbd> puts what you are holding down.`,
+          one at a time to the stack against the hedge and press <kbd>E</kbd> there, or put them on a trailer and drive them over. <kbd>G</kbd> puts what you are holding down.`,
         tip: 'Fit the log splitter at the back of the tractor, then hold E at the beam with the engine running and the brake on.',
+      },
+      {
+        q: 'Can I carry rounds and logs on a trailer?',
+        a: `Yes, on the tipping trailer or the bale trailer, so you carry each one a few steps rather than all the way. With a round or a log in your hands, look at the tipping
+          trailer's tub or the bale trailer's bed and press <kbd>E</kbd> to lay it on; the prompt counts them as they go on. They ride with the trailer, and a load drags on whatever
+          is pulling it, as muck does. At the log stack, back the tipping trailer up and press <kbd>T</kbd>: the tub tips and the lot slides out in a heap at the stack's foot, to be
+          stacked by hand. Off the bale trailer, which does not tip, you take them off one at a time with <kbd>E</kbd>. The tub holds 9 and the bed 20. Wood will not go in a tub that is up,
+          that has muck in it or a friend sitting in it, or on the bale trailer with a quad or hay bales on it or its ramps down (and no bales go on over wood), and the ramps will not come down until the wood is off.`,
+        tip: 'Rounds and logs go on the tipping trailer with E; press T at the log stack to tip them off.',
       },
       {
         q: 'Why will the log splitter not work?',

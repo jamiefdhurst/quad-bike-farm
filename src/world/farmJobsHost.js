@@ -37,7 +37,7 @@ export class FarmJobsHost {
   canForkMuck() {
     const g = this.g;
     const m = g.tipTrailer.motion;
-    return !g.heldLoad() && g.muck.canFork(g.world.layout.muckHeap, m.x, m.z, g.tipTrailer.bed.tip) && !g.player.isRiding;
+    return !g.heldLoad() && !g.tipTrailer.wood.count && g.muck.canFork(g.world.layout.muckHeap, m.x, m.z, g.tipTrailer.bed.tip) && !g.player.isRiding;
   }
 
   /** Holding E at the trailer by the heap: fork muck in, the girls remark as the job starts and as the tub fills. */

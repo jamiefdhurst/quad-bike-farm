@@ -5,6 +5,7 @@ import { UtvBed, DEFAULT_UTV_BED_PARAMS } from './utvBed.js';
 import { TRACTOR_GROUND_OFFSET } from './tractorModel.js';
 import { GROUND_OFFSET } from './quad.js';
 import { TrailerObstacle, TIP_TRAILER_FOOTPRINT } from './trailerObstacle.js';
+import { WoodLoad, WOOD_FLOORS } from '../items/woodLoad.js';
 import { buildTipTrailerModel, poseTipTrailer, TIP_TRAILER_SPEC, TIP_STAND, CARGO_SPOTS, CARGO_YAWS, CARGO_YAW } from './tipTrailerModel.js';
 
 export const DEFAULT_TIP_TRAILER_PARAMS = {
@@ -71,6 +72,7 @@ export class TipTrailer {
     this.proxy.position.set(0, TIP_TRAILER_SPEC.floorY + 0.25, -0.15);
     this.model.add(this.proxy);
     this.flying = []; // things tipped out: { item, from, to, yaw, t }
+    this.wood = new WoodLoad(WOOD_FLOORS.tub); // rounds and logs lying in the tub (items/woodLoad.js), children of the tub so they tip with it
   }
 
   ground = (x, z) => this.world.heightAt(x, z);
@@ -132,7 +134,7 @@ export class TipTrailer {
   }
 
   freeSlot() {
-    return this.slots.tub.girl || this.bed.tip > 0.02 ? null : this.slots.tub;
+    return this.slots.tub.girl || this.bed.tip > 0.02 || this.wood.count ? null : this.slots.tub; // she won't sit on the logs
   }
 
   /** How many girls are in it or on their way. */
@@ -183,14 +185,32 @@ export class TipTrailer {
     return note;
   }
 
-  /** The tub is high enough that what's in it slides out. */
+  /** Lays a round or a log in the tub (items/woodPieces.js), on the pile at the back of it. Returns false if the tub is up. */
+  loadWood(piece) {
+    if (this.bed.tip > 0.02) return false;
+    this.wood.add(piece);
+    for (const [w, spot] of this.wood.spots()) w.putOnTrailer(this.tub, spot);
+    return true;
+  }
+
+  /** Takes a round or a log out of the tub's books before it's picked up; what lay on it settles. */
+  releaseWood(piece) {
+    if (!this.wood.remove(piece)) return false;
+    for (const [w, spot] of this.wood.spots()) w.putOnTrailer(this.tub, spot);
+    return true;
+  }
+
+  /** The tub is high enough that what's in it slides out: the cans and the toolbox, and the wood in a heap behind. */
   tipOut() {
     const yaw = this.model.rotation.y;
     const back = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
     const side = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
-    for (const item of this.cargo) {
+    const wood = this.wood.pieces;
+    this.wood.clear();
+    for (const item of [...this.cargo, ...wood]) {
       const from = item.model.getWorldPosition(new THREE.Vector3());
-      this.release(item);
+      if (item.tipping) item.tipping();
+      else this.release(item);
       this.scene.attach(item.model);
       const to = from.clone().addScaledVector(back, 1.5 + Math.random() * 0.5).addScaledVector(side, (Math.random() - 0.5) * 0.8);
       to.y = this.ground(to.x, to.z);
@@ -214,7 +234,7 @@ export class TipTrailer {
     this.coat.update(dt, this.signedSpeed, this.world, this.coatAt);
     this.bed.update(dt, { speed: m.speed, gateDown: false });
     poseTipTrailer(this.model, this.bed);
-    if (this.bed.sliding && this.cargo.length) this.tipOut();
+    if (this.bed.sliding && (this.cargo.length || this.wood.count)) this.tipOut();
     for (const f of this.flying) {
       f.t += dt / this.p.tipOutSeconds;
       const k = Math.min(1, smooth(f.t));

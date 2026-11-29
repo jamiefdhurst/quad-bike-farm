@@ -10,6 +10,7 @@ import { towEffect, towLoad } from '../vehicle/towing.js';
 import { TRACTOR_GROUND_OFFSET, SPLITTER, poseLogSplitter } from '../vehicle/tractorModel.js';
 import { DEFAULT_SPLITTER_PARAMS, SPLITTER_PARAM_RANGES, LogSplitter, LogStack, splitterPowered } from './logSplitter.js';
 import { WoodPiece, StackView } from './woodPieces.js';
+import { WoodOnTrailers } from './woodOnTrailers.js';
 import { DEFAULT_SPIKE_PARAMS, SPIKE_PARAM_RANGES, keepOutside } from './baleSpike.js';
 import { BaleSpikeRig } from './baleSpikeRig.js';
 import { underRoof } from '../world/barn.js';
@@ -126,12 +127,14 @@ export class TractorWorkHost {
     for (const w of g.woodPieces) {
       g.interaction.add({
         target: w.proxy,
-        isAvailable: () => w.onGround && !g.handsFull && onFoot(),
+        isAvailable: () => (w.onGround || w.onTrailer) && !g.handsFull && onFoot(),
         prompt: () => (w.kind === 'round' ? 'Pick up the round' : 'Pick up the log'),
         feedback: 'pickUp',
-        interact: () => w.pickUp(g.camera),
+        interact: () => g.woodOnTrailers.pickUp(w),
       });
     }
+    g.woodOnTrailers = new WoodOnTrailers(g);
+    g.woodOnTrailers.setUp(onFoot);
     g.interaction.add({
       target: g.stackView.proxy,
       isAvailable: () => g.heldWood?.kind === 'log' && !g.logStack.full,
@@ -307,6 +310,9 @@ export class TractorWorkHost {
     this.splitterPiece = null;
     g.logStack.count = 0;
     g.stackView.set(0);
+    g.tipTrailer.wood.clear();
+    g.tipTrailer.flying = g.tipTrailer.flying.filter((f) => !g.woodPieces.includes(f.item)); // none lands again after the reset
+    g.trailer.wood.clear();
     for (const w of g.woodPieces) w.reset();
   }
 }
