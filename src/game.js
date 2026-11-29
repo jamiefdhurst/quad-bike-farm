@@ -7433,7 +7433,6 @@ export class Game {
     };
   }
 
-  /** Each frame: who's at the controls of each quad (you, or a girl's id), and the wear that lands on them. */
   /** A plastic held with cable ties (#144): Amy says what she thinks of it each time she comes up to the quad (npc/bodgeWatch.js). */
   updateBodges(dt) {
     for (const u of this.units) u.quad.syncPlastics?.(); // drawn on the model when they change, parked or not (a key compare; plasticMarks.js)
@@ -7442,6 +7441,7 @@ export class Game {
     for (const e of this.bodges.update(dt, girls, quads)) this.companions.find((c) => c.character.id === e.girl)?.voice.say('bodgeSeen');
   }
 
+  /** Each frame: who's at the controls of each quad (you, or a girl's id), and the wear that lands on them. */
   updateWearLedger(dt) {
     this.wearLedger ??= new WearLedger();
     this.leftRunning ??= new LeftRunning();
