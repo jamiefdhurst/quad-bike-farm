@@ -7,7 +7,7 @@ import { canFitBore, fitBore } from '../engine/bigBore.js';
 import { canRebuildTopEnd, readScoring, rebuildTopEnd } from '../engine/topEnd.js';
 import { tyrePart } from '../vehicle/tyres.js';
 import { SHED_JOBS, finishShedJob } from './shedJobs.js';
-import { PLASTIC_WORDS } from '../vehicle/faults.js';
+import { PLASTIC_WORDS, hasBoot, hasCarb } from '../vehicle/faults.js';
 
 export const DEFAULT_BENCH_PARAMS = {
   holdScale: 1, // multiplier on how long every hold takes, so the whole bench can be quicker or slower
@@ -862,9 +862,9 @@ export function jobAvailable(kind, engine, P = DEFAULT_BENCH_PARAMS, chain = fal
   if (kind === 'chain') return !!chain;
   if (kind === 'valves') return !!valves; // every four-stroke has them
   if (kind === 'clutch') return !!clutch; // only a manual quad has a clutch plate
-  if (kind === 'boot') return !engine.params.compressionIgnition && !engine.params.injected; // a diesel or an injected engine has no carb to hang a boot on
+  if (kind === 'boot') return hasBoot(engine.params); // a carb or a throttle body has one; a diesel has none (#258)
   if (kind === 'exhaustJoint') return true; // every engine has an exhaust manifold
-  if (kind === 'carb') return !engine.params.compressionIgnition && !engine.params.injected; // nor a carb to strip
+  if (kind === 'carb') return hasCarb(engine.params); // a diesel or an injected engine has no carb to strip
   if (kind === 'plug') return !engine.params.compressionIgnition; // a diesel has glow plugs, not a plug to gap and clean
   if (kind === 'chargeOn') return !engine.batteryOut && !engine.params.noStarter; // a cord-only quad has no battery to take out
   if (kind === 'chargeOff') return !!engine.batteryOut;
