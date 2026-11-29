@@ -7,6 +7,7 @@ import { CarbIcing } from '../src/vehicle/carbIcing.js';
 import { FrozenCable } from '../src/vehicle/frozenCable.js';
 import { Spotlamps } from '../src/vehicle/spotlamps.js';
 import { Snorkel } from '../src/vehicle/snorkel.js';
+import { SnowBlade } from '../src/vehicle/snowBlade.js';
 import { Faults } from '../src/vehicle/faults.js';
 import { FuelSystem, DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.js';
 
@@ -72,6 +73,16 @@ describe('vehicle debug helpers', () => {
     expect(u.quad.startTrouble).toBe(0); // a hard start is a problem the girls keep a quad alive for
   });
 
+  it('lists a snow blade\'s sloppy pin as a problem, and putting it right tightens it but leaves the blade on (#141)', () => {
+    const u = unitWith();
+    u.quad.snowBlade = new SnowBlade(true);
+    u.quad.snowBlade.fit(true);
+    expect(problemSummary(u)).toContain('snow blade pin sloppy');
+    fixEverything(u);
+    expect(u.quad.snowBlade.sloppy).toBe(false);
+    expect(u.quad.snowBlade.fitted).toBe(true);
+    expect(problemSummary(u)).toBe('nothing wrong');
+  });
   it('lists a leaking snorkel as a problem, and putting it right seals it but leaves it fitted', () => {
     const u = unitWith();
     u.quad.snorkel = new Snorkel(true);
