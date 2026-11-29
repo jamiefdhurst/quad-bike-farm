@@ -129,12 +129,18 @@ describe('the river and the stream', () => {
   it('never read as ice in the middle, however hard the frost and however wide the shelf is tuned', () => {
     const hard = new RiverIce(rivers, { ...DEFAULT_RIVER_ICE_PARAMS, shelf: 1 });
     hard.setAll(1);
+    // Along each river's real middle line every 0.25 m, wherever there is water: never ice, even where it runs at a slant across a stretch.
+    for (const r of rivers) {
+      for (let x = r.minX; x <= r.maxX; x += 0.25) {
+        const z = r.zAt(x);
+        if (r.waterAt(x, z) < 0.3) continue;
+        expect(hard.coverAt(x, z), `${r.name} at x ${x.toFixed(2)}`).toBe(0);
+      }
+    }
     let edged = 0;
     for (let i = 0; i < hard.puddles.length; i++) {
       const s = hard.puddles[i];
       if (s.half <= 0) continue;
-      const r = rivers[s.river];
-      expect(hard.coverAt(s.x, r.zAt(s.x)), `${r.name} at x ${s.x.toFixed(1)}`).toBe(0);
       // Halfway out to the bank is still open; close in to the bank is ice.
       expect(hard.coverAt(s.x, s.zc + s.side * s.half * (1 - RIVER_MIDDLE) * 0.9)).toBe(0);
       if (hard.coverAt(s.x, s.zc + s.side * s.half * 0.95) > 0.5) edged++;

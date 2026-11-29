@@ -16,7 +16,7 @@ const smoothstep = (a, b, x) => {
 };
 
 export const DEFAULT_POND_ICE_PARAMS = {
-  ...DEFAULT_PUDDLE_ICE_PARAMS,
+  ...DEFAULT_PUDDLE_ICE_PARAMS, // its gripSlip is not tuned here: a wheel on any ice grips as on a puddle's ("Puddle ice", IceSet)
   freezeSeconds: 150, // seconds to freeze over from open water to full thickness in a hard frost: a pond holds more than a puddle
   meltSeconds: 240, // seconds for full ice to melt a few degrees above freezing
   strength: 2600, // newtons a wheel can put on full-thickness pond ice for a second before it gives
@@ -31,7 +31,6 @@ export const POND_ICE_PARAM_RANGES = {
   freezeSeconds: [5, 600, 5],
   meltSeconds: [10, 900, 10],
   skin: [0.02, 0.6, 0.01],
-  gripSlip: [0.03, 0.4, 0.01],
   strength: [300, 8000, 50],
   speedWeight: [0, 0.5, 0.01],
   crackAt: [0.1, 0.9, 0.05],
@@ -41,7 +40,7 @@ export const POND_ICE_PARAM_RANGES = {
 };
 
 export const DEFAULT_RIVER_ICE_PARAMS = {
-  ...DEFAULT_PUDDLE_ICE_PARAMS,
+  ...DEFAULT_PUDDLE_ICE_PARAMS, // and the same grip as the puddles' ice
   freezeBelow: -2, // °C: running water only grows ice at its edges in a hard frost
   meltAbove: 0.5, // °C: above this it goes
   freezeSeconds: 120, // seconds to grow the full shelf in a hard frost
@@ -58,7 +57,6 @@ export const RIVER_ICE_PARAM_RANGES = {
   freezeSeconds: [5, 600, 5],
   meltSeconds: [10, 900, 10],
   skin: [0.02, 0.6, 0.01],
-  gripSlip: [0.03, 0.4, 0.01],
   strength: [100, 6000, 50],
   speedWeight: [0, 0.5, 0.01],
   crackAt: [0.1, 0.9, 0.05],
@@ -251,7 +249,7 @@ export class RiverIce extends PuddleIce {
     const k = Math.floor((x - r.minX) / this.params.seg);
     if (k < 0 || k >= l.count) return -1;
     const base = l.first + k * 2;
-    return z < this.puddles[base].zc ? base : base + 1;
+    return z < r.zAt(x) ? base : base + 1; // the river's middle here, not at the stretch's centre: it runs at a slant
   }
 
   /** How far across its side of the water a shelf of this thickness reaches, as a share of that side: never past the middle's edge. */
@@ -267,7 +265,7 @@ export class RiverIce extends PuddleIce {
       if (i < 0 || !this.isIce(i)) continue;
       const s = this.puddles[i];
       if (s.half <= 0) continue;
-      const across = Math.abs(z - s.zc) / s.half; // 0 in the middle, 1 at the bank
+      const across = Math.abs(z - this.rivers[n].zAt(x)) / s.half; // 0 in the middle (here, not at the stretch's centre), 1 at the bank
       if (across > 1.15) continue;
       const from = 1 - this.reach(i);
       c = Math.max(c, smoothstep(from, from + 0.06, across));
