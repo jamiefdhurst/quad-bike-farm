@@ -13,6 +13,7 @@ import { TyreSet, newTyres } from '../src/vehicle/tyres.js';
 import { AirFilter } from '../src/vehicle/airFilter.js';
 import { QuirkSet } from '../src/vehicle/quirks.js';
 import { MotWear } from '../src/farm/mot.js';
+import { setFault } from '../src/debug/vehicleDebug.js';
 
 // #258: a vehicle only gets the faults it has the part for, and each one it can get is put right somewhere on the farm.
 
@@ -34,7 +35,7 @@ function fixers(s, kind) {
   if (TOOLBOX[kind] && Workshop.prototype.repairShown.call({ unit, isDiesel: !!s.engine.compressionIgnition }, TOOLBOX[kind])) where.push('toolbox');
   if (BENCH[kind] && jobAvailable(BENCH[kind], engine, undefined, kinds.has('chain'), kinds.has('valves'), kinds.has('clutch'))) where.push('bench');
   const shedJob = SHED[kind];
-  if (shedJob && shedJobWhyNot(shedJob, { have: () => true, atPit: true, hasCarb: kinds.has('carb'), hasChain: kinds.has('chain'), hasSump: true }) === null) where.push('shed');
+  if (shedJob && shedJobWhyNot(shedJob, { have: () => true, atPit: true, hasCarb: kinds.has('carb'), hasTap: kinds.has('tapClog'), hasChain: kinds.has('chain'), hasSump: true }) === null) where.push('shed');
   return where;
 }
 
@@ -138,5 +139,19 @@ describe('faults only in parts a vehicle has (#258)', () => {
     const cvt = unit('bruin');
     restoreVehicle(cvt, saved);
     expect(cvt.quad.faults.has('belt')).toBe(true);
+  });
+
+  it('lets the panel and console set only a fault the vehicle can have, so no hidden level takes drive', () => {
+    const f = new Faults();
+    f.kinds = kindsOf('farm300');
+    setFault(f, 'belt', 0.8);
+    expect([f.has('belt'), f.levels.belt, f.slip, f.driveFactor]).toEqual([false, 0, 0, 1]);
+    setFault(f, 'cable', 0.5);
+    expect(f.has('cable')).toBe(true);
+  });
+
+  it('keeps the shed\'s tap job to vehicles with a fuel tap', () => {
+    const shed = (hasTap) => shedJobWhyNot('tap', { have: () => true, hasTap });
+    expect([shed(true), shed(false)]).toEqual([null, 'it has no fuel tap']);
   });
 });
