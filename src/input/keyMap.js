@@ -34,7 +34,7 @@ export const ACTIONS = [
     ['KeyK', 'Ignition, key'],
     ['KeyR', 'Crank (hold)'],
     ['KeyP', 'Lights, starting handle'],
-    ['Digit9', 'Spotlamps (once fitted at the bench)'],
+    ['Digit9', 'Spotlamps (once fitted at the bench), and a bodged light bar\'s toggle'],
     ['KeyQ', 'More choke, hand throttle'],
     ['KeyZ', 'Less choke'],
     ['KeyF', 'Fuel tap'],

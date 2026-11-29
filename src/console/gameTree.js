@@ -18,7 +18,7 @@ import { getTuningGroups } from '../core/tuning.js';
 import { FAULT_KINDS, PLASTIC_PIECES } from '../vehicle/faults.js';
 import { applicableQuirks, featuresOf, bulbLamps } from '../vehicle/quirks.js';
 import { WHEEL_NAMES } from '../vehicle/tyres.js';
-import { setFault, setQuirk, setBlownBulb, setStarterStuck, engineReadouts, setCrackedPlastic, setTiedPlastic } from '../debug/vehicleDebug.js';
+import { setFault, setQuirk, setBlownBulb, setBodge, setOddTyre, oddTyreName, setStarterStuck, engineReadouts, setCrackedPlastic, setTiedPlastic } from '../debug/vehicleDebug.js';
 import { canStick } from '../vehicle/stickyStarter.js';
 import { TAP_POSITIONS } from '../vehicle/fuelSystem.js';
 import { LIGHT_MODES } from '../vehicle/lightSwitch.js';
@@ -258,6 +258,12 @@ export function buildGameTree(g, host) {
       for (const kind of applicableQuirks(featuresOf(spec, !!g.podRack.podOn(id)))) quirks[kind] = flag(() => q().quirks.has(kind), (v) => setQuirk(q().quirks, kind, v));
       const bulbs = bulbLamps(spec.dashStyle);
       if (bulbs.length) quirks.blownBulb = choice(['none', ...bulbs], () => q().quirks.blownLamp ?? 'none', (v) => setBlownBulb(q().quirks, v), 'the warning lamp whose bulb has gone: it never lights, at key-on or for its warning');
+      if (q().canBodge) {
+        quirks.exhaustBodge = flag(() => q().bodges.has('exhaust'), (v) => setBodge(q(), 'exhaust', v), 'a previous owner\'s loud aftermarket exhaust: louder, and a little more drive');
+        quirks.lightBar = flag(() => q().bodges.has('lightBar'), (v) => setBodge(q(), 'lightBar', v), 'a light bar on the front rack, wired past the key: it lights only with the key off');
+        quirks.lightBarOn = flag(() => q().bodges.barOn, (v) => { if (q().bodges.has('lightBar')) q().bodges.barOn = !!v; }, 'the light bar\'s toggle (9)');
+        quirks.oddTyre = choice(['none', 'rear left', 'rear right'], () => oddTyreName(q()), (v) => setOddTyre(q(), v), 'a smaller tyre on one back corner: it pulls to that side');
+      }
       out.quirks = group(() => quirks, 'tick one to give it that quirk');
 
       const tyres = {};

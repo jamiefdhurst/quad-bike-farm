@@ -617,6 +617,10 @@ export class CompanionVoice {
       this.watchDiesel(unit, near || hers);
       this.watchWater(unit, near || hers);
       if (e.silencerOff && e.isRunning && (near || hers)) this.say('silencerLoud', { chance: 0.015 });
+      // A previous owner's loud exhaust (vehicle/bodges.js): Amy can't stand it, Jess loves it, now and then while it runs near her.
+      if (unit.quad.bodges?.has('exhaust') && !e.silencerOff && e.isRunning && (near || hers) && this.chatter.time >= (w.bodgeUntil ?? 0)) {
+        if (this.say('bodgeExhaust', { chance: 0.01 })) w.bodgeUntil = this.chatter.time + 400;
+      }
       if (e.silencerBlown >= this.companion.params.blownNoticeAt && e.isRunning && (near || hers) && this.chatter.time >= (w.blownUntil ?? 0)) {
         if (this.say('silencerBlown', { chance: 0.02 })) w.blownUntil = this.chatter.time + 300;
       }

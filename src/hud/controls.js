@@ -32,6 +32,7 @@ export const CONTROLS = [
       `<kbd>Space</kbd> parking brake, <kbd>T</kbd> right it if it tips, <kbd>E</kbd> get off`,
       `RB300 with the snow blade on (fitted at the barn workbench): <kbd>T</kbd> lets the blade down or winds it up on the winch (not with a trailer on the hook, which takes <kbd>T</kbd>). On foot, <kbd>E</kbd> at the blade moves its angle pin: straight, left or right`,
       `Hold <kbd>L</kbd> for the horn: the girls beep back`,
+      `<kbd>9</kbd> spotlamps, once fitted at the barn workbench, and the light bar's toggle on a quad a previous owner fitted one to`,
       `<kbd>X</kbd> wipe mud off your view on an open vehicle (the first wipe smears it, the second clears it)`,
       `Hold <kbd>C</kbd> to look back, <kbd>V</kbd> to lean in to the dash`,
     ],
