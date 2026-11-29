@@ -28,6 +28,7 @@ import { AMY_HAY_LINES } from './hayLines.js';
 import { AMY_SPRAY_LINES } from './sprayLines.js';
 import { AMY_HARROW_LINES } from './harrowLines.js';
 import { AMY_STREAM_LINES } from './streamLines.js';
+import { AMY_POND_ICE_LINES } from './pondIceLines.js';
 import { AMY_RIVER_LINES } from './riverLines.js';
 import { AMY_QUARRY_LINES } from './quarryLines.js';
 import { AMY_WATER_LINES } from './waterLines.js';
@@ -1718,4 +1719,6 @@ export const VOICE_LINES = {
   ...AMY_MOOR_LINES,
   // Where she wants a lift to (liftLines.js), last of all.
   ...AMY_LIFT_LINES,
+  // A pond frozen over (pondIceLines.js), after that.
+  ...AMY_POND_ICE_LINES,
 };
