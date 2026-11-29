@@ -2735,7 +2735,8 @@ export const FAQ_SECTIONS = [
         a: `The old tractor has a bale spike on its back (when there's no trailer on the drawbar). With the engine running, <kbd>]</kbd> raises the arms and <kbd>[</kbd> lowers
           them; the red lever on the left of the seat shows where they are. Only the wrapped bales standing on their end beside the barn can be moved. Lower the spike to about the
           height of a bale's middle and reverse the point into it: it goes on the spike. Raise the arms to carry it, and go gently. To leave it, lower it to the ground (or onto
-          another bale, up to two high) and drive forward. The farm remembers where you left them.`,
+          another bale, up to two high) and drive forward. The farm remembers where you left them, even in a gateway or on the track, and next
+          morning nothing is parked on one.`,
         tip: 'The tractor\'s bale spike: ] and [ raise and lower it, then reverse into a standing silage bale.',
       },
       {
