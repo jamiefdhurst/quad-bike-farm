@@ -67,6 +67,7 @@ export function fixEverything(unit) {
   if (unit.quad.spotlamps) unit.quad.spotlamps.aim = 1; // aimed true again (they stay fitted)
   if (unit.quad.snorkel) unit.quad.snorkel.seal = 1; // sealed again (it stays fitted)
   if (unit.quad.snowBlade) unit.quad.snowBlade.sloppy = false; // the angle pin's nut done up (the blade stays fitted)
+  unit.quad.snowChains?.renew(); // new snow chains (the ones on stay on)
   unit.quad.iceCable.fix();
   unit.quad.carbIce.fix();
   unit.quad.fuel.wax = 0;
@@ -121,6 +122,7 @@ export function problemSummary(unit) {
   if (unit.quad.spotlamps?.fitted && unit.quad.spotlamps.aim < 0.9) bits.push(`spotlamps aimed badly ${unit.quad.spotlamps.aim.toFixed(2)}`);
   if (unit.quad.snorkel?.fitted && unit.quad.snorkel.seal < 0.9) bits.push(`snorkel leaking ${unit.quad.snorkel.seal.toFixed(2)}`);
   if (unit.quad.snowBlade?.fitted && unit.quad.snowBlade.sloppy) bits.push('snow blade pin sloppy');
+  if (unit.quad.snowChains?.canFit && Math.max(...unit.quad.snowChains.wear) > 0.5) bits.push(`snow chains worn ${Math.max(...unit.quad.snowChains.wear).toFixed(2)}`);
   if (unit.quad.motWear && Math.max(unit.quad.motWear.bulbs, unit.quad.motWear.blades, unit.quad.motWear.horn) >= 0.6) bits.push('bulbs, wipers or horn worn out');
   if (e.seized) bits.push('seized');
   if (e.scuff > 0.05) bits.push(`scuffed ${e.scuff.toFixed(2)}`);

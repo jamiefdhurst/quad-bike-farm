@@ -32,6 +32,7 @@ import { WEATHER_KINDS } from '../world/weather.js';
 import { describeRoadUnder } from '../world/roads.js';
 import { completeStyle, outfitsFor, shirtButtonsUndone, withShirtButtons } from '../npc/outfits.js';
 import { angleName, BLADE_ANGLE_OF } from '../vehicle/snowBlade.js';
+import { chainWheels } from '../vehicle/snowChains.js';
 
 const DEG = 180 / Math.PI;
 const round = (v, n = 3) => Math.round(v * 10 ** n) / 10 ** n;
@@ -149,6 +150,12 @@ export function buildGameTree(g, host) {
         out.snowBladeDown = flag(() => q().snowBlade.lowered, (v) => (q().snowBlade.lowered = v && q().snowBlade.fitted), 'is the snow blade let down? (T from the seat; the winch takes it there)');
         out.snowBladeAngle = choice(Object.keys(BLADE_ANGLE_OF), () => angleName(q().snowBlade.angle), (v) => (q().snowBlade.angle = BLADE_ANGLE_OF[v]), 'which way the angle pin sets it (E at the blade on foot)');
         out.snowBladeSloppy = flag(() => q().snowBlade.sloppy, (v) => (q().snowBlade.sloppy = v && q().snowBlade.fitted), 'is its angle pin sloppy, so it rattles? (a botched fitting; "Put it right" tightens it)');
+      }
+      if (q().snowChains?.canFit) {
+        const chains = () => q().snowChains;
+        out.snowChains = flag(() => chains().count === chains().fitted.length, (v) => chains().setAll(!!v), 'are snow chains on all four wheels? (hold E at a wheel on foot to fit or take off one; set true or false here for all four)');
+        out.snowChainWheels = text(() => chainWheels(chains()), 'which wheels have a snow chain on');
+        out.snowChainWear = num(() => Math.max(...chains().wear), (v) => chains().wear.fill(v), 0, 1, '', 'how worn the snow chains are, 0 new to 1 worn through (driven off the snow); sets all four; "Put it right" sets it to 0');
       }
       if (q().motWear) {
         out.bulbs = num(() => q().motWear.bulbs, (v) => (q().motWear.bulbs = v), 0, 1, '', 'how worn the bulbs are, 0 new to 1 gone; the MOT fails them from 0.6, the bench renews them, "Put it right" sets it to 0');

@@ -47,6 +47,7 @@ export function captureVehicle(unit, extra = {}) {
     spotlamps: q.spotlamps?.fitted ? q.spotlamps.capture() : null,
     snorkel: q.snorkel?.fitted ? q.snorkel.capture() : null,
     snowBlade: q.snowBlade?.capture() ?? null, // fitted at the bench to the RB300: its angle and whether the pin is sloppy
+    snowChains: q.snowChains?.capture() ?? null, // the Tor's or Crag's: which wheels have one on, and how worn each is (#142)
     tapStiff: q.quirks?.tapStiff ?? null,
     motWear: q.motWear?.capture() ?? null,
     swap: captureSwap(unit), // a different engine fitted at the bench (vehicle/engineSwap.js)
@@ -122,6 +123,7 @@ export function restoreVehicle(unit, s) {
   if (num(s.sump) && q.sump) q.sump.level = s.sump;
   if (s.snorkel && q.snorkel) q.snorkel.restore(s.snorkel); // fitted at the bench, kept (only a Tor or Crag takes one)
   if (s.snowBlade && q.snowBlade) q.snowBlade.restore(s.snowBlade); // fitted at the bench, kept (only the RB300 takes one; an old save has none)
+  if (s.snowChains && q.snowChains) q.snowChains.restore(s.snowChains); // fitted at the wheel, kept (a save from before #142 has none on)
   if (s.spotlamps && q.spotlamps) q.spotlamps.restore(s.spotlamps); // fitted at the bench, kept (a vehicle that can't have them ignores it)
   if (s.motWear && q.motWear) q.motWear.restore(s.motWear);
   if (num(s.tapStiff) && q.quirks) q.quirks.tapStiff = s.tapStiff;

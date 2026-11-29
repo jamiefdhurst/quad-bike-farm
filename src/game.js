@@ -88,6 +88,9 @@ import { SNORKEL_PARAMS, SNORKEL_PARAM_RANGES } from './vehicle/snorkel.js';
 import { SNOW_BLADE_PARAMS, SNOW_BLADE_PARAM_RANGES } from './vehicle/snowBlade.js';
 import { snowBladeTarget } from './vehicle/snowBladeModel.js';
 import { SnowBladeHost } from './vehicle/snowBladeHost.js';
+import { SNOW_CHAIN_PARAMS, SNOW_CHAIN_PARAM_RANGES } from './vehicle/snowChains.js';
+import { snowChainTarget } from './vehicle/snowChainsModel.js';
+import { SnowChainsHost } from './vehicle/snowChainsHost.js';
 import { INDICATOR_PARAMS, INDICATOR_PARAM_RANGES } from './vehicle/indicators.js';
 import { SEAT_BELT_PARAMS, SEAT_BELT_PARAM_RANGES } from './vehicle/seatBelts.js';
 import { describeVehicle } from './debug/startReport.js';
@@ -650,6 +653,7 @@ export class Game {
     registerTuning('Spotlamps', SPOTLAMP_PARAMS, SPOTLAMP_PARAM_RANGES);
     registerTuning('Snorkel', SNORKEL_PARAMS, SNORKEL_PARAM_RANGES);
     registerTuning('Snow blade', SNOW_BLADE_PARAMS, SNOW_BLADE_PARAM_RANGES);
+    registerTuning('Snow chains', SNOW_CHAIN_PARAMS, SNOW_CHAIN_PARAM_RANGES);
     registerTuning('Indicators', INDICATOR_PARAMS, INDICATOR_PARAM_RANGES);
     registerTuning('Wipers', WIPER_PARAMS, WIPER_PARAM_RANGES);
     registerTuning('Seat belts', SEAT_BELT_PARAMS, SEAT_BELT_PARAM_RANGES);
@@ -1653,6 +1657,9 @@ export class Game {
         interact: () => this.snowBladeHost.nextAngle(bladeUnit),
       });
     }
+    // Snow chains on the Tor's and Crag's wheels (vehicle/snowChainsHost.js): hold E at a wheel on foot to fit or take one off.
+    this.snowChainsHost = new SnowChainsHost(this);
+    this.snowChainsHost.setUp(snowChainTarget);
     // The tractor's tow chain (items/chain.js), for a quad sunk too deep for the winch or a dead one to tow home.
     this.chain = this.tractorUnit ? new Chain({ scene: this.scene, tractor: this.tractorUnit.quad, anchor: (q) => q.localToWorld(0, TRACTOR_GROUND_OFFSET + 0.52, -1.5) }) : null; // no tractor, no chain
     // The tow rope on the red and blue quads' racks (items/towRope.js): a quad towing a quad, with a girl steering the dead one.
@@ -11509,6 +11516,7 @@ export class Game {
     if (this.hay) this.guard.run('updateHay', () => this.fieldWork.updateHay(dt));
     if (this.mowGrid) this.guard.run('updateMowing', () => this.updateMowing(dt, ridden, input));
     this.guard.run('updateSnowBlade', () => this.snowBladeHost.update(dt, ridden, input));
+    this.guard.run('updateSnowChains', () => this.snowChainsHost.update(dt));
     if (this.tractorUnit) this.guard.run('updateBaleSpike', () => this.tractorWork.updateBaleSpike(dt, ridden, input));
     if (this.logStack) this.guard.run('updateLogSplitter', () => this.tractorWork.updateLogSplitter(dt));
     if (GO_KINDS.some((k) => this.goVehicle(k)) && auto) this.guard.run('updateTractorGo', () => this.updateTractorGo(dt, ridden));

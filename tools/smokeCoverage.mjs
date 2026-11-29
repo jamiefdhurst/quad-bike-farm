@@ -25,6 +25,7 @@ export const FLOORS = {
     'src/items/tractorWorkHost.js': 44,
     'src/npc/mindsHost.js': 78, // the lift and Call them (#690) only run with a far place or a whistle; tests/farWalkHost.test.js holds them
     'src/photos/photoHost.js': 44,
+    'src/vehicle/snowChainsHost.js': 66, // one local smoke run read 78.5 (the smoke's fleet has the Tor); set from one run, so 12 under rather than 2
     'src/vehicle/snowBladeHost.js': 70, // one local smoke run read 82.6 (the smoke's fleet has the RB300); set from one run, so 12 under rather than 2
     'src/world/farmBirdsHost.js': 90,
     'src/world/farmJobsHost.js': 56,

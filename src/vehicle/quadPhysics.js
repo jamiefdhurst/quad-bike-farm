@@ -130,7 +130,8 @@ export class QuadPhysics {
    * @param {(x:number, z:number) => number} [c.mudAt]     Surface lookup for per-wheel grip, 0..1.
    * @param {(x:number, z:number) => number} [c.puddleAt]  Standing water, 0..1.
    * @param {(x:number, z:number) => number} [c.iceAt]  How much of that water is frozen over, 0..1 (world/puddleIce.js), and `iceGrip` the friction slip on it.
-   * @param {(x:number, z:number) => {grip:number}} [c.feelAt]  The ground's grip as a factor on grass (tarmac, stubble: world/surfaces.js).
+   * @param {(x:number, z:number, wheel:number) => {grip:number}} [c.feelAt]  The ground's grip under a wheel as a factor on grass (tarmac, stubble, snow and
+   *   a snow chain on that wheel: world/surfaces.js).
    * @param {(x:number, z:number) => number} [c.tarmacAt]  0..1 tarmac, kept per wheel for the tyre squeal.
    * @param {number} [c.dt]
    */
@@ -153,7 +154,7 @@ export class QuadPhysics {
       w.puddle *= 1 - w.ice; // a quad on ice is not in the water
       w.load = w.contact ? (v.wheelSuspensionForce(i) ?? 0) : 0;
       w.tarmac = w.contact && tarmacAt ? tarmacAt(w.point.x, w.point.z) : 0;
-      const firm = w.contact && feelAt ? feelAt(w.point.x, w.point.z).grip : 1;
+      const firm = w.contact && feelAt ? feelAt(w.point.x, w.point.z, i).grip : 1;
       w.grip = surfaceGrip(p, w.mud, w.puddle, firm) * (w.contact && bogAt ? bogGrip(bogAt(w.point.x, w.point.z)) : 1);
       if (w.ice > 0) w.grip += (iceGrip - w.grip) * w.ice; // glass
       // Wet ground is slipperier, and wet mud more so.
