@@ -821,7 +821,7 @@ export class CompanionVoice {
     const patch = view.coolantPatches?.get(unit.id);
     if (e.steam > 0.25 && e.isRunning) {
       if (this.say('coolantSteam', { chance: 0.05 })) w.coolantUntil = this.chatter.time + 90;
-    } else if (!e.isRunning && patch?.visible && c.availability().settled) {
+    } else if (!e.isRunning && e.coolantLeak > 0 && patch?.visible && c.availability().settled) { // her lines say it leaks, so not a boil-over's spill alone
       if (this.say('coolantDamp', { chance: c.params.dripSmellChance * dt })) w.coolantUntil = this.chatter.time + 240;
     }
   }
