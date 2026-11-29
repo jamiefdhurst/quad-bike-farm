@@ -118,8 +118,8 @@ import { UtvMount } from './vehicle/utvMount.js';
 import { BENCH_SEATS, benchDismountSpots, pickBenchSeat } from './vehicle/benchSeat.js';
 import { UtvBed, UTV_BED_PARAM_RANGES } from './vehicle/utvBed.js';
 import { TipTrailer, canTow, TIP_TRAILER_PARAM_RANGES } from './vehicle/tipTrailer.js';
-import { DEFAULT_TOW_PARAMS, TOW_PARAM_RANGES, towLoad, towEffect } from './vehicle/towing.js';
-import { DEFAULT_WOOD_LOAD_PARAMS, WOOD_LOAD_PARAM_RANGES, woodKg } from './items/woodLoad.js';
+import { DEFAULT_TOW_PARAMS, TOW_PARAM_RANGES, towEffect, tipTrailerKg, baleTrailerKg } from './vehicle/towing.js';
+import { DEFAULT_WOOD_LOAD_PARAMS, WOOD_LOAD_PARAM_RANGES } from './items/woodLoad.js';
 import { DEFAULT_MIRROR_PARAMS, MIRROR_PARAM_RANGES, MirrorView, insideFootprint, lookingForward, mirrorTurn } from './vehicle/mirrorView.js';
 import { TrailerRide, TRAILER_RIDE_PARAM_RANGES } from './npc/trailerRide.js';
 import { poseUtvBed, BED_CARGO_SPOTS, BED_CARGO_YAWS, BED_CARGO_YAW } from './vehicle/utvModel.js';
@@ -2523,7 +2523,7 @@ export class Game {
     this.noteFolded(t, ridden);
     // A quad or wood on the back is weight for the tractor (the empty trailer takes nothing, as before).
     const puller = this.tractorUnit?.quad;
-    const kg = (t.loaded ? t.loaded.params.mass ?? 290 : 0) + woodKg(t.wood.count, this.woodLoadParams);
+    const kg = baleTrailerKg(t, this.woodLoadParams);
     if (puller && t.hitched && kg > 0) {
       Object.assign(puller.tow, towEffect(kg, true, this.towParams));
       this.hayWeighs = true;
@@ -2661,6 +2661,7 @@ export class Game {
   debugLoad(unit) {
     const t = this.trailer;
     if (t.load) return 'The trailer already has a quad on it';
+    if (t.wood.count) return 'Take the wood off the bed first';
     const why = this.loadBlock(unit);
     if (why) return why;
     t.rampWant = true;
@@ -3837,7 +3838,7 @@ export class Game {
     // What it takes from the quad (or tractor) in front of it.
     if (this.tipPuller && this.tipPuller !== t.puller) Object.assign(this.tipPuller.tow, { driveFactor: 1, brakeFactor: 1 });
     this.tipPuller = t.puller;
-    if (t.puller) Object.assign(t.puller.tow, towEffect(towLoad(t.girlCount, t.cargo.length + this.muck.load * this.muckParams.towWeight, this.towParams) + woodKg(t.wood.count, this.woodLoadParams), !!t.puller.tractor || !!t.puller.landRover, this.towParams));
+    if (t.puller) Object.assign(t.puller.tow, towEffect(tipTrailerKg(t, this.muck.load * this.muckParams.towWeight, this.towParams, this.woodLoadParams), !!t.puller.tractor || !!t.puller.landRover, this.towParams));
 
     const riding = !!ridden && t.hitched && ridden.quad === t.puller;
     // T tips the tub, from the seat of whatever pulls it or standing by it.

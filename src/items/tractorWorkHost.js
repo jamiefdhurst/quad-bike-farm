@@ -311,6 +311,7 @@ export class TractorWorkHost {
     g.logStack.count = 0;
     g.stackView.set(0);
     g.tipTrailer.wood.clear();
+    g.tipTrailer.flying = g.tipTrailer.flying.filter((f) => !g.woodPieces.includes(f.item)); // none lands again after the reset
     g.trailer.wood.clear();
     for (const w of g.woodPieces) w.reset();
   }
