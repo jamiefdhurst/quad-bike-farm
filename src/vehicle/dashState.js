@@ -60,7 +60,7 @@ export const DASH_LAMPS = {
 };
 
 /** The same for the accessory pods (dashPod.js), by kind. */
-export const POD_LAMPS = { analogue: ['n', 'r', 'temp', 'fuel', 'oil'], digital: ['oil', 'fuel'] };
+export const POD_LAMPS = { analogue: ['n', 'r', 'temp', 'fuel', 'oil'], digital: ['fuel', 'oil', 'temp'] } // left to right as drawn;
 
 /** Lamps that are a warning, so a blown one hides something (R and N only say where the lever is). */
 export const WARNING_LAMPS = ['temp', 'hot', 'fuel', 'oil', 'charge', 'glow', 'park', 'belt', 'engine', 'choke'];
