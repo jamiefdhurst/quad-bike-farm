@@ -94,7 +94,7 @@ import { SnowChainsHost } from './vehicle/snowChainsHost.js';
 import { INDICATOR_PARAMS, INDICATOR_PARAM_RANGES } from './vehicle/indicators.js';
 import { SEAT_BELT_PARAMS, SEAT_BELT_PARAM_RANGES } from './vehicle/seatBelts.js';
 import { describeVehicle } from './debug/startReport.js';
-import { QuirkSet, DEFAULT_QUIRK_PARAMS, QUIRK_PARAM_RANGES, featuresOf, pickQuirks } from './vehicle/quirks.js';
+import { QuirkSet, DEFAULT_QUIRK_PARAMS, QUIRK_PARAM_RANGES, featuresOf, pickQuirks, dealBlownBulb } from './vehicle/quirks.js';
 import { captureStock, tuneTarget, stockSettings, clampSettings, applyTune } from './vehicle/tuneUp.js';
 import { startRunningIn } from './engine/runningIn.js';
 import { WearLedger, LEDGER_PARAM_RANGES } from './engine/wearLedger.js';
@@ -360,7 +360,7 @@ import { Workshop } from './workshop/workshop.js';
 import { PodRack } from './vehicle/pods.js';
 import { buildPod } from './vehicle/dashPod.js';
 import { pickWornGearbox } from './vehicle/manualDrivetrain.js';
-import { DashClock, pickReading, pickRelatedReading, setDashClock, dashClock } from './vehicle/dashState.js';
+import { DashClock, pickReading, pickRelatedReading, setDashClock, dashClock, DEFAULT_BULB_CHECK_PARAMS, BULB_CHECK_PARAM_RANGES } from './vehicle/dashState.js';
 import { Bench } from './workshop/bench.js';
 import { DEFAULT_FUEL_WATER_PARAMS, FUEL_WATER_RANGES, stepCanWater } from './vehicle/fuelWater.js';
 import { pickBarnFind, pickClassicFind, BarnFind, DEFAULT_BARN_FIND_PARAMS, BARN_FIND_RANGES, RUSTY_ID } from './vehicle/barnFind.js';
@@ -668,6 +668,12 @@ export class Game {
       const kinds = pickQuirks(featuresOf(unit.spec, !!this.podRack.podOn(unit.id)), quirkRandom, this.quirkParams);
       unit.quad.quirks = new QuirkSet(kinds, this.quirkParams);
     }
+    // And one blown bulb on the farm: one warning lamp on one vehicle's dash that never lights (quirks.js dealBlownBulb), from its own stream
+    // so the other deals stay as they were. Not on a vehicle with a pod fitted, whose own lamps would show the warning the dash hides.
+    const blownCandidates = this.units.filter((u) => !this.podRack.podOn(u.id)).map((u) => ({ id: u.id, dashStyle: u.spec.dashStyle }));
+    const blown = dealBlownBulb(blownCandidates, createRandom(this.farmSeed ^ 0xb01b));
+    if (blown) this.units.find((u) => u.id === blown.id).quad.quirks.blownLamp = blown.lamp;
+    registerTuning('Bulb check', DEFAULT_BULB_CHECK_PARAMS, BULB_CHECK_PARAM_RANGES);
     // Some games one electric-start petrol vehicle has worn starter brushes (vehicle/stickyStarter.js); Jess learns to tap it free.
     this.stickyParams = { ...DEFAULT_STICKY_PARAMS };
     registerTuning('Sticky starter', this.stickyParams, STICKY_PARAM_RANGES);

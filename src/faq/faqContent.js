@@ -3190,7 +3190,14 @@ export const FAQ_SECTIONS = [
         spoiler: true,
         a: `Quirks: each quad has one to three. A fuel gauge that reads high or sticks, a temperature needle that never moves, a choke that creeps out a notch or two with the
           shaking (the engine idles a little faster, but still idles), a stiff fuel tap that needs working (press <kbd>F</kbd> a few times), a split seat, a horn that works when it likes, brakes that pull or squeal, or a
-          flickering headlight. Nobody fixes them, and a quad keeps its quirks from day to day. Amy's logbook may mention them. A lying fuel gauge is found out by dipping the tank (<kbd>U</kbd> beside the quad).`,
+          flickering headlight. Nobody fixes them, and a quad keeps its quirks from day to day. Amy's logbook may mention them. A lying fuel gauge is found out by dipping the tank (<kbd>U</kbd> beside the quad).
+          On top of those, one vehicle on the farm has a blown bulb in one of its warning lamps: that lamp never lights, so its warning never shows. It stays dark at the bulb check when you turn the key, which is how you spot it.`,
+      },
+      {
+        q: 'Why do all the lamps on the dash light up when I turn the key?',
+        a: `That is the bulb check, as on a real dash: for about a second every warning lamp lights, then they go out one at a time. One that stays lit after its turn
+          is a real warning (low fuel, say, or oil). One that never lights at all has a blown bulb, and it won't light when its warning is on either, so keep an eye on what it would have told you.`,
+        tip: 'Watch the lamps as you turn the key: one that never lights has a blown bulb.',
       },
       {
         q: 'I put the jump leads down in the field and now I cannot find them.',

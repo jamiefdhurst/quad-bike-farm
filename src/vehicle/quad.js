@@ -73,7 +73,7 @@ import { DEFAULT_BLEED_PARAMS, runsDry, stepBleed } from './bleeding.js';
 import { strengthEffects, bonusFor } from './strength.js';
 import { reverseAllowed, chokeReach, hasChoke, DEFAULT_CONTROLS_PARAMS } from './controls.js';
 import { MotWear } from '../farm/mot.js';
-import { advanceUsage, isNeutral, dashClock, lampStates } from './dashState.js';
+import { advanceUsage, isNeutral, dashClock, lampStates, keyOnClock } from './dashState.js';
 
 const REAR_SEATS = Object.keys(CRAG_REAR_SEATS); // a back bench's seats, where a model has one (the 200TDi)
 
@@ -321,6 +321,7 @@ export class Quad {
     this.stickyParams = DEFAULT_STICKY_PARAMS; // the game swaps in this game's tuning
     this.sticky = null; // a StickyStarter if this vehicle has worn starter brushes (stickyStarter.js); the game deals it
     this.quirks = new QuirkSet(); // this game's oddities (quirks.js); the game gives it the ones it picked
+    this.sinceKeyOn = Infinity; // seconds since the key went on with power, for the dash's bulb check (Infinity: it was on before we looked)
     this.note = null; // something to tell whoever's at the controls, taken by the game (see takeNote)
     this.bog = new Bog(); // how far it's sunk into a bog (bog.js)
     this.pinned = null; // { pos, quat } while it is on the bale trailer's ramps or bed: the trailer holds its body there
@@ -1430,6 +1431,7 @@ export class Quad {
     this.motWear?.wear(this.usage.hours - hoursBefore);
     const f = this.fuel;
     const clock = dashClock();
+    this.sinceKeyOn = keyOnClock(this.sinceKeyOn, e.ignitionOn && e.hasPower, dt);
     const state = {
       rpm: e.rpm,
       maxRpm: e.params.maxRpm,
@@ -1467,9 +1469,11 @@ export class Quad {
       beltLamp: this.belts ? beltLampLit(beltLampMode(e.ignitionOn, this.belts.anyUnbelted), clock.seconds()) : null, // and its seat belt lamp, flashing while someone sits unbelted
       clock: clock.text(),
       seconds: clock.seconds(),
+      sinceKeyOn: this.sinceKeyOn, // for the bulb check (dashState.js bulbCheck)
+      blownLamp: this.quirks.blownLamp, // the farm's blown bulb, if it is on this vehicle
     };
     this.shownFuel = state.fuelLevel; // what the fuel gauge reads, lies and all (the tank dip compares it with the real level)
-    this.lamps = lampStates(state); // what the dash's warning lamps show, for the girl on the back to read out
+    this.lamps = lampStates({ ...state, sinceKeyOn: Infinity }); // what the dash's warning lamps show, for the girl on the back to read out (a blown bulb hides its warning from her too, but the bulb check is no news)
     this.dash.update(state);
     this.pod?.update(state);
     // The light follows the engine (headlight.js) unless this quad has a battery for it, and the flickering-headlight quirk dips it further.

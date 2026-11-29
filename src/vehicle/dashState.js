@@ -30,16 +30,69 @@ export function isNeutral({ ignition, reverse, speedMps, rpm, clutchEngageRpm })
   return !!ignition && !reverse && Math.abs(speedMps) < NEUTRAL_BELOW_MPS && rpm < clutchEngageRpm;
 }
 
-/** The warning lamps. All dark with the ignition off or the battery flat. */
-export function lampStates(s) {
+export const DEFAULT_BULB_CHECK_PARAMS = {
+  hold: 1, // seconds every lamp stays lit after the key turns on
+  step: 0.2, // seconds between one lamp going out and the next
+};
+
+export const BULB_CHECK_PARAM_RANGES = {
+  hold: [0, 3, 0.1],
+  step: [0, 1, 0.05],
+};
+
+/** The lamps each dash style checks at key-on, in the order they go out (left to right, or top to bottom, as drawn), by the names its own
+ * update gives them. A style that isn't here has no warning lamps worth checking (a kill switch, a key, a lone ignition lamp). */
+export const DASH_LAMPS = {
+  farm300: ['r', 'n', 'oil'],
+  bruin: ['fuel', 'temp'],
+  ursa: ['r', 'n', 'temp', 'fuel'],
+  rb300: ['n', 'r'],
+  mower: ['charge'],
+  tractor: ['hot', 'glow', 'charge', 'oil'],
+  utv: ['glow', 'charge', 'oil', 'park', 'hot', 'belt'],
+  tor: ['charge', 'oil', 'park', 'choke'],
+  crag: ['glow', 'charge', 'oil', 'park', 'belt'],
+  finch: ['oil', 'charge', 'park'],
+  griffin: ['charge', 'oil', 'engine', 'park', 'belt'],
+  vauclair: ['oil', 'glow', 'charge', 'park'],
+};
+
+/** The same for the accessory pods (dashPod.js), by kind. */
+export const POD_LAMPS = { analogue: ['n', 'r', 'temp', 'fuel', 'oil'], digital: ['oil', 'fuel'] };
+
+/** Lamps that are a warning, so a blown one hides something (R and N only say where the lever is). */
+export const WARNING_LAMPS = ['temp', 'hot', 'fuel', 'oil', 'charge', 'glow', 'park', 'belt', 'engine', 'choke'];
+
+/**
+ * The bulb check. For `sinceKeyOn` seconds after the key turns on (with power), every lamp in `order` is lit for `hold` seconds and then they
+ * go out one by one, `step` apart, each showing its real state once its turn has passed. A blown bulb (`blownLamp`) never lights at all.
+ * `lit` is each lamp's real state by name; a new object is returned.
+ */
+export function bulbCheck(lit, order, { ignition, sinceKeyOn = Infinity, blownLamp = null }, P = DEFAULT_BULB_CHECK_PARAMS) {
+  const out = { ...lit };
+  order.forEach((key, i) => {
+    if (ignition && sinceKeyOn < P.hold + i * P.step) out[key] = true;
+  });
+  if (blownLamp && blownLamp in out) out[blownLamp] = false;
+  return out;
+}
+
+/** Seconds since the key went on with power, for the bulb check: 0 while it is off, counting up from the moment it goes on. */
+export function keyOnClock(since, on, dt) {
+  return on ? (since ?? Infinity) + dt : 0; // Infinity stays Infinity: a key that was on before anyone looked does no check
+}
+
+/** The warning lamps, through the bulb check for a dash that shows them in `order`. All dark with the ignition off or the battery flat. */
+export function lampStates(s, order = []) {
   const on = !!s.ignition;
-  return {
+  const lit = {
     r: on && !!s.reverse,
     n: on && !!s.neutral,
     temp: on && tempGaugeFraction(s.gauge, true) >= HOT_FROM,
     fuel: on && s.fuelLevel <= s.reserveLevel,
     oil: on && !!s.oilLow,
   };
+  return bulbCheck(lit, order, s);
 }
 
 /** Where each drum of a mechanical counter sits, most significant first, as a digit plus how far it has rolled towards the next

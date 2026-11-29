@@ -4,11 +4,11 @@ import { cabMistCover } from '../effects/cabMist.js';
 import GUI from 'lil-gui';
 import { getTuningGroups, exportTuning } from '../core/tuning.js';
 import { FAULT_KINDS, PLASTIC_PIECES, PLASTIC_WORDS } from '../vehicle/faults.js';
-import { applicableQuirks, featuresOf } from '../vehicle/quirks.js';
+import { applicableQuirks, featuresOf, bulbLamps } from '../vehicle/quirks.js';
 import { categoryOf, sortTuneGroups } from './tuneCategories.js';
 import { buildGirlsTab } from './girlsTab.js';
 import { buildFrameTime } from './frameTimeFolder.js';
-import { setQuirk, setFault, clearFaults, fixEverything, setCrackedPlastic, setTiedPlastic, problemSummary, quirkLabel, startWarm, switchOff, engineReadouts, setStarterStuck } from './vehicleDebug.js';
+import { setQuirk, setBlownBulb, setFault, clearFaults, fixEverything, setCrackedPlastic, setTiedPlastic, problemSummary, quirkLabel, startWarm, switchOff, engineReadouts, setStarterStuck } from './vehicleDebug.js';
 import { netCharge } from '../engine/charging.js';
 import { sickness, sickEvidence } from '../npc/keepAlive.js';
 import { BRANDS, WHEEL_NAMES } from '../vehicle/tyres.js';
@@ -445,7 +445,9 @@ export class DebugGui {
     const qf = this.vehicleFolders.quirks;
     const applicable = applicableQuirks(featuresOf(u.spec, !!this.game.podRack.podOn(u.id)));
     for (const kind of applicable) tick(qf, quirkLabel(kind), () => unit().quad.quirks.has(kind), (v) => setQuirk(unit().quad.quirks, kind, v));
-    qf.add({ none: () => [...unit().quad.quirks.kinds].forEach((k) => setQuirk(unit().quad.quirks, k, false)) }, 'none').name('Remove them all');
+    const bulbs = bulbLamps(u.spec.dashStyle);
+    if (bulbs.length) qf.add({ get v() { return unit().quad.quirks.blownLamp ?? 'none'; }, set v(x) { setBlownBulb(unit().quad.quirks, x); } }, 'v', ['none', ...bulbs]).name('blown bulb (which lamp)').listen();
+    qf.add({ none: () => ([...unit().quad.quirks.kinds].forEach((k) => setQuirk(unit().quad.quirks, k, false)), setBlownBulb(unit().quad.quirks, 'none')) }, 'none').name('Remove them all');
     if (applicable.includes('tapStiff')) set(qf, 'tap stiffness (1 stuck, 0 free)', () => round(unit().quad.quirks.tapStiff), (v) => (unit().quad.quirks.tapStiff = v), 0, 1);
     if (applicable.includes('seatSplit')) set(qf, 'seat wetness', () => round(unit().quad.quirks.seatWet), (v) => (unit().quad.quirks.seatWet = v), 0, 1);
 

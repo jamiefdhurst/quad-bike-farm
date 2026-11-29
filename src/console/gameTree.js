@@ -16,9 +16,9 @@ import { group, value, slug } from './shell.js';
 import { PARTS, ALL_PART_IDS } from '../workshop/spares.js';
 import { getTuningGroups } from '../core/tuning.js';
 import { FAULT_KINDS, PLASTIC_PIECES } from '../vehicle/faults.js';
-import { applicableQuirks, featuresOf } from '../vehicle/quirks.js';
+import { applicableQuirks, featuresOf, bulbLamps } from '../vehicle/quirks.js';
 import { WHEEL_NAMES } from '../vehicle/tyres.js';
-import { setFault, setQuirk, setStarterStuck, engineReadouts, setCrackedPlastic, setTiedPlastic } from '../debug/vehicleDebug.js';
+import { setFault, setQuirk, setBlownBulb, setStarterStuck, engineReadouts, setCrackedPlastic, setTiedPlastic } from '../debug/vehicleDebug.js';
 import { canStick } from '../vehicle/stickyStarter.js';
 import { TAP_POSITIONS } from '../vehicle/fuelSystem.js';
 import { LIGHT_MODES } from '../vehicle/lightSwitch.js';
@@ -256,6 +256,8 @@ export function buildGameTree(g, host) {
 
       const quirks = {};
       for (const kind of applicableQuirks(featuresOf(spec, !!g.podRack.podOn(id)))) quirks[kind] = flag(() => q().quirks.has(kind), (v) => setQuirk(q().quirks, kind, v));
+      const bulbs = bulbLamps(spec.dashStyle);
+      if (bulbs.length) quirks.blownBulb = choice(['none', ...bulbs], () => q().quirks.blownLamp ?? 'none', (v) => setBlownBulb(q().quirks, v), 'the warning lamp whose bulb has gone: it never lights, at key-on or for its warning');
       out.quirks = group(() => quirks, 'tick one to give it that quirk');
 
       const tyres = {};

@@ -3,6 +3,7 @@
 // (faults.js) they are the quad's character and nobody fixes them, apart from the stiff tap, which frees up with use. Pure logic, no
 // Three.js, so the effects are tested here and quad.js, game.js and rideAudio.js only ask for the numbers.
 import { hasChoke } from './controls.js';
+import { DASH_LAMPS, WARNING_LAMPS } from './dashState.js';
 
 export const QUIRK_KINDS = ['fuelHigh', 'fuelSticks', 'tempCold', 'chokeCreeps', 'tapStiff', 'seatSplit', 'hornFlaky', 'brakesPull', 'brakeSqueal', 'headlightFlicker'];
 
@@ -139,6 +140,7 @@ export class QuirkSet {
     this.flickerIn = lerp(0.4, 1.6, random()) * P.flickerEvery;
     this.flickerLeft = 0;
     this.flickerLevel = 1;
+    this.blownLamp = null; // the farm's blown bulb (dealBlownBulb), by its lamp's name on this vehicle's dash, if it is this one
   }
 
   has(kind) {
@@ -251,4 +253,21 @@ export class QuirkSet {
     }
     return this.flickerLevel;
   }
+}
+
+/** The warning lamps on a dash style that a blown bulb could be in (a lamp that warns of something; not R or N). */
+export function bulbLamps(dashStyle) {
+  return (DASH_LAMPS[dashStyle] ?? []).filter((k) => WARNING_LAMPS.includes(k));
+}
+
+/**
+ * One blown bulb on the farm: one lamp on one vehicle that never lights, so the warning it would give is hidden. `candidates` are
+ * { id, dashStyle }; from the farm's seed, so the same farm always has the same one. { id, lamp }, or null with no dash that has lamps.
+ */
+export function dealBlownBulb(candidates, random) {
+  const withLamps = candidates.filter((c) => bulbLamps(c.dashStyle).length);
+  if (!withLamps.length) return null;
+  const pick = withLamps[Math.floor(random() * withLamps.length)];
+  const lamps = bulbLamps(pick.dashStyle);
+  return { id: pick.id, lamp: lamps[Math.floor(random() * lamps.length)] };
 }

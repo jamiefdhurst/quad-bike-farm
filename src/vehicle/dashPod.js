@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { HOT_FROM, tempGaugeFraction, coldZoneEnd } from './tempGauge.js';
-import { lampStates, counterDigits, counterText, cycleIndex, gearShown } from './dashState.js';
+import { lampStates, POD_LAMPS, counterDigits, counterText, cycleIndex, gearShown } from './dashState.js';
 import {
   blackMat, steel, changeGate, mmPanel, housing, chromeRing, text, ticks, labels, arc, needle, drum, glyphLetter, warnSymbol, segText, speedText, LAMP,
 } from './dashParts.js';
@@ -129,7 +129,7 @@ function buildAnalogue() {
     miniDial(ctx, MINI_X[1], MINI_Y, MINI_R, 'temp', s, on);
     // Every lamp is always there, in a row over the small dials; one that doesn't apply to the fitted quad (the drive lamps on a quad with
     // no switch) just stays out.
-    const l = lampStates(s);
+    const l = lampStates({ ...s, blownLamp: null }, POD_LAMPS.analogue);
     const lamps = [
       ['n', LAMP.green, l.n], ['r', LAMP.amber, l.r], ['temp', LAMP.red, l.temp], ['fuel', LAMP.amber, l.fuel], ['oil', LAMP.red, l.oil],
       ['4wd', LAMP.green, s.ignition && !!s.fourWd], ['lock', LAMP.red, s.ignition && !!s.diffLock],
@@ -151,7 +151,7 @@ function buildAnalogue() {
       const o = counterDigits(s.odoMiles, 4);
       const t = counterDigits(s.tripMiles, 3);
       const h = counterDigits(s.hours, 4);
-      const l = lampStates(s);
+      const l = lampStates({ ...s, blownLamp: null }, POD_LAMPS.analogue);
       const key = [
         s.ignition, l.r, l.n, l.temp, l.fuel, l.oil, Math.round(s.speedMph * 3), Math.round(s.rpm / 40), Math.round(s.redline / 100),
         Math.round(s.fuelLevel * 60), Math.round(s.reserveLevel * 100), Math.round(tempGaugeFraction(s.gauge, s.ignition) * 60),
@@ -246,7 +246,7 @@ function buildDigital() {
     update(s) {
       const i = cycleIndex(s.seconds ?? 0, 3);
       const line = [['ODO', counterText(s.odoMiles, 5)], ['TRIP', counterText(s.tripMiles, 4)], ['HRS', counterText(s.hours, 5)]][i];
-      const L = { lamps: lampStates(s), speed: speedText(s.speedMph), line };
+      const L = { lamps: lampStates({ ...s, blownLamp: null }, POD_LAMPS.digital), speed: speedText(s.speedMph), line };
       const f = segmentCounts(s, 6, 6);
       const key = [
         s.ignition, L.speed, Math.round((s.rpm / REV_MAX) * BARS), Math.round((s.redline / REV_MAX) * BARS), f.fuel, f.temp, L.lamps.r, L.lamps.n,
