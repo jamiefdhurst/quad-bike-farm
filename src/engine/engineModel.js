@@ -693,6 +693,8 @@ export class EngineModel {
     if (running && boilsOver(this.coolant, this.coolantC, this.boiled, p)) {
       this.boiled = true;
       this.coolant = Math.min(this.coolant, p.coolantBoilLeft);
+      // What it spits out of the overflow lands under it, leak or not, and dries as a leak's patch does.
+      this.coolantPuddle = Math.max(this.coolantPuddle, p.coolantBoilPuddle);
       this.boil = 1;
       this.emit('boilOver', 0);
     }

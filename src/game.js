@@ -7481,8 +7481,13 @@ export class Game {
         this.coolantPatches.set(unit.id, patch);
       }
       if (!patch) continue;
-      // It drips where it stands, so the patch follows a parked quad while it's small and stays put once it's grown.
-      if (size < 0.1 && !unit.engine.isRunning) patch.position.set(q.position.x, this.world.heightAt(q.position.x, q.position.z) + 0.03, q.position.z);
+      // It drips where it stands, so the patch follows a parked quad while it's small and stays put once it's grown. A new patch, and the
+      // spill from a boil-over (running, and at once full size, #1292), land where the vehicle is now.
+      const boiled = unit.engine.events.some((ev) => ev.type === 'boilOver');
+      if (patch.userData.fresh || boiled || (size < 0.1 && !unit.engine.isRunning)) {
+        patch.position.set(q.position.x, this.world.heightAt(q.position.x, q.position.z) + 0.03, q.position.z);
+        patch.userData.fresh = false;
+      }
       patch.visible = size > 0.01;
       patch.scale.setScalar(0.12 + 0.7 * size);
     }

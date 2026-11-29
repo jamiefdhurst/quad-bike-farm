@@ -218,6 +218,7 @@ export const DEFAULT_ENGINE_PARAMS = {
   coolantBoilFullC: 122, // coolant (°C) it boils over at with the system full and under pressure (under the stall, so a full one boils over before it cuts out)...
   coolantBoilLowC: 100, // ...and with too little left to hold any pressure, at `coolantEmptyAt`; between, it follows the radiator's cooling
   coolantBoilLeft: 0.06, // level left after a boil-over
+  coolantBoilPuddle: 0.5, // the damp patch a boil-over leaves under it at least, leak or not (dries at `coolantPuddleFade`)
   coolantBoilSteamSeconds: 14, // how long the steam from a boil-over takes to die away
   // Jetting a two-stroke (see jetting.js). Sizes are jet sizes either side of stock.
   jetRefCelsius: 12, // the stock jet is right at this temperature
@@ -531,6 +532,7 @@ export const ENGINE_PARAM_RANGES = {
   coolantBoilFullC: [100, 150, 1],
   coolantBoilLowC: [90, 130, 1],
   coolantBoilLeft: [0, 0.3, 0.01],
+  coolantBoilPuddle: [0, 1, 0.05],
   coolantBoilSteamSeconds: [1, 60, 1],
   jetRefCelsius: [0, 25, 0.5],
   jetPerDegree: [0, 0.4, 0.01],
