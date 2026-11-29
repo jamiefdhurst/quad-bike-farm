@@ -30,6 +30,7 @@ export const CONTROLS = [
       `<kbd>W</kbd> throttle and <kbd>S</kbd> brake (tap for a little, hold for the lot), and backwards once reverse is on (Bruin and loan quad: hold it and press <kbd>B</kbd>; Farm 300, RB300: <kbd>B</kbd> with the clutch in), <kbd>A</kbd><kbd>D</kbd> steer`,
       `Farm 300 and Bruin: <kbd>G</kbd> 2WD or 4WD (4WD for the mud; the rocker on the bars), blue: <kbd>U</kbd> diff lock (the Yak and Moorland have both too)`,
       `<kbd>Space</kbd> parking brake, <kbd>T</kbd> right it if it tips, <kbd>E</kbd> get off`,
+      `RB300 with the snow blade on (fitted at the barn workbench): <kbd>T</kbd> lets the blade down or winds it up on the winch (not with a trailer on the hook, which takes <kbd>T</kbd>). On foot, <kbd>E</kbd> at the blade moves its angle pin: straight, left or right`,
       `Hold <kbd>L</kbd> for the horn: the girls beep back`,
       `<kbd>X</kbd> wipe mud off your view on an open vehicle (the first wipe smears it, the second clears it)`,
       `Hold <kbd>C</kbd> to look back, <kbd>V</kbd> to lean in to the dash`,

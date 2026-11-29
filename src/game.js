@@ -85,6 +85,9 @@ import { HEADLIGHT_PARAMS, HEADLIGHT_PARAM_RANGES } from './vehicle/headlight.js
 import { LIGHT_SWITCH_PARAMS, LIGHT_SWITCH_PARAM_RANGES } from './vehicle/lightSwitch.js';
 import { SPOTLAMP_PARAMS, SPOTLAMP_PARAM_RANGES } from './vehicle/spotlamps.js';
 import { SNORKEL_PARAMS, SNORKEL_PARAM_RANGES } from './vehicle/snorkel.js';
+import { SNOW_BLADE_PARAMS, SNOW_BLADE_PARAM_RANGES } from './vehicle/snowBlade.js';
+import { snowBladeTarget } from './vehicle/snowBladeModel.js';
+import { SnowBladeHost } from './vehicle/snowBladeHost.js';
 import { INDICATOR_PARAMS, INDICATOR_PARAM_RANGES } from './vehicle/indicators.js';
 import { SEAT_BELT_PARAMS, SEAT_BELT_PARAM_RANGES } from './vehicle/seatBelts.js';
 import { describeVehicle } from './debug/startReport.js';
@@ -646,6 +649,7 @@ export class Game {
     registerTuning('Yak lights', LIGHT_SWITCH_PARAMS, LIGHT_SWITCH_PARAM_RANGES);
     registerTuning('Spotlamps', SPOTLAMP_PARAMS, SPOTLAMP_PARAM_RANGES);
     registerTuning('Snorkel', SNORKEL_PARAMS, SNORKEL_PARAM_RANGES);
+    registerTuning('Snow blade', SNOW_BLADE_PARAMS, SNOW_BLADE_PARAM_RANGES);
     registerTuning('Indicators', INDICATOR_PARAMS, INDICATOR_PARAM_RANGES);
     registerTuning('Wipers', WIPER_PARAMS, WIPER_PARAM_RANGES);
     registerTuning('Seat belts', SEAT_BELT_PARAMS, SEAT_BELT_PARAM_RANGES);
@@ -1636,6 +1640,18 @@ export class Game {
       this.winch.anchors = this.world.props.anchors ?? [];
       this.winchAudio = new WinchAudio(this.audioHub);
       this.winch.onCreak = (strength) => this.winchAudio.creak(strength, this.winch.leadPosition(new THREE.Vector3()));
+    }
+    // The RB300's snow blade (vehicle/snowBladeHost.js): T from the seat, and E on foot at the blade moves its angle pin.
+    this.snowBladeHost = new SnowBladeHost(this);
+    const bladeUnit = this.snowBladeHost.unit;
+    if (bladeUnit) {
+      this.interaction.add({
+        target: snowBladeTarget(bladeUnit.quad.model),
+        isAvailable: () => bladeUnit.quad.snowBlade.fitted && !this.player.isRiding && !this.handsFull,
+        prompt: () => this.snowBladeHost.footPrompt(bladeUnit),
+        feedback: 'latch',
+        interact: () => this.snowBladeHost.nextAngle(bladeUnit),
+      });
     }
     // The tractor's tow chain (items/chain.js), for a quad sunk too deep for the winch or a dead one to tow home.
     this.chain = this.tractorUnit ? new Chain({ scene: this.scene, tractor: this.tractorUnit.quad, anchor: (q) => q.localToWorld(0, TRACTOR_GROUND_OFFSET + 0.52, -1.5) }) : null; // no tractor, no chain
@@ -11492,6 +11508,7 @@ export class Game {
     if (this.harrow) this.guard.run('updateHarrows', () => this.fieldWork.updateHarrows(dt, ridden, input));
     if (this.hay) this.guard.run('updateHay', () => this.fieldWork.updateHay(dt));
     if (this.mowGrid) this.guard.run('updateMowing', () => this.updateMowing(dt, ridden, input));
+    this.guard.run('updateSnowBlade', () => this.snowBladeHost.update(dt, ridden, input));
     if (this.tractorUnit) this.guard.run('updateBaleSpike', () => this.tractorWork.updateBaleSpike(dt, ridden, input));
     if (this.logStack) this.guard.run('updateLogSplitter', () => this.tractorWork.updateLogSplitter(dt));
     if (GO_KINDS.some((k) => this.goVehicle(k)) && auto) this.guard.run('updateTractorGo', () => this.updateTractorGo(dt, ridden));
@@ -12314,6 +12331,8 @@ export class Game {
     if (!p && this.player.isRiding && this.player.seat !== 'pillion' && this.riddenUnit && !this.menu.isOpen && !this.pitClimb?.run && !this.hillClimb.active) {
       p = startPrompt(this.askNear(this.riddenUnit)) || '';
     }
+    // Riding the RB300 slowly with its snow blade on, looking at nothing: which way T takes the blade.
+    if (!p && this.player.isRiding && this.player.seat !== 'pillion' && !this.menu.isOpen) p = this.snowBladeHost?.seatPrompt(this.riddenUnit) ?? '';
     // On the back you're a passenger: no crosshair or prompt, just the view (the help panel says E and C).
     const onBack = this.player.isRiding && this.player.seat === 'pillion' && !this.menu.isOpen;
     this.hud.setCrosshairVisible(!onBack);

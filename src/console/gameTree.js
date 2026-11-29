@@ -31,6 +31,7 @@ import { cabMistCover } from '../effects/cabMist.js';
 import { WEATHER_KINDS } from '../world/weather.js';
 import { describeRoadUnder } from '../world/roads.js';
 import { completeStyle, outfitsFor, shirtButtonsUndone, withShirtButtons } from '../npc/outfits.js';
+import { angleName, BLADE_ANGLE_OF } from '../vehicle/snowBlade.js';
 
 const DEG = 180 / Math.PI;
 const round = (v, n = 3) => Math.round(v * 10 ** n) / 10 ** n;
@@ -142,6 +143,12 @@ export function buildGameTree(g, host) {
       if (q().snorkel.canFit) {
         out.snorkel = flag(() => q().snorkel.fitted, (v) => (v ? q().snorkel.fit(1) : q().snorkel.remove()), 'is a snorkel fitted? (the bench job fits one; set true or false here)');
         out.snorkelSeal = num(() => q().snorkel.seal, (v) => (q().snorkel.seal = v), 0, 1, '', '1 is bedded in, lower lets water in when it is deep; "Put it right" sets it to 1');
+      }
+      if (q().snowBlade?.canFit) {
+        out.snowBlade = flag(() => q().snowBlade.fitted, (v) => (v ? q().snowBlade.fit(false) : q().snowBlade.remove()), 'is the snow blade fitted? (the bench job fits one; set true or false here)');
+        out.snowBladeDown = flag(() => q().snowBlade.lowered, (v) => (q().snowBlade.lowered = v && q().snowBlade.fitted), 'is the snow blade let down? (T from the seat; the winch takes it there)');
+        out.snowBladeAngle = choice(Object.keys(BLADE_ANGLE_OF), () => angleName(q().snowBlade.angle), (v) => (q().snowBlade.angle = BLADE_ANGLE_OF[v]), 'which way the angle pin sets it (E at the blade on foot)');
+        out.snowBladeSloppy = flag(() => q().snowBlade.sloppy, (v) => (q().snowBlade.sloppy = v && q().snowBlade.fitted), 'is its angle pin sloppy, so it rattles? (a botched fitting; "Put it right" tightens it)');
       }
       if (q().motWear) {
         out.bulbs = num(() => q().motWear.bulbs, (v) => (q().motWear.bulbs = v), 0, 1, '', 'how worn the bulbs are, 0 new to 1 gone; the MOT fails them from 0.6, the bench renews them, "Put it right" sets it to 0');

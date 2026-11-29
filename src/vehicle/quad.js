@@ -14,6 +14,8 @@ import { Spotlamps } from './spotlamps.js';
 import { addSpotlamps, setSpotlamps } from './spotlampModel.js';
 import { Snorkel } from './snorkel.js';
 import { addSnorkel, setSnorkel } from './snorkelModel.js';
+import { SnowBlade } from './snowBlade.js';
+import { addSnowBlade, setSnowBlade } from './snowBladeModel.js';
 import { LightSwitch, LIGHT_MODES, SIMPLE_LIGHT_MODES, lightLook, lightLamps } from './lightSwitch.js';
 import { poseBarPod, poseThumbThrottle, POD } from './farm300Controls.js';
 import { Indicators, INDICATOR_PARAMS } from './indicators.js';
@@ -167,6 +169,9 @@ export class Quad {
     this.spotlamps = new Spotlamps(!tractor && !utv && !car && !noHeadlight && !!addSpotlamps(this.model));
     // A snorkel is fitted at the bench to the Tor and the Crag only (snorkel.js).
     this.snorkel = new Snorkel(landRover && !!addSnorkel(this.model));
+    // A snow blade is fitted at the bench to the RB300 only, on a push frame under its nose with the lift strap up to its winch (snowBlade.js).
+    this.snowBlade = new SnowBlade(style === 'rb300' && !!addSnowBlade(this.model));
+    this.bladeClock = 0; // seconds, for a sloppy pin's rattle
     // The Tor's and Crag's bulbs, wiper rubbers and horn contacts, which the MOT at Hollis Motors looks at (farm/mot.js).
     this.motWear = landRover ? new MotWear() : null;
     this.fuel = new FuelSystem(fuelParams);
@@ -1467,6 +1472,7 @@ export class Quad {
     this.spotlamps.update(dt, e.ignitionOn && e.hasPower, spotSupply);
     setSpotlamps(this.model, this.spotlamps.fitted, this.spotlamps.level);
     setSnorkel(this.model, this.snorkel.fitted);
+    if (this.snowBlade.canFit) setSnowBlade(this.model, this.snowBlade, (this.bladeClock += dt), this.forwardSpeed);
     e.lightLoad = Math.min(1, (onBattery ? 1 : 0) + this.spotlamps.load);
     const supply = onBattery ? lampSupply(e.battery, e.rpm, e.params.idleRpmWarm, e.params.maxRpm, e.params.batteryWeakBelow) : 1;
     const level = (this.lights ? beams.level : look.level) * this.quirks.headlight(dt) * supply;

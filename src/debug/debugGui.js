@@ -18,6 +18,7 @@ import { SIGNAL_MODES } from '../vehicle/indicators.js';
 import { DRIVE_MODES } from '../vehicle/driveMode.js';
 import { canStick } from '../vehicle/stickyStarter.js';
 import { Trace, TRACE_LINES } from './trace.js';
+import { angleName, BLADE_ANGLE_OF } from '../vehicle/snowBlade.js';
 
 /**
  * lil-gui panel built from the tuning registry, plus live engine readouts and
@@ -336,6 +337,12 @@ export class DebugGui {
       show(r, 'spotlamps burning (0 to 1)', () => round(unit().quad.spotlamps.level));
     }
     if (u.quad.snorkel.canFit) tick(r, 'snorkel fitted (the bench job)', () => unit().quad.snorkel.fitted, (v) => (v ? unit().quad.snorkel.fit(1) : unit().quad.snorkel.remove()));
+    if (u.quad.snowBlade?.canFit) {
+      // Fitted at the bench in the game; here either way. T from the seat lets it down, E at it on foot moves the angle pin.
+      tick(r, 'snow blade fitted (the bench job)', () => unit().quad.snowBlade.fitted, (v) => (v ? unit().quad.snowBlade.fit(false) : unit().quad.snowBlade.remove()));
+      tick(r, 'snow blade let down (T)', () => unit().quad.snowBlade.lowered, (v) => (unit().quad.snowBlade.lowered = v && unit().quad.snowBlade.fitted));
+      r.add({ get v() { return angleName(unit().quad.snowBlade.angle); }, set v(x) { unit().quad.snowBlade.angle = BLADE_ANGLE_OF[x]; } }, 'v', Object.keys(BLADE_ANGLE_OF)).name('snow blade angle (the pin)').listen();
+    }
     if (u.quad.radio) {
       tick(r, 'radio on', () => unit().quad.radio?.on ?? false, (v) => unit().quad.radio?.set(v));
       set(r, 'radio volume', () => round(unit().quad.radio?.volume ?? 0), (v) => unit().quad.radio?.setVolume(v), 0, 1);
@@ -371,6 +378,7 @@ export class DebugGui {
     set(p, 'chain oil (0 bone dry)', () => round(unit().quad.faults.kept.chainLube), (v) => (unit().quad.faults.kept.chainLube = v), 0, 1);
     if (u.quad.spotlamps.canFit) set(p, 'spotlamps aim (1 is true; lower points low and off to one side)', () => round(unit().quad.spotlamps.aim), (v) => (unit().quad.spotlamps.aim = v), 0, 1);
     if (u.quad.snorkel.canFit) set(p, 'snorkel seal (1 is bedded in; lower lets water in)', () => round(unit().quad.snorkel.seal), (v) => (unit().quad.snorkel.seal = v), 0, 1);
+    if (u.quad.snowBlade?.canFit) tick(p, 'snow blade pin sloppy (it rattles)', () => unit().quad.snowBlade.sloppy, (v) => (unit().quad.snowBlade.sloppy = v && unit().quad.snowBlade.fitted));
     if (u.quad.motWear) {
       set(p, 'bulbs worn (the MOT fails them from 0.6)', () => round(unit().quad.motWear.bulbs), (v) => (unit().quad.motWear.bulbs = v), 0, 1);
       set(p, 'wiper rubbers worn (the MOT fails them from 0.6)', () => round(unit().quad.motWear.blades), (v) => (unit().quad.motWear.blades = v), 0, 1);

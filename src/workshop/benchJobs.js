@@ -209,6 +209,23 @@ export const JOBS = {
       { id: 'hose', text: 'Hose the air box on to the pipe and tighten the clamps', kind: 'hold', need: 0.7, limit: 1.5 },
     ],
   },
+  snowBlade: {
+    name: 'Fit the snow blade',
+    steps: [
+      { id: 'plate', text: 'Bolt the mount plate up between the front wheels', kind: 'hold', need: 1 },
+      { id: 'frame', text: 'Slide the push frame on to the plate and pin its hinge', kind: 'press' },
+      { id: 'pin', text: 'Lift the blade on to the frame, drop the angle pin in and do its nut up: snug, not tight', kind: 'hold', need: 0.8, limit: 1.6 },
+      { id: 'strap', text: 'Hook the lift strap on to the winch and wind it up off the floor', kind: 'press' },
+    ],
+  },
+  snowBladeOff: {
+    name: 'Take the snow blade off',
+    steps: [
+      { id: 'strap', text: 'Let the blade down and unhook the lift strap from the winch', kind: 'press' },
+      { id: 'pin', text: 'Knock the hinge pin out and slide the push frame off', kind: 'hold', need: 1 },
+      { id: 'plate', text: 'Unbolt the mount plate and stand it all in the corner', kind: 'hold', need: 0.8 },
+    ],
+  },
   chain: {
     name: 'Adjust and oil the chain',
     steps: [
@@ -694,6 +711,16 @@ export function finishJob(job, target, P = DEFAULT_BENCH_PARAMS) {
     target.snorkel.fit(bad ? P.snorkelBotchedSeal : 1);
     return bad ? 'Snorkel fitted, but a joint is not sealed: it will let some water in when it is deep' : 'Snorkel fitted and sealed: the ford is nothing now';
   }
+  if (job.kind === 'snowBlade') {
+    // The angle pin's nut is the fix: left loose, or done up so tight it cracks the bush, the pin rattles; so does a botched job.
+    const sloppy = botched || job.outcome('pin') !== 'good';
+    target.snowBlade.fit(sloppy);
+    return sloppy ? 'Snow blade on, but the angle pin is sloppy: it will rattle about' : 'Snow blade on, and the angle pin is tight';
+  }
+  if (job.kind === 'snowBladeOff') {
+    target.snowBlade.remove();
+    return 'Snow blade off and stood in the corner';
+  }
   if (job.kind === 'topEnd') {
     rebuildTopEnd(engine, botched, P);
     return botched ? 'Back together on a new piston, but the head is uneven: it will nip up again sooner. Run it in gently' : 'New piston and rings in, and it turns freely. Run it in gently for a few minutes';
@@ -793,8 +820,10 @@ export function finishJob(job, target, P = DEFAULT_BENCH_PARAMS) {
 }
 
 /** Which jobs a quad can have done: the pre-mix oil is for the two-strokes, the sump's for the petrol four-strokes, the chain's for the chain-driven. */
-export function jobAvailable(kind, engine, P = DEFAULT_BENCH_PARAMS, chain = false, valves = engine.params.strokes !== 2, clutch = false, spots = null, snorkel = null, motWear = null) {
+export function jobAvailable(kind, engine, P = DEFAULT_BENCH_PARAMS, chain = false, valves = engine.params.strokes !== 2, clutch = false, spots = null, snorkel = null, motWear = null, blade = null) {
   if (kind === 'electrics') return !!motWear;
+  if (kind === 'snowBlade') return !!blade?.canFit && !blade.fitted;
+  if (kind === 'snowBladeOff') return !!blade?.fitted;
   if (kind === 'snorkel') return !!snorkel?.canFit && !snorkel.fitted;
   if (kind === 'spotlamps') return !!spots?.canFit && !spots.fitted;
   if (kind === 'oil') return engine.params.strokes === 2;
