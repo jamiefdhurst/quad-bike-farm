@@ -3946,8 +3946,6 @@ export class Game {
     unit.quad.bleedParams = this.bleedParams;
     if (unit.quad.sump) unit.quad.sump = new Sump({ level: startLevel(false, random, this.sumpParams), burner: false, params: this.sumpParams });
     unit.quad.faults.roll(createRandom(this.farmSeed ^ (seed + 3)));
-    unit.quad.faults.prone.belt = 0; // a clutch, not a belt
-    if (spec.engine.compressionIgnition || spec.engine.injected) unit.quad.faults.prone.carb = 0; // and a diesel or an injected car has no carb
     if (spec.id === 'griffin') unit.quad.faults.prone.cable = 2; // Jess's: a throttle cable that sticks
     unit.quad.parkBrake = true;
     this.units = [...this.units, unit];
@@ -4328,7 +4326,7 @@ export class Game {
         unit.rustyLook?.sync(unit.barnFind, { instant: true });
       }
       const h = this.history.quads[unit.id];
-      if (h) Object.assign(h, { wear: unit.engine.wear, faults: savedFaults(s) });
+      if (h) Object.assign(h, { wear: unit.engine.wear, faults: savedFaults(s, unit.quad.faults) });
     }
     for (const [kind, at] of Object.entries(save.pods ?? {})) {
       if (!(kind in this.podRack.at) || this.podRack.at[kind] === at) continue;

@@ -4,6 +4,7 @@ import { PARTS } from './spares.js';
 import { canPull, engineName, fitEngine, fitIndex, pullEngine, unitFamily } from '../vehicle/engineSwap.js';
 import { SHED_JOBS, SHED_JOB_KINDS, shedJobWhyNot, shedLook } from './shedJobs.js';
 import { registerTuning } from '../core/tuning.js';
+import { hasCarb } from '../vehicle/faults.js';
 import { DEFAULT_SERVICE_PARAMS, SERVICE_PARAM_RANGES, ServiceRun, servicePlan, factsOf, stateOf, dueBook, applyServiceReward } from './service.js';
 import { DEFAULT_BENCH_PARAMS, BENCH_PARAM_RANGES, JOBS, JOB_KINDS, ENGINE_JOB_KINDS, BenchJob, finishJob, jobAvailable, jobPart, tyreJobFor, inBay, benchCandidates, plugCondition, readPlug, scoringLook, chainLook, bootLook, exhaustJointLook, clutchLook, valvesLook, crashLook, plasticLook } from './benchJobs.js';
 
@@ -134,7 +135,8 @@ export class Bench {
     return shedJobWhyNot(kind, {
       have: (p) => g.shed.has(p, day),
       atPit: inBay(g.world.layout.bay2, unit.quad.position.x, unit.quad.position.z, this.params.bayMargin),
-      hasCarb: !e.params.compressionIgnition && !e.params.injected,
+      hasCarb: hasCarb(e.params),
+      hasTap: unit.quad.faults.canHave('tapClog'),
       hasChain: !!unit.quad.faults.hasChain,
       hasSump: !!unit.quad.sump,
     });

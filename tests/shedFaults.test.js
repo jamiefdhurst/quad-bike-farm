@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Faults, FAULT_KINDS, BENCH_ONLY_KINDS, DEFAULT_FAULT_PARAMS, FAULT_PARAM_RANGES, applyTyreFaults } from '../src/vehicle/faults.js';
+import { Faults, faultKindsFor, FAULT_KINDS, BENCH_ONLY_KINDS, DEFAULT_FAULT_PARAMS, FAULT_PARAM_RANGES, applyTyreFaults } from '../src/vehicle/faults.js';
 import { TyreSet, newTyres } from '../src/vehicle/tyres.js';
 import { SHED_KINDS, SHED_PIECE_OF, SHED_WHEEL_KINDS, DEFAULT_SHED_FAULT_PARAMS, SHED_FAULT_RANGES } from '../src/vehicle/shedFaults.js';
 
@@ -52,7 +52,7 @@ describe('the shed faults', () => {
 
   it('only start where they can: no chain grit without a chain, no gasket without a sump, no gum on a diesel', () => {
     const f = new Faults({ ...DEFAULT_FAULT_PARAMS, ...QUICK }, seeded(7));
-    f.prone.carb = 0;
+    f.kinds = faultKindsFor({ engine: { compressionIgnition: true } }); // a diesel without a chain
     run(f, 200000, { running: true, speed: 6, throttle: 0.5, temperature: 12 });
     expect(f.has('chainGrit')).toBe(false);
     expect(f.has('gasket')).toBe(false);

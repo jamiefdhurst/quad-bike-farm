@@ -155,7 +155,7 @@ export function factsOf(unit) {
     strokes: ep.strokes,
     hasFilter: !!unit.quad.filter,
     hasChain: !!f.hasChain,
-    hasBelt: !f.hasChain && !f.hasClutch && !unit.quad.tractor && !unit.quad.landRover,
+    hasBelt: !!f.canHave?.('belt') && !f.hasChain, // a CVT's belt (faultKindsFor, #258); the chain-driven kids' quad's isn't serviced
   };
 }
 

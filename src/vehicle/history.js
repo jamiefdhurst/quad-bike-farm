@@ -2,7 +2,7 @@
 // person's tinkering left in (throttle stop screwed out, mixture rich), and someone having had it out the day before. The girls
 // know some of it, as well as their `diagnoseAccuracy` lets them. Pure logic, from a seeded random so `?seed=` repeats it.
 
-import { FAULT_KINDS } from './faults.js';
+import { FAULT_KINDS, faultKindsFor } from './faults.js';
 import { SHED_KINDS } from './shedFaults.js';
 
 export const DEFAULT_HISTORY_PARAMS = {
@@ -52,7 +52,8 @@ export function pickHistory(spec, random, { faultChance, hoursT = 0.5, P = DEFAU
 
   const faults = [];
   if (random() < faultChance) {
-    const pool = FAULT_KINDS.filter((k) => !SHED_KINDS.includes(k) && k !== 'terminals' && k !== 'exhaustBlow' && k !== 'plastic' && (k !== 'chain' || spec.chainDrive) && (k !== 'valves' || spec.engine?.strokes !== 2) && (k !== 'leak' || !spec.engine?.compressionIgnition) && (k !== 'clutch' || (spec.gearbox && !spec.tractor && !spec.landRover && !spec.car && !spec.utv))); // only a chain-driven quad has a chain, only a four-stroke valves
+    const can = faultKindsFor(spec); // only what it has the part for: no belt behind a gearbox, no valves on a two-stroke (#258)
+    const pool = FAULT_KINDS.filter((k) => can.has(k) && !SHED_KINDS.includes(k) && k !== 'terminals' && k !== 'exhaustBlow' && k !== 'plastic');
     const count = random() < P.secondFault ? 2 : 1;
     for (let i = 0; i < count; i++) {
       const kind = pool.splice(Math.floor(random() * pool.length), 1)[0];

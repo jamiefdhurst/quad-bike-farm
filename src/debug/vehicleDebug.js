@@ -48,9 +48,10 @@ export function oddTyreName(quad) {
   return ODD_TYRE_WHEELS.find((x) => x.index === quad.bodges.tyre)?.name ?? 'none';
 }
 
-/** Sets a fault's level: 0 or less clears it, otherwise it starts (if it hadn't) and holds that level. */
+/** Sets a fault's level: 0 or less clears it, otherwise it starts (if it hadn't) and holds that level. Nothing on a vehicle without the part (#258). */
 export function setFault(faults, kind, level) {
   if (level <= 0) return void faults.fix(kind);
+  if (faults.canHave && !faults.canHave(kind)) return; // a level with the fault not started would still take drive (driveFactor reads levels)
   faults.begin(kind);
   faults.levels[kind] = Math.min(1, level);
   faults.caps[kind] = 1;

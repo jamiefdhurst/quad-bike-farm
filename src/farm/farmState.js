@@ -115,6 +115,7 @@ export function restoreVehicle(unit, s) {
     if (Number.isInteger(s.faults.rodWheel)) q.faults.rodWheel = s.faults.rodWheel; // which wheel took the knock
     if (Number.isInteger(s.faults.rimWheel)) q.faults.rimWheel = s.faults.rimWheel;
     if (Number.isInteger(s.faults.plasticPiece)) q.faults.plasticPiece = s.faults.plasticPiece; // which plastic cracked (its cable ties are in `kept`; an old save has neither)
+    q.faults.dropUnfit?.(); // a save from before #258 can carry a fault in a part it hasn't got (a belt on a geared quad)
   }
   if (s.tyres && q.tyres) {
     if (Array.isArray(s.tyres.psi) && s.tyres.psi.length === q.tyres.psi.length && s.tyres.psi.every(num)) q.tyres.psi = [...s.tyres.psi];
@@ -135,11 +136,11 @@ export function restoreVehicle(unit, s) {
   unit.bodyAge?.restore(s.body); // a save from before #123 has none: the body keeps what was dealt
 }
 
-/** The faults a restored vehicle has, as history would list them ({ kind, level }), so the girls know of them as before. */
-export function savedFaults(s) {
+/** The faults a restored vehicle has, as history would list them ({ kind, level }), so the girls know of them as before; with `faults`, only those it can have. */
+export function savedFaults(s, faults = null) {
   if (!s?.faults?.started) return [];
   return Object.keys(s.faults.started)
-    .filter((k) => s.faults.started[k])
+    .filter((k) => s.faults.started[k] && (!faults || faults.canHave(k)))
     .map((kind) => ({ kind, level: s.faults.levels?.[kind] ?? 0.15 }));
 }
 

@@ -471,13 +471,11 @@ export class Workshop {
     this.render();
   }
 
-  /** Whether a quick job is on the panel: a diesel has no carb, and the tractor no belt. */
+  /** Whether a quick job is on the panel: only for a part the vehicle has (faultKindsFor: no carb on a diesel or an injected engine, no belt behind a gearbox). */
   repairShown(kind) {
     if (kind === 'battery' || kind === 'terminals') return hasBattery(this.unit);
-    if (kind === 'carb') return !this.isDiesel && !this.unit?.engine.params.injected; // (an injected engine has no carb to clean)
     if (kind === 'tap') return canStick(this.unit?.engine.params ?? {});
-    if (kind === 'chain') return !!this.unit?.quad.faults.hasChain; // only the chain-driven ones
-    if (kind === 'belt') return !this.unit?.quad.tractor && !this.unit?.quad.landRover; // the Tor or Crag has a clutch
+    if (kind === 'carb' || kind === 'chain' || kind === 'belt') return !!this.unit?.quad.faults.canHave(kind);
     return true;
   }
 

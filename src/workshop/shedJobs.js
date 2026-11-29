@@ -144,14 +144,15 @@ export const SHED_JOB_FAULT = {
 
 /**
  * Whether the vehicle can have this job, and if not why not. `have(piece)` says whether the piece is standing in the barn, `atPit` whether the vehicle is
- * in the bay the pit is under, `hasCarb`, `hasChain` and `hasSump` what it is built with.
+ * in the bay the pit is under, `hasCarb`, `hasTap`, `hasChain` and `hasSump` what it is built with.
  */
-export function shedJobWhyNot(kind, { have, atPit = false, hasCarb = true, hasChain = false, hasSump = false }) {
+export function shedJobWhyNot(kind, { have, atPit = false, hasCarb = true, hasTap = true, hasChain = false, hasSump = false }) {
   const def = SHED_JOBS[kind];
   if (!def) return 'No such job';
   if (!have(def.piece)) return def.piece === 'compressor' ? 'needs the compressor' : def.piece === 'washer' ? 'needs the parts washer' : 'needs the pit';
   if (def.piece === 'pit' && !atPit) return 'roll it into the big bay, over the pit';
   if (kind === 'degum' && !hasCarb) return 'it has no carb';
+  if (kind === 'tap' && !hasTap) return 'it has no fuel tap';
   if (kind === 'chainWash' && !hasChain) return 'it has no chain';
   if (kind === 'gasket' && !hasSump) return 'it has no sump gasket to weep';
   return null;
