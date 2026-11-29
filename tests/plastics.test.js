@@ -5,6 +5,9 @@ import { BenchJob, JOBS, JOB_KINDS, finishJob, plasticLook, DEFAULT_BENCH_PARAMS
 import { setCrackedPlastic, setTiedPlastic, tiedWords } from '../src/debug/vehicleDebug.js';
 import { BodgeWatch, DEFAULT_BODGE_PARAMS } from '../src/npc/bodgeWatch.js';
 import { AMY_BODGE_LINES } from '../src/npc/bodgeLines.js';
+import { pickHistory } from '../src/vehicle/history.js';
+import { QUAD_SPECS } from '../src/vehicle/quadSpecs.js';
+import { createRandom } from '../src/core/random.js';
 import { CHARACTERS } from '../src/npc/characters.js';
 
 // Plastics that crack (#144): a hard knock cracks a mudguard or the front plastics, the bench ties it with cable ties, and Amy minds.
@@ -86,6 +89,14 @@ describe('the cracked plastic as a fault', () => {
     expect([f.has('plastic'), f.plasticPiece]).toEqual([true, 2]);
     expect(f.fix('plastic', { rough: true })).toBe(false);
     expect(f.has('plastic')).toBe(true);
+  });
+
+  it('is never dealt as a starting fault: every quad on a new farm starts whole', () => {
+    const random = createRandom(7);
+    for (let i = 0; i < 400; i++) {
+      const h = pickHistory(QUAD_SPECS[i % QUAD_SPECS.length], random, { faultChance: 1 });
+      expect(h.faults.map((f) => f.kind)).not.toContain('plastic');
+    }
   });
 
   it('ties up as a bodge that stays: the crack is held, and the piece is kept as tied', () => {

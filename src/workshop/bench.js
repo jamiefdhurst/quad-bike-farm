@@ -187,7 +187,7 @@ export class Bench {
     if (kind in SHED_JOBS) return !this.shedWhyNot(kind, unit);
     if ((kind === 'filter' || kind === 'belt') && !servicePlan(factsOf(unit)).includes(kind)) return false;
     if (kind === 'newTyres' && !this.tyreJob(unit)) return false;
-    if (kind === 'plasticTie' && !unit.quad.faults.has('plastic')) return false; // only while something is cracked
+    if (kind === 'plasticTie' && !(unit.quad.faults.plasticPieces.length && unit.quad.faults.has('plastic'))) return false; // only while something is cracked
     return this.partOk(kind, unit) && this.batteryHandsOk(kind, unit) && (this.stillFound(unit) && kind !== 'chargeOn' && kind !== 'chargeOff' ? unit.barnFind.available(kind) : this.stillFound(unit) && !unit.barnFind.tarpOff ? false : jobAvailable(kind, unit.engine, this.params, unit.quad.faults.hasChain, unit.quad.faults.hasValves, unit.quad.faults.hasClutch, unit.quad.spotlamps, unit.quad.snorkel, unit.quad.motWear, unit.quad.snowBlade));
   }
 
