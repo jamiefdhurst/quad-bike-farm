@@ -598,3 +598,9 @@ The 189 issues moved from the old TODO list predate Looks like lists, the perfor
 - Sixteen needed Jamie's word: eleven with questions in their bodies, #394's bench menu design, #560's open questions, and three he agreed to close or split. He answered "As recommended" on every one, and each answer is under "Settled with Jamie" in its issue. #543 was closed as done by #1078 and #561 as folded into #683.
 - An ordinary choice a body left open (#341's chainsaw rules, #340's log numbers, #315's trailer, #540's trellis, #173's save slots, #148's field) was settled on the body's own recommendation and written into it.
 
+
+## By-eye lines go to the walk and close the issue (#1383)
+
+- **What.** A line of an issue that only eyes or ears can settle (a look, a feel, a line by ear), which the session's own look couldn't show, is ticked with its walk as the evidence (`→ handed to the walk: Walk: <place> #<walk>, "Try #<n>"`), and its lines go in that walk at `/todo` step 12. The PR says "Closes".
+- **Why.** #254 left two such lines unticked, so its PR said "Part of" and the issue stayed open with nothing left to build, waiting on a walk that already carried the same lines. Jamie: don't leave the issue open; add them to a walk and close it. The walk is where by-eye checks live, so the issue holding them as well only duplicates them.
+- **Where.** `.claude/commands/todo.md` step 7 and CLAUDE.md's "The whole issue is the job". A line blocked for another reason still stays open as before.
