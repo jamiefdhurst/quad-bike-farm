@@ -5,8 +5,14 @@
 // in plain view. So these numbers keep every panel narrower than the tyre beside it, and give the engine bay its own parts: the carb
 // with the choke plunger on its left side and the fuel tap beside it. Pure numbers, no materials, so a test can check them.
 
-/** The wheel centres (quadPhysics.js `WHEELS`) and the tyres, as the model builds them, for what must stay inside what. */
-export const HORNET_WHEELS = { x: 0.48, zFront: 0.62, zRear: -0.62, front: 0.22, rear: 0.29, radius: 0.3, y: 0.3 };
+import { REAL_SIZES, realWheels } from './detail/realSizes.js';
+
+/**
+ * The wheel centres and the tyres, as the model builds them, for what must stay inside what. Its own track and tyres, the real one's
+ * (#235): narrower than the shared quads' and on smaller tyres. The spec carries them (quadSpecs.js `wheels`) to the physics. `y` is where the
+ * body's arches are swept from, the shared wheel's centre: the smaller tyre's mount comes down instead, so the body rides at the same height.
+ */
+export const HORNET_WHEELS = { ...realWheels(REAL_SIZES.hornet), zFront: 0.62, zRear: -0.62, front: 0.22, rear: 0.29, y: 0.3 };
 
 /** The tyres' outer edges: the widest the quad is. */
 export const TYRE_OUTER = { front: HORNET_WHEELS.x + HORNET_WHEELS.front / 2, rear: HORNET_WHEELS.x + HORNET_WHEELS.rear / 2 };
@@ -17,11 +23,11 @@ export const TYRE_OUTER = { front: HORNET_WHEELS.x + HORNET_WHEELS.front / 2, re
 export const HORNET_FENDERS = {
   front: {
     profile: [[0.27, 0.26], [0.23, 0.34], [0.15, 0.4], [0.0, 0.43], [-0.15, 0.41], [-0.24, 0.355], [-0.27, 0.28]],
-    width: [0.22, 0.585],
+    width: [0.22, TYRE_OUTER.front - 0.005], // just inside the tyre's outer edge, wherever the track puts it
   },
   rear: {
     profile: [[0.24, 0.3], [0.19, 0.36], [0.1, 0.42], [0.0, 0.44], [-0.12, 0.46], [-0.22, 0.47], [-0.28, 0.43], [-0.31, 0.35]],
-    width: [0.19, 0.56],
+    width: [0.19, TYRE_OUTER.rear - 0.065],
   },
 };
 

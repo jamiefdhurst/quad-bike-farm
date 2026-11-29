@@ -62,12 +62,15 @@ export function addHornetFootrests(root, MAT, silver) {
 }
 
 /** The bumper: a silver tube loop across the nose tied back to each lower rail, and the skid plate under it. */
-export function addHornetBumper(root, MAT, silver) {
+export function addHornetBumper(root, MAT, silver, back = 0) {
+  // back: how much further back it all sits (the orange's, under its shorter nose: racerBody.js `RACER_BUMPER_BACK`)
   const B = HORNET_BUMPER;
-  pipe([[-B.rail.x, B.rail.y, B.rail.z], [-B.x, B.y, B.z], [B.x, B.y, B.z], [B.rail.x, B.rail.y, B.rail.z]], 0.016, silver, root, { bend: 0.09, steps: 5 });
-  tube([-B.x * 0.62, B.y, B.z], [-B.rail.x * 0.9, 0.5, 0.85], 0.011, silver, root, 6);
-  tube([B.x * 0.62, B.y, B.z], [B.rail.x * 0.9, 0.5, 0.85], 0.011, silver, root, 6);
-  rbox(0.34, 0.012, 0.24, 0.004, MAT.alloy, 0, 0.405, 0.92, root, 'skidPlate');
+  const z = B.z - back;
+  const rz = B.rail.z - back;
+  pipe([[-B.rail.x, B.rail.y, rz], [-B.x, B.y, z], [B.x, B.y, z], [B.rail.x, B.rail.y, rz]], 0.016, silver, root, { bend: 0.09, steps: 5 });
+  tube([-B.x * 0.62, B.y, z], [-B.rail.x * 0.9, 0.5, 0.85 - back], 0.011, silver, root, 6);
+  tube([B.x * 0.62, B.y, z], [B.rail.x * 0.9, 0.5, 0.85 - back], 0.011, silver, root, 6);
+  rbox(0.34, 0.012, 0.24, 0.004, MAT.alloy, 0, 0.405, 0.92 - back, root, 'skidPlate');
 }
 
 /**

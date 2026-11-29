@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { quadLayout } from './quadPhysics.js';
 import { registerTuning } from '../core/tuning.js';
 import { EngineModel } from '../engine/engineModel.js';
 import { DEFAULT_ENGINE_PARAMS, ENGINE_PARAM_RANGES } from '../engine/engineParams.js';
@@ -72,6 +73,7 @@ export class QuadUnit {
       plateNumber: spec.plateNumber,
       chainDrive: !!spec.chainDrive,
       strengthSpec: spec, // names its hidden strength, if any (strength.js)
+      ...(spec.wheels && { layout: quadLayout(spec.wheels) }), // a quad on its own real track and tyres (#235): the Hornet, the Adder
       decay: spec.decay ?? null, // the barn find's damage (rustyDamage.js): rack bars gone or hanging
       reverseStyle: spec.reverseStyle,
       chokeStyle: spec.chokeStyle,

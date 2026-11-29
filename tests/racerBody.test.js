@@ -38,7 +38,7 @@ describe('the Adder body numbers', () => {
 
   it('is a triangle in plan: narrow at the nose, wider through the seat, widest at the tail and wings', () => {
     const w = (S, z) => S.find((s) => s.z === z).w;
-    expect(w(RACER_SHROUD, 0.98)).toBeLessThan(w(RACER_SHROUD, 0.22));
+    expect(RACER_SHROUD.at(-1).w).toBeLessThan(w(RACER_SHROUD, 0.22));
     expect(RACER_SEAT.at(2).w).toBeLessThan(RACER_SEAT.at(4).w); // the seat widens to the back
     expect(Math.max(...RACER_TAIL.map((t) => t.w)) / 2).toBeGreaterThanOrEqual(RACER_FENDERS.rear.width[0] - 0.01); // the tail fills the gap between the wings
   });

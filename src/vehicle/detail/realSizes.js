@@ -37,6 +37,15 @@ export const TRAILER_SIZES = {
   tip: { like: 'a 5 ft by 3 ft 8 in tipping quad trailer with a ball coupling (the Fenwick Q5)', length: 2790, width: 1580, height: 1080, tyre: 600 },
 };
 
+/**
+ * Where a quad's wheels go to match its real counterpart's track and tyres (#235), at the wheelbase the game builds it on (the shared
+ * 1.24 m): the wheel centres' distance either side and the tyre's radius, each scaled as the real wheelbase is to the game's.
+ */
+export function realWheels(real, wheelbase = 1.24) {
+  const k = (wheelbase * 1000) / real.wheelbase; // the table is in millimetres
+  return { x: Math.round((real.track * k) / 2) / 1000, radius: Math.round((real.tyre * k) / 2) / 1000 };
+}
+
 /** The measures compared, each over the wheelbase. */
 export const PROPORTIONS = ['length', 'width', 'height', 'track', 'tyre'];
 
@@ -106,6 +115,6 @@ export function proportionErrors(measured, real) {
 }
 
 /** The vehicles a detail item has brought into proportion; tests/proportions.test.js holds each within `PROPORTION_TOLERANCE`. */
-export const IN_PROPORTION = ['farm300', 'bruin', 'rb300', 'asp', 'tz65', 'shepherd', 'clipper', 'plover', 't185', 'ursa', 'hartley', 'yak', 'tor', 'crag', 'finch', 'griffin', 'vauclair'];
+export const IN_PROPORTION = ['farm300', 'bruin', 'rb300', 'hornet', 'adder', 'asp', 'tz65', 'shepherd', 'clipper', 'plover', 't185', 'ursa', 'hartley', 'yak', 'tor', 'crag', 'finch', 'griffin', 'vauclair'];
 
 export const PROPORTION_TOLERANCE = 0.08;

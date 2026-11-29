@@ -21,6 +21,21 @@ export const CHASSIS_COLLIDER = { hx: 0.58, hy: 0.2, hz: 1.0, y: 0.15 };
 // and small front ones (a wheel's own `radius` and mount height `y` override the vehicle's wheelRadius and `topY`).
 export const QUAD_LAYOUT = { wheels: WHEELS, topY: SUSPENSION_TOP_Y, chassis: CHASSIS_COLLIDER };
 
+/** The shared quads' wheels as the model builds them: centres, tyre radius and the front and rear tyres' widths (a sport chassis's rears). */
+export const SHARED_WHEELS = { x: WHEELS[0].x, zFront: WHEELS[0].z, zRear: WHEELS[2].z, radius: 0.3, front: 0.22, rear: 0.29 };
+
+/**
+ * A quad's own wheel layout (#235), for one whose real counterpart's track and tyres are not the shared ones: the wheels at `x` either side
+ * and `zFront`/`zRear`, each `radius` big, the bodywork box as much narrower as the track is. A smaller tyre's mount comes down by what the
+ * tyre loses, so the body rides at the shared height and every fixed point on it (seat, grips, pegs) stays where it was.
+ */
+export function quadLayout(w = SHARED_WHEELS) {
+  const { x, zFront, zRear, radius } = { ...SHARED_WHEELS, ...w };
+  const y = SUSPENSION_TOP_Y - (SHARED_WHEELS.radius - radius);
+  const wheels = WHEELS.map((s) => ({ ...s, x: Math.sign(s.x) * x, z: s.front ? zFront : zRear, radius, y }));
+  return { wheels, topY: SUSPENSION_TOP_Y, chassis: { ...CHASSIS_COLLIDER, hx: CHASSIS_COLLIDER.hx - (SHARED_WHEELS.x - x) }, tyre: { ...SHARED_WHEELS, ...w } };
+}
+
 export class QuadPhysics {
   /** `scale` shrinks the whole chassis (the kids' quad): wheel positions, suspension mount and bodywork box. */
   constructor(physics, RAPIER, params, spawn, scale = 1, layout = QUAD_LAYOUT) {
