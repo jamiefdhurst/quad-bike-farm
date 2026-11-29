@@ -76,6 +76,7 @@ export const CHARACTERS = [
       reactDarkChance: 0.35,
       reactStartleChance: 0.95, // a pheasant out of the hedge makes her jump
       reactCheerChance: 0.45,
+      bodgeKeen: 1, // can't walk past a cable-tied plastic without saying so
       forecastChat: 0.85, // reads the board in the barn and tells you what it says
       reactWaveChance: 0.25, // a nod and a small wave, now and then
       photoPose: 1, // poses neatly
@@ -143,6 +144,7 @@ export const CHARACTERS = [
       reactDarkChance: 0.2,
       reactStartleChance: 0.4, // laughs at the pheasant, mostly
       reactCheerChance: 0.95,
+      bodgeKeen: 0, // doesn't mind a bit of cable tie
       forecastChat: 0.2, // hardly looks at the board
       reactWaveChance: 0.85, // waves at anyone going by
       photoPose: 0.6,

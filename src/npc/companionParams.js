@@ -59,6 +59,7 @@ export const DEFAULT_COMPANION_PARAMS = {
   reactDarkChance: 0.2, // and she jumps at it this much more often (added to the chance, at full dark)
   reactStartleChance: 0.7, // a pheasant bursting out of the hedge near her: the chance she jumps
   reactCheerChance: 0.6, // someone landing a jump she can see: the chance she cheers
+  bodgeKeen: 0.5, // coming up to a quad with a plastic held by cable ties: the chance she says what she thinks of it (bodgeWatch.js)
   forecastChat: 0.5, // reading the forecast board: the chance she mentions what it says early in the game
   reactWaveChance: 0.4, // someone going by on the lane or coming in at the gate: the chance she waves
   photoPose: 1, // when you raise the camera: how likely she is to pose nicely (against her face and palm weights)
@@ -436,6 +437,7 @@ export const COMPANION_PARAM_RANGES = {
   reactDarkChance: [0, 1, 0.05],
   reactStartleChance: [0, 1, 0.05],
   reactCheerChance: [0, 1, 0.05],
+  bodgeKeen: [0, 1, 0.05],
   forecastChat: [0, 1, 0.05],
   reactWaveChance: [0, 1, 0.05],
   photoPose: [0, 2, 0.05],
