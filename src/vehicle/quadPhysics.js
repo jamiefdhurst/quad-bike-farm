@@ -81,7 +81,7 @@ export class QuadPhysics {
   /** Wheel i's radius in the physics: the layout's own (scaled with the chassis), or the vehicle's. */
   wheelRadius(i) {
     const r = this.wheels[i].radius;
-    return r ? r * this.scale : this.params.wheelRadius;
+    return (r ? r * this.scale : this.params.wheelRadius) * (this.tyreScale?.(i) ?? 1); // tyreScale: a bodged quad's odd tyre (bodges.js)
   }
 
   /** While parked, a nearly stationary quad is held where it is (see update). */

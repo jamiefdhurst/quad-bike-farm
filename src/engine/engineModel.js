@@ -80,6 +80,7 @@ export class EngineModel {
     this.gearLock = 0; // 0..1 how far the clutch ties it to that: 0 free, 1 locked
     this.fuel = 1; // float bowl level, 0..1
     this.lightLoad = 0; // 0..1 of the lamps run off the battery, set by the vehicle (charging.js)
+    this.bodgeLoud = 0; // 0..1 how loud a bodged quad's aftermarket can is, set by the vehicle (vehicle/bodges.js)
     this.battery = 1; // charge, 0..1: drained by the ignition and the starter, charged while it runs
     this.batteryOut = false; // lifted out and on the bench charger: no dash, no starter, and it neither drains nor charges (the cord and a magneto still work)
     this.advance = 0.5; // the advance-retard lever, 0 retarded to 1 advanced (ignitionTiming.js; only a manualTiming engine reads it)
@@ -517,7 +518,7 @@ export class EngineModel {
 
   /** How loud and bright the exhaust is, 0..1: a silencer off is full, a blown one part of it. */
   get exhaustLoud() {
-    return this.silencerOff ? 1 : Math.max(this.silencerBlown * this.params.silencerBlownLoud, this.exhaustLeak);
+    return this.silencerOff ? 1 : Math.max(this.silencerBlown * this.params.silencerBlownLoud, this.exhaustLeak, this.bodgeLoud);
   }
 
   /** Whether the dash has power to light. */

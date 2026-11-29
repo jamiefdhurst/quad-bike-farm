@@ -73,6 +73,10 @@ export class VehicleLights {
       if (q.spotlamps?.level > 0.02 && q.model?.userData.spotLamps?.length) {
         cands.push({ id: `${u.id}:spot`, unit: u, spot: true, level: q.spotlamps.level, distance: q.position.distanceTo(from), mine: u === mine, lighting: u === lighting });
       }
+      // A bodged light bar (vehicle/bodges.js) is another, a wide flood off the front rack.
+      if (q.bodges?.barLevel > 0.02 && q.model?.userData.barLamps?.length) {
+        cands.push({ id: `${u.id}:bar`, unit: u, bar: true, level: q.bodges.barLevel, distance: q.position.distanceTo(from), mine: u === mine, lighting: u === lighting });
+      }
     }
     this.lit = pickLit(cands, this.pool.length);
     const strength = p.dayShare + (1 - p.dayShare) * darkness;
@@ -82,6 +86,24 @@ export class VehicleLights {
       const u = c?.unit;
       if (!u) {
         light.intensity = 0;
+        return;
+      }
+      if (c.bar) {
+        const bp = u.quad.bodges.P;
+        const lenses = u.quad.model.userData.barLamps;
+        _a.set(0, 0, 0);
+        for (const b of lenses) _a.add(b.getWorldPosition(_b));
+        _a.divideScalar(lenses.length);
+        lenses[0].getWorldQuaternion(_q);
+        _fwd.set(0, -Math.sin(bp.barDip), Math.cos(bp.barDip)).applyQuaternion(_q);
+        light.position.copy(_a);
+        light.target.position.copy(_a).addScaledVector(_fwd, 10);
+        light.color.setHex(0xf4f8ff);
+        light.intensity = bp.barCandela * c.level * strength;
+        light.distance = bp.barReach;
+        light.angle = bp.barAngle;
+        light.penumbra = bp.barPenumbra;
+        light.decay = 1.2;
         return;
       }
       if (c.spot) {

@@ -12,6 +12,8 @@ import { QuirkSet } from './quirks.js';
 import { headlightLook, taillightLevel } from './headlight.js';
 import { Spotlamps } from './spotlamps.js';
 import { addSpotlamps, setSpotlamps } from './spotlampModel.js';
+import { Bodges, canBodge } from './bodges.js';
+import { addBodges, setBodges } from './bodgeModel.js';
 import { Snorkel } from './snorkel.js';
 import { addSnorkel, setSnorkel } from './snorkelModel.js';
 import { SnowBlade } from './snowBlade.js';
@@ -273,6 +275,9 @@ export class Quad {
     for (const r of this.rearSeats) seat('rear', `seat${r[0].toUpperCase()}${r.slice(1)}`, `camera${r[0].toUpperCase()}${r.slice(1)}`);
     seat('bed', 'bedSeat');
     this.exhaustTip = part('exhaustTip');
+    // A previous owner's bodges (bodges.js): only a four-wheeled quad with a front rack can have them; the game deals them to one.
+    this.bodges = new Bodges();
+    this.canBodge = canBodge({ tractor, utv, landRover, car }, { rack: !!this.rackAnchor, wheels: layout.wheels.length }) && addBodges(this.model);
     this.wheels = layout.wheels.map((w) => ({ ...w, topY: w.y ?? layout.topY, object: part(w.name), spin: part(w.name).getObjectByName('spin') }));
     // Wheel centre heights in bodyRoot space, for posing the suspension arms.
     this.wheelHeights = this.wheels.map(() => 0);
@@ -321,6 +326,7 @@ export class Quad {
     this.stickyParams = DEFAULT_STICKY_PARAMS; // the game swaps in this game's tuning
     this.sticky = null; // a StickyStarter if this vehicle has worn starter brushes (stickyStarter.js); the game deals it
     this.quirks = new QuirkSet(); // this game's oddities (quirks.js); the game gives it the ones it picked
+    this.physics.tyreScale = (i) => this.bodges.tyreScale(i); // a bodged quad's odd tyre is smaller (bodges.js)
     this.sinceKeyOn = Infinity; // seconds since the key went on with power, for the dash's bulb check (Infinity: it was on before we looked)
     this.note = null; // something to tell whoever's at the controls, taken by the game (see takeNote)
     this.bog = new Bog(); // how far it's sunk into a bog (bog.js)
@@ -394,6 +400,14 @@ export class Quad {
 
   get hasPillion() {
     return !!this.pillionAnchor;
+  }
+
+  /** Gives it a previous owner's bodges (bodges.js): `kinds` from BODGE_KINDS, `tyre` the odd tyre's wheel. False if it can't have them. */
+  giveBodges(kinds, tyre) {
+    if (!this.canBodge) return false;
+    this.bodges.set(kinds, tyre);
+    this.physics.applyParams(); // the odd tyre's radius
+    return true;
   }
 
   get forwardSpeed() {
@@ -623,7 +637,13 @@ export class Quad {
     if (this.drive && this.input) this.driveKeys(input);
     if (this.lights && this.input && input.wasPressed('KeyP')) this.lights.cycle();
     if (this.barLights && this.input && input.wasPressed('KeyP')) this.barLights.cycle();
-    if (this.spotlamps.fitted && this.input && input.wasPressed('Digit9')) this.say(this.spotlamps.toggle() ? 'Spotlamps on' : 'Spotlamps off');
+    if (this.input && input.wasPressed('Digit9')) {
+      // A bodged light bar's toggle is on 9 as well: it is the same kind of lamp, and a quad with both switches both.
+      const spot = this.spotlamps.fitted ? this.spotlamps.toggle() : null;
+      const bar = this.bodges.toggleBar();
+      if (spot !== null) this.say(spot ? 'Spotlamps on' : 'Spotlamps off');
+      else if (bar !== null) this.say(bar ? 'Light bar switched on' : 'Light bar switched off');
+    }
     if (this.radio && this.input) this.radioKey(input, dt);
     if (this.signals && this.input) {
       if (input.wasPressed('Comma')) this.signals.press('left');
@@ -1011,13 +1031,13 @@ export class Quad {
       this.physics.traction.gripScale = this.driveEffects.gripScale;
     }
     this.physics.hold = hold + this.bog.dragForce(inBog, p.mass, groundSpeed) + this.brakes.drag * p.mass; // a binding brake drags
-    let wheelSteer = this.steer + this.faults.steerPull + this.faults.rodPull + this.tyres.steerPull + this.quirks.brakePull(this.brake);
+    let wheelSteer = this.steer + this.faults.steerPull + this.faults.rodPull + this.tyres.steerPull + this.quirks.brakePull(this.brake) + this.bodges.tyrePull(this.forwardSpeed ?? 0);
     if (this.bike) wheelSteer = this.balanceBike(dt, wheelSteer);
     // Its hidden strength (strength.js): a little more drive uphill or on tarmac, a little more grip in mud or on tarmac.
     const sf = this.strengthSpec ? strengthEffects(this.strengthSpec, this.groundUnder()) : null;
     this.physics.strengthGrip = this.strengthSpec ? { mud: bonusFor(this.strengthSpec, 'mud'), tarmac: bonusFor(this.strengthSpec, 'tarmac') } : null;
     this.physics.applyControls({
-      driveForce: (sf?.drive ?? 1) * Math.sign(drive) * (this.towJam && drive < 0 ? 0 : 1) * Math.max(0, Math.abs(drive) * this.faults.driveFactor * (1 - this.faults.params.clutchDriveLoss * this.clutchSlip) * this.tyres.driveFactor * this.tow.driveFactor * this.bladeDrive * this.rackLoad.driveFactor * (this.drive ? this.driveEffects.driveScale : 1) - hold),
+      driveForce: (sf?.drive ?? 1) * Math.sign(drive) * (this.towJam && drive < 0 ? 0 : 1) * Math.max(0, Math.abs(drive) * this.faults.driveFactor * this.bodges.driveFactor * (1 - this.faults.params.clutchDriveLoss * this.clutchSlip) * this.tyres.driveFactor * this.tow.driveFactor * this.bladeDrive * this.rackLoad.driveFactor * (this.drive ? this.driveEffects.driveScale : 1) - hold),
       brake,
       steer: wheelSteer,
       mudAt: (x, z) => Math.max(this.world.mudAt(x, z), this.churn),
@@ -1318,6 +1338,7 @@ export class Quad {
         w.object.position.z += (w.z - pivotZ) * (Math.cos(turn) - 1);
       }
       w.spin.rotation.x = st.rotation;
+      w.object.scale.setScalar(this.bodges.tyreScale(i)); // the bodged quad's odd tyre, smaller than the rest
       if (w.z === backZ) rearTurn = st.rotation;
       this.showTread(w);
       this.wheelHeights[i] = w.object.position.y - this.groundOffset;
@@ -1501,6 +1522,12 @@ export class Quad {
     const spotSupply = this.spotlamps.fitted && this.spotlamps.on ? lampSupply(e.battery, e.rpm, e.params.idleRpmWarm, e.params.maxRpm, e.params.batteryWeakBelow) : 1;
     this.spotlamps.update(dt, e.ignitionOn && e.hasPower, spotSupply);
     setSpotlamps(this.model, this.spotlamps.fitted, this.spotlamps.level);
+    // The bodged light bar is wired past the key: it lights only with the key off, and runs the battery down while it does.
+    if (this.canBodge) {
+      e.battery = Math.max(0, e.battery - this.bodges.updateBar(dt, { keyOn: e.ignitionOn, battery: e.batteryOut ? 0 : e.battery }));
+      setBodges(this.model, this.bodges);
+    }
+    e.bodgeLoud = this.bodges.exhaustLoud; // every frame, so an engine swapped out of the bodged quad leaves the can behind
     setSnorkel(this.model, this.snorkel.fitted);
     if (this.snowBlade.canFit) setSnowBlade(this.model, this.snowBlade, (this.bladeClock += dt), this.forwardSpeed);
     if (this.snowChains.canFit) setSnowChains(this.model, this.snowChains);

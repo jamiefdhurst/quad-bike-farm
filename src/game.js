@@ -95,6 +95,7 @@ import { INDICATOR_PARAMS, INDICATOR_PARAM_RANGES } from './vehicle/indicators.j
 import { SEAT_BELT_PARAMS, SEAT_BELT_PARAM_RANGES } from './vehicle/seatBelts.js';
 import { describeVehicle } from './debug/startReport.js';
 import { QuirkSet, DEFAULT_QUIRK_PARAMS, QUIRK_PARAM_RANGES, featuresOf, pickQuirks, dealBlownBulb } from './vehicle/quirks.js';
+import { BODGE_KINDS, BODGE_PARAMS, BODGE_PARAM_RANGES as OWNER_BODGE_RANGES, dealBodges } from './vehicle/bodges.js';
 import { captureStock, tuneTarget, stockSettings, clampSettings, applyTune } from './vehicle/tuneUp.js';
 import { startRunningIn } from './engine/runningIn.js';
 import { WearLedger, LEDGER_PARAM_RANGES } from './engine/wearLedger.js';
@@ -674,6 +675,11 @@ export class Game {
     const blown = dealBlownBulb(blownCandidates, createRandom(this.farmSeed ^ 0xb01b));
     if (blown) this.units.find((u) => u.id === blown.id).quad.quirks.blownLamp = blown.lamp;
     registerTuning('Bulb check', DEFAULT_BULB_CHECK_PARAMS, BULB_CHECK_PARAM_RANGES);
+    // And one quad a previous owner bodged (vehicle/bodges.js): a loud can, a light bar wired past the key and an odd tyre, from its own
+    // stream so the other deals stay as they were. Dealt each load, like the blown bulb, so the save keeps nothing of it.
+    registerTuning("A previous owner's bodges", BODGE_PARAMS, OWNER_BODGE_RANGES);
+    const bodged = dealBodges(this.units.filter((u) => u.quad.canBodge).map((u) => u.id), createRandom(this.farmSeed ^ 0xb0d6));
+    if (bodged) this.units.find((u) => u.id === bodged.id).quad.giveBodges(BODGE_KINDS, bodged.tyre);
     // Some games one electric-start petrol vehicle has worn starter brushes (vehicle/stickyStarter.js); Jess learns to tap it free.
     this.stickyParams = { ...DEFAULT_STICKY_PARAMS };
     registerTuning('Sticky starter', this.stickyParams, STICKY_PARAM_RANGES);
