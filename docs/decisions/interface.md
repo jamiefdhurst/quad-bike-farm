@@ -408,3 +408,11 @@ Jamie's answers: **freeze everything** (the sim, the girls, the clock and weathe
 
 - `scene` lowercased what was typed and compared it with the ids as written, so the three ids with capitals (`bearingHum`, `callThem`, `exhaustBlow`) could never be started from the console, however they were typed; the panel's Scenes folder was unaffected. Found by running every console line in the open walks through `tools/consolePath.sh`.
 - The lookup now lowers both sides, as `weather` already did, and runs the scene by its own id. The ids keep their capitals, as the panel and the walks name them that way. `tests/consolePaths.test.js` starts every scene whose id has a capital, as written and in lower case.
+
+## "Put it right" clears everything Problems lists (#259)
+
+- **Diesel in a petrol tank.** `fixEverything` cleared the engine's soak but left the tank's and the float bowl's diesel share, so it soaked again within a second of running. `FuelSystem.clearDiesel()` sets both back to the spec's own `startDiesel` (0 on petrol, 1 on a diesel, so the tractor keeps its red diesel) and keeps the litres.
+- **The battery** is charged to full in `fixEverything`. A battery that is out has the same charge number, so it is charged where it lies; fitting it back needs the game, so it is in `putRight(unit, game)`.
+- **One "Put it right".** The panel had three copies (the vehicle's actions, its engine folder and "Put them all right") and the console's `fix` a fourth that did less: none fitted a loose battery or put an engine back. `putRight` in `vehicleDebug.js` is `fixEverything`, then the battery fitted, the engine put back and a jack-knifed trailer straightened, and all four call it.
+- **Out of fuel is not a problem**, so it is off the Problems list and Put it right leaves the tank as it is (the console's `fill` fills it). Decided on the issue when milestone 7 was made ready (#1338).
+- **The lists can't drift.** `tests/vehicleDebug.test.js` gives a vehicle one of every problem, counted against the `bits.push` lines in `problemSummary`, so a new problem fails the test until it is given there and cleared by `fixEverything`.

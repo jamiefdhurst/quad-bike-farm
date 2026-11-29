@@ -3,7 +3,7 @@
 import { loadSteps } from '../core/loadSteps.js';
 import { girlActions } from '../debug/girlActions.js';
 import { jobActions } from '../debug/jobActions.js';
-import { fixEverything, startWarm, switchOff } from '../debug/vehicleDebug.js';
+import { putRight, startWarm, switchOff } from '../debug/vehicleDebug.js';
 import { SCENES, runScene } from '../debug/scenes.js';
 import { WEATHER_KINDS } from '../world/weather.js';
 import { describeFieldNames } from '../world/fieldNames.js';
@@ -50,7 +50,7 @@ export const VEHICLE_VERBS = [
   { name: 'mist', help: 'the glass of its cab misted over, as after a cold wet drive with a full load (the cars, the Tor and the Crag)' },
   { name: 'demist', help: 'the glass of its cab cleared of mist' },
   { name: 'radiomusic', help: 'choose a folder of music to add to the station its radio is tuned to, for this session (the radios in the Tor, the Crag and the cars)' },
-  { name: 'fix', help: 'put right: faults, plug, filter, wear, scuffing, seizure, water (quirks stay)' },
+  { name: 'fix', help: 'put right, as the panel does: faults, plug, filter, wear, seizure, water, diesel, a flat or loose battery (quirks and the fuel stay)' },
 ];
 
 /** In front of the workbench, inside the barn, whichever way the barn is turned. */
@@ -383,7 +383,7 @@ export function createHost(g, { copy = () => {} } = {}) {
         case 'warm': u.engine.setTemperature(1); break;
         case 'cool': u.engine.setTemperature(0); break;
         case 'fill': u.quad.fuel.litres = u.quad.fuel.params.tankCapacity; break;
-        case 'fix': fixEverything(u); break;
+        case 'fix': putRight(u, g); break;
         case 'radiomusic':
           if (!u.quad.radio) return `${id} has no radio`;
           g.addRadioMusic(u);

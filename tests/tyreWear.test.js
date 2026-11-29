@@ -203,7 +203,7 @@ describe('the debug panel', () => {
   it('puts the tread right and lists bald tyres as a problem', () => {
     const t = fresh();
     t.tread = { front: 0.9, rear: 0.05 };
-    const u = { engine: { wear: 0, battery: 1 }, quad: { tyres: t, startTrouble: 0, faults: new Faults(), quirks: { tapStiff: 0 }, fuel: { litres: 5, water: 0, sediment: 0, wax: 0, clearWater() {} }, brakes: { wet: 0, fix() {} }, iceCable: { frozen: false, fix() {} }, carbIce: { icing: false, fix() {} } } };
+    const u = { engine: { wear: 0, battery: 1 }, quad: { tyres: t, startTrouble: 0, faults: new Faults(), quirks: { tapStiff: 0 }, fuel: { litres: 5, water: 0, sediment: 0, wax: 0, clearWater() {}, clearDiesel() {} }, brakes: { wet: 0, fix() {} }, iceCable: { frozen: false, fix() {} }, carbIce: { icing: false, fix() {} } } };
     expect(problemSummary(u)).toContain('bald tyres');
     fixEverything(u);
     expect(t.tread).toEqual({ front: 1, rear: 1 });

@@ -85,7 +85,7 @@ export function clearFaults(faults) {
   for (const kind of FAULT_KINDS) faults.fix(kind);
 }
 
-/** Puts a quad right: faults, plug, filter, wear, scuffing, seizure, water, water in the fuel, diesel, wet or binding brakes, a frozen throttle cable and the stiff tap. Quirks and the engine's age stay. */
+/** Puts a quad right: faults, plug, filter, wear, scuffing, seizure, water, water in the fuel, diesel in the engine and the tank, a flat battery, wet or binding brakes, a frozen throttle cable and the stiff tap. Quirks, the engine's age and the fuel in the tank stay. */
 export function fixEverything(unit) {
   const e = unit.engine;
   clearFaults(unit.quad.faults);
@@ -99,7 +99,10 @@ export function fixEverything(unit) {
   e.seized = false;
   e.water = 0;
   e.dieselSoak = 0;
+  if ('diesel' in e) e.diesel = 0; // what the carb is being fed; the engine works it out again from the bowl
+  unit.quad.fuel.clearDiesel(); // or the next second of running soaks it again (#259)
   unit.quad.fuel.clearWater();
+  e.battery = 1; // charged (an out battery is the same number, so it is charged where it lies; putRight fits it)
   e.silencerBlown = 0;
   e.boiled = false;
   e.coolant = 1;
@@ -128,6 +131,17 @@ export function fixEverything(unit) {
   unit.quad.motWear?.renew(); // new bulbs, blades and horn contacts
   unit.quad.blade?.sharpen(); // the mower's blade
   if (unit.quad.tyres) unit.quad.tyres.tread = { front: 1, rear: 1 }; // new rubber (without taking anything off the rack)
+}
+
+/**
+ * The panel's and the console's "Put it right": fixEverything, then what needs the game: a battery that is out is fitted back, an engine
+ * that is out goes back in, and a jack-knifed trailer is straightened. One place, so the panel and the console can't differ (#259).
+ */
+export function putRight(unit, game) {
+  fixEverything(unit);
+  game.power.debugBatteryIn(unit);
+  game.debugEngineOut(unit, false);
+  if (game.trailerOf?.(unit.quad)?.motion.jammed) game.debugJackknife(unit, false);
 }
 
 /** Makes the starter stick (giving it worn brushes if it had none) or frees it. */
@@ -196,7 +210,6 @@ export function problemSummary(unit) {
   if (e.boiled) bits.push('boiled over');
   if (e.thermostat > 0) bits.push(`thermostat stuck ${e.thermostat.toFixed(2)}`);
   if (e.heatLocked) bits.push('overheated');
-  if (unit.quad.fuel.litres <= 0.01) bits.push('out of fuel');
   return bits.length ? bits.join(', ') : 'nothing wrong';
 }
 
