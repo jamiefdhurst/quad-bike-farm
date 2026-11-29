@@ -10,8 +10,7 @@ import { towEffect, towLoad } from '../vehicle/towing.js';
 import { TRACTOR_GROUND_OFFSET, SPLITTER, poseLogSplitter } from '../vehicle/tractorModel.js';
 import { DEFAULT_SPLITTER_PARAMS, SPLITTER_PARAM_RANGES, LogSplitter, LogStack, splitterPowered } from './logSplitter.js';
 import { WoodPiece, StackView } from './woodPieces.js';
-import { woodLoadPrompt } from './woodLoad.js';
-import { TRAILER_SPEC } from '../vehicle/trailerModel.js';
+import { WoodOnTrailers } from './woodOnTrailers.js';
 import { DEFAULT_SPIKE_PARAMS, SPIKE_PARAM_RANGES, keepOutside } from './baleSpike.js';
 import { BaleSpikeRig } from './baleSpikeRig.js';
 import { underRoof } from '../world/barn.js';
@@ -131,10 +130,11 @@ export class TractorWorkHost {
         isAvailable: () => (w.onGround || w.onTrailer) && !g.handsFull && onFoot(),
         prompt: () => (w.kind === 'round' ? 'Pick up the round' : 'Pick up the log'),
         feedback: 'pickUp',
-        interact: () => this.pickUpWood(w),
+        interact: () => g.woodOnTrailers.pickUp(w),
       });
     }
-    this.setUpWoodOnTrailers(onFoot);
+    g.woodOnTrailers = new WoodOnTrailers(g);
+    g.woodOnTrailers.setUp(onFoot);
     g.interaction.add({
       target: g.stackView.proxy,
       isAvailable: () => g.heldWood?.kind === 'log' && !g.logStack.full,
@@ -158,75 +158,6 @@ export class TractorWorkHost {
       feedback: 'latch',
       interact: () => this.fitSplitter(true),
     });
-  }
-
-  // Wood on the trailers (#342, items/woodLoad.js) ---------------------------------
-
-  /** E at the tipping trailer's tub or the bale trailer's bed with a round or a log in your hands: lay it on. */
-  setUpWoodOnTrailers(onFoot) {
-    const g = this.g;
-    const hidden = new THREE.MeshBasicMaterial({ visible: false });
-    // The bale trailer's bed behind the low bales, to look at to load it (the tub has its own box already).
-    const len = 0.4 - TRAILER_SPEC.rearZ;
-    this.bedProxy = new THREE.Mesh(new THREE.BoxGeometry(TRAILER_SPEC.bedHalfWidth * 2, 0.7, len), hidden);
-    this.bedProxy.position.set(0, TRAILER_SPEC.bedY + 0.3, TRAILER_SPEC.rearZ + len / 2);
-    g.trailer.body.add(this.bedProxy);
-    for (const [trailer, target, into] of [[g.tipTrailer, g.tipTrailer.proxy, 'in the trailer'], [g.trailer, this.bedProxy, 'on the bale trailer']]) {
-      g.interaction.add({
-        target,
-        isAvailable: () => !!g.heldWood && onFoot(),
-        prompt: () => woodLoadPrompt({ what: g.heldWood.kind, into, count: trailer.wood.count, room: this.woodRoom(trailer), blocked: this.woodBlocked(trailer) }),
-        feedback: 'putDown',
-        interact: () => this.loadWood(trailer),
-      });
-    }
-  }
-
-  /** How many rounds and logs fit on `trailer` (tunable: Wood on a trailer). */
-  woodRoom(trailer) {
-    const p = this.g.woodLoadParams;
-    return trailer === this.g.tipTrailer ? p.tubRoom : p.bedRoom;
-  }
-
-  /** Why wood can't go on `trailer` now, or null. */
-  woodBlocked(trailer) {
-    const g = this.g;
-    if (trailer === g.tipTrailer) {
-      if (trailer.bed.tip > 0.02) return 'The tub is up';
-      if (trailer.slots.tub.girl) return 'Someone is sitting in the tub';
-      if (!g.muck.empty) return 'There is muck in the tub';
-      return null;
-    }
-    if (trailer.load) return 'A quad is on the trailer';
-    if (trailer.rampWant || trailer.ramp > 0.02) return 'Put the ramps up first';
-    return null;
-  }
-
-  loadWood(trailer) {
-    const g = this.g;
-    const w = g.heldWood;
-    if (!w || this.woodBlocked(trailer) || trailer.wood.count >= this.woodRoom(trailer)) return false;
-    return trailer.loadWood(w);
-  }
-
-  /** Picks a round or a log up off the ground, or off whichever trailer it lies on. */
-  pickUpWood(w) {
-    const g = this.g;
-    if (w.onTrailer) for (const t of [g.tipTrailer, g.trailer]) t.releaseWood(w);
-    w.pickUp(g.camera);
-  }
-
-  /** Fills a trailer with logs (or rounds where no logs are left lying hidden) as loading them by hand would (the panel and the scene). Returns how many went on. */
-  debugLoadWood(trailer = this.g.tipTrailer) {
-    const g = this.g;
-    if (!g.woodPieces || this.woodBlocked(trailer)) return 0;
-    let n = 0;
-    while (trailer.wood.count < this.woodRoom(trailer)) {
-      const w = g.logPieces.find((l) => l.state === 'hidden') ?? g.rounds.find((r) => r.onGround);
-      if (!w || !trailer.loadWood(w)) break;
-      n++;
-    }
-    return n;
   }
 
   splitterTrailerOn() {

@@ -5,12 +5,13 @@ import { towEffect, towLoad, DEFAULT_TOW_PARAMS } from '../src/vehicle/towing.js
 import { fakeCanvas } from './helpers/vehicleModels.js';
 
 // The trailers' models paint decals on a canvas, so a stand-in page comes first.
-let TipTrailer, HayTrailer, WoodPiece;
+let TipTrailer, HayTrailer, WoodPiece, WoodOnTrailers;
 beforeAll(async () => {
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
   ({ TipTrailer } = await import('../src/vehicle/tipTrailer.js'));
   ({ HayTrailer } = await import('../src/vehicle/hayTrailer.js'));
   ({ WoodPiece } = await import('../src/items/woodPieces.js'));
+  ({ WoodOnTrailers } = await import('../src/items/woodOnTrailers.js'));
 });
 
 // Rounds and logs carried on the trailers (#342).
@@ -129,5 +130,69 @@ describe('a load of wood drags on the tractor', () => {
     // The bale trailer empty takes nothing; a full bed does.
     expect(towEffect(woodKg(p.bedRoom, p), true, DEFAULT_TOW_PARAMS).driveFactor).toBeLessThan(1);
     expect(woodKg(0, p)).toBe(0);
+  });
+});
+
+describe('loading by hand', () => {
+  // A stand-in game with the two trailers and the interaction list, as the log splitter's set-up gives them.
+  function standIn() {
+    const scene = new THREE.Scene();
+    const items = [];
+    const g = {
+      scene,
+      camera: new THREE.Object3D(),
+      tipTrailer: new TipTrailer({ scene, world: flat }),
+      trailer: new HayTrailer({ scene, world: flat }),
+      muck: { empty: true },
+      woodLoadParams: { ...DEFAULT_WOOD_LOAD_PARAMS },
+      interaction: { add: (i) => items.push(i) },
+      held: null,
+      get heldWood() {
+        return this.held?.held ? this.held : null;
+      },
+    };
+    g.tipTrailer.place(0, 0, 0);
+    g.trailer.place(10, 0, 0);
+    const w = new WoodOnTrailers(g);
+    w.setUp(() => true);
+    const at = (t) => items.find((i) => i.target === (t === g.tipTrailer ? t.proxy : w.bedProxy));
+    return { g, w, at };
+  }
+
+  it('prompts with the count, lays it on with E, and takes it off again', () => {
+    const { g, w, at } = standIn();
+    const log = piece(g.scene);
+    log.pickUp(g.camera);
+    g.held = log;
+    expect(at(g.tipTrailer).isAvailable()).toBe(true);
+    expect(at(g.tipTrailer).prompt()).toBe('Put the log in the trailer (1 of 9)');
+    at(g.tipTrailer).interact();
+    expect(log.onTrailer).toBe(true);
+    expect(g.tipTrailer.wood.count).toBe(1);
+    w.pickUp(log);
+    expect(log.held).toBe(true);
+    expect(g.tipTrailer.wood.count).toBe(0);
+    g.trailer.ramp = 1;
+    expect(at(g.trailer).prompt().text).toMatch(/^Put the ramps up first/);
+    at(g.trailer).interact();
+    expect(log.held).toBe(true); // refused
+    g.trailer.ramp = 0;
+    expect(at(g.trailer).prompt()).toBe('Put the log on the bale trailer (1 of 20)');
+  });
+
+  it('says why not: a tub that is up, muck in it, or full', () => {
+    const { g, w, at } = standIn();
+    const log = piece(g.scene);
+    log.pickUp(g.camera);
+    g.held = log;
+    g.muck.empty = false;
+    expect(at(g.tipTrailer).prompt().text).toMatch(/^There is muck in the tub/);
+    g.muck.empty = true;
+    g.tipTrailer.bed.tip = 0.4;
+    expect(at(g.tipTrailer).prompt().text).toMatch(/^The tub is up/);
+    g.tipTrailer.bed.tip = 0;
+    g.woodLoadParams.tubRoom = 0;
+    expect(at(g.tipTrailer).prompt().text).toMatch(/full/);
+    expect(w.load(g.tipTrailer)).toBe(false);
   });
 });

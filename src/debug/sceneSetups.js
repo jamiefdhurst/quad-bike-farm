@@ -307,7 +307,7 @@ export function woodTrailer(g, say) {
   const c = Math.cos(site.yaw);
   const n = Math.sin(site.yaw);
   t.place(site.x + n * 3.6, site.z + c * 3.6, site.yaw);
-  const loaded = g.tractorWork.debugLoadWood(t);
+  const loaded = g.woodOnTrailers.debugFill(t);
   const side = { x: site.x + n * 3.4 + c * 2.2, z: site.z + c * 3.4 - n * 2.2 };
   const heading = ((Math.atan2(t.model.position.x - side.x, t.model.position.z - side.z) * 180) / Math.PI + 360) % 360;
   say(`tp me ${side.x.toFixed(1)} ${side.z.toFixed(1)} ${Math.round(heading)}`);

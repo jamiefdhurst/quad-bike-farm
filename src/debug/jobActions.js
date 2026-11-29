@@ -82,8 +82,8 @@ export function jobActions(g) {
       a('unfit', 'Put the bale spike back on the tractor', () => g.tractorWork.fitSplitter(false)),
       a('done', 'Finish the log job now', () => g.farmJobs.debugFinishLogs()),
       a('reset', 'Empty the log stack (rounds dealt back)', () => g.tractorWork.debugResetLogs()),
-      a('tub', 'Fill the tipping trailer with logs', () => (g.tractorWork.debugLoadWood(g.tipTrailer) ? undefined : g.tractorWork.woodBlocked(g.tipTrailer) ?? 'No logs or rounds left to load')),
-      a('bed', 'Fill the bale trailer with logs', () => (g.tractorWork.debugLoadWood(g.trailer) ? undefined : g.tractorWork.woodBlocked(g.trailer) ?? 'No logs or rounds left to load')),
+      a('tub', 'Fill the tipping trailer with logs', () => (g.woodOnTrailers.debugFill(g.tipTrailer) ? undefined : g.woodOnTrailers.blocked(g.tipTrailer) ?? 'No logs or rounds left to load')),
+      a('bed', 'Fill the bale trailer with logs', () => (g.woodOnTrailers.debugFill(g.trailer) ? undefined : g.woodOnTrailers.blocked(g.trailer) ?? 'No logs or rounds left to load')),
     ]);
   }
 
