@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { glowNeeded, stepGlow, glowReady, compressionCatchFactor } from '../src/engine/compression.js';
 import { EngineModel, EngineState } from '../src/engine/engineModel.js';
 import { DEFAULT_ENGINE_PARAMS as P } from '../src/engine/engineParams.js';
-import { Faults, DEFAULT_FAULT_PARAMS } from '../src/vehicle/faults.js';
+import { Faults, faultKindsFor, DEFAULT_FAULT_PARAMS } from '../src/vehicle/faults.js';
 
 const seeded = (seed) => () => {
   seed = (seed * 16807) % 2147483647;
@@ -170,7 +170,7 @@ describe('a diesel and the petrol engines\' faults', () => {
 
   it('never gets a dirty carb, because it has none', () => {
     const q = new Faults({ ...DEFAULT_FAULT_PARAMS, carbEvery: 1 }, seeded(3));
-    q.prone.carb = 0;
+    q.kinds = faultKindsFor({ engine: { compressionIgnition: true } });
     for (let i = 0; i < 600; i++) q.update(0.1, { running: true, speed: 0, throttle: 0 });
     expect(q.has('carb')).toBe(false);
   });

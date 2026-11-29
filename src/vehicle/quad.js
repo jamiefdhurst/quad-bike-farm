@@ -57,7 +57,7 @@ import { Bog } from './bog.js';
 import { Sump, hasSump, oilPressureLamp } from './sump.js';
 import { stepHand } from './handLever.js';
 import { chainWear } from './chainShape.js';
-import { Faults, clutchSlipping, clutchSlipUnderPower, applyTyreFaults } from './faults.js';
+import { Faults, faultKindsFor, clutchSlipping, clutchSlipUnderPower, applyTyreFaults } from './faults.js';
 import { CrashWatch, damageFor, DEFAULT_CRASH_PARAMS, rollImpact } from './crashDamage.js';
 import { PlasticMarks } from './plasticMarks.js';
 import { toppleLoad } from './topple.js';
@@ -183,14 +183,14 @@ export class Quad {
     this.motWear = landRover ? new MotWear() : null;
     this.fuel = new FuelSystem(fuelParams);
     this.faults = new Faults();
-    this.faults.hasBoot = !engine.params.compressionIgnition; // nor an intake boot to split
-    this.faults.hasBattery = !engine.params.noStarter; // a pull-start-only machine has no battery to corrode
-    if (engine.params.compressionIgnition || engine.params.injected) this.faults.prone.carb = 0; // a diesel or an injected engine has no carb to get dirty
-    if (tractor) this.faults.prone.belt = 0; // and the tractor has a clutch and gearbox, not a belt
-    this.faults.hasValves = engine.params.strokes !== 2; // every four-stroke has valves to go out of adjustment; a two-stroke has none
-    this.faults.hasClutch = !!gearbox && !tractor && !landRover && !car && !utv; // a manual quad's plate wears with slipping it; the cars' and tractor's are not modelled
+    // Only the faults it has the parts for (#258): no belt behind a gearbox, no carb faults on a diesel or an injected engine, no clogged tap without one.
+    const kinds = (this.faults.kinds = faultKindsFor({ gearbox, tractor, landRover, car, utv, chainDrive, engine: engine.params, fuel: this.fuel.params }));
+    this.faults.hasBoot = kinds.has('leak'); // a diesel has no intake boot to split
+    this.faults.hasBattery = kinds.has('terminals'); // a pull-start-only machine has no battery to corrode
+    this.faults.hasValves = kinds.has('valves'); // every four-stroke has valves to go out of adjustment; a two-stroke has none
+    this.faults.hasClutch = kinds.has('clutch'); // a manual quad's plate wears with slipping it; the cars' and tractor's are not modelled
     this.clutchSlip = 0; // 0..1 how far a worn clutch is slipping under power just now (clutchSlipUnderPower)
-    this.faults.hasChain = chainDrive; // only the chain-driven ones can stretch one
+    this.faults.hasChain = kinds.has('chain'); // only the chain-driven ones can stretch one
     this.lastUp = 0; // vertical speed last step, for the jolt a slack chain slaps on
     this.crashWatch = new CrashWatch({ ...DEFAULT_CRASH_PARAMS }); // a hard hit or landing can bend a rod or a rim (crashDamage.js)
     this.lastCrash = null; // { impact, bent: [{ kind, wheel, level }] } the last one, for the panel

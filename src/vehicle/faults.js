@@ -136,6 +136,31 @@ export const FAULT_KINDS = ['puncture', 'belt', 'cable', 'carb', 'mounts', 'chai
 
 const perKind = (v) => Object.fromEntries(FAULT_KINDS.map((k) => [k, v]));
 
+/** Whether an engine has a carburettor (to dirty, gum up or ice): a diesel and an injected engine have none. */
+export const hasCarb = (engine = {}) => !engine.compressionIgnition && !engine.injected;
+
+/** Whether an engine has an intake boot to split: every petrol one, on its carb or its throttle body; a diesel has none. */
+export const hasBoot = (engine = {}) => !engine.compressionIgnition;
+
+/**
+ * The faults a vehicle can have, from its spec (or what Quad was built with, which has the same fields): only those it has the part for (#258).
+ * `engine` and `fuel` are its params. A gearbox (or the tractor's) means no CVT belt; no carb, no carb faults; `fuel.noTap`, no tap to clog.
+ * Faults.begin and leave refuse the rest, so no roll, history or save can give a vehicle a fault nothing could put right.
+ */
+export function faultKindsFor({ gearbox = null, manual = false, tractor = false, landRover = false, car = false, utv = false, chainDrive = false, engine = {}, fuel = {} } = {}) {
+  const geared = !!(gearbox || manual || tractor);
+  const without = new Set();
+  if (geared) without.add('belt'); // the belt fault is a CVT's drive belt
+  if (!hasCarb(engine)) without.add('carb').add('carbGum');
+  if (fuel.noTap) without.add('tapClog');
+  if (!hasBoot(engine)) without.add('leak');
+  if (!chainDrive) without.add('chain').add('chainGrit');
+  if (engine.strokes === 2) without.add('valves'); // a two-stroke has no valves
+  if (!geared || tractor || landRover || car || utv) without.add('clutch'); // only a manual quad's plate is modelled
+  if (engine.noStarter) without.add('terminals'); // a pull-start-only machine has no battery
+  return new Set(FAULT_KINDS.filter((k) => !without.has(k)));
+}
+
 /** Faults the toolbox can't touch: a rough fix in the yard does nothing, only the bench puts them right. */
 export const BENCH_ONLY_KINDS = ['leak', 'clutch', 'exhaustBlow', ...SHED_KINDS];
 
@@ -183,6 +208,7 @@ export class Faults {
     this.worsens = perKind(1); // times as fast it gets worse
     this.hasChain = false; // a chain-driven quad (the sport quad, the mini moto, the T185) can have a stretched chain; the others never
     this.hasBattery = true; // a vehicle with a starter has a battery whose posts can corrode; a pull-start-only machine has none (set by Quad)
+    this.kinds = new Set(FAULT_KINDS); // the faults this vehicle has the parts for (faultKindsFor, set by Quad): begin and leave refuse the rest
     this.hasBoot = true; // a petrol carb or throttle body has an intake boot to split; a diesel has none (set by Quad)
     this.hasClutch = false; // a manual quad has a clutch plate to wear out; the automatics' belt is the belt fault (set by Quad)
     this.hasValves = false; // a four-stroke can have its valve clearances out; a two-stroke has no valves (set by Quad)
@@ -213,13 +239,32 @@ export class Faults {
     return this.started[kind];
   }
 
+  /** Whether this vehicle has the part this fault is in (kinds). */
+  canHave(kind) {
+    return this.kinds.has(kind);
+  }
+
+  /** Clears any fault it has no part for (a save from before #258 could carry a belt on a geared quad). True if one went. */
+  dropUnfit() {
+    let dropped = false;
+    for (const kind of FAULT_KINDS) {
+      if (this.started[kind] && !this.canHave(kind)) {
+        this.started[kind] = false;
+        this.levels[kind] = 0;
+        this.caps[kind] = 1;
+        dropped = true;
+      }
+    }
+    return dropped;
+  }
+
   get any() {
     return FAULT_KINDS.some((k) => this.started[k]);
   }
 
   /** The starting level of a fault, so it's already noticeable and always has somewhere to go. */
   begin(kind) {
-    if (this.started[kind]) return false;
+    if (this.started[kind] || !this.canHave(kind)) return false;
     this.started[kind] = true;
     this.levels[kind] = 0.15;
     if (kind === 'puncture') this.tyre = this.tyreWheels[Math.floor(this.random() * this.tyreWheels.length)];
@@ -314,7 +359,7 @@ export class Faults {
     roll('tyreCold', this.cold > 0, p.tyreColdEvery, this.cold);
     roll('tyreUneven', moving, p.tyreUnevenEvery);
     roll('valveCore', true, p.valveCoreEvery);
-    roll('carbGum', running && this.prone.carb > 0, p.carbGumEvery);
+    roll('carbGum', running && this.canHave('carbGum'), p.carbGumEvery);
     roll('tapClog', running, p.tapClogEvery);
     roll('chainGrit', moving && this.hasChain, p.chainGritEvery);
     roll('brakeMud', moving, p.brakeMudEvery);
@@ -598,6 +643,7 @@ export class Faults {
 
   /** Leaves a fault at this level, unable to get worse than `cap`: a botched or rough repair. */
   leave(kind, level, cap = 1) {
+    if (!this.canHave(kind)) return;
     this.started[kind] = true;
     this.levels[kind] = Math.min(level, cap);
     this.caps[kind] = cap;
