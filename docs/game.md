@@ -339,7 +339,7 @@ After dark the headlights matter: a lit lamp throws real light, as bright and as
 
 ## Fuel
 
-Each quad has a fuel tank and a fuel tap, and a fuel gauge on the loan quad's and the blue's LCD or on a pod. Taps start OFF. How much is in each tank varies every game (see `fuelRange` above); the blue can start below its reserve, so it'll only run on RESERVE until it's filled.
+Each quad has a fuel tank and a fuel tap, and a fuel gauge on the loan quad's LCD or on a pod; the blue's LCD only lights a fuel pump on reserve. Taps start OFF. How much is in each tank varies every game (see `fuelRange` above); the blue can start below its reserve, so it'll only run on RESERVE until it's filled.
 
 - A full tank lasts roughly 25 minutes of hard riding, and much longer at idle.
 - The tap has three positions. On **ON** it can't reach the last couple of litres, so when it starts to cough and stumble, flick it to **RESERVE** with `F` and head for fuel. **OFF** shuts the fuel off; the engine runs on what's in the carburettor for a moment, then dies.
@@ -529,7 +529,7 @@ The bale trailer keeps its bales at the front now, with a clear bed behind them 
 Each quad's own dash is close to the real machine it's modelled on, which for most of them means very little:
 
 - **Red**: a rectangular 0 to 45 mph speedo with an hour meter and an odometer, three lamps (R, N and an oil can) and the key. No rev counter, fuel or temperature gauge.
-- **Blue**: a cyan-backlit LCD in a charcoal pod: big speed digits, the odometer (alternating with the trip every four seconds) and the hours, a thermometer and a fuel pump symbol that light when it is hot or low, a column of L, H, R and P lamps (H going, R in reverse, P stopped in neutral), a DIFF.LOCK lamp and two round buttons. No rev counter.
+- **Blue**: a cyan-backlit LCD in a charcoal pod: big speed digits, the odometer (alternating with the trip every four seconds) and the hours, a thermometer and a fuel pump, faint segments that turn dark when it is too hot (the thermometer flashing about twice a second) or on reserve, a column of L, H, R and P lamps (H going, R in reverse, P stopped in neutral), a DIFF.LOCK lamp and two round buttons. No rev counter.
 - **Loan quad**: the same idea, wider and glossier, with a crisper LCD, a gear column and a fuel sweep. Its pod on the left bar has the lights rocker, the engine stop and the start button, and no choke lever.
 - **Green**: a round black speedo on a bracket just over the middle of the bars: white mph to 40 round the edge with a blue km/h scale inside it, an odometer window, N and R lamps and the key under the needle's hub. Nothing else.
 - **Yellow**: the key in a small black housing on the bar clamp, and nothing else: no lamps and no gauges.

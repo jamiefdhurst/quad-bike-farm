@@ -1474,3 +1474,13 @@ Split with Jamie on 29 November 2026 into this (the blade, fitting it and workin
 - **The body keeps its height** (Jamie: as recommended). A smaller tyre's mount comes down by what the tyre loses, so the chassis rests at the same height (a Rapier test holds it within 5 mm) and the seat, grips and pegs stay at their fixed points; the arches just stand a little higher over the smaller tyres. The fenders' outer edges follow the tyres in.
 - **The Adder's ends came in.** Its length was 13% over on the same wheelbase: the shroud's nose and grille 4 cm, the tail, lamp, grab bar and exhaust 3 cm, the bumper and skid plate 8 cm. It measures 5.6% long now.
 - **Where they stand.** Hornet: length +6.2%, width +3.1%, height -2.8%, track -0.1%, tyre -0.7%. Adder: +5.6%, +5.5%, +2.3%, +0.1%, -0.6%. Both are in `IN_PROPORTION`.
+
+## #254: Warnings you can see on an LCD
+
+- **Why the Bruin's were lost.** `warnSymbol` drew an unlit symbol in a fixed dark grey (`#3c3f42`), and the Bruin's lit one in its LCD's dark teal ink: 42 apart in RGB on the cyan backlight, so hot and cold looked the same.
+- **An LCD segment is there or not.** `warnSymbol` takes an off colour (`LAMP_OFF`, the old grey, by default); the Bruin passes its ghost (`#55bfbb`), so unlit is a faint outline and lit is dark ink, about 170 apart.
+- **The thermometer flashes** at `flashHz` (2, in "Bulb check" in the Tune tab) through `flashLit` in `dashState.js`, held steady while the bulb check (#164) is on so the check still reads as every lamp lit, then out one by one. The fuel pump stays steady: being on reserve is not urgent.
+- **The digital pod** drew its fuel and thermometer symbols amber whatever the state, its warning only in the bars' colour. They now light red as its oil symbol does, the thermometer flashing. The Ursa's lamps (red and amber, beside its LCD, with a glow), the Yak's strip, the analogue pod, the tractor and the cars were already clear.
+- **The test** (`tests/dashWarnings.test.js`) records the colour each face paints its temperature and fuel symbols in, cold against hot, and wants them over 80 apart on every face that has the warning (red against amber on the digital pod is about 100). Without the fix it fails on the Bruin (42) and the digital pod (0).
+- **The Bruin gets hot enough.** With its thermostat stuck shut, riding along on a warm day from warm, the lamp lit at 29 s and it cut out at 60 s; with a leak that had left 30% of the coolant, idling, at 1150 s and 1197 s (`tests/overheat.test.js`). A sound one riding along never lights it.
+- **`scene hotdash`** puts you on the Bruin (or the loan quad) hot and on reserve to see them from the seat.

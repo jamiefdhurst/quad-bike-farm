@@ -1064,6 +1064,17 @@ export const FAQ_SECTIONS = [
           seizes, which is the oil, not the heat.`,
       },
       {
+        q: 'Where does each vehicle show that it is getting too hot?',
+        tip: 'On the Bruin a thermometer flashes at the top right of its screen when it is too hot, and a fuel pump lights at the top left on reserve.',
+        a: `It depends on the dash, as on the real machines. The Bruin has a thermometer at the top right of its screen that flashes about twice a second
+          when it is too hot, and a fuel pump at the top left that lights on reserve; both are faint outlines until then, and they light for a second when
+          you turn the key. The loan quad has temperature bars on its screen and a red thermometer lamp beside it, and an amber fuel pump lamp under that.
+          The Yak has a red thermometer lamp in the row under its speedometer. The tractor, the Tor, the Crag and the cars have a temperature needle that goes
+          into the red, with a red lamp or the gauge's own symbol lighting red as it does. The Farm 300, the RB300, the Hornet, the Adder and the little ones
+          show nothing: you hear it pinking or feel the power go. Fit an accessory pod with the toolbox and it shows it on any quad: the analogue one with
+          its needle and a red lamp, the digital one with its top bar turning red and its thermometer flashing red.`,
+      },
+      {
         q: 'The temperature needle is in the red on a car or the tractor. What is wrong?',
         tip: 'Needle in the red on a car? Stop revving it and let it idle. If it stays there, it is low on coolant or the thermostat has stuck.',
         a: `The gauge reads the engine's real temperature. On anything with a radiator (the cars, the Tor, the Crag, the UTV, the tractor, the Adder and the Bruin) it reads the
@@ -3418,7 +3429,7 @@ export const VEHICLE_NOTES = {
     tips: ['Starts every game in 2WD: G for 4WD.', 'Reverse wants the bars turned as you press B.', 'Has an OIL lamp on its little dash.'],
   },
   bruin: {
-    blurb: 'The Tamura Bruin 660, a big farm quad: idles fast and keen, revs harder and higher, and has an LCD dash with fuel and temperature bars, a steel bumper, flat racks and a switch pod on the left bar.',
+    blurb: 'The Tamura Bruin 660, a big farm quad: idles fast and keen, revs harder and higher, and has an LCD dash with a speed readout and fuel and temperature warnings, a steel bumper, flat racks and a switch pod on the left bar.',
     tips: ['Floods if you leave the choke on once it’s warming, so ease it off early.', 'U is the diff lock, which pulls hardest in the mud.'],
   },
   hornet: {
