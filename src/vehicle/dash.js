@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { tempGaugeFraction, HOT_FROM } from './tempGauge.js';
 import { MAKERS } from './detail/decals.js';
-import { lampStates, counterDigits, counterText, cycleIndex, gearShown, forwardGearShown, voltsFraction } from './dashState.js';
+import { lampStates, bulbCheck, DASH_LAMPS, counterDigits, counterText, cycleIndex, gearShown, forwardGearShown, voltsFraction } from './dashState.js';
 import {
   plastic, charcoal, blackMat, agedSteel, agedBlack, gloss, chromeMat, changeGate, mmPanel, housing, chromeRing, text, ticks, labels, arc, needle, drum, lamp, glyphLetter, keySwitch,
   segText, speedText, warnSymbol, LAMP, pol,
@@ -47,8 +47,7 @@ export function segmentCounts(s, fuelSegs, tempSegs) {
 }
 
 /** Everything a face needs about a state that changes how it looks, as a string: redraw only when it changes. */
-function lookKey(s, extra = []) {
-  const l = lampStates(s);
+function lookKey(s, extra = [], l = lampStates(s)) {
   return [s.ignition, s.keyOn, l.r, l.n, l.temp, l.fuel, l.oil, ...extra].join('|');
 }
 
@@ -136,10 +135,10 @@ function buildFarm300() {
     update(s) {
       // The needle follows the road speed with a little lag, like a cable.
       shownMph += ((s.ignition ? s.speedMph : 0) - shownMph) * 0.5;
-      const L = { lamps: lampStates(s), mph: shownMph };
+      const L = { lamps: lampStates(s, DASH_LAMPS.farm300), mph: shownMph };
       const o = counterDigits(s.odoMiles, 4);
       const h = counterDigits(s.hours, 4);
-      if (gate(lookKey(s, [Math.round(shownMph * 4), o.key, h.key]))) face.redraw((ctx) => draw(ctx, s, L));
+      if (gate(lookKey(s, [Math.round(shownMph * 4), o.key, h.key], L.lamps))) face.redraw((ctx) => draw(ctx, s, L));
     },
   };
 }
@@ -280,8 +279,8 @@ function buildBruin() {
     update(s) {
       const odoTrip = cycleIndex(s.seconds ?? 0, 2); // the left reading alternates between the odometer and the trip
       const line = odoTrip ? ['TRIP', counterText(s.tripMiles, 4)] : ['ODO', counterText(s.odoMiles, 5)];
-      const L = { on: !!s.ignition, lamps: lampStates(s), speed: speedText(s.speedMph), line, hours: counterText(s.hours, 4), gear: bruinGear(s), diffLock: s.diffLock === true };
-      const key = lookKey(s, [L.speed, L.gear, L.diffLock, line.join(' '), L.hours]);
+      const L = { on: !!s.ignition, lamps: lampStates(s, DASH_LAMPS.bruin), speed: speedText(s.speedMph), line, hours: counterText(s.hours, 4), gear: bruinGear(s), diffLock: s.diffLock === true };
+      const key = lookKey(s, [L.speed, L.gear, L.diffLock, line.join(' '), L.hours], L.lamps);
       if (gate(key)) face.redraw((ctx) => draw(ctx, s, L));
     },
   };
@@ -372,8 +371,8 @@ function buildUrsa() {
     update(s) {
       const c = segmentCounts(s, 8, 6);
       const line = bottomLine(s, 4, 5, ['TRIP A', 'ODO', 'HRS']);
-      const L = { lamps: lampStates(s), speed: speedText(s.speedMph), line };
-      const key = lookKey(s, [L.speed, c.fuel, c.temp, s.reverse, s.neutral, s.clock, line.join(' ')]);
+      const L = { lamps: lampStates(s, DASH_LAMPS.ursa), speed: speedText(s.speedMph), line };
+      const key = lookKey(s, [L.speed, c.fuel, c.temp, s.reverse, s.neutral, s.clock, line.join(' ')], L.lamps);
       if (gate(key)) face.redraw((ctx) => draw(ctx, s, L));
     },
   };
@@ -456,8 +455,8 @@ function buildRb300() {
       // The needle follows the road speed with a little lag, like a cable.
       shownMph += ((s.ignition ? s.speedMph : 0) - shownMph) * 0.5;
       const o = counterDigits(s.odoMiles, 6);
-      const L = { lamps: lampStates(s), mph: shownMph, odo: o };
-      if (gate(lookKey(s, [Math.round(shownMph * 4), o.key]))) face.redraw((ctx) => draw(ctx, s, L));
+      const L = { lamps: lampStates(s, DASH_LAMPS.rb300), mph: shownMph, odo: o };
+      if (gate(lookKey(s, [Math.round(shownMph * 4), o.key], L.lamps))) face.redraw((ctx) => draw(ctx, s, L));
     },
   };
 }
@@ -685,7 +684,7 @@ function buildMower() {
     mount: null,
     update(s) {
       const h = counterDigits(s.hours, 4);
-      const L = { hours: h, charge: !!s.keyOn && !!s.ignition && s.rpm < 1200, blade: !!s.bladeOn && !!s.ignition };
+      const L = bulbCheck({ hours: h, charge: !!s.keyOn && !!s.ignition && s.rpm < 1200, blade: !!s.bladeOn && !!s.ignition }, DASH_LAMPS.mower, s);
       if (gate(lookKey(s, [h.key, L.charge, L.blade]))) face.redraw((ctx) => draw(ctx, s, L));
     },
   };
@@ -809,9 +808,10 @@ function buildTractor() {
       shownFuel += (s.fuelLevel - shownFuel) * 0.2;
       shownTemp += (tempGaugeFraction(s.gauge, true) - shownTemp) * 0.1;
       const running = s.rpm > 300;
-      const L = { rpm: shownRpm, fuel: shownFuel, temp: shownTemp, hot: !!s.ignition && shownTemp >= HOT_FROM, glow: !!s.ignition && !!s.glow, charge: !!s.ignition && !running, oil: !!s.ignition && !running };
+      const lit = { rpm: shownRpm, fuel: shownFuel, temp: shownTemp, hot: !!s.ignition && shownTemp >= HOT_FROM, glow: !!s.ignition && !!s.glow, charge: !!s.ignition && !running, oil: !!s.ignition && !running };
+      const L = bulbCheck(lit, DASH_LAMPS.tractor, s);
       const hh = counterDigits(s.hours, 4);
-      if (gate([s.ignition, s.keyOn, L.glow, L.hot, L.charge, Math.round(shownRpm / 8), Math.round(shownFuel * 20), Math.round(shownTemp * 20), hh.key].join('|'))) face.redraw((ctx) => draw(ctx, s, L));
+      if (gate([s.ignition, s.keyOn, L.glow, L.hot, L.charge, L.oil, Math.round(shownRpm / 8), Math.round(shownFuel * 20), Math.round(shownTemp * 20), hh.key].join('|'))) face.redraw((ctx) => draw(ctx, s, L));
     },
   };
 }
@@ -947,7 +947,7 @@ function buildUtv() {
       ignitionKey.rotation.z = keyAngle;
       const running = s.rpm > 300;
       const lamps = lampStates(s);
-      const L = {
+      const L = bulbCheck({
         mph: shownMph,
         fuelSegs: Math.ceil(shownFuel * 5 - 0.001),
         hot: !!s.ignition && shownTemp >= HOT_FROM,
@@ -961,7 +961,7 @@ function buildUtv() {
         main: !!s.lightLamps?.main,
         turnLeft: !!s.ignition && !!s.indicatorLamps?.left,
         turnRight: !!s.ignition && !!s.indicatorLamps?.right,
-      };
+      }, DASH_LAMPS.utv, s);
       const key = [s.ignition, s.keyOn, !!s.cranking, L.glow, L.charge, L.oil, L.park, L.belt, L.lights, L.main, L.turnLeft, L.turnRight, !!s.fourWd, !!s.diffLock, Math.round(L.mph * 2), L.fuelSegs, L.hot, L.hours, counterText(s.odoMiles, 6)];
       if (gate(key.join('|'))) face.redraw((ctx) => draw(ctx, s, L));
     },
@@ -1088,7 +1088,7 @@ function buildTor() {
       ignitionKey.rotation.z = keyAngle;
       const running = s.rpm > 300;
       const on = !!s.ignition;
-      const L = {
+      const L = bulbCheck({
         mph: shownMph,
         fuel: shownFuel,
         temp: shownTemp,
@@ -1098,7 +1098,7 @@ function buildTor() {
         park: on && !!s.parkBrake,
         main: on && !!s.lightLamps?.main,
         turn: on && !!(s.indicatorLamps?.left || s.indicatorLamps?.right),
-      };
+      }, DASH_LAMPS.tor, s);
       const odo = counterDigits(s.odoMiles, 5);
       if (gate([on, L.charge, L.oil, L.choke, L.park, L.main, L.turn, Math.round(shownMph * 2), Math.round(shownFuel * 20), Math.round(shownTemp * 20), odo.key].join('|'))) {
         face.redraw((ctx) => draw(ctx, s, L));
@@ -1216,7 +1216,7 @@ function buildCrag() {
       ignitionKey.rotation.z = keyAngle;
       const running = s.rpm > 300;
       const on = !!s.ignition;
-      const L = {
+      const L = bulbCheck({
         mph: shownMph,
         volts: shownVolts,
         fuel: shownFuel,
@@ -1231,7 +1231,7 @@ function buildCrag() {
         turnLeft: on && !!s.indicatorLamps?.left,
         turnRight: on && !!s.indicatorLamps?.right,
         hazard: !!s.hazardLit,
-      };
+      }, DASH_LAMPS.crag, s);
       const odo = counterDigits(s.odoMiles, 6);
       if (gate([on, running, L.glow, L.charge, L.oil, L.park, L.belt, L.lights, L.main, L.turnLeft, L.turnRight, L.hazard, Math.round(shownMph * 2), Math.round(shownFuel * 20), Math.round(shownTemp * 20), Math.round(shownVolts * 20), odo.key].join('|'))) {
         face.redraw((ctx) => draw(ctx, s, L));
@@ -1353,7 +1353,7 @@ function buildFinch() {
       shownTemp += ((s.ignition ? tempGaugeFraction(s.gauge, true) : 0) - shownTemp) * 0.1;
       const running = s.rpm > 300;
       const on = !!s.ignition;
-      const L = {
+      const L = bulbCheck({
         mph: shownMph,
         fuel: shownFuel,
         temp: shownTemp,
@@ -1362,7 +1362,7 @@ function buildFinch() {
         park: on && !!s.parkBrake,
         main: on && !!s.lightLamps?.main,
         turn: on && !!(s.indicatorLamps?.left || s.indicatorLamps?.right),
-      };
+      }, DASH_LAMPS.finch, s);
       const odo = counterDigits(s.odoMiles, 5);
       if (gate([on, L.charge, L.oil, L.park, L.main, L.turn, Math.round(shownMph * 2), Math.round(shownFuel * 20), Math.round(shownTemp * 20), odo.key].join('|'))) {
         face.redraw((ctx) => draw(ctx, s, L));
@@ -1463,7 +1463,7 @@ function buildGriffin() {
       shownTemp += ((s.ignition ? tempGaugeFraction(s.gauge, true) : 0) - shownTemp) * 0.1;
       const running = s.rpm > 300;
       const on = !!s.ignition;
-      const L = {
+      const L = bulbCheck({
         mph: shownMph,
         rpm: shownRpm,
         redline: s.redline ?? 6000,
@@ -1478,7 +1478,7 @@ function buildGriffin() {
         main: on && !!s.lightLamps?.main,
         turnLeft: on && !!s.indicatorLamps?.left,
         turnRight: on && !!s.indicatorLamps?.right,
-      };
+      }, DASH_LAMPS.griffin, s);
       const odo = counterDigits(s.odoMiles, 6);
       if (gate([on, s.keyOn, L.charge, L.oil, L.engine, L.park, L.belt, L.lights, L.main, L.turnLeft, L.turnRight, Math.round(shownMph * 2), Math.round(shownRpm / 40), Math.round(shownFuel * 20), Math.round(shownTemp * 20), odo.key].join('|'))) {
         face.redraw((ctx) => draw(ctx, s, L));
@@ -1596,7 +1596,7 @@ function buildVAUCLAIR() {
       shownTemp += ((s.ignition ? tempGaugeFraction(s.gauge, true) : 0) - shownTemp) * 0.1;
       const running = s.rpm > 300;
       const on = !!s.ignition;
-      const L = {
+      const L = bulbCheck({
         mph: shownMph,
         fuel: shownFuel,
         temp: shownTemp,
@@ -1607,7 +1607,7 @@ function buildVAUCLAIR() {
         main: on && !!s.lightLamps?.main,
         turn: on && !!(s.indicatorLamps?.left || s.indicatorLamps?.right),
         clock: s.clock ?? '', // a clock runs all the time, key on or off (Jamie)
-      };
+      }, DASH_LAMPS.vauclair, s);
       const odo = counterDigits(s.odoMiles, 5);
       if (gate([on, L.charge, L.oil, L.glow, L.park, L.main, L.turn, L.clock, Math.round(shownMph * 2), Math.round(shownFuel * 20), Math.round(shownTemp * 20), odo.key].join('|'))) {
         face.redraw((ctx) => draw(ctx, s, L));
