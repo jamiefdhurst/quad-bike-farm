@@ -4,6 +4,7 @@ import { TRACTOR_GROUND_OFFSET } from './tractorModel.js';
 import { TrailerObstacle, BALE_TRAILER_FOOTPRINT } from './trailerObstacle.js';
 import { TrailerCoat } from '../effects/trailerCoat.js';
 import { buildTrailerModel, TRAILER_SPEC, trailerStandLocal, poseRamps, rampOpenAngle } from './trailerModel.js';
+import { WoodLoad, WOOD_FLOORS } from '../items/woodLoad.js';
 import { DEFAULT_LOAD_PARAMS, QuadLoad, rampGeometry, loadPose, canCapture, inWinchReach } from './quadLoad.js';
 
 const PIN_BACK = 1.5; // the tractor's drawbar pin, metres behind its origin
@@ -50,6 +51,7 @@ export class HayTrailer {
     this.wheels = ['wheelLeft', 'wheelRight'].map((n) => this.model.getObjectByName(n).getObjectByName('spin'));
     this.coat = new TrailerCoat(this.model, ['wheelLeft', 'wheelRight'].map((n) => this.model.getObjectByName(n)), 0.5); // mud and wear, as the quads wear them: an old working trailer
     this.coatAt = new THREE.Vector3();
+    this.wood = new WoodLoad(WOOD_FLOORS.bed); // rounds and logs on the bed (items/woodLoad.js), unloaded by hand
   }
 
   ground = (x, z) => this.world.heightAt(x, z);
@@ -113,6 +115,21 @@ export class HayTrailer {
     return free[0] ?? null;
   }
 
+  /** Lays a round or a log on the bed. Returns false while a quad is on it or on the ramps. */
+  loadWood(piece) {
+    if (this.load || this.rampWant) return false;
+    this.wood.add(piece);
+    for (const [w, spot] of this.wood.spots()) w.putOnTrailer(this.body, spot);
+    return true;
+  }
+
+  /** Takes a round or a log off the bed's books before it's picked up; what lay on it settles. */
+  releaseWood(piece) {
+    if (!this.wood.remove(piece)) return false;
+    for (const [w, spot] of this.wood.spots()) w.putOnTrailer(this.body, spot);
+    return true;
+  }
+
   /** Where the ramps reach to, from the length they have now. */
   get geometry() {
     return rampGeometry(TRAILER_SPEC.rearZ, TRAILER_SPEC.bedY, this.lp.rampLength);
@@ -134,6 +151,7 @@ export class HayTrailer {
 
   /** T: fold the ramps down or up. Returns a note when it can't. */
   toggleRamps() {
+    if (!this.rampWant && this.wood.count) return 'Take the wood off the bed first';
     if (this.rampWant && this.load?.blocksRamp) return 'Get the quad all the way up (or off) first';
     this.rampWant = !this.rampWant;
     return null;

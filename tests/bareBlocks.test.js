@@ -70,6 +70,7 @@ const NOT_MODELS = {
   'world/props.js: buildProps': 'calls every world builder above in turn; each of them is built on its own',
   'items/baleSpike.js: SpikeLift': 'logic only: where the spike\'s plate is (the spike is part of the tractor\'s model)',
   'items/baleSpike.js: BaleYard': 'logic only: where the bales are',
+  'items/woodLoad.js: WoodLoad': 'logic only: where the rounds and logs lie on a trailer (their models are woodPieces.js)',
   'items/baleSpikeRig.js: BaleSpikeRig': 'moves the tractor\'s spike and the bales props.js made; no model of its own',
   'items/generator.js: Generator': 'logic only; its model is buildGeneratorModel ("generator")',
   'items/logSplitter.js: LogSplitter': 'logic only; the splitter is part of the tractor\'s model',
