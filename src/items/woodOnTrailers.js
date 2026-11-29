@@ -47,6 +47,7 @@ export class WoodOnTrailers {
       return null;
     }
     if (trailer.load) return 'A quad is on the trailer';
+    if (g.hay?.onTrailer) return 'There are hay bales on the trailer';
     if (trailer.rampWant || trailer.ramp > 0.02) return 'Put the ramps up first';
     return null;
   }

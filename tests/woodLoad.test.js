@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
-import { WoodLoad, WOOD_FLOORS, DEFAULT_WOOD_LOAD_PARAMS, woodSpots, floorColumns, woodKg, woodLoadPrompt } from '../src/items/woodLoad.js';
-import { towEffect, towLoad, DEFAULT_TOW_PARAMS } from '../src/vehicle/towing.js';
+import { WoodLoad, WOOD_FLOORS, DEFAULT_WOOD_LOAD_PARAMS, woodSpots, floorColumns, woodLoadPrompt } from '../src/items/woodLoad.js';
+import { towEffect, DEFAULT_TOW_PARAMS, tipTrailerKg, baleTrailerKg } from '../src/vehicle/towing.js';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 
 // The trailers' models paint decals on a canvas, so a stand-in page comes first.
@@ -121,15 +121,21 @@ describe('wood on the bale trailer', () => {
 });
 
 describe('a load of wood drags on the tractor', () => {
-  it('takes more of its drive the more is on', () => {
-    const p = DEFAULT_WOOD_LOAD_PARAMS;
-    const empty = towEffect(towLoad(0, 0, DEFAULT_TOW_PARAMS), true, DEFAULT_TOW_PARAMS);
-    const tub = towEffect(towLoad(0, 0, DEFAULT_TOW_PARAMS) + woodKg(p.tubRoom, p), true, DEFAULT_TOW_PARAMS);
-    expect(tub.driveFactor).toBeLessThan(empty.driveFactor);
-    expect(tub.brakeFactor).toBeLessThan(empty.brakeFactor);
-    // The bale trailer empty takes nothing; a full bed does.
-    expect(towEffect(woodKg(p.bedRoom, p), true, DEFAULT_TOW_PARAMS).driveFactor).toBeLessThan(1);
-    expect(woodKg(0, p)).toBe(0);
+  it('takes more of its drive the fuller the trailer, through the weights the game uses', () => {
+    const scene = new THREE.Scene();
+    const tip = new TipTrailer({ scene, world: flat });
+    const bale = new HayTrailer({ scene, world: flat });
+    tip.place(0, 0, 0);
+    bale.place(10, 0, 0);
+    const felt = (kg) => towEffect(kg, true, DEFAULT_TOW_PARAMS);
+    const emptyTip = felt(tipTrailerKg(tip));
+    expect(baleTrailerKg(bale)).toBe(0); // the empty bale trailer takes nothing
+    for (let i = 0; i < DEFAULT_WOOD_LOAD_PARAMS.tubRoom; i++) tip.loadWood(piece(scene));
+    for (let i = 0; i < 10; i++) bale.loadWood(piece(scene, 'round'));
+    expect(felt(tipTrailerKg(tip)).driveFactor).toBeLessThan(emptyTip.driveFactor);
+    expect(felt(tipTrailerKg(tip)).brakeFactor).toBeLessThan(emptyTip.brakeFactor);
+    expect(tipTrailerKg(tip) - tipTrailerKg({ ...tip, girlCount: 0, cargo: [], wood: { count: 0 } })).toBe(DEFAULT_WOOD_LOAD_PARAMS.tubRoom * DEFAULT_WOOD_LOAD_PARAMS.pieceKg);
+    expect(felt(baleTrailerKg(bale)).driveFactor).toBeLessThan(1);
   });
 });
 
@@ -194,5 +200,28 @@ describe('loading by hand', () => {
     g.woodLoadParams.tubRoom = 0;
     expect(at(g.tipTrailer).prompt().text).toMatch(/full/);
     expect(w.load(g.tipTrailer)).toBe(false);
+  });
+});
+
+describe('wood and hay bales on the bale trailer', () => {
+  it('keeps them apart: no wood on with bales, and no bale up onto wood', async () => {
+    const { Haymaking } = await import('../src/world/haymaking.js');
+    const { FieldWorkHost } = await import('../src/world/fieldWorkHost.js');
+    const scene = new THREE.Scene();
+    const trailer = new HayTrailer({ scene, world: flat });
+    const hay = new Haymaking({ rect: { minX: 0, maxX: 10, minZ: 0, maxZ: 10 } });
+    hay.bales = [{ id: 1, state: 'loose', slot: -1 }];
+    const g = { scene, tipTrailer: new TipTrailer({ scene, world: flat }), trailer, hay, muck: { empty: true }, woodLoadParams: { ...DEFAULT_WOOD_LOAD_PARAMS }, interaction: { add() {} } };
+    const wood = new WoodOnTrailers(g);
+    wood.setUp(() => true);
+    const field = Object.assign(Object.create(FieldWorkHost.prototype), { g, hayCapacity: 8 });
+    expect(wood.blocked(trailer)).toBe(null);
+    expect(field.haySlot()).toBe(0);
+    trailer.loadWood(piece(scene));
+    expect(field.haySlot()).toBe(-1); // no bale goes up onto the logs
+    trailer.wood.clear();
+    hay.bales[0] = { id: 1, state: 'loaded', slot: 0 };
+    expect(hay.onTrailer).toBe(1);
+    expect(wood.blocked(trailer)).toMatch(/hay bales/);
   });
 });

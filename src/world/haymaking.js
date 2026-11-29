@@ -323,6 +323,11 @@ export class Haymaking {
     return this.loaded >= this.p.balesNeeded ? 'loaded' : 'more';
   }
 
+  /** How many bales are on the trailer or promised to it (the wood won't go on with them, items/woodOnTrailers.js). */
+  get onTrailer() {
+    return this.bales.filter((b) => b.slot >= 0 && (b.state === 'loaded' || b.state === 'claimed')).length;
+  }
+
   /** The first slot on the trailer not holding a bale or promised one, or -1 when it is full. `capacity` is how many it has. */
   freeSlot(capacity) {
     const taken = new Set(this.bales.filter((b) => b.slot >= 0 && (b.state === 'loaded' || b.state === 'claimed')).map((b) => b.slot));
