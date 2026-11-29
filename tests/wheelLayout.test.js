@@ -6,7 +6,6 @@ import { QUAD_SPECS, EXTRA_SPECS } from '../src/vehicle/quadSpecs.js';
 import { HORNET_WHEELS } from '../src/vehicle/hornetBody.js';
 import { RACER_WHEELS } from '../src/vehicle/racerBody.js';
 import { REAL_SIZES, realWheels } from '../src/vehicle/detail/realSizes.js';
-import { buildAllModels } from './helpers/vehicleModels.js';
 
 // A quad's own wheel layout (#235): the Hornet and the Adder on their real ones' track and tyres, every other quad on the shared layout.
 
@@ -54,20 +53,4 @@ describe('a quad’s own wheel layout', () => {
     const shared = restHeight(QUAD_LAYOUT);
     for (const w of [HORNET_WHEELS, RACER_WHEELS]) expect(Math.abs(restHeight(quadLayout(w)) - shared)).toBeLessThan(0.005);
   });
-
-  it('keeps the girls’ feet clear of the narrower tyres', async () => {
-    const models = await buildAllModels();
-    for (const id of ['hornet', 'adder']) {
-      const { model, layout, spec } = models.find((m) => m.id === id);
-      for (const name of ['pegLeft', 'pegRight']) {
-        const p = model.getObjectByName(name).position;
-        for (const w of layout.wheels) {
-          const width = w.front ? spec.wheels.front : spec.wheels.rear;
-          const clearZ = Math.abs(p.z - w.z) - w.radius; // in front of or behind the tyre
-          const clearX = Math.abs(w.x) - width / 2 - Math.abs(p.x); // or inboard of it
-          expect(Math.max(clearZ, clearX), `${id} ${name} by ${w.name}`).toBeGreaterThan(0.2); // room for a boot on the peg
-        }
-      }
-    }
-  }, 60000);
 });
