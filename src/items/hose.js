@@ -111,14 +111,17 @@ export class Hose {
     this.scene = scene;
     this.world = world;
     this.params = params;
-    this.reel = buildReel();
+    // A reel of its own on a stand, or (`position.onWall`) the reel the barn's wall already carries (world/yardKit.js), so only the place to pick it up is here.
+    const onWall = !!position.onWall;
+    this.reel = onWall ? Object.assign(new THREE.Group(), { name: 'hoseReel' }) : buildReel();
     this.reel.position.set(position.x, world.heightAt(position.x, position.z), position.z);
     this.reel.rotation.y = yaw;
     scene.add(this.reel);
-    this.outlet = new THREE.Vector3(0, 0.55, 0.42).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw).add(this.reel.position);
+    // Where the hose leaves the drum: the stand's outlet, or the wall reel's drum at 1.15 m, a quarter of a metre back towards the wall.
+    this.outlet = (onWall ? new THREE.Vector3(0, 1.15, -0.25) : new THREE.Vector3(0, 0.55, 0.42)).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw).add(this.reel.position);
 
     this.proxy = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.2, 0.7), new THREE.MeshBasicMaterial({ visible: false }));
-    this.proxy.position.set(0, 0.6, 0.15);
+    this.proxy.position.set(0, onWall ? 0.9 : 0.6, onWall ? -0.15 : 0.15);
     this.reel.add(this.proxy);
 
     this.gun = buildGun();

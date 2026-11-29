@@ -1176,7 +1176,11 @@ export function farmsteadLayout(raw) {
   const bucket = fromPlan(P.animals.bucket);
   const fences = P.fenceSeats.map((z, i) => ({ id: ['fenceNorth', 'fenceSouth', 'fenceEast', 'fenceWest'][i], kind: 'fence', x: fromPlan([412.45, z])[0], z: fromPlan([412.45, z])[1], yaw: -Math.PI / 2, seat: 1.05 }));
   const cars = Object.fromEntries(P.cars.names.map((k, i) => [k, { x: fromPlan([P.cars.xs[i], P.cars.z])[0], z: fromPlan([P.cars.xs[i], P.cars.z])[1], yaw: P.cars.yaw, where: 'by the garden' }]));
-  const moved = Object.fromEntries(['fuelTank', 'dieselBowser', 'oilBottle', 'coolantBottle', 'antiGelBottle', 'plugAdditive', 'hose'].map((k) => [k, tanks(base[k])]));
+  const moved = Object.fromEntries(['fuelTank', 'dieselBowser', 'oilBottle', 'coolantBottle', 'antiGelBottle', 'plugAdditive'].map((k) => [k, tanks(base[k])]));
+  // The hose is the reel on the barn's east wall (the yard's wall gear, #817), not a reel of its own on a stand by the tanks (#1199): its place is the foot
+  // of the wall under the reel, 0.35 m out, facing out from the wall. `onWall` tells the hose to draw no reel of its own.
+  const wallGear = yardKitLayout(P.yardKit).wall;
+  moved.hose = { x: wallGear.x + Math.sin(wallGear.yaw) * 0.35, z: wallGear.z + Math.cos(wallGear.yaw) * 0.35, yaw: wallGear.yaw, onWall: true };
   return {
     ...base,
     ...moved,
