@@ -889,6 +889,19 @@ export const FAQ_SECTIONS = [
         tip: 'A white puddle on a frosty day is ice: no grip at all. Slow down, or go round.',
       },
       {
+        q: 'Do the ponds and the river freeze too?',
+        a: `The ponds do. On a freezing day the Wet Meadow's pond, the wood's, the pit's and the small one in Far Field ice over, grey-white with
+          darker clear patches, cracks, bubbles and the odd leaf caught in it, and the reeds round them go white. The ice stops short of the bank,
+          where a strip of open water and slush stays. On the ice a quad slides like it does on a frozen puddle and stays dry, but it is no
+          stronger: a wheel cracks it and then breaks through, and that hole is ordinary water, deep enough to drown the engine and soak the
+          brakes if you go in fast. The rest of the pond stays frozen.
+
+          The river and the stream never freeze across: they run. In a hard frost, a few degrees below freezing, a white shelf of ice grows out
+          from each bank, and the water in the middle stays open, so the ford is as wet as ever. A shelf gives way under a wheel almost at once.
+          The girls notice a frozen pond, and Jess will tell you it will hold a quad.`,
+        tip: 'A frozen pond is slippery and dry until you break through. The river never freezes in the middle.',
+      },
+      {
         q: 'Why is everything white, and how do I get the frost off the seat?',
         a: `On a freezing morning the grass has a frost on it and so do the seats. Drive or ride across the grass and your tyres melt a dark track
           through it, which stays melted. A seat clears when someone sits on it, in a few seconds, though it is a cold start to the day. As the
