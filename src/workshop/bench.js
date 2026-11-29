@@ -136,6 +136,7 @@ export class Bench {
       have: (p) => g.shed.has(p, day),
       atPit: inBay(g.world.layout.bay2, unit.quad.position.x, unit.quad.position.z, this.params.bayMargin),
       hasCarb: hasCarb(e.params),
+      hasTap: unit.quad.faults.canHave('tapClog'),
       hasChain: !!unit.quad.faults.hasChain,
       hasSump: !!unit.quad.sump,
     });

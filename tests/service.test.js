@@ -28,7 +28,7 @@ describe('the plan', () => {
   it('reads the facts off a unit', () => {
     const unit = {
       engine: { wear: 0.4, fouling: 0.1, params: { strokes: 2 } },
-      quad: { filter: { clog: 0.5 }, fuel: { oil: 0.01 }, faults: { hasChain: false, hasClutch: false, levels: { chain: 0, belt: 0.3 } } },
+      quad: { filter: { clog: 0.5 }, fuel: { oil: 0.01 }, faults: { hasChain: false, hasClutch: false, canHave: (k) => k === 'belt', levels: { chain: 0, belt: 0.3 } } },
     };
     expect(factsOf(unit)).toMatchObject({ strokes: 2, hasFilter: true, hasChain: false, hasBelt: true });
     expect(stateOf(unit)).toMatchObject({ wear: 0.4, clog: 0.5, oil: 0.01, sump: null, belt: 0.3 });
