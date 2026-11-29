@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { buildGameTree } from '../src/console/gameTree.js';
 import { BodyAge } from '../src/vehicle/bodyAge.js';
+import { SnowBlade } from '../src/vehicle/snowBlade.js';
 
 // The tree is built from thunks, so a bare stand-in game is enough to see where each path lives.
 const rootOf = () => buildGameTree({ units: [], companions: [], weather: { snow: 0.2, cover: 0.4 } }, {}).children();
@@ -23,5 +24,33 @@ describe('a vehicle in the console tree', () => {
     expect(v.bodyWear.get()).toBe(0.5);
     v.bodyWear.set(0.8);
     expect(unit.bodyAge.wear).toBe(0.8);
+  });
+});
+
+describe('the snow blade in the console tree (#141)', () => {
+  it('fits it, lets it down, angles it and loosens its pin at vehicle.rb300, as the snowblade scene does', () => {
+    const deep = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'then' ? undefined : deep()), apply: () => deep() });
+    const standIn = (o) => new Proxy(o, { get: (t, k) => (k in t ? t[k] : deep()) });
+    const blade = new SnowBlade(true);
+    const unit = standIn({ id: 'rb300', name: 'RB300', spec: { id: 'rb300' }, bodyAge: new BodyAge(0.5), barnFind: null, quad: standIn({ snowBlade: blade }) });
+    const v = buildGameTree(standIn({ units: [unit], companions: [], weather: {} }), {}).children().vehicle.children().rb300.children();
+    v.snowBladeDown.set(true);
+    expect(blade.lowered).toBe(false); // not until it is fitted
+    v.snowBlade.set(true);
+    v.snowBladeDown.set(true);
+    v.snowBladeAngle.set('right');
+    v.snowBladeSloppy.set(true);
+    expect(blade).toMatchObject({ fitted: true, lowered: true, angle: -1, sloppy: true });
+    expect(v.snowBladeAngle.get()).toBe('right');
+    v.snowBlade.set(false);
+    expect(blade.fitted).toBe(false);
+  });
+
+  it('is not on a vehicle that cannot have one', () => {
+    const deep = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'then' ? undefined : deep()), apply: () => deep() });
+    const standIn = (o) => new Proxy(o, { get: (t, k) => (k in t ? t[k] : deep()) });
+    const unit = standIn({ id: 'farm300', name: 'Red quad', spec: { id: 'farm300' }, bodyAge: new BodyAge(0.5), barnFind: null, quad: standIn({ snowBlade: new SnowBlade(false) }) });
+    const v = buildGameTree(standIn({ units: [unit], companions: [], weather: {} }), {}).children().vehicle.children().farm300.children();
+    expect(v.snowBlade).toBeUndefined();
   });
 });

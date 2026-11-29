@@ -72,6 +72,8 @@ const JOB_TEXT = {
   swap: 'different engine fitted',
   spotlamps: 'spotlamps fitted',
   snorkel: 'snorkel fitted',
+  snowBlade: 'snow blade fitted',
+  snowBladeOff: 'snow blade taken off',
   electrics: 'new bulbs, blades and horn',
   topEnd: 'top end rebuilt, new piston and rings',
   chain: 'chain adjusted and oiled',

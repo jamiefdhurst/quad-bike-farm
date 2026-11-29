@@ -6,6 +6,7 @@ import { captureVehicle, restoreVehicle, overnight, savedFaults, captureGirls, r
 import { EngineModel } from '../src/engine/engineModel.js';
 import { Spotlamps } from '../src/vehicle/spotlamps.js';
 import { Snorkel } from '../src/vehicle/snorkel.js';
+import { SnowBlade } from '../src/vehicle/snowBlade.js';
 import { Faults } from '../src/vehicle/faults.js';
 import { FuelSystem } from '../src/vehicle/fuelSystem.js';
 import { Sump } from '../src/vehicle/sump.js';
@@ -265,6 +266,30 @@ describe('a vehicle from one day to the next', () => {
     restoreVehicle(quad, data);
     expect(quad.quad.snorkel.fitted).toBe(false);
     expect(captureVehicle(unit()).snorkel).toBe(null);
+  });
+
+  it('keeps a snow blade fitted at the bench, its angle and a sloppy pin, and an old save loads with none', () => {
+    const a = unit();
+    a.quad.snowBlade = new SnowBlade(true);
+    a.quad.snowBlade.fit(true);
+    a.quad.snowBlade.nextAngle(); // to the left
+    a.quad.snowBlade.toggleLift(); // let down: not kept, it starts the next day wound up
+    const data = JSON.parse(JSON.stringify(captureVehicle(a)));
+    const b = unit();
+    b.quad.snowBlade = new SnowBlade(true);
+    restoreVehicle(b, data);
+    expect(b.quad.snowBlade).toMatchObject({ fitted: true, angle: 1, sloppy: true, lowered: false, lift: 1 });
+    const other = unit();
+    other.quad.snowBlade = new SnowBlade(false);
+    restoreVehicle(other, data);
+    expect(other.quad.snowBlade.fitted).toBe(false);
+    const none = unit();
+    none.quad.snowBlade = new SnowBlade(true);
+    expect(captureVehicle(none).snowBlade).toBe(null);
+    const old = JSON.parse(JSON.stringify(captureVehicle(unit())));
+    delete old.snowBlade; // a save from before the blade
+    restoreVehicle(none, old);
+    expect(none.quad.snowBlade.fitted).toBe(false);
   });
 
   it('keeps spotlamps fitted at the bench, and ignores them on a vehicle that cannot have any', () => {
