@@ -166,13 +166,13 @@ export class ShedView {
         Object.assign(document.createElement('div'), { className: 'cl-hint', textContent: `${piece.blurb} Fixes: ${ShedView.faultNames(id)}.` }),
         Object.assign(document.createElement('div'), {
           className: 'cl-hint',
-          textContent: have || coming ? '' : why ?? (this.armed === id ? `Press ${i + 1} again to buy it. It turns up tomorrow morning.` : 'Press the number to buy it.'),
+          textContent: have || coming ? '' : why ?? (this.armed === id ? `Press ${i + 1} again to buy it. It turns up tomorrow morning.` : ''),
         }),
       );
       return row;
     });
     this.bodyEl.replaceChildren(...rows);
-    this.keysEl.textContent = 'B to step back';
+    this.keysEl.textContent = 'A number twice to buy that piece: it turns up tomorrow morning   ·   B to step back';
   }
 }
 
