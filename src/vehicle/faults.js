@@ -132,7 +132,7 @@ export const FAULT_PARAM_RANGES = {
   plugFixCap: [0, 1, 0.01],
 };
 
-export const FAULT_KINDS = ['puncture', 'belt', 'cable', 'carb', 'mounts', 'chain', 'valves', 'rod', 'rim', 'leak', 'clutch', 'terminals', ...SHED_KINDS, 'exhaustBlow']; // (last, so adding it dealt nobody else's luck differently)
+export const FAULT_KINDS = ['puncture', 'belt', 'cable', 'carb', 'mounts', 'chain', 'valves', 'rod', 'rim', 'leak', 'clutch', 'terminals', ...SHED_KINDS, 'exhaustBlow', 'plastic']; // (each new one last, so adding it dealt nobody else's luck differently)
 
 const perKind = (v) => Object.fromEntries(FAULT_KINDS.map((k) => [k, v]));
 
@@ -143,7 +143,14 @@ export const BENCH_ONLY_KINDS = ['leak', 'clutch', 'exhaustBlow', ...SHED_KINDS]
 export const YARD_CLEAN_KINDS = ['terminals'];
 
 /** Faults that come from a knock (crashDamage.js), not from use: they never start or worsen by themselves, and only the bench puts them right. */
-export const CRASH_KINDS = ['rod', 'rim'];
+export const CRASH_KINDS = ['rod', 'rim', 'plastic'];
+
+/**
+ * The plastics a knock can crack (#144): the four mudguards, in the wheels' order (front left, front right, rear left, rear right), and the
+ * front plastics. A crack is put right only with cable ties at the bench (there are no new plastics to buy), and the ties stay on.
+ */
+export const PLASTIC_PIECES = ['frontLeft', 'frontRight', 'rearLeft', 'rearRight', 'front'];
+export const PLASTIC_WORDS = ['front left mudguard', 'front right mudguard', 'rear left mudguard', 'rear right mudguard', 'front plastics'];
 
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 
@@ -161,6 +168,8 @@ export class Faults {
     this.rodWheel = -1; // which front wheel has the bent track rod
     this.rimWheel = -1; // which wheel has the bent rim
     this.steerWheels = [0, 1]; // the wheels a track rod can be bent on (set by Quad)
+    this.plasticPiece = -1; // which plastic is cracked, by index into PLASTIC_PIECES
+    this.plasticPieces = [0, 1, 2, 3, 4]; // the plastics this vehicle has to crack (set by Quad from what its model has; none on a tractor or a car)
     this.levels = perKind(0); // 0 none, rising to 1 at their worst
     this.started = perKind(false);
     this.caps = perKind(1); // a rough fix leaves it from getting any worse than this
@@ -177,7 +186,7 @@ export class Faults {
     this.hasBoot = true; // a petrol carb or throttle body has an intake boot to split; a diesel has none (set by Quad)
     this.hasClutch = false; // a manual quad has a clutch plate to wear out; the automatics' belt is the belt fault (set by Quad)
     this.hasValves = false; // a four-stroke can have its valve clearances out; a two-stroke has no valves (set by Quad)
-    this.kept = { chainLube: 1, chainOff: false, valveTight: false }; // the chain's oil (1 fresh, 0 bone dry) and whether it has jumped the sprocket, and whether the valves were left too tight rather than worn wide: kept between games
+    this.kept = { chainLube: 1, chainOff: false, valveTight: false, tied: 0 }; // the chain's oil (1 fresh, 0 bone dry) and whether it has jumped the sprocket, whether the valves were left too tight rather than worn wide, and the plastics held with cable ties (a bitmask over PLASTIC_PIECES): kept between games
     this.slapped = 0; // 0..1 how hard the slack chain just slapped; take it with takeSlap()
     this.slapGap = 0;
     this.jumpHeard = false; // the chain has just come off; take it with takeJump()
@@ -224,12 +233,13 @@ export class Faults {
     const pool = kind === 'rod' ? this.steerWheels : this.tyreWheels;
     if (kind === 'rod' && this.rodWheel < 0) this.rodWheel = pool[Math.floor(this.random() * pool.length)] ?? 0;
     if (kind === 'rim' && this.rimWheel < 0) this.rimWheel = pool[Math.floor(this.random() * pool.length)] ?? 0;
+    if (kind === 'plastic' && this.plasticPiece < 0) this.plasticPiece = this.plasticPieces[Math.floor(this.random() * this.plasticPieces.length)] ?? 0;
     if (SHED_WHEEL_KINDS.includes(kind) && this.wheelOf[kind] < 0) this.wheelOf[kind] = this.tyreWheels[Math.floor(this.random() * this.tyreWheels.length)] ?? 0;
   }
 
   /**
    * A knock bends something (a hit or a landing, see crashDamage.js). A second knock on the same part only makes it worse,
-   * and moves it to the wheel that took the worse of the two.
+   * and moves it to the wheel that took the worse of the two. For a cracked plastic, `wheel` is the piece (PLASTIC_PIECES).
    */
   damage(kind, level, wheel) {
     const worse = !this.started[kind] || level > this.levels[kind];
@@ -238,6 +248,7 @@ export class Faults {
     if (worse) {
       this.levels[kind] = Math.min(1, level);
       if (kind === 'rod') this.rodWheel = wheel;
+      else if (kind === 'plastic') this.plasticPiece = wheel;
       else this.rimWheel = wheel;
     }
     this.events.push({ type: 'start', kind });
@@ -561,10 +572,28 @@ export class Faults {
     if (kind === 'puncture') this.tyre = -1;
     if (kind === 'rod') this.rodWheel = -1;
     if (kind === 'rim') this.rimWheel = -1;
+    if (kind === 'plastic') this.plasticPiece = -1;
     if (kind === 'cable') this.heldThrottle = 0;
     if (kind in this.wheelOf) this.wheelOf[kind] = -1;
     this.events.push({ type: 'fixed', kind });
     return true;
+  }
+
+  /**
+   * Cable-ties the cracked plastic (the bench job): the crack is held, so it is no longer a fault, but the piece is marked tied for good and
+   * the ties stay on it. Returns the piece tied, or -1 if nothing was cracked.
+   */
+  tiePlastic() {
+    if (!this.started.plastic) return -1;
+    const piece = this.plasticPiece;
+    this.fix('plastic');
+    if (piece >= 0) this.kept.tied |= 1 << piece;
+    return piece;
+  }
+
+  /** Whether a piece is held with cable ties. */
+  isTied(piece) {
+    return !!(this.kept.tied & (1 << piece));
   }
 
   /** Leaves a fault at this level, unable to get worse than `cap`: a botched or rough repair. */

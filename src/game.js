@@ -157,6 +157,7 @@ import { LOAD_PARAM_RANGES, mayLoad } from './vehicle/quadLoad.js';
 import { QuadNames, NAME_PARAM_RANGES, quadKey } from './npc/quadNames.js';
 import { Ownership, OWNERSHIP_PARAM_RANGES } from './npc/ownership.js';
 import { QuadCare, CARE_PARAM_RANGES } from './npc/quadCare.js';
+import { BodgeWatch, BODGE_PARAM_RANGES } from './npc/bodgeWatch.js';
 import { Hearing, EAR_PARAM_RANGES } from './npc/earing.js';
 import { Warming, WARMING_PARAM_RANGES, isChilly } from './npc/warming.js';
 import { CabShelter, CAB_SHELTER_PARAM_RANGES } from './npc/cabShelter.js';
@@ -1113,6 +1114,7 @@ export class Game {
     this.quadNames = new QuadNames(this.girlUnits.map((u) => u.spec.id), { random: createRandom(this.farmSeed ^ 0x6a3e) });
     this.ownership = new Ownership(undefined, createRandom(this.farmSeed ^ 0x0c1a));
     this.quadCare = new QuadCare(this.companions.map((c) => c.character.id)); // how much each girl cares about her quad (npc/quadCare.js)
+    this.bodges = new BodgeWatch(); // Amy seeing a plastic held with cable ties (npc/bodgeWatch.js, #144)
     this.hearing = new Hearing();
     this.lessons = new Lessons(); // a girl on the back teaching you to drive a manual (npc/lessons.js)
     this.pillionCoach = new PillionCoach(); // the girl on the back coaching the girl driving (npc/pillionCoach.js)
@@ -1934,6 +1936,7 @@ export class Game {
     registerTuning('Quad names', this.quadNames.p, NAME_PARAM_RANGES);
     registerTuning('Whose quad', this.ownership.p, OWNERSHIP_PARAM_RANGES);
     registerTuning('Caring for her quad', this.quadCare.p, CARE_PARAM_RANGES);
+    registerTuning('Bodged plastics', this.bodges.p, BODGE_PARAM_RANGES);
     registerTuning('Hearing a quad', this.hearing.p, EAR_PARAM_RANGES);
     registerTuning('Warming hands', this.warming.p, WARMING_PARAM_RANGES);
     registerTuning('Practising the clutch', this.practising.p, PRACTISING_PARAM_RANGES);
@@ -7430,6 +7433,14 @@ export class Game {
     };
   }
 
+  /** A plastic held with cable ties (#144): Amy says what she thinks of it each time she comes up to the quad (npc/bodgeWatch.js). */
+  updateBodges(dt) {
+    for (const u of this.units) u.quad.syncPlastics?.(); // drawn on the model when they change, parked or not (a key compare; plasticMarks.js)
+    const quads = this.units.filter((u) => u.quad.faults.kept.tied).map((u) => ({ id: u.id, x: u.quad.position.x, z: u.quad.position.z }));
+    const girls = this.companions.map((c) => ({ id: c.character.id, x: c.root.position.x, z: c.root.position.z, free: c.availability().canRemark || !!this.girlRide(c), keen: c.params.bodgeKeen }));
+    for (const e of this.bodges.update(dt, girls, quads)) this.companions.find((c) => c.character.id === e.girl)?.voice.say('bodgeSeen');
+  }
+
   /** Each frame: who's at the controls of each quad (you, or a girl's id), and the wear that lands on them. */
   updateWearLedger(dt) {
     this.wearLedger ??= new WearLedger();
@@ -11482,6 +11493,7 @@ export class Game {
     this.talkFloor.left = Math.max(0, this.talkFloor.left - dt);
     this.guard.run('updateFavour', () => this.updateFavour(dt, ridden));
     this.guard.run('updateWearLedger', () => this.updateWearLedger(dt));
+    this.guard.run('updateBodges', () => this.updateBodges(dt));
     this.guard.run('updateCarbDrip', () => this.updateCarbDrip(dt));
     this.guard.run('updateCoolantLeak', () => this.updateCoolantLeak(dt));
     this.guard.run('updateQuirks', () => this.updateQuirks(dt, ridden));

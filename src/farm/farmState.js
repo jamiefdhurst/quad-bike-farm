@@ -19,7 +19,7 @@ const COOLANT_KEPT = ['coolant', 'coolantLeak', 'thermostat', 'boiled'];
 export const GAINED_A_RADIATOR = ['bruin'];
 
 const FUEL_KEPT = ['oil', 'diesel', 'water', 'sediment', 'additive', 'wax', 'antiGel', 'airLock'];
-const FAULT_FIELDS = ['levels', 'started', 'caps', 'kept', 'wheelOf']; // kept: the chain's oil and whether it is off the sprocket; wheelOf: the shed faults' wheels
+const FAULT_FIELDS = ['levels', 'started', 'caps', 'kept', 'wheelOf']; // kept: the chain's oil and whether it is off the sprocket, and the plastics held with cable ties; wheelOf: the shed faults' wheels
 
 const num = (v) => typeof v === 'number' && Number.isFinite(v);
 const copyKnown = (to, from, keys) => {
@@ -41,7 +41,7 @@ export function captureVehicle(unit, extra = {}) {
     running: !!e.isRunning, // a running engine is taken as fine overnight: the key is only "left on" when the engine is not going
     filter: q.filter?.clog ?? 0,
     fuel: { litres: q.fuel.litres, tap: q.fuel.tap, ...Object.fromEntries(FUEL_KEPT.map((k) => [k, q.fuel[k] ?? 0])) },
-    faults: { tyre: q.faults.tyre, rodWheel: q.faults.rodWheel, rimWheel: q.faults.rimWheel, ...Object.fromEntries(FAULT_FIELDS.map((k) => [k, { ...q.faults[k] }])) },
+    faults: { tyre: q.faults.tyre, rodWheel: q.faults.rodWheel, rimWheel: q.faults.rimWheel, plasticPiece: q.faults.plasticPiece, ...Object.fromEntries(FAULT_FIELDS.map((k) => [k, { ...q.faults[k] }])) },
     tyres: q.tyres ? { psi: [...q.tyres.psi], brand: { ...q.tyres.brand }, tread: { ...q.tyres.tread } } : null,
     sump: q.sump ? q.sump.level : null,
     spotlamps: q.spotlamps?.fitted ? q.spotlamps.capture() : null,
@@ -114,6 +114,7 @@ export function restoreVehicle(unit, s) {
     if (Number.isInteger(s.faults.tyre)) q.faults.tyre = s.faults.tyre;
     if (Number.isInteger(s.faults.rodWheel)) q.faults.rodWheel = s.faults.rodWheel; // which wheel took the knock
     if (Number.isInteger(s.faults.rimWheel)) q.faults.rimWheel = s.faults.rimWheel;
+    if (Number.isInteger(s.faults.plasticPiece)) q.faults.plasticPiece = s.faults.plasticPiece; // which plastic cracked (its cable ties are in `kept`; an old save has neither)
   }
   if (s.tyres && q.tyres) {
     if (Array.isArray(s.tyres.psi) && s.tyres.psi.length === q.tyres.psi.length && s.tyres.psi.every(num)) q.tyres.psi = [...s.tyres.psi];

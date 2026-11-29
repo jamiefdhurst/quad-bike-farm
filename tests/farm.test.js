@@ -215,7 +215,7 @@ describe('a vehicle from one day to the next', () => {
     expect(b.quad.faults.has('belt')).toBe(true);
     expect(b.quad.faults.levels.belt).toBe(0.4);
     expect(b.quad.faults.levels.chain).toBe(0.7);
-    expect(b.quad.faults.kept).toEqual({ chainLube: 0.2, chainOff: true, valveTight: false });
+    expect(b.quad.faults.kept).toEqual({ chainLube: 0.2, chainOff: true, valveTight: false, tied: 0 });
     expect(b.quad.faults.caps.puncture).toBe(0.28);
     expect(b.quad.faults.tyre).toBe(a.quad.faults.tyre);
     expect([b.quad.faults.rodWheel, b.quad.faults.rimWheel, b.quad.faults.levels.rod, b.quad.faults.levels.rim]).toEqual([1, 3, 0.7, 0.5]);
@@ -227,6 +227,17 @@ describe('a vehicle from one day to the next', () => {
     expect(b.quad.quirks.tapStiff).toBe(0.2);
     expect(data.settings).toEqual({ idle: 1500 });
     expect(data.idle).toBe(1450);
+  });
+
+  it('keeps a cracked plastic and the cable ties on the ones bodged at the bench (#144)', () => {
+    const a = unit();
+    a.quad.faults.damage('plastic', 0.6, 4);
+    a.quad.faults.tiePlastic(); // the front plastics tied
+    a.quad.faults.damage('plastic', 0.8, 2); // and the rear left mudguard cracked since
+    const b = unit();
+    restoreVehicle(b, JSON.parse(JSON.stringify(captureVehicle(a))));
+    expect([b.quad.faults.has('plastic'), b.quad.faults.plasticPiece, b.quad.faults.levels.plastic]).toEqual([true, 2, 0.8]);
+    expect([b.quad.faults.isTied(4), b.quad.faults.isTied(2), b.quad.faults.kept.tied]).toEqual([true, false, 1 << 4]);
   });
 
   it('a fault put right stays put right', () => {

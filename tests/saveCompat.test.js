@@ -103,6 +103,14 @@ describe('old saves keep loading', () => {
         }
       });
 
+      it('loads a quad saved before plastics cracked with none cracked and none tied (#144)', () => {
+        for (const saved of Object.values(save.vehicles)) {
+          const u = unit();
+          restoreVehicle(u, overnight(saved));
+          expect([u.quad.faults.has('plastic'), u.quad.faults.plasticPiece, u.quad.faults.kept.tied]).toEqual([false, -1, 0]);
+        }
+      });
+
       it('keeps what each vehicle kept', () => {
         for (const saved of Object.values(save.vehicles)) {
           const u = unit();
@@ -111,9 +119,11 @@ describe('old saves keep loading', () => {
           expect(back.hours).toBe(saved.hours);
           expect(back.odo).toBe(saved.odo);
           expect(back.fuel.litres).toBe(saved.fuel.litres);
-          // Exactly what was saved, bar a fault added since (the exhaust blow loads at none: see the test above).
+          // Exactly what was saved, bar the faults added since (the exhaust blow and the cracked plastic load at none: see the test above).
           const was = JSON.parse(JSON.stringify(back.faults));
-          for (const field of ['levels', 'started', 'caps']) if (!(field in saved.faults) || !('exhaustBlow' in saved.faults[field])) delete was[field]?.exhaustBlow;
+          for (const kind of ['exhaustBlow', 'plastic']) for (const field of ['levels', 'started', 'caps']) if (!(field in saved.faults) || !(kind in saved.faults[field])) delete was[field]?.[kind];
+          if (!('plasticPiece' in saved.faults)) delete was.plasticPiece; // (#144: which plastic is cracked, and the ties in `kept`, load as none)
+          if (saved.faults.kept && !('tied' in saved.faults.kept)) delete was.kept.tied;
           expect(was).toEqual(saved.faults);
           expect(back.tyres).toEqual(saved.tyres);
           expect(back.engine.wear).toBe(saved.engine.wear);

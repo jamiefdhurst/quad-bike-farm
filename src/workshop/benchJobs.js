@@ -7,6 +7,7 @@ import { canFitBore, fitBore } from '../engine/bigBore.js';
 import { canRebuildTopEnd, readScoring, rebuildTopEnd } from '../engine/topEnd.js';
 import { tyrePart } from '../vehicle/tyres.js';
 import { SHED_JOBS, finishShedJob } from './shedJobs.js';
+import { PLASTIC_WORDS } from '../vehicle/faults.js';
 
 export const DEFAULT_BENCH_PARAMS = {
   holdScale: 1, // multiplier on how long every hold takes, so the whole bench can be quicker or slower
@@ -311,6 +312,16 @@ export const JOBS = {
       { id: 'tight', text: 'Do the nuts up: snug, not tight', kind: 'hold', need: 0.6, limit: 1.3 },
     ],
   },
+  plasticTie: {
+    // There are no new plastics to buy (#144): the crack is held with cable ties, and they stay on.
+    name: 'Cable-tie the cracked plastic',
+    steps: [
+      { id: 'look', text: 'Look the crack over', kind: 'press', inspect: true },
+      { id: 'drill', text: 'Drill a hole either side of the crack for each tie: steady, not forced', kind: 'hold', need: 0.8, limit: 1.6 },
+      { id: 'ties', text: 'Thread the cable ties through and pull them tight: tight, not snapped', kind: 'hold', need: 0.6, limit: 1.3 },
+      { id: 'trim', text: 'Snip the tails off', kind: 'press' },
+    ],
+  },
   topEnd: {
     name: 'Rebuild the top end',
     steps: [
@@ -409,7 +420,7 @@ export const JOBS = {
 // The last row of the list is the charger, and says either 'chargeOn' or 'chargeOff' depending on where this quad's battery is (bench.js kindsFor).
 export const ENGINE_JOB_KINDS = ['pull', 'swap']; // listed with the shed kit's jobs on the second page; the bench decides when they can be done (they need the shelf)
 
-export const JOB_KINDS = ['plug', 'carb', 'tyre', 'oil', 'sump', 'packing', 'coolant', 'bore', 'mounts', 'topEnd', 'chain', 'valves', 'boot', 'exhaustJoint', 'clutch', 'crash', 'newTyres', 'spotlamps', 'snorkel', 'electrics'];
+export const JOB_KINDS = ['plug', 'carb', 'tyre', 'oil', 'sump', 'packing', 'coolant', 'bore', 'mounts', 'topEnd', 'chain', 'valves', 'boot', 'exhaustJoint', 'clutch', 'crash', 'newTyres', 'spotlamps', 'snorkel', 'electrics', 'plasticTie'];
 
 /** What each reading means, the way Amy would say it. Order is the order Jess can be wrong in. */
 export const PLUG_KINDS = ['healthy', 'rich', 'lean', 'oily', 'worn'];
@@ -504,6 +515,12 @@ export function crashLook(faults) {
   if (faults.started.rod) bits.push(`the ${wheelWords(faults, faults.rodWheel)} track rod is bent`);
   if (faults.started.rim) bits.push(`the ${wheelWords(faults, faults.rimWheel)} rim runs out of true`);
   return bits.length ? bits.join(', and ') : 'everything runs true';
+}
+
+/** What looking a cracked plastic over shows, for the toast. */
+export function plasticLook(faults) {
+  if (!faults.started.plastic) return 'nothing is cracked';
+  return `the ${PLASTIC_WORDS[faults.plasticPiece] ?? 'plastic'} has cracked right across, and there is no new one to be had`;
 }
 
 /** What the pulled-down barrel and piston look like, for the toast. */
@@ -778,6 +795,16 @@ export function finishJob(job, target, P = DEFAULT_BENCH_PARAMS) {
     if (wrong) for (const k of bent) faults.leave(k, P.crashBotched);
     if (!bent.length) return 'Nothing was bent, but everything is checked and tight';
     return wrong ? 'Back together, but it is not quite true and still pulls a little' : 'Straight again: it steers true and the wheel runs without a wobble';
+  }
+  if (job.kind === 'plasticTie') {
+    // Always held, as a bodge: drilling too hard runs the crack on, pulling too hard snaps a tie, but the rest hold it all the same.
+    const piece = faults.tiePlastic();
+    if (piece < 0) return 'Nothing is cracked';
+    const where = PLASTIC_WORDS[piece];
+    if (job.outcome('drill') === 'over') return `The ${where} is held with cable ties, though the crack ran on a bit under the drill`;
+    if (job.outcome('ties') === 'over') return `The ${where} is held with cable ties, though one snapped pulling it tight`;
+    if (job.outcome('ties') === 'short') return `The ${where} is held with cable ties, though they could be tighter: it still moves a little`;
+    return `The ${where} is held with cable ties. It is not pretty, but it will not come apart`;
   }
   if (job.kind === 'filter') {
     // Knocking the muck out is the fix; blowing it too little leaves some in, too hard thins the paper.

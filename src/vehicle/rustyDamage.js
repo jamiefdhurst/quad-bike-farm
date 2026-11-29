@@ -273,7 +273,7 @@ function isScenery(o) {
 }
 
 /** The body's own meshes a patch may sit on (the seat is only for its rips): everything visible (or only hidden for being far off) but the wheels, the tarp and the damage. */
-function bodyMeshes(root, { seat = false } = {}) {
+export function bodyMeshes(root, { seat = false } = {}) {
   const meshes = [];
   root.traverse((o) => {
     if (!o.isMesh || !(o.visible || o.userData.farHidden) || isScenery(o)) return; // a small part FarDetail has hidden for being far off is still there
@@ -283,15 +283,15 @@ function bodyMeshes(root, { seat = false } = {}) {
   return meshes;
 }
 
-/** The first of `meshes` a ray hits, in world space: { point, normal, distance } (the normal turned to face the ray) or null. */
-function rayHit(meshes, origin, dir, far) {
+/** The first of `meshes` a ray hits, in world space: { point, normal, distance, object } (the normal turned to face the ray) or null. */
+export function rayHit(meshes, origin, dir, far) {
   _ray.set(origin, dir);
   _ray.far = far;
   const hit = _ray.intersectObjects(meshes, false).find((h) => h.face);
   if (!hit) return null;
   const normal = hit.face.normal.clone().applyMatrix3(new THREE.Matrix3().getNormalMatrix(hit.object.matrixWorld)).normalize();
   if (normal.dot(dir) > 0) normal.negate();
-  return { point: hit.point, normal, distance: hit.distance };
+  return { point: hit.point, normal, distance: hit.distance, object: hit.object };
 }
 
 /**
@@ -470,9 +470,15 @@ export class RustyLook {
 export function applyDamage(model, plan, tarp = null) {
   const root = model.getObjectByName('bodyRoot');
   if (!root) return new RustyLook();
-  // The rays and the seats' boxes are in world axes, so where the vehicle stood (how it had settled on its springs, which way it faced) changed where the
-  // damage landed, and with it every later throw of the dice: put on with the model upright at the origin and put back as it was (#597).
-  // The same goes for the bars' steering, which is still settling in the first seconds of a game.
+  return atRest(model, root, () => layDamage(model, root, plan, tarp));
+}
+
+/**
+ * Runs `fn` with the model upright at the origin, its body square and its bars straight, then puts it back as it was. The rays that lay
+ * damage on a body are in world axes, so where the vehicle stood (how it had settled on its springs, which way it faced) changed where the
+ * damage landed, and with it every later throw of the dice (#597). The same goes for the bars' steering, still settling in a game's first seconds.
+ */
+export function atRest(model, root, fn) {
   const was = { position: model.position.clone(), quaternion: model.quaternion.clone(), body: root.quaternion.clone() };
   const steered = [];
   root.traverse((o) => {
@@ -483,7 +489,8 @@ export function applyDamage(model, plan, tarp = null) {
   root.quaternion.identity();
   for (const [o] of steered) o.quaternion.identity();
   try {
-    return layDamage(model, root, plan, tarp);
+    model.updateMatrixWorld(true);
+    return fn();
   } finally {
     model.position.copy(was.position);
     model.quaternion.copy(was.quaternion);

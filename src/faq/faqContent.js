@@ -1122,6 +1122,21 @@ export const FAQ_SECTIONS = [
         tip: 'A pull after a hard knock is a bent track rod: the workbench straightens it.',
       },
       {
+        q: 'A mudguard has cracked. Can I get a new one?',
+        a: `No: there are no new plastics to buy. A hard hit, a bad landing off the ramp or rolling a quad can crack a mudguard or the front plastics right
+          across, and you can see it: a dark jagged crack with the plastic gone pale round it, mud packed in, and the piece past it sitting a little lower.
+          A hit cracks the side that took it (the front plastics if you went in nose first), a landing the front, and a roll the side it went over on. A gentle
+          bump never does. It changes nothing about how the quad goes. The fix is a bodge: at the workbench, "Cable-tie the cracked plastic" has you look it
+          over, drill a hole either side of the crack for each tie (steady, not forced) and pull the cable ties tight (tight, not snapped). The ties stay on for
+          good, and the farm remembers them.`,
+        tip: 'A cracked mudguard is held with cable ties at the workbench. There are no new plastics to buy.',
+      },
+      {
+        q: 'Why does Amy keep going on about my mudguard?',
+        a: `She can't stand a bodge. Each time she comes up to a quad that has a plastic held with cable ties, she tells you what she thinks of it. Jess
+          doesn't mind them at all.`,
+      },
+      {
         q: 'How do I give a quad a full service?',
         a: `Park it in the bay, switch it off, take the toolbox to the bench and press <kbd>E</kbd>. The "Full service" row is below the jobs: pick it with <kbd>W</kbd> and <kbd>S</kbd> and press <kbd>E</kbd>.
           It takes you through the jobs that quad has, in order: the spark plug (it uses one from the shelf), the air filter, the oil (the pre-mix on a two-stroke, the

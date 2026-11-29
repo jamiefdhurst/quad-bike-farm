@@ -1,6 +1,6 @@
 // Pure helpers behind the debug panel's Vehicles tab (no DOM, no Three.js), so what the buttons do is tested.
 import { tempGaugeFraction, WARM_AT, HOT_FROM } from '../vehicle/tempGauge.js';
-import { FAULT_KINDS } from '../vehicle/faults.js';
+import { FAULT_KINDS, PLASTIC_PIECES, PLASTIC_WORDS } from '../vehicle/faults.js';
 import { idealAdvance } from '../engine/ignitionTiming.js';
 import { condensation } from '../engine/heat.js';
 
@@ -29,6 +29,29 @@ export function setFault(faults, kind, level) {
   faults.begin(kind);
   faults.levels[kind] = Math.min(1, level);
   faults.caps[kind] = 1;
+}
+
+/** Cracks a plastic on a quad (`piece` a name from PLASTIC_PIECES), as a hard knock would; 'none' puts the crack right. False if it has no such piece. */
+export function setCrackedPlastic(faults, piece) {
+  if (piece === 'none') return faults.fix('plastic'), true;
+  const i = PLASTIC_PIECES.indexOf(piece);
+  if (i < 0 || !faults.plasticPieces.includes(i)) return false;
+  faults.damage('plastic', 0.5, i);
+  return true;
+}
+
+/** Holds a piece with cable ties or takes them off (as the bench job and new plastics would). */
+export function setTiedPlastic(faults, piece, on) {
+  const i = PLASTIC_PIECES.indexOf(piece);
+  if (i < 0) return false;
+  if (on) faults.kept.tied |= 1 << i;
+  else faults.kept.tied &= ~(1 << i);
+  return true;
+}
+
+/** The pieces held with cable ties, in words. */
+export function tiedWords(faults) {
+  return PLASTIC_PIECES.flatMap((_, i) => (faults.isTied(i) ? [PLASTIC_WORDS[i]] : [])).join(', ') || 'none';
 }
 
 /** Every fault at once. */
@@ -75,6 +98,7 @@ export function fixEverything(unit) {
   unit.quad.sticky = null; // a new starter motor
   unit.quad.faults.kept.chainLube = 1; // a fresh chain, as the bench leaves it
   unit.quad.faults.kept.chainOff = false;
+  unit.quad.faults.kept.tied = 0; // new plastics, without their cable ties (the cracked one is cleared with the faults)
   unit.quad.motWear?.renew(); // new bulbs, blades and horn contacts
   unit.quad.blade?.sharpen(); // the mower's blade
   if (unit.quad.tyres) unit.quad.tyres.tread = { front: 1, rear: 1 }; // new rubber (without taking anything off the rack)
@@ -119,6 +143,7 @@ export function problemSummary(unit) {
   if (unit.quad.faults.kept.valveTight && unit.quad.faults.started.valves) bits.push('valves too tight');
   if (unit.quad.faults.chainOff) bits.push('chain off the sprocket');
   if (unit.quad.faults.chainDryness > 0.8) bits.push('chain dry');
+  if (unit.quad.faults.kept.tied) bits.push(`cable-tied: ${tiedWords(unit.quad.faults)}`);
   if (unit.quad.spotlamps?.fitted && unit.quad.spotlamps.aim < 0.9) bits.push(`spotlamps aimed badly ${unit.quad.spotlamps.aim.toFixed(2)}`);
   if (unit.quad.snorkel?.fitted && unit.quad.snorkel.seal < 0.9) bits.push(`snorkel leaking ${unit.quad.snorkel.seal.toFixed(2)}`);
   if (unit.quad.snowBlade?.fitted && unit.quad.snowBlade.sloppy) bits.push('snow blade pin sloppy');
