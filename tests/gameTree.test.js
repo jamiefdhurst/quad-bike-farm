@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { buildGameTree } from '../src/console/gameTree.js';
 import { BodyAge } from '../src/vehicle/bodyAge.js';
 import { SnowBlade } from '../src/vehicle/snowBlade.js';
+import { SnowChains } from '../src/vehicle/snowChains.js';
 
 // The tree is built from thunks, so a bare stand-in game is enough to see where each path lives.
 const rootOf = () => buildGameTree({ units: [], companions: [], weather: { snow: 0.2, cover: 0.4 } }, {}).children();
@@ -52,5 +53,33 @@ describe('the snow blade in the console tree (#141)', () => {
     const unit = standIn({ id: 'farm300', name: 'Red quad', spec: { id: 'farm300' }, bodyAge: new BodyAge(0.5), barnFind: null, quad: standIn({ snowBlade: new SnowBlade(false) }) });
     const v = buildGameTree(standIn({ units: [unit], companions: [], weather: {} }), {}).children().vehicle.children().farm300.children();
     expect(v.snowBlade).toBeUndefined();
+  });
+});
+
+describe('the snow chains in the console tree (#142)', () => {
+  it('puts all four on, says which are on and sets their wear at vehicle.tor, as the snowchains scene does', () => {
+    const deep = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'then' ? undefined : deep()), apply: () => deep() });
+    const standIn = (o) => new Proxy(o, { get: (t, k) => (k in t ? t[k] : deep()) });
+    const chains = new SnowChains(true);
+    const unit = standIn({ id: 'tor', name: 'Tor', spec: { id: 'tor' }, bodyAge: new BodyAge(0.5), barnFind: null, quad: standIn({ snowChains: chains }) });
+    const v = buildGameTree(standIn({ units: [unit], companions: [], weather: {} }), {}).children().vehicle.children().tor.children();
+    expect(v.snowChains.get()).toBe(false);
+    chains.fit(1);
+    expect(v.snowChainWheels.get()).toBe('front right');
+    v.snowChains.set(true);
+    expect(chains.fitted).toEqual([true, true, true, true]);
+    expect(v.snowChainWheels.get()).toBe('all four');
+    v.snowChainWear.set(0.7);
+    expect(chains.wear).toEqual([0.7, 0.7, 0.7, 0.7]);
+    v.snowChains.set(false);
+    expect(chains.count).toBe(0);
+  });
+
+  it('is not on a vehicle that cannot have them', () => {
+    const deep = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'then' ? undefined : deep()), apply: () => deep() });
+    const standIn = (o) => new Proxy(o, { get: (t, k) => (k in t ? t[k] : deep()) });
+    const unit = standIn({ id: 'farm300', name: 'Red quad', spec: { id: 'farm300' }, bodyAge: new BodyAge(0.5), barnFind: null, quad: standIn({ snowChains: new SnowChains(false) }) });
+    const v = buildGameTree(standIn({ units: [unit], companions: [], weather: {} }), {}).children().vehicle.children().farm300.children();
+    expect(v.snowChains).toBeUndefined();
   });
 });

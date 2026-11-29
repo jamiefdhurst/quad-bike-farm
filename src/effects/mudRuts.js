@@ -2,7 +2,8 @@ import * as THREE from 'three';
 
 // Wheel tracks: a ribbon laid along each tyre's path, dark, wet and glossy
 // with a tread pattern in mud, faint flattened grass elsewhere. Segments live
-// in a ring buffer per quad (the oldest are reused) and fade out over time.
+// in a ring buffer per quad (the oldest are reused) and fade out over time. A wheel in a snow chain leaves the chain's ladder pressed
+// into the snow instead: a rung across the track every few hand-widths and the side chains along its edges (#142).
 
 const MAX_SEGMENTS = 5000;
 const LIFT = 0.012; // metres above the drawn ground, with polygon offset on top
@@ -20,6 +21,7 @@ export class MudRuts {
     this.position = new Float32Array(n * 3);
     this.birth = new Float32Array(n).fill(-1e6);
     this.mud = new Float32Array(n);
+    this.chain = new Float32Array(n);
     this.rutUv = new Float32Array(n * 2);
     const index = new Uint32Array(MAX_SEGMENTS * 6);
     for (let s = 0; s < MAX_SEGMENTS; s++) {
@@ -30,6 +32,7 @@ export class MudRuts {
     geo.setAttribute('position', new THREE.BufferAttribute(this.position, 3).setUsage(THREE.DynamicDrawUsage));
     geo.setAttribute('aBirth', new THREE.BufferAttribute(this.birth, 1).setUsage(THREE.DynamicDrawUsage));
     geo.setAttribute('aMud', new THREE.BufferAttribute(this.mud, 1).setUsage(THREE.DynamicDrawUsage));
+    geo.setAttribute('aChain', new THREE.BufferAttribute(this.chain, 1).setUsage(THREE.DynamicDrawUsage));
     geo.setAttribute('aRutUv', new THREE.BufferAttribute(this.rutUv, 2).setUsage(THREE.DynamicDrawUsage));
     geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
     geo.setIndex(new THREE.BufferAttribute(index, 1));
@@ -59,12 +62,14 @@ export class MudRuts {
           `#include <common>
           attribute float aBirth;
           attribute float aMud;
+          attribute float aChain;
           attribute vec2 aRutUv;
           varying float vBirth;
           varying float vMud;
+          varying float vChain;
           varying vec2 vRutUv;`,
         )
-        .replace('#include <begin_vertex>', `#include <begin_vertex>\nvBirth = aBirth; vMud = aMud; vRutUv = aRutUv;`);
+        .replace('#include <begin_vertex>', `#include <begin_vertex>\nvBirth = aBirth; vMud = aMud; vChain = aChain; vRutUv = aRutUv;`);
       shader.fragmentShader = shader.fragmentShader
         .replace(
           '#include <common>',
@@ -75,6 +80,7 @@ export class MudRuts {
           uniform float uGrassAlpha;
           varying float vBirth;
           varying float vMud;
+          varying float vChain;
           varying vec2 vRutUv;
           float rutTread;`,
         )
@@ -94,13 +100,21 @@ export class MudRuts {
           vec3 mudCol = vec3(0.032, 0.022, 0.014) * (1.0 - 0.45 * rutTread);
           vec3 grassCol = vec3(0.05, 0.062, 0.025);
           diffuseColor.rgb = mix(grassCol, mudCol, vMud);
-          diffuseColor.a = rutFade * rutEdge * mix(uGrassAlpha, 0.85 * rutDepth, vMud);`,
+          diffuseColor.a = rutFade * rutEdge * mix(uGrassAlpha, 0.85 * rutDepth, vMud);
+          // A snow chain's ladder in the snow: a rung pressed across every 0.3 m (eight round a 2.4 m tyre) and the side chains along the
+          // edges, blue-grey in the packed snow.
+          float rung = smoothstep(0.9, 1.0, 1.0 - abs(fract(vRutUv.x / 0.3) - 0.5) * 2.0);
+          float sideChain = 1.0 - smoothstep(0.03, 0.06, abs(abs(across - 0.5) - 0.42));
+          float links = max(rung, sideChain) * (0.75 + 0.25 * sin(vRutUv.x * 140.0));
+          vec3 packed = mix(vec3(0.66, 0.7, 0.78), vec3(0.4, 0.45, 0.55), links);
+          diffuseColor.rgb = mix(diffuseColor.rgb, packed, vChain);
+          diffuseColor.a = mix(diffuseColor.a, rutFade * rutEdge * (0.3 + 0.55 * links), vChain);`,
         )
         .replace(
           '#include <roughnessmap_fragment>',
           `#include <roughnessmap_fragment>
           // Wet and smeared in mud, with water standing in the tread.
-          roughnessFactor = mix(0.95, mix(0.78, 0.5, rutTread), vMud);`,
+          roughnessFactor = mix(mix(0.95, mix(0.78, 0.5, rutTread), vMud), 0.8, vChain);`,
         );
     };
     mat.customProgramCacheKey = () => 'mudRuts';
@@ -156,17 +170,18 @@ export class MudRuts {
       edge[1] = this.groundHeightAt(edge[0], edge[2]) + LIFT;
       edge[4] = this.groundHeightAt(edge[3], edge[5]) + LIFT;
       const u = t.u + d;
-      if (t.edge) this.addSegment(t.edge, edge, t.u, u, t.mud, w.mud);
+      if (t.edge) this.addSegment(t.edge, edge, t.u, u, t.mud, w.mud, t.chain ?? 0, w.chain ?? 0);
       t.x = w.x;
       t.z = w.z;
       t.edge = edge;
       t.u = u;
       t.mud = w.mud;
+      t.chain = w.chain ?? 0;
     }
     this.flush();
   }
 
-  addSegment(a, b, u0, u1, mud0, mud1) {
+  addSegment(a, b, u0, u1, mud0, mud1, chain0 = 0, chain1 = 0) {
     const cap = Math.min(MAX_SEGMENTS, Math.max(4, Math.round(this.params.rutSegments)));
     if (this.next >= cap) this.next = 0;
     const s = this.next++;
@@ -178,6 +193,8 @@ export class MudRuts {
     this.birth[v + 2] = this.birth[v + 3] = this.time;
     this.mud[v] = this.mud[v + 1] = mud0;
     this.mud[v + 2] = this.mud[v + 3] = mud1;
+    this.chain[v] = this.chain[v + 1] = chain0;
+    this.chain[v + 2] = this.chain[v + 3] = chain1;
     this.rutUv.set([u0, 0, u0, 1, u1, 0, u1, 1], v * 2);
     this.dirtyFrom = Math.min(this.dirtyFrom, s);
     this.dirtyTo = Math.max(this.dirtyTo, s);
@@ -188,7 +205,7 @@ export class MudRuts {
     const from = this.dirtyFrom * 4;
     const count = (this.dirtyTo - this.dirtyFrom + 1) * 4;
     const a = this.geometry.attributes;
-    for (const [attr, size] of [[a.position, 3], [a.aBirth, 1], [a.aMud, 1], [a.aRutUv, 2]]) {
+    for (const [attr, size] of [[a.position, 3], [a.aBirth, 1], [a.aMud, 1], [a.aChain, 1], [a.aRutUv, 2]]) {
       attr.clearUpdateRanges();
       attr.addUpdateRange(from * size, count * size);
       attr.needsUpdate = true;

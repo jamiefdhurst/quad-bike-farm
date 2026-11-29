@@ -18,6 +18,8 @@ export const DEFAULT_SURFACE_PARAMS = {
   gravelGrip: 0.72, // grip on loose gravel (the pit's walls, floor and haul road) as a factor on grass, at full looseness; the walls are looser than the floor
   stoneLoose: 0.45, // how loose the farm's stone tracks are, as a share of the pit's gravel: hardcore compacted by years of wheels
   gravelRoll: 1.2, // and its rolling drag: tyres sink in and push it about
+  chainSnowGrip: 0.94, // a snow-chained wheel's grip under full snow, as a factor on bare ground, in place of snowGrip (#142)
+  chainBareGrip: 0.9, // and its grip off the snow, on tarmac or bare ground: steel links on a hard surface
 };
 
 export const SURFACE_PARAM_RANGES = {
@@ -35,15 +37,18 @@ export const SURFACE_PARAM_RANGES = {
   gravelGrip: [0.3, 1, 0.01],
   gravelRoll: [1, 1.8, 0.01],
   stoneLoose: [0, 1, 0.01],
+  chainSnowGrip: [0.5, 1.1, 0.01],
+  chainBareGrip: [0.5, 1.1, 0.01],
 };
 
 /**
  * Grip and rolling drag for ground that is `tarmac` and `stubble` (0..1 each, the rest grass), `wet` 0..1 and under `snow` 0..1 of
  * cover, as factors on grass. `leaf` is 0..1 how deep in autumn leaves the ground is (autumn.js): they slip more the wetter they are. `gravel` is 0..1 how loose the ground is
- * (the gravel pit's, world/quarry.js): it slips and drags the same wet or dry.
+ * (the gravel pit's, world/quarry.js): it slips and drags the same wet or dry. `chains` is 0..1 how much of a snow chain's gain the wheel
+ * has (vehicle/snowChains.js share): under snow it grips nearly as on bare ground, and on what isn't under snow a little less.
  * @returns {{grip:number, roll:number}}
  */
-export function surfaceFeel(p, tarmac, stubble, wet = 0, snow = 0, leaf = 0, gravel = 0) {
+export function surfaceFeel(p, tarmac, stubble, wet = 0, snow = 0, leaf = 0, gravel = 0, chains = 0) {
   const t = clamp(tarmac, 0, 1);
   const s = clamp(stubble, 0, 1 - t);
   const w = clamp(wet, 0, 1);
@@ -52,8 +57,11 @@ export function surfaceFeel(p, tarmac, stubble, wet = 0, snow = 0, leaf = 0, gra
   const sn = clamp(snow, 0, 1);
   const lf = clamp(leaf, 0, 1) * (p.leafDryShare + (1 - p.leafDryShare) * w);
   const gr = clamp(gravel, 0, 1);
+  const ch = clamp(chains, 0, 1);
+  const snowGrip = p.snowGrip + ((p.chainSnowGrip ?? p.snowGrip) - p.snowGrip) * ch;
+  const chainBare = 1 + ((p.chainBareGrip ?? 1) - 1) * ch * (1 - sn); // the links on whatever the snow doesn't cover
   return {
-    grip: (1 + (tarmacGrip - 1) * t + (stubbleGrip - 1) * s) * (1 + (p.snowGrip - 1) * sn) * (1 + (p.leafGrip - 1) * lf) * (1 + (p.gravelGrip - 1) * gr),
+    grip: (1 + (tarmacGrip - 1) * t + (stubbleGrip - 1) * s) * (1 + (snowGrip - 1) * sn) * chainBare * (1 + (p.leafGrip - 1) * lf) * (1 + (p.gravelGrip - 1) * gr),
     roll: (1 + (p.tarmacRoll - 1) * t + (p.stubbleRoll - 1) * s) * (1 + (p.snowRoll - 1) * sn) * (1 + (p.leafRoll - 1) * lf) * (1 + (p.gravelRoll - 1) * gr),
   };
 }

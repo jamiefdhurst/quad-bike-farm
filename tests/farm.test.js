@@ -7,6 +7,7 @@ import { EngineModel } from '../src/engine/engineModel.js';
 import { Spotlamps } from '../src/vehicle/spotlamps.js';
 import { Snorkel } from '../src/vehicle/snorkel.js';
 import { SnowBlade } from '../src/vehicle/snowBlade.js';
+import { SnowChains } from '../src/vehicle/snowChains.js';
 import { Faults } from '../src/vehicle/faults.js';
 import { FuelSystem } from '../src/vehicle/fuelSystem.js';
 import { Sump } from '../src/vehicle/sump.js';
@@ -290,6 +291,33 @@ describe('a vehicle from one day to the next', () => {
     delete old.snowBlade; // a save from before the blade
     restoreVehicle(none, old);
     expect(none.quad.snowBlade.fitted).toBe(false);
+  });
+
+  it('keeps which wheels have a snow chain on and how worn each is, and an old save loads with none on (#142)', () => {
+    const a = unit();
+    a.quad.snowChains = new SnowChains(true);
+    a.quad.snowChains.fit(0);
+    a.quad.snowChains.fit(2);
+    a.quad.snowChains.wear[2] = 0.3;
+    a.quad.snowChains.progress[1] = 0.5; // a job half done: not kept
+    const data = JSON.parse(JSON.stringify(captureVehicle(a)));
+    const b = unit();
+    b.quad.snowChains = new SnowChains(true);
+    restoreVehicle(b, data);
+    expect(b.quad.snowChains.fitted).toEqual([true, false, true, false]);
+    expect(b.quad.snowChains.wear[2]).toBeCloseTo(0.3);
+    expect(b.quad.snowChains.progress).toEqual([0, 0, 0, 0]);
+    const quad = unit();
+    quad.quad.snowChains = new SnowChains(false);
+    restoreVehicle(quad, data);
+    expect(quad.quad.snowChains.count).toBe(0);
+    expect(captureVehicle(quad).snowChains).toBe(null);
+    const old = JSON.parse(JSON.stringify(data));
+    delete old.snowChains; // a save from before the chains
+    const c = unit();
+    c.quad.snowChains = new SnowChains(true);
+    restoreVehicle(c, old);
+    expect(c.quad.snowChains.count).toBe(0);
   });
 
   it('keeps spotlamps fitted at the bench, and ignores them on a vehicle that cannot have any', () => {

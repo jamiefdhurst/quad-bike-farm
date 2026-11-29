@@ -92,12 +92,13 @@ export class QuadMud {
   constructor({ scene, world, quad, sport, params }) {
     this.params = params;
     this.quad = quad;
+    this.world = world;
     this.state = createMudState();
     const ground = (x, z) => world.groundHeightAt(x, z);
     this.spray = new MudSpray(scene, ground, params);
     this.ruts = new MudRuts(scene, ground, params);
     this.coat = new MudCoat(quad);
-    this.rutWheels = quad.wheels.map((w) => ({ x: 0, z: 0, contact: false, mud: 0, width: w.front ? 0.22 : sport ? 0.29 : 0.25 }));
+    this.rutWheels = quad.wheels.map((w) => ({ x: 0, z: 0, contact: false, mud: 0, chain: 0, width: w.front ? 0.22 : sport ? 0.29 : 0.25 }));
   }
 
   setViewport(heightPx, fovDeg) {
@@ -118,6 +119,7 @@ export class QuadMud {
       r.z = _p.z;
       r.contact = info[i].contact;
       r.mud = Math.min(1, Math.max(info[i].mud, info[i].puddle));
+      r.chain = quad.snowChains?.fitted[i] ? (this.world.weather?.cover ?? 0) : 0; // a snow chain's links pressed into the snow (#142)
     }
     this.ruts.update(dt, this.rutWheels);
   }

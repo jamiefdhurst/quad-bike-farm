@@ -7,6 +7,7 @@ import { CarbIcing } from '../src/vehicle/carbIcing.js';
 import { FrozenCable } from '../src/vehicle/frozenCable.js';
 import { Spotlamps } from '../src/vehicle/spotlamps.js';
 import { Snorkel } from '../src/vehicle/snorkel.js';
+import { SnowChains } from '../src/vehicle/snowChains.js';
 import { SnowBlade } from '../src/vehicle/snowBlade.js';
 import { Faults } from '../src/vehicle/faults.js';
 import { FuelSystem, DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.js';
@@ -81,6 +82,18 @@ describe('vehicle debug helpers', () => {
     fixEverything(u);
     expect(u.quad.snowBlade.sloppy).toBe(false);
     expect(u.quad.snowBlade.fitted).toBe(true);
+    expect(problemSummary(u)).toBe('nothing wrong');
+  });
+  it('lists worn snow chains as a problem, and putting it right makes them new but leaves them on (#142)', () => {
+    const u = unitWith();
+    u.quad.snowChains = new SnowChains(true);
+    u.quad.snowChains.fit(0);
+    u.quad.snowChains.fit(1);
+    u.quad.snowChains.wear.fill(0.8);
+    expect(problemSummary(u)).toContain('snow chains worn 0.80');
+    fixEverything(u);
+    expect(u.quad.snowChains.wear).toEqual([0, 0, 0, 0]);
+    expect(u.quad.snowChains.fitted).toEqual([true, true, false, false]);
     expect(problemSummary(u)).toBe('nothing wrong');
   });
   it('lists a leaking snorkel as a problem, and putting it right seals it but leaves it fitted', () => {

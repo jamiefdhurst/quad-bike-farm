@@ -476,6 +476,21 @@ export const FAQ_SECTIONS = [
         tip: 'The RB300 takes a snow blade at the barn workbench: T lets it down or winds it up, E at it sets its angle.',
       },
       {
+        q: 'How do I fit snow chains?',
+        a: `The Moorlands carry a set for each wheel in a canvas bag in the back. With snow lying or falling, stop, get off and look at a wheel: hold
+          <kbd>E</kbd> to lay the chain over the tyre, hook it and pull the tensioner shut, and the links clink while you work. It takes a while, and longer
+          the colder it is, as your fingers go numb. Let go and the job waits for you, until the vehicle moves. Hold <kbd>E</kbd> at a chained wheel to take it
+          off again. The bag goes flatter as the sets come out. Chains on, a wheel grips in snow nearly as well as on bare ground, and leaves the chain's ladder
+          pressed into the snow behind it. The farm remembers which wheels have them on.`,
+        tip: 'Snow chains are in a bag in the Moorlands: hold E at a wheel in the snow to fit one.',
+      },
+      {
+        q: 'Why take the snow chains off?',
+        a: `Off the snow they clank on the road, grip a little less than the tyre would on its own, and wear: both the chains and the tyres under them, which
+          wear much faster in chains on tarmac. On the snow they do neither. A set worn right through still helps in the snow, but only about half as much as a
+          new one. Take them off once the snow has gone.`,
+      },
+      {
         q: 'What are the tracks round the farm, and where do they go?',
         a: `The farm has its own ways round. The stone track leaves the yard two ways: north, through the gateway into Top Field (by default: each farm deals its own names for its fields, so yours may differ from these answers, and the farm map, <kbd>M</kbd>, writes them on) and along the hedge to the farm gate of the Old Pit, and south, down Hay Meadow beside the sheep field, over the farm bridge at the head of the river and on into Brook Meadow. It is two wheel ruts of compacted chippings with a grass crown between, a few potholes holding water and a drainage grip cut across it here and there; it is gravel under the tyres, with a little less grip than grass and more than the pit's, and it never wears into mud. The farm bridge is a sleeper deck on stone abutments with steel tube rails and a "Weak bridge" plate: it is solid, so ride across it. The boundary track is a grass track round the inside of the farm, about 14 m in from the hedge, with a gateway wherever it goes through a hedge, and it is never steeper than 20 degrees. It goes round the outside of the Old Pit's fence. On Hill Pasture it leaves the boundary, because the banks on the hill's west side are far too steep for a track: it comes down the gentle east end of the hill, beside the cones of the climb, and runs west along the foot to the green lane's ford, where it crosses the stream and goes up the lane, so the west side of the hill and the west half of its top have no track. It crosses the east brook in Low Ley by a ford of its own, a shallow raised bed with a worn landing down each bank, which you wade. It is two bare wheel lines in the grass, and it ruts up in the wet like the green lane does. Inside each arable field there is a 6 m headland of grass where the crop never grows, which you can ride. The girls take the tracks when they can. \`tp me to stonetrack\`, \`farmbridge\`, \`boundarytrack\`, \`brookford\` or \`headland\` takes you there.`,
         tip: 'The stone track runs north to the pit and south over the farm bridge; a grass track rings the farm.',

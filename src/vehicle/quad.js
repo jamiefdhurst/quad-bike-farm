@@ -16,6 +16,8 @@ import { Snorkel } from './snorkel.js';
 import { addSnorkel, setSnorkel } from './snorkelModel.js';
 import { SnowBlade } from './snowBlade.js';
 import { addSnowBlade, setSnowBlade } from './snowBladeModel.js';
+import { SnowChains } from './snowChains.js';
+import { addSnowChains, setSnowChains } from './snowChainsModel.js';
 import { LightSwitch, LIGHT_MODES, SIMPLE_LIGHT_MODES, lightLook, lightLamps } from './lightSwitch.js';
 import { poseBarPod, poseThumbThrottle, POD } from './farm300Controls.js';
 import { Indicators, INDICATOR_PARAMS } from './indicators.js';
@@ -172,6 +174,8 @@ export class Quad {
     // A snow blade is fitted at the bench to the RB300 only, on a push frame under its nose with the lift strap up to its winch (snowBlade.js).
     this.snowBlade = new SnowBlade(style === 'rb300' && !!addSnowBlade(this.model));
     this.bladeClock = 0; // seconds, for a sloppy pin's rattle
+    // Snow chains for each wheel of the Tor and the Crag, fitted at the wheel by holding E, the spare sets in a bag in the back (snowChains.js).
+    this.snowChains = new SnowChains(landRover && !!addSnowChains(this.model), layout.wheels.length);
     // The Tor's and Crag's bulbs, wiper rubbers and horn contacts, which the MOT at Hollis Motors looks at (farm/mot.js).
     this.motWear = landRover ? new MotWear() : null;
     this.fuel = new FuelSystem(fuelParams);
@@ -999,7 +1003,7 @@ export class Quad {
       iceAt: this.world.puddleIce ? (x, z) => this.world.puddleIce.coverAt(x, z) : undefined,
       iceGrip: this.world.puddleIce?.params.gripSlip,
       bogAt: (x, z) => this.world.bogAt?.(x, z) ?? 0,
-      feelAt: this.world.surfaceFeelAt ? (x, z) => this.world.surfaceFeelAt(x, z) : undefined,
+      feelAt: this.world.surfaceFeelAt ? (x, z, i) => this.world.surfaceFeelAt(x, z, this.snowChains.share(i)) : undefined, // a chained wheel grips in snow
       tarmacAt: this.world.tarmacAt ? (x, z) => this.world.tarmacAt(x, z) : undefined,
       wet,
       dt,
@@ -1039,8 +1043,9 @@ export class Quad {
       for (let i = 0; i < wheels.length; i++) {
         const w = wheels[i];
         if (!w.contact) continue;
+        // A chain on it wears off the snow, and wears the tyre under it faster (snowChains.js).
         this.tyres.wearWheel(i, {
-          metres: groundSpeed * dt,
+          metres: this.snowChains.tyreMetres(i, groundSpeed * dt, this.world.weather?.cover ?? 0),
           tarmac: this.world.roadMud?.tarmacAt(w.point.x, w.point.z) ?? 0,
           mud: Math.max(w.mud ?? 0, w.puddle ?? 0),
           spin: this.physics.spinSlip,
@@ -1473,6 +1478,7 @@ export class Quad {
     setSpotlamps(this.model, this.spotlamps.fitted, this.spotlamps.level);
     setSnorkel(this.model, this.snorkel.fitted);
     if (this.snowBlade.canFit) setSnowBlade(this.model, this.snowBlade, (this.bladeClock += dt), this.forwardSpeed);
+    if (this.snowChains.canFit) setSnowChains(this.model, this.snowChains);
     e.lightLoad = Math.min(1, (onBattery ? 1 : 0) + this.spotlamps.load);
     const supply = onBattery ? lampSupply(e.battery, e.rpm, e.params.idleRpmWarm, e.params.maxRpm, e.params.batteryWeakBelow) : 1;
     const level = (this.lights ? beams.level : look.level) * this.quirks.headlight(dt) * supply;
