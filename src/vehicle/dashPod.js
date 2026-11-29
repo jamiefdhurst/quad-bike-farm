@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { HOT_FROM, tempGaugeFraction, coldZoneEnd } from './tempGauge.js';
-import { lampStates, POD_LAMPS, counterDigits, counterText, cycleIndex, gearShown } from './dashState.js';
+import { lampStates, flashLit, POD_LAMPS, counterDigits, counterText, cycleIndex, gearShown } from './dashState.js';
 import {
   blackMat, steel, changeGate, mmPanel, housing, chromeRing, text, ticks, labels, arc, needle, drum, glyphLetter, warnSymbol, segText, speedText, LAMP,
 } from './dashParts.js';
@@ -224,8 +224,9 @@ function buildDigital() {
       ctx.fillStyle = i < f.temp ? (i === 5 ? AMBER_RED : AMBER) : AMBER_GHOST;
       ctx.fillRect(x + w - 15, y + 56 - i * 6, 9, 4.6);
     }
-    warnSymbol(ctx, 'fuel', x + 10.5, y + 65, AMBER, true, 0.55, false);
-    warnSymbol(ctx, 'temp', x + w - 10.5, y + 65, AMBER, true, 0.55, false);
+    // The symbols under the bars light red when their warning is on, as the oil one does, the thermometer flashing (#254).
+    warnSymbol(ctx, 'fuel', x + 10.5, y + 65, L.lamps.fuel ? AMBER_RED : AMBER, true, 0.55, false);
+    warnSymbol(ctx, 'temp', x + w - 10.5, y + 65, L.lamps.temp ? (L.hot ? AMBER_RED : AMBER_GHOST) : AMBER, true, 0.55, false);
     warnSymbol(ctx, '4wd', x + 26, y + 37.5, s.fourWd ? AMBER : AMBER_GHOST, true, 0.7, false);
     warnSymbol(ctx, 'lock', x + 50, y + 37.5, s.diffLock ? AMBER_RED : AMBER_GHOST, true, 0.7, false);
     const gear = gearShown(s);
@@ -246,11 +247,12 @@ function buildDigital() {
     update(s) {
       const i = cycleIndex(s.seconds ?? 0, 3);
       const line = [['ODO', counterText(s.odoMiles, 5)], ['TRIP', counterText(s.tripMiles, 4)], ['HRS', counterText(s.hours, 5)]][i];
-      const L = { lamps: lampStates({ ...s, blownLamp: null }, POD_LAMPS.digital), speed: speedText(s.speedMph), line };
+      const lamps = lampStates({ ...s, blownLamp: null }, POD_LAMPS.digital);
+      const L = { lamps, hot: flashLit(lamps.temp, s, POD_LAMPS.digital.length), speed: speedText(s.speedMph), line };
       const f = segmentCounts(s, 6, 6);
       const key = [
         s.ignition, L.speed, Math.round((s.rpm / REV_MAX) * BARS), Math.round((s.redline / REV_MAX) * BARS), f.fuel, f.temp, L.lamps.r, L.lamps.n,
-        L.lamps.temp, L.lamps.fuel, L.lamps.oil, s.reverse, s.neutral, s.clock, line.join(' '), s.fourWd, s.diffLock,
+        L.lamps.temp, L.hot, L.lamps.fuel, L.lamps.oil, s.reverse, s.neutral, s.clock, line.join(' '), s.fourWd, s.diffLock,
       ].join('|');
       if (gate(key)) face.redraw((ctx) => draw(ctx, s, L));
     },

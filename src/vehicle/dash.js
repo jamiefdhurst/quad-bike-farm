@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { tempGaugeFraction, HOT_FROM } from './tempGauge.js';
 import { MAKERS } from './detail/decals.js';
-import { lampStates, bulbCheck, DASH_LAMPS, counterDigits, counterText, cycleIndex, gearShown, forwardGearShown, voltsFraction } from './dashState.js';
+import { lampStates, bulbCheck, flashLit, DASH_LAMPS, counterDigits, counterText, cycleIndex, gearShown, forwardGearShown, voltsFraction } from './dashState.js';
 import {
   plastic, charcoal, blackMat, agedSteel, agedBlack, gloss, chromeMat, changeGate, mmPanel, housing, chromeRing, text, ticks, labels, arc, needle, drum, lamp, glyphLetter, keySwitch,
   segText, speedText, warnSymbol, LAMP, pol,
@@ -249,8 +249,9 @@ function buildBruin() {
     if (s.ignition) {
       segText(ctx, L.speed, x + w - 28, y + 5, 34, on, ghost);
       text(ctx, 'mph', x + w - 5, y + 31, 6, on, { align: 'right', weight: 'bold' });
-      warnSymbol(ctx, 'temp', x + w - 12, y + 9, on, L.lamps.temp, 0.8, false);
-      warnSymbol(ctx, 'fuel', x + 10, y + 9, on, L.lamps.fuel, 0.8, false);
+      // Segments that are there or not: unlit in the ghost, lit in the ink, the thermometer flashing so it catches the eye (#254).
+      warnSymbol(ctx, 'temp', x + w - 12, y + 9, on, L.hot, 0.8, false, ghost);
+      warnSymbol(ctx, 'fuel', x + 10, y + 9, on, L.lamps.fuel, 0.8, false, ghost);
       ctx.strokeStyle = ghost;
       ctx.lineWidth = 0.5;
       ctx.beginPath();
@@ -279,8 +280,10 @@ function buildBruin() {
     update(s) {
       const odoTrip = cycleIndex(s.seconds ?? 0, 2); // the left reading alternates between the odometer and the trip
       const line = odoTrip ? ['TRIP', counterText(s.tripMiles, 4)] : ['ODO', counterText(s.odoMiles, 5)];
-      const L = { on: !!s.ignition, lamps: lampStates(s, DASH_LAMPS.bruin), speed: speedText(s.speedMph), line, hours: counterText(s.hours, 4), gear: bruinGear(s), diffLock: s.diffLock === true };
-      const key = lookKey(s, [L.speed, L.gear, L.diffLock, line.join(' '), L.hours], L.lamps);
+      const lamps = lampStates(s, DASH_LAMPS.bruin);
+      const hot = flashLit(lamps.temp, s, DASH_LAMPS.bruin.length);
+      const L = { on: !!s.ignition, lamps, hot, speed: speedText(s.speedMph), line, hours: counterText(s.hours, 4), gear: bruinGear(s), diffLock: s.diffLock === true };
+      const key = lookKey(s, [L.speed, L.gear, L.diffLock, line.join(' '), L.hours, hot], L.lamps);
       if (gate(key)) face.redraw((ctx) => draw(ctx, s, L));
     },
   };
