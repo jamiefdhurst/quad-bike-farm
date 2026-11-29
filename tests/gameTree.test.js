@@ -3,6 +3,7 @@ import { buildGameTree } from '../src/console/gameTree.js';
 import { BodyAge } from '../src/vehicle/bodyAge.js';
 import { SnowBlade } from '../src/vehicle/snowBlade.js';
 import { SnowChains } from '../src/vehicle/snowChains.js';
+import { Faults } from '../src/vehicle/faults.js';
 
 // The tree is built from thunks, so a bare stand-in game is enough to see where each path lives.
 const rootOf = () => buildGameTree({ units: [], companions: [], weather: { snow: 0.2, cover: 0.4 } }, {}).children();
@@ -25,6 +26,25 @@ describe('a vehicle in the console tree', () => {
     expect(v.bodyWear.get()).toBe(0.5);
     v.bodyWear.set(0.8);
     expect(unit.bodyAge.wear).toBe(0.8);
+  });
+});
+
+describe('a cracked plastic in the console tree (#144)', () => {
+  it('cracks a piece, ties others and clears them at vehicle.<id>, only on the pieces the quad has', () => {
+    const deep = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'then' ? undefined : deep()), apply: () => deep() });
+    const standIn = (o) => new Proxy(o, { get: (t, k) => (k in t ? t[k] : deep()) });
+    const faults = new Faults();
+    const unit = standIn({ id: 'farm300', name: 'Red quad', spec: { id: 'farm300' }, bodyAge: new BodyAge(0.5), barnFind: null, quad: standIn({ faults }) });
+    const v = buildGameTree(standIn({ units: [unit], companions: [], weather: {} }), {}).children().vehicle.children().farm300.children();
+    v.plasticCrack.set('frontRight');
+    expect([faults.has('plastic'), faults.plasticPiece, v.plasticCrack.get()]).toEqual([true, 1, 'frontRight']);
+    v.plasticTied.children().front.set(true);
+    expect([faults.isTied(4), v.plasticTied.children().front.get()]).toEqual([true, true]);
+    v.plasticCrack.set('none');
+    expect(faults.has('plastic')).toBe(false);
+    faults.plasticPieces = [];
+    const none = buildGameTree(standIn({ units: [unit], companions: [], weather: {} }), {}).children().vehicle.children().farm300.children();
+    expect('plasticCrack' in none).toBe(false); // a vehicle with no plastics to crack
   });
 });
 

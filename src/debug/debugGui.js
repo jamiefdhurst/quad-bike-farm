@@ -3,12 +3,12 @@ import { screenCover } from '../effects/screenRain.js';
 import { cabMistCover } from '../effects/cabMist.js';
 import GUI from 'lil-gui';
 import { getTuningGroups, exportTuning } from '../core/tuning.js';
-import { FAULT_KINDS } from '../vehicle/faults.js';
+import { FAULT_KINDS, PLASTIC_PIECES, PLASTIC_WORDS } from '../vehicle/faults.js';
 import { applicableQuirks, featuresOf } from '../vehicle/quirks.js';
 import { categoryOf, sortTuneGroups } from './tuneCategories.js';
 import { buildGirlsTab } from './girlsTab.js';
 import { buildFrameTime } from './frameTimeFolder.js';
-import { setQuirk, setFault, clearFaults, fixEverything, problemSummary, quirkLabel, startWarm, switchOff, engineReadouts, setStarterStuck } from './vehicleDebug.js';
+import { setQuirk, setFault, clearFaults, fixEverything, setCrackedPlastic, setTiedPlastic, problemSummary, quirkLabel, startWarm, switchOff, engineReadouts, setStarterStuck } from './vehicleDebug.js';
 import { netCharge } from '../engine/charging.js';
 import { sickness, sickEvidence } from '../npc/keepAlive.js';
 import { BRANDS, WHEEL_NAMES } from '../vehicle/tyres.js';
@@ -379,6 +379,12 @@ export class DebugGui {
     set(p, 'hard start (goes it took)', () => unit().quad.startTrouble, (v) => (unit().quad.startTrouble = Math.round(v)), 0, 6, 1);
     show(p, 'flat tyre (wheel)', () => unit().quad.faults.tyre);
     show(p, 'bent track rod / bent rim (wheel)', () => `${unit().quad.faults.rodWheel} / ${unit().quad.faults.rimWheel}`);
+    if (u.quad.faults.plasticPieces.length) {
+      // A crack as a hard knock leaves it, on the piece picked; the ties as the bench job leaves them (#144).
+      const pieceOf = () => (unit().quad.faults.started.plastic ? PLASTIC_PIECES[unit().quad.faults.plasticPiece] ?? 'none' : 'none');
+      p.add({ get v() { return pieceOf(); }, set v(x) { setCrackedPlastic(unit().quad.faults, x); } }, 'v', ['none', ...u.quad.faults.plasticPieces.map((i) => PLASTIC_PIECES[i])]).name('cracked plastic (which piece)').listen();
+      for (const i of u.quad.faults.plasticPieces) tick(p, `${PLASTIC_WORDS[i]} cable-tied (the bench job)`, () => unit().quad.faults.isTied(i), (v) => setTiedPlastic(unit().quad.faults, PLASTIC_PIECES[i], v));
+    }
     tick(p, 'valves too tight (not worn wide)', () => unit().quad.faults.kept.valveTight, (v) => (unit().quad.faults.kept.valveTight = v));
     tick(p, 'chain off the sprocket', () => unit().quad.faults.chainOff, (v) => (unit().quad.faults.kept.chainOff = v));
     set(p, 'chain oil (0 bone dry)', () => round(unit().quad.faults.kept.chainLube), (v) => (unit().quad.faults.kept.chainLube = v), 0, 1);

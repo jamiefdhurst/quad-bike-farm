@@ -74,6 +74,17 @@ describe('vehicle debug helpers', () => {
     expect(u.quad.startTrouble).toBe(0); // a hard start is a problem the girls keep a quad alive for
   });
 
+  it('lists a cracked plastic and the cable-tied ones as problems, and putting it right gives it new plastics without the ties (#144)', () => {
+    const u = unitWith();
+    u.quad.faults.damage('plastic', 0.6, 1);
+    u.quad.faults.tiePlastic();
+    u.quad.faults.damage('plastic', 0.6, 4);
+    expect(problemSummary(u)).toContain('plastic');
+    expect(problemSummary(u)).toContain('cable-tied: front right mudguard');
+    fixEverything(u);
+    expect([u.quad.faults.has('plastic'), u.quad.faults.plasticPiece, u.quad.faults.kept.tied]).toEqual([false, -1, 0]);
+  });
+
   it('lists a snow blade\'s sloppy pin as a problem, and putting it right tightens it but leaves the blade on (#141)', () => {
     const u = unitWith();
     u.quad.snowBlade = new SnowBlade(true);

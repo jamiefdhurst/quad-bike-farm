@@ -15,10 +15,10 @@ import { FACE_PICKS, pickFace } from '../npc/faceExpression.js';
 import { group, value, slug } from './shell.js';
 import { PARTS, ALL_PART_IDS } from '../workshop/spares.js';
 import { getTuningGroups } from '../core/tuning.js';
-import { FAULT_KINDS } from '../vehicle/faults.js';
+import { FAULT_KINDS, PLASTIC_PIECES } from '../vehicle/faults.js';
 import { applicableQuirks, featuresOf } from '../vehicle/quirks.js';
 import { WHEEL_NAMES } from '../vehicle/tyres.js';
-import { setFault, setQuirk, setStarterStuck, engineReadouts } from '../debug/vehicleDebug.js';
+import { setFault, setQuirk, setStarterStuck, engineReadouts, setCrackedPlastic, setTiedPlastic } from '../debug/vehicleDebug.js';
 import { canStick } from '../vehicle/stickyStarter.js';
 import { TAP_POSITIONS } from '../vehicle/fuelSystem.js';
 import { LIGHT_MODES } from '../vehicle/lightSwitch.js';
@@ -197,6 +197,12 @@ export function buildGameTree(g, host) {
       for (const kind of FAULT_KINDS) faults[kind] = num(() => (q().faults.started[kind] ? q().faults.levels[kind] : 0), (v) => setFault(q().faults, kind, v), 0, 1, '', '0 clears it');
       out.faults = group(() => faults, 'the faults');
       out.valvesTight = flag(() => q().faults.kept.valveTight, (v) => (q().faults.kept.valveTight = v));
+      if (q().faults.plasticPieces.length) {
+        // A cracked plastic and the cable ties holding the ones bodged at the bench (#144); "Put it right" clears both.
+        const pieces = q().faults.plasticPieces.map((i) => PLASTIC_PIECES[i]);
+        out.plasticCrack = choice(['none', ...pieces], () => (q().faults.started.plastic ? PLASTIC_PIECES[q().faults.plasticPiece] ?? 'none' : 'none'), (v) => setCrackedPlastic(q().faults, v), 'which plastic is cracked, as a hard knock leaves it (the bench job ties it; none puts it right)');
+        out.plasticTied = group(() => Object.fromEntries(pieces.map((p) => [p, flag(() => q().faults.isTied(PLASTIC_PIECES.indexOf(p)), (v) => setTiedPlastic(q().faults, p, v))])), 'the plastics held with cable ties at the bench');
+      }
       if (q().faults.hasChain) {
         out.chain = group(() => ({
           oil: num(() => q().faults.kept.chainLube, (v) => (q().faults.kept.chainLube = v), 0, 1, '', '1 fresh, 0 bone dry'),
