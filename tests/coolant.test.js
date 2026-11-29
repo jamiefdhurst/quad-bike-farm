@@ -132,6 +132,29 @@ describe('the leaking orange', () => {
     expect(puddle).toBeGreaterThan(0);
   });
 
+  it('with no leak but a stuck thermostat, a boil-over still leaves a damp patch, which dries once it has stopped', () => {
+    const e = make(1, 0);
+    e.thermostat = 1;
+    let puddle = 0;
+    // In full sun on a warm day, revved hard, so a full radiator with a stuck thermostat boils over (#1288).
+    e.setTemperature(1);
+    e.setIgnition(true);
+    for (let t = 0; t < 10 && !e.isRunning; t += 0.05) e.update(0.05, { starter: true, choke: 0.3 });
+    let boiled = 0;
+    for (let t = 0; t < 1200 && !boiled; t += 0.1) {
+      e.update(0.1, { ambient: 1, throttle: 1, dayTemp: 25 });
+      if (e.events.some((ev) => ev.type === 'boilOver')) (boiled = 1), (puddle = e.coolantPuddle);
+    }
+    expect(boiled).toBe(1);
+    expect(e.coolantLeak).toBe(0);
+    expect(puddle).toBeGreaterThanOrEqual(P.coolantBoilPuddle);
+    e.setIgnition(false);
+    for (let t = 0; t < 60; t += 0.1) e.update(0.1, { ambient: 1 });
+    expect(e.coolantPuddle).toBeLessThan(puddle);
+    for (let t = 0; t < 600; t += 0.1) e.update(0.1, { ambient: 1 });
+    expect(e.coolantPuddle).toBe(0);
+  });
+
   it('a full one stays cool and fine on the same day', () => {
     const e = make(1, 0);
     const counts = idle(e, 900);
