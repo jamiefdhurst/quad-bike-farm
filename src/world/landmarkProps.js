@@ -8,6 +8,7 @@
 // crown or its water, which goes in the scene on its own and is drawn like the farm's other trees, so a tree stays in sight from the gate.
 
 import * as THREE from 'three';
+import { frostReeds } from './waterIceView.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { enableShadows } from './assets.js';
 import { tiledInstances } from './tiledInstances.js';
@@ -787,7 +788,7 @@ export function buildFarPond(c, spot) {
     mats.push(matrixAt(rx, heights.heightAt(rx, rz) - 0.05, rz, random() * TAU, 0.8 + random() * 0.6, 0.9 + random() * 0.6, 0.8 + random() * 0.6));
     colors.push(new THREE.Color().setHSL(0.17 + random() * 0.05, 0.3 + random() * 0.15, 0.3 + random() * 0.15));
   }
-  group.add(tiledInstances(reedGeo, new THREE.MeshLambertMaterial({ vertexColors: true }), mats, { colors, name: 'pondReeds' }));
+  group.add(tiledInstances(reedGeo, frostReeds(new THREE.MeshLambertMaterial({ vertexColors: true })), mats, { colors, name: 'pondReeds' })); // white with the frost (#248)
   // Duckweed: flat green patches drifting on the water, none over another (they would fight for the same plane).
   const weed = [];
   const spots = [];

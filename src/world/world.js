@@ -39,6 +39,8 @@ import { woodsHeard, travelSpeed, DEFAULT_WOODS_SOUND_PARAMS, WOODS_SOUND_RANGES
 import { pitHeard, DEFAULT_PIT_SOUND_PARAMS, PIT_SOUND_RANGES } from './pitBed.js';
 import { PuddleIce, DEFAULT_PUDDLE_ICE_PARAMS, PUDDLE_ICE_PARAM_RANGES } from './puddleIce.js';
 import { PuddleIceView } from './puddleIceView.js';
+import { PondIce, RiverIce, IceSet, farmPonds, farmRivers, DEFAULT_POND_ICE_PARAMS, POND_ICE_PARAM_RANGES, DEFAULT_RIVER_ICE_PARAMS, RIVER_ICE_PARAM_RANGES } from './pondIce.js';
+import { PondIceView, RiverIceView, REED_FROST } from './waterIceView.js';
 import * as THREE from 'three';
 import { villageMudBounds } from './village.js';
 
@@ -161,6 +163,16 @@ export class World {
     this.puddleIce = new PuddleIce(this.heights.puddles, layout.puddleRadius, this.puddleIceParams);
     this.puddleIceView = new PuddleIceView(this.props.puddles ?? [], this.puddleIce);
     this.puddleIceStarted = false;
+    // And on the ponds, and along the edges of the river and the stream in a hard frost, never their middles (pondIce.js, #248).
+    this.pondIceParams = { ...DEFAULT_POND_ICE_PARAMS };
+    registerTuning('Pond ice', this.pondIceParams, POND_ICE_PARAM_RANGES);
+    this.pondIce = new PondIce(farmPonds(layout, this.heights), this.pondIceParams);
+    this.riverIceParams = { ...DEFAULT_RIVER_ICE_PARAMS };
+    registerTuning('River ice', this.riverIceParams, RIVER_ICE_PARAM_RANGES);
+    this.riverIce = new RiverIce(farmRivers(this.heights), this.riverIceParams);
+    this.ice = new IceSet([this.puddleIce, this.pondIce, this.riverIce]); // what a wheel reads (vehicle/quad.js)
+    this.pondIceView = new PondIceView(scene, this.pondIce, this.heights);
+    this.riverIceView = new RiverIceView(scene, this.riverIce, this.heights, this.props.stream);
   }
 
   /**
@@ -233,6 +245,11 @@ export class World {
 
   puddleAt(x, z) {
     return this.heights.puddleAt(x, z);
+  }
+
+  /** The water at (x, z) that is open, 0..1: what isn't under ice (#248). */
+  openWaterAt(x, z) {
+    return this.heights.puddleAt(x, z) * (1 - this.ice.coverAt(x, z));
   }
 
   /** Height of the drawn ground: cheaper than heightAt, and exact for things laid on it. */
@@ -425,9 +442,16 @@ export class World {
     if (!this.puddleIceStarted) {
       this.puddleIceStarted = true;
       this.puddleIce.settle(this.weather.temperature);
+      this.pondIce.settle(this.weather.temperature);
+      this.riverIce.settle(this.weather.temperature);
     }
     this.puddleIce.update(dt, this.weather.temperature, this.weather.rain);
+    this.pondIce.update(dt, this.weather.temperature, this.weather.rain);
+    this.riverIce.update(dt, this.weather.temperature, this.weather.rain);
+    this.ice.take();
     this.puddleIceView.sync();
+    this.pondIceView.sync(this.weather.frost);
+    this.riverIceView.sync(this.weather.frost);
     this.props.yard?.userData.setWet(this.wet); // the water standing in the yard's low spots (#817)
     this.props.pitEntrance?.userData.setWet(this.wet); // and in the ruts of the pit's lane entrance (#1002)
   }
@@ -453,6 +477,7 @@ export class World {
     }
     if (this.weather) {
       this.terrain.frost.value = this.weather.frost;
+      REED_FROST.value = this.weather.frost; // and on the reeds round the ponds (waterIceView.js)
       this.terrain.snow.value = this.weather.cover;
       this.weather.update(dt);
       this.updateRoadWet(dt);

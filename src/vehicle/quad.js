@@ -1044,19 +1044,19 @@ export class Quad {
       steer: wheelSteer,
       mudAt: (x, z) => Math.max(this.world.mudAt(x, z), this.churn),
       puddleAt: (x, z) => this.world.puddleAt?.(x, z) ?? 0,
-      iceAt: this.world.puddleIce ? (x, z) => this.world.puddleIce.coverAt(x, z) : undefined,
-      iceGrip: this.world.puddleIce?.params.gripSlip,
+      iceAt: this.world.ice ? (x, z) => this.world.ice.coverAt(x, z) : undefined, // the puddles', the ponds' and the rivers' edges' (world/pondIce.js)
+      iceGrip: this.world.ice?.params.gripSlip,
       bogAt: (x, z) => this.world.bogAt?.(x, z) ?? 0,
       feelAt: this.world.surfaceFeelAt ? (x, z, i) => this.world.surfaceFeelAt(x, z, this.snowChains.share(i)) : undefined, // a chained wheel grips in snow
       tarmacAt: this.world.tarmacAt ? (x, z) => this.world.tarmacAt(x, z) : undefined,
       wet,
       dt,
     });
-    // Wheels on a puddle's ice load it until it cracks and breaks (world/puddleIce.js); the ride sounds take what happened.
-    if (this.world.puddleIce) {
+    // Wheels on ice load it until it cracks and breaks (world/puddleIce.js, pondIce.js); the ride sounds take what happened.
+    if (this.world.ice) {
       for (const w of this.physics.wheelInfo) {
         if (w.ice <= 0.2) continue;
-        const hit = this.world.puddleIce.load(w.point.x, w.point.z, w.load, groundSpeed, dt);
+        const hit = this.world.ice.load(w.point.x, w.point.z, w.load, groundSpeed, dt);
         if (hit && this.iceHits.length < 8) this.iceHits.push(hit);
       }
     }

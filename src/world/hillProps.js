@@ -3,6 +3,7 @@
 // farm's own models.
 
 import * as THREE from 'three';
+import { frostReeds } from './waterIceView.js';
 import { modelBounds } from './assets.js';
 import { tiledInstances, MODEL_TILE } from './tiledInstances.js';
 import { buildFarHedges, wallFarPieces, HedgeSwap } from './hedgeFar.js';
@@ -114,12 +115,17 @@ function buildStream({ scene, heights, fields }) {
   }
   const mesh = ribbons[0].mesh;
   let lastRise = 0;
+  let frost = 0;
   return {
     mesh,
+    /** The frost, 0..1: under a hard one the open water reads darker, so it is never taken for ice (#248). */
+    setFrost(f) {
+      frost = f;
+    },
     update(dt, level, rise, flow) {
       map.offset.x -= dt * 0.12 * flow;
       if (foamMap) foamMap.offset.x -= dt * 0.35 * flow;
-      mat.color.copy(STREAM_CLEAR).lerp(STREAM_SPATE, level);
+      mat.color.copy(STREAM_CLEAR).lerp(STREAM_SPATE, level).multiplyScalar(1 - 0.5 * frost);
       mat.opacity = 0.86 + 0.1 * level;
       if (Math.abs(rise - lastRise) < 0.003) return;
       lastRise = rise;
@@ -446,7 +452,7 @@ export function buildPond({ scene, heights, random, drawDistance }, source, keep
   // The Old Pit's pond has the river's textured reeds, rushes and sedge instead (#1003, quarryProps.js): its plain clumps are still dealt, so
   // everything the pit draws after them stands where it did, but not drawn.
   if (!withReeds) return;
-  const material = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const material = frostReeds(new THREE.MeshLambertMaterial({ vertexColors: true })); // white with the frost (#248)
   scene.add(drawDistance.add(tiledInstances(reeds, material, matrices, { colors, name: 'reeds' }), 'roughDistance'));
 }
 

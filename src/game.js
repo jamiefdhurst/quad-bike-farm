@@ -78,6 +78,7 @@ import { TyreSet, dealTyres, DEFAULT_TYRE_PARAMS, TYRE_PARAM_RANGES } from './ve
 import { pushDirection, localAlong, hasChoke } from './vehicle/controls.js';
 import { BrakeState, DEFAULT_BRAKE_PARAMS, BRAKE_PARAM_RANGES } from './vehicle/brakeState.js';
 import { DEFAULT_CARB_ICE_PARAMS, CARB_ICE_PARAM_RANGES } from './vehicle/carbIcing.js';
+import { waterRemark, POND_REMARK_REACH } from './npc/waterRemarks.js';
 import { FrozenCable, DEFAULT_FROZEN_CABLE_PARAMS, FROZEN_CABLE_PARAM_RANGES } from './vehicle/frozenCable.js';
 import { RollWatch, rollReactions, DEFAULT_HANDBRAKE_PARAMS, HANDBRAKE_PARAM_RANGES } from './vehicle/handbrake.js';
 import { DEFAULT_DRIVE_PARAMS, DRIVE_PARAM_RANGES, StuckWatch, forgotReaction } from './vehicle/driveMode.js';
@@ -7074,10 +7075,12 @@ export class Game {
   updateWeather(dt) {
     const w = this.weather;
     this.weatherHost.updateSnowCoat(dt);
-    if (this.world.streamEvent) {
-      // The stream came up or went back down: whoever is stood about near you says so.
+    // The stream came up or went back down, or you have come by a pond frozen over (waterRemarks.js, #248): whoever is stood about near you
+    // says so. At a frozen pond the stream's lines aren't said.
+    const remark = waterRemark(this.world.streamEvent, this.world.pondIce?.frozenNear(this.camera.position.x, this.camera.position.z, POND_REMARK_REACH) ?? null);
+    if (remark) {
       const near = this.companions.filter((c) => c.availability().canRemark && c.root.position.distanceTo(this.camera.position) < 40);
-      near[Math.floor(Math.random() * near.length)]?.voice.say(this.world.streamEvent === 'up' ? 'streamUp' : 'streamDown', { chance: 0.85 });
+      near[Math.floor(Math.random() * near.length)]?.voice.say(remark, { chance: 0.85 });
     }
     const cam = this.camera.position;
     const world = this.world;

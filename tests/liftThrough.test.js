@@ -8,6 +8,7 @@ import { OFFER_KINDS, needsMetBy } from '../src/npc/chooser.js';
 import { DEFAULT_FAR_WALK_PARAMS, liftDrop, describeLift, onTheWay } from '../src/npc/farWalk.js';
 import { afterDrive } from '../src/npc/driveMood.js';
 import { AMY_LIFT_LINES, JESS_LIFT_LINES } from '../src/npc/liftLines.js';
+import { AMY_POND_ICE_LINES, JESS_POND_ICE_LINES } from '../src/npc/pondIceLines.js';
 import { VOICE_LINES as COMPANION_LINES } from '../src/npc/voiceLines.js';
 import { JESS_LINES } from '../src/npc/jessLines.js';
 
@@ -342,10 +343,11 @@ describe('where she asks to go (liftLines.js)', () => {
     }
   });
 
-  it('are merged last of all, so no recorded bank before them moves', () => {
-    for (const [all, mine] of [[COMPANION_LINES, AMY_LIFT_LINES], [JESS_LINES, JESS_LIFT_LINES]]) {
+  it('are merged after every set recorded before them, so no bank before them moves (only the later sets come after)', () => {
+    for (const [all, mine, later] of [[COMPANION_LINES, AMY_LIFT_LINES, AMY_POND_ICE_LINES], [JESS_LINES, JESS_LIFT_LINES, JESS_POND_ICE_LINES]]) {
       const keys = Object.keys(all);
-      expect(keys.slice(-Object.keys(mine).length)).toEqual(Object.keys(mine));
+      const n = Object.keys(mine).length + Object.keys(later).length;
+      expect(keys.slice(-n)).toEqual([...Object.keys(mine), ...Object.keys(later)]);
     }
   });
 });

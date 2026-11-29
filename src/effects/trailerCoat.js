@@ -32,7 +32,7 @@ export class TrailerCoat {
     const info = this.wheels.map((w) => {
       w.getWorldPosition(vec);
       const mud = world?.mudAt ? world.mudAt(vec.x, vec.z) : 0;
-      const puddle = world?.puddleAt ? world.puddleAt(vec.x, vec.z) : 0;
+      const puddle = world?.openWaterAt ? world.openWaterAt(vec.x, vec.z) : world?.puddleAt ? world.puddleAt(vec.x, vec.z) : 0; // not through ice (#248)
       return { contact: true, mud, puddle, driven: false };
     });
     updateMudBuildUp(this.state, dt, info, Math.abs(speed), 0, this.params);

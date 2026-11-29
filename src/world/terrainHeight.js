@@ -209,6 +209,7 @@ export function createTerrainHeight(layout, track, { hillFade } = {}) {
   /** 0..1, how much standing water there is here (1 in the middle of a puddle, or in the stream). */
   function puddleAt(x, z) {
     let w = Math.max(hill ? hill.waterAt(x, z) : 0, woods ? woods.waterAt(x, z) : 0, quarry ? quarry.waterAt(x, z) : 0, brook ? brook.waterAt(x, z) : 0);
+    for (const pond of ponds) w = Math.max(w, pond.waterAt(x, z)); // Far Field's pond is water too, not only a dish (#248)
     for (const p of puddles) {
       const pd = Math.hypot(x - p.x, z - p.z);
       if (pd < puddleRadius) w = Math.max(w, 1 - smoothstep(puddleRadius * 0.45, puddleRadius * 0.85, pd));
