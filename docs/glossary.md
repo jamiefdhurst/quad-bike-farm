@@ -53,6 +53,7 @@ A row is for a name with a choice in it. A thing with one obvious name does not 
 | pit climb | The timed run up the gravel pit's steep wall, from the cones on the floor to the cones over the lip | gravel climb, wall climb |
 | mower | The Ridgeback Clipper 12, the little ride-on with the cutting deck and the grass box; its job is mowing the lawns | lawnmower, lawn mower, lawn tractor, grass cutter |
 | blade lever | The red-knobbed lever on the left of the mower's seat that engages the blade (T), with the amber BLADE lamp on the dash | PTO lever, cutter lever, deck lever |
+| snow chains | The ladder-pattern steel chains for the Tor's and Crag's wheels, one for each wheel, carried in a canvas bag in the back and fitted or taken off at a wheel by holding E: grip in snow, a clank and wear on the road | tyre chains, wheel chains |
 | snow blade | The curved black blade on a push frame under the RB300's nose, fitted and taken off at the workbench: T from the seat lets it down or winds it up on the winch, and E at it on foot moves its angle pin (straight, left or right) | snowplough, snow plow, dozer blade |
 | chain harrows | The set of harrows on the little two-wheeled carrier: a mat of steel links with a tine at each joint that you lower with T and drag over the harrow field | drag harrows, disc harrows, harrow mat |
 | harrow field | The marked rectangle of the grass field, east of the middle inside the Home Loop, that the harrowing job combs | harrow paddock, harrowing paddock |
