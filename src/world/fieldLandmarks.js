@@ -30,5 +30,12 @@ export function pondShape(spot, p = POND) {
       const r = through(x, z);
       return r >= 1 ? 0 : p.depth * (1 - smoothstep(0.3, 1, r));
     },
+    /** 0..1 how deep the water stands at (x, z), by the same rule as the Wet Meadow's pond (hill.js `waterAt`): 1 from half its depth down (#248). */
+    waterAt(x, z) {
+      const r = through(x, z);
+      if (r >= 1) return 0;
+      const cut = p.depth * (1 - smoothstep(0.3, 1, r));
+      return Math.min(1, Math.max(0, (cut - (p.depth - p.water)) / (p.water * 0.5)));
+    },
   };
 }
