@@ -9,6 +9,8 @@ const BIG_GAP = 6; // and between a tractor, UTV, Tor or Crag and anything else,
 const NUDGES = 8; // goes at a random nudge that misses `blocked` before a vehicle is put on its spot's middle
 const LEFT_BALE_CLEAR = 2.5; // metres a vehicle's centre keeps from a silage bale you left (a straw bale's 3.5 less a little)
 const STEP_OFF = 0.3; // metres past a left thing's keep-out that a spot's middle is moved to when the thing is on it
+const STEP_RING_GAP = 1.5; // and each further ring out, when the first lands on another left thing
+const STEP_RINGS = 8; // rings tried before the middle is kept as it is
 
 /**
  * Where each vehicle starts. One quad, picked at random from the first `homeCount`, is hers: it's always in the yard, and she starts beside it.
@@ -27,18 +29,24 @@ export function randomiseQuadSpawns(spawn, count, random, { homeCount = count, b
   const indices = Array.from({ length: count }, (_, i) => i);
   // Only a spot with something left on it draws from `random` here, so a farm with nothing left about deals as it always did.
   const offLeft = (x, z) => {
+    const onLeft = (px, pz) => left.some((k) => Math.hypot(px - k.x, pz - k.z) < k.r);
     const on = left.find((k) => Math.hypot(x - k.x, z - k.z) < k.r);
     if (!on) return { x, z };
     const from = Math.hypot(x - on.x, z - on.z) > 1e-6 ? Math.atan2(z - on.z, x - on.x) : random() * Math.PI * 2;
     let first = null;
-    for (let n = 0; n < 12; n++) {
-      const a = from + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * (Math.PI / 6); // straight out first, then either side of it
-      const at = { x: on.x + Math.cos(a) * (on.r + STEP_OFF), z: on.z + Math.sin(a) * (on.r + STEP_OFF) };
-      if (left.some((k) => Math.hypot(at.x - k.x, at.z - k.z) < k.r)) continue;
-      first ??= at;
-      if (!blocked(at.x, at.z)) return at;
+    // Rings round the bale it is on, further out each time, so a block of bales is stepped clear of as a whole.
+    for (let ring = 0; ring < STEP_RINGS; ring++) {
+      const reach = on.r + STEP_OFF + ring * STEP_RING_GAP;
+      for (let n = 0; n < 12; n++) {
+        const a = from + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * (Math.PI / 6); // straight out first, then either side of it
+        const at = { x: on.x + Math.cos(a) * reach, z: on.z + Math.sin(a) * reach };
+        if (onLeft(at.x, at.z)) continue;
+        first ??= at;
+        if (!blocked(at.x, at.z)) return at;
+      }
+      if (first) return first;
     }
-    return first ?? { x, z };
+    return { x, z };
   };
   const nudge = (sx, sz, j) => {
     const { x, z } = offLeft(sx, sz);

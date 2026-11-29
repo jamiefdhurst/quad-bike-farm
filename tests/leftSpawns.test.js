@@ -62,6 +62,17 @@ describe('the bales you left keep the vehicles off them', () => {
     }
   });
 
+  it('keeps clear of a block of bales on a spot, whichever bale was saved first', () => {
+    for (const [i, s] of every.entries()) {
+      const block = [[0, 0], ...[-1, 0, 1].flatMap((a) => [-1, 0, 1].map((b) => [a, b])).filter(([a, b]) => a || b)].map(([a, b]) => [s.x + a * 1.55, s.z + b * 1.6]);
+      for (let seed = 1; seed <= 10; seed++) {
+        for (const p of deal(saveWith(block), seed * 17 + i)) {
+          expect(nearest(p, block), `spot ${i} (${s.where ?? 'yard'}), seed ${seed}: ${p.where}`).toBeGreaterThanOrEqual(2.5);
+        }
+      }
+    }
+  });
+
   it('deals as it always did on a farm with nothing left about', () => {
     for (let seed = 1; seed <= 20; seed++) {
       const blocked = (x, z) => spawnBlocked(spawnKeepOut(LAYOUT), x, z, { track, trackHalfWidth: LAYOUT.trackHalfWidth });
