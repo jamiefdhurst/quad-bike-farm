@@ -35,6 +35,7 @@ import { CrankHandle, DEFAULT_CRANK_PARAMS, CRANK_PARAM_RANGES } from './crankHa
 import { hotSteam } from '../engine/heat.js';
 import { steamSource } from './steamSource.js';
 import { Radio, RADIO_PARAMS, hasRadio } from './radio.js';
+import { BodyAge } from './bodyAge.js';
 
 // What steam looks like: pale, quick and rising. Where it leaves is steamSource.js's (each water-cooled spec's `radiatorAt`).
 const STEAM_SMOKE = { opacity: 1.2, maxPerSecond: 40, lifeMin: 0.8, lifeMax: 2.4, startSize: 0.1, endSize: 1.0, exitSpeed: 1.6, drag: 1.4, buoyancy: 1.1 };
@@ -185,7 +186,8 @@ export class QuadUnit {
     const seat = this.quad.model.userData.seatMaterial;
     const seatCopy = seat && this.mud.coat?.bodyCopies?.get(seat);
     if (seatCopy) this.quad.seatMaterial = seatCopy;
-    this.mud.coat.look.wear = spec.bodyWear ?? 0;
+    this.bodyAge = new BodyAge(spec.bodyWear ?? 0); // the body's wear, grown with use from what the spec dealt (vehicle/bodyAge.js)
+    this.mud.coat.look.wear = this.bodyAge.wear;
     this.audio = new EngineAudio(audioHub, { ...DEFAULT_AUDIO_PARAMS, ...spec.audio });
     this.ride = new RideAudio(audioHub, this, world);
     this.listenerOnBoard = false; // set by the game while you're riding this one

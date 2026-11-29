@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { SAVE_KEY, SAVE_VERSION, DEFAULT_FARM_PARAMS as P, readSave, writeSave, wipeSave, openFarm, continueInfo, fleetFromSave, validSave, describeFarm } from '../src/farm/farmSave.js';
 import { MotWear } from '../src/farm/mot.js';
+import { BodyAge, DEFAULT_BODY_AGE_PARAMS } from '../src/vehicle/bodyAge.js';
 import { captureVehicle, restoreVehicle, overnight, savedFaults, captureGirls, restoreGirls, GAINED_A_RADIATOR } from '../src/farm/farmState.js';
 import { EngineModel } from '../src/engine/engineModel.js';
 import { Spotlamps } from '../src/vehicle/spotlamps.js';
@@ -312,6 +313,33 @@ describe('a vehicle from one day to the next', () => {
     expect(on.engine.battery).toBe(0.8); // the saved copy is left alone
     // Running is fine: only a key left on with the engine stopped flattens it.
     expect(overnight({ ...on, running: true }, P).engine.battery).toBeCloseTo(0.8 - P.overnightDrain);
+  });
+});
+
+describe('a body worn with use, from one day to the next (#123)', () => {
+  const withBody = (base) => Object.assign(unit(), { bodyAge: new BodyAge(base) });
+
+  it('keeps the wear it has come to, and a night outside adds to it', () => {
+    const a = withBody(0.3);
+    a.bodyAge.set(0.55);
+    a.bodyAge.outside = false;
+    const kept = JSON.parse(JSON.stringify(captureVehicle(a)));
+    const b = withBody(0.3);
+    restoreVehicle(b, overnight(kept, P));
+    expect(b.bodyAge.wear).toBe(0.55); // under cover overnight: just as it was
+    a.bodyAge.outside = true;
+    const c = withBody(0.3);
+    restoreVehicle(c, overnight(captureVehicle(a), P));
+    expect(c.bodyAge.wear).toBeCloseTo(0.55 + DEFAULT_BODY_AGE_PARAMS.nightOut);
+  });
+
+  it('an old save without it loads with what the spec dealt', () => {
+    const a = withBody(0.3);
+    const old = captureVehicle(a);
+    delete old.body;
+    const b = withBody(0.3);
+    restoreVehicle(b, overnight(old, P));
+    expect(b.bodyAge.wear).toBe(0.3);
   });
 });
 

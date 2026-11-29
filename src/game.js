@@ -27,6 +27,7 @@ import { StoriesView } from './farm/storiesView.js';
 import { DEFAULT_SHOW_PARAMS, SHOW_PARAM_RANGES, ShowKeeper, isShowDay, isShowEve, runShow, showCard, showSpeech, judgeQuad, previewText, rosetteSvg } from './farm/showDay.js';
 import { formatEntry, shortName } from './workshop/logbook.js';
 import { DEFAULT_FARM_PARAMS, FARM_PARAM_RANGES, LAYOUT_RESET_TOAST, browserStorage, openFarm, writeSave, wipeSave, fleetFromSave, describeFarm, validSave } from './farm/farmSave.js';
+import { DEFAULT_BODY_AGE_PARAMS, BODY_AGE_PARAM_RANGES, bodyWearOf } from './vehicle/bodyAge.js';
 import { captureVehicle, restoreVehicle, overnight, savedFaults, captureGirls, restoreGirls, GAINED_A_RADIATOR } from './farm/farmState.js';
 import { applyIdle, applyTopRpm, applyVariation, pickIdle } from './vehicle/quadVariation.js';
 import { AudioHub } from './audio/engineAudio.js';
@@ -491,6 +492,8 @@ export class Game {
     // is (which vehicles, their plates, quirks and luck, the girls' quads) is dealt from the farm's seed, which is the first day's; what
     // varies each day (where things are parked, the weather) from today's. On a new farm the two are the same, so a seed deals as before.
     this.farmParams = { ...DEFAULT_FARM_PARAMS };
+    this.bodyAgeParams = { ...DEFAULT_BODY_AGE_PARAMS }; // how fast a body wears with riding, rain, sun and nights out (vehicle/bodyAge.js)
+    registerTuning('Body wear', this.bodyAgeParams, BODY_AGE_PARAM_RANGES);
     registerTuning('Farm that remembers', this.farmParams, FARM_PARAM_RANGES);
     this.showParams = { ...DEFAULT_SHOW_PARAMS };
     registerTuning('Show day', this.showParams, SHOW_PARAM_RANGES);
@@ -4269,7 +4272,7 @@ export class Game {
     for (const unit of this.units) {
       const s = save.vehicles?.[unit.id];
       if (!s) continue;
-      restoreVehicle(unit, overnight(s, this.farmParams));
+      restoreVehicle(unit, overnight(s, this.farmParams, this.bodyAgeParams));
       if (s.settings) {
         const stock = captureStock(tuneTarget(unit));
         const settings = applyTune(tuneTarget(unit), stock, clampSettings({ ...stockSettings(stock), ...s.settings }, stock));
@@ -4427,7 +4430,7 @@ export class Game {
       .filter((u) => u.spec.id in FOR_SALE && !u.barnFind)
       .map((unit) => {
         const faults = Object.values(unit.quad.faults?.started ?? {}).filter(Boolean).length;
-        let offer = sellOffer(unit.spec.id, { wear: unit.engine.wear ?? 0, bodyWear: unit.spec.bodyWear ?? 0, faults }, this.marketParams);
+        let offer = sellOffer(unit.spec.id, { wear: unit.engine.wear ?? 0, bodyWear: bodyWearOf(unit), faults }, this.marketParams);
         if (offer && this.villageHost.mot?.log.valid(unit.spec.id, this.farm.day)) offer = { price: withCertificate(offer.price, true, MOT_PARAMS), notes: [...offer.notes, 'MOT passed'] };
         return { unit, specId: unit.spec.id, offer, why: this.market.sellWhyNot(unit.spec.id, ctx) };
       });
@@ -4574,7 +4577,7 @@ export class Game {
       mud: Math.max(unit.mud?.state.body ?? 0, unit.mud?.state.wheels ?? 0),
       mudBody: unit.mud?.state.body ?? 0,
       mudWheels: unit.mud?.state.wheels ?? 0,
-      bodyWear: unit.spec.bodyWear ?? 0,
+      bodyWear: bodyWearOf(unit),
       damage: [f.tyre, f.rodWheel, f.rimWheel].filter((w) => w >= 0).length,
       engineWear: unit.engine.wear ?? 0,
       fouling: unit.engine.fouling ?? 0,
@@ -7009,6 +7012,25 @@ export class Game {
     const mine = new Set([...this.units.map((u) => u.quad.physics.collider.handle), ...[this.trailer, this.tipTrailer, this.sprayer, this.harrows].map((t) => t?.obstacle?.collider.handle)]);
     const hit = this.physics.castRay(new this.RAPIER.Ray(a, { x: dx / len, y: dy / len, z: dz / len }), len, true, undefined, undefined, undefined, undefined, (c) => mine.has(c.handle));
     return !!hit;
+  }
+
+  /**
+   * Every vehicle's body ages (vehicle/bodyAge.js, #123): with the hours its engine runs, and rain and sun on it out in the open; the
+   * wear layer draws what it has come to. Barn finds keep the look their restoration gives them. Once a second is plenty for a
+   * change that takes days.
+   */
+  updateBodyWear(dt) {
+    this.bodyWearDt = (this.bodyWearDt ?? 0) + dt;
+    if (this.bodyWearDt < 1) return;
+    const w = this.weather;
+    const gameHours = (this.bodyWearDt * dashClock().rate()) / 3600;
+    this.bodyWearDt = 0;
+    for (const unit of this.units) {
+      if (!unit.bodyAge || unit.barnFind) continue;
+      const q = unit.quad;
+      unit.bodyAge.update({ hours: q.usage.hours, gameHours, rain: w.rain, sun: w.warmth, covered: !!this.world.covered(q.position.x, q.position.z) }, this.bodyAgeParams);
+      if (unit.mud?.coat) unit.mud.coat.look.wear = unit.bodyAge.wear;
+    }
   }
 
   updateWeather(dt) {
@@ -11627,6 +11649,7 @@ export class Game {
     this.guard.run('updateDaylight', () => this.weatherHost.updateDaylight(dt));
     this.world.update(dt, board ? board.quad.position : this.player.position, this.camera, this.guard);
     this.guard.run('updateWeather', () => this.updateWeather(dt));
+    this.guard.run('updateBodyWear', () => this.updateBodyWear(dt));
     this.guard.run('updateRiverSound', () => this.audioHub.setRiver(this.world.riverHeardFrom(this.camera.position, this.daylight?.darkness ?? 0, this.weather.wind))); // the river's water, willows and birds (#999)
     this.guard.run('updatePitSound', () => this.audioHub.setPit(this.world.pitHeardFrom(this.camera.position, this.date, this.daylight?.darkness ?? 0, this.weather.wind))); // the gravel pit's wind, birds, tin, door, pond and lane (#1005)
     this.guard.run('updateWoodsSound', () => this.audioHub.setWoods(this.world.woodsHeardFrom(this.camera.position, dt, this.date, this.daylight?.darkness ?? 0, this.weather.wind))); // Hollow Wood's birds, canopy, leaves, pond and owl (#980)

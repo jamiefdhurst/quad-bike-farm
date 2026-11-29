@@ -8,6 +8,7 @@
 import { DEFAULT_FARM_PARAMS } from './farmSave.js';
 import { TAP_POSITIONS } from '../vehicle/fuelSystem.js';
 import { captureSwap, restoreSwap } from '../vehicle/engineSwap.js';
+import { DEFAULT_BODY_AGE_PARAMS, grow } from '../vehicle/bodyAge.js';
 
 // Engine values that are its condition rather than its running state (rpm, heat, choke). Restored only when the save has them.
 export const ENGINE_KEPT = ['wear', 'pistonWear', 'fouling', 'scuff', 'seized', 'silencerBlown', 'silencerOff', 'runIn', 'scar', 'coolant', 'coolantLeak', 'thermostat', 'boiled', 'dieselSoak', 'bore', 'boreFit', 'battery', 'batteryOut'];
@@ -50,6 +51,7 @@ export function captureVehicle(unit, extra = {}) {
     swap: captureSwap(unit), // a different engine fitted at the bench (vehicle/engineSwap.js)
     engineOut: !!unit.engineOut,
     mud: unit.mud?.state ? { body: unit.mud.state.body, wheels: unit.mud.state.wheels } : null,
+    body: unit.bodyAge?.capture() ?? null, // how worn its body has got with use (vehicle/bodyAge.js, #123)
   };
   if (extra.settings) out.settings = { ...extra.settings };
   if (extra.barnFind) out.barnFind = extra.barnFind;
@@ -58,8 +60,11 @@ export function captureVehicle(unit, extra = {}) {
   return out;
 }
 
-/** The same vehicle the next morning: a little battery gone (all of it if the key was left on with the engine stopped; a running one is taken as fine), the mud half dried off. */
-export function overnight(saved, P = DEFAULT_FARM_PARAMS) {
+/**
+ * The same vehicle the next morning: a little battery gone (all of it if the key was left on with the engine stopped; a running one
+ * is taken as fine), the mud half dried off, and a night's damp on the body of one left outside.
+ */
+export function overnight(saved, P = DEFAULT_FARM_PARAMS, bodyP = DEFAULT_BODY_AGE_PARAMS) {
   const out = structuredClone(saved);
   // A battery lifted out of the quad keeps its charge (the game finishes a charge on the bench charger overnight, game.js restoreDay).
   if (out.engine && num(out.engine.battery) && !out.engine.batteryOut) {
@@ -71,6 +76,7 @@ export function overnight(saved, P = DEFAULT_FARM_PARAMS) {
     out.mud.body *= P.mudKept;
     out.mud.wheels *= P.mudKept;
   }
+  if (out.body?.outside && num(out.body.wear)) out.body.wear = grow(out.body.wear, 0, { nights: 1 }, bodyP);
   return out;
 }
 
@@ -121,6 +127,7 @@ export function restoreVehicle(unit, s) {
     if (num(s.mud.body)) unit.mud.state.body = s.mud.body;
     if (num(s.mud.wheels)) unit.mud.state.wheels = s.mud.wheels;
   }
+  unit.bodyAge?.restore(s.body); // a save from before #123 has none: the body keeps what was dealt
 }
 
 /** The faults a restored vehicle has, as history would list them ({ kind, level }), so the girls know of them as before. */
