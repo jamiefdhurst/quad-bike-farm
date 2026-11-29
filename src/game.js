@@ -669,8 +669,9 @@ export class Game {
       unit.quad.quirks = new QuirkSet(kinds, this.quirkParams);
     }
     // And one blown bulb on the farm: one warning lamp on one vehicle's dash that never lights (quirks.js dealBlownBulb), from its own stream
-    // so the other deals stay as they were.
-    const blown = dealBlownBulb(this.units.map((u) => ({ id: u.id, dashStyle: u.spec.dashStyle })), createRandom(this.farmSeed ^ 0xb01b));
+    // so the other deals stay as they were. Not on a vehicle with a pod fitted, whose own lamps would show the warning the dash hides.
+    const blownCandidates = this.units.filter((u) => !this.podRack.podOn(u.id)).map((u) => ({ id: u.id, dashStyle: u.spec.dashStyle }));
+    const blown = dealBlownBulb(blownCandidates, createRandom(this.farmSeed ^ 0xb01b));
     if (blown) this.units.find((u) => u.id === blown.id).quad.quirks.blownLamp = blown.lamp;
     registerTuning('Bulb check', DEFAULT_BULB_CHECK_PARAMS, BULB_CHECK_PARAM_RANGES);
     // Some games one electric-start petrol vehicle has worn starter brushes (vehicle/stickyStarter.js); Jess learns to tap it free.
