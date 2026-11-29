@@ -467,8 +467,8 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'How do I fit a snow blade, and work it?',
-        a: `Only the RB300 takes one. Park it in a bay at the barn, open the workbench and choose "Fit the snow blade": bolt the mount plate under the
-          skid plate, slide the push frame on, lift the blade on and do the angle pin's nut up, letting go inside the window, then hook the lift strap on to
+        a: `Only the RB300 takes one. Park it in a bay at the barn, open the workbench and choose "Fit the snow blade": bolt the mount plate up between
+          the front wheels, slide the push frame on, lift the blade on and do the angle pin's nut up, letting go inside the window, then hook the lift strap on to
           the winch. Let go too early or hold on too long and the pin is sloppy, so the blade rattles about on it as you drive. From the seat, <kbd>T</kbd> lets
           the blade down onto its skids or winds it back up on the winch, which you hear working it; with a trailer on the hook <kbd>T</kbd> is the trailer's.
           On foot, <kbd>E</kbd> at the blade pulls the angle pin and drops it in the next hole: straight, angled left or angled right. The farm keeps the blade on

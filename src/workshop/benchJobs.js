@@ -212,7 +212,7 @@ export const JOBS = {
   snowBlade: {
     name: 'Fit the snow blade',
     steps: [
-      { id: 'plate', text: 'Bolt the mount plate up under the skid plate', kind: 'hold', need: 1 },
+      { id: 'plate', text: 'Bolt the mount plate up between the front wheels', kind: 'hold', need: 1 },
       { id: 'frame', text: 'Slide the push frame on to the plate and pin its hinge', kind: 'press' },
       { id: 'pin', text: 'Lift the blade on to the frame, drop the angle pin in and do its nut up: snug, not tight', kind: 'hold', need: 0.8, limit: 1.6 },
       { id: 'strap', text: 'Hook the lift strap on to the winch and wind it up off the floor', kind: 'press' },
