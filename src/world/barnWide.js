@@ -147,11 +147,12 @@ export function buildWideShell(c) {
   // Portal frames: a steel column against each side of the barn and a pair of rafters up to the ridge, every 3.25 m along it, with a tie rod across and a purlin line along each slope.
   const frameZs = [];
   for (let z = outer.minZ + 3.25; z < outer.maxZ - 1; z += 3.25) frameZs.push(z);
-  const inX = outer.maxX - wall;
+  const inX = outer.maxX - wall - shape.x; // the long walls' inside faces from the middle (`outer` has the anchor in it: added twice, the columns stood in the middle, #1389)
   const rafterLen = Math.hypot(roof.half, roof.rise);
   for (const z of frameZs) {
     for (const sx of [-1, 1]) {
-      add(box(0.26, wallHeight - 0.1, 0.16, steel), shape.x + sx * (inX - 0.14), floorY + (wallHeight - 0.1) / 2, z, { cast: false });
+      const inDoorway = sx > 0 && z > door.minZ + 0.3 && z < door.maxZ - 0.3; // the doors' header carries this frame: no column in the way in (one at a jamb stays) (#1389)
+      if (!inDoorway) add(box(0.26, wallHeight - 0.1, 0.16, steel), shape.x + sx * (inX - 0.14), floorY + (wallHeight - 0.1) / 2, z, { cast: false });
       const rafter = box(rafterLen, 0.22, sx < 0 ? 0.12 : 0.14, steel); // (a different thickness each side, so their faces at the ridge are not in one plane)
       rafter.rotation.z = -sx * roof.slope;
       add(rafter, shape.x + sx * (roof.half / 2), floorY + wallHeight + roof.rise / 2 - 0.1, z, { cast: false });
