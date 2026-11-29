@@ -1401,6 +1401,11 @@ export const FAQ_SECTIONS = [
           <kbd>E</kbd> down and let go inside the green band. Too soon or too long botches it and the fault comes back a little. Swapping engines is on the second page (<kbd>R</kbd>). Amy helps; Jess heckles.`,
       },
       {
+        q: 'Where do I park a quad to work on it at the bench?',
+        a: `The workbench stands against the end wall on your right as you ride in at the barn's doors, with its bay marked out in front of it by a wheel stop and striped corner kerbs. Ride in, bear right across the open floor and stop inside the marks. Nothing stands in the way: the barn's steel columns are all along its walls.`,
+        tip: 'The workbench is on the right as you ride into the barn: stop in the marked bay in front of it.',
+      },
+      {
         q: 'How do I buy a compressor, a parts washer or a pit?',
         a: `Look at the shed catalogue lying on the workbench in the barn, at the front edge between the toolbox and the booster pack, and press <kbd>E</kbd>. Three pieces are in it, and you can buy them in any order,
           with money from the tin: the compressor (£120), the parts washer (£200) and the inspection pit (£450). Press the number once to ask and again to buy. A piece you pay for turns up in the barn
