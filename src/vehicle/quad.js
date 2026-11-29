@@ -56,7 +56,8 @@ import { Sump, hasSump, oilPressureLamp } from './sump.js';
 import { stepHand } from './handLever.js';
 import { chainWear } from './chainShape.js';
 import { Faults, clutchSlipping, clutchSlipUnderPower, applyTyreFaults } from './faults.js';
-import { CrashWatch, damageFor, DEFAULT_CRASH_PARAMS } from './crashDamage.js';
+import { CrashWatch, damageFor, DEFAULT_CRASH_PARAMS, rollImpact } from './crashDamage.js';
+import { PlasticMarks } from './plasticMarks.js';
 import { toppleLoad } from './topple.js';
 import { BikeLean, DEFAULT_BIKE_PARAMS } from './bikeLean.js';
 import { RiderLean, DEFAULT_RIDER_LEAN_PARAMS } from './riderLean.js';
@@ -192,6 +193,11 @@ export class Quad {
     this.crashWatch = new CrashWatch({ ...DEFAULT_CRASH_PARAMS }); // a hard hit or landing can bend a rod or a rim (crashDamage.js)
     this.lastCrash = null; // { impact, bent: [{ kind, wheel, level }] } the last one, for the panel
     this.faults.steerWheels = layout.wheels.flatMap((w, i) => (!w.outrigger && (w.front ?? i < 2) ? [i] : []));
+    // The quads' plastics crack in a crash and are bodged with cable ties (#144); the bikes, the mower, the tractor, the cabs and the cars
+    // (each built from its own model) have none to crack. Where each piece sits is found on the model the first time one is needed.
+    this.plasticMarks = build ? null : new PlasticMarks(this.model, layout.wheels);
+    this.faults.plasticPieces = build ? [] : [0, 1, 2, 3, 4];
+    this.wasTipped = false; // on its side or roof last step, so a roll counts once
     this.sump = hasSump(engine.params) ? new Sump() : null; // every four-stroke's engine oil; the game deals each its level (sump.js)
     this.faults.hasSump = !!this.sump; // so a gasket can weep
     this.sumpClock = 0;
@@ -446,9 +452,23 @@ export class Quad {
   }
 
   checkCrash(dt) {
+    const tipped = this.isTipped;
+    const rolled = tipped && !this.wasTipped;
+    this.wasTipped = tipped;
     if (!this.rider && !this.driver) return this.crashWatch.reset(); // parked: stopping it by hand isn't a crash
     const impact = this.crashWatch.update(dt, this.physics.body.linvel());
     if (impact) this.crash(impact);
+    if (rolled) {
+      // Which side went down: the way the world's down points in the quad's own frame.
+      const down = new THREE.Vector3(0, -1, 0).applyQuaternion(this.currQuat.clone().invert());
+      this.crash(rollImpact(this.speed, down.x, this.crashWatch.params));
+    }
+  }
+
+  /** Draws the cracked plastic and the cable ties on the model when they change (plasticMarks.js). */
+  syncPlastics() {
+    const f = this.faults;
+    this.plasticMarks?.sync({ cracked: f.started.plastic ? f.plasticPiece : -1, tied: f.kept.tied });
   }
 
   /** An impact (from crashDamage.js, `dir` being the way it was shoved in the world) bends what it bends. Returns what it bent. */
@@ -456,7 +476,8 @@ export class Quad {
     const local = new THREE.Vector3(impact.dir.x, 0, impact.dir.z).applyQuaternion(this.currQuat.clone().invert());
     const eligible = new Set(this.faults.tyreWheels);
     const wheels = this.wheels.flatMap((w, i) => (eligible.has(i) ? [{ x: w.x, z: w.z, front: !!(w.front ?? i < 2), index: i }] : []));
-    const bent = damageFor(impact, wheels, { x: local.x, z: local.z }, this.crashWatch.params, this.faults.random);
+    const pieces = this.faults.plasticPieces.length && this.plasticMarks ? this.plasticMarks.pieces : this.faults.plasticPieces;
+    const bent = damageFor(impact, wheels, { x: local.x, z: local.z }, this.crashWatch.params, this.faults.random, pieces);
     for (const b of bent) this.faults.damage(b.kind, b.level, b.wheel);
     this.lastCrash = { impact, bent };
     return bent;
