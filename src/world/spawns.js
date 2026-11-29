@@ -2,26 +2,46 @@
 // parking slots and nudged, sometimes left elsewhere on the farm, and the jerry
 // can is left at one of a few likely spots.
 
-import { barnFrame } from './barn.js';
+import { barnFrame, underRoof } from './barn.js';
 
 const MIN_GAP = 4.5; // metres between quad centres
 const BIG_GAP = 6; // and between a tractor, UTV, Tor or Crag and anything else, centre to centre
 const NUDGES = 8; // goes at a random nudge that misses `blocked` before a vehicle is put on its spot's middle
+const LEFT_BALE_CLEAR = 2.5; // metres a vehicle's centre keeps from a silage bale you left (a straw bale's 3.5 less a little)
+const STEP_OFF = 0.3; // metres past a left thing's keep-out that a spot's middle is moved to when the thing is on it
 
 /**
  * Where each vehicle starts. One quad, picked at random from the first `homeCount`, is hers: it's always in the yard, and she starts beside it.
  * Up to `spawn.yardMax` go in the yard (hers among them); the rest, and now and then one that could have been in the yard, are left elsewhere
  * on the farm. `big` flags the tractor, UTV and the Tor and the Crag (by index): they are always left out on the farm, keep further from their
  * neighbours and aren't left in a tight spot such as the Dutch barn's bay. `blocked(x, z)` says a nudged position is in the way of something
- * (spawnBlocked): it is nudged again, and at worst put on the spot's middle, which the layout keeps clear. Returns { placed: [{ x, z, yaw, where }], home }.
+ * (spawnBlocked): it is nudged again, and at worst put on the spot's middle, which the layout keeps clear. `left` is what the farm put back
+ * where you left it (leftKeepOut), which the layout can't keep clear: a spot with one on its middle has its middle moved just off it first.
+ * Returns { placed: [{ x, z, yaw, where }], home }.
  */
-export function randomiseQuadSpawns(spawn, count, random, { homeCount = count, big = [], blocked = () => null } = {}) {
+export function randomiseQuadSpawns(spawn, count, random, { homeCount = count, big = [], blocked = () => null, left = [] } = {}) {
   const slots = spawn.quads;
   const yardRoom = Math.min(slots.length, spawn.yardMax ?? slots.length);
   const home = Math.floor(random() * homeCount);
   const gapOf = (i) => (big[i] ? BIG_GAP : MIN_GAP);
   const indices = Array.from({ length: count }, (_, i) => i);
-  const nudge = (x, z, j) => {
+  // Only a spot with something left on it draws from `random` here, so a farm with nothing left about deals as it always did.
+  const offLeft = (x, z) => {
+    const on = left.find((k) => Math.hypot(x - k.x, z - k.z) < k.r);
+    if (!on) return { x, z };
+    const from = Math.hypot(x - on.x, z - on.z) > 1e-6 ? Math.atan2(z - on.z, x - on.x) : random() * Math.PI * 2;
+    let first = null;
+    for (let n = 0; n < 12; n++) {
+      const a = from + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * (Math.PI / 6); // straight out first, then either side of it
+      const at = { x: on.x + Math.cos(a) * (on.r + STEP_OFF), z: on.z + Math.sin(a) * (on.r + STEP_OFF) };
+      if (left.some((k) => Math.hypot(at.x - k.x, at.z - k.z) < k.r)) continue;
+      first ??= at;
+      if (!blocked(at.x, at.z)) return at;
+    }
+    return first ?? { x, z };
+  };
+  const nudge = (sx, sz, j) => {
+    const { x, z } = offLeft(sx, sz);
     for (let n = 0; n < NUDGES; n++) {
       const at = { x: x + (random() * 2 - 1) * j, z: z + (random() * 2 - 1) * j };
       if (!blocked(at.x, at.z)) return at;
@@ -64,8 +84,8 @@ export function randomiseQuadSpawns(spawn, count, random, { homeCount = count, b
     if (clear) return { placed, home };
   }
   // Nothing fitted: the parking slots, then the open spots, unjittered (the big ones only on the open spots).
-  const yard = slots.map((s) => ({ ...s, where: 'in the yard' }));
-  const open = spawn.away.filter((a) => !a.tight).map((a) => ({ x: a.x, z: a.z, yaw: 0, where: a.where }));
+  const yard = slots.map((s) => ({ ...s, ...offLeft(s.x, s.z), where: 'in the yard' }));
+  const open = spawn.away.filter((a) => !a.tight).map((a) => ({ ...offLeft(a.x, a.z), yaw: 0, where: a.where }));
   let y = 0;
   let o = 0;
   return { placed: indices.map((i) => (!big[i] && y < yardRoom ? yard[y++] : open[o++ % open.length])), home: indices.find((i) => !big[i]) ?? 0 };
@@ -74,10 +94,11 @@ export function randomiseQuadSpawns(spawn, count, random, { homeCount = count, b
 /**
  * Ground no vehicle may start on, as circles { x, z, r, what }: the trailers, the fuel tank and bowser, the silage stack, the barn and its
  * doorway, the paddock, the straw bales, the bell, the hens' run and the pig's sty, the trees by the barn, the jump and its run-up, the drag strip and the bog in the field.
- * `r` is how far a vehicle's centre must keep from the middle. The track is checked separately (spawnBlocked). Pure, from the layout.
+ * `r` is how far a vehicle's centre must keep from the middle. The track is checked separately (spawnBlocked). `left` adds what the farm
+ * put back where you left it (leftKeepOut). Pure, from the layout.
  */
-export function spawnKeepOut(layout) {
-  const out = [];
+export function spawnKeepOut(layout, left = []) {
+  const out = [...left];
   const add = (x, z, r, what) => out.push({ x, z, r, what });
   const L = layout;
   if (L.tipTrailer) add(L.tipTrailer.x, L.tipTrailer.z, 5.5, 'the tipping trailer');
@@ -111,6 +132,22 @@ export function spawnKeepOut(layout) {
     }
   }
   for (const b of L.bogs ?? []) if (b.x !== undefined) add(b.x, b.z, b.radius + 4, 'the bog');
+  return out;
+}
+
+/**
+ * What the farm puts back where you left it yesterday that no vehicle may be dealt on, as keep-out circles { x, z, r, what }: the silage
+ * bales (`save.bales`, rows of [id, x, z, ...]), but not one left where the barn stands, which goes back to its start (baleSpike.js
+ * keepOutside). Each stays where you left it, even in a gateway or on the track; only the vehicles keep off it. Anything else the save
+ * comes to put back loose about the farm joins it here.
+ */
+export function leftKeepOut(save, layout) {
+  const out = [];
+  for (const row of Array.isArray(save?.bales) ? save.bales : []) {
+    if (!Array.isArray(row) || !Number.isFinite(row[1]) || !Number.isFinite(row[2])) continue;
+    if (layout?.barn && underRoof(layout, row[1], row[2])) continue;
+    out.push({ x: row[1], z: row[2], r: LEFT_BALE_CLEAR, what: 'a bale you left' });
+  }
   return out;
 }
 
