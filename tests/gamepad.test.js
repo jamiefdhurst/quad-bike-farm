@@ -106,6 +106,25 @@ describe('on a vehicle', () => {
     expect(c.update(raw({ down: [PAD.LB, PAD.UP] }), 0.016, { ...ride, gear: -1 }).taps).toEqual(['Digit1']);
   });
 
+  it('brakes on LT at the controls, and looks closer (V) on the D-pad\'s up; on the back LT looks closer and brakes nothing', () => {
+    const c = new PadController({ ...P });
+    let s = c.update(raw({ lt: 1 }), 0.016, ride);
+    expect(s.held.has('KeyS')).toBe(true);
+    expect(s.held.has('KeyV')).toBe(false);
+    expect(s.brake).toBe(1);
+    expect(c.update(raw({ down: [PAD.UP] }), 0.016, ride).held.has('KeyV')).toBe(true);
+    expect(c.update(raw({ down: [PAD.LB, PAD.UP] }), 0.016, ride).held.has('KeyV')).toBe(false); // the clutch and the gear lever
+    s = c.update(raw({ lt: 1 }), 0.016, { ...ride, seat: 'pillion' });
+    expect(s.held.has('KeyV')).toBe(true);
+    expect(s.held.has('KeyS')).toBe(false);
+    expect(s.brake).toBe(0);
+  });
+
+  it('pushes on LT on foot', () => {
+    const c = new PadController({ ...P });
+    expect(c.update(raw({ lt: 1 }), 0.016, foot).held.has('KeyV')).toBe(true);
+  });
+
   it('gets off on B, and talks (Enter) on A only as a pillion', () => {
     const c = new PadController({ ...P });
     expect(c.update(raw({ down: [PAD.B] }), 0.016, ride).held.has('KeyE')).toBe(true);
