@@ -128,6 +128,7 @@ export const QUAD_SPECS = [
       mass: 290,
       maxDriveForce: 2200,
       maxSpeed: 18.5,
+      lowRatio: 0.55, // the shift lever's L: about 23 mph flat out, and pulls and holds back as much harder (G, stopped with the brake held)
       maxSteerDeg: 34,
     },
     vibration: {
@@ -844,6 +845,7 @@ export const EXTRA_SPECS = [
       mass: 295,
       maxDriveForce: 2500,
       maxSpeed: 19.5,
+      lowRatio: 0.55, // the shift lever's L, as the Bruin's: about 24 mph flat out (G, stopped with the brake held)
       maxSteerDeg: 35,
     },
     vibration: {
@@ -1300,6 +1302,7 @@ export const YAK_SPEC = {
     fourWheelDrive: 0, // the console's 4WD switch decides
     maxDriveForce: 4300,
     maxSpeed: 11.2, // 25 mph, what they are limited to
+    lowRatio: 0.5, // the range lever's L: about 12 mph, for a steep bank or a full bed (G, stopped with the brake held)
     maxReverseSpeed: 3.4,
     maxSteerDeg: 32,
     steerRate: 3,

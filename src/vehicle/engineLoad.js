@@ -59,8 +59,10 @@ export class EngineLoad {
    * @param {{force:number, mud:number, contact:boolean}[]} s.wheels
    * @param {number} [s.grip]        Fraction of the drive the tyres put down, from the physics (traction.js);
    *                                 without it, worked out from tyreGrip and mudGrip.
+   * @param {number} [s.ratio]       The range: 1 in high, an automatic's `lowRatio` in low, where the CVT shifts up and the wheels turn
+   *                                 the engine over as if it were going that much faster.
    */
-  update(dt, { throttle, brake, forwardSpeed, reverse, driveForce, available, clutch, coupled, mass, wheels, grip }) {
+  update(dt, { throttle, brake, forwardSpeed, reverse, driveForce, available, clutch, coupled, mass, wheels, grip, ratio = 1 }) {
     const p = this.params;
     const a = this.prevSpeed !== null && dt > 0 ? (forwardSpeed - this.prevSpeed) / dt : 0;
     this.prevSpeed = forwardSpeed;
@@ -92,7 +94,7 @@ export class EngineLoad {
     // Pulling away the CVT sits in its lowest ratio with the clutch slipping, so
     // the engine feels the whole job of getting the bike moving. Once it's
     // shifting up it holds the revs and only the resistance really counts.
-    const launch = 1 - smoothstep(0, p.cvtShiftSpeed, speed);
+    const launch = 1 - smoothstep(0, p.cvtShiftSpeed, speed / ratio);
     const accelWeight = p.cruiseAccelLoad + (p.launchLoad - p.cruiseAccelLoad) * launch;
     // Churning through mud takes effort the physics doesn't charge for.
     const resistShare = (available > 0 ? resisting / available : 0) + p.mudLoad * mud * contact * this.grip;
@@ -108,7 +110,7 @@ export class EngineLoad {
     // existing braking drag instead.
     this.overrunRpm =
       coupled && throttle < 0.05 && brake === 0 && contact > 0
-        ? Math.min(p.overrunMaxRpm, speed * p.overrunRpmPerMs)
+        ? Math.min(p.overrunMaxRpm, (speed / ratio) * p.overrunRpmPerMs)
         : 0;
     return this;
   }

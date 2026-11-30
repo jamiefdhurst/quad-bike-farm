@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { labelMaterial, put } from './farm300Controls.js';
-import { sweepGeometry } from './quadGeometry.js';
+import { sweepGeometry, bentTube } from './quadGeometry.js';
 
 // The blue quad's left switch pod (TODO 89), after a photo of the real one: a black body with a wide grey LIGHTS rocker on its left and
 // the HI, LO and OFF positions printed beside it, a lower step with the engine-stop symbols, a red stop switch and a grey start button
@@ -92,4 +92,45 @@ export function buildBruinPod(MAT, { choke: withChoke = true } = {}) {
   pod.add(start);
   rb(0.02, 0.009, 0.008, 0.003, grey, 0, 0, 0, start, undefined, 1);
   return pod;
+}
+
+// The range lever on the Bruin and the Ursa (#919): on the real ones the shift lever stands out of the left side panel by your knee. Here it
+// works only the range, as their reverse is the button on the bars: a short steel stalk out of a round boss on a grey plate lettered H in
+// front and L behind, bending up to a black grip; forward for H, back for L (posed by poseRangeLever). +X is the quad's left, out of the panel.
+export const RANGE_LEVER = { at: [0.272, 0.655, 0.1], lean: 0.3 };
+
+export function buildRangeLever(MAT) {
+  const g = new THREE.Group();
+  g.name = 'rangeLeverMount';
+  g.position.set(...RANGE_LEVER.at);
+  const grey = new THREE.MeshStandardMaterial({ color: 0x6d7073, roughness: 0.6, metalness: 0.3 });
+  rb(0.006, 0.07, 0.11, 0.003, grey, 0.001, 0.008, 0, g, 'rangeGate', 1); // the plate, a little into the panel so it doesn't fight it
+  const label = labelMaterial(0.1, 0.06, 4000, (c, W, H, px) => {
+    put(c, W, H, px, 'H', -0.032, 0.012, 0.018); // in front (the viewer's left, looking at the quad's left side)
+    put(c, W, H, px, 'L', 0.032, 0.012, 0.018);
+  });
+  const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.06).rotateY(Math.PI / 2), label);
+  plate.position.set(0.0045, 0.008, 0);
+  plate.name = 'rangeLabels';
+  g.add(plate);
+  const lever = new THREE.Group();
+  lever.name = 'rangeLever';
+  lever.userData.keep = true;
+  lever.position.set(0.004, -0.01, 0);
+  rb(0.014, 0.026, 0.026, 0.006, MAT.plastic, 0.005, 0, 0, lever); // the boss it pivots in
+  const stalk = bentTube([[0.006, 0, 0], [0.03, 0, 0], [0.048, 0.025, 0], [0.05, 0.09, 0]], 0.0055, { bend: 0.015, radial: 8 });
+  lever.add(new THREE.Mesh(stalk, MAT.steel));
+  const grip = new THREE.Mesh(new THREE.CapsuleGeometry(0.011, 0.04, 4, 10), MAT.rubber);
+  grip.position.set(0.05, 0.115, 0);
+  grip.name = 'rangeGrip';
+  lever.add(grip);
+  lever.rotation.x = RANGE_LEVER.lean; // forward, in H
+  g.add(lever);
+  return g;
+}
+
+/** Leans the range lever forward in H and back in L (the Bruin's and the Ursa's). */
+export function poseRangeLever(model, low) {
+  const lever = (model.userData.rangeLever ??= model.getObjectByName('rangeLever') ?? false);
+  if (lever) lever.rotation.x = low ? -RANGE_LEVER.lean : RANGE_LEVER.lean;
 }

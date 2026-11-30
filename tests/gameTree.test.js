@@ -6,7 +6,9 @@ import { SnowChains } from '../src/vehicle/snowChains.js';
 import { Faults } from '../src/vehicle/faults.js';
 import { ManualDrivetrain, DEFAULT_GEARBOX_PARAMS as G } from '../src/vehicle/manualDrivetrain.js';
 import { DriveSwitch } from '../src/vehicle/driveMode.js';
-import { TOR_SPEC } from '../src/vehicle/quadSpecs.js';
+import { TOR_SPEC, QUAD_SPECS } from '../src/vehicle/quadSpecs.js';
+import { Drivetrain } from '../src/vehicle/drivetrain.js';
+import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.js';
 
 // The tree is built from thunks, so a bare stand-in game is enough to see where each path lives.
 const rootOf = () => buildGameTree({ units: [], companions: [], weather: { snow: 0.2, cover: 0.4 } }, {}).children();
@@ -143,5 +145,16 @@ describe('low range in the console tree (#918)', () => {
   it('is not on a gearbox without low range', () => {
     const [, range] = torNode({ ...G }, new DriveSwitch({ lock: true }));
     expect(range).toBe(null);
+  });
+
+  it('watches and sets the Bruin\'s range too, on an automatic (#919)', () => {
+    const params = { ...DEFAULT_VEHICLE_PARAMS, ...QUAD_SPECS.find((q) => q.id === 'bruin').vehicle };
+    const quad = standIn({ manual: false, params, drivetrain: new Drivetrain(params), drive: new DriveSwitch({ lock: true }) });
+    const unit = standIn({ id: 'bruin', name: 'Bruin', spec: { id: 'bruin' }, bodyAge: new BodyAge(0.5), barnFind: null, quad });
+    const tree = buildGameTree(standIn({ units: [unit], companions: [], weather: {} }), {}).children().vehicle.children().bruin;
+    const range = findPath(tree, 'range');
+    expect(range.get()).toBe('high');
+    range.set('low');
+    expect([quad.drivetrain.range, quad.drive.mode]).toEqual(['low', '4wd']);
   });
 });

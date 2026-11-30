@@ -186,7 +186,7 @@ export function buildGameTree(g, host) {
         if (q().model.userData.cabin) out.screenMist = ro(() => (u().cabMist ? cabMistCover(u().cabMist.grid) : 0), '', 'how much of the windscreen is misted on the inside, 0 to 1');
       }
       if (q().drive) out.drive = choice(q().drive.hasLock ? DRIVE_MODES : ['2wd', '4wd'], () => q().drive.mode, (v) => (q().drive.mode = q().drivetrain.range === 'low' && v === '2wd' ? '4wd' : v), 'the 2WD / 4WD switch (low range keeps it in 4WD)');
-      if (q().manual && q().drivetrain.hasLow) out.range = choice(RANGES, () => q().drivetrain.range, (v) => setRange(q(), v), `the range lever: low takes every gear to ${q().gearbox.lowRatio} of its speed (Tune, Gearbox, lowRatio)`);
+      if (q().drivetrain.hasLow) out.range = choice(RANGES, () => q().drivetrain.range, (v) => setRange(q(), v), q().manual ? `the range lever: low takes every gear to ${q().gearbox.lowRatio} of its speed (Tune, Gearbox, lowRatio)` : `the range lever: low takes it to ${q().params.lowRatio} of its speed (its tuning, lowRatio)`);
       if (!q().engine.params.injected && (!q().fuel.params.noTap || (q().landRover && !q().engine.params.compressionIgnition))) out.choke = num(() => q().choke, (v) => (q().choke = v), 0, 1); // the Tor or Crag has a choke but no tap
       for (const m of engineReadouts(e(), { manual: !!q().manual })) out[m.key] = typeof m.get(e()) === 'number' ? ro(() => m.get(e()), '', m.label) : text(() => String(m.get(e())), m.label);
       if (e().params.manualTiming) out.sparkLever = num(() => e().advance, (v) => (e().advance = v), 0, 1, '', 'the advance-retard lever on the left bar: 0 retarded (easy and safe to kick, no power), 1 advanced (kicks back when kicked, wants the revs up)');

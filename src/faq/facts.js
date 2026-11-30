@@ -43,7 +43,11 @@ export function vehicleFacts(spec) {
     facts.push(['Gearbox', `Manual, ${NUMBERS[gears] ?? gears} gears and a clutch (Shift)`]);
     const low = { ...DEFAULT_GEARBOX_PARAMS, ...spec.gearbox }.lowRatio;
     if (low > 0 && low < 1) facts.push(['Low range', `Every gear about ${Math.round(1 / low * 10) / 10} times slower and stronger (G, stopped with the clutch down)`]);
-  } else facts.push(['Gearbox', 'Automatic']);
+  } else {
+    facts.push(['Gearbox', 'Automatic']);
+    const low = spec.vehicle?.lowRatio ?? 0;
+    if (low > 0 && low < 1) facts.push(['Low range', `A range lever: about ${Math.round(1 / low * 10) / 10} times slower and stronger in L (G, stopped with the brake held)`]);
+  }
 
   const reverse = manual && !spec.reverseStyle ? 'A reverse gear (B, with the clutch in)'
     : REVERSE[spec.reverseStyle] ?? (manual ? 'A reverse gear' : null);
