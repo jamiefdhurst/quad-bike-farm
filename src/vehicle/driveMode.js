@@ -65,6 +65,18 @@ export class DriveSwitch {
 }
 
 /**
+ * What G does to the transfer lever on a vehicle with low range as well as 2WD and 4WD (the Tor and the Crag): 2WD, then 4WD, then 4WD
+ * low, then back to 2WD. Low always brings the front axle in, as it does on the real transfer box, so a diff lock left in stays in.
+ * Without low range it is the plain 2WD / 4WD switch. Pure: the caller changes the range first and only takes the mode if the range went in.
+ * @returns {{ mode: string, range: 'high'|'low' }}
+ */
+export function stepTransfer({ mode, range = 'high', hasLow = false }) {
+  if (range === 'low') return { mode: '2wd', range: 'high' };
+  if (mode === '2wd') return { mode: '4wd', range: 'high' };
+  return hasLow ? { mode, range: 'low' } : { mode: '2wd', range: 'high' };
+}
+
+/**
  * What a mode does to the quad this step.
  * @returns {{ frontDriven: boolean, steerRate: number, steerScale: number, driveScale: number, gripScale: number }}
  *   `steerRate` and `steerScale` multiply the quad's own bar response and lock; `driveScale` the drive force; `gripScale` the drive the tyres can take.

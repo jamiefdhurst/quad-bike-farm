@@ -37,7 +37,7 @@ export const CONTEXTS = {
       ['KeyK', 'press', 'Ignition, key'], ['KeyR', 'hold', 'Crank'], ['KeyO', 'press', 'Pull-start, stop knob'],
       ['KeyP', 'press', 'Lights, starting handle'], ['Digit9', 'press', 'Spotlamps, light bar'],
       ['KeyQ', 'press', 'More choke, hand throttle'], ['KeyZ', 'press', 'Less choke'], ['KeyF', 'press', 'Fuel tap'],
-      ['KeyG', 'press', '2WD or 4WD'], ['KeyU', 'press', 'Diff lock'],
+      ['KeyG', 'press', '2WD or 4WD, low range'], ['KeyU', 'press', 'Diff lock'],
       ['Digit0', 'press', 'Neutral'], ['Digit1', 'press', 'Gear 1'], ['Digit2', 'press', 'Gear 2'], ['Digit3', 'press', 'Gear 3'],
       ['Digit4', 'press', 'Gear 4'], ['Digit5', 'press', 'Gear 5'],
       ['Comma', 'press', 'Left indicator'], ['Period', 'press', 'Right indicator'], ['Equal', 'press', 'Hazards'], ['Semicolon', 'press', 'Seat belt'],

@@ -67,7 +67,7 @@ import { holdsItself } from './handbrake.js';
 import { BrakeState } from './brakeState.js';
 import { FrozenCable } from './frozenCable.js';
 import { SeatSpring, UpAccel, DEFAULT_SEAT_PARAMS } from './seatRide.js';
-import { DriveSwitch, driveEffects, DEFAULT_DRIVE_PARAMS } from './driveMode.js';
+import { DriveSwitch, driveEffects, DEFAULT_DRIVE_PARAMS, stepTransfer } from './driveMode.js';
 import { fuelWaterLevel } from './fuelWater.js';
 import { DEFAULT_DIESEL_WAX_PARAMS, stepWax } from './dieselWax.js';
 import { StickyStarter, DEFAULT_STICKY_PARAMS } from './stickyStarter.js';
@@ -211,6 +211,7 @@ export class Quad {
     this.carbIce = new CarbIcing(undefined, !engine.params.compressionIgnition && !engine.params.injected); // ice in the carb on a cold, damp day (carbIcing.js); a diesel or an injected engine has no carb
     this.doorEvents = []; // door and tailgate sounds (doorSounds.js), taken by takeDoorSounds()
     this.iceHits = []; // 'crack' / 'break' from wheels on puddle ice, taken by takeIceHits()
+    this.grinds = 0; // gears or the range crunched since the sound last asked (takeGrinds)
     this.bleedParams = DEFAULT_BLEED_PARAMS; // a diesel run dry and bled at the lift pump (bleeding.js); the game swaps in this game's tuning
     this.waxParams = DEFAULT_DIESEL_WAX_PARAMS; // diesel waxing in a hard frost (dieselWax.js); the game swaps in this game's tuning
     this.iceCable = new FrozenCable(); // a throttle cable frozen on a frosty morning (frozenCable.js); the game gives it this game's tuning and deals it
@@ -546,7 +547,10 @@ export class Quad {
     this.clutchHeld = out.clutch;
     if (out.gear !== d.gear) {
       // Jess forces first and second without the speed matched, and grinds them (a gearbox with no synchromesh on those); Amy double-declutches.
-      if (grindsGear(this.shifter, this.gearbox, out.gear, fwd)) this.shifter.crunches++;
+      if (grindsGear(this.shifter, this.gearbox, out.gear, fwd)) {
+        this.shifter.crunches++;
+        this.grinds++;
+      }
       d.select(out.gear, true);
     }
     return throttle * (out.throttleScale ?? 1); // a novice sometimes comes off the throttle as the clutch bites
@@ -634,7 +638,7 @@ export class Quad {
       if (this.quirks.pressTap()) this.fuel.cycleTap();
       else this.say('The fuel tap is stiff: keep working it');
     }
-    if (this.drive && this.input) this.driveKeys(input);
+    if ((this.drive || (this.manual && this.drivetrain.hasLow)) && this.input) this.driveKeys(input);
     if (this.lights && this.input && input.wasPressed('KeyP')) this.lights.cycle();
     if (this.barLights && this.input && input.wasPressed('KeyP')) this.barLights.cycle();
     if (this.input && input.wasPressed('Digit9')) {
@@ -702,6 +706,7 @@ export class Quad {
       const revs = THREE.MathUtils.clamp((this.engine.rpm - ip.idleRpmWarm) / (ip.maxRpm - ip.idleRpmWarm), 0, 1);
       const r = this.drivetrain.select(gear, false, this.forwardSpeed, revs);
       if (r === 'ok' && gear > 0 && gear <= (this.gearbox.crashGears ?? 0) && Math.abs(this.forwardSpeed) > (this.gearbox.crashSpeed ?? 1)) this.declutched = true; // a girl watching sees it
+      if (r === 'crunch' || r === 'mismatch') this.grinds++;
       if (r === 'crunch') this.say('Crunch! No synchromesh on first or second: nearly stop, or double-declutch (neutral, clutch up, rev to match, clutch down)');
       else if (r === 'mismatch') this.say('Crunch! The revs do not match the road speed: blip the throttle in neutral to match them');
       else if (r === 'clutch') this.say('Clutch in (hold Shift) to change gear');
@@ -728,11 +733,36 @@ export class Quad {
   }
 
   /** G flips between 2WD and 4WD; U puts the diff lock in and out where there is one. A switch on the bars, so always in reach. It says
-   * nothing: you look at the switch, or the pod if one's fitted. */
+   * nothing: you look at the switch, or the pod if one's fitted. With low range (the Tor and the Crag) G steps 2WD, 4WD, 4WD low; on the
+   * tractor, which has no 2WD / 4WD, it moves the range lever between high and low. */
   driveKeys(input) {
     const d = this.drive;
-    if (input.wasPressed('KeyG')) d.toggle();
-    if (d.hasLock && input.wasPressed('KeyU')) d.toggleLock();
+    const low = !!(this.manual && this.drivetrain.hasLow);
+    if (input.wasPressed('KeyG')) {
+      if (!d) {
+        if (low) this.changeRange(this.drivetrain.range === 'low' ? 'high' : 'low');
+      } else {
+        const range = low ? this.drivetrain.range : 'high';
+        const next = stepTransfer({ mode: d.mode, range, hasLow: low });
+        if (next.range === range || this.changeRange(next.range)) d.mode = next.mode;
+      }
+    }
+    if (d?.hasLock && input.wasPressed('KeyU')) d.toggleLock();
+  }
+
+  /**
+   * Moves the range lever to 'high' or 'low'. It goes in stopped with the clutch down; on the move or with the clutch up it crunches and
+   * stays, and says why. Low puts the front axle in where there's a 2WD / 4WD switch. Returns whether it went in.
+   */
+  changeRange(range) {
+    const r = this.drivetrain.selectRange(range, this.forwardSpeed);
+    if (r === 'crunch') {
+      this.grinds++;
+      this.say(Math.abs(this.forwardSpeed) > this.gearbox.rangeSpeed ? 'Crunch! The range only changes stopped: stop, clutch down (Shift), then G' : 'Crunch! Clutch down (hold Shift) to change the range');
+      return false;
+    }
+    if (r === 'ok' && range === 'low') this.drive?.engage4wd();
+    return r === 'ok';
   }
 
   /**
@@ -1225,6 +1255,13 @@ export class Quad {
     return this.doorEvents.splice(0);
   }
 
+  /** How many times a gear or the range has crunched since last asked, for the grind sound. */
+  takeGrinds() {
+    const n = this.grinds;
+    this.grinds = 0;
+    return n;
+  }
+
   /** What the wheels did to puddle ice since last asked: 'crack' and 'break', for the sound. */
   takeIceHits() {
     return this.iceHits.splice(0);
@@ -1476,7 +1513,7 @@ export class Quad {
       neutral: this.manual
         ? e.hasPower && this.drivetrain.neutral
         : isNeutral({ ignition: e.hasPower && e.ignitionOn, reverse: this.reverse, speedMps: this.forwardSpeed, rpm: e.rpm, clutchEngageRpm: this.params.clutchEngageRpm }),
-      gear: this.manual ? gearLabel(this.drivetrain.gear) : null,
+      gear: this.manual ? gearLabel(this.drivetrain.gear, this.drivetrain.range) : null, // with an L beside it in low range
       glow: e.glowLit,
       parkBrake: this.parkBrake, // the UTV's dash has a lamp for it
       fourWd: this.drive ? this.drive.frontDriven : null, // the 4WD lamp on the red and blue's dashes (null: no switch)
@@ -1559,7 +1596,7 @@ export class Quad {
     if (this.tractor) {
       this.stopPull = Math.max(0, (this.stopPull ?? 0) - dt * 1.6);
       this.displayPark += ((this.parkBrake ? 1 : 0) - this.displayPark) * Math.min(1, 10 * dt);
-      poseTractorControls(this.model, { gear: this.drivetrain.gear, hand: this.handSetting, pedal: this.drivetrain.pedal, brake: this.brake, throttle: this.throttleKey ?? 0, park: this.displayPark, stop: this.stopPull });
+      poseTractorControls(this.model, { gear: this.drivetrain.gear, hand: this.handSetting, pedal: this.drivetrain.pedal, brake: this.brake, throttle: this.throttleKey ?? 0, park: this.displayPark, stop: this.stopPull, low: this.drivetrain.range === 'low' });
     }
     if (this.utv) {
       poseUtvControls(this.model, { reverse: this.reverse, neutral: state.neutral, fourWd: !!this.drive?.frontDriven, locked: !!this.drive?.locked, lights: this.lights.mode, horn: this.hornHeld, park: this.parkBrake });
@@ -1569,7 +1606,7 @@ export class Quad {
       poseUtvDoors(this.model, this.doorSwing.update(dt, { speed: this.speed, aboard: { right: !!(this.driver || this.rider), left: !!this.passenger && !(this.driver || this.rider) }, boarding: this.doorBoarding ?? {} }));
     }
     if (this.landRover) {
-      poseCabControls(this.model, { gear: this.drivetrain.gear, gears: this.gearbox.gears, fourWd: !!this.drive?.frontDriven, locked: !!this.drive?.locked, choke: this.choke, hand: this.handSetting, park: this.parkBrake, clutch: this.clutchHeld ? 1 : 0, brake: this.brake, throttle: this.throttleKey });
+      poseCabControls(this.model, { gear: this.drivetrain.gear, gears: this.gearbox.gears, fourWd: !!this.drive?.frontDriven, low: this.drivetrain.range === 'low', locked: !!this.drive?.locked, choke: this.choke, hand: this.handSetting, park: this.parkBrake, clutch: this.clutchHeld ? 1 : 0, brake: this.brake, throttle: this.throttleKey });
       poseUtvBelts(this.model, this.belts.worn()); // the same belt names as the UTV's
       if (this.rearSeats.length) poseSeatTips(this.model, this.seatTips);
       // The doors swing out at the side used, as the UTV's nets do (the Tor's and the 200TDi's), and T drops the Tor's tailgate or swings the

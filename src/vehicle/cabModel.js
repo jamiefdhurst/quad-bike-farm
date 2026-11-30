@@ -49,6 +49,7 @@ export const HANDBRAKE_ON = -0.1;
 export const TUB_FLOOR = 1.02; // the tub's floor, clear of the wheel tops (0.96) when they ride up
 const KNOB_Z = 0.4; // the dash face the choke and hand throttle knobs come out of
 const KNOB_TRAVEL = 0.1; // how far a knob pulls out
+const TRANSFER_LOW_LEAN = -0.35; // radians the transfer lever leans back towards you in low range
 export const PLATE = 'FRM 88L'; // the Tor's registration, front and back (an L, 1972)
 
 /** Where the wheels, their mounts and the bodywork box are, for QuadPhysics. */
@@ -555,16 +556,18 @@ export function gearLeverPose(gear, gears = 4) {
 }
 
 /**
- * Poses the levers and knobs: the gear lever leans with the gear (-1 reverse to 4), the yellow 4WD knob and the red diff lock knob go
- * down when engaged, the choke and hand throttle knobs pull out towards the driver, and the handbrake lever goes up with the brake.
+ * Poses the levers and knobs: the gear lever leans with the gear (-1 reverse to 4), the transfer lever and the diff lock knob go
+ * down when engaged and the transfer lever leans back towards you in low range, the choke and hand throttle knobs pull out towards the driver, and the handbrake lever goes up with the brake.
  */
-export function poseCabControls(model, { gear = 0, gears = 4, fourWd = false, locked = false, choke = 0, hand = 0, park = false, clutch = 0, brake = 0, throttle = 0 }) {
+export function poseCabControls(model, { gear = 0, gears = 4, fourWd = false, low = false, locked = false, choke = 0, hand = 0, park = false, clutch = 0, brake = 0, throttle = 0 }) {
   const g = part(model, 'gearLever');
   if (!g) return;
   posePedals(model, { clutch, brake, throttle });
   const pose = gearLeverPose(gear, gears);
   g.rotation.set(pose.along, 0, pose.across);
-  part(model, 'transferKnob').position.y = 0.84 - (fourWd ? 0.05 : 0);
+  const transfer = part(model, 'transferKnob');
+  transfer.position.y = 0.84 - (fourWd ? 0.05 : 0);
+  transfer.rotation.x = low ? TRANSFER_LOW_LEAN : 0; // pulled back for low, as on the real transfer box
   part(model, 'diffLockKnob').position.y = 0.84 - (locked ? 0.05 : 0);
   const knobZ = model.userData.knobZ ?? KNOB_Z; // the Tor's dash face is further back than the 200TDi's has
   part(model, 'chokeKnob').position.z = knobZ - KNOB_TRAVEL * choke;

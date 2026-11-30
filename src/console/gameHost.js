@@ -288,6 +288,7 @@ export function createHost(g, { copy = () => {} } = {}) {
       pitdeadtree: (() => { const t = g.scene?.getObjectByName('quarrySite')?.userData.relics?.deadTrees[0]; const q = g.world.fields.quarry; if (!t || !q) return null; const k = Math.hypot(t.x - q.pit.x, t.z - q.pit.z); return { x: t.x + ((t.x - q.pit.x) / k) * 5, z: t.z + ((t.z - q.pit.z) / k) * 5 }; })(),
       pittrees: g.world.fields.quarry?.gates.length > 1 ? (() => { const w = g.world.fields.quarry.way; return { x: w.x - w.inward[0] * 16 + w.inward[1] * 40, z: w.z - w.inward[1] * 16 - w.inward[0] * 40 }; })() : null,
       viewpoint: layout.hill?.viewpoint, // the flat rock at the top of the pasture, where the flask is
+      climb: layout.hill?.climb ? { x: layout.hill.climb.points[0][0], z: layout.hill.climb.points[0][1] } : null, // the foot of Hill Pasture's climb, the bank the hill climb runs up (#918)
       hut: g.world.hutShape?.footOfSteps ?? null, // the foot of its steps, not inside it
       terraces: layout.hill?.paddocks?.east.terraces?.stand ?? null, // the sheep field's top tread, looking down its banks
       pasture: layout.hill ? { x: (layout.hill.pasture.minX + layout.hill.pasture.maxX) / 2, z: (layout.hill.pasture.minZ + layout.hill.pasture.maxZ) / 2 } : null,

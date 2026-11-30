@@ -329,6 +329,22 @@ export const FAQ_SECTIONS = [
         tip: 'To change down into first or second on the move: neutral, clutch up, blip the throttle, clutch down, gear.',
       },
       {
+        q: 'What is low range, and how do I use it?',
+        a: `The tractor, the Tor and the Crag have a second set of gears: low range. Every gear is slower and much stronger in low (about half
+          the speed in the Tor, a third on the tractor), for a steep bank, a full trailer, a bog or creeping through a gateway, and it holds you
+          back harder down a bank. Stop, hold the clutch (<kbd>Shift</kbd>) and press <kbd>G</kbd>. On the Tor and the Crag <kbd>G</kbd> steps
+          the transfer lever through 2WD, 4WD and 4WD low, so it is two presses from 2WD, and low always brings 4WD with it; the lever leans
+          back towards you in low. On the tractor <kbd>G</kbd> moves the short range lever beside the gear lever, and a pod on it shows an L
+          beside the gear. Every day starts in high.`,
+        tip: 'Low range: stop, hold Shift and press G. Every gear slower and stronger, for a bank or a full trailer.',
+      },
+      {
+        q: 'Why does it crunch when I press G for low range?',
+        a: `The range only changes with the vehicle stopped and the clutch down. On the move, or with the clutch up, the gears crunch and it stays
+          in the range it was in. Stop, hold <kbd>Shift</kbd>, and press <kbd>G</kbd> again. In the Tor or the Crag, 2WD to 4WD still goes in on the
+          move, but the press after it is for low (and the one after that back to 2WD), so stop before you press it.`,
+      },
+      {
         q: 'How does the Tor’s starting handle work?',
         a: `Stand at the front bumper. <kbd>1</kbd> holds the handle with your thumb round it, the natural way, and now and then the engine
           kicks back and you spend a few seconds nursing your hand. <kbd>2</kbd> holds it with your thumb alongside your fingers, which is safe.

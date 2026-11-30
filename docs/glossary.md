@@ -74,6 +74,7 @@ A row is for a name with a choice in it. A thing with one obvious name does not 
 | booster pack | The black and yellow jump-start pack on the back of the workbench: charged on the bench charger, carried to a flat vehicle | jump starter, jump pack, battery pack, power pack |
 | tyre plug | The sticky rubber strip from the plug kit in the toolbox, pushed into a puncture | tire plug, puncture plug, tyre strip, rope plug |
 | jerry can | The 20 litre can you carry and pour from | jerrycan, jerry-can |
+| low range | The tractor's, the Tor's and the Crag's second set of gears, every one slower and stronger (`G`, stopped with the clutch down); the lever for it is the range lever on the tractor and the transfer lever in the Tor and the Crag | low box, crawler gear |
 | diesel bowser | The squat dark green tank labelled RED DIESEL beside the farm's petrol tank, where a can is filled with diesel | diesel tank |
 | seat belt | The belt in the Tor, the Crag and the UTV, on `;` | seatbelt |
 | windscreen | The glass in front of you in the cars, the Tor, the Crag and the UTV | windshield, front screen |

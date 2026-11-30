@@ -4,6 +4,9 @@ import { BodyAge } from '../src/vehicle/bodyAge.js';
 import { SnowBlade } from '../src/vehicle/snowBlade.js';
 import { SnowChains } from '../src/vehicle/snowChains.js';
 import { Faults } from '../src/vehicle/faults.js';
+import { ManualDrivetrain, DEFAULT_GEARBOX_PARAMS as G } from '../src/vehicle/manualDrivetrain.js';
+import { DriveSwitch } from '../src/vehicle/driveMode.js';
+import { TOR_SPEC } from '../src/vehicle/quadSpecs.js';
 
 // The tree is built from thunks, so a bare stand-in game is enough to see where each path lives.
 const rootOf = () => buildGameTree({ units: [], companions: [], weather: { snow: 0.2, cover: 0.4 } }, {}).children();
@@ -101,5 +104,44 @@ describe('the snow chains in the console tree (#142)', () => {
     const unit = standIn({ id: 'farm300', name: 'Red quad', spec: { id: 'farm300' }, bodyAge: new BodyAge(0.5), barnFind: null, quad: standIn({ snowChains: new SnowChains(false) }) });
     const v = buildGameTree(standIn({ units: [unit], companions: [], weather: {} }), {}).children().vehicle.children().farm300.children();
     expect(v.snowChains).toBeUndefined();
+  });
+});
+
+describe('low range in the console tree (#918)', () => {
+  const deep = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'then' ? undefined : deep()), apply: () => deep() });
+  const standIn = (o) => new Proxy(o, { get: (t, k) => (k in t ? t[k] : deep()) });
+  const torNode = (gearbox, drive) => {
+    const quad = standIn({ manual: true, gearbox, drivetrain: new ManualDrivetrain({}, gearbox), drive });
+    const unit = standIn({ id: 'tor', name: 'Tor', spec: { id: 'tor' }, bodyAge: new BodyAge(0.5), barnFind: null, quad });
+    const tree = buildGameTree(standIn({ units: [unit], companions: [], weather: {} }), {}).children().vehicle.children().tor;
+    return [quad, findPath(tree, 'range'), findPath(tree, 'drive')];
+  };
+  // The range sits wherever the drive switch sits in a vehicle's node: find it by name.
+  function findPath(node, name) {
+    const kids = node.children?.();
+    if (!kids) return null;
+    if (kids[name]) return kids[name];
+    for (const k of Object.values(kids)) {
+      const f = findPath(k, name);
+      if (f) return f;
+    }
+    return null;
+  }
+
+  it('watches and sets the Tor\'s range, low bringing 4WD, and keeps it out of 2WD while in low', () => {
+    const [quad, range, drive] = torNode({ ...G, ...TOR_SPEC.gearbox }, new DriveSwitch({ lock: true }));
+    expect(range.get()).toBe('high');
+    range.set('low');
+    expect([quad.drivetrain.range, quad.drive.mode]).toEqual(['low', '4wd']);
+    drive.set('2wd');
+    expect(quad.drive.mode).toBe('4wd');
+    range.set('high');
+    drive.set('2wd');
+    expect(quad.drive.mode).toBe('2wd');
+  });
+
+  it('is not on a gearbox without low range', () => {
+    const [, range] = torNode({ ...G }, new DriveSwitch({ lock: true }));
+    expect(range).toBe(null);
   });
 });

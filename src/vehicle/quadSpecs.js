@@ -1084,6 +1084,7 @@ export const HARTLEY_SPEC = {
   label: sayName('hartley'), // what the girls and the toasts call it (vehicle/names.js)
   name: fullName('hartley'),
   tractor: true,
+  gearbox: { lowRatio: 0.33 }, // a range lever beside the gear lever: low takes each of the three gears to about a third (G, stopped with the clutch down)
   wheelShake: 1.3, // its wheels shake with the body (a multiple of the body's own heave, pitch and roll)
   bodyColor: 0xa82a20, // a faded red bonnet
   dashStyle: 'tractor',
@@ -1403,6 +1404,7 @@ export const TOR_SPEC = {
     gears: 4,
     crashGears: 2, // no synchromesh on first and second: they crunch if you go into them on the move
     crashSpeed: 1,
+    lowRatio: 0.49, // low range on the transfer box, about 2.05 to 1 lower than high, as the real one's (G, stopped with the clutch down)
     topSpeed1: 4.5, // about 10 mph: the gears step up evenly, about 1.75 each, like the real box's
     topSpeed2: 8,
     topSpeed3: 14,
@@ -1553,6 +1555,7 @@ export const CRAG_SPEC = {
     ...TOR_SPEC.gearbox,
     gears: 5, // the LT77: a fifth to cruise in
     crashGears: 0, // synchromesh on all of them
+    lowRatio: 0.37, // its transfer box's low range is about 2.7 to 1 lower than high
     topSpeed1: 5.0,
     topSpeed2: 8.6,
     topSpeed3: 13.6,
