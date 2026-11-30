@@ -75,7 +75,7 @@ export const MF_GUARD = { r: 0.585 + 0.18, // (the body rides on springs and the
 /** The footplates either side of the transmission, the pedals and the gear levers. */
 export const MF_FOOT = { y: 0.66, x0: 0.2, x1: 0.52, z0: -0.7, z1: -0.1 };
 export const MF_PEDALS = { clutch: [0.3, 0.64, -0.36], brakes: [[-0.27, 0.64, -0.36], [-0.38, 0.64, -0.36]] };
-export const MF_LEVERS = { gear: [-0.09, 0.93, -0.44], length: 0.27 };
+export const MF_LEVERS = { gear: [-0.09, 0.93, -0.44], length: 0.27, range: [0.06, 1.0, -0.42], rangeLength: 0.16 }; // the range lever stands to the gear lever's right, on top of the tunnel cover (its top is at 1.005)
 /** The foot accelerator and the hand brake lever beside the seat, both fixed to the footplate or the casting. */
 export const MF_ACCEL = [-0.2, 0.64, -0.3];
 export const MF_HANDBRAKE = [-0.2, 0.93, -0.62];

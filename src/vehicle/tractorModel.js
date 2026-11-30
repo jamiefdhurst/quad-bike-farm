@@ -56,6 +56,8 @@ export const MUDGUARD = { x: MF_WHEELS.rearX, top: REAR_R + MF_GUARD.r, z: MF_WH
 export const TRACTOR_PROXY = { w: 2.0, h: 2.0, d: 3.2 };
 
 // Which way each gear's lever leans, as a gate: [forward/back, left/right] in radians (reverse back-right, 1 and 2 left, 3 right).
+// How far the range lever leans forward (high) or back (low), radians.
+const RANGE_LEAN = 0.3;
 const GATE = { '-1': [0.3, -0.22], 0: [0, 0], 1: [-0.3, 0.22], 2: [0.3, 0.22], 3: [-0.3, -0.22] };
 
 const MAT = {
@@ -546,7 +548,7 @@ export function buildTractorModel({ bodyColor = 0xb02a20, dashStyle = 'tractor' 
   root.add(choke);
 
   // The gear lever, ball-topped and standing straight out of the grey casting just ahead of the seat through a bolted cover plate and a
-  // rubber gaiter (the main lever, the one the game poses through its gate; the real tractor's second, range lever has no use here).
+  // rubber gaiter (the main lever, the one the game poses through its gate).
   const lever = new THREE.Group();
   lever.name = 'gearLever';
   lever.userData.keep = true;
@@ -555,6 +557,17 @@ export function buildTractorModel({ bodyColor = 0xb02a20, dashStyle = 'tractor' 
   add(new THREE.SphereGeometry(0.026, 12, 8), MAT.knob, lever).position.set(0, MF_LEVERS.length + 0.014, 0);
   root.add(lever);
   rbox(0.1, 0.012, 0.1, 0.006, MAT.castDark, MF_LEVERS.gear[0], MF_LEVERS.gear[1] - 0.004, MF_LEVERS.gear[2], root);
+  // The range lever beside it, shorter with a black knob: forward for high, back for low (posed by poseTractorControls), out of its own
+  // small plate and gaiter.
+  const range = new THREE.Group();
+  range.name = 'rangeLever';
+  range.userData.keep = true;
+  range.position.set(...MF_LEVERS.range);
+  tube([0, 0, 0], [0, MF_LEVERS.rangeLength, 0], 0.009, MAT.steel, range);
+  add(new THREE.SphereGeometry(0.02, 12, 8), MAT.rubber, range).position.set(0, MF_LEVERS.rangeLength + 0.01, 0);
+  root.add(range);
+  rbox(0.06, 0.012, 0.08, 0.005, MAT.castDark, MF_LEVERS.range[0], MF_LEVERS.range[1] - 0.004, MF_LEVERS.range[2], root);
+  add(new THREE.CylinderGeometry(0.016, 0.022, 0.024, 10), MAT.rubber, root).position.set(MF_LEVERS.range[0], MF_LEVERS.range[1] + 0.01, MF_LEVERS.range[2]);
   add(new THREE.CylinderGeometry(0.022, 0.03, 0.03, 12), MAT.rubber, root).position.set(MF_LEVERS.gear[0], MF_LEVERS.gear[1] + 0.012, MF_LEVERS.gear[2]);
   // The hand brake: a ratchet lever on the right of the seat, up out of a bracket bolted on the casting (`parkBrakeLever`, posed by the park brake).
   const park = new THREE.Group();
@@ -707,9 +720,9 @@ export function buildTractorModel({ bodyColor = 0xb02a20, dashStyle = 'tractor' 
 
 /**
  * Poses the levers and pedals from the controls: the gear lever in its gate, the hand throttle, the clutch, the brake and accelerator pedals,
- * the hand brake and the stop knob (`stop` 0..1, pulled out).
+ * the hand brake, the stop knob (`stop` 0..1, pulled out) and the range lever (forward in high, back in low).
  */
-export function poseTractorControls(model, { gear, hand, pedal, brake = 0, throttle = 0, park = 0, stop = 0 }) {
+export function poseTractorControls(model, { gear, hand, pedal, brake = 0, throttle = 0, park = 0, stop = 0, low = false }) {
   const parts = (model.userData.controlParts ??= {
     lever: model.getObjectByName('gearLever'),
     throttle: model.getObjectByName('handThrottle'),
@@ -718,9 +731,11 @@ export function poseTractorControls(model, { gear, hand, pedal, brake = 0, throt
     accel: model.getObjectByName('accelPedal'),
     park: model.getObjectByName('parkBrakeLever'),
     stop: model.getObjectByName('stopKnob'),
+    range: model.getObjectByName('rangeLever'),
   });
   const [fb, lr] = GATE[gear] ?? GATE[0];
   parts.lever.rotation.set(fb, 0, lr);
+  if (parts.range) parts.range.rotation.x = low ? -RANGE_LEAN : RANGE_LEAN;
   parts.throttle.rotation.x = 0.7 - 1.4 * hand;
   parts.clutch.rotation.x = -0.45 * pedal;
   parts.brakes.rotation.x = -0.4 * Math.min(1, brake);
