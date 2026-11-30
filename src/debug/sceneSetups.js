@@ -96,7 +96,7 @@ export function moto(g, say) {
 export function zoomBack(g) {
   const u = g.units.find((x) => x.id === 'farm300');
   if (!u) return ['this farm has no Farm 300'];
-  if (u.quad.rider || u.quad.driver || u.quad.passenger) return ['the Farm 300 has someone on it already: scene end, then reset it'];
+  if (!g.canSitOnBack(u.quad)) return ['the Farm 300 has someone on it, is moving or tipped, or your hands are full: scene end, then reset it'];
   g.sitOnBack(u);
   return ['you are on the back of the Farm 300: hold V (LT on a pad) to look closer, and a girl comes to drive you about within half a minute'];
 }
