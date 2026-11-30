@@ -1406,6 +1406,10 @@ export const FAQ_SECTIONS = [
         tip: 'The workbench is on the right as you ride into the barn: stop in the marked bay in front of it.',
       },
       {
+        q: 'Why are there no posts holding up the middle of the barn\'s roof?',
+        a: `The barn is built on steel portal frames, one every few metres along it: a column against each long wall and two rafters up to the ridge, joined stiffly at the eaves so the frame can't spread. That carries the whole 18 m span with nothing standing in the floor, which is why farms build them: the floor stays clear for machinery.`,
+      },
+      {
         q: 'How do I buy a compressor, a parts washer or a pit?',
         a: `Look at the shed catalogue lying on the workbench in the barn, at the front edge between the toolbox and the booster pack, and press <kbd>E</kbd>. Three pieces are in it, and you can buy them in any order,
           with money from the tin: the compressor (£120), the parts washer (£200) and the inspection pit (£450). Press the number once to ask and again to buy. A piece you pay for turns up in the barn
