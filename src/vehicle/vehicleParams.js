@@ -56,6 +56,8 @@ export const DEFAULT_VEHICLE_PARAMS = {
   drivePowerFloor: 0.4, // drive force keeps this much even when the engine is weak, so a cold bike is sluggish rather than useless
   engineBrakeForce: 300, // newtons at closed throttle with the clutch locked
   brakeLoadSpeed: 0.8, // m/s; braking load on the engine fades out below this as the bike stops
+  lowRatio: 0, // low range on an automatic: top speed times this, pull and engine braking divided by it (0: none; the Bruin's, Ursa's and Yak's say)
+  rangeSpeed: 0.3, // m/s: an automatic's range lever only moves slower than this, with the brake held
   overrunBrake: 0.5, // fraction of engineBrakeForce that carries on once the revs drop, while it's coupled to a rolling bike
 
   // Load on the engine (see engineLoad.js)
@@ -133,6 +135,8 @@ export const VEHICLE_PARAM_RANGES = {
   engineBrakeForce: [0, 2000, 10],
   brakeLoadSpeed: [0.5, 10, 0.1],
   overrunBrake: [0, 1, 0.01],
+  lowRatio: [0, 1, 0.01],
+  rangeSpeed: [0, 2, 0.05],
   cvtShiftSpeed: [0.5, 10, 0.1],
   launchLoad: [0, 1.5, 0.01],
   cruiseAccelLoad: [0, 1, 0.01],

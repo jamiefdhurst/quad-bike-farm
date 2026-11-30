@@ -44,6 +44,7 @@ import { DoorSounds } from './doorSounds.js';
 import { poseCarControls, poseCarSeats } from './carModel.js';
 
 import { poseUtvControls, poseUtvBelts, poseUtvDoors } from './utvModel.js';
+import { poseRangeLever } from './bruinControls.js';
 import { DoorSwing } from './doorSwing.js';
 import { EngineLoad } from './engineLoad.js';
 import { waterGulp, deepWaterGulp } from '../engine/water.js';
@@ -638,7 +639,7 @@ export class Quad {
       if (this.quirks.pressTap()) this.fuel.cycleTap();
       else this.say('The fuel tap is stiff: keep working it');
     }
-    if ((this.drive || (this.manual && this.drivetrain.hasLow)) && this.input) this.driveKeys(input);
+    if ((this.drive || this.drivetrain.hasLow) && this.input) this.driveKeys(input);
     if (this.lights && this.input && input.wasPressed('KeyP')) this.lights.cycle();
     if (this.barLights && this.input && input.wasPressed('KeyP')) this.barLights.cycle();
     if (this.input && input.wasPressed('Digit9')) {
@@ -733,11 +734,11 @@ export class Quad {
   }
 
   /** G flips between 2WD and 4WD; U puts the diff lock in and out where there is one. A switch on the bars, so always in reach. It says
-   * nothing: you look at the switch, or the pod if one's fitted. With low range (the Tor and the Crag) G steps 2WD, 4WD, 4WD low; on the
-   * tractor, which has no 2WD / 4WD, it moves the range lever between high and low. */
+   * nothing: you look at the switch, or the pod if one's fitted. With low range and a 2WD / 4WD switch (the Tor, the Crag, the Bruin and
+   * the Yak) G steps 2WD, 4WD, 4WD low; on the tractor and the Ursa, which have no 2WD / 4WD, it moves the range lever between high and low. */
   driveKeys(input) {
     const d = this.drive;
-    const low = !!(this.manual && this.drivetrain.hasLow);
+    const low = !!this.drivetrain.hasLow;
     if (input.wasPressed('KeyG')) {
       if (!d) {
         if (low) this.changeRange(this.drivetrain.range === 'low' ? 'high' : 'low');
@@ -751,11 +752,17 @@ export class Quad {
   }
 
   /**
-   * Moves the range lever to 'high' or 'low'. It goes in stopped with the clutch down; on the move or with the clutch up it crunches and
-   * stays, and says why. Low puts the front axle in where there's a 2WD / 4WD switch. Returns whether it went in.
+   * Moves the range lever to 'high' or 'low'. On a manual it goes in stopped with the clutch down; on the move or with the clutch up it
+   * crunches and stays, and says why. On an automatic (the Bruin, the Ursa, the Yak) it goes in stopped with the brake held; otherwise the
+   * lever won't go, and it says why. Low puts the front axle in where there's a 2WD / 4WD switch. Returns whether it went in.
    */
   changeRange(range) {
-    const r = this.drivetrain.selectRange(range, this.forwardSpeed);
+    const braking = this.brake > 0.1 || this.parkBrake || (!this.reverse && !!this.input?.isDown?.('KeyS')); // S held, the brake, or the parking brake on
+    const r = this.drivetrain.selectRange(range, this.forwardSpeed, braking);
+    if (r === 'moving' || r === 'brake') {
+      this.say(r === 'moving' ? 'The range lever only moves stopped: stop, hold the brake (S), then G' : 'Hold the brake (S) to move the range lever');
+      return false;
+    }
     if (r === 'crunch') {
       this.grinds++;
       this.say(Math.abs(this.forwardSpeed) > this.gearbox.rangeSpeed ? 'Crunch! The range only changes stopped: stop, clutch down (Shift), then G' : 'Crunch! Clutch down (hold Shift) to change the range');
@@ -1020,6 +1027,7 @@ export class Quad {
       mass: p.mass + this.rackLoad.kg,
       wheels: this.physics.wheelLoads(),
       grip: this.physics.traction.putDown, // wheelspin from last step
+      ratio: this.manual ? 1 : d.rangeFactor, // an automatic in low range revs as if going faster
     });
 
     // In a bog it sinks, faster with the wheels spinning, and the mud holds it.
@@ -1599,7 +1607,7 @@ export class Quad {
       poseTractorControls(this.model, { gear: this.drivetrain.gear, hand: this.handSetting, pedal: this.drivetrain.pedal, brake: this.brake, throttle: this.throttleKey ?? 0, park: this.displayPark, stop: this.stopPull, low: this.drivetrain.range === 'low' });
     }
     if (this.utv) {
-      poseUtvControls(this.model, { reverse: this.reverse, neutral: state.neutral, fourWd: !!this.drive?.frontDriven, locked: !!this.drive?.locked, lights: this.lights.mode, horn: this.hornHeld, park: this.parkBrake });
+      poseUtvControls(this.model, { reverse: this.reverse, neutral: state.neutral, low: this.drivetrain.range === 'low', fourWd: !!this.drive?.frontDriven, locked: !!this.drive?.locked, lights: this.lights.mode, horn: this.hornHeld, park: this.parkBrake });
       poseUtvBelts(this.model, this.belts.worn());
       // The door nets swing out, at the side used, for a few seconds when you get on or off and while a girl steps in or climbs down; shut the rest of the time.
       this.doorSwing ??= new DoorSwing();
@@ -1638,6 +1646,7 @@ export class Quad {
     if (!this.utv && !this.landRover && !this.tractor && !this.car) {
       this.displayPark += ((this.parkBrake ? 1 : 0) - this.displayPark) * Math.min(1, 14 * dt);
       poseParkBrake(this.model, this.displayPark);
+      if (this.drivetrain.hasLow) poseRangeLever(this.model, this.drivetrain.range === 'low'); // the Bruin's and the Ursa's, by your left knee
     }
     this.displayChoke += (this.choke - this.displayChoke) * Math.min(1, 12 * dt);
     // Off: lever forward. Full: pulled back towards the rider.

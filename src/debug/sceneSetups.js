@@ -344,4 +344,16 @@ function forgetWipers(g) {
   return ['Jess now forgets the wipers every drive until you reload (Tune, Jess, wipersForget sets it back)'];
 }
 
-export const SETUPS = { seatMove, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };
+/** An automatic with low range at the foot of Hill Pasture's climb, running (#919): the Bruin if the farm has it, else the Ursa, else the Yak, which is always there. */
+export function lowrangeauto(g, say) {
+  const u = ['bruin', 'ursa', 'yak'].map((id) => g.units.find((x) => x.id === id)).find((x) => x && !x.engineOut);
+  if (!u) return ['this farm has no Bruin, Ursa or Yak'];
+  if (u.quad.rider || u.quad.driver) return [`the ${u.label} has someone on it already: scene end, then reset it`];
+  say(`tp ${u.id} to climb`);
+  say(`start ${u.id}`);
+  say(`tp me ${u.id}`);
+  const lever = u.id === 'yak' ? 'the lever at the far end of the console' : 'the lever by your left knee';
+  return [`you are on the ${u.label} at the foot of the climb: try the bank in high, then stop, hold the brake (S) and press G (twice on the Bruin and the Yak) for low, and ${lever} goes to L. Try it again: slower, it walks up, and coming down off the throttle it holds itself back`];
+}
+
+export const SETUPS = { lowrangeauto, seatMove, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };
