@@ -40,8 +40,7 @@ export function getOff(g) {
 /** Lets the girls go about their day again. */
 export function endScene(g) {
   for (const c of g.companions) c.release(HOLD);
-  g.sceneTransporter?.removeFromParent();
-  g.sceneTransporter = null;
+  dropTransporter(g);
   g.graphics.hedgeFullDistance = DEFAULT_GRAPHICS_PARAMS.hedgeFullDistance;
   g.graphics.treeFullDistance = DEFAULT_GRAPHICS_PARAMS.treeFullDistance;
   return ['the girls are free again, and the hedges go back to swapping at their usual distance'];
@@ -377,6 +376,15 @@ export function whichone(g, say) {
   return [`${girls.map((c) => c.name).join(', then ')} each talk about the ${u.label} as if there were two, saying the old one and then the newer one, six seconds apart`];
 }
 
+/** Takes the transporter scene's rig away and frees its geometry (not its materials: the straps' are shared). */
+function dropTransporter(g) {
+  const rig = g.sceneTransporter;
+  if (!rig) return;
+  rig.removeFromParent();
+  rig.traverse((o) => o.geometry?.dispose());
+  g.sceneTransporter = null;
+}
+
 /** How far the transporter's middle is ahead of its origin (the trailer's axles): from the trailer's tail at -2.3 m to the pickup's nose at 8.9 m. */
 const TRANSPORTER_MIDDLE = 3.3;
 
@@ -385,7 +393,7 @@ const TRANSPORTER_MIDDLE = 3.3;
  * stood south-west of it looking at it. Only a model for now: nothing drives it and you can walk through it, and `scene end` takes it away.
  */
 export function transporter(g, say) {
-  g.sceneTransporter?.removeFromParent();
+  dropTransporter(g);
   const rig = buildTransporter();
   const quad = buildVehicleBody('quad', 0xa8241c);
   strapOn(rig.userData.trailer, quad.object, quad.spec.layout, quad.spec.offset);

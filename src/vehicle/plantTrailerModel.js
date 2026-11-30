@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { mergeStatic, sweepGeometry } from './quadGeometry.js';
 import { treadTyre } from './detail/tread.js';
 import { buildRoadWheel } from './detail/roadWheels.js';
-import { buildLamp } from './detail/lamps.js';
 import { buildWinchUnit } from './detail/winches.js';
 import { boltsMesh, boltRow } from './detail/fixings.js';
 import { decalMesh } from './detail/decals.js';
