@@ -1,11 +1,12 @@
 // Second-hand buying: the classified ads pinned up in the barn, the purse you pay from, and the vehicles you have bought (they turn up the next
 // morning). Pure logic, no Three.js; the board is drawn in world/classifiedsView.js. Tested in tests/classifieds.test.js.
 //
-// Only a model that is not on the farm this game is advertised: the tractor, UTV and the Tor and the Crag each have one slot in the game, and a
-// second quad of a model that is here would share its id. Every vehicle spec has to be in FOR_SALE or NOT_FOR_SALE (a test fails for one that
+// Any model for sale is advertised, one the farm already has too (#1343): a bought one arrives as its own unit, `bruin-2` beside the `bruin`
+// (vehicle/unitIds.js), and a bought car belongs to nobody. Every vehicle spec has to be in FOR_SALE or NOT_FOR_SALE (a test fails for one that
 // is in neither), so a vehicle added later joins the market or says why it stays out.
 
 import { fullName } from '../vehicle/names.js';
+import { modelOf, nextUnitId } from '../vehicle/unitIds.js';
 
 export const DEFAULT_MARKET_PARAMS = {
   startPurseMin: 200, // a new farm starts with a purse dealt from the farm seed, between these (pounds)...
@@ -56,14 +57,14 @@ export const FOR_SALE = {
   yak: { price: 2400, colours: [0x3b5b3a, 0x8a6a3a, 0x2e2e30, 0xa82a20] },
   tor: { price: 1700, colours: [0x3b4a36, 0xa8a090, 0x3f5f7a, 0x6b2a22] },
   crag: { price: 2600, colours: [0x3f5f7a, 0x3b4a36, 0xb8b4a8, 0x6b2a22] },
+  finch: { price: 1400, colours: [0x7a4f30, 0xd8d4c8, 0x3f5f7a, 0x2e2e30] }, // a second-hand car, bought, is nobody's (#1343)
+  griffin: { price: 1100, colours: [0xb8322e, 0x2c4f8a, 0xb8b4a8, 0x2e2e30] },
 };
 
 // Everything else in the spec files, and why it is not for sale. Another vehicle goes in one list or the other.
 export const NOT_FOR_SALE = {
   ursa: 'it is on loan, not ours to sell',
   plover: 'the old bike is the barn project, always under its tarp at the back: it is not for sale',
-  finch: "the girls' own car, always on the farm (one slot; a second needs vehicles that can have several of a model)",
-  griffin: "the girls' own car, always on the farm (one slot; a second needs vehicles that can have several of a model)",
   vauclair: 'your own car: you arrive in it every morning',
 };
 
@@ -73,6 +74,7 @@ const COLOUR_NAMES = new Map([
   [0xd596ad, 'pink'], [0x4f8fd0, 'light blue'], [0x6aa84f, 'green'], [0xe0b030, 'yellow'], [0x3f6fa8, 'blue'], [0xb4553f, 'red'],
   [0x6b7a3a, 'olive green'], [0x2c4f8a, 'blue'], [0x3a6a3a, 'green'], [0xc8a02c, 'mustard'], [0x3b5b3a, 'green'], [0x8a6a3a, 'brown'],
   [0x3b4a36, 'bronze green'], [0xa8a090, 'sand'], [0x3f5f7a, 'blue'], [0x6b2a22, 'maroon'], [0xb8b4a8, 'silver'], [0xa82a20, 'red'],
+  [0x7a4f30, 'brown'], [0xb8322e, 'red'],
 ]);
 
 /** What a new farm starts with: a round number of pounds between the two limits, from the farm's seed. */
@@ -101,10 +103,13 @@ export function sellOffer(specId, cond, P = DEFAULT_MARKET_PARAMS) {
   return { price: Math.max(10, Math.round((sale.price * fraction) / 10) * 10), notes };
 }
 
-/** The fleet without the models you sold (they went in the morning). */
+/** The fleet without the ones you sold (they went in the morning). A dealt vehicle is the first of its model, so its unit id is its spec's. */
 export function withoutSold(chosen, sold) {
   return chosen.filter((s) => !sold.includes(s.id));
 }
+
+/** The unit id a bought record arrives as: its own (#1343), or the model's for one bought before there could be two. */
+export const unitIdOf = (record) => record.unitId ?? record.specId;
 
 /** The day's money in a line for the end-of-day card, or null on a day nothing happened. */
 export function moneyFacts(today, purse) {
@@ -125,15 +130,15 @@ export function unlistedSpecs(specs) {
 }
 
 /**
- * The ads on the board for a day. `onFarm` is the ids of the models here this game (they are not advertised), `owned` the bought records so far
- * (a model you bought is on its way, so it is not advertised either). Most days there are none. The same random numbers give the same board.
+ * The ads on the board for a day: any model for sale, one the farm has too (#1343), never two of one model on a board. `owned` is the bought
+ * records so far. Most days there are none. The same random numbers give the same board.
  * An ad: { id, specId, colour, hours, miles, wear, bodyWear, price, text }. `specs` maps id to the spec (for the hour and mile ranges).
  */
-export function dealAds(random, { specs, onFarm = [], owned = [], P = DEFAULT_MARKET_PARAMS }) {
+export function dealAds(random, { specs, owned = [], P = DEFAULT_MARKET_PARAMS }) {
   if (owned.length >= P.maxBought || random() >= P.adDayChance) return [];
   let count = 1;
   if (random() < P.secondAdChance) count += 1 + (random() < P.thirdAdChance ? 1 : 0);
-  const left = Object.keys(FOR_SALE).filter((id) => specs[id] && !onFarm.includes(id) && !owned.some((o) => o.specId === id));
+  const left = Object.keys(FOR_SALE).filter((id) => specs[id]);
   const ads = [];
   while (ads.length < count && left.length) {
     const specId = left.splice(Math.floor(random() * left.length), 1)[0];
@@ -168,10 +173,16 @@ export function adText(specId, colour, hours, wear, price, miles = null) {
   return `${name[0].toUpperCase()}${name.slice(1)} ${fullName(specId)}. ${state}, ${reading}. £${price.toLocaleString('en-GB')} ono`;
 }
 
-/** The spec a bought vehicle has: the model's own with the colour and readings it was sold with. Same id, so everything that knows the model still does. */
+/**
+ * The spec a bought vehicle has: the model's own with the colour and readings it was sold with. Same id, so everything that knows the model
+ * still does; `unitId` says which one it is (#1343). A bought car has no `owner`: either girl or you may drive it, and it parks where a bought
+ * vehicle does rather than in her spot on the pad.
+ */
 export function usedSpec(spec, record) {
   return {
     ...spec,
+    unitId: unitIdOf(record),
+    ...(spec.car ? { owner: undefined } : {}), // a quad's `owner` is only who goes for it first, and stays
     bodyColor: record.colour,
     hoursRange: [record.hours, record.hours + 1], // a range with some width: the tractor and UTV divide by it
     odoRange: [record.miles, record.miles + 1],
@@ -215,26 +226,30 @@ export class Market {
     return true;
   }
 
-  /** Why this model can't be sold now, or null if it can. `onFarm` is the models here, `regulars` the regular quads' ids. */
-  sellWhyNot(specId, { onFarm, regulars }, P = this.p) {
-    if (!(specId in FOR_SALE)) return NOT_FOR_SALE[specId] ? 'Not ours to sell' : 'Nobody wants that';
-    if (this.sold.includes(specId)) return 'Already sold: it goes in the morning';
-    if (regulars.includes(specId)) {
-      const left = regulars.filter((id) => id !== specId && onFarm.includes(id) && !this.sold.includes(id)).length;
+  /**
+   * Why this vehicle can't be sold now, or null if it can. `id` is its unit id (`bruin-2`, or a model's for the first of it); `onFarm` is the
+   * unit ids here, `regulars` the regular quads' models, `owner` whose it is if anyone's (a girl's own car is hers, not ours to sell).
+   */
+  sellWhyNot(id, { onFarm, regulars, owner = null }, P = this.p) {
+    const model = modelOf(id);
+    if (owner || !(model in FOR_SALE)) return owner || NOT_FOR_SALE[model] ? 'Not ours to sell' : 'Nobody wants that';
+    if (this.sold.includes(id)) return 'Already sold: it goes in the morning';
+    if (regulars.includes(model)) {
+      const left = onFarm.filter((u) => u !== id && regulars.includes(modelOf(u)) && !this.sold.includes(u)).length;
       if (left < P.keepRegulars) return `Keep ${P.keepRegulars} of the regular quads for the girls`;
     }
     return null;
   }
 
-  /** Takes the offer: the money now, and the vehicle gone in the morning. Returns { price } or null if it can't be sold. */
-  sell(specId, offer, ctx, day = null) {
-    if (this.sellWhyNot(specId, ctx)) return null;
-    const at = this.bought.findIndex((b) => b.specId === specId);
+  /** Takes the offer for the unit `id`: the money now, and the vehicle gone in the morning. Returns { price } or null if it can't be sold. */
+  sell(id, offer, ctx, day = null) {
+    if (this.sellWhyNot(id, ctx)) return null;
+    const at = this.bought.findIndex((b) => unitIdOf(b) === id);
     if (at >= 0) this.bought.splice(at, 1);
-    else this.sold.push(specId);
+    else this.sold.push(id);
     this.purse += offer.price;
     this.today.sold += offer.price;
-    this.note(day, 'sold', specId, offer.price);
+    this.note(day, 'sold', modelOf(id), offer.price);
     return { price: offer.price };
   }
 
@@ -246,14 +261,18 @@ export class Market {
     return null;
   }
 
-  /** Pays for the ad and takes it off the board; it turns up next morning. Returns the record, or null if it can't be bought. */
-  buy(ad, day = null) {
+  /**
+   * Pays for the ad and takes it off the board; it turns up next morning as its own unit, with the lowest id of its model that `taken` (every
+   * unit id on the farm, the girls' cars at home too) and the other bought ones leave free. Returns the record, or null if it can't be bought.
+   */
+  buy(ad, day = null, taken = []) {
     if (this.whyNot(ad)) return null;
     this.purse -= ad.price;
     this.today.spent += ad.price;
     this.ads = this.ads.filter((a) => a !== ad);
     const { specId, colour, hours, miles, wear, bodyWear, price } = ad;
-    const record = { specId, colour, hours, miles, wear, bodyWear, price, boughtDay: day };
+    const unitId = nextUnitId(specId, [...taken, ...this.bought.map(unitIdOf)]);
+    const record = { specId, unitId, colour, hours, miles, wear, bodyWear, price, boughtDay: day };
     this.bought.push(record);
     this.note(day, 'bought', specId, price);
     return record;
@@ -267,23 +286,45 @@ export class Market {
     if (!s) return;
     if (Number.isFinite(s.purse)) this.purse = s.purse;
     if (Array.isArray(s.ledger)) this.ledger = s.ledger.filter((l) => l && (l.deal === 'bought' || l.deal === 'sold') && l.specId in FOR_SALE && Number.isFinite(l.price)).map((l) => ({ ...l })).slice(-LEDGER_LENGTH);
-    if (Array.isArray(s.sold)) this.sold = s.sold.filter((id) => id in FOR_SALE);
-    if (Array.isArray(s.bought)) this.bought = s.bought.filter((b) => b && b.specId in FOR_SALE && Number.isFinite(b.colour)).map((b) => ({ ...b }));
+    if (Array.isArray(s.sold)) this.sold = s.sold.filter((id) => modelOf(id) in FOR_SALE);
+    if (Array.isArray(s.bought)) this.bought = s.bought.filter((b) => b && b.specId in FOR_SALE && Number.isFinite(b.colour) && (b.unitId === undefined || modelOf(b.unitId) === b.specId)).map((b) => ({ ...b }));
   }
 }
 
-/** The fleet with the bought vehicles in it: each is forced in, in its second-hand spec, in place of the dealt one of the same model. */
+/**
+ * The fleet with the bought vehicles in it, each in its second-hand spec: one bought as a second of its model joins the fleet beside the first
+ * (#1343); one that arrives as the first of its model (its unit id is the model's) takes the place of a dealt one, as before there could be two.
+ */
 export function withBought(chosen, bought, specs) {
   const out = chosen.slice();
   for (const b of bought) {
     const base = specs[b.specId];
     if (!base) continue;
     const used = usedSpec(base, b);
-    const at = out.findIndex((s) => s.id === b.specId);
+    const at = out.findIndex((s) => (s.unitId ?? s.id) === used.unitId);
     if (at >= 0) out[at] = used;
     else out.push(used);
   }
   return out;
+}
+
+/**
+ * How the stocked fleet is built (#1343): `quads` are the small ones; `bigs` the tractors, UTVs, Tors, Crags and bought cars in the order they
+ * take the big spawns (none starts in the yard, and a bought car has no spot of its own on the pad); `firsts` the first of each big model by
+ * model id, built in its slot as ever; `seconds` each big one after the first of its model, or a bought car (the girls' own cars are always
+ * the first of theirs), built as an entry of its own.
+ */
+export function fleetShape(stocked) {
+  const isBig = (s) => !!(s.tractor || s.utv || s.landRover || s.car);
+  const quads = stocked.filter((s) => !isBig(s));
+  const bigs = stocked.filter(isBig);
+  const firsts = {};
+  const seconds = [];
+  for (const s of bigs) {
+    if ((s.unitId ?? s.id) === s.id && !s.car) firsts[s.id] = s;
+    else seconds.push(s);
+  }
+  return { quads, bigs, firsts, seconds };
 }
 
 /** How full the tin looks, 0 (a coin or two) to 4 (notes piled over the rim), from what is in it. */

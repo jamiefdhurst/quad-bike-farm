@@ -384,7 +384,8 @@ import { Shed, DEFAULT_SHED_PARAMS, SHED_PARAM_RANGES, SHED_PIECES } from './far
 import { ShedView } from './workshop/shedView.js';
 import { CoinAudio } from './audio/coinAudio.js';
 import { MarketTalk, DEFAULT_MARKET_TALK_PARAMS, MARKET_TALK_RANGES } from './farm/marketTalk.js';
-import { Market, DEFAULT_MARKET_PARAMS, MARKET_PARAM_RANGES, FOR_SALE, dealAds, withBought, withoutSold, sellOffer, moneyFacts, colourName } from './farm/classifieds.js';
+import { Market, DEFAULT_MARKET_PARAMS, MARKET_PARAM_RANGES, FOR_SALE, dealAds, withBought, withoutSold, sellOffer, moneyFacts, colourName, fleetShape, unitIdOf } from './farm/classifieds.js';
+import { addSecondBigs, unitStream, ALWAYS_TAKEN } from './farm/secondBigs.js';
 import { Bonfire, DEFAULT_BONFIRE_PARAMS, BONFIRE_PARAM_RANGES, logSeats } from './world/bonfire.js';
 import { BonfireView } from './world/bonfireView.js';
 import { HutHost } from './world/hutHost.js';
@@ -426,7 +427,7 @@ const MAX_FRAME_DT = 0.1;
 const RACE_STAGE_BACK = 14; // metres behind the start line the girls stage before they come up to the grid
 
 const CAR_KINDS = ['finch', 'griffin']; // the girls' own cars: each goes out only with her owner at the wheel (npc/carGo.js)
-const OWNED_KINDS = [...CAR_KINDS, 'vauclair']; // every car with an owner, yours too (#229): only its owner drives it, so no girl takes it for a go
+const OWNED_KINDS = [...CAR_KINDS, 'vauclair']; // the farm's cars with an owner, yours too (#229); a bought car has none and is anyone's (#1343)
 const CAB_KINDS = ['tor', 'crag', ...OWNED_KINDS]; // the Tor, the Crag and the cars: a cab with seats behind the wheel (`bigs.cabs()`)
 
 const CAB_LOADS = ['petrolCan', 'premixCan', 'dieselCan', 'toolbox', 'leads', 'oilBottle']; // what is kept in a Tor's or Crag's back (the keys on the game)
@@ -520,7 +521,6 @@ export class Game {
     if (this.farm.continuing) console.info(`Day ${this.farm.day} on the farm (farm seed ${this.farmSeed})`);
     // Which vehicles are here (its own random stream, so the rest of a seed's layout doesn't depend on it).
     // The tractor, UTV, Tor and Crag are in the same pool as the quads and are dealt a place the same way, but they aren't the girls' quads (`girlUnits`).
-    const isBig = (spec) => spec.tractor || spec.utv || spec.landRover;
     const pool = [...EXTRA_SPECS, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC];
     // The purse and what you bought and sold (farm/classifieds.js). A new farm's purse is dealt from the farm seed; a saved one is put back over it.
     this.marketParams = { ...DEFAULT_MARKET_PARAMS };
@@ -537,13 +537,12 @@ export class Game {
     this.market.sold = [];
     this.fleetIds = chosen.map((s) => s.id); // as dealt: what you bought is added to it each morning
     // What you bought turns up this morning, in the colour and condition it was sold in, in place of the dealt one of the model.
-    const bySpecId = Object.fromEntries([...QUAD_SPECS, ...pool].map((s) => [s.id, s]));
+    const bySpecId = Object.fromEntries([...QUAD_SPECS, ...pool, FINCH_SPEC, GRIFFIN_SPEC].map((s) => [s.id, s])); // the cars are never dealt, but can be bought (#1343)
     const stocked = withBought(chosen, this.market.bought, bySpecId);
-    this.stockedIds = stocked.map((s) => s.id);
+    this.stockedIds = stocked.map((s) => s.unitId ?? s.id); // each by its unit id: a second bought is `bruin-2` (#1343)
     this.specsById = bySpecId;
-    const fleet = stocked.filter((s) => !isBig(s));
-    const bigSpecs = stocked.filter(isBig);
-    this.bigSpecs = Object.fromEntries(bigSpecs.map((s) => [s.id, s])); // the tractor, UTV and the Tor and the Crag as they are this game (some bought, in their own colour)
+    const { quads: fleet, bigs: bigSpecs, firsts, seconds } = fleetShape(stocked);
+    this.bigSpecs = firsts; // the first tractor, UTV, Tor and Crag as they are this game (some bought, in their own colour); `seconds` are built after the cars
     // Nothing starts on a trailer, the tank, the barn doorway, a bale, the track, or a bale you left yesterday (put back later, by the bale spike).
     const left = leftKeepOut(this.farm.save, this.world.layout);
     const keepOut = spawnKeepOut(this.world.layout, left);
@@ -553,14 +552,14 @@ export class Game {
       big: stocked.map((_, i) => i >= fleet.length),
       blocked: (x, z) => spawnBlocked(keepOut, x, z, { track: this.world.track, trackHalfWidth: this.world.layout.trackHalfWidth }),
     });
-    const bigSpawn = (spec) => spawns[fleet.length + bigSpecs.findIndex((s) => s.id === spec.id)];
+    const bigSpawn = (spec) => spawns[fleet.length + bigSpecs.indexOf(spec)];
 
     const plateRandom = createRandom(this.farmSeed ^ 0x91a7e);
     this.units = fleet.map(
       (spec, i) =>
         new QuadUnit({
           spec: spec.plateNumbers ? { ...spec, plateNumber: spec.plateNumbers[Math.floor(plateRandom() * spec.plateNumbers.length)] } : spec,
-          spawn: spawns[i],
+          spawn: spawns[i], id: spec.unitId, // a second of a model is its own unit (#1343)
           scene: this.scene,
           physics: this.physics,
           RAPIER: this.RAPIER,
@@ -721,13 +720,13 @@ export class Game {
     // The big vehicles are a list, not a slot each (vehicle/bigFleet.js, #1341): an entry { kind, spec, unit, mount, ride, ... } for each
     // tractor, UTV, Tor, Crag and car, with what belongs to that one vehicle, so a second of a kind is another entry with its own.
     this.bigs = new BigFleet();
-    if (this.bigSpecs.hartley) this.bigs.push({ kind: kindOf(HARTLEY_SPEC), spec: HARTLEY_SPEC, unit: this.addTractor(bigSpawn(HARTLEY_SPEC)), mount: null, chain: null });
+    if (this.bigSpecs.hartley) this.bigs.push({ kind: kindOf(HARTLEY_SPEC), spec: HARTLEY_SPEC, unit: this.addTractor(bigSpawn(this.bigSpecs.hartley)), mount: null, chain: null });
     // The diesel UTV (vehicle/quadSpecs.js YAK_SPEC): another unit that isn't one of the girls' quads, which they ride in but don't drive.
-    if (this.bigSpecs.yak) this.bigs.push({ kind: kindOf(YAK_SPEC), spec: YAK_SPEC, unit: this.addUtv(bigSpawn(YAK_SPEC)), mount: null, ride: null, bed: null, cargo: null });
+    if (this.bigSpecs.yak) this.bigs.push({ kind: kindOf(YAK_SPEC), spec: YAK_SPEC, unit: this.addUtv(bigSpawn(this.bigSpecs.yak)), mount: null, ride: null, bed: null, cargo: null });
     // The Tor and the Crag, the old pick-up and the station wagon (TOR_SPEC, CRAG_SPEC), either, both or neither: units like the UTV with a
     // petrol or diesel quad's quirks, that the girls ride in and take for a go.
     for (const [kind, spec] of [['tor', TOR_SPEC], ['crag', CRAG_SPEC]]) {
-      this.bigs.push({ kind, spec, unit: this.bigSpecs[spec.id] ? this.addCab(bigSpawn(spec), this.bigSpecs[spec.id]) : null, mount: null, ride: null });
+      this.bigs.push({ kind, spec, unit: this.bigSpecs[spec.id] ? this.addCab(bigSpawn(this.bigSpecs[spec.id]), this.bigSpecs[spec.id]) : null, mount: null, ride: null });
     }
     // How you arrive this morning (farm/arrival.js): which girls you gave a lift, dealt from today's stream. A girl who came with you left her car at home.
     this.arrivalParams = { ...DEFAULT_ARRIVAL_PARAMS };
@@ -743,6 +742,7 @@ export class Game {
     }
     // Your own car (#229), always here: where you arrive each morning, pulled up on the pad by the Dutch barn (farm/arrival.js).
     this.bigs.push({ kind: 'vauclair', spec: VAUCLAIR_SPEC, car: true, unit: this.addCab({ ...this.world.layout.cars.vauclair }, VAUCLAIR_SPEC), mount: null, ride: null });
+    addSecondBigs(this, seconds, bigSpawn); // a second big one of a model, and a bought car (nobody's), each its own entry after the farm's own (#1343)
     // Perhaps an old quad under a tarp at the back of the barn (vehicle/barnFind.js): a unit like the tractor, not one of the girls' quads.
     this.barnFindParams = { ...DEFAULT_BARN_FIND_PARAMS };
     registerTuning('Barn find', this.barnFindParams, BARN_FIND_RANGES);
@@ -1810,7 +1810,7 @@ export class Game {
       this.coinAudio.chink(0.35);
       this.saySomethingAboutMoney('moneyIn', { chance: this.marketTalkParams.jobPaidChance });
     };
-    this.market.ads = dealAds(createRandom((this.farmSeed ^ Math.imul(this.farm.day, 0x9e3779b1)) >>> 0), { specs: this.specsById, onFarm: this.stockedIds, owned: this.market.bought, P: this.marketParams });
+    this.market.ads = dealAds(createRandom((this.farmSeed ^ Math.imul(this.farm.day, 0x9e3779b1)) >>> 0), { specs: this.specsById, owned: this.market.bought, P: this.marketParams });
     this.classifiedsView = new ClassifiedsView({ game: this, market: this.market });
     // The money tin on its shelf in the barn's corner, its coin chink, and when the girls remark on the money (farm/marketTalk.js).
     this.moneyTin = new MoneyTinView({ game: this, market: this.market });
@@ -2818,7 +2818,7 @@ export class Game {
     const { kind, spec } = this.bigs.get(x);
     const id = c.character.id;
     const line = { tractor: ['tractorRefuse', 'tractorGoAsk'], utv: ['utvRefuse', 'utvGoAsk'], tor: ['torRefuse', 'torGoAsk'], crag: ['cragRefuse', 'cragGoAsk'], finch: [null, 'carGoOff'], griffin: [null, 'carGoOff'], vauclair: [null, 'carGoOff'] }[kind];
-    const refuse = OWNED_KINDS.includes(kind) ? refuseCarLine(id, spec) : this.tractorGo.ask(id) === 'refuse' ? line[0] : null;
+    const refuse = spec.car ? refuseCarLine(id, spec) : this.tractorGo.ask(id) === 'refuse' ? line[0] : null; // a bought car is nobody's: either may
     if (refuse) return void c.voice.say(refuse, { force: true });
     this.startGo(c, x);
     if (c.voice.say(line[1], { force: true })) c.voice.whichOf(this.bigs.unitOf(x).id, this.units.map((u) => u.id)); // which of two (#1342)
@@ -2939,9 +2939,9 @@ export class Game {
 
   /** She walks over and has a go at starting and driving the tractor, the UTV or the Tor or Crag. */
   startGo(c, x) {
-    const { kind, unit } = this.bigs.get(x); // a kind (the first of it) or the unit she chose (#1342)
+    const { kind, unit, spec } = this.bigs.get(x); // a kind (the first of it) or the unit she chose (#1342)
     if (!c.homeQuad && c.quad !== unit.quad) c.homeQuad = c.quad;
-    if (CAR_KINDS.includes(kind)) this.carGo.started(c.character.id);
+    if (spec.car && spec.owner) this.carGo.started(c.character.id); // her own car's go clock; a bought car's go is a go like the Tor's
     else this.tractorGo.started(c.character.id);
     this.tractorSeen[c.character.id] = { stalls: 0, hops: 0, crunches: 0, setOff: false, wasDriving: false, kind, vehicle: unit.id, joinRolled: false, joined: null };
     c.requestDrive(unit.quad);
@@ -3274,14 +3274,14 @@ export class Game {
     const girlsFree = {};
     for (const c of this.companions) girlsFree[c.character.id] = c.availability().free;
     const youOn = !!ridden && GO_KINDS.includes(this.bigs.of(ridden)?.kind);
-    const vehicles = this.bigs.allOf(GO_KINDS).filter((b) => !OWNED_KINDS.includes(b.kind) && this.goFree(b.unit.id) && ridden !== b.unit).map((b) => b.unit.id); // each one by its id, so of two tractors she takes one (#1342); the cars are their owners' alone (carGoContext), and yours is yours
+    const vehicles = this.bigs.allOf(GO_KINDS).filter((b) => !b.spec.owner && this.goFree(b.unit.id) && ridden !== b.unit).map((b) => b.unit.id); // each one by its id, so of two tractors she takes one (#1342); an owned car is its owner's alone (carGoContext), yours is yours, and a bought one is anyone's (#1343)
     return { free: girlsFree, vehicles: youOn ? [] : vehicles };
   }
 
   /** Acts on a go on the big vehicles (npc/tractorGo.js): Jess's go (her choice) or Amy's day. */
   handleGoEvent(ev) {
     const c = this.companions.find((o) => o.character.id === ev.girl);
-    const ask = { tractor: 'tractorGoAsk', utv: 'utvGoAsk', tor: 'torGoAsk', crag: 'cragGoAsk' }[this.bigs.get(ev.vehicle).kind]; // `vehicle` is the unit she chose (#1342)
+    const ask = { tractor: 'tractorGoAsk', utv: 'utvGoAsk', tor: 'torGoAsk', crag: 'cragGoAsk', finch: 'carGoOff', griffin: 'carGoOff' }[this.bigs.get(ev.vehicle).kind]; // `vehicle` is the unit she chose (#1342)
     if (c.voice.say(ev.type === 'amyDay' ? 'tractorDay' : ask, { force: true })) c.voice.whichOf(this.bigs.unitOf(ev.vehicle).id, this.units.map((u) => u.id));
     this.startGo(c, ev.vehicle);
   }
@@ -3428,11 +3428,11 @@ export class Game {
   }
 
   /** Builds the UTV, with its own seeded idle, roughness, fuel and hours, and adds it to `units` (not `girlUnits`). */
-  addUtv(spawn) {
-    const spec = this.bigSpecs.yak; // as it is this game: bought, it has its own colour and hours
-    const random = createRandom(this.farmSeed ^ 0x07c5);
+  addUtv(spawn, spec = this.bigSpecs.yak, id = null) { // the spec as it is this game: bought, it has its own colour and hours
+    const random = createRandom(this.farmSeed ^ (0x07c5 + unitStream(id)));
     const unit = new QuadUnit({
       spec,
+      id,
       spawn,
       scene: this.scene,
       physics: this.physics,
@@ -3442,7 +3442,7 @@ export class Game {
     });
     unit.idleRpm = applyIdle(unit.engine.params, unit.quad.params, pickIdle(spec.idleRange, random));
     unit.variation = applyVariation(spec, unit.engine.params, unit.quad.fuel, random);
-    unit.topRpm = applyTopRpm(spec, unit.engine.params, createRandom(this.farmSeed ^ 0x07c6));
+    unit.topRpm = applyTopRpm(spec, unit.engine.params, createRandom(this.farmSeed ^ (0x07c6 + unitStream(id))));
     unit.quad.usage.hours = pickReading(spec.hoursRange, random);
     const [hoursLo, hoursHi] = spec.hoursRange;
     unit.quad.usage.odoMiles = pickRelatedReading(spec.odoRange, (unit.quad.usage.hours - hoursLo) / (hoursHi - hoursLo), random);
@@ -3947,10 +3947,10 @@ export class Game {
    * Builds a Tor, Crag or one of the girls' cars: a unit like the UTV (not one of the girls' quads), with a quad's wear, faults, quirks and
    * oil. Amy's tidy Finch gets at most one quirk; Jess's thrashed Griffin at least two, and its throttle cable is twice as likely to stick.
    */
-  addCab(spawn, spec) {
-    const seed = { crag: 0x1a5c, finch: 0x1a6c, griffin: 0x1a7c, vauclair: 0x1a8c }[spec.id] ?? 0x1a4c; // each its own stream (the Tor's first)
+  addCab(spawn, spec, id = null) {
+    const seed = ({ crag: 0x1a5c, finch: 0x1a6c, griffin: 0x1a7c, vauclair: 0x1a8c }[spec.id] ?? 0x1a4c) + unitStream(id); // each its own stream (the Tor's first)
     const random = createRandom(this.farmSeed ^ seed);
-    const unit = new QuadUnit({ spec, spawn, scene: this.scene, physics: this.physics, RAPIER: this.RAPIER, world: this.world, audioHub: this.audioHub });
+    const unit = new QuadUnit({ spec, id, spawn, scene: this.scene, physics: this.physics, RAPIER: this.RAPIER, world: this.world, audioHub: this.audioHub });
     unit.idleRpm = applyIdle(unit.engine.params, unit.quad.params, pickIdle(spec.idleRange, random));
     unit.variation = applyVariation(spec, unit.engine.params, unit.quad.fuel, random);
     unit.topRpm = applyTopRpm(spec, unit.engine.params, createRandom(this.farmSeed ^ (seed + 2)));
@@ -4393,7 +4393,7 @@ export class Game {
     const why = this.market.whyNot(ad);
     if (why) return this.hud.toast(why, 2.5);
     const spec = this.specsById[ad.specId];
-    this.market.buy(ad, this.farm.day);
+    this.market.buy(ad, this.farm.day, [...this.units.map((u) => u.id), ...ALWAYS_TAKEN]); // its own unit id: the girls' cars at home keep theirs
     this.notebook.note({ name: spec.name }, { kind: 'deal', deal: 'bought', price: ad.price }, { by: 'you', saw: true });
     this.saveFarm?.();
     this.refreshMarketViews();
@@ -4465,7 +4465,7 @@ export class Game {
     const free = this.companions.filter((c) => c.availability().canRemark);
     const you = this.player.position;
     const arrivals = this.market.arrivals(this.farm.day);
-    const arrived = arrivals.map((b) => this.units.find((u) => u.model === b.specId)).filter(Boolean);
+    const arrived = arrivals.map((b) => this.units.find((u) => u.id === unitIdOf(b))).filter(Boolean);
     const p = this.marketTalkParams;
     const kind = this.marketTalk.update(dt, {
       atTin: you.distanceTo(this.moneyTin.position),
@@ -4488,19 +4488,19 @@ export class Game {
     const regulars = QUAD_SPECS.map((s) => s.id);
     const ctx = { onFarm: this.stockedIds, regulars };
     return this.units
-      .filter((u) => u.model in FOR_SALE && !u.barnFind)
+      .filter((u) => u.model in FOR_SALE && !u.barnFind && !(u.spec.car && u.spec.owner)) // a girl's own car is hers, not ours
       .map((unit) => {
         const faults = Object.values(unit.quad.faults?.started ?? {}).filter(Boolean).length;
         let offer = sellOffer(unit.model, { wear: unit.engine.wear ?? 0, bodyWear: bodyWearOf(unit), faults }, this.marketParams);
         if (offer && this.villageHost.mot?.log.valid(unit.id, this.farm.day)) offer = { price: withCertificate(offer.price, true, MOT_PARAMS), notes: [...offer.notes, 'MOT passed'] };
-        return { unit, specId: unit.model, offer, why: this.market.sellWhyNot(unit.model, ctx) };
+        return { unit, specId: unit.model, offer, why: this.market.sellWhyNot(unit.id, ctx) }; // by unit: of two Bruins, this one (#1343)
       });
   }
 
   /** Sells a vehicle from the board (classifiedsView.js): the money now, the vehicle collected in the morning. Saved at once. */
   sellUnit(item) {
     if (this.farm.seeded) return this.hud.toast('A seeded game is not kept, so nobody would collect it', 3);
-    const done = this.market.sell(item.specId, item.offer, { onFarm: this.stockedIds, regulars: QUAD_SPECS.map((s) => s.id) }, this.farm.day);
+    const done = this.market.sell(item.unit.id, item.offer, { onFarm: this.stockedIds, regulars: QUAD_SPECS.map((s) => s.id) }, this.farm.day);
     if (!done) return this.hud.toast(item.why ?? 'Nobody wants that', 2.5);
     this.notebook.note(item.unit, { kind: 'deal', deal: 'sold', price: done.price }, { by: 'you', saw: true });
     this.saveFarm?.();
@@ -4510,10 +4510,10 @@ export class Game {
     this.saySomethingAboutMoney('moneySold', { chance: this.marketTalkParams.sellChance });
   }
 
-  /** Debug: puts up ads now, whatever the day's dice said (up to three, from the models not on the farm), and redraws the board. */
+  /** Debug: puts up ads now, whatever the day's dice said (up to three, any model for sale), and redraws the board. */
   debugDealAds() {
     const P = { ...this.marketParams, adDayChance: 1, secondAdChance: 1, thirdAdChance: 1 };
-    this.market.ads = dealAds(createRandom((Math.random() * 2 ** 31) >>> 0), { specs: this.specsById, onFarm: this.stockedIds, owned: this.market.bought, P });
+    this.market.ads = dealAds(createRandom((Math.random() * 2 ** 31) >>> 0), { specs: this.specsById, owned: this.market.bought, P });
     this.refreshMarketViews();
     return this.market.ads.length;
   }
@@ -4537,7 +4537,7 @@ export class Game {
   /** One line about the market, for the debug panel and the console. */
   describeMarket() {
     const m = this.market;
-    const bought = m.bought.map((b) => `${colourName(b.colour)} ${this.specsById[b.specId]?.label ?? b.specId}`).join(', ');
+    const bought = m.bought.map((b) => `${colourName(b.colour)} ${this.specsById[b.specId]?.label ?? b.specId} (${unitIdOf(b)})`).join(', ');
     return `£${m.purse} in the tin${m.sold.length ? `, going in the morning: ${m.sold.join(', ')}` : ''}, ${m.ads.length ? m.ads.map((a) => a.text).join(' | ') : 'no ads today'}${bought ? `; bought: ${bought}` : ''}`;
   }
 
@@ -5055,11 +5055,11 @@ export class Game {
   }
 
   /** Builds the tractor, with its own seeded idle, roughness, fuel and hours, and adds it to `units` (not `girlUnits`). */
-  addTractor(spawn) {
-    const spec = this.bigSpecs.hartley; // as it is this game: bought, it has its own colour and hours
-    const random = createRandom(this.farmSeed ^ 0x7ac70);
+  addTractor(spawn, spec = this.bigSpecs.hartley, id = null) { // the spec as it is this game: bought, it has its own colour and hours
+    const random = createRandom(this.farmSeed ^ (0x7ac70 + unitStream(id))); // a second has its own stream (#1343)
     const unit = new QuadUnit({
       spec,
+      id,
       spawn,
       scene: this.scene,
       physics: this.physics,
@@ -5069,7 +5069,7 @@ export class Game {
     });
     unit.idleRpm = applyIdle(unit.engine.params, unit.quad.params, pickIdle(spec.idleRange, random));
     unit.variation = applyVariation(spec, unit.engine.params, unit.quad.fuel, random);
-    unit.topRpm = applyTopRpm(spec, unit.engine.params, createRandom(this.farmSeed ^ 0x70b6));
+    unit.topRpm = applyTopRpm(spec, unit.engine.params, createRandom(this.farmSeed ^ (0x70b6 + unitStream(id))));
     unit.quad.usage.hours = pickReading(spec.hoursRange, random);
     // Its odometer isn't on the dash, but it counts from a start that goes with its hours (more hours, more miles).
     const [hoursLo, hoursHi] = spec.hoursRange;

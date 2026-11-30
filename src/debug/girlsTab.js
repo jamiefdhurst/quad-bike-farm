@@ -3,6 +3,7 @@
 // romance and her skills, so both girls fit on the screen at once. The shared folder is a set of closed subfolders by subject
 // (the games, the day, the workshop, the jobs, the animals and the lane, the farm's memory, getting about), never a flat list.
 import { buttonText } from './buttonText.js';
+import { debugBuy } from '../farm/secondBigs.js';
 import { DAIRY_SOUNDS, DAIRY_SOUND_NAMES } from '../world/dairySound.js';
 import { SEASONS } from '../world/seasons.js';
 import { describeFieldNames } from '../world/fieldNames.js';
@@ -316,6 +317,9 @@ export function buildGirlsTab(d) {
   slider(market, 'Money in the tin (£)', () => g.market.purse, (v) => g.debugSetPurse(v), 0, 5000, 10);
   button(market, 'Put ads up now', () => toast(`${g.debugDealAds()} ad(s) on the board`));
   button(market, 'Take the ads down', () => g.debugClearAds());
+  for (const [model, what] of [['bruin', 'a second Bruin'], ['hartley', 'a second tractor'], ['finch', 'a Finch for nobody']]) { // #1343
+    button(market, `Buy ${what} (here next day)`, () => toast(debugBuy(g, model) ? `Bought ${what}: reload or call it a day` : `You can't take on more than ${g.marketParams.maxBought} bought vehicles`));
+  }
 
   // The shed kit: the compressor, the parts washer and the pit bought from the catalogue on the workbench (farm/shed.js).
   const shedKit = sub('Shed kit: compressor, parts washer and pit');
