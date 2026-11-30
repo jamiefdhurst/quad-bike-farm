@@ -20,10 +20,16 @@ describe('the zoom, pure', () => {
   });
 
   it('leans in to the dash only at the controls with the dash in front of your eyes', () => {
-    expect(zoomKind({ seat: 'rider', dashAngle: 5 }, P)).toBe('dash');
-    expect(zoomKind({ seat: 'rider', dashAngle: P.zoomDashAim + 10 }, P)).toBe('view');
-    expect(zoomKind({ seat: 'rider', dashAngle: null }, P)).toBe('view');
-    expect(zoomKind({ seat: 'pillion', dashAngle: 5 }, P)).toBe('view');
+    const down = P.zoomDashDown + 10;
+    expect(zoomKind({ seat: 'rider', dashAngle: 5, lookDown: down }, P)).toBe('dash');
+    expect(zoomKind({ seat: 'rider', dashAngle: P.zoomDashAim + 10, lookDown: down }, P)).toBe('view');
+    expect(zoomKind({ seat: 'rider', dashAngle: null, lookDown: down }, P)).toBe('view');
+    expect(zoomKind({ seat: 'pillion', dashAngle: 5, lookDown: down }, P)).toBe('view');
+  });
+
+  it('zooms the road from a car\'s seat, whose dash sits only about 10 degrees under the resting view, until you look down at it', () => {
+    expect(zoomKind({ seat: 'rider', dashAngle: 10, lookDown: 0 }, P)).toBe('view');
+    expect(zoomKind({ seat: 'rider', dashAngle: 3, lookDown: 8 }, P)).toBe('dash');
   });
 
   it('narrows to the zoom field of view over the lean-in time, and eases back', () => {
@@ -48,7 +54,7 @@ describe('the zoom, pure', () => {
   });
 
   it('has a range for its tunables', () => {
-    for (const k of ['zoomFov', 'zoomDashAim']) expect(PLAYER_PARAM_RANGES[k]).toHaveLength(3);
+    for (const k of ['zoomFov', 'zoomDashAim', 'zoomDashDown']) expect(PLAYER_PARAM_RANGES[k]).toHaveLength(3);
   });
 });
 
@@ -63,7 +69,7 @@ function player({ seat = 'rider', mode = 'riding', keys = ['KeyV'], dashAt = new
   model.userData.dash = { group: dash };
   const p = Object.create(Player.prototype);
   Object.assign(p, {
-    camera, params: { ...P }, baseFov: 75, mode, seat, lookEnabled: true, lookBackTurn: 0,
+    camera, params: { ...P }, baseFov: 75, mode, seat, ridePitch: -12 * Math.PI / 180, lookEnabled: true, lookBackTurn: 0,
     zoom: { amount: 0, kind: 'view' }, vehicle: { model }, input: { isDown: (k) => keys.includes(k) },
   });
   return p;
@@ -94,6 +100,7 @@ describe('the Player holding V', () => {
     const p = player();
     p.camera.lookAt(new THREE.Vector3(0, -0.4, -0.6));
     p.camera.updateMatrixWorld();
+    p.ridePitch = -34 * Math.PI / 180; // looking down at it, as the camera now is
     hold(p);
     expect(p.zoom.kind).toBe('dash');
     expect(p.camera.fov).toBeCloseTo(P.dashZoomFov);

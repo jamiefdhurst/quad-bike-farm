@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { DEFAULT_PLAYER_PARAMS } from './playerParams.js';
 import { standing } from './standing.js';
 import { flightVelocity } from './flight.js';
-import { zoomHeld, zoomKind, stepZoom, zoomFov, zoomEase } from './zoom.js';
+import { zoomHeld, zoomKind, stepZoom, zoomFov, zoomEase, REST_PITCH } from './zoom.js';
 
 const CAPSULE_HALF_HEIGHT = 0.55;
 export const CAPSULE_RADIUS = 0.3;
@@ -273,7 +273,8 @@ export class Player {
   updateZoom(dt) {
     const p = this.params;
     const held = zoomHeld({ riding: this.isRiding, lookEnabled: this.lookEnabled, lookBack: this.lookBack, v: this.input.isDown('KeyV') });
-    this.zoom = stepZoom(this.zoom, held, dt, p, () => zoomKind({ seat: this.seat, dashAngle: this.dashAngle() }, p));
+    const lookDown = REST_PITCH - this.ridePitch / DEG;
+    this.zoom = stepZoom(this.zoom, held, dt, p, () => zoomKind({ seat: this.seat, dashAngle: this.dashAngle(), lookDown }, p));
     const fov = zoomFov(this.baseFov, this.zoom, p);
     if (Math.abs(fov - this.camera.fov) > 0.01) {
       this.camera.fov = fov;
@@ -367,7 +368,7 @@ export class Player {
     }
     this.vehicle = vehicle;
     this.rideYaw = 0;
-    this.ridePitch = -12 * DEG;
+    this.ridePitch = REST_PITCH * DEG;
     this.lookBackTurn = this.lookBackYaw = this.lookBackPitch = 0;
     this.collider.setEnabled(false);
     this.velocity.set(0, 0, 0);

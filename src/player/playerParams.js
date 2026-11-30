@@ -34,6 +34,7 @@ export const DEFAULT_PLAYER_PARAMS = {
   dashZoomTime: 0.3, // seconds to lean in or zoom in, and back again
   zoomFov: 25, // field of view while holding V in any seat to bring what you're looking at closer (75 is the normal view)
   zoomDashAim: 18, // degrees from where you look that the dash's middle must be, at the controls, for V to lean in to it instead
+  zoomDashDown: 6, // degrees below the view you sit down with that you must be looking, too, for V to lean in to the dash (a car's dash is near the road)
 };
 
 export const PLAYER_PARAM_RANGES = {
@@ -72,4 +73,5 @@ export const PLAYER_PARAM_RANGES = {
   dashZoomTime: [0.05, 1.5, 0.05],
   zoomFov: [10, 60, 1],
   zoomDashAim: [0, 45, 1],
+  zoomDashDown: [0, 30, 1],
 };

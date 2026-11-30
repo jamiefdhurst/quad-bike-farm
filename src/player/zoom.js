@@ -7,12 +7,17 @@ export function zoomHeld({ riding, lookEnabled, lookBack, v }) {
   return !!(riding && lookEnabled && lookBack === 0 && v);
 }
 
+/** Degrees down from level the view rests at as you sit down (the Player's mount). */
+export const REST_PITCH = -12;
+
 /**
- * What the zoom brings closer, picked as it starts: 'dash' at the controls when the dash's middle is within `zoomDashAim` degrees of
- * where you are looking (`dashAngle`, null where there is no dash), otherwise 'view'.
+ * What the zoom brings closer, picked as it starts: 'dash' at the controls when you are looking down (`lookDown`, degrees below the
+ * resting view, at least `zoomDashDown`) and the dash's middle is within `zoomDashAim` degrees of where you are looking (`dashAngle`,
+ * null where there is no dash), otherwise 'view'. Looking down matters in a car, whose dash is only 8 to 13 degrees under the resting
+ * view, so looking along the road would otherwise always lean in.
  */
-export function zoomKind({ seat, dashAngle }, p) {
-  return seat === 'rider' && dashAngle != null && dashAngle <= p.zoomDashAim ? 'dash' : 'view';
+export function zoomKind({ seat, dashAngle, lookDown }, p) {
+  return seat === 'rider' && dashAngle != null && dashAngle <= p.zoomDashAim && lookDown >= p.zoomDashDown ? 'dash' : 'view';
 }
 
 /**
