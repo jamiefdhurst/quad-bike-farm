@@ -1511,3 +1511,14 @@ Split with Jamie on 29 November 2026 into this (the blade, fitting it and workin
 - Measured headless: from the default seat view (12 degrees down) the dash is 30 degrees off on the RB300, 38 on the Adder, 27 on the Tor, so `V` there zooms the view; looking down at the dash brings it within 1 degree (12 on the Adder, whose dash sits off its crossbar), hence 18 rather than 15. A car's dash is only 8 to 13 degrees under the resting view (Vauclair, Griffin, Finch, measured on the models in node), so the angle alone would lean in whenever you looked along the road: hence looking down as well.
 - The pad: riding, the left trigger is the brake, so it was never `V` there (the dash lean had no button). Now on the back and the bench seats, where it braked nothing, `LT` is `V`; at the controls `D-pad up` is (free without `LB`, which makes it the gear lever).
 - `scene zoom` sits you on the back of the Farm 300 for a girl to drive you about.
+
+## Moving to another seat without getting out (#917)
+
+In the Yak, a car, the Tor or the Crag, `E` from any seat moves you to the free seat you're looking at, and anywhere else gets you out as before; on a quad with a girl on the back, "You drive" on her wheel swaps you over, the reverse of "Let me drive".
+
+- **Which seat you look at** is the one whose cushion (the seat's anchor, `riderAnchor` for the wheel) is nearest the middle of your view, within `seatLookAngle` (20 degrees) and 3 m, your own seat left out (`seatLookedAt` in `benchSeat.js`). The proxy box can't be used from inside: a ray from within it meets no face. In the Tor the passenger seat came up at about 70 degrees across and 30 down from the wheel.
+- **A seat with someone in it** is not a target, so `E` there gets you out and `Enter` talks to her (`seatYouCanMoveTo`). The wheel counts as taken while anyone drives or a girl sits at it.
+- **On the move** (0.5 m/s or more) the prompt says to stop first and `E` at a free seat does nothing, rather than jumping out at speed.
+- **The move** keeps the engine and the handbrake (`holdRev`, as getting out does), and leaving the wheel gives the one handbrake hint getting out does (`hintHandbrake` in game.js). The view eases across in `seatMoveTime` (0.5 s, `Player.changeSeat`), with the `putDown` knock. Climbing into the Crag's back from inside tips no front seat.
+- **"You drive"** waits until you're under 0.3 m/s, then you slide back to the pillion and she shuffles forward through `requestDrive(quad, { giveRide: true })`. She answers with her "Drive it" line, so nothing new to record.
+- The logic is `src/vehicle/seatMoveHost.js`, tested against a stand-in game (`tests/seatMoveHost.test.js`); its smoke floor is 62, set 12 under one local run (73.9).
