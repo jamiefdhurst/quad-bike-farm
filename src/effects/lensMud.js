@@ -5,6 +5,8 @@
 // only smears them wide and thin; a second wipe takes the smear off. Goggles (TODO 48) will set `guard` to keep most of it off.
 // effects/lensMudView.js draws it.
 
+import { modelOf } from '../vehicle/unitIds.js';
+
 export const DEFAULT_LENS_PARAMS = {
   guard: 0, // how much is kept off the lens, 0 bare-faced to 1 none gets through (goggles will set this)
   puddleRate: 0.22, // splats a second per metre a second through standing water, at full depth
@@ -48,9 +50,9 @@ export const LENS_PARAM_RANGES = {
 /** The vehicles with a windscreen or a cab, which keep your view clean. Everything else is open. */
 const CLOSED = new Set(['yak', 'tor', 'crag', 'finch', 'griffin', 'vauclair']);
 
-/** Whether a vehicle (by its spec id) leaves you open to what is thrown up. */
-export function isOpenVehicle(specId) {
-  return !CLOSED.has(specId);
+/** Whether a vehicle (by its model, or a unit's id) leaves you open to what is thrown up. */
+export function isOpenVehicle(id) {
+  return !CLOSED.has(modelOf(id));
 }
 
 export function createLens() {

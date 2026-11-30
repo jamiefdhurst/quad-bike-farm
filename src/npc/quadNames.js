@@ -5,6 +5,7 @@
 // (`expandQuadLines`), and the game picks the version for this game's names. Pure logic.
 
 import { thePhrase } from '../vehicle/names.js';
+import { modelOf } from '../vehicle/unitIds.js';
 
 // The quads that had their lines recorded first, and the ones added since: a new quad's lines are written out after all the others (`expandQuadLines`
 // with `LATE_QUAD_IDS`) and merged last in voiceLines.js and jessLines.js, so the banks before them keep their packing.
@@ -44,7 +45,8 @@ export const NAME_PARAM_RANGES = {
 const capital = (s) => s[0].toUpperCase() + s.slice(1);
 
 /** Key of the line for a situation about this quad, said with this nickname (or none: the model's name). */
-export const quadKey = (kind, specId, nick = null) => (nick ? `${kind}:${specId}:${nick}` : `${kind}:${specId}`);
+// The lines are per model, so a unit's id (`bruin-2`) finds its model's (#1340).
+export const quadKey = (kind, id, nick = null) => (nick ? `${kind}:${modelOf(id)}:${nick}` : `${kind}:${modelOf(id)}`);
 
 /**
  * Written-out situations for templates of lines about a quad. `templates` is { kind: { cooldown, lines } }; `{q}` in a
@@ -74,7 +76,7 @@ export class QuadNames {
     this.random = random;
     this.names = {};
     for (const id of specIds) {
-      const pool = NICKNAMES[id];
+      const pool = NICKNAMES[modelOf(id)]; // each unit gets its own, from its model's pool
       if (pool) this.names[id] = pool[Math.floor(random() * pool.length)];
     }
     this.announced = new Set(); // quads Jess has named out loud
