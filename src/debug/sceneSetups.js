@@ -352,7 +352,7 @@ export function lowrangeauto(g, say) {
   say(`tp ${u.id} to climb`);
   say(`start ${u.id}`);
   say(`tp me ${u.id}`);
-  const lever = u.id === 'yak' ? 'the lever at the far end of the console' : 'the lever by your left knee';
+  const lever = u.model === 'yak' ? 'the lever at the far end of the console' : 'the lever by your left knee';
   return [`you are on the ${u.label} at the foot of the climb: try the bank in high, then stop, hold the brake (S) and press G (twice on the Bruin and the Yak) for low, and ${lever} goes to L. Try it again: slower, it walks up, and coming down off the throttle it holds itself back`];
 }
 

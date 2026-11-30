@@ -28,7 +28,7 @@ export class Notebook {
       for (const e of this.book.entries) {
         const fault = e.what?.kind === 'fault' ? e.what.fault : e.what?.kind === 'walk' ? FAULT_OF_FINDING[e.what.finding] : null;
         const unit = fault && game.units.find((u) => shortName(u.name) === e.quad);
-        if (unit && unit.quad.faults.has(fault) && amy?.knows) amy.knows.learn(unit.spec.id, [FINDING_OF_FAULT[fault]]);
+        if (unit && unit.quad.faults.has(fault) && amy?.knows) amy.knows.learn(unit.id, [FINDING_OF_FAULT[fault]]);
       }
     } else {
       // What she had already written down before the first day: some of what is true of the quads at the start, from the seed.
@@ -38,7 +38,7 @@ export class Notebook {
       // Faults she wrote down are faults she knows about, so she won't ride those quads until they're put right (npc/wontRide.js).
       for (const e of starting) {
         const unit = e.what.kind === 'fault' && game.units.find((u) => shortName(u.name) === e.quad);
-        if (unit && amy?.knows) amy.knows.learn(unit.spec.id, [FINDING_OF_FAULT[e.what.fault]]);
+        if (unit && amy?.knows) amy.knows.learn(unit.id, [FINDING_OF_FAULT[e.what.fault]]);
       }
     }
     const b = game.world.layout.bench;

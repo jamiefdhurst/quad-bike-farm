@@ -36,7 +36,7 @@ function setup({ purse = 100, day = 1, hour = 12 } = {}) {
     pto: { throttle: 0, load: 0 },
     parkBrake: false,
   };
-  const unit = { id: 'farm300', spec: red, quad };
+  const unit = { id: 'farm300', model: 'farm300', spec: red, quad };
   const game = {
     seed: 1,
     farmSeed: 7,

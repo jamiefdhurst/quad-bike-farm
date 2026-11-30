@@ -381,7 +381,7 @@ export class Companion {
 
   /** It's hers: when she picks a quad to drive she goes for it first. */
   ownsQuad(quad) {
-    return !!this.character && (quad.unit?.spec.owner === this.character.id || quad.unit?.spec.id === this.claimedSpec);
+    return !!this.character && (quad.unit?.spec.owner === this.character.id || quad.unit?.id === this.claimedSpec);
   }
 
   /** Fallen out, she won't get on a quad her friend is on or about to be on. */
@@ -578,8 +578,8 @@ export class Companion {
     if (options.doughnuts.length) out.push(offer('doughnuts', () => this.requestDrive(pick(options.doughnuts), { doughnut: doughnutPlan })));
     if (options.drive.length) {
       // Jess now and then takes her friend's quad, to wind her up (ownership.js); neglected, she takes one off alone to make a point.
-      const borrowSpec = this.borrowPick?.(options.drive.map((q) => q.unit?.spec.id));
-      const borrowed = borrowSpec ? options.drive.find((q) => q.unit?.spec.id === borrowSpec) : null;
+      const borrowSpec = this.borrowPick?.(options.drive.map((q) => q.unit?.id));
+      const borrowed = borrowSpec ? options.drive.find((q) => q.unit?.id === borrowSpec) : null;
       const say = borrowed ? 'borrow' : favour.mood === 'neglected' ? 'sulkOff' : 'drive';
       out.push(offer('drive', () => {
         if (borrowed) this.requestDrive(borrowed);
@@ -592,8 +592,8 @@ export class Companion {
 
   /** One of these quads, at random but leaning to the ones she thinks are good at something (quadOpinion.js): 1 plus `pull` times her keenness. */
   pickByOpinion(quads) {
-    const truthOf = (id, kind) => bonusFor(this.quads.find((q) => q.unit?.spec.id === id)?.unit.spec, kind);
-    const weights = quads.map((q) => 1 + OPINION_PARAMS.pull * this.opinion.keenness(q.unit?.spec.id, truthOf, STRENGTH_PARAMS.amount));
+    const truthOf = (id, kind) => bonusFor(this.quads.find((q) => q.unit?.id === id)?.unit.spec, kind);
+    const weights = quads.map((q) => 1 + OPINION_PARAMS.pull * this.opinion.keenness(q.unit?.id, truthOf, STRENGTH_PARAMS.amount));
     let r = Math.random() * weights.reduce((a, b) => a + b, 0);
     for (let i = 0; i < quads.length; i++) {
       r -= weights[i];

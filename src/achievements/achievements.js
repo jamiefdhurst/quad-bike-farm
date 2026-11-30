@@ -5,6 +5,7 @@
 // (the line-up changes every game) leaves the achievement out of the list and the total.
 
 import { thePhrase } from '../vehicle/names.js';
+import { modelOf } from '../vehicle/unitIds.js';
 
 export const DEFAULT_ACHIEVEMENT_PARAMS = {
   topSpeed: 14, // m/s you reach to count as up to speed
@@ -169,7 +170,7 @@ const wrap = (a) => {
 export class Achievements {
   /**
    * @param {object} opts
-   * @param {string[]} [opts.fleet]  Ids of every vehicle on the farm this game ('rusty' too if the barn find is there).
+   * @param {string[]} [opts.fleet]  The models of every vehicle on the farm this game, once each ('rusty' too if the barn find is there).
    * @param {object} [opts.params]
    * @param {object[]} [opts.list]
    */
@@ -295,7 +296,7 @@ export class Achievements {
     const p = this.p;
     const moving = r.speed > p.ridingMinSpeed;
     if (r.seat === 'rider') {
-      if (moving && r.running !== false) this.see('rode', r.id);
+      if (moving && r.running !== false) this.see('rode', modelOf(r.id)); // the ride achievements are per model: a second Bruin is still the Bruin (#1340)
       this.note('metres', r.speed * dt);
       this.best('topSpeed', r.speed);
       if (moving && snap.weather && snap.rain > 0.25) this.see('rodeIn', 'rain');

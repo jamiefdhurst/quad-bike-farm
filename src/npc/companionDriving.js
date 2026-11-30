@@ -706,7 +706,7 @@ export const drivingMethods = {
 
   /** A vehicle whose latest MOT failed: 'refuses' (Amy won't get on the back), 'grumbles' (Jess does and says so) or 'ok'. The game sets `motMinds`. */
   motMind(q) {
-    const id = q.unit?.spec.id;
+    const id = q.unit?.id;
     return id && this.motMinds ? this.motMinds(id) : 'ok';
   },
 
@@ -746,7 +746,7 @@ export const drivingMethods = {
 
   /** The fault (a walk-round finding) she knows this quad has and won't ride it for, or null. Only Amy ever has any (wontRide.js). */
   wontRide(q) {
-    const id = q.unit?.spec.id;
+    const id = q.unit?.id;
     return id && this.knows ? this.knows.blocking(id, q, this.walkParams) : null;
   },
 

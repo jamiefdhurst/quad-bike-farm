@@ -8,6 +8,7 @@ import { DEFAULT_BODY_AGE_PARAMS as P } from '../src/vehicle/bodyAge.js';
 // A stand-in vehicle and host: just what `updateBodyWear`, `sellable` and `showCondition` read (#123).
 const vehicle = (id, base, extra = {}) => ({
   id,
+  model: id,
   spec: { id, bodyWear: base },
   bodyAge: new BodyAge(base),
   engine: { wear: 0 },
