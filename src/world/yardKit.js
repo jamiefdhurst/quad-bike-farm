@@ -413,21 +413,32 @@ export function buildStackyardKit({ scene, layout, heights, fixedBox, random }) 
   const looseStraw = new THREE.MeshStandardMaterial({ map: strawTexture(random), roughness: 1, side: THREE.DoubleSide });
   const b = bag();
   const ground = (x, z) => heights.heightAt(x, z);
-  // Square bales, 0.8 by 0.45 by 0.4: three along, two deep, four courses, each course shifted half a bale so it ties.
+  // Square bales, 0.8 by 0.45 by 0.4: three along, two deep, four courses, each course shifted half a bale so it ties. Stacked by hand, so no bale sits square to the
+  // next: each is a little out and turned, with gaps between, the courses step back as they rise, two have been taken off the top and one lies dropped at the foot.
   {
     const { x, z } = k.stack;
     const y0 = restingHeight(ground, x + 0.6, z + 0.2, 1.4, 0.5);
+    const bale = (bx, y, bz, yaw, tip = 0) => {
+      b.add(straw, put(worldBox(0.72, 0.444, 0.37, 0.8), bx, y, bz, yaw, 0, tip)); // a hair short of a course, so no face lies on the next bale's
+      for (const dx of [-0.18, 0.18]) b.add(twine, put(worldBox(0.012, 0.43, 0.382, 1), bx + dx * Math.cos(yaw), y + dx * Math.sin(tip), bz - dx * Math.sin(yaw), yaw, 0, tip));
+    };
+    const taken = new Set(['3,0,2', '3,1,0']); // layer, row, along: the bales already fed out
     for (let layer = 0; layer < 4; layer++) {
       for (let row = 0; row < 2; row++) {
         for (let i = 0; i < 3; i++) {
-          const bx = x + i * 0.8 + (layer % 2 ? 0.4 : 0) - 0.4;
-          const bz = z + row * 0.43;
-          const y = y0 + layer * 0.45 + 0.225;
-          b.add(straw, put(worldBox(0.8, 0.45, 0.4, 0.8), bx, y, bz));
-          for (const dx of [-0.2, 0.2]) b.add(twine, put(worldBox(0.012, 0.436, 0.412, 1), bx + dx, y, bz));
+          // Out a little and turned 3 to 5 degrees one way or the other, but never into the next bale: turned that far, no face of one lies flat on another's.
+          const jitter = [(random() - 0.5) * 0.03, (random() - 0.5) * 0.03, (random() < 0.5 ? -1 : 1) * (0.05 + random() * 0.04)];
+          if (taken.has(`${layer},${row},${i}`)) continue;
+          const bx = x + i * 0.8 + (layer % 2 ? 0.4 : 0) - 0.4 + jitter[0];
+          const bz = z + row * 0.47 + layer * 0.025 + jitter[1];
+          bale(bx, y0 + layer * 0.45 + 0.224, bz, jitter[2]);
         }
       }
     }
+    // The one that fell off as the stack was fed out: on the ground at the stack's front, turned across and tipped on its edge.
+    const fx = x + 0.3;
+    const fz = z - 0.75;
+    bale(fx, restingHeight(ground, fx, fz, 0.4, 0.4) + 0.25, fz, 0.55, 0.12);
     fixedBox(x + 0.6, y0 + 0.9, z + 0.215, 1.4, 0.9, 0.42, 0);
   }
   // Round bales on their sides, 1.2 m across and wide, string in bands round the curved face.
