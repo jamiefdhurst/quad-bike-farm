@@ -59,14 +59,16 @@ export const FOR_SALE = {
   crag: { price: 2600, colours: [0x3f5f7a, 0x3b4a36, 0xb8b4a8, 0x6b2a22] },
   finch: { price: 1400, colours: [0x7a4f30, 0xd8d4c8, 0x3f5f7a, 0x2e2e30] }, // a second-hand car, bought, is nobody's (#1343)
   griffin: { price: 1100, colours: [0xb8322e, 0x2c4f8a, 0xb8b4a8, 0x2e2e30] },
+  vauclair: { price: 1500, colours: [0x8f9396, 0x2e2e30, 0x2c4f8a, 0xd8d4c8] }, // and one like yours, nobody's (#1438)
+  ursa: { price: 700, colours: [0xaeb4ba, 0x1d4fa3, 0xa8271f, 0x2e2e30] }, // one of your own, beside the one on loan
+  plover: { price: 1200, colours: [0x7f9a74, 0x2e2e30, 0xa8271f, 0x1d4fa3], miles: true }, // restored by someone else, so it runs; sold on its miles
 };
 
+// Models a dealt one of which is on loan to the farm: that one is not ours to sell, but one you bought is.
+export const ON_LOAN = ['ursa'];
+
 // Everything else in the spec files, and why it is not for sale. Another vehicle goes in one list or the other.
-export const NOT_FOR_SALE = {
-  ursa: 'it is on loan, not ours to sell',
-  plover: 'the old bike is the barn project, always under its tarp at the back: it is not for sale',
-  vauclair: 'your own car: you arrive in it every morning',
-};
+export const NOT_FOR_SALE = {}; // every vehicle is for sale now (#1438); the ones that can't go are kept back by sellWhyNot
 
 const COLOUR_NAMES = new Map([
   [0xa8271f, 'red'], [0x1f5fb0, 'blue'], [0x2e2e30, 'black'], [0xd8d4c8, 'white'], [0x1d4fa3, 'blue'], [0x7f8a45, 'olive'],
@@ -74,7 +76,7 @@ const COLOUR_NAMES = new Map([
   [0xd596ad, 'pink'], [0x4f8fd0, 'light blue'], [0x6aa84f, 'green'], [0xe0b030, 'yellow'], [0x3f6fa8, 'blue'], [0xb4553f, 'red'],
   [0x6b7a3a, 'olive green'], [0x2c4f8a, 'blue'], [0x3a6a3a, 'green'], [0xc8a02c, 'mustard'], [0x3b5b3a, 'green'], [0x8a6a3a, 'brown'],
   [0x3b4a36, 'bronze green'], [0xa8a090, 'sand'], [0x3f5f7a, 'blue'], [0x6b2a22, 'maroon'], [0xb8b4a8, 'silver'], [0xa82a20, 'red'],
-  [0x7a4f30, 'brown'], [0xb8322e, 'red'],
+  [0x7a4f30, 'brown'], [0xb8322e, 'red'], [0x8f9396, 'grey'], [0xaeb4ba, 'silver'], [0x7f9a74, 'sage green'],
 ]);
 
 /** What a new farm starts with: a round number of pounds between the two limits, from the farm's seed. */
@@ -159,7 +161,7 @@ export function makeAd(random, specId, spec, n, P = DEFAULT_MARKET_PARAMS) {
   const wear = Math.round((0.15 + 0.6 * lean) * 100) / 100; // how worn the body looks
   const rate = 1 + (random() * 2 - 1) * P.priceSpread;
   const price = Math.max(10, Math.round((sale.price * rate * (1 - P.wearDiscount * wear)) / 10) * 10);
-  return { id: `ad${n}-${specId}`, specId, colour, hours, miles, wear, bodyWear: wear, price, text: adText(specId, colour, hours, wear, price, hHi > 0 ? null : miles) };
+  return { id: `ad${n}-${specId}`, specId, colour, hours, miles, wear, bodyWear: wear, price, text: adText(specId, colour, hours, wear, price, hHi > 0 && !sale.miles ? null : miles) };
 }
 
 /**
@@ -228,11 +230,13 @@ export class Market {
 
   /**
    * Why this vehicle can't be sold now, or null if it can. `id` is its unit id (`bruin-2`, or a model's for the first of it); `onFarm` is the
-   * unit ids here, `regulars` the regular quads' models, `owner` whose it is if anyone's (a girl's own car is hers, not ours to sell).
+   * unit ids here, `regulars` the regular quads' models, `owner` whose it is if anyone's (a girl's own car is hers, not ours to sell), `dealt`
+   * the unit ids the farm was dealt (the loan quad among them is on loan: one you bought is yours, #1438).
    */
-  sellWhyNot(id, { onFarm, regulars, owner = null }, P = this.p) {
+  sellWhyNot(id, { onFarm, regulars, owner = null, dealt = [] }, P = this.p) {
     const model = modelOf(id);
     if (owner || !(model in FOR_SALE)) return owner || NOT_FOR_SALE[model] ? 'Not ours to sell' : 'Nobody wants that';
+    if (ON_LOAN.includes(model) && dealt.includes(id) && !this.bought.some((b) => unitIdOf(b) === id)) return 'On loan: not ours to sell';
     if (this.sold.includes(id)) return 'Already sold: it goes in the morning';
     if (regulars.includes(model)) {
       const left = onFarm.filter((u) => u !== id && regulars.includes(modelOf(u)) && !this.sold.includes(u)).length;

@@ -81,6 +81,19 @@ describe('a car you bought', () => {
     expect(jess.requestDrive).toHaveBeenCalledWith(unit.quad);
   });
 
+  it('a Vauclair bought beside yours is anyone\'s too, and Jess says she is off in it (#1438)', () => {
+    const { h, jess } = standIn();
+    const spec = usedSpec(VAUCLAIR_SPEC, { specId: 'vauclair', unitId: 'vauclair-2', colour: 0x2e2e30, hours: 0, miles: 130000, wear: 0.3, bodyWear: 0.3 });
+    const unit = unitFor(spec, 'vauclair-2', 60);
+    h.units.push(unit);
+    h.bigs.push({ kind: 'vauclair', spec, car: true, unit, mount: {}, ride: {} });
+    expect(h.tractorGoContext(null).vehicles).toEqual(['finch-2', 'vauclair-2']);
+    expect(h.bigs.unitOf('vauclair').id).toBe('vauclair'); // yours is still "the Vauclair"
+    h.handleGoEvent({ type: 'jessGo', girl: 'jess', vehicle: 'vauclair-2' });
+    expect(jess.voice.say).toHaveBeenCalledWith('carGoOff', { force: true });
+    expect(jess.requestDrive).toHaveBeenCalledWith(unit.quad);
+  });
+
   it('is not "the Finch": that is still Amy\'s', () => {
     const { h, own } = standIn();
     expect(h.bigs.unitOf('finch')).toBe(own.finch);

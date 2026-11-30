@@ -537,7 +537,7 @@ export class Game {
     this.market.sold = [];
     this.fleetIds = chosen.map((s) => s.id); // as dealt: what you bought is added to it each morning
     // What you bought turns up this morning, in the colour and condition it was sold in, in place of the dealt one of the model.
-    const bySpecId = Object.fromEntries([...QUAD_SPECS, ...pool, FINCH_SPEC, GRIFFIN_SPEC].map((s) => [s.id, s])); // the cars are never dealt, but can be bought (#1343)
+    const bySpecId = Object.fromEntries([...QUAD_SPECS, ...pool, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC, PLOVER_SPEC].map((s) => [s.id, s])); // the cars and the old bike are never dealt, but can be bought (#1343, #1438)
     const stocked = withBought(chosen, this.market.bought, bySpecId);
     this.stockedIds = stocked.map((s) => s.unitId ?? s.id); // each by its unit id: a second bought is `bruin-2` (#1343)
     this.specsById = bySpecId;
@@ -3281,7 +3281,7 @@ export class Game {
   /** Acts on a go on the big vehicles (npc/tractorGo.js): Jess's go (her choice) or Amy's day. */
   handleGoEvent(ev) {
     const c = this.companions.find((o) => o.character.id === ev.girl);
-    const ask = { tractor: 'tractorGoAsk', utv: 'utvGoAsk', tor: 'torGoAsk', crag: 'cragGoAsk', finch: 'carGoOff', griffin: 'carGoOff' }[this.bigs.get(ev.vehicle).kind]; // `vehicle` is the unit she chose (#1342)
+    const ask = { tractor: 'tractorGoAsk', utv: 'utvGoAsk', tor: 'torGoAsk', crag: 'cragGoAsk', finch: 'carGoOff', griffin: 'carGoOff', vauclair: 'carGoOff' }[this.bigs.get(ev.vehicle).kind]; // `vehicle` is the unit she chose (#1342)
     if (c.voice.say(ev.type === 'amyDay' ? 'tractorDay' : ask, { force: true })) c.voice.whichOf(this.bigs.unitOf(ev.vehicle).id, this.units.map((u) => u.id));
     this.startGo(c, ev.vehicle);
   }
@@ -3295,7 +3295,7 @@ export class Game {
       const kind = seen.kind;
       const q = this.bigs.unitOf(seen.vehicle ?? kind)?.quad; // the one she chose
       if (!q) continue;
-      const pre = { tractor: 'tractorGo', utv: 'utvGo', tor: 'torGo', crag: 'cragGo', finch: 'carGo', griffin: 'carGo' }[kind];
+      const pre = { tractor: 'tractorGo', utv: 'utvGo', tor: 'torGo', crag: 'cragGo', finch: 'carGo', griffin: 'carGo', vauclair: 'carGo' }[kind]; // a bought Vauclair is anyone's (#1438)
       // The starting handle, on a flat battery.
       for (const e of c.crankEvents.splice(0)) {
         if (e === 'swing') c.voice.say('torGoSwing', { urgent: true });
@@ -4486,7 +4486,7 @@ export class Game {
   /** The vehicles on the farm a buyer would take, each with its offer and why not if it can't go: [{ unit, specId, offer, why }]. */
   sellable() {
     const regulars = QUAD_SPECS.map((s) => s.id);
-    const ctx = { onFarm: this.stockedIds, regulars };
+    const ctx = { onFarm: this.stockedIds, regulars, dealt: this.fleetIds }; // the loan quad dealt is on loan (#1438)
     return this.units
       .filter((u) => u.model in FOR_SALE && !u.barnFind && !(u.spec.car && u.spec.owner)) // a girl's own car is hers, not ours
       .map((unit) => {
@@ -4500,7 +4500,7 @@ export class Game {
   /** Sells a vehicle from the board (classifiedsView.js): the money now, the vehicle collected in the morning. Saved at once. */
   sellUnit(item) {
     if (this.farm.seeded) return this.hud.toast('A seeded game is not kept, so nobody would collect it', 3);
-    const done = this.market.sell(item.unit.id, item.offer, { onFarm: this.stockedIds, regulars: QUAD_SPECS.map((s) => s.id) }, this.farm.day);
+    const done = this.market.sell(item.unit.id, item.offer, { onFarm: this.stockedIds, regulars: QUAD_SPECS.map((s) => s.id), dealt: this.fleetIds }, this.farm.day);
     if (!done) return this.hud.toast(item.why ?? 'Nobody wants that', 2.5);
     this.notebook.note(item.unit, { kind: 'deal', deal: 'sold', price: done.price }, { by: 'you', saw: true });
     this.saveFarm?.();
