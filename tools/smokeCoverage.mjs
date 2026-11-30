@@ -26,6 +26,7 @@ export const FLOORS = {
     'src/npc/girlControlsHost.js': 90, // its two functions both run every frame (#647), so it reads 100; set by reckoning, not from runs
     'src/npc/mindsHost.js': 78, // the lift and Call them (#690) only run with a far place or a whistle; tests/farWalkHost.test.js holds them
     'src/photos/photoHost.js': 44,
+    'src/vehicle/seatMoveHost.js': 62, // one local smoke run read 73.9 (the scenes take you to the wheel of a car); set from one run, so 12 under rather than 2
     'src/vehicle/snowChainsHost.js': 66, // one local smoke run read 78.5 (the smoke's fleet has the Tor); set from one run, so 12 under rather than 2
     'src/vehicle/snowBladeHost.js': 70, // one local smoke run read 82.6 (the smoke's fleet has the RB300); set from one run, so 12 under rather than 2
     'src/world/farmBirdsHost.js': 90,

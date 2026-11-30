@@ -30,7 +30,7 @@ export const CONTEXTS = {
     keys: [
       ['KeyW', 'press', 'Throttle'], ['KeyS', 'press', 'Brake, and backwards'], ['KeyA', 'press', 'Steer left'], ['KeyD', 'press', 'Steer right'],
       ['Space', 'press', 'Parking brake, handbrake'],
-      ['KeyE', 'press', 'Get off'],
+      ['KeyE', 'press', 'Get off, or move to the free seat you are looking at'],
       ['Enter', 'press', 'Talk to the girl you are looking at, or open your own wheel (a race and the rest)'],
       ['KeyB', 'press', 'Reverse'],
       ['KeyC', 'hold', 'Look back'], ['KeyV', 'hold', 'Look closer at what you are looking at, the dash if you are looking at it'],
@@ -53,7 +53,7 @@ export const CONTEXTS = {
   back: {
     title: 'On the back while she drives',
     keys: [
-      ['KeyE', 'press', 'Get off, once she has stopped'],
+      ['KeyE', 'press', 'Get off, once she has stopped, or move to the free seat you are looking at'],
       ['Enter', 'press', 'Talk to her about the ride (the passenger wheel)'],
       ['KeyV', 'hold', 'Look closer at what you are looking at'],
     ],

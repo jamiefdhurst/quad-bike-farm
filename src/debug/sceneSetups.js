@@ -101,6 +101,16 @@ export function zoomBack(g) {
   return ['you are on the back of the Farm 300: hold V (LT on a pad) to look closer, and a girl comes to drive you about within half a minute'];
 }
 
+/** At the wheel of the Crag (or the Tor, the Yak or a car), the handbrake on, to look across and move seats with E (#917). */
+export function seatMove(g) {
+  const u = ['crag', 'tor', 'yak', 'finch', 'griffin', 'vauclair'].map((id) => g.units.find((x) => x.id === id)).find((x) => x?.quad.hasBench);
+  if (!u) return ['this farm has no Crag, Tor, Yak or car'];
+  if (u.quad.rider || u.quad.driver || u.quad.passenger) return [`the ${u.label} has someone in it already: scene end, then reset it`];
+  g.mount(u);
+  u.quad.parkBrake = true;
+  return [`you are at the wheel of the ${u.label}: look across at the passenger seat (or back at the back seats) and press E to move to it, and look at the empty wheel to move back`];
+}
+
 /** On the Adder in the yard, warm and running with the parking brake on, so the throttle only revs it (#860). */
 export function hotrev(g) {
   const u = g.units.find((x) => x.id === 'adder');
@@ -334,4 +344,4 @@ function forgetWipers(g) {
   return ['Jess now forgets the wipers every drive until you reload (Tune, Jess, wipersForget sets it back)'];
 }
 
-export const SETUPS = { forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };
+export const SETUPS = { seatMove, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };

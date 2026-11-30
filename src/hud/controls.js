@@ -17,7 +17,7 @@ export const CONTROLS = [
   {
     title: 'On the back while she drives',
     lines: [
-      `<kbd>Enter</kbd> talk to her (mouse and click): stop, slower, faster, let me off, let me drive, coach her. <kbd>E</kbd> gets you off once she has stopped`,
+      `<kbd>Enter</kbd> talk to her (mouse and click): stop, slower, faster, let me off, let me drive, coach her. <kbd>E</kbd> gets you off once she has stopped, or in a seat beside her moves you to the free seat you're looking at. Driving a quad with her on the back, "You drive" on her wheel swaps you over`,
       `Hold <kbd>V</kbd> to look closer at what you're looking at, and look about with it held`,
     ],
   },
@@ -30,7 +30,7 @@ export const CONTROLS = [
       `Farm 300, RB300 and Hornet have a clutch: hold <kbd>Shift</kbd> to change gear with <kbd>1</kbd> to <kbd>4</kbd>, <kbd>B</kbd> reverse (Farm 300: turn the bars as you press it; RB300: stopped), <kbd>0</kbd> neutral`,
       `<kbd>W</kbd> throttle and <kbd>S</kbd> brake (tap for a little, hold for the lot), and backwards once reverse is on (Bruin and loan quad: hold it and press <kbd>B</kbd>; Farm 300, RB300: <kbd>B</kbd> with the clutch in), <kbd>A</kbd><kbd>D</kbd> steer`,
       `Farm 300 and Bruin: <kbd>G</kbd> 2WD or 4WD (4WD for the mud; the rocker on the bars), blue: <kbd>U</kbd> diff lock (the Yak and Moorland have both too)`,
-      `<kbd>Space</kbd> parking brake, <kbd>T</kbd> right it if it tips, <kbd>E</kbd> get off`,
+      `<kbd>Space</kbd> parking brake, <kbd>T</kbd> right it if it tips, <kbd>E</kbd> get off. In the Yak, a car, the Tor or the Crag, stopped, <kbd>E</kbd> looking at a free seat moves you to it instead (across, into the back, or back to the wheel)`,
       `RB300 with the snow blade on (fitted at the barn workbench): <kbd>T</kbd> lets the blade down or winds it up on the winch (not with a trailer on the hook, which takes <kbd>T</kbd>). On foot, <kbd>E</kbd> at the blade moves its angle pin: straight, left or right`,
       `Hold <kbd>L</kbd> for the horn: the girls beep back`,
       `<kbd>9</kbd> spotlamps, once fitted at the barn workbench, and the light bar's toggle on a quad a previous owner fitted one to`,

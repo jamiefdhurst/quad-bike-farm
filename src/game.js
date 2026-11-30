@@ -115,7 +115,8 @@ import { HayRide, HAYRIDE_PARAM_RANGES } from './npc/hayRide.js';
 import { MudguardRide, MUDGUARD_PARAM_RANGES } from './npc/mudguardRide.js';
 import { TractorMount } from './vehicle/tractorMount.js';
 import { UtvMount } from './vehicle/utvMount.js';
-import { BENCH_SEATS, benchDismountSpots, pickBenchSeat } from './vehicle/benchSeat.js';
+import { BENCH_SEATS, YOU_ABOARD, benchDismountSpots, pickBenchSeat } from './vehicle/benchSeat.js';
+import { SeatMoveHost } from './vehicle/seatMoveHost.js';
 import { UtvBed, UTV_BED_PARAM_RANGES } from './vehicle/utvBed.js';
 import { TipTrailer, canTow, TIP_TRAILER_PARAM_RANGES } from './vehicle/tipTrailer.js';
 import { DEFAULT_TOW_PARAMS, TOW_PARAM_RANGES, towEffect, tipTrailerKg, baleTrailerKg } from './vehicle/towing.js';
@@ -415,7 +416,6 @@ import { DebugGui } from './debug/debugGui.js';
 import { GameConsole } from './console/gameConsole.js';
 
 /** Stands in a bench slot's `girl` while you are in that seat, so the girls' seat picking leaves it alone. */
-const YOU_ABOARD = { you: true };
 
 const BARN_BULB = 30; // candela of the bulb in the barn, scaled by how far in you are and how gloomy the day is
 
@@ -1670,6 +1670,8 @@ export class Game {
     }
     // The RB300's snow blade (vehicle/snowBladeHost.js): T from the seat, and E on foot at the blade moves its angle pin.
     this.snowBladeHost = new SnowBladeHost(this);
+    // Moving to another seat without getting out (vehicle/seatMoveHost.js): E at a free seat from yours, and "You drive" on her wheel.
+    this.seatMoveHost = new SeatMoveHost(this);
     const bladeUnit = this.snowBladeHost.unit;
     if (bladeUnit) {
       this.interaction.add({
@@ -3491,7 +3493,7 @@ export class Game {
       dist: c.root.position.distanceTo(q.position),
     }));
     const parked = !riding && !q.rider && !q.driver && !q.passenger;
-    const ctx = { active: riding && q.engine.isRunning, riding, parked, playerSeat: this.player.isRiding && q.passenger ? this.player.benchSeat : null, speed: q.speed, slide: bed.sliding, girls };
+    const ctx = { active: riding && q.engine.isRunning, riding: this.seatMoveHost.youreIn(unit), parked, playerSeat: this.player.isRiding && q.passenger ? this.player.benchSeat : null, speed: q.speed, slide: bed.sliding, girls };
     for (const ev of this.utvRide.update(dt, ctx)) {
       const c = girlOf(ev.girl);
       if (ev.type === 'board') {
@@ -4045,7 +4047,7 @@ export class Game {
       dist: c.root.position.distanceTo(q.position),
     }));
     const parked = !riding && !q.rider && !q.driver && !q.passenger;
-    for (const ev of l.ride.update(dt, { active: riding && q.engine.isRunning, riding, parked, playerSeat: q.passenger ? this.player.benchSeat : null, speed: q.speed, slide: false, girls })) {
+    for (const ev of l.ride.update(dt, { active: riding && q.engine.isRunning, riding: this.seatMoveHost.youreIn(l.unit), parked, playerSeat: q.passenger ? this.player.benchSeat : null, speed: q.speed, slide: false, girls })) {
       const c = girlOf(ev.girl);
       if (ev.type === 'board') {
         const slot = mount.slots[ev.seat];
@@ -11027,7 +11029,7 @@ export class Game {
     options.push(...this.workLightWheelOptions(c));
     options.push(...this.fallingOutWheelOptions(c));
     options.push(...this.romanceWheelOptions(c));
-    options.unshift(...this.askAlongWheelOptions(c));
+    options.unshift(...this.seatMoveHost.wheelOptions(c), ...this.askAlongWheelOptions(c)); // "You drive", with her on the back of yours
     this.openWheel(`Ask ${c.name} to`, groupWheelOptions(options), c);
     this.player.lookEnabled = false;
     this.player.moveEnabled = false;
@@ -11115,12 +11117,16 @@ export class Game {
     const throttle = quad.throttle;
     quad.setRider(null, null);
     quad.lastLeft = { who: 'you', braked: quad.parkBrake };
-    if (!quad.parkBrake && !this.handbrakeHinted) {
-      this.handbrakeHinted = true;
-      this.hud.toast('Space sets the parking brake, or it will roll off a slope', 3);
-    }
+    this.hintHandbrake(quad);
     quad.holdRev(throttle); // still revving when you got off: it stays revving
     this.player.dismount(spot, quad.yaw + Math.PI);
+  }
+
+  /** Leaving the controls without the parking brake on, getting out or moving to another seat: the first time, how to set it. */
+  hintHandbrake(quad) {
+    if (quad.parkBrake || this.handbrakeHinted) return;
+    this.handbrakeHinted = true;
+    this.hud.toast('Space sets the parking brake, or it will roll off a slope', 3);
   }
 
   /** A two-wheeler has gone down under you (bikeLean.js): thrown clear to the side it fell, the engine dead, and whoever's near has a word. */
@@ -11394,15 +11400,16 @@ export class Game {
     } else if (this.player.isRiding && this.player.seat === 'pillion') {
       // On the back: Enter to talk to her about the ride, E to get off once she has stopped.
       this.interaction.clear();
+      // E at a free seat moves you to it (vehicle/seatMoveHost.js).
       if (this.talkPressed(input)) this.openPassengerMenu();
-      else if (input.wasPressed('KeyE')) this.getOffBack();
+      else if (input.wasPressed('KeyE') && !this.seatMoveHost.tryMove()) this.getOffBack();
     } else if (this.player.isRiding) {
       this.interaction.clear();
       this.riddenUnit.quad.handleFrameInput(dt);
       if (this.riddenUnit.quad.bike?.takeFall()) this.throwOff(this.riddenUnit);
       else {
         if (input.wasPressed('Space')) this.toggleParkBrake(this.riddenUnit.quad);
-        if (input.wasPressed('KeyE')) this.tryDismount();
+        if (input.wasPressed('KeyE') && !this.seatMoveHost.tryMove()) this.tryDismount(); // E at a free seat moves you to it instead
         // Enter talks to the girl you are looking at, from the seat too, or opens your own wheel (a race and the rest).
         if (this.talkPressed(input)) {
           const her = this.lookedGirl();
@@ -11551,6 +11558,7 @@ export class Game {
     if (this.hay) this.guard.run('updateHay', () => this.fieldWork.updateHay(dt));
     if (this.mowGrid) this.guard.run('updateMowing', () => this.updateMowing(dt, ridden, input));
     this.guard.run('updateSnowBlade', () => this.snowBladeHost.update(dt, ridden, input));
+    this.guard.run('updateSeatMove', () => this.seatMoveHost.update());
     this.guard.run('updateSnowChains', () => this.snowChainsHost.update(dt));
     if (this.tractorUnit) this.guard.run('updateBaleSpike', () => this.tractorWork.updateBaleSpike(dt, ridden, input));
     if (this.logStack) this.guard.run('updateLogSplitter', () => this.tractorWork.updateLogSplitter(dt));
@@ -12366,10 +12374,12 @@ export class Game {
     const f = this.interaction.focused;
     // A prompt is either an E action (a string) or plain text ({ text }).
     let p = f ? f.prompt() : '';
+    const seatMove = this.player.isRiding && !this.menu.isOpen ? this.seatMoveHost.prompt() : null; // looking at a free seat from yours
     if (this.player.isRiding && this.player.seat === 'pillion' && !this.menu.isOpen) {
       const her = this.herOn(this.boardUnit.quad);
       p = { action: 'Get off', keys: [['C', 'Look back']].concat(her ? [['Enter', `Talk to ${her.name}`]] : []) };
     }
+    if (seatMove && !p) p = seatMove;
     // Riding up to a climb's start, looking at nobody: Enter opens your wheel, which has the climb on it.
     if (!p && this.player.isRiding && this.player.seat !== 'pillion' && this.riddenUnit && !this.menu.isOpen && !this.pitClimb?.run && !this.hillClimb.active) {
       p = startPrompt(this.askNear(this.riddenUnit)) || '';
@@ -12378,8 +12388,8 @@ export class Game {
     if (!p && this.player.isRiding && this.player.seat !== 'pillion' && !this.menu.isOpen) p = this.snowBladeHost?.seatPrompt(this.riddenUnit) ?? '';
     // On the back you're a passenger: no crosshair or prompt, just the view (the help panel says E and C).
     const onBack = this.player.isRiding && this.player.seat === 'pillion' && !this.menu.isOpen;
-    this.hud.setCrosshairVisible(!onBack);
-    if (onBack) p = '';
+    this.hud.setCrosshairVisible(!onBack || !!seatMove);
+    if (onBack) p = seatMove ?? ''; // except looking at a free seat, which E moves you to
     const padMode = this.input.usingPad ? (this.player.isRiding ? 'ride' : 'foot') : null;
     this.hud.setPrompt(p, padMode && ((q) => padPrompt(q, padMode)));
     // No readout for the quad: its dash is all you get.

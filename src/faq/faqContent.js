@@ -3194,6 +3194,15 @@ export const FAQ_SECTIONS = [
           then off. Neither touches it for a while after you have, so if you turn it back on it stays on for a bit.`,
       },
       {
+        q: 'Can I change seats without getting out?',
+        a: `Yes, in the Yak, a car, the Tor or the Crag. Stopped, look at a free seat from yours and press <kbd>E</kbd>: "Move to the passenger seat"
+          looking across, "Move into the back" looking over your shoulder at the back seats, and "Move over to the wheel" looking at an empty
+          driver's seat. Your view slides across and the engine and the handbrake stay as they were (leave the wheel without the handbrake and
+          it tells you about <kbd>Space</kbd>, as getting out does). Looking anywhere else, <kbd>E</kbd> gets you out as before. On the move it says
+          to stop first. On a quad with a girl on the back, press <kbd>Enter</kbd> at her and pick "You drive": once you've stopped she moves up
+          to the controls and you onto the back, the other way round from "Let me drive".`,
+      },
+      {
         q: 'Can I ride in their cars?',
         a: `Yes. While one of them is driving, look at the car and press <kbd>E</kbd> to get in beside her, or look at its back half and press <kbd>E</kbd> to get in the back. There are
           four seats, two in front and two behind, all with belts (<kbd>;</kbd>). The front seat tips forward to let people into the back, as they are both three-doors.`,
