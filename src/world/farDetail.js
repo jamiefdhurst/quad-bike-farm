@@ -10,7 +10,7 @@ import { StaticMerge } from './staticMerge.js';
 import { FarStrips, FarInstances } from './farBatch.js';
 
 /** Scene children that are vehicles (and trailers, the sprayer): they lose small parts and then their shadow with distance. */
-export const VEHICLE_NAMES = ['quad', 'trailer', 'tipTrailer', 'sprayer', 'harrows'];
+export const VEHICLE_NAMES = ['quad', 'trailer', 'tipTrailer', 'sprayer', 'harrows', 'transporter']; // the transporter: the vehicle mover's pickup and trailer (#1345)
 /** The barn's fixtures, drawn only within `barnPropsDistance`: the pegboard-and-rack clutter inside it that cannot be seen from outside. Never
  * anything standing outside the barn (the fuel tanks and the generator stand outside its walls, and vanished at 15 m: #402);
  * tests/farDetail.test.js checks each one with a place in the layout is inside the barn. */

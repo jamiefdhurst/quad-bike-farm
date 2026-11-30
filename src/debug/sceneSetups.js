@@ -7,6 +7,9 @@ import { completeStyle, outfitsFor } from '../npc/outfits.js';
 import { wardrobeLook, styleFor, describeLook } from './wardrobe.js';
 import { DEFAULT_GRAPHICS_PARAMS } from '../core/graphics.js';
 import { DASH_LAMPS } from '../vehicle/dashState.js';
+import { buildTransporter, strapOn } from '../vehicle/transporterModel.js';
+import { buildVehicleBody } from '../world/trafficView.js';
+import { LORRY_PLAN, fromPlan } from '../world/layout.js';
 
 const HOLD = 'scene';
 const ground = (g, x, z) => g.world.heightAt(x, z);
@@ -37,6 +40,8 @@ export function getOff(g) {
 /** Lets the girls go about their day again. */
 export function endScene(g) {
   for (const c of g.companions) c.release(HOLD);
+  g.sceneTransporter?.removeFromParent();
+  g.sceneTransporter = null;
   g.graphics.hedgeFullDistance = DEFAULT_GRAPHICS_PARAMS.hedgeFullDistance;
   g.graphics.treeFullDistance = DEFAULT_GRAPHICS_PARAMS.treeFullDistance;
   return ['the girls are free again, and the hedges go back to swapping at their usual distance'];
@@ -372,4 +377,26 @@ export function whichone(g, say) {
   return [`${girls.map((c) => c.name).join(', then ')} each talk about the ${u.label} as if there were two, saying the old one and then the newer one, six seconds apart`];
 }
 
-export const SETUPS = { whichone, lowrangeauto, seatMove, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };
+/** How far the transporter's middle is ahead of its origin (the trailer's axles): from the trailer's tail at -2.3 m to the pickup's nose at 8.9 m. */
+const TRANSPORTER_MIDDLE = 3.3;
+
+/**
+ * The vehicle mover's pickup and tilt-bed trailer (#1345) parked across the yard's turning circle facing east for the drive, a quad strapped on its deck, and you
+ * stood south-west of it looking at it. Only a model for now: nothing drives it and you can walk through it, and `scene end` takes it away.
+ */
+export function transporter(g, say) {
+  g.sceneTransporter?.removeFromParent();
+  const rig = buildTransporter();
+  const quad = buildVehicleBody('quad', 0xa8241c);
+  strapOn(rig.userData.trailer, quad.object, quad.spec.layout, quad.spec.offset);
+  const [cx, cz] = fromPlan(LORRY_PLAN.circle.at);
+  rig.rotation.y = Math.PI / 2; // its forward (+z) to the east (+x)
+  rig.position.set(cx - TRANSPORTER_MIDDLE, ground(g, cx, cz), cz);
+  g.scene.add(rig);
+  g.sceneTransporter = rig;
+  const me = { x: cx - 6, z: cz + 9 };
+  say(`tp me ${me.x.toFixed(1)} ${me.z.toFixed(1)} ${Math.round((Math.atan2(cx - me.x, cz - me.z) * 180) / Math.PI)}`);
+  return [`the transporter is parked on the turning circle at ${cx.toFixed(0)}, ${cz.toFixed(0)} with a quad strapped on: walk round it (scene end takes it away)`];
+}
+
+export const SETUPS = { transporter, whichone, lowrangeauto, seatMove, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };
