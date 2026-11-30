@@ -15,6 +15,38 @@ export class WeatherHost {
   constructor(game) {
     this.g = game;
     this.snowCoated = false; // the snow shader laid over the world and the vehicles (once, when it first snows)
+    // Each wheel's grip reads the snow where it is, thinner on a strip the snow blade has cleared and deeper on its ridge (#1344).
+    if (game.world) game.world.snowCoverAt = (x, z) => this.snowCoverAt(x, z);
+  }
+
+  /** The yard's circle in the layout, for how much of it the blade has cleared. */
+  yardCircle() {
+    const y = this.g.world.layout.yard;
+    return { x: y.x, z: y.z, r: y.radius };
+  }
+
+  /** How much of the yard the snow blade has cleared, 0 to 1 (the panel and the console watch it). */
+  yardCleared() {
+    const { x, z, r } = this.yardCircle();
+    return this.g.snowClear?.shareCleared(x, z, r) ?? 0;
+  }
+
+  /** Clears the whole yard as the blade would (the panel and `plough yard`). */
+  clearYard() {
+    const { x, z, r } = this.yardCircle();
+    this.g.snowClear.clearCircle(x, z, r);
+  }
+
+  /** Fills in everything the blade has cleared, and its ridges (the panel and `plough fill`). */
+  fillCleared() {
+    this.g.snowClear.fill();
+  }
+
+  /** The snow lying at (x, z), in cover units: the farm's cover, less where the blade has cleared it, more on a ridge (snowClear.js). */
+  snowCoverAt(x, z) {
+    const g = this.g;
+    const cover = g.weather.cover;
+    return g.snowClear ? g.snowClear.coverAt(x, z, cover) : cover;
   }
 
   /** Puts the cold on each vehicle's seat after a change to the frost, the snow or the temperature. */
@@ -160,6 +192,9 @@ export class WeatherHost {
   updateSnowCoat(dt) {
     const g = this.g;
     const w = g.weather;
+    // The blade's strips fill in as it snows and go with the melt; the ground's shader gets the rows that changed (snowClear.js).
+    g.snowClear?.update(dt, w.snow, w.cover);
+    g.snowClearView?.update();
     if (!this.snowCoated) {
       if (w.cover <= 0 && w.snow <= 0) return;
       this.coatSnow();
