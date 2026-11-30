@@ -12,6 +12,16 @@ const RECORDS_PITCH = 56; // the most room a record line gets, in pixels; the mo
 const RECORDS_LAST = BOARD_PX_H - 24; // the lowest a baseline may sit, clear of the frame
 
 /** Baselines for a table of `count` records, one line each, evenly spaced between the heading and the foot of the board. */
+const JOBS_FIRST = 130; // the first job's baseline on the TODAY board
+const JOBS_PITCH = 90; // the most room a job gets, in pixels: two wrapped rows and a gap
+const JOBS_LAST = BOARD_PX_H - 24 - 34; // the lowest a job's first row may sit, so a second wrapped row stays clear of the frame
+
+/** The baselines of `count` jobs on the TODAY board: 90 px apart while they fit, closer once a snowy, hungry, service day brings five (#1346). */
+export function jobRowYs(count) {
+  const pitch = count > 1 ? Math.min(JOBS_PITCH, (JOBS_LAST - JOBS_FIRST) / (count - 1)) : 0;
+  return Array.from({ length: count }, (_, i) => JOBS_FIRST + i * pitch);
+}
+
 export function recordRowYs(count) {
   const pitch = count > 1 ? Math.min(RECORDS_PITCH, (RECORDS_LAST - RECORDS_FIRST) / (count - 1)) : 0;
   return Array.from({ length: count }, (_, i) => RECORDS_FIRST + i * pitch);
@@ -159,8 +169,9 @@ export class JobBoardView {
     this.drawRecords();
     const lines = this.board.lines();
     if (!lines.length) ctx.fillText('Nothing on. Put the kettle on.', 28, 130);
+    const ys = jobRowYs(lines.length);
     lines.forEach((l, i) => {
-      const y = 130 + i * 90;
+      const y = ys[i];
       ctx.fillText(`${i + 1}.`, 28, y);
       this.wrap(ctx, l.text, 70, y, w - 110, 34);
       if (l.done) {
