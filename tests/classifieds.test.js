@@ -15,7 +15,12 @@ import {
   unlistedSpecs,
   usedSpec,
   withBought,
+  fleetShape,
+  unitIdOf,
 } from '../src/farm/classifieds.js';
+import { mayDriveCar } from '../src/npc/carGo.js';
+import { BigFleet } from '../src/vehicle/bigFleet.js';
+import { unitStream } from '../src/farm/secondBigs.js';
 
 // Every vehicle spec the game exports, found rather than listed, so a new one is caught here.
 const allSpecs = Object.values(specModule).flatMap((v) => (Array.isArray(v) ? v : [v])).filter((s) => s && typeof s === 'object' && typeof s.id === 'string' && 'bodyColor' in s);
@@ -65,15 +70,9 @@ describe('the board', () => {
     expect(dealAds(createRandom(9), { specs: byId })).toEqual(dealAds(createRandom(9), { specs: byId }));
   });
 
-  it('leaves out the models that are on the farm or already bought', () => {
-    const onFarm = ['farm300', 'bruin', 'hornet', 'rb300', 'adder', 'asp', 'tz65', 't185'];
-    const owned = [{ specId: 'hartley' }];
-    for (let i = 0; i < 300; i++) {
-      for (const a of dealAds(createRandom(i), { specs: byId, onFarm, owned })) {
-        expect(onFarm).not.toContain(a.specId);
-        expect(a.specId).not.toBe('hartley');
-      }
-    }
+  it('offers a model the farm already has, the second-hand cars among them (#1343)', () => {
+    const offered = new Set(days.flat().map((a) => a.specId));
+    for (const id of ['farm300', 'bruin', 'hartley', 'tor', 'finch', 'griffin']) expect(offered).toContain(id);
   });
 
   it('has nothing once you have bought as many as you may', () => {
@@ -156,8 +155,34 @@ describe('buying', () => {
 
   it('ignores a record for a model that is not for sale', () => {
     const m = new Market();
-    m.restore({ purse: 10, bought: [{ specId: 'griffin', colour: 1 }, { specId: 'tz65', colour: 0x123456 }] });
-    expect(m.bought.map((b) => b.specId)).toEqual(['tz65']);
+    m.restore({ purse: 10, bought: [{ specId: 'ursa', colour: 1 }, { specId: 'tz65', colour: 0x123456 }, { specId: 'tz65', unitId: 'bruin-2', colour: 1 }] });
+    expect(m.bought.map((b) => b.specId)).toEqual(['tz65']); // and one whose unit id is of another model
+  });
+
+  it('gives one of a model the farm has a second unit of its own, and the next a third (#1343)', () => {
+    const m = new Market();
+    m.purse = 99999;
+    const bruin = () => makeAd(createRandom(5), 'bruin', byId.bruin, 0);
+    const taken = ['farm300', 'bruin', 'hartley'];
+    for (const want of ['bruin-2', 'bruin-3']) {
+      const a = bruin();
+      m.ads = [a];
+      expect(m.buy(a, 4, taken).unitId).toBe(want);
+    }
+    const t = makeAd(createRandom(6), 'tor', byId.tor, 0);
+    m.ads = [t];
+    expect(m.buy(t, 4, taken).unitId).toBe('tor'); // none here: the first of its model
+    const back = new Market();
+    back.restore(JSON.parse(JSON.stringify(m.toJSON())));
+    expect(back.bought.map(unitIdOf)).toEqual(['bruin-2', 'bruin-3', 'tor']);
+  });
+
+  it('never gives a bought car the id of a girl\'s own, even with her car at home today', () => {
+    const m = new Market();
+    m.purse = 99999;
+    const a = makeAd(createRandom(7), 'finch', byId.finch, 0);
+    m.ads = [a];
+    expect(m.buy(a, 2, ['farm300', 'finch', 'griffin', 'vauclair']).unitId).toBe('finch-2');
   });
 });
 
@@ -171,6 +196,43 @@ describe('what turns up next morning', () => {
     expect(u.hoursRange).toEqual([3100, 3101]);
     expect(u.bodyWear).toBe(0.6);
     expect(byId.hartley.bodyColor).not.toBe(0x2c4f8a); // the shared spec is untouched
+  });
+
+  it('arrives beside the first of its model as a unit of its own (#1343)', () => {
+    const fleet = [byId.farm300, byId.bruin, byId.hartley];
+    const out = withBought(fleet, [{ ...rec, specId: 'bruin', unitId: 'bruin-2' }, { ...rec, unitId: 'hartley-2' }], byId);
+    expect(out.map((s) => [s.id, s.unitId])).toEqual([['farm300', undefined], ['bruin', undefined], ['hartley', undefined], ['bruin', 'bruin-2'], ['hartley', 'hartley-2']]);
+    expect(out[1]).toBe(byId.bruin); // the farm's own is untouched
+    const shape = fleetShape(out);
+    expect(shape.quads.map((s) => s.unitId ?? s.id)).toEqual(['farm300', 'bruin', 'bruin-2']);
+    expect(Object.keys(shape.firsts)).toEqual(['hartley']);
+    expect(shape.seconds.map((s) => s.unitId)).toEqual(['hartley-2']);
+    expect(unitStream('hartley')).toBe(0); // the first keeps the streams a seed always gave it...
+    expect(unitStream('hartley-2')).not.toBe(0); // ...and a second has its own, so it isn't the first's twin
+  });
+
+  it('as a car, belongs to nobody, has no fixed spot and anyone can take it (#1343)', () => {
+    const car = usedSpec(byId.finch, { specId: 'finch', unitId: 'finch-2', colour: 0x2e2e30, hours: 0, miles: 41000, wear: 0.4, bodyWear: 0.4, price: 1200 });
+    expect(byId.finch.owner).toBe('amy');
+    expect(car.owner).toBeUndefined();
+    for (const who of ['amy', 'jess']) expect(mayDriveCar(who, car)).toBe(true);
+    expect(mayDriveCar('jess', byId.finch)).toBe(false); // her own is still hers
+    const shape = fleetShape(withBought([byId.farm300, byId.bruin], [{ specId: 'finch', unitId: 'finch-2', colour: 1, hours: 0, miles: 0, wear: 0, bodyWear: 0 }], byId));
+    expect(shape.quads.map((s) => s.id)).toEqual(['farm300', 'bruin']);
+    expect(shape.bigs.map((s) => s.unitId)).toEqual(['finch-2']); // it takes a big vehicle's spawn, not a spot on the pad
+    expect(shape.seconds.map((s) => s.unitId)).toEqual(['finch-2']);
+    // Amy's at home today: "the Finch" is still hers, and the bought one isn't taken for it.
+    const bigs = new BigFleet();
+    bigs.push({ kind: 'finch', spec: byId.finch, car: true, unit: null });
+    const bought = bigs.push({ kind: 'finch', spec: car, car: true, unit: { id: 'finch-2' } });
+    expect(bigs.first('finch').spec.owner).toBe('amy');
+    expect(bigs.all('finch')).toEqual([bought]);
+    expect(bigs.unitOf('finch-2')).toBe(bought.unit);
+  });
+
+  it('a quad keeps who goes for it first, as only a car loses its owner', () => {
+    const kids = Object.values(byId).find((s) => s.owner === 'jess' && !s.car && s.id in FOR_SALE);
+    if (kids) expect(usedSpec(kids, { specId: kids.id, colour: 1 }).owner).toBe('jess');
   });
 
   it('replaces the dealt model in the fleet, or joins it', () => {
@@ -239,7 +301,7 @@ describe('what a buyer offers', () => {
   });
 
   it('is nothing for what is not for sale', () => {
-    expect(sellOffer('griffin', fine)).toBeNull();
+    expect(sellOffer('ursa', fine)).toBeNull();
   });
 });
 
@@ -270,7 +332,8 @@ describe('selling', () => {
     m.sell('hartley', { price: 1 }, ctx(['hartley']));
     expect(m.sellWhyNot('hartley', ctx(['hartley']))).toMatch(/Already sold/);
     expect(m.sell('hartley', { price: 1 }, ctx(['hartley']))).toBeNull();
-    expect(m.sellWhyNot('griffin', ctx(['griffin']))).toBeTruthy();
+    expect(m.sellWhyNot('ursa', ctx(['ursa']))).toBeTruthy();
+    expect(m.sellWhyNot('griffin', { ...ctx(['griffin']), owner: 'jess' })).toMatch(/Not ours/); // her own car
     expect(m.sellWhyNot('farm300', ctx(['farm300', 'bruin']))).toMatch(/Keep 2/);
     expect(m.sellWhyNot('farm300', ctx(['farm300', 'bruin', 'rb300']))).toBeNull();
     m.sold.push('rb300');
@@ -281,8 +344,23 @@ describe('selling', () => {
     const m = new Market(P);
     m.sell('hartley', { price: 5 }, ctx(['hartley']));
     const back = new Market(P);
-    back.restore(JSON.parse(JSON.stringify({ ...m.toJSON(), sold: [...m.sold, 'griffin'] })));
+    back.restore(JSON.parse(JSON.stringify({ ...m.toJSON(), sold: [...m.sold, 'ursa'] })));
     expect(back.sold).toEqual(['hartley']);
+  });
+
+  it('sells the one of two you chose, the second as well as the first (#1343)', () => {
+    const m = new Market(P);
+    m.bought = [{ specId: 'bruin', unitId: 'bruin-2', colour: 1 }];
+    const here = ['farm300', 'bruin', 'bruin-2', 'hornet'];
+    expect(m.sellWhyNot('bruin-2', ctx(here))).toBeNull();
+    m.sell('bruin-2', { price: 300 }, ctx(here));
+    expect(m.bought).toEqual([]); // the bought one went, and the dealt Bruin stays
+    expect(m.sold).toEqual([]);
+    m.bought = [{ specId: 'bruin', unitId: 'bruin-2', colour: 1 }];
+    m.sell('bruin', { price: 300 }, ctx(here));
+    expect(m.sold).toEqual(['bruin']);
+    expect(m.bought).toHaveLength(1);
+    expect(m.sellWhyNot('bruin-2', ctx(['bruin', 'bruin-2', 'farm300']))).toMatch(/Keep 2/); // the regulars count by unit
   });
 
   it('takes the sold models out of the fleet', () => {

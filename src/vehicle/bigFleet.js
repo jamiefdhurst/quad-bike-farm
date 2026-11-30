@@ -17,9 +17,14 @@ export function bigsOf(bigs, kind) {
   return bigs.filter((b) => b.kind === kind && b.unit);
 }
 
-/** The first entry of a kind, the one the farm started with: there even when its unit isn't (a car left at home). */
+/**
+ * The first entry of a kind, the one the farm started with: there even when its unit isn't (a car left at home). A girl's own car stays the
+ * first of its kind while she has it at home, so a bought one (nobody's, #1343) is never taken for hers.
+ */
 export function bigOf(bigs, kind) {
-  return bigs.find((b) => b.kind === kind && b.unit) ?? bigs.find((b) => b.kind === kind) ?? null;
+  const own = bigs.find((b) => b.kind === kind);
+  if (own?.spec?.car && own.spec.owner) return own;
+  return bigs.find((b) => b.kind === kind && b.unit) ?? own ?? null;
 }
 
 /**

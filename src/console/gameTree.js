@@ -1,7 +1,8 @@
 // The game as the console sees it: a tree of values (vehicle.farm300.temperature, girl.amy.favour, weather.rain, tune.<group>.<key>...)
 // built over the live game. Every value reads and writes through the same fields and methods the debug panel uses.
 import { tempGaugeFraction, WARM_AT, HOT_FROM } from '../vehicle/tempGauge.js';
-import { tinLevel, ledgerText } from '../farm/classifieds.js';
+import { tinLevel, ledgerText, FOR_SALE } from '../farm/classifieds.js';
+import { debugBuy } from '../farm/secondBigs.js';
 import { SEASONS } from '../world/seasons.js';
 import { LOSABLE } from '../items/lostThings.js';
 import { netCharge } from '../engine/charging.js';
@@ -456,6 +457,7 @@ export function buildGameTree(g, host) {
     tin: text(() => `£${g.market.purse} in the tin (${['a coin or two', 'change', 'stacks of coins', 'bundles of notes', 'notes over the rim'][tinLevel(g.market.purse)]}); ${g.market.ledger.length ? g.market.ledger.map(ledgerText).join('; ') : 'no deals yet'}`, 'what is in the money tin and the last few deals'),
     market: text(() => g.describeMarket(), 'the ads on the barn board and what you have bought (farm/classifieds.js)'),
     ads: flag(() => g.market.ads.length > 0, (v) => (v ? g.debugDealAds() : g.debugClearAds()), 'there are ads on the barn board (setting it puts some up, or takes them down)'),
+    buy: choice(Object.keys(FOR_SALE), () => g.market.bought.at(-1)?.specId ?? 'none', (v) => debugBuy(g, v), 'buy one of a model now, as from the board, a second if the farm has one (#1343); it turns up when the next day loads'),
     shed: text(() => g.describeShed(), 'the shed kit in the barn: what is standing, what is on the way (farm/shed.js)'),
     compressor: flag(() => g.shed.has('compressor', g.farm.day), (v) => g.giveShedPiece('compressor', v), 'the compressor is in the barn (setting it stands it there at once, or takes it away)'),
     washer: flag(() => g.shed.has('washer', g.farm.day), (v) => g.giveShedPiece('washer', v), 'the parts washer is in the barn (setting it stands it there at once, or takes it away)'),

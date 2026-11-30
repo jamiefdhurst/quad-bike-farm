@@ -42,7 +42,7 @@ export const CAR_GO_PARAM_RANGES = {
 
 /** Who owns a car spec (its `owner`), and whether a girl may drive it: only her own. */
 export function mayDriveCar(girlId, spec) {
-  return !spec?.car || spec.owner === girlId;
+  return !spec?.car || !spec.owner || spec.owner === girlId; // a bought car is nobody's (#1343): either may
 }
 
 /**
