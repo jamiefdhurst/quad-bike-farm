@@ -2669,7 +2669,9 @@ export const FAQ_SECTIONS = [
         a: `Yes. Any model can come up on the cork board, one you already have too, and the one you buy turns up the next morning as a machine of its own, with its own
           hours, wear and faults, kept apart from the first. The girls call the first the old one and yours the newer one. A Finch or Griffin bought second-hand belongs
           to nobody: it is parked out with the other bought vehicles, not in a girl's spot on the pad, and you or either girl can drive it, so Jess may take it for a go. Her
-          own car is still hers. Sell either of two from the sell page: each has its own row and offer.`,
+          own car is still hers. Sell either of two from the sell page: each has its own row and offer. Every vehicle can come up: a Vauclair like yours (nobody's, as a
+          bought car is; yours still meets you each morning), an Ursa of your own beside the one on loan (yours can be sold, the loan one can't), and a Plover someone
+          else has restored, which arrives running while the barn's stays your project.`,
         tip: 'A second of a model you buy is its own machine; a second-hand car is anyone\'s to drive.',
       },
       {
@@ -2682,7 +2684,7 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'Why won\'t it let me sell one?',
-        a: `The cork board keeps two of the regular quads back so each girl has one to ride, and the girls' own cars and the loan quad are never for sale. A vehicle already sold
+        a: `The cork board keeps two of the regular quads back so each girl has one to ride, and the girls' own cars, your car, the loan quad and the old bike in the barn are never for sale (one of those you bought is). A vehicle already sold
           goes in the morning and can't be sold twice. A seeded game (<code>?seed=</code>) isn't kept, so nobody would collect it.`,
       },
       {
