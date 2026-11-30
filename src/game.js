@@ -342,9 +342,6 @@ import { MOT_PARAMS, withCertificate, girlMinds } from './farm/mot.js';
 import { VillageHost } from './world/villageHost.js';
 import { Snow } from './effects/snow.js';
 import { DEFAULT_SNOW_COAT_PARAMS, SNOW_COAT_PARAM_RANGES } from './world/snowCoat.js';
-import { SnowClear, DEFAULT_SNOW_CLEAR_PARAMS, SNOW_CLEAR_PARAM_RANGES } from './world/snowClear.js';
-import { SnowClearView } from './world/snowClearView.js';
-import { groundBounds } from './world/groundTiles.js';
 import { WorldSnow } from './world/snowCoatView.js';
 import { leavesInAir, DEFAULT_AUTUMN_PARAMS, AUTUMN_PARAM_RANGES } from './world/autumn.js';
 import { LeafFall } from './world/autumnView.js';
@@ -818,15 +815,10 @@ export class Game {
     this.snowCoatParams = { ...DEFAULT_SNOW_COAT_PARAMS };
     registerTuning('Snow coat', this.snowCoatParams, SNOW_COAT_PARAM_RANGES);
     this.worldSnow = new WorldSnow(this.snowCoatParams);
-    // Snow the RB300's blade clears, a metre a cell over the farm, and the strip it leaves on the ground (world/snowClear.js, #1344).
-    this.snowClearParams = { ...DEFAULT_SNOW_CLEAR_PARAMS };
-    registerTuning('Snow clearing', this.snowClearParams, SNOW_CLEAR_PARAM_RANGES);
-    this.snowClear = new SnowClear({ bounds: groundBounds(this.world.layout), params: this.snowClearParams });
-    this.snowClearView = new SnowClearView({ grid: this.snowClear, uniforms: this.world.terrain.snowClear });
     lap('game · the other vehicles and the day');
     this.mindsHost = new MindsHost(this); // the girls' needs, moods and choosing (npc/mindsHost.js)
     this.girlControls = new GirlControlsHost(this); // the wipers, the fuel tap and the hazards on what the girls drive (npc/girlControlsHost.js)
-    this.weatherHost = new WeatherHost(this); // the weather's switches, the time of day, the wind and the snow coat (world/weatherHost.js)
+    this.weatherHost = new WeatherHost(this); // the weather's switches, the time of day, the wind, the snow coat and the snow the blade clears (world/weatherHost.js)
     if (this.weather.cover > 0 || this.weather.snow > 0) this.weatherHost.coatSnow();
     // Leaves coming down under the trees, and Jess's conkers (world/autumn.js, npc/conkers.js): only on an autumn day.
     this.autumnParams = { ...DEFAULT_AUTUMN_PARAMS };

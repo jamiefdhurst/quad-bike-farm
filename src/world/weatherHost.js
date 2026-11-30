@@ -10,13 +10,24 @@ import { yardLightLevel } from './yardLights.js';
 import { lightsWanted } from '../npc/girlControls.js';
 import { snowUniforms, topsCover, vehicleSnowAfter } from './snowCoat.js';
 import { coatTree } from './snowCoatView.js';
+import { SnowClear, DEFAULT_SNOW_CLEAR_PARAMS, SNOW_CLEAR_PARAM_RANGES } from './snowClear.js';
+import { SnowClearView } from './snowClearView.js';
+import { groundBounds } from './groundTiles.js';
+import { registerTuning } from '../core/tuning.js';
 
 export class WeatherHost {
   constructor(game) {
     this.g = game;
     this.snowCoated = false; // the snow shader laid over the world and the vehicles (once, when it first snows)
-    // Each wheel's grip reads the snow where it is, thinner on a strip the snow blade has cleared and deeper on its ridge (#1344).
-    if (game.world) game.world.snowCoverAt = (x, z) => this.snowCoverAt(x, z);
+    // Snow the RB300's blade clears, a metre a cell over the farm, and the strip it leaves on the ground (snowClear.js, #1344). Each wheel's
+    // grip reads the snow where it is, thinner on a strip the blade has cleared and deeper on its ridge.
+    if (game.world?.terrain) {
+      game.snowClearParams = { ...DEFAULT_SNOW_CLEAR_PARAMS };
+      registerTuning('Snow clearing', game.snowClearParams, SNOW_CLEAR_PARAM_RANGES);
+      game.snowClear = new SnowClear({ bounds: groundBounds(game.world.layout), params: game.snowClearParams });
+      game.snowClearView = new SnowClearView({ grid: game.snowClear, uniforms: game.world.terrain.snowClear });
+      game.world.snowCoverAt = (x, z) => this.snowCoverAt(x, z);
+    }
   }
 
   /** The yard's circle in the layout, for how much of it the blade has cleared. */
