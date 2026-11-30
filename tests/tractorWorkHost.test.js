@@ -8,9 +8,11 @@ import { SPLITTER } from '../src/vehicle/tractorModel.js';
 function standIn({ fitted = true, loaded = false, canLoad = true, running = true, parkBrake = true, stackFull = false } = {}) {
   const toasts = [];
   const log = [];
+  const tractor = { engine: { isRunning: running }, parkBrake, drivetrain: { gear: 0 }, forwardSpeed: 0 };
   const game = {
-    tractorUnit: { quad: { engine: { isRunning: running }, parkBrake, drivetrain: { gear: 0 }, forwardSpeed: 0 } },
-    trailer: { hitched: false },
+    tractor,
+    bigs: { all: (kind) => (kind === 'tractor' ? [{ kind, unit: { quad: tractor } }] : []) },
+    trailer: { hitched: false, tractor: null },
     tipTrailer: { hitched: false },
     hud: { toast: (text) => toasts.push(text) },
     splitterFitted: fitted,
@@ -37,11 +39,11 @@ describe('TractorWorkHost', () => {
   it('hides the splitter while a trailer is on the drawbar, and only pushes when the tractor is held and running', () => {
     const { game, host } = standIn();
     expect(host.splitterShown()).toBe(true);
-    game.trailer.hitched = true;
+    Object.assign(game.trailer, { hitched: true, tractor: game.tractor });
     expect(host.splitterShown()).toBe(false);
     expect(standIn({ parkBrake: false }).host.splitterPowered()).toBe(true); // in neutral and stopped
     const moving = standIn({ parkBrake: false });
-    moving.game.tractorUnit.quad.drivetrain.gear = 2;
+    moving.game.tractor.drivetrain.gear = 2;
     expect(moving.host.splitterPowered()).toBe(false);
   });
 
@@ -73,9 +75,9 @@ describe('TractorWorkHost', () => {
     const heard = [];
     const make = (running) => {
       const { game, host } = standIn({ running });
-      game.tractorUnit.quad.pto = {};
-      game.tractorUnit.quad.model = new THREE.Group();
-      game.tractorUnit.quad.localToWorld = (x, y, z) => ({ x, y, z });
+      game.tractor.pto = {};
+      game.tractor.model = new THREE.Group();
+      game.tractor.localToWorld = (x, y, z) => ({ x, y, z });
       game.player = { isRiding: false };
       game.splitterParams.pumpThrottle = 0.4;
       game.splitter = new LogSplitter({ ...DEFAULT_SPLITTER_PARAMS });
@@ -99,7 +101,7 @@ describe('TractorWorkHost', () => {
     const beam = new THREE.Group();
     const model = new THREE.Group();
     model.add(Object.assign(beam, { name: 'logSplitter' }));
-    game.tractorUnit.quad.model = model;
+    game.tractor.model = model;
     const put = [];
     game.rounds = [{ onGround: false }, { onGround: true, gnarled: true, putOnBeam: (m) => put.push(m) }];
     expect(host.debugLoadRound()).toBe(true);
@@ -114,7 +116,7 @@ describe('TractorWorkHost', () => {
     none.game.rounds = [];
     expect(none.host.debugLoadRound()).toBe(false);
 
-    game.tractorUnit.quad.localToWorld = (x, y, z) => ({ x: 10 + x, y, z: 20 + z }); // facing +z, unturned
+    game.tractor.localToWorld = (x, y, z) => ({ x: 10 + x, y, z: 20 + z }); // facing +z, unturned
     const side = host.beamSide(2);
     expect(side).toMatchObject({ x: 12, z: 20 + SPLITTER.roundZ });
     expect(side.heading).toBeCloseTo(270); // looking back across at the beam

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { Game } from '../src/game.js';
+import { BigFleet } from '../src/vehicle/bigFleet.js';
 import { ToolsHost } from '../src/items/toolsHost.js';
 import { normalisePrompt } from '../src/interaction/prompt.js';
 
@@ -8,9 +9,8 @@ const quad = (o = {}) => ({ rider: null, driver: null, speed: 0, mugAnchor: {}, 
 const host = (o = {}) => {
   const tractor = quad();
   const h = {
-    tractorUnit: { quad: tractor },
-    chain: { state: 'stowed' },
-    baleRig: { held: false },
+    bigs: Object.assign(new BigFleet(), { list: [{ kind: 'tractor', unit: { quad: tractor }, chain: { state: 'stowed' } }] }),
+    baleRig: { held: false, tractor },
     towRope: { state: 'stowed', puller: null },
     achievements: { note: vi.fn() },
     hud: { toast: vi.fn(), setStatus: vi.fn() },
@@ -64,10 +64,10 @@ describe('E at a trailer\'s drawbar', () => {
     const h = host();
     h.units = [{ quad: h.tractor }];
     h.trailer = t;
-    h.chain = { state: 'carried' };
+    h.bigs.list[0].chain = { state: 'carried' };
     expect(shown(action(h, t, 'bale trailer'))).toMatchObject({ info: 'The tow chain is on the drawbar' });
-    h.chain = { state: 'stowed' };
-    h.baleRig = { held: true };
+    h.bigs.list[0].chain = { state: 'stowed' };
+    h.baleRig = { held: true, tractor: h.tractor };
     expect(shown(action(h, t, 'bale trailer'))).toMatchObject({ info: expect.stringContaining('bale') });
   });
 

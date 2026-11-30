@@ -360,7 +360,7 @@ export function girlActions(g) {
         if (!free(id)) return;
         const kind = g.carGoContext(g.riddenUnit).girls[id]?.car;
         if (!kind) return toast(`${nameOf(id)} has no car here`);
-        if (!g.goFree(kind)) return toast(`Someone is in or at her ${g.cabUnits[kind].spec.name} just now`);
+        if (!g.goFree(kind)) return toast(`Someone is in or at her ${g.bigs.first(kind).spec.name} just now`);
         g.handleCarGoEvent({ type: 'carGo', girl: id, vehicle: kind });
       },
     },
@@ -584,7 +584,7 @@ export function girlActions(g) {
       label: '% gets in the back of the Crag',
       run: (id) => {
         const c = girl(id);
-        const l = g.cabUnits?.crag;
+        const l = g.bigs.first('crag');
         if (!l?.unit) return toast('The Crag isn\'t on the farm this game');
         if (!free(id)) return;
         g.askIntoCab(c, l, { back: true }); // as asking from her wheel: it says if she can't
