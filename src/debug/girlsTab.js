@@ -317,7 +317,7 @@ export function buildGirlsTab(d) {
   slider(market, 'Money in the tin (£)', () => g.market.purse, (v) => g.debugSetPurse(v), 0, 5000, 10);
   button(market, 'Put ads up now', () => toast(`${g.debugDealAds()} ad(s) on the board`));
   button(market, 'Take the ads down', () => g.debugClearAds());
-  for (const [model, what] of [['bruin', 'a second Bruin'], ['hartley', 'a second tractor'], ['finch', 'a Finch for nobody']]) { // #1343
+  for (const [model, what] of [['bruin', 'a second Bruin'], ['hartley', 'a second tractor'], ['finch', 'a Finch for nobody'], ['vauclair', 'a Vauclair for nobody'], ['ursa', 'an Ursa of our own'], ['plover', 'a running Plover']]) { // #1343, #1438
     button(market, `Buy ${what} (here next day)`, () => toast(debugBuy(g, model) ? `Bought ${what}: reload or call it a day` : (g.farm.seeded ? 'A seeded game keeps nothing, so it would never arrive' : `You can't take on more than ${g.marketParams.maxBought} bought vehicles`)));
   }
 

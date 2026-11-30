@@ -103,10 +103,10 @@ describe('what an ad says (#1199)', () => {
     }
   });
 
-  it('sells a vehicle on its hours, or on its miles where it counts no hours, never "0 hrs"', () => {
+  it('sells a vehicle on its hours, or on its miles where it counts no hours or is a road bike, never "0 hrs"', () => {
     for (const id of Object.keys(FOR_SALE).filter((k) => byId[k])) {
       const ad = makeAd(createRandom(9), id, byId[id], 0);
-      if (byId[id].hoursRange?.[1] > 0) expect(ad.text, id).toMatch(/ hrs\./);
+      if (byId[id].hoursRange?.[1] > 0 && !FOR_SALE[id].miles) expect(ad.text, id).toMatch(/ hrs\./);
       else expect(ad.text, id).toContain(`${ad.miles.toLocaleString('en-GB')} miles.`);
       expect(ad.text, id).not.toMatch(/\b0 hrs/);
     }
@@ -155,7 +155,7 @@ describe('buying', () => {
 
   it('ignores a record for a model that is not for sale', () => {
     const m = new Market();
-    m.restore({ purse: 10, bought: [{ specId: 'ursa', colour: 1 }, { specId: 'tz65', colour: 0x123456 }, { specId: 'tz65', unitId: 'bruin-2', colour: 1 }] });
+    m.restore({ purse: 10, bought: [{ specId: 'gone', colour: 1 }, { specId: 'tz65', colour: 0x123456 }, { specId: 'tz65', unitId: 'bruin-2', colour: 1 }] });
     expect(m.bought.map((b) => b.specId)).toEqual(['tz65']); // and one whose unit id is of another model
   });
 
@@ -230,6 +230,37 @@ describe('what turns up next morning', () => {
     expect(bigs.unitOf('finch-2')).toBe(bought.unit);
   });
 
+  it('has every vehicle for sale (#1438)', () => {
+    expect(NOT_FOR_SALE).toEqual({});
+    for (const id of ['vauclair', 'ursa', 'plover']) expect(FOR_SALE[id]).toBeTruthy();
+  });
+
+  it('a Vauclair you buy is nobody\'s, like a bought Finch, and yours stays yours (#1438)', () => {
+    const car = usedSpec(byId.vauclair, { specId: 'vauclair', unitId: 'vauclair-2', colour: 0x2e2e30, hours: 0, miles: 130000, wear: 0.4, bodyWear: 0.4 });
+    expect(car.owner).toBeUndefined();
+    for (const who of ['amy', 'jess']) expect(mayDriveCar(who, car)).toBe(true);
+    expect(mayDriveCar('amy', byId.vauclair)).toBe(false);
+    expect(fleetShape([car]).seconds).toEqual([car]); // a big spawn, not your spot on the pad
+    const m = new Market();
+    m.purse = 99999;
+    const a = makeAd(createRandom(8), 'vauclair', byId.vauclair, 0);
+    m.ads = [a];
+    expect(m.buy(a, 2, ['farm300', 'finch', 'griffin', 'vauclair']).unitId).toBe('vauclair-2');
+  });
+
+  it('a Plover you buy is a running bike among the quads, not a second barn project (#1438)', () => {
+    const a = makeAd(createRandom(9), 'plover', byId.plover, 0);
+    expect(a.text).toMatch(/miles/); // an old bike is sold on its miles
+    const m = new Market();
+    m.purse = 99999;
+    m.ads = [a];
+    const rec = m.buy(a, 2, ['farm300', 'plover']);
+    expect(rec.unitId).toBe('plover-2');
+    const shape = fleetShape(withBought([byId.farm300], [rec], byId));
+    expect(shape.quads.map((s) => s.unitId ?? s.id)).toEqual(['farm300', 'plover-2']); // built with the quads, which are never barn finds
+    expect(shape.quads[1].bodyWear).toBe(a.bodyWear); // in the condition it was sold in, not the barn one's 0.8
+  });
+
   it('a quad keeps who goes for it first, as only a car loses its owner', () => {
     const kids = Object.values(byId).find((s) => s.owner === 'jess' && !s.car && s.id in FOR_SALE);
     if (kids) expect(usedSpec(kids, { specId: kids.id, colour: 1 }).owner).toBe('jess');
@@ -301,7 +332,7 @@ describe('what a buyer offers', () => {
   });
 
   it('is nothing for what is not for sale', () => {
-    expect(sellOffer('ursa', fine)).toBeNull();
+    expect(sellOffer('gone', fine)).toBeNull();
   });
 });
 
@@ -332,7 +363,7 @@ describe('selling', () => {
     m.sell('hartley', { price: 1 }, ctx(['hartley']));
     expect(m.sellWhyNot('hartley', ctx(['hartley']))).toMatch(/Already sold/);
     expect(m.sell('hartley', { price: 1 }, ctx(['hartley']))).toBeNull();
-    expect(m.sellWhyNot('ursa', ctx(['ursa']))).toBeTruthy();
+    expect(m.sellWhyNot('gone', ctx(['gone']))).toBeTruthy();
     expect(m.sellWhyNot('griffin', { ...ctx(['griffin']), owner: 'jess' })).toMatch(/Not ours/); // her own car
     expect(m.sellWhyNot('farm300', ctx(['farm300', 'bruin']))).toMatch(/Keep 2/);
     expect(m.sellWhyNot('farm300', ctx(['farm300', 'bruin', 'rb300']))).toBeNull();
@@ -344,7 +375,7 @@ describe('selling', () => {
     const m = new Market(P);
     m.sell('hartley', { price: 5 }, ctx(['hartley']));
     const back = new Market(P);
-    back.restore(JSON.parse(JSON.stringify({ ...m.toJSON(), sold: [...m.sold, 'ursa'] })));
+    back.restore(JSON.parse(JSON.stringify({ ...m.toJSON(), sold: [...m.sold, 'gone'] })));
     expect(back.sold).toEqual(['hartley']);
   });
 
@@ -361,6 +392,22 @@ describe('selling', () => {
     expect(m.sold).toEqual(['bruin']);
     expect(m.bought).toHaveLength(1);
     expect(m.sellWhyNot('bruin-2', ctx(['bruin', 'bruin-2', 'farm300']))).toMatch(/Keep 2/); // the regulars count by unit
+  });
+
+  it('calls an Ursa you bought "the Ursa", as it is not on loan', () => {
+    expect(byId.ursa.label).toBe('loan quad');
+    expect(usedSpec(byId.ursa, { specId: 'ursa', unitId: 'ursa-2', colour: 1 }).label).toBe('Ursa');
+    expect(usedSpec(byId.bruin, { specId: 'bruin', unitId: 'bruin-2', colour: 1 }).label).toBe(byId.bruin.label);
+  });
+
+  it('keeps the loan quad back, but sells an Ursa you bought (#1438)', () => {
+    const m = new Market(P);
+    const here = ['farm300', 'bruin', 'ursa', 'ursa-2'];
+    expect(m.sellWhyNot('ursa', { ...ctx(here), dealt: ['farm300', 'bruin', 'ursa'] })).toMatch(/On loan/);
+    m.bought = [{ specId: 'ursa', unitId: 'ursa-2', colour: 1 }];
+    expect(m.sellWhyNot('ursa-2', { ...ctx(here), dealt: ['farm300', 'bruin', 'ursa'] })).toBeNull();
+    m.bought = [{ specId: 'ursa', unitId: 'ursa', colour: 1 }]; // bought on a farm dealt none: it takes the model's id, and is still yours
+    expect(m.sellWhyNot('ursa', { ...ctx(['farm300', 'bruin', 'ursa']), dealt: ['farm300', 'bruin'] })).toBeNull();
   });
 
   it('takes the sold models out of the fleet', () => {

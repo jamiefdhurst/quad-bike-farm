@@ -115,7 +115,7 @@ describe('what the tin shows', () => {
     const m = new Market();
     m.note(2, 'bought', 'farm300', 400);
     const back = new Market();
-    back.restore(JSON.parse(JSON.stringify({ ...m.toJSON(), ledger: [...m.toJSON().ledger, { deal: 'stolen', specId: 'farm300', price: 1 }, { deal: 'sold', specId: 'ursa', price: 1 }] })));
+    back.restore(JSON.parse(JSON.stringify({ ...m.toJSON(), ledger: [...m.toJSON().ledger, { deal: 'stolen', specId: 'farm300', price: 1 }, { deal: 'sold', specId: 'gone', price: 1 }] })));
     expect(back.ledger).toEqual([{ day: 2, deal: 'bought', specId: 'farm300', price: 400 }]);
   });
 

@@ -6,8 +6,8 @@ import { kindOf } from '../vehicle/bigFleet.js';
 import { modelOf } from '../vehicle/unitIds.js';
 import { makeAd } from './classifieds.js';
 
-/** Unit ids that stay taken whether or not the vehicle is here today: the girls' cars (one may be at home) and yours. */
-export const ALWAYS_TAKEN = ['finch', 'griffin', 'vauclair'];
+/** Unit ids that stay taken whether or not the vehicle is here today: the girls' cars (one may be at home), yours, and the barn's old bike (#1438). */
+export const ALWAYS_TAKEN = ['finch', 'griffin', 'vauclair', 'plover'];
 
 /** What a unit's random streams are offset by: nothing for the first of a model (so a seed keeps its farm), a step for each after it. */
 export function unitStream(id) {
