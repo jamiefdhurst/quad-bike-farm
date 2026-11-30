@@ -21,7 +21,7 @@ export const DEFAULT_GIRL_CONTROLS_PARAMS = {
   forgetSay: 8, // seconds of rain or mist on a screen she forgot the wipers for before she says it is useless and puts them on
   reserveAt: 0.3, // litres the tap can still reach on ON when she turns it to reserve
   reserveBack: 1, // litres over the reserve in the tank before she puts a tap she turned to reserve back on
-  tapWithin: 15, // seconds after she gets off in which the engine has to be off for Amy to turn the tap off (she has walked away after)
+  tapWithin: 15, // seconds after she gets off in which Amy switches off and turns the tap off, once nobody is on it (she has walked away after)
   laneStopAfter: 6, // seconds stopped in the road before she puts the hazards on
   stopSpeed: 0.3, // m/s under which she counts as stopped (for the hazards)
   moveSpeed: 1.2, // m/s over which she has moved off again and the hazards go off
@@ -101,6 +101,7 @@ export class GirlHands {
   constructor() {
     this.wipers = false; // a girl put the wipers on
     this.tap = null; // 'off' or 'reserve': a girl turned the tap to it, to be put back on
+    this.tapBack = 'on'; // where a tap a girl turned off goes back to: reserve if it was on reserve, so the next driver isn't left on nothing
     this.hazards = false; // a girl put the hazards on
     this.driver = null; // the girl driving it now, or null
     this.forgot = false; // she forgot the wipers this drive
@@ -117,10 +118,10 @@ export class GirlHands {
    * @param {object} s  what is going on:
    *   `driver` the id of the girl driving it, or null; `ridden` you are driving it; `forgets` her chance of forgetting the wipers and `tidy`
    *   her chance of minding the fuel tap; `rain` 0..1 on the glass, `misted` 0..1; `wipers` { setting, speeds } or null; `fuel` the
-   *   FuelSystem or null; `running` the engine is on; `aboard` anyone is on it; `keepTap` leave the tap (the work light's vehicle);
+   *   FuelSystem or null; `running` the engine is on (she switches it off to turn the tap off); `aboard` anyone is on it; `keepTap` leave the tap (the work light's vehicle);
    *   `signals` the indicators' mode or null; `stranded` 'bog' or 'tipped' for a girl stuck with it, else null; `onRoad` it is on a road;
    *   `stopping` her drive is pulling up or parking, which isn't stopping in the road; `speed` m/s; `youDist` metres from you
-   * @returns {{wipers?:string, tap?:string, signals?:string, say:{girl:string, line:string}[]}}
+   * @returns {{wipers?:string, tap?:string, signals?:string, ignitionOff?:boolean, say:{girl:string, line:string}[]}}
    */
   update(dt, s, random = Math.random, P = GIRL_CONTROLS_PARAMS) {
     const out = { say: [] };
@@ -139,7 +140,7 @@ export class GirlHands {
       this.forgotFor = 0;
       this.reserveRolled = false;
       this.tapPending = !s.driver && was ? P.tapWithin : 0;
-      // Parked: she puts off the wipers she put on, and Amy turns the tap off (only with the engine off and nobody on it).
+      // Parked: she puts off the wipers she put on, and Amy switches off and turns the tap off (once nobody is on it).
       if (!s.driver && was) {
         if (this.wipers && s.wipers && s.wipers.setting !== 'off') out.wipers = 'off';
         this.wipers = false;
@@ -174,9 +175,9 @@ export class GirlHands {
     if (this.driver) {
       this.tidy = s.tidy ?? 0;
       // Back on: a tap a girl turned off, or to reserve once there is fuel enough over it again.
-      if (this.tap === 'off' && f.tap === 'off') out.tap = 'on';
+      if (this.tap === 'off' && f.tap === 'off') out.tap = this.tapBack;
       else if (this.tap === 'reserve' && f.tap === 'reserve' && f.litres > f.params.reserveLitres + P.reserveBack) out.tap = 'on';
-      if (out.tap || this.tap !== f.tap) this.tap = null;
+      if (out.tap || this.tap !== f.tap) this.tap = out.tap === 'reserve' ? 'reserve' : null; // back on reserve: on again once it is filled
       if (!out.tap && f.tap === 'on' && !this.reserveRolled && f.litres > 0 && f.reachable <= P.reserveAt) {
         this.reserveRolled = true;
         if (random() < (s.tidy ?? 0)) {
@@ -188,9 +189,12 @@ export class GirlHands {
     }
     if (this.tapPending <= 0) return;
     this.tapPending -= dt;
-    if (s.running || s.aboard || s.keepTap) return;
+    if (s.aboard || s.keepTap) return;
     this.tapPending = 0;
     if (f.tap !== 'off' && random() < this.tidy) {
+      // She switches off first: left running on a shut tap it would die on what is in the carb, and she leaves it tidy.
+      if (s.running) out.ignitionOff = true;
+      this.tapBack = f.tap;
       out.tap = 'off';
       this.tap = 'off';
     }

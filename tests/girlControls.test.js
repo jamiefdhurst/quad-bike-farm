@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { signalFor, pumpBrake, wetRemark, bowlNeedsDraining, lightsWanted, GirlHands, GIRL_CONTROLS_PARAMS as P, GIRL_CONTROLS_PARAM_RANGES } from '../src/npc/girlControls.js';
 import { Wipers } from '../src/vehicle/wipers.js';
+import { stoppingOnPurpose } from '../src/npc/girlControlsHost.js';
 import { HerDrive } from '../src/npc/herDriving.js';
 import { Indicators } from '../src/vehicle/indicators.js';
 import { BrakeState } from '../src/vehicle/brakeState.js';
@@ -150,8 +151,10 @@ function scene(over = {}) {
   };
   const tick = (dt = 0.1, change = {}, random = () => 0.5) => {
     Object.assign(s, change);
+    tick.keyedOff = false;
     const out = hands.update(dt, { ...s, wipers: { setting: wipers.setting, speeds: wipers.speeds }, fuel, signals: signals.mode }, random);
     if (out.wipers) wipers.set(out.wipers);
+    if (out.ignitionOff) (tick.keyedOff = true), (s.running = false);
     if (out.tap) fuel.tap = out.tap;
     if (out.signals) signals.set(out.signals);
     said.push(...out.say.map((x) => `${x.girl}:${x.line}`));
@@ -215,12 +218,14 @@ describe('the wipers', () => {
 });
 
 describe('the fuel tap', () => {
-  it('Amy turns it off once she has parked and the engine is off, and back on when she next drives', () => {
+  it('Amy, once she has parked and nobody is on it, switches off and turns it off, and back on when she next drives', () => {
     const v = scene();
     v.tick();
-    v.tick(0.1, { driver: null, running: true, aboard: false });
-    expect(v.fuel.tap).toBe('on'); // still running
-    v.tick(0.1, parked);
+    v.tick(0.1, { driver: null, running: true, aboard: true, speed: 0 });
+    expect(v.fuel.tap).toBe('on'); // you are still on the back
+    v.tick(0.1, { aboard: false });
+    expect(v.tick.keyedOff).toBe(true);
+    expect(v.s.running).toBe(false);
     expect(v.fuel.tap).toBe('off');
     v.tick(0.1, { driver: 'amy', running: false, aboard: true });
     expect(v.fuel.tap).toBe('on');
@@ -257,10 +262,11 @@ describe('the fuel tap', () => {
     }
     const v = scene();
     v.tick();
-    v.tick(0.1, { driver: null, aboard: false, running: true });
+    v.tick(0.1, { driver: null, aboard: true, running: true });
     v.tick(P.tapWithin + 1);
-    v.tick(0.1, { running: false });
+    v.tick(0.1, { aboard: false });
     expect(v.fuel.tap).toBe('on');
+    expect(v.s.running).toBe(true);
   });
   it('Amy turns it to reserve as it runs low, saying so, and back on once it has been filled', () => {
     const v = scene();
@@ -271,6 +277,20 @@ describe('the fuel tap', () => {
     v.tick();
     expect(v.fuel.tap).toBe('reserve');
     expect(v.said).toEqual(['amy:tapReserve']);
+    v.fuel.setLitres(10);
+    v.tick();
+    expect(v.fuel.tap).toBe('on');
+  });
+  it('a tap on reserve that she turned off goes back to reserve, not on, until it has been filled', () => {
+    const v = scene();
+    v.fuel.setLitres(v.fuel.params.reserveLitres + 0.1);
+    v.fuel.tap = 'reserve';
+    v.tick();
+    v.tick(0.1, parked);
+    expect(v.fuel.tap).toBe('off');
+    v.tick(0.1, { driver: 'jess', tidy: 0 });
+    expect(v.fuel.tap).toBe('reserve');
+    expect(v.said).toEqual([]);
     v.fuel.setLitres(10);
     v.tick();
     expect(v.fuel.tap).toBe('on');
@@ -342,6 +362,14 @@ describe('the hazards', () => {
     w.signals.set('left');
     w.tick(0.1, { stranded: 'bog' });
     expect(w.signals.mode).toBe('left');
+  });
+  it('her drive stopped on purpose is not stopped in the road: pulling up, parking, a pause, and her first start, but a restart after a stall is', () => {
+    expect(stoppingOnPurpose(null)).toBe(true);
+    expect(stoppingOnPurpose({ phase: 'drive', park: {} })).toBe(true);
+    for (const phase of ['stop', 'done', 'pause']) expect(stoppingOnPurpose({ phase, stalls: 0 }), phase).toBe(true);
+    expect(stoppingOnPurpose({ phase: 'start', stalls: 0 })).toBe(true);
+    expect(stoppingOnPurpose({ phase: 'start', stalls: 1 })).toBe(false);
+    for (const phase of ['drive', 'stalled', 'parked']) expect(stoppingOnPurpose({ phase, stalls: 0 }), phase).toBe(false);
   });
   it('leaves a vehicle with no indicators alone', () => {
     const v = scene({ speed: 0, stranded: 'bog' });

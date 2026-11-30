@@ -5,6 +5,16 @@
 import { GirlHands } from './girlControls.js';
 import { onTarmac } from './tarmac.js';
 
+/**
+ * Whether her drive has stopped on purpose, which isn't being stopped in the road: pulling up or parking, a pause to look at something, and
+ * the first start of a drive (cranking a cold one where you left it). A stall and its restart, or waiting in the road, still count.
+ */
+export function stoppingOnPurpose(drive) {
+  if (!drive || drive.park) return true;
+  const ph = drive.phase;
+  return ph === 'stop' || ph === 'done' || ph === 'pause' || (ph === 'start' && !drive.stalls);
+}
+
 export class GirlControlsHost {
   constructor(game) {
     this.g = game;
@@ -43,11 +53,12 @@ export class GirlControlsHost {
         signals: q.signals?.mode ?? null,
         stranded: stuck ? stuck.stranded.kind : null,
         onRoad: !!road && onTarmac(road, q.position.x, q.position.z),
-        stopping: !drive || !!drive.park || drive.phase === 'stop' || drive.phase === 'done',
+        stopping: stoppingOnPurpose(drive),
         speed: Math.abs(q.speed),
         youDist: Math.hypot(you.x - q.position.x, you.z - q.position.z),
       });
       if (out.wipers) q.wipers.set(out.wipers);
+      if (out.ignitionOff) q.engine.setIgnition(false);
       if (out.tap) q.fuel.tap = out.tap;
       if (out.signals) q.signals.set(out.signals);
       for (const s of out.say) g.companions.find((c) => c.character.id === s.girl)?.voice.say(s.line);
