@@ -31,7 +31,10 @@ export const DEFAULT_PLAYER_PARAMS = {
   lookBackFreedom: 35, // degrees the mouse can move the view while turned round
   dashZoomFov: 42, // field of view while holding V to look closely at the dash (and a pod, if one's fitted)
   dashZoomDistance: 0.44, // metres your eyes come in to, from the middle of the dash
-  dashZoomTime: 0.3, // seconds to lean in, and back again
+  dashZoomTime: 0.3, // seconds to lean in or zoom in, and back again
+  zoomFov: 25, // field of view while holding V in any seat to bring what you're looking at closer (75 is the normal view)
+  zoomDashAim: 18, // degrees from where you look that the dash's middle must be, at the controls, for V to lean in to it instead
+  zoomDashDown: 6, // degrees below the view you sit down with that you must be looking, too, for V to lean in to the dash (a car's dash is near the road)
 };
 
 export const PLAYER_PARAM_RANGES = {
@@ -68,4 +71,7 @@ export const PLAYER_PARAM_RANGES = {
   dashZoomFov: [20, 75, 1],
   dashZoomDistance: [0.15, 0.8, 0.01],
   dashZoomTime: [0.05, 1.5, 0.05],
+  zoomFov: [10, 60, 1],
+  zoomDashAim: [0, 45, 1],
+  zoomDashDown: [0, 30, 1],
 };

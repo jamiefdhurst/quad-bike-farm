@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { DEFAULT_PLAYER_PARAMS } from './playerParams.js';
 import { standing } from './standing.js';
 import { flightVelocity } from './flight.js';
+import { zoomHeld, zoomKind, stepZoom, zoomFov, zoomEase, REST_PITCH } from './zoom.js';
 
 const CAPSULE_HALF_HEIGHT = 0.55;
 export const CAPSULE_RADIUS = 0.3;
@@ -82,8 +83,8 @@ export class Player {
     this.lookBackSide = 1; // +1 over the left shoulder, -1 the right
     this.lookBackYaw = 0; // mouse look while turned round
     this.lookBackPitch = 0;
-    // Holding V leans in to look closely at the dash (0 normal view, 1 right in).
-    this.dashZoom = 0;
+    // Holding V brings what you're looking at closer (zoom.js): 0 the normal view, 1 right in; kind 'dash' leans in to the dash.
+    this.zoom = { amount: 0, kind: 'view' };
     this.baseFov = camera.fov;
 
     this.tmpQuat = new THREE.Quaternion();
@@ -220,8 +221,10 @@ export class Player {
     const p = this.params;
     const mouse = this.input.takeMouseDelta();
     if (this.lookEnabled) {
-      const dx = mouse.x * p.mouseSensitivity;
-      const dy = mouse.y * p.mouseSensitivity;
+      // Zoomed in, the mouse turns you as much less as the view is narrower, so what's in the middle moves across the screen as fast as ever.
+      const slow = this.camera.fov / this.baseFov;
+      const dx = mouse.x * p.mouseSensitivity * slow;
+      const dy = mouse.y * p.mouseSensitivity * slow;
       if (this.mode === 'foot') {
         this.yaw -= dx;
         this.pitch = THREE.MathUtils.clamp(this.pitch - dy, -88 * DEG, 88 * DEG);
@@ -235,7 +238,7 @@ export class Player {
       }
     }
     this.updateLookBack(dt);
-    this.updateDashZoom(dt);
+    this.updateZoom(dt);
 
     if (this.mode === 'foot') {
       this.renderPos = this.tmpVec.lerpVectors(this.prevPos, this.currPos, alpha);
@@ -266,17 +269,26 @@ export class Player {
     }
   }
 
-  /** Holding V leans in to the dash, as a rider at the controls. Looking back wins over it. */
-  updateDashZoom(dt) {
+  /** Holding V in any seat brings what you're looking at closer: the dash from the controls, otherwise the view. Looking back wins over it. */
+  updateZoom(dt) {
     const p = this.params;
-    const held = this.isRiding && this.seat === 'rider' && this.lookEnabled && this.lookBack === 0 && this.input.isDown('KeyV');
-    const step = dt / Math.max(0.01, p.dashZoomTime);
-    this.dashZoom = THREE.MathUtils.clamp(this.dashZoom + (held ? step : -step), 0, 1);
-    const fov = this.baseFov + (p.dashZoomFov - this.baseFov) * THREE.MathUtils.smoothstep(this.dashZoom, 0, 1);
+    const held = zoomHeld({ riding: this.isRiding, lookEnabled: this.lookEnabled, lookBack: this.lookBack, v: this.input.isDown('KeyV') });
+    const lookDown = REST_PITCH - this.ridePitch / DEG;
+    this.zoom = stepZoom(this.zoom, held, dt, p, () => zoomKind({ seat: this.seat, dashAngle: this.dashAngle(), lookDown }, p));
+    const fov = zoomFov(this.baseFov, this.zoom, p);
     if (Math.abs(fov - this.camera.fov) > 0.01) {
       this.camera.fov = fov;
       this.camera.updateProjectionMatrix();
     }
+  }
+
+  /** Degrees between where you're looking and the middle of the dash of what you're riding, or null if it has none. */
+  dashAngle() {
+    const dash = this.vehicle?.model?.userData.dash?.group;
+    if (!dash) return null;
+    const to = dash.getWorldPosition(new THREE.Vector3()).sub(this.camera.position).normalize();
+    const look = this.camera.getWorldDirection(new THREE.Vector3());
+    return Math.acos(THREE.MathUtils.clamp(to.dot(look), -1, 1)) / DEG;
   }
 
   /** Where your eyes move to as you twist round to look back, relative to the camera anchor. */
@@ -316,7 +328,7 @@ export class Player {
     // The camera looks down -Z; the bike faces +Z.
     this.tmpEuler.set(pitch, yaw + Math.PI, roll, 'YXZ');
     this.camera.quaternion.copy(this.tmpQuat).multiply(new THREE.Quaternion().setFromEuler(this.tmpEuler));
-    if (this.dashZoom > 0 && this.seat === 'rider') this.leanToDash(THREE.MathUtils.smoothstep(this.dashZoom, 0, 1));
+    if (this.zoom.amount > 0 && this.zoom.kind === 'dash' && this.seat === 'rider') this.leanToDash(zoomEase(this.zoom.amount));
   }
 
   /** Moves the eyes in towards the middle of the dash (and the pod above it) and turns to face it, by `k` of the way. */
@@ -356,7 +368,7 @@ export class Player {
     }
     this.vehicle = vehicle;
     this.rideYaw = 0;
-    this.ridePitch = -12 * DEG;
+    this.ridePitch = REST_PITCH * DEG;
     this.lookBackTurn = this.lookBackYaw = this.lookBackPitch = 0;
     this.collider.setEnabled(false);
     this.velocity.set(0, 0, 0);

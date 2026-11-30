@@ -629,8 +629,13 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'How do I see the dash properly?',
-        a: `Hold <kbd>V</kbd> on a vehicle to lean in to the dash. Hold <kbd>C</kbd> (or the middle mouse button) to look back over your shoulder.
+        a: `Look down at the dash and hold <kbd>V</kbd> to lean in to it. Hold <kbd>C</kbd> (or the middle mouse button) to look back over your shoulder.
           Most quads' own dashes show very little, as on the real machines; fit an accessory pod with the toolbox to see revs, fuel and temperature.`,
+      },
+      {
+        q: 'Can I get a closer look at something down the lane?',
+        a: `Hold <kbd>V</kbd> in any seat, at the controls, on the back or on a bench: what you're looking at comes about three times closer, and you can look about with it held. Let go and it eases back. Looking down at the dash from the controls, it leans you in to the dash instead. On foot <kbd>V</kbd> pushes a quad. On a gamepad it is <kbd>D-pad up</kbd> at the controls (the left trigger is the brake there) and <kbd>LT</kbd> on the back.`,
+        tip: 'Hold V in any seat to look closer at what is ahead.',
       },
       {
         q: 'Is there a horn?',

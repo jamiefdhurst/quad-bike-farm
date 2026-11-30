@@ -15,7 +15,7 @@ export const ACTIONS = [
     ['KeyD', 'Walk right, steer right'],
     ['Space', 'Parking brake, handbrake'],
     ['KeyC', 'Look back (hold)'],
-    ['KeyV', 'Lean in to the dash, push a quad (hold)'],
+    ['KeyV', 'Look closer from any seat, push a quad (hold)'],
     ['KeyB', 'Reverse'],
     ['KeyT', 'Right a tipped quad, tip a tub, fold ramps or the sprayer boom, lower or lift the harrow tines, work the mower\'s blade'],
   ] },

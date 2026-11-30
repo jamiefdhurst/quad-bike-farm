@@ -258,9 +258,12 @@ export class PadController {
     out.steer = -Math.sign(sx) * Math.abs(sx) ** p.steerCurve; // left is positive, as A is
     if (Math.abs(sx) > 0.35) out.held.add(sx < 0 ? 'KeyA' : 'KeyD'); // so the reverse rules and the like see steering
     out.throttle = pad.rt;
-    out.brake = pad.lt;
+    // On the back she has the brake, so the left trigger is V there: bring closer what you're looking at (#620).
+    const back = ctx.seat === 'pillion';
+    out.brake = back ? 0 : pad.lt;
     if (pad.rt > 0) out.held.add('KeyW');
-    if (pad.lt > 0) out.held.add('KeyS');
+    if (pad.lt > 0) out.held.add(back ? 'KeyV' : 'KeyS');
+    if (b[PAD.UP] && !b[PAD.LB] && !back) out.held.add('KeyV'); // at the controls the trigger is the brake, so the D-pad's up looks closer
     if (b[PAD.B]) out.held.add('KeyE');
     if (b[PAD.A] && ctx.seat === 'pillion') out.held.add('Enter'); // talk to her about the ride
     if (b[PAD.X]) out.held.add('KeyL');

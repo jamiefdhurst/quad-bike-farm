@@ -92,6 +92,15 @@ export function moto(g, say) {
   return ['the mini moto is in the paddock and Jess is going for it', 'she may refuse it or come off, as she would in play'];
 }
 
+/** On the back of the Farm 300 by itself, so a girl comes and drives you about: hold V to look closer from the back (#620). */
+export function zoomBack(g) {
+  const u = g.units.find((x) => x.id === 'farm300');
+  if (!u) return ['this farm has no Farm 300'];
+  if (!g.canSitOnBack(u.quad)) return ['the Farm 300 has someone on it, is moving or tipped, or your hands are full: scene end, then reset it'];
+  g.sitOnBack(u);
+  return ['you are on the back of the Farm 300: hold V (LT on a pad) to look closer, and a girl comes to drive you about within half a minute'];
+}
+
 /** On the Adder in the yard, warm and running with the parking brake on, so the throttle only revs it (#860). */
 export function hotrev(g) {
   const u = g.units.find((x) => x.id === 'adder');
@@ -317,4 +326,4 @@ export function woodTrailer(g, say) {
   ];
 }
 
-export const SETUPS = { farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };
+export const SETUPS = { farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };
