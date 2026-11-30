@@ -239,6 +239,7 @@ export class Player {
     }
     this.updateLookBack(dt);
     this.updateZoom(dt);
+    if (this.seatMove) this.seatMove.t = Math.min(1, this.seatMove.t + dt / Math.max(0.01, p.seatMoveTime));
 
     if (this.mode === 'foot') {
       this.renderPos = this.tmpVec.lerpVectors(this.prevPos, this.currPos, alpha);
@@ -328,7 +329,36 @@ export class Player {
     // The camera looks down -Z; the bike faces +Z.
     this.tmpEuler.set(pitch, yaw + Math.PI, roll, 'YXZ');
     this.camera.quaternion.copy(this.tmpQuat).multiply(new THREE.Quaternion().setFromEuler(this.tmpEuler));
+    if (this.seatMove) this.easeFromLastSeat();
     if (this.zoom.amount > 0 && this.zoom.kind === 'dash' && this.seat === 'rider') this.leanToDash(zoomEase(this.zoom.amount));
+  }
+
+  /**
+   * Moves you to another seat of the vehicle you're in without getting out (#917): `seat` 'rider' (the wheel) or 'pillion', with
+   * `benchSeat` naming which. The view eases across from where it was over `seatMoveTime`, facing forward in the new seat.
+   */
+  changeSeat(seat, benchSeat = null) {
+    const model = this.vehicle.model;
+    model.updateMatrixWorld(true);
+    const inv = model.getWorldQuaternion(new THREE.Quaternion()).invert();
+    this.seatMove = { t: 0, from: model.worldToLocal(this.camera.position.clone()), fromQuat: inv.multiply(this.camera.quaternion.clone()) };
+    this.seat = seat;
+    this.benchSeat = benchSeat;
+    this.rideYaw = 0;
+    this.ridePitch = REST_PITCH * DEG;
+    this.lookBackTurn = this.lookBackYaw = this.lookBackPitch = 0;
+  }
+
+  /** Part way across from the seat you left to the one you're in, eased at both ends; done once it's all the way. */
+  easeFromLastSeat() {
+    const m = this.seatMove;
+    if (m.t >= 1) return void (this.seatMove = null);
+    const k = m.t * m.t * (3 - 2 * m.t);
+    const model = this.vehicle.model;
+    const from = model.localToWorld(m.from.clone());
+    const fromQuat = model.getWorldQuaternion(new THREE.Quaternion()).multiply(m.fromQuat);
+    this.camera.position.lerpVectors(from, this.camera.position, k);
+    this.camera.quaternion.slerpQuaternions(fromQuat, this.camera.quaternion.clone(), k);
   }
 
   /** Moves the eyes in towards the middle of the dash (and the pod above it) and turns to face it, by `k` of the way. */
@@ -370,6 +400,7 @@ export class Player {
     this.rideYaw = 0;
     this.ridePitch = REST_PITCH * DEG;
     this.lookBackTurn = this.lookBackYaw = this.lookBackPitch = 0;
+    this.seatMove = null;
     this.collider.setEnabled(false);
     this.velocity.set(0, 0, 0);
   }
@@ -391,6 +422,7 @@ export class Player {
     this.mode = 'foot';
     this.vehicle = null;
     this.benchSeat = null;
+    this.seatMove = null;
     this.lookBackTurn = 0;
     const centre = { x: feet.x, y: feet.y + FEET_TO_CENTRE, z: feet.z };
     this.body.setTranslation(centre, true);
