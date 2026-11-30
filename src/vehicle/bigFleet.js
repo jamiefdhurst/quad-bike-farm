@@ -22,6 +22,27 @@ export function bigOf(bigs, kind) {
   return bigs.find((b) => b.kind === kind && b.unit) ?? bigs.find((b) => b.kind === kind) ?? null;
 }
 
+/**
+ * The entry `x` names (#1342): a unit id (`hartley-2`, that one) or a kind (`tractor`, the first of it). A kind and the first of its model's
+ * id can be the same word (`tor`), and then they are the same entry, so either reading is right.
+ */
+export function bigNamed(bigs, x) {
+  if (typeof x !== 'string') return null;
+  return bigs.find((b) => b.unit?.id === x) ?? bigOf(bigs, x);
+}
+
+/** The entry of a kind nearest a point ({ x, z }), among those here today, or null. */
+export function nearestOf(bigs, kind, at) {
+  let best = null;
+  let bestD = Infinity;
+  for (const b of bigsOf(bigs, kind)) {
+    const p = b.unit.quad?.position;
+    const d = p && at ? (p.x - at.x) ** 2 + (p.z - at.z) ** 2 : 0;
+    if (d < bestD) [best, bestD] = [b, d];
+  }
+  return best;
+}
+
 /** The entry a unit, a quad (its physics body) or a mount belongs to, or null. */
 export function bigFor(bigs, x) {
   if (!x) return null;
@@ -47,12 +68,18 @@ export class BigFleet {
   all(kind) { return bigsOf(this.list, kind); }
   first(kind) { return bigOf(this.list, kind); }
   of(x) { return bigFor(this.list, x); }
+  /** The entry a unit id or a kind names (`bigNamed`): the girls' goes and rides name the one they chose by its unit id (#1342). */
+  get(x) { return bigNamed(this.list, x); }
+  /** The one of a kind nearest a point: the wheel's slice is for the tractor or UTV she is stood by. */
+  nearest(kind, at) { return nearestOf(this.list, kind, at); }
+  /** Every entry here today of the kinds given, in order: what she chooses among. */
+  allOf(kinds) { return this.list.filter((b) => b.unit && kinds.includes(b.kind)); }
 
-  /** The first of a kind's unit, or null: what the girls' goes, rides and wheel ask for until #1342 lets them choose between two. */
-  unitOf(kind) { return this.first(kind)?.unit ?? null; }
-  /** The first of a kind's seats (a mount the girls climb into), and the riding logic that goes with them, or null. */
-  mountOf(kind) { return this.first(kind)?.mount ?? null; }
-  rideOf(kind) { return this.first(kind)?.ride ?? null; }
+  /** The unit a unit id or a kind names (a kind: the first of it), or null. */
+  unitOf(x) { return this.get(x)?.unit ?? null; }
+  /** Its seats (a mount the girls climb into), and the riding logic that goes with them, or null. */
+  mountOf(x) { return this.get(x)?.mount ?? null; }
+  rideOf(x) { return this.get(x)?.ride ?? null; }
 
   /** The Tor, the Crag and the cars, with and without a unit (a car at home today has none). */
   cabs() { return this.list.filter((b) => CAB_KINDS.includes(b.kind)); }
