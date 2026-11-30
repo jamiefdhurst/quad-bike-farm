@@ -283,6 +283,7 @@ import { BOOSTER_ID } from './items/boosterPack.js';
 import { PlugAdditive, PLUG_ADDITIVE_PARAM_RANGES } from './items/plugAdditive.js';
 import { ratioText } from './engine/lubrication.js';
 import { GIRL_CONTROLS_PARAMS, GIRL_CONTROLS_PARAM_RANGES } from './npc/girlControls.js';
+import { GirlControlsHost } from './npc/girlControlsHost.js';
 import { DEFAULT_WALK_PARAMS, WALK_PARAM_RANGES } from './npc/walkRound.js';
 import { DEFAULT_MOTO_PARAMS, MOTO_PARAM_RANGES } from './npc/motoGo.js';
 import { DEFAULT_THROWN_PARAMS, THROWN_PARAM_RANGES } from './npc/companionThrown.js';
@@ -349,7 +350,7 @@ import { Thunderstorm, DEFAULT_THUNDER_PARAMS, THUNDER_PARAM_RANGES } from './wo
 import { ThunderAudio } from './audio/thunderAudio.js';
 
 import { washMud } from './effects/mudBuildUp.js';
-import { WIPER_PARAMS, WIPER_PARAM_RANGES, girlWiperSetting } from './vehicle/wipers.js';
+import { WIPER_PARAMS, WIPER_PARAM_RANGES } from './vehicle/wipers.js';
 import { wiperGeometry } from './vehicle/wiperModel.js';
 import { DEFAULT_SCREEN_RAIN_PARAMS, SCREEN_RAIN_PARAM_RANGES, createScreenRain, updateScreenRain, wipeSector } from './effects/screenRain.js';
 import { ScreenRainView } from './effects/screenRainView.js';
@@ -701,7 +702,7 @@ export class Game {
     registerTuning('Tank dip', this.dipParams, DIP_PARAM_RANGES);
     this.walkParams = { ...DEFAULT_WALK_PARAMS };
     registerTuning('Amy walk-round', this.walkParams, WALK_PARAM_RANGES);
-    registerTuning('Girls at the controls', GIRL_CONTROLS_PARAMS, GIRL_CONTROLS_PARAM_RANGES); // indicators, wet brakes, the lights, the bowl's drain (npc/girlControls.js)
+    registerTuning('Girls at the controls', GIRL_CONTROLS_PARAMS, GIRL_CONTROLS_PARAM_RANGES); // indicators, wet brakes, the lights, the bowl's drain, wipers, fuel tap, hazards (npc/girlControls.js)
     this.wontParams = { ...DEFAULT_WONT_PARAMS }; // Amy refusing a quad she knows is faulty (npc/wontRide.js)
     registerTuning('Amy won\'t ride', this.wontParams, WONT_PARAM_RANGES);
     this.motoParams = { ...DEFAULT_MOTO_PARAMS }; // the girls on the mini moto: Amy won't, Jess has a go (npc/motoGo.js)
@@ -813,6 +814,7 @@ export class Game {
     this.worldSnow = new WorldSnow(this.snowCoatParams);
     lap('game · the other vehicles and the day');
     this.mindsHost = new MindsHost(this); // the girls' needs, moods and choosing (npc/mindsHost.js)
+    this.girlControls = new GirlControlsHost(this); // the wipers, the fuel tap and the hazards on what the girls drive (npc/girlControlsHost.js)
     this.weatherHost = new WeatherHost(this); // the weather's switches, the time of day, the wind and the snow coat (world/weatherHost.js)
     if (this.weather.cover > 0 || this.weather.snow > 0) this.weatherHost.coatSnow();
     // Leaves coming down under the trees, and Jess's conkers (world/autumn.js, npc/conkers.js): only on an autumn day.
@@ -5737,7 +5739,7 @@ export class Game {
 
   /**
    * Rain on the windscreens of the vehicles near you, beading and running and blown up the glass, and the wipers clearing it where they
-   * sweep (effects/screenRain.js, drawn by screenRainView.js). A girl driving sets the wipers to the rain herself.
+   * sweep (effects/screenRain.js, drawn by screenRainView.js). A girl driving sets the wipers herself (npc/girlControlsHost.js).
    */
   updateScreenRain(dt, ridden) {
     const p = this.screenRainParams;
@@ -5745,7 +5747,6 @@ export class Game {
     for (const u of this.units) {
       const q = u.quad;
       if (!q.wipers) continue;
-      if (u !== ridden && this.companions.some((c) => c.quad === q && c.fsm.is('driving'))) q.wipers.set(girlWiperSetting(this.weather.rain, q.wipers.speeds));
       if (q.position.distanceTo(cam) > 40 && u !== ridden) continue; // too far to see the glass
       const sr = (u.screenRain ??= this.makeScreenRain(q));
       if (!sr) continue;
@@ -11522,6 +11523,7 @@ export class Game {
     this.guard.run('updateOilChecks', () => this.tools.updateOilChecks());
     this.guard.run('updateHandbrake', () => this.updateHandbrake(dt));
     this.guard.run('updateFourWd', () => this.updateFourWd(dt));
+    this.guard.run('updateGirlControls', () => this.girlControls.update(dt));
     this.skills.update(dt);
     this.guard.run('updatePillionCoach', () => this.updatePillionCoach(dt));
     this.guard.run('updateLessons', () => this.updateLessons(dt, ridden));

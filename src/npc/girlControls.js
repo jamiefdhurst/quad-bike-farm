@@ -1,6 +1,9 @@
 // The girls working a vehicle's controls as you have to: indicators before a turn, brakes pumped dry after water, a quad put back in 2WD when
-// she gets off, the lights off when she parks, and Amy opening the sediment bowl's drain. Pure logic, no Three.js: herDriving.js and game.js
-// ask, and do the pressing.
+// she gets off, the lights off when she parks, Amy opening the sediment bowl's drain, the wipers in rain or mist, the fuel tap off when Amy
+// parks and to reserve when it runs low, and the hazards when she is stuck or stopped in the road. Pure logic, no Three.js: herDriving.js
+// and game.js ask, and do the pressing.
+
+import { girlWiperSetting } from '../vehicle/wipers.js';
 
 export const DEFAULT_GIRL_CONTROLS_PARAMS = {
   signalTurn: 0.6, // radians: a turn at least this sharp coming up and she signals it (about 35 degrees)
@@ -14,6 +17,15 @@ export const DEFAULT_GIRL_CONTROLS_PARAMS = {
   remarkWet: 0.5, // wetness at which she says her brakes are wet
   bowlFrom: 0.25, // how full of water (0..1) the sediment bowl has to be before Amy opens the drain
   darkAbove: 0.5, // how dark before she puts the lights on to drive
+  mistFrom: 0.35, // how misted (0..1 of the glass) before she puts the wipers on for it, rain or not
+  forgetSay: 8, // seconds of rain or mist on a screen she forgot the wipers for before she says it is useless and puts them on
+  reserveAt: 0.3, // litres the tap can still reach on ON when she turns it to reserve
+  reserveBack: 1, // litres over the reserve in the tank before she puts a tap she turned to reserve back on
+  tapWithin: 15, // seconds after she gets off in which Amy switches off and turns the tap off, once nobody is on it (she has walked away after)
+  laneStopAfter: 6, // seconds stopped in the road before she puts the hazards on
+  stopSpeed: 0.3, // m/s under which she counts as stopped (for the hazards)
+  moveSpeed: 1.2, // m/s over which she has moved off again and the hazards go off
+  youWithin: 12, // metres: you have arrived, and the hazards go off
 };
 
 export const GIRL_CONTROLS_PARAM_RANGES = {
@@ -28,6 +40,15 @@ export const GIRL_CONTROLS_PARAM_RANGES = {
   remarkWet: [0.1, 1, 0.05],
   bowlFrom: [0.05, 1, 0.05],
   darkAbove: [0, 1, 0.05],
+  mistFrom: [0.05, 1, 0.05],
+  forgetSay: [1, 30, 1],
+  reserveAt: [0, 2, 0.05],
+  reserveBack: [0, 5, 0.1],
+  tapWithin: [2, 60, 1],
+  laneStopAfter: [1, 30, 1],
+  stopSpeed: [0.05, 1, 0.05],
+  moveSpeed: [0.3, 4, 0.1],
+  youWithin: [3, 40, 1],
 };
 
 export const GIRL_CONTROLS_PARAMS = { ...DEFAULT_GIRL_CONTROLS_PARAMS }; // shared by the drivers and game.js, registered once
@@ -70,4 +91,136 @@ export function bowlNeedsDraining(fuel, P = GIRL_CONTROLS_PARAMS) {
 export function lightsWanted(driving, dark, mode, keepOn, P = GIRL_CONTROLS_PARAMS) {
   if (driving) return dark >= P.darkAbove && mode === 'off' ? 'low' : null;
   return mode !== 'off' && !keepOn ? 'off' : null;
+}
+
+/**
+ * What the girls have done to one vehicle's wipers, fuel tap and hazards, so that only what a girl did is undone and never what you did
+ * (as `q.girlLights` is for the lights). One per vehicle, kept on it; `update` is told what is going on and says what to press and say.
+ */
+export class GirlHands {
+  constructor() {
+    this.wipers = false; // a girl put the wipers on
+    this.tap = null; // 'off' or 'reserve': a girl turned the tap to it, to be put back on
+    this.tapBack = 'on'; // where a tap a girl turned off goes back to: reserve if it was on reserve, so the next driver isn't left on nothing
+    this.hazards = false; // a girl put the hazards on
+    this.driver = null; // the girl driving it now, or null
+    this.forgot = false; // she forgot the wipers this drive
+    this.forgotFor = 0; // seconds of rain or mist since
+    this.reserveRolled = false; // whether she has had her chance at the reserve this drive
+    this.stopped = 0; // seconds stopped in the road
+    this.youCame = false; // you have come to her since the hazards went on (or would have)
+    this.tidy = 0; // the driver's chance of minding the tap, kept for when she has parked
+    this.tapPending = 0; // seconds left in which she, having parked, may turn the tap off once the engine is off and nobody is on it
+  }
+
+  /**
+   * @param {number} dt
+   * @param {object} s  what is going on:
+   *   `driver` the id of the girl driving it, or null; `ridden` you are driving it; `forgets` her chance of forgetting the wipers and `tidy`
+   *   her chance of minding the fuel tap; `rain` 0..1 on the glass, `misted` 0..1; `wipers` { setting, speeds } or null; `fuel` the
+   *   FuelSystem or null; `running` the engine is on (she switches it off to turn the tap off); `aboard` anyone is on it; `keepTap` leave the tap (the work light's vehicle);
+   *   `signals` the indicators' mode or null; `stranded` 'bog' or 'tipped' for a girl stuck with it, else null; `onRoad` it is on a road;
+   *   `stopping` her drive is pulling up or parking, which isn't stopping in the road; `speed` m/s; `youDist` metres from you
+   * @returns {{wipers?:string, tap?:string, signals?:string, ignitionOff?:boolean, say:{girl:string, line:string}[]}}
+   */
+  update(dt, s, random = Math.random, P = GIRL_CONTROLS_PARAMS) {
+    const out = { say: [] };
+    if (s.ridden) {
+      // Yours now: whatever she put on stays as you found it, and is no longer hers to put off.
+      this.wipers = this.hazards = false;
+      this.tap = null;
+      this.driver = null;
+      this.tapPending = 0;
+      return out;
+    }
+    const was = this.driver;
+    if (s.driver !== was) {
+      this.driver = s.driver;
+      this.forgot = !!s.driver && random() < (s.forgets ?? 0);
+      this.forgotFor = 0;
+      this.reserveRolled = false;
+      this.tapPending = !s.driver && was ? P.tapWithin : 0;
+      // Parked: she puts off the wipers she put on, and Amy switches off and turns the tap off (once nobody is on it).
+      if (!s.driver && was) {
+        if (this.wipers && s.wipers && s.wipers.setting !== 'off') out.wipers = 'off';
+        this.wipers = false;
+      }
+    }
+    if (this.driver) this.#driveWipers(dt, s, out, P);
+    this.#tap(dt, s, out, random, P);
+    this.#hazards(dt, s, out, P);
+    return out;
+  }
+
+  #driveWipers(dt, s, out, P) {
+    const w = s.wipers;
+    if (!w || !w.speeds.length) return;
+    if (w.setting !== 'off' && !this.wipers) return; // yours: she leaves them
+    let want = girlWiperSetting(s.rain, w.speeds);
+    if (want === 'off' && (s.misted ?? 0) >= P.mistFrom) want = w.speeds[0];
+    if (want !== 'off' && w.setting === 'off' && this.forgot) {
+      this.forgotFor += dt;
+      if (this.forgotFor < P.forgetSay) return;
+      this.forgot = false;
+      out.say.push({ girl: this.driver, line: 'screenUseless' });
+    }
+    if (want === w.setting) return;
+    out.wipers = want;
+    this.wipers = want !== 'off';
+  }
+
+  #tap(dt, s, out, random, P) {
+    const f = s.fuel;
+    if (!f || f.params?.noTap) return;
+    if (this.driver) {
+      this.tidy = s.tidy ?? 0;
+      // Back on: a tap a girl turned off, or to reserve once there is fuel enough over it again.
+      if (this.tap === 'off' && f.tap === 'off') out.tap = this.tapBack;
+      else if (this.tap === 'reserve' && f.tap === 'reserve' && f.litres > f.params.reserveLitres + P.reserveBack) out.tap = 'on';
+      if (out.tap || this.tap !== f.tap) this.tap = out.tap === 'reserve' ? 'reserve' : null; // back on reserve: on again once it is filled
+      if (!out.tap && f.tap === 'on' && !this.reserveRolled && f.litres > 0 && f.reachable <= P.reserveAt) {
+        this.reserveRolled = true;
+        if (random() < (s.tidy ?? 0)) {
+          out.tap = this.tap = 'reserve';
+          out.say.push({ girl: this.driver, line: 'tapReserve' });
+        }
+      }
+      return;
+    }
+    if (this.tapPending <= 0) return;
+    this.tapPending -= dt;
+    if (s.aboard || s.keepTap) return;
+    this.tapPending = 0;
+    if (f.tap !== 'off' && random() < this.tidy) {
+      // She switches off first: left running on a shut tap it would die on what is in the carb, and she leaves it tidy.
+      if (s.running) out.ignitionOff = true;
+      this.tapBack = f.tap;
+      out.tap = 'off';
+      this.tap = 'off';
+    }
+  }
+
+  #hazards(dt, s, out, P) {
+    if (s.signals == null) return;
+    const near = s.youDist <= P.youWithin;
+    if (!near) this.youCame = false;
+    const lane = !!this.driver && s.onRoad && !s.stopping && s.speed < P.stopSpeed;
+    this.stopped = lane ? this.stopped + dt : 0;
+    const stuck = !!s.stranded || this.stopped >= P.laneStopAfter;
+    if (this.hazards) {
+      if (s.signals !== 'hazard') this.hazards = false; // someone put them off
+      else if (near || (!s.stranded && s.speed > P.moveSpeed)) {
+        out.signals = 'off';
+        this.hazards = false;
+        if (near) this.youCame = true;
+      }
+      return;
+    }
+    if (near) this.youCame = true;
+    if (stuck && !this.youCame && s.signals === 'off' && (this.driver || s.stranded)) {
+      out.signals = 'hazard';
+      this.hazards = true;
+      if (!s.stranded) out.say.push({ girl: this.driver, line: 'hazardsOn' });
+    }
+  }
 }
