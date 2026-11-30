@@ -118,7 +118,7 @@ import { UtvMount } from './vehicle/utvMount.js';
 import { BENCH_SEATS, YOU_ABOARD, benchDismountSpots, pickBenchSeat } from './vehicle/benchSeat.js';
 import { SeatMoveHost } from './vehicle/seatMoveHost.js';
 import { UtvBed, UTV_BED_PARAM_RANGES, DEFAULT_UTV_BED_PARAMS } from './vehicle/utvBed.js';
-import { BigFleet } from './vehicle/bigFleet.js';
+import { BigFleet, kindOf } from './vehicle/bigFleet.js';
 import { TipTrailer, canTow, TIP_TRAILER_PARAM_RANGES } from './vehicle/tipTrailer.js';
 import { DEFAULT_TOW_PARAMS, TOW_PARAM_RANGES, towEffect, tipTrailerKg, baleTrailerKg } from './vehicle/towing.js';
 import { DEFAULT_WOOD_LOAD_PARAMS, WOOD_LOAD_PARAM_RANGES } from './items/woodLoad.js';
@@ -721,9 +721,9 @@ export class Game {
     // The big vehicles are a list, not a slot each (vehicle/bigFleet.js, #1341): an entry { kind, spec, unit, mount, ride, ... } for each
     // tractor, UTV, Tor, Crag and car, with what belongs to that one vehicle, so a second of a kind is another entry with its own.
     this.bigs = new BigFleet();
-    if (this.bigSpecs.hartley) this.bigs.push({ kind: 'tractor', spec: HARTLEY_SPEC, unit: this.addTractor(bigSpawn(HARTLEY_SPEC)), mount: null, chain: null });
+    if (this.bigSpecs.hartley) this.bigs.push({ kind: kindOf(HARTLEY_SPEC), spec: HARTLEY_SPEC, unit: this.addTractor(bigSpawn(HARTLEY_SPEC)), mount: null, chain: null });
     // The diesel UTV (vehicle/quadSpecs.js YAK_SPEC): another unit that isn't one of the girls' quads, which they ride in but don't drive.
-    if (this.bigSpecs.yak) this.bigs.push({ kind: 'utv', spec: YAK_SPEC, unit: this.addUtv(bigSpawn(YAK_SPEC)), mount: null, ride: null, bed: null, cargo: null });
+    if (this.bigSpecs.yak) this.bigs.push({ kind: kindOf(YAK_SPEC), spec: YAK_SPEC, unit: this.addUtv(bigSpawn(YAK_SPEC)), mount: null, ride: null, bed: null, cargo: null });
     // The Tor and the Crag, the old pick-up and the station wagon (TOR_SPEC, CRAG_SPEC), either, both or neither: units like the UTV with a
     // petrol or diesel quad's quirks, that the girls ride in and take for a go.
     for (const [kind, spec] of [['tor', TOR_SPEC], ['crag', CRAG_SPEC]]) {
@@ -2317,7 +2317,7 @@ export class Game {
     const q = unit.quad;
     const girlOf = (id) => this.companions.find((c) => c.character.id === id);
     const stalled = q.creepStalled;
-    q.creepStalled = false;
+    for (const t of tractors) t.quad.creepStalled = false; // read once, from the one walking off
     const job = this.runawayJob;
     if (job) {
       const c = job.girl;
@@ -2591,7 +2591,7 @@ export class Game {
       if (!c.hayLanded || c.hayLandedSaid) c.hayLandedSaid &&= c.hayLanded;
       else {
         c.hayLandedSaid = true;
-        const [own, other] = c.trailer && c.trailer === this.bigs.mountOf('utv') ? ['utvTipOut', 'utvTipLaugh'] : c.trailer === this.tipTrailer ? ['trailerTipOut', 'trailerTipLaugh'] : ['hayFall', 'hayFallOther'];
+        const [own, other] = c.trailer && this.bigs.of(c.trailer)?.kind === 'utv' ? ['utvTipOut', 'utvTipLaugh'] : c.trailer === this.tipTrailer ? ['trailerTipOut', 'trailerTipLaugh'] : ['hayFall', 'hayFallOther'];
         say(c, own);
         this.hayLater.push({ left: 1.2, girl: c.others()[0], key: other });
       }

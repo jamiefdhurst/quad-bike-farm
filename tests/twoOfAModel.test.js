@@ -21,6 +21,7 @@ import { DEFAULT_WOOD_LOAD_PARAMS } from '../src/items/woodLoad.js';
 function unitFor(spec, n) {
   const engine = new EngineModel({ ...DEFAULT_ENGINE_PARAMS, ...spec.engine }, { random: () => 0.5 });
   const model = new THREE.Group();
+  for (const name of ['baleSpike', 'spikeLever', 'spikeCarriage']) model.add(Object.assign(new THREE.Group(), { name })); // what the spike poses
   const quad = {
     engine,
     model,
@@ -122,6 +123,15 @@ describe('two of one model', () => {
     ride(tractors[1]);
     h.tractorWork.updateBaleSpike(0.1, tractors[1], keys());
     expect(h.baleRig.lift.lift).toBe(second); // and the second's where you left them
+  });
+
+  it('hides the spike on the other tractor when the bale trailer is hooked on it on foot', () => {
+    const { h, tractors, keys } = standIn();
+    const spike = (u) => u.quad.model.getObjectByName('baleSpike');
+    h.trailer.hitch(tractors[1].quad); // the rig is on the first
+    h.tractorWork.updateBaleSpike(0.1, null, keys());
+    expect(spike(tractors[1]).visible).toBe(false);
+    expect(spike(tractors[0]).visible).toBe(true);
   });
 
   it('keeps a bale on the spike of the tractor carrying it, so getting on the other does not take it across', () => {

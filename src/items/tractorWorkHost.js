@@ -68,6 +68,7 @@ export class TractorWorkHost {
     if (ridden && g.player.seat === 'rider' && this.tractors().includes(ridden.quad)) rig.useTractor(ridden.quad); // not with a bale on another's spike
     const q = rig.tractor;
     if (!q) return;
+    for (const t of this.tractors()) if (t !== q) rig.poseOther(t, !this.trailerOn(t) && !(g.splitterFitted && this.splitterQuad() === t)); // hooked on foot
     const driving = ridden?.quad === q && g.player.seat === 'rider' && !g.menu.isOpen;
     const trailerOn = this.trailerOn(q);
     const fitted = g.splitterFitted && this.splitterQuad() === q; // the log splitter takes the spike's place on the lift arms

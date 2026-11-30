@@ -353,7 +353,6 @@ export class Workshop {
     if (!unit || !this.canDrain(unit)) return;
     const lost = unit.quad.drainFuel();
     if (this.isDiesel) {
-      this.game.utvPetrolSaid = false;
       this.game.hud.toast(`Tank drained: ${lost.toFixed(1)} L gone. It needs red diesel`);
     } else this.game.hud.toast(`Tank and carb drained: ${lost.toFixed(1)} L gone`);
     this.render();

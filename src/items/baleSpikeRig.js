@@ -43,6 +43,12 @@ export class BaleSpikeRig {
     return true;
   }
 
+  /** Poses another tractor's spike, at its own arms' height, shown or hidden (a trailer on its drawbar, or the splitter on its arms). */
+  poseOther(quad, shown) {
+    const lift = this.lifts.get(quad) ?? new SpikeLift(this.params);
+    poseBaleSpike(quad.model, lift.plateY, shown, lift.lift);
+  }
+
   get held() {
     return this.yard.held;
   }
