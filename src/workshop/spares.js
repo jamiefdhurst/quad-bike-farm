@@ -38,7 +38,7 @@ export const DEFAULT_SPARES_PARAMS = {
   startTyreSport: 2,
   startTyreTrike: 2,
   startTyreUtv: 0, // the big vehicles come with whatever they were last fitted with: order when they need them
-  startTyreLandrover: 0,
+  startTyreMoorland: 0,
   startTyreCar: 0,
   startTyreTractor: 0,
   packPlug: 4, // how many come in one order
@@ -51,7 +51,7 @@ export const DEFAULT_SPARES_PARAMS = {
   packTyreSport: 2,
   packTyreTrike: 2,
   packTyreUtv: 2,
-  packTyreLandrover: 2,
+  packTyreMoorland: 2,
   packTyreCar: 2,
   packTyreTractor: 2,
   maxOnShelf: 8, // most of one part the shelf (plus what is ordered or in a parcel) will hold

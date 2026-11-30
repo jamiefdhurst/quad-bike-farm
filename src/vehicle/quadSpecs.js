@@ -1381,7 +1381,7 @@ export const YAK_SPEC = {
 export const TOR_SPEC = {
   id: 'tor',
   wipers: ['slow', 'fast'], // the windscreen wipers' speeds after off (wipers.js): a two-speed toggle on the dash
-  tyreSize: 'landrover', // which tyres the barn stocks for it (tyres.js TYRE_SIZES)
+  tyreSize: 'moorland', // which tyres the barn stocks for it (tyres.js TYRE_SIZES)
   bodyWear: 0.6, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.js)
   radiatorAt: { x: 0, y: 1.08, z: 1.58 }, // where its steam leaves, in the model's own space: just behind the grille's top, under the bonnet's front edge (#916)
   label: sayName('tor'), // what the girls and the toasts call it (vehicle/names.js)
@@ -1532,7 +1532,7 @@ export const TOR_SPEC = {
 export const CRAG_SPEC = {
   id: 'crag',
   wipers: ['int', 'slow', 'fast'], // the windscreen wipers' speeds after off (wipers.js): a stalk: intermittent, slow and fast
-  tyreSize: 'landrover', // which tyres the barn stocks for it (tyres.js TYRE_SIZES)
+  tyreSize: 'moorland', // which tyres the barn stocks for it (tyres.js TYRE_SIZES)
   bodyWear: 0.35, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.js)
   radiatorAt: { x: 0, y: 1.04, z: 1.67 }, // where its steam leaves, in the model's own space: just behind the grille's top, under the bonnet's front edge (#916)
   label: sayName('crag'), // what the girls and the toasts call it (vehicle/names.js)

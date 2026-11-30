@@ -16,7 +16,7 @@ const TOP = 2.7;
 // Bottom row: the biggest tyres. Top row: the smaller ones. `radius` and `width` are for the stack in the bay (a little under the real thing for the big ones, so it fits).
 export const BAYS = [
   { size: 'tractor', label: 'TRACTOR', kind: 'tractor', radius: 0.38, width: 0.24, rimR: 0.22, lugs: 12 },
-  { size: 'landrover', label: 'MOORLAND', kind: 'allTerrain', radius: 0.34, width: 0.21, rimR: 0.19, lugs: 14 },
+  { size: 'moorland', label: 'MOORLAND', kind: 'allTerrain', radius: 0.34, width: 0.21, rimR: 0.19, lugs: 14 },
   { size: 'utv', label: 'UTILITY', kind: 'allTerrain', radius: 0.31, width: 0.19, rimR: 0.17, lugs: 14 },
   { size: 'quad', label: 'QUAD', kind: 'atv', radius: 0.28, width: 0.19, rimR: 0.15, lugs: 11 },
   { size: 'kid', label: 'SMALL QUAD', kind: 'farm', radius: 0.2, width: 0.13, rimR: 0.1, lugs: 10 },
