@@ -335,14 +335,24 @@ export const FAQ_SECTIONS = [
           back harder down a bank. Stop, hold the clutch (<kbd>Shift</kbd>) and press <kbd>G</kbd>. On the Tor and the Crag <kbd>G</kbd> steps
           the transfer lever through 2WD, 4WD and 4WD low, so it is two presses from 2WD, and low always brings 4WD with it; the lever leans
           back towards you in low. On the tractor <kbd>G</kbd> moves the short range lever beside the gear lever, and a pod on it shows an L
-          beside the gear. Every day starts in high.`,
-        tip: 'Low range: stop, hold Shift and press G. Every gear slower and stronger, for a bank or a full trailer.',
+          beside the gear. The Bruin, the Ursa (the loan quad) and the Yak are automatics with a range lever too: in L they top out at about
+          half their speed (the Bruin and the Ursa about 23 mph, the Yak about 12), pull much harder and hold you back down a bank. On them,
+          stop and hold the brake (<kbd>S</kbd>) instead of a clutch, and press <kbd>G</kbd>: on the Bruin and the Yak it steps 2WD, 4WD, 4WD low
+          like the Tor, and on the Ursa it moves the lever between H and L. The lever by your left knee on the Bruin and the Ursa, and the one
+          at the far end of the Yak's console from the F / N / R lever, shows which. Every day starts in high.`,
+        tip: 'Low range: stop, hold Shift (or the brake on the Bruin, Ursa and Yak) and press G. Slower and stronger, for a bank or a full trailer.',
       },
       {
         q: 'Why does it crunch when I press G for low range?',
         a: `The range only changes with the vehicle stopped and the clutch down. On the move, or with the clutch up, the gears crunch and it stays
           in the range it was in. Stop, hold <kbd>Shift</kbd>, and press <kbd>G</kbd> again. In the Tor or the Crag, 2WD to 4WD still goes in on the
           move, but the press after it is for low (and the one after that back to 2WD), so stop before you press it.`,
+      },
+      {
+        q: 'Why won\'t the Bruin\'s, the Ursa\'s or the Yak\'s range lever move?',
+        a: `On those automatics the range lever only moves with the vehicle stopped and the brake held (<kbd>S</kbd>, or the parking brake on).
+          On the move, or without the brake, it won't go and stays where it was; it doesn't crunch. Stop, hold <kbd>S</kbd> and press <kbd>G</kbd>
+          again. On the Bruin and the Yak 2WD to 4WD still goes in on the move, but the press after it is for low, so stop first.`,
       },
       {
         q: 'How does the Tor’s starting handle work?',
