@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { SnowBladeHost } from '../src/vehicle/snowBladeHost.js';
 import { SnowBlade, DEFAULT_SNOW_BLADE_PARAMS as S } from '../src/vehicle/snowBlade.js';
 import { normalisePrompt } from '../src/interaction/prompt.js';
+import { SnowClear } from '../src/world/snowClear.js';
 
 // The snow blade as the game meets it (#141), on a stand-in game: T from the seat, the winch heard, the seat's prompt and E's prompt.
 
@@ -94,5 +95,66 @@ describe('the snow blade on foot', () => {
     }
     expect(said).toEqual(['Angle the snow blade to the left', 'Angle the snow blade to the right', 'Set the snow blade straight']);
     expect(blade.angle).toBe(0);
+  });
+});
+
+describe('the snow blade pushing snow (#1344)', () => {
+  /** The RB300 with its blade right down, on a farm under `cover`, driven north (+z) at `speed` for `seconds`. */
+  function plough({ cover = 0.8, speed = 2, seconds = 5, down = true } = {}) {
+    const s = standIn();
+    const grid = new SnowClear({ bounds: { minX: -50, maxX: 50, minZ: -50, maxZ: 50 } });
+    Object.assign(s.game, { snowClear: grid, weather: { cover } });
+    Object.assign(s.unit.quad, { yaw: 0, forwardSpeed: speed, pto: { throttle: 0, load: 0 }, position: { x: 0.5, y: 0, z: -10 } });
+    if (down) {
+      s.blade.toggleLift();
+      for (let t = 0; t < 3; t += 0.1) s.blade.update(0.1);
+    }
+    const loads = [];
+    for (let t = 0; t < seconds; t += 0.05) {
+      s.unit.quad.position.z += speed * 0.05;
+      s.host.update(0.05, null, nothing);
+      loads.push(s.unit.quad.pto.load);
+    }
+    return { ...s, grid, loads };
+  }
+
+  it('clears the strip a lowered blade passes over, ahead of the quad, and nothing with it up', () => {
+    const { grid } = plough();
+    // From z -10 + 1.6 (the blade ahead of the quad) to 0 + 1.6.
+    expect(grid.coverAt(0.5, -4, 0.8)).toBeLessThan(0.25);
+    expect(grid.coverAt(0.5, -10, 0.8)).toBeCloseTo(0.8, 5); // behind where the blade started (at -8.4)
+    expect(grid.coverAt(4.5, -4, 0.8)).toBeCloseTo(0.8, 5); // beside it
+    const up = plough({ down: false });
+    expect(up.grid.coverAt(0.5, -4, 0.8)).toBe(0.8);
+  });
+
+  it('loads the engine by how deep the snow is, and lets go when it stops pushing', () => {
+    const deep = plough({ cover: 0.9 });
+    const thin = plough({ cover: 0.3 });
+    expect(deep.loads.at(-1)).toBeGreaterThan(thin.loads.at(-1));
+    expect(deep.loads.at(-1)).toBeGreaterThan(0.1);
+    deep.unit.quad.forwardSpeed = 0;
+    deep.host.update(0.05, null, nothing);
+    expect(deep.unit.quad.pto.load).toBe(0);
+  });
+
+  it('packs snow on the face as it pushes, and it slides off once the blade is wound up', () => {
+    const { host, blade, unit } = plough({ cover: 0.9, seconds: 8 });
+    expect(blade.pack).toBeGreaterThan(0.4);
+    unit.quad.forwardSpeed = 0;
+    host.update(0.05, unit, pressT); // T: wind it up
+    for (let t = 0; t < 4; t += 0.05) host.update(0.05, unit, nothing);
+    expect(blade.lift).toBe(1);
+    expect(blade.pack).toBe(0);
+  });
+
+  it('clears a strip behind the blade for the console', () => {
+    const s = standIn();
+    const grid = new SnowClear({ bounds: { minX: -50, maxX: 50, minZ: -50, maxZ: 50 } });
+    Object.assign(s.game, { snowClear: grid, weather: { cover: 0.8 } });
+    Object.assign(s.unit.quad, { yaw: 0, position: { x: 0.5, y: 0, z: 0 } });
+    s.host.ploughBehind(s.unit, 10);
+    expect(grid.coverAt(0.5, -4, 0.8)).toBeLessThan(0.25);
+    expect(grid.coverAt(0.5, 4, 0.8)).toBe(0.8); // not ahead of it
   });
 });

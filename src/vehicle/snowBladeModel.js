@@ -13,6 +13,10 @@ const FRAME = new THREE.MeshStandardMaterial({ color: 0x1f2123, roughness: 0.5, 
 const STEEL = new THREE.MeshStandardMaterial({ color: 0x8b8f92, roughness: 0.4, metalness: 0.7 }); // the pin and the bolts
 const RUBBER = new THREE.MeshStandardMaterial({ color: 0x0c0c0c, roughness: 0.92, metalness: 0 });
 const STRAP = new THREE.MeshStandardMaterial({ color: 0x8a6a22, roughness: 0.88, metalness: 0 });
+const PACKED = new THREE.MeshStandardMaterial({ color: 0xe4e9ef, roughness: 0.95, metalness: 0 }); // snow packed on the face (#1344)
+
+/** How full the face must be packed (SnowBlade.pack) to show each step of packed snow: the lowest third, half, the whole face. */
+export const PACK_STEPS = [0.12, 0.45, 0.8];
 
 /** Where it hangs on the RB300, in the body's frame. The pivot is the mount plate's hinge; the pin is the angle pin at the frame's nose. */
 export const SNOW_BLADE_RIG = {
@@ -68,6 +72,28 @@ function curvedPlate(width, back, from = ARC.from, to = ARC.to, steps = 14) {
   return new THREE.ExtrudeGeometry(shape, { depth: width, bevelEnabled: false, curveSegments: 1 }).rotateY(-Math.PI / 2).translate(width / 2, 0, 0);
 }
 
+/**
+ * Snow packed into the face's curve from its foot up to `to` degrees: thickest at the foot, where a real blade fills first, and thinning to a
+ * skin at the top, with a lumpy front so it reads as snow rather than a second plate. Held 2 mm off the steel.
+ */
+function packedSnow(width, to, steps = 10) {
+  const shape = new THREE.Shape();
+  const back = [];
+  const front = [];
+  for (let i = 0; i <= steps; i++) {
+    const k = i / steps;
+    const deg = ARC.from + (to - ARC.from) * k;
+    back.push(arcPoint(deg, ARC.r - 0.002));
+    const lump = 0.012 * Math.sin(k * 17.3 + to) * (1 - k);
+    front.push(arcPoint(deg, ARC.r - 0.002 - (0.09 * (1 - k) + 0.012 + lump)));
+  }
+  shape.moveTo(back[0][0], back[0][1]);
+  for (const q of back.slice(1)) shape.lineTo(q[0], q[1]);
+  for (const q of front.reverse()) shape.lineTo(q[0], q[1]);
+  shape.closePath();
+  return new THREE.ExtrudeGeometry(shape, { depth: width, bevelEnabled: false, curveSegments: 1 }).rotateY(-Math.PI / 2).translate(width / 2, 0, 0);
+}
+
 /** The moldboard and what is fixed to it: its ribs and back bar, the wear edge and its bolts, a skid at each end, the pin's quadrant. */
 function buildHead(R) {
   const head = new THREE.Group();
@@ -84,6 +110,13 @@ function buildHead(R) {
     return m;
   };
   add(curvedPlate(R.width, THICK), PAINT, 'snowBladeFace');
+  // Snow packed on the face as it pushes (#1344): three depths, the one for how packed it is shown (setSnowBlade), none on a clean blade.
+  const tops = [ARC.from + 30, ARC.from + 58, ARC.to - 4];
+  head.userData.pack = tops.map((to, i) => {
+    const m = add(packedSnow(R.width - 0.03, to), PACKED, `snowBladePack${i + 1}`);
+    m.visible = false;
+    return m;
+  });
   // A lip along the top, turned forward, and an end plate at each end so the edges have a section to wear through.
   const [topZ, topY] = arcPoint(ARC.to);
   add(bx(R.width, 0.012, 0.04, 0, topY + 0.004, topZ + 0.012), PAINT, 'snowBladeLip');
@@ -231,6 +264,13 @@ export function setSnowBlade(model, blade, t = 0, speed = 0) {
   if (!b) return;
   if (b.group.visible !== blade.fitted) b.group.visible = blade.fitted;
   if (blade.fitted) poseSnowBlade(model, blade.footHeight, blade.yaw(t, speed));
+  // The packed snow's step for how full the face is: the highest one it has reached shows, the others hide.
+  const steps = b.head.userData.pack;
+  if (steps) {
+    let show = -1;
+    for (let i = 0; i < PACK_STEPS.length; i++) if (blade.fitted && (blade.pack ?? 0) >= PACK_STEPS[i]) show = i;
+    for (let i = 0; i < steps.length; i++) if (steps[i].visible !== (i === show)) steps[i].visible = i === show;
+  }
 }
 
 /** The blade's world position (for the E on foot at it), or null without one. */

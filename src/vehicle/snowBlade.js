@@ -1,7 +1,7 @@
 // A snow blade: fitted at the barn bench (the `snowBlade` job in workshop/benchJobs.js) to the RB300 only, on a push frame under the quad
 // with its lift strap up to the front winch. From the seat T winds it up or lets it down (snowBladeHost.js); on foot the angle pin sets it
 // straight, or angled to throw the snow left or right. A badly fitted one has a sloppy pin, so the blade rattles on it at speed.
-// Pure logic, no Three.js; the model is snowBladeModel.js. Clearing the snow itself is #1344.
+// Pure logic, no Three.js; the model is snowBladeModel.js. The snow it clears is world/snowClear.js (#1344).
 
 export const DEFAULT_SNOW_BLADE_PARAMS = {
   liftSeconds: 1.8, // seconds the winch takes to wind it all the way up, or let it all the way down
@@ -18,6 +18,10 @@ export const SNOW_BLADE_PARAM_RANGES = {
 };
 
 export const SNOW_BLADE_PARAMS = { ...DEFAULT_SNOW_BLADE_PARAMS }; // shared by every blade, registered once
+
+/** Metres from the quad's middle forward to the blade's foot, and its width end to end (snowBladeModel.js's rig): where it scrapes. */
+export const BLADE_REACH = 1.6;
+export const BLADE_WIDTH = 1.3;
 
 /** The angles in the order the pin steps through them: straight, then thrown to the left, then to the right. */
 export const BLADE_ANGLES = [0, 1, -1];
@@ -38,6 +42,7 @@ export class SnowBlade {
     this.lift = 1; // where it is: 0 on the ground, 1 right up
     this.angle = 0; // 1 thrown to the left, 0 straight, -1 to the right
     this.sloppy = false; // the pin's nut not done up right at the bench
+    this.pack = 0; // snow packed on its face while it pushes, 0 clean to 1 full (snowClear.js packAfter; not kept)
   }
 
   fit(sloppy = false) {
@@ -55,6 +60,7 @@ export class SnowBlade {
     this.lowered = false;
     this.lift = 1;
     this.sloppy = false;
+    this.pack = 0;
   }
 
   /** T from the seat: wind it up if it is going down, let it down if it is going up. False with none fitted. */

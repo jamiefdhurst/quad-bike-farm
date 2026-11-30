@@ -196,6 +196,29 @@ describe('the snow blade on the RB300 model', () => {
     expect(group.visible).toBe(true);
   });
 
+  it('shows the snow packed on its face by how full it is, the deeper step as it packs, and none once it is shed (#1344)', () => {
+    const b = new SnowBlade(true);
+    b.fit();
+    const shown = () => ['snowBladePack1', 'snowBladePack2', 'snowBladePack3'].filter((n) => model.getObjectByName(n).visible);
+    setSnowBlade(model, b);
+    expect(shown()).toEqual([]);
+    b.pack = 0.3;
+    setSnowBlade(model, b);
+    expect(shown()).toEqual(['snowBladePack1']);
+    b.pack = 1;
+    setSnowBlade(model, b);
+    expect(shown()).toEqual(['snowBladePack3']);
+    pose(model, 0, 0);
+    const snow = boxOf('snowBladePack3');
+    const face = boxOf('snowBladeFace');
+    expect(snow.max.x - snow.min.x).toBeGreaterThan(1.2); // across the face
+    expect(snow.min.y).toBeGreaterThan(face.min.y - 0.01); // in its curve, not under it
+    expect(snow.max.z).toBeGreaterThan(face.max.z - 0.3);
+    b.pack = 0;
+    setSnowBlade(model, b);
+    expect(shown()).toEqual([]);
+  });
+
   it('is about 1.3 m wide, with a wear edge, skids, an angle pin and the strap', () => {
     pose(model, 0, 0);
     const face = boxOf('snowBladeFace').getSize(new THREE.Vector3());
