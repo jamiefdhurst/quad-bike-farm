@@ -1422,6 +1422,13 @@ export const FAQ_SECTIONS = [
         tip: 'The shed catalogue lies on the workbench. Compressor £120, parts washer £200, pit £450; they turn up the next morning.',
       },
       {
+        q: 'How do I open and close the inspection pit?',
+        a: `You don't, for now. Once you have bought it, the pit is dug into the big bay's floor for good, with its roll-up cover wound back over one end, and
+          nothing opens or shuts it. Its two caged lamps come on with the barn's bulbs when the generator is running and go dark when it stops. You cross it at floor
+          level and can't climb down the steps yet: stepping in, and winding the cover over, come with the pit becoming a real hole in the floor.`,
+        tip: 'The pit stays open once bought; its lamps light with the generator.',
+      },
+      {
         q: 'What does each piece of the shed kit mend?',
         a: `The compressor sets tyre pressures, seals a leaking bead, changes a dud valve core and evens up tyres that the cold has shrunk or that are lopsided. The parts washer cleans a carb gummed with varnish
           (more than the ordinary carb job reaches), flushes a clogged fuel tap and its gauze, washes and oils a gritty chain and scrubs caked brakes. The pit lets you patch a holed silencer, renew a weeping sump gasket
