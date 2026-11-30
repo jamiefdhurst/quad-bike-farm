@@ -16,6 +16,24 @@ export function yardHeard(layout, x, z, indoor = 0, fade = YARD_FADE) {
   return near * (1 - Math.min(1, Math.max(0, indoor)));
 }
 
+/** Metres from the tap at the barn wall's gear over which its drip fades out: heard as you pass it, not across the yard. */
+export const TAP_REACH = 10;
+
+/** Where the dripping tap is: at the barn wall's gear, half a metre out of the wall and `y` m above the ground (the bucket's water), or null with no yard kit. */
+export function tapAt(layout) {
+  const w = layout.farmstead?.yard?.wall;
+  if (!w) return null;
+  return { x: w.x + Math.sin(w.yaw) * 0.5, y: 0.4, z: w.z + Math.cos(w.yaw) * 0.5 };
+}
+
+/** 0..1: how loud the tap's drip is for a listener at (x, z), falling off over `TAP_REACH` m, silent inside the barn. */
+export function tapHeard(layout, x, z, indoor = 0, reach = TAP_REACH) {
+  const at = tapAt(layout);
+  if (!at) return 0;
+  const near = Math.max(0, 1 - Math.hypot(x - at.x, z - at.z) / reach);
+  return near * near * (1 - Math.min(1, Math.max(0, indoor)));
+}
+
 /**
  * What to play for `level` (`yardHeard`), the wind (0..1) and the rain (0..1): `tin` the rattle's share (it rises with the wind and a little with rain on it) and
  * `dripEvery` the seconds between drips (a tap that drips every few seconds, faster once the gutter is running), Infinity when the yard is out of earshot.

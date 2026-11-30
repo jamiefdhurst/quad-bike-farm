@@ -363,9 +363,9 @@ export class AudioHub {
   }
 
   /** How hard it's raining, 0..1, and how far indoors you are (0..1): under the barn's tin roof it drums (see `rainHeard`). `yard` is the yard's share (`yardHeard`), with the weather's windiness (`weather.wind`, not the gusts). */
-  setRain(level, indoor = 0, barnParams, yard = 0, windiness = 0, moor = null) {
+  setRain(level, indoor = 0, barnParams, yard = 0, windiness = 0, moor = null, tap = null) {
     if (!this.ready) return;
-    this.setYard(yard, Math.min(1, windiness / 1.5), level);
+    this.setYard(yard, Math.min(1, windiness / 1.5), level, tap);
     this.setMoor(moor, Math.min(1, windiness / 1.5));
     const t = this.ctx.currentTime;
     const heard = barnParams ? rainHeard(level, indoor, barnParams) : { level, tin: 0 };
@@ -410,23 +410,40 @@ export class AudioHub {
     this.villageAudio.update(heard, this.params.villageVolume, compressorOn);
   }
 
-  /** The yard's bed: `level` (world/yardBed.js `yardHeard`), the wind and the rain 0..1. The loose tin rattles with the wind; a tap drips every so often. */
-  setYard(level, wind, rain) {
+  /**
+   * The yard's bed: `level` (world/yardBed.js `yardHeard`), the wind and the rain 0..1. The loose tin rattles with the wind. `tap` (`world.tapHeard`) is the tap
+   * at the barn wall: it drips into the bucket every so often, played from the tap so you hear where it is, and only near it.
+   */
+  setYard(level, wind, rain, tap = null) {
     if (!this.ready) return;
     const t = this.ctx.currentTime;
     const bed = yardBed(level, wind, rain);
     this.yardGain.gain.setTargetAtTime(this.params.yardVolume * bed.tin, t, 0.6);
-    if (t < this.nextDrip || bed.dripEvery === Infinity) return;
-    this.nextDrip = t + bed.dripEvery * (0.6 + Math.random() * 0.8);
-    const osc = this.ctx.createOscillator();
-    const env = this.ctx.createGain();
-    osc.frequency.setValueAtTime(1500 + Math.random() * 700, t);
-    osc.frequency.exponentialRampToValueAtTime(700, t + 0.08);
-    env.gain.setValueAtTime(this.params.yardVolume * level * 0.9, t);
-    env.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
-    osc.connect(env).connect(this.master);
+    const drip = tap ? yardBed(tap.level, wind, rain).dripEvery : Infinity;
+    if (t < this.nextDrip || drip === Infinity) return;
+    this.nextDrip = t + drip * (0.6 + Math.random() * 0.8);
+    // A drop into water: a small bubble that rings up in pitch as it closes (not down, which reads as a bell), with a soft knock of the drop under it.
+    const ctx = this.ctx;
+    const osc = ctx.createOscillator();
+    const env = ctx.createGain();
+    const f = 900 + Math.random() * 400;
+    osc.frequency.setValueAtTime(f, t);
+    osc.frequency.exponentialRampToValueAtTime(f * 2.2, t + 0.035);
+    env.gain.setValueAtTime(0.0001, t);
+    env.gain.exponentialRampToValueAtTime(this.params.yardVolume * tap.level * 0.8, t + 0.006);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+    const panner = ctx.createPanner();
+    panner.panningModel = 'HRTF';
+    panner.distanceModel = 'linear';
+    panner.rolloffFactor = 0; // the level already has the distance in it
+    if (panner.positionX) {
+      panner.positionX.value = tap.at.x;
+      panner.positionY.value = tap.at.y;
+      panner.positionZ.value = tap.at.z;
+    } else panner.setPosition(tap.at.x, tap.at.y, tap.at.z);
+    osc.connect(env).connect(panner).connect(this.master);
     osc.start(t);
-    osc.stop(t + 0.14);
+    osc.stop(t + 0.08);
   }
 
   setPouring(active, dt) {

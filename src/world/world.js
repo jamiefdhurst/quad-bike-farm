@@ -1,6 +1,6 @@
 import { timed } from '../core/loadSteps.js';
 import { createRiver, describeRiverZone } from './river.js';
-import { yardHeard } from './yardBed.js';
+import { yardHeard, tapAt, tapHeard } from './yardBed.js';
 import { moorHeard, moorBirds } from './moorBed.js';
 import { createMoorSense } from './moorSense.js';
 import { createCattleGrid, createLaneGrid, gridNear } from './cattleGrid.js';
@@ -435,6 +435,12 @@ export class World {
   /** 0..1 how much of the yard's sound bed to play at (x, z): see `yardHeard`. */
   yardHeard(x, z, indoor = 0) {
     return yardHeard(this.layout, x, z, indoor);
+  }
+
+  /** The dripping tap at the barn wall (`tapAt`) and how loud it is at (x, z) (`tapHeard`), or null with no yard kit. */
+  tapHeard(x, z, indoor = 0) {
+    const at = tapAt(this.layout);
+    return at ? { at: { ...at, y: this.groundHeightAt(at.x, at.z) + at.y }, level: tapHeard(this.layout, x, z, indoor) } : null;
   }
 
   /** The puddles freeze and thaw with the day's temperature; they start as a night at that temperature would leave them. */
