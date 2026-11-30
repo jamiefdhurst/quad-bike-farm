@@ -297,20 +297,21 @@ export function buildYardFurniture({ scene, layout, heights, fixedBox, random, d
   for (const [material, geos] of gear.entries()) {
     for (const geo of geos) b.add(material, geo.rotateY(k.wall.yaw).translate(k.wall.x, gearY, k.wall.z));
   }
-  // A stack of pallets, each as it was dropped.
+  // A stack of pallets, each as it was dropped: a Euro pallet's five deck boards on three cross boards, on nine blocks, on three bottom boards.
   {
     const { x, z, yaw } = k.pallets;
     const y0 = restingHeight(ground, x, z, 0.65, 0.5);
     for (let n = 0; n < 5; n++) {
-      const dy = y0 + n * 0.145;
+      const dy = y0 + n * 0.166;
       const jy = yaw + (n % 2 ? 0.07 : -0.05) * (n + 1) * 0.3;
       const jx = x + ((n % 3) - 1) * 0.04;
       const m = (geo, ox, oy, oz) => b.add(oldTimber, put(geo, jx + ox * Math.cos(jy) + oz * Math.sin(jy), dy + oy, z - ox * Math.sin(jy) + oz * Math.cos(jy), jy));
-      for (let i = 0; i < 5; i++) m(worldBox(1.2, 0.022, 0.1, 0.6), 0, 0.133, -0.35 + i * 0.175);
+      for (let i = 0; i < 5; i++) m(worldBox(1.2, 0.022, 0.1, 0.6), 0, 0.155, -0.35 + i * 0.175);
+      for (let j = 0; j < 3; j++) m(worldBox(0.1, 0.022, 0.8, 0.6), -0.5 + j * 0.5, 0.133, 0); // the cross boards that tie each row of blocks to the deck
       for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) m(worldBox(0.1, 0.09, 0.1, 0.5), -0.5 + j * 0.5, 0.077, -0.35 + i * 0.35);
       for (let i = 0; i < 3; i++) m(worldBox(1.2, 0.022, 0.1, 0.6), 0, 0.011, -0.35 + i * 0.35);
     }
-    fixedBox(x, y0 + 0.36, z, 0.62, 0.36, 0.45, yaw);
+    fixedBox(x, y0 + 0.415, z, 0.62, 0.415, 0.45, yaw);
   }
   // A pile of old tyres: three lying flat, two on those, one on top, and one stood against the pile. Each ring sits on the ground under it, or on the rings it rests on.
   {
