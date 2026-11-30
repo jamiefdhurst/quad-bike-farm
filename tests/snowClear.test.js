@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { SnowClear, DEFAULT_SNOW_CLEAR_PARAMS as P, pushLoad, packAfter, RIDGE_MAX } from '../src/world/snowClear.js';
+import { World } from '../src/world/world.js';
+import { DEFAULT_SURFACE_PARAMS } from '../src/world/surfaces.js';
 
 // Snow the blade clears (#1344): the strip under the blade, the ridge it throws up, and fresh snow filling it back in.
 
@@ -151,6 +153,20 @@ describe('fresh snow and the melt', () => {
     g.update(1, 0, 0);
     expect(g.touched.size).toBe(0);
     expect(g.coverAt(0.5, 0, 0.5)).toBe(0.5); // fresh snow on another day lies even
+  });
+});
+
+describe('the grip under each wheel', () => {
+  it('grips better on the cleared strip than in the snow beside it, and worse on the ridge', () => {
+    const g = make();
+    push(g, { yaw: 0.4 });
+    const fields = { tarmacAt: () => 0, stubbleAt: () => 0, stoneAt: () => 0, woods: [] };
+    const world = { surfaceParams: { ...DEFAULT_SURFACE_PARAMS }, fields, wet: 0, weather: { cover: 0.8 }, snowCoverAt: (x, z) => g.coverAt(x, z, 0.8) };
+    const feel = (x) => World.prototype.surfaceFeelAt.call(world, x, 0).grip;
+    expect(feel(0.5)).toBeGreaterThan(feel(-4.5)); // the strip against the untouched snow
+    expect(feel(1.5)).toBeLessThan(feel(-4.5)); // the ridge, deeper than the field
+    delete world.snowCoverAt; // no grid: the day's cover everywhere, as before
+    expect(feel(0.5)).toBe(feel(-4.5));
   });
 });
 
