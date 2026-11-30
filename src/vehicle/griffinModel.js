@@ -1026,7 +1026,7 @@ export function buildGriffinModel({ bodyColor = 0xb8322e, reg = null } = {}) {
   quad.userData.tailHalos = [];
   mergeStatic(root);
   quad.userData.cleanMaterials = [trim.bucket, trim.bolster, trim.seat, trim.band, trim.floor, trim.dash, trim.card, trim.lining, trim.trim];
-  quad.userData.cabin = { min: [-c.width / 2, c.sill, c.hatchBottom[0]], max: [c.width / 2, c.screenTop[1] + 0.1, c.screenBase[0]] };
+  quad.userData.cabin = { min: [-c.width / 2, c.sill + c.lift, c.hatchBottom[0]], max: [c.width / 2, c.screenTop[1] + c.lift + 0.05, c.screenBase[0]] }; // as the body stands on its wheels
   const casts = new Set([paint, faded, PAL.rubber, PAL.black, PAL.plastic, PAL.primer, PAL.under, PAL.chrome]);
   quad.traverse((o) => {
     if (!o.isMesh || o.material === PAL.glass) return;

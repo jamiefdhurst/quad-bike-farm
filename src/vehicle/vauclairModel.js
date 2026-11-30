@@ -925,7 +925,7 @@ export function build309Model({ bodyColor = 0x8f9396, reg = null } = {}) {
   quad.userData.tailHalos = [];
   mergeStatic(root);
   quad.userData.cleanMaterials = [trim.vinyl, trim.cloth, trim.floor, trim.dash, trim.card, trim.lining, trim.trim, trim.mat, PAL.strap, ...Object.values(IN)];
-  quad.userData.cabin = { min: [-c.width / 2, c.sill, c.hatchBottom[0]], max: [c.width / 2, c.screenTop[1] + 0.1, c.screenBase[0]] };
+  quad.userData.cabin = { min: [-c.width / 2, c.sill + c.lift, c.hatchBottom[0]], max: [c.width / 2, c.screenTop[1] + c.lift + 0.05, c.screenBase[0]] }; // as the body stands on its wheels
   const casts = new Set([paint, PAL.rubber, PAL.black, PAL.under, PAL.chrome, PAL.bumper]);
   quad.traverse((o) => {
     if (!o.isMesh || o.material === PAL.glass) return;

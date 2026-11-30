@@ -3131,8 +3131,8 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'Will a car get over the ruts on the farm road?',
-        a: `Yes, if you take them steadily. The cars stand as ordinary hatchbacks do, with daylight under their sills: the Finch and the Griffin about 13 cm clear
-          of the road at their lowest (the mudflaps and the exhaust), your Vauclair a little more. That clears the farm road's ruts and the ford's edges, but not
+        a: `Yes, if you take them steadily. The cars stand as ordinary hatchbacks do, with daylight under their sills: the Finch about 13 cm clear of the road at
+          its lowest (its mudflaps), the Griffin and your Vauclair a little more. That clears the farm road's ruts and the ford's edges, but not
           a deep rut in a field, a bank or a log, which they will ground on and stick.`,
         tip: 'The cars clear the farm road\'s ruts, not a field\'s: they ground on banks and deep ruts.',
       },

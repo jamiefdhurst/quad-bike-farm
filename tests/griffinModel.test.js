@@ -3,7 +3,9 @@ import * as THREE from 'three';
 import { buildGriffinModel, poseGriffinHatch } from '../src/vehicle/griffinModel.js';
 import { poseTorDoors } from '../src/vehicle/torModel.js';
 import { poseCarControls } from '../src/vehicle/carModel.js';
-import { GRIFFIN_BODY, GRIFFIN_DOOR, GRIFFIN_HATCH } from '../src/vehicle/griffinBody.js';
+import { GRIFFIN_BODY, GRIFFIN_RIDE_LIFT, GRIFFIN_DOOR, GRIFFIN_HATCH } from '../src/vehicle/griffinBody.js';
+
+const LIFT = GRIFFIN_RIDE_LIFT; // the body stands this far up on its wheels: world y is the numbers' y plus this
 import { carLayout } from '../src/vehicle/carModel.js';
 import { MAKERS } from '../src/vehicle/detail/decals.js';
 import { RADIO_STYLES } from '../src/vehicle/detail/radios.js';
@@ -123,13 +125,13 @@ describe('the Griffin at its real size', () => {
     const holes = [];
     for (const s of [1, -1]) {
       for (let z = -1.6783; z <= 1.85; z += 0.0497) {
-        for (let y = 0.4913; y <= 1.3; y += 0.0497) {
-          const front = 0.8 - (y - 0.95); // the A pillar's line (world y: the body stands 5 cm on its wheels)
+        for (let y = 0.4413 + LIFT; y <= 1.25 + LIFT; y += 0.0497) {
+          const front = 0.8 - (y - 0.9 - LIFT); // the A pillar's line (world y: the body stands LIFT on its wheels)
           const cabin = z < front - 0.08 && z > -1.3;
-          if (y > upperLine(z) + 0.05 - 0.03 && !cabin) continue; // over the bonnet and the tail: open air above the line
-          if (y < 0.7 && Math.abs(Math.abs(z) - 1.22) < 0.4) continue; // an arch
+          if (y > upperLine(z) + LIFT - 0.03 && !cabin) continue; // over the bonnet and the tail: open air above the line
+          if (y < 0.65 + LIFT && Math.abs(Math.abs(z) - 1.22) < 0.4) continue; // an arch
           const h = firstHit([s * 3, y, z], [-s, 0, 0]);
-          const lean = 0.755 - Math.max(0, y - GRIFFIN_BODY.screenBase[1] - 0.05) * GRIFFIN_BODY.tumble - 0.06; // the glass leans in towards the roof
+          const lean = 0.755 - Math.max(0, y - GRIFFIN_BODY.screenBase[1] - LIFT) * GRIFFIN_BODY.tumble - 0.06; // the glass leans in towards the roof
           if (!h || Math.abs(h.point.x) < lean) holes.push(`side ${s} z ${z.toFixed(2)} y ${y.toFixed(2)}`);
         }
       }
@@ -141,14 +143,14 @@ describe('the Griffin at its real size', () => {
     const gaps = [];
     for (const s of [1, -1]) {
       for (let z = -1.52; z <= 0.7; z += 0.0311) {
-        for (let y = 0.98; y <= 1.335; y += 0.0113) {
+        for (let y = 0.93 + LIFT; y <= 1.285 + LIFT; y += 0.0113) {
           const [zs, ys] = GRIFFIN_BODY.screenBase;
           const [zt, yt] = GRIFFIN_BODY.screenTop;
-          if (z > zs + ((zt - zs) * (y - 0.05 - ys)) / (yt - ys) - 0.02) continue; // in front of the A pillar's line (and its radius): over the bonnet
-          if (z < -1.5 || (z < -1.2 && y > 1.28)) continue; // behind the hatch's edge, and the roof's rear corner
+          if (z > zs + ((zt - zs) * (y - LIFT - ys)) / (yt - ys) - 0.02) continue; // in front of the A pillar's line (and its radius): over the bonnet
+          if (z < -1.5 || (z < -1.2 && y > 1.23 + LIFT)) continue; // behind the hatch's edge, and the roof's rear corner
           const [zr, yr] = GRIFFIN_BODY.roofRear;
           const [zh, yh] = GRIFFIN_BODY.hatchBottom;
-          if (z < zr && y > 0.05 + yr + (yh - yr) * ((z - zr) / (zh - zr)) + 0.01) continue; // behind the hatch's edge line: open air
+          if (z < zr && y > LIFT + yr + (yh - yr) * ((z - zr) / (zh - zr)) + 0.01) continue; // behind the hatch's edge line: open air
           for (const [dy, dz] of [[0, 0], [-0.9, 0], [0.5, 0], [0, 0.9], [0, -0.9], [-0.6, 0.6]]) {
             if (dz !== 0 && z > -0.55) continue; // the angled rays are for the rear quarter windows (the door's front edge is the A pillar's: a different corner) // square on, from above, from below, from the back and from the front: a gap shows from some angle
             const h = firstHit([s * 3, y - dy * 2.3, z - dz * 2.3], [-s * 2.3, dy * 2.3, dz * 2.3]);
@@ -163,12 +165,12 @@ describe('the Griffin at its real size', () => {
   it('has no holes in its back or its front (round the hatch, the lamps, the bumper, the grille)', () => {
     const holes = [];
     for (let x = -0.7517; x <= 0.75; x += 0.0497) {
-      for (let y = 0.5813; y <= 1.2; y += 0.0497) { // (from the bumper's top: below it is the open under-body, as on the car)
-        const lowOrNarrow = y < 0.95 || Math.abs(x) < 0.55;
+      for (let y = 0.5313 + LIFT; y <= 1.15 + LIFT; y += 0.0497) { // (from the bumper's top: below it is the open under-body, as on the car)
+        const lowOrNarrow = y < 0.9 + LIFT || Math.abs(x) < 0.55;
         if (!lowOrNarrow) continue; // above the bonnet and the deck, outside the glass: open air
         const h = firstHit([x, y, -4], [0, 0, 1]);
         if (!h || h.point.z > -1.0) holes.push(`back x ${x.toFixed(2)} y ${y.toFixed(2)}`);
-        if (y > 0.7) continue; // the front: only the nose, not the bonnet's slope up to the screen
+        if (y > 0.65 + LIFT) continue; // the front: only the nose, not the bonnet's slope up to the screen
         const f = firstHit([x, y, 4], [0, 0, -1]);
         if (!f || f.point.z < GRIFFIN_BODY.nose - 0.3) holes.push(`front x ${x.toFixed(2)} y ${y.toFixed(2)}`);
       }
