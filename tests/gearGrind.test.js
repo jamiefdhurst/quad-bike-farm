@@ -22,7 +22,7 @@ describe('the gear grind', () => {
   });
 
   it('does not clip', () => {
-    expect(Math.max(...take().map(Math.abs))).toBeLessThan(1.5);
+    expect(Math.max(...take().map(Math.abs))).toBeLessThan(1.1); // about 1.02 at worst, before grindVolume scales it
   });
 
   it('has its own volume to tune', () => {

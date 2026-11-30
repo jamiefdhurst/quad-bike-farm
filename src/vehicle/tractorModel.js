@@ -56,9 +56,9 @@ export const MUDGUARD = { x: MF_WHEELS.rearX, top: REAR_R + MF_GUARD.r, z: MF_WH
 export const TRACTOR_PROXY = { w: 2.0, h: 2.0, d: 3.2 };
 
 // Which way each gear's lever leans, as a gate: [forward/back, left/right] in radians (reverse back-right, 1 and 2 left, 3 right).
+const GATE = { '-1': [0.3, -0.22], 0: [0, 0], 1: [-0.3, 0.22], 2: [0.3, 0.22], 3: [-0.3, -0.22] };
 // How far the range lever leans forward (high) or back (low), radians.
 const RANGE_LEAN = 0.3;
-const GATE = { '-1': [0.3, -0.22], 0: [0, 0], 1: [-0.3, 0.22], 2: [0.3, 0.22], 3: [-0.3, -0.22] };
 
 const MAT = {
   rubber: new THREE.MeshStandardMaterial({ color: 0x1a1917, roughness: 0.95 }),

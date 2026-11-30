@@ -82,7 +82,7 @@ export const RADIAL_ITEMS = [
   { label: 'Left indicator', key: 'Comma', where: 'ride' },
   { label: 'Right indicator', key: 'Period', where: 'ride' },
   { label: 'Hazards', key: 'Equal', where: 'ride' },
-  { label: '4WD', key: 'KeyG', where: 'ride' },
+  { label: '4WD, low range', key: 'KeyG', where: 'ride' },
   { label: 'Diff lock', key: 'KeyU', where: 'ride' },
   { label: 'Neutral', key: 'Digit0', where: 'ride' },
   { label: 'Radio', key: 'KeyI', where: 'ride', note: 'Moorlands and cars' },
