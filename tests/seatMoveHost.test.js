@@ -130,6 +130,24 @@ describe('moving seats from the wheel', () => {
   });
 });
 
+describe('a girl sat in it with you', () => {
+  it('still counts you in it once you have moved off the wheel, so she stays put', () => {
+    const { host, game, quad, lookAt } = setup();
+    const unit = game.riddenUnit;
+    game.boardUnit = unit;
+    expect(host.youreIn(unit)).toBe(true);
+    lookAt(0.4, 0.7, 0);
+    host.tryMove();
+    game.riddenUnit = null; // the game's getter: no longer at the wheel
+    expect(host.youreIn(unit)).toBe(true);
+    quad.driver = { controls: {} };
+    expect(host.youreIn(unit)).toBe(false);
+    game.boardUnit = null;
+    quad.driver = null;
+    expect(host.youreIn(unit)).toBe(false);
+  });
+});
+
 describe('moving seats from a passenger seat', () => {
   const inPassengerSeat = () => {
     const s = setup();

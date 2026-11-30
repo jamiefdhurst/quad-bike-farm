@@ -43,6 +43,15 @@ export class SeatMoveHost {
     return pl.seat === 'pillion' ? pl.benchSeat : 'driver';
   }
 
+  /**
+   * Whether you're in this vehicle for the girls sat in it (npc/utvRide.js `riding`): at the wheel, or in another seat with nobody driving,
+   * as after moving over. Without it a girl beside you climbs out the moment you leave the wheel. With a girl driving it stays as it was.
+   */
+  youreIn(unit) {
+    const g = this.game;
+    return !!unit && (g.riddenUnit === unit || (g.boardUnit === unit && !unit.quad.driver));
+  }
+
   /** The free seat you're looking at from yours, or null. */
   target() {
     const pl = this.game.player;

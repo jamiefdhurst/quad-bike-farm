@@ -3493,7 +3493,7 @@ export class Game {
       dist: c.root.position.distanceTo(q.position),
     }));
     const parked = !riding && !q.rider && !q.driver && !q.passenger;
-    const ctx = { active: riding && q.engine.isRunning, riding, parked, playerSeat: this.player.isRiding && q.passenger ? this.player.benchSeat : null, speed: q.speed, slide: bed.sliding, girls };
+    const ctx = { active: riding && q.engine.isRunning, riding: this.seatMoveHost.youreIn(unit), parked, playerSeat: this.player.isRiding && q.passenger ? this.player.benchSeat : null, speed: q.speed, slide: bed.sliding, girls };
     for (const ev of this.utvRide.update(dt, ctx)) {
       const c = girlOf(ev.girl);
       if (ev.type === 'board') {
@@ -4047,7 +4047,7 @@ export class Game {
       dist: c.root.position.distanceTo(q.position),
     }));
     const parked = !riding && !q.rider && !q.driver && !q.passenger;
-    for (const ev of l.ride.update(dt, { active: riding && q.engine.isRunning, riding, parked, playerSeat: q.passenger ? this.player.benchSeat : null, speed: q.speed, slide: false, girls })) {
+    for (const ev of l.ride.update(dt, { active: riding && q.engine.isRunning, riding: this.seatMoveHost.youreIn(l.unit), parked, playerSeat: q.passenger ? this.player.benchSeat : null, speed: q.speed, slide: false, girls })) {
       const c = girlOf(ev.girl);
       if (ev.type === 'board') {
         const slot = mount.slots[ev.seat];
