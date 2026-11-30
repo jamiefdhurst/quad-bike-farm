@@ -4646,7 +4646,7 @@ export class Game {
     for (const c of this.companions) {
       const own = c.homeQuad ?? c.quad;
       const unit = own && this.units.find((u) => u.quad === own);
-      if (unit && unit !== mine && QUAD_SPECS.some((s) => s.id === unit.id)) out.push({ id: c.character.id, name: c.character.name, label: `the ${unit.label}`, quad: this.showCondition(unit) });
+      if (unit && unit !== mine && QUAD_SPECS.some((s) => s.id === unit.model)) out.push({ id: c.character.id, name: c.character.name, label: `the ${unit.label}`, quad: this.showCondition(unit) });
     }
     return out;
   }

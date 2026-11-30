@@ -81,14 +81,15 @@ describe('unit ids', () => {
   // compared to a model's name by its id (which a second unit would fail).
   it('leaves nothing in src asking a unit its model by its id or its spec id', () => {
     const models = Object.keys(VEHICLE_NAMES).join('|');
-    const byId = new RegExp(`\\b(u|unit|ridden|board|driven|q\\.unit\\??)\\.id\\s*[!=]==\\s*'(${models})'`);
+    const byId = new RegExp(`\\b(u|x|unit|ridden|board|driven|q\\.unit\\??)\\.id\\s*[!=]==\\s*'(${models})'`);
+    const specVsId = /\bs\.id\s*[!=]==\s*(u|x|unit|ridden|board|driven)\.id\b/; // a spec's id against a unit's: the model is what a spec has
     const bySpec = /\b(u|unit|ridden|board|driven|quad\.unit\??|q\.unit\??|this\.washing)\??\.spec\??\.id\b/;
     const bad = [];
     const walk = (dir) => {
       for (const e of readdirSync(dir, { withFileTypes: true })) {
         const p = `${dir}/${e.name}`;
         if (e.isDirectory()) walk(p);
-        else if (p.endsWith('.js')) readFileSync(p, 'utf8').split('\n').forEach((l, i) => (byId.test(l) || bySpec.test(l)) && bad.push(`${p}:${i + 1}`));
+        else if (p.endsWith('.js')) readFileSync(p, 'utf8').split('\n').forEach((l, i) => (byId.test(l) || bySpec.test(l) || specVsId.test(l)) && bad.push(`${p}:${i + 1}`));
       }
     };
     walk(new URL('../src', import.meta.url).pathname);
