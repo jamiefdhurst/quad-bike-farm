@@ -93,10 +93,34 @@ const renameSpec = (list) => (Array.isArray(list) ? list.map((e) => (isObject(e)
  * A version 1 save as version 2: every place the save names a vehicle by id uses its model name now (#589): the fleet, the cork board's
  * bought, sold and ledger, each vehicle's condition, the pods, what each girl has worked out about each quad, the ticked "Ride the ..."
  * achievements, each record's quad, the rolling road's runs, the MOT's sheets and certificates, and the batteries. Nothing is dropped, so it
- * is never `breaking`. A save already at version 2 is returned as it is.
+ * is never `breaking`. A save already at version 2 is returned as it is, apart from a spares part under an old id (renameParts, #1166).
  */
 export function migrateSave(save) {
-  if (!save || save.version >= 2) return save;
+  if (!save) return save;
+  return renameParts(save.version >= 2 ? save : toVersion2(save));
+}
+
+/** What a spares part was called before its id lost a real make (#1166), for a save of any version written then. */
+export const OLD_PART_IDS = { tyreLandrover: 'tyreMoorland' };
+
+/**
+ * The spares shelf's counts, orders and parcel under today's part ids. Kept at version 2, as the rename needs no version of its own: an old
+ * id is only ever found in a save written before it. A save with none is returned as it is.
+ */
+function renameParts(save) {
+  const sp = save.spares;
+  if (!isObject(sp) || !['counts', 'ordered', 'waiting'].some((k) => isObject(sp[k]) && Object.keys(sp[k]).some((id) => id in OLD_PART_IDS))) return save;
+  const rename = (o) => {
+    if (!isObject(o)) return o;
+    const out = {};
+    for (const [id, n] of Object.entries(o)) if (!(id in OLD_PART_IDS)) out[id] = n;
+    for (const [old, now] of Object.entries(OLD_PART_IDS)) if (old in o && !(now in o)) out[now] = o[old]; // today's id wins if both are there
+    return out;
+  };
+  return { ...save, spares: { ...sp, counts: rename(sp.counts), ordered: rename(sp.ordered), waiting: rename(sp.waiting) } };
+}
+
+function toVersion2(save) {
   const out = { ...save, version: 2 };
   out.fleet = renameAll(save.fleet);
   if (isObject(save.market)) out.market = { ...save.market, bought: renameSpec(save.market.bought), sold: renameAll(save.market.sold), ledger: renameSpec(save.market.ledger) };
