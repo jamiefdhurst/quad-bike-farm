@@ -1788,6 +1788,7 @@ export class Game {
     const hayStacked = Math.max(0, this.farm.save?.hay?.stacked ?? 0);
     const jobIds = availableJobs(this.world.layout)
       .filter((id) => id !== 'feed') // not drawn from the pool: it is dealt on its own chance below, and goes on top of the day's two
+      .filter((id) => id !== 'clearSnow') // nor this: it goes on top on a morning under snow (farmJobsHost.setUpSnowJob)
       .filter((id) => id !== 'silage' || (!!this.bigs.unitOf('tractor') && !!this.siloRect && this.baleRig.yard.countIn(this.siloRect) < this.spikeParams.balesNeeded))
       .filter((id) => id !== 'logs' || (!!this.logStack && this.logStack.roomForJob())) // the log job needs the tractor and room on the stack
       .filter((id) => id !== 'spray' || sprayWanted(this.farm.save?.spray, this.farm.day)) // a sprayed field stays off the board for a few days
@@ -1797,6 +1798,7 @@ export class Game {
     if (this.jobBoard.has('logs')) this.logStack.startJob();
     if (feedWanted(createRandom((this.farmSeed ^ Math.imul(this.farm.day + 1, 0x85ebca6b)) >>> 0), this.jobBoardParams.feedChance)) this.jobBoard.add('feed', this.jobDefs.feed);
     this.farmJobs.setUpServiceJob();
+    this.farmJobs.setUpSnowJob();
     this.jobBoardView = new JobBoardView({ game: this, board: this.jobBoard, records: this.records, challenges: this.challenges });
     this.fieldWork.setUpHay();
     this.setUpMowing();
@@ -4709,7 +4711,7 @@ export class Game {
   briefingPlan() {
     const faults = Object.fromEntries(this.girlUnits.map((u) => [u.id, u.quad.faults]));
     const agendas = Object.fromEntries(this.companions.map((c) => [c.character.id, c.agenda.id]));
-    return planBriefing({ weather: this.weather, promise: this.weather.promise, trouble: worstTrouble(faults, FAULT_KINDS, this.briefingParams.briefingTroubleFrom), agendas, yesterday: yesterdayOf(this.farm.save) });
+    return planBriefing({ weather: this.weather, promise: this.weather.promise, trouble: worstTrouble(faults, FAULT_KINDS, this.briefingParams.briefingTroubleFrom), agendas, yesterday: yesterdayOf(this.farm.save), snowJob: this.jobBoard.has('clearSnow') });
   }
 
   /** Starts the briefing now, whatever the clock (the debug panel and the console). */
@@ -11621,6 +11623,7 @@ export class Game {
     this.guard.run('updateCat', () => this.updateCat(dt));
     this.guard.run('updateDog', () => this.updateDog(dt, ridden));
     this.guard.run('updateFarmAnimals', () => this.updateFarmAnimals(dt));
+    if (this.snowJob) this.guard.run('updateSnowJob', () => this.farmJobs.updateSnowJob(dt));
     this.guard.run('updateFence', () => this.updateFence(dt));
     this.guard.run('updateTraffic', () => this.trafficHost.update(dt));
     this.guard.run('updateNeighbour', () => this.neighbourHost.update(dt));

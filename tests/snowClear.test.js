@@ -234,3 +234,18 @@ describe('what pushing asks of the engine and the blade', () => {
     expect(thin).toBeLessThan(0.3); // a little snow never fills the face
   });
 });
+
+describe('the share of a set of cells cleared (#1346)', () => {
+  it('lists a circle\'s and a rectangle\'s cells and averages how far they are cleared', () => {
+    const g = make();
+    const rect = g.cellsInRect(0, 10, -3, 3);
+    expect(rect.length).toBe(60);
+    expect(g.shareOf(rect)).toBe(0); // no grid yet
+    g.clearCircle(0, 0, 3, 1);
+    const circle = g.cellsInCircle(0, 0, 3);
+    expect(g.shareOf(circle)).toBe(1);
+    expect(g.shareOf(rect)).toBeGreaterThan(0);
+    expect(g.shareOf(rect)).toBeLessThan(0.3);
+    expect(g.shareOf([])).toBe(0);
+  });
+});

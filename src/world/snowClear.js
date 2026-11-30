@@ -249,6 +249,33 @@ export class SnowClear {
     return n ? sum / n : 0;
   }
 
+  /** The cells within `radius` of (x, z), as indices, for `shareOf` (the snow job's yard). */
+  cellsInCircle(x, z, radius) {
+    const out = [];
+    this.forCircle(x, z, radius, (i) => out.push(i));
+    return out;
+  }
+
+  /** The cells whose middles lie in the rectangle, as indices, for `shareOf` (the snow job's drive). */
+  cellsInRect(minX, maxX, minZ, maxZ) {
+    const out = [];
+    const cell = this.cell;
+    const c0 = Math.max(0, Math.ceil((minX - this.minX) / cell - 0.5));
+    const c1 = Math.min(this.cols - 1, Math.floor((maxX - this.minX) / cell - 0.5));
+    const r0 = Math.max(0, Math.ceil((minZ - this.minZ) / cell - 0.5));
+    const r1 = Math.min(this.rows - 1, Math.floor((maxZ - this.minZ) / cell - 0.5));
+    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) out.push(r * this.cols + c);
+    return out;
+  }
+
+  /** How much of the ground under `cells` (indices) has been cleared, 0 to 1 (the mean of them). */
+  shareOf(cells) {
+    if (!this.data || !cells.length) return 0;
+    let sum = 0;
+    for (const i of cells) sum += this.cl[i];
+    return sum / cells.length;
+  }
+
   forCircle(x, z, radius, fn) {
     const cell = this.cell;
     const c0 = Math.max(0, Math.floor((x - radius - this.minX) / cell));

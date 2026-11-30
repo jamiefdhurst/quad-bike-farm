@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { MuckLoad, DEFAULT_MUCK_PARAMS, MUCK_PARAM_RANGES, distanceToHeap, JobBoard, availableJobs, pickJobs, FARM_JOBS } from '../src/world/farmJobs.js';
+import { SnowClear } from '../src/world/snowClear.js';
+import { SnowJob, snowJobWanted, snowJobCells, DEFAULT_JOB_BOARD_PARAMS, JOB_BOARD_PARAM_RANGES, MuckLoad, DEFAULT_MUCK_PARAMS, MUCK_PARAM_RANGES, distanceToHeap, JobBoard, availableJobs, pickJobs, FARM_JOBS } from '../src/world/farmJobs.js';
 
 const heap = { x: 0, z: 0, halfX: 3, halfZ: 2 };
 const ride = (m, seconds, s, dt = 0.1) => {
@@ -130,5 +131,36 @@ describe('the silage job', () => {
     const { availableJobs } = await import('../src/world/farmJobs.js');
     expect(availableJobs({ muckHeap: {}, dutchBarn: {} })).toContain('silage');
     expect(availableJobs({ muckHeap: {} })).not.toContain('silage');
+  });
+});
+
+describe('the snow job (#1346)', () => {
+  it('every job board tunable has a range', () => {
+    expect(Object.keys(JOB_BOARD_PARAM_RANGES).sort()).toEqual(Object.keys(DEFAULT_JOB_BOARD_PARAMS).sort());
+  });
+  it('is wanted only on a morning under snow over its line', () => {
+    expect(snowJobWanted(0)).toBe(false);
+    expect(snowJobWanted(0.2)).toBe(false);
+    expect(snowJobWanted(0.45)).toBe(true);
+    expect(snowJobWanted(0.2, { snowJobFrom: 0.1 })).toBe(true);
+  });
+  it('counts the yard and the drive once each where they meet', () => {
+    const grid = new SnowClear({ bounds: { minX: -20, maxX: 40, minZ: -20, maxZ: 20 } });
+    const cells = snowJobCells(grid, { x: 0, z: 0, radius: 5 }, { fromX: 30, toX: 0, z: 0, halfWidth: 3 });
+    expect(new Set(cells).size).toBe(cells.length);
+    expect(cells.length).toBeLessThan(grid.cellsInCircle(0, 0, 5).length + grid.cellsInRect(0, 30, -3, 3).length);
+  });
+  it('reads the grid at most once a second and says done once past its share', () => {
+    let reads = 0;
+    const grid = { shareOf: () => (reads++, reads > 2 ? 0.6 : 0.1) };
+    const job = new SnowJob({ grid, cells: [1], params: { snowJobShare: 0.5 } });
+    expect(job.update(0.016)).toBe(null); // the first read, not enough
+    expect(reads).toBe(1);
+    for (let i = 0; i < 30; i++) job.update(0.016);
+    expect(reads).toBe(1);
+    expect(job.update(1)).toBe(null);
+    expect(job.update(1)).toBe('done');
+    expect(job.update(1)).toBe(null);
+    expect(reads).toBe(3);
   });
 });
