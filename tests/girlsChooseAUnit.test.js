@@ -23,7 +23,7 @@ function unitFor(spec, n, x) {
   return unit;
 }
 
-const seats = () => ({ slots: { left: {}, mid: null }, freeSlot: () => ({}), update() {} });
+const seats = () => ({ slots: { left: {}, mid: null }, freeSlot: () => ({}), update() {}, model: { position: new THREE.Vector3() } });
 const ride = () => ({ ask: vi.fn(), dismiss: vi.fn(), p: { stopSpeed: 0.5 } });
 
 function girl(id, x = 0) {
@@ -116,6 +116,22 @@ describe('a cab of two the same', () => {
     expect(h.bigs.of(tors[0]).ride.dismiss).not.toHaveBeenCalled();
   });
 
+  it('puts the mudguard ride on the tractor she is up on, even while you ride the other', () => {
+    const { h, tractors, jess } = standIn();
+    const second = h.bigs.of(tractors[1]);
+    Object.assign(jess, { onHayRide: true, trailer: second.mount });
+    let seen = null;
+    Object.assign(h, { requests: { openFor: () => null }, mudguard: { update: (dt, ctx) => ((seen = ctx), []) } });
+    h.updateMudguard(0.1, tractors[0]);
+    expect(seen.girls[0].aboard).toBe(true);
+    expect(seen.riding).toBe(false); // you are on the other one
+  });
+
+  it('treats a second Tor as a go and a cab, for the work light and the debug panel', () => {
+    const { h, tors } = standIn();
+    expect(h.goKindOf(tors[1].quad)).toBe('tor');
+  });
+
   it('gives the wheel\'s Tractor slice for the one she is stood by', () => {
     const { h, tractors } = standIn();
     const jess = Object.assign(girl('jess', 95), { fsm: { is: (s) => s === 'idle' }, canDrive: () => true });
@@ -194,6 +210,17 @@ describe('saying which of two she means', () => {
     });
     return { v, said };
   }
+
+  it('follows a line about a quad with which one when the farm has two of its model, and not when it has one', () => {
+    const { v } = voice();
+    v.chatter = new Chatter({ ...AMY_WHICH_LINES, 'quadProud:bruin': { lines: ['The Bruin looks lovely.'] } }, { minGap: 0, chattiness: 1 });
+    v.names = { names: { bruin: 'Smurf', 'bruin-2': 'Bluebell' }, refer: () => ({ nick: null, slip: false }), mentioned() {} };
+    v.sayQuad('quadProud', 'bruin-2', { force: true });
+    expect(v.whichNext?.key).toBe('whichNew');
+    v.names.names = { bruin: 'Smurf', farm300: 'Postie' };
+    v.sayQuad('quadProud', 'bruin', { force: true });
+    expect(v.whichNext).toBeNull();
+  });
 
   it('says it as soon as the line naming the model ends, and not if she says something else first', () => {
     const { v, said } = voice();

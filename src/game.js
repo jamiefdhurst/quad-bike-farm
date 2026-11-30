@@ -2789,7 +2789,8 @@ export class Game {
 
   /** Which kind this unit is, or null. */
   goKindOf(quad) {
-    return GO_KINDS.find((k) => this.bigs.unitOf(k)?.quad === quad) ?? null;
+    const kind = this.bigs.of(quad)?.kind; // either of two (#1342)
+    return GO_KINDS.includes(kind) ? kind : null;
   }
 
   /** Nobody is in or on it or on their way to it, it's stopped, and (for the tractor) nothing is hitched; for the UTV the bed is down and empty. */
@@ -6710,7 +6711,7 @@ export class Game {
         this.workLight.arrived();
         q.lights?.set('low');
         c.voice.say('workLightThere', { chance: 0.9 });
-        if (this.workLight.job.passenger && kind && kind !== 'tractor') this.boardCab(c, kind, { passenger: true });
+        if (this.workLight.job.passenger && kind && kind !== 'tractor') this.boardCab(c, unit.id, { passenger: true });
         else if (this.workLight.job.passenger && q.hasPillion && c.canRidePillion(q)) c.requestMount(q, { seat: 'pillion' });
         else c.requestStandBeside(q);
       };
