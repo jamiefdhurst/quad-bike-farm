@@ -453,6 +453,7 @@ export function buildGameTree(g, host) {
     logsStacked: num(() => g.logStack?.count ?? 0, (v) => g.logStack && (g.logStack.count = Math.max(0, Math.min(g.splitterParams.capacity, Math.round(v))), g.stackView.set(g.logStack.count)), 0, 120, '', 'logs on the stack at the wood (kept from day to day)'),
     logsDone: flag(() => g.jobBoard.finished.has('logs'), (v) => v && g.farmJobs.debugFinishLogs(), 'the log job is done (ticks the board)'),
     spikeLift: num(() => g.baleRig.lift.lift, (v) => { g.baleRig.lift.lift = Math.max(0, Math.min(1, v)); }, 0, 1, '', 'the bale spike arms, 0 down to 1 up'),
+    snowJob: text(() => g.farmJobs.describeSnowJob(), 'clearing the snow off the yard and the drive (#1346): the share cleared, read from the grid, and whether the job is on (`job snow board` puts it up)'),
     service: text(() => (g.serviceJob ? `${g.serviceJob.name}: ${g.serviceJob.kinds.join(', ')} (${g.serviceJob.left.size} left)` : 'no service job on the board'), 'the service job on the barn board'),
     purse: num(() => g.market.purse, (v) => g.debugSetPurse(v), 0, 100000, '£', 'money in the tin, for second-hand buying'),
     tin: text(() => `£${g.market.purse} in the tin (${['a coin or two', 'change', 'stacks of coins', 'bundles of notes', 'notes over the rim'][tinLevel(g.market.purse)]}); ${g.market.ledger.length ? g.market.ledger.map(ledgerText).join('; ') : 'no deals yet'}`, 'what is in the money tin and the last few deals'),
