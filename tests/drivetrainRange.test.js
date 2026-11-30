@@ -1,4 +1,5 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll } from 'vitest';
+import { buildAllModels } from './helpers/vehicleModels.js';
 import { Drivetrain } from '../src/vehicle/drivetrain.js';
 import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.js';
 import { DriveSwitch } from '../src/vehicle/driveMode.js';
@@ -144,5 +145,42 @@ describe('moving the range lever on an automatic', () => {
     q.parkBrake = true;
     q.press();
     expect(q.drivetrain.range).toBe('low');
+  });
+
+  it('says to put the parking brake on when stopped in reverse, where S backs it up', () => {
+    const q = standIn('ursa', { brake: 0 });
+    q.reverse = true;
+    q.press();
+    expect(q.drivetrain.range).toBe('high');
+    expect(q.said.at(-1)).toMatch(/Put the parking brake on \(Space\) to move the range lever/);
+  });
+});
+
+describe('the range lever on the models', () => {
+  let models;
+  beforeAll(async () => {
+    models = await buildAllModels();
+  });
+  const lever = (id) => models.find((m) => m.id === id).model.getObjectByName('rangeLever');
+
+  it('leans the Bruin\'s and the Ursa\'s forward in H and back in L', async () => {
+    const { poseRangeLever } = await import('../src/vehicle/bruinControls.js');
+    for (const id of ['bruin', 'ursa']) {
+      const model = models.find((m) => m.id === id).model;
+      poseRangeLever(model, false);
+      expect(lever(id).rotation.x, id).toBeGreaterThan(0);
+      poseRangeLever(model, true);
+      expect(lever(id).rotation.x).toBeLessThan(0);
+    }
+  });
+
+  it('puts the Yak\'s up in H and down in L', async () => {
+    const { poseUtvControls } = await import('../src/vehicle/utvModel.js');
+    const model = models.find((m) => m.id === 'yak').model;
+    const pose = (low) => poseUtvControls(model, { reverse: false, neutral: false, low, lights: 'off', horn: false, fourWd: false, locked: false, park: false });
+    pose(false);
+    expect(lever('yak').rotation.x).toBeGreaterThan(0);
+    pose(true);
+    expect(lever('yak').rotation.x).toBeLessThan(0);
   });
 });

@@ -760,7 +760,9 @@ export class Quad {
     const braking = this.brake > 0.1 || this.parkBrake || (!this.reverse && !!this.input?.isDown?.('KeyS')); // S held, the brake, or the parking brake on
     const r = this.drivetrain.selectRange(range, this.forwardSpeed, braking);
     if (r === 'moving' || r === 'brake') {
-      this.say(r === 'moving' ? 'The range lever only moves stopped: stop, hold the brake (S), then G' : 'Hold the brake (S) to move the range lever');
+      // In reverse S backs it up, so the brake to hold is the parking brake.
+      const hold = this.reverse ? 'put the parking brake on (Space)' : 'hold the brake (S)';
+      this.say(r === 'moving' ? `The range lever only moves stopped: stop, ${hold}, then G` : `${hold[0].toUpperCase()}${hold.slice(1)} to move the range lever`);
       return false;
     }
     if (r === 'crunch') {
