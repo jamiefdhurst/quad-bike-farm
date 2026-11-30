@@ -23,7 +23,17 @@ New areas and items used to land as plain blocks, and Jamie had to ask for detai
 
 - **The issue's "Looks like" list is the brief.** It names the real thing and the 8 to 15 features you'd know it by. Copy it into your plan and tick each one off before the PR. If the issue has none, write one first from the real thing (a photo if Jamie can give one, or a careful description of a real British example) and add it to the issue with `gh issue comment`.
 - **Build the look first**, as its own commit, before the mechanics: it's the part that gets cut when a session runs short.
-- **Reuse the kits** before writing your own: `villageKit.js` (gabled shells, roofs with eaves and gutters, chimneys, sash and bay windows, doors, porches, dormers), `outbuildingProps.js` (`worldBox` with tiled UVs, corrugated, stone and block textures), `villageTextures.js` and `neighbourTextures.js` (brick, clay tile, paving, wood, paint, doors, signs, notices), and the vehicle detail kit in `src/vehicle/detail/` (bolts, cables, hoses, lamps, hinges, handles, grilles, decals), which works on anything. Add a new piece to a kit rather than to one building, so the next thing gets it free.
+- **Reuse the kits** before writing your own, and **the second of anything goes into a kit** (the rule of two, #1413). The first time a thing is built (a texture, a post, a gate, a wall, a stone) it may live with its building; the second time, it moves into a kit by thing in `src/world/kits/` and both uses take it from there, so no place builds its own copy of something another place already has. The kits by thing (the folder fills as each issue lands; until then the old copy named is the one to use and move):
+  - **Stone** (`kits/stone.js`, #1414): the farm's stone textures, by kind (rubble, dressed, old, new, gritstone, the pit's); now `stoneTexture` in `outbuildingProps.js` and the rest.
+  - **Concrete** (`kits/concrete.js`, #1414): slab, block and precast faces; now `concreteTexture` in `yardKit.js`.
+  - **Metal** (`kits/metal.js`, #1414): galvanised, painted steel, rust; now `galvanisedTexture` in `yardKit.js`, `rustTexture` in `quarryTextures.js`.
+  - **Gates and posts** (`kits/gates.js`, #1415): gate posts and leaves, five-bar, bridle and yard; now `addGatePost` in `entranceKit.js`.
+  - **Fencing** (`kits/fencing.js`, #1415): fence posts, rails and wire runs; now `addPost` in `wireFence.js`.
+  - **Timber** (`kits/timber.js`, #1416): boards, planks, painted wood; now `woodTexture` and `paintedTexture` in `neighbourTextures.js`.
+  - **Walls** (`kits/walls.js`, #1416): drystone and block walls; now `buildGardenWall` in `farmsteadProps.js`.
+  - **Ground marks** (`kits/ground.js`, #1416): oil stains, grates, drains; now `oilStainTexture` in `bayKit.js`, `buildDrainGrate` in `roadSigns.js`.
+  - **Buildings** stay in `villageKit.js` (gabled shells, roofs with eaves and gutters, chimneys, sash and bay windows, doors, porches, dormers), with `outbuildingProps.js` (`worldBox` with tiled UVs, corrugated) and `villageTextures.js` (brick, clay tile, paving, signs, notices); the vehicle detail kit in `src/vehicle/detail/` (bolts, cables, hoses, lamps, hinges, handles, grilles, decals) works on anything.
+  - **A place's kit** (`yardKit.js`, `dairyKit.js`, `orchardKit.js`, `entranceKit.js`, `bayKit.js`, `relicKit.js`) keeps only what is that place's own, built from the kits by thing. Something new that fits none of these starts a kit of its own in `src/world/kits/` when its second use comes.
 
 ## How detailed
 
