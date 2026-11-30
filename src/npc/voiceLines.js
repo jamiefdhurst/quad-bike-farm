@@ -29,6 +29,7 @@ import { AMY_SPRAY_LINES } from './sprayLines.js';
 import { AMY_HARROW_LINES } from './harrowLines.js';
 import { AMY_STREAM_LINES } from './streamLines.js';
 import { AMY_POND_ICE_LINES } from './pondIceLines.js';
+import { AMY_WHICH_LINES } from './whichLines.js';
 import { AMY_RIVER_LINES } from './riverLines.js';
 import { AMY_QUARRY_LINES } from './quarryLines.js';
 import { AMY_WATER_LINES } from './waterLines.js';
@@ -1721,4 +1722,6 @@ export const VOICE_LINES = {
   ...AMY_LIFT_LINES,
   // A pond frozen over (pondIceLines.js), after that.
   ...AMY_POND_ICE_LINES,
+  // Which of two the same she means (whichLines.js), last so the banks before it stay as they are.
+  ...AMY_WHICH_LINES,
 };

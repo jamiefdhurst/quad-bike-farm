@@ -357,4 +357,19 @@ export function lowrangeauto(g, say) {
   return [`you are on the ${u.label} at the foot of the climb: try the bank in high, then stop, hold the brake (S) and press G (twice on the Bruin and the Yak) for low, and ${lever} goes to L. Try it again: slower, it walks up, and coming down off the throttle it holds itself back`];
 }
 
-export const SETUPS = { lowrangeauto, seatMove, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };
+/**
+ * Each girl says a line about a quad as if the farm had two of it, then which she means (#1342): the old one, then six seconds later the newer
+ * one, Amy first and then Jess. Nothing deals a second of a model until one can be bought (#1343), so this is the way to hear the lines in play.
+ * Only you are moved (to Amy): a girl can't be moved while she is busy, so go to Jess for hers if she is far off.
+ */
+export function whichone(g, say) {
+  const u = g.girlUnits?.find((x) => !x.quad.rider) ?? g.girlUnits?.[0];
+  const girls = ['amy', 'jess'].map((id) => g.companions.find((c) => c.character.id === id)).filter(Boolean);
+  if (!u || !girls.length) return ['this farm needs a girl and a quad of theirs'];
+  say(`tp me ${girls[0].character.id}`);
+  const pair = [u.id, `${u.model}-2`];
+  girls.forEach((c, i) => pair.forEach((id, j) => setTimeout(() => c.voice.sayQuad('quadProud', id, { force: true }) && c.voice.whichOf(id, pair), (i * 2 + j) * 6000)));
+  return [`${girls.map((c) => c.name).join(', then ')} each talk about the ${u.label} as if there were two, saying the old one and then the newer one, six seconds apart`];
+}
+
+export const SETUPS = { whichone, lowrangeauto, seatMove, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };

@@ -24,6 +24,7 @@ import { JESS_SPRAY_LINES } from './sprayLines.js';
 import { JESS_HARROW_LINES } from './harrowLines.js';
 import { JESS_STREAM_LINES } from './streamLines.js';
 import { JESS_POND_ICE_LINES } from './pondIceLines.js';
+import { JESS_WHICH_LINES } from './whichLines.js';
 import { JESS_RIVER_LINES } from './riverLines.js';
 import { JESS_QUARRY_LINES } from './quarryLines.js';
 import { JESS_WATER_LINES } from './waterLines.js';
@@ -630,4 +631,6 @@ export const JESS_LINES = {
   ...JESS_LIFT_LINES,
   // A pond frozen over (pondIceLines.js), after that.
   ...JESS_POND_ICE_LINES,
+  // Which of two the same she means (whichLines.js), last so the banks before it stay as they are.
+  ...JESS_WHICH_LINES,
 };

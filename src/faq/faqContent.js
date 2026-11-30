@@ -1259,7 +1259,13 @@ export const FAQ_SECTIONS = [
           game never says which. The girls work it out by riding. The longer a girl spends on a quad going up a slope, through mud or along the road, the surer she is of
           what it is good at. Until then she goes on a hunch, so the two of them disagree and say so when they are stood about together. Over a few games they settle on the
           same answers, and for once they agree. A girl who thinks well of a quad is a little keener to take it for a drive. What they have learnt carries over to the
-          next day at half strength.`,
+          next day at half strength. Two of the same model are two different machines to them: riding one tells them nothing about the other.`,
+      },
+      {
+        q: 'What happens when the farm has two of the same vehicle?',
+        a: `Each is a machine of its own. When Jess fancies a go on the tractor and there are two, she picks one and leaves the other where it is, and a girl getting
+          out of the rain climbs into whichever cab she reached. Ask a girl from the wheel and the slice is for the one she is stood by. When one of them names a model
+          the farm has two of, she says which she means straight after: the old one, the first the farm had, or the newer one, the one that came after.`,
       },
       {
         q: 'Why does her voice wobble when she talks on the back of a quad?',

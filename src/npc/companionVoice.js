@@ -19,7 +19,7 @@ import { voiceWobble } from './voiceWobble.js';
 import { voiceRoom } from './voiceRoom.js';
 import { SEASON_SITUATIONS } from './seasonLines.js';
 import { hotLine } from './heatLines.js';
-import { modelOf } from '../vehicle/unitIds.js';
+import { modelOf, whichOfTwo } from '../vehicle/unitIds.js';
 
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 
@@ -162,6 +162,8 @@ export class CompanionVoice {
     this.chatter.minGap = p.voiceMinGap;
     this.chatter.chattiness = p.chattiness;
     this.chatter.update(dt);
+    const which = this.whichNext;
+    if (which && (which.left -= dt) <= 0) { this.whichNext = null; this.say(which.key, { force: true }); } // straight after the line it goes with (whichOf)
     this.listener.copy(view.listener);
     c.root.getWorldPosition(this.head);
     this.head.y += c.params.height * 0.92;
@@ -960,9 +962,20 @@ export class CompanionVoice {
     const how = this.names?.refer(girl, specId) ?? { nick: null, slip: false };
     const line = this.say(quadKey(kind, specId, how.nick), opts);
     if (!line) return null;
+    this.whichOf(specId, Object.keys(this.names?.names ?? {}));
     this.names?.mentioned(girl, specId, how);
     if (how.slip) this.slipped = true;
     return line;
+  }
+
+  /**
+   * She has just named `id` by its model's name: with another of that model among `ids`, she says which she means as soon as that line ends
+   * ("the old one, I mean"; whichLines.js, unitIds.js whichOfTwo, #1342). Nothing if there is only the one.
+   */
+  whichOf(id, ids) {
+    const key = whichOfTwo(id, ids);
+    if (key) this.whichNext = { key, left: this.lastSeconds ?? 0 };
+    return key;
   }
 
   say(situation, opts) {
@@ -983,6 +996,8 @@ export class CompanionVoice {
    * it, or null if a sound hadn't loaded.
    */
   speak(line, { shout = false } = {}) {
+    this.whichNext = null; // a new line: whatever "which one" was waiting belonged to the last
+    this.lastSeconds = 0;
     const p = this.params;
     const sp = this.soundParams;
     const distance = this.head.distanceTo(this.listener);
@@ -1011,6 +1026,7 @@ export class CompanionVoice {
     }
     this.chatter.holdFor(seconds);
     this.floor.left = Math.max(this.floor.left, seconds + 1);
+    this.lastSeconds = seconds;
     return seconds;
   }
 

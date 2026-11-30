@@ -531,8 +531,8 @@ export function girlActions(g) {
         // The tractor, the UTV and the Tor or Crag are her "go": same as asking from the wheel, so the bookkeeping (her own quad, Amy's day) is the game's.
         const kind = g.goKindOf?.(u.quad);
         if (kind) {
-          if (!g.goFree(kind) || !c.canDrive(u.quad)) return toast(`${c.name} can't or won't drive the ${u.name} right now`);
-          g.startGo(c, kind);
+          if (!g.goFree(u.id) || !c.canDrive(u.quad)) return toast(`${c.name} can't or won't drive the ${u.name} right now`);
+          g.startGo(c, u.id);
           return toast(`${c.name} is off to drive the ${u.name}`);
         }
         if (!c.mayRide(u.quad) || !c.canDrive(u.quad) || c.takenByOther(u.quad) || u.quad.rider) return toast(`${c.name} can't or won't drive the ${u.name} right now`);
@@ -599,7 +599,7 @@ export function girlActions(g) {
         const c = girl(id);
         if (!free(id)) return;
         const kind = g.goKindOf?.(u.quad);
-        const ok = kind ? g.canAskStart(c, kind) : !u.quad.engine.isRunning && !u.quad.rider && !u.quad.isTipped;
+        const ok = kind ? g.canAskStart(c, u.id) : !u.quad.engine.isRunning && !u.quad.rider && !u.quad.isTipped;
         if (!ok) return toast(`${c.name} can't start the ${u.name} right now`);
         c.requestStart(u.quad);
         toast(`${c.name} is off to start the ${u.name}`);

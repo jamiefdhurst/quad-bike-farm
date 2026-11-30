@@ -2763,22 +2763,22 @@ export class Game {
 
   /** The wheel's "Tractor" slice for a girl: up on the mudguard (or down again), or a go at driving it. */
   tractorWheelOption(c) {
-    const unit = this.bigs.unitOf('tractor');
+    const { unit, mount } = this.bigs.of(c.trailer)?.kind === 'tractor' ? this.bigs.of(c.trailer) : this.bigs.nearest('tractor', c.root.position); // the one she's on or by (#1342)
     const children = [];
-    if (c.fsm.is('onTrailer') && c.trailer === this.bigs.mountOf('tractor')) children.push({ label: 'Get down off the tractor', run: () => (this.mudguard.dismiss(c.character.id), c.leaveTrailer()) });
+    if (c.fsm.is('onTrailer') && c.trailer === mount) children.push({ label: 'Get down off the tractor', run: () => (this.mudguard.dismiss(c.character.id), c.leaveTrailer()) });
     else if (c.fsm.is('idle')) {
-      if (this.trailer.tractor !== unit.quad && this.bigs.mountOf('tractor').freeSlot(c.root.position)) children.push({ label: 'Climb up on the mudguard', run: () => this.askOntoTractor(c) });
-      if (this.tractorFree() && c.canDrive(unit.quad)) children.push({ label: 'Drive it', run: () => this.askDriveTractor(c) });
-      if (this.canAskStart(c, 'tractor')) children.push({ label: 'Start it', run: () => c.requestStart(unit.quad) });
+      if (this.trailer.tractor !== unit.quad && mount.freeSlot(c.root.position)) children.push({ label: 'Climb up on the mudguard', run: () => this.askOntoTractor(c, unit.id) });
+      if (this.tractorFree(unit) && c.canDrive(unit.quad)) children.push({ label: 'Drive it', run: () => this.askDriveVehicle(c, unit.id) });
+      if (this.canAskStart(c, unit.id)) children.push({ label: 'Start it', run: () => c.requestStart(unit.quad) });
     }
     return { label: 'Tractor', color: unit.spec.bodyColor, children };
   }
 
   /** Nobody's on the tractor or on their way to it, it's stopped, and nothing is hitched to it. */
-  tractorFree() {
-    const q = this.bigs.unitOf('tractor')?.quad;
+  tractorFree(unit = this.bigs.unitOf('tractor')) {
+    const q = unit?.quad;
     if (!q) return false;
-    const busy = (c) => (c.quad === q && (c.fsm.is('driving', 'mounting', 'dismounting', 'shuffling') || (c.fsm.is('walking') && c.fsm.data?.goal === 'drive'))) || (c.onHayRide && c.trailer === this.bigs.mountOf('tractor'));
+    const busy = (c) => (c.quad === q && (c.fsm.is('driving', 'mounting', 'dismounting', 'shuffling') || (c.fsm.is('walking') && c.fsm.data?.goal === 'drive'))) || (c.onHayRide && c.trailer === this.bigs.of(unit).mount);
     return !q.rider && q.speed < 0.5 && this.trailer.tractor !== q && !this.companions.some(busy);
   }
 
@@ -2787,20 +2787,20 @@ export class Game {
     this.askDriveVehicle(c, 'tractor');
   }
 
-  /** Which of them this unit is, or null. */
+  /** Which kind this unit is, or null. */
   goKindOf(quad) {
-    return GO_KINDS.find((k) => this.bigs.unitOf(k)?.quad === quad) ?? null;
+    const kind = this.bigs.of(quad)?.kind; // either of two (#1342)
+    return GO_KINDS.includes(kind) ? kind : null;
   }
 
   /** Nobody is in or on it or on their way to it, it's stopped, and (for the tractor) nothing is hitched; for the UTV the bed is down and empty. */
-  goFree(kind) {
-    const unit = this.bigs.unitOf(kind);
+  goFree(x) {
+    const { kind, unit, mount, bed } = this.bigs.get(x) ?? {}; // a kind (the first of it) or a unit id (that one, #1342)
     if (!unit) return false;
-    if (kind === 'tractor') return this.tractorFree();
+    if (kind === 'tractor') return this.tractorFree(unit);
     const q = unit.quad;
-    const mount = this.bigs.mountOf(kind);
     const busy = (c) => (c.quad === q && (c.fsm.is('driving', 'mounting', 'dismounting', 'shuffling', 'cranking') || (c.fsm.is('walking') && ['drive', 'crank'].includes(c.fsm.data?.goal)))) || (c.onHayRide && c.trailer === mount);
-    if (kind === 'utv' && (this.bigs.first('utv').bed.tip > 0.02 || mount.bedBusy)) return false;
+    if (kind === 'utv' && (bed.tip > 0.02 || mount.bedBusy)) return false;
     return !q.rider && !q.driver && !q.passenger && !q.isTipped && q.speed < 0.5 && !this.companions.some(busy);
   }
 
@@ -2808,19 +2808,20 @@ export class Game {
    * She can be asked to start it: stood about, it isn't running and nobody's on it or going to it. Either girl will, Amy too (she won't drive
    * them until her day, but she'll start them); on the Tor or Crag with a flat battery that means the starting handle.
    */
-  canAskStart(c, kind) {
-    const q = this.bigs.unitOf(kind)?.quad;
-    return !!q && c.fsm.is('idle') && !q.engine.isRunning && this.goFree(kind);
+  canAskStart(c, x) {
+    const q = this.bigs.unitOf(x)?.quad;
+    return !!q && c.fsm.is('idle') && !q.engine.isRunning && this.goFree(x);
   }
 
   /** You ask her for a go: Jess is thrilled, and Amy says no until her day has come. */
-  askDriveVehicle(c, kind) {
+  askDriveVehicle(c, x) {
+    const { kind, spec } = this.bigs.get(x);
     const id = c.character.id;
     const line = { tractor: ['tractorRefuse', 'tractorGoAsk'], utv: ['utvRefuse', 'utvGoAsk'], tor: ['torRefuse', 'torGoAsk'], crag: ['cragRefuse', 'cragGoAsk'], finch: [null, 'carGoOff'], griffin: [null, 'carGoOff'], vauclair: [null, 'carGoOff'] }[kind];
-    const refuse = OWNED_KINDS.includes(kind) ? refuseCarLine(id, this.bigs.first(kind).spec) : this.tractorGo.ask(id) === 'refuse' ? line[0] : null;
+    const refuse = OWNED_KINDS.includes(kind) ? refuseCarLine(id, spec) : this.tractorGo.ask(id) === 'refuse' ? line[0] : null;
     if (refuse) return void c.voice.say(refuse, { force: true });
-    this.startGo(c, kind);
-    c.voice.say(line[1], { force: true });
+    this.startGo(c, x);
+    if (c.voice.say(line[1], { force: true })) c.voice.whichOf(this.bigs.unitOf(x).id, this.units.map((u) => u.id)); // which of two (#1342)
   }
 
   /** Jess tapes L plates to Amy's quad, Amy peels them off, and once she's confident she tapes them to the tractor (npc/lPlates.js). */
@@ -2937,12 +2938,12 @@ export class Game {
   }
 
   /** She walks over and has a go at starting and driving the tractor, the UTV or the Tor or Crag. */
-  startGo(c, kind) {
-    const unit = this.bigs.unitOf(kind);
+  startGo(c, x) {
+    const { kind, unit } = this.bigs.get(x); // a kind (the first of it) or the unit she chose (#1342)
     if (!c.homeQuad && c.quad !== unit.quad) c.homeQuad = c.quad;
     if (CAR_KINDS.includes(kind)) this.carGo.started(c.character.id);
     else this.tractorGo.started(c.character.id);
-    this.tractorSeen[c.character.id] = { stalls: 0, hops: 0, crunches: 0, setOff: false, wasDriving: false, kind, joinRolled: false, joined: null };
+    this.tractorSeen[c.character.id] = { stalls: 0, hops: 0, crunches: 0, setOff: false, wasDriving: false, kind, vehicle: unit.id, joinRolled: false, joined: null };
     c.requestDrive(unit.quad);
   }
 
@@ -3272,17 +3273,16 @@ export class Game {
   tractorGoContext(ridden) {
     const girlsFree = {};
     for (const c of this.companions) girlsFree[c.character.id] = c.availability().free;
-    const youOn = GO_KINDS.some((k) => !!ridden && ridden === this.bigs.unitOf(k));
-    const vehicles = GO_KINDS.filter((k) => !OWNED_KINDS.includes(k) && this.goFree(k) && ridden !== this.bigs.unitOf(k)); // the cars are their owners' alone (carGoContext), and yours is yours
+    const youOn = !!ridden && GO_KINDS.includes(this.bigs.of(ridden)?.kind);
+    const vehicles = this.bigs.allOf(GO_KINDS).filter((b) => !OWNED_KINDS.includes(b.kind) && this.goFree(b.unit.id) && ridden !== b.unit).map((b) => b.unit.id); // each one by its id, so of two tractors she takes one (#1342); the cars are their owners' alone (carGoContext), and yours is yours
     return { free: girlsFree, vehicles: youOn ? [] : vehicles };
   }
 
   /** Acts on a go on the big vehicles (npc/tractorGo.js): Jess's go (her choice) or Amy's day. */
   handleGoEvent(ev) {
     const c = this.companions.find((o) => o.character.id === ev.girl);
-    const ask = { tractor: 'tractorGoAsk', utv: 'utvGoAsk', tor: 'torGoAsk', crag: 'cragGoAsk' }[ev.vehicle];
-    if (ev.type === 'amyDay') c.voice.say('tractorDay', { force: true });
-    else c.voice.say(ask, { force: true });
+    const ask = { tractor: 'tractorGoAsk', utv: 'utvGoAsk', tor: 'torGoAsk', crag: 'cragGoAsk' }[this.bigs.get(ev.vehicle).kind]; // `vehicle` is the unit she chose (#1342)
+    if (c.voice.say(ev.type === 'amyDay' ? 'tractorDay' : ask, { force: true })) c.voice.whichOf(this.bigs.unitOf(ev.vehicle).id, this.units.map((u) => u.id));
     this.startGo(c, ev.vehicle);
   }
 
@@ -3293,7 +3293,7 @@ export class Game {
       const seen = (this.tractorSeen[id] ??= { stalls: 0, hops: 0, crunches: 0, setOff: false, wasDriving: false, kind: 'tractor', joinRolled: false, joined: null });
       const other = c.others()[0];
       const kind = seen.kind;
-      const q = this.bigs.unitOf(kind)?.quad;
+      const q = this.bigs.unitOf(seen.vehicle ?? kind)?.quad; // the one she chose
       if (!q) continue;
       const pre = { tractor: 'tractorGo', utv: 'utvGo', tor: 'torGo', crag: 'cragGo', finch: 'carGo', griffin: 'carGo' }[kind];
       // The starting handle, on a flat battery.
@@ -3312,7 +3312,7 @@ export class Game {
         seen.joinRolled = true;
         const g = this.tractorGo;
         if (g.random() < g.p.joinChance && other && other.fsm.is('idle') && other.root.position.distanceTo(q.position) < 30) {
-          this.goJoins.push({ left: g.p.joinDelayMin + g.random() * (g.p.joinDelayMax - g.p.joinDelayMin), girl: other, kind, driver: id });
+          this.goJoins.push({ left: g.p.joinDelayMin + g.random() * (g.p.joinDelayMax - g.p.joinDelayMin), girl: other, kind: seen.vehicle ?? kind, driver: id });
           seen.joined = other.character.id;
         }
       }
@@ -3342,7 +3342,7 @@ export class Game {
       } else if (seen.wasDriving) {
         seen.wasDriving = false;
         if (c.drive?.result !== 'gaveUp') c.voice.say(`${pre}Done`, { urgent: true });
-        this.endJoin(seen, kind);
+        this.endJoin(seen, seen.vehicle ?? kind);
       }
       // Back to her own quad once she's off it, so everything else that looks at her quad finds one of the girls'.
       if (c.homeQuad && c.quad === q && c.fsm.is('idle')) {
@@ -3377,19 +3377,19 @@ export class Game {
   }
 
   /** You asked her to climb up on the tractor's wheel arch: she goes at once and stays until you ask her down. */
-  askOntoTractor(c) {
-    const mount = this.bigs.mountOf('tractor');
+  askOntoTractor(c, x = 'tractor') {
+    const mount = this.bigs.mountOf(x);
     const slot = mount.freeSlot(c.root.position);
     if (!slot || !c.boardTrailer(mount, slot)) return this.hud.toast('She can\'t just now');
     this.mudguard.ask(c.character.id);
     c.voice.say('mudBoard', { force: true });
   }
 
-  /** A girl on the first tractor's wheel arch (#1342 lets her choose): up when you stop with it running, shouting, and down when you get off. */
+  /** A girl on a tractor's wheel arch: the one she's up on, else the one you're on, else the first (#1342). Up when you stop with it running, and down when you get off. */
   updateMudguard(dt, ridden) {
-    for (const b of this.bigs.all('tractor')) b.mount.update(dt);
-    const mount = this.bigs.mountOf('tractor');
-    const unit = this.bigs.unitOf('tractor');
+    const all = this.bigs.all('tractor');
+    for (const b of all) b.mount.update(dt);
+    const { mount, unit } = all.find((b) => this.companions.some((c) => c.onHayRide && c.trailer === b.mount)) ?? all.find((b) => b.unit === ridden) ?? all[0];
     const riding = ridden === unit;
     const girlOf = (id) => this.companions.find((c) => c.character.id === id);
     const on = (c) => c.onHayRide && c.trailer === mount;
@@ -3915,31 +3915,31 @@ export class Game {
 
   /** The wheel's "UTV" slice for a girl: get in (she picks her own seat), ride in the bed, or get out again. */
   utvWheelOption(c) {
-    const mount = this.bigs.mountOf('utv');
+    const { unit, mount, ride, bed } = this.bigs.of(c.trailer)?.kind === 'utv' ? this.bigs.of(c.trailer) : this.bigs.nearest('utv', c.root.position); // the one she's in or by (#1342)
     const children = [];
-    if (c.fsm.is('onTrailer') && c.trailer === mount) children.push({ label: 'Get out of the Yak', run: () => (this.bigs.rideOf('utv').dismiss(c.character.id), c.leaveTrailer()) });
-    else if (c.fsm.is('idle') && this.utvFree()) {
-      if (mount.freeSlot(c.root.position)) children.push({ label: 'Get in the Yak', run: () => this.askIntoUtv(c, false) });
-      if (this.goFree('utv') && c.canDrive(this.bigs.unitOf('utv').quad)) children.push({ label: 'Drive it', run: () => this.askDriveVehicle(c, 'utv') });
-      if (this.canAskStart(c, 'utv')) children.push({ label: 'Start it', run: () => c.requestStart(this.bigs.unitOf('utv').quad) });
-      if (!mount.bedBusy && this.bigs.first('utv').bed.tip < 0.02) children.push({ label: 'Ride in the bed', run: () => this.askIntoUtv(c, true) });
+    if (c.fsm.is('onTrailer') && c.trailer === mount) children.push({ label: 'Get out of the Yak', run: () => (ride.dismiss(c.character.id), c.leaveTrailer()) });
+    else if (c.fsm.is('idle') && this.utvFree(unit.id)) {
+      if (mount.freeSlot(c.root.position)) children.push({ label: 'Get in the Yak', run: () => this.askIntoUtv(c, false, unit.id) });
+      if (this.goFree(unit.id) && c.canDrive(unit.quad)) children.push({ label: 'Drive it', run: () => this.askDriveVehicle(c, unit.id) });
+      if (this.canAskStart(c, unit.id)) children.push({ label: 'Start it', run: () => c.requestStart(unit.quad) });
+      if (!mount.bedBusy && bed.tip < 0.02) children.push({ label: 'Ride in the bed', run: () => this.askIntoUtv(c, true, unit.id) });
     }
-    return { label: 'Yak', color: this.bigs.unitOf('utv').spec.bodyColor, children };
+    return { label: 'Yak', color: unit.spec.bodyColor, children };
   }
 
-  /** Nobody is driving the UTV and it is standing still. */
-  utvFree() {
-    const q = this.bigs.unitOf('utv').quad;
-    return !q.rider && !q.driver && q.speed < this.bigs.rideOf('utv').p.stopSpeed;
+  /** Nobody is driving the UTV (`x`, a unit id or the first) and it is standing still. */
+  utvFree(x = 'utv') {
+    const q = this.bigs.unitOf(x).quad;
+    return !q.rider && !q.driver && q.speed < this.bigs.rideOf(x).p.stopSpeed;
   }
 
   /** You asked her into the UTV: she goes at once and stays until you ask her out. Amy won't ride in the bed. */
-  askIntoUtv(c, inBed) {
-    const mount = this.bigs.mountOf('utv');
+  askIntoUtv(c, inBed, x = 'utv') {
+    const mount = this.bigs.mountOf(x);
     if (inBed && c.character.id === 'amy') return void c.voice.say('utvBedRefuse', { force: true });
     const slot = inBed ? mount.slots.bed : mount.freeSlot(c.root.position);
     if (!slot || slot.girl || !c.boardTrailer(mount, slot)) return this.hud.toast('She can\'t just now');
-    this.bigs.rideOf('utv').ask(c.character.id);
+    this.bigs.rideOf(x).ask(c.character.id);
     c.voice.say(inBed ? 'utvBedGo' : 'utvBoard', { force: true });
   }
 
@@ -4096,15 +4096,15 @@ export class Game {
       mayDrive: mayDriveCar(c.character.id, l.spec) || l.spec.owner === 'you', // asked to drive yours, she says it's yours (refuseCarLine)
       ownerName: owner,
       canDrive: c.canDrive(q),
-      driveFree: this.driveFree(kind),
+      driveFree: this.driveFree(l.unit.id),
       running: q.engine.isRunning,
-      untouched: this.goFree(kind),
+      untouched: this.goFree(l.unit.id),
     });
     const children = wheelChildren(options, (key) => {
       if (key === 'out') (ride.dismiss(c.character.id), c.leaveTrailer());
       else if (key === 'in') this.askIntoCab(c, l);
       else if (key === 'back') this.askIntoCab(c, l, { back: true });
-      else if (key === 'drive') this.askDriveVehicle(c, kind);
+      else if (key === 'drive') this.askDriveVehicle(c, l.unit.id);
       else if (key === 'start') c.requestStart(q);
     });
     return { label: l.spec.name, color: l.spec.bodyColor, children };
@@ -4120,9 +4120,9 @@ export class Game {
    * Nobody is at the wheel, or on their way to it, and it's stopped. Unlike goFree, someone sat in the other seats (you, or her friend on the
    * bench) doesn't stop her taking the wheel, for the Tor and the Crag and the girls' cars.
    */
-  driveFree(kind) {
-    if (!CAB_KINDS.includes(kind)) return this.goFree(kind);
-    const unit = this.bigs.unitOf(kind);
+  driveFree(x) {
+    if (!CAB_KINDS.includes(this.bigs.get(x)?.kind)) return this.goFree(x);
+    const unit = this.bigs.unitOf(x);
     if (!unit) return false;
     const q = unit.quad;
     const busy = (c) => c.quad === q && (c.fsm.is('driving', 'mounting', 'dismounting', 'shuffling', 'cranking') || (c.fsm.is('walking') && ['drive', 'crank'].includes(c.fsm.data?.goal)));
@@ -6711,7 +6711,7 @@ export class Game {
         this.workLight.arrived();
         q.lights?.set('low');
         c.voice.say('workLightThere', { chance: 0.9 });
-        if (this.workLight.job.passenger && kind && kind !== 'tractor') this.boardCab(c, kind, { passenger: true });
+        if (this.workLight.job.passenger && kind && kind !== 'tractor') this.boardCab(c, unit.id, { passenger: true });
         else if (this.workLight.job.passenger && q.hasPillion && c.canRidePillion(q)) c.requestMount(q, { seat: 'pillion' });
         else c.requestStandBeside(q);
       };
@@ -7670,7 +7670,7 @@ export class Game {
       tractor: {
         exists: !!this.bigs.unitOf('tractor'),
         running: !!this.bigs.unitOf('tractor')?.engine.isRunning,
-        mudguard: this.bigs.mountOf('tractor') ? this.companions.find((c) => c.onHayRide && c.trailer === this.bigs.mountOf('tractor'))?.character.id ?? null : null,
+        mudguard: this.companions.find((c) => c.onHayRide && this.bigs.of(c.trailer)?.kind === 'tractor')?.character.id ?? null,
       },
     };
   }
@@ -7919,13 +7919,12 @@ export class Game {
 
   /** The UTV, the Tor and the Crag and the girls' cars as somewhere to get in out of the weather: where each is, whether it is free to climb into, and how many seats. */
   cabContext() {
-    return ['utv', ...CAB_KINDS].filter((k) => this.bigs.unitOf(k)).map((kind) => {
-      const q = this.bigs.unitOf(kind).quad;
-      const mount = this.bigs.mountOf(kind);
+    return this.bigs.allOf(['utv', ...CAB_KINDS]).map(({ kind, unit, mount, bed }) => { // each one by its unit id, so of two she picks one (#1342)
+      const q = unit.quad;
       const busy = (c) => c.quad === q && (c.fsm.is('driving', 'mounting', 'dismounting', 'shuffling', 'cranking') || (c.fsm.is('walking') && ['drive', 'crank', 'start'].includes(c.fsm.data?.goal)));
-      const open = !q.rider && !q.driver && !q.passenger && !q.isTipped && q.speed < 0.5 && !this.companions.some(busy) && !this.cabShelter.isSulkCab(kind) && !(kind === 'utv' && (this.bigs.first('utv').bed.tip > 0.02 || mount.bedBusy));
+      const open = !q.rider && !q.driver && !q.passenger && !q.isTipped && q.speed < 0.5 && !this.companions.some(busy) && !this.cabShelter.isSulkCab(unit.id) && !(kind === 'utv' && (bed.tip > 0.02 || mount.bedBusy));
       const seats = [mount.slots.left, mount.slots.mid].filter((s) => s && !s.girl).length;
-      return { id: kind, x: q.position.x, z: q.position.z, open, seats, running: q.engine.isRunning, warm: kind !== 'utv' };
+      return { id: unit.id, x: q.position.x, z: q.position.z, open, seats, running: q.engine.isRunning, warm: kind !== 'utv' };
     });
   }
 
@@ -7951,7 +7950,7 @@ export class Game {
         z: c.root.position.z,
         free: c.availability().free,
         interruptible: c.interruptible(), // the rain can get her up off a seat, or away from warming her hands
-        cab: cabKinds.find((k) => this.bigs.unitOf(k) && c.onHayRide && c.trailer === this.bigs.mountOf(k)) ?? null,
+        cab: (c.onHayRide && this.bigs.allOf(cabKinds).find((b) => c.trailer === b.mount)?.unit.id) || null,
       })),
     };
   }
@@ -8262,7 +8261,7 @@ export class Game {
   /** Where she could sit while this vehicle warms: the back of a quad, or the passenger seat of a Tor, Crag or the UTV. null if there is nowhere. */
   warmSitSpot(c, unit) {
     const q = unit.quad;
-    const cab = ['utv', ...CAB_KINDS].find((k) => this.bigs.unitOf(k) === unit);
+    const cab = ['utv', ...CAB_KINDS].includes(this.bigs.of(unit)?.kind) ? unit.id : null;
     if (cab) {
       const slot = this.bigs.mountOf(cab).slots.left;
       return slot && !slot.girl && !q.rider && !q.driver && !q.passenger ? { cab } : null;
@@ -8330,7 +8329,7 @@ export class Game {
     const girls = this.companions.filter((c) => w.has(c.character.id)).map((c) => {
       const id = c.character.id;
       const q = this.warmSitQuads.get(id);
-      const cab = ['utv', 'tor', 'crag'].find((k) => this.bigs.unitOf(k)?.quad === q);
+      const cab = this.bigs.allOf(['utv', 'tor', 'crag']).find((b) => b.unit.quad === q)?.unit.id;
       const sat = cab ? c.onHayRide && c.trailer === this.bigs.mountOf(cab) : c.fsm.is('seated') && c.quad === q && c.seatKind === 'pillion';
       return {
         id,
@@ -8347,7 +8346,7 @@ export class Game {
       const line = { in: 'warmSitIn', smoothing: 'warmSitSmoothing', smooth: 'warmSitSmooth', slow: 'warmSitSlow', giveUp: 'warmSitGiveUp' }[e.type];
       if (line) c.voice.say(line, { force: true });
       if (e.type === 'off' || e.type === 'giveUp') {
-        const cab = ['utv', 'tor', 'crag'].find((k) => this.bigs.unitOf(k)?.quad === q);
+        const cab = this.bigs.allOf(['utv', 'tor', 'crag']).find((b) => b.unit.quad === q)?.unit.id;
         if (cab) {
           this.bigs.rideOf(cab).dismiss(e.girl);
           c.leaveTrailer();
@@ -8766,8 +8765,8 @@ export class Game {
     const t = c.trailer;
     if (!t || !c.onHayRide) return;
     const id = c.character.id;
-    for (const kind of ['utv', ...CAB_KINDS]) if (this.bigs.unitOf(kind) && this.bigs.mountOf(kind) === t) this.bigs.rideOf(kind).dismiss(id);
-    if (t === this.bigs.mountOf('tractor')) this.mudguard.dismiss(id);
+    for (const b of this.bigs.allOf(['utv', ...CAB_KINDS])) if (b.mount === t) b.ride.dismiss(id); // whichever of two she is in (#1342)
+    if (this.bigs.of(t)?.kind === 'tractor') this.mudguard.dismiss(id);
     if (t === this.tipTrailer) this.tipRide.dismiss(id);
   }
 
@@ -10971,7 +10970,7 @@ export class Game {
       return;
     }
     // Up on the tractor's wheel arch already: the one thing to ask is to come down.
-    if (c.fsm.is('onTrailer') && this.bigs.mountOf('tractor') && c.trailer === this.bigs.mountOf('tractor')) {
+    if (c.fsm.is('onTrailer') && this.bigs.of(c.trailer)?.kind === 'tractor') {
       this.openWheel(`Ask ${c.name} to`, [this.tractorWheelOption(c)], c);
       this.player.lookEnabled = false;
       this.player.moveEnabled = false;
@@ -10984,8 +10983,9 @@ export class Game {
       return;
     }
     const ridingCab = c.fsm.is('onTrailer') && this.bigs.cabs().find((l) => l.mount && l.mount === c.trailer);
-    if (c.fsm.is('onTrailer') && c.trailer && (c.trailer === this.bigs.mountOf('utv') || ridingCab)) {
-      this.openWheel(`Ask ${c.name} to`, [c.trailer === this.bigs.mountOf('utv') ? this.utvWheelOption(c) : this.cabWheelOption(c, ridingCab), ...this.workLightWheelOptions(c)], c);
+    const inUtv = this.bigs.of(c.trailer)?.kind === 'utv'; // either of two
+    if (c.fsm.is('onTrailer') && c.trailer && (inUtv || ridingCab)) {
+      this.openWheel(`Ask ${c.name} to`, [inUtv ? this.utvWheelOption(c) : this.cabWheelOption(c, ridingCab), ...this.workLightWheelOptions(c)], c);
       this.player.lookEnabled = false;
       this.player.moveEnabled = false;
       return;
