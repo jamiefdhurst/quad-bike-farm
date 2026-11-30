@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 
-// tests/noRealMakes.test.js looks for a make as it is written or printed ("Land Rover", "LAND ROVER"), which misses one run into an id in
+// tests/noRealMakes.test.js looks for a make as it is written or printed, in its own case or in capitals, which misses one run into an id in
 // lower case or camelCase ('landrover', tyreLandrover). This looks in the ids and strings instead, in any case (#1166). It covers the
 // workshop and the tyre sizes, whose ids the save keeps; the vehicles' `landRover` flag is left, as #589 decided.
 const { makes } = JSON.parse(readFileSync('tools/realMakes.json', 'utf8'));
@@ -51,7 +51,7 @@ export function makeIds(files, read = (f) => readFileSync(f, 'utf8')) {
 describe('no id in the workshop or the tyre sizes names a make', () => {
   it('finds one run together, in camelCase, in lower case and in capitals, but not in a comment', () => {
     for (const id of ['tyreLandrover', 'landrover', 'startTyreLandRover']) expect(makeIn(id), id).toMatch(/^Land ?rover$/i);
-    expect(makeIn('HONDA_TAG')).toBe('Honda');
+    expect(makeIn(`${makes[0].word.toUpperCase().replace(/ /g, '_')}_TAG`)).toBe(makes[0].word); // a constant in capitals
     expect(makeIn('tyreMoorland')).toBeNull();
     expect(makeIn('fordCrossing')).toBeNull(); // the ford in the stream is a place
     expect(makeIn('absolute')).toBeNull(); // a short make inside a word is not one
