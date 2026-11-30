@@ -50,10 +50,11 @@ export class SnowClear {
     this.minZ = bounds.minZ;
     this.cols = Math.ceil((bounds.maxX - bounds.minX) / this.cell);
     this.rows = Math.ceil((bounds.maxZ - bounds.minZ) / this.cell);
-    this.data = null; // RGBA bytes, a texel a cell: made the first time anything is cleared
+    this.data = null; // RGBA bytes, a texel a cell, for the texture: made the first time anything is cleared
+    this.cl = null; // how far each cell is cleared and its ridge, in floats: the fill and the melt add up far less than a byte a tidy
+    this.rg = null;
     this.touched = new Set(); // the cells with anything in them, so the tidy and the fill pass only over those
     this.dirty = null; // { c0, c1, r0, r1 } the cells changed since the view last took them
-    this.version = 0; // goes up whenever the grid changes, for the view to notice a wipe
     this.since = 0;
     this.lastCover = null;
   }
@@ -63,6 +64,8 @@ export class SnowClear {
     if (!this.data) {
       this.data = new Uint8Array(this.cols * this.rows * 4);
       for (let i = 3; i < this.data.length; i += 4) this.data[i] = 255;
+      this.cl = new Float32Array(this.cols * this.rows);
+      this.rg = new Float32Array(this.cols * this.rows);
     }
     return this.data;
   }
@@ -77,12 +80,12 @@ export class SnowClear {
 
   /** How far cell `i` is cleared, 0 to 1. */
   clearedAt(i) {
-    return this.data && i >= 0 ? this.data[i * 4] / 255 : 0;
+    return this.data && i >= 0 ? this.cl[i] : 0;
   }
 
   /** The ridge on cell `i`, in cover units. */
   ridgeAt(i) {
-    return this.data && i >= 0 ? (this.data[i * 4 + 1] / 255) * RIDGE_MAX : 0;
+    return this.data && i >= 0 ? this.rg[i] : 0;
   }
 
   /** The snow at (x, z) when the farm's cover is `cover`: thinner where it has been cleared, deeper on a ridge. What the grip reads. */
@@ -94,11 +97,19 @@ export class SnowClear {
   }
 
   set(i, cleared, ridge) {
+    const cl = (this.cl[i] = clamp01(cleared));
+    const rg = (this.rg[i] = Math.min(Math.max(ridge, 0), RIDGE_MAX));
+    if (cl < 1e-4 && rg < 1e-4) {
+      this.cl[i] = this.rg[i] = 0;
+      this.touched.delete(i);
+    } else this.touched.add(i);
+    // The texture only hears of a change it can show: most tidies move a cell by less than a byte.
     const d = this.data;
-    d[i * 4] = Math.round(clamp01(cleared) * 255);
-    d[i * 4 + 1] = Math.round(clamp01(ridge / RIDGE_MAX) * 255);
-    if (d[i * 4] === 0 && d[i * 4 + 1] === 0) this.touched.delete(i);
-    else this.touched.add(i);
+    const r = Math.round(this.cl[i] * 255);
+    const g = Math.round((this.rg[i] / RIDGE_MAX) * 255);
+    if (d[i * 4] === r && d[i * 4 + 1] === g) return;
+    d[i * 4] = r;
+    d[i * 4 + 1] = g;
     this.mark(i % this.cols, Math.floor(i / this.cols));
   }
 
@@ -111,7 +122,6 @@ export class SnowClear {
       if (r < d.r0) d.r0 = r;
       if (r > d.r1) d.r1 = r;
     }
-    this.version++;
   }
 
   /** The changed cells since the last call, for the view to upload (null if none). */

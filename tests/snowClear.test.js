@@ -134,6 +134,27 @@ describe('fresh snow and the melt', () => {
     expect(g.coverAt(0.5, 0, 0.8)).toBeGreaterThan(0.7);
   });
 
+  it('fills in at the game\'s own snowfall, frame by frame, in about refillSeconds over the snow falling', () => {
+    const g = make();
+    push(g);
+    const i = g.index(0.5, 0.5);
+    const start = g.clearedAt(i);
+    for (let t = 0; t < 60; t += 1 / 60) g.update(1 / 60, 0.5, 0.8); // a minute of the snowing weather's half
+    expect(g.clearedAt(i)).toBeCloseTo(start - (0.5 * 60) / P.refillSeconds, 2);
+    for (let t = 0; t < (2 * P.refillSeconds) / 0.5; t += 1 / 60) g.update(1 / 60, 0.5, 0.8);
+    expect(g.clearedAt(i)).toBe(0);
+  });
+
+  it('takes the ridge down as the cover melts a little each frame', () => {
+    const g = make();
+    push(g, { yaw: 0.4 });
+    const i = g.index(1.5, 0.5);
+    const ridge = g.ridgeAt(i);
+    let cover = 0.8;
+    for (let t = 0; t < 600; t += 1 / 60) g.update(1 / 60, 0, (cover = Math.max(0.2, cover - 0.6 / (600 * 60))));
+    expect(g.ridgeAt(i)).toBeCloseTo((ridge * 0.2) / 0.8, 2);
+  });
+
   it('stays cleared while no snow falls', () => {
     const g = make();
     push(g);
