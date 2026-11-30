@@ -139,6 +139,7 @@ function buildFence(rect, { boards, groundAt, physics, RAPIER }) {
   const random = createRandom(0xfe4ce + Math.round(rect.minX * 3 + rect.minZ * 5));
   const wood = mat(0xffffff, { map: woodTexture(random, [128, 98, 66]) }); // weathered boards, the grain along them
   const post = mat(0xffffff, { map: woodTexture(random, [84, 62, 40]) }); // creosoted posts
+  const wireMat = mat(0x9a9ea3, { transparent: true, opacity: 0.35 });
   const cx = (rect.minX + rect.maxX) / 2;
   const cz = (rect.minZ + rect.maxZ) / 2;
   const sides = [
@@ -154,32 +155,47 @@ function buildFence(rect, { boards, groundAt, physics, RAPIER }) {
     const mz = (s.z1 + s.z2) / 2;
     const ground = groundAt(mx, mz);
     const posts = Math.max(2, Math.round(len / 1.6) + 1);
+    const at = [];
     for (let i = 0; i < posts; i++) {
       const t = i / (posts - 1);
       const px = s.x1 + (s.x2 - s.x1) * t;
       const pz = s.z1 + (s.z2 - s.z1) * t;
+      at.push({ x: px, z: pz, y: groundAt(px, pz) });
       const p = new THREE.Mesh(worldBox(0.1, FENCE_H + 0.1, 0.1, 1), post);
-      p.position.set(px, groundAt(px, pz) + (FENCE_H + 0.1) / 2 - 0.05, pz);
+      p.position.set(px, at[i].y + (FENCE_H + 0.1) / 2 - 0.05, pz);
       g.add(p);
-      const cap = new THREE.Mesh(worldBox(0.14, 0.035, 0.14, 1), post); // a cap wider than the post, to throw the wet off
-      cap.position.set(px, groundAt(px, pz) + FENCE_H + 0.0675, pz);
-      cap.rotation.y = 0.6 * random();
+      const cap = new THREE.Mesh(worldBox(0.14, 0.035, 0.14, 1), post); // a cap wider than the post, to throw the wet off, square to the fence
+      cap.position.set(px, at[i].y + FENCE_H + 0.0675, pz);
+      cap.rotation.y = yaw;
       g.add(cap);
     }
     const out = { x: s.x1 === s.x2 ? Math.sign(mx - cx) : 0, z: s.z1 === s.z2 ? Math.sign(mz - cz) : 0 }; // the rails are nailed on the outer face of the posts
     const rails = boards ? [0.18, 0.42, 0.66, 0.9] : [0.35, 0.7, 1.02];
-    for (const y of rails) {
-      const r = new THREE.Mesh(worldBox(0.04, boards ? 0.2 : 0.07, len + 0.14, 1), wood);
-      r.position.set(mx + out.x * 0.07, ground + y, mz + out.z * 0.07);
-      r.rotation.y = yaw;
-      g.add(r);
-    }
-    if (!boards) {
+    // Each bay's rails and wire run from post to post at the ground's height at each, so on a slope they follow it rather than float off the posts. The end bays
+    // reach 7 cm past the corner posts, to meet the next side's.
+    const step = len / (posts - 1);
+    for (let i = 0; i + 1 < posts; i++) {
+      const a = at[i];
+      const b = at[i + 1];
+      const pre = i === 0 ? 0.07 : 0;
+      const post2 = i + 2 === posts ? 0.07 : 0;
+      const tilt = Math.atan2(b.y - a.y, step);
+      const along = (post2 - pre) / 2; // where the bay's middle moves to with its ends' reach
+      const bx = (a.x + b.x) / 2 + Math.sin(yaw) * along;
+      const bz = (a.z + b.z) / 2 + Math.cos(yaw) * along;
+      const by = (a.y + b.y) / 2 + Math.sin(tilt) * along;
+      const span = Math.hypot(step, b.y - a.y) + pre + post2;
+      const piece = (geo, material, y, outward) => {
+        const m = new THREE.Mesh(geo, material);
+        m.position.set(bx + out.x * outward, by + y, bz + out.z * outward);
+        m.rotation.order = 'YXZ';
+        m.rotation.y = yaw;
+        m.rotation.x = -tilt;
+        g.add(m);
+      };
+      for (const y of rails) piece(worldBox(0.04, boards ? 0.2 : 0.07, span, 1), wood, y, 0.07);
       // Wire: thin upright strands between the posts, as the hens' run is wired in.
-      const wire = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.7, len), mat(0x9a9ea3, { transparent: true, opacity: 0.35 }));
-      wire.position.set(mx, ground + 0.52, mz);
-      wire.rotation.y = yaw;
-      g.add(wire);
+      if (!boards) piece(new THREE.BoxGeometry(0.012, 0.7, span), wireMat, 0.52, 0);
     }
     // Solid to you and to vehicles.
     const half = len / 2;

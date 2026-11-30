@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.js';
 
-import { yardHeard, yardBed, YARD_FADE } from '../src/world/yardBed.js';
+import { yardHeard, yardBed, YARD_FADE, tapAt, tapHeard, TAP_REACH } from '../src/world/yardBed.js';
 import { DEFAULT_SOUND_PARAMS, SOUND_PARAM_RANGES } from '../src/audio/audioParams.js';
 
 // The yard's sound bed (#817): chosen inside the yard and not outside, silent in the barn, louder in wind, a tap that drips faster in rain.
@@ -33,6 +33,17 @@ describe('the yard bed', () => {
     expect(yardBed(1, 0, 1).dripEvery).toBeLessThan(yardBed(1, 0, 0).dripEvery);
     expect(yardBed(0, 1, 1).tin).toBe(0);
     expect(yardBed(0, 1, 1).dripEvery).toBe(Infinity);
+  });
+  it('drips from the tap at the barn wall, heard only as you pass it, not across the yard', () => {
+    const at = tapAt(two);
+    const wall = two.farmstead.yard.wall;
+    expect(Math.hypot(at.x - wall.x, at.z - wall.z)).toBeLessThan(1);
+    expect(tapHeard(two, at.x, at.z)).toBe(1);
+    expect(tapHeard(two, at.x + 3, at.z)).toBeGreaterThan(tapHeard(two, at.x + 6, at.z));
+    expect(tapHeard(two, at.x + TAP_REACH, at.z)).toBe(0);
+    expect(tapHeard(two, mid.x, mid.z)).toBeLessThan(yardHeard(two, mid.x, mid.z));
+    expect(tapHeard(two, at.x, at.z, 1)).toBe(0);
+    expect(tapHeard({}, 0, 0)).toBe(0);
   });
   it('has a volume that can be tuned', () => {
     expect(DEFAULT_SOUND_PARAMS.yardVolume).toBeGreaterThan(0);

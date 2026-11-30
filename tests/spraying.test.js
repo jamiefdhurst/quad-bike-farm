@@ -464,3 +464,11 @@ describe('on the board', () => {
     expect(SPRAY_CELL).toBe(1);
   });
 });
+
+describe('the hose is the barn wall\'s reel (#1199)', () => {
+  it('is picked up under the reel on the east wall, with no reel of its own', () => {
+    const wall = LAYOUT.farmstead.yard.wall;
+    expect(LAYOUT.hose.onWall).toBe(true);
+    expect(Math.hypot(LAYOUT.hose.x - wall.x, LAYOUT.hose.z - wall.z)).toBeLessThan(0.5);
+  });
+});

@@ -174,7 +174,9 @@ describe('the weather, the clock and the calendar in the barn', async () => {
     expect(L.weatherStation.x).toBeCloseTo(shape.inner.maxX, 6); // on the doors' wall
     expect(Math.abs(L.weatherStation.z - shape.z)).toBeGreaterThan(shape.door.maxZ - shape.z); // beside the doorway, not over it
     expect(L.clock.z).toBeCloseTo(shape.inner.minZ, 6); // on the wall the bench is on
-    expect(L.clock.y).toBeGreaterThan(3);
+    expect(L.clock.y).toBeGreaterThan(1.7); // over the bench at eye height, clear of what stands on it (found walking #1199: at 3.9 m it was hard to see)
+    expect(L.clock.y).toBeLessThan(2.4);
+    expect(Math.abs(L.clock.x - L.bench.x)).toBeLessThan(L.bench.length / 2); // above the bench itself
     expect(Math.hypot(L.clock.x - L.weatherStation.x, L.clock.z - L.weatherStation.z)).toBeGreaterThan(10); // far from the weather board
   });
   it('hangs the station with two dials and no clock when the layout has a clock of its own, and with three where it has none', () => {

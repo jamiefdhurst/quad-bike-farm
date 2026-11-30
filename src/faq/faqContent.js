@@ -1422,6 +1422,13 @@ export const FAQ_SECTIONS = [
         tip: 'The shed catalogue lies on the workbench. Compressor £120, parts washer £200, pit £450; they turn up the next morning.',
       },
       {
+        q: 'How do I open and close the inspection pit?',
+        a: `You don't, for now. Once you have bought it, the pit is dug into the big bay's floor for good, with its roll-up cover wound back over one end, and
+          nothing opens or shuts it. Its two caged lamps come on with the barn's bulbs when the generator is running and go dark when it stops. You cross it at floor
+          level and can't climb down the steps yet: stepping in, and winding the cover over, come with the pit becoming a real hole in the floor.`,
+        tip: 'The pit stays open once bought; its lamps light with the generator.',
+      },
+      {
         q: 'What does each piece of the shed kit mend?',
         a: `The compressor sets tyre pressures, seals a leaking bead, changes a dud valve core and evens up tyres that the cold has shrunk or that are lopsided. The parts washer cleans a carb gummed with varnish
           (more than the ordinary carb job reaches), flushes a clogged fuel tap and its gauze, washes and oils a gritty chain and scrubs caked brakes. The pit lets you patch a holed silencer, renew a weeping sump gasket
@@ -2725,7 +2732,14 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'How long do the stripes last?',
-        a: `About five days, fading as the grass grows back. The farm remembers them between days. A lawn you mown yesterday still shows, but it only counts for today's job if you cut it today.`,
+        a: `About five days, fading as the grass grows back. The farm remembers them between days. A lawn you mowed yesterday still shows, but it only counts for today's job if you cut it today.`,
+      },
+      {
+        q: 'Why are my stripes patchy?',
+        a: `Each patch of lawn takes its shade from the way you were going when you cut it: one shade going up the lawn (or along it one way), the other coming back, as a roller lays the
+          grass over. Mow in straight passes up and back, turning on the grass beyond the stripe's end, and you get clean bands. A wavering line, or a turn in the middle of the lawn, leaves
+          a mix of the two shades.`,
+        tip: 'Straight passes up and back make clean stripes; wavering mixes the two shades.',
       },
       {
         q: 'How do I light the bonfire?',
@@ -3353,8 +3367,8 @@ export const FAQ_SECTIONS = [
           tracks where the quads run in and mud tracked in from each way out. After rain the low spots fill with water (the ground has to have been wet a while). Against the barn's east end wall hang a hose
           reel, a yard brush, a shovel and a bucket, with a coil of blue baler twine on a nail and a pallet leant by them; a stack of pallets and a pile of old tyres stand at the west corner, and nettles
           grow along the wall's foot. Steel field gates, hung open on stone and timber posts, stand at the ways out to Home Ground and the south field. The stackyard has a hardcore floor, square bales
-          stacked in the Dutch barn beside the round ones, loose straw and a bale spike. In the yard you can hear the loose tin on the barn roof rattle in the wind and a tap drip; it goes quiet inside the barn and
-          fades away beyond the concrete. <code>tp me barnwall</code>, <code>homegate</code> and <code>stackbales</code> take you to the wall's gear, the gate and the bales.`,
+          stacked in the Dutch barn beside the round ones, loose straw and a bale spike. In the yard you can hear the loose tin on the barn roof rattle in the wind, and close to the gear on the barn's end wall a tap dripping into the bucket; the
+          rattle goes quiet inside the barn and fades away beyond the concrete. <code>tp me barnwall</code>, <code>homegate</code> and <code>stackbales</code> take you to the wall's gear, the gate and the bales.`,
       },
       {
         q: 'Where is Hollow Wood?',

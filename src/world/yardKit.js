@@ -297,20 +297,21 @@ export function buildYardFurniture({ scene, layout, heights, fixedBox, random, d
   for (const [material, geos] of gear.entries()) {
     for (const geo of geos) b.add(material, geo.rotateY(k.wall.yaw).translate(k.wall.x, gearY, k.wall.z));
   }
-  // A stack of pallets, each as it was dropped.
+  // A stack of pallets, each as it was dropped: a Euro pallet's five deck boards on three cross boards, on nine blocks, on three bottom boards.
   {
     const { x, z, yaw } = k.pallets;
     const y0 = restingHeight(ground, x, z, 0.65, 0.5);
     for (let n = 0; n < 5; n++) {
-      const dy = y0 + n * 0.145;
+      const dy = y0 + n * 0.166;
       const jy = yaw + (n % 2 ? 0.07 : -0.05) * (n + 1) * 0.3;
       const jx = x + ((n % 3) - 1) * 0.04;
       const m = (geo, ox, oy, oz) => b.add(oldTimber, put(geo, jx + ox * Math.cos(jy) + oz * Math.sin(jy), dy + oy, z - ox * Math.sin(jy) + oz * Math.cos(jy), jy));
-      for (let i = 0; i < 5; i++) m(worldBox(1.2, 0.022, 0.1, 0.6), 0, 0.133, -0.35 + i * 0.175);
+      for (let i = 0; i < 5; i++) m(worldBox(1.2, 0.022, 0.1, 0.6), 0, 0.155, -0.35 + i * 0.175);
+      for (let j = 0; j < 3; j++) m(worldBox(0.1, 0.022, 0.8, 0.6), -0.5 + j * 0.5, 0.133, 0); // the cross boards that tie each row of blocks to the deck
       for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) m(worldBox(0.1, 0.09, 0.1, 0.5), -0.5 + j * 0.5, 0.077, -0.35 + i * 0.35);
       for (let i = 0; i < 3; i++) m(worldBox(1.2, 0.022, 0.1, 0.6), 0, 0.011, -0.35 + i * 0.35);
     }
-    fixedBox(x, y0 + 0.36, z, 0.62, 0.36, 0.45, yaw);
+    fixedBox(x, y0 + 0.415, z, 0.62, 0.415, 0.45, yaw);
   }
   // A pile of old tyres: three lying flat, two on those, one on top, and one stood against the pile. Each ring sits on the ground under it, or on the rings it rests on.
   {
@@ -412,21 +413,32 @@ export function buildStackyardKit({ scene, layout, heights, fixedBox, random }) 
   const looseStraw = new THREE.MeshStandardMaterial({ map: strawTexture(random), roughness: 1, side: THREE.DoubleSide });
   const b = bag();
   const ground = (x, z) => heights.heightAt(x, z);
-  // Square bales, 0.8 by 0.45 by 0.4: three along, two deep, four courses, each course shifted half a bale so it ties.
+  // Square bales, 0.8 by 0.45 by 0.4: three along, two deep, four courses, each course shifted half a bale so it ties. Stacked by hand, so no bale sits square to the
+  // next: each is a little out and turned, with gaps between, the courses step back as they rise, two have been taken off the top and one lies dropped at the foot.
   {
     const { x, z } = k.stack;
     const y0 = restingHeight(ground, x + 0.6, z + 0.2, 1.4, 0.5);
+    const bale = (bx, y, bz, yaw, tip = 0) => {
+      b.add(straw, put(worldBox(0.72, 0.444, 0.37, 0.8), bx, y, bz, yaw, 0, tip)); // a hair short of a course, so no face lies on the next bale's
+      for (const dx of [-0.18, 0.18]) b.add(twine, put(worldBox(0.012, 0.43, 0.382, 1), bx + dx * Math.cos(yaw), y + dx * Math.sin(tip), bz - dx * Math.sin(yaw), yaw, 0, tip));
+    };
+    const taken = new Set(['3,0,2', '3,1,0']); // layer, row, along: the bales already fed out
     for (let layer = 0; layer < 4; layer++) {
       for (let row = 0; row < 2; row++) {
         for (let i = 0; i < 3; i++) {
-          const bx = x + i * 0.8 + (layer % 2 ? 0.4 : 0) - 0.4;
-          const bz = z + row * 0.43;
-          const y = y0 + layer * 0.45 + 0.225;
-          b.add(straw, put(worldBox(0.8, 0.45, 0.4, 0.8), bx, y, bz));
-          for (const dx of [-0.2, 0.2]) b.add(twine, put(worldBox(0.012, 0.436, 0.412, 1), bx + dx, y, bz));
+          // Out a little and turned 3 to 5 degrees one way or the other, but never into the next bale: turned that far, no face of one lies flat on another's.
+          const jitter = [(random() - 0.5) * 0.03, (random() - 0.5) * 0.03, (random() < 0.5 ? -1 : 1) * (0.05 + random() * 0.04)];
+          if (taken.has(`${layer},${row},${i}`)) continue;
+          const bx = x + i * 0.8 + (layer % 2 ? 0.4 : 0) - 0.4 + jitter[0];
+          const bz = z + row * 0.47 + layer * 0.025 + jitter[1];
+          bale(bx, y0 + layer * 0.45 + 0.224, bz, jitter[2]);
         }
       }
     }
+    // The one that fell off as the stack was fed out: on the ground at the stack's front, turned across and tipped on its edge.
+    const fx = x + 0.3;
+    const fz = z - 0.75;
+    bale(fx, restingHeight(ground, fx, fz, 0.4, 0.4) + 0.25, fz, 0.55, 0.12);
     fixedBox(x + 0.6, y0 + 0.9, z + 0.215, 1.4, 0.9, 0.42, 0);
   }
   // Round bales on their sides, 1.2 m across and wide, string in bands round the curved face.

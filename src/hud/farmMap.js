@@ -343,6 +343,9 @@ export function farmMapFeatures(layout, fields, track, margin = MAP_MARGIN) {
     quarryPit: quarry ? quarryOutline(quarry) : null,
     buildings, small, muckHeap, paddock, yard, wood, woodpile, labels, marks,
     neighbourYard: nf ? { ...nf.outline } : null,
+    // The farmstead's green patches inside its yard, which the yard's field would otherwise draw as gravel: the walled garden and the orchard (#1199).
+    garden: layout.farmstead?.garden ? { minX: layout.farmstead.garden.minX, maxX: layout.farmstead.garden.maxX, minZ: layout.farmstead.garden.minZ, maxZ: layout.farmstead.garden.maxZ } : null,
+    orchard: layout.farmstead?.orchard ? { ...layout.farmstead.orchard } : null,
   };
 }
 

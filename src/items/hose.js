@@ -21,6 +21,7 @@ export const HOSE_PARAM_RANGES = {
 const DROPS = 500;
 const GRAVITY = 9.81;
 const SAG_POINTS = 14;
+const HOSE_RADIUS = 0.0125; // metres: a 3/4 inch garden hose
 
 function buildReel() {
   const g = new THREE.Group();
@@ -87,6 +88,11 @@ function buildGun() {
   tip.name = 'nozzle';
   tip.position.z = -0.21;
   g.add(tip);
+  // Where the hose goes in: the foot of the grip, the end away from the nozzle (#1199: it was drawn into the nozzle's end).
+  const inlet = new THREE.Object3D();
+  inlet.name = 'inlet';
+  inlet.position.set(0, -0.12, 0.03);
+  g.add(inlet);
   return g;
 }
 
@@ -111,18 +117,22 @@ export class Hose {
     this.scene = scene;
     this.world = world;
     this.params = params;
-    this.reel = buildReel();
+    // A reel of its own on a stand, or (`position.onWall`) the reel the barn's wall already carries (world/yardKit.js), so only the place to pick it up is here.
+    const onWall = !!position.onWall;
+    this.reel = onWall ? Object.assign(new THREE.Group(), { name: 'hoseReel' }) : buildReel();
     this.reel.position.set(position.x, world.heightAt(position.x, position.z), position.z);
     this.reel.rotation.y = yaw;
     scene.add(this.reel);
-    this.outlet = new THREE.Vector3(0, 0.55, 0.42).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw).add(this.reel.position);
+    // Where the hose leaves the drum: the stand's outlet, or the wall reel's drum at 1.15 m, a quarter of a metre back towards the wall.
+    this.outlet = (onWall ? new THREE.Vector3(0, 1.15, -0.25) : new THREE.Vector3(0, 0.55, 0.42)).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw).add(this.reel.position);
 
     this.proxy = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.2, 0.7), new THREE.MeshBasicMaterial({ visible: false }));
-    this.proxy.position.set(0, 0.6, 0.15);
+    this.proxy.position.set(0, onWall ? 0.9 : 0.6, onWall ? -0.15 : 0.15);
     this.reel.add(this.proxy);
 
     this.gun = buildGun();
     this.nozzle = this.gun.getObjectByName('nozzle');
+    this.inlet = this.gun.getObjectByName('inlet');
     this.held = false;
     this.spraying = false;
 
@@ -130,7 +140,8 @@ export class Hose {
     this.linePoints = new Float32Array(SAG_POINTS * 3);
     const lineGeo = new THREE.BufferGeometry();
     lineGeo.setAttribute('position', new THREE.BufferAttribute(this.linePoints, 3).setUsage(THREE.DynamicDrawUsage));
-    this.line = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0x2f7a3a }));
+    // Drawn as a tube the hose's own thickness (a 3/4 inch garden hose, about 2.5 cm across), rebuilt along the curve each frame it is held: a line is one pixel wide.
+    this.line = new THREE.Mesh(lineGeo, new THREE.MeshStandardMaterial({ color: 0x2f7a3a, roughness: 0.6 }));
     this.line.frustumCulled = false;
     this.line.visible = false;
     scene.add(this.line);
@@ -179,7 +190,7 @@ export class Hose {
 
   update(dt) {
     if (this.held) {
-      this.nozzle.getWorldPosition(this.hand);
+      this.inlet.getWorldPosition(this.hand);
       // A sagging curve from the reel to your hand, lying on the ground in the middle.
       const a = this.outlet;
       const b = this.hand;
@@ -192,7 +203,10 @@ export class Hose {
         const sag = Math.sin(Math.PI * t) * Math.max(0.3, Math.hypot(b.x - a.x, b.z - a.z) * 0.4);
         this.linePoints.set([x, Math.max(ground, straight - sag), z], i * 3);
       }
-      this.line.geometry.attributes.position.needsUpdate = true;
+      const pts = [];
+      for (let i = 0; i < SAG_POINTS; i++) pts.push(new THREE.Vector3(this.linePoints[i * 3], this.linePoints[i * 3 + 1], this.linePoints[i * 3 + 2]));
+      this.line.geometry.dispose();
+      this.line.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), SAG_POINTS * 2, HOSE_RADIUS, 6, false);
     }
 
     // Spray: drops out of the nozzle, a little spread, falling.

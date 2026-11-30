@@ -168,6 +168,16 @@ export class MapView {
 
     // The yard's hardstanding, the paddock, the drag strip's gravel.
     if (f.yard) disc(f.yard.x, f.yard.z, f.yard.r, C.gravel);
+    // The farmstead's orchard and walled garden, grass in the yard's gravel.
+    if (f.orchard) rect(f.orchard, C.grass);
+    if (f.garden) {
+      rect(f.garden, C.grass);
+      const [u0, v0] = P(f.garden.minX, f.garden.minZ);
+      const [u1, v1] = P(f.garden.maxX, f.garden.maxZ);
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = C.wall;
+      ctx.strokeRect(u0, v0, u1 - u0, v1 - v0);
+    }
     if (f.neighbourYard) {
       // The neighbour's walled yard: gravel inside a wall.
       const y = f.neighbourYard;
