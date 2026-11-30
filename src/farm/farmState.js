@@ -63,6 +63,21 @@ export function captureVehicle(unit, extra = {}) {
 }
 
 /**
+ * Every vehicle's condition, keyed by unit id (#1340): the first of a model under the model's id, as every save before there could be two,
+ * and a second under its own (`bruin-2`). `extraOf(unit)` gives what the game holds outside each one.
+ */
+export function captureFleet(units, extraOf = () => ({})) {
+  const out = {};
+  for (const unit of units) out[unit.id] = captureVehicle(unit, extraOf(unit));
+  return out;
+}
+
+/** What a save kept of this unit, by its id, or null. */
+export function savedFor(save, unit) {
+  return save?.vehicles?.[unit.id] ?? null;
+}
+
+/**
  * The same vehicle the next morning: a little battery gone (all of it if the key was left on with the engine stopped; a running one
  * is taken as fine), the mud half dried off, and a night's damp on the body of one left outside.
  */
@@ -86,7 +101,7 @@ export function overnight(saved, P = DEFAULT_FARM_PARAMS, bodyP = DEFAULT_BODY_A
 function savedWithRadiator(unit, s) {
   if (s.cooled) return s.cooled === 'water';
   if (s.swap?.params) return !!s.swap.params.waterCooled;
-  return !!unit.engine.params.waterCooled && !GAINED_A_RADIATOR.includes(unit.spec?.id);
+  return !!unit.engine.params.waterCooled && !GAINED_A_RADIATOR.includes(unit.model);
 }
 
 /** Puts a saved condition back on a freshly dealt vehicle. Anything the save lacks keeps what was dealt. */

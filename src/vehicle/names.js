@@ -2,6 +2,8 @@
 // bought one can be repainted, and there can be two of a model one day). `full` is for panels, the FAQ and the wheel ("Kestrel Farm 300");
 // `say` is what the girls and the toasts call it after "the" ("the Farm 300"). Pure; the specs, the girls' lines and the FAQ read it.
 
+import { modelOf } from './unitIds.js';
+
 export const VEHICLE_NAMES = {
   farm300: { maker: 'Kestrel', model: 'Farm 300', say: 'Farm 300' },
   bruin: { maker: 'Tamura', model: 'Bruin 660', say: 'Bruin' },
@@ -34,14 +36,17 @@ export const SCENERY_NAMES = {
 
 export const MAKER_NAMES = [...new Set(Object.values(VEHICLE_NAMES).map((n) => n.maker))];
 
+// Each takes a model's id or a unit's (`bruin-2` is called what `bruin` is: the name comes from the model, #1340).
+const namesOf = (id) => VEHICLE_NAMES[modelOf(id)];
+
 /** "Kestrel Farm 300": the panels, the FAQ, the wheel. */
-export const fullName = (id) => `${VEHICLE_NAMES[id].maker} ${VEHICLE_NAMES[id].model}`;
+export const fullName = (id) => `${namesOf(id).maker} ${namesOf(id).model}`;
 
 /** "Farm 300", "mini moto": after "the" in a sentence. */
-export const sayName = (id) => VEHICLE_NAMES[id].say;
+export const sayName = (id) => namesOf(id).say;
 
 /** "the Farm 300", "the mini moto". */
-export const thePhrase = (id) => `the ${VEHICLE_NAMES[id].say}`;
+export const thePhrase = (id) => `the ${namesOf(id).say}`;
 
 /** A full name without its maker ("Kestrel Farm 300" is "Farm 300"): the logbook's column and the lists where the maker is the same noise. */
 export function modelOnly(name) {

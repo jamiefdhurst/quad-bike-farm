@@ -70,7 +70,7 @@ export class RollingRoadHost {
   }
 
   specOf(id) {
-    return this.g.units.find((u) => u.spec.id === id)?.spec ?? null;
+    return this.g.units.find((u) => u.id === id)?.spec ?? null;
   }
 
   refreshSheet() {
@@ -110,7 +110,7 @@ export class RollingRoadHost {
   prompt() {
     const why = this.why();
     if (why) return { info: why };
-    return { action: `Run ${thePhrase(this.onTheRollers().spec.id)} on the rolling road for £${this.params.price}` };
+    return { action: `Run ${thePhrase(this.onTheRollers().model)} on the rolling road for £${this.params.price}` };
   }
 
   /** Pays for a run and starts it on the quad on the rollers. True if it began. */
@@ -373,15 +373,15 @@ export class RollingRoadHost {
   }
 
   finish(unit, result) {
-    const prev = this.log.last(unit.spec.id);
-    const others = this.log.ids().filter((id) => id !== unit.spec.id);
+    const prev = this.log.last(unit.id);
+    const others = this.log.ids().filter((id) => id !== unit.id);
     const strongest = others.every((id) => this.log.last(id).bhp < result.bhp);
-    this.log.add(unit.spec.id, this.g.farm?.day ?? 1, result);
+    this.log.add(unit.id, this.g.farm?.day ?? 1, result);
     this.stopRun(false);
     this.lastShown = result;
-    this.slip.show(thePhrase(unit.spec.id), result, prev);
+    this.slip.show(thePhrase(unit.model), result, prev);
     this.refreshSheet();
-    this.t.lastEvent = `${sayName(unit.spec.id)}: ${result.bhp} bhp (stock ${result.stock})`;
+    this.t.lastEvent = `${sayName(unit.model)}: ${result.bhp} bhp (stock ${result.stock})`;
     const key = result.verdict === 'up' ? 'roadUp' : result.verdict === 'down' ? 'roadDown' : 'roadStock';
     this.t.later.push({ left: 1.5, run: () => this.speakFor(key, unit) });
     if (result.verdict === 'up') this.t.later.push({ left: 2, run: () => this.cheer() });

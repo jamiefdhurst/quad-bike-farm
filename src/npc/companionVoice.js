@@ -19,6 +19,7 @@ import { voiceWobble } from './voiceWobble.js';
 import { voiceRoom } from './voiceRoom.js';
 import { SEASON_SITUATIONS } from './seasonLines.js';
 import { hotLine } from './heatLines.js';
+import { modelOf } from '../vehicle/unitIds.js';
 
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 
@@ -328,8 +329,8 @@ export class CompanionVoice {
     const p = this.params;
     if (!this.favourite) {
       // Only a quad she can ride and has something to say about (the kids' and loan quads have no favourite lines).
-      const likeable = view.units.filter((u) => this.companion.mayRide(u.quad) && this.chatter.lines[`like${cap(u.spec.id)}`]);
-      this.favourite = likeable[Math.floor(Math.random() * likeable.length)]?.spec.id ?? null;
+      const likeable = view.units.filter((u) => this.companion.mayRide(u.quad) && this.chatter.lines[`like${cap(u.model)}`]);
+      this.favourite = likeable[Math.floor(Math.random() * likeable.length)]?.id ?? null;
     }
     const unit = c.quad.unit;
     if (!c.isSeated || !unit?.engine.isRunning) {
@@ -352,14 +353,14 @@ export class CompanionVoice {
     this.shake += (now * now - this.shake) * Math.min(1, dt / 1.5);
     const level = Math.sqrt(this.shake);
     this.level = level; // how hard her seat is shaking her, for numbness.js
-    c.content.feel(dt, unit.spec.id, level, p);
+    c.content.feel(dt, unit.id, level, p);
     // Whichever quad shakes her most, she comes to like best.
-    const fav = c.content.favourite(this.favourite, p, (id) => !!this.chatter.lines[`like${cap(id)}`] && view.units.some((u) => u.spec.id === id && c.mayRide(u.quad)));
+    const fav = c.content.favourite(this.favourite, p, (id) => !!this.chatter.lines[`like${cap(modelOf(id))}`] && view.units.some((u) => u.id === id && c.mayRide(u.quad)));
     if (fav !== this.favourite) {
       this.favourite = fav;
       this.favouriteSaid = false;
     }
-    if (together && !this.buzzSaid && c.content.enjoyed(unit.spec.id, p) && level >= p.buzzFrom) {
+    if (together && !this.buzzSaid && c.content.enjoyed(unit.id, p) && level >= p.buzzFrom) {
       if (this.say('buzzLove', { chance: 0.01 })) this.buzzSaid = true;
     }
     const bad = level > p.voiceShakeLevel;
@@ -376,8 +377,8 @@ export class CompanionVoice {
     // Once per ride, a word about the quad she's on.
     if (together && Math.abs(unit.quad.forwardSpeed) > 1.5) this.seatTime += dt;
     if (this.favourite && !this.favouriteSaid && this.seatTime > 12) {
-      const id = unit.spec.id;
-      const situation = id === this.favourite ? `like${cap(id)}` : `prefer${cap(this.favourite)}`;
+      const id = unit.id;
+      const situation = id === this.favourite ? `like${cap(modelOf(id))}` : `prefer${cap(modelOf(this.favourite))}`; // the lines are per model (#1340)
       if (this.say(situation, { chance: 0.01 })) this.favouriteSaid = true;
     }
   }
@@ -551,7 +552,7 @@ export class CompanionVoice {
       kickedBack: ['startKicked', 1],
     };
     const girl = this.companion.character?.id;
-    const specId = this.view?.units?.find((u) => u.quad === this.companion.quad)?.spec.id;
+    const specId = this.view?.units?.find((u) => u.quad === this.companion.quad)?.id;
     for (const e of events) {
       if (e === 'crank') {
         const a = this.companion.attempt ?? this.companion.drive?.attempt;
@@ -612,7 +613,7 @@ export class CompanionVoice {
       // You press the starter on a flat battery and it only clicks.
       if (near && e.events.some((x) => x.type === 'starterClick')) this.say('crankFlat', { urgent: true, chance: 0.7 });
       this.watchOil(dt, unit, w, near || hers);
-      if (unit.id === 'bruin' && e.isRunning && unit.quad.choke > 0.3 && e.rich > 0.2 && (near || hers)) this.say('chokeOffBlue', { chance: 0.01 });
+      if (unit.model === 'bruin' && e.isRunning && unit.quad.choke > 0.3 && e.rich > 0.2 && (near || hers)) this.say('chokeOffBlue', { chance: 0.01 });
       this.watchHeat(unit, near || hers);
       this.watchDiesel(unit, near || hers);
       this.watchWater(unit, near || hers);

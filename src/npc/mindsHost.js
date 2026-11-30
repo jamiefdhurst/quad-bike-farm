@@ -359,7 +359,7 @@ export class MindsHost {
     const inCab = g.cabShelter.of(c.character.id)?.state === 'in';
     const inHut = g.hutHost.inside(at.x, at.z);
     const onBoard = c.root.parent !== g.scene;
-    const aboardSpec = onBoard && c.quad ? g.units.find((u) => u.quad === c.quad)?.spec.id ?? null : null; // a cab or a roof keeps the rain off her too
+    const aboardSpec = onBoard && c.quad ? g.units.find((u) => u.quad === c.quad)?.model ?? null : null; // a cab or a roof keeps the rain off her too
     const covered = underCover({ inBarn, inCab, inHut, aboardSpec });
     c.coveredNow = covered; // in the barn, the hut or a cab, for what she says about the dark (companionVoice.watchWeather)
     const w = g.weather;

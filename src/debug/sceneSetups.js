@@ -94,7 +94,7 @@ export function moto(g, say) {
 
 /** On the back of the Farm 300 by itself, so a girl comes and drives you about: hold V to look closer from the back (#620). */
 export function zoomBack(g) {
-  const u = g.units.find((x) => x.id === 'farm300');
+  const u = g.units.find((x) => x.model === 'farm300');
   if (!u) return ['this farm has no Farm 300'];
   if (!g.canSitOnBack(u.quad)) return ['the Farm 300 has someone on it, is moving or tipped, or your hands are full: scene end, then reset it'];
   g.sitOnBack(u);
@@ -103,7 +103,7 @@ export function zoomBack(g) {
 
 /** At the wheel of the Crag (or the Tor, the Yak or a car), the handbrake on, to look across and move seats with E (#917). */
 export function seatMove(g) {
-  const u = ['crag', 'tor', 'yak', 'finch', 'griffin', 'vauclair'].map((id) => g.units.find((x) => x.id === id)).find((x) => x?.quad.hasBench);
+  const u = ['crag', 'tor', 'yak', 'finch', 'griffin', 'vauclair'].map((model) => g.units.find((x) => x.model === model)).find((x) => x?.quad.hasBench);
   if (!u) return ['this farm has no Crag, Tor, Yak or car'];
   if (u.quad.rider || u.quad.driver || u.quad.passenger) return [`the ${u.label} has someone in it already: scene end, then reset it`];
   g.mount(u);
@@ -113,7 +113,7 @@ export function seatMove(g) {
 
 /** On the Adder in the yard, warm and running with the parking brake on, so the throttle only revs it (#860). */
 export function hotrev(g) {
-  const u = g.units.find((x) => x.id === 'adder');
+  const u = g.units.find((x) => x.model === 'adder');
   if (!u) return ['this farm has no Adder, so there is nothing to rev'];
   if (u.quad.rider || u.quad.driver) return ['the Adder has someone on it already: scene end, then reset it'];
   g.mount(u);
@@ -124,7 +124,7 @@ export function hotrev(g) {
 /** On a hot air-cooled quad in the yard, running: the Hornet if the farm has it, else another that pinks (#861). */
 export function hotpink(g, say) {
   const prone = (u) => !u.engine.params.waterCooled && !u.engine.params.compressionIgnition && u.engine.params.pinkProne > 0 && !u.spec.miniMoto;
-  const u = g.units.find((x) => x.id === 'hornet') ?? g.units.find((x) => prone(x) && !x.engineOut);
+  const u = g.units.find((x) => x.model === 'hornet') ?? g.units.find((x) => prone(x) && !x.engineOut);
   if (!u) return ['this farm has no air-cooled quad that pinks'];
   if (u.quad.rider || u.quad.driver) return [`the ${u.label} has someone on it already: scene end, then reset it`];
   say(`tp ${u.id} to yard`);
@@ -136,7 +136,7 @@ export function hotpink(g, say) {
 
 /** The Finch (or another car, the Tor or the Crag) running where it is parked, low on coolant and hot enough to boil over, you stood looking at its nose (#916). */
 export function carboil(g, say) {
-  const u = ['finch', 'griffin', 'vauclair', 'tor', 'crag'].map((id) => g.units.find((x) => x.id === id)).find((x) => x && !x.engineOut);
+  const u = ['finch', 'griffin', 'vauclair', 'tor', 'crag'].map((model) => g.units.find((x) => x.model === model)).find((x) => x && !x.engineOut);
   if (!u) return ['this farm has no car, Tor or Crag to boil over'];
   if (u.quad.rider || u.quad.driver) return [`the ${u.label} has someone on it already: scene end, then reset it`];
   say(`start ${u.id}`);
@@ -155,7 +155,7 @@ export function carboil(g, say) {
 export function bodyWear(g, say) {
   const free = (u) => u.bodyAge && !u.barnFind && !u.engineOut && !u.quad.rider && !u.quad.driver;
   const order = ['adder', 'hornet', 'farm300', 'rb300', 'tz65', 'bruin', 'ursa', 'shepherd'];
-  const [aged, fresh] = [...order.map((id) => g.units.find((x) => x.id === id)).filter((u) => u && free(u)), ...g.units.filter(free)]
+  const [aged, fresh] = [...order.map((model) => g.units.find((x) => x.model === model)).filter((u) => u && free(u)), ...g.units.filter(free)]
     .filter((u, i, all) => all.indexOf(u) === i);
   if (!fresh) return ['this farm has not two vehicles free to stand side by side'];
   // Placed by coordinates, as a vehicle sent somewhere only gets there on the next physics step: the second can't be sent to the first.
@@ -277,7 +277,7 @@ function dusk(g, say) {
 /** You beside the Bruin (or, on a farm without one, another vehicle whose dash has warning lamps) with its key off, to turn it and watch the bulb check (#164). */
 export function bulbcheck(g, say) {
   const free = (u) => !u.engineOut && !u.quad.rider && !u.quad.driver && DASH_LAMPS[u.spec.dashStyle];
-  const u = ['bruin', 'ursa', 'farm300'].map((id) => g.units.find((x) => x.id === id)).find((x) => x && free(x)) ?? g.units.find(free);
+  const u = ['bruin', 'ursa', 'farm300'].map((model) => g.units.find((x) => x.model === model)).find((x) => x && free(x)) ?? g.units.find(free);
   if (!u) return ['this farm has no free vehicle with warning lamps on its dash'];
   say(`vehicle.${u.id}.ignition off`);
   say(`tp me ${u.id}`);
@@ -286,7 +286,7 @@ export function bulbcheck(g, say) {
 
 /** On the Bruin (or the loan quad), running in the yard, hot and on reserve, so its lit warnings show from the seat (#254). */
 export function hotdash(g, say) {
-  const u = ['bruin', 'ursa'].map((id) => g.units.find((x) => x.id === id)).find((x) => x && !x.engineOut && !x.quad.rider && !x.quad.driver);
+  const u = ['bruin', 'ursa'].map((model) => g.units.find((x) => x.model === model)).find((x) => x && !x.engineOut && !x.quad.rider && !x.quad.driver);
   if (!u) return ['this farm has no free Bruin or loan quad'];
   say(`tp ${u.id} to yard`);
   say(`start ${u.id}`);
@@ -346,13 +346,13 @@ function forgetWipers(g) {
 
 /** An automatic with low range at the foot of Hill Pasture's climb, running (#919): the Bruin if the farm has it, else the Ursa, else the Yak, which is always there. */
 export function lowrangeauto(g, say) {
-  const u = ['bruin', 'ursa', 'yak'].map((id) => g.units.find((x) => x.id === id)).find((x) => x && !x.engineOut);
+  const u = ['bruin', 'ursa', 'yak'].map((model) => g.units.find((x) => x.model === model)).find((x) => x && !x.engineOut);
   if (!u) return ['this farm has no Bruin, Ursa or Yak'];
   if (u.quad.rider || u.quad.driver) return [`the ${u.label} has someone on it already: scene end, then reset it`];
   say(`tp ${u.id} to climb`);
   say(`start ${u.id}`);
   say(`tp me ${u.id}`);
-  const lever = u.id === 'yak' ? 'the lever at the far end of the console' : 'the lever by your left knee';
+  const lever = u.model === 'yak' ? 'the lever at the far end of the console' : 'the lever by your left knee';
   return [`you are on the ${u.label} at the foot of the climb: try the bank in high, then stop, hold the brake (S) and press G (twice on the Bruin and the Yak) for low, and ${lever} goes to L. Try it again: slower, it walks up, and coming down off the throttle it holds itself back`];
 }
 

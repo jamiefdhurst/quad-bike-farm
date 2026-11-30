@@ -46,14 +46,14 @@ export function canPull(unit) {
  */
 export function fitIndex(engines, unit) {
   const family = unitFamily(unit);
-  return family ? engines.findIndex((p) => p.family === family || p.from === unit.spec.id) : -1;
+  return family ? engines.findIndex((p) => p.family === family || p.from === unit.id) : -1;
 }
 
 /** A plain copy of the unit's engine, as the shelf holds it. */
 export function snapshotEngine(unit) {
   const e = unit.engine;
   return {
-    from: unit.engineOrigin?.from ?? unit.spec.id,
+    from: unit.engineOrigin?.from ?? unit.id, // the unit it came out of, so it goes back in that one (#1340)
     label: unit.engineOrigin?.label ?? unit.label,
     family: unitFamily(unit),
     params: { ...e.params },

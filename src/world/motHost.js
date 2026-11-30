@@ -44,10 +44,10 @@ export class MotHost {
   }
 
   prompt() {
-    if (this.run) return { info: `The garage is going over ${thePhrase(this.run.unit.spec.id)} (${Math.ceil(this.run.left)} s)` };
+    if (this.run) return { info: `The garage is going over ${thePhrase(this.run.unit.model)} (${Math.ceil(this.run.left)} s)` };
     const why = this.why();
     if (why) return { info: why };
-    return { action: `Have ${thePhrase(this.inTheBay().spec.id)} MOT tested for ${pounds(this.params.price)}` };
+    return { action: `Have ${thePhrase(this.inTheBay().model)} MOT tested for ${pounds(this.params.price)}` };
   }
 
   /** Pays and starts the test on the Tor or Crag in the bay. True if it began. */
@@ -73,8 +73,8 @@ export class MotHost {
     const g = this.g;
     const day = g.farm?.day ?? 1;
     const sheet = inspect(readCondition(unit), this.params);
-    this.log.record(unit.spec.id, day, sheet);
-    this.sheet.show(sheetLines(thePhrase(unit.spec.id), sheet, day, this.params), sheet.passed);
+    this.log.record(unit.id, day, sheet);
+    this.sheet.show(sheetLines(thePhrase(unit.model), sheet, day, this.params), sheet.passed);
     g.notebook?.note(unit, { kind: 'mot', passed: sheet.passed, fails: sheet.fails.map((f) => ITEM_NAMES[f].toLowerCase()) }, { saw: true });
     this.remark(sheet.passed ? 'motPass' : 'motFail');
     g.saveFarm?.();
@@ -143,7 +143,7 @@ export class MotHost {
   }
 
   describe() {
-    return [...new Set(this.g.units.filter((u) => canMot(u.spec)).map((u) => u.spec.id))]
+    return [...new Set(this.g.units.filter((u) => canMot(u.spec)).map((u) => u.id))]
       .map((id) => `${thePhrase(id)}: ${this.log.describe(id, this.g.farm?.day ?? 1)}`)
       .join('; ') || 'no Tor or Crag on this farm';
   }

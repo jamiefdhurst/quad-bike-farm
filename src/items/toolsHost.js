@@ -110,7 +110,7 @@ export class ToolsHost {
       if (c.character.id !== 'amy') continue;
       if (Math.random() < this.g.walkParams.amyWalks) {
         c.walkFound = walkRound({ tyres: c.quad.tyres, faults: c.quad.faults }, this.g.walkParams);
-        if (driven) c.knows.learn(driven.spec.id, c.walkFound);
+        if (driven) c.knows.learn(driven.id, c.walkFound);
         const refused = driven ? c.wontRide(c.quad) : null;
         if (refused && !this.g.eventOn()) {
           // Not on that: she says why instead of the usual remark, pulls up and gets off.

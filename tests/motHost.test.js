@@ -19,6 +19,8 @@ function setup({ purse = 100, x = 100, z = 50, yaw = Math.PI / 2, running = fals
   const said = [];
   const noted = [];
   const unit = {
+    id: 'tor',
+    model: 'tor',
     spec: { id: 'tor', landRover: true },
     engine: { isRunning: running, coolantLeak: 0, silencerBlown: 0 },
     quad: {

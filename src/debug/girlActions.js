@@ -305,7 +305,7 @@ export function girlActions(g) {
       verb: 'compare',
       label: 'Both girls compare quads now (needs each to have felt some shake)',
       run: () => {
-        const exists = (id) => g.girlUnits.some((u) => u.spec.id === id);
+        const exists = (id) => g.girlUnits.some((u) => u.id === id);
         const plan = g.comparing.plan(g.companions.map((c) => ({ id: c.character.id, buzz: c.content.buzz })), exists, { force: false });
         if (!plan) return toast('Neither girl has felt any shake yet: sit on a running quad for a while first');
         g.runComparing(g.comparing.update(0, { girls: [], floorFree: false }));
@@ -805,7 +805,7 @@ export function girlActions(g) {
         const quads = freeQuads(c, g.player.position, (q) => !q.bog.stuck);
         if (!quads.length) return toast('No free quad');
         const unit = g.girlUnits.find((u) => u.quad === quads[0]);
-        g.startHillClimb(g.hillClimb.take({ key: 'climb', girl: id, pick: unit.spec.id }));
+        g.startHillClimb(g.hillClimb.take({ key: 'climb', girl: id, pick: unit.id }));
         toast(`${nameOf(id)} sets off for the cones past the stream`);
       },
     },
@@ -819,7 +819,7 @@ export function girlActions(g) {
         const quads = freeQuads(c, g.player.position, (q) => !q.bog.stuck);
         if (!quads.length) return toast('No free quad');
         const unit = g.girlUnits.find((u) => u.quad === quads[0]);
-        g.startConeCourse(g.coneCourse.take({ key: 'cones', girl: id, pick: unit.spec.id }));
+        g.startConeCourse(g.coneCourse.take({ key: 'cones', girl: id, pick: unit.id }));
         toast(`${nameOf(id)} sets off for the cone course`);
       },
     },

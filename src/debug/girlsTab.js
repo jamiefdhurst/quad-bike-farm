@@ -220,8 +220,8 @@ export function buildGirlsTab(d) {
     toast('A free girl will put her tea on a rack');
   });
   for (const u of g.girlUnits) {
-    const names = g.quadNames.names[u.spec.id];
-    show(day, `${u.name} is`, () => `${g.ownership.ownerOf(u.spec.id) ?? 'nobody'}'s${names ? ` (${names}${g.quadNames.announced.has(u.spec.id) ? '' : ', not said yet'})` : ''}`);
+    const names = g.quadNames.names[u.id];
+    show(day, `${u.name} is`, () => `${g.ownership.ownerOf(u.id) ?? 'nobody'}'s${names ? ` (${names}${g.quadNames.announced.has(u.id) ? '' : ', not said yet'})` : ''}`);
   }
   show(day, 'L plates are on', () => g.lPlates.where);
   button(day, 'Put the L plates on Amy\'s quad', () => g.lPlates.put('quad'));

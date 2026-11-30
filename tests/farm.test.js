@@ -37,6 +37,8 @@ function unit(engineParams = { strokes: 2 }, spec = undefined) {
   const fuel = new FuelSystem({ tankCapacity: 10, bowlCapacity: 0.1, startLitres: 6, reserveLitres: 1, startOil: 0.02 });
   return {
     spec,
+    id: spec?.id,
+    model: spec?.id,
     dealtIdle: 1450,
     engine,
     quad: {

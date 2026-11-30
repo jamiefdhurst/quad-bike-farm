@@ -28,7 +28,7 @@ import { DEFAULT_SHOW_PARAMS, SHOW_PARAM_RANGES, ShowKeeper, isShowDay, isShowEv
 import { formatEntry, shortName } from './workshop/logbook.js';
 import { DEFAULT_FARM_PARAMS, FARM_PARAM_RANGES, LAYOUT_RESET_TOAST, browserStorage, openFarm, writeSave, wipeSave, fleetFromSave, describeFarm, validSave } from './farm/farmSave.js';
 import { DEFAULT_BODY_AGE_PARAMS, BODY_AGE_PARAM_RANGES, bodyWearOf } from './vehicle/bodyAge.js';
-import { captureVehicle, restoreVehicle, overnight, savedFaults, captureGirls, restoreGirls, GAINED_A_RADIATOR } from './farm/farmState.js';
+import { captureFleet, savedFor, restoreVehicle, overnight, savedFaults, captureGirls, restoreGirls, GAINED_A_RADIATOR } from './farm/farmState.js';
 import { applyIdle, applyTopRpm, applyVariation, pickIdle } from './vehicle/quadVariation.js';
 import { AudioHub } from './audio/engineAudio.js';
 import { startBanks } from './audio/bankWant.js';
@@ -711,8 +711,8 @@ export class Game {
     registerTuning('Thrown off the moto', this.thrownParams, THROWN_PARAM_RANGES);
     const sumpRandom = createRandom(this.farmSeed ^ 0x0115);
     const sumpUnits = this.units.filter((u) => u.quad.sump);
-    const burnerId = pickBurner(sumpUnits.map((u) => u.spec.id), sumpRandom);
-    for (const u of sumpUnits) u.quad.sump = new Sump({ level: startLevel(u.spec.id === burnerId, sumpRandom, this.sumpParams), burner: u.spec.id === burnerId, params: this.sumpParams });
+    const burnerId = pickBurner(sumpUnits.map((u) => u.id), sumpRandom);
+    for (const u of sumpUnits) u.quad.sump = new Sump({ level: startLevel(u.id === burnerId, sumpRandom, this.sumpParams), burner: u.id === burnerId, params: this.sumpParams });
     lap('game · the quads');
     // The tractor, if it's here this game. It's a unit like the quads (you ride it, fuel it, hear it), but `girlUnits` is what the girls know about:
     // they leave it alone for now. Each of the three is null when it isn't on the farm, and everything that uses it checks.
@@ -761,7 +761,7 @@ export class Game {
     const gainedRandom = createRandom(this.farmSeed ^ 0x2b6e); // the ones that gained a radiator later (the Bruin, #861) draw on their own, so the rest keep what a seed gave them
     for (const u of this.units) {
       if (!u.engine.params.waterCooled) continue;
-      const r = GAINED_A_RADIATOR.includes(u.spec.id) ? gainedRandom : coolantRandom;
+      const r = GAINED_A_RADIATOR.includes(u.model) ? gainedRandom : coolantRandom;
       const pick = pickLeak(r, u.engine.params);
       u.engine.coolantLeak = pick.leak;
       u.engine.coolant = pick.level;
@@ -1132,7 +1132,7 @@ export class Game {
     this.itemHome = {}; // where a hidden item was taken from, by name
 
     // What they call the quads, whose is whose, and placing a quad by ear (npc/quadNames.js, ownership.js, earing.js).
-    this.quadNames = new QuadNames(this.girlUnits.map((u) => u.spec.id), { random: createRandom(this.farmSeed ^ 0x6a3e) });
+    this.quadNames = new QuadNames(this.girlUnits.map((u) => u.id), { random: createRandom(this.farmSeed ^ 0x6a3e) });
     this.ownership = new Ownership(undefined, createRandom(this.farmSeed ^ 0x0c1a));
     this.quadCare = new QuadCare(this.companions.map((c) => c.character.id)); // how much each girl cares about her quad (npc/quadCare.js)
     this.bodges = new BodgeWatch(); // Amy seeing a plastic held with cable ties (npc/bodgeWatch.js, #144)
@@ -1280,7 +1280,7 @@ export class Game {
     this.gossip = new Gossip(BANTER.filter((e) => e.when === 'gossip'), undefined, createRandom(this.seed ^ 0x6055)); // talking about you (npc/gossip.js)
     const capital = (id) => id[0].toUpperCase() + id.slice(1);
     this.ownership.assign(
-      Object.fromEntries(this.companions.map((c) => [c.character.id, this.girlUnits.filter((u) => c.mayRide(u.quad) && c.voice.chatter.lines[`like${capital(u.spec.id)}`]).map((u) => u.spec.id)])),
+      Object.fromEntries(this.companions.map((c) => [c.character.id, this.girlUnits.filter((u) => c.mayRide(u.quad) && c.voice.chatter.lines[`like${capital(u.model)}`]).map((u) => u.id)])),
     );
     // How many of her polo's buttons she has undone, dealt for this farm (so it's the same every day) between her own limits.
     const buttonsRandom = createRandom(this.farmSeed ^ 0x9b07);
@@ -1314,7 +1314,7 @@ export class Game {
       const id = c.character.id;
       c.claimedSpec = this.ownership.claims[id] ?? null;
       c.voice.favourite = c.claimedSpec; // the one she likes best is the one she says is hers
-      const mine = this.girlUnits.find((u) => u.spec.id === c.claimedSpec);
+      const mine = this.girlUnits.find((u) => u.id === c.claimedSpec);
       if (mine) c.setShirt(mine.spec.bodyColor); // and her shirt is its colour, so you can see why
       else c.dress(); // no favourite quad, so no shirt colour to wait for: her clothes are fitted as they are
       c.voice.names = this.quadNames;
@@ -1331,7 +1331,7 @@ export class Game {
         target: quad.proxy,
         prompt: () => {
           if (quad.loadedOn) return this.loadedPrompt(quad);
-          if (unit.barnFind && !unit.barnFind.tarpOff) return { text: `${unit.id === 'plover' ? 'The old bike' : 'The rusty quad'}: an old shape under a tarp   ·   take it off at the workbench` };
+          if (unit.barnFind && !unit.barnFind.tarpOff) return { text: `${unit.model === 'plover' ? 'The old bike' : 'The rusty quad'}: an old shape under a tarp   ·   take it off at the workbench` };
           if (this.tooFastToMount(quad) && this.herDriving(quad) && !quad.hasBench) return `Ask ${this.herDriving(quad).name} to stop and let you on`;
           if (this.tooFastToMount(quad)) {
             return { text: `The ${unit.label} is going too fast to get on   ·   K ignition` };
@@ -1909,7 +1909,7 @@ export class Game {
     registerTuning('Bell', this.bell.params, BELL_PARAM_RANGES);
     registerTuning('Favour', this.favour.p, FAVOUR_PARAM_RANGES);
     registerTuning('Achievements', this.achievements.p, ACHIEVEMENT_PARAM_RANGES);
-    this.achievements.fleet = [...this.units.map((u) => u.id), ...(this.rustyUnit ? ['rusty'] : [])];
+    this.achievements.fleet = [...new Set(this.units.map((u) => u.model)), ...(this.rustyUnit ? ['rusty'] : [])];
     this.achievements.onUnlock((a) => this.achievementUnlocked(a));
     this.discoveries.onLearn(() => this.discoveryLearnt());
     registerTuning('Falling out', this.fallingOut.p, FALLING_OUT_PARAM_RANGES);
@@ -2816,7 +2816,7 @@ export class Game {
     const amy = this.companions.find((c) => c.character.id === 'amy');
     const jess = this.companions.find((c) => c.character.id === 'jess');
     if (!amy || !jess) return null;
-    const mine = this.girlUnits.find((u) => u.spec.id === amy.claimedSpec);
+    const mine = this.girlUnits.find((u) => u.id === amy.claimedSpec);
     const near = mine ? Math.hypot(amy.root.position.x - mine.quad.position.x, amy.root.position.z - mine.quad.position.z) < 4 : false;
     return { amyFree: amy.availability().free, jessFree: jess.availability().free, amyByQuad: near, hasQuad: !!mine, confidence: meanSkill(this.skills.levels.amy), tractorFree: this.tractorFree() };
   }
@@ -2917,7 +2917,7 @@ export class Game {
     if (!ctx) return;
     for (const ev of this.lPlates.update(dt, ctx)) this.handleLPlateEvent(ev);
     const amy = this.companions.find((c) => c.character.id === 'amy');
-    const mine = this.girlUnits.find((u) => u.spec.id === amy.claimedSpec);
+    const mine = this.girlUnits.find((u) => u.id === amy.claimedSpec);
     const where = this.lPlates.where;
     if (where === 'tractor' && this.tractorUnit) this.lPlateSet.showOn(this.tractorUnit.quad.bodyRoot, 'tractor');
     else this.lPlateSet.showOn(where === 'quad' && mine ? mine.quad.bodyRoot : null, 'quad');
@@ -3227,10 +3227,10 @@ export class Game {
     for (const unit of this.radioUnits()) {
       const radio = unit.quad.radio;
       const at = unit.quad.position;
-      sets.push({ key: unit.spec.id, radio, distance: Math.hypot(listener.x - at.x, listener.y - at.y, listener.z - at.z), inside: board === unit });
+      sets.push({ key: unit.id, radio, distance: Math.hypot(listener.x - at.x, listener.y - at.y, listener.z - at.z), inside: board === unit });
       const girls = this.girlsIn(unit, mounts.get(unit));
       for (const c of this.companions) {
-        const id = `${c.character.id}:${unit.spec.id}`;
+        const id = `${c.character.id}:${unit.id}`;
         const taste = (this.radioTaste[id] ??= new RadioTaste());
         const move = taste.update(dt, girls.includes(c), c.params.radioKeen, radio, RADIO_TASTE_PARAMS);
         const said = move ? applyRadioMove(move, radio) : null;
@@ -4319,7 +4319,7 @@ export class Game {
     const save = this.farm.save;
     if (!save) return;
     for (const unit of this.units) {
-      const s = save.vehicles?.[unit.id];
+      const s = savedFor(save, unit);
       if (!s) continue;
       restoreVehicle(unit, overnight(s, this.farmParams, this.bodyAgeParams));
       if (s.settings) {
@@ -4453,7 +4453,7 @@ export class Game {
     const free = this.companions.filter((c) => c.availability().canRemark);
     const you = this.player.position;
     const arrivals = this.market.arrivals(this.farm.day);
-    const arrived = arrivals.map((b) => this.units.find((u) => u.spec.id === b.specId)).filter(Boolean);
+    const arrived = arrivals.map((b) => this.units.find((u) => u.model === b.specId)).filter(Boolean);
     const p = this.marketTalkParams;
     const kind = this.marketTalk.update(dt, {
       atTin: you.distanceTo(this.moneyTin.position),
@@ -4476,12 +4476,12 @@ export class Game {
     const regulars = QUAD_SPECS.map((s) => s.id);
     const ctx = { onFarm: this.stockedIds, regulars };
     return this.units
-      .filter((u) => u.spec.id in FOR_SALE && !u.barnFind)
+      .filter((u) => u.model in FOR_SALE && !u.barnFind)
       .map((unit) => {
         const faults = Object.values(unit.quad.faults?.started ?? {}).filter(Boolean).length;
-        let offer = sellOffer(unit.spec.id, { wear: unit.engine.wear ?? 0, bodyWear: bodyWearOf(unit), faults }, this.marketParams);
-        if (offer && this.villageHost.mot?.log.valid(unit.spec.id, this.farm.day)) offer = { price: withCertificate(offer.price, true, MOT_PARAMS), notes: [...offer.notes, 'MOT passed'] };
-        return { unit, specId: unit.spec.id, offer, why: this.market.sellWhyNot(unit.spec.id, ctx) };
+        let offer = sellOffer(unit.model, { wear: unit.engine.wear ?? 0, bodyWear: bodyWearOf(unit), faults }, this.marketParams);
+        if (offer && this.villageHost.mot?.log.valid(unit.id, this.farm.day)) offer = { price: withCertificate(offer.price, true, MOT_PARAMS), notes: [...offer.notes, 'MOT passed'] };
+        return { unit, specId: unit.model, offer, why: this.market.sellWhyNot(unit.model, ctx) };
       });
   }
 
@@ -4530,10 +4530,7 @@ export class Game {
   }
 
   captureFarm() {
-    const vehicles = {};
-    for (const unit of this.units) {
-      vehicles[unit.id] = captureVehicle(unit, { settings: this.history.settingsFor(unit), barnFind: unit.barnFind?.toJSON(), rack: this.rackLoads.rackSave(unit), cargo: this.cabCargoSave(unit) });
-    }
+    const vehicles = captureFleet(this.units, (unit) => ({ settings: this.history.settingsFor(unit), barnFind: unit.barnFind?.toJSON(), rack: this.rackLoads.rackSave(unit), cargo: this.cabCargoSave(unit) }));
     return {
       day: this.farm.day,
       farmSeed: this.farmSeed,
@@ -4542,7 +4539,7 @@ export class Game {
       fieldNames: this.world.layout.dealtFieldNames, // what the farm's fields are called, kept so a change to the list never renames them (world/fieldNames.js)
       market: this.market.toJSON(),
       shed: this.shed.toJSON(),
-      vehicles: keepAway(vehicles, this.farm.save?.vehicles, this.carsAway.map((k) => this.cabUnits[k].spec.id)), // a girl's car that stayed at home today keeps what it had (farm/arrival.js)
+      vehicles: keepAway(vehicles, this.farm.save?.vehicles, this.carsAway.map((k) => this.cabUnits[k].spec.id)), // its unit isn't built, and a car is the first of its model, so its id is the model's (#1340). A girl's car that stayed at home today keeps what it had (farm/arrival.js)
       pods: { ...this.podRack.at },
       girls: captureGirls(this),
       bucket: this.achievements.toJSON(),
@@ -4638,7 +4635,7 @@ export class Game {
   /** The quad you would enter: the last quad you rode, if it is one (not the tractor or a car). */
   showEntry() {
     const u = this.lastRiddenUnit;
-    return u && QUAD_SPECS.some((s) => s.id === u.spec.id) ? u : null;
+    return u && QUAD_SPECS.some((s) => s.id === u.model) ? u : null;
   }
 
   /** The farm's entries: yours first, then each girl's own quad (if it is not yours): [{ id, name, label, quad }]. */
@@ -4649,7 +4646,7 @@ export class Game {
     for (const c of this.companions) {
       const own = c.homeQuad ?? c.quad;
       const unit = own && this.units.find((u) => u.quad === own);
-      if (unit && unit !== mine && QUAD_SPECS.some((s) => s.id === unit.spec.id)) out.push({ id: c.character.id, name: c.character.name, label: `the ${unit.label}`, quad: this.showCondition(unit) });
+      if (unit && unit !== mine && QUAD_SPECS.some((s) => s.id === unit.model)) out.push({ id: c.character.id, name: c.character.name, label: `the ${unit.label}`, quad: this.showCondition(unit) });
     }
     return out;
   }
@@ -4698,7 +4695,7 @@ export class Game {
 
   /** The day as the briefing will read it (npc/briefing.js): the weather and board, the quad most playing up, what each girl has in mind. */
   briefingPlan() {
-    const faults = Object.fromEntries(this.girlUnits.map((u) => [u.spec.id, u.quad.faults]));
+    const faults = Object.fromEntries(this.girlUnits.map((u) => [u.id, u.quad.faults]));
     const agendas = Object.fromEntries(this.companions.map((c) => [c.character.id, c.agenda.id]));
     return planBriefing({ weather: this.weather, promise: this.weather.promise, trouble: worstTrouble(faults, FAULT_KINDS, this.briefingParams.briefingTroubleFrom), agendas, yesterday: yesterdayOf(this.farm.save) });
   }
@@ -5241,8 +5238,8 @@ export class Game {
       find.started = true;
       startRunningIn(e); // not run for years, and now it wants running in
       find.smokeLeft = find.params.smokeSeconds;
-      this.hud.toast(unit.id === 'plover' ? 'It runs! The old bike fires up for the first time in years' : 'It runs! The first start in years');
-      this.achievements.note(unit.id === 'plover' ? 'oldBike' : 'barnFind');
+      this.hud.toast(unit.model === 'plover' ? 'It runs! The old bike fires up for the first time in years' : 'It runs! The first start in years');
+      this.achievements.note(unit.model === 'plover' ? 'oldBike' : 'barnFind');
       for (const c of this.companions) c.voice.onBench('runs');
     }
     if (find.smokeLeft > 0) {
@@ -5711,7 +5708,7 @@ export class Game {
   /** Mud and drops on your view: what a puddle, the quad ahead or hard rain throws up, drying, and X to wipe it (effects/lensMud.js). */
   updateLens(dt, ridden) {
     const p = this.headgear.you.goggles ? { ...this.lensParams, guard: Math.max(this.lensParams.guard, this.headgear.guard()) } : this.lensParams; // goggles keep the mud off
-    const open = !!ridden && isOpenVehicle(ridden.spec.id);
+    const open = !!ridden && isOpenVehicle(ridden.model);
     let situation = null;
     if (open) {
       const q = ridden.quad;
@@ -5994,11 +5991,11 @@ export class Game {
       fault: fo.fault,
       girls: this.companions.map((c) => {
         const friend = c.others()[0];
-        const unit = this.girlUnits.find((u) => u.spec.id === c.voice.favourite);
+        const unit = this.girlUnits.find((u) => u.id === c.voice.favourite);
         const q = unit?.quad;
         const spare = q && friend && !q.isTipped && !q.rider && !q.driver && !q.passenger && !q.isGhostRiding && Math.abs(q.speed) < 0.5 && friend.canDrive(q) && !friend.takenByOther(q);
         const r = c.root.position;
-        return { id: c.character.id, x: r.x, z: r.z, free: c.availability().free, settled: c.availability().canRemark && c.fsm.is('idle'), quad: spare ? unit.spec.id : null };
+        return { id: c.character.id, x: r.x, z: r.z, free: c.availability().free, settled: c.availability().canRemark && c.fsm.is('idle'), quad: spare ? unit.id : null };
       }),
     };
   }
@@ -6043,7 +6040,7 @@ export class Game {
         if (accepted) {
           this.fallingOut.end();
           if (e.how === 'quad') {
-            const unit = this.girlUnits.find((u) => u.spec.id === e.quad);
+            const unit = this.girlUnits.find((u) => u.id === e.quad);
             if (unit && friend.fsm.is('idle') && friend.canDrive(unit.quad)) friend.requestDrive(unit.quad);
           }
         } else setTimeout(() => c.voice.say('makeUpTurnedDown', { force: true }), 2500);
@@ -6110,7 +6107,7 @@ export class Game {
 
   /** The quad she likes best, if it is one she could be sat on the back of right now with nobody else on it. */
   romanceQuad(c) {
-    const unit = this.girlUnits.find((u) => u.spec.id === c.voice.favourite);
+    const unit = this.girlUnits.find((u) => u.id === c.voice.favourite);
     const q = unit?.quad;
     if (!q || !q.hasPillion || q.isTipped || q.rider || q.driver || q.passenger || q.isGhostRiding || q.speed > 0.5) return null;
     if (this.herOn(q) || !c.canRidePillion(q)) return null;
@@ -6120,7 +6117,7 @@ export class Game {
   /** Is she sat on her favourite quad and you stood on foot beside it? */
   onHerQuad(c) {
     const q = c.quad;
-    return c.fsm.is('seated') && c.seatKind === 'pillion' && q.unit.spec.id === c.voice.favourite && !this.player.isRiding
+    return c.fsm.is('seated') && c.seatKind === 'pillion' && q.unit.id === c.voice.favourite && !this.player.isRiding
       && this.player.position.distanceTo(q.position) < this.romance.p.quadRange;
   }
 
@@ -6294,7 +6291,7 @@ export class Game {
     if (L.jumpRamp) kinds.push('ramp');
     kinds.push('ford');
     if (this.fence?.fence) kinds.push('fence');
-    if (this.units.some((u) => u.id === 'tz65')) kinds.push('bank');
+    if (this.units.some((u) => u.model === 'tz65')) kinds.push('bank');
     return kinds;
   }
 
@@ -6335,7 +6332,7 @@ export class Game {
       const lip = ramp ? { x: ramp.x + Math.sin(ramp.yaw) * ramp.length, z: ramp.z + Math.cos(ramp.yaw) * ramp.length } : null;
       you = {
         rider: true,
-        moto: board.id === 'tz65',
+        moto: board.model === 'tz65',
         speed: Math.abs(q.speed),
         airborne: q.airborne,
         tipped: q.isTipped,
@@ -7437,7 +7434,7 @@ export class Game {
 
   /** Whichever girl likes this quad best is pleased you're on it, or washing it. */
   favourQuad(unit, amount) {
-    for (const c of this.companions) if (c.voice.favourite === unit.spec.id) this.favour.add(c.character.id, amount);
+    for (const c of this.companions) if (c.voice.favourite === unit.id) this.favour.add(c.character.id, amount);
   }
 
   /** What there is to take you to see now (npc/sights.js): a gate left open, the view up the hill, a quad left running that isn't hers. */
@@ -7643,7 +7640,7 @@ export class Game {
         favourite: c.voice.favourite,
       })),
       quads: this.girlUnits.map((u) => ({
-        id: u.spec.id,
+        id: u.id,
         x: u.quad.position.x,
         z: u.quad.position.z,
         muddy: Math.max(u.mud.state.body, u.mud.state.wheels),
@@ -7850,7 +7847,7 @@ export class Game {
     const quads = this.girlUnits.map((u) => {
       const user = this.quadUser(u, ridden);
       const q = u.quad;
-      return { id: u.spec.id, x: q.position.x, z: q.position.z, user, driver: user, running: q.engine.isRunning, speed: q.speed, throttle: q.throttle, temperature: q.engine.temperature, wear: q.engine.wear };
+      return { id: u.id, x: q.position.x, z: q.position.z, user, driver: user, running: q.engine.isRunning, speed: q.speed, throttle: q.throttle, temperature: q.engine.temperature, wear: q.engine.wear };
     });
     const careQuads = this.girlUnits.map((u, i) => ({
       ...quads[i],
@@ -7894,10 +7891,10 @@ export class Game {
         this.favour.add(e.girl, this.quadCare.thrashFavour(e.girl));
       }
     }
-    const washed = this.washing && this.ownership.ownerOf(this.washing.spec.id);
+    const washed = this.washing && this.ownership.ownerOf(this.washing.id);
     if (washed && byId[washed]) {
       this.favour.add(washed, this.quadCare.washFavour(washed, dt));
-      if (this.quadCare.wash(washed, dt)) byId[washed].voice.sayQuad('quadProud', this.washing.spec.id, { urgent: true });
+      if (this.quadCare.wash(washed, dt)) byId[washed].voice.sayQuad('quadProud', this.washing.id, { urgent: true });
     } else this.quadCare.stopWash();
 
     // Hearing a quad out of sight.
@@ -8010,7 +8007,7 @@ export class Game {
   readyQuadFor(c) {
     const fit = (u) => u.quad.hasPillion && !u.quad.isTipped && !u.quad.rider && !u.quad.driver && !u.quad.passenger && c.mayRide(u.quad) && c.canRidePillion(u.quad) && !this.herOn(u.quad);
     const free = this.girlUnits.filter(fit);
-    const byId = (id) => free.find((u) => u.spec.id === id);
+    const byId = (id) => free.find((u) => u.id === id);
     return byId(this.headStart.usual())?.quad ?? byId(c.voice.favourite)?.quad ?? free.sort((a, b) => a.quad.position.distanceTo(c.root.position) - b.quad.position.distanceTo(c.root.position))[0]?.quad ?? null;
   }
 
@@ -8186,12 +8183,12 @@ export class Game {
       x: c.root.position.x,
       z: c.root.position.z,
       free: c.availability().free,
-      warmSpec: c.warmingAt?.unit.spec.id ?? null,
+      warmSpec: c.warmingAt?.unit.id ?? null,
     }));
     const quads = this.girlUnits.map((u) => {
       const q = u.quad;
       const idling = q.engine.isRunning && !q.rider && !q.driver && !q.passenger && !q.isGhostRiding && q.speed < 0.3 && !this.herOn(q);
-      return { id: u.spec.id, x: q.position.x, z: q.position.z, idling };
+      return { id: u.id, x: q.position.x, z: q.position.z, idling };
     });
     return { weather: this.weather, girls, quads };
   }
@@ -8204,7 +8201,7 @@ export class Game {
   handleWarmingEvent(e) {
     const c = this.companions.find((o) => o.character.id === e.girl);
     if (e.type === 'go') {
-      if (c.goWarm(this.girlUnits.find((u) => u.spec.id === e.spec).quad)) c.voice.say(e.join ? 'warmJoin' : 'warmGo', { urgent: true, chance: 0.8 });
+      if (c.goWarm(this.girlUnits.find((u) => u.id === e.spec).quad)) c.voice.say(e.join ? 'warmJoin' : 'warmGo', { urgent: true, chance: 0.8 });
     } else if (e.type === 'warm') c.voice.say('warmHands', { chance: 0.8 });
     else if (e.type === 'leave') {
       c.stopWarming();
@@ -8228,20 +8225,20 @@ export class Game {
       const q = u.quad;
       const claimed = this.companions.some((c) => c.quad === q && c.fsm.is('walking', 'starting'));
       const startable = !q.engine.isRunning && !q.rider && !q.driver && !q.passenger && !q.isTipped && !q.isGhostRiding && !this.herOn(q) && !claimed;
-      return { id: u.spec.id, x: q.position.x, z: q.position.z, startable };
+      return { id: u.id, x: q.position.x, z: q.position.z, startable };
     });
     return { cold: isChilly(this.weather, this.warming.p), you: { x: this.player.position.x, z: this.player.position.z, onFoot: !this.player.isRiding }, girls, quads };
   }
 
   updateHeadStart(dt, ridden) {
-    if (ridden) this.headStart.ride(ridden.spec.id, dt);
+    if (ridden) this.headStart.ride(ridden.id, dt);
     this.headStart.update(dt, this.headStartContext());
   }
 
   /** Acts on the head start (npc/headStart.js): the favoured girl starting yours, or the neglected one starting her own (her choice). */
   handleHeadStartEvent(e) {
     const c = this.companions.find((o) => o.character.id === e.girl);
-    const quad = this.girlUnits.find((u) => u.spec.id === e.spec).quad;
+    const quad = this.girlUnits.find((u) => u.id === e.spec).quad;
     if (c.takenByOther(quad, 'rider')) return;
     if (e.type === 'warmFor') return void this.warmUpFor(c, quad.unit);
     c.requestStart(quad);
@@ -8449,7 +8446,7 @@ export class Game {
 
   /** Each frame: a service or repair that takes the wear off a girl's favourite makes her mind. */
   updateDontFix(dt) {
-    const units = this.girlUnits.map((u) => ({ id: u.spec.id, wear: u.engine.wear }));
+    const units = this.girlUnits.map((u) => ({ id: u.id, wear: u.engine.wear }));
     const girls = this.companions.map((c) => ({ id: c.character.id, favourite: c.voice.favourite, distance: c.root.position.distanceTo(this.player.position) }));
     for (const e of this.dontFix.update(dt, { units, girls })) this.companions.find((c) => c.character.id === e.girl)?.voice.onFixedFavourite();
   }
@@ -8458,11 +8455,11 @@ export class Game {
 
   /** The spec ids of the quads that have a hidden strength (vehicle/strength.js): the only ones the girls have views about. */
   strengthIds() {
-    return this.girlUnits.filter((u) => strengthOf(u.spec)).map((u) => u.spec.id);
+    return this.girlUnits.filter((u) => strengthOf(u.spec)).map((u) => u.id);
   }
 
   /** The truth for a quad and a kind of ground (a share like the strength), which the girls only work out by riding. */
-  strengthTruth = (id, kind) => bonusFor(this.girlUnits.find((u) => u.spec.id === id)?.spec, kind);
+  strengthTruth = (id, kind) => bonusFor(this.girlUnits.find((u) => u.id === id)?.spec, kind);
 
   /** A girl riding a quad (driving it, or sat behind) up a hill, through mud or along tarmac learns a little of what it is good at. */
   updateStrengthOpinions(dt) {
@@ -8471,7 +8468,7 @@ export class Game {
       const spec = q?.unit?.spec;
       if (!spec || !strengthOf(spec) || !(c.fsm.is('driving') || c.fsm.is('seated'))) continue;
       const kind = groundKind(q.groundUnder());
-      if (kind) c.opinion.ride(dt, spec.id, kind);
+      if (kind) c.opinion.ride(dt, q.unit.id, kind); // her opinion is of this one, not the model (#1340)
     }
   }
 
@@ -8480,7 +8477,7 @@ export class Game {
   /** The girls compare which quads shake them most (npc/comparingNotes.js): each line, Amy's note in her logbook, and the swap to settle it. */
   /** What comparing notes needs to know (npc/comparingNotes.js): the girls and their buzz, and whether anyone else is talking. */
   comparingContext() {
-    const exists = (id) => this.girlUnits.some((u) => u.spec.id === id);
+    const exists = (id) => this.girlUnits.some((u) => u.id === id);
     return {
       girls: this.companions.map((c) => ({ id: c.character.id, x: c.root.position.x, z: c.root.position.z, free: c.availability().free, buzz: c.content.buzz })),
       floorFree: this.talkFloor.left <= 0 && !this.banter?.busy && !this.gossip.busy && !this.menu.isOpen,
@@ -8499,13 +8496,13 @@ export class Game {
         if (s.spec) byId[s.girl]?.voice.sayQuad(s.kind, s.spec, { force: true });
         else byId[s.girl]?.voice.say(s.kind, { force: true });
       } else if (s.type === 'note') {
-        const names = (this.comparing.last?.ranking ?? []).map((id) => this.girlUnits.find((u) => u.spec.id === id)).filter(Boolean).map((u) => shortName(u.name));
+        const names = (this.comparing.last?.ranking ?? []).map((id) => this.girlUnits.find((u) => u.id === id)).filter(Boolean).map((u) => shortName(u.name));
         this.notebook.noteRanking(names.slice(0, 3));
       } else if (s.type === 'swap') {
         // Each goes and sits on the other's pick, if she can.
         for (const [id, spec] of Object.entries(s.picks)) {
           const c = byId[id];
-          const q = this.girlUnits.find((u) => u.spec.id === spec)?.quad;
+          const q = this.girlUnits.find((u) => u.id === spec)?.quad;
           if (c && q && c.fsm.is('idle') && q.hasPillion && c.mayRide(q) && c.canRidePillion(q) && !c.takenByOther(q)) c.requestBuzzSit(q);
         }
       }
@@ -8588,13 +8585,13 @@ export class Game {
     const girls = this.companions.map((c) => ({ id: c.character.id, x: c.root.position.x, z: c.root.position.z, free: c.availability().canRemark }));
     const quads = this.girlUnits.map((u) => {
       const q = u.quad;
-      return { id: u.spec.id, x: q.position.x, z: q.position.z, yaw: q.yaw, twoStroke: q.engine.params.strokes === 2, running: q.engine.isRunning, throttle: q.throttle || q.helperThrottle, temperature: q.engine.temperature };
+      return { id: u.id, x: q.position.x, z: q.position.z, yaw: q.yaw, twoStroke: q.engine.params.strokes === 2, running: q.engine.isRunning, throttle: q.throttle || q.helperThrottle, temperature: q.engine.temperature };
     });
     for (const e of this.smokeSense.update(dt, { wind: { x: smoke.windX, z: smoke.windZ }, girls, quads })) {
       const c = this.companions.find((o) => o.character.id === e.girl);
       if (e.type === 'cough') {
         // She turns away from it and waves it off (npc/reactions.js); if she can't turn, she just waves.
-        const from = this.girlUnits.find((u) => u.spec.id === e.spec)?.quad.position;
+        const from = this.girlUnits.find((u) => u.id === e.spec)?.quad.position;
         if (!from || !c.react('turnAway', { from })) c.waveOff(this.smokeSense.p.waveFor);
         c.voice.say('smokeCough', { urgent: true });
       } else c.voice.say('smokeLove', { urgent: true, chance: 0.8 });
@@ -8794,7 +8791,7 @@ export class Game {
     const girls = this.companions.map((c) => ({ id: c.character.id, free: c.availability().free, x: c.root.position.x, z: c.root.position.z }));
     const quads = this.girlUnits.map((u) => {
       const q = u.quad;
-      return { id: u.spec.id, x: q.position.x, z: q.position.z, speed: Math.abs(q.speed), rider: u === ridden, driver: this.quadUser(u, ridden) !== 'you' ? this.quadUser(u, ridden) : null, tipped: q.isTipped, hasRack: !!q.mugAnchor };
+      return { id: u.id, x: q.position.x, z: q.position.z, speed: Math.abs(q.speed), rider: u === ridden, driver: this.quadUser(u, ridden) !== 'you' ? this.quadUser(u, ridden) : null, tipped: q.isTipped, hasRack: !!q.mugAnchor };
     });
     return { girls, quads };
   }
@@ -8828,7 +8825,7 @@ export class Game {
   updateLooseMugs(dt) {
     for (const [girl, mug] of Object.entries(this.teaMugs)) {
       const spec = this.tea.mugOf(girl)?.spec;
-      const unit = this.units.find((u) => u.spec.id === spec);
+      const unit = this.units.find((u) => u.id === spec);
       if (!unit || mug.parent !== unit.quad.mugAnchor) continue;
       const s = creepStep(this.looseOf(mug), dt, unit.vibration.intensity, this.loose.p);
       mug.position.set(s.x, 0, s.z);
@@ -8893,7 +8890,7 @@ export class Game {
   /** Acts on tea on the rack (npc/tea.js): putting a mug down (a choice she made, or the debug panel's), collecting it, losing it. */
   handleTeaEvent(e) {
     const byId = Object.fromEntries(this.companions.map((c) => [c.character.id, c]));
-    const unitOf = (spec) => this.girlUnits.find((u) => u.spec.id === spec);
+    const unitOf = (spec) => this.girlUnits.find((u) => u.id === spec);
     // A girl walks to the back of the quad, pauses, and does it (the same walk-up as for a prank).
     const sendTo = (girl, spec, act) => {
       const quad = unitOf(spec).quad;
@@ -9339,7 +9336,7 @@ export class Game {
   girlRide(c) {
     if (!c.quad || !c.fsm.is('mounting', 'driving', 'seated', 'shuffling')) return null;
     const unit = this.units.find((u) => u.quad === c.quad);
-    return unit && isOpenVehicle(unit.spec.id) ? unit : null;
+    return unit && isOpenVehicle(unit.model) ? unit : null;
   }
 
   /** What helmets need to know (npc/headgear.js): the girls, what they're on and the vehicles' speeds. */
@@ -9361,7 +9358,7 @@ export class Game {
     for (const e of this.headgear.update(dt, this.headgearContext())) this.handleHeadgearEvent(e);
     this.syncHelmets();
     // Amy minding your bare head, and liking it when you wear one.
-    const open = !!ridden && isOpenVehicle(ridden.spec.id);
+    const open = !!ridden && isOpenVehicle(ridden.model);
     const here = this.player.isRiding && ridden ? ridden.quad.position : this.player.position;
     const e = this.headgear.watch(dt, {
       riding: open,
@@ -9465,7 +9462,7 @@ export class Game {
     const girls = this.companions.map((c) => ({ id: c.character.id, free: c.availability().free, x: c.root.position.x, z: c.root.position.z }));
     const quads = this.girlUnits.map((u) => {
       const q = u.quad;
-      return { id: u.spec.id, x: q.position.x, z: q.position.z, speed: Math.abs(q.speed), rider: u === ridden, driver: this.quadUser(u, ridden) !== 'you' ? this.quadUser(u, ridden) : null, tipped: q.isTipped, space: q.fuel.space, level: q.fuel.level };
+      return { id: u.id, x: q.position.x, z: q.position.z, speed: Math.abs(q.speed), rider: u === ridden, driver: this.quadUser(u, ridden) !== 'you' ? this.quadUser(u, ridden) : null, tipped: q.isTipped, space: q.fuel.space, level: q.fuel.level };
     });
     return { girls, quads };
   }
@@ -9475,7 +9472,7 @@ export class Game {
     if (!e) return;
     const byId = Object.fromEntries(this.companions.map((c) => [c.character.id, c]));
     const m = this.dieselMistake;
-    const unitOf = (spec) => this.girlUnits.find((u) => u.spec.id === spec);
+    const unitOf = (spec) => this.girlUnits.find((u) => u.id === spec);
     const c = byId[e.girl];
     const quad = unitOf(e.spec).quad;
     const p = quad.localToWorld(c.nearSide(quad) * 0.85, 0, -0.95);
@@ -9499,7 +9496,7 @@ export class Game {
   updateDieselMistake(dt, ridden) {
     const byId = Object.fromEntries(this.companions.map((c) => [c.character.id, c]));
     const m = this.dieselMistake;
-    const unitOf = (spec) => this.girlUnits.find((u) => u.spec.id === spec);
+    const unitOf = (spec) => this.girlUnits.find((u) => u.id === spec);
     for (const e of m.update(dt, this.dieselContext(ridden))) this.handleDieselEvent(e);
     const job = this.dieselJob;
     if (job) {
@@ -9532,7 +9529,7 @@ export class Game {
     const quads = this.girlUnits.map((u) => {
       const q = u.quad;
       const claimed = this.companions.some((c) => c.quad === q && c.fsm.is('walking', 'starting'));
-      return { id: u.spec.id, x: q.position.x, z: q.position.z, running: q.engine.isRunning, free: !q.rider && !q.driver && !q.passenger && !q.isTipped && !q.isGhostRiding && !this.herOn(q) && !claimed };
+      return { id: u.id, x: q.position.x, z: q.position.z, running: q.engine.isRunning, free: !q.rider && !q.driver && !q.passenger && !q.isTipped && !q.isGhostRiding && !this.herOn(q) && !claimed };
     });
     const girls = this.companions.map((c) => ({
       id: c.character.id,
@@ -9542,13 +9539,13 @@ export class Game {
       chance: c.params.nickChance ?? 0,
     }));
     const you = { x: this.player.position.x, z: this.player.position.z };
-    return { riding: ridden?.spec.id ?? null, you, quads, girls };
+    return { riding: ridden?.id ?? null, you, quads, girls };
   }
 
   /** Acts on nicking your quad (npc/nicking.js): Jess taking it (her choice). */
   handleNickEvent(e) {
     const c = this.companions.find((o) => o.character.id === e.girl);
-    const quad = this.girlUnits.find((u) => u.spec.id === e.spec).quad;
+    const quad = this.girlUnits.find((u) => u.id === e.spec).quad;
     if (!c.takenByOther(quad, 'rider') && c.canDrive(quad)) this.startNick(c, quad);
   }
 
@@ -9700,7 +9697,7 @@ export class Game {
     const girls = this.companions.map((c) => ({ id: c.character.id, free: c.availability().free }));
     const options = {};
     for (const c of this.companions) {
-      options[c.character.id] = this.girlUnits.filter((u) => u !== ridden && c.mayRide(u.quad) && c.canDrive(u.quad) && !c.takenByOther(u.quad) && !this.herOn(u.quad) && !u.quad.bog.stuck).map((u) => u.spec.id);
+      options[c.character.id] = this.girlUnits.filter((u) => u !== ridden && c.mayRide(u.quad) && c.canDrive(u.quad) && !c.takenByOther(u.quad) && !this.herOn(u.quad) && !u.quad.bog.stuck).map((u) => u.id);
     }
     return { girls, options, claims: this.ownership.claims, busy: this.race.active || this.drag.active || !!this.recalling || this.fallingOut.active };
   }
@@ -9712,7 +9709,7 @@ export class Game {
     if (e.type === 'invite') {
       byId[e.leader].voice.say('convoyInvite', { force: true });
       setTimeout(() => byId[e.follower]?.voice.say('convoyAccept', { force: true }), 3500);
-      const quadOf = (id) => this.girlUnits.find((u) => u.spec.id === e.picks[id]).quad;
+      const quadOf = (id) => this.girlUnits.find((u) => u.id === e.picks[id]).quad;
       byId[e.leader].requestDrive(quadOf(e.leader), { convoyLead: true });
       byId[e.follower].requestDrive(quadOf(e.follower), { follow: true, followWho: () => quadOf(e.leader) });
     } else if (e.type === 'swap') {
@@ -9792,7 +9789,7 @@ export class Game {
     if (!q || !this.girlUnits.includes(ridden)) return { riding: null, near: false, still: false };
     const line = this.world.track.sample(this.raceStart);
     return {
-      riding: ridden.spec.id,
+      riding: ridden.id,
       near: Math.hypot(q.position.x - line.x, q.position.z - line.z) < this.race.p.nearLine,
       still: Math.abs(q.forwardSpeed) < 1 && q.engine.isRunning,
     };
@@ -9828,7 +9825,7 @@ export class Game {
     if (race.phase === 'gather' || race.phase === 'countdown') {
       // Once lined up you may roll a little on a slope; the count-down only drops you if you really move off.
       const speed = q ? (race.ready.has('you') && Math.abs(q.forwardSpeed) < 2 ? 0 : q.forwardSpeed) : 9;
-      const on = !!q && ridden.spec.id === race.picks.you && youOnGrid({ dist, speed, yaw: q.yaw }, Math.atan2(line.tx, line.tz), race.p);
+      const on = !!q && ridden.id === race.picks.you && youOnGrid({ dist, speed, yaw: q.yaw }, Math.atan2(line.tx, line.tz), race.p);
       if (on && !race.ready.has('you')) {
         race.grid('you');
         this.hud.toast('On the line. Waiting for the girls', 2);
@@ -9840,7 +9837,7 @@ export class Game {
       const step = this.youClock;
       this.youClock = 0;
       const u = q ? nearestTrackFraction(this.world.track, q.position.x, q.position.z) : this.raceStart;
-      const verdict = this.youRun.update(step, { riding: !!q && ridden.spec.id === race.picks.you, running: !!q && q.engine.isRunning, u, distToLine: dist });
+      const verdict = this.youRun.update(step, { riding: !!q && ridden.id === race.picks.you, running: !!q && q.engine.isRunning, u, distToLine: dist });
       if (verdict === 'finish') race.finish('you');
       else if (verdict === 'out') race.abort('you');
     }
@@ -9896,7 +9893,7 @@ export class Game {
           const on = this.herOn(u.quad);
           return on ? on === c : c.canDrive(u.quad);
         })
-        .map((u) => u.spec.id);
+        .map((u) => u.id);
     }
     return options;
   }
@@ -9988,7 +9985,7 @@ export class Game {
       for (const [id, spec] of Object.entries(e.picks)) {
         const c = byId[id];
         if (!c) continue; // you
-        const quad = this.girlUnits.find((u) => u.spec.id === spec).quad;
+        const quad = this.girlUnits.find((u) => u.id === spec).quad;
         const confidence = c.driveConfidence ?? c.params.driveConfidence;
         const race = {
           route: this.raceRoute((e.youIn ? p.gridSpacing : 1.5) * side),
@@ -10057,7 +10054,7 @@ export class Game {
     const strip = this.world.layout.dragStrip;
     const f = stripFrame(strip, q.position.x, q.position.z);
     return {
-      riding: ridden.spec.id,
+      riding: ridden.id,
       near: Math.hypot(f.along, f.across) < this.drag.p.nearStrip,
       still: Math.abs(q.forwardSpeed) < 1 && q.engine.isRunning,
       stalled: !q.engine.isRunning,
@@ -10088,7 +10085,7 @@ export class Game {
     const dist = q ? Math.hypot(q.position.x - point.x, q.position.z - point.z) : Infinity;
     // Once lined up you may roll a little on a slope; the count-down only drops you if you really move off.
     const speed = q ? (drag.ready.has('you') && Math.abs(q.forwardSpeed) < 2 ? 0 : q.forwardSpeed) : 9;
-    const on = !!q && ridden.spec.id === drag.picks.you && onDragGrid({ dist, speed, yaw: q.yaw }, s.yaw, drag.p);
+    const on = !!q && ridden.id === drag.picks.you && onDragGrid({ dist, speed, yaw: q.yaw }, s.yaw, drag.p);
     if (on && !drag.ready.has('you')) {
       drag.grid('you');
       this.hud.toast('On the line. Waiting for her', 2);
@@ -10109,7 +10106,7 @@ export class Game {
     if (!q || !c) return drag.cancel([], true);
     const side = { x: -Math.cos(q.yaw), z: Math.sin(q.yaw) };
     const beside = { x: q.position.x + side.x * 3.2, z: q.position.z + side.z * 3.2 };
-    const quad = this.girlUnits.find((u) => u.spec.id === e.pick).quad;
+    const quad = this.girlUnits.find((u) => u.id === e.pick).quad;
     c.requestDrive(quad, {
       race: {
         route: [beside],
@@ -10152,7 +10149,7 @@ export class Game {
       const mine = ridden?.quad;
       if (mine) along.you = stripFrame(s, mine.position.x, mine.position.z).along;
       const spec = drag.picks?.[drag.girl];
-      const hers = this.girlUnits.find((u) => u.spec.id === spec)?.quad;
+      const hers = this.girlUnits.find((u) => u.id === spec)?.quad;
       if (hers) along[drag.girl] = stripFrame(s, hers.position.x, hers.position.z).along;
     }
     const race = (id, lane, spec) => ({
@@ -10176,7 +10173,7 @@ export class Game {
         c.voice.say(e.blipped ? 'dragAccepted' : 'dragAsked', { force: true });
         this.hud.toast('Drag race: line up on your side of the start line, pointing along the strip', 4);
         const r = race(e.girl, e.lane * drag.p.laneOffset);
-        const quad = this.girlUnits.find((u) => u.spec.id === e.picks[e.girl]).quad;
+        const quad = this.girlUnits.find((u) => u.id === e.picks[e.girl]).quad;
         if (c.fsm.is('driving') && c.drive && c.quad === quad) c.drive.reroute(r);
         else this.sendToDrive(c, quad, { race: r });
       } else if (e.type === 'countdown') byId[drag.girl]?.voice.say('dragCount', { force: true });
@@ -10233,7 +10230,7 @@ export class Game {
       const j = m.update(dt, { airborne: !!q.airborne, x: q.position.x, z: q.position.z });
       if (!j) continue;
       if (who === 'you') this.hud.toast(`Jump: ${j.distance.toFixed(1)} m`, 2);
-      this.noteRecord('jump', who, j.distance, u.spec.id);
+      this.noteRecord('jump', who, j.distance, u.id);
     }
   }
 
@@ -10338,7 +10335,7 @@ export class Game {
   /** She chose to climb: she drives her quad to the cones, waits a moment, then goes (HerDrive's race mode through the gates). */
   startHillClimb(e) {
     const c = this.companions.find((o) => o.character.id === e.girl);
-    const unit = this.girlUnits.find((u) => u.spec.id === e.pick);
+    const unit = this.girlUnits.find((u) => u.id === e.pick);
     if (!c || !unit) return this.hillClimb.stand();
     const hc = this.hillClimb;
     // From the farm she goes down the lane and across the ford (world/fields.js gateways), then along the pasture's bottom to the cones.
@@ -10376,7 +10373,7 @@ export class Game {
     else if (hc.runs.you) at.you = { x: this.player.position.x, z: this.player.position.z, riding: false, running: false };
     if (hc.active) {
       const c = byId[hc.girl];
-      const quad = this.girlUnits.find((u) => u.spec.id === hc.pick)?.quad;
+      const quad = this.girlUnits.find((u) => u.id === hc.pick)?.quad;
       if (c && quad) {
         const mine = c.quad === quad && c.fsm.is('driving');
         at[hc.girl] = { x: quad.position.x, z: quad.position.z, riding: mine, running: quad.engine.isRunning };
@@ -10389,7 +10386,7 @@ export class Game {
     const girl = hc.girl;
     const pick = hc.pick;
     for (const e of hc.update(dt, { at })) {
-      const quadId = e.id === 'you' ? ridden?.spec.id : pick;
+      const quadId = e.id === 'you' ? ridden?.id : pick;
       if (e.type === 'start' && e.id === 'you') {
         this.cleanWatch.reset();
         this.hud.toast('Go!', 1.2);
@@ -10424,7 +10421,7 @@ export class Game {
 
   /** You have been through the finish cones over the lip: the time to the board, and whoever is near the top says something. */
   finishPitClimb(e, ridden) {
-    const r = this.noteRecord('pit', 'you', e.time, ridden?.spec.id);
+    const r = this.noteRecord('pit', 'you', e.time, ridden?.id);
     this.achievements.note('pitClimbs');
     this.hud.toast(pitMessage(e, r), 4);
     const top = this.pitGates[this.pitGates.length - 1];
@@ -10477,7 +10474,7 @@ export class Game {
   /** She chose the cone course: she drives to the first cones, waits, then weaves through (HerDrive's race mode through the gates). */
   startConeCourse(e) {
     const c = this.companions.find((o) => o.character.id === e.girl);
-    const unit = this.girlUnits.find((u) => u.spec.id === e.pick);
+    const unit = this.girlUnits.find((u) => u.id === e.pick);
     if (!c || !unit) return this.coneCourse.stand();
     const cc = this.coneCourse;
     this.coneField.standUp();
@@ -10515,7 +10512,7 @@ export class Game {
     else if (cc.runs.you) at.you = { x: this.player.position.x, z: this.player.position.z, riding: false, running: false };
     if (cc.active) {
       const c = byId[cc.girl];
-      const quad = this.girlUnits.find((u) => u.spec.id === cc.pick)?.quad;
+      const quad = this.girlUnits.find((u) => u.id === cc.pick)?.quad;
       if (c && quad) {
         const mine = c.quad === quad && c.fsm.is('driving');
         at[cc.girl] = { x: quad.position.x, z: quad.position.z, riding: mine, running: quad.engine.isRunning };
@@ -10548,7 +10545,7 @@ export class Game {
     const pick = cc.pick;
     const knocking = this.coneKnocking;
     for (const e of cc.update(dt, { at })) {
-      const quadId = e.id === 'you' ? ridden?.spec.id : pick;
+      const quadId = e.id === 'you' ? ridden?.id : pick;
       if (e.type === 'start' && e.id === 'you') this.hud.toast('Go!', 1.2);
       else if (e.type === 'gate' && e.id === 'you') this.hud.toast(e.gatesLeft > 1 ? 'Gate' : 'Gate. The finish cones are next', 1);
       else if (e.type === 'out') {
@@ -10597,10 +10594,10 @@ export class Game {
     const at = (thing) => thing.model.getWorldPosition(new THREE.Vector3()); // it may be standing in the trailer
     const item = (thing, name) => ({ x: at(thing).x, z: at(thing).z, held: thing.held || !!thing.carried, home: this.itemHome[name] ?? thing.model.position });
     return {
-      you: { x: this.player.position.x, z: this.player.position.z, riding: ridden?.spec.id ?? null },
+      you: { x: this.player.position.x, z: this.player.position.z, riding: ridden?.id ?? null },
       girls: this.companions.map((c) => ({ id: c.character.id, free: c.availability().free, mood: this.favour.mood(c.character.id) })),
       quads: this.girlUnits.map((u) => ({
-        id: u.spec.id,
+        id: u.id,
         x: u.quad.position.x,
         z: u.quad.position.z,
         taken: !!u.quad.rider || this.companions.some((c) => c.quad === u.quad && !c.fsm.is('idle')),
@@ -10734,7 +10731,7 @@ export class Game {
   /** She sets off to do it; it only happens if it's still fair game when she gets there. */
   startPrank(a, girl) {
     if (!girl) return this.pranks.cancel(a);
-    const quad = a.quad ? this.girlUnits.find((u) => u.spec.id === a.quad).quad : null;
+    const quad = a.quad ? this.girlUnits.find((u) => u.id === a.quad).quad : null;
     const thing = a.item === 'can' ? this.petrolCan : a.item === 'toolbox' ? this.toolbox : null;
     const at = quad ? quad.position : thing.model.position;
     // Stops short of it, on her side (an arm's length from an item she's to pick up).
@@ -12476,7 +12473,7 @@ export class Game {
       const q = u.quad;
       const hidden = u.barnFind && !u.barnFind.tarpOff;
       markers.push({
-        kind: 'vehicle', x: q.position.x, z: q.position.z, yaw: q.yaw, big: big.has(u.spec.id),
+        kind: 'vehicle', x: q.position.x, z: q.position.z, yaw: q.yaw, big: big.has(u.model),
         colour: hidden ? '#8b8270' : hex(u.spec.bodyColor), label: hidden ? 'Under the tarp' : u.spec.name,
       });
     }

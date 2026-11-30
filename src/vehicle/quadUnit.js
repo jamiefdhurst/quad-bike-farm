@@ -48,9 +48,10 @@ const STEAM_SMOKE = { opacity: 1.2, maxPerSecond: 40, lifeMin: 0.8, lifeMax: 2.4
  * Each quad has its own copies of every parameter, tunable in its own folder.
  */
 export class QuadUnit {
-  constructor({ spec, spawn, scene, physics, RAPIER, world, audioHub }) {
+  constructor({ spec, id = null, spawn, scene, physics, RAPIER, world, audioHub }) {
     this.spec = spec;
-    this.id = spec.id;
+    this.model = spec.id; // what it is: its name, its lines, everything kept per model (vehicle/unitIds.js, #1340)
+    this.id = id ?? spec.id; // which one it is: its save, its wear, the girls' opinion of it. The first of a model has the model's id
     this.name = spec.name;
     this.label = spec.label;
 
