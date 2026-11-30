@@ -66,6 +66,8 @@ export const CHARACTERS = [
       remembers4wd: 0.65,
       puts2wdBack: 0.9, // tidy: leaves it as she found it
       signalsChance: 0.95, // and indicates for everything
+      wipersForget: 0, // never drives blind
+      tapTidy: 1, // and always turns the fuel tap off, and to reserve before it runs dry
       voiceHardBrakeDecel: 5.5, // notices hard braking a little sooner than Jess
       voiceHardBrakeTime: 0.3,
       towHorizon: 2.6, // brakes early and keeps her eyes on the rope
@@ -172,6 +174,8 @@ export const CHARACTERS = [
       remembers4wd: 0.25, // and mostly forgets the 4WD switch
       puts2wdBack: 0.2, // and does not put it back
       signalsChance: 0.3, // and mostly forgets to indicate
+      wipersForget: 0.35, // and the wipers, until she can't see
+      tapTidy: 0, // and leaves the fuel tap as it is
       rockPrankWeight: 0.9,
       boredStartChance: 0.25,
       boredDoughnutChance: 0.12, // spins doughnuts in the field when she's bored
