@@ -22,3 +22,16 @@ export function nextUnitId(model, taken) {
   while (used.has(unitIdFor(model, n))) n++;
   return unitIdFor(model, n);
 }
+
+/**
+ * Which of two the same a girl means when she names `id` (#1342): 'whichOld' for the first of its model on the farm, 'whichNew' for one that
+ * came after, or null when `ids` (every unit here) has no other of its model, so her line needs nothing added. The order is the one they came
+ * in (`bruin`, then `bruin-2`), not their hours: the one bought last is the one the farm calls the new one.
+ */
+export function whichOfTwo(id, ids) {
+  const model = modelOf(id);
+  const same = ids.filter((u) => modelOf(u) === model);
+  if (same.length < 2 || !same.includes(id)) return null;
+  const n = (u) => Number(/-(\d+)$/.exec(u)?.[1] ?? 1);
+  return n(id) === Math.min(...same.map(n)) ? 'whichOld' : 'whichNew';
+}
