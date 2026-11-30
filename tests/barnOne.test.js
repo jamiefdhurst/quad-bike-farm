@@ -66,6 +66,23 @@ describe('the barn on the new farm', () => {
     expect(barnLampShare(30, 3)).toBeLessThan(30);
     for (const l of built.lights) expect(l.intensity).toBe(0); // dark until the generator runs
   });
+  it('stands nothing tall on the floor away from the walls, so the way from the doors to the bays is open (#1389)', () => {
+    // The roof's columns stood in pairs across the middle of the barn: their x had the barn's anchor in it twice, and the new barn's anchor is not 0.
+    const group = built.group; // the barn as it stands on the farm, turned
+    group.updateMatrixWorld(true);
+    const standing = [];
+    group.traverse((o) => {
+      if (!o.isMesh) return;
+      const box = new THREE.Box3().setFromObject(o); // in the world: a quarter turn keeps a box a box
+      if (box.max.y - box.min.y < 1.5 || box.min.y > ground + 0.3) return; // only what stands up from the floor
+      if (box.max.x - box.min.x > 1.5 || box.max.z - box.min.z > 1.5) return; // a post or a column, not a wall or a batch drawn over the whole barn
+      const { x: cx, z: cz } = frame.toLocal((box.min.x + box.max.x) / 2, (box.min.z + box.max.z) / 2);
+      const fromWall = Math.min(cx - shape.inner.minX, shape.inner.maxX - cx, cz - shape.inner.minZ, shape.inner.maxZ - cz);
+      const inDoorway = cx > shape.inner.maxX - 1 && cz > shape.door.minZ + 0.3 && cz < shape.door.maxZ - 0.3; // the clear opening, inside the jambs
+      if (fromWall > 0.6 || inDoorway) standing.push(`${o.name || o.geometry.type} at ${(cx - shape.x).toFixed(2)}, ${(cz - shape.z).toFixed(2)}`);
+    });
+    expect(standing).toEqual([]);
+  });
   it('has no two faces on one plane, which would flicker', () => {
     const group = built.group;
     group.position.set(0, 0, 0);
