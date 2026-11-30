@@ -28,11 +28,11 @@ export function addSecondBigs(game, seconds, spawnOf) {
 
 /**
  * Debug (the console's `farm.buy`, the panel's market folder): buys one of `model` now, as if from the board, topping the tin up to its price, so
- * it turns up the next morning (reload, or call it a day). Returns the record, or null if you have bought as many as you may.
+ * it turns up the next morning (reload, or call it a day). Returns the record, or null in a seeded game or once you have bought as many as you may.
  */
 export function debugBuy(game, model, random = Math.random) {
   const spec = game.specsById[model];
-  if (!spec) return null;
+  if (!spec || game.farm.seeded) return null; // a seeded game keeps no sale, so it would never arrive
   const ad = makeAd(random, model, spec, 0, game.marketParams);
   game.market.ads = [...game.market.ads, ad];
   game.market.purse = Math.max(game.market.purse, ad.price);

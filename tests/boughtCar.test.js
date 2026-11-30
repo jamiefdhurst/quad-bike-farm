@@ -74,6 +74,13 @@ describe('a car you bought', () => {
     expect(jess.voice.say).toHaveBeenCalledWith('carNotMine', { force: true });
   });
 
+  it('is what Jess says she is off in when she takes it for a go of her own', () => {
+    const { h, jess, unit } = standIn();
+    h.handleGoEvent({ type: 'jessGo', girl: 'jess', vehicle: 'finch-2' });
+    expect(jess.voice.say).toHaveBeenCalledWith('carGoOff', { force: true });
+    expect(jess.requestDrive).toHaveBeenCalledWith(unit.quad);
+  });
+
   it('is not "the Finch": that is still Amy\'s', () => {
     const { h, own } = standIn();
     expect(h.bigs.unitOf('finch')).toBe(own.finch);
@@ -87,6 +94,7 @@ describe('buying one from the console or the panel (#1343)', () => {
     const { BRUIN_SPEC } = await import('../src/vehicle/quadSpecs.js');
     const spec = BRUIN_SPEC ?? Object.values(await import('../src/vehicle/quadSpecs.js')).flat().find((s) => s?.id === 'bruin');
     const g = { specsById: { bruin: spec }, marketParams: { ...DEFAULT_MARKET_PARAMS }, market: new Market(), farm: { day: 3 }, units: [{ id: 'bruin' }], saveFarm: vi.fn(), refreshMarketViews: vi.fn() };
+    expect(debugBuy({ ...g, farm: { day: 3, seeded: true } }, 'bruin')).toBeNull(); // a seeded game keeps no sale
     g.market.purse = 0;
     expect(debugBuy(g, 'bruin', () => 0.5)).toMatchObject({ specId: 'bruin', unitId: 'bruin-2', boughtDay: 3 });
     expect(g.market.ads).toEqual([]);

@@ -318,7 +318,7 @@ export function buildGirlsTab(d) {
   button(market, 'Put ads up now', () => toast(`${g.debugDealAds()} ad(s) on the board`));
   button(market, 'Take the ads down', () => g.debugClearAds());
   for (const [model, what] of [['bruin', 'a second Bruin'], ['hartley', 'a second tractor'], ['finch', 'a Finch for nobody']]) { // #1343
-    button(market, `Buy ${what} (here next day)`, () => toast(debugBuy(g, model) ? `Bought ${what}: reload or call it a day` : `You can't take on more than ${g.marketParams.maxBought} bought vehicles`));
+    button(market, `Buy ${what} (here next day)`, () => toast(debugBuy(g, model) ? `Bought ${what}: reload or call it a day` : (g.farm.seeded ? 'A seeded game keeps nothing, so it would never arrive' : `You can't take on more than ${g.marketParams.maxBought} bought vehicles`)));
   }
 
   // The shed kit: the compressor, the parts washer and the pit bought from the catalogue on the workbench (farm/shed.js).
