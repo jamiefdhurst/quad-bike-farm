@@ -101,6 +101,36 @@ function knockSound(d, sr) {
   }
 }
 
+/**
+ * A gear crunched: dog teeth skating over each other. A burst of hard metal clicks at a tooth rate that slows as the shafts drag each other
+ * down, through a ringing resonance (the gearbox casing), over a gritty rasp, all gone in about a third of a second. Fills `d` in place.
+ */
+export function grindSound(d, sr, random = Math.random) {
+  const rate0 = 260 + random() * 120; // tooth clashes a second at the start
+  const ringF = 1100 + random() * 900; // the casing's ring
+  const w = (TWO_PI * ringF) / sr;
+  const r = 0.992;
+  let bp1 = 0;
+  let bp2 = 0;
+  let next = 0;
+  let click = 0;
+  for (let i = 0; i < d.length; i++) {
+    const t = i / sr;
+    const env = Math.min(1, t / 0.004) * Math.exp(-t / 0.11);
+    if (i >= next) {
+      click = 0.6 + random() * 0.4;
+      next = i + Math.floor(sr / (rate0 * Math.exp(-t / 0.25)));
+    }
+    const n = random() * 2 - 1;
+    const hit = click * n;
+    click *= 0.86; // each clash is a few samples of hard noise
+    const y = hit * (1 - r) + 2 * r * Math.cos(w) * bp1 - r * r * bp2;
+    bp2 = bp1;
+    bp1 = y;
+    d[i] = env * (0.7 * hit + 9 * y + 0.12 * n);
+  }
+}
+
 /** Racks and bodywork rattling: a handful of quick, ringing ticks. */
 function rattleSound(d, sr) {
   const ticks = 3 + Math.floor(Math.random() * 4);
@@ -150,6 +180,7 @@ export function rideBuffers(hub) {
     grit: makeBuffer(ctx, 2, gritNoise),
     knocks: variants(6, 0.3, knockSound),
     rattles: variants(6, 0.3, rattleSound),
+    grinds: variants(4, 0.36, (d, sr) => grindSound(d, sr)),
     recorded: null, // { buffer, clips: { squelch, splash, slosh, thud, crunch } } once loaded
   };
   hub.rideBuffers = b;
@@ -546,6 +577,7 @@ export class RideAudio {
     }
     for (const hit of quad.takeIceHits()) this.events.push(hit === 'break' ? 'iceBreak' : 'iceCrack', hit === 'break' ? 1 : 0.6); // puddle ice under a wheel
     if (quad.faults.takeJump()) this.events.push('knock', 1); // and the chain comes off
+    for (let n = quad.takeGrinds?.() ?? 0; n > 0; n--) this.events.push('grind', 1); // a gear or the range crunched
 
     // Ground jolts that shake a riderless quad are the bumps you hear from it.
     const vib = this.unit.vibration;
@@ -583,6 +615,11 @@ export class RideAudio {
         if (k > 0.5) this.playClip('crunch', level * p.landVolume * 0.7 * (k - 0.3), 0.9 + Math.random() * 0.2, 0.01);
         this.playRattle(level * p.rattleVolume * Math.min(1.5, k * 1.3), 0.02 + Math.random() * 0.02);
         if (this.surface.water > 0.3) this.playClip('splash', level * p.splashVolume * k, 0.8, 0);
+        break;
+      }
+      case 'grind': {
+        const list = this.buffers.grinds;
+        this.oneShot(list[Math.floor(Math.random() * list.length)], level * p.grindVolume * k, 0.9 + Math.random() * 0.2, jitter);
         break;
       }
       case 'iceCrack':

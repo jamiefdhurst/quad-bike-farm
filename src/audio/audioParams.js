@@ -41,6 +41,7 @@ export const DEFAULT_SOUND_PARAMS = {
   indicatorVolume: 0.05, // the indicator relay's tick and tock
   useVolume: 0.35, // the small sounds of picking up, putting down, switching and opening boards
   knockVolume: 0.5, // suspension knocking over a bump or a wheel touching down
+  grindVolume: 0.45, // a gear or the range crunched: the teeth clashing
   bumpVolume: 0.18, // small knocks from uneven ground
   gridVolume: 1.2, // the cattle grid's rumble and bar knocks, over the road's own rumble
   landVolume: 0.4, // coming down after a jump
@@ -111,6 +112,7 @@ export const SOUND_PARAM_RANGES = {
   indicatorVolume: [0, 0.15, 0.005],
   useVolume: [0, 1, 0.01],
   knockVolume: [0, 2, 0.01],
+  grindVolume: [0, 2, 0.01],
   bumpVolume: [0, 2, 0.01],
   gridVolume: [0, 4, 0.05],
   landVolume: [0, 3, 0.01],
