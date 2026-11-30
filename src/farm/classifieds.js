@@ -67,6 +67,9 @@ export const FOR_SALE = {
 // Models a dealt one of which is on loan to the farm: that one is not ours to sell, but one you bought is.
 export const ON_LOAN = ['ursa'];
 
+/** What the toasts and the girls call a bought one: a bought Ursa is ours, so it is "the Ursa", not "the loan quad" (#1438). */
+export const boughtLabel = (spec) => (ON_LOAN.includes(spec.id) ? 'Ursa' : spec.label);
+
 // Everything else in the spec files, and why it is not for sale. Another vehicle goes in one list or the other.
 export const NOT_FOR_SALE = {}; // every vehicle is for sale now (#1438); the ones that can't go are kept back by sellWhyNot
 
@@ -184,6 +187,7 @@ export function usedSpec(spec, record) {
   return {
     ...spec,
     unitId: unitIdOf(record),
+    label: boughtLabel(spec),
     ...(spec.car ? { owner: undefined } : {}), // a quad's `owner` is only who goes for it first, and stays
     bodyColor: record.colour,
     hoursRange: [record.hours, record.hours + 1], // a range with some width: the tractor and UTV divide by it

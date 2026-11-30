@@ -384,7 +384,7 @@ import { Shed, DEFAULT_SHED_PARAMS, SHED_PARAM_RANGES, SHED_PIECES } from './far
 import { ShedView } from './workshop/shedView.js';
 import { CoinAudio } from './audio/coinAudio.js';
 import { MarketTalk, DEFAULT_MARKET_TALK_PARAMS, MARKET_TALK_RANGES } from './farm/marketTalk.js';
-import { Market, DEFAULT_MARKET_PARAMS, MARKET_PARAM_RANGES, FOR_SALE, dealAds, withBought, withoutSold, sellOffer, moneyFacts, colourName, fleetShape, unitIdOf } from './farm/classifieds.js';
+import { Market, DEFAULT_MARKET_PARAMS, MARKET_PARAM_RANGES, FOR_SALE, dealAds, withBought, withoutSold, sellOffer, moneyFacts, colourName, fleetShape, unitIdOf, boughtLabel } from './farm/classifieds.js';
 import { addSecondBigs, unitStream, ALWAYS_TAKEN } from './farm/secondBigs.js';
 import { Bonfire, DEFAULT_BONFIRE_PARAMS, BONFIRE_PARAM_RANGES, logSeats } from './world/bonfire.js';
 import { BonfireView } from './world/bonfireView.js';
@@ -4397,7 +4397,7 @@ export class Game {
     this.notebook.note({ name: spec.name }, { kind: 'deal', deal: 'bought', price: ad.price }, { by: 'you', saw: true });
     this.saveFarm?.();
     this.refreshMarketViews();
-    this.hud.toast(`Bought: the ${colourName(ad.colour)} ${spec.label}. It will be here in the morning`, 3.5);
+    this.hud.toast(`Bought: the ${colourName(ad.colour)} ${boughtLabel(spec)}. It will be here in the morning`, 3.5);
     this.coinAudio.chink(0.9);
     this.saySomethingAboutMoney('moneyBought', { chance: this.marketTalkParams.buyChance });
   }

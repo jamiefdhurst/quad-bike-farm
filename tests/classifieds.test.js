@@ -394,6 +394,12 @@ describe('selling', () => {
     expect(m.sellWhyNot('bruin-2', ctx(['bruin', 'bruin-2', 'farm300']))).toMatch(/Keep 2/); // the regulars count by unit
   });
 
+  it('calls an Ursa you bought "the Ursa", as it is not on loan', () => {
+    expect(byId.ursa.label).toBe('loan quad');
+    expect(usedSpec(byId.ursa, { specId: 'ursa', unitId: 'ursa-2', colour: 1 }).label).toBe('Ursa');
+    expect(usedSpec(byId.bruin, { specId: 'bruin', unitId: 'bruin-2', colour: 1 }).label).toBe(byId.bruin.label);
+  });
+
   it('keeps the loan quad back, but sells an Ursa you bought (#1438)', () => {
     const m = new Market(P);
     const here = ['farm300', 'bruin', 'ursa', 'ursa-2'];
