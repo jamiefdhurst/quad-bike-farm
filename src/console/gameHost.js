@@ -422,6 +422,15 @@ export function createHost(g, { copy = () => {} } = {}) {
       return host.weatherNow();
     },
 
+    ploughNow: () => `the yard is ${Math.round(g.weatherHost.yardCleared() * 100)}% cleared of snow, under a cover of ${round(g.weather.cover, 2)}`,
+    ploughYard: () => g.weatherHost.clearYard(),
+    ploughFill: () => g.weatherHost.fillCleared(),
+    ploughBehind(metres) {
+      const unit = g.snowBladeHost.unit;
+      if (!unit) throw new Error('this farm has no RB300 to push a snow blade');
+      g.snowBladeHost.ploughBehind(unit, metres);
+      return `cleared ${metres} m behind the RB300's blade, as if it had pushed it there`;
+    },
     birdsNow: () => g.farmBirdsHost?.describe() ?? 'no birds on this farm',
     startBirds: (kind) => g.farmBirdsHost.force(kind),
     distantNow: () => g.farmBirdsHost?.describeFar() ?? 'nothing heard from beyond this farm',

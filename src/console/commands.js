@@ -442,6 +442,28 @@ export function buildCommands(host) {
       },
     },
     {
+      name: 'plough',
+      group: 'World',
+      usage: 'plough [yard|fill|<metres>]',
+      help: 'say how much of the yard the RB300\'s snow blade has cleared, or clear it: yard clears the whole yard, fill fills in everything it has cleared (and its ridges), a number clears a strip that long behind the RB300\'s blade as if it had pushed it there',
+      examples: ['plough', 'plough yard', 'plough fill', 'plough 15'],
+      complete: (ctx, tokens) => (tokens.length === 0 ? ['yard', 'fill'] : []),
+      run: ([what]) => {
+        if (!what) return host.ploughNow();
+        if (what === 'yard') {
+          host.ploughYard();
+          return host.ploughNow();
+        }
+        if (what === 'fill') {
+          host.ploughFill();
+          return host.ploughNow();
+        }
+        const m = Number(what);
+        if (!(m > 0 && m <= 200)) throw new Error(`plough takes yard, fill or a length in metres up to 200, not "${what}"`);
+        return host.ploughBehind(m);
+      },
+    },
+    {
       name: 'birds',
       group: 'World',
       usage: 'birds [chorus|rooks|swallows|bats|owls|fox]',
