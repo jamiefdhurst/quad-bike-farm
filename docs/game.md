@@ -33,7 +33,7 @@ Everything the game does, for a player, in more detail than the FAQ. The [FAQ pa
 | `E` | Get off. Above walking pace you jump off and the quad carries on by itself at the same speed and steering until it crashes, tips, stalls or runs dry. To stop a runaway, look at it and press `K`, or catch it once it's below a jog (3 m/s) to get back on. Get off stood still with the throttle open (15% or more) and it stays revving as if the cable had stuck, until it stalls or runs dry, you get back on, or you switch it off (`K`). |
 | `E` | Looking at the back seat of a parked quad (or the passenger's side of a car) with nobody on it: sit there. Wait there and one of the girls comes over and drives you (see Companions) |
 | `C` (hold) or middle mouse | Look back over your shoulder |
-| `V` (hold) | Lean in and look closely at the dash, and the pod if one's fitted |
+| `V` (hold) | Look closer at what you're looking at, from any seat, about three times closer, looking about as you like. Looking down at the dash from the controls, lean in and look closely at it, and the pod if one's fitted. On a gamepad, `D-pad up` at the controls and `LT` on the back |
 | `F` | Fuel tap: ON, RESERVE, OFF |
 | `G` / `U` | The red and blue quads, the Yak and the Moorland: `G` switches between 2WD and 4WD (the rocker on the right of the quads' bars, the switch on the Yak's console); on the blue, the Yak and the Moorland, `U` is the diff lock (the red button beside it, the orange one on the Yak's console) |
 | `P` | The light switch on the Yak, the Moorlands, the red, the blue and the green: off, dipped, main beam; the yellow's and the orange's are plain on / off rockers on the left bar |

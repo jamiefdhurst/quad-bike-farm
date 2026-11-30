@@ -18,6 +18,7 @@ export const CONTROLS = [
     title: 'On the back while she drives',
     lines: [
       `<kbd>Enter</kbd> talk to her (mouse and click): stop, slower, faster, let me off, let me drive, coach her. <kbd>E</kbd> gets you off once she has stopped`,
+      `Hold <kbd>V</kbd> to look closer at what you're looking at, and look about with it held`,
     ],
   },
   {
@@ -34,7 +35,7 @@ export const CONTROLS = [
       `Hold <kbd>L</kbd> for the horn: the girls beep back`,
       `<kbd>9</kbd> spotlamps, once fitted at the barn workbench, and the light bar's toggle on a quad a previous owner fitted one to`,
       `<kbd>X</kbd> wipe mud off your view on an open vehicle (the first wipe smears it, the second clears it)`,
-      `Hold <kbd>C</kbd> to look back, <kbd>V</kbd> to lean in to the dash`,
+      `Hold <kbd>C</kbd> to look back, <kbd>V</kbd> to look closer at what you're looking at: down at the dash it leans you in to it`,
     ],
   },
   {
@@ -179,7 +180,7 @@ export const CONTROLS = [
     lines: [
       `Press <kbd>Start</kbd> on the start card to play, and again to pause. <kbd>Select</kbd> shows this help`,
       `On foot: left stick walks (a gentle lean is a gentle walk), right stick looks, <kbd>A</kbd> is <kbd>E</kbd>, <kbd>RB</kbd> is <kbd>Enter</kbd> (talk to her, or open your own wheel), <kbd>B</kbd> puts down what you hold, <kbd>X</kbd> is <kbd>X</kbd> (wind the winch), <kbd>L3</kbd> jogs, <kbd>LT</kbd> pushes`,
-      `On a vehicle: <kbd>RT</kbd> throttle and <kbd>LT</kbd> brake (as far as you press), left stick steers, right stick looks, <kbd>L3</kbd> looks back, <kbd>B</kbd> gets off, <kbd>X</kbd> horn, <kbd>Y</kbd> parking brake, <kbd>RB</kbd> reverse`,
+      `On a vehicle: <kbd>RT</kbd> throttle and <kbd>LT</kbd> brake (as far as you press), left stick steers, right stick looks, <kbd>L3</kbd> looks back, <kbd>D-pad up</kbd> looks closer, <kbd>B</kbd> gets off, <kbd>X</kbd> horn, <kbd>Y</kbd> parking brake, <kbd>RB</kbd> reverse. On the back <kbd>LT</kbd> looks closer`,
       `Clutch: hold <kbd>LB</kbd> and press <kbd>D-pad up</kbd> or <kbd>down</kbd> for the next gear up or down (down from first is neutral)`,
       `Everything else (ignition, crank, choke, fuel tap, lights, indicators, 4WD, diff lock, seat belt, the bucket list...): click <kbd>R3</kbd> for the ring, <kbd>D-pad</kbd> or the right stick to pick, <kbd>A</kbd> to do it, <kbd>B</kbd> to cancel. The crank, choke and pull-start hold themselves for a moment; any button lets go`,
       `In the girls' wheel the sticks and <kbd>D-pad</kbd> point, <kbd>A</kbd> picks and <kbd>B</kbd> backs out. At the toolbox the <kbd>D-pad</kbd> picks and adjusts, <kbd>A</kbd> presses (hold it for jobs that take time) and <kbd>B</kbd> leaves; at the bench <kbd>A</kbd> is <kbd>E</kbd> and <kbd>X</kbd> <kbd>Y</kbd> <kbd>LB</kbd> <kbd>RB</kbd> pick the first four jobs`,
