@@ -73,16 +73,16 @@ export class TowHost {
     }
   }
 
-  /** The tow chain: it comes out of your hand if you go further than it reaches, or when you get on something. */
+  /** Each tractor's tow chain: it comes out of your hand if you go further than it reaches, or when you get on something. */
   updateChain() {
-    const c = this.g.chain;
-    if (!c) return;
-    if (c.state === 'carried' && this.g.player.isRiding) c.stow();
-    if (c.state === 'carried' && c.distanceFrom(this.g.player.position) > c.params.length) {
-      c.stow();
-      this.g.hud.toast('The chain won\'t reach any further: the hook pulled out of your hand');
+    for (const c of this.g.bigs.chains()) {
+      if (c.state === 'carried' && this.g.player.isRiding) c.stow();
+      if (c.state === 'carried' && c.distanceFrom(this.g.player.position) > c.params.length) {
+        c.stow();
+        this.g.hud.toast('The chain won\'t reach any further: the hook pulled out of your hand');
+      }
+      c.update();
     }
-    c.update();
   }
 
   /** The winch: the cable's reach, and winding in while X is held by the green (or on it). */

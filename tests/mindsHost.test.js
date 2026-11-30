@@ -9,10 +9,10 @@ const standIn = (given) => new Proxy(given, { get: (t, k) => (k in t ? t[k] : no
 const girl = { character: { id: 'jess' }, boredOffers: () => [{ key: 'wander' }], seatOffers: () => [] };
 const goOffer = { girl: 'jess', key: 'tractorGo' };
 
-function setup(goVehicle) {
+function setup(unitOf) {
   const taken = [];
   const game = standIn({
-    goVehicle,
+    bigs: { unitOf },
     tractorGo: { offers: () => [goOffer], take: (o) => o },
     tractorGoContext: () => ({}),
     handleGoEvent: (e) => taken.push(e),

@@ -19,6 +19,7 @@ export class BaleSpikeRig {
     this.tractor = tractor;
     this.params = params;
     this.lift = new SpikeLift(params);
+    this.lifts = new Map(); // each other tractor's arms, by its Quad, while the rig is on another (useTractor)
     this.yard = new BaleYard(silage.map(({ id, x, y, z, yaw }) => ({ id, x, y, z, yaw })), params);
     this.parts = new Map(silage.map((s) => [s.id, { mesh: s.mesh, collider: s.collider, at: { x: s.x, y: s.y, z: s.z } }]));
     this.homes = silage.map(({ id, x, y, z }) => ({ id, x, y, z }));
@@ -27,6 +28,25 @@ export class BaleSpikeRig {
     this.yaw = 0;
     this.shown = true;
     poseBaleSpike(tractor?.model ?? new THREE.Object3D(), this.lift.plateY, true, this.lift.lift);
+  }
+
+  /**
+   * Puts the rig on another tractor's spike (#1341): the yard's bales stay where they are and each tractor keeps its own arms' height.
+   * Not while a bale is on the spike, which stays with the tractor carrying it. Returns whether it moved.
+   */
+  useTractor(quad) {
+    if (!quad || quad === this.tractor || this.held) return false;
+    if (this.tractor) this.lifts.set(this.tractor, this.lift);
+    this.tractor = quad;
+    this.lift = this.lifts.get(quad) ?? new SpikeLift(this.params);
+    this.lifts.delete(quad);
+    return true;
+  }
+
+  /** Poses another tractor's spike, at its own arms' height, shown or hidden (a trailer on its drawbar, or the splitter on its arms). */
+  poseOther(quad, shown) {
+    const lift = this.lifts.get(quad) ?? new SpikeLift(this.params);
+    poseBaleSpike(quad.model, lift.plateY, shown, lift.lift);
   }
 
   get held() {

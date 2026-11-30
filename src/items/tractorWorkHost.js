@@ -1,7 +1,8 @@
 // The tractor's work: the bale spike that carries the standing silage bales, and the log splitter that takes its place on the lift arms
 // (items/baleSpike.js, items/logSplitter.js). Setting both up, their prompts and levers, what a split makes and where the logs are stacked.
 // game.js builds this as `this.tractorWork`; what the rest of the code reads (`baleRig`, `spikeParams`, `siloRect`, `splitter`, `splitterParams`,
-// `splitterFitted`, `logStack`, `stackView`, `woodPieces`, `heldWood`) stays on the game.
+// `splitterFitted`, `logStack`, `stackView`, `woodPieces`, `heldWood`) stays on the game. With two tractors (#1341) each has its own spike and
+// the one rig of bales moves to the one you drive; the one log splitter is fitted to whichever tractor you fit it to (the first, from a save).
 
 import * as THREE from 'three';
 import { createRandom } from '../core/random.js';
@@ -25,6 +26,17 @@ export class TractorWorkHost {
     this.splitterPiece = null; // the round on the beam
     this.splitterHinted = false;
     this.logSplitHinted = false;
+    this.splitterOn = null; // the tractor's Quad the log splitter is fitted to, or null with the spike on them all
+  }
+
+  /** Each tractor's Quad, the farm's own first. */
+  tractors() {
+    return this.g.bigs.all('tractor').map((b) => b.unit.quad);
+  }
+
+  /** The tractor the splitter is on, or the first (where fitting it from the panel or a save puts it). */
+  splitterQuad() {
+    return this.splitterOn ?? this.tractors()[0] ?? null;
   }
 
   // The bale spike -----------------------------------------------------------------
@@ -38,7 +50,7 @@ export class TractorWorkHost {
       RAPIER: g.RAPIER,
       silage: g.world.props.silage,
       groundAt: (x, z) => g.world.heightAt(x, z),
-      tractor: g.tractorUnit?.quad ?? null,
+      tractor: this.tractors()[0] ?? null, // it moves to whichever tractor you drive (updateBaleSpike)
       params: g.spikeParams,
     });
     g.baleRig.restore(keepOutside(g.farm.save?.bales, (x, z) => underRoof(g.world.layout, x, z))); // not one left where the barn now stands
@@ -52,19 +64,22 @@ export class TractorWorkHost {
    */
   updateBaleSpike(dt, ridden, input) {
     const g = this.g;
-    const u = g.tractorUnit;
-    const driving = ridden === u && g.player.seat === 'rider' && !g.menu.isOpen;
-    const q = u.quad;
-    const trailerOn = g.trailer.hitched || (g.tipTrailer.hitched && g.tipTrailer.puller === q);
     const rig = g.baleRig;
+    if (ridden && g.player.seat === 'rider' && this.tractors().includes(ridden.quad)) rig.useTractor(ridden.quad); // not with a bale on another's spike
+    const q = rig.tractor;
+    if (!q) return;
+    for (const t of this.tractors()) if (t !== q) rig.poseOther(t, !this.trailerOn(t) && !(g.splitterFitted && this.splitterQuad() === t)); // hooked on foot
+    const driving = ridden?.quad === q && g.player.seat === 'rider' && !g.menu.isOpen;
+    const trailerOn = this.trailerOn(q);
+    const fitted = g.splitterFitted && this.splitterQuad() === q; // the log splitter takes the spike's place on the lift arms
     const before = rig.lift.lift;
     const events = rig.update(dt, {
       raise: driving && input.isDown('BracketRight'),
       lower: driving && input.isDown('BracketLeft'),
       powered: q.engine.isRunning,
-      shown: !trailerOn && !g.splitterFitted, // the log splitter takes the spike's place on the lift arms
+      shown: !trailerOn && !fitted,
     });
-    if (driving && !trailerOn && !g.splitterFitted && rig.lift.lift !== before && !this.spikeHinted) {
+    if (driving && !trailerOn && !fitted && rig.lift.lift !== before && !this.spikeHinted) {
       this.spikeHinted = true;
       g.hud.toast('Bale spike: reverse the point into a standing silage bale, ] up and [ down', 3.5);
     }
@@ -91,13 +106,14 @@ export class TractorWorkHost {
     const g = this.g;
     g.logStack = null;
     const yard = g.world.layout.logYard;
-    if (!yard || !g.tractorUnit) return;
+    if (!yard || !this.tractors().length) return;
     const p = (g.splitterParams = { ...DEFAULT_SPLITTER_PARAMS });
     registerTuning('Log splitter', p, SPLITTER_PARAM_RANGES);
     g.splitter = new LogSplitter(p);
     g.logStack = new LogStack(p);
     g.logStack.restore(g.farm.save?.logs, g.farm.day);
     g.splitterFitted = !!g.farm.save?.logs?.fitted;
+    this.splitterOn = g.splitterFitted ? this.tractors()[0] : null; // the save says only whether, so it goes back on the first
     this.splitterPush = false;
     const random = createRandom(g.seed ^ 0x10c5);
     const world = g.world;
@@ -113,16 +129,7 @@ export class TractorWorkHost {
     g.woodPieces = [...g.rounds, ...g.logPieces];
     g.stackView = new StackView({ scene: g.scene, heightAt: (x, z) => world.heightAt(x, z), site: yard.stack, capacity: SPLITTER_PARAM_RANGES.capacity[1] });
     g.stackView.set(g.logStack.count);
-    const q = g.tractorUnit.quad;
     const hidden = new THREE.MeshBasicMaterial({ visible: false });
-    // The beam: look at it to load, push and (empty) swap back. The mast: look at it to fit the splitter. Both ride on the tractor.
-    this.splitterProxy = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.8, 1.7), hidden);
-    this.splitterProxy.position.set(0, 1.1, -2.45);
-    q.model.add(this.splitterProxy);
-    this.fitProxy = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.6, 0.5), hidden);
-    this.fitProxy.position.set(0, 1.25, -1.85);
-    q.model.add(this.fitProxy);
-    poseLogSplitter(q.model, 0, g.splitterFitted);
     const onFoot = () => !g.player.isRiding;
     for (const w of g.woodPieces) {
       g.interaction.add({
@@ -142,40 +149,54 @@ export class TractorWorkHost {
       feedback: 'putDown',
       interact: () => this.stackLog(),
     });
-    g.interaction.add({
-      target: this.splitterProxy,
-      priority: 1, // it stands over the mast's box
-      isAvailable: () => this.splitterShown() && onFoot() && (!g.handsFull || g.heldWood?.kind === 'round'),
-      prompt: () => this.splitterPrompt(),
-      feedback: () => (g.heldWood ? 'putDown' : 'latch'),
-      interact: () => this.splitterInteract(),
-      hold: () => this.splitterHold(),
-    });
-    g.interaction.add({
-      target: this.fitProxy,
-      isAvailable: () => !g.splitterFitted && !g.handsFull && onFoot() && !g.baleRig.held && !this.splitterTrailerOn(),
-      prompt: () => 'Take the bale spike off and fit the log splitter',
-      feedback: 'latch',
-      interact: () => this.fitSplitter(true),
-    });
+    // On each tractor, the beam: look at it to load, push and (empty) swap back. The mast: look at it to fit the splitter. Both ride on it.
+    for (const q of this.tractors()) {
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.8, 1.7), hidden);
+      beam.position.set(0, 1.1, -2.45);
+      q.model.add(beam);
+      const mast = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.6, 0.5), hidden);
+      mast.position.set(0, 1.25, -1.85);
+      q.model.add(mast);
+      poseLogSplitter(q.model, 0, g.splitterFitted && q === this.splitterOn);
+      g.interaction.add({
+        target: beam,
+        priority: 1, // it stands over the mast's box
+        isAvailable: () => q === this.splitterOn && this.splitterShown() && onFoot() && (!g.handsFull || g.heldWood?.kind === 'round'),
+        prompt: () => this.splitterPrompt(),
+        feedback: () => (g.heldWood ? 'putDown' : 'latch'),
+        interact: () => this.splitterInteract(),
+        hold: () => this.splitterHold(),
+      });
+      g.interaction.add({
+        target: mast,
+        isAvailable: () => !g.splitterFitted && !g.handsFull && onFoot() && !(g.baleRig.held && g.baleRig.tractor === q) && !this.trailerOn(q),
+        prompt: () => 'Take the bale spike off and fit the log splitter',
+        feedback: 'latch',
+        interact: () => this.fitSplitter(true, q),
+      });
+    }
   }
 
-  splitterTrailerOn() {
+  /** A trailer is on this tractor's drawbar (the bale trailer, or the tipping trailer behind it), which hides what is on its lift arms. */
+  trailerOn(q) {
     const g = this.g;
-    const q = g.tractorUnit.quad;
-    return g.trailer.hitched || (g.tipTrailer.hitched && g.tipTrailer.puller === q);
+    return (g.trailer.hitched && g.trailer.tractor === q) || (g.tipTrailer.hitched && g.tipTrailer.puller === q);
   }
 
-  /** The splitter is on the tractor and in view (a trailer on the drawbar hides it). */
+  /** A trailer is on the drawbar of the tractor the splitter is on. */
+  splitterTrailerOn() {
+    return this.trailerOn(this.splitterQuad());
+  }
+
+  /** The splitter is on a tractor and in view (a trailer on the drawbar hides it). */
   splitterShown() {
     const g = this.g;
-    return !!g.tractorUnit && g.splitterFitted && !this.splitterTrailerOn();
+    return !!this.splitterQuad() && g.splitterFitted && !this.splitterTrailerOn();
   }
 
-  /** Whether the tractor is running and held, so the hydraulics will work. */
+  /** Whether the tractor with the splitter is running and held, so the hydraulics will work. */
   splitterPowered() {
-    const g = this.g;
-    const q = g.tractorUnit.quad;
+    const q = this.splitterQuad();
     return splitterPowered({ running: q.engine.isRunning, parkBrake: q.parkBrake, gear: q.drivetrain.gear, speed: q.forwardSpeed });
   }
 
@@ -194,7 +215,7 @@ export class TractorWorkHost {
     if (held) {
       if (!sp.canLoad()) return;
       sp.putOn(held.gnarled);
-      held.putOnBeam(g.tractorUnit.quad.model.getObjectByName('logSplitter'));
+      held.putOnBeam(this.splitterQuad().model.getObjectByName('logSplitter'));
       this.splitterPiece = held;
       if (!this.splitterHinted) {
         this.splitterHinted = true;
@@ -211,18 +232,22 @@ export class TractorWorkHost {
     return false; // true would make the pouring sound (the muck fork's does)
   }
 
-  /** Swaps the bale spike for the splitter (or back) on the lift arms. */
-  fitSplitter(on) {
+  /** Swaps the bale spike for the splitter (or back) on a tractor's lift arms: `q`, or the one it is on, or the first. */
+  fitSplitter(on, q = this.splitterQuad()) {
     const g = this.g;
+    if (!q) return;
+    const was = this.splitterOn;
+    if (on && was && was !== q) poseLogSplitter(was.model, 0, false); // it comes off the other one
     g.splitterFitted = on;
-    poseLogSplitter(g.tractorUnit.quad.model, g.splitter.ram, on && !this.splitterTrailerOn());
+    this.splitterOn = on ? q : null;
+    poseLogSplitter(q.model, g.splitter.ram, on && !this.trailerOn(q));
     g.hud.toast(on ? 'Log splitter fitted in place of the bale spike. Rounds are piled by the wood\'s gate' : 'Bale spike back on', 3);
   }
 
   /** Every frame: the ram, the engine's governor and load, and what comes of a split. */
   updateLogSplitter(dt) {
     const g = this.g;
-    const q = g.tractorUnit.quad;
+    const q = this.splitterQuad();
     const shown = this.splitterShown();
     const powered = shown && this.splitterPowered() && !g.player.isRiding;
     const push = this.splitterPush && powered;
@@ -241,7 +266,7 @@ export class TractorWorkHost {
   /** The round gave way: it is gone from the beam and its logs lie either side of the tractor's back. */
   roundSplit(e) {
     const g = this.g;
-    const q = g.tractorUnit.quad;
+    const q = this.splitterQuad();
     const round = this.splitterPiece;
     round?.hide();
     this.splitterPiece = null;
@@ -288,14 +313,14 @@ export class TractorWorkHost {
     const r = sp.canLoad() && g.rounds.find((w) => w.onGround);
     if (!r) return false;
     sp.putOn(r.gnarled);
-    r.putOnBeam(g.tractorUnit.quad.model.getObjectByName('logSplitter'));
+    r.putOnBeam(this.splitterQuad().model.getObjectByName('logSplitter'));
     this.splitterPiece = r;
     return true;
   }
 
   /** Where to stand to work the splitter: `side` metres to the tractor's side of the beam, facing it. { x, z, heading } in degrees. */
   beamSide(side = 1.8) {
-    const q = this.g.tractorUnit.quad;
+    const q = this.splitterQuad();
     const beam = q.localToWorld(0, 0, SPLITTER.roundZ);
     const me = q.localToWorld(side, 0, SPLITTER.roundZ);
     const heading = ((Math.atan2(beam.x - me.x, beam.z - me.z) * 180) / Math.PI + 360) % 360;

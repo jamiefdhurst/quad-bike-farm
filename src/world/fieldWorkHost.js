@@ -293,7 +293,9 @@ export class FieldWorkHost {
     const hay = g.hay;
     g.hayLoading.update(dt);
     g.hayView.update(dt, Math.hypot(g.wind.x, g.wind.z));
-    const q = g.tractorUnit?.quad;
+    // The tractor working the patch: of two, the one going fastest with its engine on (the hay is cut and baled where it drives).
+    const working = g.bigs.all('tractor').map((b) => b.unit.quad).filter((t) => t.engine.isRunning).sort((a, b) => Math.abs(b.speed) - Math.abs(a.speed));
+    const q = working[0] ?? g.bigs.unitOf('tractor')?.quad;
     const events = q ? hay.update(dt, { x: q.position.x, z: q.position.z, heading: q.yaw, speed: q.speed, working: q.engine.isRunning, day: g.farm.day }) : [];
     for (const e of events) {
       if (e.type === 'cut' || e.type === 'baled') g.hayView.repaint(e.cells);

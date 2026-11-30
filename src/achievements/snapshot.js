@@ -63,7 +63,7 @@ export function achievementSnapshot(game, ridden) {
   const idOf = (quad) => game.units.find((u) => u.quad === quad)?.id;
   const pulling = [];
   if (game.winch?.state === 'hooked' && game.winch.target) pulling.push({ id: idOf(game.winch.target), by: 'winch' });
-  if (game.chain?.state === 'hooked' && game.chain.target) pulling.push({ id: idOf(game.chain.target), by: 'chain' });
+  for (const c of game.bigs?.chains() ?? []) if (c.state === 'hooked' && c.target) pulling.push({ id: idOf(c.target), by: 'chain' });
   const quads = game.units.filter((u) => !NOT_QUADS.includes(u.model));
   return {
     riding,

@@ -305,7 +305,7 @@ export class MindsHost {
       ...mine(g.headStart.offers(g.headStartContext()), (o) => g.handleHeadStartEvent(g.headStart.take(o))),
       ...mine(g.practising.offers(g.practiseContext()), (o) => g.handlePractiseGo(g.practising.take(o))),
       ...mine(g.nicking.offers(g.nickContext(ridden)), (o) => g.handleNickEvent(g.nicking.take(o))),
-      ...(GO_KINDS.some((k) => g.goVehicle(k)) ? mine(g.tractorGo.offers(g.tractorGoContext(ridden)), (o) => g.handleGoEvent(g.tractorGo.take(o))) : []),
+      ...(GO_KINDS.some((k) => g.bigs.unitOf(k)) ? mine(g.tractorGo.offers(g.tractorGoContext(ridden)), (o) => g.handleGoEvent(g.tractorGo.take(o))) : []),
       ...mine(g.carGo.offers(g.carGoContext(ridden)), (o) => g.handleCarGoEvent(g.carGo.take(o))),
       ...this.lPlateOffers(id),
       ...this.togetherOffers(c, ridden),

@@ -34,7 +34,7 @@ function standIn({ tractor = true, rider = null } = {}) {
   const onBeam = [];
   const g = {
     world: { layout: { logYard: { park: { x: 50, z: 80, yaw: 0 } } } }, // the woodpile's parking place
-    tractorUnit: tractor ? unit : null,
+    bigs: { unitOf: (kind) => (kind === 'tractor' && tractor ? unit : null), all: (kind) => (kind === 'tractor' && tractor ? [{ kind, unit }] : []) },
     units: tractor ? [unit] : [],
     logStack: {},
     trailer: { hitched: false },
@@ -59,7 +59,7 @@ describe('scene splitter', () => {
     const out = SETUPS.splitter(g, say);
     expect(placed).toEqual([{ x: 50, z: 80, yaw: 0 }]);
     expect(said.slice(0, 2)).toEqual(['farm.splitter true', 'start hartley']);
-    expect(g.tractorUnit.quad.parkBrake).toBe(true);
+    expect(g.bigs.unitOf('tractor').quad.parkBrake).toBe(true);
     expect(g.splitter.loaded).toBe(true);
     expect(onBeam).toEqual([beam]);
     expect(said[2]).toBe(`tp me 51.8 ${(80 + SPLITTER.roundZ).toFixed(1)} 270`); // beside the beam, facing it

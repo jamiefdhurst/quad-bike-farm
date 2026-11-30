@@ -141,10 +141,10 @@ export class FarmJobsHost {
     this.saySomethingAboutBale('silageDone');
   }
 
-  /** One of the girls near the tractor says something about the bales (npc/farmJobLines.js). */
+  /** One of the girls near the tractor with the bale spike says something about the bales (npc/farmJobLines.js). */
   saySomethingAboutBale(key) {
     const g = this.g;
-    const at = g.tractorUnit.quad.model.position;
+    const at = (g.baleRig?.tractor ?? g.bigs.unitOf('tractor').quad).model.position;
     const c = g.companions
       .filter((girl) => girl.availability().canRemark && girl.root.position.distanceTo(at) < 30)
       .sort((a, b) => a.root.position.distanceTo(at) - b.root.position.distanceTo(at))[0];
@@ -152,7 +152,7 @@ export class FarmJobsHost {
   }
 
   debugFinishSilage() {
-    if (this.g.tractorUnit) this.finishSilage();
+    if (this.g.bigs.unitOf('tractor')) this.finishSilage();
   }
 
   // The service ------------------------------------------------------------------

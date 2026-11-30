@@ -221,8 +221,9 @@ export function farHedges(g) {
  * as a farm with no tractor or log yard has nothing for them to set. */
 export function splitter(g, say) {
   const yard = g.world.layout.logYard;
-  const q = g.tractorUnit?.quad;
-  if (!yard || !q || !g.logStack || !g.units.includes(g.tractorUnit)) return ['this farm has no tractor and woodpile, so there is nowhere to split'];
+  const unit = g.bigs.unitOf('tractor');
+  const q = unit?.quad;
+  if (!yard || !q || !g.logStack || !g.units.includes(unit)) return ['this farm has no tractor and woodpile, so there is nowhere to split'];
   if (q.rider || q.driver) return ['the tractor has someone on it: get them off, then run the scene again'];
   if (g.tractorWork.splitterTrailerOn()) return ['a trailer is on the tractor\'s drawbar, which hides the splitter: unhitch it, then run the scene again'];
   q.placeAt(yard.park.x, yard.park.z, yard.park.yaw);
@@ -231,7 +232,7 @@ export function splitter(g, say) {
   q.model.quaternion.copy(q.currQuat);
   q.model.updateMatrixWorld(true);
   say('farm.splitter true');
-  say(`start ${g.tractorUnit.id}`);
+  say(`start ${unit.id}`);
   q.parkBrake = true;
   const loaded = g.tractorWork.debugLoadRound();
   const me = g.tractorWork.beamSide();
