@@ -7,6 +7,10 @@ import { createRandom } from '../core/random.js';
 import { jobFieldLabel } from './jobFields.js';
 import { shortName } from '../workshop/logbook.js';
 import { ServiceJob, pickServiceJob, serviceChalk, servicePlan, factsOf, stateOf } from '../workshop/service.js';
+import { SnowJob, snowJobCells, snowJobWanted } from './farmJobs.js';
+
+const SNOW_DONE_REACH = 40; // metres from you a girl may be to say her line when the snow job is done
+const SNOW_DONE_GAP_MS = 3000; // the second girl's line after the first's
 
 export class FarmJobsHost {
   constructor(game) {
@@ -153,6 +157,63 @@ export class FarmJobsHost {
 
   debugFinishSilage() {
     if (this.g.bigs.unitOf('tractor')) this.finishSilage();
+  }
+
+  // Clearing the snow (#1346) ----------------------------------------------------------
+
+  /** A day that starts under snow puts clearing the yard and the drive on the board, on top of the other jobs. */
+  setUpSnowJob() {
+    const g = this.g;
+    g.snowJob = null;
+    if (g.snowClear && snowJobWanted(g.weather.cover, g.jobBoardParams)) this.putUpSnowJob();
+  }
+
+  /** The job on the board, and what reads how much of the yard and the drive is cleared. */
+  putUpSnowJob() {
+    const g = this.g;
+    if (!g.snowClear) return 'There is no snow grid on this farm';
+    if (!g.snowJob) {
+      const { yard, road } = g.world.layout;
+      g.snowJob = new SnowJob({ grid: g.snowClear, cells: snowJobCells(g.snowClear, yard, road), params: g.jobBoardParams });
+    }
+    g.jobBoard.add('clearSnow', g.jobDefs.clearSnow);
+    g.jobBoardView?.refresh();
+  }
+
+  /** Once a second while the job is on: enough of the yard and the drive cleared ticks it off. */
+  updateSnowJob(dt) {
+    const g = this.g;
+    if (!g.snowJob || g.jobBoard.finished.has('clearSnow')) return;
+    if (g.snowJob.update(dt) === 'done') this.finishSnow();
+  }
+
+  /** Ticked off and paid, and a line from each girl near you: the nearer first, the other a moment after. */
+  finishSnow() {
+    const g = this.g;
+    if (!this.tickOff('clearSnow', 'The yard and the drive are clear. Ticked off the board on the barn door')) return;
+    const at = g.player.position;
+    const near = g.companions
+      .filter((c) => c.availability().canRemark && c.root.position.distanceTo(at) < SNOW_DONE_REACH)
+      .sort((a, b) => a.root.position.distanceTo(at) - b.root.position.distanceTo(at));
+    near[0]?.voice.say('snowJobDone', { force: true });
+    if (near[1]) setTimeout(() => near[1].voice.say('snowJobDone', { force: true }), SNOW_DONE_GAP_MS);
+  }
+
+  /** The debug panel and console: the share cleared now, read from the grid, and the job as it stands. */
+  describeSnowJob() {
+    const g = this.g;
+    const j = g.snowJob;
+    const state = g.jobBoard.finished.has('clearSnow') ? 'done' : g.jobBoard.has('clearSnow') ? 'on the board' : 'not today';
+    if (!j) return `${state}; snow cover ${g.weather.cover.toFixed(2)}, goes up from ${g.jobBoardParams.snowJobFrom}`;
+    return `${Math.round(j.read() * 100)}% of the yard and the drive cleared, ${Math.round(g.jobBoardParams.snowJobShare * 100)}% needed; ${state}`;
+  }
+
+  /** The debug panel and console: the job done now, as if the share had passed the line. */
+  debugFinishSnow() {
+    const g = this.g;
+    if (!g.jobBoard.has('clearSnow')) return 'The snow job is not on the board';
+    if (g.snowJob) g.snowJob.done = true;
+    this.finishSnow();
   }
 
   // The service ------------------------------------------------------------------

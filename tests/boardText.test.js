@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { recordRowYs } from '../src/world/jobBoard.js';
+import { recordRowYs, jobRowYs } from '../src/world/jobBoard.js';
 import { tagText, tagLayout, BAYS } from '../src/workshop/tyreRackModel.js';
 import { HEADING as ADS_HEADING, slipRect } from '../src/world/classifiedsView.js';
 import { HEADING as PHOTOS_HEADING } from '../src/photos/photoBoard.js';
@@ -19,6 +19,17 @@ describe('the records table', () => {
     const ys = recordRowYs(8);
     expect(ys[0]).toBeGreaterThan(100);
     expect(ys[ys.length - 1]).toBeLessThan(444 - 12);
+  });
+});
+
+describe('today\'s jobs (#1346)', () => {
+  it('keep the old spacing while they fit, and keep a wrapped second row on the board with five', () => {
+    expect(jobRowYs(3)).toEqual([130, 220, 310]);
+    for (let n = 1; n <= 6; n++) {
+      const ys = jobRowYs(n);
+      expect(ys[n - 1] + 34, `${n} jobs`).toBeLessThan(444 - 12); // the second row of a wrapped last job
+      for (let i = 1; i < n; i++) expect(ys[i] - ys[i - 1]).toBeGreaterThan(34); // a wrapped job's second row clears the next one
+    }
   });
 });
 

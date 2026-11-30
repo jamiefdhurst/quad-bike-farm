@@ -518,6 +518,15 @@ export const FAQ_SECTIONS = [
         tip: 'The RB300\'s snow blade, let down, clears a strip and throws a ridge to the side it is angled.',
       },
       {
+        q: 'Why is clearing the snow on the chalkboard?',
+        a: `On a morning that starts with snow lying, clearing the yard and the drive goes on the chalkboard on top of the day's other jobs, and Jess
+          asks you to do it when the girls tell you about the day. Fit the snow blade on the RB300, let it down and push the snow off the yard and along the
+          drive. Once about half of the yard and the drive together is clear, the job comes off the board and pays like the others; it doesn't matter how
+          you share it out between them. Fresh snow falling fills your strips back in, so on a day it keeps snowing, keep going. It doesn't go up on a day
+          without snow, and nothing of it is kept for the next day.`,
+        tip: 'On a snowy morning, clear the yard and the drive with the RB300\'s snow blade for the job on the chalkboard.',
+      },
+      {
         q: 'How do I fit snow chains?',
         a: `The Moorlands carry a set for each wheel in a canvas bag in the back. With snow lying or falling, stop, get off and look at a wheel: hold
           <kbd>E</kbd> to lay the chain over the tyre, hook it and pull the tensioner shut, and the links clink while you work. It takes a while, and longer

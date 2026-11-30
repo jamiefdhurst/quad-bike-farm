@@ -19,7 +19,7 @@ function standIn(missing = []) {
 describe('the farm\'s jobs', () => {
   it('lists the jobs this farm has and leaves out the ones it has not', () => {
     const all = jobActions(standIn().g).jobs.map((j) => j.id);
-    expect(all).toEqual(['muck', 'hay', 'mow', 'spray', 'harrow', 'silage', 'logs', 'bonfire', 'stove', 'feed', 'service', 'mot', 'photos']);
+    expect(all).toEqual(['muck', 'hay', 'mow', 'spray', 'harrow', 'silage', 'logs', 'bonfire', 'stove', 'feed', 'snow', 'service', 'mot', 'photos']);
     const bare = jobActions(standIn(['hay', 'mowGrid', 'spray', 'harrow', 'logStack']).g).jobs.map((j) => j.id);
     expect(bare).not.toContain('hay');
     expect(bare).not.toContain('mow');

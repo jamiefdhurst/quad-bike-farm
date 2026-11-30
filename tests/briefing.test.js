@@ -34,6 +34,11 @@ describe('planBriefing', () => {
     expect(steps.find((s) => s.key === 'briefingTrouble').quad).toBe('rb300');
     expect(steps.map((s) => s.key)).not.toContain('briefingAllWell');
   });
+  it('has Jess ask for the snow clearing after the weather on a morning it is on the board (#1346), and not otherwise', () => {
+    const keys = planBriefing(day({ snowJob: true })).map((s) => `${s.girl}:${s.key}`);
+    expect(keys.indexOf('jess:briefingSnowJob')).toBe(keys.indexOf('amy:weatherSunny') + 1);
+    expect(planBriefing(day()).some((s) => s.key === 'briefingSnowJob')).toBe(false);
+  });
   it('skips a girl with nothing in mind', () => {
     expect(planBriefing(day({ agendas: { amy: null, jess: null } })).some((s) => s.agenda)).toBe(false);
   });

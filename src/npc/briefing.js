@@ -72,7 +72,8 @@ export function yesterdayOf(save, max = 2) {
 
 /**
  * The parts of the briefing, in order, each { girl, key } or { girl, quad: specId, key } (a line about a quad, said by `voice.sayQuad`).
- * `day`: { weather, promise, trouble (a spec id or null), agendas: { amy, jess } (agenda ids or null), yesterday (yesterdayOf's steps, optional) }.
+ * `day`: { weather, promise, trouble (a spec id or null), agendas: { amy, jess } (agenda ids or null), yesterday (yesterdayOf's steps, optional),
+ * snowJob (clearing the snow is on the board, #1346: Jess asks for it after the weather) }.
  */
 export function planBriefing(day) {
   const steps = [];
@@ -82,6 +83,7 @@ export function planBriefing(day) {
   const weather = weatherSituation(day.weather);
   if (weather) say('amy', weather);
   if (day.promise) say('amy', day.promise.worse ? 'forecastWorse' : 'forecastBetter');
+  if (day.snowJob) say('jess', 'briefingSnowJob');
   if (day.trouble) say('amy', 'briefingTrouble', { quad: day.trouble });
   else say('amy', 'briefingAllWell');
   if (day.agendas.amy) say('amy', agendaKey(day.agendas.amy), { agenda: true });

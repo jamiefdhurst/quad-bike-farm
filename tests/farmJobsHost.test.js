@@ -1,6 +1,7 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { FarmJobsHost } from '../src/world/farmJobsHost.js';
-import { MuckLoad, DEFAULT_MUCK_PARAMS } from '../src/world/farmJobs.js';
+import { MuckLoad, DEFAULT_MUCK_PARAMS, JobBoard, DEFAULT_JOB_BOARD_PARAMS, FARM_JOBS } from '../src/world/farmJobs.js';
+import { SnowClear } from '../src/world/snowClear.js';
 
 // A stand-in game: a board that ticks off what is on it, and the things the host tells when a job is done.
 function standIn({ onBoard = ['muck'], girls = [] } = {}) {
@@ -98,3 +99,75 @@ describe('spreading the muck on the new farm (#691)', () => {
   });
 });
 
+
+describe('clearing the snow (#1346)', () => {
+  // A stand-in game with a real board, a real cleared grid, the yard's circle and the drive running east from it, under `cover` of snow.
+  function snowy(cover, girls = []) {
+    const log = [];
+    const params = { ...DEFAULT_JOB_BOARD_PARAMS };
+    const board = new JobBoard({ ids: ['muck', 'silage'], random: () => 0, params });
+    board.onComplete = (id) => log.push(`paid ${id}`);
+    const game = {
+      jobBoard: board,
+      jobDefs: FARM_JOBS,
+      jobBoardParams: params,
+      jobBoardView: { refresh: () => {} },
+      hud: { toast: (text) => log.push(`toast ${text}`) },
+      achievements: { note: () => {} },
+      companions: girls,
+      player: { position: { x: 0, z: 0 } },
+      weather: { cover },
+      snowClear: new SnowClear({ bounds: { minX: -40, maxX: 120, minZ: -40, maxZ: 40 } }),
+      world: { layout: { yard: { x: 0, z: 0, radius: 10 }, road: { fromX: 100, toX: 10, z: 0, halfWidth: 3 } } },
+    };
+    const host = new FarmJobsHost(game);
+    host.setUpSnowJob();
+    return { game, host, log, params };
+  }
+
+  it('goes up on a morning that starts under snow, on top of the day\'s jobs, and not on one without', () => {
+    const { game } = snowy(0.45);
+    expect(game.jobBoard.today).toEqual(['muck', 'silage', 'clearSnow']);
+    expect(game.jobBoard.lines().at(-1).text).toBe('Clear the snow off the yard and the drive');
+    expect(snowy(0).game.jobBoard.has('clearSnow')).toBe(false);
+    expect(snowy(DEFAULT_JOB_BOARD_PARAMS.snowJobFrom - 0.01).game.jobBoard.has('clearSnow')).toBe(false);
+    expect(snowy(DEFAULT_JOB_BOARD_PARAMS.snowJobFrom).game.jobBoard.has('clearSnow')).toBe(true);
+  });
+
+  it('comes off and pays once the share of the yard and the drive cleared passes its tunable, and not before', () => {
+    const { game, host, log, params } = snowy(0.45);
+    const grid = game.snowClear;
+    grid.clearCircle(0, 0, 10, 1); // the yard, all of it: under half of the yard and the drive together
+    host.updateSnowJob(1);
+    expect(game.snowJob.share).toBeLessThan(params.snowJobShare);
+    expect(game.jobBoard.finished.has('clearSnow')).toBe(false);
+    for (let x = 10; x <= 60; x += 2) grid.clearCircle(x, 0, 3, 1); // and the drive from the yard to x 60
+    host.updateSnowJob(0.5);
+    expect(game.jobBoard.finished.has('clearSnow')).toBe(false); // read at most once a second
+    host.updateSnowJob(0.5);
+    expect(game.snowJob.share).toBeGreaterThan(params.snowJobShare);
+    expect(game.jobBoard.finished.has('clearSnow')).toBe(true);
+    expect(log).toEqual(['paid clearSnow', 'toast The yard and the drive are clear. Ticked off the board on the barn door']);
+    host.updateSnowJob(1);
+    expect(log.length).toBe(2);
+  });
+
+  it('counts the share against its tunable', () => {
+    const { game, host, params } = snowy(0.45);
+    game.snowClear.clearCircle(0, 0, 10, 1);
+    params.snowJobShare = 0.2;
+    host.updateSnowJob(1);
+    expect(game.jobBoard.finished.has('clearSnow')).toBe(true);
+  });
+
+  it('has a girl near you say her line when it is done, and the other a moment after', () => {
+    vi.useFakeTimers();
+    const said = [];
+    const { host } = snowy(0.45, [girl('amy', 5, said), girl('jess', 12, said), girl('far', 80, said)]);
+    host.debugFinishSnow();
+    expect(said).toEqual(['amy:snowJobDone']);
+    vi.advanceTimersByTime(3000);
+    expect(said).toEqual(['amy:snowJobDone', 'jess:snowJobDone']);
+    vi.useRealTimers();
+  });
+});

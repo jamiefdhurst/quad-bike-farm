@@ -14,6 +14,7 @@ export const AMY_DAY_LINES = {
   ]),
   briefingOpen: line(60, ['Right, good morning. Here is the day.', 'Morning. Let me tell you how the day looks.', 'Before you go anywhere, listen. Here is the day.']),
   briefingAllWell: line(60, ['Every quad seems to be behaving, which makes a change.', 'I cannot find anything wrong with any of the quads today.', 'The quads all look sound this morning.']),
+  briefingSnowJob: line(60, ['The yard and the drive want clearing of snow before anyone can get in. It is on the board.', 'Snow first: the yard and the drive. The RB300 takes the blade.']),
   briefingYesterdayFallenOut: line(60, [
     'Jess and I are still not speaking after yesterday, in case you wondered.',
     'I am afraid Jess and I left things badly yesterday. Do not expect us to be friends before breakfast.',
@@ -64,6 +65,11 @@ export const JESS_DAY_LINES = {
     'Can we go faster tomorrow?',
   ],
   briefingOpen: ['Right, morning! Here is the day.', 'Morning! Listen, this is the day.', 'Ooh, the day, hang on.'],
+  briefingSnowJob: [
+    'Snow! Somebody has to clear the yard and the drive, and it is on the board. Go on, get the blade on the RB300.',
+    'Look at all that snow. The yard and the drive want clearing before anyone can get in. Can you do it with the blade?',
+    'Can you push the snow off the yard and down the drive? I will ride on the back and supervise.',
+  ],
   briefingYesterdayFallenOut: ['Yeah, well, I am not talking to her either.', 'She started it. Just so you know.', 'Do not look at me. She knows what she did.'],
   briefingAllWell: ['Nothing wrong with any of the quads. Amazing.', 'Every quad is fine today. Do not jinx it.', 'The quads are all behaving.'],
   showEve: [

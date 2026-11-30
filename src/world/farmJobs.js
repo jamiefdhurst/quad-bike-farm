@@ -174,6 +174,12 @@ export const FARM_JOBS = {
     hint: 'Start the mower, push the blade lever forward (T) and mow both lawns in stripes. Blade off on the gravel and the road',
     needs: 'lawns',
   },
+  clearSnow: {
+    label: 'Clear the snow',
+    chalk: 'Clear the snow off the yard and the drive',
+    hint: 'Fit the snow blade on the RB300 at the workbench, let it down with T and push the snow off the yard and along the drive',
+    needs: 'road',
+  }, // only on a morning under snow (snowJobWanted), on top of the day's jobs like feeding
   spray: SPRAY_JOB, // only on the board while the field wants it (the game leaves it off for the days a spray lasts)
   harrow: HARROW_JOB, // likewise: off the board for the days a harrowing lasts
 };
@@ -201,9 +207,59 @@ export function jobsFor(layout, jobs = FARM_JOBS) {
 export const DEFAULT_JOB_BOARD_PARAMS = {
   jobsPerDay: 2, // how many of the jobs that exist go on the board (all of them, while there are fewer)
   feedChance: 0.35, // the chance on any day that feeding the animals is a job (they get hungry whether or not it is)
+  snowJobFrom: 0.3, // snow cover (0..1) a day must start under for clearing the yard and the drive to go on the board (a snowy day starts at 0.45)
+  snowJobShare: 0.5, // the share of the yard and the drive cleared (the mean over their cells) that ticks the snow job off
 };
 
-export const JOB_BOARD_PARAM_RANGES = { jobsPerDay: [1, 6, 1], feedChance: [0, 1, 0.05] };
+export const JOB_BOARD_PARAM_RANGES = { jobsPerDay: [1, 6, 1], feedChance: [0, 1, 0.05], snowJobFrom: [0.01, 1, 0.01], snowJobShare: [0.05, 1, 0.05] };
+
+/** Seconds between reads of the cleared grid for the snow job: the share moves slowly, and the yard and the drive are some 3,000 cells. */
+export const SNOW_JOB_EVERY = 1;
+
+/** Whether a day that starts under `cover` of snow puts clearing the yard and the drive on the board. */
+export function snowJobWanted(cover, p = DEFAULT_JOB_BOARD_PARAMS) {
+  return cover >= p.snowJobFrom;
+}
+
+/**
+ * The cells of the snow job (#1346): the yard's circle and the drive's tarmac, once each. `grid` is a SnowClear (snowClear.js), `yard`
+ * { x, z, radius } and `road` the layout's drive { fromX, toX, z, halfWidth }.
+ */
+export function snowJobCells(grid, yard, road) {
+  const cells = new Set(grid.cellsInCircle(yard.x, yard.z, yard.radius));
+  for (const i of grid.cellsInRect(Math.min(road.fromX, road.toX), Math.max(road.fromX, road.toX), road.z - road.halfWidth, road.z + road.halfWidth)) cells.add(i);
+  return [...cells];
+}
+
+/**
+ * Clearing the yard and the drive after snow: reads how much of their cells the grid has cleared every SNOW_JOB_EVERY seconds, and says
+ * 'done' once, the first read past `snowJobShare`. Whatever clears the grid counts.
+ */
+export class SnowJob {
+  constructor({ grid, cells, params = DEFAULT_JOB_BOARD_PARAMS }) {
+    this.grid = grid;
+    this.cells = cells;
+    this.p = params;
+    this.share = 0;
+    this.done = false;
+    this.since = SNOW_JOB_EVERY; // read on the first update
+  }
+
+  /** Reads the grid now: the share cleared, 0 to 1. */
+  read() {
+    return (this.share = this.grid.shareOf(this.cells));
+  }
+
+  /** Time passes. Returns 'done' the once the share passes the line, else null. */
+  update(dt) {
+    if (this.done) return null;
+    if ((this.since += dt) < SNOW_JOB_EVERY) return null;
+    this.since = 0;
+    if (this.read() < this.p.snowJobShare) return null;
+    this.done = true;
+    return 'done';
+  }
+}
 
 /** Whether today is a day for feeding the animals: `random` is a stream dealt from the farm's seed and the day, so it differs by day and repeats on a reload. */
 export function feedWanted(random, chance) {

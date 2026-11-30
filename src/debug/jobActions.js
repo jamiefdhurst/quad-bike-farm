@@ -109,6 +109,13 @@ export function jobActions(g) {
     a('day', 'A fresh day for the animals', () => g.debugAnimals('day')),
   ]);
 
+  if (g.snowClear) {
+    add('snow', 'Clear the snow', () => g.farmJobs.describeSnowJob(), [
+      a('board', 'Put the snow-clearing job on the board', () => g.farmJobs.putUpSnowJob()),
+      a('done', 'Snow-clearing job done now', () => g.farmJobs.debugFinishSnow()),
+    ]);
+  }
+
   if (g.serviceJob) {
     add('service', 'The service at the bench', () => `${g.serviceJob.name}: ${g.serviceJob.kinds.join(', ')} (${g.serviceJob.left.size} left)`, [
       a('done', 'Service job done now', () => g.farmJobs.debugFinishService()),
