@@ -10,7 +10,7 @@ import { buildSeatBelt, webbingMaterial } from './detail/belts.js';
 import { buildWiper } from './detail/fittings.js';
 import { markWiper, addRainGlassBetween, addWiperStalk, markGlass } from './wiperModel.js';
 import { buildRadio } from './detail/radios.js';
-import { GRIFFIN_BODY, GRIFFIN_DOOR, GRIFFIN_HATCH, GRIFFIN_TAIL_LAMP, GRIFFIN_BOOT, GRIFFIN_BUMPER, GRIFFIN_R, GRIFFIN_TYRE_W, GRIFFIN_RIDE_LIFT } from './griffinBody.js';
+import { GRIFFIN_BODY, GRIFFIN_DOOR, GRIFFIN_HATCH, GRIFFIN_TAIL_LAMP, GRIFFIN_BOOT, GRIFFIN_BUMPER, GRIFFIN_R, GRIFFIN_TYRE_W, GRIFFIN_RIDE_LIFT, GRIFFIN_ARCH } from './griffinBody.js';
 
 // The Griffin B at its real size (TODO 103), built from griffinBody.js's numbers after the photos. Driven by Quad through the same named parts as the
 // the Tor's and Crag's and the Finch's (carModel.js: steeringColumn > handlebars, dash, gearLever, parkBrakeLever, chokeKnob (hidden: it is injected),
@@ -31,9 +31,12 @@ const [zh, yh] = c.hatchBottom;
 const FACE = W / 2 - 0.02; // the body side's middle: panels are 3.5 cm thick across it
 const OUT = FACE + 0.0175; // the side's outer face
 const INNER = FACE - 0.0175; // and its inner face
-const ARCH = { y: c.R + 0.03, r: c.R + 0.07 };
+const ARCH = GRIFFIN_ARCH;
 const NOSE_LOW = 0.45; // the body's lower edge at the nose and the tail, inside the bumpers' plastic
 const WING_END = c.nose - 0.28; // where the front wing stops, behind the front corner (the apron wraps it)
+
+// The front seats' frames stand on the floor's top (0.275), a few mm into it: they reached 9 cm through it and showed under the car (#612).
+const SEAT_FOOT = 0.265;
 
 /** A box with its edges rounded, or, up to a 12 mm radius, a plain one: watertight where boxes butt (rounded ones leave pinholes at the corners, see cragModel.js). */
 function rbox(w, h, d, r, mat, x, y, z, parent, name) {
@@ -353,7 +356,7 @@ export function buildGriffinModel({ bodyColor = 0xb8322e, reg = null } = {}) {
       const lean = (m) => { m.position.x -= s * FACE; m.position.y -= c.sill; return m; };
       lean(extrudeZY(sidePiece('front'), 0.035, s * FACE, s > 0 ? PAL.primer : paint, tg, 'wing'));
       lean(extrudeZY(sidePiece('rear'), 0.035, s * FACE, paint, tg, 'quarter'));
-      rbox(0.05, 0.108, GRIFFIN_DOOR.hinge - GRIFFIN_DOOR.rear + 0.2, 0.01, PAL.plastic, s * (FACE + 0.003), c.sill + 0.049, (GRIFFIN_DOOR.hinge + GRIFFIN_DOOR.rear) / 2, root, 'sill'); // the black plastic sill under the door
+      rbox(0.05, 0.108, GRIFFIN_DOOR.hinge - GRIFFIN_DOOR.rear + 0.185, 0.01, PAL.plastic, s * (FACE + 0.003), c.sill + 0.049, (GRIFFIN_DOOR.hinge + GRIFFIN_DOOR.rear - 0.015) / 2, root, 'sill'); // the black plastic sill under the door, stopping just short of the front arch's edge (it fought the wing there once the arch was cut lower, #612)
       for (const zc of [zF, -zF]) {
         const liner = add(new THREE.CylinderGeometry(ARCH.r - 0.008, ARCH.r - 0.008, 0.24, 16, 1, true, 0, Math.PI).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.95, side: THREE.DoubleSide }), root);
         liner.position.set(s * (W / 2 - 0.15), ARCH.y, zc);
@@ -727,7 +730,7 @@ export function buildGriffinModel({ bodyColor = 0xb8322e, reg = null } = {}) {
     rbox(0.46, 0.1, 0.46, 0.04, bol, seat.x, seat.y - 0.08, seat.z + 0.12, root); // the cushion, black
     rbox(0.26, 0.012, 0.36, 0.005, mat, seat.x, seat.y - 0.0245, seat.z + 0.12, root); // with a cloth inset
     for (const sx of [-1, 1]) rbox(0.08, 0.12, 0.42, 0.03, bol, seat.x + sx * 0.23, seat.y - 0.04, seat.z + 0.12, root); // and tall bolsters either side
-    rbox(0.4, 0.2, 0.36, 0.02, PAL.under, seat.x, seat.y - 0.24, seat.z + 0.1, root); // its frame and runners
+    rbox(0.4, seat.y - 0.13 - SEAT_FOOT, 0.36, 0.02, PAL.under, seat.x, (seat.y - 0.13 + SEAT_FOOT) / 2, seat.z + 0.1, root); // its frame and runners, on the floor
     const pivot = new THREE.Group();
     pivot.name = `seatBack_${name}`;
     pivot.userData.keep = true;

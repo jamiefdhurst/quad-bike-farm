@@ -4,7 +4,7 @@ import { build309Model, pose309Hatch, dentGeometry, onDoor, halfAt } from '../sr
 import { VAUCLAIR_CLUSTER } from '../src/vehicle/dash.js';
 import { poseTorDoors } from '../src/vehicle/torModel.js';
 import { poseCarControls, carLayout } from '../src/vehicle/carModel.js';
-import { VAUCLAIR_BODY, VAUCLAIR_DOOR, VAUCLAIR_HATCH, VAUCLAIR_DENTS, VAUCLAIR_SHELF } from '../src/vehicle/vauclairBody.js';
+import { VAUCLAIR_BODY, VAUCLAIR_RIDE_LIFT, VAUCLAIR_DOOR, VAUCLAIR_HATCH, VAUCLAIR_DENTS, VAUCLAIR_SHELF } from '../src/vehicle/vauclairBody.js';
 import { MAKERS, MAKER_FOR } from '../src/vehicle/detail/decals.js';
 import { buildAllModels } from './helpers/vehicleModels.js';
 import { coplanarOverlaps } from './helpers/coplanar.js';
@@ -19,7 +19,7 @@ beforeAll(async () => {
 });
 
 const C = VAUCLAIR_BODY;
-const LIFT = 0.05; // the body stands this far up on its wheels: world y is the numbers' y plus this
+const LIFT = VAUCLAIR_RIDE_LIFT; // the body stands this far up on its wheels: world y is the numbers' y plus this
 
 describe('your 309 at its real size', () => {
   it('has the parts the game looks for, the doors, the hatch and its struts, the pedals, and no choke you can see', () => {
@@ -124,11 +124,11 @@ describe('your 309 at its real size', () => {
     const [zt, yt] = C.screenTop;
     for (const s of [1, -1]) {
       for (let z = C.tail + 0.0117; z <= C.nose - 0.05; z += 0.0497) {
-        for (let y = 0.3513; y <= 1.3; y += 0.0497) {
+        for (let y = 0.3013 + LIFT; y <= 1.25 + LIFT; y += 0.0497) {
           const front = zs - (y - (ys + LIFT)) * ((zs - zt) / (yt - ys)); // the A pillar's line
           const cabin = z < front - 0.08 && z > -1.15;
           if (y > upperLine(z) + LIFT - 0.03 && !cabin) continue; // over the bonnet and the deck: open air above the line
-          if (y < 0.74 && Math.abs(Math.abs(z) - C.wheelbase / 2) < 0.39) continue; // an arch
+          if (y < 0.69 + LIFT && Math.abs(Math.abs(z) - C.wheelbase / 2) < 0.39) continue; // an arch
           const h = firstHit([s * 3, y, z], [-s, 0, 0]);
           const lean = C.width / 2 - 0.05 - Math.max(0, y - ys - LIFT) * C.tumble - 0.06;
           if (!h || Math.abs(h.point.x) < lean) holes.push(`side ${s} z ${z.toFixed(2)} y ${y.toFixed(2)}`);
@@ -141,11 +141,11 @@ describe('your 309 at its real size', () => {
   it('has no holes in its back or its front (round the hatch, the lamps, the bumpers, the grille)', () => {
     const holes = [];
     for (let x = -0.7517; x <= 0.75; x += 0.0497) {
-      for (let y = 0.3113; y <= 1.2; y += 0.0497) { // from the bumpers' bottoms: below is the open under-body
-        if (y >= 0.93 && Math.abs(x) >= 0.55) continue; // above the deck, outside the glass: open air
+      for (let y = 0.2613 + LIFT; y <= 1.15 + LIFT; y += 0.0497) { // from the bumpers' bottoms: below is the open under-body
+        if (y >= 0.88 + LIFT && Math.abs(x) >= 0.55) continue; // above the deck, outside the glass: open air
         const h = firstHit([x, y, -4], [0, 0, 1]);
         if (!h || h.point.z > -1.2) holes.push(`back x ${x.toFixed(2)} y ${y.toFixed(2)}`);
-        if (y > 0.74) continue;
+        if (y > 0.69 + LIFT) continue;
         const f = firstHit([x, y, 4], [0, 0, -1]);
         if (!f || f.point.z < C.nose - 0.3) holes.push(`front x ${x.toFixed(2)} y ${y.toFixed(2)}`);
       }

@@ -27,13 +27,15 @@ import { VAUCLAIR_BODY } from './vauclairBody.js';
 // tipped front seat, the left one from the passenger's side and the driver's from the driver's, as the 200TDi's back bench is.
 
 export const CAR_GROUND_OFFSET = -0.45; // chassis origin to the ground at rest, metres (in the model's own size)
+// How far a car's springs sink under its weight at rest, measured in the physics (tests/carClearance.test.js holds it to 1 cm): the suspension
+// settles at 0.064 of its 0.16 m, so the body stands this much lower than its model is drawn over the ground (#612).
+export const CAR_REST_SAG = 0.096;
 const REST = 0.16; // suspension rest length: the spec's suspensionRestLength over its scale
 const KNOB_TRAVEL = 0.06; // how far the Finch's choke knob pulls out
 const HANDBRAKE_OFF = 0; // the lever's tilt when off (lying along the top of the tunnel), and pulled up
 const HANDBRAKE_ON = -0.5;
-// The body sits this much higher on its wheels than the arches' first cut (Jamie: it looked low, like a sports model): everything but
-// the wheels hangs from a group raised by it, so the tyres show a gap under the arches as an ordinary car's do.
-const RIDE_LIFT = 0.05;
+// Each car's body sits higher on its wheels than the arches' first cut by its own `lift` (its body file has why): everything but the
+// wheels hangs from a group raised by it, so the tyres show a gap under the arches as an ordinary car's do, and daylight under the sills.
 const EYE_UP = 0.66; // your eyes over the hips
 
 /**
@@ -52,7 +54,8 @@ export function carLayout(kind) {
   const wheelY = c.R + REST + CAR_GROUND_OFFSET;
   const zF = c.wheelbase / 2;
   return {
-    spawnSag: 0.06, // how far the springs sink as it settles: a guess (not measured), small, so it doesn't drop in front of you
+    spawnSag: CAR_REST_SAG, // it starts already sunk on its springs, and passing and parked ones are drawn sunk as far (trafficView.js)
+    restSag: CAR_REST_SAG, // so the proportion check measures its height standing on its springs (realSizes.js measureModel)
     wheels: [
       { name: 'wheel_fl', x: c.track / 2, z: zF, front: true, radius: c.R, y: wheelY },
       { name: 'wheel_fr', x: -c.track / 2, z: zF, front: true, radius: c.R, y: wheelY },
@@ -61,14 +64,14 @@ export function carLayout(kind) {
     ],
     topY: wheelY,
     // The body from just above the sill to the waist, so a bump in the ground meets it: a road car grounds where a Tor or Crag wouldn't.
-    chassis: { hx: c.width / 2 - 0.05, hy: 0.36, hz: (c.nose - c.tail) / 2 - 0.05, y: 0.56 + RIDE_LIFT + CAR_GROUND_OFFSET },
+    chassis: { hx: c.width / 2 - 0.05, hy: 0.36, hz: (c.nose - c.tail) / 2 - 0.05, y: 0.56 + c.lift + CAR_GROUND_OFFSET },
   };
 }
 
 /** The invisible box you look at to get in: ground to roof, a little wider than the body. */
 export function carProxy(kind) {
   const c = CARS[kind];
-  return { w: c.width + 0.15, h: c.screenTop[1] + RIDE_LIFT + 0.05, d: c.nose - c.tail + 0.05 };
+  return { w: c.width + 0.15, h: c.screenTop[1] + c.lift + 0.05, d: c.nose - c.tail + 0.05 };
 }
 
 /** Where a girl stands to get in each seat: by its door, front seats a little forward of the back ones (the mount's `stand`). */
@@ -139,8 +142,8 @@ function upperAt(c, z) {
   return u[u.length - 1][1];
 }
 
-/** The arch's centre height and radius: a little above the tyre's centre at rest (it sinks on its springs), clear of the tyre. */
-const archOf = (c) => ({ y: c.R + 0.03, r: c.R + 0.07 });
+/** The arch's centre height and radius, from the car's body file: round the tyre where it sits at rest on its springs, clear of it. */
+const archOf = (c) => c.arch;
 
 /**
  * A body side (the wing, the door and the rear quarter in one panel): the sill along the bottom with the two wheel arches cut up into

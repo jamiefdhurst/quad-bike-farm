@@ -8,12 +8,20 @@
 export const FINCH_R = 0.27; // 145 x 12 tyres
 export const FINCH_TYRE_W = 0.145;
 export const FINCH_REST = 0.16; // suspension rest length: the spec's suspensionRestLength
-export const FINCH_RIDE_LIFT = 0.05; // the body sits this much higher than the arches' first cut
+// The body sits this much higher on its wheels than the arches' first cut: 5 cm first (Jamie: it looked low, like a sports model),
+// then 4 cm more (#612), as on its springs it settles 9.6 cm below where the model is drawn and the sills were 15 cm off the road.
+export const FINCH_RIDE_LIFT = 0.09;
+// The wheel arches: cut 4 cm lower in the body than at first, so they stay where they were round the tyres as the body rose (#612).
+export const FINCH_ARCH = { y: FINCH_R + 0.03 - 0.04, r: FINCH_R + 0.07 };
+export const FINCH_CLEARANCE = 0.13; // the lowest point of the body above the road at rest, mudflaps included (tests/carClearance.test.js)
 export const FINCH_EYE_UP = 0.66; // your eyes over the hips
 
 /** The side profile, the glasshouse and the seats (CARS.finch in carModel.js is this). `upper` is the top of the body's side from the nose back. */
 export const FINCH_BODY = {
   R: FINCH_R,
+  lift: FINCH_RIDE_LIFT,
+  arch: FINCH_ARCH,
+  clearance: FINCH_CLEARANCE,
   wheelbase: 2.29,
   track: 1.33,
   width: 1.57,

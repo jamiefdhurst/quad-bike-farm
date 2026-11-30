@@ -12,7 +12,7 @@ import { buildWiper } from './detail/fittings.js';
 import { markWiper, addRainGlassBetween, addWiperStalk, markGlass } from './wiperModel.js';
 import { buildRadio } from './detail/radios.js';
 import { addIgnitionKey } from './dash.js';
-import { FINCH_BODY, FINCH_DOOR, FINCH_HATCH, FINCH_TAIL_LAMP, FINCH_BOOT, FINCH_R, FINCH_TYRE_W, FINCH_RIDE_LIFT } from './finchBody.js';
+import { FINCH_BODY, FINCH_DOOR, FINCH_HATCH, FINCH_TAIL_LAMP, FINCH_BOOT, FINCH_R, FINCH_TYRE_W, FINCH_RIDE_LIFT, FINCH_ARCH } from './finchBody.js';
 
 // The Finch at its real size (TODO 102), built from finchBody.js's numbers after the photos. Driven by Quad through the same named parts as the
 // the Tor's and Crag's (carModel.js: steeringColumn > handlebars, dash, gearLever, parkBrakeLever, chokeKnob, seatBack_driver and seatBack_left that tip,
@@ -32,8 +32,11 @@ const [zr, yr] = c.roofRear;
 const [zh, yh] = c.hatchBottom;
 const FACE = W / 2 - 0.02; // the body side's middle: panels are 3.5 cm thick across it
 const OUT = FACE + 0.0175; // the side's outer face
-const ARCH = { y: c.R + 0.03, r: c.R + 0.07 };
+const ARCH = FINCH_ARCH;
 const NOSE_LOW = 0.31; // the body's lower edge at the nose and the tail, level with the bumper's top
+
+// The front seats' frames stand on the floor's top (0.275), a few mm into it: they reached 9 cm through it and showed under the car (#612).
+const SEAT_FOOT = 0.265;
 
 /** A box with its edges rounded, or, up to a 12 mm radius, a plain one: watertight where boxes butt (rounded ones leave pinholes at the corners, see cragModel.js). */
 function rbox(w, h, d, r, mat, x, y, z, parent, name) {
@@ -284,7 +287,7 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null } = {}) {
         const liner = add(new THREE.CylinderGeometry(ARCH.r - 0.008, ARCH.r - 0.008, 0.24, 16, 1, true, 0, Math.PI).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.95, side: THREE.DoubleSide }), root);
         liner.position.set(s * (W / 2 - 0.15), ARCH.y, zc);
         rbox(0.26, 0.04, 0.7, 0.01, PAL.under, s * (W / 2 - 0.15), ARCH.y + ARCH.r + 0.01, zc, root); // the arch's roof
-        rbox(0.2, 0.26, 0.018, 0.005, PAL.rubber, s * c.track / 2, 0.17, zc - 0.36, root); // a mudflap behind each wheel
+        rbox(0.2, 0.16, 0.018, 0.005, PAL.rubber, s * c.track / 2, 0.22, zc - 0.36, root); // a mudflap behind each wheel, ending well clear of the road (#612)
       }
       rbox(0.03, 0.5, 1.0, 0.01, PAL.under, s * (c.track / 2 - FINCH_TYRE_W / 2 - 0.05), 0.48, (zs + c.nose) / 2 - 0.05, root); // the inner wing
       rbox(0.03, 0.4, 0.75, 0.01, PAL.under, s * (c.track / 2 - FINCH_TYRE_W / 2 - 0.05), 0.5, -zF, root);
@@ -561,7 +564,7 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null } = {}) {
     rbox(0.46, 0.1, 0.46, 0.04, trim.vinyl, seat.x, seat.y - 0.08, seat.z + 0.12, root); // the cushion's vinyl base
     rbox(0.3, 0.02, 0.4, 0.008, trim.cloth, seat.x, seat.y - 0.025, seat.z + 0.12, root); // its check cover, proud of the top
     for (const sx of [-1, 1]) rbox(0.07, 0.07, 0.44, 0.03, trim.vinyl, seat.x + sx * 0.2, seat.y - 0.04, seat.z + 0.12, root); // the bolsters
-    rbox(0.4, 0.2, 0.36, 0.02, PAL.under, seat.x, seat.y - 0.24, seat.z + 0.1, root); // its frame and runners
+    rbox(0.4, seat.y - 0.13 - SEAT_FOOT, 0.36, 0.02, PAL.under, seat.x, (seat.y - 0.13 + SEAT_FOOT) / 2, seat.z + 0.1, root); // its frame and runners, on the floor
     const pivot = new THREE.Group();
     pivot.name = `seatBack_${name}`;
     pivot.userData.keep = true;

@@ -10,7 +10,7 @@ import { buildSeatBelt, webbingMaterial } from './detail/belts.js';
 import { buildWiper } from './detail/fittings.js';
 import { markWiper, addRainGlassBetween, addWiperStalk, markGlass } from './wiperModel.js';
 import { buildRadio } from './detail/radios.js';
-import { VAUCLAIR_BODY, VAUCLAIR_DOOR, VAUCLAIR_HATCH, VAUCLAIR_TAIL_LAMP, VAUCLAIR_BOOT, VAUCLAIR_R, VAUCLAIR_TYRE_W, VAUCLAIR_RIDE_LIFT, VAUCLAIR_RUB, VAUCLAIR_DENTS, VAUCLAIR_SHELF, VAUCLAIR_STRUT } from './vauclairBody.js';
+import { VAUCLAIR_BODY, VAUCLAIR_DOOR, VAUCLAIR_HATCH, VAUCLAIR_TAIL_LAMP, VAUCLAIR_BOOT, VAUCLAIR_R, VAUCLAIR_TYRE_W, VAUCLAIR_RIDE_LIFT, VAUCLAIR_ARCH, VAUCLAIR_RUB, VAUCLAIR_DENTS, VAUCLAIR_SHELF, VAUCLAIR_STRUT } from './vauclairBody.js';
 
 // Your car (#229): a 1987-style three-door diesel at its real size, the Vauclair 39D, built from vauclairBody.js's numbers after the photos. Built as the
 // Finch is (finchModel.js, whose fixes it keeps: watertight panels, the doors' frames, the hatch spanning the quarters, the boot closed underneath),
@@ -34,9 +34,12 @@ const [zr, yr] = c.roofRear;
 const [zh, yh] = c.hatchBottom;
 const FACE = W / 2 - 0.02; // the body side's middle: panels are 3.5 cm thick across it
 const OUT = FACE + 0.0175; // the side's outer face
-const ARCH = { y: c.R + 0.03, r: c.R + 0.07 };
+const ARCH = VAUCLAIR_ARCH;
 const NOSE_LOW = 0.47; // the body's lower edge at the nose and the tail: the deep bumpers cover everything under it
 const BUMPER = { y0: 0.26, y1: 0.48 }; // the grey plastic bumpers' bottom and top
+
+// The front seats' frames stand on the floor's top (0.275), a few mm into it: they reached 9 cm through it and showed under the car (#612).
+const SEAT_FOOT = 0.265;
 
 /** A box with its edges rounded, or, up to a 12 mm radius, a plain one: watertight where boxes butt (rounded ones leave pinholes at the corners, see cragModel.js). */
 function rbox(w, h, d, r, mat, x, y, z, parent, name) {
@@ -312,7 +315,7 @@ export function build309Model({ bodyColor = 0x8f9396, reg = null } = {}) {
         const liner = add(new THREE.CylinderGeometry(ARCH.r - 0.008, ARCH.r - 0.008, 0.24, 16, 1, true, 0, Math.PI).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.95, side: THREE.DoubleSide }), root);
         liner.position.set(s * (W / 2 - 0.15), ARCH.y, zc);
         rbox(0.26, 0.04, 0.7, 0.01, PAL.under, s * (W / 2 - 0.15), ARCH.y + ARCH.r + 0.01, zc, root); // the arch's roof
-        rbox(0.18, 0.26, 0.018, 0.005, PAL.rubber, s * (c.track / 2 - 0.01), 0.17, zc - 0.38, root); // a mudflap behind each wheel, inside the sill's face
+        rbox(0.18, 0.16, 0.018, 0.005, PAL.rubber, s * (c.track / 2 - 0.01), 0.22, zc - 0.38, root); // a mudflap behind each wheel, inside the sill's face, ending well clear of the road (#612)
       }
       rbox(0.03, 0.5, 1.0, 0.01, PAL.under, s * (c.track / 2 - VAUCLAIR_TYRE_W / 2 - 0.05), 0.48, (zs + c.nose) / 2 - 0.05, root); // the inner wing
       rbox(0.03, 0.4, 0.75, 0.01, PAL.under, s * (c.track / 2 - VAUCLAIR_TYRE_W / 2 - 0.05), 0.5, -zF, root);
@@ -628,7 +631,7 @@ export function build309Model({ bodyColor = 0x8f9396, reg = null } = {}) {
     rbox(0.48, 0.1, 0.48, 0.04, trim.vinyl, seat.x, seat.y - 0.08, seat.z + 0.12, root);
     rbox(0.34, 0.02, 0.42, 0.008, trim.cloth, seat.x, seat.y - 0.025, seat.z + 0.12, root);
     for (const sx of [-1, 1]) rbox(0.07, 0.06, 0.46, 0.03, trim.cloth, seat.x + sx * 0.21, seat.y - 0.045, seat.z + 0.12, root);
-    rbox(0.42, 0.2, 0.36, 0.02, IN.under, seat.x, seat.y - 0.24, seat.z + 0.1, root);
+    rbox(0.42, seat.y - 0.13 - SEAT_FOOT, 0.36, 0.02, IN.under, seat.x, (seat.y - 0.13 + SEAT_FOOT) / 2, seat.z + 0.1, root); // its frame and runners, on the floor
     const pivot = new THREE.Group();
     pivot.name = `seatBack_${name}`;
     pivot.userData.keep = true;
