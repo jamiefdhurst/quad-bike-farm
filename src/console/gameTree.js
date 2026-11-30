@@ -372,6 +372,7 @@ export function buildGameTree(g, host) {
     snow: num(() => w().snow, (v) => g.weatherHost.setSnow(v), 0, 1, '', 'snowing now'),
     snowCover: num(() => w().cover, (v) => g.weatherHost.setSnowCover(v), 0, 1, '', 'how far the ground and seats are under snow'),
     snowTops: ro(() => g.worldSnow?.look.tops ?? 0, '', 'how far roofs, hedge tops, branches and props are under snow (the ground\'s cover times a little more; it shows once a snowy game or snowCover has coated them)'),
+    yardCleared: ro(() => g.weatherHost.yardCleared(), '', 'how much of the yard the RB300\'s snow blade has cleared, 0 to 1 (`plough yard` clears it, `plough fill` fills it in again)'),
     snowMelt: ro(() => g.worldSnow?.look.wet ?? 0, '', 'how damp the bare roofs and walls look from a melt, 0 to 1'),
     stream: num(() => g.world.streamLevel.level, (v) => g.setStreamLevel(v), 0, 1, '', 'how high the stream stands, low to full (the ford deepens and runs faster)'),
     wet: num(() => w().wet, (v) => (w().wet = v), 0, 1, '', 'how wet the ground is'),

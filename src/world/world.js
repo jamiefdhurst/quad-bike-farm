@@ -213,9 +213,9 @@ export class World {
     return this.fields.stubbleAt(x, z);
   }
 
-  /** Grip and rolling drag here as factors on grass, in today's wetness (surfaces.js). */
+  /** Grip and rolling drag here as factors on grass, in today's wetness and the snow lying here (surfaces.js; `snowCoverAt` is set by weatherHost.js). */
   surfaceFeelAt(x, z, chains = 0) {
-    return surfaceFeel(this.surfaceParams, this.fields.tarmacAt(x, z), this.fields.stubbleAt(x, z), this.wet, this.weather?.cover ?? 0, this.autumn ? leafCover(this.fields.woods, x, z) : 0, Math.max(this.fields.quarry?.gravelAt(x, z) ?? 0, this.fields.stoneAt(x, z) * this.surfaceParams.stoneLoose), chains);
+    return surfaceFeel(this.surfaceParams, this.fields.tarmacAt(x, z), this.fields.stubbleAt(x, z), this.wet, this.snowCoverAt ? this.snowCoverAt(x, z) : (this.weather?.cover ?? 0), this.autumn ? leafCover(this.fields.woods, x, z) : 0, Math.max(this.fields.quarry?.gravelAt(x, z) ?? 0, this.fields.stoneAt(x, z) * this.surfaceParams.stoneLoose), chains);
   }
 
   /** The next point on the way from `from` to `to` that doesn't go through a hedge (fields.js): `to` itself in the same field. */

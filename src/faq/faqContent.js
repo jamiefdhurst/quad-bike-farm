@@ -508,6 +508,16 @@ export const FAQ_SECTIONS = [
         tip: 'The RB300 takes a snow blade at the barn workbench: T lets it down or winds it up, E at it sets its angle.',
       },
       {
+        q: 'What does the snow blade do to the snow?',
+        a: `Let it right down and drive the RB300 forward through snow and it scrapes a strip as wide as the blade, leaving the ground under it bare
+          or thinly dusted. Go over it again and it comes up cleaner. The snow it shifts piles up in a ridge along the side it throws to: angle the blade left
+          and it all goes to your left, right and it goes right, and straight it spills half each way. Angled, it clears a narrower strip. The deeper the snow
+          the bigger the ridge, and the harder the engine works pushing it, so go steady in deep snow. Snow packs onto the blade's face as you push and slides
+          off when you wind it up. The cleared ground grips like bare ground, and the ridge is deeper snow than the field round it. Fresh snow falling fills a
+          strip back in over a few minutes, and once the snow has all melted the farm forgets where you ploughed; nothing of it is kept from day to day.`,
+        tip: 'The RB300\'s snow blade, let down, clears a strip and throws a ridge to the side it is angled.',
+      },
+      {
         q: 'How do I fit snow chains?',
         a: `The Moorlands carry a set for each wheel in a canvas bag in the back. With snow lying or falling, stop, get off and look at a wheel: hold
           <kbd>E</kbd> to lay the chain over the tyre, hook it and pull the tensioner shut, and the links clink while you work. It takes a while, and longer

@@ -7,6 +7,8 @@ import { TILE_CELLS, TILE_MARGIN, SLOT } from './wearTiles.js';
 import { DEFAULT_GROUND_PARAMS, GroundGrid, TileSet, tileMeshData, cutTiles, groundBounds } from './groundTiles.js';
 import { PaintSet, PAINT_PX, paintWindow, overviewScale } from './groundPaint.js';
 import { createFarLand } from './farLandView.js';
+import { CLEARED_GROUND_HEAD, clearedGroundBody, CLEARED_GROUND_NORMAL } from './snowCoat.js';
+import { RIDGE_MAX } from './snowClear.js';
 
 export { patchAt } from './patchwork.js';
 
@@ -64,6 +66,8 @@ export function createTerrain({ scene, physics, RAPIER, layout, heights, track, 
     map: { value: blank }, origin: { value: new THREE.Vector2(1e6, 1e6) }, size: { value: new THREE.Vector2(1, 1) },
     trackMap: { value: blank }, trackOrigin: { value: new THREE.Vector2(1e6, 1e6) }, trackSize: { value: new THREE.Vector2(1, 1) },
   };
+  // Snow the blade has cleared (snowClear.js, snowClearView.js): the view points these at the grid's texture the first time anything is cleared.
+  const snowClear = { map: { value: blank }, origin: { value: new THREE.Vector2(1e6, 1e6) }, size: { value: new THREE.Vector2(1, 1) }, cell: { value: 1 } };
   const qr = fields.quarry?.rect;
   const quarryRect = new THREE.Vector4(...(qr ? [qr.minX, qr.minZ, qr.maxX, qr.maxZ] : [1e6, 1e6, 1e6 + 1, 1e6 + 1])); // the pit's field, for its gravel grain
   const pitHole = new THREE.Vector4(1e6, 1e6, 1e6 + 1, 1e6 + 1); // the barn's inspection pit, once bought: nothing of the ground is drawn inside it (shedView.js)
@@ -76,6 +80,7 @@ export function createTerrain({ scene, physics, RAPIER, layout, heights, track, 
     roadWet,
     skyTint,
     hayPatch,
+    snowClear,
     wear: { map: wearTex, index: wearIndexTex, origin: new THREE.Vector2(wear.originX, wear.originZ), tile: wear.tileSize, dims: new THREE.Vector2(wear.dimX, wear.dimZ), atlas: wear.atlasSize },
     roadMud: { map: roadMudTex, origin: new THREE.Vector2(mudData.minX, mudData.minZ), size: new THREE.Vector2(mudData.sizeX, mudData.sizeZ) },
   };
@@ -231,6 +236,7 @@ export function createTerrain({ scene, physics, RAPIER, layout, heights, track, 
       for (const m of materials) wetten(m);
     },
     hayPatch,
+    snowClear,
     pitHole,
     frost,
     snow,
@@ -248,7 +254,7 @@ export function createTerrain({ scene, physics, RAPIER, layout, heights, track, 
  * what every ground material reads alike; `own` is what this one's painting covers: the `origin` and `size` of its rectangle of ground (the map is
  * read through them, not through the mesh's uvs, so a tile can be given a painting of its own or the overview's) and the `tarmac` map over it.
  */
-function addDetailLayer(material, { detailTex, quarryRect, pitHole, wear, roadMud, frost, snow, roadWet, skyTint, hayPatch }, { origin, size, tarmac }) {
+function addDetailLayer(material, { detailTex, quarryRect, pitHole, wear, roadMud, frost, snow, roadWet, skyTint, hayPatch, snowClear }, { origin, size, tarmac }) {
   const scale = 0.45;
   material.onBeforeCompile = (shader) => {
     shader.uniforms.groundOrigin = { value: origin };
@@ -272,6 +278,10 @@ function addDetailLayer(material, { detailTex, quarryRect, pitHole, wear, roadMu
     shader.uniforms.hayTrackMap = hayPatch.trackMap;
     shader.uniforms.hayTrackOrigin = hayPatch.trackOrigin;
     shader.uniforms.hayTrackSize = hayPatch.trackSize;
+    shader.uniforms.snowClearMap = snowClear.map;
+    shader.uniforms.snowClearOrigin = snowClear.origin;
+    shader.uniforms.snowClearSize = snowClear.size;
+    shader.uniforms.snowClearCell = snowClear.cell;
     shader.uniforms.tarmacMap = { value: tarmac.map };
     shader.uniforms.tarmacOrigin = { value: tarmac.origin };
     shader.uniforms.tarmacSize = { value: tarmac.size };
@@ -282,7 +292,7 @@ function addDetailLayer(material, { detailTex, quarryRect, pitHole, wear, roadMu
       .replace('#include <common>', '#include <common>\nuniform vec2 groundOrigin;\nuniform vec2 groundSize;\nvarying vec2 vWorldXZ;\nvarying float vWorldY;\nvarying vec3 vWorldN;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWorldXZ = (modelMatrix * vec4(transformed, 1.0)).xz;\nvWorldY = (modelMatrix * vec4(transformed, 1.0)).y;\nvWorldN = normalize(mat3(modelMatrix) * objectNormal);\nvMapUv = (vWorldXZ - groundOrigin) / groundSize;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D detailMap;\nuniform sampler2D wearMap;\nuniform sampler2D wearIndex;\nuniform vec2 wearOrigin;\nuniform float wearTile;\nuniform vec2 wearDims;\nuniform float wearAtlas;\nuniform sampler2D roadMudMap;\nuniform vec2 roadMudOrigin;\nuniform vec2 roadMudSize;\nuniform float uFrost;\nuniform float uSnow;\nuniform float uRoadWet;\nuniform vec3 uSkyTint;\nuniform sampler2D hayMap;\nuniform vec2 hayOrigin;\nuniform vec2 haySize;\nuniform sampler2D hayTrackMap;\nuniform vec2 hayTrackOrigin;\nuniform vec2 hayTrackSize;\nuniform sampler2D tarmacMap;\nuniform vec2 tarmacOrigin;\nuniform vec2 tarmacSize;\nuniform vec4 quarryRect;\nuniform vec4 pitHole;\nvarying vec2 vWorldXZ;\nvarying float vWorldY;\nvarying vec3 vWorldN;')
+      .replace('#include <common>', '#include <common>\nuniform sampler2D detailMap;\nuniform sampler2D wearMap;\nuniform sampler2D wearIndex;\nuniform vec2 wearOrigin;\nuniform float wearTile;\nuniform vec2 wearDims;\nuniform float wearAtlas;\nuniform sampler2D roadMudMap;\nuniform vec2 roadMudOrigin;\nuniform vec2 roadMudSize;\nuniform float uFrost;\nuniform float uSnow;\nuniform float uRoadWet;\nuniform vec3 uSkyTint;\nuniform sampler2D hayMap;\nuniform vec2 hayOrigin;\nuniform vec2 haySize;\nuniform sampler2D hayTrackMap;\nuniform vec2 hayTrackOrigin;\nuniform vec2 hayTrackSize;\nuniform sampler2D tarmacMap;\nuniform vec2 tarmacOrigin;\nuniform vec2 tarmacSize;\nuniform vec4 quarryRect;\nuniform vec4 pitHole;\nvarying vec2 vWorldXZ;\nvarying float vWorldY;\nvarying vec3 vWorldN;' + CLEARED_GROUND_HEAD)
       .replace(
         '#include <map_fragment>',
         `#include <map_fragment>
@@ -356,9 +366,15 @@ function addDetailLayer(material, { detailTex, quarryRect, pitHole, wear, roadMu
         // (the wear map), so tracks stay, and it lies a little thinner where mud has been on the road, and the tarmac takes more cover to whiten (it is grey-white first and goes first).
         float snowPatch = texture2D(detailMap, vWorldXZ * 0.11).r * 0.6 + texture2D(detailMap, vWorldXZ * 0.9).r * 0.4;
         float tarmacHere = texture2D(tarmacMap, (vWorldXZ - tarmacOrigin) / tarmacSize).r;
-        float snowLay = smoothstep(0.0, 0.25, uSnow * 1.5 - (snowPatch - 0.25) * 0.9 - 0.4 * tarmacHere);
+        // Where the snow blade has been it lies thinner (a dusting on the strip) and deeper on the ridge beside it (snowCoat.js, #1344).${clearedGroundBody(RIDGE_MAX)}
+        float snowLay = smoothstep(0.0, 0.25, snowHere * 1.5 - (snowPatch - 0.25) * 0.9 - 0.4 * tarmacHere);
         float snowAmt = snowLay * (1.0 - 0.7 * smoothstep(0.1, 0.5, thawed)) * (1.0 - 0.85 * wornSoft) * (1.0 - 0.3 * onRoad);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.95, 0.98) * mix(0.93, 1.04, grain), snowAmt * 0.93);
+        // The banks of a ploughed strip and its ridge: shaded a little blue-grey where the snow's surface slopes, as it does under a grey sky.
+        // Its crest is fresh pushed snow, a shade brighter than the field's.
+        float snowBank = clamp(length(snowSlope) * 1.6, 0.0, 1.0) * snowAmt;
+        diffuseColor.rgb *= mix(vec3(1.0), vec3(0.7, 0.75, 0.84), snowBank);
+        diffuseColor.rgb += vec3(0.06) * smoothstep(0.25, 0.8, clearS.g * ${RIDGE_MAX.toFixed(1)}) * snowAmt * (1.0 - snowBank);
         float snowGlint = smoothstep(0.86, 1.0, texture2D(detailMap, vWorldXZ * 6.3).r) * snowAmt;
         diffuseColor.rgb += vec3(0.12) * snowGlint;
         // Wet tarmac: dark and glossy, drying in patches (each spot has its own point at which it goes dull), not under frost, snow or mud.
@@ -366,6 +382,7 @@ function addDetailLayer(material, { detailTex, quarryRect, pitHole, wear, roadMu
         float wetRoad = tarmacHere * smoothstep(dryPoint - 0.05, dryPoint + 0.1, uRoadWet) * (1.0 - 0.8 * onRoad) * (1.0 - frostAmt) * (1.0 - snowAmt);
         diffuseColor.rgb *= 1.0 - 0.45 * wetRoad;`,
       )
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>${CLEARED_GROUND_NORMAL}`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n        roughnessFactor *= 1.0 - 0.4 * wornBog;\n        roughnessFactor = mix(roughnessFactor, 0.55, frostAmt * 0.5);\n        roughnessFactor = mix(roughnessFactor, 0.85, snowAmt * 0.6);\n        roughnessFactor = mix(roughnessFactor, 0.08, wetRoad);')
       // The sky in the wet road, strongest where you look along it.
       .replace('#include <opaque_fragment>', 'float skyLook = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0);\n        outgoingLight += uSkyTint * wetRoad * (0.04 + 0.35 * skyLook);\n        #include <opaque_fragment>');

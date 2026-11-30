@@ -173,3 +173,56 @@ export function coatMaterial(material, uniforms, p = DEFAULT_SNOW_COAT_PARAMS) {
   material.needsUpdate = true;
   return true;
 }
+
+// The ground's snow where the snow blade has been (#1344, snowClear.js). The grid comes to the terrain's shader (terrain.js) as a texture, a
+// texel a cell: red how far the cell is cleared, green the ridge of pushed snow on it. These are the GLSL pieces that read it: the snow lying at
+// a point (`snowHere`, which takes the place of the farm's one cover), ragged at the strip's edges, and the slope of its surface, which tilts
+// the ground's normal so the ridge and the strip's edge are shaded as a bank of snow rather than drawn flat.
+
+/** Metres deep the farm's full snow (a cover of 1) stands, for how steep the shading makes a ridge. */
+export const SNOW_DEPTH = 0.3;
+
+/** The uniforms the ground's shader declares for the cleared grid. */
+export const CLEARED_GROUND_HEAD = `
+uniform sampler2D snowClearMap;
+uniform vec2 snowClearOrigin;
+uniform vec2 snowClearSize;
+uniform float snowClearCell;`;
+
+/**
+ * Works out `snowHere` (the snow at this point, in cover units) and `snowSlope` (its rise a metre along x and z) from `uSnow`, the grid and
+ * `rag` (the ground's ragged-edge noise, -0.2 to 0.2). `ridgeMax`: RIDGE_MAX from snowClear.js.
+ */
+export function clearedGroundBody(ridgeMax) {
+  const rm = ridgeMax.toFixed(2);
+  return `
+        // No snow lying, no strip to read (the grid is wiped once the snow has gone), so the five reads are skipped on every other day.
+        vec4 clearS = vec4(0.0);
+        float snowHere = uSnow;
+        vec2 snowSlope = vec2(0.0);
+        if (uSnow > 0.001) {
+          vec2 clearUv = (vWorldXZ - snowClearOrigin) / snowClearSize;
+          float clearIn = step(0.0, clearUv.x) * step(clearUv.x, 1.0) * step(0.0, clearUv.y) * step(clearUv.y, 1.0);
+          vec2 clearStep = vec2(snowClearCell) / snowClearSize;
+          clearS = texture2D(snowClearMap, clearUv) * clearIn;
+          // A cell is a metre and the strip a little more, so read through the texture's blur the edge cells count for more than their share,
+          // and the strip shows its full width with a ragged edge; a pass's dusting stays (0.85 of the snow off at most).
+          float clearedHere = 0.85 * smoothstep(0.03, 0.5, clearS.r + rag * 0.6 * step(0.01, clearS.r));
+          snowHere = uSnow * (1.0 - clearedHere) + clearS.g * ${rm};
+          vec4 clearE = texture2D(snowClearMap, clearUv + vec2(clearStep.x, 0.0)) * clearIn;
+          vec4 clearW = texture2D(snowClearMap, clearUv - vec2(clearStep.x, 0.0)) * clearIn;
+          vec4 clearN = texture2D(snowClearMap, clearUv + vec2(0.0, clearStep.y)) * clearIn;
+          vec4 clearSo = texture2D(snowClearMap, clearUv - vec2(0.0, clearStep.y)) * clearIn;
+          snowSlope = vec2(
+            (uSnow * (clearW.r - clearE.r) + (clearE.g - clearW.g) * ${rm}),
+            (uSnow * (clearSo.r - clearN.r) + (clearN.g - clearSo.g) * ${rm})
+          ) / (2.0 * snowClearCell);
+        }`;
+}
+
+/** After the normal is worked out: tilts it by the snow's slope where there is snow, so a ridge catches the light on one side. */
+export const CLEARED_GROUND_NORMAL = `
+        if (snowAmt > 0.01) {
+          vec3 snowTilt = vec3(-snowSlope.x, 0.0, -snowSlope.y) * ${SNOW_DEPTH.toFixed(2)} * 4.0 * snowAmt;
+          normal = normalize(normal + (viewMatrix * vec4(snowTilt, 0.0)).xyz);
+        }`;

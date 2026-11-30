@@ -58,6 +58,10 @@ function makeWorld() {
     startDistant: (k) => (state.distant = k),
     dairyNow: () => 'afternoon milking, milking (20 min); going: pulse, vacuum',
     startDairy: (n) => (state.dairy = n) !== 'tractor',
+    ploughNow: () => `the yard is ${state.yard ?? 0}% cleared of snow`,
+    ploughYard: () => (state.yard = 90),
+    ploughFill: () => (state.yard = 0),
+    ploughBehind: (m) => `cleared ${(state.ploughed = m)} m`,
     scenes: () => [{ id: 'frost', label: 'Set up a frosty dawn' }],
     runScene: (id) => [`ran ${id}`],
     dump: (t) => (state.dumped = t),
@@ -358,6 +362,20 @@ describe('the neighbour\'s dairy sounds', () => {
     expect(text(shell.run('dairy goat'))).toContain('no dairy sound "goat". There is all, pulse');
     expect(state.dairy).toBe('pulse');
     expect(text(shell.run('dairy tractor'))).toContain('no dairy to hear that from');
+  });
+});
+
+describe('the snow the blade clears (#1344)', () => {
+  it('says how much of the yard is cleared, clears it, fills it in, clears a strip behind the blade, and refuses anything else', () => {
+    const { shell, state } = makeWorld();
+    expect(text(shell.run('plough'))).toBe('the yard is 0% cleared of snow');
+    expect(text(shell.run('plough yard'))).toBe('the yard is 90% cleared of snow');
+    expect(text(shell.run('plough fill'))).toBe('the yard is 0% cleared of snow');
+    expect(text(shell.run('plough 15'))).toBe('cleared 15 m');
+    expect(state.ploughed).toBe(15);
+    expect(text(shell.run('plough field'))).toContain('plough takes yard, fill or a length');
+    expect(text(shell.run('plough 900'))).toContain('plough takes yard, fill or a length');
+    expect(state.ploughed).toBe(15);
   });
 });
 

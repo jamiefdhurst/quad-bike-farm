@@ -274,6 +274,9 @@ export function buildGirlsTab(d) {
   button(sky, 'Turn the weather now (as forecast)', () => toast(g.weatherHost.turnNow() ? `The weather is turning to ${g.weather.name}` : 'This weather has nowhere to turn'));
   button(sky, 'Lightning, close', () => g.strikeNow(150));
   button(sky, 'Lightning, far off', () => g.strikeNow(2400));
+  show(sky, 'the yard cleared of snow', () => `${Math.round(g.weatherHost.yardCleared() * 100)}% by the snow blade, under a cover of ${g.weather.cover.toFixed(2)}`);
+  button(sky, 'Clear the snow off the yard', () => g.weatherHost.clearYard());
+  button(sky, 'Fill in the snow the blade cleared', () => g.weatherHost.fillCleared());
   show(sky, 'the stream', () => `${Math.round(g.world.streamLevel.level * 100)}% up, ${(g.world.streamLevel.rise * 100).toFixed(0)} cm above usual, running ${g.world.streamLevel.flow.toFixed(1)}x`);
   slider(sky, 'stream level (0 low, 1 full)', () => g.world.streamLevel.level, (v) => g.setStreamLevel(v), 0, 1, 0.05);
   show(sky, 'the puddles', () => g.world.puddleIce.describe());

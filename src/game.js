@@ -818,7 +818,7 @@ export class Game {
     lap('game · the other vehicles and the day');
     this.mindsHost = new MindsHost(this); // the girls' needs, moods and choosing (npc/mindsHost.js)
     this.girlControls = new GirlControlsHost(this); // the wipers, the fuel tap and the hazards on what the girls drive (npc/girlControlsHost.js)
-    this.weatherHost = new WeatherHost(this); // the weather's switches, the time of day, the wind and the snow coat (world/weatherHost.js)
+    this.weatherHost = new WeatherHost(this); // the weather's switches, the time of day, the wind, the snow coat and the snow the blade clears (world/weatherHost.js)
     if (this.weather.cover > 0 || this.weather.snow > 0) this.weatherHost.coatSnow();
     // Leaves coming down under the trees, and Jess's conkers (world/autumn.js, npc/conkers.js): only on an autumn day.
     this.autumnParams = { ...DEFAULT_AUTUMN_PARAMS };
