@@ -326,4 +326,12 @@ export function woodTrailer(g, say) {
   ];
 }
 
-export const SETUPS = { farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };
+/** Jess forgets the wipers on every drive from now on, so the screen-is-useless line comes at once (#647). */
+function forgetWipers(g) {
+  const jess = g.companions.find((c) => c.character.id === 'jess');
+  if (!jess) return ['Jess is not on this farm'];
+  jess.params.wipersForget = 1;
+  return ['Jess now forgets the wipers every drive until you reload (Tune, Jess, wipersForget sets it back)'];
+}
+
+export const SETUPS = { forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };

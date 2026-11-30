@@ -3012,9 +3012,9 @@ export const FAQ_SECTIONS = [
         tip: 'P on the Bruin: dipped, main beam, off. The choke is the lever under the left pod.',
       },
       {
-        q: 'Do the girls use the lights, indicators and brakes properly?',
-        a: `Mostly. Driving a Yak or a Moorland in the dark, a girl puts the lights on and switches them off again when she has parked (not if she brought it round to light your work). Amy nearly always indicates for a turn; Jess usually forgets. Getting off a quad with a 4WD switch, Amy usually puts it back in 2WD and Jess seldom does. If Amy sees water in a quad's sediment bowl before she rides it, she drains it at the tap. And a girl whose brakes have gone wet from a ford or the crossing says so, then taps the brake as she goes until they dry.`,
-        tip: 'Amy indicates, drains the tap and resets 2WD. Jess usually does not.',
+        q: 'Do the girls use the lights, indicators, wipers, fuel tap and hazards properly?',
+        a: `Mostly. Driving a Yak or a Moorland in the dark, a girl puts the lights on and switches them off again when she has parked (not if she brought it round to light your work). Amy nearly always indicates for a turn; Jess usually forgets. Getting off a quad with a 4WD switch, Amy usually puts it back in 2WD and Jess seldom does. If Amy sees water in a quad's sediment bowl before she rides it, she drains it at the tap. And a girl whose brakes have gone wet from a ford or the crossing says so, then taps the brake as she goes until they dry. In rain, or with the glass misted, a girl driving a Yak, a Moorland or a car puts the wipers on and switches them off when she parks; Amy always does, Jess sometimes forgets until she says the screen is useless. Amy turns a quad's fuel tap off when she parks and to reserve when it is nearly dry, saying so, and a tap a girl turned off is put back on when one of them next drives it; Jess leaves the tap alone. Stuck in a bog, tipped, or stopped in the road for a few seconds, a girl puts the hazards on, and off again when she moves off or you come within about 12 m. They only ever switch off what they switched on: wipers, a tap or hazards you set are left as you set them.`,
+        tip: 'Amy indicates, drains the tap, turns it off and resets 2WD. Jess usually does not, and forgets the wipers.',
       },
       {
         q: 'How do I use the indicators and hazard lights?',
@@ -3037,7 +3037,7 @@ export const FAQ_SECTIONS = [
         a: `Rain lands on the glass and beads up, more of it the faster you drive into it. Drops that join up and get heavy run down the glass, and at
           speed the wind pushes them up it in streaks. Under a roof nothing new lands, and once it stops raining they dry off in a minute or so. The wipers
           only clear what the blades sweep over, so the corners and the top of the glass stay wet, as on the real thing; the Yak's one blade clears the
-          driver's side. When one of the girls drives she puts the wipers on to suit the rain.`,
+          driver's side. When one of the girls drives she puts the wipers on to suit the rain (or the mist), and off when she parks, but never touches wipers you put on.`,
       },
       {
         q: 'Why have the windows gone misty?',
