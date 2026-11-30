@@ -7,12 +7,20 @@
 
 export const GRIFFIN_R = 0.274; // 155/70 x 13 tyres
 export const GRIFFIN_TYRE_W = 0.155;
-export const GRIFFIN_RIDE_LIFT = 0.05; // the body sits this much higher than the arches' first cut
+// The body sits this much higher on its wheels than the arches' first cut: 5 cm first (Jamie: it looked low, like a sports model),
+// then 4 cm more (#612), as on its springs it settles 9.6 cm below where the model is drawn and the sills were 15 cm off the road.
+export const GRIFFIN_RIDE_LIFT = 0.09;
+// The wheel arches: cut 4 cm lower in the body than at first, so they stay where they were round the tyres as the body rose (#612).
+export const GRIFFIN_ARCH = { y: GRIFFIN_R + 0.03 - 0.04, r: GRIFFIN_R + 0.07 };
+export const GRIFFIN_CLEARANCE = 0.13; // the lowest point of the body above the road at rest, mudflaps included (tests/carClearance.test.js)
 export const GRIFFIN_EYE_UP = 0.66; // your eyes over the hips
 
 /** The side profile, the glasshouse and the seats (CARS.griffin in carModel.js is this). `upper` is the top of the body's side from the nose back, a smooth curve through the points. */
 export const GRIFFIN_BODY = {
   R: GRIFFIN_R,
+  lift: GRIFFIN_RIDE_LIFT,
+  arch: GRIFFIN_ARCH,
+  clearance: GRIFFIN_CLEARANCE,
   wheelbase: 2.44,
   track: 1.39,
   width: 1.61,

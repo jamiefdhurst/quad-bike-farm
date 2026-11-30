@@ -94,7 +94,7 @@ export function measureModel(model, layout, { skip = /proxy|tarp|baleSpike|mirro
   return {
     length: size.z,
     width: size.x,
-    height: box.max.y,
+    height: box.max.y - (layout.restSag ?? 0), // standing on its springs, for a layout that says how far they sink (the cars, #612)
     wheelbase: Math.max(...zs) - Math.min(...zs),
     track: Math.max(...xs) - Math.min(...xs),
     tyre: tyre.y,
