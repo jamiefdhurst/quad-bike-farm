@@ -4210,8 +4210,8 @@ export class Game {
       this.fourWdState.set(c, st);
       const q = c.fsm.is('driving') && c.quad.drive ? c.quad : null;
       if (q !== st.quad) {
-        // Getting off a quad she put in 4WD (or left there), she puts it back to 2WD as she'd want to find it.
-        if (st.quad && st.quad.drive.mode === '4wd' && !st.quad.driver && Math.random() < c.params.puts2wdBack) st.quad.drive.toggle();
+        // Getting off a quad she put in 4WD (or left there), she puts it back to 2WD as she'd want to find it; not in low range, which needs 4WD (#918).
+        if (st.quad && st.quad.drive.mode === '4wd' && st.quad.drivetrain?.range !== 'low' && !st.quad.driver && Math.random() < c.params.puts2wdBack) st.quad.drive.toggle();
         st.quad = q;
         st.watch.reset();
         if (q && Math.random() < c.params.remembers4wd) q.drive.engage4wd();
