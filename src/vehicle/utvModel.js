@@ -548,6 +548,7 @@ const CTRL = {
   lights: { x: 0.001, y: 0.043 },
   tip: { x: 0.037, y: 0.043 },
   hazard: { x: 0.075, y: 0.043 }, // and the hazard switch, red, at the end of the bank
+  range: { x: 0.116, y: 0.041 }, // the range lever at the far end, in a short slot: H at the top, L at the bottom, lettered on its outer side (#919)
 };
 const CAP = { w: 0.027, h: 0.032, d: 0.011 };
 const OFF = '#6a6d70'; // an unlit symbol
@@ -591,6 +592,13 @@ function podLegend(g, w, h) {
   text(g, 'F', px(CTRL.gear.x + 0.024), py(CTRL.gear.y + 0.021), 0.012, '#e9e9e9');
   text(g, 'N', px(CTRL.gear.x + 0.024), py(CTRL.gear.y), 0.012, '#e9e9e9');
   text(g, 'R', px(CTRL.gear.x + 0.024), py(CTRL.gear.y - 0.021), 0.012, '#ff7a5a');
+  // The range lever's slot at the other end, H and L on its outer side (the hazard switch is on the other).
+  g.fillStyle = '#050505';
+  g.beginPath();
+  g.roundRect(px(CTRL.range.x) - 0.008, py(CTRL.range.y + 0.019), 0.016, 0.038, 0.008);
+  g.fill();
+  text(g, 'H', px(CTRL.range.x + 0.018), py(CTRL.range.y + 0.013), 0.011, '#e9e9e9');
+  text(g, 'L', px(CTRL.range.x + 0.018), py(CTRL.range.y - 0.013), 0.011, '#f1c40f');
   const name = (c, str, dy = 0) => text(g, str, px(c.x), py(c.y - 0.026 - dy), 0.0075, '#e9e9e9');
   name(CTRL.fourWd, '4WD');
   name(CTRL.lock, 'DIFF');
@@ -725,6 +733,21 @@ function buildConsole(root) {
   gatePlate.material = MAT.floor;
   for (const dy of [-0.028, 0, 0.028]) rbox(0.026, 0.006, 0.004, 0.002, MAT.grille, CTRL.gear.x, CTRL.gear.y + dy, FACE - 0.0016, pod); // the notches the lever sits in
 
+  // The range lever (#919): the same stalk and knob, shorter, in its own two-notch slot at the far end; up for H, down for L.
+  const range = new THREE.Group();
+  range.name = 'rangeLever';
+  range.userData.keep = true;
+  range.position.set(CTRL.range.x, CTRL.range.y, FACE);
+  add(bentTube([[0, 0, 0], [0, 0, -0.024], [-0.008, 0.01, -0.04], [-0.02, 0.022, -0.044]], 0.004, { bend: 0.012, radial: 6 }), MAT.steel, range, 'rangeStalk');
+  const rangeKnob = add(new THREE.SphereGeometry(0.0135, 12, 10), MAT.knob, range, 'rangeKnob');
+  rangeKnob.scale.set(1.1, 1.15, 0.9);
+  rangeKnob.position.set(-0.023, 0.024, -0.045);
+  add(new THREE.CylinderGeometry(0.008, 0.01, 0.01, 10).rotateX(Math.PI / 2), MAT.rubber, range).position.z = -0.005;
+  pod.add(range);
+  const rangePlate = rbox(0.026, 0.05, 0.004, 0.006, MAT.steel, CTRL.range.x, CTRL.range.y, FACE + 0.0006, pod, 'rangeGate');
+  rangePlate.material = MAT.floor;
+  for (const dy of [-0.016, 0.016]) rbox(0.018, 0.006, 0.004, 0.002, MAT.grille, CTRL.range.x, CTRL.range.y + dy, FACE - 0.0016, pod);
+
   // The bank of rockers: 4WD, diff lock, lights and the bed. All alike, each with its symbol on the cap and the selected half pushed in.
   const icons = {};
   const rocker = (name, kind) => {
@@ -755,6 +778,7 @@ function buildConsole(root) {
 function consoleParts(model) {
   return (model.userData.controls ??= {
     lever: model.getObjectByName('driveLever'),
+    range: model.getObjectByName('rangeLever'),
     fourWd: model.getObjectByName('utv_fourWd'),
     lock: model.getObjectByName('utv_lock'),
     lights: model.getObjectByName('utv_lights'),
@@ -775,13 +799,14 @@ export function poseUtvBed(model, { tip, gate }) {
 }
 
 /**
- * Poses the console: the F / N / R lever (up for forward, down for reverse), the four rockers (the selected half goes in: the lower half
+ * Poses the console: the F / N / R lever (up for forward, down for reverse), the range lever (up for H, down for L), the four rockers (the selected half goes in: the lower half
  * for 4WD, the lock and the bed up, and for the lights the top for off, the middle for dipped and the lower for main beam) with their
  * symbols lit (the lamp green for dipped and blue for main beam), the horn pad on the wheel and the parking brake handle.
  */
-export function poseUtvControls(model, { reverse, neutral, lights, horn, fourWd, locked, park }) {
+export function poseUtvControls(model, { reverse, neutral, low = false, lights, horn, fourWd, locked, park }) {
   const parts = consoleParts(model);
   parts.lever.rotation.x = reverse ? -0.45 : neutral ? 0 : 0.45;
+  parts.range.rotation.x = low ? -0.35 : 0.35; // up in H, down in L
   parts.fourWd.rotation.x = fourWd ? -0.3 : 0.3;
   parts.lock.rotation.x = locked ? -0.3 : 0.3;
   parts.lights.rotation.x = { off: 0.3, low: 0, high: -0.3 }[lights] ?? 0;

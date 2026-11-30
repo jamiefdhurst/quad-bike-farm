@@ -25,7 +25,7 @@ import { DECK, deckGeometry, flareGeometry, bulkheadGeometry, topCoverGeometry, 
 import { BRUIN_DECK, BRUIN_RACKS, bruinLampOutline } from './bruinBody.js';
 import { URSA_DECK, URSA_LAMP, URSA_FACE, ursaLampOutline } from './ursaBody.js';
 import { addUrsaDecals } from './ursaDetail.js';
-import { buildBruinPod } from './bruinControls.js';
+import { buildBruinPod, buildRangeLever } from './bruinControls.js';
 import { RB300_DECK, RB300_RACKS, RB300_FACE } from './rb300Body.js';
 import { buildRb300Pod } from './rb300Controls.js';
 import { addRb300Front, addRb300Rear, addRb300Decals, addRb300Wear, addRb300RackBlocks, addRb300BarParts, addWinchHousing, cageMaterial } from './rb300Detail.js';
@@ -1969,6 +1969,7 @@ export function buildQuadModel({ bodyColor = 0xa8271f, dashStyle = 'farm300', st
     addRb300Wear(root, MAT);
   }
   if (gz) {
+    root.add(buildRangeLever(MAT)); // the range lever by your left knee, H and L (#919)
     quad.userData.touchWear = [-1, 1].map((s) => ({ at: [s * 0.3, 0.52, 0.0], r: 0.16, amount: ursa ? 0.1 : 0.5 })); // boots rub the panels' lower edges (hardly, on the loan quad)
     if (ursa) addUrsaDecals(root);
     else addBruinDecals(root);
