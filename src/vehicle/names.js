@@ -27,11 +27,13 @@ export const VEHICLE_NAMES = {
 };
 
 /**
- * Vehicles that are scenery and not in the fleet (so they have no spec, and VEHICLE_NAMES stays one entry to a spec): the neighbour's loader tractor (#926), a Calder Dene 100.
+ * Vehicles that are scenery and not in the fleet (so they have no spec, and VEHICLE_NAMES stays one entry to a spec): the neighbour's loader tractor (#926), a Calder Dene 100, and the vehicle mover's pickup and trailer (#1345).
  * Same shape as VEHICLE_NAMES; nothing lends or sells them.
  */
 export const SCENERY_NAMES = {
   dene: { maker: 'Calder', model: 'Dene 100', say: 'loader tractor' },
+  drover: { maker: 'Thorne', model: 'Drover', say: 'pickup' }, // the vehicle mover's double-cab pickup (#1345)
+  tb3: { maker: 'Fenwick', model: 'TB3', say: 'tilt-bed trailer' }, // and the trailer it tows
 };
 
 export const MAKER_NAMES = [...new Set(Object.values(VEHICLE_NAMES).map((n) => n.maker))];

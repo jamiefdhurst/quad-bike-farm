@@ -19,6 +19,7 @@ export const REAL_SIZES = {
   clipper: { length: 2100, width: 1150, height: 1150, wheelbase: 1120, track: 780, tyre: 480 }, // a 42 inch deck tractor: about 2.1 m with the box, 1.15 m over the deck and its chute
   t185: { length: 1780, width: 1040, height: 1050, wheelbase: 1145, track: 780, tyre: 600 },
   dene: { length: 6000, width: 2500, height: 2950, wheelbase: 2450, track: 1900, tyre: 1450 }, // the neighbour's 100 hp four-wheel-drive tractor with a front loader, its bucket down: about 6 m from the drawbar to the bucket's lip, 2.5 m over the rear tyres, 2.95 m to the top of the beacon, a 600/65R38 rear tyre about 1.5 m across
+  drover: { length: 5520, width: 1880, height: 1950, wheelbase: 3220, track: 1560, tyre: 780 }, // the vehicle mover's double-cab pickup (#1345): a typical one's 5.36 m with a towbar's 16 cm, 1.86 m over the flares, about 1.82 m high and 1.95 m to the top of a light bar, 265/65 R17 tyres
   hartley: { length: 2970, width: 1650, height: 1920, wheelbase: 1830, track: 1270, tyre: 1170 }, // height is to the top of the exhaust
   yak: { length: 3015, width: 1580, height: 1925, wheelbase: 1910, track: 1230, tyre: 650 },
   tor: { length: 3640, width: 1680, height: 1970, wheelbase: 2235, track: 1310, tyre: 757 },
@@ -34,6 +35,7 @@ export const REAL_SIZES = {
  */
 export const TRAILER_SIZES = {
   bale: { like: 'a 10 ft by 6 ft 6 in single-axle farm flatbed with a headboard (the Fenwick F10)', length: 4470, width: 2560, height: 1550, tyre: 840 },
+  tb3: { like: 'a 14 ft by 6 ft 6 in twin-axle tilt-bed plant trailer with a winch post (the Fenwick TB3)', length: 5800, width: 2000, height: 1250, tyre: 590 }, // typical for the kind: 4.27 m of deck and a 1.4 m drawbar, the deck over its 185 R13 wheels, the winch's top about 1.25 m up
   tip: { like: 'a 5 ft by 3 ft 8 in tipping quad trailer with a ball coupling (the Fenwick Q5)', length: 2790, width: 1580, height: 1080, tyre: 600 },
 };
 
