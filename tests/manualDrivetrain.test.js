@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { ManualDrivetrain, DEFAULT_GEARBOX_PARAMS as G, gearLabel, pickWornGearbox } from '../src/vehicle/manualDrivetrain.js';
+import { ManualDrivetrain, DEFAULT_GEARBOX_PARAMS as G, GEARBOX_PARAM_RANGES, gearLabel, pickWornGearbox, setRange } from '../src/vehicle/manualDrivetrain.js';
+import { DriveSwitch, stepTransfer } from '../src/vehicle/driveMode.js';
+import * as SPECS from '../src/vehicle/quadSpecs.js';
+
+const { HARTLEY_SPEC, TOR_SPEC, CRAG_SPEC } = SPECS;
+// Every spec in the file, the lists' and the single ones' (by id, once each).
+const ALL_SPECS = [...new Map(Object.values(SPECS).flatMap((v) => (Array.isArray(v) ? v : [v])).filter((s) => s && typeof s === 'object' && typeof s.id === 'string').map((s) => [s.id, s])).values()];
+import { Quad } from '../src/vehicle/quad.js';
 import { createRandom } from '../src/core/random.js';
 import { DEFAULT_VEHICLE_PARAMS as V } from '../src/vehicle/vehicleParams.js';
 
@@ -322,5 +329,177 @@ describe('gears with no synchromesh (the Tor or Crag)', () => {
     const d = new ManualDrivetrain(V, { ...G, gears: 4 });
     run(d, 0.5, { clutchHeld: true });
     expect(d.select(1, true, 8)).toBe('ok');
+  });
+});
+
+describe('low range (#918)', () => {
+  const box = { ...G, gears: 4, lowRatio: 0.5 };
+  const stoppedWithClutch = () => run(new ManualDrivetrain({ ...V, mass: 1500 }, box), 0.5, { clutchHeld: true });
+
+  it('starts in high, and a box without lowRatio has no low range', () => {
+    expect(new ManualDrivetrain(V, box).range).toBe('high');
+    const plain = run(new ManualDrivetrain(V, G), 0.5, { clutchHeld: true });
+    expect(plain.hasLow).toBe(false);
+    expect(plain.selectRange('low')).toBe('none');
+    expect(plain.range).toBe('high');
+  });
+
+  it('takes every gear to lowRatio of its top speed and divides its torque by it', () => {
+    const d = stoppedWithClutch();
+    const high = [-1, 1, 2, 3, 4].map((g) => [d.topSpeed(g), d.torque(g)]);
+    expect(d.selectRange('low', 0)).toBe('ok');
+    [-1, 1, 2, 3, 4].forEach((g, i) => {
+      expect(d.topSpeed(g)).toBeCloseTo(high[i][0] * 0.5);
+      expect(d.torque(g)).toBeCloseTo(high[i][1] / 0.5);
+    });
+  });
+
+  it('pulls harder in low first than in high first', () => {
+    const pull = (range) => {
+      const d = stoppedWithClutch();
+      d.selectRange(range, 0);
+      d.select(1, true);
+      return run(d, 2, { throttle: 1, forwardSpeed: 0 }).driveForce; // from rest, where the gear's speed doesn't come into it
+    };
+    expect(pull('low')).toBeCloseTo(pull('high') * 2);
+  });
+
+  it('holds back harder on the overrun in low', () => {
+    const hold = (range) => {
+      const d = stoppedWithClutch();
+      d.selectRange(range, 0);
+      d.select(1, true);
+      run(d, 2, {});
+      return d.overrunForce(1, d.topSpeed(1) * 1.5, d.topSpeed(1));
+    };
+    expect(hold('low')).toBeGreaterThan(hold('high') * 1.9);
+  });
+
+  it('refuses the change on the move, crunching and staying in high', () => {
+    const d = stoppedWithClutch();
+    expect(d.selectRange('low', 3)).toBe('crunch');
+    expect(d.range).toBe('high');
+    expect(d.selectRange('low', -1)).toBe('crunch'); // backing up counts too
+    expect(d.range).toBe('high');
+  });
+
+  it('refuses the change stopped with the clutch up, and takes it once the clutch is down', () => {
+    const d = new ManualDrivetrain(V, box);
+    expect(d.selectRange('low', 0)).toBe('crunch');
+    expect(d.range).toBe('high');
+    run(d, 0.5, { clutchHeld: true });
+    expect(d.selectRange('low', 0.1)).toBe('ok');
+    expect(d.range).toBe('low');
+    expect(d.selectRange('low', 0)).toBe('same');
+    expect(d.selectRange('high', 0)).toBe('ok');
+  });
+
+  it('shows an L beside the gear on the dash in low', () => {
+    expect(gearLabel(1, 'low')).toBe('1L');
+    expect(gearLabel(0, 'low')).toBe('NL');
+    expect(gearLabel(-1, 'low')).toBe('RL');
+    expect(gearLabel(2, 'high')).toBe('2');
+    expect(gearLabel(3)).toBe('3');
+  });
+
+  it('is on the tractor, the Tor and the Crag, with a ratio each, and nowhere else', () => {
+    const withLow = ALL_SPECS.filter((s) => ({ ...G, ...s.gearbox }.lowRatio > 0)).map((s) => s.id).sort();
+    expect(withLow).toEqual(['crag', 'hartley', 'tor']);
+    for (const s of [HARTLEY_SPEC, TOR_SPEC, CRAG_SPEC]) {
+      expect(s.gearbox.lowRatio).toBeGreaterThan(0.2);
+      expect(s.gearbox.lowRatio).toBeLessThan(0.6);
+    }
+    for (const k of ['lowRatio', 'rangeSpeed']) expect(GEARBOX_PARAM_RANGES[k]).toHaveLength(3);
+  });
+});
+
+describe('G on the transfer lever (#918)', () => {
+  it('steps the Tor 2WD, 4WD, 4WD low and back to 2WD', () => {
+    let s = { mode: '2wd', range: 'high' };
+    const seen = [];
+    for (let i = 0; i < 4; i++) {
+      s = stepTransfer({ ...s, hasLow: true });
+      seen.push(`${s.mode} ${s.range}`);
+    }
+    expect(seen).toEqual(['4wd high', '4wd low', '2wd high', '4wd high']);
+  });
+
+  it('keeps a diff lock in when it goes into low, and is the plain switch without low range', () => {
+    expect(stepTransfer({ mode: 'lock', range: 'high', hasLow: true })).toEqual({ mode: 'lock', range: 'low' });
+    expect(stepTransfer({ mode: '4wd', range: 'high', hasLow: false })).toEqual({ mode: '2wd', range: 'high' });
+  });
+
+  /** A stand-in Tor (or tractor) with the real drivetrain, drive switch and Quad's own key handling. */
+  function standIn({ drive = true, speed = 0, clutch = true } = {}) {
+    const said = [];
+    const gearbox = { ...G, ...TOR_SPEC.gearbox };
+    const q = {
+      manual: true,
+      gearbox,
+      forwardSpeed: speed,
+      drivetrain: new ManualDrivetrain(V, gearbox),
+      drive: drive ? new DriveSwitch({ lock: true }) : null,
+      grinds: 0,
+      say: (t) => said.push(t),
+      said,
+    };
+    if (clutch) run(q.drivetrain, 0.5, { clutchHeld: true });
+    q.changeRange = Quad.prototype.changeRange;
+    q.press = () => Quad.prototype.driveKeys.call(q, { wasPressed: (k) => k === 'KeyG' });
+    return q;
+  }
+
+  it('puts the Tor in 4WD low stopped with the clutch down', () => {
+    const q = standIn();
+    q.press();
+    expect(q.drive.mode).toBe('4wd');
+    q.press();
+    expect([q.drive.mode, q.drivetrain.range]).toEqual(['4wd', 'low']);
+    expect(q.drive.frontDriven).toBe(true);
+    q.press();
+    expect([q.drive.mode, q.drivetrain.range]).toEqual(['2wd', 'high']);
+    expect(q.grinds).toBe(0);
+  });
+
+  it('crunches and stays in 4WD high when you try low on the move, and says to stop', () => {
+    const q = standIn({ speed: 4 });
+    q.press();
+    q.press();
+    expect([q.drive.mode, q.drivetrain.range]).toEqual(['4wd', 'high']);
+    expect(q.grinds).toBe(1);
+    expect(q.said.at(-1)).toMatch(/^Crunch! The range only changes stopped/);
+  });
+
+  it('crunches stopped with the clutch up, and says to put the clutch down', () => {
+    const q = standIn({ clutch: false });
+    q.press();
+    q.press();
+    expect(q.drivetrain.range).toBe('high');
+    expect(q.grinds).toBe(1);
+    expect(q.said.at(-1)).toMatch(/Clutch down \(hold Shift\) to change the range/);
+  });
+
+  it('can only leave low for 2WD the same way: stopped with the clutch down', () => {
+    const q = standIn();
+    q.press();
+    q.press();
+    q.forwardSpeed = 3;
+    q.press();
+    expect([q.drive.mode, q.drivetrain.range]).toEqual(['4wd', 'low']);
+    expect(q.grinds).toBe(1);
+  });
+
+  it('moves the tractor\'s range lever between high and low', () => {
+    const q = standIn({ drive: false });
+    q.press();
+    expect(q.drivetrain.range).toBe('low');
+    q.press();
+    expect(q.drivetrain.range).toBe('high');
+  });
+
+  it('brings 4WD with low when the panel or console sets the range', () => {
+    const q = standIn({ clutch: false });
+    setRange(q, 'low');
+    expect([q.drive.mode, q.drivetrain.range]).toEqual(['4wd', 'low']);
   });
 });

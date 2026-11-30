@@ -41,6 +41,8 @@ export const DEFAULT_GEARBOX_PARAMS = {
   crashSpeed: 1, // m/s: going faster than this, a gear with no synchromesh crunches and won't go in
   declutchTime: 0.2, // s in neutral with the clutch up (the first declutch) before a crash gear will take on the move
   matchTolerance: 0.2, // how close the revs (0 idle to 1 flat out) must be to the gear's road speed to go in without a crunch
+  lowRatio: 0, // low range: each gear's top speed times this and its torque divided by it (0: no low range; the Tor's, Crag's and tractor's say)
+  rangeSpeed: 0.3, // m/s: the range only changes slower than this (stopped), with the clutch down; otherwise it crunches
 };
 
 export const GEARBOX_PARAM_RANGES = {
@@ -49,6 +51,8 @@ export const GEARBOX_PARAM_RANGES = {
   crashSpeed: [0, 5, 0.1],
   declutchTime: [0, 1, 0.05],
   matchTolerance: [0.02, 0.5, 0.01],
+  lowRatio: [0, 1, 0.01],
+  rangeSpeed: [0, 2, 0.05],
   topSpeed1: [0.5, 8, 0.1],
   topSpeed2: [1, 12, 0.1],
   topSpeed3: [2, 20, 0.1],
@@ -88,9 +92,19 @@ const smoothstep = (a, b, x) => {
   return t * t * (3 - 2 * t);
 };
 
-/** The letter or number on the gear lever's gate. */
-export function gearLabel(gear) {
-  return gear < 0 ? 'R' : gear === 0 ? 'N' : String(gear);
+/** The letter or number on the gear lever's gate, with an L beside it in low range (the dash's gear read-out). */
+export function gearLabel(gear, range = 'high') {
+  const g = gear < 0 ? 'R' : gear === 0 ? 'N' : String(gear);
+  return range === 'low' ? `${g}L` : g;
+}
+
+export const RANGES = ['high', 'low'];
+
+/** The panel's and the console's way to set a vehicle's range straight, without the clutch: low brings 4WD with it where there's a switch. */
+export function setRange(quad, range) {
+  if (!quad.drivetrain?.hasLow || !RANGES.includes(range)) return;
+  quad.drivetrain.range = range;
+  if (range === 'low') quad.drive?.engage4wd();
 }
 
 /**
@@ -115,6 +129,7 @@ export class ManualDrivetrain {
     this.event = null; // 'jumped' when a worn gear has just jumped out, taken by takeEvent
     this.neutralFree = 0; // s spent in neutral with the clutch up since the last gear: the first half of a double-declutch
     this.gear = 0; // -1 reverse, 0 neutral, 1 to 3
+    this.range = 'high'; // 'low' on a box with low range (`lowRatio`): every gear slower and stronger. Not kept: it starts in high
     this.pedal = 0; // 0 up (clutch engaged) to 1 fully down
     this.clutch = 0; // how hard the clutch bites, 0..1
     this.coupled = false; // locked to a moving vehicle, so braking drags the engine
@@ -127,10 +142,33 @@ export class ManualDrivetrain {
     return this.gear === 0;
   }
 
+  /** Whether this box has a low range at all. */
+  get hasLow() {
+    return this.gearbox.lowRatio > 0 && this.gearbox.lowRatio < 1;
+  }
+
+  /** What the range does to a gear's speed: 1 in high, `lowRatio` in low. */
+  get rangeFactor() {
+    return this.range === 'low' && this.hasLow ? this.gearbox.lowRatio : 1;
+  }
+
+  /**
+   * Moves the range lever. It only goes in stopped (slower than `rangeSpeed`) with the clutch down, as on a real transfer box or a tractor's
+   * range lever with no synchromesh; otherwise it crunches and stays where it was.
+   * @returns {'ok'|'same'|'crunch'|'none'}
+   */
+  selectRange(range, speed = 0) {
+    if (!this.hasLow || !RANGES.includes(range)) return 'none';
+    if (range === this.range) return 'same';
+    if (Math.abs(speed) > this.gearbox.rangeSpeed || !this.canChange) return 'crunch';
+    this.range = range;
+    return 'ok';
+  }
+
   /** The top speed of a gear, m/s. A gear can't pull past the vehicle's own top speed (a limiter, say), whatever its ratio. */
   topSpeed(gear = this.gear) {
     const g = this.gearbox;
-    const ratio = gear < 0 ? g.topSpeedReverse : [g.topSpeedReverse, 1, g.topSpeed1, g.topSpeed2, g.topSpeed3, g.topSpeed4, g.topSpeed5][gear + 1];
+    const ratio = this.rangeFactor * (gear < 0 ? g.topSpeedReverse : [g.topSpeedReverse, 1, g.topSpeed1, g.topSpeed2, g.topSpeed3, g.topSpeed4, g.topSpeed5][gear + 1]);
     return Math.min(ratio, gear < 0 ? this.params.maxReverseSpeed ?? Infinity : this.params.maxSpeed ?? Infinity);
   }
 
@@ -142,13 +180,13 @@ export class ManualDrivetrain {
     const over = clamp(speed / top - 1, 0, 1);
     if (over <= 0 || !(this.params.mass > 0)) return 0;
     const lowness = clamp(this.topSpeed(this.gearbox.gears) / this.topSpeed(gear) / 4, 0.25, 1);
-    return this.params.mass * this.gearbox.overrunHold * lowness * over * this.clutch;
+    return (this.params.mass * this.gearbox.overrunHold * lowness * over * this.clutch) / this.rangeFactor; // low range holds harder
   }
 
   /** Share of the drive force a gear has. */
   torque(gear = this.gear) {
     const g = this.gearbox;
-    return gear < 0 ? g.torqueReverse : [g.torqueReverse, 1, g.torque1, g.torque2, g.torque3, g.torque4, g.torque5][gear + 1];
+    return (gear < 0 ? g.torqueReverse : [g.torqueReverse, 1, g.torque1, g.torque2, g.torque3, g.torque4, g.torque5][gear + 1]) / this.rangeFactor;
   }
 
   launchLoad(gear = this.gear) {
