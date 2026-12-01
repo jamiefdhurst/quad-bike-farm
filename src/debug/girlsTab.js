@@ -348,6 +348,10 @@ export function buildGirlsTab(d) {
     button(shedKit, `Stand the ${name} in the barn now`, () => g.giveShedPiece(id, true));
     button(shedKit, `Take the ${name} away`, () => g.giveShedPiece(id, false));
   }
+  show(shedKit, 'the pit', () => g.shedView.pitHost.describe()); // its cover, who is down in it and what is over it (#329)
+  button(shedKit, 'Wind the pit cover right over', () => g.shedView.pitHost.setCovered(Infinity));
+  button(shedKit, 'Wind the pit cover half back', () => g.shedView.pitHost.setCovered(g.shedView.pitHost.cover.length / 2));
+  button(shedKit, 'Wind the pit cover right back', () => g.shedView.pitHost.setCovered(0));
   for (const [verb, situation] of [['A girl remarks on a purchase', 'shedBought'], ['A girl remarks on a delivery', 'shedArrived']]) {
     button(shedKit, verb, () => (g.saySomethingAboutShed(situation, { force: true, within: 1000 }) ? undefined : toast('Nobody has anything to say')));
   }

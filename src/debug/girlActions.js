@@ -400,6 +400,11 @@ export function girlActions(g) {
       run: (id) => toast(g.mindsHost.girlShed.force(id, 'washer')),
     },
     {
+      verb: 'pit',
+      label: '% gets down in the pit (by its steps; needs the pit in the barn and its cover wound back off the far end)',
+      run: (id) => toast(g.shedView.pitHost.sendGirl(id)),
+    },
+    {
       verb: 'flask',
       label: '% pours the tea at the rock (walks there from wherever she is; needs dry, light weather)',
       run: (id) => {
