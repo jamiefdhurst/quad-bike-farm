@@ -376,6 +376,16 @@ export function girlActions(g) {
       run: (id) => g.startGirlBench(id),
     },
     {
+      verb: 'compressor',
+      label: '% does the tyre pressures (at the compressor; needs it in the barn and a vehicle near it with cold or uneven tyres, switched off)',
+      run: (id) => toast(g.mindsHost.girlShed.force(id, 'compressor')),
+    },
+    {
+      verb: 'washer',
+      label: '% uses the parts washer (needs it in the barn and a vehicle near it with a gummed carb, gritty chain, caked brakes or clogged tap, switched off)',
+      run: (id) => toast(g.mindsHost.girlShed.force(id, 'washer')),
+    },
+    {
       verb: 'flask',
       label: '% pours the tea at the rock (walks there from wherever she is; needs dry, light weather)',
       run: (id) => {

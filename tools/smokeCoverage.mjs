@@ -26,6 +26,7 @@ export const FLOORS = {
     'src/items/tractorWorkHost.js': 44,
     'src/npc/girlControlsHost.js': 90, // its two functions both run every frame (#647), so it reads 100; set by reckoning, not from runs
     'src/npc/moverWatchHost.js': 88, // one local smoke run read 100 (the smoke has a girl come to watch the Hornet delivered, #1349); set from one run, so 12 under rather than 2
+    'src/npc/girlShedHost.js': 54, // one local smoke run read 66.8 (the panel's actions send each girl, and are refused with nothing in the barn, #328); set from one run, so 12 under rather than 2
     'src/npc/mindsHost.js': 78, // the lift and Call them (#690) only run with a far place or a whistle; tests/farWalkHost.test.js holds them
     'src/photos/photoHost.js': 44,
     'src/vehicle/seatMoveHost.js': 62, // one local smoke run read 73.9 (the scenes take you to the wheel of a car); set from one run, so 12 under rather than 2

@@ -293,6 +293,7 @@ export function buildGirlsTab(d) {
   // The workshop and the barn's kit: the bench, charger, generator and the spares.
   const shop = sub('Workshop, generator and spares');
   show(shop, 'a girl at the bench', () => g.girlBench.describe());
+  show(shop, 'a girl at the compressor or washer', () => g.mindsHost.girlShed.shed.describe());
   show(shop, 'their cars', () => g.describeCars());
   show(shop, 'this morning', () => g.describeArrival());
   show(shop, 'the battery charger', () => g.power.describeCharger());
