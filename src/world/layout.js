@@ -973,8 +973,9 @@ export function neighbourLayout(N = NEIGHBOUR_PLAN) {
   const { neighbourFarm } = resolveLayout({ anchors: { neighbour: { x: ax, z: az, yaw: 0 } }, neighbourFarm: at('neighbour', local) });
   const g = neighbourFarm.gateway;
   const [tx0, tz0] = fromPlan(trackPlan.from);
+  // Her tarmac runs on through the gateway a metre onto her concrete, so no strip of grass shows in the gate's gap (#1200).
   const track = {
-    id: 'neighbour', name: 'her track', surface: 'tarmac', halfWidth: trackPlan.halfWidth, points: [[tx0, tz0], [neighbourFarm.yard.minX, g.z]], junction: { end: 'start', onto: 'lane' },
+    id: 'neighbour', name: 'her track', surface: 'tarmac', halfWidth: trackPlan.halfWidth, points: [[tx0, tz0], [neighbourFarm.yard.minX + neighbourFarm.yard.wall + 1, g.z]], junction: { end: 'start', onto: 'lane' },
     markings: { centre: 'none' }, verge: 1.5, hedged: false, draw: 'ground', level: { shoulder: 3, lead: [0, 2] }, edge: 'gravel',
   };
   return { anchor: { x: ax, z: az, yaw: 0 }, neighbourFarm, track };

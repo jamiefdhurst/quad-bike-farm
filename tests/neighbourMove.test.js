@@ -84,7 +84,8 @@ describe('the neighbour\'s yard across the lane (#569)', () => {
     const track = net.road('neighbour');
     const [x0, z0] = fromPlan([905, 292]);
     expect(track.points[0]).toEqual([x0, z0]);
-    expect(track.points[1][0]).toBeCloseTo(S.yard.minX, 6);
+    expect(track.points[1][0]).toBeCloseTo(S.yard.minX + S.yard.wall + 1, 6); // through the gateway onto her concrete (#1200)
+    expect(net.tarmacAt(S.yard.minX + S.yard.wall / 2, S.gateway.z)).toBeGreaterThan(0.9); // no grass in the gate's gap
     expect(track.junction).toEqual({ end: 'start', onto: 'lane' });
     expect(track.length).toBeGreaterThan(40);
     expect(track.length).toBeLessThan(50);
