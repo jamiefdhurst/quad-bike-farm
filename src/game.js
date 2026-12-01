@@ -11471,7 +11471,6 @@ export class Game {
         this.tools.dipKeys(focused.unit, input, dt, !this.coolantBottle.held && !this.antiGelBottle.held); // Y the dipstick, U the tank (#224)
         this.lastUnit = focused.unit;
       }
-      this.guard.run('updateDip', () => this.tools.updateDip(dt, focused?.unit ?? null)); // the dipstick or tank check you have going (#224)
       if (focused && !focused.person && input.wasPressed('KeyE')) {
         // Worked out before the act, which changes what you hold: a prompt that only gives a reason (a full can) did nothing, so no sound.
         const cue = normalisePrompt(focused.prompt())?.action ? cueFor(focused) : null;
@@ -11514,7 +11513,7 @@ export class Game {
       else if (this.power.heldBattery() && input.wasPressed('KeyG')) this.power.putBatteryDown();
       if (putting && !this.handsFull) this.audioHub.useCue('putDown');
     }
-
+    this.guard.run('updateDip', () => this.tools.updateDip(dt)); // the dipstick or tank check you have going (#224): riding or a screen puts it back
     fb.lap('input and prompts', performance.now());
     this.accumulator += dt;
     while (this.accumulator >= FIXED_DT) {

@@ -71,7 +71,7 @@ export function slosh(t, P = DEFAULT_DIP_PARAMS) {
 }
 
 /** What Y says it does at each step of the dipstick check, in the prompt at the vehicle ('none': no check going). */
-export const OIL_KEY = { none: 'Dipstick', pulled: 'Wipe the dipstick on the rag', wiped: 'Push it home and pull it again', dipping: 'Push it home and pull it again', read: 'Put the dipstick back' };
+export const OIL_KEY = { none: 'Dipstick', pulled: 'Wipe the dipstick on the rag', wiped: 'Push it home and pull it again', dipping: 'Pulling it out again', read: 'Put the dipstick back' };
 
 /** What U says it does at each step of the tank check. */
 export const TANK_KEY = { none: 'Take the cap off and look in the tank', open: 'Dip a stick in the tank', stick: 'Put the cap back on' };

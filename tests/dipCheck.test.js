@@ -126,10 +126,10 @@ function stage({ level = 0.6, litres = 6, wear = 0.1, dashStyle = 'farm300' } = 
   const keys = { pressed: new Set(), down: new Set() };
   const input = { wasPressed: (k) => keys.pressed.has(k), isDown: (k) => keys.down.has(k) };
   const tools = new ToolsHost(g);
-  const frame = (dt = 0.016) => {
-    tools.dipstick(unit, input, dt);
-    if (keys.pressed.has('KeyU')) tools.dipTank(unit);
-    tools.updateDip(dt, unit);
+  // As the frame does it: dipKeys only on foot looking at the vehicle, updateDip every frame after the keys.
+  const frame = (dt = 0.016, looking = true) => {
+    if (looking) tools.dipKeys(unit, input, dt);
+    tools.updateDip(dt);
     keys.pressed.clear();
   };
   const tap = (k) => {
@@ -139,7 +139,7 @@ function stage({ level = 0.6, litres = 6, wear = 0.1, dashStyle = 'farm300' } = 
     keys.down.delete(k);
     frame();
   };
-  return { g, unit, quad, tools, tap, frame, carried };
+  return { g, unit, quad, tools, tap, frame, carried, keys };
 }
 
 const filmOf = (g) => g.camera.getObjectByName('oilFilm');
@@ -188,12 +188,24 @@ describe('Y at a quad: the dipstick by hand', () => {
     expect(lum(fresh)).toBeGreaterThan(lum(old) + 0.5);
   });
 
-  it('goes back in if you look away', () => {
-    const { g, tools, tap } = stage();
+  it('goes back in if you look away, get on it or open a screen: any frame the keys aren\'t read at it', () => {
+    const { g, tools, tap, frame } = stage();
     tap('KeyY');
-    tools.updateDip(0.016, null);
+    frame(0.016, false);
     expect(tools.dip).toBeNull();
     expect(g.camera.getObjectByName('held-dipstick')).toBeUndefined();
+  });
+
+  it('doesn\'t carry a press of Y at one vehicle over to the next you look at', () => {
+    const { tools, keys, unit, frame } = stage();
+    const other = { ...unit, quad: { ...unit.quad } };
+    const input = { wasPressed: (k) => keys.pressed.has(k), isDown: (k) => keys.down.has(k) };
+    keys.pressed.add('KeyY');
+    keys.down.add('KeyY');
+    frame();
+    keys.down.delete('KeyY');
+    tools.dipKeys(other, input, 0.016);
+    expect(tools.dip).toBeFalsy();
   });
 
   it('holding Y to top up says it is pouring, not where the oil is', () => {
@@ -270,6 +282,15 @@ describe('Jess listening to the slosh', () => {
     const pushes = low.quad.physics.rollTorque.mock.calls.map(([t]) => t);
     expect(pushes.length).toBe(4);
     expect(pushes.reduce((a, b) => a + b)).toBeCloseTo(0); // it ends where it started
+
+    for (const spec of [{ threeWheeler: true }, { car: true }]) {
+      const s = rockable(1, 'farm300');
+      s.unit.spec = { ...s.unit.spec, ...spec };
+      expect(s.tools.jessRocks(girl(), s.unit, true), JSON.stringify(spec)).toBe(false);
+    }
+    const bike = rockable(1, 'trail');
+    bike.quad.bike = {};
+    expect(bike.tools.jessRocks(girl(), bike.unit, true)).toBe(false); // a bike would fall over
 
     const trusted = rockable(6, 'bruin');
     vi.spyOn(Math, 'random').mockReturnValue(0);

@@ -38,6 +38,9 @@ export class ToolsHost {
 
   /** Stood looking at a vehicle: Y works its dipstick (not while a bottle you pour with E is in your hands, `stickFree`) and U its tank. */
   dipKeys(unit, input, dt, stickFree = true) {
+    if (this.yAt !== unit) this.yTap = false; // a press of Y at another vehicle doesn't carry over to this one
+    this.yAt = unit;
+    this.seen = unit; // the vehicle you're stood looking at this frame (updateDip reads it)
     if (stickFree) this.dipstick(unit, input, dt);
     if (input.wasPressed('KeyU')) this.dipTank(unit);
   }
@@ -155,10 +158,13 @@ export class ToolsHost {
   }
 
   /**
-   * Each frame: moves the check you have going on along and shows it, with the torch once it is dark. Looking away from the vehicle, or
-   * getting on anything, puts it back. `focused` is the vehicle you're looking at, if any.
+   * Each frame, after the keys: moves the check you have going on along and shows it, with the torch once it is dark. Looking away from
+   * the vehicle, getting on anything or a close-up screen puts it back: only on foot looking at a vehicle does dipKeys run and say which.
    */
-  updateDip(dt, focused) {
+  updateDip(dt) {
+    const focused = this.seen ?? null;
+    this.seen = null;
+    if (!focused) this.yAt = null;
     const dip = this.dip;
     if (!dip) return;
     if ((!dip.pinned && focused !== dip.unit) || this.g.player?.isRiding) return this.putDipBack();
@@ -282,7 +288,8 @@ export class ToolsHost {
     const D = this.g.dipParams;
     const trusted = featuresOf(unit.spec, !!unit.quad.pod).fuelGauge && !['fuelSticks', 'fuelHigh'].some((k) => c.voice.knowsQuirk(unit, k));
     if (!force && (trusted || Math.random() > D.jessRocks)) return false;
-    if (unit.spec.car || unit.spec.utv || unit.spec.landRover || unit.quad.tractor || !unit.quad.physics?.rollTorque) return false; // a quad: light enough to rock
+    const quad = !unit.spec.car && !unit.spec.utv && !unit.spec.landRover && !unit.spec.threeWheeler && !unit.quad.tractor && !unit.quad.bike;
+    if (!quad || !unit.quad.physics?.rollTorque) return false; // a four-wheeled quad: light enough to rock, and steady on its wheels
     (this.rocks ??= []).push({ quad: unit.quad, t: 0, n: 0 });
     const f = unit.quad.fuel;
     c.voice.say(jessHears(f.litres / f.params.tankCapacity, D) === 'low' ? 'tankSloshLow' : 'tankSloshPlenty', { urgent: true, chance: 1 });
