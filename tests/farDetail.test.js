@@ -531,6 +531,19 @@ describe('specks: parts too small on the screen to see', () => {
     far.update({ x: 0, y: 30, z: 0 }, 1, true);
     expect(v.bolt.layers.isEnabled(0)).toBe(true);
   });
+  it('keeps a line rewritten every frame (a winch cable), whose sphere was found while it was empty', () => {
+    const v = vehicle(0);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(30), 3)); // all at the origin, as the winch's cable starts
+    const cable = new THREE.Mesh(geo, new THREE.MeshLambertMaterial());
+    cable.frustumCulled = false;
+    v.g.add(cable);
+    v.g.updateMatrixWorld(true);
+    const far = farDetail(v.g);
+    far.update(at(5), 1, true);
+    expect(cable.layers.isEnabled(0)).toBe(true);
+    expect(cable.layers.isEnabled(SPECK_LAYER)).toBe(false);
+  });
   it('keeps a light\'s lens, a part marked to keep and a skinned or instanced mesh', () => {
     const v = vehicle(0);
     const kept = box(0.02);
