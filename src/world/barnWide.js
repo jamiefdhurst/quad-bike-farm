@@ -7,6 +7,13 @@ import { localWallBoxes } from './barn.js';
 import { concreteTexture, tinTexture } from './barnTextures.js';
 import { buildWideTrim } from './barnTrim.js';
 
+/** Where the portal frames stand along the barn, every 3.25 m from its west end (barn coordinates): the strip lights hang between them (barnBuild.js). */
+export function barnFrameZs(outer) {
+  const zs = [];
+  for (let z = outer.minZ + 3.25; z < outer.maxZ - 1; z += 3.25) zs.push(z);
+  return zs;
+}
+
 /** The roof's numbers from the shape: the slope's angle, the eaves' height and distance out from the middle (the overhang included) and the slope's length. */
 export function roofOf(shape, overhang = 0.35) {
   const rise = shape.ridge - shape.wallHeight;
@@ -145,20 +152,30 @@ export function buildWideShell(c) {
   }
 
   // Portal frames: a steel column against each side of the barn and a pair of rafters up to the ridge, every 3.25 m along it, with a tie rod across and a purlin line along each slope.
-  const frameZs = [];
-  for (let z = outer.minZ + 3.25; z < outer.maxZ - 1; z += 3.25) frameZs.push(z);
+  const frameZs = barnFrameZs(outer);
   const inX = outer.maxX - wall - shape.x; // the long walls' inside faces from the middle (`outer` has the anchor in it: added twice, the columns stood in the middle, #1389)
   const rafterLen = Math.hypot(roof.half, roof.rise);
   for (const z of frameZs) {
     for (const sx of [-1, 1]) {
       const inDoorway = sx > 0 && z > door.minZ + 0.3 && z < door.maxZ - 0.3; // the doors' header carries this frame: no column in the way in (one at a jamb stays) (#1389)
       if (!inDoorway) add(box(0.26, wallHeight - 0.1, 0.16, steel), shape.x + sx * (inX - 0.14), floorY + (wallHeight - 0.1) / 2, z, { cast: false });
-      const rafter = box(rafterLen, 0.22, sx < 0 ? 0.12 : 0.14, steel); // (a different thickness each side, so their faces at the ridge are not in one plane)
-      rafter.rotation.z = -sx * roof.slope;
-      add(rafter, shape.x + sx * (roof.half / 2), floorY + wallHeight + roof.rise / 2 - 0.1, z, { cast: false });
+      // The rafter: a steel I-beam 22 cm deep, its flanges 12 cm wide on one side and 14 on the other, so their faces at the ridge are not in one plane.
+      const flange = sx < 0 ? 0.12 : 0.14;
+      const a = -sx * roof.slope;
+      const rx = shape.x + sx * (roof.half / 2);
+      const ry = floorY + wallHeight + roof.rise / 2 - 0.1;
+      for (const [d, h, w, len] of [[-0.1025, 0.015, flange, rafterLen], [0.1025, 0.015, flange, rafterLen], [0, 0.192, flange < 0.13 ? 0.007 : 0.016, rafterLen - 0.01]]) {
+        const part = box(len, h, w, steel);
+        part.rotation.z = a;
+        add(part, rx - Math.sin(a) * d, ry + Math.cos(a) * d, z, { cast: false }); // stepped along the rafter's own up
+      }
       add(box(0.3, 0.3, 0.14, steel), shape.x + sx * (inX - 0.2), floorY + wallHeight - 0.35, z, { cast: false }); // the haunch where they meet
     }
-    add(box(sizeX - wall * 2 - 0.3, 0.03, 0.03, steel), shape.x, floorY + wallHeight - 0.5, z, { cast: false }); // the tie rod
+    // The tie across the frame: a steel I-beam, 20 cm deep with 15 cm flanges, its ends in the haunches.
+    const tieLen = sizeX - wall * 2 - 0.3;
+    const tieY = floorY + wallHeight - 0.5;
+    for (const dy of [-0.0925, 0.0925]) add(box(tieLen, 0.015, 0.15, steel), shape.x, tieY + dy, z, { cast: false }); // the flanges
+    add(box(tieLen - 0.01, 0.172, 0.009, steel), shape.x, tieY, z, { cast: false }); // the web
   }
   for (const sx of [-1, 1]) {
     for (const t of [0.35, 0.68]) {
