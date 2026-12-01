@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Spares, DEFAULT_SPARES_PARAMS, SPARES_PARAM_RANGES, PART_IDS, jetShelfChange, partCount } from '../src/workshop/spares.js';
+import { Spares, DEFAULT_SPARES_PARAMS, SPARES_PARAM_RANGES, PART_IDS, TYRE_IDS, jetShelfChange, partCount, rackPartFor } from '../src/workshop/spares.js';
 import { BenchJob, JOBS, jobPart, DEFAULT_BENCH_PARAMS } from '../src/workshop/benchJobs.js';
 
 const shelf = (over = {}) => new Spares({ ...DEFAULT_SPARES_PARAMS, orderJitter: 0, ...over });
@@ -73,10 +73,16 @@ describe('the spares shelf', () => {
   });
 
   it('reports parts down to the last one, unless more are coming', () => {
-    const s = shelf({ startPlug: 1, startTube: 0, startBelt: 4, startJet: 4, startPiston: 4 });
+    const s = shelf({ startPlug: 1, startTube: 0, startBelt: 4, startJet: 4, startPiston: 4, startGasket: 4, startBearing: 4, startCore: 4 });
     expect(s.low().sort()).toEqual(['plug', 'tube']);
     s.order('tube');
     expect(s.low()).toEqual(['plug']);
+    // The shed jobs' parts are in it too, so the girls' running-low lines (sparesShelf.js remarkOnStock) cover them (#327).
+    s.take('core');
+    s.take('core');
+    s.take('core');
+    s.counts.bearing = 0;
+    expect(s.low().sort()).toEqual(['bearing', 'core', 'plug']);
   });
 
   it('is kept between days, and an order still in the post goes on', () => {
@@ -148,5 +154,28 @@ describe('bench jobs and the shelf', () => {
     job.press();
     job.press();
     expect(job.index).toBe(4);
+  });
+});
+
+describe('the racks\' number keys (#327)', () => {
+  const reach = (ids) => {
+    const got = new Set();
+    for (let i = 1; i <= 9; i++) for (const code of [`Digit${i}`, `Numpad${i}`]) if (rackPartFor(code, ids)) got.add(rackPartFor(code, ids));
+    return got;
+  };
+
+  it('reach every part on the parts rack, in order, and every size on the tyre rack', () => {
+    expect(PART_IDS.length).toBeLessThanOrEqual(9); // 1 to 9: a tenth part would need another way to pick it
+    expect([...reach(PART_IDS)]).toEqual(PART_IDS);
+    expect(PART_IDS.map((id, i) => rackPartFor(`Digit${i + 1}`, PART_IDS))).toEqual(PART_IDS);
+    expect(PART_IDS.map((id, i) => rackPartFor(`Numpad${i + 1}`, PART_IDS))).toEqual(PART_IDS);
+    expect(TYRE_IDS.length).toBeLessThanOrEqual(9);
+    expect([...reach(TYRE_IDS)]).toEqual(TYRE_IDS);
+  });
+
+  it('order nothing past the last part, or on another key', () => {
+    expect(rackPartFor(`Digit${PART_IDS.length + 1}`, PART_IDS)).toBeNull();
+    expect(rackPartFor('Digit0', PART_IDS)).toBeNull();
+    expect(rackPartFor('KeyE', PART_IDS)).toBeNull();
   });
 });

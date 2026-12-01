@@ -146,6 +146,7 @@ export class Bench {
       hasTap: unit.quad.faults.canHave('tapClog'),
       hasChain: !!unit.quad.faults.hasChain,
       hasSump: !!unit.quad.sump,
+      hasPart: () => this.partOk(kind, unit),
     });
   }
 

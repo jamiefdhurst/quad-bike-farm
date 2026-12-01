@@ -6,7 +6,7 @@ import { buildSparesModel } from './sparesModel.js';
 import { buildTyreRackModel } from './tyreRackModel.js';
 import { barnShape, barnLocal, placeInBarn } from '../world/barn.js';
 import { engineName, familyWords } from '../vehicle/engineSwap.js';
-import { Spares, DEFAULT_SPARES_PARAMS, SPARES_PARAM_RANGES, PARTS, PART_IDS, TYRE_IDS, ALL_PART_IDS, partCount } from './spares.js';
+import { Spares, DEFAULT_SPARES_PARAMS, SPARES_PARAM_RANGES, PARTS, PART_IDS, TYRE_IDS, ALL_PART_IDS, partCount, rackPartFor } from './spares.js';
 
 /**
  * The parts rack on the barn's back wall beside the bench: the parts in their trays and on their pegs, as many as the spares shelf (spares.js) has, the order
@@ -106,7 +106,7 @@ export class SparesShelf {
     this.tyreModel.userData.setCounts(this.spares.counts);
   }
 
-  /** The ids the open panel orders: the parts rack's five, or the tyre rack's sizes. */
+  /** The ids the open panel orders: the parts rack's eight, or the tyre rack's sizes. */
   get ids() {
     return this.mode === 'tyres' ? TYRE_IDS : PART_IDS;
   }
@@ -129,9 +129,12 @@ export class SparesShelf {
     this.game.player.moveEnabled = false;
     input.takeWheelSteps();
     if (input.wasPressed('KeyB') || input.wasPressed('Escape')) return this.close();
-    this.ids.forEach((id, i) => {
-      if (input.wasPressed(`Digit${i + 1}`) || input.wasPressed(`Numpad${i + 1}`)) this.order(id);
-    });
+    for (let i = 1; i <= 9; i++) {
+      for (const code of [`Digit${i}`, `Numpad${i}`]) {
+        const id = input.wasPressed(code) && rackPartFor(code, this.ids);
+        if (id) this.order(id);
+      }
+    }
   }
 
   /** Counts the order down, sends the post when it is due, and keeps the crates in step with the shelf. */

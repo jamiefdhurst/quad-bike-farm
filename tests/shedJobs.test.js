@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { BenchJob, JOBS, finishJob, DEFAULT_BENCH_PARAMS as P } from '../src/workshop/benchJobs.js';
-import { SHED_JOBS, SHED_JOB_KINDS, SHED_JOB_FAULT, shedJobWhyNot, shedLook } from '../src/workshop/shedJobs.js';
+import { SHED_JOBS, SHED_JOB_KINDS, SHED_JOB_FAULT, shedJobWhyNot, shedJobPart, shedLook } from '../src/workshop/shedJobs.js';
+import { Spares, DEFAULT_SPARES_PARAMS, PART_IDS } from '../src/workshop/spares.js';
 import { SHED_KINDS, SHED_PIECE_OF } from '../src/vehicle/shedFaults.js';
 import { Faults, DEFAULT_FAULT_PARAMS } from '../src/vehicle/faults.js';
 import { TyreSet, newTyres } from '../src/vehicle/tyres.js';
@@ -148,5 +149,65 @@ describe('who can have a shed job', () => {
     expect(shedJobWhyNot('degum', ctx({ hasCarb: false }))).toMatch(/no carb/);
     expect(shedJobWhyNot('chainWash', ctx({ hasChain: false }))).toMatch(/no chain/);
     expect(shedJobWhyNot('gasket', ctx({ hasSump: false }))).toMatch(/no sump/);
+  });
+});
+
+describe('the shed jobs that fit a part (#327)', () => {
+  const FITS = { valveCore: 'core', gasket: 'gasket', bearing: 'bearing' };
+  const doRight = (job) => {
+    let guard = 0;
+    while (!job.done && guard++ < 50) {
+      const s = job.step;
+      if (s.kind === 'press') job.press();
+      else {
+        job.startHold();
+        job.update(s.limit ? (job.needSeconds + job.limitSeconds) / 2 : job.needSeconds + 0.01);
+        job.releaseHold();
+      }
+    }
+    return job;
+  };
+
+  it('are the valve core, the sump gasket and the wheel bearing, and the rest fit nothing', () => {
+    for (const k of SHED_JOB_KINDS) expect(shedJobPart(k), k).toBe(FITS[k] ?? null);
+    for (const part of Object.values(FITS)) expect(PART_IDS, part).toContain(part);
+  });
+
+  it('each uses one from the shelf, and only one', () => {
+    for (const [kind, part] of Object.entries(FITS)) {
+      const spares = new Spares({ ...DEFAULT_SPARES_PARAMS });
+      spares.counts[part] = 3;
+      const job = doRight(new BenchJob(kind, P, spares));
+      expect(job.done, kind).toBe(true);
+      expect(spares.count(part), kind).toBe(2);
+      for (const other of PART_IDS.filter((id) => id !== part)) expect(spares.count(other), `${kind} leaves ${other}`).toBe(spares.p[`start${other[0].toUpperCase()}${other.slice(1)}`]);
+    }
+  });
+
+  it('each is refused with none on the shelf: greyed out, and stuck at the fitting step if it ran out mid-job', () => {
+    const ctx = (hasPart) => ({ have: () => true, atPit: true, hasSump: true, hasChain: true, hasPart });
+    for (const [kind, part] of Object.entries(FITS)) {
+      expect(shedJobWhyNot(kind, ctx(() => true)), kind).toBeNull();
+      expect(shedJobWhyNot(kind, ctx((id) => id !== part)), kind).toMatch(/no .* on the shelf/);
+      const spares = new Spares({ ...DEFAULT_SPARES_PARAMS });
+      spares.counts[part] = 0;
+      const job = doRight(new BenchJob(kind, P, spares));
+      expect(job.done, kind).toBe(false);
+      expect(job.step.part, kind).toBe(part);
+      expect(job.press(), kind).toEqual([{ type: 'noPart', part }]);
+    }
+    expect(shedJobWhyNot('pressures', ctx(() => false))).toBeNull(); // a job that fits nothing doesn't care
+  });
+
+  it('each part can be ordered from the rack and comes in the parcel', () => {
+    for (const part of Object.values(FITS)) {
+      const spares = new Spares({ ...DEFAULT_SPARES_PARAMS, orderJitter: 0 });
+      spares.counts[part] = 0;
+      expect(spares.order(part).ok, part).toBe(true);
+      expect(spares.update(DEFAULT_SPARES_PARAMS.orderDelay + 1, true)).toBe(true);
+      spares.deliver();
+      expect(spares.collect()[part], part).toBe(spares.pack(part));
+      expect(spares.count(part), part).toBe(spares.pack(part));
+    }
   });
 });
