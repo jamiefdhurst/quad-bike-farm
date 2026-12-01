@@ -1,5 +1,5 @@
 // The hand tools and bottles in the running game: putting each down in front of you, the jump leads, the bench's places for what you
-// carry, the oil dipstick and the tank dip, and pouring coolant or anti-gel (items/jerryCan.js, toolbox.js, jumpLeads.js, oilBottle.js,
+// carry, the oil dipstick and the tank dip by eye (dipCheck.js, dipView.js), and pouring coolant or anti-gel (items/jerryCan.js, toolbox.js, jumpLeads.js, oilBottle.js,
 // coolantBottle.js, antiGelBottle.js, feedBucket.js). game.js builds this as `this.tools`, keeps the items themselves on itself, and
 // calls updateOilChecks() inside the frame guard.
 
@@ -11,9 +11,13 @@ import { levelText } from '../engine/coolant.js';
 import { bowlNeedsDraining } from '../npc/girlControls.js';
 import { walkRound } from '../npc/walkRound.js';
 import { WONT_LINE } from '../npc/wontRide.js';
-import { readStick } from '../vehicle/sump.js';
-import { readTank, dipMessage, gaugeLies } from '../vehicle/tankDip.js';
+import { readTank, gaugeLies } from '../vehicle/tankDip.js';
+import { OilCheck, TankCheck, OIL_KEY, TANK_KEY, torchOn, jessHears } from '../vehicle/dipCheck.js';
+import { DipView } from './dipView.js';
 import { featuresOf } from '../vehicle/quirks.js';
+
+/** Jess's rocks of a quad, as shares of rockImpulse: a start, two full swings, and a check that leaves it still. */
+const ROCKS = [0.5, -1, 1, -0.5];
 
 export class ToolsHost {
   constructor(game) {
@@ -32,9 +36,16 @@ export class ToolsHost {
     this.putInFront(this.g.can, Math.PI / 2);
   }
 
+  /** Stood looking at a vehicle: Y works its dipstick (not while a bottle you pour with E is in your hands, `stickFree`) and U its tank. */
+  dipKeys(unit, input, dt, stickFree = true) {
+    if (stickFree) this.dipstick(unit, input, dt);
+    if (input.wasPressed('KeyU')) this.dipTank(unit);
+  }
+
   /**
-   * Stood looking at a four-stroke: Y pulls the dipstick and says where the oil is; holding it near the oil bottle (by the petrol tank)
-   * pours some in, up to the top mark.
+   * Stood looking at a four-stroke, a tap of Y works the dipstick by hand (#224): pull it, wipe it on the rag, push it home and pull it
+   * again, and put it back (dipCheck.js OilCheck); what it shows is the film against the marks, never words. Holding Y beside the oil bottle
+   * (by the petrol tank) pours some in; away from it, on an overfilled sump, it lets some out at the drain plug.
    */
   dipstick(unit, input, dt) {
     const sump = unit.quad.sump;
@@ -44,32 +55,47 @@ export class ToolsHost {
     }
     if (input.wasPressed('KeyY')) {
       this.yHeld = 0;
-      const { text } = readStick(sump.level, Math.random() * 2 - 1, this.g.sumpParams);
-      sump.checked = true;
-      this.g.achievements.note('dipstick');
-      this.g.hud.toast(`Dipstick: ${text}${sump.low ? '. Hold Y beside the oil bottle to top it up' : sump.tooMuch ? '. Hold Y away from the bottle to let some out at the drain plug' : ''}`, 3);
+      this.yTap = true;
       return;
     }
     if (!input.isDown('KeyY')) {
+      if (this.yTap) this.stickStep(unit); // let go before it counts as a hold: the next step of the check
+      this.yTap = false;
       this.yHeld = 0;
       return;
     }
     this.yHeld = (this.yHeld ?? 0) + dt;
     if (this.yHeld < 0.5) return;
+    this.yTap = false;
+    if (this.dip?.kind === 'oil') this.putDipBack(); // the stick goes home while you pour or drain
     const bottle = this.g.oilBottle.worldPosition();
     const q = unit.quad.position;
     if (Math.hypot(q.x - bottle.x, q.z - bottle.z) > this.g.sumpParams.bottleRange) {
       // Too much in: away from the bottle, holding the key lets it out at the drain plug, down to the line.
       if (sump.tooMuch || sump.level > 1) {
         sump.drain(dt);
-        this.g.hud.setStatus(`Letting oil out at the drain plug: ${readStick(sump.level, 0, this.g.sumpParams).text}`);
+        this.g.hud.setStatus('Letting oil out at the drain plug');
       } else if (this.yHeld < 0.6) this.g.hud.toast('The oil bottle is by the petrol tank: pick it up and bring it here', 2.5);
       return;
     }
     if (sump.pour(dt) > 0) {
       this.g.achievements.note('oilPoured');
-      this.g.hud.setStatus(`${sump.level > 1 ? 'Too much oil' : 'Topping up the oil'}: ${readStick(sump.level, 0, this.g.sumpParams).text}`);
+      this.g.hud.setStatus('Topping up the oil');
     } else if (this.yHeld < 0.6) this.g.hud.toast('As full as it will hold');
+  }
+
+  /** A tap of Y at a four-stroke: pulls the dipstick, or takes the check you have going on to its next step. */
+  stickStep(unit) {
+    if (this.dip?.kind !== 'oil' || this.dip.unit !== unit) {
+      const check = new OilCheck({ level: unit.quad.sump.level, wear: unit.engine?.wear ?? 0, noise: Math.random() * 2 - 1 }, this.g.sumpParams, this.g.dipParams);
+      this.openDip({ kind: 'oil', unit, check });
+      this.g.audioHub?.useCue('pickUp');
+      return;
+    }
+    const step = this.dip.check.press();
+    if (step === 'done') this.putDipBack();
+    else this.g.audioHub?.useCue(step === 'wiped' ? 'paper' : 'latch');
+    this.showDip();
   }
 
   /** What a dip of this quad's tank shows: the stick's reading and whether it has a fuel gauge to compare with (null: none to show). */
@@ -81,22 +107,109 @@ export class ToolsHost {
   }
 
   /**
-   * Stood looking at a quad: U puts a stick down the tank and says what is really in it, and whether the gauge agrees. If Amy is near
-   * enough to see it, a gauge that is off goes in her logbook.
+   * Stood looking at a quad, a press of U takes the tank's cap off to look in, dips a stick and holds it up wet to the line, and puts the
+   * cap back (dipCheck.js TankCheck): what is in it shows, nothing says it. If Amy is near enough to see it, a gauge that is off goes in her
+   * logbook once the stick is out.
    */
   dipTank(unit) {
-    const { reading, shown } = this.tankDipOf(unit);
-    this.g.audioHub.useCue('latch');
-    this.g.hud.toast(dipMessage(reading, shown, this.g.dipParams), 3.5);
+    if (this.dip?.kind !== 'tank' || this.dip.unit !== unit) {
+      const { reading, shown } = this.tankDipOf(unit);
+      const check = new TankCheck({ share: reading.share, diesel: !!unit.quad.engine?.params?.runsOnDiesel }, this.g.dipParams);
+      this.openDip({ kind: 'tank', unit, check, reading, shown });
+      this.g.audioHub?.useCue('latch');
+      return;
+    }
+    const step = this.dip.check.press();
+    if (step === 'done') return this.putDipBack();
+    this.g.audioHub?.useCue('pickUp');
+    const { reading, shown } = this.dip;
     const quirk = ['fuelSticks', 'fuelHigh'].find((k) => unit.quad.quirks.has(k));
     if (quirk && shown !== null && gaugeLies(shown, reading.share, this.g.dipParams)) this.g.notebook.note(unit, { kind: 'quirk', quirk });
+    this.showDip();
+  }
+
+  /** The words on Y and U in the prompt at this vehicle: what the next press does (dipCheck.js). */
+  stickKey(unit) {
+    return OIL_KEY[this.dip?.kind === 'oil' && this.dip.unit === unit ? this.dip.check.step : 'none'];
+  }
+
+  tankKey(unit) {
+    return TANK_KEY[this.dip?.kind === 'tank' && this.dip.unit === unit ? this.dip.check.step : 'none'];
+  }
+
+  openDip(dip) {
+    if (this.dip) this.putDipBack(true);
+    this.dip = dip;
+    this.view ??= new DipView(this.g.camera);
+    if (dip.kind === 'oil') this.view.showOil(dip.check);
+    else this.view.showTank(dip.check, { depth: this.g.dipParams.tankDepth, neck: this.g.dipParams.neckDepth });
+    this.showDip();
+  }
+
+  /** The stick back in, or the cap back on. `quiet`: no sound (another check is taking its place). */
+  putDipBack(quiet = false) {
+    if (!this.dip) return;
+    this.dip = null;
+    this.view?.hide();
+    if (!quiet) this.g.audioHub?.useCue('latch');
+  }
+
+  /**
+   * Each frame: moves the check you have going on along and shows it, with the torch once it is dark. Looking away from the vehicle, or
+   * getting on anything, puts it back. `focused` is the vehicle you're looking at, if any.
+   */
+  updateDip(dt, focused) {
+    const dip = this.dip;
+    if (!dip) return;
+    if ((!dip.pinned && focused !== dip.unit) || this.g.player?.isRiding) return this.putDipBack();
+    const was = dip.check.step;
+    dip.check.update(dt);
+    if (dip.kind === 'oil' && was !== 'read' && dip.check.step === 'read') {
+      dip.unit.quad.sump.checked = true;
+      this.g.achievements?.note('dipstick');
+    }
+    this.showDip();
+  }
+
+  /** Draws the check you have going as it stands: each frame, and straight after a press, so a step shows the frame it's taken. */
+  showDip() {
+    if (this.dip) this.view.update(this.dip.check, torchOn(this.g.daylight?.darkness ?? 0, this.g.dipParams) ? 1 : 0);
+  }
+
+  /**
+   * The panel's and the console's `dip` (to look at it by eye): 'oil' pulls the vehicle's dipstick and holds it up read, 'look' takes the
+   * tank's cap off to look in, 'tank' holds the stick up out of it, 'down' puts it back. It stays up wherever you look until put back.
+   */
+  debugDip(unit, what) {
+    if (what === 'down') {
+      if (!this.dip) return 'Nothing is out';
+      this.putDipBack();
+      return 'Put back';
+    }
+    if (what === 'oil') {
+      if (!unit.quad.sump) throw new Error(`the ${unit.label ?? unit.id} has no dipstick: a two-stroke's oil goes in with the petrol`);
+      if (this.dip) this.putDipBack(true);
+      this.stickStep(unit);
+      this.dip.check.press();
+      this.dip.check.press();
+      this.dip.check.update(this.g.dipParams.dipSeconds + 0.01);
+    } else if (what === 'look' || what === 'tank') {
+      if (this.dip) this.putDipBack(true);
+      this.dipTank(unit);
+      if (what === 'tank') this.dipTank(unit);
+    } else throw new Error('dip what? oil, look, tank or down');
+    this.dip.pinned = true;
+    this.showDip();
+    return what === 'oil' ? `Holding up the ${unit.label ?? unit.id}'s dipstick (dip down to put it back)` : what === 'look' ? 'Cap off, looking in (dip down to put it back)' : 'Holding up the stick out of the tank (dip down to put it back)';
   }
 
   /**
    * Amy walks round a quad before she rides it: squeezes the tyres, looks it over and checks the dipstick, and tops it up if it wants some,
-   * saying what she finds. Jess goes straight to the starter. Once per ride. `c.walkFound` keeps what she found, for the girls to act on later.
+   * saying what she finds. Jess goes straight to the starter, though on a quad with no gauge she trusts she rocks it on its wheels first and
+   * listens to the fuel slosh (#224). Once per ride. `c.walkFound` keeps what she found, for the girls to act on later.
    */
-  updateOilChecks() {
+  updateOilChecks(dt = 0) {
+    this.updateRocks(dt);
     for (const c of this.g.companions) {
       const driving = c.fsm.is('driving');
       if (!driving) {
@@ -107,6 +220,7 @@ export class ToolsHost {
       c.oilChecked = c.quad;
       c.walkFound = [];
       const driven = this.g.units.find((u) => u.quad === c.quad);
+      if (c.character.id === 'jess' && driven) this.jessRocks(c, driven);
       if (c.character.id !== 'amy') continue;
       if (Math.random() < this.g.walkParams.amyWalks) {
         c.walkFound = walkRound({ tyres: c.quad.tyres, faults: c.quad.faults }, this.g.walkParams);
@@ -157,6 +271,34 @@ export class ToolsHost {
     c.voice.say(reading.low ? 'tankDipLow' : gaugeLies(shown, reading.share, this.g.dipParams) ? 'tankDipLies' : 'tankDipFine', { urgent: true, chance: 1 });
     if (unit.quad.quirks.has(quirk)) this.g.notebook.note(unit, { kind: 'quirk', quirk }, { saw: true });
     return true;
+  }
+
+  /**
+   * Jess, setting off on a quad with no fuel gauge, or one she knows lies, rocks it side to side on its wheels and listens to the fuel
+   * slosh, and says whether there's plenty or next to nothing (dipCheck.js jessHears). Returns true if she did. `force` skips the dice
+   * (the panel's button).
+   */
+  jessRocks(c, unit, force = false) {
+    const D = this.g.dipParams;
+    const trusted = featuresOf(unit.spec, !!unit.quad.pod).fuelGauge && !['fuelSticks', 'fuelHigh'].some((k) => c.voice.knowsQuirk(unit, k));
+    if (!force && (trusted || Math.random() > D.jessRocks)) return false;
+    if (unit.spec.car || unit.spec.utv || unit.spec.landRover || unit.quad.tractor || !unit.quad.physics?.rollTorque) return false; // a quad: light enough to rock
+    (this.rocks ??= []).push({ quad: unit.quad, t: 0, n: 0 });
+    const f = unit.quad.fuel;
+    c.voice.say(jessHears(f.litres / f.params.tankCapacity, D) === 'low' ? 'tankSloshLow' : 'tankSloshPlenty', { urgent: true, chance: 1 });
+    return true;
+  }
+
+  /** Each frame: the rocks Jess gives a quad, one way then the other, about a third of a second apart, ending where it started. */
+  updateRocks(dt) {
+    if (!this.rocks?.length) return;
+    for (const r of this.rocks) {
+      r.t += dt;
+      if (r.t < r.n * 0.35) continue;
+      r.quad.physics.rollTorque(ROCKS[r.n] * this.g.dipParams.rockImpulse, 1); // an impulse each way: rollTorque's torque over one second
+      r.n += 1;
+    }
+    this.rocks = this.rocks.filter((r) => r.n < ROCKS.length);
   }
 
   /** E on a quad with the jump leads in hand. */

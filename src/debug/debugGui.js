@@ -536,6 +536,10 @@ export class DebugGui {
     row(one, 'Hook the tow rope on it / take it off', () => g.hud.toast(g.towing.debugTowRope(this.unit())));
     row(one, 'Jack-knife the trailer on it', () => g.hud.toast(g.debugJackknife(this.unit())));
     row(one, 'Straighten the trailer on it', () => g.hud.toast(g.debugJackknife(this.unit(), false)));
+    row(one, 'Pull its dipstick and hold it up read, as Y does by hand', () => g.hud.toast(g.tools.debugDip(this.unit(), 'oil')));
+    row(one, 'Take its tank cap off and look in', () => g.hud.toast(g.tools.debugDip(this.unit(), 'look')));
+    row(one, 'Dip its tank and hold the stick up', () => g.hud.toast(g.tools.debugDip(this.unit(), 'tank')));
+    row(one, 'Put the dipstick or the tank cap back', () => g.hud.toast(g.tools.debugDip(this.unit(), 'down')));
     row(one, 'Put it right (faults, plug, filter, wear; not quirks)', () => putRight(this.unit(), g));
     row(one, 'Splat mud on the lens', () => g.debugLens('splat'));
     row(one, 'Wipe the lens (once smears, twice clears)', () => g.debugLens('wipe'));

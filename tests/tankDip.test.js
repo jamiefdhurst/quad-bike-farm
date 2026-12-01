@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { readTank, gaugeLies, dipMessage, gaugeWord, DEFAULT_DIP_PARAMS as P } from '../src/vehicle/tankDip.js';
+import { readTank, gaugeLies, DEFAULT_DIP_PARAMS as P } from '../src/vehicle/tankDip.js';
 import { QuirkSet, DEFAULT_QUIRK_PARAMS } from '../src/vehicle/quirks.js';
 import { AMY_TANK_DIP_LINES } from '../src/npc/tankDipLines.js';
 import { VOICE_LINES as AMY_LINES } from '../src/npc/voiceLines.js';
@@ -34,26 +34,12 @@ describe('the gauge against the stick', () => {
     expect(gaugeLies(0.5, 0.1, P)).toBe(true);
   });
 
-  it('shows a sticking gauge up: it reads half on a nearly dry tank', () => {
+  it('shows a sticking gauge up: it reads half on a nearly dry tank, and the stick says otherwise', () => {
     const quirks = new QuirkSet(['fuelSticks'], DEFAULT_QUIRK_PARAMS, createRandom(3));
     quirks.stuckFuel = 0.5;
     const shown = quirks.dash({ fuelLevel: 0.08, temperature: 0.5 }, 0.016).fuelLevel;
     expect(shown).toBe(0.5);
-    const message = dipMessage(tank(0.96), shown, P);
-    expect(message).toMatch(/^Dip: Barely wet/);
-    expect(message).toMatch(/gauge says half\. Don't trust it/);
-  });
-
-  it('says the gauge agrees when it does, and nothing about it on a quad with no fuel gauge', () => {
-    expect(dipMessage(tank(6), 0.5, P)).toMatch(/gauge agrees/);
-    expect(dipMessage(tank(6), null, P)).toBe('Dip: About half a tank');
-    expect(dipMessage(tank(1.5), null, P)).toMatch(/down in the reserve/);
-  });
-
-  it('names the gauge reading with the stick\'s words', () => {
-    expect(gaugeWord(0.5)).toBe('half');
-    expect(gaugeWord(0.05)).toBe('empty');
-    expect(gaugeWord(1)).toBe('full');
+    expect(gaugeLies(shown, tank(0.96).share, P)).toBe(true);
   });
 });
 
