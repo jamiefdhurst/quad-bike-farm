@@ -46,6 +46,16 @@ describe('vehicle models', () => {
     expect(triangles(buildTipTrailerModel()), 'tipping trailer').toBeLessThanOrEqual(TRIANGLE_BUDGETS.trailer);
   });
 
+  it('draws nothing in riderHands: your hands are never drawn (#201)', () => {
+    for (const { id, model } of vehicles) {
+      const hands = model.getObjectByName('riderHands');
+      expect(hands, `${id} has riderHands`).toBeTruthy();
+      let meshes = 0;
+      hands.traverse((o) => (meshes += o.isMesh ? 1 : 0));
+      expect(meshes, `${id} draws ${meshes} meshes in riderHands`).toBe(0);
+    }
+  });
+
   it('keeps the seats, grips, footrests, dash and attach points where they were', () => {
     const now = Object.fromEntries(vehicles.map(({ id, model }) => [id, fixedPoints(model)]));
     if (process.env.UPDATE_FIXED_POINTS) {
