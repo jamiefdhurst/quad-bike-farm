@@ -8,6 +8,7 @@ import { PLAN_ORIGIN } from '../src/world/layout.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
 import { barnShape, barnFrame, barnDoors, localWallBoxes, detourBoxes, barnLampShare, insideBarn } from '../src/world/barn.js';
+import { barnFrameZs } from '../src/world/barnWide.js';
 import { CAPSULE_RADIUS } from '../src/player/player.js';
 import { DEFAULT_PLAYER_PARAMS } from '../src/player/playerParams.js';
 
@@ -55,10 +56,18 @@ describe('the barn on the new farm', () => {
     expect(detourBoxes(two).length).toBe(1);
     expect(localWallBoxes(L).map((w) => w.id).sort()).toEqual(['eastNorth', 'eastSouth', 'north', 'south', 'west']);
   });
-  it('hangs six bulbs from three lights, more than the two it had, so that the lit barn is as bright overall', () => {
-    expect(built.bulbs.length).toBe(6);
+  it('hangs a strip light in every bay between the frames but the end ones on both sides, none behind a tie, from three lights, one or two of them cooler', () => {
+    const frames = barnFrameZs(shape.outer);
+    expect(built.bulbs.length).toBe(2 * (frames.length - 1));
+    const cool = built.bulbs.filter((b) => b.userData.lit !== 0xfff1c9).length;
+    expect(cool).toBeGreaterThanOrEqual(1);
+    expect(cool).toBeLessThanOrEqual(2);
     expect(built.lights.length).toBe(3);
-    expect(built.bulbs.length).toBeGreaterThan(2);
+    for (const b of built.bulbs) {
+      const p = b.getWorldPosition(new THREE.Vector3());
+      const local = built.group.worldToLocal(p.clone());
+      expect(Math.min(...frames.map((z) => Math.abs(local.z - z)))).toBeGreaterThan(0.8); // the batten's half-length plus a little
+    }
     // game.js gives each light barnLampShare(BARN_BULB, lights): all of them together give what two bulbs did, on either layout.
     expect(barnLampShare(30, built.lights.length) * built.lights.length).toBeCloseTo(60, 9);
     expect(barnLampShare(30, 2) * 2).toBe(60);

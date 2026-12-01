@@ -106,7 +106,9 @@ export function isSpeck(points, threshold, was = false) {
 
 /** Whether a mesh can be left out for being small: not a skin, an instanced batch, a light's lens or a glow, which show from a long way off. */
 function speckCandidate(mesh) {
-  if (!mesh.isMesh || mesh.isSkinnedMesh || mesh.isInstancedMesh || mesh.name === 'lens' || mesh.userData.keepFar || !mesh.geometry) return false;
+  // A mesh left out of frustum culling is one rewritten every frame (a winch cable, a tow rope, a hose): its sphere was found when it was still
+  // empty, a point, so it would always count as a speck and never show.
+  if (!mesh.isMesh || mesh.isSkinnedMesh || mesh.isInstancedMesh || mesh.name === 'lens' || mesh.userData.keepFar || !mesh.frustumCulled || !mesh.geometry) return false;
   for (const m of [].concat(mesh.material)) if (m?.emissive && m.emissive.getHex() !== 0 && m.emissiveIntensity > 0) return false;
   return true;
 }

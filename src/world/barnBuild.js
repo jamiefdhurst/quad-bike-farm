@@ -3,7 +3,7 @@ import { barnShape, barnFrame } from './barn.js';
 import { buildJack, buildAxleStand } from '../workshop/jackModel.js';
 import { buildDesk, DESK } from '../workshop/deskModel.js';
 import { buildBayKit } from './bayKit.js';
-import { buildWideShell } from './barnWide.js';
+import { buildWideShell, barnFrameZs } from './barnWide.js';
 import { boardTexture, concreteTexture } from './barnTextures.js';
 
 // Draws the barn (the shape and numbers are in barn.js): the one building's walls, roof and doors (barnWide.js), a concrete floor with the
@@ -181,17 +181,28 @@ export function buildBarnShed({ scene, layout: worldLayout, heights, fixedBox: f
     }
   }
 
-  // Bare bulbs on flexes, which come on in the gloom: six hung from the purlins in two rows either side of the doors' line, sharing three lights
-  // (the shaders count every light in the scene) at the same total level as the barn's first two bulbs.
-  const bulbAt = [-9, 0, 9].flatMap((z) => [-3.2, 3.2].map((x) => ({ x: shape.x + x, y: floorY + wallHeight + 0.3 - Math.abs(x) * 0.05, z: shape.z + z })));
+  // Fluorescent battens, which come on in the gloom: a twin-tube fitting 1.5 m long in every bay between the portal frames but the two end ones, in two
+  // rows either side of the doors' line, running along the barn and hung on two wires each from the purlins, so none is behind a tie. They share three
+  // lights (the shaders count every light in the scene). The opal diffuser under each is what game.js lights (`bulbs`), in its `userData.lit` colour: two
+  // have had their tubes changed for newer, cooler white ones.
+  const frames = [outer.minZ, ...barnFrameZs(outer), outer.maxZ];
+  const bayMids = frames.slice(1).map((z, i) => (z + frames[i]) / 2).slice(1, -1); // not the end bays
+  const bulbAt = bayMids.flatMap((z) => [-3.2, 3.2].map((x) => ({ x: shape.x + x, y: floorY + wallHeight + 0.3 - Math.abs(x) * 0.05, z })));
+  const housing = new THREE.MeshStandardMaterial({ color: 0xe4e2dc, roughness: 0.6 });
+  const BATTEN = 1.5;
   const bulbs = bulbAt.map((p) => {
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), new THREE.MeshBasicMaterial({ color: 0xfff1c9 }));
-    add(bulb, p.x, p.y, p.z, { cast: false, receive: false });
-    const flex = 1.8; // from the purlins, 1.8 m up
-    add(box(0.015, flex, 0.015, steel), p.x, p.y + flex / 2 + 0.05, p.z, { cast: false, receive: false });
-    add(new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.05, 0.1, 10, 1, true), steel), p.x, p.y + 0.12, p.z, { cast: false, receive: false }); // a shade over it
-    return bulb;
+    add(box(0.11, 0.06, BATTEN, housing), p.x, p.y + 0.05, p.z, { cast: false, receive: false }); // the steel body
+    for (const dz of [-1, 1]) add(box(0.124, 0.058, 0.02, housing), p.x, p.y + 0.041, p.z + dz * (BATTEN / 2), { cast: false, receive: false }); // its end caps
+    const diffuser = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, BATTEN - 0.03, 12, 1, false, Math.PI / 2, Math.PI), new THREE.MeshBasicMaterial({ color: 0xfff1c9 }));
+    diffuser.rotation.x = -Math.PI / 2; // lying along the batten, its round side down
+    diffuser.name = 'lens';
+    diffuser.userData.lit = 0xfff1c9; // the old tubes' warm white
+    add(diffuser, p.x, p.y + 0.025, p.z, { cast: false, receive: false });
+    const wire = 1.8; // up to the purlins, 1.8 m above
+    for (const dz of [-1, 1]) add(box(0.006, wire, 0.006, steel), p.x, p.y + 0.08 + wire / 2, p.z + dz * (BATTEN / 2 - 0.15), { cast: false, receive: false });
+    return diffuser;
   });
+  for (let k = 0; k < 2; k++) bulbs[Math.floor(random() * bulbs.length)].userData.lit = 0xf4f8ff; // replaced tubes: a cooler white (the same one twice leaves one)
   const lights = [-9, 0, 9].map((z) => ({ x: shape.x, y: bulbAt[0].y, z: shape.z + z })).map((p) => {
     const l = new THREE.PointLight(0xffe2b0, 0, 15, 1.6);
     l.position.set(p.x, p.y - 0.15, p.z);
