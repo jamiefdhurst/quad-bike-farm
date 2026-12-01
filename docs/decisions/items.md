@@ -247,4 +247,5 @@ Jamie, walking the barn (#668): it runs out of diesel too quickly and is too lou
 - The batteries and the booster pack are carried in both hands by their ends rather than by the strap or handle, as there was no way to show any of them with a top handle out of shot short of tipping them 50 degrees.
 - The jerry can pours by tipping forward about its handle (where your hand would be), so the handle never moves into view; 0.35 rad rather than the old 1 rad, the most that still leaves its spout or back corner in view. A pour pose brought in from the side was tried first, but at 21:9 the right edge is so far out that the handle and the spout can't be split.
 - The hooks (winch, chain, tow rope) show only their tips, rising from the bottom of the view.
+- The feed bucket is carried tipped 0.65 rad towards you, so its far rim shows; hung straight, all of it is below the view.
 
