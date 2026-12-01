@@ -239,6 +239,25 @@ export const JOBS = {
       { id: 'on', text: 'Chainguard back on', kind: 'press' },
     ],
   },
+  // The two the toolbox could only bodge (#251): its squirt of oil and its spare belt leave a little of the fault until these are done.
+  cable: {
+    name: 'Free and oil the throttle cable',
+    steps: [
+      { id: 'bars', text: 'Undo the cable at the throttle lever', kind: 'press' },
+      { id: 'oil', text: 'Drip oil down the outer until it runs through: enough, not a flood', kind: 'hold', need: 1, limit: 2 },
+      { id: 'snap', text: 'Open the throttle and let go: see if it snaps back', kind: 'press', inspect: true },
+      { id: 'play', text: 'Set the free play at the lever: a little, not none', kind: 'hold', need: 0.6, limit: 1.3 },
+    ],
+  },
+  newBelt: {
+    name: 'Change the drive belt',
+    steps: [
+      { id: 'cover', text: 'Undo the bolts and take the belt cover off', kind: 'hold', need: 0.9 },
+      { id: 'look', text: 'Work the old belt off the pulleys and look it over', kind: 'press', inspect: true },
+      { id: 'fit', text: 'Fit a new belt from the shelf round the pulleys', kind: 'press', part: 'belt' },
+      { id: 'on', text: 'Cover back on and do its bolts up: snug, not tight', kind: 'hold', need: 0.6, limit: 1.3 },
+    ],
+  },
   // The next two are only done as part of a service (workshop/service.js), so they are not in JOB_KINDS, whose keys are all taken.
   filter: {
     name: 'Clean the air filter',
@@ -421,7 +440,13 @@ export const JOBS = {
 // The last row of the list is the charger, and says either 'chargeOn' or 'chargeOff' depending on where this quad's battery is (bench.js kindsFor).
 export const ENGINE_JOB_KINDS = ['pull', 'swap']; // listed with the shed kit's jobs on the second page; the bench decides when they can be done (they need the shelf)
 
-export const JOB_KINDS = ['plug', 'carb', 'tyre', 'oil', 'sump', 'packing', 'coolant', 'bore', 'mounts', 'topEnd', 'chain', 'valves', 'boot', 'exhaustJoint', 'clutch', 'crash', 'newTyres', 'spotlamps', 'snorkel', 'electrics', 'plasticTie'];
+export const JOB_KINDS = ['plug', 'carb', 'tyre', 'oil', 'sump', 'packing', 'coolant', 'bore', 'mounts', 'topEnd', 'chain', 'valves', 'boot', 'exhaustJoint', 'clutch', 'crash', 'newTyres', 'spotlamps', 'snorkel', 'electrics', 'plasticTie', 'cable', 'newBelt'];
+
+/**
+ * The bench job that puts each fault right for good, for every fault the toolbox can only bodge (#251): its rough fix leaves a little
+ * behind until the bench, so a fault missing here would stay bodged for ever. `tests/benchFixes.test.js` checks every one is listed and clears it.
+ */
+export const BENCH_FIX = { puncture: 'tyre', belt: 'newBelt', cable: 'cable', carb: 'carb', mounts: 'mounts', chain: 'chain', valves: 'valves' };
 
 /** What each reading means, the way Amy would say it. Order is the order Jess can be wrong in. */
 export const PLUG_KINDS = ['healthy', 'rich', 'lean', 'oily', 'worn'];
@@ -459,7 +484,24 @@ export function chainLook(faults) {
   return `drooping nearly off the sprocket${dry}`;
 }
 
-/** What the water spray says about the intake boot, for the toast: where it gets sucked in tells you what it needs. */
+/** What the old drive belt looks like off the pulleys, for the toast: how glazed and worn it was. */
+export function beltLook(faults) {
+  const l = faults.started.belt ? faults.levels.belt : 0;
+  if (l < 0.1) return 'square edges and dull sides: it had plenty of life left';
+  if (l < 0.4) return 'the sides are going shiny: it had started to glaze';
+  if (l < 0.75) return 'glazed hard and frayed at the edges: it was slipping';
+  return 'glazed like glass and cracked across the teeth: it was worn out';
+}
+
+/** What the throttle does when you let it go, for the toast: whether the oil got through. */
+export function cableLook(job) {
+  const oil = job.outcome('oil');
+  if (oil === 'short') return 'it creeps back: the oil has not got all the way through';
+  if (oil === 'over') return 'it snaps back, but oil is running out of the bottom and down the frame';
+  return 'it snaps back shut';
+}
+
+/** What the clutch plates look like, for the toast. */
 export function clutchLook(faults) {
   const l = faults.clutchWear;
   if (l < 0.1) return 'plenty of friction material left: the clutch is sound';
@@ -813,6 +855,18 @@ export function finishJob(job, target, P = DEFAULT_BENCH_PARAMS) {
     if (bad) faults.leave('belt', P.botchedLevel);
     return bad ? 'Belt back on, but the tension is not right and it will slip a little' : 'Belt checked, dusted and set: it grips properly';
   }
+  if (job.kind === 'cable') {
+    // Oil right through and a little free play is the fix; too little oil still drags, a flood or no play and it hangs a little.
+    faults.fix('cable');
+    if (botched) faults.leave('cable', P.botchedLevel);
+    return botched ? 'Cable back on, but it is not right: the throttle is still slow to come back' : 'Throttle cable freed and oiled: it snaps shut every time';
+  }
+  if (job.kind === 'newBelt') {
+    // The new belt is the fix; cover bolts left loose or pulled up too hard let it rattle and slip a little.
+    faults.fix('belt');
+    if (botched) faults.leave('belt', P.botchedLevel);
+    return botched ? 'New belt on, but the cover is not bolted down right and it slips a little' : 'New drive belt on: it pulls cleanly with no slip';
+  }
   if (job.kind === 'tarp') return 'The tarp is off, and the dust is everywhere';
   if (job.kind === 'fuel') {
     engine.fouling = botched ? P.plugLeftFouling : 0;
@@ -840,8 +894,9 @@ export function finishJob(job, target, P = DEFAULT_BENCH_PARAMS) {
   return how === 'short' ? 'Oil topped up, though it looks a bit light' : how === 'over' ? 'Oil topped up, with a good glug too much' : 'Oil topped up to 50:1';
 }
 
-/** Which jobs a quad can have done: the pre-mix oil is for the two-strokes, the sump's for the petrol four-strokes, the chain's for the chain-driven. */
-export function jobAvailable(kind, engine, P = DEFAULT_BENCH_PARAMS, chain = false, valves = engine.params.strokes !== 2, clutch = false, spots = null, snorkel = null, motWear = null, blade = null) {
+/** Which jobs a quad can have done: the pre-mix oil is for the two-strokes, the sump's for the petrol four-strokes, the chain's for the chain-driven, the belt's for the belt-driven. */
+export function jobAvailable(kind, engine, P = DEFAULT_BENCH_PARAMS, chain = false, valves = engine.params.strokes !== 2, clutch = false, spots = null, snorkel = null, motWear = null, blade = null, belt = false) {
+  if (kind === 'newBelt') return !!belt; // only a belt-driven quad has a drive belt to change
   if (kind === 'electrics') return !!motWear;
   if (kind === 'snowBlade') return !!blade?.canFit && !blade.fitted;
   if (kind === 'snowBladeOff') return !!blade?.fitted;

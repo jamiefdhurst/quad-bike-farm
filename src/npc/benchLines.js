@@ -7,6 +7,23 @@
 
 const line = (cooldown, lines) => ({ cooldown, lines });
 
+/** What the bench says for each moment (companionVoice.onBench), with the chance a girl says it. */
+const BENCH_SITUATIONS = { start: ['benchStart', 0.6], step: ['benchStep', 0.12], flaw: ['benchFlaw', 0.8], done: ['benchDone', 0.7], botched: ['benchBotched', 0.8], catalogue: ['boreCatalogue', 0.9], boreDone: ['boreDone', 1], snorkelDone: ['snorkelDone', 1], snorkelBotched: ['snorkelBotched', 1], snowBladeDone: ['snowBladeDone', 1], snowBladeBotched: ['snowBladeBotched', 1], boreBotched: ['boreBotched', 1], serviceDue: ['serviceDue', 0.9], serviceDone: ['serviceDone', 1], tarp: ['rustyTarp', 0.95], runs: ['rustyRuns', 1] };
+
+/** The jobs with lines of their own (#251): a job begun, a step done, a slip, and done right, in place of the bench's general ones. */
+export const JOB_BENCH_LINES = {
+  cable: { jobStart: 'cableStart', step: 'cableStep', flaw: 'cableFlaw', done: 'cableDone' },
+  newBelt: { jobStart: 'beltStart', step: 'beltStep', flaw: 'beltFlaw', done: 'beltDone' },
+};
+
+/** [situation, chance] for a moment at the bench, the job's own line first; null if there is nothing to say ('jobStart' is only ever a job's own). */
+export function benchSituation(kind, job = null) {
+  const own = JOB_BENCH_LINES[job]?.[kind];
+  const base = BENCH_SITUATIONS[kind === 'jobStart' ? 'start' : kind];
+  if (own) return [own, base[1]];
+  return kind === 'jobStart' ? null : base ?? null;
+}
+
 export const AMY_BENCH_LINES = {
   benchStart: line(40, ["Right, let's have a proper look at it. I'll hold the torch.", 'Good idea. Spanners are in the red box.', 'Take your time. It is better done slowly.']),
   benchStep: line(25, ["Go steady with that one.", 'That is it. Nearly there.', 'Keep it level, or you will spill something.', 'The spanner with the red handle is the right one.']),
@@ -52,6 +69,14 @@ export const AMY_BENCH_LINES = {
   chainLoose: line(20, ['A bit loose. Take the slack up before it starts to slap.', 'It has stretched a little. Draw the axle back a touch.']),
   chainSlack: line(20, ['Look how it sags. That will jump the sprocket on a hill.', 'That is very slack. It will be wearing the sprockets out.']),
   chainDrooping: line(20, ['It is nearly off the sprocket. It is a wonder it still drove.', 'That has stretched badly. Adjust it now, and keep an eye on it.']),
+  cableStart: line(30, ['Undo it at the lever first, then hold the outer up so the oil runs down it.', 'Good. Oil it properly this time, not just a squirt on the end.']),
+  cableStep: line(25, ['Keep dripping. It wants to come out of the bottom.', 'Open it and let go. It should snap shut on its own.']),
+  cableFlaw: line(20, ['That is not through yet. It will still drag.', 'You have flooded it. It will pick up every bit of grit on the lane.', 'It wants a little free play, or it will hold the revs up.']),
+  cableDone: line(30, ['Listen to that. It snaps shut every time now.', 'That is a proper job. It will not hang open on you any more.']),
+  beltStart: line(30, ['Mind your fingers in the pulleys. Cover off first.', 'Is there a belt on the shelf? Good. Let us have the old one out.']),
+  beltStep: line(25, ['Look at the shine on that old one. It has been slipping for ages.', 'Ease it on. Do not force it over the edge of the pulley.']),
+  beltFlaw: line(20, ['Those cover bolts want doing up evenly, or it will rattle.', 'Careful. You will strip the thread in that casing.']),
+  beltDone: line(30, ['New belt. It will pull up the hill without slipping now.', 'That is a proper job. No more whining when you open it up.']),
 };
 
 export const JESS_BENCH_LINES = {
@@ -99,4 +124,12 @@ export const JESS_BENCH_LINES = {
   chainLoose: ['It wobbles a bit. Is that bad?', 'A bit floppy. Just oil it.'],
   chainSlack: ['That is like a skipping rope.', 'Ha, it is all saggy. Like your jumper.'],
   chainDrooping: ['That is hanging off! How did we even get here on it?', 'It is basically a necklace now.'],
+  cableStart: ['Oil? Just squirt it at the handlebars, that is what I do.', 'Ooh, can I do the twisty bit after?'],
+  cableStep: ['Is it meant to drip on the floor like that?', 'Twist it! Go on, twist it!'],
+  cableFlaw: ['That is still sticky. I can tell from here.', 'Ha. Oil everywhere.'],
+  cableDone: ['Ooh, it snaps back now. That is going to be fast.', 'Right, so I do not have to wiggle it any more?'],
+  beltStart: ['Is the belt the rubber band thing? I love the rubber band thing.', 'New belt! Does that mean it goes faster?'],
+  beltStep: ['That old one is all shiny. Like a liquorice bootlace.', 'Stretch it on. Like putting a sock on.'],
+  beltFlaw: ['Is that bolt meant to be wonky?', 'Oops. That cover does not look on properly.'],
+  beltDone: ['New belt! Can I try it up the big hill?', 'Does it go faster now? It sounds like it goes faster.'],
 };

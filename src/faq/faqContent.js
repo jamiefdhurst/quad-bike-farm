@@ -1435,8 +1435,23 @@ export const FAQ_SECTIONS = [
         q: 'How do I fix things?',
         a: `Pick up the red toolbox from the workbench, take it to a switched-off quad and press <kbd>E</kbd>. Pick a job with <kbd>W</kbd> and <kbd>S</kbd> and press <kbd>E</kbd>: plug a puncture (with a tyre plug from the kit in the toolbox, or a spare inner tube if the kit is empty),
           swap the belt on a quad that has one rather than a gearbox (using a spare from the rack), oil the cable, clean the carb, nip up the engine mounts or put a chain back on and oil it. Hold <kbd>E</kbd> to clean the air filter
-          or to service it. "Clean the battery terminals" scrubs the posts with the wire brush and does clear the fault completely. The other quick fixes that leave a mild fault behind; for a proper job, use the workbench. Each fix does its job if there is one and
+          or to service it. "Clean the battery terminals" scrubs the posts with the wire brush and does clear the fault completely. The other quick fixes leave a mild fault behind; for a proper job, use the workbench, which has one for each: "Free and oil the throttle cable" and "Change the drive belt" for the cable and the belt. Each fix does its job if there is one and
           otherwise says all is well, so it doesn't give a fault away.`,
+      },
+      {
+        q: 'Why does the throttle still stick after I oiled the cable?',
+        a: `The toolbox's "Oil the throttle cable" is a squirt on the end of it: freer, but not right, and it stays that way. For the proper job park the quad in the bay
+          and use the workbench's "Free and oil the throttle cable": undo it at the lever, hold <kbd>E</kbd> to drip oil down the outer until it runs through (let go in the
+          green, as too little and it still drags), let the throttle go to see whether it snaps back, then set a little free play. Done right, the sticking has gone for good;
+          done badly, it is still a touch slow to come back. Amy does this one herself if she has found the cable sticking on her walk-round.`,
+        tip: 'A throttle that still sticks after the toolbox wants "Free and oil the throttle cable" at the workbench.',
+      },
+      {
+        q: 'Why does the belt still slip after I put a new one on?',
+        a: `The toolbox's belt swap in the yard is rushed, so it grips better but still slips a little. Change it properly at the workbench: park the quad in the bay
+          and pick "Change the drive belt" (only on quads with a belt rather than a gearbox). The cover comes off, the old belt shows how glazed and worn it was, and a new
+          belt goes on from the parts rack. Do the cover bolts up snug, not tight, or it rattles and slips a little still. With no belt on the rack the job is greyed out.`,
+        tip: 'A belt that slips after the yard swap wants "Change the drive belt" at the workbench, with a belt from the rack.',
       },
       {
         q: 'How quickly does something go wrong with a quad, and how bad does it get?',
