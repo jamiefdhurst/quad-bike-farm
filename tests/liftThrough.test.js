@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { AMY_MOVER_WATCH_LINES, JESS_MOVER_WATCH_LINES } from '../src/npc/moverWatchLines.js';
 import { HerDrive } from '../src/npc/herDriving.js';
 import { drivingMethods } from '../src/npc/companionDriving.js';
 import { DEFAULT_COMPANION_PARAMS as P } from '../src/npc/companionParams.js';
@@ -345,7 +346,7 @@ describe('where she asks to go (liftLines.js)', () => {
   });
 
   it('are merged after every set recorded before them, so no bank before them moves (only the later sets come after)', () => {
-    for (const [all, mine, later] of [[COMPANION_LINES, AMY_LIFT_LINES, { ...AMY_POND_ICE_LINES, ...AMY_WHICH_LINES }], [JESS_LINES, JESS_LIFT_LINES, { ...JESS_POND_ICE_LINES, ...JESS_WHICH_LINES }]]) {
+    for (const [all, mine, later] of [[COMPANION_LINES, AMY_LIFT_LINES, { ...AMY_POND_ICE_LINES, ...AMY_WHICH_LINES, ...AMY_MOVER_WATCH_LINES }], [JESS_LINES, JESS_LIFT_LINES, { ...JESS_POND_ICE_LINES, ...JESS_WHICH_LINES, ...JESS_MOVER_WATCH_LINES }]]) {
       const keys = Object.keys(all);
       const n = Object.keys(mine).length + Object.keys(later).length;
       expect(keys.slice(-n)).toEqual([...Object.keys(mine), ...Object.keys(later)]);

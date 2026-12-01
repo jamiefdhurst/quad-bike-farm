@@ -2734,6 +2734,14 @@ export const FAQ_SECTIONS = [
         tip: 'A vehicle bought in the morning comes the same day, on the vehicle mover\'s trailer.',
       },
       {
+        q: 'Why do the girls come over when the vehicle mover is here?',
+        a: `To watch. While she unloads something you bought or loads something you sold, a girl who is in the yard and has nothing else on may walk over and stand to one
+          side of the trailer, away from the tilt pump and clear of the ramp, until it is down or strapped on. She doesn't help. Once she is there she says what she thinks:
+          pleased with a new one or doubtful of it (Amy looks them over more critically than Jess), fond of an old one going if she rode it a fair while or it was hers, or glad to
+          see the back of it. A girl busy with something else, or out in the fields, stays where she is.`,
+        tip: 'The girls come over to watch the vehicle mover unload what you bought, and say what they think of it.',
+      },
+      {
         q: 'Why was the bought vehicle not there?',
         a: `If you bought it late in the afternoon, it comes the next morning, when the next day loads (call it a day at the barn calendar, or reload). Bought earlier, the vehicle mover
           brings it at the time the toast said: it is on her trailer until she has unloaded it on the turning circle, so you can't ride it before then. A seeded game

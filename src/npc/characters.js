@@ -57,6 +57,7 @@ export const CHARACTERS = [
       tidyLoadWeight: 1, // puts the cans and the toolbox away in the back of a Tor or Crag, tidily
       generatorWeight: 1.1, // sees the barn dark and the charger waiting, and goes and starts the generator
       trailerGuideWeight: 1.2, // walks round behind a trailer you are reversing and calls the lock
+      moverDoubt: 0.55, // looks a bought vehicle over as it comes off the mover's trailer, and often doubts it
       hayLoadWeight: 1, // carries the hay bales up to the trailer in a steady line, never dropping one
       hayMissChance: 0.03,
       hayCooldown: 5,
@@ -138,6 +139,8 @@ export const CHARACTERS = [
       tidyLoadWeight: 0.5, // chucks things in the back of a Tor or Crag, and sometimes empties it out again
       generatorWeight: 0.6, // starts the generator if she is bored of the dark, with a lot of tugging and swearing
       carGoWeight: 1.3, // can't leave her Griffin alone: down the road and back, loud
+      moverWatchWeight: 1.4, // first out to see what the mover has brought, or taken
+      moverDoubt: 0.2, // mostly thrilled with anything new
       voiceHardBrakeDecel: 6.5, // takes a sharper stop before she calls it hard braking
       voiceHardBrakeShed: 3,
       radioKeen: 0.9, // radio on and up, always

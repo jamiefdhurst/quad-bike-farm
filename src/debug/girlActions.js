@@ -942,6 +942,14 @@ export function girlActions(g) {
     },
   });
   actions.push({
+    verb: 'watch-mover',
+    label: '% comes over to watch the mover',
+    run: (id) => {
+      if (!free(id)) return;
+      toast(g.mindsHost.moverWatch.force(id));
+    },
+  });
+  actions.push({
     verb: 'light-me',
     label: '% lights you up with a vehicle (after dark)',
     run: (id) => g.askWorkLight(girl(id)),
