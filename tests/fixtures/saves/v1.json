@@ -408,5 +408,26 @@
   "count": 20,
   "day": 11,
   "fitted": false
+ },
+ "keys": {
+  "keys": {
+   "red": {
+    "at": "in",
+    "last": "you"
+   },
+   "blue": {
+    "at": "jess",
+    "last": "jess"
+   },
+   "landrover": {
+    "at": "board",
+    "last": null
+   }
+  },
+  "spares": {
+   "red": "board",
+   "blue": "board",
+   "landrover": "board"
+  }
  }
 }

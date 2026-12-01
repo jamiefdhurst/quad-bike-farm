@@ -431,6 +431,7 @@ export function buildGameTree(g, host) {
     muckDone: flag(() => g.muck.done, (v) => v && g.farmJobs.debugFinishMuck(), 'the muck job is done (ticks the board)'),
     bonfire: text(() => `${g.bonfire.state}, ${g.bonfire.piled} on the pile, ${Math.round(g.bonfire.intensity * 100)}% blaze`, 'the bonfire (world/bonfire.js)'),
     radios: flag(() => g.radioUnits().some((u) => u.quad.radio.on), (v) => g.setAllRadios(v), 'every radio in the Tor, the Crag and the cars: set on or off together'),
+    keys: text(() => g.keyBoard.describe(), 'where each farm vehicle\'s key and spare is (workshop/keyBoard.js); the key command moves them'),
     hut: text(() => g.hutHost.describe(), "the shepherd's hut stove and kettle (world/hut.js)"),
     hutLit: flag(() => g.hutHost.stove.burning, (v) => (v ? g.hutHost.debugLight() : g.hutHost.debugPutOut()), "the hut's stove is lit (setting it lights it at full heat with the kettle boiled)"),
     hutDoorOpen: flag(() => g.hutHost.door.isOpen, (v) => g.hutHost.debugDoor(v), "the hut's door is open (setting it swings it, as a girl would)"),

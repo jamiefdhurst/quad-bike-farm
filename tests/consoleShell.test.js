@@ -58,6 +58,9 @@ function makeWorld() {
     startDistant: (k) => (state.distant = k),
     dairyNow: () => 'afternoon milking, milking (20 min); going: pulse, vacuum',
     startDairy: (n) => (state.dairy = n) !== 'tractor',
+    keysNow: () => (state.keyAt ? `Farm 300 ${state.keyAt}` : 'Farm 300 on its hook'),
+    keysHang: () => ((state.keyAt = null), 'every key on its hook'),
+    keyPut: (id, at) => ((state.keyAt = at), `${id}: ${at}`),
     moverNow: () => (state.moverOut ? 'coming: the red Bruin' : 'due at 14.25: the red Bruin'),
     moverBring: () => ((state.moverOut = true), 'the mover is coming up the lane with the red Bruin'),
     moverCollect: () => ((state.collecting = true), 'the mover is coming up the lane for the Hornet'),
@@ -515,6 +518,17 @@ describe('scenes', () => {
         expect(real.some((c) => c.name === head || c.aliases?.includes(head)) || head.includes('.'), `${sc.id}: ${line}`).toBe(true);
       }
     }
+  });
+});
+
+describe('the keys (#210)', () => {
+  it('lists where the keys are, moves one and hangs them all back', () => {
+    const { shell } = makeWorld();
+    expect(text(shell.run('key'))).toBe('Farm 300 on its hook');
+    expect(text(shell.run('key farm300 jess'))).toBe('farm300: jess');
+    expect(text(shell.run('keys'))).toBe('Farm 300 jess');
+    expect(text(shell.run('key hang'))).toBe('every key on its hook');
+    expect(text(shell.run('key farm300 moon'))).toMatch(/board\|in\|you\|jess\|grass/);
   });
 });
 

@@ -176,7 +176,7 @@ export function wipeSave(storage) {
 /**
  * The save as the map the game has now can use it. A save from another layout version (one with none is version 1) loses every kept
  * position, so those are dealt afresh as on a new farm: the bales, the lane's ruts, the mown, cut, sprayed and combed ground, the loose
- * batteries and what was left lying about. Everything else carries over (condition, money, favour, records, the calendar, the stocks).
+ * batteries and what was left lying about (a key left in the grass is hung back on its hook). Everything else carries over (condition, money, favour, records, the calendar, the stocks).
  * Returns { save, reset }; the same save and false when the versions match.
  */
 export function forLayout(save, layoutVersion = LAYOUT_VERSION) {
@@ -186,6 +186,7 @@ export function forLayout(save, layoutVersion = LAYOUT_VERSION) {
   if (kept.hay) kept.hay = { stacked: kept.hay.stacked }; // the stack in the shed is a count; the cut grass was in a place
   if (kept.spray) kept.spray = { tank: kept.spray.tank }; // what is left in the sprayer, not where it went
   if (kept.boosterPack) kept.boosterPack = { ...kept.boosterPack, where: 'loose' };
+  if (kept.keys?.keys) kept.keys = { ...kept.keys, keys: Object.fromEntries(Object.entries(kept.keys.keys).map(([id, k]) => [id, k?.at === 'grass' ? { at: 'board', last: k.last } : k])) }; // a key in the grass was in a place: it is found and hung back
   return { save: kept, reset: true };
 }
 

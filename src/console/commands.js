@@ -428,6 +428,23 @@ export function buildCommands(host) {
       },
     },
     {
+      name: 'key',
+      aliases: ['keys'],
+      group: 'Vehicles',
+      usage: 'key [<vehicle> <board|in|you|jess|grass> | hang]',
+      help: 'where every farm vehicle\'s key is (#210): key on its own lists them, key farm300 jess gives Jess that key, key farm300 grass leaves it in the grass ahead of you, key hang puts every key and spare back on the board',
+      examples: ['key', 'key farm300 grass', 'key bruin jess', 'key hang'],
+      complete: (ctx, tokens) => (tokens.length === 0 ? [...vehicleIds(), 'hang'] : tokens.length === 1 && tokens[0] !== 'hang' ? ['board', 'in', 'you', 'jess', 'grass'] : []),
+      run: ([what, where]) => {
+        if (!what) return host.keysNow();
+        if (what.toLowerCase() === 'hang') return host.keysHang();
+        const id = needVehicle(what);
+        const at = String(where ?? '').toLowerCase();
+        if (!['board', 'in', 'you', 'jess', 'grass'].includes(at)) throw new Error(`put the key where? key ${id} board|in|you|jess|grass`);
+        return host.keyPut(id, at);
+      },
+    },
+    {
       name: 'mover',
       aliases: ['delivery'],
       group: 'World',

@@ -309,6 +309,12 @@ export function buildGirlsTab(d) {
   button(shop, 'Switch the generator off', () => g.power.switchGeneratorOff());
   button(shop, 'Fill the generator\'s tank', () => g.power.debugGeneratorFuel(g.generator.params.tank));
   button(shop, 'Empty the generator\'s tank', () => g.power.debugGeneratorFuel(0));
+  show(shop, 'the keys', () => g.keyBoard.describe());
+  button(shop, 'Drop a key in the grass (the one for the vehicle you are on, or the first on the board, 2 m ahead of you)', () => {
+    const u = g.keyBoard.debugUnit();
+    toast(u ? g.keyBoard.debugPut(u.id, 'grass') : 'There is no farm vehicle with a key');
+  });
+  button(shop, 'Hang every key back on the key board', () => toast(g.keyBoard.debugHangAll()));
   show(shop, 'the spares shelf', () => g.sparesShelf.describe());
   button(shop, 'Fill the spares shelf', () => g.sparesShelf.debugSetAll(g.sparesShelf.params.maxOnShelf));
   button(shop, 'Empty the spares shelf', () => g.sparesShelf.debugSetAll(0));

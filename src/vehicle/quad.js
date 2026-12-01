@@ -350,6 +350,7 @@ export class Quad {
     this.helperPull = false; // she's holding the pull-start cord (or the Tor's or Crag's starting handle)
     this.helperGrip = 'along'; // how she holds the starting handle: 'round' (it can kick back) or 'along'
     this.pullByHer = false;
+    this.keyCheck = null; // asked before K switches it on: false when there is no key in it (workshop/keyBoard.js, #210)
     this.lastLeft = null; // who last got off it and whether they set the parking brake: { who: 'you' | a girl's id, braked } (handbrake.js)
     this.pto = { throttle: 0, load: 0 }; // a hydraulic fitting at work (the tractor's log splitter): the throttle its governor holds and the load it puts on the engine, both 0..1
     this.parkBrake = false; // the parking brake: wheels locked, so the throttle only revs the engine (toggled with Space)
@@ -627,7 +628,8 @@ export class Quad {
     if (!this.input) this.radioKeyState?.reset(); // a press left half done when you got out does nothing
     if (!input) return;
     if (this.input) input.takeWheelSteps();
-    if (input.wasPressed('KeyK')) this.engine.toggleIgnition();
+    // Switching on wants a key in it (workshop/keyBoard.js sets `keyCheck` on the farm's vehicles, #210); switching off never does.
+    if (input.wasPressed('KeyK') && (this.engine.ignitionOn || !this.keyCheck || this.keyCheck())) this.engine.toggleIgnition();
     if (this.engine.params.manualTiming) this.timingKeys(input, dt);
     if (this.engine.params.tickler && input.wasPressed('KeyY')) this.tickle();
     if (this.crank && !this.input && this.atCrank) {

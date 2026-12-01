@@ -374,6 +374,7 @@ import { weatherModel, buildTarp } from './vehicle/rustyLook.js';
 import { planDamage, applyDamage } from './vehicle/rustyDamage.js';
 import { Notebook } from './workshop/notebook.js';
 import { SparesShelf } from './workshop/sparesShelf.js';
+import { KeyBoard } from './workshop/keyBoard.js';
 import { canPull, fitIndex } from './vehicle/engineSwap.js';
 import { jobsFor, MuckLoad, DEFAULT_MUCK_PARAMS, MUCK_PARAM_RANGES, JobBoard, DEFAULT_JOB_BOARD_PARAMS, JOB_BOARD_PARAM_RANGES, availableJobs, feedWanted } from './world/farmJobs.js';
 import { JobBoardView } from './world/jobBoard.js';
@@ -1515,6 +1516,7 @@ export class Game {
     this.notebook = new Notebook(this); // Amy's logbook, on the bench
     this.sparesShelf = new SparesShelf(this); // the parts rack on the barn wall: plugs, tubes, belts, jets and pistons, which run out (workshop/spares.js)
     this.spares = this.sparesShelf.spares;
+    this.keyBoard = new KeyBoard(this); // the key board by the barn doors: where every farm vehicle's key is, and K refused without one (workshop/keyBoard.js)
     this.girlBench = new GirlBench(undefined, this.bench.params, createRandom(this.seed ^ 0x2b3c)); // a girl working on a quad at the bench (npc/girlBench.js)
     registerTuning('Girl at the bench', this.girlBench.p, GIRL_BENCH_PARAM_RANGES);
     this.girlBench.spares = this.spares;
@@ -2120,7 +2122,7 @@ export class Game {
     if (this.menu.isOpen) return { mode: 'menu', menu: 'wheel' };
     if (this.workshop.isOpen) return { mode: 'menu', menu: 'workshop' };
     if (this.bench.isOpen) return { mode: 'menu', menu: 'bench' };
-    if (this.notebook.isOpen || this.sparesShelf.isOpen || this.jobBoardView.isOpen || this.classifiedsView.isOpen || this.moneyTin.isOpen || this.storiesView.isOpen || this.shedView.isOpen || this.photos.view.isOpen) return { mode: 'menu', menu: 'notebook' };
+    if (this.notebook.isOpen || this.sparesShelf.isOpen || this.keyBoard.isOpen || this.jobBoardView.isOpen || this.classifiedsView.isOpen || this.moneyTin.isOpen || this.storiesView.isOpen || this.shedView.isOpen || this.photos.view.isOpen) return { mode: 'menu', menu: 'notebook' };
     if (this.player.isRiding) {
       const q = this.riddenUnit?.quad;
       return { mode: 'ride', seat: this.player.seat, bucketOpen, gear: q?.manual ? q.drivetrain.gear : null, gears: q?.gearbox?.gears ?? 0 };
@@ -2943,6 +2945,7 @@ export class Game {
     };
     const options = [];
     for (const kind of this.lost.keeping(c.character.id)) options.push({ label: `Give me the ${LOSABLE[kind].name} back`, run: () => this.askForLost(c, kind) });
+    options.push(...this.keyBoard.wheelOptions(c)); // a key she has pocketed (workshop/keyBoard.js)
     if (kinds.includes('come')) options.push({ label: 'Come here', run: ask('come', () => c.requestComeHere(this.player.position)) });
     if (kinds.includes('stop')) options.push({ label: 'Stop there', run: ask('stop', () => c.requestStop()) });
     if (kinds.includes('wait') && !this.readyWaiting.has(c.character.id)) options.push({ label: 'I\'ll be a minute', run: () => this.askToWait(c) });
@@ -4387,6 +4390,7 @@ export class Game {
     this.power.restoreBoosterPack(save.boosterPack);
     this.generator.restore(save.generator);
     this.restoreLostThings(save.lostThings);
+    this.keyBoard.restore(save.keys);
     this.sparesShelf.showParcel();
   }
 
@@ -4571,6 +4575,7 @@ export class Game {
       spares: this.spares.toJSON(),
       generator: this.generator.toJSON(),
       lostThings: this.lost.toJSON(),
+      keys: this.keyBoard.toJSON(),
       headgear: this.headgear.capture(),
       bales: this.baleRig.yard.toJSON(),
       logs: this.logStack ? { ...this.logStack.toJSON(this.farm.day), fitted: this.splitterFitted } : undefined,
@@ -11385,21 +11390,15 @@ export class Game {
       this.hud.toast(this.audioHub.params.muted ? 'Sound off' : 'Sound on', 1.2);
     }
 
-    // 7: raise the camera, 8: photo mode (photos/photoHost.js), unless you are in a menu or with a girl in the barn.
+    // 7: raise the camera, 8: photo mode (photos/photoHost.js), and 6 to wave, unless you are in a menu or with a girl in the barn.
     const noPhoto =
-      this.menu.isOpen || this.workshop.isOpen || this.bench.isOpen || this.notebook.isOpen || this.sparesShelf.isOpen || this.jobBoardView.isOpen ||
+      this.menu.isOpen || this.workshop.isOpen || this.bench.isOpen || this.notebook.isOpen || this.sparesShelf.isOpen || this.keyBoard.isOpen || this.jobBoardView.isOpen ||
       this.classifiedsView.isOpen || this.moneyTin.isOpen || this.storiesView.isOpen || this.shedView.isOpen || this.photos.view.isOpen || this.tryst;
     if (input.wasPressed('Digit7') && !noPhoto) this.photos.press();
     if (input.wasPressed('Digit8') && !noPhoto) this.photos.enterMode();
 
     // 6: wave. Close girls wave back, a free girl further off comes over, a driving one pulls up (npc/playerWave.js).
-    if (
-      input.wasPressed('Digit6') &&
-      !(this.menu.isOpen || this.workshop.isOpen || this.bench.isOpen || this.notebook.isOpen || this.sparesShelf.isOpen || this.jobBoardView.isOpen || this.classifiedsView.isOpen || this.moneyTin.isOpen || this.storiesView.isOpen || this.shedView.isOpen || this.photos.view.isOpen) &&
-      !this.tryst
-    ) {
-      this.waveAtGirls();
-    }
+    if (input.wasPressed('Digit6') && !noPhoto) this.waveAtGirls();
 
     for (const unit of this.units) {
       unit.quad.setRemote(null);
@@ -11438,9 +11437,9 @@ export class Game {
     } else if (this.notebook.isOpen) {
       this.interaction.clear();
       this.notebook.handleInput(input);
-    } else if (this.sparesShelf.isOpen) {
+    } else if (this.sparesShelf.isOpen || this.keyBoard.isOpen) {
       this.interaction.clear();
-      this.sparesShelf.handleInput(input);
+      (this.keyBoard.isOpen ? this.keyBoard : this.sparesShelf).handleInput(input); // the parts rack's close-up, or the key board's
     } else if (this.jobBoardView.isOpen) {
       this.interaction.clear();
       this.jobBoardView.handleInput(input);
@@ -11728,6 +11727,7 @@ export class Game {
     this.tidyLoad.update(dt);
     this.guard.run('updateTidyUp', () => this.updateTidyUp(dt));
     this.guard.run('updateLostThings', () => this.updateLostThings(dt));
+    this.guard.run('updateKeyBoard', () => this.keyBoard.update(dt));
     this.guard.run('updateDaylight', () => this.weatherHost.updateDaylight(dt));
     this.world.update(dt, board ? board.quad.position : this.player.position, this.camera, this.guard);
     this.guard.run('updateWeather', () => this.updateWeather(dt));
