@@ -130,7 +130,7 @@ export const GATEWAYS_PLAN = [
 export const DRIVE_PLAN = {
   z: 345, fromX: 612, toX: 905, halfWidth: 3, verge: 7,
   bellmouth: 12, // m: the radius the drive's two corners at the lane are rounded with, so a 16.5 m lorry can turn in off the lane (#816, `LORRY_PLAN`)
-  grid: { x: 881.7, length: 3.6, pitch: 0.16, margin: 0.3 },
+  grid: { x: 882.9, length: 3.6, pitch: 0.16, margin: 0.3 }, // its lane end in line with the wings and the hedge (x 885), with no gap beside it (#1200)
   signSpot: [877, 338.2],
   reflectors: [[889, 341.4], [889, 348.6], [897, 341.4], [897, 348.6]],
   potholes: [[798, 343.6, 0.55], [736, 346.4, 0.4], [716, 343.2, 0.6], [851, 347.2, 0.35]], // (the one at 716 was at 668, on the drag run, #616)

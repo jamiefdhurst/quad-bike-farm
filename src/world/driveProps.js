@@ -94,10 +94,12 @@ export function buildCattleGrid(c) {
     deck.add(clod);
   }
 
-  // The sign: a red-bordered triangle over a plate, on a galvanised post by the verge, facing the lane.
+  // The sign: a red-bordered triangle over a plate, on a galvanised post by the verge, facing the lane, on the left as you turn in (we drive on the
+  // left; #1200 had it on the right).
   const sign = new THREE.Group();
+  sign.name = 'gridSign';
   const sx = grid.x + length / 2 + 2.2;
-  const sz = grid.z - (width / 2 + 1.1);
+  const sz = grid.z + (width / 2 + 1.1);
   sign.position.set(sx, heights.heightAt(sx, sz), sz);
   const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 2.2, 8), steel);
   post.position.y = 1.1;
