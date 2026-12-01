@@ -5,6 +5,8 @@ import { DEFAULT_DELIVERY_PARAMS } from '../src/farm/delivery.js';
 import { dealCollection, collectHold, bringPath, alongPath, Loading, WAIT_LINES } from '../src/farm/collection.js';
 import { Market, DEFAULT_MARKET_PARAMS, withoutSold, withBought, unitIdOf } from '../src/farm/classifieds.js';
 import { CollectionHost } from '../src/world/collectionHost.js';
+import { wheelSpan } from '../src/world/deliveryHost.js';
+import { QUAD_LAYOUT } from '../src/vehicle/quadPhysics.js';
 import { visitPlaces, DEFAULT_TRAFFIC_PARAMS } from '../src/world/traffic.js';
 import { LAYOUT, LORRY_PLAN, fromPlan } from '../src/world/layout.js';
 import { QUAD_SPECS } from '../src/vehicle/quadSpecs.js';
@@ -73,6 +75,11 @@ describe('when the mover collects what you sold (#1348)', () => {
     expect(end.yaw).toBeCloseTo(Math.PI / 2, 5); // facing east, up the ramp
     expect(bringPath({ x: cx, z: cz }, behind, Math.PI / 2, circle)).toHaveLength(3); // already on the circle
     expect(alongPath(path, 0)).toMatchObject({ x: cx - 60, z: cz - 30, done: false });
+  });
+
+  it('measures a regular quad\'s wheels, whose layout leaves the tyre size to the shared one (it came out NaN and she never got there)', () => {
+    const span = wheelSpan({ scale: 1, layout: QUAD_LAYOUT });
+    expect(span).toEqual({ half: 0.62, mid: 0, radius: 0.3 });
   });
 
   it('tips the bed, winches it up, levels the bed and straps it, in that order', () => {

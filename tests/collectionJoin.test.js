@@ -86,6 +86,14 @@ describe('a sold vehicle taken away (#1348)', () => {
     expect(asked).toBe(unit.quad);
     girl.fsm.is = (...s) => s.includes('driving');
     expect(holdOn(g, unit)).toBe('driving');
+    girl.fsm.is = () => false;
+    g.winch = { unit, state: 'stowed', target: null };
+    expect(holdOn(g, unit)).toBeNull(); // its own winch stowed holds nothing
+    g.winch = { unit: {}, state: 'hooked', target: unit.quad };
+    expect(holdOn(g, unit)).toBe('loaded'); // another's winch hooked on it
+    g.winch = { unit, state: 'carried', target: null };
+    expect(holdOn(g, unit)).toBe('loaded'); // its own cable in your hand
+    g.winch = null;
     const t = farm({ big: true });
     const mount = {};
     t.g.bigs.list[0].mount = mount;

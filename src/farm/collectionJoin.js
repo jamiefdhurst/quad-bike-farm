@@ -17,8 +17,14 @@ export function holdOn(game, unit) {
     girlDriving: !!her?.fsm.is('driving'),
     girlOn: !!(her || inIt),
     speed: q.speed ?? 0,
-    loadedOn: !!q.loadedOn || game.winch?.unit === unit || !!game.leads?.ends?.includes(q),
+    loadedOn: !!q.loadedOn || winchOn(game.winch, unit) || !!game.leads?.ends?.includes(q),
   });
+}
+
+/** Its winch's cable is out (in your hand or hooked on), or another's winch is hooked on it. A winch stowed on it holds nothing. */
+function winchOn(winch, unit) {
+  if (!winch || winch.state === 'stowed') return false;
+  return winch.unit === unit || winch.target === unit.quad;
 }
 
 /** Asks a girl sat on it to get off (she stands beside it, as when she gets bored of a seat); one driving it, or riding in its back, is waited for. */

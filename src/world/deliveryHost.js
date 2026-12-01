@@ -13,6 +13,7 @@ import { planDelivery, RIG } from './deliveryRoute.js';
 import { LORRY_PLAN, fromPlan } from './layout.js';
 import { buildPlantTrailerModel, PLANT_TRAILER } from '../vehicle/plantTrailerModel.js';
 import { strapWheels, winchRope } from '../vehicle/transporterModel.js';
+import { SHARED_WHEELS } from '../vehicle/quadPhysics.js';
 import { colourName, boughtLabel } from '../farm/classifieds.js';
 import { buildDelivery, joinDelivered } from '../farm/deliveryJoin.js';
 import { DEFAULT_DELIVERY_PARAMS, DELIVERY_PARAM_RANGES, dealDelivery, dueText, towTrailer, bedSurface, tiltToGround, standOn, Unloading, deckPlace } from '../farm/delivery.js';
@@ -21,13 +22,16 @@ export const LOOP_RADIUS = 8; // m: the circle she drives round inside the 25 m 
 export const FAR = 40; // m: you further than this from the yard are told by a toast that it has come
 export const BED = { deckY: PLANT_TRAILER.deckY, rear: PLANT_TRAILER.deckRear, front: PLANT_TRAILER.deckFront, pivot: PLANT_TRAILER.pivot };
 
+/** A wheel's tyre radius: the shared quads' layout leaves it to SHARED_WHEELS (vehicle/quadPhysics.js), so a regular quad's is that. */
+const tyre = (w) => w.radius ?? SHARED_WHEELS.radius;
+
 /** A vehicle's wheels in its own frame, scaled: how far its axles are either side of their middle, where that middle is, and its biggest tyre. */
 export function wheelSpan(quad) {
   const s = quad.scale ?? 1;
   const zs = quad.layout.wheels.map((w) => w.z * s);
   const lo = Math.min(...zs);
   const hi = Math.max(...zs);
-  return { half: Math.max(0.3, (hi - lo) / 2), mid: (hi + lo) / 2, radius: Math.max(...quad.layout.wheels.map((w) => w.radius * s)) };
+  return { half: Math.max(0.3, (hi - lo) / 2), mid: (hi + lo) / 2, radius: Math.max(...quad.layout.wheels.map((w) => tyre(w) * s)) };
 }
 
 export class DeliveryHost {
@@ -149,7 +153,7 @@ export class DeliveryHost {
     this.model = group;
     this.bed = trailer.getObjectByName('bed');
     const s = this.unit.quad.scale ?? 1;
-    const wheels = this.unit.quad.layout.wheels.map((w) => ({ name: w.name, x: w.x * s, z: this.deckZ + w.z * s - span.mid, radius: w.radius * s }));
+    const wheels = this.unit.quad.layout.wheels.map((w) => ({ name: w.name, x: w.x * s, z: this.deckZ + w.z * s - span.mid, radius: tyre(w) * s }));
     this.straps = strapWheels(trailer, wheels).group;
     winchRope(trailer, this.deckZ + span.half + span.radius + 0.25, Math.min(0.4, span.radius * 1.1), this.straps);
     this.g.scene.add(group);
