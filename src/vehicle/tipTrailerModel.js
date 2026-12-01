@@ -48,7 +48,10 @@ export const CARGO_FOOTPRINTS = {
   jerryCan: { w: 0.36, d: 0.165 },
   toolbox: { w: 0.508, d: 0.228 },
   jumpLeads: { w: 0.36, d: 0.5 },
-  oilBottle: { w: 0.16, d: 0.16 },
+  oilBottle: { w: 0.12, d: 0.08 }, // and the other three bottles (items/bottleModels.js, #246)
+  coolantBottle: { w: 0.16, d: 0.1 },
+  antiGelBottle: { w: 0.13, d: 0.085 },
+  plugAdditive: { w: 0.08, d: 0.055 },
 };
 
 /** Where she stands to climb in or out, beside the wheel on the left, as trailer-local metres. */

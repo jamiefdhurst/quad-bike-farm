@@ -15,6 +15,9 @@ import { readTank, gaugeLies } from '../vehicle/tankDip.js';
 import { OilCheck, TankCheck, OIL_KEY, TANK_KEY, torchOn, jessHears } from '../vehicle/dipCheck.js';
 import { DipView } from './dipView.js';
 import { featuresOf } from '../vehicle/quirks.js';
+import { placeOnShelf } from '../world/bottleShelf.js';
+import { barnFrame, barnLocal } from '../world/barn.js';
+import { BOTTLE_NAMES } from './bottle.js';
 
 /** Jess's rocks of a quad, as shares of rockImpulse: a start, two full swings, and a check that leaves it still. */
 const ROCKS = [0.5, -1, 1, -0.5];
@@ -330,14 +333,36 @@ export class ToolsHost {
     return null;
   }
 
+  /** Where the thing for `key` stands on the bottle shelf (#246), in the world: { x, z, yaw, lift }, `lift` its board's height above the floor. */
+  shelfSpot(key) {
+    const L = this.g.world.layout;
+    const p = placeOnShelf(barnLocal(L).bottleShelf, key);
+    const f = barnFrame(L);
+    return { ...f.toWorld(p.x, p.z), yaw: p.yaw + f.yaw, lift: p.lift };
+  }
+
+  /** The bottle or jerry can in your hands, which the bottle shelf has a marked place for: { name, item, spot }, or null. */
+  shelfItem() {
+    const g = this.g;
+    const bottle = g.bottles.find((b) => b.held);
+    if (bottle) return { name: BOTTLE_NAMES[bottle.model.name], item: bottle, spot: this.shelfSpot(bottle.model.name) };
+    const cans = { petrolCan: g.petrolCan, premixCan: g.premixCan, dieselCan: g.dieselCan };
+    const key = Object.keys(cans).find((k) => cans[k]?.held);
+    if (!key) return null;
+    const colour = { petrolCan: 'red', premixCan: 'yellow', dieselCan: 'dark green' }[key];
+    return { name: `${colour} jerry can`, item: cans[key], spot: this.shelfSpot(key) };
+  }
+
+  /** E at the bottle shelf with a bottle or a can in your hands: into its own marked place. */
+  putOnShelf({ item, spot }) {
+    item.putDown(new THREE.Vector3(spot.x, 0, spot.z), spot.yaw);
+    item.model.position.y += spot.lift;
+  }
+
   /** E at the workbench with the toolbox or the leads in your hands: back in their place on top of it. */
   putOnBench({ item, spot }) {
     item.putDown(new THREE.Vector3(spot.x, 0, spot.z), spot.yaw);
     item.model.position.y += this.g.world.layout.bench.height;
-  }
-
-  putCoolantBottleDown() {
-    this.putInFront(this.g.coolantBottle);
   }
 
   /** Holding E looking at a vehicle with the coolant bottle in your hands: tops the radiator up, then flushes a stuck thermostat free (items/coolantBottle.js). True while it pours. */
@@ -354,10 +379,6 @@ export class ToolsHost {
     return how === 'pouring' || how === 'flushing';
   }
 
-  putAntiGelBottleDown() {
-    this.putInFront(this.g.antiGelBottle);
-  }
-
   /** Holding E looking at a vehicle with the anti-gel in your hands: doses a diesel's tank (items/antiGelBottle.js). True while it pours. */
   antiGelDose(unit, dt) {
     const q = unit.quad;
@@ -368,10 +389,6 @@ export class ToolsHost {
       this.g.hud.toast(how === 'petrol' ? 'That runs on petrol: it never waxes' : how === 'empty' ? 'Nothing in the tank to treat' : 'The tank is already treated', 2.5);
     }
     return how === 'pouring';
-  }
-
-  putOilBottleDown() {
-    this.putInFront(this.g.oilBottle);
   }
 
   putToolboxDown() {

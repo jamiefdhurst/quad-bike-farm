@@ -60,6 +60,12 @@ export function benchSpot(layout) {
   return b && layout.barn ? barnFrame(layout).toWorld(b.x, b.z + 1.4) : null;
 }
 
+/** Where you stand to look at the bottle shelf (#246): 1.3 m out from the wall it stands against. */
+export function shelfSpot(layout) {
+  const s = barnLocal(layout).bottleShelf;
+  return s && layout.barn ? barnFrame(layout).toWorld(s.x, s.z + 1.3) : null;
+}
+
 /** The farmstead's places (#682): the stackyard, the orchard, the garden's gate and the cars, and the yard's dressing (#817): the barn wall's gear, Home Ground's steel gate and the stackyard's bales. */
 export function farmsteadPlaces(layout) {
   const f = layout.farmstead;
@@ -187,6 +193,8 @@ export function createHost(g, { copy = () => {} } = {}) {
     toolbox: g.toolbox,
     'oil-bottle': g.oilBottle,
     'coolant-bottle': g.coolantBottle,
+    'anti-gel': g.antiGelBottle,
+    'plug-saver': g.plugAdditive,
     'feed-bucket': g.feedBucket,
     leads: g.leads,
   };
@@ -213,6 +221,7 @@ export function createHost(g, { copy = () => {} } = {}) {
       barndoor: layout.barn && outsideDoor(layout, 8), // in the yard 8 m out of the barn's doors, to hear its swallows and bats (#1246)
       turningcircle: (([x, z]) => ({ x: x + 12, z: z + 14 }))(fromPlan(LORRY_PLAN.circle.at)), // beside the yard's turning circle, where the vehicle mover unloads (#1347)
       bench: benchSpot(layout), // stood in front of the workbench in the barn
+      bottleshelf: shelfSpot(layout), // stood in front of the bottle shelf in the barn (#246)
       bonfire: layout.bonfire,
       generator: layout.generator?.stand, // the barn generator's cord end, where a girl stands to pull it
       bell: layout.bell,

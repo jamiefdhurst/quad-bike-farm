@@ -31,9 +31,11 @@ export const HELD = {
   // The toolbox's whole handle, brackets and all, is out of shot.
   toolbox: { at: [0.36, -0.77, -0.61], rot: [0.24, 1.85, 0.28], grip: [...across(0, 0.245, 0), [-0.12, 0.27, 0], [0.12, 0.27, 0]], show: [[0.25, 0.2, 0]] },
   hoseGun: { at: [0.17, -0.28, -0.35], rot: [0.32, -0.18, 0], grip: [[0, -0.03, -0.007], [0, -0.06, 0], [0, -0.1, 0.01]], show: [[0, 0, -0.2]] },
-  oilBottle: { at: [0.34, -0.64, -0.61], rot: [0.25, 0.5, 0], grip: upright(0.13), show: [[0, 0.335, 0]] },
-  coolantBottle: { at: [0.34, -0.64, -0.61], rot: [0.25, 0.5, 0], grip: upright(0.13), show: [[0, 0.335, 0]] },
-  antiGelBottle: { at: [0.34, -0.63, -0.61], rot: [0.25, 0.5, 0], grip: upright(0.12), show: [[0, 0.305, 0]] },
+  // The bottles (bottleModels.js): gripped round the body, the cap and shoulder in view; a small one in a narrower grip, as fingers wrap it.
+  oilBottle: { at: [0.34, -0.62, -0.6], rot: [0.25, 0.5, 0], grip: upright(0.11), show: [[0, 0.265, 0]] },
+  coolantBottle: { at: [0.34, -0.62, -0.62], rot: [0.25, 0.5, 0], grip: upright(0.1), show: [[0, 0.25, 0]] },
+  antiGelBottle: { at: [0.34, -0.51, -0.53], rot: [0.25, 0.5, 0], grip: upright(0.07, 0.03), show: [[0, 0.175, 0]] },
+  plugAdditive: { at: [0.32, -0.49, -0.53], rot: [0.25, 0.5, 0], grip: upright(0.05, 0.02), show: [[0, 0.135, 0]] },
   batterySmall: { at: [0.3, -0.52, -0.55], rot: [0.4, -0.3, 0.2], ...battery('small') },
   batteryBig: { at: [0.3, -0.63, -0.63], rot: [0.4, -0.3, 0], ...battery('big') },
   boosterPack: { at: [0.3, -0.53, -0.55], rot: [0.4, -0.3, 0.3], grip: [[-0.12, 0.085, 0], [0.12, 0.085, 0]], show: [[0, 0.141, -0.06]] },

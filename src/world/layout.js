@@ -1176,7 +1176,7 @@ export function farmsteadLayout(raw) {
   const bucket = fromPlan(P.animals.bucket);
   const fences = P.fenceSeats.map((z, i) => ({ id: ['fenceNorth', 'fenceSouth', 'fenceEast', 'fenceWest'][i], kind: 'fence', x: fromPlan([412.45, z])[0], z: fromPlan([412.45, z])[1], yaw: -Math.PI / 2, seat: 1.05 }));
   const cars = Object.fromEntries(P.cars.names.map((k, i) => [k, { x: fromPlan([P.cars.xs[i], P.cars.z])[0], z: fromPlan([P.cars.xs[i], P.cars.z])[1], yaw: P.cars.yaw, where: 'by the garden' }]));
-  const moved = Object.fromEntries(['fuelTank', 'dieselBowser', 'oilBottle', 'coolantBottle', 'antiGelBottle', 'plugAdditive'].map((k) => [k, tanks(base[k])]));
+  const moved = Object.fromEntries(['fuelTank', 'dieselBowser'].map((k) => [k, tanks(base[k])]));
   // The hose is the reel on the barn's east wall (the yard's wall gear, #817), not a reel of its own on a stand by the tanks (#1199): its place is the foot
   // of the wall under the reel, 0.35 m out, facing out from the wall. `onWall` tells the hose to draw no reel of its own.
   const wallGear = yardKitLayout(P.yardKit).wall;
@@ -1837,10 +1837,6 @@ const SOURCE = {
   ],
   dieselBowser: at('yard', { x: -7, z: -12.4, yaw: Math.PI / 2 }), // red diesel for the tractor, south of the petrol tank (and the hose)
   jerryCanJitter: 0.8, // metres of extra random shift around the chosen spot
-  oilBottle: at('yard', { x: -5.3, z: -5.1, yaw: 0.3 }), // two-stroke oil, by the petrol tank
-  coolantBottle: at('yard', { x: -4.7, z: -4.7, yaw: 0.6 }), // radiator coolant, beside the oil
-  antiGelBottle: at('yard', { x: -4.15, z: -5.2, yaw: 0.9 }), // diesel anti-gel, beside the coolant
-  plugAdditive: at('yard', { x: -5.75, z: -4.8, yaw: -0.3 }), // plug-saver, a little way from the oil bottle
   hose: at('yard', { x: -7.2, z: -8.6, yaw: 0.2 }), // hose reel at the south end of the petrol tank
   spawn: {
     player: at('yard', { x: 7, z: -12, yaw: -2.68 }), // facing the quad
