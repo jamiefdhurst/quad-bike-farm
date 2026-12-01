@@ -1523,7 +1523,7 @@ export const FAQ_SECTIONS = [
         q: 'What does each piece of the shed kit mend?',
         a: `The compressor sets tyre pressures, seals a leaking bead, changes a dud valve core and evens up tyres that the cold has shrunk or that are lopsided. The parts washer cleans a carb gummed with varnish
           (more than the ordinary carb job reaches), flushes a clogged fuel tap and its gauze, washes and oils a gritty chain and scrubs caked brakes. The pit lets you patch a holed silencer, renew a weeping sump gasket
-          on a four-stroke, free a dragging brake caliper and replace a worn wheel bearing. Press <kbd>R</kbd> on the bench menu for the page of jobs. The faults themselves come on whether or not you own the piece,
+          on a four-stroke, free a dragging brake caliper and replace a worn wheel bearing. The valve core, the gasket and the bearing each take a new one from the parts rack, so keep a few in. Press <kbd>R</kbd> on the bench menu for the page of jobs. The faults themselves come on whether or not you own the piece,
           so a tyre that keeps going soft or a brake that grabs and drags is a reason to go shopping.`,
         tip: 'Tyres going soft, a gummed carb, caked brakes, a holed silencer: the shed kit mends what the toolbox can’t.',
       },
@@ -2577,7 +2577,7 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'Why does the bench say there is no spark plug (or tube, or piston) on the shelf?',
-        a: `The parts rack on the barn's back wall, past the end of the workbench, is counted. A new plug, an inner tube, a drive belt, a main jet and a piston and rings are each used up when you fit one: a plug change or the top-end rebuild at the bench, or a service with the toolbox (<kbd>V</kbd>) which wants a plug, a tube for a puncture or a belt swap with the toolbox in the yard, and a main jet when you fit a size other than the stock one (put the stock one back and the other goes back on the rack). With none left the job is greyed out and says what is missing. Look at the rack and press <kbd>E</kbd> to see what is there and order a pack with <kbd>1</kbd> to <kbd>5</kbd>.`,
+        a: `The parts rack on the barn's back wall, past the end of the workbench, is counted. A new plug, an inner tube, a drive belt, a main jet, a piston and rings, a sump gasket, a wheel bearing and a valve core are each used up when you fit one: a plug change or the top-end rebuild at the bench, the gasket, bearing and valve core jobs on the shed kit's page (<kbd>R</kbd>), or a service with the toolbox (<kbd>V</kbd>) which wants a plug, a tube for a puncture or a belt swap with the toolbox in the yard, and a main jet when you fit a size other than the stock one (put the stock one back and the other goes back on the rack). With none left the job is greyed out and says what is missing. Look at the rack and press <kbd>E</kbd> to see what is there and order a pack with <kbd>1</kbd> to <kbd>8</kbd>.`,
         tip: 'Spares are counted. Order more at the parts rack on the barn wall.',
       },
       {
