@@ -279,6 +279,9 @@ export async function buildWorldModels() {
   add('barnProp', 'tyreRack', buildTyreRackModel);
   const { buildSparesModel } = await import('../../src/workshop/sparesModel.js');
   add('barnProp', 'sparesRack', buildSparesModel);
+  const { buildKeyBoardModel, buildHungKey } = await import('../../src/workshop/keyBoardModel.js');
+  add('item', 'lyingKey', buildHungKey, (b) => b('twine', 0xc8302c, () => 0.5));
+  add('barnProp', 'keyBoard', buildKeyBoardModel, (b) => b(['Farm 300', 'Bruin', 'RB300', 'Hornet', 'Adder', 'Shepherd', 'Asp 50', 'TZ 65', 'T185', 'Clipper 12', 'Ursa 450', 'Plover', 'Hartley 35', 'Yak', 'Tor', 'Crag'], () => 0.5));
   const { buildChargerModel } = await import('../../src/workshop/chargerModel.js');
   add('barnProp', 'batteryCharger', buildChargerModel);
   const { buildJack, buildAxleStand } = await import('../../src/workshop/jackModel.js');

@@ -76,6 +76,7 @@ const NOT_MODELS = {
   'items/logSplitter.js: LogSplitter': 'logic only; the splitter is part of the tractor\'s model',
   'items/logSplitter.js: LogStack': 'logic only; the stack\'s model is StackView ("woodStack")',
   'items/lostThings.js: LostThings': 'logic only: which things turn up where',
+  'items/keys.js: Keys': 'logic only: where each vehicle\'s key is (#210)',
   'items/powerHost.js: PowerHost': 'a host that wires the generator and the charger into game.js; no model',
   'items/rackHost.js: RackHost': 'a host that wires the racks into game.js; their models are in the catalogue',
   'items/toolsHost.js: ToolsHost': 'a host that wires the tools into game.js; no model',
@@ -90,6 +91,7 @@ const NOT_MODELS = {
   'workshop/service.js: ServiceRun': 'logic only: a service under way',
   'workshop/shedView.js: ShedView': 'places the shed kit\'s models in the barn; each is built ("catalogue", "compressor", "washer", "pit") and the rest is an invisible box',
   'workshop/spares.js: Spares': 'logic only: what is in stock',
+  'workshop/keyBoard.js: KeyBoard': 'places the key board in the barn and the keys left in the grass; the board is built ("keyBoard") and so is a lying key ("lyingKey")',
   'workshop/sparesShelf.js: SparesShelf': 'places the spares rack and the tyre rack in the barn; both are built ("sparesRack", "tyreRack") and the rest is invisible boxes',
   'workshop/workshop.js: Workshop': 'a host that wires the bench, the shelf and the notebook into game.js; no model',
 };
