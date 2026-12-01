@@ -35,7 +35,7 @@ function fixers(s, kind) {
   if (TOOLBOX[kind] && Workshop.prototype.repairShown.call({ unit, isDiesel: !!s.engine.compressionIgnition }, TOOLBOX[kind])) where.push('toolbox');
   if (BENCH[kind] && jobAvailable(BENCH[kind], engine, undefined, kinds.has('chain'), kinds.has('valves'), kinds.has('clutch'))) where.push('bench');
   const shedJob = SHED[kind];
-  if (shedJob && shedJobWhyNot(shedJob, { have: () => true, atPit: true, hasCarb: kinds.has('carb'), hasTap: kinds.has('tapClog'), hasChain: kinds.has('chain'), hasSump: true }) === null) where.push('shed');
+  if (shedJob && shedJobWhyNot(shedJob, { have: () => true, atPit: true, inPit: true, hasCarb: kinds.has('carb'), hasTap: kinds.has('tapClog'), hasChain: kinds.has('chain'), hasSump: true }) === null) where.push('shed');
   return where;
 }
 

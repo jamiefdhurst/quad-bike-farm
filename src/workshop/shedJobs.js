@@ -153,13 +153,14 @@ export function shedJobPart(kind) {
 
 /**
  * Whether the vehicle can have this job, and if not why not. `have(piece)` says whether the piece is standing in the barn, `atPit` whether the vehicle is
- * in the bay the pit is under, `hasCarb`, `hasTap`, `hasChain` and `hasSump` what it is built with, `hasPart(id)` whether the rack has the part it fits.
+ * in the bay the pit is under, `inPit` whether you are down in the pit under it (the pit's jobs are done from there, #329), `hasCarb`, `hasTap`, `hasChain` and `hasSump` what it is built with, `hasPart(id)` whether the rack has the part it fits.
  */
-export function shedJobWhyNot(kind, { have, atPit = false, hasCarb = true, hasTap = true, hasChain = false, hasSump = false, hasPart = () => true }) {
+export function shedJobWhyNot(kind, { have, atPit = false, inPit = false, hasCarb = true, hasTap = true, hasChain = false, hasSump = false, hasPart = () => true }) {
   const def = SHED_JOBS[kind];
   if (!def) return 'No such job';
   if (!have(def.piece)) return def.piece === 'compressor' ? 'needs the compressor' : def.piece === 'washer' ? 'needs the parts washer' : 'needs the pit';
   if (def.piece === 'pit' && !atPit) return 'roll it into the big bay, over the pit';
+  if (def.piece === 'pit' && !inPit) return 'get down in the pit under it to do this';
   if (kind === 'degum' && !hasCarb) return 'it has no carb';
   if (kind === 'tap' && !hasTap) return 'it has no fuel tap';
   if (kind === 'chainWash' && !hasChain) return 'it has no chain';

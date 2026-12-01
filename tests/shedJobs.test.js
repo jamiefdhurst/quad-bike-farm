@@ -134,7 +134,7 @@ describe('the shed kit jobs', () => {
 });
 
 describe('who can have a shed job', () => {
-  const ctx = (o = {}) => ({ have: () => true, atPit: true, hasCarb: true, hasChain: true, hasSump: true, ...o });
+  const ctx = (o = {}) => ({ have: () => true, atPit: true, inPit: true, hasCarb: true, hasChain: true, hasSump: true, ...o });
   it('needs the piece standing in the barn', () => {
     expect(shedJobWhyNot('pressures', ctx({ have: () => false }))).toMatch(/compressor/);
     expect(shedJobWhyNot('degum', ctx({ have: () => false }))).toMatch(/washer/);
@@ -144,6 +144,14 @@ describe('who can have a shed job', () => {
   it('wants a pit job done over the pit', () => {
     for (const k of SHED_JOB_KINDS.filter((j) => SHED_JOBS[j].piece === 'pit')) expect(shedJobWhyNot(k, ctx({ atPit: false })), k).toMatch(/big bay/);
     expect(shedJobWhyNot('pressures', ctx({ atPit: false }))).toBeNull();
+  });
+  it('has the pit jobs done from down in the pit, under the vehicle, not from the bench (#329)', () => {
+    for (const k of SHED_JOB_KINDS.filter((j) => SHED_JOBS[j].piece === 'pit')) {
+      expect(shedJobWhyNot(k, ctx({ inPit: false })), k).toMatch(/get down in the pit/);
+      expect(shedJobWhyNot(k, ctx({ inPit: true })), k).toBeNull();
+    }
+    expect(shedJobWhyNot('pressures', ctx({ inPit: false }))).toBeNull();
+    expect(shedJobWhyNot('degum', ctx({ inPit: false }))).toBeNull();
   });
   it('leaves out what the vehicle has not got', () => {
     expect(shedJobWhyNot('degum', ctx({ hasCarb: false }))).toMatch(/no carb/);
@@ -185,7 +193,7 @@ describe('the shed jobs that fit a part (#327)', () => {
   });
 
   it('each is refused with none on the shelf: greyed out, and stuck at the fitting step if it ran out mid-job', () => {
-    const ctx = (hasPart) => ({ have: () => true, atPit: true, hasSump: true, hasChain: true, hasPart });
+    const ctx = (hasPart) => ({ have: () => true, atPit: true, inPit: true, hasSump: true, hasChain: true, hasPart });
     for (const [kind, part] of Object.entries(FITS)) {
       expect(shedJobWhyNot(kind, ctx(() => true)), kind).toBeNull();
       expect(shedJobWhyNot(kind, ctx((id) => id !== part)), kind).toMatch(/no .* on the shelf/);
