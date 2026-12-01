@@ -192,3 +192,86 @@ describe('the console knows the bottles and the shelf', () => {
     expect(Math.hypot(spot.x - LAYOUT.bottleShelf.x, spot.z - LAYOUT.bottleShelf.z)).toBeCloseTo(1.3, 3);
   });
 });
+
+describe('the bottles in a stand-in game (bottlesHost.js)', () => {
+  // The game's side: the prompts on the cans, the bottles and the shelf, as game.js builds them, with a stand-in game rather than game.js.
+  const standIn = async () => {
+    vi.stubGlobal('document', { createElement: () => fakeCanvas() });
+    const { BottlesHost } = await import('../src/items/bottlesHost.js');
+    const scene = new THREE.Scene();
+    const items = [];
+    const g = {
+      scene, seed: 1, camera: new THREE.Object3D(), player: { isRiding: false },
+      world: { layout: LAYOUT, heightAt: () => 0 },
+      interaction: { add: (it) => items.push(it) },
+      rackLoads: { onRack: () => false },
+      said: 0,
+      saySomethingAboutAdditive() { this.said += 1; },
+      get bottles() { return [this.oilBottle, this.coolantBottle, this.antiGelBottle, this.plugAdditive]; },
+      get handsFull() { return [...this.bottles, this.petrolCan, this.premixCan, this.dieselCan].some((i) => i.held); },
+      get can() { return [this.petrolCan, this.premixCan, this.dieselCan].find((c) => c.held) ?? this.petrolCan; },
+    };
+    for (const name of ['petrolCan', 'premixCan', 'dieselCan']) {
+      g[name] = new JerryCan({ scene, world, position: new THREE.Vector3(), name, params: { capacity: 20, startLitres: 10, startOil: name === 'premixCan' ? 0.02 : 0, fillRate: 1, pourRate: 1 } });
+    }
+    g.bottlesHost = new BottlesHost(g);
+    g.tools = new ToolsHost(g);
+    vi.unstubAllGlobals();
+    const of = (thing) => items.find((it) => it.target === thing.proxy);
+    const shelf = items.find((it) => it.priority === -1);
+    return { g, of, shelf };
+  };
+  const show = (it) => (typeof it.prompt() === 'string' ? it.prompt() : it.prompt().action ?? it.prompt().text);
+
+  it('holding the plug-saver, the pre-mix can is something to treat: hold E treats it, E never picks it up', async () => {
+    const { g, of } = await standIn();
+    const can = of(g.premixCan);
+    expect(show(can)).toMatch(/^Pick up the yellow jerry can/);
+    g.plugAdditive.pickUp(g.camera);
+    expect(can.isAvailable()).toBe(true);
+    const p = can.prompt();
+    expect(p.hold).toBe(true);
+    expect(p.action).toMatch(/^Treat the pre-mix with plug-saver/);
+    expect(p.keys).toEqual([['G', 'Put the plug-saver down']]);
+    can.interact();
+    expect(g.premixCan.held).toBe(false);
+    for (let i = 0; i < 60; i++) can.hold(0.1);
+    expect(g.premixCan.additive).toBeGreaterThan(0.99);
+    expect(g.said).toBe(1); // a girl remarks once it is half treated
+  });
+
+  it('holding the pre-mix can, the plug-saver wherever it stands treats it the same way', async () => {
+    const { g, of } = await standIn();
+    const bottle = of(g.plugAdditive);
+    expect(show(bottle)).toBe('Pick up the plug-saver');
+    g.premixCan.pickUp(g.camera);
+    expect(bottle.prompt().action).toMatch(/^Treat the pre-mix with plug-saver/);
+    expect(bottle.hold(1)).toBe(true);
+    expect(g.premixCan.additive).toBeGreaterThan(0);
+  });
+
+  it('every bottle is picked up with E empty-handed, and goes in a bed or the trailer as a held load', async () => {
+    const { g, of } = await standIn();
+    for (const b of g.bottles) {
+      expect(show(of(b))).toMatch(/^Pick up the/);
+      of(b).interact();
+      expect(b.held).toBe(true);
+      expect(g.bottles.find((x) => x.held)).toBe(b); // what heldLoad() offers a bed, the trailer and G
+      b.putDown(new THREE.Vector3(), 0);
+    }
+  });
+
+  it('the shelf says nothing with empty hands, and puts what you hold in its place, its prompt winning over the other bottles', async () => {
+    const { g, of, shelf } = await standIn();
+    expect(shelf.isAvailable()).toBe(false);
+    g.coolantBottle.pickUp(g.camera);
+    expect(shelf.isAvailable()).toBe(true);
+    expect(shelf.prompt()).toBe('Put the coolant bottle on the bottle shelf');
+    for (const b of [g.oilBottle, g.antiGelBottle, g.plugAdditive]) expect(of(b).isAvailable()).toBe(false);
+    shelf.interact();
+    expect(g.coolantBottle.held).toBe(false);
+    expect(g.coolantBottle.model.position.x).toBeCloseTo(LAYOUT.coolantBottle.x, 6);
+    g.dieselCan.pickUp(g.camera);
+    expect(shelf.prompt()).toBe('Put the dark green jerry can on the bottle shelf');
+  });
+});

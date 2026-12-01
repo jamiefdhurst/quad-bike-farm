@@ -74,7 +74,7 @@ export class BottlesHost {
     }
     g.interaction.add({
       target: g.oilBottle.proxy,
-      isAvailable: () => !g.oilBottle.held,
+      isAvailable: () => !g.bottles.some((b) => b.held), // holding a bottle, the shelf's prompt puts it in its place instead
       prompt: () => {
         if (!g.handsFull) return 'Pick up the oil bottle';
         if (!g.can.held) return { text: 'Engine oil: bring a jerry can to add some to the pre-mix' };
@@ -90,7 +90,7 @@ export class BottlesHost {
     for (const [bottle, what] of [[g.coolantBottle, 'Coolant'], [g.antiGelBottle, 'Diesel anti-gel']]) {
       g.interaction.add({
         target: bottle.proxy,
-        isAvailable: () => !bottle.held,
+        isAvailable: () => !g.bottles.some((b) => b.held),
         prompt: () => (g.handsFull ? { text: `${what}: put what you are holding down first` } : `Pick up the ${what === 'Coolant' ? 'coolant bottle' : 'diesel anti-gel'}`),
         feedback: 'pickUp',
         interact: () => {
@@ -100,7 +100,7 @@ export class BottlesHost {
     }
     g.interaction.add({
       target: g.plugAdditive.proxy,
-      isAvailable: () => !g.plugAdditive.held,
+      isAvailable: () => !g.bottles.some((b) => b.held),
       prompt: () => {
         if (g.can.held) return treatPrompt(g.can);
         if (!g.handsFull) return 'Pick up the plug-saver';

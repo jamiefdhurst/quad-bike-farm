@@ -3483,7 +3483,7 @@ export class Game {
     }
   }
 
-  /** Whichever jerry can, the toolbox, the jump leads or the oil bottle you are holding, or null. */
+  /** Whichever jerry can, the toolbox, the jump leads or bottle you are holding, or null. */
   heldLoad() {
     return [this.petrolCan, this.premixCan, this.dieselCan, this.toolbox, this.leads, ...this.bottles, this.power.heldBattery()].find((i) => i?.held) ?? null;
   }
@@ -3499,7 +3499,7 @@ export class Game {
     return [this.oilBottle, this.coolantBottle, this.antiGelBottle, this.plugAdditive];
   }
 
-  /** The UTV's bed as somewhere to stand a can, the toolbox, the leads or the oil bottle (vehicle/cargoHold.js). They tip out with the bed. */
+  /** The UTV's bed as somewhere to stand a can, the toolbox, the leads or a bottle (vehicle/cargoHold.js). They tip out with the bed. */
   addUtvCargo(b) {
     b.cargo = this.addBedCargo(b.unit.quad, { name: "Yak's bed", blocked: () => (b.bed.tip > 0.02 ? 'The bed is up' : null), yawFor: (item) => BED_CARGO_YAWS[item.model.name] ?? BED_CARGO_YAW });
     if (this.bigs.first('utv') === b) registerTuning('Yak load', b.cargo.p, CARGO_PARAM_RANGES); // the panel tunes the first; a second keeps the defaults
@@ -3791,7 +3791,7 @@ export class Game {
     return `Put the ${what} in the trailer`;
   }
 
-  /** E at the trailer with a can, the toolbox, the jump leads or the oil bottle in your hands: stand it in the tub. */
+  /** E at the trailer with a can, the toolbox, the jump leads or a bottle in your hands: stand it in the tub. */
   loadTipTrailer() {
     const item = this.heldLoad();
     if (item) this.tipTrailer.load(item);

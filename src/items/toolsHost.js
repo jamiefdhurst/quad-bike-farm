@@ -51,7 +51,7 @@ export class ToolsHost {
   /**
    * Stood looking at a four-stroke, a tap of Y works the dipstick by hand (#224): pull it, wipe it on the rag, push it home and pull it
    * again, and put it back (dipCheck.js OilCheck); what it shows is the film against the marks, never words. Holding Y beside the oil bottle
-   * (by the petrol tank) pours some in; away from it, on an overfilled sump, it lets some out at the drain plug.
+   * (wherever it stands: it starts on the bottle shelf) pours some in; away from it, on an overfilled sump, it lets some out at the drain plug.
    */
   dipstick(unit, input, dt) {
     const sump = unit.quad.sump;
@@ -81,7 +81,7 @@ export class ToolsHost {
       if (sump.tooMuch || sump.level > 1) {
         sump.drain(dt);
         this.g.hud.setStatus('Letting oil out at the drain plug');
-      } else if (this.yHeld < 0.6) this.g.hud.toast('The oil bottle is by the petrol tank: pick it up and bring it here', 2.5);
+      } else if (this.yHeld < 0.6) this.g.hud.toast('The oil bottle is on the bottle shelf in the barn: pick it up and bring it here', 2.5);
       return;
     }
     if (sump.pour(dt) > 0) {
