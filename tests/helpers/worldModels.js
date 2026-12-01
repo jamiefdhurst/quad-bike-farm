@@ -353,6 +353,7 @@ export async function buildWorldModels() {
   add('item', 'compressor', shed.buildCompressor);
   add('item', 'washer', shed.buildWasher);
   add('item', 'pit', shed.buildPit);
+  add('item', 'pitCover', shed.buildPitCover); // the pit's roll-up cover, wound over (#329)
   add('item', 'catalogue', shed.buildCatalogue);
   const parts = await import('../../src/workshop/partModels.js');
   add('item', 'heldPlug', parts.buildPlugPart, (b) => b({ part: 'plug', kind: 'rich', gap: 0.7 }));
