@@ -4,6 +4,7 @@ import { STACK_SHAPE, stackSlot } from './logSplitter.js';
 import { barkTexture, logEndTexture, woodTexture } from '../world/neighbourTextures.js';
 import { createRandom } from '../core/random.js';
 import { ROUND, LOG } from './woodLoad.js';
+import { holdInView } from './heldView.js';
 
 // The rounds, the split logs and the stack they go in (items/logSplitter.js is the logic). A round is a short length of trunk lying where the
 // piles are; carry one at a time like the brushwood, put it on the splitter's beam, and the logs it makes lie on the ground to be carried to
@@ -114,8 +115,7 @@ export class WoodPiece {
   pickUp(camera) {
     this.state = 'held';
     camera.add(this.model);
-    this.model.position.set(0.12, -0.5, -0.75);
-    this.model.rotation.set(this.kind === 'round' ? 0.1 : 0.05, 0.6, this.kind === 'round' ? 0.15 : 0);
+    holdInView(this.model, this.kind); // 'round' or 'log', its underside just out of shot (heldView.js)
   }
 
   /** Stands on the splitter's beam (a child of the tractor's model, which carries it about). */

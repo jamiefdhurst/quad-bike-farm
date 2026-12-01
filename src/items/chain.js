@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { holdInView } from './heldView.js';
 
 // The tractor's tow chain. Take it off the drawbar (X, looking at the tractor), walk the hook to a quad and hook it on (E), then drive
 // off: the chain is short, with no winch, so the tractor has to back up to the quad and pull. It's strong enough for a quad sunk past
@@ -37,7 +38,7 @@ export class Chain {
     this.tight = false;
 
     this.handHook = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.01, 6, 12, Math.PI * 1.5), new THREE.MeshStandardMaterial({ color: 0x55585b, metalness: 0.8, roughness: 0.5 }));
-    this.handHook.position.set(-0.2, -0.22, -0.4);
+    holdInView(this.handHook, 'chainHook'); // only its tip shows (heldView.js)
 
     this.points = new Float32Array(SAG_POINTS * 3);
     const geo = new THREE.BufferGeometry();

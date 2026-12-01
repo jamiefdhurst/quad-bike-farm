@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { holdInView } from './heldView.js';
 
 const LENGTH = 0.5;
 const DEPTH = 0.22;
@@ -129,7 +130,6 @@ export class Toolbox {
   pickUp(camera) {
     this.held = true;
     camera.add(this.model);
-    this.model.position.set(0.4, -0.74, -0.8);
-    this.model.rotation.set(0.04, 1.85, -0.05);
+    holdInView(this.model, 'toolbox'); // its grip just out of shot (heldView.js)
   }
 }

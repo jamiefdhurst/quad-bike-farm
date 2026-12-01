@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { isHeavy, trunkHookPoint, cableLoad, creakGap } from './winchAnchor.js';
+import { holdInView } from './heldView.js';
 
 // The green quad's front winch, working. Take the hook off it (X, beside the
 // green), walk the cable to a quad and hook it on (E), then hold X near the
@@ -48,7 +49,7 @@ export class Winch {
 
     // A hook in your left hand while you carry it.
     this.handHook = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.008, 6, 12, Math.PI * 1.5), new THREE.MeshStandardMaterial({ color: 0x9a9da0, metalness: 0.7, roughness: 0.4 }));
-    this.handHook.position.set(-0.2, -0.22, -0.4);
+    holdInView(this.handHook, 'winchHook'); // only its tip shows (heldView.js)
 
     this.anchor = null; // the tree it's hooked to, if it's on a tree: { x, y, z, r }
     this.anchors = []; // every hookable trunk on the farm, from the world

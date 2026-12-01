@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { holdInView } from './heldView.js';
 
 // A bottle of engine oil on the ground by the petrol tank. Hold E on it with a jerry can in your hands
 // to add oil to the can (see jerryCan.addOil); the same bottle tops up a four-stroke's sump (Y at the
@@ -61,8 +62,7 @@ export class OilBottle {
   pickUp(camera) {
     this.held = true;
     camera.add(this.model);
-    this.model.position.set(0.38, -0.62, -0.7);
-    this.model.rotation.set(0.1, 0.5, 0);
+    holdInView(this.model, 'oilBottle'); // its grip just out of shot (heldView.js)
   }
 
   /** Where it is in the world, held or not. */

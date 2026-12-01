@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { flushThermostat } from '../engine/coolant.js';
+import { holdInView } from './heldView.js';
 
 // A bottle of coolant on the ground by the oil. Pick it up with E, carry it to a water-cooled vehicle and hold Y beside it to top
 // the radiator up (the engine has to be off and cooled, or the cap spits). With the radiator full, keep holding Y on a cold engine
@@ -79,8 +80,7 @@ export class CoolantBottle {
   pickUp(camera) {
     this.held = true;
     camera.add(this.model);
-    this.model.position.set(0.38, -0.62, -0.7);
-    this.model.rotation.set(0.1, 0.5, 0);
+    holdInView(this.model, 'coolantBottle'); // its grip just out of shot (heldView.js)
   }
 
   /** Where it is in the world, held or not. */

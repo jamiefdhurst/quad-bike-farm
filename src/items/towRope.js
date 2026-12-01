@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { holdInView } from './heldView.js';
 
 // The tow rope on the utility quads' racks. Take it off one (X, looking at it), walk the hook to a dead quad and hook it on (E), then
 // pull it along. Unlike the tractor's chain it stretches a little and goes slack, so snatching off hard jerks the dead quad and a quad
@@ -66,7 +67,7 @@ export class TowRope {
     this.lastDist = 0;
 
     this.handHook = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.01, 6, 12, Math.PI * 1.5), new THREE.MeshStandardMaterial({ color: 0x8a7a55, roughness: 0.9 }));
-    this.handHook.position.set(-0.2, -0.22, -0.4);
+    holdInView(this.handHook, 'ropeHook'); // only its tip shows (heldView.js)
 
     this.points = new Float32Array(SAG_POINTS * 3);
     const geo = new THREE.BufferGeometry();

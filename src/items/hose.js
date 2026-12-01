@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { holdInView } from './heldView.js';
 
 // A hosepipe on a reel by the petrol tank, for washing the mud off the quads.
 // Pick up the spray gun and the hose trails back to the reel; it only reaches
@@ -170,8 +171,7 @@ export class Hose {
   pickUp(camera) {
     this.held = true;
     camera.add(this.gun);
-    this.gun.position.set(0.17, -0.19, -0.34);
-    this.gun.rotation.set(0.12, -0.18, 0);
+    holdInView(this.gun, 'hoseGun'); // its grip just out of shot, the nozzle in view (heldView.js)
     this.line.visible = true;
   }
 

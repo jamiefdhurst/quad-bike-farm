@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mixOil } from '../engine/lubrication.js';
+import { holdInView, tipped } from './heldView.js';
 
 export const DEFAULT_JERRY_CAN_PARAMS = {
   capacity: 20, // litres
@@ -197,8 +198,7 @@ export class JerryCan {
   pickUp(camera) {
     this.held = true;
     camera.add(this.model);
-    this.model.position.set(0.3, -0.62, -0.55);
-    this.model.rotation.set(0, Math.PI / 2 + 0.25, 0);
+    holdInView(this.model, 'jerryCan'); // its grip just out of shot (heldView.js)
   }
 
   /** Takes up to `wanted` litres out; returns how much came out. */
@@ -239,12 +239,13 @@ export class JerryCan {
   }
 
   update(dt) {
-    // Tip forward while pouring.
-    const target = this.held && this.pouring ? -1.0 : 0;
+    // Tip forward while pouring, about the handle (where your hand is, out of shot: heldView.js `tipped`).
+    const target = this.held && this.pouring ? 1 : 0;
     this.tilt += (target - this.tilt) * Math.min(1, 6 * dt);
     if (this.held) {
-      this.model.rotation.set(0, Math.PI / 2 + 0.25, 0);
-      this.model.rotateZ(this.tilt);
+      const { at, rot } = tipped('jerryCan', this.tilt);
+      this.model.position.set(...at);
+      this.model.rotation.set(...rot);
     }
     this.pouring = false;
   }

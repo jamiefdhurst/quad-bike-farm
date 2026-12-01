@@ -1,0 +1,57 @@
+import { describe, it, expect } from 'vitest';
+import * as THREE from 'three';
+import { HELD, VIEW, framing, posesOf, toCamera, turn, tipped, holdInView } from '../src/items/heldView.js';
+
+// #201: your hands are never drawn, so each thing you carry is framed with its grip just out of shot and its working end in view.
+
+const CARRIED = ['jerryCan', 'hoseGun', 'toolbox', 'oilBottle', 'coolantBottle', 'antiGelBottle', 'batterySmall', 'batteryBig', 'boosterPack', 'jumpLeads',
+  'feedBucket', 'round', 'log', 'brushwood', 'winchHook', 'chainHook', 'ropeHook'];
+
+describe('what you hold, framed with your hand out of shot', () => {
+  it('has a place for everything you carry in front of you, and nothing else', () => {
+    expect(Object.keys(HELD).sort()).toEqual([...CARRIED].sort());
+  });
+
+  for (const kind of CARRIED) {
+    it(`${kind}: its grip is out of shot and some of it is in, from 4:3 to 21:9`, () => {
+      const e = HELD[kind];
+      for (const aspect of [VIEW.aspects[0], 16 / 9, VIEW.aspects[1]]) {
+        for (const pose of posesOf(e, kind)) {
+          const { grip, show } = framing(e, aspect, pose);
+          expect(grip, `${kind} at ${aspect.toFixed(2)}: a grip point shows`).toBeLessThanOrEqual(-0.03);
+          expect(show, `${kind} at ${aspect.toFixed(2)}: none of it shows`).toBeGreaterThanOrEqual(0.05);
+        }
+      }
+    });
+  }
+
+  it('the jerry can tips about its handle to pour, so the handle stays where it was and some of the can still shows', () => {
+    const e = HELD.jerryCan;
+    const start = e.grip.map((p) => toCamera(e, p));
+    for (let t = 0; t <= 1.0001; t += 0.1) {
+      const pose = tipped('jerryCan', t);
+      const mid = toCamera(pose, [0, 0.465, 0]);
+      expect(Math.hypot(...mid.map((v, i) => v - start[1][i])), `t ${t.toFixed(1)}`).toBeLessThan(1e-9);
+      for (const aspect of VIEW.aspects) expect(framing(e, aspect, pose).show, `t ${t.toFixed(1)}`).toBeGreaterThanOrEqual(0.05);
+    }
+    expect(tipped('jerryCan', 1).rot[2]).toBeCloseTo(e.rot[2] + e.tip);
+  });
+
+  it('turns points the way three.js does, so the table means what the game shows', () => {
+    const o = new THREE.Object3D();
+    holdInView(o, 'toolbox');
+    o.updateMatrixWorld(true);
+    for (const p of HELD.toolbox.grip) {
+      const want = new THREE.Vector3(...p).applyMatrix4(o.matrixWorld);
+      const got = toCamera(HELD.toolbox, p);
+      expect(Math.hypot(got[0] - want.x, got[1] - want.y, got[2] - want.z)).toBeLessThan(1e-9);
+    }
+    const r = turn([1, 0, 0], [0, Math.PI / 2, 0]);
+    expect(r[2]).toBeCloseTo(-1);
+  });
+
+  it('a grip in the middle of the view fails the check, so the check can see one', () => {
+    const e = { ...HELD.toolbox, at: [0, 0, -0.8] };
+    expect(framing(e, VIEW.aspects[0]).grip).toBeGreaterThan(0);
+  });
+});
