@@ -5,7 +5,7 @@
 
 import { BATTERY_SIZES } from './batterySizes.js';
 
-/** The camera the table is checked against (game.js makes it with a 75 degree vertical field and a 0.05 m near plane). */
+/** The camera the table is checked against: game.js makes it with a 75 degree vertical field and a 0.05 m near plane, so change both together. */
 export const VIEW = { fov: 75, near: 0.05, aspects: [4 / 3, 21 / 9] };
 
 const hand = 0.045; // half a gloved hand's width: the grip points run this far either side of where the hand would close
@@ -26,8 +26,10 @@ const battery = (size) => {
  * tips forward about its grip while you use it (the jerry can pouring), so the grip, where your hand would be, never moves; checked too.
  */
 export const HELD = {
+  // The can's spout stands only 2 cm past the end of its handle, so a stub of handle beside the spout shows; the rest is out of shot.
   jerryCan: { at: [0.26, -0.74, -0.43], rot: [0, Math.PI / 2 + 0.25, 0.3], grip: across(0, 0.465, 0), show: [[0.14, 0.46, 0], [-0.13, 0.42, 0]], tip: -0.35 },
-  toolbox: { at: [0.36, -0.76, -0.63], rot: [0.04, 1.85, 0.18], grip: across(0, 0.245, 0), show: [[0.25, 0.2, 0]] },
+  // The toolbox's whole handle, brackets and all, is out of shot.
+  toolbox: { at: [0.36, -0.77, -0.61], rot: [0.24, 1.85, 0.28], grip: [...across(0, 0.245, 0), [-0.12, 0.27, 0], [0.12, 0.27, 0]], show: [[0.25, 0.2, 0]] },
   hoseGun: { at: [0.17, -0.28, -0.35], rot: [0.32, -0.18, 0], grip: [[0, -0.03, -0.007], [0, -0.06, 0], [0, -0.1, 0.01]], show: [[0, 0, -0.2]] },
   oilBottle: { at: [0.34, -0.64, -0.61], rot: [0.25, 0.5, 0], grip: upright(0.13), show: [[0, 0.335, 0]] },
   coolantBottle: { at: [0.34, -0.64, -0.61], rot: [0.25, 0.5, 0], grip: upright(0.13), show: [[0, 0.335, 0]] },
@@ -35,6 +37,7 @@ export const HELD = {
   batterySmall: { at: [0.3, -0.52, -0.55], rot: [0.4, -0.3, 0.2], ...battery('small') },
   batteryBig: { at: [0.3, -0.63, -0.63], rot: [0.4, -0.3, 0], ...battery('big') },
   boosterPack: { at: [0.3, -0.53, -0.55], rot: [0.4, -0.3, 0.3], grip: [[-0.12, 0.085, 0], [0.12, 0.085, 0]], show: [[0, 0.141, -0.06]] },
+  // Hung by its hoop the bucket is all below the view; tipped towards you its far rim shows (and the grain when there is some), not much more.
   feedBucket: { at: [0.36, -0.7, -0.67], rot: [0.65, 0.5, 0], grip: across(0, 0.41, 0), show: [[0, 0.26, -0.15]] },
   jumpLeads: { at: [0.32, -0.6, -0.63], rot: [0.35, 0.4, 0], grip: across(0, 0.032, 0.16), show: [[-0.14, 0.03, -0.25], [0.14, 0.03, -0.25]] },
   round: { at: [0.12, -0.61, -0.61], rot: [0.35, 0.6, 0.15], grip: [[-0.15, 0, 0], [0.15, 0, 0], [0, -0.15, 0]], show: [[0, 0.15, -0.15]] },

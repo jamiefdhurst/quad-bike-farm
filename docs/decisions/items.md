@@ -247,5 +247,7 @@ Jamie, walking the barn (#668): it runs out of diesel too quickly and is too lou
 - The batteries and the booster pack are carried in both hands by their ends rather than by the strap or handle, as there was no way to show any of them with a top handle out of shot short of tipping them 50 degrees.
 - The jerry can pours by tipping forward about its handle (where your hand would be), so the handle never moves into view; 0.35 rad rather than the old 1 rad, the most that still leaves its spout or back corner in view. A pour pose brought in from the side was tried first, but at 21:9 the right edge is so far out that the handle and the spout can't be split.
 - The hooks (winch, chain, tow rope) show only their tips, rising from the bottom of the view.
-- The feed bucket is carried tipped 0.65 rad towards you, so its far rim shows; hung straight, all of it is below the view.
+- The feed bucket is carried tipped 0.65 rad towards you, so its far rim shows (and the grain when there is some), and not much more: its wall is single-sided, so its inside doesn't draw. Hung straight, all of it is below the view; tipped far enough to see the floor of it, it is almost in your face.
+- The toolbox's whole handle, brackets and all, is out of shot. The jerry can's spout stands only 2 cm past the end of its handle, so a stub of handle beside the spout shows; putting all of it out of shot meant holding the can up in front of your face.
+- The test reads the camera's field of view and near plane out of game.js, so the table can't drift from the real view.
 
