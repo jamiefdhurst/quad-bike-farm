@@ -5,6 +5,8 @@ import { DEFAULT_DELIVERY_PARAMS, dealDelivery, dueText, towTrailer, bedSurface,
 import { Market, makeAd, withBought, DEFAULT_MARKET_PARAMS } from '../src/farm/classifieds.js';
 import { planDelivery, deliveryStop } from '../src/world/deliveryRoute.js';
 import { DeliveryHost } from '../src/world/deliveryHost.js';
+import { joinDelivered } from '../src/farm/deliveryJoin.js';
+import { BigFleet } from '../src/vehicle/bigFleet.js';
 import { visitPlaces, DEFAULT_TRAFFIC_PARAMS } from '../src/world/traffic.js';
 import { LAYOUT, LORRY_PLAN, fromPlan } from '../src/world/layout.js';
 import { PLANT_TRAILER } from '../src/vehicle/plantTrailerModel.js';
@@ -212,5 +214,76 @@ describe('the mover in the game (#1347)', () => {
     empty.g.market.bought = [];
     expect(empty.host.bring()).toMatch(/nothing bought today/);
     expect(g.built).toHaveLength(1);
+  });
+
+  it('gives up on one it cannot build, rather than trying again every frame', () => {
+    const { g, record } = standIn();
+    const host = new DeliveryHost(g, { places: visitPlaces(LAYOUT), params: { ...DEFAULT_TRAFFIC_PARAMS } }, { build: () => null, join: () => {} });
+    g.daylight.hour = record.due;
+    host.update(0.1, { blockers: [] });
+    expect(host.visit).toBeNull();
+    expect(g.market.onTheWay(3)).toEqual([]);
+  });
+});
+
+describe('handing a delivered vehicle to the farm (#1347)', () => {
+  beforeAll(() => vi.stubGlobal('document', { createElement: () => fakeCanvas() }));
+
+  /** A stand-in game with what joinDelivered and fitOutBig use, and a market with one bought this morning. */
+  function farm(specId) {
+    const { market, record } = bought(3, 11);
+    record.specId = specId;
+    record.unitId = specId;
+    const calls = { prompt: [], saved: 0, refreshed: 0, pods: [], chains: [] };
+    const model = new THREE.Group();
+    for (const n of ['mudguardLeft', 'mudguardRight']) model.add(Object.assign(new THREE.Group(), { name: n }));
+    const unit = { id: specId, model: specId, delivering: true, spec: { id: specId, tractor: specId === 'hartley' || undefined }, quad: { model, localToWorld: () => new THREE.Vector3() } };
+    const g = {
+      seed: 7,
+      scene: new THREE.Scene(),
+      world: { heightAt: () => 0 },
+      farm: { day: 3 },
+      market,
+      bigs: new BigFleet(),
+      girlUnits: [],
+      stockedIds: ['farm300'],
+      achievements: { fleet: ['farm300'] },
+      chainParams: {},
+      podRack: { allow: (id) => calls.pods.push(id) },
+      snowChainsHost: { addWheels: (u) => calls.chains.push(u.id) },
+      addUnitPrompt: (u) => calls.prompt.push(u.id),
+      saveFarm: () => calls.saved++,
+      refreshMarketViews: () => calls.refreshed++,
+    };
+    return { g, unit, record, calls };
+  }
+
+  it('puts a quad in the girls\' list with its prompt, and tells the market and the save it came today', () => {
+    const { g, unit, record, calls } = farm('hornet');
+    joinDelivered(g, unit, record);
+    expect(unit.delivering).toBe(false);
+    expect(g.girlUnits).toEqual([unit]);
+    expect(g.bigs.list).toEqual([]);
+    expect(calls.prompt).toEqual(['hornet']);
+    expect(g.stockedIds).toEqual(['farm300', 'hornet']);
+    expect(g.achievements.fleet).toEqual(['farm300', 'hornet']);
+    expect(record.deliveredDay).toBe(3);
+    expect(g.market.arrivals(3)).toEqual([record]);
+    expect(calls.saved).toBe(1);
+    expect(calls.refreshed).toBe(1);
+  });
+
+  it('gives a tractor a bigs entry fitted out as the load fits one: its wheel-arch seat, its chain and its place in the pod rack', () => {
+    const { g, unit, record, calls } = farm('hartley');
+    joinDelivered(g, unit, record);
+    expect(g.girlUnits).toEqual([]);
+    const b = g.bigs.of(unit);
+    expect(b.kind).toBe('tractor');
+    expect(b.mount).toBeTruthy();
+    expect(b.mount.slots[1].anchor).toBeTruthy();
+    expect(b.chain).toBeTruthy();
+    expect(calls.pods).toEqual(['hartley']);
+    expect(calls.prompt).toEqual(['hartley']);
+    expect(record.deliveredDay).toBe(3);
   });
 });

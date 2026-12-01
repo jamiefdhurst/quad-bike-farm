@@ -118,6 +118,7 @@ export class DeliveryHost {
     this.unit = this.build(record, { x: d.x, z: d.z, yaw: d.yaw, where: 'on the mover\'s trailer' });
     if (!this.unit) {
       this.visit = null;
+      delete record.due; // nothing to bring (its model has gone): it is not tried again every frame, and the next load leaves it out as before
       return false;
     }
     this.record = record;
