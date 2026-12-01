@@ -9,7 +9,7 @@ import { FAULT_KINDS } from '../vehicle/faults.js';
 import { girlKnows, historyTopics } from '../vehicle/history.js';
 import { applicableQuirks, featuresOf, girlKnowsQuirks } from '../vehicle/quirks.js';
 import { engineCondition, guessCondition } from './diagnosis.js';
-import { guessPlug } from '../workshop/benchJobs.js';
+import { guessPart, partLine } from '../workshop/heldPart.js';
 import { isThrashed } from '../engine/wearLedger.js';
 import { isThrashedRunningIn } from '../engine/runningIn.js';
 import { leftRunningSituation } from './leftRunning.js';
@@ -145,11 +145,14 @@ export class CompanionVoice {
     return this.say(situation, { urgent: true, chance });
   }
 
-  /** You've pulled the old plug: she says what she makes of it, as accurately as `diagnoseAccuracy` (Amy 0.9, Jess 0.5). */
-  onPlug(kind) {
+  /**
+   * You are holding up a part you have taken off (workshop/heldPart.js: the plug, the air filter, the piston or the chain) and she is near
+   * enough to see it: she says what she makes of it, as accurately as `diagnoseAccuracy` (Amy 0.9, Jess 0.5). Returns what she said.
+   */
+  onPart(part, kind, random = Math.random) {
     if (this.head.distanceTo(this.listener) > Math.min(15, this.params.voiceRange)) return null;
-    const guess = guessPlug(kind, this.companion.params.diagnoseAccuracy);
-    return this.say(`plug${guess[0].toUpperCase()}${guess.slice(1)}`, { urgent: true, chance: 0.85 });
+    const guess = guessPart(part, kind, this.companion.params.diagnoseAccuracy, random);
+    return this.say(partLine(part, guess), { urgent: true, chance: 0.85 });
   }
 
   /**

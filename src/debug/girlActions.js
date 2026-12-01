@@ -263,6 +263,7 @@ export function girlActions(g) {
       ['pose', '% poses for the camera'],
       ['face', '% pulls a face for the camera'],
       ['palm', '% puts a hand up: put that away'],
+      ['leanIn', '% leans in to look at something close'],
     ].map(([type, label]) => ({
       verb: type.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`),
       label,
