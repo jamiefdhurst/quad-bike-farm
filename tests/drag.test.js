@@ -196,6 +196,13 @@ describe('Jess pulling up and blipping', () => {
     expect(d.offers(sat())).toEqual([{ key: 'dragDare', girl: 'jess', pick: 'hornet', weight: P.blipWeight }]);
   });
 
+  it('needs only Jess free, whatever Amy is doing (#1200)', () => {
+    const d = make({ blipStill: 3 });
+    for (let t = 0; t < 20; t++) d.update(0.25, sat());
+    expect(d.offers(ctx({ you: idleYou, girls: [{ id: 'amy', free: false }, { id: 'jess', free: true }] }))).toHaveLength(1);
+    expect(d.offers(ctx({ you: idleYou, girls: [{ id: 'amy', free: true }, { id: 'jess', free: false }] }))).toEqual([]);
+  });
+
   it('is a ten second wait by default', () => {
     expect(P.blipStill).toBe(10);
   });
