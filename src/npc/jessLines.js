@@ -15,6 +15,7 @@ import { JESS_TOW_LINES } from './towLines.js';
 import { JESS_MIND_LINES } from './mindLines.js';
 import { JESS_KNACK_LINES } from './knackLines.js';
 import { JESS_OIL_LINES } from './oilLines.js';
+import { JESS_TANK_SLOSH_LINES } from './tankDipLines.js';
 import { JESS_MOTO_LINES } from './motoLines.js';
 import { JESS_STORM_LINES } from './stormLines.js';
 import { JESS_DIESEL_LINES } from './dieselLines.js';
@@ -479,6 +480,8 @@ export const JESS_LINES = {
   ...JESS_MIND_LINES,
   ...JESS_KNACK_LINES,
   ...JESS_OIL_LINES,
+  // Rocking a quad to listen to its tank (tankDipLines.js).
+  ...JESS_TANK_SLOSH_LINES,
   ...JESS_MOTO_LINES,
   ...JESS_STORM_LINES,
   ...JESS_DIESEL_LINES,

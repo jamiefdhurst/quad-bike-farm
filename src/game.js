@@ -3341,15 +3341,15 @@ export class Game {
           action: `Ride the ${unit.label}`,
           keys: [
             ...(quad.tractor
-              ? [['K', 'Key'], ['R', 'Start'], ['Q Z', 'Hand throttle'], ['O', 'Stop knob'], ['Y', 'Dipstick']]
+              ? [['K', 'Key'], ['R', 'Start'], ['Q Z', 'Hand throttle'], ['O', 'Stop knob'], ['Y', this.tools.stickKey(unit)]]
               : unit.spec.utv
-                ? [['K', 'Key'], ['R', 'Start'], ['T', 'Tip the bed'], ['Y', 'Dipstick']] // the reverse lever is on the dash: only from the seat
+                ? [['K', 'Key'], ['R', 'Start'], ['T', 'Tip the bed'], ['Y', this.tools.stickKey(unit)]] // the reverse lever is on the dash: only from the seat
                 : unit.spec.landRover
-                  ? [['K', 'Key'], ['R', 'Start'], ...(unit.spec.crag ? [] : [['Q Z', 'Choke'], ['[ ]', 'Hand throttle']]), ['Y', 'Dipstick'], ...(unit.spec.crag ? [] : [['P', 'Starting handle (at the front)']])]
+                  ? [['K', 'Key'], ['R', 'Start'], ...(unit.spec.crag ? [] : [['Q Z', 'Choke'], ['[ ]', 'Hand throttle']]), ['Y', this.tools.stickKey(unit)], ...(unit.spec.crag ? [] : [['P', 'Starting handle (at the front)']])]
                 : unit.spec.car
-                  ? [['K', unit.spec.engine.compressionIgnition ? 'Key (wait for the glow lamp)' : 'Key'], ['R', 'Start'], ...(hasChoke(unit.spec.engine) ? [['Q Z', 'Choke']] : []), ['Y', 'Dipstick']]
-                : [['K', 'Ignition'], ...(quad.engine.params.noStarter ? [] : [['R', 'Start']]), ...(quad.engine.params.pullStart ? [['O', quad.engine.params.kickStart ? 'Kick' : 'Pull-start']] : []), ...(quad.engine.params.manualTiming ? [['[ ]', 'Spark lever']] : []), ...(quad.barLights ? [['P', 'Lights']] : []), ...(hasChoke(quad.engine.params) ? [['Q Z', 'Choke']] : []), ...(quad.fuel.params.noTap ? [] : [['F', 'Fuel tap']]), ...(quad.sump ? [['Y', 'Dipstick']] : quad.engine.params.tickler ? [['Y', 'Tickle']] : []), ...(quad.reverseStyle === 'none' ? [['V', 'Push (no reverse)']] : [])]),
-            ['U', 'Dip the tank'],
+                  ? [['K', unit.spec.engine.compressionIgnition ? 'Key (wait for the glow lamp)' : 'Key'], ['R', 'Start'], ...(hasChoke(unit.spec.engine) ? [['Q Z', 'Choke']] : []), ['Y', this.tools.stickKey(unit)]]
+                : [['K', 'Ignition'], ...(quad.engine.params.noStarter ? [] : [['R', 'Start']]), ...(quad.engine.params.pullStart ? [['O', quad.engine.params.kickStart ? 'Kick' : 'Pull-start']] : []), ...(quad.engine.params.manualTiming ? [['[ ]', 'Spark lever']] : []), ...(quad.barLights ? [['P', 'Lights']] : []), ...(hasChoke(quad.engine.params) ? [['Q Z', 'Choke']] : []), ...(quad.fuel.params.noTap ? [] : [['F', 'Fuel tap']]), ...(quad.sump ? [['Y', this.tools.stickKey(unit)]] : quad.engine.params.tickler ? [['Y', 'Tickle']] : []), ...(quad.reverseStyle === 'none' ? [['V', 'Push (no reverse)']] : [])]),
+            ['U', this.tools.tankKey(unit)],
           ],
         };
       },
@@ -11468,8 +11468,7 @@ export class Game {
       if (focused?.unit) {
         focused.unit.quad.setRemote(input);
         focused.unit.quad.handleFrameInput(dt);
-        if (!this.coolantBottle.held && !this.antiGelBottle.held) this.tools.dipstick(focused.unit, input, dt);
-        if (input.wasPressed('KeyU')) this.tools.dipTank(focused.unit);
+        this.tools.dipKeys(focused.unit, input, dt, !this.coolantBottle.held && !this.antiGelBottle.held); // Y the dipstick, U the tank (#224)
         this.lastUnit = focused.unit;
       }
       if (focused && !focused.person && input.wasPressed('KeyE')) {
@@ -11514,7 +11513,7 @@ export class Game {
       else if (this.power.heldBattery() && input.wasPressed('KeyG')) this.power.putBatteryDown();
       if (putting && !this.handsFull) this.audioHub.useCue('putDown');
     }
-
+    this.guard.run('updateDip', () => this.tools.updateDip(dt)); // the dipstick or tank check you have going (#224): riding or a screen puts it back
     fb.lap('input and prompts', performance.now());
     this.accumulator += dt;
     while (this.accumulator >= FIXED_DT) {
@@ -11539,7 +11538,7 @@ export class Game {
     this.guard.run('updateCoolantLeak', () => this.updateCoolantLeak(dt));
     this.guard.run('updateQuirks', () => this.updateQuirks(dt, ridden));
     this.guard.run('updateStickyStarter', () => this.updateStickyStarter(dt));
-    this.guard.run('updateOilChecks', () => this.tools.updateOilChecks());
+    this.guard.run('updateOilChecks', () => this.tools.updateOilChecks(dt));
     this.guard.run('updateHandbrake', () => this.updateHandbrake(dt));
     this.guard.run('updateFourWd', () => this.updateFourWd(dt));
     this.guard.run('updateGirlControls', () => this.girlControls.update(dt));

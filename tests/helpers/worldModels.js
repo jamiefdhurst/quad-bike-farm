@@ -357,6 +357,11 @@ export async function buildWorldModels() {
   add('item', 'heldFilter', parts.buildFilterPart, (b) => b({ part: 'filter', kind: 'caked', clog: 0.8 }));
   add('item', 'heldPiston', parts.buildPistonPart, (b) => b({ part: 'piston', kind: 'seized' }));
   add('item', 'heldChain', parts.buildChainPart, (b) => b({ part: 'chain', kind: 'slack', dry: true }));
+  const dips = await import('../../src/items/dipModels.js');
+  add('item', 'heldDipstick', dips.buildDipstick, (b) => b());
+  add('item', 'heldRag', dips.buildDipRag, (b) => b());
+  add('item', 'tankNeck', dips.buildTankNeck, (b) => b({ diesel: true }));
+  add('item', 'heldTankStick', dips.buildTankStick, (b) => b());
   await addItemClasses(add, c, heightAt);
 
   return { models: out, ran };

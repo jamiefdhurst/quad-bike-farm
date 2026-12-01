@@ -746,6 +746,16 @@ export function girlActions(g) {
       },
     },
     {
+      verb: 'rock',
+      label: 'Jess rocks the picked quad',
+      girls: ['jess'],
+      vehicle: true,
+      run: (id, unit) => {
+        if (!g.tools.jessRocks(girl(id), unit, true)) return toast('Only a quad: she can\'t rock that');
+        toast('Jess rocks it and listens');
+      },
+    },
+    {
       verb: 'crooked',
       label: 'Jess parks one crooked',
       girls: ['jess'],

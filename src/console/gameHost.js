@@ -421,6 +421,7 @@ export function createHost(g, { copy = () => {} } = {}) {
     keysHang: () => g.keyBoard.debugHangAll(),
     keyPut: (id, at) => g.keyBoard.debugPut(id, at),
     partHold: (part, kind) => g.bench.debugHoldPart(part, kind),
+    dip: (id, what) => g.tools.debugDip(id && unitOf(id), what),
     moverNow: () => `bringing: ${g.trafficHost.mover.status}; collecting: ${g.trafficHost.collector.status}`,
     moverBring: () => g.trafficHost.mover.bring(),
     moverCollect: () => g.trafficHost.collector.collectNow(),

@@ -458,6 +458,22 @@ export function buildCommands(host) {
       },
     },
     {
+      name: 'dip',
+      group: 'World',
+      usage: 'dip <vehicle> <oil|look|tank> | dip down',
+      help: 'check the oil and the fuel by eye as Y and U do (#224), held up until put back: dip farm300 oil pulls its dipstick and holds it up read, dip farm300 look takes the tank\'s cap off to look in, dip farm300 tank holds up the stick out of it, dip down puts it back',
+      examples: ['dip farm300 oil', 'dip farm300 look', 'dip farm300 tank', 'dip down'],
+      complete: (ctx, tokens) => (tokens.length === 0 ? [...vehicleIds(), 'down'] : tokens.length === 1 && tokens[0] !== 'down' ? ['oil', 'look', 'tank'] : []),
+      run: ([id, what]) => {
+        if (!id) throw new Error('dip which vehicle? dip <vehicle> oil|look|tank, or dip down');
+        if (id.toLowerCase() === 'down') return host.dip(null, 'down');
+        const v = needVehicle(id);
+        const w = String(what ?? '').toLowerCase();
+        if (!['oil', 'look', 'tank'].includes(w)) throw new Error(`dip it how? dip ${v} oil|look|tank`);
+        return host.dip(v, w);
+      },
+    },
+    {
       name: 'mover',
       aliases: ['delivery'],
       group: 'World',

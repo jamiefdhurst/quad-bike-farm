@@ -62,6 +62,7 @@ function makeWorld() {
     keysHang: () => ((state.keyAt = null), 'every key on its hook'),
     keyPut: (id, at) => ((state.keyAt = at), `${id}: ${at}`),
     partHold: (part, kind) => ((state.part = [part, kind]), `holding the ${part}`),
+    dip: (id, what) => ((state.dip = [id, what]), `dipped ${what}`),
     moverNow: () => (state.moverOut ? 'coming: the red Bruin' : 'due at 14.25: the red Bruin'),
     moverBring: () => ((state.moverOut = true), 'the mover is coming up the lane with the red Bruin'),
     moverCollect: () => ((state.collecting = true), 'the mover is coming up the lane for the Hornet'),
@@ -519,6 +520,20 @@ describe('scenes', () => {
         expect(real.some((c) => c.name === head || c.aliases?.includes(head)) || head.includes('.'), `${sc.id}: ${line}`).toBe(true);
       }
     }
+  });
+});
+
+describe('checking the oil and the tank by eye (#224)', () => {
+  it('holds up the vehicle\'s dipstick or tank stick, or looks in, and puts it back', () => {
+    const { shell, state } = makeWorld();
+    expect(text(shell.run('dip farm300 oil'))).toBe('dipped oil');
+    expect(state.dip).toEqual(['farm300', 'oil']);
+    shell.run('dip FARM300 tank');
+    expect(state.dip).toEqual(['farm300', 'tank']);
+    shell.run('dip down');
+    expect(state.dip).toEqual([null, 'down']);
+    expect(text(shell.run('dip farm300 sniff'))).toMatch(/oil\|look\|tank/);
+    expect(text(shell.run('dip nothing oil'))).toMatch(/no vehicle/);
   });
 });
 

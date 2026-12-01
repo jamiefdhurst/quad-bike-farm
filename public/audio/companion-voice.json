@@ -5681,454 +5681,459 @@
    "start": 57.87,
    "dur": 1.24
   },
-  "That's far too much oil. It is smoking like a bonfire.": {
+  "Wiped it, dipped it again, and it is between the marks.": {
    "file": 32,
    "start": 59.19,
+   "dur": 3.27
+  },
+  "That's far too much oil. It is smoking like a bonfire.": {
+   "file": 33,
+   "start": 0.1,
    "dur": 3.23
   },
   "Too much oil. The plug will be filthy.": {
    "file": 33,
-   "start": 0.1,
+   "start": 3.41,
    "dur": 2.08
   },
   "Cough. That is a lot of smoke.": {
    "file": 33,
-   "start": 2.26,
+   "start": 5.57,
    "dur": 2.23
   },
   "I dipped the tank. The gauge says plenty and there is hardly any in there. Fill it before we go.": {
    "file": 33,
-   "start": 4.57,
+   "start": 7.88,
    "dur": 5.06
   },
   "That gauge is no use. The stick is nearly dry.": {
    "file": 33,
-   "start": 9.71,
+   "start": 13.02,
    "dur": 2.74
   },
   "Do not believe the gauge. I dipped it and it is almost empty.": {
    "file": 33,
-   "start": 12.53,
+   "start": 15.84,
    "dur": 3.17
   },
   "I dipped the tank. The gauge is wrong again, but there is enough for now.": {
    "file": 33,
-   "start": 15.78,
+   "start": 19.09,
    "dur": 3.41
   },
   "Gauge says one thing, the stick says another. There is enough, though.": {
    "file": 33,
-   "start": 19.27,
+   "start": 22.58,
    "dur": 4.09
   },
   "I checked it with the stick. Never mind the gauge.": {
    "file": 33,
-   "start": 23.44,
+   "start": 26.75,
    "dur": 2.43
   },
   "I dipped the tank. The gauge is about right this time.": {
    "file": 33,
-   "start": 25.95,
+   "start": 29.26,
    "dur": 2.88
   },
   "The stick agrees with the gauge. Fair enough.": {
    "file": 33,
-   "start": 28.91,
+   "start": 32.22,
    "dur": 2.31
   },
   "This tyre is going down. There is a slow puncture in it.": {
    "file": 33,
-   "start": 31.3,
+   "start": 34.61,
    "dur": 3.19
   },
   "Hold on, that tyre is soft. I think it has a thorn in it.": {
    "file": 33,
-   "start": 34.57,
+   "start": 37.88,
    "dur": 3.2
   },
   "There is a slow puncture here. I found it before it found me.": {
    "file": 33,
-   "start": 37.85,
+   "start": 41.16,
    "dur": 3.08
   },
   "One of the tyres is a bit soft. It wants pumping up.": {
    "file": 33,
-   "start": 41.01,
+   "start": 44.32,
    "dur": 2.85
   },
   "The pressures are off on this one. I can feel it.": {
    "file": 33,
-   "start": 43.94,
+   "start": 47.25,
    "dur": 2.43
   },
   "That tyre is squashy. Someone has let it down.": {
    "file": 33,
-   "start": 46.45,
+   "start": 49.76,
    "dur": 2.7
   },
   "The belt looks glazed on this one. It will slip.": {
    "file": 33,
-   "start": 49.23,
+   "start": 52.54,
    "dur": 2.6
   },
   "I can smell the belt from here. It is not right.": {
    "file": 33,
-   "start": 51.91,
+   "start": 55.22,
    "dur": 2.79
   },
   "The throttle is sticking when I flick it. The cable needs looking at.": {
    "file": 33,
-   "start": 54.78,
+   "start": 58.09,
    "dur": 3.7
   },
   "That throttle does not spring back properly.": {
-   "file": 33,
-   "start": 58.56,
+   "file": 34,
+   "start": 0.1,
    "dur": 2.02
   },
   "There is a smell of petrol round the carb. It is going to run badly.": {
    "file": 34,
-   "start": 0.1,
+   "start": 2.2,
    "dur": 3.18
   },
   "The carb looks dirty. It will not idle properly.": {
    "file": 34,
-   "start": 3.36,
+   "start": 5.46,
    "dur": 2.54
   },
   "Not on that. It's got a slow puncture.": {
    "file": 34,
-   "start": 5.98,
+   "start": 8.08,
    "dur": 2.35
   },
   "I'm not riding this until that tyre is fixed.": {
    "file": 34,
-   "start": 8.41,
+   "start": 10.51,
    "dur": 2.21
   },
   "Not on that, it's got a soft tyre.": {
    "file": 34,
-   "start": 10.7,
+   "start": 12.8,
    "dur": 2.02
   },
   "That tyre wants pumping up first. I'm not riding it like that.": {
    "file": 34,
-   "start": 12.8,
+   "start": 14.9,
    "dur": 3.2
   },
   "Not on that. The belt is slipping and I'm not getting stuck halfway.": {
    "file": 34,
-   "start": 16.08,
+   "start": 18.18,
    "dur": 3.6
   },
   "I'm not riding it with that belt.": {
    "file": 34,
-   "start": 19.76,
+   "start": 21.86,
    "dur": 1.51
   },
   "Not on that. The throttle sticks and I'm not having that.": {
    "file": 34,
-   "start": 21.35,
+   "start": 23.45,
    "dur": 3.45
   },
   "Not until someone has done that cable.": {
    "file": 34,
-   "start": 24.88,
+   "start": 26.98,
    "dur": 1.89
   },
   "Not on that. It will cut out on me with that carb.": {
    "file": 34,
-   "start": 26.85,
+   "start": 28.95,
    "dur": 2.92
   },
   "It's running on a dirty carb. I'll wait until it's done.": {
    "file": 34,
-   "start": 29.85,
+   "start": 31.95,
    "dur": 2.7
   },
   "No. I'm not getting on that. It's got two wheels and no sense.": {
    "file": 34,
-   "start": 32.63,
+   "start": 34.73,
    "dur": 3.92
   },
   "Absolutely not. It's a toy and it will have me in a hedge.": {
    "file": 34,
-   "start": 36.63,
+   "start": 38.73,
    "dur": 3.75
   },
   "I'm not riding that. You can have a go, if you like.": {
    "file": 34,
-   "start": 40.46,
+   "start": 42.56,
    "dur": 2.59
   },
   "Right. Slowly. It's very small.": {
    "file": 34,
-   "start": 43.13,
+   "start": 45.23,
    "dur": 2.32
   },
   "I'll be careful on this.": {
    "file": 34,
-   "start": 45.53,
+   "start": 47.63,
    "dur": 1.06
   },
   "I know what it does now. Let's try again.": {
    "file": 34,
-   "start": 46.67,
+   "start": 48.77,
    "dur": 2.54
   },
   "Better. One more go.": {
    "file": 34,
-   "start": 49.29,
+   "start": 51.39,
    "dur": 1.78
   },
   "It is wobbling. Steady.": {
    "file": 34,
-   "start": 51.15,
+   "start": 53.25,
    "dur": 1.76
   },
   "Oh, that is twitchy.": {
    "file": 34,
-   "start": 52.99,
+   "start": 55.09,
    "dur": 1.52
   },
   "Ow. I did say.": {
    "file": 34,
-   "start": 54.59,
+   "start": 56.69,
    "dur": 1.59
   },
   "Well. That is the grass, then. I am fine.": {
    "file": 34,
-   "start": 56.26,
+   "start": 58.36,
    "dur": 2.99
   },
   "Are you all right? I did say it would do that.": {
-   "file": 34,
-   "start": 59.33,
+   "file": 35,
+   "start": 0.1,
    "dur": 2.67
   },
   "Jess! Don't move. Are you hurt?": {
    "file": 35,
-   "start": 0.1,
+   "start": 2.85,
    "dur": 2.46
   },
   "That's what happens on two wheels. Are you in one piece?": {
    "file": 35,
-   "start": 2.64,
+   "start": 5.39,
    "dur": 3.01
   },
   "That is a proper storm coming. We should be indoors.": {
    "file": 35,
-   "start": 5.73,
+   "start": 8.48,
    "dur": 3.1
   },
   "It's going to thunder. I don't like the look of that sky at all.": {
    "file": 35,
-   "start": 8.91,
+   "start": 11.66,
    "dur": 3.02
   },
   "That was close!": {
    "file": 35,
-   "start": 12.01,
+   "start": 14.76,
    "dur": 1.06
   },
   "Oh! That was right on top of us.": {
    "file": 35,
-   "start": 13.15,
+   "start": 15.9,
    "dur": 2.54
   },
   "I felt that one in my chest.": {
    "file": 35,
-   "start": 15.77,
+   "start": 18.52,
    "dur": 1.52
   },
   "That is far too close for my liking.": {
    "file": 35,
-   "start": 17.37,
+   "start": 20.12,
    "dur": 1.89
   },
   "There is more of it coming.": {
    "file": 35,
-   "start": 19.34,
+   "start": 22.09,
    "dur": 1.1
   },
   "That was over the hills. It is moving this way.": {
    "file": 35,
-   "start": 20.52,
+   "start": 23.27,
    "dur": 2.5
   },
   "Listen to that rumble.": {
    "file": 35,
-   "start": 23.1,
+   "start": 25.85,
    "dur": 1.82
   },
   "I'm not riding in this. You'll get us struck by lightning.": {
    "file": 35,
-   "start": 25.0,
+   "start": 27.75,
    "dur": 3.05
   },
   "Absolutely not. Nobody is going out in a thunderstorm.": {
    "file": 35,
-   "start": 28.13,
+   "start": 30.88,
    "dur": 3.69
   },
   "No. We wait until it has passed. In the barn.": {
    "file": 35,
-   "start": 31.9,
+   "start": 34.65,
    "dur": 3.64
   },
   "I'm not sitting on a metal quad in a thunderstorm. I'm getting off.": {
    "file": 35,
-   "start": 35.62,
+   "start": 38.37,
    "dur": 3.28
   },
   "No. Off. I'm going to the barn until this has passed.": {
    "file": 35,
-   "start": 38.98,
+   "start": 41.73,
    "dur": 3.23
   },
   "That's the red diesel! It's for the tractor, not the quads.": {
    "file": 35,
-   "start": 42.29,
+   "start": 45.04,
    "dur": 3.13
   },
   "Stop! That is diesel. It will ruin the engine.": {
    "file": 35,
-   "start": 45.5,
+   "start": 48.25,
    "dur": 3.01
   },
   "Wrong can. That one is red diesel.": {
    "file": 35,
-   "start": 48.59,
+   "start": 51.34,
    "dur": 2.31
   },
   "That is running terribly. I think it has diesel in it.": {
    "file": 35,
-   "start": 50.98,
+   "start": 53.73,
    "dur": 2.95
   },
   "It is smoking grey and coughing. That is diesel, that is.": {
    "file": 35,
-   "start": 54.01,
+   "start": 56.76,
    "dur": 3.4
   },
   "Listen to it. Somebody has put the red stuff in.": {
-   "file": 35,
-   "start": 57.49,
+   "file": 36,
+   "start": 0.1,
    "dur": 2.65
   },
   "It has died on the diesel. It will need draining at the toolbox.": {
    "file": 36,
-   "start": 0.1,
+   "start": 2.83,
    "dur": 3.24
   },
   "That's it, it's gone. Diesel does that. Drain the tank and the carb.": {
    "file": 36,
-   "start": 3.42,
+   "start": 6.15,
    "dur": 3.74
   },
   "It has choked on the diesel. Nothing will start it now.": {
    "file": 36,
-   "start": 7.24,
+   "start": 9.97,
    "dur": 2.82
   },
   "It won't fire. It's full of diesel, it'll never start like that.": {
    "file": 36,
-   "start": 10.14,
+   "start": 12.87,
    "dur": 4.01
   },
   "Stop cranking it. It needs draining, not more cranking.": {
    "file": 36,
-   "start": 14.23,
+   "start": 16.96,
    "dur": 3.11
   },
   "It is soaked in diesel. Take it to the toolbox.": {
    "file": 36,
-   "start": 17.42,
+   "start": 20.15,
    "dur": 2.73
   },
   "Jess! That is the diesel can!": {
    "file": 36,
-   "start": 20.23,
+   "start": 22.96,
    "dur": 1.91
   },
   "Jess, no! That is red diesel, put it down!": {
    "file": 36,
-   "start": 22.22,
+   "start": 24.95,
    "dur": 2.96
   },
   "Jess, that goes in the tractor, not a quad!": {
    "file": 36,
-   "start": 25.26,
+   "start": 27.99,
    "dur": 2.59
   },
   "I will start the generator. We cannot work in the dark.": {
    "file": 36,
-   "start": 27.93,
+   "start": 30.66,
    "dur": 2.88
   },
   "Hang on, I will see to the generator.": {
    "file": 36,
-   "start": 30.89,
+   "start": 33.62,
    "dur": 1.98
   },
   "The generator wants starting. I will do it.": {
    "file": 36,
-   "start": 32.95,
+   "start": 35.68,
    "dur": 2.64
   },
   "Come on, you silly thing.": {
    "file": 36,
-   "start": 35.67,
+   "start": 38.4,
    "dur": 1.42
   },
   "It is not catching. One more go.": {
    "file": 36,
-   "start": 37.17,
+   "start": 39.9,
    "dur": 2.05
   },
   "Come on. Start.": {
    "file": 36,
-   "start": 39.3,
+   "start": 42.03,
    "dur": 0.98
   },
   "There. Lights and charger.": {
    "file": 36,
-   "start": 40.36,
+   "start": 43.09,
    "dur": 1.64
   },
   "That is it going. Now we can see.": {
    "file": 36,
-   "start": 42.08,
+   "start": 44.81,
    "dur": 2.94
   },
   "Good. It has caught.": {
    "file": 36,
-   "start": 45.1,
+   "start": 47.83,
    "dur": 1.25
   },
   "That is the generator out of diesel. It wants filling.": {
    "file": 36,
-   "start": 46.43,
+   "start": 49.16,
    "dur": 2.8
   },
   "The lights have gone. It has run dry.": {
    "file": 36,
-   "start": 49.31,
+   "start": 52.04,
    "dur": 2.22
   },
   "It will need more diesel before it starts again.": {
    "file": 36,
-   "start": 51.61,
+   "start": 54.34,
    "dur": 2.07
   },
   "That is the field cut. Go round again with the baler, please.": {
    "file": 36,
-   "start": 53.76,
+   "start": 56.49,
    "dur": 3.34
   },
   "Nicely mown. Now it wants baling before it rains.": {
    "file": 36,
-   "start": 57.18,
+   "start": 59.91,
    "dur": 3.27
   },
   "All down. The weather will not stay kind, so bale it today.": {

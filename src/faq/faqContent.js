@@ -773,21 +773,24 @@ export const FAQ_SECTIONS = [
       {
         q: 'How do I check the engine oil?',
         a: `On a four-stroke (the Farm 300, Bruin, RB300 and loan quad, the tractor, the Yak and both Moorlands), stand at it and press <kbd>Y</kbd> to pull the
-          dipstick. To top up, park near the oil bottle by the petrol tank and hold <kbd>Y</kbd>, or carry the bottle over. One of them burns oil each game
+          dipstick. The first pull is smeared all over from the splash, so press <kbd>Y</kbd> to wipe it on the rag, again to push it home and pull it
+          out again, and look at the oil on it against the two marks: between them is right, under the bottom one wants some. Its colour says how old the
+          oil is, honey when fresh and black when it is overdue a service. <kbd>Y</kbd> once more puts it back. To top up, park near the oil bottle by the petrol tank and hold <kbd>Y</kbd>, or carry the bottle over. One of them burns oil each game
           and puffs smoke on the overrun. Run one low and the tappets tick, then it knocks, and dry it seizes.`,
         tip: 'Tappets ticking? Check the oil with Y. One four-stroke burns oil every game.',
       },
       {
         q: 'How do I tell what is really in the tank?',
-        a: `Stand at the quad and press <kbd>U</kbd> to dip the tank. A toast says how full it is in words (about a quarter, about half, down in the reserve) and,
-          on a quad with a fuel gauge, whether the gauge agrees. The stick is never out by more than a few hundred millilitres. A gauge that sticks or reads
-          high can say half with a splash left, so dip it when a quad's gauge looks too good. Amy dips the tank of a quad whose gauge she knows is wrong
-          before she rides it, and writes the gauge in her logbook; Jess never does.`,
+        a: `Stand at the quad and press <kbd>U</kbd> to take the filler cap off and look in at the fuel slopping about, with a torch once it is dark. Press
+          <kbd>U</kbd> again to dip a stick in and hold it up: it is wet as far up as the fuel comes, so wet halfway is half a tank. <kbd>U</kbd> once more
+          puts the cap back. Nothing tells you in words; you read the stick. A gauge that sticks or reads high can say half with a splash left, so dip it
+          when a quad's gauge looks too good. Amy dips the tank of a quad whose gauge she knows is wrong before she rides it, and writes the gauge in her
+          logbook. Jess rocks the quad on its wheels and listens to it slosh, which tells her plenty from next to nothing and not much else.`,
         tip: 'Gauge looks too good? Press U at the quad to dip the tank and see what is really in it.',
       },
       {
         q: 'I put too much oil in. What happens?',
-        a: `Keep holding <kbd>Y</kbd> by the bottle past the top mark and the pour carries on, so you can overfill it. Over the mark the dipstick says so, the
+        a: `Keep holding <kbd>Y</kbd> by the bottle past the top mark and the pour carries on, so you can overfill it. Over the mark the dipstick shows it, the
           exhaust smokes blue even on a light throttle, and the longer you work it the more oil gets blown into the air box, which leaves it sluggish and
           rich. Park away from the bottle and hold <kbd>Y</kbd> to let the extra out at the drain plug until it is back at the line; the air box dries out
           over a few minutes after that. A job at the bench does the same. Amy drains an overfilled one before she rides it.`,
