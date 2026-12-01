@@ -65,6 +65,14 @@ export const RIDE_MS = 1500;
 export async function doGirlActions({ wait, leftOut, vehicle }) {
   const g = game;
   const sleep = (ms) => smokeWait(ms / 1000); // game time (#770)
+  // Why you are still on a vehicle, for the failure: which, where, how fast and whether there was a spot to step off to (game.js tryDismount).
+  const stuckWhy = () => {
+    const u = g.boardUnit;
+    const q = u?.quad;
+    if (!q) return 'on nothing';
+    const at = q.position;
+    return `${u.id} at x ${at.x.toFixed(1)}, y ${at.y.toFixed(2)}, z ${at.z.toFixed(1)}, ground ${g.world.heightAt(at.x, at.z).toFixed(2)}, ${q.forwardSpeed.toFixed(2)} m/s, ${g.riddenUnit ? (g.findDismountSpot(q) ? 'a spot to step off to' : 'no spot to step off to') : 'on the back'}`;
+  };
   const problems = [];
   let ran = 0;
   const unit = g.units.find((u) => u.id === vehicle) ?? g.units[0];
@@ -94,6 +102,14 @@ export async function doGirlActions({ wait, leftOut, vehicle }) {
 export async function doVehicleVerbs({ wait, leftOut }) {
   const g = game;
   const sleep = (ms) => smokeWait(ms / 1000); // game time (#770)
+  // Why you are still on a vehicle, for the failure: which, where, how fast and whether there was a spot to step off to (game.js tryDismount).
+  const stuckWhy = () => {
+    const u = g.boardUnit;
+    const q = u?.quad;
+    if (!q) return 'on nothing';
+    const at = q.position;
+    return `${u.id} at x ${at.x.toFixed(1)}, y ${at.y.toFixed(2)}, z ${at.z.toFixed(1)}, ground ${g.world.heightAt(at.x, at.z).toFixed(2)}, ${q.forwardSpeed.toFixed(2)} m/s, ${g.riddenUnit ? (g.findDismountSpot(q) ? 'a spot to step off to' : 'no spot to step off to') : 'on the back'}`;
+  };
   const problems = [];
   let ran = 0;
   const verbs = g.console.host.vehicleVerbs.map((v) => v.name).filter((v) => !leftOut.includes(v));
@@ -118,6 +134,14 @@ export async function doVehicleVerbs({ wait, leftOut }) {
 export async function pressPrompts({ wait, leftOut }) {
   const g = game;
   const sleep = (ms) => smokeWait(ms / 1000); // game time (#770)
+  // Why you are still on a vehicle, for the failure: which, where, how fast and whether there was a spot to step off to (game.js tryDismount).
+  const stuckWhy = () => {
+    const u = g.boardUnit;
+    const q = u?.quad;
+    if (!q) return 'on nothing';
+    const at = q.position;
+    return `${u.id} at x ${at.x.toFixed(1)}, y ${at.y.toFixed(2)}, z ${at.z.toFixed(1)}, ground ${g.world.heightAt(at.x, at.z).toFixed(2)}, ${q.forwardSpeed.toFixed(2)} m/s, ${g.riddenUnit ? (g.findDismountSpot(q) ? 'a spot to step off to' : 'no spot to step off to') : 'on the back'}`;
+  };
   const problems = [];
   let ran = 0;
   // Off whatever you are on, driving it or on the back of a girl's (she may need a moment to stop).
@@ -180,6 +204,14 @@ export async function pressPrompts({ wait, leftOut }) {
 export async function collectEach({ wait }) {
   const g = game;
   const host = g.trafficHost.collector;
+  // Why you are still on a vehicle, for the failure: which, where, how fast and whether there was a spot to step off to (game.js tryDismount).
+  const stuckWhy = () => {
+    const u = g.boardUnit;
+    const q = u?.quad;
+    if (!q) return 'on nothing';
+    const at = q.position;
+    return `${u.id} at x ${at.x.toFixed(1)}, y ${at.y.toFixed(2)}, z ${at.z.toFixed(1)}, ground ${g.world.heightAt(at.x, at.z).toFixed(2)}, ${q.forwardSpeed.toFixed(2)} m/s, ${g.riddenUnit ? (g.findDismountSpot(q) ? 'a spot to step off to' : 'no spot to step off to') : 'on the back'}`;
+  };
   const problems = [];
   let ran = 0;
   const unit = g.units.find((u) => u.model === 'hornet' && !u.delivering) ?? g.sellable().find((x) => !x.why)?.unit;
@@ -215,6 +247,14 @@ export async function collectEach({ wait }) {
 export async function deliverEach({ wait }) {
   const g = game;
   const host = g.trafficHost.mover;
+  // Why you are still on a vehicle, for the failure: which, where, how fast and whether there was a spot to step off to (game.js tryDismount).
+  const stuckWhy = () => {
+    const u = g.boardUnit;
+    const q = u?.quad;
+    if (!q) return 'on nothing';
+    const at = q.position;
+    return `${u.id} at x ${at.x.toFixed(1)}, y ${at.y.toFixed(2)}, z ${at.z.toFixed(1)}, ground ${g.world.heightAt(at.x, at.z).toFixed(2)}, ${q.forwardSpeed.toFixed(2)} m/s, ${g.riddenUnit ? (g.findDismountSpot(q) ? 'a spot to step off to' : 'no spot to step off to') : 'on the back'}`;
+  };
   const problems = [];
   let ran = 0;
   const models = ['hornet', 'hartley'].filter((m) => g.specsById[m]);
@@ -274,6 +314,14 @@ export async function rideEach({ ms }) {
       if (g.boardUnit) await sleep(250);
     }
   };
+  // Why you are still on a vehicle, for the failure: which, where, how fast and whether there was a spot to step off to (game.js tryDismount).
+  const stuckWhy = () => {
+    const u = g.boardUnit;
+    const q = u?.quad;
+    if (!q) return 'on nothing';
+    const at = q.position;
+    return `${u.id} at x ${at.x.toFixed(1)}, y ${at.y.toFixed(2)}, z ${at.z.toFixed(1)}, ground ${g.world.heightAt(at.x, at.z).toFixed(2)}, ${q.forwardSpeed.toFixed(2)} m/s, ${g.riddenUnit ? (g.findDismountSpot(q) ? 'a spot to step off to' : 'no spot to step off to') : 'on the back'}`;
+  };
   const problems = [];
   let ran = 0;
   for (const c of g.companions) g.settleGirl(c); // so none is driving off with you on the back
@@ -284,7 +332,7 @@ export async function rideEach({ ms }) {
       if (u.quad.rider || u.quad.driver || g.companions.some((c) => c.quad === u.quad && c.fsm.is('driving', 'seated'))) continue; // someone has it
       g.player.moveTo({ x: at.x + 2, y: g.world.groundHeightAt(at.x + 2, at.z) + 0.5, z: at.z });
       g.mount(u);
-      if (g.riddenUnit !== u) throw new Error('could not get on');
+      if (g.riddenUnit !== u) throw new Error(g.boardUnit ? `could not get on: still on ${stuckWhy()}` : 'could not get on');
       g.console.host.vehicleVerb(u.id, 'start');
       g.input.down.add('KeyW');
       await sleep(ms);
@@ -298,7 +346,7 @@ export async function rideEach({ ms }) {
     }
   }
   await getOff();
-  if (g.boardUnit) problems.push('could not get off the last vehicle');
+  if (g.boardUnit) problems.push(`could not get off the last vehicle (${stuckWhy()})`);
   return { ran, listed: g.units.length, problems };
 }
 
@@ -306,6 +354,14 @@ export async function rideEach({ ms }) {
 export async function runEveryScene({ wait }) {
   const g = game;
   const sleep = (ms) => smokeWait(ms / 1000); // game time (#770)
+  // Why you are still on a vehicle, for the failure: which, where, how fast and whether there was a spot to step off to (game.js tryDismount).
+  const stuckWhy = () => {
+    const u = g.boardUnit;
+    const q = u?.quad;
+    if (!q) return 'on nothing';
+    const at = q.position;
+    return `${u.id} at x ${at.x.toFixed(1)}, y ${at.y.toFixed(2)}, z ${at.z.toFixed(1)}, ground ${g.world.heightAt(at.x, at.z).toFixed(2)}, ${q.forwardSpeed.toFixed(2)} m/s, ${g.riddenUnit ? (g.findDismountSpot(q) ? 'a spot to step off to' : 'no spot to step off to') : 'on the back'}`;
+  };
   const problems = [];
   let ran = 0;
   // Off whatever you are on, driving it or on the back of a girl's (she may need a moment to stop).
