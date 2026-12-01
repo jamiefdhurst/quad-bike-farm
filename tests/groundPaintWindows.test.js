@@ -100,3 +100,11 @@ describe('painting the ground a window at a time', () => {
     }
   });
 });
+
+describe('tracks and tarmac', () => {
+  it('paints every track before any tarmac, so a track crossing the drive meets it rather than cutting through it (#1200)', () => {
+    const tarmac = plan.roads.map((r) => r.road.surface === 'tarmac');
+    expect(tarmac.some(Boolean) && tarmac.some((t) => !t)).toBe(true);
+    expect(tarmac.indexOf(true)).toBeGreaterThan(tarmac.lastIndexOf(false));
+  });
+});

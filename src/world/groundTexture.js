@@ -149,6 +149,8 @@ function pathNear(c, pts, m, closed = false) {
 export function createGroundPlan({ track, layout, fields, puddles = [], bogs = [], autumn = false }) {
   const net = roadNetwork(layout);
   const roads = net.roads.filter((r) => r.draw === 'ground').map((road) => ({ road, plan: road.surface === 'tarmac' ? planRoad(road, fields, rand(5)) : planTrack(road, fields, rand(5 + net.roads.indexOf(road))) }));
+  // The tarmac goes on last, so a track that crosses it (the boundary track over the drive by the grid, #1200) meets it rather than cutting through it.
+  roads.sort((a, b) => (a.road.surface === 'tarmac') - (b.road.surface === 'tarmac'));
   return { track, layout, fields, puddles, bogs, autumn, ob: createOutbuildings(layout), roads };
 }
 
