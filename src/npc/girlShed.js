@@ -16,6 +16,7 @@ export const DEFAULT_GIRL_SHED_PARAMS = {
   stepSeconds: 2.6, // seconds she takes over a step at her own pace (a hold takes its own time as well)
   minLevel: 0.15, // how far a washer fault has got before she thinks it worth doing
   favourDone: 1, // favour for a job done right
+  sideClear: 1.4, // metres from a vehicle's middle to where she stands off its side at the compressor
 };
 
 export const GIRL_SHED_PARAM_RANGES = {
@@ -27,6 +28,7 @@ export const GIRL_SHED_PARAM_RANGES = {
   stepSeconds: [0.5, 10, 0.1],
   minLevel: [0, 1, 0.05],
   favourDone: [0, 10, 0.1],
+  sideClear: [0.8, 3, 0.05],
 };
 
 /** The jobs a girl takes on herself at each piece, most wanted first. The bead and the valve core take the wheels off or a part: those stay yours. */

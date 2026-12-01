@@ -116,8 +116,16 @@ describe('the girls at the compressor and the parts washer, in the game (#328)',
   });
 
   it('stands her beside the vehicle with the hose, or in front of the washer', () => {
-    const c = shedSpot('compressor', { x: -8, z: 0 }, { x: 0, z: 0 });
-    expect(c.x).toBeCloseTo(-1.3);
+    const c = shedSpot('compressor', { x: -8, z: 0 }, { x: 0, z: 0, yaw: 0 });
+    expect(c.x).toBeCloseTo(-1.4);
+    expect(c.z).toBeCloseTo(0);
+    // The compressor dead ahead of a long vehicle: she still stands off its flank, not in its bonnet.
+    const ahead = shedSpot('compressor', { x: 0, z: 10 }, { x: 0, z: 0, yaw: 0 });
+    expect(Math.abs(ahead.x)).toBeCloseTo(1.4);
+    expect(ahead.z).toBeCloseTo(0);
+    const turned = shedSpot('compressor', { x: -8, z: 0 }, { x: 0, z: 0, yaw: Math.PI / 2 });
+    expect(Math.hypot(turned.x, turned.z)).toBeCloseTo(1.4);
+    expect(turned.x).toBeCloseTo(0);
     const w = shedSpot('washer', { x: 4, z: -6, yaw: 0 }, { x: 0, z: 0 });
     expect(w).toEqual(expect.objectContaining({ x: 4 }));
     expect(w.z).toBeCloseTo(-5.2);

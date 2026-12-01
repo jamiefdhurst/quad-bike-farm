@@ -12,18 +12,21 @@ import { GirlShed, GIRL_SHED_PARAM_RANGES, SHED_OFFER, pickShedJob } from './gir
 const HOLD = 'shedWork';
 export const PIECE_NAME = { compressor: 'compressor', washer: 'parts washer' };
 
-/** Where she stands: beside the vehicle on the compressor's side with the hose, or in front of the washer's tank. Heading as atan2(dx, dz). */
-export function shedSpot(piece, at, vehicle) {
+/**
+ * Where she stands: off the vehicle's side nearest the compressor with the hose, `side` metres from its middle (clear of a Tor's or a tractor's
+ * flank too), or in front of the washer's tank. `vehicle`: { x, z, yaw }, forward +Z turned by yaw. Heading as atan2(dx, dz).
+ */
+export function shedSpot(piece, at, vehicle, side = 1.4) {
   if (piece === 'washer') {
     const x = at.x + Math.sin(at.yaw ?? 0) * 0.8;
     const z = at.z + Math.cos(at.yaw ?? 0) * 0.8;
     return { x, z, yaw: Math.atan2(at.x - x, at.z - z) };
   }
-  const dx = at.x - vehicle.x;
-  const dz = at.z - vehicle.z;
-  const d = Math.hypot(dx, dz) || 1;
-  const x = vehicle.x + (dx / d) * 1.3;
-  const z = vehicle.z + (dz / d) * 1.3;
+  const sx = Math.cos(vehicle.yaw ?? 0); // the vehicle's right-hand side
+  const sz = -Math.sin(vehicle.yaw ?? 0);
+  const way = (at.x - vehicle.x) * sx + (at.z - vehicle.z) * sz >= 0 ? 1 : -1;
+  const x = vehicle.x + sx * way * side;
+  const z = vehicle.z + sz * way * side;
   return { x, z, yaw: Math.atan2(vehicle.x - x, vehicle.z - z) };
 }
 
@@ -109,7 +112,8 @@ export class GirlShedHost {
   spot() {
     const s = this.shed.session;
     const unit = s && this.unitOf(s.unit);
-    return unit ? shedSpot(s.piece, this.pieceAt(s.piece), unit.quad.position) : null;
+    const q = unit?.quad;
+    return q ? shedSpot(s.piece, this.pieceAt(s.piece), { x: q.position.x, z: q.position.z, yaw: q.yaw ?? 0 }, this.shed.p.sideClear) : null;
   }
 
   update(dt) {

@@ -48,7 +48,7 @@ export const CHARACTERS = [
       phoneMoodSeconds: 360, // she stews on it
       benchWeight: 1.3, // services her own quad at the bench, and asks you for a hand
       shedWeight: 1.2, // sets the pressures and washes the parts at the shed kit (#328)
-      shedSlip: 0.05, // and seldom lets a 'snug, not tight' go wrong
+      shedSlip: 0.05, // and seldom lets a hold's window go wrong
       shedHaste: 1, // at her own careful pace, looking first
       helmetWeight: 2.2, // always wears hers, and is first to the hooks
       helmetLeave: 0.7, // but takes it off again when she gets off
@@ -131,7 +131,7 @@ export const CHARACTERS = [
       phoneMoodSeconds: 150, // and she is over it quickly
       benchWeight: 0.7, // has a go at the bench now and then, and hands it back
       shedWeight: 0.8, // likes the compressor's noise and the washer's slosh (#328)
-      shedSlip: 0.45, // and lets a 'snug, not tight' go nearly half the time
+      shedSlip: 0.45, // and lets a hold's window go nearly half the time, so a job with two is usually botched
       shedHaste: 0.5, // twice as quick, and never stops to look first
       helmetWeight: 0.5, // fetches hers when she remembers
       helmetSize: 1.05, // over her big black hair

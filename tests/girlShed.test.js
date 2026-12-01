@@ -117,7 +117,7 @@ describe('a girl at the compressor or the parts washer (#328)', () => {
       for (; s.active && n < 9999; n++) s.update(0.1, { girl: { there: true }, unitOk: true });
       return n; // tenths of a second she took
     };
-    expect(count(p.shedHaste)).toBeLessThan(count(1));
+    expect(count(p.shedHaste), 'about twice as quick').toBeLessThan(count(1) * 0.6);
   });
 
   it('gives up if the vehicle is moved or she never gets there', () => {
