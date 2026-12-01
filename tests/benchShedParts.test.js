@@ -20,7 +20,7 @@ function setup() {
     quad: { position: new THREE.Vector3(LAYOUT.bay2.x, 0, LAYOUT.bay2.z), sump: {}, faults: { hasChain: true, canHave: () => true } },
   };
   // Not `new Bench(game)`, which builds its panel in the DOM.
-  const bench = Object.assign(Object.create(Bench.prototype), { game, params: { ...DEFAULT_BENCH_PARAMS }, fromPit: true }); // opened from down in the pit, where the pit's jobs are done (#329)
+  const bench = Object.assign(Object.create(Bench.prototype), { game, params: { ...DEFAULT_BENCH_PARAMS }, fromPit: true, toolboxHere: () => true }); // opened from down in the pit, where the pit's jobs are done (#329)
   return { bench, unit, spares };
 }
 

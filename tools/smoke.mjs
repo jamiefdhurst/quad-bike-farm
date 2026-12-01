@@ -240,7 +240,7 @@ function oddPositions() {
     const wp = r.getWorldPosition(new r.position.constructor());
     const st = c.fsm.name;
     if (!Number.isFinite(wp.x + wp.y + wp.z)) out.push(`${c.character.id} NaN position in ${st}`);
-    else if (['idle', 'walking'].includes(st) && Math.abs(wp.y - game.world.heightAt(wp.x, wp.z)) > 0.6) out.push(`${c.character.id} ${st}: off the ground`);
+    else if (['idle', 'walking'].includes(st) && Math.abs(wp.y - (game.world.standAt?.(wp.x, wp.z) ?? game.world.heightAt(wp.x, wp.z))) > 0.6) out.push(`${c.character.id} ${st}: off the ground`); // down in the barn's pit its floor is her ground (#329)
   }
   for (const u of game.units) {
     const q = u.quad.position;

@@ -65,6 +65,20 @@ export function downInPit(pit, x, z, y, floorY) {
   return inOpening(pit, x, z) && y < floorY - PIT_RISE * 1.5;
 }
 
+/**
+ * Whether a vehicle has gone down into the pit: a wheel touching below the floor over the opening, or its body sunk below the floor near it.
+ * `wheels` are its wheels' contacts ({ contact, point }), `at` its body's position.
+ */
+export function vehicleDown(pit, floorY, wheels = [], at = null) {
+  if (wheels.some((w) => w.contact && w.point.y < floorY - 0.1 && inOpening(pit, w.point.x, w.point.z, 0.3))) return true;
+  return !!at && at.y < floorY - 0.3 && inOpening(pit, at.x, at.z, 1);
+}
+
+/** Whether someone at (x, z), feet at `y`, stands on the cover where winding it back to `next` metres would open the pit under them. */
+export function onCoverToOpen(pit, x, z, y, floorY, covered, next) {
+  return y > floorY - 0.2 && inOpening(pit, x, z, 0.15) && underCover(pit, x, z, covered) && !underCover(pit, x, z, next);
+}
+
 /** The open part of the opening on the world's axes, `margin` larger each way, for walking round (npc/detour.js), or null when the cover is right over. */
 export function openBox(pit, covered, margin = 0) {
   const from = -pit.halfX - PIT_KERB + covered;

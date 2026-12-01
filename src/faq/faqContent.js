@@ -1530,14 +1530,14 @@ export const FAQ_SECTIONS = [
       {
         q: 'How do I get down in the inspection pit?',
         a: `Wind the cover back and walk down the steps at the end nearest the doors. You can climb out the same way. Step off the side instead and you drop in, which is a long way down,
-          so mind where you walk while it is open. You can't wind the cover over while a girl is down there, and you can't reach the drum from inside.`,
+          so mind where you walk while it is open. You can't wind the cover over while a girl or a vehicle is down there, or back from under a girl standing on it, and you can't reach the drum from inside.`,
         tip: 'Walk down the pit\'s steps at the doors\' end; step off the side and you drop in.',
       },
       {
         q: 'How do I work on a vehicle from the pit?',
         a: `Drive it into the big bay over the pit with the cover wound over, line its wheels up between the yellow guides, switch it off and get off. Then wind the cover back under it, walk down
           the steps, look up at it and press <kbd>E</kbd>: the bench's menu opens on the shed kit's page for that vehicle. The pit's four jobs (the silencer, the sump gasket, the caliper and the
-          wheel bearing) are done from down there and not from the bench; the toolbox doesn't have to be with you.`,
+          wheel bearing) are done from down there and not from the bench; the toolbox doesn't have to be on the bench for them, though anything else on the menu still wants it there.`,
         tip: 'The pit jobs are done from down in the pit: stand under the vehicle and press E.',
       },
       {

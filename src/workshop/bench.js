@@ -195,6 +195,7 @@ export class Bench {
   }
 
   canBegin(kind, unit) {
+    if (this.fromPit && SHED_JOBS[kind]?.piece !== 'pit' && !this.toolboxHere()) return false; // from down in the pit only its own jobs go without the toolbox (#329)
     if (ENGINE_JOB_KINDS.includes(kind)) return !this.engineWhyNot(kind, unit) && !unit.engine.isRunning;
     if (kind in SHED_JOBS) return !this.shedWhyNot(kind, unit);
     if ((kind === 'filter' || kind === 'belt') && !servicePlan(factsOf(unit)).includes(kind)) return false;
@@ -294,6 +295,7 @@ export class Bench {
     const unit = this.unit;
     const plan = this.servicePlanFor(unit);
     if (!unit || !plan.length) return;
+    if (this.fromPit && !this.toolboxHere()) return; // a service wants the toolbox, even from down in the pit (#329)
     if (!this.services.has(unit.id)) this.services.set(unit.id, new ServiceRun(unit.id, plan));
     this.beginNextService();
   }

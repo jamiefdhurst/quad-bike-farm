@@ -7,7 +7,7 @@ import { registerTuning } from '../core/tuning.js';
 import { buildPitCover } from './shedModels.js';
 import { PitBody } from './pitBody.js';
 import { PitCover, DEFAULT_PIT_COVER_PARAMS, PIT_COVER_PARAM_RANGES } from './pitCover.js';
-import { PIT_KERB, pitDrop, pitLocal, pitWorld, pitWalk, openBox, coverLength, downInPit, inOpening, stepAt } from './pitShape.js';
+import { PIT_KERB, pitDrop, pitLocal, pitWorld, pitWalk, openBox, coverLength, downInPit, inOpening, stepAt, vehicleDown, onCoverToOpen } from './pitShape.js';
 import { inBay } from './benchJobs.js';
 
 const OPEN_MARGIN = 0.3; // m the girls keep from the open part's edge when walking round it
@@ -87,19 +87,37 @@ export class PitHost {
     return this.standing ? this.g.companions.filter((c) => downInPit(this.pit, c.root.position.x, c.root.position.z, c.root.position.y, this.floorY)) : [];
   }
 
-  /** The vehicle standing over it (in the big bay, nobody on it), or null. */
+  /** The vehicle standing over it (in the big bay and over the opening, nobody on it, not a barn find still to be got going), or null. */
   unitOver() {
     const g = this.g;
     const bay2 = g.world.layout.bay2;
     const margin = g.bench?.params.bayMargin ?? 0.4;
-    return g.units.find((u) => u.quad && !u.quad.driver && !u.quad.rider && !g.herOn?.(u.quad) && inBay(bay2, u.quad.position.x, u.quad.position.z, margin)) ?? null;
+    const over = (u) => {
+      const p = u.quad.position;
+      return inBay(bay2, p.x, p.z, margin) && inOpening(this.pit, p.x, p.z, 0.5);
+    };
+    return g.units.find((u) => u.quad && !(u.barnFind && !u.barnFind.ready) && !u.quad.driver && !u.quad.rider && !g.herOn?.(u.quad) && over(u)) ?? null;
   }
 
-  /** Why the cover can't be wound that way now, or null. Over is refused while someone is down in it. */
+  /** A vehicle gone down into it, or null. */
+  unitDown() {
+    return this.g.units.find((u) => u.quad && vehicleDown(this.pit, this.floorY, u.quad.physics?.wheelInfo ?? [], u.quad.position)) ?? null;
+  }
+
+  /**
+   * Why the cover can't be wound that way now, or null. Over is refused while someone or something is down in it (the plate would lift a vehicle
+   * out); back while a girl stands on the part it would open under her.
+   */
   windWhyNot(way) {
-    if (way < 0) return null;
+    if (way < 0) {
+      const next = this.cover.covered - 0.3;
+      const girl = this.g.companions.find((c) => onCoverToOpen(this.pit, c.root.position.x, c.root.position.z, c.root.position.y, this.floorY, this.cover.covered, next));
+      return girl ? `${girl.name} is standing on the cover` : null;
+    }
     const girl = this.girlsDown()[0];
-    return girl ? `${girl.name} is down in the pit` : null;
+    if (girl) return `${girl.name} is down in the pit`;
+    const unit = this.unitDown();
+    return unit ? `The ${unit.label} is down in the pit` : null;
   }
 
   /** The prompt at the drum: which way a hold winds it, or why it can't. */

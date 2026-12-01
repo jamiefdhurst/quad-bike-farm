@@ -6,7 +6,9 @@ import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.js';
 import { PitBody } from '../src/workshop/pitBody.js';
 import { PitCover } from '../src/workshop/pitCover.js';
 import { pitWay } from '../src/workshop/pitHost.js';
-import { PIT_DEPTH, PIT_RISE, pitDrop, pitWalk, lowerUnderPit, openBox, coverLength, downInPit, inOpening, pitLocal } from '../src/workshop/pitShape.js';
+import { PIT_DEPTH, PIT_RISE, pitDrop, pitWalk, lowerUnderPit, openBox, coverLength, downInPit, inOpening, pitLocal, vehicleDown } from '../src/workshop/pitShape.js';
+import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.js';
+import { DEFAULT_DETOUR_PARAMS } from '../src/npc/detour.js';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 
 // The inspection pit as a real hole (#329): the barn's floor is a heightfield, lowered under the pit, with the pit's own boxes over it. In a small
@@ -289,3 +291,111 @@ describe('working from down in the pit (#329)', () => {
     expect(game.world.pitDrop).toBeNull();
   });
 });
+
+describe('a girl walking into the pit and out, with her own walking (#329)', () => {
+  /** A stand-in world with the real World's detour and standAt, and a girl with the real walkToward and nothing in her way. */
+  async function setUp() {
+    vi.stubGlobal('document', { createElement: () => fakeCanvas() });
+    const { World } = await import('../src/world/world.js');
+    const { Companion } = await import('../src/npc/companion.js');
+    const { PitHost } = await import('../src/workshop/pitHost.js');
+    const world = { heightAt: () => 0, detourBuildings: [], detourParams: { ...DEFAULT_DETOUR_PARAMS }, layout: { bay2: { x: 0, z: 0, halfX: 3, halfZ: 1.9 } } };
+    world.detour = World.prototype.detour.bind(world);
+    world.standAt = World.prototype.standAt.bind(world);
+    const girl = Object.assign(Object.create(Companion.prototype), {
+      params: { ...DEFAULT_COMPANION_PARAMS }, world, root: { position: new THREE.Vector3(6, 0, 1.5), rotation: { y: 0 } }, tmpV: new THREE.Vector3(), lastPos: new THREE.Vector3(),
+      heading: -Math.PI / 2, avoidTimer: 0, holdTimer: 0, stuckTimer: 0, avoidSide: 1, holdAngle: null, detourCorner: null, mayJog: false, jogging: false,
+      paceBoost: 1, paceMul: 1, carryPace: 1, rig: { setTimeScale() {} }, blocked: () => false,
+    });
+    const host = new PitHost({ scene: new THREE.Scene(), world, player: { position: new THREE.Vector3(9, 0, 9) }, companions: [girl], units: [] }, {}, PIT);
+    host.setStanding(true);
+    host.setCovered(0);
+    return { girl, host };
+  }
+  const walk = (girl, to) => {
+    const ys = [];
+    for (let i = 0; i < 60 * 40 && !girl.walkToward(DT, to); i++) ys.push(girl.root.position.y);
+    return ys;
+  };
+
+  it('goes down the steps to the floor, a tread at a time, and climbs out the same way', async () => {
+    const { girl } = await setUp();
+    const w = pitWalk(PIT);
+    const down = walk(girl, new THREE.Vector3(w.spot.x, 0, w.spot.z));
+    expect(girl.root.position.y).toBeCloseTo(-PIT_DEPTH, 6);
+    for (let i = 1; i < down.length; i++) expect(down[i - 1] - down[i]).toBeLessThanOrEqual(PIT_RISE + 1e-6);
+    const up = walk(girl, new THREE.Vector3(6, 0, -1.5));
+    expect(girl.root.position.y).toBe(0);
+    for (let i = 1; i < up.length; i++) expect(up[i] - up[i - 1]).toBeLessThanOrEqual(PIT_RISE + 1e-6);
+  });
+
+  it('walks round the open pit rather than across it, at floor level all the way', async () => {
+    const { girl } = await setUp();
+    girl.root.position.set(0, 0, 2);
+    const ys = walk(girl, new THREE.Vector3(0, 0, -2));
+    expect(Math.min(...ys)).toBe(0);
+  });
+
+  it('will not wind the cover back from under her, or over her once she is down in it', async () => {
+    const { girl, host } = await setUp();
+    host.setCovered(coverLength(PIT));
+    girl.name = 'Amy';
+    girl.root.position.set(1.8, 0, 0); // stood on the cover at the end it winds back from first
+    expect(host.windWhyNot(-1)).toBe('Amy is standing on the cover');
+    girl.root.position.set(-1, 0, 0); // on it, but further along than this hold's next step opens
+    expect(host.windWhyNot(-1)).toBeNull();
+    girl.root.position.set(5, 0, 0);
+    expect(host.windWhyNot(-1)).toBeNull();
+  });
+});
+
+describe('a vehicle down in the pit (#329)', () => {
+  it('is known by a wheel below the floor over the opening, or its body sunk by it', () => {
+    expect(vehicleDown(PIT, 0, [{ contact: true, point: { x: 0, y: -0.6, z: 0.3 } }])).toBe(true);
+    expect(vehicleDown(PIT, 0, [{ contact: true, point: { x: 0, y: 0, z: 0.55 } }])).toBe(false); // on the floor beside it
+    expect(vehicleDown(PIT, 0, [], { x: 0.5, y: -0.6, z: 0.2 })).toBe(true);
+    expect(vehicleDown(PIT, 0, [], { x: 0.5, y: 0.3, z: 0.2 })).toBe(false); // parked over it
+  });
+
+  it('stops the cover winding over it, which would lift it out', async () => {
+    vi.stubGlobal('document', { createElement: () => fakeCanvas() });
+    const { PitHost } = await import('../src/workshop/pitHost.js');
+    const unit = { label: 'Bruin', quad: { position: { x: 0.9, y: 0.08, z: 0.3 }, physics: { wheelInfo: [{ contact: true, point: { x: 0.6, y: -0.7, z: -0.1 } }] } } };
+    const game = { scene: new THREE.Scene(), world: { heightAt: () => 0, layout: { bay2: { x: 0, z: 0, halfX: 3, halfZ: 1.9 } } }, player: { position: new THREE.Vector3(9, 0, 9) }, companions: [], units: [unit] };
+    const host = new PitHost(game, {}, PIT);
+    host.setStanding(true);
+    host.setCovered(0);
+    expect(host.windWhyNot(1)).toBe('The Bruin is down in the pit');
+    unit.quad.physics.wheelInfo[0].point.y = 0;
+    expect(host.windWhyNot(1)).toBeNull();
+  });
+});
+
+describe('the bench opened from down in the pit (#329)', () => {
+  it('lets the pit jobs go without the toolbox, but nothing else', async () => {
+    vi.stubGlobal('document', { createElement: () => fakeCanvas(), body: { classList: { add() {}, remove() {} } } });
+    const { Bench } = await import('../src/workshop/bench.js');
+    const bench = Object.assign(Object.create(Bench.prototype), { fromPit: true, shedWhyNot: () => null, partOk: () => true, batteryHandsOk: () => true, toolboxHere: () => false, stillFound: () => false });
+    const unit = { engine: {}, quad: { faults: { plasticPieces: [], has: () => false, canHave: () => true } } };
+    expect(bench.canBegin('exhaust', unit)).toBe(true);
+    expect(bench.canBegin('plug', unit)).toBe(false);
+    bench.fromPit = false;
+    expect(bench.canBegin('exhaust', unit) || bench.canBegin('pressures', unit)).toBe(true);
+  });
+});
+
+describe("the cover's look", () => {
+  it('has no two faces on one plane, alone or over the pit, however far it is wound', async () => {
+    vi.stubGlobal('document', { createElement: () => fakeCanvas() });
+    const { buildPit, buildPitCover } = await import('../src/workshop/shedModels.js');
+    const { coplanarOverlaps } = await import('./helpers/coplanar.js');
+    for (const covered of [0.05, 1.4, coverLength(PIT)]) {
+      const cover = buildPitCover(PIT);
+      cover.setCovered(covered);
+      for (const m of [...cover.group.children]) if (!m.visible) cover.group.remove(m);
+      const both = new THREE.Group().add(buildPit(PIT).group, cover.group);
+      expect(coplanarOverlaps(both, { gap: 0.003, minArea: 2e-5, textured: true }).length, `covered ${covered}`).toBe(0);
+    }
+  });
+});
+
