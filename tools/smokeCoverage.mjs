@@ -21,6 +21,7 @@ export const FLOORS = {
     'src/items/powerHost.js': 64,
     'src/items/rackHost.js': 90,
     'src/items/toolsHost.js': 64,
+    'src/items/bottlesHost.js': 80,
     'src/items/towHost.js': 62,
     'src/items/tractorWorkHost.js': 44,
     'src/npc/girlControlsHost.js': 90, // its two functions both run every frame (#647), so it reads 100; set by reckoning, not from runs

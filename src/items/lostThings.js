@@ -36,9 +36,9 @@ export const LOST_PARAM_RANGES = {
 /** The things that can be lost, with how tall each is lying down (to sink it) and the sentence for the girl and the wheel. */
 export const LOSABLE = {
   leads: { name: 'jump leads', height: 0.1 },
-  oilBottle: { name: 'oil bottle', height: 0.33 },
-  coolantBottle: { name: 'coolant bottle', height: 0.3 },
-  antiGelBottle: { name: 'diesel anti-gel', height: 0.3 },
+  oilBottle: { name: 'oil bottle', height: 0.27 },
+  coolantBottle: { name: 'coolant bottle', height: 0.25 },
+  antiGelBottle: { name: 'diesel anti-gel', height: 0.18 },
 };
 
 /** How much long grass is over a spot, 0..1, from what the ground is there (fields.areaOf and the tarmac and stubble amounts). */

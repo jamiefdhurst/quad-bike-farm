@@ -123,7 +123,7 @@ export const FAQ_SECTIONS = [
         q: 'Where is everything?',
         a: `Press <kbd>M</kbd> for the farm map. It shows the fields by name, hedges and their gaps, the track and its bogs, the barns, the lane and the
           drive, the neighbour's yard, Nether Thornby with its pub, shop and garage, the woodpile (with how many logs are on the stack), the
-          hill and the wood, with you, the girls, every vehicle, the trailers, the jerry cans, the toolbox, the jump leads and the oil bottle marked on it.
+          hill and the wood, with you, the girls, every vehicle, the trailers, the jerry cans, the toolbox, the jump leads and the four bottles marked on it.
           The key is in its own strip along the bottom, clear of the map. The game keeps going while it's open, so you can glance at it as you ride.`,
         tip: 'Lost? M shows the farm map, with the girls, the vehicles and the jerry cans on it.',
       },
@@ -457,10 +457,10 @@ export const FAQ_SECTIONS = [
         q: 'Why is the tractor (or Yak, or Moorland) coughing and dying on a very frosty day?',
         a: `In a hard frost the diesel waxes: it goes thick in the filter. A diesel left out in the open, especially with the engine off, loses power, runs
           roughly and cuts out, and when it is really waxed it won't start at all. Nothing is broken. Warm it: a running engine melts the wax, and so does a
-          milder spell or the sun. Quicker, take the diesel anti-gel from the ground by the coolant bottle (<kbd>E</kbd> to pick it up), look at the
+          milder spell or the sun. Quicker, take the yellow bottle of diesel anti-gel off the bottle shelf in the barn (<kbd>E</kbd> to pick it up), look at the
           vehicle and hold <kbd>E</kbd> to treat the tank. Treated fuel won't wax and clears what has. Keep it in the barn on a hard frosty night and it is
           fine. Petrol quads never wax.`,
-        tip: 'A diesel dying on a hard frost has waxed. Warm it up, or treat the tank with the anti-gel by the coolant.',
+        tip: 'A diesel dying on a hard frost has waxed. Warm it up, or treat the tank with the anti-gel off the bottle shelf.',
       },
       {
         q: 'Why won\'t the tractor (or Yak, or Moorland) start after I filled it up?',
@@ -738,19 +738,19 @@ export const FAQ_SECTIONS = [
       {
         q: 'What do the two-strokes need?',
         a: `The Hornet, Adder, kids' quad, mini moto and three-wheeler run on pre-mix, about 50:1 oil in petrol. There's a yellow can of pre-mix
-          somewhere on the farm, and a bottle of two-stroke oil: hold <kbd>E</kbd> on the bottle with a can in your hands to add oil. Straight
+          somewhere on the farm, and a cream bottle of two-stroke oil on the bottle shelf in the barn: hold <kbd>E</kbd> on the bottle with a can in your hands to add oil. Straight
           petrol in a two-stroke runs hot (the needle climbs into the red and it pinks), nips up and in the end seizes solid. Too much oil, or pre-mix in a four-stroke, smokes like a bonfire
           and fouls the plug. The prompts tell you what's in the can you're holding; nothing tells you what's in a tank except how it runs.`,
         tip: 'The two-strokes need pre-mix. Straight petrol will seize them.',
       },
       {
         q: 'How do I stop a two-stroke fouling its plug?',
-        a: `Treat the pre-mix with plug-saver. The green-labelled bottle stands a little way from the oil bottle by the petrol tank: carry the yellow
-          can over and hold <kbd>E</kbd> on it for a few seconds. The prompts then call the pre-mix "with plug-saver". Fill a two-stroke from that can and
+        a: `Treat the pre-mix with plug-saver. The small red bottle stands on the bottle shelf in the barn: carry the yellow can over and hold
+          <kbd>E</kbd> on the bottle for a few seconds, or carry the bottle to the can, look at the can and hold <kbd>E</kbd>. The prompts then call the pre-mix "with plug-saver". Fill a two-stroke from that can and
           its plug loads up far less when it idles, or when the pre-mix is a little oily. It lasts as long as the treated fuel does: top the tank up with
           ordinary petrol and it thins out, and once that fuel is burnt it is gone, so treat the can each time you mix it. It doesn't help a flooded
           engine or too much choke; for those, open the throttle while you crank.`,
-        tip: 'Two-stroke plug keeps fouling at idle? Treat the pre-mix with plug-saver from the bottle by the oil.',
+        tip: 'Two-stroke plug keeps fouling at idle? Treat the pre-mix with the red plug-saver off the bottle shelf.',
       },
       {
         q: 'What about red diesel?',
@@ -775,7 +775,7 @@ export const FAQ_SECTIONS = [
         a: `On a four-stroke (the Farm 300, Bruin, RB300 and loan quad, the tractor, the Yak and both Moorlands), stand at it and press <kbd>Y</kbd> to pull the
           dipstick. The first pull is smeared all over from the splash, so press <kbd>Y</kbd> to wipe it on the rag, again to push it home and pull it
           out again, and look at the oil on it against the two marks: between them is right, under the bottom one wants some. Its colour says how old the
-          oil is, honey when fresh and black when it is overdue a service. <kbd>Y</kbd> once more puts it back. To top up, park near the oil bottle by the petrol tank and hold <kbd>Y</kbd>, or carry the bottle over. One of them burns oil each game
+          oil is, honey when fresh and black when it is overdue a service. <kbd>Y</kbd> once more puts it back. To top up, carry the oil bottle over from the bottle shelf in the barn and hold <kbd>Y</kbd>, or park near wherever it stands. One of them burns oil each game
           and puffs smoke on the overrun. Run one low and the tappets tick, then it knocks, and dry it seizes.`,
         tip: 'Tappets ticking? Check the oil with Y. One four-stroke burns oil every game.',
       },
@@ -1167,8 +1167,8 @@ export const FAQ_SECTIONS = [
           the Yak or the tractor, from behind the front rack on the Bruin and from the nose of the Adder's shroud, never from the cab. An air-cooled quad's engine is under the seat, so it steams from there. Near the top it boils over, at about 122 °C with the radiator full, spitting out most of
           what is left, and only then does it get hot enough to cut out, and won't start until it has cooled for a minute or two. Low on coolant it boils
           over sooner, as a low system holds less pressure: nearly dry, it boils at not much over 100 °C. The red
-          lamp or red symbol on the dash lights as the needle goes in. Switch it off and let it cool. Then take the coolant bottle (it stands by the oil bottle
-          at the petrol tank), look at the vehicle with the engine off and cool, and hold <kbd>E</kbd> to top up. With the radiator full, keep holding it and the
+          lamp or red symbol on the dash lights as the needle goes in. Switch it off and let it cool. Then take the blue-green coolant bottle (it stands on
+          the bottle shelf in the barn), look at the vehicle with the engine off and cool, and hold <kbd>E</kbd> to top up. With the radiator full, keep holding it and the
           coolant flushes through, which frees a stuck thermostat. A weeping hose keeps weeping until it is mended at the workbench, which also changes the thermostat.`,
       },
       {
@@ -2072,8 +2072,21 @@ export const FAQ_SECTIONS = [
     title: 'Around the farm',
     entries: [
       {
+        q: 'Where do the bottles and jerry cans go?',
+        a: `On the bottle shelf in the barn, against the bench's wall by the doors. Each of the four bottles has its place marked out on the middle board, with
+          its name painted under it: the cream oil, the blue-green coolant, the yellow diesel anti-gel and the small red plug-saver. Each jerry can has its own
+          on the bottom board. Hold one, look at the shelf and press <kbd>E</kbd> to put it in its place. The bottles start each day there; the cans are still
+          dealt about the farm each morning, so you go looking for them, but now they have a home to go back to.`,
+        tip: 'Hold a bottle or a jerry can and press E at the bottle shelf in the barn to put it in its marked place.',
+      },
+      {
+        q: 'Can I carry the coolant, the anti-gel and the plug-saver about?',
+        a: `Yes, all four bottles carry like the oil bottle: <kbd>E</kbd> picks one up, <kbd>G</kbd> puts it down, and it stands in the tipping trailer and a
+          vehicle's bed or load space and tips out with them. Holding the plug-saver, look at the pre-mix can wherever it stands and hold <kbd>E</kbd> to treat it.`,
+      },
+      {
         q: 'What’s in the barn?',
-        a: `The workbench with the toolbox, the jump leads, the oil bottle and Amy's logbook; the jumper rack; the hooks for the helmets and goggles; straw bales; the spares and tyre racks; the farm desk. A quad parked
+        a: `The workbench with the toolbox, the jump leads and Amy's logbook; the bottle shelf with the oil, coolant, anti-gel and plug-saver and a place for each jerry can; the jumper rack; the hooks for the helmets and goggles; straw bales; the spares and tyre racks; the farm desk. A quad parked
           inside stays dry and cools more slowly, so it starts better later. Running an engine in there fills it with fumes.`,
       },
       {
@@ -3040,12 +3053,12 @@ export const FAQ_SECTIONS = [
       },
       {
         q: "Can I carry things in the Yak's bed?",
-        a: `Yes. Hold a jerry can, the toolbox, the jump leads or the oil bottle, look into the bed and press <kbd>E</kbd> (the bed has to be down). It holds six.
+        a: `Yes. Hold a jerry can, the toolbox, the jump leads or a bottle, look into the bed and press <kbd>E</kbd> (the bed has to be down). It holds six.
           They ride along, and you pick one up again the same way as from the floor. Tip the bed (<kbd>T</kbd>, stopped) and everything slides out of the back.`,
       },
       {
         q: 'Can I carry things in the Tor, and how do I drop the tailgate?',
-        a: `Yes. Hold a jerry can, the toolbox, the jump leads or the oil bottle, look into the tub and press <kbd>E</kbd>: it holds six, between the wheel arches. <kbd>T</kbd>
+        a: `Yes. Hold a jerry can, the toolbox, the jump leads or a bottle, look into the tub and press <kbd>E</kbd>: it holds six, between the wheel arches. <kbd>T</kbd>
           drops the tailgate (stopped, from the seat or standing beside the tub) and again to raise it. It lies flat behind the tub on its two chains, and swings shut by itself
           if you drive off with it down. It doesn't tip like the Yak's bed, but nothing is tied down: see below for what happens to a load on a corner.`,
         tip: 'T drops the Tor’s tailgate; E with something in your hands stands it in the tub.',
@@ -3064,7 +3077,7 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'Can I carry things in the Crag, and do they stay put?',
-        a: `Yes, two things on the load space behind the back bench: a jerry can, the toolbox, the jump leads or the oil bottle. Open the back door (<kbd>T</kbd>), hold one,
+        a: `Yes, two things on the load space behind the back bench: a jerry can, the toolbox, the jump leads or a bottle. Open the back door (<kbd>T</kbd>), hold one,
           look into the load space and press <kbd>E</kbd>. With the door shut it says so, and you pick things up again the same way.`,
         tip: 'Open the Crag’s back door with T, then E with something in your hands stands it in the load space.',
       },
@@ -3456,7 +3469,7 @@ export const FAQ_SECTIONS = [
         spoiler: true,
         a: `The Hornet has a big-bore kit waiting at the workbench (job <kbd>8</kbd>): Jess's dream, about 18% more pull, more heat and much more wear. In about half of games
           the Adder has a weeping coolant hose: watch for a green damp patch under it, and fix it at the bench (job <kbd>7</kbd>) before it boils over. Now and then any radiator
-          vehicle has one too, or a stuck thermostat; the coolant bottle at the petrol tank tops them up.`
+          vehicle has one too, or a stuck thermostat; the coolant bottle on the bottle shelf in the barn tops them up.`
       },
       {
         q: 'Why does Jess call the RB300 Grandad?',

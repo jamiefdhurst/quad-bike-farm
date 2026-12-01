@@ -274,15 +274,17 @@ import { Earlier, DEFAULT_EARLIER_PARAMS, EARLIER_PARAM_RANGES } from './npc/ear
 // Bickers where they trade digs: each adds a little friction towards falling out (fallingOut.js).
 const FRICTION_BANTER = ['idle', 'favoured', 'rivals', 'strengths', 'watching', 'sharing', 'riding', 'corrected', 'swapped', 'stuck'];
 import { JerryCan, DEFAULT_JERRY_CAN_PARAMS, JERRY_CAN_PARAM_RANGES, PREMIX_CAN_COLOURS, DIESEL_CAN_COLOURS } from './items/jerryCan.js';
-import { OilBottle, OIL_BOTTLE_PARAM_RANGES } from './items/oilBottle.js';
-import { CoolantBottle, COOLANT_BOTTLE_PARAM_RANGES } from './items/coolantBottle.js';
-import { AntiGelBottle, ANTI_GEL_BOTTLE_PARAM_RANGES } from './items/antiGelBottle.js';
+import { OIL_BOTTLE_PARAM_RANGES } from './items/oilBottle.js';
+import { BottlesHost } from './items/bottlesHost.js';
+import { CarriedBottle, BOTTLE_NAMES } from './items/bottle.js';
+import { COOLANT_BOTTLE_PARAM_RANGES } from './items/coolantBottle.js';
+import { ANTI_GEL_BOTTLE_PARAM_RANGES } from './items/antiGelBottle.js';
 import { DEFAULT_BLEED_PARAMS, BLEED_PARAM_RANGES } from './vehicle/bleeding.js';
 import { DEFAULT_STICKY_PARAMS, STICKY_PARAM_RANGES, StuckHelp, TrickLearner, canStick, dealSticky } from './vehicle/stickyStarter.js';
 import { DEFAULT_DIESEL_WAX_PARAMS, DIESEL_WAX_PARAM_RANGES, dealWax } from './vehicle/dieselWax.js';
 import { BatteryItem } from './items/battery.js';
 import { BOOSTER_ID } from './items/boosterPack.js';
-import { PlugAdditive, PLUG_ADDITIVE_PARAM_RANGES } from './items/plugAdditive.js';
+import { PLUG_ADDITIVE_PARAM_RANGES } from './items/plugAdditive.js';
 import { ratioText } from './engine/lubrication.js';
 import { GIRL_CONTROLS_PARAMS, GIRL_CONTROLS_PARAM_RANGES } from './npc/girlControls.js';
 import { GirlControlsHost } from './npc/girlControlsHost.js';
@@ -1394,70 +1396,7 @@ export class Game {
       colours: DIESEL_CAN_COLOURS,
       name: 'dieselCan',
     });
-    this.oilBottle = new OilBottle({ scene: this.scene, world: this.world, position: L.oilBottle, yaw: L.oilBottle.yaw });
-    this.coolantBottle = new CoolantBottle({ scene: this.scene, world: this.world, position: L.coolantBottle, yaw: L.coolantBottle.yaw });
-    this.antiGelBottle = new AntiGelBottle({ scene: this.scene, world: this.world, position: L.antiGelBottle, yaw: L.antiGelBottle.yaw });
-    this.plugAdditive = new PlugAdditive({ scene: this.scene, world: this.world, position: L.plugAdditive, yaw: L.plugAdditive.yaw });
-    for (const can of [this.petrolCan, this.premixCan, this.dieselCan]) {
-      this.interaction.add({
-        target: can.proxy,
-        isAvailable: () => !this.handsFull && !can.carried && !this.rackLoads.onRack(can),
-        prompt: () => `Pick up the ${can === this.premixCan ? 'yellow' : can === this.dieselCan ? 'dark green' : 'red'} jerry can (${can.litres.toFixed(1)} L, ${fuelText(can.oil, can.diesel, can.water, can.additive)})`,
-        feedback: 'pickUp',
-        interact: () => can.pickUp(this.camera),
-      });
-    }
-    this.interaction.add({
-      target: this.oilBottle.proxy,
-      isAvailable: () => !this.oilBottle.held,
-      prompt: () => {
-        if (!this.handsFull) return 'Pick up the oil bottle';
-        if (!this.can.held) return { text: 'Engine oil: bring a jerry can to add some to the pre-mix' };
-        if (this.can.space < 0.01) return { text: 'The jerry can is full' };
-        return { text: `Hold E to add oil to the can (${fuelText(this.can.oil, this.can.diesel, this.can.water, this.can.additive)})` };
-      },
-      feedback: 'pickUp',
-      interact: () => {
-        if (!this.handsFull) this.oilBottle.pickUp(this.camera);
-      },
-      hold: (dt) => this.can.held && this.can.addOil(this.oilBottle.params.pourRate * dt) > 0,
-    });
-    this.interaction.add({
-      target: this.coolantBottle.proxy,
-      isAvailable: () => !this.coolantBottle.held,
-      prompt: () => (this.handsFull ? { text: 'Coolant: put what you are holding down first' } : 'Pick up the coolant bottle'),
-      feedback: 'pickUp',
-      interact: () => {
-        if (!this.handsFull) this.coolantBottle.pickUp(this.camera);
-      },
-    });
-    this.interaction.add({
-      target: this.antiGelBottle.proxy,
-      isAvailable: () => !this.antiGelBottle.held,
-      prompt: () => (this.handsFull ? { text: 'Diesel anti-gel: put what you are holding down first' } : 'Pick up the diesel anti-gel'),
-      feedback: 'pickUp',
-      interact: () => {
-        if (!this.handsFull) this.antiGelBottle.pickUp(this.camera);
-      },
-    });
-    this.interaction.add({
-      target: this.plugAdditive.proxy,
-      prompt: () => {
-        if (!this.can.held) return { text: 'Plug-saver: bring the pre-mix can to treat it, so a two-stroke plug stays cleaner at idle' };
-        if (this.can.oil <= 0 || this.can.litres < 0.01) return { text: 'Plug-saver is for pre-mix: this can has no oil in it, or nothing' };
-        if (this.can.additive > 0.99) return { text: 'The pre-mix is already treated' };
-        return { text: `Hold E to treat the pre-mix with plug-saver (${Math.round(this.can.additive * 100)}% treated)` };
-      },
-      feedback: 'hold',
-      interact: () => {},
-      hold: (dt) => {
-        if (!this.can.held || this.can.oil <= 0) return false;
-        const was = this.can.additive;
-        const treated = this.can.treat(this.plugAdditive.params.treatRate * dt);
-        if (was < 0.5 && this.can.additive >= 0.5) this.saySomethingAboutAdditive();
-        return treated > 0;
-      },
-    });
+    this.bottlesHost = new BottlesHost(this); // the four bottles, the cans' prompts and the bottle shelf (#246)
     this.interaction.add({
       target: this.fuelTank.proxy,
       prompt: () => {
@@ -3544,17 +3483,23 @@ export class Game {
     }
   }
 
-  /** Whichever jerry can, the toolbox, the jump leads or the oil bottle you are holding, or null. */
+  /** Whichever jerry can, the toolbox, the jump leads or bottle you are holding, or null. */
   heldLoad() {
-    return [this.petrolCan, this.premixCan, this.dieselCan, this.toolbox, this.leads, this.oilBottle, this.power.heldBattery()].find((i) => i?.held) ?? null;
+    return [this.petrolCan, this.premixCan, this.dieselCan, this.toolbox, this.leads, ...this.bottles, this.power.heldBattery()].find((i) => i?.held) ?? null;
   }
 
   /** What to call whatever heldLoad() found. */
   loadName(item) {
-    return item === this.toolbox ? 'toolbox' : item === this.leads ? 'jump leads' : item === this.oilBottle ? 'oil bottle' : item?.unitId === BOOSTER_ID ? 'booster pack' : item instanceof BatteryItem ? 'battery' : 'jerry can';
+    if (item instanceof CarriedBottle) return BOTTLE_NAMES[item.model.name];
+    return item === this.toolbox ? 'toolbox' : item === this.leads ? 'jump leads' : item?.unitId === BOOSTER_ID ? 'booster pack' : item instanceof BatteryItem ? 'battery' : 'jerry can';
   }
 
-  /** The UTV's bed as somewhere to stand a can, the toolbox, the leads or the oil bottle (vehicle/cargoHold.js). They tip out with the bed. */
+  /** The four bottles you can carry (#246): oil, coolant, anti-gel and plug-saver. */
+  get bottles() {
+    return [this.oilBottle, this.coolantBottle, this.antiGelBottle, this.plugAdditive];
+  }
+
+  /** The UTV's bed as somewhere to stand a can, the toolbox, the leads or a bottle (vehicle/cargoHold.js). They tip out with the bed. */
   addUtvCargo(b) {
     b.cargo = this.addBedCargo(b.unit.quad, { name: "Yak's bed", blocked: () => (b.bed.tip > 0.02 ? 'The bed is up' : null), yawFor: (item) => BED_CARGO_YAWS[item.model.name] ?? BED_CARGO_YAW });
     if (this.bigs.first('utv') === b) registerTuning('Yak load', b.cargo.p, CARGO_PARAM_RANGES); // the panel tunes the first; a second keeps the defaults
@@ -3846,7 +3791,7 @@ export class Game {
     return `Put the ${what} in the trailer`;
   }
 
-  /** E at the trailer with a can, the toolbox, the jump leads or the oil bottle in your hands: stand it in the tub. */
+  /** E at the trailer with a can, the toolbox, the jump leads or a bottle in your hands: stand it in the tub. */
   loadTipTrailer() {
     const item = this.heldLoad();
     if (item) this.tipTrailer.load(item);
@@ -7231,7 +7176,7 @@ export class Game {
   }
 
   get handsFull() {
-    return this.petrolCan.held || this.premixCan.held || this.dieselCan.held || this.hose.held || this.toolbox.held || this.leads.held || this.oilBottle.held || this.coolantBottle.held || this.antiGelBottle.held || this.feedBucket.held || !!this.heldBrushwood || !!this.heldWood || !!this.power.heldBattery() || this.winch?.state === 'carried' || !!this.bigs.carriedChain() || this.towRope?.state === 'carried';
+    return this.petrolCan.held || this.premixCan.held || this.dieselCan.held || this.hose.held || this.toolbox.held || this.leads.held || this.bottles.some((b) => b.held) || this.feedBucket.held || !!this.heldBrushwood || !!this.heldWood || !!this.power.heldBattery() || this.winch?.state === 'carried' || !!this.bigs.carriedChain() || this.towRope?.state === 'carried';
   }
 
   /** Off the back: only once she's stopped (or nearly). */
@@ -10787,9 +10732,9 @@ export class Game {
     const bench = L.bench.height;
     return {
       leads: { item: this.leads, home: { x: L.benchLeads.x, z: L.benchLeads.z, yaw: L.benchLeads.yaw, y: bench }, carry: 'leads' },
-      oilBottle: { item: this.oilBottle, home: L.oilBottle, carry: 'bottle' },
-      coolantBottle: { item: this.coolantBottle, home: L.coolantBottle, carry: 'bottle' },
-      antiGelBottle: { item: this.antiGelBottle, home: L.antiGelBottle, carry: 'bottle' },
+      oilBottle: { item: this.oilBottle, home: this.bottlesHost.shelfHome('oilBottle'), carry: 'bottle' },
+      coolantBottle: { item: this.coolantBottle, home: this.bottlesHost.shelfHome('coolantBottle'), carry: 'bottle' },
+      antiGelBottle: { item: this.antiGelBottle, home: this.bottlesHost.shelfHome('antiGelBottle'), carry: 'bottle' },
     };
   }
 
@@ -11504,9 +11449,7 @@ export class Game {
       else if (this.can.held && input.wasPressed('KeyG')) this.tools.putCanDown();
       else if (this.toolbox.held && input.wasPressed('KeyG')) this.tools.putToolboxDown();
       else if (this.leads.held && input.wasPressed('KeyG')) this.tools.putLeadsDown();
-      else if (this.oilBottle.held && input.wasPressed('KeyG')) this.tools.putOilBottleDown();
-      else if (this.coolantBottle.held && input.wasPressed('KeyG')) this.tools.putCoolantBottleDown();
-      else if (this.antiGelBottle.held && input.wasPressed('KeyG')) this.tools.putAntiGelBottleDown();
+      else if (this.bottles.some((b) => b.held) && input.wasPressed('KeyG')) this.tools.putInFront(this.bottles.find((b) => b.held));
       else if (this.feedBucket.held && input.wasPressed('KeyG')) this.tools.putFeedBucketDown();
       else if (this.heldBrushwood && input.wasPressed('KeyG')) this.putBrushwoodDown();
       else if (this.heldWood && input.wasPressed('KeyG')) this.tractorWork.putWoodDown();
@@ -12433,6 +12376,8 @@ export class Game {
       this.hud.setStatus(`Feed bucket (${Math.round(this.feedBucket.feed * 100)}% full)\n${this.feedBucket.empty ? 'Hold E at the feed bin by the barn to fill it' : 'Hold E at the hens\' run or the pig\'s sty to feed them'}\nG to put it down`);
     } else if (this.oilBottle.held) {
       this.hud.setStatus('Oil bottle\nY at a four-stroke to top up its oil, near it\nG to put it down');
+    } else if (this.plugAdditive.held) {
+      this.hud.setStatus('Plug-saver\nHold E at the pre-mix can to treat it, so a two-stroke plug stays cleaner at idle\nG to put it down');
     } else if (this.toolbox.held) {
       this.hud.setStatus('Toolbox\nTake it to a quad that is switched off\nG to put it down');
     } else if (this.can.held) {
@@ -12504,8 +12449,9 @@ export class Game {
       [this.toolbox, '#c8452c', 'Toolbox'],
       [this.leads, '#222222', 'Jump leads'],
       [this.oilBottle, '#e8e2c8', 'Oil bottle'],
-      [this.coolantBottle, '#1f9bd0', 'Coolant bottle'],
-      [this.antiGelBottle, '#3a7bd5', 'Diesel anti-gel'],
+      [this.coolantBottle, '#3fb3a0', 'Coolant bottle'],
+      [this.antiGelBottle, '#e8c21c', 'Diesel anti-gel'],
+      [this.plugAdditive, '#c3261c', 'Plug-saver'],
       [this.feedBucket, '#c9a553', 'Feed bucket'],
       ...this.brushwood.filter((h) => !h.used).map((h) => [h, '#6b4d30', 'Brushwood']),
       ...(this.woodPieces ?? []).filter((w) => w.onGround && w.kind === 'round').map((w) => [w, '#7a5a3a', 'Round']),

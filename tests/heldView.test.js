@@ -5,7 +5,7 @@ import { HELD, VIEW, framing, posesOf, toCamera, turn, tipped, holdInView } from
 
 // #201: your hands are never drawn, so each thing you carry is framed with its grip just out of shot and its working end in view.
 
-const CARRIED = ['jerryCan', 'hoseGun', 'toolbox', 'oilBottle', 'coolantBottle', 'antiGelBottle', 'batterySmall', 'batteryBig', 'boosterPack', 'jumpLeads',
+const CARRIED = ['jerryCan', 'hoseGun', 'toolbox', 'oilBottle', 'coolantBottle', 'antiGelBottle', 'plugAdditive', 'batterySmall', 'batteryBig', 'boosterPack', 'jumpLeads',
   'feedBucket', 'round', 'log', 'brushwood', 'winchHook', 'chainHook', 'ropeHook',
   // #223: the parts you take off at the bench and hold up to look at, turned to the light either way (posesOf).
   'plugPart', 'filterPart', 'pistonPart', 'chainPart',
