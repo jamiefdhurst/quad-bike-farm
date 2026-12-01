@@ -232,7 +232,7 @@ export const FAQ_SECTIONS = [
           <li>Get on with <kbd>E</kbd> (or work it from beside it: the same keys work stood at a quad).</li>
           <li>Hold <kbd>Q</kbd> to pull the choke right out. Watch the lever move: each quad's is in a different place.</li>
           <li>Turn the fuel tap on with <kbd>F</kbd> (the loan quad has no tap: its fuel always flows). They're left OFF; forget, and it starts, runs a few seconds on what's in the carb and dies.</li>
-          <li><kbd>K</kbd> for the ignition.</li>
+          <li><kbd>K</kbd> for the ignition. It needs its key: take it from the key board inside the barn doors (<kbd>E</kbd> at the board) if it isn't in it.</li>
           <li>Hold <kbd>R</kbd> to crank in short goes. It should catch in a couple of seconds into a high, lumpy idle.</li>
           <li>As it warms, ease the choke off with <kbd>Z</kbd> a notch or two at a time. Too early and it stumbles and dies; too late and it
             hunts, runs rich and floods.</li>
@@ -269,8 +269,23 @@ export const FAQ_SECTIONS = [
         tip: 'Losing power at a steady throttle in the cold and wet? Carb ice. Blip the throttle, or stop for a minute.',
       },
       {
+        q: 'Why does it say there is no key in it?',
+        a: `Every farm vehicle's key hangs on the key board inside the barn doors, with the spares on a hook of their own at the end. Look at the board
+          and press <kbd>E</kbd>: pick the vehicle's hook with <kbd>W</kbd> and <kbd>S</kbd> and press <kbd>E</kbd> to take its key, and <kbd>K</kbd>
+          on the vehicle then puts it in. Get off it switched off near the barn and you hang the key back yourself; anywhere else it stays in the ignition,
+          where you left it. The girls take a key off the board themselves when they drive.`,
+        tip: 'No key? The farm vehicles\' keys hang on the key board inside the barn doors: E at it takes one.',
+      },
+      {
+        q: 'Where has the key gone?',
+        a: `The board says where each one is. Jess now and then pockets a key when she gets off: open her wheel (<kbd>Enter</kbd> at her) and ask for it back,
+          or after a while she hangs it back on the board herself. One can be left lying in the long grass where someone got off, and it sinks into the
+          grass, so you have to be nearly on top of it to see it (<kbd>E</kbd> picks it up). Press <kbd>K</kbd> near a girl and she will tell you who had it
+          last. Meanwhile the spare on the spares hook starts it just the same: hang it back when you are done.`,
+      },
+      {
         q: 'It won’t start. What should I check?',
-        a: `In order: is the fuel tap on (<kbd>F</kbd>), is there fuel in it, is there enough choke for how cold it is (more on a frosty day,
+        a: `In order: is its key in it (the key board in the barn has it if not), is the fuel tap on (<kbd>F</kbd>), is there fuel in it, is there enough choke for how cold it is (more on a frosty day,
           little or none once warm), and does the starter sound strong? A slow, groaning starter or a single click is a flat battery.
           If it fired and then wouldn't, it's probably flooded. Crank near a girl for a while and she'll have a guess at the cause too.
           On a manual quad the starter won't turn in gear unless you hold the clutch (<kbd>Shift</kbd>).`,

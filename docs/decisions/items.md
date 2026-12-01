@@ -16,6 +16,7 @@ What is true now, with the sections below to read for the detail. Keep it curren
 - **Tractor attachments.** The bale spike moves only the standing silage bales, carried rigidly and stacked two high, with positions kept in the save. The log splitter is worked standing at it, holding the engine at a governed throttle with load, and split logs are carried to a stack that burns six a day, by hand or on a trailer: the tipping trailer tips them in a heap at the stack's foot, and the bale trailer is unloaded by hand. Each gives a farm job. "The bale spike (TODO 44)", "A log splitter on the tractor's back (#37, was TODO 142)".
 - **The winch** is on the green only. It drags a light quad to itself, or pulls itself to a tree or a heavy vehicle. The rope is drawn as a tube and groans under load, and never snaps. "Winching between vehicles (#40, was TODO 145)".
 - **Left lying.** The jump leads and the oil, coolant and anti-gel bottles can be left in a field: long grass sinks them and hides them beyond about 2.5 m, the farm keeps where they lie, and a girl may carry one back or (Jess) keep it until asked. "Tools left lying about (#74, was TODO 179)".
+- **Keys.** Every farm vehicle's key hangs on the key board inside the barn doors; `K` won't switch one on without its key or the spare in it or in your hands, and a key goes back on the board when the vehicle is left switched off within 30 m of it. Jess pockets one now and then, one can be left in long grass, and the farm keeps where each is. "Keys that go missing (#210, was TODO 319)".
 - **Tyres.** Per-wheel pressures; below 2.2 psi a tyre starts coming off the rim (a pull and drag). "Tyre pump and gauge (TODO 4)", now behind the compressor. A puncture in the field is plugged from the toolbox's kit before a tube is used. "Plugging a puncture in the field (#57, was TODO 162)".
 
 ---
@@ -251,3 +252,12 @@ Jamie, walking the barn (#668): it runs out of diesel too quickly and is too lou
 - The toolbox's whole handle, brackets and all, is out of shot. The jerry can's spout stands only 2 cm past the end of its handle, so a stub of handle beside the spout shows; putting all of it out of shot meant holding the can up in front of your face.
 - The test reads the camera's field of view and near plane out of game.js, so the table can't drift from the real view.
 
+## Keys that go missing (#210, was TODO 319)
+
+- Where every key is lives in `src/items/keys.js` (pure, `tests/keys.test.js`): on its hook, in the ignition, with you, in Jess's pocket or in the grass, plus a spare for each on the spares hook and who had each key last. `workshop/keyBoard.js` is the game's side: the board, its close-up, the K check (`quad.keyCheck`), the lying keys and the save.
+- Only the farm's vehicles have a hook: not the girls' own cars, your car or the rusty barn find. On a new farm or an old save every key starts on its hook (one left switched on has it in); one bought later arrives with it in.
+- K is refused with no key and a toast; the nearest girl who could remark says where it is from what she knows (on the board, Jess has it, who had it last). The board's close-up says where every key is, so nothing depends on a girl being near.
+- Getting off a switched-off vehicle within 30 m of the board hangs its key back; anywhere else it stays in. Carrying every key back by hand was the other way, a walk every time you park.
+- The girls never wait for a key: one who drives takes the key off the board, or the spare, as she starts it. Their own starting code is untouched; the board sees the ignition come on and moves the key.
+- Jess pockets one about one time in five she gets off (0.2), kept 15 minutes or until asked on her wheel, as with the bottles. One is left in long grass (cover over 0.5) about one time in 16 (0.06) for anyone getting off there, sunk and hidden by the same sight rule as the leads.
+- The board is built for the vehicles there are hooks for, in rows of up to eight, and built again when one comes or goes.

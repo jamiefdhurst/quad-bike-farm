@@ -6,7 +6,7 @@ export const CONTROLS = [
     title: 'On foot',
     lines: [
       `<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move, mouse to look, <kbd>Shift</kbd> jog`,
-      `<kbd>E</kbd> interact with what you're looking at (at the hooks inside the barn door: put your helmet or goggles on, or hang them up)`,
+      `<kbd>E</kbd> interact with what you're looking at (at the hooks inside the barn door: put your helmet or goggles on, or hang them up; at the key board inside the barn doors: pick a hook with <kbd>W</kbd> <kbd>S</kbd> and <kbd>E</kbd> takes its key or hangs yours back)`,
       `<kbd>6</kbd> wave (on foot or on a quad): a girl close by waves back, one further off who is free comes over, and one who is driving pulls up and waits a bit. It is how to call her over an engine`,
       `<kbd>7</kbd> raise the camera (on foot or on a quad): the girls in the picture pose, pull a face or tell you to put it away, and the shot is pinned on the cork board in the barn (<kbd>E</kbd> at the board for a closer look)`,
       `<kbd>8</kbd> photo mode: the farm stands still and the camera flies free. <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> fly, <kbd>Space</kbd> up, <kbd>C</kbd> down, <kbd>Shift</kbd> fast, mouse to look, wheel to zoom, <kbd>E</kbd> the girls in the shot pose, <kbd>H</kbd> hide the screen's dials and words, <kbd>Enter</kbd> or a click takes it (pinned in the barn and saved full size), <kbd>B</kbd> or <kbd>8</kbd> to leave`,
@@ -24,7 +24,7 @@ export const CONTROLS = [
   {
     title: 'On the quad',
     lines: [
-      `<kbd>K</kbd> ignition, hold <kbd>R</kbd> to crank, <kbd>O</kbd> pull-start (the two-strokes: hold, then let go), <kbd>P</kbd> lights on the Farm 300, Bruin and RB300: off, dipped, main beam (the switch pod on the left bar), and on the Hornet and the Adder: on or off (a rocker on the left bar)`,
+      `<kbd>K</kbd> ignition (a farm vehicle needs its key in it, from the key board in the barn), hold <kbd>R</kbd> to crank, <kbd>O</kbd> pull-start (the two-strokes: hold, then let go), <kbd>P</kbd> lights on the Farm 300, Bruin and RB300: off, dipped, main beam (the switch pod on the left bar), and on the Hornet and the Adder: on or off (a rocker on the left bar)`,
       `<kbd>Q</kbd> more choke, <kbd>Z</kbd> less, <kbd>F</kbd> fuel tap. Each quad's choke, tap and reverse are in a different place: look down for them, and some need you stopped or a hand off the bars`,
       `The old bike (the Plover, under a tarp in the barn) starts the old way: <kbd>Y</kbd> tickles the carb (once or twice when it is cold, never more), <kbd>[</kbd> and <kbd>]</kbd> move the spark lever on the left bar (hold <kbd>[</kbd> to retard it for starting, then bring it up with <kbd>]</kbd> as it speeds up), and <kbd>O</kbd> kicks it (hold, then let go). Kicked with the lever advanced it kicks back. <kbd>P</kbd> switches its lamp on and off (a rocker on the left bar, on at the start); the lamp runs off the magneto, so it only lights while the engine runs, dim at tickover and bright as it revs. It has a clutch and a three-speed box like the manual quads`,
       `Farm 300, RB300 and Hornet have a clutch: hold <kbd>Shift</kbd> to change gear with <kbd>1</kbd> to <kbd>4</kbd>, <kbd>B</kbd> reverse (Farm 300: turn the bars as you press it; RB300: stopped), <kbd>0</kbd> neutral`,
