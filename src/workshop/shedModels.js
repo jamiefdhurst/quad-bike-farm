@@ -233,6 +233,81 @@ function chequerTexture() {
 }
 
 /** A texture shared by the faces of one surface, repeated `u` by `v` times over it. */
+/** A small canvas texture: `paint(ctx, w, h, rand)` draws it, with a fixed stream so it is the same every load. */
+function painted(w, h, paint) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d');
+  let seed = 7;
+  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  paint(ctx, w, h, rand);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+/** Galvanised steel: a grey with its spangle in pale and dark flakes, and the odd scratch and rust spot. */
+const galvTexture = () => painted(128, 128, (ctx, w, h, rand) => {
+  ctx.fillStyle = '#9aa1a5';
+  ctx.fillRect(0, 0, w, h);
+  for (let i = 0; i < 90; i++) {
+    ctx.fillStyle = rand() < 0.5 ? 'rgba(200,206,210,0.35)' : 'rgba(110,116,120,0.3)';
+    ctx.fillRect(rand() * w, rand() * h, 6 + rand() * 14, 6 + rand() * 12);
+  }
+  ctx.fillStyle = 'rgba(60,50,40,0.25)';
+  for (let i = 0; i < 12; i++) ctx.fillRect(rand() * w, rand() * h, 1 + rand() * 30, 1);
+  ctx.fillStyle = 'rgba(140,80,40,0.45)';
+  for (let i = 0; i < 4; i++) ctx.fillRect(rand() * w, rand() * h, 2 + rand() * 3, 2 + rand() * 3);
+});
+
+/** Old engine oil standing in a tray: near black in the middle, brown and thinner at the edges, with streaks of sheen. */
+const oilTexture = () => painted(128, 128, (ctx, w, h, rand) => {
+  const g = ctx.createRadialGradient(w / 2, h / 2, 6, w / 2, h / 2, w * 0.7);
+  g.addColorStop(0, '#0f0b06');
+  g.addColorStop(0.55, '#1c140a');
+  g.addColorStop(1, '#4a3616');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, w, h);
+  for (let i = 0; i < 14; i++) {
+    ctx.fillStyle = `rgba(150,130,90,${0.08 + rand() * 0.12})`;
+    ctx.fillRect(rand() * w, rand() * h, 10 + rand() * 40, 1 + rand() * 2);
+  }
+});
+
+/** A workshop rag: red cotton with its weave, frayed lighter edges and black oil smears. */
+const ragTexture = () => painted(128, 128, (ctx, w, h, rand) => {
+  ctx.fillStyle = '#8a3b32';
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = 'rgba(0,0,0,0.12)';
+  for (let i = 0; i < w; i += 3) ctx.fillRect(i, 0, 1, h);
+  for (let j = 0; j < h; j += 3) ctx.fillRect(0, j, w, 1);
+  ctx.fillStyle = 'rgba(220,170,150,0.35)';
+  ctx.fillRect(0, 0, w, 4);
+  ctx.fillRect(0, h - 4, w, 4);
+  for (let i = 0; i < 7; i++) {
+    ctx.fillStyle = `rgba(20,15,10,${0.35 + rand() * 0.4})`;
+    ctx.fillRect(rand() * w * 0.8, rand() * h * 0.8, 8 + rand() * 30, 5 + rand() * 18);
+  }
+});
+
+/** An old oil filter's can: blue paint with its white printed band and lettering, oil run down it and the paint rubbed through. */
+const filterTexture = () => painted(128, 64, (ctx, w, h, rand) => {
+  ctx.fillStyle = '#1f3f7a';
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = '#e8e4d8';
+  ctx.fillRect(0, 22, w, 18);
+  ctx.fillStyle = '#1f3f7a';
+  for (let i = 4; i < w; i += 9) ctx.fillRect(i, 27, 5, 8); // the printing, too small to read
+  for (let i = 0; i < 6; i++) {
+    ctx.fillStyle = `rgba(30,20,10,${0.3 + rand() * 0.4})`;
+    ctx.fillRect(rand() * w, 0, 2 + rand() * 4, 10 + rand() * 50);
+  }
+  ctx.fillStyle = 'rgba(160,160,160,0.5)';
+  for (let i = 0; i < 8; i++) ctx.fillRect(rand() * w, rand() * h, 2 + rand() * 6, 1 + rand() * 2);
+});
+
 const tiled = (map, u, v) => {
   const t = map.clone();
   t.needsUpdate = true;
@@ -301,7 +376,8 @@ export function buildPit({ halfX = 1.9, halfZ = 0.45 } = {}) {
   g.add(cyl(0.045, 0.045, 0.01, steel, rec.x, hookY - 0.15, rz + 0.06, 'y', 12)); // the cage's rim
   const lead = new THREE.Mesh(
     new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
-      new THREE.Vector3(rec.x, hookY - 0.16, rz + 0.06), new THREE.Vector3(rec.x + 0.03, rec.sill + 0.04, -halfZ - 0.04), // down onto the sill
+      new THREE.Vector3(rec.x, hookY - 0.012, rz + 0.06), new THREE.Vector3(rec.x + 0.03, hookY - 0.03, rz + 0.025), // out of the top of the handle, by its ring
+      new THREE.Vector3(rec.x + 0.07, hookY - 0.2, rz + 0.02), new THREE.Vector3(rec.x + 0.06, rec.sill + 0.04, -halfZ - 0.04), // down behind the lamp onto the sill
       new THREE.Vector3(rec.x + 0.05, rec.sill + 0.035, -halfZ + 0.03), // over its lip
       new THREE.Vector3(rec.x + 0.08, rec.sill - 0.3, -halfZ + 0.035), new THREE.Vector3(rec.x + 0.15, -D + 0.15, -halfZ + 0.05), // down the face of the wall
       new THREE.Vector3(rec.x + 0.2, -D + 0.05, -halfZ + 0.08), // easing onto the floor, high enough that the curve can't dip through it
@@ -310,6 +386,12 @@ export function buildPit({ halfX = 1.9, halfZ = 0.45 } = {}) {
     mat(0xa8441c, 0.7),
   );
   g.add(lead);
+  const plugAt = new THREE.Vector3(rec.x + 0.7, -D + 0.012, -halfZ + 0.1);
+  const plug = box(0.06, 0.03, 0.045, mat(0xe9e6de, 0.6), plugAt.x + 0.035, -D + 0.015, plugAt.z); // the lead's plug, lying unplugged
+  plug.material.map = galvTexture(); // its moulded white is scuffed grey
+  plug.material.color.set(0xf2efe8);
+  g.add(plug);
+  for (const dz of [-0.012, 0.012]) g.add(box(0.015, 0.004, 0.006, steel, plugAt.x + 0.072, -D + 0.012, plugAt.z + dz)); // its pins
   for (const s of [-1, 1]) g.add(box(T, h, halfZ * 2, end, s * (halfX + T / 2), cy, 0));
   // The floor, with its drain and sump, a little under the walls' feet so the two overlap, not touch.
   g.add(box(halfX * 2 + T * 2, 0.1, halfZ * 2 + T * 2, floorMat, 0, -D - 0.05, 0));
@@ -323,15 +405,15 @@ export function buildPit({ halfX = 1.9, halfZ = 0.45 } = {}) {
     g.add(box(tread + 0.01, 0.02, halfZ * 2 + 0.01, steel, x, top2 - 0.01 + 0.012, 0)); // a steel nosing on each tread, 12 mm proud
   }
   // On the floor: a galvanised drip tray with a skin of oil under where a sump stands, a rag, a ring spanner and an old oil filter on its side.
-  const galv = mat(0xa3a9ad, 0.45, 0.7);
+  const galv = new THREE.MeshStandardMaterial({ map: galvTexture(), roughness: 0.45, metalness: 0.6 });
   const tx = -0.35;
   g.add(box(0.48, 0.012, 0.34, galv, tx, -D + 0.006, 0)); // its base, just inside its sides so the two don't share a face
   for (const s of [-1, 1]) {
     g.add(box(0.5, 0.05, 0.012, galv, tx, -D + 0.025, s * 0.174));
     g.add(box(0.012, 0.05, 0.336, galv, tx + s * 0.244, -D + 0.025, 0));
   }
-  g.add(box(0.46, 0.004, 0.32, new THREE.MeshStandardMaterial({ color: 0x3a2a12, roughness: 0.12, metalness: 0.2 }), tx, -D + 0.02, 0)); // old oil, brown where it is thin
-  const rag = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.22, 4, 3), new THREE.MeshStandardMaterial({ color: 0x8a3b32, roughness: 0.95, side: THREE.DoubleSide }));
+  g.add(box(0.46, 0.004, 0.32, new THREE.MeshStandardMaterial({ map: oilTexture(), roughness: 0.1, metalness: 0.2 }), tx, -D + 0.02, 0)); // old oil, brown where it is thin
+  const rag = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.22, 4, 3), new THREE.MeshStandardMaterial({ map: ragTexture(), roughness: 0.95, side: THREE.DoubleSide }));
   const rp = rag.geometry.attributes.position;
   for (let i = 0; i < rp.count; i++) rp.setZ(i, 0.012 * Math.sin(rp.getX(i) * 31 + rp.getY(i) * 17) + 0.012); // crumpled
   rag.rotation.set(-Math.PI / 2, 0, 0.6);
@@ -349,7 +431,7 @@ export function buildPit({ halfX = 1.9, halfZ = 0.45 } = {}) {
   spanner.position.set(0.05, -D + 0.008, -0.25);
   spanner.rotation.y = 0.4;
   g.add(spanner);
-  const filter = cyl(0.045, 0.045, 0.1, mat(0x1f3f7a, 0.55, 0.3), -1.05, -D + 0.045, 0.22, 'z', 16);
+  const filter = cyl(0.045, 0.045, 0.1, new THREE.MeshStandardMaterial({ map: filterTexture(), roughness: 0.55, metalness: 0.3 }), -1.05, -D + 0.045, 0.22, 'z', 16);
   filter.rotation.y = 0.5;
   g.add(filter);
   g.add(cyl(0.03, 0.03, 0.004, mat(0x2b2b2b, 0.8), -1.05 - 0.024, -D + 0.045, 0.22 + 0.043, 'z', 12)); // its rubber seal, rusty end out
@@ -389,14 +471,20 @@ export function buildPit({ halfX = 1.9, halfZ = 0.45 } = {}) {
   }
   // The roll-up cover's drum standing beyond the -x end, in two cradles; the slats that wind off it are buildPitCover's.
   const spanZ = halfZ * 2 + kerb * 2 + 0.02;
-  const drum = cyl(0.12, 0.12, spanZ + 0.06, steel, -halfX - kerb - 0.2, 0.12, 0, 'z', 24);
+  const drum = cyl(0.12, 0.12, spanZ + 0.06, new THREE.MeshStandardMaterial({ map: tiled(chequerTexture(), 2, 3), roughness: 0.5, metalness: 0.5 }), -halfX - kerb - 0.2, 0.12, 0, 'z', 24); // the slats wound on it
   g.add(drum);
+  // The slats coming off the top of the drum and down to the kerb, where the cover starts: always there, however far it is wound.
+  const from = new THREE.Vector2(-halfX - kerb - 0.2 + 0.02, 0.235);
+  const to = new THREE.Vector2(-halfX - kerb + 0.01, 0.04);
+  const lip = box(from.distanceTo(to), 0.008, spanZ - 0.01, new THREE.MeshStandardMaterial({ map: tiled(chequerTexture(), 0.3, 2), roughness: 0.5, metalness: 0.5 }), (from.x + to.x) / 2, (from.y + to.y) / 2, 0);
+  lip.rotation.z = Math.atan2(to.y - from.y, to.x - from.x);
+  g.add(lip);
   g.add(cyl(0.125, 0.125, 0.02, steel, -halfX - kerb - 0.2, 0.12, spanZ / 2 + 0.04, 'z', 24)); // its end plates
   g.add(cyl(0.125, 0.125, 0.02, steel, -halfX - kerb - 0.2, 0.12, -spanZ / 2 - 0.04, 'z', 24));
   for (const s of [-1, 1]) g.add(box(0.06, 0.1, 0.05, steel, -halfX - kerb - 0.2, 0.05, s * (spanZ / 2 + 0.07))); // the two cradles it turns in
   g.add(cyl(0.012, 0.012, 0.22, steel, -halfX - kerb - 0.2, 0.12, spanZ / 2 + 0.17, 'z', 8)); // the winding handle's shaft
   g.add(box(0.03, 0.16, 0.03, steel, -halfX - kerb - 0.2, 0.2, spanZ / 2 + 0.28)); // its crank
-  g.add(cyl(0.018, 0.018, 0.09, rubber, -halfX - kerb - 0.2, 0.27, spanZ / 2 + 0.35, 'z', 10)); // and its grip, out beyond it
+  g.add(cyl(0.024, 0.024, 0.09, rubber, -halfX - kerb - 0.2, 0.27, spanZ / 2 + 0.335, 'z', 10)); // and its grip, set into it, fatter than the crank so their sides don't meet
   for (const m of g.children) m.receiveShadow = true;
   return { group: g, size: { x: halfX * 2 + 0.6, y: D, z: halfZ * 2 + 0.4 }, lamp: glow }; // `lamp` is the glowing material: it goes dark with the barn's bulb when the generator stops (ShedView.setLamps)
 }
