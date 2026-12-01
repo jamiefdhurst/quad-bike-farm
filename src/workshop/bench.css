@@ -24,6 +24,11 @@
   border-radius: 8px;
 }
 
+/* Holding up a part you have taken off (heldPart.js): the card moves to the left, out of the way of the part. */
+.bench.holding .bn-card {
+  margin: 0 auto 0 16px;
+}
+
 .bn-title {
   font-weight: 600;
   margin-bottom: 8px;

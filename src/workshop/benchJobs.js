@@ -244,7 +244,8 @@ export const JOBS = {
     name: 'Clean the air filter',
     steps: [
       { id: 'lid', text: 'Take the airbox lid off', kind: 'press' },
-      { id: 'out', text: 'Lift the filter out and knock the muck from it', kind: 'hold', need: 0.9 },
+      { id: 'look', text: 'Lift the filter out and hold it up to the light', kind: 'press', inspect: true },
+      { id: 'out', text: 'Knock the muck out of it', kind: 'hold', need: 0.9 },
       { id: 'blow', text: 'Blow it through from the clean side: until the light shows through', kind: 'hold', need: 1, limit: 2 },
       { id: 'in', text: 'Seat it back in the box', kind: 'press' },
       { id: 'close', text: 'Lid on', kind: 'press' },
@@ -446,13 +447,6 @@ export function readPlug(engine, P = DEFAULT_BENCH_PARAMS) {
   else if (engine.mixture <= -P.plugLean) kind = 'lean';
   else if (!twoStroke && engine.wear >= P.plugWornWear) kind = 'worn';
   return { kind, look: PLUG_LOOKS[kind] };
-}
-
-/** A girl's reading of it: right with probability `accuracy`, otherwise she names some other kind. */
-export function guessPlug(truth, accuracy, random = Math.random) {
-  if (random() < accuracy) return truth;
-  const wrong = PLUG_KINDS.filter((k) => k !== truth);
-  return wrong[Math.floor(random() * wrong.length)];
 }
 
 /** How slack the chain is, for the toast: you work out what it needs. */
