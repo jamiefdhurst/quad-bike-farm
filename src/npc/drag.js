@@ -10,7 +10,7 @@ export const DEFAULT_DRAG_PARAMS = {
   startAfter: 90, // seconds into the game before Jess might challenge you
   cooldown: 240, // seconds between races
   blipStill: 10, // seconds you have sat still on a quad, engine running, before Jess may pull up beside you
-  blipWeight: 1.5, // how keen Jess is to pull up and challenge you after that, when both girls are free (chooser.js weighs it)
+  blipWeight: 1.5, // how keen Jess is to pull up and challenge you after that, when she is free (chooser.js weighs it)
   approachTimeout: 40, // seconds she has to reach you before she gives up
   blipCount: 2, // blips of the throttle
   blipLength: 0.4, // seconds each one is held
@@ -172,12 +172,13 @@ export class Drag {
    */
   /**
    * Jess pulling up beside you to challenge you (the same `ctx` as update, after update): [{ key: 'dragDare', girl: 'jess', pick,
-   * weight }] once you've sat still on a running quad a while, both girls are free, nothing else is on and the cooldown is up.
+   * weight }] once you've sat still on a running quad a while, Jess is free, nothing else is on and the cooldown is up. Amy has no part in it,
+   * so what she is doing doesn't hold it up (#1200: it waited on her too, and with her sat on a quad it never came).
    */
   offers(ctx) {
     const p = this.p;
-    if (this.phase !== 'idle' || ctx.busy || !ctx.you?.riding || ctx.girls.length < 2 || !ctx.girls.every((g) => g.free)) return [];
-    if (!ctx.girls.some((g) => g.id === 'jess') || this.clock < p.startAfter || this.clock - this.lastRace < p.cooldown || this.stillTime < p.blipStill) return [];
+    if (this.phase !== 'idle' || ctx.busy || !ctx.you?.riding || !ctx.girls.some((g) => g.id === 'jess' && g.free)) return [];
+    if (this.clock < p.startAfter || this.clock - this.lastRace < p.cooldown || this.stillTime < p.blipStill) return [];
     const pick = pickQuads({ jess: ctx.options.jess ?? [] }, ctx.claims, this.random);
     return pick ? [{ key: 'dragDare', girl: 'jess', pick: pick.jess, weight: p.blipWeight }] : [];
   }

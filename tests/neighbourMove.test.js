@@ -84,7 +84,8 @@ describe('the neighbour\'s yard across the lane (#569)', () => {
     const track = net.road('neighbour');
     const [x0, z0] = fromPlan([905, 292]);
     expect(track.points[0]).toEqual([x0, z0]);
-    expect(track.points[1][0]).toBeCloseTo(S.yard.minX, 6);
+    expect(track.points[1][0]).toBeCloseTo(S.yard.minX + S.yard.wall + 1, 6); // through the gateway onto her concrete (#1200)
+    expect(net.tarmacAt(S.yard.minX + S.yard.wall / 2, S.gateway.z)).toBeGreaterThan(0.9); // no grass in the gate's gap
     expect(track.junction).toEqual({ end: 'start', onto: 'lane' });
     expect(track.length).toBeGreaterThan(40);
     expect(track.length).toBeLessThan(50);
@@ -344,5 +345,17 @@ describe('her gate (#969)', () => {
         expect(Math.sign(Math.sin(pivot.rotation.y) * along), `leaf at z ${pivot.position.z}`).toBe(into);
       }
     }
+  });
+});
+
+describe('her gate shut (#1200)', () => {
+  it('meets its two leaves in the middle, a centimetre apart', async () => {
+    const { pairLeafLength } = await import('../src/world/neighbourFarmProps.js');
+    const width = S.gateway.maxZ - S.gateway.minZ;
+    const gap = width - 0.2; // between the gateposts' inner faces
+    const hang = 0.06; // each leaf hung this far off its post
+    const between = gap - 2 * (hang + pairLeafLength(gap));
+    expect(between).toBeGreaterThan(0.005);
+    expect(between).toBeLessThan(0.02);
   });
 });

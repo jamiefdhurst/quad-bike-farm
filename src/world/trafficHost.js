@@ -71,11 +71,11 @@ export class TrafficHost {
   }
 
   /** Everything that would be in the way of a gate shutting or a vehicle driving: you, the quads and the girls on foot. */
-  blockers() {
+  blockers({ withYou = true } = {}) {
     const g = this.g;
     const out = [];
     const p = g.player.position;
-    out.push({ x: p.x, z: p.z });
+    if (withYou) out.push({ x: p.x, z: p.z });
     for (const u of g.units) out.push({ x: u.quad.position.x, z: u.quad.position.z });
     for (const c of g.companions) if (c.root.parent === g.scene) out.push({ x: c.root.position.x, z: c.root.position.z });
     return out;
@@ -124,7 +124,8 @@ export class TrafficHost {
 
   /** You (or the debug panel) swing a gate. Shutting is refused with something in the way. */
   toggle(gate, byYou = false) {
-    const r = gate.set(!gate.isOpen, this.blockers());
+    const p = this.g.player.position;
+    const r = byYou ? gate.set(!gate.isOpen, this.blockers({ withYou: false }), { x: p.x, z: p.z }) : gate.set(!gate.isOpen, this.blockers());
     if (gate.id === 'grid' && r.ok) this.minder.taken();
     if (!r.ok) {
       this.g.hud.toast('Something is in the way of the gate', 2);

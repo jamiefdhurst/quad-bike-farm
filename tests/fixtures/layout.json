@@ -106,7 +106,7 @@
   "halfWidth": 3,
   "verge": 7,
   "grid": {
-   "x": 361.7,
+   "x": 362.9,
    "length": 3.6,
    "pitch": 0.16,
    "margin": 0.3,
@@ -480,7 +480,7 @@
      -73
     ],
     [
-     430,
+     431.5,
      -73
     ]
    ],
@@ -4796,6 +4796,7 @@
   "length": 56,
   "runOff": 8,
   "width": 10,
+  "coneOut": 3.7,
   "onDrive": true
  },
  "lineUp": {

@@ -65,6 +65,12 @@ export const RACE_PARAM_RANGES = {
  * Which quad each girl races: her own claim if it is on offer, else any of hers; never the same one. `options` is
  * { girlId: [spec ids she could race] }, `claims` { girlId: spec id }. Null if there aren't two different quads.
  */
+/** Whether a girl will take this vehicle out to race you (the loop, the drag, the climb, the cones): not the ride-on mower, as racing it is
+ * its own follow-up with its own lines (#76), and Jess turned up on it for a drag race (#1200). */
+export function racesIn(spec) {
+  return !spec?.mower;
+}
+
 export function pickQuads(options, claims, random = Math.random) {
   const ids = Object.keys(options);
   const picks = {};

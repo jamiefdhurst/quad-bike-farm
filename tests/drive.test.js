@@ -115,6 +115,17 @@ describe('the cattle grid on the drive', () => {
     expect(fights.map((f) => `${f.a}/${f.b} at ${f.at.map((v) => v.toFixed(2))}`)).toEqual([]);
   });
 
+  it('meets the wings with the grid\'s lane end, and stands its sign on the left as you turn in off the lane (#1200)', async () => {
+    vi.stubGlobal('document', { createElement: () => fakeCanvas() });
+    const { buildCattleGrid } = await import('../src/world/driveProps.js');
+    const heights = createTerrainHeight(two, new Track(two.trackPoints));
+    const group = buildCattleGrid({ scene: new THREE.Scene(), layout: two, heights, fixedBox: () => {}, grid, random: createRandom(3) });
+    expect(Math.abs(grid.maxX - road.grid.wingX)).toBeLessThan(0.35); // no gap between the grid and the fence line
+    const sign = group.getObjectByName('gridSign');
+    expect(sign.position.z).toBeGreaterThan(road.z + road.halfWidth); // south of the drive: the left, heading west off the lane
+    expect(sign.position.x).toBeGreaterThan(road.grid.wingX); // on the lane side of the boundary, facing the lane
+  });
+
   it('closes the gateway round the grid: the wings stand in the lane boundary, kerb to mouth edge, so the only way past is the grid or the field gate (#961)', async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
     const { buildCattleGrid } = await import('../src/world/driveProps.js');

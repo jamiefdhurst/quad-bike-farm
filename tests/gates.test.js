@@ -65,3 +65,13 @@ describe('Gate', () => {
     expect(inTheWay(0, 0, [{ x: 2, z: 0 }], 3)).toEqual({ x: 2, z: 0 });
   });
 });
+
+describe('shutting a narrow gate you are stood at (#1200)', () => {
+  it('lets you shut it from its latch end, but not stood in its gateway, and still refuses for anything else near', () => {
+    const gate = new Gate({ id: 'bypass', x: 0, z: 0, open: true });
+    expect(gate.set(false, [], { x: 0, z: 1.6 }).ok).toBe(true); // the latch end of a 3.4 m gate
+    const again = new Gate({ id: 'bypass', x: 0, z: 0, open: true });
+    expect(again.set(false, [], { x: 0, z: 0.4 })).toMatchObject({ ok: false });
+    expect(again.set(false, [{ x: 0, z: 1.6 }], null)).toMatchObject({ ok: false }); // a quad there is still in the way
+  });
+});

@@ -130,15 +130,15 @@ export const GATEWAYS_PLAN = [
 export const DRIVE_PLAN = {
   z: 345, fromX: 612, toX: 905, halfWidth: 3, verge: 7,
   bellmouth: 12, // m: the radius the drive's two corners at the lane are rounded with, so a 16.5 m lorry can turn in off the lane (#816, `LORRY_PLAN`)
-  grid: { x: 881.7, length: 3.6, pitch: 0.16, margin: 0.3 },
+  grid: { x: 882.9, length: 3.6, pitch: 0.16, margin: 0.3 }, // its lane end in line with the wings and the hedge (x 885), with no gap beside it (#1200)
   signSpot: [877, 338.2],
   reflectors: [[889, 341.4], [889, 348.6], [897, 341.4], [897, 348.6]],
   potholes: [[798, 343.6, 0.55], [736, 346.4, 0.4], [716, 343.2, 0.6], [851, 347.2, 0.35]], // (the one at 716 was at 668, on the drag run, #616)
   washes: [[703.5, 341.6], [703.5, 348.4], [790, 341.8]], // the two by the field gateways at 700 are carried a little east of the run's end, #616
   // The drag races (#616, npc/drag.js): the 56 m run from the start line at `fromX` east along the middle of the tarmac, then the run-off, `width` m across
-  // (the cones stand at the verges, `width / 2 + 0.4` out). The yard's gateway is at x 618 and the field gateways at 700, so the girls' staging point
+  // (the cones stand just off the tarmac's edges, `coneOut` from the middle). The yard's gateway is at x 618 and the field gateways at 700, so the girls' staging point
   // 11 m behind the line (621) is on the drive and the run-off ends (696) short of the gateways' aprons (697.5).
-  dragStrip: { fromX: 632, length: 56, runOff: 8, width: 10 },
+  dragStrip: { fromX: 632, length: 56, runOff: 8, width: 10, coneOut: 3.7 }, // coneOut: 0.7 m past the tarmac's edge (Jamie, #1200: 5.4 m read as far away)
   patches: 70,
 };
 
@@ -881,7 +881,7 @@ export function driveLayout(D = DRIVE_PLAN, L = LANE_PLAN) {
     patches: D.patches,
   };
   const [dragX] = fromPlan([D.dragStrip.fromX, D.z]);
-  const dragStrip = { x: dragX, z, yaw: Math.PI / 2, length: D.dragStrip.length, runOff: D.dragStrip.runOff, width: D.dragStrip.width, onDrive: true };
+  const dragStrip = { x: dragX, z, yaw: Math.PI / 2, length: D.dragStrip.length, runOff: D.dragStrip.runOff, width: D.dragStrip.width, coneOut: D.dragStrip.coneOut, onDrive: true };
   const [laneX, laneMin] = fromPlan([L.x, L.minZ]);
   const [, laneMax] = fromPlan([L.x, L.maxZ]);
   const [, rideMin] = fromPlan([L.x, L.ridden[0]]);
@@ -973,8 +973,9 @@ export function neighbourLayout(N = NEIGHBOUR_PLAN) {
   const { neighbourFarm } = resolveLayout({ anchors: { neighbour: { x: ax, z: az, yaw: 0 } }, neighbourFarm: at('neighbour', local) });
   const g = neighbourFarm.gateway;
   const [tx0, tz0] = fromPlan(trackPlan.from);
+  // Her tarmac runs on through the gateway a metre onto her concrete, so no strip of grass shows in the gate's gap (#1200).
   const track = {
-    id: 'neighbour', name: 'her track', surface: 'tarmac', halfWidth: trackPlan.halfWidth, points: [[tx0, tz0], [neighbourFarm.yard.minX, g.z]], junction: { end: 'start', onto: 'lane' },
+    id: 'neighbour', name: 'her track', surface: 'tarmac', halfWidth: trackPlan.halfWidth, points: [[tx0, tz0], [neighbourFarm.yard.minX + neighbourFarm.yard.wall + 1, g.z]], junction: { end: 'start', onto: 'lane' },
     markings: { centre: 'none' }, verge: 1.5, hedged: false, draw: 'ground', level: { shoulder: 3, lead: [0, 2] }, edge: 'gravel',
   };
   return { anchor: { x: ax, z: az, yaw: 0 }, neighbourFarm, track };

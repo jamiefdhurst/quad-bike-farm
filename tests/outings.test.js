@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { pickOuting, pathLength, outingSpots, DEFAULT_OUTING_PARAMS as P } from '../src/npc/outings.js';
-import { LAYOUT, stripPoint } from '../src/world/layout.js';
+import { LAYOUT, stripPoint, stripFrame } from '../src/world/layout.js';
 
 const spots = [{ name: 'near', x: 10, z: 0 }, { name: 'mid', x: 80, z: 0 }, { name: 'far', x: 700, z: 0 }];
 const direct = (_from, to) => [to];
@@ -52,5 +52,14 @@ describe('outingSpots', () => {
     for (const s of list) {
       expect(Number.isFinite(s.x) && Number.isFinite(s.z)).toBe(true);
     }
+  });
+
+  it('parks a girl out for the drive on its verge, off the tarmac where the girl racing you drives to her lane (#1200)', () => {
+    const strip = LAYOUT.dragStrip;
+    const s = outingSpots(LAYOUT, { x: -27, z: 142 }, stripPoint).find((o) => o.name === 'the drive');
+    const { across } = stripFrame(strip, s.x, s.z);
+    expect(Math.abs(across)).toBeGreaterThan(LAYOUT.road.halfWidth + 1.5); // a quad's half-width and more clear of the tarmac
+    expect(Math.abs(across)).toBeGreaterThan(strip.coneOut + 1); // and of the cones
+    expect(Math.abs(across)).toBeLessThan(LAYOUT.road.halfWidth + 7); // still on the verge
   });
 });

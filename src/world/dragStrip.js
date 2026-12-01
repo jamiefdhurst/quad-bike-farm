@@ -30,7 +30,7 @@ function gravelTexture() {
 export function conePlaces(strip) {
   const out = [];
   for (const [at, kind] of [[0, 'start'], [strip.length, 'finish']]) {
-    for (const side of [-1, 1]) out.push({ kind, ...stripPoint(strip, at, side * (strip.width / 2 + 0.4)) });
+    for (const side of [-1, 1]) out.push({ kind, ...stripPoint(strip, at, side * (strip.coneOut ?? strip.width / 2 + 0.4)) });
   }
   return out;
 }

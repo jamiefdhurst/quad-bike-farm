@@ -79,7 +79,7 @@ describe('where the new farm\'s strip is', () => {
     for (const c of cones) {
       const off = Math.abs(c.z - road.z);
       expect(off, c.kind).toBeGreaterThan(road.halfWidth + 0.3);
-      expect(off, c.kind).toBeLessThan(road.halfWidth + road.verge);
+      expect(off, c.kind).toBeLessThan(road.halfWidth + 1); // just off the edge, not out on the verge (#1200)
     }
     const group = buildDragStrip(new THREE.Scene(), () => 0, s);
     expect(group.children).toHaveLength(4); // no gravel
