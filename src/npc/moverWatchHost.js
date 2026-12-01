@@ -38,7 +38,7 @@ export class MoverWatchHost {
   /** Her spot (index 0 or 1) beside the trailer, on the side away from the mover's pump. */
   spot(work, index) {
     const h = work.host;
-    const s = watchSpot(h.trailer, deliveryStop(h.circle).pump, index, this.watch.p);
+    const s = watchSpot(h.trailer, deliveryStop(h.circle).pump, index, this.watch.p, work.arriving ? null : h.path);
     return { point: new THREE.Vector3(s.x, this.g.world.heightAt(s.x, s.z), s.z), facing: s.facing };
   }
 
@@ -77,7 +77,10 @@ export class MoverWatchHost {
     for (const e of this.watch.update(0, { work, girls })) {
       const c = this.girl(e.girl);
       if (!c) continue;
-      if (e.type === 'say') c.voice.say(e.key, { urgent: true, force: true });
+      if (e.type === 'say') {
+        c.voice.say(e.key, { urgent: true, force: true });
+        if (work?.arriving) this.g.marketTalk?.said?.('moneyArrived'); // she has had her say on it: no "it has turned up" from the money talk as well
+      }
       else if (e.type === 'done') c.release(HOLD);
     }
   }

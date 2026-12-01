@@ -39,7 +39,7 @@ export class MindsHost {
   updateMinds(dt, ridden) {
     const g = this.g;
     this.ridden = ridden; // for what she does once a lift has got her there (liftArrived)
-    this.moverWatch.update(); // a girl watching the vehicle mover: her line once she's there, and let go when it's done (npc/moverWatchHost.js)
+    g.guard.run('updateMoverWatch', () => this.moverWatch.update()); // a girl watching the vehicle mover: her line once she's there, and let go when it's done (npc/moverWatchHost.js)
     for (const c of g.companions) {
       c.farFrom = this.farParams.liftFrom; // how far she walks on her own choice or follows you on foot (npc/farWalk.js)
       this.watchLift(c, ridden, dt);

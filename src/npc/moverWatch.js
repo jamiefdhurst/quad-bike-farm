@@ -13,6 +13,7 @@ export const DEFAULT_MOVER_WATCH_PARAMS = {
   weight: 2, // how keen she is to come (times her own moverWatchWeight)
   fondAfter: 60, // s she has ridden a vehicle going away to be fond of it (or it was hers)
   thereWithin: 1.2, // m from her spot that counts as there, for her line
+  clearOfPath: 2.5, // m she keeps from the way a sold vehicle is brought round to the tail
 };
 
 export const MOVER_WATCH_PARAM_RANGES = {
@@ -24,6 +25,7 @@ export const MOVER_WATCH_PARAM_RANGES = {
   weight: [0, 5, 0.05],
   fondAfter: [0, 1200, 10],
   thereWithin: [0.3, 4, 0.1],
+  clearOfPath: [0.5, 6, 0.1],
 };
 
 /**
@@ -35,22 +37,45 @@ export function lineFor({ arriving, doubtful = false, fond = false }) {
   return fond ? 'moverFond' : 'moverGlad';
 }
 
+/** How near `pt` comes to the line through `path`'s points ({ x, z }), in metres: Infinity with no path. */
+export function distanceToPath(pt, path) {
+  let best = Infinity;
+  for (let i = 1; i < (path?.length ?? 0); i++) {
+    const a = path[i - 1];
+    const b = path[i];
+    const dx = b.x - a.x;
+    const dz = b.z - a.z;
+    const len2 = dx * dx + dz * dz;
+    const t = len2 > 0 ? Math.max(0, Math.min(1, ((pt.x - a.x) * dx + (pt.z - a.z) * dz) / len2)) : 0;
+    best = Math.min(best, Math.hypot(pt.x - a.x - dx * t, pt.z - a.z - dz * t));
+  }
+  return best;
+}
+
 /**
  * Where she stands: `trailer` is { x, z, yaw } of its axles' middle and the way it points (toward the pickup), `away` a point on the side she
- * keeps off (the mover's pump), `index` 0 for the first to come and 1 for the second. Returns { x, z, facing }, facing the tail.
+ * keeps off (the mover's pump), `index` 0 for the first to come and 1 for the second, and `path` the way a sold vehicle is being brought round to
+ * the tail (collectionHost's), if any. She takes the side away from the pump at `aside`, or further out, or the other side, whichever first keeps
+ * `clearOfPath` from it (or, if none does, the one furthest from it). Returns { x, z, facing }, facing the tail.
  */
-export function watchSpot(trailer, away, index = 0, p = DEFAULT_MOVER_WATCH_PARAMS) {
+export function watchSpot(trailer, away, index = 0, p = DEFAULT_MOVER_WATCH_PARAMS, path = null) {
   const fx = Math.sin(trailer.yaw);
   const fz = Math.cos(trailer.yaw);
   const lx = Math.cos(trailer.yaw); // its left
   const lz = -Math.sin(trailer.yaw);
   const side = away && (away.x - trailer.x) * lx + (away.z - trailer.z) * lz > 0 ? -1 : 1;
   const along = p.along + index * p.apart;
-  const x = trailer.x + fx * along + lx * side * p.aside;
-  const z = trailer.z + fz * along + lz * side * p.aside;
   const tx = trailer.x - fx * p.lookBehind;
   const tz = trailer.z - fz * p.lookBehind;
-  return { x, z, facing: Math.atan2(tx - x, tz - z) };
+  const at = (s, out) => {
+    const x = trailer.x + fx * along + lx * s * out;
+    const z = trailer.z + fz * along + lz * s * out;
+    return { x, z, facing: Math.atan2(tx - x, tz - z) };
+  };
+  const tries = [at(side, p.aside), at(side, p.aside + 2), at(side, p.aside + 4), at(-side, p.aside), at(-side, p.aside + 2)];
+  if (!path) return tries[0];
+  const clear = tries.find((s) => distanceToPath(s, path) >= p.clearOfPath);
+  return clear ?? tries.reduce((a, b) => (distanceToPath(b, path) > distanceToPath(a, path) ? b : a));
 }
 
 export class MoverWatch {
