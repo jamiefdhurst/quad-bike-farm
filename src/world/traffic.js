@@ -84,6 +84,8 @@ export const VISITOR_KINDS = {
   neighbour: { model: 'tor', colour: 0x5d6d4a, regs: ['K412 PBW'], does: 'chat' }, // her own Tor, the one parked in her yard (layout.neighbourFarm.parked)
   // The rolling road's tuner: a Tor or Crag towing the trailer, who stays until she is sent home (rollingRoadHost.js). Not dealt with the others.
   tuner: { model: 'crag', colour: 0x2f3b45, regs: ['N481 RRD'], does: 'stay', dealt: false },
+  // The vehicle mover bringing what you bought (#1347): her pickup towing the tilt-bed trailer (world/deliveryHost.js, its own route). Not dealt with the others.
+  mover: { model: 'pickup', colour: 0xeeeeea, regs: ['DV19 KXW'], does: 'unload', dealt: false },
 };
 
 const wrap = (a) => ((((a + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI;
@@ -322,7 +324,7 @@ export function planVisit({ places, from, to, does, farmSpeed, north = true }) {
  * A `stay` step holds the driver at her spot until ctx.stayOver is true.
  */
 export class Visit {
-  constructor({ kind, places, from, to, leaveOpen, params, colour, reg = null, north = true }) {
+  constructor({ kind, places, from, to, leaveOpen, params, colour, reg = null, north = true, steps = null }) {
     this.kind = kind;
     this.reg = reg ?? VISITOR_KINDS[kind].regs[0];
     this.colour = colour;
@@ -332,7 +334,7 @@ export class Visit {
     this.from = from;
     const spec = VISITOR_KINDS[kind];
     this.model = spec.model;
-    this.steps = planVisit({ places, from, to, does: spec.does, leaveOpen, farmSpeed: params.farmSpeed, north });
+    this.steps = steps ?? planVisit({ places, from, to, does: spec.does, leaveOpen, farmSpeed: params.farmSpeed, north }); // a visitor with a route of her own brings it (the mover's)
     const start = places.route.in(from).start;
     this.drive = new Drive({ x: start.x, z: start.z, yaw: from > 0 ? 0 : Math.PI, speed: 10, cruise: 12 });
     this.driver = { mode: 'seat', x: 0, z: 0, heading: 0, walking: false };

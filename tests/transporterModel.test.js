@@ -187,7 +187,7 @@ describe('the pickup and trailer together (#1345)', () => {
     rig.updateMatrixWorld(true);
     const after = quad.object.getWorldPosition(new THREE.Vector3());
     expect(after.distanceTo(before)).toBeGreaterThan(0.05);
-    for (const s of named(bed, /^strap$/)) expect(s.parent.parent).toBe(bed);
+    for (const s of named(bed, /^strap$/)) expect(s.parent.name).toBe('straps'); // in the deck's strap group, which tips with the bed (and comes off in one, #1347)
   });
 
   it('has no see-through gap: rays across the pickup\'s body and the trailer\'s rails all hit something', () => {
