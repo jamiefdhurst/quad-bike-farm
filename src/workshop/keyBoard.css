@@ -1,0 +1,5 @@
+/* The key board's close-up (keyBoard.js): the parts rack's card, with the hook you have picked lit as the bench's rows are. */
+.key-board .sp-row.picked {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 4px;
+}

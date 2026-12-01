@@ -408,5 +408,26 @@
   "count": 20,
   "day": 11,
   "fitted": false
+ },
+ "keys": {
+  "keys": {
+   "farm300": {
+    "at": "in",
+    "last": "you"
+   },
+   "bruin": {
+    "at": "jess",
+    "last": "jess"
+   },
+   "tor": {
+    "at": "board",
+    "last": null
+   }
+  },
+  "spares": {
+   "farm300": "board",
+   "bruin": "board",
+   "tor": "board"
+  }
  }
 }
