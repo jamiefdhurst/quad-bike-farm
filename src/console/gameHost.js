@@ -417,8 +417,9 @@ export function createHost(g, { copy = () => {} } = {}) {
     jobs: () => jobActions(g).jobs.map((j) => ({ id: j.id, name: j.name, stage: j.describe(), verbs: j.actions.map((a) => ({ verb: a.verb, label: a.label })) })),
     jobVerb: (id, verb) => jobActions(g).find(id).actions.find((a) => a.verb === verb).run(),
 
-    moverNow: () => g.trafficHost.mover.status,
+    moverNow: () => `bringing: ${g.trafficHost.mover.status}; collecting: ${g.trafficHost.collector.status}`,
     moverBring: () => g.trafficHost.mover.bring(),
+    moverCollect: () => g.trafficHost.collector.collectNow(),
 
     weatherKinds: () => Object.keys(WEATHER_KINDS),
     weatherNow: () => `${g.weather.name}, ${g.weather.temperature} °C (${g.weather.band}), rain ${round(g.weather.rain, 2)}, ground wetness ${round(g.weather.wet, 2)}, snow cover ${round(g.weather.cover, 2)}`,

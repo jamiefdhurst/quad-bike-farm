@@ -29,6 +29,7 @@ export const FLOORS = {
     'src/vehicle/seatMoveHost.js': 62, // one local smoke run read 73.9 (the scenes take you to the wheel of a car); set from one run, so 12 under rather than 2
     'src/vehicle/snowChainsHost.js': 66, // one local smoke run read 78.5 (the smoke's fleet has the Tor); set from one run, so 12 under rather than 2
     'src/vehicle/snowBladeHost.js': 70, // one local smoke run read 82.6 (the smoke's fleet has the RB300); set from one run, so 12 under rather than 2
+    'src/world/collectionHost.js': 80, // set by reckoning before a run: the smoke collects a Hornet through the whole visit (#1348); raised from runs
     'src/world/deliveryHost.js': 87, // one local smoke run read 99.2 (the smoke delivers a Hornet and a tractor, #1347); set from one run, so 12 under rather than 2
     'src/world/farmBirdsHost.js': 90,
     'src/world/farmJobsHost.js': 56,

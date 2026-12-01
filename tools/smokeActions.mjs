@@ -173,6 +173,40 @@ export async function pressPrompts({ wait, leftOut }) {
 }
 
 /**
+ * A sold vehicle collected by the vehicle mover (#1348): the Hornet the deliveries brought is sold (on the market directly, as the smoke's farm is seeded and the
+ * board would not sell it), the mover is called now and her visit run to the end in one go: she waits for nobody, fetches it, winches it up and drives away.
+ * It must end gone from every list (`stillHeld`), from `units`, and from the physics, before the verbs, prompts and rides run over the fleet without it.
+ */
+export async function collectEach({ wait }) {
+  const g = game;
+  const host = g.trafficHost.collector;
+  const problems = [];
+  let ran = 0;
+  const unit = g.units.find((u) => u.model === 'hornet' && !u.delivering) ?? g.sellable().find((x) => !x.why)?.unit;
+  try {
+    if (!unit) throw new Error('nothing on the farm to sell');
+    const body = unit.quad.physics.body;
+    const sold = g.market.sell(unit.id, { price: 100, notes: [] }, { onFarm: g.stockedIds, regulars: [], dealt: g.fleetIds }, g.farm.day, g.daylight.hour);
+    if (!sold) throw new Error(`the market would not sell it: ${g.market.sellWhyNot(unit.id, { onFarm: g.stockedIds, regulars: [], dealt: g.fleetIds })}`);
+    const said = host.collectNow();
+    if (!host.visit) throw new Error(`the mover did not set off: ${said}`);
+    const ctx = { blockers: [] };
+    for (let i = 0; i < 30000 && host.visit; i++) host.update(0.05, ctx);
+    if (host.visit) throw new Error(`still out after 1500 s of her visit (${host.phase ?? host.state}${host.why ? `, waiting: ${host.why}` : ''})`);
+    if (g.units.includes(unit)) throw new Error('it is still in the units');
+    const held = host.stillHeld(unit);
+    if (held) throw new Error(`${held} still holds it`);
+    if (g.physics.getRigidBody(body.handle)) throw new Error('its body is still in the physics');
+    if (g.market.collections.some((c) => c.id === unit.id)) throw new Error('the market still has it to collect');
+    await smokeWait(wait / 1000);
+    ran++;
+  } catch (e) {
+    problems.push(`collecting the ${unit?.id ?? 'sold vehicle'} threw: ${e.message}`);
+  }
+  return { ran, listed: 1, problems };
+}
+
+/**
  * A bought quad and a bought tractor delivered by the vehicle mover (#1347): each put on the market as bought this morning (the smoke's farm is seeded, so the
  * board would not sell one), brought now, and her visit run through to the end in one go, so building a vehicle in the day and handing it to the farm run before
  * the verbs, the prompts and the rides that follow, which then use them too. Each must end let go, near the turning circle, with its prompt and its place in the
