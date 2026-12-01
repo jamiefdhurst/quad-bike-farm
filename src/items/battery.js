@@ -5,10 +5,10 @@ import * as THREE from 'three';
 // (workshop/charger.js) or fit back. While it is out the engine has `batteryOut` set: no dash, no starter, nothing to drain or charge.
 // Every vehicle with a starter has one, so the size follows the vehicle (a quad's, or a big car-sized one for the cars, tractor and UTV).
 
-export const BATTERY_SIZES = {
-  small: { w: 0.17, d: 0.09, h: 0.15 },
-  big: { w: 0.27, d: 0.17, h: 0.19 },
-};
+import { BATTERY_SIZES } from './batterySizes.js';
+import { holdInView } from './heldView.js';
+
+export { BATTERY_SIZES };
 
 /** Which size a vehicle's battery is: the quads' are small, everything with a car-sized engine bay has a big one. */
 export function batterySizeFor(unit) {
@@ -148,8 +148,7 @@ export class BatteryItem {
     this.where = 'held';
     this.model.visible = true;
     camera.add(this.model);
-    this.model.position.set(0.34, -0.6, -0.65);
-    this.model.rotation.set(0.1, -0.4, 0);
+    holdInView(this.model, this.size === 'big' ? 'batteryBig' : 'batterySmall'); // its ends just out of shot (heldView.js)
     this.sync();
   }
 

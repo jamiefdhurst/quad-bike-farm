@@ -38,6 +38,13 @@ export const FAQ_SECTIONS = [
         tip: 'The prompt says "hold E" for a job that takes time, "E" for a press.',
       },
       {
+        q: 'Why can\'t I see my hands?',
+        a: `They are never drawn, on the bars or round what you carry. You see the part of a thing that matters (a jerry can's spout, the hose gun's
+          nozzle, the top of a bottle, the tip of a hook) with the place you would hold it just out of sight at the bottom or side of the screen.
+          Pouring tips the jerry can forward about its handle.`,
+        tip: 'Your hands are never drawn: you see the working end of what you hold, its handle just out of sight.',
+      },
+      {
         q: 'How do I call a girl over, or tell her to stop?',
         a: `Look at her and press <kbd>Enter</kbd> to open her wheel. Whatever she is up to, it has "Come here" (she gets off whatever she is on and
           walks over to you), "Stop there" (when she is on her way somewhere) and "I'll be a minute" (she gets a quad going and waits on the back

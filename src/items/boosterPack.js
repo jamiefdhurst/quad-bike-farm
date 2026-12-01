@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { holdInView } from './heldView.js';
 
 // A jump-start booster pack: a sealed lead-acid pack with its own clamps, charged on the bench charger and carried to a flat vehicle.
 // Hold E on a switched-off vehicle to push charge from the pack into its battery, up to starting. The pack gives more than it
@@ -159,8 +160,7 @@ export class BoosterPack {
     this.where = 'held';
     this.model.visible = true;
     camera.add(this.model);
-    this.model.position.set(0.34, -0.6, -0.65);
-    this.model.rotation.set(0.1, -0.4, 0);
+    holdInView(this.model, 'boosterPack'); // its grip just out of shot (heldView.js)
   }
 
   worldPosition() {

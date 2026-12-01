@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { pourAntiGel } from '../vehicle/dieselWax.js';
+import { holdInView } from './heldView.js';
 
 // A bottle of diesel anti-gel on the ground by the coolant. Pick it up with E, carry it to a diesel (the tractor, the UTV, a Tor or Crag) and
 // hold Y beside it to dose the tank. Treated fuel stops waxing in a hard frost and dissolves what has already waxed (vehicle/dieselWax.js);
@@ -70,8 +71,7 @@ export class AntiGelBottle {
   pickUp(camera) {
     this.held = true;
     camera.add(this.model);
-    this.model.position.set(0.38, -0.62, -0.7);
-    this.model.rotation.set(0.1, 0.5, 0);
+    holdInView(this.model, 'antiGelBottle'); // its grip just out of shot (heldView.js)
   }
 
   /** Where it is in the world, held or not. */

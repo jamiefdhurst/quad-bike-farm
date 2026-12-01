@@ -1,0 +1,107 @@
+// What you hold, framed with your hand out of shot (#201). Your hands are never drawn (docs/decisions/ideas-turned-down.md): a thing you carry
+// sits in front of the camera so the place you'd grip it is just outside the view and its working end (a spout, a nozzle, a lid, a hook's
+// tip) is inside. Held things are children of the camera, so where you look doesn't change this; only the window's shape does, and zooming
+// in only narrows the view. Pure: the items set their model's place from here, and tests/heldView.test.js checks every one against the view.
+
+import { BATTERY_SIZES } from './batterySizes.js';
+
+/** The camera the table is checked against: game.js makes it with a 75 degree vertical field and a 0.05 m near plane, so change both together. */
+export const VIEW = { fov: 75, near: 0.05, aspects: [4 / 3, 21 / 9] };
+
+const hand = 0.045; // half a gloved hand's width: the grip points run this far either side of where the hand would close
+
+/** A handle across `x`, from the hand's middle to either side of it. */
+const across = (x, y, z) => [[x - hand, y, z], [x, y, z], [x + hand, y, z]];
+const upright = (y, h = hand) => [[0, y - h, 0], [0, y, 0], [0, y + h, 0]];
+
+const battery = (size) => {
+  const { w, d, h } = BATTERY_SIZES[size];
+  // Carried in both hands by its ends, low in front of you; the far edge of the lid shows over them.
+  return { grip: [[-w / 2, h / 2, 0], [w / 2, h / 2, 0]], show: [[0, h, -d / 2]] };
+};
+
+/**
+ * Each thing you can carry: `at` and `rot` (an XYZ Euler, as three.js takes it) place its model in the camera's space, `grip` is where a
+ * hand would hold it (every point must be out of shot) and `show` the part you see (at least one point in shot). `tip`, if any, is how far it
+ * tips forward about its grip while you use it (the jerry can pouring), so the grip, where your hand would be, never moves; checked too.
+ */
+export const HELD = {
+  // The can's spout stands only 2 cm past the end of its handle, so a stub of handle beside the spout shows; the rest is out of shot.
+  jerryCan: { at: [0.26, -0.74, -0.43], rot: [0, Math.PI / 2 + 0.25, 0.3], grip: across(0, 0.465, 0), show: [[0.14, 0.46, 0], [-0.13, 0.42, 0]], tip: -0.35 },
+  // The toolbox's whole handle, brackets and all, is out of shot.
+  toolbox: { at: [0.36, -0.77, -0.61], rot: [0.24, 1.85, 0.28], grip: [...across(0, 0.245, 0), [-0.12, 0.27, 0], [0.12, 0.27, 0]], show: [[0.25, 0.2, 0]] },
+  hoseGun: { at: [0.17, -0.28, -0.35], rot: [0.32, -0.18, 0], grip: [[0, -0.03, -0.007], [0, -0.06, 0], [0, -0.1, 0.01]], show: [[0, 0, -0.2]] },
+  oilBottle: { at: [0.34, -0.64, -0.61], rot: [0.25, 0.5, 0], grip: upright(0.13), show: [[0, 0.335, 0]] },
+  coolantBottle: { at: [0.34, -0.64, -0.61], rot: [0.25, 0.5, 0], grip: upright(0.13), show: [[0, 0.335, 0]] },
+  antiGelBottle: { at: [0.34, -0.63, -0.61], rot: [0.25, 0.5, 0], grip: upright(0.12), show: [[0, 0.305, 0]] },
+  batterySmall: { at: [0.3, -0.52, -0.55], rot: [0.4, -0.3, 0.2], ...battery('small') },
+  batteryBig: { at: [0.3, -0.63, -0.63], rot: [0.4, -0.3, 0], ...battery('big') },
+  boosterPack: { at: [0.3, -0.53, -0.55], rot: [0.4, -0.3, 0.3], grip: [[-0.12, 0.085, 0], [0.12, 0.085, 0]], show: [[0, 0.141, -0.06]] },
+  // Hung by its hoop the bucket is all below the view; tipped towards you its far rim shows (and the grain when there is some), not much more.
+  feedBucket: { at: [0.36, -0.7, -0.67], rot: [0.65, 0.5, 0], grip: across(0, 0.41, 0), show: [[0, 0.26, -0.15]] },
+  jumpLeads: { at: [0.32, -0.6, -0.63], rot: [0.35, 0.4, 0], grip: across(0, 0.032, 0.16), show: [[-0.14, 0.03, -0.25], [0.14, 0.03, -0.25]] },
+  round: { at: [0.12, -0.61, -0.61], rot: [0.35, 0.6, 0.15], grip: [[-0.15, 0, 0], [0.15, 0, 0], [0, -0.15, 0]], show: [[0, 0.15, -0.15]] },
+  log: { at: [0.12, -0.55, -0.63], rot: [0.3, 0.6, 0], grip: [[0, -0.14, -hand], [0, -0.14, 0], [0, -0.14, hand]], show: [[0, 0, -0.17]] },
+  brushwood: { at: [0.1, -0.68, -0.63], rot: [0.08, 1.2, 0.2], grip: across(0, 0.155, 0), show: [[0.5, 0.07, 0]] },
+  chainHook: { at: [-0.2, -0.32, -0.43], rot: [0, 0, 0], grip: [[0, -0.035, 0]], show: [[0, 0.035, 0]] },
+  winchHook: { at: [-0.2, -0.29, -0.39], rot: [0, 0, 0], grip: [[0, -0.03, 0]], show: [[0, 0.03, 0]] },
+  ropeHook: { at: [-0.2, -0.32, -0.43], rot: [0, 0, 0], grip: [[0, -0.035, 0]], show: [[0, 0.035, 0]] },
+};
+
+/** `p` turned by an XYZ Euler `[x, y, z]` (three.js's default order: z first, then y, then x). */
+export function turn([px, py, pz], [x, y, z]) {
+  let a = px * Math.cos(z) - py * Math.sin(z);
+  let b = px * Math.sin(z) + py * Math.cos(z);
+  let c = pz;
+  [a, c] = [a * Math.cos(y) + c * Math.sin(y), -a * Math.sin(y) + c * Math.cos(y)];
+  [b, c] = [b * Math.cos(x) - c * Math.sin(x), b * Math.sin(x) + c * Math.cos(x)];
+  return [a, b, c];
+}
+
+/** A point of the model in the camera's space, the model placed by `pose` (the entry itself, or its `use`). */
+export function toCamera(pose, p) {
+  const r = turn(p, pose.rot);
+  return [r[0] + pose.at[0], r[1] + pose.at[1], r[2] + pose.at[2]];
+}
+
+/**
+ * How far inside the view a camera-space point is, as a fraction of the view's half-height at that depth: positive inside, negative outside
+ * (by that much past the nearest edge). Behind the near plane counts as well outside.
+ */
+export function inside([x, y, z], aspect, fov = VIEW.fov) {
+  const depth = -z;
+  if (depth <= VIEW.near) return -1;
+  const tv = Math.tan((fov * Math.PI) / 360);
+  const th = tv * aspect;
+  return Math.min(tv - Math.abs(y) / depth, th - Math.abs(x) / depth) / tv;
+}
+
+/** For one thing at one window shape, placed by `pose`: the grip point nearest to showing, and the part furthest in (both as `inside` measures). */
+export function framing(entry, aspect, pose = entry) {
+  const grip = Math.max(...entry.grip.map((p) => inside(toCamera(pose, p), aspect)));
+  const show = Math.max(...entry.show.map((p) => inside(toCamera(pose, p), aspect)));
+  return { grip, show };
+}
+
+/** The middle of a thing's grip, in its own space: where your hand would be. */
+const gripMiddle = (e) => e.grip.reduce((m, p) => m.map((v, i) => v + p[i] / e.grip.length), [0, 0, 0]);
+
+/** Where `kind` is when tipped `t` of the way (0..1) to its `tip` (the jerry can pouring): turned about its grip, which stays put. */
+export function tipped(kind, t) {
+  const e = HELD[kind];
+  const rot = [e.rot[0], e.rot[1], e.rot[2] + (e.tip ?? 0) * t]; // the Euler's z turns first, in the model's own space, as rotateZ would
+  const g = gripMiddle(e);
+  const was = turn(g, e.rot);
+  const now = turn(g, rot);
+  return { at: e.at.map((v, i) => v + was[i] - now[i]), rot };
+}
+
+/** Every place a thing is held in: carried, and fully tipped if it tips. */
+export const posesOf = (entry, kind) => (entry.tip ? [entry, tipped(kind, 1)] : [entry]);
+
+/** Puts `object` (a model or mesh) where `kind` is held. Call it when the thing comes into your hands (it should be the camera's child). */
+export function holdInView(object, kind) {
+  const e = HELD[kind];
+  object.position.set(...e.at);
+  object.rotation.set(...e.rot);
+}

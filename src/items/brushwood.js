@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { holdInView } from './heldView.js';
 
 // A bundle of hedge cuttings, tied with twine, lying by the south hedge. Pick one up with E (empty-handed), carry it to the bonfire site and
 // press E there to put it on the pile, or put it down with G. Three make a fire (world/bonfire.js).
@@ -63,8 +64,7 @@ export class BrushwoodHeap {
   pickUp(camera) {
     this.held = true;
     camera.add(this.model);
-    this.model.position.set(0.1, -0.55, -0.8);
-    this.model.rotation.set(0.08, 1.2, 0);
+    holdInView(this.model, 'brushwood'); // its grip just out of shot (heldView.js)
   }
 
   /** It goes on the fire: gone from the hand and the ground. */

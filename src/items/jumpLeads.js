@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { holdInView } from './heldView.js';
 
 // A pair of jump leads, left by the petrol tank. Pick them up, clamp one end on a
 // quad with a flat battery (E on it), and the other end on a quad with a running
@@ -102,8 +103,7 @@ export class JumpLeads {
     this.held = true;
     this.ends = [];
     camera.add(this.model);
-    this.model.position.set(0.35, -0.6, -0.7);
-    this.model.rotation.set(0.1, 0.4, 0);
+    holdInView(this.model, 'jumpLeads'); // its grip just out of shot (heldView.js)
   }
 
   /** E on a quad with the leads in hand: the first clamp goes on, then the second. Returns what happened. */
@@ -123,8 +123,7 @@ export class JumpLeads {
     this.held = true;
     camera.add(this.model);
     this.model.visible = true;
-    this.model.position.set(0.35, -0.6, -0.7);
-    this.model.rotation.set(0.1, 0.4, 0);
+    holdInView(this.model, 'jumpLeads'); // its grip just out of shot (heldView.js)
     this.line.visible = false;
   }
 

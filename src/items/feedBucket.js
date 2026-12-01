@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { holdInView } from './heldView.js';
 
 // The feed bucket and the bin it is filled from (the feeding job, world/farmAnimals.js). The bucket starts empty beside the bin against the
 // barn's north wall; hold E at the bin with it in your hands to fill it, carry it to the hens' run or the pig's sty and hold E there to
@@ -98,8 +99,7 @@ export class FeedBucket {
   pickUp(camera) {
     this.held = true;
     camera.add(this.model);
-    this.model.position.set(0.38, -0.62, -0.7);
-    this.model.rotation.set(0.1, 0.5, 0);
+    holdInView(this.model, 'feedBucket'); // its grip just out of shot (heldView.js)
   }
 
   worldPosition() {

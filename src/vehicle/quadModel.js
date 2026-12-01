@@ -77,8 +77,6 @@ const MAT = {
   hole: new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.9 }),
   reflector: new THREE.MeshStandardMaterial({ color: 0xe6e6e6, roughness: 0.08, metalness: 1.0 }),
   tail: new THREE.MeshStandardMaterial({ color: 0x9a120c, roughness: 0.2, emissive: 0x2a0000 }),
-  glove: new THREE.MeshStandardMaterial({ color: 0x2d3a26, roughness: 0.8 }),
-  sleeve: new THREE.MeshStandardMaterial({ color: 0x3f4d34, roughness: 0.9 }),
 };
 
 const TAIL_REFLECTOR = new THREE.MeshStandardMaterial({ color: 0x8a1410, roughness: 0.15, metalness: 0.3 });
@@ -607,17 +605,11 @@ function buildHandlebars(dashStyle, cfg, chokeStyle = 'thumb', driveSwitch = nul
     thumb.rotation.y = -0.3;
   }
 
-  // The rider's gloves and forearms, only shown while riding.
+  // Your hands are never drawn (#201, docs/decisions/ideas-turned-down.md): the group stays empty, as Quad still shows and hides it.
   const hands = new THREE.Group();
   hands.name = 'riderHands';
   hands.userData.keep = true;
   hands.visible = false;
-  for (const s of [-1, 1]) {
-    const glove = add(new THREE.CapsuleGeometry(0.03, 0.06, 4, 8), MAT.glove, hands);
-    glove.position.set(s * 0.375, 0.075, -0.055);
-    glove.rotation.z = Math.PI / 2;
-    tube([s * 0.37, 0.09, -0.08], [s * 0.33, 0.17, -0.24], 0.032, MAT.sleeve, hands, 10);
-  }
   bars.add(hands);
 
   return bars;
