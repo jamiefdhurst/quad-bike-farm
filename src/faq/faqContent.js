@@ -1509,7 +1509,7 @@ export const FAQ_SECTIONS = [
         q: 'How do I buy a compressor, a parts washer or a pit?',
         a: `Look at the shed catalogue lying on the workbench in the barn, at the front edge between the toolbox and the booster pack, and press <kbd>E</kbd>. Three pieces are in it, and you can buy them in any order,
           with money from the tin: the compressor (£120), the parts washer (£200) and the inspection pit (£450). Press the number once to ask and again to buy. A piece you pay for turns up in the barn
-          the next morning: the compressor on the back wall beside the barn find, the parts washer at the end of the workbench and the pit in the floor of the big bay: a real trench about a metre and a half deep, lined in block, with steps and a grab rail at one end and a roll-up steel cover wound back over the rest. You cross it at floor level, so you can't fall in; it is there to look down into and to work from. Each one puts right faults that nothing else can.`,
+          the next morning: the compressor on the back wall beside the barn find, the parts washer at the end of the workbench and the pit in the floor of the big bay: a real hole about a metre and a half deep, lined in block, with steps and a grab rail at one end and a roll-up steel cover that winds over it. You can walk down into it, and a vehicle driven into the open part drops in. Each one puts right faults that nothing else can.`,
         tip: 'The shed catalogue lies on the workbench. Compressor £120, parts washer £200, pit £450; they turn up the next morning.',
       },
       {
@@ -1522,10 +1522,28 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'How do I open and close the inspection pit?',
-        a: `You don't, for now. Once you have bought it, the pit is dug into the big bay's floor for good, with its roll-up cover wound back over one end, and
-          nothing opens or shuts it. Its two caged lamps come on with the barn's strip lights when the generator is running and go dark when it stops. You cross it at floor
-          level and can't climb down the steps yet: stepping in, and winding the cover over, come with the pit becoming a real hole in the floor.`,
-        tip: 'The pit stays open once bought; its lamps light with the generator.',
+        a: `With its cover. The steel cover rolls onto a drum at the end of the pit away from the steps: look at the drum and hold <kbd>E</kbd> to wind the cover back off the pit, and hold it again
+          to wind it back over. Each hold goes the other way from the last, and letting go stops it where it is, so you can leave it part pulled back. It starts each day wound right over.
+          With the cover over you can walk or drive straight across; where it is wound back the pit is open. Its lamps come on with the barn's strip lights when the generator is running.`,
+        tip: 'Hold E at the pit cover\'s drum to wind it back or over; letting go stops it part way.',
+      },
+      {
+        q: 'How do I get down in the inspection pit?',
+        a: `Wind the cover back and walk down the steps at the end nearest the doors. You can climb out the same way. Step off the side instead and you drop in, which is a long way down,
+          so mind where you walk while it is open. You can't wind the cover over while a girl is down there, and you can't reach the drum from inside.`,
+        tip: 'Walk down the pit\'s steps at the doors\' end; step off the side and you drop in.',
+      },
+      {
+        q: 'How do I work on a vehicle from the pit?',
+        a: `Drive it into the big bay over the pit with the cover wound over, line its wheels up between the yellow guides, switch it off and get off. Then wind the cover back under it, walk down
+          the steps, look up at it and press <kbd>E</kbd>: the bench's menu opens on the shed kit's page for that vehicle. The pit's four jobs (the silencer, the sump gasket, the caliper and the
+          wheel bearing) are done from down there and not from the bench; the toolbox doesn't have to be with you.`,
+        tip: 'The pit jobs are done from down in the pit: stand under the vehicle and press E.',
+      },
+      {
+        q: 'What happens if I drive into the inspection pit?',
+        a: `Where the cover is wound back, the pit is a real hole. Drive in off line and a wheel drops in: the vehicle tips or sticks there, and stays until the next morning, when every vehicle is parked afresh. Cars, the tractor and the
+          bigger vehicles straddle it easily; a quad's wheels only just do, so line it up on the guides, or drive on with the cover over and wind it back under the quad.`,
       },
       {
         q: 'What does each piece of the shed kit mend?',
