@@ -231,7 +231,7 @@ export async function deliverEach({ wait }) {
       const ctx = { blockers: [] };
       // A free girl comes over to watch it come off (#1349), and is let go when it is down.
       const watch = g.mindsHost.moverWatch;
-      const watcher = g.companions.find((c) => c.availability().free);
+      const watcher = g.companions.find((c) => c.availability().free) ?? g.companions.find((c) => c.availability({ asked: true }).free); // as the panel's button asks her
       let watched = false;
       for (let i = 0; i < 20000 && host.visit; i++) {
         host.update(0.05, ctx);
@@ -242,6 +242,7 @@ export async function deliverEach({ wait }) {
         watch.update();
       }
       if (host.visit) throw new Error(`still out after 1000 s of her visit (${host.state})`);
+      if (!watcher && model === models[0]) throw new Error(`neither girl was free to come and watch it (${g.companions.map((c) => `${c.name}: ${c.availability({ asked: true }).why}`).join(', ')})`);
       if (watcher && !watched) throw new Error(`${watcher.name} could not come to watch it`);
       if (watch.watch.active || watcher?.holds.has('moverWatch')) throw new Error('a girl is still held watching the mover after she has gone');
       const unit = g.units.find((u) => u.id === id);
