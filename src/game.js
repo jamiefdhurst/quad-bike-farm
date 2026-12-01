@@ -3331,6 +3331,38 @@ export class Game {
   }
 
   /**
+   * A big vehicle that joins in the day (#1347) gets what the load gives each of its kind: a tractor its wheel-arch seat, tow chain and a place in the pod rack;
+   * a UTV its bed, riders and load; a Tor, Crag or car its benches, riders and load space or hatch; and the snow chains' wheels where they fit. A second of a
+   * kind shares the first's tunings, as one bought the day before does.
+   */
+  fitOutBig(b) {
+    const quad = b.unit.quad;
+    const ground = (x, z) => this.world.heightAt(x, z);
+    const nth = this.bigs.list.filter((x) => x.kind === b.kind).indexOf(b);
+    if (b.kind === 'tractor') {
+      b.mount = new TractorMount(quad, ground);
+      b.chain = new Chain({ scene: this.scene, tractor: quad, anchor: (q) => q.localToWorld(0, TRACTOR_GROUND_OFFSET + 0.52, -1.5), params: this.chainParams });
+      this.podRack.allow(b.unit.id);
+    } else if (b.kind === 'utv') {
+      b.bed = new UtvBed(this.utvBedParams);
+      b.ride = new UtvRide(this.utvRideParams, createRandom(this.seed ^ (0x07c9 + nth * 0x100)));
+      b.mount = new UtvMount(quad, ground);
+      b.petrolSaid = false;
+      this.addUtvCargo(b);
+    } else if (CAB_KINDS.includes(b.kind)) {
+      const rear = b.car ? CARS[b.kind].rear : b.kind === 'tor' ? {} : CRAG_REAR_SEATS;
+      const seed = { tor: 0x1a4d, crag: 0x1a5d, finch: 0x1a6d, griffin: 0x1a7d, vauclair: 0x1a8d }[b.kind] + nth * 0x100;
+      const first = this.bigs.first(b.kind) !== b ? this.bigs.first(b.kind)?.ride : null;
+      b.ride = new UtvRide(first?.p ?? { ...DEFAULT_UTV_RIDE_PARAMS, jessBedChance: 0, amyBedChance: 0, jessBedLoseChance: 0, amyBedLoseChance: 0 }, createRandom(this.seed ^ seed), { rear: Object.keys(rear), front: b.car ? ['left'] : undefined });
+      b.mount = new UtvMount(quad, ground, b.car ? CAR_STAND : { ...CAB_STAND, ...CRAG_REAR_STAND }, rear, { driver: !!b.car });
+      quad.tipHold = { left: 0, driver: 0 };
+      if (b.kind === 'tor' || b.kind === 'crag') this.addCabCargo(b);
+      else quad.tailgate ??= new Tailgate();
+    }
+    if (quad.snowChains?.canFit) this.snowChainsHost.addWheels(b.unit, snowChainTarget);
+  }
+
+  /**
    * The delivered vehicle is down on the yard (#1347): it joins the farm as one bought yesterday would have at the load, the girls' list for a quad or a `bigs`
    * entry for a big one, with its prompt, and the market marks it delivered (kept by the save) so the board and the girls know it came today.
    */
@@ -3338,8 +3370,11 @@ export class Game {
     unit.delivering = false;
     unit.where = 'in the yard';
     const kind = kindOf(unit.spec);
-    if (kind) this.bigs.push({ kind, spec: unit.spec, unit, car: unit.spec.car ? true : undefined, mount: null, ride: null, chain: null, bed: null, cargo: null });
-    else this.girlUnits = [...this.girlUnits, unit];
+    if (kind) {
+      const b = { kind, spec: unit.spec, unit, car: unit.spec.car ? true : undefined, mount: null, ride: null, chain: null, bed: null, cargo: null };
+      this.bigs.push(b);
+      this.fitOutBig(b);
+    } else this.girlUnits = [...this.girlUnits, unit];
     this.addUnitPrompt(unit);
     this.stockedIds = [...this.stockedIds, unit.id];
     this.achievements.fleet = [...new Set([...(this.achievements.fleet ?? []), unit.model])];
