@@ -2332,7 +2332,7 @@ export class Game {
       if (q.speed > 0.5) return { prompt: { info: `The ${name} is moving` } };
       return { prompt: `Unhitch the ${name}`, run: () => (t.unhitch(), this.hud.toast(`${name[0].toUpperCase()}${name.slice(1)} unhitched${this.bigs.isTractor(q) ? ', bale spike fitted again' : ''}`, 2)) };
     }
-    const q = this.units.map((u) => u.quad).find((c) => (t === this.trailer ? this.bigs.isTractor(c) : canTow(c)) && !c.rider && !c.driver && t.canHitch(c));
+    const q = this.units.map((u) => u.quad).find((c) => (t === this.trailer ? this.bigs.isTractor(c) : canTow(c)) && !c.rider && !c.driver && !c.pinned && t.canHitch(c)); // not one on the mover's trailer
     if (!q) return null;
     const why = this.hitchBlock(q);
     if (why) return { prompt: { info: why } };
@@ -2513,7 +2513,7 @@ export class Game {
       else if (t.load?.strapped && input.wasPressed('KeyX')) this.hud.toast('Undo the strap first (E on the quad)', 2);
       else if (!t.load && !out) {
         const fits = this.units
-          .filter((u) => t.inReach(u.quad))
+          .filter((u) => t.inReach(u.quad) && !u.quad.pinned) // not one on the mover's trailer
           .sort((a, b) => a.quad.position.distanceTo(foot) - b.quad.position.distanceTo(foot));
         const pick = fits.find((u) => !eligible(u));
         if (pick) {
@@ -4492,7 +4492,7 @@ export class Game {
     const regulars = QUAD_SPECS.map((s) => s.id);
     const ctx = { onFarm: this.stockedIds, regulars, dealt: this.fleetIds }; // the loan quad dealt is on loan (#1438)
     return this.units
-      .filter((u) => u.model in FOR_SALE && !u.barnFind && !u.delivering && !(u.spec.car && u.spec.owner)) // a girl's own car is hers, not ours; one still on the mover's trailer isn't here yet
+      .filter((u) => u.model in FOR_SALE && !u.barnFind && !u.delivering && !u.collecting && !(u.spec.car && u.spec.owner)) // a girl's own car is hers, not ours; one still on the mover's trailer isn't here yet
       .map((unit) => {
         const faults = Object.values(unit.quad.faults?.started ?? {}).filter(Boolean).length;
         let offer = sellOffer(unit.model, { wear: unit.engine.wear ?? 0, bodyWear: bodyWearOf(unit), faults }, this.marketParams);
@@ -4501,15 +4501,15 @@ export class Game {
       });
   }
 
-  /** Sells a vehicle from the board (classifiedsView.js): the money now, the vehicle collected in the morning. Saved at once. */
+  /** Sells a vehicle from the board (classifiedsView.js): the money now, the vehicle collected later today or in the morning (#1348). Saved at once. */
   sellUnit(item) {
     if (this.farm.seeded) return this.hud.toast('A seeded game is not kept, so nobody would collect it', 3);
-    const done = this.market.sell(item.unit.id, item.offer, { onFarm: this.stockedIds, regulars: QUAD_SPECS.map((s) => s.id), dealt: this.fleetIds }, this.farm.day);
+    const done = this.market.sell(item.unit.id, item.offer, { onFarm: this.stockedIds, regulars: QUAD_SPECS.map((s) => s.id), dealt: this.fleetIds }, this.farm.day, this.trafficHost.collector.dealDue()); // the mover comes for it later today, or it goes in the morning (#1348)
     if (!done) return this.hud.toast(item.why ?? 'Nobody wants that', 2.5);
     this.notebook.note(item.unit, { kind: 'deal', deal: 'sold', price: done.price }, { by: 'you', saw: true });
     this.saveFarm?.();
     this.refreshMarketViews();
-    this.hud.toast(`Sold: the ${item.unit.label} for £${done.price}. It is collected in the morning`, 3.5);
+    this.hud.toast(`Sold: the ${item.unit.label} for £${done.price}. ${this.trafficHost.collector.promise(done.due)}`, 3.5);
     this.coinAudio.chink(0.9);
     this.saySomethingAboutMoney('moneySold', { chance: this.marketTalkParams.sellChance });
   }

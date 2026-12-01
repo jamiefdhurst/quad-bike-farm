@@ -60,6 +60,7 @@ function makeWorld() {
     startDairy: (n) => (state.dairy = n) !== 'tractor',
     moverNow: () => (state.moverOut ? 'coming: the red Bruin' : 'due at 14.25: the red Bruin'),
     moverBring: () => ((state.moverOut = true), 'the mover is coming up the lane with the red Bruin'),
+    moverCollect: () => ((state.collecting = true), 'the mover is coming up the lane for the Hornet'),
     ploughNow: () => `the yard is ${state.yard ?? 0}% cleared of snow`,
     ploughYard: () => (state.yard = 90),
     ploughFill: () => (state.yard = 0),
@@ -525,5 +526,12 @@ describe('the vehicle mover (#1347)', () => {
     expect(state.moverOut).toBe(true);
     expect(text(shell.run('delivery'))).toBe('coming: the red Bruin');
     expect(text(shell.run('mover unload'))).toContain('the mover has no "unload"');
+  });
+
+  it('comes now for what you sold (#1348)', () => {
+    const { shell, state } = makeWorld();
+    expect(text(shell.run('mover collect'))).toBe('the mover is coming up the lane for the Hornet');
+    expect(state.collecting).toBe(true);
+    expect(text(shell.run('mover fetch'))).toContain('There are bring and collect');
   });
 });

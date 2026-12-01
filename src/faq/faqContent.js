@@ -2696,21 +2696,34 @@ export const FAQ_SECTIONS = [
       {
         q: 'How do I sell a vehicle?',
         a: `At the cork board in the barn, press <kbd>E</kbd> and then <kbd>&rarr;</kbd> for the page of what a buyer would take. Each vehicle on the farm is listed with an offer,
-          and a note on what pulled it down (a tired engine, a rough body, faults). Press its number, then the same number again to sell it. You get the money at once and a buyer
-          collects the vehicle in the morning, so you can use it until you call it a day. <kbd>&larr;</kbd> goes back to the ads. A buyer never pays as much as the board charges for the same
+          and a note on what pulled it down (a tired engine, a rough body, faults). Press its number, then the same number again to sell it. You get the money at once, and the toast says when the vehicle
+          mover comes for it: later the same day if you sell it early enough, otherwise in the morning. You can use it until she takes it. <kbd>&larr;</kbd> goes back to the ads. A buyer never pays as much as the board charges for the same
           one, so buying to sell on loses money.`,
         tip: 'To sell a vehicle: E at the cork board, the right arrow for the page, then its number twice.',
       },
       {
         q: 'Why won\'t it let me sell one?',
         a: `The cork board keeps two of the regular quads back so each girl has one to ride, and the girls' own cars, your car, the loan quad and the old bike in the barn are never for sale (one of those you bought is). A vehicle already sold
-          goes in the morning and can't be sold twice. A seeded game (<code>?seed=</code>) isn't kept, so nobody would collect it.`,
+          is waiting to be collected and can't be sold twice. A seeded game (<code>?seed=</code>) isn't kept, so nobody would collect it.`,
       },
       {
         q: 'How do I earn money?',
         a: `Every job you tick off the chalkboard in the barn pays into the tin, the same for a muck, a silage or a service job, and a toast says how much is in it. Selling a vehicle pays
           too. Each day's end-of-day card says what the tin holds and what came in and went out. A new farm starts with somewhere between £200 and £600.`,
         tip: 'Each farm job on the chalkboard pays into the tin, which buys vehicles from the small ads.',
+      },
+      {
+        q: 'When is a vehicle I sold taken away?',
+        a: `The toast when you sell says. Sold early enough, the vehicle mover comes for it the same day, one and a half to four hours of game time later, with her empty tilt-bed
+          trailer. She turns round on the turning circle in the yard, walks over to it wherever you left it and brings it back (a quad or bike she wheels beside her, a tractor
+          or car she drives), tips the bed back, winches it up, straps it down and drives off with it. She doesn't set off after five, so one sold later is simply gone the
+          next morning. Anything in its back is put out on the ground, and a trailer on its hook is unhitched and left.`,
+        tip: 'Sell a vehicle in the morning and the vehicle mover comes for it the same afternoon.',
+      },
+      {
+        q: 'Why is the vehicle mover just standing by her trailer?',
+        a: `She has come for something you sold and is waiting for it to be free: she won't take it while you are sat on it (she tells you so), while a girl is driving it or
+          riding in it, or while it is on the bale trailer, on the winch or clamped to the jump leads. A girl sat on it is asked to get off. Get off and she gets on with it.`,
       },
       {
         q: 'When does a vehicle I bought arrive?',

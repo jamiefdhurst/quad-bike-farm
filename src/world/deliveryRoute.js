@@ -21,9 +21,9 @@ export function deliveryStop(circle, ahead = 5) {
 /**
  * The steps of the mover's visit (`Visit`'s shape): in along the lane from `from`'s end (+1 from the north, -1 from the south) and the drive as any visitor, round the
  * circle anticlockwise as seen from above (west along its north side, south down its west, east along its south), stopped; out of the cab to the pump, where she stays
- * (`unload`) until the vehicle is off; back in, up onto the drive and away along the lane to the end she came in at.
+ * (`unload`, or `stay` as given: a collection's) until the vehicle is off (or on); back in, up onto the drive and away along the lane to the end she came in at.
  */
-export function planDelivery({ places, circle, from, farmSpeed }) {
+export function planDelivery({ places, circle, from, farmSpeed, stay = 'unload', after = 'unloaded' }) {
   const visit = planVisit({ places, from, to: from, does: 'parcel', farmSpeed });
   const [driveIn] = visit;
   const driveOut = visit[visit.length - 1]; // along the drive's north side and out onto the lane
@@ -50,8 +50,8 @@ export function planDelivery({ places, circle, from, farmSpeed }) {
     { type: 'event', event: 'arrived' },
     { type: 'exit' },
     { type: 'walk', to: [pump] },
-    { type: 'stay', event: 'unload', at: pump },
-    { type: 'event', event: 'unloaded' },
+    { type: 'stay', event: stay, at: pump },
+    { type: 'event', event: after },
     { type: 'walk', to: [{ x: stop.x - 0.2, z: stop.z + 1.4 }] },
     { type: 'enter' },
     {

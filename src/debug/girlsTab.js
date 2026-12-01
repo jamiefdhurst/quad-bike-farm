@@ -326,6 +326,8 @@ export function buildGirlsTab(d) {
   // The vehicle mover who brings what you bought (world/deliveryHost.js, #1347).
   show(market, 'the mover', () => g.trafficHost.mover.status);
   button(market, 'Bring the bought vehicle now', () => toast(g.trafficHost.mover.bring()));
+  show(market, 'the collection', () => g.trafficHost.collector.status); // ...and the one who takes away what you sold (world/collectionHost.js, #1348)
+  button(market, 'Collect the sold vehicle now', () => toast(g.trafficHost.collector.collectNow()));
 
   // The shed kit: the compressor, the parts washer and the pit bought from the catalogue on the workbench (farm/shed.js).
   const shedKit = sub('Shed kit: compressor, parts washer and pit');

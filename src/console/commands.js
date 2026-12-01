@@ -431,13 +431,15 @@ export function buildCommands(host) {
       name: 'mover',
       aliases: ['delivery'],
       group: 'World',
-      usage: 'mover [bring]',
-      help: 'the vehicle mover who brings what you buy (#1347): what is on its way and when, or mover bring to set her off up the lane with it now',
-      examples: ['mover', 'mover bring'],
-      complete: (ctx, tokens) => (tokens.length === 0 ? ['bring'] : []),
+      usage: 'mover [bring|collect]',
+      help: 'the vehicle mover who brings what you buy (#1347) and takes away what you sell (#1348): what is on its way and when, mover bring to set her off up the lane with it now, or mover collect to have her come now for what you sold today',
+      examples: ['mover', 'mover bring', 'mover collect'],
+      complete: (ctx, tokens) => (tokens.length === 0 ? ['bring', 'collect'] : []),
       run: ([verb]) => {
         if (!verb) return host.moverNow();
-        if (verb.toLowerCase() !== 'bring') throw new Error(`the mover has no "${verb}". There is bring`);
+        const v = verb.toLowerCase();
+        if (v === 'collect') return host.moverCollect();
+        if (v !== 'bring') throw new Error(`the mover has no "${verb}". There are bring and collect`);
         return host.moverBring();
       },
     },

@@ -374,7 +374,7 @@ export class Companion {
 
   /** A quad that's one girl's alone (the kids' quad is Jess's) isn't ridden by the other. */
   mayRide(quad) {
-    if (quad.loadedOn) return false; // strapped on the trailer
+    if (quad.loadedOn || quad.unit?.collecting) return false; // strapped on the trailer, or the mover has taken it (#1348)
     const owner = quad.unit?.spec.owner;
     return !owner || owner === this.character?.id;
   }

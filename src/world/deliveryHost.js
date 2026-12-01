@@ -13,13 +13,17 @@ import { planDelivery, RIG } from './deliveryRoute.js';
 import { LORRY_PLAN, fromPlan } from './layout.js';
 import { buildPlantTrailerModel, PLANT_TRAILER } from '../vehicle/plantTrailerModel.js';
 import { strapWheels, winchRope } from '../vehicle/transporterModel.js';
+import { SHARED_WHEELS } from '../vehicle/quadPhysics.js';
 import { colourName, boughtLabel } from '../farm/classifieds.js';
 import { buildDelivery, joinDelivered } from '../farm/deliveryJoin.js';
 import { DEFAULT_DELIVERY_PARAMS, DELIVERY_PARAM_RANGES, dealDelivery, dueText, towTrailer, bedSurface, tiltToGround, standOn, Unloading, deckPlace } from '../farm/delivery.js';
 
-const LOOP_RADIUS = 8; // m: the circle she drives round inside the 25 m one kept clear, the pickup's front corner sweeping about 9.4 m from its middle
-const FAR = 40; // m: you further than this from the yard are told by a toast that it has come
-const BED = { deckY: PLANT_TRAILER.deckY, rear: PLANT_TRAILER.deckRear, front: PLANT_TRAILER.deckFront, pivot: PLANT_TRAILER.pivot };
+export const LOOP_RADIUS = 8; // m: the circle she drives round inside the 25 m one kept clear, the pickup's front corner sweeping about 9.4 m from its middle
+export const FAR = 40; // m: you further than this from the yard are told by a toast that it has come
+export const BED = { deckY: PLANT_TRAILER.deckY, rear: PLANT_TRAILER.deckRear, front: PLANT_TRAILER.deckFront, pivot: PLANT_TRAILER.pivot };
+
+/** A wheel's tyre radius: the shared quads' layout leaves it to SHARED_WHEELS (vehicle/quadPhysics.js), so a regular quad's is that. */
+const tyre = (w) => w.radius ?? SHARED_WHEELS.radius;
 
 /** A vehicle's wheels in its own frame, scaled: how far its axles are either side of their middle, where that middle is, and its biggest tyre. */
 export function wheelSpan(quad) {
@@ -27,18 +31,18 @@ export function wheelSpan(quad) {
   const zs = quad.layout.wheels.map((w) => w.z * s);
   const lo = Math.min(...zs);
   const hi = Math.max(...zs);
-  return { half: Math.max(0.3, (hi - lo) / 2), mid: (hi + lo) / 2, radius: Math.max(...quad.layout.wheels.map((w) => w.radius * s)) };
+  return { half: Math.max(0.3, (hi - lo) / 2), mid: (hi + lo) / 2, radius: Math.max(...quad.layout.wheels.map((w) => tyre(w) * s)) };
 }
 
 export class DeliveryHost {
   /** `build` and `join` make the vehicle and hand it to the farm (farm/deliveryJoin.js); a test gives stand-ins. */
-  constructor(game, traffic, { build = (record, spawn) => buildDelivery(game, record, spawn), join = (unit, record) => joinDelivered(game, unit, record) } = {}) {
+  constructor(game, traffic, { build = (record, spawn) => buildDelivery(game, record, spawn), join = (unit, record) => joinDelivered(game, unit, record), params = null } = {}) {
     this.g = game;
     this.t = traffic;
     this.build = build;
     this.join = join;
-    this.params = { ...DEFAULT_DELIVERY_PARAMS };
-    registerTuning('Vehicle mover', this.params, DELIVERY_PARAM_RANGES);
+    this.params = params ?? { ...DEFAULT_DELIVERY_PARAMS }; // a collection (collectionHost.js) shares the delivery's, tuned once
+    if (!params) registerTuning('Vehicle mover', this.params, DELIVERY_PARAM_RANGES);
     this.random = createRandom(game.seed ^ 0xde11);
     this.visit = null;
     this.record = null; // the bought record she is bringing
@@ -78,7 +82,7 @@ export class DeliveryHost {
   update(dt, ctx) {
     const g = this.g;
     const hour = g.daylight?.hour ?? 12;
-    if (!this.visit && !ctx.holdVisits) {
+    if (!this.visit && !ctx.holdVisits && !this.otherOut()) {
       const next = g.market.onTheWay(g.farm?.day ?? 1)[0];
       if (next && hour >= next.due) this.call(next);
     }
@@ -86,6 +90,11 @@ export class DeliveryHost {
     for (const e of this.visit.update(dt, { ...ctx, stayOver: !!this.unloading?.done })) this.onEvent(e);
     if (this.unloading && !this.unloading.done) for (const e of this.unloading.update(dt)) this.onUnload(e);
     this.pose();
+  }
+
+  /** The mover is out on the other job (a collection, world/collectionHost.js, or a delivery): she does one at a time. */
+  otherOut() {
+    return [this.t.mover, this.t.collector].some((h) => h && h !== this && h.visit);
   }
 
   /**
@@ -144,7 +153,7 @@ export class DeliveryHost {
     this.model = group;
     this.bed = trailer.getObjectByName('bed');
     const s = this.unit.quad.scale ?? 1;
-    const wheels = this.unit.quad.layout.wheels.map((w) => ({ name: w.name, x: w.x * s, z: this.deckZ + w.z * s - span.mid, radius: w.radius * s }));
+    const wheels = this.unit.quad.layout.wheels.map((w) => ({ name: w.name, x: w.x * s, z: this.deckZ + w.z * s - span.mid, radius: tyre(w) * s }));
     this.straps = strapWheels(trailer, wheels).group;
     winchRope(trailer, this.deckZ + span.half + span.radius + 0.25, Math.min(0.4, span.radius * 1.1), this.straps);
     this.g.scene.add(group);
@@ -165,7 +174,11 @@ export class DeliveryHost {
     const angle = this.unloading?.angle ?? 0;
     this.bed.rotation.x = -angle;
     this.model.updateMatrixWorld(true);
-    if (!this.unit?.quad.pinned) return;
+    if (this.unit?.quad.pinned) this.placeVehicle(angle);
+  }
+
+  /** The vehicle where it stands on the bed (tipped back by `angle`) or behind it. */
+  placeVehicle(angle) {
     const q = this.unit.quad;
     const at = standOn(bedSurface(BED, angle), this.unloading?.z ?? this.deckZ, this.span.half, this.span.mid);
     const lift = -q.groundOffset * (q.scale ?? 1) - (q.layout.spawnSag ?? 0) + 0.02; // its chassis' origin over the ground its tyres stand on
