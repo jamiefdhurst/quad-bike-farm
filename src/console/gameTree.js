@@ -413,6 +413,7 @@ export function buildGameTree(g, host) {
     speech: flag(() => g.companions.every((c) => c.params.voice), (v) => g.companions.forEach((c) => (c.params.voice = v)), 'off: they say nothing out loud'),
     dares: text(() => g.dares.describe()),
     girlBench: text(() => g.girlBench.describe()),
+    girlShed: text(() => g.mindsHost.girlShed.shed.describe(), 'a girl at the compressor or the parts washer'),
     phoneCall: text(() => g.phoneCalls.describe()),
     cars: text(() => g.describeCars(), "the girls' cars: who's in them, who has them, when each girl next takes hers out"),
     arrival: text(() => g.describeArrival(), 'this morning: who came in your car, who is still sat in hers and when she gets out'),
