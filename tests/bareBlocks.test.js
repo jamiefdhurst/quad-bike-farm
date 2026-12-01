@@ -79,6 +79,7 @@ const NOT_MODELS = {
   'items/logSplitter.js: LogStack': 'logic only; the stack\'s model is StackView ("woodStack")',
   'items/lostThings.js: LostThings': 'logic only: which things turn up where',
   'items/keys.js: Keys': 'logic only: where each vehicle\'s key is (#210)',
+  'items/bottlesHost.js: BottlesHost': 'a host that wires the four bottles and the bottle shelf into game.js; their models are built above',
   'items/powerHost.js: PowerHost': 'a host that wires the generator and the charger into game.js; no model',
   'items/rackHost.js: RackHost': 'a host that wires the racks into game.js; their models are in the catalogue',
   'items/toolsHost.js: ToolsHost': 'a host that wires the tools into game.js; no model',

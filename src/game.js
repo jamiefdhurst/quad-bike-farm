@@ -274,18 +274,17 @@ import { Earlier, DEFAULT_EARLIER_PARAMS, EARLIER_PARAM_RANGES } from './npc/ear
 // Bickers where they trade digs: each adds a little friction towards falling out (fallingOut.js).
 const FRICTION_BANTER = ['idle', 'favoured', 'rivals', 'strengths', 'watching', 'sharing', 'riding', 'corrected', 'swapped', 'stuck'];
 import { JerryCan, DEFAULT_JERRY_CAN_PARAMS, JERRY_CAN_PARAM_RANGES, PREMIX_CAN_COLOURS, DIESEL_CAN_COLOURS } from './items/jerryCan.js';
-import { OilBottle, OIL_BOTTLE_PARAM_RANGES } from './items/oilBottle.js';
+import { OIL_BOTTLE_PARAM_RANGES } from './items/oilBottle.js';
+import { BottlesHost } from './items/bottlesHost.js';
 import { CarriedBottle, BOTTLE_NAMES } from './items/bottle.js';
-import { BOTTLE_SHELF } from './world/bottleShelf.js';
-import { CoolantBottle, COOLANT_BOTTLE_PARAM_RANGES } from './items/coolantBottle.js';
-import { AntiGelBottle, ANTI_GEL_BOTTLE_PARAM_RANGES } from './items/antiGelBottle.js';
+import { COOLANT_BOTTLE_PARAM_RANGES } from './items/coolantBottle.js';
+import { ANTI_GEL_BOTTLE_PARAM_RANGES } from './items/antiGelBottle.js';
 import { DEFAULT_BLEED_PARAMS, BLEED_PARAM_RANGES } from './vehicle/bleeding.js';
 import { DEFAULT_STICKY_PARAMS, STICKY_PARAM_RANGES, StuckHelp, TrickLearner, canStick, dealSticky } from './vehicle/stickyStarter.js';
 import { DEFAULT_DIESEL_WAX_PARAMS, DIESEL_WAX_PARAM_RANGES, dealWax } from './vehicle/dieselWax.js';
 import { BatteryItem } from './items/battery.js';
 import { BOOSTER_ID } from './items/boosterPack.js';
-import { PlugAdditive, PLUG_ADDITIVE_PARAM_RANGES, treatPrompt, treatStep } from './items/plugAdditive.js';
-import { buildBottleShelfModel } from './world/bottleShelfModel.js';
+import { PLUG_ADDITIVE_PARAM_RANGES } from './items/plugAdditive.js';
 import { ratioText } from './engine/lubrication.js';
 import { GIRL_CONTROLS_PARAMS, GIRL_CONTROLS_PARAM_RANGES } from './npc/girlControls.js';
 import { GirlControlsHost } from './npc/girlControlsHost.js';
@@ -1397,76 +1396,7 @@ export class Game {
       colours: DIESEL_CAN_COLOURS,
       name: 'dieselCan',
     });
-    // The four bottles start on the bottle shelf in the barn (#246; world/bottleShelf.js has their places, `lift` their board's height).
-    const bottleAt = (k) => ({ scene: this.scene, world: this.world, position: L[k], yaw: L[k].yaw, lift: L[k].lift });
-    this.oilBottle = new OilBottle(bottleAt('oilBottle'));
-    this.coolantBottle = new CoolantBottle(bottleAt('coolantBottle'));
-    this.antiGelBottle = new AntiGelBottle(bottleAt('antiGelBottle'));
-    this.plugAdditive = new PlugAdditive(bottleAt('plugAdditive'));
-    this.setUpBottleShelf();
-    for (const can of [this.petrolCan, this.premixCan, this.dieselCan]) {
-      this.interaction.add({
-        target: can.proxy,
-        // With the plug-saver in your hands, a can is something to treat rather than to pick up (#246).
-        isAvailable: () => (!this.handsFull || this.plugAdditive.held) && !can.carried && !this.rackLoads.onRack(can),
-        prompt: () => {
-          if (this.plugAdditive.held) return treatPrompt(can, { holdingBottle: true });
-          return `Pick up the ${can === this.premixCan ? 'yellow' : can === this.dieselCan ? 'dark green' : 'red'} jerry can (${can.litres.toFixed(1)} L, ${fuelText(can.oil, can.diesel, can.water, can.additive)})`;
-        },
-        feedback: () => (this.plugAdditive.held ? 'hold' : 'pickUp'),
-        interact: () => {
-          if (!this.handsFull) can.pickUp(this.camera);
-        },
-        hold: (dt) => this.plugAdditive.held && this.treatWithPlugSaver(can, dt),
-      });
-    }
-    this.interaction.add({
-      target: this.oilBottle.proxy,
-      isAvailable: () => !this.oilBottle.held,
-      prompt: () => {
-        if (!this.handsFull) return 'Pick up the oil bottle';
-        if (!this.can.held) return { text: 'Engine oil: bring a jerry can to add some to the pre-mix' };
-        if (this.can.space < 0.01) return { text: 'The jerry can is full' };
-        return { text: `Hold E to add oil to the can (${fuelText(this.can.oil, this.can.diesel, this.can.water, this.can.additive)})` };
-      },
-      feedback: 'pickUp',
-      interact: () => {
-        if (!this.handsFull) this.oilBottle.pickUp(this.camera);
-      },
-      hold: (dt) => this.can.held && this.can.addOil(this.oilBottle.params.pourRate * dt) > 0,
-    });
-    this.interaction.add({
-      target: this.coolantBottle.proxy,
-      isAvailable: () => !this.coolantBottle.held,
-      prompt: () => (this.handsFull ? { text: 'Coolant: put what you are holding down first' } : 'Pick up the coolant bottle'),
-      feedback: 'pickUp',
-      interact: () => {
-        if (!this.handsFull) this.coolantBottle.pickUp(this.camera);
-      },
-    });
-    this.interaction.add({
-      target: this.antiGelBottle.proxy,
-      isAvailable: () => !this.antiGelBottle.held,
-      prompt: () => (this.handsFull ? { text: 'Diesel anti-gel: put what you are holding down first' } : 'Pick up the diesel anti-gel'),
-      feedback: 'pickUp',
-      interact: () => {
-        if (!this.handsFull) this.antiGelBottle.pickUp(this.camera);
-      },
-    });
-    this.interaction.add({
-      target: this.plugAdditive.proxy,
-      isAvailable: () => !this.plugAdditive.held,
-      prompt: () => {
-        if (this.can.held) return treatPrompt(this.can);
-        if (!this.handsFull) return 'Pick up the plug-saver';
-        return { text: 'Plug-saver: put what you are holding down first' };
-      },
-      feedback: () => (this.can.held ? 'hold' : 'pickUp'),
-      interact: () => {
-        if (!this.handsFull) this.plugAdditive.pickUp(this.camera);
-      },
-      hold: (dt) => this.can.held && this.treatWithPlugSaver(this.can, dt),
-    });
+    this.bottlesHost = new BottlesHost(this); // the four bottles, the cans' prompts and the bottle shelf (#246)
     this.interaction.add({
       target: this.fuelTank.proxy,
       prompt: () => {
@@ -5219,38 +5149,6 @@ export class Game {
   }
 
   /** A girl near you who is free to remark says her line about the plug-saver you have just poured in (additiveLines.js). */
-  /** One step of holding E to treat `can` with the plug-saver, from either of them in your hands (#246). True while it treats. */
-  treatWithPlugSaver(can, dt) {
-    const was = can.additive;
-    const treated = treatStep(can, dt, this.plugAdditive.params);
-    if (was < 0.5 && can.additive >= 0.5) this.saySomethingAboutAdditive();
-    return treated > 0;
-  }
-
-  /** The bottle shelf in the barn (#246): its model against the bench's wall, and E with a bottle or a can in your hands puts it in its place. */
-  setUpBottleShelf() {
-    const L = this.world.layout;
-    const own = barnLocal(L).bottleShelf;
-    const floor = this.world.heightAt(L.barn.x, L.barn.z);
-    this.bottleShelf = buildBottleShelfModel(createRandom(this.seed ^ 0xb071));
-    placeInBarn(L, this.bottleShelf, own.x, floor, own.z);
-    this.scene.add(this.bottleShelf);
-    const proxy = new THREE.Mesh(new THREE.BoxGeometry(BOTTLE_SHELF.length, BOTTLE_SHELF.height, BOTTLE_SHELF.depth + 0.2), new THREE.MeshBasicMaterial({ visible: false }));
-    placeInBarn(L, proxy, own.x, floor + BOTTLE_SHELF.height / 2, own.z + BOTTLE_SHELF.depth / 2); // in the scene, not the shelf, which is merged while it stands still (farDetail.js)
-    this.scene.add(proxy);
-    this.interaction.add({
-      target: proxy,
-      priority: -1, // a bottle or can standing on it wins when you look at it
-      isAvailable: () => !!this.tools.shelfItem() && !this.player.isRiding,
-      prompt: () => `Put the ${this.tools.shelfItem().name} on the bottle shelf`,
-      feedback: 'putDown',
-      interact: () => {
-        const it = this.tools.shelfItem();
-        if (it) this.tools.putOnShelf(it);
-      },
-    });
-  }
-
   saySomethingAboutAdditive() {
     const at = this.player.position;
     this.companions
@@ -10834,16 +10732,10 @@ export class Game {
     const bench = L.bench.height;
     return {
       leads: { item: this.leads, home: { x: L.benchLeads.x, z: L.benchLeads.z, yaw: L.benchLeads.yaw, y: bench }, carry: 'leads' },
-      oilBottle: { item: this.oilBottle, home: this.shelfHome('oilBottle'), carry: 'bottle' },
-      coolantBottle: { item: this.coolantBottle, home: this.shelfHome('coolantBottle'), carry: 'bottle' },
-      antiGelBottle: { item: this.antiGelBottle, home: this.shelfHome('antiGelBottle'), carry: 'bottle' },
+      oilBottle: { item: this.oilBottle, home: this.bottlesHost.shelfHome('oilBottle'), carry: 'bottle' },
+      coolantBottle: { item: this.coolantBottle, home: this.bottlesHost.shelfHome('coolantBottle'), carry: 'bottle' },
+      antiGelBottle: { item: this.antiGelBottle, home: this.bottlesHost.shelfHome('antiGelBottle'), carry: 'bottle' },
     };
-  }
-
-  /** A bottle's place on the bottle shelf as a home to bring it back to, with its height there (#246). */
-  shelfHome(key) {
-    const p = this.world.layout[key];
-    return { x: p.x, z: p.z, yaw: p.yaw, y: this.world.heightAt(p.x, p.z) + 0.005 + p.lift };
   }
 
   /** How much long grass is over (x, z). */
