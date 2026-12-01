@@ -393,11 +393,11 @@ export function buildPit({ halfX = 1.9, halfZ = 0.45 } = {}) {
   );
   g.add(lead);
   const plugAt = new THREE.Vector3(rec.x + 0.7, -D + 0.012, -halfZ + 0.1);
-  const plug = box(0.06, 0.03, 0.045, mat(0xe9e6de, 0.6), plugAt.x + 0.035, -D + 0.015, plugAt.z); // the lead's plug, lying unplugged
-  plug.material.map = galvTexture(); // its moulded white is scuffed grey
-  plug.material.color.set(0xf2efe8);
-  g.add(plug);
-  for (const dz of [-0.012, 0.012]) g.add(box(0.015, 0.004, 0.006, steel, plugAt.x + 0.072, -D + 0.012, plugAt.z + dz)); // its pins
+  // The lead's plug, lying unplugged: a black rubber body with a narrower grip where the lead goes in, and its pins.
+  const plugRubber = mat(0x1b1b1b, 0.75);
+  g.add(box(0.05, 0.032, 0.045, plugRubber, plugAt.x + 0.04, -D + 0.016, plugAt.z));
+  g.add(box(0.022, 0.022, 0.026, plugRubber, plugAt.x + 0.005, -D + 0.011, plugAt.z));
+  for (const dz of [-0.012, 0.012]) g.add(box(0.016, 0.004, 0.006, steel, plugAt.x + 0.072, -D + 0.014, plugAt.z + dz)); // its pins
   for (const s of [-1, 1]) g.add(box(T, h, halfZ * 2, end, s * (halfX + T / 2), cy, 0));
   // The floor, with its drain and sump, a little under the walls' feet so the two overlap, not touch.
   g.add(box(halfX * 2 + T * 2, 0.1, halfZ * 2 + T * 2, floorMat, 0, -D - 0.05, 0));
@@ -419,9 +419,9 @@ export function buildPit({ halfX = 1.9, halfZ = 0.45 } = {}) {
     g.add(box(0.012, 0.05, 0.336, galv, tx + s * 0.244, -D + 0.025, 0));
   }
   g.add(box(0.46, 0.004, 0.32, new THREE.MeshStandardMaterial({ map: oilTexture(), roughness: 0.1, metalness: 0.2 }), tx, -D + 0.02, 0)); // old oil, brown where it is thin
-  const rag = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.22, 4, 3), new THREE.MeshStandardMaterial({ map: ragTexture(), roughness: 0.95, side: THREE.DoubleSide }));
+  const rag = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.22, 12, 6), new THREE.MeshStandardMaterial({ map: ragTexture(), roughness: 0.95, side: THREE.DoubleSide }));
   const rp = rag.geometry.attributes.position;
-  for (let i = 0; i < rp.count; i++) rp.setZ(i, 0.012 * Math.sin(rp.getX(i) * 31 + rp.getY(i) * 17) + 0.012); // crumpled
+  for (let i = 0; i < rp.count; i++) rp.setZ(i, 0.012 * Math.sin(rp.getX(i) * 31 + rp.getY(i) * 17) + 0.012 + 0.03 * Math.max(0, 1 - Math.abs(rp.getX(i) - 0.03) * 12)); // crumpled, with a fold standing up across it
   rag.rotation.set(-Math.PI / 2, 0, 0.6);
   rag.position.set(0.25, -D + 0.003, 0.18);
   g.add(rag);
@@ -438,9 +438,8 @@ export function buildPit({ halfX = 1.9, halfZ = 0.45 } = {}) {
   spanner.rotation.y = 0.4;
   g.add(spanner);
   const filter = cyl(0.045, 0.045, 0.1, new THREE.MeshStandardMaterial({ map: filterTexture(), roughness: 0.55, metalness: 0.3 }), -1.05, -D + 0.045, 0.22, 'z', 16);
-  filter.rotation.y = 0.5;
-  g.add(filter);
-  g.add(cyl(0.03, 0.03, 0.004, mat(0x2b2b2b, 0.8), -1.05 - 0.024, -D + 0.045, 0.22 + 0.043, 'z', 12)); // its rubber seal, rusty end out
+  g.add(filter); // on its side, square along the pit's width
+  g.add(cyl(0.03, 0.03, 0.006, mat(0x2b2b2b, 0.8), -1.05, -D + 0.045, 0.22 + 0.052, 'z', 12)); // its rubber seal, standing proud of its open end
   // The kerb frame: angle iron round the opening, standing a little proud so a wheel rolls up and over it.
   const kerb = PIT_KERB;
   g.add(box(halfX * 2 + kerb * 2, 0.035, kerb, steel, 0, 0.0175, halfZ + kerb / 2));
