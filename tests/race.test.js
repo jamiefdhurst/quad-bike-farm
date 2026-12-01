@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { Race, YouRun, youOnGrid, pickQuads, planLap, DEFAULT_RACE_PARAMS as P } from '../src/npc/race.js';
+import { Race, YouRun, youOnGrid, pickQuads, planLap, racesIn, DEFAULT_RACE_PARAMS as P } from '../src/npc/race.js';
+import { QUAD_SPECS, EXTRA_SPECS } from '../src/vehicle/quadSpecs.js';
 import { Track } from '../src/world/track.js';
 import { AMY_RACE_LINES, JESS_RACE_LINES, RACE_BANTER } from '../src/npc/raceLines.js';
 import { BANTER_TIMING } from '../src/npc/banter.js';
@@ -413,5 +414,14 @@ describe('lining up on the grid', () => {
     expect(youOnGrid({ dist: 9, speed: 0, yaw: 0 }, 0, P)).toBe(false);
     expect(youOnGrid({ dist: 2, speed: 3, yaw: 0 }, 0, P)).toBe(false);
     expect(youOnGrid({ dist: 2, speed: 0, yaw: 2 * Math.PI - 0.1 }, 0, P)).toBe(true); // wraps round
+  });
+});
+
+describe('racesIn', () => {
+  it('keeps the ride-on mower out of the girls\' races and lets every quad in (#1200)', () => {
+    const all = [...QUAD_SPECS, ...EXTRA_SPECS];
+    expect(racesIn(all.find((s) => s.id === 'clipper'))).toBe(false);
+    expect(racesIn(all.find((s) => s.id === 'farm300'))).toBe(true);
+    for (const s of all.filter((x) => !x.mower)) expect(racesIn(s), s.id).toBe(true);
   });
 });

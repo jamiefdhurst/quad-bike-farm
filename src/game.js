@@ -195,7 +195,7 @@ import { Mist, Rainbow, MIST_PARAM_RANGES, RAINBOW_PARAM_RANGES } from './world/
 import { RainbowView } from './effects/rainbowView.js';
 import { BarnFumes, FUMES_PARAM_RANGES } from './world/barnFumes.js';
 import { barnShape, barnFrame, barnLocal, placeInBarn, inBarnWalls, inDoorway, outsideDoor, barnBaleSeats, barnLampShare } from './world/barn.js';
-import { Race, RACE_PARAM_RANGES, planLap, YouRun, youOnGrid, pickQuads } from './npc/race.js';
+import { Race, RACE_PARAM_RANGES, planLap, YouRun, youOnGrid, pickQuads, racesIn } from './npc/race.js';
 import { DEFAULT_SIGHT_PARAMS, SIGHT_PARAM_RANGES, gatesFoundOpen } from './npc/sights.js';
 import { DEFAULT_OUTING_PARAMS, OUTING_PARAM_RANGES, pickOuting, outingSpots } from './npc/outings.js';
 import { ASK_PATIENCE, ASK_KINDS, askProblems, askLine } from './npc/asking.js';
@@ -9853,7 +9853,7 @@ export class Game {
     for (const c of this.companions) {
       options[c.character.id] = this.girlUnits
         .filter((u) => {
-          if (u === ridden || !c.mayRide(u.quad) || c.takenByOther(u.quad) || u.quad.bog.stuck) return false;
+          if (u === ridden || !racesIn(u.spec) || !c.mayRide(u.quad) || c.takenByOther(u.quad) || u.quad.bog.stuck) return false;
           if (!asked) return c.canDrive(u.quad) && !this.herOn(u.quad);
           const on = this.herOn(u.quad);
           return on ? on === c : c.canDrive(u.quad);
