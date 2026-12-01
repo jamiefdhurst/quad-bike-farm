@@ -1513,6 +1513,14 @@ export const FAQ_SECTIONS = [
         tip: 'The shed catalogue lies on the workbench. Compressor £120, parts washer £200, pit £450; they turn up the next morning.',
       },
       {
+        q: 'Do the girls use the compressor and the parts washer?',
+        a: `Yes, on their own, once you have bought them. Park a vehicle in the barn near the piece (within the compressor hose's reach), switch it off and get off it, and a girl with nothing better to do
+          may go over and do what it needs: the tyre pressures after a cold morning or with one tyre down at the compressor, or a gummed carb, caked brakes, a gritty chain or a clogged fuel tap
+          at the parts washer. Sealing a leaking bead and changing a valve core are left to you. Amy is careful and nearly always gets it right; Jess rushes it and often botches the fiddly part,
+          so the fault comes back a little. Either way Amy writes it in her logbook on the workbench.`,
+        tip: 'Park a vehicle near the compressor or the parts washer, switch it off, and a girl may sort its tyres or wash its parts for you.',
+      },
+      {
         q: 'How do I open and close the inspection pit?',
         a: `You don't, for now. Once you have bought it, the pit is dug into the big bay's floor for good, with its roll-up cover wound back over one end, and
           nothing opens or shuts it. Its two caged lamps come on with the barn's strip lights when the generator is running and go dark when it stops. You cross it at floor
