@@ -4,7 +4,7 @@ import { createRandom, startSeed } from './core/random.js';
 import { prepareShaders } from './core/shaderPrep.js';
 import { laps } from './core/loadSteps.js';
 import { sampleGroundInWorkers } from './world/groundSampler.js';
-import { randomiseQuadSpawns, randomJerryCanSpots, spawnKeepOut, spawnBlocked, leftKeepOut } from './world/spawns.js';
+import { randomiseQuadSpawns, randomJerryCanSpots, spawnKeepOut, spawnBlocked, leftKeepOut, clearFixedPlaces } from './world/spawns.js';
 import { registerTuning } from './core/tuning.js';
 import { loadModels } from './world/assets.js';
 import { World } from './world/world.js';
@@ -543,8 +543,8 @@ export class Game {
     this.specsById = bySpecId;
     const { quads: fleet, bigs: bigSpecs, firsts, seconds } = fleetShape(stocked);
     this.bigSpecs = firsts; // the first tractor, UTV, Tor and Crag as they are this game (some bought, in their own colour); `seconds` are built after the cars
-    // Nothing starts on a trailer, the tank, the barn doorway, a bale, the track, or a bale you left yesterday (put back later, by the bale spike).
-    const left = leftKeepOut(this.farm.save, this.world.layout);
+    // Nothing starts on a trailer, the tank, the doorway, a bale, the track or a bale you left; one on a car's pad or the trailer's spot is moved (#1385).
+    const left = leftKeepOut(clearFixedPlaces(this.farm.save, this.world.layout), this.world.layout);
     const keepOut = spawnKeepOut(this.world.layout, left);
     const { placed: spawns, home } = randomiseQuadSpawns(this.world.spawn, stocked.length, random, {
       homeCount: fleet.length,

@@ -11,6 +11,8 @@ const LEFT_BALE_CLEAR = 2.5; // metres a vehicle's centre keeps from a silage ba
 const STEP_OFF = 0.3; // metres past a left thing's keep-out that a spot's middle is moved to when the thing is on it
 const STEP_RING_GAP = 1.5; // and each further ring out, when the first lands on another left thing
 const STEP_RINGS = 8; // rings tried before the middle is kept as it is
+const FIXED_CLEAR = 3.5; // metres from a car's pad or the tipping trailer's spot that a bale left on it is moved to, clear of the body (#1385)
+const BALE_GAP = 1.6; // metres between the middles of a bale moved off a fixed place and any other bale (a bale is 1.5 across)
 
 /**
  * Where each vehicle starts. One quad, picked at random from the first `homeCount`, is hers: it's always in the yard, and she starts beside it.
@@ -157,6 +159,61 @@ export function leftKeepOut(save, layout) {
     out.push({ x: row[1], z: row[2], r: LEFT_BALE_CLEAR, what: 'a bale you left' });
   }
   return out;
+}
+
+/**
+ * The fixed places a vehicle is put down on each morning without being dealt (#1385): the cars' pads by the garden and the tipping
+ * trailer's spot. Each { x, z, what }.
+ */
+export function fixedPlaces(layout) {
+  const out = [];
+  for (const [kind, c] of Object.entries(layout?.cars ?? {})) if (Number.isFinite(c?.x)) out.push({ x: c.x, z: c.z, what: `the ${kind}'s pad` });
+  if (layout?.tipTrailer) out.push({ x: layout.tipTrailer.x, z: layout.tipTrailer.z, what: "the tipping trailer's spot" });
+  return out;
+}
+
+/**
+ * Moves any bale you left on a fixed place (fixedPlaces) off it, in the save itself, and returns the save: the vehicle stays where it is
+ * laid out, so your car is where you arrive (#1385). A bale counts when its leftKeepOut circle covers the place, and goes to the nearest
+ * clear ground beside it: rings round the place, straight out towards the bale first, at least FIXED_CLEAR from every fixed place, clear
+ * of every other bale and of whatever `blocked(x, z)` says is in the way (by default the layout's keep-out, less the trailer's own circle,
+ * as its spot is one of the places). The rows it moves are new arrays; the rest are left as they were. No random.
+ */
+export function clearFixedPlaces(save, layout, { blocked = layoutBlocked(layout) } = {}) {
+  if (!Array.isArray(save?.bales)) return save;
+  const rows = save.bales.slice();
+  const places = fixedPlaces(layout);
+  const counted = new Set(leftKeepOut(save, layout).map((k) => `${k.x},${k.z}`));
+  const bales = rows.filter((r) => Array.isArray(r) && counted.has(`${r[1]},${r[2]}`));
+  const clear = (x, z, self) =>
+    places.every((p) => Math.hypot(x - p.x, z - p.z) >= FIXED_CLEAR) &&
+    bales.every((r) => r === self || Math.hypot(x - r[1], z - r[2]) >= BALE_GAP) &&
+    !blocked(x, z);
+  for (const row of bales) {
+    const on = places.find((p) => Math.hypot(row[1] - p.x, row[2] - p.z) < LEFT_BALE_CLEAR);
+    if (!on) continue;
+    const from = Math.hypot(row[1] - on.x, row[2] - on.z) > 1e-6 ? Math.atan2(row[2] - on.z, row[1] - on.x) : 0;
+    let to = null;
+    for (let ring = 0; ring < STEP_RINGS && !to; ring++) {
+      const reach = FIXED_CLEAR + 0.2 + ring;
+      for (let n = 0; n < 24 && !to; n++) {
+        const a = from + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * (Math.PI / 12); // straight out first, then either side of it
+        const at = { x: on.x + Math.cos(a) * reach, z: on.z + Math.sin(a) * reach };
+        if (clear(at.x, at.z, row)) to = at;
+      }
+    }
+    if (!to) continue; // nowhere clear in reach: it stays, and the vehicle is put down by it as before
+    const moved = [row[0], Math.round(to.x * 100) / 100, Math.round(to.z * 100) / 100, ...row.slice(3)];
+    rows[rows.indexOf(row)] = moved;
+    bales[bales.indexOf(row)] = moved;
+  }
+  save.bales = rows;
+  return save;
+}
+
+function layoutBlocked(layout) {
+  const stands = spawnKeepOut(layout).filter((k) => k.what !== 'the tipping trailer');
+  return (x, z) => spawnBlocked(stands, x, z);
 }
 
 /**
