@@ -13,7 +13,7 @@ The detailed rules for each part of the game are in `.claude/rules/`. They load 
 - `faq.md`: the FAQ, the start screen and the logo. Every item that changes what a player sees or does updates the FAQ.
 - `controls.md`: anything you can use, pick up or talk to: the one rule for keys, the prompt, feedback, and names from `docs/glossary.md`.
 - `interface.md`: screens, the HUD and messages: the shared tokens, the close-up frame, and when to use a prompt, a toast or a girl's line.
-- `looks.md`: anything new you'll see in the world (buildings, yards, props, items): the **Looks like** brief, how detailed, and one look before the PR.
+- `looks.md`: anything new you'll see in the world (buildings, yards, props, items): the **Looks like** brief, how detailed, **The bar** every piece passes, and the piece-by-piece look that `/recheck` checks before the PR.
 - `world.md`: the moving day, light sources, and anything scattered over the farm in numbers (`src/world`, `src/effects`).
 - `checking.md`: the smoke test, the frame guard, headless checks, engine sound renders, frame time and load time.
 
@@ -54,7 +54,7 @@ The detailed rules for each part of the game are in `.claude/rules/`. They load 
 
 - While building, run only the tests related to what you changed: `npx vitest related --run <changed files>` (the tests that import them, and any test file among them). `npm test` runs in full once before the push, and again after a rebase that brought changes in, and must pass (about 25 s; #1183). Add or update unit tests for any logic you change.
 - `npm run smoke` before opening a PR that touches `game.js` or adds to the frame (CI runs it too; `checking.md`).
-- No headless browser checks or screenshot rounds, apart from model work (anything new you'll see gets one look, `looks.md`) and the smoke test: they are slow, and screenshots keep showing the "Click to play" overlay. The one exception is a check where you get past the overlay and confirm it in the screenshot (`checking.md`). Otherwise rely on unit tests and say what you didn't verify. No long simulation runs or tuning loops: pick sensible values.
+- No headless browser checks or screenshot rounds, apart from model work (anything new or changed you'll see is shot piece by piece against **The bar**, `looks.md`) and the smoke test: they are slow, and screenshots keep showing the "Click to play" overlay. The one exception is a check where you get past the overlay and confirm it in the screenshot (`checking.md`). Otherwise rely on unit tests and say what you didn't verify. No long simulation runs or tuning loops: pick sensible values.
 - Jamie tries the running game for what only eyes and ears can judge (a look, a feel, a line by ear, how it plays), not for what a test can assert: prompts and their keys, toasts, that a sound is triggered, refusals, values. Those are tests before the item is done, and a stand-in game (`tests/villageHost.test.js`) is how to test code that lives in a host class.
 - Never make sound in tests: stub `speechSynthesis.speak` and set `game.audioHub.params.muted = true`. The smoke test alone runs the audio live and silent (master volume 0 and Chrome's `--mute-audio`), so a fault in the sound's code shows (#764).
 

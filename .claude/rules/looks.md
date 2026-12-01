@@ -14,7 +14,8 @@ The line to check before opening a PR for anything you'll see. Jamie keeps getti
 
 - The issue's **Looks like** list is in the PR, every feature ticked, each one something you saw in the shot.
 - The bare-block test (`tests/bareBlocks.test.js`) passes with nothing added to a `KNOWN_` list. It fails a solid box of 1.5 m or more on every side wherever it hides (a big group, a merged mesh), a few boxes, too few triangles for the surface, and a large plain-colour model. To put a new thing under it, build it in `buildWorldModels` (`tests/helpers/worldModels.js`) with `add(kind, name, builder, call)`, where `builder` is the exported function or class itself and `call` makes the model with it. The test compares what the source exports (every `build...` function of `items`, `workshop` and `world`, every class of `items` and `workshop`) with what was actually called, so a builder that is named and not built fails. Only a thing with no model of its own goes in `NOT_MODELS`, with a line saying why.
-- One look with `tools/shot.mjs`, two rounds at most.
+- Every piece the change adds or alters is shot close up, its joins cropped at full size, and passes **The bar** below in `.scratch/looks-<n>.md` ("Checking the look").
+- `/recheck` has opened those crops and agreed with every pass, `--solo` or not (#1495).
 
 
 New areas and items used to land as plain blocks, and Jamie had to ask for detail afterwards. These rules hold, in the style `docs/style.md` sets (era, wear, colour, light), for anything new you'll see in the world: a building, a yard, a prop, a thing you carry, a fixture. Vehicles have their own, stricter rules (`vehicle-detail.md`); the girls' clothes and figures are in docs/decisions/girls.md. docs/decisions/process.md, "Making new things look right (#383)".
@@ -51,13 +52,27 @@ And these, every time:
 - **Lettering is readable** and on flat faces, never a real brand's name.
 - Spend the detail where you'll see it from: walking past and riding by, not the roof's far side or underneath. Name the set piece in `farDetail.js` (`world.md`) so the detail costs nothing far away.
 
+## The bar
+
+What every piece you can see must pass, near and far. Jamie found each of these missing on the neighbour's yard after it had passed "one look" (#1200, #1495): a hen house roof upside down, balls for hens, pipes that stop short of what they feed, a fan's grille floating off its housing, a gate's leaves that don't meet, a public postbox on a private wall, a street light in a farmyard.
+
+- **Textured.** Its own texture with variation, made for what it is: no flat colour on a surface bigger than a hand, and no texture or part borrowed from something else that it isn't (a house door on a parlour, the lane's tarmac blur on a drive).
+- **Joined.** Every part meets what it fixes to or feeds: pipes into the tank or wall, downpipes to the gutter and the ground, gate leaves to their posts and each other with a latch, rails to their posts, a track to the slab it runs onto, a grid to the fence line. No gap you can see light through where the real thing is solid.
+- **The right way.** Roofs pitched up, hoops round the climber, signs facing who reads them and on the side they'd be (the left as you drive in), doors hinged on the side that opens.
+- **Grounded and whole.** Nothing floats, nothing passes through another (a post through its sign), nothing is cut off by the ground or a wall.
+- **Steady.** No flicker or tearing from the seat or across a yard: two surfaces close together get a real gap or one is moved into the other (the coplanar test finds the near ones; distance shows the rest).
+- **Readable.** Lettering inside its board, the right size for the board, on a flat face or wrapped to the curve it's on.
+- **Belongs.** It is what a real British farm of that kind has there, at that size: a private letter box on a farm's wall, floodlights on a parlour, hens that are hens. If you'd not find it there, it goes.
+
 ## Checking the look
 
-One look per new thing, two rounds at most. A unit test can't tell a shop from a block, so this is the exception to CLAUDE.md's "no screenshot rounds".
+Piece by piece, not place by place. A whole yard from four sides hides the coop round the back. A unit test can't tell a shop from a block, so this is the exception to CLAUDE.md's "no screenshot rounds".
 
-- Shoot it in the running game with the overlay cleared and the HUD hidden: four sides and one close-up of the main face (the largest side), in daylight. `node tools/shot.mjs --name <group.name>` (or `--at <place>`) does it: it starts its own dev server, clears the overlay and checks it is gone, hides the HUD, sets daylight, hides whatever stands between the camera and the target for each shot (never the ground or the sky; it prints what it hid and puts it back, and `--keep` leaves it all in), and writes four sides, a close-up of the main face (the largest side, square on, framed whole) and a contact sheet to `.scratch/shots/<name>/` (`--fov` crops in on lettering; the top of the file lists the rest). Open the shots at full size; the sheet is for choosing which. Attach them to the item's section of the walk for its place if it has one.
-- Look at each shot at full size, and crop the original for anything small (never judge detail from a shrunken contact sheet), against the "Looks like" list. Fix what's missing or wrong and take one more round if you must, then stop.
-- Say in the PR summary to Jamie what you looked at, and put anything you couldn't judge (it reads right at dusk, it looks right from the lane) on the item's section of the walk for its place (`/todo` step 12).
+- **List the pieces.** Every separate thing the change adds or alters that you'd see (each builder it calls, each part named in the Looks like list: a parlour's door, its fan, its windows, its downpipe), one row each in `.scratch/looks-<n>.md`, with a column for each line of **The bar** and one for the Looks like features it carries.
+- **Shoot each piece** in the running game with the overlay cleared and the HUD hidden, in daylight: `node tools/shot.mjs --name <group.name>` for a named group, or `--at <place>` with `--eye`/`--look` (and `--fov` to crop in) for a piece merged into its place's group. It starts its own dev server, clears the overlay and checks it is gone, hides the HUD, hides whatever stands between the camera and the target (it prints what it hid and puts it back; `--keep` leaves it in) and writes the shots and a contact sheet to `.scratch/shots/<name>/`. Then one more from where a player sees it (the saddle on the lane, across the yard) to show what flickers or vanishes at distance, and one at dusk if it has a light.
+- **Crop every join** at full size from the originals (never judge from the contact sheet): where it meets the ground, the wall, the post, the pipe, the next piece. Put each crop's path in its cell.
+- **Judge each cell** pass or fail against the bar, in a word or two ("pipe stops 10 cm short of the tank"). Fix what fails and shoot that piece again. Go round until every cell passes, three rounds at most; anything still failing after three goes to Jamie as one of `/todo`'s stops, with its crop, never into the PR as done.
+- **Then `/recheck`** (`/todo` step 8), which reads the table and opens the crops. Attach the table and the crops to the item's section of the walk for its place, and say in the PR summary what you looked at. What only the running game can settle (how it feels to ride past) goes on the walk (`/todo` step 12).
 
 ## Light and size
 
