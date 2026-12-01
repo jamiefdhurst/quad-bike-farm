@@ -231,7 +231,7 @@ export const JOBS = {
     name: 'Adjust and oil the chain',
     steps: [
       { id: 'guard', text: 'Take the chainguard off', kind: 'press' },
-      { id: 'look', text: 'Pull the chain at the middle of its run and see how slack it is', kind: 'press', inspect: true },
+      { id: 'look', text: 'Lift the chain off the back sprocket and hold it up: see how far it has stretched', kind: 'press', inspect: true },
       { id: 'axle', text: 'Slacken the rear axle nuts', kind: 'hold', need: 0.9 },
       { id: 'adjust', text: 'Draw the axle back to take the slack out: a finger of play, not bar tight', kind: 'hold', need: 0.7, limit: 1.5 },
       { id: 'oil', text: 'Oil the chain as you turn the wheel: a little, not a lot', kind: 'hold', need: 0.8, limit: 1.6 },
@@ -244,7 +244,8 @@ export const JOBS = {
     name: 'Clean the air filter',
     steps: [
       { id: 'lid', text: 'Take the airbox lid off', kind: 'press' },
-      { id: 'out', text: 'Lift the filter out and knock the muck from it', kind: 'hold', need: 0.9 },
+      { id: 'look', text: 'Lift the filter out and hold it up to the light', kind: 'press', inspect: true },
+      { id: 'out', text: 'Knock the muck out of it', kind: 'hold', need: 0.9 },
       { id: 'blow', text: 'Blow it through from the clean side: until the light shows through', kind: 'hold', need: 1, limit: 2 },
       { id: 'in', text: 'Seat it back in the box', kind: 'press' },
       { id: 'close', text: 'Lid on', kind: 'press' },
@@ -446,13 +447,6 @@ export function readPlug(engine, P = DEFAULT_BENCH_PARAMS) {
   else if (engine.mixture <= -P.plugLean) kind = 'lean';
   else if (!twoStroke && engine.wear >= P.plugWornWear) kind = 'worn';
   return { kind, look: PLUG_LOOKS[kind] };
-}
-
-/** A girl's reading of it: right with probability `accuracy`, otherwise she names some other kind. */
-export function guessPlug(truth, accuracy, random = Math.random) {
-  if (random() < accuracy) return truth;
-  const wrong = PLUG_KINDS.filter((k) => k !== truth);
-  return wrong[Math.floor(random() * wrong.length)];
 }
 
 /** How slack the chain is, for the toast: you work out what it needs. */

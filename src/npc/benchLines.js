@@ -1,7 +1,8 @@
 // What the girls say while you work at the barn bench (workshop/bench.js): benchStart (you begin a job),
 // benchStep (a step done), benchFlaw (a slip), benchDone (a job done right) and benchBotched (done, but
-// not well), and plugHealthy / plugRich / plugLean / plugOily / plugWorn (what she makes of the old plug
-// you've pulled; Amy is mostly right, Jess often isn't). Amy helps and corrects; Jess heckles. Merged into the main line sets (voiceLines.js,
+// not well), and what she makes of a part you hold up to look at (workshop/heldPart.js): plugHealthy / plugRich / plugLean / plugOily /
+// plugWorn, filterClean / filterDusty / filterCaked, pistonLight / pistonDeep / pistonSeized and chainSnug / chainLoose / chainSlack /
+// chainDrooping (Amy is mostly right, Jess often isn't). Amy helps and corrects; Jess heckles. Merged into the main line sets (voiceLines.js,
 // jessLines.js), so they're recorded with the rest.
 
 const line = (cooldown, lines) => ({ cooldown, lines });
@@ -41,6 +42,16 @@ export const AMY_BENCH_LINES = {
   serviceDue: line(90, ['That one is well past its service, you know. Plug, filter, oil, the lot.', 'I have got it in the book as due. Shall we do it properly today?', 'It has run a lot since the last time anyone had a spanner on it. A full service would not hurt.']),
   serviceDone: line(40, ['There. Ticked off in the logbook, and you can hear the difference.', 'Full service, all done right. I will write it up.', 'That is a proper day at the bench. It runs like a different quad.']),
   plugWorn: line(20, ['Tan is fine, but the electrode is worn right down. It has done a lot of hours.', 'It has been running well enough, but the engine is getting old.']),
+  filterClean: line(20, ['You can see the light through that. It is clean enough to go back in.', 'Hardly any muck on it. It has been looked after.']),
+  filterDusty: line(20, ['A bit dusty. Knock it out and it will breathe again.', 'That has had a few muddy days. It wants a clean, nothing more.']),
+  filterCaked: line(20, ['That is caked solid. No wonder it has been running rich and smoky.', 'Look at that. It cannot breathe through all that mud.']),
+  pistonLight: line(20, ['Just a few bright marks on the skirt. It was caught in time.', 'That is only scuffed. A new piston and rings and it will be fine.']),
+  pistonDeep: line(20, ['Deep scores down one side. It has been run lean or short of oil.', 'The rings are stuck in their grooves. That got very hot.']),
+  pistonSeized: line(20, ['It has welded itself to the barrel. That is a proper seizure.', 'Look at the aluminium smeared down it. It ran with no oil at all.']),
+  chainSnug: line(20, ['That is about right. A finger of play, no more.', 'Hardly any slack in it. It just wants oiling.']),
+  chainLoose: line(20, ['A bit loose. Take the slack up before it starts to slap.', 'It has stretched a little. Draw the axle back a touch.']),
+  chainSlack: line(20, ['Look how it sags. That will jump the sprocket on a hill.', 'That is very slack. It will be wearing the sprockets out.']),
+  chainDrooping: line(20, ['It is nearly off the sprocket. It is a wonder it still drove.', 'That has stretched badly. Adjust it now, and keep an eye on it.']),
 };
 
 export const JESS_BENCH_LINES = {
@@ -78,4 +89,14 @@ export const JESS_BENCH_LINES = {
   benchGaveUp: ['Fine. Leave it.', 'Whatever. I will do it another day.'],
   benchFinished: ['See, I knew you would sort it. I did the hard bit.', 'Brilliant. I did most of that.'],
   plugWorn: ['The little bit has gone all stumpy.', 'That plug has seen better days.'],
+  filterClean: ['Looks new. Did you just buy it?', 'Clean. Boring.'],
+  filterDusty: ['A bit grubby. Give it a good bang on the bench.', 'Dusty. That is from the track, that is.'],
+  filterCaked: ['Eurgh, it is all mud. Who rode that through the ford?', 'That is not a filter, that is a brick.'],
+  pistonLight: ['A couple of scratches. Put it back in, it is fine.', 'That is barely marked. Fuss about nothing.'],
+  pistonDeep: ['Ooh, that is scratched to bits. Was that me?', 'That has had a hard life. Not my fault.'],
+  pistonSeized: ['Is it meant to be stuck like that?', 'That is melted. Definitely not my fault.'],
+  chainSnug: ['That is fine. Tight as anything.', 'Looks all right to me.'],
+  chainLoose: ['It wobbles a bit. Is that bad?', 'A bit floppy. Just oil it.'],
+  chainSlack: ['That is like a skipping rope.', 'Ha, it is all saggy. Like your jumper.'],
+  chainDrooping: ['That is hanging off! How did we even get here on it?', 'It is basically a necklace now.'],
 };

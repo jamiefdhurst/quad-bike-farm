@@ -201,7 +201,8 @@
   "audio/companion-voice-198.mp3",
   "audio/companion-voice-199.mp3",
   "audio/companion-voice-200.mp3",
-  "audio/companion-voice-201.mp3"
+  "audio/companion-voice-201.mp3",
+  "audio/companion-voice-202.mp3"
  ],
  "voice": "chatterbox|7fda5df3df9d",
  "clips": {
@@ -20230,3348 +20231,3448 @@
    "start": 14.35,
    "dur": 3.07
   },
-  "That's my phone. I'll be a minute.": {
+  "You can see the light through that. It is clean enough to go back in.": {
    "file": 173,
    "start": 17.5,
+   "dur": 3.33
+  },
+  "Hardly any muck on it. It has been looked after.": {
+   "file": 173,
+   "start": 20.91,
+   "dur": 2.5
+  },
+  "A bit dusty. Knock it out and it will breathe again.": {
+   "file": 173,
+   "start": 23.49,
+   "dur": 2.59
+  },
+  "That has had a few muddy days. It wants a clean, nothing more.": {
+   "file": 173,
+   "start": 26.16,
+   "dur": 3.5
+  },
+  "That is caked solid. No wonder it has been running rich and smoky.": {
+   "file": 173,
+   "start": 29.74,
+   "dur": 3.54
+  },
+  "Look at that. It cannot breathe through all that mud.": {
+   "file": 173,
+   "start": 33.36,
+   "dur": 2.94
+  },
+  "Just a few bright marks on the skirt. It was caught in time.": {
+   "file": 173,
+   "start": 36.38,
+   "dur": 3.66
+  },
+  "That is only scuffed. A new piston and rings and it will be fine.": {
+   "file": 173,
+   "start": 40.12,
+   "dur": 3.63
+  },
+  "Deep scores down one side. It has been run lean or short of oil.": {
+   "file": 173,
+   "start": 43.83,
+   "dur": 4.19
+  },
+  "The rings are stuck in their grooves. That got very hot.": {
+   "file": 173,
+   "start": 48.1,
+   "dur": 3.26
+  },
+  "It has welded itself to the barrel. That is a proper seizure.": {
+   "file": 173,
+   "start": 51.44,
+   "dur": 3.2
+  },
+  "Look at the aluminium smeared down it. It ran with no oil at all.": {
+   "file": 173,
+   "start": 54.72,
+   "dur": 3.83
+  },
+  "That is about right. A finger of play, no more.": {
+   "file": 173,
+   "start": 58.63,
+   "dur": 2.76
+  },
+  "Hardly any slack in it. It just wants oiling.": {
+   "file": 174,
+   "start": 0.1,
+   "dur": 2.58
+  },
+  "A bit loose. Take the slack up before it starts to slap.": {
+   "file": 174,
+   "start": 2.76,
+   "dur": 3.12
+  },
+  "It has stretched a little. Draw the axle back a touch.": {
+   "file": 174,
+   "start": 5.96,
+   "dur": 2.9
+  },
+  "Look how it sags. That will jump the sprocket on a hill.": {
+   "file": 174,
+   "start": 8.94,
+   "dur": 2.99
+  },
+  "That is very slack. It will be wearing the sprockets out.": {
+   "file": 174,
+   "start": 12.01,
+   "dur": 2.98
+  },
+  "It is nearly off the sprocket. It is a wonder it still drove.": {
+   "file": 174,
+   "start": 15.07,
+   "dur": 3.22
+  },
+  "That has stretched badly. Adjust it now, and keep an eye on it.": {
+   "file": 174,
+   "start": 18.37,
+   "dur": 3.21
+  },
+  "That's my phone. I'll be a minute.": {
+   "file": 174,
+   "start": 21.66,
    "dur": 1.96
   },
   "Sorry, I have to take this.": {
-   "file": 173,
-   "start": 19.54,
+   "file": 174,
+   "start": 23.7,
    "dur": 1.49
   },
   "Hold on, it's my mum.": {
-   "file": 173,
-   "start": 21.11,
+   "file": 174,
+   "start": 25.27,
    "dur": 0.88
   },
   "That'll be the vet. Won't be long.": {
-   "file": 173,
-   "start": 22.07,
+   "file": 174,
+   "start": 26.23,
    "dur": 2.18
   },
   "Yes. Yes, I know.": {
-   "file": 173,
-   "start": 24.33,
+   "file": 174,
+   "start": 28.49,
    "dur": 1.7
   },
   "Mm. No, that is fine.": {
-   "file": 173,
-   "start": 26.11,
+   "file": 174,
+   "start": 30.27,
    "dur": 1.47
   },
   "Can it wait until Thursday?": {
-   "file": 173,
-   "start": 27.66,
+   "file": 174,
+   "start": 31.82,
    "dur": 1.41
   },
   "Right. Right. Okay.": {
-   "file": 173,
-   "start": 29.15,
+   "file": 174,
+   "start": 33.31,
    "dur": 1.34
   },
   "Oh, did they? Honestly.": {
-   "file": 173,
-   "start": 30.57,
+   "file": 174,
+   "start": 34.73,
    "dur": 1.92
   },
   "Good news. The vet says the old tractor tyres are fine for another season.": {
-   "file": 173,
-   "start": 32.57,
+   "file": 174,
+   "start": 36.73,
    "dur": 4.03
   },
   "That was the college. I have got a place on the engines course in the spring.": {
-   "file": 173,
-   "start": 36.68,
+   "file": 174,
+   "start": 40.84,
    "dur": 4.11
   },
   "Mum says there is a pie in the oven with your name on it.": {
-   "file": 173,
-   "start": 40.87,
+   "file": 174,
+   "start": 45.03,
    "dur": 2.29
   },
   "The parts have come in at the post office. I will collect them tomorrow.": {
-   "file": 173,
-   "start": 43.24,
+   "file": 174,
+   "start": 47.4,
    "dur": 3.28
   },
   "Don't. I don't want to talk about it.": {
-   "file": 173,
-   "start": 46.6,
+   "file": 174,
+   "start": 50.76,
    "dur": 2.29
   },
   "That was my brother, being my brother. Leave it.": {
-   "file": 173,
-   "start": 48.97,
+   "file": 174,
+   "start": 53.13,
    "dur": 2.96
   },
   "They have cancelled again. Honestly. I just need a minute.": {
-   "file": 173,
-   "start": 52.01,
+   "file": 174,
+   "start": 56.17,
    "dur": 2.84
   },
   "Not now, please. It was not a good call.": {
-   "file": 173,
-   "start": 54.93,
+   "file": 174,
+   "start": 59.09,
    "dur": 2.47
   },
   "Do not do it, Jess is only winding you up. Though that ramp is not that bad.": {
-   "file": 173,
-   "start": 57.48,
+   "file": 175,
+   "start": 0.1,
    "dur": 4.47
   },
   "You will break something. Mind the landing, then.": {
-   "file": 174,
-   "start": 0.1,
+   "file": 175,
+   "start": 4.65,
    "dur": 2.59
   },
   "Honestly, the pair of you. Keep both hands on.": {
-   "file": 174,
-   "start": 2.77,
+   "file": 175,
+   "start": 7.32,
    "dur": 2.63
   },
   "There is a stone in the middle of that ford, you know.": {
-   "file": 174,
-   "start": 5.48,
+   "file": 175,
+   "start": 10.03,
    "dur": 2.21
   },
   "You will soak us all. Go on, then.": {
-   "file": 174,
-   "start": 7.77,
+   "file": 175,
+   "start": 12.32,
    "dur": 2.14
   },
   "Flat out through water is how you lose your brakes.": {
-   "file": 174,
-   "start": 9.99,
+   "file": 175,
+   "start": 14.54,
    "dur": 3.0
   },
   "That is a daft thing to do. It hurts, you know.": {
-   "file": 174,
-   "start": 13.07,
+   "file": 175,
+   "start": 17.62,
    "dur": 2.53
   },
   "Do not touch the fence. It has a sign on it for a reason.": {
-   "file": 174,
-   "start": 15.68,
+   "file": 175,
+   "start": 20.23,
    "dur": 3.34
   },
   "Please do not. I mean it.": {
-   "file": 174,
-   "start": 19.1,
+   "file": 175,
+   "start": 23.65,
    "dur": 1.91
   },
   "That bank is far too steep for a mini moto.": {
-   "file": 174,
-   "start": 21.09,
+   "file": 175,
+   "start": 25.64,
    "dur": 2.29
   },
   "You will go over the bars. I am not driving you to hospital.": {
-   "file": 174,
-   "start": 23.46,
+   "file": 175,
+   "start": 28.01,
    "dur": 3.31
   },
   "That is where the sheep fall over. Be careful.": {
-   "file": 174,
-   "start": 26.85,
+   "file": 175,
+   "start": 31.4,
    "dur": 2.59
   },
   "Are you all right? Told you that was a daft idea.": {
-   "file": 174,
-   "start": 29.52,
+   "file": 175,
+   "start": 34.07,
    "dur": 2.44
   },
   "Oh, you did it. Are you hurt? Stay there a minute.": {
-   "file": 174,
-   "start": 32.04,
+   "file": 175,
+   "start": 36.59,
    "dur": 2.57
   },
   "That looked sore. Sit up slowly.": {
-   "file": 174,
-   "start": 34.69,
+   "file": 175,
+   "start": 39.24,
    "dur": 2.5
   },
   "I am stuck in the yard! Can you help me?": {
-   "file": 174,
-   "start": 37.27,
+   "file": 175,
+   "start": 41.82,
    "dur": 2.63
   },
   "I have tipped it over in the yard! Please come!": {
-   "file": 174,
-   "start": 39.98,
+   "file": 175,
+   "start": 44.53,
    "dur": 2.53
   },
   "I am stuck by the jump! Can you help me?": {
-   "file": 174,
-   "start": 42.59,
+   "file": 175,
+   "start": 47.14,
    "dur": 2.35
   },
   "I have tipped it over by the jump! Please come!": {
-   "file": 174,
-   "start": 45.02,
+   "file": 175,
+   "start": 49.57,
    "dur": 2.56
   },
   "I am stuck on the drag strip! Can you help me?": {
-   "file": 174,
-   "start": 47.66,
+   "file": 175,
+   "start": 52.21,
    "dur": 2.38
   },
   "I have tipped it over on the drag strip! Please come!": {
-   "file": 174,
-   "start": 50.12,
+   "file": 175,
+   "start": 54.67,
    "dur": 2.6
   },
   "I am stuck in the low bog! Can you help me?": {
-   "file": 174,
-   "start": 52.8,
+   "file": 175,
+   "start": 57.35,
    "dur": 2.04
   },
   "I have tipped it over in the low bog! Please come!": {
-   "file": 174,
-   "start": 54.92,
+   "file": 175,
+   "start": 59.47,
    "dur": 2.72
   },
   "I am stuck by the bottom of the track! Can you help me?": {
-   "file": 174,
-   "start": 57.72,
+   "file": 176,
+   "start": 0.1,
    "dur": 2.9
   },
   "I have tipped it over by the bottom of the track! Please come!": {
-   "file": 175,
-   "start": 0.1,
+   "file": 176,
+   "start": 3.08,
    "dur": 3.03
   },
   "I am stuck in the middle of the field! Can you help me?": {
-   "file": 175,
-   "start": 3.21,
+   "file": 176,
+   "start": 6.19,
    "dur": 2.86
   },
   "I have tipped it over in the middle of the field! Please come!": {
-   "file": 175,
-   "start": 6.15,
+   "file": 176,
+   "start": 9.13,
    "dur": 2.88
   },
   "I am stuck by the north hedge! Can you help me?": {
-   "file": 175,
-   "start": 9.11,
+   "file": 176,
+   "start": 12.09,
    "dur": 2.69
   },
   "I have tipped it over by the north hedge! Please come!": {
-   "file": 175,
-   "start": 11.88,
+   "file": 176,
+   "start": 14.86,
    "dur": 2.64
   },
   "I am stuck in the far corner! Can you help me?": {
-   "file": 175,
-   "start": 14.6,
+   "file": 176,
+   "start": 17.58,
    "dur": 2.24
   },
   "I have tipped it over in the far corner! Please come!": {
-   "file": 175,
-   "start": 16.92,
+   "file": 176,
+   "start": 19.9,
    "dur": 3.08
   },
   "I am stuck down the west hedge! Can you help me?": {
-   "file": 175,
-   "start": 20.08,
+   "file": 176,
+   "start": 23.06,
    "dur": 2.7
   },
   "I have tipped it over down the west hedge! Please come!": {
-   "file": 175,
-   "start": 22.86,
+   "file": 176,
+   "start": 25.84,
    "dur": 2.75
   },
   "I am stuck down the lane! Can you help me?": {
-   "file": 175,
-   "start": 25.69,
+   "file": 176,
+   "start": 28.67,
    "dur": 2.76
   },
   "I have tipped it over down the lane! Please come!": {
-   "file": 175,
-   "start": 28.53,
+   "file": 176,
+   "start": 31.51,
    "dur": 2.79
   },
   "I am stuck by the ford! Can you help me?": {
-   "file": 175,
-   "start": 31.4,
+   "file": 176,
+   "start": 34.38,
    "dur": 2.46
   },
   "I have tipped it over by the ford! Please come!": {
-   "file": 175,
-   "start": 33.94,
+   "file": 176,
+   "start": 36.92,
    "dur": 2.7
   },
   "I am stuck on the hill! Can you help me?": {
-   "file": 175,
-   "start": 36.72,
+   "file": 176,
+   "start": 39.7,
    "dur": 2.19
   },
   "I have tipped it over on the hill! Please come!": {
-   "file": 175,
-   "start": 38.99,
+   "file": 176,
+   "start": 41.97,
    "dur": 2.43
   },
   "I am stuck by the pond! Can you help me?": {
-   "file": 175,
-   "start": 41.5,
+   "file": 176,
+   "start": 44.48,
    "dur": 2.09
   },
   "I have tipped it over by the pond! Please come!": {
-   "file": 175,
-   "start": 43.67,
+   "file": 176,
+   "start": 46.65,
    "dur": 2.71
   },
   "I am stuck in the wood! Can you help me?": {
-   "file": 175,
-   "start": 46.46,
+   "file": 176,
+   "start": 49.44,
    "dur": 1.84
   },
   "I have tipped it over in the wood! Please come!": {
-   "file": 175,
-   "start": 48.38,
+   "file": 176,
+   "start": 51.36,
    "dur": 2.59
   },
   "I am stuck by the cattle grid! Can you help me?": {
-   "file": 175,
-   "start": 51.05,
+   "file": 176,
+   "start": 54.03,
    "dur": 2.42
   },
   "I have tipped it over by the cattle grid! Please come!": {
-   "file": 175,
-   "start": 53.55,
+   "file": 176,
+   "start": 56.53,
    "dur": 2.67
   },
   "I am stuck out on the farm road! Can you help me?": {
-   "file": 175,
-   "start": 56.3,
+   "file": 176,
+   "start": 59.28,
    "dur": 2.57
   },
   "I have tipped it over out on the farm road! Please come!": {
-   "file": 175,
-   "start": 58.95,
+   "file": 177,
+   "start": 0.1,
    "dur": 2.81
   },
   "I am stuck by the trough! Can you help me?": {
-   "file": 176,
-   "start": 0.1,
+   "file": 177,
+   "start": 2.99,
    "dur": 2.54
   },
   "I have tipped it over by the trough! Please come!": {
-   "file": 176,
-   "start": 2.72,
+   "file": 177,
+   "start": 5.61,
    "dur": 2.69
   },
   "I am stuck in the barley field! Can you help me?": {
-   "file": 176,
-   "start": 5.49,
+   "file": 177,
+   "start": 8.38,
    "dur": 2.7
   },
   "I have tipped it over in the barley field! Please come!": {
-   "file": 176,
-   "start": 8.27,
+   "file": 177,
+   "start": 11.16,
    "dur": 2.93
   },
   "I am stuck in the wheat field! Can you help me?": {
-   "file": 176,
-   "start": 11.28,
+   "file": 177,
+   "start": 14.17,
    "dur": 2.57
   },
   "I have tipped it over in the wheat field! Please come!": {
-   "file": 176,
-   "start": 13.93,
+   "file": 177,
+   "start": 16.82,
    "dur": 2.66
   },
   "I am stuck by the field shed! Can you help me?": {
-   "file": 176,
-   "start": 16.67,
+   "file": 177,
+   "start": 19.56,
    "dur": 2.71
   },
   "I have tipped it over by the field shed! Please come!": {
-   "file": 176,
-   "start": 19.46,
+   "file": 177,
+   "start": 22.35,
    "dur": 2.8
   },
   "I am stuck by the Dutch barn! Can you help me?": {
-   "file": 176,
-   "start": 22.34,
+   "file": 177,
+   "start": 25.23,
    "dur": 2.65
   },
   "I have tipped it over by the Dutch barn! Please come!": {
-   "file": 176,
-   "start": 25.07,
+   "file": 177,
+   "start": 27.96,
    "dur": 2.79
   },
   "Hello? Is anyone there?": {
-   "file": 176,
-   "start": 27.94,
+   "file": 177,
+   "start": 30.83,
    "dur": 1.6
   },
   "Over here! I am still stuck!": {
-   "file": 176,
-   "start": 29.62,
+   "file": 177,
+   "start": 32.51,
    "dur": 2.54
   },
   "Please! I really cannot move it.": {
-   "file": 176,
-   "start": 32.24,
+   "file": 177,
+   "start": 35.13,
    "dur": 1.8
   },
   "Oh, thank goodness. That was quick.": {
-   "file": 176,
-   "start": 34.12,
+   "file": 177,
+   "start": 37.01,
    "dur": 2.86
   },
   "You came! Thank you.": {
-   "file": 176,
-   "start": 37.06,
+   "file": 177,
+   "start": 39.95,
    "dur": 2.18
   },
   "Thank you. I knew you would come.": {
-   "file": 176,
-   "start": 39.32,
+   "file": 177,
+   "start": 42.21,
    "dur": 2.01
   },
   "There you are. I was getting worried.": {
-   "file": 176,
-   "start": 41.41,
+   "file": 177,
+   "start": 44.3,
    "dur": 2.42
   },
   "Finally. I thought you had forgotten me.": {
-   "file": 176,
-   "start": 43.91,
+   "file": 177,
+   "start": 46.8,
    "dur": 2.35
   },
   "Thank you. It did take a while.": {
-   "file": 176,
-   "start": 46.34,
+   "file": 177,
+   "start": 49.23,
    "dur": 2.07
   },
   "I have been here ages!": {
-   "file": 176,
-   "start": 48.49,
+   "file": 177,
+   "start": 51.38,
    "dur": 2.13
   },
   "Hello? Has everyone gone home?": {
-   "file": 176,
-   "start": 50.7,
+   "file": 177,
+   "start": 53.59,
    "dur": 2.37
   },
   "I do not think anyone is coming.": {
-   "file": 176,
-   "start": 53.15,
+   "file": 177,
+   "start": 56.04,
    "dur": 1.6
   },
   "Fine. I will sort it out myself.": {
-   "file": 176,
-   "start": 54.83,
+   "file": 177,
+   "start": 57.72,
    "dur": 1.9
   },
   "Nobody is coming. I am getting down.": {
-   "file": 176,
-   "start": 56.81,
+   "file": 177,
+   "start": 59.7,
    "dur": 3.13
   },
   "Well, that is lovely. I will wait over here.": {
-   "file": 177,
+   "file": 178,
    "start": 0.1,
    "dur": 2.87
   },
   "Could you run me down to the pub? The Plough and Harrow. I'd love to sit in the car park for a bit.": {
-   "file": 177,
+   "file": 178,
    "start": 3.05,
    "dur": 4.67
   },
   "Will you take me to the pub in the village? Just to pull up outside.": {
-   "file": 177,
+   "file": 178,
    "start": 7.8,
    "dur": 2.96
   },
   "Fancy a run down to the Plough and Harrow? On the back, with you.": {
-   "file": 177,
+   "file": 178,
    "start": 10.84,
    "dur": 3.25
   },
   "Lovely. Look at that sign. I do like this pub.": {
-   "file": 177,
+   "file": 178,
    "start": 14.17,
    "dur": 3.23
   },
   "Ah, thank you. The Plough and Harrow. Perfect.": {
-   "file": 177,
+   "file": 178,
    "start": 17.48,
    "dur": 3.84
   },
   "That's just what I wanted. Thanks for the ride.": {
-   "file": 177,
+   "file": 178,
    "start": 21.4,
    "dur": 2.67
   },
   "Don't forget the pub.": {
-   "file": 177,
+   "file": 178,
    "start": 24.15,
    "dur": 0.94
   },
   "Still waiting on that run to the Plough and Harrow.": {
-   "file": 177,
+   "file": 178,
    "start": 25.17,
    "dur": 2.3
   },
   "The pub. When you are ready.": {
-   "file": 177,
+   "file": 178,
    "start": 27.55,
    "dur": 1.99
   },
   "You never took me to the pub. I haven't forgotten.": {
-   "file": 177,
+   "file": 178,
    "start": 29.62,
    "dur": 2.43
   },
   "I asked for a run down to the pub and you ignored me.": {
-   "file": 177,
+   "file": 178,
    "start": 32.13,
    "dur": 2.24
   },
   "Funny how you couldn't find the time for the pub.": {
-   "file": 177,
+   "file": 178,
    "start": 34.45,
    "dur": 1.74
   },
   "Mind the edge. It is a long way down and the walls are loose.": {
-   "file": 177,
+   "file": 178,
    "start": 36.27,
    "dur": 3.48
   },
   "That is a proper drop. Stay on the haul road until you know what the walls are like.": {
-   "file": 177,
+   "file": 178,
    "start": 39.83,
    "dur": 3.98
   },
   "Keep off the lip. It crumbles.": {
-   "file": 177,
+   "file": 178,
    "start": 43.89,
    "dur": 1.61
   },
   "Not on the wall. That is the one place you cannot stall.": {
-   "file": 177,
+   "file": 178,
    "start": 45.58,
    "dur": 3.29
   },
   "It has stopped halfway. Brake first, then restart it.": {
-   "file": 177,
+   "file": 178,
    "start": 48.95,
    "dur": 3.58
   },
   "That is why people use the haul road.": {
-   "file": 177,
+   "file": 178,
    "start": 52.61,
    "dur": 2.3
   },
   "Up the steep wall and over the lip. Well done.": {
-   "file": 177,
+   "file": 178,
    "start": 54.99,
    "dur": 2.96
   },
   "You found a way up. That counts.": {
-   "file": 177,
+   "file": 178,
    "start": 58.03,
    "dur": 1.97
   },
   "That was a decent line. I would not have tried it.": {
-   "file": 178,
+   "file": 179,
    "start": 0.1,
    "dur": 2.44
   },
   "That is the fastest anyone has been up that wall.": {
-   "file": 178,
+   "file": 179,
    "start": 2.62,
    "dur": 2.51
   },
   "A new best up the wall. Chalk it up.": {
-   "file": 178,
+   "file": 179,
    "start": 5.21,
    "dur": 2.11
   },
   "Just so you know, the Shepherd is mine. I always ride it.": {
-   "file": 178,
+   "file": 179,
    "start": 7.4,
    "dur": 3.55
   },
   "I like the Shepherd. It is mine, really.": {
-   "file": 178,
+   "file": 179,
    "start": 11.03,
    "dur": 2.12
   },
   "Just so you know, Dolly is mine. I always ride it.": {
-   "file": 178,
+   "file": 179,
    "start": 13.23,
    "dur": 3.13
   },
   "I like Dolly. It is mine, really.": {
-   "file": 178,
+   "file": 179,
    "start": 16.44,
    "dur": 2.5
   },
   "Just so you know, the shepherd is mine. I always ride it.": {
-   "file": 178,
+   "file": 179,
    "start": 19.02,
    "dur": 3.25
   },
   "I like the shepherd. It is mine, really.": {
-   "file": 178,
+   "file": 179,
    "start": 22.35,
    "dur": 2.12
   },
   "Just so you know, the mower is mine. I always ride it.": {
-   "file": 178,
+   "file": 179,
    "start": 24.55,
    "dur": 3.43
   },
   "I like the mower. It is mine, really.": {
-   "file": 178,
+   "file": 179,
    "start": 28.06,
    "dur": 2.22
   },
   "Just so you know, Daisy is mine. I always ride it.": {
-   "file": 178,
+   "file": 179,
    "start": 30.36,
    "dur": 2.96
   },
   "I like Daisy. It is mine, really.": {
-   "file": 178,
+   "file": 179,
    "start": 33.4,
    "dur": 2.02
   },
   "Just so you know, the armchair is mine. I always ride it.": {
-   "file": 178,
+   "file": 179,
    "start": 35.5,
    "dur": 3.51
   },
   "I like the armchair. It is mine, really.": {
-   "file": 178,
+   "file": 179,
    "start": 39.09,
    "dur": 2.43
   },
   "That's Jess on the Shepherd. She never lets it idle.": {
-   "file": 178,
+   "file": 179,
    "start": 41.6,
    "dur": 2.94
   },
   "Listen to that. Jess is thrashing the Shepherd again.": {
-   "file": 178,
+   "file": 179,
    "start": 44.62,
    "dur": 2.61
   },
   "That's Jess on Dolly. She never lets it idle.": {
-   "file": 178,
+   "file": 179,
    "start": 47.31,
    "dur": 2.58
   },
   "Listen to that. Jess is thrashing Dolly again.": {
-   "file": 178,
+   "file": 179,
    "start": 49.97,
    "dur": 2.61
   },
   "That's Jess on the shepherd. She never lets it idle.": {
-   "file": 178,
+   "file": 179,
    "start": 52.66,
    "dur": 3.16
   },
   "Listen to that. Jess is thrashing the shepherd again.": {
-   "file": 178,
+   "file": 179,
    "start": 55.9,
    "dur": 2.49
   },
   "That's Jess on the mower. She never lets it idle.": {
-   "file": 178,
+   "file": 179,
    "start": 58.47,
    "dur": 2.66
   },
   "Listen to that. Jess is thrashing the mower again.": {
-   "file": 179,
+   "file": 180,
    "start": 0.1,
    "dur": 2.91
   },
   "That's Jess on Daisy. She never lets it idle.": {
-   "file": 179,
+   "file": 180,
    "start": 3.09,
    "dur": 2.93
   },
   "Listen to that. Jess is thrashing Daisy again.": {
-   "file": 179,
+   "file": 180,
    "start": 6.1,
    "dur": 2.67
   },
   "That's Jess on the armchair. She never lets it idle.": {
-   "file": 179,
+   "file": 180,
    "start": 8.85,
    "dur": 2.88
   },
   "Listen to that. Jess is thrashing the armchair again.": {
-   "file": 179,
+   "file": 180,
    "start": 11.81,
    "dur": 2.71
   },
   "That's Jess on the Shepherd. It sounds poorly. That is not a healthy noise.": {
-   "file": 179,
+   "file": 180,
    "start": 14.6,
    "dur": 4.17
   },
   "Jess is on the Shepherd. Listen to the state of it.": {
-   "file": 179,
+   "file": 180,
    "start": 18.85,
    "dur": 2.31
   },
   "That's Jess on Dolly. It sounds poorly. That is not a healthy noise.": {
-   "file": 179,
+   "file": 180,
    "start": 21.24,
    "dur": 3.98
   },
   "Jess is on Dolly. Listen to the state of it.": {
-   "file": 179,
+   "file": 180,
    "start": 25.3,
    "dur": 2.56
   },
   "That's Jess on the shepherd. It sounds poorly. That is not a healthy noise.": {
-   "file": 179,
+   "file": 180,
    "start": 27.94,
    "dur": 4.23
   },
   "Jess is on the shepherd. Listen to the state of it.": {
-   "file": 179,
+   "file": 180,
    "start": 32.25,
    "dur": 2.43
   },
   "That's Jess on the mower. It sounds poorly. That is not a healthy noise.": {
-   "file": 179,
+   "file": 180,
    "start": 34.76,
    "dur": 4.16
   },
   "Jess is on the mower. Listen to the state of it.": {
-   "file": 179,
+   "file": 180,
    "start": 39.0,
    "dur": 2.67
   },
   "That's Jess on Daisy. It sounds poorly. That is not a healthy noise.": {
-   "file": 179,
+   "file": 180,
    "start": 41.75,
    "dur": 4.56
   },
   "Jess is on Daisy. Listen to the state of it.": {
-   "file": 179,
+   "file": 180,
    "start": 46.39,
    "dur": 2.77
   },
   "That's Jess on the armchair. It sounds poorly. That is not a healthy noise.": {
-   "file": 179,
+   "file": 180,
    "start": 49.24,
    "dur": 4.22
   },
   "Jess is on the armchair. Listen to the state of it.": {
-   "file": 179,
+   "file": 180,
    "start": 53.54,
    "dur": 2.47
   },
   "Oh, the Shepherd, I am so sorry. I flooded you.": {
-   "file": 179,
+   "file": 180,
    "start": 56.09,
    "dur": 2.99
   },
   "Sorry, the Shepherd. That was too much choke. My fault.": {
-   "file": 179,
+   "file": 180,
    "start": 59.16,
    "dur": 3.29
   },
   "I am sorry, the Shepherd. I did not mean to drown you.": {
-   "file": 180,
+   "file": 181,
    "start": 0.1,
    "dur": 2.57
   },
   "Poor the Shepherd. Sorry. Give it a minute.": {
-   "file": 180,
+   "file": 181,
    "start": 2.75,
    "dur": 2.67
   },
   "Oh, Dolly, I am so sorry. I flooded you.": {
-   "file": 180,
+   "file": 181,
    "start": 5.5,
    "dur": 2.84
   },
   "Sorry, Dolly. That was too much choke. My fault.": {
-   "file": 180,
+   "file": 181,
    "start": 8.42,
    "dur": 2.7
   },
   "I am sorry, Dolly. I did not mean to drown you.": {
-   "file": 180,
+   "file": 181,
    "start": 11.2,
    "dur": 2.53
   },
   "Poor Dolly. Sorry. Give it a minute.": {
-   "file": 180,
+   "file": 181,
    "start": 13.81,
    "dur": 2.3
   },
   "Oh, the shepherd, I am so sorry. I flooded you.": {
-   "file": 180,
+   "file": 181,
    "start": 16.19,
    "dur": 3.0
   },
   "Sorry, the shepherd. That was too much choke. My fault.": {
-   "file": 180,
+   "file": 181,
    "start": 19.27,
    "dur": 3.29
   },
   "I am sorry, the shepherd. I did not mean to drown you.": {
-   "file": 180,
+   "file": 181,
    "start": 22.64,
    "dur": 2.61
   },
   "Poor the shepherd. Sorry. Give it a minute.": {
-   "file": 180,
+   "file": 181,
    "start": 25.33,
    "dur": 2.23
   },
   "Oh, the mower, I am so sorry. I flooded you.": {
-   "file": 180,
+   "file": 181,
    "start": 27.64,
    "dur": 3.21
   },
   "Sorry, the mower. That was too much choke. My fault.": {
-   "file": 180,
+   "file": 181,
    "start": 30.93,
    "dur": 2.95
   },
   "I am sorry, the mower. I did not mean to drown you.": {
-   "file": 180,
+   "file": 181,
    "start": 33.96,
    "dur": 2.45
   },
   "Poor the mower. Sorry. Give it a minute.": {
-   "file": 180,
+   "file": 181,
    "start": 36.49,
    "dur": 2.41
   },
   "Oh, Daisy, I am so sorry. I flooded you.": {
-   "file": 180,
+   "file": 181,
    "start": 38.98,
    "dur": 2.96
   },
   "Sorry, Daisy. That was too much choke. My fault.": {
-   "file": 180,
+   "file": 181,
    "start": 42.02,
    "dur": 2.65
   },
   "I am sorry, Daisy. I did not mean to drown you.": {
-   "file": 180,
+   "file": 181,
    "start": 44.75,
    "dur": 2.55
   },
   "Poor Daisy. Sorry. Give it a minute.": {
-   "file": 180,
+   "file": 181,
    "start": 47.38,
    "dur": 2.48
   },
   "Oh, the armchair, I am so sorry. I flooded you.": {
-   "file": 180,
+   "file": 181,
    "start": 49.94,
    "dur": 3.21
   },
   "Sorry, the armchair. That was too much choke. My fault.": {
-   "file": 180,
+   "file": 181,
    "start": 53.23,
    "dur": 3.52
   },
   "I am sorry, the armchair. I did not mean to drown you.": {
-   "file": 180,
+   "file": 181,
    "start": 56.83,
    "dur": 2.84
   },
   "Poor the armchair. Sorry. Give it a minute.": {
-   "file": 180,
+   "file": 181,
    "start": 59.75,
    "dur": 2.42
   },
   "That is the Shepherd nearly out of petrol. Look at the tank before you ruin it.": {
-   "file": 181,
+   "file": 182,
    "start": 0.1,
    "dur": 4.38
   },
   "You are running the Shepherd on fumes. It is not a toy, you know.": {
-   "file": 181,
+   "file": 182,
    "start": 4.56,
    "dur": 3.34
   },
   "Is the Shepherd running dry? Do not just ride it until it stops.": {
-   "file": 181,
+   "file": 182,
    "start": 7.98,
    "dur": 3.95
   },
   "That is Dolly nearly out of petrol. Look at the tank before you ruin it.": {
-   "file": 181,
+   "file": 182,
    "start": 12.01,
    "dur": 3.9
   },
   "You are running Dolly on fumes. It is not a toy, you know.": {
-   "file": 181,
+   "file": 182,
    "start": 15.99,
    "dur": 3.12
   },
   "Is Dolly running dry? Do not just ride it until it stops.": {
-   "file": 181,
+   "file": 182,
    "start": 19.19,
    "dur": 3.54
   },
   "That is the shepherd nearly out of petrol. Look at the tank before you ruin it.": {
-   "file": 181,
+   "file": 182,
    "start": 22.81,
    "dur": 3.94
   },
   "You are running the shepherd on fumes. It is not a toy, you know.": {
-   "file": 181,
+   "file": 182,
    "start": 26.83,
    "dur": 3.34
   },
   "Is the shepherd running dry? Do not just ride it until it stops.": {
-   "file": 181,
+   "file": 182,
    "start": 30.25,
    "dur": 3.95
   },
   "That is the mower nearly out of petrol. Look at the tank before you ruin it.": {
-   "file": 181,
+   "file": 182,
    "start": 34.28,
    "dur": 3.63
   },
   "You are running the mower on fumes. It is not a toy, you know.": {
-   "file": 181,
+   "file": 182,
    "start": 37.99,
    "dur": 3.08
   },
   "Is the mower running dry? Do not just ride it until it stops.": {
-   "file": 181,
+   "file": 182,
    "start": 41.15,
    "dur": 3.53
   },
   "That is Daisy nearly out of petrol. Look at the tank before you ruin it.": {
-   "file": 181,
+   "file": 182,
    "start": 44.76,
    "dur": 3.77
   },
   "You are running Daisy on fumes. It is not a toy, you know.": {
-   "file": 181,
+   "file": 182,
    "start": 48.61,
    "dur": 3.08
   },
   "Is Daisy running dry? Do not just ride it until it stops.": {
-   "file": 181,
+   "file": 182,
    "start": 51.77,
    "dur": 3.39
   },
   "That is the armchair nearly out of petrol. Look at the tank before you ruin it.": {
-   "file": 181,
+   "file": 182,
    "start": 55.24,
    "dur": 3.99
   },
   "You are running the armchair on fumes. It is not a toy, you know.": {
-   "file": 181,
+   "file": 182,
    "start": 59.31,
    "dur": 3.68
   },
   "Is the armchair running dry? Do not just ride it until it stops.": {
-   "file": 182,
+   "file": 183,
    "start": 0.1,
    "dur": 3.87
   },
   "Easy on the Shepherd! It is not built to be flat out all day.": {
-   "file": 182,
+   "file": 183,
    "start": 4.05,
    "dur": 3.3
   },
   "Stop thrashing the Shepherd. It has feelings, you know.": {
-   "file": 182,
+   "file": 183,
    "start": 7.43,
    "dur": 3.23
   },
   "Is that really good for the Shepherd? Gently, please.": {
-   "file": 182,
+   "file": 183,
    "start": 10.74,
    "dur": 3.06
   },
   "Easy on Dolly! It is not built to be flat out all day.": {
-   "file": 182,
+   "file": 183,
    "start": 13.88,
    "dur": 3.3
   },
   "Stop thrashing Dolly. It has feelings, you know.": {
-   "file": 182,
+   "file": 183,
    "start": 17.26,
    "dur": 2.62
   },
   "Is that really good for Dolly? Gently, please.": {
-   "file": 182,
+   "file": 183,
    "start": 19.96,
    "dur": 2.91
   },
   "Easy on the shepherd! It is not built to be flat out all day.": {
-   "file": 182,
+   "file": 183,
    "start": 22.95,
    "dur": 3.14
   },
   "Stop thrashing the shepherd. It has feelings, you know.": {
-   "file": 182,
+   "file": 183,
    "start": 26.17,
    "dur": 3.3
   },
   "Is that really good for the shepherd? Gently, please.": {
-   "file": 182,
+   "file": 183,
    "start": 29.55,
    "dur": 2.51
   },
   "Easy on the mower! It is not built to be flat out all day.": {
-   "file": 182,
+   "file": 183,
    "start": 32.14,
    "dur": 3.51
   },
   "Stop thrashing the mower. It has feelings, you know.": {
-   "file": 182,
+   "file": 183,
    "start": 35.73,
    "dur": 3.03
   },
   "Is that really good for the mower? Gently, please.": {
-   "file": 182,
+   "file": 183,
    "start": 38.84,
    "dur": 3.06
   },
   "Easy on Daisy! It is not built to be flat out all day.": {
-   "file": 182,
+   "file": 183,
    "start": 41.98,
    "dur": 3.55
   },
   "Stop thrashing Daisy. It has feelings, you know.": {
-   "file": 182,
+   "file": 183,
    "start": 45.61,
    "dur": 2.98
   },
   "Is that really good for Daisy? Gently, please.": {
-   "file": 182,
+   "file": 183,
    "start": 48.67,
    "dur": 2.63
   },
   "Easy on the armchair! It is not built to be flat out all day.": {
-   "file": 182,
+   "file": 183,
    "start": 51.38,
    "dur": 3.31
   },
   "Stop thrashing the armchair. It has feelings, you know.": {
-   "file": 182,
+   "file": 183,
    "start": 54.77,
    "dur": 3.27
   },
   "Is that really good for the armchair? Gently, please.": {
-   "file": 182,
+   "file": 183,
    "start": 58.12,
    "dur": 3.08
   },
   "Oh, the Shepherd looks lovely now. Thank you.": {
-   "file": 183,
+   "file": 184,
    "start": 0.1,
    "dur": 2.68
   },
   "Look at the Shepherd. All clean. I could almost cry.": {
-   "file": 183,
+   "file": 184,
    "start": 2.86,
    "dur": 3.03
   },
   "The Shepherd is so shiny. I am very pleased with it.": {
-   "file": 183,
+   "file": 184,
    "start": 5.97,
    "dur": 2.83
   },
   "Oh, Dolly looks lovely now. Thank you.": {
-   "file": 183,
+   "file": 184,
    "start": 8.88,
    "dur": 2.04
   },
   "Look at Dolly. All clean. I could almost cry.": {
-   "file": 183,
+   "file": 184,
    "start": 11.0,
    "dur": 2.89
   },
   "Dolly is so shiny. I am very pleased with it.": {
-   "file": 183,
+   "file": 184,
    "start": 13.97,
    "dur": 2.57
   },
   "Oh, the shepherd looks lovely now. Thank you.": {
-   "file": 183,
+   "file": 184,
    "start": 16.62,
    "dur": 2.64
   },
   "Look at the shepherd. All clean. I could almost cry.": {
-   "file": 183,
+   "file": 184,
    "start": 19.34,
    "dur": 3.16
   },
   "The shepherd is so shiny. I am very pleased with it.": {
-   "file": 183,
+   "file": 184,
    "start": 22.58,
    "dur": 2.83
   },
   "Oh, the mower looks lovely now. Thank you.": {
-   "file": 183,
+   "file": 184,
    "start": 25.49,
    "dur": 2.57
   },
   "Look at the mower. All clean. I could almost cry.": {
-   "file": 183,
+   "file": 184,
    "start": 28.14,
    "dur": 2.88
   },
   "The mower is so shiny. I am very pleased with it.": {
-   "file": 183,
+   "file": 184,
    "start": 31.1,
    "dur": 2.74
   },
   "Oh, Daisy looks lovely now. Thank you.": {
-   "file": 183,
+   "file": 184,
    "start": 33.92,
    "dur": 2.56
   },
   "Look at Daisy. All clean. I could almost cry.": {
-   "file": 183,
+   "file": 184,
    "start": 36.56,
    "dur": 2.84
   },
   "Daisy is so shiny. I am very pleased with it.": {
-   "file": 183,
+   "file": 184,
    "start": 39.48,
    "dur": 2.69
   },
   "Oh, the armchair looks lovely now. Thank you.": {
-   "file": 183,
+   "file": 184,
    "start": 42.25,
    "dur": 2.72
   },
   "Look at the armchair. All clean. I could almost cry.": {
-   "file": 183,
+   "file": 184,
    "start": 45.05,
    "dur": 3.22
   },
   "The armchair is so shiny. I am very pleased with it.": {
-   "file": 183,
+   "file": 184,
    "start": 48.35,
    "dur": 2.91
   },
   "The Shepherd is playing up. Have a look at it before you take it anywhere.": {
-   "file": 183,
+   "file": 184,
    "start": 51.34,
    "dur": 3.36
   },
   "Mind the Shepherd today. It is not right, and I would not trust it.": {
-   "file": 183,
+   "file": 184,
    "start": 54.78,
    "dur": 4.06
   },
   "Dolly is playing up. Have a look at it before you take it anywhere.": {
-   "file": 183,
+   "file": 184,
    "start": 58.92,
    "dur": 3.24
   },
   "Mind Dolly today. It is not right, and I would not trust it.": {
-   "file": 184,
+   "file": 185,
    "start": 0.1,
    "dur": 3.88
   },
   "The shepherd is playing up. Have a look at it before you take it anywhere.": {
-   "file": 184,
+   "file": 185,
    "start": 4.06,
    "dur": 3.61
   },
   "Mind the shepherd today. It is not right, and I would not trust it.": {
-   "file": 184,
+   "file": 185,
    "start": 7.75,
    "dur": 3.42
   },
   "The mower is playing up. Have a look at it before you take it anywhere.": {
-   "file": 184,
+   "file": 185,
    "start": 11.25,
    "dur": 3.47
   },
   "Mind the mower today. It is not right, and I would not trust it.": {
-   "file": 184,
+   "file": 185,
    "start": 14.8,
    "dur": 3.33
   },
   "Daisy is playing up. Have a look at it before you take it anywhere.": {
-   "file": 184,
+   "file": 185,
    "start": 18.21,
    "dur": 3.09
   },
   "Mind Daisy today. It is not right, and I would not trust it.": {
-   "file": 184,
+   "file": 185,
    "start": 21.38,
    "dur": 3.66
   },
   "The armchair is playing up. Have a look at it before you take it anywhere.": {
-   "file": 184,
+   "file": 185,
    "start": 25.12,
    "dur": 3.34
   },
   "Mind the armchair today. It is not right, and I would not trust it.": {
-   "file": 184,
+   "file": 185,
    "start": 28.54,
    "dur": 3.78
   },
   "That's Jess on the Shepherd. I can tell by the sound.": {
-   "file": 184,
+   "file": 185,
    "start": 32.4,
    "dur": 2.83
   },
   "I can hear Jess on the Shepherd. At least it sounds happy.": {
-   "file": 184,
+   "file": 185,
    "start": 35.31,
    "dur": 3.26
   },
   "That's Jess on Dolly. I can tell by the sound.": {
-   "file": 184,
+   "file": 185,
    "start": 38.65,
    "dur": 2.71
   },
   "I can hear Jess on Dolly. At least it sounds happy.": {
-   "file": 184,
+   "file": 185,
    "start": 41.44,
    "dur": 2.83
   },
   "That's Jess on the shepherd. I can tell by the sound.": {
-   "file": 184,
+   "file": 185,
    "start": 44.35,
    "dur": 2.75
   },
   "I can hear Jess on the shepherd. At least it sounds happy.": {
-   "file": 184,
+   "file": 185,
    "start": 47.18,
    "dur": 3.1
   },
   "That's Jess on the mower. I can tell by the sound.": {
-   "file": 184,
+   "file": 185,
    "start": 50.36,
    "dur": 2.79
   },
   "I can hear Jess on the mower. At least it sounds happy.": {
-   "file": 184,
+   "file": 185,
    "start": 53.23,
    "dur": 2.78
   },
   "That's Jess on Daisy. I can tell by the sound.": {
-   "file": 184,
+   "file": 185,
    "start": 56.09,
    "dur": 2.87
   },
   "I can hear Jess on Daisy. At least it sounds happy.": {
-   "file": 184,
+   "file": 185,
    "start": 59.04,
    "dur": 3.05
   },
   "That's Jess on the armchair. I can tell by the sound.": {
-   "file": 185,
+   "file": 186,
    "start": 0.1,
    "dur": 3.04
   },
   "I can hear Jess on the armchair. At least it sounds happy.": {
-   "file": 185,
+   "file": 186,
    "start": 3.22,
    "dur": 3.31
   },
   "I had the Shepherd out yesterday. It was fine.": {
-   "file": 185,
+   "file": 186,
    "start": 6.61,
    "dur": 2.51
   },
   "I had Dolly out yesterday. It was fine.": {
-   "file": 185,
+   "file": 186,
    "start": 9.2,
    "dur": 2.29
   },
   "I had the shepherd out yesterday. It was fine.": {
-   "file": 185,
+   "file": 186,
    "start": 11.57,
    "dur": 2.51
   },
   "I had the mower out yesterday. It was fine.": {
-   "file": 185,
+   "file": 186,
    "start": 14.16,
    "dur": 2.3
   },
   "I had Daisy out yesterday. It was fine.": {
-   "file": 185,
+   "file": 186,
    "start": 16.54,
    "dur": 2.37
   },
   "I had the armchair out yesterday. It was fine.": {
-   "file": 185,
+   "file": 186,
    "start": 18.99,
    "dur": 2.48
   },
   "Jess had the Shepherd out yesterday. I would check it over.": {
-   "file": 185,
+   "file": 186,
    "start": 21.55,
    "dur": 2.69
   },
   "Jess had Dolly out yesterday. I would check it over.": {
-   "file": 185,
+   "file": 186,
    "start": 24.32,
    "dur": 2.47
   },
   "Jess had the shepherd out yesterday. I would check it over.": {
-   "file": 185,
+   "file": 186,
    "start": 26.87,
    "dur": 2.69
   },
   "Jess had the mower out yesterday. I would check it over.": {
-   "file": 185,
+   "file": 186,
    "start": 29.64,
    "dur": 2.88
   },
   "Jess had Daisy out yesterday. I would check it over.": {
-   "file": 185,
+   "file": 186,
    "start": 32.6,
    "dur": 2.56
   },
   "Jess had the armchair out yesterday. I would check it over.": {
-   "file": 185,
+   "file": 186,
    "start": 35.24,
    "dur": 2.88
   },
   "The Shepherd has a slow puncture. It was like that yesterday.": {
-   "file": 185,
+   "file": 186,
    "start": 38.2,
    "dur": 3.21
   },
   "Dolly has a slow puncture. It was like that yesterday.": {
-   "file": 185,
+   "file": 186,
    "start": 41.49,
    "dur": 2.92
   },
   "The shepherd has a slow puncture. It was like that yesterday.": {
-   "file": 185,
+   "file": 186,
    "start": 44.49,
    "dur": 3.21
   },
   "The mower has a slow puncture. It was like that yesterday.": {
-   "file": 185,
+   "file": 186,
    "start": 47.78,
    "dur": 2.89
   },
   "Daisy has a slow puncture. It was like that yesterday.": {
-   "file": 185,
+   "file": 186,
    "start": 50.75,
    "dur": 2.84
   },
   "The armchair has a slow puncture. It was like that yesterday.": {
-   "file": 185,
+   "file": 186,
    "start": 53.67,
    "dur": 3.03
   },
   "The belt on the Shepherd was slipping yesterday. I did tell someone.": {
-   "file": 185,
+   "file": 186,
    "start": 56.78,
    "dur": 3.43
   },
   "The belt on Dolly was slipping yesterday. I did tell someone.": {
-   "file": 186,
+   "file": 187,
    "start": 0.1,
    "dur": 3.12
   },
   "The belt on the shepherd was slipping yesterday. I did tell someone.": {
-   "file": 186,
+   "file": 187,
    "start": 3.3,
    "dur": 3.11
   },
   "The belt on the mower was slipping yesterday. I did tell someone.": {
-   "file": 186,
+   "file": 187,
    "start": 6.49,
    "dur": 3.25
   },
   "The belt on Daisy was slipping yesterday. I did tell someone.": {
-   "file": 186,
+   "file": 187,
    "start": 9.82,
    "dur": 3.37
   },
   "The belt on the armchair was slipping yesterday. I did tell someone.": {
-   "file": 186,
+   "file": 187,
    "start": 13.27,
    "dur": 3.3
   },
   "The throttle on the Shepherd sticks. It has done for a day or two.": {
-   "file": 186,
+   "file": 187,
    "start": 16.65,
    "dur": 3.12
   },
   "The throttle on Dolly sticks. It has done for a day or two.": {
-   "file": 186,
+   "file": 187,
    "start": 19.85,
    "dur": 3.0
   },
   "The throttle on the shepherd sticks. It has done for a day or two.": {
-   "file": 186,
+   "file": 187,
    "start": 22.93,
    "dur": 3.13
   },
   "The throttle on the mower sticks. It has done for a day or two.": {
-   "file": 186,
+   "file": 187,
    "start": 26.14,
    "dur": 3.01
   },
   "The throttle on Daisy sticks. It has done for a day or two.": {
-   "file": 186,
+   "file": 187,
    "start": 29.23,
    "dur": 3.12
   },
   "The throttle on the armchair sticks. It has done for a day or two.": {
-   "file": 186,
+   "file": 187,
    "start": 32.43,
    "dur": 3.26
   },
   "The Shepherd has been running badly. I think the carb is dirty.": {
-   "file": 186,
+   "file": 187,
    "start": 35.77,
    "dur": 3.52
   },
   "Dolly has been running badly. I think the carb is dirty.": {
-   "file": 186,
+   "file": 187,
    "start": 39.37,
    "dur": 2.94
   },
   "The shepherd has been running badly. I think the carb is dirty.": {
-   "file": 186,
+   "file": 187,
    "start": 42.39,
    "dur": 3.52
   },
   "The mower has been running badly. I think the carb is dirty.": {
-   "file": 186,
+   "file": 187,
    "start": 45.99,
    "dur": 3.11
   },
   "Daisy has been running badly. I think the carb is dirty.": {
-   "file": 186,
+   "file": 187,
    "start": 49.18,
    "dur": 3.05
   },
   "The armchair has been running badly. I think the carb is dirty.": {
-   "file": 186,
+   "file": 187,
    "start": 52.31,
    "dur": 3.24
   },
   "The engine mounts on the Shepherd are worn. It shakes more than it should.": {
-   "file": 186,
+   "file": 187,
    "start": 55.63,
    "dur": 3.23
   },
   "The engine mounts on Dolly are worn. It shakes more than it should.": {
-   "file": 186,
+   "file": 187,
    "start": 58.94,
    "dur": 3.37
   },
   "The engine mounts on the shepherd are worn. It shakes more than it should.": {
-   "file": 187,
+   "file": 188,
    "start": 0.1,
    "dur": 3.3
   },
   "The engine mounts on the mower are worn. It shakes more than it should.": {
-   "file": 187,
+   "file": 188,
    "start": 3.48,
    "dur": 3.45
   },
   "The engine mounts on Daisy are worn. It shakes more than it should.": {
-   "file": 187,
+   "file": 188,
    "start": 7.01,
    "dur": 3.37
   },
   "The engine mounts on the armchair are worn. It shakes more than it should.": {
-   "file": 187,
+   "file": 188,
    "start": 10.46,
    "dur": 3.35
   },
   "The chain on the Shepherd is loose. It was slapping yesterday.": {
-   "file": 187,
+   "file": 188,
    "start": 13.89,
    "dur": 3.03
   },
   "The chain on Dolly is loose. It was slapping yesterday.": {
-   "file": 187,
+   "file": 188,
    "start": 17.0,
    "dur": 3.06
   },
   "The chain on the shepherd is loose. It was slapping yesterday.": {
-   "file": 187,
+   "file": 188,
    "start": 20.14,
    "dur": 3.08
   },
   "The chain on the mower is loose. It was slapping yesterday.": {
-   "file": 187,
+   "file": 188,
    "start": 23.3,
    "dur": 2.94
   },
   "The chain on Daisy is loose. It was slapping yesterday.": {
-   "file": 187,
+   "file": 188,
    "start": 26.32,
    "dur": 2.94
   },
   "The chain on the armchair is loose. It was slapping yesterday.": {
-   "file": 187,
+   "file": 188,
    "start": 29.34,
    "dur": 3.07
   },
   "The clutch on the Shepherd was slipping yesterday and it smelt hot. It wants a new plate.": {
-   "file": 187,
+   "file": 188,
    "start": 32.49,
    "dur": 4.34
   },
   "The clutch on Dolly was slipping yesterday and it smelt hot. It wants a new plate.": {
-   "file": 187,
+   "file": 188,
    "start": 36.91,
    "dur": 3.87
   },
   "The clutch on the shepherd was slipping yesterday and it smelt hot. It wants a new plate.": {
-   "file": 187,
+   "file": 188,
    "start": 40.86,
    "dur": 4.34
   },
   "The clutch on the mower was slipping yesterday and it smelt hot. It wants a new plate.": {
-   "file": 187,
+   "file": 188,
    "start": 45.28,
    "dur": 4.14
   },
   "The clutch on Daisy was slipping yesterday and it smelt hot. It wants a new plate.": {
-   "file": 187,
+   "file": 188,
    "start": 49.5,
    "dur": 3.99
   },
   "The clutch on the armchair was slipping yesterday and it smelt hot. It wants a new plate.": {
-   "file": 187,
+   "file": 188,
    "start": 53.57,
    "dur": 4.36
   },
   "The Shepherd has a split in the intake boot. It hunts at idle and pops when you come off the throttle.": {
-   "file": 187,
+   "file": 188,
    "start": 58.01,
    "dur": 4.73
   },
   "Dolly has a split in the intake boot. It hunts at idle and pops when you come off the throttle.": {
-   "file": 188,
+   "file": 189,
    "start": 0.1,
    "dur": 4.61
   },
   "The shepherd has a split in the intake boot. It hunts at idle and pops when you come off the throttle.": {
-   "file": 188,
+   "file": 189,
    "start": 4.79,
    "dur": 4.71
   },
   "The mower has a split in the intake boot. It hunts at idle and pops when you come off the throttle.": {
-   "file": 188,
+   "file": 189,
    "start": 9.58,
    "dur": 4.97
   },
   "Daisy has a split in the intake boot. It hunts at idle and pops when you come off the throttle.": {
-   "file": 188,
+   "file": 189,
    "start": 14.63,
    "dur": 4.67
   },
   "The armchair has a split in the intake boot. It hunts at idle and pops when you come off the throttle.": {
-   "file": 188,
+   "file": 189,
    "start": 19.38,
    "dur": 4.67
   },
   "the Shepherd was ticking away yesterday. I think the valves want setting.": {
-   "file": 188,
+   "file": 189,
    "start": 24.13,
    "dur": 3.41
   },
   "Dolly was ticking away yesterday. I think the valves want setting.": {
-   "file": 188,
+   "file": 189,
    "start": 27.62,
    "dur": 3.42
   },
   "the shepherd was ticking away yesterday. I think the valves want setting.": {
-   "file": 188,
+   "file": 189,
    "start": 31.12,
    "dur": 3.56
   },
   "the mower was ticking away yesterday. I think the valves want setting.": {
-   "file": 188,
+   "file": 189,
    "start": 34.76,
    "dur": 3.8
   },
   "Daisy was ticking away yesterday. I think the valves want setting.": {
-   "file": 188,
+   "file": 189,
    "start": 38.64,
    "dur": 3.58
   },
   "the armchair was ticking away yesterday. I think the valves want setting.": {
-   "file": 188,
+   "file": 189,
    "start": 42.3,
    "dur": 3.74
   },
   "Someone has bent the track rod on the Shepherd. It pulls to one side.": {
-   "file": 188,
+   "file": 189,
    "start": 46.12,
    "dur": 3.42
   },
   "Someone has bent the track rod on Dolly. It pulls to one side.": {
-   "file": 188,
+   "file": 189,
    "start": 49.62,
    "dur": 3.32
   },
   "Someone has bent the track rod on the shepherd. It pulls to one side.": {
-   "file": 188,
+   "file": 189,
    "start": 53.02,
    "dur": 3.48
   },
   "Someone has bent the track rod on the mower. It pulls to one side.": {
-   "file": 188,
+   "file": 189,
    "start": 56.58,
    "dur": 3.47
   },
   "Someone has bent the track rod on Daisy. It pulls to one side.": {
-   "file": 189,
+   "file": 190,
    "start": 0.1,
    "dur": 3.4
   },
   "Someone has bent the track rod on the armchair. It pulls to one side.": {
-   "file": 189,
+   "file": 190,
    "start": 3.58,
    "dur": 3.64
   },
   "The Shepherd has a bent rim. You can see the wheel wobble when it goes.": {
-   "file": 189,
+   "file": 190,
    "start": 7.3,
    "dur": 3.67
   },
   "Dolly has a bent rim. You can see the wheel wobble when it goes.": {
-   "file": 189,
+   "file": 190,
    "start": 11.05,
    "dur": 3.31
   },
   "The shepherd has a bent rim. You can see the wheel wobble when it goes.": {
-   "file": 189,
+   "file": 190,
    "start": 14.44,
    "dur": 3.67
   },
   "The mower has a bent rim. You can see the wheel wobble when it goes.": {
-   "file": 189,
+   "file": 190,
    "start": 18.19,
    "dur": 3.38
   },
   "Daisy has a bent rim. You can see the wheel wobble when it goes.": {
-   "file": 189,
+   "file": 190,
    "start": 21.65,
    "dur": 3.39
   },
   "The armchair has a bent rim. You can see the wheel wobble when it goes.": {
-   "file": 189,
+   "file": 190,
    "start": 25.12,
    "dur": 3.51
   },
   "Someone has wound the throttle stop right out on the Shepherd. I did not do it.": {
-   "file": 189,
+   "file": 190,
    "start": 28.71,
    "dur": 3.85
   },
   "Someone has wound the throttle stop right out on Dolly. I did not do it.": {
-   "file": 189,
+   "file": 190,
    "start": 32.64,
    "dur": 3.89
   },
   "Someone has wound the throttle stop right out on the shepherd. I did not do it.": {
-   "file": 189,
+   "file": 190,
    "start": 36.61,
    "dur": 3.89
   },
   "Someone has wound the throttle stop right out on the mower. I did not do it.": {
-   "file": 189,
+   "file": 190,
    "start": 40.58,
    "dur": 4.11
   },
   "Someone has wound the throttle stop right out on Daisy. I did not do it.": {
-   "file": 189,
+   "file": 190,
    "start": 44.77,
    "dur": 3.97
   },
   "Someone has wound the throttle stop right out on the armchair. I did not do it.": {
-   "file": 189,
+   "file": 190,
    "start": 48.82,
    "dur": 4.2
   },
   "Someone has been at the carb on the Shepherd. It is running rich.": {
-   "file": 189,
+   "file": 190,
    "start": 53.1,
    "dur": 3.19
   },
   "Someone has been at the carb on Dolly. It is running rich.": {
-   "file": 189,
+   "file": 190,
    "start": 56.37,
    "dur": 3.16
   },
   "Someone has been at the carb on the shepherd. It is running rich.": {
-   "file": 189,
+   "file": 190,
    "start": 59.61,
    "dur": 3.19
   },
   "Someone has been at the carb on the mower. It is running rich.": {
-   "file": 190,
+   "file": 191,
    "start": 0.1,
    "dur": 3.08
   },
   "Someone has been at the carb on Daisy. It is running rich.": {
-   "file": 190,
+   "file": 191,
    "start": 3.26,
    "dur": 3.08
   },
   "Someone has been at the carb on the armchair. It is running rich.": {
-   "file": 190,
+   "file": 191,
    "start": 6.42,
    "dur": 3.22
   },
   "The Shepherd shakes me the most, I think.": {
-   "file": 190,
+   "file": 191,
    "start": 9.72,
    "dur": 1.83
   },
   "For the shake, I like the Shepherd best.": {
-   "file": 190,
+   "file": 191,
    "start": 11.63,
    "dur": 1.81
   },
   "If I am honest, the Shepherd. It rattles just right.": {
-   "file": 190,
+   "file": 191,
    "start": 13.52,
    "dur": 3.08
   },
   "Dolly shakes me the most, I think.": {
-   "file": 190,
+   "file": 191,
    "start": 16.68,
    "dur": 1.59
   },
   "For the shake, I like Dolly best.": {
-   "file": 190,
+   "file": 191,
    "start": 18.35,
    "dur": 1.83
   },
   "If I am honest, Dolly. It rattles just right.": {
-   "file": 190,
+   "file": 191,
    "start": 20.26,
    "dur": 2.89
   },
   "The shepherd shakes me the most, I think.": {
-   "file": 190,
+   "file": 191,
    "start": 23.23,
    "dur": 1.79
   },
   "For the shake, I like the shepherd best.": {
-   "file": 190,
+   "file": 191,
    "start": 25.1,
    "dur": 1.79
   },
   "If I am honest, the shepherd. It rattles just right.": {
-   "file": 190,
+   "file": 191,
    "start": 26.97,
    "dur": 3.07
   },
   "The mower shakes me the most, I think.": {
-   "file": 190,
+   "file": 191,
    "start": 30.12,
    "dur": 1.62
   },
   "For the shake, I like the mower best.": {
-   "file": 190,
+   "file": 191,
    "start": 31.82,
    "dur": 2.04
   },
   "If I am honest, the mower. It rattles just right.": {
-   "file": 190,
+   "file": 191,
    "start": 33.94,
    "dur": 3.32
   },
   "Daisy shakes me the most, I think.": {
-   "file": 190,
+   "file": 191,
    "start": 37.34,
    "dur": 1.61
   },
   "For the shake, I like Daisy best.": {
-   "file": 190,
+   "file": 191,
    "start": 39.03,
    "dur": 1.7
   },
   "If I am honest, Daisy. It rattles just right.": {
-   "file": 190,
+   "file": 191,
    "start": 40.81,
    "dur": 2.86
   },
   "The armchair shakes me the most, I think.": {
-   "file": 190,
+   "file": 191,
    "start": 43.75,
    "dur": 1.88
   },
   "For the shake, I like the armchair best.": {
-   "file": 190,
+   "file": 191,
    "start": 45.71,
    "dur": 2.06
   },
   "If I am honest, the armchair. It rattles just right.": {
-   "file": 190,
+   "file": 191,
    "start": 47.85,
    "dur": 3.57
   },
   "That is both lawns done, and in stripes. Lovely.": {
-   "file": 190,
+   "file": 191,
    "start": 51.5,
    "dur": 3.34
   },
   "Look at that, straight as a die. Nearly.": {
-   "file": 190,
+   "file": 191,
    "start": 54.92,
    "dur": 2.83
   },
   "Tick it off. That is the best the yard has looked all year.": {
-   "file": 190,
+   "file": 191,
    "start": 57.83,
    "dur": 3.38
   },
   "Not on the gravel with the blade on, please. It will blunt it and throw stones everywhere.": {
-   "file": 191,
+   "file": 192,
    "start": 0.1,
    "dur": 4.45
   },
   "Lever off on the hard bits. It sounds awful and it does the blade no good.": {
-   "file": 191,
+   "file": 192,
    "start": 4.63,
    "dur": 3.91
   },
   "That is stones going everywhere. Blade off, please.": {
-   "file": 191,
+   "file": 192,
    "start": 8.62,
    "dur": 3.44
   },
   "I will put that in the back before it gets lost.": {
-   "file": 191,
+   "file": 192,
    "start": 12.14,
    "dur": 2.3
   },
   "That wants putting away. I will stow it in the back.": {
-   "file": 191,
+   "file": 192,
    "start": 14.52,
    "dur": 2.75
   },
   "I will load that up, so it is not left lying.": {
-   "file": 191,
+   "file": 192,
    "start": 17.35,
    "dur": 2.51
   },
   "The back is full of clutter. I will take something out.": {
-   "file": 191,
+   "file": 192,
    "start": 19.94,
    "dur": 2.77
   },
   "I will unload a bit, or we will never find anything.": {
-   "file": 191,
+   "file": 192,
    "start": 22.79,
    "dur": 2.64
   },
   "That does not need to live in the back. I will take it out.": {
-   "file": 191,
+   "file": 192,
    "start": 25.51,
    "dur": 2.63
   },
   "Somebody left that gate open. I will shut it.": {
-   "file": 191,
+   "file": 192,
    "start": 28.22,
    "dur": 2.56
   },
   "That gate wants shutting. I will do it.": {
-   "file": 191,
+   "file": 192,
    "start": 30.86,
    "dur": 2.47
   },
   "The gate is open again. I will see to it.": {
-   "file": 191,
+   "file": 192,
    "start": 33.41,
    "dur": 2.13
   },
   "That can does not live there. I will put it back.": {
-   "file": 191,
+   "file": 192,
    "start": 35.62,
    "dur": 2.78
   },
   "I will take that can back where it belongs.": {
-   "file": 191,
+   "file": 192,
    "start": 38.48,
    "dur": 2.64
   },
   "Cans go by the tank. I will return it.": {
-   "file": 191,
+   "file": 192,
    "start": 41.2,
    "dur": 2.52
   },
   "A helmet is not a doormat. I will hang it up.": {
-   "file": 191,
+   "file": 192,
    "start": 43.8,
    "dur": 2.71
   },
   "That helmet belongs on its hook. I will put it back.": {
-   "file": 191,
+   "file": 192,
    "start": 46.59,
    "dur": 2.69
   },
   "I will hang that up before somebody stands on it.": {
-   "file": 191,
+   "file": 192,
    "start": 49.36,
    "dur": 2.28
   },
   "Nice and steady, and overlap each pass. It only combs where the tines go.": {
-   "file": 191,
+   "file": 192,
    "start": 51.72,
    "dur": 4.5
   },
   "That is the molehills going. Keep to a walking pace and do not let it skip.": {
-   "file": 191,
+   "file": 192,
    "start": 56.3,
    "dur": 3.92
   },
   "Up and down, please, in straight lines. It is only a field, not a race.": {
-   "file": 192,
+   "file": 193,
    "start": 0.1,
    "dur": 4.39
   },
   "That is the whole field combed. Lift the tines before you drive off with it.": {
-   "file": 192,
+   "file": 193,
    "start": 4.57,
    "dur": 3.79
   },
   "All harrowed, and the molehills are gone. Tick it off the board.": {
-   "file": 192,
+   "file": 193,
    "start": 8.44,
    "dur": 3.0
   },
   "That looks properly done. Lift the tines, and mind the hedge.": {
-   "file": 192,
+   "file": 193,
    "start": 11.52,
    "dur": 3.16
   },
   "Steady up the bank, please. Straight up it, not across.": {
-   "file": 192,
+   "file": 193,
    "start": 14.76,
    "dur": 3.08
   },
   "These old terraces are lovely. Take them slowly and the sheep will not even look up.": {
-   "file": 192,
+   "file": 193,
    "start": 17.92,
    "dur": 4.36
   },
   "Down the bank at a walking pace. There is no hurry.": {
-   "file": 192,
+   "file": 193,
    "start": 22.36,
    "dur": 2.83
   },
   "I am stuck on the drive! Can you help me?": {
-   "file": 192,
+   "file": 193,
    "start": 25.27,
    "dur": 1.91
   },
   "I have tipped it over on the drive! Please come!": {
-   "file": 192,
+   "file": 193,
    "start": 27.26,
    "dur": 2.55
   },
   "I am stuck on Back Lane! Can you help me?": {
-   "file": 192,
+   "file": 193,
    "start": 29.89,
    "dur": 2.62
   },
   "I have tipped it over on Back Lane! Please come!": {
-   "file": 192,
+   "file": 193,
    "start": 32.59,
    "dur": 2.53
   },
   "I am stuck out on the moor! Can you help me?": {
-   "file": 192,
+   "file": 193,
    "start": 35.2,
    "dur": 2.04
   },
   "I have tipped it over out on the moor! Please come!": {
-   "file": 192,
+   "file": 193,
    "start": 37.32,
    "dur": 2.7
   },
   "I am stuck in the pit! Can you help me?": {
-   "file": 192,
+   "file": 193,
    "start": 40.1,
    "dur": 2.63
   },
   "I have tipped it over in the pit! Please come!": {
-   "file": 192,
+   "file": 193,
    "start": 42.81,
    "dur": 2.43
   },
   "I am in the yard! Do you see me?": {
-   "file": 192,
+   "file": 193,
    "start": 45.32,
    "dur": 1.53
   },
   "I am by the jump! Do you see me?": {
-   "file": 192,
+   "file": 193,
    "start": 46.93,
    "dur": 1.92
   },
   "I am on the drag strip! Do you see me?": {
-   "file": 192,
+   "file": 193,
    "start": 48.93,
    "dur": 1.92
   },
   "I am in the low bog! Do you see me?": {
-   "file": 192,
+   "file": 193,
    "start": 50.93,
    "dur": 2.0
   },
   "I am by the bottom of the track! Do you see me?": {
-   "file": 192,
+   "file": 193,
    "start": 53.01,
    "dur": 2.35
   },
   "I am in the middle of the field! Do you see me?": {
-   "file": 192,
+   "file": 193,
    "start": 55.44,
    "dur": 2.35
   },
   "I am by the north hedge! Do you see me?": {
-   "file": 192,
+   "file": 193,
    "start": 57.87,
    "dur": 1.84
   },
   "I am in the far corner! Do you see me?": {
-   "file": 192,
+   "file": 193,
    "start": 59.79,
    "dur": 1.91
   },
   "I am down the west hedge! Do you see me?": {
-   "file": 193,
+   "file": 194,
    "start": 0.1,
    "dur": 2.21
   },
   "I am down the lane! Do you see me?": {
-   "file": 193,
+   "file": 194,
    "start": 2.39,
    "dur": 1.93
   },
   "I am by the ford! Do you see me?": {
-   "file": 193,
+   "file": 194,
    "start": 4.4,
    "dur": 1.92
   },
   "I am on the hill! Do you see me?": {
-   "file": 193,
+   "file": 194,
    "start": 6.4,
    "dur": 1.61
   },
   "I am by the pond! Do you see me?": {
-   "file": 193,
+   "file": 194,
    "start": 8.09,
    "dur": 1.86
   },
   "I am in the wood! Do you see me?": {
-   "file": 193,
+   "file": 194,
    "start": 10.03,
    "dur": 2.03
   },
   "I am by the cattle grid! Do you see me?": {
-   "file": 193,
+   "file": 194,
    "start": 12.14,
    "dur": 1.85
   },
   "I am out on the farm road! Do you see me?": {
-   "file": 193,
+   "file": 194,
    "start": 14.07,
    "dur": 2.36
   },
   "I am by the trough! Do you see me?": {
-   "file": 193,
+   "file": 194,
    "start": 16.51,
    "dur": 1.96
   },
   "I am in the barley field! Do you see me?": {
-   "file": 193,
+   "file": 194,
    "start": 18.55,
    "dur": 1.93
   },
   "I am in the wheat field! Do you see me?": {
-   "file": 193,
+   "file": 194,
    "start": 20.56,
    "dur": 1.93
   },
   "I am by the field shed! Do you see me?": {
-   "file": 193,
+   "file": 194,
    "start": 22.57,
    "dur": 1.97
   },
   "I am by the Dutch barn! Do you see me?": {
-   "file": 193,
+   "file": 194,
    "start": 24.62,
    "dur": 2.06
   },
   "I am on the drive! Do you see me?": {
-   "file": 193,
+   "file": 194,
    "start": 26.76,
    "dur": 1.92
   },
   "I am on Back Lane! Do you see me?": {
-   "file": 193,
+   "file": 194,
    "start": 28.76,
    "dur": 1.92
   },
   "I am out on the moor! Do you see me?": {
-   "file": 193,
+   "file": 194,
    "start": 30.76,
    "dur": 1.82
   },
   "I am in the pit! Do you see me?": {
-   "file": 193,
+   "file": 194,
    "start": 32.66,
    "dur": 1.66
   },
   "One moment, I am coming.": {
-   "file": 193,
+   "file": 194,
    "start": 34.4,
    "dur": 1.46
   },
   "I heard you. I am on my way.": {
-   "file": 193,
+   "file": 194,
    "start": 35.94,
    "dur": 1.61
   },
   "Wait! That is much too far to walk. Come back for me!": {
-   "file": 193,
+   "file": 194,
    "start": 37.63,
    "dur": 3.29
   },
   "You are miles away! Can you give me a lift?": {
-   "file": 193,
+   "file": 194,
    "start": 41.0,
    "dur": 2.42
   },
   "I am not walking all that way. Come and fetch me!": {
-   "file": 193,
+   "file": 194,
    "start": 43.5,
    "dur": 2.36
   },
   "It is lovely and open up here, but there are rocks hiding in the heather. Not too fast, please.": {
-   "file": 193,
+   "file": 194,
    "start": 45.94,
    "dur": 4.95
   },
   "What a view. Keep it sensible, though. You cannot see what is under the heather.": {
-   "file": 193,
+   "file": 194,
    "start": 50.97,
    "dur": 4.26
   },
   "There is a lot of room, I know, but the ground is rough. Gently.": {
-   "file": 193,
+   "file": 194,
    "start": 55.31,
    "dur": 4.16
   },
   "That bright green moss is wet ground. Go round it, please!": {
-   "file": 193,
+   "file": 194,
    "start": 59.55,
    "dur": 3.36
   },
   "Bog ahead, look at the cotton grass. Go round!": {
-   "file": 194,
+   "file": 195,
    "start": 0.1,
    "dur": 2.51
   },
   "Keep out of the wet bit. We will never get out of it.": {
-   "file": 194,
+   "file": 195,
    "start": 2.69,
    "dur": 2.7
   },
   "Sheep on the road! Slow down!": {
-   "file": 194,
+   "file": 195,
    "start": 5.47,
    "dur": 1.91
   },
   "Mind the sheep. They do not know it is a road.": {
-   "file": 194,
+   "file": 195,
    "start": 7.46,
    "dur": 2.77
   },
   "Sheep ahead. Gently now, and give them room.": {
-   "file": 194,
+   "file": 195,
    "start": 10.31,
    "dur": 2.44
   },
   "Can you take me up to the shepherd's hut? I want to sit by the stove.": {
-   "file": 194,
+   "file": 195,
    "start": 12.83,
    "dur": 3.13
   },
   "Up to the hut, please. Just stop near the steps and I will hop off.": {
-   "file": 194,
+   "file": 195,
    "start": 16.04,
    "dur": 2.94
   },
   "Could you run me up to the flask rock? I would love a cup of tea with the view.": {
-   "file": 194,
+   "file": 195,
    "start": 19.06,
    "dur": 3.73
   },
   "Up the hill to the flask, please. Stop when we are near the rock.": {
-   "file": 194,
+   "file": 195,
    "start": 22.87,
    "dur": 2.95
   },
   "Could you drop me at the bonfire, please? I am getting cold.": {
-   "file": 194,
+   "file": 195,
    "start": 25.9,
    "dur": 2.89
   },
   "Over to the fire, please. Just stop near it and I will get off.": {
-   "file": 194,
+   "file": 195,
    "start": 28.87,
    "dur": 3.01
   },
   "Can you take me back to the barn, please?": {
-   "file": 194,
+   "file": 195,
    "start": 31.96,
    "dur": 1.65
   },
   "Drop me at the yard, would you? I need a few things from the barn.": {
-   "file": 194,
+   "file": 195,
    "start": 33.69,
    "dur": 2.79
   },
   "The pond has frozen over. Do not even think about driving on it.": {
-   "file": 194,
+   "file": 195,
    "start": 36.56,
    "dur": 3.84
   },
   "Look, the pond is iced right over. It will not hold a quad, whatever Jess says.": {
-   "file": 194,
+   "file": 195,
    "start": 40.48,
    "dur": 4.26
   },
   "The ice on the pond is thin at the edges. Keep off it.": {
-   "file": 194,
+   "file": 195,
    "start": 44.82,
    "dur": 2.94
   },
   "The old one, I mean.": {
-   "file": 194,
+   "file": 195,
    "start": 47.84,
    "dur": 1.36
   },
   "The first one, not the new one.": {
-   "file": 194,
+   "file": 195,
    "start": 49.28,
    "dur": 1.58
   },
   "Our old one.": {
-   "file": 194,
+   "file": 195,
    "start": 50.94,
    "dur": 1.84
   },
   "The newer one, I mean.": {
-   "file": 194,
+   "file": 195,
    "start": 52.86,
    "dur": 1.46
   },
   "The new one, not the old one.": {
-   "file": 194,
+   "file": 195,
    "start": 54.4,
    "dur": 1.59
   },
   "The one that came last.": {
-   "file": 194,
+   "file": 195,
    "start": 56.07,
    "dur": 1.93
   },
   "Oh, that does look smart coming down off there.": {
-   "file": 194,
+   "file": 195,
    "start": 58.08,
    "dur": 2.03
   },
   "It is nicer than it sounded on the card, I will give you that.": {
-   "file": 195,
+   "file": 196,
    "start": 0.1,
    "dur": 2.91
   },
   "Look at it. That was money well spent, I think.": {
-   "file": 195,
+   "file": 196,
    "start": 3.09,
    "dur": 2.46
   },
   "Hm. It looked better on the card on the board.": {
-   "file": 195,
+   "file": 196,
    "start": 5.63,
    "dur": 2.64
   },
   "I am not sure about the tyres on that. We will see.": {
-   "file": 195,
+   "file": 196,
    "start": 8.35,
    "dur": 2.95
   },
   "Well, it is here now. I hope it is as good as they said.": {
-   "file": 195,
+   "file": 196,
    "start": 11.38,
    "dur": 2.95
   },
   "I will miss that one. It never let me down.": {
-   "file": 195,
+   "file": 196,
    "start": 14.41,
    "dur": 2.33
   },
   "Look after it, whoever gets it next.": {
-   "file": 195,
+   "file": 196,
    "start": 16.82,
    "dur": 2.05
   },
   "It feels wrong, watching it go up there.": {
-   "file": 195,
+   "file": 196,
    "start": 18.95,
    "dur": 2.02
   },
   "Good riddance. I never got on with that one.": {
-   "file": 195,
+   "file": 196,
    "start": 21.05,
    "dur": 2.28
   },
   "One less thing to keep running. I shall not miss it.": {
-   "file": 195,
+   "file": 196,
    "start": 23.41,
    "dur": 2.53
   },
   "Off it goes. More room in the yard, at least.": {
-   "file": 195,
+   "file": 196,
    "start": 26.02,
    "dur": 2.53
   },
   "The key will be on the board in the barn. That is where keys live.": {
-   "file": 195,
+   "file": 196,
    "start": 28.63,
    "dur": 3.38
   },
   "It is on its hook in the barn, where it should be.": {
-   "file": 195,
+   "file": 196,
    "start": 32.09,
    "dur": 2.45
   },
   "Have you looked on the board by the barn doors?": {
-   "file": 195,
+   "file": 196,
    "start": 34.62,
    "dur": 2.17
   },
   "Jess had it last. Where did she get off?": {
-   "file": 195,
+   "file": 196,
    "start": 36.87,
    "dur": 2.04
   },
   "Ask Jess. She was the last one on it.": {
-   "file": 195,
+   "file": 196,
    "start": 38.99,
    "dur": 2.29
   },
   "Jess has it. Jess! Pockets!": {
-   "file": 195,
+   "file": 196,
    "start": 41.36,
    "dur": 2.05
   },
   "I bet it is in Jess's pocket. She always does this.": {
-   "file": 195,
+   "file": 196,
    "start": 43.49,
    "dur": 3.13
   },
   "Ask Jess for it. She has that look.": {
-   "file": 195,
+   "file": 196,
    "start": 46.7,
    "dur": 2.09
   },
   "You had it last. Where did you get off?": {
-   "file": 195,
+   "file": 196,
    "start": 48.87,
    "dur": 2.15
   },
   "You were the last one on it. Think back.": {
-   "file": 195,
+   "file": 196,
    "start": 51.1,
    "dur": 2.5
   },
   "Do not look at me. You had it.": {
-   "file": 195,
+   "file": 196,
    "start": 53.68,
    "dur": 2.12
   },
   "Oh no. I had it last. I think I dropped it when I got off.": {
-   "file": 195,
+   "file": 196,
    "start": 55.88,
    "dur": 3.45
   },
   "That was me, sorry. It will be in the grass where I left it.": {
-   "file": 195,
+   "file": 196,
    "start": 59.41,
    "dur": 2.83
   },
   "No idea who had it last. Try the board, and then the grass.": {
-   "file": 196,
+   "file": 197,
    "start": 0.1,
    "dur": 3.28
   },
   "Somebody has lost it. Have a look where it was last parked.": {
-   "file": 196,
+   "file": 197,
    "start": 3.46,
    "dur": 3.29
   },
   "At least mine fits, Jess.": {
-   "file": 196,
+   "file": 197,
    "start": 6.83,
    "dur": 1.33
   },
   "I'm going on the back next. I asked first.": {
-   "file": 196,
+   "file": 197,
    "start": 8.24,
    "dur": 2.38
   },
   "I asked in my head.": {
-   "file": 196,
+   "file": 197,
    "start": 10.7,
    "dur": 1.32
   },
   "Bet you're not.": {
-   "file": 196,
+   "file": 197,
    "start": 12.1,
    "dur": 0.9
   },
   "Some of us actually help around here.": {
-   "file": 196,
+   "file": 197,
    "start": 13.08,
    "dur": 1.68
   },
   "At least I've never put one in a hedge.": {
-   "file": 196,
+   "file": 197,
    "start": 14.84,
    "dur": 1.53
   },
   "I made everyone a cup of tea earlier.": {
-   "file": 196,
+   "file": 197,
    "start": 16.45,
    "dur": 1.55
   },
   "Well. Not you.": {
-   "file": 196,
+   "file": 197,
    "start": 18.08,
    "dur": 1.08
   },
   "And yours looks like you've been dragged through that hedge.": {
-   "file": 196,
+   "file": 197,
    "start": 19.24,
    "dur": 2.32
   },
   "You're standing very close, Jess.": {
-   "file": 196,
+   "file": 197,
    "start": 21.64,
    "dur": 1.5
   },
   "Course you hadn't.": {
-   "file": 196,
+   "file": 197,
    "start": 23.22,
    "dur": 1.76
   },
   "Is that what you call it?": {
-   "file": 196,
+   "file": 197,
    "start": 25.06,
    "dur": 1.06
   },
   "I'll have you know I've been coming here for years.": {
-   "file": 196,
+   "file": 197,
    "start": 26.2,
    "dur": 2.34
   },
   "It floods. Everyone knows it floods.": {
-   "file": 196,
+   "file": 197,
    "start": 28.62,
    "dur": 2.78
   },
   "It's called making an effort, Jess.": {
-   "file": 196,
+   "file": 197,
    "start": 31.48,
    "dur": 1.84
   },
   "Don't you have somewhere else to be, Jess?": {
-   "file": 196,
+   "file": 197,
    "start": 33.4,
    "dur": 1.69
   },
   "Don't answer that.": {
-   "file": 196,
+   "file": 197,
    "start": 35.17,
    "dur": 0.91
   },
   "I brought biscuits, if anyone nice wants one.": {
-   "file": 196,
+   "file": 197,
    "start": 36.16,
    "dur": 2.49
   },
   "I said nice.": {
-   "file": 196,
+   "file": 197,
    "start": 38.73,
    "dur": 2.06
   },
   "That's not how this works, Jess.": {
-   "file": 196,
+   "file": 197,
    "start": 40.87,
    "dur": 1.48
   },
   "Oh, did I get the last ride? Silly me.": {
-   "file": 196,
+   "file": 197,
    "start": 42.43,
    "dur": 2.2
   },
   "Just a bit.": {
-   "file": 196,
+   "file": 197,
    "start": 44.71,
    "dur": 0.66
   },
   "Maybe try being nicer, Jess.": {
-   "file": 196,
+   "file": 197,
    "start": 45.45,
    "dur": 1.39
   },
   "I've saved you a seat, Jess. Right at the back.": {
-   "file": 196,
+   "file": 197,
    "start": 46.92,
    "dur": 2.29
   },
   "Of course you will, Jess.": {
-   "file": 196,
+   "file": 197,
    "start": 49.29,
    "dur": 1.1
   },
   "Gloat quietly, please.": {
-   "file": 196,
+   "file": 197,
    "start": 50.47,
    "dur": 1.64
   },
   "It won't last, you know.": {
-   "file": 196,
+   "file": 197,
    "start": 52.19,
    "dur": 1.03
   },
   "I'm not sulking. I'm resting my face.": {
-   "file": 196,
+   "file": 197,
    "start": 53.3,
    "dur": 2.09
   },
   "I made the tea and everything.": {
-   "file": 196,
+   "file": 197,
    "start": 55.47,
    "dur": 1.36
   },
   "Oh, shut up.": {
-   "file": 196,
+   "file": 197,
    "start": 56.91,
    "dur": 1.17
   },
   "Yes. Me again.": {
-   "file": 196,
+   "file": 197,
    "start": 58.16,
    "dur": 1.05
   },
   "That's not the boast you think it is.": {
-   "file": 196,
+   "file": 197,
    "start": 59.29,
    "dur": 1.68
   },
   "This is my normal voice.": {
-   "file": 197,
+   "file": 198,
    "start": 0.1,
    "dur": 1.32
   },
   "Don't let her talk you into anything daft.": {
-   "file": 197,
+   "file": 198,
    "start": 1.5,
    "dur": 1.91
   },
   "I'm right here, you know.": {
-   "file": 197,
+   "file": 198,
    "start": 3.49,
    "dur": 1.11
   },
   "Whatever she says, I said it first.": {
-   "file": 197,
+   "file": 198,
    "start": 4.68,
    "dur": 1.86
   },
   "Don't let her lean on you like that!": {
-   "file": 197,
+   "file": 198,
    "start": 6.62,
    "dur": 1.63
   },
   "Hope you fall off!": {
-   "file": 197,
+   "file": 198,
    "start": 8.33,
    "dur": 1.01
   },
   "It's my turn after this!": {
-   "file": 197,
+   "file": 198,
    "start": 9.42,
    "dur": 1.51
   },
   "I will not scream!": {
-   "file": 197,
+   "file": 198,
    "start": 11.01,
    "dur": 1.21
   },
   "Wave to Jess!": {
-   "file": 197,
+   "file": 198,
    "start": 12.3,
    "dur": 1.35
   },
   "Says who?": {
-   "file": 197,
+   "file": 198,
    "start": 13.73,
    "dur": 0.58
   },
   "Have a nice time, did we?": {
-   "file": 197,
+   "file": 198,
    "start": 14.39,
    "dur": 1.25
   },
   "You say that every time.": {
-   "file": 197,
+   "file": 198,
    "start": 15.72,
    "dur": 2.36
   },
   "You were gone ages.": {
-   "file": 197,
+   "file": 198,
    "start": 18.16,
    "dur": 1.46
   },
   "No.": {
-   "file": 197,
+   "file": 198,
    "start": 19.7,
    "dur": 0.38
   },
   "Too late. I already have.": {
-   "file": 197,
+   "file": 198,
    "start": 20.16,
    "dur": 1.88
   },
   "That was lovely. Very gentle.": {
-   "file": 197,
+   "file": 198,
    "start": 22.12,
    "dur": 2.07
   },
   "I haven't even got off yet!": {
-   "file": 197,
+   "file": 198,
    "start": 24.27,
    "dur": 1.32
   },
   "I'm being careful!": {
-   "file": 197,
+   "file": 198,
    "start": 25.67,
    "dur": 1.0
   },
   "There is no hedge, Jess!": {
-   "file": 197,
+   "file": 198,
    "start": 26.75,
    "dur": 1.35
   },
   "Ha ha.": {
-   "file": 197,
+   "file": 198,
    "start": 28.18,
    "dur": 0.81
   },
   "Slow down! You'll break it!": {
-   "file": 197,
+   "file": 198,
    "start": 29.07,
    "dur": 1.97
   },
   "Show off!": {
-   "file": 197,
+   "file": 198,
    "start": 31.12,
    "dur": 0.49
   },
   "I'd rather not.": {
-   "file": 197,
+   "file": 198,
    "start": 31.69,
    "dur": 1.13
   },
   "Not from you!": {
-   "file": 197,
+   "file": 198,
    "start": 32.9,
    "dur": 0.81
   },
   "Don't you dare!": {
-   "file": 197,
+   "file": 198,
    "start": 33.79,
    "dur": 0.94
   },
   "Best driver on the farm, was it?": {
-   "file": 197,
+   "file": 198,
    "start": 34.81,
    "dur": 1.54
   },
   "Oh no. Anyway.": {
-   "file": 197,
+   "file": 198,
    "start": 36.43,
    "dur": 2.13
   },
   "Say please.": {
-   "file": 197,
+   "file": 198,
    "start": 38.64,
    "dur": 1.73
   },
   "You don't have to go round every corner like that.": {
-   "file": 197,
+   "file": 198,
    "start": 40.45,
    "dur": 2.27
   },
   "Just drive.": {
-   "file": 197,
+   "file": 198,
    "start": 42.8,
    "dur": 0.82
   },
   "It doesn't have gears, Jess.": {
-   "file": 197,
+   "file": 198,
    "start": 43.7,
    "dur": 1.29
   },
   "Stop wriggling, you'll have us over.": {
-   "file": 197,
+   "file": 198,
    "start": 45.07,
    "dur": 1.95
   },
   "No, Jess. It's cold. Listen to how it's running.": {
-   "file": 197,
+   "file": 198,
    "start": 47.1,
    "dur": 2.81
   },
   "We will see.": {
-   "file": 197,
+   "file": 198,
    "start": 49.99,
    "dur": 1.05
   },
   "It's only cold. It hasn't warmed up yet.": {
-   "file": 197,
+   "file": 198,
    "start": 51.12,
    "dur": 2.13
   },
   "Listen properly, Jess.": {
-   "file": 197,
+   "file": 198,
    "start": 53.33,
    "dur": 1.24
   },
   "You have not listened once.": {
-   "file": 197,
+   "file": 198,
    "start": 54.65,
    "dur": 1.34
   },
   "Fine. Be wrong.": {
-   "file": 197,
+   "file": 198,
    "start": 56.07,
    "dur": 1.07
   },
   "No, it's running rich. Hear it hunting?": {
-   "file": 197,
+   "file": 198,
    "start": 57.22,
    "dur": 2.66
   },
   "It's rich, Jess. It's too much fuel.": {
-   "file": 197,
+   "file": 198,
    "start": 59.96,
    "dur": 2.31
   },
   "No, that plug is fouled. It's missing.": {
-   "file": 198,
+   "file": 199,
    "start": 0.1,
    "dur": 2.31
   },
   "It's the plug, Jess. It's sooty.": {
-   "file": 198,
+   "file": 199,
    "start": 2.49,
    "dur": 1.93
   },
   "No, that one's worn. Listen to the rattle.": {
-   "file": 198,
+   "file": 199,
    "start": 4.5,
    "dur": 2.44
   },
   "It's tired, Jess. That's wear, not that.": {
-   "file": 198,
+   "file": 199,
    "start": 7.02,
    "dur": 2.73
   },
   "There's nothing wrong with it, Jess.": {
-   "file": 198,
+   "file": 199,
    "start": 9.83,
    "dur": 1.5
   },
   "That's a healthy engine. You're imagining it.": {
-   "file": 198,
+   "file": 199,
    "start": 11.41,
    "dur": 2.4
   },
   "That was a very nice drive, if I say so myself.": {
-   "file": 198,
+   "file": 199,
    "start": 13.89,
    "dur": 2.25
   },
   "I took the racing line.": {
-   "file": 198,
+   "file": 199,
    "start": 16.22,
    "dur": 1.22
   },
   "Of course. I will win that too.": {
-   "file": 198,
+   "file": 199,
    "start": 17.52,
    "dur": 2.01
   },
   "Do not worry, Jess. Second is a perfectly good place.": {
-   "file": 198,
+   "file": 199,
    "start": 19.61,
    "dur": 3.08
   },
   "You were lucky. The ground was in your favour.": {
-   "file": 198,
+   "file": 199,
    "start": 22.77,
    "dur": 2.21
   },
   "I was just being careful.": {
-   "file": 198,
+   "file": 199,
    "start": 25.06,
    "dur": 1.25
   },
   "That was not in the rules.": {
-   "file": 198,
+   "file": 199,
    "start": 26.39,
    "dur": 1.36
   },
   "Wait until the next one.": {
-   "file": 198,
+   "file": 199,
    "start": 27.83,
    "dur": 1.11
   },
   "I am only letting you win to be kind.": {
-   "file": 198,
+   "file": 199,
    "start": 29.02,
    "dur": 2.26
   },
   "Do you want me to read out the scores again?": {
-   "file": 198,
+   "file": 199,
    "start": 31.36,
    "dur": 1.59
   },
   "Twice is not a fluke, Jess.": {
-   "file": 198,
+   "file": 199,
    "start": 33.03,
    "dur": 1.39
   },
   "I do. We do not agree on which, though.": {
-   "file": 198,
+   "file": 199,
    "start": 34.5,
    "dur": 2.11
   },
   "It is steady. Steady gets there.": {
-   "file": 198,
+   "file": 199,
    "start": 36.69,
    "dur": 1.88
   },
   "I have noticed that one quad does the hill better than the others. Not the one you think.": {
-   "file": 198,
+   "file": 199,
    "start": 38.65,
    "dur": 4.45
   },
   "It is not.": {
-   "file": 198,
+   "file": 199,
    "start": 43.18,
    "dur": 1.88
   },
   "You take the flashy one up the hill, and then you wonder why it slows down.": {
-   "file": 198,
+   "file": 199,
    "start": 45.14,
    "dur": 3.33
   },
   "Yours spins its wheels and throws it about.": {
-   "file": 198,
+   "file": 199,
    "start": 48.55,
    "dur": 2.37
   },
   "I pick the one that does not get stuck. You were not looking.": {
-   "file": 198,
+   "file": 199,
    "start": 51.0,
    "dur": 3.07
   },
   "In the wet, there is a quad that grips and a quad that does not. I have been keeping track.": {
-   "file": 198,
+   "file": 199,
    "start": 54.15,
    "dur": 4.88
   },
   "And it is not the one you keep taking.": {
-   "file": 198,
+   "file": 199,
    "start": 59.11,
    "dur": 1.84
   },
   "Mud is where you find out which one is any good.": {
-   "file": 199,
+   "file": 200,
    "start": 0.1,
    "dur": 2.65
   },
   "And you are wrong again.": {
-   "file": 199,
+   "file": 200,
    "start": 2.83,
    "dur": 2.11
   },
   "It is not the one you are on.": {
-   "file": 199,
+   "file": 200,
    "start": 5.02,
    "dur": 1.69
   },
   "I know which is quickest. It is not yours.": {
-   "file": 199,
+   "file": 200,
    "start": 6.79,
    "dur": 3.04
   },
   "Some of these are much nicer on the tarmac. It is quite obvious.": {
-   "file": 199,
+   "file": 200,
    "start": 9.91,
    "dur": 3.38
   },
   "You do not get the tarmac at all, do you? The grip is the whole thing.": {
-   "file": 199,
+   "file": 200,
    "start": 13.37,
    "dur": 3.63
   },
   "We do agree about one thing. That quad is the best up the hill.": {
-   "file": 199,
+   "file": 200,
    "start": 17.08,
    "dur": 3.23
   },
   "We do. It is the one that does not bog.": {
-   "file": 199,
+   "file": 200,
    "start": 20.39,
    "dur": 2.1
   },
   "For the road, there is only one choice, really.": {
-   "file": 199,
+   "file": 200,
    "start": 22.57,
    "dur": 2.14
   },
   "I am not slow. And I am not talking to you.": {
-   "file": 199,
+   "file": 200,
    "start": 24.79,
    "dur": 2.56
   },
   "You forced me off the line. I saw you.": {
-   "file": 199,
+   "file": 200,
    "start": 27.43,
    "dur": 2.25
   },
   "That is it. I am not racing you again.": {
-   "file": 199,
+   "file": 200,
    "start": 29.76,
    "dur": 2.39
   },
   "Get off my quad, Jess. Now.": {
-   "file": 199,
+   "file": 200,
    "start": 32.23,
    "dur": 1.81
   },
   "That one is. And I am done with you today.": {
-   "file": 199,
+   "file": 200,
    "start": 34.12,
    "dur": 2.45
   },
   "Nobody said it was.": {
-   "file": 199,
+   "file": 200,
    "start": 36.65,
    "dur": 1.79
   },
   "Do not tell me to shut up.": {
-   "file": 199,
+   "file": 200,
    "start": 38.52,
    "dur": 1.42
   },
   "Do you know what? That was unkind.": {
-   "file": 199,
+   "file": 200,
    "start": 40.02,
    "dur": 2.2
   },
   "It was not funny. I am going over here.": {
-   "file": 199,
+   "file": 200,
    "start": 42.3,
    "dur": 2.15
   },
   "Not to you.": {
-   "file": 199,
+   "file": 200,
    "start": 44.53,
    "dur": 0.87
   },
   "Some people should apologise.": {
-   "file": 199,
+   "file": 200,
    "start": 45.48,
    "dur": 2.02
   },
   "Only everyone who asked.": {
-   "file": 199,
+   "file": 200,
    "start": 47.58,
    "dur": 1.76
   },
   "Do not stand near me.": {
-   "file": 199,
+   "file": 200,
    "start": 49.42,
    "dur": 1.8
   },
   "Then we will be waiting a long time.": {
-   "file": 199,
+   "file": 200,
    "start": 51.3,
    "dur": 2.08
   },
   "I am being perfectly civil.": {
-   "file": 199,
+   "file": 200,
    "start": 53.46,
    "dur": 1.41
   },
   "Same thing.": {
-   "file": 199,
+   "file": 200,
    "start": 54.95,
    "dur": 1.46
   },
   "Look. I was snippy. I am sorry.": {
-   "file": 199,
+   "file": 200,
    "start": 56.49,
    "dur": 3.29
   },
   "Jess.": {
-   "file": 199,
+   "file": 200,
    "start": 59.86,
    "dur": 0.69
   },
   "This is silly. I am not cross any more.": {
-   "file": 200,
+   "file": 201,
    "start": 0.1,
    "dur": 2.46
   },
   "Might have?": {
-   "file": 200,
+   "file": 201,
    "start": 2.64,
    "dur": 0.66
   },
   "Thrilled.": {
-   "file": 200,
+   "file": 201,
    "start": 3.38,
    "dur": 0.73
   },
   "Yes. Please. I missed you slightly.": {
-   "file": 200,
+   "file": 201,
    "start": 4.19,
    "dur": 2.1
   },
   "Some of us obey the speed limit.": {
-   "file": 200,
+   "file": 201,
    "start": 6.37,
    "dur": 1.51
   },
   "You are going far too fast!": {
-   "file": 200,
+   "file": 201,
    "start": 7.96,
    "dur": 1.37
   },
   "Is this a good speed for you, Jess?": {
-   "file": 200,
+   "file": 201,
    "start": 9.41,
    "dur": 1.49
   },
   "Maybe because you have not been.": {
-   "file": 200,
+   "file": 201,
    "start": 10.98,
    "dur": 1.57
   },
   "Did you see the way our friend took that corner earlier?": {
-   "file": 200,
+   "file": 201,
    "start": 12.63,
    "dur": 2.33
   },
   "Near the hedge. Be kind.": {
-   "file": 200,
+   "file": 201,
    "start": 15.04,
    "dur": 1.38
   },
   "Do not be silly.": {
-   "file": 200,
+   "file": 201,
    "start": 16.5,
    "dur": 1.1
   },
   "Someone has been riding the Bruin like it owes money.": {
-   "file": 200,
+   "file": 201,
    "start": 17.68,
    "dur": 2.32
   },
   "I am not asking.": {
-   "file": 200,
+   "file": 201,
    "start": 20.08,
    "dur": 1.06
   },
   "Do not say anything, but the choke is getting better.": {
-   "file": 200,
+   "file": 201,
    "start": 21.22,
    "dur": 2.74
   },
   "Keep your voice down.": {
-   "file": 200,
+   "file": 201,
    "start": 24.04,
    "dur": 1.03
   },
   "It is nice having someone to ride with, though.": {
-   "file": 200,
+   "file": 201,
    "start": 25.15,
    "dur": 1.94
   },
   "I am only saying.": {
-   "file": 200,
+   "file": 201,
    "start": 27.17,
    "dur": 1.48
   },
   "The door is painted on, Jess.": {
-   "file": 200,
+   "file": 201,
    "start": 28.73,
    "dur": 1.46
   },
   "That sign is lovely, you know. Someone has taken real care over it.": {
-   "file": 200,
+   "file": 201,
    "start": 30.27,
    "dur": 3.57
   },
   "A lemonade. A proper one, with ice.": {
-   "file": 200,
+   "file": 201,
    "start": 33.92,
    "dur": 2.11
   },
   "I could sit in a beer garden all afternoon.": {
-   "file": 200,
+   "file": 201,
    "start": 36.11,
    "dur": 2.13
   },
   "You do not have a plan. You have a thirst.": {
-   "file": 200,
+   "file": 201,
    "start": 38.32,
    "dur": 2.22
   },
   "Do you think they do a Sunday roast?": {
-   "file": 200,
+   "file": 201,
    "start": 40.62,
    "dur": 1.44
   },
   "I would be good at the quiz.": {
-   "file": 200,
+   "file": 201,
    "start": 42.14,
    "dur": 1.21
   },
   "We are already next to the picnic table.": {
-   "file": 200,
+   "file": 201,
    "start": 43.43,
    "dur": 1.97
   },
   "It is nice, being somewhere that is not the farm.": {
-   "file": 200,
+   "file": 201,
    "start": 45.48,
    "dur": 2.59
   },
   "You wanted one very much.": {
-   "file": 200,
+   "file": 201,
    "start": 48.15,
    "dur": 1.4
   },
   "Thank you for bringing us. It was nice to sit somewhere with a view of a pub.": {
-   "file": 200,
+   "file": 201,
    "start": 49.63,
    "dur": 3.62
   },
   "You said that last time.": {
-   "file": 200,
+   "file": 201,
    "start": 53.33,
    "dur": 1.86
   },
   "We should come back on a warm evening.": {
-   "file": 200,
+   "file": 201,
    "start": 55.27,
    "dur": 1.47
   },
   "Jess, it cannot hear you.": {
-   "file": 200,
+   "file": 201,
    "start": 56.82,
    "dur": 2.08
   },
   "I bet you do.": {
-   "file": 200,
+   "file": 201,
    "start": 58.98,
    "dur": 0.99
   },
   "You only won because I let you.": {
-   "file": 201,
+   "file": 202,
    "start": 0.1,
    "dur": 2.11
   },
   "It was a long time ago.": {
-   "file": 201,
+   "file": 202,
    "start": 2.29,
    "dur": 1.64
   },
   "I did beat you in that race, you know.": {
-   "file": 201,
+   "file": 202,
    "start": 4.01,
    "dur": 1.7
   },
   "I have not finished telling you.": {
-   "file": 201,
+   "file": 202,
    "start": 5.79,
    "dur": 1.48
   },
   "A fluke that finished ahead of you.": {
-   "file": 201,
+   "file": 202,
    "start": 7.35,
    "dur": 1.48
   },
   "Do not make a fuss, Jess.": {
-   "file": 201,
+   "file": 202,
    "start": 8.91,
    "dur": 1.39
   },
   "I thought you were brilliant in that race.": {
-   "file": 201,
+   "file": 202,
    "start": 10.38,
    "dur": 1.62
   },
   "I am allowed to say so.": {
-   "file": 201,
+   "file": 202,
    "start": 12.08,
    "dur": 1.21
   },
   "We did not go easy on you this time.": {
-   "file": 201,
+   "file": 202,
    "start": 13.37,
    "dur": 1.91
   },
   "You can win the next race. I will say a prayer.": {
-   "file": 201,
+   "file": 202,
    "start": 15.36,
    "dur": 2.62
   },
   "That was one time.": {
-   "file": 201,
+   "file": 202,
    "start": 18.06,
    "dur": 1.72
   },
   "I am not going near that mud again.": {
-   "file": 201,
+   "file": 202,
    "start": 19.86,
    "dur": 2.41
   },
   "Do not.": {
-   "file": 201,
+   "file": 202,
    "start": 22.35,
    "dur": 0.63
   },
   "Still got mud in your boots, Jess?": {
-   "file": 201,
+   "file": 202,
    "start": 23.06,
    "dur": 1.52
   },
   "It was a shortcut to the bottom.": {
-   "file": 201,
+   "file": 202,
    "start": 24.66,
    "dur": 1.63
   },
   "Which bog?": {
-   "file": 201,
+   "file": 202,
    "start": 26.37,
    "dur": 0.75
   },
   "I landed on my feet.": {
-   "file": 201,
+   "file": 202,
    "start": 27.2,
    "dur": 1.14
   },
   "My shoulder is still sore from earlier.": {
-   "file": 201,
+   "file": 202,
    "start": 28.42,
    "dur": 1.74
   },
   "From you laughing at me.": {
-   "file": 201,
+   "file": 202,
    "start": 30.24,
    "dur": 1.58
   },
   "Jess, I have never seen anyone go over so fast.": {
-   "file": 201,
+   "file": 202,
    "start": 31.9,
    "dur": 3.04
   },
   "It really was not.": {
-   "file": 201,
+   "file": 202,
    "start": 35.02,
    "dur": 2.21
   },
   "Nobody said a word.": {
-   "file": 201,
+   "file": 202,
    "start": 37.31,
    "dur": 1.69
   },
   "Do you think it will start again, the one that seized?": {
-   "file": 201,
+   "file": 202,
    "start": 39.08,
    "dur": 2.27
   },
   "That is the same problem.": {
-   "file": 201,
+   "file": 202,
    "start": 41.43,
    "dur": 1.13
   },
   "Someone. Not looking at anyone.": {
-   "file": 201,
+   "file": 202,
    "start": 42.64,
    "dur": 2.34
   },
   "I am sorry about before, Jess. Mostly.": {
-   "file": 201,
+   "file": 202,
    "start": 45.06,
    "dur": 2.4
   },
   "You were awful. I was justified.": {
-   "file": 201,
+   "file": 202,
    "start": 47.54,
    "dur": 2.82
   },
   "You have seen it six times.": {
-   "file": 201,
+   "file": 202,
    "start": 50.44,
    "dur": 1.77
   },
   "I keep checking my pocket for the licence.": {
-   "file": 201,
+   "file": 202,
    "start": 52.29,
    "dur": 1.82
   },
   "I know. I like checking.": {
-   "file": 201,
+   "file": 202,
    "start": 54.19,
    "dur": 1.8
   },
   "Thank you. That is kind.": {
-   "file": 201,
+   "file": 202,
    "start": 56.07,
    "dur": 2.05
   },
   "I do not want to talk about the test.": {
-   "file": 201,
+   "file": 202,
    "start": 58.2,
    "dur": 1.52
   },
   "You had your mouth open.": {
-   "file": 201,
+   "file": 202,
    "start": 59.8,
    "dur": 1.16
   }

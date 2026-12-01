@@ -35,6 +35,7 @@ export const NOTICE_KINDS = {
   thunder: { seconds: 3, range: 400, heard: true }, // a clap of thunder (placed where you are, since it comes from the whole sky; strength is how near the strike was)
   spray: { seconds: 3, range: 25, heard: false }, // the sprayer's mist drifting (she turns her face away if close)
   bang: { seconds: 2.5, range: 80, heard: true }, // anything else loud and sudden (and the debug panel's test noise)
+  part: { seconds: 4, range: 6, heard: false }, // a part you have taken off held up to look at (workshop/heldPart.js, whose PART_SEEN is this range): she leans in to see it
 };
 
 /** How much each kind catches the eye (the "What catches the eye" tuning, shared by both girls), and how revs are noticed. */
@@ -60,6 +61,7 @@ export const DEFAULT_NOTICE_PARAMS = {
   thunder: 0.9,
   spray: 0.8,
   bang: 1.8,
+  part: 1.5,
   revThrottle: 0.2, // how far the throttle has to be opened for climbing revs to count as a vehicle being revved (an idle never does)
   revAbove: 0.2, // and how far up the rev range above its idle (0 idle, 1 flat out) the revs have to get
   revBaseSeconds: 1.5, // seconds the idle it's measured from takes to follow the revs with the throttle shut (a choke's fast idle)

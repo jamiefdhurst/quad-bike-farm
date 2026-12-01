@@ -46,6 +46,17 @@ export const HELD = {
   chainHook: { at: [-0.2, -0.32, -0.43], rot: [0, 0, 0], grip: [[0, -0.035, 0]], show: [[0, 0.035, 0]] },
   winchHook: { at: [-0.2, -0.29, -0.39], rot: [0, 0, 0], grip: [[0, -0.03, 0]], show: [[0, 0.03, 0]] },
   ropeHook: { at: [-0.2, -0.32, -0.43], rot: [0, 0, 0], grip: [[0, -0.035, 0]], show: [[0, 0.035, 0]] },
+  // The parts you take off at the bench and hold up to look at (#223, workshop/partModels.js). `turn` is how far each side the part turns
+  // about its own upright axis to the light (heldPart.js turnToLight), so a part that turns keeps its Euler's z at 0 (see posesOf).
+  // The plug stands up from below the view by its terminal, nose up; the feeler gauge's blade comes into the gap from your side, past the
+  // near edge of the view (`still`: the gauge doesn't turn with the plug).
+  plugPart: { at: [0.025, -0.116, -0.13], rot: [0.3, 0, 0], grip: upright(0.008, 0.004), still: [[0.059, 0.046, 0.098]], show: [[0, 0.081, 0]], turn: 0.9 },
+  // The filter on your hand under its bottom edge, tipped back so its pleated face looks up at you.
+  filterPart: { at: [0.06, -0.227, -0.26], rot: [-0.45, -0.2, 0], grip: across(0, 0, 0), show: [[0, 0.15, 0]], turn: 0.15 },
+  // The piston on its con-rod, held by the rod's lower end below the view.
+  pistonPart: { at: [0.04, -0.15, -0.24], rot: [0.25, 0, 0], grip: upright(-0.075, 0.01), show: [[0, 0.0625, 0], [0, 0.03, 0.033]], turn: 0.7 },
+  // The chain held up by both ends above the view, hanging between your hands; the snuggest loop still shows (partModels.js CHAIN_HANG).
+  chainPart: { at: [0.06, 0.3, -0.37], rot: [0, 0, 0], grip: [[-0.15, 0, 0], [0.15, 0, 0]], show: [[0, -0.12, 0.006]] },
 };
 
 /** `p` turned by an XYZ Euler `[x, y, z]` (three.js's default order: z first, then y, then x). */
@@ -76,9 +87,13 @@ export function inside([x, y, z], aspect, fov = VIEW.fov) {
   return Math.min(tv - Math.abs(y) / depth, th - Math.abs(x) / depth) / tv;
 }
 
-/** For one thing at one window shape, placed by `pose`: the grip point nearest to showing, and the part furthest in (both as `inside` measures). */
+/**
+ * For one thing at one window shape, placed by `pose`: the grip point nearest to showing, and the part furthest in (both as `inside`
+ * measures). `still` grip points belong to something held with it that doesn't turn when it turns (the plug's feeler gauge), so they stay
+ * where the entry itself puts them.
+ */
 export function framing(entry, aspect, pose = entry) {
-  const grip = Math.max(...entry.grip.map((p) => inside(toCamera(pose, p), aspect)));
+  const grip = Math.max(...entry.grip.map((p) => inside(toCamera(pose, p), aspect)), ...(entry.still ?? []).map((p) => inside(toCamera(entry, p), aspect)));
   const show = Math.max(...entry.show.map((p) => inside(toCamera(pose, p), aspect)));
   return { grip, show };
 }
@@ -96,8 +111,15 @@ export function tipped(kind, t) {
   return { at: e.at.map((v, i) => v + was[i] - now[i]), rot };
 }
 
-/** Every place a thing is held in: carried, and fully tipped if it tips. */
-export const posesOf = (entry, kind) => (entry.tip ? [entry, tipped(kind, 1)] : [entry]);
+/**
+ * Every place a thing is held in: carried, fully tipped if it tips, and turned to either end of its `turn` if it turns (with the Euler's z
+ * at 0, turning its y is turning it about its own upright axis).
+ */
+export const posesOf = (entry, kind) => [
+  entry,
+  ...(entry.tip ? [tipped(kind, 1)] : []),
+  ...(entry.turn ? [-1, 1].map((s) => ({ at: entry.at, rot: [entry.rot[0], entry.rot[1] + s * entry.turn, entry.rot[2]] })) : []),
+];
 
 /** Puts `object` (a model or mesh) where `kind` is held. Call it when the thing comes into your hands (it should be the camera's child). */
 export function holdInView(object, kind) {

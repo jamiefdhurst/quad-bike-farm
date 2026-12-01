@@ -2,6 +2,7 @@
 // so they are tested here against a stand-in host. Keep every command in `GROUPS` order: `help` prints them like that.
 import { resolve, walk, show, describe, parseValue, pathCandidates } from './shell.js';
 import { DAIRY_SOUNDS, DAIRY_SOUND_NAMES } from '../world/dairySound.js';
+import { PART_READINGS } from '../workshop/heldPart.js';
 
 /*
  * host:
@@ -442,6 +443,18 @@ export function buildCommands(host) {
         const at = String(where ?? '').toLowerCase();
         if (!['board', 'in', 'you', 'jess', 'grass'].includes(at)) throw new Error(`put the key where? key ${id} board|in|you|jess|grass`);
         return host.keyPut(id, at);
+      },
+    },
+    {
+      name: 'part',
+      group: 'World',
+      usage: 'part <plug|filter|piston|chain> [<reading>] | part down',
+      help: 'hold up a part as the bench\'s look step hands it you (#223), to see how each reading looks and the girls lean in: part plug rich, part filter caked, part piston seized, part chain drooping (its worst if no reading is given); part down puts it away',
+      examples: ['part plug rich', 'part filter caked', 'part piston light', 'part chain drooping', 'part down'],
+      complete: (ctx, tokens) => (tokens.length === 0 ? ['plug', 'filter', 'piston', 'chain', 'down'] : tokens.length === 1 ? PART_READINGS[tokens[0].toLowerCase()] ?? [] : []),
+      run: ([what, kind]) => {
+        if (!what) throw new Error('hold up which part? part plug|filter|piston|chain [reading], or part down');
+        return host.partHold(what.toLowerCase(), kind?.toLowerCase());
       },
     },
     {

@@ -315,6 +315,10 @@ export function buildGirlsTab(d) {
     toast(u ? g.keyBoard.debugPut(u.id, 'grass') : 'There is no farm vehicle with a key');
   });
   button(shop, 'Hang every key back on the key board', () => toast(g.keyBoard.debugHangAll()));
+  for (const [part, kind, what] of [['plug', 'rich', 'a sooty plug'], ['filter', 'caked', 'a caked air filter'], ['piston', 'deep', 'a scored piston'], ['chain', 'drooping', 'a stretched chain']]) {
+    button(shop, `Hold up ${what} as the bench hands it you (part ${part} <reading> in the console for the others)`, () => toast(g.bench.debugHoldPart(part, kind)));
+  }
+  button(shop, 'Put the part you are holding up away', () => toast(g.bench.debugHoldPart('down')));
   show(shop, 'the spares shelf', () => g.sparesShelf.describe());
   button(shop, 'Fill the spares shelf', () => g.sparesShelf.debugSetAll(g.sparesShelf.params.maxOnShelf));
   button(shop, 'Empty the spares shelf', () => g.sparesShelf.debugSetAll(0));

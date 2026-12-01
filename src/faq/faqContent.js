@@ -1543,8 +1543,24 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'What does the old spark plug tell me?',
-        a: `How it has been running. The plug job lets you look at it: a black, sooty plug means it has been running rich (too much choke, a clogged air filter,
-          too much oil in the mix), a pale one lean.`,
+        a: `How it has been running. The plug job hands it you to look at, held up with a feeler gauge in its gap: a pale tan nose is right, black and
+          sooty means it has been running rich (too much choke, a clogged air filter, too much oil in the mix), white and blistered lean, wet and oily a
+          tired or over-oiled two-stroke, and a rounded electrode with a wide gap an engine that has done a lot of hours.`,
+        tip: 'The old plug tells you how an engine has been running: tan is right, sooty is rich, white is lean.',
+      },
+      {
+        q: 'What do I do with a part once I have taken it off at the bench?',
+        a: `The look step of four jobs hands you the old part to hold up and turn to the light: the plug, the air filter (in a full service), the piston
+          and the chain. Look at it, then pick with <kbd>W</kbd> and <kbd>S</kbd> and press <kbd>E</kbd>: put it down on the bench and the job carries on
+          with the new part, or put it back in and the job stops there, with nothing taken from the shelf and nothing put right. A girl standing near you
+          leans in to look and says what she makes of it: Amy is usually right, Jess often isn't.`,
+      },
+      {
+        q: 'How can I tell an air filter, a piston or a chain is worn?',
+        a: `Take it off at the bench and look. An air filter goes from cream through dusty brown to caked with lumps of mud in its folds. A piston from a
+          two-stroke that has scuffed shows a few bright marks on its skirt; one that got too hot is scored dark down one side with its rings stuck; one
+          that seized has aluminium smeared down it. A chain held up by its ends hangs lower the more it has stretched, and is orange with rust when it
+          has gone bone dry.`,
       },
       {
         q: 'Does the weather change how an engine runs?',

@@ -5,8 +5,11 @@ import { canPull, engineName, fitEngine, fitIndex, pullEngine, unitFamily } from
 import { SHED_JOBS, SHED_JOB_KINDS, shedJobWhyNot, shedLook } from './shedJobs.js';
 import { registerTuning } from '../core/tuning.js';
 import { hasCarb } from '../vehicle/faults.js';
+import { CARRY_ON, CHAIN_HANG, HeldPart, PART_NAMES, PART_OF_JOB, PART_READINGS, PLUG_GAP, PUT_CHOICES, partReading, putText } from './heldPart.js';
+import { buildHeldPart, turnPart } from './partModels.js';
+import { holdInView } from '../items/heldView.js';
 import { DEFAULT_SERVICE_PARAMS, SERVICE_PARAM_RANGES, ServiceRun, servicePlan, factsOf, stateOf, dueBook, applyServiceReward } from './service.js';
-import { DEFAULT_BENCH_PARAMS, BENCH_PARAM_RANGES, JOBS, JOB_KINDS, ENGINE_JOB_KINDS, BenchJob, finishJob, jobAvailable, jobPart, tyreJobFor, inBay, benchCandidates, plugCondition, readPlug, scoringLook, chainLook, bootLook, exhaustJointLook, clutchLook, valvesLook, crashLook, plasticLook } from './benchJobs.js';
+import { DEFAULT_BENCH_PARAMS, BENCH_PARAM_RANGES, JOBS, JOB_KINDS, ENGINE_JOB_KINDS, BenchJob, finishJob, jobAvailable, jobPart, tyreJobFor, inBay, benchCandidates, bootLook, exhaustJointLook, clutchLook, valvesLook, crashLook, plasticLook } from './benchJobs.js';
 
 // The first ten jobs have a number as a shortcut (the tenth on 0); the rest are picked with W, S and E, and carry no key.
 const jobKey = (i) => (i < 10 ? String((i + 1) % 10) : '');
@@ -25,6 +28,10 @@ export class Bench {
     this.page = 0; // 0 the usual jobs, 1 the ones that need the shed kit (the arrows turn the page)
     this.row = 0; // the row W and S have picked, for E to press
     this.dt = 1 / 60;
+    this.held = null; // the old part in your hands after a look step (heldPart.js), until you put it down on the bench or back in
+    this.partModel = null; // its model: in front of the camera while held, then on the bench top until you step away or it goes back in
+    this.laid = null; // the part lying on the bench (heldPart.js CARRY_ON), so it can go when the job puts it back
+    this.hidden = []; // what else the camera carried, hidden while you hold the part up
     this.serviceParams = { ...DEFAULT_SERVICE_PARAMS };
     this.services = new Map(); // unit id -> the full service under way on it (it carries on if you step away and come back)
     registerTuning('Workshop bench', this.params, BENCH_PARAM_RANGES);
@@ -234,6 +241,8 @@ export class Bench {
 
   close() {
     if (!this.unit) return;
+    if (this.held) this.putPart('back');
+    this.clearPart();
     this.unit = null;
     this.job = null;
     this.el.style.display = 'none';
@@ -302,12 +311,10 @@ export class Bench {
 
   /** Reacts to what a tap, hold or release did. */
   handle(events, inspected) {
-    if (inspected && this.job?.kind in SHED_JOBS) {
+    if (inspected && PART_OF_JOB[this.job?.kind]) {
+      this.takePart(this.unit);
+    } else if (inspected && this.job?.kind in SHED_JOBS) {
       this.game.hud.toast(`${this.job.kind === 'pressures' ? '' : 'Looking it over: '}${shedLook(this.job.kind, this.unit.quad.faults, this.unit.quad.tyres)}`);
-    } else if (inspected && this.job?.kind === 'topEnd') {
-      this.game.hud.toast(`The piston is ${scoringLook(this.unit.engine, this.params)}`);
-    } else if (inspected && this.job?.kind === 'chain') {
-      this.game.hud.toast(`The chain is ${chainLook(this.unit.quad.faults)}`);
     } else if (inspected && this.job?.kind === 'plasticTie') {
       this.game.hud.toast(`Looking it over: ${plasticLook(this.unit.quad.faults)}`);
     } else if (inspected && this.job?.kind === 'crash') {
@@ -320,11 +327,6 @@ export class Bench {
       this.game.hud.toast(`The rag: ${exhaustJointLook(this.unit.quad.faults)}`);
     } else if (inspected && this.job?.kind === 'valves') {
       this.game.hud.toast(`The feeler gauge goes in ${valvesLook(this.unit.quad.faults)}`);
-    } else if (inspected) {
-      const reading = readPlug(this.unit.engine, this.params);
-      this.game.hud.toast(`The old plug is ${plugCondition(this.unit.engine, this.params)}`);
-      for (const c of this.game.companions) c.voice.onPlug?.(reading.kind);
-      this.game.notebook.note(this.unit, { kind: 'plug', reading: reading.kind }, { by: 'you' });
     }
     for (const e of events) {
       if (e.type === 'noPart') this.game.hud.toast(`No ${PARTS[e.part].one} left on the shelf: order one from the parts rack`);
@@ -343,7 +345,110 @@ export class Bench {
         if (job.service) this.serviceStepDone(unit, job.kind, job.botched);
       }
     }
+    if (this.laid) this.pickUpLaid();
     if (events.length) this.render();
+  }
+
+  // The part you take off ---------------------------------------------------
+
+  /**
+   * The look step of a job that hands you its old part (heldPart.js PART_OF_JOB): it is held up in front of you as its reading says, in
+   * place of a toast, and a girl near you leans in to see it and says what she makes of it. The plug's reading goes in the notebook.
+   */
+  takePart(unit) {
+    const reading = partReading(this.job.kind, { engine: unit.engine, faults: unit.quad.faults, filter: unit.quad.filter }, this.params);
+    this.holdUp(reading, unit.id);
+    if (reading.part === 'plug') this.game.notebook.note(unit, { kind: 'plug', reading: reading.kind }, { by: 'you' });
+  }
+
+  /** Holds `reading`'s part up in front of you, and the girls near you are told. */
+  holdUp(reading, key = '') {
+    this.held = new HeldPart(reading);
+    this.row = 0;
+    this.clearPart();
+    const camera = this.game.camera;
+    this.hidden = camera.children.filter((o) => o.visible);
+    for (const o of this.hidden) o.visible = false; // whatever else you carry is out of the way while you look at it
+    this.partModel = buildHeldPart(reading);
+    camera.add(this.partModel);
+    holdInView(this.partModel, `${reading.part}Part`); // what you'd hold it by just out of shot (heldView.js)
+    camera.updateMatrixWorld(true);
+    this.game.notice('part', this.partModel.getWorldPosition(new THREE.Vector3()), { key });
+    for (const c of this.game.companions) c.voice.onPart?.(reading.part, reading.kind);
+  }
+
+  /**
+   * The console's and the panel's `part` (to look at one by eye): holds up `part` with reading `kind` (its worst when not given) as the
+   * bench's look step does, with no job behind it; `part` 'down' puts it away. Returns what it did.
+   */
+  debugHoldPart(part, kind) {
+    if (this.job && !this.held) throw new Error('step away from the bench first: a job is under way');
+    if (part === 'down') {
+      if (!this.held) return 'You are not holding a part up';
+      this.putPart('back');
+      return 'Put away';
+    }
+    const kinds = PART_READINGS[part];
+    if (!kinds) throw new Error(`no part "${part}": there are ${Object.keys(PART_READINGS).join(', ')}`);
+    const k = kind ?? kinds[kinds.length - 1];
+    if (!kinds.includes(k)) throw new Error(`the ${PART_NAMES[part]} reads ${kinds.join(', ')}`);
+    if (this.held) this.putPart('back');
+    this.holdUp({ part, kind: k, gap: PLUG_GAP[k], clog: { clean: 0, dusty: 0.3, caked: 0.85 }[k], hang: CHAIN_HANG[k], dry: false });
+    if (this.unit) this.render();
+    return `Holding up the ${PART_NAMES[part]}, ${k}${this.unit ? '' : ' (part down to put it away)'}`;
+  }
+
+  /**
+   * Puts the part in your hands down: 'bench' lays it on the bench top and the job carries on with the new part; 'back' puts it back in
+   * as it was and the job stops there, with nothing used from the shelf and nothing put right.
+   */
+  putPart(choice) {
+    const held = this.held;
+    const done = held?.put(choice);
+    if (!done) return;
+    this.held = null;
+    for (const o of this.hidden) o.visible = true;
+    this.hidden = [];
+    this.game.audioHub?.useCue?.('putDown');
+    if (done.carryOn && CARRY_ON[held.part].bench) this.layOnBench(held.part);
+    else if (done.carryOn) this.clearPart(); // the chain goes straight back on the sprocket
+    else {
+      this.clearPart();
+      if (this.job) this.game.hud.toast(`The ${PART_NAMES[held.part]} went back in as it was`);
+      this.job = null;
+    }
+    if (this.unit) this.render();
+  }
+
+  /** The part's model, lying on the bench top beside the toolbox until you step away. */
+  layOnBench(part) {
+    const m = this.partModel;
+    if (!m) return;
+    const b = this.game.world.layout.bench;
+    const yaw = b.yaw ?? 0;
+    const along = b.length * 0.3;
+    m.removeFromParent();
+    turnPart(m, 0);
+    m.position.set(b.x + Math.cos(yaw) * along, this.game.world.heightAt(b.x, b.z) + b.height + 0.01, b.z - Math.sin(yaw) * along);
+    if (part === 'plug' || part === 'piston') m.rotation.set(0, yaw, Math.PI / 2); // on its side
+    else m.rotation.set(-Math.PI / 2, yaw, 0, 'YXZ'); // flat
+    m.position.y += { plug: 0.009, piston: 0.033, filter: 0.02, chain: 0.004 }[part];
+    this.game.scene.add(m);
+    this.laid = part;
+  }
+
+  /** A part lying on the bench that the job puts back (the filter at its refit step) goes from the bench once that step is done. */
+  pickUpLaid() {
+    const refit = CARRY_ON[this.laid]?.refit;
+    if (!refit || this.held) return;
+    const at = this.job?.def.steps.findIndex((s) => s.id === refit) ?? -1;
+    if (!this.job || at < 0 || this.job.done || this.job.index > at) this.clearPart();
+  }
+
+  clearPart() {
+    this.partModel?.removeFromParent();
+    this.partModel = null;
+    this.laid = null;
   }
 
   /** A job on the barn find is finished: the girls say something about the tarp coming off. */
@@ -385,6 +490,15 @@ export class Bench {
       this.close();
       return;
     }
+    if (this.held) {
+      const step = (input.wasPressed('KeyS') || input.wasPressed('ArrowDown') ? 1 : 0) - (input.wasPressed('KeyW') || input.wasPressed('ArrowUp') ? 1 : 0);
+      if (step) {
+        this.row = (this.row + step + PUT_CHOICES.length) % PUT_CHOICES.length;
+        this.render();
+      }
+      if (input.wasPressed('KeyE')) this.putPart(PUT_CHOICES[this.row]);
+      return;
+    }
     const job = this.job;
     if (!job) {
       if (input.wasPressed('ArrowRight')) return this.turnPage(1);
@@ -414,6 +528,10 @@ export class Bench {
 
   update(dt) {
     this.dt = dt;
+    if (this.held) {
+      this.held.update(dt);
+      if (this.partModel) turnPart(this.partModel, this.held.turn);
+    }
     const unit = this.unit;
     if (!unit) return;
     if (unit.engine.isRunning || unit.quad.speed > 1 || this.game.player.isRiding) {
@@ -469,6 +587,7 @@ export class Bench {
     const unit = this.unit;
     if (!unit) return;
     this.titleEl.textContent = `Workbench   ·   ${unit.name}`;
+    this.el.classList.toggle('holding', !!this.held); // the card moves aside so the part you hold up is in view
     const job = this.job;
     if (!job) {
       this.holdEl.style.display = 'none';
@@ -491,6 +610,12 @@ export class Bench {
       }).join('') + this.serviceRow(unit, this.row === this.kindsFor(unit).length) + `<div class="bn-row${rows[this.row]?.turn ? ' picked' : ''}"><span class="key"></span>Jobs that need the shed kit<div class="bn-sub">Compressor, parts washer and the pit, and swapping engines</div></div>`
         + (other ? `<div class="bn-row${rows[this.row]?.other ? ' picked' : ''}"><span class="key"></span>Work on the ${other.label} instead<div class="bn-sub">It is also at the bench</div></div>` : '');
       this.keysEl.textContent = 'W S pick a job   ·   E start it   ·   1 to 0 for the first ten   ·   → the shed kit   ·   B step away';
+      return;
+    }
+    if (this.held) {
+      this.holdEl.style.display = 'none';
+      this.bodyEl.innerHTML = PUT_CHOICES.map((c, i) => `<div class="bn-row${this.row === i ? ' picked' : ''}"><span class="key"></span>${putText(c, this.held.part)}</div>`).join('');
+      this.keysEl.textContent = 'W S pick   ·   E do it   ·   B step away';
       return;
     }
     const run = job.service ? this.services.get(unit.id) : null;

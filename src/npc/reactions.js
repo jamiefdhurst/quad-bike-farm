@@ -18,6 +18,7 @@ export const REACTIONS = {
   pose: { seconds: 3.4, rise: 0.3, fall: 0.6, needs: 'hands' }, // a hand on her hip, head tilted, for the camera
   face: { seconds: 3.4, rise: 0.25, fall: 0.5, needs: 'hands' }, // both hands up by her cheeks, head wobbling, pulling a face for the camera
   palm: { seconds: 3, rise: 0.2, fall: 0.6, needs: 'hands' }, // a flat hand up in front of her face: put that away
+  leanIn: { seconds: 3.2, rise: 0.5, fall: 0.8, needs: 'feet' }, // bent forward at the waist and the neck, to see something close up
 };
 
 /**
@@ -42,13 +43,14 @@ export const NOTICE_REACTIONS = {
   jump: { reaction: 'cheer', within: 45, chance: 'reactCheerChance', notOwn: true },
   traffic: { reaction: 'wave', within: 45, chance: 'reactWaveChance' },
   kids: { reaction: 'wave', within: 45, chance: 'reactWaveChance' },
+  part: { reaction: 'leanIn', within: 4 }, // a part you hold up at the bench (workshop/heldPart.js)
 };
 
 /** The reactions that are a start at something sudden (the ones the dark makes more likely). */
 export const startles = (reaction) => reaction === 'flinch' || reaction === 'stepBack' || reaction === 'gasp';
 
 /** Stronger things take over from weaker ones already under way. */
-const RANK = { wave: 1, pose: 1, face: 1, palm: 1, cheer: 1, turnAway: 1, coverEars: 2, gasp: 2, flinch: 3, stepBack: 4 };
+const RANK = { leanIn: 1, wave: 1, pose: 1, face: 1, palm: 1, cheer: 1, turnAway: 1, coverEars: 2, gasp: 2, flinch: 3, stepBack: 4 };
 
 /**
  * The reaction a notice gets from her, or null. `ctx`: distance (metres from her), own (it's the vehicle she's on), can(type) (whether
