@@ -24,6 +24,7 @@ A row is for a name with a choice in it. A thing with one obvious name does not 
 | Call them | The choice on your own wheel (`Enter` looking at nobody) that whistles for the girls: those in reach come, those further off in earshot say where they are | summon |
 | a lift | What a girl asks for, or takes a quad to get, when where she wants to be is more than about 150 m of walking away: a ride on the back of your quad, or her own quad | carpool |
 | the Moor | The open common beyond Back Lane's west side, up to the ridge wall: heather, bracken, flushes, outcrops, peat banks, the spring and the trig pillar (the new farm) | the fell, the hill moor |
+| bottle shelf | The sturdy timber shelf against the barn's bench wall by the doors, with a marked place for each of the four bottles and the three jerry cans | bottle rack, can rack, oil shelf |
 | key board | The ply board inside the barn doors with a cup hook and a name in marker for each farm vehicle's key, and the spares on a hook of their own at the end | key rack, key cabinet |
 | ridge wall | The drystone wall along the top of the Moor, the end of the map, with the ladder stile in it | moor wall, top wall |
 | ladder stile | The timber stile over the ridge wall: climbing it turns you round | moor stile |

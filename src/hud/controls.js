@@ -164,6 +164,7 @@ export const CONTROLS = [
       `Tractor's tow chain: <kbd>E</kbd> looking at its drawbar to take it, <kbd>G</kbd> to put it back, <kbd>E</kbd> on a quad to hook it, then back the tractor up and drive off`,
       `Tow rope on the Farm 300's and Bruin's racks: <kbd>E</kbd> looking at one to take it, <kbd>G</kbd> to put it back, <kbd>E</kbd> on a dead quad to hook it, ride off gently; ask a girl on the wheel to steer it`,
       `The workbench and Amy's logbook in the barn: <kbd>E</kbd>. On the bench menu a number or <kbd>W</kbd> <kbd>S</kbd> and <kbd>E</kbd> starts a job (the full service is the row after the jobs), <kbd>&rarr;</kbd> turns to the jobs for the shed kit and, with a second vehicle at the bench, the last row works on that one instead. Holding up a part you have taken off, <kbd>W</kbd> <kbd>S</kbd> and <kbd>E</kbd> put it down on the bench (the job carries on) or back in (it stops there)`,
+      `Bottles (oil, coolant, anti-gel, plug-saver): <kbd>E</kbd> pick up, <kbd>G</kbd> put down, hold <kbd>E</kbd> at what it is for. The bottle shelf in the barn: <kbd>E</kbd> with a bottle or a jerry can to put it in its place`,
       `The shed catalogue on the workbench: <kbd>E</kbd> to read it, a number to ask for a compressor, parts washer or pit and the same number again to buy`,
       `The bell by the barn doors: <kbd>E</kbd> to ring it and call the girls back`,
       `The calendar on the barn's back wall: <kbd>E</kbd> in the evening, with the girls back, to call it a day and go on to the next`,
