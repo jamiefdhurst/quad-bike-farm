@@ -11390,7 +11390,7 @@ export class Game {
       this.hud.toast(this.audioHub.params.muted ? 'Sound off' : 'Sound on', 1.2);
     }
 
-    // 7: raise the camera, 8: photo mode (photos/photoHost.js), unless you are in a menu or with a girl in the barn.
+    // 7: raise the camera, 8: photo mode (photos/photoHost.js), and 6 to wave, unless you are in a menu or with a girl in the barn.
     const noPhoto =
       this.menu.isOpen || this.workshop.isOpen || this.bench.isOpen || this.notebook.isOpen || this.sparesShelf.isOpen || this.keyBoard.isOpen || this.jobBoardView.isOpen ||
       this.classifiedsView.isOpen || this.moneyTin.isOpen || this.storiesView.isOpen || this.shedView.isOpen || this.photos.view.isOpen || this.tryst;
@@ -11398,13 +11398,7 @@ export class Game {
     if (input.wasPressed('Digit8') && !noPhoto) this.photos.enterMode();
 
     // 6: wave. Close girls wave back, a free girl further off comes over, a driving one pulls up (npc/playerWave.js).
-    if (
-      input.wasPressed('Digit6') &&
-      !(this.menu.isOpen || this.workshop.isOpen || this.bench.isOpen || this.notebook.isOpen || this.sparesShelf.isOpen || this.keyBoard.isOpen || this.jobBoardView.isOpen || this.classifiedsView.isOpen || this.moneyTin.isOpen || this.storiesView.isOpen || this.shedView.isOpen || this.photos.view.isOpen) &&
-      !this.tryst
-    ) {
-      this.waveAtGirls();
-    }
+    if (input.wasPressed('Digit6') && !noPhoto) this.waveAtGirls();
 
     for (const unit of this.units) {
       unit.quad.setRemote(null);
@@ -11443,12 +11437,9 @@ export class Game {
     } else if (this.notebook.isOpen) {
       this.interaction.clear();
       this.notebook.handleInput(input);
-    } else if (this.sparesShelf.isOpen) {
+    } else if (this.sparesShelf.isOpen || this.keyBoard.isOpen) {
       this.interaction.clear();
-      this.sparesShelf.handleInput(input);
-    } else if (this.keyBoard.isOpen) {
-      this.interaction.clear();
-      this.keyBoard.handleInput(input);
+      (this.keyBoard.isOpen ? this.keyBoard : this.sparesShelf).handleInput(input); // the parts rack's close-up, or the key board's
     } else if (this.jobBoardView.isOpen) {
       this.interaction.clear();
       this.jobBoardView.handleInput(input);
