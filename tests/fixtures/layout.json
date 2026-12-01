@@ -4796,6 +4796,7 @@
   "length": 56,
   "runOff": 8,
   "width": 10,
+  "coneOut": 3.7,
   "onDrive": true
  },
  "lineUp": {

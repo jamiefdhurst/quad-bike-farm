@@ -136,9 +136,9 @@ export const DRIVE_PLAN = {
   potholes: [[798, 343.6, 0.55], [736, 346.4, 0.4], [716, 343.2, 0.6], [851, 347.2, 0.35]], // (the one at 716 was at 668, on the drag run, #616)
   washes: [[703.5, 341.6], [703.5, 348.4], [790, 341.8]], // the two by the field gateways at 700 are carried a little east of the run's end, #616
   // The drag races (#616, npc/drag.js): the 56 m run from the start line at `fromX` east along the middle of the tarmac, then the run-off, `width` m across
-  // (the cones stand at the verges, `width / 2 + 0.4` out). The yard's gateway is at x 618 and the field gateways at 700, so the girls' staging point
+  // (the cones stand just off the tarmac's edges, `coneOut` from the middle). The yard's gateway is at x 618 and the field gateways at 700, so the girls' staging point
   // 11 m behind the line (621) is on the drive and the run-off ends (696) short of the gateways' aprons (697.5).
-  dragStrip: { fromX: 632, length: 56, runOff: 8, width: 10 },
+  dragStrip: { fromX: 632, length: 56, runOff: 8, width: 10, coneOut: 3.7 }, // coneOut: 0.7 m past the tarmac's edge (Jamie, #1200: 5.4 m read as far away)
   patches: 70,
 };
 
@@ -881,7 +881,7 @@ export function driveLayout(D = DRIVE_PLAN, L = LANE_PLAN) {
     patches: D.patches,
   };
   const [dragX] = fromPlan([D.dragStrip.fromX, D.z]);
-  const dragStrip = { x: dragX, z, yaw: Math.PI / 2, length: D.dragStrip.length, runOff: D.dragStrip.runOff, width: D.dragStrip.width, onDrive: true };
+  const dragStrip = { x: dragX, z, yaw: Math.PI / 2, length: D.dragStrip.length, runOff: D.dragStrip.runOff, width: D.dragStrip.width, coneOut: D.dragStrip.coneOut, onDrive: true };
   const [laneX, laneMin] = fromPlan([L.x, L.minZ]);
   const [, laneMax] = fromPlan([L.x, L.maxZ]);
   const [, rideMin] = fromPlan([L.x, L.ridden[0]]);
