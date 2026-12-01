@@ -908,6 +908,16 @@ export function girlActions(g) {
     },
   });
   actions.push({
+    verb: 'pocket-key',
+    girls: ['jess'],
+    label: '% pockets a key (the one for the vehicle you are on, or the first on the board)',
+    run: (id) => {
+      const u = g.keyBoard.debugUnit();
+      if (!u) return toast('There is no farm vehicle with a key');
+      toast(g.keyBoard.debugPut(u.id, id));
+    },
+  });
+  actions.push({
     verb: 'fetch-lost',
     label: '% goes for the thing you left lying',
     run: (id) => {

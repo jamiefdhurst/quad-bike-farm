@@ -26,6 +26,7 @@ import { JESS_STREAM_LINES } from './streamLines.js';
 import { JESS_POND_ICE_LINES } from './pondIceLines.js';
 import { JESS_WHICH_LINES } from './whichLines.js';
 import { JESS_MOVER_WATCH_LINES } from './moverWatchLines.js';
+import { JESS_KEY_LINES } from './keyLines.js';
 import { JESS_RIVER_LINES } from './riverLines.js';
 import { JESS_QUARRY_LINES } from './quarryLines.js';
 import { JESS_WATER_LINES } from './waterLines.js';
@@ -636,4 +637,6 @@ export const JESS_LINES = {
   ...JESS_WHICH_LINES,
   // Watching the vehicle mover (moverWatchLines.js), after that.
   ...JESS_MOVER_WATCH_LINES,
+  // Where a missing key is, and who had it last (keyLines.js), after that.
+  ...JESS_KEY_LINES,
 };
