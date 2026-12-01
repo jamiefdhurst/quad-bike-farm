@@ -8,7 +8,9 @@ import { HELD, VIEW, framing, posesOf, toCamera, turn, tipped, holdInView } from
 const CARRIED = ['jerryCan', 'hoseGun', 'toolbox', 'oilBottle', 'coolantBottle', 'antiGelBottle', 'batterySmall', 'batteryBig', 'boosterPack', 'jumpLeads',
   'feedBucket', 'round', 'log', 'brushwood', 'winchHook', 'chainHook', 'ropeHook',
   // #223: the parts you take off at the bench and hold up to look at, turned to the light either way (posesOf).
-  'plugPart', 'filterPart', 'pistonPart', 'chainPart'];
+  'plugPart', 'filterPart', 'pistonPart', 'chainPart',
+  // #224: the dipstick and the rag you wipe it on, and the stick you dip the tank with.
+  'dipstick', 'dipRag', 'tankStick'];
 
 describe('what you hold, framed with your hand out of shot', () => {
   it('has a place for everything you carry in front of you, and nothing else', () => {

@@ -57,6 +57,14 @@ export const HELD = {
   pistonPart: { at: [0.04, -0.15, -0.24], rot: [0.25, 0, 0], grip: upright(-0.075, 0.01), show: [[0, 0.0625, 0], [0, 0.03, 0.033]], turn: 0.7 },
   // The chain held up by both ends above the view, hanging between your hands; the snuggest loop still shows (partModels.js CHAIN_HANG).
   chainPart: { at: [0.06, 0.3, -0.37], rot: [0, 0, 0], grip: [[-0.15, 0, 0], [0.15, 0, 0]], show: [[0, -0.12, 0.006]] },
+  // Checking the oil and dipping the tank by eye (#224, items/dipView.js). The dipstick's blade runs from its tip up to the handle at 0.3 m;
+  // held up close by the handle, low and to the right out of shot, it slants up across the view with its tip and both marks in the middle. Its
+  // flat face is turned to you, so the film shows against the marks.
+  dipstick: { at: [-0.04, 0.01, -0.2], rot: [-0.384, -0.293, -2.319], grip: [[0, 0.3, 0], [-0.015, 0.32, 0], [0, 0.34, 0], [0.015, 0.32, 0]], show: [[0, 0, 0], [0, 0.07, 0]] },
+  // The rag, bunched in your other hand at the bottom left of the view while you wipe the stick.
+  dipRag: { at: [-0.12, -0.215, -0.3], rot: [0.3, 0.4, 0], grip: [[0, -0.04, 0]], show: [[0, 0.04, 0]] },
+  // The stick you dip the tank with, held by its top end out of shot, the wet end up in the view: wet up to the tank's full depth shows.
+  tankStick: { at: [-0.06, 0.06, -0.38], rot: [-0.459, -0.122, -2.727], grip: [[0, 0.34, 0], [0, 0.38, 0], [0, 0.42, 0]], show: [[0, 0, 0], [0, 0.2, 0]] },
 };
 
 /** `p` turned by an XYZ Euler `[x, y, z]` (three.js's default order: z first, then y, then x). */
