@@ -105,6 +105,8 @@ export const DEFAULT_COMPANION_PARAMS = {
   tidyLoadWeight: 0, // how keen she is to load a Tor's or Crag's back with what is lying about, or unload it (tidyLoad.js)
   generatorWeight: 0, // how keen she is to go and pull the generator's cord when the barn is dark or the charger is waiting on it (generatorStart.js)
   trailerGuideWeight: 0, // how keen she is to walk round behind the trailer and guide you back when you reverse it
+  moverWatchWeight: 1, // how keen she is to come over and watch the vehicle mover load or unload (npc/moverWatch.js)
+  moverDoubt: 0.3, // the chance she's doubtful of a vehicle you bought as it comes off the mover's trailer, rather than pleased
   hayLoadWeight: 0, // how keen she is to carry a bale from the field up onto the trailer while the hay is being loaded (hayLoading.js)
   hayMissChance: 0, // the chance a bale she throws falls short and lands on the ground by the trailer
   hayCooldown: 3, // seconds she rests after throwing one before she takes the next
@@ -544,6 +546,8 @@ export const COMPANION_PARAM_RANGES = {
   tidyLoadWeight: [0, 3, 0.05],
   generatorWeight: [0, 3, 0.05],
   trailerGuideWeight: [0, 3, 0.05],
+  moverWatchWeight: [0, 3, 0.05],
+  moverDoubt: [0, 1, 0.05],
   hayLoadWeight: [0, 3, 0.05],
   hayMissChance: [0, 1, 0.01],
   hayCooldown: [0, 20, 0.5],

@@ -418,6 +418,7 @@ export function buildGameTree(g, host) {
     arrival: text(() => g.describeArrival(), 'this morning: who came in your car, who is still sat in hers and when she gets out'),
     workLight: text(() => g.workLight.describe()),
     trailerGuide: text(() => g.trailerGuide.describe()),
+    moverWatch: text(() => g.mindsHost.moverWatch.watch.describe(), 'a girl watching the vehicle mover load or unload'),
   }), 'both girls');
   const farm = group(() => ({
     muck: num(() => g.muck.load, (v) => g.farmJobs.debugSetMuck(v), 0, 1, '', 'muck in the tipping trailer'),

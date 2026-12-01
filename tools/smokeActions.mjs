@@ -229,8 +229,21 @@ export async function deliverEach({ wait }) {
       const said = host.bring();
       if (!host.visit) throw new Error(`the mover did not set off: ${said}`);
       const ctx = { blockers: [] };
-      for (let i = 0; i < 20000 && host.visit; i++) host.update(0.05, ctx);
+      // A free girl comes over to watch it come off (#1349), and is let go when it is down.
+      const watch = g.mindsHost.moverWatch;
+      const watcher = g.companions.find((c) => c.availability().free);
+      let watched = false;
+      for (let i = 0; i < 20000 && host.visit; i++) {
+        host.update(0.05, ctx);
+        if (!watched && watcher && watch.work()) {
+          watch.offers();
+          watched = watch.force(watcher.character.id) === 'she is coming over to watch';
+        }
+        watch.update();
+      }
       if (host.visit) throw new Error(`still out after 1000 s of her visit (${host.state})`);
+      if (watcher && !watched) throw new Error(`${watcher.name} could not come to watch it`);
+      if (watch.watch.active || watcher?.holds.has('moverWatch')) throw new Error('a girl is still held watching the mover after she has gone');
       const unit = g.units.find((u) => u.id === id);
       if (!unit) throw new Error('it never joined the units');
       if (unit.delivering || unit.quad.pinned) throw new Error('it was never let go');

@@ -216,6 +216,7 @@ export function buildGirlsTab(d) {
   button(day, 'Give the briefing of the day now', () => g.startBriefing());
   show(day, 'lights to work by', () => g.workLight.describe());
   show(day, 'guiding a trailer back', () => g.trailerGuide.describe());
+  show(day, 'watching the mover', () => g.mindsHost.moverWatch.watch.describe());
   button(day, 'A girl leaves her tea on a rack', () => {
     g.tea.forced = true;
     toast('A free girl will put her tea on a rack');

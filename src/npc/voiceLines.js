@@ -106,6 +106,7 @@ import { AMY_UTV_LINES } from './utvLines.js';
 import { AMY_OLD_BIKE_LINES } from './oldBikeLines.js';
 import { AMY_TRAILER_LINES } from './trailerLines.js';
 import { AMY_TRAILER_GUIDE_LINES } from './trailerGuideLines.js';
+import { AMY_MOVER_WATCH_LINES } from './moverWatchLines.js';
 import { AMY_FARM_JOB_LINES } from './farmJobLines.js';
 import { AMY_MOW_LINES } from './mowLines.js';
 import { AMY_TIDY_LOAD_LINES } from './tidyLoadLines.js';
@@ -1724,4 +1725,6 @@ export const VOICE_LINES = {
   ...AMY_POND_ICE_LINES,
   // Which of two the same she means (whichLines.js), last so the banks before it stay as they are.
   ...AMY_WHICH_LINES,
+  // Watching the vehicle mover (moverWatchLines.js), after that.
+  ...AMY_MOVER_WATCH_LINES,
 };

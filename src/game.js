@@ -11656,6 +11656,7 @@ export class Game {
     this.guard.run('updateBanter', () => this.updateBanter(dt, ridden));
     fb.lap('farm features', performance.now());
     this.guard.run('updateMinds', () => this.mindsHost.updateMinds(dt, ridden));
+    this.guard.run('updateMoverWatch', () => this.mindsHost.moverWatch.update());
     this.guard.run('updateMuddiness', () => this.updateMuddiness(dt));
     this.guard.run('updateSoaking', () => this.updateSoaking(dt));
     this.guard.run('updateMoneyTin', () => this.moneyTin.update(dt));
