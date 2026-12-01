@@ -185,8 +185,8 @@ export class Player {
 
     const t = this.body.translation();
     const next = { x: t.x + move.x, y: t.y + move.y, z: t.z + move.z };
-    // Never fall through the terrain if something goes wrong.
-    const ground = this.world.heightAt(next.x, next.z);
+    // Never fall through the terrain if something goes wrong (down in the barn's pit, its floor is the ground).
+    const ground = this.world.standAt?.(next.x, next.z) ?? this.world.heightAt(next.x, next.z);
     if (next.y - FEET_TO_CENTRE < ground - 0.5) next.y = ground + FEET_TO_CENTRE;
     this.body.setNextKinematicTranslation(next);
 

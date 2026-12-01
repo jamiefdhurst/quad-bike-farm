@@ -1308,7 +1308,7 @@ export class Companion {
     const speed = p.walkSpeed * this.paceBoost * this.paceMul * this.carryPace * jog * turnFactor * Math.min(1, dist / 0.6 + 0.3);
     pos.x += Math.sin(this.heading) * speed * dt;
     pos.z += Math.cos(this.heading) * speed * dt;
-    pos.y = this.world.heightAt(pos.x, pos.z);
+    pos.y = this.world.standAt?.(pos.x, pos.z) ?? this.world.heightAt(pos.x, pos.z); // down the barn pit's steps when she goes in (she walks round it otherwise)
     this.root.rotation.y = this.heading;
     this.rig.setTimeScale(Math.min(speed / p.walkAnimSpeed, this.jogging ? (this.homeParams ?? DEFAULT_HOME_PARAMS).jogAnimMax : Infinity));
 
