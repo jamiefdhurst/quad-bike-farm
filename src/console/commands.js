@@ -428,6 +428,20 @@ export function buildCommands(host) {
       },
     },
     {
+      name: 'mover',
+      aliases: ['delivery'],
+      group: 'World',
+      usage: 'mover [bring]',
+      help: 'the vehicle mover who brings what you buy (#1347): what is on its way and when, or mover bring to set her off up the lane with it now',
+      examples: ['mover', 'mover bring'],
+      complete: (ctx, tokens) => (tokens.length === 0 ? ['bring'] : []),
+      run: ([verb]) => {
+        if (!verb) return host.moverNow();
+        if (verb.toLowerCase() !== 'bring') throw new Error(`the mover has no "${verb}". There is bring`);
+        return host.moverBring();
+      },
+    },
+    {
       name: 'weather',
       group: 'World',
       usage: 'weather [kind]',

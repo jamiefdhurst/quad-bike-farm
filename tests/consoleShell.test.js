@@ -58,6 +58,8 @@ function makeWorld() {
     startDistant: (k) => (state.distant = k),
     dairyNow: () => 'afternoon milking, milking (20 min); going: pulse, vacuum',
     startDairy: (n) => (state.dairy = n) !== 'tractor',
+    moverNow: () => (state.moverOut ? 'coming: the red Bruin' : 'due at 14.25: the red Bruin'),
+    moverBring: () => ((state.moverOut = true), 'the mover is coming up the lane with the red Bruin'),
     ploughNow: () => `the yard is ${state.yard ?? 0}% cleared of snow`,
     ploughYard: () => (state.yard = 90),
     ploughFill: () => (state.yard = 0),
@@ -512,5 +514,16 @@ describe('scenes', () => {
         expect(real.some((c) => c.name === head || c.aliases?.includes(head)) || head.includes('.'), `${sc.id}: ${line}`).toBe(true);
       }
     }
+  });
+});
+
+describe('the vehicle mover (#1347)', () => {
+  it('says what is on its way, sets her off now, and refuses anything else', () => {
+    const { shell, state } = makeWorld();
+    expect(text(shell.run('mover'))).toBe('due at 14.25: the red Bruin');
+    expect(text(shell.run('mover bring'))).toBe('the mover is coming up the lane with the red Bruin');
+    expect(state.moverOut).toBe(true);
+    expect(text(shell.run('delivery'))).toBe('coming: the red Bruin');
+    expect(text(shell.run('mover unload'))).toContain('the mover has no "unload"');
   });
 });
