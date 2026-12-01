@@ -35,3 +35,7 @@ Closed as dropped when the oldest 30 issues were gone through. Raise them again 
 ## Farm plan (2026-11-08)
 
 - No pheasant shoot or any shooting: too big, and Jamie isn't keen on shooting animals.
+
+## Your own hands (#201, 2026-12-01)
+
+- Drawing your hands or gloves in first person, on the bars, the wheel or round what you carry: Jamie wants them never seen. The gloves and sleeves the quads drew on the bars looked wrong, and a hand is the hardest thing to make look right up close. Instead you see the working end of what you hold, with the grip just out of shot (`src/items/heldView.js`). Raise it again only if a hand could be made to look as good as the rest from your eye.
