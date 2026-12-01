@@ -24,7 +24,7 @@ function farm({ big = false } = {}) {
   const unitPrompt = { unit, target: model, prompt: () => 'Get on' };
   const wheelPrompt = { target: wheel, prompt: () => 'Fit the chains' };
   const otherPrompt = { unit: other, target: other.quad.model, prompt: () => 'Get on' };
-  const girl = { quad: unit.quad, onHayRide: false, fsm: { is: () => false } };
+  const girl = { quad: unit.quad, quads: [other.quad, unit.quad], onHayRide: false, fsm: { is: () => false } };
   const bigs = new BigFleet();
   const g = {
     units: [other, unit],
@@ -59,6 +59,7 @@ describe('a sold vehicle taken away (#1348)', () => {
       expect(g.podRack.at.analogue).toBe('toolbox');
       expect(g.lastUnit).toBe(other);
       expect(girl.quad).toBe(other.quad);
+      expect(girl.quads).toEqual([other.quad]); // not hers to choose any more
       expect(hitch.hitched).toBe(false);
       expect(unit.quad.engine.on).toBe(false);
       expect(unit.collecting).toBe(true);
@@ -94,7 +95,21 @@ describe('a sold vehicle taken away (#1348)', () => {
     g.winch = { unit, state: 'carried', target: null };
     expect(holdOn(g, unit)).toBe('loaded'); // its own cable in your hand
     g.winch = null;
+    g.towRope = { state: 'hooked', target: unit.quad, puller: {} };
+    expect(holdOn(g, unit)).toBe('loaded'); // on a tow rope
+    g.towRope = { state: 'hooked', target: {}, puller: unit.quad };
+    expect(holdOn(g, unit)).toBe('loaded'); // towing another on one
+    g.towRope = null;
+    unit.quad.towed = true;
+    expect(holdOn(g, unit)).toBe('loaded'); // on a tractor's chain
+    unit.quad.towed = false;
+    girl.fsm.is = (...s) => s.includes('cranking');
+    expect(holdOn(g, unit)).toBe('driving'); // a girl starting it
+    girl.fsm.is = () => false;
     const t = farm({ big: true });
+    t.g.bigs.list[0].chain.state = 'hooked';
+    expect(holdOn(t.g, t.unit)).toBe('loaded'); // the tractor's own chain on something
+    t.g.bigs.list[0].chain.state = 'stowed';
     const mount = {};
     t.g.bigs.list[0].mount = mount;
     t.girl.quad = null;

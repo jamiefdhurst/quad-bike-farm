@@ -2332,7 +2332,7 @@ export class Game {
       if (q.speed > 0.5) return { prompt: { info: `The ${name} is moving` } };
       return { prompt: `Unhitch the ${name}`, run: () => (t.unhitch(), this.hud.toast(`${name[0].toUpperCase()}${name.slice(1)} unhitched${this.bigs.isTractor(q) ? ', bale spike fitted again' : ''}`, 2)) };
     }
-    const q = this.units.map((u) => u.quad).find((c) => (t === this.trailer ? this.bigs.isTractor(c) : canTow(c)) && !c.rider && !c.driver && t.canHitch(c));
+    const q = this.units.map((u) => u.quad).find((c) => (t === this.trailer ? this.bigs.isTractor(c) : canTow(c)) && !c.rider && !c.driver && !c.pinned && t.canHitch(c)); // not one on the mover's trailer
     if (!q) return null;
     const why = this.hitchBlock(q);
     if (why) return { prompt: { info: why } };
@@ -2513,7 +2513,7 @@ export class Game {
       else if (t.load?.strapped && input.wasPressed('KeyX')) this.hud.toast('Undo the strap first (E on the quad)', 2);
       else if (!t.load && !out) {
         const fits = this.units
-          .filter((u) => t.inReach(u.quad))
+          .filter((u) => t.inReach(u.quad) && !u.quad.pinned) // not one on the mover's trailer
           .sort((a, b) => a.quad.position.distanceTo(foot) - b.quad.position.distanceTo(foot));
         const pick = fits.find((u) => !eligible(u));
         if (pick) {

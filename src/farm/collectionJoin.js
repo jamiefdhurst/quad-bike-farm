@@ -9,15 +9,15 @@ import { collectHold } from './collection.js';
 export function holdOn(game, unit) {
   const q = unit.quad;
   const girls = game.companions ?? [];
-  const her = girls.find((c) => c.quad === q && c.fsm?.is?.('mounting', 'seated', 'dismounting', 'driving', 'shuffling'));
+  const her = girls.find((c) => c.quad === q && c.fsm?.is?.('mounting', 'seated', 'dismounting', 'driving', 'shuffling', 'starting', 'cranking', 'pushing'));
   const big = game.bigs?.of?.(unit);
   const inIt = big?.mount ? girls.find((c) => c.onHayRide && c.trailer === big.mount) : null;
   return collectHold({
     youOn: game.player?.isRiding && game.player.vehicle?.unit === unit,
-    girlDriving: !!her?.fsm.is('driving'),
+    girlDriving: !!her?.fsm.is('driving', 'starting', 'cranking', 'pushing'),
     girlOn: !!(her || inIt),
     speed: q.speed ?? 0,
-    loadedOn: !!q.loadedOn || winchOn(game.winch, unit) || !!game.leads?.ends?.includes(q),
+    loadedOn: !!q.loadedOn || winchOn(game.winch, unit) || !!game.leads?.ends?.includes(q) || roped(game, unit),
   });
 }
 
@@ -25,6 +25,15 @@ export function holdOn(game, unit) {
 function winchOn(winch, unit) {
   if (!winch || winch.state === 'stowed') return false;
   return winch.unit === unit || winch.target === unit.quad;
+}
+
+/** A tow rope or a tractor's chain on it, or its own rope or chain on another: towing or being towed (as game.js loadBlock reads it), or the physics would pull at a body that has gone. */
+function roped(game, unit) {
+  const q = unit.quad;
+  const rope = game.towRope;
+  if (q.towed || (rope && rope.state === 'hooked' && (rope.target === q || rope.puller === q))) return true;
+  if (game.bigs?.chainOn?.(q)) return true;
+  return game.bigs?.of?.(unit)?.chain?.state === 'hooked';
 }
 
 /** Asks a girl sat on it to get off (she stands beside it, as when she gets bored of a seat); one driving it, or riding in its back, is waited for. */
@@ -42,6 +51,7 @@ export function stillHeld(game, unit) {
   if (game.interaction?.items?.some((i) => i.unit === unit || within(i.target, unit.quad.model))) return 'interaction';
   if (game.podRack?.quadIds?.includes(unit.id)) return 'podRack';
   if (game.companions?.some((c) => c.quad === unit.quad)) return 'a girl\'s quad';
+  if (game.companions?.some((c) => c.quads?.includes(unit.quad))) return 'a girl\'s quads to choose from';
   if (game.lastUnit === unit) return 'lastUnit';
   if (game.homeUnit === unit) return 'homeUnit';
   if (game.trailerOf?.(unit.quad)) return 'a trailer on its hook';
@@ -87,7 +97,10 @@ export function releaseCollected(game, unit) {
   }
   game.stockedIds = (game.stockedIds ?? []).filter((id) => id !== unit.id);
   const other = game.girlUnits[0] ?? game.units.find((u) => u !== unit && !u.collecting && !u.delivering) ?? null;
-  for (const c of game.companions ?? []) if (c.quad === q && other) c.quad = other.quad; // her quad to go back to is another now
+  for (const c of game.companions ?? []) {
+    if (c.quad === q && other) c.quad = other.quad; // her quad to go back to is another now
+    if (c.quads) c.quads = c.quads.filter((x) => x !== q); // and it is not hers to choose (game.js gives each girl her own copy of the list)
+  }
   if (game.lastUnit === unit) game.lastUnit = other;
   if (game.homeUnit === unit) game.homeUnit = other;
   return { spilled };
