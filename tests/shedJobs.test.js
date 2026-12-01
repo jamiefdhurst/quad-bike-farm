@@ -188,7 +188,7 @@ describe('the shed jobs that fit a part (#327)', () => {
     const ctx = (hasPart) => ({ have: () => true, atPit: true, hasSump: true, hasChain: true, hasPart });
     for (const [kind, part] of Object.entries(FITS)) {
       expect(shedJobWhyNot(kind, ctx(() => true)), kind).toBeNull();
-      expect(shedJobWhyNot(kind, ctx((id) => id !== part)), kind).toMatch(/on the rack/);
+      expect(shedJobWhyNot(kind, ctx((id) => id !== part)), kind).toMatch(/no .* on the shelf/);
       const spares = new Spares({ ...DEFAULT_SPARES_PARAMS });
       spares.counts[part] = 0;
       const job = doRight(new BenchJob(kind, P, spares));

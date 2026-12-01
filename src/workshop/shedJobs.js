@@ -165,7 +165,7 @@ export function shedJobWhyNot(kind, { have, atPit = false, hasCarb = true, hasTa
   if (kind === 'chainWash' && !hasChain) return 'it has no chain';
   if (kind === 'gasket' && !hasSump) return 'it has no sump gasket to weep';
   const part = shedJobPart(kind);
-  if (part && !hasPart(part)) return `no ${PARTS[part].one} on the rack`;
+  if (part && !hasPart(part)) return `no ${PARTS[part].one} on the shelf`;
   return null;
 }
 
