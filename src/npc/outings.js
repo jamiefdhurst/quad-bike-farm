@@ -70,7 +70,9 @@ export function pathLength(from, path) {
 export function outingSpots(layout, hillWait, stripPoint) {
   const spots = [];
   const add = (name, x, z) => spots.push({ name, x, z });
-  const s = stripPoint(layout.dragStrip, -16, 0); // the races run along the drive (#616)
+  // The races run along the drive (#616): she parks on the verge beside the start line to watch, clear of both lanes and the cones, as a girl
+  // parked on the tarmac behind the line sat where the one racing you drives to her lane (#1200).
+  const s = stripPoint(layout.dragStrip, -6, layout.dragStrip.width / 2 + 1.5);
   add('the drive', s.x, s.z);
   if (layout.muckHeap) add('the muck heap', layout.muckHeap.x - 7, layout.muckHeap.z);
   if (layout.jumpRamp) add('the jump', layout.jumpRamp.x + 9, layout.jumpRamp.z + 9);
