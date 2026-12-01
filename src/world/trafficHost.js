@@ -15,6 +15,7 @@ import { GateMinder, DEFAULT_GATE_MIND_PARAMS, GATE_MIND_RANGES } from './gateMi
 import { TrafficAudio } from '../audio/trafficAudio.js';
 import { RollingRoadHost } from './rollingRoadHost.js';
 import { DeliveryHost } from './deliveryHost.js';
+import { CollectionHost } from './collectionHost.js';
 import { LANE_TARMAC_LIFT } from './props.js';
 
 const STOCK_EVERY = 2000; // ms between things built ahead while you play, each 10 to 30 ms: sparse enough not to be felt, and most are done behind the start card
@@ -55,6 +56,7 @@ export class TrafficHost {
     this.turnRound = new TurnRoundHost(game); // the fade and the put-back at the A-road's junctions and the lane's southern line (#687)
     this.road = new RollingRoadHost(game, this); // the tuner's rolling road, which comes on certain days (rollingRoadHost.js)
     this.mover = new DeliveryHost(game, this); // the vehicle mover, bringing what you bought (deliveryHost.js, #1347)
+    this.collector = new CollectionHost(game, this, { params: this.mover.params }); // ...and taking away what you sold (collectionHost.js, #1348)
   }
 
   /** Builds one more of the lane's vehicles ahead of its turn (trafficView.js): every frame behind a card, one each STOCK_EVERY ms in play. */
@@ -172,11 +174,12 @@ export class TrafficHost {
     for (const e of this.traffic.update(dt, ctx)) this.onEvent(e);
     this.road.update(dt, ctx);
     this.mover.update(dt, ctx);
+    this.collector.update(dt, ctx);
     this.turnRound.update(dt);
     const w = g.weather;
     const watchers = this.watchers();
     for (const e of this.kids.update(dt, { darkness: dark, fine: !((w?.rain ?? 0) > 0.05 || (w?.frost ?? 0) > 0.2), watchers, blockers: [] })) this.onKidsEvent(e);
-    this.view.update(dt, this.traffic, dark, this.kids, [this.road.visit, this.mover.visit]);
+    this.view.update(dt, this.traffic, dark, this.kids, [this.road.visit, this.mover.visit ?? this.collector.visit]);
     for (let i = this.later.length - 1; i >= 0; i--) {
       this.later[i].left -= dt;
       if (this.later[i].left <= 0) this.later.splice(i, 1)[0].run();
@@ -193,7 +196,7 @@ export class TrafficHost {
     if (visit) add('visit', visit.kind, visit.drive, g.world.groundHeightAt(visit.drive.x, visit.drive.z) + 0.6);
     const rig = this.road.visit;
     if (rig && rig.drive.speed > 0.2) add('rig', 'tuner', rig.drive, g.world.groundHeightAt(rig.drive.x, rig.drive.z) + 0.6); // its drone while it moves
-    const mover = this.mover.visit;
+    const mover = this.mover.visit ?? this.collector.visit;
     if (mover && mover.drive.speed > 0.2) add('mover', 'mover', mover.drive, g.world.groundHeightAt(mover.drive.x, mover.drive.z) + 0.6);
     const cam = g.camera.position;
     this.audio.update(items, { x: cam.x, y: cam.y, z: cam.z, vx: 0, vz: 0 });

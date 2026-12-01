@@ -4492,7 +4492,7 @@ export class Game {
     const regulars = QUAD_SPECS.map((s) => s.id);
     const ctx = { onFarm: this.stockedIds, regulars, dealt: this.fleetIds }; // the loan quad dealt is on loan (#1438)
     return this.units
-      .filter((u) => u.model in FOR_SALE && !u.barnFind && !u.delivering && !(u.spec.car && u.spec.owner)) // a girl's own car is hers, not ours; one still on the mover's trailer isn't here yet
+      .filter((u) => u.model in FOR_SALE && !u.barnFind && !u.delivering && !u.collecting && !(u.spec.car && u.spec.owner)) // a girl's own car is hers, not ours; one still on the mover's trailer isn't here yet
       .map((unit) => {
         const faults = Object.values(unit.quad.faults?.started ?? {}).filter(Boolean).length;
         let offer = sellOffer(unit.model, { wear: unit.engine.wear ?? 0, bodyWear: bodyWearOf(unit), faults }, this.marketParams);
@@ -4501,15 +4501,15 @@ export class Game {
       });
   }
 
-  /** Sells a vehicle from the board (classifiedsView.js): the money now, the vehicle collected in the morning. Saved at once. */
+  /** Sells a vehicle from the board (classifiedsView.js): the money now, the vehicle collected later today or in the morning (#1348). Saved at once. */
   sellUnit(item) {
     if (this.farm.seeded) return this.hud.toast('A seeded game is not kept, so nobody would collect it', 3);
-    const done = this.market.sell(item.unit.id, item.offer, { onFarm: this.stockedIds, regulars: QUAD_SPECS.map((s) => s.id), dealt: this.fleetIds }, this.farm.day);
+    const done = this.market.sell(item.unit.id, item.offer, { onFarm: this.stockedIds, regulars: QUAD_SPECS.map((s) => s.id), dealt: this.fleetIds }, this.farm.day, this.trafficHost.collector.dealDue()); // the mover comes for it later today, or it goes in the morning (#1348)
     if (!done) return this.hud.toast(item.why ?? 'Nobody wants that', 2.5);
     this.notebook.note(item.unit, { kind: 'deal', deal: 'sold', price: done.price }, { by: 'you', saw: true });
     this.saveFarm?.();
     this.refreshMarketViews();
-    this.hud.toast(`Sold: the ${item.unit.label} for £${done.price}. It is collected in the morning`, 3.5);
+    this.hud.toast(`Sold: the ${item.unit.label} for £${done.price}. ${this.trafficHost.collector.promise(done.due)}`, 3.5);
     this.coinAudio.chink(0.9);
     this.saySomethingAboutMoney('moneySold', { chance: this.marketTalkParams.sellChance });
   }

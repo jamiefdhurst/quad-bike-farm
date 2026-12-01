@@ -213,7 +213,8 @@ export class TrafficView {
     if (!r || !body) return;
     const d = visit.driver;
     const { rig } = r;
-    rig.root.visible = true;
+    rig.root.visible = d.mode !== 'hidden'; // in the cab of a vehicle she is collecting (world/collectionHost.js, #1348)
+    if (d.mode === 'hidden') return;
     if (d.mode === 'seat') {
       if (r.mode !== 'seat') {
         body.seat.add(rig.root);
