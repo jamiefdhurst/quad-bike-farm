@@ -98,6 +98,11 @@ const JOB_TEXT = {
   battery: 'battery on the charger',
   chargeOn: 'battery lifted out and put on the charger',
   chargeOff: 'battery charged and put back',
+  pressures: 'tyre pressures set at the compressor',
+  degum: 'gummed carb stripped and dipped',
+  tap: 'fuel tap and filter flushed',
+  chainWash: 'chain washed and oiled',
+  brakeWash: 'caked brakes washed',
 };
 
 /** "Kestrel Farm 300" is just "Farm 300" in a notebook; "Mini moto" and "Tractor" stay as they are. */

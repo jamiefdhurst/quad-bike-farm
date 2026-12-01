@@ -12,12 +12,13 @@ import { DEFAULT_CALL_PARAMS, CALL_PARAM_RANGES, callThem, callSummary } from '.
 import { nearestNamedSpot } from './spotNames.js';
 import { underCover } from './soaking.js';
 import { MoverWatchHost } from './moverWatchHost.js';
+import { GirlShedHost } from './girlShedHost.js';
 import { DEFAULT_FAR_WALK_PARAMS, FAR_WALK_PARAM_RANGES, splitFar, liftOffer, howShePlans, liftDrop, onTheWay, wayLength } from './farWalk.js';
 
 /** Where each kind of offer takes her, by the name of the place (`farPlaces`); a kind not listed has no place to walk to, or one near her by its own range. */
 export const FAR_PLACE_OF_KIND = {
   hut: 'hut', flask: 'flask', fire: 'fire',
-  tea: 'barn', lunch: 'barn', biscuit: 'barn', jumper: 'barn', coat: 'barn', helmet: 'barn', benchWork: 'barn', generatorStart: 'barn', goIn: 'barn',
+  tea: 'barn', lunch: 'barn', biscuit: 'barn', jumper: 'barn', coat: 'barn', helmet: 'barn', benchWork: 'barn', shedCompressor: 'barn', shedWasher: 'barn', generatorStart: 'barn', goIn: 'barn',
 };
 
 export class MindsHost {
@@ -29,6 +30,7 @@ export class MindsHost {
     this.callParams = { ...DEFAULT_CALL_PARAMS }; // calling them from your wheel (npc/callThem.js)
     registerTuning('Calling them', this.callParams, CALL_PARAM_RANGES);
     this.moverWatch = new MoverWatchHost(game); // coming over to watch the vehicle mover (npc/moverWatchHost.js, #1349)
+    this.girlShed = new GirlShedHost(game); // a girl at the compressor or the parts washer (npc/girlShedHost.js, #328)
   }
 
   /**
@@ -39,6 +41,7 @@ export class MindsHost {
   updateMinds(dt, ridden) {
     const g = this.g;
     this.ridden = ridden; // for what she does once a lift has got her there (liftArrived)
+    g.guard.run('updateGirlShed', () => this.girlShed.update(dt)); // a girl at the compressor or the parts washer: her steps, and the job done on the vehicle (npc/girlShedHost.js)
     g.guard.run('updateMoverWatch', () => this.moverWatch.update()); // a girl watching the vehicle mover: her line once she's there, and let go when it's done (npc/moverWatchHost.js)
     for (const c of g.companions) {
       c.farFrom = this.farParams.liftFrom; // how far she walks on her own choice or follows you on foot (npc/farWalk.js)
@@ -275,6 +278,7 @@ export class MindsHost {
       ...mine(g.girlBench.offers(g.girlBenchContext()), (o) => g.handleGirlBench(g.girlBench.take(o))),
       ...mine(g.trailerGuide.offers(g.trailerGuideContext(ridden)), (o) => g.handleTrailerGuide(g.trailerGuide.take(o))),
       ...mine(this.moverWatch.offers(), (o) => this.moverWatch.take(o)),
+      ...mine(this.girlShed.offers(), (o) => this.girlShed.take(o)),
       ...mine(g.workLight.offers(g.workLightContext(c)), (o) => {
         c.voice.say('workLightOffer', { urgent: true, force: true });
         g.handleWorkLight(g.workLight.take(o));
