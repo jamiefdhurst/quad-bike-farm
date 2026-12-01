@@ -27,6 +27,8 @@ export const SCENES = [
   { id: 'zoom', label: 'Put you on the back of the Farm 300 in the yard in daylight, a girl coming to drive you about, to hold V (LT on a pad) and look closer at the lane, the field or her (at the controls, V or the D-pad\'s up does the same, and looking down at the dash leans you in to it)', lines: ['weather.kind fair', 'weather.time 11', 'tp me farm300'], setup: 'zoomBack' },
   { id: 'heldThings', label: 'Put you at the workbench in the barn in daylight, to pick up the toolbox and the jump leads and see only their far ends, the handles just out of sight, as your hands are never drawn (the jerry cans, the bottles, the hose gun and the rest are framed the same way)', lines: ['weather.kind fair', 'weather.time 12', 'tp me to bench'] },
   { id: 'bearingHum', label: 'Put you in the yard in daylight on the Farm 300 with a worn wheel bearing: ride it and listen to the hum rise with speed and sit on the wheel it is in', lines: ['weather fair', 'weather.time 11', 'vehicle.farm300.faults.bearing 0.8', 'tp me to yard'] },
+  { id: 'keyBoard', label: 'Put you inside the barn doors at midday with the Farm 300 key in Jess\'s pocket, to look at the key board (E) with its hook empty, take the spare, and ask Jess for the key on her wheel', lines: ['weather.time 12', 'tp me to barndoor', 'key farm300 jess'] },
+  { id: 'keyInGrass', label: 'Put you in the hay meadow at midday with the Farm 300 key left in the long grass 2 m ahead of you, to see it sunk in the grass, gone a few steps back, and picked up with E', lines: ['weather.time 12', 'tp me to hay', 'key farm300 grass'] },
   {
     id: 'frost',
     label: 'Set up a frosty dawn, every vehicle stone cold',
