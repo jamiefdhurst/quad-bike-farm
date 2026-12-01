@@ -1,5 +1,8 @@
 // The bench jobs that need the barn's shed kit (farm/shed.js): three for the compressor, four for the parts washer and four for the pit. They are
 // listed on the bench's second page (R). Each puts right a fault nothing else can (vehicle/shedFaults.js). Same step format as benchJobs.js; pure.
+// The three that fit something new (the valve core, the sump gasket, the wheel bearing) take it off the parts rack on the step marked `part`.
+
+import { PARTS } from './spares.js';
 
 export const SHED_JOBS = {
   // The compressor ---------------------------------------------------------
@@ -30,7 +33,7 @@ export const SHED_JOBS = {
     steps: [
       { id: 'spit', text: 'Wet each valve and see which one blows bubbles', kind: 'press', inspect: true },
       { id: 'down', text: 'Let the tyre right down', kind: 'hold', need: 0.9 },
-      { id: 'core', text: 'Wind the old core out with the tool and a new one in', kind: 'press' },
+      { id: 'core', text: 'Wind the old core out with the tool and a new one from the rack in', kind: 'press', part: 'core' },
       { id: 'fill', text: 'Fill it from the compressor: stop at the right pressure', kind: 'hold', need: 1, limit: 2.1 },
     ],
   },
@@ -97,7 +100,7 @@ export const SHED_JOBS = {
       { id: 'under', text: 'Get down in the pit and look at the sump for weeping oil', kind: 'press', inspect: true },
       { id: 'drain', text: 'Drain the oil into a tray', kind: 'hold', need: 1.2 },
       { id: 'bolts', text: 'Undo the sump bolts and drop the pan', kind: 'hold', need: 1 },
-      { id: 'gasket', text: 'Clean both faces and lay the new gasket', kind: 'press' },
+      { id: 'gasket', text: 'Clean both faces and lay a new gasket from the rack', kind: 'press', part: 'gasket' },
       { id: 'tight', text: 'Do the bolts up evenly: snug, not tight, or you squash the gasket', kind: 'hold', need: 0.7, limit: 1.5 },
       { id: 'fill', text: 'Put the oil back in', kind: 'press' },
     ],
@@ -118,7 +121,8 @@ export const SHED_JOBS = {
     steps: [
       { id: 'under', text: 'Spin each wheel from the pit and listen for the grumble', kind: 'press', inspect: true },
       { id: 'hub', text: 'Take the wheel and the hub off', kind: 'hold', need: 1 },
-      { id: 'press', text: 'Press the old bearing out and the new one in: square, not forced', kind: 'hold', need: 1.1, limit: 2.3 },
+      { id: 'new', text: 'Take a new bearing off the rack and drift the old one out', kind: 'press', part: 'bearing' },
+      { id: 'press', text: 'Press the new bearing in: square, not forced', kind: 'hold', need: 1.1, limit: 2.3 },
       { id: 'pack', text: 'Pack it with grease and refit the hub', kind: 'press' },
       { id: 'nut', text: 'Do the axle nut up: snug, not tight, or it runs hot', kind: 'hold', need: 0.6, limit: 1.3 },
     ],
@@ -142,11 +146,16 @@ export const SHED_JOB_FAULT = {
   bearing: 'bearing',
 };
 
+/** The part a shed job fits from the parts rack (spares.js), or null for one that fits nothing. */
+export function shedJobPart(kind) {
+  return SHED_JOBS[kind]?.steps.find((s) => s.part)?.part ?? null;
+}
+
 /**
  * Whether the vehicle can have this job, and if not why not. `have(piece)` says whether the piece is standing in the barn, `atPit` whether the vehicle is
- * in the bay the pit is under, `hasCarb`, `hasTap`, `hasChain` and `hasSump` what it is built with.
+ * in the bay the pit is under, `hasCarb`, `hasTap`, `hasChain` and `hasSump` what it is built with, `hasPart(id)` whether the rack has the part it fits.
  */
-export function shedJobWhyNot(kind, { have, atPit = false, hasCarb = true, hasTap = true, hasChain = false, hasSump = false }) {
+export function shedJobWhyNot(kind, { have, atPit = false, hasCarb = true, hasTap = true, hasChain = false, hasSump = false, hasPart = () => true }) {
   const def = SHED_JOBS[kind];
   if (!def) return 'No such job';
   if (!have(def.piece)) return def.piece === 'compressor' ? 'needs the compressor' : def.piece === 'washer' ? 'needs the parts washer' : 'needs the pit';
@@ -155,6 +164,8 @@ export function shedJobWhyNot(kind, { have, atPit = false, hasCarb = true, hasTa
   if (kind === 'tap' && !hasTap) return 'it has no fuel tap';
   if (kind === 'chainWash' && !hasChain) return 'it has no chain';
   if (kind === 'gasket' && !hasSump) return 'it has no sump gasket to weep';
+  const part = shedJobPart(kind);
+  if (part && !hasPart(part)) return `no ${PARTS[part].one} on the rack`;
   return null;
 }
 

@@ -1,17 +1,26 @@
-// The spares shelf in the barn: plugs, inner tubes, drive belts, jets and pistons and rings are counted, a job that fits one uses it up, and
+// The spares shelf in the barn: plugs, inner tubes, drive belts, jets, pistons and rings, and the shed jobs' gaskets, bearings and valve cores are counted, a job that fits one uses it up, and
 // when the shelf is bare you order more, which the post van brings (the parcel is left at the barn door, as any other). Pure, tested.
 
 import { TYRE_SIZES, TYRE_SIZE_IDS, tyrePart } from '../vehicle/tyres.js';
 
-/** The five parts. `one` and `many` are how the shelf and the toasts say them. */
+/** The parts rack's eight parts. `one` and `many` are how the shelf and the toasts say them. The last three are for the shed kit's jobs (shedJobs.js). */
 export const PARTS = {
   plug: { one: 'spark plug', many: 'spark plugs' },
   tube: { one: 'inner tube', many: 'inner tubes' },
   belt: { one: 'drive belt', many: 'drive belts' },
   jet: { one: 'main jet', many: 'main jets' },
   piston: { one: 'piston and rings', many: 'pistons and rings' },
+  gasket: { one: 'sump gasket', many: 'sump gaskets' },
+  bearing: { one: 'wheel bearing', many: 'wheel bearings' },
+  core: { one: 'valve core', many: 'valve cores' },
 };
 export const PART_IDS = Object.keys(PARTS); // the parts rack's: the number keys order these
+
+/** The rack's number keys: Digit1 to Digit9 (or the keypad's) pick the first nine of `ids`. The id a key orders, or null. */
+export function rackPartFor(code, ids) {
+  const m = /^(?:Digit|Numpad)([1-9])$/.exec(code);
+  return m ? ids[Number(m[1]) - 1] ?? null : null;
+}
 
 /** Tyre plugs live in the toolbox's plug kit, not on the rack: counted and kept like a part, topped up each morning (`startStrip`). */
 PARTS.strip = { one: 'tyre plug', many: 'tyre plugs' };
@@ -32,6 +41,9 @@ export const DEFAULT_SPARES_PARAMS = {
   startBelt: 2, // drive belts
   startJet: 2, // main jets (a size other than the stock one takes one; going back to stock gives it back)
   startPiston: 1, // pistons and rings
+  startGasket: 1, // sump gaskets (the pit's gasket job fits one)
+  startBearing: 1, // wheel bearings (the pit's bearing job)
+  startCore: 2, // valve cores (the compressor's valve core job)
   startStrip: 4, // tyre plugs in the toolbox's plug kit, which the kit is topped back up to every morning
   startTyreKid: 2, // tyres, singly: enough for an axle of the small quads
   startTyreQuad: 4,
@@ -46,6 +58,9 @@ export const DEFAULT_SPARES_PARAMS = {
   packBelt: 2,
   packJet: 2,
   packPiston: 1,
+  packGasket: 2,
+  packBearing: 2,
+  packCore: 4,
   packTyreKid: 2, // tyres come two at a time, an axle's worth
   packTyreQuad: 2,
   packTyreSport: 2,
@@ -65,6 +80,9 @@ export const SPARES_PARAM_RANGES = {
   startBelt: [0, 10, 1],
   startJet: [0, 10, 1],
   startPiston: [0, 10, 1],
+  startGasket: [0, 10, 1],
+  startBearing: [0, 10, 1],
+  startCore: [0, 10, 1],
   startStrip: [0, 10, 1],
   ...Object.fromEntries(TYRE_IDS.map((id) => [`start${id[0].toUpperCase()}${id.slice(1)}`, [0, 12, 1]])),
   ...Object.fromEntries(TYRE_IDS.map((id) => [`pack${id[0].toUpperCase()}${id.slice(1)}`, [1, 8, 1]])),
@@ -73,6 +91,9 @@ export const SPARES_PARAM_RANGES = {
   packBelt: [1, 10, 1],
   packJet: [1, 10, 1],
   packPiston: [1, 10, 1],
+  packGasket: [1, 10, 1],
+  packBearing: [1, 10, 1],
+  packCore: [1, 10, 1],
   maxOnShelf: [1, 20, 1],
   orderDelay: [0, 900, 5],
   orderJitter: [0, 120, 5],
