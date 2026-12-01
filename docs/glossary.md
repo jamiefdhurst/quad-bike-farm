@@ -69,6 +69,8 @@ A row is for a name with a choice in it. A thing with one obvious name does not 
 | money tin | The tin on the corner shelf in the barn that holds the farm's money | biscuit tin |
 | snack tin | The round cream-and-blue tin of biscuits on its own shelf in the barn that the girls help themselves from | biscuit tin (the money tin's old nickname), cookie jar |
 | lunch bag | The canvas tote a girl fetches from her car at lunchtime | picnic basket, lunch box |
+| inspection pit | The trench in the big bay's floor, bought from the shed catalogue, that you and the girls step down into by its steps and work on a vehicle from; "the pit" in the barn | grease pit, service pit, mechanic's pit |
+| pit cover | The inspection pit's roll-up chequer-plate cover, wound over or back at its drum | pit lid, pit shutter |
 | workbench | The bench along the barn's north wall where jobs are done and the bay is | work bench |
 | toolbox | The red box you carry and open at a quad | tool box |
 | rack | The rack over a quad's back wheels, where the girls leave their tea and where you can strap a jerry can or the toolbox | luggage rack |

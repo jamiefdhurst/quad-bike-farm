@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { boardFont } from '../world/boardFont.js';
+import { PIT_DEPTH, PIT_STEPS, PIT_KERB, PIT_TREAD, coverLength } from './pitShape.js';
 
 // The shed kit for the barn (farm/shed.js), built from plain boxes and cylinders (no rounded boxes: a notch where two meet is the lesson of the
 // vehicles). Each is a group with its feet at y 0 and its front towards +z, placed by the layout. The names and the maker are made up.
@@ -138,10 +139,8 @@ export function buildWasher() {
   return { group: g, size: { x: W + 0.06, y: 1.2, z: D + 0.1 } };
 }
 
-/** How deep the inspection pit goes below the barn's floor, in metres: a man stands up in it with his head just clear of the floor. */
-export const PIT_DEPTH = 1.4;
-const PIT_STEPS = 4; // concrete steps down at the +x end, each a fifth of the way
-const PIT_KERB = 0.09; // the angle iron round the opening, standing 3.5 cm proud of the floor
+/** How deep the inspection pit goes below the barn's floor, in metres (pitShape.js): a man stands up in it with his head just clear of the floor. */
+export { PIT_DEPTH };
 
 /** Limewashed block walls: courses and mortar, a grimy foot, damp streaks and the odd oil smear. `w` by `h` metres is what the picture covers. */
 function pitWallTexture() {
@@ -234,6 +233,87 @@ function chequerTexture() {
 }
 
 /** A texture shared by the faces of one surface, repeated `u` by `v` times over it. */
+/** A small canvas texture: `paint(ctx, w, h, rand)` draws it, with a fixed stream so it is the same every load. */
+function painted(w, h, paint) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d');
+  let seed = 7;
+  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  paint(ctx, w, h, rand);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+/** Galvanised steel: a grey with its spangle in pale and dark flakes, and the odd scratch and rust spot. */
+const galvTexture = () => painted(128, 128, (ctx, w, h, rand) => {
+  ctx.fillStyle = '#9aa1a5';
+  ctx.fillRect(0, 0, w, h);
+  for (let i = 0; i < 90; i++) {
+    ctx.fillStyle = rand() < 0.5 ? 'rgba(200,206,210,0.35)' : 'rgba(110,116,120,0.3)';
+    ctx.fillRect(rand() * w, rand() * h, 6 + rand() * 14, 6 + rand() * 12);
+  }
+  ctx.fillStyle = 'rgba(60,50,40,0.25)';
+  for (let i = 0; i < 12; i++) ctx.fillRect(rand() * w, rand() * h, 1 + rand() * 30, 1);
+  ctx.fillStyle = 'rgba(140,80,40,0.45)';
+  for (let i = 0; i < 4; i++) ctx.fillRect(rand() * w, rand() * h, 2 + rand() * 3, 2 + rand() * 3);
+});
+
+/** Old engine oil standing in a tray: near black in the middle, brown and thinner at the edges, with streaks of sheen. */
+const oilTexture = () => painted(128, 128, (ctx, w, h, rand) => {
+  const g = ctx.createRadialGradient(w / 2, h / 2, 6, w / 2, h / 2, w * 0.7);
+  g.addColorStop(0, '#0f0b06');
+  g.addColorStop(0.55, '#1c140a');
+  g.addColorStop(1, '#4a3616');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, w, h);
+  for (let i = 0; i < 14; i++) {
+    ctx.fillStyle = `rgba(150,130,90,${0.08 + rand() * 0.12})`;
+    ctx.fillRect(rand() * w, rand() * h, 10 + rand() * 40, 1 + rand() * 2);
+  }
+});
+
+/** A workshop rag: red cotton with its weave, frayed lighter edges and black oil smears. */
+const ragTexture = () => painted(128, 128, (ctx, w, h, rand) => {
+  ctx.fillStyle = '#8a3b32';
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = 'rgba(0,0,0,0.12)';
+  for (let i = 0; i < w; i += 3) ctx.fillRect(i, 0, 1, h);
+  for (let j = 0; j < h; j += 3) ctx.fillRect(0, j, w, 1);
+  ctx.fillStyle = 'rgba(220,170,150,0.35)';
+  ctx.fillRect(0, 0, w, 4);
+  ctx.fillRect(0, h - 4, w, 4);
+  for (let i = 0; i < 6; i++) {
+    const x = 15 + rand() * (w - 30);
+    const y = 15 + rand() * (h - 30);
+    const r = 8 + rand() * 18;
+    const g = ctx.createRadialGradient(x, y, 1, x, y, r); // a smear fading out into the cloth
+    g.addColorStop(0, `rgba(20,15,10,${0.5 + rand() * 0.3})`);
+    g.addColorStop(1, 'rgba(20,15,10,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+});
+
+/** An old oil filter's can: blue paint with its white printed band and lettering, oil run down it and the paint rubbed through. */
+const filterTexture = () => painted(128, 64, (ctx, w, h, rand) => {
+  ctx.fillStyle = '#1f3f7a';
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = '#e8e4d8';
+  ctx.fillRect(0, 22, w, 18);
+  ctx.fillStyle = '#1f3f7a';
+  for (let i = 4; i < w; i += 9) ctx.fillRect(i, 27, 5, 8); // the printing, too small to read
+  for (let i = 0; i < 6; i++) {
+    ctx.fillStyle = `rgba(30,20,10,${0.3 + rand() * 0.4})`;
+    ctx.fillRect(rand() * w, 0, 2 + rand() * 4, 10 + rand() * 50);
+  }
+  ctx.fillStyle = 'rgba(160,160,160,0.5)';
+  for (let i = 0; i < 8; i++) ctx.fillRect(rand() * w, rand() * h, 2 + rand() * 6, 1 + rand() * 2);
+});
+
 const tiled = (map, u, v) => {
   const t = map.clone();
   t.needsUpdate = true;
@@ -243,10 +323,11 @@ const tiled = (map, u, v) => {
 
 /**
  * The inspection pit: a real trench `PIT_DEPTH` deep below the barn's floor, lined with limewashed block and a concrete floor with a drain, four
- * concrete steps down at the +x end with a grab rail, a caged lamp in each end wall and a steel kerb round the opening with yellow and black edging.
- * A chequer-plate roll-up cover lies over the -x end (rolled back over the rest, on its drum), so that is the part you can't see into. The group
- * stands at the floor's top (y 0 is the floor), and `halfX` by `halfZ` is the opening. The barn's slab has the same hole in it (barnBuild.js) and the
- * ground under it is cut away (terrain.js); you and the girls still stand at floor level, so the cover is not a floor you could fall through.
+ * concrete steps down at the +x end with a grab rail, two caged lamps on the -z wall and a lead lamp hung on a hook in a recess in it, a drip tray,
+ * a rag, a spanner and an old oil filter left on the floor, a steel kerb round the opening with yellow and black edging, and a low wheel guide
+ * along each side to line a vehicle up on. The group stands at the floor's top (y 0 is the floor), and `halfX` by `halfZ` is the opening. The
+ * barn's slab has the same hole in it (barnBuild.js) and the ground under it is cut away (terrain.js); the colliders that make it a hole are
+ * pitBody.js's. The chequer-plate roll-up cover is `buildPitCover`, its own object, as it winds over and back.
  */
 export function buildPit({ halfX = 1.9, halfZ = 0.45 } = {}) {
   const g = new THREE.Group();
@@ -258,27 +339,107 @@ export function buildPit({ halfX = 1.9, halfZ = 0.45 } = {}) {
   const top = -0.03; // the lining stops at the underside of the slab (3 cm thick), so the two meet without overlapping
   const h = D + top; // the lining's height, from the floor of the pit up to the slab
   const wallMap = pitWallTexture();
-  const side = new THREE.MeshStandardMaterial({ map: tiled(wallMap, (halfX * 2 + 0.4) / 2, 1), roughness: 0.92 });
+  const wallLen = halfX * 2 + T * 2;
+  const piece = (w, hh, x, y, z) => box(w, hh, T, new THREE.MeshStandardMaterial({ map: tiled(wallMap, w / 2, hh / h), roughness: 0.92 }), x, y, z);
   const end = new THREE.MeshStandardMaterial({ map: tiled(wallMap, halfZ, 1), roughness: 0.92 });
   const floorMat = new THREE.MeshStandardMaterial({ map: pitFloorTexture(), roughness: 0.85 });
   const stepMat = new THREE.MeshStandardMaterial({ map: tiled(wallMap, 0.5, 0.25), roughness: 0.9, color: 0xb8b4a8 });
   const cy = -D + h / 2;
-  // The long walls and the end walls, their inner faces on the edge of the opening.
-  for (const s of [-1, 1]) {
-    g.add(box(halfX * 2 + T * 2, h, T, side, 0, cy, s * (halfZ + T / 2)));
-    g.add(box(T, h, halfZ * 2, end, s * (halfX + T / 2), cy, 0));
+  // The +z wall whole; the -z wall in four pieces round the lead lamp's recess (`rec`: its middle along the pit, its sill and head).
+  g.add(piece(wallLen, h, 0, cy, halfZ + T / 2));
+  const rec = { x: -0.75, half: 0.2, sill: -0.95, head: -0.42, deep: 0.13 };
+  const zW = -halfZ - T / 2;
+  const left = rec.x - rec.half + halfX + T;
+  const right = halfX + T - (rec.x + rec.half);
+  g.add(piece(left, h, -halfX - T + left / 2, cy, zW));
+  g.add(piece(right, h, halfX + T - right / 2, cy, zW));
+  g.add(piece(rec.half * 2, rec.sill + D, rec.x, -D + (rec.sill + D) / 2, zW));
+  g.add(piece(rec.half * 2, top - rec.head, rec.x, rec.head + (top - rec.head) / 2, zW));
+  // The recess itself: a back, two cheeks, a sill and a head of the same block, darker for the shade in it.
+  const recMat = new THREE.MeshStandardMaterial({ map: tiled(wallMap, 0.2, 0.4), roughness: 0.95, color: 0x8d8a82 });
+  const rz = -halfZ - rec.deep;
+  g.add(box(rec.half * 2 + 0.02, rec.head - rec.sill + 0.02, 0.04, recMat, rec.x, (rec.sill + rec.head) / 2, rz - 0.02));
+  for (const sx of [-1, 1]) g.add(box(0.03, rec.head - rec.sill, rec.deep - 0.005, recMat, rec.x + sx * (rec.half - 0.015), (rec.sill + rec.head) / 2, -halfZ - rec.deep / 2 - 0.0025));
+  g.add(box(rec.half * 2 - 0.06, 0.03, rec.deep - 0.005, recMat, rec.x, rec.sill + 0.015, -halfZ - rec.deep / 2 - 0.0025));
+  g.add(box(rec.half * 2 - 0.06, 0.03, rec.deep - 0.005, recMat, rec.x, rec.head - 0.015, -halfZ - rec.deep / 2 - 0.0025));
+  // The lead lamp on its hook in the recess: a bent steel hook from the back, the lamp's rubber handle hanging from it, its wire cage and bulb, and
+  // the lead looping down out of the recess to the floor.
+  const rubber = mat(0x1d1d1d, 0.85);
+  const hookY = rec.head - 0.07;
+  g.add(cyl(0.006, 0.006, 0.07, steel, rec.x, hookY, rz + 0.035, 'z', 8));
+  g.add(cyl(0.006, 0.006, 0.03, steel, rec.x, hookY + 0.015, rz + 0.07, 'y', 8));
+  g.add(cyl(0.022, 0.018, 0.14, rubber, rec.x, hookY - 0.085, rz + 0.06, 'y', 12)); // the handle, hung by its ring
+  g.add(cyl(0.012, 0.012, 0.02, steel, rec.x, hookY - 0.005, rz + 0.06, 'y', 8)); // the ring
+  const glow = new THREE.MeshStandardMaterial({ color: 0xf4ecc8, emissive: 0xffe9a8, emissiveIntensity: 0.7, roughness: 0.4 });
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 8), glow);
+  bulb.position.set(rec.x, hookY - 0.19, rz + 0.06);
+  bulb.name = 'lens';
+  g.add(bulb);
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2;
+    g.add(box(0.006, 0.1, 0.006, steel, rec.x + Math.cos(a) * 0.04, hookY - 0.2, rz + 0.06 + Math.sin(a) * 0.04)); // the cage's bars
   }
+  g.add(cyl(0.045, 0.045, 0.01, steel, rec.x, hookY - 0.15, rz + 0.06, 'y', 12)); // the cage's rim
+  const lead = new THREE.Mesh(
+    new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+      new THREE.Vector3(rec.x, hookY - 0.012, rz + 0.06), new THREE.Vector3(rec.x + 0.03, hookY - 0.03, rz + 0.025), // out of the top of the handle, by its ring
+      new THREE.Vector3(rec.x + 0.07, hookY - 0.2, rz + 0.02), new THREE.Vector3(rec.x + 0.06, rec.sill + 0.04, -halfZ - 0.04), // down behind the lamp onto the sill
+      new THREE.Vector3(rec.x + 0.05, rec.sill + 0.035, -halfZ + 0.03), // over its lip
+      new THREE.Vector3(rec.x + 0.08, rec.sill - 0.3, -halfZ + 0.035), new THREE.Vector3(rec.x + 0.15, -D + 0.15, -halfZ + 0.05), // down the face of the wall
+      new THREE.Vector3(rec.x + 0.2, -D + 0.05, -halfZ + 0.08), // easing onto the floor, high enough that the curve can't dip through it
+      new THREE.Vector3(rec.x + 0.32, -D + 0.012, -halfZ + 0.12), new THREE.Vector3(rec.x + 0.7, -D + 0.012, -halfZ + 0.1), // and along the floor
+    ]), 24, 0.007, 6),
+    mat(0xa8441c, 0.7),
+  );
+  g.add(lead);
+  const plugAt = new THREE.Vector3(rec.x + 0.7, -D + 0.012, -halfZ + 0.1);
+  // The lead's plug, lying unplugged: a black rubber body with a narrower grip where the lead goes in, and its pins.
+  const plugRubber = mat(0x1b1b1b, 0.75);
+  g.add(box(0.05, 0.032, 0.045, plugRubber, plugAt.x + 0.04, -D + 0.016, plugAt.z));
+  g.add(box(0.022, 0.022, 0.026, plugRubber, plugAt.x + 0.005, -D + 0.011, plugAt.z));
+  for (const dz of [-0.012, 0.012]) g.add(box(0.016, 0.004, 0.006, steel, plugAt.x + 0.072, -D + 0.014, plugAt.z + dz)); // its pins
+  for (const s of [-1, 1]) g.add(box(T, h, halfZ * 2, end, s * (halfX + T / 2), cy, 0));
   // The floor, with its drain and sump, a little under the walls' feet so the two overlap, not touch.
   g.add(box(halfX * 2 + T * 2, 0.1, halfZ * 2 + T * 2, floorMat, 0, -D - 0.05, 0));
   // The steps down from the +x end: each a block as wide as the pit and as deep as a tread, the top one a step below the floor.
   const rise = D / (PIT_STEPS + 1);
-  const tread = 0.28;
+  const tread = PIT_TREAD;
   for (let i = 0; i < PIT_STEPS; i++) {
     const top2 = -rise * (i + 1);
     const x = halfX - tread * (i + 0.5);
     g.add(box(tread, top2 + D, halfZ * 2 + 0.01, stepMat, x, -D + (top2 + D) / 2, 0));
     g.add(box(tread + 0.01, 0.02, halfZ * 2 + 0.01, steel, x, top2 - 0.01 + 0.012, 0)); // a steel nosing on each tread, 12 mm proud
   }
+  // On the floor: a galvanised drip tray with a skin of oil under where a sump stands, a rag, a ring spanner and an old oil filter on its side.
+  const galv = new THREE.MeshStandardMaterial({ map: galvTexture(), roughness: 0.45, metalness: 0.6 });
+  const tx = -0.35;
+  g.add(box(0.48, 0.012, 0.34, galv, tx, -D + 0.006, 0)); // its base, just inside its sides so the two don't share a face
+  for (const s of [-1, 1]) {
+    g.add(box(0.5, 0.05, 0.012, galv, tx, -D + 0.025, s * 0.174));
+    g.add(box(0.012, 0.05, 0.336, galv, tx + s * 0.244, -D + 0.025, 0));
+  }
+  g.add(box(0.46, 0.004, 0.32, new THREE.MeshStandardMaterial({ map: oilTexture(), roughness: 0.1, metalness: 0.2 }), tx, -D + 0.02, 0)); // old oil, brown where it is thin
+  const rag = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.22, 12, 6), new THREE.MeshStandardMaterial({ map: ragTexture(), roughness: 0.95, side: THREE.DoubleSide }));
+  const rp = rag.geometry.attributes.position;
+  for (let i = 0; i < rp.count; i++) rp.setZ(i, 0.012 * Math.sin(rp.getX(i) * 31 + rp.getY(i) * 17) + 0.012 + 0.03 * Math.max(0, 1 - Math.abs(rp.getX(i) - 0.03) * 12)); // crumpled, with a fold standing up across it
+  rag.rotation.set(-Math.PI / 2, 0, 0.6);
+  rag.position.set(0.25, -D + 0.003, 0.18);
+  g.add(rag);
+  const tool = mat(0x9ea3a6, 0.35, 0.85);
+  const spanner = new THREE.Group();
+  spanner.add(box(0.2, 0.005, 0.022, tool, 0, -0.001, 0));
+  for (const ex of [-0.11, 0.11]) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.018, 0.007, 6, 14), tool);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.x = ex;
+    spanner.add(ring);
+  }
+  spanner.position.set(0.05, -D + 0.008, -0.25);
+  spanner.rotation.y = 0.4;
+  g.add(spanner);
+  const filter = cyl(0.045, 0.045, 0.1, new THREE.MeshStandardMaterial({ map: filterTexture(), roughness: 0.55, metalness: 0.3 }), -1.05, -D + 0.045, 0.22, 'z', 16);
+  g.add(filter); // on its side, square along the pit's width
+  g.add(cyl(0.03, 0.03, 0.006, mat(0x2b2b2b, 0.8), -1.05, -D + 0.045, 0.22 + 0.052, 'z', 12)); // its rubber seal, standing proud of its open end
   // The kerb frame: angle iron round the opening, standing a little proud so a wheel rolls up and over it.
   const kerb = PIT_KERB;
   g.add(box(halfX * 2 + kerb * 2, 0.035, kerb, steel, 0, 0.0175, halfZ + kerb / 2));
@@ -290,33 +451,69 @@ export function buildPit({ halfX = 1.9, halfZ = 0.45 } = {}) {
     strip.position.set(0, 0.039, s * (halfZ + kerb / 2)); // 4 mm off the kerb it is printed on
     g.add(strip);
   }
+  // The wheel guides: a low steel rail each side, outside a quad's or a car's wheels, painted yellow on top, on short feet so a tyre that
+  // strays nudges it. 6 cm high, from the doors' end to just past the -x end. No collider: a wheel rolls over it (pitShape.js).
+  const guideMat = new THREE.MeshStandardMaterial({ map: tiled(hazardTexture(), halfX * 2, 1), roughness: 0.6 });
+  const guideZ = halfZ + 0.24; // just outside a quad's tyres (their outer edges 0.59 m from its middle), the vehicles the pit sees most
+  for (const s of [-1, 1]) {
+    g.add(box(halfX * 2 + 0.4, 0.05, 0.06, steel, 0.2, 0.035, s * guideZ));
+    const cap = new THREE.Mesh(new THREE.PlaneGeometry(halfX * 2 + 0.4, 0.05), guideMat);
+    cap.rotation.x = -Math.PI / 2;
+    cap.position.set(0.2, 0.064, s * guideZ); // 4 mm over the rail it is painted on
+    g.add(cap);
+    for (let i = 0; i < 6; i++) g.add(box(0.06, 0.012, 0.12, steel, -halfX + 0.2 + i * ((halfX * 2) / 5), 0.006, s * guideZ)); // its feet, bolted down
+  }
   // The grab rail at the head of the steps: two posts up from the floor of the pit through the first tread and a bar across, 45 cm above the floor.
   for (const dz of [-0.33, 0.33]) g.add(cyl(0.015, 0.015, 0.45 + rise * 2, steel, halfX - 0.2, (0.45 - rise * 2) / 2, dz));
   g.add(cyl(0.015, 0.015, 0.66, steel, halfX - 0.2, 0.45, 0, 'z'));
   // Two caged lamps on the -z wall, 60 cm below the floor: a bracket, a frosted tube along the wall and two cage bars. The tube glows (it is the lamp).
-  const lens = new THREE.MeshStandardMaterial({ color: 0xf4ecc8, emissive: 0xffe9a8, emissiveIntensity: 0.7, roughness: 0.4 });
-  for (const lampX of [-0.2, 0.45]) {
+  for (const lampX of [0.05, 0.55]) {
     g.add(box(0.26, 0.1, 0.05, steel, lampX, -0.6, -halfZ + 0.015));
-    const tube = cyl(0.035, 0.035, 0.22, lens, lampX, -0.6, -halfZ + 0.075, 'x', 14);
+    const tube = cyl(0.035, 0.035, 0.22, glow, lampX, -0.6, -halfZ + 0.075, 'x', 14);
     tube.name = 'lens';
     g.add(tube);
     for (const dy of [-0.05, 0.05]) g.add(box(0.24, 0.012, 0.012, steel, lampX, -0.6 + dy, -halfZ + 0.075));
   }
-  // The roll-up cover: chequer-plate slats on the kerb over the -x end, and the rest wound onto a drum standing beyond the end.
-  const slatMap = chequerTexture();
-  const slatMat = new THREE.MeshStandardMaterial({ map: tiled(slatMap, 1, 2), roughness: 0.5, metalness: 0.5 });
-  const covered = 1.35; // m of the opening the cover still spans
-  const slatW = 0.1;
-  const slats = Math.round(covered / slatW);
+  // The roll-up cover's drum standing beyond the -x end, in two cradles; the slats that wind off it are buildPitCover's.
   const spanZ = halfZ * 2 + kerb * 2 + 0.02;
-  for (let i = 0; i < slats; i++) g.add(box(slatW - 0.006, 0.01, spanZ, slatMat, -halfX - kerb + slatW * (i + 0.5), 0.04, 0));
-  const drum = cyl(0.12, 0.12, spanZ + 0.06, steel, -halfX - kerb - 0.2, 0.12, 0, 'z', 24);
+  const drum = cyl(0.12, 0.12, spanZ + 0.06, new THREE.MeshStandardMaterial({ map: tiled(chequerTexture(), 2, 3), roughness: 0.5, metalness: 0.5 }), -halfX - kerb - 0.2, 0.12, 0, 'z', 24); // the slats wound on it
   g.add(drum);
+  // The slats coming off the top of the drum and down to the kerb, where the cover starts: always there, however far it is wound.
+  const from = new THREE.Vector2(-halfX - kerb - 0.2 + 0.02, 0.235);
+  const to = new THREE.Vector2(-halfX - kerb + 0.01, 0.04);
+  const lip = box(from.distanceTo(to), 0.008, spanZ - 0.01, new THREE.MeshStandardMaterial({ map: tiled(chequerTexture(), 0.3, 2), roughness: 0.5, metalness: 0.5 }), (from.x + to.x) / 2, (from.y + to.y) / 2, 0);
+  lip.rotation.z = Math.atan2(to.y - from.y, to.x - from.x);
+  g.add(lip);
   g.add(cyl(0.125, 0.125, 0.02, steel, -halfX - kerb - 0.2, 0.12, spanZ / 2 + 0.04, 'z', 24)); // its end plates
   g.add(cyl(0.125, 0.125, 0.02, steel, -halfX - kerb - 0.2, 0.12, -spanZ / 2 - 0.04, 'z', 24));
   for (const s of [-1, 1]) g.add(box(0.06, 0.1, 0.05, steel, -halfX - kerb - 0.2, 0.05, s * (spanZ / 2 + 0.07))); // the two cradles it turns in
+  g.add(cyl(0.012, 0.012, 0.22, steel, -halfX - kerb - 0.2, 0.12, spanZ / 2 + 0.17, 'z', 8)); // the winding handle's shaft
+  g.add(box(0.03, 0.16, 0.03, steel, -halfX - kerb - 0.2, 0.2, spanZ / 2 + 0.28)); // its crank
+  g.add(cyl(0.024, 0.024, 0.09, rubber, -halfX - kerb - 0.2, 0.27, spanZ / 2 + 0.335, 'z', 10)); // and its grip, set into it, fatter than the crank so their sides don't meet
   for (const m of g.children) m.receiveShadow = true;
-  return { group: g, size: { x: halfX * 2 + 0.6, y: D, z: halfZ * 2 + 0.4 }, lamp: lens }; // `lamp` is the glowing material: it goes dark with the barn's bulb when the generator stops (ShedView.setLamps)
+  return { group: g, size: { x: halfX * 2 + 0.6, y: D, z: halfZ * 2 + 0.4 }, lamp: glow }; // `lamp` is the glowing material: it goes dark with the barn's bulb when the generator stops (ShedView.setLamps)
+}
+
+/**
+ * The pit's roll-up cover: chequer-plate slats laid over the opening from the -x end, as many as `setCovered(metres)` says, the rest wound on
+ * the drum (buildPit). Its own object, not merged with the pit, as it moves. Same frame as the pit's group.
+ */
+export function buildPitCover({ halfX = 1.9, halfZ = 0.45 } = {}) {
+  const g = new THREE.Group();
+  g.name = 'pit-cover';
+  const slatMat = new THREE.MeshStandardMaterial({ map: tiled(chequerTexture(), 1, 2), roughness: 0.5, metalness: 0.5 });
+  const slatW = 0.1;
+  const spanZ = halfZ * 2 + PIT_KERB * 2 + 0.02;
+  const slats = [];
+  const n = Math.ceil(coverLength({ halfX }) / slatW);
+  for (let i = 0; i < n; i++) {
+    const m = box(slatW - 0.006, 0.01, spanZ, slatMat, -halfX - PIT_KERB + slatW * (i + 0.5), 0.04, 0);
+    m.receiveShadow = true;
+    slats.push(m);
+    g.add(m);
+  }
+  const setCovered = (metres) => slats.forEach((m, i) => (m.visible = (i + 1) * slatW <= metres + slatW * 0.5));
+  return { group: g, slats, setCovered };
 }
 
 function hazardTexture() {

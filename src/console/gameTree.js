@@ -470,6 +470,8 @@ export function buildGameTree(g, host) {
     compressor: flag(() => g.shed.has('compressor', g.farm.day), (v) => g.giveShedPiece('compressor', v), 'the compressor is in the barn (setting it stands it there at once, or takes it away)'),
     washer: flag(() => g.shed.has('washer', g.farm.day), (v) => g.giveShedPiece('washer', v), 'the parts washer is in the barn (setting it stands it there at once, or takes it away)'),
     pit: flag(() => g.shed.has('pit', g.farm.day), (v) => g.giveShedPiece('pit', v), 'the inspection pit is in the big bay (setting it opens it at once, or fills it in)'),
+    pitCover: num(() => g.shedView.pitHost.cover.covered, (v) => g.shedView.pitHost.setCovered(v), 0, 4, 'm', 'how much of the inspection pit its cover is over, from the drum end (#329): 0 wound right back, 3.98 right over'),
+    pitState: text(() => g.shedView.pitHost.describe(), 'the inspection pit: its cover, who is down in it and what is over it'),
     board: text(() => g.jobBoard.lines().map((l) => `${l.done ? '[x]' : '[ ]'} ${l.text}`).join('; ') || 'nothing on', "today's jobs on the barn door"),
     records: text(() => g.records.lines().map((l) => `${l.label}: ${l.text}`).join('; '), 'the bests on the barn board'),
     challenges: text(() => g.describeChallenges(), 'the chalkboard challenges: the bests, and the cold-start clock'),

@@ -26,6 +26,7 @@ export class Bench {
     this.unit = null;
     this.job = null;
     this.page = 0; // 0 the usual jobs, 1 the ones that need the shed kit (the arrows turn the page)
+    this.fromPit = false; // opened from down in the inspection pit (openFromPit), where the pit's jobs are done
     this.row = 0; // the row W and S have picked, for E to press
     this.dt = 1 / 60;
     this.held = null; // the old part in your hands after a look step (heldPart.js), until you put it down on the bench or back in
@@ -142,6 +143,7 @@ export class Bench {
     return shedJobWhyNot(kind, {
       have: (p) => g.shed.has(p, day),
       atPit: inBay(g.world.layout.bay2, unit.quad.position.x, unit.quad.position.z, this.params.bayMargin),
+      inPit: this.fromPit,
       hasCarb: hasCarb(e.params),
       hasTap: unit.quad.faults.canHave('tapClog'),
       hasChain: !!unit.quad.faults.hasChain,
@@ -193,6 +195,7 @@ export class Bench {
   }
 
   canBegin(kind, unit) {
+    if (this.fromPit && SHED_JOBS[kind]?.piece !== 'pit' && !this.toolboxHere()) return false; // from down in the pit only its own jobs go without the toolbox (#329)
     if (ENGINE_JOB_KINDS.includes(kind)) return !this.engineWhyNot(kind, unit) && !unit.engine.isRunning;
     if (kind in SHED_JOBS) return !this.shedWhyNot(kind, unit);
     if ((kind === 'filter' || kind === 'belt') && !servicePlan(factsOf(unit)).includes(kind)) return false;
@@ -225,9 +228,25 @@ export class Bench {
     if (!left) this.say(unit.engine.params.boreKit && !unit.engine.bore ? 'catalogue' : !this.stillFound(unit) && dueBook(stateOf(unit), this.serviceParams) ? 'serviceDue' : 'start');
   }
 
+  /**
+   * Opens the menu from down in the inspection pit, under the vehicle over it (workshop/pitHost.js, #329): on the shed kit's page, where the pit's
+   * jobs are, and without the toolbox having to be on the bench, as you have what you need down there.
+   */
+  openFromPit(unit) {
+    if (!unit || unit.engine.isRunning || unit.engine.state === 'cranking') return;
+    this.show(unit);
+    this.fromPit = true;
+    this.page = 1;
+    this.render();
+    this.el.style.display = 'block';
+    document.body.classList.add('bench-open');
+    this.game.player.moveEnabled = false;
+  }
+
   /** Lays the menu out for this vehicle: the job a girl left half done for you to finish (it carries on from the step she got to) or the list. Returns that job's record. */
   show(unit) {
     this.unit = unit;
+    this.fromPit = false;
     const left = this.game.girlBench.pendingFor(unit.id);
     this.job = left?.job ?? null;
     if (this.job) {
@@ -246,6 +265,7 @@ export class Bench {
     this.clearPart();
     this.unit = null;
     this.job = null;
+    this.fromPit = false;
     this.el.style.display = 'none';
     document.body.classList.remove('bench-open');
     this.game.player.moveEnabled = true;
@@ -275,6 +295,7 @@ export class Bench {
     const unit = this.unit;
     const plan = this.servicePlanFor(unit);
     if (!unit || !plan.length) return;
+    if (this.fromPit && !this.toolboxHere()) return; // a service wants the toolbox, even from down in the pit (#329)
     if (!this.services.has(unit.id)) this.services.set(unit.id, new ServiceRun(unit.id, plan));
     this.beginNextService();
   }

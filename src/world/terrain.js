@@ -9,6 +9,7 @@ import { PaintSet, PAINT_PX, paintWindow, overviewScale } from './groundPaint.js
 import { createFarLand } from './farLandView.js';
 import { CLEARED_GROUND_HEAD, clearedGroundBody, CLEARED_GROUND_NORMAL } from './snowCoat.js';
 import { RIDGE_MAX } from './snowClear.js';
+import { lowerUnderPit } from '../workshop/pitShape.js';
 
 export { patchAt } from './patchwork.js';
 
@@ -23,9 +24,12 @@ export function createTerrain({ scene, physics, RAPIER, layout, heights, track, 
   // Sample heights once; shared by the tiles and the collider. Worked out already by the workers unless they couldn't run (groundSampler.js).
   const grid = timed('terrain · height grid', () => new GroundGrid(bounds, heights.heightAt, groundHeights));
 
-  // Physics. Rapier's heightfield is column-major with rows along z, and centred on the collider's translation.
+  // Physics. Rapier's heightfield is column-major with rows along z, and centred on the collider's translation. Under the barn's inspection pit
+  // it is lowered, so the pit's own boxes are what a wheel or a foot meets there (workshop/pitBody.js, #329); the drawn ground keeps its heights.
+  const pit = layout.shed?.pit;
+  const solid = pit ? lowerUnderPit(grid.heights, grid, pit, heights.heightAt(pit.x, pit.z)) : grid.heights;
   const collider = physics.createCollider(
-    RAPIER.ColliderDesc.heightfield(grid.nz, grid.nx, grid.heights, { x: grid.nx, y: 1, z: grid.nz })
+    RAPIER.ColliderDesc.heightfield(grid.nz, grid.nx, solid, { x: grid.nx, y: 1, z: grid.nz })
       .setTranslation((bounds.minX + bounds.maxX) / 2, 0, (bounds.minZ + bounds.maxZ) / 2)
       .setFriction(0.9),
   );

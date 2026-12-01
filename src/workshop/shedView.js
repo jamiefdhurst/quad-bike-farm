@@ -4,6 +4,7 @@ import { SHED_PIECES, SHED_PIECE_IDS } from '../farm/shed.js';
 import { SHED_KINDS, SHED_PIECE_OF } from '../vehicle/shedFaults.js';
 import { buildCatalogue, buildCompressor, buildWasher, buildPit } from './shedModels.js';
 import { pitHoleRect, NO_HOLE } from './pitHole.js';
+import { PitHost } from './pitHost.js';
 
 const FLOOR_TOP = 0.011;
 const PIT_LAMP_GLOW = 0.7; // the pit lamps' emissive intensity while the generator runs
@@ -45,13 +46,15 @@ export class ShedView {
       game.scene.add(built.group);
       this.pieces[id] = { ...built, collider: null };
     }
+    this.pitHost = new PitHost(game, this, L.shed.pit); // its colliders, its cover and working from down in it (#329)
     this.cutPit(this.standing('pit'));
     this.armed = null;
     this.buildCard();
   }
 
-  /** The pit is a hole in the floor while it stands: the barn's slab has the opening, so the plug that fills it goes and the drawn ground under it is cut away. */
+  /** The pit is a hole in the floor while it stands: the barn's slab has the opening, so the plug that fills it goes, the drawn ground under it is cut away and its colliders open (pitHost.js). */
   cutPit(on) {
+    this.pitHost?.setStanding(on);
     const plug = this.game.world.props?.barn?.pitPlug;
     if (plug) plug.visible = !on;
     this.game.world.terrain?.pitHole?.set(...(on ? pitHoleRect(this.game.world.layout.shed.pit) : NO_HOLE));
@@ -77,7 +80,7 @@ export class ShedView {
     if (on && !p.collider && id !== 'pit') this.addCollider(id, p);
   }
 
-  /** Compressor and washer cannot be walked or driven through. The pit has none: you and the girls cross it at floor level (the ground is one heightfield, which cannot be cut), so the cover is a look, not a floor. */
+  /** Compressor and washer cannot be walked or driven through. The pit's colliders are its own (pitBody.js). */
   addCollider(id, p) {
     const game = this.game;
     if (!game.RAPIER || !game.physics?.createCollider) return;

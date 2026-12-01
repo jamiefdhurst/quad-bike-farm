@@ -1,0 +1,156 @@
+// The inspection pit as a hole you can fall into (#329): where its opening, steps and floor are, how far down the ground is at any point over
+// it, the boxes that make it solid for Rapier, and the heightfield lowered under it so those boxes are what a wheel or a foot meets. Pure: no
+// Three.js and no Rapier, so the drawn pit (shedModels.js), the colliders (pitBody.js), the player, the girls and the tests all read one shape.
+
+export const PIT_DEPTH = 1.4; // from the floor to the floor of the pit
+export const PIT_STEPS = 4; // concrete steps down at the +x end, each a fifth of the way
+export const PIT_TREAD = 0.28; // how deep each tread is
+export const PIT_KERB = 0.09; // the angle iron round the opening, standing 3.5 cm proud of the floor
+export const PIT_RISE = PIT_DEPTH / (PIT_STEPS + 1);
+const SLAB = 0.011; // the barn's slab stands this far above the ground (barnBuild.js): the drawn pit hangs from it
+const RING = 2.6; // how far the floor's boxes reach out from the opening: past every 1 m triangle of the ground that is lowered (LOWER_REACH + a diagonal)
+const LOWER_REACH = 1.05; // the ground's grid points this near the opening are lowered, so no triangle of it spans any of the hole
+const RING_BELOW = 0.6; // the floor's boxes go this far below the pit's floor, so their inner faces are its walls all the way down
+
+/** Where (x, z) is in the pit's own frame: +x along it to the steps, z across. The pit is turned by `yaw` as three.js turns a group. */
+export function pitLocal(pit, x, z) {
+  const dx = x - pit.x;
+  const dz = z - pit.z;
+  const c = Math.cos(pit.yaw ?? 0);
+  const s = Math.sin(pit.yaw ?? 0);
+  return { x: dx * c - dz * s, z: dx * s + dz * c };
+}
+
+/** The world point of (lx, lz) in the pit's frame. */
+export function pitWorld(pit, lx, lz) {
+  const c = Math.cos(pit.yaw ?? 0);
+  const s = Math.sin(pit.yaw ?? 0);
+  return { x: pit.x + lx * c + lz * s, z: pit.z - lx * s + lz * c };
+}
+
+/** The length of the opening the cover can span, kerb to kerb. */
+export function coverLength(pit) {
+  return pit.halfX * 2 + PIT_KERB * 2;
+}
+
+/** Whether (x, z) is over the opening, `margin` metres larger each way (negative: in from its edges). */
+export function inOpening(pit, x, z, margin = 0) {
+  const l = pitLocal(pit, x, z);
+  return Math.abs(l.x) < pit.halfX + margin && Math.abs(l.z) < pit.halfZ + margin;
+}
+
+/** Whether (x, z) is under the cover, which runs from the -x end `covered` metres along. */
+export function underCover(pit, x, z, covered) {
+  return pitLocal(pit, x, z).x < -pit.halfX - PIT_KERB + covered;
+}
+
+/** The step (0 the top) whose tread is under local x, or -1 for the floor. */
+export function stepAt(pit, lx) {
+  const i = Math.floor((pit.halfX - lx) / PIT_TREAD);
+  return i >= 0 && i < PIT_STEPS ? i : -1;
+}
+
+/**
+ * How far below the floor the ground you stand on is at (x, z): 0 off the opening or under the cover, a tread's height on the steps, the
+ * whole depth on the pit's floor. `open` false (no pit bought): 0 everywhere.
+ */
+export function pitDrop(pit, x, z, covered = 0, open = true) {
+  if (!open || !inOpening(pit, x, z) || underCover(pit, x, z, covered)) return 0;
+  const i = stepAt(pit, pitLocal(pit, x, z).x);
+  return i >= 0 ? -PIT_RISE * (i + 1) : -PIT_DEPTH;
+}
+
+/** Whether someone at (x, z) with their feet at `y` is down in the pit: over the opening and below the floor (`floorY`, the ground there). */
+export function downInPit(pit, x, z, y, floorY) {
+  return inOpening(pit, x, z) && y < floorY - PIT_RISE * 1.5;
+}
+
+/**
+ * Whether a vehicle has gone down into the pit: a wheel touching below the floor over the opening, or its body sunk below the floor near it.
+ * `wheels` are its wheels' contacts ({ contact, point }), `at` its body's position.
+ */
+export function vehicleDown(pit, floorY, wheels = [], at = null) {
+  if (wheels.some((w) => w.contact && w.point.y < floorY - 0.1 && inOpening(pit, w.point.x, w.point.z, 0.3))) return true;
+  return !!at && at.y < floorY - 0.3 && inOpening(pit, at.x, at.z, 1);
+}
+
+/** Whether someone at (x, z), feet at `y`, stands on the cover where winding it back to `next` metres would open the pit under them. */
+export function onCoverToOpen(pit, x, z, y, floorY, covered, next) {
+  return y > floorY - 0.2 && inOpening(pit, x, z, 0.15) && underCover(pit, x, z, covered) && !underCover(pit, x, z, next);
+}
+
+/** The open part of the opening on the world's axes, `margin` larger each way, for walking round (npc/detour.js), or null when the cover is right over. */
+export function openBox(pit, covered, margin = 0) {
+  const from = -pit.halfX - PIT_KERB + covered;
+  if (from >= pit.halfX) return null;
+  const lx0 = Math.max(-pit.halfX, from) - margin;
+  const lx1 = pit.halfX + margin;
+  const lz = pit.halfZ + margin;
+  const pts = [pitWorld(pit, lx0, -lz), pitWorld(pit, lx1, -lz), pitWorld(pit, lx1, lz), pitWorld(pit, lx0, lz)];
+  return { minX: Math.min(...pts.map((p) => p.x)), maxX: Math.max(...pts.map((p) => p.x)), minZ: Math.min(...pts.map((p) => p.z)), maxZ: Math.max(...pts.map((p) => p.z)) };
+}
+
+/** Where a girl goes to get down in it: the head of the steps on the floor, the foot of them, and a spot on the pit's floor facing back up them. */
+export function pitWalk(pit) {
+  const head = pitWorld(pit, pit.halfX + 0.55, 0);
+  const foot = pitWorld(pit, pit.halfX - PIT_TREAD * PIT_STEPS - 0.25, 0);
+  const spot = pitWorld(pit, pit.halfX - PIT_TREAD * PIT_STEPS - 1.1, 0);
+  const up = pitWorld(pit, pit.halfX, 0);
+  return { head, foot, spot, facing: Math.atan2(up.x - spot.x, up.z - spot.z) };
+}
+
+/** A box on the pit's own axes: centre (lx, y, lz) and half sizes, turned to the world with the pit. */
+function box(pit, lx, y, lz, hx, hy, hz) {
+  const at = pitWorld(pit, lx, lz);
+  return { x: at.x, y, z: at.z, hx, hy, hz, yaw: pit.yaw ?? 0 };
+}
+
+/**
+ * The solid boxes of the pit with the floor at `floorY` (the ground's height there, which the barn keeps flat): four round the opening whose
+ * tops are the floor and whose inner faces are the walls, the pit's floor, and a block for each step. The ground under them is lowered
+ * (`lowerUnderPit`), so these are what is met.
+ */
+export function pitBoxes(pit, floorY) {
+  const D = PIT_DEPTH;
+  const { halfX: hx, halfZ: hz } = pit;
+  const hy = (D + RING_BELOW) / 2;
+  const y = floorY - hy;
+  const top = floorY + SLAB;
+  const out = [
+    box(pit, 0, y, hz + RING / 2, hx + RING, hy, RING / 2),
+    box(pit, 0, y, -hz - RING / 2, hx + RING, hy, RING / 2),
+    box(pit, hx + RING / 2, y, 0, RING / 2, hy, hz),
+    box(pit, -hx - RING / 2, y, 0, RING / 2, hy, hz),
+    box(pit, 0, top - D - 0.2, 0, hx, 0.2, hz), // the pit's floor
+  ];
+  for (let i = 0; i < PIT_STEPS; i++) {
+    const t = top - PIT_RISE * (i + 1);
+    out.push(box(pit, hx - PIT_TREAD * (i + 0.5), (t + top - D) / 2, 0, PIT_TREAD / 2, (t - (top - D)) / 2, hz));
+  }
+  return out;
+}
+
+/** The cover as a solid plate over the `covered` metres of the opening from the -x end, or null when it is wound right back. */
+export function lidBox(pit, floorY, covered) {
+  const len = Math.min(coverLength(pit), Math.max(0, covered));
+  if (len < 0.01) return null;
+  const hy = 0.05;
+  return box(pit, -pit.halfX - PIT_KERB + len / 2, floorY + 0.02 - hy, 0, len / 2, hy, pit.halfZ + PIT_KERB);
+}
+
+/**
+ * The physics ground's heights (Rapier's order, `ix * (nz + 1) + iz` from `minX`, `minZ`) with every grid point near the opening dropped below
+ * the pit's floor, so no 1 m triangle of the ground spans any of the hole. A copy: the drawn ground keeps its own.
+ */
+export function lowerUnderPit(heights, grid, pit, floorY) {
+  const out = Float32Array.from(heights);
+  const stride = grid.nz + 1;
+  const low = floorY - PIT_DEPTH - 1;
+  const r = Math.hypot(pit.halfX, pit.halfZ) + LOWER_REACH + 1;
+  for (let ix = Math.max(0, Math.floor(pit.x - r - grid.minX)); ix <= Math.min(grid.nx, Math.ceil(pit.x + r - grid.minX)); ix++) {
+    for (let iz = Math.max(0, Math.floor(pit.z - r - grid.minZ)); iz <= Math.min(grid.nz, Math.ceil(pit.z + r - grid.minZ)); iz++) {
+      if (inOpening(pit, grid.minX + ix, grid.minZ + iz, LOWER_REACH)) out[ix * stride + iz] = low;
+    }
+  }
+  return out;
+}
