@@ -1,8 +1,8 @@
 // The vehicle mover in the running game (#1347; farm/delivery.js has the rules, world/deliveryRoute.js the way she comes). At the hour dealt when you bought
 // something, she sets off up the lane in her pickup (drawn by the traffic view, as every visitor's vehicle is) towing the tilt-bed trailer drawn here, with the
-// vehicle itself strapped on it: built from the bought record then (game.buildDelivery) and held on the deck (`quad.pinned`, as the bale trailer holds a quad).
+// vehicle itself strapped on it: built from the bought record then (farm/deliveryJoin.js) and held on the deck (`quad.pinned`, as the bale trailer holds a quad).
 // She turns on the yard's turning circle, gets out to the tilt pump, the straps come off, the bed tips back and the vehicle rolls down onto the yard, where it
-// is let go and joins the farm (game.joinDelivered). The bed comes level and she drives away the way she came. TrafficHost builds it and calls update(); the
+// is let go and joins the farm (farm/deliveryJoin.js). The bed comes level and she drives away the way she came. TrafficHost builds it and calls update(); the
 // debug panel and the console call bring().
 
 import * as THREE from 'three';
@@ -14,7 +14,8 @@ import { LORRY_PLAN, fromPlan } from './layout.js';
 import { buildPlantTrailerModel, PLANT_TRAILER } from '../vehicle/plantTrailerModel.js';
 import { strapWheels, winchRope } from '../vehicle/transporterModel.js';
 import { colourName, boughtLabel } from '../farm/classifieds.js';
-import { DEFAULT_DELIVERY_PARAMS, DELIVERY_PARAM_RANGES, dealDelivery, towTrailer, bedSurface, tiltToGround, standOn, Unloading, deckPlace } from '../farm/delivery.js';
+import { buildDelivery, joinDelivered } from '../farm/deliveryJoin.js';
+import { DEFAULT_DELIVERY_PARAMS, DELIVERY_PARAM_RANGES, dealDelivery, dueText, towTrailer, bedSurface, tiltToGround, standOn, Unloading, deckPlace } from '../farm/delivery.js';
 
 const LOOP_RADIUS = 8; // m: the circle she drives round inside the 25 m one kept clear, the pickup's front corner sweeping about 9.4 m from its middle
 const FAR = 40; // m: you further than this from the yard are told by a toast that it has come
@@ -30,9 +31,12 @@ export function wheelSpan(quad) {
 }
 
 export class DeliveryHost {
-  constructor(game, traffic) {
+  /** `build` and `join` make the vehicle and hand it to the farm (farm/deliveryJoin.js); a test gives stand-ins. */
+  constructor(game, traffic, { build = (record, spawn) => buildDelivery(game, record, spawn), join = (unit, record) => joinDelivered(game, unit, record) } = {}) {
     this.g = game;
     this.t = traffic;
+    this.build = build;
+    this.join = join;
     this.params = { ...DEFAULT_DELIVERY_PARAMS };
     registerTuning('Vehicle mover', this.params, DELIVERY_PARAM_RANGES);
     this.random = createRandom(game.seed ^ 0xde11);
@@ -52,6 +56,11 @@ export class DeliveryHost {
   /** The hour the mover brings something bought now: later today, or null for tomorrow morning (farm/delivery.js). */
   dealDue() {
     return dealDelivery(this.random, this.g.daylight?.hour ?? 12, this.params);
+  }
+
+  /** What the toast says when you buy (`record` the bought one): when she will bring it, or that it comes in the morning. */
+  promise(record) {
+    return Number.isFinite(record?.due) ? `The mover will bring it ${dueText(record.due)}` : 'It will be here in the morning';
   }
 
   /** What the panel and the console show: on her way, due at an hour, or nothing coming. */
@@ -106,7 +115,7 @@ export class DeliveryHost {
     this.visit = new Visit({ kind: 'mover', places, from, to: from, leaveOpen: false, params: this.t.params, colour: spec.colour, reg: spec.regs[0], steps });
     this.visit.drive.radius = 5; // the pickup and trailer turn wider than a van
     const d = this.visit.drive;
-    this.unit = g.buildDelivery(record, { x: d.x, z: d.z, yaw: d.yaw, where: 'on the mover\'s trailer' });
+    this.unit = this.build(record, { x: d.x, z: d.z, yaw: d.yaw, where: 'on the mover\'s trailer' });
     if (!this.unit) {
       this.visit = null;
       return false;
@@ -201,7 +210,7 @@ export class DeliveryHost {
     this.pose();
     unit.quad.physics.pin(unit.quad.pinned.pos, unit.quad.pinned.quat); // put its body where it is drawn now, in case no physics step has run since
     unit.quad.pinned = null;
-    this.g.joinDelivered(unit, record);
+    this.join(unit, record);
     this.unit = null;
     const you = this.g.player.position;
     if (Math.hypot(you.x - this.circle.x, you.z - this.circle.z) > FAR) this.g.hud.toast(`The mover has left the ${colourName(record.colour)} ${this.label(record)} on the yard`, 3);

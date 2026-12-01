@@ -167,17 +167,11 @@ describe('the mover in the game (#1347)', () => {
       hud: { toast: () => {} },
       built: [],
       joined: [],
-      buildDelivery(r) {
-        this.built.push(r);
-        return unit;
-      },
-      joinDelivered(u, r) {
-        this.joined.push(u);
-        market.delivered(r, 3);
-      },
     };
     const traffic = { places: visitPlaces(LAYOUT), params: { ...DEFAULT_TRAFFIC_PARAMS } };
-    return { g, unit, record, host: new DeliveryHost(g, traffic) };
+    const build = (r) => (g.built.push(r), unit);
+    const join = (u, r) => (g.joined.push(u), market.delivered(r, 3));
+    return { g, unit, record, host: new DeliveryHost(g, traffic, { build, join }) };
   }
 
   it('waits for the hour dealt, brings the vehicle held on the trailer, and hands it to the farm only once it is down on the yard', () => {

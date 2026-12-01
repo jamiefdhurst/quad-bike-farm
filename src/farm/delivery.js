@@ -1,6 +1,6 @@
 // A bought vehicle delivered the same day (#1347): when the vehicle mover comes, how its trailer follows the pickup, and how the vehicle comes off the tilt bed.
 // Pure: no Three.js. world/deliveryHost.js drives the pickup in as a visit (traffic.js), poses the trailer and the vehicle from these, and hands the vehicle
-// to the farm (game.joinDelivered) once it is down. One bought too late in the day for the mover is there the next morning, as before: the bought record
+// to the farm (farm/deliveryJoin.js) once it is down. One bought too late in the day for the mover is there the next morning, as before: the bought record
 // is kept by the farm save either way (farm/classifieds.js), so whatever has not been unloaded by the end of the day is built with the fleet at the next load.
 
 export const DEFAULT_DELIVERY_PARAMS = {

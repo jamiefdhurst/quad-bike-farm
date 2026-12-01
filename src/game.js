@@ -384,8 +384,7 @@ import { Shed, DEFAULT_SHED_PARAMS, SHED_PARAM_RANGES, SHED_PIECES } from './far
 import { ShedView } from './workshop/shedView.js';
 import { CoinAudio } from './audio/coinAudio.js';
 import { MarketTalk, DEFAULT_MARKET_TALK_PARAMS, MARKET_TALK_RANGES } from './farm/marketTalk.js';
-import { Market, DEFAULT_MARKET_PARAMS, MARKET_PARAM_RANGES, FOR_SALE, dealAds, withBought, withoutSold, sellOffer, moneyFacts, colourName, fleetShape, unitIdOf, boughtLabel, usedSpec } from './farm/classifieds.js';
-import { dueText } from './farm/delivery.js';
+import { Market, DEFAULT_MARKET_PARAMS, MARKET_PARAM_RANGES, FOR_SALE, dealAds, withBought, withoutSold, sellOffer, moneyFacts, colourName, fleetShape, unitIdOf, boughtLabel } from './farm/classifieds.js';
 import { addSecondBigs, unitStream, ALWAYS_TAKEN } from './farm/secondBigs.js';
 import { Bonfire, DEFAULT_BONFIRE_PARAMS, BONFIRE_PARAM_RANGES, logSeats } from './world/bonfire.js';
 import { BonfireView } from './world/bonfireView.js';
@@ -3278,114 +3277,8 @@ export class Game {
     }
   }
 
-  /**
-   * The vehicle the mover is bringing (#1347), built from its bought record at `spawn` (where the pickup sets off) to ride on her trailer: in the colour and
-   * condition it was sold in, with its idle, quirks, tyres and faults dealt from a stream of its own. It is in `units`, so it is drawn and held where the
-   * trailer puts it (`quad.pinned`), but it is no one's to use (`delivering`: no prompt, not in the girls' list or `bigs`) until joinDelivered hands it over.
-   */
-  buildDelivery(record, spawn) {
-    const base = this.specsById[record.specId];
-    if (!base) return null;
-    const spec = usedSpec(base, record);
-    const id = spec.unitId;
-    const kind = kindOf(spec);
-    const unit = kind === 'tractor' ? this.addTractor(spawn, spec, id) : kind === 'utv' ? this.addUtv(spawn, spec, id) : kind ? this.addCab(spawn, spec, id) : this.addLateQuad(spawn, spec, id);
-    unit.delivering = true;
-    unit.quad.parkBrake = true;
-    unit.quad.tyres.tune = this.workshop.params; // as every vehicle's at the load
-    unit.quad.physics.tyres = unit.quad.tyres;
-    unit.quad.physics.applyParams();
-    unit.quad.seatFrost = this.weather.seatFrost;
-    unit.quad.fuel.waterParams = this.fuelWaterParams;
-    unit.where = 'on the mover\'s trailer';
-    return unit;
-  }
-
-  /** A quad, bike or mower that turns up in the day (#1347): dealt as the load deals the fleet's, on its own stream (the load's are shared by the whole fleet in order). */
-  addLateQuad(spawn, spec, id) {
-    const random = createRandom(this.farmSeed ^ (0x1a7e0 + unitStream(id)) ^ [...String(id)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) | 0, 7));
-    const unit = new QuadUnit({ spec, id, spawn, scene: this.scene, physics: this.physics, RAPIER: this.RAPIER, world: this.world, audioHub: this.audioHub });
-    const range = spec.idleRange ?? [unit.engine.params.idleRpmWarm, unit.engine.params.idleRpmWarm];
-    unit.idleRpm = unit.dealtIdle = applyIdle(unit.engine.params, unit.quad.params, pickIdle(range, random));
-    unit.variation = applyVariation(spec, unit.engine.params, unit.quad.fuel, random);
-    unit.topRpm = applyTopRpm(spec, unit.engine.params, random);
-    unit.quad.usage.hours = pickReading(spec.hoursRange ?? [0, 0], random);
-    unit.quad.usage.odoMiles = pickReading(spec.odoRange ?? [0, 0], random);
-    this.applyHistory(unit, random, pickFaultChance(random));
-    unit.quad.tyres = new TyreSet(dealTyres(random, 4, this.tyreParams), this.tyreParams);
-    unit.quad.tyres.useLayout(unit.quad.layout.wheels);
-    unit.quad.brakes = new BrakeState(this.brakeParams, random);
-    unit.quad.brakes.setBinding(random() < this.brakeParams.bindChance);
-    unit.quad.iceCable = new FrozenCable(this.frozenCableParams, random);
-    unit.quad.waxParams = this.dieselWaxParams;
-    unit.quad.bleedParams = this.bleedParams;
-    unit.quad.quirks = new QuirkSet(pickQuirks(featuresOf(spec, false), random, this.quirkParams), this.quirkParams);
-    unit.quad.stickyParams = this.stickyParams;
-    unit.quad.giveSticky(false, random);
-    if (unit.quad.sump) unit.quad.sump = new Sump({ level: startLevel(false, random, this.sumpParams), burner: false, params: this.sumpParams });
-    unit.quad.faults.roll(random);
-    unit.quad.parkBrake = true;
-    this.units = [...this.units, unit];
-    unit.where = spawn.where;
-    return unit;
-  }
-
-  /**
-   * A big vehicle that joins in the day (#1347) gets what the load gives each of its kind: a tractor its wheel-arch seat, tow chain and a place in the pod rack;
-   * a UTV its bed, riders and load; a Tor, Crag or car its benches, riders and load space or hatch; and the snow chains' wheels where they fit. A second of a
-   * kind shares the first's tunings, as one bought the day before does.
-   */
-  fitOutBig(b) {
-    const quad = b.unit.quad;
-    const ground = (x, z) => this.world.heightAt(x, z);
-    const nth = this.bigs.list.filter((x) => x.kind === b.kind).indexOf(b);
-    if (b.kind === 'tractor') {
-      b.mount = new TractorMount(quad, ground);
-      b.chain = new Chain({ scene: this.scene, tractor: quad, anchor: (q) => q.localToWorld(0, TRACTOR_GROUND_OFFSET + 0.52, -1.5), params: this.chainParams });
-      this.podRack.allow(b.unit.id);
-    } else if (b.kind === 'utv') {
-      b.bed = new UtvBed(this.utvBedParams);
-      b.ride = new UtvRide(this.utvRideParams, createRandom(this.seed ^ (0x07c9 + nth * 0x100)));
-      b.mount = new UtvMount(quad, ground);
-      b.petrolSaid = false;
-      this.addUtvCargo(b);
-    } else if (CAB_KINDS.includes(b.kind)) {
-      const rear = b.car ? CARS[b.kind].rear : b.kind === 'tor' ? {} : CRAG_REAR_SEATS;
-      const seed = { tor: 0x1a4d, crag: 0x1a5d, finch: 0x1a6d, griffin: 0x1a7d, vauclair: 0x1a8d }[b.kind] + nth * 0x100;
-      const first = this.bigs.first(b.kind) !== b ? this.bigs.first(b.kind)?.ride : null;
-      b.ride = new UtvRide(first?.p ?? { ...DEFAULT_UTV_RIDE_PARAMS, jessBedChance: 0, amyBedChance: 0, jessBedLoseChance: 0, amyBedLoseChance: 0 }, createRandom(this.seed ^ seed), { rear: Object.keys(rear), front: b.car ? ['left'] : undefined });
-      b.mount = new UtvMount(quad, ground, b.car ? CAR_STAND : { ...CAB_STAND, ...CRAG_REAR_STAND }, rear, { driver: !!b.car });
-      quad.tipHold = { left: 0, driver: 0 };
-      if (b.kind === 'tor' || b.kind === 'crag') this.addCabCargo(b);
-      else quad.tailgate ??= new Tailgate();
-    }
-    if (quad.snowChains?.canFit) this.snowChainsHost.addWheels(b.unit, snowChainTarget);
-  }
-
-  /**
-   * The delivered vehicle is down on the yard (#1347): it joins the farm as one bought yesterday would have at the load, the girls' list for a quad or a `bigs`
-   * entry for a big one, with its prompt, and the market marks it delivered (kept by the save) so the board and the girls know it came today.
-   */
-  joinDelivered(unit, record) {
-    unit.delivering = false;
-    unit.where = 'in the yard';
-    const kind = kindOf(unit.spec);
-    if (kind) {
-      const b = { kind, spec: unit.spec, unit, car: unit.spec.car ? true : undefined, mount: null, ride: null, chain: null, bed: null, cargo: null };
-      this.bigs.push(b);
-      this.fitOutBig(b);
-    } else this.girlUnits = [...this.girlUnits, unit];
-    this.addUnitPrompt(unit);
-    this.stockedIds = [...this.stockedIds, unit.id];
-    this.achievements.fleet = [...new Set([...(this.achievements.fleet ?? []), unit.model])];
-    this.market.delivered(record, this.farm.day);
-    this.saveFarm?.();
-    this.refreshMarketViews();
-  }
-
   /** E on a vehicle (`interaction.add`): ride it, hook a cable or the leads on, fill or wash it, and so on. Each vehicle on the farm has one, a delivered one from when it is unloaded (#1347). */
-  addUnitPrompt(unit) {
-    const quad = unit.quad;
+  addUnitPrompt(unit, quad = unit.quad) {
     unit.interaction = this.interaction.add({
       unit,
       target: quad.proxy,
@@ -4508,7 +4401,7 @@ export class Game {
     this.notebook.note({ name: spec.name }, { kind: 'deal', deal: 'bought', price: ad.price }, { by: 'you', saw: true });
     this.saveFarm?.();
     this.refreshMarketViews();
-    this.hud.toast(`Bought: the ${colourName(ad.colour)} ${boughtLabel(spec)}. ${Number.isFinite(record?.due) ? `The mover will bring it ${dueText(record.due)}` : 'It will be here in the morning'}`, 3.5);
+    this.hud.toast(`Bought: the ${colourName(ad.colour)} ${boughtLabel(spec)}. ${this.trafficHost.mover.promise(record)}`, 3.5);
     this.coinAudio.chink(0.9);
     this.saySomethingAboutMoney('moneyBought', { chance: this.marketTalkParams.buyChance });
   }
