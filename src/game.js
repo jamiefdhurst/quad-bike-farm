@@ -419,7 +419,7 @@ import { GameConsole } from './console/gameConsole.js';
 
 /** Stands in a bench slot's `girl` while you are in that seat, so the girls' seat picking leaves it alone. */
 
-const BARN_BULB = 30; // candela of the bulb in the barn, scaled by how far in you are and how gloomy the day is
+const BARN_BULB = 45; // candela of the bulb in the barn (raised from 30 with the strip lights in every bay), scaled by how far in you are and how gloomy the day is
 
 const FIXED_DT = 1 / 60;
 const SETTLE_SECONDS = 2; // physics run while loading so the vehicles are on their wheels before you can hear them (settleVehicles)
@@ -7132,7 +7132,7 @@ export class Game {
       for (const l of lamps) l.intensity = level;
       if (this.bulbLit !== lit) {
         this.bulbLit = lit;
-        for (const b of barn.bulbs ?? [barn.bulb, barn.bulb2]) b?.material.color.setHex(lit ? 0xfff1c9 : 0x5d5c55); this.shedView?.setLamps(lit); // (and the inspection pit's lamps)
+        for (const b of barn.bulbs ?? [barn.bulb, barn.bulb2]) b?.material.color.setHex(lit ? (b.userData.lit ?? 0xfff1c9) : 0x5d5c55); this.shedView?.setLamps(lit); // (and the inspection pit's lamps)
       }
     }
     // Smoke, steam, dust and mud are drawn with their own fixed light, so they're dimmed with the daylight or they'd glow at night.

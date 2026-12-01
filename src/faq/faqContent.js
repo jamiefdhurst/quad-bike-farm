@@ -1475,7 +1475,7 @@ export const FAQ_SECTIONS = [
       {
         q: 'How do I open and close the inspection pit?',
         a: `You don't, for now. Once you have bought it, the pit is dug into the big bay's floor for good, with its roll-up cover wound back over one end, and
-          nothing opens or shuts it. Its two caged lamps come on with the barn's bulbs when the generator is running and go dark when it stops. You cross it at floor
+          nothing opens or shuts it. Its two caged lamps come on with the barn's strip lights when the generator is running and go dark when it stops. You cross it at floor
           level and can't climb down the steps yet: stepping in, and winding the cover over, come with the pit becoming a real hole in the floor.`,
         tip: 'The pit stays open once bought; its lamps light with the generator.',
       },
@@ -3436,7 +3436,7 @@ export const FAQ_SECTIONS = [
         a: `The farmstead is in the middle of the farm, at the head of the drive, and you can use everything within about 80 m of it each day. The barn is one big building,
           26 by 18 m, with one pair of sliding doors in its long south wall facing the yard. Inside, the workbench is on the east wall with its bay in front, the big bay and the pit are
           in the middle nose-in from the doors, the boards, the calendar and the farm desk are on the back wall with some bales to sit on, the thermometer, barometer and forecast are one board
-          by the doors and the clock is over the bench. Six bulbs light it from the generator. The bell is by the doors, the fuel tanks by its east end and the generator by its west wall. The yard is concrete, 190 by 98 m. North of the barn is the orchard, where the hens have a proper house and the pig has an ark, each in a fenced run with the feed bin beside them. West of it is the stackyard, with the Dutch barn at its far end and round bales stacked in it. East of the orchard is the
+          by the doors and the clock is over the bench. Fluorescent strip lights in every bay of the roof light it from the generator. The bell is by the doors, the fuel tanks by its east end and the generator by its west wall. The yard is concrete, 190 by 98 m. North of the barn is the orchard, where the hens have a proper house and the pig has an ark, each in a fenced run with the feed bin beside them. West of it is the stackyard, with the Dutch barn at its far end and round bales stacked in it. East of the orchard is the
           garden, a lawn behind a stone wall with a gate on the yard side (the house comes later), and the girls park their cars south of it. The muck heap is behind where the cattle shed will be,
           and the machinery shed, the grain store, the cattle shed and the sheep pens have their places kept clear on the yard. Home Ground, the old grass field, is just west of the yard behind a
           post and rail fence (the girls sit on it to watch you ride), with the Home Loop, the cones, the jump and the line-up as they were, and the bonfire in its south-east corner. In the console,
