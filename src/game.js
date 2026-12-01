@@ -229,7 +229,7 @@ import { TidyUp, TIDY_UP_PARAM_RANGES } from './npc/tidyUp.js';
 import { LostThings, LOST_PARAM_RANGES, LOSABLE, coverAt, seen, sinkFor } from './items/lostThings.js';
 import { finishJob } from './workshop/benchJobs.js';
 import { Dares, DARE_PARAM_RANGES, DARE_KINDS, steepestBank } from './npc/dares.js';
-import { GirlBench, GIRL_BENCH_PARAM_RANGES, ASK_PROMPT, pickJob, workSpot } from './npc/girlBench.js';
+import { GirlBench, GIRL_BENCH_PARAM_RANGES, ASK_PROMPT, FINDER_JOBS, pickJob, workSpot } from './npc/girlBench.js';
 import { PhoneCalls, PHONE_PARAM_RANGES, callSpot } from './npc/phoneCalls.js';
 import { PhoneAudio } from './audio/phoneAudio.js';
 import { DEFAULT_HOME_PARAMS, HOME_PARAM_RANGES } from './npc/homeParking.js';
@@ -6355,10 +6355,10 @@ export class Game {
     const f = unit.quad.faults;
     const e = unit.engine;
     const kind = pickJob(
-      { puncture: f.started.puncture, carb: f.started.carb, fouling: e.fouling, wear: e.wear, twoStroke: e.params.strokes === 2, oilLow: (unit.quad.fuel.oil ?? 1) < this.bench.params.oilGood * 0.8 },
+      { puncture: f.started.puncture, carb: f.started.carb, fouling: e.fouling, wear: e.wear, twoStroke: e.params.strokes === 2, oilLow: (unit.quad.fuel.oil ?? 1) < this.bench.params.oilGood * 0.8, cableFound: f.started.cable && this.notebook.book.hasFault(shortName(unit.name), 'cable', 'cable') },
       (k) => this.bench.canBegin(k, unit),
     );
-    return kind ? { unit: unit.id, kind } : { why: 'there is nothing she could do to it' };
+    return kind ? { unit: unit.id, kind, ...(FINDER_JOBS.includes(kind) && { only: 'amy' }) } : { why: 'there is nothing she could do to it' }; // a sticky cable is Amy's, from her walk-round (#251)
   }
 
   /** What the girl-at-the-bench module needs to offer (npc/girlBench.js). */

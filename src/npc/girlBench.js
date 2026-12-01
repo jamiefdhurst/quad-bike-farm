@@ -56,7 +56,10 @@ export const GIRL_BENCH_PARAM_RANGES = {
 };
 
 /** The jobs a girl takes on herself: the short ones that need no kit (benchJobs.js has the rest). */
-export const GIRL_JOBS = ['plug', 'carb', 'tyre', 'oil'];
+export const GIRL_JOBS = ['plug', 'carb', 'tyre', 'oil', 'cable'];
+
+/** Jobs only the girl who found the fault takes on herself (the plan's `only`): Amy's sticky throttle cable from her walk-round (#251). */
+export const FINDER_JOBS = ['cable'];
 
 /** Steps where Amy could use a hand, and what for. */
 export const ASK_STEPS = { out: 'spanner', tight: 'spanner', off: 'spanner', bowl: 'spanner', look: 'torch', jets: 'torch', patch: 'torch', pour: 'torch' };
@@ -66,12 +69,13 @@ export const ASK_PROMPT = { spanner: 'Pass {name} the 10 mm', torch: 'Hold the t
 
 /**
  * Which job she would do on a quad: what it needs most. `s`: { puncture, carb (faults started), fouling, wear, oilLow (a two-stroke with
- * little oil in the mix), twoStroke }. `can(kind)`: whether the quad can have that job. A plug is the fallback: it is never wasted.
+ * little oil in the mix), twoStroke, cableFound (a sticky throttle cable Amy has in her logbook) }. `can(kind)`: whether the quad can have that job. A plug is the fallback: it is never wasted.
  */
 export function pickJob(s, can = () => true) {
   const want = [];
   if (s.puncture) want.push('tyre');
   if (s.carb) want.push('carb');
+  if (s.cableFound) want.push('cable');
   if (s.twoStroke && s.oilLow) want.push('oil');
   if (s.fouling >= 0.25 || s.wear >= 0.35) want.push('plug');
   want.push('plug');
@@ -116,11 +120,11 @@ export class GirlBench {
     return s?.phase === 'asking' ? { girl: s.girl, type: s.ask.type } : null;
   }
 
-  /** Where each free girl could take it on: [{ key: 'benchWork', girl, unit, kind, weight }]. `ctx`: { girls: [{ id, free, distance, weight, slip (the chance she makes a hash of it) }], bay: { unit, kind } | null }. */
+  /** Where each free girl could take it on: [{ key: 'benchWork', girl, unit, kind, weight }]. `ctx`: { girls: [{ id, free, distance, weight, slip (the chance she makes a hash of it) }], bay: { unit, kind, only (the one girl who would) } | null }. */
   offers(ctx) {
     const p = this.p;
     if (this.session || this.pending || !ctx.bay || this.clock < p.startAfter || this.clock < this.cooldownUntil) return [];
-    return ctx.girls.filter((g) => g.free && g.distance <= p.girlRange && g.weight > 0).map((g) => ({ key: 'benchWork', girl: g.id, unit: ctx.bay.unit, kind: ctx.bay.kind, slips: this.random() < (g.slip ?? 0), weight: p.weight * g.weight }));
+    return ctx.girls.filter((g) => g.free && g.distance <= p.girlRange && g.weight > 0 && (!ctx.bay.only || g.id === ctx.bay.only)).map((g) => ({ key: 'benchWork', girl: g.id, unit: ctx.bay.unit, kind: ctx.bay.kind, slips: this.random() < (g.slip ?? 0), weight: p.weight * g.weight }));
   }
 
   take(o) {
