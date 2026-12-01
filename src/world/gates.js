@@ -6,12 +6,14 @@ export const DEFAULT_GATE_PARAMS = {
   swingSeconds: 1.8, // how long a gate takes to swing from shut to open or back
   blockBelow: 0.5, // it counts as shut (solid, and a hedge for the runaway tractor) until it is this far open
   clearRadius: 3, // m: nothing may be within this of a gate's middle for it to be shut
+  youRadius: 1, // m: you, shutting it yourself, stop it only stood this near its middle (you stand at its end to reach the latch, #1200)
 };
 
 export const GATE_PARAM_RANGES = {
   swingSeconds: [0.5, 5, 0.1],
   blockBelow: [0.1, 0.9, 0.05],
   clearRadius: [1, 6, 0.5],
+  youRadius: [0.25, 3, 0.25],
 };
 
 export class GateState {
@@ -86,10 +88,13 @@ export class Gate {
     if (this.gap) this.gap.shut = shut;
   }
 
-  /** Swing it open or shut. Shutting is refused (with the thing in the way) when something is near; opening always works. */
-  set(open, things = []) {
+  /**
+   * Swing it open or shut. Shutting is refused (with the thing in the way) when something is near; opening always works. `you`, when you
+   * shut it yourself, counts only stood in its very gateway: a narrow gate's latch is within `clearRadius` of its middle (#1200).
+   */
+  set(open, things = [], you = null) {
     if (!open) {
-      const t = inTheWay(this.x, this.z, things, this.state.p.clearRadius);
+      const t = inTheWay(this.x, this.z, things, this.state.p.clearRadius) ?? (you && inTheWay(this.x, this.z, [you], this.state.p.youRadius ?? 0));
       if (t) return { ok: false, blockedBy: t };
     }
     this.state.setOpen(open);
