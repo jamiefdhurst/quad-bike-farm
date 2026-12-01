@@ -38,7 +38,8 @@ export class KeyBoard {
       interact: () => this.open(),
     });
     this.lyingModels = {}; // vehicle id -> { model, proxy } for a key left in the grass, made the first time one is
-    this.seen = {}; // vehicle id -> who was on it when last looked
+    this.seen = {}; // vehicle id -> who was on it when last looked, kept while it is left running
+    this.off = {}; // vehicle id -> true once whoever was on it has got off (so Jess's pocket is rolled once a getting off)
     this.look = 0;
     this.picked = 0;
     this.build();
@@ -109,8 +110,8 @@ export class KeyBoard {
 
   /** Who is on it now: 'you', a girl's id, or null. */
   occupant(q) {
-    if (q.rider) return 'you';
-    if (q.driver) return this.game.companions.find((c) => c.drive === q.driver || c.quad === q)?.character.id ?? null;
+    if (q.rider || q.passenger) return 'you'; // moved to a passenger seat in a cab is still aboard, not getting off
+    if (q.driver) return this.game.companions.find((c) => c.drive === q.driver)?.character.id ?? null; // every girl at the controls sets her own drive as its driver; `c.quad` is only the last she was on
     return null;
   }
 
@@ -135,15 +136,26 @@ export class KeyBoard {
       const q = u.quad;
       const who = this.occupant(q);
       const was = this.seen[u.id] ?? null;
-      if (who) this.seen[u.id] = who;
-      if ((q.engine.ignitionOn || q.engine.isRunning) && !this.keys.inIgnition(u.id)) {
+      if (who) {
+        this.seen[u.id] = who;
+        delete this.off[u.id];
+      } else if (was && !this.off[u.id]) {
+        // Just got off: Jess may pocket the key there and then, running or not (it is her who switches it off, by taking it).
+        this.off[u.id] = true;
+        if (this.keys.gotOff(u.id, was)) {
+          if (q.engine.ignitionOn) q.engine.setIgnition(false); // a diesel's key doesn't stop it: it runs on until the stop knob
+          changed = true;
+        }
+      }
+      if ((q.engine.ignitionOn || q.engine.isRunning) && !this.keys.inIgnition(u.id) && (who || !this.off[u.id])) { // not one running on after Jess took its key
         this.keys.started(u.id, who ?? was);
         changed = true;
       }
       if (!who && was && !q.engine.ignitionOn && !q.engine.isRunning) {
         delete this.seen[u.id];
+        delete this.off[u.id];
         const p = q.position;
-        const e = this.keys.left(u.id, q.lastLeft?.who ?? was, { nearBoard: Math.hypot(p.x - board.x, p.z - board.z) < this.params.hangRange, cover: this.game.grassCoverAt(p.x, p.z), x: p.x, z: p.z });
+        const e = this.keys.left(u.id, was, { nearBoard: Math.hypot(p.x - board.x, p.z - board.z) < this.params.hangRange, cover: this.game.grassCoverAt(p.x, p.z), x: p.x, z: p.z });
         if (e) changed = true;
       } // left running, the key stays in it until it is switched off
     }
@@ -177,7 +189,7 @@ export class KeyBoard {
     this.game.scene.add(proxy);
     this.game.interaction.add({
       target: proxy,
-      isAvailable: () => this.keys.keys[id]?.at === 'grass' && model.visible,
+      isAvailable: () => this.keys.keys[id]?.at === 'grass' && model.visible && !this.game.player.isRiding,
       prompt: () => `Pick up the ${this.nameOf(id)} key`,
       feedback: 'pickUp',
       interact: () => {

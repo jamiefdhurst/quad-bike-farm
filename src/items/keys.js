@@ -100,15 +100,20 @@ export class Keys {
       delete k.until;
     } else if (this.spares[id] === 'board') {
       this.spares[id] = 'in';
-    } else {
-      k.at = 'in';
-      k.last = who ?? k.last;
-    }
+    } // with the key and the spare both away (a push-start with neither), it runs without one, and K won't switch it on again
+  }
+
+  /** `who` has just got off it, running or not: Jess may pocket the key. Returns { type: 'pocket' } if she did, else null. */
+  gotOff(id, who) {
+    const k = this.keys[id];
+    if (k?.at !== 'in' || who !== 'jess' || !(this.random() < this.p.pocketChance)) return null;
+    Object.assign(k, { at: 'jess', last: 'jess', until: this.clock + this.p.keepFor });
+    return { type: 'pocket', id, who };
   }
 
   /**
    * `who` got off it and it is switched off. `ctx`: { nearBoard, cover (0..1, long grass), x, z }. Near the board the key goes back on its
-   * hook; Jess may pocket it; out in long grass it may be left lying; otherwise it stays in the ignition. Returns what happened or null.
+   * hook; out in long grass it may be left lying; otherwise it stays in the ignition. Returns what happened or null.
    */
   left(id, who, ctx) {
     const k = this.keys[id];
@@ -116,11 +121,6 @@ export class Keys {
     const which = k.at === 'in' ? 'key' : this.spares[id] === 'in' ? 'spare' : null;
     if (!which) return null;
     if (which === 'key') k.last = who;
-    if (which === 'key' && who === 'jess' && this.random() < this.p.pocketChance) {
-      k.at = 'jess';
-      k.until = this.clock + this.p.keepFor;
-      return { type: 'pocket', id, who };
-    }
     if (ctx.nearBoard) {
       if (which === 'key') k.at = 'board';
       else this.spares[id] = 'board';

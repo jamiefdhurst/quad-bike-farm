@@ -76,19 +76,23 @@ describe('the keys on the board (#210)', () => {
       const k = new Keys({ ...DEFAULT_KEY_PARAMS, grassChance: 0 }, random);
       k.ensure(['farm300']);
       k.started('farm300', 'jess');
-      if (k.left('farm300', 'jess', out)?.type === 'pocket') pocketed += 1;
+      if (k.gotOff('farm300', 'jess')?.type === 'pocket') pocketed += 1;
     }
     expect(pocketed).toBeGreaterThan(20);
     expect(pocketed).toBeLessThan(70); // about one time in five
     const amy = keys({ pocketChance: 1, grassChance: 0 }, [0]);
     amy.started('farm300', 'amy');
+    expect(amy.gotOff('farm300', 'amy')).toBe(null);
     expect(amy.left('farm300', 'amy', out)).toBe(null);
+    const you = keys({ pocketChance: 1, grassChance: 0 }, [0]);
+    you.started('farm300', 'jess');
+    expect(you.left('farm300', 'jess', out)).toBe(null); // switched off and left: no second roll for her pocket
   });
 
   it('gets a pocketed key back by asking Jess, or she hangs it back herself in the end', () => {
     const k = keys({ pocketChance: 1 }, [0]);
     k.started('farm300', 'jess');
-    expect(k.left('farm300', 'jess', yard).type).toBe('pocket');
+    expect(k.gotOff('farm300', 'jess').type).toBe('pocket');
     expect(k.keeping('jess')).toEqual(['farm300']);
     expect(k.switchOn('farm300')).toEqual({ ok: false, at: 'jess', last: 'jess' });
     expect(k.askFor('farm300', 'amy')).toBe(false);
@@ -97,7 +101,7 @@ describe('the keys on the board (#210)', () => {
 
     const later = keys({ pocketChance: 1 }, [0]);
     later.started('farm300', 'jess');
-    later.left('farm300', 'jess', yard);
+    later.gotOff('farm300', 'jess');
     expect(later.update(DEFAULT_KEY_PARAMS.keepFor - 1)).toEqual([]);
     expect(later.update(2)).toEqual([{ type: 'giveIn', id: 'farm300' }]);
     expect(later.keys.farm300.at).toBe('board');
@@ -106,7 +110,7 @@ describe('the keys on the board (#210)', () => {
   it('starts it with the spare while the key is missing, and hangs the spare back on the spares hook', () => {
     const k = keys({ pocketChance: 1 }, [0]);
     k.started('farm300', 'jess');
-    k.left('farm300', 'jess', out);
+    k.gotOff('farm300', 'jess');
     expect(k.boardAct('farm300')).toBe('takeSpare');
     expect(k.useBoard('farm300')).toBe('takeSpare');
     expect(k.spares.farm300).toBe('you');
@@ -142,7 +146,7 @@ describe('the keys on the board (#210)', () => {
     expect(k.lineFor('farm300', 'jess')).toBe('keyYouHadIt');
     const j = keys({ pocketChance: 1 }, [0]);
     j.started('bruin', 'jess');
-    j.left('bruin', 'jess', out);
+    j.gotOff('bruin', 'jess');
     expect(j.lineFor('bruin', 'jess')).toBe('keyPocketed');
     expect(j.lineFor('bruin', 'amy')).toBe('keyPocketed');
     j.askFor('bruin', 'jess');
@@ -155,7 +159,7 @@ describe('the keys on the board (#210)', () => {
   it('keeps where each key is in the save, and drops anything it can not read', () => {
     const k = keys({ grassChance: 1, pocketChance: 1 }, [0, 0.25, 0.5]);
     k.started('farm300', 'jess');
-    k.left('farm300', 'jess', out); // pocketed
+    k.gotOff('farm300', 'jess'); // pocketed
     k.started('bruin', 'amy');
     k.left('bruin', 'amy', out); // in the grass
     k.useBoard('farm300'); // the spare, while Jess has the key

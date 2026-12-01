@@ -112,16 +112,23 @@ describe('the key board in the game (#210)', () => {
     board.params.pocketChance = 1;
     const jess = g.companions[1];
     const u = g.units[0];
+    g.companions[0].quad = u.quad; // Amy on the back
     u.quad.driver = jess.drive;
     u.quad.engine.ignitionOn = true;
     board.update(0.5);
     expect(board.keys.keys.farm300).toMatchObject({ at: 'in', last: 'jess' });
+    // She gets off and leaves it running, as she nearly always does, while its `lastLeft` still names whoever was on it before (her own is set
+    // only once she is off), and Amy rode it earlier, so her `quad` is still this one.
+    g.companions[0].quad = u.quad;
+    u.quad.lastLeft = { who: 'you' };
+    u.quad.engine.isRunning = true;
     u.quad.driver = null;
-    u.quad.engine.ignitionOn = false;
-    u.quad.lastLeft = { who: 'jess' };
     u.quad.position.set(board.model.position.x + 300, 0, board.model.position.z);
     board.update(0.5);
     expect(board.keys.keys.farm300.at).toBe('jess');
+    expect(u.quad.engine.ignitionOn).toBe(false); // she took the key
+    board.update(0.5);
+    expect(board.keys.keys.farm300.at).toBe('jess'); // and it running on doesn't put it back
     const options = board.wheelOptions(jess);
     expect(options.map((o) => o.label)).toEqual(['Give me the Farm 300 key back']);
     expect(board.wheelOptions(g.companions[0])).toEqual([]);
