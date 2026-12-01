@@ -2858,7 +2858,8 @@ export const FAQ_SECTIONS = [
           them; the red lever on the left of the seat shows where they are. Only the wrapped bales standing on their end beside the barn can be moved. Lower the spike to about the
           height of a bale's middle and reverse the point into it: it goes on the spike. Raise the arms to carry it, and go gently. To leave it, lower it to the ground (or onto
           another bale, up to two high) and drive forward. The farm remembers where you left them, even in a gateway or on the track, and next
-          morning nothing is parked on one.`,
+          morning nothing is parked on one. The one exception is a bale left where the cars park by the garden or where the tipping trailer stands: those
+          always go back on their own spot, so the bale is found just beside it instead.`,
         tip: 'The tractor\'s bale spike: ] and [ raise and lower it, then reverse into a standing silage bale.',
       },
       {
