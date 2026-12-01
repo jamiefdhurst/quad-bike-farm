@@ -286,9 +286,15 @@ const ragTexture = () => painted(128, 128, (ctx, w, h, rand) => {
   ctx.fillStyle = 'rgba(220,170,150,0.35)';
   ctx.fillRect(0, 0, w, 4);
   ctx.fillRect(0, h - 4, w, 4);
-  for (let i = 0; i < 7; i++) {
-    ctx.fillStyle = `rgba(20,15,10,${0.35 + rand() * 0.4})`;
-    ctx.fillRect(rand() * w * 0.8, rand() * h * 0.8, 8 + rand() * 30, 5 + rand() * 18);
+  for (let i = 0; i < 6; i++) {
+    const x = 15 + rand() * (w - 30);
+    const y = 15 + rand() * (h - 30);
+    const r = 8 + rand() * 18;
+    const g = ctx.createRadialGradient(x, y, 1, x, y, r); // a smear fading out into the cloth
+    g.addColorStop(0, `rgba(20,15,10,${0.5 + rand() * 0.3})`);
+    g.addColorStop(1, 'rgba(20,15,10,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
   }
 });
 
