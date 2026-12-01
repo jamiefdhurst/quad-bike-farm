@@ -352,6 +352,11 @@ export async function buildWorldModels() {
   add('item', 'washer', shed.buildWasher);
   add('item', 'pit', shed.buildPit);
   add('item', 'catalogue', shed.buildCatalogue);
+  const parts = await import('../../src/workshop/partModels.js');
+  add('item', 'heldPlug', parts.buildPlugPart, (b) => b({ part: 'plug', kind: 'rich', gap: 0.7 }));
+  add('item', 'heldFilter', parts.buildFilterPart, (b) => b({ part: 'filter', kind: 'caked', clog: 0.8 }));
+  add('item', 'heldPiston', parts.buildPistonPart, (b) => b({ part: 'piston', kind: 'seized' }));
+  add('item', 'heldChain', parts.buildChainPart, (b) => b({ part: 'chain', kind: 'slack', dry: true }));
   await addItemClasses(add, c, heightAt);
 
   return { models: out, ran };
