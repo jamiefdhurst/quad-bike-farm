@@ -9,7 +9,7 @@ import { CARRY_ON, CHAIN_HANG, HeldPart, PART_NAMES, PART_OF_JOB, PART_READINGS,
 import { buildHeldPart, turnPart } from './partModels.js';
 import { holdInView } from '../items/heldView.js';
 import { DEFAULT_SERVICE_PARAMS, SERVICE_PARAM_RANGES, ServiceRun, servicePlan, factsOf, stateOf, dueBook, applyServiceReward } from './service.js';
-import { DEFAULT_BENCH_PARAMS, BENCH_PARAM_RANGES, JOBS, JOB_KINDS, ENGINE_JOB_KINDS, BenchJob, finishJob, jobAvailable, jobPart, tyreJobFor, inBay, benchCandidates, bootLook, exhaustJointLook, clutchLook, valvesLook, crashLook, plasticLook } from './benchJobs.js';
+import { DEFAULT_BENCH_PARAMS, BENCH_PARAM_RANGES, JOBS, JOB_KINDS, ENGINE_JOB_KINDS, BenchJob, finishJob, jobAvailable, jobPart, tyreJobFor, inBay, benchCandidates, bootLook, exhaustJointLook, clutchLook, valvesLook, crashLook, plasticLook, beltLook, cableLook } from './benchJobs.js';
 
 // The first ten jobs have a number as a shortcut (the tenth on 0); the rest are picked with W, S and E, and carry no key.
 const jobKey = (i) => (i < 10 ? String((i + 1) % 10) : '');
@@ -197,7 +197,7 @@ export class Bench {
     if ((kind === 'filter' || kind === 'belt') && !servicePlan(factsOf(unit)).includes(kind)) return false;
     if (kind === 'newTyres' && !this.tyreJob(unit)) return false;
     if (kind === 'plasticTie' && !(unit.quad.faults.plasticPieces.length && unit.quad.faults.has('plastic'))) return false; // only while something is cracked
-    return this.partOk(kind, unit) && this.batteryHandsOk(kind, unit) && (this.stillFound(unit) && kind !== 'chargeOn' && kind !== 'chargeOff' ? unit.barnFind.available(kind) : this.stillFound(unit) && !unit.barnFind.tarpOff ? false : jobAvailable(kind, unit.engine, this.params, unit.quad.faults.hasChain, unit.quad.faults.hasValves, unit.quad.faults.hasClutch, unit.quad.spotlamps, unit.quad.snorkel, unit.quad.motWear, unit.quad.snowBlade));
+    return this.partOk(kind, unit) && this.batteryHandsOk(kind, unit) && (this.stillFound(unit) && kind !== 'chargeOn' && kind !== 'chargeOff' ? unit.barnFind.available(kind) : this.stillFound(unit) && !unit.barnFind.tarpOff ? false : jobAvailable(kind, unit.engine, this.params, unit.quad.faults.hasChain, unit.quad.faults.hasValves, unit.quad.faults.hasClutch, unit.quad.spotlamps, unit.quad.snorkel, unit.quad.motWear, unit.quad.snowBlade, unit.quad.faults.canHave('belt')));
   }
 
   toolboxHere() {
@@ -250,13 +250,15 @@ export class Bench {
     this.game.player.moveEnabled = true;
   }
 
-  say(kind) {
-    for (const c of this.game.companions) c.voice.onBench?.(kind);
+  /** A girl nearby says something about it: `job` picks a job's own line where it has one (benchLines.js JOB_BENCH_LINES). */
+  say(kind, job = this.job?.kind) {
+    for (const c of this.game.companions) c.voice.onBench?.(kind, job);
   }
 
   begin(kind) {
     if (!this.canBegin(kind, this.unit)) return;
     this.job = new BenchJob(kind, this.params, this.game.spares, kind === 'newTyres' ? this.tyreJob(this.unit) : null);
+    this.say('jobStart', kind); // only a job with its own start line says anything here: the bench's own start line came when it opened
     this.render();
   }
 
@@ -325,6 +327,10 @@ export class Bench {
       this.game.hud.toast(`The spray: ${bootLook(this.unit.quad.faults)}`);
     } else if (inspected && this.job?.kind === 'exhaustJoint') {
       this.game.hud.toast(`The rag: ${exhaustJointLook(this.unit.quad.faults)}`);
+    } else if (inspected && this.job?.kind === 'newBelt') {
+      this.game.hud.toast(`The old belt: ${beltLook(this.unit.quad.faults)}`);
+    } else if (inspected && this.job?.kind === 'cable') {
+      this.game.hud.toast(`The throttle: ${cableLook(this.job)}`);
     } else if (inspected && this.job?.kind === 'valves') {
       this.game.hud.toast(`The feeler gauge goes in ${valvesLook(this.unit.quad.faults)}`);
     }
@@ -605,11 +611,12 @@ export class Bench {
           const need = this.partFor(k, unit);
           note = k === 'newTyres' ? ` (needs ${need.count} ${need.count === 1 ? PARTS[need.part].one : PARTS[need.part].many} from the tyre rack)` : ` (no ${PARTS[need.part].one} on the shelf)`;
         }
-        else if (!ok) note = k === 'chargeOn' ? (unit.engine.params.noStarter ? ' (no battery to take out)' : ' (empty your hands first)') : k === 'chargeOff' ? ' (carry its battery here first)' : k === 'newTyres' ? ' (the tread is fine)' : k === 'plasticTie' ? (unit.quad.faults.plasticPieces.length ? ' (nothing is cracked)' : ' (quads only)') : k === 'sump' ? ' (petrol four-strokes only)' : k === 'coolant' ? ' (water-cooled only)' : k === 'electrics' ? ' (the Tor and the Crag only)' : k === 'snorkel' ? (unit.quad.snorkel.fitted ? ' ✓ fitted' : ' (Moorlands only)') : k === 'snowBlade' ? ' (the RB300 only)' : k === 'spotlamps' ? (unit.quad.spotlamps.fitted ? ' ✓ fitted' : ' (quads and the Tor and the Crag only)') : k === 'bore' ? (unit.engine.bore ? ' ✓ fitted' : ' (yellow only)') : k === 'chain' ? ' (chain-driven quads only)' : k === 'valves' ? ' (two-strokes have none)' : k === 'topEnd' ? (unit.engine.params.strokes === 2 ? ' (nothing wrong with it)' : ' (two-strokes only)') : ' (two-strokes only)';
+        else if (!ok) note = k === 'chargeOn' ? (unit.engine.params.noStarter ? ' (no battery to take out)' : ' (empty your hands first)') : k === 'chargeOff' ? ' (carry its battery here first)' : k === 'newTyres' ? ' (the tread is fine)' : k === 'plasticTie' ? (unit.quad.faults.plasticPieces.length ? ' (nothing is cracked)' : ' (quads only)') : k === 'sump' ? ' (petrol four-strokes only)' : k === 'coolant' ? ' (water-cooled only)' : k === 'electrics' ? ' (the Tor and the Crag only)' : k === 'snorkel' ? (unit.quad.snorkel.fitted ? ' ✓ fitted' : ' (Moorlands only)') : k === 'snowBlade' ? ' (the RB300 only)' : k === 'spotlamps' ? (unit.quad.spotlamps.fitted ? ' ✓ fitted' : ' (quads and the Tor and the Crag only)') : k === 'bore' ? (unit.engine.bore ? ' ✓ fitted' : ' (yellow only)') : k === 'newBelt' ? ' (belt-driven only)' : k === 'chain' ? ' (chain-driven quads only)' : k === 'valves' ? ' (two-strokes have none)' : k === 'topEnd' ? (unit.engine.params.strokes === 2 ? ' (nothing wrong with it)' : ' (two-strokes only)') : ' (two-strokes only)';
         return `<div class="bn-row${ok ? '' : ' off'}${this.row === i ? ' picked' : ''}"><span class="key">${jobKey(i)}</span>${JOBS[k].name}${note}</div>`;
       }).join('') + this.serviceRow(unit, this.row === this.kindsFor(unit).length) + `<div class="bn-row${rows[this.row]?.turn ? ' picked' : ''}"><span class="key"></span>Jobs that need the shed kit<div class="bn-sub">Compressor, parts washer and the pit, and swapping engines</div></div>`
         + (other ? `<div class="bn-row${rows[this.row]?.other ? ' picked' : ''}"><span class="key"></span>Work on the ${other.label} instead<div class="bn-sub">It is also at the bench</div></div>` : '');
       this.keysEl.textContent = 'W S pick a job   ·   E start it   ·   1 to 0 for the first ten   ·   → the shed kit   ·   B step away';
+      this.bodyEl.querySelector('.picked')?.scrollIntoView?.({ block: 'nearest' }); // the list scrolls on a short screen, so W and S reach every row
       return;
     }
     if (this.held) {

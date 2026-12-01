@@ -29,6 +29,12 @@
   margin: 0 auto 0 16px;
 }
 
+/* The job list is long (#251): on a short screen it scrolls rather than running off the top, and the picked row is kept in view. */
+.bn-body {
+  max-height: calc(86vh - 110px);
+  overflow-y: auto;
+}
+
 .bn-title {
   font-weight: 600;
   margin-bottom: 8px;

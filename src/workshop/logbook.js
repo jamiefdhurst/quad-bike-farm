@@ -25,6 +25,9 @@ export const LOGBOOK_PARAM_RANGES = {
 /** What she writes for each walk-round finding (the keys of WALK_FINDINGS in walkRound.js). */
 const FAULT_TEXT = { puncture: 'slow puncture', belt: 'belt slipping', cable: 'throttle sticking', carb: 'carb dirty' };
 
+/** The fault each walk-round finding is about. */
+const FAULT_OF_WALK = { walkPuncture: 'puncture', walkBelt: 'belt', walkCable: 'cable', walkCarb: 'carb' };
+
 const TINKER_TEXT = { limiter: 'throttle stop wound out', mixture: 'mixture left rich' };
 
 const QUIRK_TEXT = {
@@ -86,6 +89,8 @@ const JOB_TEXT = {
   sump: 'engine oil topped up',
   filter: 'air filter cleaned',
   belt: 'belt checked and set',
+  newBelt: 'new drive belt fitted',
+  cable: 'throttle cable freed and oiled',
   service: 'full service done, ticked off',
   tarp: 'tarp off',
   fuel: 'old fuel drained',
@@ -170,6 +175,20 @@ export class Logbook {
     this.entries.push(entry);
     while (this.entries.length > this.params.maxEntries) this.entries.shift();
     return entry;
+  }
+
+  /**
+   * Whether her page says this quad has this fault now: written down from a walk-round (or before the game) and not since put right by the
+   * bench job `fixedBy` (#251: Amy takes the throttle cable job on a quad she has down as sticking).
+   */
+  hasFault(quad, fault, fixedBy) {
+    let has = false;
+    for (const e of this.entries) {
+      if (e.quad !== quad || !e.what) continue;
+      if ((e.what.kind === 'fault' && e.what.fault === fault) || (e.what.kind === 'walk' && FAULT_OF_WALK[e.what.finding] === fault)) has = true;
+      else if (e.what.kind === 'job' && e.what.job === fixedBy) has = false;
+    }
+    return has;
   }
 
   /** Her ranking of the quads by how much they shake the girls: one line, replaced each time she works it out. `names` are the quads' short names, best first. */
