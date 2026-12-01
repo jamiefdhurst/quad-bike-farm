@@ -387,6 +387,7 @@ describe('selling', () => {
     m.sell('bruin-2', { price: 300 }, ctx(here));
     expect(m.bought).toEqual([]); // the bought one went, and the dealt Bruin stays
     expect(m.sold).toEqual([]);
+    m.collected('bruin-2'); // the mover has taken it (#1348), and another bruin-2 is bought
     m.bought = [{ specId: 'bruin', unitId: 'bruin-2', colour: 1 }];
     m.sell('bruin', { price: 300 }, ctx(here));
     expect(m.sold).toEqual(['bruin']);

@@ -207,6 +207,17 @@ export class Market {
     this.ads = [];
     this.today = { earned: 0, spent: 0, sold: 0 }; // this day's money, for the end-of-day card (not kept)
     this.ledger = []; // the last few buys and sells, newest last: { day, deal: 'bought' | 'sold', specId, price } (the tin's card)
+    this.collections = []; // sold today and still here: { id, day, due } the hour the mover comes for it, or null for the morning (#1348; not kept, as the next load is the next day)
+  }
+
+  /** The sold vehicles the mover is still to collect today (#1348), soonest first. */
+  toCollect(day) {
+    return this.collections.filter((c) => c.day === day && Number.isFinite(c.due)).sort((a, b) => a.due - b.due);
+  }
+
+  /** The mover has taken it away. */
+  collected(id) {
+    this.collections = this.collections.filter((c) => c.id !== id);
   }
 
   note(day, deal, specId, price) {
@@ -251,16 +262,19 @@ export class Market {
     const model = modelOf(id);
     if (owner || !(model in FOR_SALE)) return owner || NOT_FOR_SALE[model] ? 'Not ours to sell' : 'Nobody wants that';
     if (ON_LOAN.includes(model) && dealt.includes(id) && !this.bought.some((b) => unitIdOf(b) === id)) return 'On loan: not ours to sell';
-    if (this.sold.includes(id)) return 'Already sold: it goes in the morning';
+    if (this.sold.includes(id) || this.collections.some((c) => c.id === id)) return 'Already sold: it is being collected';
     if (regulars.includes(model)) {
-      const left = onFarm.filter((u) => u !== id && regulars.includes(modelOf(u)) && !this.sold.includes(u)).length;
+      const left = onFarm.filter((u) => u !== id && regulars.includes(modelOf(u)) && !this.sold.includes(u) && !this.collections.some((c) => c.id === u)).length;
       if (left < P.keepRegulars) return `Keep ${P.keepRegulars} of the regular quads for the girls`;
     }
     return null;
   }
 
-  /** Takes the offer for the unit `id`: the money now, and the vehicle gone in the morning. Returns { price } or null if it can't be sold. */
-  sell(id, offer, ctx, day = null) {
+  /**
+   * Takes the offer for the unit `id`: the money now, and the vehicle collected at `due` today (farm/collection.js), or gone in the morning for none. Returns
+   * { price, due } or null if it can't be sold.
+   */
+  sell(id, offer, ctx, day = null, due = null) {
     if (this.sellWhyNot(id, ctx)) return null;
     const at = this.bought.findIndex((b) => unitIdOf(b) === id);
     if (at >= 0) this.bought.splice(at, 1);
@@ -268,7 +282,9 @@ export class Market {
     this.purse += offer.price;
     this.today.sold += offer.price;
     this.note(day, 'sold', modelOf(id), offer.price);
-    return { price: offer.price };
+    const collection = { id, day, due: Number.isFinite(due) ? due : null };
+    this.collections.push(collection);
+    return { price: offer.price, due: collection.due };
   }
 
   /** Why the ad can't be bought right now, or null if it can. */

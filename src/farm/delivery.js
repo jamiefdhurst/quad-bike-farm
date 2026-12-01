@@ -11,6 +11,10 @@ export const DEFAULT_DELIVERY_PARAMS = {
   unstrapSeconds: 5, // the straps and the winch's rope coming off before it tips
   rollSpeed: 0.6, // m/s the vehicle rolls back down the bed, held on the brake
   clearBehind: 1.2, // m it rolls on past the bed's tail onto the yard before it is let go
+  winchSpeed: 0.35, // m/s a sold vehicle is winched up the tipped bed when she collects it (#1348)
+  bringSpeed: 1.4, // m/s she wheels a sold quad, bike or mower over to her trailer, walking beside it
+  driveSpeed: 3, // m/s she drives a sold tractor, UTV or car over to it
+  nagSeconds: 20, // how often she says her line while you sit on the one she has come for
 };
 
 export const DELIVERY_PARAM_RANGES = {
@@ -21,6 +25,10 @@ export const DELIVERY_PARAM_RANGES = {
   unstrapSeconds: [0, 20, 0.5],
   rollSpeed: [0.2, 2, 0.05],
   clearBehind: [0.3, 4, 0.1],
+  winchSpeed: [0.1, 1.5, 0.05],
+  bringSpeed: [0.5, 3, 0.1],
+  driveSpeed: [1, 8, 0.25],
+  nagSeconds: [5, 120, 1],
 };
 
 /** The hour the mover comes for a vehicle bought at `hour`, dealt from `random`: later the same day, or null if that would be after `lastHour` (it comes the next morning). */
