@@ -279,6 +279,8 @@ export async function buildWorldModels() {
   add('barnProp', 'tyreRack', buildTyreRackModel);
   const { buildSparesModel } = await import('../../src/workshop/sparesModel.js');
   add('barnProp', 'sparesRack', buildSparesModel);
+  const { buildBottleShelfModel } = await import('../../src/world/bottleShelfModel.js');
+  add('barnProp', 'bottleShelf', buildBottleShelfModel, (b) => b(c.random));
   const { buildKeyBoardModel, buildHungKey } = await import('../../src/workshop/keyBoardModel.js');
   add('item', 'lyingKey', buildHungKey, (b) => b('twine', 0xc8302c, () => 0.5));
   add('barnProp', 'keyBoard', buildKeyBoardModel, (b) => b(['Farm 300', 'Bruin', 'RB300', 'Hornet', 'Adder', 'Shepherd', 'Asp 50', 'TZ 65', 'T185', 'Clipper 12', 'Ursa 450', 'Plover', 'Hartley 35', 'Yak', 'Tor', 'Crag'], () => 0.5));
@@ -409,6 +411,10 @@ async function addItemClasses(add, c, heightAt) {
   add('item', 'oilBottle', OilBottle, (C, scene) => new C(placed(scene)));
   const { PlugAdditive } = await from('plugAdditive');
   add('item', 'plugAdditive', PlugAdditive, (C, scene) => new C(placed(scene)));
+  const { CarriedBottle } = await from('bottle');
+  add('item', 'carriedBottle', CarriedBottle, (C, scene) => new C(placed(scene, { name: 'coolantBottle', params: {} })));
+  const { buildBottleModel } = await from('bottleModels');
+  add('item', 'bottleModel', buildBottleModel, (b) => b('antiGelBottle'));
   const { Toolbox } = await from('toolbox');
   add('item', 'toolbox', Toolbox, (C, scene) => new C(placed(scene)));
   const { TowRope } = await from('towRope');
