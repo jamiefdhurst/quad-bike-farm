@@ -322,8 +322,11 @@ export function buildTankRoom(r, parlour, y0, m, { fixedBox } = {}) {
     const dome = P.add(new THREE.SphereGeometry(tr, 20, 10), m.stainless, x - 0.4 + e * 1.25, ty, tz);
     dome.scale.set(0.45, 1, 1);
   }
-  for (const [lx, lz] of [[-1.5, -0.45], [-1.5, 0.45], [0.7, -0.45], [0.7, 0.45]]) P.tube(0.05, 0.46, m.stainless, x + lx, 0.27, tz + lz, 'y', 0.05, 8); // standing on the floor
-  P.box(2.8, 0.06, 1.2, m.galv, x - 0.4, 0.5, tz, 0.5); // the frame the legs stand on
+  // On four legs from the floor to a frame just under the tank's belly, and in two cradles shaped to its sides (#1200: the frame cut up into the
+  // tank and nothing held its sides, so it read as perched).
+  for (const [lx, lz] of [[-1.5, -0.45], [-1.5, 0.45], [0.7, -0.45], [0.7, 0.45]]) P.tube(0.05, 0.4, m.stainless, x + lx, 0.24, tz + lz, 'y', 0.05, 8); // standing on the floor
+  P.box(2.8, 0.06, 1.2, m.galv, x - 0.4, ty - tr - 0.03, tz, 0.5); // the frame the legs stand on, its top at the tank's belly
+  for (const cx of [-0.9, 0.9]) P.box(0.1, 0.14, 0.8, m.galv, x - 0.4 + cx, ty - tr + 0.05, tz, 0.5); // the cradles, into the frame and up round the belly
   P.tube(0.22, 0.12, m.stainless, x - 0.4, ty + tr + 0.05, tz, 'y', 0.22, 16); // the manhole's collar
   P.tube(0.2, 0.05, m.stainless, x - 0.4, ty + tr + 0.13, tz, 'y', 0.2, 16); // its lid
   P.box(0.04, 0.04, 0.3, m.galv, x - 0.4, ty + tr + 0.18, tz + 0.05, 0.3); // the handle
