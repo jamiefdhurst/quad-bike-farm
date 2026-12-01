@@ -61,6 +61,7 @@ function makeWorld() {
     keysNow: () => (state.keyAt ? `Farm 300 ${state.keyAt}` : 'Farm 300 on its hook'),
     keysHang: () => ((state.keyAt = null), 'every key on its hook'),
     keyPut: (id, at) => ((state.keyAt = at), `${id}: ${at}`),
+    partHold: (part, kind) => ((state.part = [part, kind]), `holding the ${part}`),
     moverNow: () => (state.moverOut ? 'coming: the red Bruin' : 'due at 14.25: the red Bruin'),
     moverBring: () => ((state.moverOut = true), 'the mover is coming up the lane with the red Bruin'),
     moverCollect: () => ((state.collecting = true), 'the mover is coming up the lane for the Hornet'),
@@ -518,6 +519,17 @@ describe('scenes', () => {
         expect(real.some((c) => c.name === head || c.aliases?.includes(head)) || head.includes('.'), `${sc.id}: ${line}`).toBe(true);
       }
     }
+  });
+});
+
+describe('holding up a part (#223)', () => {
+  it('holds up the part named, with its reading, and says which to name when none is', () => {
+    const { shell, state } = makeWorld();
+    expect(text(shell.run('part plug rich'))).toBe('holding the plug');
+    expect(state.part).toEqual(['plug', 'rich']);
+    shell.run('part down');
+    expect(state.part).toEqual(['down', undefined]);
+    expect(text(shell.run('part'))).toMatch(/plug\|filter\|piston\|chain/);
   });
 });
 
