@@ -86,6 +86,7 @@ A row is for a name with a choice in it. A thing with one obvious name does not 
 | rolling road | The tuner's trailer with two steel rollers that comes to the farm about once a week: ride a quad onto it and have a run to see how much power it makes | dyno, dynamometer, dyno trailer, power rig |
 | run | One go on the rolling road: the engine held and swept up through its revs while the power is measured, for £15 from the money tin | dyno run, power run |
 | tuner | The woman who brings the rolling road | dyno operator, dyno man |
+| the vehicle mover | The woman in the white pickup with a tilt-bed trailer who brings a vehicle you bought, later the same day, and unloads it on the yard's turning circle | delivery driver, delivery man, low loader |
 | results sheet | The sheet on the barn's back wall with a graph for each quad that has had a run | dyno sheet, power sheet, dyno chart |
 | MOT | The test at Hollis Motors that goes over a Tor's or Crag's lights, brakes, wipers, horn, tyres, leaks and exhaust | M.O.T., roadworthiness test |
 | MOT bay | The white-lined bay on the garage forecourt, in front of the western roller door, where a Tor or Crag is parked square to be tested | test bay, inspection bay |

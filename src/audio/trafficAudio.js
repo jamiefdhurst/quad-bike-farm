@@ -13,6 +13,7 @@ export const DRONE = {
   post: { hz: 58, level: 0.5, rough: 0.3 },
   neighbour: { hz: 50, level: 0.55, rough: 0.5 },
   tuner: { hz: 58, level: 0.5, rough: 0.35 }, // the rolling road's Crag
+  mover: { hz: 46, level: 0.6, rough: 0.4 }, // the vehicle mover's diesel pickup and loaded trailer (#1347)
 };
 
 /** The drone's pitch and loudness for a speed: it idles at a low note, climbs with speed to the cruise, and goes quiet when stood. */

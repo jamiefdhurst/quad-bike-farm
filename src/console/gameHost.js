@@ -1,6 +1,7 @@
 // What the console's commands need from the game: where things are, putting them somewhere else, the vehicle verbs, the girls' actions
 // and the weather. Everything calls the same methods the debug panel and the game itself use.
 import { loadSteps } from '../core/loadSteps.js';
+import { LORRY_PLAN, fromPlan } from '../world/layout.js';
 import { girlActions } from '../debug/girlActions.js';
 import { jobActions } from '../debug/jobActions.js';
 import { putRight, startWarm, switchOff } from '../debug/vehicleDebug.js';
@@ -210,6 +211,7 @@ export function createHost(g, { copy = () => {} } = {}) {
       yard: layout.yard,
       barn: layout.barn,
       barndoor: layout.barn && outsideDoor(layout, 8), // in the yard 8 m out of the barn's doors, to hear its swallows and bats (#1246)
+      turningcircle: (([x, z]) => ({ x: x + 12, z: z + 14 }))(fromPlan(LORRY_PLAN.circle.at)), // beside the yard's turning circle, where the vehicle mover unloads (#1347)
       bench: benchSpot(layout), // stood in front of the workbench in the barn
       bonfire: layout.bonfire,
       generator: layout.generator?.stand, // the barn generator's cord end, where a girl stands to pull it
@@ -414,6 +416,9 @@ export function createHost(g, { copy = () => {} } = {}) {
 
     jobs: () => jobActions(g).jobs.map((j) => ({ id: j.id, name: j.name, stage: j.describe(), verbs: j.actions.map((a) => ({ verb: a.verb, label: a.label })) })),
     jobVerb: (id, verb) => jobActions(g).find(id).actions.find((a) => a.verb === verb).run(),
+
+    moverNow: () => g.trafficHost.mover.status,
+    moverBring: () => g.trafficHost.mover.bring(),
 
     weatherKinds: () => Object.keys(WEATHER_KINDS),
     weatherNow: () => `${g.weather.name}, ${g.weather.temperature} °C (${g.weather.band}), rain ${round(g.weather.rain, 2)}, ground wetness ${round(g.weather.wet, 2)}, snow cover ${round(g.weather.cover, 2)}`,

@@ -28,7 +28,7 @@ export function addSecondBigs(game, seconds, spawnOf) {
 
 /**
  * Debug (the console's `farm.buy`, the panel's market folder): buys one of `model` now, as if from the board, topping the tin up to its price, so
- * it turns up the next morning (reload, or call it a day). Returns the record, or null in a seeded game or once you have bought as many as you may.
+ * the mover brings it later today (#1347), or it turns up the next morning. Returns the record, or null in a seeded game or once you have bought as many as you may.
  */
 export function debugBuy(game, model, random = Math.random) {
   const spec = game.specsById[model];
@@ -36,7 +36,7 @@ export function debugBuy(game, model, random = Math.random) {
   const ad = makeAd(random, model, spec, 0, game.marketParams);
   game.market.ads = [...game.market.ads, ad];
   game.market.purse = Math.max(game.market.purse, ad.price);
-  const record = game.market.buy(ad, game.farm.day, [...game.units.map((u) => u.id), ...ALWAYS_TAKEN]);
+  const record = game.market.buy(ad, game.farm.day, [...game.units.map((u) => u.id), ...ALWAYS_TAKEN], game.trafficHost?.mover.dealDue() ?? null);
   if (!record) game.market.ads = game.market.ads.filter((a) => a !== ad);
   game.saveFarm?.();
   game.refreshMarketViews();

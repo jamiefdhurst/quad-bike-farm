@@ -1,5 +1,5 @@
-// Second-hand buying: the classified ads pinned up in the barn, the purse you pay from, and the vehicles you have bought (they turn up the next
-// morning). Pure logic, no Three.js; the board is drawn in world/classifiedsView.js. Tested in tests/classifieds.test.js.
+// Second-hand buying: the classified ads pinned up in the barn, the purse you pay from, and the vehicles you have bought (the vehicle mover brings
+// one later the same day, or the next morning if it is bought too late: farm/delivery.js, #1347). Pure logic, no Three.js; the board is drawn in world/classifiedsView.js. Tested in tests/classifieds.test.js.
 //
 // Any model for sale is advertised, one the farm already has too (#1343): a bought one arrives as its own unit, `bruin-2` beside the `bruin`
 // (vehicle/unitIds.js), and a bought car belongs to nobody. Every vehicle spec has to be in FOR_SALE or NOT_FOR_SALE (a test fails for one that
@@ -214,9 +214,19 @@ export class Market {
     while (this.ledger.length > LEDGER_LENGTH) this.ledger.shift();
   }
 
-  /** The vehicles bought yesterday, which turned up this morning (`day` is today). */
+  /** The vehicles that turned up today (`day` is today): unloaded in the yard today, or bought yesterday and not brought then, so here this morning. */
   arrivals(day) {
-    return this.bought.filter((b) => Number.isFinite(b.boughtDay) && b.boughtDay === day - 1);
+    return this.bought.filter((b) => b.deliveredDay === day || (Number.isFinite(b.boughtDay) && b.boughtDay === day - 1 && b.deliveredDay !== day - 1));
+  }
+
+  /** The vehicles bought today that the mover has still to bring (#1347), soonest first: each with its `due` hour. */
+  onTheWay(day) {
+    return this.bought.filter((b) => b.boughtDay === day && Number.isFinite(b.due) && !Number.isFinite(b.deliveredDay)).sort((a, b) => a.due - b.due);
+  }
+
+  /** The mover has unloaded this one in the yard: it is on the farm from now. */
+  delivered(record, day) {
+    record.deliveredDay = day;
   }
 
   earn(amount) {
@@ -270,17 +280,18 @@ export class Market {
   }
 
   /**
-   * Pays for the ad and takes it off the board; it turns up next morning as its own unit, with the lowest id of its model that `taken` (every
-   * unit id on the farm, the girls' cars at home too) and the other bought ones leave free. Returns the record, or null if it can't be bought.
+   * Pays for the ad and takes it off the board; it turns up as its own unit, with the lowest id of its model that `taken` (every unit id on the
+   * farm, the girls' cars at home too) and the other bought ones leave free. `due` is the hour the mover brings it today (farm/delivery.js), or
+   * null for the next morning. Returns the record, or null if it can't be bought.
    */
-  buy(ad, day = null, taken = []) {
+  buy(ad, day = null, taken = [], due = null) {
     if (this.whyNot(ad)) return null;
     this.purse -= ad.price;
     this.today.spent += ad.price;
     this.ads = this.ads.filter((a) => a !== ad);
     const { specId, colour, hours, miles, wear, bodyWear, price } = ad;
     const unitId = nextUnitId(specId, [...taken, ...this.bought.map(unitIdOf)]);
-    const record = { specId, unitId, colour, hours, miles, wear, bodyWear, price, boughtDay: day };
+    const record = { specId, unitId, colour, hours, miles, wear, bodyWear, price, boughtDay: day, ...(Number.isFinite(due) ? { due } : {}) };
     this.bought.push(record);
     this.note(day, 'bought', specId, price);
     return record;

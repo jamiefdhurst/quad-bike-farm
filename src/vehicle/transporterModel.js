@@ -6,7 +6,7 @@ import { addCable, PART_MAT } from './trailerParts.js';
 
 // The vehicle mover's rig (#1345): the pickup (pickupModel.js) with the tilt-bed trailer (plantTrailerModel.js) on its tow ball, the breakaway cable and the
 // lights' lead between them, and `strapOn`, which stands a vehicle model on the deck with a ratchet strap over each of its tyres and the winch's rope on its front.
-// Scenery for now: the `transporter` scene parks it on the yard's turning circle; #301 is to drive it in and out with a vehicle on. +Z is the way it faces,
+// The `transporter` scene parks it on the yard's turning circle; world/deliveryHost.js drives the trailer in behind the traffic's pickup with what you bought on it (#1347). +Z is the way it faces,
 // y = 0 the ground, the origin halfway between the trailer's axles.
 
 export const STRAP = { width: 0.045, wrap: 0.95, clear: 0.012 }; // a 45 mm strap; it wraps the tyre `wrap` radians either side of its top, `clear` off the tread
@@ -100,6 +100,41 @@ function hook(parent, p, toward) {
 }
 
 /**
+ * Ratchet straps over `wheels` ([{ name, x, z, radius }], each tyre's middle across and along the deck, standing on it), to the rings ahead of and behind each, in a
+ * group named 'straps' on the bed's deck, so they tip with it and come off together. Returns { group, straps: [{ wheel, points, front, rear }] }.
+ */
+export function strapWheels(trailer, wheels) {
+  const deck = trailer.getObjectByName('bed').userData.deck;
+  const P = PLANT_TRAILER;
+  const group = new THREE.Group();
+  group.name = 'straps';
+  deck.add(group);
+  const straps = [];
+  for (const w of wheels) {
+    const wheel = { x: w.x, y: P.deckY + w.radius, z: w.z, r: w.radius };
+    const path = strapPath(wheel, tieDownPoints());
+    if (!path) continue;
+    const strap = new THREE.Mesh(ribbonGeometry(path.points), strapMat);
+    strap.name = 'strap';
+    strap.castShadow = true;
+    group.add(strap);
+    ratchet(group, path.points[0], path.points[1]);
+    hook(group, path.points[0], path.points[1]);
+    hook(group, path.points[path.points.length - 1], path.points[path.points.length - 2]);
+    straps.push({ wheel: w.name, ...path });
+  }
+  return { group, straps };
+}
+
+/** The winch's rope from under its drum to a vehicle's front `front` m along the deck, `height` m above it, in `parent` (the deck, or a strap group on it). Returns its hook. */
+export function winchRope(trailer, front, height, parent = trailer.getObjectByName('bed').userData.deck) {
+  const winch = trailer.getObjectByName('bed').userData.winch;
+  const from = [0, winch.position.y - 0.02, winch.position.z - 0.08];
+  const to = [0, PLANT_TRAILER.deckY + height, front + 0.02];
+  return addWinchHook(parent, from, to, { steel: ratchetMat }, 'winchHook').hook;
+}
+
+/**
  * Stands `vehicle` (a model whose tyres are at y = `offset` in its own frame, as trafficView.js's bodies are) on the trailer's deck facing forward with its
  * middle at `z` along the deck, puts a ratchet strap over each of its `layout.wheels` to the rings ahead and behind it, and runs the winch's rope to its front.
  * Everything goes in the bed's deck group, so it tips with the bed. Returns { straps: [{ wheel, points, front, rear }], hook }.
@@ -110,20 +145,7 @@ export function strapOn(trailer, vehicle, layout, offset, { z = -0.25 } = {}) {
   vehicle.position.set(0, P.deckY - offset, z);
   vehicle.rotation.set(0, 0, 0);
   deck.add(vehicle);
-  const straps = [];
-  for (const w of layout.wheels) {
-    const wheel = { x: w.x, y: P.deckY + w.radius, z: z + w.z, r: w.radius };
-    const path = strapPath(wheel, tieDownPoints());
-    if (!path) continue;
-    const strap = new THREE.Mesh(ribbonGeometry(path.points), strapMat);
-    strap.name = 'strap';
-    strap.castShadow = true;
-    deck.add(strap);
-    ratchet(deck, path.points[0], path.points[1]);
-    hook(deck, path.points[0], path.points[1]);
-    hook(deck, path.points[path.points.length - 1], path.points[path.points.length - 2]);
-    straps.push({ wheel: w.name, ...path });
-  }
+  const { straps } = strapWheels(trailer, layout.wheels.map((w) => ({ name: w.name, x: w.x, z: z + w.z, radius: w.radius })));
   // The winch's rope from under its drum to the vehicle's front, at its bumper's height.
   deck.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(deck.matrixWorld).invert();
@@ -131,10 +153,7 @@ export function strapOn(trailer, vehicle, layout, offset, { z = -0.25 } = {}) {
   vehicle.traverse((o) => {
     if (o.isMesh && o.material?.isMeshStandardMaterial && !o.material.transparent) box.union(new THREE.Box3().setFromObject(o, true).applyMatrix4(inv));
   });
-  const winch = trailer.getObjectByName('bed').userData.winch;
-  const from = [0, winch.position.y - 0.02, winch.position.z - 0.08];
-  const to = [0, P.deckY + Math.min(0.42, (box.max.y - P.deckY) * 0.4), box.max.z + 0.02];
-  const { hook: winchHook } = addWinchHook(deck, from, to, { steel: ratchetMat }, 'winchHook');
+  const winchHook = winchRope(trailer, box.max.z, Math.min(0.42, (box.max.y - P.deckY) * 0.4), deck);
   return { straps, hook: winchHook, front: box.max.z };
 }
 

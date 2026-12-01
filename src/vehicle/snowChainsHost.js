@@ -80,21 +80,24 @@ export class SnowChainsHost {
 
   /** Adds an interactable at each wheel of each vehicle that can have chains. `target(model, i)` is the box to look at. */
   setUp(target) {
-    for (const unit of this.units) {
-      for (let i = 0; i < unit.quad.snowChains.fitted.length; i++) {
-        const box = target(unit.quad.model, i);
-        if (!box) continue;
-        this.game.interaction.add({
-          target: box,
-          priority: 1, // the wheel wins over the vehicle's own box round the whole of it...
-          range: () => REACH, // ...so only close to it, or the far wheel would take E from the near side
-          isAvailable: () => this.canWork(unit, i),
-          prompt: () => this.prompt(unit, i),
-          feedback: 'hold',
-          interact: () => {},
-          hold: (dt) => this.work(unit, i, dt),
-        });
-      }
+    for (const unit of this.units) this.addWheels(unit, target);
+  }
+
+  /** The wheels' interactables for one vehicle: at the load for each, and for one the vehicle mover brings in the day (#1347). */
+  addWheels(unit, target) {
+    for (let i = 0; i < unit.quad.snowChains.fitted.length; i++) {
+      const box = target(unit.quad.model, i);
+      if (!box) continue;
+      this.game.interaction.add({
+        target: box,
+        priority: 1, // the wheel wins over the vehicle's own box round the whole of it...
+        range: () => REACH, // ...so only close to it, or the far wheel would take E from the near side
+        isAvailable: () => this.canWork(unit, i),
+        prompt: () => this.prompt(unit, i),
+        feedback: 'hold',
+        interact: () => {},
+        hold: (dt) => this.work(unit, i, dt),
+      });
     }
   }
 

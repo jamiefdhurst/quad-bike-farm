@@ -1339,159 +1339,7 @@ export class Game {
     // Each quad is dealt its own luck with faults this game, from the seed (vehicle/faults.js).
     this.girlUnits.forEach((u, i) => u.quad.faults.roll(createRandom(this.farmSeed ^ (0xfa17 + i * 7919))));
 
-    for (const unit of this.units) {
-      const quad = unit.quad;
-      unit.interaction = this.interaction.add({
-        unit,
-        target: quad.proxy,
-        prompt: () => {
-          if (quad.loadedOn) return this.loadedPrompt(quad);
-          if (unit.barnFind && !unit.barnFind.tarpOff) return { text: `${unit.model === 'plover' ? 'The old bike' : 'The rusty quad'}: an old shape under a tarp   ·   take it off at the workbench` };
-          if (this.tooFastToMount(quad) && this.herDriving(quad) && !quad.hasBench) return `Ask ${this.herDriving(quad).name} to stop and let you on`;
-          if (this.tooFastToMount(quad)) {
-            return { text: `The ${unit.label} is going too fast to get on   ·   K ignition` };
-          }
-          if (this.leads.held) return this.leads.ends.length ? `Clamp the other end on the ${unit.label}   ·   G put the leads down` : `Clamp the jump leads on the ${unit.label}   ·   G put them down`;
-          if (this.leads.ends.includes(quad)) return `Take the jump leads off the ${unit.label}`;
-          const winch = this.winch;
-          if (winch?.state === 'carried') {
-            if (unit === winch.unit) return { info: 'You are holding the winch hook', keys: [['G', 'Put it back']] };
-            if (isHeavy(unit.spec)) return `Hook the winch cable on the ${unit.label}: the ${winch.unit.label} will pull itself up to it   ·   G put it back`;
-            return `Hook the winch cable on the ${unit.label}${quad.bog.stuck ? ' (it\'s stuck)' : ''}   ·   G put it back`;
-          }
-          if (winch?.state === 'hooked' && winch.target === quad) return 'Unhook the winch   ·   hold X by the RB300 to wind in';
-          const chain = this.bigs.carriedChain();
-          if (chain) {
-            if (quad === chain.tractor) return { info: 'You are holding the tow chain', keys: [['G', 'Put it back']] };
-            return `Hook the tractor's chain on the ${unit.label}${quad.bog.stuck ? ' (it\'s stuck)' : ''}   ·   G put it back`;
-          }
-          if (this.bigs.chainOn(quad)) return 'Unhook the tow chain';
-          const rope = this.towRope;
-          if (rope.state === 'carried') {
-            if (quad === rope.puller) return { info: 'You are holding the tow rope', keys: [['G', 'Put it back']] };
-            return `Hook the tow rope on the ${unit.label}   ·   G put it back`;
-          }
-          if (rope.state === 'hooked' && rope.target === quad) return 'Unhook the tow rope';
-          if (this.hose.held) {
-            const muddy = Math.round(Math.max(unit.mud.state.body, unit.mud.state.wheels) * 100);
-            return { text: muddy > 0 ? `Hold E to wash the ${unit.label} (${muddy}% muddy)   ·   G put the hose back` : `The ${unit.label} is clean   ·   G put the hose back` };
-          }
-          if (this.power.heldBattery()) return this.power.batteryPrompt(unit);
-          if (this.toolbox.held) {
-            return this.workshop.prompt(unit);
-          }
-          if (this.coolantBottle.held) return { action: `Top up the ${unit.label}'s coolant`, hold: true, keys: [['G', 'Put the bottle down']] };
-          if (this.antiGelBottle.held) return { action: `Treat the ${unit.label}'s diesel`, hold: true, keys: [['G', 'Put the bottle down']] };
-          if (this.can.held) {
-            const pct = Math.round(quad.fuel.level * 100);
-            if (quad.fuel.space < 0.01) return { text: `The ${unit.label} is full   ·   G put the can down` };
-            if (this.can.litres < 0.01) return { text: 'The can is empty   ·   G put the can down' };
-            return { text: `Hold E to fill the ${unit.label} (${pct}%) with ${fuelText(this.can.oil, this.can.diesel, this.can.water, this.can.additive)}   ·   G put the can down` };
-          }
-          if (quad.crank && quad.atCrank && !this.player.isRiding) return { text: this.crankPrompt(quad) };
-          if (this.sulkerIn(quad)) return { text: `${this.sulkerIn(quad).name} is sulking in the ${unit.label}   ·   E knock on the window` };
-          if (quad.isTipped) return `Right the ${unit.label}`;
-          if (this.canRideBench(quad)) return this.lookingAtBack(quad) ? `Get in the back (${this.herAtTheFront(quad).name}'s driving)` : `Get in beside ${this.herAtTheFront(quad).name} (she's driving)`;
-          if (quad.hasBench && this.herAtTheFront(quad) && !quad.passenger && !this.benchSeatFor(quad)) return { text: `${this.herAtTheFront(quad).name}'s driving and the bench is full` };
-          if (this.herAtTheFront(quad) && quad.hasPillion && !quad.passenger && this.herOnBack(quad)) return { text: `${this.herAtTheFront(quad).name}'s driving and ${this.herOnBack(quad).name}'s on the back: no room` };
-          if (this.herAtTheFront(quad) && quad.hasPillion && !quad.passenger) return `Get on the back (${this.herAtTheFront(quad).name}'s driving)`;
-          if (this.canSitOnBack(quad) && this.lookingAtPassengerSeat(quad)) return `Sit ${quad.hasBench ? (this.lookingAtBack(quad) ? 'in the back' : 'in the passenger seat') : 'on the back'} of the ${unit.label}`;
-          return {
-            action: `Ride the ${unit.label}`,
-            keys: [
-              ...(quad.tractor
-                ? [['K', 'Key'], ['R', 'Start'], ['Q Z', 'Hand throttle'], ['O', 'Stop knob'], ['Y', 'Dipstick']]
-                : unit.spec.utv
-                  ? [['K', 'Key'], ['R', 'Start'], ['T', 'Tip the bed'], ['Y', 'Dipstick']] // the reverse lever is on the dash: only from the seat
-                  : unit.spec.landRover
-                    ? [['K', 'Key'], ['R', 'Start'], ...(unit.spec.crag ? [] : [['Q Z', 'Choke'], ['[ ]', 'Hand throttle']]), ['Y', 'Dipstick'], ...(unit.spec.crag ? [] : [['P', 'Starting handle (at the front)']])]
-                  : unit.spec.car
-                    ? [['K', unit.spec.engine.compressionIgnition ? 'Key (wait for the glow lamp)' : 'Key'], ['R', 'Start'], ...(hasChoke(unit.spec.engine) ? [['Q Z', 'Choke']] : []), ['Y', 'Dipstick']]
-                  : [['K', 'Ignition'], ...(quad.engine.params.noStarter ? [] : [['R', 'Start']]), ...(quad.engine.params.pullStart ? [['O', quad.engine.params.kickStart ? 'Kick' : 'Pull-start']] : []), ...(quad.engine.params.manualTiming ? [['[ ]', 'Spark lever']] : []), ...(quad.barLights ? [['P', 'Lights']] : []), ...(hasChoke(quad.engine.params) ? [['Q Z', 'Choke']] : []), ...(quad.fuel.params.noTap ? [] : [['F', 'Fuel tap']]), ...(quad.sump ? [['Y', 'Dipstick']] : quad.engine.params.tickler ? [['Y', 'Tickle']] : []), ...(quad.reverseStyle === 'none' ? [['V', 'Push (no reverse)']] : [])]),
-              ['U', 'Dip the tank'],
-            ],
-          };
-        },
-        feedback: 'own',
-        interact: () => {
-          if (quad.loadedOn) return this.audioHub.useCue('latch'), this.strapDown(quad);
-          if (unit.barnFind && !unit.barnFind.tarpOff) return;
-          if (this.leads.held) return this.audioHub.useCue('latch'), this.tools.clampLeads(quad);
-          if (this.leads.ends.includes(quad)) return this.audioHub.useCue('latch'), this.leads.unclamp(this.camera);
-          if (this.winch?.state === 'carried') {
-            if (unit !== this.winch.unit) (this.audioHub.useCue('latch'), this.winch.hookOn(quad));
-            return;
-          }
-          if (this.winch?.state === 'hooked' && this.winch.target === quad) {
-            this.winch.unhook(this.camera);
-            return;
-          }
-          const carried = this.bigs.carriedChain();
-          if (carried) {
-            if (quad !== carried.tractor) carried.hookOn(quad);
-            return;
-          }
-          if (this.bigs.chainOn(quad)) {
-            this.bigs.chainOn(quad).unhook(this.camera);
-            return;
-          }
-          if (this.towRope.state === 'carried') {
-            if (quad !== this.towRope.puller) this.towRope.hookOn(quad);
-            return;
-          }
-          if (this.towRope.state === 'hooked' && this.towRope.target === quad) {
-            this.towRope.unhook(this.camera);
-            return;
-          }
-          if (this.can.held || this.hose.held || this.coolantBottle.held || this.antiGelBottle.held) return; // E is for pouring or spraying while you're holding those
-          if (this.power.heldBattery()?.unitId === BOOSTER_ID) return; // E is for holding to boost with the pack
-          if (this.power.heldBattery()) return this.power.fitHeldBattery(unit);
-          if (this.toolbox.held) {
-            this.achievements.note('toolbox');
-            return this.workshop.open(unit);
-          }
-          if (this.tooFastToMount(quad) && this.herDriving(quad) && !quad.hasBench) {
-            // She pulls up and moves onto the back for you.
-            const c = this.herDriving(quad);
-            c.requestMount(quad);
-            c.voice.onRequest('back');
-            return;
-          }
-          if (this.tooFastToMount(quad)) return;
-          if (this.sulkerIn(quad)) return this.knockOnWindow(this.sulkerIn(quad));
-          if (quad.isTipped) quad.rightItself();
-          else if (this.canRideBench(quad)) this.mountBench(unit);
-          else if (quad.hasBench && this.herAtTheFront(quad)) return; // she's driving and the bench is full
-          else if (this.herAtTheFront(quad) && this.herOnBack(quad)) return;
-          else if (this.herAtTheFront(quad) && quad.hasPillion && !quad.passenger) this.mountPillion(unit);
-          else if (this.canSitOnBack(quad) && this.lookingAtPassengerSeat(quad)) this.sitOnBack(unit);
-          else this.mount(unit);
-        },
-        hold: (dt) => {
-          if (this.coolantBottle.held) return this.tools.coolantTopUp(unit, dt);
-          if (this.antiGelBottle.held) return this.tools.antiGelDose(unit, dt);
-          if (this.power.heldBattery()?.unitId === BOOSTER_ID) return this.power.boostWithPack(unit, dt);
-          if (this.hose.held) {
-            // Close enough and the jet reaches it: the mud comes off.
-            const near = quad.position.distanceTo(this.player.position) < this.hose.params.washRange + 1.2;
-            if (near) {
-              washMud(unit.mud.state, dt, unit.mud.params);
-              this.washing = unit;
-              this.favourQuad(unit, this.favour.p.washPerSecond * dt);
-            }
-            return false;
-          }
-          if (!this.can.held || this.tooFastToMount(quad)) return false;
-          const wanted = Math.min(this.can.params.pourRate * dt, quad.fuel.space);
-          const poured = quad.fuel.add(this.can.take(wanted), this.can.oil, this.can.diesel, this.can.water, this.can.additive) > 0;
-          if (poured) {
-            this.wrongMix = this.mixWrongFor(quad, this.can);
-            this.achievements.note('fuelPoured');
-          }
-          return poured;
-        },
-      });
-    }
+    for (const unit of this.units) this.addUnitPrompt(unit); // riding, hooking on, filling, washing: E on the vehicle
 
     // Refuelling: a jerry can and the petrol tank by the barn.
     const L = this.world.layout;
@@ -3429,6 +3277,160 @@ export class Game {
     }
   }
 
+  /** E on a vehicle (`interaction.add`): ride it, hook a cable or the leads on, fill or wash it, and so on. Each vehicle on the farm has one, a delivered one from when it is unloaded (#1347). */
+  addUnitPrompt(unit, quad = unit.quad) {
+    unit.interaction = this.interaction.add({
+      unit,
+      target: quad.proxy,
+      prompt: () => {
+        if (quad.loadedOn) return this.loadedPrompt(quad);
+        if (unit.barnFind && !unit.barnFind.tarpOff) return { text: `${unit.model === 'plover' ? 'The old bike' : 'The rusty quad'}: an old shape under a tarp   ·   take it off at the workbench` };
+        if (this.tooFastToMount(quad) && this.herDriving(quad) && !quad.hasBench) return `Ask ${this.herDriving(quad).name} to stop and let you on`;
+        if (this.tooFastToMount(quad)) {
+          return { text: `The ${unit.label} is going too fast to get on   ·   K ignition` };
+        }
+        if (this.leads.held) return this.leads.ends.length ? `Clamp the other end on the ${unit.label}   ·   G put the leads down` : `Clamp the jump leads on the ${unit.label}   ·   G put them down`;
+        if (this.leads.ends.includes(quad)) return `Take the jump leads off the ${unit.label}`;
+        const winch = this.winch;
+        if (winch?.state === 'carried') {
+          if (unit === winch.unit) return { info: 'You are holding the winch hook', keys: [['G', 'Put it back']] };
+          if (isHeavy(unit.spec)) return `Hook the winch cable on the ${unit.label}: the ${winch.unit.label} will pull itself up to it   ·   G put it back`;
+          return `Hook the winch cable on the ${unit.label}${quad.bog.stuck ? ' (it\'s stuck)' : ''}   ·   G put it back`;
+        }
+        if (winch?.state === 'hooked' && winch.target === quad) return 'Unhook the winch   ·   hold X by the RB300 to wind in';
+        const chain = this.bigs.carriedChain();
+        if (chain) {
+          if (quad === chain.tractor) return { info: 'You are holding the tow chain', keys: [['G', 'Put it back']] };
+          return `Hook the tractor's chain on the ${unit.label}${quad.bog.stuck ? ' (it\'s stuck)' : ''}   ·   G put it back`;
+        }
+        if (this.bigs.chainOn(quad)) return 'Unhook the tow chain';
+        const rope = this.towRope;
+        if (rope.state === 'carried') {
+          if (quad === rope.puller) return { info: 'You are holding the tow rope', keys: [['G', 'Put it back']] };
+          return `Hook the tow rope on the ${unit.label}   ·   G put it back`;
+        }
+        if (rope.state === 'hooked' && rope.target === quad) return 'Unhook the tow rope';
+        if (this.hose.held) {
+          const muddy = Math.round(Math.max(unit.mud.state.body, unit.mud.state.wheels) * 100);
+          return { text: muddy > 0 ? `Hold E to wash the ${unit.label} (${muddy}% muddy)   ·   G put the hose back` : `The ${unit.label} is clean   ·   G put the hose back` };
+        }
+        if (this.power.heldBattery()) return this.power.batteryPrompt(unit);
+        if (this.toolbox.held) {
+          return this.workshop.prompt(unit);
+        }
+        if (this.coolantBottle.held) return { action: `Top up the ${unit.label}'s coolant`, hold: true, keys: [['G', 'Put the bottle down']] };
+        if (this.antiGelBottle.held) return { action: `Treat the ${unit.label}'s diesel`, hold: true, keys: [['G', 'Put the bottle down']] };
+        if (this.can.held) {
+          const pct = Math.round(quad.fuel.level * 100);
+          if (quad.fuel.space < 0.01) return { text: `The ${unit.label} is full   ·   G put the can down` };
+          if (this.can.litres < 0.01) return { text: 'The can is empty   ·   G put the can down' };
+          return { text: `Hold E to fill the ${unit.label} (${pct}%) with ${fuelText(this.can.oil, this.can.diesel, this.can.water, this.can.additive)}   ·   G put the can down` };
+        }
+        if (quad.crank && quad.atCrank && !this.player.isRiding) return { text: this.crankPrompt(quad) };
+        if (this.sulkerIn(quad)) return { text: `${this.sulkerIn(quad).name} is sulking in the ${unit.label}   ·   E knock on the window` };
+        if (quad.isTipped) return `Right the ${unit.label}`;
+        if (this.canRideBench(quad)) return this.lookingAtBack(quad) ? `Get in the back (${this.herAtTheFront(quad).name}'s driving)` : `Get in beside ${this.herAtTheFront(quad).name} (she's driving)`;
+        if (quad.hasBench && this.herAtTheFront(quad) && !quad.passenger && !this.benchSeatFor(quad)) return { text: `${this.herAtTheFront(quad).name}'s driving and the bench is full` };
+        if (this.herAtTheFront(quad) && quad.hasPillion && !quad.passenger && this.herOnBack(quad)) return { text: `${this.herAtTheFront(quad).name}'s driving and ${this.herOnBack(quad).name}'s on the back: no room` };
+        if (this.herAtTheFront(quad) && quad.hasPillion && !quad.passenger) return `Get on the back (${this.herAtTheFront(quad).name}'s driving)`;
+        if (this.canSitOnBack(quad) && this.lookingAtPassengerSeat(quad)) return `Sit ${quad.hasBench ? (this.lookingAtBack(quad) ? 'in the back' : 'in the passenger seat') : 'on the back'} of the ${unit.label}`;
+        return {
+          action: `Ride the ${unit.label}`,
+          keys: [
+            ...(quad.tractor
+              ? [['K', 'Key'], ['R', 'Start'], ['Q Z', 'Hand throttle'], ['O', 'Stop knob'], ['Y', 'Dipstick']]
+              : unit.spec.utv
+                ? [['K', 'Key'], ['R', 'Start'], ['T', 'Tip the bed'], ['Y', 'Dipstick']] // the reverse lever is on the dash: only from the seat
+                : unit.spec.landRover
+                  ? [['K', 'Key'], ['R', 'Start'], ...(unit.spec.crag ? [] : [['Q Z', 'Choke'], ['[ ]', 'Hand throttle']]), ['Y', 'Dipstick'], ...(unit.spec.crag ? [] : [['P', 'Starting handle (at the front)']])]
+                : unit.spec.car
+                  ? [['K', unit.spec.engine.compressionIgnition ? 'Key (wait for the glow lamp)' : 'Key'], ['R', 'Start'], ...(hasChoke(unit.spec.engine) ? [['Q Z', 'Choke']] : []), ['Y', 'Dipstick']]
+                : [['K', 'Ignition'], ...(quad.engine.params.noStarter ? [] : [['R', 'Start']]), ...(quad.engine.params.pullStart ? [['O', quad.engine.params.kickStart ? 'Kick' : 'Pull-start']] : []), ...(quad.engine.params.manualTiming ? [['[ ]', 'Spark lever']] : []), ...(quad.barLights ? [['P', 'Lights']] : []), ...(hasChoke(quad.engine.params) ? [['Q Z', 'Choke']] : []), ...(quad.fuel.params.noTap ? [] : [['F', 'Fuel tap']]), ...(quad.sump ? [['Y', 'Dipstick']] : quad.engine.params.tickler ? [['Y', 'Tickle']] : []), ...(quad.reverseStyle === 'none' ? [['V', 'Push (no reverse)']] : [])]),
+            ['U', 'Dip the tank'],
+          ],
+        };
+      },
+      feedback: 'own',
+      interact: () => {
+        if (quad.loadedOn) return this.audioHub.useCue('latch'), this.strapDown(quad);
+        if (unit.barnFind && !unit.barnFind.tarpOff) return;
+        if (this.leads.held) return this.audioHub.useCue('latch'), this.tools.clampLeads(quad);
+        if (this.leads.ends.includes(quad)) return this.audioHub.useCue('latch'), this.leads.unclamp(this.camera);
+        if (this.winch?.state === 'carried') {
+          if (unit !== this.winch.unit) (this.audioHub.useCue('latch'), this.winch.hookOn(quad));
+          return;
+        }
+        if (this.winch?.state === 'hooked' && this.winch.target === quad) {
+          this.winch.unhook(this.camera);
+          return;
+        }
+        const carried = this.bigs.carriedChain();
+        if (carried) {
+          if (quad !== carried.tractor) carried.hookOn(quad);
+          return;
+        }
+        if (this.bigs.chainOn(quad)) {
+          this.bigs.chainOn(quad).unhook(this.camera);
+          return;
+        }
+        if (this.towRope.state === 'carried') {
+          if (quad !== this.towRope.puller) this.towRope.hookOn(quad);
+          return;
+        }
+        if (this.towRope.state === 'hooked' && this.towRope.target === quad) {
+          this.towRope.unhook(this.camera);
+          return;
+        }
+        if (this.can.held || this.hose.held || this.coolantBottle.held || this.antiGelBottle.held) return; // E is for pouring or spraying while you're holding those
+        if (this.power.heldBattery()?.unitId === BOOSTER_ID) return; // E is for holding to boost with the pack
+        if (this.power.heldBattery()) return this.power.fitHeldBattery(unit);
+        if (this.toolbox.held) {
+          this.achievements.note('toolbox');
+          return this.workshop.open(unit);
+        }
+        if (this.tooFastToMount(quad) && this.herDriving(quad) && !quad.hasBench) {
+          // She pulls up and moves onto the back for you.
+          const c = this.herDriving(quad);
+          c.requestMount(quad);
+          c.voice.onRequest('back');
+          return;
+        }
+        if (this.tooFastToMount(quad)) return;
+        if (this.sulkerIn(quad)) return this.knockOnWindow(this.sulkerIn(quad));
+        if (quad.isTipped) quad.rightItself();
+        else if (this.canRideBench(quad)) this.mountBench(unit);
+        else if (quad.hasBench && this.herAtTheFront(quad)) return; // she's driving and the bench is full
+        else if (this.herAtTheFront(quad) && this.herOnBack(quad)) return;
+        else if (this.herAtTheFront(quad) && quad.hasPillion && !quad.passenger) this.mountPillion(unit);
+        else if (this.canSitOnBack(quad) && this.lookingAtPassengerSeat(quad)) this.sitOnBack(unit);
+        else this.mount(unit);
+      },
+      hold: (dt) => {
+        if (this.coolantBottle.held) return this.tools.coolantTopUp(unit, dt);
+        if (this.antiGelBottle.held) return this.tools.antiGelDose(unit, dt);
+        if (this.power.heldBattery()?.unitId === BOOSTER_ID) return this.power.boostWithPack(unit, dt);
+        if (this.hose.held) {
+          // Close enough and the jet reaches it: the mud comes off.
+          const near = quad.position.distanceTo(this.player.position) < this.hose.params.washRange + 1.2;
+          if (near) {
+            washMud(unit.mud.state, dt, unit.mud.params);
+            this.washing = unit;
+            this.favourQuad(unit, this.favour.p.washPerSecond * dt);
+          }
+          return false;
+        }
+        if (!this.can.held || this.tooFastToMount(quad)) return false;
+        const wanted = Math.min(this.can.params.pourRate * dt, quad.fuel.space);
+        const poured = quad.fuel.add(this.can.take(wanted), this.can.oil, this.can.diesel, this.can.water, this.can.additive) > 0;
+        if (poured) {
+          this.wrongMix = this.mixWrongFor(quad, this.can);
+          this.achievements.note('fuelPoured');
+        }
+        return poured;
+      },
+    });
+  }
+
   /** Builds the UTV, with its own seeded idle, roughness, fuel and hours, and adds it to `units` (not `girlUnits`). */
   addUtv(spawn, spec = this.bigSpecs.yak, id = null) { // the spec as it is this game: bought, it has its own colour and hours
     const random = createRandom(this.farmSeed ^ (0x07c5 + unitStream(id)));
@@ -4389,17 +4391,17 @@ export class Game {
   }
 
   /** Everything the farm keeps, as plain data (farm/farmSave.js writes it). */
-  /** Buys one of the board's ads (classifiedsView.js): the money goes now and the vehicle is in the yard tomorrow. Saved at once, so it is not lost if the tab closes. */
+  /** Buys one of the board's ads (classifiedsView.js): the money goes now, and the mover brings the vehicle later today or it is in the yard tomorrow (#1347). Saved at once, so it is not lost if the tab closes. */
   buyAd(ad) {
     if (this.farm.seeded) return this.hud.toast('A seeded game is not kept, so nothing would turn up tomorrow', 3);
     const why = this.market.whyNot(ad);
     if (why) return this.hud.toast(why, 2.5);
     const spec = this.specsById[ad.specId];
-    this.market.buy(ad, this.farm.day, [...this.units.map((u) => u.id), ...ALWAYS_TAKEN]); // its own unit id: the girls' cars at home keep theirs
+    const record = this.market.buy(ad, this.farm.day, [...this.units.map((u) => u.id), ...ALWAYS_TAKEN], this.trafficHost.mover.dealDue()); // its own unit id: the girls' cars at home keep theirs
     this.notebook.note({ name: spec.name }, { kind: 'deal', deal: 'bought', price: ad.price }, { by: 'you', saw: true });
     this.saveFarm?.();
     this.refreshMarketViews();
-    this.hud.toast(`Bought: the ${colourName(ad.colour)} ${boughtLabel(spec)}. It will be here in the morning`, 3.5);
+    this.hud.toast(`Bought: the ${colourName(ad.colour)} ${boughtLabel(spec)}. ${this.trafficHost.mover.promise(record)}`, 3.5);
     this.coinAudio.chink(0.9);
     this.saySomethingAboutMoney('moneyBought', { chance: this.marketTalkParams.buyChance });
   }
@@ -4490,7 +4492,7 @@ export class Game {
     const regulars = QUAD_SPECS.map((s) => s.id);
     const ctx = { onFarm: this.stockedIds, regulars, dealt: this.fleetIds }; // the loan quad dealt is on loan (#1438)
     return this.units
-      .filter((u) => u.model in FOR_SALE && !u.barnFind && !(u.spec.car && u.spec.owner)) // a girl's own car is hers, not ours
+      .filter((u) => u.model in FOR_SALE && !u.barnFind && !u.delivering && !(u.spec.car && u.spec.owner)) // a girl's own car is hers, not ours; one still on the mover's trailer isn't here yet
       .map((unit) => {
         const faults = Object.values(unit.quad.faults?.started ?? {}).filter(Boolean).length;
         let offer = sellOffer(unit.model, { wear: unit.engine.wear ?? 0, bodyWear: bodyWearOf(unit), faults }, this.marketParams);

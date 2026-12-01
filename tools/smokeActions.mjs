@@ -172,6 +172,48 @@ export async function pressPrompts({ wait, leftOut }) {
   return { ran, listed: items.length, problems };
 }
 
+/**
+ * A bought quad and a bought tractor delivered by the vehicle mover (#1347): each put on the market as bought this morning (the smoke's farm is seeded, so the
+ * board would not sell one), brought now, and her visit run through to the end in one go, so building a vehicle in the day and handing it to the farm run before
+ * the verbs, the prompts and the rides that follow, which then use them too. Each must end let go, near the turning circle, with its prompt and its place in the
+ * girls' list or `bigs`. Returns { ran, listed, problems }.
+ */
+export async function deliverEach({ wait }) {
+  const g = game;
+  const host = g.trafficHost.mover;
+  const problems = [];
+  let ran = 0;
+  const models = ['hornet', 'hartley'].filter((m) => g.specsById[m]);
+  for (const model of models) {
+    try {
+      const taken = new Set([...g.units.map((u) => u.id), ...g.market.bought.map((b) => b.unitId)]);
+      let id = model;
+      for (let n = 2; taken.has(id); n++) id = `${model}-${n}`;
+      const spec = g.specsById[model];
+      const record = { specId: model, unitId: id, colour: spec.bodyColor, hours: spec.hoursRange?.[0] ?? 0, miles: spec.odoRange?.[0] ?? 0, wear: 0.3, bodyWear: 0.3, price: 100, boughtDay: g.farm.day, due: g.daylight.hour };
+      g.market.bought.push(record);
+      const said = host.bring();
+      if (!host.visit) throw new Error(`the mover did not set off: ${said}`);
+      const ctx = { blockers: [] };
+      for (let i = 0; i < 20000 && host.visit; i++) host.update(0.05, ctx);
+      if (host.visit) throw new Error(`still out after 1000 s of her visit (${host.state})`);
+      const unit = g.units.find((u) => u.id === id);
+      if (!unit) throw new Error('it never joined the units');
+      if (unit.delivering || unit.quad.pinned) throw new Error('it was never let go');
+      if (!unit.interaction) throw new Error('it has no prompt');
+      if (!g.girlUnits.includes(unit) && !g.bigs.of(unit)) throw new Error('it is in neither the girls\' list nor bigs');
+      if (!Number.isFinite(record.deliveredDay)) throw new Error('the market does not know it came');
+      const p = unit.quad.physics.body.translation();
+      if (Math.hypot(p.x - host.circle.x, p.z - host.circle.z) > 15) throw new Error(`it was let go at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}, away from the turning circle`);
+      await smokeWait(wait / 1000);
+      ran++;
+    } catch (e) {
+      problems.push(`delivering a ${model} threw: ${e.message}`);
+    }
+  }
+  return { ran, listed: models.length, problems };
+}
+
 /** Each vehicle mounted, started, the throttle held for a moment, and got off. Returns { ran, listed, problems }. */
 export async function rideEach({ ms }) {
   const g = game;
