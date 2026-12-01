@@ -74,6 +74,14 @@ function strawTexture(random) {
 const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.9, ...extra });
 
 /**
+ * How long each leaf of a pair is between gateposts `gap` apart (inner faces), hung 6 cm off its post: the two meet 1 cm apart in the middle
+ * (#1200: they stood 6 cm apart and read as not joined).
+ */
+export function pairLeafLength(gap) {
+  return gap / 2 - 0.065;
+}
+
+/**
  * A five-bar gate leaf `len` long and 1.2 m high, lying along z with its hinge end at z = 0: a top bar, four rails, a stile at each end, a
  * diagonal brace from the hinge up to the latch end, two strap hinges and a latch plate. The stiles run down past the bottom rail.
  */
@@ -631,13 +639,19 @@ export function buildNeighbourFarm(c) {
   // The gate: two five-bar leaves hung from the gateposts' inner faces that meet in the middle when shut and swing in to the yard, opened
   // from either side with E like the farm's own (trafficHost.js). A shut gate is a collider across the gateway; an open one leaves it clear.
   const gap = s.gateway.maxZ - s.gateway.minZ - 0.2; // between the posts' inner faces
-  const leafLen = gap / 2 - 0.09; // the leaf's stile starts on the post's face, its other end stops 3 cm short of the middle
+  const leafLen = pairLeafLength(gap);
   const leaves = [];
   for (const side of [-1, 1]) {
     const pivot = new THREE.Group(); // at the hinge, turned to swing the leaf
     pivot.position.set(gx, y0 + 0.02, side < 0 ? s.gateway.minZ + 0.16 : s.gateway.maxZ - 0.16);
     const leaf = gateLeaf(weathered, iron, leafLen);
     if (side > 0) leaf.rotation.y = Math.PI; // runs the other way, back towards the middle
+    else {
+      // The hasp over the meeting stiles that holds the pair shut, on the north leaf's lane face (#1200: the two read as not joined).
+      const hasp = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.06, 0.2), iron);
+      hasp.position.set(out * 0.06, 0.95, leafLen + 0.06); // clear of the stiles' faces (0.045 out)
+      leaf.add(hasp);
+    }
     pivot.add(leaf);
     group.add(pivot);
     leaves.push({ pivot, side });
