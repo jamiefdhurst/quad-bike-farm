@@ -355,6 +355,20 @@ export function girlActions(g) {
       run: (id) => (g.saySomethingAboutMoney(situation, { force: true, girl: id, within: 1000 }) ? undefined : toast(`${nameOf(id)} has nothing to say`)),
     })),
     {
+      verb: 'dare',
+      label: '% dares you to a drag race (she pulls up beside your quad; on her own she does it when you sit still and she is free, #1200)',
+      girls: ['jess'],
+      run: (id) => {
+        if (!free(id)) return;
+        const ridden = g.riddenUnit;
+        if (!g.dragYou(ridden).riding) return toast('Get on a quad first: she pulls up beside it');
+        if (g.drag.active || g.race.active) return toast('There is a race on already');
+        const pick = g.askedOptions(ridden, false)[id]?.[0];
+        if (!pick) return toast(`${nameOf(id)} has no quad she can take`);
+        g.dragApproach(g.drag.take({ key: 'dragDare', girl: id, pick }), ridden);
+      },
+    },
+    {
       verb: 'car-go',
       label: '% drives her own car out and back (the Finch for Amy, the Griffin for Jess)',
       run: (id) => {
