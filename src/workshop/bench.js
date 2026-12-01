@@ -5,7 +5,7 @@ import { canPull, engineName, fitEngine, fitIndex, pullEngine, unitFamily } from
 import { SHED_JOBS, SHED_JOB_KINDS, shedJobWhyNot, shedLook } from './shedJobs.js';
 import { registerTuning } from '../core/tuning.js';
 import { hasCarb } from '../vehicle/faults.js';
-import { CHAIN_HANG, HeldPart, PART_NAMES, PART_OF_JOB, PART_READINGS, PLUG_GAP, PUT_CHOICES, partReading, putText } from './heldPart.js';
+import { CARRY_ON, CHAIN_HANG, HeldPart, PART_NAMES, PART_OF_JOB, PART_READINGS, PLUG_GAP, PUT_CHOICES, partReading, putText } from './heldPart.js';
 import { buildHeldPart, turnPart } from './partModels.js';
 import { holdInView } from '../items/heldView.js';
 import { DEFAULT_SERVICE_PARAMS, SERVICE_PARAM_RANGES, ServiceRun, servicePlan, factsOf, stateOf, dueBook, applyServiceReward } from './service.js';
@@ -29,7 +29,8 @@ export class Bench {
     this.row = 0; // the row W and S have picked, for E to press
     this.dt = 1 / 60;
     this.held = null; // the old part in your hands after a look step (heldPart.js), until you put it down on the bench or back in
-    this.partModel = null; // its model: in front of the camera while held, then on the bench top until you step away
+    this.partModel = null; // its model: in front of the camera while held, then on the bench top until you step away or it goes back in
+    this.laid = null; // the part lying on the bench (heldPart.js CARRY_ON), so it can go when the job puts it back
     this.hidden = []; // what else the camera carried, hidden while you hold the part up
     this.serviceParams = { ...DEFAULT_SERVICE_PARAMS };
     this.services = new Map(); // unit id -> the full service under way on it (it carries on if you step away and come back)
@@ -344,6 +345,7 @@ export class Bench {
         if (job.service) this.serviceStepDone(unit, job.kind, job.botched);
       }
     }
+    if (this.laid) this.pickUpLaid();
     if (events.length) this.render();
   }
 
@@ -380,6 +382,7 @@ export class Bench {
    * bench's look step does, with no job behind it; `part` 'down' puts it away. Returns what it did.
    */
   debugHoldPart(part, kind) {
+    if (this.job && !this.held) throw new Error('step away from the bench first: a job is under way');
     if (part === 'down') {
       if (!this.held) return 'You are not holding a part up';
       this.putPart('back');
@@ -391,6 +394,7 @@ export class Bench {
     if (!kinds.includes(k)) throw new Error(`the ${PART_NAMES[part]} reads ${kinds.join(', ')}`);
     if (this.held) this.putPart('back');
     this.holdUp({ part, kind: k, gap: PLUG_GAP[k], clog: { clean: 0, dusty: 0.3, caked: 0.85 }[k], hang: CHAIN_HANG[k], dry: false });
+    if (this.unit) this.render();
     return `Holding up the ${PART_NAMES[part]}, ${k}${this.unit ? '' : ' (part down to put it away)'}`;
   }
 
@@ -406,7 +410,8 @@ export class Bench {
     for (const o of this.hidden) o.visible = true;
     this.hidden = [];
     this.game.audioHub?.useCue?.('putDown');
-    if (done.carryOn) this.layOnBench(held.part);
+    if (done.carryOn && CARRY_ON[held.part].bench) this.layOnBench(held.part);
+    else if (done.carryOn) this.clearPart(); // the chain goes straight back on the sprocket
     else {
       this.clearPart();
       if (this.job) this.game.hud.toast(`The ${PART_NAMES[held.part]} went back in as it was`);
@@ -429,11 +434,21 @@ export class Bench {
     else m.rotation.set(-Math.PI / 2, yaw, 0, 'YXZ'); // flat
     m.position.y += { plug: 0.009, piston: 0.033, filter: 0.02, chain: 0.004 }[part];
     this.game.scene.add(m);
+    this.laid = part;
+  }
+
+  /** A part lying on the bench that the job puts back (the filter at its refit step) goes from the bench once that step is done. */
+  pickUpLaid() {
+    const refit = CARRY_ON[this.laid]?.refit;
+    if (!refit || this.held) return;
+    const at = this.job?.def.steps.findIndex((s) => s.id === refit) ?? -1;
+    if (!this.job || at < 0 || this.job.done || this.job.index > at) this.clearPart();
   }
 
   clearPart() {
     this.partModel?.removeFromParent();
     this.partModel = null;
+    this.laid = null;
   }
 
   /** A job on the barn find is finished: the girls say something about the tarp coming off. */

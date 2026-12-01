@@ -35,7 +35,7 @@ export const NOTICE_KINDS = {
   thunder: { seconds: 3, range: 400, heard: true }, // a clap of thunder (placed where you are, since it comes from the whole sky; strength is how near the strike was)
   spray: { seconds: 3, range: 25, heard: false }, // the sprayer's mist drifting (she turns her face away if close)
   bang: { seconds: 2.5, range: 80, heard: true }, // anything else loud and sudden (and the debug panel's test noise)
-  part: { seconds: 4, range: 6, heard: false }, // a part you have taken off held up to look at (workshop/heldPart.js): she leans in to see it
+  part: { seconds: 4, range: 6, heard: false }, // a part you have taken off held up to look at (workshop/heldPart.js, whose PART_SEEN is this range): she leans in to see it
 };
 
 /** How much each kind catches the eye (the "What catches the eye" tuning, shared by both girls), and how revs are noticed. */

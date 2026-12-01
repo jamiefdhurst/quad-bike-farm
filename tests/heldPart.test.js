@@ -166,6 +166,7 @@ describe('a girl near you leans in and says what she makes of it', () => {
     v.onPart('piston', 'seized', () => 0);
     v.onPart('plug', 'rich', () => 0);
     expect(said).toEqual(['filterCaked', 'chainDrooping', 'pistonSeized', 'plugRich']);
+    expect(voice(8, 0.9).v.onPart('filter', 'caked', () => 0)).toBeNull(); // too far to see it, and to lean in
     expect(voice(20, 0.9).v.onPart('filter', 'caked', () => 0)).toBeNull();
   });
 
@@ -211,7 +212,7 @@ describe('at the bench', () => {
       audioHub: { useCue: vi.fn() },
       world: { layout: { bench: { x: 10, z: 5, yaw: 0, length: 2, height: 0.9 } }, heightAt: () => 0 },
     };
-    const bench = Object.assign(Object.create(Bench.prototype), { game, params: { ...P }, unit, job: new BenchJob(kind, P), page: 0, row: 0, held: null, partModel: null, hidden: [], el: { classList: { toggle: () => {} } }, render: () => {} });
+    const bench = Object.assign(Object.create(Bench.prototype), { game, params: { ...P }, unit, job: new BenchJob(kind, P), page: 0, row: 0, held: null, partModel: null, laid: null, hidden: [], el: { classList: { toggle: () => {} } }, render: () => {} });
     bench.job.index = bench.job.def.steps.findIndex((s) => s.inspect);
     return { bench, game, camera, carried };
   };
@@ -242,6 +243,34 @@ describe('at the bench', () => {
     expect(carried.visible).toBe(true);
     expect(bench.job.step.id).toBe('fit');
     expect(game.audioHub.useCue).toHaveBeenCalledWith('putDown');
+  });
+
+  it('the air filter lies on the bench while you knock it out, and goes once it is seated back in its box', () => {
+    const { bench, game } = benchWith(unitWith({}), 'filter');
+    bench.game.companions = [];
+    bench.handle(bench.job.press(), true);
+    const model = bench.partModel;
+    bench.putPart('bench');
+    expect(model.parent).toBe(game.scene);
+    bench.job.startHold(); // knock the muck out
+    bench.handle(bench.job.update(5));
+    bench.handle(bench.job.releaseHold());
+    bench.job.startHold(); // blow it through
+    bench.handle(bench.job.update(1.5));
+    bench.handle(bench.job.releaseHold());
+    expect(bench.job.step.id).toBe('in');
+    expect(model.parent).toBe(game.scene);
+    bench.handle(bench.job.press()); // seat it back in the box
+    expect(model.parent).toBeNull();
+  });
+
+  it('the chain goes straight back on the sprocket to be adjusted, not on the bench', () => {
+    const { bench } = benchWith(unitWith({}), 'chain');
+    bench.handle(bench.job.press(), true);
+    const model = bench.partModel;
+    bench.putPart('bench');
+    expect(model.parent).toBeNull();
+    expect(bench.job.step.id).toBe('axle');
   });
 
   it('put back in, the job stops there with nothing used and nothing put right', () => {

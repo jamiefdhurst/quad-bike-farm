@@ -66,9 +66,19 @@ export function guessPart(part, truth, accuracy, random = Math.random) {
 /** The two things you can do with a part in your hands, in the order the rows show them. */
 export const PUT_CHOICES = ['bench', 'back'];
 
+/** How far away a girl can see a part you hold up to say what she makes of it, in metres (the 'part' notice's range in npc/attention.js). */
+export const PART_SEEN = 6;
+
+/**
+ * Where each part goes when the job carries on: the plug and the piston are replaced, so the old one lies on the bench; the filter lies
+ * there while you knock it out and goes back in at its `refit` step; the chain goes straight back on the sprocket to be adjusted.
+ */
+export const CARRY_ON = { plug: { bench: true }, piston: { bench: true }, filter: { bench: true, refit: 'in' }, chain: { bench: false } };
+
 /** The row for each choice. */
 export function putText(choice, part) {
   const name = PART_NAMES[part];
+  if (part === 'chain') return choice === 'bench' ? 'Put the chain back on the sprocket and adjust it' : 'Put the chain back on and leave the job';
   return choice === 'bench' ? `Put the ${name} down on the bench and carry on` : `Put the ${name} back in and leave the job`;
 }
 

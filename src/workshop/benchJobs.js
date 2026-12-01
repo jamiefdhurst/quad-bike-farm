@@ -231,7 +231,7 @@ export const JOBS = {
     name: 'Adjust and oil the chain',
     steps: [
       { id: 'guard', text: 'Take the chainguard off', kind: 'press' },
-      { id: 'look', text: 'Pull the chain at the middle of its run and see how slack it is', kind: 'press', inspect: true },
+      { id: 'look', text: 'Lift the chain off the back sprocket and hold it up: see how far it has stretched', kind: 'press', inspect: true },
       { id: 'axle', text: 'Slacken the rear axle nuts', kind: 'hold', need: 0.9 },
       { id: 'adjust', text: 'Draw the axle back to take the slack out: a finger of play, not bar tight', kind: 'hold', need: 0.7, limit: 1.5 },
       { id: 'oil', text: 'Oil the chain as you turn the wheel: a little, not a lot', kind: 'hold', need: 0.8, limit: 1.6 },
