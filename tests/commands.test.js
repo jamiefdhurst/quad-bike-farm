@@ -192,3 +192,53 @@ describe('an issue another session has a worktree for', () => {
     expect(read('.claude/commands/test.md')).toMatch(/It refuses \(exit 1\) if the walk already has a worktree.*tools\/worktree\.sh path <n>/);
   });
 });
+
+// The certifier and the workflow that reads it changed nothing until the instructions used them: sessions went on running the tests twice (#1524).
+describe('the certified run before the push', () => {
+  const todo = read('.claude/commands/todo.md');
+  const claude = read('CLAUDE.md');
+  const recheck = read('.claude/commands/recheck.md');
+  const step = (n) => todo.split(new RegExp(`^${n}\\. `, 'm'))[1]?.split(/^\d+\. /m)[0] ?? '';
+  const part = (text, heading) => text.split(new RegExp(`^## ${heading}$`, 'm'))[1]?.split(/^## /m)[0] ?? '';
+  const inOrder = (text, ...wanted) => {
+    let from = 0;
+    for (const s of wanted) {
+      const at = text.indexOf(s, from);
+      expect(at, `"${s}" comes next`).toBeGreaterThanOrEqual(0);
+      from = at + s.length;
+    }
+  };
+
+  it('is the full run in CLAUDE.md\'s Testing, posted between the push and the PR, and never by hand', () => {
+    const testing = part(claude, 'Testing \\(keep it cheap\\)');
+    inOrder(testing, '`node tools/certify.mjs` once before the push', 'after a rebase that brought changes in', 'push, `node tools/certify.mjs post`, then `gh pr create`');
+    expect(testing).toMatch(/takes the place of `npm test` and `npm run smoke`/);
+    expect(testing).toMatch(/Never post a `local\/` status by hand/);
+    expect(testing, 'a fix on an open PR').toMatch(/fix pushed to an open PR is certified and posted/);
+    expect(testing, 'a failure for load alone').toMatch(/measures real time.*run again once.*second failure is real/);
+  });
+
+  it('is in CLAUDE.md\'s Finishing an item, in the order it is done', () => {
+    inOrder(part(claude, 'Finishing an item'), 'Rebase on `origin/main`', 'run `node tools/certify.mjs`', 'push', '`node tools/certify.mjs post`', 'open the PR');
+  });
+
+  it('is /todo step 9\'s, after the rebase, with the post between the push and gh pr create', () => {
+    expect(step(5)).toMatch(/full run is step 9's certified one \(`node tools\/certify\.mjs`/);
+    inOrder(step(9), 'git rebase origin/main', '`node tools/certify.mjs`', 'run it again once', 'git push -u origin HEAD\n   node tools/certify.mjs post\n   gh pr create');
+    expect(step(9)).toMatch(/never post a `local\/` status by hand/);
+  });
+
+  it('is run and posted again for a fix after a red check, and a certified PR that ran in full is not a failure', () => {
+    inOrder(step(10), 'fix it in the worktree, commit', '`node tools/certify.mjs`', 'push', '`node tools/certify.mjs post`');
+    expect(step(10)).toMatch(/is not a failure: the Changes job's log says why/);
+  });
+
+  it('is the one run of a batch', () => {
+    expect(part(todo, 'Batches')).toMatch(/one build, one certified run \(`node tools\/certify\.mjs`/);
+  });
+
+  it('follows /recheck\'s fixes, on an open PR too, and the reviewer never runs it', () => {
+    expect(recheck).toMatch(/fix pushed to an open PR is certified and posted too \(`node tools\/certify\.mjs`, push, then `node tools\/certify\.mjs post`/);
+    expect(recheck).toMatch(/never `node tools\/certify\.mjs`: the certified run is the session's/);
+  });
+});
