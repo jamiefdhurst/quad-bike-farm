@@ -1,0 +1,170 @@
+import { describe, it, expect, beforeAll, vi } from 'vitest';
+import * as THREE from 'three';
+import RAPIER from '@dimforge/rapier3d-compat';
+import { headlessContext } from './helpers/worldModels.js';
+import { fakeCanvas } from './helpers/vehicleModels.js';
+import { roadNetwork } from '../src/world/roads.js';
+import { villageShape, motBayRect, PAVEMENT_LIFT } from '../src/world/village.js';
+import { BAY } from '../src/world/villageTextures.js';
+import { buildRoadMesh } from '../src/world/roadMesh.js';
+import { buildVillage } from '../src/world/villageProps.js';
+import { GroundGrid, groundBounds } from '../src/world/groundTiles.js';
+import { createHardLift, raiseUnderHard, addPavementColliders, HARD_REACH } from '../src/world/hardLift.js';
+
+// A parked car's tyres rest on the tarmac you see (#392): the lane, the A-road, the village street, its pavements, the car park and the garage's
+// forecourt are drawn over the ground, and the heightfield the wheels stand on is raised under them to match (world/hardLift.js). Each place is
+// checked the way it is seen and the way it is driven: a ray down onto the meshes the game builds, against a ray down onto the heightfield the game
+// makes, under each of a car's four tyres.
+
+const TRACK = 0.78; // m from a car's middle to a tyre's, across
+const AXLE = 1.3; // m from its middle to an axle, along
+const TOLERANCE = 0.015; // m: within this the tyre sits on the drawn surface
+
+let c;
+let drawn;
+let world;
+let lift;
+let bounds;
+let pavements;
+beforeAll(async () => {
+  vi.stubGlobal('document', { createElement: () => fakeCanvas() });
+  await RAPIER.init();
+  c = headlessContext();
+  const net = roadNetwork(c.layout);
+  const tex = new THREE.Texture();
+  for (const id of ['lane', 'aRoad', 'streetEnd', 'backLane']) {
+    const road = net.road(id);
+    if (road) buildRoadMesh({ scene: c.scene, road, points: net.pointsAlong(id, { step: 1 }), heights: c.heights, texture: tex });
+  }
+  buildVillage(c);
+  c.scene.updateMatrixWorld(true);
+  drawn = [];
+  c.scene.traverse((o) => o.isMesh && drawn.push(o));
+  world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
+  lift = createHardLift(c.layout, c.heights.heightAt);
+  bounds = groundBounds(c.layout);
+  pavements = addPavementColliders(world, RAPIER, c.layout, c.heights.heightAt);
+});
+
+/** The physics ground round (x, z), as terrain.js builds it, over a window of the farm's grid (the same points, as both start on whole metres). */
+function heightfieldAround(x, z, r = 8) {
+  const b = { minX: Math.max(bounds.minX, Math.floor(x - r)), maxX: Math.min(bounds.maxX, Math.ceil(x + r)), minZ: Math.max(bounds.minZ, Math.floor(z - r)), maxZ: Math.min(bounds.maxZ, Math.ceil(z + r)) };
+  const grid = new GroundGrid(b, c.heights.heightAt);
+  const solid = raiseUnderHard(grid.heights, grid, lift);
+  return world.createCollider(RAPIER.ColliderDesc.heightfield(grid.nz, grid.nx, solid, { x: grid.nx, y: 1, z: grid.nz }).setTranslation((b.minX + b.maxX) / 2, 0, (b.minZ + b.maxZ) / 2));
+}
+
+/** Where a tyre meets the physics ground at (x, z): the heightfield, or a pavement's block on it. */
+function physicsAt(collider, x, z) {
+  const top = c.heights.heightAt(x, z) + 2;
+  const ray = new RAPIER.Ray({ x, y: top, z }, { x: 0, y: -1, z: 0 });
+  const hits = [collider, ...pavements].map((o) => o.castRay(ray, 5, true)).filter((t) => t !== null && t >= 0);
+  expect(hits.length, `no ground under (${x.toFixed(1)}, ${z.toFixed(1)})`).toBeGreaterThan(0);
+  return top - Math.min(...hits);
+}
+
+/** The drawn surface at (x, z): the lowest mesh over the ground there (anything standing on it, a car or a pump, is higher). */
+function drawnAt(x, z) {
+  const g = c.heights.heightAt(x, z);
+  const ray = new THREE.Raycaster(new THREE.Vector3(x, g + 3, z), new THREE.Vector3(0, -1, 0), 0, 3.5);
+  const ys = ray.intersectObjects(drawn, false).map((h) => h.point.y).filter((y) => y > g - 0.02);
+  expect(ys.length, `nothing drawn at (${x.toFixed(1)}, ${z.toFixed(1)})`).toBeGreaterThan(0);
+  return Math.min(...ys);
+}
+
+/** A car parked at (x, z) heading (tx, tz): each tyre's drawn height against the height it stands on. */
+function tyres(x, z, tx, tz) {
+  const collider = heightfieldAround(x, z);
+  const out = [];
+  for (const along of [-AXLE, AXLE]) {
+    for (const across of [-TRACK, TRACK]) {
+      const px = x + tx * along - tz * across;
+      const pz = z + tz * along + tx * across;
+      out.push({ at: [px, pz], drawn: drawnAt(px, pz), stands: physicsAt(collider, px, pz), ground: c.heights.heightAt(px, pz) });
+    }
+  }
+  world.removeCollider(collider, false);
+  return out;
+}
+
+const expectOnTop = (place, wheels) => {
+  for (const w of wheels) {
+    expect(Math.abs(w.stands - w.drawn), `${place}: a tyre at (${w.at.map((v) => v.toFixed(1)).join(', ')}) stands ${((w.stands - w.drawn) * 100).toFixed(1)} cm off the drawn surface`).toBeLessThan(TOLERANCE);
+  }
+};
+
+describe('a parked car stands on the drawn tarmac', () => {
+  it('on the lane, kept to the left', () => {
+    const net = roadNetwork(c.layout);
+    const [p] = net.pointsAlong('lane', { from: 200, to: 201, offset: net.road('lane').halfWidth * 0.45 });
+    const wheels = tyres(p.x, p.z, p.tx, p.tz);
+    expectOnTop('the lane', wheels);
+    // And the tyres were sinking before: the drawn road is over the plain ground by its lift.
+    for (const w of wheels) expect(w.drawn - w.ground).toBeGreaterThan(0.05);
+  });
+
+  it('on the village street, kept to the left', () => {
+    const net = roadNetwork(c.layout);
+    const street = net.road('street');
+    const [p] = net.pointsAlong('street', { from: 120, to: 121, offset: street.halfWidth * 0.45 });
+    expectOnTop('the street', tyres(p.x, p.z, p.tx, p.tz));
+  });
+
+  it('pulled up on a pavement', () => {
+    const net = roadNetwork(c.layout);
+    const street = net.road('street');
+    const S = villageShape(c.layout);
+    // Wholly on the pavement: the far tyres a hand in from the kerb, a car's track and a hand short of the outer edge.
+    const [p] = net.pointsAlong('street', { from: 200, to: 201, offset: -(street.halfWidth + (S.curb - street.halfWidth) / 2) });
+    const wheels = tyres(p.x, p.z, p.tx, p.tz);
+    expectOnTop('the pavement', wheels);
+    for (const w of wheels) expect(w.drawn - w.ground).toBeCloseTo(PAVEMENT_LIFT, 2);
+  });
+
+  it('in the car park\'s empty disabled bay', () => {
+    const cp = villageShape(c.layout).carPark;
+    const x = cp.minX + BAY.margin + BAY.disabledW / 2;
+    const z = cp.minZ + 0.2 + BAY.d / 2;
+    expectOnTop('the car park', tyres(x, z, 0, 1));
+  });
+
+  it('on the garage\'s forecourt, in the MOT bay and at a pump', () => {
+    const S = villageShape(c.layout);
+    const bay = motBayRect(S.garage);
+    expectOnTop('the MOT bay', tyres((bay.minX + bay.maxX) / 2, (bay.minZ + bay.maxZ) / 2, 1, 0));
+    const { xs, z } = S.v.garage.pumps;
+    const t = Math.cos(S.garage.yaw) > 0 ? 1 : -1;
+    const at = { x: (xs[0] + xs[1]) / 2, z: z + t * 4.5 };
+    const fc = S.forecourt;
+    expect(at.x > fc.minX && at.x < fc.maxX && at.z > fc.minZ && at.z < fc.maxZ).toBe(true);
+    expectOnTop('the pumps', tyres(at.x, at.z, 0, 1));
+  });
+});
+
+describe('the raised ground', () => {
+  it('stays the ground away from anything drawn on it', () => {
+    const { x, z } = c.layout.barn;
+    expect(lift.liftAt(x, z)).toBe(0);
+    const net = roadNetwork(c.layout);
+    const [p] = net.pointsAlong('lane', { from: 200, to: 201, offset: net.road('lane').halfWidth + HARD_REACH + 0.5 });
+    expect(lift.liftAt(p.x, p.z)).toBe(0);
+  });
+
+  it('keeps the road\'s height on the road beside a pavement, the kerb crossed in the square between', () => {
+    const net = roadNetwork(c.layout);
+    const street = net.road('street');
+    const [p] = net.pointsAlong('street', { from: 200, to: 201, offset: street.halfWidth - 0.3 });
+    expect(lift.liftAt(p.x, p.z)).toBeCloseTo(street.lift, 3);
+  });
+
+  it('makes the kerb a step: a tyre on the street beside it stands on the street, one over it on the pavement', () => {
+    const net = roadNetwork(c.layout);
+    const street = net.road('street');
+    const collider = heightfieldAround(...(({ x, z }) => [x, z])(net.pointsAlong('street', { from: 200, to: 201 })[0]));
+    for (const off of [-0.15, 0.15]) {
+      const [p] = net.pointsAlong('street', { from: 200, to: 201, offset: -(street.halfWidth + off) });
+      expect(physicsAt(collider, p.x, p.z) - c.heights.heightAt(p.x, p.z)).toBeCloseTo(off < 0 ? street.lift : PAVEMENT_LIFT, 2);
+    }
+    world.removeCollider(collider, false);
+  });
+});

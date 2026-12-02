@@ -8,7 +8,7 @@ import { barrelTexture } from './neighbourTextures.js';
 import { buildVehicleBody } from './trafficView.js';
 import { PARKED_SIZES } from './neighbourFarm.js';
 import { poseBaleSpike } from '../vehicle/tractorModel.js';
-import { MOT_BAY, forecourtMarkings, gardenHedges } from './village.js';
+import { MOT_BAY, forecourtMarkings, gardenHedges, CAR_PARK_LIFT, FORECOURT_LIFT, APRON_LIFT } from './village.js';
 import { Frame, shellAndRoof, chimney, windowAt, bayWindow, doorAt, porch, dormer, flowerBox } from './villageKit.js';
 import { fasciaTexture, pubSignTexture, shopInteriorTexture, awningTexture, chalkBoardTexture, rollerDoorTexture, pumpFaceTexture, partPacketTexture, pumpSideTexture, pumpHeaderTexture, bollardTexture, priceBoardTexture, carParkTexture, carParkBays, noticeTexture, bladeSignTexture } from './villageTextures.js';
 
@@ -310,7 +310,7 @@ export function buildCarPark(ctx) {
   const tex = carParkTexture(random, w, d, entryLocal);
   const plane = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
   plane.rotation.x = -Math.PI / 2;
-  plane.position.set(cx, y + 0.06, cz);
+  plane.position.set(cx, y + CAR_PARK_LIFT, cz);
   plane.receiveShadow = true;
   ctx.root.add(plane);
   // The kerb round the north and west edges, and the low stone wall and the hedge beyond.
@@ -336,7 +336,7 @@ export function buildCarPark(ctx) {
   const pos = [];
   const uv = [];
   const idx = [];
-  const lift = 0.07; // as the road, under its polygon offset
+  const lift = APRON_LIFT; // as the road, under its polygon offset
   for (let k = 0; k <= columns; k++) {
     const px = apronX0 + ((apronX1 - apronX0) * k) / columns;
     const at = S.roadAt(px, apronZ0 + 6).at;
@@ -377,7 +377,7 @@ export function buildCarPark(ctx) {
     const body = buildVehicleBody(kind, colour, kind === 'tor' ? reg() : null);
     const px = c.minX + bay.x + bay.w / 2;
     const pz = c.minZ + bay.z + bay.d / 2;
-    const gy = y + 0.06;
+    const gy = y + CAR_PARK_LIFT; // on the car park's sheet
     body.object.position.set(px, gy - body.spec.offset - (body.spec.layout.spawnSag ?? 0), pz);
     body.object.rotation.y = bay.row === 'north' ? Math.PI : 0;
     ctx.root.add(body.object);
@@ -692,7 +692,7 @@ function forecourt(ctx, w, S, b, random) {
   // The slab runs from the garage's front out to the road's south edge, tucked under it (the road is drawn over), so they meet flush.
   const slabMat = new THREE.MeshStandardMaterial({ map: M.concrete.map, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const fcCols = Math.ceil(fc.maxX - fc.minX);
-  const fcRows = 6;
+  const fcRows = Math.max(6, Math.ceil(fc.maxZ - fc.minZ)); // a row a metre, as fine as the ground's grid, so the slab follows the levelled MOT bay and island (#392)
   const fpos = [];
   const fuv = [];
   const fidx = [];
@@ -702,7 +702,7 @@ function forecourt(ctx, w, S, b, random) {
     const edge = S.v.garage.forecourt ? fc.minZ : S.roadAt(px, fc.minZ).at.z - S.roadAt(px, fc.minZ).at.tx * (S.roadHalfWidth - 0.4);
     for (let r = 0; r <= fcRows; r++) {
       const pz = edge + ((fc.maxZ - edge) * r) / fcRows;
-      fpos.push(px, ctx.heights.heightAt(px, pz) + 0.07, pz);
+      fpos.push(px, ctx.heights.heightAt(px, pz) + FORECOURT_LIFT, pz);
       fuv.push(px / 4, pz / 4);
       if (k > 0 && r > 0) {
         const i1 = k * (fcRows + 1) + r;

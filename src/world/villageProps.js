@@ -5,7 +5,7 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { villageShape, roadMarks, roadLeadIn, streetLimitSigns } from './village.js';
+import { villageShape, roadMarks, roadLeadIn, streetLimitSigns, pavementSkip, STREET_LIFT, PAVEMENT_LIFT, PAVEMENT_FROM, MOUTH_FLARE, MOUTH_FLARE_LENGTH } from './village.js';
 import { roadStrip as sharedStrip, paintMarks as sharedMarks, kerbFace as sharedKerb } from './roadMesh.js';
 import { makeVillageMaterials } from './villageMaterials.js';
 import { buildCottage, buildPub, buildCarPark, buildShop, buildGarage } from './villageBuildings.js';
@@ -21,10 +21,9 @@ import { buildFarVersion } from './farVersion.js';
 
 const smooth = (t) => t * t * (3 - 2 * t);
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
-const ROAD_LIFT = 0.075; // m above the ground, just over the lane's tarmac (0.07), with a polygon offset on top
-const PAVEMENT_LIFT = 0.16;
-const FLARE = 3.4; // m the road's mouth is wider by where it meets the lane
-const FLARE_LENGTH = 11;
+const ROAD_LIFT = STREET_LIFT;
+const FLARE = MOUTH_FLARE;
+const FLARE_LENGTH = MOUTH_FLARE_LENGTH;
 const LEAD_COUNT = 6; // samples laid out over the lane ahead of the road's first, LEAD_STEP m apart (roadLeadIn)
 const LEAD_STEP = 2;
 const BEYOND_HALF = 5.5; // m either side of the road past the closed gate that the hedges stand within
@@ -479,16 +478,10 @@ export function buildVillage(c) {
   const road = new THREE.MeshStandardMaterial({ map: tarmac, roughness: 0.92, ...poly });
   const hw = S.roadHalfWidth;
   const curb = S.curb;
-  const gap = (s) => (p) => p.x > s.x0 && p.x < s.x1;
   // The street's two sides are the sign of an offset across it: positive is the right of the way it is drawn, the north heading west and the south
-  // heading east. The garage's forecourt opens onto the lane, or onto the street (the south side) where it has no forecourt of its own.
-  const northSign = S.eastward ? -1 : 1;
-  const forecourtOnStreet = !S.v.garage.forecourt;
-  const none = () => false;
-  const garageGap = forecourtOnStreet ? gap({ x0: S.garage.outer.minX - 0.5, x1: S.garage.outer.maxX + 0.5 }) : none;
-  // The pavement and the road's edge line stop where the car park opens onto the road (a dropped kerb).
-  const carParkGap = gap({ x0: S.carPark.entry.minX - 0.5, x1: S.carPark.entry.maxX + 0.5 });
-  const skipFor = (side) => (side === northSign ? carParkGap : garageGap);
+  // heading east. The pavement and the road's edge line stop where the car park opens onto the road (a dropped kerb), and for the garage's forecourt
+  // where it opens onto the street (the south side) rather than the lane (village.js `pavementSkip`).
+  const skipFor = (side) => pavementSkip(S, side);
   // The road ends at the lane's west edge, not its middle: the lane's tarmac is under the rest, so no texture is drawn over another. It is built
   // from its first sample (on the lane's middle) so the cross-sections the clamp squashes onto the edge cover the whole bellmouth: starting at the
   // last sample outside the edge left its slanting end short of the lane, a wedge of bare ground at the junction.
@@ -504,8 +497,8 @@ export function buildVillage(c) {
   for (const side of [-1, 1]) {
     const skip = skipFor(side);
     const [a, b] = side < 0 ? [-curb, -hw] : [hw, curb];
-    roadStrip(ctx, a, b, PAVEMENT_LIFT, M.paving, { from: 16, skip, uv: 1 });
-    kerbFace(ctx, side * hw, ROAD_LIFT, PAVEMENT_LIFT, M.kerb, { from: 16, skip });
+    roadStrip(ctx, a, b, PAVEMENT_LIFT, M.paving, { from: PAVEMENT_FROM, skip, uv: 1 });
+    kerbFace(ctx, side * hw, ROAD_LIFT, PAVEMENT_LIFT, M.kerb, { from: PAVEMENT_FROM, skip });
   }
 
   // Paving from each building's front to the pavement (the cottages' doorsteps, the shop's frontage, the pub's terrace). Where a building stands well back
