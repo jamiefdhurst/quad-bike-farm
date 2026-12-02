@@ -2135,3 +2135,8 @@ The bench and its bay stay where they were: with the columns gone from the middl
 - **Sound** (`audio/vanAudio.js`): the Crag's own engine model and recordings in place of the lane's drone, worked through five gears by `VanDriver` (`world/vanEngine.js`), with the cars' door noises, a made handbrake ratchet, the grit loop for the tyres louder on gravel and concrete, and the grid's knocks under each axle.
 
 - **Frame:** `tools/perf.mjs` on main and on the branch, same machine: ms a frame within noise at every spot (the yard 11.9 to 12.0 ms, the junction 9.5 to 9.4); the yard's slowest 1% rose from 19.3 to 29.2 ms, its long frames put down to input and prompts in both runs, not the traffic, 6.54 s to Ready and 31.9 MB fetched both times. Bev's rig and the Crag are only built and drawn while the post is about.
+
+## Bev's strap laid on her (#1503)
+
+- Jamie: the strap "seems to be cutting into her boobs and doesn't join up". It was two straight boxes between bone points each frame. Now it is two flat ribbons (`ribbonGeometry`, as the seat belts are) measured once on her as she is dressed, in her rest pose: rays at her front and her back along a line from her left shoulder to her right hip find her clothes' surface, and `bridge` (`world/postieStrap.js`, pure, tested) lifts the strap across any hollow, so it runs over the gap between her breasts and the small of her back as a strap pulled tight does, never into her.
+- Both halves start from one point found on top of her shoulder (cast down from just under her head, so it never lands on her head or hair) and end on the bag's top, so they join. The bag and both halves hang on her upper back's bone and move with her; a change of clothes lays it again.
