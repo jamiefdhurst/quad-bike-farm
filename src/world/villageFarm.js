@@ -57,18 +57,46 @@ export function buildBarn(ctx, b) {
   for (const sx of [-1, 1]) f.box(0.7, 0.5, 0.08, M.paintDark, sx * (b.halfX - 0.2), b.wallHeight + 0.9, 0.0, 0.6).rotation.y = Math.PI / 2;
   // The lean-to cart shed on the east end: a roof sloping down from the end wall on three posts, open to the yard, with a cart wheel leant against the wall.
   const L = 4;
-  const ex = b.halfX + L / 2 - 0.1;
-  const roof = f.box(L + 0.5, 0.1, b.halfZ * 2 + 0.6, M.tin, ex + 0.1, b.wallHeight - 0.9, 0, 1);
-  roof.rotation.z = -0.22;
-  f.box(L + 0.4, 0.14, 0.12, M.timber, ex + 0.1, b.wallHeight - 1.2, b.halfZ + 0.25, 0.6).rotation.z = -0.22;
+  const pitch = 0.22;
+  const rx = b.halfX + L / 2; // the roof sheet's middle
+  const ry = b.wallHeight - 0.9;
+  const roof = f.box(L + 0.5, 0.1, b.halfZ * 2 + 0.6, M.tin, rx, ry, 0, 1);
+  roof.rotation.z = -pitch;
+  // The sheet's underside at x, so the rafters, the plate and the posts all reach it rather than stopping short (found testing #1204: it floated over the posts).
+  const under = (x) => ry - (x - rx) * Math.tan(pitch) - 0.05 / Math.cos(pitch);
+  for (const z of [-b.halfZ - 0.1, b.halfZ + 0.1]) f.box(L + 0.4, 0.14, 0.12, M.timber, rx, under(rx) - 0.065, z, 0.6).rotation.z = -pitch;
+  const px = b.halfX + L - 0.2;
+  const plateTop = under(px + 0.1) + 0.03; // a few cm into the sheet at its low edge, so no light shows between them
+  f.box(0.2, 0.2, b.halfZ * 2 + 0.4, M.timber, px, plateTop - 0.1, 0, 0.6); // the wall plate along the post tops
+  const postH = plateTop - 0.18;
   for (const z of [-b.halfZ + 0.4, 0, b.halfZ - 0.4]) {
-    f.box(0.2, 2.9, 0.2, M.timber, b.halfX + L - 0.2, 1.1, z, 0.6);
-    f.box(0.5, 0.2, 0.5, M.stone, b.halfX + L - 0.2, -0.1, z, 1);
-    f.solid(b.halfX + L - 0.2, 1.1, z, 0.1, 1.5, 0.1);
+    f.box(0.2, postH, 0.2, M.timber, px, postH / 2, z, 0.6);
+    f.box(0.5, 0.2, 0.5, M.stone, px, -0.1, z, 1);
+    f.solid(px, postH / 2, z, 0.1, postH / 2, 0.1);
   }
-  const wheel = f.add(new THREE.TorusGeometry(0.55, 0.05, 6, 20), M.iron, b.halfX + 0.25, 0.6, 1.0);
-  wheel.rotation.y = Math.PI / 2;
-  f.add(new THREE.CylinderGeometry(0.07, 0.07, 0.1, 8), M.iron, b.halfX + 0.25, 0.6, 1.0).rotation.z = Math.PI / 2;
+  // A cart wheel leant against the end wall: iron tyre, felloes, ten spokes and a hub, its foot on the ground and its top on the wall.
+  const R = 0.56;
+  const lean = 0.2;
+  const wheel = new THREE.Group();
+  wheel.position.set(b.halfX + 2 * R * Math.sin(lean) + 0.08, 0, 1.0);
+  wheel.rotation.z = lean; // its top towards the wall
+  const part = (geo, mat) => {
+    const o = new THREE.Mesh(geo, mat);
+    o.position.y = R;
+    wheel.add(o);
+    return o;
+  };
+  part(new THREE.TorusGeometry(R, 0.035, 6, 24), M.iron).rotation.y = Math.PI / 2;
+  part(new THREE.TorusGeometry(R - 0.06, 0.04, 6, 24), M.weathered).rotation.y = Math.PI / 2;
+  part(new THREE.CylinderGeometry(0.09, 0.11, 0.24, 10), M.weathered).rotation.z = Math.PI / 2;
+  for (let k = 0; k < 10; k++) {
+    const a = (k / 10) * Math.PI * 2;
+    const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.026, R - 0.12, 6), M.weathered); // from inside the hub to inside the felloe
+    spoke.position.set(0, R + Math.cos(a) * (R / 2), Math.sin(a) * (R / 2));
+    spoke.rotation.x = a;
+    wheel.add(spoke);
+  }
+  f.group.add(wheel);
   return f;
 }
 
@@ -147,19 +175,27 @@ export function buildFarmYard(ctx, farm) {
   apron.add(slab);
   ctx.root.add(apron);
   ctx.groups.push(apron);
-  wallRun(ctx, y.minX, y.minZ, y.maxX, y.minZ, wall, h);
-  wallRun(ctx, y.minX, y.maxZ, y.maxX, y.maxZ, wall, h);
-  wallRun(ctx, y.maxX, y.minZ, y.maxX, y.maxZ, wall, h);
-  wallRun(ctx, y.minX, y.minZ, y.minX, gz - half - 0.3, wall, h);
-  wallRun(ctx, y.minX, gz + half + 0.3, y.minX, y.maxZ, wall, h);
+  // At each corner the north and south walls run on to the outside of the corner and the east and west walls stand 2 cm lower, so their copings, which overlap
+  // there, are never in one plane: they flickered at every corner when they were (found testing #1204).
+  const past = (wall + 0.16) / 2;
+  wallRun(ctx, y.minX - past, y.minZ, y.maxX + past, y.minZ, wall, h);
+  wallRun(ctx, y.minX - past, y.maxZ, y.maxX + past, y.maxZ, wall, h);
+  wallRun(ctx, y.maxX, y.minZ, y.maxX, y.maxZ, wall, h - 0.02);
+  wallRun(ctx, y.minX, y.minZ, y.minX, gz - half - 0.3, wall, h - 0.02);
+  wallRun(ctx, y.minX, gz + half + 0.3, y.minX, y.maxZ, wall, h - 0.02);
   pier(ctx, y.minX, gz - half - 0.3, 1.9);
   pier(ctx, y.minX, gz + half + 0.3, 1.9);
-  // The gate, open and tied back to the wall inside: five bars on two ends and a diagonal brace, the hanging stile at the north pier.
+  // The gate, open and tied back to the wall inside: five bars on two ends and a diagonal brace. It hangs on the north pier's inside face at its gateway corner,
+  // 12 cm proud of the stone on two iron hinge pins set into it, and swings back along the inside of the wall (it stood loose in the gateway before, then
+  // flickered against the pier when its stile sat in the stone: found testing #1204).
   {
-    const gy = heights.heightAt(y.minX + 1.9, gz - half);
+    const proud = 0.12;
+    const hx = y.minX + 0.3 + proud;
+    const hz = gz - half;
+    const gy = heights.heightAt(hx, hz);
     const g = new THREE.Group();
-    g.position.set(y.minX + 0.5, gy, gz - half + 0.1);
-    g.rotation.y = Math.PI / 2 - 0.12;
+    g.position.set(hx, gy, hz);
+    g.rotation.y = Math.PI / 2;
     const L = 3.6;
     const bar = (w, hh, d, px, py, pz = 0) => {
       const o = new THREE.Mesh(worldBox(w, hh, d, 0.6), M.timber);
@@ -172,7 +208,12 @@ export function buildFarmYard(ctx, farm) {
     bar(0.08, 0.08, 0.05, 0, 0.5).scale.set(1, 1, 1);
     const brace = bar(Math.hypot(L, 1) - 0.2, 0.08, 0.04, L / 2, 0.75);
     brace.rotation.z = Math.atan2(1, L);
-    for (const py of [0.3, 1.2]) bar(0.34, 0.06, 0.07, 0.1, py);
+    for (const py of [0.3, 1.2]) {
+      bar(0.34, 0.06, 0.07, 0.1, py); // the strap along the top and bottom rails
+      const pin = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, proud + 0.04), M.iron); // across to the pier, 3 cm into the stone (local z is outwards from the pier)
+      pin.position.set(0.05, py, -(proud + 0.04) / 2 + 0.01);
+      g.add(pin);
+    }
     ctx.root.add(g);
     ctx.groups.push(g);
   }

@@ -23,7 +23,7 @@ export const DEFAULT_TRAFFIC_PARAMS = {
   laneSpeedMax: 17,
   tractorSpeed: 6.5, // m/s: a tractor on the lane
   farmSpeed: 7, // m/s: a visitor on the farm road
-  parcelSeconds: 5, // s the post van's driver spends at the barn door
+  parcelSeconds: 60, // s the post van's driver waits at the barn door, in case someone comes for it (found testing #1204)
   chatSeconds: 30, // s a neighbour stands about at the barn
   honkAfter: 3, // s a visitor waits behind something in the way before she hoots
   backEvery: 300, // s: on average between vehicles setting off round Back Lane on the new farm (0 turns it off)
@@ -45,7 +45,7 @@ export const TRAFFIC_PARAM_RANGES = {
   laneSpeedMax: [5, 30, 0.5],
   tractorSpeed: [2, 12, 0.5],
   farmSpeed: [2, 14, 0.5],
-  parcelSeconds: [1, 20, 1],
+  parcelSeconds: [1, 120, 1],
   chatSeconds: [5, 90, 5],
   honkAfter: [1, 10, 0.5],
   backEvery: [0, 900, 10],

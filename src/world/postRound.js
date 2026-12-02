@@ -14,7 +14,7 @@ export const DEFAULT_POST_PARAMS = {
   reachSeconds: 1.8, // s leaning in for the parcel
   backShutSeconds: 1.1, // s to swing the back door shut
   putDownSeconds: 1.2, // s to put the parcel down at the barn door
-  waveRange: 30, // m: she waves at you or a girl within this as she drives by
+  waveRange: 20, // m: she waves at you or a girl within this as she drives by, near enough to see it (30 was too far, found testing #1204)
   waveEvery: 45, // s before she waves at the same one again
   waveSeconds: 2.2, // s a wave lasts
   waveSpeedMax: 11, // m/s: faster than this she keeps both hands on the wheel

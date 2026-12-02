@@ -94,6 +94,8 @@ describe('the farm map', () => {
     for (const k of ['north', 'lane', 'hill']) expect(kinds).toContain(k);
     const names = features.buildings.map((b) => b.name);
     for (const n of ['barn', 'dutchBarn', 'fieldShed', 'hut', 'neighbourHouse', 'neighbourBarn', 'pub', 'shop', 'garage']) expect(names, n).toContain(n);
+    // The lane's approach (#819): its three houses and the small farm's house and barn, which the map had left off (found testing #1204).
+    for (const n of ['lane l1', 'lane l2', 'lane l3', 'lane fh', 'lane fb']) expect(names, n).toContain(n);
     const pub = features.buildings.find((b) => b.name === 'pub').rect;
     expect(pub).toEqual({ minX: LAYOUT.village.pub.x - LAYOUT.village.pub.halfX, maxX: LAYOUT.village.pub.x + LAYOUT.village.pub.halfX, minZ: LAYOUT.village.pub.z - LAYOUT.village.pub.halfZ, maxZ: LAYOUT.village.pub.z + LAYOUT.village.pub.halfZ });
     const texts = features.labels.map((l) => l.text);

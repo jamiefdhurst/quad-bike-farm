@@ -9,6 +9,7 @@ import { stripPoint } from '../world/layout.js';
 import { barnFrame } from '../world/barn.js';
 import { nearestTrackFraction } from '../world/startLine.js';
 import { roadNetwork } from '../world/roads.js';
+import { villageShape } from '../world/village.js';
 
 export const DEFAULT_MAP_PARAMS = {
   size: 0.88, // the map's side as a share of the shorter side of the screen
@@ -157,6 +158,7 @@ export function farmMapFeatures(layout, fields, track, margin = MAP_MARGIN) {
     return { minX: Math.min(...xs) - r.half, maxX: Math.max(...xs) + r.half, minZ: Math.min(...zs) - r.half, maxZ: Math.max(...zs) + r.half };
   });
   if (layout.village?.area) extra.push(layout.village.area);
+  if (layout.village?.approach) extra.push(layout.village.approach.farm.yard); // the small farm on the lane's approach (#819) is north of the street's area
   if (layout.neighbourFarm?.yard) extra.push(layout.neighbourFarm.yard);
   const bounds = mapBounds(fields, margin, extra);
   const ground = bounds.ground;
@@ -236,6 +238,8 @@ export function farmMapFeatures(layout, fields, track, margin = MAP_MARGIN) {
   if (v) {
     for (const k of ['pub', 'shop', 'garage']) if (v[k]) buildings.push({ name: k, rect: centred(v[k].x, v[k].z, v[k].halfX, v[k].halfZ), fill: C.building });
     for (const c of v.cottages ?? []) buildings.push({ name: `cottage ${c.id}`, rect: centred(c.x, c.z, c.halfX, c.halfZ), fill: C.building });
+    // The lane's approach (#819): its three houses, the small farm's house and barn, as the village builds them (turned a quarter for those facing the lane).
+    for (const b of villageShape(layout)?.laneBuildings ?? []) buildings.push({ name: `lane ${b.id}`, rect: { ...b.outer }, fill: C.building });
   }
   const fh = layout.farmhouse; // the farm's own house, once it has one (#693)
   if (fh) buildings.push({ name: 'farmhouse', rect: centred(fh.x, fh.z, fh.halfX, fh.halfZ), fill: C.building });

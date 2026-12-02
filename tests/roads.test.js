@@ -169,3 +169,10 @@ describe('levelling the ground across a road', () => {
 });
 
 // The index of a road (#664), checked against a walk of every segment, is in roadsIndex.test.js and roadsIndexMore.test.js (#1183).
+
+describe('every road in the layout is drawn (found testing #1204)', () => {
+  // A road with no `draw` is neither laid as a mesh nor painted into the ground: the small farm's track was there to drive on and showed as grass.
+  it('has draw set to mesh or ground', () => {
+    for (const r of LAYOUT.roads) expect(['mesh', 'ground'], r.id).toContain(r.draw);
+  });
+});

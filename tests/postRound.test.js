@@ -9,6 +9,7 @@ import { POSTIE_VOICE, JESS_POST_JOKE, JESS_POST_LINES } from '../src/npc/postie
 import { OUTFITS } from '../src/npc/outfit.js';
 import { writeSave, readSave } from '../src/farm/farmSave.js';
 import { TrafficHost } from '../src/world/trafficHost.js';
+import { VanAudio } from '../src/audio/vanAudio.js';
 
 // The post's driver and her call (#122): who she is and what she wears, every step of her call (out of the cab, the back door, the parcel carried to
 // the barn door, back in), her wave, the post once a day, and the running joke with Jess kept by the save.
@@ -171,6 +172,39 @@ describe('her call at the barn (#122)', () => {
     expect(waited(held)).toBeLessThan(DEFAULT_TRAFFIC_PARAMS.parcelSeconds + DEFAULT_POST_PARAMS.chatHoldSeconds + 0.5);
   });
 
+  it('leaves the van running while she is at the door, and waits about a minute there (found testing #1204)', () => {
+    const calls = [];
+    const host = Object.create(TrafficHost.prototype);
+    Object.assign(host, {
+      g: { weather: {}, companions: [] }, traffic: { visit: { kind: 'post' } }, later: [],
+      van: { play: (s) => calls.push(s), ignition: (on) => calls.push(`ignition ${on}`), arrive: () => calls.push('arrive') },
+      view: { dressPostie: () => {} },
+    });
+    for (const type of ['arrived', 'started']) host.onPostEvent({ type });
+    for (const l of host.later) l.run();
+    expect(calls).toEqual(['handbrakeOn', 'handbrakeOff']);
+    expect(DEFAULT_TRAFFIC_PARAMS.parcelSeconds).toBeGreaterThanOrEqual(50);
+  });
+
+  it('keeps the van\'s engine idling stood at the barn for as long as she is out (found testing #1204)', () => {
+    const van = new VanAudio(null);
+    van.voice = { update: () => {} }; // no sound in a test
+    van.arrive();
+    for (let t = 0; t < 120; t += 1 / 30) van.update(1 / 30, { speed: 0 }, { x: 0, y: 0, z: 0 });
+    expect(van.engine.isRunning).toBe(true);
+  });
+
+  it('loads her recorded lines while the post van is on the farm (found testing #1204)', () => {
+    let loads = 0;
+    const host = Object.create(TrafficHost.prototype);
+    Object.assign(host, {
+      g: { world: { groundHeightAt: () => 0 } }, places: { over: { x: 100, z: 100 } }, gridAlong: null,
+      postSounds: { ensure: () => loads++ }, van: { update: () => {} }, surfaceAt: () => ({ dirt: 0 }),
+    });
+    host.postSound(1 / 30, { drive: { x: 0, z: 0, yaw: 0, speed: 0 } });
+    expect(loads).toBe(1);
+  });
+
   it('can start stood at the barn, just arrived (the scene and the panel\'s button)', () => {
     const { events, acts } = runPost({ parked: true });
     expect(events[0].type).toBe('arrived');
@@ -283,5 +317,19 @@ describe('Bev\'s satchel strap (#1503)', () => {
       expect(s.back[i + 1][2]).toBeLessThanOrEqual(back[i][2] - STRAP_OFF + 1e-12);
     }
     expect(s.front[2][2]).toBeGreaterThan(front[1][2] + STRAP_OFF); // bridged over the hollow between the other two
+  });
+});
+
+describe('the console\'s lane.post (found testing #1204)', () => {
+  it('reads back on once the post is on the farm, and off when a visitor still here keeps it from coming', async () => {
+    const { buildGameTree } = await import('../src/console/gameTree.js');
+    const trafficHost = { traffic: { visit: null }, debugVisit(kind) { if (this.traffic.visit) return false; this.traffic.visit = { kind }; return true; } };
+    const post = () => buildGameTree({ units: [], companions: [], weather: {}, trafficHost }, {}).children().lane.children().post;
+    expect(post().get()).toBe(false);
+    post().set(true);
+    expect(post().get()).toBe(true);
+    trafficHost.traffic.visit = { kind: 'neighbour' };
+    post().set(true);
+    expect(post().get()).toBe(false);
   });
 });

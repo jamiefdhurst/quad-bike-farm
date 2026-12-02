@@ -1700,8 +1700,8 @@ export function villageLayout(P = VILLAGE_PLAN) {
   };
   const F = P.approach.farm;
   const track = {
-    id: 'farmTrack', name: 'the small farm\'s track', surface: 'tarmac', halfWidth: F.track.halfWidth, points: [fromPlan(F.track.from), fromPlan([F.yard[0], F.gateway.z])],
-    junction: { end: 'start', onto: 'lane' },
+    id: 'farmTrack', name: 'the small farm\'s track', surface: 'tarmac', halfWidth: F.track.halfWidth, points: [fromPlan(F.track.from), fromPlan([F.yard[0] + 1.5, F.gateway.z])], // on through the gateway onto the yard's concrete, so they meet (found testing #1204)
+    junction: { end: 'start', onto: 'lane' }, markings: { centre: 'none' }, verge: 1, hedged: false, draw: 'ground', edge: 'gravel', // painted into the ground, as the neighbour's is
   };
   return { village, anchor: { x: ax, z: az, yaw: 0 }, street, track };
 }
