@@ -10,6 +10,7 @@ import { buildSeatBelt, webbingMaterial } from './detail/belts.js';
 import { buildWiper } from './detail/fittings.js';
 import { markWiper, addRainGlassBetween, addWiperStalk, markGlass } from './wiperModel.js';
 import { buildRadio } from './detail/radios.js';
+import { BAY, buildCarBonnet, buildCarBay, bayMaterials } from './engineBay.js';
 import { VAUCLAIR_BODY, VAUCLAIR_DOOR, VAUCLAIR_HATCH, VAUCLAIR_TAIL_LAMP, VAUCLAIR_BOOT, VAUCLAIR_R, VAUCLAIR_TYRE_W, VAUCLAIR_RIDE_LIFT, VAUCLAIR_ARCH, VAUCLAIR_RUB, VAUCLAIR_DENTS, VAUCLAIR_SHELF, VAUCLAIR_STRUT } from './vauclairBody.js';
 
 // Your car (#229): a 1987-style three-door diesel at its real size, the Vauclair 39D, built from vauclairBody.js's numbers after the photos. Built as the
@@ -35,6 +36,7 @@ const [zh, yh] = c.hatchBottom;
 const FACE = W / 2 - 0.02; // the body side's middle: panels are 3.5 cm thick across it
 const OUT = FACE + 0.0175; // the side's outer face
 const ARCH = VAUCLAIR_ARCH;
+const INNER_WING = c.track / 2 - VAUCLAIR_TYRE_W / 2 - 0.065; // the inner wings' inside face, either side of the engine bay
 const NOSE_LOW = 0.47; // the body's lower edge at the nose and the tail: the deep bumpers cover everything under it
 const BUMPER = { y0: 0.26, y1: 0.48 }; // the grey plastic bumpers' bottom and top
 
@@ -317,10 +319,13 @@ export function build309Model({ bodyColor = 0x8f9396, reg = null } = {}) {
         rbox(0.26, 0.04, 0.7, 0.01, PAL.under, s * (W / 2 - 0.15), ARCH.y + ARCH.r + 0.01, zc, root); // the arch's roof
         rbox(0.18, 0.16, 0.018, 0.005, PAL.rubber, s * (c.track / 2 - 0.01), 0.22, zc - 0.38, root); // a mudflap behind each wheel, inside the sill's face, ending well clear of the road (#612)
       }
-      rbox(0.03, 0.5, 1.0, 0.01, PAL.under, s * (c.track / 2 - VAUCLAIR_TYRE_W / 2 - 0.05), 0.48, (zs + c.nose) / 2 - 0.05, root); // the inner wing
+      rbox(0.03, 0.4, 1.0, 0.01, PAL.under, s * (c.track / 2 - VAUCLAIR_TYRE_W / 2 - 0.05), 0.43, (zs + c.nose) / 2 - 0.05, root); // the inner wing, up to under the engine bay's own (engineBay.js, #921)
       rbox(0.03, 0.4, 0.75, 0.01, PAL.under, s * (c.track / 2 - VAUCLAIR_TYRE_W / 2 - 0.05), 0.5, -zF, root);
     }
-    rbox(0.6, 0.45, 0.55, 0.05, PAL.steel, 0, 0.5, zF - 0.02, root); // the engine, across the car (the 1.9 diesel, a tall block)
+    rbox(0.44, 0.16, 0.24, 0.03, PAL.steel, -0.06, 0.36, BAY.vauclair.hingeZ + 0.38, root); // the diesel's sump and the gearbox's foot, across the car: the rest is drawn with the bonnet up (#921)
+    buildCarBay(root, 'vauclair', {
+      upperAt, t: 0.035, paint, grime: 0.45, inner: INNER_WING, wing: FACE - 0.0175, slam: c.nose - 0.045, strut: zF,
+    });
     rbox(0.012, 0.11, 0.14, 0.006, paint, -(OUT + 0.001), 0.72, -1.5, root, 'fuelFlap'); // the fuel flap on the right (-x) rear quarter, in paint, standing a few mm proud
     rbox(0.008, 0.01, 0.025, 0.002, PAL.black, -(OUT + 0.007), 0.72, -1.45, root); // and the notch you open it by
     // The dents on the wings and quarters (vauclairBody.js): each a bowl of paint shaded as if pushed in, 1 mm off the panel. A door's go on the door.
@@ -571,7 +576,13 @@ export function build309Model({ bodyColor = 0x8f9396, reg = null } = {}) {
   // The nose: the sloping bonnet, the front panel, a body-coloured grille of four slats with the maker's badge between two wide rectangular
   // headlamps, the indicators round the corners, and the deep grey bumper with the plate.
   function addFrontEnd() {
-    skin(c.nose, zs, 0.035, W - 0.06, paint, root);
+    // The bonnet lifts from a hinge a hand's width ahead of the screen (engineBay.js, #921): the scuttle behind it stays put.
+    const hz = BAY.vauclair.hingeZ;
+    buildCarBonnet(root, 'vauclair', {
+      skin: (on) => (skin(c.nose, hz + 0.004, 0.035, W - 0.06, paint, on).name = 'bonnetSkin'),
+      upperAt, t: 0.035, paint, rail: INNER_WING - 0.03, nose: c.nose, slam: { y: upperAt(c.nose), z: c.nose - 0.025 },
+    });
+    skin(hz, zs, 0.035, W - 0.06, paint, root);
     rbox(W - 0.06, 0.03, 0.03, 0.01, PAL.under, 0, ys - 0.04, zs + 0.02, root); // the scuttle panel at the foot of the screen
     const noseTop = upperAt(c.nose);
     rbox(W - 0.04, noseTop - NOSE_LOW, 0.04, 0.012, paint, 0, (noseTop + NOSE_LOW) / 2, c.nose - 0.025, root); // the front panel
@@ -924,7 +935,7 @@ export function build309Model({ bodyColor = 0x8f9396, reg = null } = {}) {
   quad.userData.tailHaloMaterial = new THREE.SpriteMaterial({ transparent: true, opacity: 0 });
   quad.userData.tailHalos = [];
   mergeStatic(root);
-  quad.userData.cleanMaterials = [trim.vinyl, trim.cloth, trim.floor, trim.dash, trim.card, trim.lining, trim.trim, trim.mat, PAL.strap, ...Object.values(IN)];
+  quad.userData.cleanMaterials = [trim.vinyl, trim.cloth, trim.floor, trim.dash, trim.card, trim.lining, trim.trim, trim.mat, PAL.strap, ...Object.values(IN), ...bayMaterials()]; // the cab's inside and the engine bay never get muddy (effects/mudCoat.js)
   quad.userData.cabin = { min: [-c.width / 2, c.sill + c.lift, c.hatchBottom[0]], max: [c.width / 2, c.screenTop[1] + c.lift + 0.05, c.screenBase[0]] }; // as the body stands on its wheels
   const casts = new Set([paint, PAL.rubber, PAL.black, PAL.under, PAL.chrome, PAL.bumper]);
   quad.traverse((o) => {

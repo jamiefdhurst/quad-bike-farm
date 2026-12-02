@@ -12,6 +12,7 @@ import { buildWiper } from './detail/fittings.js';
 import { markWiper, addRainGlassBetween, addWiperStalk, markGlass } from './wiperModel.js';
 import { buildRadio } from './detail/radios.js';
 import { addIgnitionKey } from './dash.js';
+import { BAY, buildCarBonnet, buildCarBay, bayMaterials } from './engineBay.js';
 import { FINCH_BODY, FINCH_DOOR, FINCH_HATCH, FINCH_TAIL_LAMP, FINCH_BOOT, FINCH_R, FINCH_TYRE_W, FINCH_RIDE_LIFT, FINCH_ARCH } from './finchBody.js';
 
 // The Finch at its real size (TODO 102), built from finchBody.js's numbers after the photos. Driven by Quad through the same named parts as the
@@ -22,6 +23,8 @@ import { FINCH_BODY, FINCH_DOOR, FINCH_HATCH, FINCH_TAIL_LAMP, FINCH_BOOT, FINCH
 //   hatch                  a group hinged along the roof's rear edge, with the glass, the deck and the tail panel: poseFinchHatch lifts it on T
 //   hatchStrutLeft/Right   the gas struts, stretched and aimed by poseFinchHatch between the body and the hatch
 //   pedalClutch, pedalBrake, pedalAccel   swung by poseCarControls
+//   bonnet, bonnetStay     the bonnet on its hinge ahead of the scuttle, and its stay: poseBonnet lifts it (engineBay.js, #921)
+//   engineBay              what's under it, drawn only while it's up
 
 const c = FINCH_BODY;
 const W = c.width;
@@ -33,6 +36,7 @@ const [zh, yh] = c.hatchBottom;
 const FACE = W / 2 - 0.02; // the body side's middle: panels are 3.5 cm thick across it
 const OUT = FACE + 0.0175; // the side's outer face
 const ARCH = FINCH_ARCH;
+const INNER_WING = c.track / 2 - FINCH_TYRE_W / 2 - 0.065; // the inner wings' inside face, either side of the engine bay
 const NOSE_LOW = 0.31; // the body's lower edge at the nose and the tail, level with the bumper's top
 
 // The front seats' frames stand on the floor's top (0.275), a few mm into it: they reached 9 cm through it and showed under the car (#612).
@@ -289,10 +293,13 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null } = {}) {
         rbox(0.26, 0.04, 0.7, 0.01, PAL.under, s * (W / 2 - 0.15), ARCH.y + ARCH.r + 0.01, zc, root); // the arch's roof
         rbox(0.2, 0.16, 0.018, 0.005, PAL.rubber, s * c.track / 2, 0.22, zc - 0.36, root); // a mudflap behind each wheel, ending well clear of the road (#612)
       }
-      rbox(0.03, 0.5, 1.0, 0.01, PAL.under, s * (c.track / 2 - FINCH_TYRE_W / 2 - 0.05), 0.48, (zs + c.nose) / 2 - 0.05, root); // the inner wing
+      rbox(0.03, 0.4, 1.0, 0.01, PAL.under, s * (c.track / 2 - FINCH_TYRE_W / 2 - 0.05), 0.43, (zs + c.nose) / 2 - 0.05, root); // the inner wing, up to under the engine bay's own (engineBay.js, #921)
       rbox(0.03, 0.4, 0.75, 0.01, PAL.under, s * (c.track / 2 - FINCH_TYRE_W / 2 - 0.05), 0.5, -zF, root);
     }
-    rbox(0.55, 0.4, 0.5, 0.05, PAL.steel, 0, 0.5, zF - 0.05, root); // the engine, across the car
+    rbox(0.4, 0.16, 0.2, 0.03, PAL.steel, -0.06, 0.36, BAY.finch.hingeZ + 0.36, root); // the engine's sump and the gearbox's foot, across the car: the rest is drawn with the bonnet up (#921)
+    buildCarBay(root, 'finch', {
+      upperAt, t: 0.035, paint, grime: 0.3, inner: INNER_WING, wing: FACE - 0.0175, slam: c.nose - 0.045, strut: zF,
+    });
     rbox(0.004, 0.11, 0.15, 0.004, PAL.black, -(OUT + 0.005), 0.5, -1.32, root); // the fuel flap's outline on the right (-x) rear quarter
   }
 
@@ -503,7 +510,13 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null } = {}) {
   // The nose: the bonnet with its slot vents at the screen, the front panel, a black slatted grille between two rectangular headlamps with their
   // indicators under, the black and chrome bumper, the plate and Amy's L plate.
   function addFrontEnd() {
-    skin(c.nose, zs, 0.035, W - 0.06, paint, root);
+    // The bonnet lifts from a hinge a hand's width ahead of the screen (engineBay.js, #921): the scuttle behind it, with the vents, stays put.
+    const hz = BAY.finch.hingeZ;
+    buildCarBonnet(root, 'finch', {
+      skin: (on) => (skin(c.nose, hz + 0.004, 0.035, W - 0.06, paint, on).name = 'bonnetSkin'),
+      upperAt, t: 0.035, paint, rail: INNER_WING - 0.03, nose: c.nose, slam: { y: upperAt(c.nose), z: c.nose - 0.025 },
+    });
+    skin(hz, zs, 0.035, W - 0.06, paint, root);
     for (const x of [-0.45, 0.45]) rbox(0.22, 0.005, 0.1, 0.002, PAL.black, x, upperAt(zs + 0.12) + 0.001, zs + 0.12, root); // the slot vents at the bonnet's rear edge, a dark panel with ribs standing out of it
     for (const x of [-0.45, 0.45]) for (let i = 0; i < 4; i++) rbox(0.2, 0.004, 0.008, 0.002, PAL.grille, x, upperAt(zs + 0.12) + 0.0045, zs + 0.085 + i * 0.025, root);
     rbox(W - 0.06, 0.03, 0.03, 0.01, PAL.under, 0, ys - 0.04, zs + 0.02, root); // the scuttle panel at the foot of the screen
@@ -845,7 +858,7 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null } = {}) {
   quad.userData.tailHaloMaterial = new THREE.SpriteMaterial({ transparent: true, opacity: 0 });
   quad.userData.tailHalos = [];
   mergeStatic(root);
-  quad.userData.cleanMaterials = [trim.vinyl, trim.cloth, trim.floor, trim.dash, trim.card, trim.lining, trim.shelf, trim.trim, PAL.strap];
+  quad.userData.cleanMaterials = [trim.vinyl, trim.cloth, trim.floor, trim.dash, trim.card, trim.lining, trim.shelf, trim.trim, PAL.strap, ...bayMaterials()]; // the cab's inside and the engine bay never get muddy (effects/mudCoat.js)
   quad.userData.cabin = { min: [-c.width / 2, c.sill + c.lift, c.hatchBottom[0]], max: [c.width / 2, c.screenTop[1] + c.lift + 0.05, c.screenBase[0]] }; // as the body stands on its wheels
   const casts = new Set([paint, PAL.rubber, PAL.black, PAL.under, PAL.chrome]);
   quad.traverse((o) => {

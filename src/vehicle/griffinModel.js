@@ -10,6 +10,7 @@ import { buildSeatBelt, webbingMaterial } from './detail/belts.js';
 import { buildWiper } from './detail/fittings.js';
 import { markWiper, addRainGlassBetween, addWiperStalk, markGlass } from './wiperModel.js';
 import { buildRadio } from './detail/radios.js';
+import { BAY, buildCarBonnet, buildCarBay, bayMaterials } from './engineBay.js';
 import { GRIFFIN_BODY, GRIFFIN_DOOR, GRIFFIN_HATCH, GRIFFIN_TAIL_LAMP, GRIFFIN_BOOT, GRIFFIN_BUMPER, GRIFFIN_R, GRIFFIN_TYRE_W, GRIFFIN_RIDE_LIFT, GRIFFIN_ARCH } from './griffinBody.js';
 
 // The Griffin B at its real size (TODO 103), built from griffinBody.js's numbers after the photos. Driven by Quad through the same named parts as the
@@ -34,6 +35,7 @@ const INNER = FACE - 0.0175; // and its inner face
 const ARCH = GRIFFIN_ARCH;
 const NOSE_LOW = 0.45; // the body's lower edge at the nose and the tail, inside the bumpers' plastic
 const WING_END = c.nose - 0.28; // where the front wing stops, behind the front corner (the apron wraps it)
+const INNER_WING = c.track / 2 - GRIFFIN_TYRE_W / 2 - 0.065; // the inner wings' inside face, either side of the engine bay
 
 // The front seats' frames stand on the floor's top (0.275), a few mm into it: they reached 9 cm through it and showed under the car (#612).
 const SEAT_FOOT = 0.265;
@@ -144,9 +146,11 @@ function planHalf(z, hw0, R) {
 
 /**
  * A crowned, closed sheet of metal from z0 to z1 (the bonnet): its top follows `topAt(z)` at the edges and rises `crown` in the middle, `halfAt(z)`
- * wide (it narrows to round the nose in plan), `t` thick. Smooth normals, so it reads as curved.
+ * wide (it narrows to round the nose in plan), `t` thick. Smooth normals, so it reads as curved. `openFrom` leaves off its top from that
+ * z on and its far end (z1): the apron, its nose a lip and behind it open, to look down into with the bonnet up (#921).
  */
-function loft(z0, z1, topAt, halfW, crown, t, mat, parent, bottom) {
+function loft(z0, z1, topAt, halfW, crown, t, mat, parent, bottom, { name = 'bonnet', openFrom = null } = {}) {
+  const open = openFrom !== null;
   const n = 18;
   const m = 10;
   const pos = [];
@@ -161,16 +165,16 @@ function loft(z0, z1, topAt, halfW, crown, t, mat, parent, bottom) {
   const tri = [];
   const quad = (a, b2, c2, d) => tri.push(a, b2, c2, a, c2, d);
   for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
-    quad(idx(i, j, 0), idx(i + 1, j, 0), idx(i + 1, j + 1, 0), idx(i, j + 1, 0)); // top
+    if (!open || Math.abs(z0 + ((z1 - z0) * (i + 1)) / n - z0) <= Math.abs(openFrom - z0) + 1e-6) quad(idx(i, j, 0), idx(i + 1, j, 0), idx(i + 1, j + 1, 0), idx(i, j + 1, 0)); // top
     quad(idx(i, j, 1), idx(i, j + 1, 1), idx(i + 1, j + 1, 1), idx(i + 1, j, 1)); // underside
   }
   for (let i = 0; i < n; i++) for (const j of [0, m]) quad(idx(i, j, 0), idx(i + 1, j, 0), idx(i + 1, j, 1), idx(i, j, 1)); // the two edges
-  for (const i of [0, n]) for (let j = 0; j < m; j++) quad(idx(i, j, 0), idx(i, j + 1, 0), idx(i, j + 1, 1), idx(i, j, 1)); // the two ends
+  for (const i of open ? [0] : [0, n]) for (let j = 0; j < m; j++) quad(idx(i, j, 0), idx(i, j + 1, 0), idx(i, j + 1, 1), idx(i, j, 1)); // the two ends
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setIndex(tri);
   g.computeVertexNormals();
-  return add(g, mat, parent, 'bonnet');
+  return add(g, mat, parent, name);
 }
 
 /** The maker's round badge (Ashby: the makers are made up), `size` across, a label facing +z to put on the nose and, turned half a turn, the tail. */
@@ -371,10 +375,10 @@ export function buildGriffinModel({ bodyColor = 0xb8322e, reg = null } = {}) {
         g.translate(s > 0 ? OUT + 0.016 : -OUT + 0.009, 0, 0); // standing 1.6 cm out of the paint, clear of the body-side moulding (1 cm)
         add(g, PAL.plastic, root);
       }
-      rbox(0.03, 0.5, 1.0, 0.01, PAL.under, s * (c.track / 2 - GRIFFIN_TYRE_W / 2 - 0.05), 0.48, (zs + c.nose) / 2 - 0.05, root); // the inner wing
+      rbox(0.03, 0.4, 1.0, 0.01, PAL.under, s * (c.track / 2 - GRIFFIN_TYRE_W / 2 - 0.05), 0.43, (zs + c.nose) / 2 - 0.05, root); // the inner wing, up to under the engine bay's own (engineBay.js, #921)
       rbox(0.03, 0.4, 0.75, 0.01, PAL.under, s * (c.track / 2 - GRIFFIN_TYRE_W / 2 - 0.05), 0.5, -zF, root);
     }
-    rbox(0.55, 0.4, 0.5, 0.05, PAL.steel, 0, 0.5, zF - 0.05, root); // the engine, across the car
+    rbox(0.4, 0.16, 0.2, 0.03, PAL.steel, -0.06, 0.36, BAY.griffin.hingeZ + 0.36, root); // the engine's sump and the gearbox's foot, across the car: the rest is drawn with the bonnet up (#921)
   }
 
   // Each door: a group on its front hinge, the lower panel with its handle, the window and its frame, the big mirror, the card inside. Local z runs
@@ -665,11 +669,21 @@ export function buildGriffinModel({ bodyColor = 0xb8322e, reg = null } = {}) {
   // bumper with its lower intake, the plate in front of it.
   function addFrontEnd() {
     // The bonnet: crowned across, narrowing round the nose in plan (a loft, with smooth normals), not a flat slab.
-    loft(c.nose - 0.02, zs, upperAt, (z) => planHalf(z, W / 2 - 0.05, 0.22), 0.045, 0.04, faded, root);
+    // It lifts from a hinge a hand's width ahead of the screen (engineBay.js, #921), the scuttle behind it staying put.
+    const hz = BAY.griffin.hingeZ;
+    const bonnetHalf = (z) => planHalf(z, W / 2 - 0.05, 0.22);
+    buildCarBonnet(root, 'griffin', {
+      skin: (on) => (loft(c.nose - 0.02, hz + 0.004, upperAt, bonnetHalf, 0.045, 0.04, faded, on).name = 'bonnetSkin'),
+      upperAt, t: 0.04, paint: faded, rail: INNER_WING - 0.03, nose: c.nose - 0.02, slam: { y: upperAt(c.nose - 0.16) - 0.05, z: c.nose - 0.16 },
+    });
+    loft(hz, zs, upperAt, bonnetHalf, 0.045, 0.04, faded, root, undefined, { name: 'scuttle' });
+    buildCarBay(root, 'griffin', {
+      upperAt, t: 0.04, paint, grime: 0.6, inner: INNER_WING, wing: INNER - 0.03, slam: c.nose - 0.18, strut: zF, slamPanel: true,
+    });
     rbox(W - 0.06, 0.03, 0.03, 0.01, PAL.under, 0, ys - 0.04, zs + 0.02, root); // the scuttle panel at the foot of the screen
     // The front apron: the body's nose, rounded in plan at the corners and running up under the bonnet's edge (and back under the wings' ends), so the front is
     // one closed shape from the bumper to the bonnet: nothing sticks out, nothing is left open behind the lamps.
-    loft(c.nose, c.nose - 0.38, (z) => upperAt(z) - 0.045, (z) => planHalf(z, W / 2 - 0.03, 0.22), 0, 0, faded, root, NOSE_LOW);
+    loft(c.nose, c.nose - 0.38, (z) => upperAt(z) - 0.045, (z) => planHalf(z, W / 2 - 0.03, 0.22), 0, 0, faded, root, NOSE_LOW, { name: 'apron', openFrom: c.nose - 0.13 });
     // The grille: a slim black slot between the lamps with the maker's round badge on it (Ashby: the makers are made up).
     rbox(0.46, 0.09, 0.03, 0.02, PAL.black, 0, 0.62, c.nose + 0.005, root);
     const noseBadge = makerBadge(0.05, root);
@@ -1025,7 +1039,7 @@ export function buildGriffinModel({ bodyColor = 0xb8322e, reg = null } = {}) {
   quad.userData.tailHaloMaterial = new THREE.SpriteMaterial({ transparent: true, opacity: 0 });
   quad.userData.tailHalos = [];
   mergeStatic(root);
-  quad.userData.cleanMaterials = [trim.bucket, trim.bolster, trim.seat, trim.band, trim.floor, trim.dash, trim.card, trim.lining, trim.trim];
+  quad.userData.cleanMaterials = [trim.bucket, trim.bolster, trim.seat, trim.band, trim.floor, trim.dash, trim.card, trim.lining, trim.trim, ...bayMaterials()]; // the cab's inside and the engine bay never get muddy (effects/mudCoat.js)
   quad.userData.cabin = { min: [-c.width / 2, c.sill + c.lift, c.hatchBottom[0]], max: [c.width / 2, c.screenTop[1] + c.lift + 0.05, c.screenBase[0]] }; // as the body stands on its wheels
   const casts = new Set([paint, faded, PAL.rubber, PAL.black, PAL.plastic, PAL.primer, PAL.under, PAL.chrome]);
   quad.traverse((o) => {
