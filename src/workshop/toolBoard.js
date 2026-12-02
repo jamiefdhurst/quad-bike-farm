@@ -293,7 +293,8 @@ export class ToolBoard {
 
   /** The wheel's slices for what she has borrowed. */
   wheelOptions(c) {
-    return this.kit.keeping(c.character.id).map((id) => ({
+    const pass = this.game.bench?.hand?.wheelOptions(c) ?? []; // the tool a job by hand wants, passed to you (workshop/handJobHost.js, #220)
+    return pass.concat(this.kit.keeping(c.character.id).map((id) => ({
       label: `Give me ${this.the(id)} back`,
       run: () => {
         const p = this.game.player.position;
@@ -302,7 +303,7 @@ export class ToolBoard {
         this.sync();
         c.voice.say('prankGiggle', { force: true });
       },
-    }));
+    })));
   }
 
   /** Tools lying out of place, for Amy's tidy-ups (npc/tidyUp.js): [{ id, kind: 'tool', x, z }]. */
