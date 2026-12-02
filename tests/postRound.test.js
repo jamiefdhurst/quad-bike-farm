@@ -1,0 +1,257 @@
+import { describe, it, expect } from 'vitest';
+import { LAYOUT } from '../src/world/layout.js';
+import { createRandom } from '../src/core/random.js';
+import { Traffic, Visit, DEFAULT_TRAFFIC_PARAMS, visitPlaces } from '../src/world/traffic.js';
+import {
+  POSTIE, DEFAULT_POST_PARAMS, POST_PARAM_RANGES, postieOutfit, postSteps, postRoutes, vanToWorld, worldToVan, doorAt, waveAt, freshJoke, validJoke, tellJoke, JOKE_STEPS, LOOP_TO,
+} from '../src/world/postRound.js';
+import { POSTIE_VOICE, JESS_POST_JOKE, JESS_POST_LINES } from '../src/npc/postieLines.js';
+import { OUTFITS } from '../src/npc/outfit.js';
+import { writeSave, readSave } from '../src/farm/farmSave.js';
+import { TrafficHost } from '../src/world/trafficHost.js';
+
+// The post's driver and her call (#122): who she is and what she wears, every step of her call (out of the cab, the back door, the parcel carried to
+// the barn door, back in), her wave, the post once a day, and the running joke with Jess kept by the save.
+
+const places = visitPlaces(LAYOUT);
+const P = { ...DEFAULT_TRAFFIC_PARAMS, backEvery: 0, aRoadEvery: 0, passEvery: 0 };
+const HALF_W = 1.0; // the post's Crag, over its body
+const NOSE = 2.5;
+const TAIL = -2.1;
+
+/** Runs a post visit to its end, gathering its events and what the driver did at each step. */
+function runPost({ parked = false, watchers = [], holdAtDoor = () => false, limit = 1500 } = {}) {
+  const t = new Traffic({ places, params: P, random: createRandom(3) });
+  const v = t.startVisit('post', false, { parked });
+  const events = [];
+  const acts = [];
+  const poses = [];
+  let time = 0;
+  while (!v.done && time < limit) {
+    const ev = v.update(0.1, { blockers: [], watchers, holdAtDoor: holdAtDoor(time, events) });
+    for (const e of ev) events.push({ ...e, time });
+    const a = v.driver.action;
+    if (a && acts[acts.length - 1] !== a.kind) acts.push(a.kind);
+    poses.push({ mode: v.driver.mode, x: v.driver.x, z: v.driver.z, carrying: v.driver.carrying, walking: v.driver.walking, doors: { ...v.doors }, step: v.current?.type, act: a?.kind });
+    time += 0.1;
+  }
+  return { visit: v, events, acts, poses, time, traffic: t };
+}
+
+describe('Bev, the post\'s driver (#122)', () => {
+  it('has a name, in the glossary, and her own voice bank', async () => {
+    expect(POSTIE.name).toBe('Bev');
+    expect(POSTIE_VOICE.name).toBe('Bev');
+    expect(POSTIE_VOICE.voiceBank).toBe('companion-voice-postie');
+    const { readFileSync } = await import('node:fs');
+    expect(readFileSync('docs/glossary.md', 'utf8')).toMatch(/^\| Bev \|/m);
+  });
+
+  it('wears the post\'s red polo and shorts in any weather, her fleece when it is cool and the red jacket when cold or wet, and her hair is not Amy\'s', () => {
+    const warm = postieOutfit({ temperature: 20, rain: 0 });
+    const cool = postieOutfit({ temperature: 10, rain: 0 });
+    const cold = postieOutfit({ temperature: 2, rain: 0 });
+    const wet = postieOutfit({ temperature: 18, rain: 0.6 });
+    for (const o of [warm, cool, cold, wet]) {
+      expect(o.wears).toContain('polo');
+      expect(o.wears).toContain('shorts');
+      expect(o.wears).toContain('satchel');
+      expect(o.outfit.polo).toBe('#c8102e');
+      expect(o.outfit.colors.trousers).toBe('skin'); // bare legs under the shorts, whatever the weather
+      expect(o.outfit.shorts).toBeTruthy();
+    }
+    expect(warm.wears).toEqual(['polo', 'shorts', 'satchel']);
+    expect(cool.wears).toContain('fleece');
+    expect(cool.outfit.jumper).toBeTruthy();
+    expect(cold.wears).toContain('jacket');
+    expect(wet.wears).toContain('jacket');
+    expect(cold.outfit.coat).toMatch(/^#[a-f0-9]{6}$/);
+    // Amy's hair is the model's own (OUTFITS.original has none of its own), Jess's black: Bev's is neither, and always tied back.
+    expect(cold.outfit.style.ponytail).toBe(true);
+    expect(warm.outfit.style.ponytail).toBe(true);
+    expect(cold.outfit.colors.hair).not.toBe(OUTFITS.jessPolo.colors.hair);
+    expect(cold.outfit.colors.hair).toBe(POSTIE.hair);
+    expect(POSTIE.hair).toMatch(/^#[a-f0-9]{6}$/);
+  });
+
+  it('has a range for every tunable', () => {
+    for (const k of Object.keys(DEFAULT_POST_PARAMS)) expect(POST_PARAM_RANGES[k], k).toHaveLength(3);
+  });
+});
+
+describe('the van\'s frame', () => {
+  it('turns points round with the van', () => {
+    const van = { x: 10, z: -4, yaw: 0.7 };
+    const w = vanToWorld(van, 1.2, -2.5);
+    const back = worldToVan(van, w.x, w.z);
+    expect(back.lx).toBeCloseTo(1.2, 6);
+    expect(back.lz).toBeCloseTo(-2.5, 6);
+    // Heading 0 faces +z, and the nearside (+x in the van's frame) is +x in the world.
+    expect(vanToWorld({ x: 0, z: 0, yaw: 0 }, 0, 1).z).toBeCloseTo(1, 6);
+    expect(vanToWorld({ x: 0, z: 0, yaw: 0 }, 1, 0).x).toBeCloseTo(1, 6);
+  });
+
+  it('takes her round the van to the barn door and back, never through it, whichever side the door is', () => {
+    const van = { x: 0, z: 0, yaw: 0 };
+    for (const door of [{ x: -4, z: -6 }, { x: 5, z: -5 }, { x: -6, z: 8 }, { x: 6, z: 9 }]) {
+      const { toDoor, toCab } = postRoutes(van, door);
+      for (const route of [[{ x: 0.35, z: -3.05 }, ...toDoor], toCab]) {
+        for (let i = 1; i < route.length; i++) {
+          for (let k = 0; k <= 20; k++) {
+            const x = route[i - 1].x + ((route[i].x - route[i - 1].x) * k) / 20;
+            const z = route[i - 1].z + ((route[i].z - route[i - 1].z) * k) / 20;
+            const inside = Math.abs(x) < HALF_W + 0.15 && z > TAIL - 0.15 && z < NOSE + 0.15;
+            expect(inside, `${JSON.stringify(door)}: through the van at ${x.toFixed(2)}, ${z.toFixed(2)}`).toBe(false);
+          }
+        }
+      }
+      expect(toDoor[toDoor.length - 1]).toEqual(door);
+    }
+  });
+
+  it('opens a door at the start of getting in or out and shuts it at the end', () => {
+    expect(doorAt('openShut', 0)).toBe(0);
+    expect(doorAt('openShut', 0.5)).toBe(1);
+    expect(doorAt('openShut', 1)).toBe(0);
+    expect(doorAt('open', 1)).toBe(1);
+    expect(doorAt('shut', 1)).toBe(0);
+  });
+});
+
+describe('her call at the barn (#122)', () => {
+  it('plans it: out of the cab, the back door, the parcel, to the barn door, back in and off', () => {
+    const steps = postSteps({ x: places.stop.x, z: places.stop.z, yaw: -Math.PI / 2 }, places.door);
+    expect(steps.filter((s) => s.type === 'act').map((s) => s.act)).toEqual(['climbOut', 'openBack', 'reach', 'shutBack', 'putDown', 'climbIn']);
+    expect(steps[0].event).toBe('arrived');
+    expect(steps[steps.length - 1].event).toBe('started');
+  });
+
+  it('steps out of the cab with its door opened and shut round her, and climbs back in the same way', () => {
+    const { acts, poses, events } = runPost();
+    expect(acts[0]).toBe('climbOut');
+    expect(acts[acts.length - 1]).toBe('climbIn');
+    const out = poses.filter((p) => p.act === 'climbOut');
+    expect(out[0].mode).toBe('foot');
+    expect(Math.max(...out.map((p) => p.doors.driver))).toBe(1); // the door opened
+    expect(out[out.length - 1].doors.driver).toBeLessThan(0.2); // and shut behind her
+    const types = events.map((e) => e.type);
+    expect(types.filter((t) => t === 'doorOpen')).toHaveLength(2);
+    expect(types.filter((t) => t === 'doorShut')).toHaveLength(2);
+    // In the seat again once she has climbed in, and the engine on after.
+    const lastIn = poses.findLastIndex((p) => p.act === 'climbIn');
+    expect(poses.slice(lastIn + 1).every((p) => p.mode === 'seat')).toBe(true);
+    expect(types.indexOf('started')).toBeGreaterThan(types.lastIndexOf('doorShut'));
+  });
+
+  it('opens the back door with her hands on it, takes the parcel out, shuts it and carries the parcel to the barn door', () => {
+    const { acts, poses, events } = runPost();
+    expect(acts).toEqual(['climbOut', 'openBack', 'reach', 'shutBack', 'putDown', 'climbIn']);
+    expect(poses.find((p) => p.act === 'reach').doors.back).toBeGreaterThan(0.95); // opened all the way before she leans in
+    expect(poses.filter((p) => p.act === 'reach').every((p) => p.doors.back > 0.95)).toBe(true); // open while she leans in
+    const afterShut = poses[poses.findLastIndex((p) => p.act === 'shutBack') + 1];
+    expect(afterShut.doors.back).toBeLessThan(0.05);
+    // She walks to the door carrying it, and has put it down by the time she waits there.
+    const carried = poses.filter((p) => p.carrying && p.walking);
+    expect(carried.length).toBeGreaterThan(5);
+    const last = carried[carried.length - 1];
+    expect(Math.hypot(last.x - places.door.x, last.z - places.door.z)).toBeLessThan(0.5);
+    expect(poses.filter((p) => p.step === 'wait').every((p) => !p.carrying)).toBe(true);
+    const types = events.map((e) => e.type);
+    expect(types).toEqual(expect.arrayContaining(['backOpen', 'takeParcel', 'backShut', 'parcel', 'atDoor']));
+    expect(types.indexOf('takeParcel')).toBeLessThan(types.indexOf('parcel'));
+    const parcel = events.find((e) => e.type === 'parcel');
+    expect(Math.hypot(parcel.x - places.door.x, parcel.z - places.door.z)).toBeLessThan(0.1);
+  });
+
+  it('stays at the door while a word is going on, and no longer than the hold', () => {
+    const quick = runPost();
+    const held = runPost({ holdAtDoor: () => true });
+    const waited = (r) => r.poses.filter((p) => p.step === 'wait').length * 0.1;
+    expect(waited(held)).toBeGreaterThan(waited(quick) + 5);
+    expect(waited(held)).toBeLessThan(DEFAULT_TRAFFIC_PARAMS.parcelSeconds + DEFAULT_POST_PARAMS.chatHoldSeconds + 0.5);
+  });
+
+  it('can start stood at the barn, just arrived (the scene and the panel\'s button)', () => {
+    const { events, acts } = runPost({ parked: true });
+    expect(events[0].type).toBe('arrived');
+    expect(events[0].time).toBeLessThan(0.2);
+    expect(acts[0]).toBe('climbOut');
+  });
+
+  it('waves at you or a girl beside the drive as she goes by, once a while each, and not at someone behind her', () => {
+    const drive = { x: 0, z: 0, yaw: 0, speed: 6 };
+    const ahead = { id: 'amy', x: 3, z: 12 };
+    expect(waveAt({ drive, watchers: [ahead], now: 0 })).toBe(ahead);
+    expect(waveAt({ drive, watchers: [ahead], waved: { amy: 0 }, now: 10 })).toBe(null);
+    expect(waveAt({ drive, watchers: [ahead], waved: { amy: 0 }, now: DEFAULT_POST_PARAMS.waveEvery + 1 })).toBe(ahead);
+    expect(waveAt({ drive, watchers: [{ id: 'you', x: 0, z: -12 }], now: 0 })).toBe(null);
+    expect(waveAt({ drive: { ...drive, speed: 20 }, watchers: [ahead], now: 0 })).toBe(null); // too quick: both hands on the wheel
+    expect(waveAt({ drive, watchers: [{ id: 'jess', x: 0, z: 80 }], now: 0 })).toBe(null);
+    // On a real call, standing by the drive.
+    const by = { id: 'you', x: places.over.x - 20, z: places.road.z + 4 };
+    const { events } = runPost({ watchers: [by] });
+    expect(events.some((e) => e.type === 'wave' && e.at === 'you')).toBe(true);
+  });
+
+  it('comes once a day: after the post has called, the visitors dealt that day are the neighbour', () => {
+    const t = new Traffic({ places, params: { ...P, postShare: 1 }, random: createRandom(9) });
+    t.day = 4;
+    expect(t.startVisit().kind).toBe('post');
+    for (let i = 0; i < 10; i++) {
+      t.visit = null;
+      expect(t.startVisit().kind).toBe('neighbour');
+    }
+    t.day = 5;
+    t.visit = null;
+    expect(t.startVisit().kind).toBe('post');
+  });
+});
+
+describe('the running joke with Jess (#122)', () => {
+  it('has a line of Jess\'s and an answer of Bev\'s for every step', () => {
+    expect(JESS_POST_JOKE).toHaveLength(JOKE_STEPS);
+    for (let i = 0; i < JOKE_STEPS; i++) {
+      expect(JESS_POST_LINES[`postJoke${i}`]).toEqual([JESS_POST_JOKE[i]]);
+      expect(POSTIE_VOICE.lines[`joke${i}`].lines).toHaveLength(1);
+    }
+    expect(POSTIE_VOICE.lines.jokeAgain.lines.length).toBeGreaterThan(0);
+  });
+
+  it('moves on one step a day, repeats the day\'s on a second word, and runs on from the loop after the last', () => {
+    const j = freshJoke();
+    expect(tellJoke(j, 1)).toEqual({ step: 0, again: false });
+    expect(tellJoke(j, 1)).toEqual({ step: 0, again: true });
+    expect(tellJoke(j, 2)).toEqual({ step: 1, again: false });
+    for (let d = 3; d < 3 + JOKE_STEPS - 2; d++) tellJoke(j, d);
+    expect(j.step).toBe(LOOP_TO);
+    expect(j.told).toBe(JOKE_STEPS);
+  });
+
+  it('is kept by the farm save from one day to the next', () => {
+    // The host's own save and restore, on a stand-in with nothing but the joke.
+    const host = Object.create(TrafficHost.prototype);
+    host.joke = freshJoke();
+    tellJoke(host.joke, 1);
+    tellJoke(host.joke, 2);
+    tellJoke(host.joke, 3);
+    const store = new Map();
+    const storage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) };
+    expect(writeSave(storage, { day: 3, farmSeed: 7, savedAt: 1, fleet: [], vehicles: {}, post: host.postSave() })).toBe(true);
+    const read = readSave(storage);
+    const next = Object.create(TrafficHost.prototype);
+    next.restorePost(read.post);
+    expect(next.joke).toEqual(host.joke);
+    expect(tellJoke(next.joke, 4)).toEqual({ step: 3, again: false });
+    // An old save without it, or one made a nonsense, starts it again.
+    next.restorePost(undefined);
+    expect(next.joke).toEqual(freshJoke());
+    expect(validJoke({ step: 99, day: 'x' })).toEqual(freshJoke());
+  });
+});
+
+describe('the post on its visit (traffic.js)', () => {
+  it('builds the visit with the post\'s own steps only for the post', () => {
+    const v = new Visit({ kind: 'neighbour', places, from: 1, to: 1, leaveOpen: false, params: P, colour: 0 });
+    expect(v.steps.some((s) => s.type === 'act')).toBe(false);
+  });
+});

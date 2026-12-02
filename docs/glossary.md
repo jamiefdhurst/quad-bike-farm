@@ -67,6 +67,8 @@ A row is for a name with a choice in it. A thing with one obvious name does not 
 | lawns | The yard lawn at the yard's east edge and the paddock's floor, the grass the mower stripes (on the new farm, the garden's lawn behind its wall) | lawn patches, mowing plots |
 | cork board | The board on the barn's back wall where photos are pinned | corkboard, cork-board |
 | money tin | The tin on the corner shelf in the barn that holds the farm's money | biscuit tin |
+| Bev | The post's driver: a woman a little older than the girls, with copper hair always tied back, in the post's red polo, a navy fleece or a red jacket, shorts in any weather and a satchel. She brings the post up the drive once a day, takes the parcel out of the back door, leaves it at the barn door and waves as she drives by; she and Jess have a running joke about Jess's pink wellies | the postie, the postwoman, the post lady |
+| post van | Bev's red Crag with the post's plate, which she drives up to the barn door once a day | mail van, delivery van |
 | snack tin | The round cream-and-blue tin of biscuits on its own shelf in the barn that the girls help themselves from | biscuit tin (the money tin's old nickname), cookie jar |
 | lunch bag | The canvas tote a girl fetches from her car at lunchtime | picnic basket, lunch box |
 | inspection pit | The trench in the big bay's floor, bought from the shed catalogue, that you and the girls step down into by its steps and work on a vehicle from; "the pit" in the barn | grease pit, service pit, mechanic's pit |

@@ -4319,7 +4319,6 @@ export class Game {
     this.discoveries.restore(save.learnt);
     this.records.restore(save.records);
     this.challenges.restore(save.challenges);
-    this.jobBoardView.refresh();
     this.photos.wall.restore(save.photos);
     this.photos.view.refresh();
     this.showKeeper.restore(save.shows);
@@ -4514,6 +4513,7 @@ export class Game {
       photos: this.photos.wall.toJSON(),
       shows: this.showKeeper.toJSON(),
       road: this.trafficHost.road.toJSON(),
+      post: this.trafficHost.postSave(), // the running joke between Bev, the post's driver, and Jess (#122); read back by the traffic host
       mot: this.villageHost.mot?.toJSON(),
       logbook: this.notebook.book.toJSON(),
       stories: this.stories,

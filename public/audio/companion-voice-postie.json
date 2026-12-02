@@ -1,0 +1,83 @@
+{
+ "files": [
+  "audio/companion-voice-postie-000.mp3"
+ ],
+ "voice": "chatterbox|57f3a98c4e00",
+ "clips": {
+  "Not today, love. A seed catalogue and a bill.": {
+   "file": 0,
+   "start": 0.1,
+   "dur": 2.72
+  },
+  "No pink wellies yet. I would have spotted them from the lane.": {
+   "file": 0,
+   "start": 2.9,
+   "dur": 3.13
+  },
+  "The depot says they are on a lorry. Somewhere.": {
+   "file": 0,
+   "start": 6.11,
+   "dur": 2.42
+  },
+  "Somebody in Haddon has signed for a pair of pink wellies. Not you, love.": {
+   "file": 0,
+   "start": 8.61,
+   "dur": 3.71
+  },
+  "I checked the back twice. I even looked under the seat.": {
+   "file": 0,
+   "start": 12.4,
+   "dur": 3.16
+  },
+  "They have come! Pink, size five, as ordered. They are by the door.": {
+   "file": 0,
+   "start": 15.64,
+   "dur": 4.14
+  },
+  "Do not look at me, love. I only carry them.": {
+   "file": 0,
+   "start": 19.86,
+   "dur": 2.48
+  },
+  "Here we go again, then.": {
+   "file": 0,
+   "start": 22.42,
+   "dur": 1.02
+  },
+  "Nothing new since this morning, love.": {
+   "file": 0,
+   "start": 23.52,
+   "dur": 1.72
+  },
+  "Morning! Just the one for you today.": {
+   "file": 0,
+   "start": 25.32,
+   "dur": 1.87
+  },
+  "Here you go. It is heavier than it looks.": {
+   "file": 0,
+   "start": 27.27,
+   "dur": 2.04
+  },
+  "Parcel for the farm. I will leave it by the door.": {
+   "file": 0,
+   "start": 29.39,
+   "dur": 2.46
+  },
+  "Hello, you. Nothing to sign, it is fine.": {
+   "file": 0,
+   "start": 31.93,
+   "dur": 2.46
+  },
+  "Morning, Amy. Tell Jess there is nothing for her.": {
+   "file": 0,
+   "start": 34.47,
+   "dur": 3.03
+  },
+  "Hello, Amy, love. Keeping them all in line?": {
+   "file": 0,
+   "start": 37.58,
+   "dur": 2.19
+  }
+ }
+}

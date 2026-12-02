@@ -17,6 +17,12 @@ import { RollingRoadHost } from './rollingRoadHost.js';
 import { DeliveryHost } from './deliveryHost.js';
 import { CollectionHost } from './collectionHost.js';
 import { LANE_TARMAC_LIFT } from './props.js';
+import { DEFAULT_POST_PARAMS, POST_PARAM_RANGES, validJoke, tellJoke, POSTIE } from './postRound.js';
+import { POSTIE_VOICE } from '../npc/postieLines.js';
+import { CompanionSounds } from '../audio/companionAudio.js';
+import { VanAudio, DEFAULT_VAN_SOUND, VAN_SOUND_RANGES } from '../audio/vanAudio.js';
+import { axlesCrossed } from './vanEngine.js';
+import { createSurfaceSampler } from '../audio/rideEvents.js';
 
 const STOCK_EVERY = 2000; // ms between things built ahead while you play, each 10 to 30 ms: sparse enough not to be felt, and most are done behind the start card
 const CLOSE = 40; // m: a girl within this of something that happens may remark on it
@@ -33,7 +39,20 @@ export class TrafficHost {
     registerTuning('Girls and the grid gate', this.mindParams, GATE_MIND_RANGES);
     this.minder = new GateMinder(this.mindParams);
     this.places = visitPlaces(world.layout);
-    this.traffic = new Traffic({ places: this.places, params: this.params, random: createRandom(game.seed ^ 0x7a11c) });
+    // The post (#122): Bev, her round and the van's sound, and the running joke with Jess the farm keeps (postRound.js).
+    this.postParams = { ...DEFAULT_POST_PARAMS };
+    registerTuning('Post', this.postParams, POST_PARAM_RANGES);
+    this.vanSoundParams = { ...DEFAULT_VAN_SOUND };
+    registerTuning('Post van sound', this.vanSoundParams, VAN_SOUND_RANGES);
+    this.traffic = new Traffic({ places: this.places, params: this.params, random: createRandom(game.seed ^ 0x7a11c), postParams: this.postParams });
+    this.van = new VanAudio(game.audioHub, this.vanSoundParams);
+    this.postSounds = new CompanionSounds(game.audioHub, { voiceBank: POSTIE_VOICE.voiceBank });
+    this.surfaceAt = createSurfaceSampler(world);
+    this.restorePost(game.farm?.save?.post); // where the joke had got to, kept by the farm (farm/farmSave.js); a fresh one on a new farm
+    this.chatting = false; // a word at the barn door is going on: she stays for it
+    this.bevSaid = new Map(); // line kind -> game seconds when she last said it
+    this.bevLast = new Map(); // line kind -> the text, so it isn't said twice running
+    this.gridAlong = null; // the van's distance to the cattle grid last frame, for its axles' rattle
     this.kidsParams = { ...DEFAULT_KIDS_PARAMS };
     registerTuning('Kids on the lane', this.kidsParams, KIDS_PARAM_RANGES);
     this.kids = new Kids({ places: this.places, params: this.kidsParams, random: createRandom(game.seed ^ 0x61d5) });
@@ -171,7 +190,10 @@ export class TrafficHost {
       swingSeconds: (road ?? this.gates[0]).state.p.swingSeconds,
       holdVisits: !!drag,
       gate: road ? { get isOpen() { return road.isOpen; }, set: (open) => road.set(open, blockers).ok } : undefined,
+      watchers: this.postWatchers(),
+      holdAtDoor: this.chatting,
     };
+    this.traffic.day = g.farm?.day ?? null;
     for (const e of this.traffic.update(dt, ctx)) this.onEvent(e);
     this.road.update(dt, ctx);
     this.mover.update(dt, ctx);
@@ -194,7 +216,8 @@ export class TrafficHost {
     const add = (id, kind, d, y) => items.push({ id, kind, x: d.x, y, z: d.z, vx: Math.sin(d.yaw) * d.speed, vz: Math.cos(d.yaw) * d.speed, speed: d.speed });
     for (const v of this.traffic.vehicles) add(v.id, v.kind, v.drive, g.world.groundHeightAt(v.drive.x, v.drive.z) + 0.6);
     const visit = this.traffic.visit;
-    if (visit) add('visit', visit.kind, visit.drive, g.world.groundHeightAt(visit.drive.x, visit.drive.z) + 0.6);
+    if (visit && visit.kind !== 'post') add('visit', visit.kind, visit.drive, g.world.groundHeightAt(visit.drive.x, visit.drive.z) + 0.6);
+    this.postSound(dt, visit?.kind === 'post' ? visit : null);
     const rig = this.road.visit;
     if (rig && rig.drive.speed > 0.2) add('rig', 'tuner', rig.drive, g.world.groundHeightAt(rig.drive.x, rig.drive.z) + 0.6); // its drone while it moves
     const mover = this.mover.visit ?? this.collector.visit;
@@ -203,10 +226,99 @@ export class TrafficHost {
     this.audio.update(items, { x: cam.x, y: cam.y, z: cam.z, vx: 0, vz: 0 });
   }
 
+  /** The post van's engine, tyres and the grid under it (audio/vanAudio.js), in place of the lane's drone. */
+  postSound(dt, visit) {
+    if (!visit) {
+      this.gridAlong = null;
+      return;
+    }
+    const d = visit.drive;
+    const g = this.g;
+    const s = this.surfaceAt(d.x, d.z);
+    const rough = Math.min(1, s.dirt + (s.concrete ?? 0) + (s.stone ?? 0));
+    this.van.update(dt, d, { x: d.x, y: g.world.groundHeightAt(d.x, d.z) + 0.6, z: d.z }, rough);
+    // Each axle over the drive's cattle grid rattles its bars.
+    const over = this.places.over;
+    const along = (over.x - d.x) * Math.sin(d.yaw) + (over.z - d.z) * Math.cos(d.yaw);
+    const near = Math.hypot(over.x - d.x, over.z - d.z) < 6;
+    if (near && this.gridAlong !== null && axlesCrossed(this.gridAlong, along) > 0) this.van.grid(d.speed);
+    this.gridAlong = near ? along : null;
+  }
+
+  /** Who the post's driver might wave at as she drives by: you and the girls, by name. */
+  postWatchers() {
+    const g = this.g;
+    const p = g.player.position;
+    const out = [{ id: 'you', x: p.x, z: p.z }];
+    for (const c of g.companions) out.push({ id: c.character.id, x: c.root.position.x, z: c.root.position.z });
+    return out;
+  }
+
+  /** Bev says a line of this kind (not the one she said last), in her recorded voice from where she is, with the words on screen. Returns its seconds. */
+  bevSay(kind) {
+    const set = POSTIE_VOICE.lines[kind];
+    const visit = this.traffic.visit;
+    if (!set || visit?.kind !== 'post') return 0;
+    const now = this.traffic.clock;
+    if (now - (this.bevSaid.get(kind) ?? -Infinity) < set.cooldown) return 0;
+    const options = set.lines.length > 1 ? set.lines.filter((l) => l !== this.bevLast.get(kind)) : set.lines;
+    const text = options[Math.floor(Math.random() * options.length)];
+    this.bevSaid.set(kind, now);
+    this.bevLast.set(kind, text);
+    const d = visit.driver;
+    const seconds = this.postSounds.say(text, { x: d.x, y: this.g.world.groundHeightAt(d.x, d.z) + 1.55, z: d.z }, 1, { rolloff: 1 }) || 3; // not recorded yet: the words alone
+    this.g.hud.caption(`${POSTIE.name}: ${text}`, seconds);
+    this.lastBev = text;
+    return seconds;
+  }
+
+  /**
+   * She has put the parcel down at the barn door: a word with Jess if she is near and free to talk (the running joke, a step a day), else a word with Amy, else
+   * with you if you are near. She stays at the door while it goes on (`holdAtDoor`).
+   */
+  wordAtDoor(at) {
+    const g = this.g;
+    const p = this.postParams;
+    const near = (c, r) => c && Math.hypot(c.root.position.x - at.x, c.root.position.z - at.z) < r && c.availability().canRemark;
+    const jess = g.companions.find((c) => c.character.id === 'jess');
+    const amy = g.companions.find((c) => c.character.id === 'amy');
+    const done = (after) => this.later.push({ left: after, run: () => (this.chatting = false) });
+    if (near(jess, p.chatRange)) {
+      g.notice('traffic', { x: at.x, y: g.world.groundHeightAt(at.x, at.z) + 1.5, z: at.z }, { key: 'visitor', strength: 1 }); // she turns to look
+      const { step, again } = tellJoke(this.joke, g.farm?.day ?? 0);
+      this.chatting = true;
+      this.lastEvent = again ? 'Bev had a word with Jess (no news since this morning)' : `Bev and Jess: the wellies, step ${step + 1}`;
+      if (again) return done(this.bevSay('jokeAgain') + 0.5);
+      const said = jess.voice.say(`postJoke${step}`, { force: true });
+      const first = said ? Math.max(1.5, jess.voice.lastSeconds || 2.5) : 0;
+      this.later.push({ left: first + 0.4, run: () => done(this.bevSay(`joke${step}`) + 0.6) });
+      return;
+    }
+    if (near(amy, p.chatRange)) {
+      this.chatting = true;
+      return done(this.bevSay('greetAmy') + 0.5);
+    }
+    const you = g.player.position;
+    if (Math.hypot(you.x - at.x, you.z - at.z) < p.greetRange) {
+      this.chatting = true;
+      done(this.bevSay('greetYou') + 0.5);
+    }
+  }
+
+  /** What the farm keeps of the post: the running joke with Jess (farm/farmSave.js). */
+  postSave() {
+    return { joke: { ...this.joke } };
+  }
+
+  restorePost(saved) {
+    this.joke = validJoke(saved?.joke);
+  }
+
   onEvent(e) {
     const g = this.g;
     const places = this.places;
     const at = (x, z) => ({ x, y: g.world.groundHeightAt(x, z) + 1, z });
+    if (this.onPostEvent(e)) return;
     if (e.type === 'pass') {
       const d = e.vehicle.drive;
       this.lastEvent = `a ${e.vehicle.kind} went by`;
@@ -236,6 +348,58 @@ export class TrafficHost {
     } else if (e.type === 'visitEnded') {
       this.lastEvent = 'the visitor has gone';
     }
+  }
+
+  /** The post's own events (#122): its sounds, her wave and the word at the door. True if it was one of them. */
+  onPostEvent(e) {
+    const visit = e.type === 'visit' || e.type === 'visitEnded' ? e.visit : this.traffic.visit;
+    if (visit?.kind !== 'post') return false;
+    const g = this.g;
+    if (e.type === 'visit') {
+      this.van.arrive();
+      this.view.dressPostie({ temperature: g.weather?.temperature ?? 12, rain: g.weather?.rain ?? 0 });
+      this.lastEvent = 'the post van is coming';
+      return true;
+    }
+    if (e.type === 'arrived') {
+      this.van.play('handbrakeOn');
+      this.later.push({ left: 0.6, run: () => this.van.ignition(false) });
+      return false; // and the girls remark on it, as on any visitor's
+    }
+    if (['doorOpen', 'doorShut', 'backOpen', 'backShut'].includes(e.type)) {
+      this.van.play(e.type);
+      return true;
+    }
+    if (e.type === 'parcel') {
+      // Put down where her hands were: a little ahead of her at the barn door, square to her.
+      const d = visit.driver;
+      this.view.addParcel(e.x + Math.sin(d.heading) * 0.4, e.z + Math.cos(d.heading) * 0.4, d.heading);
+      if (g.spares.deliver()) g.hud.toast('The post has left your parts at the barn door');
+      this.lastEvent = 'Bev left a parcel at the barn door';
+      this.later.push({ left: 7, run: () => this.remark('parcelLeft', e, 0.7) });
+      return true;
+    }
+    if (e.type === 'takeParcel') {
+      this.lastEvent = 'Bev has the parcel out of the back';
+      return true;
+    }
+    if (e.type === 'atDoor') {
+      this.wordAtDoor(e);
+      return true;
+    }
+    if (e.type === 'started') {
+      this.van.ignition(true);
+      this.later.push({ left: 1.4, run: () => this.van.play('handbrakeOff') });
+      return true;
+    }
+    if (e.type === 'wave') {
+      this.lastEvent = `Bev waved at ${e.at}`;
+      const girl = g.companions.find((c) => c.character.id === e.at);
+      if (girl) this.later.push({ left: 0.6, run: () => girl.availability().canRemark && girl.voice.say('postWave', { chance: 0.8 }) });
+      return true;
+    }
+    if (e.type === 'visitEnded') this.van.leave();
+    return false;
   }
 
   /** Who the kids would stop for: you, and each girl wherever she is (on foot or on a quad). */
@@ -300,10 +464,22 @@ export class TrafficHost {
     return !!v;
   }
 
-  debugVisit(kind, leaveOpen) {
-    const v = this.traffic.startVisit(kind, leaveOpen);
-    if (v) this.lastEvent = `${v.kind} is coming`;
+  debugVisit(kind, leaveOpen, opts) {
+    const v = this.traffic.startVisit(kind, leaveOpen, opts);
+    if (v) {
+      this.lastEvent = `${v.kind} is coming`;
+      if (v.kind === 'post') this.onPostEvent({ type: 'visit', visit: v });
+      if (opts?.parked && v.kind === 'post') this.van.ignition(false); // stood at the barn, its engine off
+    }
     return !!v;
+  }
+
+  /** The post's driver and the joke, for the panel and the console. */
+  describePost() {
+    const v = this.traffic.visit;
+    const doing = v?.kind === 'post' ? v.driver.action?.kind ?? (v.driver.walking ? 'walking' : v.current?.type ?? 'driving') : 'not here';
+    const wears = this.view.rigs.post?.figure.wears?.join(', ') ?? 'not dressed yet';
+    return `${POSTIE.name}: ${doing}; wears ${wears}; the wellies joke at step ${this.joke.step + 1} of 8, told ${this.joke.told} times${this.lastBev ? `; last said "${this.lastBev}"` : ''}`;
   }
 
   debugKids(count) {

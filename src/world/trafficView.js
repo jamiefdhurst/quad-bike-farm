@@ -18,6 +18,7 @@ import { KIDS_BIKES, KIDS_TOPS, KIDS_PARAM_RANGES } from './kids.js';
 import { CharacterRig } from '../npc/characterRig.js';
 import { applyOutfit, withShirt, withJumper, OUTFITS } from '../npc/outfit.js';
 import { neighbourOutfit, NEIGHBOUR_HEIGHT } from './neighbourLook.js';
+import { PostieFigure, parcelModel, PARCEL } from './postieView.js';
 import { buildFarmQuad, buildFarmTrailer, FARM_QUAD_LAYOUT, FARM_QUAD_GROUND_OFFSET, TIP_TRAILER_LAYOUT } from './neighbourVehicles.js';
 
 const MODELS = {
@@ -43,8 +44,6 @@ const MODELS = {
 const KID_HEIGHT = 1.3; // m: a ten-year-old
 
 const SKIN = new THREE.MeshStandardMaterial({ color: 0x2b2926, roughness: 1 });
-const BOX = new THREE.MeshStandardMaterial({ color: 0xb08d5c, roughness: 0.9 });
-const TAPE = new THREE.MeshStandardMaterial({ color: 0xc9b894, roughness: 0.9 });
 
 /** A seated figure's shape for a driver too far off or too quick to see: a torso and a head. */
 function silhouette() {
@@ -195,6 +194,12 @@ export class TrafficView {
   /** A visitor's rig, made the first time she comes. */
   rigFor(kind) {
     if (this.rigs[kind] || !this.gltf) return this.rigs[kind] ?? null;
+    if (kind === 'post') {
+      // The post's driver is Bev, dressed for the weather, with her satchel, and posed from what she is doing (postieView.js, #122).
+      const figure = new PostieFigure(this.gltf, this.scene);
+      this.rigs.post = { rig: figure.rig, figure, sitHips: figure.sitHips, mode: null };
+      return this.rigs.post;
+    }
     const rig = new CharacterRig(this.gltf, kind === 'post' ? 1.66 : kind === 'tuner' ? 1.68 : kind === 'mover' ? 1.7 : NEIGHBOUR_HEIGHT);
     // The neighbour who calls is the woman from the yard in her Tor, so she is dressed as she is there (neighbourLook.js). The mover wears a hi-vis orange top.
     const outfit = kind === 'post' ? withShirt(OUTFITS.original, '#b8282a') : kind === 'tuner' ? withJumper(OUTFITS.original, '#2b3d52') : kind === 'mover' ? withJumper(OUTFITS.original, '#e8731c') : neighbourOutfit();
@@ -211,6 +216,7 @@ export class TrafficView {
   placeDriver(visit, body) {
     const r = this.rigFor(visit.kind);
     if (!r || !body) return;
+    if (r.figure) return r.figure.place(visit, body, this.groundAt);
     const d = visit.driver;
     const { rig } = r;
     rig.root.visible = d.mode !== 'hidden'; // in the cab of a vehicle she is collecting (world/collectionHost.js, #1348)
@@ -242,6 +248,7 @@ export class TrafficView {
   hideDriver(kind) {
     const r = this.rigs[kind];
     if (!r) return;
+    if (r.figure) return r.figure.hide();
     r.rig.root.visible = false;
     this.scene.add(r.rig.root);
     r.mode = null;
@@ -308,16 +315,11 @@ export class TrafficView {
   addParcel(x, z, yaw) {
     this.clearParcel();
     const g = new THREE.Group();
-    const box = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.3, 0.34), BOX);
-    box.position.y = 0.15;
-    const tape = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.31, 0.35), TAPE);
-    tape.position.y = 0.15;
-    g.add(box, tape);
+    const box = parcelModel(); // the one she carried from the van (postieView.js)
+    box.position.y = PARCEL.h / 2;
+    g.add(box);
     g.position.set(x, this.groundAt(x, z), z);
     g.rotation.y = yaw;
-    g.traverse((o) => {
-      if (o.isMesh) o.castShadow = o.receiveShadow = true;
-    });
     this.scene.add(g);
     this.parcels.push(g);
   }
@@ -353,5 +355,12 @@ export class TrafficView {
       this.placeDriver(visit, body);
     }
     for (const r of Object.values(this.rigs)) if (r.rig.root.visible) r.rig.update(dt);
+    const post = visits.find((v) => v.kind === 'post');
+    if (post) this.rigs.post?.figure.afterRig(post);
+  }
+
+  /** Dresses the post's driver for the weather ({ temperature, rain }): once a day, before she comes (trafficHost.js). */
+  dressPostie(weather) {
+    return this.rigFor('post')?.figure.dress(weather) ?? false;
   }
 }

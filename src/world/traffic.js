@@ -10,6 +10,7 @@ import { barnFrame } from './barn.js';
 import { LaneDrive } from './backLaneTraffic.js';
 import { passRoute, laneApproach, laneDeparture, pastEnd, aRoadIn, aRoadOut } from './laneRoutes.js';
 import { sAlong } from './laneSigns.js';
+import { DEFAULT_POST_PARAMS, postSteps, doorAt, waveAt, postDueToday } from './postRound.js';
 
 export const DEFAULT_TRAFFIC_PARAMS = {
   passEvery: 160, // s: on average between vehicles going by on the lane by day (0 turns the lane's traffic off)
@@ -276,19 +277,26 @@ export function planVisit({ places, from, to, does, farmSpeed, north = true }) {
       { ...stop, stop: true },
     ],
   });
-  steps.push({ type: 'event', event: 'arrived' });
-  steps.push({ type: 'exit' });
+  if (does === 'parcel') {
+    // The post (#122): she gets out, takes the parcel from the back, leaves it at the barn door and gets back in (postRound.js).
+    steps.push(...postSteps({ ...stop, yaw: headingTo(stop.x + 8, stop.z, stop.x, stop.z) }, door));
+  } else {
+    steps.push({ type: 'event', event: 'arrived' });
+    steps.push({ type: 'exit' });
+  }
   if (does === 'stay') {
     // Sets up and stays by the trailer until she is sent home, then packs up and gets back in.
     steps.push({ type: 'walk', to: [places.rig.stand] });
     steps.push({ type: 'stay', event: 'setUp', at: places.rig.stand });
     steps.push({ type: 'event', event: 'packUp' });
-  } else {
+  } else if (does !== 'parcel') {
     steps.push({ type: 'walk', to: [door] });
-    steps.push({ type: 'wait', seconds: does === 'parcel' ? 'parcelSeconds' : 'chatSeconds', event: does === 'parcel' ? 'parcel' : 'chat', at: door });
+    steps.push({ type: 'wait', seconds: 'chatSeconds', event: 'chat', at: door });
   }
-  steps.push({ type: 'walk', to: [{ x: stop.x - 0.2, z: stop.z - 1.4 }] });
-  steps.push({ type: 'enter' });
+  if (does !== 'parcel') {
+    steps.push({ type: 'walk', to: [{ x: stop.x - 0.2, z: stop.z - 1.4 }] });
+    steps.push({ type: 'enter' });
+  }
   // Round the loop to face east again, and back out along the road on the other side.
   const cx = stop.x - turn.dx;
   const mid = (turn.z0 + turn.z1) / 2;
@@ -324,8 +332,12 @@ export function planVisit({ places, from, to, does, farmSpeed, north = true }) {
  * A `stay` step holds the driver at her spot until ctx.stayOver is true.
  */
 export class Visit {
-  constructor({ kind, places, from, to, leaveOpen, params, colour, reg = null, north = true, steps = null }) {
+  constructor({ kind, places, from, to, leaveOpen, params, colour, reg = null, north = true, steps = null, postParams = DEFAULT_POST_PARAMS }) {
     this.kind = kind;
+    this.postParams = postParams;
+    this.doors = { driver: 0, back: 0 }; // how open the post's Crag's doors are, 0..1 (postieView.js swings them)
+    this.waved = {}; // who the post's driver has waved at, and when
+    this.waving = 0; // s left of a wave
     this.reg = reg ?? VISITOR_KINDS[kind].regs[0];
     this.colour = colour;
     this.params = params;
@@ -337,7 +349,7 @@ export class Visit {
     this.steps = steps ?? planVisit({ places, from, to, does: spec.does, leaveOpen, farmSpeed: params.farmSpeed, north }); // a visitor with a route of her own brings it (the mover's)
     const start = places.route.in(from).start;
     this.drive = new Drive({ x: start.x, z: start.z, yaw: from > 0 ? 0 : Math.PI, speed: 10, cruise: 12 });
-    this.driver = { mode: 'seat', x: 0, z: 0, heading: 0, walking: false };
+    this.driver = { mode: 'seat', x: 0, z: 0, heading: 0, walking: false, action: null, carrying: false };
     this.step = -1;
     this.t = 0;
     this.openedByVisitor = false;
@@ -347,6 +359,29 @@ export class Visit {
 
   get current() {
     return this.steps[this.step] ?? null;
+  }
+
+  /** A param of the visit's, by name, from the traffic's or the post's. */
+  param(name) {
+    return typeof name === 'string' ? (this.params[name] ?? this.postParams[name]) : name;
+  }
+
+  /**
+   * Starts the visit already stood at the barn, as if just arrived (the debug panel and the scene: to look at the van and its driver without waiting for it
+   * to come up the drive). Skips the drive in.
+   */
+  parkAtBarn() {
+    const i = this.steps.findIndex((s) => s.type === 'event' && s.event === 'arrived');
+    if (i < 0) return false;
+    const drives = this.steps.slice(0, i).filter((s) => s.type === 'drive');
+    const path = drives[drives.length - 1].path;
+    const stop = path[path.length - 1];
+    const prev = path[path.length - 2] ?? { x: stop.x + 1, z: stop.z };
+    Object.assign(this.drive, { x: stop.x, z: stop.z, yaw: headingTo(prev.x, prev.z, stop.x, stop.z), speed: 0 });
+    this.drive.go([]);
+    this.step = i - 1;
+    this.next();
+    return true;
   }
 
   next() {
@@ -392,8 +427,19 @@ export class Visit {
       return events;
     }
     this.t += dt;
+    if (this.waving > 0) this.waving = Math.max(0, this.waving - dt);
     if (s.type === 'drive') {
       this.drive.update(dt, ctx.blockers ?? []);
+      if (this.kind === 'post' && ctx.watchers && this.waving <= 0) {
+        // She waves as she goes by you or a girl (postRound.js `waveAt`), out of her window.
+        const now = (this.clock = (this.clock ?? 0) + dt);
+        const who = waveAt({ drive: this.drive, watchers: ctx.watchers, waved: this.waved, now, p: this.postParams });
+        if (who) {
+          this.waved[who.id] = now;
+          this.waving = this.postParams.waveSeconds;
+          events.push({ type: 'wave', at: who.id, x: this.drive.x, z: this.drive.z });
+        }
+      } else if (this.kind === 'post') this.clock = (this.clock ?? 0) + dt;
       if (this.drive.waited > this.params.honkAfter && (this.honkedAt === undefined || this.t - this.honkedAt > 6)) {
         this.honkedAt = this.t;
         events.push({ type: 'honk', x: this.drive.x, z: this.drive.z });
@@ -413,18 +459,53 @@ export class Visit {
       this.driver.walking = false;
       this.next();
     } else if (s.type === 'walk') {
-      if (this.walkTo(dt, s.to[0].x, s.to[0].z)) this.next();
+      s.leg ??= 0;
+      if (this.walkTo(dt, s.to[s.leg].x, s.to[s.leg].z) && ++s.leg >= s.to.length) {
+        s.leg = 0;
+        this.next();
+      }
+    } else if (s.type === 'act') {
+      this.act(dt, s, events);
     } else if (s.type === 'wait') {
       this.driver.walking = false;
-      const secs = typeof s.seconds === 'string' ? this.params[s.seconds] : s.seconds;
+      const secs = this.param(s.seconds);
       if (this.t === dt) events.push({ type: s.event, x: s.at.x, z: s.at.z });
-      if (this.t >= secs) this.next();
+      const held = s.hold && ctx.holdAtDoor && this.t < secs + this.param(s.hold); // a word at the door keeps her, for a while
+      if (this.t >= secs && !held) this.next();
     } else if (s.type === 'stay') {
       this.driver.walking = false;
       if (this.t === dt) events.push({ type: s.event, x: s.at.x, z: s.at.z });
       if (ctx.stayOver) this.next();
     } else if (s.type === 'gate') this.gateStep(dt, s, ctx, events);
     return events;
+  }
+
+  /**
+   * One of the post driver's acts (postRound.js `postSteps`): she stands at `at` (or in the seat, at the end of climbing in) while it runs, the van's doors
+   * follow their curves, and `driver.action` says what she is doing and how far through it (`k`, 0..1) for the view to pose her.
+   */
+  act(dt, s, events) {
+    const d = this.driver;
+    const secs = this.param(s.seconds);
+    const k = Math.min(1, this.t / Math.max(0.01, secs));
+    if (this.t === dt) {
+      // Stood by the cab she faces it (the girls' step in starts and the step out ends that way); at the back doors she faces them.
+      if (s.act === 'climbOut') Object.assign(d, { mode: 'foot', x: s.at.x, z: s.at.z });
+      if (s.act === 'climbOut' || s.act === 'climbIn') d.heading = this.drive.yaw + Math.PI / 2;
+      else if (s.act !== 'putDown') d.heading = this.drive.yaw;
+      if (s.startEvent) events.push({ type: s.startEvent, x: this.drive.x, z: this.drive.z });
+    }
+    d.walking = false;
+    d.action = { kind: s.act, k };
+    for (const [door, curve] of Object.entries(s.doors ?? {})) this.doors[door] = doorAt(curve, k);
+    if (k >= 1) {
+      if (s.carry !== undefined) d.carrying = s.carry;
+      if (s.carry) this.tookParcel = true; // the top parcel is out of the van's stack
+      if (s.seat) d.mode = 'seat';
+      d.action = null;
+      if (s.endEvent) events.push({ type: s.endEvent, x: s.at?.x ?? this.drive.x, z: s.at?.z ?? this.drive.z });
+      this.next();
+    }
   }
 
   /** Gets out, walks to the gate, swings it, walks back and gets in. Skipped if the gate is already as asked (an `if: 'shut'` one only when shut). */
@@ -466,9 +547,12 @@ export class Visit {
 
 /** The lane's traffic and the visitors: when the next vehicle goes by, when a visitor sets out, and what is on the lane now. */
 export class Traffic {
-  constructor({ places, params = DEFAULT_TRAFFIC_PARAMS, random = Math.random }) {
+  constructor({ places, params = DEFAULT_TRAFFIC_PARAMS, random = Math.random, postParams = DEFAULT_POST_PARAMS }) {
     this.places = places;
     this.p = params;
+    this.postParams = postParams;
+    this.postDay = null; // the farm's day the post last called: it comes once a day (#122)
+    this.day = null; // today, told by the host
     this.random = random;
     this.vehicles = []; // going by: { id, kind, colour, dir, drive }
     this.visit = null;
@@ -570,10 +654,15 @@ export class Traffic {
     this.vehicles.push(v);
   }
 
-  /** Sets a visitor off now, if there is not one: `kind` 'post' or 'neighbour', or random. `leaveOpen` forces the gate's fate. */
-  startVisit(kind, leaveOpen) {
+  /**
+   * Sets a visitor off now, if there is not one: `kind` 'post' or 'neighbour', or random (the post only if it hasn't called today). `leaveOpen` forces the
+   * gate's fate; `parked` starts it stood at the barn, just arrived (`Visit.parkAtBarn`).
+   */
+  startVisit(kind, leaveOpen, { parked = false } = {}) {
     if (this.visit) return null;
-    const k = VISITOR_KINDS[kind]?.dealt === false ? 'post' : VISITOR_KINDS[kind] ? kind : this.random() < this.p.postShare ? 'post' : 'neighbour';
+    const dealt = this.random() < this.p.postShare && postDueToday(this.postDay, this.day) ? 'post' : 'neighbour';
+    const k = VISITOR_KINDS[kind]?.dealt === false ? 'post' : VISITOR_KINDS[kind] ? kind : dealt;
+    if (k === 'post') this.postDay = this.day;
     const spec = VISITOR_KINDS[k];
     const paint = spec.colours ? Math.floor(this.random() * spec.colours.length) : 0; // each neighbour's car is one paint with one reg, so there are few to build
     const colour = spec.colour ?? spec.colours[paint];
@@ -590,7 +679,9 @@ export class Traffic {
       params: this.p,
       colour,
       reg: spec.regs[paint % spec.regs.length],
+      postParams: this.postParams,
     });
+    if (parked) this.visit.parkAtBarn();
     return this.visit;
   }
 

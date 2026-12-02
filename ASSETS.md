@@ -154,6 +154,7 @@ Note: every `.wav` named below is now a lossless FLAC in `public/audio/` with th
 
 - `amy-ref.wav`: twelve seconds of the Piper text-to-speech engine's `en_GB-cori-high` voice (https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_GB/cori), whose model card gives its licence as public domain: it was trained on LibriVox recordings. Amy's lines were first recorded with Piper itself.
 - `jess-ref.wav`: eight seconds of the Kokoro text-to-speech engine's `bf_lily` voice (https://huggingface.co/hexgrad/Kokoro-82M, Apache 2.0 licence) saying a line written for it. Jess's lines were first recorded from Ruth Golding reading for LibriVox's public-domain "A Celebration of Dialects and Accents, Vol. 1".
+- `postie-ref.wav`: about nine seconds of the Kokoro text-to-speech engine's `bf_alice` voice (https://huggingface.co/hexgrad/Kokoro-82M, Apache 2.0 licence) saying a line written for it. Bev, the post's driver (#122), speaks in it: `public/audio/companion-voice-postie-NNN.mp3` / `.json`.
 
 The generated recordings are released CC0 like the rest of the project's own audio. Chatterbox adds Resemble AI's inaudible Perth watermark marking the audio as machine-generated. Chatterbox, Piper (GPL-3.0), Kokoro (Apache 2.0) and Whisper (used to check each line, MIT) are only tools for making the recordings and don't ship with the game.
 

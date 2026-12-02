@@ -1,0 +1,199 @@
+// The post's Crag's sound (#122): the real engine model (engine/engineModel.js) on the farm's own Crag's engine and recordings, worked by her through the gears
+// (world/vanEngine.js), played where the van is through the engine's own sound path, with the van's doors (the cars' door noises, doorSamples.js), its
+// handbrake's ratchet, its tyres on the gravel and the concrete, and the cattle grid's bars under each axle. In place of the lane's drone (trafficAudio.js).
+
+import { EngineModel } from '../engine/engineModel.js';
+import { DEFAULT_ENGINE_PARAMS } from '../engine/engineParams.js';
+import { EngineAudio } from './engineAudio.js';
+import { DEFAULT_AUDIO_PARAMS } from './audioParams.js';
+import { doorSamples, DOOR_PROFILES } from './doorSamples.js';
+import { rideBuffers } from './rideAudio.js';
+import { CRAG_SPEC } from '../vehicle/quadSpecs.js';
+import { VanDriver } from '../world/vanEngine.js';
+
+export const DEFAULT_VAN_SOUND = {
+  doorVolume: 0.9, // the doors' open, shut and slam
+  handbrakeVolume: 0.6, // the ratchet
+  tyreVolume: 0.5, // the tyres on gravel or concrete, at a walking pace
+  gridVolume: 0.9, // the grid's bars under an axle
+  startSeconds: 4, // s she turns the key for at most before it catches anyway
+};
+
+export const VAN_SOUND_RANGES = {
+  doorVolume: [0, 2, 0.05],
+  handbrakeVolume: [0, 2, 0.05],
+  tyreVolume: [0, 2, 0.05],
+  gridVolume: [0, 2, 0.05],
+  startSeconds: [0.5, 10, 0.5],
+};
+
+/**
+ * The handbrake: pulled on, a run of quick clicks as the pawl rides the ratchet's teeth, slowing as it tightens; let off, a click as the button goes in
+ * and a clack as the lever drops. As samples, deterministic.
+ */
+export function handbrakeSamples(rate, on) {
+  const len = Math.round(rate * (on ? 0.45 : 0.25));
+  const out = new Float32Array(len);
+  let seed = on ? 911 : 577;
+  const noise = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2147483648 - 1);
+  const tick = (at, hz, amp) => {
+    const start = Math.round(at * rate);
+    for (let i = 0; start + i < len && i < rate * 0.03; i++) {
+      const t = i / rate;
+      out[start + i] += amp * (Math.sin(2 * Math.PI * hz * t) * Math.exp(-t * 260) * 0.5 + noise() * Math.exp(-t * 700) * 0.6);
+    }
+  };
+  if (on) {
+    let at = 0.01;
+    for (let k = 0; k < 7; k++) {
+      tick(at, 2400 + k * 60, 0.55 - k * 0.03);
+      at += 0.035 + k * 0.008; // slower as it pulls tight
+    }
+  } else {
+    tick(0.01, 1800, 0.5);
+    tick(0.09, 900, 0.7); // the lever dropping
+  }
+  return out;
+}
+
+function toBuffer(ctx, samples) {
+  const buf = ctx.createBuffer(1, samples.length, ctx.sampleRate);
+  buf.copyToChannel(samples, 0);
+  return buf;
+}
+
+export class VanAudio {
+  constructor(hub, params = { ...DEFAULT_VAN_SOUND }) {
+    this.hub = hub;
+    this.p = params;
+    this.engine = new EngineModel({ ...DEFAULT_ENGINE_PARAMS, ...CRAG_SPEC.engine });
+    this.voice = new EngineAudio(hub, { ...DEFAULT_AUDIO_PARAMS, ...CRAG_SPEC.audio });
+    this.driver = new VanDriver();
+    this.starting = 0; // s she has had the key turned
+    this.on = false; // a van on the map
+    this.tyre = null;
+    this.buffers = null;
+  }
+
+  /** A van comes onto the map, its engine warm and running. */
+  arrive() {
+    this.on = true;
+    this.engine.runWarm(0.9);
+    this.starting = 0;
+  }
+
+  /** The van has gone off the map: its engine stops being run. */
+  leave() {
+    this.on = false;
+    this.engine.setIgnition(false);
+    // Tell the worklet once that it has stopped, or it would carry on from the last state it was sent.
+    this.engine.update(0.05, {});
+    if (this.at) this.voice.update(0.05, this.engine, this.at);
+    if (this.tyre) this.tyre.gain.value = 0;
+  }
+
+  /** Her engine off at the barn, or turned on again: the key (and the starter until it catches). */
+  ignition(on) {
+    if (on) {
+      this.engine.setIgnition(true);
+      this.starting = this.p.startSeconds;
+    } else {
+      this.engine.setIgnition(false);
+      this.starting = 0;
+    }
+  }
+
+  /** Builds the one-shots' buffers and the tyres' loop once the hub and the engine's sound path exist. */
+  build() {
+    if (this.buffers || !this.voice.path) return !!this.buffers;
+    const ctx = this.hub.ctx;
+    const prof = DOOR_PROFILES.car;
+    this.buffers = {
+      open: [1, 2].map((s) => toBuffer(ctx, doorSamples(ctx.sampleRate, 'open', prof, s + 10))),
+      shut: [1, 2].map((s) => toBuffer(ctx, doorSamples(ctx.sampleRate, 'shut', prof, s + 10))),
+      slam: [1, 2].map((s) => toBuffer(ctx, doorSamples(ctx.sampleRate, 'slam', { ...prof, ring: 260, size: 0.9 }, s + 20))), // the back doors: bigger panels
+      handbrakeOn: toBuffer(ctx, handbrakeSamples(ctx.sampleRate, true)),
+      handbrakeOff: toBuffer(ctx, handbrakeSamples(ctx.sampleRate, false)),
+    };
+    const ride = rideBuffers(this.hub);
+    this.ride = ride;
+    // The tyres: grit noise looped through a band-pass, louder on gravel and concrete than on tarmac, rising with speed.
+    const src = ctx.createBufferSource();
+    src.buffer = ride.grit;
+    src.loop = true;
+    const band = ctx.createBiquadFilter();
+    band.type = 'bandpass';
+    band.frequency.value = 900;
+    band.Q.value = 0.7;
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    src.connect(band).connect(gain).connect(this.voice.path.input);
+    src.start();
+    this.tyre = gain;
+    return true;
+  }
+
+  oneShot(buffer, gain, rate = 1, delay = 0) {
+    if (!buffer || gain < 0.002 || !this.voice.path) return;
+    const ctx = this.hub.ctx;
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    src.playbackRate.value = rate;
+    const g = ctx.createGain();
+    g.gain.value = gain;
+    src.connect(g).connect(this.voice.path.input);
+    src.start(ctx.currentTime + this.hub.params.latency + delay);
+    src.onended = () => g.disconnect();
+  }
+
+  /** A sound of the visit's: 'doorOpen', 'doorShut', 'backOpen', 'backShut', 'handbrakeOn', 'handbrakeOff'. */
+  play(kind) {
+    if (!this.build()) return;
+    const b = this.buffers;
+    const pick = (list) => list[Math.floor(Math.random() * list.length)];
+    const p = this.p;
+    if (kind === 'doorOpen' || kind === 'backOpen') this.oneShot(pick(b.open), p.doorVolume, kind === 'backOpen' ? 0.85 : 1);
+    else if (kind === 'doorShut') this.oneShot(pick(b.shut), p.doorVolume, 1);
+    else if (kind === 'backShut') {
+      this.oneShot(pick(b.slam), p.doorVolume, 0.95); // one leaf, then the other over it
+      this.oneShot(pick(b.slam), p.doorVolume * 0.8, 1.05, 0.28);
+    } else if (kind === 'handbrakeOn') this.oneShot(b.handbrakeOn, p.handbrakeVolume);
+    else if (kind === 'handbrakeOff') this.oneShot(b.handbrakeOff, p.handbrakeVolume);
+  }
+
+  /** An axle over the cattle grid: a run of hard knocks, a bar a tyre, and the steel's rattle. */
+  grid(speed) {
+    if (!this.build() || !this.ride) return;
+    const k = Math.min(1, 0.4 + speed / 6);
+    const bars = 4;
+    for (let i = 0; i < bars; i++) {
+      const knocks = this.ride.knocks;
+      this.oneShot(knocks[Math.floor(Math.random() * knocks.length)], this.p.gridVolume * 0.5 * k, 1.4 + Math.random() * 0.5, (i * 0.16) / Math.max(1, speed));
+    }
+    const rattles = this.ride.rattles;
+    this.oneShot(rattles[Math.floor(Math.random() * rattles.length)], this.p.gridVolume * 0.6 * k, 0.9 + Math.random() * 0.2, 0.02);
+  }
+
+  /**
+   * Each frame: `drive` the van's ({ speed }, or null with no van), `at` where it is ({ x, y, z }), `rough` 0..1 how much of the ground under it is gravel or
+   * concrete rather than tarmac.
+   */
+  update(dt, drive, at, rough = 0) {
+    if (!this.on || !drive) return;
+    const controls = this.driver.update(dt, drive.speed);
+    let starter = false;
+    if (this.starting > 0) {
+      this.starting -= dt;
+      starter = !this.engine.isRunning;
+      if (this.starting <= 0 && !this.engine.isRunning) this.engine.runWarm(0.9); // it always catches in the end: she drives off
+      if (this.engine.isRunning) this.starting = 0;
+    }
+    this.engine.update(dt, { ...controls, starter, speed: drive.speed });
+    this.at = at;
+    this.voice.update(dt, this.engine, at);
+    if (this.tyre) {
+      const s = Math.min(1, drive.speed / 8);
+      this.tyre.gain.value = this.p.tyreVolume * s * (0.25 + 0.75 * rough);
+    }
+  }
+}
