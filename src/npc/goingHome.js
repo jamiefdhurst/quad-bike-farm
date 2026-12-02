@@ -8,6 +8,7 @@ import { laneDeparture, aRoadOut, junctionSOf } from '../world/laneRoutes.js';
 
 export const DEFAULT_GOING_HOME_PARAMS = {
   giveUpAfter: 360, // seconds before a girl who still hasn't got away is counted gone anyway (stuck, or a very long walk to the pad)
+  againAfter: 4, // seconds a girl on her way to her car can stand about (sent while getting off something, or her drive ended short) before she is sent again (#1493)
   laneZ: 95, // how far down the public lane (z) her route runs: past this she is gone
   tutAfter: 1.5, // seconds after Jess sets off that Amy tuts, if Amy is still there to hear it
   backLaneAmy: 0.15, // 0..1 the chance Amy drives home round Back Lane rather than down the lane, where the farm has one (the new farm)
@@ -26,16 +27,51 @@ export const GOING_HOME_PARAM_RANGES = {
   aRoadJess: [0, 1, 0.05],
   aRoadMetres: [10, 80, 5],
   giveUpAfter: [60, 900, 10],
+  againAfter: [1, 30, 1],
   laneZ: [20, 200, 5],
   tutAfter: [0, 10, 0.5],
 };
 
 /**
- * Her route out, for a car turned to face the road (the row is nosed in to the Dutch barn with no room to turn, so the game swings it round
- * to the south-east before she gets in): on to the drive, along it over the cattle grid and away down the lane. The last point is `laneZ` down it, where
- * she is gone. `slot` is where her car is parked ({ x, z }).
+ * Where the game puts her car before she walks to it (#1493), as `placeAt`'s [x, z, yaw]: the row is nosed in to the garden wall with no room
+ * to turn, so it is swung round towards the drive and a metre out of the row. `slot` is where it is parked ({ x, z }).
  */
-export function leaveRoute(slot, layout, p = DEFAULT_GOING_HOME_PARAMS, via = 'lane') {
+export function turnedCar(slot) {
+  return [slot.x, slot.z + 1, Math.PI / 4];
+}
+
+/**
+ * Her route out, for her car turned out of the row towards the drive (`turnedCar`): on to the drive, along it over the cattle grid and away down
+ * the lane. The last point is `laneZ` down it, where she is gone. `slot` is where her car is parked ({ x, z }). `from`: where her car is now, when
+ * she is sent again after stopping short (#1493), so the route starts from the next point ahead of it rather than back at the row (`routeAhead`).
+ */
+export function leaveRoute(slot, layout, p = DEFAULT_GOING_HOME_PARAMS, via = 'lane', from = null) {
+  const route = routeOut(slot, layout, p, via);
+  return from ? routeAhead(route, from) : route;
+}
+
+/**
+ * The rest of `route` from a car at `at`: from the end of the leg it is nearest to, or that leg's start if it is level with or before it, so a car
+ * stopped part-way along drives on rather than back to where it began.
+ */
+export function routeAhead(route, at) {
+  let best = Infinity;
+  let start = 0;
+  for (let k = 0; k < route.length - 1; k++) {
+    const a = route[k];
+    const b = route[k + 1];
+    const len2 = (b.x - a.x) ** 2 + (b.z - a.z) ** 2 || 1;
+    const t = Math.max(0, Math.min(1, ((at.x - a.x) * (b.x - a.x) + (at.z - a.z) * (b.z - a.z)) / len2));
+    const d = Math.hypot(a.x + (b.x - a.x) * t - at.x, a.z + (b.z - a.z) * t - at.z);
+    if (d < best) {
+      best = d;
+      start = t > 0 ? k + 1 : k;
+    }
+  }
+  return route.slice(start);
+}
+
+function routeOut(slot, layout, p, via) {
   const lane = layout.publicLane;
   const roadZ = layout.road.z;
   const gone = goneBeyond(layout, p);
@@ -108,7 +144,7 @@ export class GoingHome {
   reset() {
     this.active = false;
     this.clock = 0;
-    this.girls = {}; // id -> { how: 'drive' | 'lift', state: 'going' | 'gone', sentOff: clock }
+    this.girls = {}; // id -> { how: 'drive' | 'lift', state: 'going' | 'gone', sentOff: clock, stood: seconds stood about on her way, again: times sent again }
     this.tutted = false;
   }
 
@@ -119,7 +155,7 @@ export class GoingHome {
   begin(girls) {
     this.reset();
     this.active = true;
-    for (const g of girls) this.girls[g.id] = { how: g.how, state: 'going', sentOff: null };
+    for (const g of girls) this.girls[g.id] = { how: g.how, state: 'going', sentOff: null, stood: 0, again: 0 };
     return Object.keys(this.girls).map((id) => ({ type: 'go', girl: id, how: this.girls[id].how }));
   }
 
@@ -142,12 +178,22 @@ export class GoingHome {
 
   /**
    * Moves on `dt` seconds. Returns events: { type: 'tut', girl: 'amy' } once, when Jess has been away a moment and Amy is still on the farm;
-   * { type: 'giveUp', girl } for each girl who has taken too long; { type: 'done' } once, when everyone has gone.
+   * { type: 'again', girl } for a girl driving home who has stood about `againAfter` seconds (`standing`: id -> whether she is stood or sat
+   * about rather than on her way), to be sent to her car again; { type: 'giveUp', girl } for each girl who has taken too long; { type: 'done' }
+   * once, when everyone has gone.
    */
-  update(dt) {
+  update(dt, standing = {}) {
     if (!this.active) return [];
     const ev = [];
     this.clock += dt;
+    for (const [id, g] of Object.entries(this.girls)) {
+      if (g.state === 'gone' || g.how !== 'drive') continue;
+      g.stood = standing[id] ? g.stood + dt : 0;
+      if (g.stood < this.p.againAfter) continue;
+      g.stood = 0;
+      g.again++;
+      ev.push({ type: 'again', girl: id });
+    }
     const jess = this.girls.jess;
     const amy = this.girls.amy;
     if (!this.tutted && jess?.how === 'drive' && jess.sentOff !== null && this.clock - jess.sentOff >= this.p.tutAfter && amy && amy.state === 'going') {
@@ -172,7 +218,7 @@ export class GoingHome {
   describe(names = {}) {
     if (!this.active) return 'nobody is going home';
     return Object.entries(this.girls)
-      .map(([id, g]) => `${names[id] ?? id}: ${g.state === 'gone' ? 'gone' : g.how === 'lift' ? 'going to your car' : g.sentOff === null ? 'walking to her car' : 'driving off'}`)
+      .map(([id, g]) => `${names[id] ?? id}: ${g.state === 'gone' ? 'gone' : g.how === 'lift' ? 'going to your car' : g.sentOff === null ? 'walking to her car' : 'driving off'}${g.again && g.state !== 'gone' ? ` (sent again ${g.again}x)` : ''}`)
       .join(', ');
   }
 }

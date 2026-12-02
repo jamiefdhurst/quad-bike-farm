@@ -2858,7 +2858,7 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'Where do the girls go when I call it a day?',
-        a: `Home. When you press <kbd>E</kbd> on the calendar, each girl walks to her own car in the yard beside the garden wall, starts it and drives out down the drive, over the cattle grid and away down the lane. Jess drives hers as fast as she dares, Amy tuts at it, and they are sat in their cars on the pad again the next morning. A girl who came with you that morning has no car here, so she goes and sits in yours to wait. If you want to see them go, stay near the pad: it is a long walk from the barn, so give them a minute or two.`,
+        a: `Home. When you press <kbd>E</kbd> on the calendar, each girl walks to her own car in the yard beside the garden wall, starts it and drives out down the drive, over the cattle grid and away down the lane. Jess drives hers as fast as she dares, Amy tuts at it, and they are sat in their cars on the pad again the next morning. A girl who came with you that morning has no car here, so she goes and sits in yours to wait. If one stops on the way (she was getting off a quad as you called it, or something blocked her drive out), she sets off for her car again a few seconds later. If you want to see them go, stay near the cars: it is a long walk from the barn, so give them a minute or two.`,
         tip: 'Calling it a day sends the girls home in their cars: Jess drives off far too fast.',
       },
       {

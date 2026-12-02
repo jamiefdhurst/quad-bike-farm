@@ -141,7 +141,7 @@ import { pickMusicFiles } from './audio/pickMusic.js';
 import { RADIO_PARAMS, RADIO_PARAM_RANGES } from './vehicle/radio.js';
 import { RadioTaste, applyRadioMove, RADIO_TASTE_PARAMS, RADIO_TASTE_PARAM_RANGES } from './npc/radioTaste.js';
 import { CarGo, Borrowing, mayDriveCar, refuseCarLine, CAR_GO_PARAM_RANGES } from './npc/carGo.js';
-import { GoingHome, GOING_HOME_PARAM_RANGES, leaveRoute, hasGone, homeVia } from './npc/goingHome.js';
+import { GoingHome, GOING_HOME_PARAM_RANGES, leaveRoute, hasGone, homeVia, turnedCar } from './npc/goingHome.js';
 import { LPlates, LPLATE_PARAM_RANGES, meanSkill } from './npc/lPlates.js';
 import { DrivingTest, DRIVING_TEST_PARAM_RANGES } from './npc/drivingTest.js';
 import { LPlateSet } from './vehicle/lPlateModel.js';
@@ -4710,7 +4710,7 @@ export class Game {
   }
 
   /**
-   * Calling it a day sends the girls home first (npc/goingHome.js): each walks to her own car on the pad by the Dutch barn, drives down the drive,
+   * Calling it a day sends the girls home first (npc/goingHome.js): each walks to her own car in the row by the garden, drives down the drive,
    * over the cattle grid and away along the lane; a girl you gave a lift this morning goes and sits in your car to wait. Returns whether anyone is going.
    */
   sendGirlsHome() {
@@ -4753,26 +4753,25 @@ export class Game {
       if (!this.boardCab(c, 'vauclair', { passenger: true })) this.girlGone(ev.girl);
       return;
     }
-    const kind = this.homeKinds[ev.girl];
-    const unit = this.bigs.unitOf(kind);
     c.voice.say('carHome', { force: true });
-    const spot = this.world.layout.cars[kind];
-    unit.quad.placeAt(spot.x, spot.z + 1, Math.PI / 4); // the row is nosed in to the barn with no room to turn: she has it facing the road by the time she is there
-    c.requestDrive(unit.quad, { park: { route: leaveRoute(spot, this.world.layout, this.goingHome.p, this.homeVia[ev.girl]), light: true, then: () => this.girlGone(ev.girl) } });
+    this.bigs.unitOf(this.homeKinds[ev.girl]).quad.placeAt(...turnedCar(this.world.layout.cars[this.homeKinds[ev.girl]])); // out of the row, facing the drive
+    this.driveHome(c);
   }
 
-  /** She has got away: her car and she are gone from the farm (hidden, switched off), or she is sat in yours. */
-  girlGone(id) {
+  /** To her car and away (#1493): when sent, and again when found stood about on the way (updateGoingHome). A drive ended short of the road isn't gone. */
+  driveHome(c, id = c.character.id, kind = this.homeKinds[id], q = this.bigs.unitOf(kind).quad) {
+    c.hold('goingHome', 'on her way home');
+    c.requestDrive(q, { park: { route: leaveRoute(this.world.layout.cars[kind], this.world.layout, this.goingHome.p, this.homeVia[id], q.position), light: true, then: () => hasGone(this.world.layout, this.goingHome.p, q.position, this.homeVia[id]) && this.girlGone(id) } });
+  }
+
+  /** She has got away: her car and she are gone from the farm (hidden, switched off), or she is sat in yours. `gaveUp`: counted gone already, by the give-up. */
+  girlGone(id, { gaveUp = false } = {}) {
     const g = this.goingHome.girls[id];
-    if (!g || g.state === 'gone') return;
-    const c = this.companions.find((o) => o.character.id === id);
+    if (!g || (g.state === 'gone' && !gaveUp)) return;
     if (g.how === 'drive') {
-      const unit = this.bigs.unitOf(this.homeKinds[id]);
-      if (unit) {
-        unit.quad.engine.setIgnition(false);
-        unit.quad.model.visible = false;
-      }
-      if (c) c.root.visible = false;
+      const q = this.bigs.unitOf(this.homeKinds[id])?.quad;
+      q?.engine.setIgnition(false);
+      for (const o of [q?.model, this.companions.find((c) => c.character.id === id)?.root]) if (o) o.visible = false;
     }
     this.goingHome.gone(id);
   }
@@ -4781,7 +4780,6 @@ export class Game {
   updateGoingHome(dt) {
     const gh = this.goingHome;
     if (!gh.active) return;
-    const p = gh.p;
     for (const [id, g] of Object.entries(gh.girls)) {
       if (g.state === 'gone') continue;
       const c = this.companions.find((o) => o.character.id === id);
@@ -4792,11 +4790,13 @@ export class Game {
       const q = this.bigs.unitOf(this.homeKinds[id])?.quad;
       if (!q) continue;
       if (q.speed > 1.5) gh.setOff(id);
-      if (hasGone(this.world.layout, p, q.position, this.homeVia[id])) this.girlGone(id);
+      if (hasGone(this.world.layout, gh.p, q.position, this.homeVia[id])) this.girlGone(id);
     }
-    for (const ev of gh.update(dt)) {
+    const standing = Object.fromEntries(this.companions.map((c) => [c.character.id, c.availability({ mine: 'goingHome' }).settled])); // sent again if so
+    for (const ev of gh.update(dt, standing)) {
       if (ev.type === 'tut') this.companions.find((o) => o.character.id === ev.girl)?.voice.say('carJessFast', { force: true });
-      else if (ev.type === 'giveUp') this.girlGone(ev.girl);
+      else if (ev.type === 'again') this.driveHome(this.companions.find((o) => o.character.id === ev.girl));
+      else if (ev.type === 'giveUp') this.girlGone(ev.girl, { gaveUp: true });
       else if (ev.type === 'done') {
         for (const c of this.companions) c.release('goingHome');
         this.trafficHost.gate('road')?.set(false, this.trafficHost.blockers());
