@@ -18,7 +18,7 @@ import { featuresOf } from '../vehicle/quirks.js';
 import { placeOnShelf } from '../world/bottleShelf.js';
 import { barnFrame, barnLocal } from '../world/barn.js';
 import { BOTTLE_NAMES } from './bottle.js';
-import { BONNET_PARAMS, BONNET_PARAM_RANGES, HELD_ACTS, atFront, bonnetPress, bonnetPrompt, engineAccess, whoShouts } from '../vehicle/bonnet.js';
+import { BONNET_PARAMS, BONNET_PARAM_RANGES, HELD_ACTS, atFront, bonnetPress, bonnetPrompt, engineAccess, whoShouts, SEAT_PARAMS, SEAT_PARAM_RANGES, atBack, seatAccess, seatPress, seatPrompt } from '../vehicle/bonnet.js';
 import { registerTuning } from '../core/tuning.js';
 import { BAY, bayKind } from '../vehicle/engineBay.js';
 
@@ -28,6 +28,7 @@ const ROCKS = [0.5, -1, 1, -0.5];
 export class ToolsHost {
   constructor(game) {
     registerTuning('Bonnet', BONNET_PARAMS, BONNET_PARAM_RANGES); // the Tor's and the Crag's, shared (vehicle/bonnet.js)
+    registerTuning('Quad seat', SEAT_PARAMS, SEAT_PARAM_RANGES); // every four-wheeled quad's, shared (vehicle/bonnet.js, #922)
     this.g = game;
   }
 
@@ -426,10 +427,47 @@ export class ToolsHost {
     return { bonnet: quad.bonnet, front: atFront(local, BAY[bayKind(unit.spec)].face, quad.bonnet.p), held };
   }
 
-  /** Why an act on the engine can't be done now at this vehicle ('Open the bonnet first'), or null when it can (bonnet.js ENGINE_ACTS). */
+  /**
+   * Why an act on the engine can't be done now at this vehicle ('Open the bonnet first', or on a quad 'Take the seat off first' for the
+   * battery), or null when it can (bonnet.js ENGINE_ACTS and SEAT_ACTS).
+   */
   engineBlocked(unit, act) {
     const at = this.atBonnet(unit);
-    return engineAccess(at.bonnet, at.front, act);
+    return engineAccess(at.bonnet, at.front, act) ?? seatAccess(unit.quad.liftSeat, act);
+  }
+
+  /**
+   * Stood by a quad's seat (#922): { seat, back, held }, the seat (null on anything without one, while riding, or with it tipped or someone
+   * on it), whether you stand at its back, and what is in your hands ('battery', 'booster', 'other' or null).
+   */
+  atSeat(unit) {
+    const quad = unit.quad;
+    const L = quad.model.userData.seatLift;
+    if (!quad.liftSeat || !L || this.g.player.isRiding || quad.isTipped || quad.driver || quad.rider || quad.passenger) return { seat: null, back: false, held: null };
+    const local = quad.model.worldToLocal(this.g.player.position.clone());
+    const pack = this.g.power.heldBattery();
+    const g = this.g;
+    const held = pack ? (pack.unitId === BOOSTER_ID ? 'booster' : 'battery') : g.toolbox.held || g.coolantBottle.held || g.can.held || g.antiGelBottle.held || g.hose.held || g.leads.held ? 'other' : null;
+    return { seat: quad.liftSeat, back: atBack(local, L.tail, quad.liftSeat.p), held };
+  }
+
+  /** The prompt at a quad's seat: E at the back takes it off or puts it back; a battery in your hands says to take it off first. Null otherwise. */
+  seatPrompt(unit) {
+    return seatPrompt(this.atSeat(unit));
+  }
+
+  /**
+   * A press of E at a quad, for its seat: at the back it takes it off or puts it back (the catch's latch, and the seat moving, are the
+   * feedback); with a battery in your hands and the seat on, it does nothing, as the prompt says why. True when E was spent.
+   */
+  pressAtSeat(unit) {
+    const at = this.atSeat(unit);
+    if (seatPress(at) === 'toggle') {
+      unit.quad.liftSeat.toggle();
+      this.g.audioHub.useCue('latch');
+      return true;
+    }
+    return (at.held === 'battery' || at.held === 'booster') && !!seatAccess(at.seat, 'battery');
   }
 
   /** The prompt at a Tor's, Crag's or car's bonnet, with the dipstick's key (or the starting handle's prompt) when you are at the front with your hands free. */

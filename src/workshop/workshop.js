@@ -5,6 +5,7 @@ import { FIX_PARTS, PARTS, jetShelfChange } from './spares.js';
 import { hasBattery } from '../items/battery.js';
 import { airText } from '../vehicle/bleeding.js';
 import { canStick } from '../vehicle/stickyStarter.js';
+import { seatAccess } from '../vehicle/bonnet.js';
 import { pressureWhyNot } from '../farm/shed.js';
 import { nextPick, stepHold } from './toolboxPick.js';
 import { TOOL_BY_ID } from '../items/toolKit.js';
@@ -340,7 +341,7 @@ export class Workshop {
   cleanFilter(dt) {
     const unit = this.unit;
     const filter = unit?.quad.filter;
-    if (!filter || !this.filterKey || filter.isClean || this.podJob) {
+    if (!filter || !this.filterKey || filter.isClean || this.podJob || seatAccess(unit.quad.liftSeat, 'filter')) { // the air box is under a quad's seat (#922)
       if (this.filterHeld > 0) {
         this.filterHeld = 0;
         if (unit) this.render();
@@ -411,6 +412,8 @@ export class Workshop {
   repair(kind) {
     const unit = this.unit;
     if (!unit || !this.repairShown(kind)) return;
+    const seat = seatAccess(unit.quad.liftSeat, kind); // the battery and its terminals are under a quad's seat (#922)
+    if (seat) return void this.game.hud.toast(seat);
     const f = unit.quad.faults;
     const plug = kind === 'puncture' && f.started.puncture && f.caps.puncture >= 1 && this.game.spares.has('strip'); // a plug wants only the pump
     if (this.lacks(plug ? 'act:plug' : `act:${kind}`)) return;
@@ -928,7 +931,14 @@ export class Workshop {
     this.el.querySelector('.ws-drain').lastChild.textContent = this.isDiesel ? 'Pump the petrol out of the tank' : 'Pump out the tank and carb';
     this.el.querySelector('.ws-silencer').style.visibility = this.isDiesel ? 'hidden' : '';
     this.el.querySelector('.ws-pods').style.visibility = this.canPod ? '' : 'hidden';
-    for (const b of this.el.querySelectorAll('.ws-fix')) b.style.visibility = this.repairShown(b.dataset.fix) ? '' : 'hidden';
+    for (const b of this.el.querySelectorAll('.ws-fix')) {
+      b.style.visibility = this.repairShown(b.dataset.fix) ? '' : 'hidden';
+      // The battery and its terminals are under a quad's seat (#922): the button says so until it is off.
+      b.dataset.label ??= b.textContent;
+      const seat = seatAccess(unit.quad.liftSeat, b.dataset.fix);
+      b.disabled = !!seat;
+      b.textContent = seat ? `${b.dataset.label} · ${seat}` : b.dataset.label;
+    }
     this.el.querySelector('.ws-service').lastChild.textContent = this.isDiesel ? 'Service it (oil, wear)' : 'Service it';
     const filter = unit.quad.filter;
     const bleedBtn = this.el.querySelector('.ws-bleed');
@@ -938,8 +948,9 @@ export class Workshop {
     bleedBtn.lastChild.textContent = this.bleedHeld ? `Bleeding... ${Math.round((1 - air) * 100)}%` : `Bleed the fuel at the lift pump (${airText(air)})`;
     if (this.bleedHeld) this.paintHold(bleedBtn, 1 - air);
     const filterBtn = this.el.querySelector('.ws-filter');
-    filterBtn.disabled = filter.isClean;
-    filterBtn.lastChild.textContent = this.filterHeld > 0 ? `Cleaning... ${Math.round((this.filterHeld / filter.p.cleanSeconds) * 100)}%` : `Clean the air filter (${filter.state})`;
+    const underSeat = seatAccess(unit.quad.liftSeat, 'filter'); // the air box is under a quad's seat (#922)
+    filterBtn.disabled = filter.isClean || !!underSeat;
+    filterBtn.lastChild.textContent = this.filterHeld > 0 ? `Cleaning... ${Math.round((this.filterHeld / filter.p.cleanSeconds) * 100)}%` : `Clean the air filter (${filter.state})${underSeat ? ` · ${underSeat}` : ''}`;
     if (this.filterHeld > 0) this.paintHold(filterBtn, this.filterHeld / filter.p.cleanSeconds);
     // The pods: what's on this quad, what's in the toolbox, and the job in hand.
     const rack = this.canPod ? this.game.podRack : null;
