@@ -53,7 +53,7 @@ export const JESS_ONLY_POST_SITUATIONS = JESS_POST_JOKE.map((_, i) => `postJoke$
 /** Jess's lines to Bev: each step of the joke, and a word when Bev waves from the van. */
 export const JESS_POST_LINES = {
   ...Object.fromEntries(JESS_POST_JOKE.map((l, i) => [`postJoke${i}`, [l]])),
-  postWave: ['Hiya, Bev!', 'Bev! Any wellies?', 'There goes Bev.'],
+  postWave: ['Morning, Bev!', 'Bev! Any wellies?', 'There goes Bev.'],
 };
 
 /** Amy's: a word when Bev waves from the van. */
