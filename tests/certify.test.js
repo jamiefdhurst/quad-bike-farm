@@ -1,5 +1,7 @@
 import { describe as suite, expect, it } from 'vitest';
-import { CONTEXTS, DESCRIPTION_MAX, certify, describe, dirty, envFor, partsNeeded, post, steps, toPost } from '../tools/certify.mjs';
+import {
+  CONTEXTS, DESCRIPTION_MAX, FULL_RUN, WAIT, certify, check, describe, dirty, envFor, forcesFull, outputs, partsNeeded, post, steps, summary, toPost, verdict,
+} from '../tools/certify.mjs';
 
 const TREE = 'a'.repeat(40);
 const OTHER = 'b'.repeat(40);
@@ -183,5 +185,162 @@ suite('the statuses', () => {
     expect(result.ok).toBe(false);
     expect(result.message).toContain('Push first');
     expect(io.posted).toEqual([]);
+  });
+});
+
+// Reading the certificate in CI (#1523).
+const OWNER = 'farmer';
+const status = (context, { state = 'success', by = OWNER, tree = TREE, at = '2026-12-02T10:00:00Z' } = {}) => ({
+  context, state, creator: { login: by }, created_at: at, description: `tree ${tree} 5210 tests in 31 s`,
+});
+const both = (opts) => [status(CONTEXTS.unit, opts), status(CONTEXTS.smoke, opts)];
+const judge = (statuses, files = ['src/game.js']) => verdict({ files, statuses, owner: OWNER, tree: TREE });
+
+/** A stand-in for gh and git in `check`: `arrive` is the statuses each look sees in turn, the last one kept for every look after. */
+function checkIo({ files = ['src/game.js'], action = 'synchronize', arrive = [[]] } = {}) {
+  const io = {
+    action,
+    looks: 0,
+    slept: 0,
+    files: async () => files,
+    head: async () => HEAD,
+    owner: async () => OWNER,
+    tree: async () => TREE,
+    statuses: async (sha) => {
+      expect(sha).toBe(HEAD);
+      return arrive[Math.min(io.looks++, arrive.length - 1)];
+    },
+    sleep: async (ms) => {
+      io.slept += ms;
+    },
+  };
+  return io;
+}
+
+suite('the verdict', () => {
+  it('is certified for a success posted by the owner for the merge\'s tree', () => {
+    const v = judge(both());
+    expect(v.unit.certified).toBe(true);
+    expect(v.smoke.certified).toBe(true);
+    expect(v.unit.why).toContain(OWNER);
+  });
+  it('is not certified with no status', () => {
+    const v = judge([]);
+    expect(v.unit).toEqual({ certified: false, why: 'no local/unit status on the head commit' });
+    expect(v.smoke.certified).toBe(false);
+  });
+  it('is not certified for a failed status', () => {
+    expect(judge(both({ state: 'failure' })).unit.why).toBe('the newest local/unit is failure');
+  });
+  it('is not certified for a status from another account', () => {
+    const v = judge(both({ by: 'someone-else' }));
+    expect(v.unit.certified).toBe(false);
+    expect(v.unit.why).toContain('someone-else');
+  });
+  it('is not certified for a tree that is not the merge\'s, as a branch not rebased on main has', () => {
+    const v = judge(both({ tree: OTHER }));
+    expect(v.unit.certified).toBe(false);
+    expect(v.smoke.why).toContain(`for tree ${OTHER}, not the merge's ${TREE}`);
+  });
+  it('takes the newest: an older success under a newer failure is not certified, in whatever order they come', () => {
+    const old = status(CONTEXTS.unit, { at: '2026-12-02T09:00:00Z' });
+    const failed = status(CONTEXTS.unit, { state: 'failure', at: '2026-12-02T09:30:00Z' });
+    expect(judge([old, failed]).unit.certified).toBe(false);
+    expect(judge([failed, old]).unit.certified).toBe(false);
+    expect(judge([status(CONTEXTS.unit, { state: 'failure', at: '2026-12-02T08:00:00Z' }), old]).unit.certified).toBe(true);
+  });
+  it('is judged for each part alone', () => {
+    const v = judge([status(CONTEXTS.unit)]);
+    expect(v.unit.certified).toBe(true);
+    expect(v.smoke.certified).toBe(false);
+  });
+});
+
+suite('a full run, whatever the certificate says', () => {
+  const forced = ['.github/workflows/test.yml', '.github/actions/audio/action.yml', 'package.json', 'package-lock.json', 'mise.toml', 'tools/certify.mjs'];
+  for (const path of forced) {
+    it(`for a PR that changes ${path}`, () => {
+      const v = judge(both(), ['src/game.js', path]);
+      expect(v.unit.certified).toBe(false);
+      expect(v.smoke.certified).toBe(false);
+      expect(v.unit.why).toBe(`the PR changes ${path}, so it runs in full`);
+    });
+  }
+  it('covers every path FULL_RUN names, and nothing that only looks like one', () => {
+    expect(forcesFull(forced).length).toBe(forced.length);
+    expect(FULL_RUN.every((f) => forcesFull([f.endsWith('/') ? `${f}x` : f]).length === 1)).toBe(true);
+    expect(forcesFull(['tools/certifyNotes.mjs', 'src/package.json', 'docs/.github/x', 'tools/ciChanges.mjs'])).toEqual([]);
+  });
+  it('for a Dependabot PR, which changes the package files and has no certificate', () => {
+    const v = judge([], ['package.json', 'package-lock.json']);
+    expect(v.unit.certified).toBe(false);
+    expect(v.smoke.certified).toBe(false);
+    expect(v.unit.why).toContain('package.json, package-lock.json');
+  });
+});
+
+suite('the check', () => {
+  it('waits on a push to an open PR for a certificate posted late, a look every 5 s', async () => {
+    const io = checkIo({ arrive: [[], [], both()] });
+    const v = await check(io);
+    expect(v.unit.certified).toBe(true);
+    expect(io.looks).toBe(3);
+    expect(io.slept).toBe(2 * WAIT.every);
+  });
+  it('gives up after 20 s with none', async () => {
+    const io = checkIo();
+    const v = await check(io);
+    expect(v.unit.certified).toBe(false);
+    expect(io.slept).toBe(WAIT.for);
+    expect(io.looks).toBe(WAIT.for / WAIT.every + 1);
+  });
+  it('looks once on any other event', async () => {
+    for (const action of ['opened', 'reopened', 'labeled', '']) {
+      const io = checkIo({ action });
+      expect((await check(io)).unit.certified).toBe(false);
+      expect(io.looks).toBe(1);
+      expect(io.slept).toBe(0);
+    }
+  });
+  it('does not wait once it has a status, even a failed one', async () => {
+    const io = checkIo({ arrive: [both({ state: 'failure' })] });
+    await check(io);
+    expect(io.slept).toBe(0);
+  });
+  it('does not wait for a part the PR does not need', async () => {
+    const io = checkIo({ files: ['tests/certify.test.js'], arrive: [[status(CONTEXTS.unit)]] });
+    const v = await check(io);
+    expect(v.unit.certified).toBe(true);
+    expect(io.slept).toBe(0);
+  });
+  it('throws when the file list fails to load, rather than judging an empty list that forces no full run', async () => {
+    const io = checkIo({ arrive: [both()] });
+    io.files = async () => {
+      throw new Error('gh api failed');
+    };
+    await expect(check(io)).rejects.toThrow('gh api failed');
+  });
+  it('does not wait for a PR that runs in full', async () => {
+    const io = checkIo({ files: ['.github/workflows/test.yml'] });
+    await check(io);
+    expect(io.slept).toBe(0);
+  });
+});
+
+suite('what the Changes job puts out', () => {
+  it('is the two verdicts as true or false, and the summary as a many-line value', () => {
+    const text = outputs(judge([status(CONTEXTS.unit)]));
+    const [unit, smoke, open, ...rest] = text.split('\n');
+    expect(unit).toBe('unit_certified=true');
+    expect(smoke).toBe('smoke_certified=false');
+    const mark = open.replace('certified_summary<<', '');
+    expect(rest.at(-1)).toBe(mark);
+    expect(rest.slice(0, -1).join('\n')).toContain('| local/unit |');
+  });
+  it('summarises each certified status: its description, who posted it and when', () => {
+    const text = summary(judge(both()));
+    expect(text).toContain(`| local/unit | tree ${TREE} 5210 tests in 31 s | ${OWNER} | 2026-12-02T10:00:00Z |`);
+    expect(text).toContain('| local/smoke |');
+    expect(summary(judge([]))).toBe('');
   });
 });

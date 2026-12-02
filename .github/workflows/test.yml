@@ -8,6 +8,7 @@ permissions:
   actions: read
   pull-requests: read
   issues: read
+  statuses: read
 
 concurrency:
   group: test-${{ github.event.pull_request.number }}
@@ -17,13 +18,17 @@ concurrency:
 # required name never changes (#284, #286, #1182). Each checks out only the tree: the full history is gigabytes of audio, and nothing here reads it.
 # The shards leave the recordings out and Smoke takes them from the cache (#640).
 # Changes looks at the PR's files first (tools/ciChanges.mjs): prose alone skips the shards and Smoke, and Test passes without them (#636); prose a
-# test reads, or the tests alone, can't reach the game, so they skip Smoke and run the shards (#1182).
+# test reads, or the tests alone, can't reach the game, so they skip Smoke and run the shards (#1182). Then it reads the certificate
+# tools/certify.mjs posts: a part certified by a local run of exactly the tree checked out here skips its job too, and Test passes on it (#1523).
 jobs:
   Changes:
     runs-on: ubuntu-latest
     outputs:
       code: ${{ steps.files.outputs.code }}
       smoke: ${{ steps.files.outputs.smoke }}
+      unit_certified: ${{ steps.certified.outputs.unit_certified }}
+      smoke_certified: ${{ steps.certified.outputs.smoke_certified }}
+      certified_summary: ${{ steps.certified.outputs.certified_summary }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -36,6 +41,13 @@ jobs:
         run: |
           gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/${{ github.event.pull_request.number }}/files" --jq '.[].filename' > files.txt || : > files.txt
           node tools/ciChanges.mjs < files.txt | tee -a "$GITHUB_OUTPUT"
+      # Says why for each part in the log. Only a push to an open PR waits for the certificate (up to 20 s), as post runs after the push.
+      - name: Was it certified by a local run of this tree?
+        id: certified
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_ACTION: ${{ github.event.action }}
+        run: node tools/certify.mjs check ${{ github.event.pull_request.number }}
 
   # A PR that says "Closes #n" needs every line of #n answered (tools/issueCheck.mjs, #736). It reads the issue live and runs on prose-only PRs too.
   Issue:
@@ -53,7 +65,7 @@ jobs:
   Unit:
     name: Unit ${{ matrix.shard }}/3
     needs: Changes
-    if: needs.Changes.outputs.code == 'true'
+    if: needs.Changes.outputs.code == 'true' && needs.Changes.outputs.unit_certified != 'true'
     runs-on: ubuntu-latest
     strategy:
       # Let the other shards finish, so one red run shows every failing test.
@@ -96,7 +108,7 @@ jobs:
   Smoke:
     name: Smoke ${{ matrix.part }}
     needs: Changes
-    if: needs.Changes.outputs.smoke == 'true'
+    if: needs.Changes.outputs.smoke == 'true' && needs.Changes.outputs.smoke_certified != 'true'
     runs-on: ubuntu-latest
     strategy:
       # Let the other part finish, so one red run shows every fault.
@@ -154,19 +166,28 @@ jobs:
         run: '[ -f smoke-coverage.md ] && { echo; cat smoke-coverage.md; } >> "$GITHUB_STEP_SUMMARY" || true'
 
   # always(): if a Unit shard or Smoke fails this would otherwise be skipped, and a skipped required check counts as passed. Skipped shards pass
-  # only when Changes ran and said the PR is prose alone, and a skipped Smoke only when it said the PR can't reach the game. An answer that is
-  # neither true nor false fails, so a Changes that stops saying fails rather than skipping a job (#1182).
+  # only when Changes ran and said the PR is prose alone or its unit tests were certified, and a skipped Smoke only when it said the PR can't reach
+  # the game or its smoke test was certified. An answer that is neither true nor false fails, so a Changes that stops saying fails rather than
+  # skipping a job (#1182, #1523).
   Test:
     needs: [Changes, Issue, Unit, Smoke]
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - name: The issue check passed, and every shard and Smoke part did, or the PR didn't need them
+      - name: The issue check passed, and every shard and Smoke part did, or the PR didn't need them, or a local run certified them
+        env:
+          CERTIFIED: ${{ needs.Changes.outputs.certified_summary }}
         run: |
           code="${{ needs.Changes.outputs.code }}"; smoke="${{ needs.Changes.outputs.smoke }}"
-          echo "Changes: ${{ needs.Changes.result }} (code $code, smoke $smoke), Issue: ${{ needs.Issue.result }}, Unit: ${{ needs.Unit.result }}, Smoke: ${{ needs.Smoke.result }}"
+          unit_cert="${{ needs.Changes.outputs.unit_certified }}"; smoke_cert="${{ needs.Changes.outputs.smoke_certified }}"
+          echo "Changes: ${{ needs.Changes.result }} (code $code, smoke $smoke, certified unit $unit_cert, smoke $smoke_cert), Issue: ${{ needs.Issue.result }}, Unit: ${{ needs.Unit.result }}, Smoke: ${{ needs.Smoke.result }}"
           [ "${{ needs.Changes.result }}" = success ] || exit 1
           [ "${{ needs.Issue.result }}" = success ] || exit 1
           case "$code $smoke" in "true true"|"true false"|"false false") ;; *) echo "Changes said code=$code smoke=$smoke"; exit 1 ;; esac
-          [ "$code" = false ] || [ "${{ needs.Unit.result }}" = success ] || exit 1
-          [ "$smoke" = false ] || [ "${{ needs.Smoke.result }}" = success ] || exit 1
+          case "$unit_cert $smoke_cert" in "true true"|"true false"|"false true"|"false false") ;; *) echo "Changes said unit_certified=$unit_cert smoke_certified=$smoke_cert"; exit 1 ;; esac
+          [ "$code" = false ] || [ "$unit_cert" = true ] || [ "${{ needs.Unit.result }}" = success ] || exit 1
+          [ "$smoke" = false ] || [ "$smoke_cert" = true ] || [ "${{ needs.Smoke.result }}" = success ] || exit 1
+          # Where the skipped jobs' results would have been: what the local run posted, by whom and when.
+          if { [ "$code" = true ] && [ "$unit_cert" = true ]; } || { [ "$smoke" = true ] && [ "$smoke_cert" = true ]; }; then
+            printf '%s\n' "$CERTIFIED" >> "$GITHUB_STEP_SUMMARY"
+          fi
