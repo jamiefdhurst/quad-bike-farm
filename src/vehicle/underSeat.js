@@ -191,6 +191,8 @@ const _p = new THREE.Vector3();
 const _rq = new THREE.Quaternion();
 const _s = new THREE.Vector3();
 const ONE = new THREE.Vector3(1, 1, 1);
+const _fq = new THREE.Quaternion();
+const _mid = new THREE.Vector3();
 
 /**
  * Poses a quad's seat from `lift` (Seat.lift, 0 clipped on to 1 on the ground): the catch is pulled, the back of the seat swings up about
@@ -223,11 +225,11 @@ export function poseSeat(model, lift) {
   const tiltQ = _q.setFromAxisAngle(X, up * smooth(Math.min(1, lift / 0.3)));
   if (lift <= 0.3) {
     seat.quaternion.copy(tiltQ);
-    seat.position.copy(L.pivot).sub(L.pivot.clone().applyQuaternion(tiltQ));
+    seat.position.copy(L.pivot).sub(_c.copy(L.pivot).applyQuaternion(tiltQ));
     return;
   }
   const t = smooth((lift - 0.3) / 0.7);
-  const fromQ = new THREE.Quaternion().setFromAxisAngle(X, up);
+  const fromQ = _fq.setFromAxisAngle(X, up);
   const from = _c.copy(L.centre).sub(L.pivot).applyQuaternion(fromQ).add(L.pivot); // where its middle is, swung up
   // Where it rests, from the quad's frame into the body's, as the body sits on its springs now.
   L.root.updateWorldMatrix(true, false);
@@ -235,10 +237,10 @@ export function poseSeat(model, lift) {
   _m.decompose(_p, _rq, _s);
   const restQ = _rq;
   const to = _c2.copy(L.centre).applyQuaternion(restQ).add(_p);
-  const mid = from.clone().lerp(to, t);
+  const mid = _mid.copy(from).lerp(to, t);
   mid.y += Math.sin(Math.PI * t) * 0.18; // carried up and over, not slid
   seat.quaternion.slerpQuaternions(fromQ, restQ, t);
-  seat.position.copy(mid).sub(L.centre.clone().applyQuaternion(seat.quaternion));
+  seat.position.copy(mid).sub(_c.copy(L.centre).applyQuaternion(seat.quaternion));
 }
 
 /**
@@ -283,7 +285,7 @@ export function buildUnderSeat(L) {
   g.add(new THREE.Mesh(cableGeometry([[-0.05, floor + 0.02, at(0.11)], [-0.07, floor + 0.015, at(0.25)], [-0.04, floor + 0.01, at(0.4)]], 0.004, { steps: 4 }), m.rubber)); // fuel pipe
 
   // The air box, its lid with two clips each side, and the snorkel forward out of it.
-  const abD = 0.22; // (over the model's own intake boot, which rises to it)
+  const abD = 0.2; // (over the model's own intake boot, which rises to it)
   const abZ = at(0.19 + abD / 2); // a hand's width behind the tank, for the snorkel
   const abW = Math.min(0.24, hw * 2 - 0.08);
   put(g, tbox(abW, 0.07, abD, 0.012), m.airbox, 0.015, floor + 0.035, abZ, 'seatAirBox');
@@ -297,15 +299,15 @@ export function buildUnderSeat(L) {
   hose(g, [[0.075, floor + 0.04, at(0.2)], [0.075, floor + 0.045, at(0.16)], [0.075, floor + 0.05, at(0.12)]], 0.022, { ribbed: true, steps: 4, radial: 8 }); // the snorkel, forward out of the air box into the tank's back, under which it runs on
 
   // The top of the engine, between the air box and the battery, and the carb boot down to it.
-  const engZ = at(0.44);
+  const engZ = at(0.415);
   put(g, tbox(0.15, 0.04, 0.05, 0.008), m.engine, -0.03, floor + 0.016, engZ, 'seatEngineTop'); // up through a hole in the tray's floor
   for (let i = -2; i <= 2; i++) put(g, new THREE.BoxGeometry(0.16, 0.006, 0.006), m.engine, -0.03, floor + 0.037, engZ + i * 0.009); // its fins
   hose(g, [[0.015, floor + 0.02, abZ - abD / 2 + 0.01], [0.0, floor + 0.0, engZ + 0.02]], 0.02, { steps: 4, radial: 8 });
 
   // The battery in its rubber box, held by a rubber strap over its top, the terminals in their red and black boots, and their leads.
-  const batD = 0.115;
+  const batD = 0.11;
   const batW = 0.09;
-  const batZ = at(0.47 + batD / 2);
+  const batZ = at(0.46 + batD / 2); // its rubber box clear of the engine's fins
   const batX = L.utility ? -0.045 : 0;
   put(g, tbox(batW + 0.02, 0.035, batD + 0.02, 0.006), m.rubber, batX, floor + 0.0175, batZ); // the box it stands in
   put(g, tbox(batW, 0.1, batD, 0.005), m.battery, batX, floor + 0.06, batZ, 'seatBattery'); // stood a centimetre into its box
@@ -324,10 +326,12 @@ export function buildUnderSeat(L) {
   g.add(new THREE.Mesh(cableGeometry([[batX + batW / 2 - 0.016, floor + 0.128, termZ], [batX + 0.05, floor + 0.11, at(0.42)], [-0.13, floor + 0.03, at(0.44)]], 0.0055, { steps: 4 }), m.red)); // to the starter relay
   put(g, new THREE.BoxGeometry(0.03, 0.025, 0.04), m.black, -0.13, floor + 0.02, at(0.44)); // the starter relay, on the tray's side
   g.add(new THREE.Mesh(cableGeometry([[batX - batW / 2 + 0.016, floor + 0.128, termZ], [-(hw - 0.04), floor + 0.06, termZ + 0.03], [-(hw - 0.025), floor + 0.035, at(0.46)]], 0.0055, { steps: 4 }), m.black)); // the earth, to the frame
+  put(g, new THREE.CylinderGeometry(0.009, 0.009, 0.008, 6), m.steel, -(hw - 0.025), floor + 0.036, at(0.46)); // the earth's bolt on the tube
 
   // The loom along the left frame tube, from the battery's end forward to the front, with its plugs.
   g.add(new THREE.Mesh(cableGeometry([[hw - 0.04, floor + 0.04, back + 0.03], [hw - 0.045, floor + 0.045, at(0.4)], [hw - 0.045, floor + 0.05, at(0.15)], [hw - 0.035, floor + 0.04, front + 0.03]], 0.008, { steps: 4 }), m.loom));
   put(g, new THREE.BoxGeometry(0.022, 0.018, 0.035), m.plug, hw - 0.045, floor + 0.052, at(0.3));
+  put(g, new THREE.BoxGeometry(0.024, 0.02, 0.03), m.plug, hw - 0.04, floor + 0.04, back + 0.03); // its back end, plugged into the rear lights' loom
   put(g, new THREE.BoxGeometry(0.018, 0.016, 0.028), m.plug, hw - 0.048, floor + 0.05, at(0.12));
 
   // The tool kit pouch on the utility quads, beside the battery: a black vinyl roll held by a strap.
