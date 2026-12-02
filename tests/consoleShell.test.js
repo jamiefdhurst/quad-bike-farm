@@ -61,6 +61,9 @@ function makeWorld() {
     keysNow: () => (state.keyAt ? `Farm 300 ${state.keyAt}` : 'Farm 300 on its hook'),
     keysHang: () => ((state.keyAt = null), 'every key on its hook'),
     keyPut: (id, at) => ((state.keyAt = at), `${id}: ${at}`),
+    toolsNow: () => `pliers: ${state.toolAt ?? 'in the toolbox'}`,
+    toolPut: (id, where) => ((state.toolAt = where), id === 'all' ? 'every tool back where it lives' : `${id}: ${where}`),
+    toolboxOpen: (open) => (open ? 'the toolbox is open on its trays' : 'the toolbox is shut'),
     partHold: (part, kind) => ((state.part = [part, kind]), `holding the ${part}`),
     dip: (id, what) => ((state.dip = [id, what]), `dipped ${what}`),
     moverNow: () => (state.moverOut ? 'coming: the red Bruin' : 'due at 14.25: the red Bruin'),
@@ -556,6 +559,20 @@ describe('the keys (#210)', () => {
     expect(text(shell.run('keys'))).toBe('Farm 300 jess');
     expect(text(shell.run('key hang'))).toBe('every key on its hook');
     expect(text(shell.run('key farm300 moon'))).toMatch(/board\|in\|you\|jess\|grass/);
+  });
+});
+
+describe('the tools (#517)', () => {
+  it('lists where the tools are, moves one, sends them all home and opens the toolbox', () => {
+    const { shell } = makeWorld();
+    expect(text(shell.run('tool'))).toBe('pliers: in the toolbox');
+    expect(text(shell.run('tool pliers here'))).toBe('pliers: here');
+    expect(text(shell.run('tools'))).toBe('pliers: here');
+    expect(text(shell.run('tool home'))).toBe('every tool back where it lives');
+    expect(text(shell.run('tool open'))).toBe('the toolbox is open on its trays');
+    expect(text(shell.run('tool shut'))).toBe('the toolbox is shut');
+    expect(text(shell.run('tool pliers moon'))).toMatch(/box\|board\|bench\|here\|hand/);
+    expect(text(shell.run('tool wrench here'))).toMatch(/no tool called wrench/);
   });
 });
 

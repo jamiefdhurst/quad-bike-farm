@@ -4,6 +4,7 @@
 // in only narrows the view. Pure: the items set their model's place from here, and tests/heldView.test.js checks every one against the view.
 
 import { BATTERY_SIZES } from './batterySizes.js';
+import { TOOL_SHAPES } from './toolShapes.js';
 
 /** The camera the table is checked against: game.js makes it with a 75 degree vertical field and a 0.05 m near plane, so change both together. */
 export const VIEW = { fov: 75, near: 0.05, aspects: [4 / 3, 21 / 9] };
@@ -21,6 +22,33 @@ const battery = (size) => {
 };
 
 /**
+ * A hand tool held up by its handle (#517, toolShapes.js), tipped away from you with its working end in view: `y` and `z` place it, a little
+ * right of the middle.
+ */
+const TOOL_TIP = [-0.55, 0.35, 0.2];
+const tool = (id, y, z, rot = TOOL_TIP) => {
+  const { grip: [g0, g1], show } = TOOL_SHAPES[id];
+  return { at: [0.14, y, z], rot, grip: [[0, g0, 0], [0, (g0 + g1) / 2, 0], [0, g1, 0], [-0.02, g1, 0], [0.02, g1, 0]], show: [[0, show, 0]] };
+};
+const TOOLS_HELD = {
+  plugSpanner: tool('plugSpanner', -0.305, -0.33),
+  spanner10: tool('spanner10', -0.33, -0.33),
+  spanner13: tool('spanner13', -0.335, -0.32),
+  feelerGauge: tool('feelerGauge', -0.275, -0.32),
+  pliers: tool('pliers', -0.395, -0.32),
+  tyreGauge: tool('tyreGauge', -0.31, -0.33),
+  flatScrewdriver: tool('flatScrewdriver', -0.39, -0.32),
+  wireBrush: tool('wireBrush', -0.39, -0.33),
+  tyreLevers: tool('tyreLevers', -0.37, -0.32),
+  footPump: tool('footPump', -0.305, -0.33), // by its base, the pedal up in view
+  // Carried by its handle low on the right like the toolbox, the case's top corner in view.
+  socketSet: { at: [0.36, -0.48, -0.41], rot: [0.24, 2.1, 0.3], grip: across(0, 0.216, -0.003), show: [[0.15, 0.19, 0.03]] },
+  crossScrewdriver: tool('crossScrewdriver', -0.39, -0.32),
+  hammer: tool('hammer', -0.505, -0.32),
+  pointsFile: tool('pointsFile', -0.335, -0.32),
+};
+
+/**
  * Each thing you can carry: `at` and `rot` (an XYZ Euler, as three.js takes it) place its model in the camera's space, `grip` is where a
  * hand would hold it (every point must be out of shot) and `show` the part you see (at least one point in shot). `tip`, if any, is how far it
  * tips forward about its grip while you use it (the jerry can pouring), so the grip, where your hand would be, never moves; checked too.
@@ -28,8 +56,8 @@ const battery = (size) => {
 export const HELD = {
   // The can's spout stands only 2 cm past the end of its handle, so a stub of handle beside the spout shows; the rest is out of shot.
   jerryCan: { at: [0.26, -0.74, -0.43], rot: [0, Math.PI / 2 + 0.25, 0.3], grip: across(0, 0.465, 0), show: [[0.14, 0.46, 0], [-0.13, 0.42, 0]], tip: -0.35 },
-  // The toolbox's whole handle, brackets and all, is out of shot.
-  toolbox: { at: [0.36, -0.77, -0.61], rot: [0.24, 1.85, 0.28], grip: [...across(0, 0.245, 0), [-0.12, 0.27, 0], [0.12, 0.27, 0]], show: [[0.25, 0.2, 0]] },
+  // The toolbox's grip is out of shot, well past where your hand closes on it.
+  toolbox: { at: [0.36, -0.77, -0.61], rot: [0.24, 1.85, 0.28], grip: [...across(0, 0.255, 0), [-0.12, 0.255, 0], [0.12, 0.255, 0]], show: [[0.25, 0.17, 0]] },
   hoseGun: { at: [0.17, -0.28, -0.35], rot: [0.32, -0.18, 0], grip: [[0, -0.03, -0.007], [0, -0.06, 0], [0, -0.1, 0.01]], show: [[0, 0, -0.2]] },
   // The bottles (bottleModels.js): gripped round the body, the cap and shoulder in view; a small one in a narrower grip, as fingers wrap it.
   oilBottle: { at: [0.34, -0.62, -0.6], rot: [0.25, 0.5, 0], grip: upright(0.11), show: [[0, 0.265, 0]] },
@@ -67,6 +95,8 @@ export const HELD = {
   dipRag: { at: [-0.12, -0.215, -0.3], rot: [0.3, 0.4, 0], grip: [[0, -0.04, 0]], show: [[0, 0.04, 0]] },
   // The stick you dip the tank with, held by its top end out of shot, the wet end up in the view: wet up to the tank's full depth shows.
   tankStick: { at: [-0.06, 0.06, -0.38], rot: [-0.459, -0.122, -2.727], grip: [[0, 0.34, 0], [0, 0.38, 0], [0, 0.42, 0]], show: [[0, 0, 0], [0, 0.2, 0]] },
+  // The kit's hand tools (#517), as `tool:<id>`.
+  ...Object.fromEntries(Object.entries(TOOLS_HELD).map(([id, e]) => [`tool:${id}`, e])),
 };
 
 /** `p` turned by an XYZ Euler `[x, y, z]` (three.js's default order: z first, then y, then x). */

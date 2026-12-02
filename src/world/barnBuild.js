@@ -155,7 +155,7 @@ export function buildBarnShed({ scene, layout: worldLayout, heights, fixedBox: f
   const rag = box(0.22, 0.015, 0.16, new THREE.MeshStandardMaterial({ color: 0x3a3c3e, roughness: 1 }));
   rag.rotation.y = 0.4;
   add(rag, b.x + b.length / 2 - 1.1, benchTop + 0.008, b.z + 0.05, { cast: false });
-  // (No pegboard over it until there are real tools to hang on one, #517.)
+  // The tool board over it is its own (workshop/toolBoardModel.js, #517).
   fixedBox(b.x, floorY + b.height / 2, b.z, b.length / 2, b.height / 2, b.depth / 2);
   // The bays for working on a quad: a wheel stop, corner kerbs, an oil stain and a drip tray each, with no paint on the floor (bayKit.js, #404).
   group.add(buildBayKit({ bays: [layout.bay, layout.bay2].filter(Boolean), floorY, random }));
@@ -210,7 +210,7 @@ export function buildBarnShed({ scene, layout: worldLayout, heights, fixedBox: f
     return l;
   });
   // Two spotlights cast the lamps' shadows (#465), each straight down from a batten, the bench end's over the bench and the doors' end's in from the
-  // jumper rail, so between them the bench and its shelf and pegboard, the bottle shelf, the desk, both bays, the pit, the parked vehicles, the
+  // jumper rail, so between them the bench and its shelf and tool board, the bottle shelf, the desk, both bays, the pit, the parked vehicles, the
   // jumper rail and the helmet hooks all stand in the full light of a cone (`tests/barnOne.test.js`). A pass each, where a point light would take
   // six. The three point lights stay, as a cone can't light the roof above it: game.js gives the spots a share of the light (`lampShadowShare`)
   // and the points the rest. The spots cast from the start (a light that starts casting later recompiles every shader) and their shadows are

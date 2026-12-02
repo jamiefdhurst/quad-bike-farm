@@ -377,6 +377,8 @@ import { planDamage, applyDamage } from './vehicle/rustyDamage.js';
 import { Notebook } from './workshop/notebook.js';
 import { SparesShelf } from './workshop/sparesShelf.js';
 import { KeyBoard } from './workshop/keyBoard.js';
+import { TidyUpHost } from './npc/tidyUpHost.js';
+import { ToolBoard } from './workshop/toolBoard.js';
 import { canPull, fitIndex } from './vehicle/engineSwap.js';
 import { jobsFor, MuckLoad, DEFAULT_MUCK_PARAMS, MUCK_PARAM_RANGES, JobBoard, DEFAULT_JOB_BOARD_PARAMS, JOB_BOARD_PARAM_RANGES, availableJobs, feedWanted } from './world/farmJobs.js';
 import { JobBoardView } from './world/jobBoard.js';
@@ -1281,7 +1283,8 @@ export class Game {
     this.askAlong = new AskAlong(); // asking you along to what she's chosen, and what a no does (npc/askAlong.js)
     this.askGo = {}; // girl id -> { together, alone }: how to carry out what she asked about
     this.pair = new Pair(); // the two as a pair: going over to each other, tagging along, letting you in (npc/pair.js)
-    this.tidyUp = new TidyUp(); // Amy shutting a gate you left open, putting a can back, hanging up a helmet (npc/tidyUp.js)
+    this.tidyUp = new TidyUp(); // Amy shutting a gate you left open, putting a can back, hanging up a helmet, putting a tool back (npc/tidyUp.js)
+    this.tidyUpHost = new TidyUpHost(this); // and going to do it (npc/tidyUpHost.js)
     this.helmetCarried = null; // { owner, by }: a helmet a girl has picked up off the ground to hang on the hooks
     this.tidyLoad = new TidyLoad(); // a girl loading or unloading a Tor's or Crag's back (npc/tidyLoad.js)
     this.generatorStart = new GeneratorStart(); // a girl pulling the generator's cord (npc/generatorStart.js)
@@ -1456,6 +1459,7 @@ export class Game {
     this.sparesShelf = new SparesShelf(this); // the parts rack on the barn wall: plugs, tubes, belts, jets and pistons, which run out (workshop/spares.js)
     this.spares = this.sparesShelf.spares;
     this.keyBoard = new KeyBoard(this); // the key board by the barn doors: where every farm vehicle's key is, and K refused without one (workshop/keyBoard.js)
+    this.toolBoard = new ToolBoard(this); // the tool kit: the board over the bench, the tools in the toolbox and in your hands (workshop/toolBoard.js, #517)
     this.girlBench = new GirlBench(undefined, this.bench.params, createRandom(this.seed ^ 0x2b3c)); // a girl working on a quad at the bench (npc/girlBench.js)
     registerTuning('Girl at the bench', this.girlBench.p, GIRL_BENCH_PARAM_RANGES);
     this.girlBench.spares = this.spares;
@@ -2885,6 +2889,7 @@ export class Game {
     const options = [];
     for (const kind of this.lost.keeping(c.character.id)) options.push({ label: `Give me the ${LOSABLE[kind].name} back`, run: () => this.askForLost(c, kind) });
     options.push(...this.keyBoard.wheelOptions(c)); // a key she has pocketed (workshop/keyBoard.js)
+    options.push(...this.toolBoard.wheelOptions(c)); // a tool she has borrowed off the board (workshop/toolBoard.js)
     if (kinds.includes('come')) options.push({ label: 'Come here', run: ask('come', () => c.requestComeHere(this.player.position)) });
     if (kinds.includes('stop')) options.push({ label: 'Stop there', run: ask('stop', () => c.requestStop()) });
     if (kinds.includes('wait') && !this.readyWaiting.has(c.character.id)) options.push({ label: 'I\'ll be a minute', run: () => this.askToWait(c) });
@@ -4335,6 +4340,7 @@ export class Game {
     this.generator.restore(save.generator);
     this.restoreLostThings(save.lostThings);
     this.keyBoard.restore(save.keys);
+    this.toolBoard.restore(save.tools);
     this.sparesShelf.showParcel();
   }
 
@@ -4521,6 +4527,7 @@ export class Game {
       generator: this.generator.toJSON(),
       lostThings: this.lost.toJSON(),
       keys: this.keyBoard.toJSON(),
+      tools: this.toolBoard.toJSON(),
       headgear: this.headgear.capture(),
       bales: this.baleRig.yard.toJSON(),
       logs: this.logStack ? { ...this.logStack.toJSON(this.farm.day), fitted: this.splitterFitted } : undefined,
@@ -6821,94 +6828,6 @@ export class Game {
     return names.length ? names.join(', ') : 'empty';
   }
 
-  // Tidying up after you ----------------------------------------------------
-
-  /** What is out of place and left (npc/tidyUp.js): a gate open with nobody near, a can away from where it lives, a helmet on the ground. */
-  tidyUpThings() {
-    const out = this.trafficHost.leftOpenGates().map((gt) => ({ id: `gate:${gt.id}`, kind: 'gate', x: gt.x, z: gt.z }));
-    for (const [key, home] of Object.entries(this.canHomes)) {
-      const can = this[key];
-      if (can.held || can.carried || can.model.parent !== this.scene || this.rackLoads.onRack(can)) continue;
-      const at = can.model.position;
-      if (this.tidyUp.canOutOfPlace(at, home)) out.push({ id: `can:${key}`, kind: 'can', x: at.x, z: at.z });
-    }
-    for (const c of this.companions) {
-      const h = this.headgear.girl(c.character.id);
-      if (h.place === 'ground') out.push({ id: `helmet:${c.character.id}`, kind: 'helmet', x: h.x, z: h.z });
-    }
-    return out;
-  }
-
-  tidyUpContext() {
-    return { girls: this.companions.map((c) => ({ id: c.character.id, x: c.root.position.x, z: c.root.position.z, free: c.availability().free, weight: c.params.tidyUpWeight ?? 0 })) };
-  }
-
-  updateTidyUp(dt) {
-    this.tidyUp.update(dt, this.tidyUpThings());
-    if (this.helmetCarried && !this.tidyUp.job) this.dropTidiedHelmet(); // she was called away with it in her hand
-  }
-
-  /** The helmet she picked up goes back down where she stands (she couldn't get it to the hooks). */
-  dropTidiedHelmet() {
-    const { owner, by } = this.helmetCarried;
-    this.helmetCarried = null;
-    const at = this.companions.find((o) => o.character.id === by)?.root.position;
-    if (at) this.headgear.leave(owner, 'ground', { x: at.x, z: at.z });
-    this.helmetSeen[owner] = undefined;
-  }
-
-  /** She goes and puts it right: shuts the gate, carries the can home, or takes the helmet to the hooks (a choice she made, or the debug panel's). */
-  handleTidyUp(e) {
-    if (!e) return;
-    const c = this.companions.find((o) => o.character.id === e.girl);
-    const m = this.tidyUp;
-    const t = m.out.get(e.thing);
-    if (!c || !t) return m.cancel();
-    const here = c.root.position;
-    const d = Math.hypot(here.x - t.x, here.z - t.z) || 1;
-    const stand = (gap) => ({ x: t.x + ((here.x - t.x) / d) * gap, z: t.z + ((here.z - t.z) / d) * gap });
-    c.voice.say({ gate: 'tidyGate', can: 'tidyCan', helmet: 'tidyHelmet' }[e.kind], { urgent: true, force: true });
-    const sec = (s) => s * 1000;
-    if (e.kind === 'gate') {
-      const gate = this.trafficHost.gate(e.thing.slice(5));
-      const act = () => {
-        if (gate.isOpen && gate.set(false, this.trafficHost.blockers().filter((b) => Math.hypot(b.x - c.root.position.x, b.z - c.root.position.z) > 0.01)).ok && gate.id === 'grid') {
-          this.trafficHost.minder.taken();
-        }
-        setTimeout(() => m.finished(), sec(1.2));
-      };
-      if (!c.sneakTo(stand(this.trafficHost.gateStand), act, m.p.jobTimeout - 5)) m.cancel();
-    } else if (e.kind === 'can') {
-      const key = e.thing.slice(4);
-      const can = this[key];
-      const home = this.canHomes[key];
-      const act = () => {
-        if (can.held || can.carried || can.model.parent !== this.scene || !this.carryThing(c, can, 'can', { x: home.x, z: home.z, yaw: home.yaw }, () => m.finished())) m.cancel();
-      };
-      if (!c.sneakTo(stand(0.9), act, m.p.jobTimeout - 5)) m.cancel();
-    } else {
-      const owner = e.thing.slice(7);
-      const hooks = this.world.layout.helmetHooks;
-      const toHooks = () => {
-        const go = c.sneakTo(hooks.stand, () => {
-          this.helmetCarried = null;
-          this.headgear.leave(owner, 'rack');
-          this.helmetSeen[owner] = undefined;
-          this.helmetHooks.show(this.headgear.onHooks());
-          m.finished();
-        }, m.p.jobTimeout - 5, { via: hooks.door.in, out: hooks.door.out });
-        if (!go) this.dropTidiedHelmet();
-      };
-      const act = () => {
-        if (this.headgear.girl(owner).place !== 'ground') return m.cancel();
-        this.helmetCarried = { owner, by: e.girl };
-        this.helmetView.setLoose(owner, null);
-        setTimeout(toHooks, sec(0.8));
-      };
-      if (!c.sneakTo(stand(0.7), act, m.p.jobTimeout - 5)) m.cancel();
-    }
-  }
-
   // Starting the generator --------------------------------------------------
 
   /** What a girl starting the generator needs to know (npc/generatorStart.js): the set, the dark, the charger and where the girls are. */
@@ -7176,7 +7095,7 @@ export class Game {
   }
 
   get handsFull() {
-    return this.petrolCan.held || this.premixCan.held || this.dieselCan.held || this.hose.held || this.toolbox.held || this.leads.held || this.bottles.some((b) => b.held) || this.feedBucket.held || !!this.heldBrushwood || !!this.heldWood || !!this.power.heldBattery() || this.winch?.state === 'carried' || !!this.bigs.carriedChain() || this.towRope?.state === 'carried';
+    return this.petrolCan.held || this.premixCan.held || this.dieselCan.held || this.hose.held || this.toolbox.held || this.leads.held || this.bottles.some((b) => b.held) || this.feedBucket.held || !!this.heldBrushwood || !!this.heldWood || !!this.power.heldBattery() || this.winch?.state === 'carried' || !!this.bigs.carriedChain() || this.towRope?.state === 'carried' || !!this.toolBoard?.held;
   }
 
   /** Off the back: only once she's stopped (or nearly). */
@@ -11454,6 +11373,7 @@ export class Game {
       else if (this.heldBrushwood && input.wasPressed('KeyG')) this.putBrushwoodDown();
       else if (this.heldWood && input.wasPressed('KeyG')) this.tractorWork.putWoodDown();
       else if (this.power.heldBattery() && input.wasPressed('KeyG')) this.power.putBatteryDown();
+      else if (this.toolBoard.held && input.wasPressed('KeyG')) this.toolBoard.putDown();
       if (putting && !this.handsFull) this.audioHub.useCue('putDown');
     }
     this.guard.run('updateDip', () => this.tools.updateDip(dt)); // the dipstick or tank check you have going (#224): riding or a screen puts it back
@@ -11667,9 +11587,10 @@ export class Game {
     this.guard.run('updateTrailerGuide', () => this.updateTrailerGuide(dt, this.riddenUnit));
     this.generatorStart.update(dt);
     this.tidyLoad.update(dt);
-    this.guard.run('updateTidyUp', () => this.updateTidyUp(dt));
+    this.guard.run('updateTidyUp', () => this.tidyUpHost.update(dt));
     this.guard.run('updateLostThings', () => this.updateLostThings(dt));
     this.guard.run('updateKeyBoard', () => this.keyBoard.update(dt));
+    this.guard.run('updateToolBoard', () => this.toolBoard.update(dt));
     this.guard.run('updateDaylight', () => this.weatherHost.updateDaylight(dt));
     this.world.update(dt, board ? board.quad.position : this.player.position, this.camera, this.guard);
     this.guard.run('updateWeather', () => this.updateWeather(dt));

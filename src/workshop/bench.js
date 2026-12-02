@@ -288,8 +288,15 @@ export class Bench {
     for (const c of this.game.companions) c.voice.onBench?.(kind, job);
   }
 
+  /** Why a job can't start for want of a tool: one its steps name that isn't in the toolbox, on the board or in your hands (#517). */
+  toolsWhyNot(kind) {
+    return this.game.toolBoard?.benchWhyNot(((JOBS[kind] ?? SHED_JOBS[kind])?.steps ?? []).map(stepTool).filter(Boolean)) ?? null;
+  }
+
   begin(kind) {
     if (!this.canBegin(kind, this.unit)) return;
+    const why = this.toolsWhyNot(kind);
+    if (why) return this.game.hud.toast(why, 3);
     this.job = new BenchJob(kind, this.params, this.game.spares, kind === 'newTyres' ? this.tyreJob(this.unit) : null);
     this.say('jobStart', kind); // only a job with its own start line says anything here: the bench's own start line came when it opened
     this.render();
@@ -319,6 +326,12 @@ export class Bench {
     if (!kind) return;
     if (!this.canBegin(kind, this.unit)) {
       this.game.hud.toast(!this.partOk(kind) ? `The service wants ${PARTS[this.partFor(kind).part].one} and there is none on the shelf: order one from the parts rack` : `The ${JOBS[kind].name.toLowerCase()} can't be done on this one`);
+      this.render();
+      return;
+    }
+    const why = this.toolsWhyNot(kind);
+    if (why) {
+      this.game.hud.toast(why, 3);
       this.render();
       return;
     }
@@ -710,8 +723,9 @@ export class Bench {
     if (run) this.titleEl.textContent = `Workbench   ·   ${unit.name}   ·   Service ${run.results.length + 1} of ${run.kinds.length}`;
     this.bodyEl.innerHTML = job.def.steps
       .map((s, i) => {
-        const tool = stepTool(s); // the tool slot: which tool the step needs, filled by the hands-on work later (#220)
-        return `<div class="bn-step ${i < job.index ? 'done' : i === job.index ? 'now' : ''}"><span class="bn-text">${i < job.index ? '✓' : i + 1}  ${s.text}</span>${tool ? `<span class="bn-tool">${tool}</span>` : ''}</div>`;
+        const tool = stepTool(s); // the tool slot: which tool the step needs, crossed through when none is to hand (#517)
+        const away = tool && this.game.toolBoard && !this.game.toolBoard.toHand(tool);
+        return `<div class="bn-step ${i < job.index ? 'done' : i === job.index ? 'now' : ''}"><span class="bn-text">${i < job.index ? '✓' : i + 1}  ${s.text}</span>${tool ? `<span class="bn-tool${away ? ' away' : ''}">${tool}</span>` : ''}</div>`;
       })
       .join('');
     const s = job.step;

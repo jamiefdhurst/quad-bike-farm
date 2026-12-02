@@ -119,6 +119,13 @@
   white-space: nowrap;
 }
 
+/* A tool that isn't in the toolbox, on the board or in your hands (#517): struck through and dashed, as its slot is empty. */
+.bn-tool.away {
+  text-decoration: line-through;
+  border-style: dashed;
+  opacity: 0.6;
+}
+
 .bn-row,
 .bn-step.now {
   opacity: 1;
