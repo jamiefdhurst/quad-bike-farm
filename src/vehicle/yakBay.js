@@ -10,7 +10,8 @@ import { YAK_BODY, YAK_BED, loftTop } from './yakBody.js';
 // The Yak's two bays (#924), as on the real one: its engine is mid-mounted under the bed, so the bed is tipped to get at it, and its
 // bonnet covers only the cooling. Built from the detail kit in the body's frame (+z forward, +x the passenger's side, the left).
 //
-// Under the bed ('bedBay', always drawn, as it shows from behind and below with the bed down too): the three-cylinder diesel lying across the frame, its rocker cover with the oil filler,
+// Under the bed ('bedBay', built the first time the bed tips and drawn only while it is up, as every Yak body the lane's traffic keeps ready
+// would otherwise carry it; a plain block in the engine's outline stands in for it below a lowered bed, utvModel.js): the three-cylinder diesel lying across the frame, its rocker cover with the oil filler,
 // the three injectors with their pipes round from the pump on its right end, the air cleaner's canister across the front with its hose
 // to the inlet, the CVT's black cover down its left end, the exhaust manifold on its back going to the silencer, the dipstick's yellow
 // loop, the fuel filter and its water trap on the right rail, and mud thrown up into the frame's corners. The frame, the bed's pivots
@@ -61,7 +62,7 @@ function cylIn(g) {
 /** Where the engine sits under the bed, so the model's frame, exhaust and transaxle are placed round it. */
 export const YAK_ENGINE = { front: -0.72, back: -0.92, half: 0.22, y0: 0.33, top: 0.645 };
 
-/** The engine bay under the bed, into `root`, as one group ('bedBay'): open underneath, so it is drawn whether the bed is up or down. */
+/** The engine bay under the bed, into `root`, as one group ('bedBay'), built and shown by poseUtvBed while the bed is up. */
 export function buildBedBay(root) {
   const m = bayMats();
   const o = ownMats();

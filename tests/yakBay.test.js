@@ -83,6 +83,17 @@ describe('the Yak\'s bonnet (#924)', () => {
 });
 
 describe('the Yak\'s engine under the bed (#924)', () => {
+  it('is built the first time the bed tips, and drawn only while it is up', () => {
+    expect(model.getObjectByName('bedBay')).toBeUndefined(); // a Yak body on the lane never carries it
+    poseUtvBed(model, { tip: 0.5, gate: 1 });
+    const bay = model.getObjectByName('bedBay');
+    expect(bay.visible).toBe(true);
+    poseUtvBed(model, { tip: 0, gate: 0 });
+    expect(bay.visible).toBe(false);
+    poseUtvBed(model, { tip: 1, gate: 1 });
+    expect(model.getObjectByName('bedBay')).toBe(bay); // built once
+  });
+
   it('has the diesel and what goes with it under the bed, between the cab and the tailgate', () => {
     for (const name of ['rockerCover', 'oilFiller', 'injectionPump', 'airCleaner', 'cvtCover', 'exhaustManifold', 'dipstickLoop', 'fuelFilter', 'waterTrap']) expect(model.getObjectByName(name), name).toBeTruthy();
     for (const p of points('bedBay')) {
@@ -117,6 +128,7 @@ describe('the Yak\'s engine under the bed (#924)', () => {
   });
 
   it('has a bay with no two faces fighting where you can see them', () => {
+    poseUtvBed(model, { tip: 1, gate: 1 });
     model.updateMatrixWorld(true);
     const fights = coplanarOverlaps(model.getObjectByName('bedBay'), { gap: 0.002, minArea: 2e-5 }).filter((f) => f.area > 4e-4);
     expect(fights.slice(0, 8).map((f) => `${f.a}|${f.b} ${(f.area * 1e4).toFixed(0)} cm2`)).toEqual([]);

@@ -313,8 +313,9 @@ export function buildUtvModel({ bodyColor = 0x367c2b, dashStyle = 'utv' } = {}) 
 
   // The front (yakDetail.js): the ribbed green hood over the mesh grille, the lamps at the nose's corners, the bumper and the black flares.
   addYakFront(root, MAT, paint, lensMat);
-  // The engine under the bed, seen with it tipped (#924), and the bays' materials kept clean of the road's mud.
-  buildBedBay(root);
+  // The engine under the bed (#924): a plain block in its outline from the start, merged with the frame so a parked Yak or one on the lane
+  // costs nothing for it, and the engine in full (yakBay.js) built the first time the bed tips, inside that block's faces (poseUtvBed).
+  rbox(0.4, 0.26, 0.18, 0.02, MAT.cast, 0, 0.465, -0.82, root);
   quad.userData.cleanMaterials = [...yakBayCleanMaterials(), ...bayMaterials()];
 
   // The cab: floor with ribs, rocker panels, the dash panel across the front with its glovebox and grab handle.
@@ -797,6 +798,9 @@ function consoleParts(model) {
 export function poseUtvBed(model, { tip, gate }) {
   part(model, 'bed').rotation.x = -BED_MAX_TIP * tip;
   poseBedStrut(model); // the strut that holds it up, drawn out to its underside (#924)
+  let bay = model.getObjectByName('bedBay');
+  if (!bay && tip > 0.001) bay = buildBedBay(part(model, 'bodyRoot')); // the engine in full, the first time the bed goes up
+  if (bay) bay.visible = tip > 0.001;
   part(model, 'tailgate').rotation.x = TAILGATE_OPEN * gate;
   const parts = consoleParts(model);
   parts.tip.rotation.x = 0.3 - 0.6 * tip; // the lower half goes in as the bed goes up
