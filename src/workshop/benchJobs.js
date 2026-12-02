@@ -90,17 +90,17 @@ export const JOBS = {
     name: 'Change the spark plug',
     steps: [
       { id: 'lead', text: 'Pull the plug cap off', kind: 'press' },
-      { id: 'out', text: 'Undo the old plug with the spanner', kind: 'hold', need: 0.9 },
+      { id: 'out', text: 'Undo the old plug with the spanner', kind: 'hold', need: 0.9, tool: 'plug spanner' },
       { id: 'look', text: 'Look at the old plug', kind: 'press', inspect: true },
       { id: 'fit', text: 'Screw a new plug from the shelf in by hand', kind: 'press', part: 'plug' },
-      { id: 'tight', text: 'Nip it up with the spanner: snug, not tight', kind: 'hold', need: 0.6, limit: 1.3 },
+      { id: 'tight', text: 'Nip it up with the spanner: snug, not tight', kind: 'hold', need: 0.6, limit: 1.3, tool: 'plug spanner' },
     ],
   },
   carb: {
     name: 'Clean the carb',
     steps: [
       { id: 'box', text: 'Take the airbox lid off', kind: 'press' },
-      { id: 'bowl', text: 'Undo the float bowl', kind: 'hold', need: 1 },
+      { id: 'bowl', text: 'Undo the float bowl', kind: 'hold', need: 1, tool: 'screwdriver' },
       { id: 'jets', text: 'Blow through the jets', kind: 'hold', need: 1.2 },
       { id: 'refit', text: 'Put the bowl back', kind: 'press' },
       { id: 'tight', text: 'Do the bowl screws up: snug, not tight', kind: 'hold', need: 0.6, limit: 1.3 },
@@ -149,7 +149,7 @@ export const JOBS = {
   packing: {
     name: 'Repack the silencer',
     steps: [
-      { id: 'off', text: 'Undo the silencer and take it off', kind: 'hold', need: 1 },
+      { id: 'off', text: 'Undo the silencer and take it off', tool: 'spanner', kind: 'hold', need: 1 },
       { id: 'old', text: 'Pull out the burnt packing', kind: 'press' },
       { id: 'wrap', text: 'Stuff in new packing: firm, not rammed', kind: 'hold', need: 1, limit: 2 },
       { id: 'refit', text: 'Bolt the silencer back on', kind: 'press' },
@@ -258,7 +258,7 @@ export const JOBS = {
       { id: 'on', text: 'Cover back on and do its bolts up: snug, not tight', kind: 'hold', need: 0.6, limit: 1.3 },
     ],
   },
-  // The next two are only done as part of a service (workshop/service.js), so they are not in JOB_KINDS, whose keys are all taken.
+  // The next two are only done as part of a service (workshop/service.js), so they are not in JOB_KINDS.
   filter: {
     name: 'Clean the air filter',
     steps: [
@@ -353,7 +353,7 @@ export const JOBS = {
       { id: 'tight', text: 'Do the head nuts up evenly: snug, not tight', kind: 'hold', need: 0.8, limit: 1.6 },
     ],
   },
-  // Engine swaps (vehicle/engineSwap.js), on the bench's second page.
+  // Engine swaps (vehicle/engineSwap.js), in the bench menu's engine group.
   pull: {
     name: 'Take the engine out',
     steps: [
@@ -438,7 +438,7 @@ export const JOBS = {
 };
 
 // The last row of the list is the charger, and says either 'chargeOn' or 'chargeOff' depending on where this quad's battery is (bench.js kindsFor).
-export const ENGINE_JOB_KINDS = ['pull', 'swap']; // listed with the shed kit's jobs on the second page; the bench decides when they can be done (they need the shelf)
+export const ENGINE_JOB_KINDS = ['pull', 'swap']; // listed under the engine with the shed kit's jobs (benchMenu.js); the bench decides when they can be done (they need the shelf)
 
 export const JOB_KINDS = ['plug', 'carb', 'tyre', 'oil', 'sump', 'packing', 'coolant', 'bore', 'mounts', 'topEnd', 'chain', 'valves', 'boot', 'exhaustJoint', 'clutch', 'crash', 'newTyres', 'spotlamps', 'snorkel', 'electrics', 'plasticTie', 'cable', 'newBelt'];
 

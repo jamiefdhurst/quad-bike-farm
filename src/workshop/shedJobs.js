@@ -1,5 +1,5 @@
 // The bench jobs that need the barn's shed kit (farm/shed.js): three for the compressor, four for the parts washer and four for the pit. They are
-// listed on the bench's second page (R). Each puts right a fault nothing else can (vehicle/shedFaults.js). Same step format as benchJobs.js; pure.
+// listed on the bench menu under their groups (benchMenu.js). Each puts right a fault nothing else can (vehicle/shedFaults.js). Same step format as benchJobs.js; pure.
 // The three that fit something new (the valve core, the sump gasket, the wheel bearing) take it off the parts rack on the step marked `part`.
 
 import { PARTS } from './spares.js';
@@ -129,7 +129,7 @@ export const SHED_JOBS = {
   },
 };
 
-/** The order they are listed in on the second page. */
+/** Their order; the bench menu lists each under its group (benchMenu.js). */
 export const SHED_JOB_KINDS = ['pressures', 'bead', 'valveCore', 'degum', 'tap', 'chainWash', 'brakeWash', 'exhaust', 'gasket', 'caliper', 'bearing'];
 
 /** The fault each job is for (null: it works on whatever is wrong with the tyres). */

@@ -1,4 +1,5 @@
-/* The barn bench panel (bench.js): a small card low on the screen, so the quad and the girls stay in view. */
+/* The barn bench panel (bench.js): a small card low on the screen, so the quad and the girls stay in view. The pointer is free while it is
+   open, so its rows and group tabs can be pointed at (#394). */
 .bench {
   position: fixed;
   left: 0;
@@ -15,10 +16,22 @@
   display: none;
 }
 
+/* The HUD sets the crosshair's display inline every frame, so this has to win over that: with the pointer free, a dot in the middle reads as a second pointer. */
+.bench-open .crosshair {
+  display: none !important;
+}
+
+/* The game's "click to play" card stays out of the way while the bench has the pointer. */
+#overlay.bench {
+  display: none;
+}
+
 .bn-card {
-  width: min(420px, calc(100% - 32px));
+  width: min(460px, calc(100% - 32px));
   margin: 0 auto;
   padding: 12px 16px;
+  pointer-events: auto;
+  cursor: default;
   background: rgba(20, 22, 20, 0.86);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 8px;
@@ -42,8 +55,68 @@
 
 .bn-row,
 .bn-step {
-  padding: 3px 0;
+  padding: 3px 6px;
   opacity: 0.55;
+}
+
+/* The four groups of jobs (benchMenu.js), as tabs over the shown group's list; the full service sits above them, outside the groups. */
+.bn-tabs {
+  display: flex;
+  gap: 4px;
+  margin: 8px 0 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.bn-tab {
+  flex: 1 1 0;
+  padding: 4px 6px;
+  font-size: 12px;
+  text-align: center;
+  white-space: nowrap;
+  opacity: 0.55;
+  border-radius: 4px 4px 0 0;
+}
+
+.bn-tab.now {
+  opacity: 1;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.bn-tab.off {
+  opacity: 0.25;
+}
+
+.bn-service {
+  margin-bottom: 2px;
+}
+
+/* The shown group's jobs: always the same height, scrolling where a group is long, so the card keeps its shape from group to group and the tabs
+   never move out from under the pointer. */
+.bn-jobs {
+  height: min(300px, calc(86vh - 230px));
+  overflow-y: auto;
+}
+
+/* A step's tool slot: which tool it needs, at the end of its line. */
+.bn-step {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.bn-text {
+  flex: 1 1 auto;
+}
+
+.bn-tool {
+  flex: 0 0 auto;
+  padding: 0 6px;
+  font-size: 11px;
+  font-weight: 400;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 3px;
+  white-space: nowrap;
 }
 
 .bn-row,
@@ -99,14 +172,8 @@
   opacity: 0.6;
 }
 
-.bench .key {
-  display: inline-block;
-  width: 1.4em;
-  opacity: 0.5;
-}
-
 .bn-sub {
   font-size: 0.8em;
   opacity: 0.7;
-  margin-left: 26px;
+  margin-left: 12px;
 }
