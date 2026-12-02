@@ -1505,13 +1505,13 @@ export const FAQ_SECTIONS = [
         q: 'How do I find a job on the bench menu?',
         a: `The jobs are in four groups by the part of the vehicle they are done on: engine, wheels and brakes, electrics and body, with the full service on its own at the top.
           <kbd>&larr;</kbd> and <kbd>&rarr;</kbd> jump from one group to the next, <kbd>W</kbd> and <kbd>S</kbd> walk through the jobs and run on into the next group at the end of one,
-          and you can point at a group or a job with the mouse. <kbd>E</kbd> or a click starts it. A job that can't be done on this vehicle is greyed out and says why.`,
+          and you can click a group's name or point at a job with the mouse. <kbd>E</kbd> or a click starts it. A job that can't be done on this vehicle is greyed out and says why.`,
         tip: 'On the bench menu, the arrows jump between engine, wheels and brakes, electrics and body.',
       },
       {
         q: 'What is the box at the end of a step on the bench?',
-        a: `It names the tool that step needs: the spanner, the plug spanner, the jack, the feeler gauge, the hoist and so on. For now it only tells you; you don't have to fetch the tool.
-          A step whose words name no tool has no box.`,
+        a: `It names the tool that step needs: a spanner for nuts and bolts, a screwdriver for screws and hose clips, the plug spanner, the jack, the feeler gauge, the hoist and so on.
+          For now it only tells you; you don't have to fetch the tool. A step done by hand has no box.`,
       },
       {
         q: 'Where do I park a quad to work on it at the bench?',

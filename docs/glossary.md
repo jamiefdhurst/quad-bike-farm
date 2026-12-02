@@ -75,7 +75,7 @@ A row is for a name with a choice in it. A thing with one obvious name does not 
 | pit cover | The inspection pit's roll-up chequer-plate cover, wound over or back at its drum | pit lid, pit shutter |
 | workbench | The bench along the barn's north wall where jobs are done and the bay is | work bench |
 | bench menu | The list of jobs that opens at the workbench: the full service at the top, then the jobs in four groups, engine, wheels and brakes, electrics and body | job menu |
-| tool slot | The box at the end of a job's step on the bench menu that names the tool the step needs: the spanner, plug spanner, feeler gauge, jack, hoist, compressor, parts washer, hammer, vice, drill, clamp, pump, wire brush, points file or valve core tool | tool space |
+| tool slot | The box at the end of a job's step on the bench menu that names the tool the step needs: the spanner, screwdriver, plug spanner, feeler gauge, jack, hoist, compressor, parts washer, hammer, vice, drill, clamp, pump, wire brush, points file or valve core tool | tool space |
 | toolbox | The red box you carry and open at a quad | tool box |
 | rack | The rack over a quad's back wheels, where the girls leave their tea and where you can strap a jerry can or the toolbox | luggage rack |
 | strap | The orange ratchet strap that holds a jerry can or the toolbox down on a quad's rack: hold E on the rack to do it up or undo it | tiedown |

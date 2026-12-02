@@ -516,7 +516,8 @@ export class Bench {
     else if (row.other) this.show(this.otherUnit());
   }
 
-  /** The pointer over a row (`data-row`) or a group's tab (`data-group`): picks it. A click then acts as E does. */
+  /** The pointer over a row (`data-row`) picks it and a click acts as E does. A group's tab (`data-group`) changes the group on a click only, so
+   *  moving the mouse down across the tabs from the full service to a job never swaps the list out from under it. */
   point(target, click = false) {
     if (!this.unit) return;
     const rowEl = target.closest?.('[data-row]');
@@ -533,6 +534,7 @@ export class Bench {
     if (this.job) return;
     const rows = this.rowsFor(this.unit);
     if (tabEl) {
+      if (!click) return;
       const to = pointAtGroup(rows, tabEl.dataset.group);
       if (to && (to.row !== this.row || to.group !== this.group)) {
         this.row = to.row;

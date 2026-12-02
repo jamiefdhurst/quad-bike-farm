@@ -27,7 +27,7 @@ function setup({ parked = [], big = [], rusty = find('rusty', LAYOUT.rusty), plo
     girlBench: { pendingFor: () => null },
   };
   // Not `new Bench(game)`, which builds its panel in the DOM: the menu's drawing and its jobs are not what is under test, only its last row.
-  const bench = Object.assign(Object.create(Bench.prototype), { game, params: { ...DEFAULT_BENCH_PARAMS }, unit: null, job: null, page: 0, row: 0, render: () => {}, kindsFor: () => [], servicePlanFor: () => [] });
+  const bench = Object.assign(Object.create(Bench.prototype), { game, params: { ...DEFAULT_BENCH_PARAMS }, unit: null, job: null, row: 0, render: () => {}, kindsFor: () => [], servicePlanFor: () => [] });
   return { bench, game };
 }
 const at = (bay) => ({ x: bay.x, z: bay.z });

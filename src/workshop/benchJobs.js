@@ -100,7 +100,7 @@ export const JOBS = {
     name: 'Clean the carb',
     steps: [
       { id: 'box', text: 'Take the airbox lid off', kind: 'press' },
-      { id: 'bowl', text: 'Undo the float bowl', kind: 'hold', need: 1 },
+      { id: 'bowl', text: 'Undo the float bowl', kind: 'hold', need: 1, tool: 'screwdriver' },
       { id: 'jets', text: 'Blow through the jets', kind: 'hold', need: 1.2 },
       { id: 'refit', text: 'Put the bowl back', kind: 'press' },
       { id: 'tight', text: 'Do the bowl screws up: snug, not tight', kind: 'hold', need: 0.6, limit: 1.3 },
@@ -149,7 +149,7 @@ export const JOBS = {
   packing: {
     name: 'Repack the silencer',
     steps: [
-      { id: 'off', text: 'Undo the silencer and take it off', kind: 'hold', need: 1 },
+      { id: 'off', text: 'Undo the silencer and take it off', tool: 'spanner', kind: 'hold', need: 1 },
       { id: 'old', text: 'Pull out the burnt packing', kind: 'press' },
       { id: 'wrap', text: 'Stuff in new packing: firm, not rammed', kind: 'hold', need: 1, limit: 2 },
       { id: 'refit', text: 'Bolt the silencer back on', kind: 'press' },
@@ -353,7 +353,7 @@ export const JOBS = {
       { id: 'tight', text: 'Do the head nuts up evenly: snug, not tight', kind: 'hold', need: 0.8, limit: 1.6 },
     ],
   },
-  // Engine swaps (vehicle/engineSwap.js), on the bench's second page.
+  // Engine swaps (vehicle/engineSwap.js), in the bench menu's engine group.
   pull: {
     name: 'Take the engine out',
     steps: [

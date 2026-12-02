@@ -104,6 +104,9 @@ const TOOL_WORDS = [
   [/\bclamp\b/i, 'clamp'],
   [/\bpump\b/i, 'pump'],
   [/\bwith the tool\b/i, 'valve core tool'],
+  // What a step does to a fixing, where it names no tool: nuts and bolts want a spanner, screws, hose clips and clamps a screwdriver.
+  [/\b(nuts?|locknuts|bolts?|terminals?|springs|mounts)\b/i, 'spanner'],
+  [/\b(screws|clips|clamps)\b/i, 'screwdriver'],
 ];
 
 /** The tool a step needs, for its slot: the one it names outright (`tool`), or the one its words name; null when it names none yet. */

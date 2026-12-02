@@ -12,9 +12,13 @@
   color: #f2f2ee;
 }
 
-.bench-open .prompt,
-.bench-open .crosshair {
+.bench-open .prompt {
   display: none;
+}
+
+/* The HUD sets the crosshair's display inline every frame, so this has to win over that: with the pointer free, a dot in the middle reads as a second pointer. */
+.bench-open .crosshair {
+  display: none !important;
 }
 
 /* The game's "click to play" card stays out of the way while the bench has the pointer. */

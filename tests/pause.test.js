@@ -13,6 +13,7 @@ describe('pausing behind the start card', () => {
   it('keeps running under the tuning panel, the console hint and the toolbox', () => {
     expect(overlayPauses(['tuning'])).toBe(false);
     expect(overlayPauses(['workshop'])).toBe(false);
+    expect(overlayPauses(['bench'])).toBe(false); // the bench menu frees the pointer, and the farm goes on behind it (#394)
   });
 
   it('runs when a script has hidden the overlay by hand', () => {

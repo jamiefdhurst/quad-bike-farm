@@ -131,12 +131,14 @@ describe('the bench menu', () => {
     expect(begun).toEqual([]);
   });
 
-  it('pointing at a row picks it and a click starts it; pointing at a tab shows that group', () => {
+  it('pointing at a row picks it and a click starts it; a click on a tab shows that group', () => {
     const { b, begun } = bench();
     b.point(over({ row: 2 }));
     expect(b.row).toBe(2);
     expect(begun).toEqual([]);
     b.point(over({ group: 'body' }));
+    expect(b.group).toBe('engine'); // a tab changes the group only on a click, so crossing it does nothing
+    b.point(over({ group: 'body' }), true);
     expect(b.group).toBe('body');
     expect(b.rowsFor(b.unit)[b.row].kind).toBe('tarp');
     b.point(over({ row: 3 }), true);
@@ -182,9 +184,16 @@ describe('the tool slot', () => {
     expect(stepTool(JOBS.plug.steps.find((s) => s.id === 'out'))).toBe('plug spanner');
   });
 
-  it('is empty for a step that names no tool', () => {
+  it('names the spanner or screwdriver for a step that undoes or does up a fixing', () => {
+    expect(stepTool({ text: 'Undo the nuts and take the wheel off' })).toBe('spanner');
+    expect(stepTool({ text: 'Undo the sump bolts and drop the pan' })).toBe('spanner');
+    expect(stepTool({ text: 'Do the bowl screws up: snug, not tight' })).toBe('screwdriver');
+    expect(stepTool({ text: 'Slacken the clamps and ease the silencer down' })).toBe('screwdriver'); // the silencer's clamps, not the caliper's clamp
+  });
+
+  it('is empty for a step that names no tool and no fixing', () => {
     expect(stepTool({ text: 'Pull the plug cap off' })).toBeNull();
-    expect(stepTool({ text: 'Slacken the clamps and ease the silencer down' })).toBeNull(); // the silencer's clamps are not the caliper's clamp
+    expect(stepTool({ text: 'Screw a new plug from the shelf in by hand' })).toBeNull();
   });
 
   it('names every tool the jobs ask for, and each one is in the glossary', async () => {
