@@ -4761,7 +4761,7 @@ export class Game {
   /** To her car and away (#1493): when sent, and again when found stood about on the way (updateGoingHome). A drive ended short of the road isn't gone. */
   driveHome(c, id = c.character.id, kind = this.homeKinds[id], q = this.bigs.unitOf(kind).quad) {
     c.hold('goingHome', 'on her way home');
-    c.requestDrive(q, { park: { route: leaveRoute(this.world.layout.cars[kind], this.world.layout, this.goingHome.p, this.homeVia[id]), light: true, then: () => hasGone(this.world.layout, this.goingHome.p, q.position, this.homeVia[id]) && this.girlGone(id) } });
+    c.requestDrive(q, { park: { route: leaveRoute(this.world.layout.cars[kind], this.world.layout, this.goingHome.p, this.homeVia[id], q.position), light: true, then: () => hasGone(this.world.layout, this.goingHome.p, q.position, this.homeVia[id]) && this.girlGone(id) } });
   }
 
   /** She has got away: her car and she are gone from the farm (hidden, switched off), or she is sat in yours. `gaveUp`: counted gone already, by the give-up. */

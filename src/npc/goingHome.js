@@ -41,11 +41,37 @@ export function turnedCar(slot) {
 }
 
 /**
- * Her route out, for a car turned to face the road (the row is nosed in to the Dutch barn with no room to turn, so the game swings it round
- * to the south-east before she gets in): on to the drive, along it over the cattle grid and away down the lane. The last point is `laneZ` down it, where
- * she is gone. `slot` is where her car is parked ({ x, z }).
+ * Her route out, for her car turned out of the row towards the drive (`turnedCar`): on to the drive, along it over the cattle grid and away down
+ * the lane. The last point is `laneZ` down it, where she is gone. `slot` is where her car is parked ({ x, z }). `from`: where her car is now, when
+ * she is sent again after stopping short (#1493), so the route starts from the next point ahead of it rather than back at the row (`routeAhead`).
  */
-export function leaveRoute(slot, layout, p = DEFAULT_GOING_HOME_PARAMS, via = 'lane') {
+export function leaveRoute(slot, layout, p = DEFAULT_GOING_HOME_PARAMS, via = 'lane', from = null) {
+  const route = routeOut(slot, layout, p, via);
+  return from ? routeAhead(route, from) : route;
+}
+
+/**
+ * The rest of `route` from a car at `at`: from the end of the leg it is nearest to, or that leg's start if it is level with or before it, so a car
+ * stopped part-way along drives on rather than back to where it began.
+ */
+export function routeAhead(route, at) {
+  let best = Infinity;
+  let start = 0;
+  for (let k = 0; k < route.length - 1; k++) {
+    const a = route[k];
+    const b = route[k + 1];
+    const len2 = (b.x - a.x) ** 2 + (b.z - a.z) ** 2 || 1;
+    const t = Math.max(0, Math.min(1, ((at.x - a.x) * (b.x - a.x) + (at.z - a.z) * (b.z - a.z)) / len2));
+    const d = Math.hypot(a.x + (b.x - a.x) * t - at.x, a.z + (b.z - a.z) * t - at.z);
+    if (d < best) {
+      best = d;
+      start = t > 0 ? k + 1 : k;
+    }
+  }
+  return route.slice(start);
+}
+
+function routeOut(slot, layout, p, via) {
   const lane = layout.publicLane;
   const roadZ = layout.road.z;
   const gone = goneBeyond(layout, p);

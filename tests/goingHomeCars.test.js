@@ -5,7 +5,7 @@ import { createFields } from '../src/world/fields.js';
 import { detourBoxes } from '../src/world/barn.js';
 import { detourVia, DEFAULT_DETOUR_PARAMS } from '../src/npc/detour.js';
 import { CARS, CAR_STAND } from '../src/vehicle/carModel.js';
-import { GoingHome, turnedCar, leaveRoute, goneBeyond } from '../src/npc/goingHome.js';
+import { GoingHome, turnedCar, leaveRoute, goneBeyond, routeAhead } from '../src/npc/goingHome.js';
 
 // The girls getting into their cars when you call it a day on the new farm (#1493). The real layout: each girl's car turned out of the row
 // by the garden as the game turns it, the place she gets in from clear of the garden wall, the hedges and the other cars, and a walk to it
@@ -109,9 +109,21 @@ describe('sending her again (#1493)', () => {
     expect(amy.requestDrive).toHaveBeenCalledTimes(1);
     const [car, { park }] = amy.requestDrive.mock.calls[0];
     expect(car).toBe(quad);
-    expect(park.route).toEqual(leaveRoute(LAYOUT.cars.finch, LAYOUT, h.goingHome.p, 'lane'));
+    expect(park.route).toEqual(leaveRoute(LAYOUT.cars.finch, LAYOUT, h.goingHome.p, 'lane')); // her car is still in the row: all of it
     expect(amy.hold).toHaveBeenCalledWith('goingHome', 'on her way home');
     expect(h.goingHome.describe({ amy: 'Amy' })).toBe('Amy: walking to her car (sent again 1x)');
+  });
+
+  it('sends her on from the next point ahead of her car, not back to the row, when her drive stopped part-way', () => {
+    for (const via of ['lane', 'backLane', 'aRoad']) {
+      const full = leaveRoute(LAYOUT.cars.griffin, LAYOUT, undefined, via);
+      expect(leaveRoute(LAYOUT.cars.griffin, LAYOUT, undefined, via, turned(LAYOUT.cars.griffin))).toEqual(full); // still in the row: all of it
+      const [a, b] = full;
+      const stopped = { x: (a.x + b.x) / 2, z: a.z + 9 }; // off the drive's line half-way along its first leg, as Jess was headless
+      expect(leaveRoute(LAYOUT.cars.griffin, LAYOUT, undefined, via, stopped)).toEqual(full.slice(1));
+      const late = full.at(-2);
+      expect(routeAhead(full, { x: late.x + 0.1, z: late.z + 0.1 }).length).toBeLessThanOrEqual(2);
+    }
   });
 
   it('leaves a girl on her way alone', () => {
