@@ -1,5 +1,5 @@
 import { describe as suite, expect, it } from 'vitest';
-import { CONTEXTS, DESCRIPTION_MAX, certify, describe, dirty, partsNeeded, post, steps, toPost } from '../tools/certify.mjs';
+import { CONTEXTS, DESCRIPTION_MAX, certify, describe, dirty, envFor, partsNeeded, post, steps, toPost } from '../tools/certify.mjs';
 
 const TREE = 'a'.repeat(40);
 const OTHER = 'b'.repeat(40);
@@ -57,10 +57,17 @@ suite('which parts a change needs', () => {
     expect(list.map((s) => s.name)).toEqual(['unit', 'build', 'load', 'play']);
     expect(list[0].args).toEqual(['test', '--', '--reporter=default', '--reporter=json', '--outputFile.json=/tmp/unit.json']);
     expect(list[1].args).toEqual(['run', 'build']);
-    expect(list[2].env).toEqual({ SMOKE_PART: 'load', SMOKE_DEV: undefined });
-    expect(list[3].env).toEqual({ SMOKE_PART: 'play', SMOKE_DEV: '1' });
+    expect(envFor(list[2])).toStrictEqual({ SMOKE_PART: 'load' });
+    expect(envFor(list[3])).toStrictEqual({ SMOKE_PART: 'play', SMOKE_DEV: '1' });
     expect(steps({ unit: true, smoke: false }).map((s) => s.name)).toEqual(['unit']);
     expect(steps({ unit: false, smoke: false })).toEqual([]);
+  });
+  it('runs the smoke test as CI does whatever is set in the shell: no shorter phases, other set-up, slowed CPU or dev server for the load', () => {
+    const shell = { PATH: '/bin', CHROME_PATH: '/chrome', SMOKE_SECONDS: '10', SMOKE_QUERY: 'seed=1', SMOKE_CPU_THROTTLE: '6', SMOKE_DEV: '1', SMOKE_PART: 'play' };
+    const [, build, load, play] = steps({ unit: true, smoke: true });
+    expect(envFor(load, shell)).toStrictEqual({ PATH: '/bin', CHROME_PATH: '/chrome', SMOKE_PART: 'load' });
+    expect(envFor(play, shell)).toStrictEqual({ PATH: '/bin', CHROME_PATH: '/chrome', SMOKE_PART: 'play', SMOKE_DEV: '1' });
+    expect(envFor(build, shell)).toStrictEqual(shell);
   });
 });
 
@@ -140,10 +147,11 @@ suite('the statuses', () => {
     expect(describe(TREE, 'smoke', record.smoke)).toBe(`tree ${TREE} build 4 s, load 31 s, play 96 s`);
   });
   it('fit in the 140 characters GitHub keeps, with the whole tree, however long the run', () => {
-    const slow = describe(TREE, 'smoke', { seconds: { build: 99999, load: 99999, play: 99999 } });
-    expect(slow.length).toBeLessThanOrEqual(DESCRIPTION_MAX);
-    expect(slow.startsWith(`tree ${TREE} `)).toBe(true);
-    expect(describe(TREE, 'unit', { tests: 9999999, seconds: { unit: 99999 } }).length).toBeLessThanOrEqual(DESCRIPTION_MAX);
+    const long = describe(TREE, 'unit', { tests: '9'.repeat(200), seconds: { unit: 27 } });
+    expect(long.length).toBe(DESCRIPTION_MAX);
+    expect(long.startsWith(`tree ${TREE} 999`)).toBe(true);
+    const parts = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`part${i}`, 99999]));
+    expect(describe(TREE, 'smoke', { seconds: parts }).length).toBe(DESCRIPTION_MAX);
   });
   it('are one for each part that passed', () => {
     expect(toPost(record, TREE).map((s) => s.context)).toEqual([CONTEXTS.unit, CONTEXTS.smoke]);

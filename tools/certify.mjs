@@ -36,6 +36,17 @@ export function dirtyRefusal(files) {
   return `certify: the worktree isn't clean, so a run here wouldn't be a run of the commit. Commit or remove:\n${files.map((f) => `  ${f}`).join('\n')}`;
 }
 
+// The smoke test's switches for trying something (shorter phases, another set-up, a slowed CPU). CI sets none, so one left set in a session's shell
+// would record a run CI never makes: an undefined value here is taken out of the step's environment.
+const AS_CI = { SMOKE_SECONDS: undefined, SMOKE_QUERY: undefined, SMOKE_CPU_THROTTLE: undefined };
+
+/** A step's environment: the shell's, with the step's own values over it and whatever it sets to undefined taken out. */
+export function envFor(step, base = {}) {
+  const env = { ...base, ...step.env };
+  for (const [key, value] of Object.entries(env)) if (value === undefined) delete env[key];
+  return env;
+}
+
 /**
  * The commands for the parts, in order, as CI's jobs run them: the unit tests, then the build, the smoke test's load part on that build and its
  * play part on the dev server (which the coverage floors need). `unitJson` is where Vitest also writes its results, for the count of tests.
@@ -48,8 +59,8 @@ export function steps(parts, unitJson = '') {
     list.push(
       { part: 'smoke', name: 'build', cmd: 'npm', args: ['run', 'build'], env: {} },
       // SMOKE_DEV set in the shell would play the dev server and never the build: taken out for this step.
-      { part: 'smoke', name: 'load', cmd: 'npm', args: ['run', 'smoke'], env: { SMOKE_PART: 'load', SMOKE_DEV: undefined } },
-      { part: 'smoke', name: 'play', cmd: 'npm', args: ['run', 'smoke'], env: { SMOKE_PART: 'play', SMOKE_DEV: '1' } },
+      { part: 'smoke', name: 'load', cmd: 'npm', args: ['run', 'smoke'], env: { ...AS_CI, SMOKE_PART: 'load', SMOKE_DEV: undefined } },
+      { part: 'smoke', name: 'play', cmd: 'npm', args: ['run', 'smoke'], env: { ...AS_CI, SMOKE_PART: 'play', SMOKE_DEV: '1' } },
     );
   }
   return list;
@@ -126,9 +137,7 @@ function realIo() {
     now: () => Date.now(),
     exec(step) {
       console.log(`\ncertify: ${step.name} (${step.cmd} ${step.args.join(' ')})`);
-      const env = { ...process.env, ...step.env };
-      for (const [key, value] of Object.entries(env)) if (value === undefined) delete env[key];
-      return spawnSync(step.cmd, step.args, { stdio: 'inherit', env }).status ?? 1;
+      return spawnSync(step.cmd, step.args, { stdio: 'inherit', env: envFor(step, process.env) }).status ?? 1;
     },
     unitTests() {
       try {
