@@ -57,3 +57,13 @@ describe('scene seatoff (#922)', () => {
     expect(SETUPS.seatOff({ units: [quad('tor', {})] }, () => {})[0]).toMatch(/no quad free/);
   });
 });
+
+describe('scene yakbay (#924)', () => {
+  it('tips the Yak\'s bed, lifts its bonnet in the yard and puts you by it', () => {
+    const said = [];
+    SETUPS.yakBay({ units: [unit('tor'), { id: 'yak', model: 'yak', label: 'Yak', quad: {} }] }, (l) => said.push(l));
+    expect(said).toEqual(['tp yak to yard', 'vehicle.yak.bedUp true', 'bonnet open yak', 'tp me yak']);
+    expect(SCENES.find((s) => s.id === 'yakbay')?.setup).toBe('yakBay');
+    expect(SETUPS.yakBay({ units: [] }, () => {})).toEqual(['this farm has no free Yak']);
+  });
+});

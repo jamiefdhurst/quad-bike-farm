@@ -372,8 +372,8 @@ export function buildCommands(host) {
       name: 'bonnet',
       group: 'Vehicles',
       usage: 'bonnet <open|close> <vehicle>',
-      help: 'lift a Tor\'s, a Crag\'s or a car\'s bonnet straight up onto its stay, or drop it shut, as E at the front does (#920): with it shut the dipstick, the coolant, the battery and the toolbox can\'t get at the engine',
-      examples: ['bonnet open tor', 'bonnet close crag', 'bonnet open finch'],
+      help: 'lift a Tor\'s, a Crag\'s, a car\'s or the Yak\'s bonnet straight up onto its stay, or drop it shut, as E at the front does (#920): with it shut the dipstick, the coolant, the battery and the toolbox can\'t get at the engine (on the Yak only the coolant: its engine is under the bed, #924)',
+      examples: ['bonnet open tor', 'bonnet close crag', 'bonnet open finch', 'bonnet open yak'],
       complete: (ctx, tokens) => (tokens.length === 0 ? ['open', 'close'] : tokens.length === 1 ? vehicleIds() : []),
       run: ([how, id]) => {
         const h = String(how ?? '').toLowerCase();

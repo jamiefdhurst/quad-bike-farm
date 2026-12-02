@@ -155,6 +155,7 @@ export function buildGameTree(g, host) {
       }
       if (q().liftSeat) out.seatOff = flag(() => q().liftSeat.off, (v) => q().liftSeat.set(!!v), 'is its seat off, on the ground beside it? (E at the back takes it off or puts it back; `seat off` and `seat on` too)');
       if (q().bonnet) out.bonnet = flag(() => q().bonnet.open, (v) => q().bonnet.set(!!v), 'is its bonnet up? (E at the front lifts it or drops it; `bonnet open` and `bonnet close` too)');
+      if (q().tipBed) out.bedUp = flag(() => q().tipBed.want, (v) => q().tipBed.set(!!v), 'is the Yak\'s bed tipped up, all the way at once? (T beside it or from the seat works the ram; its engine is under it, #924)');
       if (q().snowChains?.canFit) {
         const chains = () => q().snowChains;
         out.snowChains = flag(() => chains().count === chains().fitted.length, (v) => chains().setAll(!!v), 'are snow chains on all four wheels? (hold E at a wheel on foot to fit or take off one; set true or false here for all four)');

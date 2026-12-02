@@ -299,6 +299,17 @@ export function bonnet(g, say) {
   return [`the ${u.label}'s bonnet is up: walk round to the front to look in, E there drops it and lifts it again, then get in to see past it`];
 }
 
+/** The Yak in the yard with its bed tipped up and its bonnet up, and you beside it (#924). */
+export function yakBay(g, say) {
+  const u = g.units.find((x) => x.model === 'yak' && !x.quad.rider && !x.quad.driver);
+  if (!u) return ['this farm has no free Yak'];
+  say(`tp ${u.id} to yard`);
+  say(`vehicle.${u.id}.bedUp true`);
+  say(`bonnet open ${u.id}`);
+  say(`tp me ${u.id}`);
+  return [`the ${u.label}'s bed is tipped and its bonnet is up: look down under the bed at the diesel, and round at the front at the radiator, the coolant's tank and the brake fluid; T lets the bed down, E at the front drops the bonnet`];
+}
+
 /** On the Bruin (or the loan quad), running in the yard, hot and on reserve, so its lit warnings show from the seat (#254). */
 export function hotdash(g, say) {
   const u = ['bruin', 'ursa'].map((model) => g.units.find((x) => x.model === model)).find((x) => x && !x.engineOut && !x.quad.rider && !x.quad.driver);
@@ -487,4 +498,4 @@ export function seatOff(g, say) {
   return [`${u.model === 'farm300' ? '' : 'no Farm 300 here, so '}the ${u.label}'s seat is off on the ground beside it: walk round to its back to look in at the battery and the air box, E there puts it back and takes it off again`];
 }
 
-export const SETUPS = { seatOff, bonnet, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, manualAmy, transporter, whichone, lowrangeauto, seatMove, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };
+export const SETUPS = { seatOff, bonnet, yakBay, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, manualAmy, transporter, whichone, lowrangeauto, seatMove, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };
