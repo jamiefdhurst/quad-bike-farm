@@ -62,6 +62,7 @@ function makeWorld() {
     keysHang: () => ((state.keyAt = null), 'every key on its hook'),
     keyPut: (id, at) => ((state.keyAt = at), `${id}: ${at}`),
     toolsNow: () => `pliers: ${state.toolAt ?? 'in the toolbox'}`,
+    byHand: (kind) => (kind === 'next' ? 'done: Pull the plug cap off' : kind === 'plug' ? 'started the plug job by hand on the Farm 300' : `the ${kind} job on the Farm 300 is done in the menu: there is no job by hand for it`),
     toolPut: (id, where) => ((state.toolAt = where), id === 'all' ? 'every tool back where it lives' : `${id}: ${where}`),
     toolboxOpen: (open) => (open ? 'the toolbox is open on its trays' : 'the toolbox is shut'),
     partHold: (part, kind) => ((state.part = [part, kind]), `holding the ${part}`),
@@ -559,6 +560,16 @@ describe('the keys (#210)', () => {
     expect(text(shell.run('keys'))).toBe('Farm 300 jess');
     expect(text(shell.run('key hang'))).toBe('every key on its hook');
     expect(text(shell.run('key farm300 moon'))).toMatch(/board\|in\|you\|jess\|grass/);
+  });
+});
+
+describe('a job by hand (#220)', () => {
+  it('starts one on the vehicle at the bench, and says when there is none', () => {
+    const { shell } = makeWorld();
+    expect(text(shell.run('byhand plug'))).toBe('started the plug job by hand on the Farm 300');
+    expect(text(shell.run('byhand'))).toBe('started the plug job by hand on the Farm 300');
+    expect(text(shell.run('byhand carb'))).toMatch(/done in the menu/);
+    expect(text(shell.run('byhand next'))).toBe('done: Pull the plug cap off');
   });
 });
 

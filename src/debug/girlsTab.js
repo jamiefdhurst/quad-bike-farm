@@ -320,6 +320,8 @@ export function buildGirlsTab(d) {
   button(shop, 'Leave the 13 mm spanner lying 2 m ahead of you', () => toast(g.toolBoard.debugPut('spanner13', 'here')));
   button(shop, 'Put every tool back where it lives', () => toast(g.toolBoard.debugPut('all')));
   button(shop, 'Stand the toolbox open where it is', () => toast(g.toolBoard.debugOpen(true)));
+  show(shop, 'the job by hand', () => g.bench.hand.describe());
+  button(shop, 'Start the plug job by hand on the vehicle at the bench (the Farm 300 has one)', () => toast(g.bench.hand.debugStart('plug')));
   for (const [part, kind, what] of [['plug', 'rich', 'a sooty plug'], ['filter', 'caked', 'a caked air filter'], ['piston', 'deep', 'a scored piston'], ['chain', 'drooping', 'a stretched chain']]) {
     button(shop, `Hold up ${what} as the bench hands it you (part ${part} <reading> in the console for the others)`, () => toast(g.bench.debugHoldPart(part, kind)));
   }

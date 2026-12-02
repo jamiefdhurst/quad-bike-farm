@@ -75,6 +75,9 @@ A row is for a name with a choice in it. A thing with one obvious name does not 
 | pit cover | The inspection pit's roll-up chequer-plate cover, wound over or back at its drum | pit lid, pit shutter |
 | workbench | The bench along the barn's north wall where jobs are done and the bay is | work bench |
 | bench menu | The list of jobs that opens at the workbench: the full service at the top, then the jobs in four groups, engine, wheels and brakes, electrics and body | job menu |
+| job by hand | A bench job done on the vehicle itself rather than in the bench menu: each step with the right tool on the right part (the Farm 300's plug first) | hands-on job, manual job |
+| the guide | The lines under the crosshair during a job by hand naming the step, where its part is and what it wants, with the part glowing | the helper, the walkthrough |
+| plug cap | The rubber cap on the end of the plug lead, pushed on over the spark plug's top | plug boot, HT cap, spark plug cap |
 | tool slot | The box at the end of a job's step on the bench menu that names the tool the step needs: the spanner, screwdriver, plug spanner, feeler gauge, jack, hoist, compressor, parts washer, hammer, vice, drill, clamp, pump, wire brush, points file or valve core tool | tool space |
 | toolbox | The red cantilever box you carry and open at a quad: its trays swing up and out on their arms, with the tools that live in it loose in them | tool box |
 | tool board | The pegboard over the workbench where the tools that don't live in the toolbox hang, each on its painted outline | pegboard, peg board, tool wall, tool rack |

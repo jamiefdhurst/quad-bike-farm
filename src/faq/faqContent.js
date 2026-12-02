@@ -1523,7 +1523,30 @@ export const FAQ_SECTIONS = [
       {
         q: 'What is the box at the end of a step on the bench?',
         a: `It names the tool that step needs: a spanner for nuts and bolts, a screwdriver for screws and hose clips, the plug spanner, the jack, the feeler gauge, the hoist and so on.
-          For now it only tells you; you don't have to fetch the tool. A step done by hand has no box.`,
+          The tool has to be to hand (in the toolbox, on the tool board or in your hands), or the job won't start and says where it is. A step done by hand has no box.`,
+      },
+      {
+        q: 'How do I change a spark plug by hand?',
+        a: `On the Farm 300 the plug job is done on the quad itself rather than in the bench menu: choose "Change the spark plug" and the menu goes. The line under
+          the crosshair says the step, where its part is and what it wants, and the part glows. Look at the plug cap on the left of the cylinder head and press
+          <kbd>E</kbd> to pull it off. Take the plug spanner (from the toolbox, or ask a girl for it), look at the plug and hold <kbd>E</kbd> until it is out:
+          it comes out in your fingers to look at, and <kbd>E</kbd> lays it on the bench (<kbd>B</kbd> puts it back in and stops the job). Put the spanner down
+          (<kbd>G</kbd>), press <kbd>E</kbd> on the hole to screw a new plug in from the shelf by hand, then the plug spanner again and hold <kbd>E</kbd> to nip it up,
+          letting go once it is snug. The other vehicles' jobs are still done in the menu, and are being moved over a few at a time.`,
+        tip: 'On the Farm 300 the plug is changed by hand: cap off, the plug spanner on the plug, hold E.',
+      },
+      {
+        q: 'Why does the spanner slip, or the plug not go in?',
+        a: `A spanner that isn't the size of the nut slips off it. Let go straight away and nothing is hurt; keep holding and you round the hex off. An old plug
+          with a rounded hex takes much longer to get out with the right spanner, and rounding the new one spoils the job. Hold the plug spanner on too long
+          doing the new plug up and you strip the thread in the head, which spoils it too. Steps go in order: a new plug won't go in while the old one is still in.`,
+      },
+      {
+        q: 'Can a girl pass me a tool?',
+        a: `While you are doing a job by hand with your hands empty, look at Amy or Jess and press <kbd>Enter</kbd>: her wheel has "Pass me the ..." for the tool the
+          step wants, if it is in the toolbox or on the tool board. Amy always hands you the right one. Jess, now and then, hands you the wrong one for the laugh,
+          so look at what you have been given before you put it on the part.`,
+        tip: 'Doing a job by hand, ask a girl to pass you the tool on her wheel. Check what Jess hands you.',
       },
       {
         q: 'Where do I park a quad to work on it at the bench?',

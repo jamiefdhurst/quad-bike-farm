@@ -417,4 +417,15 @@ export function benchMenu(g) {
   return [`the ${u.label} is in the bay and the bench menu opens on it: W, S and the arrows move through it, B closes it (it needs the toolbox on the bench)`];
 }
 
-export const SETUPS = { benchMenu, transporter, whichone, lowrangeauto, seatMove, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };
+/** The Farm 300 parked in the small bay, switched off, and its plug job started by hand (#220): the guide on screen and the cap glowing. */
+export function handPlug(g) {
+  const u = g.units.find((x) => x.model === 'farm300');
+  if (!u) return ['there is no Farm 300 on this farm'];
+  if (u.quad.driver || u.quad.rider || u.engine.isRunning) return ['the Farm 300 is running or ridden: get off it and switch it off first'];
+  const bay = g.world.layout.bay;
+  u.quad.placeAt(bay.x, bay.z, bay.yaw ?? 0);
+  setTimeout(() => g.bench.hand.debugStart('plug'), 500); // once a frame has moved the quad to the bay, which the bench reads
+  return ['the Farm 300 is in the bay with its plug job started by hand: pull the cap, then the plug spanner on the plug (ask a girl for it on her wheel)'];
+}
+
+export const SETUPS = { benchMenu, handPlug, transporter, whichone, lowrangeauto, seatMove, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };
