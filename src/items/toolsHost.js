@@ -177,6 +177,7 @@ export class ToolsHost {
    */
   updateDip(dt) {
     this.watchBonnet(); // (here, as it runs every frame and game.js only gets smaller)
+    if (this.dip?.kind === 'oil' && this.dip.unit.quad.bonnet && !this.dip.unit.quad.bonnet.open) return this.putDipBack(); // the bonnet dropped on it
     const focused = this.seen ?? null;
     this.seen = null;
     if (!focused) this.yAt = null;
@@ -417,7 +418,7 @@ export class ToolsHost {
    */
   atBonnet(unit) {
     const quad = unit.quad;
-    if (!quad.bonnet || this.g.player.isRiding) return { bonnet: null, front: false, held: null };
+    if (!quad.bonnet || this.g.player.isRiding || quad.isTipped || quad.driver || quad.rider) return { bonnet: null, front: false, held: null }; // (righting it, or someone at the wheel, comes first)
     const local = quad.model.worldToLocal(this.g.player.position.clone());
     const pack = this.g.power.heldBattery();
     const held = this.g.toolbox.held ? 'toolbox' : this.g.coolantBottle.held ? 'coolant' : pack ? (pack.unitId === BOOSTER_ID ? 'booster' : 'battery')
