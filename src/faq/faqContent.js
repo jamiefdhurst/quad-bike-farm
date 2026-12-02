@@ -2445,8 +2445,13 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'Who is that on the lane, and why has someone come in?',
-        a: `Over the cattle grid at the end of the drive is a quiet public lane, which you can ride along (see “Can I ride out onto the lane?”). A van, a Moorland, a tractor or a Yak goes by now and then, less after dark. Now and then a visitor turns in: the post van, whose driver drives up the drive to the barn and leaves a parcel by the door, or the neighbour from over the lane, who drives in in her green Moorland Tor, parks at the barn and stands about for a while (her yard is empty while she is out). About once a week the tuner comes too, towing her rolling road (see “What is the rolling road?”). Jess waves at them, Amy less often. If you are in their way they wait, then hoot, so pull over.`,
+        a: `Over the cattle grid at the end of the drive is a quiet public lane, which you can ride along (see “Can I ride out onto the lane?”). A van, a Moorland, a tractor or a Yak goes by now and then, less after dark. Now and then a visitor turns in: the post, once a day, which Bev brings in her red Moorland Crag (see “Who is Bev?”), or the neighbour from over the lane, who drives in in her green Moorland Tor, parks at the barn and stands about for a while (her yard is empty while she is out). About once a week the tuner comes too, towing her rolling road (see “What is the rolling road?”). Jess waves at them, Amy less often. If you are in their way they wait, then hoot, so pull over.`,
         tip: 'The post van and neighbours come in over the cattle grid. Pull over for them.',
+      },
+      {
+        q: 'Who is Bev?',
+        a: `Bev brings the post, once a day by daylight, in a red Moorland Crag. You will know her by her copper hair, always tied back, the post's red polo, shorts whatever the weather and a satchel at her hip; on a cool day she has a navy fleece on and on a cold or wet one a red jacket. She waves as she drives past you or the girls. At the barn she gets out, opens the back door, takes the parcel out, carries it to the barn door and puts it down, then gets back in and drives off. If Jess is near the barn door they have a word about Jess's pink wellies, which she ordered and has been waiting for ever since. It moves on a little each day they meet, and the farm remembers where it has got to. If Amy is there instead Bev says hello to her, and if it is only you she has a word for you. The Crag runs on the real engine, the same as the farm's own Crag: you hear her change gear, the handbrake, the doors and the cattle grid under her wheels.`,
+        tip: 'Be near the barn door with Jess when the post comes to hear how the wellies are getting on.',
       },
       {
         q: 'What is the rolling road?',

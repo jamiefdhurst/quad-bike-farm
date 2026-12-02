@@ -424,6 +424,9 @@ export function buildGirlsTab(d) {
   show(out, 'being turned round', () => g.trafficHost.turnRound.describe());
   button(out, 'Send the kids along the lane', () => g.trafficHost.debugKids() || toast('The kids are already out'));
   button(out, 'Send the post van', () => g.trafficHost.debugVisit('post') || toast('A visitor is already about'));
+  button(out, 'Bring the post van to the barn door', () => g.trafficHost.debugVisit('post', undefined, { parked: true }) || toast('A visitor is already about'));
+  show(out, 'the post', () => g.trafficHost.describePost());
+  slider(out, 'wellies joke step (Bev and Jess)', () => g.trafficHost.joke.step, (v) => (g.trafficHost.joke.step = Math.round(v)), 0, 7, 1);
   button(out, 'Send a neighbour', () => g.trafficHost.debugVisit('neighbour') || toast('A visitor is already about'));
   show(out, 'the rolling road', () => g.trafficHost.road.describe());
   button(out, 'Send the tuner with the rolling road', () => g.trafficHost.road.debugCall() || toast('She is already here or on her way'));
