@@ -1085,6 +1085,21 @@ function mudflaps(root, z, top, bottom) {
 
 // Engine and exhaust ---------------------------------------------------------
 
+/**
+ * The plug cap on an air-cooled head, and where the plug under it sits (#220): `plugSeat` is an empty marker on the head at the cap's foot,
+ * its +y out of the head along the plug, so a job done by hand (workshop/handJob.js) can put a plug and the plug spanner there.
+ */
+function plugCap(cyl) {
+  const a = [0.04, 0.26, 0.04];
+  const b = [0.06, 0.31, 0.07];
+  tube(a, b, 0.009, MAT.rubber, cyl, 6).name = 'plugCap';
+  const seat = new THREE.Object3D();
+  seat.name = 'plugSeat';
+  seat.position.set(...a);
+  seat.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize());
+  cyl.add(seat);
+}
+
 function buildEngine(root, sport, liquid = false, hornet = false) {
   const engine = new THREE.Group();
   engine.name = 'engine';
@@ -1156,10 +1171,10 @@ function buildEngine(root, sport, liquid = false, hornet = false) {
   }
   rbox(hornet ? 0.16 : 0.2, 0.06, hornet ? 0.16 : sport ? 0.2 : 0.19, 0.025, sport ? MAT.engine : MAT.engineDark, 0, sport ? 0.24 : 0.215, 0, cyl);
   if (hornet) {
-    tube([0.04, 0.26, 0.04], [0.06, 0.31, 0.07], 0.009, MAT.rubber, cyl, 6); // the plug cap
+    plugCap(cyl);
     return engine; // its carb, intake and airbox are in the open, made by addHornetEngine
   }
-  tube([0.04, 0.26, 0.04], [0.06, 0.31, 0.07], 0.009, MAT.rubber, cyl, 6);
+  plugCap(cyl);
   // Carb and intake boot running back to the airbox under the seat.
   tube([0, 0.1, -0.08], [0, 0.12, -0.17], 0.026, MAT.engine, cyl, 10);
   pipe([[0, 0.12, -0.17], [0, 0.16, -0.26], [0, 0.17, -0.4]], 0.03, MAT.rubber, cyl, { bend: 0.06 });
