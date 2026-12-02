@@ -4,6 +4,8 @@ import { CONTEXTS, DESCRIPTION_MAX, certify, describe, dirty, partsNeeded, post,
 const TREE = 'a'.repeat(40);
 const OTHER = 'b'.repeat(40);
 const HEAD = 'c'.repeat(40);
+// Prose nothing in CI reads. Not a Markdown file by name: tests/ciChanges.test.js takes any it finds named in a test as one the tests read.
+const PROSE = ['.claude/settings.json', '.claude/commands/notes.txt'];
 
 /** A stand-in for git, npm, gh and the record: `changed` is the branch's files, `porcelain` what git status prints, `fail` the step that fails. */
 function standIn({ changed = ['src/game.js'], porcelain = '', fail = '', tree = TREE, saved = null, onGitHub = true, during = () => {} } = {}) {
@@ -48,7 +50,7 @@ suite('which parts a change needs', () => {
     expect(partsNeeded(['CLAUDE.md', 'docs/glossary.md'])).toEqual({ unit: true, smoke: false });
   });
   it('runs nothing for prose alone', () => {
-    expect(partsNeeded(['README.md', '.claude/rules/checking.md'])).toEqual({ unit: false, smoke: false });
+    expect(partsNeeded(PROSE)).toEqual({ unit: false, smoke: false });
   });
   it('runs what CI runs, in the order its jobs do, with the smoke test on the build and then on the dev server', () => {
     const list = steps({ unit: true, smoke: true }, '/tmp/unit.json');
@@ -103,7 +105,7 @@ suite('the run', () => {
     expect(io.saved.smoke).toBeUndefined();
   });
   it('runs and records nothing for prose alone', () => {
-    const io = standIn({ changed: ['README.md'] });
+    const io = standIn({ changed: PROSE });
     expect(certify(io).ok).toBe(true);
     expect(io.ran).toEqual([]);
     expect(io.saved).toBe(null);
