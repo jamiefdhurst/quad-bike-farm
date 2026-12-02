@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { loftGeometry, mergeStatic } from './quadGeometry.js';
 import { cableGeometry, hoseGeometry } from './detail/cables.js';
-import { boltsMesh, boltRow } from './detail/fixings.js';
+import { boltsMesh, boltRow, boltCircle } from './detail/fixings.js';
 import { buildBonnetCatch } from './detail/fittings.js';
 import { rounded, merge, mesh, keepGroup } from './detail/parts.js';
 import { paintSurface } from './detail/paintSurface.js';
@@ -61,14 +61,26 @@ function boxUv(geo) {
 
 /** The bay's materials: a model lists them in its `cleanMaterials`, so the road's mud never reaches under the bonnet (effects/mudCoat.js). */
 export function bayMaterials() {
-  return Object.values(bayMats());
+  return [...Object.values(bayMats()), ...Object.values(carMats()), ...bayPaints.values()];
 }
 
-/** Each vehicle's bay: the wings' faces (where the front starts), the inner wings, the bulkhead's face, the grille's back, the bonnet's hinge line and how far it lifts. */
+/**
+ * Each vehicle's bay: the wings' faces (where the front starts), the inner wings, the bulkhead's face, the grille's back, the bonnet's hinge
+ * line and how far it lifts. A car's (#921) gives only where its nose is, where its hinge is (a hand's width ahead of the screen, so the
+ * scuttle with its vents and the wipers' spindles stays put) and how far it lifts: the rest comes from its body's own numbers (buildCarBay).
+ */
 export const BAY = {
   tor: { face: 1.66, inner: 0.36, wingTop: 1.12, bulkhead: 0.48, front: 1.57, hinge: { y: 1.2, z: 0.68 }, open: 1.12, engine: 'petrol' },
   crag: { face: 1.72, inner: 0.4, wingTop: 1.06, bulkhead: 0.63, front: 1.67, hinge: { y: 1.19, z: 0.62 }, open: 1.22, engine: 'tdi' },
+  finch: { car: true, face: 1.8, hingeZ: 0.9, open: 1.05, engine: 'finch' },
+  griffin: { car: true, face: 1.88, hingeZ: 1.0, open: 1.05, engine: 'griffin' },
+  vauclair: { car: true, face: 1.95, hingeZ: 1.0, open: 1.05, engine: 'vauclair' },
 };
+
+/** Which of BAY a vehicle's spec has: a car's own, the Crag's or the Tor's. */
+export function bayKind(spec) {
+  return spec?.car && BAY[spec.car] ? spec.car : spec?.crag ? 'crag' : 'tor';
+}
 
 /**
  * The bonnet as a group pivoting on its hinges: `stations`/`exponent` the loft it is made of (in the body's frame), `paint` its colour,
@@ -118,8 +130,17 @@ function addStay(root, kind) {
   const b = BAY[kind];
   const m = bayMats();
   const clip = new THREE.Vector3(b.inner - 0.03, b.wingTop - 0.03, b.hinge.z + 0.18);
-  const top = stayTop(kind); // where it goes into the bonnet's underside, in the bonnet's own frame
-  const up = new THREE.Vector3(...top).applyAxisAngle(new THREE.Vector3(1, 0, 0), -b.open).add(new THREE.Vector3(0, b.hinge.y, b.hinge.z));
+  stayRod(root, clip, stayTop(kind), b.hinge, b.open, [0, 0, 1]);
+  mesh(rounded(0.03, 0.04, 0.05, 0.005), m.steel, root).position.set(clip.x + 0.012, clip.y - 0.01, clip.z); // the clip on the wing
+}
+
+/**
+ * The stay itself, pinned at `clip` (the body's frame), reaching `top` (where it goes into the bonnet's underside, in the bonnet's own frame)
+ * with the bonnet `open` on its `hinge`, and lying along `rest` while the bonnet is shut.
+ */
+function stayRod(root, clip, top, hinge, open, rest) {
+  const m = bayMats();
+  const up = new THREE.Vector3(...top).applyAxisAngle(new THREE.Vector3(1, 0, 0), -open).add(new THREE.Vector3(0, hinge.y, hinge.z));
   const len = up.distanceTo(clip);
   const stay = keepGroup('bonnetStay');
   stay.visible = false; // folded away under the bonnet until it lifts (poseBonnet), so a parked or passing one costs nothing for it
@@ -127,12 +148,13 @@ function addStay(root, kind) {
   stay.userData.mudRest = clip.toArray(); // its dirt swings up with it
   stay.userData.len = len;
   stay.userData.top = top;
+  stay.userData.rest = rest;
   stay.userData.clip = clip.toArray();
   mesh(new THREE.CylinderGeometry(0.005, 0.005, len, 6).rotateX(Math.PI / 2).translate(0, 0, len / 2), m.steel, stay, 'stayRod');
   mesh(new THREE.TorusGeometry(0.012, 0.004, 5, 10).rotateY(Math.PI / 2), m.steel, stay, 'stayEye');
   mesh(new THREE.TorusGeometry(0.01, 0.003, 5, 10, Math.PI).rotateY(Math.PI / 2).translate(0, 0.01, len), m.steel, stay, 'stayHook');
   root.add(stay);
-  mesh(rounded(0.03, 0.04, 0.05, 0.005), m.steel, root).position.set(clip.x + 0.012, clip.y - 0.01, clip.z); // the clip on the wing
+  return stay;
 }
 
 function stayTop(kind) {
@@ -151,12 +173,13 @@ export function poseBonnet(model, lift) {
   const stay = model.getObjectByName('bonnetStay');
   if (!stay) return;
   stay.visible = lift > 0.001;
-  // It lies along the wing until the bonnet is most of the way up, then is swung up and hooked into it.
+  // It lies along the wing (on a car, along the slam panel) until the bonnet is most of the way up, then is swung up and hooked into it.
   const t = THREE.MathUtils.smoothstep(lift, 0.6, 1);
   const top = new THREE.Vector3(...stay.userData.top).applyAxisAngle(new THREE.Vector3(1, 0, 0), -angle).add(g.position);
   const toTop = top.sub(stay.position).normalize();
   const along = new THREE.Vector3(0, 0, 1);
-  stay.quaternion.setFromUnitVectors(along, along.clone().lerp(toTop, t).normalize());
+  const rest = new THREE.Vector3(...(stay.userData.rest ?? [0, 0, 1]));
+  stay.quaternion.setFromUnitVectors(along, rest.lerp(toTop, t).normalize());
 }
 
 /** The engine bay for `kind` ('tor' or 'crag'), into `root`, as one group (named 'engineBay') hidden while the bonnet is shut. */
@@ -310,4 +333,364 @@ export function buildEngineBay(root, kind) {
 
   mergeStatic(g);
   return g; // its wear comes from its own edges and nooks, a little rust and grime where they meet (the wear layer), and no road mud (bayMaterials)
+}
+
+// The cars' bonnets and bays (#921) -----------------------------------------------------------------------------------------------------
+//
+// The Finch, the Griffin and the Vauclair lift theirs as the Tor and the Crag do, from a hinge a hand's width ahead of the windscreen (the
+// scuttle behind it stays put with its vents and the wipers), onto a rod stay pinned on the left of the slam panel. Under each, a front-wheel
+// drive bay: the engine across the car with its gearbox on the left, the radiator behind the grille, the inner wings in the body's colour up
+// to their flanges with the strut tops on them, the brake servo and its fluid reservoir on the bulkhead on the driver's side (the right, -x),
+// the battery on one side and the washer bottle (or the expansion tank) on the other, the dipstick's bright handle, hoses and a loom. The
+// Finch's is a small petrol four under a round air cleaner, its leads to the plugs; the Griffin's an injected four under a black plastic
+// cover; the Vauclair's a tall diesel with its four injectors and their pipes to the pump, and a big air box over the gearbox.
+
+let carSet = null;
+function carMats() {
+  carSet ??= {
+    finchBlock: std(0x3e5873, 0.72, 0.2, { map: paintSurface('engine') }), // the Finch's four in its maker's blue, gone dull and weeping oil
+    griffinBlock: std(0x66696a, 0.78, 0.25, { map: paintSurface('engine') }), // bare cast iron, grey with grime
+    dieselBlock: std(0x303336, 0.75, 0.2, { map: paintSurface('engine') }), // the diesel's, filmed with soot and oil
+    cover: std(0x18191a, 0.55, 0, { map: paintSurface('engine') }), // black plastic: the Griffin's engine cover, the air boxes, the belt covers
+    gearbox: std(0x77796f, 0.62, 0.28, { map: paintSurface('engine') }), // the gearbox's alloy casing, dull and filmed with oil
+    tray: std(0x1d1e1f, 0.85, 0.1, { map: paintSurface('engine') }), // the subframe and the splash shield under it all, black and filthy
+    servo: std(0x151617, 0.45, 0.28),
+    washer: std(0xe2e8ea, 0.35, 0, { transparent: true, opacity: 0.82 }), // a washer bottle's white plastic, the screenwash showing through
+    fluid: std(0x3d7cc0, 0.3),
+    orange: std(0xd8711c, 0.45), // the Griffin's dipstick handle
+    blue: std(0x2f5fa8, 0.5), // the washer bottle's cap
+  };
+  return carSet;
+}
+
+const bayPaints = new Map();
+/** The bay's own panels in the body's colour, darker out of the sun and dirtier with `grime` (0 to 1). One material per colour, kept clean of road mud. */
+function bayPaint(color, grime) {
+  const key = `${new THREE.Color(color).getHex()}:${grime}`;
+  if (!bayPaints.has(key)) {
+    const c = new THREE.Color(color).multiplyScalar(0.85 - grime * 0.3);
+    bayPaints.set(key, std(c.getHex(), 0.55 + grime * 0.25, 0.15, { side: THREE.DoubleSide, map: paintSurface(grime > 0.4 ? 'engine' : 'paint') }));
+  }
+  return bayPaints.get(key);
+}
+
+/** A panel lying in z and y, from `botAt(z)` up to `topAt(z)`, between x0 and x1: a flange or a wall that follows the body's line. With UVs, a quarter-metre to the tile. */
+function zyPanel(z0, z1, botAt, topAt, x0, x1) {
+  const s = new THREE.Shape();
+  const n = 8;
+  for (let i = 0; i <= n; i++) {
+    const z = z0 + ((z1 - z0) * i) / n;
+    if (i === 0) s.moveTo(z, topAt(z));
+    else s.lineTo(z, topAt(z));
+  }
+  for (let i = n; i >= 0; i--) {
+    const z = z0 + ((z1 - z0) * i) / n;
+    s.lineTo(z, botAt(z));
+  }
+  s.closePath();
+  const geo = new THREE.ExtrudeGeometry(s, { depth: x1 - x0, bevelEnabled: false, curveSegments: 4 });
+  geo.rotateY(-Math.PI / 2); // the shape's x becomes z, its depth runs along -x
+  geo.translate(x1, 0, 0);
+  const uv = geo.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 4, uv.getY(i) * 4);
+  return geo;
+}
+
+/** A box from a to b (the body's frame), `w` wide and `h` deep across it: a rail of the bonnet's frame that follows its slope. */
+function beam(a, b, w, h) {
+  const dy = b[1] - a[1];
+  const dz = b[2] - a[2];
+  const len = Math.hypot(dy, dz);
+  return new THREE.BoxGeometry(w, h, len).rotateX(-Math.atan2(dy, dz)).translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
+}
+
+/**
+ * A car's bonnet (#921) as a group pivoting on its hinge: `skin(on)` builds the car's own panel into `on` in the body's frame, from the hinge
+ * (BAY[kind].hingeZ) to the nose; `upperAt(z)` is the body's top line and `t` the skin's thickness, so the frame under it follows its slope;
+ * `rail` is how far either side of the middle the frame's side rails run, `nose` the bonnet's front edge, `slam` the slam panel's top
+ * ({ y, z }) the stay is pinned to. Returns the group (named 'bonnet').
+ */
+export function buildCarBonnet(root, kind, { skin, upperAt, t, paint, rail, nose, slam }) {
+  const b = BAY[kind];
+  const m = bayMats();
+  const hinge = { y: upperAt(b.hingeZ), z: b.hingeZ };
+  const g = keepGroup('bonnet');
+  g.position.set(0, hinge.y, hinge.z);
+  g.userData.openAngle = b.open;
+  g.userData.hinge = hinge;
+  g.userData.mudRest = [0, hinge.y, hinge.z]; // the dirt on it lifts with it (effects/mudCoat.js)
+  root.add(g);
+  const inner = new THREE.Group(); // in the body's frame, so the car's skin is placed where it always was
+  inner.position.set(0, -hinge.y, -hinge.z);
+  g.add(inner);
+  skin(inner);
+  // The frame under the skin: two side rails following its slope and three cross members, a shade darker (no sun on them), a few mm into it.
+  const under = (z) => upperAt(z) - t - 0.011;
+  const z0 = hinge.z + 0.06;
+  const z1 = nose - 0.14;
+  const zs = [0, 1, 2, 3].map((i) => z0 + ((z1 - z0) * i) / 3);
+  const ribs = [];
+  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) ribs.push(beam([s * rail, under(zs[i]), zs[i]], [s * rail, under(zs[i + 1]), zs[i + 1]], 0.04, 0.024));
+  for (const z of [z0, (z0 + z1) / 2, z1]) ribs.push(new THREE.BoxGeometry(rail * 2 + 0.04, 0.024, 0.04).translate(0, under(z), z));
+  mesh(merge(ribs), bayPaint(paint.color, 0.2), inner, 'bonnetFrame');
+  // Its one catch: the striker's loop under the front edge, into the lock on the slam panel (the bay's).
+  const sz = nose - 0.07;
+  mesh(new THREE.TorusGeometry(0.014, 0.004, 5, 10, Math.PI).rotateZ(Math.PI).rotateY(Math.PI / 2).translate(0, upperAt(sz) - t - 0.004, sz), m.steel, inner, 'striker');
+  mesh(merge(boltRow([-0.28, under(z0) - 0.012, z0], [0.28, under(z0) - 0.012, z0], 2).map(([bx, by, bz]) => new THREE.CylinderGeometry(0.008, 0.008, 0.01, 6).translate(bx, by, bz))), m.steel, inner); // the hinges' bolts through the frame
+  mergeStatic(g);
+  // The stay: pinned on the left of the slam panel, lying along it towards the middle while shut, up into the underside near the front.
+  const clip = new THREE.Vector3(0.3, slam.y + 0.012, slam.z);
+  const tz = nose - 0.26;
+  stayRod(root, clip, [0.3, upperAt(tz) - t - 0.006 - hinge.y, tz - hinge.z], hinge, b.open, [-1, 0, 0]);
+  return g;
+}
+
+/**
+ * The bay under a car's bonnet (#921), into `root` as one group (named 'engineBay') hidden while the bonnet is shut. `body` gives the car's
+ * numbers: `upperAt(z)` its top line and `t` the bonnet's thickness (so nothing reaches the bonnet's underside), `paint` the body's colour,
+ * `grime` 0 to 1, `inner` the inner wings' inside face, `wing` the wings' inside face, `slam` the z of the slam panel's back (the radiator is
+ * just behind it), `strut` the front axle's z, `slamPanel` true where the car has no slam panel of its own to pin the stay and the lock to
+ * (the Griffin's apron is one piece).
+ */
+export function buildCarBay(root, kind, body) {
+  const b = BAY[kind];
+  const m = bayMats();
+  const cm = carMats();
+  const { upperAt, t, inner, wing, slam, strut } = body;
+  const hz = b.hingeZ;
+  const under = (z) => upperAt(z) - t; // the bonnet's underside
+  const g = keepGroup('engineBay');
+  g.visible = false;
+  root.add(g);
+  const box = (w, h, d, r, mat, x, y, z) => mesh(mat.map ? boxUv(rounded(w, h, d, r)) : rounded(w, h, d, r), mat, g).position.set(x, y, z);
+  const cyl = (r, h, mat, x, y, z, rot = null, seg = 14) => {
+    const geo = new THREE.CylinderGeometry(r, r, h, seg);
+    if (rot === 'x') geo.rotateZ(Math.PI / 2);
+    if (rot === 'z') geo.rotateX(Math.PI / 2);
+    return mesh(geo.translate(x, y, z), mat, g);
+  };
+  const hose = (pts, r, opts = {}) => {
+    const { hose: h, clamps } = hoseGeometry(pts, r, opts);
+    mesh(h, m.rubber, g);
+    if (clamps) mesh(clamps, m.steel, g);
+  };
+  const panel = bayPaint(body.paint.color, body.grime);
+  const yLow = 0.42;
+  // The subframe and the splash shield under the engine, dark, so you look down on the bay's floor and not the yard through it.
+  box(inner * 2 + 0.02, 0.025, slam - hz, 0.006, cm.tray, 0, 0.3, (slam + hz) / 2);
+  for (const s of [-1, 1]) box(0.07, 0.07, slam - hz - 0.06, 0.012, cm.tray, s * (inner - 0.06), 0.35, (slam + hz) / 2);
+
+  // The bay's walls in the body's paint: each inner wing up to its flange (the wing's top bolts to it) with the strut's top on it, and the
+  // bulkhead under the scuttle.
+  for (const s of [-1, 1]) {
+    const [a, c] = s > 0 ? [inner - 0.006, inner + 0.014] : [-inner - 0.014, -inner + 0.006];
+    mesh(zyPanel(hz, slam, () => yLow, (z) => under(z) - 0.03, a, c), panel, g);
+    const [fa, fc] = s > 0 ? [inner - 0.003, wing + 0.004] : [-wing - 0.004, -inner + 0.003];
+    mesh(zyPanel(hz, slam, (z) => under(z) - 0.045, (z) => under(z) - 0.027, fa, fc), panel, g);
+    const sx = s * (inner + 0.09);
+    const sy = under(strut) - 0.027;
+    cyl(0.07, 0.024, panel, sx, sy + 0.004, strut, null, 18); // the strut's turret, a raised boss on the flange
+    cyl(0.018, 0.03, m.steel, sx, sy + 0.022, strut, null, 6); // the top nut
+    g.add(boltsMesh(boltCircle(3, 0.05, 0.5).map(([px, pz]) => [sx + px, sy + 0.016, strut + pz]), [0, 1, 0], m.steel, { size: 0.007, name: '' }));
+  }
+  const bw = under(hz) + 0.004; // the bulkhead's top, a few mm into the scuttle above it
+  mesh(new THREE.BoxGeometry(inner * 2, bw - yLow, 0.02).translate(0, (bw + yLow) / 2, hz - 0.012), panel, g);
+  if (body.slamPanel) { // the slam panel's top rail across the front, under the bonnet's front edge
+    const y = under(slam + 0.02) - 0.03;
+    box(inner * 2 + 0.04, 0.04, 0.05, 0.008, panel, 0, y, slam + 0.02);
+  }
+  const slamY = body.slamPanel ? under(slam + 0.02) - 0.01 : upperAt(slam + 0.02);
+  box(0.07, 0.045, 0.035, 0.006, m.steel, 0, slamY - 0.03, slam - 0.015); // the bonnet's lock on the slam panel, its release cable to the cab
+  mesh(cableGeometry([[0.03, slamY - 0.04, slam - 0.03], [0.25, slamY - 0.06, slam - 0.1], [inner - 0.01, under(slam - 0.3) - 0.08, slam - 0.3], [inner - 0.01, under(hz + 0.1) - 0.08, hz + 0.02]], 0.003, { sag: 0.01 }), m.plastic, g);
+
+  // The radiator behind the grille: its core and fins, the top and bottom tanks, and the electric fan in its cowl behind.
+  const rz = slam - 0.05;
+  const rw = 0.56;
+  const rTop = under(rz) - 0.06;
+  const rBot = Math.max(yLow + 0.02, rTop - 0.3);
+  box(rw, rTop - rBot, 0.04, 0.006, m.core, 0, (rTop + rBot) / 2, rz);
+  const fins = [];
+  for (let i = 0; i < 16; i++) fins.push(new THREE.BoxGeometry(0.005, rTop - rBot - 0.05, 0.052).translate(-rw / 2 + 0.03 + i * (rw - 0.06) / 15, (rTop + rBot) / 2, rz));
+  mesh(merge(fins), m.fin, g);
+  box(rw + 0.02, 0.04, 0.06, 0.008, m.tank, 0, rTop + 0.016, rz);
+  box(rw + 0.02, 0.04, 0.06, 0.008, m.tank, 0, rBot - 0.016, rz);
+  const fz = rz - 0.06;
+  box(rw - 0.08, rTop - rBot - 0.02, 0.012, 0.004, m.plastic, 0, (rTop + rBot) / 2, fz); // the fan's cowl
+  cyl(0.05, 0.06, cm.servo, 0, (rTop + rBot) / 2, fz - 0.035, 'z', 14); // its motor
+  const blades = [];
+  for (let i = 0; i < 5; i++) blades.push(new THREE.BoxGeometry(0.045, 0.11, 0.006).translate(0, 0.07, 0).rotateZ((i * Math.PI * 2) / 5 + 0.3).translate(0, (rTop + rBot) / 2, fz + 0.012));
+  mesh(merge(blades), m.plastic, g);
+  if (b.engine === 'finch') { // the Finch's cap is on the radiator itself
+    cyl(0.024, 0.02, m.alloy, -0.18, rTop + 0.045, rz, null, 16);
+    cyl(0.03, 0.005, m.alloy, -0.18, rTop + 0.056, rz, null, 16);
+  }
+
+  // The engine, across the car: block, head and its cover, the gearbox on the left end, the exhaust manifold at the front.
+  const diesel = b.engine === 'vauclair';
+  const zc = hz + (diesel ? 0.38 : 0.36);
+  const depth = diesel ? 0.26 : 0.22;
+  const xw = diesel ? 0.48 : 0.44;
+  const xc = -0.06;
+  const ceil = under(zc) - 0.02;
+  const rockTop = ceil - { finch: 0.07, griffin: 0.055, vauclair: 0.06 }[b.engine]; // room above for the air cleaner, the cover, the injectors' pipes
+  const yHead = rockTop - 0.045 - 0.03;
+  const blockMat = { finch: cm.finchBlock, griffin: cm.griffinBlock, vauclair: cm.dieselBlock }[b.engine];
+  const blockTop = yHead - 0.03;
+  box(xw, blockTop - 0.43, depth, 0.015, blockMat, xc, (blockTop + 0.43) / 2, zc);
+  box(xw - 0.02, 0.06, depth - 0.02, 0.012, blockMat, xc, yHead, zc);
+  box(xw - 0.06, 0.045, depth - 0.07, 0.015, b.engine === 'finch' ? cm.finchBlock : m.alloy, xc, rockTop - 0.0225, zc - 0.005); // the rocker (or cam) cover
+  g.add(boltsMesh(boltRow([xc - xw / 2 + 0.06, rockTop + 0.001, zc - depth / 2 + 0.04], [xc + xw / 2 - 0.06, rockTop + 0.001, zc - depth / 2 + 0.04], 4), [0, 1, 0], m.steel, { size: 0.007, name: '' }));
+  const gx0 = xc + xw / 2;
+  const gx1 = inner - 0.1;
+  cyl(0.13, gx1 - gx0, cm.gearbox, (gx0 + gx1) / 2, 0.5, zc, 'x', 18); // the gearbox and its bellhousing, on the left
+  cyl(0.15, 0.03, cm.gearbox, gx0 + 0.02, 0.5, zc, 'x', 18);
+  for (let i = 0; i < 4; i++) { // the exhaust manifold's four pipes, out of the front of the head and down
+    const x = xc - xw / 2 + 0.08 + (i * (xw - 0.16)) / 3;
+    mesh(cableGeometry([[x, yHead, zc + depth / 2 - 0.01], [x * 0.6 + xc * 0.4, yHead - 0.08, zc + depth / 2 + 0.06], [xc, 0.4, zc + depth / 2 + 0.08]], 0.018, { sag: 0 }), m.tank, g);
+  }
+  // The dipstick's bright handle at the front of the block, out of its tube, and the oil filler cap on top.
+  const dx = xc + xw / 2 - 0.07;
+  const dz = zc + depth / 2 + 0.03;
+  mesh(cableGeometry([[dx, 0.46, zc + depth / 2 - 0.005], [dx, rockTop - 0.02, dz]], 0.005, { sag: 0 }), m.steel, g);
+  const handle = b.engine === 'griffin' ? cm.orange : m.yellow;
+  mesh(new THREE.TorusGeometry(0.018, 0.006, 6, 14).rotateY(Math.PI / 2).translate(dx, rockTop + 0.002, dz), handle, g, 'dipstickLoop');
+  if (b.engine === 'griffin') cyl(0.03, 0.012, m.yellow, xc - 0.12, rockTop + 0.05, zc + 0.03, null, 16); // its filler cap, through a hole in the cover
+  else cyl(0.028, 0.025, m.plastic, xc - 0.12, rockTop + 0.008, zc + 0.02, null, 16);
+
+  // The hoses: the top hose from the thermostat at the head's right end to the radiator, the bottom one from the water pump, and the heater's to the bulkhead.
+  hose([[xc - xw / 2 + 0.03, yHead, zc + 0.05], [xc - xw / 2 - 0.04, yHead + 0.01, (zc + rz) / 2], [-rw / 2 + 0.05, rTop + 0.01, rz - 0.035]], 0.02, { ribbed: diesel });
+  hose([[xc - xw / 2 + 0.04, 0.47, zc + depth / 2], [-0.2, rBot + 0.02, (zc + rz) / 2], [-rw / 2 + 0.08, rBot - 0.01, rz - 0.035]], 0.02);
+  hose([[xc - 0.1, yHead - 0.02, zc - depth / 2], [xc - 0.12, yHead - 0.04, hz + 0.08], [xc - 0.12, yHead - 0.06, hz - 0.001]], 0.011);
+  hose([[xc - 0.02, 0.5, zc - depth / 2], [xc - 0.02, 0.48, hz + 0.08], [xc - 0.02, 0.47, hz - 0.001]], 0.011);
+
+  // The brake servo on the bulkhead on the driver's side, the master cylinder out of it and the fluid's reservoir on top, its pipes down.
+  const vx = -(inner - 0.15);
+  cyl(0.1, 0.08, cm.servo, vx, 0.56, hz + 0.04, 'z', 20);
+  cyl(0.024, 0.13, m.alloy, vx, 0.56, hz + 0.145, 'z', 10);
+  box(0.09, 0.055, 0.08, 0.012, m.cream, vx, 0.61, hz + 0.15);
+  cyl(0.02, 0.018, m.plastic, vx, 0.645, hz + 0.15, null, 12);
+  for (const s of [-1, 1]) mesh(cableGeometry([[vx + s * 0.015, 0.545, hz + 0.19], [vx + s * 0.05, 0.5, hz + 0.24], [s > 0 ? vx + 0.12 : -inner + 0.01, 0.46, hz + 0.3]], 0.003, { sag: 0.01 }), m.steel, g);
+
+  // The battery in its tray (rusted round the edges), its clamp, its terminals and leads; the washer bottle or the expansion tank opposite.
+  const sb = b.engine === 'finch' ? -1 : 1;
+  const bx = sb * (inner - 0.11);
+  const bz = slam - 0.2;
+  const bTop = under(bz) - 0.04;
+  const by = bTop - 0.18;
+  box(0.19, 0.025, 0.26, 0.005, m.tank, bx, by - 0.012, bz);
+  box(0.17, 0.18, 0.24, 0.01, m.battery, bx, by + 0.09, bz);
+  box(0.025, 0.012, 0.25, 0.004, m.steel, bx, bTop + 0.005, bz);
+  cyl(0.011, 0.022, m.red, bx - sb * 0.05, bTop + 0.01, bz + 0.08, null, 10);
+  cyl(0.01, 0.02, m.steel, bx - sb * 0.05, bTop + 0.01, bz - 0.08, null, 10);
+  mesh(cableGeometry([[bx - sb * 0.05, bTop + 0.02, bz + 0.08], [bx - sb * 0.12, bTop - 0.04, bz + 0.02], [xc + sb * 0.12, 0.47, zc - depth / 2 - 0.02]], 0.008), m.red, g);
+  mesh(cableGeometry([[bx - sb * 0.05, bTop + 0.02, bz - 0.08], [bx - sb * 0.04, by, bz - 0.15], [sb * (inner - 0.006), by - 0.04, bz - 0.2]], 0.008), m.plastic, g);
+  const side = (fn) => fn(-sb * (inner - 0.1), slam - 0.2);
+  if (b.engine === 'finch') side(washer);
+  else {
+    side((ex, ez) => { // the expansion tank: old translucent plastic gone yellow, its cap and the level line, its hose to the radiator
+      const top = under(ez) - 0.05;
+      box(0.13, 0.15, 0.15, 0.02, m.cream, ex, top - 0.075, ez);
+      cyl(0.026, 0.03, m.plastic, ex, top + 0.012, ez, null, 14);
+      box(0.132, 0.004, 0.152, 0.001, m.plastic, ex, top - 0.07, ez);
+      hose([[ex, top - 0.14, ez + 0.06], [-rw / 2 + 0.06, rTop - 0.02, rz - 0.04]], 0.009);
+    });
+    washer(sb * (inner - 0.075), hz + 0.11);
+  }
+  function washer(wx, wz) { // the washer bottle: white plastic, the blue screenwash showing through, a blue cap, its pipe to the scuttle's jets
+    const top = under(wz) - 0.05;
+    box(0.11, 0.16, 0.16, 0.015, cm.washer, wx, top - 0.08, wz);
+    box(0.09, 0.09, 0.14, 0.01, cm.fluid, wx, top - 0.115, wz);
+    cyl(0.022, 0.02, cm.blue, wx, top + 0.01, wz - 0.03, null, 12);
+    const ws = Math.sign(wx);
+    const wallX = ws * (inner - 0.012);
+    mesh(cableGeometry([[wx - ws * 0.03, top + 0.01, wz - 0.06], [wallX, under(wz - 0.12) - 0.1, wz - 0.12], [wallX, under(hz + 0.12) - 0.1, hz + 0.12], [ws * (inner - 0.1), under(hz) - 0.06, hz + 0.005]], 0.003, { sag: 0.01 }), m.plastic, g); // along the inner wing
+  }
+
+  // The loom along each inner wing under its flange, clipped, to the headlamps, and across the bulkhead.
+  for (const s of [-1, 1]) {
+    const x = s * (inner - 0.018);
+    const y = (z) => under(z) - 0.08;
+    const pts = [[x, y(hz + 0.02), hz + 0.02], [x, y(hz + 0.3) - 0.01, hz + 0.3], [x, y(slam - 0.3), slam - 0.3], [x * 0.8, y(slam - 0.06) - 0.05, slam - 0.06]];
+    mesh(cableGeometry(pts, 0.007, { sag: 0.02 }), m.plastic, g);
+    for (const p of pts.slice(1, 3)) box(0.012, 0.02, 0.02, 0.003, m.steel, x + s * 0.006, p[1], p[2]);
+  }
+  mesh(cableGeometry([[-inner + 0.02, under(hz) - 0.08, hz + 0.01], [0, under(hz) - 0.1, hz + 0.012], [inner - 0.02, under(hz) - 0.08, hz + 0.01]], 0.008, { sag: 0.03 }), m.plastic, g);
+
+  ({ finch: finchParts, griffin: griffinParts, vauclair: dieselParts })[b.engine]();
+
+  // The Finch's small four: the carburettor at the back of the head under the big round air cleaner, its snorkel forward to the cool air, the
+  // distributor at the right end with its four leads over to the plugs along the front of the head.
+  function finchParts() {
+    const az = zc - 0.06;
+    const ax = xc + 0.02;
+    box(0.08, 0.07, 0.08, 0.01, m.alloy, ax, rockTop - 0.01, zc - depth / 2 - 0.035); // the carburettor
+    const cy = rockTop + 0.012;
+    const top = Math.min(under(az - 0.15), under(az + 0.15)) - 0.02;
+    cyl(0.155, top - cy, cm.cover, ax, (cy + top) / 2, az, null, 28); // the air cleaner's drum
+    cyl(0.16, 0.008, m.steel, ax, top - 0.004, az, null, 28); // its lid's rim
+    cyl(0.012, 0.016, m.alloy, ax, top + 0.004, az, null, 8); // the wing nut's boss
+    box(0.05, 0.008, 0.012, 0.003, m.alloy, ax, top + 0.01, az);
+    cyl(0.035, 0.18, cm.cover, ax + 0.05, (cy + top) / 2, az + 0.2, 'z', 12); // the snorkel, out of the drum's side and forward
+    const ddx = xc - xw / 2 + 0.05;
+    const ddz = zc - depth / 2 - 0.03;
+    cyl(0.026, 0.1, blockMat, ddx, yHead - 0.02, ddz, null, 12); // the distributor
+    cyl(0.038, 0.035, m.bakelite, ddx, yHead + 0.045, ddz, null, 14); // its cap
+    for (let i = 0; i < 4; i++) {
+      const px = xc - xw / 2 + 0.08 + (i * (xw - 0.16)) / 3;
+      cyl(0.008, 0.035, m.alloy, px, yHead + 0.005, zc + depth / 2 - 0.005, 'z', 8); // a plug, in the front of the head
+      const a = (i / 4) * Math.PI * 2;
+      mesh(cableGeometry([[ddx + Math.cos(a) * 0.026, yHead + 0.06, ddz + Math.sin(a) * 0.026], [px, rockTop + 0.005, zc], [px, yHead + 0.01, zc + depth / 2 + 0.02]], 0.0045, { sag: 0.02 }), m.lead, g);
+    }
+    cyl(0.028, 0.11, m.steel, -inner + 0.04, under(hz + 0.3) - 0.14, hz + 0.3, null, 12); // the coil, on the right inner wing
+    mesh(cableGeometry([[-inner + 0.04, under(hz + 0.3) - 0.08, hz + 0.3], [ddx - 0.05, yHead + 0.09, (hz + 0.3 + ddz) / 2], [ddx, yHead + 0.065, ddz]], 0.0045, { sag: 0.03 }), m.lead, g);
+  }
+
+  // The Griffin's injected four under its black plastic cover (three ribs moulded across it), the inlet manifold's runners behind to the
+  // throttle body, the ribbed hose to the air filter's box over the gearbox, and the coil pack at the right end.
+  function griffinParts() {
+    const cy = rockTop + 0.025;
+    box(xw - 0.03, 0.05, depth - 0.02, 0.018, cm.cover, xc, cy, zc);
+    for (let i = 0; i < 3; i++) box(0.012, 0.012, depth - 0.08, 0.004, cm.cover, xc - 0.12 + i * 0.12, cy + 0.028, zc);
+    const pz = zc - depth / 2 - 0.08;
+    box(xw - 0.08, 0.06, 0.06, 0.01, m.alloy, xc, yHead - 0.03, pz); // the plenum
+    for (let i = 0; i < 4; i++) {
+      const x = xc - xw / 2 + 0.09 + (i * (xw - 0.18)) / 3;
+      mesh(cableGeometry([[x, yHead - 0.01, pz + 0.02], [x, yHead + 0.01, zc - depth / 2 + 0.005]], 0.016, { sag: 0 }), m.alloy, g); // a runner
+    }
+    cyl(0.035, 0.05, m.alloy, xc + xw / 2 - 0.02, yHead - 0.03, pz, 'x', 14); // the throttle body
+    const fx = (gx0 + gx1) / 2;
+    const ft = under(zc) - 0.03;
+    box(0.2, 0.09, 0.24, 0.015, cm.cover, fx, ft - 0.045, zc - 0.02); // the air filter's box
+    hose([[xc + xw / 2 + 0.01, yHead - 0.03, pz], [fx - 0.06, ft - 0.08, pz + 0.02], [fx - 0.05, ft - 0.06, zc - 0.13]], 0.03, { ribbed: true });
+    box(0.06, 0.07, 0.1, 0.008, cm.cover, xc - xw / 2 + 0.04, rockTop + 0.01, zc - depth / 2 + 0.03); // the coil pack, its leads under the cover
+  }
+
+  // The Vauclair's tall diesel: the four injectors along the front of the head with their pipes round to the pump at the right end, the
+  // timing belt's black cover there, the glow plugs' bus bar, and the big black air box over the gearbox with its duct forward and its hose
+  // back to the inlet manifold.
+  function dieselParts() {
+    const px = xc - xw / 2 - 0.05;
+    const pz = zc;
+    box(0.08, 0.12, 0.18, 0.012, m.alloy, px, yHead - 0.08, pz); // the injection pump
+    box(0.05, blockTop - 0.45 + 0.08, depth + 0.02, 0.012, cm.cover, xc - xw / 2 - 0.004, (blockTop + 0.45 + 0.08) / 2, zc); // the timing belt's cover
+    for (let i = 0; i < 4; i++) {
+      const x = xc - xw / 2 + 0.08 + (i * (xw - 0.16)) / 3;
+      const iz = zc + depth / 2 - 0.03;
+      cyl(0.012, 0.06, m.steel, x, rockTop + 0.01, iz, null, 8); // the injector
+      cyl(0.016, 0.014, m.steel, x, rockTop + 0.035, iz, null, 6); // its nut
+      mesh(cableGeometry([[x, rockTop + 0.045, iz], [x - 0.02, rockTop + 0.05, iz + 0.03], [px + 0.03, yHead - 0.02, pz + 0.07 - i * 0.04]], 0.0035, { sag: 0.01 }), m.steel, g); // its pipe to the pump
+    }
+    mesh(cableGeometry([[xc - xw / 2 + 0.06, yHead + 0.02, zc + depth / 2 + 0.005], [xc + xw / 2 - 0.06, yHead + 0.02, zc + depth / 2 + 0.005]], 0.004, { sag: 0 }), m.alloy, g); // the glow plugs' bar
+    const ax = (gx0 + gx1) / 2 - 0.01;
+    const at = under(zc + 0.05) - 0.02;
+    box(0.26, 0.13, 0.32, 0.02, cm.cover, ax, at - 0.065, zc + 0.04); // the air box
+    box(0.262, 0.012, 0.322, 0.004, m.plastic, ax, at - 0.04, zc + 0.04); // its lid's seam
+    for (const s of [-1, 1]) box(0.02, 0.03, 0.012, 0.003, m.steel, ax + s * 0.1, at - 0.04, zc + 0.205); // its clips
+    hose([[ax, at - 0.06, zc + 0.2], [ax - 0.02, at - 0.07, (zc + rz) / 2], [ax - 0.06, rTop - 0.02, rz - 0.08]], 0.035, { ribbed: true }); // the duct forward, for cool air
+    hose([[ax - 0.13, at - 0.07, zc - 0.05], [xc + 0.05, yHead + 0.01, zc - depth / 2 - 0.05], [xc - 0.05, yHead - 0.02, zc - depth / 2 - 0.01]], 0.03); // to the inlet manifold
+    box(xw - 0.08, 0.04, 0.03, 0.006, m.alloy, xc, yHead - 0.02, zc - depth / 2 - 0.012); // the inlet manifold's rail
+  }
+
+  mergeStatic(g);
+  return g;
 }

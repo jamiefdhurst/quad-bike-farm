@@ -1,4 +1,4 @@
-// The Tor's and the Crag's bonnet (#920). Pure logic, no Three.js: the game poses the model from `lift` (poseBonnet in engineBay.js) and
+// The Tor's and the Crag's bonnet (#920), and the cars' (#921). Pure logic, no Three.js: the game poses the model from `lift` (poseBonnet in engineBay.js) and
 // tests/bonnet.test.js checks it. E at the front lifts it onto its stay or drops it; with it shut, nothing is done to the engine (the
 // dipstick, the coolant, the battery, the toolbox), and with it up you have to be stood at the front to reach in. Left up, it blocks the
 // view forward from the seat, and a girl who sees you get in shouts it.
@@ -33,9 +33,9 @@ export const BONNET_WORDS = {
   side: 'Go round to the front, to the engine',
 };
 
-/** Whether a vehicle has a bonnet you lift (the Tor and the Crag). */
+/** Whether a vehicle has a bonnet you lift: the Tor, the Crag and the cars (the Finch, the Griffin and the Vauclair). */
 export function hasBonnet(spec) {
-  return !!spec?.landRover;
+  return !!(spec?.landRover || spec?.car);
 }
 
 export class Bonnet {
@@ -108,7 +108,7 @@ export const HELD_ACTS = { toolbox: 'toolbox', coolant: 'coolant', battery: 'bat
 const PUT_DOWN = { toolbox: 'Put the toolbox down', coolant: 'Put the bottle down', battery: 'Put the battery down', booster: 'Put the pack down' };
 
 /**
- * The prompt at a Tor's or Crag's bonnet, or null to leave it to the vehicle's usual one. `held` is what is in your hands ('toolbox',
+ * The prompt at a Tor's, Crag's or car's bonnet, or null to leave it to the vehicle's usual one. `held` is what is in your hands ('toolbox',
  * 'coolant', 'battery', 'booster', or null for nothing). At the front with nothing in your hands, E lifts it or drops it; with something
  * for the engine, E lifts it if it is shut, and otherwise the thing's own prompt stands. Anywhere else with something for the engine and
  * it shut or out of reach, the prompt says why.

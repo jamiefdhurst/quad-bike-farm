@@ -20,7 +20,7 @@ import { barnFrame, barnLocal } from '../world/barn.js';
 import { BOTTLE_NAMES } from './bottle.js';
 import { BONNET_PARAMS, BONNET_PARAM_RANGES, HELD_ACTS, atFront, bonnetPress, bonnetPrompt, engineAccess, whoShouts } from '../vehicle/bonnet.js';
 import { registerTuning } from '../core/tuning.js';
-import { BAY } from '../vehicle/engineBay.js';
+import { BAY, bayKind } from '../vehicle/engineBay.js';
 
 /** Jess's rocks of a quad, as shares of rockImpulse: a start, two full swings, and a check that leaves it still. */
 const ROCKS = [0.5, -1, 1, -0.5];
@@ -58,7 +58,7 @@ export class ToolsHost {
    * (wherever it stands: it starts on the bottle shelf) pours some in; away from it, on an overfilled sump, it lets some out at the drain plug.
    */
   dipstick(unit, input, dt) {
-    const shut = this.dip?.kind === 'oil' && this.dip.unit === unit ? null : this.engineBlocked(unit, 'dipstick'); // a Tor's or Crag's is under the bonnet (#920); one already out stays out
+    const shut = this.dip?.kind === 'oil' && this.dip.unit === unit ? null : this.engineBlocked(unit, 'dipstick'); // a Tor's, Crag's or car's is under the bonnet (#920, #921); one already out stays out
     if (shut) {
       if (input.wasPressed('KeyY')) this.g.hud.toast(shut);
       return;
@@ -413,7 +413,7 @@ export class ToolsHost {
   }
 
   /**
-   * Stood by a Tor's or Crag's bonnet (#920): { bonnet, front, held }, the bonnet (null on anything else, or riding), whether you are at
+   * Stood by a Tor's, Crag's or car's bonnet (#920, #921): { bonnet, front, held }, the bonnet (null on anything else, or riding), whether you are at
    * the front of it, and what is in your hands that is for the engine ('toolbox', 'coolant', 'battery', 'booster'), 'other' or null.
    */
   atBonnet(unit) {
@@ -423,7 +423,7 @@ export class ToolsHost {
     const pack = this.g.power.heldBattery();
     const held = this.g.toolbox.held ? 'toolbox' : this.g.coolantBottle.held ? 'coolant' : pack ? (pack.unitId === BOOSTER_ID ? 'booster' : 'battery')
       : this.g.can.held || this.g.antiGelBottle.held || this.g.hose.held || this.g.leads.held ? 'other' : null;
-    return { bonnet: quad.bonnet, front: atFront(local, BAY[unit.spec.crag ? 'crag' : 'tor'].face, quad.bonnet.p), held };
+    return { bonnet: quad.bonnet, front: atFront(local, BAY[bayKind(unit.spec)].face, quad.bonnet.p), held };
   }
 
   /** Why an act on the engine can't be done now at this vehicle ('Open the bonnet first'), or null when it can (bonnet.js ENGINE_ACTS). */
@@ -432,7 +432,7 @@ export class ToolsHost {
     return engineAccess(at.bonnet, at.front, act);
   }
 
-  /** The prompt at a Tor's or Crag's bonnet, with the dipstick's key (or the starting handle's prompt) when you are at the front with your hands free. */
+  /** The prompt at a Tor's, Crag's or car's bonnet, with the dipstick's key (or the starting handle's prompt) when you are at the front with your hands free. */
   bonnetPrompt(unit) {
     const at = this.atBonnet(unit);
     const p = bonnetPrompt(at);

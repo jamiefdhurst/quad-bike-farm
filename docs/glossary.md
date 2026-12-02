@@ -100,7 +100,7 @@ A row is for a name with a choice in it. A thing with one obvious name does not 
 | your car | The Vauclair 39D, the silver-grey diesel you arrive in each morning, parked by the Dutch barn (the girls say "the Vauclair") | your saloon |
 | tow rope | The rope on the Farm 300's and Bruin's racks | towrope, tow-rope |
 | tank dip | Taking the filler cap off to look in and putting a stick down the filler, with `U` beside a vehicle, to see what is really in the tank by how far up the stick is wet, whatever its fuel gauge says | dip the fuel, fuel dipstick, tank stick |
-| bonnet | The hinged panel over the Tor's or the Crag's engine, lifted with `E` at the front onto its thin stay and dropped shut the same way: the dipstick, the coolant, the battery and the toolbox only get at the engine with it up | engine lid |
+| bonnet | The hinged panel over the engine of the Tor, the Crag or a car (the Finch, the Griffin, the Vauclair), lifted with `E` at the front onto its thin stay and dropped shut the same way: the dipstick, the coolant, the battery and the toolbox only get at the engine with it up | engine lid |
 | dipstick | The engine oil's stick on a four-stroke, worked with `Y`: pulled, wiped on the rag, pushed home and pulled again to read the oil against its two marks | oil stick |
 | rolling road | The tuner's trailer with two steel rollers that comes to the farm about once a week: ride a quad onto it and have a run to see how much power it makes | dyno, dynamometer, dyno trailer, power rig |
 | run | One go on the rolling road: the engine held and swept up through its revs while the power is measured, for £15 from the money tin | dyno run, power run |

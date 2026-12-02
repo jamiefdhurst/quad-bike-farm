@@ -55,7 +55,7 @@ export function captureVehicle(unit, extra = {}) {
     engineOut: !!unit.engineOut,
     mud: unit.mud?.state ? { body: unit.mud.state.body, wheels: unit.mud.state.wheels } : null,
     body: unit.bodyAge?.capture() ?? null, // how worn its body has got with use (vehicle/bodyAge.js, #123)
-    bonnet: captureBonnet(q.bonnet), // the Tor's or Crag's bonnet left up or shut (vehicle/bonnet.js, #920); null on anything without one
+    bonnet: captureBonnet(q.bonnet), // the Tor's, Crag's or a car's bonnet left up or shut (vehicle/bonnet.js, #920, #921); null on anything without one
   };
   if (extra.settings) out.settings = { ...extra.settings };
   if (extra.barnFind) out.barnFind = extra.barnFind;
