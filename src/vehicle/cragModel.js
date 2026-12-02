@@ -8,6 +8,7 @@ import { buildWiper } from './detail/fittings.js';
 import { markWiper, addRainGlass, addWiperStalk } from './wiperModel.js';
 import { buildGlovebox } from './detail/switchgear.js';
 import { buildRadio } from './detail/radios.js';
+import { buildBonnet, buildEngineBay, bayMaterials } from './engineBay.js';
 import {
   MAT, add, rbox as roundedBox, archPanel, archFlare, post, tube, axleCyl, plate, label, fitText, badge, trimMaterials, buildWheel, addPedals,
   CAB_SEATS, CRAG_REAR_SEATS, SEAT_BACK, HANDBRAKE_OFF, TIPPING_SEATS, CRAG_LAYOUT, R,
@@ -67,7 +68,7 @@ export function buildCragModel({ bodyColor = 0x4f6f86, dashStyle = 'crag', reg =
   quad.name = 'quad';
   quad.userData.lensMaterial = lensMat;
   quad.userData.seatMaterial = trim.seat;
-  quad.userData.cleanMaterials = [trim.seat, trim.dash, trim.floor, MAT.belt, plastic, plastic2, console_, lining]; // the cab's inside never gets muddy (effects/mudCoat.js)
+  quad.userData.cleanMaterials = [trim.seat, trim.dash, trim.floor, MAT.belt, plastic, plastic2, console_, lining, ...bayMaterials()]; // the cab's inside and the engine bay never get muddy (effects/mudCoat.js)
   quad.userData.cabin = { min: [-0.9, 0.4, DEF_CAB.rear - 0.04], max: [0.9, DEF_CAB.top + 0.05, DEF_SCREEN.baseZ + 0.02] }; // the paint inside it stays clean too (cabinMud.js)
   quad.userData.steerGain = 7; // a big wheel, a lot of turns lock to lock
   quad.userData.liveMaterials = [sideMat]; // what the game lights directly (the sidelamps, a radio's display): the mud coat leaves them be
@@ -85,7 +86,7 @@ export function buildCragModel({ bodyColor = 0x4f6f86, dashStyle = 'crag', reg =
   // leaf springs), and the radius arms.
   for (const s of [-1, 1]) rbox(0.08, 0.15, 3.6, 0.01, MAT.chassis, s * 0.43, 0.5, -0.05, root);
   for (const z of [1.62, 0.6, -0.5, -1.55, -1.9]) rbox(0.86, 0.1, 0.08, 0.01, MAT.chassis, 0, 0.5, z, root);
-  rbox(0.5, 0.42, 0.75, 0.05, MAT.steel, 0, 0.75, 1.05, root); // the engine under the bonnet
+  buildEngineBay(root, 'crag'); // the engine under the bonnet, seen when it's up (#920)
   rbox(0.3, 0.3, 0.6, 0.04, MAT.steel, 0, 0.6, 0.3, root); // gearbox and transfer box under the seat
   tube([0, 0.48, 0.05], [0, 0.4, zR + 0.25], 0.03, MAT.steel, root); // the propshafts
   tube([0, 0.48, 0.55], [0, 0.4, zF - 0.25], 0.03, MAT.steel, root);
@@ -167,10 +168,11 @@ export function buildCragModel({ bodyColor = 0x4f6f86, dashStyle = 'crag', reg =
       rbox(0.01, 0.1, 0.16, 0.004, MAT.black, s * (wing.outer + 0.02), 0.94, 0.78, root); // the black louvre on the wing's side
       rbox(0.012, 0.03, 0.06, 0.004, amber, s * (wing.outer + 0.02), 1.0, 1.1, root); // and the repeater lamp
     }
-    // The bonnet: a loft with a raised ridge, hinged at the scuttle and held down at the front by two catches.
-    add(loftGeometry(DEF_BONNET, { exponent: DEF_BONNET_E }), paint, root, 'bonnet');
-    for (const s of [-1, 1]) rbox(0.05, 0.03, 0.04, 0.008, MAT.black, s * 0.3, 1.14, 1.62, root); // the catches
-    rbox(0.1, 0.012, 0.1, 0.004, MAT.black, -0.2, 1.205, 1.0, root); // the little vent on the bonnet
+    // The bonnet: a loft with a raised ridge, hinged at the scuttle and held down at the front by two catches; it lifts on its hinges
+    // (engineBay.js, #920), the little vent going with it.
+    buildBonnet(root, 'crag', {
+      stations: DEF_BONNET, exponent: DEF_BONNET_E, paint, extras: (on) => rbox(0.1, 0.012, 0.1, 0.004, MAT.black, -0.2, 1.205, 1.0, on),
+    });
   }
 
   // The scuttle (the deck behind the bonnet with the two vent flaps), the bulkhead under it, and the windscreen: a black frame raked back, two

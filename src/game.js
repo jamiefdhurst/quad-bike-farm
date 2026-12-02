@@ -3261,7 +3261,7 @@ export class Game {
           const muddy = Math.round(Math.max(unit.mud.state.body, unit.mud.state.wheels) * 100);
           return { text: muddy > 0 ? `Hold E to wash the ${unit.label} (${muddy}% muddy)   ·   G put the hose back` : `The ${unit.label} is clean   ·   G put the hose back` };
         }
-        if (this.power.heldBattery()) return this.power.batteryPrompt(unit);
+        if (this.tools.bonnetPrompt(unit) || this.power.heldBattery()) return this.tools.bonnetPrompt(unit) ?? this.power.batteryPrompt(unit); // a bonnet first (#920)
         if (this.toolbox.held) {
           return this.workshop.prompt(unit);
         }
@@ -3328,7 +3328,7 @@ export class Game {
           this.towRope.unhook(this.camera);
           return;
         }
-        if (this.can.held || this.hose.held || this.coolantBottle.held || this.antiGelBottle.held) return; // E is for pouring or spraying while you're holding those
+        if (this.tools.pressAtBonnet(unit) || this.can.held || this.hose.held || this.coolantBottle.held || this.antiGelBottle.held) return; // E lifts a bonnet (#920), or is for pouring or spraying
         if (this.power.heldBattery()?.unitId === BOOSTER_ID) return; // E is for holding to boost with the pack
         if (this.power.heldBattery()) return this.power.fitHeldBattery(unit);
         if (this.toolbox.held) {
@@ -3353,9 +3353,9 @@ export class Game {
         else this.mount(unit);
       },
       hold: (dt) => {
-        if (this.coolantBottle.held) return this.tools.coolantTopUp(unit, dt);
+        if (this.coolantBottle.held) return !this.tools.engineBlocked(unit, 'coolant') && this.tools.coolantTopUp(unit, dt);
         if (this.antiGelBottle.held) return this.tools.antiGelDose(unit, dt);
-        if (this.power.heldBattery()?.unitId === BOOSTER_ID) return this.power.boostWithPack(unit, dt);
+        if (this.power.heldBattery()?.unitId === BOOSTER_ID) return !this.tools.engineBlocked(unit, 'battery') && this.power.boostWithPack(unit, dt);
         if (this.hose.held) {
           // Close enough and the jet reaches it: the mud comes off.
           const near = quad.position.distanceTo(this.player.position) < this.hose.params.washRange + 1.2;

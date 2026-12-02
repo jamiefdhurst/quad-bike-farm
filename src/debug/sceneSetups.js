@@ -289,6 +289,16 @@ export function bulbcheck(g, say) {
   return [`you are by the ${u.label} with its key off: get on and turn the key to watch its lamps light for a second and go out one at a time; vehicle.${u.id}.quirks.blownBulb sets a blown one`];
 }
 
+/** The Crag (or, on a farm without one, the Tor) in the yard with its bonnet up on its stay, and you beside it (#920). */
+export function bonnet(g, say) {
+  const u = ['crag', 'tor'].map((model) => g.units.find((x) => x.model === model)).find((x) => x && !x.quad.rider && !x.quad.driver);
+  if (!u) return ['this farm has no free Tor or Crag'];
+  say(`tp ${u.id} to yard`);
+  say(`bonnet open ${u.id}`);
+  say(`tp me ${u.id}`);
+  return [`the ${u.label}'s bonnet is up: walk round to the front to look in, E there drops it and lifts it again, then get in to see past it`];
+}
+
 /** On the Bruin (or the loan quad), running in the yard, hot and on reserve, so its lit warnings show from the seat (#254). */
 export function hotdash(g, say) {
   const u = ['bruin', 'ursa'].map((model) => g.units.find((x) => x.model === model)).find((x) => x && !x.engineOut && !x.quad.rider && !x.quad.driver);
@@ -447,4 +457,4 @@ export function manualAmy(g, say) {
   return [busy ? 'Amy is busy, so she is not by the bench: call her back with the bell and run the scene again' : 'the Farm 300 is in the bay, Amy by the bench and the steps on the card off: start the plug change and she has the manual open at it; turn the steps back on from the foot of the bench menu'];
 }
 
-export const SETUPS = { benchMenu, handPlug, manualAmy, transporter, whichone, lowrangeauto, seatMove, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };
+export const SETUPS = { bonnet, benchMenu, handPlug, manualAmy, transporter, whichone, lowrangeauto, seatMove, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };

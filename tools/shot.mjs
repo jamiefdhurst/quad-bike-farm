@@ -5,7 +5,7 @@
 //   node tools/shot.mjs --at yard                 a console place (`tp me <place>`, src/console/gameHost.js), or "x z" in metres
 //   node tools/shot.mjs --name sparesRack --fov 18 --out spares
 //
-//   --name <group.name>   the first group in the scene with this name; the shots frame its bounding box
+//   --name <group.name>   the first group in the scene with this name that is drawn; the shots frame its bounding box
 //   --at <place|x z>      shoot what stands within --radius (default 8) of the place or point
 //   --radius <m>          how far round --at to look (default 8)
 //   --fov <deg>           the camera's field of view (default 50); a small one crops in on lettering
@@ -81,7 +81,7 @@ function findTarget({ name, radius }) {
   let root = null;
   if (name) {
     const walk = (o) => {
-      if (root || !real(o)) return;
+      if (root || !real(o) || !o.visible) return; // a hidden one (a parked Tor's engine bay under its shut bonnet) is passed over for the one you can see
       if (o.name === name) root = o;
       else o.children?.forEach(walk);
     };

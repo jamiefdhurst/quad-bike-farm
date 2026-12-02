@@ -18,12 +18,16 @@ import { featuresOf } from '../vehicle/quirks.js';
 import { placeOnShelf } from '../world/bottleShelf.js';
 import { barnFrame, barnLocal } from '../world/barn.js';
 import { BOTTLE_NAMES } from './bottle.js';
+import { BONNET_PARAMS, BONNET_PARAM_RANGES, HELD_ACTS, atFront, bonnetPress, bonnetPrompt, engineAccess, whoShouts } from '../vehicle/bonnet.js';
+import { registerTuning } from '../core/tuning.js';
+import { BAY } from '../vehicle/engineBay.js';
 
 /** Jess's rocks of a quad, as shares of rockImpulse: a start, two full swings, and a check that leaves it still. */
 const ROCKS = [0.5, -1, 1, -0.5];
 
 export class ToolsHost {
   constructor(game) {
+    registerTuning('Bonnet', BONNET_PARAMS, BONNET_PARAM_RANGES); // the Tor's and the Crag's, shared (vehicle/bonnet.js)
     this.g = game;
   }
 
@@ -54,6 +58,11 @@ export class ToolsHost {
    * (wherever it stands: it starts on the bottle shelf) pours some in; away from it, on an overfilled sump, it lets some out at the drain plug.
    */
   dipstick(unit, input, dt) {
+    const shut = this.dip?.kind === 'oil' && this.dip.unit === unit ? null : this.engineBlocked(unit, 'dipstick'); // a Tor's or Crag's is under the bonnet (#920); one already out stays out
+    if (shut) {
+      if (input.wasPressed('KeyY')) this.g.hud.toast(shut);
+      return;
+    }
     const sump = unit.quad.sump;
     if (!sump) {
       if (input.wasPressed('KeyY') && !unit.quad.engine.params.tickler) this.g.hud.toast('A two-stroke has no dipstick: its oil goes in with the petrol'); // (Y is the old bike's tickler)
@@ -136,6 +145,8 @@ export class ToolsHost {
 
   /** The words on Y and U in the prompt at this vehicle: what the next press does (dipCheck.js). */
   stickKey(unit) {
+    const shut = this.dip?.kind === 'oil' && this.dip.unit === unit ? null : this.engineBlocked(unit, 'dipstick');
+    if (shut) return shut; // 'Open the bonnet first' (#920)
     return OIL_KEY[this.dip?.kind === 'oil' && this.dip.unit === unit ? this.dip.check.step : 'none'];
   }
 
@@ -165,6 +176,8 @@ export class ToolsHost {
    * the vehicle, getting on anything or a close-up screen puts it back: only on foot looking at a vehicle does dipKeys run and say which.
    */
   updateDip(dt) {
+    this.watchBonnet(); // (here, as it runs every frame and game.js only gets smaller)
+    if (this.dip?.kind === 'oil' && this.dip.unit.quad.bonnet && !this.dip.unit.quad.bonnet.open) return this.putDipBack(); // the bonnet dropped on it
     const focused = this.seen ?? null;
     this.seen = null;
     if (!focused) this.yAt = null;
@@ -397,5 +410,61 @@ export class ToolsHost {
 
   putFeedBucketDown() {
     this.putInFront(this.g.feedBucket);
+  }
+
+  /**
+   * Stood by a Tor's or Crag's bonnet (#920): { bonnet, front, held }, the bonnet (null on anything else, or riding), whether you are at
+   * the front of it, and what is in your hands that is for the engine ('toolbox', 'coolant', 'battery', 'booster'), 'other' or null.
+   */
+  atBonnet(unit) {
+    const quad = unit.quad;
+    if (!quad.bonnet || this.g.player.isRiding || quad.isTipped || quad.driver || quad.rider) return { bonnet: null, front: false, held: null }; // (righting it, or someone at the wheel, comes first)
+    const local = quad.model.worldToLocal(this.g.player.position.clone());
+    const pack = this.g.power.heldBattery();
+    const held = this.g.toolbox.held ? 'toolbox' : this.g.coolantBottle.held ? 'coolant' : pack ? (pack.unitId === BOOSTER_ID ? 'booster' : 'battery')
+      : this.g.can.held || this.g.antiGelBottle.held || this.g.hose.held || this.g.leads.held ? 'other' : null;
+    return { bonnet: quad.bonnet, front: atFront(local, BAY[unit.spec.crag ? 'crag' : 'tor'].face, quad.bonnet.p), held };
+  }
+
+  /** Why an act on the engine can't be done now at this vehicle ('Open the bonnet first'), or null when it can (bonnet.js ENGINE_ACTS). */
+  engineBlocked(unit, act) {
+    const at = this.atBonnet(unit);
+    return engineAccess(at.bonnet, at.front, act);
+  }
+
+  /** The prompt at a Tor's or Crag's bonnet, with the dipstick's key (or the starting handle's prompt) when you are at the front with your hands free. */
+  bonnetPrompt(unit) {
+    const at = this.atBonnet(unit);
+    const p = bonnetPrompt(at);
+    if (!p?.action || at.held) return p;
+    if (unit.quad.crank && unit.quad.atCrank) return { text: `${this.g.crankPrompt(unit.quad)}   ·   E ${p.action.toLowerCase()}` }; // the Tor's starting handle is at the front too
+    if (at.bonnet.up) p.keys.push(['Y', this.stickKey(unit)]);
+    return p;
+  }
+
+  /**
+   * A press of E at a vehicle, for its bonnet: at the front it lifts it onto its stay or drops it shut (the catches' latch, and the bonnet
+   * moving, are the feedback); round the side with something for the engine it does nothing, as the prompt says why. True when E was spent.
+   */
+  pressAtBonnet(unit) {
+    const at = this.atBonnet(unit);
+    if (bonnetPress(at) === 'toggle') {
+      unit.quad.bonnet.toggle();
+      this.g.audioHub.useCue('latch');
+      return true;
+    }
+    return !!engineAccess(at.bonnet, at.front, HELD_ACTS[at.held]);
+  }
+
+  /** Each frame: you just sat in at the wheel of one with its bonnet up, so the nearest girl who can see shouts it before you drive off (#920). */
+  watchBonnet() {
+    const unit = this.g.player.isRiding ? this.g.riddenUnit : null;
+    const sat = unit && unit !== this.satIn && unit.quad.bonnet?.open;
+    this.satIn = unit;
+    if (!sat) return;
+    const at = unit.quad.position;
+    const girls = this.g.companions.map((c) => ({ id: c.character.id, x: c.root.position.x, z: c.root.position.z, canRemark: c.availability().canRemark }));
+    const id = whoShouts(girls, at, BONNET_PARAMS);
+    this.g.companions.find((c) => c.character.id === id)?.voice.say('shoutBonnet', { urgent: true });
   }
 }

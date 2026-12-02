@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-// A worn paint and a worn painted steel for a vehicle's big panels (#926, moved here for the transporter, #1345): small tiling canvases drawn once and shared,
+// A worn paint, a worn painted steel and an oily engine's paint (#920) for a vehicle's big panels (#926, moved here for the transporter, #1345): small tiling canvases drawn once and shared,
 // multiplied by each material's own colour, so a panel is never one flat colour (tests/bareBlocks.test.js). The paint has rain runs, grit and a film of dirt
 // low down; the steel has scratches, rust flecks and clay. Both need UVs on the geometry they go on.
 
@@ -17,8 +17,8 @@ export function paintSurface(kind) {
   const c = document.createElement('canvas');
   c.width = c.height = 128;
   const g = c.getContext('2d');
-  const random = rnd(kind === 'paint' ? 11 : 23);
-  g.fillStyle = kind === 'paint' ? '#f4f4f2' : '#d8d8d6';
+  const random = rnd({ paint: 11, steel: 23, engine: 37 }[kind] ?? 23);
+  g.fillStyle = { paint: '#f4f4f2', steel: '#d8d8d6', engine: '#e2e2de' }[kind] ?? '#d8d8d6';
   g.fillRect(0, 0, 128, 128);
   if (kind === 'paint') {
     for (let i = 0; i < 26; i++) { // rain runs, down the panel
@@ -34,6 +34,22 @@ export function paintSurface(kind) {
     dirt.addColorStop(1, 'rgba(90,75,55,0.22)');
     g.fillStyle = dirt;
     g.fillRect(0, 0, 128, 128);
+  } else if (kind === 'engine') {
+    // An engine's paint (#920): oil weeping from the joints and running down, a film of grime, and the odd rust fleck where it's chipped.
+    for (let i = 0; i < 18; i++) { // oil runs, dark and down from a seam
+      g.fillStyle = `rgba(20,16,10,${0.18 + random() * 0.25})`;
+      g.fillRect(random() * 128, random() * 40, 1 + random() * 3, 20 + random() * 70);
+    }
+    for (let i = 0; i < 12; i++) { // stains where it pooled
+      g.fillStyle = `rgba(30,24,14,${0.1 + random() * 0.15})`;
+      g.beginPath();
+      g.ellipse(random() * 128, 70 + random() * 58, 4 + random() * 10, 3 + random() * 6, 0, 0, Math.PI * 2);
+      g.fill();
+    }
+    for (let i = 0; i < 30; i++) { // rust flecks and chips
+      g.fillStyle = `rgba(${random() < 0.6 ? '130,65,28' : '90,78,60'},${0.15 + random() * 0.25})`;
+      g.fillRect(random() * 128, random() * 128, 1 + random() * 2, 1 + random() * 2);
+    }
   } else {
     for (let i = 0; i < 70; i++) { // scratches
       g.strokeStyle = `rgba(${random() < 0.5 ? '255,255,255' : '40,40,40'},${0.1 + random() * 0.2})`;

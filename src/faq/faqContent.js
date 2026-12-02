@@ -773,11 +773,20 @@ export const FAQ_SECTIONS = [
       {
         q: 'How do I check the engine oil?',
         a: `On a four-stroke (the Farm 300, Bruin, RB300 and loan quad, the tractor, the Yak and both Moorlands), stand at it and press <kbd>Y</kbd> to pull the
-          dipstick. The first pull is smeared all over from the splash, so press <kbd>Y</kbd> to wipe it on the rag, again to push it home and pull it
+          dipstick (on a Moorland, lift the bonnet first and stand at the front). The first pull is smeared all over from the splash, so press <kbd>Y</kbd> to wipe it on the rag, again to push it home and pull it
           out again, and look at the oil on it against the two marks: between them is right, under the bottom one wants some. Its colour says how old the
           oil is, honey when fresh and black when it is overdue a service. <kbd>Y</kbd> once more puts it back. To top up, carry the oil bottle over from the bottle shelf in the barn and hold <kbd>Y</kbd>, or park near wherever it stands. One of them burns oil each game
           and puffs smoke on the overrun. Run one low and the tappets tick, then it knocks, and dry it seizes.`,
         tip: 'Tappets ticking? Check the oil with Y. One four-stroke burns oil every game.',
+      },
+      {
+        q: 'How do I get at the engine on the Tor or the Crag?',
+        a: `Lift the bonnet first. Walk round to the front and press <kbd>E</kbd>: it comes up on its hinges at the windscreen and rests on a thin stay,
+          the Tor's with the spare wheel still strapped on it. With it up and you stood at the front you can pull the dipstick (<kbd>Y</kbd>), top up the
+          coolant, put the battery back in or boost it from the pack, and open the toolbox on it. With it shut the prompt says "Open the bonnet first",
+          and with it up but you round the side it tells you to go round to the front. <kbd>E</kbd> at the front again drops it. Left up, you can hardly
+          see the road from the seat, and a girl who sees you get in shouts before you drive off. The farm remembers it left up.`,
+        tip: 'On the Tor or the Crag the engine is under the bonnet: E at the front lifts it.',
       },
       {
         q: 'How do I tell what is really in the tank?',

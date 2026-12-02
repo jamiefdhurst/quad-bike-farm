@@ -8,6 +8,7 @@ import { buildWiper } from './detail/fittings.js';
 import { markWiper, addRainGlass } from './wiperModel.js';
 import { buildToggle, buildPullKnob, buildLampLens } from './detail/switchgear.js';
 import { buildRadio } from './detail/radios.js';
+import { buildBonnet, buildEngineBay, bayMaterials } from './engineBay.js';
 import {
   MAT, add, rbox as roundedBox, archPanel, archFlare, post, tube, axleCyl, plate, label, fitText, badge, trimMaterials, seatRip, buildWheel, addWheelFace, tyre, cached, addPedals,
   CAB_SEATS, TOR_LAYOUT, SEAT_BACK, HANDBRAKE_OFF, CRANK_HOLE, R, WHEELBASE, PLATE,
@@ -22,6 +23,8 @@ import {
 // chokeKnob, handThrottleKnob, parkBrakeLever, riderAnchor, seatMid, seatLeft, the cameras, crankHole, towHitch, exhaustTip, belt_<seat>), plus:
 //
 //   doorLeft, doorRight     groups hinged on their front edges: poseTorDoors swings them (the dirt on them goes with them: `mudRest`)
+//   bonnet, bonnetStay      the bonnet on its hinges at the scuttle with the spare on it, and its stay: poseBonnet lifts it (engineBay.js)
+//   engineBay               what's under it, drawn only while it's up
 //   tailgate                a group hinged along the tub floor's rear edge: poseTorTailgate drops it, and stretches the two chains
 //   bedCargo0..5, bedProxy  where things stand in the tub and a box to look at to put something in (game.js addCabCargo)
 
@@ -56,7 +59,7 @@ export function buildTorModel({ bodyColor = 0x3b4a36, dashStyle = 'tor', reg = n
   quad.name = 'quad';
   quad.userData.lensMaterial = lensMat;
   quad.userData.seatMaterial = trim.seat;
-  quad.userData.cleanMaterials = [trim.seat, trim.dash, trim.floor, MAT.belt, dashMetal, dashMetal2, felt]; // the cab's inside never gets muddy (effects/mudCoat.js)
+  quad.userData.cleanMaterials = [trim.seat, trim.dash, trim.floor, MAT.belt, dashMetal, dashMetal2, felt, ...bayMaterials()]; // the cab's inside and the engine bay never get muddy (effects/mudCoat.js)
   quad.userData.cabin = { min: [-0.9, 0.4, TOR_CAB.rear - 0.04], max: [0.9, TOR_CAB.top + 0.05, TOR_SCREEN.baseZ + 0.02] }; // the paint inside it stays clean too (cabinMud.js)
   quad.userData.steerGain = 7; // a big wheel, a lot of turns lock to lock
   quad.userData.liveMaterials = [sideMat]; // what the game lights directly (the sidelamps, a radio's display): the mud coat leaves them be
@@ -74,7 +77,7 @@ export function buildTorModel({ bodyColor = 0x3b4a36, dashStyle = 'tor', reg = n
   // Chassis: two box-section rails and cross members, the engine and gearbox, live axles with their diffs, and the leaf springs.
   for (const s of [-1, 1]) rbox(0.08, 0.15, 3.4, 0.01, MAT.chassis, s * 0.43, 0.5, -0.025, root);
   for (const z of [1.62, 0.6, -0.5, -1.4]) rbox(0.86, 0.1, 0.08, 0.01, MAT.chassis, 0, 0.5, z, root);
-  rbox(0.5, 0.42, 0.75, 0.05, MAT.steel, 0, 0.75, 1.05, root); // the engine under the bonnet
+  buildEngineBay(root, 'tor'); // the engine under the bonnet, seen when it's up (#920)
   rbox(0.3, 0.3, 0.6, 0.04, MAT.steel, 0, 0.6, 0.3, root); // gearbox and transfer box under the seat
   tube([0, 0.48, 0.05], [0, 0.4, zR + 0.25], 0.03, MAT.steel, root); // the propshafts
   tube([0, 0.48, 0.55], [0, 0.4, zF - 0.25], 0.03, MAT.steel, root);
@@ -141,18 +144,21 @@ export function buildTorModel({ bodyColor = 0x3b4a36, dashStyle = 'tor', reg = n
       add(new THREE.CylinderGeometry(0.03, 0.03, 0.02, 14).rotateX(Math.PI / 2), amber, root).position.set(s * 0.74, 0.8, TOR_FRONT.wingFace + 0.02); // the indicator below it
     }
 
-    // The bonnet: a crowned loft, narrower than the gap between the wings, hinged at the scuttle and held down at the front by two catches.
-    add(loftGeometry(TOR_BONNET, { exponent: TOR_BONNET_E }), paint, root, 'bonnet');
-    for (const s of [-1, 1]) rbox(0.07, 0.025, 0.05, 0.008, MAT.galv, s * 0.24, 1.2, 1.5, root); // the catches
-    // The spare wheel, lying flat on the bonnet over its rear half, strapped down.
-    const spare = new THREE.Group();
-    spare.position.set(0, TOR_SPARE.y, TOR_SPARE.z);
-    spare.rotation.z = Math.PI / 2;
-    add(cached('tyre', tyre), MAT.rubber, spare);
-    addWheelFace(spare, 1);
-    root.add(spare);
-    for (const dz of [-0.2, 0.2]) rbox(0.05, 0.02, 0.05, 0.005, MAT.chassis, 0, TOR_SPARE.y + 0.118, TOR_SPARE.z + dz, root); // the straps' buckles
-    rbox(0.05, 0.02, 0.8, 0.005, MAT.chassis, 0, TOR_SPARE.y + 0.112, TOR_SPARE.z, root); // the strap, its underside 3 mm into the tread so it never shares a face with it
+    // The bonnet: a crowned loft, narrower than the gap between the wings, hinged at the scuttle and held down at the front by two
+    // catches; it lifts on its hinges with the spare wheel still strapped to it (engineBay.js, #920).
+    buildBonnet(root, 'tor', {
+      stations: TOR_BONNET, exponent: TOR_BONNET_E, paint, extras: (on) => {
+        // The spare wheel, lying flat on the bonnet over its rear half, strapped down.
+        const spare = new THREE.Group();
+        spare.position.set(0, TOR_SPARE.y, TOR_SPARE.z);
+        spare.rotation.z = Math.PI / 2;
+        add(cached('tyre', tyre), MAT.rubber, spare);
+        addWheelFace(spare, 1);
+        on.add(spare);
+        for (const dz of [-0.2, 0.2]) rbox(0.05, 0.02, 0.05, 0.005, MAT.chassis, 0, TOR_SPARE.y + 0.118, TOR_SPARE.z + dz, on); // the straps' buckles
+        rbox(0.05, 0.02, 0.8, 0.005, MAT.chassis, 0, TOR_SPARE.y + 0.112, TOR_SPARE.z, on); // the strap, its underside 3 mm into the tread so it never shares a face with it
+      },
+    });
   }
 
   // The scuttle (the deck behind the bonnet with the two vent flaps on it), the bulkhead under it, and the windscreen: a galvanised frame
