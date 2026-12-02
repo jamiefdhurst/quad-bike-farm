@@ -314,6 +314,29 @@ describe('the tool board in a stand-in game', async () => {
     expect(board.models.pliers.visible).toBe(false);
   });
 
+  it('plugs a puncture in the field with only the pump in the box, but wants the levers for a tube', () => {
+    const kit = new ToolKit();
+    kit.takeOut('footPump');
+    kit.putInBox(); // the pump fetched; the levers still on the board
+    const toasts = [];
+    let plugged = 0;
+    let strip = true;
+    const unit = { quad: { faults: { started: { puncture: true }, caps: { puncture: 1 }, fix: () => true } } };
+    const panel = Object.assign(Object.create(Workshop.prototype), {
+      game: { toolBoard: Object.assign(Object.create(ToolBoard.prototype), { kit }), hud: { toast: (t) => toasts.push(t) }, spares: { has: () => strip }, companions: [] },
+      unit,
+      repairShown: () => true,
+      plugTyre: () => plugged++,
+    });
+    panel.repair('puncture');
+    expect(plugged).toBe(1);
+    expect(toasts).toEqual([]);
+    strip = false; // no tyre plug left: a tube, which wants the levers
+    panel.repair('puncture');
+    expect(plugged).toBe(1);
+    expect(toasts).toEqual(["This wants the tyre levers, and it isn't in the toolbox: on the board over the bench"]);
+  });
+
   it('wants only the pump to plug a tyre, but the levers too for a tube', () => {
     expect(new ToolKit().whyNot(PANEL_TOOLS['act:plug'], false)).toBe("This wants the foot pump, and it isn't in the toolbox: on the board over the bench");
     expect(PANEL_TOOLS['act:puncture']).toEqual(['tyre levers', 'pump']);
