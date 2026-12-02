@@ -4,6 +4,7 @@ import { cableGeometry, hoseGeometry } from './detail/cables.js';
 import { boltsMesh, boltRow } from './detail/fixings.js';
 import { buildBonnetCatch } from './detail/fittings.js';
 import { rounded, merge, mesh, keepGroup } from './detail/parts.js';
+import { paintSurface } from './detail/paintSurface.js';
 
 // The Tor's and the Crag's bonnet on its hinges at the scuttle, its stay, and the engine bay under it (#920). The bonnet is a group
 // turning about the hinges' line (poseBonnet lifts it from bonnet.js's `lift`); the bay is a group of its own, drawn only while the
@@ -13,20 +14,21 @@ import { rounded, merge, mesh, keepGroup } from './detail/parts.js';
 // with its leads to the plugs and the coil on the wing, the carburettor on the right fed from the air cleaner's drum, the radiator at
 // the front with its cap. The Crag's is a 200 diesel's: a black rocker cover, the four injectors along the left with their pipes to the
 // pump, the intercooler on the left, the long air cleaner on the right and the expansion tank by the radiator. Both have the dipstick's
-// loop, the oil filler cap, the battery in its tray on the left behind the headlamp, hoses, a loom along each inner wing, and some rust
-// and oil about them.
+// loop, the oil filler cap, the battery in its tray on the left behind the headlamp, hoses and a loom along each inner wing. The rust and
+// the oil are in the textures (detail/paintSurface.js 'engine' and 'steel'), not in a brown material.
 
-// Metalness under 0.3 throughout, so the wear layer grimes the bay rather than rusting it through (effects/wearLayer.js wearKind): a little rust
-// is in the rust patches, not everywhere.
+// Metalness under 0.3 on the big parts, so the wear layer grimes the bay rather than rusting it through (effects/wearLayer.js wearKind): the
+// little rust there is comes in the textures.
 const std = (color, roughness, metalness = 0, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
 let bay = null;
 function bayMats() {
   bay ??= {
-    block: std(0x2c332c, 0.75, 0.2), // engine paint gone dull with heat and oil
-    tdiBlock: std(0x23272a, 0.7, 0.2),
-    rocker: std(0x8a9089, 0.45, 0.25), // the Series' rocker cover: silver-grey paint
-    rockerTdi: std(0x141516, 0.5, 0.2), // the 200's: black
-    alloy: std(0xa9aca8, 0.38, 0.28),
+    block: std(0x2c332c, 0.75, 0.2, { map: paintSurface('engine') }), // engine paint gone dull with heat, oil running down it (the texture)
+    tdiBlock: std(0x23272a, 0.7, 0.2, { map: paintSurface('engine') }),
+    rocker: std(0x8a9089, 0.45, 0.25, { map: paintSurface('engine') }), // the Series' rocker cover: silver-grey paint, weeping oil at its gasket
+    rockerTdi: std(0x141516, 0.5, 0.2, { map: paintSurface('engine') }), // the 200's: black
+    alloy: std(0xa9aca8, 0.38, 0.28, { map: paintSurface('steel') }),
+    tank: std(0x3a3c3a, 0.6, 0.3, { map: paintSurface('steel') }), // the radiator's tanks and the battery tray: painted steel, scratched and flecked with rust
     steel: std(0x585b5c, 0.5, 0.4),
     rubber: std(0x121212, 0.9),
     plastic: std(0x1b1c1d, 0.7),
@@ -35,13 +37,26 @@ function bayMats() {
     fin: std(0x3a3d3b, 0.7, 0.25),
     battery: std(0x161718, 0.6),
     red: std(0x8c1a14, 0.5),
-    rust: std(0x5a3a24, 0.85, 0.2), // where the paint has gone on the trays and the top tank
-    oil: std(0x0d0b08, 0.18, 0.1), // wet oil, shining
     lead: std(0x1d1a17, 0.6), // the HT leads
     bakelite: std(0x2a1710, 0.4), // the distributor's cap
     yellow: std(0xc89a1c, 0.45), // the 200's dipstick loop
   };
   return bay;
+}
+
+/** Box-projected UVs (the kit's rounded boxes have none), a quarter-metre to the texture's tile, so a textured part takes its rust and oil from the texture. */
+function boxUv(geo) {
+  const p = geo.attributes.position;
+  const n = geo.attributes.normal;
+  const uv = new Float32Array(p.count * 2);
+  for (let i = 0; i < p.count; i++) {
+    const [ax, ay, az] = [Math.abs(n.getX(i)), Math.abs(n.getY(i)), Math.abs(n.getZ(i))];
+    const [u, v] = ax >= ay && ax >= az ? [p.getZ(i), p.getY(i)] : ay >= az ? [p.getX(i), p.getZ(i)] : [p.getX(i), p.getY(i)];
+    uv[i * 2] = u * 4;
+    uv[i * 2 + 1] = v * 4;
+  }
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  return geo;
 }
 
 /** The bay's materials: a model lists them in its `cleanMaterials`, so the road's mud never reaches under the bonnet (effects/mudCoat.js). */
@@ -74,14 +89,14 @@ export function buildBonnet(root, kind, { stations, exponent, paint, extras = nu
   mesh(loftGeometry(stations, { exponent }), paint, inner, 'bonnetSkin');
   // The underside is the skin's own: bare painted metal, no lining. Its stiffening frame round the edge and the cross braces are a shade
   // darker (no sun on them), each a few millimetres into the skin.
-  const under = std(new THREE.Color(paint.color).multiplyScalar(0.78).getHex(), 0.6, 0.2, { side: THREE.DoubleSide });
+  const under = std(new THREE.Color(paint.color).multiplyScalar(0.78).getHex(), 0.6, 0.2, { side: THREE.DoubleSide, map: paintSurface('paint') });
   const z0 = stations[0].z + 0.06;
   const z1 = stations[stations.length - 1].z - 0.05;
   const y = Math.min(...stations.map((s) => s.y0)) + 0.004;
   const hw = Math.min(...stations.map((s) => s.w)) / 2 - 0.09;
-  const ribs = [];
-  for (const s of [-1, 1]) ribs.push(rounded(0.04, 0.025, z1 - z0, 0.006).translate(s * hw, y - 0.012, (z0 + z1) / 2)); // the side rails
-  for (const z of [z0, (z0 + z1) / 2, z1]) ribs.push(rounded(hw * 2 + 0.04, 0.025, 0.04, 0.006).translate(0, y - 0.012, z)); // the cross members
+  const ribs = []; // plain boxes: they are seen only with it up, and every passing Tor carries them
+  for (const s of [-1, 1]) ribs.push(new THREE.BoxGeometry(0.04, 0.025, z1 - z0).translate(s * hw, y - 0.012, (z0 + z1) / 2)); // the side rails
+  for (const z of [z0, (z0 + z1) / 2, z1]) ribs.push(new THREE.BoxGeometry(hw * 2 + 0.04, 0.025, 0.04).translate(0, y - 0.012, z)); // the cross members
   mesh(merge(ribs), under, inner, 'bonnetFrame');
   // Two catches on the front edge, the over-centre kind, their keepers on the grille panel below (fixed to the body, not the bonnet).
   const front = stations[stations.length - 1];
@@ -89,7 +104,7 @@ export function buildBonnet(root, kind, { stations, exponent, paint, extras = nu
     const c = buildBonnetCatch({ mats: { steel: m.steel } });
     c.position.set(s * 0.24, (front.y0 + front.y1) / 2 + 0.01, front.z + 0.002);
     inner.add(c);
-    mesh(rounded(0.05, 0.03, 0.03, 0.006), m.steel, root).position.set(s * 0.24, front.y0 - 0.012, front.z - 0.02); // the keeper, on the panel's top
+    mesh(new THREE.BoxGeometry(0.05, 0.03, 0.03), m.steel, root).position.set(s * 0.24, front.y0 - 0.012, front.z - 0.02); // the keeper, on the panel's top
   }
   mesh(merge(boltRow([-0.3, y - 0.024, z0], [0.3, y - 0.024, z0], 2).map(([bx, by, bz]) => new THREE.CylinderGeometry(0.008, 0.008, 0.01, 6).translate(bx, by, bz))), m.steel, inner); // the hinges' bolts through the frame
   extras?.(inner);
@@ -107,6 +122,7 @@ function addStay(root, kind) {
   const up = new THREE.Vector3(...top).applyAxisAngle(new THREE.Vector3(1, 0, 0), -b.open).add(new THREE.Vector3(0, b.hinge.y, b.hinge.z));
   const len = up.distanceTo(clip);
   const stay = keepGroup('bonnetStay');
+  stay.visible = false; // folded away under the bonnet until it lifts (poseBonnet), so a parked or passing one costs nothing for it
   stay.position.copy(clip);
   stay.userData.mudRest = clip.toArray(); // its dirt swings up with it
   stay.userData.len = len;
@@ -134,6 +150,7 @@ export function poseBonnet(model, lift) {
   if (bay) bay.visible = lift > 0.001;
   const stay = model.getObjectByName('bonnetStay');
   if (!stay) return;
+  stay.visible = lift > 0.001;
   // It lies along the wing until the bonnet is most of the way up, then is swung up and hooked into it.
   const t = THREE.MathUtils.smoothstep(lift, 0.6, 1);
   const top = new THREE.Vector3(...stay.userData.top).applyAxisAngle(new THREE.Vector3(1, 0, 0), -angle).add(g.position);
@@ -150,7 +167,7 @@ export function buildEngineBay(root, kind) {
   const g = keepGroup('engineBay');
   g.visible = false;
   root.add(g);
-  const box = (w, h, d, r, mat, x, y, z) => mesh(rounded(w, h, d, r), mat, g).position.set(x, y, z);
+  const box = (w, h, d, r, mat, x, y, z) => mesh(mat.map ? boxUv(rounded(w, h, d, r)) : rounded(w, h, d, r), mat, g).position.set(x, y, z);
   const cyl = (r, h, mat, x, y, z, rot = null, seg = 14) => {
     const geo = new THREE.CylinderGeometry(r, r, h, seg);
     if (rot === 'x') geo.rotateZ(Math.PI / 2);
@@ -198,10 +215,10 @@ export function buildEngineBay(root, kind) {
   const fins = [];
   for (let i = 0; i < 14; i++) fins.push(new THREE.BoxGeometry(0.006, rTop - rBot - 0.06, 0.072).translate(-rw / 2 + 0.03 + i * (rw - 0.06) / 13, (rTop + rBot) / 2, rz));
   mesh(merge(fins), m.fin, g);
-  box(rw + 0.02, 0.05, 0.08, 0.01, m.rust, 0, rTop + 0.02, rz); // the top tank, the paint gone off it
+  box(rw + 0.02, 0.05, 0.08, 0.01, m.tank, 0, rTop + 0.02, rz); // the top tank
   cyl(0.025, 0.02, m.alloy, 0.12, rTop + 0.055, rz, null, 16); // the radiator's cap
   cyl(0.03, 0.005, m.alloy, 0.12, rTop + 0.066, rz, null, 16);
-  box(rw + 0.02, 0.05, 0.08, 0.01, m.steel, 0, rBot - 0.02, rz); // the bottom tank
+  box(rw + 0.02, 0.05, 0.08, 0.01, m.tank, 0, rBot - 0.02, rz); // the bottom tank
   box(rw - 0.06, rTop - rBot - 0.04, 0.012, 0.004, m.plastic, 0, (rTop + rBot) / 2, rz - 0.05); // the cowl's back plate
   // The hoses: the top hose from the thermostat at the head's front to the top tank, the bottom one from the water pump, and the heater's back to the bulkhead.
   hose([[0, yHead + 0.02, z0 + len - 0.02], [0.04, yHead + 0.04, (z0 + len + rz) / 2], [-0.08, rTop + 0.01, rz - 0.05]], 0.022, { ribbed: tdi });
@@ -213,7 +230,7 @@ export function buildEngineBay(root, kind) {
   const bx = b.inner - 0.11;
   const bz = rz - 0.2;
   const by = b.wingTop - 0.34;
-  box(0.2, 0.03, 0.27, 0.006, m.rust, bx, by - 0.01, bz);
+  box(0.2, 0.03, 0.27, 0.006, m.tank, bx, by - 0.01, bz);
   box(0.18, 0.18, 0.24, 0.01, m.battery, bx, by + 0.095, bz);
   box(0.03, 0.012, 0.26, 0.004, m.steel, bx, by + 0.19, bz); // the clamp bar across its top
   cyl(0.011, 0.025, m.red, bx - 0.05, by + 0.2, bz + 0.08, null, 10); // the terminals: positive with its red cover
@@ -229,13 +246,6 @@ export function buildEngineBay(root, kind) {
     mesh(cableGeometry(pts, 0.008, { sag: 0.02 }), m.plastic, g);
     for (const p of pts.slice(1, 4)) box(0.012, 0.02, 0.02, 0.003, m.steel, x + s * 0.008, p[1], p[2]);
   }
-
-  // Oil about it: a wet streak down the block's side under the rocker cover's gasket and a stain on the sump, and rust in the inner wings' tops.
-  for (const [x, y, z, w, h] of [[0.152, yBlock + 0.04, zc - 0.1, 0.12, 0.16], [-0.152, yBlock + 0.06, zc + 0.08, 0.09, 0.12], [0.132, yBlock - 0.17, zc + 0.05, 0.2, 0.06]]) {
-    const stain = new THREE.CircleGeometry(0.5, 12).scale(1, h, w).rotateY(Math.sign(x) * Math.PI / 2).translate(x + Math.sign(x) * 0.001, y, z);
-    mesh(stain, m.oil, g);
-  }
-  for (const s of [-1, 1]) box(0.03, 0.006, 0.3, 0.003, m.rust, s * (b.inner - 0.012), b.wingTop - 0.024, b.bulkhead + 0.35);
 
   if (tdi) tdiParts();
   else petrolParts();
