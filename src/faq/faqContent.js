@@ -773,7 +773,7 @@ export const FAQ_SECTIONS = [
       {
         q: 'How do I check the engine oil?',
         a: `On a four-stroke (the Farm 300, Bruin, RB300 and loan quad, the tractor, the Yak, both Moorlands and the three cars), stand at it and press <kbd>Y</kbd> to pull the
-          dipstick (on a Moorland or a car, lift the bonnet first and stand at the front). The first pull is smeared all over from the splash, so press <kbd>Y</kbd> to wipe it on the rag, again to push it home and pull it
+          dipstick (on a Moorland or a car, lift the bonnet first and stand at the front; on the Yak, tip its bed up). The first pull is smeared all over from the splash, so press <kbd>Y</kbd> to wipe it on the rag, again to push it home and pull it
           out again, and look at the oil on it against the two marks: between them is right, under the bottom one wants some. Its colour says how old the
           oil is, honey when fresh and black when it is overdue a service. <kbd>Y</kbd> once more puts it back. To top up, carry the oil bottle over from the bottle shelf in the barn and hold <kbd>Y</kbd>, or park near wherever it stands. One of them burns oil each game
           and puffs smoke on the overrun. Run one low and the tappets tick, then it knocks, and dry it seizes.`,
@@ -791,6 +791,17 @@ export const FAQ_SECTIONS = [
           black plastic cover, and the Vauclair a tall diesel with its four injectors along the front and a big air box. On each the dipstick's handle is
           the bright yellow or orange one at the front of the engine.`,
         tip: 'On the Tor, the Crag and the cars the engine is under the bonnet: E at the front lifts it.',
+      },
+      {
+        q: 'Where is the Yak\'s engine?',
+        a: `Under its bed, as on the real one: the three-cylinder diesel lies across the frame behind the seat. Tip the bed up with <kbd>T</kbd>, stood
+          beside it or from the seat, and look down into the bay under it: the rocker cover with its oil filler, the injectors, the air cleaner across the
+          front, the CVT's black cover down the left, the yellow dipstick and the fuel filter with its water trap on the right rail. The dipstick
+          (<kbd>Y</kbd>), the toolbox and the air filter need the bed most of the way up; with it down the prompt says "Tip the bed up first".
+          The Yak's bonnet covers the cooling instead: <kbd>E</kbd> at the front lifts it, as on the Tor, over the radiator's cap, the coolant's
+          reserve tank, the brake fluid and a storage tray, and topping up the coolant needs it up. The battery is under the left end of the bench,
+          so it needs neither.`,
+        tip: 'The Yak\'s engine is under its bed: T tips it up to get at the dipstick and the toolbox. Its bonnet is for the coolant.',
       },
       {
         q: 'Where is a quad\'s battery, and its air filter?',
