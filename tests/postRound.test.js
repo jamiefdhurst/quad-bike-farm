@@ -194,6 +194,17 @@ describe('her call at the barn (#122)', () => {
     expect(van.engine.isRunning).toBe(true);
   });
 
+  it('loads her recorded lines while the post van is on the farm (found testing #1204)', () => {
+    let loads = 0;
+    const host = Object.create(TrafficHost.prototype);
+    Object.assign(host, {
+      g: { world: { groundHeightAt: () => 0 } }, places: { over: { x: 100, z: 100 } }, gridAlong: null,
+      postSounds: { ensure: () => loads++ }, van: { update: () => {} }, surfaceAt: () => ({ dirt: 0 }),
+    });
+    host.postSound(1 / 30, { drive: { x: 0, z: 0, yaw: 0, speed: 0 } });
+    expect(loads).toBe(1);
+  });
+
   it('can start stood at the barn, just arrived (the scene and the panel\'s button)', () => {
     const { events, acts } = runPost({ parked: true });
     expect(events[0].type).toBe('arrived');

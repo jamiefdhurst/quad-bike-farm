@@ -232,6 +232,8 @@ export class TrafficHost {
       this.gridAlong = null;
       return;
     }
+    // Her recorded lines, loaded while she is on the farm: never loaded, she had captions and no voice (found testing #1204).
+    this.postSounds.ensure();
     const d = visit.drive;
     const g = this.g;
     const s = this.surfaceAt(d.x, d.z);
