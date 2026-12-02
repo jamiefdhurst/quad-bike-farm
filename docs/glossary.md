@@ -75,6 +75,8 @@ A row is for a name with a choice in it. A thing with one obvious name does not 
 | pit cover | The inspection pit's roll-up chequer-plate cover, wound over or back at its drum | pit lid, pit shutter |
 | workbench | The bench along the barn's north wall where jobs are done and the bay is | work bench |
 | bench menu | The list of jobs that opens at the workbench: the full service at the top, then the jobs in four groups, engine, wheels and brakes, electrics and body | job menu |
+| workshop manual | The fat paperback lying open on the workbench: a chapter for each vehicle and a page for each bench job, with its tools, its steps in order, its figures (clearances, torques, pressures) and a drawing. Older vehicles' copies are oil-stained with a corner torn off | Haynes, repair manual, workshop book |
+| steps on the card | The switch at the foot of the bench menu that shows a job's steps on the bench card and names them on a job by hand; off, the workshop manual is the only place they are | on-screen guide, step list |
 | job by hand | A bench job done on the vehicle itself rather than in the bench menu: each step with the right tool on the right part (the Farm 300's plug first) | hands-on job, manual job |
 | the guide | The lines under the crosshair during a job by hand naming the step, where its part is and what it wants, with the part glowing | the helper, the walkthrough |
 | plug cap | The rubber cap on the end of the plug lead, pushed on over the spark plug's top | plug boot, HT cap, spark plug cap |
