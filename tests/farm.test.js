@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { SAVE_KEY, SAVE_VERSION, DEFAULT_FARM_PARAMS as P, readSave, writeSave, wipeSave, openFarm, continueInfo, fleetFromSave, validSave, describeFarm } from '../src/farm/farmSave.js';
 import { MotWear } from '../src/farm/mot.js';
 import { BodyAge, DEFAULT_BODY_AGE_PARAMS } from '../src/vehicle/bodyAge.js';
+import { Bonnet } from '../src/vehicle/bonnet.js';
 import { captureVehicle, restoreVehicle, overnight, savedFaults, captureGirls, restoreGirls, GAINED_A_RADIATOR } from '../src/farm/farmState.js';
 import { EngineModel } from '../src/engine/engineModel.js';
 import { Spotlamps } from '../src/vehicle/spotlamps.js';
@@ -164,6 +165,24 @@ describe('a vehicle from one day to the next', () => {
       restoreVehicle(b, data);
       expect([b.engine.coolant, b.engine.coolantLeak, b.engine.thermostat]).toEqual([0.6, 1.4, 0.5]);
     });
+  });
+
+  it('keeps a Tor\'s or Crag\'s bonnet left up, and an older save leaves it shut (#920)', () => {
+    const a = unit({ strokes: 4 }, { id: 'tor' });
+    a.quad.bonnet = new Bonnet();
+    a.quad.bonnet.set(true);
+    const data = JSON.parse(JSON.stringify(captureVehicle(a)));
+    expect(data.bonnet).toBe(true);
+    const b = unit({ strokes: 4 }, { id: 'tor' });
+    b.quad.bonnet = new Bonnet();
+    restoreVehicle(b, data);
+    expect(b.quad.bonnet.up).toBe(true); // up on its stay at once, not lifting as you arrive
+    const c = unit({ strokes: 4 }, { id: 'tor' });
+    c.quad.bonnet = new Bonnet();
+    delete data.bonnet;
+    restoreVehicle(c, data);
+    expect(c.quad.bonnet.open).toBe(false);
+    expect(captureVehicle(unit()).bonnet).toBeNull(); // a quad has none
   });
 
   it('keeps its condition', () => {

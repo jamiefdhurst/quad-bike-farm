@@ -68,6 +68,7 @@ function makeWorld() {
     toolboxOpen: (open) => (open ? 'the toolbox is open on its trays' : 'the toolbox is shut'),
     partHold: (part, kind) => ((state.part = [part, kind]), `holding the ${part}`),
     dip: (id, what) => ((state.dip = [id, what]), `dipped ${what}`),
+    bonnet: (id, open) => ((state.bonnet = [id, open]), `${id}: the bonnet is ${open ? 'up on its stay' : 'shut'}`),
     moverNow: () => (state.moverOut ? 'coming: the red Bruin' : 'due at 14.25: the red Bruin'),
     moverBring: () => ((state.moverOut = true), 'the mover is coming up the lane with the red Bruin'),
     moverCollect: () => ((state.collecting = true), 'the mover is coming up the lane for the Hornet'),
@@ -539,6 +540,16 @@ describe('checking the oil and the tank by eye (#224)', () => {
     expect(state.dip).toEqual([null, 'down']);
     expect(text(shell.run('dip farm300 sniff'))).toMatch(/oil\|look\|tank/);
     expect(text(shell.run('dip nothing oil'))).toMatch(/no vehicle/);
+  });
+
+  it('lifts a bonnet and drops it (#920)', () => {
+    const { shell, state } = makeWorld();
+    expect(text(shell.run('bonnet open farm300'))).toBe('farm300: the bonnet is up on its stay');
+    expect(state.bonnet).toEqual(['farm300', true]);
+    shell.run('bonnet close farm300');
+    expect(state.bonnet).toEqual(['farm300', false]);
+    expect(text(shell.run('bonnet lift farm300'))).toMatch(/open or close/);
+    expect(text(shell.run('bonnet open'))).toMatch(/which vehicle/);
   });
 });
 

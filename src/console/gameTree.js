@@ -153,6 +153,7 @@ export function buildGameTree(g, host) {
         out.snowBladeAngle = choice(Object.keys(BLADE_ANGLE_OF), () => angleName(q().snowBlade.angle), (v) => (q().snowBlade.angle = BLADE_ANGLE_OF[v]), 'which way the angle pin sets it (E at the blade on foot)');
         out.snowBladeSloppy = flag(() => q().snowBlade.sloppy, (v) => (q().snowBlade.sloppy = v && q().snowBlade.fitted), 'is its angle pin sloppy, so it rattles? (a botched fitting; "Put it right" tightens it)');
       }
+      if (q().bonnet) out.bonnet = flag(() => q().bonnet.open, (v) => q().bonnet.set(!!v), 'is its bonnet up? (E at the front lifts it or drops it; `bonnet open` and `bonnet close` too)');
       if (q().snowChains?.canFit) {
         const chains = () => q().snowChains;
         out.snowChains = flag(() => chains().count === chains().fitted.length, (v) => chains().setAll(!!v), 'are snow chains on all four wheels? (hold E at a wheel on foot to fit or take off one; set true or false here for all four)');

@@ -545,6 +545,8 @@ export class DebugGui {
     row(one, 'Wipe the lens (once smears, twice clears)', () => g.debugLens('wipe'));
     row(one, 'Soak its windscreen, as in a downpour', () => g.debugScreenRain(this.unit(), 'soak') || g.hud.toast('It has no windscreen'));
     row(one, 'Dry its windscreen', () => g.debugScreenRain(this.unit(), 'clear') || g.hud.toast('It has no windscreen'));
+    row(one, 'Lift its bonnet onto the stay', () => (this.unit().quad.bonnet ? this.unit().quad.bonnet.set(true) : g.hud.toast('Only the Tor and the Crag have a bonnet to lift')));
+    row(one, 'Drop its bonnet shut', () => (this.unit().quad.bonnet ? this.unit().quad.bonnet.set(false) : g.hud.toast('Only the Tor and the Crag have a bonnet to lift')));
     row(one, 'Mist up the glass of its cab', () => g.debugCabMist(this.unit(), 'mist') || g.hud.toast('It has no cab'));
     row(one, 'Clear the mist off its cab', () => g.debugCabMist(this.unit(), 'clear') || g.hud.toast('It has no cab'));
     row(one, 'Take me to it', () => {

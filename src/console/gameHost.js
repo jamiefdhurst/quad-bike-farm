@@ -418,6 +418,13 @@ export function createHost(g, { copy = () => {} } = {}) {
       return `${id}: ${verb}`;
     },
 
+    bonnet(id, open) {
+      const u = unitOf(id);
+      if (!u.quad.bonnet) return `${id} has no bonnet to lift: only the Tor and the Crag have one`;
+      u.quad.bonnet.set(open);
+      return `${id}: the bonnet is ${open ? 'up on its stay' : 'shut'}`;
+    },
+
     girlVerbs: (id) => girlActions(g).forGirl(id),
     girlVerb(id, verb, vehicleId) {
       girlActions(g).find(id, verb).run(id, vehicleId ? unitOf(vehicleId) : undefined);

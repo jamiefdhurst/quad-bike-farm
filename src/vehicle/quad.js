@@ -40,6 +40,8 @@ import { poseFinchHatch } from './finchModel.js';
 import { pose309Hatch } from './vauclairModel.js';
 import { poseGriffinHatch } from './griffinModel.js';
 import { Tailgate } from './tailgate.js';
+import { Bonnet } from './bonnet.js';
+import { poseBonnet } from './engineBay.js';
 import { DoorSounds } from './doorSounds.js';
 import { poseCarControls, poseCarSeats } from './carModel.js';
 
@@ -134,6 +136,7 @@ export class Quad {
     this.atCrank = false; // set by the game while you stand at the front, looking at it
     this.kicked = false; // the handle has just kicked back (the game reads and clears it)
     this.landRover = landRover;
+    this.bonnet = landRover ? new Bonnet() : null; // the Tor's and the Crag's, lifted with E at the front (bonnet.js, #920)
     this.car = car; // the girls' cars (carModel.js): cab vehicles like the Tor and the Crag, with two seats in front and two behind
     this.utv = utv;
     this.hornHeld = false; // set by the game while the horn sounds (the UTV's wheel pad sinks)
@@ -1629,6 +1632,8 @@ export class Quad {
       this.tailgate.update(dt, { speed: this.speed });
       poseTorTailgate(this.model, this.tailgate.open);
       poseCragBackDoor(this.model, this.tailgate.open);
+      this.bonnet.update(dt);
+      poseBonnet(this.model, this.bonnet.lift);
       this.doorSounds ??= new DoorSounds(this.model.getObjectByName('backDoor') ? 'backDoor' : 'tailgate');
       this.doorSounds.update(dt, { doors: this.doorSwing.open, rear: this.tailgate.open, speed: this.speed });
       this.doorEvents.push(...this.doorSounds.take().map((e) => ({ ...e, heavy: true })));
