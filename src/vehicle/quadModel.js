@@ -357,6 +357,7 @@ function buildSwingarm(root, cfg, sport, rig) {
   if (sport) {
     // Chain drive on the left: a toothed sprocket each end and a chain that hangs as it stretches (detail/chainDrive.js).
     buildChainDrive(g, { x: 0.21, front: { y: 0, z: 0.06, r: 0.035 }, rear: { y: axle[1], z: axle[2], r: 0.09 } });
+    partMark(g, 'chainAdjuster', 0.17, axle[1], axle[2]); // the chain's end of the axle carrier, where it is slid back to take up the slack (#222)
   } else {
     // Shaft drive: final drive housing on the right.
     rbox(0.1, 0.16, 0.16, 0.04, MAT.engine, -0.24, axle[1], axle[2], g);
@@ -1090,16 +1091,28 @@ function mudflaps(root, z, top, bottom) {
  * The plug cap on an air-cooled head, and where the plug under it sits (#220): `plugSeat` is an empty marker on the head at the cap's foot,
  * its +y out of the head along the plug, so a job done by hand (workshop/handJob.js) can put a plug and the plug spanner there.
  */
-function plugCap(cyl) {
-  const a = [0.04, 0.26, 0.04];
-  const b = [0.06, 0.31, 0.07];
+function plugCap(cyl, up = 0, face = 0.245) {
+  const a = [0.04, 0.26 + up, 0.04];
+  const b = [0.06, 0.31 + up, 0.07];
   tube(a, b, 0.009, MAT.rubber, cyl, 6).name = 'plugCap';
   const along = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize();
   const seat = new THREE.Object3D();
   seat.name = 'plugSeat';
-  seat.position.set(...a).addScaledVector(along, -(a[1] - 0.245) / along.y); // down the plug's line to the head's top face (y 0.245)
+  seat.position.set(...a).addScaledVector(along, -(a[1] - face) / along.y); // down the plug's line to the head's top face (y 0.245, 0.27 water-cooled)
   seat.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), along);
   cyl.add(seat);
+}
+
+/**
+ * An empty marker named for a part a job by hand works on (#222), where it really is on the model: the job specs (workshop/handJob.js
+ * PARTS) find it by name, and you point at it. Nothing is drawn: the part is modelled with the job that turns it.
+ */
+function partMark(parent, name, x, y, z) {
+  const mark = new THREE.Object3D();
+  mark.name = name;
+  mark.position.set(x, y, z);
+  parent.add(mark);
+  return mark;
 }
 
 function buildEngine(root, sport, liquid = false, hornet = false) {
@@ -1121,6 +1134,7 @@ function buildEngine(root, sport, liquid = false, hornet = false) {
         { z: -0.2, w: 0.18, y0: 0.36, y1: 0.48 },
       ];
   add(loftGeometry(crankcase, { exponent: 3 }), MAT.engine, engine, 'crankcase');
+  partMark(engine, 'drainPlug', 0, sport ? 0.325 : 0.315, 0.02); // the drain plug, in the crankcase's underside
   // Side covers: clutch and flywheel on the two-stroke, the CVT case and pull starter on the four-strokes.
   if (sport) {
     for (const s of [-1, 1]) {
@@ -1159,7 +1173,7 @@ function buildEngine(root, sport, liquid = false, hornet = false) {
     rbox(0.21, 0.07, 0.2, 0.03, MAT.engine, 0, 0.235, 0, cyl);
     rbox(0.07, 0.03, 0.05, 0.012, MAT.engineDark, 0, 0.26, 0.09, cyl);
     pipe([[0, 0.26, 0.11], [0, 0.27, 0.22], [0.0, 0.16, 0.5]], 0.016, MAT.rubber, cyl, { bend: 0.08 });
-    tube([0.04, 0.27, 0.04], [0.06, 0.32, 0.07], 0.009, MAT.rubber, cyl, 6);
+    plugCap(cyl, 0.01, 0.27); // on the squat head's top (#222)
     tube([0, 0.1, -0.08], [0, 0.12, -0.17], 0.026, MAT.engine, cyl, 10);
     pipe([[0, 0.12, -0.17], [0, 0.16, -0.26], [0, 0.17, -0.4]], 0.03, MAT.rubber, cyl, { bend: 0.06 });
     rbox(0.2, 0.14, 0.22, 0.03, MAT.plastic, 0, 0.66, -0.36, engine);
@@ -1172,6 +1186,7 @@ function buildEngine(root, sport, liquid = false, hornet = false) {
     rbox(fw, 0.009, hornet ? 0.2 : sport ? 0.27 : 0.23, 0.004, MAT.engine, 0, 0.02 + i * (sport ? 0.024 : 0.03), 0, cyl, undefined, 1);
   }
   rbox(hornet ? 0.16 : 0.2, 0.06, hornet ? 0.16 : sport ? 0.2 : 0.19, 0.025, sport ? MAT.engine : MAT.engineDark, 0, sport ? 0.24 : 0.215, 0, cyl, 'cylinderHead'); // named: a job by hand shows it with the plug in it (#220)
+  if (!sport) partMark(cyl, 'tappetCovers', 0, 0.215, 0.1); // the four-stroke's round valve caps, on the head's front; a two-stroke has none
   if (hornet) {
     plugCap(cyl);
     return engine; // its carb, intake and airbox are in the open, made by addHornetEngine
