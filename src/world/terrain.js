@@ -10,6 +10,7 @@ import { createFarLand } from './farLandView.js';
 import { CLEARED_GROUND_HEAD, clearedGroundBody, CLEARED_GROUND_NORMAL } from './snowCoat.js';
 import { RIDGE_MAX } from './snowClear.js';
 import { lowerUnderPit } from '../workshop/pitShape.js';
+import { createHardLift, raiseUnderHard, addPavementColliders } from './hardLift.js';
 
 export { patchAt } from './patchwork.js';
 
@@ -26,13 +27,17 @@ export function createTerrain({ scene, physics, RAPIER, layout, heights, track, 
 
   // Physics. Rapier's heightfield is column-major with rows along z, and centred on the collider's translation. Under the barn's inspection pit
   // it is lowered, so the pit's own boxes are what a wheel or a foot meets there (workshop/pitBody.js, #329); the drawn ground keeps its heights.
+  // Under the roads, pavements, car park and forecourt drawn over the ground it is raised to where they are drawn, so a tyre stands on the tarmac
+  // you see rather than in it (world/hardLift.js, #392).
   const pit = layout.shed?.pit;
-  const solid = pit ? lowerUnderPit(grid.heights, grid, pit, heights.heightAt(pit.x, pit.z)) : grid.heights;
+  const raised = timed('terrain · raised under tarmac', () => raiseUnderHard(grid.heights, grid, createHardLift(layout, heights.heightAt)));
+  const solid = pit ? lowerUnderPit(raised, grid, pit, heights.heightAt(pit.x, pit.z)) : raised;
   const collider = physics.createCollider(
     RAPIER.ColliderDesc.heightfield(grid.nz, grid.nx, solid, { x: grid.nx, y: 1, z: grid.nz })
       .setTranslation((bounds.minX + bounds.maxX) / 2, 0, (bounds.minZ + bounds.maxZ) / 2)
       .setFriction(0.9),
   );
+  timed('terrain · pavements', () => addPavementColliders(physics, RAPIER, layout, heights.heightAt)); // their kerbs a step, on the raised ground (#392)
 
   const plan = createGroundPlan({ track, layout, fields, puddles: heights.puddles, bogs: heights.bogs, autumn });
   const groundTexture = (canvas) => {

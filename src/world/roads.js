@@ -718,6 +718,34 @@ export function createRoads(defs, { step = 1, cell = GRID_CELL } = {}) {
     return found;
   }
 
+  /**
+   * Metres the drawn tarmac of a road laid over the ground (`draw: 'mesh'`) stands over the ground at (x, z), as roadMesh.js draws it: its `lift`
+   * and the crown of its camber, across its carriageway, a bellmouth's flare and a passing place. { on, near }: `on` where (x, z) is on one, and
+   * `near` the lift at the edge of one within `reach` m of it (the physics ground eases up to the drawn road there, so a tyre at the edge isn't on a
+   * slope down to the grass); 0 for none.
+   */
+  function drawnLiftAt(x, z, reach = 0) {
+    let on = 0;
+    let near = 0;
+    for (const r of roads) {
+      if (r.draw !== 'mesh') continue;
+      const bell = r.bellmouth;
+      const wide = r.halfWidth + reach + Math.max(r.passing ? r.passing.bay : 0, bell ? bell.width : 0);
+      const b = r.bounds;
+      if (x < b.minX - wide || x > b.maxX + wide || z < b.minZ - wide || z > b.maxZ + wide) continue;
+      const n = nearestOn(r, x, z, null, wide);
+      if (!n) continue;
+      const flare = bell ? bell.width * (1 - smoothstep(0, bell.length, n.depth)) : 0;
+      const edge = r.halfWidth + Math.max(flare, bayWidening(r, n.s, n.across >= 0 ? 1 : -1));
+      if (n.d > edge + reach) continue;
+      const crown = r.camber && n.d < r.halfWidth ? r.camber * (1 - (n.d / r.halfWidth) ** 2) : 0;
+      const lift = (r.lift ?? 0.07) + crown;
+      if (n.d <= edge) on = Math.max(on, lift);
+      else near = Math.max(near, lift);
+    }
+    return { on, near };
+  }
+
   /** A box round road `id`'s hard standing (and pads), grown by `margin`; optionally clipped to { minX, maxX, minZ, maxZ }. */
   function boundsOf(id, margin = 0, clip = null) {
     const b = byId.get(id).bounds;
@@ -742,6 +770,7 @@ export function createRoads(defs, { step = 1, cell = GRID_CELL } = {}) {
       if (r.surface !== surface) continue;
       const g = r.grid;
       const reach = r.hard + EDGE + (r.passing ? r.passing.bay : 0);
+
       for (let cz = 0; cz < g.nz; cz++) {
         for (let cx = 0; cx < g.nx; cx++) {
           const i = cz * g.nx + cx;
@@ -755,5 +784,22 @@ export function createRoads(defs, { step = 1, cell = GRID_CELL } = {}) {
     return out;
   }
 
-  return { roads, road, onRoad, tarmacAt, hardBoxes, stoneAt, grassTrackAt, trackAt, surfaceAt, nearest, onCarriageway, pointsAlong, lanePath, passingPlaces: (id) => byId.get(id).bays, levelAt, ditchAt, cuttings, boundsOf, pointAt: (id, s) => pointAt(byId.get(id), s) };
+  /**
+   * Boxes that hold every place `drawnLiftAt(x, z, reach)` can be more than 0: one round each of a drawn road's points every `step` m, as wide as it
+   * can reach, so they hug the road (the index's cells are tens of metres; the ground's grid under them is asked at every metre).
+   */
+  function drawnBoxes(reach = 0, step = 2) {
+    const out = [];
+    for (const r of roads) {
+      if (r.draw !== 'mesh') continue;
+      const w = r.halfWidth + reach + Math.max(r.passing ? r.passing.bay : 0, r.bellmouth ? r.bellmouth.width : 0) + step / 2;
+      for (let s = 0; s <= r.length + step; s += step) {
+        const p = pointAt(r, Math.min(s, r.length));
+        out.push({ minX: p.x - w, maxX: p.x + w, minZ: p.z - w, maxZ: p.z + w });
+      }
+    }
+    return out;
+  }
+
+  return { roads, road, onRoad, tarmacAt, hardBoxes, stoneAt, grassTrackAt, trackAt, surfaceAt, nearest, onCarriageway, pointsAlong, lanePath, passingPlaces: (id) => byId.get(id).bays, levelAt, ditchAt, cuttings, boundsOf, drawnLiftAt, drawnBoxes, placeOn: (id, x, z, reach = Infinity) => (byId.has(id) ? nearestOn(byId.get(id), x, z, null, reach) : null), pointAt: (id, s) => pointAt(byId.get(id), s) };
 }

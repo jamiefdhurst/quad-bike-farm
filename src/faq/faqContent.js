@@ -2618,6 +2618,11 @@ export const FAQ_SECTIONS = [
         tip: 'Hollis Motors sells petrol, diesel and a few parts; Pargeter\'s Stores sells treats for the girls.',
       },
       {
+        q: 'Can I park on the village pavement?',
+        a: `You can. The pavements stand a kerb's height above the street, so a wheel bumps up onto one and drops off it again, and a car or quad left half on the pavement sits with those wheels up on the paving. Where the car park opens onto the street the kerb is dropped, so you drive straight in. Parked anywhere on the roads, the pavements, the car park or the garage's forecourt, the tyres rest on the tarmac or the concrete you see rather than sinking into it.`,
+        tip: 'The village pavements have a real kerb: your wheels bump up onto them.',
+      },
+      {
         q: 'How do I get a Moorland MOT tested?',
         a: `Hollis Motors tests the Moorlands, and only them. Drive one onto the white-lined MOT bay on the forecourt, in front of the western roller door, and park it along the lines with the engine off. Get out, look at the clipboard on the wall by the staff door and press <kbd>E</kbd>: £20 comes out of the money tin and the garage goes over it for about twenty seconds. Stay where you are, because driving it off or starting the engine stops the test and gives your money back. You then get a sheet with a pass or a fail beside the lights, brakes, wipers, horn, tyres, leaks and exhaust, and Amy writes the result in her logbook.`,
         tip: 'Park a Moorland in the MOT bay at Hollis Motors, get out and press E on the clipboard. It costs £20.',

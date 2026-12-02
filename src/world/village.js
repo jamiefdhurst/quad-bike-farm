@@ -10,6 +10,54 @@ const outside = (r, x, z) => Math.hypot(Math.max(r.minX - x, 0, x - r.maxX), Mat
 const smooth = (t) => t * t * (3 - 2 * t);
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
+// How far over the ground the village's hard standing is drawn (villageProps.js, villageBuildings.js), and the physics ground is raised to under it (`drawnLiftAt`).
+export const STREET_LIFT = 0.075; // m: the street's tarmac, just over the lane's (0.07), with a polygon offset on top
+export const PAVEMENT_LIFT = 0.16; // m: the pavements' top, 8.5 cm proud of the street with a kerb
+export const PAVEMENT_FROM = 16; // samples (about metres) along the street from the lane before the pavements start: the mouth is wider
+export const MOUTH_FLARE = 3.4; // m the street's mouth is wider by where it meets the lane
+export const MOUTH_FLARE_LENGTH = 11; // samples along the street the flare eases out over
+export const CAR_PARK_LIFT = 0.06; // m: the car park's flat sheet, over the ground at its middle
+export const FORECOURT_LIFT = 0.07; // m: the garage's concrete slab
+export const APRON_LIFT = 0.07; // m: the car park's way in, as the road
+
+/**
+ * Which of the street's samples have no pavement on `side` (the sign of an offset across it, positive the right of the way it is drawn: the north side
+ * heading west, the south heading east): the car park's mouth (a dropped kerb), and the garage's where its forecourt opens onto the street. A `skip(p, i)`
+ * for roadMesh.js's strips, from the village's shape (`villageShape`).
+ */
+export function pavementSkip({ eastward, v, garage, carPark }, side) {
+  const gap = (x0, x1) => (p) => p.x > x0 && p.x < x1;
+  const northSign = eastward ? -1 : 1;
+  if (side === northSign) return gap(carPark.entry.minX - 0.5, carPark.entry.maxX + 0.5);
+  return v.garage.forecourt ? () => false : gap(garage.outer.minX - 0.5, garage.outer.maxX + 0.5);
+}
+
+/**
+ * The pavements as solid blocks (#392): one for each metre of each, its top on the drawn paving's four corners there, so a tyre meets the kerb as a
+ * step and stands on the paving (the ground's 1 m heightfield could only ramp up across it). [{ corners: [[x, y, z] x4] }] in the order inner start,
+ * outer start, inner end, outer end; terrain.js makes the colliders.
+ */
+export function pavementBlocks(layout, heightAt) {
+  const S = villageShape(layout);
+  if (!S) return [];
+  const pts = S.road;
+  const hw = S.roadHalfWidth;
+  const out = [];
+  for (const side of [-1, 1]) {
+    const skip = pavementSkip(S, side);
+    const corner = (p, o) => {
+      const x = p.x - p.tz * o;
+      const z = p.z + p.tx * o;
+      return [x, heightAt(x, z) + PAVEMENT_LIFT, z];
+    };
+    for (let i = PAVEMENT_FROM; i < pts.length - 1; i++) {
+      if (skip(pts[i], i) || skip(pts[i + 1], i + 1)) continue;
+      out.push({ corners: [corner(pts[i], side * hw), corner(pts[i], side * S.curb), corner(pts[i + 1], side * hw), corner(pts[i + 1], side * S.curb)] });
+    }
+  }
+  return out;
+}
+
 /** The MOT bay in the garage's own frame: its middle `x` along the front and `front` m out from it, `len` along the wall and `wid` across, in m. */
 export const MOT_BAY = { x: -4.4, front: 2.4, len: 5.2, wid: 2.5 };
 
@@ -341,11 +389,51 @@ function buildShape(layout) {
     return Math.max(onRect(carPark), onRect(forecourt));
   }
 
+  /**
+   * Metres the village's own drawn hard standing stands over `ground` at (x, z): the street's widened mouth, the ground under its pavements (at the
+   * street's level: the pavements are blocks of their own), the car park and the garage's forecourt with the car park's way in.
+   * The street's own carriageway is a road's (roads.js `drawnLiftAt`). { on, near } as that gives them: on one, and within `reach` m of one.
+   */
+  const net = roadNetwork(layout);
+  const apron = { minX: carPark.entry.minX, maxX: carPark.entry.maxX, minZ: carPark.maxZ - 0.2, maxZ: net.placeOn('street', (carPark.entry.minX + carPark.entry.maxX) / 2, carPark.maxZ)?.at.z ?? carPark.maxZ }; // to the street's middle, under its tarmac
+  const carParkTop = (ground) => ground((carPark.minX + carPark.maxX) / 2, (carPark.minZ + carPark.maxZ) / 2) + CAR_PARK_LIFT;
+  function drawnLiftAt(x, z, ground, reach = 0) {
+    let on = 0;
+    let near = 0;
+    const add = (d, edge, lift) => {
+      if (d <= edge) on = Math.max(on, lift);
+      else if (d <= edge + reach) near = Math.max(near, lift);
+    };
+    const dPark = outside(carPark, x, z);
+    if (dPark <= reach) add(dPark, 0, Math.max(0, Math.min(0.3, carParkTop(ground) - ground(x, z)))); // its sheet is flat: the ground is asked only near it
+    add(outside(forecourt, x, z), 0, FORECOURT_LIFT);
+    add(outside(apron, x, z), 0, APRON_LIFT);
+    const n = net.placeOn('street', x, z, Math.max(curb, street.halfWidth + MOUTH_FLARE) + reach);
+    if (n) {
+      // The street's widened mouth is its tarmac; under a pavement the ground comes up to the street's level too, and the pavement's own blocks
+      // (`pavementBlocks`) stand on it, so the kerb is a step and not a ramp out of the street.
+      const hw = street.halfWidth;
+      const flare = MOUTH_FLARE * (1 - smooth(clamp01(n.s / MOUTH_FLARE_LENGTH)));
+      const paved = n.s >= PAVEMENT_FROM && !pavementSkip({ eastward, v, garage, carPark }, n.across > 0 ? -1 : 1)(n.at, 0);
+      if (n.d > hw) add(n.d, Math.max(hw + flare, paved ? curb : 0), STREET_LIFT);
+    }
+    return { on, near };
+  }
+
+  /** Boxes that hold every place `drawnLiftAt(x, z, ground, reach)` can be more than 0: along the street's points, and round the car park, forecourt and way in. */
+  function drawnBoxes(reach = 0) {
+    const grow = (r, m) => ({ minX: r.minX - m, maxX: r.maxX + m, minZ: r.minZ - m, maxZ: r.maxZ + m });
+    const w = Math.max(curb, street.halfWidth + MOUTH_FLARE) + reach + 1;
+    return [...road.filter((_, i) => i % 2 === 0 || i === road.length - 1).map((p) => grow({ minX: p.x, maxX: p.x, minZ: p.z, maxZ: p.z }, w)), ...[carPark, forecourt, apron].map((r) => grow(r, reach))];
+  }
+
   return {
     v,
     street,
     name: v.name,
     tarmacAt,
+    drawnLiftAt,
+    drawnBoxes,
     /** Where its own hard standing could be (the car park and the forecourt, and the edge's width round them). */
     tarmacBoxes: () => [carPark, forecourt].map((r) => ({ minX: r.minX - 2 * EDGE, maxX: r.maxX + 2 * EDGE, minZ: r.minZ - 2 * EDGE, maxZ: r.maxZ + 2 * EDGE })),
     areaWeight,
