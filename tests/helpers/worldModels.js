@@ -283,6 +283,19 @@ export async function buildWorldModels() {
   add('barnProp', 'bottleShelf', buildBottleShelfModel, (b) => b(c.random));
   const { buildKeyBoardModel, buildHungKey } = await import('../../src/workshop/keyBoardModel.js');
   add('item', 'lyingKey', buildHungKey, (b) => b('twine', 0xc8302c, () => 0.5));
+  const { buildToolBoardModel } = await import('../../src/workshop/toolBoardModel.js');
+  add('barnProp', 'toolBoard', buildToolBoardModel);
+  const { buildToolModel, buildToolModels } = await import('../../src/items/toolModels.js');
+  add('item', 'toolHammer', buildToolModel, (b) => b('hammer'));
+  add('item', 'toolKit', buildToolModels, (b) => {
+    const g = new THREE.Group();
+    g.name = 'toolKit';
+    Object.values(b()).forEach((m, i) => {
+      m.position.x = i * 0.35;
+      g.add(m);
+    });
+    return g;
+  });
   add('barnProp', 'keyBoard', buildKeyBoardModel, (b) => b(['Farm 300', 'Bruin', 'RB300', 'Hornet', 'Adder', 'Shepherd', 'Asp 50', 'TZ 65', 'T185', 'Clipper 12', 'Ursa 450', 'Plover', 'Hartley 35', 'Yak', 'Tor', 'Crag'], () => 0.5));
   const { buildChargerModel } = await import('../../src/workshop/chargerModel.js');
   add('barnProp', 'batteryCharger', buildChargerModel);

@@ -37,7 +37,6 @@ const KNOWN_PLAIN = {
   jumpRamp: 'an earth ramp in flat colour',
   brushwoodHeap: 'sticks in flat brown, no bark texture (as brushwood)',
   feedBin: 'a plain plastic bin and lid in flat colour',
-  toolbox: 'a painted steel box and plain tools in flat colour',
 };
 
 /**
@@ -97,6 +96,8 @@ const NOT_MODELS = {
   'workshop/service.js: ServiceRun': 'logic only: a service under way',
   'workshop/shedView.js: ShedView': 'places the shed kit\'s models in the barn; each is built ("catalogue", "compressor", "washer", "pit") and the rest is an invisible box',
   'workshop/spares.js: Spares': 'logic only: what is in stock',
+  'items/toolKit.js: ToolKit': 'where every tool is, pure logic with no model of its own',
+  'workshop/toolBoard.js: ToolBoard': 'places the tool board over the bench and the tools on it, in the box and lying about; the board is built ("toolBoard") and so is each tool ("toolKit")',
   'workshop/keyBoard.js: KeyBoard': 'places the key board in the barn and the keys left in the grass; the board is built ("keyBoard") and so is a lying key ("lyingKey")',
   'workshop/sparesShelf.js: SparesShelf': 'places the spares rack and the tyre rack in the barn; both are built ("sparesRack", "tyreRack") and the rest is invisible boxes',
   'workshop/workshop.js: Workshop': 'a host that wires the bench, the shelf and the notebook into game.js; no model',

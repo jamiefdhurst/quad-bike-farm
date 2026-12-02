@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import fs from 'node:fs';
+import { TOOL_IDS } from '../src/items/toolKit.js';
 import { HELD, VIEW, framing, posesOf, toCamera, turn, tipped, holdInView } from '../src/items/heldView.js';
 
 // #201: your hands are never drawn, so each thing you carry is framed with its grip just out of shot and its working end in view.
@@ -10,7 +11,9 @@ const CARRIED = ['jerryCan', 'hoseGun', 'toolbox', 'oilBottle', 'coolantBottle',
   // #223: the parts you take off at the bench and hold up to look at, turned to the light either way (posesOf).
   'plugPart', 'filterPart', 'pistonPart', 'chainPart',
   // #224: the dipstick and the rag you wipe it on, and the stick you dip the tank with.
-  'dipstick', 'dipRag', 'tankStick'];
+  'dipstick', 'dipRag', 'tankStick',
+  // #517: the kit's hand tools, held up by the handle with the working end in view.
+  ...TOOL_IDS.map((id) => `tool:${id}`)];
 
 describe('what you hold, framed with your hand out of shot', () => {
   it('has a place for everything you carry in front of you, and nothing else', () => {

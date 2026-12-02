@@ -1,102 +1,202 @@
 import * as THREE from 'three';
 import { holdInView } from './heldView.js';
+import { grime, seeded } from './toolModels.js';
+import { TOOL_SHAPES } from './toolShapes.js';
 
 const LENGTH = 0.5;
 const DEPTH = 0.22;
-const BODY_H = 0.17; // the box below the lid
-const LID_H = 0.05;
+const BODY_H = 0.17; // the box below the trays
+const WALL = 0.004; // the pressed steel's thickness
+const TRAY_W = 0.104; // each top tray, across: two side by side make the top, with a gap between for the handle's brackets
+const TRAY_H = 0.05;
+const TRAY_L = LENGTH - 0.012;
+const ARM = 0.12; // the cantilever arms, pivot to pivot
+const PIVOT_Y = BODY_H - 0.03; // where the arms are pinned to the box's ends
+const PIVOT_Z = 0.05; // either side of the middle
+const SHUT = -0.45; // the arms' lean (radians from upright, outward positive) with the trays down on the box, and up and out
+const OPEN = 1.0;
+const TRAY_DROP = -0.048; // the tray's middle below the arm's top pin
+const TRAY_OUT = 0.057; // and out from it
+const GRIP_Y = 0.255; // the handle's grip above the floor (heldView.js holds the box by it)
+
+/** Where a side's tray sits (its middle) and how far its arms lean, `t` of the way open (0 shut, 1 open). `side` is -1 or 1 (across z). */
+export function trayAt(side, t) {
+  const lean = SHUT + (OPEN - SHUT) * t;
+  const end = { y: PIVOT_Y + ARM * Math.cos(lean), z: side * (PIVOT_Z + ARM * Math.sin(lean)) };
+  return { lean, y: end.y + TRAY_DROP, z: end.z + side * TRAY_OUT, pin: end };
+}
+
+/**
+ * Where each tool that lives in the box lies in it (toolKit.js): in a tray (`tray` -1 or 1) or in the well under them (`tray` 0), along the box
+ * (`x`) and across its compartment (`z`), turned in the tray's plane (`turn`). Laid flat, face up, as a tool lies when dropped in.
+ */
+export const BOX_SLOTS = {
+  feelerGauge: { tray: -1, x: -0.17, z: 0.012, turn: -1.3 },
+  tyreGauge: { tray: -1, x: -0.05, z: 0, turn: 1.75 },
+  pliers: { tray: -1, x: 0.12, z: -0.005, turn: -1.5 },
+  wireBrush: { tray: 1, x: -0.11, z: -0.008, turn: 1.6 },
+  flatScrewdriver: { tray: 1, x: 0.11, z: 0.012, turn: -1.62 },
+  spanner13: { tray: 0, x: -0.05, z: -0.06, turn: -1.52 },
+  spanner10: { tray: 0, x: -0.1, z: 0.035, turn: 1.66 },
+  plugSpanner: { tray: 0, x: 0.13, z: 0.02, turn: -1.45 }, // its tommy bar is too long to lie across a tray
+};
+
+/** The box's paint: red, scuffed back to grey steel at the edges, with oily fingerprints and grime. */
+function paintTexture(random) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#b3241c';
+  ctx.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 70; i++) {
+    ctx.fillStyle = `rgba(${random() < 0.7 ? '120,118,112' : '230,200,190'},${0.25 + random() * 0.4})`;
+    ctx.fillRect(random() * 256, random() * 256, 1 + random() * 10, 1 + random() * 2); // chips and scratches through to the steel
+  }
+  for (let i = 0; i < 4; i++) {
+    ctx.fillStyle = `rgba(110,60,30,${0.2 + random() * 0.2})`;
+    ctx.beginPath();
+    ctx.ellipse(random() * 256, random() * 256, 3 + random() * 8, 2 + random() * 5, random() * 3, 0, Math.PI * 2); // rust coming through a chip
+    ctx.fill();
+  }
+  grime(ctx, 256, 256, random, 14);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
 
 function buildModel() {
+  const random = seeded(4517);
   const g = new THREE.Group();
   g.name = 'toolbox';
-  const red = new THREE.MeshStandardMaterial({ color: 0xb3201a, roughness: 0.42, metalness: 0.45 });
-  const worn = new THREE.MeshStandardMaterial({ color: 0x8e1a15, roughness: 0.6, metalness: 0.4 });
+  const red = new THREE.MeshStandardMaterial({ map: paintTexture(random), roughness: 0.45, metalness: 0.4 });
+  const worn = new THREE.MeshStandardMaterial({ color: 0x7e1a14, roughness: 0.6, metalness: 0.4 });
   const steel = new THREE.MeshStandardMaterial({ color: 0xa6a8aa, roughness: 0.35, metalness: 0.8 });
+  const inside = new THREE.MeshStandardMaterial({ color: 0x5a1712, roughness: 0.85, metalness: 0.2 }); // dark and oily in the well
   const black = new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.85 });
+  const box = (w, h, d, m, x, y, z, name) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+    mesh.position.set(x, y, z);
+    mesh.name = name;
+    return mesh;
+  };
 
-  // The box, with a rolled lip round the top edge.
-  const body = new THREE.Mesh(new THREE.BoxGeometry(LENGTH, BODY_H, DEPTH), red);
-  body.position.y = BODY_H / 2;
-  g.add(body);
-  const lip = new THREE.Mesh(new THREE.BoxGeometry(LENGTH + 0.008, 0.012, DEPTH + 0.008), worn);
-  lip.position.y = BODY_H - 0.004;
-  g.add(lip);
-  // Pressed strengthening ribs along the front and back.
+  // The box itself: a floor, four walls of pressed steel, and a rolled lip round the top; open, so the well shows with the trays up.
+  // The floor sits between the walls, a hair up off the ground, its top the dark well (a box's faces: +x -x +y -y +z -z).
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(LENGTH - 2 * WALL - 0.001, WALL, DEPTH - 2 * WALL - 0.001), [red, red, inside, red, red, red]);
+  floor.position.set(0, WALL / 2 + 0.0035, 0);
+  floor.name = 'toolbox-floor';
+  g.add(floor);
+  for (const z of [-1, 1]) g.add(box(LENGTH, BODY_H, WALL, red, 0, BODY_H / 2, z * (DEPTH / 2 - WALL / 2), 'toolbox-side'));
+  for (const x of [-1, 1]) g.add(box(WALL, BODY_H - 0.0035, DEPTH - 2 * WALL - 0.0004, red, x * (LENGTH / 2 - WALL / 2), BODY_H / 2 + 0.00175, 0, 'toolbox-end'));
   for (const z of [-1, 1]) {
-    const rib = new THREE.Mesh(new THREE.BoxGeometry(LENGTH - 0.06, 0.016, 0.006), worn);
-    rib.position.set(0, BODY_H * 0.42, z * (DEPTH / 2 + 0.002));
-    g.add(rib);
+    const lip = new THREE.Mesh(new THREE.CylinderGeometry(0.0055, 0.0055, LENGTH + 0.008, 8), worn); // rolled over the wall's top edge
+    lip.rotation.z = Math.PI / 2;
+    lip.position.set(0, BODY_H, z * (DEPTH / 2 - WALL / 2));
+    lip.name = 'toolbox-lip';
+    g.add(lip);
+    g.add(box(LENGTH - 0.06, 0.016, 0.004, worn, 0, BODY_H * 0.42, z * (DEPTH / 2 + 0.0015), 'toolbox-rib')); // pressed strengthening ribs
   }
-
-  // A shallow pitched lid: two sloping halves meeting under the handle.
-  const half = DEPTH / 2;
-  const slope = Math.atan2(LID_H * 0.6, half);
-  const panelW = Math.hypot(half, LID_H * 0.6);
-  for (const z of [-1, 1]) {
-    const panel = new THREE.Mesh(new THREE.BoxGeometry(LENGTH + 0.004, 0.008, panelW + 0.004), red);
-    panel.position.set(0, BODY_H + LID_H * 0.3 + 0.004, (z * half) / 2);
-    panel.rotation.x = z * slope;
-    g.add(panel);
-  }
-  // Lid ends, so the pitch isn't hollow from the side.
-  const endShape = new THREE.Shape();
-  endShape.moveTo(-half, 0);
-  endShape.lineTo(half, 0);
-  endShape.lineTo(0, LID_H * 0.6);
-  endShape.closePath();
-  const endGeom = new THREE.ShapeGeometry(endShape);
-  const endRed = red.clone();
-  endRed.side = THREE.DoubleSide;
-  for (const x of [-1, 1]) {
-    const end = new THREE.Mesh(endGeom, endRed);
-    end.position.set((x * (LENGTH + 0.004)) / 2, BODY_H + 0.004, 0);
-    end.rotation.y = Math.PI / 2;
-    g.add(end);
-  }
-
-  // Handle: two folding brackets and a black grip across the top.
-  const top = BODY_H + LID_H * 0.6;
-  for (const x of [-1, 1]) {
-    const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.05, 0.02), steel);
-    bracket.position.set(x * 0.12, top + 0.02, 0);
-    g.add(bracket);
-  }
-  const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.21, 12), black);
-  grip.rotation.z = Math.PI / 2;
-  grip.position.set(0, top + 0.045, 0);
-  g.add(grip);
-
-  // Two latches on the front, hinges on the back, and a padlock loop.
-  for (const x of [-1, 1]) {
-    const latch = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.045, 0.01), steel);
-    latch.position.set(x * 0.17, BODY_H - 0.012, DEPTH / 2 + 0.006);
-    g.add(latch);
-    const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.06, 8), steel);
-    hinge.rotation.z = Math.PI / 2;
-    hinge.position.set(x * 0.15, BODY_H, -DEPTH / 2 - 0.004);
-    g.add(hinge);
-  }
+  // Two latches on the front and a padlock loop.
+  for (const x of [-1, 1]) g.add(box(0.03, 0.045, 0.008, steel, x * 0.17, BODY_H - 0.03, DEPTH / 2 + 0.004, 'toolbox-latch'));
   const loop = new THREE.Mesh(new THREE.TorusGeometry(0.012, 0.003, 6, 12), steel);
-  loop.position.set(0, BODY_H - 0.02, DEPTH / 2 + 0.006);
+  loop.position.set(0, BODY_H - 0.03, DEPTH / 2 + 0.006);
+  loop.name = 'toolbox-loop';
   g.add(loop);
 
-  // A spanner left lying on the lid.
-  const spanner = new THREE.Group();
-  const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.006, 0.018), steel);
-  spanner.add(shaft);
+  // The handle: two flat brackets up from the box's ends in the gap between the trays, and a black grip across the top.
   for (const x of [-1, 1]) {
-    const head = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.007, 10), steel);
-    head.position.x = x * 0.08;
-    spanner.add(head);
+    g.add(box(0.016, GRIP_Y - BODY_H + 0.03, 0.004, steel, x * (LENGTH / 2 - 0.02), (GRIP_Y + BODY_H - 0.03) / 2, 0, 'toolbox-bracket'));
+    g.add(box(0.03, 0.012, 0.012, steel, x * (LENGTH / 2 - 0.035), GRIP_Y, 0, 'toolbox-bracket-top')); // a clamp round the grip's end
   }
-  spanner.position.set(0.13, BODY_H + LID_H * 0.3 + 0.013, 0.055);
-  spanner.rotation.set(slope, 0.35, 0);
-  g.add(spanner);
+  const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, LENGTH - 0.1, 12), black);
+  grip.rotation.z = Math.PI / 2;
+  grip.position.set(0, GRIP_Y, 0);
+  grip.name = 'toolbox-grip';
+  g.add(grip);
+
+  // The cantilever trays: each on a pair of arms pinned to the box's ends, so they swing up and out level, side by side over the box when
+  // shut. Each is an open tray with a lip, with the tools lying loose in it; its arms are moved by `setOpen`.
+  const trays = [];
+  for (const side of [-1, 1]) {
+    const tray = new THREE.Group();
+    tray.name = 'toolbox-tray';
+    const trayFloor = new THREE.Mesh(new THREE.BoxGeometry(TRAY_L - 2 * WALL - 0.001, WALL, TRAY_W - 2 * WALL - 0.001), [red, red, inside, red, red, red]);
+    trayFloor.position.set(0, -TRAY_H / 2 + WALL / 2 + 0.0035, 0);
+    trayFloor.name = 'tray-floor';
+    tray.add(trayFloor);
+    for (const z of [-1, 1]) tray.add(box(TRAY_L, TRAY_H, WALL, red, 0, 0, z * (TRAY_W / 2 - WALL / 2), 'tray-side'));
+    for (const x of [-1, 1]) tray.add(box(WALL, TRAY_H - 0.0035, TRAY_W - 2 * WALL - 0.0004, red, x * (TRAY_L / 2 - WALL / 2), 0.00175, 0, 'tray-end'));
+    for (const z of [-1, 1]) {
+      const lip = new THREE.Mesh(new THREE.CylinderGeometry(0.0052, 0.0052, TRAY_L + 0.008, 8), worn);
+      lip.rotation.z = Math.PI / 2;
+      lip.position.set(0, TRAY_H / 2, z * (TRAY_W / 2 - WALL / 2));
+      lip.name = 'tray-lip';
+      tray.add(lip);
+    }
+    // A bracket at each end of the tray, up from it to its arms' pins. The two sides' arms are a little apart along the box, so where they
+    // cross in the middle shut they pass each other.
+    const armX = LENGTH / 2 + 0.006 + (side > 0 ? 0.02 : 0);
+    const bw = armX + 0.009 - TRAY_L / 2; // to the middle of the outer arm
+    for (const x of [-1, 1]) {
+      tray.add(box(bw, -TRAY_DROP + 0.01, 0.004, steel, x * (TRAY_L / 2 + bw / 2), (-TRAY_DROP + 0.01) / 2 - 0.004, -side * (TRAY_OUT + 0.002), 'tray-bracket'));
+    }
+    const tools = new THREE.Group();
+    tools.name = 'tray-tools';
+    tools.position.y = -TRAY_H / 2 + WALL + 0.0035; // on the tray's floor
+    tray.add(tools);
+    g.add(tray);
+    // The arms: two at each end, pinned one above the other to the box's end and to the tray's bracket, so the tray stays level as they
+    // swing (a parallelogram).
+    const arms = [];
+    for (const x of [-1, 1]) {
+      for (const k of [0, 1]) {
+        const arm = box(0.007, ARM + 0.012, 0.012, steel, 0, 0, 0, 'toolbox-arm');
+        arm.geometry.translate(0, ARM / 2, 0);
+        arm.userData.base = { x: x * (armX + k * 0.009), y: PIVOT_Y - k * 0.03, z: side * PIVOT_Z };
+        g.add(arm);
+        arms.push(arm);
+        const reach = armX + k * 0.009 - LENGTH / 2 + 0.002; // from inside the box's end out to the middle of its arm
+        const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, reach, 8), steel);
+        pin.rotation.z = Math.PI / 2;
+        pin.position.set(x * (LENGTH / 2 - 0.002 + reach / 2), PIVOT_Y - k * 0.03, side * PIVOT_Z);
+        pin.name = 'toolbox-pin';
+        g.add(pin);
+      }
+    }
+    trays.push({ side, tray, tools, arms });
+  }
+  const well = new THREE.Group();
+  well.name = 'toolbox-well-tools';
+  well.position.y = WALL + 0.0035; // on the box's floor
+  g.add(well);
+  g.userData.trays = trays;
+  g.userData.well = well;
 
   g.traverse((o) => {
     if (o.isMesh) o.castShadow = o.receiveShadow = true;
   });
+  setTrays(g, 0);
   return g;
+}
+
+/** A tool laid flat, face up, its length along the slot and its middle on it, resting on the floor under it. */
+export function layFlat(m, id) {
+  const shape = TOOL_SHAPES[id];
+  m.rotation.set(-Math.PI / 2, 0, 0, 'XYZ'); // its +y (the length) goes to -z, its face (+z) up
+  m.position.set(0, shape.thick, shape.len / 2);
+}
+
+/** Moves the trays and their arms `t` of the way open. */
+function setTrays(model, t) {
+  for (const { side, tray, arms } of model.userData.trays) {
+    const at = trayAt(side, t);
+    tray.position.set(0, at.y, at.z);
+    for (const arm of arms) {
+      const b = arm.userData.base;
+      arm.position.set(b.x, b.y, b.z);
+      arm.rotation.set(side * at.lean, 0, 0); // leaning out across z: a turn about x turns +y towards +z
+    }
+  }
 }
 
 /**
@@ -116,7 +216,56 @@ export class Toolbox {
     this.proxy.position.y = 0.18;
     this.model.add(this.proxy);
     this.held = false;
+    this.open = 0; // how far the trays are up and out, 0..1
+    this.opening = false; // where they are going
     this.putDown(position, yaw);
+  }
+
+  /** Opens the trays, or shuts them; they swing over a moment (`update`). */
+  setOpen(open) {
+    this.opening = open;
+  }
+
+  /** Swings the trays towards open or shut. */
+  update(dt) {
+    const to = this.opening ? 1 : 0;
+    if (this.open === to) return;
+    this.open = to > this.open ? Math.min(1, this.open + dt * 2.5) : Math.max(0, this.open - dt * 2.5);
+    setTrays(this.model, this.open);
+    this.showLoose();
+  }
+
+  /** Lays each of `models` (tool id -> model) that is in the box in its place in a tray or the well, and lets go of any that aren't. */
+  holdTools(models, inBox) {
+    this.toolModels = models;
+    this.inBox = new Set(inBox);
+    for (const [id, m] of Object.entries(models)) {
+      const slot = BOX_SLOTS[id];
+      if (!slot || !this.inBox.has(id)) {
+        if (m.parent?.userData?.boxSlot) m.parent.remove(m);
+        continue;
+      }
+      const holder = slot.tray === 0 ? this.model.userData.well : this.model.userData.trays.find((t) => t.side === slot.tray).tools;
+      let wrap = holder.children.find((c) => c.userData.boxSlot === id);
+      if (!wrap) {
+        wrap = new THREE.Group();
+        wrap.userData.boxSlot = id;
+        wrap.position.set(slot.x, 0, slot.z);
+        wrap.rotation.y = slot.turn;
+        holder.add(wrap);
+      }
+      layFlat(m, id);
+      wrap.add(m);
+    }
+    this.showLoose();
+  }
+
+  /** The tools in it show only with the trays up, so none pokes through a shut box. */
+  showLoose() {
+    for (const id of this.inBox ?? []) {
+      const m = this.toolModels?.[id];
+      if (m?.parent?.userData?.boxSlot) m.visible = this.open > 0.05;
+    }
   }
 
   putDown(position, yaw) {
@@ -129,6 +278,10 @@ export class Toolbox {
   /** Carried by the handle, low and to the right, where the jerry can goes. */
   pickUp(camera) {
     this.held = true;
+    this.opening = false;
+    this.open = 0;
+    setTrays(this.model, 0);
+    this.showLoose();
     camera.add(this.model);
     holdInView(this.model, 'toolbox'); // its grip just out of shot (heldView.js)
   }
