@@ -407,4 +407,14 @@ export function transporter(g, say) {
   return [`the transporter is parked on the turning circle at ${cx.toFixed(0)}, ${cz.toFixed(0)} with a quad strapped on: walk round it (scene end takes it away)`];
 }
 
-export const SETUPS = { transporter, whichone, lowrangeauto, seatMove, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };
+/** The bench menu (#394): the first free quad that isn't running, parked in the small bay in front of the workbench, and the bench opened on it. */
+export function benchMenu(g) {
+  const u = g.girlUnits.find((x) => !x.quad.driver && !x.quad.rider && !x.engine.isRunning);
+  if (!u) return ['no quad is free and switched off to park in the bay: get off it or switch it off first'];
+  const bay = g.world.layout.bay;
+  u.quad.placeAt(bay.x, bay.z, bay.yaw ?? 0);
+  setTimeout(() => g.bench.open(), 500); // once a frame has moved the quad's position to the bay, which the bench reads
+  return [`the ${u.label} is in the bay and the bench menu opens on it: W, S and the arrows move through it, B closes it (it needs the toolbox on the bench)`];
+}
+
+export const SETUPS = { benchMenu, transporter, whichone, lowrangeauto, seatMove, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };

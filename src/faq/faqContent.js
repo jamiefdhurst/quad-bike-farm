@@ -1249,7 +1249,7 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'How do I give a quad a full service?',
-        a: `Park it in the bay, switch it off, take the toolbox to the bench and press <kbd>E</kbd>. The "Full service" row is below the jobs: pick it with <kbd>W</kbd> and <kbd>S</kbd> and press <kbd>E</kbd>.
+        a: `Park it in the bay, switch it off, take the toolbox to the bench and press <kbd>E</kbd>. The "Full service" row is at the top of the menu, above the groups of jobs, and it is picked when the menu opens: press <kbd>E</kbd>.
           It takes you through the jobs that quad has, in order: the spark plug (it uses one from the shelf), the air filter, the oil (the pre-mix on a two-stroke, the
           sump on a four-stroke), then the chain on the chain-driven quads or the belt on the rest. A diesel has no plug or sump on the bench, so it gets the filter and
           the belt. Step away part way and the same row carries on where you left off. Do every job right and the quad runs noticeably smoother, though never smoother than
@@ -1488,8 +1488,8 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'Can I put a different engine in a quad?',
-        a: `Yes, once the barn find runs. Park it in the yellow bay, switch it off, open the bench and press <kbd>&rarr;</kbd> for the second page: "Take the engine out" lifts it clear
-          and stands it on the floor by the parts rack (the rack's panel lists it, and how worn it is). Then park another quad, open the same page and pick "Fit the spare engine". The
+        a: `Yes, once the barn find runs. Park it in the yellow bay, switch it off, open the bench and find "Take the engine out" in the engine group (<kbd>&larr;</kbd> <kbd>&rarr;</kbd> change group): it lifts it clear
+          and stands it on the floor by the parts rack (the rack's panel lists it, and how worn it is). Then park another quad, open the bench and pick "Fit the spare engine", in the same group. The
           engine comes with its character: its idle, how high it revs, how rough it runs, its sound and its wear. The quad keeps its body, its gearbox or belt, its tank and its dash.
           The engine that comes out goes on the floor in its place, so you can fit it back, or in the barn find's empty body. A two-stroke only takes a two-stroke, a manual's only
           another manual's, and one with a radiator only another with one, so the Bruin's fits no other quad. A quad always takes its own engine back. A new engine wants running in, like any rebuilt one, and if you rush the bolts it rocks on its mounts and runs rough.`,
@@ -1497,9 +1497,21 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'What can the workbench do?',
-        a: `Drive into the yellow bay in front of it, switch off, look at the bench and press <kbd>E</kbd>. <kbd>1</kbd> to <kbd>9</kbd>, <kbd>0</kbd>, <kbd>-</kbd>, <kbd>=</kbd>, <kbd>[</kbd>, <kbd>]</kbd>, <kbd>;</kbd>, <kbd>'</kbd> and <kbd>.</kbd> pick a job: a new plug,
-          clean the carb, fix a tyre, two-stroke oil, engine oil, repack a silencer, coolant, a big-bore kit, new engine mounts, a top-end rebuild for a two-stroke that has seized, adjusting and oiling the chain on the three chain-driven quads, setting the valve clearances on a four-stroke, renewing a split intake boot on a petrol engine, fitting a new clutch plate on a manual quad, or new tyres on a worn axle (from the tyre rack). <kbd>R</kbd> turns to a second page of jobs that need the shed kit from the catalogue (compressor, parts washer, pit). Each is a short list of steps; on a hold step keep
-          <kbd>E</kbd> down and let go inside the green band. Too soon or too long botches it and the fault comes back a little. Swapping engines is on the second page (<kbd>R</kbd>). Amy helps; Jess heckles.`,
+        a: `Drive into the yellow bay in front of it, switch off, look at the bench and press <kbd>E</kbd>. The full service is at the top, and the jobs are in four groups, engine, wheels and brakes, electrics and body: <kbd>W</kbd> and <kbd>S</kbd> walk through them all, <kbd>&larr;</kbd> and <kbd>&rarr;</kbd> jump a group, or point with the mouse, and <kbd>E</kbd> or a click starts one. There is a new plug,
+          clean the carb, fix a tyre, two-stroke oil, engine oil, repack a silencer, coolant, a big-bore kit, new engine mounts, a top-end rebuild for a two-stroke that has seized, adjusting and oiling the chain on the three chain-driven quads, setting the valve clearances on a four-stroke, renewing a split intake boot on a petrol engine, fitting a new clutch plate on a manual quad, or new tyres on a worn axle (from the tyre rack). The jobs that need the shed kit from the catalogue (compressor, parts washer, pit) are in the same groups, and say what they are waiting for until you have it. Each is a short list of steps, and a step that needs a tool names it at the end of its line; on a hold step keep
+          <kbd>E</kbd> down and let go inside the green band. Too soon or too long botches it and the fault comes back a little. Swapping engines is in the engine group. Amy helps; Jess heckles.`,
+      },
+      {
+        q: 'How do I find a job on the bench menu?',
+        a: `The jobs are in four groups by the part of the vehicle they are done on: engine, wheels and brakes, electrics and body, with the full service on its own at the top.
+          <kbd>&larr;</kbd> and <kbd>&rarr;</kbd> jump from one group to the next, <kbd>W</kbd> and <kbd>S</kbd> walk through the jobs and run on into the next group at the end of one,
+          and you can point at a group or a job with the mouse. <kbd>E</kbd> or a click starts it. A job that can't be done on this vehicle is greyed out and says why.`,
+        tip: 'On the bench menu, the arrows jump between engine, wheels and brakes, electrics and body.',
+      },
+      {
+        q: 'What is the box at the end of a step on the bench?',
+        a: `It names the tool that step needs: the spanner, the plug spanner, the jack, the feeler gauge, the hoist and so on. For now it only tells you; you don't have to fetch the tool.
+          A step whose words name no tool has no box.`,
       },
       {
         q: 'Where do I park a quad to work on it at the bench?',
@@ -1541,7 +1553,7 @@ export const FAQ_SECTIONS = [
       {
         q: 'How do I work on a vehicle from the pit?',
         a: `Drive it into the big bay over the pit with the cover wound over, line its wheels up between the yellow guides, switch it off and get off. Then wind the cover back under it, walk down
-          the steps, look up at it and press <kbd>E</kbd>: the bench's menu opens on the shed kit's page for that vehicle. The pit's four jobs (the silencer, the sump gasket, the caliper and the
+          the steps, look up at it and press <kbd>E</kbd>: the bench's menu opens for that vehicle, picked on the first of the pit's jobs. The pit's four jobs (the silencer, the sump gasket, the caliper and the
           wheel bearing) are done from down there and not from the bench; the toolbox doesn't have to be on the bench for them, though anything else on the menu still wants it there.`,
         tip: 'The pit jobs are done from down in the pit: stand under the vehicle and press E.',
       },
@@ -1568,8 +1580,8 @@ export const FAQ_SECTIONS = [
       {
         q: 'Why is the carb running badly after I cleaned it, or the brakes weak and a wheel dragging?',
         a: `Some faults are deeper than the usual jobs reach. Varnish in the carb's jets, a clogged fuel tap that starves it at full throttle, a chain packed with grit and brakes caked in mud all want the parts washer.
-          A sticking caliper that drags, a worn wheel bearing that wobbles and hums (the hum rises as you speed up and comes from the wheel it is in, so you can hear which side and end before you look), a holed silencer that is loud and weak and a weeping sump gasket want the pit. The bench's second page (<kbd>R</kbd>) has a
-          job for each, and its look-it-over step tells you which wheel it is.`,
+          A sticking caliper that drags, a worn wheel bearing that wobbles and hums (the hum rises as you speed up and comes from the wheel it is in, so you can hear which side and end before you look), a holed silencer that is loud and weak and a weeping sump gasket want the pit. The bench menu has a
+          job for each, in the engine or the wheels and brakes group, and its look-it-over step tells you which wheel it is.`,
       },
       {
         q: 'Why did a girl wander off with her phone?',
@@ -2613,7 +2625,7 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'Why does the bench say there is no spark plug (or tube, or piston) on the shelf?',
-        a: `The parts rack on the barn's back wall, past the end of the workbench, is counted. A new plug, an inner tube, a drive belt, a main jet, a piston and rings, a sump gasket, a wheel bearing and a valve core are each used up when you fit one: a plug change or the top-end rebuild at the bench, the gasket, bearing and valve core jobs on the shed kit's page (<kbd>R</kbd>), or a service with the toolbox (<kbd>V</kbd>) which wants a plug, a tube for a puncture or a belt swap with the toolbox in the yard, and a main jet when you fit a size other than the stock one (put the stock one back and the other goes back on the rack). With none left the job is greyed out and says what is missing. Look at the rack and press <kbd>E</kbd> to see what is there and order a pack with <kbd>1</kbd> to <kbd>8</kbd>.`,
+        a: `The parts rack on the barn's back wall, past the end of the workbench, is counted. A new plug, an inner tube, a drive belt, a main jet, a piston and rings, a sump gasket, a wheel bearing and a valve core are each used up when you fit one: a plug change or the top-end rebuild at the bench, the gasket, bearing and valve core jobs that need the shed kit, or a service with the toolbox (<kbd>V</kbd>) which wants a plug, a tube for a puncture or a belt swap with the toolbox in the yard, and a main jet when you fit a size other than the stock one (put the stock one back and the other goes back on the rack). With none left the job is greyed out and says what is missing. Look at the rack and press <kbd>E</kbd> to see what is there and order a pack with <kbd>1</kbd> to <kbd>8</kbd>.`,
         tip: 'Spares are counted. Order more at the parts rack on the barn wall.',
       },
       {
