@@ -801,7 +801,8 @@ export const drivingMethods = {
     // And for the gravel pit: just inside its gate, not down the haul road after you.
     const quarry = fields.quarry;
     const waitPit = !waitHill && !waitWood && !!quarry && quarry.pastGate(lead.x, lead.z) && !quarry.pastGate(pos.x, pos.z);
-    const wait = waitHill || waitWood || waitPit;
+    // Which place she has pulled up at, so what she says fits it: the foot of the hill, the wood's gate or the pit's top (#1202).
+    const wait = waitHill ? 'hill' : waitWood ? 'wood' : waitPit ? 'pit' : false;
     const to = waitHill ? hill.waitSpot : waitWood ? woods.waitSpot : waitPit ? quarry.waitSpot : point;
     return { point: fields.nextWaypoint(pos, to, 3), wait, to };
   },

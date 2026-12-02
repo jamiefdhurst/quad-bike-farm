@@ -469,6 +469,8 @@ export class CompanionVoice {
       followDust: ['followDust', 0.8],
       dustCough: ['dustCough', 0.6],
       hillWait: ['hillWait', 1],
+      woodWait: ['woodWait', 1],
+      pitWait: ['pitWait', 1],
       doughnuts: ['doughnutSpin', 0.7],
       onRoad: ['roadOn', 0.6],
       showOffGo: ['showOffGo', 1],

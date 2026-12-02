@@ -21,6 +21,9 @@ import { slotHeading, slotOffsets } from './lineUp.js';
 import { pathLength } from './outings.js';
 import { GIRL_CONTROLS_PARAMS, signalFor, pumpBrake, wetRemark } from './girlControls.js';
 
+/** What she says when she pulls up rather than follow you on, by where: `followWay`'s `wait`. */
+const WAIT_EVENTS = { hill: 'hillWait', wood: 'woodWait', pit: 'pitWait' };
+
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 const TAU = Math.PI * 2;
 // Something this close to the middle of the quad (about 0.6 m off its nose) and she stops and backs off.
@@ -321,8 +324,8 @@ export class HerDrive {
     let point = { x: lp.x - fx * want - fz * 1.2, z: lp.z - fz * want + fx * 1.2 };
     const way = this.followWay?.(pos, point, lp);
     if (way?.wait) {
-      // You've gone on up the hill: she goes as far as its foot and waits there.
-      if (!this.hillWaiting) this.events.push('hillWait');
+      // You've gone on up the hill, into the wood or down the pit: she goes as far as its foot or gate and waits there, saying so for that place.
+      if (!this.hillWaiting) this.events.push(WAIT_EVENTS[way.wait] ?? 'hillWait');
       this.hillWaiting = true;
       const d = Math.hypot(way.to.x - pos.x, way.to.z - pos.z);
       if (d < p.followMinGap) return { point: way.to, speed: 0, gap: d, stopped: true };
