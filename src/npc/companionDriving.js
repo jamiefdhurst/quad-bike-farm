@@ -436,6 +436,7 @@ export const drivingMethods = {
 
   /** Walks to the front of a quad, gets on and has a little drive; with `giveRide`, waits for you on the back. */
   requestDrive(quad, { giveRide = false, follow = false, race = null, followWho = null, convoyLead = false, doughnut = null, jump = null, park = null, showOff = null } = {}) {
+    if (this.seatOff(quad)) return this.refuseSeat(); // its seat is off (#922)
     this.giveRide = giveRide;
     this.offeredRide = false;
     this.followWanted = follow;
@@ -714,6 +715,16 @@ export const drivingMethods = {
     this.voice.say('motWont', { urgent: true, chance: 1 });
   },
 
+  /** A quad whose seat is off, or not yet back on (#922): nobody gets on it. */
+  seatOff(q) {
+    return !!q?.liftSeat && !q.liftSeat.seated;
+  },
+
+  /** Asked to get on a quad with its seat off, she says so (#922). */
+  refuseSeat() {
+    this.voice.say('shoutSeat', { urgent: true, chance: 1 });
+  },
+
   /** She says she isn't getting on it. */
   refuseMoto() {
     this.voice.say('motoWont', { urgent: true, chance: 1 });
@@ -741,7 +752,7 @@ export const drivingMethods = {
 
   /** A quad she could have a drive on: nobody on it, upright and parked. */
   canDrive(q) {
-    return !q.rider && !q.isTipped && !q.isGhostRiding && q.speed < 0.5 && !this.wontRide(q) && !this.refusesMoto(q) && !this.refusesStorm() && !this.avoidsFriendOn(q);
+    return !this.seatOff(q) && !q.rider && !q.isTipped && !q.isGhostRiding && q.speed < 0.5 && !this.wontRide(q) && !this.refusesMoto(q) && !this.refusesStorm() && !this.avoidsFriendOn(q);
   },
 
   /** The fault (a walk-round finding) she knows this quad has and won't ride it for, or null. Only Amy ever has any (wontRide.js). */
