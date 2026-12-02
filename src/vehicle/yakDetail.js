@@ -3,6 +3,8 @@ import { loftGeometry, shellGeometry, sweepGeometry } from './quadGeometry.js';
 import { treadTyre } from './detail/tread.js';
 import { decalMesh, MAKER_FOR } from './detail/decals.js';
 import { buildGrille } from './detail/fittings.js';
+import { buildBonnet } from './engineBay.js';
+import { buildBonnetBay } from './yakBay.js';
 import { buildMirror } from './detail/mirrors.js';
 import { merge } from './detail/parts.js';
 import { markWiper, addRainGlassBetween } from './wiperModel.js';
@@ -63,20 +65,11 @@ export function buildYakSpin(spin, MAT, front, side) {
 
 /** The loft's end at its front, drawn as a face: a plane at z for the grille to stand on (not used; the grille is its own part). */
 export function addYakFront(root, MAT, paint, lensMat) {
-  mesh(loftGeometry(YAK_BONNET, { exponent: YAK_HOOD_E }), paint, root, 'bonnet');
   mesh(loftGeometry(YAK_BODY, { exponent: 4 }), paint, root, 'frontBody');
-  // The hood's four pressed ribs, standing on its top and following its slope.
-  for (const x of [-0.27, -0.09, 0.09, 0.27]) {
-    const z0 = 0.84 + Math.abs(x) * 0.5;
-    const z1 = z0 + 0.32 - Math.abs(x) * 0.25;
-    const y0 = loftTop(YAK_BONNET, x, z0, YAK_HOOD_E);
-    const y1 = loftTop(YAK_BONNET, x, z1, YAK_HOOD_E);
-    const len = Math.hypot(z1 - z0, y1 - y0);
-    const rib = rbox(0.024, 0.014, len, 0.006, paint, x, (y0 + y1) / 2 + 0.002, (z0 + z1) / 2, root, 'hoodRib');
-    rib.rotation.x = Math.atan2(y0 - y1, z1 - z0);
-  }
-  // The hood's side vents, low at the front corners.
-  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) rbox(0.008, 0.01, 0.07, 0.003, MAT.grille, s * 0.395, 0.72 + i * 0.018, 1.2, root, 'hoodVent');
+  // The hood lifts on its hinges at the dash, over the radiator, the coolant's tank and the brake fluid (yakBay.js, #924), with its ribs and
+  // vents on it; its underside is the bare moulding, with a catch each side of the grille's lip.
+  buildBonnet(root, 'yak', { stations: YAK_BONNET, exponent: YAK_HOOD_E, paint, frame: false, catchX: 0.33, bay: 'bonnetBay', extras: (hood) => hoodParts(hood, MAT, paint) });
+  buildBonnetBay(root);
   // The grille: a diamond mesh in a black frame on the hood's face under a green lip, with the maker's badge in the middle of its top bar.
   const N = YAK_NOSE;
   const grille = buildGrille({ w: N.grille.w, h: N.grille.h, kind: 'mesh', mats: { frame: MAT.grille, bars: MAT.steel } });
@@ -121,6 +114,22 @@ export function addYakFront(root, MAT, paint, lensMat) {
       mesh(geo, flare, root, `flare_${which}`).position.set(0, R, z);
     }
   }
+}
+
+/** The hood's own parts, in the body's frame, on the bonnet group so they lift with it. */
+function hoodParts(hood, MAT, paint) {
+  // The hood's four pressed ribs, standing on its top and following its slope.
+  for (const x of [-0.27, -0.09, 0.09, 0.27]) {
+    const z0 = 0.84 + Math.abs(x) * 0.5;
+    const z1 = z0 + 0.32 - Math.abs(x) * 0.25;
+    const y0 = loftTop(YAK_BONNET, x, z0, YAK_HOOD_E);
+    const y1 = loftTop(YAK_BONNET, x, z1, YAK_HOOD_E);
+    const len = Math.hypot(z1 - z0, y1 - y0);
+    const rib = rbox(0.024, 0.014, len, 0.006, paint, x, (y0 + y1) / 2 + 0.002, (z0 + z1) / 2, hood, 'hoodRib');
+    rib.rotation.x = Math.atan2(y0 - y1, z1 - z0);
+  }
+  // The hood's side vents, low at the front corners.
+  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) rbox(0.008, 0.01, 0.07, 0.003, MAT.grille, s * 0.395, 0.725 + i * 0.018, 1.2, hood, 'hoodVent');
 }
 
 // The cab ---------------------------------------------------------------------

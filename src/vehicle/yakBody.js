@@ -9,11 +9,17 @@
 
 export const YAK_WHEELS = { x: 0.66, z: 0.98, radius: 0.34, front: 0.21, rear: 0.26, rim: 0.16 };
 
-/** The green hood over the engine, and the low body either side of it that the fenders sit on: loft stations (z, width, bottom, top). */
+/**
+ * The green bonnet, and the low body either side of it that the fenders sit on: loft stations (z, width, bottom, top). The engine isn't under
+ * it: as on the real one it is mid-mounted under the bed (yakBay.js buildBedBay). The bonnet covers the cooling (#924): the radiator behind
+ * the grille with its cap, the coolant's reserve tank, the brake fluid's reservoir by the dash and a storage tray (yakBay.js buildBonnetBay),
+ * and it lifts on its hinges at the dash (engineBay.js BAY.yak). Its bottom sits just into the body's top, so its underside is a shallow
+ * moulding over what stands on the body when it is up.
+ */
 export const YAK_BONNET = [
-  { z: 0.6, w: 0.9, y0: 0.62, y1: 0.99 },
-  { z: 1.0, w: 0.86, y0: 0.6, y1: 0.92 },
-  { z: 1.38, w: 0.78, y0: 0.58, y1: 0.83 },
+  { z: 0.6, w: 0.9, y0: 0.75, y1: 0.99 },
+  { z: 1.0, w: 0.86, y0: 0.72, y1: 0.92 },
+  { z: 1.38, w: 0.78, y0: 0.7, y1: 0.83 },
 ];
 export const YAK_BODY = [
   { z: 0.58, w: 1.04, y0: 0.5, y1: 0.8 },

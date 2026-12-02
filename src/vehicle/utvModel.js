@@ -7,6 +7,8 @@ import { bentTube, loftGeometry, mergeStatic, rod, springGeometry } from './quad
 import { treadTyre } from './detail/tread.js';
 import { buildBuckledBelt, webbingMaterial } from './detail/belts.js';
 import { decalMesh, MAKER_FOR } from './detail/decals.js';
+import { buildBedBay, buildBedPivots, poseBedStrut, yakBayCleanMaterials } from './yakBay.js';
+import { bayMaterials } from './engineBay.js';
 import { buildYakSpin, addYakFront, addYakCab, addYakDoors, addYakBed, addYakGate, addYakHitch, addYakCover, addYakSplashes } from './yakDetail.js';
 import { YAK_WHEELS, YAK_BED, YAK_DOOR, YAK_HITCH, YAK_DASH, loftTop } from './yakBody.js';
 import { buildHandbrake } from './detail/cabControls.js';
@@ -294,8 +296,7 @@ export function buildUtvModel({ bodyColor = 0x367c2b, dashStyle = 'utv' } = {}) 
   for (const s of [-1, 1]) tube([s * 0.42, 0.36, -1.6], [s * 0.42, 0.36, 1.3], 0.035, MAT.frame, root);
   for (const z of [1.18, 0.55, -0.3, -0.62, -1.5]) tube([-0.42, 0.36, z], [0.42, 0.36, z], 0.03, MAT.frame, root);
   rbox(0.84, 0.025, 1.5, 0.01, MAT.steel, 0, 0.29, 0.4, root);
-  rbox(0.56, 0.28, 0.62, 0.04, MAT.cast, 0, 0.5, -0.25, root); // engine
-  rbox(0.4, 0.22, 0.4, 0.04, MAT.steel, 0, 0.48, -0.78, root); // transaxle
+  rbox(0.32, 0.2, 0.22, 0.04, MAT.steel, 0.08, 0.44, -1.04, root); // the transaxle over the rear axle, behind the engine under the bed (yakBay.js, #924)
   axleCyl(0.045, 1.3, MAT.steel, 0, 0.34, -0.98, root); // rear axle
   axleCyl(0.05, 1.2, MAT.steel, 0, 0.32, 0.98, root); // front axle
   rbox(0.22, 0.16, 0.2, 0.04, MAT.cast, 0, 0.34, 0.98, root); // front diff
@@ -312,6 +313,9 @@ export function buildUtvModel({ bodyColor = 0x367c2b, dashStyle = 'utv' } = {}) 
 
   // The front (yakDetail.js): the ribbed green hood over the mesh grille, the lamps at the nose's corners, the bumper and the black flares.
   addYakFront(root, MAT, paint, lensMat);
+  // The engine under the bed, seen with it tipped (#924), and the bays' materials kept clean of the road's mud.
+  buildBedBay(root);
+  quad.userData.cleanMaterials = [...yakBayCleanMaterials(), ...bayMaterials()];
 
   // The cab: floor with ribs, rocker panels, the dash panel across the front with its glovebox and grab handle.
   rbox(1.2, 0.03, 1.1, 0.01, MAT.floor, 0, 0.34, 0.0, root);
@@ -338,7 +342,7 @@ export function buildUtvModel({ bodyColor = 0x367c2b, dashStyle = 'utv' } = {}) 
   for (const x of [0.22, 0.33]) add(new THREE.CylinderGeometry(0.026, 0.026, 0.002, 14), MAT.plastic, root).position.set(x, loftTop(YAK_DASH, x, 0.52, 3) + 0.006, 0.52);
 
   // The bench: a base, a cushion and a split backrest, in grey cloth, with the three seat belts stowed down the back.
-  rbox(1.12, 0.3, 0.46, 0.04, MAT.plastic, 0, 0.55, -0.2, root); // the base it sits on, with the engine under it
+  rbox(1.12, 0.3, 0.46, 0.04, MAT.plastic, 0, 0.55, -0.2, root); // the base it sits on, with the battery under its left end
   rbox(1.14, 0.1, 0.5, 0.05, seatMat, 0, 0.71, -0.19, root, 'seatCushion');
   const back = rbox(1.14, 0.56, 0.1, 0.05, seatMat, 0, 1.06, -0.48, root, 'seatBack');
   back.rotation.x = -0.12; // leans back a touch
@@ -441,15 +445,14 @@ export function buildUtvModel({ bodyColor = 0x367c2b, dashStyle = 'utv' } = {}) 
   choke.visible = false;
   root.add(choke);
 
-  // The exhaust: a silencer under the bed between the right rail and the transaxle, clear of the frame, and a tailpipe running over the rear
-  // cross member to the back.
+  // The exhaust: from the manifold on the engine's back (yakBay.js) to a silencer under the back of the bed between the right rail and the
+  // transaxle, clear of the frame, and a tailpipe running over the rear cross member to the back.
   const exX = -0.27;
-  add(new THREE.CylinderGeometry(0.07, 0.07, 0.5, 14).rotateX(Math.PI / 2), MAT.rust, root, 'silencer').position.set(exX, 0.45, -1.0);
-  tube([exX, 0.45, -1.25], [exX, 0.47, -1.58], 0.024, MAT.steel, root);
-  tube([-0.12, 0.45, -0.8], [exX, 0.45, -0.78], 0.024, MAT.steel, root); // the pipe in from the transaxle
+  add(new THREE.CylinderGeometry(0.07, 0.07, 0.36, 14).rotateX(Math.PI / 2), MAT.rust, root, 'silencer').position.set(exX, 0.48, -1.28);
+  tube([exX, 0.48, -1.46], [exX, 0.48, -1.58], 0.024, MAT.steel, root);
   const tip = new THREE.Object3D();
   tip.name = 'exhaustTip';
-  tip.position.set(exX, 0.47, -1.6); // smoke leaves along its -Z, which is straight back
+  tip.position.set(exX, 0.48, -1.6); // smoke leaves along its -Z, which is straight back
   root.add(tip);
   // Mudflaps behind the rear wheels.
   for (const s of [-1, 1]) rbox(0.3, 0.26, 0.012, 0.004, MAT.rubber, s * 0.66, 0.4, -1.34, root);
@@ -489,6 +492,7 @@ export function buildUtvModel({ bodyColor = 0x367c2b, dashStyle = 'utv' } = {}) 
   addYakGate(gate, MAT, paint);
   bed.add(gate);
   addYakSplashes(root, bed, gate, yc, zc);
+  buildBedPivots(root, bed, { mats: MAT, yc, zc }); // its pivots on the frame and the strut that holds it up (yakBay.js)
   bed.userData.mudRest = [0, HINGE.y, HINGE.z]; // the dirt on the bed and the tailgate stays on them as they tip and swing (effects/mudCoat.js)
   gate.userData.mudRest = [0, YAK_BED.floorY + 0.03, YAK_BED.gate];
   addYakHitch(root, MAT);
@@ -792,6 +796,7 @@ function consoleParts(model) {
 /** Poses the bed and tailgate: `tip` is how far the bed has risen (0..1), `gate` how open the tailgate is (0 shut, 1 flat). The console's bed rocker follows the bed. */
 export function poseUtvBed(model, { tip, gate }) {
   part(model, 'bed').rotation.x = -BED_MAX_TIP * tip;
+  poseBedStrut(model); // the strut that holds it up, drawn out to its underside (#924)
   part(model, 'tailgate').rotation.x = TAILGATE_OPEN * gate;
   const parts = consoleParts(model);
   parts.tip.rotation.x = 0.3 - 0.6 * tip; // the lower half goes in as the bed goes up
