@@ -2,6 +2,7 @@ import { part } from './part.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { prepareSeat } from './underSeat.js';
 import { WHEELS, quadLayout } from './quadPhysics.js';
 import { buildDash, DASH_PLACE } from './dash.js';
 import {
@@ -1987,6 +1988,7 @@ export function buildQuadModel({ bodyColor = 0xa8271f, dashStyle = 'farm300', st
     // The Farm 300's seat falls away towards the back: the front is up and the rear down, about the rider's hips.
     const tilt = new THREE.Matrix4().makeTranslation(0, 0.9, -0.18).multiply(new THREE.Matrix4().makeRotationX(-0.07)).multiply(new THREE.Matrix4().makeTranslation(0, -0.9, 0.18));
     for (const n of ['seat', 'pillionSeat', 'pillionBase']) root.getObjectByName(n)?.geometry.applyMatrix4(tilt);
+    root.getObjectByName('seat').userData.tilt = tilt; // so the seat's underside and where it lies when it comes off follow the same fall (underSeat.js, #922)
     const tape = seatTape(MAT);
     tape.applyMatrix4(tilt); // the same tilt as the seat it lies on
     root.add(tape);
@@ -2111,6 +2113,7 @@ export function buildQuadModel({ bodyColor = 0xa8271f, dashStyle = 'farm300', st
       o.material = blue;
     });
   }
+  prepareSeat(quad, root, { utility: !sport, frame: silver ?? blue ?? MAT.frame }); // the seat comes off to get at the battery and the air box (underSeat.js, #922)
   addHeadlightBeams(quad);
   addTailLights(quad);
   mergeStatic(root);

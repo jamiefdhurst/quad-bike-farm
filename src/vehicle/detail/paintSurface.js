@@ -17,8 +17,8 @@ export function paintSurface(kind) {
   const c = document.createElement('canvas');
   c.width = c.height = 128;
   const g = c.getContext('2d');
-  const random = rnd({ paint: 11, steel: 23, engine: 37 }[kind] ?? 23);
-  g.fillStyle = { paint: '#f4f4f2', steel: '#d8d8d6', engine: '#e2e2de' }[kind] ?? '#d8d8d6';
+  const random = rnd({ paint: 11, steel: 23, engine: 37, grime: 41 }[kind] ?? 23);
+  g.fillStyle = { paint: '#f4f4f2', steel: '#d8d8d6', engine: '#e2e2de', grime: '#3c3b39' }[kind] ?? '#d8d8d6';
   g.fillRect(0, 0, 128, 128);
   if (kind === 'paint') {
     for (let i = 0; i < 26; i++) { // rain runs, down the panel
@@ -48,6 +48,27 @@ export function paintSurface(kind) {
     }
     for (let i = 0; i < 30; i++) { // rust flecks and chips
       g.fillStyle = `rgba(${random() < 0.6 ? '130,65,28' : '90,78,60'},${0.15 + random() * 0.25})`;
+      g.fillRect(random() * 128, random() * 128, 1 + random() * 2, 1 + random() * 2);
+    }
+  } else if (kind === 'grime') {
+    // The grime under a quad's seat (#922): black plastic gone grey with dust, dried mud packed into the corners and along the edges, where
+    // a hand never wipes, and grit over the middle. Dark itself, with the mud lighter than it, so it reads on black parts (their materials
+    // are near white and only tint it). On a box each face has the whole texture, so the corners of the canvas are the corners of the face.
+    for (const [cx, cy] of [[0, 0], [128, 0], [0, 128], [128, 128]]) {
+      const r = 30 + random() * 18;
+      const mud = g.createRadialGradient(cx, cy, 0, cx, cy, r);
+      mud.addColorStop(0, 'rgba(150,122,84,0.95)');
+      mud.addColorStop(0.55, 'rgba(140,115,80,0.5)');
+      mud.addColorStop(1, 'rgba(140,115,80,0)');
+      g.fillStyle = mud;
+      g.fillRect(cx - r, cy - r, r * 2, r * 2);
+    }
+    for (const [x, y, w, h] of [[0, 0, 128, 7], [0, 121, 128, 7], [0, 0, 7, 128], [121, 0, 7, 128]]) { // a line of dust along each edge
+      g.fillStyle = 'rgba(135,112,78,0.45)';
+      g.fillRect(x, y, w, h);
+    }
+    for (let i = 0; i < 140; i++) { // grit and flecks of dried mud
+      g.fillStyle = `rgba(${random() < 0.7 ? '150,126,92' : '205,195,175'},${0.25 + random() * 0.4})`;
       g.fillRect(random() * 128, random() * 128, 1 + random() * 2, 1 + random() * 2);
     }
   } else {
