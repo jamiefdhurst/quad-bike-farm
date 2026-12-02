@@ -5,12 +5,13 @@
 //
 //   node tools/certify.mjs         runs what CI would for this branch's changes, and saves a record if all of it passed
 //   node tools/certify.mjs post    posts the record for HEAD's tree as commit statuses local/unit and local/smoke on HEAD (push first)
+//   node tools/certify.mjs check <pr>   says whether CI may skip Unit and Smoke for the PR, from those statuses (the Changes job runs it, #1523)
 //
 // The record is kept under the repo's git directory, never in the tree, so making one doesn't change what was tested. This is the only thing that
 // posts a `local/` status: one posted by hand certifies nothing.
 
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -125,6 +126,113 @@ export function post(io) {
   return { ok: true, posted: statuses, message: `certify: posted on ${head}\n${statuses.map((s) => `  ${s.context}: ${s.description}`).join('\n')}` };
 }
 
+// Reading the certificate in CI (#1523). The Changes job runs `check` on the merge commit it checked out; a part whose verdict is certified skips
+// its job, and the Test gate passes on the verdict instead.
+
+/** Paths that always run in full: the runner's install and the jobs themselves, which a local run can't speak for. A trailing / is a folder. */
+export const FULL_RUN = ['.github/', 'package.json', 'package-lock.json', 'mise.toml', 'tools/certify.mjs'];
+/** How a push to an open PR waits for `post`, which can only run once the push has started the workflow: a look every 5 s for 20 s. */
+export const WAIT = { every: 5000, for: 20000 };
+
+/** The changed paths that force a full run. */
+export function forcesFull(paths) {
+  return paths.map((p) => p.trim()).filter((p) => p && FULL_RUN.some((f) => (f.endsWith('/') ? p.startsWith(f) : p === f)));
+}
+
+/** The tree a status's description names (`describe` puts it first), or null. */
+export function treeOf(description = '') {
+  return /^tree ([0-9a-f]{40})\b/.exec(description ?? '')?.[1] ?? null;
+}
+
+/** The newest status for a context: GitHub lists newest first, but sorting by time doesn't lean on that. */
+export function newest(statuses, context) {
+  return statuses.filter((s) => s.context === context).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0] ?? null;
+}
+
+/**
+ * The verdict for each part: `{ certified, why, status? }`. `files` are the PR's changed paths, `statuses` those on its head commit as the API
+ * gives them, `owner` the repo owner's login and `tree` the tree of the merge commit CI checked out.
+ */
+export function verdict({ files, statuses, owner, tree }) {
+  const forced = forcesFull(files);
+  const result = {};
+  for (const [part, context] of Object.entries(CONTEXTS)) {
+    const status = newest(statuses, context);
+    const no = (why) => ({ certified: false, why });
+    if (forced.length) result[part] = no(`the PR changes ${forced.slice(0, 3).join(', ')}${forced.length > 3 ? ' and more' : ''}, so it runs in full`);
+    else if (!status) result[part] = no(`no ${context} status on the head commit`);
+    else if (status.state !== 'success') result[part] = no(`the newest ${context} is ${status.state}`);
+    else if (status.creator?.login !== owner) result[part] = no(`the newest ${context} was posted by ${status.creator?.login ?? 'nobody'}, not ${owner}`);
+    else if (treeOf(status.description) !== tree) result[part] = no(`the newest ${context} is for tree ${treeOf(status.description) ?? 'none'}, not the merge's ${tree} (rebase on main and certify again)`);
+    else result[part] = { certified: true, why: `${context} posted by ${owner} at ${status.created_at} for this tree`, status };
+  }
+  return result;
+}
+
+/** A line in the log for each part, saying why. */
+export function verdictLines(result) {
+  return Object.entries(result).map(([part, v]) => `${part}: ${v.certified ? 'certified' : 'not certified'}: ${v.why}`);
+}
+
+/** What the gate prints in the job summary for the parts certified, where their jobs' results would have been. */
+export function summary(result) {
+  const rows = Object.values(result).filter((v) => v.certified).map(({ status: s }) => `| ${s.context} | ${s.description} | ${s.creator.login} | ${s.created_at} |`);
+  if (!rows.length) return '';
+  return ['### Certified locally, so not run here', '', '| Status | Description | Posted by | At |', '| --- | --- | --- | --- |', ...rows].join('\n');
+}
+
+/** The Changes job's outputs: the two verdicts, and the summary as a many-line value. */
+export function outputs(result) {
+  const text = summary(result);
+  const mark = `CERTIFIED_${Math.random().toString(36).slice(2)}`;
+  return [`unit_certified=${result.unit.certified}`, `smoke_certified=${result.smoke.certified}`, `certified_summary<<${mark}`, text, mark].join('\n');
+}
+
+/**
+ * Reads the statuses and gives the verdict. `io` gives the PR's files, its head commit, the owner, the merge's tree, the event's action, the
+ * statuses on a commit, and sleep, so the tests give it stand-ins. Only a push to an open PR (`synchronize`) waits, and only while a part CI needs
+ * has no `local/` status at all; a forced full run doesn't look.
+ */
+export async function check(io) {
+  const files = await io.files();
+  const [head, owner, tree] = await Promise.all([io.head(), io.owner(), io.tree()]);
+  const needed = partsNeeded(files);
+  const waiting = io.action === 'synchronize' && !forcesFull(files).length;
+  let statuses = await io.statuses(head);
+  const missing = () => Object.entries(CONTEXTS).some(([part, context]) => needed[part] && !newest(statuses, context));
+  for (let waited = 0; waiting && missing() && waited < WAIT.for; waited += WAIT.every) {
+    await io.sleep(WAIT.every);
+    statuses = await io.statuses(head);
+  }
+  return verdict({ files, statuses, owner, tree });
+}
+
+/** The real gh and git for `check`, for PR `pr`. */
+function realCheckIo(pr) {
+  const gh = (args) => {
+    const run = spawnSync('gh', ['api', ...args], { encoding: 'utf8' });
+    if (run.status !== 0) throw new Error(`certify: gh api ${args[0]} failed: ${run.stderr.trim()}`);
+    return run.stdout;
+  };
+  const json = (args) => JSON.parse(gh(args));
+  return {
+    action: process.env.PR_ACTION ?? '',
+    // A list that fails to load is empty, which partsNeeded reads as needing both, so nothing is skipped on it.
+    files: () => {
+      try {
+        return gh(['--paginate', `repos/{owner}/{repo}/pulls/${pr}/files`, '--jq', '.[].filename']).split('\n');
+      } catch {
+        return [];
+      }
+    },
+    head: () => json([`repos/{owner}/{repo}/pulls/${pr}`]).head.sha,
+    owner: () => json(['repos/{owner}/{repo}']).owner.login,
+    tree: () => execFileSync('git', ['rev-parse', 'HEAD^{tree}'], { encoding: 'utf8' }).trim(),
+    statuses: (sha) => json([`repos/{owner}/{repo}/commits/${sha}/statuses?per_page=100`]),
+    sleep: (ms) => new Promise((done) => setTimeout(done, ms)),
+  };
+}
+
 /** The real git, npm, gh and files. */
 function realIo() {
   const git = (args) => execFileSync('git', args, { encoding: 'utf8' });
@@ -166,9 +274,27 @@ function realIo() {
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const command = process.argv[2] ?? 'run';
+  if (command === 'check') {
+    const pr = process.argv[3];
+    if (!/^\d+$/.test(pr ?? '')) {
+      console.error('usage: node tools/certify.mjs check <pr>');
+      process.exit(2);
+    }
+    // Any failure here is a verdict of not certified, never a job skipped: both run in full.
+    let result;
+    try {
+      result = await check(realCheckIo(pr));
+    } catch (error) {
+      const no = { certified: false, why: `the check failed (${error.message}), so it runs in full` };
+      result = { unit: no, smoke: no };
+    }
+    console.log(verdictLines(result).join('\n'));
+    if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `${outputs(result)}\n`);
+    process.exit(0);
+  }
   const commands = { run: certify, post };
   if (!commands[command]) {
-    console.error('usage: node tools/certify.mjs [post]');
+    console.error('usage: node tools/certify.mjs [post | check <pr>]');
     process.exit(2);
   }
   const result = commands[command](realIo());
