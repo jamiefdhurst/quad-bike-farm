@@ -1,4 +1,7 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+import * as THREE from 'three';
+import { ToolsHost } from '../src/items/toolsHost.js';
+import { FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC, TOR_SPEC } from '../src/vehicle/quadSpecs.js';
 import { Bonnet, ENGINE_ACTS, BONNET_WORDS, bonnetPrompt, bonnetPress, hasBonnet, atFront, engineAccess, whoShouts, captureBonnet, restoreBonnet, DEFAULT_BONNET_PARAMS } from '../src/vehicle/bonnet.js';
 
 describe('the bonnet (#920)', () => {
@@ -18,10 +21,10 @@ describe('the bonnet (#920)', () => {
     expect(b.lift).toBe(0);
   });
 
-  it('is on the Tor and the Crag only', () => {
+  it('is on the Tor, the Crag and the cars (#921), and nothing else', () => {
     expect(hasBonnet({ landRover: true })).toBe(true);
     expect(hasBonnet({ landRover: true, crag: true })).toBe(true);
-    expect(hasBonnet({ car: true })).toBe(false);
+    for (const spec of [FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC]) expect(hasBonnet(spec), spec.id).toBe(true);
     expect(hasBonnet({})).toBe(false);
   });
 
@@ -97,5 +100,47 @@ describe('the bonnet (#920)', () => {
     expect(bonnetPress({ bonnet: b, front: true, held: null })).toBe('toggle');
     expect(bonnetPress({ bonnet: b, front: true, held: 'toolbox' })).toBeNull(); // E opens the toolbox on it
     expect(bonnetPress({ bonnet: b, front: true, held: 'can' })).toBeNull();
+  });
+});
+
+describe('the cars\' bonnets (#921)', () => {
+  // A stand-in game round one car, you stood at `at` in its own frame (+z forward).
+  const setUp = (spec, at, open = false) => {
+    const bonnet = new Bonnet();
+    bonnet.set(open);
+    const unit = { spec, label: spec.id, quad: { bonnet, position: { x: 0, z: 0 }, model: { worldToLocal: (v) => v } } };
+    const g = {
+      player: { position: new THREE.Vector3(at.x, 0, at.z), isRiding: false },
+      toolbox: { held: false }, coolantBottle: { held: false }, can: { held: false }, antiGelBottle: { held: false }, hose: { held: false }, leads: { held: false },
+      power: { heldBattery: () => null },
+      audioHub: { useCue: vi.fn() },
+      hud: { toast: vi.fn() },
+      companions: [],
+      riddenUnit: null,
+    };
+    return { g, unit, bonnet, tools: new ToolsHost(g) };
+  };
+
+  it.each([['Finch', FINCH_SPEC, 1.8], ['Griffin', GRIFFIN_SPEC, 1.88], ['Vauclair', VAUCLAIR_SPEC, 1.95]])('keeps the %s\'s dipstick, coolant, battery and toolbox off its engine until the bonnet is up and you are at its nose', (_, spec, nose) => {
+    const side = setUp(spec, { x: 1.4, z: 0.2 }); // by the driver's door
+    for (const act of ENGINE_ACTS) expect(side.tools.engineBlocked(side.unit, act), act).toBe('Open the bonnet first');
+    side.tools.dipstick(side.unit, { wasPressed: (k) => k === 'KeyY', isDown: () => false }, 0.1);
+    expect(side.g.hud.toast).toHaveBeenCalledWith('Open the bonnet first');
+    side.bonnet.set(true);
+    for (const act of ENGINE_ACTS) expect(side.tools.engineBlocked(side.unit, act), act).toBe('Go round to the front, to the engine');
+    const front = setUp(spec, { x: 0, z: nose + 0.6 });
+    expect(front.tools.bonnetPrompt(front.unit)).toEqual({ action: 'Open the bonnet', keys: [] }); // the same words and key as the Tor's
+    expect(front.tools.pressAtBonnet(front.unit)).toBe(true);
+    expect(front.g.audioHub.useCue).toHaveBeenCalledWith('latch'); // and the same sound
+    expect(front.bonnet.open).toBe(true);
+    front.bonnet.set(true);
+    for (const act of ENGINE_ACTS) expect(front.tools.engineBlocked(front.unit, act), act).toBeNull();
+  });
+
+  it('finds the front at each car\'s own nose, not the Tor\'s', () => {
+    const tor = setUp(TOR_SPEC, { x: 0, z: 1.95 + 1.5 }); // a step and a half out from the Vauclair's nose is too far from a Tor's wings
+    const vauclair = setUp(VAUCLAIR_SPEC, { x: 0, z: 1.95 + 1.5 });
+    expect(tor.tools.atBonnet(tor.unit).front).toBe(false);
+    expect(vauclair.tools.atBonnet(vauclair.unit).front).toBe(true);
   });
 });

@@ -11,7 +11,7 @@ import { TOOL_IDS } from '../items/toolKit.js';
  *   places(): { [name]: { x, z, heading? } }
  *   locate(thing): { x, y, z, heading } | null      put(thing, { x, z, heading? }): string
  *   vehicleVerbs: string[]                vehicleVerb(id, verb): string | void      resetThing(thing): string
- *   bonnet(id, open): string   (a Tor's or Crag's bonnet up or shut, #920)
+ *   bonnet(id, open): string   (a Tor's, Crag's or car's bonnet up or shut, #920, #921)
  *   girlVerbs(id): [{ verb, label, vehicle }]         girlVerb(id, verb, vehicleId): void
  *   jobs(): [{ id, name, stage, verbs: [{ verb, label }] }]   jobVerb(id, verb): string | void   (the farm's jobs, as the panel's Jobs folder)
  *   weatherKinds(): string[]              setWeather(kind): string
@@ -371,8 +371,8 @@ export function buildCommands(host) {
       name: 'bonnet',
       group: 'Vehicles',
       usage: 'bonnet <open|close> <vehicle>',
-      help: 'lift a Tor\'s or Crag\'s bonnet straight up onto its stay, or drop it shut, as E at the front does (#920): with it shut the dipstick, the coolant, the battery and the toolbox can\'t get at the engine',
-      examples: ['bonnet open tor', 'bonnet close crag'],
+      help: 'lift a Tor\'s, a Crag\'s or a car\'s bonnet straight up onto its stay, or drop it shut, as E at the front does (#920): with it shut the dipstick, the coolant, the battery and the toolbox can\'t get at the engine',
+      examples: ['bonnet open tor', 'bonnet close crag', 'bonnet open finch'],
       complete: (ctx, tokens) => (tokens.length === 0 ? ['open', 'close'] : tokens.length === 1 ? vehicleIds() : []),
       run: ([how, id]) => {
         const h = String(how ?? '').toLowerCase();

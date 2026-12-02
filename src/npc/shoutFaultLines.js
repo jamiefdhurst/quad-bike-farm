@@ -1,5 +1,5 @@
 // Shouting a fault (shoutFault.js): what a girl calls when she sees something wrong with your quad from behind or alongside. All
-// shouted. Situations are shout + Smoke, Steam, Tyre, Wobble and Hanging, and Bonnet (a Tor's or Crag's left up as you get in, #920). Amy says plainly what it is; Jess makes a joke of it.
+// shouted. Situations are shout + Smoke, Steam, Tyre, Wobble and Hanging, and Bonnet (a Tor's, Crag's or car's left up as you get in, #920, #921). Amy says plainly what it is; Jess makes a joke of it.
 // Merged into the main line sets (voiceLines.js, jessLines.js), so they're recorded with the rest.
 
 const line = (cooldown, lines) => ({ cooldown, shout: true, lines });

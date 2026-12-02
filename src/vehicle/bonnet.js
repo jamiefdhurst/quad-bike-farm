@@ -1,4 +1,4 @@
-// The Tor's and the Crag's bonnet (#920). Pure logic, no Three.js: the game poses the model from `lift` (poseBonnet in engineBay.js) and
+// The Tor's and the Crag's bonnet (#920), and the cars' (#921). Pure logic, no Three.js: the game poses the model from `lift` (poseBonnet in engineBay.js) and
 // tests/bonnet.test.js checks it. E at the front lifts it onto its stay or drops it; with it shut, nothing is done to the engine (the
 // dipstick, the coolant, the battery, the toolbox), and with it up you have to be stood at the front to reach in. Left up, it blocks the
 // view forward from the seat, and a girl who sees you get in shouts it.
@@ -33,9 +33,9 @@ export const BONNET_WORDS = {
   side: 'Go round to the front, to the engine',
 };
 
-/** Whether a vehicle has a bonnet you lift (the Tor and the Crag). */
+/** Whether a vehicle has a bonnet you lift: the Tor, the Crag and the cars (the Finch, the Griffin and the Vauclair). */
 export function hasBonnet(spec) {
-  return !!spec?.landRover;
+  return !!(spec?.landRover || spec?.car);
 }
 
 export class Bonnet {
