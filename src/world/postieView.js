@@ -70,7 +70,7 @@ function canvasWeave() {
   g.fillStyle = '#ffffff';
   g.fillRect(0, 0, 64, 64);
   for (let i = 0; i < 64; i += 2) {
-    g.fillStyle = 'rgba(0,0,0,0.07)';
+    g.fillStyle = 'rgba(0,0,0,0.16)';
     g.fillRect(i, 0, 1, 64);
     g.fillRect(0, i, 64, 1);
   }
@@ -103,7 +103,9 @@ export function satchelModel() {
   bag.add(body, flap, buckle);
   const strap = new THREE.Mesh(new THREE.BoxGeometry(0.035, 1, 0.006), STRAP); // stretched between her shoulder and the bag each frame
   strap.name = 'strap';
-  g.add(strap);
+  const strapBack = new THREE.Mesh(new THREE.BoxGeometry(0.035, 1, 0.006), STRAP); // and down her back to the bag
+  strapBack.name = 'strapBack';
+  g.add(strap, strapBack);
   g.traverse((o) => {
     if (o.isMesh) o.castShadow = o.receiveShadow = true;
   });
@@ -313,9 +315,15 @@ export class PostieFigure {
     _b.y += 0.05;
     _b.z += 0.13;
     _v.set(bag.position.x + 0.02, bag.position.y + 0.1, bag.position.z + 0.08);
-    const len = _v.distanceTo(_b);
-    strap.position.copy(_v).add(_b).multiplyScalar(0.5);
-    strap.scale.set(1, len, 1);
-    strap.quaternion.setFromUnitVectors(UP, _b.clone().sub(_v).normalize());
+    const lay = (mesh, from, to) => {
+      mesh.position.copy(from).add(to).multiplyScalar(0.5);
+      mesh.scale.set(1, from.distanceTo(to), 1);
+      mesh.quaternion.setFromUnitVectors(UP, to.clone().sub(from).normalize());
+    };
+    lay(strap, _v, _b);
+    // The back half: from the same shoulder top, over it and down behind her to the bag's back corner.
+    const top = _b.clone().setZ(_b.z - 0.25);
+    const low = _v.clone().setZ(_v.z - 0.16);
+    lay(this.satchel.getObjectByName('strapBack'), low, top);
   }
 }
