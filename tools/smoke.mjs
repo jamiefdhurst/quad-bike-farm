@@ -30,7 +30,7 @@ import { createServer, preview } from 'vite';
 import puppeteer from 'puppeteer-core';
 import { MEASURE_ARGS, check, measureInPage } from './frameBudget.mjs';
 import { CHROME_ARGS, LOAD_TIMEOUT_MS, chromePath, loadStepLines, recordLoadSteps, stubDraws, waitForReady } from './frameBudgetRun.mjs';
-import { ACTION_WAIT_MS, GIRL_ACTIONS_LEFT_OUT, HUNG_FACTOR, HUNG_FLAT_S, PROMPTS_LEFT_OUT, RIDE_MS, VERB_WAIT_MS, VEHICLE_VERBS_LEFT_OUT, doGirlActions, deliverEach, collectEach, doVehicleVerbs, installGameClock, pressPrompts, rideEach, runEveryScene } from './smokeActions.mjs';
+import { ACTION_WAIT_MS, GIRL_ACTIONS_LEFT_OUT, HUNG_FACTOR, HUNG_FLAT_S, PROMPTS_LEFT_OUT, RIDE_MS, VERB_WAIT_MS, VEHICLE_VERBS_LEFT_OUT, doGirlActions, deliverEach, collectEach, doVehicleVerbs, installGameClock, pressPrompts, rideEach, runEveryScene, postCall } from './smokeActions.mjs';
 import { bytesByFile, checkShares, sharesOf, summaryMarkdown } from './smokeCoverage.mjs';
 
 const SECONDS = Number(process.env.SMOKE_SECONDS || 20);
@@ -216,6 +216,7 @@ async function play(page, note) {
     ['prompts', pressPrompts, { wait: VERB_WAIT_MS, leftOut: PROMPTS_LEFT_OUT.map((p) => p.name) }],
     ['rides', rideEach, { ms: RIDE_MS }],
     ['scenes', runEveryScene, { wait: ACTION_WAIT_MS }],
+    ['the post\'s call', postCall, { wait: ACTION_WAIT_MS }], // Bev's word at the barn door, which no short run reaches by chance (#122)
   ];
   for (const [name, fn, arg] of stages) {
     const started = Date.now();

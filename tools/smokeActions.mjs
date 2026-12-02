@@ -383,3 +383,33 @@ export async function runEveryScene({ wait }) {
   g.console.host.runScene('end', g.console.shell);
   return { ran, listed: scenes.length, problems };
 }
+
+/**
+ * The post's call (#122) brought to its word at the barn door: Bev parked at the barn and Jess by the door, which a short run never reaches by chance,
+ * so the word, Bev's lines and the joke run. Returns { ran, listed, problems }.
+ */
+export async function postCall({ wait }) {
+  const g = game;
+  const sleep = (ms) => smokeWait(ms / 1000); // game time (#770)
+  const problems = [];
+  let ran = 0;
+  try {
+    const h = g.trafficHost;
+    if (h.traffic.visit && !h.traffic.visit.done) await sleep(wait);
+    h.traffic.visit = null; // whoever was visiting: the post now
+    if (!h.debugVisit('post', undefined, { parked: true })) throw new Error('the post would not come');
+    const jess = g.companions.find((c) => c.character.id === 'jess');
+    if (jess) {
+      const said = g.console.shell.run('tp jess to barndoor');
+      if (said?.ok === false) throw new Error(`tp jess to barndoor: ${said.text}`);
+      g.settleGirl(jess);
+    }
+    await sleep(wait);
+    h.wordAtDoor(h.places.door);
+    ran++;
+    await sleep(wait);
+  } catch (e) {
+    problems.push(`the post's call threw: ${e.message}`);
+  }
+  return { ran, listed: 1, problems };
+}
