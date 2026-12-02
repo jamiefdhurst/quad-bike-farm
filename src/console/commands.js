@@ -12,6 +12,7 @@ import { TOOL_IDS } from '../items/toolKit.js';
  *   locate(thing): { x, y, z, heading } | null      put(thing, { x, z, heading? }): string
  *   vehicleVerbs: string[]                vehicleVerb(id, verb): string | void      resetThing(thing): string
  *   bonnet(id, open): string   (a Tor's, Crag's or car's bonnet up or shut, #920, #921)
+ *   seat(id, off): string   (a quad's seat off on the ground or clipped on, #922)
  *   girlVerbs(id): [{ verb, label, vehicle }]         girlVerb(id, verb, vehicleId): void
  *   jobs(): [{ id, name, stage, verbs: [{ verb, label }] }]   jobVerb(id, verb): string | void   (the farm's jobs, as the panel's Jobs folder)
  *   weatherKinds(): string[]              setWeather(kind): string
@@ -379,6 +380,21 @@ export function buildCommands(host) {
         if (!['open', 'close'].includes(h)) throw new Error('bonnet open or close? e.g. bonnet open tor');
         if (!id) throw new Error(`bonnet ${h} on which vehicle? ${vehicleIds().join(', ')}`);
         return host.bonnet(needVehicle(id), h === 'open');
+      },
+    },
+
+    {
+      name: 'seat',
+      group: 'Vehicles',
+      usage: 'seat <off|on> <vehicle>',
+      help: 'take a quad\'s seat straight off and set it on the ground beside it, or clip it back on, as E at the back does (#922): with it on the battery, its terminals and the air filter can\'t be got at, and with it off nobody can ride it',
+      examples: ['seat off farm300', 'seat on farm300', 'seat off bruin'],
+      complete: (ctx, tokens) => (tokens.length === 0 ? ['off', 'on'] : tokens.length === 1 ? vehicleIds() : []),
+      run: ([how, id]) => {
+        const h = String(how ?? '').toLowerCase();
+        if (!['off', 'on'].includes(h)) throw new Error('seat off or on? e.g. seat off farm300');
+        if (!id) throw new Error(`seat ${h} on which vehicle? ${vehicleIds().join(', ')}`);
+        return host.seat(needVehicle(id), h === 'off');
       },
     },
 

@@ -473,4 +473,18 @@ export function carBonnet(model) {
   };
 }
 
-export const SETUPS = { bonnet, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, manualAmy, transporter, whichone, lowrangeauto, seatMove, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };
+/**
+ * The Farm 300 in the yard with its seat off on the ground beside it, and you at its back (#922). On a farm without one, the first other
+ * four-wheeled quad nobody is on, and it says so.
+ */
+export function seatOff(g, say) {
+  const free = (x) => x.quad.liftSeat && !x.quad.rider && !x.quad.driver && !x.quad.passenger;
+  const u = g.units.find((x) => x.model === 'farm300' && free(x)) ?? g.units.find(free);
+  if (!u) return ['this farm has no quad free to take the seat off'];
+  say(`tp ${u.id} to yard`);
+  say(`seat off ${u.id}`);
+  say(`tp me ${u.id}`);
+  return [`${u.model === 'farm300' ? '' : 'no Farm 300 here, so '}the ${u.label}'s seat is off on the ground beside it: walk round to its back to look in at the battery and the air box, E there puts it back and takes it off again`];
+}
+
+export const SETUPS = { seatOff, bonnet, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, manualAmy, transporter, whichone, lowrangeauto, seatMove, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };

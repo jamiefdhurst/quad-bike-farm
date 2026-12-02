@@ -793,6 +793,17 @@ export const FAQ_SECTIONS = [
         tip: 'On the Tor, the Crag and the cars the engine is under the bonnet: E at the front lifts it.',
       },
       {
+        q: 'Where is a quad\'s battery, and its air filter?',
+        a: `Under the seat, as on a real quad. Stand at the back of any four-wheeled quad and press <kbd>E</kbd>: you pull the seat catch under the rear
+          rack, the back of the seat lifts off its hook, and you set it upside down on the ground beside the quad. Underneath are the back of the fuel tank,
+          the air box with its lid clipped down and the snorkel running forward, the top of the engine and its wiring, the battery strapped into its rubber
+          box with a red and a black boot on its terminals, and on the farm quads a roll of tools. With the toolbox you can then take the battery out or put it
+          back, clean its terminals and clean the air filter, and you can fit a battery or boost it from the pack; with the seat on, those say "Take the
+          seat off first". <kbd>E</kbd> at the back again puts the seat back on. Nobody can ride it while the seat is off: a girl you ask to get on tells you
+          so. The farm remembers a seat left off.`,
+        tip: 'A quad\'s battery and air filter are under its seat: E at the back takes the seat off.',
+      },
+      {
         q: 'How do I tell what is really in the tank?',
         a: `Stand at the quad and press <kbd>U</kbd> to take the filler cap off and look in at the fuel slopping about, with a torch once it is dark. Press
           <kbd>U</kbd> again to dip a stick in and hold it up: it is wet as far up as the fuel comes, so wet halfway is half a tank. <kbd>U</kbd> once more
@@ -1454,7 +1465,8 @@ export const FAQ_SECTIONS = [
         a: `Pick up the red toolbox from the workbench, take it to a switched-off quad and press <kbd>E</kbd>. Pick a job with <kbd>W</kbd> and <kbd>S</kbd> and press <kbd>E</kbd>: plug a puncture (with a tyre plug from the kit in the toolbox, or a spare inner tube if the kit is empty),
           swap the belt on a quad that has one rather than a gearbox (using a spare from the rack), oil the cable, clean the carb, nip up the engine mounts or put a chain back on and oil it. Hold <kbd>E</kbd> to clean the air filter
           or to service it. "Clean the battery terminals" scrubs the posts with the wire brush and does clear the fault completely. The other quick fixes leave a mild fault behind; for a proper job, use the workbench, which has one for each: "Free and oil the throttle cable" and "Change the drive belt" for the cable and the belt. Each fix does its job if there is one and
-          otherwise says all is well, so it doesn't give a fault away.`,
+          otherwise says all is well, so it doesn't give a fault away. On a four-wheeled quad the battery, its terminals and the air filter are under the seat:
+          take the seat off first (<kbd>E</kbd> at the back of the quad), or those jobs say "Take the seat off first".`,
       },
       {
         q: 'Where are the tools, and why won\'t a job start?',
@@ -2690,7 +2702,7 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'Can I take a battery out in the yard, and carry one in the Yak?',
-        a: `Yes, for any vehicle with a starter. Take the toolbox to it, switched off, press <kbd>E</kbd> to open it, pick "Battery out, or back in" and press <kbd>E</kbd>: the battery stands by your feet. Pick it up with <kbd>E</kbd> and carry it like a can: look into the Yak's bed and press <kbd>E</kbd> to stand it in with the rest of your things, take it to the barn, charge it, and bring it back. Fit it by looking at its own vehicle, switched off, and pressing <kbd>E</kbd>, or by pressing <kbd>H</kbd> in the toolbox panel when it is lying close. A battery belongs to its vehicle, so the prompt tells you if you have the wrong one.`,
+        a: `Yes, for any vehicle with a starter. Take the toolbox to it, switched off, press <kbd>E</kbd> to open it, pick "Battery out, or back in" and press <kbd>E</kbd>: the battery stands by your feet. Pick it up with <kbd>E</kbd> and carry it like a can: look into the Yak's bed and press <kbd>E</kbd> to stand it in with the rest of your things, take it to the barn, charge it, and bring it back. Fit it by looking at its own vehicle, switched off, and pressing <kbd>E</kbd>, or by pressing <kbd>H</kbd> in the toolbox panel when it is lying close. A battery belongs to its vehicle, so the prompt tells you if you have the wrong one. On a four-wheeled quad, take the seat off first (<kbd>E</kbd> at the back): the battery is under it. On the Tor, the Crag and the cars, lift the bonnet.`,
         tip: 'Toolbox, then "Battery out" takes a battery out. Carry it in the Yak bed.',
       },
       {

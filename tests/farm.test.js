@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { SAVE_KEY, SAVE_VERSION, DEFAULT_FARM_PARAMS as P, readSave, writeSave, wipeSave, openFarm, continueInfo, fleetFromSave, validSave, describeFarm } from '../src/farm/farmSave.js';
 import { MotWear } from '../src/farm/mot.js';
 import { BodyAge, DEFAULT_BODY_AGE_PARAMS } from '../src/vehicle/bodyAge.js';
-import { Bonnet } from '../src/vehicle/bonnet.js';
+import { Bonnet, Seat } from '../src/vehicle/bonnet.js';
 import { captureVehicle, restoreVehicle, overnight, savedFaults, captureGirls, restoreGirls, GAINED_A_RADIATOR } from '../src/farm/farmState.js';
 import { EngineModel } from '../src/engine/engineModel.js';
 import { Spotlamps } from '../src/vehicle/spotlamps.js';
@@ -183,6 +183,24 @@ describe('a vehicle from one day to the next', () => {
     restoreVehicle(c, data);
     expect(c.quad.bonnet.open).toBe(false);
     expect(captureVehicle(unit()).bonnet).toBeNull(); // a quad has none
+  });
+
+  it('keeps a quad\'s seat left off, and an older save leaves it on (#922)', () => {
+    const a = unit();
+    a.quad.liftSeat = new Seat();
+    a.quad.liftSeat.set(true);
+    const data = JSON.parse(JSON.stringify(captureVehicle(a)));
+    expect(data.seatOff).toBe(true);
+    const b = unit();
+    b.quad.liftSeat = new Seat();
+    restoreVehicle(b, data);
+    expect(b.quad.liftSeat.isOff).toBe(true); // on the ground at once, not coming off as you arrive
+    const c = unit();
+    c.quad.liftSeat = new Seat();
+    delete data.seatOff;
+    restoreVehicle(c, data);
+    expect(c.quad.liftSeat.seated).toBe(true);
+    expect(captureVehicle(unit({ strokes: 4 }, { id: 'tor' })).seatOff).toBeNull(); // the Tor has none
   });
 
   it('keeps its condition', () => {

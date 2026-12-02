@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { hasLiftSeat } from './bonnet.js';
 import { quadLayout } from './quadPhysics.js';
 import { registerTuning } from '../core/tuning.js';
 import { EngineModel } from '../engine/engineModel.js';
@@ -73,6 +74,7 @@ export class QuadUnit {
       solo: spec.solo,
       plateNumber: spec.plateNumber,
       chainDrive: !!spec.chainDrive,
+      liftSeat: hasLiftSeat(spec), // the four-wheeled quads' seats come off (bonnet.js, #922)
       strengthSpec: spec, // names its hidden strength, if any (strength.js)
       ...(spec.wheels && { layout: quadLayout(spec.wheels) }), // a quad on its own real track and tyres (#235): the Hornet, the Adder
       decay: spec.decay ?? null, // the barn find's damage (rustyDamage.js): rack bars gone or hanging

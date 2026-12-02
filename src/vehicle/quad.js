@@ -40,7 +40,8 @@ import { poseFinchHatch } from './finchModel.js';
 import { pose309Hatch } from './vauclairModel.js';
 import { poseGriffinHatch } from './griffinModel.js';
 import { Tailgate } from './tailgate.js';
-import { Bonnet, hasBonnet } from './bonnet.js';
+import { Bonnet, hasBonnet, Seat } from './bonnet.js';
+import { poseSeat } from './underSeat.js';
 import { poseBonnet } from './engineBay.js';
 import { DoorSounds } from './doorSounds.js';
 import { poseCarControls, poseCarSeats } from './carModel.js';
@@ -124,7 +125,7 @@ export class Quad {
    * @param {string} [opts.style]      Body style, see buildQuadModel.
    * @param {object} opts.fuelParams   See fuelSystem.js.
    */
-  constructor({ scene, physics, RAPIER, world, engine, params, label = 'quad', spawn, bodyColor, dashStyle, style, scale = 1, solo = false, plateNumber, fuelParams, build, layout = QUAD_LAYOUT, groundOffset = GROUND_OFFSET, gearbox = null, tractor = false, proxy = null, wheelShake = 0.6, noHeadlight = false, steadyLights = false, decay = null, reverseStyle = 'knee', chokeStyle = 'thumb', tapStyle = 'left', controlsParams = DEFAULT_CONTROLS_PARAMS, drive = null, wipers = null, handLever = false, crank = null, landRover = false, utv = false, car = false, lightSwitch = false, barLights = false, driverStand = null, benchStand = null, chainDrive = false, strengthSpec = null }) {
+  constructor({ scene, physics, RAPIER, world, engine, params, label = 'quad', spawn, bodyColor, dashStyle, style, scale = 1, solo = false, plateNumber, fuelParams, build, layout = QUAD_LAYOUT, groundOffset = GROUND_OFFSET, gearbox = null, tractor = false, proxy = null, wheelShake = 0.6, noHeadlight = false, steadyLights = false, decay = null, reverseStyle = 'knee', chokeStyle = 'thumb', tapStyle = 'left', controlsParams = DEFAULT_CONTROLS_PARAMS, drive = null, wipers = null, handLever = false, crank = null, landRover = false, utv = false, car = false, lightSwitch = false, barLights = false, driverStand = null, benchStand = null, chainDrive = false, strengthSpec = null, liftSeat = false }) {
     this.strengthSpec = strengthSpec;
     this.reverseStyle = reverseStyle; // where its reverse is and what it takes (controls.js)
     this.chokeStyle = chokeStyle;
@@ -136,6 +137,7 @@ export class Quad {
     this.atCrank = false; // set by the game while you stand at the front, looking at it
     this.kicked = false; // the handle has just kicked back (the game reads and clears it)
     this.landRover = landRover;
+    this.liftSeat = liftSeat ? new Seat() : null; // a four-wheeled quad's seat, off with E at the back to get at the battery and the air box (bonnet.js, #922)
     this.bonnet = hasBonnet({ landRover, car }) ? new Bonnet() : null; // the Tor's, the Crag's and the cars', lifted with E at the front (bonnet.js, #920, #921)
     this.car = car; // the girls' cars (carModel.js): cab vehicles like the Tor and the Crag, with two seats in front and two behind
     this.utv = utv;
@@ -1653,6 +1655,10 @@ export class Quad {
       this.doorSounds ??= new DoorSounds('hatch');
       this.doorSounds.update(dt, { doors: this.doorSwing.open, rear: this.tailgate.open, speed: this.speed });
       this.doorEvents.push(...this.doorSounds.take().map((e) => ({ ...e, heavy: false })));
+    }
+    if (this.liftSeat) {
+      this.liftSeat.update(dt);
+      poseSeat(this.model, this.liftSeat.lift); // (#922)
     }
     if (!this.utv && !this.landRover && !this.tractor && !this.car) {
       this.displayPark += ((this.parkBrake ? 1 : 0) - this.displayPark) * Math.min(1, 14 * dt);

@@ -138,3 +138,123 @@ export function captureBonnet(bonnet) {
 export function restoreBonnet(bonnet, saved) {
   if (bonnet && typeof saved === 'boolean') bonnet.set(saved);
 }
+
+// A quad's seat (#922). On the four-wheeled quads the battery and the air box are under the seat, as on a real one, so the seat comes off
+// to get at them: E at the back of the quad pulls the catch under the rear rack and lifts it, and it is set down upside down on the ground
+// beside the quad; E there again clips it back on. With it off nobody rides the quad. The game poses the seat from `lift` (poseSeat in
+// underSeat.js) and tests/bonnet.test.js checks this.
+
+export const DEFAULT_SEAT_PARAMS = {
+  seconds: 1.6, // how long it takes to lift off and set down, or to pick up and clip back on
+  backSlack: 0.35, // metres in front of the quad's tail that still count as stood at the back
+  backReach: 1.4, // metres out behind it that still do
+  halfWidth: 0.9, // metres either side of the middle
+};
+
+export const SEAT_PARAM_RANGES = {
+  seconds: [0.3, 5, 0.1],
+  backSlack: [0, 1.5, 0.05],
+  backReach: [0.5, 4, 0.1],
+  halfWidth: [0.4, 2, 0.05],
+};
+
+/** The one set every quad's seat uses, tuned together as "Quad seat". */
+export const SEAT_PARAMS = { ...DEFAULT_SEAT_PARAMS };
+
+/** What is done to the parts under a quad's seat, and so needs it off: the battery (out, in or boosted), its terminals and the air filter. */
+export const SEAT_ACTS = ['battery', 'terminals', 'filter'];
+
+/** The words a player reads, from docs/glossary.md. */
+export const SEAT_WORDS = {
+  off: 'Take the seat off',
+  on: 'Put the seat back',
+  first: 'Take the seat off first',
+  ride: 'Put the seat back on first',
+};
+
+/**
+ * Whether a vehicle has a seat that lifts off: the four-wheeled quads (the Farm 300, the Bruin, the Ursa, the RB300, the Hornet, the
+ * Adder, the Asp, and the barn find, which has one of their bodies). Not the mini moto, the three-wheeler, the farm bike, the old bike or
+ * the mower, nor anything with a cab.
+ */
+export function hasLiftSeat(spec) {
+  if (!spec) return false;
+  return !(spec.miniMoto || spec.threeWheeler || spec.farmBike || spec.classicBike || spec.mower || spec.tractor || spec.utv || spec.landRover || spec.car);
+}
+
+export class Seat {
+  constructor(params = SEAT_PARAMS) {
+    this.p = params;
+    this.off = false; // wanted off
+    this.lift = 0; // 0 clipped on to 1 down on the ground
+  }
+
+  /** Clipped on all the way: only then can anyone ride. */
+  get seated() {
+    return !this.off && this.lift <= 0.001;
+  }
+
+  /** Off and down on the ground, all the way: only then can you get at what is under it. */
+  get isOff() {
+    return this.off && this.lift >= 0.999;
+  }
+
+  /** Takes it off or puts it back. Returns 'off' or 'on', what was done. */
+  toggle() {
+    this.off = !this.off;
+    return this.off ? 'off' : 'on';
+  }
+
+  /** Straight to off or on, for the save and the console. */
+  set(off) {
+    this.off = !!off;
+    this.lift = this.off ? 1 : 0;
+  }
+
+  update(dt) {
+    const step = dt / this.p.seconds;
+    this.lift = this.off ? Math.min(1, this.lift + step) : Math.max(0, this.lift - step);
+  }
+}
+
+/** Stood at the back of the quad: `local` is where you stand in its own frame (+z forward), `tail` the z of its back end. */
+export function atBack(local, tail, p = DEFAULT_SEAT_PARAMS) {
+  return local.z <= tail + p.backSlack && local.z >= tail - p.backReach && Math.abs(local.x) <= p.halfWidth;
+}
+
+/** Whether a job under the seat can be done now: null when it can, otherwise the reason ('Take the seat off first'). No seat, or a job not under it, is never stopped. */
+export function seatAccess(seat, act) {
+  if (!seat || !SEAT_ACTS.includes(act)) return null;
+  return seat.isOff ? null : SEAT_WORDS.first;
+}
+
+/** Why nobody can get on now (`seat` null on anything without one): the seat is off, or on its way. */
+export function seatRideBlock(seat) {
+  return seat && !seat.seated ? SEAT_WORDS.ride : null;
+}
+
+/**
+ * The prompt at a quad's seat, or null to leave it to the quad's usual one. `back`: you stand at the back; `held`: what is in your hands
+ * ('battery', 'booster', 'other' or null). At the back with your hands free, E takes it off or puts it back. Anywhere with a battery or
+ * the pack and the seat on, the prompt says why it can't go in.
+ */
+export function seatPrompt({ seat, back, held }) {
+  if (!seat) return null;
+  if (back && !held) return { action: seat.off ? SEAT_WORDS.on : SEAT_WORDS.off };
+  if ((held === 'battery' || held === 'booster') && !seat.isOff) return { info: SEAT_WORDS.first, keys: [['G', held === 'battery' ? 'Put the battery down' : 'Put the pack down']] };
+  return null;
+}
+
+/** What a press of E does to the seat: 'toggle' at the back with your hands free, otherwise null. */
+export function seatPress({ seat, back, held }) {
+  return seat && back && !held ? 'toggle' : null;
+}
+
+/** What the save keeps: true when the seat is off, false when on; null on anything without one. */
+export function captureSeat(seat) {
+  return seat ? !!seat.off : null;
+}
+
+export function restoreSeat(seat, saved) {
+  if (seat && typeof saved === 'boolean') seat.set(saved);
+}

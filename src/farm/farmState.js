@@ -9,7 +9,7 @@ import { DEFAULT_FARM_PARAMS } from './farmSave.js';
 import { TAP_POSITIONS } from '../vehicle/fuelSystem.js';
 import { captureSwap, restoreSwap } from '../vehicle/engineSwap.js';
 import { DEFAULT_BODY_AGE_PARAMS, grow } from '../vehicle/bodyAge.js';
-import { captureBonnet, restoreBonnet } from '../vehicle/bonnet.js';
+import { captureBonnet, restoreBonnet, captureSeat, restoreSeat } from '../vehicle/bonnet.js';
 
 // Engine values that are its condition rather than its running state (rpm, heat, choke). Restored only when the save has them.
 export const ENGINE_KEPT = ['wear', 'pistonWear', 'fouling', 'scuff', 'seized', 'silencerBlown', 'silencerOff', 'runIn', 'scar', 'coolant', 'coolantLeak', 'thermostat', 'boiled', 'dieselSoak', 'bore', 'boreFit', 'battery', 'batteryOut'];
@@ -55,6 +55,7 @@ export function captureVehicle(unit, extra = {}) {
     engineOut: !!unit.engineOut,
     mud: unit.mud?.state ? { body: unit.mud.state.body, wheels: unit.mud.state.wheels } : null,
     body: unit.bodyAge?.capture() ?? null, // how worn its body has got with use (vehicle/bodyAge.js, #123)
+    seatOff: captureSeat(q.liftSeat), // a quad's seat left off on the ground beside it (vehicle/bonnet.js, #922); null on anything without one
     bonnet: captureBonnet(q.bonnet), // the Tor's, Crag's or a car's bonnet left up or shut (vehicle/bonnet.js, #920, #921); null on anything without one
   };
   if (extra.settings) out.settings = { ...extra.settings };
@@ -117,6 +118,7 @@ export function restoreVehicle(unit, s) {
   if (num(s.hours)) q.usage.hours = s.hours;
   if (num(s.odo)) q.usage.odoMiles = s.odo;
   restoreBonnet(q.bonnet, s.bonnet); // an older save has none: it stays shut
+  restoreSeat(q.liftSeat, s.seatOff); // nor this: the seat stays on
   copyKnown(e, s.engine, savedWithRadiator(unit, s) === !!e.params.waterCooled ? ENGINE_KEPT : ENGINE_KEPT.filter((k) => !COOLANT_KEPT.includes(k)));
   if (num(s.filter) && q.filter) e.clog = q.filter.clog = s.filter;
   if (s.fuel) {

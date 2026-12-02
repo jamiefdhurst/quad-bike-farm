@@ -547,6 +547,13 @@ export class DebugGui {
     row(one, 'Dry its windscreen', () => g.debugScreenRain(this.unit(), 'clear') || g.hud.toast('It has no windscreen'));
     row(one, 'Lift its bonnet onto the stay', () => (this.unit().quad.bonnet ? this.unit().quad.bonnet.set(true) : g.hud.toast('Only the Tor, the Crag and the cars have a bonnet to lift')));
     row(one, 'Drop its bonnet shut', () => (this.unit().quad.bonnet ? this.unit().quad.bonnet.set(false) : g.hud.toast('Only the Tor, the Crag and the cars have a bonnet to lift')));
+    row(one, 'Take its seat off', () => {
+      const q = this.unit().quad;
+      if (!q.liftSeat) return g.hud.toast('Only the four-wheeled quads have a seat that comes off');
+      if (q.rider || q.driver || q.passenger) return g.hud.toast('Someone is sat on it');
+      q.liftSeat.set(true);
+    });
+    row(one, 'Put its seat back on', () => (this.unit().quad.liftSeat ? this.unit().quad.liftSeat.set(false) : g.hud.toast('Only the four-wheeled quads have a seat that comes off')));
     row(one, 'Mist up the glass of its cab', () => g.debugCabMist(this.unit(), 'mist') || g.hud.toast('It has no cab'));
     row(one, 'Clear the mist off its cab', () => g.debugCabMist(this.unit(), 'clear') || g.hud.toast('It has no cab'));
     row(one, 'Take me to it', () => {
