@@ -62,6 +62,7 @@ function makeWorld() {
     keysHang: () => ((state.keyAt = null), 'every key on its hook'),
     keyPut: (id, at) => ((state.keyAt = at), `${id}: ${at}`),
     toolsNow: () => `pliers: ${state.toolAt ?? 'in the toolbox'}`,
+    manual: (id, kind, read) => `manual ${id} ${kind}${read ? ' read' : ''}`,
     byHand: (kind) => (kind === 'next' ? 'done: Pull the plug cap off' : kind === 'plug' ? 'started the plug job by hand on the Farm 300' : `the ${kind} job on the Farm 300 is done in the menu: there is no job by hand for it`),
     toolPut: (id, where) => ((state.toolAt = where), id === 'all' ? 'every tool back where it lives' : `${id}: ${where}`),
     toolboxOpen: (open) => (open ? 'the toolbox is open on its trays' : 'the toolbox is shut'),
@@ -560,6 +561,15 @@ describe('the keys (#210)', () => {
     expect(text(shell.run('keys'))).toBe('Farm 300 jess');
     expect(text(shell.run('key hang'))).toBe('every key on its hook');
     expect(text(shell.run('key farm300 moon'))).toMatch(/board\|in\|you\|jess\|grass/);
+  });
+});
+
+describe('the workshop manual (#221)', () => {
+  it('turns it to a job in a vehicle\'s chapter, the bench\'s vehicle by default, and opens it to read', () => {
+    const { shell } = makeWorld();
+    expect(text(shell.run('manual farm300 plug'))).toBe('manual farm300 plug');
+    expect(text(shell.run('manual'))).toBe('manual bench plug');
+    expect(text(shell.run('manual plover points read'))).toBe('manual plover points read');
   });
 });
 

@@ -428,4 +428,23 @@ export function handPlug(g) {
   return ['the Farm 300 is in the bay with its plug job started by hand: pull the cap, then the plug spanner on the plug (ask a girl for it on her wheel)'];
 }
 
-export const SETUPS = { benchMenu, handPlug, transporter, whichone, lowrangeauto, seatMove, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };
+/** The workshop manual (#221): the Farm 300 in the small bay, Amy stood by the bench, the steps on the card off and the bench opened on it. */
+export function manualAmy(g, say) {
+  const u = g.units.find((x) => x.model === 'farm300');
+  if (!u) return ['there is no Farm 300 on this farm'];
+  if (u.quad.driver || u.quad.rider || u.engine.isRunning) return ['the Farm 300 is running or ridden: get off it and switch it off first'];
+  const bay = g.world.layout.bay;
+  u.quad.placeAt(bay.x, bay.z, bay.yaw ?? 0);
+  g.bench.manual.setGuide(false);
+  g.bench.manual.debugOpen('farm300', 'contents');
+  let busy = false;
+  try {
+    say('tp amy to bench');
+  } catch {
+    busy = true; // refused while she is busy: then she isn't by the bench, and the book stays at the contents
+  }
+  setTimeout(() => g.bench.open(), 500); // once a frame has moved the quad to the bay, which the bench reads
+  return [busy ? 'Amy is busy, so she is not by the bench: call her back with the bell and run the scene again' : 'the Farm 300 is in the bay, Amy by the bench and the steps on the card off: start the plug change and she has the manual open at it; turn the steps back on from the foot of the bench menu'];
+}
+
+export const SETUPS = { benchMenu, handPlug, manualAmy, transporter, whichone, lowrangeauto, seatMove, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };

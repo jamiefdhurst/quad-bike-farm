@@ -467,6 +467,15 @@ export function buildCommands(host) {
       },
     },
     {
+      name: 'manual',
+      group: 'World',
+      usage: 'manual [<vehicle> [<job> | contents]] [read]',
+      help: 'turns the workshop manual on the bench (#221) to a job in a vehicle\'s chapter, by its model (manual farm300 plug, manual plover points for an old copy, manual tor contents), or the vehicle at the bench\'s with manual bench plug; read opens its close-up there',
+      examples: ['manual farm300 plug', 'manual plover points read', 'manual bench carb', 'manual tor contents'],
+      complete: (ctx, tokens) => (tokens.length === 0 ? ['bench', 'farm300', 'plover', 'tor'] : tokens.length === 1 ? ['plug', 'carb', 'contents'] : ['read']),
+      run: ([id, kind, read]) => host.manual(String(id ?? 'bench').toLowerCase(), kind ?? 'plug', read === 'read'),
+    },
+    {
       name: 'byhand',
       group: 'World',
       usage: 'byhand [<job> | next | show [<tool>]]',
