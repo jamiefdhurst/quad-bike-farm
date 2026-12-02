@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { registerTuning } from '../core/tuning.js';
 import { barnLocal, placeInBarn } from '../world/barn.js';
 import { QUAD_SPECS, EXTRA_SPECS, PLOVER_SPEC, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } from '../vehicle/quadSpecs.js';
-import { DEFAULT_MANUAL_PARAMS, MANUAL_PARAM_RANGES, VEHICLE_BOOKS, ManualBook, chapter, factsOf, readGuide, whoTurnsTo, writeGuide, yearsText } from './manual.js';
+import { DEFAULT_MANUAL_PARAMS, MANUAL_PARAM_RANGES, ManualBook, bookChapters, readGuide, whoTurnsTo, writeGuide, yearsText } from './manual.js';
 import { drawSketch, drawStains } from './manualDrawing.js';
 import { buildManualModel } from './manualModel.js';
 
@@ -32,7 +32,7 @@ export class WorkshopManual {
     this.params = { ...DEFAULT_MANUAL_PARAMS };
     registerTuning('Workshop manual', this.params, MANUAL_PARAM_RANGES);
     this.guide = readGuide(storage()); // the steps on the bench's card and in a job by hand's guide; off, the manual is the only place they are
-    this.book = new ManualBook(SPECS.filter((s) => VEHICLE_BOOKS[s.id]).map((s) => chapter(factsOf(s, this.params))));
+    this.book = new ManualBook(bookChapters(SPECS, game.rustyUnit?.spec ?? null, this.params)); // the rusty quad's chapter first, when there is one
     this.turnedBy = null; // who last turned it to a job: 'amy', or null when you did
     this.open_ = false;
     const L = game.world.layout;
@@ -50,8 +50,7 @@ export class WorkshopManual {
     game.interaction?.add({
       target: this.proxy,
       priority: 1, // it lies on the bench, whose box would otherwise be hit first
-      isAvailable: () => !game.handsFull,
-      prompt: () => 'Read the workshop manual',
+      prompt: () => 'Read the workshop manual', // with something in your hands too: reading it takes none, and a job by hand is when you come to look
       feedback: 'paper',
       interact: () => this.open(),
     });

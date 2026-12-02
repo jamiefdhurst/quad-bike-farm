@@ -69,6 +69,26 @@ const SKETCHES = {
     callout(ctx, 3, u(70), u(80), u(70), u(y + 8), u(1));
     callout(ctx, 4, u(92), u(28), u(90), u(y + 1), u(1));
   },
+  // Contact breaker points: the base plate, the fixed contact and the moving one on its arm, the cam that opens them, and the gap.
+  points(ctx, u) {
+    circle(ctx, u(50), u(50), u(40));
+    ctx.beginPath();
+    ctx.ellipse(u(50), u(50), u(10), u(8), 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeRect(u(62), u(20), u(8), u(26));
+    ctx.beginPath();
+    ctx.moveTo(u(30), u(78));
+    ctx.lineTo(u(56), u(38));
+    ctx.lineTo(u(64), u(34));
+    ctx.stroke();
+    circle(ctx, u(30), u(78), u(3));
+    ctx.strokeRect(u(58), u(30), u(4), u(8));
+    circle(ctx, u(76), u(66), u(3));
+    callout(ctx, 1, u(90), u(12), u(68), u(24), u(1));
+    callout(ctx, 2, u(14), u(22), u(56), u(38), u(1));
+    callout(ctx, 3, u(50), u(96), u(50), u(58), u(1));
+    callout(ctx, 4, u(92), u(84), u(78), u(68), u(1));
+  },
   // A carburettor: the body, its slide on top, the float bowl under, the jets inside in dashes.
   carb(ctx, u) {
     ctx.strokeRect(u(30), u(30), u(40), u(26));
@@ -365,7 +385,7 @@ export function drawSpread(ctx, w, h, chapter, page, folio) {
   ctx.font = `italic ${small}px Georgia, serif`;
   ctx.fillText(`${chapter.name}  ${yearsText(chapter.years)}`, m, m + small);
   ctx.textAlign = 'right';
-  ctx.fillText(page ? page.title : 'Contents', w - m, m + small);
+  ctx.fillText(page ? page.title : 'Contents', w - m - (chapter.older ? w * 0.08 : 0), m + small); // clear of an old copy's torn corner
   ctx.fillRect(m, m + small * 1.5, w - m * 2, 1.5);
   ctx.textAlign = 'center';
   ctx.fillText(String(folio), half / 2, h - m * 0.6);

@@ -61,6 +61,10 @@
   clip-path: polygon(0 0, 86% 0, 89% 3%, 92% 4%, 95% 8%, 100% 11%, 100% 100%, 0 100%);
 }
 
+.older .mn-head {
+  padding-right: 13%; /* clear of the torn corner, so the running head is never cut off */
+}
+
 .mn-stains {
   position: absolute;
   inset: 0;
