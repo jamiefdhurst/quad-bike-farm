@@ -80,9 +80,9 @@ export class HandJobHost {
     this.stop();
     this.unit = unit;
     this.hand = new HandJob(job, spec, this.params);
-    const model = unit.quad.model;
-    this.nodes = Object.fromEntries(Object.entries(spec.parts).map(([k, p]) => [k, model.getObjectByName(p.node)]));
-    for (const key of Object.keys(spec.parts)) this.proxyFor(key);
+    this.nodes = {};
+    this.findIn = 0.5;
+    this.findParts();
     this.sync();
     return true;
   }
@@ -102,6 +102,21 @@ export class HandJobHost {
   }
 
   // The parts ------------------------------------------------------------------------------------------------------
+
+  /**
+   * Finds each part the spec names on the vehicle's model and puts something to point at on it (#222). One under the seat is only built
+   * the first time the seat comes off (underSeat.js), so those not there yet are looked for again now and then while the job is on.
+   */
+  findParts() {
+    const model = this.unit.quad.model;
+    for (const [key, p] of Object.entries(this.hand.spec.parts)) {
+      if (this.nodes[key]) continue;
+      const node = model.getObjectByName(p.node);
+      if (!node) continue;
+      this.nodes[key] = node;
+      this.proxyFor(key);
+    }
+  }
 
   /** Something to look at on part `key`: a small ball round its node's middle, carried on the node so it goes where the vehicle goes. */
   proxyFor(key) {
@@ -130,9 +145,10 @@ export class HandJobHost {
     return proxy;
   }
 
-  /** Whether part `key` can be looked at: a job is on, on foot, and a part taken off (the cap) is out of the way of what was under it. */
+  /** Whether part `key` can be looked at: a job is on, on foot, it is in sight (not under a seat that is on), and a part taken off (the cap) is out of the way of what was under it. */
   available(key) {
-    if (!this.hand || this.game.player.isRiding) return false;
+    if (!this.hand || this.game.player.isRiding || !this.nodes[key]) return false; // a proxy from an earlier job, whose part this vehicle hasn't shown yet
+    for (let o = this.nodes[key]; o && o !== this.unit.quad.model; o = o.parent) if (!o.visible) return false;
     if (this.bench.held) return key === this.hand.act?.on; // the old part held up: E on where it came from lays it on the bench
     return !this.off[key];
   }
@@ -140,6 +156,8 @@ export class HandJobHost {
   /** What looking at part `key` says, with what is in your hands. */
   prompt(key) {
     const part = this.hand.spec.parts[key];
+    // A part this job doesn't touch: it is named, and nothing is offered (#222). Without the guide, only its name.
+    if (!this.hand.uses(key)) return { info: this.guiding ? `The ${part.name}: not part of this job` : `The ${part.name}`, keys: [] };
     if (this.bench.held) return { action: `Lay the old ${part.name} on the bench`, keys: [['B', 'Put it back in']] };
     const g = this.hand.guide();
     const tool = this.kit?.held() ?? null;
@@ -147,10 +165,17 @@ export class HandJobHost {
     const hold = this.hand.step.kind === 'hold';
     // Without the guide the prompt says only what E does with what you hold, never which step it is or what it wants: that is in the manual.
     if (!this.guiding) return tool ? { action: `Put the ${toolName} on the ${part.name}`, hold: hold && key === g.part && tool === g.with, keys: [['G', 'Put it down']] } : { action: `Take hold of the ${part.name}`, hold: hold && key === g.part && g.with === HAND };
-    if (tool) return { action: tool === g.with && key === g.part ? g.text : `Put the ${toolName} on the ${part.name}`, hold: hold && key === g.part, keys: [['G', 'Put it down']] };
-    if (key === g.part && g.with === HAND) return { action: g.text, hold };
-    if (key === g.part) return { info: `${g.text}: it wants the ${g.tool}`, keys: [] };
+    const says = this.names(g.text, part.name);
+    if (tool) return { action: tool === g.with && key === g.part ? says : `Put the ${toolName} on the ${part.name}`, hold: hold && key === g.part, keys: [['G', 'Put it down']] };
+    if (key === g.part && g.with === HAND) return { action: says, hold };
+    if (key === g.part) return { info: `${says}: it wants the ${g.tool}`, keys: [] };
     return { action: `Take hold of the ${part.name}` };
+  }
+
+  /** A step's words, with the part it is on after them when they don't name it ("Nip it up ...: snug, not tight (the spark plug)"), so the prompt always names what you point at (#222). */
+  names(text, name) {
+    const last = name.split(' ').pop().replace(/s$/, '');
+    return text.toLowerCase().includes(last) ? text : `${text} (the ${name})`;
   }
 
   /** E on part `key`. */
@@ -298,7 +323,8 @@ export class HandJobHost {
     const order = new Map(); // drawn without the depth test, so in order: what they sit on, then the parts, then the tool on top
     shown.forEach((n, i) => n?.traverse((o) => order.set(o, 9 - i))); // the first named (the head) over the next (the barrel under it)
     this.holder.traverse((o) => order.set(o, 11));
-    if (this.near()) for (const node of [...Object.values(this.nodes ?? {}), ...shown]) node?.traverse((o) => o.isMesh && o.visible && !proxies.has(o) && !Array.isArray(o.material) && want.add(o));
+    const worked = Object.entries(this.nodes ?? {}).filter(([k]) => this.hand.uses(k)).map(([, n]) => n); // only the parts the job is on
+    if (this.near()) for (const node of [...worked, ...shown]) node?.traverse((o) => o.isMesh && o.visible && !proxies.has(o) && !Array.isArray(o.material) && want.add(o));
     for (const [m, mat] of this.xrayed) {
       if (want.has(m)) continue;
       m.material.dispose();
@@ -413,6 +439,11 @@ export class HandJobHost {
     if (this.hand.holding && (!this.eHeld || !input?.isDown?.('KeyE'))) this.handle(this.hand.release());
     this.eHeld = false; // holdOn sets it again next frame while E stays down on the part
     if (!this.hand) return;
+    this.findIn = (this.findIn ?? 0) - dt;
+    if (this.findIn <= 0) {
+      this.findIn = 0.5;
+      this.findParts(); // the battery and the air box, built when the seat first comes off mid-job
+    }
     if (this.hand.turning) this.angle += dt * 2.2;
     else if (this.hand.slipTool) this.angle = Math.sin(this.pulse * 30) * 0.25; // slipping: it jumps about on the hex
     this.spin.rotation.y = this.angle;

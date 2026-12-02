@@ -24,6 +24,21 @@ export const HAND_JOB_PARAM_RANGES = {
 export const HAND = 'hand';
 
 /**
+ * The parts a job by hand works on (#222), by key: the named node a vehicle's model carries for it (quadModel.js, underSeat.js) and its
+ * name in the glossary. A vehicle's spec takes the ones it has and says where they are on it; while a job is on you can point at any of
+ * them, and the prompt names it, but only the parts the job's steps are on do anything.
+ */
+export const PARTS = {
+  plugCap: { node: 'plugCap', name: 'plug cap' },
+  plug: { node: 'plugSeat', name: 'spark plug' },
+  drainPlug: { node: 'drainPlug', name: 'drain plug' },
+  tappetCovers: { node: 'tappetCovers', name: 'tappet covers' },
+  chainAdjuster: { node: 'chainAdjuster', name: 'chain adjuster' },
+  batteryTerminals: { node: 'batteryTerminals', name: 'battery terminals' },
+  airBoxClips: { node: 'airBoxClips', name: 'air box clips' },
+};
+
+/**
  * Each converted vehicle's job spec, by spec id. `parts`: each part a step works on, the named node on the vehicle's model it is at
  * (quadModel.js), where it is in words for the guide, and the fixing it is if it is one (its size across the flats in mm, and the tool that
  * fits it). `shows`: the named nodes the parts sit on, drawn with them while the bodywork hides them. `jobs`: for each job by hand, its steps by the BenchJob step's id: what it is done `with` (a tool id or HAND) and `on` (a part),
@@ -34,8 +49,12 @@ export const JOB_SPECS = {
   farm300: {
     shows: ['cylinderHead', 'cylinder'], // what the parts sit on, shown through the bodywork with them while you work (handJobHost.js)
     parts: {
-      plugCap: { node: 'plugCap', name: 'plug cap', where: 'on the left of the cylinder head' },
-      plug: { node: 'plugSeat', name: 'spark plug', where: 'in the cylinder head, under its cap', fixing: { size: 16, tool: 'plugSpanner' } },
+      plugCap: { ...PARTS.plugCap, where: 'on the left of the cylinder head' },
+      plug: { ...PARTS.plug, where: 'in the cylinder head, under its cap', fixing: { size: 16, tool: 'plugSpanner' } },
+      drainPlug: { ...PARTS.drainPlug, where: 'under the crankcase' },
+      tappetCovers: { ...PARTS.tappetCovers, where: 'on the front of the cylinder head' },
+      batteryTerminals: { ...PARTS.batteryTerminals, where: 'on the battery, under the seat' },
+      airBoxClips: { ...PARTS.airBoxClips, where: 'on the air box lid, under the seat' },
     },
     jobs: {
       plug: {
@@ -105,6 +124,11 @@ export class HandJob {
     return this.job.step;
   }
 
+  /** Whether any step of this job is on `part`: one it isn't is somewhere you can point, and nothing you do there does anything. */
+  uses(part) {
+    return Object.values(this.spec.steps).some((a) => a?.on === part);
+  }
+
   /** The current step's spec: { with, on, early }. */
   get act() {
     return this.step ? this.spec.steps[this.step.id] : null;
@@ -127,6 +151,7 @@ export class HandJob {
   use(tool, part) {
     const step = this.step;
     if (!step) return [];
+    if (!this.uses(part)) return []; // a part this job doesn't touch: a tool on it does nothing
     const act = this.act;
     const using = tool ?? HAND;
     if (part !== act.on || using !== act.with) {
@@ -219,6 +244,7 @@ export function handedTool(girl, wanted, toHand, rnd = Math.random, P = DEFAULT_
 export function specProblems() {
   const out = [];
   for (const [vid, v] of Object.entries(JOB_SPECS)) {
+    for (const [key, p] of Object.entries(v.parts)) if (!PARTS[key] || PARTS[key].node !== p.node || PARTS[key].name !== p.name) out.push(`${vid}: part ${key} isn't one of PARTS`);
     for (const [kind, steps] of Object.entries(v.jobs)) {
       const def = JOBS[kind];
       if (!def) {

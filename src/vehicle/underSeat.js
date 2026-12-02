@@ -50,6 +50,14 @@ function hose(parent, anchors, r, opts) {
   if (clamps) parent.add(new THREE.Mesh(clamps, mats().clip));
 }
 
+/** An empty marker named for a part a job by hand works on (#222): the job specs find it by name, and you point at it. */
+function mark(parent, name, x, y, z) {
+  const o = new THREE.Object3D();
+  o.name = name;
+  o.position.set(x, y, z);
+  parent.add(o);
+}
+
 function put(parent, geo, mat, x, y, z, name) {
   const m = new THREE.Mesh(geo, mat);
   m.position.set(x, y, z);
@@ -296,6 +304,7 @@ export function buildUnderSeat(L) {
       clip.rotation.z = s * 0.12;
     }
   }
+  mark(g, 'airBoxClips', 0.015 + abW / 2 + 0.006, floor + 0.07, abZ); // the right-hand pair's middle, where your fingers go
   hose(g, [[0.075, floor + 0.04, at(0.2)], [0.075, floor + 0.045, at(0.16)], [0.075, floor + 0.05, at(0.12)]], 0.022, { ribbed: true, steps: 4, radial: 8 }); // the snorkel, forward out of the air box into the tank's back, under which it runs on
 
   // The top of the engine, between the air box and the battery, and the carb boot down to it.
@@ -323,6 +332,7 @@ export function buildUnderSeat(L) {
     put(g, new THREE.CylinderGeometry(0.006, 0.006, 0.012, 8), m.post, tx, floor + 0.116, termZ);
     put(g, new THREE.CylinderGeometry(0.008, 0.014, 0.024, 10), mat, tx, floor + 0.124, termZ, s > 0 ? 'seatBootRed' : 'seatBootBlack'); // its boot
   }
+  mark(g, 'batteryTerminals', batX, floor + 0.124, termZ); // between the two
   g.add(new THREE.Mesh(cableGeometry([[batX + batW / 2 - 0.016, floor + 0.128, termZ], [batX + 0.05, floor + 0.11, at(0.42)], [-0.13, floor + 0.03, at(0.44)]], 0.0055, { steps: 4 }), m.red)); // to the starter relay
   put(g, new THREE.BoxGeometry(0.03, 0.025, 0.04), m.black, -0.13, floor + 0.02, at(0.44)); // the starter relay, on the tray's side
   g.add(new THREE.Mesh(cableGeometry([[batX - batW / 2 + 0.016, floor + 0.128, termZ], [-(hw - 0.04), floor + 0.06, termZ + 0.03], [-(hw - 0.025), floor + 0.035, at(0.46)]], 0.0055, { steps: 4 }), m.black)); // the earth, to the frame

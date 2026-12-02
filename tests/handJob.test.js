@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { HandJob, HAND, JOB_SPECS, jobSpec, handedTool, specProblems, DEFAULT_HAND_JOB_PARAMS } from '../src/workshop/handJob.js';
+import { HandJob, HAND, JOB_SPECS, PARTS, jobSpec, handedTool, specProblems, DEFAULT_HAND_JOB_PARAMS } from '../src/workshop/handJob.js';
 import { BenchJob, DEFAULT_BENCH_PARAMS, finishJob } from '../src/workshop/benchJobs.js';
-import { TOOL_BY_ID } from '../src/items/toolKit.js';
+import { TOOL_BY_ID, TOOL_IDS } from '../src/items/toolKit.js';
 
 // A job done by hand (#220): the Farm 300's plug, with the plug spanner on its plug.
 const spares = () => {
@@ -183,3 +183,52 @@ describe('a girl handing you a tool', () => {
     expect(handedTool('amy', 'socketSet', toHand)).toBeNull();
   });
 });
+
+// Pointing at the right part (#222): every part a job could touch is named, and only the job's own do anything.
+describe('pointing at the right part', () => {
+  const others = Object.keys(JOB_SPECS.farm300.parts).filter((k) => !plugJob().uses(k));
+
+  it("the Farm 300 names parts beyond the plug job's own, from the one table", () => {
+    expect(others).toEqual(expect.arrayContaining(['drainPlug', 'tappetCovers', 'batteryTerminals', 'airBoxClips']));
+    for (const [k, p] of Object.entries(JOB_SPECS.farm300.parts)) expect(p).toMatchObject(PARTS[k]);
+  });
+
+  it('a tool, or your hand, on any part the job is not on does nothing, at every step', () => {
+    const h = plugJob();
+    for (const upTo of [null, 'lead', 'out', 'fit']) {
+      if (upTo) doneRight(h, upTo);
+      if (h.step.id === 'look') continue;
+      const at = h.job.index;
+      for (const part of others) {
+        for (const tool of [null, ...TOOL_IDS]) {
+          expect(h.use(tool, part)).toEqual([]);
+          expect(h.holding).toBe(false);
+          expect(h.update(1)).toEqual([]);
+          h.release();
+        }
+      }
+      expect(h.job.index).toBe(at);
+      expect(h.rounded).toEqual({});
+    }
+  });
+
+  it('the right tool on the named part still does the job, after all that', () => {
+    const h = plugJob();
+    for (const part of others) h.use('plugSpanner', part);
+    expect(types(h.use(null, 'plugCap'))).toContain('step');
+    for (const part of others) h.use(null, part);
+    h.use('plugSpanner', 'plug');
+    hold(h, 1.2);
+    expect(h.step.id).toBe('fit');
+  });
+
+  it('a spec part that is not in the table fails the check', () => {
+    JOB_SPECS.farm300.parts.drainPlug.name = 'oil plug';
+    try {
+      expect(specProblems()).toContain("farm300: part drainPlug isn't one of PARTS");
+    } finally {
+      JOB_SPECS.farm300.parts.drainPlug.name = PARTS.drainPlug.name;
+    }
+  });
+});
+

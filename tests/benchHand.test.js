@@ -13,12 +13,20 @@ import { CHARACTERS } from '../src/npc/characters.js';
 // A job done by hand, begun from the bench menu (#220), with a stand-in game (game.js is never built in tests) and the Farm 300's real
 // model, so the parts the job spec names are the ones on the quad.
 let farm300Model;
+let liftSeat;
+let quadModelOf;
 beforeAll(async () => {
   vi.stubGlobal('document', { createElement: () => fakeCanvas(), getElementById: () => null, body: { classList: { add() {}, remove() {} } } });
   const { buildQuadModel } = await import('../src/vehicle/quadModel.js');
   const { QUAD_SPECS } = await import('../src/vehicle/quadSpecs.js');
   const spec = QUAD_SPECS.find((s) => s.id === 'farm300');
   farm300Model = () => buildQuadModel({ bodyColor: spec.bodyColor, dashStyle: spec.dashStyle, style: spec.style, chokeStyle: spec.chokeStyle });
+  const { poseSeat } = await import('../src/vehicle/underSeat.js');
+  liftSeat = poseSeat;
+  quadModelOf = (id) => {
+    const q = QUAD_SPECS.find((s) => s.id === id);
+    return buildQuadModel({ bodyColor: q.bodyColor, dashStyle: q.dashStyle, style: q.style, chokeStyle: q.chokeStyle });
+  };
 });
 
 function setup(id = 'farm300') {
@@ -355,3 +363,86 @@ describe('the workshop manual at the bench', () => {
     expect(manual.guide).toBe(true);
   });
 });
+
+// Pointing at the right part (#222): every part the Farm 300's spec names is on its real model, and can be pointed at while a job is on.
+describe('pointing at the right part on the quad', () => {
+  it('names the part you point at in the prompt, every one of them, and E on one the job is not on does nothing', () => {
+    const t = setup();
+    t.bench.begin('plug');
+    const host = t.bench.hand;
+    for (const key of ['plugCap', 'plug', 'drainPlug', 'tappetCovers']) expect(t.itemFor(key), key).toBeTruthy();
+    const name = (key) => host.hand.spec.parts[key].name;
+    expect(t.itemFor('drainPlug').prompt()).toEqual({ info: 'The drain plug: not part of this job', keys: [] });
+    expect(t.itemFor('tappetCovers').prompt().info).toContain('tappet covers');
+    expect(t.itemFor('plugCap').prompt().action).toContain(name('plugCap'));
+    t.kit.takeOut('plugSpanner');
+    expect(t.itemFor('drainPlug').prompt().info).toContain('drain plug'); // with a tool in your hands too
+    t.itemFor('drainPlug').interact();
+    t.itemFor('tappetCovers').interact();
+    expect(t.game.hud.toast).not.toHaveBeenCalled();
+    expect(host.hand.step.id).toBe('lead');
+    expect(t.game.audioHub.useCue).not.toHaveBeenCalled();
+  });
+
+  it('the battery terminals and the air box clips are there to point at only once the seat is off', () => {
+    const t = setup();
+    t.bench.begin('plug');
+    const host = t.bench.hand;
+    expect(t.itemFor('batteryTerminals')).toBeUndefined(); // under the seat, not built until it first comes off
+    liftSeat(t.unit.quad.model, 1);
+    t.bench.update(0.6);
+    for (const key of ['batteryTerminals', 'airBoxClips']) {
+      expect(t.itemFor(key).isAvailable(), key).toBe(true);
+      expect(t.itemFor(key).prompt().info).toContain(host.hand.spec.parts[key].name);
+    }
+    liftSeat(t.unit.quad.model, 0);
+    expect(t.itemFor('batteryTerminals').isAvailable()).toBe(false);
+  });
+
+  it("a part found on one quad's job isn't there to point at on the next one's until its own is found", () => {
+    const t = setup();
+    t.bench.begin('plug');
+    liftSeat(t.unit.quad.model, 1);
+    t.bench.update(0.6);
+    expect(t.itemFor('batteryTerminals').isAvailable()).toBe(true);
+    t.bench.hand.stop();
+    const other = { ...t.unit, quad: { ...t.unit.quad, model: farm300Model() } }; // a second Farm 300, its seat never off
+    t.bench.hand.start(other, new BenchJob('plug', DEFAULT_BENCH_PARAMS, t.shelf), t.bench.hand.specFor(other, 'plug'));
+    expect(t.itemFor('batteryTerminals').isAvailable()).toBe(false);
+    expect(t.itemFor('plug').isAvailable()).toBe(true);
+  });
+
+  it('names the spark plug even at the step whose words do not', () => {
+    const t = setup();
+    t.bench.begin('plug');
+    for (let i = 0; i < 2; i++) t.bench.hand.debugStep();
+    t.itemFor('plug').interact(); // the old plug laid on the bench
+    useOn(t, 'plug'); // the new one in
+    expect(t.bench.hand.hand.step.id).toBe('tight');
+    expect(t.itemFor('plug').prompt().info).toBe('Nip it up with the spanner: snug, not tight (the spark plug): it wants the plug spanner');
+    t.kit.takeOut('plugSpanner');
+    expect(t.itemFor('plug').prompt().action).toBe('Nip it up with the spanner: snug, not tight (the spark plug)');
+  });
+
+  it('only the parts the job works on draw over the bodywork', () => {
+    const t = setup();
+    t.bench.begin('plug');
+    t.game.camera.position.copy(t.bench.hand.nodes.plug.getWorldPosition(new THREE.Vector3())).add(new THREE.Vector3(0, 0.5, 0.5));
+    t.game.camera.updateMatrixWorld(true);
+    t.bench.update(1 / 60);
+    const xrayed = [...t.bench.hand.xrayed.keys()];
+    expect(xrayed.length).toBeGreaterThan(0);
+    for (const key of ['drainPlug', 'tappetCovers']) expect(xrayed.some((m) => t.bench.hand.nodes[key].getObjectById(m.id))).toBe(false);
+  });
+
+  it('every quad names the parts it has where a job can find them', () => {
+    for (const [id, want, not] of [['farm300', ['plugCap', 'plugSeat', 'drainPlug', 'tappetCovers'], ['chainAdjuster']], ['hornet', ['plugCap', 'plugSeat', 'drainPlug', 'chainAdjuster'], ['tappetCovers']], ['adder', ['plugCap', 'plugSeat', 'drainPlug', 'chainAdjuster'], ['tappetCovers']]]) {
+      const model = quadModelOf(id);
+      for (const n of want) expect(model.getObjectByName(n), `${id} ${n}`).toBeTruthy();
+      for (const n of not) expect(model.getObjectByName(n), `${id} ${n}`).toBeUndefined();
+      liftSeat(model, 1);
+      for (const n of ['batteryTerminals', 'airBoxClips']) expect(model.getObjectByName(n), `${id} ${n}`).toBeTruthy();
+    }
+  });
+});
+
