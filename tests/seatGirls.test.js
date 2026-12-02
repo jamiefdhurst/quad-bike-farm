@@ -101,3 +101,24 @@ describe('getting on a quad with its seat off yourself (#922)', () => {
     expect(playerMount).not.toHaveBeenCalled();
   });
 });
+
+describe('a girl on her way to a quad whose seat comes off (#922)', () => {
+  it('says so when she gets there and stays stood, rather than getting on', async () => {
+    const { STATES } = await import('../src/npc/companion.js');
+    for (const goal of ['drive', 'mount']) {
+      const { her, say } = girl();
+      const q = quadWith(true);
+      q.speed = 0;
+      Object.assign(her, {
+        quad: q, params: {}, pace: 'brisk', wetNow: 0, needs: { rest: 0, excitement: 0 }, mood: { pace: () => 1 },
+        lookLeadLeft: 0, root: new THREE.Object3D(), farFrom: null, walkToward: () => true, rig: { setTimeScale: () => {}, play: () => {} },
+      });
+      const transition = vi.fn();
+      her.fsm = { is: () => false, transition };
+      const data = { goal, target: () => ({ position: new THREE.Vector3(0.8, 0, 0), side: 1, facing: 0 }) };
+      STATES.walking.update.call(her, 0.016, data);
+      expect(say, goal).toHaveBeenCalledWith('shoutSeat', { urgent: true, chance: 1 });
+      expect(transition.mock.calls.map((c) => c[0]), goal).toEqual(['idle']);
+    }
+  });
+});

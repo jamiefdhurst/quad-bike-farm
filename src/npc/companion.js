@@ -1759,7 +1759,11 @@ export const STATES = {
         return;
       }
       if (this.walkToward(dt, t.position)) {
-        if (data.goal === 'board') this.fsm.transition('boarding');
+        // Its seat came off while she walked over (#922): she says so and stays stood there.
+        if ((data.goal === 'mount' || data.goal === 'drive') && this.seatOff(this.quad)) {
+          this.refuseSeat();
+          this.fsm.transition('idle', { facing: t.facing });
+        } else if (data.goal === 'board') this.fsm.transition('boarding');
         else if (data.goal === 'mount') this.fsm.transition('mounting', { side: t.side });
         // If you've beaten her to the front seat, she gets on the back.
         else if (data.goal === 'drive') this.fsm.transition('mounting', { side: t.side, seat: this.quad.rider ? 'pillion' : 'rider' });
