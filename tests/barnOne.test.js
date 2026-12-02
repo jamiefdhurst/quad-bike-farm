@@ -7,7 +7,7 @@ import { LAYOUT } from '../src/world/layout.js';
 import { PLAN_ORIGIN } from '../src/world/layout.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
-import { barnShape, barnFrame, barnDoors, localWallBoxes, detourBoxes, barnLampShare, insideBarn, lampShadowLive, DEFAULT_BARN_PARAMS } from '../src/world/barn.js';
+import { barnShape, barnFrame, barnDoors, localWallBoxes, detourBoxes, barnLampShare, insideBarn, lampShadowLive, lightBarn, DEFAULT_BARN_PARAMS } from '../src/world/barn.js';
 import { barnFrameZs } from '../src/world/barnWide.js';
 import { CAPSULE_RADIUS } from '../src/player/player.js';
 import { DEFAULT_PLAYER_PARAMS } from '../src/player/playerParams.js';
@@ -100,6 +100,18 @@ describe('the barn on the new farm', () => {
     expect(lampShadowLive(true, reach + 1)).toBe(false);
     expect(lampShadowLive(false, 0)).toBe(false);
     expect(lampShadowLive(true, 50, { lampShadowReach: 60 })).toBe(true);
+    // game.js lights the lamps through lightBarn: the shadows follow the lamps on and off, and stop being redrawn out of reach.
+    const shadow = { autoUpdate: false };
+    const lamps = [{ intensity: 0 }, { intensity: 0, shadow }];
+    const barn = { shadowLamp: lamps[1] };
+    lightBarn(barn, lamps, 20, 5);
+    expect(lamps.map((l) => l.intensity)).toEqual([20, 20]);
+    expect(shadow.autoUpdate).toBe(true);
+    lightBarn(barn, lamps, 20, reach + 5);
+    expect(shadow.autoUpdate).toBe(false);
+    lightBarn(barn, lamps, 0, 5);
+    expect(shadow.autoUpdate).toBe(false);
+    expect(lamps[0].intensity).toBe(0);
   });
   it('stands nothing tall on the floor away from the walls, so the way from the doors to the bays is open (#1389)', () => {
     // The roof's columns stood in pairs across the middle of the barn: their x had the barn's anchor in it twice, and the new barn's anchor is not 0.

@@ -194,7 +194,7 @@ import { HazeLayer } from './effects/hazeLayer.js';
 import { Mist, Rainbow, MIST_PARAM_RANGES, RAINBOW_PARAM_RANGES } from './world/mist.js';
 import { RainbowView } from './effects/rainbowView.js';
 import { BarnFumes, FUMES_PARAM_RANGES } from './world/barnFumes.js';
-import { barnShape, barnFrame, barnLocal, placeInBarn, inBarnWalls, inDoorway, outsideDoor, barnBaleSeats, barnLampShare, lampShadowLive } from './world/barn.js';
+import { barnShape, barnFrame, barnLocal, placeInBarn, inBarnWalls, inDoorway, outsideDoor, barnBaleSeats, barnLampShare, lightBarn } from './world/barn.js';
 import { Race, RACE_PARAM_RANGES, planLap, YouRun, youOnGrid, pickQuads, racesIn } from './npc/race.js';
 import { DEFAULT_SIGHT_PARAMS, SIGHT_PARAM_RANGES, gatesFoundOpen } from './npc/sights.js';
 import { DEFAULT_OUTING_PARAMS, OUTING_PARAM_RANGES, pickOuting, outingSpots } from './npc/outings.js';
@@ -7079,8 +7079,7 @@ export class Game {
       const lit = this.generator.powered;
       const lamps = barn.lights ?? [barn.light, barn.light2].filter(Boolean); // however many hang in it, they share what two bulbs gave
       const level = lit ? barnLampShare(BARN_BULB, lamps.length) * Math.max(indoor * gloom, dark > 0.5 ? 0.8 : 0) : 0;
-      for (const l of lamps) l.intensity = level;
-      if (barn.shadowLamp) barn.shadowLamp.shadow.autoUpdate = lampShadowLive(level > 0, Math.hypot(cam.x - world.layout.barn.x, cam.z - world.layout.barn.z), world.barnParams); // #465
+      lightBarn(barn, lamps, level, Math.hypot(cam.x - world.layout.barn.x, cam.z - world.layout.barn.z), world.barnParams); // and its lamp's shadows near (#465)
       if (this.bulbLit !== lit) {
         this.bulbLit = lit;
         for (const b of barn.bulbs ?? [barn.bulb, barn.bulb2]) b?.material.color.setHex(lit ? (b.userData.lit ?? 0xfff1c9) : 0x5d5c55); this.shedView?.setLamps(lit); // (and the inspection pit's lamps)

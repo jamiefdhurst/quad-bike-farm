@@ -82,6 +82,12 @@ export const barnLampShare = (each, count) => (each * 2) / Math.max(1, count);
  */
 export const lampShadowLive = (lit, distance, params = DEFAULT_BARN_PARAMS) => Boolean(lit) && distance <= params.lampShadowReach;
 
+/** Sets each of the barn's `lamps` to `level`, and has its shadow lamp (`barn.shadowLamp`) redraw its shadows only while `lampShadowLive` says so, you `distance` m off. */
+export function lightBarn(barn, lamps, level, distance, params = DEFAULT_BARN_PARAMS) {
+  for (const l of lamps) l.intensity = level;
+  if (barn.shadowLamp) barn.shadowLamp.shadow.autoUpdate = lampShadowLive(level > 0, distance, params);
+}
+
 /** The seats on the bales inside the barn, as the girls' rest spots (npc/places.js): each sat on facing `yaw`, out of the rain. */
 export const barnBaleSeats = (layout) => (layout.barnBaleSpots ?? []).map(([x, z, yaw], i) => ({ id: `barnBale${i}`, kind: 'shelter', x, z, yaw, seat: layout.baleSeat }));
 
