@@ -932,8 +932,8 @@ export function girlActions(g) {
     label: '% tidies up after you',
     run: (id) => {
       if (!free(id)) return;
-      const e = g.tidyUp.force(g.tidyUpContext(), id);
-      if (e) g.handleTidyUp(e);
+      const e = g.tidyUp.force(g.tidyUpHost.context(), id);
+      if (e) g.tidyUpHost.handle(e);
       else toast('Nothing is out of place: leave a gate open (away from it), a can far from where it lives, or a helmet on the ground first');
     },
   });
@@ -946,6 +946,12 @@ export function girlActions(g) {
       if (e) g.handleTidyLoad(e);
       else toast('Nothing to do: leave a can or the toolbox lying near an empty Tor or Crag, or load one first');
     },
+  });
+  actions.push({
+    verb: 'borrow-tool',
+    girls: ['jess'],
+    label: '% borrows a tool (off the board over the bench)',
+    run: (id) => toast(g.toolBoard.forceBorrow(id)),
   });
   actions.push({
     verb: 'pocket-key',
