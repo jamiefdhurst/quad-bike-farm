@@ -1039,6 +1039,7 @@ export class Game {
     registerTuning('Yak riders', this.utvRideParams, UTV_RIDE_PARAM_RANGES);
     this.bigs.all('utv').forEach((b, i) => {
       b.bed = new UtvBed(this.utvBedParams);
+      b.unit.quad.tipBed = b.bed; // its engine is under the bed (bonnet.js bedAccess, #924)
       b.ride = new UtvRide(this.utvRideParams, createRandom(this.seed ^ (0x07c9 + i * 0x100))); // the first on the stream it always had
       b.mount = new UtvMount(b.unit.quad, (x, z) => this.world.heightAt(x, z));
       b.petrolSaid = false; // the girls have remarked on it running badly on petrol
@@ -3262,6 +3263,7 @@ export class Game {
           return { text: muddy > 0 ? `Hold E to wash the ${unit.label} (${muddy}% muddy)   ·   G put the hose back` : `The ${unit.label} is clean   ·   G put the hose back` };
         }
         if (this.tools.seatPrompt(unit) || this.tools.bonnetPrompt(unit) || this.power.heldBattery()) return this.tools.seatPrompt(unit) ?? this.tools.bonnetPrompt(unit) ?? this.power.batteryPrompt(unit); // a quad's seat (#922) or a bonnet (#920) first
+        if (this.tools.bedPrompt(unit)) return this.tools.bedPrompt(unit); // the Yak's engine is under its bed (#924)
         if (this.toolbox.held) {
           return this.workshop.prompt(unit);
         }
@@ -3328,7 +3330,7 @@ export class Game {
           this.towRope.unhook(this.camera);
           return;
         }
-        if (this.tools.pressAtSeat(unit) || this.tools.pressAtBonnet(unit) || this.can.held || this.hose.held || this.coolantBottle.held || this.antiGelBottle.held) return; // E takes a quad's seat off (#922) or lifts a bonnet (#920), or is for pouring or spraying
+        if (this.tools.pressAtSeat(unit) || this.tools.pressAtBonnet(unit) || this.tools.pressAtBed(unit) || this.can.held || this.hose.held || this.coolantBottle.held || this.antiGelBottle.held) return; // E takes a quad's seat off (#922) or lifts a bonnet (#920), or is for pouring or spraying
         if (this.power.heldBattery()?.unitId === BOOSTER_ID) return; // E is for holding to boost with the pack
         if (this.power.heldBattery()) return this.power.fitHeldBattery(unit);
         if (this.toolbox.held) {

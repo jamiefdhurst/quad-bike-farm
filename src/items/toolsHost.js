@@ -18,7 +18,7 @@ import { featuresOf } from '../vehicle/quirks.js';
 import { placeOnShelf } from '../world/bottleShelf.js';
 import { barnFrame, barnLocal } from '../world/barn.js';
 import { BOTTLE_NAMES } from './bottle.js';
-import { BONNET_PARAMS, BONNET_PARAM_RANGES, HELD_ACTS, atFront, bonnetPress, bonnetPrompt, engineAccess, whoShouts, SEAT_PARAMS, SEAT_PARAM_RANGES, atBack, seatAccess, seatPress, seatPrompt, seatRideBlock } from '../vehicle/bonnet.js';
+import { BONNET_PARAMS, BONNET_PARAM_RANGES, HELD_ACTS, atFront, bonnetPress, bonnetPrompt, engineAccess, whoShouts, SEAT_PARAMS, SEAT_PARAM_RANGES, atBack, seatAccess, seatPress, seatPrompt, seatRideBlock, bedAccess, bedPrompt, bedPress } from '../vehicle/bonnet.js';
 import { registerTuning } from '../core/tuning.js';
 import { BAY, bayKind } from '../vehicle/engineBay.js';
 
@@ -59,7 +59,7 @@ export class ToolsHost {
    * (wherever it stands: it starts on the bottle shelf) pours some in; away from it, on an overfilled sump, it lets some out at the drain plug.
    */
   dipstick(unit, input, dt) {
-    const shut = this.dip?.kind === 'oil' && this.dip.unit === unit ? null : this.engineBlocked(unit, 'dipstick'); // a Tor's, Crag's or car's is under the bonnet (#920, #921); one already out stays out
+    const shut = this.dip?.kind === 'oil' && this.dip.unit === unit ? null : this.engineBlocked(unit, 'dipstick'); // a Tor's, Crag's or car's is under the bonnet (#920, #921), the Yak's under its bed (#924); one already out stays out
     if (shut) {
       if (input.wasPressed('KeyY')) this.g.hud.toast(shut);
       return;
@@ -433,7 +433,24 @@ export class ToolsHost {
    */
   engineBlocked(unit, act) {
     const at = this.atBonnet(unit);
-    return engineAccess(at.bonnet, at.front, act) ?? seatAccess(unit.quad.liftSeat, act);
+    return engineAccess(at.bonnet, at.front, act) ?? seatAccess(unit.quad.liftSeat, act) ?? bedAccess(unit.quad.tipBed, act);
+  }
+
+  /** At the Yak with the toolbox in your hands (#924): { bed, held }, its bed (null on anything else, or riding) and what you hold. */
+  atBed(unit) {
+    const quad = unit.quad;
+    if (!quad.tipBed || this.g.player.isRiding || quad.isTipped) return { bed: null, held: null };
+    return { bed: quad.tipBed, held: this.g.toolbox.held ? 'toolbox' : null };
+  }
+
+  /** The prompt at the Yak with the toolbox and its bed down: 'Tip the bed up first'. Null otherwise. */
+  bedPrompt(unit) {
+    return bedPrompt(this.atBed(unit));
+  }
+
+  /** A press of E at the Yak with the toolbox and its bed down: spent, so the toolbox stays shut. True when E was spent. */
+  pressAtBed(unit) {
+    return bedPress(this.atBed(unit)) === 'blocked';
   }
 
   /**
@@ -482,7 +499,7 @@ export class ToolsHost {
     const p = bonnetPrompt(at);
     if (!p?.action || at.held) return p;
     if (unit.quad.crank && unit.quad.atCrank) return { text: `${this.g.crankPrompt(unit.quad)}   ·   E ${p.action.toLowerCase()}` }; // the Tor's starting handle is at the front too
-    if (at.bonnet.up) p.keys.push(['Y', this.stickKey(unit)]);
+    if (at.bonnet.up || !at.bonnet.acts.includes('dipstick')) p.keys.push(['Y', this.stickKey(unit)]); // the Yak's dipstick is under its bed, not its bonnet
     return p;
   }
 

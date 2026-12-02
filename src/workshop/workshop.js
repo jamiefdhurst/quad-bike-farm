@@ -5,7 +5,7 @@ import { FIX_PARTS, PARTS, jetShelfChange } from './spares.js';
 import { hasBattery } from '../items/battery.js';
 import { airText } from '../vehicle/bleeding.js';
 import { canStick } from '../vehicle/stickyStarter.js';
-import { seatAccess } from '../vehicle/bonnet.js';
+import { seatAccess, bedAccess } from '../vehicle/bonnet.js';
 import { pressureWhyNot } from '../farm/shed.js';
 import { nextPick, stepHold } from './toolboxPick.js';
 import { TOOL_BY_ID } from '../items/toolKit.js';
@@ -341,7 +341,7 @@ export class Workshop {
   cleanFilter(dt) {
     const unit = this.unit;
     const filter = unit?.quad.filter;
-    if (!filter || !this.filterKey || filter.isClean || this.podJob || seatAccess(unit.quad.liftSeat, 'filter')) { // the air box is under a quad's seat (#922)
+    if (!filter || !this.filterKey || filter.isClean || this.podJob || seatAccess(unit.quad.liftSeat, 'filter') || bedAccess(unit.quad.tipBed, 'filter')) { // the air box is under a quad's seat (#922), the Yak's under its bed (#924)
       if (this.filterHeld > 0) {
         this.filterHeld = 0;
         if (unit) this.render();
@@ -948,7 +948,7 @@ export class Workshop {
     bleedBtn.lastChild.textContent = this.bleedHeld ? `Bleeding... ${Math.round((1 - air) * 100)}%` : `Bleed the fuel at the lift pump (${airText(air)})`;
     if (this.bleedHeld) this.paintHold(bleedBtn, 1 - air);
     const filterBtn = this.el.querySelector('.ws-filter');
-    const underSeat = seatAccess(unit.quad.liftSeat, 'filter'); // the air box is under a quad's seat (#922)
+    const underSeat = seatAccess(unit.quad.liftSeat, 'filter') ?? bedAccess(unit.quad.tipBed, 'filter'); // the air box is under a quad's seat (#922), the Yak's under its bed (#924)
     filterBtn.disabled = filter.isClean || !!underSeat;
     filterBtn.lastChild.textContent = this.filterHeld > 0 ? `Cleaning... ${Math.round((this.filterHeld / filter.p.cleanSeconds) * 100)}%` : `Clean the air filter (${filter.state})${underSeat ? ` · ${underSeat}` : ''}`;
     if (this.filterHeld > 0) this.paintHold(filterBtn, this.filterHeld / filter.p.cleanSeconds);

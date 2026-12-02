@@ -1,10 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { ToolsHost } from '../src/items/toolsHost.js';
-import { FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC, TOR_SPEC } from '../src/vehicle/quadSpecs.js';
+import { FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC, TOR_SPEC, YAK_SPEC } from '../src/vehicle/quadSpecs.js';
+import { UtvBed, DEFAULT_UTV_BED_PARAMS } from '../src/vehicle/utvBed.js';
 import { ALL_SPECS } from './helpers/vehicleModels.js';
 import { Seat, SEAT_ACTS, DEFAULT_SEAT_PARAMS, hasLiftSeat, atBack, seatAccess, seatRideBlock, seatPrompt, seatPress, captureSeat, restoreSeat } from '../src/vehicle/bonnet.js';
-import { Bonnet, ENGINE_ACTS, BONNET_WORDS, bonnetPrompt, bonnetPress, hasBonnet, atFront, engineAccess, whoShouts, captureBonnet, restoreBonnet, DEFAULT_BONNET_PARAMS } from '../src/vehicle/bonnet.js';
+import { Bonnet, ENGINE_ACTS, BONNET_WORDS, bonnetPrompt, bonnetPress, hasBonnet, atFront, engineAccess, whoShouts, captureBonnet, restoreBonnet, DEFAULT_BONNET_PARAMS, bonnetActs, BED_ACTS, bedAccess } from '../src/vehicle/bonnet.js';
 
 describe('the bonnet (#920)', () => {
   it('starts shut, lifts onto its stay over its seconds and drops again', () => {
@@ -326,5 +327,92 @@ describe('a quad\'s seat in play (#922)', () => {
     s.unit.quad.passenger = {};
     expect(s.tools.seatPrompt(s.unit)).toBeNull();
     expect(s.tools.pressAtSeat(s.unit)).toBe(false);
+  });
+});
+
+describe('the Yak: its engine under the bed, its bonnet over the cooling (#924)', () => {
+  // A stand-in game round the Yak, you stood at `at` in its own frame (+z forward), the bed down unless `tipped`.
+  const setUp = (at, { open = false, tipped = false, toolbox = false } = {}) => {
+    const bonnet = new Bonnet(undefined, bonnetActs(YAK_SPEC));
+    bonnet.set(open);
+    const tipBed = new UtvBed({ ...DEFAULT_UTV_BED_PARAMS });
+    tipBed.set(tipped);
+    const unit = { spec: YAK_SPEC, label: 'Yak', quad: { bonnet, tipBed, position: { x: 0, z: 0 }, model: { worldToLocal: (v) => v } } };
+    const g = {
+      player: { position: new THREE.Vector3(at.x, 0, at.z), isRiding: false },
+      toolbox: { held: toolbox }, coolantBottle: { held: false }, can: { held: false }, antiGelBottle: { held: false }, hose: { held: false }, leads: { held: false },
+      power: { heldBattery: () => null },
+      audioHub: { useCue: vi.fn() },
+      hud: { toast: vi.fn() },
+      companions: [],
+      riddenUnit: null,
+    };
+    return { g, unit, bonnet, tipBed, tools: new ToolsHost(g) };
+  };
+  const side = { x: 1.2, z: -0.4 };
+  const nose = { x: 0, z: 1.41 + 0.6 };
+
+  it('gives the Yak a bonnet that covers only the coolant, and every other bonnet the whole engine', () => {
+    expect(hasBonnet(YAK_SPEC)).toBe(true);
+    expect(bonnetActs(YAK_SPEC)).toEqual(['coolant']);
+    expect(bonnetActs(TOR_SPEC)).toEqual(ENGINE_ACTS);
+    const b = new Bonnet(undefined, bonnetActs(YAK_SPEC));
+    expect(engineAccess(b, true, 'coolant')).toBe('Open the bonnet first');
+    for (const act of ['dipstick', 'battery', 'toolbox']) expect(engineAccess(b, true, act), act).toBeNull(); // not under it
+  });
+
+  it('needs the bed most of the way up for the dipstick, the toolbox and the air filter, and says so', () => {
+    expect(BED_ACTS).toEqual(['dipstick', 'toolbox', 'filter']);
+    const bed = new UtvBed({ ...DEFAULT_UTV_BED_PARAMS });
+    for (const act of BED_ACTS) expect(bedAccess(bed, act), act).toBe('Tip the bed up first');
+    expect(bedAccess(bed, 'coolant')).toBeNull(); // the bonnet's
+    expect(bedAccess(null, 'dipstick')).toBeNull(); // nothing without a bed
+    bed.toggle(0);
+    bed.update(DEFAULT_UTV_BED_PARAMS.riseSeconds * 0.5, { speed: 0 });
+    expect(bedAccess(bed, 'dipstick')).toBe('Tip the bed up first'); // half way: still on its way
+    bed.update(DEFAULT_UTV_BED_PARAMS.riseSeconds, { speed: 0 });
+    for (const act of BED_ACTS) expect(bedAccess(bed, act), act).toBeNull();
+  });
+
+  it('stops the dipstick and the toolbox at the Yak with the bed down, from anywhere round it, and lets them with it up', () => {
+    const down = setUp(side);
+    expect(down.tools.engineBlocked(down.unit, 'dipstick')).toBe('Tip the bed up first');
+    expect(down.tools.stickKey(down.unit)).toBe('Tip the bed up first');
+    down.tools.dipstick(down.unit, { wasPressed: (k) => k === 'KeyY', isDown: () => false }, 0.1);
+    expect(down.g.hud.toast).toHaveBeenCalledWith('Tip the bed up first');
+    const box = setUp(side, { toolbox: true });
+    expect(box.tools.bedPrompt(box.unit)).toEqual({ info: 'Tip the bed up first', keys: [['G', 'Put the toolbox down']] });
+    expect(box.tools.pressAtBed(box.unit)).toBe(true); // E is spent: the toolbox stays shut
+    expect(box.tools.bonnetPrompt(box.unit)).toBeNull(); // the bonnet has nothing to do with the toolbox on the Yak
+    const atNose = setUp(nose, { toolbox: true });
+    expect(atNose.tools.bonnetPrompt(atNose.unit)).toBeNull(); // not "Open the bonnet" with the toolbox at its nose
+    expect(atNose.tools.pressAtBonnet(atNose.unit)).toBe(false);
+    expect(atNose.bonnet.open).toBe(false);
+    const up = setUp(side, { tipped: true, toolbox: true });
+    expect(up.tools.engineBlocked(up.unit, 'dipstick')).toBeNull();
+    expect(up.tools.engineBlocked(up.unit, 'filter')).toBeNull();
+    expect(up.tools.bedPrompt(up.unit)).toBeNull(); // the toolbox's own prompt stands
+    expect(up.tools.pressAtBed(up.unit)).toBe(false); // and E opens it
+  });
+
+  it('keeps the coolant top-up waiting on the Yak\'s bonnet and you at its nose, with the same prompt and sound as the Tor\'s', () => {
+    const s = setUp(side);
+    expect(s.tools.engineBlocked(s.unit, 'coolant')).toBe('Open the bonnet first');
+    const f = setUp(nose);
+    expect(f.tools.bonnetPrompt(f.unit)).toEqual({ action: 'Open the bonnet', keys: [['Y', 'Tip the bed up first']] }); // the dipstick's key says where it is
+    expect(f.tools.pressAtBonnet(f.unit)).toBe(true);
+    expect(f.g.audioHub.useCue).toHaveBeenCalledWith('latch');
+    expect(f.bonnet.open).toBe(true);
+    f.bonnet.set(true);
+    expect(f.tools.engineBlocked(f.unit, 'coolant')).toBeNull();
+    expect(f.tools.engineBlocked(f.unit, 'battery')).toBeNull(); // under the bench, as ever
+  });
+
+  it('keeps the Yak\'s bonnet left up in the save, as the Tor\'s', () => {
+    const a = new Bonnet(undefined, bonnetActs(YAK_SPEC));
+    a.set(true);
+    const b = new Bonnet(undefined, bonnetActs(YAK_SPEC));
+    restoreBonnet(b, JSON.parse(JSON.stringify(captureBonnet(a))));
+    expect(b.up).toBe(true);
   });
 });
