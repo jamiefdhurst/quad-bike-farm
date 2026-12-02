@@ -1,0 +1,177 @@
+// Certifies a local run of what CI runs, so the Test workflow need not run it all again (#1519). The tests ran in the worktree and then again in
+// CI, about 20 billed minutes a run. This runs them the way CI does (CI's smoke test plays the build and holds the coverage floors, which a plain
+// `npm run smoke` does not) and records that they passed against the exact files tested: the tree of HEAD, not the commit, so the record still
+// stands for the same files under another commit (CI tests the PR merged with main, a commit of its own) and never for different ones.
+//
+//   node tools/certify.mjs         runs what CI would for this branch's changes, and saves a record if all of it passed
+//   node tools/certify.mjs post    posts the record for HEAD's tree as commit statuses local/unit and local/smoke on HEAD (push first)
+//
+// The record is kept under the repo's git directory, never in the tree, so making one doesn't change what was tested. This is the only thing that
+// posts a `local/` status: one posted by hand certifies nothing.
+
+import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { needsChecks, needsSmoke } from './ciChanges.mjs';
+
+/** The commit status each part is posted as. */
+export const CONTEXTS = { unit: 'local/unit', smoke: 'local/smoke' };
+/** GitHub cuts a status's description off at this many characters. */
+export const DESCRIPTION_MAX = 140;
+
+/** Which parts CI would run for these changed paths: the same answer as its Changes job, from the same code (tools/ciChanges.mjs). */
+export function partsNeeded(paths) {
+  return { unit: needsChecks(paths), smoke: needsSmoke(paths) };
+}
+
+/** The files `git status --porcelain` lists: anything uncommitted or untracked. A run over those isn't a run of what the commit holds. */
+export function dirty(porcelain = '') {
+  return porcelain.split('\n').filter((line) => line.trim()).map((line) => line.slice(3));
+}
+
+/** What a worktree that isn't clean is told, naming the files. */
+export function dirtyRefusal(files) {
+  return `certify: the worktree isn't clean, so a run here wouldn't be a run of the commit. Commit or remove:\n${files.map((f) => `  ${f}`).join('\n')}`;
+}
+
+// The smoke test's switches for trying something (shorter phases, another set-up, a slowed CPU). CI sets none, so one left set in a session's shell
+// would record a run CI never makes: an undefined value here is taken out of the step's environment.
+const AS_CI = { SMOKE_SECONDS: undefined, SMOKE_QUERY: undefined, SMOKE_CPU_THROTTLE: undefined };
+
+/** A step's environment: the shell's, with the step's own values over it and whatever it sets to undefined taken out. */
+export function envFor(step, base = {}) {
+  const env = { ...base, ...step.env };
+  for (const [key, value] of Object.entries(env)) if (value === undefined) delete env[key];
+  return env;
+}
+
+/**
+ * The commands for the parts, in order, as CI's jobs run them: the unit tests, then the build, the smoke test's load part on that build and its
+ * play part on the dev server (which the coverage floors need). `unitJson` is where Vitest also writes its results, for the count of tests.
+ */
+export function steps(parts, unitJson = '') {
+  const list = [];
+  const report = unitJson ? ['--', '--reporter=default', '--reporter=json', `--outputFile.json=${unitJson}`] : [];
+  if (parts.unit) list.push({ part: 'unit', name: 'unit', cmd: 'npm', args: ['test', ...report], env: {} });
+  if (parts.smoke) {
+    list.push(
+      { part: 'smoke', name: 'build', cmd: 'npm', args: ['run', 'build'], env: {} },
+      // SMOKE_DEV set in the shell would play the dev server and never the build: taken out for this step.
+      { part: 'smoke', name: 'load', cmd: 'npm', args: ['run', 'smoke'], env: { ...AS_CI, SMOKE_PART: 'load', SMOKE_DEV: undefined } },
+      { part: 'smoke', name: 'play', cmd: 'npm', args: ['run', 'smoke'], env: { ...AS_CI, SMOKE_PART: 'play', SMOKE_DEV: '1' } },
+    );
+  }
+  return list;
+}
+
+/** A status's description: the tree first, as that is what CI compares, then what ran. */
+export function describe(tree, part, result) {
+  const what = part === 'unit'
+    ? `${result.tests ?? '?'} tests in ${result.seconds.unit} s`
+    : Object.entries(result.seconds).map(([name, s]) => `${name} ${s} s`).join(', ');
+  return `tree ${tree} ${what}`.slice(0, DESCRIPTION_MAX);
+}
+
+/** The statuses to post from a record: only for HEAD's own tree, and only for a part that ran and passed. */
+export function toPost(record, tree) {
+  if (!record || record.tree !== tree) return [];
+  return Object.keys(CONTEXTS)
+    .filter((part) => record[part]?.passed === true)
+    .map((part) => ({ context: CONTEXTS[part], description: describe(tree, part, record[part]) }));
+}
+
+const where = (io) => ({ tree: io.git(['rev-parse', 'HEAD^{tree}']).trim(), head: io.git(['rev-parse', 'HEAD']).trim() });
+const untidy = (io) => dirty(io.git(['status', '--porcelain', '--untracked-files=all']));
+
+/**
+ * Runs what CI would and saves a record if all of it passed. `io` is everything it touches (git, the commands, the clock, the record), so the
+ * tests give it stand-ins. Returns `{ ok, message, record? }`.
+ */
+export function certify(io) {
+  const before = untidy(io);
+  if (before.length) return { ok: false, message: dirtyRefusal(before) };
+  const { tree, head } = where(io);
+  const parts = partsNeeded(io.git(['diff', '--name-only', 'origin/main...HEAD']).split('\n'));
+  if (!parts.unit) return { ok: true, message: 'certify: this branch changes prose alone, so CI runs neither the unit tests nor the smoke test. Nothing to certify.' };
+  const record = { tree, head, at: new Date(io.now()).toISOString() };
+  for (const step of steps(parts, io.unitJson)) {
+    const started = io.now();
+    const code = io.exec(step);
+    if (code !== 0) return { ok: false, message: `certify: ${step.name} failed (exit ${code}), so nothing is recorded for ${tree}.` };
+    record[step.part] ??= { passed: true, seconds: {} };
+    record[step.part].seconds[step.name] = Math.round((io.now() - started) / 1000);
+    if (step.name === 'unit') record.unit.tests = io.unitTests();
+  }
+  // A file edited or a commit made while it ran would leave a record of something that was never tested as it now stands.
+  const after = untidy(io);
+  if (after.length) return { ok: false, message: `certify: these changed while it ran, so nothing is recorded:\n${after.map((f) => `  ${f}`).join('\n')}` };
+  if (where(io).tree !== tree) return { ok: false, message: 'certify: HEAD moved while it ran, so nothing is recorded. Run it again.' };
+  io.save(record);
+  const ran = Object.keys(CONTEXTS).filter((part) => record[part]).map((part) => describe(tree, part, record[part]).replace(`tree ${tree} `, `${part}: `));
+  return { ok: true, record, message: `certify: passed and recorded for tree ${tree}\n  ${ran.join('\n  ')}\nPush, then: node tools/certify.mjs post` };
+}
+
+/** Posts the saved record for HEAD's tree as commit statuses on HEAD. Returns `{ ok, message, posted? }`. */
+export function post(io) {
+  const files = untidy(io);
+  if (files.length) return { ok: false, message: dirtyRefusal(files) };
+  const { tree, head } = where(io);
+  const statuses = toPost(io.load(tree), tree);
+  if (!statuses.length) return { ok: false, message: `certify: no passing record for tree ${tree}. Run node tools/certify.mjs first.` };
+  if (!io.onGitHub(head)) return { ok: false, message: `certify: GitHub doesn't have commit ${head} yet. Push first, then post.` };
+  for (const status of statuses) io.status(head, status);
+  return { ok: true, posted: statuses, message: `certify: posted on ${head}\n${statuses.map((s) => `  ${s.context}: ${s.description}`).join('\n')}` };
+}
+
+/** The real git, npm, gh and files. */
+function realIo() {
+  const git = (args) => execFileSync('git', args, { encoding: 'utf8' });
+  const dir = join(git(['rev-parse', '--path-format=absolute', '--git-common-dir']).trim(), 'certify');
+  const unitJson = join(tmpdir(), `certify-unit-${process.pid}.json`);
+  const gh = (args) => spawnSync('gh', ['api', ...args], { encoding: 'utf8' });
+  return {
+    git,
+    unitJson,
+    now: () => Date.now(),
+    exec(step) {
+      console.log(`\ncertify: ${step.name} (${step.cmd} ${step.args.join(' ')})`);
+      return spawnSync(step.cmd, step.args, { stdio: 'inherit', env: envFor(step, process.env) }).status ?? 1;
+    },
+    unitTests() {
+      try {
+        return JSON.parse(readFileSync(unitJson, 'utf8')).numPassedTests;
+      } catch {
+        return undefined;
+      } finally {
+        rmSync(unitJson, { force: true });
+      }
+    },
+    save(record) {
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, `${record.tree}.json`), `${JSON.stringify(record, null, 1)}\n`);
+    },
+    load(tree) {
+      const file = join(dir, `${tree}.json`);
+      return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
+    },
+    onGitHub: (sha) => gh([`repos/{owner}/{repo}/commits/${sha}`, '--silent']).status === 0,
+    status(sha, { context, description }) {
+      const sent = gh([`repos/{owner}/{repo}/statuses/${sha}`, '-f', 'state=success', '-f', `context=${context}`, '-f', `description=${description}`, '--silent']);
+      if (sent.status !== 0) throw new Error(`certify: posting ${context} failed: ${sent.stderr.trim()}`);
+    },
+  };
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  const command = process.argv[2] ?? 'run';
+  const commands = { run: certify, post };
+  if (!commands[command]) {
+    console.error('usage: node tools/certify.mjs [post]');
+    process.exit(2);
+  }
+  const result = commands[command](realIo());
+  (result.ok ? console.log : console.error)(result.message);
+  process.exit(result.ok ? 0 : 1);
+}
