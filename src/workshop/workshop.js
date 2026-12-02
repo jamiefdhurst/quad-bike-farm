@@ -219,7 +219,8 @@ export class Workshop {
     this.repeat = {};
     this.tookTool = false;
     // The box goes down at your feet and opens on its trays while you work (#517); it comes back into your hands when you close the panel.
-    if (this.game.toolbox.held) this.game.tools.putToolboxDown();
+    this.setBoxDown = !!this.game.toolbox.held;
+    if (this.setBoxDown) this.game.tools.putToolboxDown();
     this.render();
     if (!this.itemShown(this.selected)) this.selected = 0; // the jet row isn't there on a four-stroke
     this.render();
@@ -246,7 +247,8 @@ export class Workshop {
     this.freezePlayer(false);
     const box = this.game.toolbox;
     if (this.tookTool) this.game.toolBoard.standingOpen = true; // the box stays open on the ground until you pick it up
-    else if (!box.held && !box.carried && !this.game.handsFull) box.pickUp(this.game.camera);
+    else if (this.setBoxDown && !box.held && !box.carried && !this.game.handsFull) box.pickUp(this.game.camera);
+    this.setBoxDown = false;
     this.game.input.requestPointerLock();
   }
 

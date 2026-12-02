@@ -193,3 +193,79 @@ describe('the bench and the toolbox panel ask for the tools', () => {
 });
 
 vi.restoreAllMocks();
+
+describe('the tool board in a stand-in game', async () => {
+  const THREE = await import('three');
+  const { fakeCanvas } = await import('./helpers/vehicleModels.js');
+  vi.stubGlobal('document', { createElement: () => fakeCanvas() });
+  const { LAYOUT } = await import('../src/world/layout.js');
+  const { Toolbox } = await import('../src/items/toolbox.js');
+  const { DEFAULT_LOST_PARAMS } = await import('../src/items/lostThings.js');
+
+  const standIn = () => {
+    const acts = [];
+    const scene = new THREE.Scene();
+    const world = { layout: LAYOUT, heightAt: () => 0 };
+    const game = {
+      scene,
+      world,
+      camera: new THREE.Object3D(),
+      player: { isRiding: false, position: new THREE.Vector3(0, 0, 0), yaw: 0 },
+      interaction: { add: (a) => acts.push(a) },
+      grassCoverAt: () => 0,
+      lost: { p: { ...DEFAULT_LOST_PARAMS } },
+      companions: [],
+      hud: { toast: () => {} },
+    };
+    game.toolbox = new Toolbox({ scene, world, position: new THREE.Vector3(3, 0, 3) });
+    Object.defineProperty(game, 'handsFull', { get: () => !!game.toolBoard?.held || game.toolbox.held });
+    game.toolBoard = new ToolBoard(game);
+    const prompts = () => acts.filter((a) => a.isAvailable()).map((a) => a.prompt());
+    return { game, acts, prompts, board: game.toolBoard };
+  };
+
+  it('offers each tool on the board, hangs one back on its outline, and says a box tool lives in the toolbox', () => {
+    const { prompts, acts, board } = standIn();
+    expect(prompts()).toContain('Take the hammer down');
+    acts.find((a) => a.isAvailable() && a.prompt() === 'Take the hammer down').interact();
+    expect(board.kit.place('hammer')).toBe('held');
+    expect(prompts()).toContainEqual({ action: 'Hang the hammer on its outline', keys: [['G', 'Put it down']] });
+    expect(prompts()).toContainEqual({ action: 'Put the hammer in the toolbox', keys: [['G', 'Put it down']] });
+    expect(prompts()).not.toContain('Take the socket set down'); // your hands are full
+    acts.find((a) => a.isAvailable() && a.prompt()?.action === 'Hang the hammer on its outline').interact();
+    expect(board.kit.place('hammer')).toBe('board');
+    board.kit.takeOut('pliers');
+    board.sync();
+    expect(prompts()).toContainEqual({ info: 'Pliers live in the toolbox', keys: [['G', 'Put it down']] });
+    expect(acts.every((a) => a.feedback)).toBe(true);
+  });
+
+  it('puts a tool down with G where you stand, where it is missing from the box and can be picked up again', () => {
+    const { prompts, acts, board } = standIn();
+    board.kit.takeOut('spanner13');
+    board.putDown();
+    expect(board.kit.at.spanner13).toMatchObject({ place: 'ground' });
+    expect(board.panelWhyNot('act:tap')).toBeNull(); // the 10 mm spanner is still in the box, and either spanner does
+    board.kit.takeOut('spanner10');
+    board.putDown();
+    expect(board.panelWhyNot('act:tap')).toBe("This wants a spanner, and it isn't in the toolbox: it was left lying somewhere");
+    expect(prompts()).toContain('Pick up the 13 mm spanner');
+    acts.find((a) => a.isAvailable() && a.prompt() === 'Pick up the 13 mm spanner').interact();
+    expect(board.kit.held()).toBe('spanner13');
+    acts.find((a) => a.isAvailable() && a.prompt()?.action === 'Put the 13 mm spanner in the toolbox').interact();
+    expect(board.kit.place('spanner13')).toBe('box');
+  });
+
+  it('takes a tool out of the box from the toolbox panel, leaving the box open on the ground', () => {
+    const { game, board } = standIn();
+    let closed = false;
+    const panel = Object.assign(Object.create(Workshop.prototype), { game: { ...game, toolBoard: board, audioHub: { useCue: () => {} } }, render: () => {}, close: () => (closed = true) });
+    expect(panel.boxTools).toEqual(board.kit.inPlace('box'));
+    panel.pickTool(1);
+    const id = panel.boxTools[1];
+    panel.takeTool();
+    expect(board.kit.held()).toBe(id);
+    expect(closed).toBe(true);
+    expect(panel.tookTool).toBe(true);
+  });
+});
