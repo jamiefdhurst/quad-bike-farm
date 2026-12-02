@@ -1068,6 +1068,11 @@ export const FAQ_SECTIONS = [
         tip: 'After dark, rev an old quad and its headlights brighten.',
       },
       {
+        q: 'Why do things in the barn throw shadows at night?',
+        a: `With the generator running and the strip lights on, the lights cast real shadows: the bench and what is on it, the shelves, the desk,
+          the jumper rail and the helmets, a vehicle in the bays or over the pit, and you. With the generator off the lights go out and so do their shadows.`,
+      },
+      {
         q: 'How do I fit spotlamps for riding at night?',
         a: `Park a quad or a Moorland in its bay at the barn, open the workbench and choose "Fit a pair of spotlamps". Bolt the stalks on, mount the lamps, do the wiring up snug and aim them: let go of each hold inside its window, or they come out
           pointing low and off to one side. They are fitted for good, and the farm keeps them from one day to the next. The tractor, the Yak and the

@@ -226,7 +226,7 @@ export async function measureInPage({ spots, headings, frames, dwell = 0, viewHe
     }
     // The spots the layout names (`layout.budgetSpots`: { x, z } each, written from the place's anchor), by the name `BUDGETS` has them under.
     for (const name of spots) {
-      if (['spawn', 'yard', 'village', 'wood', 'hilltop'].includes(name) || views[name]) continue; // (this runs in the page, so it cannot use BUILT_IN_SPOTS)
+      if (['spawn', 'yard', 'village', 'wood', 'hilltop', 'barnLit'].includes(name) || views[name]) continue; // (this runs in the page, so it cannot use BUILT_IN_SPOTS)
       const at = layout.budgetSpots?.[name];
       if (at) out[name] = await lookFrom(at.x, at.z);
       else notes.push(`no spot called ${name} in the layout`);
@@ -255,6 +255,16 @@ export async function measureInPage({ spots, headings, frames, dwell = 0, viewHe
       }
       g.graphics.viewDistance = viewDistance;
       out[name] = w;
+    }
+    // Inside the barn at night with its lamps lit (#465), the `barnlights` scene: only perf.mjs --barn asks for it, and last, as it moves the clock on.
+    if (spots.includes('barnLit')) {
+      for (const line of ['weather sunny', 'weather.time 21', 'generator.fuel 5']) g.console.shell.run(line);
+      for (let i = 0; i < 12 && !g.generator.powered; i++) {
+        g.console.shell.run('generator.running true'); // it may not catch first pull, and a pull takes a second or so of the game's time
+        for (let f = 0; f < 600 && !g.generator.powered && !g.generator.canPull; f++) await frame();
+      }
+      if (!g.generator.powered) notes.push('the generator would not start: barnLit measured unlit');
+      out.barnLit = await lookFrom(layout.barn.x, layout.barn.z);
     }
   } finally {
     holdStill(false);
