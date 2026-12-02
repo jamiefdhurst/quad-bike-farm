@@ -780,13 +780,17 @@ export const FAQ_SECTIONS = [
         tip: 'Tappets ticking? Check the oil with Y. One four-stroke burns oil every game.',
       },
       {
-        q: 'How do I get at the engine on the Tor or the Crag?',
+        q: 'How do I get at the engine on the Tor, the Crag or a car?',
         a: `Lift the bonnet first. Walk round to the front and press <kbd>E</kbd>: it comes up on its hinges at the windscreen and rests on a thin stay,
           the Tor's with the spare wheel still strapped on it. With it up and you stood at the front you can pull the dipstick (<kbd>Y</kbd>), top up the
           coolant, put the battery back in or boost it from the pack, and open the toolbox on it. With it shut the prompt says "Open the bonnet first",
           and with it up but you round the side it tells you to go round to the front. <kbd>E</kbd> at the front again drops it. Left up, you can hardly
-          see the road from the seat, and a girl who sees you get in shouts before you drive off. The farm remembers it left up.`,
-        tip: 'On the Tor or the Crag the engine is under the bonnet: E at the front lifts it.',
+          see the road from the seat, and a girl who sees you get in shouts before you drive off. The farm remembers it left up.
+          The cars (Amy's Finch, Jess's Griffin and your Vauclair) are the same: <kbd>E</kbd> at the nose lifts the bonnet onto a rod from the panel behind
+          the grille, over the engine across the car. The Finch has a small petrol four under a big round air cleaner, the Griffin an injected one under a
+          black plastic cover, and the Vauclair a tall diesel with its four injectors along the front and a big air box. On each the dipstick's handle is
+          the bright yellow or orange one at the front of the engine.`,
+        tip: 'On the Tor, the Crag and the cars the engine is under the bonnet: E at the front lifts it.',
       },
       {
         q: 'How do I tell what is really in the tank?',

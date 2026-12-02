@@ -144,6 +144,12 @@ export const CONTROLS = [
     ],
   },
   {
+    title: 'The bonnet (the Finch, the Griffin and the Vauclair)',
+    lines: [
+      `<kbd>E</kbd> at the nose, on foot, lifts the bonnet onto its stay or drops it shut. The dipstick (<kbd>Y</kbd>), the coolant, the battery and the toolbox only get at the engine with the bonnet up and you at the front. Don't drive off with it up: you can't see past it`,
+    ],
+  },
+  {
     title: 'The radio (the Moorlands and the cars)',
     lines: [
       `<kbd>I</kbd> switches the radio on; with it on, a short press changes station and holding <kbd>I</kbd> switches it off. <kbd>Shift</kbd>+<kbd>I</kbd> louder, <kbd>Alt</kbd>+<kbd>I</kbd> quieter. It needs the key on, and goes quiet while the starter turns`,
