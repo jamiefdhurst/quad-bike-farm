@@ -457,4 +457,20 @@ export function manualAmy(g, say) {
   return [busy ? 'Amy is busy, so she is not by the bench: call her back with the bell and run the scene again' : 'the Farm 300 is in the bay, Amy by the bench and the steps on the card off: start the plug change and she has the manual open at it; turn the steps back on from the foot of the bench menu'];
 }
 
-export const SETUPS = { bonnet, benchMenu, handPlug, manualAmy, transporter, whichone, lowrangeauto, seatMove, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };
+/**
+ * A car in the yard with its bonnet up on its stay, and you beside it (#921): the Finch, the Griffin or the Vauclair, whichever is named. One a
+ * girl is sitting in stays where it is (moving it would take her too), with its bonnet up all the same.
+ */
+export function carBonnet(model) {
+  return (g, say) => {
+    const u = g.units.find((x) => x.model === model);
+    if (!u) return [`this farm has no ${model} here just now (away, or not bought)`];
+    const taken = !!(u.quad.rider || u.quad.driver || u.quad.passenger);
+    if (!taken) say(`tp ${u.id} to yard`);
+    say(`bonnet open ${u.id}`);
+    say(`tp me ${u.id}`);
+    return [`the ${u.label}'s bonnet is up${taken ? ' where it stands, as someone is sitting in it' : ''}: walk round to its nose to look in, E there drops it and lifts it again, then get in to see past it`];
+  };
+}
+
+export const SETUPS = { bonnet, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, manualAmy, transporter, whichone, lowrangeauto, seatMove, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };
