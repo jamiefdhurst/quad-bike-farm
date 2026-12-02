@@ -212,6 +212,7 @@ export class Bench {
 
   prompt() {
     if (this.held) return { text: 'Lay the old part down first' }; // held up from a job by hand (handJobHost.js)
+    if (this.hand?.active) return { text: `Finish the ${this.hand.hand.job.def.name.toLowerCase().replace(/^change the /, '')} by hand first` };
     if (!this.toolboxHere()) return { text: "The toolbox isn't on the bench" };
     const unit = this.unitAtBench();
     if (!unit) return { text: 'Park a vehicle in a painted bay and switch it off to work on it here' };
@@ -220,7 +221,7 @@ export class Bench {
   }
 
   open() {
-    if (this.held) return;
+    if (this.held || this.hand?.active) return; // the menu waits while a job by hand is on (handJobHost.js)
     const unit = this.unitAtBench();
     if (!unit || !this.toolboxHere() || unit.engine.isRunning || unit.engine.state === 'cranking') return;
     const left = this.show(unit);
@@ -644,7 +645,7 @@ export class Bench {
 
   update(dt) {
     this.dt = dt;
-    this.hand?.update(dt); // a job by hand (a stand-in bench in a test has none)
+    if (this.hand) this.game.guard ? this.game.guard.run('updateHandJob', () => this.hand.update(dt)) : this.hand.update(dt); // a job by hand (a stand-in bench in a test has none)
     if (this.held) {
       this.held.update(dt);
       if (this.partModel) turnPart(this.partModel, this.held.turn);

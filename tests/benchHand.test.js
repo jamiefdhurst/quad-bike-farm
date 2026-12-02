@@ -112,7 +112,7 @@ describe('a job by hand, begun from the bench menu', () => {
     item.interact();
     item.hold(1 / 60);
     t.bench.update(1 / 60);
-    expect(t.game.toolBoard.models.plugSpanner.parent).toBe(t.bench.hand.spin); // its working end on the plug
+    expect(t.game.toolBoard.models.plugSpanner.parent).toBe(t.bench.hand.pose); // its working end on the plug
     useOn(t, 'plug', 1.2);
     expect(t.bench.held?.reading.part).toBe('plug'); // out, and held up to look at
     t.itemFor('plug').interact(); // laid on the bench
@@ -142,6 +142,81 @@ describe('a job by hand, begun from the bench menu', () => {
   });
 });
 
+describe('a job by hand, as you work it', () => {
+  it('clicks when the new plug is snug, and says so, so you know when to let go', () => {
+    const t = setup();
+    t.bench.begin('plug');
+    for (let i = 0; i < 2; i++) t.bench.hand.debugStep(); // the cap off, the old plug out and held up
+    t.itemFor('plug').interact(); // laid on the bench
+    useOn(t, 'plug'); // the new one in
+    t.kit.takeOut('plugSpanner');
+    const item = t.itemFor('plug');
+    item.interact();
+    t.game.audioHub.useCue.mockClear();
+    for (let s = 0; s < 0.5; s += 1 / 60) item.hold(1 / 60);
+    expect(t.game.audioHub.useCue).not.toHaveBeenCalledWith('latch');
+    for (let s = 0; s < 0.15; s += 1 / 60) item.hold(1 / 60);
+    expect(t.game.audioHub.useCue.mock.calls.filter(([c]) => c === 'latch')).toHaveLength(1);
+    expect(t.bench.hand.status()).toMatch(/Snug: let go now$/);
+  });
+
+  it('the new plug shows as a ghost in the hole at the fit step, glowing', () => {
+    const t = setup();
+    t.bench.begin('plug');
+    t.bench.hand.debugStep();
+    t.bench.hand.debugStep();
+    t.itemFor('plug').interact();
+    expect(t.bench.hand.hand.step.id).toBe('fit');
+    t.bench.update(0.1);
+    expect(t.bench.hand.glowing.length).toBeGreaterThan(0);
+    expect(t.bench.hand.glowing.every((m) => m.material.transparent && m.material.opacity < 1)).toBe(true);
+  });
+
+  it('draws over the bodywork only while you are stood at it', () => {
+    const t = setup();
+    t.bench.begin('plug');
+    t.bench.update(0.1);
+    expect(t.bench.hand.glowing.length).toBe(1);
+    t.game.camera.position.set(10, 1.6, 0);
+    t.game.camera.updateMatrixWorld(true);
+    t.bench.update(0.1);
+    expect(t.bench.hand.xrayed.size).toBe(0);
+    expect(t.unit.quad.model.getObjectByName('plugCap').material.depthTest).toBe(true);
+  });
+
+  it('a wrong ring spanner sits flat across the plug, its ring round the hex', () => {
+    const t = setup();
+    t.bench.begin('plug');
+    t.bench.hand.debugStep();
+    t.kit.takeOut('spanner13');
+    t.game.toolBoard.models.spanner13 = new THREE.Group();
+    t.itemFor('plug').interact();
+    t.itemFor('plug').hold(1 / 60);
+    t.bench.update(1 / 60);
+    expect(t.game.toolBoard.models.spanner13.parent).toBe(t.bench.hand.pose);
+    expect(t.bench.hand.pose.position.z).toBeCloseTo(0.02);
+  });
+
+  it('stopped with the old plug held up, it goes back in, and the bench opens again', () => {
+    const t = setup();
+    t.bench.begin('plug');
+    t.bench.hand.debugStep();
+    t.bench.hand.debugStep();
+    expect(t.bench.held).not.toBeNull();
+    expect(t.bench.prompt()).toEqual({ text: 'Lay the old part down first' });
+    t.unit.engine.isRunning = true;
+    t.bench.update(1 / 60);
+    expect(t.bench.hand.active).toBe(false);
+    expect(t.bench.held).toBeNull();
+  });
+
+  it('the bench menu waits while a job by hand is on', () => {
+    const t = setup();
+    t.bench.begin('plug');
+    expect(t.bench.prompt()).toEqual({ text: 'Finish the spark plug by hand first' });
+  });
+});
+
 describe('the console and the panel', () => {
   it('byhand next does each step right, through to a clean plug, and show puts the spanner on the plug', () => {
     const t = setup();
@@ -151,7 +226,8 @@ describe('the console and the panel', () => {
     expect(t.bench.hand.debugShow()).toMatch(/done by hand/);
     t.bench.hand.debugStep();
     expect(t.bench.hand.debugShow()).toBe('the plug spanner is on the spark plug');
-    expect(t.game.toolBoard.models.plugSpanner.parent).toBe(t.bench.hand.spin);
+    expect(t.game.toolBoard.models.plugSpanner.parent).toBe(t.bench.hand.pose);
+    expect(t.bench.hand.debugShow('hammer')).toMatch(/doesn't go on the plug/);
     for (let i = 0; i < 5 && t.bench.hand.active; i++) t.bench.hand.debugStep();
     expect(t.bench.hand.active).toBe(false);
     expect(t.unit.engine.fouling).toBe(0);

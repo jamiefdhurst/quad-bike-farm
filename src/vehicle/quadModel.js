@@ -1093,10 +1093,11 @@ function plugCap(cyl) {
   const a = [0.04, 0.26, 0.04];
   const b = [0.06, 0.31, 0.07];
   tube(a, b, 0.009, MAT.rubber, cyl, 6).name = 'plugCap';
+  const along = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize();
   const seat = new THREE.Object3D();
   seat.name = 'plugSeat';
-  seat.position.set(...a);
-  seat.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize());
+  seat.position.set(...a).addScaledVector(along, -(a[1] - 0.245) / along.y); // down the plug's line to the head's top face (y 0.245)
+  seat.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), along);
   cyl.add(seat);
 }
 
@@ -1169,7 +1170,7 @@ function buildEngine(root, sport, liquid = false, hornet = false) {
     const fw = hornet ? 0.22 - Math.abs(i - 4) * 0.004 : sport ? 0.29 - Math.abs(i - 4) * 0.006 : 0.25;
     rbox(fw, 0.009, hornet ? 0.2 : sport ? 0.27 : 0.23, 0.004, MAT.engine, 0, 0.02 + i * (sport ? 0.024 : 0.03), 0, cyl, undefined, 1);
   }
-  rbox(hornet ? 0.16 : 0.2, 0.06, hornet ? 0.16 : sport ? 0.2 : 0.19, 0.025, sport ? MAT.engine : MAT.engineDark, 0, sport ? 0.24 : 0.215, 0, cyl);
+  rbox(hornet ? 0.16 : 0.2, 0.06, hornet ? 0.16 : sport ? 0.2 : 0.19, 0.025, sport ? MAT.engine : MAT.engineDark, 0, sport ? 0.24 : 0.215, 0, cyl, 'cylinderHead'); // named: a job by hand shows it with the plug in it (#220)
   if (hornet) {
     plugCap(cyl);
     return engine; // its carb, intake and airbox are in the open, made by addHornetEngine

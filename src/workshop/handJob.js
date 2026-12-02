@@ -26,12 +26,13 @@ export const HAND = 'hand';
 /**
  * Each converted vehicle's job spec, by spec id. `parts`: each part a step works on, the named node on the vehicle's model it is at
  * (quadModel.js), where it is in words for the guide, and the fixing it is if it is one (its size across the flats in mm, and the tool that
- * fits it). `jobs`: for each job by hand, its steps by the BenchJob step's id: what it is done `with` (a tool id or HAND) and `on` (a part),
+ * fits it). `shows`: the named nodes the parts sit on, drawn with them while the bodywork hides them. `jobs`: for each job by hand, its steps by the BenchJob step's id: what it is done `with` (a tool id or HAND) and `on` (a part),
  * `early`, what you're told when you try it before its turn, and `auto` for one that follows on from the step before by itself. A step the vehicle hasn't got (no cap on a plug that has none) is `null`,
  * and the job goes straight past it.
  */
 export const JOB_SPECS = {
   farm300: {
+    shows: ['cylinderHead', 'cylinder'], // what the parts sit on, shown through the bodywork with them while you work (handJobHost.js)
     parts: {
       plugCap: { node: 'plugCap', name: 'plug cap', where: 'on the left of the cylinder head' },
       plug: { node: 'plugSeat', name: 'spark plug', where: 'in the cylinder head, under its cap', fixing: { size: 16, tool: 'plugSpanner' } },
@@ -52,7 +53,7 @@ export const JOB_SPECS = {
 export function jobSpec(vehicleId, kind) {
   const v = JOB_SPECS[vehicleId];
   const steps = v?.jobs?.[kind];
-  return steps ? { parts: v.parts, steps } : null;
+  return steps ? { parts: v.parts, steps, shows: v.shows ?? [] } : null;
 }
 
 /** Whether a spanner-like tool: one that goes on a fixing and turns it, and so slips on one it doesn't fit. */
