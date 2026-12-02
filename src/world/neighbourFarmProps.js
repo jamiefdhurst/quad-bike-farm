@@ -143,6 +143,11 @@ export function mergeParkedVehicle(object) {
   const toLocal = new THREE.Matrix4().copy(object.matrixWorld).invert();
   const byMaterial = new Map();
   const merged = [];
+  const hidden = [];
+  object.traverse((o) => {
+    if (o !== object && !o.visible) hidden.push(o); // never drawn here: a Tor's engine bay under its shut bonnet (#920), the beams of lamps that are off
+  });
+  for (const o of hidden) o.removeFromParent();
   object.traverse((o) => {
     if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || !o.geometry || Array.isArray(o.material)) return;
     const g = o.geometry;

@@ -22,9 +22,9 @@ export const DEF_WING = { top: 1.06, outer: 0.82, inner: 0.4, scuttle: 0.62, bot
 
 /** The bonnet (loft stations: z, width, bottom, top): a raised ridge down the middle, the sides sloping to the wing tops. */
 export const DEF_BONNET = [
-  { z: 0.62, w: 0.84, y0: 0.98, y1: 1.19 },
-  { z: 1.1, w: 0.84, y0: 0.98, y1: 1.2 },
-  { z: 1.69, w: 0.82, y0: 0.98, y1: 1.15 }, // (its front is 3 cm behind the grille's face, so the two never share a plane)
+  { z: 0.62, w: 0.84, y0: 1.02, y1: 1.19 },
+  { z: 1.1, w: 0.84, y0: 1.02, y1: 1.2 },
+  { z: 1.69, w: 0.82, y0: 1.02, y1: 1.15 }, // (its front is 3 cm behind the grille's face, so the two never share a plane)
 ];
 export const DEF_BONNET_E = 3;
 

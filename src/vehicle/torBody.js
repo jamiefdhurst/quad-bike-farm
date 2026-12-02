@@ -16,17 +16,17 @@ export const TOR_FRONT = { bumper: 1.8, panel: 1.6, wingFace: 1.66 };
 /** The wings: the flat top and where it stands, the body side's outer face, the inner wall against the engine bay, and where the wing stops at the scuttle. */
 export const TOR_WING = { top: 1.12, outer: 0.83, inner: 0.36, rear: 0.43, scuttle: 0.68, bottom: 0.7 };
 
-/** The bonnet (loft stations: z, width, bottom, top): a gentle crown, narrower than the gap between the wings so a lip shows either side. */
+/** The bonnet (loft stations: z, width, bottom, top; a thin skin, since it lifts, #920): a gentle crown, narrower than the gap between the wings so a lip shows either side. */
 export const TOR_BONNET = [
-  { z: 0.68, w: 0.76, y0: 0.98, y1: 1.2 },
-  { z: 1.1, w: 0.76, y0: 0.98, y1: 1.22 },
-  { z: 1.6, w: 0.74, y0: 0.98, y1: 1.17 },
+  { z: 0.68, w: 0.76, y0: 1.08, y1: 1.2 },
+  { z: 1.1, w: 0.76, y0: 1.08, y1: 1.22 },
+  { z: 1.6, w: 0.74, y0: 1.08, y1: 1.17 },
 ];
 export const TOR_BONNET_E = 6;
 
 /** The scuttle's top (behind the bonnet, in front of the screen) and the spare wheel lying on the bonnet. */
 export const TOR_SCUTTLE = { top: 1.2, from: 0.43, to: 0.68 };
-export const TOR_SPARE = { z: 1.03, y: 1.325 }; // its rim's underside (1.21) is sunk into the bonnet's top (about 1.215) so nothing is coplanar with it
+export const TOR_SPARE = { z: 1.07, y: 1.325 }; // (forward enough that it clears the windscreen with the bonnet up, #920) its rim's underside (1.21) is sunk into the bonnet's top (about 1.215) so nothing is coplanar with it
 
 /** The windscreen's frame stands on the scuttle and rakes back; its top is where the roof's front edge meets it. */
 export const TOR_SCREEN = { baseY: 1.22, baseZ: 0.45, rake: 0.27, topY: 1.9, half: 0.82 };

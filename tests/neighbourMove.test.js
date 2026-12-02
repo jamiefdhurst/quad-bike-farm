@@ -253,7 +253,7 @@ describe('her parked vehicles drawn as a few meshes', () => {
       const count = () => {
         let meshes = 0;
         let triangles = 0;
-        object.traverse((o) => {
+        object.traverseVisible((o) => { // what is drawn: the hidden parts (a Tor's engine bay under its bonnet) are dropped
           if (!o.isMesh) return;
           meshes++;
           const g = o.geometry;
@@ -262,11 +262,16 @@ describe('her parked vehicles drawn as a few meshes', () => {
         return { meshes, triangles };
       };
       const before = count();
-      const box0 = new THREE.Box3().setFromObject(object, true);
+      const drawnBox = () => {
+        const box = new THREE.Box3();
+        object.traverseVisible((o) => o.isMesh && box.union(new THREE.Box3().setFromObject(o, true)));
+        return box;
+      };
+      const box0 = drawnBox();
       const made = mergeParkedVehicle(object);
       const after = count();
       object.updateMatrixWorld(true);
-      const box1 = new THREE.Box3().setFromObject(object, true);
+      const box1 = drawnBox();
       expect(after.meshes, kind).toBe(made);
       expect(after.meshes, kind).toBeLessThan(before.meshes / 3);
       expect(after.triangles, kind).toBe(before.triangles);
