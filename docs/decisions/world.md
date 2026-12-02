@@ -2140,3 +2140,9 @@ The bench and its bay stay where they were: with the columns gone from the middl
 
 - Jamie: the strap "seems to be cutting into her boobs and doesn't join up". It was two straight boxes between bone points each frame. Now it is two flat ribbons (`ribbonGeometry`, as the seat belts are) measured once on her as she is dressed, in her rest pose: rays at her front and her back along a line from her left shoulder to her right hip find her clothes' surface, and `bridge` (`world/postieStrap.js`, pure, tested) lifts the strap across any hollow, so it runs over the gap between her breasts and the small of her back as a strap pulled tight does, never into her.
 - Both halves start from one point found on top of her shoulder (cast down from just under her head, so it never lands on her head or hair) and end on the bag's top, so they join. The bag and both halves hang on her upper back's bone and move with her; a change of clothes lays it again.
+
+## The post's logo on Bev's Crag (#1505)
+
+- Jamie asked for a post logo on the Crag's sides and, asked whether it should be the real Royal Mail's or made up, chose "made up one": the rule against real companies' names holds. The service is the Dales Post: a yellow roundel with a red ring and a post horn of our own (not a crown), "DALES POST" and "Letters · Parcels" under it in yellow (`world/postLivery.js`).
+- It is on both front doors' lower panels, 1 mm off them and forward of the handle and lock, as a child of each door so it swings with it. Only the post's Crag has it (`postCrag` in trafficView.js's `MODELS`, the post's `VISITOR_KINDS` model); the farm's own Crag doesn't.
+
