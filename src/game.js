@@ -1038,8 +1038,7 @@ export class Game {
     this.utvRideParams = { ...DEFAULT_UTV_RIDE_PARAMS };
     registerTuning('Yak riders', this.utvRideParams, UTV_RIDE_PARAM_RANGES);
     this.bigs.all('utv').forEach((b, i) => {
-      b.bed = new UtvBed(this.utvBedParams);
-      b.unit.quad.tipBed = b.bed; // its engine is under the bed (bonnet.js bedAccess, #924)
+      b.bed = b.unit.quad.tipBed = new UtvBed(this.utvBedParams); // the quad holds it too: its engine is under the bed (bonnet.js bedAccess, #924)
       b.ride = new UtvRide(this.utvRideParams, createRandom(this.seed ^ (0x07c9 + i * 0x100))); // the first on the stream it always had
       b.mount = new UtvMount(b.unit.quad, (x, z) => this.world.heightAt(x, z));
       b.petrolSaid = false; // the girls have remarked on it running badly on petrol
@@ -3262,8 +3261,7 @@ export class Game {
           const muddy = Math.round(Math.max(unit.mud.state.body, unit.mud.state.wheels) * 100);
           return { text: muddy > 0 ? `Hold E to wash the ${unit.label} (${muddy}% muddy)   ·   G put the hose back` : `The ${unit.label} is clean   ·   G put the hose back` };
         }
-        if (this.tools.seatPrompt(unit) || this.tools.bonnetPrompt(unit) || this.power.heldBattery()) return this.tools.seatPrompt(unit) ?? this.tools.bonnetPrompt(unit) ?? this.power.batteryPrompt(unit); // a quad's seat (#922) or a bonnet (#920) first
-        if (this.tools.bedPrompt(unit)) return this.tools.bedPrompt(unit); // the Yak's engine is under its bed (#924)
+        if (this.tools.seatPrompt(unit) || this.tools.bonnetPrompt(unit) || this.tools.bedPrompt(unit) || this.power.heldBattery()) return this.tools.seatPrompt(unit) ?? this.tools.bonnetPrompt(unit) ?? this.tools.bedPrompt(unit) ?? this.power.batteryPrompt(unit); // a quad's seat (#922), a bonnet (#920) or the Yak's bed (#924) first
         if (this.toolbox.held) {
           return this.workshop.prompt(unit);
         }
@@ -3423,7 +3421,7 @@ export class Game {
 
     // T pulls the tip lever, from the seat or standing by the bed.
     const near = riding || (!this.player.isRiding && this.player.position.distanceTo(q.position) < 3.2);
-    if (near && input.wasPressed('KeyT') && !q.isTipped && !this.handsFull) {
+    if (near && input.wasPressed('KeyT') && !q.isTipped && !this.handsFull && !this.workshop.isOpen) { // (not with the toolbox open on the engine under it, #924)
       const note = bed.toggle(q.speed);
       if (note) this.achievements.note('tipped');
       if (note) this.hud.toast(note, 2);

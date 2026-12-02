@@ -399,7 +399,7 @@ describe('the Yak: its engine under the bed, its bonnet over the cooling (#924)'
     const s = setUp(side);
     expect(s.tools.engineBlocked(s.unit, 'coolant')).toBe('Open the bonnet first');
     const f = setUp(nose);
-    expect(f.tools.bonnetPrompt(f.unit)).toEqual({ action: 'Open the bonnet', keys: [['Y', 'Tip the bed up first']] }); // the dipstick's key says where it is
+    expect(f.tools.bonnetPrompt(f.unit)).toEqual({ action: 'Open the bonnet', keys: [['Y', 'Tip the bed up first'], ['T', 'Tip the bed']] }); // the dipstick's key says where it is, and T is the way there
     expect(f.tools.pressAtBonnet(f.unit)).toBe(true);
     expect(f.g.audioHub.useCue).toHaveBeenCalledWith('latch');
     expect(f.bonnet.open).toBe(true);

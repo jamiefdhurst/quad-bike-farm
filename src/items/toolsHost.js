@@ -439,7 +439,7 @@ export class ToolsHost {
   /** At the Yak with the toolbox in your hands (#924): { bed, held }, its bed (null on anything else, or riding) and what you hold. */
   atBed(unit) {
     const quad = unit.quad;
-    if (!quad.tipBed || this.g.player.isRiding || quad.isTipped) return { bed: null, held: null };
+    if (!quad.tipBed || this.g.player.isRiding || quad.isTipped || quad.driver || quad.rider) return { bed: null, held: null }; // (as atBonnet: someone at the wheel comes first)
     return { bed: quad.tipBed, held: this.g.toolbox.held ? 'toolbox' : null };
   }
 
@@ -500,6 +500,7 @@ export class ToolsHost {
     if (!p?.action || at.held) return p;
     if (unit.quad.crank && unit.quad.atCrank) return { text: `${this.g.crankPrompt(unit.quad)}   ·   E ${p.action.toLowerCase()}` }; // the Tor's starting handle is at the front too
     if (at.bonnet.up || !at.bonnet.acts.includes('dipstick')) p.keys.push(['Y', this.stickKey(unit)]); // the Yak's dipstick is under its bed, not its bonnet
+    if (unit.quad.tipBed) p.keys.push(['T', 'Tip the bed']); // and the bed is the way to its engine, T from anywhere beside it
     return p;
   }
 
