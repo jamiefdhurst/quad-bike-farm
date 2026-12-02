@@ -80,6 +80,11 @@ A row is for a name with a choice in it. A thing with one obvious name does not 
 | job by hand | A bench job done on the vehicle itself rather than in the bench menu: each step with the right tool on the right part (the Farm 300's plug first) | hands-on job, manual job |
 | the guide | The lines under the crosshair during a job by hand naming the step, where its part is and what it wants, with the part glowing | the helper, the walkthrough |
 | plug cap | The rubber cap on the end of the plug lead, pushed on over the spark plug's top | plug boot, HT cap, spark plug cap |
+| drain plug | The bolt in the underside of an engine's crankcase that the oil is drained through | sump drain bolt, oil drain bolt |
+| tappet covers | The round caps on a four-stroke's cylinder head that come off to get at the valves' clearances | tappet caps |
+| chain adjuster | Where the back axle's carrier is slid back on a chain-driven quad to take up the chain's slack | chain tensioner |
+| battery terminals | The battery's two posts under their red and black boots, where its leads are bolted on | battery clamps |
+| air box clips | The four clips holding the air box's lid on, under a quad's seat | airbox clips, air filter clips |
 | tool slot | The box at the end of a job's step on the bench menu that names the tool the step needs: the spanner, screwdriver, plug spanner, feeler gauge, jack, hoist, compressor, parts washer, hammer, vice, drill, clamp, pump, wire brush, points file or valve core tool | tool space |
 | toolbox | The red cantilever box you carry and open at a quad: its trays swing up and out on their arms, with the tools that live in it loose in them | tool box |
 | tool board | The pegboard over the workbench where the tools that don't live in the toolbox hang, each on its painted outline | pegboard, peg board, tool wall, tool rack |
