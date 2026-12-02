@@ -209,31 +209,31 @@ export function buildBarnShed({ scene, layout: worldLayout, heights, fixedBox: f
     group.add(l);
     return l;
   });
-  // The bench end's lamp casts shadows (#465): a spotlight straight down from the batten nearest the bench, so the bench
-  // and its shelf, the small bay, the parked vehicles and the pit all fall inside its cone. One shadow pass, where a point light would take six;
-  // within its cone a spotlight gives just what the point light did. It casts from the start (a light that starts casting later recompiles every
-  // shader) and game.js redraws its shadows only while the lamps are lit and you are near (`lampShadowLive`).
-  const shadowLamp = lightsOverBench(lights[0], bulbAt, layout);
-  if (shadowLamp) lights[0] = shadowLamp;
+  // Two spotlights cast the lamps' shadows (#465), each straight down from a batten, the bench end's over the bench and the doors' end's in from the
+  // jumper rail, so between them the bench and its shelf and pegboard, the bottle shelf, the desk, both bays, the pit, the parked vehicles, the
+  // jumper rail and the helmet hooks all stand in the full light of a cone (`tests/barnOne.test.js`). A pass each, where a point light would take
+  // six. The three point lights stay, as a cone can't light the roof above it: game.js gives the spots a share of the light (`lampShadowShare`)
+  // and the points the rest. The spots cast from the start (a light that starts casting later recompiles every shader) and their shadows are
+  // redrawn only while the lamps are lit and you are near (`lampShadowLive`).
+  const aims = [[0, layout.bench && { x: layout.bench.x, z: layout.bench.z + 4 }], [2, layout.jumperRail && { x: layout.jumperRail.x, z: layout.jumperRail.z - 3 }]];
+  const shadowLamps = [];
+  for (const [i, aim] of aims) if (aim && lights[i]) shadowLamps.push(shadowLampOver(lights[i], bulbAt, aim));
 
-  return { group: pivot, light: lights[0], bulb: bulbs[0], light2: lights[1] ?? null, bulb2: bulbs[1] ?? null, lights, bulbs, floorY, pitPlug, shadowLamp };
+  return { group: pivot, light: lights[0], bulb: bulbs[0], light2: lights[1] ?? null, bulb2: bulbs[1] ?? null, lights, bulbs, floorY, pitPlug, shadowLamps };
 
-  function lightsOverBench(point, battens, l) {
-    if (!l.bench) return null;
-    const near = battens.reduce((a, b) => (Math.hypot(b.x - l.bench.x, b.z - (l.bench.z + 4)) < Math.hypot(a.x - l.bench.x, a.z - (l.bench.z + 4)) ? b : a));
-    const spot = new THREE.SpotLight(point.color, 0, 15, 1.22, 0.2, point.decay);
+  function shadowLampOver(point, battens, aim) {
+    const near = battens.reduce((a, b) => (Math.hypot(b.x - aim.x, b.z - aim.z) < Math.hypot(a.x - aim.x, a.z - aim.z) ? b : a));
+    const spot = new THREE.SpotLight(point.color, 0, point.distance, 1.32, 0.1, point.decay); // full light to 68 degrees off straight down, soft to 76
     spot.name = 'barnShadowLamp';
     spot.position.set(near.x, near.y - 0.1, near.z);
     spot.target.position.set(near.x, floorY, near.z);
     spot.castShadow = true;
     spot.shadow.mapSize.set(1024, 1024);
-    spot.shadow.camera.near = 0.3;
-    spot.shadow.camera.far = 12;
+    spot.shadow.camera.near = 0.3; // (its far is the light's distance)
     spot.shadow.bias = -0.0004;
     spot.shadow.normalBias = 0.02;
     spot.shadow.autoUpdate = false; // game.js turns it on while the lamps are lit and you are near
     spot.shadow.needsUpdate = true; // drawn once, so the map exists from the start
-    group.remove(point);
     group.add(spot, spot.target);
     return spot;
   }

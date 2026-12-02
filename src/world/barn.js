@@ -15,7 +15,8 @@ export const DEFAULT_BARN_PARAMS = {
   rainTin: 3, // how much louder rain is, and how much more it clatters, when you are under the tin roof
   rainSpeak: 0.35, // how much rain you can still hear from just outside the door, as a fraction of the way in
   doorFade: 1.5, // metres either side of the threshold over which indoors fades in
-  lampShadowReach: 40, // metres from the barn within which the lit lamp's shadows are redrawn each frame; further off they are left as they were (#465)
+  lampShadowShare: 0.5, // the share of the lamps' light the two shadow-casting spotlights give under them; the point lights give the rest, and all the roof's (#465)
+  lampShadowReach: 40, // metres from the barn within which the lit lamps' shadows are redrawn each frame; further off they are left as they were (#465)
 };
 
 export const BARN_PARAM_RANGES = {
@@ -25,6 +26,7 @@ export const BARN_PARAM_RANGES = {
   rainTin: [1, 8, 0.1],
   rainSpeak: [0, 1, 0.01],
   doorFade: [0.1, 6, 0.1],
+  lampShadowShare: [0, 1, 0.05],
   lampShadowReach: [0, 150, 1],
 };
 
@@ -77,15 +79,25 @@ export function placeInBarn(layout, object, lx, y, lz) {
 export const barnLampShare = (each, count) => (each * 2) / Math.max(1, count);
 
 /**
- * Whether the barn lamp's shadow map is redrawn this frame (#465): only with the lamps lit and you within `lampShadowReach` of the barn. Unlit the
+ * Whether the barn lamps' shadow maps are redrawn this frame (#465): only with the lamps lit and you within `lampShadowReach` of the barn. Unlit the
  * lamp gives no light, so its shadows can't show; from further off what moves inside can't be told, and the last ones drawn stand.
  */
 export const lampShadowLive = (lit, distance, params = DEFAULT_BARN_PARAMS) => Boolean(lit) && distance <= params.lampShadowReach;
 
-/** Sets each of the barn's `lamps` to `level`, and has its shadow lamp (`barn.shadowLamp`) redraw its shadows only while `lampShadowLive` says so, you `distance` m off. */
+/**
+ * Lights the barn: each of its point `lamps` gets `level` less the shadow lamps' share (`lampShadowShare`), and each of its shadow lamps (`barn.shadowLamps`)
+ * that share, so under them the floor is as bright as the points alone made it. The shadow lamps redraw their shadows only while `lampShadowLive` says so,
+ * you `distance` m off.
+ */
 export function lightBarn(barn, lamps, level, distance, params = DEFAULT_BARN_PARAMS) {
-  for (const l of lamps) l.intensity = level;
-  if (barn.shadowLamp) barn.shadowLamp.shadow.autoUpdate = lampShadowLive(level > 0, distance, params);
+  const spots = barn.shadowLamps ?? [];
+  const share = spots.length ? params.lampShadowShare : 0;
+  for (const l of lamps) l.intensity = level * (1 - share);
+  const live = lampShadowLive(level > 0, distance, params);
+  for (const l of spots) {
+    l.intensity = level * share;
+    l.shadow.autoUpdate = live;
+  }
 }
 
 /** The seats on the bales inside the barn, as the girls' rest spots (npc/places.js): each sat on facing `yaw`, out of the rain. */
