@@ -7,6 +7,8 @@ import { CharacterRig } from '../npc/characterRig.js';
 import { applyOutfit, refitOutfit } from '../npc/outfit.js';
 import { MOVES, sampleMove, EMPTY_POSE } from '../npc/poseMoves.js';
 import { POSTIE, postieOutfit } from './postRound.js';
+import { strapHalves, along, STRAP_OFF } from './postieStrap.js';
+import { ribbonGeometry } from '../vehicle/detail/belts.js';
 import { poseTorDoors } from '../vehicle/torModel.js';
 import { poseCragBackDoor } from '../vehicle/cragModel.js';
 
@@ -14,7 +16,6 @@ const UP = new THREE.Vector3(0, 1, 0);
 const smooth = (t) => t * t * (3 - 2 * t);
 const lerpAngle = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 const STEP_LIFT = 0.32; // m up onto the van's sill, as the girls step into a Tor or Crag (companionMoves.js `stepLift`)
-const _v = new THREE.Vector3();
 const _q = new THREE.Quaternion();
 const _a = new THREE.Vector3();
 const _b = new THREE.Vector3();
@@ -60,7 +61,7 @@ export function parcelModel() {
   return g;
 }
 
-/** Her satchel: a red canvas bag with a flap and a buckle, on a strap over her left shoulder to her right hip. */
+/** Her satchel: a red canvas bag with a flap and a buckle, on a strap over her left shoulder to her right hip (the strap is laid on her: `fitStrap`). */
 /** Red canvas: a fine weave, worn paler at the edges, stitched round. Drawn once, where there is a canvas. */
 function canvasWeave() {
   if (typeof document === 'undefined') return null;
@@ -101,11 +102,11 @@ export function satchelModel() {
   const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.03, 0.04), BUCKLE);
   buckle.position.set(-0.047, 0.0, 0);
   bag.add(body, flap, buckle);
-  const strap = new THREE.Mesh(new THREE.BoxGeometry(0.035, 1, 0.006), STRAP); // stretched between her shoulder and the bag each frame
-  strap.name = 'strap';
-  const strapBack = new THREE.Mesh(new THREE.BoxGeometry(0.035, 1, 0.006), STRAP); // and down her back to the bag
-  strapBack.name = 'strapBack';
-  g.add(strap, strapBack);
+  for (const name of ['strap', 'strapBack']) {
+    const m = new THREE.Mesh(new THREE.BufferGeometry(), STRAP); // laid over her front and her back by `fitStrap`
+    m.name = name;
+    g.add(m);
+  }
   g.traverse((o) => {
     if (o.isMesh) o.castShadow = o.receiveShadow = true;
   });
@@ -118,14 +119,13 @@ export class PostieFigure {
     this.scene = scene;
     this.rig = new CharacterRig(gltf, POSTIE.height);
     this.dressedFor = null;
+    this.satchel = satchelModel();
     this.dress({});
     this.sitHips = this.rig.measureHips('SitIdle', 0);
     this.standHips = this.rig.measureHips('Idle', 0);
     this.rig.play('Idle', { fade: 0 });
     this.rig.root.visible = false;
     scene.add(this.rig.root);
-    this.satchel = satchelModel();
-    this.rig.root.add(this.satchel);
     this.parcel = parcelModel();
     this.parcel.visible = false;
     scene.add(this.parcel);
@@ -144,7 +144,70 @@ export class PostieFigure {
     else refitOutfit(this.rig, outfit);
     this.dressedFor = key;
     this.wears = wears;
+    this.fitStrap();
     return true;
+  }
+
+  /**
+   * Lays her satchel's strap on her as she is dressed (#1503): measured on her body and clothes in her rest pose, from one point on top of her left
+   * shoulder down her front, bridging between her breasts, and down her back, to the bag at her right hip (postieStrap.js). The bag and the strap
+   * hang on her upper back's bone, so they move with her and stay joined.
+   */
+  fitStrap() {
+    const rig = this.rig;
+    const bone = rig.bones.Spine2 ?? rig.bones.Spine1 ?? rig.bones.Spine;
+    const need = ['Hips', 'Neck', 'LeftShoulder', 'LeftArm'];
+    if (!bone || need.some((n) => !rig.bones[n])) return;
+    this.satchel.removeFromParent();
+    rig.withRestPose(() => {
+      rig.root.updateMatrixWorld(true);
+      const targets = [];
+      rig.root.traverse((o) => {
+        if (!o.isMesh || /ponytail|satchel|strap|bag/i.test(o.name) || /ponytail/i.test(o.parent?.name ?? '')) return;
+        if (o.isSkinnedMesh) o.skeleton.update();
+        targets.push(o);
+      });
+      const local = (n) => rig.root.worldToLocal(rig.bones[n].getWorldPosition(new THREE.Vector3()));
+      const hips = local('Hips');
+      const neck = local('Neck');
+      const sh = local('LeftShoulder');
+      const arm = local('LeftArm');
+      const L = neck.y - hips.y;
+      const ray = new THREE.Raycaster();
+      const q = rig.root.getWorldQuaternion(new THREE.Quaternion());
+      const hit = (x, y, z, dir) => {
+        ray.set(rig.root.localToWorld(new THREE.Vector3(x, y, z)), new THREE.Vector3(...dir).applyQuaternion(q));
+        const h = ray.intersectObjects(targets, false)[0];
+        return h ? rig.root.worldToLocal(h.point.clone()) : null;
+      };
+      // The point on top of her shoulder, halfway out along it, that both halves start from.
+      // Cast from just under her head, so it lands on her shoulder and never on her head or hair.
+      const topX = sh.x + (arm.x - sh.x) * 0.7;
+      const onTop = hit(topX, neck.y, (sh.z + arm.z) / 2, [0, -1, 0]) ?? new THREE.Vector3(topX, sh.y + 0.05, sh.z);
+      const top = [onTop.x, onTop.y + STRAP_OFF, onTop.z];
+      // The bag at her right hip, outside her shorts; the strap meets the middle of its top.
+      const bagAt = new THREE.Vector3(hips.x - 0.19, hips.y - 0.04, hips.z + 0.03);
+      const bagTop = [bagAt.x + 0.01, bagAt.y + 0.1, bagAt.z];
+      const stops = (side) => [
+        [top[0], top[1]],
+        [top[0] * 0.5 + hips.x * 0.5, hips.y + 0.92 * L],
+        [hips.x, hips.y + (side > 0 ? 0.7 : 0.62) * L],
+        [hips.x - 0.11, hips.y + 0.4 * L],
+        [bagTop[0] + 0.03, bagTop[1] + 0.05],
+      ];
+      const touch = (side) => along(stops(side), 20).map(([x, y]) => hit(x, y, hips.z + side * 0.6, [0, 0, -side])).filter(Boolean).map((p) => [p.x, p.y, p.z]);
+      const { front, back } = strapHalves({ top, front: touch(1), back: touch(-1), bag: bagTop });
+      // From her rest pose into the bone's own frame, where it hangs.
+      const toBone = new THREE.Matrix4().copy(bone.matrixWorld).invert().multiply(rig.root.matrixWorld);
+      for (const [name, pts, face] of [['strap', front, [0, 0, 1]], ['strapBack', back, [0, 0, -1]]]) {
+        const m = this.satchel.getObjectByName(name);
+        m.geometry.dispose();
+        m.geometry = ribbonGeometry(pts, 0.038, 0.004, face).applyMatrix4(toBone);
+      }
+      const bag = this.satchel.getObjectByName('bag');
+      new THREE.Matrix4().multiplyMatrices(toBone, new THREE.Matrix4().makeTranslation(bagAt.x, bagAt.y, bagAt.z)).decompose(bag.position, bag.quaternion, bag.scale);
+    });
+    bone.add(this.satchel);
   }
 
   hide() {
@@ -280,7 +343,7 @@ export class PostieFigure {
     return door.userData.edge;
   }
 
-  /** After the rig has updated: the parcel in her hands or going down, and the satchel's strap from her shoulder to the bag. */
+  /** After the rig has updated: the parcel in her hands or going down. */
   afterRig(visit) {
     const rig = this.rig;
     const d = visit.driver;
@@ -298,32 +361,5 @@ export class PostieFigure {
         this.parcel.quaternion.copy(_q);
       }
     }
-    // The satchel at her right hip, its strap over her left shoulder.
-    const hips = rig.bones.Hips;
-    const shoulder = rig.bones.LeftShoulder ?? rig.bones.LeftArm;
-    if (!hips || !shoulder || !rig.root.visible) return;
-    const bag = this.satchel.getObjectByName('bag');
-    const strap = this.satchel.getObjectByName('strap');
-    rig.root.updateMatrixWorld(true);
-    hips.getWorldPosition(_a);
-    rig.root.worldToLocal(_a);
-    bag.position.set(_a.x - 0.19, _a.y - 0.04, _a.z + 0.03); // against her right hip, outside her shorts
-    bag.rotation.set(0, 0, 0);
-    shoulder.getWorldPosition(_b);
-    rig.root.worldToLocal(_b);
-    // Over her left shoulder's top and across the front of her body: both ends brought out to her chest's surface, not run through her.
-    _b.y += 0.05;
-    _b.z += 0.13;
-    _v.set(bag.position.x + 0.02, bag.position.y + 0.1, bag.position.z + 0.08);
-    const lay = (mesh, from, to) => {
-      mesh.position.copy(from).add(to).multiplyScalar(0.5);
-      mesh.scale.set(1, from.distanceTo(to), 1);
-      mesh.quaternion.setFromUnitVectors(UP, to.clone().sub(from).normalize());
-    };
-    lay(strap, _v, _b);
-    // The back half: from the same shoulder top, over it and down behind her to the bag's back corner.
-    const top = _b.clone().setZ(_b.z - 0.25);
-    const low = _v.clone().setZ(_v.z - 0.16);
-    lay(this.satchel.getObjectByName('strapBack'), low, top);
   }
 }

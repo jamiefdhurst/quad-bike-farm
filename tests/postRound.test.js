@@ -255,3 +255,33 @@ describe('the post on its visit (traffic.js)', () => {
     expect(v.steps.some((s) => s.type === 'act')).toBe(false);
   });
 });
+
+describe('Bev\'s satchel strap (#1503)', () => {
+  it('bridges a hollow between two rises and never goes inside what it lies on', async () => {
+    const { bridge } = await import('../src/world/postieStrap.js');
+    const surface = [0.05, 0.1, 0.16, 0.18, 0.12, 0.08, 0.13, 0.19, 0.15, 0.09]; // two breasts with the gap between
+    const laid = bridge(surface);
+    for (let i = 0; i < surface.length; i++) expect(laid[i]).toBeGreaterThanOrEqual(surface[i] - 1e-12);
+    expect(laid[5]).toBeGreaterThan(0.17); // across the gap, not down into it
+    expect(laid[0]).toBe(surface[0]);
+    expect(laid[9]).toBe(surface[9]);
+  });
+
+  it('starts both halves at one point on her shoulder and ends both on the bag, the front out in front of her and the back behind', async () => {
+    const { strapHalves, STRAP_OFF } = await import('../src/world/postieStrap.js');
+    const top = [0.15, 1.42, 0];
+    const bag = [-0.19, 0.95, 0.03];
+    const front = [[0.1, 1.35, 0.1], [0, 1.2, 0.08], [-0.1, 1.05, 0.11]];
+    const back = [[0.1, 1.35, -0.09], [0, 1.2, -0.1], [-0.1, 1.05, -0.08]];
+    const s = strapHalves({ top, front, back, bag });
+    expect(s.front[0]).toBe(top);
+    expect(s.back[0]).toBe(top);
+    expect(s.front[s.front.length - 1]).toBe(bag);
+    expect(s.back[s.back.length - 1]).toBe(bag);
+    for (let i = 0; i < front.length; i++) {
+      expect(s.front[i + 1][2]).toBeGreaterThanOrEqual(front[i][2] + STRAP_OFF - 1e-12); // never inside her
+      expect(s.back[i + 1][2]).toBeLessThanOrEqual(back[i][2] - STRAP_OFF + 1e-12);
+    }
+    expect(s.front[2][2]).toBeGreaterThan(front[1][2] + STRAP_OFF); // bridged over the hollow between the other two
+  });
+});
