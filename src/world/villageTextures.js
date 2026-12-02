@@ -1055,7 +1055,11 @@ export function privatePlateTexture(random, lines) {
     ctx.textBaseline = 'middle';
     lines.forEach((l, i) => {
       ctx.fillStyle = i === 0 ? '#c4171d' : '#141414';
-      ctx.font = `bold ${i === 0 ? 34 : 40}px Arial, Helvetica, sans-serif`;
+      // Each line made smaller until it fits inside the border with a margin, as a sign writer would: at its full size "PRIVATE LAND" ran into
+      // the border (Jamie, walking the Old Pit, #1202).
+      let size = i === 0 ? 34 : 40;
+      ctx.font = `bold ${size}px Arial, Helvetica, sans-serif`;
+      while (size > 12 && ctx.measureText(l).width > w - 48) ctx.font = `bold ${--size}px Arial, Helvetica, sans-serif`;
       ctx.fillText(l, w / 2, 60 + i * 52);
     });
     for (let i = 0; i < 40; i++) {
