@@ -288,11 +288,12 @@ export class MindsHost {
         g.fieldWork.handleHayLoad(g.hayLoading.take(o));
       }),
       ...g.lostOffers(c),
+      ...g.toolBoard.borrowOffers(c), // Jess borrowing a tool off the board (#517)
       ...mine(g.generatorStart.offers(g.generatorStartContext()), (o) => {
         g.companions.find((g) => g.character.id === o.girl).voice.say('generatorGo', { urgent: true, force: true });
         g.handleGeneratorStart(g.generatorStart.take(o));
       }),
-      ...mine(g.tidyUp.offers(g.tidyUpContext()), (o) => g.handleTidyUp(g.tidyUp.take(o))),
+      ...mine(g.tidyUp.offers(g.tidyUpHost.context()), (o) => g.tidyUpHost.handle(g.tidyUp.take(o))),
       ...mine(g.tidyLoad.offers(g.tidyLoadContext()), (o) => {
         g.companions.find((g) => g.character.id === o.girl).voice.say(o.mode === 'load' ? 'tidyLoadIn' : 'tidyLoadOut', { urgent: true, force: true });
         g.handleTidyLoad(g.tidyLoad.take(o));

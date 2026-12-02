@@ -233,7 +233,8 @@
 }
 
 .ws-foot .ws-btn,
-.ws-pods .ws-btn {
+.ws-pods .ws-btn,
+.ws-kit .ws-btn {
   min-width: 0;
   overflow: hidden;
   text-align: left;
@@ -249,7 +250,16 @@
   padding: 6px 16px 4px;
 }
 
-.ws-podline {
+/* The tools in the box and the button that takes one out (#517). */
+.ws-kit {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+  padding: 6px 16px 4px;
+}
+
+.ws-podline,
+.ws-kitline {
   grid-column: 1 / -1;
   min-height: 1.4em;
   font-size: 13px;

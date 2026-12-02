@@ -7,6 +7,7 @@ import { airText } from '../vehicle/bleeding.js';
 import { canStick } from '../vehicle/stickyStarter.js';
 import { pressureWhyNot } from '../farm/shed.js';
 import { nextPick, stepHold } from './toolboxPick.js';
+import { TOOL_BY_ID } from '../items/toolKit.js';
 import {
   DEFAULT_TUNE_PARAMS,
   TUNE_PARAM_RANGES,
@@ -62,6 +63,7 @@ const ACTIONS = [
   { sel: '[data-pod="analogue"]', run: 'startPod', args: ['fit', 'analogue'] },
   { sel: '[data-pod="digital"]', run: 'startPod', args: ['fit', 'digital'] },
   { sel: '.ws-podoff', run: 'startPod', args: ['off'] },
+  { sel: '.ws-take', run: 'takeTool' }, // ← and → pick which tool (#517)
 ];
 
 const rpm = (n) => `${Math.round(n).toLocaleString('en-GB')} rpm`;
@@ -215,6 +217,9 @@ export class Workshop {
     this.unit = unit;
     this.hold = { held: 0, spent: false };
     this.repeat = {};
+    this.tookTool = false;
+    // The box goes down at your feet and opens on its trays while you work (#517); it comes back into your hands when you close the panel.
+    if (this.game.toolbox.held) this.game.tools.putToolboxDown();
     this.render();
     if (!this.itemShown(this.selected)) this.selected = 0; // the jet row isn't there on a four-stroke
     this.render();
@@ -239,6 +244,9 @@ export class Workshop {
     document.getElementById('overlay')?.classList.remove('workshop');
     document.body.classList.remove('workshop-open');
     this.freezePlayer(false);
+    const box = this.game.toolbox;
+    if (this.tookTool) this.game.toolBoard.standingOpen = true; // the box stays open on the ground until you pick it up
+    else if (!box.held && !box.carried && !this.game.handsFull) box.pickUp(this.game.camera);
     this.game.input.requestPointerLock();
   }
 
@@ -254,6 +262,7 @@ export class Workshop {
 
   /** Changes one setting by a click; returns whether anything changed. */
   adjust(key, direction) {
+    if (this.lacks(`row:${key}`)) return false;
     if (key === 'tyres' && this.pressureWhyNot(this.unit)) {
       this.game.hud.toast(this.pressureWhyNot(this.unit));
       return false;
@@ -284,7 +293,7 @@ export class Workshop {
   /** A service: new plug, clean filter, carb tickled over. Clears the wear and leaves it running as sweetly as this quad can. */
   service() {
     const unit = this.unit;
-    if (!unit || this.isServiced(unit)) return;
+    if (!unit || this.isServiced(unit) || this.lacks('act:service')) return;
     if (!this.game.spares.take('plug')) {
       this.game.hud.toast('A service wants a new spark plug and there is none on the shelf: order one from the parts rack in the barn');
       return;
@@ -350,7 +359,7 @@ export class Workshop {
   /** Empties the tank and carb, for fuel that's gone wrong (red diesel). The fuel is lost; the engine's soak goes with it. */
   drainFuel() {
     const unit = this.unit;
-    if (!unit || !this.canDrain(unit)) return;
+    if (!unit || !this.canDrain(unit) || this.lacks('act:drain')) return;
     const lost = unit.quad.drainFuel();
     if (this.isDiesel) {
       this.game.hud.toast(`Tank drained: ${lost.toFixed(1)} L gone. It needs red diesel`);
@@ -383,7 +392,7 @@ export class Workshop {
   /** Strip a nipped-up engine down and free it (top the oil up first, or it goes again). A seized one is a job for the bench (`topEnd`). */
   stripDown() {
     const unit = this.unit;
-    if (!unit) return;
+    if (!unit || this.lacks('act:strip')) return;
     if (unit.engine.seized) {
       this.game.hud.toast('It is seized solid: the barrel has to come off at the bench, and it wants a new piston and rings');
       return;
@@ -399,7 +408,7 @@ export class Workshop {
    */
   repair(kind) {
     const unit = this.unit;
-    if (!unit || !this.repairShown(kind)) return;
+    if (!unit || !this.repairShown(kind) || this.lacks(`act:${kind}`)) return;
     if (kind === 'battery') return this.battery(unit);
     if (kind === 'tap') return this.tapStarter(unit);
     const f = unit.quad.faults;
@@ -494,7 +503,7 @@ export class Workshop {
   /** The pump: lets one tyre down or tops it up by a step, whatever the toolbox's all-four setting says. */
   pumpWheel(i, dir) {
     const unit = this.unit;
-    if (!unit) return;
+    if (!unit || this.lacks('row:tyres')) return;
     const why = this.pressureWhyNot(unit);
     if (why) {
       this.game.hud.toast(why);
@@ -525,7 +534,7 @@ export class Workshop {
   /** Takes the silencer off, or puts it back. */
   toggleSilencer() {
     const unit = this.unit;
-    if (!unit || this.isDiesel) return;
+    if (!unit || this.isDiesel || this.lacks('act:silencer')) return;
     unit.engine.silencerOff = !unit.engine.silencerOff;
     this.game.hud.toast(unit.engine.silencerOff ? SILENCER_OFF : SILENCER_ON);
     this.render();
@@ -536,7 +545,7 @@ export class Workshop {
   startPod(action, kind) {
     const unit = this.unit;
     const rack = this.game.podRack;
-    if (!unit || !rack || this.podJob || !this.canPod) return; // the pods fit the quads and the tractor
+    if (!unit || !rack || this.podJob || !this.canPod || this.lacks('act:pod')) return; // the pods fit the quads and the tractor
     if (action === 'fit') {
       if (rack.podOn(unit.id)) return this.game.hud.toast(`There's already a ${POD_NAMES[rack.podOn(unit.id)]} on it`);
       if (!rack.inToolbox(kind)) return this.game.hud.toast(`The ${POD_NAMES[kind]} is on another quad`);
@@ -573,7 +582,7 @@ export class Workshop {
   backToStock() {
     const q = this.quads.get(this.unit);
     const e = this.unit.engine;
-    if (isStock(q.settings, q.stock, this.params) && !e.silencerOff) return;
+    if ((isStock(q.settings, q.stock, this.params) && !e.silencerOff) || this.lacks('act:reset')) return;
     e.silencerOff = false;
     if (q.settings.jet !== 0) this.game.spares.give('jet'); // the stock jet goes back in, the other comes out
     const stock = stockSettings(q.stock, this.params);
@@ -611,9 +620,50 @@ export class Workshop {
     if (pressed('ArrowDown', 'KeyS')) this.select(this.nextItem(1));
     this.pressPicked(input);
     const row = ROWS[this.selected];
+    if (ACTIONS[this.selected - ROWS.length]?.run === 'takeTool') {
+      if (pressed('ArrowLeft')) this.pickTool(-1);
+      if (pressed('ArrowRight')) this.pickTool(1);
+    }
     if (!row) return;
     if (this.repeatKey(input, ['ArrowLeft'])) this.adjust(row.key, -1);
     if (this.repeatKey(input, ['ArrowRight'])) this.adjust(row.key, 1);
+  }
+
+  // The tools in the box (#517) ---------------------------------------------------------------------------------
+
+  /** The tools in the box, in the kit's order. */
+  get boxTools() {
+    return this.game.toolBoard?.inBox() ?? [];
+  }
+
+  /** ← or → on the take-out button: the next tool in the box. */
+  pickTool(direction) {
+    const n = this.boxTools.length;
+    if (!n) return;
+    this.toolPick = ((this.toolPick ?? 0) + direction + n) % n;
+    this.render();
+  }
+
+  /** Takes the picked tool out of the box into your hands: the panel closes, and the box stays open at your feet. */
+  takeTool() {
+    const tools = this.boxTools;
+    const id = tools[Math.min(this.toolPick ?? 0, tools.length - 1)];
+    if (!id || !this.game.toolBoard.takeOut(id)) return;
+    this.tookTool = true;
+    this.game.audioHub?.useCue('pickUp');
+    this.close();
+  }
+
+  /** Says which tool a job wants that isn't in the box, and true, or false when they are all there (#517, items/toolKit.js PANEL_TOOLS). */
+  lacks(job) {
+    const why = this.game.toolBoard?.panelWhyNot(job);
+    if (why) this.game.hud.toast(why, 3);
+    return !!why;
+  }
+
+  /** Whether the box has what a job wants, without saying anything. */
+  hasTools(job) {
+    return !this.game.toolBoard?.panelWhyNot(job);
   }
 
   /** E on the picked button: a press does it, a hold fills over `holdSeconds` and does it once, and the filter and the lift pump work while E is down. */
@@ -621,8 +671,9 @@ export class Workshop {
     const act = ACTIONS[this.selected - ROWS.length];
     const el = act && this.actionEls[this.selected - ROWS.length];
     const down = input.isDown('KeyE');
-    this.filterKey = (act?.own === 'filter' && down && !el.disabled) || this.filterButton;
-    this.bleedKey = (act?.own === 'bleed' && down && !el.disabled) || this.bleedButton;
+    if (act?.own && !el.disabled && input.wasPressed('KeyE')) this.lacks(`act:${act.own}`); // the filter and the lift pump want their tools too
+    this.filterKey = ((act?.own === 'filter' && down && !el.disabled) || this.filterButton) && this.hasTools('act:filter');
+    this.bleedKey = ((act?.own === 'bleed' && down && !el.disabled) || this.bleedButton) && this.hasTools('act:bleed');
     if (!act || act.own || el.disabled) {
       this.hold = stepHold(this.hold, false, 0, 1).state;
     } else if (act.hold) {
@@ -765,6 +816,10 @@ export class Workshop {
           <button type="button" class="ws-btn ws-pod" data-pod="digital">Fit digital pod</button>
           <button type="button" class="ws-btn ws-podoff">Pod off</button>
         </div>
+        <div class="ws-kit">
+          <div class="ws-kitline"></div>
+          <button type="button" class="ws-btn ws-take">Take a tool out</button>
+        </div>
         <div class="ws-keys">W S pick a row or button   ·   ← → adjust a row (hold to keep going)   ·   E press it, hold E for the jobs that take time   ·   B put the toolbox away   ·   or use the mouse</div>
       </div>`;
     document.body.appendChild(el);
@@ -810,14 +865,15 @@ export class Workshop {
     el.querySelector('.ws-water').addEventListener('click', () => this.drainWater());
     // The air filter takes a hold, with the key or the mouse button.
     const bleedBtn = el.querySelector('.ws-bleed');
-    bleedBtn.addEventListener('mousedown', () => (this.bleedButton = true));
+    bleedBtn.addEventListener('mousedown', () => (this.bleedButton = !this.lacks('act:bleed')));
     for (const ev of ['mouseup', 'mouseleave']) bleedBtn.addEventListener(ev, () => (this.bleedButton = false));
     const filterBtn = el.querySelector('.ws-filter');
-    filterBtn.addEventListener('mousedown', () => (this.filterButton = true));
+    filterBtn.addEventListener('mousedown', () => (this.filterButton = !this.lacks('act:filter')));
     for (const ev of ['mouseup', 'mouseleave']) filterBtn.addEventListener(ev, () => (this.filterButton = false));
     for (const b of el.querySelectorAll('.ws-fix')) b.addEventListener('click', () => this.repair(b.dataset.fix));
     for (const b of el.querySelectorAll('.ws-pod')) b.addEventListener('click', () => this.startPod('fit', b.dataset.pod));
     el.querySelector('.ws-podoff').addEventListener('click', () => this.startPod('off'));
+    el.querySelector('.ws-take').addEventListener('click', () => this.takeTool());
     el.querySelector('.ws-done').addEventListener('click', () => this.close());
     // Keep clicks on the panel from reaching the game.
     el.addEventListener('mousedown', (e) => e.stopPropagation());
@@ -893,6 +949,14 @@ export class Workshop {
       for (const b of this.el.querySelectorAll('.ws-pod')) b.disabled = !!job || !!fitted || !rack.inToolbox(b.dataset.pod);
       this.el.querySelector('.ws-podoff').disabled = !!job || !fitted;
     }
+    // The tools in the box, and the one the take-out button would take.
+    const tools = this.boxTools;
+    const names = tools.map((id) => TOOL_BY_ID[id].name);
+    this.toolPick = Math.min(this.toolPick ?? 0, Math.max(0, tools.length - 1));
+    this.el.querySelector('.ws-kitline').textContent = `In the box: ${names.length ? names.join(', ') : 'no tools at all'}.`;
+    const take = this.el.querySelector('.ws-take');
+    take.disabled = !tools.length;
+    take.textContent = tools.length ? `Take the ${names[this.toolPick]} out   ← →` : 'Take a tool out';
     // Only an engine that's scuffed or seized has anything to strip.
     const strip = this.el.querySelector('.ws-strip');
     strip.style.visibility = (e.seized || e.scuff >= 0.05) ? '' : 'hidden'; // keeps its place, so the others don't move

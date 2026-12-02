@@ -1,0 +1,195 @@
+import { describe, it, expect, vi } from 'vitest';
+import fs from 'node:fs';
+import { join } from 'node:path';
+import { ToolKit, TOOLS, TOOL_IDS, TOOL_BY_ID, PANEL_TOOLS, KIT_SLOTS, toolsFor, missingText, DEFAULT_TOOL_KIT_PARAMS, TOOL_KIT_PARAM_RANGES } from '../src/items/toolKit.js';
+import { JOBS } from '../src/workshop/benchJobs.js';
+import { stepTool, benchTools } from '../src/workshop/benchMenu.js';
+import { forLayout, validSave, writeSave, readSave } from '../src/farm/farmSave.js';
+import { Bench } from '../src/workshop/bench.js';
+import { Workshop } from '../src/workshop/workshop.js';
+import { ToolBoard } from '../src/workshop/toolBoard.js';
+import { OFFER_KINDS } from '../src/npc/chooser.js';
+import { CHARACTERS } from '../src/npc/characters.js';
+
+// A real tool kit (#517): each tool lives in the toolbox or on the board over the bench, a job needs its tools to hand, out in the field
+// only what is in the box you carried, a tool taken out and not put back is missing, and the farm keeps where every tool is.
+
+const where = { x: 5, z: -3, yaw: 0.4 };
+
+describe('the tool kit', () => {
+  it('has every tool the issue names, each living in the box or on the board, with a range for every tunable', () => {
+    const names = TOOLS.map((t) => t.name);
+    for (const n of ['plug spanner', '10 mm spanner', '13 mm spanner', 'feeler gauge', 'pliers', 'tyre levers', 'foot pump', 'tyre gauge', 'socket set', 'flat screwdriver', 'cross-head screwdriver']) {
+      expect(names).toContain(n);
+    }
+    for (const t of TOOLS) expect(['box', 'board']).toContain(t.home);
+    expect(Object.keys(TOOL_KIT_PARAM_RANGES).sort()).toEqual(Object.keys(DEFAULT_TOOL_KIT_PARAMS).sort());
+  });
+
+  it('starts with every tool where it lives', () => {
+    const kit = new ToolKit();
+    for (const t of TOOLS) expect(kit.place(t.id)).toBe(t.home);
+  });
+
+  it('names a tool in the glossary for every tool, and every kit slot a panel job or bench step asks for is filled by a tool', () => {
+    const glossary = fs.readFileSync(join(import.meta.dirname, '..', 'docs/glossary.md'), 'utf8');
+    for (const t of TOOLS) expect(glossary, t.name).toContain(t.name);
+    for (const slots of Object.values(PANEL_TOOLS)) for (const s of slots) expect(toolsFor(s), s).not.toBeNull();
+    // The bench's slots the kit doesn't fill are its fixtures, always there.
+    const fixtures = benchTools(JOBS).filter((s) => !KIT_SLOTS.includes(s));
+    expect(fixtures.sort()).toEqual(['clamp', 'compressor', 'drill', 'hoist', 'jack', 'parts washer', 'valve core tool', 'vice'].sort());
+  });
+
+  it('wants a job\'s tools to hand: at the bench the box, the board and your hands', () => {
+    const kit = new ToolKit();
+    expect(kit.missing(['socket set', 'plug spanner'], true)).toBeNull(); // the socket set is on the board, the plug spanner in the box
+    kit.put('plugSpanner', 'ground', where);
+    expect(kit.missing(['plug spanner'], true)).toMatchObject({ slot: 'plug spanner', id: 'plugSpanner', place: 'ground' });
+    expect(kit.takeOut('plugSpanner')).toBe(true); // picked up where it lay: in your hands, it is to hand
+    expect(kit.missing(['plug spanner'], true)).toBeNull();
+    // A slot several tools fill takes any of them.
+    kit.put('spanner10', 'ground', where);
+    expect(kit.missing(['spanner'], true)).toBeNull();
+    kit.put('spanner13', 'jess');
+    expect(kit.missing(['spanner'], true)).toMatchObject({ slot: 'spanner' });
+    // A fixture (the jack, the vice) is always there.
+    expect(kit.missing(['jack', 'vice', 'hoist'], true)).toBeNull();
+  });
+
+  it('out in the field, does a job only with what is in the box you carried there, so you go back for one on the board', () => {
+    const kit = new ToolKit();
+    expect(kit.missing(PANEL_TOOLS['act:service'], false)).toBeNull(); // the plug spanner and feeler gauge live in the box
+    const m = kit.missing(PANEL_TOOLS['act:puncture'], false); // the tyre levers and pump live on the board
+    expect(m).toMatchObject({ slot: 'tyre levers', place: 'board' });
+    expect(missingText(m, false)).toBe("This wants the tyre levers, and it isn't in the toolbox: on the board over the bench");
+    // Fetched from the board and put in the box, they go with it.
+    for (const id of ['tyreLevers', 'footPump']) {
+      expect(kit.takeOut(id)).toBe(true);
+      expect(kit.putInBox()).toBe(id);
+    }
+    expect(kit.missing(PANEL_TOOLS['act:puncture'], false)).toBeNull();
+  });
+
+  it('leaves a tool you take out and don\'t put back missing next time, lying where you put it down', () => {
+    const kit = new ToolKit();
+    expect(kit.takeOut('pliers')).toBe(true);
+    expect(kit.takeOut('spanner10')).toBe(false); // one at a time
+    kit.putDown({ x: 40, z: 12, yaw: 1 });
+    expect(kit.at.pliers).toMatchObject({ place: 'ground', x: 40, z: 12 });
+    expect(kit.inPlace('box')).not.toContain('pliers');
+    expect(kit.whyNot(PANEL_TOOLS['act:cable'], false)).toBe("This wants the pliers, and it isn't in the toolbox: it was left lying somewhere");
+    expect(kit.whyNot(PANEL_TOOLS['act:cable'], true)).toBe("This wants the pliers, and there's none to hand: it was left lying somewhere");
+  });
+
+  it('hangs back on its outline only a tool that lives on the board', () => {
+    const kit = new ToolKit();
+    kit.takeOut('pliers');
+    expect(kit.hangUp()).toBeNull();
+    expect(kit.held()).toBe('pliers');
+    kit.putInBox();
+    kit.takeOut('hammer');
+    expect(kit.hangUp()).toBe('hammer');
+    expect(kit.place('hammer')).toBe('board');
+  });
+
+  it('lets Jess borrow a tool off the board as an offer, keep it till asked, and give it back', () => {
+    expect(OFFER_KINDS.borrowTool).toBeTruthy();
+    const weight = (id) => CHARACTERS.find((c) => c.id === id).params.borrowToolWeight;
+    expect(weight('jess')).toBeGreaterThan(0);
+    expect(weight('amy')).toBe(0);
+    const kit = new ToolKit();
+    const girls = [{ id: 'jess', free: true, weight: 0.6, distance: 10 }, { id: 'amy', free: true, weight: 0, distance: 5 }];
+    expect(kit.offers({ girls, pick: () => 0 })).toEqual([]); // not at the start of a game
+    kit.update(DEFAULT_TOOL_KIT_PARAMS.borrowAfter + 1);
+    const offers = kit.offers({ girls, pick: () => 0 });
+    expect(offers).toEqual([{ key: 'borrowTool', girl: 'jess', tool: kit.borrowable()[0], weight: 0.6 }]);
+    expect(kit.offers({ girls: [{ ...girls[0], distance: 500 }] })).toEqual([]); // too far from the board
+    const e = kit.take(offers[0]);
+    expect(e).toEqual({ type: 'borrow', girl: 'jess', tool: offers[0].tool });
+    expect(kit.offers({ girls })).toEqual([]); // the cooldown
+    expect(kit.update(0)).toEqual([]); // the module never starts it itself
+    expect(kit.borrowed(e.tool)).toBe(true);
+    expect(kit.keeping('jess')).toEqual([e.tool]);
+    expect(kit.askFor(e.tool, where)).toBe(true);
+    expect(kit.held()).toBe(e.tool);
+    // Kept too long, she gives in: the game leaves it on the bench, not its outline.
+    kit.putInBox();
+    kit.put('hammer', 'board');
+    kit.borrowed('hammer');
+    expect(kit.update(DEFAULT_TOOL_KIT_PARAMS.keepFor + 1)).toEqual(['hammer']);
+  });
+
+  it('is kept by the farm save: every tool\'s place, one in your hands as at your feet and one Jess has as on the bench', () => {
+    const kit = new ToolKit();
+    kit.put('pliers', 'ground', { x: 40, z: 12, yaw: 1 });
+    kit.put('socketSet', 'box');
+    kit.takeOut('hammer');
+    kit.borrowed('pointsFile');
+    const data = JSON.parse(JSON.stringify(kit.toJSON({ x: 1, z: 2, yaw: 0 }, { x: 9, y: 1.8, z: 8, yaw: 0 })));
+    const back = new ToolKit();
+    back.restore(data);
+    expect(back.at.pliers).toEqual({ place: 'ground', x: 40, y: null, z: 12, yaw: 1 });
+    expect(back.place('socketSet')).toBe('box');
+    expect(back.at.hammer).toMatchObject({ place: 'ground', x: 1, z: 2 });
+    expect(back.at.pointsFile).toMatchObject({ place: 'ground', x: 9, y: 1.8, z: 8 });
+    for (const id of TOOL_IDS.filter((i) => !['pliers', 'socketSet', 'hammer', 'pointsFile'].includes(i))) expect(back.place(id)).toBe(TOOL_BY_ID[id].home);
+    // Through the save itself, and a bad or old entry starts that tool at home.
+    const store = new Map();
+    const storage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) };
+    writeSave(storage, { day: 2, farmSeed: 7, tools: { tools: { ...data.tools, wrench: { place: 'box' }, pliers: { place: 'moon' } } } });
+    const read = readSave(storage);
+    expect(validSave(read)).toBe(true);
+    const fromSave = new ToolKit();
+    fromSave.restore(read.tools);
+    expect(fromSave.place('pliers')).toBe('box'); // a place it doesn't know: home
+    expect(fromSave.place('socketSet')).toBe('box');
+    expect(fromSave.at.hammer).toMatchObject({ place: 'ground', x: 1, z: 2 });
+    // On a farm laid out afresh, a tool left lying goes back where it lives.
+    const { save } = forLayout({ ...read, layoutVersion: 1 }, 99);
+    expect(save.tools.tools.hammer).toEqual({ place: 'board' });
+    expect(save.tools.tools.socketSet).toEqual({ place: 'box' });
+  });
+
+  it('is saved and loaded with the farm by the game', () => {
+    const game = fs.readFileSync(new URL('../src/game.js', import.meta.url), 'utf8');
+    expect(game).toMatch(/tools: this\.toolBoard\.toJSON\(\)/);
+    expect(game).toMatch(/this\.toolBoard\.restore\(save\.tools\)/);
+  });
+});
+
+describe('the bench and the toolbox panel ask for the tools', () => {
+  const board = (kit) => Object.assign(Object.create(ToolBoard.prototype), { kit });
+
+  it('the bench refuses a job whose tool is not to hand, naming it, and starts it once it is', () => {
+    const kit = new ToolKit();
+    const toasts = [];
+    const bench = Object.assign(Object.create(Bench.prototype), { game: { toolBoard: board(kit), hud: { toast: (t) => toasts.push(t) } } });
+    expect(bench.toolsWhyNot('plug')).toBeNull();
+    kit.put('plugSpanner', 'ground', where);
+    expect(bench.toolsWhyNot('plug')).toBe("This wants the plug spanner, and there's none to hand: it was left lying somewhere");
+    expect(JOBS.plug.steps.map(stepTool)).toContain('plug spanner');
+    // Seen to refuse: begin() goes no further than the toast.
+    bench.canBegin = () => true;
+    bench.render = () => {};
+    bench.say = () => {};
+    bench.params = {};
+    bench.begin('plug');
+    expect(toasts).toEqual(["This wants the plug spanner, and there's none to hand: it was left lying somewhere"]);
+    expect(bench.job).toBeUndefined();
+  });
+
+  it('the toolbox panel refuses a job without its tools in the box, and does it once they are', () => {
+    const kit = new ToolKit();
+    const toasts = [];
+    const panel = Object.assign(Object.create(Workshop.prototype), { game: { toolBoard: board(kit), hud: { toast: (t) => toasts.push(t) } } });
+    expect(panel.lacks('act:puncture')).toBe(true);
+    expect(toasts).toEqual(["This wants the tyre levers, and it isn't in the toolbox: on the board over the bench"]);
+    expect(panel.lacks('act:service')).toBe(false);
+    expect(panel.lacks('row:idle')).toBe(false); // either screwdriver will do
+    kit.put('flatScrewdriver', 'board');
+    expect(panel.lacks('row:idle')).toBe(true);
+    expect(toasts.at(-1)).toBe("This wants a screwdriver, and it isn't in the toolbox: on the board over the bench");
+  });
+});
+
+vi.restoreAllMocks();

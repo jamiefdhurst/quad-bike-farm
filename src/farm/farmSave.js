@@ -2,6 +2,7 @@
 // day. `?seed=N` ignores the save and never writes it, so a seeded game repeats exactly. Pure (the storage is passed in), tested.
 
 import { LAYOUT_VERSION } from '../world/layout.js';
+import { TOOL_BY_ID } from '../items/toolKit.js';
 
 export const SAVE_KEY = 'quadBikeFarm';
 export const SAVE_VERSION = 2; // 2: vehicles are keyed by their model names (#589); a version 1 save is converted as it is read (migrateSave)
@@ -176,7 +177,7 @@ export function wipeSave(storage) {
 /**
  * The save as the map the game has now can use it. A save from another layout version (one with none is version 1) loses every kept
  * position, so those are dealt afresh as on a new farm: the bales, the lane's ruts, the mown, cut, sprayed and combed ground, the loose
- * batteries and what was left lying about (a key left in the grass is hung back on its hook). Everything else carries over (condition, money, favour, records, the calendar, the stocks).
+ * batteries and what was left lying about (a key left in the grass is hung back on its hook, a tool goes back where it lives). Everything else carries over (condition, money, favour, records, the calendar, the stocks).
  * Returns { save, reset }; the same save and false when the versions match.
  */
 export function forLayout(save, layoutVersion = LAYOUT_VERSION) {
@@ -187,6 +188,7 @@ export function forLayout(save, layoutVersion = LAYOUT_VERSION) {
   if (kept.spray) kept.spray = { tank: kept.spray.tank }; // what is left in the sprayer, not where it went
   if (kept.boosterPack) kept.boosterPack = { ...kept.boosterPack, where: 'loose' };
   if (kept.keys?.keys) kept.keys = { ...kept.keys, keys: Object.fromEntries(Object.entries(kept.keys.keys).map(([id, k]) => [id, k?.at === 'grass' ? { at: 'board', last: k.last } : k])) }; // a key in the grass was in a place: it is found and hung back
+  if (kept.tools?.tools) kept.tools = { tools: Object.fromEntries(Object.entries(kept.tools.tools).map(([id, t]) => [id, t?.place === 'ground' ? { place: TOOL_BY_ID[id]?.home ?? 'box' } : t])) }; // and a tool left lying goes back where it lives (#517)
   return { save: kept, reset: true };
 }
 

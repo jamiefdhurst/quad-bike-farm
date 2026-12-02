@@ -417,6 +417,14 @@
   "day": 11,
   "fitted": false
  },
+ "tools": {
+  "tools": {
+   "plugSpanner": { "place": "box" },
+   "pliers": { "place": "ground", "x": 41.2, "y": null, "z": 12.6, "yaw": 1.1 },
+   "footPump": { "place": "box" },
+   "hammer": { "place": "board" }
+  }
+ },
  "keys": {
   "keys": {
    "farm300": {

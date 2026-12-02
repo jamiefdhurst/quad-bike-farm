@@ -28,7 +28,7 @@ describe('TidyUp', () => {
     expect('tidyUpWeight' in DEFAULT_COMPANION_PARAMS).toBe(true);
     expect(Object.keys(AMY_TIDY_UP_LINES).sort()).toEqual(['tidyCan', 'tidyGate', 'tidyHelmet']);
     expect(Object.keys(JESS_TIDY_UP_LINES)).toEqual(['leaveItLying']);
-    expect(KINDS).toEqual(['gate', 'can', 'helmet']);
+    expect(KINDS).toEqual(['gate', 'can', 'helmet', 'tool']); // a tool is put back without a word (#517)
   });
 
   it('is Amy who tidies: she is keen, Jess leaves things where she drops them', () => {

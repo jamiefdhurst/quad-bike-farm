@@ -76,7 +76,11 @@ A row is for a name with a choice in it. A thing with one obvious name does not 
 | workbench | The bench along the barn's north wall where jobs are done and the bay is | work bench |
 | bench menu | The list of jobs that opens at the workbench: the full service at the top, then the jobs in four groups, engine, wheels and brakes, electrics and body | job menu |
 | tool slot | The box at the end of a job's step on the bench menu that names the tool the step needs: the spanner, screwdriver, plug spanner, feeler gauge, jack, hoist, compressor, parts washer, hammer, vice, drill, clamp, pump, wire brush, points file or valve core tool | tool space |
-| toolbox | The red box you carry and open at a quad | tool box |
+| toolbox | The red cantilever box you carry and open at a quad: its trays swing up and out on their arms, with the tools that live in it loose in them | tool box |
+| tool board | The pegboard over the workbench where the tools that don't live in the toolbox hang, each on its painted outline | pegboard, peg board, tool wall, tool rack |
+| the tools | The kit's hand tools, each living in the toolbox or on the tool board: the plug spanner, the 10 mm spanner and the 13 mm spanner, the feeler gauge, the pliers, the tyre gauge, the flat screwdriver and the wire brush in the box; the tyre levers, the foot pump, the socket set, the cross-head screwdriver, the hammer and the points file on the board. A job needs its tools to hand: at the bench what is in the box, on the board or in your hands, out in the field only what is in the box | toolkit |
+| foot pump | The blue pump on the tool board you work with your foot, for tyres out in the field (the compressor does it in the barn) | foot-pump, tyre pump, bike pump |
+| cross-head screwdriver | The yellow screwdriver with the chewed handle, on the tool board; the red one in the box is the flat screwdriver | Phillips, crosshead screwdriver |
 | rack | The rack over a quad's back wheels, where the girls leave their tea and where you can strap a jerry can or the toolbox | luggage rack |
 | strap | The orange ratchet strap that holds a jerry can or the toolbox down on a quad's rack: hold E on the rack to do it up or undo it | tiedown |
 | booster pack | The black and yellow jump-start pack on the back of the workbench: charged on the bench charger, carried to a flat vehicle | jump starter, jump pack, battery pack, power pack |
