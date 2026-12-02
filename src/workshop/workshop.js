@@ -410,11 +410,13 @@ export class Workshop {
    */
   repair(kind) {
     const unit = this.unit;
-    if (!unit || !this.repairShown(kind) || this.lacks(`act:${kind}`)) return;
+    if (!unit || !this.repairShown(kind)) return;
+    const f = unit.quad.faults;
+    const plug = kind === 'puncture' && f.started.puncture && f.caps.puncture >= 1 && this.game.spares.has('strip'); // a plug wants only the pump
+    if (this.lacks(plug ? 'act:plug' : `act:${kind}`)) return;
     if (kind === 'battery') return this.battery(unit);
     if (kind === 'tap') return this.tapStarter(unit);
-    const f = unit.quad.faults;
-    if (kind === 'puncture' && f.started.puncture && f.caps.puncture >= 1 && this.game.spares.has('strip')) return this.plugTyre(unit);
+    if (plug) return this.plugTyre(unit);
     const part = FIX_PARTS[kind];
     if (part && f.started[kind] && f.caps[kind] >= 1 && !this.game.spares.has(part)) {
       // Something to fix and nothing on the shelf to fix it with.

@@ -23,10 +23,9 @@ const battery = (size) => {
 
 /**
  * A hand tool held up by its handle (#517, toolShapes.js), tipped away from you with its working end in view: `y` and `z` place it, a little
- * right of the middle. The socket set and anything else held by its top hangs below its handle instead (`hang`).
+ * right of the middle.
  */
 const TOOL_TIP = [-0.55, 0.35, 0.2];
-const TOOL_HANG = [0.5, 0.4, Math.PI - 0.25];
 const tool = (id, y, z, rot = TOOL_TIP) => {
   const { grip: [g0, g1], show } = TOOL_SHAPES[id];
   return { at: [0.14, y, z], rot, grip: [[0, g0, 0], [0, (g0 + g1) / 2, 0], [0, g1, 0], [-0.02, g1, 0], [0.02, g1, 0]], show: [[0, show, 0]] };
@@ -41,8 +40,9 @@ const TOOLS_HELD = {
   flatScrewdriver: tool('flatScrewdriver', -0.39, -0.32),
   wireBrush: tool('wireBrush', -0.39, -0.33),
   tyreLevers: tool('tyreLevers', -0.37, -0.32),
-  footPump: tool('footPump', -0.16, -0.33, TOOL_HANG), // by the top of its pedal and base
-  socketSet: tool('socketSet', -0.135, -0.32, TOOL_HANG),
+  footPump: tool('footPump', -0.305, -0.33), // by its base, the pedal up in view
+  // Carried by its handle low on the right like the toolbox, the case's top corner in view.
+  socketSet: { at: [0.36, -0.48, -0.41], rot: [0.24, 2.1, 0.3], grip: across(0, 0.216, -0.003), show: [[0.15, 0.19, 0.03]] },
   crossScrewdriver: tool('crossScrewdriver', -0.39, -0.32),
   hammer: tool('hammer', -0.505, -0.32),
   pointsFile: tool('pointsFile', -0.335, -0.32),

@@ -125,7 +125,7 @@ describe('the tool kit', () => {
     kit.put('socketSet', 'box');
     kit.takeOut('hammer');
     kit.borrowed('pointsFile');
-    const data = JSON.parse(JSON.stringify(kit.toJSON({ x: 1, z: 2, yaw: 0 }, { x: 9, y: 1.8, z: 8, yaw: 0 })));
+    const data = JSON.parse(JSON.stringify(kit.toJSON({ x: 1, z: 2, yaw: 0 }, (id) => ({ x: id === 'pointsFile' ? 9 : 0, y: 1.8, z: 8, yaw: 0 }))));
     const back = new ToolKit();
     back.restore(data);
     expect(back.at.pliers).toEqual({ place: 'ground', x: 40, y: null, z: 12, yaw: 1 });
@@ -297,6 +297,26 @@ describe('the tool board in a stand-in game', async () => {
     board.update(1);
     expect(board.kit.at.hammer).toMatchObject({ place: 'ground' });
     expect(board.tidyThings().map((t) => t.id)).toEqual(['tool:hammer']);
+  });
+
+  it('takes a board tool put in the box out of your hands, and hides one dropped with G in long grass', () => {
+    const { game, acts, board } = standIn();
+    acts.find((a) => a.isAvailable() && a.prompt() === 'Take the hammer down').interact();
+    expect(board.models.hammer.parent).toBe(game.camera);
+    acts.find((a) => a.isAvailable() && a.prompt()?.action === 'Put the hammer in the toolbox').interact();
+    expect(board.kit.place('hammer')).toBe('box');
+    expect(board.models.hammer.parent).toBeNull();
+    game.grassCoverAt = () => 1;
+    board.kit.takeOut('pliers');
+    board.putDown();
+    game.player.position.set(30, 0, 0);
+    board.showLying();
+    expect(board.models.pliers.visible).toBe(false);
+  });
+
+  it('wants only the pump to plug a tyre, but the levers too for a tube', () => {
+    expect(new ToolKit().whyNot(PANEL_TOOLS['act:plug'], false)).toBe("This wants the foot pump, and it isn't in the toolbox: on the board over the bench");
+    expect(PANEL_TOOLS['act:puncture']).toEqual(['tyre levers', 'pump']);
   });
 
   it('takes a tool out of the box from the toolbox panel, leaving the box open on the ground', () => {

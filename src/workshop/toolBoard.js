@@ -6,7 +6,7 @@ import { holdInView } from '../items/heldView.js';
 import { ToolKit, TOOL_BY_ID, TOOL_IDS, DEFAULT_TOOL_KIT_PARAMS, TOOL_KIT_PARAM_RANGES, PANEL_TOOLS } from '../items/toolKit.js';
 import { buildToolModels } from '../items/toolModels.js';
 import { TOOL_SHAPES } from '../items/toolShapes.js';
-import { layFlat } from '../items/toolbox.js';
+import { BOX_SLOTS, layFlat } from '../items/toolbox.js';
 import { BOARD, BOARD_SLOTS, buildToolBoardModel, hangTool } from './toolBoardModel.js';
 
 /**
@@ -139,7 +139,7 @@ export class ToolBoard {
     const yaw = this.game.player.yaw;
     const x = p.x - Math.sin(yaw) * 0.6;
     const z = p.z - Math.cos(yaw) * 0.6;
-    this.kit.putDown({ x, z, yaw, y: this.game.world.heightAt(x, z) });
+    this.kit.putDown({ x, z, yaw }); // on the ground there, sunk into long grass if it is
     this.sync();
   }
 
@@ -209,7 +209,11 @@ export class ToolBoard {
       const m = this.models[id];
       const proxy = this.lying[id];
       proxy.visible = false;
-      if (a.place === 'box') continue;
+      if (a.place === 'box' && BOX_SLOTS[id]) continue; // the toolbox lays it in its slot (holdTools)
+      if (a.place === 'box') {
+        m.removeFromParent(); // a board tool put in the box has no slot of its own there: in it, out of sight
+        continue;
+      }
       if (m.parent?.userData?.boxSlot) m.parent.remove(m);
       m.visible = true;
       m.scale.setScalar(1);
@@ -244,13 +248,18 @@ export class ToolBoard {
     this.sync();
   }
 
-  /** A spot on the bench top for a tool left there, a little apart for each. */
+  /** A spot on the bench top for a tool left there: in a row along its front edge, clear of the toolbox and the rest, each lying lengthways. */
   benchSpot(id) {
     const L = this.game.world.layout;
     const b = barnLocal(L).bench;
+    const f = barnFrame(L);
     const i = TOOL_IDS.indexOf(id);
-    const p = barnFrame(L).toWorld(b.x - 1.2 + (i % 5) * 0.22, b.z + 0.12 - (i % 2) * 0.12);
-    return { x: p.x, z: p.z, y: this.floor + b.height + 0.004, yaw: barnFrame(L).yaw + Math.PI / 2 + i * 0.4 };
+    const shape = TOOL_SHAPES[id];
+    const wide = Math.max(...shape.outline.map((o) => (o.length === 3 ? o[2] * 2 : o[2]))); // across it, lying flat
+    const lengthways = wide < shape.len; // most lie along the bench; one wider than it is long (the socket set's case) lies across
+    const across = lengthways ? wide : shape.len;
+    const p = f.toWorld(b.x - 1.35 + (i % 6) * 0.28, b.z + b.depth / 2 - Math.max(0.1, across / 2 + 0.03));
+    return { x: p.x, z: p.z, y: this.floor + b.height + 0.004, yaw: f.yaw + (lengthways ? Math.PI / 2 : 0) + (i % 2) * Math.PI };
   }
 
   // The girls -----------------------------------------------------------------------------------------------------
@@ -356,7 +365,7 @@ export class ToolBoard {
     const id = this.kit.held();
     const feet = id ? { x: p.x, z: p.z, yaw: this.game.player.yaw } : null;
     const carried = this.carrying?.id;
-    const data = this.kit.toJSON(feet, this.benchSpot('hammer'));
+    const data = this.kit.toJSON(feet, (tool) => this.benchSpot(tool)); // each of Jess's in its own spot on the bench
     if (carried) data.tools[carried] = { place: TOOL_BY_ID[carried].home }; // she was putting it back: it is back
     return data;
   }
@@ -378,7 +387,7 @@ export class ToolBoard {
     return open ? 'the toolbox is open on its trays' : 'the toolbox is shut';
   }
 
-  /** Debug: put a tool somewhere ('box', 'board', 'here' at your feet, 'hand'), or every tool home. */
+  /** Debug: put a tool somewhere ('box', 'board', 'bench' top, 'here' at your feet, 'hand'), or every tool home. */
   debugPut(id, where) {
     if (id === 'all') {
       if (this.kit.held()) this.kit.put(this.kit.held(), TOOL_BY_ID[this.kit.held()].home);
@@ -395,8 +404,9 @@ export class ToolBoard {
       const p = this.game.player.position;
       const yaw = this.game.player.yaw;
       this.kit.put(id, 'ground', { x: p.x - Math.sin(yaw) * 2, z: p.z - Math.cos(yaw) * 2, yaw });
-    } else if (where === 'box' || where === 'board') this.kit.put(id, where);
-    else return 'where: box, board, here or hand';
+    } else if (where === 'bench') this.kit.put(id, 'ground', this.benchSpot(id)); // left on the bench top, as Jess leaves one
+    else if (where === 'box' || where === 'board') this.kit.put(id, where);
+    else return 'where: box, board, bench, here or hand';
     this.sync();
     return `${this.name(id)}: ${where}`;
   }

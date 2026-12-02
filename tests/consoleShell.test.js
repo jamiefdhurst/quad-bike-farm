@@ -571,7 +571,7 @@ describe('the tools (#517)', () => {
     expect(text(shell.run('tool home'))).toBe('every tool back where it lives');
     expect(text(shell.run('tool open'))).toBe('the toolbox is open on its trays');
     expect(text(shell.run('tool shut'))).toBe('the toolbox is shut');
-    expect(text(shell.run('tool pliers moon'))).toMatch(/box\|board\|here\|hand/);
+    expect(text(shell.run('tool pliers moon'))).toMatch(/box\|board\|bench\|here\|hand/);
     expect(text(shell.run('tool wrench here'))).toMatch(/no tool called wrench/);
   });
 });

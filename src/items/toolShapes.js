@@ -18,7 +18,7 @@ export const TOOL_SHAPES = {
   flatScrewdriver: { len: 0.215, hang: 0.104, thick: 0.014, grip: [0, 0.105], show: 0.21, outline: [[0, 0.05, 0.03, 0.1], [0, 0.16, 0.008, 0.11]] },
   wireBrush: { len: 0.2, hang: 0.03, thick: 0.014, grip: [0, 0.1], show: 0.18, outline: [[0, 0.1, 0.024, 0.2], [0, 0.15, 0.03, 0.09]] },
   tyreLevers: { len: 0.24, hang: 0.17, thick: 0.007, flip: true, pegs: [[-0.012, -0.0095], [0.012, -0.0095]], grip: [0, 0.09], show: 0.23, outline: [[0, 0.12, 0.05, 0.24]] },
-  footPump: { len: 0.2, hang: 0.121, thick: 0.045, grip: [0.17, 0.2], show: 0.03, outline: [[-0.03, 0.1, 0.02, 0.2], [0.012, 0.1, 0.03, 0.18, -0.38]] },
+  footPump: { len: 0.2, hang: 0.121, thick: 0.045, grip: [0, 0.03], show: 0.17, outline: [[-0.03, 0.1, 0.02, 0.2], [0.012, 0.1, 0.03, 0.18, -0.38]] },
   socketSet: { len: 0.24, hang: 0.215, thick: 0.03, grip: [0.2, 0.23], show: 0.05, outline: [[0, 0.105, 0.3, 0.17], [0, 0.215, 0.12, 0.03]] },
   crossScrewdriver: { len: 0.215, hang: 0.104, thick: 0.014, flip: true, pegs: [[-0.0065, -0.1125], [0.0065, -0.1125]], grip: [0, 0.105], show: 0.21, outline: [[0, 0.05, 0.03, 0.1], [0, 0.16, 0.008, 0.11]] },
   hammer: { len: 0.32, hang: 0.28, thick: 0.014, grip: [0, 0.2], show: 0.3, outline: [[0, 0.15, 0.03, 0.3], [-0.01, 0.305, 0.12, 0.04]] },

@@ -1448,7 +1448,7 @@ export const FAQ_SECTIONS = [
         a: `Every job needs its tools to hand. The toolbox holds the plug spanner, the 10 mm and 13 mm spanners, the feeler gauge, the pliers, the tyre gauge, the flat screwdriver and the wire brush,
           loose in its trays: they show when it stands open. The rest hang on the tool board over the workbench, each on its painted outline: the tyre levers, the foot pump, the socket set, the
           cross-head screwdriver, the hammer and the points file. At the bench, what is in the box, on the board or in your hands is to hand; out in the field, only what is in the box you carried.
-          So a puncture in the field wants the tyre levers and the foot pump fetched from the board and put in the box first (<kbd>E</kbd> on one takes it down, <kbd>E</kbd> at the toolbox puts it in).
+          So a puncture in the field wants the foot pump fetched from the board and put in the box first (and the tyre levers too if it needs a tube rather than a plug) (<kbd>E</kbd> on one takes it down, <kbd>E</kbd> at the toolbox puts it in).
           A job without its tool says which one it wants and where it is, and the bench crosses that tool's name through. Open the toolbox at a quad and "Take the ... out" (<kbd>&larr;</kbd> <kbd>&rarr;</kbd> picks which)
           puts one in your hands and leaves the box open on the ground. A tool you put down (<kbd>G</kbd>) and leave is missing next time, and in long grass you have to nearly tread on it to see it.
           Amy puts a tool left lying back on its outline or in the box. Jess borrows one off the board now and then and keeps it till you ask her for it on her wheel; if you don't, she leaves it on the bench in the end, not on its outline.

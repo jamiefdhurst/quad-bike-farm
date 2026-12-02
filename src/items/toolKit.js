@@ -53,7 +53,8 @@ export const PANEL_TOOLS = {
   'act:service': ['plug spanner', 'feeler gauge'],
   'act:bleed': ['spanner'],
   'act:filter': ['screwdriver'],
-  'act:puncture': ['tyre levers', 'pump'],
+  'act:puncture': ['tyre levers', 'pump'], // a spare inner tube: the wheel off and the tyre levered off the rim
+  'act:plug': ['pump'], // a tyre plug, pushed in where it is: only the pump
   'act:belt': ['socket set'],
   'act:cable': ['pliers'],
   'act:carb': ['screwdriver'],
@@ -242,13 +243,16 @@ export class ToolKit {
 
   // The farm save --------------------------------------------------------------------------------------------------
 
-  /** Every tool's place; one in your hands is kept as lying at `feet`, one Jess has as left on the bench (`bench`). */
+  /** Every tool's place; one in your hands is kept as lying at `feet`, one Jess has as left on the bench (`bench`, or `bench(id)` for a spot each). */
   toJSON(feet = null, bench = null) {
     const tools = {};
     for (const id of TOOL_IDS) {
       const a = this.at[id];
       if (a.place === 'held' && feet) tools[id] = { place: 'ground', x: feet.x, y: feet.y ?? null, z: feet.z, yaw: feet.yaw ?? 0 };
-      else if (a.place === 'jess' && bench) tools[id] = { place: 'ground', x: bench.x, y: bench.y ?? null, z: bench.z, yaw: bench.yaw ?? 0 };
+      else if (a.place === 'jess' && bench) {
+        const b = typeof bench === 'function' ? bench(id) : bench;
+        tools[id] = { place: 'ground', x: b.x, y: b.y ?? null, z: b.z, yaw: b.yaw ?? 0 };
+      }
       else if (a.place === 'held' || a.place === 'jess') tools[id] = { place: TOOL_BY_ID[id].home };
       else tools[id] = { ...a };
     }

@@ -450,10 +450,10 @@ export function buildCommands(host) {
       name: 'tool',
       aliases: ['tools'],
       group: 'World',
-      usage: 'tool [<tool> <box|board|here|hand> | home | open | shut]',
-      help: 'where every tool in the kit is (#517): tool on its own lists them, tool spanner13 here leaves it lying 2 m ahead of you, tool hammer hand puts it in your hands, tool home puts every tool back where it lives, tool open stands the toolbox open where it is (tool shut shuts it)',
+      usage: 'tool [<tool> <box|board|bench|here|hand> | home | open | shut]',
+      help: 'where every tool in the kit is (#517): tool on its own lists them, tool spanner13 here leaves it lying 2 m ahead of you, tool pliers bench leaves it on the bench top, tool hammer hand puts it in your hands, tool home puts every tool back where it lives, tool open stands the toolbox open where it is (tool shut shuts it)',
       examples: ['tool', 'tool spanner13 here', 'tool hammer box', 'tool home', 'tool open'],
-      complete: (ctx, tokens) => (tokens.length === 0 ? [...TOOL_IDS, 'home', 'open', 'shut'] : tokens.length === 1 && TOOL_IDS.includes(tokens[0]) ? ['box', 'board', 'here', 'hand'] : []),
+      complete: (ctx, tokens) => (tokens.length === 0 ? [...TOOL_IDS, 'home', 'open', 'shut'] : tokens.length === 1 && TOOL_IDS.includes(tokens[0]) ? ['box', 'board', 'bench', 'here', 'hand'] : []),
       run: ([what, where]) => {
         if (!what) return host.toolsNow();
         const w = what.toLowerCase();
@@ -462,7 +462,7 @@ export function buildCommands(host) {
         const id = TOOL_IDS.find((t) => t.toLowerCase() === w);
         if (!id) throw new Error(`no tool called ${what}: ${TOOL_IDS.join(', ')}`);
         const at = String(where ?? '').toLowerCase();
-        if (!['box', 'board', 'here', 'hand'].includes(at)) throw new Error(`put the ${id} where? tool ${id} box|board|here|hand`);
+        if (!['box', 'board', 'bench', 'here', 'hand'].includes(at)) throw new Error(`put the ${id} where? tool ${id} box|board|bench|here|hand`);
         return host.toolPut(id, at);
       },
     },
