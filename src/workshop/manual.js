@@ -7,6 +7,10 @@
 import { JOBS, JOB_KINDS, ENGINE_JOB_KINDS } from './benchJobs.js';
 import { SHED_JOB_KINDS } from './shedJobs.js';
 import { stepTool } from './benchMenu.js';
+import { faultKindsFor, hasBoot, hasCarb } from '../vehicle/faults.js';
+import { hasSump } from '../vehicle/sump.js';
+import { engineFamily } from '../vehicle/engineSwap.js';
+import { PLOVER_ID, RUSTY_ID } from '../vehicle/barnFind.js';
 
 export const DEFAULT_MANUAL_PARAMS = {
   turnRange: 6, // m from the bench a girl has to be to have the page open for you when a job starts
@@ -19,46 +23,44 @@ export const MANUAL_PARAM_RANGES = {
 };
 
 /**
- * Every vehicle's book: the years its copy covers, what kind of machine it is (which sets most of its figures), its engine size in cc,
- * and how it drives the back wheels. Made-up years for made-up models; no real make is named.
+ * Every vehicle's book: the years its copy covers, what kind of machine it is (which sets most of its figures) and its engine size in cc, and `mot` for the Tor and the Crag, which take an MOT and the kit that goes with it. Made-up years for made-up models; no real make is named.
  */
 export const VEHICLE_BOOKS = {
-  farm300: { years: [1988, 2000], kind: 'quad', cc: 282, drive: 'shaft' },
-  bruin: { years: [1998, 2001], kind: 'quad', cc: 660, drive: 'belt' },
-  hornet: { years: [1988, 2006], kind: 'quad', cc: 195, drive: 'chain' },
-  rb300: { years: [1988, 2004], kind: 'quad', cc: 290, drive: 'shaft' },
-  adder: { years: [1985, 1992], kind: 'quad', cc: 249, drive: 'chain' },
-  asp: { years: [1984, 1987], kind: 'quad', cc: 49, drive: 'chain' },
-  tz65: { years: [2018, 2024], kind: 'bike', cc: 65, drive: 'chain' },
-  t185: { years: [1982, 1983], kind: 'quad', cc: 185, drive: 'chain' },
-  ursa: { years: [1993, 1998], kind: 'quad', cc: 450, drive: 'belt' },
-  shepherd: { years: [1984, 1999], kind: 'bike', cc: 196, drive: 'chain' },
-  clipper: { years: [1985, 1995], kind: 'mower', cc: 400, drive: 'belt' },
-  plover: { years: [1949, 1953], kind: 'bike', cc: 123, drive: 'chain' },
-  hartley: { years: [1957, 1964], kind: 'tractor', cc: 2340, drive: 'shaft' },
-  yak: { years: [2005, 2012], kind: 'utv', cc: 953, drive: 'belt' },
-  tor: { years: [1971, 1985], kind: 'car', cc: 2286, drive: 'shaft' },
-  crag: { years: [1990, 1994], kind: 'car', cc: 2495, drive: 'shaft' },
-  finch: { years: [1976, 1983], kind: 'car', cc: 1117, drive: 'shaft' },
-  griffin: { years: [1993, 2000], kind: 'car', cc: 1389, drive: 'shaft' },
-  vauclair: { years: [1985, 1993], kind: 'car', cc: 1905, drive: 'shaft' },
+  farm300: { years: [1988, 2000], kind: 'quad', cc: 282 },
+  bruin: { years: [1998, 2001], kind: 'quad', cc: 660 },
+  hornet: { years: [1988, 2006], kind: 'quad', cc: 195 },
+  rb300: { years: [1988, 2004], kind: 'quad', cc: 290 },
+  adder: { years: [1985, 1992], kind: 'quad', cc: 249 },
+  asp: { years: [1984, 1987], kind: 'quad', cc: 49 },
+  tz65: { years: [2018, 2024], kind: 'bike', cc: 65 },
+  t185: { years: [1982, 1983], kind: 'quad', cc: 185 },
+  ursa: { years: [1993, 1998], kind: 'quad', cc: 450 },
+  shepherd: { years: [1984, 1999], kind: 'bike', cc: 196 },
+  clipper: { years: [1985, 1995], kind: 'mower', cc: 400 },
+  plover: { years: [1949, 1953], kind: 'bike', cc: 123 },
+  hartley: { years: [1957, 1964], kind: 'tractor', cc: 2340 },
+  yak: { years: [2005, 2012], kind: 'utv', cc: 953 },
+  tor: { years: [1971, 1985], kind: 'car', cc: 2286, mot: true },
+  crag: { years: [1990, 1994], kind: 'car', cc: 2495, mot: true },
+  finch: { years: [1976, 1983], kind: 'car', cc: 1117 },
+  griffin: { years: [1993, 2000], kind: 'car', cc: 1389 },
+  vauclair: { years: [1985, 1993], kind: 'car', cc: 1905 },
 };
 
-// What only one vehicle has fitted to it, or only a quad (the bench says the same: bench.js noteFor).
-const ONLY = {
-  snowBlade: ['rb300'],
-  snowBladeOff: ['rb300'],
-  snorkel: ['tor', 'crag'],
-  electrics: ['tor', 'crag'],
-  bore: ['adder'],
-};
+// The barn finds' own jobs: the rusty quad's (its tarp, varnished fuel and seized brake, and the engine that comes out of it) and the old
+// bike's, which adds its points and kickstart (vehicle/barnFind.js). No other vehicle's chapter has them.
 const BARN_FIND = ['tarp', 'fuel', 'brake', 'points', 'kick'];
-const CLASSIC = ['plover']; // the old bike in the barn: its points, its seized brake and kickstart
+const FIND_PAGES = { [RUSTY_ID]: ['tarp', 'fuel', 'brake', 'pull'], [PLOVER_ID]: ['tarp', 'fuel', 'brake', 'points', 'kick'] };
 
-/** What the manual needs to know of a vehicle, from its spec (quadSpecs.js) and its book. */
-export function factsOf(spec, P = DEFAULT_MANUAL_PARAMS) {
-  const book = VEHICLE_BOOKS[spec.id];
+/**
+ * What the manual needs to know of a vehicle, from its spec (quadSpecs.js) and its book, with what the bench itself reads to decide which
+ * jobs it offers: the fault kinds the vehicle is built with (faults.js faultKindsFor, as quad.js deals them), its carb, boot and sump, its
+ * fitments and whether it takes a swapped engine. The rusty quad's spec is its donor's with its own id: `book` is then the donor's.
+ */
+export function factsOf(spec, P = DEFAULT_MANUAL_PARAMS, book = VEHICLE_BOOKS[spec.id]) {
   const e = spec.engine ?? {};
+  const kinds = faultKindsFor({ gearbox: spec.tractor || spec.manual ? {} : null, manual: !!spec.manual, tractor: !!spec.tractor, car: !!spec.car || !!book.mot, /* the Tor and the Crag count as cars here: neither has a modelled clutch */ utv: !!spec.utv, chainDrive: !!spec.chainDrive, engine: e, fuel: spec.fuel ?? {} });
+  const body = !spec.tractor && !spec.utv && !spec.car; // what can have a quad's kit bolted on: spotlamps, cable ties (quad.js)
   return {
     id: spec.id,
     name: spec.name,
@@ -66,49 +68,79 @@ export function factsOf(spec, P = DEFAULT_MANUAL_PARAMS) {
     older: book.years[0] < P.olderBefore,
     kind: book.kind,
     cc: book.cc,
-    drive: book.drive,
     strokes: e.strokes === 2 ? 2 : 4,
     diesel: !!(e.runsOnDiesel || e.compressionIgnition),
     waterCooled: !!e.waterCooled,
-    manual: !!spec.manual,
     starter: !e.noStarter,
+    has: {
+      chain: kinds.has('chain'),
+      valves: kinds.has('valves'),
+      clutch: kinds.has('clutch'),
+      belt: kinds.has('belt'),
+      tap: kinds.has('tapClog'),
+      carb: hasCarb(e),
+      boot: hasBoot(e),
+      sump: hasSump(e),
+      plug: !e.compressionIgnition,
+      sumpOil: e.strokes !== 2 && !e.runsOnDiesel,
+      bore: !!e.boreKit,
+      spotlamps: (body && !spec.noHeadlight && book.kind === 'quad') || !!book.mot, // the quads with lamps, and the Tor and the Crag
+      plastics: book.kind === 'quad',
+      mot: !!book.mot, // the Tor and the Crag: their MOT wear (electrics) and the snorkel
+      snowBlade: spec.style === 'rb300',
+      swap: !!engineFamily(spec, e),
+    },
   };
 }
 
-/** Whether the bench does job `kind` on a vehicle with these facts, so its chapter has a page for it. */
+/** Whether the bench offers job `kind` on a vehicle with these facts (bench.js canBegin, benchJobs.js jobAvailable), so its chapter has a page for it. */
 export function hasPage(kind, f) {
-  if (ONLY[kind]) return ONLY[kind].includes(f.id);
-  // The barn finds: the rusty quad (any quad's donor) has its tarp, fuel and seized brake; the old bike those and its points and kickstart.
-  if (BARN_FIND.includes(kind)) return kind === 'points' || kind === 'kick' ? CLASSIC.includes(f.id) : f.kind === 'quad' || CLASSIC.includes(f.id);
-  const quadish = f.kind === 'quad';
+  const h = f.has;
+  if (BARN_FIND.includes(kind) || kind === 'pull') return !!FIND_PAGES[f.id]?.includes(kind);
   switch (kind) {
     case 'oil':
     case 'packing':
     case 'topEnd':
       return f.strokes === 2;
     case 'valves':
-      return f.strokes === 4;
+      return h.valves;
     case 'sump':
-      return f.strokes === 4 && !f.diesel;
+      return h.sumpOil;
+    case 'gasket':
+      return h.sump;
     case 'plug':
+      return h.plug;
     case 'carb':
-    case 'boot':
     case 'degum':
-      return !f.diesel;
+      return h.carb;
+    case 'boot':
+      return h.boot;
+    case 'tap':
+      return h.tap;
     case 'coolant':
       return f.waterCooled;
     case 'chain':
     case 'chainWash':
-      return f.drive === 'chain';
+      return h.chain;
     case 'newBelt':
     case 'belt':
-      return f.drive === 'belt';
+      return h.belt;
     case 'clutch':
-      return f.manual;
+      return h.clutch;
+    case 'bore':
+      return h.bore;
     case 'plasticTie':
-      return quadish;
+      return h.plastics;
     case 'spotlamps':
-      return quadish || f.id === 'tor' || f.id === 'crag';
+      return h.spotlamps;
+    case 'electrics':
+    case 'snorkel':
+      return h.mot;
+    case 'snowBlade':
+    case 'snowBladeOff':
+      return h.snowBlade;
+    case 'swap':
+      return h.swap;
     case 'chargeOn':
     case 'chargeOff':
       return f.starter;
@@ -182,9 +214,9 @@ export const FIGURES = {
 };
 
 // The drawings: a line drawing on each page, one of a few by what the job works on (manualDrawing.js draws them).
-export const DRAWINGS = ['plug', 'carb', 'wheel', 'chain', 'engine', 'filter', 'belt', 'battery', 'lamp', 'body'];
+export const DRAWINGS = ['plug', 'points', 'carb', 'wheel', 'chain', 'engine', 'filter', 'belt', 'battery', 'lamp', 'body'];
 const DRAWING_OF = {
-  plug: 'plug', points: 'plug', kick: 'engine', carb: 'carb', degum: 'carb', boot: 'carb', tap: 'carb', fuel: 'carb', oil: 'carb', cable: 'carb',
+  plug: 'plug', points: 'points', kick: 'engine', carb: 'carb', degum: 'carb', boot: 'carb', tap: 'carb', fuel: 'carb', oil: 'carb', cable: 'carb',
   tyre: 'wheel', newTyres: 'wheel', pressures: 'wheel', bead: 'wheel', valveCore: 'wheel', crash: 'wheel', bearing: 'wheel', brake: 'wheel', brakeWash: 'wheel', caliper: 'wheel',
   chain: 'chain', chainWash: 'chain',
   bore: 'engine', topEnd: 'engine', valves: 'engine', mounts: 'engine', pull: 'engine', swap: 'engine', sump: 'engine', gasket: 'engine', exhaustJoint: 'engine', packing: 'engine', exhaust: 'engine', coolant: 'engine',
@@ -198,6 +230,17 @@ const DRAWING_OF = {
 export function toolsOf(kind) {
   const tools = [...new Set(JOBS[kind].steps.map(stepTool).filter(Boolean))];
   return tools.length ? tools : ['your hands'];
+}
+
+/**
+ * The book's chapters for the vehicles in `specs` (every one with a book), and first, when the farm has one, the rusty quad's: its spec is
+ * its donor's under its own id, so its chapter is the donor's book under the rusty quad's id, with the barn find's own pages.
+ */
+export function bookChapters(specs, rusty = null, P = DEFAULT_MANUAL_PARAMS) {
+  const out = specs.filter((s) => VEHICLE_BOOKS[s.id]).map((s) => chapter(factsOf(s, P)));
+  const donor = rusty && specs.find((s) => s.engine === rusty.engine && VEHICLE_BOOKS[s.id]);
+  if (donor) out.unshift(chapter(factsOf({ ...rusty, name: `${donor.name}, the barn find` }, P, VEHICLE_BOOKS[donor.id])));
+  return out;
 }
 
 /** Job `kind`'s page in the chapter for a vehicle with these facts. */
