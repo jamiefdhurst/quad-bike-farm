@@ -129,7 +129,7 @@ describe('the orange quad’s model', () => {
     orange.model.traverse((o) => {
       if (!o.isMesh) return;
       if (o.geometry.type === 'CircleGeometry') expect(o.geometry.parameters.radius).not.toBeCloseTo(0.11, 2);
-      if (o.material?.map) expect(o.name || o.parent?.name, 'a textured part').toMatch(/badge|decal|dash|lens|^$/i);
+      if (o.material?.map) expect(o.name || o.parent?.name, 'a textured part').toMatch(/badge|decal|dash|lens|^seat(Underside|Tongue|CatchArm)$|^$/i); // (the seat's grimy pan, its tongues and its catch, #922)
     });
   });
 

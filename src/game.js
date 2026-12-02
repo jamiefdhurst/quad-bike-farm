@@ -371,7 +371,6 @@ import { pickWornGearbox } from './vehicle/manualDrivetrain.js';
 import { DashClock, pickReading, pickRelatedReading, setDashClock, dashClock, DEFAULT_BULB_CHECK_PARAMS, BULB_CHECK_PARAM_RANGES } from './vehicle/dashState.js';
 import { Bench } from './workshop/bench.js';
 import { DEFAULT_FUEL_WATER_PARAMS, FUEL_WATER_RANGES, stepCanWater } from './vehicle/fuelWater.js';
-import { seatRideBlock } from './vehicle/bonnet.js';
 import { pickBarnFind, pickClassicFind, BarnFind, DEFAULT_BARN_FIND_PARAMS, BARN_FIND_RANGES, RUSTY_ID } from './vehicle/barnFind.js';
 import { weatherModel, buildTarp } from './vehicle/rustyLook.js';
 import { planDamage, applyDamage } from './vehicle/rustyDamage.js';
@@ -3262,9 +3261,7 @@ export class Game {
           const muddy = Math.round(Math.max(unit.mud.state.body, unit.mud.state.wheels) * 100);
           return { text: muddy > 0 ? `Hold E to wash the ${unit.label} (${muddy}% muddy)   ·   G put the hose back` : `The ${unit.label} is clean   ·   G put the hose back` };
         }
-        const seat = this.tools.seatPrompt(unit); // a quad's seat comes off at the back, and the battery waits for it (#922)
-        if (seat) return seat;
-        if (this.tools.bonnetPrompt(unit) || this.power.heldBattery()) return this.tools.bonnetPrompt(unit) ?? this.power.batteryPrompt(unit); // a bonnet first (#920)
+        if (this.tools.seatPrompt(unit) || this.tools.bonnetPrompt(unit) || this.power.heldBattery()) return this.tools.seatPrompt(unit) ?? this.tools.bonnetPrompt(unit) ?? this.power.batteryPrompt(unit); // a quad's seat (#922) or a bonnet (#920) first
         if (this.toolbox.held) {
           return this.workshop.prompt(unit);
         }
@@ -3278,9 +3275,7 @@ export class Game {
         }
         if (quad.crank && quad.atCrank && !this.player.isRiding) return { text: this.crankPrompt(quad) };
         if (this.sulkerIn(quad)) return { text: `${this.sulkerIn(quad).name} is sulking in the ${unit.label}   ·   E knock on the window` };
-        if (quad.isTipped) return `Right the ${unit.label}`;
-        const noSeat = seatRideBlock(quad.liftSeat); // its seat is off: nobody gets on (#922)
-        if (noSeat) return { info: noSeat, keys: [...(quad.sump ? [['Y', this.tools.stickKey(unit)]] : []), ['U', this.tools.tankKey(unit)]] };
+        if (quad.isTipped || this.tools.seatOffPrompt(unit)) return quad.isTipped ? `Right the ${unit.label}` : this.tools.seatOffPrompt(unit); // its seat off: nobody gets on (#922)
         if (this.canRideBench(quad)) return this.lookingAtBack(quad) ? `Get in the back (${this.herAtTheFront(quad).name}'s driving)` : `Get in beside ${this.herAtTheFront(quad).name} (she's driving)`;
         if (quad.hasBench && this.herAtTheFront(quad) && !quad.passenger && !this.benchSeatFor(quad)) return { text: `${this.herAtTheFront(quad).name}'s driving and the bench is full` };
         if (this.herAtTheFront(quad) && quad.hasPillion && !quad.passenger && this.herOnBack(quad)) return { text: `${this.herAtTheFront(quad).name}'s driving and ${this.herOnBack(quad).name}'s on the back: no room` };
@@ -3333,8 +3328,7 @@ export class Game {
           this.towRope.unhook(this.camera);
           return;
         }
-        if (this.tools.pressAtSeat(unit)) return; // E at a quad's back takes its seat off or puts it back (#922)
-        if (this.tools.pressAtBonnet(unit) || this.can.held || this.hose.held || this.coolantBottle.held || this.antiGelBottle.held) return; // E lifts a bonnet (#920), or is for pouring or spraying
+        if (this.tools.pressAtSeat(unit) || this.tools.pressAtBonnet(unit) || this.can.held || this.hose.held || this.coolantBottle.held || this.antiGelBottle.held) return; // E takes a quad's seat off (#922) or lifts a bonnet (#920), or is for pouring or spraying
         if (this.power.heldBattery()?.unitId === BOOSTER_ID) return; // E is for holding to boost with the pack
         if (this.power.heldBattery()) return this.power.fitHeldBattery(unit);
         if (this.toolbox.held) {
@@ -3348,9 +3342,8 @@ export class Game {
           c.voice.onRequest('back');
           return;
         }
-        if (this.tooFastToMount(quad)) return;
+        if (this.tooFastToMount(quad) || (!quad.isTipped && this.tools.seatOffPrompt(unit))) return; // (or its seat off, #922)
         if (this.sulkerIn(quad)) return this.knockOnWindow(this.sulkerIn(quad));
-        if (!quad.isTipped && seatRideBlock(quad.liftSeat)) return; // no seat, no riding (#922)
         if (quad.isTipped) quad.rightItself();
         else if (this.canRideBench(quad)) this.mountBench(unit);
         else if (quad.hasBench && this.herAtTheFront(quad)) return; // she's driving and the bench is full
@@ -10972,7 +10965,7 @@ export class Game {
   }
 
   mount(unit) {
-    if (this.player.isRiding || this.tooFastToMount(unit.quad) || seatRideBlock(unit.quad.liftSeat)) return; // (its seat off, #922)
+    if (this.player.isRiding || this.tooFastToMount(unit.quad) || unit.quad.liftSeat?.seated === false) return; // (its seat off, #922)
     const atWheel = this.bigs.cabs().find((l) => l.unit === unit)?.mount?.slots.driver?.girl; // a girl sat in her parked car of a morning
     if (atWheel) return void this.hud.toast(`${atWheel.name} is in the driver's seat`, 2);
     this.player.mount(unit.quad);

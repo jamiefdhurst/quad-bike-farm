@@ -310,6 +310,17 @@ describe('a quad\'s seat in play (#922)', () => {
     expect(s.tools.engineBlocked(s.unit, 'coolant')).toBeNull();
   });
 
+  it('says to put the seat back on first where E would get you on, keeping the tank\'s key', () => {
+    const s = setUp({ x: 0.9, z: 0 }, { off: true });
+    s.tools.stickKey = () => 'Pull the dipstick';
+    s.tools.tankKey = () => 'Look in the tank';
+    expect(s.tools.seatOffPrompt(s.unit)).toEqual({ info: 'Put the seat back on first', keys: [['U', 'Look in the tank']] });
+    s.unit.quad.sump = {};
+    expect(s.tools.seatOffPrompt(s.unit).keys[0]).toEqual(['Y', 'Pull the dipstick']);
+    const on = setUp({ x: 0.9, z: 0 });
+    expect(on.tools.seatOffPrompt(on.unit)).toBeNull();
+  });
+
   it('does nothing to the seat while you ride it or someone sits on it', () => {
     const s = setUp({ x: 0, z: -1.5 });
     s.unit.quad.passenger = {};

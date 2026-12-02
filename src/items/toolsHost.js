@@ -18,7 +18,7 @@ import { featuresOf } from '../vehicle/quirks.js';
 import { placeOnShelf } from '../world/bottleShelf.js';
 import { barnFrame, barnLocal } from '../world/barn.js';
 import { BOTTLE_NAMES } from './bottle.js';
-import { BONNET_PARAMS, BONNET_PARAM_RANGES, HELD_ACTS, atFront, bonnetPress, bonnetPrompt, engineAccess, whoShouts, SEAT_PARAMS, SEAT_PARAM_RANGES, atBack, seatAccess, seatPress, seatPrompt } from '../vehicle/bonnet.js';
+import { BONNET_PARAMS, BONNET_PARAM_RANGES, HELD_ACTS, atFront, bonnetPress, bonnetPrompt, engineAccess, whoShouts, SEAT_PARAMS, SEAT_PARAM_RANGES, atBack, seatAccess, seatPress, seatPrompt, seatRideBlock } from '../vehicle/bonnet.js';
 import { registerTuning } from '../core/tuning.js';
 import { BAY, bayKind } from '../vehicle/engineBay.js';
 
@@ -449,6 +449,12 @@ export class ToolsHost {
     const g = this.g;
     const held = pack ? (pack.unitId === BOOSTER_ID ? 'booster' : 'battery') : g.toolbox.held || g.coolantBottle.held || g.can.held || g.antiGelBottle.held || g.hose.held || g.leads.held ? 'other' : null;
     return { seat: quad.liftSeat, back: atBack(local, L.tail, quad.liftSeat.p), held };
+  }
+
+  /** At a quad with its seat off (#922), the prompt where E would get you on: why you can't, with the dipstick's and the tank's keys. Null otherwise. */
+  seatOffPrompt(unit) {
+    const why = seatRideBlock(unit.quad.liftSeat);
+    return why ? { info: why, keys: [...(unit.quad.sump ? [['Y', this.stickKey(unit)]] : []), ['U', this.tankKey(unit)]] } : null;
   }
 
   /** The prompt at a quad's seat: E at the back takes it off or puts it back; a battery in your hands says to take it off first. Null otherwise. */
