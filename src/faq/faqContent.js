@@ -1532,7 +1532,7 @@ export const FAQ_SECTIONS = [
           <kbd>E</kbd> to pull it off. Take the plug spanner (from the toolbox, or ask a girl for it), look at the plug and hold <kbd>E</kbd> until it is out:
           it comes out in your fingers to look at, and <kbd>E</kbd> lays it on the bench (<kbd>B</kbd> puts it back in and stops the job). Put the spanner down
           (<kbd>G</kbd>), press <kbd>E</kbd> on the hole to screw a new plug in from the shelf by hand, then the plug spanner again and hold <kbd>E</kbd> to nip it up,
-          letting go once it is snug. The other vehicles' jobs are still done in the menu, and are being moved over a few at a time.`,
+          letting go when it clicks snug. The other vehicles' jobs are still done in the menu, and are being moved over a few at a time.`,
         tip: 'On the Farm 300 the plug is changed by hand: cap off, the plug spanner on the plug, hold E.',
       },
       {

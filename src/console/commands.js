@@ -469,11 +469,11 @@ export function buildCommands(host) {
     {
       name: 'byhand',
       group: 'World',
-      usage: 'byhand [<job> | next | show]',
-      help: 'a bench job by hand on the vehicle at the bench (#220): byhand plug starts one as its menu row does (the Farm 300 has one; a job with no spec for that vehicle says so), byhand next does the step now, done right, and byhand show puts the step\'s tool on its part to look at',
-      examples: ['byhand plug', 'byhand next', 'byhand show'],
+      usage: 'byhand [<job> | next | show [<tool>]]',
+      help: 'a bench job by hand on the vehicle at the bench (#220): byhand plug starts one as its menu row does (the Farm 300 has one; a job with no spec for that vehicle says so), byhand next does the step now, done right, and byhand show puts the step\'s tool on its part to look at (byhand show spanner13 a wrong one)',
+      examples: ['byhand plug', 'byhand next', 'byhand show', 'byhand show spanner13'],
       complete: (ctx, tokens) => (tokens.length === 0 ? ['plug', 'next', 'show'] : []),
-      run: ([kind]) => host.byHand(String(kind ?? 'plug').toLowerCase()),
+      run: ([kind, tool]) => host.byHand(String(kind ?? 'plug').toLowerCase(), tool),
     },
     {
       name: 'part',
