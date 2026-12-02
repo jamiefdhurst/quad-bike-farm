@@ -420,7 +420,7 @@ export function createHost(g, { copy = () => {} } = {}) {
 
     bonnet(id, open) {
       const u = unitOf(id);
-      if (!u.quad.bonnet) return `${id} has no bonnet to lift: only the Tor, the Crag and the cars have one`;
+      if (!u.quad.bonnet) return `${id} has no bonnet to lift: only the Tor, the Crag, the cars and the Yak have one`;
       u.quad.bonnet.set(open);
       return `${id}: the bonnet is ${open ? 'up on its stay' : 'shut'}`;
     },

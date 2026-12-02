@@ -13,6 +13,7 @@ export const DEFAULT_UTV_BED_PARAMS = {
   gateOpenAt: 0.08, // the tailgate unlatches once the bed has risen this far
   slideAt: 0.55, // how far up the bed is when whoever is sitting on the tailgate starts to slide off
   tipLeaveAt: 0.04, // the bed counts as down below this
+  engineAt: 0.9, // how far up it has to be to reach the engine under it: the dipstick, the toolbox and the air filter (bonnet.js bedAccess, #924)
 };
 
 export const UTV_BED_PARAM_RANGES = {
@@ -24,6 +25,7 @@ export const UTV_BED_PARAM_RANGES = {
   gateOpenAt: [0, 0.5, 0.01],
   slideAt: [0.1, 1, 0.01],
   tipLeaveAt: [0, 0.2, 0.01],
+  engineAt: [0.2, 1, 0.05],
 };
 
 export class UtvBed {
@@ -58,6 +60,13 @@ export class UtvBed {
     if (Math.abs(speed) > this.p.maxTipSpeed) return 'Stop first: the bed will not go up while it is moving';
     this.want = true;
     return null;
+  }
+
+  /** Straight up or down, for the console and the scenes: the ram's lift and the tailgate as they would end up. */
+  set(up) {
+    this.want = !!up;
+    this.tip = this.want ? this.cap : 0;
+    this.gate = this.want || this.gateHeld ? 1 : 0;
   }
 
   /** One step. `ctx`: speed (m/s), gateDown (a girl is sitting on the tailgate or climbing onto it). */

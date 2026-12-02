@@ -7,7 +7,7 @@ export const TRIANGLE_BUDGETS = {
   small: 38000, // the mini moto and the three-wheeler (was 35k; the toothed sprockets and link-by-link chain of #48 are 2k to 3k on each)
   clipper: 60000, // the ride-on mower: a deck, a box and a bonnet, but nothing small or fussy
   hartley: 70000,
-  yak: 80000,
+  yak: 100000, // was 80k: its two bays (#924), the engine under the bed and the cooling under the bonnet, as the Tor, the Crag and the cars have
   big: 100000, // the Tor, the Crag and the cars
   trailer: 22000, // each trailer (the bale trailer 21k with its winch, the tipping trailer 13k, after item 101: kit tyres, bolts, lamps, springs, cables)
 };

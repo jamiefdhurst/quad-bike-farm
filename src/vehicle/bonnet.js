@@ -25,6 +25,12 @@ export const BONNET_PARAMS = { ...DEFAULT_BONNET_PARAMS };
 /** What is done to the engine, and so needs the bonnet up and you at the front. */
 export const ENGINE_ACTS = ['dipstick', 'coolant', 'battery', 'toolbox'];
 
+/**
+ * The Yak's bonnet covers only the cooling (#924): its radiator, the coolant's reserve tank and the brake fluid. Its engine is under the bed
+ * (BED_ACTS) and its battery under the left end of the bench, as on the real one, so neither waits on the bonnet.
+ */
+export const YAK_BONNET_ACTS = ['coolant'];
+
 /** The words a player reads, from docs/glossary.md. */
 export const BONNET_WORDS = {
   open: 'Open the bonnet',
@@ -33,14 +39,20 @@ export const BONNET_WORDS = {
   side: 'Go round to the front, to the engine',
 };
 
-/** Whether a vehicle has a bonnet you lift: the Tor, the Crag and the cars (the Finch, the Griffin and the Vauclair). */
+/** Whether a vehicle has a bonnet you lift: the Tor, the Crag, the cars (the Finch, the Griffin and the Vauclair) and the Yak (#924). */
 export function hasBonnet(spec) {
-  return !!(spec?.landRover || spec?.car);
+  return !!(spec?.landRover || spec?.car || spec?.utv);
+}
+
+/** What a vehicle's bonnet keeps you from: the whole engine on the Tor, the Crag and the cars, only the coolant on the Yak. */
+export function bonnetActs(spec) {
+  return spec?.utv ? YAK_BONNET_ACTS : ENGINE_ACTS;
 }
 
 export class Bonnet {
-  constructor(params = BONNET_PARAMS) {
+  constructor(params = BONNET_PARAMS, acts = ENGINE_ACTS) {
     this.p = params;
+    this.acts = acts; // what it covers (bonnetActs)
     this.open = false; // wanted up
     this.lift = 0; // 0 shut to 1 up on its stay
   }
@@ -78,7 +90,7 @@ export function atFront(local, front, p = DEFAULT_BONNET_PARAMS) {
  * (`bonnet` null) is never stopped; an act that isn't on the engine never is either.
  */
 export function engineAccess(bonnet, front, act) {
-  if (!bonnet || !ENGINE_ACTS.includes(act)) return null;
+  if (!bonnet || !bonnet.acts.includes(act)) return null;
   if (!bonnet.up) return BONNET_WORDS.shut;
   if (!front) return BONNET_WORDS.side;
   return null;
@@ -116,7 +128,7 @@ const PUT_DOWN = { toolbox: 'Put the toolbox down', coolant: 'Put the bottle dow
 export function bonnetPrompt({ bonnet, front, held }) {
   if (!bonnet) return null;
   const act = HELD_ACTS[held] ?? null;
-  if (held && !act) return null; // a can or the hose: not for the engine
+  if (held && !bonnet.acts.includes(act)) return null; // a can or the hose, or on the Yak the toolbox or a battery: not for under this bonnet
   const keys = held ? [['G', PUT_DOWN[held]]] : [];
   if (front && (!held || !bonnet.open)) return { action: bonnet.open ? BONNET_WORDS.close : BONNET_WORDS.open, keys };
   const why = act ? engineAccess(bonnet, front, act) : null;
@@ -126,7 +138,7 @@ export function bonnetPrompt({ bonnet, front, held }) {
 /** What a press of E at the vehicle does to the bonnet: 'toggle', or null when it is for something else (the thing in your hands, or riding). */
 export function bonnetPress({ bonnet, front, held }) {
   if (!bonnet || !front) return null;
-  if (held && !HELD_ACTS[held]) return null;
+  if (held && !bonnet.acts.includes(HELD_ACTS[held])) return null;
   return !held || !bonnet.open ? 'toggle' : null;
 }
 
@@ -257,4 +269,34 @@ export function captureSeat(seat) {
 
 export function restoreSeat(seat, saved) {
   if (seat && typeof saved === 'boolean') seat.set(saved);
+}
+
+// The Yak's bed (#924). Its engine is under the bed, as on the real one, so the bed is tipped (T, utvBed.js) to get at it: the dipstick, the
+// toolbox's jobs and the air filter wait until it is most of the way up. The coolant is under its bonnet instead (YAK_BONNET_ACTS).
+
+/** What is done to the engine under the Yak's bed, and so needs it tipped. */
+export const BED_ACTS = ['dipstick', 'toolbox', 'filter'];
+
+/** The words a player reads, from docs/glossary.md. */
+export const BED_WORDS = { first: 'Tip the bed up first' };
+
+/** Whether the bed is up far enough to reach the engine: `bed` a UtvBed (its `tip`, and `p.engineAt`). */
+export function bedUp(bed) {
+  return !!bed && bed.tip >= bed.p.engineAt;
+}
+
+/** Whether a job on the engine under the bed can be done now: null when it can, otherwise 'Tip the bed up first'. No bed, or a job not under it, is never stopped. */
+export function bedAccess(bed, act) {
+  if (!bed || !BED_ACTS.includes(act)) return null;
+  return bedUp(bed) ? null : BED_WORDS.first;
+}
+
+/** The prompt at the Yak with the toolbox in your hands and the bed down: why it can't open. Null otherwise, to leave it to the toolbox's own. */
+export function bedPrompt({ bed, held }) {
+  return held === 'toolbox' && bedAccess(bed, 'toolbox') ? { info: BED_WORDS.first, keys: [['G', 'Put the toolbox down']] } : null;
+}
+
+/** A press of E at the Yak with the toolbox and the bed down: 'blocked', so E is spent and the toolbox stays shut (the prompt says why). */
+export function bedPress({ bed, held }) {
+  return bedPrompt({ bed, held }) ? 'blocked' : null;
 }

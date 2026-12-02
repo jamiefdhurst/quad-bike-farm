@@ -545,8 +545,10 @@ export class DebugGui {
     row(one, 'Wipe the lens (once smears, twice clears)', () => g.debugLens('wipe'));
     row(one, 'Soak its windscreen, as in a downpour', () => g.debugScreenRain(this.unit(), 'soak') || g.hud.toast('It has no windscreen'));
     row(one, 'Dry its windscreen', () => g.debugScreenRain(this.unit(), 'clear') || g.hud.toast('It has no windscreen'));
-    row(one, 'Lift its bonnet onto the stay', () => (this.unit().quad.bonnet ? this.unit().quad.bonnet.set(true) : g.hud.toast('Only the Tor, the Crag and the cars have a bonnet to lift')));
-    row(one, 'Drop its bonnet shut', () => (this.unit().quad.bonnet ? this.unit().quad.bonnet.set(false) : g.hud.toast('Only the Tor, the Crag and the cars have a bonnet to lift')));
+    row(one, 'Lift its bonnet onto the stay', () => (this.unit().quad.bonnet ? this.unit().quad.bonnet.set(true) : g.hud.toast('Only the Tor, the Crag, the cars and the Yak have a bonnet to lift')));
+    row(one, 'Drop its bonnet shut', () => (this.unit().quad.bonnet ? this.unit().quad.bonnet.set(false) : g.hud.toast('Only the Tor, the Crag, the cars and the Yak have a bonnet to lift')));
+    row(one, 'Tip its bed up, to the engine', () => (this.unit().quad.tipBed ? this.unit().quad.tipBed.set(true) : g.hud.toast('Only the Yak has a bed that tips'))); // (#924)
+    row(one, 'Let its bed down', () => (this.unit().quad.tipBed ? this.unit().quad.tipBed.set(false) : g.hud.toast('Only the Yak has a bed that tips')));
     row(one, 'Take its seat off', () => {
       const q = this.unit().quad;
       if (!q.liftSeat) return g.hud.toast('Only the four-wheeled quads have a seat that comes off');

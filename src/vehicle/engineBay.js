@@ -21,7 +21,8 @@ import { paintSurface } from './detail/paintSurface.js';
 // little rust there is comes in the textures.
 const std = (color, roughness, metalness = 0, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
 let bay = null;
-function bayMats() {
+/** The bays' shared materials (engine paint, alloy, steel, rubber, the yellowed plastic of a tank...), for another bay built from them (yakBay.js). */
+export function bayMats() {
   bay ??= {
     block: std(0x2c332c, 0.75, 0.2, { map: paintSurface('engine') }), // engine paint gone dull with heat, oil running down it (the texture)
     tdiBlock: std(0x23272a, 0.7, 0.2, { map: paintSurface('engine') }),
@@ -45,7 +46,7 @@ function bayMats() {
 }
 
 /** Box-projected UVs (the kit's rounded boxes have none), a quarter-metre to the texture's tile, so a textured part takes its rust and oil from the texture. */
-function boxUv(geo) {
+export function boxUv(geo) {
   const p = geo.attributes.position;
   const n = geo.attributes.normal;
   const uv = new Float32Array(p.count * 2);
@@ -75,24 +76,27 @@ export const BAY = {
   finch: { car: true, face: 1.8, hingeZ: 0.9, open: 1.05, engine: 'finch' },
   griffin: { car: true, face: 1.88, hingeZ: 1.0, open: 1.05, engine: 'griffin' },
   vauclair: { car: true, face: 1.95, hingeZ: 1.0, open: 1.05, engine: 'vauclair' },
+  yak: { face: 1.41, inner: 0.4, wingTop: 0.81, hinge: { y: 0.9, z: 0.6 }, open: 1.0, engine: 'yak' }, // (#924) over the cooling: its engine is under the bed (yakBay.js)
 };
 
 /** Which of BAY a vehicle's spec has: a car's own, the Crag's or the Tor's. */
 export function bayKind(spec) {
-  return spec?.car && BAY[spec.car] ? spec.car : spec?.crag ? 'crag' : 'tor';
+  return spec?.car && BAY[spec.car] ? spec.car : spec?.utv ? 'yak' : spec?.crag ? 'crag' : 'tor';
 }
 
 /**
  * The bonnet as a group pivoting on its hinges: `stations`/`exponent` the loft it is made of (in the body's frame), `paint` its colour,
  * `extras(group)` adds what rides on it (the Tor's spare wheel) in the body's frame. The group's own origin is the hinge line, so a turn
- * about x lifts it. Returns the group (named 'bonnet').
+ * about x lifts it. `frame: false` leaves its underside the bare skin (the Yak's, whose deep moulded hood has no frame under it), `catchX`
+ * sets where the two catches are across its front edge and `bay` names the group poseBonnet shows while it is up. Returns the group (named 'bonnet').
  */
-export function buildBonnet(root, kind, { stations, exponent, paint, extras = null }) {
+export function buildBonnet(root, kind, { stations, exponent, paint, extras = null, frame = true, catchX = 0.24, bay = 'engineBay' }) {
   const b = BAY[kind];
   const m = bayMats();
   const g = keepGroup('bonnet');
   g.position.set(0, b.hinge.y, b.hinge.z);
   g.userData.openAngle = b.open;
+  g.userData.bay = bay;
   g.userData.mudRest = [0, b.hinge.y, b.hinge.z]; // the dirt on it lifts with it (effects/mudCoat.js)
   root.add(g);
   const inner = new THREE.Group(); // in the body's frame, so the pieces are placed as they always were
@@ -106,19 +110,21 @@ export function buildBonnet(root, kind, { stations, exponent, paint, extras = nu
   const z1 = stations[stations.length - 1].z - 0.05;
   const y = Math.min(...stations.map((s) => s.y0)) + 0.004;
   const hw = Math.min(...stations.map((s) => s.w)) / 2 - 0.09;
-  const ribs = []; // plain boxes: they are seen only with it up, and every passing Tor carries them
-  for (const s of [-1, 1]) ribs.push(new THREE.BoxGeometry(0.04, 0.025, z1 - z0).translate(s * hw, y - 0.012, (z0 + z1) / 2)); // the side rails
-  for (const z of [z0, (z0 + z1) / 2, z1]) ribs.push(new THREE.BoxGeometry(hw * 2 + 0.04, 0.025, 0.04).translate(0, y - 0.012, z)); // the cross members
-  mesh(merge(ribs), under, inner, 'bonnetFrame');
+  if (frame) {
+    const ribs = []; // plain boxes: they are seen only with it up, and every passing Tor carries them
+    for (const s of [-1, 1]) ribs.push(new THREE.BoxGeometry(0.04, 0.025, z1 - z0).translate(s * hw, y - 0.012, (z0 + z1) / 2)); // the side rails
+    for (const z of [z0, (z0 + z1) / 2, z1]) ribs.push(new THREE.BoxGeometry(hw * 2 + 0.04, 0.025, 0.04).translate(0, y - 0.012, z)); // the cross members
+    mesh(merge(ribs), under, inner, 'bonnetFrame');
+  }
   // Two catches on the front edge, the over-centre kind, their keepers on the grille panel below (fixed to the body, not the bonnet).
   const front = stations[stations.length - 1];
   for (const s of [-1, 1]) {
     const c = buildBonnetCatch({ mats: { steel: m.steel } });
-    c.position.set(s * 0.24, (front.y0 + front.y1) / 2 + 0.01, front.z + 0.002);
+    c.position.set(s * catchX, (front.y0 + front.y1) / 2 + 0.01, front.z + 0.002);
     inner.add(c);
-    mesh(new THREE.BoxGeometry(0.05, 0.03, 0.03), m.steel, root).position.set(s * 0.24, front.y0 - 0.012, front.z - 0.02); // the keeper, on the panel's top
+    mesh(new THREE.BoxGeometry(0.05, 0.03, 0.03), m.steel, root).position.set(s * catchX, front.y0 - 0.012, front.z - 0.02); // the keeper, on the panel's top
   }
-  mesh(merge(boltRow([-0.3, y - 0.024, z0], [0.3, y - 0.024, z0], 2).map(([bx, by, bz]) => new THREE.CylinderGeometry(0.008, 0.008, 0.01, 6).translate(bx, by, bz))), m.steel, inner); // the hinges' bolts through the frame
+  if (frame) mesh(merge(boltRow([-0.3, y - 0.024, z0], [0.3, y - 0.024, z0], 2).map(([bx, by, bz]) => new THREE.CylinderGeometry(0.008, 0.008, 0.01, 6).translate(bx, by, bz))), m.steel, inner); // the hinges' bolts through the frame
   extras?.(inner);
   mergeStatic(g);
   addStay(root, kind);
@@ -168,7 +174,7 @@ export function poseBonnet(model, lift) {
   if (!g?.userData.openAngle) return;
   const angle = g.userData.openAngle * lift;
   g.rotation.x = -angle;
-  const bay = model.getObjectByName('engineBay');
+  const bay = model.getObjectByName(g.userData.bay ?? 'engineBay');
   if (bay) bay.visible = lift > 0.001;
   const stay = model.getObjectByName('bonnetStay');
   if (!stay) return;

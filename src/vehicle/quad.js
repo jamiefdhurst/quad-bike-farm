@@ -40,7 +40,7 @@ import { poseFinchHatch } from './finchModel.js';
 import { pose309Hatch } from './vauclairModel.js';
 import { poseGriffinHatch } from './griffinModel.js';
 import { Tailgate } from './tailgate.js';
-import { Bonnet, hasBonnet, Seat } from './bonnet.js';
+import { Bonnet, hasBonnet, bonnetActs, Seat } from './bonnet.js';
 import { poseSeat } from './underSeat.js';
 import { poseBonnet } from './engineBay.js';
 import { DoorSounds } from './doorSounds.js';
@@ -138,7 +138,8 @@ export class Quad {
     this.kicked = false; // the handle has just kicked back (the game reads and clears it)
     this.landRover = landRover;
     this.liftSeat = liftSeat ? new Seat() : null; // a four-wheeled quad's seat, off with E at the back to get at the battery and the air box (bonnet.js, #922)
-    this.bonnet = hasBonnet({ landRover, car }) ? new Bonnet() : null; // the Tor's, the Crag's and the cars', lifted with E at the front (bonnet.js, #920, #921)
+    this.bonnet = hasBonnet({ landRover, car, utv }) ? new Bonnet(undefined, bonnetActs({ utv })) : null; // the Tor's, the Crag's, the cars' and the Yak's, lifted with E at the front (bonnet.js, #920, #921, #924)
+    this.tipBed = null; // the Yak's tipping bed (utvBed.js), set by the game: its engine is under it (bonnet.js bedAccess, #924)
     this.car = car; // the girls' cars (carModel.js): cab vehicles like the Tor and the Crag, with two seats in front and two behind
     this.utv = utv;
     this.hornHeld = false; // set by the game while the horn sounds (the UTV's wheel pad sinks)
@@ -1621,6 +1622,8 @@ export class Quad {
       // The door nets swing out, at the side used, for a few seconds when you get on or off and while a girl steps in or climbs down; shut the rest of the time.
       this.doorSwing ??= new DoorSwing();
       poseUtvDoors(this.model, this.doorSwing.update(dt, { speed: this.speed, aboard: { right: !!(this.driver || this.rider), left: !!this.passenger && !(this.driver || this.rider) }, boarding: this.doorBoarding ?? {} }));
+      this.bonnet.update(dt);
+      poseBonnet(this.model, this.bonnet.lift); // over the radiator and the coolant's tank (#924)
     }
     if (this.landRover) {
       poseCabControls(this.model, { gear: this.drivetrain.gear, gears: this.gearbox.gears, fourWd: !!this.drive?.frontDriven, low: this.drivetrain.range === 'low', locked: !!this.drive?.locked, choke: this.choke, hand: this.handSetting, park: this.parkBrake, clutch: this.clutchHeld ? 1 : 0, brake: this.brake, throttle: this.throttleKey });
