@@ -319,3 +319,17 @@ describe('Bev\'s satchel strap (#1503)', () => {
     expect(s.front[2][2]).toBeGreaterThan(front[1][2] + STRAP_OFF); // bridged over the hollow between the other two
   });
 });
+
+describe('the console\'s lane.post (found testing #1204)', () => {
+  it('reads back on once the post is on the farm, and off when a visitor still here keeps it from coming', async () => {
+    const { buildGameTree } = await import('../src/console/gameTree.js');
+    const trafficHost = { traffic: { visit: null }, debugVisit(kind) { if (this.traffic.visit) return false; this.traffic.visit = { kind }; return true; } };
+    const post = () => buildGameTree({ units: [], companions: [], weather: {}, trafficHost }, {}).children().lane.children().post;
+    expect(post().get()).toBe(false);
+    post().set(true);
+    expect(post().get()).toBe(true);
+    trafficHost.traffic.visit = { kind: 'neighbour' };
+    post().set(true);
+    expect(post().get()).toBe(false);
+  });
+});

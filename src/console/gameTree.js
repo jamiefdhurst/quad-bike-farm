@@ -557,8 +557,9 @@ export function buildGameTree(g, host) {
     turnRound: text(() => g.trafficHost.turnRound.describe(), 'being turned round at the A-road\'s junctions and the lane\'s southern line: the lines, and the last time it happened'),
     turnYouRound: flag(() => false, (v) => v && g.trafficHost.turnRound.debugStart(), 'set to true: the fade to black, and you are put 25 m back up the lane from the nearest line (or 25 m east of the moor\'s stile), as if you had crossed it'),
     kids: flag(() => false, (v) => v && g.trafficHost.debugKids(), 'set to true: the neighbours\' kids ride along the lane now (they stop at the end of the drive to watch if you or a girl are near it)'),
-    post: flag(() => false, (v) => v && g.trafficHost.debugVisit('post'), 'set to true: the post van comes up the drive over the cattle grid'),
-    postParked: flag(() => false, (v) => v && g.trafficHost.debugVisit('post', undefined, { parked: true }), 'set to true: the post van stood at the barn as if just arrived, Bev about to get out with the parcel (#122)'),
+    // Each reads back whether the post is on the farm now, so a refusal (a visitor still here) shows as off rather than looking like a typo (found testing #1204).
+    post: flag(() => g.trafficHost.traffic.visit?.kind === 'post', (v) => v && g.trafficHost.debugVisit('post'), 'set to true: the post van comes up the drive over the cattle grid; stays off while a visitor is still on the farm'),
+    postParked: flag(() => g.trafficHost.traffic.visit?.kind === 'post', (v) => v && g.trafficHost.debugVisit('post', undefined, { parked: true }), 'set to true: the post van stood at the barn as if just arrived, Bev about to get out with the parcel (#122); stays off while a visitor is still on the farm'),
     postNow: text(() => g.trafficHost.describePost(), 'Bev, the post\'s driver: what she is doing, what she has on, and the wellies joke with Jess'),
     postJoke: num(() => g.trafficHost.joke.step, (v) => (g.trafficHost.joke.step = Math.max(0, Math.min(7, Math.round(v)))), 0, 7, '', 'the step of the wellies joke Bev and Jess are on next, 0 to 7 (kept by the farm)'),
     neighbour: flag(() => false, (v) => v && g.trafficHost.debugVisit('neighbour'), 'set to true: a neighbour calls'),
