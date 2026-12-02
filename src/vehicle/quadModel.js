@@ -1186,7 +1186,7 @@ function buildEngine(root, sport, liquid = false, hornet = false) {
     rbox(fw, 0.009, hornet ? 0.2 : sport ? 0.27 : 0.23, 0.004, MAT.engine, 0, 0.02 + i * (sport ? 0.024 : 0.03), 0, cyl, undefined, 1);
   }
   rbox(hornet ? 0.16 : 0.2, 0.06, hornet ? 0.16 : sport ? 0.2 : 0.19, 0.025, sport ? MAT.engine : MAT.engineDark, 0, sport ? 0.24 : 0.215, 0, cyl, 'cylinderHead'); // named: a job by hand shows it with the plug in it (#220)
-  if (!sport) partMark(cyl, 'tappetCovers', 0, 0.215, 0.1); // the four-stroke's round valve caps, on the head's front; a two-stroke has none
+  if (!sport) partMark(cyl, 'tappetCovers', 0, 0.195, 0.1); // the four-stroke's round valve caps, on the head's front; a two-stroke has none
   if (hornet) {
     plugCap(cyl);
     return engine; // its carb, intake and airbox are in the open, made by addHornetEngine
