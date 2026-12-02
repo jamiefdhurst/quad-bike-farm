@@ -256,6 +256,49 @@ describe('the tool board in a stand-in game', async () => {
     expect(board.kit.place('spanner13')).toBe('box');
   });
 
+  // A girl who walks straight there: sneakTo does what she went for at once.
+  const girl = (id) => {
+    const said = [];
+    return { character: { id }, root: { position: new THREE.Vector3(1, 0, 1) }, said, voice: { say: (line) => said.push(line) }, sneakTo: (spot, act) => (act(), true), availability: () => ({ free: true }), params: { borrowToolWeight: id === 'jess' ? 0.6 : 0 } };
+  };
+
+  it('has Amy put a tool left lying back on its outline, or in the toolbox if it lives there', () => {
+    const { board } = standIn();
+    board.kit.put('hammer', 'ground', { x: 4, z: 4, yaw: 0 });
+    board.kit.put('pliers', 'ground', { x: 5, z: 4, yaw: 0 });
+    board.sync();
+    expect(board.tidyThings().map((t) => t.id).sort()).toEqual(['tool:hammer', 'tool:pliers']);
+    const done = [];
+    board.tidy(girl('amy'), 'tool:hammer', (ok) => done.push(ok));
+    board.tidy(girl('amy'), 'tool:pliers', (ok) => done.push(ok));
+    expect(done).toEqual([true, true]);
+    expect(board.kit.place('hammer')).toBe('board');
+    expect(board.kit.place('pliers')).toBe('box');
+    expect(board.tidyThings()).toEqual([]);
+  });
+
+  it('has Jess borrow a tool off the board, giggle, and hand it over when you ask on her wheel', () => {
+    const { board } = standIn();
+    const jess = girl('jess');
+    board.handleBorrow({ girl: 'jess', tool: 'hammer' });
+    expect(board.kit.place('hammer')).toBe('board'); // the handler needs her: with nobody there nothing happens
+    board.game.companions = [jess];
+    board.handleBorrow({ girl: 'jess', tool: 'hammer' });
+    expect(board.kit.place('hammer')).toBe('jess');
+    expect(jess.said).toEqual(['prankGiggle']);
+    const [slice] = board.wheelOptions(jess);
+    expect(slice.label).toBe('Give me the hammer back');
+    slice.run();
+    expect(board.kit.held()).toBe('hammer');
+    // Kept too long instead, she leaves it on the bench, not its outline, and Amy can then put it back.
+    board.kit.put('hammer', 'board');
+    board.handleBorrow({ girl: 'jess', tool: 'hammer' });
+    board.kit.at.hammer.until = 0;
+    board.update(1);
+    expect(board.kit.at.hammer).toMatchObject({ place: 'ground' });
+    expect(board.tidyThings().map((t) => t.id)).toEqual(['tool:hammer']);
+  });
+
   it('takes a tool out of the box from the toolbox panel, leaving the box open on the ground', () => {
     const { game, board } = standIn();
     let closed = false;
