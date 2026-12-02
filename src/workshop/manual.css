@@ -1,0 +1,219 @@
+/* The workshop manual (manualHost.js, #221): an open spread of two cream pages with a shadow down the gutter, in the notebook's paper and
+   serif, its drawing in black ink. An old copy (a vehicle built before 1990) is oil-stained and has its top right corner torn off. */
+.manual {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 8%;
+  z-index: 25;
+  display: none;
+  pointer-events: none;
+  font-size: 13px;
+}
+
+.manual-open .prompt,
+.manual-open .crosshair {
+  display: none !important;
+}
+
+.mn-spread {
+  position: relative;
+  display: flex;
+  width: min(800px, calc(100% - 32px));
+  aspect-ratio: 800 / 520;
+  margin: 0 auto;
+  color: #1d1a16;
+  font-family: Georgia, 'Times New Roman', serif; /* print, not the logbook's hand */
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.mn-page,
+.manual-side {
+  position: relative;
+  box-sizing: border-box;
+  padding: 14px 20px 26px;
+  background: #efe7d2;
+  overflow: hidden;
+  line-height: 1.35;
+}
+
+.mn-page {
+  flex: 1 1 0;
+}
+
+/* The gutter: each page darkens into the spine. */
+.mn-left {
+  background: linear-gradient(to right, #efe7d2 82%, #cbbf9f);
+  border-radius: 4px 0 0 4px;
+}
+
+.mn-right {
+  background: linear-gradient(to left, #efe7d2 82%, #cbbf9f);
+  border-radius: 0 4px 4px 0;
+}
+
+/* The old copy's corner, torn off the right page in a ragged line. */
+.manual.older .mn-right {
+  clip-path: polygon(0 0, 88% 0, 90% 2%, 92% 3%, 94% 7%, 97% 9%, 100% 13%, 100% 100%, 0 100%);
+}
+
+.manual-side.older {
+  clip-path: polygon(0 0, 86% 0, 89% 3%, 92% 4%, 95% 8%, 100% 11%, 100% 100%, 0 100%);
+}
+
+.older .mn-head {
+  padding-right: 13%; /* clear of the torn corner, so the running head is never cut off */
+}
+
+.mn-stains {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+}
+
+.mn-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 3px;
+  margin-bottom: 8px;
+  border-bottom: 1.5px solid #1d1a16;
+  font-size: 11px;
+  font-style: italic;
+}
+
+.mn-chapter {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.mn-sub {
+  margin-bottom: 10px;
+  font-size: 12px;
+  font-style: italic;
+}
+
+.mn-title {
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.mn-label {
+  margin-top: 8px;
+  font-weight: 700;
+}
+
+.mn-steps {
+  margin: 2px 0 0;
+  padding-left: 20px;
+}
+
+.mn-steps li {
+  margin-bottom: 3px;
+}
+
+.mn-figures {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.mn-figures td {
+  padding: 2px 0;
+  border-bottom: 0.5px solid rgba(29, 26, 22, 0.4);
+}
+
+.mn-figures td:last-child {
+  text-align: right;
+}
+
+.mn-drawing {
+  display: block;
+  width: 100%;
+  max-height: 46%;
+  object-fit: contain;
+}
+
+.mn-row {
+  padding: 1px 4px;
+}
+
+.mn-row.picked {
+  background: rgba(29, 26, 22, 0.12);
+  border-radius: 3px;
+}
+
+.mn-folio {
+  position: absolute;
+  bottom: 8px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 11px;
+}
+
+.mn-hint {
+  margin-top: 10px;
+  font-style: italic;
+  opacity: 0.75;
+}
+
+.mn-keys {
+  width: min(800px, calc(100% - 32px));
+  margin: 8px auto 0;
+  font-size: 12px;
+  color: #f2f2ee;
+  text-align: center;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+/* The page you work from: beside the bench's card while a job is under way there, or at the side of the screen on a job by hand when the
+   book is open at it. Small, so the vehicle stays in view. */
+.manual-side {
+  position: fixed;
+  left: 16px;
+  top: 12%;
+  z-index: 24;
+  width: min(300px, calc(100% - 32px));
+  max-height: 70vh;
+  font-size: 12px;
+  color: #1d1a16;
+  font-family: Georgia, 'Times New Roman', serif; /* print, not the logbook's hand */
+  border-radius: 4px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+}
+
+.bn-manual {
+  position: fixed;
+  left: 16px;
+  top: 12%;
+  width: min(300px, calc(100% - 32px));
+  max-height: 70vh;
+  font-size: 12px;
+  color: #1d1a16;
+  font-family: Georgia, 'Times New Roman', serif; /* print, not the logbook's hand */
+  box-sizing: border-box;
+  padding: 14px 18px 18px;
+  background: #efe7d2;
+  border-radius: 4px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  overflow: hidden;
+  line-height: 1.35;
+}
+
+.bn-manual.older {
+  clip-path: polygon(0 0, 86% 0, 89% 3%, 92% 4%, 95% 8%, 100% 11%, 100% 100%, 0 100%);
+}
+
+/* An old copy's page you work from: a thumbprint and a mug ring of oil, as on the spread. */
+.bn-manual.older,
+.manual-side.older {
+  background-image:
+    radial-gradient(ellipse 22px 28px at 72% 64%, rgba(70, 55, 25, 0.22), rgba(70, 55, 25, 0.1) 70%, transparent 100%),
+    radial-gradient(circle at 28% 82%, transparent 34px, rgba(110, 70, 30, 0.28) 35px, rgba(110, 70, 30, 0.28) 38px, transparent 39px),
+    radial-gradient(ellipse 18px 24px at 85% 22%, rgba(60, 45, 20, 0.18), transparent 100%);
+}

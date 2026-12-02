@@ -36,13 +36,15 @@ export function groupOf(kind) {
 
 /**
  * The menu's rows, top to bottom: the full service (when the vehicle has one), then each group's jobs out of `kinds` in the group's own
- * order, then the row that works on the other vehicle at the bench (when there is one). A job row carries its group.
+ * order, then the row that works on the other vehicle at the bench (when there is one), then the switch for the steps on the card
+ * (`guide`, when the workshop manual is there to read them in instead, #221). A job row carries its group.
  */
-export function menuRows({ kinds, service = false, other = false }) {
+export function menuRows({ kinds, service = false, other = false, guide = false }) {
   const have = new Set(kinds);
   const rows = service ? [{ service: true }] : [];
   for (const g of JOB_GROUPS) for (const kind of g.kinds) if (have.has(kind)) rows.push({ kind, group: g.id });
   if (other) rows.push({ other: true });
+  if (guide) rows.push({ guide: true });
   return rows;
 }
 

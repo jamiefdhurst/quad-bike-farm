@@ -1536,6 +1536,27 @@ export const FAQ_SECTIONS = [
         tip: 'On the Farm 300 the plug is changed by hand: cap off, the plug spanner on the plug, hold E.',
       },
       {
+        q: 'What is the workshop manual on the bench?',
+        a: `The fat paperback lying open at the far end of the workbench from the vice. It has a chapter for every vehicle on the farm and a page for every job the
+          bench does on it: the tools, the steps in order, the figures (plug gaps, valve clearances, torques, tyre pressures) and a drawing. Look at it and press
+          <kbd>E</kbd> to read it: <kbd>&larr;</kbd> <kbd>&rarr;</kbd> turn a page, and from a vehicle's contents page they go a whole vehicle at a time; there
+          <kbd>W</kbd> <kbd>S</kbd> pick a job and <kbd>E</kbd> turns to it. <kbd>B</kbd> puts it down, open where you left it, and you can see the page from
+          the bench. The older vehicles' copies have been about a bit: oily thumbprints, a mug ring and a corner torn off.`,
+        tip: 'The workshop manual lies open on the workbench: E to read it, the arrows to turn the page.',
+      },
+      {
+        q: 'Can I do the bench jobs without the steps on the screen?',
+        a: `Yes. The last row of the bench menu, "Steps on the card", turns them off with <kbd>E</kbd> (and on again). Off, the bench card says only which step
+          you are on, a job by hand names no step and nothing glows, and the steps are only in the workshop manual, open beside the card while you work:
+          <kbd>&larr;</kbd> <kbd>&rarr;</kbd> turn it to the job. On a job by hand its page shows at the side of the screen once the book is open at it. The
+          game remembers the setting in your browser.`,
+      },
+      {
+        q: 'Why is the manual already open at the job?',
+        a: `Amy. If she is by the bench and not busy when you start a job, she has the manual open at its page before you ask. Jess never reads it.`,
+        spoiler: true,
+      },
+      {
         q: 'Why does the spanner slip, or the plug not go in?',
         a: `A spanner that isn't the size of the nut slips off it. Let go straight away and nothing is hurt; keep holding and you round the hex off. An old plug
           with a rounded hex takes much longer to get out with the right spanner, and rounding the new one spoils the job. Hold the plug spanner on too long

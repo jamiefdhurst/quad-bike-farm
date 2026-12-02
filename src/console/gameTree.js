@@ -434,6 +434,8 @@ export function buildGameTree(g, host) {
     radios: flag(() => g.radioUnits().some((u) => u.quad.radio.on), (v) => g.setAllRadios(v), 'every radio in the Tor, the Crag and the cars: set on or off together'),
     keys: text(() => g.keyBoard.describe(), 'where each farm vehicle\'s key and spare is (workshop/keyBoard.js); the key command moves them'),
     tools: text(() => g.toolBoard.describe(), 'where each tool in the kit is: the toolbox, the board over the bench, your hands, lying, or with Jess (workshop/toolBoard.js, #517); the tool command moves them'),
+    manual: text(() => g.bench.manual.describe(), 'the workshop manual on the bench: the page it is open at, who turned it there, and the steps on the card (workshop/manualHost.js, #221); the manual command turns it'),
+    manualSteps: flag(() => g.bench.manual.guide, (v) => g.bench.manual.setGuide(v), 'the steps on the bench card and on a job by hand: off, the workshop manual is the only place they are (#221)'),
     handJob: text(() => g.bench.hand.describe(), 'the job done by hand on the vehicle at the bench, and its step (workshop/handJobHost.js, #220); the byhand command starts one'),
     toolboxOpen: flag(() => g.toolbox.open > 0.5, (v) => g.toolBoard.debugOpen(v), 'the toolbox stands open on its trays (setting it opens it where it stands)'),
     hut: text(() => g.hutHost.describe(), "the shepherd's hut stove and kettle (world/hut.js)"),

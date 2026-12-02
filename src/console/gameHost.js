@@ -432,6 +432,7 @@ export function createHost(g, { copy = () => {} } = {}) {
     toolsNow: () => g.toolBoard.describe(),
     toolPut: (id, where) => g.toolBoard.debugPut(id, where),
     toolboxOpen: (open) => g.toolBoard.debugOpen(open),
+    manual: (id, kind, read) => g.bench.manual.debugOpen(id, kind, { read }),
     byHand: (what, tool) => (what === 'next' ? g.bench.hand.debugStep() : what === 'show' ? g.bench.hand.debugShow(tool) : g.bench.hand.debugStart(what)),
     partHold: (part, kind) => g.bench.debugHoldPart(part, kind),
     dip: (id, what) => g.tools.debugDip(id && unitOf(id), what),

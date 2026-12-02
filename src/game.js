@@ -2065,7 +2065,7 @@ export class Game {
     if (this.menu.isOpen) return { mode: 'menu', menu: 'wheel' };
     if (this.workshop.isOpen) return { mode: 'menu', menu: 'workshop' };
     if (this.bench.isOpen) return { mode: 'menu', menu: 'bench' };
-    if (this.notebook.isOpen || this.sparesShelf.isOpen || this.keyBoard.isOpen || this.jobBoardView.isOpen || this.classifiedsView.isOpen || this.moneyTin.isOpen || this.storiesView.isOpen || this.shedView.isOpen || this.photos.view.isOpen) return { mode: 'menu', menu: 'notebook' };
+    if (this.notebook.isOpen || this.bench.manual?.isOpen || this.sparesShelf.isOpen || this.keyBoard.isOpen || this.jobBoardView.isOpen || this.classifiedsView.isOpen || this.moneyTin.isOpen || this.storiesView.isOpen || this.shedView.isOpen || this.photos.view.isOpen) return { mode: 'menu', menu: 'notebook' };
     if (this.player.isRiding) {
       const q = this.riddenUnit?.quad;
       return { mode: 'ride', seat: this.player.seat, bucketOpen, gear: q?.manual ? q.drivetrain.gear : null, gears: q?.gearbox?.gears ?? 0 };
@@ -11256,7 +11256,7 @@ export class Game {
 
     // 7: raise the camera, 8: photo mode (photos/photoHost.js), and 6 to wave, unless you are in a menu or with a girl in the barn.
     const noPhoto =
-      this.menu.isOpen || this.workshop.isOpen || this.bench.isOpen || this.notebook.isOpen || this.sparesShelf.isOpen || this.keyBoard.isOpen || this.jobBoardView.isOpen ||
+      this.menu.isOpen || this.workshop.isOpen || this.bench.isOpen || this.notebook.isOpen || this.bench.manual?.isOpen || this.sparesShelf.isOpen || this.keyBoard.isOpen || this.jobBoardView.isOpen ||
       this.classifiedsView.isOpen || this.moneyTin.isOpen || this.storiesView.isOpen || this.shedView.isOpen || this.photos.view.isOpen || this.tryst;
     if (input.wasPressed('Digit7') && !noPhoto) this.photos.press();
     if (input.wasPressed('Digit8') && !noPhoto) this.photos.enterMode();
@@ -11298,9 +11298,9 @@ export class Game {
     } else if (this.bench.isOpen) {
       this.interaction.clear();
       this.bench.handleInput(input);
-    } else if (this.notebook.isOpen) {
+    } else if (this.notebook.isOpen || this.bench.manual?.isOpen) {
       this.interaction.clear();
-      this.notebook.handleInput(input);
+      (this.bench.manual?.isOpen ? this.bench.manual : this.notebook).handleInput(input); // Amy's logbook, or the workshop manual (#221)
     } else if (this.sparesShelf.isOpen || this.keyBoard.isOpen) {
       this.interaction.clear();
       (this.keyBoard.isOpen ? this.keyBoard : this.sparesShelf).handleInput(input); // the parts rack's close-up, or the key board's

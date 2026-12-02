@@ -11,6 +11,7 @@ import { holdInView } from '../items/heldView.js';
 import { DEFAULT_SERVICE_PARAMS, SERVICE_PARAM_RANGES, ServiceRun, servicePlan, factsOf, stateOf, dueBook, applyServiceReward } from './service.js';
 import { JOB_GROUPS, menuRows, pointAtGroup, shownGroup, stepGroup, stepRow, stepTool } from './benchMenu.js';
 import { HandJobHost } from './handJobHost.js';
+import { WorkshopManual } from './manualHost.js';
 import { DEFAULT_BENCH_PARAMS, BENCH_PARAM_RANGES, JOBS, JOB_KINDS, ENGINE_JOB_KINDS, BenchJob, finishJob, jobAvailable, jobPart, tyreJobFor, inBay, benchCandidates, bootLook, exhaustJointLook, clutchLook, valvesLook, crashLook, plasticLook, beltLook, cableLook } from './benchJobs.js';
 
 /**
@@ -43,6 +44,7 @@ export class Bench {
     this.proxy.rotation.y = b.yaw ?? 0; // its length runs along the bench, which turns with the barn
     game.scene.add(this.proxy);
     this.hand = new HandJobHost(game, this); // a job done by hand on the vehicle, for one that has a job spec (#220)
+    this.manual = game.world.layout.barn ? new WorkshopManual(game) : null; // the workshop manual open on the bench (#221); a stand-in barn in a test has none
     this.build();
   }
 
@@ -304,6 +306,7 @@ export class Bench {
     if (why) return this.game.hud.toast(why, 3);
     // A job this vehicle has a spec for is done by hand on the vehicle itself, out of the menu (#220); a full service's steps stay here.
     const spec = this.hand?.specFor(this.unit, kind, service);
+    this.manual?.jobStarted(this.unit, kind); // Amy, by the bench, has the manual open at it before you ask (#221)
     if (spec) return this.startByHand(this.unit, kind, spec);
     this.job = new BenchJob(kind, this.params, this.game.spares, kind === 'newTyres' ? this.tyreJob(this.unit) : null);
     this.say('jobStart', kind); // only a job with its own start line says anything here: the bench's own start line came when it opened
@@ -544,7 +547,7 @@ export class Bench {
 
   /** The menu's rows in order (benchMenu.js): the full service at the top, each group's jobs, then the other vehicle at the bench. */
   rowsFor(unit) {
-    return menuRows({ kinds: this.kindsFor(unit), service: this.servicePlanFor(unit).length > 0, other: !!this.otherUnit(unit) });
+    return menuRows({ kinds: this.kindsFor(unit), service: this.servicePlanFor(unit).length > 0, other: !!this.otherUnit(unit), guide: !!this.manual });
   }
 
   /** Picks row `i`, and shows its group (the full service and the other-vehicle rows keep the group already shown). */
@@ -559,6 +562,11 @@ export class Bench {
     if (row.kind) this.begin(row.kind);
     else if (row.service) this.startService();
     else if (row.other) this.show(this.otherUnit());
+    else if (row.guide) {
+      this.manual.setGuide(!this.manual.guide);
+      this.game.audioHub?.useCue?.('latch');
+      this.render();
+    }
   }
 
   /** The pointer over a row (`data-row`) picks it and a click acts as E does. A group's tab (`data-group`) changes the group on a click only, so
@@ -633,6 +641,8 @@ export class Bench {
       if (input.wasPressed('KeyE')) this.pressRow(rows[Math.min(this.row, rows.length - 1)]);
       return;
     }
+    const turn = (input.wasPressed('ArrowRight') ? 1 : 0) - (input.wasPressed('ArrowLeft') ? 1 : 0);
+    if (turn && this.manual?.turn(turn)) this.render(); // the manual open beside the card: the arrows turn its page (#221)
     const step = job.step;
     if (step.kind === 'press' && input.wasPressed('KeyE')) this.handle(job.press(), step.inspect);
     else if (step.kind === 'hold') {
@@ -646,6 +656,7 @@ export class Bench {
   update(dt) {
     this.dt = dt;
     if (this.hand) this.game.guard ? this.game.guard.run('updateHandJob', () => this.hand.update(dt)) : this.hand.update(dt); // a job by hand (a stand-in bench in a test has none)
+    this.manual?.update(); // its page at the side of the screen on a job by hand, when the book is open at it
     if (this.held) {
       this.held.update(dt);
       if (this.partModel) turnPart(this.partModel, this.held.turn);
@@ -664,7 +675,7 @@ export class Bench {
     const el = document.createElement('div');
     el.className = 'bench';
     el.style.display = 'none';
-    el.innerHTML = '<div class="bn-card"><div class="bn-title"></div><div class="bn-body"></div><div class="bn-hold"><div class="bn-window"></div><div class="bn-fill"></div></div><div class="bn-keys"></div></div>';
+    el.innerHTML = '<div class="bn-manual"></div><div class="bn-card"><div class="bn-title"></div><div class="bn-body"></div><div class="bn-hold"><div class="bn-window"></div><div class="bn-fill"></div></div><div class="bn-keys"></div></div>';
     document.body.appendChild(el);
     this.el = el;
     this.titleEl = el.querySelector('.bn-title');
@@ -673,6 +684,7 @@ export class Bench {
     this.fillEl = el.querySelector('.bn-fill');
     this.windowEl = el.querySelector('.bn-window');
     this.keysEl = el.querySelector('.bn-keys');
+    this.manualEl = el.querySelector('.bn-manual'); // the manual's open page, beside the card while a job is under way (#221)
     this.bodyEl.addEventListener('mouseover', (e) => this.point(e.target));
     this.bodyEl.addEventListener('click', (e) => this.point(e.target, true));
   }
@@ -723,6 +735,8 @@ export class Bench {
     html += '</div>';
     const o = rows.findIndex((r) => r.other);
     if (other) html += `<div class="bn-row${this.row === o ? ' picked' : ''}" data-row="${o}">Work on the ${other.label} instead<div class="bn-sub">It is also at the bench</div></div>`;
+    const gi = rows.findIndex((r) => r.guide);
+    if (gi >= 0) html += `<div class="bn-row bn-guide${this.row === gi ? ' picked' : ''}" data-row="${gi}">Steps on the card: ${this.manual.guide ? 'on' : 'off'}<div class="bn-sub">${this.manual.guide ? 'Off, the workshop manual is the only place they are' : 'Read them in the workshop manual open beside the card'}</div></div>`;
     this.bodyEl.innerHTML = html;
     this.keysEl.textContent = 'W S pick a job   ·   ← → another group   ·   E start it   ·   B step away';
     this.bodyEl.querySelector('.picked')?.scrollIntoView?.({ block: 'nearest' }); // the list scrolls on a short screen, so W and S reach every row
@@ -741,6 +755,7 @@ export class Bench {
     this.titleEl.textContent = `Workbench   ·   ${unit.name}`;
     this.el.classList.toggle('holding', !!this.held); // the card moves aside so the part you hold up is in view
     const job = this.job;
+    if (this.manualEl) this.manualEl.style.display = job && this.manual && !this.held ? 'block' : 'none';
     if (!job) {
       this.holdEl.style.display = 'none';
       this.renderMenu(unit);
@@ -754,7 +769,13 @@ export class Bench {
     }
     const run = job.service ? this.services.get(unit.id) : null;
     if (run) this.titleEl.textContent = `Workbench   ·   ${unit.name}   ·   Service ${run.results.length + 1} of ${run.kinds.length}`;
-    this.bodyEl.innerHTML = job.def.steps
+    if (this.manual) {
+      this.manual.benchPage(this.manualEl);
+      this.manualEl.classList.toggle('older', !!this.manual.book.chapter.older);
+    }
+    // With the steps on the card turned off (#221), the card says only how far through it is: the steps are in the manual beside it.
+    if (this.manual && !this.manual.guide) this.bodyEl.innerHTML = `<div class="bn-step now"><span class="bn-text">${job.def.name}: step ${job.index + 1} of ${job.def.steps.length}</span></div><div class="bn-sub">${this.manual.openAtJob(unit, job.kind) ? 'The workshop manual is open at it' : 'Turn the workshop manual to it with ← →'}</div>`;
+    else this.bodyEl.innerHTML = job.def.steps
       .map((s, i) => {
         const tool = stepTool(s); // the tool slot: which tool the step needs, crossed through when none is to hand (#517)
         const away = tool && this.game.toolBoard && !this.game.toolBoard.toHand(tool);
@@ -770,6 +791,7 @@ export class Bench {
       this.windowEl.style.width = `${100 - Math.round((job.needSeconds / end) * 100)}%`;
       this.fillEl.style.width = '0%';
     }
-    this.keysEl.textContent = s.kind === 'press' ? 'E do it   ·   B step away' : s.limit ? 'Hold E, and let go in the green   ·   B step away' : 'Hold E until it is done   ·   B step away';
+    const turn = this.manual ? '   ·   ← → turn the manual' : '';
+    this.keysEl.textContent = (s.kind === 'press' ? 'E do it' : s.limit ? 'Hold E, and let go in the green' : 'Hold E until it is done') + turn + '   ·   B step away';
   }
 }

@@ -68,6 +68,11 @@ export class HandJobHost {
     return this.game.toolBoard?.kit ?? null;
   }
 
+  /** Whether the guide names the step and picks out its part: off when you have turned the steps on the card off, so the workshop manual is the only place they are (#221). */
+  get guiding() {
+    return this.bench.manual?.guide ?? true;
+  }
+
   // Starting and stopping -------------------------------------------------------------------------------------------
 
   /** Starts `job` (a BenchJob) on `unit` by hand, with its spec. */
@@ -140,6 +145,8 @@ export class HandJobHost {
     const tool = this.kit?.held() ?? null;
     const toolName = tool && TOOL_BY_ID[tool].name;
     const hold = this.hand.step.kind === 'hold';
+    // Without the guide the prompt says only what E does with what you hold, never which step it is or what it wants: that is in the manual.
+    if (!this.guiding) return tool ? { action: `Put the ${toolName} on the ${part.name}`, hold: hold && key === g.part && tool === g.with, keys: [['G', 'Put it down']] } : { action: `Take hold of the ${part.name}`, hold: hold && key === g.part && g.with === HAND };
     if (tool) return { action: tool === g.with && key === g.part ? g.text : `Put the ${toolName} on the ${part.name}`, hold: hold && key === g.part, keys: [['G', 'Put it down']] };
     if (key === g.part && g.with === HAND) return { action: g.text, hold };
     if (key === g.part) return { info: `${g.text}: it wants the ${g.tool}`, keys: [] };
@@ -284,7 +291,7 @@ export class HandJobHost {
    * come off or the spanner on the plug; the bodywork between your eye and it goes see-through as well (seeThrough).
    */
   glow(dt) {
-    const g = this.hand?.guide();
+    const g = this.guiding ? this.hand?.guide() : null; // without the guide nothing glows but what the job works with
     const proxies = new Set(Object.values(this.proxies));
     const want = new Set();
     const shown = (this.hand?.spec.shows ?? []).map((n) => this.unit.quad.model.getObjectByName(n));
@@ -419,6 +426,7 @@ export class HandJobHost {
     const g = this.hand?.guide();
     if (!g) return null;
     const job = this.hand.job;
+    if (!this.guiding) return `${job.def.name}\nStep ${job.index + 1} of ${job.def.steps.length}: it is in the workshop manual`;
     const snug = job.holding && job.limitSeconds && job.held >= job.needSeconds ? '\nSnug: let go now' : '';
     return `${job.def.name}\n${g.text}: the ${g.name}, ${g.where}${g.tool ? `, with the ${g.tool}\nA girl will pass it you, on her wheel` : ''}${snug}`;
   }
