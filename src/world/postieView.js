@@ -36,7 +36,32 @@ export function parcelModel() {
 }
 
 /** Her satchel: a red canvas bag with a flap and a buckle, on a strap over her left shoulder to her right hip. */
-const BAG = new THREE.MeshStandardMaterial({ color: 0x9e1a22, roughness: 0.85 });
+/** Red canvas: a fine weave, worn paler at the edges, stitched round. Drawn once, where there is a canvas. */
+function canvasWeave() {
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = '#ffffff';
+  g.fillRect(0, 0, 64, 64);
+  for (let i = 0; i < 64; i += 2) {
+    g.fillStyle = 'rgba(0,0,0,0.07)';
+    g.fillRect(i, 0, 1, 64);
+    g.fillRect(0, i, 64, 1);
+  }
+  const edge = g.createRadialGradient(32, 32, 18, 32, 32, 46);
+  edge.addColorStop(0, 'rgba(255,255,255,0)');
+  edge.addColorStop(1, 'rgba(255,235,225,0.35)');
+  g.fillStyle = edge;
+  g.fillRect(0, 0, 64, 64);
+  g.strokeStyle = 'rgba(40,10,10,0.6)';
+  g.setLineDash([3, 2]);
+  g.strokeRect(4, 4, 56, 56);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+const BAG = new THREE.MeshStandardMaterial({ color: 0x9e1a22, roughness: 0.85, map: canvasWeave() });
 const STRAP = new THREE.MeshStandardMaterial({ color: 0x2a2a2c, roughness: 0.8 });
 const BUCKLE = new THREE.MeshStandardMaterial({ color: 0xb9b9b4, roughness: 0.3, metalness: 0.8 });
 export function satchelModel() {
