@@ -362,6 +362,8 @@ export async function buildWorldModels() {
   add('item', 'woodLog', buildLog);
   const { buildNotebookModel } = await import('../../src/workshop/notebookModel.js');
   add('item', 'notebook', buildNotebookModel);
+  const { buildManualModel } = await import('../../src/workshop/manualModel.js');
+  add('item', 'workshop manual', buildManualModel);
   const shed = await import('../../src/workshop/shedModels.js');
   add('item', 'compressor', shed.buildCompressor);
   add('item', 'washer', shed.buildWasher);

@@ -91,6 +91,8 @@ const NOT_MODELS = {
   'workshop/charger.js: Charger': 'logic only; its model is buildChargerModel ("batteryCharger")',
   'workshop/logbook.js: Logbook': 'logic only: what Amy has written down',
   'workshop/notebook.js: Notebook': 'wires Amy\'s notebook into game.js; its model is buildNotebookModel ("notebook")',
+  'workshop/manualHost.js: WorkshopManual': 'puts the workshop manual on the bench and its close-up on screen; its model is buildManualModel ("workshop manual")',
+  'workshop/manual.js: ManualBook': 'which page the workshop manual is open at: no model',
   'workshop/pitBody.js: PitBody': 'the pit\'s colliders, no model',
   'workshop/pitCover.js: PitCover': 'logic only: how far the pit\'s cover is wound over; its model is buildPitCover ("pitCover")',
   'workshop/pitHost.js: PitHost': 'wires the pit\'s cover, colliders and the work from down in it into the game; its models are buildPit and buildPitCover',
