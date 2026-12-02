@@ -313,6 +313,13 @@ suite('the check', () => {
     expect(v.unit.certified).toBe(true);
     expect(io.slept).toBe(0);
   });
+  it('throws when the file list fails to load, rather than judging an empty list that forces no full run', async () => {
+    const io = checkIo({ arrive: [both()] });
+    io.files = async () => {
+      throw new Error('gh api failed');
+    };
+    await expect(check(io)).rejects.toThrow('gh api failed');
+  });
   it('does not wait for a PR that runs in full', async () => {
     const io = checkIo({ files: ['.github/workflows/test.yml'] });
     await check(io);

@@ -217,14 +217,8 @@ function realCheckIo(pr) {
   const json = (args) => JSON.parse(gh(args));
   return {
     action: process.env.PR_ACTION ?? '',
-    // A list that fails to load is empty, which partsNeeded reads as needing both, so nothing is skipped on it.
-    files: () => {
-      try {
-        return gh(['--paginate', `repos/{owner}/{repo}/pulls/${pr}/files`, '--jq', '.[].filename']).split('\n');
-      } catch {
-        return [];
-      }
-    },
+    // A list that fails to load throws, never comes back empty: an empty list forces no full run, so a .github/ change could skip on it.
+    files: () => gh(['--paginate', `repos/{owner}/{repo}/pulls/${pr}/files`, '--jq', '.[].filename']).split('\n'),
     head: () => json([`repos/{owner}/{repo}/pulls/${pr}`]).head.sha,
     owner: () => json(['repos/{owner}/{repo}']).owner.login,
     tree: () => execFileSync('git', ['rev-parse', 'HEAD^{tree}'], { encoding: 'utf8' }).trim(),
