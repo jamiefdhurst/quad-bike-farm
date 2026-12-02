@@ -9,10 +9,8 @@ import { CARRY_ON, CHAIN_HANG, HeldPart, PART_NAMES, PART_OF_JOB, PART_READINGS,
 import { buildHeldPart, turnPart } from './partModels.js';
 import { holdInView } from '../items/heldView.js';
 import { DEFAULT_SERVICE_PARAMS, SERVICE_PARAM_RANGES, ServiceRun, servicePlan, factsOf, stateOf, dueBook, applyServiceReward } from './service.js';
+import { JOB_GROUPS, menuRows, pointAtGroup, shownGroup, stepGroup, stepRow, stepTool } from './benchMenu.js';
 import { DEFAULT_BENCH_PARAMS, BENCH_PARAM_RANGES, JOBS, JOB_KINDS, ENGINE_JOB_KINDS, BenchJob, finishJob, jobAvailable, jobPart, tyreJobFor, inBay, benchCandidates, bootLook, exhaustJointLook, clutchLook, valvesLook, crashLook, plasticLook, beltLook, cableLook } from './benchJobs.js';
-
-// The first ten jobs have a number as a shortcut (the tenth on 0); the rest are picked with W, S and E, and carry no key.
-const jobKey = (i) => (i < 10 ? String((i + 1) % 10) : '');
 
 /**
  * The barn bench: park a vehicle in a painted bay (the small one for the quads, the big one in the middle of the barn for everything else), switch it off and work on it here. Each job is a few
@@ -25,9 +23,9 @@ export class Bench {
     this.params = { ...DEFAULT_BENCH_PARAMS };
     this.unit = null;
     this.job = null;
-    this.page = 0; // 0 the usual jobs, 1 the ones that need the shed kit (the arrows turn the page)
     this.fromPit = false; // opened from down in the inspection pit (openFromPit), where the pit's jobs are done
-    this.row = 0; // the row W and S have picked, for E to press
+    this.row = 0; // the row W and S (or the pointer) have picked, for E to press
+    this.group = JOB_GROUPS[0].id; // the group the menu shows (benchMenu.js): the picked job's, or the last one shown
     this.dt = 1 / 60;
     this.held = null; // the old part in your hands after a look step (heldPart.js), until you put it down on the bench or back in
     this.partModel = null; // its model: in front of the camera while held, then on the bench top until you step away or it goes back in
@@ -96,13 +94,13 @@ export class Bench {
     return !!unit.barnFind && !unit.barnFind.ready;
   }
 
-  /** The jobs listed for a quad: the barn find's own (the tarp, then what it needs), or the usual ones. */
+  /** The jobs listed for a quad: the barn find's own (the tarp, then what it needs) or the usual ones, then the shed kit's and the engine swaps. */
   kindsFor(unit) {
-    if (this.page === 1) return [...SHED_JOB_KINDS, ...ENGINE_JOB_KINDS];
     const charger = unit.engine.batteryOut ? 'chargeOff' : 'chargeOn';
     // The snow blade's row is fitting it, or taking it off once it is on (the RB300's only).
     const blade = unit.quad.snowBlade?.fitted ? 'snowBladeOff' : 'snowBlade';
-    return this.stillFound(unit) ? [...unit.barnFind.kinds, ...(unit.engine.params.noStarter ? [] : [charger])] : [...JOB_KINDS, charger, blade];
+    const own = this.stillFound(unit) ? [...unit.barnFind.kinds, ...(unit.engine.params.noStarter ? [] : [charger])] : [...JOB_KINDS, charger, blade];
+    return [...own, ...SHED_JOB_KINDS, ...ENGINE_JOB_KINDS];
   }
 
   /** What fitting new tyres to this vehicle takes: { part, count, axle }, or null while its tyres are not worn enough. */
@@ -222,25 +220,33 @@ export class Bench {
     const unit = this.unitAtBench();
     if (!unit || !this.toolboxHere() || unit.engine.isRunning || unit.engine.state === 'cranking') return;
     const left = this.show(unit);
-    this.el.style.display = 'block';
-    document.body.classList.add('bench-open');
-    this.game.player.moveEnabled = false;
+    this.reveal();
     if (!left) this.say(unit.engine.params.boreKit && !unit.engine.bore ? 'catalogue' : !this.stillFound(unit) && dueBook(stateOf(unit), this.serviceParams) ? 'serviceDue' : 'start');
   }
 
   /**
-   * Opens the menu from down in the inspection pit, under the vehicle over it (workshop/pitHost.js, #329): on the shed kit's page, where the pit's
-   * jobs are, and without the toolbox having to be on the bench, as you have what you need down there.
+   * Opens the menu from down in the inspection pit, under the vehicle over it (workshop/pitHost.js, #329): picked on the first of the pit's
+   * jobs, and without the toolbox having to be on the bench, as you have what you need down there.
    */
   openFromPit(unit) {
     if (!unit || unit.engine.isRunning || unit.engine.state === 'cranking') return;
     this.show(unit);
     this.fromPit = true;
-    this.page = 1;
+    const rows = this.rowsFor(unit);
+    const pit = rows.findIndex((r) => SHED_JOBS[r.kind]?.piece === 'pit');
+    if (pit >= 0) this.pick(pit, rows);
     this.render();
+    this.reveal();
+  }
+
+  /** Puts the menu on screen and lets the pointer go, so a row can be pointed at (the toolbox panel does the same). */
+  reveal() {
     this.el.style.display = 'block';
     document.body.classList.add('bench-open');
+    document.getElementById('overlay')?.classList.add('bench'); // the "click to play" card stays away while the pointer is free (core/pause.js)
     this.game.player.moveEnabled = false;
+    this.game.player.lookEnabled = false;
+    this.game.input?.exitPointerLock?.();
   }
 
   /** Lays the menu out for this vehicle: the job a girl left half done for you to finish (it carries on from the step she got to) or the list. Returns that job's record. */
@@ -253,8 +259,11 @@ export class Bench {
       this.job.holding = false;
       this.job.held = 0;
     }
-    this.page = 0;
-    this.row = 0;
+    this.group = JOB_GROUPS[0].id;
+    // It opens on the full service, or failing that the first job that can be done now (the tarp, on a barn find).
+    const rows = this.rowsFor(unit);
+    const ready = rows[0]?.service ? 0 : rows.findIndex((r) => r.kind && this.canBegin(r.kind, unit));
+    this.pick(Math.max(0, ready), rows);
     this.render();
     return left;
   }
@@ -268,7 +277,10 @@ export class Bench {
     this.fromPit = false;
     this.el.style.display = 'none';
     document.body.classList.remove('bench-open');
+    document.getElementById('overlay')?.classList.remove('bench');
     this.game.player.moveEnabled = true;
+    this.game.player.lookEnabled = true;
+    this.game.input?.requestPointerLock?.();
   }
 
   /** A girl nearby says something about it: `job` picks a job's own line where it has one (benchLines.js JOB_BENCH_LINES). */
@@ -290,7 +302,7 @@ export class Bench {
     return this.stillFound(unit) || unit.engineOut ? [] : servicePlan(factsOf(unit));
   }
 
-  /** S on the menu: starts a full service, or carries on with the one already under way. */
+  /** The full service row: starts a full service, or carries on with the one already under way. */
   startService() {
     const unit = this.unit;
     const plan = this.servicePlanFor(unit);
@@ -485,31 +497,60 @@ export class Bench {
     if (kind === 'tarp') for (const c of this.game.companions) c.voice.onBench?.('tarp');
   }
 
-  /** The menu's rows in order: the jobs, then the full service (first page) and the turn of the page. */
+  /** The menu's rows in order (benchMenu.js): the full service at the top, each group's jobs, then the other vehicle at the bench. */
   rowsFor(unit) {
-    const rows = this.kindsFor(unit).map((kind) => ({ kind }));
-    if (this.page === 0 && this.servicePlanFor(unit).length) rows.push({ service: true });
-    rows.push({ turn: true });
-    if (this.page === 0 && this.otherUnit(unit)) rows.push({ other: true });
-    return rows;
+    return menuRows({ kinds: this.kindsFor(unit), service: this.servicePlanFor(unit).length > 0, other: !!this.otherUnit(unit) });
   }
 
-  turnPage(page) {
-    if (page === this.page) return;
-    this.page = page;
-    this.row = 0;
-    this.render();
+  /** Picks row `i`, and shows its group (the full service and the other-vehicle rows keep the group already shown). */
+  pick(i, rows = this.rowsFor(this.unit)) {
+    this.row = Math.max(0, Math.min(i, rows.length - 1));
+    this.group = shownGroup(rows, this.row, this.group);
   }
 
   /** E on the picked row. */
   pressRow(row) {
+    if (!row) return;
     if (row.kind) this.begin(row.kind);
     else if (row.service) this.startService();
     else if (row.other) this.show(this.otherUnit());
-    else this.turnPage(1 - this.page);
   }
 
-  /** Keys while it's open: the numbers or W, S and E pick a job, the arrows turn the page, E does the steps, B steps away. */
+  /** The pointer over a row (`data-row`) or a group's tab (`data-group`): picks it. A click then acts as E does. */
+  point(target, click = false) {
+    if (!this.unit) return;
+    const rowEl = target.closest?.('[data-row]');
+    const tabEl = target.closest?.('[data-group]');
+    if (this.held && rowEl) {
+      const i = Number(rowEl.dataset.row);
+      if (i !== this.row) {
+        this.row = i;
+        this.render();
+      }
+      if (click) this.putPart(PUT_CHOICES[i]);
+      return;
+    }
+    if (this.job) return;
+    const rows = this.rowsFor(this.unit);
+    if (tabEl) {
+      const to = pointAtGroup(rows, tabEl.dataset.group);
+      if (to && (to.row !== this.row || to.group !== this.group)) {
+        this.row = to.row;
+        this.group = to.group;
+        this.render();
+      }
+      return;
+    }
+    if (!rowEl) return;
+    const i = Number(rowEl.dataset.row);
+    if (i !== this.row) {
+      this.pick(i, rows);
+      this.render();
+    }
+    if (click) this.pressRow(rows[i]);
+  }
+
+  /** Keys while it's open: W and S (or up and down) pick a row, left and right jump a group, E starts it and does the steps, B steps away. */
   handleInput(input) {
     if (!this.unit) return;
     this.game.player.moveEnabled = false;
@@ -529,19 +570,20 @@ export class Bench {
     }
     const job = this.job;
     if (!job) {
-      if (input.wasPressed('ArrowRight')) return this.turnPage(1);
-      if (input.wasPressed('ArrowLeft')) return this.turnPage(0);
       const rows = this.rowsFor(this.unit);
-      const step = (input.wasPressed('KeyS') ? 1 : 0) - (input.wasPressed('KeyW') ? 1 : 0);
-      if (step) {
-        this.row = (this.row + step + rows.length) % rows.length;
+      const across = (input.wasPressed('ArrowRight') ? 1 : 0) - (input.wasPressed('ArrowLeft') ? 1 : 0);
+      if (across) {
+        const to = stepGroup(rows, this.row, this.group, across);
+        this.row = to.row;
+        this.group = to.group;
         this.render();
       }
-      if (input.wasPressed('KeyE')) return this.pressRow(rows[Math.min(this.row, rows.length - 1)]);
-      this.kindsFor(this.unit).forEach((kind, i) => {
-        const n = (i + 1) % 10; // the tenth job is on 0; later ones have no key
-        if (i < 10 && (input.wasPressed(`Digit${n}`) || input.wasPressed(`Numpad${n}`))) this.begin(kind);
-      });
+      const step = (input.wasPressed('KeyS') || input.wasPressed('ArrowDown') ? 1 : 0) - (input.wasPressed('KeyW') || input.wasPressed('ArrowUp') ? 1 : 0);
+      if (step) {
+        this.pick(stepRow(rows, this.row, step), rows);
+        this.render();
+      }
+      if (input.wasPressed('KeyE')) this.pressRow(rows[Math.min(this.row, rows.length - 1)]);
       return;
     }
     const step = job.step;
@@ -583,25 +625,59 @@ export class Bench {
     this.fillEl = el.querySelector('.bn-fill');
     this.windowEl = el.querySelector('.bn-window');
     this.keysEl = el.querySelector('.bn-keys');
+    this.bodyEl.addEventListener('mouseover', (e) => this.point(e.target));
+    this.bodyEl.addEventListener('click', (e) => this.point(e.target, true));
   }
 
-  /** The last row of the menu: the full service, with how far it has got. */
-  serviceRow(unit, picked) {
+  /** The top row of the menu, outside the groups: the full service, with how far it has got. */
+  serviceRow(unit, i) {
     const plan = this.servicePlanFor(unit);
-    if (!plan.length) return '';
     const run = this.services.get(unit.id);
-    const list = plan.map((k, i) => (run && i < run.results.length ? `✓ ${JOBS[k].name}` : JOBS[k].name)).join(', ');
-    return `<div class="bn-row${picked ? ' picked' : ''}"><span class="key"></span>${run ? 'Carry on with the full service' : 'Full service'}<div class="bn-sub">${list}</div></div>`;
+    const list = plan.map((k, n) => (run && n < run.results.length ? `✓ ${JOBS[k].name}` : JOBS[k].name)).join(', ');
+    return `<div class="bn-row bn-service${this.row === i ? ' picked' : ''}" data-row="${i}">${run ? 'Carry on with the full service' : 'Full service'}<div class="bn-sub">${list}</div></div>`;
   }
 
-  /** The second page: the jobs that need the compressor, the parts washer and the pit, each with why not when it can't be done. */
-  renderShed(unit) {
-    const kinds = [...SHED_JOB_KINDS, ...ENGINE_JOB_KINDS];
-    this.bodyEl.innerHTML = kinds.map((k, i) => {
-      const why = ENGINE_JOB_KINDS.includes(k) ? this.engineWhyNot(k, unit) ?? (unit.engine.isRunning ? 'switch it off' : null) : this.shedWhyNot(k, unit);
-      return `<div class="bn-row${why ? ' off' : ''}${this.row === i ? ' picked' : ''}"><span class="key">${jobKey(i)}</span>${JOBS[k].name}${why ? ` (${why})` : ''}</div>`;
-    }).join('') + `<div class="bn-row${this.row === kinds.length ? ' picked' : ''}"><span class="key"></span>Back to the usual jobs</div>`;
-    this.keysEl.textContent = 'W S pick a job   ·   E start it   ·   1 to 0 for the first ten   ·   ← back to the usual jobs   ·   B step away';
+  /** What a job's row says after its name: why it can't be done now, what it is short of, or that it is done. */
+  noteFor(k, unit, ok) {
+    if (ENGINE_JOB_KINDS.includes(k)) {
+      const why = this.engineWhyNot(k, unit) ?? (unit.engine.isRunning ? 'switch it off' : null);
+      return why ? ` (${why})` : '';
+    }
+    if (k in SHED_JOBS) {
+      const why = this.shedWhyNot(k, unit);
+      return why ? ` (${why})` : '';
+    }
+    const find = this.stillFound(unit) ? unit.barnFind : null;
+    if (find) return find.isDone(k) ? ' ✓' : ok ? '' : k === 'chargeOn' ? (find.tarpOff ? ' (empty your hands first)' : ' (take the tarp off first)') : k === 'chargeOff' ? ' (carry its battery here first)' : ' (take the tarp off first)';
+    if (!this.partOk(k, unit)) {
+      const need = this.partFor(k, unit);
+      return k === 'newTyres' ? ` (needs ${need.count} ${need.count === 1 ? PARTS[need.part].one : PARTS[need.part].many} from the tyre rack)` : ` (no ${PARTS[need.part].one} on the shelf)`;
+    }
+    if (ok) return '';
+    return k === 'chargeOn' ? (unit.engine.params.noStarter ? ' (no battery to take out)' : ' (empty your hands first)') : k === 'chargeOff' ? ' (carry its battery here first)' : k === 'newTyres' ? ' (the tread is fine)' : k === 'plasticTie' ? (unit.quad.faults.plasticPieces.length ? ' (nothing is cracked)' : ' (quads only)') : k === 'sump' ? ' (petrol four-strokes only)' : k === 'coolant' ? ' (water-cooled only)' : k === 'electrics' ? ' (the Tor and the Crag only)' : k === 'snorkel' ? (unit.quad.snorkel.fitted ? ' ✓ fitted' : ' (Moorlands only)') : k === 'snowBlade' ? ' (the RB300 only)' : k === 'spotlamps' ? (unit.quad.spotlamps.fitted ? ' ✓ fitted' : ' (quads and the Tor and the Crag only)') : k === 'bore' ? (unit.engine.bore ? ' ✓ fitted' : ' (yellow only)') : k === 'newBelt' ? ' (belt-driven only)' : k === 'chain' ? ' (chain-driven quads only)' : k === 'valves' ? ' (two-strokes have none)' : k === 'topEnd' ? (unit.engine.params.strokes === 2 ? ' (nothing wrong with it)' : ' (two-strokes only)') : ' (two-strokes only)';
+  }
+
+  /** The menu: the full service on top, the four groups as tabs with the shown group's jobs under them, then the other vehicle at the bench. */
+  renderMenu(unit) {
+    const rows = this.rowsFor(unit);
+    this.row = Math.max(0, Math.min(this.row, rows.length - 1));
+    this.group = shownGroup(rows, this.row, this.group);
+    const count = (id) => rows.filter((r) => r.group === id).length;
+    const tabs = JOB_GROUPS.map((g) => `<div class="bn-tab${g.id === this.group ? ' now' : ''}${count(g.id) ? '' : ' off'}" data-group="${g.id}">${g.name}</div>`).join('');
+    const other = rows.some((r) => r.other) ? this.otherUnit(unit) : null;
+    let html = rows[0]?.service ? this.serviceRow(unit, 0) : '';
+    html += `<div class="bn-tabs">${tabs}</div><div class="bn-jobs">`;
+    rows.forEach((r, i) => {
+      if (r.group !== this.group) return;
+      const ok = this.canBegin(r.kind, unit);
+      html += `<div class="bn-row${ok ? '' : ' off'}${this.row === i ? ' picked' : ''}" data-row="${i}">${JOBS[r.kind].name}${this.noteFor(r.kind, unit, ok)}</div>`;
+    });
+    html += '</div>';
+    const o = rows.findIndex((r) => r.other);
+    if (other) html += `<div class="bn-row${this.row === o ? ' picked' : ''}" data-row="${o}">Work on the ${other.label} instead<div class="bn-sub">It is also at the bench</div></div>`;
+    this.bodyEl.innerHTML = html;
+    this.keysEl.textContent = 'W S pick a job   ·   ← → another group   ·   E start it   ·   B step away';
+    this.bodyEl.querySelector('.picked')?.scrollIntoView?.({ block: 'nearest' }); // the list scrolls on a short screen, so W and S reach every row
   }
 
   /** The hold meter: the fill climbs, and where a window is, the green band is where to let go. */
@@ -619,38 +695,22 @@ export class Bench {
     const job = this.job;
     if (!job) {
       this.holdEl.style.display = 'none';
-      const find = this.stillFound(unit) ? unit.barnFind : null;
-      this.row = Math.min(this.row, this.rowsFor(unit).length - 1);
-      if (this.page === 1) return this.renderShed(unit);
-      const rows = this.rowsFor(unit);
-      const other = rows.some((r) => r.other) ? this.otherUnit(unit) : null;
-      this.bodyEl.innerHTML = this.kindsFor(unit).map((k, i) => {
-        const ok = this.canBegin(k, unit);
-        let note = '';
-        const lacking = !this.partOk(k, unit);
-        if (find) note = find.isDone(k) ? ' ✓' : ok ? '' : k === 'chargeOn' ? (find.tarpOff ? ' (empty your hands first)' : ' (take the tarp off first)') : k === 'chargeOff' ? ' (carry its battery here first)' : ' (take the tarp off first)';
-        else if (lacking) {
-          const need = this.partFor(k, unit);
-          note = k === 'newTyres' ? ` (needs ${need.count} ${need.count === 1 ? PARTS[need.part].one : PARTS[need.part].many} from the tyre rack)` : ` (no ${PARTS[need.part].one} on the shelf)`;
-        }
-        else if (!ok) note = k === 'chargeOn' ? (unit.engine.params.noStarter ? ' (no battery to take out)' : ' (empty your hands first)') : k === 'chargeOff' ? ' (carry its battery here first)' : k === 'newTyres' ? ' (the tread is fine)' : k === 'plasticTie' ? (unit.quad.faults.plasticPieces.length ? ' (nothing is cracked)' : ' (quads only)') : k === 'sump' ? ' (petrol four-strokes only)' : k === 'coolant' ? ' (water-cooled only)' : k === 'electrics' ? ' (the Tor and the Crag only)' : k === 'snorkel' ? (unit.quad.snorkel.fitted ? ' ✓ fitted' : ' (Moorlands only)') : k === 'snowBlade' ? ' (the RB300 only)' : k === 'spotlamps' ? (unit.quad.spotlamps.fitted ? ' ✓ fitted' : ' (quads and the Tor and the Crag only)') : k === 'bore' ? (unit.engine.bore ? ' ✓ fitted' : ' (yellow only)') : k === 'newBelt' ? ' (belt-driven only)' : k === 'chain' ? ' (chain-driven quads only)' : k === 'valves' ? ' (two-strokes have none)' : k === 'topEnd' ? (unit.engine.params.strokes === 2 ? ' (nothing wrong with it)' : ' (two-strokes only)') : ' (two-strokes only)';
-        return `<div class="bn-row${ok ? '' : ' off'}${this.row === i ? ' picked' : ''}"><span class="key">${jobKey(i)}</span>${JOBS[k].name}${note}</div>`;
-      }).join('') + this.serviceRow(unit, this.row === this.kindsFor(unit).length) + `<div class="bn-row${rows[this.row]?.turn ? ' picked' : ''}"><span class="key"></span>Jobs that need the shed kit<div class="bn-sub">Compressor, parts washer and the pit, and swapping engines</div></div>`
-        + (other ? `<div class="bn-row${rows[this.row]?.other ? ' picked' : ''}"><span class="key"></span>Work on the ${other.label} instead<div class="bn-sub">It is also at the bench</div></div>` : '');
-      this.keysEl.textContent = 'W S pick a job   ·   E start it   ·   1 to 0 for the first ten   ·   → the shed kit   ·   B step away';
-      this.bodyEl.querySelector('.picked')?.scrollIntoView?.({ block: 'nearest' }); // the list scrolls on a short screen, so W and S reach every row
+      this.renderMenu(unit);
       return;
     }
     if (this.held) {
       this.holdEl.style.display = 'none';
-      this.bodyEl.innerHTML = PUT_CHOICES.map((c, i) => `<div class="bn-row${this.row === i ? ' picked' : ''}"><span class="key"></span>${putText(c, this.held.part)}</div>`).join('');
+      this.bodyEl.innerHTML = PUT_CHOICES.map((c, i) => `<div class="bn-row${this.row === i ? ' picked' : ''}" data-row="${i}">${putText(c, this.held.part)}</div>`).join('');
       this.keysEl.textContent = 'W S pick   ·   E do it   ·   B step away';
       return;
     }
     const run = job.service ? this.services.get(unit.id) : null;
     if (run) this.titleEl.textContent = `Workbench   ·   ${unit.name}   ·   Service ${run.results.length + 1} of ${run.kinds.length}`;
     this.bodyEl.innerHTML = job.def.steps
-      .map((s, i) => `<div class="bn-step ${i < job.index ? 'done' : i === job.index ? 'now' : ''}">${i < job.index ? '✓' : i + 1}  ${s.text}</div>`)
+      .map((s, i) => {
+        const tool = stepTool(s); // the tool slot: which tool the step needs, filled by the hands-on work later (#220)
+        return `<div class="bn-step ${i < job.index ? 'done' : i === job.index ? 'now' : ''}"><span class="bn-text">${i < job.index ? '✓' : i + 1}  ${s.text}</span>${tool ? `<span class="bn-tool">${tool}</span>` : ''}</div>`;
+      })
       .join('');
     const s = job.step;
     this.holdEl.style.display = s.kind === 'hold' ? 'block' : 'none';

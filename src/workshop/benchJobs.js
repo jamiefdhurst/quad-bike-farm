@@ -90,10 +90,10 @@ export const JOBS = {
     name: 'Change the spark plug',
     steps: [
       { id: 'lead', text: 'Pull the plug cap off', kind: 'press' },
-      { id: 'out', text: 'Undo the old plug with the spanner', kind: 'hold', need: 0.9 },
+      { id: 'out', text: 'Undo the old plug with the spanner', kind: 'hold', need: 0.9, tool: 'plug spanner' },
       { id: 'look', text: 'Look at the old plug', kind: 'press', inspect: true },
       { id: 'fit', text: 'Screw a new plug from the shelf in by hand', kind: 'press', part: 'plug' },
-      { id: 'tight', text: 'Nip it up with the spanner: snug, not tight', kind: 'hold', need: 0.6, limit: 1.3 },
+      { id: 'tight', text: 'Nip it up with the spanner: snug, not tight', kind: 'hold', need: 0.6, limit: 1.3, tool: 'plug spanner' },
     ],
   },
   carb: {
@@ -258,7 +258,7 @@ export const JOBS = {
       { id: 'on', text: 'Cover back on and do its bolts up: snug, not tight', kind: 'hold', need: 0.6, limit: 1.3 },
     ],
   },
-  // The next two are only done as part of a service (workshop/service.js), so they are not in JOB_KINDS, whose keys are all taken.
+  // The next two are only done as part of a service (workshop/service.js), so they are not in JOB_KINDS.
   filter: {
     name: 'Clean the air filter',
     steps: [
@@ -438,7 +438,7 @@ export const JOBS = {
 };
 
 // The last row of the list is the charger, and says either 'chargeOn' or 'chargeOff' depending on where this quad's battery is (bench.js kindsFor).
-export const ENGINE_JOB_KINDS = ['pull', 'swap']; // listed with the shed kit's jobs on the second page; the bench decides when they can be done (they need the shelf)
+export const ENGINE_JOB_KINDS = ['pull', 'swap']; // listed under the engine with the shed kit's jobs (benchMenu.js); the bench decides when they can be done (they need the shelf)
 
 export const JOB_KINDS = ['plug', 'carb', 'tyre', 'oil', 'sump', 'packing', 'coolant', 'bore', 'mounts', 'topEnd', 'chain', 'valves', 'boot', 'exhaustJoint', 'clutch', 'crash', 'newTyres', 'spotlamps', 'snorkel', 'electrics', 'plasticTie', 'cable', 'newBelt'];
 

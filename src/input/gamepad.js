@@ -203,7 +203,7 @@ export class PadController {
   }
 
   /**
-   * The menus read keys of their own. The girls' wheel: A picks, B backs out. The toolbox: the D-pad picks and adjusts, A is its E, B leaves. The bench: A is its E, the face buttons and bumpers pick a job (1 to 4), B leaves.
+   * The menus read keys of their own. The girls' wheel: A picks, B backs out. The toolbox: the D-pad picks and adjusts, A is its E, B leaves. The bench: as the toolbox, the D-pad picks a job or a group (#394).
    */
   menuKeys(b, menu, out) {
     const dpad = () => {
@@ -212,17 +212,10 @@ export class PadController {
       if (b[PAD.LEFT]) out.held.add('ArrowLeft');
       if (b[PAD.RIGHT]) out.held.add('ArrowRight');
     };
-    if (menu === 'workshop') {
+    if (menu === 'workshop' || menu === 'bench') {
       dpad();
       if (b[PAD.A]) out.held.add('KeyE'); // presses the picked button, and held it works the jobs that take time
       if (b[PAD.B]) out.held.add('Escape');
-    } else if (menu === 'bench') {
-      if (b[PAD.A]) out.held.add('KeyE');
-      if (b[PAD.B]) out.held.add('Escape');
-      if (b[PAD.X]) out.held.add('Digit1');
-      if (b[PAD.Y]) out.held.add('Digit2');
-      if (b[PAD.LB]) out.held.add('Digit3');
-      if (b[PAD.RB]) out.held.add('Digit4');
     } else if (menu === 'notebook') {
       if (b[PAD.A] || b[PAD.B]) out.held.add('Escape');
     } else {
