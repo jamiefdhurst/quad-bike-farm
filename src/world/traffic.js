@@ -284,16 +284,14 @@ export function planVisit({ places, from, to, does, farmSpeed, north = true }) {
     steps.push({ type: 'event', event: 'arrived' });
     steps.push({ type: 'exit' });
   }
-  if (does === 'parcel') {
-    // (her steps are all in postSteps)
-  } else if (does === 'stay') {
+  if (does === 'stay') {
     // Sets up and stays by the trailer until she is sent home, then packs up and gets back in.
     steps.push({ type: 'walk', to: [places.rig.stand] });
     steps.push({ type: 'stay', event: 'setUp', at: places.rig.stand });
     steps.push({ type: 'event', event: 'packUp' });
-  } else {
+  } else if (does !== 'parcel') {
     steps.push({ type: 'walk', to: [door] });
-    steps.push({ type: 'wait', seconds: does === 'parcel' ? 'parcelSeconds' : 'chatSeconds', event: does === 'parcel' ? 'parcel' : 'chat', at: door });
+    steps.push({ type: 'wait', seconds: 'chatSeconds', event: 'chat', at: door });
   }
   if (does !== 'parcel') {
     steps.push({ type: 'walk', to: [{ x: stop.x - 0.2, z: stop.z - 1.4 }] });

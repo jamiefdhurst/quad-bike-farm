@@ -1,4 +1,4 @@
-// The post's driver and her round (#122): who she is and what she wears, the steps of her call at the barn (out of the cab, round to the back doors, the
+// The post's driver and her round (#122): who she is and what she wears, the steps of her call at the barn (out of the cab, round to the back door, the
 // parcel out, to the barn door, back in), when she waves as she drives by, and the running joke she has with Jess, which the farm keeps from day to day.
 // Pure: no Three.js, no sound. traffic.js plans the visit with `postSteps`; trafficView.js poses her from `driver.action`; trafficHost.js says the lines.
 
@@ -10,9 +10,9 @@ export const POSTIE = { id: 'postie', name: 'Bev', height: 1.64, hair: '#c8642c'
 
 export const DEFAULT_POST_PARAMS = {
   climbSeconds: 2.4, // s to step down out of the cab, or up into it, the door opened and shut round it
-  backOpenSeconds: 1.2, // s to open both back doors
+  backOpenSeconds: 1.2, // s to open the back door
   reachSeconds: 1.8, // s leaning in for the parcel
-  backShutSeconds: 1.1, // s to swing the back doors shut
+  backShutSeconds: 1.1, // s to swing the back door shut
   putDownSeconds: 1.2, // s to put the parcel down at the barn door
   waveRange: 30, // m: she waves at you or a girl within this as she drives by
   waveEvery: 45, // s before she waves at the same one again
@@ -92,7 +92,7 @@ export const VAN_SPOTS = {
 };
 
 /**
- * Her way from the back doors to the barn door and back to the cab, round whichever side of the van is nearer the door: { toDoor, toCab }, world points.
+ * Her way from the back door to the barn door and back to the cab, round whichever side of the van is nearer the door: { toDoor, toCab }, world points.
  * Neither cuts through the van.
  */
 export function postRoutes(van, door) {

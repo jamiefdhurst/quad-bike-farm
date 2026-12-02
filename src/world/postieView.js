@@ -21,8 +21,33 @@ const _b = new THREE.Vector3();
 
 /** A parcel: brown card with its tape across, the size of the one on top of the van's stack. */
 export const PARCEL = { w: 0.46, h: 0.3, d: 0.34 };
-const CARD = new THREE.MeshStandardMaterial({ color: 0xb08d5c, roughness: 0.9 });
-const TAPE = new THREE.MeshStandardMaterial({ color: 0xc9b894, roughness: 0.9 });
+/** Brown card: its fibre, a printed address label and scuffed edges. Drawn once, where there is a canvas. */
+function cardTexture() {
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  let n = 7;
+  const random = () => ((n = (n * 16807) % 2147483647) / 2147483647);
+  g.fillStyle = '#ffffff';
+  g.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 260; i++) {
+    g.fillStyle = `rgba(${random() < 0.5 ? '90,60,30' : '255,245,225'},${0.06 + random() * 0.12})`;
+    g.fillRect(random() * 128, random() * 128, 1 + random() * 4, 1);
+  }
+  g.strokeStyle = 'rgba(80,55,30,0.35)';
+  g.lineWidth = 3;
+  g.strokeRect(1, 1, 126, 126); // the edges, scuffed darker
+  g.fillStyle = 'rgba(250,248,240,0.95)';
+  g.fillRect(14, 16, 50, 30); // the label
+  g.fillStyle = 'rgba(40,40,45,0.85)';
+  for (let r = 0; r < 4; r++) g.fillRect(18, 21 + r * 6, 24 + ((r * 13) % 18), 2);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+const CARD = new THREE.MeshStandardMaterial({ color: 0xb08d5c, roughness: 0.9, map: cardTexture() });
+const TAPE = new THREE.MeshStandardMaterial({ color: 0xc9b894, roughness: 0.6, map: cardTexture() });
 export function parcelModel() {
   const g = new THREE.Group();
   g.name = 'parcel';
@@ -185,7 +210,8 @@ export class PostieFigure {
         this.anim = 'mix';
         pose = f.pose;
       } else {
-        rig.poseSeat = null;
+        // At the back door her hands go on its free edge as it swings (`doorEdge`, a point carried on the door).
+        rig.poseSeat = act?.kind === 'openBack' || act?.kind === 'shutBack' ? this.doorEdge(body) : null;
         rig.root.position.set(d.x, groundAt(d.x, d.z), d.z);
         rig.root.rotation.set(0, d.heading, 0);
         const anim = d.walking ? 'Walking' : 'Idle';
@@ -206,8 +232,17 @@ export class PostieFigure {
       right: { frame: 'chest', at: [-x, y, z], pole: [-0.6, poleY, -0.2], w },
     });
     const k = act?.k ?? 0;
-    if (act?.kind === 'openBack') return { bones: { Spine: [0.1, 0, 0] }, hands: both(0.08 + 0.3 * smooth(k), -0.1, 0.42 + 0.08 * k, smooth(Math.min(1, k * 4))) }; // a hand on each leaf's edge, swung out
-    if (act?.kind === 'shutBack') return { bones: { Spine: [0.1, 0, 0] }, hands: both(0.38 - 0.3 * smooth(k), -0.1, 0.5 - 0.08 * k, smooth(Math.min(1, (1 - k) * 4 + 0.2))) };
+    if (act?.kind === 'openBack' || act?.kind === 'shutBack') {
+      // Both hands on the door's free edge (the 'seat' frame is the edge's point, set in `place`), one at the handle and one lower.
+      const w = smooth(Math.min(1, (act.kind === 'openBack' ? k : 1 - k) * 4 + (act.kind === 'shutBack' ? 0.3 : 0)));
+      return {
+        bones: { Spine: [0.12, 0, 0] },
+        hands: {
+          right: { frame: 'seat', at: [0, 0.05, 0], pole: [0, -0.6, 0.6], w },
+          left: { frame: 'seat', at: [0, -0.2, 0], pole: [0, -0.6, 0.6], w: w * 0.9 },
+        },
+      };
+    }
     if (act?.kind === 'reach') {
       const lean = Math.sin(Math.PI * k); // in and back out
       return { bones: { Spine: [0.55 * lean, 0, 0], Spine1: [0.25 * lean, 0, 0] }, hands: both(0.17, -0.3 + 0.08 * (1 - lean), 0.45 + 0.25 * lean, 1) };
@@ -218,6 +253,29 @@ export class PostieFigure {
     }
     if (carrying) return { bones: {}, hands: both(0.2, -0.36, 0.3, 1) }; // the parcel in both hands, in front of her
     return EMPTY_POSE;
+  }
+
+  /** A point on the free edge of the Crag's back door at its handle's height, carried on the door so it swings with it; made once per body. */
+  doorEdge(body) {
+    const door = body.object.getObjectByName('backDoor');
+    if (!door) return null;
+    if (!door.userData.edge) {
+      const box = new THREE.Box3();
+      const inv = new THREE.Matrix4();
+      door.updateWorldMatrix(true, true);
+      inv.copy(door.matrixWorld).invert();
+      door.traverse((o) => {
+        if (!o.isMesh) return;
+        o.geometry.computeBoundingBox();
+        box.union(o.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld)));
+      });
+      const edge = new THREE.Object3D();
+      edge.name = 'backDoorEdge';
+      edge.position.set(box.max.x - 0.04, box.min.y + (box.max.y - box.min.y) * 0.55, box.min.z - 0.03); // just off its outer face, by the far edge
+      door.add(edge);
+      door.userData.edge = edge;
+    }
+    return door.userData.edge;
   }
 
   /** After the rig has updated: the parcel in her hands or going down, and the satchel's strap from her shoulder to the bag. */
@@ -251,8 +309,10 @@ export class PostieFigure {
     bag.rotation.set(0, 0, 0);
     shoulder.getWorldPosition(_b);
     rig.root.worldToLocal(_b);
-    _b.z += 0.02;
-    _v.set(bag.position.x + 0.02, bag.position.y + 0.1, bag.position.z);
+    // Over her left shoulder's top and across the front of her body: both ends brought out to her chest's surface, not run through her.
+    _b.y += 0.05;
+    _b.z += 0.13;
+    _v.set(bag.position.x + 0.02, bag.position.y + 0.1, bag.position.z + 0.08);
     const len = _v.distanceTo(_b);
     strap.position.copy(_v).add(_b).multiplyScalar(0.5);
     strap.scale.set(1, len, 1);

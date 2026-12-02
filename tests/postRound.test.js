@@ -10,7 +10,7 @@ import { OUTFITS } from '../src/npc/outfit.js';
 import { writeSave, readSave } from '../src/farm/farmSave.js';
 import { TrafficHost } from '../src/world/trafficHost.js';
 
-// The post's driver and her call (#122): who she is and what she wears, every step of her call (out of the cab, the back doors, the parcel carried to
+// The post's driver and her call (#122): who she is and what she wears, every step of her call (out of the cab, the back door, the parcel carried to
 // the barn door, back in), her wave, the post once a day, and the running joke with Jess kept by the save.
 
 const places = visitPlaces(LAYOUT);
@@ -119,7 +119,7 @@ describe('the van\'s frame', () => {
 });
 
 describe('her call at the barn (#122)', () => {
-  it('plans it: out of the cab, the back doors, the parcel, to the barn door, back in and off', () => {
+  it('plans it: out of the cab, the back door, the parcel, to the barn door, back in and off', () => {
     const steps = postSteps({ x: places.stop.x, z: places.stop.z, yaw: -Math.PI / 2 }, places.door);
     expect(steps.filter((s) => s.type === 'act').map((s) => s.act)).toEqual(['climbOut', 'openBack', 'reach', 'shutBack', 'putDown', 'climbIn']);
     expect(steps[0].event).toBe('arrived');
@@ -143,7 +143,7 @@ describe('her call at the barn (#122)', () => {
     expect(types.indexOf('started')).toBeGreaterThan(types.lastIndexOf('doorShut'));
   });
 
-  it('opens the back doors with her hands on them, takes the parcel out, shuts them and carries the parcel to the barn door', () => {
+  it('opens the back door with her hands on it, takes the parcel out, shuts it and carries the parcel to the barn door', () => {
     const { acts, poses, events } = runPost();
     expect(acts).toEqual(['climbOut', 'openBack', 'reach', 'shutBack', 'putDown', 'climbIn']);
     expect(poses.find((p) => p.act === 'reach').doors.back).toBeGreaterThan(0.95); // opened all the way before she leans in

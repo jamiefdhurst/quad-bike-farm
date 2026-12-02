@@ -48,7 +48,7 @@ export class TrafficHost {
     this.van = new VanAudio(game.audioHub, this.vanSoundParams);
     this.postSounds = new CompanionSounds(game.audioHub, { voiceBank: POSTIE_VOICE.voiceBank });
     this.surfaceAt = createSurfaceSampler(world);
-    this.joke = validJoke(game.farm?.save?.post?.joke); // where it had got to, kept by the farm (farm/farmSave.js); a fresh one on a new farm
+    this.restorePost(game.farm?.save?.post); // where the joke had got to, kept by the farm (farm/farmSave.js); a fresh one on a new farm
     this.chatting = false; // a word at the barn door is going on: she stays for it
     this.bevSaid = new Map(); // line kind -> game seconds when she last said it
     this.bevLast = new Map(); // line kind -> the text, so it isn't said twice running
@@ -368,6 +368,15 @@ export class TrafficHost {
     }
     if (['doorOpen', 'doorShut', 'backOpen', 'backShut'].includes(e.type)) {
       this.van.play(e.type);
+      return true;
+    }
+    if (e.type === 'parcel') {
+      // Put down where her hands were: a little ahead of her at the barn door, square to her.
+      const d = visit.driver;
+      this.view.addParcel(e.x + Math.sin(d.heading) * 0.4, e.z + Math.cos(d.heading) * 0.4, d.heading);
+      if (g.spares.deliver()) g.hud.toast('The post has left your parts at the barn door');
+      this.lastEvent = 'Bev left a parcel at the barn door';
+      this.later.push({ left: 7, run: () => this.remark('parcelLeft', e, 0.7) });
       return true;
     }
     if (e.type === 'takeParcel') {

@@ -86,6 +86,9 @@ export class VanAudio {
   leave() {
     this.on = false;
     this.engine.setIgnition(false);
+    // Tell the worklet once that it has stopped, or it would carry on from the last state it was sent.
+    this.engine.update(0.05, {});
+    if (this.at) this.voice.update(0.05, this.engine, this.at);
     if (this.tyre) this.tyre.gain.value = 0;
   }
 
@@ -186,6 +189,7 @@ export class VanAudio {
       if (this.engine.isRunning) this.starting = 0;
     }
     this.engine.update(dt, { ...controls, starter, speed: drive.speed });
+    this.at = at;
     this.voice.update(dt, this.engine, at);
     if (this.tyre) {
       const s = Math.min(1, drive.speed / 8);
