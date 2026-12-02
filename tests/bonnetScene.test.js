@@ -38,3 +38,22 @@ describe('the cars\' bonnet scenes (#921)', () => {
     expect(SETUPS.griffinBonnet({ units: [] }, () => {})[0]).toMatch(/no griffin/);
   });
 });
+
+describe('scene seatoff (#922)', () => {
+  const quad = (model, quad = { liftSeat: {} }) => ({ id: model, model, label: model, quad });
+
+  it('takes the Farm 300\'s seat off in the yard and puts you by it', () => {
+    const said = [];
+    SETUPS.seatOff({ units: [quad('tor', {}), quad('bruin'), quad('farm300')] }, (l) => said.push(l));
+    expect(said).toEqual(['tp farm300 to yard', 'seat off farm300', 'tp me farm300']);
+    expect(SCENES.find((s) => s.id === 'seatoff')?.setup).toBe('seatOff');
+  });
+
+  it('uses another four-wheeled quad on a farm without a free Farm 300, and says so', () => {
+    const said = [];
+    const lines = SETUPS.seatOff({ units: [quad('farm300', { liftSeat: {}, rider: {} }), quad('tor', {}), quad('bruin')] }, (l) => said.push(l));
+    expect(said[1]).toBe('seat off bruin');
+    expect(lines[0]).toMatch(/no Farm 300 here/);
+    expect(SETUPS.seatOff({ units: [quad('tor', {})] }, () => {})[0]).toMatch(/no quad free/);
+  });
+});

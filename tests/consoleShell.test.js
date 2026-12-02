@@ -69,6 +69,7 @@ function makeWorld() {
     partHold: (part, kind) => ((state.part = [part, kind]), `holding the ${part}`),
     dip: (id, what) => ((state.dip = [id, what]), `dipped ${what}`),
     bonnet: (id, open) => ((state.bonnet = [id, open]), `${id}: the bonnet is ${open ? 'up on its stay' : 'shut'}`),
+    seat: (id, off) => ((state.seat = [id, off]), `${id}: the seat is ${off ? 'off, on the ground beside it' : 'back on'}`),
     moverNow: () => (state.moverOut ? 'coming: the red Bruin' : 'due at 14.25: the red Bruin'),
     moverBring: () => ((state.moverOut = true), 'the mover is coming up the lane with the red Bruin'),
     moverCollect: () => ((state.collecting = true), 'the mover is coming up the lane for the Hornet'),
@@ -550,6 +551,16 @@ describe('checking the oil and the tank by eye (#224)', () => {
     expect(state.bonnet).toEqual(['farm300', false]);
     expect(text(shell.run('bonnet lift farm300'))).toMatch(/open or close/);
     expect(text(shell.run('bonnet open'))).toMatch(/which vehicle/);
+  });
+
+  it('takes a quad\'s seat off and puts it back on (#922)', () => {
+    const { shell, state } = makeWorld();
+    expect(text(shell.run('seat off farm300'))).toBe('farm300: the seat is off, on the ground beside it');
+    expect(state.seat).toEqual(['farm300', true]);
+    shell.run('seat on farm300');
+    expect(state.seat).toEqual(['farm300', false]);
+    expect(text(shell.run('seat lift farm300'))).toMatch(/off or on/);
+    expect(text(shell.run('seat off'))).toMatch(/which vehicle/);
   });
 });
 

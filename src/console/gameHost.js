@@ -425,6 +425,14 @@ export function createHost(g, { copy = () => {} } = {}) {
       return `${id}: the bonnet is ${open ? 'up on its stay' : 'shut'}`;
     },
 
+    seat(id, off) {
+      const u = unitOf(id);
+      if (!u.quad.liftSeat) return `${id} has no seat that comes off: only the four-wheeled quads have one`;
+      if (off && (u.quad.rider || u.quad.driver || u.quad.passenger)) return `${id}: someone is sat on it`;
+      u.quad.liftSeat.set(off);
+      return `${id}: the seat is ${off ? 'off, on the ground beside it' : 'back on'}`;
+    },
+
     girlVerbs: (id) => girlActions(g).forGirl(id),
     girlVerb(id, verb, vehicleId) {
       girlActions(g).find(id, verb).run(id, vehicleId ? unitOf(vehicleId) : undefined);
