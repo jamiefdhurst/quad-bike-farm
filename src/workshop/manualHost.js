@@ -1,0 +1,272 @@
+import './manual.css';
+import * as THREE from 'three';
+import { registerTuning } from '../core/tuning.js';
+import { barnLocal, placeInBarn } from '../world/barn.js';
+import { QUAD_SPECS, EXTRA_SPECS, PLOVER_SPEC, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } from '../vehicle/quadSpecs.js';
+import { DEFAULT_MANUAL_PARAMS, MANUAL_PARAM_RANGES, VEHICLE_BOOKS, ManualBook, chapter, factsOf, readGuide, whoTurnsTo, writeGuide, yearsText } from './manual.js';
+import { drawSketch, drawStains } from './manualDrawing.js';
+import { buildManualModel } from './manualModel.js';
+
+const SPECS = [...QUAD_SPECS, ...EXTRA_SPECS, PLOVER_SPEC, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC];
+
+/** The browser's localStorage, or null where it can't be had (a private window, blocked site data, tests). */
+function storage() {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+/**
+ * The workshop manual in the running game (#221): the book lying open on the bench, its close-up (E on it), the page beside the bench's
+ * card while a job is under way (bench.js), and the one at the side of the screen on a job by hand when the book is open at it. Amy has
+ * it open at the job the moment you start one if she is by the bench; Jess never reads it (manual.js whoTurnsTo). The bench builds this
+ * as `manual`, and owns the steps-on-the-card switch it keeps here (`guide`).
+ */
+export class WorkshopManual {
+  constructor(game) {
+    this.game = game;
+    this.params = { ...DEFAULT_MANUAL_PARAMS };
+    registerTuning('Workshop manual', this.params, MANUAL_PARAM_RANGES);
+    this.guide = readGuide(storage()); // the steps on the bench's card and in a job by hand's guide; off, the manual is the only place they are
+    this.book = new ManualBook(SPECS.filter((s) => VEHICLE_BOOKS[s.id]).map((s) => chapter(factsOf(s, this.params))));
+    this.turnedBy = null; // who last turned it to a job: 'amy', or null when you did
+    this.open_ = false;
+    const L = game.world.layout;
+    const own = barnLocal(L).bench;
+    const top = game.world.heightAt(L.bench.x, L.bench.z) + L.bench.height;
+    this.model = buildManualModel();
+    this.model.rotation.y = 0.06; // its head to the wall, so it reads the right way up from in front of the bench
+    placeInBarn(L, this.model, own.x - own.length / 2 + 0.88, top, own.z - 0.155); // at the bench's far end from the vice, between the charger and the leads
+    game.scene.add(this.model);
+    this.proxy = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.12, 0.32), new THREE.MeshBasicMaterial({ visible: false }));
+    this.proxy.position.copy(this.model.position);
+    this.proxy.position.y += 0.04;
+    this.proxy.rotation.y = this.model.rotation.y;
+    game.scene.add(this.proxy);
+    game.interaction?.add({
+      target: this.proxy,
+      priority: 1, // it lies on the bench, whose box would otherwise be hit first
+      isAvailable: () => !game.handsFull,
+      prompt: () => 'Read the workshop manual',
+      feedback: 'paper',
+      interact: () => this.open(),
+    });
+    this.build();
+    this.paint();
+  }
+
+  get isOpen() {
+    return this.open_;
+  }
+
+  // The steps on the card ------------------------------------------------------------------------------------------------------
+
+  /** Turns the steps on the bench's card (and the guide on a job by hand) on or off, and keeps it for next time. */
+  setGuide(on) {
+    this.guide = !!on;
+    writeGuide(storage(), this.guide);
+  }
+
+  // A job starting -------------------------------------------------------------------------------------------------------------
+
+  /** A job `kind` is starting on `unit`: a girl who reads the manual and is by the bench has it open at the page already. Returns her id. */
+  jobStarted(unit, kind) {
+    const at = this.model.position;
+    const girls = this.game.companions.map((c) => ({
+      id: c.character.id,
+      readsManual: c.params.readsManual ?? 0,
+      distance: Math.hypot(c.root.position.x - at.x, c.root.position.z - at.z),
+      canRemark: c.availability().canRemark,
+      c,
+    }));
+    const who = whoTurnsTo(girls, Math.random, this.params);
+    if (!who || !this.book.openAt(unit.model, kind)) return null;
+    this.turnedBy = who;
+    girls.find((g) => g.id === who).c.attend?.(at.clone().setY(at.y + 0.05), { weight: 0.8, seconds: 2 }); // she looks down at the page she has found
+    this.paint();
+    return who;
+  }
+
+  /** Whether the book lies open at `unit`'s page for `kind`. */
+  openAtJob(unit, kind) {
+    return !!unit && this.book.isAt(unit.model, kind);
+  }
+
+  /** You turn it a page (the arrows, in its close-up or beside the bench's card). */
+  turn(step) {
+    if (!this.book.turn(step)) return false;
+    this.turnedBy = null;
+    this.game.audioHub?.useCue?.('paper');
+    this.paint();
+    return true;
+  }
+
+  // The close-up -----------------------------------------------------------------------------------------------------------------
+
+  open() {
+    this.open_ = true;
+    this.render();
+    this.el.style.display = 'block';
+    document.body.classList.add('manual-open');
+    this.game.player.moveEnabled = false;
+  }
+
+  close() {
+    this.open_ = false;
+    this.el.style.display = 'none';
+    document.body.classList.remove('manual-open');
+    this.game.player.moveEnabled = true;
+  }
+
+  /** Keys in the close-up: the arrows turn a page, W and S pick a job on a contents page and E turns to it, B and Esc put it down. */
+  handleInput(input) {
+    this.game.player.moveEnabled = false;
+    input.takeWheelSteps();
+    if (input.wasPressed('KeyB') || input.wasPressed('Escape')) return this.close();
+    const across = (input.wasPressed('ArrowRight') ? 1 : 0) - (input.wasPressed('ArrowLeft') ? 1 : 0);
+    if (across && this.turn(across)) this.render();
+    const down = (input.wasPressed('KeyS') || input.wasPressed('ArrowDown') ? 1 : 0) - (input.wasPressed('KeyW') || input.wasPressed('ArrowUp') ? 1 : 0);
+    if (down) {
+      this.book.pickRow(down);
+      this.render();
+    }
+    if (input.wasPressed('KeyE') && this.book.pressRow()) {
+      this.turnedBy = null;
+      this.game.audioHub?.useCue?.('paper');
+      this.paint();
+      this.render();
+    }
+  }
+
+  /** While a job by hand is under way, the page at the side of the screen when the book is open at it. */
+  update() {
+    const hand = this.game.bench?.hand;
+    const show = !!hand?.active && this.openAtJob(hand.unit, hand.hand.job.kind) && !this.game.bench.isOpen;
+    if (show !== this.sideShown) {
+      this.sideShown = show;
+      this.sideEl.style.display = show ? 'block' : 'none';
+      if (show) this.fillPage(this.sideEl, false);
+    }
+  }
+
+  // Drawing -----------------------------------------------------------------------------------------------------------------------
+
+  /** Prints the open spread on the book on the bench. */
+  paint() {
+    this.model.userData.paint(this.book.chapter, this.book.page, this.book.folio);
+    if (this.sideShown) this.fillPage(this.sideEl, false);
+  }
+
+  build() {
+    const el = document.createElement('div');
+    el.className = 'manual';
+    el.style.display = 'none';
+    el.innerHTML = '<div class="mn-spread"><div class="mn-page mn-left"></div><div class="mn-page mn-right"></div><canvas class="mn-stains"></canvas></div><div class="mn-keys"></div>';
+    document.body.appendChild(el);
+    this.el = el;
+    this.leftEl = el.querySelector('.mn-left');
+    this.rightEl = el.querySelector('.mn-right');
+    this.stainsEl = el.querySelector('.mn-stains');
+    this.keysEl = el.querySelector('.mn-keys');
+    const side = document.createElement('div');
+    side.className = 'manual-side';
+    side.style.display = 'none';
+    document.body.appendChild(side);
+    this.sideEl = side;
+    this.sideShown = false;
+  }
+
+  /** The running head: the chapter's vehicle and its years. */
+  head(text) {
+    const c = this.book.chapter;
+    return `<div class="mn-head"><span>${esc(c.name)}  ${yearsText(c.years)}</span><span>${esc(text)}</span></div>`;
+  }
+
+  /** The close-up's spread: a contents page with its jobs as rows, or a job's tools and steps on the left and its drawing and figures on the right. */
+  render() {
+    const c = this.book.chapter;
+    const page = this.book.page;
+    const folio = this.book.folio;
+    this.el.classList.toggle('older', !!c.older);
+    if (!page) {
+      const half = Math.ceil(c.pages.length / 2);
+      const rows = (from, to) => c.pages.slice(from, to).map((p, i) => `<div class="mn-row${this.book.row === from + i ? ' picked' : ''}">${from + i + 1}  ${esc(p.title)}</div>`).join('');
+      this.leftEl.innerHTML = `${this.head('Contents')}<div class="mn-chapter">${esc(c.name)}</div><div class="mn-sub">Workshop manual  ·  ${yearsText(c.years)}</div>${rows(0, half)}<div class="mn-folio">${folio}</div>`;
+      this.rightEl.innerHTML = `${this.head('Contents')}${rows(half, c.pages.length)}<div class="mn-folio">${folio + 1}</div>`;
+      this.keysEl.textContent = '← → another vehicle   ·   W S pick a job   ·   E turn to it   ·   B put it down';
+    } else {
+      this.fillPage(this.leftEl, true);
+      const fig = page.figures.map(([what, value]) => `<tr><td>${esc(what)}</td><td>${esc(value)}</td></tr>`).join('');
+      this.rightEl.innerHTML = `${this.head(page.title)}<canvas class="mn-drawing" width="360" height="300"></canvas><div class="mn-label">Figures</div><table class="mn-figures">${fig}</table><div class="mn-folio">${folio + 1}</div>`;
+      this.sketch(this.rightEl.querySelector('.mn-drawing'), page.drawing);
+      this.keysEl.textContent = '← → turn the page   ·   B put it down';
+    }
+    this.stain(this.stainsEl, c.older, folio);
+  }
+
+  /** A job's page of words (tools and steps) into `el`; `spread` for the close-up's left page, otherwise the single page shown while you work. */
+  fillPage(el, spread) {
+    const c = this.book.chapter;
+    const page = this.book.page;
+    el.classList.toggle('older', !!c.older);
+    if (!page) {
+      el.innerHTML = `${this.head('Contents')}<div class="mn-chapter">${esc(c.name)}</div><div class="mn-hint">Open at the contents: turn it to the job with ← →</div>`;
+      return;
+    }
+    const steps = page.steps.map((s, i) => `<li>${esc(s)}</li>`).join('');
+    const fig = spread ? '' : `<div class="mn-label">Figures</div><table class="mn-figures">${page.figures.map(([w, v]) => `<tr><td>${esc(w)}</td><td>${esc(v)}</td></tr>`).join('')}</table>`;
+    el.innerHTML = `${this.head(page.title)}<div class="mn-title">${esc(page.title)}</div><div class="mn-label">Tools</div><div class="mn-tools">${esc(page.tools.join(', '))}</div><div class="mn-label">Order of work</div><ol class="mn-steps">${steps}</ol>${fig}${spread ? `<div class="mn-folio">${this.book.folio}</div>` : ''}`;
+  }
+
+  sketch(canvas, kind) {
+    const ctx = canvas?.getContext?.('2d');
+    if (!ctx) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawSketch(ctx, kind, 10, 10, canvas.width - 20, canvas.height - 20);
+  }
+
+  stain(canvas, older, folio) {
+    const ctx = canvas?.getContext?.('2d');
+    if (!ctx) return;
+    canvas.width = 800;
+    canvas.height = 520;
+    ctx.clearRect(0, 0, 800, 520);
+    if (older) drawStains(ctx, 800, 520, folio * 977 + this.book.chapter.id.length * 131);
+  }
+
+  /** The page beside the bench's card while a job is under way there (bench.js): the book as it lies, whatever page that is. */
+  benchPage(el) {
+    this.fillPage(el, false);
+  }
+
+  // The debug panel and the console ----------------------------------------------------------------------------------------------
+
+  describe() {
+    const c = this.book.chapter;
+    return `open at ${c.name}, ${this.book.page ? this.book.page.title : 'contents'}${this.turnedBy ? ` (${this.turnedBy} turned it there)` : ''}; steps on the card ${this.guide ? 'on' : 'off'}`;
+  }
+
+  /**
+   * Turns it to job `kind` in vehicle `id`'s chapter (by its model: farm300, plover, tor ...), or the vehicle at the bench's when `id` is
+   * 'bench'; 'amy' as `by` turns it as she does when a job starts, so she looks down at it. `read` opens the close-up on it.
+   */
+  debugOpen(id = 'bench', kind = 'plug', { by = null, read = false } = {}) {
+    const unit = id === 'bench' ? this.game.bench.unitAtBench() : null;
+    const vid = unit ? unit.model : id;
+    if (!vid || vid === 'bench') return 'no vehicle at the bench';
+    if (kind === 'contents') {
+      const ci = this.book.chapters.findIndex((c) => c.id === vid);
+      if (ci < 0) return `there is no chapter for ${vid}`;
+      this.book.at = { chapter: ci, page: -1 };
+    } else if (!this.book.openAt(vid, kind)) return `the ${vid} chapter has no page for ${kind}`;
+    this.turnedBy = by;
+    if (by) this.game.companions.find((c) => c.character.id === by)?.attend?.(this.model.position.clone(), { weight: 0.8, seconds: 2 });
+    this.paint();
+    if (read) this.open();
+    return `the workshop manual is open at ${this.book.chapter.name}, ${this.book.page?.title ?? 'contents'}`;
+  }
+}

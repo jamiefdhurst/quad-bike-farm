@@ -1,0 +1,157 @@
+import { describe, it, expect } from 'vitest';
+import { JOBS } from '../src/workshop/benchJobs.js';
+import { QUAD_SPECS, EXTRA_SPECS, PLOVER_SPEC, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } from '../src/vehicle/quadSpecs.js';
+import { CHARACTERS } from '../src/npc/characters.js';
+import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.js';
+import { DRAWINGS, MANUAL_KINDS, ManualBook, VEHICLE_BOOKS, chapter, factsOf, hasPage, manualPage, readGuide, whoTurnsTo, writeGuide } from '../src/workshop/manual.js';
+
+// The workshop manual (#221): a chapter per vehicle, a page per bench job with its tools, its steps in order and its figures.
+const SPECS = [...QUAD_SPECS, ...EXTRA_SPECS, PLOVER_SPEC, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC];
+const chapters = SPECS.map((s) => chapter(factsOf(s)));
+const of = (id) => chapters.find((c) => c.id === id);
+const kinds = (id) => of(id).pages.map((p) => p.kind);
+
+describe('the workshop manual', () => {
+  it('has a book for every vehicle, and every vehicle has one', () => {
+    expect(SPECS.map((s) => s.id).sort()).toEqual(Object.keys(VEHICLE_BOOKS).sort());
+  });
+
+  it('has a page for every bench job, in some vehicle\'s chapter', () => {
+    expect(MANUAL_KINDS.sort()).toEqual(Object.keys(JOBS).sort());
+    const paged = new Set(chapters.flatMap((c) => c.pages.map((p) => p.kind)));
+    for (const kind of Object.keys(JOBS)) expect(paged.has(kind), kind).toBe(true);
+  });
+
+  it('gives every page its tools, the steps in the bench\'s own order, and its figures', () => {
+    for (const c of chapters) {
+      for (const p of c.pages) {
+        const where = `${c.id} ${p.kind}`;
+        expect(p.tools.length, where).toBeGreaterThan(0);
+        expect(p.steps, where).toEqual(JOBS[p.kind].steps.map((s) => s.text));
+        expect(p.figures.length, where).toBeGreaterThan(0);
+        for (const [what, value] of p.figures) expect(what && value, where).toBeTruthy();
+        expect(DRAWINGS, where).toContain(p.drawing);
+      }
+    }
+  });
+
+  it('gives a torque for every step done up "snug, not tight", and a clearance for every gap that is set', () => {
+    for (const c of chapters) {
+      for (const p of c.pages) {
+        const where = `${c.id} ${p.kind}`;
+        if (p.steps.some((s) => /snug, not tight/.test(s))) expect(p.figures.some(([, v]) => / N m$/.test(v)), where).toBe(true);
+        if (p.steps.some((s) => /feeler gauge|gap/.test(s))) expect(p.figures.some(([, v]) => / mm/.test(v)), where).toBe(true);
+      }
+    }
+  });
+
+  it('names the tools a step names: the plug spanner for the plug, the feeler gauge for the valves', () => {
+    expect(manualPage('plug', factsOf(QUAD_SPECS[0])).tools).toEqual(['plug spanner']);
+    expect(manualPage('valves', factsOf(QUAD_SPECS[0])).tools).toContain('feeler gauge');
+    expect(manualPage('oil', factsOf(QUAD_SPECS[0])).tools).toEqual(['your hands']);
+  });
+
+  it("has only the jobs a vehicle has: a two-stroke's oil, a four-stroke's valves, no plug on a diesel", () => {
+    expect(kinds('farm300')).toEqual(expect.arrayContaining(['plug', 'valves', 'sump', 'carb', 'clutch']));
+    expect(kinds('farm300')).not.toContain('oil');
+    expect(kinds('hornet')).toEqual(expect.arrayContaining(['oil', 'packing', 'chain', 'topEnd']));
+    expect(kinds('hornet')).not.toContain('valves');
+    expect(kinds('hartley')).not.toContain('plug');
+    expect(kinds('hartley')).not.toContain('carb');
+    expect(kinds('rb300')).toContain('snowBlade');
+    expect(kinds('plover')).toEqual(expect.arrayContaining(['points', 'kick', 'tarp']));
+    expect(hasPage('points', factsOf(QUAD_SPECS[0]))).toBe(false);
+  });
+
+  it("gives each vehicle's own figures: a two-stroke's plug gap, a car's wheel nuts", () => {
+    const fig = (id, kind, what) => of(id).pages.find((p) => p.kind === kind).figures.find(([w]) => w === what)[1];
+    expect(fig('hornet', 'plug', 'Plug gap')).toBe('0.6 mm');
+    expect(fig('farm300', 'plug', 'Plug gap')).toBe('0.8 mm');
+    expect(fig('griffin', 'tyre', 'Wheel nuts')).toBe('110 N m');
+    expect(fig('farm300', 'tyre', 'Wheel nuts')).toBe('45 N m');
+  });
+
+  it('is an old copy for a vehicle built before 1990, stained and torn, and a clean one after', () => {
+    expect(of('plover').older).toBe(true);
+    expect(of('tor').older).toBe(true);
+    expect(of('ursa').older).toBe(false);
+    expect(of('crag').older).toBe(false);
+  });
+});
+
+describe('the book open on the bench', () => {
+  const book = () => new ManualBook(chapters.slice(0, 3));
+
+  it('opens at the first contents, and E on a contents row turns to that job', () => {
+    const b = book();
+    expect(b.page).toBeNull();
+    b.pickRow(2);
+    expect(b.pressRow()).toBe(true);
+    expect(b.page).toBe(b.chapter.pages[2]);
+  });
+
+  it('turns a page at a time through a chapter, and a whole chapter at a time from its contents', () => {
+    const b = book();
+    expect(b.turn(-1)).toBe(false); // at the front already
+    b.turn(1);
+    expect(b.chapter).toBe(chapters[1]);
+    expect(b.page).toBeNull();
+    b.openAt(chapters[1].id, chapters[1].pages[0].kind);
+    b.turn(1);
+    expect(b.page).toBe(chapters[1].pages[1]);
+    b.turn(-1);
+    b.turn(-1);
+    expect(b.page).toBeNull(); // back to the contents
+    b.openAt(chapters[1].id, chapters[1].pages.at(-1).kind);
+    b.turn(1);
+    expect(b.chapter).toBe(chapters[2]); // on past the last page into the next chapter
+  });
+
+  it('opens at a job by its vehicle, and says when it is there', () => {
+    const b = book();
+    expect(b.openAt('farm300', 'plug')).toBe(true);
+    expect(b.isAt('farm300', 'plug')).toBe(true);
+    expect(b.openAt('farm300', 'points')).toBe(false); // the Farm 300 has no points
+    expect(b.isAt('farm300', 'plug')).toBe(true);
+  });
+});
+
+describe('who has the page open for you', () => {
+  const params = (id) => ({ ...DEFAULT_COMPANION_PARAMS, ...CHARACTERS.find((c) => c.id === id).params });
+  const girl = (id, over = {}) => ({ id, readsManual: params(id).readsManual, distance: 2, canRemark: true, ...over });
+
+  it('is Amy, by the bench and free to look up', () => {
+    expect(whoTurnsTo([girl('jess'), girl('amy')])).toBe('amy');
+  });
+
+  it('is never Jess, wherever she is', () => {
+    for (let i = 0; i < 50; i++) expect(whoTurnsTo([girl('jess', { distance: 0.5 })])).toBeNull();
+  });
+
+  it('is nobody when Amy is across the farm or busy', () => {
+    expect(whoTurnsTo([girl('amy', { distance: 40 })])).toBeNull();
+    expect(whoTurnsTo([girl('amy', { canRemark: false })])).toBeNull();
+  });
+});
+
+describe('the steps on the card', () => {
+  const store = () => {
+    const m = new Map();
+    return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) };
+  };
+
+  it('are on until you turn them off, and stay off', () => {
+    const s = store();
+    expect(readGuide(s)).toBe(true);
+    writeGuide(s, false);
+    expect(readGuide(s)).toBe(false);
+    writeGuide(s, true);
+    expect(readGuide(s)).toBe(true);
+  });
+
+  it('are on with no storage at all, or storage that throws', () => {
+    expect(readGuide(null)).toBe(true);
+    expect(readGuide({ getItem: () => { throw new Error('blocked'); } })).toBe(true);
+    expect(() => writeGuide({ setItem: () => { throw new Error('blocked'); } }, false)).not.toThrow();
+  });
+});

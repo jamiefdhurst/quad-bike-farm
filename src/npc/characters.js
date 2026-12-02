@@ -47,6 +47,7 @@ export const CHARACTERS = [
       phoneMoodChance: 0.35, // and it is not always good news
       phoneMoodSeconds: 360, // she stews on it
       benchWeight: 1.3, // services her own quad at the bench, and asks you for a hand
+      readsManual: 1, // has the workshop manual open at the job before you ask
       shedWeight: 1.2, // sets the pressures and washes the parts at the shed kit (#328)
       shedSlip: 0.05, // and seldom lets a hold's window go wrong
       shedHaste: 1, // at her own careful pace, looking first
@@ -131,6 +132,7 @@ export const CHARACTERS = [
       phoneMoodChance: 0.2, // her mates fall out with her now and then
       phoneMoodSeconds: 150, // and she is over it quickly
       benchWeight: 0.7, // has a go at the bench now and then, and hands it back
+      readsManual: 0, // never reads it
       shedWeight: 0.8, // likes the compressor's noise and the washer's slosh (#328)
       shedSlip: 0.45, // and lets a hold's window go nearly half the time, so a job with two is usually botched
       shedHaste: 0.5, // twice as quick, and never stops to look first

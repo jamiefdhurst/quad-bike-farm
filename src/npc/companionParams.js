@@ -90,6 +90,7 @@ export const DEFAULT_COMPANION_PARAMS = {
   benchSlip: 0, // the chance, working at the bench on her own, that she makes a hash of it and hands it to you to finish
   dareWeight: 0, // how keen she is to dare you to something daft (dares.js)
   benchWeight: 0, // how keen she is to work on a quad at the barn bench on her own (girlBench.js)
+  readsManual: 0, // the chance she has the workshop manual open at the job when you start one at the bench and she is by it (workshop/manual.js)
   helmetWeight: 1, // how keen she is to fetch her helmet from the hooks (headgear.js)
   helmetLeave: 0.6, // the chance she takes it off again on getting off a vehicle
   helmetGround: 0.3, // and of those, that she drops it on the ground rather than leaving it on the seat
@@ -532,6 +533,7 @@ export const COMPANION_PARAM_RANGES = {
   benchSlip: [0, 1, 0.05],
   dareWeight: [0, 3, 0.05],
   benchWeight: [0, 3, 0.05],
+  readsManual: [0, 1, 0.05],
   helmetWeight: [0, 3, 0.05],
   helmetLeave: [0, 1, 0.05],
   helmetGround: [0, 1, 0.05],

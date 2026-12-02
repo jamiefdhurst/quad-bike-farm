@@ -5,6 +5,10 @@ import { HandJobHost } from '../src/workshop/handJobHost.js';
 import { BenchJob, DEFAULT_BENCH_PARAMS } from '../src/workshop/benchJobs.js';
 import { ToolKit } from '../src/items/toolKit.js';
 import { fakeCanvas } from './helpers/vehicleModels.js';
+import { WorkshopManual } from '../src/workshop/manualHost.js';
+import { ManualBook, chapter, factsOf } from '../src/workshop/manual.js';
+import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.js';
+import { CHARACTERS } from '../src/npc/characters.js';
 
 // A job done by hand, begun from the bench menu (#220), with a stand-in game (game.js is never built in tests) and the Farm 300's real
 // model, so the parts the job spec names are the ones on the quad.
@@ -255,5 +259,99 @@ describe('asking a girl for the tool', () => {
     spy.mockRestore();
     expect(t.kit.held()).not.toBe('plugSpanner');
     expect(jess.voice.say).toHaveBeenCalledWith('prankGiggle', { force: true });
+  });
+});
+
+// The workshop manual (#221) on a stand-in bench: the real WorkshopManual's methods over a book of the real chapters, without its model or
+// screen, and the girls stood about at a distance from it.
+async function withManual(t, { guide = true, girls = [] } = {}) {
+  const { QUAD_SPECS } = await import('../src/vehicle/quadSpecs.js');
+  const manual = Object.assign(Object.create(WorkshopManual.prototype), {
+    game: t.game,
+    params: { turnRange: 6, olderBefore: 1990 },
+    guide,
+    book: new ManualBook(QUAD_SPECS.map((s) => chapter(factsOf(s)))),
+    turnedBy: null,
+    model: { position: new THREE.Vector3(), userData: { paint: vi.fn() } },
+    sideShown: false,
+  });
+  t.game.companions = girls.map(([id, distance, canRemark = true]) => ({
+    character: { id },
+    params: { ...DEFAULT_COMPANION_PARAMS, ...CHARACTERS.find((c) => c.id === id).params },
+    root: { position: new THREE.Vector3(distance, 0, 0) },
+    availability: () => ({ canRemark }),
+    attend: vi.fn(),
+    voice: { say: vi.fn(), onBench: vi.fn() },
+  }));
+  t.bench.manual = manual;
+  return manual;
+}
+
+describe('the workshop manual at the bench', () => {
+  it('Amy, by the bench, has the page open at the job before you ask', async () => {
+    const t = setup();
+    const manual = await withManual(t, { girls: [['amy', 2]] });
+    expect(manual.book.page).toBeNull(); // lying open at its contents
+    t.bench.begin('plug');
+    expect(manual.book.isAt('farm300', 'plug')).toBe(true);
+    expect(manual.turnedBy).toBe('amy');
+    expect(t.game.companions[0].attend).toHaveBeenCalled(); // she looks down at it
+    expect(manual.model.userData.paint).toHaveBeenCalled(); // and the book on the bench shows the page
+  });
+
+  it('Jess never does, and Amy not from across the farm', async () => {
+    const t = setup();
+    const manual = await withManual(t, { girls: [['jess', 1], ['amy', 30]] });
+    t.bench.begin('plug');
+    expect(manual.book.page).toBeNull();
+    expect(manual.turnedBy).toBeNull();
+  });
+
+  it('with the steps on the card off, a job by hand names no step, says where to read it, and picks out no part', async () => {
+    const t = setup();
+    await withManual(t, { guide: false });
+    t.bench.begin('plug');
+    const status = t.bench.hand.status();
+    expect(status).toBe('Change the spark plug\nStep 1 of 5: it is in the workshop manual');
+    expect(status).not.toMatch(/Pull the plug cap off|left of the cylinder head/);
+    expect(t.itemFor('plugCap').prompt()).toEqual({ action: 'Take hold of the plug cap', hold: false });
+    t.bench.update(0.1);
+    expect(t.bench.hand.glowing).toEqual([]);
+    useOn(t, 'plugCap'); // the steps still go as they did
+    t.kit.takeOut('plugSpanner');
+    expect(t.itemFor('plug').prompt()).toMatchObject({ action: 'Put the plug spanner on the spark plug', hold: true });
+  });
+
+  it('with the steps on the card off, the card shows only how far through it is, and the manual beside it is where the steps are', async () => {
+    const t = setup('carbQuad');
+    const manual = await withManual(t, { guide: false });
+    const el = () => ({ style: {}, innerHTML: '', textContent: '', classList: { toggle: vi.fn() } });
+    Object.assign(t.bench, { el: el(), titleEl: el(), bodyEl: el(), holdEl: el(), fillEl: el(), windowEl: el(), keysEl: el(), manualEl: el() });
+    t.unit.model = 'farm300';
+    t.game.toolBoard.toHand = () => true;
+    t.bench.job = new BenchJob('carb', DEFAULT_BENCH_PARAMS, t.game.spares);
+    Bench.prototype.render.call(t.bench);
+    for (const s of t.bench.job.def.steps) expect(t.bench.bodyEl.innerHTML).not.toContain(s.text);
+    expect(t.bench.bodyEl.innerHTML).toContain('Clean the carb: step 1 of 5');
+    expect(t.bench.manualEl.style.display).toBe('block');
+    expect(t.bench.manualEl.innerHTML).toContain('turn it to the job'); // the book is at its contents
+    manual.book.openAt('farm300', 'carb');
+    Bench.prototype.render.call(t.bench);
+    for (const s of t.bench.job.def.steps) expect(t.bench.manualEl.innerHTML).toContain(s.text);
+    manual.setGuide(true); // and back on, the card lists them again
+    Bench.prototype.render.call(t.bench);
+    for (const s of t.bench.job.def.steps) expect(t.bench.bodyEl.innerHTML).toContain(s.text);
+  });
+
+  it('the bench menu has the switch at its foot, and E on it turns the steps off and on again', async () => {
+    const t = setup();
+    const manual = await withManual(t);
+    Object.assign(t.bench, { kindsFor: () => ['plug', 'carb'], servicePlanFor: () => [], otherUnit: () => null });
+    const rows = Bench.prototype.rowsFor.call(t.bench, t.unit);
+    expect(rows.at(-1)).toEqual({ guide: true });
+    t.bench.pressRow(rows.at(-1));
+    expect(manual.guide).toBe(false);
+    t.bench.pressRow(rows.at(-1));
+    expect(manual.guide).toBe(true);
   });
 });
