@@ -64,7 +64,7 @@ export class ToolBoard {
       const shape = TOOL_SHAPES[id];
       const w = Math.max(0.06, ...shape.outline.map((p) => (p.length === 3 ? p[2] * 2 : p[2])));
       const proxy = new THREE.Mesh(new THREE.BoxGeometry(w + 0.02, shape.len + 0.02, 0.08), new THREE.MeshBasicMaterial({ visible: false }));
-      proxy.position.set(BOARD_SLOTS[id].x, BOARD.y + BOARD_SLOTS[id].y + shape.len / 2, BOARD.batten + BOARD.depth + 0.04);
+      proxy.position.set(BOARD_SLOTS[id].x, BOARD.y + BOARD_SLOTS[id].y + (shape.flip ? -1 : 1) * (shape.len / 2), BOARD.batten + BOARD.depth + 0.04);
       this.board.add(proxy);
       g.interaction.add({
         target: proxy,

@@ -5,7 +5,8 @@
  * Each tool's shape for the board and your hands: its length up +y, the height its hook takes it by (`hang`), how it lies in a tray
  * (`thick`: half its depth lying flat), the stretch of it your hand closes on (`grip`, from and to) and the point of it you see held up
  * (`show`), and its outline as flat pieces in its own xy plane (rects `[x, y, w, h, turn]`, turned anticlockwise as the model turns, and circles `[x, y, r]`), painted round on the
- * board.
+ * board. A tool hung tip down (`flip`, turned half round in its plane) rests on a pair of `pegs` either side of its shaft, given as
+ * points on the board from where its handle's end hangs; the rest hang on one hook at their `hang` height.
  */
 export const TOOL_SHAPES = {
   plugSpanner: { len: 0.135, hang: 0.126, thick: 0.013, grip: [0, 0.03], show: 0.12, outline: [[0, 0.065, 0.024, 0.13], [0, 0.012, 0.12, 0.01]] },
@@ -16,11 +17,11 @@ export const TOOL_SHAPES = {
   tyreGauge: { len: 0.13, hang: 0.085, thick: 0.03, grip: [0, 0.035], show: 0.1, outline: [[0, 0.1, 0.031], [0, 0.04, 0.012, 0.08]] },
   flatScrewdriver: { len: 0.215, hang: 0.104, thick: 0.014, grip: [0, 0.105], show: 0.21, outline: [[0, 0.05, 0.03, 0.1], [0, 0.16, 0.008, 0.11]] },
   wireBrush: { len: 0.2, hang: 0.03, thick: 0.014, grip: [0, 0.1], show: 0.18, outline: [[0, 0.1, 0.024, 0.2], [0, 0.15, 0.03, 0.09]] },
-  tyreLevers: { len: 0.24, hang: 0.17, thick: 0.006, grip: [0, 0.09], show: 0.23, outline: [[0, 0.12, 0.05, 0.24]] },
+  tyreLevers: { len: 0.24, hang: 0.17, thick: 0.007, flip: true, pegs: [[-0.012, -0.0095], [0.012, -0.0095]], grip: [0, 0.09], show: 0.23, outline: [[0, 0.12, 0.05, 0.24]] },
   footPump: { len: 0.2, hang: 0.121, thick: 0.045, grip: [0.17, 0.2], show: 0.03, outline: [[-0.03, 0.1, 0.02, 0.2], [0.012, 0.1, 0.03, 0.18, -0.38]] },
   socketSet: { len: 0.24, hang: 0.215, thick: 0.03, grip: [0.2, 0.23], show: 0.05, outline: [[0, 0.105, 0.3, 0.17], [0, 0.215, 0.12, 0.03]] },
-  crossScrewdriver: { len: 0.215, hang: 0.104, thick: 0.014, grip: [0, 0.105], show: 0.21, outline: [[0, 0.05, 0.03, 0.1], [0, 0.16, 0.008, 0.11]] },
+  crossScrewdriver: { len: 0.215, hang: 0.104, thick: 0.014, flip: true, pegs: [[-0.0065, -0.1125], [0.0065, -0.1125]], grip: [0, 0.105], show: 0.21, outline: [[0, 0.05, 0.03, 0.1], [0, 0.16, 0.008, 0.11]] },
   hammer: { len: 0.32, hang: 0.28, thick: 0.014, grip: [0, 0.2], show: 0.3, outline: [[0, 0.15, 0.03, 0.3], [-0.01, 0.305, 0.12, 0.04]] },
-  pointsFile: { len: 0.15, hang: 0.055, thick: 0.007, grip: [0, 0.06], show: 0.14, outline: [[0, 0.03, 0.016, 0.06], [0, 0.105, 0.009, 0.09]] },
+  pointsFile: { len: 0.15, hang: 0.055, thick: 0.007, flip: true, pegs: [[-0.0065, -0.0625], [0.0065, -0.0625]], grip: [0, 0.06], show: 0.14, outline: [[0, 0.03, 0.016, 0.06], [0, 0.105, 0.009, 0.09]] },
 };
 

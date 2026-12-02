@@ -302,17 +302,16 @@ function wireBrush(random) {
   return g;
 }
 
-/** A pair of tyre levers side by side: flat steel bars, the spoon at the top bent forward, a hook at the bottom. */
+/** A pair of tyre levers side by side: flat steel bars, the spoon at the top bent forward, and a hole through the other end to hang them by. */
 function tyreLevers() {
   const m = materials();
   const g = new THREE.Group();
   for (const s of [-1, 1]) {
     const l = new THREE.Group();
-    add(l, box(0.016, 0.2, 0.005, m.chrome), 0, 0.11, 0, 'lever-bar');
+    add(l, box(0.016, 0.19, 0.005, m.chrome), 0, 0.115, 0, 'lever-bar');
     const spoon = add(l, box(0.023, 0.03, 0.005, m.oily), 0, 0.222, 0.004, 'lever-spoon');
     spoon.rotation.x = 0.35;
-    const hook = add(l, box(0.009, 0.022, 0.005, m.oily), 0, 0.006, 0.006, 'lever-hook');
-    hook.rotation.x = -0.6;
+    add(l, new THREE.Mesh(new THREE.TorusGeometry(0.0085, 0.0035, 8, 16), m.oily), 0, 0.012, 0, 'lever-eye'); // the rounded end, with its hole
     l.position.set(s * 0.012, 0, s * 0.003); // one lying a little in front of the other
     l.rotation.z = s * 0.03;
     g.add(l);

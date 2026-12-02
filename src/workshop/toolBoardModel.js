@@ -11,13 +11,13 @@ const PX = 800; // texture pixels a metre
 const HOLE = 0.025; // the hardboard's hole pitch
 
 /** Where each tool hangs, by the origin of its own frame (its handle's end), across the board and up from its middle. */
-export const BOARD_SLOTS = {
+export const BOARD_SLOTS = { // (a tool hung tip down, toolShapes.js `flip`, hangs from here downwards)
   socketSet: { x: -0.33, y: -0.2 },
   footPump: { x: -0.09, y: -0.2 },
   hammer: { x: 0.11, y: -0.21 },
-  tyreLevers: { x: 0.26, y: -0.17 },
-  crossScrewdriver: { x: 0.385, y: -0.16 },
-  pointsFile: { x: 0.475, y: -0.12 },
+  tyreLevers: { x: 0.26, y: 0.1 },
+  crossScrewdriver: { x: 0.385, y: 0.07 },
+  pointsFile: { x: 0.475, y: 0.02 },
 };
 
 const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, ...o });
@@ -42,14 +42,15 @@ function boardTexture(random) {
   for (const [pad, colour] of [[0.009, '#141414'], [0.005, '#e9e4d6']]) {
     ctx.fillStyle = colour;
     for (const [id, slot] of Object.entries(BOARD_SLOTS)) {
+      const k = TOOL_SHAPES[id].flip ? -1 : 1; // a tool hung tip down has its outline turned half round with it
       for (const piece of TOOL_SHAPES[id].outline) {
         if (piece.length === 3) {
-          const [cx, cy] = at(slot.x + piece[0], slot.y + piece[1]);
+          const [cx, cy] = at(slot.x + k * piece[0], slot.y + k * piece[1]);
           ctx.beginPath();
           ctx.arc(cx, cy, (piece[2] + pad) * PX, 0, Math.PI * 2);
           ctx.fill();
         } else {
-          const [cx, cy] = at(slot.x + piece[0], slot.y + piece[1]);
+          const [cx, cy] = at(slot.x + k * piece[0], slot.y + k * piece[1]);
           const rw = (piece[2] + pad * 2) * PX;
           const rh = (piece[3] + pad * 2) * PX;
           ctx.save();
@@ -74,7 +75,7 @@ function boardTexture(random) {
   }
   // Grime: heaviest round each hook, where the tools are lifted off, and fingerprints there.
   for (const [id, slot] of Object.entries(BOARD_SLOTS)) {
-    const [cx, cy] = at(slot.x, slot.y + TOOL_SHAPES[id].hang);
+    const [cx, cy] = at(slot.x, slot.y + (TOOL_SHAPES[id].flip ? TOOL_SHAPES[id].pegs[0][1] : TOOL_SHAPES[id].hang));
     ctx.save();
     ctx.translate(cx - 60, cy - 30);
     grime(ctx, 120, 90, random, 5);
@@ -163,8 +164,14 @@ export function buildToolBoardModel(random = seeded(1517)) {
   }
   const hooks = {};
   for (const [id, slot] of Object.entries(BOARD_SLOTS)) {
-    const h = hook(steel);
-    h.position.set(slot.x, y + slot.y + TOOL_SHAPES[id].hang - 0.0025, front);
+    const shape = TOOL_SHAPES[id];
+    const h = new THREE.Group();
+    h.name = 'board-hooks';
+    for (const [px, py] of shape.pegs ?? [[0, shape.hang - 0.0025]]) {
+      const peg = hook(steel);
+      peg.position.set(slot.x + px, y + slot.y + py, front);
+      h.add(peg);
+    }
     g.add(h);
     hooks[id] = h;
   }
@@ -180,7 +187,7 @@ export function buildToolBoardModel(random = seeded(1517)) {
 export function hangTool(board, model, id) {
   const slot = BOARD_SLOTS[id];
   const shape = TOOL_SHAPES[id];
-  model.rotation.set(0, 0, 0);
+  model.rotation.set(0, 0, shape.flip ? Math.PI : 0); // tip down, its handle on top
   model.position.set(slot.x, BOARD.y + slot.y, BOARD.batten + BOARD.depth + shape.thick + 0.002);
   model.visible = true;
   board.add(model);
