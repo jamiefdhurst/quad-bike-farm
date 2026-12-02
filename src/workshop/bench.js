@@ -10,6 +10,7 @@ import { buildHeldPart, turnPart } from './partModels.js';
 import { holdInView } from '../items/heldView.js';
 import { DEFAULT_SERVICE_PARAMS, SERVICE_PARAM_RANGES, ServiceRun, servicePlan, factsOf, stateOf, dueBook, applyServiceReward } from './service.js';
 import { JOB_GROUPS, menuRows, pointAtGroup, shownGroup, stepGroup, stepRow, stepTool } from './benchMenu.js';
+import { HandJobHost } from './handJobHost.js';
 import { DEFAULT_BENCH_PARAMS, BENCH_PARAM_RANGES, JOBS, JOB_KINDS, ENGINE_JOB_KINDS, BenchJob, finishJob, jobAvailable, jobPart, tyreJobFor, inBay, benchCandidates, bootLook, exhaustJointLook, clutchLook, valvesLook, crashLook, plasticLook, beltLook, cableLook } from './benchJobs.js';
 
 /**
@@ -41,6 +42,7 @@ export class Bench {
     this.proxy.position.set(b.x + 0.1 * Math.sin(b.yaw ?? 0), game.world.heightAt(b.x, b.z) + b.height + 0.2, b.z + 0.1 * Math.cos(b.yaw ?? 0));
     this.proxy.rotation.y = b.yaw ?? 0; // its length runs along the bench, which turns with the barn
     game.scene.add(this.proxy);
+    this.hand = new HandJobHost(game, this); // a job done by hand on the vehicle, for one that has a job spec (#220)
     this.build();
   }
 
@@ -209,6 +211,8 @@ export class Bench {
   }
 
   prompt() {
+    if (this.held) return { text: 'Lay the old part down first' }; // held up from a job by hand (handJobHost.js)
+    if (this.hand?.active) return { text: `Finish the ${this.hand.hand.job.def.name.toLowerCase().replace(/^change the /, '')} by hand first` };
     if (!this.toolboxHere()) return { text: "The toolbox isn't on the bench" };
     const unit = this.unitAtBench();
     if (!unit) return { text: 'Park a vehicle in a painted bay and switch it off to work on it here' };
@@ -217,6 +221,7 @@ export class Bench {
   }
 
   open() {
+    if (this.held || this.hand?.active) return; // the menu waits while a job by hand is on (handJobHost.js)
     const unit = this.unitAtBench();
     if (!unit || !this.toolboxHere() || unit.engine.isRunning || unit.engine.state === 'cranking') return;
     const left = this.show(unit);
@@ -293,13 +298,40 @@ export class Bench {
     return this.game.toolBoard?.benchWhyNot(((JOBS[kind] ?? SHED_JOBS[kind])?.steps ?? []).map(stepTool).filter(Boolean)) ?? null;
   }
 
-  begin(kind) {
+  begin(kind, service = false) {
     if (!this.canBegin(kind, this.unit)) return;
     const why = this.toolsWhyNot(kind);
     if (why) return this.game.hud.toast(why, 3);
+    // A job this vehicle has a spec for is done by hand on the vehicle itself, out of the menu (#220); a full service's steps stay here.
+    const spec = this.hand?.specFor(this.unit, kind, service);
+    if (spec) return this.startByHand(this.unit, kind, spec);
     this.job = new BenchJob(kind, this.params, this.game.spares, kind === 'newTyres' ? this.tyreJob(this.unit) : null);
     this.say('jobStart', kind); // only a job with its own start line says anything here: the bench's own start line came when it opened
     this.render();
+  }
+
+  /** Shuts the menu and starts job `kind` on `unit` by hand, the guide naming each step and picking out its part (handJobHost.js). */
+  startByHand(unit, kind, spec) {
+    const job = new BenchJob(kind, this.params, this.game.spares);
+    this.close();
+    this.hand.start(unit, job, spec);
+    this.say('jobStart', kind);
+  }
+
+  /**
+   * Runs `fn` as if the menu were open on `unit` with `job`, for a job done by hand, so its steps are said, finished and noted as one in
+   * the menu is (handle, putPart). Returns the job as `fn` left it: null once it has finished or stopped.
+   */
+  asIfOpen(unit, job, fn) {
+    const was = [this.unit, this.job];
+    this.unit = unit;
+    this.job = job;
+    try {
+      fn();
+      return this.job;
+    } finally {
+      [this.unit, this.job] = was;
+    }
   }
 
   // A full service ----------------------------------------------------------
@@ -335,7 +367,7 @@ export class Bench {
       this.render();
       return;
     }
-    this.begin(kind);
+    this.begin(kind, true);
     if (this.job) {
       this.job.service = true;
       this.render();
@@ -613,6 +645,7 @@ export class Bench {
 
   update(dt) {
     this.dt = dt;
+    if (this.hand) this.game.guard ? this.game.guard.run('updateHandJob', () => this.hand.update(dt)) : this.hand.update(dt); // a job by hand (a stand-in bench in a test has none)
     if (this.held) {
       this.held.update(dt);
       if (this.partModel) turnPart(this.partModel, this.held.turn);

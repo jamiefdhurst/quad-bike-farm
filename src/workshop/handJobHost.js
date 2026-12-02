@@ -1,0 +1,490 @@
+import * as THREE from 'three';
+import { registerTuning } from '../core/tuning.js';
+import { HandJob, HAND, DEFAULT_HAND_JOB_PARAMS, HAND_JOB_PARAM_RANGES, jobSpec, handedTool } from './handJob.js';
+import { TOOL_BY_ID } from '../items/toolKit.js';
+import { buildPlugPart } from './partModels.js';
+
+/**
+ * A job done by hand in the running game (#220): the bench starts it, its menu goes, and you do each step on the vehicle itself with what is
+ * in your hands (handJob.js says what happens). Each part the job works on gets something to look at (a proxy on its node on the model); the
+ * part the guide is on glows softly; the tool you turn a fixing with sits on it, its working end on the part and turning, your hand out of
+ * shot as ever (#201). The old part comes out in your fingers and is held up as the bench's look step does (bench.js holdUp); E lays it on
+ * the bench, B puts it back in. A girl near you hands you the tool the step wants if you ask (her wheel). The bench builds this as `hand`.
+ */
+const UP = new THREE.Vector3(0, 1, 0);
+const GLOW = new THREE.Color(0xffb347);
+const REACH = 1.6; // m from the part: you have to be stood at it
+
+// The plug spanner's hex end over the plug's hex (partModels.js plug: hex 16 mm, its washer 56.5 mm up from the terminal; toolModels.js
+// plugSpanner: its hex from 105 to 135 mm up the tube), in the plug seat's frame, whose +y is out of the head along the plug.
+const PLUG_AT = 0.0565; // the plug's terminal end, so its washer sits on the head's face at the seat
+/**
+ * How each tool sits on the plug, in the seat's frame: the plug spanner's tube down over it, its hex over the plug's; a ring spanner flat
+ * across the top of the hex it's too small to go round (toolModels.js: the ring's middle `size / 1000 + 0.007` up the tool, round its z). Anything else
+ * that slips (the socket set's case) isn't put on the plug at all.
+ */
+const ON_PLUG = {
+  plugSpanner: { at: [0, PLUG_AT + 0.0765, 0], turn: [Math.PI, 0, 0] },
+  spanner10: { at: [0, PLUG_AT - 0.045 + 0.003, 0.017], turn: [-Math.PI / 2, 0, 0] }, // too small to go round a 16 mm hex: on top of it, skidding
+  spanner13: { at: [0, PLUG_AT - 0.045 + 0.003, 0.02], turn: [-Math.PI / 2, 0, 0] },
+};
+
+export class HandJobHost {
+  constructor(game, bench) {
+    this.game = game;
+    this.bench = bench;
+    this.params = { ...DEFAULT_HAND_JOB_PARAMS };
+    registerTuning('Jobs by hand', this.params, HAND_JOB_PARAM_RANGES);
+    this.hand = null; // the HandJob under way
+    this.unit = null;
+    this.proxies = {}; // part key -> its proxy, made the first time a job needs it and moved to each vehicle's node
+    this.off = {}; // parts taken off (the cap): moved aside until the job is done
+    this.plug = null; // the plug model in the head while the cap is off
+    this.spin = new THREE.Group(); // the tool on the part: turned about the plug's axis while you hold E
+    this.pose = new THREE.Group(); // and set on it as that tool sits (ON_PLUG)
+    this.holder = new THREE.Group();
+    this.holder.add(this.spin);
+    this.spin.add(this.pose);
+    this.xrayed = new Map(); // mesh -> its own material, for what the job works with while it draws over the bodywork (glow)
+    this.faded = new Map(); // mesh -> its own material, while it is see-through between you and the part
+    this.ray = new THREE.Raycaster();
+    this.lookIn = 0;
+    this.angle = 0;
+    this.pulse = 0;
+    this.turnIn = 0;
+    this.eHeld = false;
+  }
+
+  get active() {
+    return !!this.hand;
+  }
+
+  /** The spec to do `kind` on `unit` by hand, or null when the menu does it (no spec for it, or a step of a full service). */
+  specFor(unit, kind, service = false) {
+    return service ? null : jobSpec(unit?.model, kind); // by its model: a second Farm 300 has the same spec
+  }
+
+  get kit() {
+    return this.game.toolBoard?.kit ?? null;
+  }
+
+  // Starting and stopping -------------------------------------------------------------------------------------------
+
+  /** Starts `job` (a BenchJob) on `unit` by hand, with its spec. */
+  start(unit, job, spec) {
+    this.stop();
+    this.unit = unit;
+    this.hand = new HandJob(job, spec, this.params);
+    const model = unit.quad.model;
+    this.nodes = Object.fromEntries(Object.entries(spec.parts).map(([k, p]) => [k, model.getObjectByName(p.node)]));
+    for (const key of Object.keys(spec.parts)) this.proxyFor(key);
+    this.sync();
+    return true;
+  }
+
+  /** The job is over (done, put back, or the vehicle moved): everything back as it was. */
+  stop() {
+    if (!this.hand) return;
+    if (this.bench.held) this.bench.asIfOpen(this.unit, this.hand.job, () => this.bench.putPart('back')); // the old part held up goes back in
+    this.hand = null;
+    this.off = {};
+    this.unglow();
+    this.unfade();
+    this.sync();
+    this.bench.clearPart();
+    for (const p of Object.values(this.proxies)) p.removeFromParent();
+    this.unit = null;
+  }
+
+  // The parts ------------------------------------------------------------------------------------------------------
+
+  /** Something to look at on part `key`: a small ball round its node's middle, carried on the node so it goes where the vehicle goes. */
+  proxyFor(key) {
+    let proxy = this.proxies[key];
+    if (!proxy) {
+      proxy = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), new THREE.MeshBasicMaterial({ visible: false }));
+      this.proxies[key] = proxy;
+      this.game.interaction.add({
+        target: proxy,
+        priority: 2,
+        isAvailable: () => this.available(key),
+        range: () => REACH + 0.6,
+        prompt: () => this.prompt(key),
+        feedback: 'own', // a step's own sound (latch, the spanner turning or slipping) and the part moving
+        interact: () => this.use(key),
+        hold: (dt) => this.holdOn(dt),
+      });
+    }
+    const node = this.nodes[key];
+    node.add(proxy);
+    // A mesh built in its parent's frame (the cap's tube) has its middle in its geometry, not at its origin.
+    if (node.isMesh) {
+      node.geometry.computeBoundingSphere();
+      proxy.position.copy(node.geometry.boundingSphere.center);
+    } else proxy.position.set(0, 0.012, 0);
+    return proxy;
+  }
+
+  /** Whether part `key` can be looked at: a job is on, on foot, and a part taken off (the cap) is out of the way of what was under it. */
+  available(key) {
+    if (!this.hand || this.game.player.isRiding) return false;
+    if (this.bench.held) return key === this.hand.act?.on; // the old part held up: E on where it came from lays it on the bench
+    return !this.off[key];
+  }
+
+  /** What looking at part `key` says, with what is in your hands. */
+  prompt(key) {
+    const part = this.hand.spec.parts[key];
+    if (this.bench.held) return { action: `Lay the old ${part.name} on the bench`, keys: [['B', 'Put it back in']] };
+    const g = this.hand.guide();
+    const tool = this.kit?.held() ?? null;
+    const toolName = tool && TOOL_BY_ID[tool].name;
+    const hold = this.hand.step.kind === 'hold';
+    if (tool) return { action: tool === g.with && key === g.part ? g.text : `Put the ${toolName} on the ${part.name}`, hold: hold && key === g.part, keys: [['G', 'Put it down']] };
+    if (key === g.part && g.with === HAND) return { action: g.text, hold };
+    if (key === g.part) return { info: `${g.text}: it wants the ${g.tool}`, keys: [] };
+    return { action: `Take hold of the ${part.name}` };
+  }
+
+  /** E on part `key`. */
+  use(key) {
+    if (!this.hand) return;
+    if (this.bench.held) return this.putPart('bench');
+    this.snug = false;
+    this.handle(this.hand.use(this.kit?.held() ?? null, key));
+    this.eHeld = this.hand?.holding ?? false;
+  }
+
+  /** E held on the part. True while something is turning. */
+  holdOn(dt) {
+    if (!this.hand?.holding) return false;
+    this.eHeld = true;
+    this.handle(this.hand.update(dt));
+    const job = this.hand?.job;
+    if (job?.holding && job.limitSeconds && job.held >= job.needSeconds && !this.snug) {
+      this.snug = true; // snug: a click to say let go now, before it strips
+      this.game.audioHub?.useCue?.('latch');
+    }
+    if (this.hand?.turning) {
+      this.turnIn -= dt;
+      if (this.turnIn <= 0) {
+        this.turnIn = 0.35;
+        this.game.audioHub?.useCue?.('tap'); // the spanner working the hex round
+      }
+    }
+    return !!this.hand?.holding;
+  }
+
+  /** The old part held up: E lays it on the bench and the job carries on, B puts it back and the job stops. */
+  putPart(choice) {
+    const left = this.bench.asIfOpen(this.unit, this.hand.job, () => this.bench.putPart(choice));
+    if (!left) this.stop();
+    else this.sync();
+  }
+
+  /** Reacts to what a press, a hold or letting go did. */
+  handle(events) {
+    const hud = this.game.hud;
+    const name = (part) => this.hand.spec.parts[part]?.name ?? part;
+    const benchEvents = [];
+    let look = false;
+    for (const e of events) {
+      if (e.type === 'early') hud.toast(e.text);
+      else if (e.type === 'slip') this.game.audioHub?.useCue?.('slip');
+      else if (e.type === 'rounded') {
+        this.game.audioHub?.useCue?.('slip');
+        hud.toast(this.hand.job.limitSeconds ? `You've rounded the new ${name(e.part)}'s hex off` : `You've rounded the ${name(e.part)}'s hex off: it'll be a fight to shift now`, 3);
+        this.bench.say('flaw');
+      } else if (e.type === 'needsTool') hud.toast(`It wants the ${TOOL_BY_ID[e.tool].name}`);
+      else if (e.type === 'wrongTool') hud.toast(`The ${TOOL_BY_ID[e.tool]?.name ?? e.tool} is no good for that`);
+      else if (e.type === 'handsFull') hud.toast(`Put the ${TOOL_BY_ID[e.tool].name} down first`);
+      else if (e.type === 'notHere') hud.toast(`The ${name(e.part)} is done with`);
+      else if (e.type === 'look') look = true;
+      else if (e.type === 'stripped') this.game.audioHub?.useCue?.('slip');
+      else benchEvents.push(e);
+    }
+    if (!benchEvents.length && !look) return;
+    const hand = this.hand;
+    // A step done: the part it was on moves (the cap off), and the bench says and finishes as it does for a job in the menu.
+    for (const e of benchEvents) if (e.type === 'step' || e.type === 'done') this.stepDone(hand.job.def.steps[e.type === 'done' ? hand.job.def.steps.length - 1 : e.index - 1]);
+    if (benchEvents.some((e) => e.type === 'step' || e.type === 'done')) this.game.audioHub?.useCue?.('latch');
+    const unit = this.unit;
+    this.bench.asIfOpen(unit, hand.job, () => this.bench.handle(benchEvents, look));
+    if (hand.done) {
+      if (hand.stripped) hud.toast('New plug in, but the thread in the head is stripped: it will never seal right', 4);
+      this.stop();
+    } else this.sync();
+  }
+
+  /** What the step that was just done leaves: a part taken off is moved aside. */
+  stepDone(step) {
+    if (!step) return;
+    const act = this.hand.spec.steps[step.id];
+    if (act?.with === HAND && this.hand.spec.parts[act.on]?.node === 'plugCap') this.off[act.on] = true;
+  }
+
+  // What you see ----------------------------------------------------------------------------------------------------
+
+  /** Puts the cap, the plug and the tool where the job has them. */
+  sync() {
+    const cap = this.unit?.quad.model.getObjectByName('plugCap') ?? this.capWas;
+    if (this.capWas && this.capWas !== cap) this.capWas.position.set(0, 0, 0);
+    this.capWas = cap;
+    if (cap) {
+      // Pulled off: it hangs back off the head on its lead.
+      const off = Object.entries(this.off).some(([k, v]) => v && this.hand?.spec.parts[k]?.node === 'plugCap');
+      cap.position.set(off ? 0.05 : 0, off ? -0.015 : 0, off ? -0.02 : 0); // pulled off and stood on the head beside the hole, clear of the spanner
+    }
+    // The plug in the head: there while the cap is off, except while the old one is out (held up, or the new one not yet in).
+    const step = this.hand?.step?.id;
+    const showPlug = !!this.hand && Object.values(this.off).some(Boolean) && !this.bench.held; // at the fit step, a ghost of the new one (glow)
+    const seat = this.nodes?.plug;
+    if (showPlug && seat) {
+      if (!this.plug) {
+        this.plug = buildPlugPart({ part: 'plug', kind: 'healthy', gap: 0.7 });
+        for (const c of this.plug.children) c.visible = c === this.plug.userData.spin; // no feeler gauge in its gap while it is in the head
+        for (const c of this.plug.userData.spin.children) if (c.position.y > 0.057) c.visible = false; // its thread and nose are down in the head
+      }
+      seat.add(this.plug);
+      this.plug.position.set(0, PLUG_AT, 0);
+      this.plug.rotation.set(Math.PI, 0, 0); // its terminal out of the head, its nose in
+    } else this.plug?.removeFromParent();
+    this.placeTool();
+  }
+
+  /** The tool you are turning (or slipping on) sits on the part, its working end on it; otherwise it is back in your hands. */
+  placeTool() {
+    const id = this.hand?.turning ?? this.hand?.slipTool ?? null;
+    const tb = this.game.toolBoard;
+    if (!tb) return;
+    if (!id || !this.nodes?.plug) {
+      if (this.onPart) {
+        this.onPart = null;
+        this.holder.removeFromParent();
+        tb.sync();
+      }
+      return;
+    }
+    if (this.onPart === id || !ON_PLUG[id]) return;
+    this.onPart = id;
+    const m = tb.models[id];
+    this.nodes.plug.add(this.holder);
+    this.pose.position.set(...ON_PLUG[id].at);
+    this.pose.rotation.set(...ON_PLUG[id].turn); // its working end on to the plug
+    this.pose.add(m);
+    m.position.set(0, 0, 0);
+    m.rotation.set(0, 0, 0);
+    m.scale.setScalar(1);
+    m.visible = true;
+  }
+
+  /**
+   * What the job works with (the cap, the plug, the tool on it) draws over the bodywork, and the guide's part glows, gently pulsing, so
+   * you can find it. The Farm 300's plug sits under its tank, where you'd reach it by feel, so without this you would never see the cap
+   * come off or the spanner on the plug; the bodywork between your eye and it goes see-through as well (seeThrough).
+   */
+  glow(dt) {
+    const g = this.hand?.guide();
+    const proxies = new Set(Object.values(this.proxies));
+    const want = new Set();
+    const shown = (this.hand?.spec.shows ?? []).map((n) => this.unit.quad.model.getObjectByName(n));
+    const order = new Map(); // drawn without the depth test, so in order: what they sit on, then the parts, then the tool on top
+    shown.forEach((n, i) => n?.traverse((o) => order.set(o, 9 - i))); // the first named (the head) over the next (the barrel under it)
+    this.holder.traverse((o) => order.set(o, 11));
+    if (this.near()) for (const node of [...Object.values(this.nodes ?? {}), ...shown]) node?.traverse((o) => o.isMesh && o.visible && !proxies.has(o) && !Array.isArray(o.material) && want.add(o));
+    for (const [m, mat] of this.xrayed) {
+      if (want.has(m)) continue;
+      m.material.dispose();
+      m.material = mat;
+      m.renderOrder = 0;
+      this.xrayed.delete(m);
+    }
+    for (const m of want) {
+      if (this.xrayed.has(m)) continue;
+      this.xrayed.set(m, m.material);
+      m.material = m.material.clone(); // the quad's rubber is shared with every other quad: only this one's cap is changed
+      m.material.depthTest = false;
+      m.material.transparent = true; // drawn with the faded bodywork, which three draws after everything opaque, so renderOrder puts these over it
+      m.renderOrder = order.get(m) ?? 10;
+    }
+    const node = g && !this.bench.held ? (g.part === 'plug' && this.plug?.parent ? this.plug : this.nodes[g.part]) : null;
+    const lit = new Set();
+    node?.traverse((o) => lit.add(o));
+    this.pulse += dt;
+    const k = 0.25 + 0.2 * Math.sin(this.pulse * 4);
+    const ghost = g?.part === 'plug' && this.hand.step.id === 'fit'; // the new plug, where it goes, before it is in
+    for (const [m] of this.xrayed) {
+      if (this.plug?.getObjectById(m.id)) m.material.opacity = ghost ? 0.35 : 1;
+    }
+    for (const [m, mat] of this.xrayed) {
+      if (!m.material.emissive) continue;
+      if (lit.has(m) && !this.holder.getObjectById(m.id)) m.material.emissive.copy(GLOW).multiplyScalar(k);
+      else m.material.emissive.copy(mat.emissive);
+    }
+  }
+
+  /** Whether you are stood at the part: the x-ray and the cutaway are only for while you work on it, not through the barn's walls. */
+  near() {
+    const node = this.nodes?.plug ?? Object.values(this.nodes ?? {})[0];
+    const cam = this.game.camera;
+    if (!node || !cam) return false;
+    return cam.getWorldPosition(new THREE.Vector3()).distanceTo(node.getWorldPosition(new THREE.Vector3())) < REACH + 1;
+  }
+
+  /** The meshes glowing now, for the tests. */
+  get glowing() {
+    return [...this.xrayed].filter(([m, mat]) => m.material.emissive && !m.material.emissive.equals(mat.emissive)).map(([m]) => m);
+  }
+
+  /** Everything back as the model has it. */
+  unglow() {
+    for (const [m, mat] of this.xrayed) {
+      m.material.dispose();
+      m.material = mat;
+      m.renderOrder = 0;
+    }
+    this.xrayed.clear();
+  }
+
+  /** The bodywork between your eye and the part goes see-through while you work, as a cutaway. Checked a few times a second, against only the vehicle you are working on. */
+  seeThrough(dt) {
+    this.lookIn -= dt;
+    if (this.lookIn > 0) return;
+    this.lookIn = 0.1;
+    const g = this.hand?.guide();
+    const node = this.nodes?.plug ?? (g && this.nodes[g.part]);
+    const cam = this.game.camera;
+    if (!node || !cam || !this.unit) return this.unfade();
+    const at = node.getWorldPosition(new THREE.Vector3());
+    const eye = cam.getWorldPosition(new THREE.Vector3());
+    const far = eye.distanceTo(at);
+    const hits = new Set();
+    if (far < REACH + 1) {
+      this.ray.set(eye, at.clone().sub(eye).normalize());
+      this.ray.far = far - 0.09; // short of the head the part is on, which must stay solid
+      this.ray.camera = cam;
+      const meshes = [];
+      this.unit.quad.model.traverse((o) => o.isMesh && o.visible && !o.isSprite && !this.xrayed.has(o) && meshes.push(o));
+      for (const h of this.ray.intersectObjects(meshes, false)) hits.add(h.object);
+    }
+    for (const [m, mat] of this.faded) {
+      if (hits.has(m)) continue;
+      m.material.dispose();
+      m.material = mat;
+      this.faded.delete(m);
+    }
+    for (const m of hits) {
+      if (this.faded.has(m) || Array.isArray(m.material)) continue;
+      this.faded.set(m, m.material);
+      m.material = m.material.clone();
+      m.material.transparent = true;
+      m.material.opacity = 0.18;
+      m.material.depthWrite = false;
+    }
+  }
+
+  unfade() {
+    for (const [m, mat] of this.faded) {
+      m.material.dispose();
+      m.material = mat;
+    }
+    this.faded.clear();
+  }
+
+
+  /** Each frame (from the bench's update): letting go of E, the tool turning, the glow, and the job stopping if the vehicle goes. */
+  update(dt) {
+    if (!this.hand) return;
+    const unit = this.unit;
+    if (unit.engine.isRunning || unit.quad.speed > 1 || this.game.player.isRiding) {
+      this.stop();
+      this.game.hud.toast('Bench work stopped');
+      return;
+    }
+    const input = this.game.input;
+    if (this.bench.held && input?.wasPressed?.('KeyB')) return this.putPart('back');
+    if (this.hand.holding && (!this.eHeld || !input?.isDown?.('KeyE'))) this.handle(this.hand.release());
+    this.eHeld = false; // holdOn sets it again next frame while E stays down on the part
+    if (!this.hand) return;
+    if (this.hand.turning) this.angle += dt * 2.2;
+    else if (this.hand.slipTool) this.angle = Math.sin(this.pulse * 30) * 0.25; // slipping: it jumps about on the hex
+    this.spin.rotation.y = this.angle;
+    this.placeTool();
+    this.glow(dt);
+    this.seeThrough(dt);
+  }
+
+  /** The line under the crosshair while a job by hand is on: the step, where its part is, and what it wants. */
+  status() {
+    const g = this.hand?.guide();
+    if (!g) return null;
+    const job = this.hand.job;
+    const snug = job.holding && job.limitSeconds && job.held >= job.needSeconds ? '\nSnug: let go now' : '';
+    return `${job.def.name}\n${g.text}: the ${g.name}, ${g.where}${g.tool ? `, with the ${g.tool}\nA girl will pass it you, on her wheel` : ''}${snug}`;
+  }
+
+  /** A girl's wheel: ask her to pass you the tool the step wants, while your hands are empty and it is to hand. */
+  wheelOptions(c) {
+    const g = this.hand?.guide();
+    const kit = this.kit;
+    if (!g || g.with === HAND || !kit || kit.held()) return [];
+    const toHand = [...kit.toHand(true)];
+    if (!toHand.includes(g.with)) return [];
+    return [{
+      label: `Pass me the ${g.tool}`,
+      run: () => {
+        const id = handedTool(c.character.id, g.with, toHand, Math.random, this.params);
+        if (!id || !kit.takeOut(id)) return;
+        this.game.toolBoard.sync();
+        this.game.audioHub?.useCue?.('pickUp');
+        if (id !== g.with) c.voice.say('prankGiggle', { force: true }); // Jess, handing you the wrong one for the laugh
+      },
+    }];
+  }
+
+  // The debug panel and the console ---------------------------------------------------------------------------------
+
+  describe() {
+    if (!this.hand) return 'no job by hand under way';
+    const g = this.hand.guide();
+    return `${this.hand.job.def.name} on the ${this.unit.label}: ${g ? `${g.text} (${g.name}${g.tool ? `, ${g.tool}` : ''})` : 'done'}${this.hand.job.botched ? ', botched' : ''}`;
+  }
+
+  /** Does the step now, done right, as if with the right thing in your hands; the old part held up goes on the bench. */
+  debugStep() {
+    if (!this.hand) return 'no job by hand under way';
+    if (this.bench.held) {
+      this.putPart('bench');
+      return 'laid the old part on the bench';
+    }
+    const step = this.hand.step;
+    if (step.kind === 'press') this.handle(this.hand.job.press());
+    else {
+      this.hand.job.startHold();
+      this.handle(this.hand.update(this.hand.job.needSeconds));
+      if (this.hand?.job.holding) this.handle(this.hand.release());
+    }
+    return `done: ${step.text}`;
+  }
+
+  /** Puts the step's tool (or `tool`, a wrong spanner) on its part as if you were turning it, to look at (the next real E puts it back in your hands). */
+  debugShow(tool = null) {
+    const act = this.hand?.act;
+    if (!act || act.with === HAND) return 'the step now is done by hand: no tool to put on the part';
+    const id = tool ?? act.with;
+    if (!ON_PLUG[id]) return `the ${TOOL_BY_ID[id]?.name ?? id} doesn't go on the plug: ${Object.keys(ON_PLUG).join(', ')}`;
+    this.hand.turning = id;
+    this.placeTool();
+    return `the ${TOOL_BY_ID[id].name} is on the ${this.hand.spec.parts[act.on].name}`;
+  }
+
+  /** Starts job `kind` by hand on the vehicle at the bench, as its menu row does, whatever is to hand. */
+  debugStart(kind = 'plug') {
+    const unit = this.bench.unitAtBench();
+    if (!unit) return 'no vehicle at the bench';
+    const spec = this.specFor(unit, kind);
+    if (!spec) return `the ${kind} job on the ${unit.label} is done in the menu: there is no job by hand for it`;
+    this.bench.startByHand(unit, kind, spec);
+    return `started the ${kind} job by hand on the ${unit.label}`;
+  }
+}

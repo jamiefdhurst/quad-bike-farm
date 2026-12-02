@@ -12322,9 +12322,7 @@ export class Game {
       this.hud.setStatus('The hitch is at the trailer\'s ring\nJ to hitch it on');
     } else if (this.riddenUnit && this.tipTrailer.puller === this.riddenUnit.quad && this.riddenUnit.quad.speed < 0.8) {
       this.hud.setStatus('Trailer hitched\nT to tip it, J to unhitch');
-    } else {
-      this.hud.setStatus('');
-    }
+    } else this.hud.setStatus(this.bench.hand.status() ?? ''); // a job by hand: its guide (workshop/handJobHost.js, #220)
     // Anything the tractor has to say (the starter in gear, a gear change without the clutch) to whoever's at it.
     for (const u of this.units) {
       const note = u.quad.takeNote();

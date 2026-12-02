@@ -86,6 +86,8 @@ const NOT_MODELS = {
   'items/tractorWorkHost.js: TractorWorkHost': 'a host that wires the tractor\'s work into game.js; no model',
   'workshop/bench.js: Bench': 'the bench\'s panel and an invisible box to look at; imports its stylesheet, so it cannot be built here. The bench itself is part of the barn',
   'workshop/benchJobs.js: BenchJob': 'logic only: the steps of a job',
+  'workshop/handJob.js: HandJob': 'logic only: a bench job done by hand, step by step on the vehicle (#220)',
+  'workshop/handJobHost.js: HandJobHost': 'a job by hand in the running game: proxies on the vehicle and the plug model from partModels.js (buildPlugPart, built here already); no model of its own (#220)',
   'workshop/charger.js: Charger': 'logic only; its model is buildChargerModel ("batteryCharger")',
   'workshop/logbook.js: Logbook': 'logic only: what Amy has written down',
   'workshop/notebook.js: Notebook': 'wires Amy\'s notebook into game.js; its model is buildNotebookModel ("notebook")',
