@@ -10,7 +10,6 @@ const outside = (r, x, z) => Math.hypot(Math.max(r.minX - x, 0, x - r.maxX), Mat
 const smooth = (t) => t * t * (3 - 2 * t);
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
-/** The MOT bay in the garage's own frame: its middle `x` along the front and `front` m out from it, `len` along the wall and `wid` across, in m. */
 // How far over the ground the village's hard standing is drawn (villageProps.js, villageBuildings.js), and the physics ground is raised to under it (`drawnLiftAt`).
 export const STREET_LIFT = 0.075; // m: the street's tarmac, just over the lane's (0.07), with a polygon offset on top
 export const PAVEMENT_LIFT = 0.16; // m: the pavements' top, 8.5 cm proud of the street with a kerb
@@ -59,6 +58,7 @@ export function pavementBlocks(layout, heightAt) {
   return out;
 }
 
+/** The MOT bay in the garage's own frame: its middle `x` along the front and `front` m out from it, `len` along the wall and `wid` across, in m. */
 export const MOT_BAY = { x: -4.4, front: 2.4, len: 5.2, wid: 2.5 };
 
 /** The MOT bay's rectangle in the world, from the garage (which faces south at yaw 0 and north at yaw Math.PI): where the painted bay lies on the forecourt. */

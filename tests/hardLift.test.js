@@ -4,7 +4,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { headlessContext } from './helpers/worldModels.js';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { roadNetwork } from '../src/world/roads.js';
-import { villageShape, motBayRect, PAVEMENT_LIFT } from '../src/world/village.js';
+import { villageShape, motBayRect, PAVEMENT_LIFT, STREET_LIFT } from '../src/world/village.js';
 import { BAY } from '../src/world/villageTextures.js';
 import { buildRoadMesh } from '../src/world/roadMesh.js';
 import { buildVillage } from '../src/world/villageProps.js';
@@ -148,6 +148,11 @@ describe('the raised ground', () => {
     const net = roadNetwork(c.layout);
     const [p] = net.pointsAlong('lane', { from: 200, to: 201, offset: net.road('lane').halfWidth + HARD_REACH + 0.5 });
     expect(lift.liftAt(p.x, p.z)).toBe(0);
+  });
+
+  it('raises the street by the lift the village draws it at', () => {
+    // The village draws the street with STREET_LIFT and the raise reads the road's own `lift` in the layout: if one changes alone the tyres sink again.
+    expect(roadNetwork(c.layout).road('street').lift).toBe(STREET_LIFT);
   });
 
   it('keeps the road\'s height on the road beside a pavement, the kerb crossed in the square between', () => {
