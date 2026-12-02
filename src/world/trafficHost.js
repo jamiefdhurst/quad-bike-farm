@@ -362,8 +362,7 @@ export class TrafficHost {
       return true;
     }
     if (e.type === 'arrived') {
-      this.van.play('handbrakeOn');
-      this.later.push({ left: 0.6, run: () => this.van.ignition(false) });
+      this.van.play('handbrakeOn'); // and the engine left running while she is at the door, as a postie does (found testing #1204)
       return false; // and the girls remark on it, as on any visitor's
     }
     if (['doorOpen', 'doorShut', 'backOpen', 'backShut'].includes(e.type)) {
@@ -388,8 +387,7 @@ export class TrafficHost {
       return true;
     }
     if (e.type === 'started') {
-      this.van.ignition(true);
-      this.later.push({ left: 1.4, run: () => this.van.play('handbrakeOff') });
+      this.later.push({ left: 0.8, run: () => this.van.play('handbrakeOff') }); // it was left running
       return true;
     }
     if (e.type === 'wave') {
@@ -469,7 +467,6 @@ export class TrafficHost {
     if (v) {
       this.lastEvent = `${v.kind} is coming`;
       if (v.kind === 'post') this.onPostEvent({ type: 'visit', visit: v });
-      if (opts?.parked && v.kind === 'post') this.van.ignition(false); // stood at the barn, its engine off
     }
     return !!v;
   }

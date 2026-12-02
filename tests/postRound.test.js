@@ -9,6 +9,7 @@ import { POSTIE_VOICE, JESS_POST_JOKE, JESS_POST_LINES } from '../src/npc/postie
 import { OUTFITS } from '../src/npc/outfit.js';
 import { writeSave, readSave } from '../src/farm/farmSave.js';
 import { TrafficHost } from '../src/world/trafficHost.js';
+import { VanAudio } from '../src/audio/vanAudio.js';
 
 // The post's driver and her call (#122): who she is and what she wears, every step of her call (out of the cab, the back door, the parcel carried to
 // the barn door, back in), her wave, the post once a day, and the running joke with Jess kept by the save.
@@ -169,6 +170,28 @@ describe('her call at the barn (#122)', () => {
     const waited = (r) => r.poses.filter((p) => p.step === 'wait').length * 0.1;
     expect(waited(held)).toBeGreaterThan(waited(quick) + 5);
     expect(waited(held)).toBeLessThan(DEFAULT_TRAFFIC_PARAMS.parcelSeconds + DEFAULT_POST_PARAMS.chatHoldSeconds + 0.5);
+  });
+
+  it('leaves the van running while she is at the door, and waits about a minute there (found testing #1204)', () => {
+    const calls = [];
+    const host = Object.create(TrafficHost.prototype);
+    Object.assign(host, {
+      g: { weather: {}, companions: [] }, traffic: { visit: { kind: 'post' } }, later: [],
+      van: { play: (s) => calls.push(s), ignition: (on) => calls.push(`ignition ${on}`), arrive: () => calls.push('arrive') },
+      view: { dressPostie: () => {} },
+    });
+    for (const type of ['arrived', 'started']) host.onPostEvent({ type });
+    for (const l of host.later) l.run();
+    expect(calls).toEqual(['handbrakeOn', 'handbrakeOff']);
+    expect(DEFAULT_TRAFFIC_PARAMS.parcelSeconds).toBeGreaterThanOrEqual(50);
+  });
+
+  it('keeps the van\'s engine idling stood at the barn for as long as she is out (found testing #1204)', () => {
+    const van = new VanAudio(null);
+    van.voice = { update: () => {} }; // no sound in a test
+    van.arrive();
+    for (let t = 0; t < 120; t += 1 / 30) van.update(1 / 30, { speed: 0 }, { x: 0, y: 0, z: 0 });
+    expect(van.engine.isRunning).toBe(true);
   });
 
   it('can start stood at the barn, just arrived (the scene and the panel\'s button)', () => {

@@ -188,7 +188,8 @@ export class VanAudio {
       if (this.starting <= 0 && !this.engine.isRunning) this.engine.runWarm(0.9); // it always catches in the end: she drives off
       if (this.engine.isRunning) this.starting = 0;
     }
-    this.engine.update(dt, { ...controls, starter, speed: drive.speed });
+    // Her tank is diesel: with none said, the Crag's engine took it for petrol in a diesel and choked within 12 s stood idling (found testing #1204).
+    this.engine.update(dt, { ...controls, starter, speed: drive.speed, diesel: 1 });
     this.at = at;
     this.voice.update(dt, this.engine, at);
     if (this.tyre) {
