@@ -185,5 +185,6 @@ export function buildTarp(model = null) {
   g.computeVertexNormals();
   const tarp = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x4a6470, roughness: 0.95, side: THREE.DoubleSide }));
   tarp.name = 'tarp';
+  tarp.castShadow = tarp.receiveShadow = true; // a shape under the barn's lit lamp throws its shadow like any vehicle (#465)
   return tarp;
 }

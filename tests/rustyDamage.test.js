@@ -57,6 +57,7 @@ describe('the look on each donor', () => {
       expect(count('seatRip')).toBeGreaterThanOrEqual(2);
       expect(count('rimRust')).toBeGreaterThanOrEqual(1);
       expect(count('mouseNest')).toBe(plan.nest ? 1 : 0);
+      expect(tarp.castShadow).toBe(true); // a shape under the barn's lamp throws a shadow (#465)
     });
   }
 

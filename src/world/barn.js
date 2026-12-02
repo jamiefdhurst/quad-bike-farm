@@ -15,6 +15,7 @@ export const DEFAULT_BARN_PARAMS = {
   rainTin: 3, // how much louder rain is, and how much more it clatters, when you are under the tin roof
   rainSpeak: 0.35, // how much rain you can still hear from just outside the door, as a fraction of the way in
   doorFade: 1.5, // metres either side of the threshold over which indoors fades in
+  lampShadowReach: 40, // metres from the barn within which the lit lamp's shadows are redrawn each frame; further off they are left as they were (#465)
 };
 
 export const BARN_PARAM_RANGES = {
@@ -24,6 +25,7 @@ export const BARN_PARAM_RANGES = {
   rainTin: [1, 8, 0.1],
   rainSpeak: [0, 1, 0.01],
   doorFade: [0.1, 6, 0.1],
+  lampShadowReach: [0, 150, 1],
 };
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -73,6 +75,12 @@ export function placeInBarn(layout, object, lx, y, lz) {
 
 /** What each of `count` lamps in the barn gives, so that all of them together give what two bulbs of `each` did (the new barn hangs three lights, today's two). */
 export const barnLampShare = (each, count) => (each * 2) / Math.max(1, count);
+
+/**
+ * Whether the barn lamp's shadow map is redrawn this frame (#465): only with the lamps lit and you within `lampShadowReach` of the barn. Unlit the
+ * lamp gives no light, so its shadows can't show; from further off what moves inside can't be told, and the last ones drawn stand.
+ */
+export const lampShadowLive = (lit, distance, params = DEFAULT_BARN_PARAMS) => Boolean(lit) && distance <= params.lampShadowReach;
 
 /** The seats on the bales inside the barn, as the girls' rest spots (npc/places.js): each sat on facing `yaw`, out of the rain. */
 export const barnBaleSeats = (layout) => (layout.barnBaleSpots ?? []).map(([x, z, yaw], i) => ({ id: `barnBale${i}`, kind: 'shelter', x, z, yaw, seat: layout.baleSeat }));

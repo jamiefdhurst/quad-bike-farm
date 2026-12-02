@@ -7,7 +7,7 @@ import { LAYOUT } from '../src/world/layout.js';
 import { PLAN_ORIGIN } from '../src/world/layout.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
-import { barnShape, barnFrame, barnDoors, localWallBoxes, detourBoxes, barnLampShare, insideBarn } from '../src/world/barn.js';
+import { barnShape, barnFrame, barnDoors, localWallBoxes, detourBoxes, barnLampShare, insideBarn, lampShadowLive, DEFAULT_BARN_PARAMS } from '../src/world/barn.js';
 import { barnFrameZs } from '../src/world/barnWide.js';
 import { CAPSULE_RADIUS } from '../src/player/player.js';
 import { DEFAULT_PLAYER_PARAMS } from '../src/player/playerParams.js';
@@ -74,6 +74,32 @@ describe('the barn on the new farm', () => {
     expect(barnLampShare(30, 2)).toBe(30); // today's two lights each give what one did
     expect(barnLampShare(30, 3)).toBeLessThan(30);
     for (const l of built.lights) expect(l.intensity).toBe(0); // dark until the generator runs
+  });
+  it('has one lamp that casts shadows, a spotlight down from a batten whose cone takes in the bench, the shelf, the bays and the vehicles (#465)', () => {
+    const spot = built.shadowLamp;
+    expect(spot.isSpotLight).toBe(true);
+    expect(spot.castShadow).toBe(true); // from the start: a light that starts casting later recompiles every shader
+    expect(built.lights).toContain(spot);
+    expect(built.lights.filter((l) => l.castShadow)).toEqual([spot]); // one shadow pass, never a point light's six
+    expect(built.bulbs.some((b) => Math.hypot(b.position.x - spot.position.x, b.position.z - spot.position.z) < 0.01)).toBe(true); // under a batten
+    expect(spot.target.position.x).toBeCloseTo(spot.position.x, 6); // straight down
+    expect(spot.target.position.z).toBeCloseTo(spot.position.z, 6);
+    // Each thing's top, in the barn's own frame (the group's), within the cone, with the penumbra's soft edge to spare.
+    const floor = built.floorY;
+    const things = { bench: [L.bench, 0.92], shelf: [L.bottleShelf, 1.4], bay: [L.bay, 0.8], pit: [L.shed.pit, 0], rusty: [L.rusty, 0.9], plover: [L.plover, 0.9] };
+    for (const [name, [p, top]] of Object.entries(things)) {
+      const off = Math.atan2(Math.hypot(p.x - spot.position.x, p.z - spot.position.z), spot.position.y - (floor + top));
+      expect(off, name).toBeLessThan(spot.angle - 0.05);
+    }
+    expect(spot.shadow.autoUpdate).toBe(false); // until game.js finds the lamps lit and you near
+  });
+  it('redraws the lamp\'s shadows only while the lamps are lit and you are near the barn (#465)', () => {
+    const reach = DEFAULT_BARN_PARAMS.lampShadowReach;
+    expect(lampShadowLive(true, 0)).toBe(true);
+    expect(lampShadowLive(true, reach)).toBe(true);
+    expect(lampShadowLive(true, reach + 1)).toBe(false);
+    expect(lampShadowLive(false, 0)).toBe(false);
+    expect(lampShadowLive(true, 50, { lampShadowReach: 60 })).toBe(true);
   });
   it('stands nothing tall on the floor away from the walls, so the way from the doors to the bays is open (#1389)', () => {
     // The roof's columns stood in pairs across the middle of the barn: their x had the barn's anchor in it twice, and the new barn's anchor is not 0.

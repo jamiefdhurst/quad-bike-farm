@@ -209,6 +209,32 @@ export function buildBarnShed({ scene, layout: worldLayout, heights, fixedBox: f
     group.add(l);
     return l;
   });
+  // The bench end's lamp casts shadows (#465): a spotlight straight down from the batten nearest the bench, so the bench
+  // and its shelf, the small bay, the parked vehicles and the pit all fall inside its cone. One shadow pass, where a point light would take six;
+  // within its cone a spotlight gives just what the point light did. It casts from the start (a light that starts casting later recompiles every
+  // shader) and game.js redraws its shadows only while the lamps are lit and you are near (`lampShadowLive`).
+  const shadowLamp = lightsOverBench(lights[0], bulbAt, layout);
+  if (shadowLamp) lights[0] = shadowLamp;
 
-  return { group: pivot, light: lights[0], bulb: bulbs[0], light2: lights[1] ?? null, bulb2: bulbs[1] ?? null, lights, bulbs, floorY, pitPlug };
+  return { group: pivot, light: lights[0], bulb: bulbs[0], light2: lights[1] ?? null, bulb2: bulbs[1] ?? null, lights, bulbs, floorY, pitPlug, shadowLamp };
+
+  function lightsOverBench(point, battens, l) {
+    if (!l.bench) return null;
+    const near = battens.reduce((a, b) => (Math.hypot(b.x - l.bench.x, b.z - (l.bench.z + 4)) < Math.hypot(a.x - l.bench.x, a.z - (l.bench.z + 4)) ? b : a));
+    const spot = new THREE.SpotLight(point.color, 0, 15, 1.22, 0.2, point.decay);
+    spot.name = 'barnShadowLamp';
+    spot.position.set(near.x, near.y - 0.1, near.z);
+    spot.target.position.set(near.x, floorY, near.z);
+    spot.castShadow = true;
+    spot.shadow.mapSize.set(1024, 1024);
+    spot.shadow.camera.near = 0.3;
+    spot.shadow.camera.far = 12;
+    spot.shadow.bias = -0.0004;
+    spot.shadow.normalBias = 0.02;
+    spot.shadow.autoUpdate = false; // game.js turns it on while the lamps are lit and you are near
+    spot.shadow.needsUpdate = true; // drawn once, so the map exists from the start
+    group.remove(point);
+    group.add(spot, spot.target);
+    return spot;
+  }
 }
