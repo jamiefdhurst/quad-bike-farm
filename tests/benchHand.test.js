@@ -399,6 +399,31 @@ describe('pointing at the right part on the quad', () => {
     expect(t.itemFor('batteryTerminals').isAvailable()).toBe(false);
   });
 
+  it("a part found on one quad's job isn't there to point at on the next one's until its own is found", () => {
+    const t = setup();
+    t.bench.begin('plug');
+    liftSeat(t.unit.quad.model, 1);
+    t.bench.update(0.6);
+    expect(t.itemFor('batteryTerminals').isAvailable()).toBe(true);
+    t.bench.hand.stop();
+    const other = { ...t.unit, quad: { ...t.unit.quad, model: farm300Model() } }; // a second Farm 300, its seat never off
+    t.bench.hand.start(other, new BenchJob('plug', DEFAULT_BENCH_PARAMS, t.shelf), t.bench.hand.specFor(other, 'plug'));
+    expect(t.itemFor('batteryTerminals').isAvailable()).toBe(false);
+    expect(t.itemFor('plug').isAvailable()).toBe(true);
+  });
+
+  it('names the spark plug even at the step whose words do not', () => {
+    const t = setup();
+    t.bench.begin('plug');
+    for (let i = 0; i < 2; i++) t.bench.hand.debugStep();
+    t.itemFor('plug').interact(); // the old plug laid on the bench
+    useOn(t, 'plug'); // the new one in
+    expect(t.bench.hand.hand.step.id).toBe('tight');
+    expect(t.itemFor('plug').prompt().info).toBe('Nip it up with the spanner: snug, not tight (the spark plug): it wants the plug spanner');
+    t.kit.takeOut('plugSpanner');
+    expect(t.itemFor('plug').prompt().action).toBe('Nip it up with the spanner: snug, not tight (the spark plug)');
+  });
+
   it('only the parts the job works on draw over the bodywork', () => {
     const t = setup();
     t.bench.begin('plug');

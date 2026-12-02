@@ -81,6 +81,7 @@ export class HandJobHost {
     this.unit = unit;
     this.hand = new HandJob(job, spec, this.params);
     this.nodes = {};
+    this.findIn = 0.5;
     this.findParts();
     this.sync();
     return true;
@@ -146,7 +147,7 @@ export class HandJobHost {
 
   /** Whether part `key` can be looked at: a job is on, on foot, it is in sight (not under a seat that is on), and a part taken off (the cap) is out of the way of what was under it. */
   available(key) {
-    if (!this.hand || this.game.player.isRiding) return false;
+    if (!this.hand || this.game.player.isRiding || !this.nodes[key]) return false; // a proxy from an earlier job, whose part this vehicle hasn't shown yet
     for (let o = this.nodes[key]; o && o !== this.unit.quad.model; o = o.parent) if (!o.visible) return false;
     if (this.bench.held) return key === this.hand.act?.on; // the old part held up: E on where it came from lays it on the bench
     return !this.off[key];
@@ -164,10 +165,17 @@ export class HandJobHost {
     const hold = this.hand.step.kind === 'hold';
     // Without the guide the prompt says only what E does with what you hold, never which step it is or what it wants: that is in the manual.
     if (!this.guiding) return tool ? { action: `Put the ${toolName} on the ${part.name}`, hold: hold && key === g.part && tool === g.with, keys: [['G', 'Put it down']] } : { action: `Take hold of the ${part.name}`, hold: hold && key === g.part && g.with === HAND };
-    if (tool) return { action: tool === g.with && key === g.part ? g.text : `Put the ${toolName} on the ${part.name}`, hold: hold && key === g.part, keys: [['G', 'Put it down']] };
-    if (key === g.part && g.with === HAND) return { action: g.text, hold };
-    if (key === g.part) return { info: `${g.text}: it wants the ${g.tool}`, keys: [] };
+    const says = this.names(g.text, part.name);
+    if (tool) return { action: tool === g.with && key === g.part ? says : `Put the ${toolName} on the ${part.name}`, hold: hold && key === g.part, keys: [['G', 'Put it down']] };
+    if (key === g.part && g.with === HAND) return { action: says, hold };
+    if (key === g.part) return { info: `${says}: it wants the ${g.tool}`, keys: [] };
     return { action: `Take hold of the ${part.name}` };
+  }
+
+  /** A step's words, with the part it is on after them when they don't name it ("Nip it up ...: snug, not tight (the spark plug)"), so the prompt always names what you point at (#222). */
+  names(text, name) {
+    const last = name.split(' ').pop().replace(/s$/, '');
+    return text.toLowerCase().includes(last) ? text : `${text} (the ${name})`;
   }
 
   /** E on part `key`. */
