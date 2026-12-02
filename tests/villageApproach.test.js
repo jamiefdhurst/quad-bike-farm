@@ -86,7 +86,7 @@ describe('the lane\'s approach to Nether Thornby', () => {
     const [x0, z0] = track.points[0];
     const [x1, z1] = track.points[track.points.length - 1];
     expect(x0).toBeCloseTo(plan(905, 0)[0], 6);
-    expect(x1).toBeCloseTo(A.farm.yard.minX, 6);
+    expect(x1).toBeCloseTo(A.farm.yard.minX + 1.5, 6); // through the gateway onto the yard's concrete (found testing #1204)
     expect(z1).toBeCloseTo(A.farm.gateway.z, 6);
     expect(z0).toBeCloseTo(z1, 6);
     const net = roadNetwork(two);
