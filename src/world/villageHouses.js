@@ -61,11 +61,13 @@ function frontGarden(ctx, f, b, hedges) {
   standing(ctx, f, 0.1, 1.1, 0.1, M.timber, bx, z - 0.5, { sink: 0.4, solid: true, tile: 0.6 });
   const by = groundAt(ctx, f, bx, z - 0.5);
   f.box(0.34, 0.26, 0.24, M.red, bx, by + 1.2, z - 0.5, 0.6);
-  for (const dx of [0, 0.55]) {
+  // The bins by the front corner, clear of any porch (they stood through the gabled house's, found testing #1204).
+  for (const dx of [0, 0.62]) {
     const bz = b.halfZ + 1.4;
-    const gyb = groundAt(ctx, f, b.halfX * 0.55 + dx, bz);
-    f.add(new THREE.CylinderGeometry(0.3, 0.26, 0.9, 12), M.iron, b.halfX * 0.55 + dx, gyb + 0.4, bz);
-    f.add(new THREE.CylinderGeometry(0.32, 0.32, 0.06, 12), M.iron, b.halfX * 0.55 + dx, gyb + 0.88, bz);
+    const bx2 = b.halfX - 0.6 - dx;
+    const gyb = groundAt(ctx, f, bx2, bz);
+    f.add(new THREE.CylinderGeometry(0.3, 0.26, 0.9, 12), M.iron, bx2, gyb + 0.4, bz);
+    f.add(new THREE.CylinderGeometry(0.32, 0.32, 0.06, 12), M.iron, bx2, gyb + 0.88, bz);
   }
 }
 
@@ -133,10 +135,11 @@ export function buildHouse(ctx, b, index) {
     // A cross-gable at the front with a bay under it, the door beside it under a porch, windows over the rest, a stack at each end.
     const gx = -b.halfX * 0.38;
     doorX = frontDoorX(b); // where village.js puts the front garden's gate
-    crossGable(f, m, { x: gx, w: 3.8, projection: 1.1, wallZ: front, wallHeight: b.wallHeight, ridge: b.wallHeight + 1.7, roofMat: roof });
+    crossGable(f, m, { x: gx, w: 3.8, projection: 1.1, wallZ: front, wallHeight: b.wallHeight, ridge: b.wallHeight + 1.7, roofMat: roof, mainRidge: b.ridge, roofInfo: info });
     bayWindow(f, m, { x: gx, w: 2.6, depth: 0.55, h: 1.5, base: 0.7, wallZ: front + 1.1 });
-    windowAt(f, m, { x: gx, y: 3.5, w: 1.0, h: 1.2, face: 1, wallZ: front + 1.1, lintel, flowers: false });
-    windowAt(f, m, { x: doorX, y: 3.45, w: 0.95, h: 1.05, face: 1, wallZ: front, lintel });
+    // The upstairs windows stand clear of the porch's roof, which came over the one above the door (found testing #1204).
+    windowAt(f, m, { x: gx, y: 3.75, w: 1.0, h: 1.2, face: 1, wallZ: front + 1.1, lintel, flowers: false });
+    windowAt(f, m, { x: doorX, y: 3.75, w: 0.95, h: 1.05, face: 1, wallZ: front, lintel });
     windowAt(f, m, { x: b.halfX * 0.05 + 0.2, y: 1.55, w: 0.95, h: 1.2, face: 1, wallZ: front, lintel });
     doorAt(f, m, { x: doorX, wallZ: front, face: 1, colour: b.door, number: 3 + index * 2, fanlight: true });
     porch(f, m, { x: doorX, wallZ: front, face: 1, roofMat: roof });

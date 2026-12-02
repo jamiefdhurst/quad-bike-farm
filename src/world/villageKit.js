@@ -112,7 +112,7 @@ export function shellAndRoof(f, b, m, { eave = 0.4, verge = 0.28, plinth = 0.5, 
       }
     }
   }
-  return { over, drop, pitch, lowY: R + thick / 2 - drop };
+  return { over, drop, pitch, thick, lowY: R + thick / 2 - drop };
 }
 
 /**
@@ -207,7 +207,7 @@ export function bayWindow(f, m, { x, w = 2.6, depth = 0.7, h = 1.5, base = 0.7, 
   // Each pane is a frame and glass in its own group, turned to face outwards.
   const pane = (px, pz, pw, ry) => {
     const g = new THREE.Group();
-    g.position.set(px, base + h / 2, pz);
+    g.position.set(px, base + 0.06 + h / 2, pz); // its bottom rail sits on the stone base, 2 cm in, not 8 cm down into it (found testing #1204)
     g.rotation.y = ry;
     g.userData.pane = pw;
     f.group.add(g);
@@ -283,37 +283,53 @@ export function porch(f, m, { x, w = 1.7, depth = 1.3, height = 2.35, wallZ, fac
   const half = w / 2 + 0.25;
   const slopeLen = Math.hypot(half, rise);
   const ang = Math.atan2(rise, half);
+  // The two slopes overlap at the ridge, so one runs 2 cm further out than the other: with their ends in one plane they flickered (found testing #1204).
   for (const sx of [-1, 1]) {
-    const slab = f.box(slopeLen, 0.06, depth + 0.3, roofMat, x + sx * half / 2, height + rise / 2 + 0.02, wallZ + s * (depth / 2 + 0.1), 1);
+    const more = sx > 0 ? 0.02 : 0;
+    const slab = f.box(slopeLen, 0.06, depth + 0.3 + more, roofMat, x + sx * half / 2, height + rise / 2 + 0.02, wallZ + s * (depth / 2 + 0.1 + more / 2), 1);
     slab.rotation.z = -sx * ang;
   }
   // The gable end in the wall's material above the beam, as a thin triangle facing out (gableGeometry faces along x, so it is turned to face z).
   f.add(gableGeometry(w + 0.5, rise, 0.1, 1.5), m.wall, x, height, zOuter + s * 0.1, Math.PI / 2);
-  f.box(0.04, 0.2, depth + 0.3, m.fascia, x, height + rise + 0.04, wallZ + s * (depth / 2 + 0.1), 0.6);
+  f.box(0.04, 0.2, depth + 0.36, m.fascia, x, height + rise + 0.04, wallZ + s * (depth / 2 + 0.13), 0.6); // the ridge board, a little past both slopes
 }
 
-/** A dormer in the front slope: cheeks, a little gabled roof and a window in its face. */
+/**
+ * A dormer in the front slope: cheeks, a little gabled roof with a gable over the window, and a window in its face. The cheeks and the roof run back until they are
+ * buried in the main roof, and the dormer is never taller than the slope behind it has room for (its roof stood out of the thatch on its own, found testing #1204).
+ */
 export function dormer(f, m, { x, b, roofInfo, lit = true, roofMat }) {
-  const { over, drop } = roofInfo;
-  const z = b.halfZ * 0.55;
-  const yAt = (zz) => b.ridge - (drop * zz) / over; // the roof's surface height at depth zz
-  const baseY = yAt(z) + 0.1;
-  const h = 1.15;
+  const { over, drop, pitch = 0, thick = 0.1 } = roofInfo;
+  const k = drop / over; // the main roof's rise for each metre back
+  const z = b.halfZ * 0.7;
+  const top = (zz) => b.ridge + thick / Math.cos(pitch) - k * zz; // the main roof's top face at depth zz
+  const baseY = top(z) + 0.05;
+  const h = Math.min(1.15, k * (z - 0.2) - 0.48); // room for its ridge to sink into the slope before the main ridge
   const w = 1.0;
-  f.box(w + 0.2, h, 0.08, m.wall, x, baseY + h / 2, z, 1.2); // the face
+  const slope = Math.tan(0.5);
+  // The face stops inside the cheeks rather than flush with their outsides, where the two flickered (found testing #1204).
+  f.box(w + 0.16, h, 0.08, m.wall, x, baseY + h / 2, z, 1.2); // the face
+  // The gable over the face, its edges a few millimetres up into the roof's slopes and set back a centimetre from the face.
+  const gHalf = 0.63;
+  f.add(gableGeometry(gHalf * 2, gHalf * slope, 0.08, 1.2), m.wall, x, baseY + h - 0.02, z - 0.01, Math.PI / 2);
+  const cheekBack = (h + 0.08) / k; // where a cheek's top goes into the main roof
   for (const sx of [-1, 1]) {
-    const cheek = new THREE.Mesh(worldBox(0.08, h, 0.9, 1.2), m.wall);
-    cheek.position.set(x + sx * (w / 2 + 0.06), baseY + h / 2, z - 0.4);
+    const cheek = new THREE.Mesh(worldBox(0.08, h, cheekBack + 0.05, 1.2), m.wall);
+    cheek.position.set(x + sx * (w / 2 + 0.06), baseY + h / 2, z + (0.05 - cheekBack) / 2);
     f.group.add(cheek);
   }
   const glass = f.add(worldBox(w - 0.1, h - 0.3, 0.04, w - 0.1, h - 0.3), lit ? m.glow : m.glass, x, baseY + h / 2 - 0.02, z + 0.05);
   glass.userData.window = true;
-  f.box(w + 0.2, 0.08, 0.1, m.paint, x, baseY + h / 2 + (h - 0.3) / 2 + 0.03, z + 0.05, 0.6);
+  f.box(w + 0.12, 0.08, 0.1, m.paint, x, baseY + h / 2 + (h - 0.3) / 2 + 0.03, z + 0.05, 0.6); // the head, inside the cheeks
+  // The roof's two slopes, resting a centimetre into the cheeks' tops, meeting under the ridge board, and running back until the main roof covers their ridge.
+  const back = (h + 0.48) / k;
+  const len = back + 0.25;
+  const zc = z + (0.25 - back) / 2;
   for (const sx of [-1, 1]) {
-    const slab = f.box(0.85, 0.05, 1.2, roofMat, x + sx * 0.38, baseY + h + 0.2, z - 0.35, 1);
+    const slab = f.box(0.88, 0.05, len, roofMat, x + sx * 0.38, baseY + h + 0.14, zc, 1);
     slab.rotation.z = -sx * 0.5;
   }
-  f.box(0.06, 0.1, 1.2, m.fascia, x, baseY + h + 0.42, z - 0.35, 0.6);
+  f.box(0.06, 0.1, len + 0.04, m.fascia, x, baseY + h + 0.36, zc, 0.6); // the ridge board, a little past both slopes
 }
 
 /**
@@ -321,8 +337,17 @@ export function dormer(f, m, { x, b, roofInfo, lit = true, roofMat }) {
  * with its own pitched roof (barge boards, a ridge and fascia) whose ridge runs out from the main roof, sunk into the main slope so no gap shows. `wallZ` is the
  * main front wall's z and `wallHeight` its eaves, `ridge` how high the wing's ridge stands. A collider for the wing's wall is added.
  */
-export function crossGable(f, m, { x, w = 3.6, projection = 1.1, wallZ, wallHeight, ridge, roofMat }) {
+export function crossGable(f, m, { x, w = 3.6, projection = 1.1, wallZ, wallHeight, ridge, roofMat, mainRidge = null, roofInfo = null }) {
   const sink = 0.4;
+  // Its roof runs back until the main roof's slope covers its ridge, when the main roof is given; it stood proud of the slope otherwise (found testing #1204).
+  const front = wallZ + projection + 0.4;
+  let back = wallZ - 1.0;
+  if (mainRidge != null && roofInfo) {
+    const { over, drop, pitch = 0, thick = 0.1 } = roofInfo;
+    back = Math.min(back, (mainRidge + thick / Math.cos(pitch) - (ridge + 0.3)) / (drop / over));
+  }
+  const roofLen = front - back;
+  const roofZ = (front + back) / 2;
   const rise = ridge - wallHeight;
   const zc = wallZ + projection / 2 - 0.1;
   f.box(w, wallHeight + sink, projection + 0.2, m.wall, x, (wallHeight - sink) / 2, zc, 1.2);
@@ -332,11 +357,11 @@ export function crossGable(f, m, { x, w = 3.6, projection = 1.1, wallZ, wallHeig
   const slopeLen = Math.hypot(half, rise);
   const ang = Math.atan2(rise, half);
   for (const sx of [-1, 1]) {
-    const slab = f.box(slopeLen, 0.1, projection + 1.4, roofMat, x + sx * half / 2, wallHeight + rise / 2 + 0.03, wallZ + (projection + 0.4) / 2 - 0.5, 1);
+    const slab = f.box(slopeLen, 0.1, roofLen, roofMat, x + sx * half / 2, wallHeight + rise / 2 + 0.03, roofZ, 1);
     slab.rotation.z = -sx * ang;
     f.box(0.04, 0.2, projection + 1.4, m.fascia, x + sx * (half - 0.01), wallHeight + 0.02, wallZ + (projection + 0.4) / 2 - 0.5, 0.6);
   }
-  const cap = f.box(0.16, 0.16, projection + 1.4, m.ridgeCap ?? roofMat, x, ridge + 0.1, wallZ + (projection + 0.4) / 2 - 0.5, 0.6);
+  const cap = f.box(0.16, 0.16, roofLen, m.ridgeCap ?? roofMat, x, ridge + 0.1, roofZ, 0.6);
   cap.rotation.z = Math.PI / 4;
   f.solid(x, wallHeight / 2, zc, w / 2, wallHeight / 2 + 0.6, (projection + 0.2) / 2);
 }
