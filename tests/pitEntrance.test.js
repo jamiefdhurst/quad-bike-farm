@@ -334,3 +334,47 @@ describe('the lane gate still shut and solid, whichever way round you try', () =
     expect(end.u).toBeLessThan(0);
   });
 });
+
+// Found walking the Old Pit (#1202): the limit plate hung under the beam made the barrier lower than its 2.1 m, and "PRIVATE LAND" ran into the
+// gate plate's border.
+describe('the entrance signs say what they are', () => {
+  it('builds nothing of the height barrier over the way lower than the clearance its plate gives', async () => {
+    const { Parts } = await import('../src/world/parts.js');
+    const kit = await import('../src/world/entranceKit.js');
+    const mats = kit.entranceMaterials(() => 0.5);
+    const p = new Parts();
+    const span = 3;
+    const { lowest } = kit.addHeightBarrier(p, mats, span, 0, 0.2);
+    expect(lowest).toBeCloseTo(0.2 + 2.1, 6);
+    let low = Infinity;
+    const v = new THREE.Vector3();
+    p.build().traverse((o) => {
+      if (!o.isMesh) return;
+      o.updateMatrixWorld(true);
+      const pos = o.geometry.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+        if (Math.abs(v.x) < span - 0.3 && v.y > 1) low = Math.min(low, v.y); // over the way, between the posts and their bands
+      }
+    });
+    expect(low).toBeGreaterThanOrEqual(0.2 + 2.1 - 0.005); // the reflective tape wraps 4 mm round the beam's underside; hung below, the plate was 0.5 m under
+  });
+  it('fits every line of the gate plate inside its border', async () => {
+    const { privatePlateTexture } = await import('../src/world/villageTextures.js');
+    const drawn = [];
+    let font = '';
+    const ctx = new Proxy({}, {
+      get: (t, k) => {
+        if (k === 'measureText') return (s) => ({ width: String(s).length * 0.72 * Number(/(\d+)px/.exec(font)[1]) }); // bold Arial's caps, roughly
+        if (k === 'fillText') return (s) => drawn.push(ctx.measureText(s).width);
+        return t[k] ?? (() => {});
+      },
+      set: (t, k, val) => { if (k === 'font') font = val; t[k] = val; return true; },
+    });
+    vi.stubGlobal('document', { createElement: () => ({ getContext: () => ctx, width: 0, height: 0 }) });
+    privatePlateTexture(() => 0.5, SIGN_WORDS.plate);
+    vi.unstubAllGlobals();
+    expect(drawn).toHaveLength(SIGN_WORDS.plate.length);
+    for (const w of drawn) expect(w).toBeLessThanOrEqual(256 - 48);
+  });
+});
