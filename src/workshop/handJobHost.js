@@ -18,16 +18,15 @@ const REACH = 1.6; // m from the part: you have to be stood at it
 // The plug spanner's hex end over the plug's hex (partModels.js plug: hex 16 mm, its washer 56.5 mm up from the terminal; toolModels.js
 // plugSpanner: its hex from 105 to 135 mm up the tube), in the plug seat's frame, whose +y is out of the head along the plug.
 const PLUG_AT = 0.0565; // the plug's terminal end, so its washer sits on the head's face at the seat
-const HEX_AT = PLUG_AT - 0.0505; // the middle of the plug's hex
 /**
  * How each tool sits on the plug, in the seat's frame: the plug spanner's tube down over it, its hex over the plug's; a ring spanner flat
- * across it with its ring round the hex (toolModels.js: the ring's middle `size / 1000 + 0.007` up the tool, round its z). Anything else
+ * across the top of the hex it's too small to go round (toolModels.js: the ring's middle `size / 1000 + 0.007` up the tool, round its z). Anything else
  * that slips (the socket set's case) isn't put on the plug at all.
  */
 const ON_PLUG = {
   plugSpanner: { at: [0, PLUG_AT + 0.0765, 0], turn: [Math.PI, 0, 0] },
-  spanner10: { at: [0, HEX_AT, 0.017], turn: [-Math.PI / 2, 0, 0] },
-  spanner13: { at: [0, HEX_AT, 0.02], turn: [-Math.PI / 2, 0, 0] },
+  spanner10: { at: [0, PLUG_AT - 0.045 + 0.003, 0.017], turn: [-Math.PI / 2, 0, 0] }, // too small to go round a 16 mm hex: on top of it, skidding
+  spanner13: { at: [0, PLUG_AT - 0.045 + 0.003, 0.02], turn: [-Math.PI / 2, 0, 0] },
 };
 
 export class HandJobHost {
@@ -305,6 +304,7 @@ export class HandJobHost {
       this.xrayed.set(m, m.material);
       m.material = m.material.clone(); // the quad's rubber is shared with every other quad: only this one's cap is changed
       m.material.depthTest = false;
+      m.material.transparent = true; // drawn with the faded bodywork, which three draws after everything opaque, so renderOrder puts these over it
       m.renderOrder = order.get(m) ?? 10;
     }
     const node = g && !this.bench.held ? (g.part === 'plug' && this.plug?.parent ? this.plug : this.nodes[g.part]) : null;
@@ -314,10 +314,7 @@ export class HandJobHost {
     const k = 0.25 + 0.2 * Math.sin(this.pulse * 4);
     const ghost = g?.part === 'plug' && this.hand.step.id === 'fit'; // the new plug, where it goes, before it is in
     for (const [m] of this.xrayed) {
-      if (!this.plug?.getObjectById(m.id) || m.material.transparent === ghost) continue;
-      m.material.transparent = ghost;
-      m.material.opacity = ghost ? 0.35 : 1;
-      m.material.needsUpdate = true;
+      if (this.plug?.getObjectById(m.id)) m.material.opacity = ghost ? 0.35 : 1;
     }
     for (const [m, mat] of this.xrayed) {
       if (!m.material.emissive) continue;

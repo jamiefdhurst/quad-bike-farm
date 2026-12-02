@@ -169,7 +169,7 @@ describe('a job by hand, as you work it', () => {
     expect(t.bench.hand.hand.step.id).toBe('fit');
     t.bench.update(0.1);
     expect(t.bench.hand.glowing.length).toBeGreaterThan(0);
-    expect(t.bench.hand.glowing.every((m) => m.material.transparent && m.material.opacity < 1)).toBe(true);
+    expect(t.bench.hand.glowing.every((m) => m.material.opacity < 1)).toBe(true);
   });
 
   it('draws over the bodywork only while you are stood at it', () => {
@@ -184,7 +184,7 @@ describe('a job by hand, as you work it', () => {
     expect(t.unit.quad.model.getObjectByName('plugCap').material.depthTest).toBe(true);
   });
 
-  it('a wrong ring spanner sits flat across the plug, its ring round the hex', () => {
+  it('a wrong ring spanner sits flat on top of the plug\'s hex, too small to go round it', () => {
     const t = setup();
     t.bench.begin('plug');
     t.bench.hand.debugStep();
