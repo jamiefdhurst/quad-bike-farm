@@ -108,7 +108,7 @@ export const HELD_ACTS = { toolbox: 'toolbox', coolant: 'coolant', battery: 'bat
 const PUT_DOWN = { toolbox: 'Put the toolbox down', coolant: 'Put the bottle down', battery: 'Put the battery down', booster: 'Put the pack down' };
 
 /**
- * The prompt at a Tor's or Crag's bonnet, or null to leave it to the vehicle's usual one. `held` is what is in your hands ('toolbox',
+ * The prompt at a Tor's, Crag's or car's bonnet, or null to leave it to the vehicle's usual one. `held` is what is in your hands ('toolbox',
  * 'coolant', 'battery', 'booster', or null for nothing). At the front with nothing in your hands, E lifts it or drops it; with something
  * for the engine, E lifts it if it is shut, and otherwise the thing's own prompt stands. Anywhere else with something for the engine and
  * it shut or out of reach, the prompt says why.

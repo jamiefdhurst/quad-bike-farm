@@ -137,6 +137,19 @@ describe('the cars\' bonnets (#921)', () => {
     for (const act of ENGINE_ACTS) expect(front.tools.engineBlocked(front.unit, act), act).toBeNull();
   });
 
+  it('keeps a car\'s bonnet left up in the save, and an older save with none leaves it shut', () => {
+    const a = new Bonnet();
+    a.set(true);
+    const saved = JSON.parse(JSON.stringify({ bonnet: captureBonnet(hasBonnet(FINCH_SPEC) ? a : null) }));
+    expect(saved.bonnet).toBe(true);
+    const b = new Bonnet();
+    restoreBonnet(b, saved.bonnet);
+    expect(b.up).toBe(true);
+    const c = new Bonnet();
+    restoreBonnet(c, null); // a save from before #921 kept null for a car
+    expect(c.open).toBe(false);
+  });
+
   it('finds the front at each car\'s own nose, not the Tor\'s', () => {
     const tor = setUp(TOR_SPEC, { x: 0, z: 1.95 + 1.5 }); // a step and a half out from the Vauclair's nose is too far from a Tor's wings
     const vauclair = setUp(VAUCLAIR_SPEC, { x: 0, z: 1.95 + 1.5 });

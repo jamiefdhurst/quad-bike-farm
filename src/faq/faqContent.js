@@ -772,8 +772,8 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'How do I check the engine oil?',
-        a: `On a four-stroke (the Farm 300, Bruin, RB300 and loan quad, the tractor, the Yak and both Moorlands), stand at it and press <kbd>Y</kbd> to pull the
-          dipstick (on a Moorland, lift the bonnet first and stand at the front). The first pull is smeared all over from the splash, so press <kbd>Y</kbd> to wipe it on the rag, again to push it home and pull it
+        a: `On a four-stroke (the Farm 300, Bruin, RB300 and loan quad, the tractor, the Yak, both Moorlands and the three cars), stand at it and press <kbd>Y</kbd> to pull the
+          dipstick (on a Moorland or a car, lift the bonnet first and stand at the front). The first pull is smeared all over from the splash, so press <kbd>Y</kbd> to wipe it on the rag, again to push it home and pull it
           out again, and look at the oil on it against the two marks: between them is right, under the bottom one wants some. Its colour says how old the
           oil is, honey when fresh and black when it is overdue a service. <kbd>Y</kbd> once more puts it back. To top up, carry the oil bottle over from the bottle shelf in the barn and hold <kbd>Y</kbd>, or park near wherever it stands. One of them burns oil each game
           and puffs smoke on the overrun. Run one low and the tappets tick, then it knocks, and dry it seizes.`,
