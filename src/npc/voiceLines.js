@@ -108,6 +108,7 @@ import { AMY_TRAILER_LINES } from './trailerLines.js';
 import { AMY_TRAILER_GUIDE_LINES } from './trailerGuideLines.js';
 import { AMY_MOVER_WATCH_LINES } from './moverWatchLines.js';
 import { AMY_KEY_LINES } from './keyLines.js';
+import { AMY_POST_LINES } from './postieLines.js';
 import { AMY_FARM_JOB_LINES } from './farmJobLines.js';
 import { AMY_MOW_LINES } from './mowLines.js';
 import { AMY_TIDY_LOAD_LINES } from './tidyLoadLines.js';
@@ -1730,4 +1731,6 @@ export const VOICE_LINES = {
   ...AMY_MOVER_WATCH_LINES,
   // Where a missing key is, and who had it last (keyLines.js), after that.
   ...AMY_KEY_LINES,
+  // Bev the post's driver: the joke with Jess and a word when she waves (postieLines.js), last so the banks before it stay as they are.
+  ...AMY_POST_LINES,
 };

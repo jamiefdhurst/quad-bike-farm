@@ -28,6 +28,7 @@ import { JESS_POND_ICE_LINES } from './pondIceLines.js';
 import { JESS_WHICH_LINES } from './whichLines.js';
 import { JESS_MOVER_WATCH_LINES } from './moverWatchLines.js';
 import { JESS_KEY_LINES } from './keyLines.js';
+import { JESS_POST_LINES } from './postieLines.js';
 import { JESS_RIVER_LINES } from './riverLines.js';
 import { JESS_QUARRY_LINES } from './quarryLines.js';
 import { JESS_WATER_LINES } from './waterLines.js';
@@ -642,4 +643,6 @@ export const JESS_LINES = {
   ...JESS_MOVER_WATCH_LINES,
   // Where a missing key is, and who had it last (keyLines.js), after that.
   ...JESS_KEY_LINES,
+  // Bev the post's driver: the joke with Jess and a word when she waves (postieLines.js), last so the banks before it stay as they are.
+  ...JESS_POST_LINES,
 };
