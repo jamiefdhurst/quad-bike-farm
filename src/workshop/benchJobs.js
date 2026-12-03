@@ -199,19 +199,23 @@ export const JOBS = {
   spotlamps: {
     name: 'Fit a pair of spotlamps',
     steps: [
-      { id: 'brackets', text: 'Bolt the two stalks to the front, by the headlamps', kind: 'hold', need: 0.9 },
+      // By hand (#1468): the stalks with the 13 mm spanner, the lamps by hand, the wires on the red terminal with the 10 mm, the aim by hand.
+      { id: 'brackets', text: 'Bolt the two stalks to the front, by the headlamps', kind: 'hold', need: 0.9, tool: 'spanner' },
       { id: 'lamps', text: 'Mount a spotlamp on each stalk', kind: 'press' },
-      { id: 'wire', text: 'Run the wires back to the battery and do the terminals up: snug, not tight', kind: 'hold', need: 0.7, limit: 1.5 },
+      { id: 'wire', text: 'Run the wires back to the battery and do the terminals up: snug, not tight', kind: 'hold', need: 0.7, limit: 1.5, tool: 'spanner' },
       { id: 'aim', text: 'Aim them: level and straight ahead, a long way out', kind: 'hold', need: 0.8, limit: 1.6 },
     ],
   },
   electrics: {
     name: 'Fit new bulbs, blades and horn',
     steps: [
-      { id: 'bulbs', text: 'Swap the headlamp and tail bulbs for new ones', kind: 'press' },
+      // By hand (#1468): the lamp rim's screw with the cross-head screwdriver, the bulbs and blades by hand, the horn's contacts with the wire
+      // brush and its terminal with the 10 mm spanner.
+      { id: 'rims', text: "Undo the headlamp rim's screw and ease the rim off", kind: 'hold', need: 0.5, tool: 'screwdriver' },
+      { id: 'bulbs', text: 'Swap the headlamp and tail bulbs for new ones, and put the rim back', kind: 'press' },
       { id: 'blades', text: 'Clip new blades on the wiper arms', kind: 'press' },
       { id: 'clean', text: 'Rub the horn contacts bright with the wire brush', kind: 'hold', need: 0.7 },
-      { id: 'horn', text: 'Do the horn terminal up: snug, not tight', kind: 'hold', need: 0.6, limit: 1.4 },
+      { id: 'horn', text: 'Do the horn terminal up: snug, not tight', kind: 'hold', need: 0.6, limit: 1.4, tool: 'spanner' },
     ],
   },
   snorkel: {
@@ -443,19 +447,26 @@ export const JOBS = {
       { id: 'kick', text: 'Give it a slow kick through: it turns', kind: 'press' },
     ],
   },
+  // By hand (#1468): the seat off or the bonnet up, the black (negative) terminal off first and on last, so a spanner touching the frame
+  // can't short the red, each with the 10 mm spanner, and the hold-down's bolt (a quad's rubber strap comes off with the battery).
   chargeOn: {
     name: 'Take the battery out',
     steps: [
       { id: 'seat', text: 'Lift the seat off', kind: 'press' },
-      { id: 'leads', text: 'Undo the terminals, the black one first', kind: 'hold', need: 0.8 },
+      { id: 'black', text: 'Undo the black terminal first', kind: 'hold', need: 0.5, tool: 'spanner' },
+      { id: 'red', text: 'Then undo the red terminal', kind: 'hold', need: 0.5, tool: 'spanner' },
+      { id: 'holdDown', text: 'Undo the hold-down over it', kind: 'hold', need: 0.5, tool: 'spanner' },
       { id: 'lift', text: 'Lift the battery out: it is heavy', kind: 'press' },
     ],
   },
   chargeOff: {
     name: 'Fit the battery you are carrying',
     steps: [
+      { id: 'open', text: 'Lift the seat off', kind: 'press' },
       { id: 'drop', text: 'Lower the battery into its tray', kind: 'press' },
-      { id: 'leads', text: 'Do the terminals up, the red one first', kind: 'hold', need: 0.8 },
+      { id: 'holdDown', text: 'Do the hold-down up over it: snug, not tight', kind: 'hold', need: 0.5, limit: 1.2, tool: 'spanner' },
+      { id: 'red', text: 'Do the red terminal up first: snug, not tight', kind: 'hold', need: 0.5, limit: 1.2, tool: 'spanner' },
+      { id: 'black', text: 'Then the black terminal, last: snug, not tight', kind: 'hold', need: 0.5, limit: 1.2, tool: 'spanner' },
       { id: 'seat', text: 'Seat back on', kind: 'press' },
     ],
   },
@@ -955,6 +966,10 @@ export function finishJob(job, target, P = DEFAULT_BENCH_PARAMS) {
   }
   if (job.kind === 'chargeOff') {
     target.batteryIn?.();
+    // A terminal done up too far (#1468): its thread stripped, it never grips the lead tight, as a furred one doesn't.
+    const loose = ['red', 'black'].some((s) => job.outcome(s) !== 'good');
+    if (loose) target.faults?.leave?.('terminals', P.botchedLevel);
+    if (loose) return 'The battery is back in, but a terminal will not grip its lead tight: it is a poor contact';
     return engine.battery >= 0.9 ? 'The battery is back in, fully charged' : 'The battery is back in, though it is not fully charged';
   }
   const how = job.outcome('pour');

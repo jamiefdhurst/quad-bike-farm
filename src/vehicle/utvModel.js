@@ -1,6 +1,6 @@
 import { part } from './part.js';
 import * as THREE from 'three';
-import { partMark } from './partMarks.js';
+import { markBattery, partMark } from './partMarks.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { buildDash } from './dash.js';
 import { addHeadlightBeams, addTailLights, addSignalLamps, addSignalStalk, addHazardSwitch } from './quadModel.js';
@@ -345,6 +345,7 @@ export function buildUtvModel({ bodyColor = 0x367c2b, dashStyle = 'utv' } = {}) 
 
   // The bench: a base, a cushion and a split backrest, in grey cloth, with the three seat belts stowed down the back.
   rbox(1.12, 0.3, 0.46, 0.04, MAT.plastic, 0, 0.55, -0.2, root); // the base it sits on, with the battery under its left end
+  markBattery(root, { battery: [0.4, 0.5, -0.2], red: [0.4, 0.59, -0.15], black: [0.4, 0.59, -0.25], holdDown: [0.4, 0.59, -0.2] }); // the battery in the base's left end, for taking it out by hand (#1468)
   rbox(1.14, 0.1, 0.5, 0.05, seatMat, 0, 0.71, -0.19, root, 'seatCushion');
   const back = rbox(1.14, 0.56, 0.1, 0.05, seatMat, 0, 1.06, -0.48, root, 'seatBack');
   back.rotation.x = -0.12; // leans back a touch

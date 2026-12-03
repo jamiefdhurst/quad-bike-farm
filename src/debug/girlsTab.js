@@ -356,6 +356,9 @@ export function buildGirlsTab(d) {
   for (const [kind, what] of [['brake', 'Free the seized brake (a barn find)'], ['brakeWash', 'Wash the caked brakes (the parts washer in the barn)'], ['caliper', 'Free the dragging caliper (from the pit)'], ['bearing', 'Replace the worn wheel bearing (from the pit)']]) {
     button(shop, `${what} by hand on the vehicle at the bench (#1467)`, () => toast(g.bench.hand.debugStart(kind)));
   }
+  for (const [kind, what] of [['electrics', 'Fit new bulbs, blades and horn (a Tor or a Crag)'], ['chargeOn', 'Take the battery out'], ['chargeOff', 'Fit the battery you are carrying'], ['spotlamps', 'Fit a pair of spotlamps']]) {
+    button(shop, `${what} by hand on the vehicle at the bench (#1468)`, () => toast(g.bench.hand.debugStart(kind)));
+  }
   for (const [part, kind, what] of [['plug', 'rich', 'a sooty plug'], ['filter', 'caked', 'a caked air filter'], ['piston', 'deep', 'a scored piston'], ['chain', 'drooping', 'a stretched chain']]) {
     button(shop, `Hold up ${what} as the bench hands it you (part ${part} <reading> in the console for the others)`, () => toast(g.bench.debugHoldPart(part, kind)));
   }

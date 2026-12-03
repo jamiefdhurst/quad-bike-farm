@@ -2076,3 +2076,207 @@ describe('brakes and wheels by hand: the seized brake, the caked brakes, the cal
     expect(finish(p)).toBe('New bearing in, but it is a little tight and will wear quickly');
   });
 });
+
+// The electrics by hand (#1468): new bulbs, blades and horn on the Tor and the Crag, the battery out and in on everything with one, and a
+// pair of spotlamps on everything with headlamps to mount them by.
+describe('the electrics by hand: bulbs, blades and horn, the battery and spotlamps (#1468)', () => {
+  const KINDS = ['electrics', 'chargeOn', 'chargeOff', 'spotlamps'];
+  const job = (id, kind) => new HandJob(new BenchJob(kind, DEFAULT_BENCH_PARAMS, { count: () => 9, take: () => {} }), jobSpec(id, kind));
+  /** One step done right: a seat or bonnet step by E on it and then the game saying it is off (or back on), anything else as the drive's. */
+  function stepRight(h) {
+    const a = h.act;
+    const out = h.use(a.with === HAND ? null : a.with, a.on);
+    if (a.opens !== undefined) {
+      expect(out).toEqual([{ type: 'cover', open: a.opens, part: a.on }]);
+      out.push(...h.cover(null)); // on its way: not yet
+      expect(h.act).toBe(a);
+      out.push(...h.cover(a.opens));
+    }
+    if (h.holding) out.push(...hold(h, h.job.needSeconds + 0.05));
+    return { out, used: `${a.with}@${a.on}` };
+  }
+  function doRight(h) {
+    const out = [];
+    const used = [];
+    for (let guard = 0; h.step && guard < 20; guard++) {
+      const r = stepRight(h);
+      out.push(...r.out);
+      used.push(r.used);
+    }
+    return { out, used };
+  }
+  function upTo(id, kind, step) {
+    const h = job(id, kind);
+    for (let guard = 0; h.step && h.step.id !== step && guard < 20; guard++) stepRight(h);
+    return h;
+  }
+  const having = (kind) => Object.keys(JOB_SPECS).filter((id) => JOB_SPECS[id].jobs[kind]).sort();
+  const tooFar = (h, tool, part) => {
+    h.use(tool, part);
+    return hold(h, 3).find((e) => e.type === 'forced' || e.type === 'stripped');
+  };
+  const early = (h, tool, part) => h.use(tool, part).find((e) => e.type === 'early')?.text;
+
+  it('every vehicle the bench offers each job on has it in its spec, and no other', async () => {
+    const { ALL_SPECS, buildAllModels } = await import('./helpers/vehicleModels.js');
+    const { jobAvailable } = await import('../src/workshop/benchJobs.js');
+    const { addSpotlamps } = await import('../src/vehicle/spotlampModel.js');
+    for (const { id, spec, model } of await buildAllModels()) {
+      const engine = (out) => ({ params: { ...spec.engine }, batteryOut: out });
+      // As bench.js asks jobAvailable: the MOT wear on a Tor or a Crag only, spotlamps where quad.js can fit them (headlamps to mount them by).
+      const motWear = spec.landRover ? {} : null;
+      const spots = { canFit: !spec.tractor && !spec.utv && !spec.car && !spec.noHeadlight && !!addSpotlamps(model), fitted: false };
+      expect(!!jobSpec(id, 'electrics'), `${id} electrics`).toBe(jobAvailable('electrics', engine(false), DEFAULT_BENCH_PARAMS, false, true, false, null, null, motWear));
+      expect(!!jobSpec(id, 'spotlamps'), `${id} spotlamps`).toBe(jobAvailable('spotlamps', engine(false), DEFAULT_BENCH_PARAMS, false, true, false, spots));
+      expect(!!jobSpec(id, 'chargeOn'), `${id} chargeOn`).toBe(jobAvailable('chargeOn', engine(false)));
+      expect(!!jobSpec(id, 'chargeOff'), `${id} chargeOff`).toBe(jobAvailable('chargeOff', engine(true)) && !spec.engine?.noStarter);
+    }
+    expect(having('electrics')).toEqual(['crag', 'tor']);
+    expect(having('spotlamps')).toEqual(['adder', 'bruin', 'clipper', 'crag', 'farm300', 'hornet', 'plover', 'rb300', 'shepherd', 't185', 'tor', 'ursa']);
+    const batteries = ALL_SPECS.filter((s) => !s.engine?.noStarter).map((s) => s.id);
+    expect(having('chargeOn')).toEqual([...batteries, 'rusty'].sort()); // the barn find's, whichever quad it was, under its seat
+    expect(having('chargeOff')).toEqual(having('chargeOn'));
+    expect(specProblems()).toEqual([]);
+  }, 60000);
+
+  it("every part the jobs name is on the vehicle's model", async () => {
+    const { buildAllModels } = await import('./helpers/vehicleModels.js');
+    const { poseSeat } = await import('../src/vehicle/underSeat.js');
+    const { addSpotlamps } = await import('../src/vehicle/spotlampModel.js');
+    for (const { id, model } of await buildAllModels()) {
+      poseSeat(model, 1); // a quad's battery is under its seat, built the first time it comes off
+      addSpotlamps(model); // as quad.js adds the pair, hidden until fitted
+      for (const kind of KINDS) {
+        const spec = jobSpec(id, kind);
+        if (!spec) continue;
+        for (const a of Object.values(spec.steps)) if (a) expect(model.getObjectByName(spec.parts[a.on].node), `${id} ${kind} ${a.on}`).toBeTruthy();
+      }
+      // Each battery part named once, so the job points at this battery's terminal and not another's.
+      const names = [];
+      model.traverse((o) => ['battery', 'batteryRed', 'batteryBlack', 'batteryHoldDown', 'headlampRim', 'horn', 'spotStalks', 'spotLamp'].includes(o.name) && names.push(o.name));
+      expect(new Set(names).size, `${id}: ${names}`).toBe(names.length);
+    }
+  }, 60000);
+
+  it('each job is done to the end and clean, on every vehicle that has it', () => {
+    for (const kind of KINDS) {
+      for (const id of having(kind)) {
+        const h = job(id, kind);
+        expect(types(doRight(h).out), `${id} ${kind}`).toContain('done');
+        expect(h.job.botched, `${id} ${kind}`).toBe(false);
+      }
+    }
+  });
+
+  it('each job uses its own tools on its own parts', () => {
+    const want = {
+      tor: {
+        electrics: ['crossScrewdriver@headlamp', 'hand@headlamp', 'hand@wipers', 'wireBrush@horn', 'spanner10@horn'],
+        chargeOn: ['hand@bonnet', 'spanner10@blackTerminal', 'spanner10@redTerminal', 'spanner10@holdDown', 'hand@battery'],
+        chargeOff: ['hand@bonnet', 'hand@battery', 'spanner10@holdDown', 'spanner10@redTerminal', 'spanner10@blackTerminal', 'hand@bonnet'],
+        spotlamps: ['spanner13@spotStalks', 'hand@spotlamps', 'spanner10@redTerminal', 'hand@spotlamps'],
+      },
+      farm300: {
+        chargeOn: ['hand@seat', 'spanner10@blackTerminal', 'spanner10@redTerminal', 'hand@battery'], // the strap comes off with it
+        chargeOff: ['hand@seat', 'hand@battery', 'spanner10@redTerminal', 'spanner10@blackTerminal', 'hand@seat'],
+      },
+      hartley: { chargeOn: ['spanner10@blackTerminal', 'spanner10@redTerminal', 'spanner10@holdDown', 'hand@battery'] }, // no seat or bonnet over it
+      t185: { spotlamps: ['spanner13@spotStalks', 'hand@spotlamps', 'spanner10@spotlamps', 'hand@spotlamps'] }, // to the headlamp's feed: no battery
+    };
+    for (const [id, jobs] of Object.entries(want)) for (const [kind, used] of Object.entries(jobs)) expect(doRight(job(id, kind)).used, `${id} ${kind}`).toEqual(used);
+    // Every vehicle's: the terminals with the 10 mm, the black first off and last on.
+    for (const id of having('chargeOn')) {
+      const off = doRight(job(id, 'chargeOn')).used.filter((u) => /Terminal/.test(u));
+      const on = doRight(job(id, 'chargeOff')).used.filter((u) => /Terminal/.test(u));
+      expect([off, on], id).toEqual([['spanner10@blackTerminal', 'spanner10@redTerminal'], ['spanner10@redTerminal', 'spanner10@blackTerminal']]);
+    }
+  });
+
+  it('a wrong spanner slips, and the flat screwdriver cams out of the rim screw', () => {
+    for (const id of having('chargeOn')) {
+      const h = upTo(id, 'chargeOn', 'black');
+      expect(h.use('spanner13', 'blackTerminal'), id).toEqual([{ type: 'slip', tool: 'spanner13', part: 'blackTerminal' }]);
+      expect(types(hold(h, DEFAULT_HAND_JOB_PARAMS.roundAfter + 0.1)), id).toEqual(['rounded']);
+      expect(h.step.id, id).toBe('black');
+    }
+    for (const id of having('spotlamps')) {
+      const h = job(id, 'spotlamps');
+      expect(h.use('spanner10', 'spotStalks'), id).toEqual([{ type: 'slip', tool: 'spanner10', part: 'spotStalks' }]);
+      h.release();
+    }
+    for (const id of having('electrics')) {
+      const h = job(id, 'electrics');
+      expect(h.use('flatScrewdriver', 'headlamp'), id).toEqual([{ type: 'slip', tool: 'flatScrewdriver', part: 'headlamp' }]);
+      expect(h.step.id, id).toBe('rims');
+    }
+  });
+
+  it('too much force strips a terminal, the hold-down and the horn, cracks a feed connector and aims the spotlamps at the ground', () => {
+    for (const id of having('chargeOff')) {
+      const h = upTo(id, 'chargeOff', 'red');
+      expect(tooFar(h, 'spanner10', 'redTerminal')?.type, id).toBe('stripped');
+      expect(h.strippedText, id).toBe("The terminal's thread has stripped: it will never grip the lead tight");
+    }
+    const hold = upTo('tor', 'chargeOff', 'holdDown');
+    expect(tooFar(hold, 'spanner10', 'holdDown')?.type).toBe('stripped');
+    for (const id of having('electrics')) {
+      const h = upTo(id, 'electrics', 'horn');
+      expect(tooFar(h, 'spanner10', 'horn')?.type, id).toBe('stripped');
+      expect(h.strippedText, id).toBe("The horn terminal's thread has stripped: it will be weak still");
+    }
+    for (const id of having('spotlamps')) {
+      const feed = ['t185', 'plover'].includes(id);
+      const w = upTo(id, 'spotlamps', 'wire');
+      expect(tooFar(w, 'spanner10', feed ? 'spotlamps' : 'redTerminal'), id).toEqual(feed ? { type: 'forced', step: 'wire', text: 'Done up too tight: the connector has cracked, and they will flicker' } : { type: 'stripped', step: 'wire' });
+      const a = upTo(id, 'spotlamps', 'aim');
+      expect(tooFar(a, null, 'spotlamps'), id).toEqual({ type: 'forced', step: 'aim', text: 'Turned past true: they point down at the ground' });
+    }
+  });
+
+  it("a step out of order doesn't go: the red before the black, the black on before the red, the bulbs before the rim, the lamps before the stalks", () => {
+    for (const id of having('chargeOn')) {
+      const h = upTo(id, 'chargeOn', 'black');
+      expect(early(h, 'spanner10', 'redTerminal'), id).toBe('Undo the black terminal first: always the black first');
+      expect(early(h, null, 'battery'), id).toMatch(/^Undo the terminals/);
+      const f = upTo(id, 'chargeOff', 'red');
+      expect(early(f, 'spanner10', 'blackTerminal'), id).toBe('The red terminal goes on first: the black is always last');
+      expect(f.step.id, id).toBe('red');
+    }
+    for (const id of having('electrics')) expect(early(job(id, 'electrics'), null, 'headlamp'), id).toBe('Take the headlamp rim off first');
+    for (const id of having('spotlamps')) expect(early(job(id, 'spotlamps'), null, 'spotlamps'), id).toBe('Bolt the stalks on first');
+  });
+
+  it("the seat or bonnet step waits for it to be off or up, and one already off is past at once; the menu's job is the same steps", () => {
+    const h = job('farm300', 'chargeOn');
+    expect(h.step.id).toBe('seat');
+    expect(h.use('spanner10', 'seat')).toEqual([{ type: 'handsFull', tool: 'spanner10' }]); // put the spanner down first
+    expect(h.cover(false)).toEqual([]);
+    expect(h.step.id).toBe('seat');
+    expect(types(h.cover(true))).toEqual(['step']);
+    expect(h.step.id).toBe('black');
+    // Fitting it, with the seat still off from taking it out: straight to lowering it in.
+    const f = job('farm300', 'chargeOff');
+    f.cover(true);
+    expect(f.step.id).toBe('drop');
+    // Nothing over the tractor's: no seat step at all.
+    expect(job('hartley', 'chargeOn').step.id).toBe('black');
+  });
+
+  it('a stripped terminal leaves the battery back in, with a poor contact the terminals fault stands for', () => {
+    const h = upTo('tor', 'chargeOff', 'red');
+    hold(h, 0, true);
+    h.use('spanner10', 'redTerminal');
+    hold(h, 3);
+    doRight(h);
+    expect(h.done).toBe(true);
+    const left = [];
+    const said = finishJob(h.job, { engine: { battery: 1, params: {} }, faults: { leave: (k, l) => left.push([k, l]) }, batteryIn: () => {} });
+    expect(left).toEqual([['terminals', DEFAULT_BENCH_PARAMS.botchedLevel]]);
+    expect(said).toMatch(/poor contact/);
+    const clean = job('tor', 'chargeOff');
+    doRight(clean);
+    const none = [];
+    expect(finishJob(clean.job, { engine: { battery: 1, params: {} }, faults: { leave: (k) => none.push(k) }, batteryIn: () => {} })).toBe('The battery is back in, fully charged');
+    expect(none).toEqual([]);
+  });
+});

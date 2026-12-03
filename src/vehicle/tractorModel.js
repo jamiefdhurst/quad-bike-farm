@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { partMark } from './partMarks.js';
+import { markBattery, partMark } from './partMarks.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { buildDash } from './dash.js';
 import { loftGeometry, mergeStatic, rod, springGeometry, sweepGeometry } from './quadGeometry.js';
@@ -212,6 +212,7 @@ export function buildTractorModel({ bodyColor = 0xb02a20, dashStyle = 'tractor' 
   // The engine out and in by hand (#1465): the sump the jack goes under, the engine mounts' bolts on the block's side.
   partMark(root, 'sump', 0, 0.47, 0.78);
   partMark(root, 'engineMounts', 0.19, 0.55, 0.95);
+  markBattery(root, { battery: [0.16, 0.9, 0.52], red: [0.16, 0.99, 0.57], black: [0.16, 0.99, 0.47], holdDown: [0.16, 0.99, 0.52] }); // the battery under the back of the bonnet, ahead of the dash, for taking it out by hand (#1468)
   partMark(root, 'airFilter', MF_AIR.x, MF_AIR.base - 0.1, MF_AIR.z); // the air cleaner's element under the bonnet, below its stack (#1462)
   rbox(0.34, 0.14, 0.62, 0.03, MAT.castDark, 0, 0.42, 0.74, root); // sump
   rbox(0.3, 0.3, 0.42, 0.04, MAT.castDark, 0, 0.5, 1.02, root); // the front pedestal the axle pivots on

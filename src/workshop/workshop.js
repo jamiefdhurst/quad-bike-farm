@@ -445,6 +445,7 @@ export class Workshop {
   repair(kind) {
     const unit = this.unit;
     if (!unit || !this.repairShown(kind)) return;
+    if (kind === 'battery' && !this.lacks('act:battery') && this.batteryByHand(unit)) return; // the seat off is its first step (#1468)
     const seat = seatAccess(unit.quad.liftSeat, kind); // the battery and its terminals are under a quad's seat (#922)
     if (seat) return void this.game.hud.toast(seat);
     const f = unit.quad.faults;
@@ -510,6 +511,26 @@ export class Workshop {
       return true;
     }
     return this.patchByHand(unit, 'carb');
+  }
+
+  /**
+   * The battery out or in by hand where the vehicle stands (#1468), the same steps as the bench's: the seat off or the bonnet up, the
+   * terminals and the hold-down with the 10 mm spanner, and out it comes into your hands; or the one you have brought over, lying by it or
+   * in your hands, lowered in and done up. False when the vehicle has no job by hand for it, and the old quick job does it.
+   */
+  batteryByHand(unit) {
+    const g = this.game;
+    const kind = unit.engine.batteryOut ? 'chargeOff' : 'chargeOn';
+    if (!g.bench?.hand?.specFor(unit, kind)) return false;
+    if (kind === 'chargeOff') {
+      const b = g.batteries.get(unit.id);
+      const held = g.power.heldBattery?.()?.unitId === unit.id;
+      if (!held && (!b || b.where !== 'loose' || b.worldPosition().distanceTo(unit.quad.position) > g.charger.params.fitRange)) {
+        g.hud.toast(b?.where === 'charger' ? 'Its battery is on the charger in the barn' : `Bring the ${unit.label} battery over to fit it`);
+        return true;
+      }
+    }
+    return this.patchByHand(unit, kind);
   }
 
   /**

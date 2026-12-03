@@ -13,6 +13,17 @@ export function partMark(parent, name, x, y, z) {
 }
 
 /**
+ * The markers for a battery a job by hand works on (#1468): `battery` its middle (lifted out and lowered in), `red` and `black` its two
+ * terminals, and `holdDown` the bar bolted across it (none for a quad's, held by a rubber strap). Each [x, y, z] in `parent`'s frame.
+ */
+export function markBattery(parent, { battery, red, black, holdDown = null }) {
+  partMark(parent, 'battery', ...battery);
+  partMark(parent, 'batteryRed', ...red);
+  partMark(parent, 'batteryBlack', ...black);
+  if (holdDown) partMark(parent, 'batteryHoldDown', ...holdDown);
+}
+
+/**
  * A marker named `name` at the middle of the underside of `mesh`'s geometry, carried on the mesh: a carb's float bowl hangs under its
  * body (#1460). Works for a geometry built about its own middle or translated into place.
  */

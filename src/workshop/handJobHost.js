@@ -5,6 +5,7 @@ import { BenchJob, JOBS } from './benchJobs.js';
 import { TOOL_BY_ID } from '../items/toolKit.js';
 import { buildPlugPart } from './partModels.js';
 import { DEFAULT_COOLANT_BOTTLE_PARAMS } from '../items/coolantBottle.js';
+import { fittingSpotlamps } from '../vehicle/spotlampModel.js';
 
 /**
  * A job done by hand in the running game (#220): the bench starts it, its menu goes, and you do each step on the vehicle itself with what is
@@ -122,6 +123,7 @@ export class HandJobHost {
     this.layWheel(false);
     for (const o of this.hidden ?? []) o.visible = true;
     this.hidden = [];
+    if (this.unit?.quad.model) fittingSpotlamps(this.unit.quad.model, null); // a pair not finished comes off again (#1468)
     this.unglow();
     this.unfade();
     this.sync();
@@ -358,6 +360,7 @@ export class HandJobHost {
     let look = false;
     for (const e of events) {
       if (e.type === 'early') hud.toast(e.text);
+      else if (e.type === 'cover') this.coverTo(e.open);
       else if (e.type === 'slip') {
         this.game.audioHub?.useCue?.('slip');
         // Not held on: a screwdriver camming out of screws, or a spanner slipping off a bolt undone in one go (#1466). Nothing to see turn.
@@ -404,6 +407,7 @@ export class HandJobHost {
     const act = this.hand.spec.steps[step.id];
     if (act?.off) this.off[act.on] = true;
     if (act?.back) delete this.off[act.on];
+    if (act?.fits) this.game.power?.batteryIn?.(this.unit); // the battery lowered into its tray leaves your hands, for the spanner (#1468)
     if (act?.off && /^wheel_/.test(this.nodes[act.on]?.name ?? '')) this.layWheel(true); // the wheel off, on the floor (#1459)
     if (act?.back && this.lying) this.layWheel(false);
   }
@@ -425,6 +429,8 @@ export class HandJobHost {
 
   /** Puts the cap, the plug and the tool where the job has them. */
   sync() {
+    // A pair of spotlamps by hand (#1468): the stalks show once bolted on and the lamps once mounted.
+    if (this.hand?.kind === 'spotlamps') fittingSpotlamps(this.unit.quad.model, { stalks: this.hand.job.index > 0, lamps: this.hand.job.index > 1 || this.hand.done });
     const cap = this.hand ? this.nodes?.plugCap : null;
     if (this.capWas && this.capWas !== cap) this.putCap(this.capWas, false);
     this.capWas = cap;
@@ -633,6 +639,10 @@ export class HandJobHost {
     if (!this.hand) return;
     this.hand.tick(dt); // the oil settling before you dip it again (#1461)
     this.hand.hot = this.capHot(unit.engine); // the cooling's cap stays on while it would scald (#1461)
+    if (this.hand.act?.opens !== undefined) {
+      this.handle(this.hand.cover(this.coverOpen(unit))); // the seat off or the bonnet up, by its own E or this job's (#1468)
+      if (!this.hand) return;
+    }
     this.findIn = (this.findIn ?? 0) - dt;
     if (this.findIn <= 0) {
       this.findIn = 0.5;
@@ -645,6 +655,28 @@ export class HandJobHost {
     this.placeTool();
     this.glow(dt);
     this.seeThrough(dt);
+  }
+
+  /**
+   * Whether `unit`'s seat is off or its bonnet up (#1468): true all the way off or up, false all the way on or shut, null on its way, so a
+   * step waiting on it is done only once it is there.
+   */
+  coverOpen(unit) {
+    const seat = unit.quad.liftSeat;
+    if (seat) return seat.isOff ? true : seat.seated ? false : null;
+    const bonnet = unit.quad.bonnet;
+    if (bonnet) return bonnet.up ? true : !bonnet.open && bonnet.lift <= 0.001 ? false : null;
+    return null;
+  }
+
+  /** E on the seat or the bonnet while a battery job is on (#1468): it comes off or goes back, as its own E does, with its own sound. */
+  coverTo(open) {
+    const seat = this.unit.quad.liftSeat;
+    const bonnet = this.unit.quad.bonnet;
+    const cover = seat ?? bonnet;
+    if (!cover || (seat ? seat.off : bonnet.open) === open) return;
+    cover.toggle();
+    this.game.audioHub?.useCue?.('latch');
   }
 
   /** Whether the engine is too hot to take the cooling's cap off (#1461): the coolant bottle's own rule, so the two agree. */

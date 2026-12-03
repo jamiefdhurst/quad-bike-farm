@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { loftGeometry, rod, mergeStatic } from './quadGeometry.js';
 import { cableGeometry } from './detail/cables.js';
-import { partMark } from './partMarks.js';
+import { markBattery, partMark } from './partMarks.js';
 import { treadTyre } from './detail/tread.js';
 import { decalMesh, MAKER_FOR } from './detail/decals.js';
 import { boltsMesh, boltRow } from './detail/fixings.js';
@@ -383,6 +383,7 @@ export function addMowerEngine(root, MAT) {
   mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.2, 14).rotateX(Math.PI / 2).translate(sx, sy, sz), rust, root, 'silencer').userData.named = true; // kept by name for the exhaust jobs (#1463)
   pipe([[sx + 0.1, sy + 0.06, 0.1], [sx + 0.1, sy + 0.04, sz + 0.2], [sx, sy, sz + 0.1]], 0.015, rust, root, { bend: 0.05, steps: 3 });
   partMark(root, 'exhaustJoint', sx, sy, sz + 0.1); // where the pipe goes into it, for the exhaust jobs by hand (#1463)
+  markBattery(root, { battery: [0.08, 0.48, -0.25], red: [0.08, 0.56, -0.2], black: [0.08, 0.56, -0.3], holdDown: [0.08, 0.56, -0.25] }); // the battery in the tub under the seat, for taking it out by hand (#1468)
   const tip = new THREE.Object3D();
   tip.name = 'exhaustTip';
   tip.position.set(sx, sy, sz - 0.1);

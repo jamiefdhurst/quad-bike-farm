@@ -1699,6 +1699,18 @@ export const FAQ_SECTIONS = [
         tip: 'Brakes and bearings by hand: the socket set on the wheel and hub nuts, the 13 mm on the caliper, the hammer on the old bearing.',
       },
       {
+        q: 'How do I fit new bulbs, blades and horn, take the battery out or fit spotlamps by hand?',
+        a: `All three are done on the vehicle. "Fit new bulbs, blades and horn" (the Tor and the Crag): the cross-head screwdriver held on the left headlamp's rim takes it off (the
+          flat one cams out of its screw), <kbd>E</kbd> swaps the bulbs and puts the rim back, <kbd>E</kbd> on the wipers clips new blades on, the wire brush held on the horn behind
+          the grille cleans its contacts and the 10 mm spanner held does its terminal up. "Take the battery out": take the seat off or lift the bonnet (<kbd>E</kbd> on it), hold the
+          10 mm spanner on the black terminal, then the red (never the red first), undo the hold-down if it has one, and <kbd>E</kbd> lifts the battery into your hands. "Fit the
+          battery you are carrying" is the other way round: lowered in, the hold-down, the red terminal and then the black, each let go at the click, and the seat or bonnet back.
+          "Fit a pair of spotlamps": the 13 mm spanner on the stalks by the headlamps, <kbd>E</kbd> mounts the lamps, the 10 mm on the battery's red terminal does the wires up and
+          <kbd>E</kbd> held aims them. The wrong spanner slips; a terminal, the hold-down or the horn done up past the click strips, a spotlamp connector cracks and an aim held too
+          long points at the ground. A step out of turn doesn't go and says why. The toolbox's "Battery out, or back in" in the yard is the same job.`,
+        tip: 'Battery out by hand: the black terminal off first and on last, with the 10 mm spanner.',
+      },
+      {
         q: 'What is the workshop manual on the bench?',
         a: `The fat paperback lying open at the far end of the workbench from the vice. It has a chapter for every vehicle on the farm and a page for every job the
           bench does on it: the tools, the steps in order, the figures (plug gaps, valve clearances, torques, tyre pressures) and a drawing. Look at it and press
@@ -2836,12 +2848,12 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'How do I charge a flat battery on the bench?',
-        a: `Park the quad in the yellow bay, switch it off and open the workbench. The last job on the list is "Take the battery out": lift the seat, undo the terminals (hold <kbd>E</kbd>) and the battery is in your hands. Look at the charger on the bench (the blue box at the far west end) and press <kbd>E</kbd> to stand the battery on its mat. The charger runs off the generator, so start that first (see the question on the generator). The needle climbs and the red lamp comes on; about five minutes from flat the green lamp lights and a message tells you. Pick it up again with <kbd>E</kbd>, carry it back, open the bench and do "Fit the battery you are carrying", or just look at the quad and press <kbd>E</kbd>. It slows down near the top, like a real trickle charger.`,
+        a: `Park the quad in the yellow bay, switch it off and open the workbench. The last job on the list is "Take the battery out", done by hand on the quad: take the seat off (<kbd>E</kbd> on it), hold the 10 mm spanner on the black terminal and then the red, and <kbd>E</kbd> on the battery lifts it into your hands. Look at the charger on the bench (the blue box at the far west end) and press <kbd>E</kbd> to stand the battery on its mat. The charger runs off the generator, so start that first (see the question on the generator). The needle climbs and the red lamp comes on; about five minutes from flat the green lamp lights and a message tells you. Pick it up again with <kbd>E</kbd>, carry it back, open the bench and do "Fit the battery you are carrying", or just look at the quad and press <kbd>E</kbd>. It slows down near the top, like a real trickle charger.`,
         tip: 'A flat battery takes about five minutes on the bench charger. The needle shows how far it has got.',
       },
       {
         q: 'Can I take a battery out in the yard, and carry one in the Yak?',
-        a: `Yes, for any vehicle with a starter. Take the toolbox to it, switched off, press <kbd>E</kbd> to open it, pick "Battery out, or back in" and press <kbd>E</kbd>: the battery stands by your feet. Pick it up with <kbd>E</kbd> and carry it like a can: look into the Yak's bed and press <kbd>E</kbd> to stand it in with the rest of your things, take it to the barn, charge it, and bring it back. Fit it by looking at its own vehicle, switched off, and pressing <kbd>E</kbd>, or by pressing <kbd>H</kbd> in the toolbox panel when it is lying close. A battery belongs to its vehicle, so the prompt tells you if you have the wrong one. On a four-wheeled quad, take the seat off first (<kbd>E</kbd> at the back): the battery is under it. On the Tor, the Crag and the cars, lift the bonnet.`,
+        a: `Yes, for any vehicle with a starter. Take the toolbox to it, switched off, press <kbd>E</kbd> to open it, pick "Battery out, or back in" and press <kbd>E</kbd>, and take it out by hand as at the bench: the seat off or the bonnet up, the 10 mm spanner on the black terminal and then the red, and the battery into your hands. Carry it like a can: look into the Yak's bed and press <kbd>E</kbd> to stand it in with the rest of your things, take it to the barn, charge it, and bring it back. Fit it by looking at its own vehicle, switched off, and pressing <kbd>E</kbd>, or by "Battery out, or back in" in the toolbox panel when it is lying close or in your hands, which has you fit it by hand. A battery belongs to its vehicle, so the prompt tells you if you have the wrong one. On a four-wheeled quad the battery is under the seat; on the Tor, the Crag and the cars, under the bonnet.`,
         tip: 'Toolbox, then "Battery out" takes a battery out. Carry it in the Yak bed.',
       },
       {
