@@ -97,6 +97,17 @@ export const PARTS = {
   sump: { node: 'sump', name: 'sump' },
   engineMounts: { node: 'engineMounts', name: 'engine mounts' },
   engineTop: { node: 'engineTop', name: 'engine' },
+  // The drive (#1466): the chainguard over the chain's top run, the chain, the rear axle's nuts and the chain adjusters at the axle (markers
+  // in detail/chainDrive.js, on every chain-driven model); the CVT's belt cover and the belt under it; the throttle cable where it is undone
+  // and set (the right grip, the tractor's hand throttle, a bay's carb or pump); the clutch cover and the plates under it.
+  chainGuard: { node: 'chainGuard', name: 'chainguard' },
+  chain: { node: 'chain', name: 'chain' },
+  rearAxle: { node: 'rearAxle', name: 'rear axle nuts' },
+  beltCover: { node: 'beltCover', name: 'belt cover' },
+  belt: { node: 'driveBelt', name: 'drive belt' },
+  throttleCable: { node: 'throttleCable', name: 'throttle cable' },
+  clutchCover: { node: 'clutchCover', name: 'clutch cover' },
+  clutch: { node: 'clutchPlates', name: 'clutch plates' },
 };
 
 /** A wheel part's `node` until jobSpec says which wheel. */
@@ -224,7 +235,7 @@ export function fuelJob(drain) {
  * The jobs worked in the open, so nothing draws through the bodywork: the tap and the fuel (#1460), a two-stroke's oil at its tank cap
  * (#1461), the air filter in its box and a snorkel on the wing (#1462), and the exhaust, outside the bodywork or seen from the pit (#1463).
  */
-export const OPEN_JOB_KINDS = ['tap', 'fuel', 'oil', 'filter', 'snorkel', 'packing', 'exhaust', 'exhaustJoint'];
+export const OPEN_JOB_KINDS = ['tap', 'fuel', 'oil', 'filter', 'snorkel', 'packing', 'exhaust', 'exhaustJoint', 'chain', 'chainWash', 'belt', 'newBelt', 'cable', 'clutch'];
 
 /**
  * Topping up a two-stroke's oil by hand (#1461): the tank cap off by hand, the oil bottle poured in at it to the line, the vehicle rocked by
@@ -723,6 +734,161 @@ function withMounting(spec, { sumpAt = null, mountsAt = null, topAt = null, gask
   return { ...spec, parts, jobs };
 }
 
+/** The drive's fixings across the flats, in mm (#1466): each on its own tool, so the others slip on it. */
+export const GUARD_BOLTS = 10; // the chainguard's, the 10 mm spanner
+export const ADJUSTER_NUTS = 13; // the chain adjusters' locknuts, the 13 mm spanner
+export const BELT_COVER_BOLTS = 8; // the belt cover's ring of small bolts, on the socket set
+export const CABLE_LOCKNUT = 10; // the throttle cable adjuster's locknut, the 10 mm spanner
+export const CLUTCH_BOLTS = 10; // the clutch cover's bolts and the spring bolts, the 10 mm spanner
+/** The rear axle's nuts by kind of vehicle, in mm (#1466): a quad's carrier nuts are big, a bike's is its axle nut; on the socket set. */
+export const REAR_AXLE_NUTS = { quad: 30, bike: 22 };
+
+/**
+ * Adjusting and oiling the chain by hand (#1466): the chainguard off with the 10 mm spanner, the chain lifted off the back sprocket and
+ * held up to see its slack, the axle nuts slackened with the socket set, the adjusters drawn back with the 13 mm spanner (bar tight is
+ * forced), chain oil worked on as the wheel turns, the axle nuts done up (past the click a thread strips) and the guard back on.
+ */
+export const CHAIN_STEPS = {
+  guard: { with: 'spanner10', on: 'chainGuard', off: true },
+  look: { with: HAND, on: 'chain', early: 'Take the chainguard off first' },
+  axle: { with: 'socketSet', on: 'rearAxle', early: 'Lift the chain and see how slack it is first' },
+  adjust: { with: 'spanner13', on: 'chainAdjuster', early: 'Slacken the axle nuts first', over: 'Drawn up bar tight: it will wear the sprockets and could snap' },
+  oil: { with: HAND, on: 'chain', kit: 'chain oil', early: 'Take the slack out first', over: 'Too much oil: it is flung all over the wheel and will pick up grit' },
+  tight: { with: 'socketSet', on: 'rearAxle', early: 'Oil the chain first', strip: "An axle nut's thread has stripped: the axle will creep forward and the slack come back" },
+  on: { with: 'spanner10', on: 'chainGuard', back: true, early: 'Do the axle nuts up first' },
+};
+
+/**
+ * Washing and oiling the chain by hand (#1466), the shed kit's: the guard off with the 10 mm spanner and the chain off its sprockets, its
+ * links flexed to feel the grit, swilled in the parts washer (left too long, the solvent gets into its seals), dried and oiled there, and
+ * refitted with the guard.
+ */
+export const CHAIN_WASH_STEPS = {
+  guard: { with: 'spanner10', on: 'chainGuard', off: true },
+  look: { with: HAND, on: 'chain', early: 'Take the chainguard off first' },
+  wash: { with: HAND, on: 'washer', kit: 'parts washer', early: 'Take the chain off and feel the links first', over: 'Left in too long: the solvent has got into the seals and washed the grease out' },
+  oil: { with: HAND, on: 'washer', kit: 'chain oil', early: 'Swill it in the washer first', over: 'Too much oil: it will fling off and pick up grit' },
+  on: { with: 'spanner10', on: 'chainGuard', back: true, early: 'Oil it first' },
+};
+
+/**
+ * Checking the drive belt by hand (#1466): the belt cover's bolts out with the socket set, the belt looked along, the dust brushed out of
+ * the pulleys, the tension set by hand (too tight is forced) and the cover bolted back.
+ */
+export const BELT_STEPS = {
+  cover: { with: 'socketSet', on: 'beltCover', off: true },
+  look: { with: HAND, on: 'belt', early: 'Take the belt cover off first' },
+  dust: { with: HAND, on: 'belt', early: 'Take the belt cover off first' },
+  tension: { with: HAND, on: 'belt', early: 'Brush the dust out first', over: 'Set too tight: it will squeal and glaze' },
+  on: { with: 'socketSet', on: 'beltCover', back: true, early: 'Set the tension first' },
+};
+
+/**
+ * Changing the drive belt by hand (#1466): the cover off with the socket set, the old belt worked off the pulleys by hand and looked over, a
+ * new one from the shelf round them, and the cover bolted back: past the click a bolt's thread strips.
+ */
+export const NEW_BELT_STEPS = {
+  cover: { with: 'socketSet', on: 'beltCover', off: true },
+  look: { with: HAND, on: 'belt', early: 'Take the belt cover off first' },
+  fit: { with: HAND, on: 'belt', early: 'Work the old belt off first' },
+  on: { with: 'socketSet', on: 'beltCover', back: true, early: 'Fit the new belt first', strip: "A cover bolt's thread has stripped: it will rattle and let the dust in at the belt" },
+};
+
+/**
+ * Freeing and oiling the throttle cable by hand (#1466), all on the cable where it is undone and set: `at` names that end where the bench's
+ * "lever" isn't it (a bike's twist grip, the tractor's hand throttle, a car's carb or pump). The nipple undone with the pliers, oil dripped
+ * down the outer by hand (a flood is forced), the throttle opened and let go to see it snap back, and the free play set on the adjuster with
+ * the 10 mm spanner (none left is forced, as it holds the revs up).
+ */
+export function cableJob(at = null) {
+  return {
+    bars: { with: 'pliers', on: 'throttleCable', ...(at ? { text: `Undo the cable at the ${at}` } : {}) },
+    oil: { with: HAND, on: 'throttleCable', kit: 'cable oil', early: 'Undo the cable first', over: 'Flooded it: oil is running out of the bottom of the outer' },
+    snap: { with: HAND, on: 'throttleCable', early: 'Oil it through first' },
+    play: { with: 'spanner10', on: 'throttleCable', early: 'See if it snaps back first', over: 'No free play left: it will hold the revs up', ...(at ? { text: `Set the free play at the ${at}: a little, not none` } : {}) },
+  };
+}
+
+/**
+ * Fitting a new clutch plate by hand (#1466): the gearbox drained and the clutch cover's bolts out with the 10 mm spanner, the plates pulled
+ * and measured by hand, the springs undone with the 10 mm, the new plates in and the springs done up evenly (past the click a bolt strips),
+ * and the cover back on.
+ */
+export const CLUTCH_STEPS = {
+  drain: { with: 'spanner10', on: 'clutchCover', off: true },
+  look: { with: HAND, on: 'clutch', early: 'Take the clutch cover off first' },
+  out: { with: 'spanner10', on: 'clutch', early: 'Pull the pressure plate off and measure the plates first' },
+  fit: { with: 'spanner10', on: 'clutch', early: 'Lift the worn plates out first', strip: "A spring bolt's thread has stripped: the clutch will slip under power" },
+  on: { with: 'spanner10', on: 'clutchCover', back: true, early: 'Fit the new plates first' },
+};
+
+/**
+ * Where each vehicle's drive parts are, in words, for `withDrive` (#1466): the chain on the five chain-driven ones, the belt on the CVT
+ * ones (`check`: the belt check too, which a chain-driven one's service never has), the clutch on the manual quads and bikes, and the
+ * throttle cable on every one, with `at` where the bench's "lever" isn't the cable's end.
+ */
+const QUAD_BELT = { coverAt: 'on the left of the engine', beltAt: 'under the belt cover, round the pulleys', check: true };
+const QUAD_CLUTCH = { coverAt: 'on the right of the crankcase', platesAt: 'under the clutch cover' };
+const QUAD_CABLE = { cableAt: 'at the thumb throttle on the right of the handlebars' };
+const GRIP = { cableAt: 'at the twist grip on the right of the handlebars', at: 'twist grip' };
+const BIKE_CHAIN = { guardAt: "over the chain's top run, on the left", axleAt: "on the rear wheel's spindle, on the left", adjAt: "behind the rear wheel's spindle, on the left" };
+const DRIVE_SPECS = {
+  farm300: { ...QUAD_CABLE, clutch: QUAD_CLUTCH },
+  bruin: { ...QUAD_CABLE, belt: QUAD_BELT },
+  hornet: { ...QUAD_CABLE, clutch: QUAD_CLUTCH, chain: { guardAt: "over the chain's top run, on the left", axleAt: "on the axle carrier, on the left", adjAt: "on the axle carrier, behind the axle on the left" } },
+  rb300: { ...QUAD_CABLE, clutch: QUAD_CLUTCH },
+  adder: { ...QUAD_CABLE, belt: QUAD_BELT },
+  asp: { ...QUAD_CABLE, belt: QUAD_BELT },
+  ursa: { ...QUAD_CABLE, belt: QUAD_BELT },
+  tz65: { ...GRIP, belt: { coverAt: 'on the right of the crankcase', beltAt: 'under the belt cover, round the pulleys' }, chain: BIKE_CHAIN },
+  t185: { ...QUAD_CABLE, clutch: { coverAt: 'the big silver disc on the right of the crankcase', platesAt: 'under the clutch cover' }, chain: { guardAt: "over the chain's top run, on the left", axleAt: 'on the rear axle, on the left', adjAt: 'behind the rear axle, on the left' } },
+  shepherd: { ...GRIP, clutch: { coverAt: 'the round cover on the right of the crankcase', platesAt: 'under the clutch cover' }, chain: BIKE_CHAIN },
+  plover: { ...GRIP, clutch: { coverAt: 'the big primary cover on the right of the crankcase', platesAt: 'under the clutch cover' }, chain: BIKE_CHAIN },
+  clipper: { cableAt: 'at the carb, under the bonnet', at: 'carb', belt: { coverAt: 'under the engine, round its pulley', beltAt: 'round the engine pulley, under its guard', check: true } },
+  yak: { cableAt: 'at the injection pump, under the bed', at: 'injection pump', belt: { coverAt: 'down the left end of the engine, under the bed', beltAt: 'under the belt cover, round the pulleys', check: true } },
+  hartley: { cableAt: 'at the hand throttle, under the steering wheel', at: 'hand throttle' },
+  tor: { cableAt: 'at the carb, under the bonnet', at: 'carb' },
+  crag: { cableAt: 'at the injection pump, under the bonnet', at: 'injection pump' },
+  finch: { cableAt: 'at the carb, under the bonnet', at: 'carb' },
+  griffin: { cableAt: 'at the throttle body, under the bonnet', at: 'throttle body' },
+  vauclair: { cableAt: 'at the injection pump, under the bonnet', at: 'injection pump' },
+};
+
+/** `spec` with the drive jobs its vehicle has (#1466), from `DRIVE_SPECS`, for a vehicle of `kind`. */
+function withDrive(spec, { cableAt = null, at = null, chain = null, belt = null, clutch = null } = {}, kind) {
+  const parts = { ...spec.parts };
+  const jobs = { ...spec.jobs };
+  if (cableAt) {
+    parts.throttleCable = { ...PARTS.throttleCable, where: cableAt, fixing: { size: CABLE_LOCKNUT, tool: 'spanner10' } };
+    jobs.cable = cableJob(at);
+  }
+  if (chain) {
+    Object.assign(parts, {
+      chainGuard: { ...PARTS.chainGuard, where: chain.guardAt, fixing: { size: GUARD_BOLTS, tool: 'spanner10' } },
+      chain: { ...PARTS.chain, where: 'under the chainguard, on the left' },
+      rearAxle: { ...PARTS.rearAxle, where: chain.axleAt, fixing: { size: REAR_AXLE_NUTS[kind], tool: 'socketSet' } },
+      chainAdjuster: { ...PARTS.chainAdjuster, where: chain.adjAt, fixing: { size: ADJUSTER_NUTS, tool: 'spanner13' } },
+    });
+    if (!parts.washer) parts.washer = { ...PARTS.washer, where: 'in the barn, beside the bench' };
+    jobs.chain = CHAIN_STEPS;
+    jobs.chainWash = CHAIN_WASH_STEPS;
+  }
+  if (belt) {
+    parts.beltCover = { ...PARTS.beltCover, where: belt.coverAt, fixing: { size: BELT_COVER_BOLTS, tool: 'socketSet' } };
+    parts.belt = { ...PARTS.belt, where: belt.beltAt };
+    jobs.newBelt = NEW_BELT_STEPS;
+    if (belt.check) jobs.belt = BELT_STEPS;
+  }
+  if (clutch) {
+    Object.assign(parts, {
+      clutchCover: { ...PARTS.clutchCover, where: clutch.coverAt, fixing: { size: CLUTCH_BOLTS, tool: 'spanner10' } },
+      clutch: { ...PARTS.clutch, where: clutch.platesAt, fixing: { size: CLUTCH_BOLTS, tool: 'spanner10' } },
+    });
+    jobs.clutch = CLUTCH_STEPS;
+  }
+  return { ...spec, parts, jobs };
+}
+
 /** A carb vehicle's carb parts (#1460): the carb with its slotted clamps, the float bowl with its cross-head screws, and `box`. */
 function carbParts(box, where) {
   return {
@@ -902,12 +1068,12 @@ const FOUND_SPECS = { rusty: { shows: ['cylinder'], parts: {}, jobs: {} } };
 
 /**
  * Each vehicle's job spec, by spec id: its engine's jobs (above), its carb's and fuel's (#1460), its topping up (#1461), its air's (#1462),
- * its exhaust's (#1463), inside its engine (#1464), its mounts, sump gasket and the engine out and in (#1465) and its wheels' (#1459), which every vehicle has.
+ * its exhaust's (#1463), inside its engine (#1464), its mounts, sump gasket and the engine out and in (#1465), its drive's (#1466) and its wheels' (#1459), which every vehicle has.
  */
 export const JOB_SPECS = Object.fromEntries(
   Object.entries(VEHICLE_KINDS).map(([id, kind]) => [
     id,
-    withWheels(withMounting(withInside(withExhaust(withAir(withTopUps(withFuel(ENGINE_SPECS[id] ?? FOUND_SPECS[id] ?? { shows: [], parts: {}, jobs: {} }, FUEL_SPECS[id]), TOP_UP_SPECS[id]), AIR_SPECS[id]), EXHAUST_SPECS[id]), INSIDE_SPECS[id], kind), MOUNTING_SPECS[id], kind), kind),
+    withWheels(withDrive(withMounting(withInside(withExhaust(withAir(withTopUps(withFuel(ENGINE_SPECS[id] ?? FOUND_SPECS[id] ?? { shows: [], parts: {}, jobs: {} }, FUEL_SPECS[id]), TOP_UP_SPECS[id]), AIR_SPECS[id]), EXHAUST_SPECS[id]), INSIDE_SPECS[id], kind), MOUNTING_SPECS[id], kind), DRIVE_SPECS[id], kind), kind),
   ]),
 );
 
@@ -1083,6 +1249,8 @@ export class HandJob {
         this.slipTool = tool;
         return [{ type: 'slip', tool, part }];
       }
+      // On a fixing undone with one go (the chainguard's bolts, #1466) it slips off, and nothing turns: there is no holding it on to round it.
+      if (part === act.on && isSpanner(act.with) && fixing && tool && isSpanner(tool)) return [{ type: 'slip', tool, part }];
       // The wrong screwdriver on a fixing's screws (the cross-head in the old bike's slotted ones): it cams out, and nothing turns.
       if (part === act.on && act.with !== HAND && fixing && tool && isScrewdriver(tool) && isScrewdriver(fixing.tool)) return [{ type: 'slip', tool, part }];
       if (part === act.on && act.with !== HAND && !tool) return [{ type: 'needsTool', tool: act.with }];
@@ -1131,8 +1299,9 @@ export class HandJob {
    */
   over(e) {
     const act = this.spec.steps[e.step];
-    // Only the tool that turns the fixing strips it: fresh fuel run through a fuel tap too long is forced, not a stripped tap (#1460).
-    if (this.parts[act?.on]?.fixing?.tool !== act?.with) return { type: 'forced', step: e.step, text: act?.over ?? 'Too far' };
+    // Only the tool that turns the fixing strips it: fresh fuel run through a fuel tap too long is forced, not a stripped tap (#1460). A
+    // step with words of its own for too far is forced even with that tool: a chain drawn bar tight, a cable with no free play (#1466).
+    if (act?.over || this.parts[act?.on]?.fixing?.tool !== act?.with) return { type: 'forced', step: e.step, text: act?.over ?? 'Too far' };
     return this.strip(e);
   }
 

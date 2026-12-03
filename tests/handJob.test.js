@@ -141,7 +141,7 @@ describe('the job spec', () => {
 
   it('a job on a vehicle with no spec has none, so it runs the old way', () => {
     expect(jobSpec('crag', 'plug')).toBeNull(); // a diesel: no plug
-    expect(jobSpec('hornet', 'chain')).toBeNull(); // not done by hand yet (#1466)
+    expect(jobSpec('hornet', 'brake')).toBeNull(); // not done by hand yet (#1467)
     expect(jobSpec('crag', 'carb')).toBeNull(); // a diesel: no carb (#1460)
     expect(jobSpec('farm300', 'points')).toBeNull(); // only the old bike has points
   });
@@ -1589,5 +1589,257 @@ describe('the engine out and in by hand: the mounts, the sump gasket and the spa
     doRight(sl);
     finishJob(sl.job, { ...target, faults: faults() }, DEFAULT_BENCH_PARAMS);
     expect(calls).toEqual(['pull', 1, 1, 0.5]);
+  });
+});
+
+describe('the drive by hand: the chain, the belt, the throttle cable and the clutch (#1466)', () => {
+  const KINDS = ['chain', 'chainWash', 'belt', 'newBelt', 'cable', 'clutch'];
+  const job = (id, kind) => new HandJob(new BenchJob(kind, DEFAULT_BENCH_PARAMS, { count: () => 9, take: () => {} }), jobSpec(id, kind));
+  function stepRight(h) {
+    const a = h.act;
+    const out = h.use(a.with === HAND ? null : a.with, a.on);
+    if (h.holding) out.push(...hold(h, h.job.needSeconds + 0.05));
+    return { out, used: `${a.with}@${a.on}` };
+  }
+  function doRight(h) {
+    const out = [];
+    const used = [];
+    for (let guard = 0; h.step && guard < 20; guard++) {
+      const r = stepRight(h);
+      out.push(...r.out);
+      used.push(r.used);
+    }
+    return { out, used };
+  }
+  function upTo(id, kind, step) {
+    const h = job(id, kind);
+    for (let guard = 0; h.step && h.step.id !== step && guard < 20; guard++) stepRight(h);
+    return h;
+  }
+  const having = (kind) => Object.keys(JOB_SPECS).filter((id) => JOB_SPECS[id].jobs[kind]).sort();
+  const forced = (h, tool, part) => {
+    h.use(tool, part);
+    return hold(h, 3).find((e) => e.type === 'forced' || e.type === 'stripped');
+  };
+  const early = (h, tool, part) => h.use(tool, part).find((e) => e.type === 'early')?.text;
+
+  it('every vehicle the bench offers each job on has it in its spec, and no other', async () => {
+    const { ALL_SPECS } = await import('./helpers/vehicleModels.js');
+    const { jobAvailable } = await import('../src/workshop/benchJobs.js');
+    const { faultKindsFor } = await import('../src/vehicle/faults.js');
+    const { shedJobWhyNot } = await import('../src/workshop/shedJobs.js');
+    const { servicePlan } = await import('../src/workshop/service.js');
+    for (const spec of ALL_SPECS) {
+      const kinds = faultKindsFor({ ...spec, fuel: spec.fuel ?? {} });
+      const engine = { params: { ...spec.engine } };
+      const chain = kinds.has('chain');
+      const belt = kinds.has('belt');
+      const clutch = kinds.has('clutch');
+      // As bench.js asks jobAvailable: the chain's from hasChain, the clutch's from hasClutch, a new belt's from a belt it can have.
+      expect(!!jobSpec(spec.id, 'chain'), `${spec.id} chain`).toBe(jobAvailable('chain', engine, DEFAULT_BENCH_PARAMS, chain));
+      expect(!!jobSpec(spec.id, 'clutch'), `${spec.id} clutch`).toBe(jobAvailable('clutch', engine, DEFAULT_BENCH_PARAMS, chain, true, clutch));
+      expect(!!jobSpec(spec.id, 'newBelt'), `${spec.id} newBelt`).toBe(jobAvailable('newBelt', engine, DEFAULT_BENCH_PARAMS, chain, true, clutch, null, null, null, null, belt));
+      expect(!!jobSpec(spec.id, 'cable'), `${spec.id} cable`).toBe(jobAvailable('cable', engine) && kinds.has('cable'));
+      expect(!!jobSpec(spec.id, 'chainWash'), `${spec.id} chainWash`).toBe(shedJobWhyNot('chainWash', { have: () => true, hasChain: chain }) === null);
+      expect(!!jobSpec(spec.id, 'belt'), `${spec.id} belt`).toBe(servicePlan({ hasChain: chain, hasBelt: belt && !chain }).includes('belt')); // service.js factsOf
+    }
+    expect(having('chain')).toEqual(['hornet', 'plover', 'shepherd', 't185', 'tz65']);
+    expect(having('chainWash')).toEqual(having('chain'));
+    expect(having('newBelt')).toEqual(['adder', 'asp', 'bruin', 'clipper', 'tz65', 'ursa', 'yak']);
+    expect(having('belt')).toEqual(['adder', 'asp', 'bruin', 'clipper', 'ursa', 'yak']); // the mini moto's chain is serviced, not its belt
+    expect(having('clutch')).toEqual(['farm300', 'hornet', 'plover', 'rb300', 'shepherd', 't185']);
+    expect(having('cable')).toEqual(ALL_SPECS.map((s) => s.id).sort()); // the barn find's jobs are its own until it is done up
+    expect(specProblems()).toEqual([]);
+  });
+
+  it("every part the jobs name is on the vehicle's model", async () => {
+    const { buildAllModels } = await import('./helpers/vehicleModels.js');
+    const { buildBedBay } = await import('../src/vehicle/yakBay.js');
+    for (const { id, model } of await buildAllModels()) {
+      if (id === 'yak') buildBedBay(model.getObjectByName('bodyRoot'));
+      for (const kind of KINDS) {
+        const spec = jobSpec(id, kind);
+        if (!spec) continue;
+        for (const a of Object.values(spec.steps)) if (!spec.parts[a.on].fixture) expect(model.getObjectByName(spec.parts[a.on].node), `${id} ${kind} ${a.on}`).toBeTruthy();
+      }
+    }
+  });
+
+  it('the throttle cable is on the right of the bars on everything with bars, and each drive part is named once on a model', async () => {
+    const THREE = await import('three');
+    const { buildAllModels } = await import('./helpers/vehicleModels.js');
+    const { buildBedBay } = await import('../src/vehicle/yakBay.js');
+    for (const { id, model } of await buildAllModels()) {
+      if (id === 'yak') buildBedBay(model.getObjectByName('bodyRoot'));
+      model.updateMatrixWorld(true);
+      const names = [];
+      model.traverse((o) => ['throttleCable', 'chainGuard', 'rearAxle', 'chainAdjuster', 'beltCover', 'driveBelt', 'clutchCover', 'clutchPlates'].includes(o.name) && names.push(o.name));
+      expect(new Set(names).size, `${id}: ${names}`).toBe(names.length);
+      const cable = model.getObjectByName('throttleCable');
+      // Where the job points: a drawn cable's middle (handJobHost.js proxyFor), or a marker's place.
+      const local = cable.isMesh ? (cable.geometry.computeBoundingSphere(), cable.geometry.boundingSphere.center.clone().applyMatrix4(cable.matrix)) : cable.position.clone();
+      if (cable.parent.name === 'handlebars') expect(local.x, `${id}'s cable`).toBeLessThan(-0.05); // -x is the right, the throttle's side
+      expect(cable.parent.localToWorld(local.clone()).y, `${id}'s cable`).toBeGreaterThan(0.3);
+    }
+  });
+
+  it('each job is done to the end and clean, on every vehicle that has it', () => {
+    for (const kind of KINDS) {
+      for (const id of having(kind)) {
+        const h = job(id, kind);
+        expect(types(doRight(h).out), `${id} ${kind}`).toContain('done');
+        expect(h.job.botched, `${id} ${kind}`).toBe(false);
+      }
+    }
+  });
+
+  it('each job uses its own tools on its own parts', () => {
+    const want = {
+      chain: ['spanner10@chainGuard', 'hand@chain', 'socketSet@rearAxle', 'spanner13@chainAdjuster', 'hand@chain', 'socketSet@rearAxle', 'spanner10@chainGuard'],
+      chainWash: ['spanner10@chainGuard', 'hand@chain', 'hand@washer', 'hand@washer', 'spanner10@chainGuard'],
+      belt: ['socketSet@beltCover', 'hand@belt', 'hand@belt', 'hand@belt', 'socketSet@beltCover'],
+      newBelt: ['socketSet@beltCover', 'hand@belt', 'hand@belt', 'socketSet@beltCover'],
+      cable: ['pliers@throttleCable', 'hand@throttleCable', 'hand@throttleCable', 'spanner10@throttleCable'],
+      clutch: ['spanner10@clutchCover', 'hand@clutch', 'spanner10@clutch', 'spanner10@clutch', 'spanner10@clutchCover'],
+    };
+    for (const kind of KINDS) for (const id of having(kind)) expect(doRight(job(id, kind)).used, `${id} ${kind}`).toEqual(want[kind]);
+    expect(JOB_SPECS.hornet.parts.rearAxle.fixing).toEqual({ size: 30, tool: 'socketSet' });
+    expect(JOB_SPECS.plover.parts.rearAxle.fixing).toEqual({ size: 22, tool: 'socketSet' });
+    expect(job('hornet', 'chain').guide()).toMatchObject({ name: 'chainguard', tool: '10 mm spanner' });
+    expect(upTo('t185', 'chain', 'adjust').guide()).toMatchObject({ name: 'chain adjuster', tool: '13 mm spanner' });
+    expect(upTo('tz65', 'chain', 'oil').guide()).toMatchObject({ name: 'chain', kit: 'chain oil' });
+    expect(upTo('shepherd', 'chainWash', 'wash').guide()).toMatchObject({ name: 'parts washer', kit: 'parts washer' });
+    expect(job('bruin', 'newBelt').guide()).toMatchObject({ name: 'belt cover', tool: 'socket set', where: 'on the left of the engine' });
+    expect(upTo('yak', 'belt', 'tension').guide()).toMatchObject({ name: 'drive belt', where: 'under the belt cover, round the pulleys' });
+    expect(job('farm300', 'cable').guide()).toMatchObject({ text: 'Undo the cable at the throttle lever', name: 'throttle cable', tool: 'pliers' });
+    expect(job('plover', 'cable').guide()).toMatchObject({ text: 'Undo the cable at the twist grip' });
+    expect(job('hartley', 'cable').guide()).toMatchObject({ text: 'Undo the cable at the hand throttle', where: 'at the hand throttle, under the steering wheel' });
+    expect(upTo('tor', 'cable', 'play').guide()).toMatchObject({ text: 'Set the free play at the carb: a little, not none', tool: '10 mm spanner' });
+    expect(job('crag', 'cable').guide()).toMatchObject({ text: 'Undo the cable at the injection pump' });
+    expect(upTo('rb300', 'clutch', 'out').guide()).toMatchObject({ name: 'clutch plates', tool: '10 mm spanner' });
+  });
+
+  it('a wrong tool slips: on the guard, the axle nuts, the adjusters, the belt cover, the cable locknut and the clutch, and held on it rounds them', () => {
+    const slips = (h, tool, part) => types(h.use(tool, part));
+    for (const id of having('chain')) {
+      expect(slips(job(id, 'chain'), 'spanner13', 'chainGuard'), id).toEqual(['slip']); // undone in one go: it slips off
+      expect(slips(job(id, 'chainWash'), 'spanner13', 'chainGuard'), id).toEqual(['slip']);
+      for (const tool of ['spanner10', 'spanner13']) {
+        const h = upTo(id, 'chain', 'axle');
+        expect(slips(h, tool, 'rearAxle'), `${id} ${tool}`).toEqual(['slip']);
+        expect(types(hold(h, DEFAULT_HAND_JOB_PARAMS.roundAfter + 0.05)), id).toContain('rounded');
+        expect(h.step.id, id).toBe('axle'); // nothing was undone
+      }
+      expect(slips(upTo(id, 'chain', 'adjust'), 'spanner10', 'chainAdjuster'), id).toEqual(['slip']);
+    }
+    for (const id of having('newBelt')) {
+      const h = job(id, 'newBelt');
+      expect(slips(h, 'spanner10', 'beltCover'), id).toEqual(['slip']);
+      expect(types(hold(h, DEFAULT_HAND_JOB_PARAMS.roundAfter + 0.05)), id).toContain('rounded');
+    }
+    for (const id of having('belt')) expect(slips(job(id, 'belt'), 'spanner13', 'beltCover'), id).toEqual(['slip']);
+    for (const id of having('cable')) {
+      expect(slips(upTo(id, 'cable', 'play'), 'spanner13', 'throttleCable'), id).toEqual(['slip']);
+      expect(slips(job(id, 'cable'), 'spanner10', 'throttleCable'), id).toEqual(['early']); // the nipple wants the pliers: the spanner's turn is the free play
+    }
+    for (const id of having('clutch')) {
+      expect(slips(job(id, 'clutch'), 'spanner13', 'clutchCover'), id).toEqual(['slip']);
+      const h = upTo(id, 'clutch', 'out');
+      expect(slips(h, 'spanner13', 'clutch'), id).toEqual(['slip']);
+      expect(types(hold(h, DEFAULT_HAND_JOB_PARAMS.roundAfter + 0.05)), id).toContain('rounded');
+    }
+    // The chain, the belt and the oil are by hand: a tool in your hands is put down first.
+    expect(types(upTo('hornet', 'chain', 'look').use('socketSet', 'chain'))).toEqual(['handsFull']);
+    expect(types(upTo('bruin', 'newBelt', 'fit').use('socketSet', 'belt'))).toEqual(['handsFull']);
+  });
+
+  it('too much force: the chain drawn bar tight or flooded with oil, an axle nut, a cover bolt or a spring bolt strips, the cable flooded or left with no play', () => {
+    for (const id of having('chain')) {
+      const a = upTo(id, 'chain', 'adjust');
+      expect(forced(a, 'spanner13', 'chainAdjuster'), id).toMatchObject({ type: 'forced', text: expect.stringMatching(/bar tight/) });
+      expect(a.job.botched, id).toBe(true);
+      expect(forced(upTo(id, 'chain', 'oil'), null, 'chain')?.text, id).toMatch(/flung all over the wheel/);
+      const t = upTo(id, 'chain', 'tight');
+      expect(forced(t, 'socketSet', 'rearAxle'), id).toMatchObject({ type: 'stripped' });
+      expect(t.strippedText, id).toMatch(/axle nut's thread has stripped/);
+      expect(forced(upTo(id, 'chainWash', 'wash'), null, 'washer')?.text, id).toMatch(/solvent/);
+      expect(forced(upTo(id, 'chainWash', 'oil'), null, 'washer')?.text, id).toMatch(/fling off/);
+    }
+    for (const id of having('belt')) expect(forced(upTo(id, 'belt', 'tension'), null, 'belt')?.text, id).toMatch(/squeal/);
+    for (const id of having('newBelt')) {
+      const h = upTo(id, 'newBelt', 'on');
+      expect(forced(h, 'socketSet', 'beltCover'), id).toMatchObject({ type: 'stripped' });
+      expect(h.strippedText, id).toMatch(/cover bolt's thread has stripped/);
+    }
+    for (const id of having('cable')) {
+      expect(forced(upTo(id, 'cable', 'oil'), null, 'throttleCable')?.text, id).toMatch(/Flooded/);
+      expect(forced(upTo(id, 'cable', 'play'), 'spanner10', 'throttleCable'), id).toMatchObject({ type: 'forced', text: 'No free play left: it will hold the revs up' });
+    }
+    for (const id of having('clutch')) {
+      const h = upTo(id, 'clutch', 'fit');
+      expect(forced(h, 'spanner10', 'clutch'), id).toMatchObject({ type: 'stripped' });
+      expect(h.strippedText, id).toMatch(/spring bolt's thread has stripped/);
+    }
+  });
+
+  it("a step out of order doesn't go", () => {
+    expect(early(job('hornet', 'chain'), null, 'chain')).toBe('Take the chainguard off first');
+    expect(early(upTo('tz65', 'chain', 'axle'), 'spanner13', 'chainAdjuster')).toBe('Slacken the axle nuts first');
+    expect(early(upTo('plover', 'chain', 'adjust'), 'socketSet', 'rearAxle')).toBe('Oil the chain first');
+    expect(early(upTo('t185', 'chain', 'oil'), 'spanner10', 'chainGuard')).toBe('Do the axle nuts up first');
+    expect(early(job('shepherd', 'chainWash'), null, 'washer')).toBe('Take the chain off and feel the links first');
+    expect(early(job('ursa', 'belt'), null, 'belt')).toBe('Take the belt cover off first');
+    expect(early(upTo('clipper', 'newBelt', 'look'), 'socketSet', 'beltCover')).toBe('Fit the new belt first');
+    expect(early(job('griffin', 'cable'), null, 'throttleCable')).toBe('Undo the cable first');
+    expect(early(upTo('vauclair', 'cable', 'snap'), 'spanner10', 'throttleCable')).toBe('See if it snaps back first');
+    expect(early(job('farm300', 'clutch'), null, 'clutch')).toBe('Take the clutch cover off first');
+    expect(early(upTo('shepherd', 'clutch', 'look'), 'spanner10', 'clutch')).toBe('Pull the pressure plate off and measure the plates first');
+    expect(early(upTo('t185', 'clutch', 'out'), 'spanner10', 'clutchCover')).toBe('Fit the new plates first');
+    const h = upTo('hornet', 'clutch', 'fit');
+    expect(early(h, 'spanner10', 'clutch')).toBeUndefined(); // in its turn, it goes
+    expect(h.holding).toBe(true);
+  });
+
+  it('the bench jobs still finish the same, and the yard leaves them rough until the bench', () => {
+    const faults = () => {
+      const f = { levels: {}, started: {}, kept: {}, fixed: [], fix: (k, o) => (f.fixed.push([k, !!o?.rough]), delete f.levels[k]), leave: (k, l) => (f.levels[k] = l) };
+      return f;
+    };
+    const finish = (h, f = faults()) => [finishJob(h.job, { engine: {}, faults: f, fuel: {} }, DEFAULT_BENCH_PARAMS), f];
+    const c = job('hornet', 'chain');
+    doRight(c);
+    const [line, fc] = finish(c);
+    expect(line).toBe('Chain adjusted and oiled: it runs quietly');
+    expect(fc.kept.chainLube).toBe(1);
+    expect(fc.fixed).toEqual([['chain', false]]);
+    const cs = upTo('hornet', 'chain', 'tight');
+    forced(cs, 'socketSet', 'rearAxle');
+    doRight(cs);
+    expect(finish(cs)[0]).toMatch(/slack is not right/); // a stripped nut leaves the slack to come back
+    const n = job('bruin', 'newBelt');
+    doRight(n);
+    expect(finish(n)[0]).toBe('New drive belt on: it pulls cleanly with no slip');
+    const k = job('tor', 'cable');
+    doRight(k);
+    expect(finish(k)[0]).toBe('Throttle cable freed and oiled: it snaps shut every time');
+    const p = job('t185', 'clutch');
+    doRight(p);
+    expect(finish(p)[0]).toBe('New clutch plate in: it bites cleanly and holds under power');
+    const b = job('asp', 'belt');
+    doRight(b);
+    expect(finish(b)[0]).toBe('Belt checked, dusted and set: it grips properly');
+    const w = job('plover', 'chainWash');
+    doRight(w);
+    expect(finish(w)[0]).toBe('Chain clean and oiled: it runs quietly');
+    // Started from the toolbox in the yard: the same steps, and the fault left rough.
+    for (const [kind, fault, said] of [['chain', 'chain', /where it stands/], ['newBelt', 'belt', /spare belt where it stands/], ['cable', 'cable', /where it stands/]]) {
+      const id = kind === 'chain' ? 'shepherd' : kind === 'newBelt' ? 'adder' : 'farm300';
+      const h = job(id, kind);
+      h.job.rough = true;
+      doRight(h);
+      const [l, f] = finish(h);
+      expect(l, kind).toMatch(said);
+      expect(f.fixed, kind).toEqual([[fault, true]]);
+    }
   });
 });

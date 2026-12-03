@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { registerTuning } from '../core/tuning.js';
-import { HandJob, HAND, DEFAULT_HAND_JOB_PARAMS, HAND_JOB_PARAM_RANGES, WHEEL_JOB_KINDS, jobSpec, jobWheel, wheelWords, handedTool } from './handJob.js';
+import { HandJob, HAND, DEFAULT_HAND_JOB_PARAMS, HAND_JOB_PARAM_RANGES, WHEEL_JOB_KINDS, jobSpec, jobWheel, wheelWords, handedTool, isSpanner } from './handJob.js';
 import { BenchJob, JOBS } from './benchJobs.js';
 import { TOOL_BY_ID } from '../items/toolKit.js';
 import { buildPlugPart } from './partModels.js';
@@ -328,7 +328,8 @@ export class HandJobHost {
       if (e.type === 'early') hud.toast(e.text);
       else if (e.type === 'slip') {
         this.game.audioHub?.useCue?.('slip');
-        if (!this.hand.slipping) hud.toast(`The ${TOOL_BY_ID[e.tool].name} cams out of the ${name(e.part)}'s screws`); // a screwdriver: nothing to see turn
+        // Not held on: a screwdriver camming out of screws, or a spanner slipping off a bolt undone in one go (#1466). Nothing to see turn.
+        if (!this.hand.slipping) hud.toast(isSpanner(e.tool) ? `The ${TOOL_BY_ID[e.tool].name} slips off the ${name(e.part)}'s bolts: wrong size` : `The ${TOOL_BY_ID[e.tool].name} cams out of the ${name(e.part)}'s screws`);
       }
       else if (e.type === 'rounded') {
         this.game.audioHub?.useCue?.('slip');
@@ -699,7 +700,7 @@ export class HandJobHost {
     const what = kind === 'plug' ? 'a spark plug to change' : 'that job';
     if (!unit) return id ? `no ${id} switched off with ${what}` : `no vehicle switched off with ${what}`;
     const job = new BenchJob(kind, this.bench.params, this.game.spares);
-    if (kind === 'tyre' || kind === 'carb') job.rough = true; // a spare tube or a carb clean in the yard is left rough until the bench (#1459, #1460)
+    if (['tyre', 'carb', 'chain', 'newBelt', 'cable'].includes(kind)) job.rough = true; // left rough until the bench in the yard, as the toolbox's (#1459, #1460, #1466)
     this.start(unit, job, this.specFor(unit, kind), { yard: true });
     this.bench.say('jobStart', kind);
     return `started ${job.def.name.toLowerCase()} by hand on the ${unit.label}, as the toolbox does in the yard${kind === 'plug' && unit.quad.model.getObjectByName('bonnet') ? ': lift the bonnet to get at it' : ''}`;
