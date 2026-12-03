@@ -43,6 +43,29 @@
   color: #6a6a60;
 }
 
+/* The shed catalogue's rows: each piece's picture (shedPictures.js) to the left of its text, greyed with the row when it can't be bought. */
+.cl-ad-pic {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.cl-ad-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.cl-pic {
+  flex: none;
+  width: 64px;
+  height: 48px;
+}
+
+.cl-no .cl-pic {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+
 .cl-hint,
 .cl-keys {
   font-size: 13px;

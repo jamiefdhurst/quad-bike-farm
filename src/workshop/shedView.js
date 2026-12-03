@@ -5,6 +5,7 @@ import { SHED_KINDS, SHED_PIECE_OF } from '../vehicle/shedFaults.js';
 import { buildCatalogue, buildCompressor, buildWasher, buildPit } from './shedModels.js';
 import { pitHoleRect, NO_HOLE } from './pitHole.js';
 import { PitHost } from './pitHost.js';
+import { makePictures } from './shedPictures.js';
 
 const FLOOR_TOP = 0.011;
 const PIT_LAMP_GLOW = 0.7; // the pit lamps' emissive intensity while the generator runs
@@ -49,7 +50,21 @@ export class ShedView {
     this.pitHost = new PitHost(game, this, L.shed.pit); // its colliders, its cover and working from down in it (#329)
     this.cutPit(this.standing('pit'));
     this.armed = null;
+    this.pictures = null; // each piece's picture, shot the first time the card opens (shedPictures.js)
     this.buildCard();
+  }
+
+  /** The pieces' pictures as image addresses, shot once and kept. A browser without WebGL gets none, and the card shows text alone. */
+  picturesNow() {
+    if (this.pictures) return this.pictures;
+    try {
+      const shot = makePictures(SHED_PIECE_IDS);
+      this.pictures = Object.fromEntries(Object.entries(shot).map(([id, c]) => [id, c.toDataURL('image/png')]));
+    } catch (err) {
+      console.warn('Shed catalogue pictures failed', err);
+      this.pictures = {};
+    }
+    return this.pictures;
   }
 
   /** The pit is a hole in the floor while it stands: the barn's slab has the opening, so the plug that fills it goes, the drawn ground under it is cut away and its colliders open (pitHost.js). */
@@ -155,6 +170,7 @@ export class ShedView {
 
   render() {
     const day = this.game.farm.day;
+    const pictures = this.picturesNow();
     this.purseEl.textContent = `In the tin: £${this.market.purse.toLocaleString('en-GB')}`;
     const rows = SHED_PIECE_IDS.map((id, i) => {
       const piece = SHED_PIECES[id];
@@ -164,7 +180,12 @@ export class ShedView {
       const why = this.shed.whyNot(id, this.market.purse);
       const row = Object.assign(document.createElement('div'), { className: have || coming || why ? 'cl-ad cl-no' : 'cl-ad' });
       const status = have ? 'In the barn' : coming ? 'Turns up tomorrow morning' : `£${price.toLocaleString('en-GB')}`;
-      row.append(
+      const text = document.createElement('div');
+      text.className = 'cl-ad-text';
+      if (pictures[id]) row.append(Object.assign(document.createElement('img'), { className: 'cl-pic', src: pictures[id], alt: piece.name }));
+      row.append(text);
+      row.classList.add('cl-ad-pic');
+      text.append(
         Object.assign(document.createElement('div'), { textContent: `${i + 1}. ${piece.name}: ${status}` }),
         Object.assign(document.createElement('div'), { className: 'cl-hint', textContent: `${piece.blurb} Fixes: ${ShedView.faultNames(id)}.` }),
         Object.assign(document.createElement('div'), {
