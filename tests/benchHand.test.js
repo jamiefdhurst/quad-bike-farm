@@ -1015,6 +1015,23 @@ describe('the air filter in the bench menu (#1462)', () => {
   });
 });
 
+describe('the drive belt check in the bench menu (#1466)', () => {
+  it('is a row of its own on a vehicle whose service has it, done by hand', () => {
+    const t = setup('bruin');
+    expect(t.bench.kindsFor(t.unit)).toContain('belt');
+    t.bench.begin('belt');
+    expect(t.bench.hand.active).toBe(true);
+    expect(t.bench.hand.hand.kind).toBe('belt');
+  });
+
+  it('says a wrong tool not held on in words that fit the fixing', async () => {
+    const { slipText } = await import('../src/workshop/handJobHost.js');
+    expect(slipText('spanner13', 'wheel nuts')).toBe('The 13 mm spanner is the wrong size for the wheel nuts');
+    expect(slipText('socketSet', 'fuel tap')).toBe("The socket set won't get on the fuel tap: it wants a spanner");
+    expect(slipText('crossScrewdriver', 'magneto cover')).toBe("The cross-head screwdriver cams out of the magneto cover's screws");
+  });
+});
+
 describe('the exhaust by hand at the bench (#1463)', () => {
   function step(t, key, tool = null, seconds = 0) {
     if (tool) t.kit.takeOut(tool);

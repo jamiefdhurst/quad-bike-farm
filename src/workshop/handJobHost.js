@@ -17,6 +17,13 @@ const UP = new THREE.Vector3(0, 1, 0);
 /** A job's kind from the console's lower-case words (plugtyre is plugTyre). */
 const kindOf = (kind) => Object.keys(JOBS).find((k) => k.toLowerCase() === String(kind).toLowerCase()) ?? kind;
 const GLOW = new THREE.Color(0xffb347);
+
+/** What a slip not held on says (#1466): a screwdriver cams out of screws, a spanner is the wrong size, the socket set's sockets won't go on. */
+export function slipText(tool, part) {
+  if (tool === 'socketSet') return `The socket set won't get on the ${part}: it wants a spanner`;
+  if (isSpanner(tool)) return `The ${TOOL_BY_ID[tool].name} is the wrong size for the ${part}`;
+  return `The ${TOOL_BY_ID[tool].name} cams out of the ${part}'s screws`;
+}
 const REACH = 1.6; // m from the part: you have to be stood at it
 
 // The plug spanner's hex end over the plug's hex (partModels.js plug: hex 16 mm, its washer 56.5 mm up from the terminal; toolModels.js
@@ -329,7 +336,7 @@ export class HandJobHost {
       else if (e.type === 'slip') {
         this.game.audioHub?.useCue?.('slip');
         // Not held on: a screwdriver camming out of screws, or a spanner slipping off a bolt undone in one go (#1466). Nothing to see turn.
-        if (!this.hand.slipping) hud.toast(isSpanner(e.tool) ? `The ${TOOL_BY_ID[e.tool].name} slips off the ${name(e.part)}'s bolts: wrong size` : `The ${TOOL_BY_ID[e.tool].name} cams out of the ${name(e.part)}'s screws`);
+        if (!this.hand.slipping) hud.toast(slipText(e.tool, name(e.part)));
       }
       else if (e.type === 'rounded') {
         this.game.audioHub?.useCue?.('slip');

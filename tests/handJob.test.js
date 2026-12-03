@@ -1748,6 +1748,14 @@ describe('the drive by hand: the chain, the belt, the throttle cable and the clu
       expect(slips(h, 'spanner13', 'clutch'), id).toEqual(['slip']);
       expect(types(hold(h, DEFAULT_HAND_JOB_PARAMS.roundAfter + 0.05)), id).toContain('rounded');
     }
+    // The same holds on the earlier jobs' fixings undone in one go: a wrong spanner on the wheel nuts putting a wheel back slips (#1466).
+    const tyre = job('farm300', 'tyre');
+    for (let guard = 0; tyre.step.id !== 'on' && guard < 10; guard++) {
+      const a = tyre.act;
+      tyre.use(a.with === HAND ? null : a.with, a.on);
+      if (tyre.holding) hold(tyre, tyre.job.needSeconds + 0.05);
+    }
+    expect(slips(tyre, 'spanner13', 'wheelNuts')).toEqual(['slip']);
     // The chain, the belt and the oil are by hand: a tool in your hands is put down first.
     expect(types(upTo('hornet', 'chain', 'look').use('socketSet', 'chain'))).toEqual(['handsFull']);
     expect(types(upTo('bruin', 'newBelt', 'fit').use('socketSet', 'belt'))).toEqual(['handsFull']);
@@ -1815,7 +1823,7 @@ describe('the drive by hand: the chain, the belt, the throttle cable and the clu
     const cs = upTo('hornet', 'chain', 'tight');
     forced(cs, 'socketSet', 'rearAxle');
     doRight(cs);
-    expect(finish(cs)[0]).toMatch(/slack is not right/); // a stripped nut leaves the slack to come back
+    expect(finish(cs)[0]).toMatch(/axle nut's thread stripped/); // a stripped nut leaves the slack to come back
     const n = job('bruin', 'newBelt');
     doRight(n);
     expect(finish(n)[0]).toBe('New drive belt on: it pulls cleanly with no slip');
