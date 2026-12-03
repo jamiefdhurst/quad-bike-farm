@@ -211,6 +211,9 @@ export function addTzEngine(root, MAT, paint) {
   // The clutch cover on the right: round, with the maker's raised name.
   mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.02, 20).rotateZ(Math.PI / 2).translate(-(c.w / 2 + 0.008), c.y - 0.01, c.z - 0.01), MAT.alloy, root);
   mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.008, 14).rotateZ(Math.PI / 2).translate(-(c.w / 2 + 0.02), c.y - 0.01, c.z - 0.01), MAT.engineDark, root);
+  // Its CVT is under it (#1466): the belt cover's bolts round the rim, and the belt inside, for the drive belt by hand.
+  partMark(root, 'beltCover', -(c.w / 2 + 0.02), c.y - 0.01, c.z - 0.01);
+  partMark(root, 'driveBelt', -(c.w / 2 - 0.01), c.y - 0.01, c.z - 0.01);
   // The recoil starter: a black cup over the flywheel on the left with its cord handle hanging from it.
   const rc = E.recoil;
   mesh(new THREE.CylinderGeometry(rc.r, rc.r, 0.04, 20).rotateZ(Math.PI / 2).translate(rc.x, rc.y, rc.z), MAT.plastic, root, 'recoilStarter');

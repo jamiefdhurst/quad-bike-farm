@@ -104,8 +104,9 @@ export class Bench {
     const charger = unit.engine.batteryOut ? 'chargeOff' : 'chargeOn';
     // The snow blade's row is fitting it, or taking it off once it is on (the RB300's only).
     const blade = unit.quad.snowBlade?.fitted ? 'snowBladeOff' : 'snowBlade';
-    // The air filter is a row of its own as well as a step of the service (#1462), so it can be done by hand: canBegin keeps it to the service plan.
-    const own = this.stillFound(unit) ? [...unit.barnFind.kinds, ...(unit.engine.params.noStarter ? [] : [charger])] : [...JOB_KINDS, 'filter', charger, blade];
+    // The air filter and the belt check are rows of their own as well as steps of the service (#1462, #1466), so they can be done by hand:
+    // canBegin keeps each to the service plan.
+    const own = this.stillFound(unit) ? [...unit.barnFind.kinds, ...(unit.engine.params.noStarter ? [] : [charger])] : [...JOB_KINDS, 'filter', 'belt', charger, blade];
     return [...own, ...SHED_JOB_KINDS, ...ENGINE_JOB_KINDS];
   }
 

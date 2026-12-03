@@ -344,6 +344,7 @@ export function buildEngineBay(root, kind) {
     // The air jobs by hand (#1462): the filter on the drum's top, the boot on its hose to the carb, the snorkel's clamp at the drum's front band.
     partMark(g, 'airFilter', ax, b.wingTop - 0.11, rz - 0.3);
     partMark(g, 'intakeBoot', ax + 0.05, yBlock + 0.2, zc + 0.04);
+    partMark(g, 'throttleCable', -0.14, yBlock + 0.12, zc - 0.02); // where the throttle cable meets the carb's linkage, for the job by hand (#1466)
     partMark(g, 'snorkelClamp', ax, b.wingTop - 0.2, rz - 0.13);
     cyl(0.09, 0.3, m.plastic, ax, b.wingTop - 0.2, rz - 0.3, 'z', 18); // the air cleaner's drum, lying along the right wing
     cyl(0.094, 0.02, m.steel, ax, b.wingTop - 0.2, rz - 0.15, 'z', 18); // its band
@@ -356,6 +357,7 @@ export function buildEngineBay(root, kind) {
   function tdiParts() {
     const pumpZ = zc + 0.1;
     box(0.08, 0.1, 0.16, 0.012, m.alloy, 0.2, yBlock + 0.02, pumpZ); // the injection pump
+    partMark(g, 'throttleCable', 0.2, yBlock + 0.08, pumpZ - 0.08); // the throttle cable on the pump's lever, for the job by hand (#1466)
     for (let i = 0; i < 4; i++) {
       const pz = z0 + 0.08 + i * (len - 0.16) / 3;
       cyl(0.012, 0.07, m.steel, 0.1, yHead + 0.06, pz, null, 8); // the injector
@@ -707,6 +709,7 @@ export function buildCarBay(root, kind, body) {
     partMark(g, 'airCleaner', ax, top + 0.012, az);
     partMark(g, 'airFilter', ax + 0.1, top - 0.01, az); // the ring of foam under the lid's rim (#1462)
     partMark(g, 'intakeBoot', ax - 0.08, rockTop - 0.01, zc - depth / 2 - 0.035); // the carb's throat up into the drum
+    partMark(g, 'throttleCable', ax + 0.05, rockTop + 0.01, zc - depth / 2 - 0.035); // where the throttle cable meets the carb's linkage, for the job by hand (#1466)
     cyl(0.035, 0.18, cm.cover, ax + 0.05, (cy + top) / 2, az + 0.2, 'z', 12); // the snorkel, out of the drum's side and forward
     const ddx = xc - xw / 2 + 0.05;
     const ddz = zc - depth / 2 - 0.03;
@@ -754,6 +757,7 @@ export function buildCarBay(root, kind, body) {
     partMark(g, 'airCleaner', fx + 0.1, ft - 0.02, zc - 0.02);
     partMark(g, 'airFilter', fx, ft, zc - 0.02);
     partMark(g, 'intakeBoot', xc + xw / 2 + 0.04, yHead - 0.03, pz);
+    partMark(g, 'throttleCable', xc + xw / 2 - 0.02, yHead + 0.01, pz + 0.04); // the cable on the throttle body's quadrant (#1466)
     hose([[xc + xw / 2 + 0.01, yHead - 0.03, pz], [fx - 0.06, ft - 0.08, pz + 0.02], [fx - 0.05, ft - 0.06, zc - 0.13]], 0.03, { ribbed: true });
     box(0.06, 0.07, 0.1, 0.008, cm.cover, xc - xw / 2 + 0.04, rockTop + 0.01, zc - depth / 2 + 0.03); // the coil pack, its leads under the cover
   }
@@ -765,6 +769,7 @@ export function buildCarBay(root, kind, body) {
     const px = xc - xw / 2 - 0.05;
     const pz = zc;
     box(0.08, 0.12, 0.18, 0.012, m.alloy, px, yHead - 0.08, pz); // the injection pump
+    partMark(g, 'throttleCable', px, yHead - 0.01, pz - 0.06); // the throttle cable on the pump's lever, for the job by hand (#1466)
     box(0.05, blockTop - 0.45 + 0.08, depth + 0.02, 0.012, cm.cover, xc - xw / 2 - 0.004, (blockTop + 0.45 + 0.08) / 2, zc); // the timing belt's cover
     for (let i = 0; i < 4; i++) {
       const x = xc - xw / 2 + 0.08 + (i * (xw - 0.16)) / 3;

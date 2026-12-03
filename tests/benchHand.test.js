@@ -144,7 +144,7 @@ describe('a job by hand, begun from the bench menu', () => {
 
   it('a vehicle with no spec for the job runs it in the menu as before, and so does a full service', () => {
     const t = setup('hornet');
-    t.bench.begin('chain'); // not done by hand yet (#1466)
+    t.bench.begin('brake'); // not done by hand yet (#1467)
     expect(t.bench.job).toBeInstanceOf(BenchJob);
     expect(t.bench.hand.active).toBe(false);
     const f = setup();
@@ -1012,6 +1012,23 @@ describe('the air filter in the bench menu (#1462)', () => {
     w.unit.quad.filter = { clog: 0.8 };
     w.bench.begin('filter');
     expect(w.bench.hand.active).toBe(true);
+  });
+});
+
+describe('the drive belt check in the bench menu (#1466)', () => {
+  it('is a row of its own on a vehicle whose service has it, done by hand', () => {
+    const t = setup('bruin');
+    expect(t.bench.kindsFor(t.unit)).toContain('belt');
+    t.bench.begin('belt');
+    expect(t.bench.hand.active).toBe(true);
+    expect(t.bench.hand.hand.kind).toBe('belt');
+  });
+
+  it('says a wrong tool not held on in words that fit the fixing', async () => {
+    const { slipText } = await import('../src/workshop/handJobHost.js');
+    expect(slipText('spanner13', 'wheel nuts')).toBe('The 13 mm spanner is the wrong size for the wheel nuts');
+    expect(slipText('socketSet', 'fuel tap')).toBe("The socket set won't get on the fuel tap: it wants a spanner");
+    expect(slipText('crossScrewdriver', 'magneto cover')).toBe("The cross-head screwdriver cams out of the magneto cover's screws");
   });
 });
 

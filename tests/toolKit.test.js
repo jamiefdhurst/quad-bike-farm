@@ -337,6 +337,36 @@ describe('the tool board in a stand-in game', async () => {
     expect(toasts).toEqual(["This wants the socket set, and it isn't in the toolbox: on the board over the bench"]);
   });
 
+  it("the toolbox's chain, belt and cable bodges are the bench's jobs by hand where the vehicle stands, left rough (#1466)", () => {
+    const kit = new ToolKit();
+    const toasts = [];
+    const started = [];
+    const unit = { quad: { faults: { started: { chain: true, belt: true, cable: true }, caps: { chain: 1, belt: 1, cable: 1 }, fix: () => true } } };
+    const panel = Object.assign(Object.create(Workshop.prototype), {
+      game: { toolBoard: Object.assign(Object.create(ToolBoard.prototype), { kit }), hud: { toast: (t) => toasts.push(t) }, spares: { has: () => true }, companions: [] },
+      unit,
+      repairShown: () => true,
+      patchByHand: (u, kind) => started.push(kind),
+    });
+    panel.repair('chain'); // the axle nuts want the socket set, which lives on the board
+    expect(started).toEqual([]);
+    expect(toasts).toEqual(["This wants the socket set, and it isn't in the toolbox: on the board over the bench"]);
+    kit.takeOut('socketSet');
+    kit.putInBox();
+    for (const kind of ['chain', 'belt', 'cable']) panel.repair(kind);
+    expect(started).toEqual(['chain', 'newBelt', 'cable']);
+    expect(PANEL_TOOLS['act:chain']).toEqual(['spanner', 'socket set']);
+    expect(PANEL_TOOLS['act:cable']).toEqual(['pliers', 'spanner']);
+    // patchByHand itself: the job begins by hand in the yard, rough, with the spare belt taken from the shelf at its fit step.
+    const begun = [];
+    const yard = Object.assign(Object.create(Workshop.prototype), {
+      game: { bench: { params: {}, hand: { specFor: () => ({}), start: (u, job, spec, o) => begun.push([job.kind, job.rough, o.yard]) }, say: () => {} }, spares: { count: () => 1, take: () => true } },
+      close: () => {},
+    });
+    for (const kind of ['chain', 'newBelt', 'cable']) expect(yard.patchByHand(unit, kind)).toBe(true);
+    expect(begun).toEqual([['chain', true, true], ['newBelt', true, true], ['cable', true, true]]);
+  });
+
   it('wants only the pump to plug a tyre, but the socket set and the levers too for a tube', () => {
     expect(new ToolKit().whyNot(PANEL_TOOLS['act:plug'], false)).toBe("This wants the foot pump, and it isn't in the toolbox: on the board over the bench");
     expect(PANEL_TOOLS['act:puncture']).toEqual(['socket set', 'tyre levers', 'pump']);

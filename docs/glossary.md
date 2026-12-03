@@ -136,6 +136,13 @@ A row is for a name with a choice in it. A thing with one obvious name does not 
 | crank nut | The nut on the end of the crankshaft, turned with the socket set to bring the piston to the top before the valves are set | crankshaft bolt |
 | sump | The bottom of the engine's crankcase, where its oil lies: the jack goes under it to take the engine's weight, and a four-stroke's pan is bolted on with the sump bolts over the sump gasket | oil pan, sump pan |
 | engine mounts | The rubber-bushed mounts the engine sits on in the frame, their bolts done up snug with the socket set | engine rubbers, mount rubbers |
+| chainguard | The cover bolted over a chain's top run, off with the 10 mm spanner to get at the chain | chain cover |
+| rear axle nuts | The nuts that hold a chain-driven vehicle's rear axle in its carrier or a bike's in its swingarm, slackened with the socket set to draw the axle back and take up the chain's slack | axle carrier nuts |
+| drive belt | The rubber belt round the pulleys of a twist-and-go vehicle's CVT, under the belt cover: it glazes, cracks and slips | variator belt |
+| belt cover | The cover over a CVT's drive belt, held by a ring of small bolts done up with the socket set | variator cover |
+| throttle cable | The cable from the throttle (a thumb throttle, a twist grip, a hand throttle or a pedal) to the carb or the pump: freed and oiled where it is undone, and its free play set on its adjuster | accelerator cable, gas cable |
+| clutch cover | The cover on the right of a manual quad's or bike's crankcase, over its clutch, off with the 10 mm spanner | clutch case |
+| clutch plates | The stack of friction and steel plates under the clutch cover, held together by its springs: they wear thin, and the clutch slips | friction discs |
 | hoist | The engine hoist in the barn, hooked on the top of an engine to lift it out of the frame or let a spare down into it | engine crane, cherry picker |
 | drain tray | The tray the oil is drained into under the engine, and poured back from | oil tray |
 | intake boot | The rubber boot between the carb (or a throttle body) and the air box or the cylinder, held by a worm-drive clip at each end: it perishes and splits, and the engine sucks air past it | inlet rubber, carb rubber |

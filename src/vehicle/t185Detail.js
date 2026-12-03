@@ -168,6 +168,7 @@ export function addAtcEngine(root, MAT) {
   rbox(c.w * 0.8, c.h * 0.6, 0.12, 0.02, MAT.engine, 0, c.y - 0.02, -0.15, root); // the gearbox behind
   // The clutch cover on the right, a big silver disc with a black round cap low on it, and the recoil starter's cup on the left.
   mesh(new THREE.CylinderGeometry(E.cover.r, E.cover.r, 0.03, 24).rotateZ(Math.PI / 2).translate(-E.cover.x, E.cover.y, E.cover.z), MAT.alloy, root, 'clutchCover');
+  partMark(root, 'clutchPlates', -E.cover.x + Math.sign(E.cover.x) * 0.02, E.cover.y, E.cover.z); // the plates under the cover, for fitting a new one by hand (#1466)
   mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.02, 16).rotateZ(Math.PI / 2).translate(-E.cover.x - 0.02, E.cover.y - 0.03, E.cover.z - 0.01), MAT.plastic, root);
   const rc = E.recoil;
   mesh(new THREE.CylinderGeometry(rc.r, rc.r, 0.04, 20).rotateZ(Math.PI / 2).translate(rc.x, rc.y, rc.z), MAT.plastic, root, 'recoilStarter');

@@ -65,11 +65,11 @@ export const SHED_JOBS = {
     name: 'Wash and oil the chain',
     piece: 'washer',
     steps: [
-      { id: 'guard', text: 'Take the chainguard off and the chain off the sprockets', kind: 'press' },
+      { id: 'guard', text: 'Take the chainguard off and the chain off the sprockets', kind: 'press', tool: 'spanner' }, // the guard's bolts (#1466)
       { id: 'look', text: 'Flex the links: how stiff with grit are they?', kind: 'press', inspect: true },
       { id: 'wash', text: 'Swill the chain in the washer: until it runs clean', kind: 'hold', need: 1.1, limit: 2.4 },
       { id: 'oil', text: 'Dry it and oil it link by link: a little, not a lot', kind: 'hold', need: 0.8, limit: 1.6 },
-      { id: 'on', text: 'Refit the chain and the guard', kind: 'press' },
+      { id: 'on', text: 'Refit the chain and the guard', kind: 'press', tool: 'spanner' },
     ],
   },
   brakeWash: {

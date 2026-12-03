@@ -243,32 +243,32 @@ export const JOBS = {
   chain: {
     name: 'Adjust and oil the chain',
     steps: [
-      { id: 'guard', text: 'Take the chainguard off', kind: 'press' },
+      { id: 'guard', text: 'Take the chainguard off', kind: 'press', tool: 'spanner' }, // its bolts (#1466)
       { id: 'look', text: 'Lift the chain off the back sprocket and hold it up: see how far it has stretched', kind: 'press', inspect: true },
-      { id: 'axle', text: 'Slacken the rear axle nuts', kind: 'hold', need: 0.9 },
-      { id: 'adjust', text: 'Draw the axle back to take the slack out: a finger of play, not bar tight', kind: 'hold', need: 0.7, limit: 1.5 },
+      { id: 'axle', text: 'Slacken the rear axle nuts', kind: 'hold', need: 0.9, tool: 'socket set' },
+      { id: 'adjust', text: 'Draw the axle back to take the slack out: a finger of play, not bar tight', kind: 'hold', need: 0.7, limit: 1.5, tool: 'spanner' }, // on the adjusters
       { id: 'oil', text: 'Oil the chain as you turn the wheel: a little, not a lot', kind: 'hold', need: 0.8, limit: 1.6 },
-      { id: 'tight', text: 'Do the axle nuts up: snug, not tight', kind: 'hold', need: 0.6, limit: 1.3 },
-      { id: 'on', text: 'Chainguard back on', kind: 'press' },
+      { id: 'tight', text: 'Do the axle nuts up: snug, not tight', kind: 'hold', need: 0.6, limit: 1.3, tool: 'socket set' },
+      { id: 'on', text: 'Chainguard back on', kind: 'press', tool: 'spanner' },
     ],
   },
   // The two the toolbox could only bodge (#251): its squirt of oil and its spare belt leave a little of the fault until these are done.
   cable: {
     name: 'Free and oil the throttle cable',
     steps: [
-      { id: 'bars', text: 'Undo the cable at the throttle lever', kind: 'press' },
+      { id: 'bars', text: 'Undo the cable at the throttle lever', kind: 'press', tool: 'pliers' }, // its nipple (#1466)
       { id: 'oil', text: 'Drip oil down the outer until it runs through: enough, not a flood', kind: 'hold', need: 1, limit: 2 },
       { id: 'snap', text: 'Open the throttle and let go: see if it snaps back', kind: 'press', inspect: true },
-      { id: 'play', text: 'Set the free play at the lever: a little, not none', kind: 'hold', need: 0.6, limit: 1.3 },
+      { id: 'play', text: 'Set the free play at the lever: a little, not none', kind: 'hold', need: 0.6, limit: 1.3, tool: 'spanner' }, // the adjuster's locknut
     ],
   },
   newBelt: {
     name: 'Change the drive belt',
     steps: [
-      { id: 'cover', text: 'Undo the bolts and take the belt cover off', kind: 'hold', need: 0.9 },
+      { id: 'cover', text: 'Undo the bolts and take the belt cover off', kind: 'hold', need: 0.9, tool: 'socket set' }, // its ring of small bolts (#1466)
       { id: 'look', text: 'Work the old belt off the pulleys and look it over', kind: 'press', inspect: true },
       { id: 'fit', text: 'Fit a new belt from the shelf round the pulleys', kind: 'press', part: 'belt' },
-      { id: 'on', text: 'Cover back on and do its bolts up: snug, not tight', kind: 'hold', need: 0.6, limit: 1.3 },
+      { id: 'on', text: 'Cover back on and do its bolts up: snug, not tight', kind: 'hold', need: 0.6, limit: 1.3, tool: 'socket set' },
     ],
   },
   // The next two are only done as part of a service (workshop/service.js), so they are not in JOB_KINDS.
@@ -286,11 +286,11 @@ export const JOBS = {
   belt: {
     name: 'Check the drive belt',
     steps: [
-      { id: 'cover', text: 'Take the belt cover off', kind: 'press' },
+      { id: 'cover', text: 'Take the belt cover off', kind: 'press', tool: 'socket set' }, // its ring of small bolts (#1466)
       { id: 'look', text: 'Look along the belt for cracks and glazing', kind: 'press' },
       { id: 'dust', text: 'Brush the dust out of the pulleys', kind: 'hold', need: 0.9 },
       { id: 'tension', text: 'Set the tension: a thumb of give, not tight', kind: 'hold', need: 0.7, limit: 1.5 },
-      { id: 'on', text: 'Cover back on', kind: 'press' },
+      { id: 'on', text: 'Cover back on', kind: 'press', tool: 'socket set' },
     ],
   },
   valves: {
@@ -330,11 +330,11 @@ export const JOBS = {
   clutch: {
     name: 'Fit a new clutch plate',
     steps: [
-      { id: 'drain', text: 'Drain the gearbox oil and take the side cover off', kind: 'press' },
+      { id: 'drain', text: 'Drain the gearbox oil and take the side cover off', kind: 'press', tool: 'spanner' }, // the cover's bolts (#1466)
       { id: 'look', text: 'Pull the pressure plate off and measure the friction plates', kind: 'press', inspect: true },
       { id: 'out', text: 'Undo the springs evenly and lift the worn plates out', kind: 'hold', need: 0.9 },
       { id: 'fit', text: 'Soak the new plates in oil, stack them and tighten the springs evenly: firm, not tight', kind: 'hold', need: 0.8, limit: 1.6 },
-      { id: 'on', text: 'Cover back on and the gearbox oil in', kind: 'press' },
+      { id: 'on', text: 'Cover back on and the gearbox oil in', kind: 'press', tool: 'spanner' },
     ],
   },
   crash: {
@@ -831,12 +831,22 @@ export function finishJob(job, target, P = DEFAULT_BENCH_PARAMS) {
     if (job.outcome('refit') === 'over') return 'Back together, but a ring snapped as the barrel was forced on: it will nip up again sooner. Run it in gently'; // (#1464)
     return botched ? 'Back together on a new piston, but the head is uneven: it will nip up again sooner. Run it in gently' : 'New piston and rings in, and it turns freely. Run it in gently for a few minutes';
   }
+  if (job.rough && (job.kind === 'chain' || job.kind === 'newBelt' || job.kind === 'cable')) {
+    // The drive's jobs by hand in the yard (#1466): left rough until the bench, as the toolbox's bodges always were.
+    const fault = job.kind === 'newBelt' ? 'belt' : job.kind;
+    faults.fix(fault, { rough: true });
+    if (botched) faults.leave(fault, P.botchedLevel);
+    if (botched) return job.kind === 'chain' ? 'Chain back on, but the slack is not right' : job.kind === 'cable' ? 'Cable back on, but the throttle is still slow to come back' : 'Spare belt on, but the cover is not bolted down right';
+    return job.kind === 'chain' ? 'Adjusted and oiled the chain where it stands: it will do until the bench' : job.kind === 'cable' ? 'Freed and oiled the cable where it stands: better, but not right' : 'Swapped in a spare belt where it stands: it grips a bit better';
+  }
   if (job.kind === 'chain') {
     // Adjusting it is the fix; the oil and the nuts only make it last. Done badly (or the nuts left loose) some of the slack comes back.
-    const adjust = job.outcome('adjust') !== 'good' || job.outcome('tight') === 'short';
+    const stripped = job.outcome('tight') === 'stripped'; // an axle nut's thread stripped by hand (#1466): the axle creeps and the slack comes back
+    const adjust = job.outcome('adjust') !== 'good' || job.outcome('tight') === 'short' || stripped;
     faults.fix('chain');
     if (adjust) faults.leave('chain', P.chainBotched);
     faults.kept.chainLube = job.outcome('oil') === 'good' ? 1 : P.chainOilShort;
+    if (stripped) return "Chain adjusted, but an axle nut's thread stripped: the slack is not right and will creep back";
     if (adjust) return 'Chain back on, but the slack is not right and it will stretch again soon';
     return job.outcome('oil') === 'good' ? 'Chain adjusted and oiled: it runs quietly' : 'Chain adjusted, though it is a touch dry';
   }

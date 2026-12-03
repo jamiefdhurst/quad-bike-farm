@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { registerTuning } from '../core/tuning.js';
-import { HandJob, HAND, DEFAULT_HAND_JOB_PARAMS, HAND_JOB_PARAM_RANGES, WHEEL_JOB_KINDS, jobSpec, jobWheel, wheelWords, handedTool } from './handJob.js';
+import { HandJob, HAND, DEFAULT_HAND_JOB_PARAMS, HAND_JOB_PARAM_RANGES, WHEEL_JOB_KINDS, jobSpec, jobWheel, wheelWords, handedTool, isSpanner } from './handJob.js';
 import { BenchJob, JOBS } from './benchJobs.js';
 import { TOOL_BY_ID } from '../items/toolKit.js';
 import { buildPlugPart } from './partModels.js';
@@ -17,6 +17,13 @@ const UP = new THREE.Vector3(0, 1, 0);
 /** A job's kind from the console's lower-case words (plugtyre is plugTyre). */
 const kindOf = (kind) => Object.keys(JOBS).find((k) => k.toLowerCase() === String(kind).toLowerCase()) ?? kind;
 const GLOW = new THREE.Color(0xffb347);
+
+/** What a slip not held on says (#1466): a screwdriver cams out of screws, a spanner is the wrong size, the socket set's sockets won't go on. */
+export function slipText(tool, part) {
+  if (tool === 'socketSet') return `The socket set won't get on the ${part}: it wants a spanner`;
+  if (isSpanner(tool)) return `The ${TOOL_BY_ID[tool].name} is the wrong size for the ${part}`;
+  return `The ${TOOL_BY_ID[tool].name} cams out of the ${part}'s screws`;
+}
 const REACH = 1.6; // m from the part: you have to be stood at it
 
 // The plug spanner's hex end over the plug's hex (partModels.js plug: hex 16 mm, its washer 56.5 mm up from the terminal; toolModels.js
@@ -328,7 +335,8 @@ export class HandJobHost {
       if (e.type === 'early') hud.toast(e.text);
       else if (e.type === 'slip') {
         this.game.audioHub?.useCue?.('slip');
-        if (!this.hand.slipping) hud.toast(`The ${TOOL_BY_ID[e.tool].name} cams out of the ${name(e.part)}'s screws`); // a screwdriver: nothing to see turn
+        // Not held on: a screwdriver camming out of screws, or a spanner slipping off a bolt undone in one go (#1466). Nothing to see turn.
+        if (!this.hand.slipping) hud.toast(slipText(e.tool, name(e.part)));
       }
       else if (e.type === 'rounded') {
         this.game.audioHub?.useCue?.('slip');
@@ -699,7 +707,7 @@ export class HandJobHost {
     const what = kind === 'plug' ? 'a spark plug to change' : 'that job';
     if (!unit) return id ? `no ${id} switched off with ${what}` : `no vehicle switched off with ${what}`;
     const job = new BenchJob(kind, this.bench.params, this.game.spares);
-    if (kind === 'tyre' || kind === 'carb') job.rough = true; // a spare tube or a carb clean in the yard is left rough until the bench (#1459, #1460)
+    if (['tyre', 'carb', 'chain', 'newBelt', 'cable'].includes(kind)) job.rough = true; // left rough until the bench in the yard, as the toolbox's (#1459, #1460, #1466)
     this.start(unit, job, this.specFor(unit, kind), { yard: true });
     this.bench.say('jobStart', kind);
     return `started ${job.def.name.toLowerCase()} by hand on the ${unit.label}, as the toolbox does in the yard${kind === 'plug' && unit.quad.model.getObjectByName('bonnet') ? ': lift the bonnet to get at it' : ''}`;

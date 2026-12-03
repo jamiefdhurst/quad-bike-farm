@@ -227,6 +227,7 @@ export function addAgEngine(root, MAT) {
   mesh(new THREE.CylinderGeometry(g.r, g.r, 0.022, 22).rotateZ(Math.PI / 2).translate(g.x, g.y, g.z), MAT.alloy, root, 'generatorCover');
   const cl = E.clutch;
   mesh(new THREE.CylinderGeometry(cl.r, cl.r, 0.024, 24).rotateZ(Math.PI / 2).translate(cl.x, cl.y, cl.z), MAT.alloy, root, 'clutchCover');
+  partMark(root, 'clutchPlates', cl.x - Math.sign(cl.x) * 0.02, cl.y, cl.z); // the plates under the cover, for fitting a new one by hand (#1466)
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2;
     mesh(new THREE.SphereGeometry(0.0055, 6, 4).translate(cl.x - 0.014, cl.y + Math.sin(a) * cl.r * 0.82, cl.z + Math.cos(a) * cl.r * 0.82), MAT.chrome, root);
