@@ -12,7 +12,7 @@ import { buildAllGirls } from './girlModels.js';
 // pose, so her own body crossing itself (a hand pressed to her hip, her arm into her side, her thighs into her belly sat down) is not
 // taken for cloth poking through: only the surface a piece covers counts.
 //
-// Two measures, each with its limit (docs/decisions/girls.md, "A test for clothes poking through (#199, was TODO 308)"):
+// Two measures, each with its limit (the girls' decisions file, "A test for clothes poking through (#199, was TODO 308)"):
 // - as made: in the rest pose, the share of each piece more than BEHIND inside her: a garment (a top, a jumper, a coat, the
 //   shorts) or a trim (a collar, a placket, buttons, a tie, wellies), each with its limit. A share, not its deepest point: a top
 //   bridging under her bust is behind the underside of it by design (nothing shows there), but that is a small part of the top, and
@@ -330,7 +330,7 @@ export async function measureOutfit(rig, base, name, change = null, report = nul
 }
 
 /**
- * The checks for one girl in some of OUTFITS_TRIED, split between files so each runs in a few seconds (`.claude/rules/checking.md`,
+ * The checks for one girl in some of OUTFITS_TRIED, split between files so each runs in a few seconds (the checking rules,
  * "The unit tests' time").
  */
 export function clothesSuite(id, group) {
