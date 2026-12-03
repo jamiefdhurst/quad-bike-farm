@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { registerTuning } from '../core/tuning.js';
-import { HandJob, HAND, DEFAULT_HAND_JOB_PARAMS, HAND_JOB_PARAM_RANGES, WHEEL_JOB_KINDS, jobSpec, jobWheel, wheelWords, handedTool, isSpanner } from './handJob.js';
+import { HandJob, HAND, DEFAULT_HAND_JOB_PARAMS, HAND_JOB_PARAM_RANGES, WHEEL_JOB_KINDS, BRAKE_JOB_KINDS, jobSpec, jobWheel, wheelWords, handedTool, isSpanner } from './handJob.js';
 import { BenchJob, JOBS } from './benchJobs.js';
 import { TOOL_BY_ID } from '../items/toolKit.js';
 import { buildPlugPart } from './partModels.js';
@@ -75,8 +75,9 @@ export class HandJobHost {
     if (service) return null;
     // The filter by hand is washed at the parts washer (#1462), shed kit you may not have bought: without one it runs in the menu as before.
     if (kind === 'filter' && this.game.shed && !this.game.shed.has('washer', this.game.farm?.day)) return null;
-    if (!WHEEL_JOB_KINDS.includes(kind)) return jobSpec(unit?.model, kind); // by its model: a second Farm 300 has the same spec
-    // A wheel job is on the wheel it is for (#1459): the punctured one, the leaking bead's, the worn end's.
+    if (!WHEEL_JOB_KINDS.includes(kind) && !BRAKE_JOB_KINDS.includes(kind)) return jobSpec(unit?.model, kind); // by its model: a second Farm 300 has the same spec
+    // A wheel job is on the wheel it is for (#1459): the punctured one, the leaking bead's, the worn end's; a brake or bearing job's, the
+    // hot one's or the grumbling one's (#1467).
     const wheels = unit?.quad?.layout?.wheels;
     const i = jobWheel(kind, unit?.quad?.faults, unit?.quad?.tyres);
     return wheels?.[i] ? jobSpec(unit.model, kind, { wheel: wheels[i].name, where: wheelWords(wheels, i) }) : jobSpec(unit?.model, kind);
@@ -126,6 +127,7 @@ export class HandJobHost {
     this.sync();
     this.bench.clearPart();
     for (const p of Object.values(this.proxies)) p.removeFromParent();
+    for (const n of Object.values(this.nodes ?? {})) if (n?.userData.handMarker) n.removeFromParent(); // the brake's and bearing's markers (#1467)
     this.unit = null;
   }
 
@@ -139,11 +141,33 @@ export class HandJobHost {
     const model = this.unit.quad.model;
     for (const [key, p] of Object.entries(this.hand.parts)) {
       const from = p.fixture ? this.game.scene : model; // the parts washer stands in the barn, not on the vehicle (#1460)
-      const node = p.loose && this.lying ? this.lying : this.nodes[key]?.name === p.node ? this.nodes[key] : from?.getObjectByName(p.node); // a wheel's tyre and valve go with it to the floor
+      // A wheel's tyre and valve go with it to the floor; a brake or a bearing behind it stays on its mounting (#1467).
+      const node = p.inboard ? this.behindWheel(model, p) : p.loose && this.lying ? this.lying : this.nodes[key]?.name === p.node ? this.nodes[key] : from?.getObjectByName(p.node);
       if (!node || this.nodes[key] === node) continue;
       this.nodes[key] = node;
       this.proxyFor(key);
     }
+  }
+
+  /**
+   * A marker for a part behind wheel `p.node` (#1467): the caliper or brake drum behind it and up a little, or the bearing at its axle,
+   * on the wheel's mounting rather than the wheel, so it is still there when the wheel is off. No model draws them on every vehicle, so it
+   * is made the first time a job wants it and taken away when the job ends.
+   */
+  behindWheel(model, p) {
+    const wheel = model?.getObjectByName(p.node);
+    if (!wheel?.parent) return null;
+    const name = `${p.at}Of:${p.node}`; // not starting wheel_, which is how the wheel itself is found
+    let marker = wheel.parent.children.find((o) => o.name === name);
+    if (marker) return marker;
+    const { r, w, cx } = this.wheelSize(wheel);
+    const s = Math.sign(wheel.position.x) || 1; // outboard
+    marker = new THREE.Object3D();
+    marker.name = name;
+    marker.userData.handMarker = true;
+    marker.position.copy(wheel.position).add(p.at === 'axle' ? new THREE.Vector3(cx - s * w * 0.3, 0, 0) : new THREE.Vector3(cx - s * w * 0.7, r * 0.45, -r * 0.3));
+    wheel.parent.add(marker);
+    return marker;
   }
 
   /** Something to look at on part `key`: a small ball round its node's middle, carried on the node so it goes where the vehicle goes. */
@@ -167,7 +191,8 @@ export class HandJobHost {
     node.add(proxy);
     const at = this.hand?.parts[key]?.at;
     const offset = this.hand?.parts[key]?.offset;
-    if (at) proxy.position.copy(this.onWheel(node, at));
+    if (this.hand?.parts[key]?.inboard) proxy.position.set(0, 0, 0); // a marker behind the wheel is the spot itself (#1467)
+    else if (at) proxy.position.copy(this.onWheel(node, at));
     else if (offset) proxy.position.set(...offset); // a fixture's: up from its foot to where you work it (the washer's sink)
     // A mesh built in its parent's frame (the cap's tube) has its middle in its geometry, not at its origin.
     else if (node.isMesh) {

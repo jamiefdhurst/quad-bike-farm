@@ -1197,3 +1197,103 @@ describe('the engine mounts by hand at the bench (#1465)', () => {
     });
   }
 });
+
+// Brakes and wheels by hand (#1467), on the real models: the parts behind a wheel are on markers at its mounting, there with the wheel off.
+describe('brakes and wheels by hand at the bench (#1467)', () => {
+  let built;
+  beforeAll(async () => {
+    const { buildAllModels } = await import('./helpers/vehicleModels.js');
+    built = await buildAllModels();
+    vi.stubGlobal('document', { createElement: () => fakeCanvas(), getElementById: () => null, body: { classList: { add() {}, remove() {} } } });
+  }, 120000);
+
+  function step(t, key, tool = null, seconds = 0) {
+    if (tool) t.kit.takeOut(tool);
+    t.game.toolBoard.models[tool] ??= new THREE.Group();
+    expect(t.itemFor(key)?.isAvailable(), `${t.unit.id}: ${key} to point at`).toBe(true);
+    useOn(t, key, seconds);
+    if (tool) t.kit.putInBox();
+  }
+  function begin(id, kind, faults) {
+    const { model, layout } = built.find((b) => b.id === id);
+    const t = setup(id, model);
+    t.shelf.n.bearing = 1;
+    t.unit.quad.layout = layout;
+    const levels = { caliper: 0.7, bearing: 0.7, brakeMud: 0.7 };
+    t.unit.quad.faults = { tyreWheels: layout.wheels.map((_, i) => i), started: { caliper: true, bearing: true, brakeMud: true }, levels, fix: (k) => delete levels[k], leave: (k, l) => (levels[k] = l), ...faults };
+    t.bench.begin(kind);
+    expect(t.bench.hand.active, `${id} ${kind}`).toBe(true);
+    t.bench.update(0.1);
+    return { t, model, levels };
+  }
+
+  it("every vehicle's worn bearing: the wheel and hub off, the bearing behind it still there to drift and press, the hub back on, and it is gone", () => {
+    for (const { id, layout } of built) {
+      const i = layout.wheels.findIndex((w) => !w.outrigger && !(w.front ?? false));
+      const { t, model, levels } = begin(id, 'bearing', { wheelOf: { bearing: i, caliper: -1 } });
+      const wheel = model.getObjectByName(layout.wheels[i].name);
+      const nut = t.bench.hand.hand.parts.hubNut ? 'hubNut' : 'axleNut';
+      step(t, 'wheel');
+      expect(t.game.hud.toast, id).toHaveBeenCalledWith(expect.stringMatching(/grumbles/));
+      step(t, nut, 'socketSet', 1.1);
+      expect(wheel.visible, `${id}: the wheel and hub off`).toBe(false);
+      const marker = t.bench.hand.nodes.bearing;
+      expect(marker.parent, `${id}: the bearing on the wheel's mounting, not the wheel`).toBe(wheel.parent);
+      expect(marker.position.distanceTo(wheel.position), `${id}: at its axle`).toBeLessThan(0.2);
+      step(t, 'bearing', 'hammer');
+      expect(t.shelf.n.bearing, id).toBe(0);
+      step(t, 'bearing', null, 1.2);
+      step(t, 'bearing');
+      step(t, nut, 'socketSet', 0.7);
+      expect(t.bench.hand.active, id).toBe(false);
+      expect(wheel.visible, `${id}: back on`).toBe(true);
+      expect(levels.bearing, id).toBeUndefined();
+      expect(wheel.parent.children.filter((o) => o.userData.handMarker), `${id}: its markers taken away`).toEqual([]);
+    }
+  });
+
+  it("the old bike's seized brake: jacked, the rear wheel out, its drum soaked, tapped, worked free, greased, the wheel back and the lever squeezed", () => {
+    const { t, model } = begin('plover', 'brake', {});
+    t.unit.barnFind = { finished: new Set(), finish: vi.fn() };
+    const wheel = model.getObjectByName('wheel_rl');
+    expect(t.bench.hand.status()).toContain('the rear, from under the frame');
+    step(t, 'wheel');
+    step(t, 'axleNut', 'socketSet', 1);
+    expect(wheel.visible).toBe(false);
+    expect(t.bench.hand.status()).toContain('the brake drum, behind the rear wheel');
+    step(t, 'brakeDrum');
+    step(t, 'brakeDrum', 'hammer');
+    step(t, 'brakeDrum', 'spanner13', 1);
+    step(t, 'brakeDrum');
+    step(t, 'axleNut', 'socketSet', 1);
+    expect(wheel.visible).toBe(true);
+    step(t, 'handlebars');
+    expect(t.bench.hand.active).toBe(false);
+  });
+
+  it("the Bruin's dragging caliper from the pit, with the wheel on, and its brakes washed at the parts washer", () => {
+    const { t, levels } = begin('bruin', 'caliper', { wheelOf: { caliper: 0, bearing: -1 } });
+    expect(t.bench.hand.status()).toContain('front left');
+    step(t, 'wheel');
+    step(t, 'caliper', 'spanner13', 1);
+    step(t, 'caliper', null, 1);
+    step(t, 'caliper', 'spanner13', 0.8);
+    expect(t.bench.hand.active).toBe(false);
+    expect(levels.caliper).toBeUndefined();
+    const washer = new THREE.Group();
+    washer.name = 'parts-washer';
+    t.game.scene.add(washer);
+    const w = begin('bruin', 'brakeWash', { wheelOf: { caliper: -1, bearing: -1 } });
+    w.t.game.scene.add(washer);
+    w.t.bench.hand.findParts();
+    step(w.t, 'wheel');
+    step(w.t, 'wheelNuts', 'socketSet');
+    step(w.t, 'caliper');
+    expect(w.t.game.hud.toast).toHaveBeenCalledWith(expect.stringMatching(/^Looking it over: /));
+    step(w.t, 'washer', null, 1.2);
+    step(w.t, 'caliper');
+    step(w.t, 'wheelNuts', 'socketSet', 0.7);
+    expect(w.t.bench.hand.active).toBe(false);
+    expect(w.levels.brakeMud).toBeUndefined();
+  });
+});

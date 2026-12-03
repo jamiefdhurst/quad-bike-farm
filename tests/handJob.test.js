@@ -1851,3 +1851,228 @@ describe('the drive by hand: the chain, the belt, the throttle cable and the clu
     }
   });
 });
+
+describe('brakes and wheels by hand: the seized brake, the caked brakes, the caliper and the bearing (#1467)', () => {
+  const KINDS = ['brake', 'brakeWash', 'caliper', 'bearing'];
+  const job = (id, kind) => new HandJob(new BenchJob(kind, DEFAULT_BENCH_PARAMS, { count: () => 9, take: () => {} }), jobSpec(id, kind));
+  function stepRight(h) {
+    const a = h.act;
+    const out = h.use(a.with === HAND ? null : a.with, a.on);
+    if (h.holding) out.push(...hold(h, h.job.needSeconds + 0.05));
+    return { out, used: `${a.with}@${a.on}` };
+  }
+  function doRight(h) {
+    const out = [];
+    const used = [];
+    for (let guard = 0; h.step && guard < 20; guard++) {
+      const r = stepRight(h);
+      out.push(...r.out);
+      used.push(r.used);
+    }
+    return { out, used };
+  }
+  function upTo(id, kind, step) {
+    const h = job(id, kind);
+    for (let guard = 0; h.step && h.step.id !== step && guard < 20; guard++) stepRight(h);
+    return h;
+  }
+  const having = (kind) => Object.keys(JOB_SPECS).filter((id) => JOB_SPECS[id].jobs[kind]).sort();
+  const forced = (h, tool, part) => {
+    h.use(tool, part);
+    return hold(h, 3).find((e) => e.type === 'forced' || e.type === 'stripped');
+  };
+  const early = (h, tool, part) => h.use(tool, part).find((e) => e.type === 'early')?.text;
+  const BIKES = ['plover', 'shepherd', 'tz65'];
+
+  it('every vehicle the bench offers each job on has it in its spec, and no other', async () => {
+    const { RUSTY_JOBS, CLASSIC_JOBS, PLOVER_ID } = await import('../src/vehicle/barnFind.js');
+    const { SHED_JOB_KINDS, shedJobWhyNot } = await import('../src/workshop/shedJobs.js');
+    // The seized brake is a barn find's: the rusty quad's and the old bike's, as their jobs list it.
+    expect(RUSTY_JOBS).toContain('brake');
+    expect(CLASSIC_JOBS).toContain('brake');
+    expect(having('brake')).toEqual([PLOVER_ID, 'rusty'].sort());
+    // The shed's three are offered on every vehicle (nothing in shedJobWhyNot keeps them off one), so every vehicle has them.
+    for (const kind of ['brakeWash', 'caliper', 'bearing']) {
+      expect(SHED_JOB_KINDS).toContain(kind);
+      expect(shedJobWhyNot(kind, { have: () => true, atPit: true, inPit: true }), kind).toBeNull();
+      expect(having(kind), kind).toEqual(Object.keys(JOB_SPECS).sort());
+    }
+    expect(specProblems()).toEqual([]);
+  });
+
+  it("every part the jobs name is on the vehicle's model: its wheel, its handlebars, the parts washer", async () => {
+    const { buildAllModels } = await import('./helpers/vehicleModels.js');
+    const { QUAD_SPECS } = await import('../src/vehicle/quadSpecs.js');
+    const models = await buildAllModels();
+    for (const { id, model } of models) {
+      const wheels = [];
+      model.traverse((o) => /^wheel_(fl|fr|rl|rr)$/.test(o.name) && wheels.push(o.name));
+      for (const kind of KINDS) {
+        for (const wheel of wheels) {
+          const spec = jobSpec(id, kind, { wheel });
+          if (!spec) continue;
+          for (const a of Object.values(spec.steps)) {
+            const p = spec.parts[a.on];
+            if (!p.fixture) expect(model.getObjectByName(p.node), `${id} ${kind} ${a.on}`).toBeTruthy();
+          }
+        }
+      }
+      // The rusty quad is any regular quad: its handlebars and wheels are on every one.
+      if (QUAD_SPECS.some((s) => s.id === id)) expect(model.getObjectByName('handlebars'), `rusty as a ${id}`).toBeTruthy();
+    }
+  });
+
+  it('each job is done to the end and clean, on every vehicle that has it', () => {
+    for (const kind of KINDS) {
+      for (const id of having(kind)) {
+        const h = job(id, kind);
+        expect(types(doRight(h).out), `${id} ${kind}`).toContain('done');
+        expect(h.job.botched, `${id} ${kind}`).toBe(false);
+      }
+    }
+  });
+
+  it('each job uses its own tools on its own parts', () => {
+    const nut = (id) => (BIKES.includes(id) ? 'axleNut' : 'wheelNuts');
+    const hub = (id) => (BIKES.includes(id) ? 'axleNut' : 'hubNut');
+    const want = {
+      brake: (id) => {
+        const b = id === 'plover' ? 'brakeDrum' : 'caliper';
+        return ['hand@wheel', `socketSet@${nut(id)}`, `hand@${b}`, `hammer@${b}`, `spanner13@${b}`, `hand@${b}`, `socketSet@${nut(id)}`, 'hand@handlebars'];
+      },
+      brakeWash: (id) => {
+        const b = id === 'plover' ? 'brakeDrum' : 'caliper'; // the old bike's shoes are in a drum
+        return ['hand@wheel', `socketSet@${nut(id)}`, `hand@${b}`, 'hand@washer', `hand@${b}`, `socketSet@${nut(id)}`];
+      },
+      caliper: () => ['hand@wheel', 'spanner13@caliper', 'hand@caliper', 'spanner13@caliper'],
+      bearing: (id) => ['hand@wheel', `socketSet@${hub(id)}`, 'hammer@bearing', 'hand@bearing', 'hand@bearing', `socketSet@${hub(id)}`],
+    };
+    for (const kind of KINDS) for (const id of having(kind)) expect(doRight(job(id, kind)).used, `${id} ${kind}`).toEqual(want[kind](id));
+    expect(JOB_SPECS.farm300.parts.caliper.fixing).toEqual({ size: 13, tool: 'spanner13' });
+    expect(JOB_SPECS.farm300.parts.hubNut.fixing).toEqual({ size: 24, tool: 'socketSet' });
+    expect(JOB_SPECS.hartley.parts.hubNut.fixing).toEqual({ size: 36, tool: 'socketSet' });
+    expect(JOB_SPECS.plover.parts.hubNut).toBeUndefined(); // a bike's wheel comes out on its axle nut
+    // The guide names each part behind its wheel, and the fixture the step is done at.
+    const rear = jobSpec('rusty', 'brake', { wheel: 'wheel_rr', where: 'rear right' });
+    expect(new HandJob(new BenchJob('brake', DEFAULT_BENCH_PARAMS), rear).guide()).toMatchObject({ name: 'wheel', kit: 'jack', where: 'the rear right, from under the frame' });
+    expect(upTo('rusty', 'brake', 'soak').guide()).toMatchObject({ name: 'caliper', kit: 'penetrating oil' });
+    expect(upTo('plover', 'brake', 'soak').guide()).toMatchObject({ text: 'Soak the brake cam in penetrating oil', name: 'brake drum' });
+    expect(upTo('plover', 'brake', 'wait').guide()).toMatchObject({ tool: 'hammer' });
+    expect(upTo('plover', 'brake', 'lever').guide()).toMatchObject({ name: 'handlebars', where: 'on the right of the handlebars' });
+    expect(upTo('tor', 'brakeWash', 'pads').guide()).toMatchObject({ name: 'parts washer', kit: 'parts washer' });
+    expect(upTo('plover', 'brakeWash', 'refit').guide()).toMatchObject({ text: 'Refit the shoes in the drum', name: 'brake drum' });
+    expect(upTo('crag', 'caliper', 'piston').guide()).toMatchObject({ name: 'caliper', kit: 'clamp' });
+    expect(upTo('yak', 'bearing', 'new').guide()).toMatchObject({ name: 'wheel bearing', tool: 'hammer' });
+    expect(upTo('yak', 'bearing', 'press').guide()).toMatchObject({ name: 'wheel bearing', kit: 'vice' });
+    expect(job('shepherd', 'bearing').act).toMatchObject({ with: HAND, on: 'wheel' });
+    expect(upTo('shepherd', 'bearing', 'hub').guide()).toMatchObject({ text: 'Take the wheel out on its axle', name: 'axle nut' });
+    const front = jobSpec('bruin', 'caliper', { wheel: 'wheel_fl', where: 'front left' });
+    expect(front.parts.caliper).toMatchObject({ node: 'wheel_fl', where: 'behind the front left wheel', inboard: true });
+    expect(jobSpec('bruin', 'bearing', { wheel: 'wheel_rl', where: 'rear left' }).parts.bearing.where).toBe("in the rear left wheel's hub");
+    // Only the parts the steps are on: the hub nut and the wheel nuts sit together on the hub, so a bearing job has no wheel nuts.
+    expect(Object.keys(front.parts).sort()).toEqual(['caliper', 'wheel']);
+    expect(Object.keys(jobSpec('bruin', 'bearing').parts).sort()).toEqual(['bearing', 'hubNut', 'wheel']);
+    expect(Object.keys(jobSpec('bruin', 'tyre').parts).sort()).toEqual(['tyre', 'valve', 'wheel', 'wheelNuts']); // the tyre jobs keep only their own
+  });
+
+  it('the caliper, the bearing and a seized brake are on their own wheel', () => {
+    expect(jobWheel('caliper', { wheelOf: { caliper: 2, bearing: 1 }, tyreWheels: [0, 1, 2, 3] })).toBe(2);
+    expect(jobWheel('bearing', { wheelOf: { caliper: 2, bearing: 1 }, tyreWheels: [0, 1, 2, 3] })).toBe(1);
+    expect(jobWheel('brake', { tyreWheels: [0, 1] })).toBe(1); // the old bike's rear drum
+    expect(jobWheel('brakeWash', { tyreWheels: [0, 1, 2, 3] })).toBe(0);
+  });
+
+  it('a wrong tool slips: the 10 mm spanner on the caliper or the brake cam, a spanner on the wheel, hub or axle nut, and held on it rounds them', () => {
+    const slips = (h, tool, part) => types(h.use(tool, part));
+    for (const id of having('caliper')) {
+      const h = upTo(id, 'caliper', 'off');
+      expect(slips(h, 'spanner10', 'caliper'), id).toEqual(['slip']);
+      expect(types(hold(h, DEFAULT_HAND_JOB_PARAMS.roundAfter + 0.05)), id).toContain('rounded');
+      expect(h.step.id, id).toBe('off'); // nothing was undone
+    }
+    for (const id of having('brake')) {
+      const part = id === 'plover' ? 'brakeDrum' : 'caliper';
+      const w = upTo(id, 'brake', 'work');
+      expect(slips(w, 'spanner10', part), id).toEqual(['slip']);
+      expect(types(hold(w, DEFAULT_HAND_JOB_PARAMS.roundAfter + 0.05)), id).toContain('rounded');
+      const off = upTo(id, 'brake', 'off');
+      expect(slips(off, 'spanner13', id === 'plover' ? 'axleNut' : 'wheelNuts'), id).toEqual(['slip']);
+      expect(types(upTo(id, 'brake', 'wait').use('spanner13', part)), id).toEqual(['early']); // its turn is after the hammer
+    }
+    for (const id of having('bearing')) {
+      const h = upTo(id, 'bearing', 'hub');
+      expect(slips(h, 'spanner13', BIKES.includes(id) ? 'axleNut' : 'hubNut'), id).toEqual(['slip']);
+      expect(types(hold(h, DEFAULT_HAND_JOB_PARAMS.roundAfter + 0.05)), id).toContain('rounded');
+      expect(types(upTo(id, 'bearing', 'new').use('spanner10', 'bearing')), id).toEqual(['wrongTool']); // the drift wants the hammer
+    }
+    for (const id of having('brakeWash')) expect(slips(upTo(id, 'brakeWash', 'wheel'), 'spanner10', BIKES.includes(id) ? 'axleNut' : 'wheelNuts'), id).toEqual(['slip']);
+    // The rest are by hand: a tool in your hands is put down first.
+    expect(types(upTo('farm300', 'caliper', 'piston').use('spanner13', 'caliper'))).toEqual(['early']); // the spanner's turn is the refit
+    expect(types(upTo('farm300', 'bearing', 'press').use('hammer', 'bearing'))).toEqual(['handsFull']);
+    expect(types(upTo('tor', 'brakeWash', 'refit').use('socketSet', 'caliper'))).toEqual(['handsFull']);
+  });
+
+  it('too much force: the brake bent, the pads soaked, a wheel nut or a caliper bolt stripped, the piston seal torn, the race cracked, the hub nut too tight', () => {
+    for (const id of having('brake')) {
+      const h = upTo(id, 'brake', 'work');
+      expect(forced(h, 'spanner13', id === 'plover' ? 'brakeDrum' : 'caliper'), id).toMatchObject({ type: 'forced', text: expect.stringMatching(/bent/) });
+      expect(h.job.botched, id).toBe(true);
+    }
+    for (const id of having('brakeWash')) {
+      expect(forced(upTo(id, 'brakeWash', 'pads'), null, 'washer')?.text, id).toMatch(/soaked into the (pads|shoes)/);
+      const b = upTo(id, 'brakeWash', 'bed');
+      expect(forced(b, 'socketSet', BIKES.includes(id) ? 'axleNut' : 'wheelNuts'), id).toMatchObject({ type: 'stripped' });
+      expect(b.strippedText, id).toMatch(/thread has stripped: the wheel will work loose/);
+    }
+    for (const id of having('caliper')) {
+      expect(forced(upTo(id, 'caliper', 'piston'), null, 'caliper')?.text, id).toMatch(/seal has torn/);
+      const s = upTo(id, 'caliper', 'slide');
+      expect(forced(s, 'spanner13', 'caliper'), id).toMatchObject({ type: 'stripped' });
+      expect(s.strippedText, id).toMatch(/caliper bolt's thread has stripped/);
+    }
+    for (const id of having('bearing')) {
+      expect(forced(upTo(id, 'bearing', 'press'), null, 'bearing')?.text, id).toMatch(/race has cracked/);
+      expect(forced(upTo(id, 'bearing', 'nut'), 'socketSet', BIKES.includes(id) ? 'axleNut' : 'hubNut')?.text, id).toMatch(/run hot/);
+    }
+  });
+
+  it("a step out of order doesn't go", () => {
+    expect(early(job('rusty', 'brake'), 'socketSet', 'wheelNuts')).toBe('Jack it up before the wheel comes off');
+    expect(early(upTo('rusty', 'brake', 'off'), null, 'caliper')).toBe('Take the wheel off first');
+    expect(early(upTo('plover', 'brake', 'soak'), 'hammer', 'brakeDrum')).toBe('Soak it in penetrating oil first');
+    expect(early(upTo('plover', 'brake', 'work'), 'socketSet', 'axleNut')).toBe('Grease it first');
+    expect(early(upTo('rusty', 'brake', 'grease'), null, 'handlebars')).toBe('Put the wheel back on first');
+    expect(early(upTo('finch', 'brakeWash', 'look'), null, 'washer')).toBe('Look at the pads first');
+    expect(early(upTo('finch', 'brakeWash', 'pads'), 'socketSet', 'wheelNuts')).toBe('Refit the pads first');
+    expect(early(job('hornet', 'caliper'), 'spanner13', 'caliper')).toBe('Feel which wheel is hot first');
+    expect(early(upTo('hornet', 'caliper', 'off'), null, 'caliper')).toBe('Undo the caliper bolts first');
+    expect(early(job('asp', 'bearing'), 'socketSet', 'hubNut')).toBe('Find the grumbling wheel first');
+    expect(early(upTo('asp', 'bearing', 'hub'), 'hammer', 'bearing')).toBe('Take the wheel and the hub off first');
+    expect(early(upTo('asp', 'bearing', 'new'), null, 'bearing')).toBe('Drift the old bearing out first');
+    const h = upTo('asp', 'bearing', 'press');
+    expect(early(h, null, 'bearing')).toBeUndefined(); // in its turn, it goes
+    expect(h.holding).toBe(true);
+  });
+
+  it('the bench jobs still finish the same: the brake free, the brakes clean, the caliper free, a new bearing in', () => {
+    const faults = () => {
+      const f = { levels: {}, started: {}, kept: {}, fixed: [], fix: (k, o) => (f.fixed.push([k, !!o?.rough]), delete f.levels[k]), leave: (k, l) => (f.levels[k] = l) };
+      return f;
+    };
+    const finish = (h) => finishJob(h.job, { engine: {}, faults: faults(), fuel: {}, barnFind: { finish: () => {} } }, DEFAULT_BENCH_PARAMS);
+    const lines = {};
+    for (const [id, kind] of [['rusty', 'brake'], ['tor', 'brakeWash'], ['farm300', 'caliper'], ['yak', 'bearing']]) {
+      const h = job(id, kind);
+      doRight(h);
+      lines[kind] = finish(h);
+    }
+    expect(lines.brake).toBe('The brake is free and moves properly');
+    expect(lines.brakeWash).toBe('Brakes scrubbed clean: they bite properly again');
+    expect(lines.caliper).toBe('Caliper free: the wheel spins and the disc stays cool');
+    expect(lines.bearing).toBe('New bearing in: the wheel is silent and runs true');
+    const p = upTo('yak', 'bearing', 'press');
+    forced(p, null, 'bearing');
+    doRight(p);
+    expect(finish(p)).toBe('New bearing in, but it is a little tight and will wear quickly');
+  });
+});

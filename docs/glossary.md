@@ -143,6 +143,10 @@ A row is for a name with a choice in it. A thing with one obvious name does not 
 | throttle cable | The cable from the throttle (a thumb throttle, a twist grip, a hand throttle or a pedal) to the carb or the pump: freed and oiled where it is undone, and its free play set on its adjuster | accelerator cable, gas cable |
 | clutch cover | The cover on the right of a manual quad's or bike's crankcase, over its clutch, off with the 10 mm spanner | clutch case |
 | clutch plates | The stack of friction and steel plates under the clutch cover, held together by its springs: they wear thin, and the clutch slips | friction discs |
+| caliper | The brake's clamp behind a wheel, round its disc: bolted on with the 13 mm spanner, its piston worked back with the clamp | brake caliper, calliper |
+| brake drum | The old bike's brake, a drum in its wheel's hub worked by a cam from the lever: freed with the 13 mm spanner on its cam | brake shoe drum |
+| wheel bearing | The bearing in a wheel's hub it turns on: worn, it grumbles and wobbles; drifted out with the hammer and a new one pressed in at the vice | wheel race |
+| hub nut | The big nut on the end of a wheel's axle that holds the hub on, undone with the socket set to take the wheel and hub off together (a bike's is its axle nut) | axle hub nut, castle nut |
 | hoist | The engine hoist in the barn, hooked on the top of an engine to lift it out of the frame or let a spare down into it | engine crane, cherry picker |
 | drain tray | The tray the oil is drained into under the engine, and poured back from | oil tray |
 | intake boot | The rubber boot between the carb (or a throttle body) and the air box or the cylinder, held by a worm-drive clip at each end: it perishes and splits, and the engine sucks air past it | inlet rubber, carb rubber |

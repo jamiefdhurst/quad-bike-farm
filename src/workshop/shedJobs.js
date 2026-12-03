@@ -76,11 +76,13 @@ export const SHED_JOBS = {
     name: 'Wash the caked brakes',
     piece: 'washer',
     steps: [
-      { id: 'wheel', text: 'Take the wheels off to get at the calipers', kind: 'press' },
+      // By hand (#1467): jacked, and the wheel off with the socket set; one wheel stands for all of them.
+      { id: 'jack', text: 'Jack it up', kind: 'press' },
+      { id: 'wheel', text: 'Take the wheels off to get at the calipers', kind: 'press', tool: 'socket set' },
       { id: 'look', text: 'Look at the pads and the disc: how caked are they?', kind: 'press', inspect: true },
       { id: 'pads', text: 'Take the pads out and scrub them and the caliper in the washer', kind: 'hold', need: 1.1, limit: 2.4 },
       { id: 'refit', text: 'Refit the pads and the wheels', kind: 'press' },
-      { id: 'bed', text: 'Do the wheel nuts up: snug, not tight', kind: 'hold', need: 0.6, limit: 1.3 },
+      { id: 'bed', text: 'Do the wheel nuts up: snug, not tight', kind: 'hold', need: 0.6, limit: 1.3, tool: 'socket set' },
     ],
   },
   // The pit ------------------------------------------------------------------
@@ -115,7 +117,8 @@ export const SHED_JOBS = {
       { id: 'under', text: 'Get down in the pit and feel which wheel is hot', kind: 'press', inspect: true },
       { id: 'off', text: 'Undo the caliper bolts and slide it off the disc', kind: 'hold', need: 0.9 },
       { id: 'piston', text: 'Work the piston back with the clamp: firm, not forced', kind: 'hold', need: 0.9, limit: 1.8 },
-      { id: 'slide', text: 'Grease the slide pins and refit the caliper', kind: 'press' },
+      // By hand (#1467): its bolts done up with a window, so one can strip.
+      { id: 'slide', text: 'Grease the slide pins, refit the caliper and do its bolts up: snug, not tight', kind: 'hold', need: 0.7, limit: 1.5 },
     ],
   },
   bearing: {
@@ -123,11 +126,11 @@ export const SHED_JOBS = {
     piece: 'pit',
     steps: [
       { id: 'under', text: 'Spin each wheel from the pit and listen for the grumble', kind: 'press', inspect: true },
-      { id: 'hub', text: 'Take the wheel and the hub off', kind: 'hold', need: 1 },
-      { id: 'new', text: 'Take a new bearing off the rack and drift the old one out', kind: 'press', part: 'bearing' },
+      { id: 'hub', text: 'Take the wheel and the hub off', kind: 'hold', need: 1, tool: 'socket set' }, // by its hub nut (#1467)
+      { id: 'new', text: 'Take a new bearing off the rack and drift the old one out', kind: 'press', part: 'bearing', tool: 'hammer' },
       { id: 'press', text: 'Press the new bearing in: square, not forced', kind: 'hold', need: 1.1, limit: 2.3 },
       { id: 'pack', text: 'Pack it with grease and refit the hub', kind: 'press' },
-      { id: 'nut', text: 'Do the axle nut up: snug, not tight, or it runs hot', kind: 'hold', need: 0.6, limit: 1.3 },
+      { id: 'nut', text: 'Do the hub nut up: snug, not tight, or it runs hot', kind: 'hold', need: 0.6, limit: 1.3, tool: 'socket set' },
     ],
   },
 };
