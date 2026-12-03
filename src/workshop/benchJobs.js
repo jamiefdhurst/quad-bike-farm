@@ -404,10 +404,10 @@ export const JOBS = {
   points: {
     name: 'Clean and gap the points',
     steps: [
-      { id: 'cover', text: 'Take the magneto cover off', kind: 'press' },
+      { id: 'cover', text: 'Undo its screws and take the magneto cover off', kind: 'press', tool: 'screwdriver' },
       { id: 'file', text: 'Rub the pitted contacts clean with a points file', kind: 'hold', need: 1 },
       { id: 'gap', text: 'Set the gap with the feeler gauge: a hair under the thickness of a cigarette card', kind: 'hold', need: 0.7, limit: 1.4 },
-      { id: 'refit', text: 'Put the cover back', kind: 'press' },
+      { id: 'refit', text: 'Put the cover back and do its screws up', kind: 'press', tool: 'screwdriver' },
     ],
   },
   kick: {

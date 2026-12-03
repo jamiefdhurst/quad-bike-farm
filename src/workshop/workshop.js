@@ -9,6 +9,8 @@ import { seatAccess, bedAccess } from '../vehicle/bonnet.js';
 import { pressureWhyNot } from '../farm/shed.js';
 import { nextPick, stepHold } from './toolboxPick.js';
 import { TOOL_BY_ID } from '../items/toolKit.js';
+import { jobSpec } from './handJob.js';
+import { BenchJob } from './benchJobs.js';
 import {
   DEFAULT_TUNE_PARAMS,
   TUNE_PARAM_RANGES,
@@ -53,6 +55,7 @@ const POD_NAMES = { analogue: 'analogue pod', digital: 'digital pod' };
 // (the air filter, the lift pump) time themselves; the rest are a press. `run` names the method; `kind` is its argument where it has one.
 const ACTIONS = [
   { sel: '.ws-service', hold: true, run: 'service' },
+  { sel: '.ws-plugChange', run: 'changePlug' },
   { sel: '.ws-bleed', own: 'bleed' },
   { sel: '.ws-filter', own: 'filter' },
   ...['puncture', 'belt', 'cable', 'carb', 'mounts', 'battery', 'terminals', 'chain', 'tap'].map((kind) => ({ sel: `[data-fix="${kind}"]`, run: 'repair', kind })),
@@ -309,6 +312,31 @@ export class Workshop {
     if (unit.engine.params.runsOnDiesel) unit.quad.sump?.fill();
     this.render();
     for (const c of this.game.companions) c.voice.onTinker?.('service');
+  }
+
+  /** The job spec for changing this vehicle's plug by hand, or null when it has none (a diesel). */
+  plugSpec(unit) {
+    return jobSpec(unit?.model, 'plug');
+  }
+
+  /**
+   * The plug changed by hand out here in the yard (#1458): the panel shuts, the toolbox stays open at your feet, and the job is done on the
+   * vehicle itself with the box's tools, as it is at the bench (handJobHost.js), the old plug going in your pocket. A new plug off the
+   * shelf is as good fitted here as at the bench, so it isn't left rough.
+   */
+  changePlug() {
+    const unit = this.unit;
+    const spec = this.plugSpec(unit);
+    const bench = this.game.bench;
+    if (!unit || !spec || !bench?.hand || this.lacks('act:plugChange')) return;
+    if (!this.game.spares.has('plug')) {
+      this.game.hud.toast('There is no new spark plug on the shelf: order one from the parts rack in the barn');
+      return;
+    }
+    this.tookTool = true; // the box stays open on the ground for its plug spanner
+    this.close();
+    bench.hand.start(unit, new BenchJob('plug', bench.params, this.game.spares), spec, { yard: true });
+    bench.say('jobStart', 'plug');
   }
 
   /**
@@ -799,6 +827,7 @@ export class Workshop {
         <div class="ws-explain"></div>
         <div class="ws-foot">
           <button type="button" class="ws-btn hold ws-service">Service it</button>
+          <button type="button" class="ws-btn ws-plugChange">Change the spark plug</button>
           <button type="button" class="ws-btn hold ws-bleed">Bleed the fuel at the lift pump</button>
           <button type="button" class="ws-btn hold ws-filter">Clean the air filter</button>
           <button type="button" class="ws-btn ws-fix" data-fix="puncture">Pump and patch tyres</button>
@@ -867,6 +896,7 @@ export class Workshop {
     el.querySelector('.ws-reset').addEventListener('click', () => this.backToStock());
     el.querySelector('.ws-silencer').addEventListener('click', () => this.toggleSilencer());
     el.querySelector('.ws-service').addEventListener('click', () => this.service());
+    el.querySelector('.ws-plugChange').addEventListener('click', () => this.changePlug());
     el.querySelector('.ws-strip').addEventListener('click', () => this.stripDown());
     el.querySelector('.ws-drain').addEventListener('click', () => this.drainFuel());
     el.querySelector('.ws-water').addEventListener('click', () => this.drainWater());
@@ -925,6 +955,7 @@ export class Workshop {
     const word = rough < 0.15 ? 'sweet' : rough < 0.35 ? 'a bit lumpy' : rough < 0.6 ? 'rough' : 'very rough';
     this.el.querySelector('.ws-cond').textContent = `Running ${word}: roughness ${rough.toFixed(2)}${e.wear >= 0.005 ? ` (${e.wear.toFixed(2)} of it wear)` : ''}. A service clears the wear.`;
     this.el.querySelector('.ws-service').disabled = this.isServiced(unit);
+    this.el.querySelector('.ws-plugChange').style.visibility = this.plugSpec(unit) ? '' : 'hidden'; // a diesel has no plug
     this.el.querySelector('.ws-drain').disabled = !this.canDrain(unit);
     this.el.querySelector('.ws-water').disabled = !this.canDrainWater(unit);
     this.el.querySelector('.ws-water').style.visibility = this.isDiesel ? 'hidden' : '';

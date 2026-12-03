@@ -51,6 +51,7 @@ export const PANEL_TOOLS = {
   'row:clutch': ['socket set'],
   'row:tyres': ['tyre gauge'],
   'act:service': ['plug spanner', 'feeler gauge'],
+  'act:plugChange': ['plug spanner'], // the plug changed by hand in the yard (#1458)
   'act:bleed': ['spanner'],
   'act:filter': ['screwdriver'],
   'act:puncture': ['tyre levers', 'pump'], // a spare inner tube: the wheel off and the tyre levered off the rim
