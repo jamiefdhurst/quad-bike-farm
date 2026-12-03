@@ -50,15 +50,16 @@ async function loadCompanionGltf({ paint = false } = {}) {
 
 /**
  * [{ id, rig, height }] for every girl in CHARACTERS, dressed as her params say, standing in the model's rest pose. `paint`: her
- * texture's real pixels (her hair found as the game finds it, and her neckline cut), rather than blank ones.
+ * texture's real pixels (her hair found as the game finds it, and her neckline cut), rather than blank ones. `only`: just the girl
+ * with that id, for a test that dresses one girl many times.
  */
-export async function buildAllGirls({ paint = false } = {}) {
+export async function buildAllGirls({ paint = false, only = null } = {}) {
   const gltf = await loadCompanionGltf({ paint });
   const { CharacterRig } = await import('../../src/npc/characterRig.js');
   const { shapeFigure } = await import('../../src/npc/figure.js');
   const { applyOutfit, refitOutfit, OUTFITS } = await import('../../src/npc/outfit.js');
   const { CHARACTERS } = await import('../../src/npc/characters.js');
-  return CHARACTERS.map(({ id, params }) => {
+  return CHARACTERS.filter(({ id }) => !only || id === only).map(({ id, params }) => {
     const rig = new CharacterRig(gltf, params.height);
     shapeFigure(rig, { bust: params.bust, waist: params.waist, hips: params.hips });
     const outfit = OUTFITS[params.outfit] ?? OUTFITS.original;
