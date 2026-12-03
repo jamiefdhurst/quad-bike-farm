@@ -367,6 +367,38 @@ describe('the tool board in a stand-in game', async () => {
     expect(begun).toEqual([['chain', true, true], ['newBelt', true, true], ['cable', true, true]]);
   });
 
+  it("the toolbox's battery out and back in is the bench's job by hand where the vehicle stands, the seat off as its first step (#1468)", () => {
+    const toasts = [];
+    const started = [];
+    const near = { where: 'loose', worldPosition: () => ({ distanceTo: () => 0.5 }) };
+    const unit = { id: 'q1', label: 'Farm 300', engine: { batteryOut: false, params: {} }, quad: { liftSeat: { isOff: false }, position: {} } };
+    const panel = Object.assign(Object.create(Workshop.prototype), {
+      game: {
+        toolBoard: Object.assign(Object.create(ToolBoard.prototype), { kit: new ToolKit() }),
+        hud: { toast: (t) => toasts.push(t) },
+        bench: { hand: { specFor: (u, kind) => (kind ? {} : null) } },
+        batteries: new Map([['q1', near]]),
+        power: { heldBattery: () => null },
+        charger: { params: { fitRange: 1.5 } },
+        companions: [],
+      },
+      unit,
+      repairShown: () => true,
+      patchByHand: (u, kind) => started.push(kind),
+    });
+    panel.repair('battery'); // the seat still on: the job's first step takes it off, so no "take the seat off first"
+    expect(started).toEqual(['chargeOn']);
+    expect(toasts).toEqual([]);
+    unit.engine.batteryOut = true;
+    panel.repair('battery'); // lying by it: lowered in by hand
+    expect(started).toEqual(['chargeOn', 'chargeOff']);
+    near.worldPosition = () => ({ distanceTo: () => 9 });
+    panel.repair('battery');
+    expect(started).toEqual(['chargeOn', 'chargeOff']);
+    expect(toasts).toEqual(['Bring the Farm 300 battery over to fit it']);
+    expect(PANEL_TOOLS['act:battery']).toEqual(['spanner']);
+  });
+
   it('wants only the pump to plug a tyre, but the socket set and the levers too for a tube', () => {
     expect(new ToolKit().whyNot(PANEL_TOOLS['act:plug'], false)).toBe("This wants the foot pump, and it isn't in the toolbox: on the board over the bench");
     expect(PANEL_TOOLS['act:puncture']).toEqual(['socket set', 'tyre levers', 'pump']);
