@@ -51,6 +51,23 @@ describe('the small ads pictures (#1392)', () => {
     }
   });
 
+  it('stands every vehicle on its own wheels, each where its layout puts it with its tyre on the ground', () => {
+    for (const id of Object.keys(FOR_SALE)) {
+      const { model, layout } = pics.pictureModel(specOf(id));
+      const seen = new Set();
+      for (const w of layout.wheels) {
+        const wheel = model.getObjectByName(w.name);
+        expect(wheel, `${id} ${w.name}`).toBeTruthy();
+        expect(wheel.position.x, `${id} ${w.name}`).toBeCloseTo(w.x, 3);
+        expect(wheel.position.z, `${id} ${w.name}`).toBeCloseTo(w.z, 3);
+        const tyre = new THREE.Box3().setFromObject(wheel.getObjectByName('spin') ?? wheel);
+        expect(Math.abs(tyre.min.y), `${id} ${w.name} off the ground`).toBeLessThan(0.01);
+        seen.add(`${wheel.position.x.toFixed(3)},${wheel.position.z.toFixed(3)}`);
+      }
+      expect(seen.size, `${id}: wheels on top of each other`).toBe(layout.wheels.length);
+    }
+  });
+
   it('paints it in the colour asked for, with the wear on its coat', () => {
     const spec = specOf('farm300');
     const { scene } = pics.vehicleStage(spec, { colour: 0x1f5fb0, wear: 0.8, bake: false });

@@ -113,7 +113,6 @@ export class AdPictures {
         return;
       }
     } while (timeLeft());
-    if (!this.busy) this.freeStudio();
     this.pump();
   }
 
@@ -127,15 +126,13 @@ export class AdPictures {
   *shootSteps(spec, look) {
     const stage = yield* vehicleStageSteps(spec, look);
     this.studio ??= new Studio(VEHICLE_PICTURE_SIZE);
-    yield this.studio.compile(stage); // (the stage isn't disposed: its kit materials may be shared with the yard's vehicles, and the studio's context going frees what it drew)
+    yield this.studio.compile(stage); // (the stage isn't disposed: its kit materials may be shared with the yard's vehicles)
     const canvas = this.studio.shoot(stage);
     return { canvas, url: canvas.toDataURL('image/png') };
   }
 
-  freeStudio() {
-    this.studio?.dispose();
-    this.studio = null;
-  }
+  // The studio is kept for the session, not freed when the queue empties: a renderer leaves a listener on every material it drew, and the kit's
+  // shared materials would keep each freed one alive, so a new one a day would pile up; and kept, its shaders stay compiled for the next shoot.
 }
 
 /** A spare moment: the browser's idle time where it has it (within a second whatever happens), or the next turn. */
