@@ -113,7 +113,7 @@ export const JOB_SPECS = {
   ursa: quadSpec('on the left of the cylinder head, under the tank', 16),
   rb300: quadSpec('on the left of the cylinder head, under the tank', 18),
   shepherd: quadSpec('on top of the cylinder head', 18, { shows: [], pull: [0.03, 0.004, 0] }), // the bikes' and the three-wheeler's engines are in the open
-  clipper: quadSpec('on the back of the cylinder head, under the bonnet', 16, { battery: false, fourStroke: false, pull: [0.04, -0.03, 0.015] }), // the mower's head is under its bonnet, by your feet
+  clipper: quadSpec('on the back of the cylinder head, under the bonnet', 16, { battery: false, fourStroke: false }), // its cap swings off about its lead (mowerDetail.js) // the mower's head is under its bonnet, by your feet
   hornet: quadSpec('on the left of the cylinder head', 21, { fourStroke: false }),
   adder: quadSpec('on top of the cylinder head, under the tank', 21, { shows: ['cylinder'], fourStroke: false }),
   asp: quadSpec('on the left of the cylinder head', 21, { fourStroke: false, battery: false }),

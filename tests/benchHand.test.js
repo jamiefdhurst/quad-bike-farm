@@ -642,4 +642,27 @@ describe('ignition by hand on every vehicle (#1458)', () => {
     expect(t.bench.hand.hand.kind).toBe('plug');
     expect(panel.plugSpec({ model: 'crag' })).toBeNull(); // a diesel's toolbox has no plug to change
   });
+
+  it("a car's plug change wants four new plugs on the shelf, at the bench and from the toolbox", async () => {
+    const { Workshop } = await import('../src/workshop/workshop.js');
+    const t = setup('tor', models.tor);
+    t.shelf.has = (p) => t.shelf.count(p) > 0;
+    t.shelf.n.plug = 3;
+    expect(t.bench.partFor('plug', t.unit)).toEqual({ part: 'plug', count: 4 });
+    expect(t.bench.partOk('plug', t.unit)).toBe(false);
+    const toasts = [];
+    const panel = Object.assign(Object.create(Workshop.prototype), {
+      unit: t.unit,
+      close: vi.fn(),
+      game: { bench: t.bench, spares: t.shelf, hud: { toast: (m) => toasts.push(m) }, toolBoard: { panelWhyNot: () => null } },
+    });
+    panel.changePlug();
+    expect(toasts).toEqual(["It wants 4 new spark plugs and the shelf hasn't got them: order some from the parts rack in the barn"]);
+    expect(t.bench.hand.active).toBe(false);
+    t.shelf.n.plug = 4;
+    expect(t.bench.partOk('plug', t.unit)).toBe(true);
+    panel.changePlug();
+    expect(t.bench.hand.active).toBe(true);
+    expect(setup('hornet', models.hornet).bench.partFor('plug')).toEqual({ part: 'plug', count: 1 });
+  });
 });

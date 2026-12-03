@@ -329,8 +329,9 @@ export class Workshop {
     const spec = this.plugSpec(unit);
     const bench = this.game.bench;
     if (!unit || !spec || !bench?.hand || this.lacks('act:plugChange')) return;
-    if (!this.game.spares.has('plug')) {
-      this.game.hud.toast('There is no new spark plug on the shelf: order one from the parts rack in the barn');
+    const need = spec.rounds?.length ?? 1; // a car's four plugs, one for each
+    if (this.game.spares.count('plug') < need) {
+      this.game.hud.toast(need > 1 ? `It wants ${need} new spark plugs and the shelf hasn't got them: order some from the parts rack in the barn` : 'There is no new spark plug on the shelf: order one from the parts rack in the barn');
       return;
     }
     this.tookTool = true; // the box stays open on the ground for its plug spanner

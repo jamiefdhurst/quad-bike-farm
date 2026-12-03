@@ -347,11 +347,18 @@ export function addMowerEngine(root, MAT) {
   seat.position.set(0, 0.02, 0);
   seat.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), along);
   cyl.add(seat);
-  const capFrom = along.clone().multiplyScalar(0.014).add(seat.position);
-  const capTo = along.clone().multiplyScalar(0.062).add(seat.position);
+  // The cap over the plug and its HT lead round to the coil on the barrel's side. The cap's origin is at the coil, where the lead joins, so
+  // pulled off it swings about there (handJobHost.js, `offQuaternion`) and the lead stays joined, as a car's does (engineBay.js plugAndCap).
+  const joint = new THREE.Vector3(-0.06, 0.04, 0.09);
+  const capFrom = along.clone().multiplyScalar(0.014).add(seat.position).sub(joint);
+  const capTo = along.clone().multiplyScalar(0.062).add(seat.position).sub(joint);
   const cap = tube(capFrom.toArray(), capTo.toArray(), 0.009, MAT.rubber, cyl, 8);
   cap.name = 'plugCap';
   cap.userData.named = true;
+  cap.position.copy(joint);
+  mesh(cableGeometry([capTo.toArray(), [capTo.x - 0.03, capTo.y + 0.02, capTo.z + 0.01], [0, 0, 0]], 0.0035, { sag: 0.01 }), MAT.rubber, cap, 'plugLead');
+  cap.userData.offQuaternion = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3().crossVectors(capTo, along).normalize(), 0.6);
+  rbox(0.03, 0.022, 0.04, 0.006, MAT.engineDark, -0.06, 0.04, 0.1, cyl, 'coil'); // the coil the lead runs from
   mergeStatic(cyl); // the fins, one draw call a material
   // The silencer low at the right-hand back, a rusty can with a heat shield, and its tip.
   const [sx, sy, sz] = E.silencer;
