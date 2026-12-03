@@ -221,6 +221,7 @@ export function addAgEngine(root, MAT) {
   const E = AG_ENGINE;
   const c = E.case;
   rbox(c.w, c.h, c.d, 0.035, MAT.engine, 0, c.y, c.z, root, 'crankcase');
+  partMark(root, 'dipstickLoop', -c.w / 2 - 0.004, c.y + 0.05, c.z + 0.12); // the oil filler's cap with its dipstick, in the right of the crankcase ahead of the clutch cover (#1461)
   rbox(c.w * 0.72, c.h * 0.6, 0.12, 0.025, MAT.engine, 0, c.y - 0.03, c.z - 0.2, root); // the gearbox behind
   const g = E.generator;
   mesh(new THREE.CylinderGeometry(g.r, g.r, 0.022, 22).rotateZ(Math.PI / 2).translate(g.x, g.y, g.z), MAT.alloy, root, 'generatorCover');

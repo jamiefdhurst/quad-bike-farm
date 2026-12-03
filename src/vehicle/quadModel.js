@@ -1174,6 +1174,11 @@ function buildEngine(root, sport, liquid = false, hornet = false) {
     rbox(0.07, 0.03, 0.05, 0.012, MAT.engineDark, 0, 0.26, 0.09, cyl);
     pipe([[0, 0.26, 0.11], [0, 0.27, 0.22], [0.0, 0.16, 0.5]], 0.016, MAT.rubber, cyl, { bend: 0.08 });
     plugCap(cyl, 0.01, 0.27); // on the squat head's top (#222)
+    // Named for the coolant job by hand (#1461): the thermostat's housing where the top hose leaves the head, the hose's clip at the radiator
+    // in the shroud's nose, and the radiator's cap on its top.
+    partMark(cyl, 'thermostatHousing', 0, 0.26, 0.09);
+    partMark(cyl, 'hoseClip', 0, 0.16, 0.5);
+    partMark(cyl, 'radiatorCap', 0, 0.2, 0.55);
     const carb = tube([0, 0.1, -0.08], [0, 0.12, -0.17], 0.026, MAT.engine, cyl, 10); // named, with its float bowl, for the carb jobs by hand (#1460)
     carb.name = 'carb';
     partMark(carb, 'floatBowl', 0, 0.084, -0.125);
@@ -1189,6 +1194,7 @@ function buildEngine(root, sport, liquid = false, hornet = false) {
   }
   rbox(hornet ? 0.16 : 0.2, 0.06, hornet ? 0.16 : sport ? 0.2 : 0.19, 0.025, sport ? MAT.engine : MAT.engineDark, 0, sport ? 0.24 : 0.215, 0, cyl, 'cylinderHead'); // named: a job by hand shows it with the plug in it (#220)
   if (!sport) partMark(cyl, 'tappetCovers', 0, 0.195, 0.1); // the four-stroke's round valve caps, on the head's front; a two-stroke has none
+  if (!sport) partMark(engine, 'dipstickLoop', 0.1, 0.56, -0.1); // the oil filler's cap with its dipstick, on top of the crankcase behind the barrel, on the left (#1461)
   if (hornet) {
     plugCap(cyl);
     return engine; // its carb, intake and airbox are in the open, made by addHornetEngine
@@ -1533,6 +1539,13 @@ export function buildQuadModel({ bodyColor = 0xa8271f, dashStyle = 'farm300', st
 
   buildFrame(root, sport, barsY(style), style === 'utility' ? -0.9 : gz || rb300 ? -0.84 : hornet || racer || junior ? -0.93 : -0.98); // the Farm 300's rails end under its rear deck and the Bruin's inside its own, not out behind the tail lamp
   const engine = buildEngine(root, sport, race, hornet || junior);
+  if (style === 'bruin') {
+    // The Bruin is water-cooled under its air-cooled-looking barrel: named for the coolant job by hand (#1461), the thermostat's housing on
+    // the head's front, the top hose's clip at the radiator behind the nose, and the radiator's cap under the front rack.
+    partMark(engine, 'thermostatHousing', 0, 0.77, 0.24);
+    partMark(root, 'hoseClip', 0, 0.66, 0.74);
+    partMark(root, 'radiatorCap', 0, 0.74, 0.8);
+  }
   buildExhaust(engine, sport, race, hornet, racer, junior, ursa);
 
   // Suspension: wishbones at the front, a swingarm or more wishbones at the back.
@@ -1822,7 +1835,7 @@ export function buildQuadModel({ bodyColor = 0xa8271f, dashStyle = 'farm300', st
       ];
   if (!racer && !junior) add(loftGeometry(tankStations, { exponent: style === 'utility2' || gz || rb300 || farm ? 5 : race ? 6 : 3.2 }), rb300 ? MAT.plastic : paint, root, 'tank'); // the RB300's cover is black
   buildFuelTap(root, tapStyle);
-  const tankCap = add(lathe([[0.036, -0.012], [0.036, 0.004], [0.03, 0.012], [0.001, 0.012]], 18), MAT.chrome, root);
+  const tankCap = add(lathe([[0.036, -0.012], [0.036, 0.004], [0.03, 0.012], [0.001, 0.012]], 18), MAT.chrome, root, 'tankCap'); // named for the two-stroke oil by hand (#1461)
   tankCap.position.set(0, racer ? shroudTop(0.2) + 0.001 : junior ? juniorTop(0.2) + 0.001 : race ? 0.908 : 0.928, racer || junior ? 0.2 : race ? 0.38 : 0.36); // on the Adder's shroud, which is its tank cover
 
   // Racks (utility quads only, and not the one-seat kids' quad).

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { partMark } from './partMarks.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { buildDash } from './dash.js';
 import { loftGeometry, mergeStatic, rod, springGeometry, sweepGeometry } from './quadGeometry.js';
@@ -201,6 +202,9 @@ export function buildTractorModel({ bodyColor = 0xb02a20, dashStyle = 'tractor' 
   // The engine, grey and in the open under the bonnet's lower edge: the block, the sump and the pedestal the front axle pivots on, with
   // the cast manifold, the injection pump and the two filters on its left.
   rbox(0.36, 0.44, 0.9, 0.04, MAT.cast, 0, 0.68, 0.78, root, 'engine');
+  // Named for the coolant job by hand (#1461): the thermostat's housing on the head's front, and the top hose's clip at the radiator under the nose.
+  partMark(root, 'thermostatHousing', 0, 0.9, 1.21);
+  partMark(root, 'hoseClip', 0, 1.0, 1.3);
   rbox(0.34, 0.14, 0.62, 0.03, MAT.castDark, 0, 0.42, 0.74, root); // sump
   rbox(0.3, 0.3, 0.42, 0.04, MAT.castDark, 0, 0.5, 1.02, root); // the front pedestal the axle pivots on
   axleCyl(0.09, 0.06, MAT.castDark, 0, 0.78, 1.17, root); // fan belt pulley
@@ -237,7 +241,7 @@ export function buildTractorModel({ bodyColor = 0xb02a20, dashStyle = 'tractor' 
   add(new THREE.TorusGeometry(0.045, 0.006, 6, 18).rotateX(Math.PI / 2), paint, root).position.set(MF_AIR.x, MF_AIR.top - 0.015, MF_AIR.z);
   // The radiator cap on top of the nose, and the grille: a grey frame with two banks of slats either side of a plain middle strip.
   add(new THREE.CylinderGeometry(0.04, 0.05, 0.04, 14), MAT.castDark, root).position.set(0, 1.155, 1.25);
-  add(new THREE.CylinderGeometry(0.026, 0.026, 0.05, 12), MAT.brass, root).position.set(0, 1.19, 1.25);
+  add(new THREE.CylinderGeometry(0.026, 0.026, 0.05, 12), MAT.brass, root, 'radiatorCap').position.set(0, 1.19, 1.25); // named for the coolant job by hand (#1461)
   // The grille is the nose face's own shape pulled in a little (the same superellipse as the loft's end), so it fits the front body: a grey frame
   // round a dark back, two banks of slats whose ends follow the outline, and a plain strip down the middle.
   const G = MF_GRILLE;

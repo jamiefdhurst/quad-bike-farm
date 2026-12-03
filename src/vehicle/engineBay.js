@@ -253,7 +253,7 @@ export function buildEngineBay(root, kind) {
   box(0.27, 0.08, len - 0.02, 0.012, tdi ? m.tdiBlock : m.block, 0, yHead, zc); // the head
   box(0.22, 0.06, len - 0.1, 0.025, tdi ? m.rockerTdi : m.rocker, 0, yRock, zc - 0.01); // the rocker cover
   g.add(boltsMesh(boltRow([0.09, yRock + 0.03, zc - len / 2 + 0.1], [0.09, yRock + 0.03, zc + len / 2 - 0.12], 3).concat(boltRow([-0.09, yRock + 0.03, zc - len / 2 + 0.1], [-0.09, yRock + 0.03, zc + len / 2 - 0.12], 3)), [0, 1, 0], m.steel, { size: 0.008, name: '' })); // the rocker cover's bolts
-  cyl(0.03, 0.03, m.plastic, 0, yRock + 0.04, zc + len / 2 - 0.12); // the oil filler cap, on the rocker cover
+  cyl(0.03, 0.03, m.plastic, 0, yRock + 0.04, zc + len / 2 - 0.12).name = 'oilFiller'; // the oil filler cap, on the rocker cover (named for topping up by hand, #1461)
   box(0.24, 0.22, 0.05, 0.02, tdi ? m.tdiBlock : m.block, 0, yBlock + 0.02, z0 + len + 0.02); // the timing cover
   const fanZ = z0 + len + 0.1;
   cyl(0.035, 0.06, m.steel, 0, yBlock + 0.03, fanZ, 'z'); // the fan's hub
@@ -275,12 +275,15 @@ export function buildEngineBay(root, kind) {
   for (let i = 0; i < 14; i++) fins.push(new THREE.BoxGeometry(0.006, rTop - rBot - 0.06, 0.072).translate(-rw / 2 + 0.03 + i * (rw - 0.06) / 13, (rTop + rBot) / 2, rz));
   mesh(merge(fins), m.fin, g);
   box(rw + 0.02, 0.05, 0.08, 0.01, m.tank, 0, rTop + 0.02, rz); // the top tank
-  cyl(0.025, 0.02, m.alloy, 0.12, rTop + 0.055, rz, null, 16); // the radiator's cap
+  cyl(0.025, 0.02, m.alloy, 0.12, rTop + 0.055, rz, null, 16).name = 'radiatorCap'; // the radiator's cap
   cyl(0.03, 0.005, m.alloy, 0.12, rTop + 0.066, rz, null, 16);
   box(rw + 0.02, 0.05, 0.08, 0.01, m.tank, 0, rBot - 0.02, rz); // the bottom tank
   box(rw - 0.06, rTop - rBot - 0.04, 0.012, 0.004, m.plastic, 0, (rTop + rBot) / 2, rz - 0.05); // the cowl's back plate
   // The hoses: the top hose from the thermostat at the head's front to the top tank, the bottom one from the water pump, and the heater's back to the bulkhead.
   hose([[0, yHead + 0.02, z0 + len - 0.02], [0.04, yHead + 0.04, (z0 + len + rz) / 2], [-0.08, rTop + 0.01, rz - 0.05]], 0.022, { ribbed: tdi });
+  // Named for the coolant job by hand (#1461): the thermostat's housing where the top hose leaves the head, and its clip at the radiator.
+  partMark(g, 'thermostatHousing', 0, yHead + 0.02, z0 + len - 0.02);
+  partMark(g, 'hoseClip', -0.08, rTop + 0.01, rz - 0.05);
   hose([[0.06, yBlock - 0.05, z0 + len + 0.04], [0.14, rBot - 0.02, (z0 + len + rz) / 2], [0.16, rBot - 0.02, rz - 0.05]], 0.022);
   hose([[0.15, yHead - 0.02, z0 + 0.12], [0.25, yHead - 0.04, z0 + 0.02], [0.24, yHead - 0.08, b.bulkhead + 0.005]], 0.012);
   hose([[0.15, yBlock + 0.05, z0 + 0.2], [0.28, yBlock + 0.02, z0 + 0.05], [0.28, yBlock - 0.02, b.bulkhead + 0.005]], 0.012);
@@ -560,7 +563,7 @@ export function buildCarBay(root, kind, body) {
   for (let i = 0; i < 5; i++) blades.push(new THREE.BoxGeometry(0.045, 0.11, 0.006).translate(0, 0.07, 0).rotateZ((i * Math.PI * 2) / 5 + 0.3).translate(0, (rTop + rBot) / 2, fz + 0.012));
   mesh(merge(blades), m.plastic, g);
   if (b.engine === 'finch') { // the Finch's cap is on the radiator itself
-    cyl(0.024, 0.02, m.alloy, -0.18, rTop + 0.045, rz, null, 16);
+    cyl(0.024, 0.02, m.alloy, -0.18, rTop + 0.045, rz, null, 16).name = 'radiatorCap';
     cyl(0.03, 0.005, m.alloy, -0.18, rTop + 0.056, rz, null, 16);
   }
 
@@ -596,13 +599,16 @@ export function buildCarBay(root, kind, body) {
   if (b.engine === 'griffin') {
     // Its filler cap through a hole in the cover, on a neck down to the cam cover, between the middle two plugs and forward of them (#1458:
     // seen with the cover off, it stands on the cam cover rather than over a plug).
-    cyl(0.03, 0.012, m.yellow, xc, rockTop + 0.05, zc + 0.055, null, 16);
+    cyl(0.03, 0.012, m.yellow, xc, rockTop + 0.05, zc + 0.055, null, 16).name = 'oilFiller';
     cyl(0.021, 0.046, m.plastic, xc, rockTop + 0.022, zc + 0.055, null, 14);
   }
-  else cyl(0.028, 0.025, m.plastic, xc - 0.12, rockTop + 0.008, zc + 0.02, null, 16);
+  else cyl(0.028, 0.025, m.plastic, xc - 0.12, rockTop + 0.008, zc + 0.02, null, 16).name = 'oilFiller';
 
   // The hoses: the top hose from the thermostat at the head's right end to the radiator, the bottom one from the water pump, and the heater's to the bulkhead.
   hose([[xc - xw / 2 + 0.03, yHead, zc + 0.05], [xc - xw / 2 - 0.04, yHead + 0.01, (zc + rz) / 2], [-rw / 2 + 0.05, rTop + 0.01, rz - 0.035]], 0.02, { ribbed: diesel });
+  // Named for the coolant job by hand (#1461): the thermostat's housing at the head's end where the top hose leaves it, and its clip at the radiator.
+  partMark(g, 'thermostatHousing', xc - xw / 2 + 0.03, yHead, zc + 0.05);
+  partMark(g, 'hoseClip', -rw / 2 + 0.05, rTop + 0.01, rz - 0.035);
   hose([[xc - xw / 2 + 0.04, 0.47, zc + depth / 2], [-0.2, rBot + 0.02, (zc + rz) / 2], [-rw / 2 + 0.08, rBot - 0.01, rz - 0.035]], 0.02);
   hose([[xc - 0.1, yHead - 0.02, zc - depth / 2], [xc - 0.12, yHead - 0.04, hz + 0.08], [xc - 0.12, yHead - 0.06, hz - 0.001]], 0.011);
   hose([[xc - 0.02, 0.5, zc - depth / 2], [xc - 0.02, 0.48, hz + 0.08], [xc - 0.02, 0.47, hz - 0.001]], 0.011);
@@ -634,7 +640,7 @@ export function buildCarBay(root, kind, body) {
     side((ex, ez) => { // the expansion tank: old translucent plastic gone yellow, its cap and the level line, its hose to the radiator
       const top = under(ez) - 0.05;
       box(0.13, 0.15, 0.15, 0.02, m.cream, ex, top - 0.075, ez);
-      cyl(0.026, 0.03, m.plastic, ex, top + 0.012, ez, null, 14);
+      cyl(0.026, 0.03, m.plastic, ex, top + 0.012, ez, null, 14).name = 'expansionCap'; // where the coolant goes in (#1461)
       box(0.132, 0.004, 0.152, 0.001, m.plastic, ex, top - 0.07, ez);
       hose([[ex, top - 0.14, ez + 0.06], [-rw / 2 + 0.06, rTop - 0.02, rz - 0.04]], 0.009);
     });
