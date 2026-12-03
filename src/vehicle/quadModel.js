@@ -1135,6 +1135,9 @@ function buildEngine(root, sport, liquid = false, hornet = false) {
       ];
   add(loftGeometry(crankcase, { exponent: 3 }), MAT.engine, engine, 'crankcase');
   partMark(engine, 'drainPlug', 0, sport ? 0.325 : 0.315, 0.02); // the drain plug, in the crankcase's underside
+  // The engine out and in by hand (#1465): the sump the jack goes under, the engine mounts' bolts, low on the crankcase's side.
+  partMark(engine, 'sump', 0, sport ? 0.335 : 0.325, 0.12); // clear of the drain plug's, so each is pointed at alone
+  partMark(engine, 'engineMounts', sport ? 0.13 : 0.15, 0.4, -0.06);
   // Side covers: clutch and flywheel on the two-stroke, the CVT case and pull starter on the four-strokes.
   if (sport) {
     for (const s of [-1, 1]) {
@@ -1167,6 +1170,7 @@ function buildEngine(root, sport, liquid = false, hornet = false) {
   cyl.rotation.x = tilt;
   engine.add(cyl);
   rbox(0.16, 0.24, 0.16, 0.03, MAT.engine, 0, 0.1, 0, cyl, 'cylinder');
+  partMark(cyl, 'engineTop', 0, 0.28, 0); // where the hoist hooks on to take the engine out (#1465)
   partMark(cyl, 'piston', 0, 0.03, 0.085); // the jobs inside the engine by hand (#1464): the piston, low in the barrel's front
   if (!sport) partMark(engine, 'crankNut', -0.16, 0.45, 0.1); // a four-stroke's crank nut, on the right behind the pull starter, turned to set its valves
   if (liquid) {

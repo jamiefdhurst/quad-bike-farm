@@ -134,6 +134,10 @@ A row is for a name with a choice in it. A thing with one obvious name does not 
 | rocker cover | The cover over a four-stroke's valve gear on top of the engine, bolted on with the 10 mm spanner; a quad's and a bike's are its tappet covers | valve cover |
 | valve adjusters | The screws on the rockers that set the valve clearance, turned with the flat screwdriver under a locknut done up with the 10 mm spanner | tappet screws |
 | crank nut | The nut on the end of the crankshaft, turned with the socket set to bring the piston to the top before the valves are set | crankshaft bolt |
+| sump | The bottom of the engine's crankcase, where its oil lies: the jack goes under it to take the engine's weight, and a four-stroke's pan is bolted on with the sump bolts over the sump gasket | oil pan, sump pan |
+| engine mounts | The rubber-bushed mounts the engine sits on in the frame, their bolts done up snug with the socket set | engine rubbers, mount rubbers |
+| hoist | The engine hoist in the barn, hooked on the top of an engine to lift it out of the frame or let a spare down into it | engine crane, cherry picker |
+| drain tray | The tray the oil is drained into under the engine, and poured back from | oil tray |
 | intake boot | The rubber boot between the carb (or a throttle body) and the air box or the cylinder, held by a worm-drive clip at each end: it perishes and splits, and the engine sucks air past it | inlet rubber, carb rubber |
 | snorkel base | The foot of a snorkel, bolted through a hole cut in a Tor's or a Crag's left wing with the 13 mm spanner | snorkel mount |
 | snorkel joint | Where the snorkel's pipe meets its base on the wing, bedded in with sealant and held by a clip | snorkel foot |

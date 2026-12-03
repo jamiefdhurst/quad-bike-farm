@@ -100,10 +100,12 @@ export const SHED_JOBS = {
     steps: [
       { id: 'under', text: 'Get down in the pit and look at the sump for weeping oil', kind: 'press', inspect: true },
       { id: 'drain', text: 'Drain the oil into a tray', kind: 'hold', need: 1.2 },
-      { id: 'bolts', text: 'Undo the sump bolts and drop the pan', kind: 'hold', need: 1 },
-      { id: 'gasket', text: 'Clean both faces and lay a new gasket from the rack', kind: 'press', part: 'gasket' },
-      { id: 'tight', text: 'Do the bolts up evenly: snug, not tight, or you squash the gasket', kind: 'hold', need: 0.7, limit: 1.5 },
-      { id: 'fill', text: 'Put the oil back in', kind: 'press' },
+      { id: 'bolts', text: 'Undo the sump bolts and drop the pan', kind: 'hold', need: 1, tool: 'spanner' },
+      // By hand (#1465): the old gasket scraped off both faces with the flat screwdriver before the new one goes on.
+      { id: 'scrape', text: 'Scrape the old gasket off both faces', kind: 'hold', need: 0.8, tool: 'screwdriver' },
+      { id: 'gasket', text: 'Lay a new gasket from the rack', kind: 'press', part: 'gasket' },
+      { id: 'tight', text: 'Do the bolts up in order, across the pan: snug, not tight, or you squash the gasket', kind: 'hold', need: 0.7, limit: 1.5, tool: 'spanner' },
+      { id: 'fill', text: 'Pour the oil from the tray back in', kind: 'press' },
     ],
   },
   caliper: {
@@ -263,6 +265,7 @@ export function finishShedJob(job, target, P) {
       return botched ? 'Silencer back on, but the patch is not sealing and it still blows' : 'Silencer patched: it is quiet again';
     case 'gasket':
       clear();
+      if (job.outcome('tight') === 'stripped') return "New gasket in, but a sump bolt's thread stripped: it will weep there again"; // (#1465)
       return botched ? 'New gasket in, but it is not seating evenly and will weep again' : 'New gasket in: the sump stays dry';
     case 'caliper':
       clear();

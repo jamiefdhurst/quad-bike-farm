@@ -86,6 +86,9 @@ export function buildBedBay(root) {
   partMark(g, 'thermostatHousing', -0.2, 0.58, E.front - 0.01); // the thermostat's housing on the head's front, where the top hose comes back to it (#1461)
   partMark(g, 'valveAdjusters', 0.12, 0.645, zc + 0.03); // setting the valves by hand (#1464): the adjusters under the rocker cover
   partMark(g, 'crankNut', -E.half - 0.02, 0.43, zc); // and the crank nut on the engine's end
+  // The engine out and in by hand (#1465): the sump the jack goes under, the engine mounts' bolts on the block's side.
+  partMark(g, 'sump', 0, 0.33, zc);
+  partMark(g, 'engineMounts', E.half + 0.01, 0.4, zc);
   // The injectors along the back of the head, and their pipes from the pump on the right end (the driver's side) of the block.
   const injZ = E.back + 0.025;
   for (const x of [-0.13, 0, 0.13]) {

@@ -258,6 +258,9 @@ export function buildEngineBay(root, kind) {
   partMark(g, 'rockerCover', 0.06, yRock + 0.03, zc - 0.1);
   partMark(g, 'valveAdjusters', -0.06, yRock + 0.03, zc + 0.05);
   partMark(g, 'crankNut', 0, yBlock - 0.08, z0 + len + 0.06);
+  // The engine out and in by hand (#1465): the sump the jack goes under, the engine mounts' bolts on the block's side.
+  partMark(g, 'sump', 0, yBlock - 0.14, zc);
+  partMark(g, 'engineMounts', 0.16, yBlock - 0.05, zc);
   box(0.24, 0.22, 0.05, 0.02, tdi ? m.tdiBlock : m.block, 0, yBlock + 0.02, z0 + len + 0.02); // the timing cover
   const fanZ = z0 + len + 0.1;
   cyl(0.035, 0.06, m.steel, 0, yBlock + 0.03, fanZ, 'z'); // the fan's hub
@@ -620,6 +623,9 @@ export function buildCarBay(root, kind, body) {
   partMark(g, 'rockerCover', xc + 0.08, rockTop, zc - 0.005);
   partMark(g, 'valveAdjusters', xc + 0.15, rockTop - 0.02, zc + depth / 2 - 0.04);
   partMark(g, 'crankNut', xc - xw / 2 - 0.02, 0.52, zc);
+  // The engine out and in by hand (#1465): the sump the jack goes under, the engine mounts' bolts on the block's side.
+  partMark(g, 'sump', xc, 0.4, zc);
+  partMark(g, 'engineMounts', xc + xw / 2 + 0.02, 0.5, zc);
   // The hoses: the top hose from the thermostat at the head's right end to the radiator, the bottom one from the water pump, and the heater's to the bulkhead.
   hose([[xc - xw / 2 + 0.03, yHead, zc + 0.05], [xc - xw / 2 - 0.04, yHead + 0.01, (zc + rz) / 2], [-rw / 2 + 0.05, rTop + 0.01, rz - 0.035]], 0.02, { ribbed: diesel });
   // Named for the coolant job by hand (#1461): the thermostat's housing at the head's end where the top hose leaves it, and its clip at the radiator.

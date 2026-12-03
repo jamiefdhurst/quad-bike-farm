@@ -1657,6 +1657,18 @@ export const FAQ_SECTIONS = [
         tip: 'Inside the engine by hand: the socket set on the head nuts and crank nut, the 10 mm on the covers and locknuts.',
       },
       {
+        q: 'How do I renew the engine mounts or the sump gasket, or take an engine out and fit a spare, by hand?',
+        a: `All four are done on the vehicle itself at the bench. "Renew the engine mounts": <kbd>E</kbd> on the sump puts the jack under it, hold the socket set on the engine mounts
+          to undo them, <kbd>E</kbd> on them drops the new rubbers in, <kbd>E</kbd> on the sump lets the jack down, and hold the socket set on the mounts to do them up (let go at the click,
+          or a bolt strips). "Renew the sump gasket" is done from down in the pit: <kbd>E</kbd> on the sump to look, hold <kbd>E</kbd> to drain it into the drain tray, hold the 10 mm spanner
+          on the sump to undo its bolts, hold the flat screwdriver on it to scrape the old gasket off, <kbd>E</kbd> lays the new one, hold the 10 mm spanner to do the bolts up in order (let go
+          at the click) and <kbd>E</kbd> pours the oil back. "Take the engine out" (the barn find, once it runs): hold <kbd>E</kbd> on the sump to drain it, the 13 mm spanner on the exhaust
+          joint, the socket set on the engine mounts, then hold <kbd>E</kbd> on the top of the engine to lift it on the hoist (let go at the click, or it swings) and <kbd>E</kbd> to stand it
+          down. "Fit the spare engine" is the other way round: the hoist over the frame, the engine let down gently, the mounts and the exhaust joint done up, and the oil in. A spanner
+          slips on the mount bolts, which want the socket set, and a step out of turn doesn't go and says why.`,
+        tip: 'The engine by hand: the socket set on the engine mounts, the 10 mm on the sump bolts, the 13 mm on the exhaust joint.',
+      },
+      {
         q: 'What is the workshop manual on the bench?',
         a: `The fat paperback lying open at the far end of the workbench from the vice. It has a chapter for every vehicle on the farm and a page for every job the
           bench does on it: the tools, the steps in order, the figures (plug gaps, valve clearances, torques, tyre pressures) and a drawing. Look at it and press

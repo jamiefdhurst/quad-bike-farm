@@ -235,6 +235,9 @@ export function addTzEngine(root, MAT, paint) {
   partMark(barrel, 'cylinder', 0, 0, 0);
   partMark(barrel, 'headNuts', cy.r * 0.8, cy.h / 2 + 0.045, cy.r * 0.8);
   partMark(barrel, 'piston', 0, -cy.h / 4, cy.r + 0.005);
+  // The engine out and in by hand (#1465): the sump the jack goes under, the engine mounts' bolts on the crankcase's side.
+  partMark(root, 'sump', 0, 0.3, 0.08);
+  partMark(root, 'engineMounts', 0.06, 0.36, 0);
   // The carb: a mixing chamber along z, a slide cap and a float bowl, on the barrel's rear, with the throttle cable into the cap.
   const C = TZ_CARB;
   markBelow(mesh(new THREE.CylinderGeometry(C.r, C.r, C.len, 16).rotateX(Math.PI / 2).translate(C.x, C.y, C.z), MAT.engine, root, 'carb'), 'floatBowl'); // the float bowl's screws under it, for the carb jobs by hand (#1460)

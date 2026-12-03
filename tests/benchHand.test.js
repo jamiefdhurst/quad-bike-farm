@@ -144,7 +144,7 @@ describe('a job by hand, begun from the bench menu', () => {
 
   it('a vehicle with no spec for the job runs it in the menu as before, and so does a full service', () => {
     const t = setup('hornet');
-    t.bench.begin('mounts'); // not done by hand yet (#1465)
+    t.bench.begin('chain'); // not done by hand yet (#1466)
     expect(t.bench.job).toBeInstanceOf(BenchJob);
     expect(t.bench.hand.active).toBe(false);
     const f = setup();
@@ -1135,4 +1135,48 @@ describe('inside the engine by hand at the bench (#1464)', () => {
     expect(t.bench.hand.active).toBe(false);
     expect(levels.valves).toBeUndefined();
   });
+});
+
+describe('the engine mounts by hand at the bench (#1465)', () => {
+  function step(t, key, tool = null, seconds = 0) {
+    if (tool) t.kit.takeOut(tool);
+    t.game.toolBoard.models[tool] ??= new THREE.Group();
+    expect(t.itemFor(key)?.isAvailable(), `${key} to point at`).toBe(true);
+    useOn(t, key, seconds);
+    if (tool) t.kit.putInBox();
+  }
+  /** An engine as the models mark it: the sump under it and the engine mounts on its side. */
+  function engine() {
+    const model = new THREE.Group();
+    const block = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.26, 0.5), new THREE.MeshStandardMaterial());
+    block.name = 'cylinder';
+    block.position.set(0, 0.6, 0.1);
+    model.add(block);
+    for (const [name, at] of Object.entries({ sump: [0, -0.14, 0], engineMounts: [0.16, -0.05, 0] })) {
+      const m = new THREE.Object3D();
+      m.name = name;
+      m.position.set(...at);
+      block.add(m);
+    }
+    return model;
+  }
+
+  for (const id of ['farm300', 'tor']) {
+    it(`the ${id}'s mounts: the jack under the sump, the bolts on the socket set, new rubbers, let down and done up, and it runs smoothly`, () => {
+      const t = setup(id, engine());
+      const levels = { mounts: 0.6 };
+      t.unit.quad.faults = { mounts: 0.6, levels, kept: {}, started: { mounts: true }, fix: (k) => delete levels[k], leave: (k, l) => (levels[k] = l), has: (k) => k in levels };
+      t.bench.begin('mounts');
+      expect(t.bench.hand.active).toBe(true);
+      t.bench.update(0.1);
+      expect(t.bench.hand.status()).toMatch(/^Renew the engine mounts\nPut the jack under the sump to take the engine weight: the sump/);
+      step(t, 'sump');
+      step(t, 'engineMounts', 'socketSet', 1.1);
+      step(t, 'engineMounts');
+      step(t, 'sump');
+      step(t, 'engineMounts', 'socketSet', 0.8);
+      expect(t.bench.hand.active).toBe(false);
+      expect(levels.mounts).toBeUndefined();
+    });
+  }
 });

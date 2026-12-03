@@ -194,6 +194,9 @@ export function addAtcEngine(root, MAT) {
   partMark(barrel, 'cylinder', 0, 0, 0);
   partMark(barrel, 'headNuts', cy.r * 0.8, cy.h / 2 + 0.055, cy.r * 0.8);
   partMark(barrel, 'piston', 0, -cy.h / 4, cy.r + 0.005);
+  // The engine out and in by hand (#1465): the sump the jack goes under, the engine mounts' bolts on the crankcase's side.
+  partMark(root, 'sump', 0, 0.34, 0.06);
+  partMark(root, 'engineMounts', 0.07, 0.4, 0);
   // The carb, behind the barrel, with the throttle cable into the cap, and the boot back to the airbox.
   const C = T185_CARB;
   markBelow(mesh(new THREE.CylinderGeometry(C.r, C.r, C.len, 16).rotateX(Math.PI / 2).translate(C.x, C.y, C.z), MAT.engine, root, 'carb'), 'floatBowl'); // the float bowl's screws under it, for the carb jobs by hand (#1460)
