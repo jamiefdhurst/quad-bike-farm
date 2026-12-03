@@ -133,6 +133,7 @@ import { RackHost } from './items/rackHost.js';
 import { TowHost } from './items/towHost.js';
 import { Tailgate, TAILGATE_PARAM_RANGES } from './vehicle/tailgate.js';
 import { UtvRide, UTV_RIDE_PARAM_RANGES, DEFAULT_UTV_RIDE_PARAMS } from './npc/utvRide.js';
+import { fitGirlsBelts, girlsSeated } from './npc/beltSurface.js';
 import { GO_KINDS, TractorGo, TRACTORGO_PARAM_RANGES } from './npc/tractorGo.js';
 import { vehicleOptions, wheelChildren } from './npc/vehicleWheel.js';
 import { RadioAudio } from './audio/radioAudio.js';
@@ -3994,10 +3995,8 @@ export class Game {
     const youSeat = riding ? 'driver' : this.player.isRiding && q.passenger ? this.player.benchSeat : null;
     const sitting = Object.fromEntries(Object.keys(q.belts.seats).map((s) => [s, null])); // every seat with a belt, the back bench's too
     if (youSeat) sitting[youSeat] = 'you';
-    for (const c of this.companions) {
-      const seat = c.fsm.is('driving') && c.quad === q ? 'driver' : c.fsm.is('onTrailer') && c.trailer === mount ? c.traSlot?.name ?? null : null;
-      if (seat && seat in sitting) sitting[seat] = 'girl';
-    }
+    const girlIn = girlsSeated(q, mount, this.companions, sitting);
+    for (const seat of Object.keys(girlIn)) sitting[seat] = 'girl';
     if (youSeat && input.wasPressed('Semicolon')) q.belts.toggle(youSeat);
     if (q.belts.update(dt, sitting, q.engine.ignitionOn, dashClock().seconds()) && unit.spec.crag) {
       this.audioHub.beltBing(q.position);
@@ -4007,6 +4006,7 @@ export class Game {
         say(near, 'cragBong');
       }
     }
+    fitGirlsBelts(q, girlIn); // each girl's worn belt laid over her as she sits and is dressed (#305)
     if (mount.rearSlots.length) this.updateSeatTips(dt, q, mount, sitting);
 
     const girls = this.companions.map((c) => ({

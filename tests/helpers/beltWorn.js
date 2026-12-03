@@ -1,0 +1,216 @@
+import * as THREE from 'three';
+import { describe, it, expect, beforeAll } from 'vitest';
+import { buildAllModels } from './vehicleModels.js';
+import { buildAllGirls } from './girlModels.js';
+import { quickRays } from './rays.js';
+import { dress, clothOn, GROUPS } from './clothesThrough.js';
+import * as FIT from '../../src/vehicle/detail/beltFit.js';
+
+// The girls' worn seat belts in the cars (#305): each girl, dressed in each of the clothes test's outfits, sat in each belted seat of the
+// Finch and the Griffin as the game sits her (the sitting clip, her legs together, the bench's pose, her hips on the seat's anchor raised
+// as the companion's params say), her belt laid over her as the game lays it, and every point of the webbing checked against her skin
+// and clothes, measured in node.
+//
+// Inside: a point of webbing is inside her when, looking out from it forward, up and forward-and-up, the first surface met is each time
+// one seen from behind (her skin, or a layer of cloth, from inside it). Over her: the webbing touches her (within OVER) on top of her
+// shoulder, across her chest and across her lap, and nowhere stands more than FAR off her where it bridges a hollow, pulled taut.
+
+export const CARS = ['finch', 'griffin'];
+export const SEATS = { driver: 'riderAnchor', left: 'seatLeft', rearLeft: 'seatRearLeft', rearRight: 'seatRearRight' };
+export const OVER = 0.015; // metres a laid point may stand off what it lies on: the fit's 6 mm, and the give of her mesh's spacing
+const ON = 0.001; // metres in that is on her surface, not through it: the measure's own rounding
+const LOOKS = [[0, 0, 1], [0, 1, 0], [0, 0.7, 0.7]].map((d) => new THREE.Vector3(...d).normalize());
+
+let built = null;
+/** The two cars' models, built once for every file. */
+export async function cars() {
+  built ??= (await buildAllModels()).filter((m) => CARS.includes(m.id));
+  return built;
+}
+
+/** Sits her in `seat` of `model` as the game does (companionHayRide.js haySeatOffset; the driver's seat as `seatOffset(true)`). */
+export async function sit(rig, model, seat) {
+  const { SEAT_POSES } = await import('../../src/npc/poseMoves.js');
+  const { DEFAULT_COMPANION_PARAMS } = await import('../../src/npc/companionParams.js');
+  const { DEFAULT_HAYSEAT_PARAMS } = await import('../../src/npc/companionHayRide.js');
+  const anchor = model.getObjectByName(SEATS[seat]);
+  const hips = rig.measureHips('SitIdle', 0);
+  const driver = seat === 'driver';
+  anchor.add(rig.root);
+  rig.root.position.set(-hips.x, -hips.y + (driver ? DEFAULT_COMPANION_PARAMS.driveSeatRaise : DEFAULT_HAYSEAT_PARAMS.seatRaise), -hips.z + (driver ? DEFAULT_COMPANION_PARAMS.driveSeatForward : 0));
+  rig.root.quaternion.identity();
+  rig.mixer.stopAllAction();
+  rig.currentAction = null;
+  rig.play('SitIdle', { fade: 0 });
+  rig.mixer.update(0);
+  rig.legSpread = 0;
+  rig.pose = SEAT_POSES.bench;
+  rig.applyProcedural(0);
+  model.updateMatrixWorld(true);
+  return () => anchor.remove(rig.root);
+}
+
+/** A posed mesh as a plain one in `frame`'s coordinates, hit from both sides, without the triangles `skip(tri)` leaves out. */
+function surface(mesh, frame, skip = null) {
+  const pos = mesh.geometry.attributes.position;
+  const out = new Float32Array(pos.count * 3);
+  const v = new THREE.Vector3();
+  const toFrame = new THREE.Matrix4().copy(frame.matrixWorld).invert();
+  for (let i = 0; i < pos.count; i++) {
+    if (mesh.isSkinnedMesh) mesh.getVertexPosition(i, v);
+    else v.fromBufferAttribute(pos, i);
+    v.applyMatrix4(mesh.matrixWorld).applyMatrix4(toFrame).toArray(out, i * 3);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(out, 3));
+  const index = mesh.geometry.index ? [...mesh.geometry.index.array] : [...Array(pos.count).keys()];
+  const kept = [];
+  for (let t = 0; t < index.length; t += 3) if (!skip?.(index.slice(t, t + 3))) kept.push(...index.slice(t, t + 3));
+  geo.setIndex(kept);
+  geo.computeVertexNormals();
+  const copy = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+  copy.name = mesh.name;
+  copy.updateMatrixWorld(true);
+  return quickRays(copy);
+}
+
+/**
+ * Her skin and everything she has on and shows, as surfaces in `frame`'s coordinates: { solid } without her hair, as the clothes test
+ * leaves it out (clothesThrough.js: the belt may pass through a strand, as her collar does), her forearms and hands (resting on the belt,
+ * and moved about by her ways of sitting) or the soft things the belt presses flat (her hood, her tie where it hangs over the lap belt:
+ * beltSurface.js PRESSED); and { all } with them, for what the belt lies on.
+ */
+export async function herSurfaces(rig, frame) {
+  const { bodyMesh, bodyData } = await import('../../src/npc/outfit.js');
+  const body = bodyMesh(rig);
+  const hair = (rig.userData ??= {}).hairPaint ??= ((paint) => (k) => paint(k) === 'hair')(bodyData(rig, body).paint);
+  const { PRESSED, OFF_BELT, boneOf } = await import('../../src/npc/beltSurface.js');
+  const resting = (mesh) => (tri) => tri.some((k) => OFF_BELT.test(boneOf(mesh, k) ?? ''));
+  const cloth = clothOn(rig);
+  const firm = cloth.filter((m) => !PRESSED.lap.test(m.name)).map((m) => surface(m, frame, resting(m)));
+  return {
+    solid: [surface(body, frame, (tri) => tri.some(hair) || resting(body)(tri)), ...firm],
+    all: [surface(body, frame), ...cloth.map((m) => surface(m, frame))],
+  };
+}
+
+const caster = new THREE.Raycaster();
+
+/** The webbing's points inside her: [{ at, depth }], depth the least distance out along the three looks. */
+export function inside(belt, surfs) {
+  const web = belt.getObjectByName('beltWorn');
+  const pos = web.geometry.attributes.position;
+  const p = new THREE.Vector3();
+  const out = [];
+  for (let i = 0; i < pos.count; i++) {
+    p.fromBufferAttribute(pos, i);
+    let depth = Infinity;
+    for (const d of LOOKS) {
+      caster.set(p, d);
+      caster.far = 0.4;
+      const hit = caster.intersectObjects(surfs, false)[0];
+      if (!hit || hit.face.normal.dot(d) <= 0) {
+        depth = 0;
+        break;
+      }
+      depth = Math.min(depth, hit.distance);
+    }
+    if (depth > ON) out.push({ at: p.toArray().map((x) => Math.round(x * 1000) / 1000), depth });
+  }
+  return out;
+}
+
+/**
+ * How far each laid point of a run stands off what is under it, back along the way it faces: the nearest of its middle and its two edges,
+ * as the fit lays it by whichever of them meets her first. Infinity where nothing is within 20 cm.
+ */
+export function standOffs(run, surfs) {
+  const w = FIT.BELT_FIT.width;
+  const gaps = [];
+  // The ends are the D-loop, the reel and the buckle, on the car: only the points laid over her.
+  for (let i = 1; i < run.points.length - 1; i++) {
+    const d = new THREE.Vector3(...run.faces[i]).normalize().negate();
+    const along = new THREE.Vector3(...run.points[i + 1]).sub(new THREE.Vector3(...run.points[i - 1])).normalize();
+    const across = new THREE.Vector3().crossVectors(along, d).normalize();
+    let gap = Infinity;
+    for (const e of [-w / 2, 0, w / 2]) {
+      caster.set(new THREE.Vector3(...run.points[i]).addScaledVector(across, e), d);
+      caster.far = 0.2;
+      const hit = caster.intersectObjects(surfs, false)[0];
+      if (hit) gap = Math.min(gap, hit.distance);
+    }
+    gaps.push(gap);
+  }
+  return gaps;
+}
+
+// Where a run has to touch her, as ranges of its laid points (the guides doubled: FIT.denser): the sash on top of her shoulder and
+// across her chest, the lap belt across her lap. In between, pulled taut, it may bridge a hollow, but never by more than FAR.
+const TOUCH = { diagonal: { 'her shoulder': [2, 8], 'her chest': [9, 22] }, lap: { 'her lap': [0, 24] } };
+export const FAR = 0.08; // metres any laid point may stand off her, bridging a hollow: under Jess's bust, the sash pulled taut to her hip
+
+/** Sits her in every seat of both cars in turn, lays her belt and measures it: what breaks, as strings. */
+export async function measureBelts(rig, outfit) {
+  const { fitBeltTo, hipsIn, beltShape } = await import('../../src/npc/beltSurface.js');
+  const { fitWornBelt } = await import('../../src/vehicle/detail/beltFit.js');
+  const fails = [];
+  for (const { id, model } of await cars()) {
+    for (const seat of Object.keys(SEATS)) {
+      const belt = model.getObjectByName(`belt_${seat}`);
+      const stand = await sit(rig, model, seat);
+      belt.userData.fittedTo = null;
+      fitBeltTo(belt, rig, outfit);
+      const surfs = await herSurfaces(rig, belt);
+      const where = `${id} ${seat}`;
+      // Places said from her hips, x towards the belt's outer side: the same place in every seat.
+      const hips = hipsIn(rig, belt);
+      const out = belt.userData.beltRun.out;
+      const from = (p) => [out * (p[0] - hips[0]), p[1] - hips[1], p[2] - hips[2]].map((x) => Math.round(x * 1000) / 1000).join(', ');
+      const deep = inside(belt, surfs.solid);
+      if (deep.length) {
+        const worst = deep.reduce((a, b) => (b.depth > a.depth ? b : a));
+        fails.push(`${where}: ${deep.length} points of the belt inside her, the deepest ${Math.round(worst.depth * 1000)} mm at (${from(worst.at)}) from her hips`);
+      }
+      const runs = fitWornBelt(belt.userData.beltRun, hips, out, beltShape(rig, belt));
+      for (const [name, run] of Object.entries(runs)) {
+        if (!run) continue;
+        const gaps = standOffs(run, surfs.all);
+        const belt = name === 'lap' ? 'lap belt' : 'sash';
+        for (const [part, [from, to]] of Object.entries(TOUCH[name])) {
+          const near = Math.min(...gaps.slice(from, to + 1));
+          if (near > OVER) fails.push(`${where}: the ${belt} doesn't touch ${part}, ${Number.isFinite(near) ? Math.round(near * 1000) + ' mm' : 'clear'} off it at the nearest`);
+        }
+        // The sash's first four come from the D-loop behind her shoulder; the lap's first and last two from the reel and to the buckle, round her hips.
+        const over = name === 'lap' ? gaps.slice(2, -2) : gaps.slice(4);
+        const far = Math.max(...over);
+        if (far > FAR) fails.push(`${where}: the ${belt} stands ${Number.isFinite(far) ? Math.round(far * 1000) + ' mm' : 'clear'} off her at (${from(run.points[gaps.lastIndexOf(far) + 1])}) from her hips`);
+      }
+      stand();
+    }
+  }
+  return fails;
+}
+
+/** The checks for one girl in one group of the clothes test's outfits, a file each so each runs in a few seconds. */
+export function beltSuite(girlId, group) {
+  const names = GROUPS[group - 1];
+  describe(`${girlId}'s worn belts lie over her in the cars`, () => {
+    let girl;
+    let base;
+    beforeAll(async () => {
+      const { OUTFITS } = await import('../../src/npc/outfit.js');
+      const { CHARACTERS } = await import('../../src/npc/characters.js');
+      await cars(); // first: the vehicles' builder stands in a canvas for `document` that the girls' painting then replaces
+      [girl] = await buildAllGirls({ paint: true, only: girlId });
+      base = OUTFITS[CHARACTERS.find((c) => c.id === girlId).params.outfit];
+    }, 60000);
+
+    for (const name of names) {
+      it(`in ${name}, in every belted seat of the Finch and the Griffin`, async () => {
+        await dress(girl.rig, base, name);
+        const fails = await measureBelts(girl.rig, {});
+        expect(fails, fails.join('\n')).toEqual([]);
+      }, 60000);
+    }
+  });
+}

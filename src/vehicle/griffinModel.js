@@ -894,13 +894,16 @@ export function buildGriffinModel({ bodyColor = 0xb8322e, reg = null, own = true
       const hip = [seat.x, seat.y - 0.05, seat.z - 0.12];
       root.add(buildSeatBelt(name, { top: [outTop, topY, postZ], low: [lowOut, lowY, postZ], buckle: [inn, seat.y + 0.07, seat.z - 0.02], hip, lapOnly: false, mats: { webbing } }));
     };
-    const frontTop = (seat) => halfAt(seat.y + 0.72) - 0.045;
+    // The D-loops a few centimetres over a sitter's shoulder (her shoulder is about 0.52 m over the seat's point), so a worn belt lies
+    // on it from the loop rather than passing over it (#305: they were 0.72 m up at the front, 0.6 m at the back).
+    const LOOP_UP = 0.58;
+    const frontTop = (seat) => halfAt(seat.y + LOOP_UP) - 0.045;
     const innerAt = (y) => INNER - TILT * (y - c.sill) - 0.032; // the quarters' inner faces lean in with the sides
-    belt('driver', c.seats.driver, -outer, -0.08, post_, -frontTop(c.seats.driver), c.seats.driver.y + 0.72, -innerAt(0.62), 0.62);
-    belt('left', c.seats.left, outer, 0.08, post_, frontTop(c.seats.left), c.seats.left.y + 0.72, innerAt(0.62), 0.62);
-    const rearTop = (seat) => halfAt(seat.y + 0.6) - 0.03;
-    belt('rearLeft', c.rear.rearLeft, outer, 0.1, -1.25, rearTop(c.rear.rearLeft), c.rear.rearLeft.y + 0.6, innerAt(0.74), 0.74);
-    belt('rearRight', c.rear.rearRight, -outer, -0.1, -1.25, -rearTop(c.rear.rearRight), c.rear.rearRight.y + 0.6, -innerAt(0.74), 0.74);
+    belt('driver', c.seats.driver, -outer, -0.08, post_, -frontTop(c.seats.driver), c.seats.driver.y + LOOP_UP, -innerAt(0.62), 0.62);
+    belt('left', c.seats.left, outer, 0.08, post_, frontTop(c.seats.left), c.seats.left.y + LOOP_UP, innerAt(0.62), 0.62);
+    const rearTop = (seat) => halfAt(seat.y + LOOP_UP) - 0.03;
+    belt('rearLeft', c.rear.rearLeft, outer, 0.1, -1.25, rearTop(c.rear.rearLeft), c.rear.rearLeft.y + LOOP_UP, innerAt(0.74), 0.74);
+    belt('rearRight', c.rear.rearRight, -outer, -0.1, -1.25, -rearTop(c.rear.rearRight), c.rear.rearRight.y + LOOP_UP, -innerAt(0.74), 0.74);
   }
 
   // The steering wheel and its column, the gear lever, the handbrake, the pedals (the choke is only a hidden stand-in: it is injected).

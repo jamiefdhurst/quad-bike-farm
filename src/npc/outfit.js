@@ -369,6 +369,20 @@ function paletteUv(body, cover = null, map = body.material.userData.baseMap ?? b
   };
 }
 
+const hairMasks = new WeakMap(); // body geometry -> which of its points are painted hair
+
+/** Which of a body's points are painted hair, read once for each geometry: a seat belt laid over her leaves her hair out (#305). */
+export function hairMask(body) {
+  let mask = hairMasks.get(body.geometry);
+  if (mask) return mask;
+  const pal = paletteUv(body);
+  const n = body.geometry.attributes.position.count;
+  mask = new Uint8Array(n);
+  if (pal) for (let i = 0; i < n; i++) mask[i] = pal.is(i, PALETTE.hair) ? 1 : 0;
+  hairMasks.set(body.geometry, mask);
+  return mask;
+}
+
 const strips = new WeakMap(); // original texture -> a copy twice as wide, with the neckline strip in its right half
 const stripOriginals = new WeakMap(); // and back
 // Each geometry already cut, with the UVs it was cut on: reshaping her (figure.js) can give her body new ones, which are cut again.
