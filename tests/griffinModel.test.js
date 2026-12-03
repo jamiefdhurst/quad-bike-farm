@@ -256,3 +256,32 @@ describe('the Griffin at its real size', () => {
     expect(holes.slice(0, 8)).toEqual([]);
   }, 60000);
 });
+
+// A Griffin that isn't Jess's (#1574): bought off the small ads, in an ad's photo or passing on the road, it is in the ad's colour all over,
+// with none of her additions.
+describe("a Griffin that is nobody's", () => {
+  const BLUE = 0x2f5fa8;
+  const named = (m, n) => {
+    const found = [];
+    m.traverse((o) => { if (o.name === n) found.push(o); });
+    return found;
+  };
+  const JESS = ['jessSticker', 'jessStrip', 'jessSpoiler', 'primerWing'];
+  const PANELS = ['wing', 'quarter', 'doorPanel', 'roof', 'header', 'headerRear', 'cPillar', 'scuttle', 'apron', 'bonnetSkin'];
+
+  it("is built with Jess's sticker, name, spoiler and primer wing when it is hers", () => {
+    const hers = buildGriffinModel({ bodyColor: BLUE });
+    for (const n of JESS) expect(named(hers, n).length, n).toBeGreaterThan(0);
+  });
+
+  it('has no sticker, name strip, spoiler or primer wing, and every body panel is in its own paint', () => {
+    const car = buildGriffinModel({ bodyColor: BLUE, own: false });
+    for (const n of JESS) expect(named(car, n), n).toEqual([]);
+    for (const n of PANELS) {
+      const meshes = named(car, n).filter((o) => o.isMesh);
+      expect(meshes.length, n).toBeGreaterThan(0);
+      for (const m of meshes) expect(m.material.color.getHex(), n).toBe(BLUE);
+    }
+    expect(named(car, 'wing').filter((o) => o.isMesh).length).toBe(2); // both wings painted
+  });
+});

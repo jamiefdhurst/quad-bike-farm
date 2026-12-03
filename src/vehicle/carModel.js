@@ -170,12 +170,18 @@ export function sideShape(c) {
   return s;
 }
 
-/** A car's model: each has its own file (finchModel.js, griffinModel.js, vauclairModel.js) built from its own numbers. */
-export function buildCarModel({ kind = 'finch', bodyColor = 0x9fb8cc, reg = null } = {}) {
-  if (kind === 'griffin') return buildGriffinModel({ bodyColor, reg });
+/**
+ * A car's model: each has its own file (finchModel.js, griffinModel.js, vauclairModel.js) built from its own numbers. `own` is false for one
+ * that is nobody's (bought, in an ad's photo, on the road), which leaves off its owner's additions: the Griffin's are Jess's (#1574).
+ */
+export function buildCarModel({ kind = 'finch', bodyColor = 0x9fb8cc, reg = null, own = true } = {}) {
+  if (kind === 'griffin') return buildGriffinModel({ bodyColor, reg, own });
   if (kind === 'vauclair') return build309Model({ bodyColor, reg });
   return buildFinchModel({ bodyColor, reg });
 }
+
+/** How a car spec's model is built: its kind, and whether it is its owner's (a bought car has none, `usedSpec`, so none of her things; #1574). */
+export const carModelOptions = (spec) => ({ kind: spec.car, own: !!spec.owner });
 
 /** The front backrests tipped forward, 0 (upright) to 1 (right forward), by seat name ({ left, driver }). */
 export function poseCarSeats(model, tips) {

@@ -35,7 +35,7 @@ const MODELS = {
   utv: { build: (c) => buildUtvModel({ bodyColor: c, dashStyle: 'utv' }), layout: UTV_LAYOUT, offset: UTV_GROUND_OFFSET, seat: UTV_SEATS.driver ?? { x: -0.4, y: 0.9, z: -0.1 } },
   // The A-road's traffic (#687): the girls' cars, and a box lorry (lorryModel.js). Drawn only.
   finch: { build: (c, reg) => buildCarModel({ kind: 'finch', bodyColor: c, reg }), layout: carLayout('finch'), offset: CAR_GROUND_OFFSET, seat: { x: -0.38, y: 0.85 + CARS.finch.lift, z: 0.05 } }, // the driver's shape rises with the body (#612)
-  griffin: { build: (c, reg) => buildCarModel({ kind: 'griffin', bodyColor: c, reg }), layout: carLayout('griffin'), offset: CAR_GROUND_OFFSET, seat: { x: -0.38, y: 0.85 + CARS.griffin.lift, z: 0.05 } }, // the driver's shape rises with the body (#612)
+  griffin: { build: (c, reg) => buildCarModel({ kind: 'griffin', bodyColor: c, reg, own: false }), layout: carLayout('griffin'), offset: CAR_GROUND_OFFSET, seat: { x: -0.38, y: 0.85 + CARS.griffin.lift, z: 0.05 } }, // the driver's shape rises with the body (#612)
   lorry: { build: (c) => buildLorryModel({ bodyColor: c }), layout: LORRY_LAYOUT, offset: LORRY_GROUND_OFFSET, seat: LORRY_SEAT },
   // The vehicle mover's pickup (#1345, #1347): her tilt-bed trailer is drawn behind it by world/deliveryHost.js. Its glass is dark, so she is barely seen in the seat.
   pickup: { build: (c, reg) => buildPickupModel({ bodyColor: c, reg }), layout: PICKUP_LAYOUT, offset: 0, seat: { x: -0.4, y: 0.98, z: 0.1 } },

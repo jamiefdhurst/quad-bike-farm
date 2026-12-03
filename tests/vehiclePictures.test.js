@@ -165,3 +165,21 @@ describe('the small ads pictures, kept and shot one at a time (#1392)', () => {
     warn.mockRestore();
   });
 });
+
+describe("a car in an ad is nobody's (#1574)", () => {
+  it("shoots a Griffin from an ad, or one bought, without Jess's things, and hers with them", async () => {
+    const { usedSpec } = await import('../src/farm/classifieds.js');
+    const griffin = specOf('griffin');
+    expect(griffin.owner).toBe('jess');
+    const has = (spec, n) => !!pics.pictureModel(spec, 0x2f5fa8).model.getObjectByName(n);
+    expect(has(griffin, 'jessStrip')).toBe(true);
+    expect(has(pics.adSpec(griffin), 'jessStrip')).toBe(false);
+    expect(has(pics.adSpec(griffin), 'jessSticker')).toBe(false);
+    expect(has(usedSpec(griffin, { specId: 'griffin', colour: 0x2f5fa8, hours: 1, miles: 1, wear: 0.2, bodyWear: 0.2 }), 'primerWing')).toBe(false);
+    expect(pics.adSpec(undefined)).toBe(undefined);
+    // and the game builds the delivered car from the same options as the photo (quadUnit.js)
+    const { carModelOptions } = await import('../src/vehicle/carModel.js');
+    expect(carModelOptions(griffin)).toEqual({ kind: 'griffin', own: true });
+    expect(carModelOptions(usedSpec(griffin, { specId: 'griffin', colour: 0x2f5fa8, hours: 1, miles: 1, wear: 0.2, bodyWear: 0.2 }))).toEqual({ kind: 'griffin', own: false });
+  });
+});

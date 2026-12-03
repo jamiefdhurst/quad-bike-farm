@@ -31,7 +31,7 @@ import { buildMowerModel, MOWER_LAYOUT, MOWER_GROUND_OFFSET, MOWER_PROXY } from 
 import { buildTractorModel, TRACTOR_LAYOUT, TRACTOR_GROUND_OFFSET, TRACTOR_PROXY } from './tractorModel.js';
 import { buildUtvModel, UTV_LAYOUT, UTV_GROUND_OFFSET, UTV_PROXY, UTV_STAND } from './utvModel.js';
 import { buildCabModel, TOR_LAYOUT, CRAG_LAYOUT, CAB_GROUND_OFFSET, CAB_PROXY, CAB_STAND } from './cabModel.js';
-import { buildCarModel, carLayout, carProxy, CAR_GROUND_OFFSET, CAR_STAND } from './carModel.js';
+import { buildCarModel, carModelOptions, carLayout, carProxy, CAR_GROUND_OFFSET, CAR_STAND } from './carModel.js';
 import { CrankHandle, DEFAULT_CRANK_PARAMS, CRANK_PARAM_RANGES } from './crankHandle.js';
 
 import { hotSteam } from '../engine/heat.js';
@@ -158,7 +158,7 @@ export class QuadUnit {
         crank: spec.crag ? null : new CrankHandle({ ...DEFAULT_CRANK_PARAMS }), // and its starting handle
       }),
       ...(spec.car && {
-        build: ({ dashStyle }) => buildCarModel({ kind: spec.car, bodyColor: spec.bodyColor, dashStyle }),
+        build: ({ dashStyle }) => buildCarModel({ ...carModelOptions(spec), bodyColor: spec.bodyColor, dashStyle }),
         layout: carLayout(spec.car),
         groundOffset: CAR_GROUND_OFFSET,
         proxy: carProxy(spec.car),

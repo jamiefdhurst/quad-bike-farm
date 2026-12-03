@@ -312,10 +312,15 @@ function buildWheel(w, bareWheel) {
 
 // The car -------------------------------------------------------------------------------
 
-export function buildGriffinModel({ bodyColor = 0xb8322e, reg = null } = {}) {
+/**
+ * `own` is Jess's car, with her additions: the pink-faded roof and bonnet, the primer wing, her sticker and name, the spoiler, the dice and the bass
+ * box. One that isn't hers (bought off the small ads, in an ad's photo, passing on the road) is `own: false`: every panel in `bodyColor` and none
+ * of hers (#1574). Its even ageing comes from the body's wear, as every other vehicle's does.
+ */
+export function buildGriffinModel({ bodyColor = 0xb8322e, reg = null, own = true } = {}) {
   const paint = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.6, side: THREE.DoubleSide });
-  // The roof, the bonnet and the nose have faded in the sun: a paler, chalkier red.
-  const faded = new THREE.MeshStandardMaterial({ color: new THREE.Color(bodyColor).lerp(new THREE.Color(0xe8b0a8), 0.35), roughness: 0.8, side: THREE.DoubleSide });
+  // On hers the roof, the bonnet and the nose have faded in the sun: a paler, chalkier red.
+  const faded = own ? new THREE.MeshStandardMaterial({ color: new THREE.Color(bodyColor).lerp(new THREE.Color(0xe8b0a8), 0.35), roughness: 0.8, side: THREE.DoubleSide }) : paint;
   const lensMat = new THREE.MeshStandardMaterial({ color: 0x1b1f20, roughness: 0.1, metalness: 0.2, emissive: 0x000000 }); // black glass when off, as every other vehicle's lamps
   const tailMat = new THREE.MeshStandardMaterial({ color: 0x9a1812, roughness: 0.25, emissive: 0x000000 });
   const trim = trimMaterials();
@@ -348,7 +353,7 @@ export function buildGriffinModel({ bodyColor = 0xb8322e, reg = null } = {}) {
   addRear();
   addInterior();
   addControls();
-  addJess();
+  if (own) addJess();
   addAnchors();
 
   // The body sides: the wing in front of the door (the left one in grey primer: a replacement never painted) and the quarter behind it (the door is its
@@ -358,7 +363,8 @@ export function buildGriffinModel({ bodyColor = 0xb8322e, reg = null } = {}) {
     for (const s of [-1, 1]) {
       const tg = tiltGroup(s, root); // the wing, the quarter and what is fixed to them lean in together
       const lean = (m) => { m.position.x -= s * FACE; m.position.y -= c.sill; return m; };
-      lean(extrudeZY(sidePiece('front'), 0.035, s * FACE, s > 0 ? PAL.primer : paint, tg, 'wing'));
+      const primer = own && s > 0;
+      lean(extrudeZY(sidePiece('front'), 0.035, s * FACE, primer ? PAL.primer : paint, tg, primer ? 'primerWing' : 'wing'));
       lean(extrudeZY(sidePiece('rear'), 0.035, s * FACE, paint, tg, 'quarter'));
       rbox(0.05, 0.108, GRIFFIN_DOOR.hinge - GRIFFIN_DOOR.rear + 0.185, 0.01, PAL.plastic, s * (FACE + 0.003), c.sill + 0.049, (GRIFFIN_DOOR.hinge + GRIFFIN_DOOR.rear - 0.015) / 2, root, 'sill'); // the black plastic sill under the door, stopping just short of the front arch's edge (it fought the wing there once the arch was cut lower, #612)
       for (const zc of [zF, -zF]) {
@@ -638,17 +644,20 @@ export function buildGriffinModel({ bodyColor = 0xb8322e, reg = null } = {}) {
     rw.rotation.order = 'YXZ';
     hatch.add(rw);
     // Jess's black spoiler over the glass, on the hatch's top edge (so it lifts with it), and her sticker in the glass.
-    const spoiler = rbox(halfAt(yr) * 2 - 0.1, 0.03, 0.2, 0.012, PAL.black, 0, 0.035, -0.07, hatch);
-    spoiler.rotation.x = 0.18;
-    const sticker = label(0.3, 0.07, 800, (g, Wd, Ht) => {
-      g.fillStyle = '#f2f2f2';
-      g.fillRect(0, Ht * 0.7, Wd, Ht * 0.18);
-      g.fillStyle = '#ff6a1a';
-      fitText(g, 'BRAP', Wd / 2, Ht * 0.38, Ht * 0.6, Wd * 0.6);
-    }, hatch);
-    const hl = Math.atan2(zr - zh, yr - yh); // the hatch glass's lean from upright
-    sticker.position.set(0, hy(yh) + 0.15 * Math.cos(hl) + 0.008 * Math.sin(hl), hz(zh) + 0.15 * Math.sin(hl) - 0.008 * Math.cos(hl));
-    sticker.rotation.set(hl, Math.PI, 0);
+    if (own) {
+      const spoiler = rbox(halfAt(yr) * 2 - 0.1, 0.03, 0.2, 0.012, PAL.black, 0, 0.035, -0.07, hatch, 'jessSpoiler');
+      spoiler.rotation.x = 0.18;
+      const sticker = label(0.3, 0.07, 800, (g, Wd, Ht) => {
+        g.fillStyle = '#f2f2f2';
+        g.fillRect(0, Ht * 0.7, Wd, Ht * 0.18);
+        g.fillStyle = '#ff6a1a';
+        fitText(g, 'BRAP', Wd / 2, Ht * 0.38, Ht * 0.6, Wd * 0.6);
+      }, hatch);
+      const hl = Math.atan2(zr - zh, yr - yh); // the hatch glass's lean from upright
+      sticker.position.set(0, hy(yh) + 0.15 * Math.cos(hl) + 0.008 * Math.sin(hl), hz(zh) + 0.15 * Math.sin(hl) - 0.008 * Math.cos(hl));
+      sticker.rotation.set(hl, Math.PI, 0);
+      sticker.name = 'jessSticker';
+    }
     // The plate on the tail panel above the bumper (yellow at the back).
     plate(reg_, '#e8c51c', hatch, { x: 0, y: hy(0.62), z: hz(c.tail) - 0.0125, facing: -1 });
     root.add(hatch);
@@ -991,6 +1000,7 @@ export function buildGriffinModel({ bodyColor = 0xb8322e, reg = null } = {}) {
       g.fillStyle = '#f4f4f4';
       fitText(g, 'JESS', Wd / 2, H * 0.55, H * 0.7, Wd * 0.3);
     }, root);
+    strip.name = 'jessStrip';
     // Lying on the outside of the glass, read from in front, as a sun strip is.
     const out = new THREE.Vector3(0, zs - zt, yt - ys).normalize(); // square to the glass, outwards (forward and up)
     const along = new THREE.Vector3(0, yt - ys, zt - zs).normalize();

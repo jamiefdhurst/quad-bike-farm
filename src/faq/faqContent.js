@@ -2896,7 +2896,8 @@ export const FAQ_SECTIONS = [
           Each ad has a photo of the vehicle pinned to its corner, in that colour and showing its wear, and the close look shows it beside the ad's words. Press <kbd>1</kbd>, <kbd>2</kbd> or <kbd>3</kbd> to buy that ad. The money comes out of the tin straight away, and the vehicle mover brings it a couple of hours later on
           her tilt-bed trailer (a toast says about when), or the next morning if you buy it late in the afternoon. Any model can be advertised, one your farm already has too, so you can buy a second of a model: it arrives as a machine of its own beside the first, and the girls
           call it the newer one. A second-hand Finch or Griffin is nobody's car: it is parked out with the other bought vehicles rather than in a girl's spot on the pad, and
-          you or either girl can take it. You can have four bought vehicles at a time.`,
+          you or either girl can take it. A Griffin off the board is in the ad's colour all over, without any of Jess's things: no faded roof, primer wing, stickers or
+          name across the screen. You can have four bought vehicles at a time.`,
         tip: 'The cork board in the barn has the odd vehicle for sale. Press E, then 1 to 3 to buy.',
       },
       {
@@ -3431,7 +3432,7 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'How do I open the Griffin\'s hatch?',
-        a: `The same way: press <kbd>T</kbd>, stopped, from the driver's seat or standing beside the car, and the hatch lifts up and back with its spoiler on gas struts, over Jess's bass box.
+        a: `The same way: press <kbd>T</kbd>, stopped, from the driver's seat or standing beside the car, and the hatch lifts up and back on gas struts (on Jess's, with her spoiler, over her bass box).
           Press it again to shut it. It won't open while the Griffin is moving. Its doors swing out at the side you get in at.`,
         tip: 'T lifts and shuts the Griffin\'s hatch too.',
       },

@@ -4,6 +4,7 @@ import { barnShape, placeInBarn } from './barn.js';
 import { boardFont } from './boardFont.js';
 import { AdPictures, adKey, unitKey } from './adPictures.js';
 import { bodyWearOf } from '../vehicle/bodyAge.js';
+import { adSpec } from '../vehicle/vehiclePictures.js';
 
 const BOARD_W = 1.2; // metres
 const BOARD_H = 1.15;
@@ -137,7 +138,7 @@ export class ClassifiedsView {
   /** The day's ads want their photos: shot in the background once each is dealt, and kept while it is up. */
   wantAdPictures() {
     const specs = this.game.specsById ?? {};
-    this.pictures.want('ad', this.market.ads.slice(0, SLIPS).map((ad) => ({ key: adKey(ad), spec: specs[ad.specId], look: { colour: ad.colour, wear: ad.bodyWear ?? ad.wear } })));
+    this.pictures.want('ad', this.market.ads.slice(0, SLIPS).map((ad) => ({ key: adKey(ad), spec: adSpec(specs[ad.specId]), look: { colour: ad.colour, wear: ad.bodyWear ?? ad.wear } })));
   }
 
   draw() {
