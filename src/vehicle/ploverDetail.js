@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { bentTube, loftGeometry, rod, sweepGeometry, springGeometry, gripGeometry, mergeStatic } from './quadGeometry.js';
 import { cableGeometry, hoseGeometry } from './detail/cables.js';
+import { markBelow, partMark } from './partMarks.js';
 import { treadTyre } from './detail/tread.js';
 import { buildChainDrive } from './detail/chainDrive.js';
 import { decalMesh, MAKER_FOR } from './detail/decals.js';
@@ -317,7 +318,7 @@ export function addPloverEngine(root, MAT, paint) {
   barrel.add(seat);
   // The carb on the barrel's right (-x), a mixing chamber along x, a bowl underneath, a top cap with the tickler, the cable into it.
   const C = PLOVER_CARB;
-  mesh(new THREE.CylinderGeometry(C.r, C.r, C.len, 16).rotateZ(Math.PI / 2).translate(C.x, C.y, C.z), MAT.engine, root, 'carb');
+  markBelow(mesh(new THREE.CylinderGeometry(C.r, C.r, C.len, 16).rotateZ(Math.PI / 2).translate(C.x, C.y, C.z), MAT.engine, root, 'carb'), 'floatBowl'); // the float bowl's screws under it, for the carb jobs by hand (#1460)
   rbox(0.05, 0.06, 0.06, 0.012, MAT.engine, C.x, C.y, C.z, root);
   mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.04, 14).translate(C.x, C.bowlY - 0.026, C.z), MAT.engineDark, root);
   mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.035, 14).translate(C.x, C.y + 0.048, C.z), MAT.engine, root);

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { loftGeometry, rod, sweepGeometry, gripGeometry } from './quadGeometry.js';
 import { cableGeometry } from './detail/cables.js';
+import { markBelow, partMark } from './partMarks.js';
 import { treadTyre } from './detail/tread.js';
 import { buildChainDrive } from './detail/chainDrive.js';
 import { decalMesh, MAKER_FOR } from './detail/decals.js';
@@ -190,7 +191,7 @@ export function addAtcEngine(root, MAT) {
   barrel.add(seat);
   // The carb, behind the barrel, with the throttle cable into the cap, and the boot back to the airbox.
   const C = T185_CARB;
-  mesh(new THREE.CylinderGeometry(C.r, C.r, C.len, 16).rotateX(Math.PI / 2).translate(C.x, C.y, C.z), MAT.engine, root, 'carb');
+  markBelow(mesh(new THREE.CylinderGeometry(C.r, C.r, C.len, 16).rotateX(Math.PI / 2).translate(C.x, C.y, C.z), MAT.engine, root, 'carb'), 'floatBowl'); // the float bowl's screws under it, for the carb jobs by hand (#1460)
   rbox(0.066, 0.066, 0.02, 0.01, MAT.engine, C.x, C.y, C.z + C.len / 2 - 0.004, root);
   rbox(0.054, 0.034, 0.07, 0.01, MAT.engineDark, C.x, C.bowlY, C.z, root);
   mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.04, 14).translate(C.x, C.capY - 0.012, C.z), MAT.engine, root);

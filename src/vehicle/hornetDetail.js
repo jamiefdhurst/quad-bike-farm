@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { bentTube, loftGeometry, rod } from './quadGeometry.js';
 import { cableGeometry, hoseGeometry } from './detail/cables.js';
+import { markBelow, partMark } from './partMarks.js';
 import { decalMesh, MAKER_FOR } from './detail/decals.js';
 import { HORNET_NOSE, HORNET_TAIL, HORNET_FACE, HORNET_LAMP, HORNET_VBARS, barAt, hornetCross, HORNET_FOOTREST, HORNET_BUMPER, HORNET_CARB, HORNET_TAP, HORNET_THROTTLE } from './hornetBody.js';
 
@@ -82,6 +83,7 @@ export function addHornetEngine(root, MAT) {
   const C = HORNET_CARB;
   const chamber = mesh(new THREE.CylinderGeometry(C.r, C.r, C.len, 16).rotateX(Math.PI / 2), MAT.engine, root, 'carb');
   chamber.position.set(C.x, C.y, C.z);
+  partMark(chamber, 'floatBowl', 0, C.bowlY - C.y - 0.018, 0); // the bowl's screws, on its underside (#1460)
   rbox(0.07, 0.07, 0.02, 0.01, MAT.engine, C.x, C.y, C.z + C.len / 2 - 0.004, root); // the flange on the cylinder
   rbox(0.05, 0.036, 0.07, 0.01, MAT.engineDark, C.x, C.bowlY, C.z, root); // the float bowl
   tube([C.x, C.bowlY - 0.018, C.z], [C.x, C.bowlY - 0.03, C.z], 0.006, MAT.chrome, root, 6); // its drain screw

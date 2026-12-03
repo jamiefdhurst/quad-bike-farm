@@ -103,7 +103,7 @@ export const JOBS = {
       { id: 'bowl', text: 'Undo the float bowl', kind: 'hold', need: 1, tool: 'screwdriver' },
       { id: 'jets', text: 'Blow through the jets', kind: 'hold', need: 1.2 },
       { id: 'refit', text: 'Put the bowl back', kind: 'press' },
-      { id: 'tight', text: 'Do the bowl screws up: snug, not tight', kind: 'hold', need: 0.6, limit: 1.3 },
+      { id: 'tight', text: 'Do the bowl screws up: snug, not tight', kind: 'hold', need: 0.6, limit: 1.3, tool: 'screwdriver' },
     ],
   },
   mounts: {
@@ -395,10 +395,10 @@ export const JOBS = {
   fuel: {
     name: 'Drain the varnished fuel',
     steps: [
-      { id: 'tray', text: 'Put a tray under the tank', kind: 'press' },
-      { id: 'drain', text: 'Open the drain: let the brown varnish run out', kind: 'hold', need: 1.5 },
+      { id: 'tray', text: 'Put a can under the drain', kind: 'press' },
+      { id: 'drain', text: 'Open the drain: let the brown varnish run out', kind: 'hold', need: 1.5, tool: 'screwdriver' },
       { id: 'flush', text: 'Flush it through: not too much', kind: 'hold', need: 0.6, limit: 1.4 },
-      { id: 'shut', text: 'Close the drain and refit the pipe', kind: 'press' },
+      { id: 'shut', text: 'Close the drain and refit the pipe', kind: 'press', tool: 'screwdriver' },
     ],
   },
   brake: {
@@ -698,6 +698,12 @@ export function finishJob(job, target, P = DEFAULT_BENCH_PARAMS) {
     engine.wear = Math.max(0, engine.wear - P.plugWearRemoved);
     engine.fouling = botched ? P.plugLeftFouling : 0;
     return botched ? 'New plug in, but it is not seated right' : 'New plug in, and it fires first time';
+  }
+  if (job.kind === 'carb' && job.rough) {
+    // Cleaned by hand in the yard (#1460): left rough until the bench, as the toolbox's clean always was.
+    faults.fix('carb', { rough: true });
+    if (botched) faults.leave('carb', P.botchedLevel);
+    return botched ? 'Bowl back on, but it is still not right' : 'Gave the carb a clean where it stands: better, not perfect';
   }
   if (job.kind === 'carb') {
     faults.fix('carb');

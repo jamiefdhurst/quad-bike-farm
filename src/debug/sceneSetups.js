@@ -479,6 +479,45 @@ export function handCar(g, say) {
   return [`the ${u.label} is in the big bay with its bonnet up and its plug change started by hand: each cap off by hand, then the plug spanner on the plug, then the next`];
 }
 
+/**
+ * The carb by hand (#1460): the Farm 300 in the small bay, the parts washer stood in the barn, and "Strip and dip the gummed carb" started
+ * by hand on it.
+ */
+export function handCarb(g, say) {
+  const u = g.units.find((x) => x.model === 'farm300');
+  if (!u) return ['there is no Farm 300 on this farm'];
+  if (u.quad.driver || u.quad.rider || u.engine.isRunning) return ['the Farm 300 is running or ridden: get off it and switch it off first'];
+  const bay = g.world.layout.bay;
+  u.quad.placeAt(bay.x, bay.z, bay.yaw ?? 0);
+  say('farm.washer true');
+  setTimeout(() => g.bench.hand.debugStart('degum'), 500); // once a frame has moved the quad to the bay, which the bench reads
+  return ['the Farm 300 is in the bay with "Strip and dip the gummed carb" started by hand: the flat screwdriver on the carb takes it off, then E at the parts washer to soak it and blow it through, then the screwdriver on the carb again; byhand carb, byhand tap for the other two'];
+}
+
+/** A car's carb by hand (#1460): the Tor or the Finch in the big bay with its bonnet up and "Clean the carb" started by hand. */
+export function handCarCarb(g, say) {
+  const u = ['tor', 'finch'].map((m) => g.units.find((x) => x.model === m && !x.quad.driver && !x.quad.rider && !x.quad.passenger && !x.engine.isRunning)).find(Boolean);
+  if (!u) return ['this farm has no carb car free here just now (the Tor or the Finch: away, not bought, or someone is in it)'];
+  const bay = g.world.layout.bay2;
+  u.quad.placeAt(bay.x, bay.z, bay.yaw ?? 0);
+  say(`bonnet open ${u.id}`);
+  setTimeout(() => g.bench.hand.start(u, new BenchJob('carb', g.bench.params, g.spares), jobSpec(u.model, 'carb')), 500);
+  return [`the ${u.label} is in the big bay with its bonnet up and "Clean the carb" started by hand: the air cleaner by hand, the cross-head screwdriver on the float bowl, blow the jets through, the bowl back and its screws up`];
+}
+
+/** The old bike's varnished fuel by hand (#1460): its tarp off where it stands, you beside it, and the fuel drain started. */
+export function handFuel(g, say) {
+  const u = g.ploverUnit;
+  if (!u?.barnFind) return ['there is no old bike on this farm'];
+  if (!u.barnFind.tarpOff) {
+    u.barnFind.finish('tarp');
+    if (u.tarp) u.tarp.visible = false;
+  }
+  say(`tp me ${u.id}`);
+  g.bench.hand.start(u, new BenchJob('fuel', g.bench.params, g.spares), jobSpec('plover', 'fuel'));
+  return ['the old bike with its tarp off and its varnished fuel drain started by hand: E on the fuel line for the can, the flat screwdriver on its clip takes it off, E at the fuel tap runs fresh fuel through (let go in time), the screwdriver puts the line back'];
+}
+
 /** The old bike's points by hand (#1458): its tarp off where it stands, you beside it, and the points job started. */
 export function handPoints(g, say) {
   const u = g.ploverUnit;
@@ -553,4 +592,4 @@ export function smallAds(g) {
   return ['the small ads card is open: each ad\'s photo fills in beside it a moment after; the right arrow turns to the Wanted page, B closes it'];
 }
 
-export const SETUPS = { seatOff, shedCatalogue, smallAds, bonnet, yakBay, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, handTyre, handCar, handPoints, manualAmy, transporter, whichone, lowrangeauto, seatMove, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };
+export const SETUPS = { seatOff, shedCatalogue, smallAds, bonnet, yakBay, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, handTyre, handCar, handPoints, handCarb, handCarCarb, handFuel, manualAmy, transporter, whichone, lowrangeauto, seatMove, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };

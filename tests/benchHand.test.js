@@ -144,7 +144,7 @@ describe('a job by hand, begun from the bench menu', () => {
 
   it('a vehicle with no spec for the job runs it in the menu as before, and so does a full service', () => {
     const t = setup('hornet');
-    t.bench.begin('carb');
+    t.bench.begin('boot'); // not done by hand yet (#1462)
     expect(t.bench.job).toBeInstanceOf(BenchJob);
     expect(t.bench.hand.active).toBe(false);
     const f = setup();
@@ -783,5 +783,89 @@ describe('the wheel on the floor (#1459, from the recheck)', () => {
     t.bench.hand.lying.traverse((o) => o.isMesh && o.material.visible !== false && copied.push(t.bench.hand.xrayed.get(o) ?? o.material));
     expect(copied.length).toBeGreaterThan(0);
     copied.forEach((m, i) => expect(m, `mesh ${i}`).toBe(stock[i]));
+  });
+});
+
+// The carb and the fuel by hand (#1460), on the Farm 300's real model with a stand-in parts washer standing in the barn.
+describe('the carb and the fuel by hand, on the vehicle and at the parts washer (#1460)', () => {
+  function step(t, key, tool = null, seconds = 0) {
+    if (tool) t.kit.takeOut(tool);
+    t.game.toolBoard.models[tool] ??= new THREE.Group();
+    expect(t.itemFor(key).isAvailable(), `${key} to point at`).toBe(true);
+    useOn(t, key, seconds);
+    if (tool) t.kit.putInBox();
+  }
+  function withWasher() {
+    const t = setup();
+    const fixed = vi.fn();
+    t.unit.quad.faults = { started: { carbGum: true, tapClog: true }, levels: { carbGum: 0.6, tapClog: 0.5 }, fix: fixed, leave: vi.fn() };
+    const washer = new THREE.Group();
+    washer.name = 'parts-washer';
+    washer.position.set(2.65, 0, 0);
+    washer.add(new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.95, 0.55), new THREE.MeshStandardMaterial()));
+    t.game.scene.add(washer);
+    t.game.scene.add(t.unit.quad.model);
+    return { t, washer, fixed };
+  }
+
+  it('strip and dip: the carb comes off with the flat screwdriver, is soaked and blown through at the washer, and goes back on', () => {
+    const { t, washer, fixed } = withWasher();
+    t.bench.begin('degum');
+    expect(t.bench.hand.active).toBe(true);
+    const carb = t.unit.quad.model.getObjectByName('carb');
+    expect(t.bench.hand.proxies.washer.parent).toBe(washer); // found in the barn, not on the quad
+    expect(t.bench.hand.proxies.washer.position.y).toBeCloseTo(0.95); // at its sink
+    t.itemFor('washer').interact();
+    expect(t.game.hud.toast).toHaveBeenLastCalledWith('Take the carb off first');
+    step(t, 'carb', 'flatScrewdriver', 1.1);
+    expect(carb.visible).toBe(false); // off the engine
+    expect(t.game.hud.toast).toHaveBeenLastCalledWith(expect.stringMatching(/^Looking it over: the jets are crusted/));
+    t.bench.update(0.1);
+    expect(t.bench.hand.glowing).toContain(washer.children[0]); // the washer glows where it stands: the guide is on it
+    expect(washer.children[0].material.depthTest).toBe(true); // and never draws through the barn
+    step(t, 'washer', null, 1.3);
+    step(t, 'washer');
+    expect(t.itemFor('carb').isAvailable()).toBe(true); // where it goes back
+    step(t, 'carb', 'flatScrewdriver', 0.7);
+    expect(t.bench.hand.active).toBe(false);
+    expect(carb.visible).toBe(true);
+    expect(fixed).toHaveBeenCalledWith('carbGum');
+    expect(t.game.notebook.note).toHaveBeenCalledWith(t.unit, { kind: 'job', job: 'degum', botched: false }, { by: 'you' });
+  });
+
+  it('the fuel tap: off with the 13 mm spanner (the 10 mm slips on it), the gauze swilled at the washer, back on', () => {
+    const { t, fixed } = withWasher();
+    t.bench.begin('tap');
+    const tap = t.unit.quad.model.getObjectByName('fuelTap');
+    step(t, 'fuelTap');
+    t.kit.takeOut('spanner10');
+    t.itemFor('fuelTap').interact();
+    expect(t.game.audioHub.useCue).toHaveBeenCalledWith('slip');
+    t.itemFor('fuelTap').hold(0.05);
+    t.bench.hand.handle(t.bench.hand.hand.release());
+    t.kit.putInBox();
+    expect(tap.visible).toBe(true);
+    step(t, 'fuelTap', 'spanner13', 1);
+    expect(tap.visible).toBe(false);
+    step(t, 'washer', null, 1.1);
+    step(t, 'fuelTap', 'spanner13');
+    expect(t.bench.hand.active).toBe(false);
+    expect(tap.visible).toBe(true);
+    expect(fixed).toHaveBeenCalledWith('tapClog');
+  });
+
+  it('a float bowl screw done up too far says so in its own words at the end', () => {
+    const { t } = withWasher();
+    t.bench.begin('carb');
+    expect(t.itemFor('airBoxClips')).toBeUndefined(); // the air box is under the seat
+    liftSeat(t.unit.quad.model, 1);
+    t.bench.update(0.6);
+    step(t, 'airBoxClips');
+    step(t, 'floatBowl', 'crossScrewdriver', 1.1);
+    step(t, 'carb', null, 1.3);
+    step(t, 'floatBowl');
+    step(t, 'floatBowl', 'crossScrewdriver', 2);
+    expect(t.bench.hand.active).toBe(false);
+    expect(t.game.hud.toast).toHaveBeenCalledWith("The bowl's back on, but a screw's thread is stripped: it will weep fuel", 4);
   });
 });

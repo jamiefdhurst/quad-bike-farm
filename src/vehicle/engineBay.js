@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { loftGeometry, mergeStatic } from './quadGeometry.js';
 import { cableGeometry, hoseGeometry } from './detail/cables.js';
+import { partMark } from './partMarks.js';
 import { boltsMesh, boltRow, boltCircle } from './detail/fixings.js';
 import { buildBonnetCatch } from './detail/fittings.js';
 import { rounded, merge, mesh, keepGroup } from './detail/parts.js';
@@ -327,6 +328,9 @@ export function buildEngineBay(root, kind) {
     box(0.08, 0.1, 0.09, 0.01, m.alloy, -0.19, yBlock + 0.1, zc - 0.02); // the carburettor
     cyl(0.03, 0.04, m.alloy, -0.19, yBlock + 0.17, zc - 0.02, null, 12); // its float chamber's top
     const ax = -(b.inner - 0.11);
+    // Named for the carb jobs by hand (#1460): the carb, its float chamber's screws on top, and the air cleaner's wing nut at its end.
+    partMark(partMark(g, 'carb', -0.19, yBlock + 0.1, zc - 0.02), 'floatBowl', 0, 0.09, 0);
+    partMark(g, 'airCleaner', ax, b.wingTop - 0.2, rz - 0.46);
     cyl(0.09, 0.3, m.plastic, ax, b.wingTop - 0.2, rz - 0.3, 'z', 18); // the air cleaner's drum, lying along the right wing
     cyl(0.094, 0.02, m.steel, ax, b.wingTop - 0.2, rz - 0.15, 'z', 18); // its band
     cyl(0.094, 0.02, m.steel, ax, b.wingTop - 0.2, rz - 0.45, 'z', 18);
@@ -670,6 +674,9 @@ export function buildCarBay(root, kind, body) {
     cyl(0.16, 0.008, m.steel, ax, top - 0.004, az, null, 28); // its lid's rim
     cyl(0.012, 0.016, m.alloy, ax, top + 0.004, az, null, 8); // the wing nut's boss
     box(0.05, 0.008, 0.012, 0.003, m.alloy, ax, top + 0.01, az);
+    // Named for the carb jobs by hand (#1460): the carb, the float bowl's screws under it, and the air cleaner's wing nut on its lid.
+    partMark(partMark(g, 'carb', ax, rockTop - 0.01, zc - depth / 2 - 0.035), 'floatBowl', 0, -0.035, 0);
+    partMark(g, 'airCleaner', ax, top + 0.012, az);
     cyl(0.035, 0.18, cm.cover, ax + 0.05, (cy + top) / 2, az + 0.2, 'z', 12); // the snorkel, out of the drum's side and forward
     const ddx = xc - xw / 2 + 0.05;
     const ddz = zc - depth / 2 - 0.03;
