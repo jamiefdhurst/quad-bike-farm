@@ -1,6 +1,7 @@
 import { part } from './part.js';
 import * as THREE from 'three';
 import { partMark } from './partMarks.js';
+import { addFootMarks, PEDAL_REACH, CAR_FLOOR_TOP } from './footMarks.js';
 import { buildDash, addIgnitionKey } from './dash.js';
 import { addHeadlightBeams, addSignalLamps, addSignalStalk, addHazardSwitch } from './quadModel.js';
 import { mergeStatic } from './quadGeometry.js';
@@ -664,8 +665,8 @@ export function build309Model({ bodyColor = 0x8f9396, reg = null } = {}) {
 
   // The floor, the bulkhead, the dash with its tray, vents, switches and cluster, the console with its radio, the seats and the boot.
   function addInterior() {
-    rbox(W - 0.1, 0.03, zs - 0.1 + 0.75, 0.01, trim.floor, 0, 0.26, (zs - 0.1 - 0.75) / 2, root);
-    rbox(1.12, 0.03, -0.75 - c.tail - 0.1, 0.01, trim.floor, 0, 0.26, (-0.75 + c.tail + 0.1) / 2, root);
+    rbox(W - 0.1, 0.03, zs - 0.1 + 0.75, 0.01, trim.floor, 0, CAR_FLOOR_TOP - 0.015, (zs - 0.1 - 0.75) / 2, root);
+    rbox(1.12, 0.03, -0.75 - c.tail - 0.1, 0.01, trim.floor, 0, CAR_FLOOR_TOP - 0.015, (-0.75 + c.tail + 0.1) / 2, root);
     for (const x of [c.seats.driver.x, c.seats.left.x]) rbox(0.4, 0.008, 0.45, 0.003, trim.mat, x, 0.2785, zs - 0.42, root); // the rubber mats in the footwells
     rbox(W - 0.1, 0.5, 0.04, 0.01, IN.under, 0, 0.5, zs - 0.06, root); // the bulkhead
     rbox(0.16, 0.12, zs - 0.1 - (c.seats.driver.z - 0.2), 0.04, trim.floor, 0, 0.32, (zs - 0.1 + c.seats.driver.z - 0.2) / 2, root); // the tunnel
@@ -857,7 +858,7 @@ export function build309Model({ bodyColor = 0x8f9396, reg = null } = {}) {
     rbox(0.035, 0.03, 0.26, 0.012, IN.black, 0, 0, 0.13, hb);
     rbox(0.014, 0.014, 0.02, 0.004, IN.chrome, 0, 0.005, 0.27, hb);
     root.add(hb);
-    addPedals(root, { pivot: [0.62, 0.58], foot: [0.36, 0.5], xs: [c.seats.driver.x + 0.17, c.seats.driver.x, c.seats.driver.x - 0.15], widths: [0.07, 0.07, 0.04], padMat: IN.rubber, armMat: IN.steel, ribMat: IN.black });
+    addPedals(root, { pivot: [0.62, 0.58], foot: [0.36, c.seats.driver.z + PEDAL_REACH], xs: [c.seats.driver.x + 0.17, c.seats.driver.x, c.seats.driver.x - 0.15], widths: [0.07, 0.07, 0.04], padMat: IN.rubber, armMat: IN.steel, ribMat: IN.black });
     for (const name of ['fuelTap', 'chokeLever', 'chokeKnob']) { // Quad poses these on a quad; a diesel car has none
       const g = new THREE.Group();
       g.name = name;
@@ -928,6 +929,7 @@ export function build309Model({ bodyColor = 0x8f9396, reg = null } = {}) {
       a.position.set(seat.x, seat.y + 0.66, seat.z + 0.02);
       root.add(a);
     }
+    addFootMarks(root, { seats: c.seats, matTop: 0.2785 + 0.004 }); // where the girls' feet go in the front (#610): the floor, its mat and the pedals
   }
 
   for (const w of layoutWheels) {

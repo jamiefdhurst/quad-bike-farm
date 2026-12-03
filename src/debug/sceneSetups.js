@@ -138,6 +138,24 @@ export function beltsWorn(g) {
   return out;
 }
 
+/** Jess at the wheel of the Finch (or the Griffin) and Amy beside her, for their feet on the pedals and the floor (#610). */
+export function carFeet(g) {
+  const car = ['finch', 'griffin'].map((kind) => g.bigs.cabs().find((l) => l.kind === kind && l.unit && l.mount)).find(Boolean);
+  if (!car) return ['this farm has no Finch or Griffin here today'];
+  const out = [];
+  for (const [id, seat] of [['jess', 'driver'], ['amy', 'left']]) {
+    const c = g.companions.find((x) => x.character.id === id);
+    const slot = car.mount.slots[seat];
+    if (!c || !slot || slot.girl || !c.sitInNow(car.mount, slot)) {
+      out.push(`${id === 'amy' ? 'Amy' : 'Jess'} isn't free to sit in it just now (or the seat is taken): try again in a moment`);
+      continue;
+    }
+    car.ride.ask(id); // she stays sat until you ask her out
+  }
+  out.push(`they're in the ${car.unit.label}: open the doors and look in at their feet, Jess's on the clutch and the accelerator, Amy's on the floor (tp me ${car.kind} puts you by it)`);
+  return out;
+}
+
 /** On the Adder in the yard, warm and running with the parking brake on, so the throttle only revs it (#860). */
 export function hotrev(g) {
   const u = g.units.find((x) => x.model === 'adder');
@@ -698,4 +716,4 @@ export function smallAds(g) {
   return ['the small ads card is open: each ad\'s photo fills in beside it a moment after; the right arrow turns to the Wanted page, B closes it'];
 }
 
-export const SETUPS = { seatOff, shedCatalogue, smallAds, bonnet, yakBay, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, handTyre, handCar, handPoints, handCarb, handCarCarb, handFuel, handOil, handSump, handCoolant, handFilter, handBoot, handSnorkel, handPacking, handPatch, handJoint, handTopEnd, handBore, handValves, handTractorValves, handMounts, handTractorMounts, handGasket, handPull, handSwap, handChain, handChainWash, handBelt, handCable, handTractorCable, handClutch, handBrake, handBrakeWash, handCaliper, handBearing, manualAmy, transporter, whichone, lowrangeauto, seatMove, beltsWorn, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };
+export const SETUPS = { seatOff, shedCatalogue, smallAds, bonnet, yakBay, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, handTyre, handCar, handPoints, handCarb, handCarCarb, handFuel, handOil, handSump, handCoolant, handFilter, handBoot, handSnorkel, handPacking, handPatch, handJoint, handTopEnd, handBore, handValves, handTractorValves, handMounts, handTractorMounts, handGasket, handPull, handSwap, handChain, handChainWash, handBelt, handCable, handTractorCable, handClutch, handBrake, handBrakeWash, handCaliper, handBearing, manualAmy, transporter, whichone, lowrangeauto, seatMove, beltsWorn, carFeet, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };

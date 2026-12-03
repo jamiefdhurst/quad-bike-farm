@@ -3438,6 +3438,11 @@ export const FAQ_SECTIONS = [
           if she puts a jumper or coat on. It moves with her as she sits. Her hands rest on the lap belt, and her tie or an open coat's front hangs over it.`
       },
       {
+        q: 'Where do the girls put their feet in a car?',
+        a: `In the front of the Finch, the Griffin and your car, on the floor in front of the passenger's seat, and at the wheel on the clutch and the accelerator,
+          heels down on the floor. The back seats aren't done yet: there their feet still go through the floor.`
+      },
+      {
         q: 'How do I turn the lights on in the Yak, a Moorland or a car?',
         a: `Sit in it with the key on and press <kbd>P</kbd>: dipped, then main beam, then off again. The Yak has one lamp on its dash that goes green for
           dipped and blue for main beam. The Crag has a green lamp for the lights and a blue one for the main beam. The Tor has no lights lamp, only the

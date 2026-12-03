@@ -1,6 +1,7 @@
 import { part } from './part.js';
 import * as THREE from 'three';
 import { partMark } from './partMarks.js';
+import { addFootMarks, PEDAL_REACH, CAR_FLOOR_TOP } from './footMarks.js';
 import { buildDash, addIgnitionKey } from './dash.js';
 import { addHeadlightBeams, addSignalLamps, addSignalStalk, addHazardSwitch } from './quadModel.js';
 import { mergeStatic } from './quadGeometry.js';
@@ -778,8 +779,8 @@ export function buildGriffinModel({ bodyColor = 0xb8322e, reg = null, own = true
   // The floor, the bulkhead, the dash with its cluster, the console with the stereo, the seats and the boot (the bass box in it).
   function addInterior() {
     // The floor: the full width under the seats and the pedals (to z -0.75, in front of the rear wheels), then only 1.1 m between the rear tyres.
-    rbox(W - 0.1, 0.03, zs - 0.1 + 0.75, 0.01, trim.floor, 0, 0.26, (zs - 0.1 - 0.75) / 2, root);
-    rbox(1.12, 0.03, -0.75 - c.tail - 0.1, 0.01, trim.floor, 0, 0.26, (-0.75 + c.tail + 0.1) / 2, root);
+    rbox(W - 0.1, 0.03, zs - 0.1 + 0.75, 0.01, trim.floor, 0, CAR_FLOOR_TOP - 0.015, (zs - 0.1 - 0.75) / 2, root);
+    rbox(1.12, 0.03, -0.75 - c.tail - 0.1, 0.01, trim.floor, 0, CAR_FLOOR_TOP - 0.015, (-0.75 + c.tail + 0.1) / 2, root);
     rbox(W - 0.1, 0.5, 0.04, 0.01, PAL.under, 0, 0.5, zs - 0.06, root); // the bulkhead
     rbox(0.16, 0.12, zs - 0.1 - (c.seats.driver.z - 0.2), 0.04, trim.floor, 0, 0.32, (zs - 0.1 + c.seats.driver.z - 0.2) / 2, root); // the low tunnel
     for (const s of [-1, 1]) {
@@ -975,7 +976,7 @@ export function buildGriffinModel({ bodyColor = 0xb8322e, reg = null, own = true
     hb.rotation.x = 0;
     root.add(hb);
     // The pedals, right-hand drive: Jess's are drilled alloy; each on an arm from the bulkhead.
-    addPedals(root, { pivot: [0.62, 0.58], foot: [0.36, 0.5], xs: [c.seats.driver.x + 0.17, c.seats.driver.x, c.seats.driver.x - 0.15], widths: [0.07, 0.07, 0.04], padMat: PAL.chrome });
+    addPedals(root, { pivot: [0.62, 0.58], foot: [0.36, c.seats.driver.z + PEDAL_REACH], xs: [c.seats.driver.x + 0.17, c.seats.driver.x, c.seats.driver.x - 0.15], widths: [0.07, 0.07, 0.04], padMat: PAL.chrome });
     const choke = new THREE.Group(); // injected: no choke, but the pose code looks the knob up by name
     choke.name = 'chokeKnob';
     choke.userData.keep = true;
@@ -1043,6 +1044,7 @@ export function buildGriffinModel({ bodyColor = 0xb8322e, reg = null, own = true
       a.position.set(seat.x, seat.y + 0.66, seat.z + 0.02);
       root.add(a);
     }
+    addFootMarks(root, { seats: c.seats, matTop: CAR_FLOOR_TOP }); // where the girls' feet go in the front (#610): the floor and the pedals
   }
 
   for (const w of layoutWheels) {

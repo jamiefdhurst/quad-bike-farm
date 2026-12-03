@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { attachKeepingSize } from './attachKeepingSize.js';
 import { StartingAttempt, DEFAULT_STARTING_PARAMS } from './startingAttempt.js';
+import { footMarksFor, placeFeet } from './carFeet.js';
 
 // A girl on the bale trailer (hayRide.js decides when): walking over, climbing on, sitting up on the bales and holding on, lying back,
 // and going off the side into the mud. As Companion states and methods, mixed in by companion.js.
@@ -175,6 +176,27 @@ export const hayRideMethods = {
     rig.rotateAboutRootAxis(rig.bones.RightArm, new THREE.Vector3(0, 0, 1), -out);
     rig.rotateAboutRootAxis(rig.bones.LeftForeArm, new THREE.Vector3(1, 0, 0), -elbow);
     rig.rotateAboutRootAxis(rig.bones.RightForeArm, new THREE.Vector3(1, 0, 0), -elbow);
+  },
+
+  /** The seat she's in, or getting into or out of: its anchor, whether she's at a car's wheel or in one of its other seats. */
+  seatAnchorNow() {
+    if (this.moving) return this.moving.seat ?? null;
+    const parent = this.root.parent;
+    return parent && parent === this.hayPivot ? parent.parent : parent;
+  },
+
+  /**
+   * Her feet on a car's floor or its pedals (carFeet.js, #610), in any seat whose car has foot marks: sat, all the way; getting in or out,
+   * only once she's mostly sat, so the step in and out keeps its own legs.
+   */
+  poseCarFeet() {
+    const marks = footMarksFor(this.seatAnchorNow());
+    if (marks) placeFeet(this.rig, marks, this.carFeetWeight());
+  },
+
+  /** How far her feet are on their marks: all the way sat, and getting in or out only past half sat (the move's `sit`). */
+  carFeetWeight() {
+    return this.moving ? smooth(Math.min(1, Math.max(0, ((this.moveFrame?.sit ?? 0) - 0.5) / 0.5))) : 1;
   },
 };
 
