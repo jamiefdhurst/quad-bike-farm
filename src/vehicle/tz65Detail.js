@@ -225,7 +225,11 @@ export function addTzEngine(root, MAT, paint) {
   mesh(new THREE.CylinderGeometry(cy.r, cy.r * 1.08, cy.h, 16), MAT.engineDark, barrel);
   for (let i = 0; i < 5; i++) mesh(new THREE.CylinderGeometry(cy.r * 1.2, cy.r * 1.2, 0.006, 16).translate(0, -cy.h / 2 + 0.014 + i * 0.022, 0), MAT.engineDark, barrel);
   mesh(new THREE.CylinderGeometry(cy.r * 1.1, cy.r * 1.1, 0.05, 16).translate(0, cy.h / 2 + 0.02, 0), MAT.alloy, barrel);
-  mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.03, 10).translate(0, cy.h / 2 + 0.05, 0), MAT.plastic, barrel); // the spark plug's cap
+  mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.03, 10).translate(0, cy.h / 2 + 0.05, 0), MAT.plastic, barrel, 'plugCap'); // the spark plug's cap, named for the job by hand
+  const seat = new THREE.Object3D(); // where the plug sits on the head's face, +y out along it (workshop/handJob.js, #1458)
+  seat.name = 'plugSeat';
+  seat.position.set(0, cy.h / 2 + 0.045, 0);
+  barrel.add(seat);
   // The carb: a mixing chamber along z, a slide cap and a float bowl, on the barrel's rear, with the throttle cable into the cap.
   const C = TZ_CARB;
   mesh(new THREE.CylinderGeometry(C.r, C.r, C.len, 16).rotateX(Math.PI / 2).translate(C.x, C.y, C.z), MAT.engine, root, 'carb');

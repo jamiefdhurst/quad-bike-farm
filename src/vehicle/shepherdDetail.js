@@ -240,7 +240,11 @@ export function addAgEngine(root, MAT) {
   for (let i = 0; i < 7; i++) mesh(new THREE.CylinderGeometry(cy.r * 1.45, cy.r * 1.45, 0.007, 18).translate(0, -cy.h / 2 + 0.014 + i * 0.02, 0), MAT.engineDark, barrel);
   mesh(new THREE.CylinderGeometry(cy.r * 1.2, cy.r * 1.2, 0.06, 18).translate(0, cy.h / 2 + 0.03, 0), MAT.engine, barrel);
   for (let i = 0; i < 4; i++) mesh(new THREE.CylinderGeometry(cy.r * 1.5, cy.r * 1.5, 0.006, 18).translate(0, cy.h / 2 + 0.008 + i * 0.016, 0), MAT.engine, barrel);
-  mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.034, 10).translate(0, cy.h / 2 + 0.075, 0), MAT.plastic, barrel);
+  mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.034, 10).translate(0, cy.h / 2 + 0.075, 0), MAT.plastic, barrel, 'plugCap'); // named for the job by hand
+  const seat = new THREE.Object3D(); // where the plug sits on the head's face, +y out along it (workshop/handJob.js, #1458)
+  seat.name = 'plugSeat';
+  seat.position.set(0, cy.h / 2 + 0.06, 0);
+  barrel.add(seat);
   // The carb behind the barrel, a mixing chamber along x with a bowl underneath, an air-box hose to the panels, and the choke plunger on its left.
   const C = AG_CARB;
   mesh(new THREE.CylinderGeometry(C.r, C.r, C.len, 16).rotateZ(Math.PI / 2).translate(C.x, C.y, C.z), MAT.engine, root, 'carb');

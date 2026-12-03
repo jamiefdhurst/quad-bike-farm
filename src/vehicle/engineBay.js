@@ -39,6 +39,7 @@ export function bayMats() {
     battery: std(0x161718, 0.6),
     red: std(0x8c1a14, 0.5),
     lead: std(0x1d1a17, 0.6), // the HT leads
+    boot: std(0x4a1a14, 0.8), // the plug caps: a dark red rubber, gone dull
     bakelite: std(0x2a1710, 0.4), // the distributor's cap
     yellow: std(0xc89a1c, 0.45), // the 200's dipstick loop
   };
@@ -189,6 +190,34 @@ export function poseBonnet(model, lift) {
 }
 
 /** The engine bay for `kind` ('tor' or 'crag'), into `root`, as one group (named 'engineBay') hidden while the bonnet is shut. */
+/**
+ * A car's spark plug under its cap (#1458), for the plug job by hand (workshop/handJob.js carSpec): an empty `plugSeat<n>` on the head's
+ * face, +y out along the plug, and the rubber cap over the plug's top named `plugCap<n>`, with the last few centimetres of its lead. The
+ * cap's origin is where that lead joins the rest (returned, for the lead from the distributor or coil to end at), so pulling it off swings
+ * it about there and the lead stays joined. `at` is the plug's centre on the head's face and `axis` the way it points out.
+ */
+export function plugAndCap(g, n, at, axis, mats, side = [0, 1, 0]) {
+  const along = new THREE.Vector3(...axis).normalize();
+  const perp = new THREE.Vector3(...side).normalize(); // the way the lead leaves the cap, clear of the plug spanner's tube
+  const face = new THREE.Vector3(...at);
+  const seat = new THREE.Object3D();
+  seat.name = `plugSeat${n}`;
+  seat.position.copy(face);
+  seat.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), along);
+  g.add(seat);
+  const joint = face.clone().addScaledVector(along, 0.07).addScaledVector(perp, 0.025);
+  const boot = new THREE.CylinderGeometry(0.0085, 0.011, 0.061, 12).translate(0, 0.0295, 0); // over the plug, from a millimetre into the head to 60 mm out
+  boot.applyQuaternion(seat.quaternion).translate(face.x - joint.x, face.y - joint.y, face.z - joint.z);
+  const cap = mesh(boot, mats.boot, g, `plugCap${n}`);
+  cap.position.copy(joint);
+  const top = face.clone().addScaledVector(along, 0.06).sub(joint);
+  const bend = face.clone().addScaledVector(along, 0.072).addScaledVector(perp, 0.008).sub(joint);
+  mesh(cableGeometry([[top.x, top.y, top.z], [bend.x, bend.y, bend.z], [0, 0, 0]], 0.0045, { sag: 0 }), mats.lead, cap); // the lead's end, out of the cap's top
+  // Pulled off, it swings about the joint up off the plug, away from the head: the pose the job by hand puts it in (handJobHost.js).
+  cap.userData.offQuaternion = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3().crossVectors(along, perp).normalize(), -0.9);
+  return joint.toArray();
+}
+
 export function buildEngineBay(root, kind) {
   const b = BAY[kind];
   const m = bayMats();
@@ -289,9 +318,9 @@ export function buildEngineBay(root, kind) {
     cyl(0.012, 0.03, m.bakelite, dx, yBlock + 0.13, dz, null, 8); // the king lead's tower
     for (let i = 0; i < 4; i++) {
       const pz = z0 + 0.08 + i * (len - 0.16) / 3;
-      cyl(0.009, 0.04, m.alloy, 0.125, yHead + 0.02, pz, 'x', 8); // the plug, in the head's side
+      const end = plugAndCap(g, i + 1, [0.135, yHead + 0.02, pz], [1, 0, 0], { boot: m.boot, lead: m.lead }); // the plug, in the head's side, under its cap
       const a = (i / 4) * Math.PI * 2;
-      mesh(cableGeometry([[dx + Math.cos(a) * 0.028, yBlock + 0.115, dz + Math.sin(a) * 0.028], [0.2, yHead + 0.06, (pz + dz) / 2], [0.15, yHead + 0.02, pz]], 0.005, { sag: 0.03 }), m.lead, g);
+      mesh(cableGeometry([[dx + Math.cos(a) * 0.028, yBlock + 0.115, dz + Math.sin(a) * 0.028], [0.22, yHead + 0.06, (pz + dz) / 2], end], 0.005, { sag: 0.03 }), m.lead, g);
     }
     cyl(0.03, 0.12, m.steel, b.inner - 0.06, b.wingTop - 0.15, b.bulkhead + 0.12, null, 12); // the coil, bracketed to the wing
     mesh(cableGeometry([[b.inner - 0.06, b.wingTop - 0.085, b.bulkhead + 0.12], [0.25, yHead + 0.08, (b.bulkhead + 0.12 + dz) / 2], [dx, yBlock + 0.145, dz]], 0.005, { sag: 0.04 }), m.lead, g); // the king lead
@@ -560,7 +589,12 @@ export function buildCarBay(root, kind, body) {
   mesh(cableGeometry([[dx, 0.46, zc + depth / 2 - 0.005], [dx, rockTop - 0.02, dz]], 0.005, { sag: 0 }), m.steel, g);
   const handle = b.engine === 'griffin' ? cm.orange : m.yellow;
   mesh(new THREE.TorusGeometry(0.018, 0.006, 6, 14).rotateY(Math.PI / 2).translate(dx, rockTop + 0.002, dz), handle, g, 'dipstickLoop');
-  if (b.engine === 'griffin') cyl(0.03, 0.012, m.yellow, xc - 0.12, rockTop + 0.05, zc + 0.03, null, 16); // its filler cap, through a hole in the cover
+  if (b.engine === 'griffin') {
+    // Its filler cap through a hole in the cover, on a neck down to the cam cover, between the middle two plugs and forward of them (#1458:
+    // seen with the cover off, it stands on the cam cover rather than over a plug).
+    cyl(0.03, 0.012, m.yellow, xc, rockTop + 0.05, zc + 0.055, null, 16);
+    cyl(0.021, 0.046, m.plastic, xc, rockTop + 0.022, zc + 0.055, null, 14);
+  }
   else cyl(0.028, 0.025, m.plastic, xc - 0.12, rockTop + 0.008, zc + 0.02, null, 16);
 
   // The hoses: the top hose from the thermostat at the head's right end to the radiator, the bottom one from the water pump, and the heater's to the bulkhead.
@@ -642,10 +676,12 @@ export function buildCarBay(root, kind, body) {
     cyl(0.026, 0.1, blockMat, ddx, yHead - 0.02, ddz, null, 12); // the distributor
     cyl(0.038, 0.035, m.bakelite, ddx, yHead + 0.045, ddz, null, 14); // its cap
     for (let i = 0; i < 4; i++) {
-      const px = xc - xw / 2 + 0.08 + (i * (xw - 0.16)) / 3;
-      cyl(0.008, 0.035, m.alloy, px, yHead + 0.005, zc + depth / 2 - 0.005, 'z', 8); // a plug, in the front of the head
+      // A plug in the front of the head between two exhaust ports (the runners leave at `xc - xw / 2 + 0.08 + i * ...`) and above them,
+      // angled up out of the head, under its cap (#1458).
+      const px = xc - xw / 2 + 0.08 + (i * (xw - 0.16)) / 3 + 0.045;
+      const end = plugAndCap(g, i + 1, [px, yHead + 0.016, zc + depth / 2 - 0.01], [0, 0.5, 1], { boot: m.boot, lead: m.lead });
       const a = (i / 4) * Math.PI * 2;
-      mesh(cableGeometry([[ddx + Math.cos(a) * 0.026, yHead + 0.06, ddz + Math.sin(a) * 0.026], [px, rockTop + 0.005, zc], [px, yHead + 0.01, zc + depth / 2 + 0.02]], 0.0045, { sag: 0.02 }), m.lead, g);
+      mesh(cableGeometry([[ddx + Math.cos(a) * 0.026, yHead + 0.06, ddz + Math.sin(a) * 0.026], [px, rockTop + 0.005, zc], [px, rockTop + 0.01, zc + depth / 2 + 0.05], end], 0.0045, { sag: 0.02 }), m.lead, g);
     }
     cyl(0.028, 0.11, m.steel, -inner + 0.04, under(hz + 0.3) - 0.14, hz + 0.3, null, 12); // the coil, on the right inner wing
     mesh(cableGeometry([[-inner + 0.04, under(hz + 0.3) - 0.08, hz + 0.3], [ddx - 0.05, yHead + 0.09, (hz + 0.3 + ddz) / 2], [ddx, yHead + 0.065, ddz]], 0.0045, { sag: 0.03 }), m.lead, g);
@@ -655,8 +691,18 @@ export function buildCarBay(root, kind, body) {
   // throttle body, the ribbed hose to the air filter's box over the gearbox, and the coil pack at the right end.
   function griffinParts() {
     const cy = rockTop + 0.025;
-    box(xw - 0.03, 0.05, depth - 0.02, 0.018, cm.cover, xc, cy, zc);
-    for (let i = 0; i < 3; i++) box(0.012, 0.012, depth - 0.08, 0.004, cm.cover, xc - 0.12 + i * 0.12, cy + 0.028, zc);
+    // The cover, named: the plug job by hand lifts it off (#1458), its ribs with it. Under it, the plugs down the middle of the cam cover,
+    // each under its cap, and the leads to them from the coil pack.
+    const cover = mesh(boxUv(rounded(xw - 0.03, 0.05, depth - 0.02, 0.018)), cm.cover, g, 'engineCover');
+    cover.position.set(xc, cy, zc);
+    for (let i = 0; i < 3; i++) mesh(boxUv(rounded(0.012, 0.012, depth - 0.08, 0.004)), cm.cover, cover, `engineCoverRib${i}`).position.set(-0.12 + i * 0.12, 0.028, 0);
+    const coil = [xc - xw / 2 + 0.04, rockTop + 0.01, zc - depth / 2 + 0.03];
+    for (let i = 0; i < 4; i++) {
+      const px = xc - xw / 2 + 0.09 + (i * (xw - 0.18)) / 3;
+      const end = plugAndCap(g, i + 1, [px, rockTop - 0.035, zc], [0, 1, 0], { boot: m.boot, lead: m.lead }, [0, 0, -1]); // in its well in the cam cover, its lead back to the coil pack's side
+      cyl(0.015, 0.003, m.plastic, px, rockTop + 0.0005, zc, null, 14); // the well's dark mouth round the cap
+      mesh(cableGeometry([[coil[0] + 0.01, coil[1] + 0.03, coil[2] + 0.02 + i * 0.008], [px - 0.03, rockTop + 0.05, zc - 0.05], end], 0.0045, { sag: 0.01 }), m.lead, g);
+    }
     const pz = zc - depth / 2 - 0.08;
     box(xw - 0.08, 0.06, 0.06, 0.01, m.alloy, xc, yHead - 0.03, pz); // the plenum
     for (let i = 0; i < 4; i++) {
