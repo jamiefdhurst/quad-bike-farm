@@ -311,8 +311,9 @@ export const SHIRT = {
   buttonRadius: 0.0045,
   buttonColour: '#f6f4ee', // small white shirt buttons
   buttonMetal: 0,
-  veeWidths: [0, 0.019, 0.026, 0.032, 0.038],
-  veeBows: [1, 1, 0.9, 0.8, 0.7],
+  // Undone all the way down (#1497), the fronts open wider with each, round her bust, as a polo's do.
+  veeWidths: [0, 0.019, 0.026, 0.032, 0.04, 0.048, 0.055, 0.06],
+  veeBows: [1, 1, 0.9, 0.8, 0.7, 0.55, 0.45, 0.4],
   veeStop: 0.01,
   logo: null,
   pocket: { across: 0.07, down: 0.07, width: 0.08, height: 0.09, lift: 0.0012, hem: 0.014, shade: 0.9 },
@@ -987,7 +988,11 @@ function buildPlacket(mesh, body, p, vee) {
   const hitAt = (x, y) => {
     // A hair off her middle: split down it, a ray exactly there can fall between the triangles either side.
     const h = rayHit(front, [x + 1e-6, y, neck[2] + 0.6], [0, 0, -1]);
-    return h && inTriangle(front, h.tri, h.bary);
+    const v = h && inTriangle(front, h.tri, h.bary);
+    // Only cloth facing forward or to her sides: at the V's edge a ray could go through the opening on to the back of the shirt,
+    // and the half-plackets' rows were laid there, a strip through her (at the top of the V, through her throat, showing at her
+    // collarbone; #1497). A miss steps out and down to the front instead.
+    return v && norm(applySkinDir(v.skin, v.normal))[2] > -0.7 ? v : null;
   };
   // Where the neckline is at the middle of her front (or at the top of the V): walk down until a ray from in front hits.
   const found = vee ? vee.top : frontTop(hitAt, X, neck[1] + p.neckCap + 0.005, neck[1] - 0.1);
@@ -1021,7 +1026,7 @@ function buildPlacket(mesh, body, p, vee) {
   const restNormal = (v) => norm(applySkinDir(v.skin, v.normal));
   // A row across the strip at height y from xL to xR: the shirt under it, and how far forward the strip lies (flat across, so
   // it bridges any dip in the shirt).
-  const rowAt = (y, xL, xR, n) => {
+  const rowAt = (y, xL, xR, n, follow = false) => {
     const xAt = (k) => (n === 1 ? xL : xL + ((xR - xL) * k) / (n - 1));
     const under = [];
     for (let k = 0; k < n; k++) {
@@ -1035,7 +1040,8 @@ function buildPlacket(mesh, body, p, vee) {
       if (!v) return null;
       under.push(v);
     }
-    return { under, z: Math.max(...under.map((v) => v.rest[2])) + p.placketLift, xs: under.map((_, k) => xAt(k)) };
+    const z = Math.max(...under.map((v) => v.rest[2])) + p.placketLift;
+    return { under, z, zs: under.map((v) => (follow ? v.rest[2] + p.placketLift : z)), xs: under.map((_, k) => xAt(k)) };
   };
 
   const verts = [];
@@ -1048,18 +1054,21 @@ function buildPlacket(mesh, body, p, vee) {
   };
   // One strip: rows from y0 down to y1, its edges at `edges(y)` ([xL, xR]), its u from u0 to u1; `caps` says which ends get a
   // turned-down end ('top', 'bottom').
-  const strip = (y0, y1, edges, u0, u1, n, caps) => {
+  const strip = (y0, y1, edges, u0, u1, n, caps, follow = false) => {
     const count = Math.max(2, Math.ceil((y0 - y1) / 0.0075));
     const face = [];
     const foot = [];
     for (let r = 0; r <= count; r++) {
       const y = y0 - ((y0 - y1) * r) / count;
       const [xL, xR] = edges(y);
-      const row = rowAt(y, xL, xR, n);
+      const row = rowAt(y, xL, xR, n, follow);
       if (!row) return false;
       const d = top - y;
-      face.push(row.under.map((v, k) => put(v, [row.xs[k], y, row.z], u0 + ((u1 - u0) * k) / (n - 1), d)));
-      foot.push([0, n - 1].map((k) => put(row.under[k], add(row.under[k].rest, scale(restNormal(row.under[k]), 0.0004)), k ? u1 : u0, d)));
+      face.push(row.under.map((v, k) => put(v, [row.xs[k], y, row.zs[k]], u0 + ((u1 - u0) * k) / (n - 1), d)));
+      // Following the cloth, the sides come straight down under the face: down to where a ray first met the cloth (stepped out and
+      // down off the V's edge), they stood as flaps in the bottom of an open V (#1497).
+      const footAt = (k) => (follow ? [row.xs[k], y, row.zs[k] - p.placketLift + 0.0004] : add(row.under[k].rest, scale(restNormal(row.under[k]), 0.0004)));
+      foot.push([0, n - 1].map((k) => put(row.under[k], footAt(k), k ? u1 : u0, d)));
     }
     for (let r = 0; r < count; r++) {
       for (let k = 0; k < n - 1; k++) {
@@ -1079,11 +1088,15 @@ function buildPlacket(mesh, body, p, vee) {
   // All undone, the halves run to the bottom of the placket, each with its own end.
   const closed = !(vee && p.open >= p.buttons.length) && vBottom - bottom > 0.008;
   const halfCaps = closed ? ['top'] : ['top', 'bottom'];
+  // Each half lies on the cloth under it, not flat across at the highest of it: where her skin shows in the V, the fronts slope
+  // down round her bust into the opening, and a flat half stood a centimetre off them on its inner side, a second edge from
+  // three-quarter (#1497). A layer's halves, over what she has on under it, stay flat.
+  const half = !!vee && p.inset !== false;
   const ok =
     (!closed || strip(vBottom, bottom, (y) => [X(y) - w / 2, X(y) + w / 2], 0, 1, 5, vee ? ['bottom'] : ['top', 'bottom'])) &&
     (!vee ||
-      (strip(top, closed ? vBottom : bottom, (y) => [X(y) + split(y), X(y) + split(y) + w / 2], 0.5, 1, 3, halfCaps) &&
-        strip(top, closed ? vBottom : bottom, (y) => [X(y) - split(y, -1) - w / 2, X(y) - split(y, -1)], 0, 0.5, 3, halfCaps)));
+      (strip(top, closed ? vBottom : bottom, (y) => [X(y) + split(y), X(y) + split(y) + w / 2], 0.5, 1, 3, halfCaps, half) &&
+        strip(top, closed ? vBottom : bottom, (y) => [X(y) - split(y, -1) - w / 2, X(y) - split(y, -1)], 0, 0.5, 3, halfCaps, half)));
   if (!ok) return null;
 
   // The buttons, and for the undone ones the buttonhole on the other half. Those on the strip lie on it (`on`, onCloth).
@@ -1251,10 +1264,16 @@ export function buildInset(body, vee, p = POLO) {
   const mesh = { verts: [], tris: [] };
   for (let t = 0; t < index.length; t += 3) {
     const tri = [index[t], index[t + 1], index[t + 2]];
-    if (!tri.some((i) => vee.field(verts[i]) > -0.03)) continue; // generous: the V's point can lie inside a triangle
+    // Generous: the V's point can lie inside a triangle, and a big one can span its narrow bottom with every corner outside it
+    // (left out, her body under it showed there in the shirt's colour, #1497), so its edges' middles and its centre are tried too.
+    const [ra, rb, rc] = tri.map((i) => verts[i].rest);
+    const probes = [ra, rb, rc, lerp(ra, rb, 0.5), lerp(rb, rc, 0.5), lerp(rc, ra, 0.5), scale(add(add(ra, rb), rc), 1 / 3)];
+    if (!probes.some((r) => vee.field({ rest: r }) > -0.03)) continue;
     // Only her outside: the model has a second shell inside her throat, facing in, which the V's top reaches now it is centred.
+    // Lower down, her bust's faces turned down and in towards her cleavage are kept: left out, her body under them, painted the
+    // shirt's colour, showed in the bottom of the V (#1497).
     const [a, b, c] = tri.map((i) => verts[i].rest);
-    if (cross(sub(b, a), sub(c, a))[2] <= 0) continue;
+    if (cross(sub(b, a), sub(c, a))[2] <= 0 && Math.max(a[1], b[1], c[1]) > vee.top - 0.04) continue;
     mesh.tris.push(
       tri.map((i) => {
         if (!ids.has(i)) {

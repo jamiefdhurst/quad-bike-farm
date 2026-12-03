@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { buildAllGirls } from './helpers/girlModels.js';
 import { buildTop, buildInset, logoThread, LOGO_THREADS, POLO } from '../src/npc/polo.js';
-import { applySkinDir, vec } from '../src/npc/garmentMesh.js';
+import { applySkinDir, rayHit, vec } from '../src/npc/garmentMesh.js';
+import { buildTie, TIE } from '../src/npc/tie.js';
 
 // The polo on each girl (#572): its placket ending a little past her bust, and the logo stitched in a colour that stands out.
 
@@ -202,4 +203,78 @@ describe('her clothes as the game puts them on (#1143)', () => {
       refitOutfit(rig, base);
     }
   }, 240000);
+});
+
+describe('an open neck, however far undone (#1497)', () => {
+  // The polo (1 to 5 undone) and the shirt and tie (1 to 7, loosened) on both girls, cut from the covered body as the game builds
+  // them: the V's edge and the half-plackets along it never pass inside her (at the V's edge a placket's ray went through the opening
+  // on to the back of the shirt, a strip through her), and the tie lies in front of her.
+  let girls;
+  beforeAll(async () => {
+    const { bodyData, bodyMesh } = await import('../src/npc/outfit.js');
+    girls = (await buildAllGirls()).map(({ id, rig }) => {
+      const body = bodyMesh(rig);
+      const own = bodyData(rig, body);
+      const data = { ...bodyData(rig, body, { cover: true }), paint: () => 'skin' };
+      return { id, own, data };
+    });
+  }, 120000);
+
+  // Her front as she stands, from in front: how far forward the first of her a ray meets is at (x, y).
+  const surface = (own) => {
+    const neck = own.bones.Neck;
+    const front = { verts: own.verts, tris: [] };
+    for (let t = 0; t < own.index.length; t += 3) {
+      const tri = [own.index[t], own.index[t + 1], own.index[t + 2]];
+      // Wholly below her neck: a triangle reaching up to her chin or jaw stands far out in front of her chest.
+      if (tri.every((i) => own.verts[i].rest[1] < neck[1] + 0.02) && tri.some((i) => own.verts[i].rest[2] > neck[2] - 0.02 && own.verts[i].rest[1] > neck[1] - 0.45)) front.tris.push(tri);
+    }
+    return (x, y) => {
+      const h = rayHit(front, [x, y, neck[2] + 0.6], [0, 0, -1]);
+      return h ? neck[2] + 0.6 - h.t : -Infinity;
+    };
+  };
+  // How many of these points are inside her (behind her front by more than half a millimetre). From 1.5 cm under the neckline down
+  // (her collarbone, and the V): any higher, a ray from in front meets her chin first.
+  const inside = (zAt, verts) => verts.filter(({ rest: [x, y, z] }) => z < zAt(x, y) - 0.0005).length;
+
+  it("keeps the polo's opening and its half-plackets outside her at every number undone", () => {
+    for (const { id, own, data } of girls) {
+      const zAt = surface(own);
+      for (let open = 1; open <= POLO.buttons.length; open++) {
+        const { shell, placket, vee } = buildTop(data, { ...POLO, open });
+        const edge = shell.verts.filter((v) => v.edge === 'neck' && v.rest[1] < vee.top - 0.015 && v.rest[2] > data.bones.Neck[2]);
+        expect(edge.length, `${id}, ${open} undone`).toBeGreaterThan(0);
+        expect(inside(zAt, edge), `${id}'s polo edge, ${open} undone`).toBe(0);
+        // And lies back on her, not out on the cloth bridged across her cleavage: the fronts stood up to a centimetre or more off
+        // her bust round the V (hugOpening). Between its point and the neckline, where it is laid back in full.
+        expect(inside(zAt, placket.verts.filter((v) => v.rest[1] < vee.top - 0.015)), `${id}'s polo placket, ${open} undone`).toBe(0);
+      }
+    }
+  });
+
+  it("opens the shirt all the way down, wider with each, its edge outside her and the tie in front of her", async () => {
+    const { SHIRT_ROLLED } = await import('../src/npc/polo.js');
+    for (const { id, own, data } of girls) {
+      const zAt = surface(own);
+      let wide = 0;
+      for (let open = 1; open <= SHIRT_ROLLED.studs; open++) {
+        const spec = { ...SHIRT_ROLLED, open };
+        const { shell, placket, vee } = buildTop(data, spec);
+        expect(vee.halfWidth(vee.top), `${id}'s shirt, ${open} undone`).toBeGreaterThanOrEqual(wide);
+        wide = vee.halfWidth(vee.top);
+        const edge = shell.verts.filter((v) => v.edge === 'neck' && v.rest[1] < vee.top - 0.015 && v.rest[2] > data.bones.Neck[2]);
+        expect(inside(zAt, edge), `${id}'s shirt edge, ${open} undone`).toBe(0);
+        expect(inside(zAt, placket.verts.filter((v) => v.rest[1] < vee.top - 0.015)), `${id}'s shirt placket, ${open} undone`).toBe(0);
+        const inset = buildInset(own, vee, spec);
+        const tie = buildTie(data, { top: placket.top, ground: [shell, placket, inset], loose: true, drop: 0.025, vee, placketWidth: spec.placketWidth, buttons: placket.buttons });
+        expect(tie, `${id}'s tie, ${open} undone`).not.toBe(null);
+        expect(inside(zAt, tie.verts.filter((v) => v.rest[1] < vee.top - 0.015)), `${id}'s tie, ${open} undone`).toBe(0);
+        // Loosened at the collar, not knotted at her waist however far it is undone.
+        expect(placket.top - tie.knotTop, `${id}'s knot, ${open} undone`).toBeLessThanOrEqual(TIE.looseMost + 1e-9);
+      }
+      // All the way down, the widest of them at the neck.
+      expect(wide, id).toBeGreaterThan(0.05);
+    }
+  });
 });
