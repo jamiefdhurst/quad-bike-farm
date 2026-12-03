@@ -254,6 +254,8 @@ export function addAgEngine(root, MAT) {
   mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.04, 14).translate(C.x, C.y - 0.05, C.z), MAT.engineDark, root);
   mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.035, 14).translate(C.x, C.y + 0.048, C.z), MAT.engine, root);
   mesh(hoseGeometry([[C.x, C.y, C.z - 0.03], [C.x, C.y - 0.01, C.z - 0.1], [C.x, 0.58, -0.2]], 0.02, { sag: 0.0, radial: 8, clamps: false }).hose, MAT.rubber, root, 'airHose');
+  partMark(root, 'airFilter', C.x, 0.58, -0.2); // the air jobs by hand (#1462): the filter at the air hose's end, the boot on to the cylinder
+  partMark(root, 'intakeBoot', C.x, C.y, C.z + 0.08);
   const mount = new THREE.Group();
   mount.userData.keep = true;
   mount.position.set(C.x + C.len / 2 + 0.01, C.y, C.z);

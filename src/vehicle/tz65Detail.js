@@ -243,6 +243,7 @@ export function addTzEngine(root, MAT, paint) {
   mesh(boot.hose, MAT.rubber, root, 'intakeBoot');
   mesh(boot.clamps, MAT.steel, root);
   rbox(0.14, 0.12, 0.2, 0.03, MAT.plastic, 0, 0.57, C.airboxZ, root, 'airbox');
+  partMark(root, 'airFilter', 0, 0.64, C.airboxZ - 0.06); // the filter under the airbox's lid (#1462)
   // The choke plunger's barrel and nut on the carb's left, and the plunger itself (the lever the game pulls).
   const pz = C.plungerZ;
   mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.03, 12).rotateZ(Math.PI / 2).translate(C.r + 0.012, C.y, pz), MAT.engineDark, root);

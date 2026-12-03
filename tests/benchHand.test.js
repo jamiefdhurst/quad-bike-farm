@@ -144,7 +144,7 @@ describe('a job by hand, begun from the bench menu', () => {
 
   it('a vehicle with no spec for the job runs it in the menu as before, and so does a full service', () => {
     const t = setup('hornet');
-    t.bench.begin('boot'); // not done by hand yet (#1462)
+    t.bench.begin('packing'); // not done by hand yet (#1463)
     expect(t.bench.job).toBeInstanceOf(BenchJob);
     expect(t.bench.hand.active).toBe(false);
     const f = setup();
@@ -933,5 +933,65 @@ describe('topping up by hand at the bench (#1461)', () => {
     t.game.camera.position.set(0, 1.6, -1.6); // stood behind the tipped bed, at the thermostat
     t.game.camera.updateMatrixWorld(true);
     expect(t.bench.hand.near()).toBe(true);
+  });
+});
+
+describe('air in by hand at the bench (#1462)', () => {
+  function step(t, key, tool = null, seconds = 0) {
+    if (tool) t.kit.takeOut(tool);
+    t.game.toolBoard.models[tool] ??= new THREE.Group();
+    expect(t.itemFor(key)?.isAvailable(), `${key} to point at`).toBe(true);
+    useOn(t, key, seconds);
+    if (tool) t.kit.putInBox();
+  }
+
+  it("the Farm 300's filter: the seat off, the lid, the filter held up, washed and oiled at the washer, back in, the lid on", () => {
+    const t = setup();
+    const washer = new THREE.Group();
+    washer.name = 'parts-washer';
+    washer.add(new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.95, 0.55), new THREE.MeshStandardMaterial()));
+    t.game.scene.add(washer, t.unit.quad.model);
+    t.unit.quad.filter = { clog: 0.8, isClean: false };
+    t.bench.begin('filter');
+    expect(t.bench.hand.active).toBe(true);
+    liftSeat(t.unit.quad.model, 1);
+    t.bench.update(0.6);
+    expect(t.bench.hand.status()).toMatch(/^Clean the air filter\nTake the airbox lid off: the air box clips, on the air box lid, under the seat/);
+    step(t, 'airBoxClips');
+    step(t, 'airFilter');
+    expect(t.bench.held).toBeTruthy(); // held up to the light, as the menu's look step does
+    expect(t.itemFor('washer').prompt()).toEqual({ action: 'Put the air filter in the parts washer', keys: [['B', 'Put it back in']] });
+    t.itemFor('washer').interact();
+    expect(t.bench.held).toBeNull();
+    expect(t.bench.partModel).toBeNull(); // in the washer, not laid on the bench
+    step(t, 'washer', null, 1);
+    expect(t.bench.hand.status()).toMatch(/with the filter oil/);
+    step(t, 'washer', null, 1.1);
+    step(t, 'airFilter');
+    step(t, 'airBoxClips');
+    expect(t.bench.hand.active).toBe(false);
+    expect(t.unit.quad.filter.clog).toBe(0);
+  });
+
+  it("the Tor's snorkel: the base bolted on with the 13 mm spanner, the pipe clipped up, the joint and the clamp done up, and it is on", async () => {
+    const { Snorkel } = await import('../src/vehicle/snorkel.js');
+    const model = new THREE.Group();
+    for (const [name, x, y, z] of [['snorkelBase', 0.7, 1, 1], ['snorkelJoint', 0.7, 1.1, 1], ['snorkelPipe', 0.7, 1.5, 1], ['snorkelClamp', -0.6, 0.9, 1.4]]) {
+      const o = new THREE.Object3D();
+      o.name = name;
+      o.position.set(x, y, z);
+      model.add(o);
+    }
+    const t = setup('tor', model);
+    t.unit.quad.snorkel = new Snorkel(true);
+    t.bench.begin('snorkel');
+    expect(t.bench.hand.active).toBe(true);
+    t.bench.update(0.1);
+    step(t, 'snorkelBase', 'spanner13', 1.1);
+    step(t, 'snorkelPipe');
+    step(t, 'snorkelJoint', 'flatScrewdriver', 0.9);
+    step(t, 'snorkelClamp', 'flatScrewdriver', 0.8);
+    expect(t.bench.hand.active).toBe(false);
+    expect(t.unit.quad.snorkel).toMatchObject({ fitted: true, seal: 1 });
   });
 });

@@ -256,6 +256,8 @@ export class HandJobHost {
     const part = this.hand.parts[key];
     // A part this job doesn't touch: it is named, and nothing is offered (#222). Without the guide, only its name.
     if (!this.hand.uses(key)) return { info: this.guiding ? `The ${part.name}: not part of this job` : `The ${part.name}`, keys: [] };
+    // The part held up at a fixture (the air filter at the parts washer, #1462) goes into it, named for itself, not for the washer.
+    if (this.bench.held && part.fixture) return { action: `Put the ${this.hand.parts[this.lookedAt]?.name ?? 'part'} in the ${part.name}`, keys: [['B', 'Put it back in']] };
     if (this.bench.held) return { action: this.yard ? `Put the old ${part.name} in your pocket` : `Lay the old ${part.name} on the bench`, keys: [['B', 'Put it back in']] };
     const g = this.hand.guide();
     const tool = this.kit?.held() ?? null;
@@ -279,7 +281,7 @@ export class HandJobHost {
   /** E on part `key`. */
   use(key) {
     if (!this.hand) return;
-    if (this.bench.held) return this.putPart('bench');
+    if (this.bench.held) return this.putPart('bench', !!this.hand.parts[key]?.fixture);
     this.snug = false;
     this.handle(this.hand.use(this.kit?.held() ?? null, key));
     this.eHeld = this.hand?.holding ?? false;
@@ -306,9 +308,9 @@ export class HandJobHost {
   }
 
   /** The old part held up: E lays it on the bench (in the yard, puts it in your pocket) and the job carries on, B puts it back and the job stops. */
-  putPart(choice) {
+  putPart(choice, into = false) {
     const left = this.bench.asIfOpen(this.unit, this.hand.job, () => this.bench.putPart(choice));
-    if (this.yard) this.bench.clearPart(); // no bench out here: it went in your pocket
+    if (this.yard || into) this.bench.clearPart(); // no bench out here: it went in your pocket; or it went into the parts washer (#1462)
     if (!left) this.stop();
     else this.sync();
   }
@@ -333,7 +335,10 @@ export class HandJobHost {
       else if (e.type === 'wrongTool') hud.toast(`The ${TOOL_BY_ID[e.tool]?.name ?? e.tool} is no good for that`);
       else if (e.type === 'handsFull') hud.toast(`Put the ${TOOL_BY_ID[e.tool].name} down first`);
       else if (e.type === 'notHere') hud.toast(`The ${name(e.part)} is done with`);
-      else if (e.type === 'look') look = true;
+      else if (e.type === 'look') {
+        look = true;
+        this.lookedAt = e.part; // what is held up, to name it at the parts washer (#1462)
+      }
       else if (e.type === 'stripped') this.game.audioHub?.useCue?.('slip');
       else if (e.type === 'forced') {
         hud.toast(e.text, 3);

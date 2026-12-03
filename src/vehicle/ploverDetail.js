@@ -319,6 +319,8 @@ export function addPloverEngine(root, MAT, paint) {
   // The carb on the barrel's right (-x), a mixing chamber along x, a bowl underneath, a top cap with the tickler, the cable into it.
   const C = PLOVER_CARB;
   markBelow(mesh(new THREE.CylinderGeometry(C.r, C.r, C.len, 16).rotateZ(Math.PI / 2).translate(C.x, C.y, C.z), MAT.engine, root, 'carb'), 'floatBowl'); // the float bowl's screws under it, for the carb jobs by hand (#1460)
+  partMark(root, 'airFilter', C.x - C.len / 2 - 0.05, C.y, C.z); // the air jobs by hand (#1462): the filter on the carb's mouth, the boot on to the cylinder
+  partMark(root, 'intakeBoot', C.x + C.len / 2 + 0.03, C.y, C.z);
   rbox(0.05, 0.06, 0.06, 0.012, MAT.engine, C.x, C.y, C.z, root);
   mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.04, 14).translate(C.x, C.bowlY - 0.026, C.z), MAT.engineDark, root);
   mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.035, 14).translate(C.x, C.y + 0.048, C.z), MAT.engine, root);
