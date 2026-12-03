@@ -1,0 +1,379 @@
+import * as THREE from 'three';
+import { describe, it, expect, beforeAll } from 'vitest';
+import { quickRays } from './rays.js';
+import { buildAllGirls } from './girlModels.js';
+
+// Clothes poking through (#199, was TODO 308): each girl dressed as the game dresses her, posed as the game poses her, and how far
+// any of her cloth goes inside her or inside the layer of cloth under it, measured in node with no WebGL.
+//
+// Every point of cloth is pinned, in the rest pose the clothes are fitted in, to the surface straight under it along its normal: her
+// skin, or the cloth it lies on (a polo under a plaid, a jumper under a coat). In each pose that spot of the surface is found again
+// on its posed triangle, and how far the cloth point is behind it is how far it pokes in. Pinned rather than fired at afresh in each
+// pose, so her own body crossing itself (a hand pressed to her hip, her arm into her side, her thighs into her belly sat down) is not
+// taken for cloth poking through: only the surface a piece covers counts.
+//
+// Two measures, each with its limit (the girls' decisions file, "A test for clothes poking through (#199, was TODO 308)"):
+// - as made: in the rest pose, the share of each piece more than BEHIND inside her: a garment (a top, a jumper, a coat, the
+//   shorts) or a trim (a collar, a placket, buttons, a tie, wellies), each with its limit. A share, not its deepest point: a top
+//   bridging under her bust is behind the underside of it by design (nothing shows there), but that is a small part of the top, and
+//   a garment pushed into her is nearly all of it.
+// - posed: how much further any piece (trims too: collars, plackets, buttons, a tie, a hood, wellies) goes behind the surface it covers
+//   than it was as made, in each pose. What moving does.
+// The limits are a little over the worst of today's clothes, so anything that makes them worse fails. `CLOTHES_REPORT=1 npx vitest run
+// tests/clothesThrough` prints every reading, the worst first, to set them again by when clothes are changed on purpose.
+
+const BELOW = 0.05; // metres in from a cloth point to look for the surface it covers
+const ABOVE = 0.03; // and out from it, for her skin it is already behind as made (a garment cut too tight, or pushed in)
+const MOVES_WITH = 0.25; // skin weight for a bone to count as one a point moves with
+const PINNED_AT_LEAST = 0.5; // of a garment's drawn points: one that found what it covers for fewer is not being measured
+const TRIM_PINNED_AT_LEAST = 0.3; // of a trim's: a collar's stand and a placket's edges reach past what they lie on
+const UNMEASURED = /^hood(Up|Down)$/; // a hood stands well off her head, so most of it finds nothing under it
+const BEHIND = 0.005; // metres behind what it covers for a point of a garment to count as inside, as made
+
+/** The garments as a whole; the rest (collars, plackets, buttons, a tie, a hood, wellies) are trims, each with its own as-made limit. */
+export const GARMENTS = /^(polo|overPolo|plaid|shirt|cropTop|jumper|coat|shorts)$/;
+
+/**
+ * `made`: the share of a garment that may be inside her as made. `posed`: metres each pose may add to how far any piece is behind what
+ * it covers. Each is a little over the worst of today's clothes, in the comment (both girls, every outfit in OUTFITS_TRIED).
+ */
+export const LIMITS = {
+  made: 0.05, // 2%: Jess's jumper, under her bust
+  // A trim's share inside her as made: 5% unless named. A collar's wall stands round her neck and part of its inside faces the same way
+  // as her neck under it, so it reads as behind it.
+  trimMade: { default: 0.05, poloCollar: 0.32, shirtCollar: 0.25, coatCollar: 0.25, doublePoloCollar: 0.16, plaidCollar: 0.15 },
+  posed: {
+    stood: 0.003, // nothing
+    astride: 0.04, // 37 mm: Jess's wax jacket into her shorts, at the top of her thigh
+    driving: 0.044, // 40 mm: Amy's second polo into her belly, leant to the bars
+    armsUp: 0.037, // 34 mm: Amy's polo out through her shirt's shoulder
+    sideSaddle: 0.04, // 37 mm: Jess's wax jacket into her shorts
+  },
+};
+
+// Poses as the game makes them: the model's clips, the thighs swung out to straddle a seat (Companion `legSpread`, 0.38), leant to
+// the bars as `poseDriving` does (0.18), and hands placed by the same two-bone reach the game uses, from her shoulders in her own frame
+// (x to her left, y up, z forward): on the grips, and up as Jess cheers (`poseReacting`, `reactCheerArms` 1). Side-saddle is sat with
+// her legs together (`seatSpread` is 0 for it); turning her on the seat turns all of her and changes nothing here.
+export const POSES = {
+  stood: { clip: 'Idle' },
+  astride: { clip: 'SitIdle', spread: 0.38 },
+  driving: { clip: 'SitIdle', spread: 0.38, lean: 0.18, hands: { at: [-0.08, -0.3, 0.42], pole: [0.35, -0.25, -0.1] } },
+  armsUp: { clip: 'Idle', hands: { at: [0.28, 0.5, 0.1], pole: [0.5, 0, -0.1] } },
+  sideSaddle: { clip: 'SitIdle', spread: 0 },
+};
+
+const ARMS = [
+  ['LeftArm', 'LeftForeArm', 'LeftHand', 1],
+  ['RightArm', 'RightForeArm', 'RightHand', -1],
+];
+
+/** Puts her in one of POSES. */
+export async function pose(rig, { clip, spread = 0, lean = 0, hands = null }) {
+  const { solveTwoBone } = await import('../../src/npc/armIK.js');
+  rig.mixer.stopAllAction();
+  rig.currentAction = null;
+  rig.play(clip, { fade: 0 });
+  rig.mixer.update(0);
+  rig.legSpread = spread;
+  rig.applyProcedural(0);
+  if (lean) rig.rotateAboutRootAxis(rig.bones.Spine1, new THREE.Vector3(1, 0, 0), lean);
+  if (hands) {
+    rig.root.updateMatrixWorld(true);
+    for (const [arm, fore, hand, s] of ARMS) {
+      const shoulder = rig.root.worldToLocal(rig.bones[arm].getWorldPosition(new THREE.Vector3()));
+      const place = ([x, y, z]) => rig.root.localToWorld(shoulder.clone().add(new THREE.Vector3(s * x, y, z)));
+      solveTwoBone(rig.bones[arm], rig.bones[fore], rig.bones[hand], place(hands.at), place(hands.pole), 1);
+    }
+  }
+  rig.root.updateMatrixWorld(true);
+}
+
+/**
+ * The outfits tried: every kind of top she is dealt (outfits.js), a shirt and tie both ways, and the layers over them (a jumper, a wax
+ * jacket over a jumper, and one with its hood up). Each is [layers, style, hood up].
+ */
+export const OUTFITS_TRIED = {
+  polo: [{}, { kind: 'polo' }],
+  plaid: [{}, { kind: 'plaid' }],
+  plaidOpen: [{}, { kind: 'plaid', plaidOpen: true }],
+  doublePolo: [{}, { kind: 'doublePolo' }],
+  cropTop: [{}, { kind: 'cropTop' }],
+  shirtTie: [{}, { kind: 'shirtTie' }],
+  shirtTieLoose: [{}, { kind: 'shirtTie', shirtOverPolo: true, tieLoose: true, shirtButtons: 2 }],
+  jumper: [{ jumper: '#5a4636' }, { kind: 'polo' }],
+  coat: [{ jumper: '#5a4636', coat: '#4a4a32' }, { kind: 'polo' }],
+  coatHood: [{ coat: '#4a4a32' }, { kind: 'polo' }, true],
+};
+
+/** OUTFITS_TRIED split between the test files, one file for each girl and group, so each file takes a few seconds. */
+export const GROUPS = [
+  ['polo', 'cropTop', 'shirtTie', 'jumper'],
+  ['plaid', 'plaidOpen'],
+  ['doublePolo', 'shirtTieLoose'],
+  ['coat', 'coatHood'],
+];
+
+/** Dresses her in one of OUTFITS_TRIED over her own outfit (her shorts, wellies and colours). */
+export async function dress(rig, base, name) {
+  const { restyle, withJumper, withCoat, setHood } = await import('../../src/npc/outfit.js');
+  const { completeStyle } = await import('../../src/npc/outfits.js');
+  const [layers, style, hood = false] = OUTFITS_TRIED[name];
+  restyle(rig, withCoat(withJumper(base, layers.jumper ?? null), layers.coat ?? null), completeStyle(style));
+  setHood(rig, hood);
+  rig.root.updateMatrixWorld(true);
+}
+
+/** The world positions of a mesh's points as posed now (a skinned mesh as the game draws it). */
+function posedPoints(mesh) {
+  const pos = mesh.geometry.attributes.position;
+  const out = new Float32Array(pos.count * 3);
+  const v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    if (mesh.isSkinnedMesh) mesh.getVertexPosition(i, v);
+    else v.fromBufferAttribute(pos, i);
+    v.applyMatrix4(mesh.matrixWorld).toArray(out, i * 3);
+  }
+  return out;
+}
+
+/** The points a mesh draws (those its index uses: a top under a jumper leaves the triangles it hides out of its index). */
+function drawn(geo) {
+  return geo.index ? [...new Set(geo.index.array)] : Array.from({ length: geo.attributes.position.count }, (_, i) => i);
+}
+
+/** A plain world-space mesh of `mesh` as posed now, hit from both sides, with only the triangles it draws. */
+function surface(mesh) {
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(posedPoints(mesh), 3));
+  if (mesh.geometry.index) geo.setIndex(mesh.geometry.index.clone());
+  geo.computeVertexNormals();
+  const copy = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+  copy.name = mesh.name;
+  copy.updateMatrixWorld(true);
+  return quickRays(copy);
+}
+
+/** Every piece of cloth she has on and shows: the meshes the outfit added that are drawn. */
+export function clothOn(rig) {
+  const out = [];
+  for (const part of rig.outfitParts ?? []) {
+    part.traverse((o) => {
+      if (!o.isMesh || !o.geometry.attributes.position) return;
+      let shown = true;
+      for (let p = o; p; p = p.parent) if (!p.visible) shown = false;
+      if (shown) out.push(o);
+    });
+  }
+  return out;
+}
+
+/** The bones a mesh's point moves with: its skin weights over MOVES_WITH, or the bone a rigid piece (a welly) is carried on. */
+function bonesOf(mesh, i) {
+  if (!mesh.isSkinnedMesh) {
+    for (let p = mesh.parent; p; p = p.parent) if (p.isBone) return [p.name];
+    return [];
+  }
+  const si = mesh.geometry.attributes.skinIndex;
+  const sw = mesh.geometry.attributes.skinWeight;
+  const out = [];
+  for (let k = 0; k < 4; k++) if (sw.getComponent(i, k) >= MOVES_WITH) out.push(mesh.skeleton.bones[si.getComponent(i, k)].name);
+  return out;
+}
+
+const caster = new THREE.Raycaster();
+const _o = new THREE.Vector3();
+const _n = new THREE.Vector3();
+const _f = new THREE.Vector3();
+
+/**
+ * Pins every drawn point of every piece of cloth to the surface under it, in her rest pose. `body` is her own body's mesh, and
+ * `skip(tri)` says which of its triangles don't count as what cloth covers (her hair, hanging over a collar). Returns
+ * [{ cloth, drawn, pins: [{ i, under, tri, bary, made }] }]: `under` the mesh it lies on, `tri` that mesh's triangle (its three
+ * point indices), `bary` where on it, and `made` how far behind it the point is as made (less than 0 is in front, as it should be).
+ */
+export function pinCloth(rig, body, skip = () => false) {
+  let out;
+  rig.withRestPose(() => {
+    rig.root.updateMatrixWorld(true);
+    const cloth = clothOn(rig);
+    const surfaces = new Map([body, ...cloth].map((m) => [m, surface(m)]));
+    const owner = new Map([...surfaces].map(([m, s]) => [s, m]));
+    out = cloth.map((mesh) => {
+      const own = surfaces.get(mesh);
+      const others = [...surfaces].filter(([m]) => m !== mesh).map(([, s]) => s);
+      const pos = own.geometry.attributes.position;
+      const nrm = own.geometry.attributes.normal;
+      const points = drawn(own.geometry);
+      const pins = [];
+      for (const i of points) {
+        _n.fromBufferAttribute(nrm, i);
+        if (_n.lengthSq() < 1e-12) continue;
+        _n.normalize();
+        const mine = bonesOf(mesh, i);
+        // The nearest surface facing the same way as the cloth along its normal: in under it (what it covers), or her skin out over it
+        // within ABOVE (it is inside her already; out over it, another layer is only one worn over it). Facing the other way is the
+        // far side of something, not what it covers. And one moving with the same bones: in the rest pose her hands hang beside her
+        // hips, and her shorts are not worn on her hands.
+        let best = null;
+        for (const [dir, far, among] of [[-1, BELOW, others], [1, ABOVE, [surfaces.get(body)]]]) {
+          caster.set(_o.fromBufferAttribute(pos, i), _f.copy(_n).multiplyScalar(dir));
+          caster.far = far;
+          for (const hit of caster.intersectObjects(among, false)) {
+            if (hit.face.normal.dot(_n) <= 0) continue;
+            const under = owner.get(hit.object);
+            const tri = [hit.face.a, hit.face.b, hit.face.c];
+            if (under === body && skip(tri)) continue;
+            const theirs = tri.flatMap((k) => bonesOf(under, k));
+            if (!mine.some((b) => theirs.includes(b))) continue;
+            if (!best || hit.distance < best.hit.distance) best = { hit, dir };
+            break;
+          }
+        }
+        if (!best) continue;
+        const { hit, dir } = best;
+        const g = hit.object.geometry;
+        const tri = [hit.face.a, hit.face.b, hit.face.c];
+        const corners = tri.map((k) => new THREE.Vector3().fromBufferAttribute(g.attributes.position, k));
+        const bary = new THREE.Triangle(...corners).getBarycoord(hit.point, new THREE.Vector3()).toArray();
+        pins.push({ i, under: owner.get(hit.object), tri, bary, made: dir * hit.distance });
+      }
+      return { cloth: mesh, drawn: points.length, pins };
+    });
+  });
+  return out;
+}
+
+const _a = new THREE.Vector3();
+const _b = new THREE.Vector3();
+const _c = new THREE.Vector3();
+const _q = new THREE.Vector3();
+const _p = new THREE.Vector3();
+const _t = new THREE.Triangle();
+const mm = (x) => Math.round(x * 1000) / 1000;
+
+/**
+ * As she is posed now, for each piece against each surface it covers: `depth`, the furthest any point is behind it, and `added`, the
+ * most any point has gone further behind it than as made. [{ cloth, under, depth, added, at, addedAt }] in metres, the places the
+ * spots on the surface it covers.
+ */
+export function poking(pinned) {
+  const posed = new Map();
+  const pointsOf = (m) => posed.get(m) ?? posed.set(m, posedPoints(m)).get(m);
+  const out = [];
+  for (const { cloth, pins } of pinned) {
+    const mine = pointsOf(cloth);
+    const worst = new Map();
+    for (const { i, under, tri, bary, made } of pins) {
+      const pts = pointsOf(under);
+      _a.fromArray(pts, tri[0] * 3);
+      _b.fromArray(pts, tri[1] * 3);
+      _c.fromArray(pts, tri[2] * 3);
+      _t.set(_a, _b, _c).getNormal(_n);
+      _q.set(0, 0, 0).addScaledVector(_a, bary[0]).addScaledVector(_b, bary[1]).addScaledVector(_c, bary[2]);
+      const depth = -_p.fromArray(mine, i * 3).sub(_q).dot(_n);
+      const added = depth - Math.max(0, made);
+      if (!worst.has(under)) worst.set(under, { cloth: cloth.name, under: under.name, depth: 0, added: 0, at: null, addedAt: null });
+      const w = worst.get(under);
+      if (depth > w.depth) Object.assign(w, { depth: mm(depth), at: _q.toArray().map(mm) });
+      if (added > w.added) Object.assign(w, { added: mm(added), addedAt: _q.toArray().map(mm) });
+    }
+    out.push(...worst.values());
+  }
+  return out;
+}
+
+/** For each piece but a hood, the share of its drawn points that found what it covers. */
+export function pinnedShare(pinned) {
+  const measured = pinned.filter((p) => !UNMEASURED.test(p.cloth.name));
+  return Object.fromEntries(measured.map((p) => [p.cloth.name, p.pins.length / Math.max(1, p.drawn)]));
+}
+
+const say = (m) => Math.round(m * 1000);
+
+/**
+ * Dresses her in one of OUTFITS_TRIED, runs `change(rig)` if given (the test of the test pushes a garment into her with it), pins her
+ * cloth and measures it as made and in every pose. What breaks a limit, as strings saying what, how far and where. `report(measure,
+ * what, value)` is told every reading.
+ */
+export async function measureOutfit(rig, base, name, change = null, report = null) {
+  const { bodyMesh, bodyData } = await import('../../src/npc/outfit.js');
+  await dress(rig, base, name);
+  change?.(rig);
+  const body = bodyMesh(rig);
+  const { paint } = bodyData(rig, body);
+  const pinned = pinCloth(rig, body, (tri) => tri.some((k) => paint(k) === 'hair'));
+  const fails = [];
+  for (const [cloth, share] of Object.entries(pinnedShare(pinned))) {
+    if (share >= (GARMENTS.test(cloth) ? PINNED_AT_LEAST : TRIM_PINNED_AT_LEAST)) continue;
+    fails.push(`${cloth}: only ${Math.round(share * 100)}% of it found what it covers, so it isn't being measured`);
+  }
+  // As made: the share of each piece inside her.
+  for (const { cloth, pins, drawn: n } of pinned) {
+    if (!pins.length) continue;
+    const share = pins.filter((p) => p.made > BEHIND).length / pins.length;
+    report?.('made', cloth.name, share);
+    report?.('pinned', cloth.name, pins.length / n);
+    const limit = GARMENTS.test(cloth.name) ? LIMITS.made : LIMITS.trimMade[cloth.name] ?? LIMITS.trimMade.default;
+    if (share > limit) fails.push(`as made: ${Math.round(share * 100)}% of ${cloth.name} is more than ${say(BEHIND)} mm inside her`);
+  }
+  // As she moves: what each pose adds, any piece against whatever it covers.
+  for (const [poseName, p] of Object.entries(POSES)) {
+    await pose(rig, p);
+    for (const f of poking(pinned)) {
+      report?.(poseName, `${f.cloth} into ${f.under} at ${f.addedAt}`, f.added);
+      if (f.added <= LIMITS.posed[poseName]) continue;
+      fails.push(`${poseName}: ${f.cloth} goes ${say(f.added)} mm further into ${f.under} than as made, at ${f.addedAt}`);
+    }
+  }
+  return fails;
+}
+
+/**
+ * The checks for one girl in some of OUTFITS_TRIED, split between files so each runs in a few seconds (the checking rules,
+ * "The unit tests' time").
+ */
+export function clothesSuite(id, group) {
+  const names = GROUPS[group - 1]; // numbered from 1, as the files are
+  describe(`${id}'s clothes don't poke through her or each other`, () => {
+    let girl;
+    let base;
+    beforeAll(async () => {
+      const { OUTFITS } = await import('../../src/npc/outfit.js');
+      const { CHARACTERS } = await import('../../src/npc/characters.js');
+      [girl] = await buildAllGirls({ paint: true, only: id });
+      base = OUTFITS[CHARACTERS.find((c) => c.id === id).params.outfit];
+    }, 60000);
+
+    for (const name of names) {
+      it(`in ${name}, as made and stood, astride, driving, arms up and side-saddle`, async () => {
+        const readings = [];
+        const report = process.env.CLOTHES_REPORT ? (measure, what, value) => readings.push({ measure, what, value }) : null;
+        const fails = await measureOutfit(girl.rig, base, name, null, report);
+        if (report) printReadings(`${id} in ${name}`, readings);
+        expect(fails, fails.join('\n')).toEqual([]);
+      }, 60000);
+    }
+  });
+}
+
+/** The worst readings of each measure, to stderr (vitest keeps console.log to itself for a passing test). */
+function printReadings(title, readings) {
+  const lines = [title];
+  for (const measure of ['made', 'pinned', ...Object.keys(POSES)]) {
+    const shares = measure === 'made' || measure === 'pinned';
+    const order = (a, b) => (measure === 'pinned' ? a.value - b.value : b.value - a.value); // the fewest pinned first
+    const worst = readings.filter((r) => r.measure === measure).sort(order).slice(0, shares ? 12 : 3);
+    const show = (r) => (shares ? `${Math.round(r.value * 100)}% ${r.what}` : `${say(r.value)} mm ${r.what}`);
+    lines.push(`  ${measure.padEnd(10)} ${worst.map(show).join(' | ')}`);
+  }
+  process.stderr.write(lines.join('\n') + '\n');
+}
+
+/** A girl built for the test of the test, and her own outfit. */
+export async function oneGirl(id) {
+  const { OUTFITS } = await import('../../src/npc/outfit.js');
+  const { CHARACTERS } = await import('../../src/npc/characters.js');
+  const [girl] = await buildAllGirls({ paint: true, only: id });
+  return { rig: girl.rig, base: OUTFITS[CHARACTERS.find((c) => c.id === id).params.outfit] };
+}
