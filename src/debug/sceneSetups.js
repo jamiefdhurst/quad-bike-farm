@@ -602,6 +602,41 @@ export function handPoints(g, say) {
   return ['the old bike with its tarp off and its points job started by hand: the flat screwdriver on the magneto cover, the points file and the feeler gauge on the points, the cover back on'];
 }
 
+/** The old bike's seized brake by hand (#1467): its tarp off and the job started on its rear wheel, as its bench row would, beside it. */
+export function handBrake(g, say) {
+  const u = g.ploverUnit;
+  if (!u?.barnFind || !u.barnFind.brakeSeized) return ['the old bike has no seized brake to free: it is a barn find\'s job, and this one is done or never had it'];
+  if (!u.barnFind.tarpOff) {
+    u.barnFind.finish('tarp');
+    if (u.tarp) u.tarp.visible = false;
+  }
+  say(`tp me ${u.id}`);
+  g.bench.hand.start(u, new BenchJob('brake', g.bench.params, g.spares), g.bench.hand.specFor(u, 'brake'));
+  return ['the old bike with its tarp off and "Free the seized brake" started by hand on its rear wheel: E under the frame jacks it, the socket set held on the axle nut takes the wheel out, E on the brake drum soaks it, the hammer taps it, the 13 mm spanner held works the cam free (let go at the click, or it bends), E greases it, the socket set puts the wheel back, E on the handlebars squeezes the lever'];
+}
+
+/**
+ * Brakes and bearings by hand (#1467), on the wheel each is for: the vehicle in its bay with its fault started on its rear left wheel (a
+ * dragging caliper, a worn bearing, caked brakes), and the job started as its bench row would.
+ */
+const handWheel = (model, bayName, kind, fault, says) => (g, say) => {
+  if (kind === 'brakeWash') say('farm.washer true');
+  const u = g.units.find((x) => x.model === model && !x.quad.driver && !x.quad.rider && !x.quad.passenger && !x.engine.isRunning);
+  if (!u) return [`there is no ${model} free on this farm just now (away, not bought, running or someone is on it)`];
+  const bay = g.world.layout[bayName];
+  u.quad.placeAt(bay.x, bay.z, bay.yaw ?? 0);
+  const f = u.quad.faults;
+  const rear = f.tyreWheels?.find((i) => !(u.quad.layout?.wheels[i]?.front ?? true)) ?? 0;
+  f.started[fault] = true;
+  f.levels[fault] = Math.max(f.levels[fault] ?? 0, 0.7);
+  if (f.wheelOf && fault in f.wheelOf) f.wheelOf[fault] = rear;
+  setTimeout(() => g.bench.hand.start(u, new BenchJob(kind, g.bench.params, g.spares), g.bench.hand.specFor(u, kind)), 500); // once a frame has moved it to the bay
+  return [`the ${u.label} is in the bay with ${says}`];
+};
+export const handBrakeWash = handWheel('farm300', 'bay', 'brakeWash', 'brakeMud', '"Wash the caked brakes" started by hand: E under the frame jacks it, the socket set held on the wheel nuts takes the wheel off, E on the caliper behind it looks at the pads, E held at the parts washer scrubs them (let go at the click, or they soak), E refits them, the socket set held does the nuts up (let go at the click, or one strips)');
+export const handCaliper = handWheel('tor', 'bay2', 'caliper', 'caliper', '"Free the dragging caliper" started by hand over the open pit, on its rear left wheel: down the steps, E on the wheel feels it hot, the 13 mm spanner held on the caliper behind it undoes its bolts (the 10 mm slips), E held works the piston back with the clamp (let go at the click, or its seal tears), the 13 mm spanner does it up again (let go at the click, or a bolt strips)');
+export const handBearing = handWheel('hartley', 'bay2', 'bearing', 'bearing', '"Replace the worn wheel bearing" started by hand over the open pit, on its rear left wheel: E on the wheel listens for the grumble, the socket set held on the hub nut takes the wheel and hub off, the hammer on the bearing drifts the old one out, E held presses the new one in at the vice (let go at the click, or its race cracks), E packs it with grease, the socket set does the hub nut up (let go at the click, or it runs hot)');
+
 /** The workshop manual (#221): the Farm 300 in the small bay, Amy stood by the bench, the steps on the card off and the bench opened on it. */
 export function manualAmy(g, say) {
   const u = g.units.find((x) => x.model === 'farm300');
@@ -663,4 +698,4 @@ export function smallAds(g) {
   return ['the small ads card is open: each ad\'s photo fills in beside it a moment after; the right arrow turns to the Wanted page, B closes it'];
 }
 
-export const SETUPS = { seatOff, shedCatalogue, smallAds, bonnet, yakBay, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, handTyre, handCar, handPoints, handCarb, handCarCarb, handFuel, handOil, handSump, handCoolant, handFilter, handBoot, handSnorkel, handPacking, handPatch, handJoint, handTopEnd, handBore, handValves, handTractorValves, handMounts, handTractorMounts, handGasket, handPull, handSwap, handChain, handChainWash, handBelt, handCable, handTractorCable, handClutch, manualAmy, transporter, whichone, lowrangeauto, seatMove, beltsWorn, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };
+export const SETUPS = { seatOff, shedCatalogue, smallAds, bonnet, yakBay, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, handTyre, handCar, handPoints, handCarb, handCarCarb, handFuel, handOil, handSump, handCoolant, handFilter, handBoot, handSnorkel, handPacking, handPatch, handJoint, handTopEnd, handBore, handValves, handTractorValves, handMounts, handTractorMounts, handGasket, handPull, handSwap, handChain, handChainWash, handBelt, handCable, handTractorCable, handClutch, handBrake, handBrakeWash, handCaliper, handBearing, manualAmy, transporter, whichone, lowrangeauto, seatMove, beltsWorn, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };
