@@ -451,6 +451,20 @@ export function handPlug(g) {
   return ['the Farm 300 is in the bay with its plug job started by hand: pull the cap, then the plug spanner on the plug (ask a girl for it on her wheel)'];
 }
 
+/** A tyre by hand (#1459): the Farm 300 in the small bay with a slow puncture in its rear left tyre, and "Fix a tyre" started by hand on it. */
+export function handTyre(g) {
+  const u = g.units.find((x) => x.model === 'farm300');
+  if (!u) return ['there is no Farm 300 on this farm'];
+  if (u.quad.driver || u.quad.rider || u.engine.isRunning) return ['the Farm 300 is running or ridden: get off it and switch it off first'];
+  const bay = g.world.layout.bay;
+  u.quad.placeAt(bay.x, bay.z, bay.yaw ?? 0);
+  const f = u.quad.faults;
+  if (!f.started.puncture) f.leave('puncture', 0.5);
+  f.tyre = f.tyreWheels.includes(2) ? 2 : f.tyre; // the rear left, beside you at the bench
+  setTimeout(() => g.bench.hand.debugStart('tyre'), 500); // once a frame has moved the quad to the bay, which the bench reads
+  return ['the Farm 300 is in the bay with a puncture and "Fix a tyre" started by hand: E on the wheel to jack it, the socket set on the wheel nuts, the tyre levers on the tyre lying on the floor, the socket set again, the foot pump on the valve'];
+}
+
 /**
  * A car's plugs by hand (#1458): the first petrol car on the farm that nobody is in (the Finch, the Griffin or the Tor) in the big bay with
  * its bonnet up and its plug change started by hand, all four plugs in turn.
@@ -539,4 +553,4 @@ export function smallAds(g) {
   return ['the small ads card is open: each ad\'s photo fills in beside it a moment after; the right arrow turns to the Wanted page, B closes it'];
 }
 
-export const SETUPS = { seatOff, shedCatalogue, smallAds, bonnet, yakBay, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, handCar, handPoints, manualAmy, transporter, whichone, lowrangeauto, seatMove, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };
+export const SETUPS = { seatOff, shedCatalogue, smallAds, bonnet, yakBay, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, handTyre, handCar, handPoints, manualAmy, transporter, whichone, lowrangeauto, seatMove, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };
