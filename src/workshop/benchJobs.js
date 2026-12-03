@@ -162,7 +162,7 @@ export const JOBS = {
       { id: 'off', text: 'Undo the silencer and take it off', tool: 'spanner', kind: 'hold', need: 1 },
       { id: 'old', text: 'Pull out the burnt packing', kind: 'press' },
       { id: 'wrap', text: 'Stuff in new packing: firm, not rammed', kind: 'hold', need: 1, limit: 2 },
-      { id: 'refit', text: 'Bolt the silencer back on', kind: 'press' },
+      { id: 'refit', text: 'Bolt the silencer back on', kind: 'press', tool: 'spanner' },
     ],
   },
   sump: {

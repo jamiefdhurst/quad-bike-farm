@@ -1,4 +1,4 @@
-// An exhaust blow. A cracked manifold or a loose joint leaks a little gas at every exhaust pulse: from cold it ticks and chuffs, and as the
+// An exhaust blow. A loose or unpasted exhaust joint leaks a little gas at every exhaust pulse: from cold it ticks and chuffs, and as the
 // engine heats the metal swells and the joint seals, so it quietens and goes. Heard, not shown: the engine emits 'blow' events and the
 // audio plays a tick or a chuff for each. The fault's level (faults.js `exhaustBlow`) is how bad the joint is; the bench puts it right.
 // It is not the holed silencer (`exhaustLeak`), which is loud all the time. Pure logic.
