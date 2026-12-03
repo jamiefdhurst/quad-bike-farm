@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { loftGeometry, rod, mergeStatic } from './quadGeometry.js';
 import { cableGeometry } from './detail/cables.js';
+import { partMark } from './partMarks.js';
 import { treadTyre } from './detail/tread.js';
 import { decalMesh, MAKER_FOR } from './detail/decals.js';
 import { boltsMesh, boltRow } from './detail/fixings.js';
@@ -347,6 +348,8 @@ export function addMowerEngine(root, MAT) {
   seat.position.set(0, 0.02, 0);
   seat.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), along);
   cyl.add(seat);
+  // Its carb on the barrel's left, the float bowl under it, for the carb jobs by hand (#1460): markers, as nothing more of it shows.
+  partMark(partMark(cyl, 'carb', 0.075, 0, 0.11), 'floatBowl', 0, -0.035, 0);
   // The cap over the plug and its HT lead round to the coil on the barrel's side. The cap's origin is at the coil, where the lead joins, so
   // pulled off it swings about there (handJobHost.js, `offQuaternion`) and the lead stays joined, as a car's does (engineBay.js plugAndCap).
   const joint = new THREE.Vector3(-0.06, 0.04, 0.09);

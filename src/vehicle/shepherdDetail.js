@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { loftGeometry, rod, sweepGeometry, springGeometry, gripGeometry, mergeStatic } from './quadGeometry.js';
 import { cableGeometry, hoseGeometry } from './detail/cables.js';
+import { markBelow, partMark } from './partMarks.js';
 import { drumGeometry } from './detail/brakes.js';
 import { treadTyre } from './detail/tread.js';
 import { buildChainDrive } from './detail/chainDrive.js';
@@ -247,7 +248,7 @@ export function addAgEngine(root, MAT) {
   barrel.add(seat);
   // The carb behind the barrel, a mixing chamber along x with a bowl underneath, an air-box hose to the panels, and the choke plunger on its left.
   const C = AG_CARB;
-  mesh(new THREE.CylinderGeometry(C.r, C.r, C.len, 16).rotateZ(Math.PI / 2).translate(C.x, C.y, C.z), MAT.engine, root, 'carb');
+  markBelow(mesh(new THREE.CylinderGeometry(C.r, C.r, C.len, 16).rotateZ(Math.PI / 2).translate(C.x, C.y, C.z), MAT.engine, root, 'carb'), 'floatBowl'); // the float bowl's screws under it, for the carb jobs by hand (#1460)
   rbox(0.05, 0.06, 0.06, 0.012, MAT.engine, C.x, C.y, C.z, root);
   mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.04, 14).translate(C.x, C.y - 0.05, C.z), MAT.engineDark, root);
   mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.035, 14).translate(C.x, C.y + 0.048, C.z), MAT.engine, root);

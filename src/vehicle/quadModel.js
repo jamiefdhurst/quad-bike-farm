@@ -1174,7 +1174,9 @@ function buildEngine(root, sport, liquid = false, hornet = false) {
     rbox(0.07, 0.03, 0.05, 0.012, MAT.engineDark, 0, 0.26, 0.09, cyl);
     pipe([[0, 0.26, 0.11], [0, 0.27, 0.22], [0.0, 0.16, 0.5]], 0.016, MAT.rubber, cyl, { bend: 0.08 });
     plugCap(cyl, 0.01, 0.27); // on the squat head's top (#222)
-    tube([0, 0.1, -0.08], [0, 0.12, -0.17], 0.026, MAT.engine, cyl, 10);
+    const carb = tube([0, 0.1, -0.08], [0, 0.12, -0.17], 0.026, MAT.engine, cyl, 10); // named, with its float bowl, for the carb jobs by hand (#1460)
+    carb.name = 'carb';
+    partMark(carb, 'floatBowl', 0, 0.084, -0.125);
     pipe([[0, 0.12, -0.17], [0, 0.16, -0.26], [0, 0.17, -0.4]], 0.03, MAT.rubber, cyl, { bend: 0.06 });
     rbox(0.2, 0.14, 0.22, 0.03, MAT.plastic, 0, 0.66, -0.36, engine);
     return engine;
@@ -1192,8 +1194,11 @@ function buildEngine(root, sport, liquid = false, hornet = false) {
     return engine; // its carb, intake and airbox are in the open, made by addHornetEngine
   }
   plugCap(cyl);
-  // Carb and intake boot running back to the airbox under the seat.
-  tube([0, 0.1, -0.08], [0, 0.12, -0.17], 0.026, MAT.engine, cyl, 10);
+  // Carb and intake boot running back to the airbox under the seat. The carb is named, with its float bowl's screws under it, for the
+  // carb jobs by hand (#1460).
+  const carb = tube([0, 0.1, -0.08], [0, 0.12, -0.17], 0.026, MAT.engine, cyl, 10);
+  carb.name = 'carb';
+  partMark(carb, 'floatBowl', 0, 0.084, -0.125);
   pipe([[0, 0.12, -0.17], [0, 0.16, -0.26], [0, 0.17, -0.4]], 0.03, MAT.rubber, cyl, { bend: 0.06 });
   rbox(0.2, 0.14, 0.22, 0.03, MAT.plastic, 0, 0.66, -0.36, engine);
   return engine;

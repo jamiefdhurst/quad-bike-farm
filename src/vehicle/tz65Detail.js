@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { bentTube, loftGeometry, rod, sweepGeometry, springGeometry, gripGeometry, mergeStatic } from './quadGeometry.js';
 import { cableGeometry, hoseGeometry } from './detail/cables.js';
+import { markBelow, partMark } from './partMarks.js';
 import { discGeometry, caliperGeometry } from './detail/brakes.js';
 import { treadTyre } from './detail/tread.js';
 import { buildChainDrive } from './detail/chainDrive.js';
@@ -232,7 +233,7 @@ export function addTzEngine(root, MAT, paint) {
   barrel.add(seat);
   // The carb: a mixing chamber along z, a slide cap and a float bowl, on the barrel's rear, with the throttle cable into the cap.
   const C = TZ_CARB;
-  mesh(new THREE.CylinderGeometry(C.r, C.r, C.len, 16).rotateX(Math.PI / 2).translate(C.x, C.y, C.z), MAT.engine, root, 'carb');
+  markBelow(mesh(new THREE.CylinderGeometry(C.r, C.r, C.len, 16).rotateX(Math.PI / 2).translate(C.x, C.y, C.z), MAT.engine, root, 'carb'), 'floatBowl'); // the float bowl's screws under it, for the carb jobs by hand (#1460)
   rbox(0.062, 0.062, 0.02, 0.01, MAT.engine, C.x, C.y, C.z + C.len / 2 - 0.004, root);
   rbox(0.05, 0.034, 0.066, 0.01, MAT.engineDark, C.x, C.bowlY, C.z, root);
   mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.04, 14).translate(C.x, C.capY - 0.01, C.z), MAT.engine, root);
