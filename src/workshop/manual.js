@@ -150,7 +150,7 @@ export function hasPage(kind, f) {
 }
 
 /** Every job with a page somewhere in the book: the menu's, the shed kit's, the engine swaps, the full service's own two and the barn finds'. */
-export const MANUAL_KINDS = [...new Set([...JOB_KINDS, 'filter', 'belt', 'snowBlade', 'snowBladeOff', 'chargeOn', 'chargeOff', ...SHED_JOB_KINDS, ...ENGINE_JOB_KINDS, ...BARN_FIND])];
+export const MANUAL_KINDS = [...new Set([...JOB_KINDS, 'plugTyre', 'filter', 'belt', 'snowBlade', 'snowBladeOff', 'chargeOn', 'chargeOff', ...SHED_JOB_KINDS, ...ENGINE_JOB_KINDS, ...BARN_FIND])];
 
 // The figures ------------------------------------------------------------------------------------------------------------------------
 
@@ -168,6 +168,7 @@ export const FIGURES = {
   carb: (f) => [['Float height', mm(f.cc > 300 ? 17 : 14)], ['Pilot screw', `${f.cc > 300 ? 2 : 1.5} turns out`], ['Bowl screws', nm(2)]],
   mounts: (f) => [['Mount bolts', nm(BY_KIND(f, { quad: 40, bike: 35, mower: 25, tractor: 80, utv: 55, car: 45 }))], ['Rubbers', 'renew in pairs']],
   tyre: (f) => [['Tyre pressure', BY_KIND(f, PSI)], ['Wheel nuts', nm(BY_KIND(f, WHEEL_NUTS))]],
+  plugTyre: (f) => [['Tyre pressure', BY_KIND(f, PSI)], ['Plug, trimmed to', '5 mm proud']],
   newTyres: (f) => [['Tyre pressure', BY_KIND(f, PSI)], ['Wheel nuts', nm(BY_KIND(f, WHEEL_NUTS))], ['Least tread', mm(big(f) ? 1.6 : 3)]],
   oil: () => [['Pre-mix', '50:1, 20 ml to the litre'], ['Tank cap', 'hand tight']],
   packing: (f) => [['Silencer bolts', nm(10)], ['Packing', `${f.cc > 150 ? 120 : 80} g glass wool`]],
@@ -217,7 +218,7 @@ export const FIGURES = {
 export const DRAWINGS = ['plug', 'points', 'carb', 'wheel', 'chain', 'engine', 'filter', 'belt', 'battery', 'lamp', 'body'];
 const DRAWING_OF = {
   plug: 'plug', points: 'points', kick: 'engine', carb: 'carb', degum: 'carb', boot: 'carb', tap: 'carb', fuel: 'carb', oil: 'carb', cable: 'carb',
-  tyre: 'wheel', newTyres: 'wheel', pressures: 'wheel', bead: 'wheel', valveCore: 'wheel', crash: 'wheel', bearing: 'wheel', brake: 'wheel', brakeWash: 'wheel', caliper: 'wheel',
+  tyre: 'wheel', plugTyre: 'wheel', newTyres: 'wheel', pressures: 'wheel', bead: 'wheel', valveCore: 'wheel', crash: 'wheel', bearing: 'wheel', brake: 'wheel', brakeWash: 'wheel', caliper: 'wheel',
   chain: 'chain', chainWash: 'chain',
   bore: 'engine', topEnd: 'engine', valves: 'engine', mounts: 'engine', pull: 'engine', swap: 'engine', sump: 'engine', gasket: 'engine', exhaustJoint: 'engine', packing: 'engine', exhaust: 'engine', coolant: 'engine',
   filter: 'filter', snorkel: 'filter',

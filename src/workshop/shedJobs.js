@@ -20,11 +20,12 @@ export const SHED_JOBS = {
     name: 'Seal a leaking tyre bead',
     piece: 'compressor',
     steps: [
-      { id: 'jack', text: 'Jack the vehicle up and take the wheels off', kind: 'press' },
+      { id: 'jack', text: 'Jack the vehicle up and take the wheels off', kind: 'press', tool: 'socket set' },
       { id: 'soap', text: 'Brush soapy water round each bead and watch for bubbles', kind: 'press', inspect: true },
-      { id: 'break', text: 'Break the leaking bead and clean the rim seat', kind: 'hold', need: 1 },
+      { id: 'break', text: 'Break the leaking bead and clean the rim seat', kind: 'hold', need: 1, tool: 'tyre levers' },
+      { id: 'seal', text: 'Brush bead sealer round the clean rim seat', kind: 'press' },
       { id: 'seat', text: 'Seat the bead with a blast of air: stop when it pops', kind: 'hold', need: 0.8, limit: 1.8 },
-      { id: 'on', text: 'Wheels back on and the nuts done up', kind: 'press' },
+      { id: 'on', text: 'Wheels back on and the nuts done up', kind: 'press', tool: 'socket set' },
     ],
   },
   valveCore: {

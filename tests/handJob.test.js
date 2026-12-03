@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { HandJob, HAND, JOB_SPECS, PARTS, PLUG_HEXES, jobSpec, handedTool, specProblems, DEFAULT_HAND_JOB_PARAMS } from '../src/workshop/handJob.js';
+import { HandJob, HAND, JOB_SPECS, PARTS, PLUG_HEXES, WHEEL_NUT_SIZES, jobSpec, jobWheel, wheelWords, handedTool, specProblems, DEFAULT_HAND_JOB_PARAMS } from '../src/workshop/handJob.js';
 import { BenchJob, DEFAULT_BENCH_PARAMS, finishJob } from '../src/workshop/benchJobs.js';
-import { TOOL_BY_ID, TOOL_IDS } from '../src/items/toolKit.js';
+import { TOOL_BY_ID, TOOL_IDS, KIT_SLOTS } from '../src/items/toolKit.js';
 
 // A job done by hand (#220): the Farm 300's plug, with the plug spanner on its plug.
 const spares = () => {
@@ -397,7 +397,8 @@ describe('every vehicle with these jobs has them in its job spec (#1458)', () =>
           const a = steps[s.id];
           const slot = stepTool(s);
           if (!a || a.auto) continue;
-          if (a.with === HAND) expect(slot, `${id} ${kind} ${s.id}`).toBeNull();
+          // By hand: no tool from the kit, or a fixture (the jack, the compressor, the valve core tool) that the step's `kit` names (#1459).
+          if (a.with === HAND) expect(slot === null || (!KIT_SLOTS.includes(slot) && a.kit === slot), `${id} ${kind} ${s.id}`).toBe(true);
           else expect(TOOL_BY_ID[a.with].slots, `${id} ${kind} ${s.id}`).toContain(slot);
         }
       }
@@ -406,5 +407,148 @@ describe('every vehicle with these jobs has them in its job spec (#1458)', () =>
 
   it("each plug's hex is one the plug spanner has an end for", () => {
     for (const id of PLUGGED) for (const r of JOB_SPECS[id].rounds ?? [JOB_SPECS[id].parts]) expect(PLUG_HEXES, id).toContain(r.plug.fixing.size);
+  });
+});
+
+// Tyres by hand (#1459): on every vehicle, each wheel job with its right tools on its right parts.
+describe('tyres by hand on every vehicle (#1459)', () => {
+  const KINDS = ['tyre', 'newTyres', 'bead', 'valveCore', 'plugTyre'];
+  const plenty = () => ({ count: () => 9, take: () => {} });
+  const wheelJob = (id, kind, wheel) => new HandJob(new BenchJob(kind, DEFAULT_BENCH_PARAMS, plenty(), kind === 'newTyres' ? { part: 'tyreQuad', count: 2, axle: 'rear' } : null), jobSpec(id, kind, { wheel }));
+  /** Each step done right: the right thing on the right part, a hold let go inside its window. Returns every event and the parts used. */
+  function doRight(h) {
+    const out = [];
+    const used = [];
+    for (let guard = 0; h.step && guard < 20; guard++) {
+      const a = h.act;
+      used.push(`${a.with}@${a.on}`);
+      out.push(...h.use(a.with === HAND ? null : a.with, a.on));
+      if (h.holding) out.push(...hold(h, h.job.needSeconds + 0.05));
+    }
+    return { out, used };
+  }
+
+  it('every vehicle with the jobs has them in its spec, and each is done to the end and clean', async () => {
+    const { ALL_SPECS } = await import('./helpers/vehicleModels.js');
+    const { jobAvailable } = await import('../src/workshop/benchJobs.js');
+    for (const spec of ALL_SPECS) {
+      const engine = { params: { ...spec.engine }, batteryOut: false };
+      for (const kind of KINDS) {
+        if (kind !== 'plugTyre' && !jobAvailable(kind, engine)) continue;
+        expect(jobSpec(spec.id, kind), `${spec.id} ${kind}`).not.toBeNull();
+        const h = wheelJob(spec.id, kind, 'wheel_rl');
+        const { out } = doRight(h);
+        expect(types(out), `${spec.id} ${kind}`).toContain('done');
+        expect(h.job.botched, `${spec.id} ${kind}`).toBe(false);
+      }
+    }
+  });
+
+  it('each job uses its own tools on its own parts: the socket set on the nuts, the levers on the tyre, the pump on the valve', () => {
+    const want = {
+      tyre: ['hand@wheel', 'socketSet@wheelNuts', 'tyreLevers@tyre', 'socketSet@wheelNuts', 'footPump@valve'],
+      newTyres: ['hand@wheel', 'socketSet@wheelNuts', 'tyreLevers@tyre', 'socketSet@wheelNuts', 'footPump@valve'],
+      bead: ['socketSet@wheelNuts', 'hand@tyre', 'tyreLevers@tyre', 'hand@tyre', 'hand@valve', 'socketSet@wheelNuts'],
+      valveCore: ['hand@valve', 'hand@valve', 'hand@valve', 'hand@valve'],
+      plugTyre: ['hand@tyre', 'hand@tyre', 'hand@tyre', 'footPump@valve'],
+    };
+    for (const kind of KINDS) expect(doRight(wheelJob('farm300', kind)).used, kind).toEqual(want[kind]);
+    expect(doRight(wheelJob('plover', 'tyre')).used[1]).toBe('socketSet@axleNut'); // a bike's wheel comes off its spindle
+  });
+
+  it('the fixtures are named in the guide: the jack, the reamer, the bead sealer, the valve core tool and the compressor', () => {
+    const kits = (kind) => Object.values(jobSpec('bruin', kind).steps).map((a) => a.kit).filter(Boolean);
+    expect(kits('tyre')).toEqual(['jack']);
+    expect(kits('plugTyre')).toEqual(['reamer', 'plug kit']);
+    expect(kits('bead')).toEqual(['bead sealer', 'compressor']);
+    expect(kits('valveCore')).toEqual(['valve core tool', 'compressor']);
+    const h = wheelJob('bruin', 'plugTyre');
+    h.use(null, 'tyre');
+    expect(h.guide()).toMatchObject({ kit: 'reamer', tool: null, name: 'tyre' });
+  });
+
+  it('a wrong spanner slips on the wheel nuts of every vehicle and, held on, rounds them; the socket set then takes longer', async () => {
+    const { ALL_SPECS } = await import('./helpers/vehicleModels.js');
+    for (const spec of ALL_SPECS) {
+      const h = wheelJob(spec.id, 'tyre');
+      const nut = h.parts.wheelNuts ? 'wheelNuts' : 'axleNut';
+      h.use(null, 'wheel');
+      expect(types(h.use('spanner13', nut)), spec.id).toEqual(['slip']);
+      expect(types(hold(h, 1)), spec.id).toContain('rounded');
+      expect(h.step.id).toBe('off');
+      h.use('socketSet', nut);
+      hold(h, h.job.needSeconds + 0.05, true);
+      expect(h.step.id, `${spec.id}: a rounded nut is slower to shift`).toBe('off');
+      hold(h, h.job.needSeconds * DEFAULT_HAND_JOB_PARAMS.roundedSlow);
+      expect(h.step.id, spec.id).toBe('patch');
+    }
+  });
+
+  it('too much air is too much force: each job held past its window says so in its own words, and is botched', () => {
+    for (const kind of KINDS) {
+      const h = wheelJob('ursa', kind);
+      const windowed = h.job.def.steps.find((s) => s.limit);
+      for (let guard = 0; h.step.id !== windowed.id && guard < 20; guard++) {
+        const a = h.act;
+        h.use(a.with === HAND ? null : a.with, a.on);
+        if (h.holding) hold(h, h.job.needSeconds + 0.05);
+      }
+      const a = h.act;
+      h.use(a.with === HAND ? null : a.with, a.on);
+      const out = hold(h, h.job.limitSeconds + 0.2);
+      const forced = out.find((e) => e.type === 'forced');
+      expect(forced?.text, kind).toMatch(/too hard|too much air/i);
+      expect(h.job.botched, kind).toBe(true);
+    }
+  });
+
+  it("a step out of order doesn't go: the levers on a tyre still on its wheel, the pump with the wheel off, the nuts back before the tube", () => {
+    const h = wheelJob('hornet', 'tyre');
+    expect(h.use('socketSet', 'wheelNuts')).toEqual([{ type: 'early', step: 'off', text: 'Jack it up before the wheel comes off' }]);
+    h.use(null, 'wheel');
+    expect(h.use('tyreLevers', 'tyre')[0]).toMatchObject({ type: 'early', text: 'Take the wheel off first' });
+    h.use('socketSet', 'wheelNuts');
+    hold(h, 1.1);
+    expect(h.use('footPump', 'valve')[0]).toMatchObject({ type: 'early', text: 'Put the wheel back on first' });
+    expect(h.use('socketSet', 'wheelNuts')[0]).toMatchObject({ type: 'early', text: 'Put the new tube in first' });
+    expect(h.step.id).toBe('patch');
+    const p = wheelJob('hornet', 'plugTyre');
+    expect(p.use('footPump', 'valve')[0]).toMatchObject({ type: 'early', text: 'Plug the hole first' });
+    const b = wheelJob('hornet', 'bead');
+    expect(b.use('tyreLevers', 'tyre')[0]).toMatchObject({ type: 'early', text: 'Take the wheel off first' });
+  });
+
+  it('the job is on the wheel it is for, said in words', () => {
+    expect(jobWheel('tyre', { tyre: 2, tyreWheels: [0, 1, 2, 3] })).toBe(2);
+    expect(jobWheel('plugTyre', { tyre: -1, tyreWheels: [1, 2] })).toBe(1);
+    expect(jobWheel('bead', { wheelOf: { tyreLeak: 3 } })).toBe(3);
+    expect(jobWheel('valveCore', { wheelOf: { valveCore: 1 } })).toBe(1);
+    expect(jobWheel('newTyres', {}, { worstAxle: 'rear', axleWheels: () => [2, 3] })).toBe(2);
+    const quad = [{ name: 'wheel_fl', x: 0.5, front: true }, { name: 'wheel_fr', x: -0.5, front: true }, { name: 'wheel_rl', x: 0.5, front: false }, { name: 'wheel_rr', x: -0.5, front: false }];
+    expect(wheelWords(quad, 3)).toBe('rear right');
+    expect(wheelWords([{ name: 'wheel_fl', x: 0, front: true }, { name: 'wheel_rl', x: 0, front: false }], 1)).toBe('rear');
+    const s = jobSpec('farm300', 'tyre', { wheel: 'wheel_rr', where: 'rear right' });
+    expect(s.parts.tyre).toMatchObject({ node: 'wheel_rr', name: 'tyre', where: 'on the rear right wheel' });
+    expect(s.parts.wheelNuts.fixing).toEqual({ size: WHEEL_NUT_SIZES.quad, tool: 'socketSet' });
+    expect(s.parts.plug).toBeUndefined(); // only the wheel's parts: nothing of the engine's to point at
+    expect(s.shows).toEqual([]); // no x-ray: the wheels are in the open
+  });
+
+  it('the plug kit in the field leaves the puncture milder than a tube, and a spare tube in the yard is left rough until the bench', () => {
+    const fake = () => {
+      const f = { tyre: 1, fixed: null, fix(kind, o) { this.fixed = [kind, o ?? {}]; this.tyre = -1; return true; }, leave() {} };
+      const t = { topped: -1, topUp(i) { this.topped = i; }, level() {}, tune: { stockPsi: 4 } };
+      return { faults: f, tyres: t };
+    };
+    const plugged = fake();
+    finishJob(Object.assign(new BenchJob('plugTyre'), { flaws: [] }), plugged);
+    expect(plugged.faults.fixed).toEqual(['puncture', { rough: true, plug: true }]);
+    expect(plugged.tyres.topped).toBe(1);
+    const yard = fake();
+    finishJob(Object.assign(new BenchJob('tyre'), { rough: true }), yard);
+    expect(yard.faults.fixed).toEqual(['puncture', { rough: true }]);
+    const bench = fake();
+    finishJob(new BenchJob('tyre'), bench);
+    expect(bench.faults.fixed).toEqual(['puncture', {}]);
   });
 });

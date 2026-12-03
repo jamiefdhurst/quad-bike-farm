@@ -120,9 +120,9 @@ export const JOBS = {
     name: 'Fix a tyre',
     steps: [
       { id: 'jack', text: 'Jack the quad up', kind: 'press' },
-      { id: 'off', text: 'Undo the nuts and take the wheel off', kind: 'hold', need: 1 },
-      { id: 'patch', text: 'Find the hole and put a new inner tube in', kind: 'press', part: 'tube' },
-      { id: 'on', text: 'Put the wheel back on', kind: 'press' },
+      { id: 'off', text: 'Undo the nuts and take the wheel off', kind: 'hold', need: 1, tool: 'socket set' },
+      { id: 'patch', text: 'Lever the tyre off the rim and put a new inner tube in', kind: 'press', part: 'tube', tool: 'tyre levers' },
+      { id: 'on', text: 'Put the wheel back on', kind: 'press', tool: 'socket set' },
       { id: 'pump', text: 'Pump it up: stop at the right pressure', kind: 'hold', need: 1.1, limit: 2.3 },
     ],
   },
@@ -131,10 +131,20 @@ export const JOBS = {
     name: 'Fit new tyres',
     steps: [
       { id: 'jack', text: 'Jack up the worn end', kind: 'press' },
-      { id: 'off', text: 'Undo the nuts and take the old wheels off', kind: 'hold', need: 1 },
-      { id: 'tyres', text: 'Fit new tyres from the rack on the rims', kind: 'press', part: TYRES_PART },
-      { id: 'on', text: 'Put the wheels back on', kind: 'press' },
+      { id: 'off', text: 'Undo the nuts and take the old wheels off', kind: 'hold', need: 1, tool: 'socket set' },
+      { id: 'tyres', text: 'Lever the old tyres off and new ones from the rack on the rims', kind: 'press', part: TYRES_PART, tool: 'tyre levers' },
+      { id: 'on', text: 'Put the wheels back on', kind: 'press', tool: 'socket set' },
       { id: 'pump', text: 'Pump them up: stop at the right pressure', kind: 'hold', need: 1.1, limit: 2.3 },
+    ],
+  },
+  // A tyre plug from the kit in the toolbox, pushed into the hole where the vehicle stands (#1459): started from the toolbox, never the bench menu.
+  plugTyre: {
+    name: 'Plug a puncture',
+    steps: [
+      { id: 'find', text: 'Run a hand round the tread to find the hole', kind: 'press' },
+      { id: 'ream', text: 'Work the reamer in and out of the hole', kind: 'hold', need: 0.8 },
+      { id: 'strip', text: 'Push a tyre plug in on its needle and trim it off', kind: 'press', part: 'strip' },
+      { id: 'pump', text: 'Pump it up: stop at the right pressure', kind: 'hold', need: 1.1, limit: 2.3 },
     ],
   },
   oil: {
@@ -698,6 +708,24 @@ export function finishJob(job, target, P = DEFAULT_BENCH_PARAMS) {
     faults.fix('mounts');
     if (botched) faults.leave('mounts', P.botchedLevel);
     return botched ? 'New mounts in, but one is crushed and the engine still rocks a bit' : 'New engine mounts in: it runs smoothly again';
+  }
+  if (job.kind === 'plugTyre') {
+    // The plug kit's fix (#1459): rough, as it is in the field, but milder than a spare tube; its pump brings that tyre up.
+    const wheel = faults.tyre;
+    faults.fix('puncture', { rough: true, plug: true });
+    if (wheel >= 0) target.tyres?.topUp(wheel);
+    if (botched) faults.leave('puncture', P.botchedLevel);
+    if (botched && wheel >= 0) faults.tyre = wheel; // the same tyre going soft
+    return botched ? 'Plugged, but the plug is not seated and it is going soft' : 'Reamed the hole, pushed a tyre plug in and pumped it up: it holds, though the bench would do it better';
+  }
+  if (job.kind === 'tyre' && job.rough) {
+    // A spare tube in the yard (#1459): left rough until the bench, as the toolbox's patch always was.
+    const wheel = faults.tyre;
+    faults.fix('puncture', { rough: true });
+    if (wheel >= 0) target.tyres?.topUp(wheel);
+    if (botched) faults.leave('puncture', P.botchedLevel);
+    if (botched && wheel >= 0) faults.tyre = wheel;
+    return botched ? 'Wheel is back on, but the tyre is not holding' : 'Put a spare inner tube in and pumped it up: it will do for now';
   }
   if (job.kind === 'tyre') {
     faults.fix('puncture');

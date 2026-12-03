@@ -38,7 +38,17 @@ export const PARTS = {
   airBoxClips: { node: 'airBoxClips', name: 'air box clips' },
   pointsCover: { node: 'magnetoCover', name: 'magneto cover' }, // the old bike's (#1458): the round cover over its flywheel magneto
   points: { node: 'points', name: 'points' }, // the contact breaker under it, on the magneto's back plate
+  // A wheel's (#1459): every vehicle's wheels are named wheel_fl, wheel_fr, wheel_rl and wheel_rr, so a wheel job's parts are on `WHEEL`,
+  // the wheel it is on, and `at` says where on it (handJobHost.js puts each from the wheel's own size).
+  wheel: { node: '@wheel', name: 'wheel', at: 'under' }, // jacked up from under it
+  wheelNuts: { node: '@wheel', name: 'wheel nuts', at: 'hub' },
+  axleNut: { node: '@wheel', name: 'axle nut', at: 'hub' }, // a bike's wheel comes off its spindle
+  tyre: { node: '@wheel', name: 'tyre', at: 'tread', loose: true }, // `loose`: worked on the wheel lying on the floor once it is off
+  valve: { node: '@wheel', name: 'tyre valve', at: 'rim', loose: true },
 };
+
+/** A wheel part's `node` until jobSpec says which wheel. */
+export const WHEEL = '@wheel';
 
 /** The plug's hex across the flats, in mm, by the kind of plug (#1458): the plug spanner in the box has an end for each. */
 export const PLUG_HEXES = [16, 18, 21];
@@ -51,6 +61,72 @@ const PLUG_STEPS = {
   fit: { with: HAND, on: 'plug', early: "A new plug won't go in with the old one still in" },
   tight: { with: 'plugSpanner', on: 'plug', early: 'There is no new plug in to nip up yet' },
 };
+
+/**
+ * The wheel nut's size across the flats in mm by kind of vehicle (#1459), all on the socket set: the 10 and 13 mm spanners are too small
+ * for any of them and slip. A bike's wheel comes off its spindle by one axle nut.
+ */
+export const WHEEL_NUT_SIZES = { quad: 17, mower: 17, utv: 19, car: 19, tractor: 27, bike: 22 };
+
+/** Each wheel job's own words for doing it too hard (#1459): too much air, on every one of them. */
+const TOO_HARD = {
+  tyre: 'Pumped too hard: the new tube has split at its valve',
+  newTyres: 'Pumped too hard: a bead has jumped the rim',
+  bead: 'Too much air: the bead has blown past its seat',
+  valveCore: 'Too much air from the compressor: the new core weeps',
+  plugTyre: 'Pumped too hard: the tyre plug has blown back out of the hole',
+};
+
+/**
+ * The wheel jobs' steps by hand (#1459), on the wheel the job is on, the same on every vehicle but for its nut (`wheelNuts`, or a bike's
+ * `axleNut`). The jack, the plug kit's reamer and tyre plugs, and the compressor's air, bead sealer and valve core tool are fixtures,
+ * worked with empty hands and named by `kit`. `off` takes the wheel off (it lies on the floor) and `back` puts it on again.
+ */
+export function wheelJobs(nut) {
+  const jack = { with: HAND, on: 'wheel', kit: 'jack' };
+  const off = { with: 'socketSet', on: nut, off: true, early: 'Jack it up before the wheel comes off' };
+  const on = (early) => ({ with: 'socketSet', on: nut, back: true, early });
+  const pump = (kind, early) => ({ with: 'footPump', on: 'valve', early, over: TOO_HARD[kind] });
+  return {
+    tyre: { jack, off, patch: { with: 'tyreLevers', on: 'tyre', early: 'Take the wheel off first' }, on: on('Put the new tube in first'), pump: pump('tyre', 'Put the wheel back on first') },
+    newTyres: { jack, off, tyres: { with: 'tyreLevers', on: 'tyre', early: 'Take the wheel off first' }, on: on('Fit the new tyre first'), pump: pump('newTyres', 'Put the wheel back on first') },
+    bead: {
+      jack: { ...off, early: undefined },
+      soap: { with: HAND, on: 'tyre', early: 'Take the wheel off first' },
+      break: { with: 'tyreLevers', on: 'tyre', early: 'Take the wheel off first' },
+      seal: { with: HAND, on: 'tyre', kit: 'bead sealer' },
+      seat: { with: HAND, on: 'valve', kit: 'compressor', over: TOO_HARD.bead },
+      on: on('Seat the bead first'),
+    },
+    valveCore: {
+      spit: { with: HAND, on: 'valve' },
+      down: { with: HAND, on: 'valve' },
+      core: { with: HAND, on: 'valve', kit: 'valve core tool' },
+      fill: { with: HAND, on: 'valve', kit: 'compressor', over: TOO_HARD.valveCore },
+    },
+    plugTyre: {
+      find: { with: HAND, on: 'tyre' },
+      ream: { with: HAND, on: 'tyre', kit: 'reamer' },
+      strip: { with: HAND, on: 'tyre', kit: 'plug kit' },
+      pump: pump('plugTyre', 'Plug the hole first'),
+    },
+  };
+}
+
+/** The wheel jobs (#1459): worked on one wheel, with no x-ray, nothing lifted off and no rounds. */
+export const WHEEL_JOB_KINDS = ['tyre', 'newTyres', 'bead', 'valveCore', 'plugTyre'];
+
+/** A vehicle's wheel parts (#1459): the wheel, its nut (sized for its kind) and its tyre and valve. */
+function wheelParts(kind) {
+  const nut = kind === 'bike' ? 'axleNut' : 'wheelNuts';
+  return { wheel: { ...PARTS.wheel }, [nut]: { ...PARTS[nut], fixing: { size: WHEEL_NUT_SIZES[kind], tool: 'socketSet' } }, tyre: { ...PARTS.tyre }, valve: { ...PARTS.valve } };
+}
+
+/** `spec` with the wheel jobs added for a vehicle of `kind` (#1459). */
+function withWheels(spec, kind) {
+  const parts = wheelParts(kind);
+  return { ...spec, kind, parts: { ...spec.parts, ...parts }, jobs: { ...spec.jobs, ...wheelJobs(parts.axleNut ? 'axleNut' : 'wheelNuts') } };
+}
 
 /** A quad's job spec (#1458): its plug where `where` says, a `size` mm hex, and the parts every quad's model names (quadModel.js, underSeat.js). */
 function quadSpec(where, size, { shows = ['cylinderHead', 'cylinder'], fourStroke = true, battery = true, pull } = {}) {
@@ -94,7 +170,7 @@ function carSpec(side, size, hides = []) {
  * `early`, what you're told when you try it before its turn, and `auto` for one that follows on from the step before by itself. A step the vehicle hasn't got (no cap on a plug that has none) is `null`,
  * and the job goes straight past it.
  */
-export const JOB_SPECS = {
+const ENGINE_SPECS = {
   farm300: {
     shows: ['cylinderHead', 'cylinder'], // what the parts sit on, shown through the bodywork with them while you work (handJobHost.js)
     parts: {
@@ -145,11 +221,59 @@ export const JOB_SPECS = {
   griffin: carSpec('in the top of the head', 16, ['engineCover']),
 };
 
-/** The spec for doing job `kind` on vehicle `vehicleId` by hand, { parts, steps }, or null when that job runs in the menu as before. */
-export function jobSpec(vehicleId, kind) {
+/** Every vehicle's kind, for its wheels (#1459): as its workshop manual has it (manual.js VEHICLE_BOOKS), the rusty quad a quad. */
+export const VEHICLE_KINDS = {
+  farm300: 'quad', bruin: 'quad', hornet: 'quad', rb300: 'quad', adder: 'quad', asp: 'quad', t185: 'quad', ursa: 'quad', rusty: 'quad',
+  tz65: 'bike', shepherd: 'bike', plover: 'bike', clipper: 'mower', hartley: 'tractor', yak: 'utv',
+  tor: 'car', crag: 'car', finch: 'car', griffin: 'car', vauclair: 'car',
+};
+
+/**
+ * Each vehicle's job spec, by spec id: its engine's jobs (above) and its wheels' (#1459), which every vehicle has. A diesel, with no plug,
+ * has only its wheels'.
+ */
+export const JOB_SPECS = Object.fromEntries(Object.entries(VEHICLE_KINDS).map(([id, kind]) => [id, withWheels(ENGINE_SPECS[id] ?? { shows: [], parts: {}, jobs: {} }, kind)]));
+
+/**
+ * The spec for doing job `kind` on vehicle `vehicleId` by hand, { parts, steps }, or null when that job runs in the menu as before. A wheel
+ * job is on `wheel` (its node's name, wheel_fl when not given), said as `where` ("front left") in the guide (#1459).
+ */
+export function jobSpec(vehicleId, kind, { wheel = 'wheel_fl', where = null } = {}) {
   const v = JOB_SPECS[vehicleId];
   const steps = v?.jobs?.[kind];
-  return steps ? { parts: v.parts, steps, shows: v.shows ?? [], hides: v.hides ?? [], rounds: v.rounds ?? null } : null;
+  if (!steps) return null;
+  if (!WHEEL_JOB_KINDS.includes(kind)) return { parts: v.parts, steps, shows: v.shows ?? [], hides: v.hides ?? [], rounds: v.rounds ?? null };
+  const words = where ?? wheelWords([{ name: wheel }], 0);
+  const on = (p) => ({ ...p, node: wheel, where: p.at === 'hub' ? `on the ${words} wheel's hub` : p.at === 'under' ? `the ${words}, from under the frame` : `on the ${words} wheel` });
+  const parts = Object.fromEntries(Object.entries(v.parts).filter(([, p]) => p.node === WHEEL).map(([k, p]) => [k, on(p)]));
+  return { parts, steps, shows: [], hides: [], rounds: null, wheel };
+}
+
+/**
+ * Which wheel a wheel job is on (#1459), by its index in the vehicle's layout: the punctured one, the leaking bead's or the weeping valve's
+ * wheel, the worn end's first; otherwise the first that can have a tyre fault (`faults.tyreWheels`).
+ */
+export function jobWheel(kind, faults = {}, tyres = null) {
+  const first = faults.tyreWheels?.[0] ?? 0;
+  if ((kind === 'tyre' || kind === 'plugTyre') && faults.tyre >= 0) return faults.tyre;
+  if (kind === 'bead' && faults.wheelOf?.tyreLeak >= 0) return faults.wheelOf.tyreLeak;
+  if (kind === 'valveCore' && faults.wheelOf?.valveCore >= 0) return faults.wheelOf.valveCore;
+  if (kind === 'newTyres' && tyres?.axleWheels) return tyres.axleWheels(tyres.worstAxle)[0] ?? first;
+  return first;
+}
+
+/**
+ * Wheel `i` of `wheels` (a layout's: { name, x, front }) in words: "front left", or just "front" where it is the only wheel at that end
+ * (a bike's, or the three-wheeler's front).
+ */
+export function wheelWords(wheels, i) {
+  const w = wheels[i];
+  const front = w.front ?? /_f/.test(w.name);
+  const end = front ? 'front' : 'rear';
+  const alone = wheels.filter((o) => !o.outrigger && (o.front ?? /_f/.test(o.name)) === front).length < 2 && wheels.length > 1;
+  if (alone) return end;
+  const left = w.x != null ? w.x >= 0 : /_.l$/.test(w.name);
+  return `${end} ${left ? 'left' : 'right'}`;
 }
 
 /** Whether a screwdriver: one that goes in a screw's head, and so cams out of one it doesn't fit (#1458). */
@@ -248,7 +372,7 @@ export class HandJob {
     if (!step) return null;
     const act = this.act;
     const part = this.parts[act.on];
-    return { text: step.text, part: act.on, node: part.node, name: part.name, where: part.where, with: act.with, tool: act.with === HAND ? null : TOOL_BY_ID[act.with].name };
+    return { text: step.text, part: act.on, node: part.node, name: part.name, where: part.where, with: act.with, tool: act.with === HAND ? null : TOOL_BY_ID[act.with].name, kit: act.kit ?? null };
   }
 
   /** E pressed on `part` with `tool` in your hands (null when they are empty). */
@@ -360,8 +484,8 @@ export function handedTool(girl, wanted, toHand, rnd = Math.random, P = DEFAULT_
 export function specProblems() {
   const out = [];
   for (const [vid, v] of Object.entries(JOB_SPECS)) {
-    for (const [key, p] of Object.entries(v.parts)) if (!PARTS[key] || (PARTS[key].node !== p.node && !v.rounds) || PARTS[key].name !== p.name) out.push(`${vid}: part ${key} isn't one of PARTS`);
-    for (const r of v.rounds ?? []) for (const key of Object.keys(v.parts)) if (!r[key]) out.push(`${vid}: a round has no ${key}`);
+    for (const [key, p] of Object.entries(v.parts)) if (!PARTS[key] || (PARTS[key].node !== p.node && !(v.rounds && v.rounds[0][key])) || PARTS[key].name !== p.name) out.push(`${vid}: part ${key} isn't one of PARTS`);
+    for (const r of v.rounds ?? []) for (const key of Object.keys(v.rounds[0])) if (!r[key]) out.push(`${vid}: a round has no ${key}`);
     for (const p of [v.parts.plug, ...(v.rounds ?? []).map((r) => r.plug)]) if (p && !PLUG_HEXES.includes(p.fixing?.size)) out.push(`${vid}: its plug's hex isn't one the plug spanner fits`);
     for (const [key, p] of Object.entries(v.parts)) if (p.fixing && !TOOL_BY_ID[p.fixing.tool]) out.push(`${vid}: ${key}'s fixing wants ${p.fixing.tool}, which isn't a tool`);
     for (const [kind, steps] of Object.entries(v.jobs)) {
