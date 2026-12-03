@@ -1612,6 +1612,18 @@ export const FAQ_SECTIONS = [
         tip: 'The carb by hand: the cross-head screwdriver on the float bowl, the flat one on its clamps, E at the parts washer to dip it.',
       },
       {
+        q: 'How do I top up the oil or the coolant at the bench by hand?',
+        a: `"Top up the two-stroke oil", "Top up the engine oil" and "Top up the coolant, mend the leak and change the thermostat" are done on the vehicle itself, on every one
+          that has them. The two-stroke oil: <kbd>E</kbd> on the tank cap takes it off, <kbd>E</kbd> held there pours the oil in (let go at the click, or it is too much and it will smoke),
+          <kbd>E</kbd> on the handlebars rocks it to mix, and <kbd>E</kbd> on the cap puts it back. The engine oil: <kbd>E</kbd> on the dipstick pulls it (on a quad, a bike and the mower it is on
+          the filler cap; a car's filler cap is on its rocker cover, under the bonnet), <kbd>E</kbd> held at the filler pours to the top mark, then give it a few seconds to settle before you dip it
+          again, and the cap goes back on. The coolant wants a cool engine: the radiator cap (on the Griffin and the Vauclair, the expansion tank's) stays on while it is hot. Then the flat
+          screwdriver held on the hose clip nips it up (let go at the click, or the thread strips), the 10 mm spanner held on the thermostat housing swaps the thermostat, <kbd>E</kbd> held at the
+          cap pours to the line, and <kbd>E</kbd> on it bleeds the air out and puts it back. The cross-head screwdriver cams out of the clip, the 13 mm spanner slips on the housing and rounds it,
+          and a step out of turn just doesn't go ("Pour the oil in first"). Out in the yard you still top up with the bottle you carry, as before.`,
+        tip: 'Topping up by hand: let go of E at the click when you pour, and let the oil settle before you dip it again.',
+      },
+      {
         q: 'What is the workshop manual on the bench?',
         a: `The fat paperback lying open at the far end of the workbench from the vice. It has a chapter for every vehicle on the farm and a page for every job the
           bench does on it: the tools, the steps in order, the figures (plug gaps, valve clearances, torques, tyre pressures) and a drawing. Look at it and press
