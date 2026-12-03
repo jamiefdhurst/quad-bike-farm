@@ -28,6 +28,10 @@ const REPEAT_DELAY = 0.35;
 const REPEAT_INTERVAL = 0.09;
 const FAST_SAY_AFTER = 1.5; // seconds above the old top speed, with her on the back, before she notices
 
+/** The toolbox's bodges that are the bench's job done by hand where the vehicle stands, left rough until the bench (#1466): by the fault. */
+const YARD_BY_HAND = { chain: 'chain', belt: 'newBelt', cable: 'cable' };
+/** The jobs by hand that are left rough when the toolbox starts them in the yard (#1459, #1460, #1466); the plug kit's is its own. */
+const ROUGH_BY_HAND = ['tyre', 'carb', 'chain', 'newBelt', 'cable'];
 const REPAIR_DONE = {
   puncture: 'Put a spare inner tube in and pumped it up: it will do for now',
   plug: 'Reamed the hole, pushed a tyre plug in and pumped it up: it holds, though the bench would do it better',
@@ -457,6 +461,7 @@ export class Workshop {
     }
     if (kind === 'puncture' && f.started.puncture && this.patchByHand(unit, 'tyre')) return; // a spare tube, put in by hand (#1459)
     if (kind === 'carb' && f.started.carb && this.carbByHand(unit)) return; // the carb cleaned by hand, left rough until the bench (#1460)
+    if (YARD_BY_HAND[kind] && f.started[kind] && this.patchByHand(unit, YARD_BY_HAND[kind])) return; // the drive's bodges by hand, left rough (#1466)
     const noAir = kind === 'puncture' && this.pressureWhyNot(unit);
     if (kind === 'puncture' && !noAir) this.levelTyres(unit); // pumping up is pumping up, whether or not there was a puncture
     const done = unit.quad.faults.fix(kind, { rough: true });
@@ -484,7 +489,7 @@ export class Workshop {
     const spec = bench?.hand?.specFor(unit, kind);
     if (!spec) return false;
     const job = new BenchJob(kind, bench.params, this.game.spares);
-    if (kind === 'tyre' || kind === 'carb') job.rough = true;
+    if (ROUGH_BY_HAND.includes(kind)) job.rough = true;
     this.tookTool = true; // the box stays open on the ground for its tools
     this.close();
     bench.hand.start(unit, job, spec, { yard: true });

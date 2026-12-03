@@ -57,13 +57,13 @@ export const PANEL_TOOLS = {
   'act:puncture': ['socket set', 'tyre levers', 'pump'], // a spare inner tube: the wheel nuts off and the tyre levered off the rim (#1459)
   'act:plug': ['pump'], // a tyre plug, pushed in where it is: only the pump
   'act:belt': ['socket set'],
-  'act:cable': ['pliers'],
+  'act:cable': ['pliers', 'spanner'], // the nipple and the free play's locknut, by hand as at the bench (#1466)
   'act:carb': ['screwdriver'],
   'act:mounts': ['spanner', 'socket set'],
   'act:battery': ['spanner'],
   'act:terminals': ['spanner', 'wire brush'],
   'act:tap': ['spanner'],
-  'act:chain': ['spanner', 'pliers'],
+  'act:chain': ['spanner', 'socket set'], // the guard and the adjusters, and the axle nuts, by hand as at the bench (#1466)
   'act:drain': ['screwdriver'],
   'act:strip': ['socket set', 'spanner'],
   'act:silencer': ['spanner'],
