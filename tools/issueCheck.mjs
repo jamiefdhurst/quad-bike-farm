@@ -164,7 +164,7 @@ export function canClose(issue) {
 }
 
 /**
- * The Issue check on a PR: every issue it would close ({ number, title, body, labels, comments }), each with what it says. One PR can close several (a
+ * The issue check on a PR (a step of the Test workflow's Changes job): every issue it would close ({ number, title, body, labels, comments }), each with what it says. One PR can close several (a
  * `/todo batch`, #1180), and it fails if any one of them has a line unanswered, naming that one.
  */
 export function prVerdict(issues) {
