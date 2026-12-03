@@ -1,0 +1,145 @@
+import { Studio } from '../effects/studioShot.js';
+import { vehicleStageSteps, VEHICLE_PICTURE_SIZE } from '../vehicle/vehiclePictures.js';
+
+/**
+ * The small ads' pictures (#1392), shot in the background and kept: one for each ad when it is dealt, kept for the day, and one for each of
+ * your own vehicles on the Wanted page as it is now, shot again when its colour or wear has moved. A shot builds the vehicle's model, bakes its
+ * wear and compiles its shaders, 200 to 450 ms on a fast Mac, so each is done a slice at a time in the browser's spare moments: the build, each
+ * piece of the bake, the shaders compiled off the main thread where the browser can, then the shot. `onReady` is told after each picture so the
+ * board and the card can show it. A browser where the shoot fails gets the ads as text alone.
+ */
+
+const SLICE_MS = 6; // a slice works this long at least, and on into the browser's spare moment if it has more
+
+/** What an ad's picture is kept by: the ad, in its colour and wear (a debug deal can reuse an ad's id for another vehicle). */
+export const adKey = (ad) => `ad:${ad.id}:${ad.colour}:${ad.wear}`;
+
+/** What one of your vehicles' pictures is kept by: the vehicle, in its colour now and its wear to a hundredth. */
+export const unitKey = (unitId, colour, wear) => `unit:${unitId}:${colour}:${Math.round(wear * 100)}`;
+
+/** The keys of `kept` that `wanted` no longer names, of the same sort (`ad:` or `unit:`): the pictures to let go. */
+export function staleKeys(kept, wanted, sort) {
+  const keep = new Set(wanted);
+  return [...kept].filter((k) => k.startsWith(`${sort}:`) && !keep.has(k));
+}
+
+export class AdPictures {
+  /**
+   * `shoot(spec, look)` stands in for the real shoot in a test: it returns the picture at once. `schedule(fn)` calls `fn(deadline)` in a spare
+   * moment (requestIdleCallback's, or a stand-in).
+   */
+  constructor({ onReady = () => {}, schedule = defaultSchedule, shoot = null } = {}) {
+    this.onReady = onReady;
+    this.schedule = schedule;
+    this.studio = null;
+    this.steps = shoot
+      ? function* (spec, look) {
+          return shoot(spec, look);
+        }
+      : (spec, look) => this.shootSteps(spec, look);
+    this.kept = new Map(); // key -> { canvas, url }, or null for one that failed
+    this.queue = []; // [{ key, spec, look }] waiting to be shot
+    this.current = null; // { job, steps } being shot
+    this.waiting = false; // a slice is scheduled
+    this.blocked = false; // the shaders are compiling
+  }
+
+  /** The picture kept for `key` ({ canvas, url }), or null if there is none yet. */
+  get(key) {
+    return this.kept.get(key) ?? null;
+  }
+
+  /**
+   * The pictures of one sort that should exist now: `jobs` is [{ key, spec, look: { colour, wear } }]. Any not kept or queued is queued, and
+   * any of that sort no longer wanted is let go.
+   */
+  want(sort, jobs) {
+    const wanted = (key) => !key.startsWith(`${sort}:`) || jobs.some((j) => j.key === key);
+    for (const k of staleKeys(this.kept.keys(), jobs.map((j) => j.key), sort)) this.kept.delete(k);
+    this.queue = this.queue.filter((q) => wanted(q.key));
+    if (this.current && !wanted(this.current.job.key) && !this.blocked) this.current = null;
+    const pending = (key) => this.kept.has(key) || this.current?.job.key === key || this.queue.some((q) => q.key === key);
+    for (const job of jobs) if (job.spec && !pending(job.key)) this.queue.push(job);
+    this.pump();
+  }
+
+  /** True while there is anything still to shoot. */
+  get busy() {
+    return !!(this.current || this.queue.length);
+  }
+
+  pump() {
+    if (this.waiting || this.blocked || !this.busy) return;
+    this.waiting = true;
+    this.schedule((deadline) => {
+      this.waiting = false;
+      this.slice(deadline);
+    });
+  }
+
+  /** Works through the queue until the spare moment is used up, a picture is waiting on its shaders, or there is nothing left. */
+  slice(deadline) {
+    const end = performance.now() + SLICE_MS;
+    const timeLeft = () => performance.now() < end || (deadline?.timeRemaining?.() ?? 0) > 1;
+    do {
+      if (!this.current) {
+        const job = this.queue.shift();
+        if (!job) break;
+        this.current = { job, steps: this.steps(job.spec, job.look) };
+      }
+      const { job, steps } = this.current;
+      let r;
+      try {
+        r = steps.next();
+      } catch (err) {
+        this.finish(job, null, err);
+        continue;
+      }
+      if (r.done) this.finish(job, r.value);
+      else if (r.value?.then) {
+        // The shaders compiling: come back when they have.
+        this.blocked = true;
+        r.value.then(
+          () => {
+            this.blocked = false;
+            this.pump();
+          },
+          (err) => {
+            this.blocked = false;
+            this.finish(job, null, err);
+            this.pump();
+          },
+        );
+        return;
+      }
+    } while (timeLeft());
+    if (!this.busy) this.freeStudio();
+    this.pump();
+  }
+
+  finish(job, picture, err = null) {
+    if (err) console.warn('Small ads picture failed', job.key, err);
+    if (this.current?.job === job) this.current = null;
+    this.kept.set(job.key, picture ?? null);
+    this.onReady(job.key);
+  }
+
+  *shootSteps(spec, look) {
+    const stage = yield* vehicleStageSteps(spec, look);
+    this.studio ??= new Studio(VEHICLE_PICTURE_SIZE);
+    yield this.studio.compile(stage); // (the stage isn't disposed: its kit materials may be shared with the yard's vehicles, and the studio's context going frees what it drew)
+    const canvas = this.studio.shoot(stage);
+    return { canvas, url: canvas.toDataURL('image/png') };
+  }
+
+  freeStudio() {
+    this.studio?.dispose();
+    this.studio = null;
+  }
+}
+
+/** A spare moment: the browser's idle time where it has it (within a second whatever happens), or the next turn. */
+function defaultSchedule(fn) {
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(fn, { timeout: 1000 });
+  else setTimeout(fn, 50);
+}
