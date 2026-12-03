@@ -1167,6 +1167,8 @@ function buildEngine(root, sport, liquid = false, hornet = false) {
   cyl.rotation.x = tilt;
   engine.add(cyl);
   rbox(0.16, 0.24, 0.16, 0.03, MAT.engine, 0, 0.1, 0, cyl, 'cylinder');
+  partMark(cyl, 'piston', 0, 0.03, 0.085); // the jobs inside the engine by hand (#1464): the piston, low in the barrel's front
+  if (!sport) partMark(engine, 'crankNut', -0.16, 0.45, 0.1); // a four-stroke's crank nut, on the right behind the pull starter, turned to set its valves
   if (liquid) {
     // Water-cooled: a smooth barrel with a few shallow ribs, a squat head and the top hose.
     for (let i = 0; i < 3; i++) rbox(0.19, 0.012, 0.19, 0.005, MAT.engine, 0, 0.04 + i * 0.05, 0, cyl, undefined, 1);
@@ -1174,6 +1176,7 @@ function buildEngine(root, sport, liquid = false, hornet = false) {
     rbox(0.07, 0.03, 0.05, 0.012, MAT.engineDark, 0, 0.26, 0.09, cyl);
     pipe([[0, 0.26, 0.11], [0, 0.27, 0.22], [0.0, 0.16, 0.5]], 0.016, MAT.rubber, cyl, { bend: 0.08 });
     plugCap(cyl, 0.01, 0.27); // on the squat head's top (#222)
+    partMark(cyl, 'headNuts', 0.07, 0.27, 0.07); // the head nuts on the squat head's corners (#1464)
     // Named for the coolant job by hand (#1461): the thermostat's housing where the top hose leaves the head, the hose's clip at the radiator
     // in the shroud's nose, and the radiator's cap on its top.
     partMark(cyl, 'thermostatHousing', 0, 0.26, 0.09);
@@ -1194,6 +1197,8 @@ function buildEngine(root, sport, liquid = false, hornet = false) {
   }
   rbox(hornet ? 0.16 : 0.2, 0.06, hornet ? 0.16 : sport ? 0.2 : 0.19, 0.025, sport ? MAT.engine : MAT.engineDark, 0, sport ? 0.24 : 0.215, 0, cyl, 'cylinderHead'); // named: a job by hand shows it with the plug in it (#220)
   if (!sport) partMark(cyl, 'tappetCovers', 0, 0.195, 0.1); // the four-stroke's round valve caps, on the head's front; a two-stroke has none
+  if (!sport) partMark(cyl, 'valveAdjusters', 0.05, 0.245, -0.03); // the adjusters on the rockers under them (#1464)
+  partMark(cyl, 'headNuts', 0.06, sport ? 0.27 : 0.245, 0.06); // the head nuts on the head's corners, for the top end and the big-bore kit (#1464)
   if (!sport) partMark(engine, 'dipstickLoop', 0.1, 0.56, -0.1); // the oil filler's cap with its dipstick, on top of the crankcase behind the barrel, on the left (#1461)
   if (hornet) {
     plugCap(cyl);

@@ -205,6 +205,10 @@ export function buildTractorModel({ bodyColor = 0xb02a20, dashStyle = 'tractor' 
   // Named for the coolant job by hand (#1461): the thermostat's housing on the head's front, and the top hose's clip at the radiator under the nose.
   partMark(root, 'thermostatHousing', 0, 0.9, 1.21);
   partMark(root, 'hoseClip', 0, 1.0, 1.3);
+  // Setting the valves by hand (#1464): the rocker cover on top of the engine, the adjusters under it, the crank nut on the fan belt pulley.
+  partMark(root, 'rockerCover', 0, 0.92, 0.7);
+  partMark(root, 'valveAdjusters', 0.1, 0.91, 0.85);
+  partMark(root, 'crankNut', 0, 0.78, 1.21);
   partMark(root, 'airFilter', MF_AIR.x, MF_AIR.base - 0.1, MF_AIR.z); // the air cleaner's element under the bonnet, below its stack (#1462)
   rbox(0.34, 0.14, 0.62, 0.03, MAT.castDark, 0, 0.42, 0.74, root); // sump
   rbox(0.3, 0.3, 0.42, 0.04, MAT.castDark, 0, 0.5, 1.02, root); // the front pedestal the axle pivots on

@@ -1645,6 +1645,18 @@ export const FAQ_SECTIONS = [
         tip: 'The exhaust by hand: the 10 mm spanner for the silencer, the 13 mm for the clamp, and let go at the click.',
       },
       {
+        q: 'How do I rebuild a top end, fit the big-bore kit or set the valve clearances by hand?',
+        a: `All three are done on the vehicle itself at the bench. "Rebuild the top end" (a two-stroke that has scuffed or seized): hold the socket set on the head nuts to crack them
+          and lift the head off, hold <kbd>E</kbd> on the barrel to ease it off, and the old piston comes up for you to look at; lay it on the bench, <kbd>E</kbd> on the piston fits a new one from
+          the shelf, hold <kbd>E</kbd> on the barrel to ease it back down over the rings (let go at the click, or a ring snaps) and hold the socket set on the head nuts to do them up evenly.
+          "Fit the big-bore kit" on the Hornet is the same, with the kit's barrel and piston in place of the old ones. "Set the valve clearances" (a four-stroke): the 10 mm spanner takes the
+          tappet covers or the rocker cover off, hold the socket set on the crank nut to turn it over until the piston is at the top, the feeler gauge in on the valve adjusters tells you how the
+          gap is, the 10 mm spanner slackens the locknuts, hold the flat screwdriver on the adjusters until the gauge just drags (let go at the click, or the valves are tight), and the 10 mm
+          spanner does the locknuts up and puts the cover back. A spanner slips on the head nuts and the crank nut, which want the socket set; held past the click a head nut or a locknut
+          strips; a step out of turn doesn't go and says why.`,
+        tip: 'Inside the engine by hand: the socket set on the head nuts and crank nut, the 10 mm on the covers and locknuts.',
+      },
+      {
         q: 'What is the workshop manual on the bench?',
         a: `The fat paperback lying open at the far end of the workbench from the vice. It has a chapter for every vehicle on the farm and a page for every job the
           bench does on it: the tools, the steps in order, the figures (plug gaps, valve clearances, torques, tyre pressures) and a drawing. Look at it and press

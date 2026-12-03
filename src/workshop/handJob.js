@@ -82,6 +82,15 @@ export const PARTS = {
   // back) under a clamp. The models name the can, or mark them where there is only a plain pipe (quadModel.js, the bikes', cars' and others').
   silencer: { node: 'silencer', name: 'silencer' },
   exhaustJoint: { node: 'exhaustJoint', name: 'exhaust joint' },
+  // Inside the engine (#1464): a two-stroke's head nuts, its barrel (the models' `cylinder`) and the piston in it; a four-stroke's rocker
+  // cover (a quad's or a bike's tappet covers), the valve adjusters under it and the crank nut it is turned over by. Markers where the
+  // models don't name them (quadModel.js, the bikes' and the mower's detail, engineBay.js, yakBay.js, tractorModel.js).
+  headNuts: { node: 'headNuts', name: 'head nuts' },
+  barrel: { node: 'cylinder', name: 'barrel' },
+  piston: { node: 'piston', name: 'piston' },
+  rockerCover: { node: 'rockerCover', name: 'rocker cover' },
+  valveAdjusters: { node: 'valveAdjusters', name: 'valve adjusters' },
+  crankNut: { node: 'crankNut', name: 'crank nut' },
 };
 
 /** A wheel part's `node` until jobSpec says which wheel. */
@@ -490,6 +499,116 @@ function withExhaust(spec, { silencerAt = null, jointAt = null, twoStroke = fals
   return { ...spec, parts, jobs };
 }
 
+/** The head nuts across the flats, in mm (#1464): on the socket set, which torques them evenly; the 10 and 13 mm spanners slip on them. */
+export const HEAD_NUTS = 12;
+
+/** The crank nut across the flats by kind of vehicle, in mm (#1464): on the socket set, turned to bring the piston up to the top. */
+export const CRANK_NUTS = { quad: 17, bike: 17, mower: 17, utv: 22, car: 22, tractor: 27 };
+
+/** The rocker cover's bolts (and the tappet covers' heads), and the valve adjusters' locknuts, across the flats, in mm (#1464): the 10 mm spanner, and the 13 mm slips. */
+export const ROCKER_BOLTS = 10;
+
+/** The head nuts off and on again, the same on the top end and the big-bore kit (#1464): past the click a stud's thread strips. */
+const HEAD_OFF = { with: 'socketSet', on: 'headNuts' };
+const headOn = (early) => ({ with: 'socketSet', on: 'headNuts', early, strip: "A head stud's thread has stripped: the head will never pull down evenly" });
+const SNAPPED = 'Forced it down: a ring has snapped in the bore';
+
+/**
+ * Rebuilding a two-stroke's top end by hand (#1464): the head nuts cracked with the socket set, the barrel eased off by hand, the old piston
+ * held up to look at, the new piston and rings from the shelf fitted, the barrel eased back down over the rings (forced, a ring snaps) and
+ * the head nuts done up evenly.
+ */
+export const TOP_END_STEPS = {
+  head: HEAD_OFF,
+  barrel: { with: HAND, on: 'barrel', early: 'Take the head off first' },
+  look: { with: HAND, on: 'piston', auto: true }, // the barrel off, the old piston is there to look at
+  piston: { with: HAND, on: 'piston', early: 'Ease the barrel off first' },
+  refit: { with: HAND, on: 'barrel', early: 'Fit the new piston and rings first', over: SNAPPED },
+  tight: headOn('Ease the barrel back down first'),
+};
+
+/** Fitting the big-bore kit by hand (#1464): the top end's steps, with the kit's own barrel and piston (`kit`) in place of the shelf's piston. */
+export const BORE_STEPS = {
+  head: HEAD_OFF,
+  barrel: { with: HAND, on: 'barrel', early: 'Take the head off first' },
+  rings: { with: HAND, on: 'piston', kit: 'big-bore kit', early: 'Slide the old barrel off first' },
+  fit: { with: HAND, on: 'barrel', kit: 'big-bore kit', early: "Put the rings on the kit's piston first", over: SNAPPED },
+  tight: headOn("Fit the kit's barrel first"),
+};
+
+/**
+ * Setting the valve clearances by hand (#1464): `cover` off with the 10 mm spanner (a quad's or a bike's tappet covers, a rocker cover's bolts), the crank nut turned with the socket set to bring the piston to the top, the feeler gauge in under a rocker, the
+ * locknuts slackened with the 10 mm spanner, the adjusters turned with the flat screwdriver until the gauge drags (too far and they are
+ * tight), the locknuts done up (past the click their thread strips) and the cover back on.
+ */
+export function valvesJob(cover) {
+  const caps = cover === 'tappetCovers'; // a quad's and a bike's: the step's own words for them
+  return {
+    cover: { with: 'spanner10', on: cover, ...(caps ? { text: 'Take the tappet covers off' } : {}) },
+    top: { with: 'socketSet', on: 'crankNut', early: `Take the ${cover === 'tappetCovers' ? 'tappet covers' : 'rocker cover'} off first` },
+    look: { with: 'feelerGauge', on: 'valveAdjusters', early: 'Turn it over to the top first' },
+    nut: { with: 'spanner10', on: 'valveAdjusters', early: 'Feel the gap with the feeler gauge first' },
+    gap: { with: 'flatScrewdriver', on: 'valveAdjusters', early: 'Slacken the locknuts first', over: 'Turned too far: the gauge is pinched tight, and so are the valves' },
+    lock: { with: 'spanner10', on: 'valveAdjusters', early: 'Set the gap first', strip: "A locknut's thread has stripped: the clearance will creep back wide" },
+    on: { with: 'spanner10', on: cover, early: 'Do the locknuts up first', ...(caps ? { text: 'Tappet covers back on' } : {}) },
+  };
+}
+
+/**
+ * Inside each vehicle's engine (#1464), for `withInside`: a two-stroke's top end (and the big-bore kit where one is made for it, the Hornet's:
+ * quadSpecs.js `boreKit`), and a four-stroke's valves, with where its cover, adjusters and crank nut are in words. The barn find is never
+ * worked on while it is one.
+ */
+const TWO_STROKE = { top: { headAt: 'on top of the cylinder head', barrelAt: 'under the cylinder head', pistonAt: 'in the barrel, under the head' } };
+const QUAD_VALVES = { cover: 'tappetCovers', coverAt: 'on the front of the cylinder head', adjAt: 'under the tappet covers, on the rockers', crankAt: 'on the right of the crankcase, behind the pull starter' };
+const BAY_VALVES = { cover: 'rockerCover', coverAt: 'on top of the engine, under the bonnet', adjAt: 'under the rocker cover, on the rockers' };
+const INSIDE_SPECS = {
+  hornet: { ...TWO_STROKE, bore: true },
+  adder: TWO_STROKE,
+  asp: TWO_STROKE,
+  tz65: TWO_STROKE,
+  t185: TWO_STROKE,
+  plover: TWO_STROKE,
+  farm300: { valves: QUAD_VALVES },
+  bruin: { valves: QUAD_VALVES },
+  rb300: { valves: QUAD_VALVES },
+  ursa: { valves: QUAD_VALVES },
+  shepherd: { valves: { ...QUAD_VALVES, crankAt: 'behind the round cover on the left of the crankcase' } },
+  clipper: { valves: { ...BAY_VALVES, coverAt: 'on the cylinder head, under the bonnet', crankAt: 'on the front of the engine, under the bonnet' } },
+  hartley: { valves: { ...BAY_VALVES, crankAt: "on the fan belt pulley, low on the front of the engine" } },
+  yak: { valves: { ...BAY_VALVES, coverAt: 'on top of the engine, under the bed', adjAt: 'under the rocker cover, on the rockers', crankAt: 'on the end of the engine, under the bed' } },
+  tor: { valves: { ...BAY_VALVES, crankAt: 'on the front of the engine, behind the fan' } },
+  crag: { valves: { ...BAY_VALVES, crankAt: 'on the front of the engine, behind the fan' } },
+  finch: { valves: { ...BAY_VALVES, crankAt: 'on the end of the engine, by the timing belt' } },
+  griffin: { valves: { ...BAY_VALVES, crankAt: 'on the end of the engine, by the timing belt' } },
+  vauclair: { valves: { ...BAY_VALVES, crankAt: 'on the end of the engine, by the timing belt' } },
+};
+
+/** `spec` with the jobs inside the engine its vehicle has (#1464), from `INSIDE_SPECS`, for a vehicle of `kind`. */
+function withInside(spec, { top = null, bore = false, valves = null } = {}, kind) {
+  const parts = { ...spec.parts };
+  const jobs = { ...spec.jobs };
+  if (top) {
+    Object.assign(parts, {
+      headNuts: { ...PARTS.headNuts, where: top.headAt, fixing: { size: HEAD_NUTS, tool: 'socketSet' } },
+      barrel: { ...PARTS.barrel, where: top.barrelAt },
+      piston: { ...PARTS.piston, where: top.pistonAt },
+    });
+    jobs.topEnd = TOP_END_STEPS;
+    if (bore) jobs.bore = BORE_STEPS;
+  }
+  if (valves) {
+    const { cover, coverAt, adjAt, crankAt } = valves;
+    Object.assign(parts, {
+      [cover]: { ...PARTS[cover], where: coverAt, fixing: { size: ROCKER_BOLTS, tool: 'spanner10' } }, // the tappet covers' square heads take it too
+      valveAdjusters: { ...PARTS.valveAdjusters, where: adjAt, fixing: { size: ROCKER_BOLTS, tool: 'spanner10' } },
+      crankNut: { ...PARTS.crankNut, where: crankAt, fixing: { size: CRANK_NUTS[kind], tool: 'socketSet' } },
+    });
+    jobs.valves = valvesJob(cover);
+  }
+  return { ...spec, parts, jobs };
+}
+
 /** A carb vehicle's carb parts (#1460): the carb with its slotted clamps, the float bowl with its cross-head screws, and `box`. */
 function carbParts(box, where) {
   return {
@@ -669,10 +788,13 @@ const FOUND_SPECS = { rusty: { shows: ['cylinder'], parts: {}, jobs: {} } };
 
 /**
  * Each vehicle's job spec, by spec id: its engine's jobs (above), its carb's and fuel's (#1460), its topping up (#1461), its air's (#1462),
- * its exhaust's (#1463) and its wheels' (#1459), which every vehicle has. A diesel, with no plug or carb, has only its wheels'.
+ * its exhaust's (#1463), inside its engine (#1464) and its wheels' (#1459), which every vehicle has.
  */
 export const JOB_SPECS = Object.fromEntries(
-  Object.entries(VEHICLE_KINDS).map(([id, kind]) => [id, withWheels(withExhaust(withAir(withTopUps(withFuel(ENGINE_SPECS[id] ?? FOUND_SPECS[id] ?? { shows: [], parts: {}, jobs: {} }, FUEL_SPECS[id]), TOP_UP_SPECS[id]), AIR_SPECS[id]), EXHAUST_SPECS[id]), kind)]),
+  Object.entries(VEHICLE_KINDS).map(([id, kind]) => [
+    id,
+    withWheels(withInside(withExhaust(withAir(withTopUps(withFuel(ENGINE_SPECS[id] ?? FOUND_SPECS[id] ?? { shows: [], parts: {}, jobs: {} }, FUEL_SPECS[id]), TOP_UP_SPECS[id]), AIR_SPECS[id]), EXHAUST_SPECS[id]), INSIDE_SPECS[id], kind), kind),
+  ]),
 );
 
 /**

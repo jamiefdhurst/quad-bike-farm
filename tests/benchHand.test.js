@@ -1070,3 +1070,69 @@ describe('the exhaust by hand at the bench (#1463)', () => {
     expect(levels.exhaustBlow).toBeUndefined();
   });
 });
+
+describe('inside the engine by hand at the bench (#1464)', () => {
+  function step(t, key, tool = null, seconds = 0) {
+    if (tool) t.kit.takeOut(tool);
+    t.game.toolBoard.models[tool] ??= new THREE.Group();
+    expect(t.itemFor(key)?.isAvailable(), `${key} to point at`).toBe(true);
+    useOn(t, key, seconds);
+    if (tool) t.kit.putInBox();
+  }
+  /** An engine's insides as the models mark them: the barrel, the head nuts and piston on it, the covers, adjusters and crank nut. */
+  function engine() {
+    const model = new THREE.Group();
+    const barrel = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.24, 0.16), new THREE.MeshStandardMaterial());
+    barrel.name = 'cylinder';
+    barrel.position.set(0, 0.6, 0.1);
+    model.add(barrel);
+    const marks = { headNuts: [0.06, 0.15, 0.06], piston: [0, -0.07, 0.085], rockerCover: [0, 0.16, 0], tappetCovers: [0, 0.1, 0.1], valveAdjusters: [0.05, 0.15, -0.03], crankNut: [-0.16, -0.15, 0] };
+    for (const [name, at] of Object.entries(marks)) {
+      const m = new THREE.Object3D();
+      m.name = name;
+      m.position.set(...at);
+      barrel.add(m);
+    }
+    return model;
+  }
+
+  it("the Hornet's top end: head nuts off with the socket set, the barrel off, the old piston held up and laid down, a new one in, and it is free", () => {
+    const t = setup('hornet', engine());
+    Object.assign(t.unit.engine, { params: { strokes: 2, wearMax: 1 }, scuff: 0.6, seized: false });
+    t.shelf.n.piston = 1;
+    t.bench.begin('topEnd');
+    expect(t.bench.hand.active).toBe(true);
+    t.bench.update(0.1);
+    expect(t.bench.hand.status()).toMatch(/^Rebuild the top end\nCrack the head nuts a little at a time, across the corners, and lift the head off: the head nuts, on top of the cylinder head/);
+    step(t, 'headNuts', 'socketSet', 1.1);
+    step(t, 'barrel', null, 0.9);
+    expect(t.bench.held?.reading.part).toBe('piston'); // the old one, held up to look at
+    t.itemFor('piston').interact(); // laid on the bench
+    expect(t.bench.held).toBeNull();
+    step(t, 'piston');
+    expect(t.shelf.n.piston).toBe(0);
+    step(t, 'barrel', null, 1.2);
+    step(t, 'headNuts', 'socketSet', 0.9);
+    expect(t.bench.hand.active).toBe(false);
+    expect(t.unit.engine.scuff).toBe(0);
+  });
+
+  it("the Tor's valves: the rocker cover, turned to the top, the gauge, the locknuts, the adjusters and the cover back, and the tick has gone", () => {
+    const t = setup('tor', engine());
+    const levels = { valves: 0.6 };
+    t.unit.quad.faults = { valves: 0.6, levels, kept: {}, started: { valves: true }, fix: (k) => delete levels[k], leave: (k, l) => (levels[k] = l), has: (k) => k in levels };
+    t.bench.begin('valves');
+    expect(t.bench.hand.active).toBe(true);
+    t.bench.update(0.1);
+    step(t, 'rockerCover', 'spanner10');
+    step(t, 'crankNut', 'socketSet', 0.9);
+    step(t, 'valveAdjusters', 'feelerGauge');
+    expect(t.game.hud.toast).toHaveBeenCalledWith(expect.stringMatching(/^The feeler gauge goes in/));
+    step(t, 'valveAdjusters', 'spanner10', 0.9);
+    step(t, 'valveAdjusters', 'flatScrewdriver', 0.9);
+    step(t, 'valveAdjusters', 'spanner10', 0.7);
+    step(t, 'rockerCover', 'spanner10');
+    expect(t.bench.hand.active).toBe(false);
+    expect(levels.valves).toBeUndefined();
+  });
+});

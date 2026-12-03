@@ -344,6 +344,9 @@ export function buildGirlsTab(d) {
   for (const [kind, what] of [['packing', 'Repack the silencer (a two-stroke)'], ['exhaust', 'Patch the holed silencer (as from the pit)'], ['exhaustJoint', 'Seal the exhaust joint']]) {
     button(shop, `${what} by hand on the vehicle at the bench (#1463)`, () => toast(g.bench.hand.debugStart(kind)));
   }
+  for (const [kind, what] of [['topEnd', 'Rebuild the top end (a two-stroke)'], ['bore', 'Fit the big-bore kit (the Hornet)'], ['valves', 'Set the valve clearances (a four-stroke)']]) {
+    button(shop, `${what} by hand on the vehicle at the bench (#1464)`, () => toast(g.bench.hand.debugStart(kind)));
+  }
   for (const [part, kind, what] of [['plug', 'rich', 'a sooty plug'], ['filter', 'caked', 'a caked air filter'], ['piston', 'deep', 'a scored piston'], ['chain', 'drooping', 'a stretched chain']]) {
     button(shop, `Hold up ${what} as the bench hands it you (part ${part} <reading> in the console for the others)`, () => toast(g.bench.debugHoldPart(part, kind)));
   }
