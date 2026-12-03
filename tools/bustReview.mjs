@@ -11,6 +11,7 @@
 //   node tools/bustReview.mjs --look 16             dressed in the wardrobe scene's look 16 (src/debug/wardrobe.js: each outfit, then each layer
 //                                                   over it; 1 the polo, 11 the plaid, 26 a shirt and tie, 41 the crop-top; +1 a jumper, +2 a wax jacket)
 //   node tools/bustReview.mjs --look 1 --open amy:0,jess:3   and her polo's buttons undone, as many as given
+//   node tools/bustReview.mjs --look 26 --shirt jess:7      and her shirt's (a buttoned plaid, or a shirt and tie, loosened with any)
 //   node tools/bustReview.mjs --out bust-b          the folder under .scratch/shots/ (default bust-review)
 //   --views front,three,side,below   --girls amy,jess   --soft (software GL, slow; the default is the GPU)
 //   --hide polo,poloCollar,body       hide what she wears by name, or her body (to see what is under it, or through a gap)
@@ -41,7 +42,9 @@ const DRESS = flag('dress') || !!opt('look');
 const RUN = opt('run', '');
 const THROUGH = flag('through');
 const LOOK = opt('look') ? Number(opt('look')) : null;
-const OPEN = Object.fromEntries((opt('open') ?? '').split(',').filter(Boolean).map((p) => p.split(':')).map(([id, n]) => [id, Number(n)]));
+const perGirl = (name) => Object.fromEntries((opt(name) ?? '').split(',').filter(Boolean).map((p) => p.split(':')).map(([id, n]) => [id, Number(n)]));
+const OPEN = perGirl('open');
+const SHIRT = perGirl('shirt');
 const VIEWS = opt('views', 'front,three,side,below').split(',');
 const GIRLS = opt('girls', 'amy,jess').split(',');
 const HIDE = (opt('hide') ?? '').split(',').filter(Boolean);
@@ -73,7 +76,7 @@ const ANGLES = { front: [0, 0.62, 0.04], three: [Math.PI / 4, 0.62, 0.04], side:
 const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
 
 /** Runs in the page: both girls held standing side by side in the yard, bare or dressed, everything else near them hidden, the game paused. */
-function standGirls({ bare, run, look, open }) {
+function standGirls({ bare, run, look, open, shirt }) {
   const g = game;
   for (const line of run.split(';').map((l) => l.trim()).filter(Boolean)) g.console.shell.run(line);
   const me = g.world.layout.yard;
@@ -84,6 +87,12 @@ function standGirls({ bare, run, look, open }) {
     g.console.shell.run('scene wardrobe');
   }
   for (const c of g.companions) if (open[c.character.id] !== undefined) c.setPoloOpen(open[c.character.id]);
+  // A shirt's buttons undone as girl.<name>.shirtButtons sets them (outfits.js, withShirtButtons): on a shirt and tie, any loosens it.
+  for (const c of g.companions) {
+    const n = shirt[c.character.id];
+    const s = c.outfit.style ?? {};
+    if (n !== undefined) c.setStyle({ ...s, shirtButtons: n, ...(s.kind === 'shirtTie' ? { tieLoose: n > 0 } : {}) });
+  }
   g.companions.forEach((c, i) => {
     c.params.ownMind = false;
     // Plain standing, as she is between her idles: none of them (hands clasped, an arm up to shade her eyes from the sun) and no
@@ -298,20 +307,26 @@ async function shoot(root, query, side, browser) {
   await page.click('#overlay').catch(() => {});
   await wait(1);
   await page.addStyleTag({ content: '#hud { display: none !important; }' });
-  await page.evaluate(standGirls, { bare: !DRESS, run: RUN, look: LOOK, open: OPEN });
+  await page.evaluate(standGirls, { bare: !DRESS, run: RUN, look: LOOK, open: OPEN, shirt: SHIRT });
   await wait(6);
   // The look again, now they have stood a while (getting down off something, a girl is dressed as the day dealt).
   const wearing = await page.evaluate(
-    ({ look, open }) => {
+    ({ look, open, shirt }) => {
       const g = game;
       if (look) {
         g.sceneCounters = { ...g.sceneCounters, wardrobe: look - 1 };
         g.console.shell.run('scene wardrobe');
       }
       for (const c of g.companions) if (open[c.character.id] !== undefined) c.setPoloOpen(open[c.character.id]);
-      return g.companions.map((c) => `${c.name} in ${c.outfit.style?.kind}${c.outfit.poloOpen ? `, ${c.outfit.poloOpen} undone` : ''}`).join('; ');
+      for (const c of g.companions) {
+        const n = shirt[c.character.id];
+        const s = c.outfit.style ?? {};
+        if (n !== undefined) c.setStyle({ ...s, shirtButtons: n, ...(s.kind === 'shirtTie' ? { tieLoose: n > 0 } : {}) });
+      }
+      const shirtOpen = (c) => (shirt[c.character.id] !== undefined ? `, shirt ${c.outfit.style?.shirtButtons} undone` : '');
+      return g.companions.map((c) => `${c.name} in ${c.outfit.style?.kind}${c.outfit.poloOpen ? `, ${c.outfit.poloOpen} undone` : ''}${shirtOpen(c)}`).join('; ');
     },
-    { look: LOOK, open: OPEN },
+    { look: LOOK, open: OPEN, shirt: SHIRT },
   );
   console.error(`bustReview (${side}): ${wearing}`);
   await wait(2);
