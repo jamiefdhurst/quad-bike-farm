@@ -334,6 +334,10 @@ export function buildEngineBay(root, kind) {
     // Named for the carb jobs by hand (#1460): the carb, its float chamber's screws on top, and the air cleaner's wing nut at its end.
     partMark(partMark(g, 'carb', -0.19, yBlock + 0.1, zc - 0.02), 'floatBowl', 0, 0.09, 0);
     partMark(g, 'airCleaner', ax, b.wingTop - 0.2, rz - 0.46);
+    // The air jobs by hand (#1462): the filter on the drum's top, the boot on its hose to the carb, the snorkel's clamp at the drum's front band.
+    partMark(g, 'airFilter', ax, b.wingTop - 0.11, rz - 0.3);
+    partMark(g, 'intakeBoot', ax + 0.05, yBlock + 0.2, zc + 0.04);
+    partMark(g, 'snorkelClamp', ax, b.wingTop - 0.2, rz - 0.13);
     cyl(0.09, 0.3, m.plastic, ax, b.wingTop - 0.2, rz - 0.3, 'z', 18); // the air cleaner's drum, lying along the right wing
     cyl(0.094, 0.02, m.steel, ax, b.wingTop - 0.2, rz - 0.15, 'z', 18); // its band
     cyl(0.094, 0.02, m.steel, ax, b.wingTop - 0.2, rz - 0.45, 'z', 18);
@@ -364,6 +368,10 @@ export function buildEngineBay(root, kind) {
     const ax = -(b.inner - 0.1);
     cyl(0.085, 0.42, m.plastic, ax, b.wingTop - 0.2, b.bulkhead + 0.4, 'z', 18); // the air cleaner, long along the right wing
     cyl(0.088, 0.02, m.steel, ax, b.wingTop - 0.2, b.bulkhead + 0.22, 'z', 18);
+    // The air jobs by hand (#1462): the cleaner's end cap at the back, the filter in it, and the snorkel's clamp at its front end.
+    partMark(g, 'airCleaner', ax, b.wingTop - 0.2, b.bulkhead + 0.19);
+    partMark(g, 'airFilter', ax, b.wingTop - 0.115, b.bulkhead + 0.4);
+    partMark(g, 'snorkelClamp', ax, b.wingTop - 0.2, b.bulkhead + 0.61);
     hose([[ax, b.wingTop - 0.22, b.bulkhead + 0.18], [-0.24, yBlock + 0.16, zc - 0.2], [-0.2, yBlock + 0.14, zc - 0.16]], 0.035, { ribbed: true });
     const ex = -(b.inner - 0.1);
     const ez = rz - 0.17;
@@ -683,6 +691,8 @@ export function buildCarBay(root, kind, body) {
     // Named for the carb jobs by hand (#1460): the carb, the float bowl's screws under it, and the air cleaner's wing nut on its lid.
     partMark(partMark(g, 'carb', ax, rockTop - 0.01, zc - depth / 2 - 0.035), 'floatBowl', 0, -0.035, 0);
     partMark(g, 'airCleaner', ax, top + 0.012, az);
+    partMark(g, 'airFilter', ax + 0.1, top - 0.01, az); // the ring of foam under the lid's rim (#1462)
+    partMark(g, 'intakeBoot', ax - 0.08, rockTop - 0.01, zc - depth / 2 - 0.035); // the carb's throat up into the drum
     cyl(0.035, 0.18, cm.cover, ax + 0.05, (cy + top) / 2, az + 0.2, 'z', 12); // the snorkel, out of the drum's side and forward
     const ddx = xc - xw / 2 + 0.05;
     const ddz = zc - depth / 2 - 0.03;
@@ -726,6 +736,10 @@ export function buildCarBay(root, kind, body) {
     const fx = (gx0 + gx1) / 2;
     const ft = under(zc) - 0.03;
     box(0.2, 0.09, 0.24, 0.015, cm.cover, fx, ft - 0.045, zc - 0.02); // the air filter's box
+    // The air jobs by hand (#1462): the box's lid clips on its side, the filter under its lid, the boot on the throttle body.
+    partMark(g, 'airCleaner', fx + 0.1, ft - 0.02, zc - 0.02);
+    partMark(g, 'airFilter', fx, ft, zc - 0.02);
+    partMark(g, 'intakeBoot', xc + xw / 2 + 0.04, yHead - 0.03, pz);
     hose([[xc + xw / 2 + 0.01, yHead - 0.03, pz], [fx - 0.06, ft - 0.08, pz + 0.02], [fx - 0.05, ft - 0.06, zc - 0.13]], 0.03, { ribbed: true });
     box(0.06, 0.07, 0.1, 0.008, cm.cover, xc - xw / 2 + 0.04, rockTop + 0.01, zc - depth / 2 + 0.03); // the coil pack, its leads under the cover
   }
@@ -751,6 +765,8 @@ export function buildCarBay(root, kind, body) {
     box(0.26, 0.13, 0.32, 0.02, cm.cover, ax, at - 0.065, zc + 0.04); // the air box
     box(0.262, 0.012, 0.322, 0.004, m.plastic, ax, at - 0.04, zc + 0.04); // its lid's seam
     for (const s of [-1, 1]) box(0.02, 0.03, 0.012, 0.003, m.steel, ax + s * 0.1, at - 0.04, zc + 0.205); // its clips
+    partMark(g, 'airCleaner', ax, at - 0.04, zc + 0.205); // the air jobs by hand (#1462): between its clips, and the filter under its lid
+    partMark(g, 'airFilter', ax, at, zc + 0.04);
     hose([[ax, at - 0.06, zc + 0.2], [ax - 0.02, at - 0.07, (zc + rz) / 2], [ax - 0.06, rTop - 0.02, rz - 0.08]], 0.035, { ribbed: true }); // the duct forward, for cool air
     hose([[ax - 0.13, at - 0.07, zc - 0.05], [xc + 0.05, yHead + 0.01, zc - depth / 2 - 0.05], [xc - 0.05, yHead - 0.02, zc - depth / 2 - 0.01]], 0.03); // to the inlet manifold
     box(xw - 0.08, 0.04, 0.03, 0.006, m.alloy, xc, yHead - 0.02, zc - depth / 2 - 0.012); // the inlet manifold's rail

@@ -69,6 +69,15 @@ export const PARTS = {
   expansionCap: { node: 'expansionCap', name: 'expansion tank cap' }, // a car whose coolant goes in at its expansion tank, not the radiator
   hoseClip: { node: 'hoseClip', name: 'hose clip' },
   thermostat: { node: 'thermostatHousing', name: 'thermostat housing' },
+  // Air in (#1462): the foam air filter in its box (or on the carb), the rubber intake boot between the carb or throttle body and the air,
+  // and a snorkel's base bolted through the wing, its pipe clipped up the screen's side, the joint at its foot and the clamp at the air
+  // cleaner. Markers where the models don't name them already (underSeat.js, engineBay.js, the bikes' and the mower's detail, cabModel.js).
+  airFilter: { node: 'airFilter', name: 'air filter' },
+  intakeBoot: { node: 'intakeBoot', name: 'intake boot' },
+  snorkelBase: { node: 'snorkelBase', name: 'snorkel base' },
+  snorkelPipe: { node: 'snorkelPipe', name: 'snorkel pipe' },
+  snorkelJoint: { node: 'snorkelJoint', name: 'snorkel joint' },
+  snorkelClamp: { node: 'snorkelClamp', name: 'snorkel clamp' },
 };
 
 /** A wheel part's `node` until jobSpec says which wheel. */
@@ -192,8 +201,11 @@ export function fuelJob(drain) {
   };
 }
 
-/** The jobs worked in the open, so nothing draws through the bodywork: the tap and the fuel (#1460), and a two-stroke's oil at its tank cap (#1461). */
-export const OPEN_JOB_KINDS = ['tap', 'fuel', 'oil'];
+/**
+ * The jobs worked in the open, so nothing draws through the bodywork: the tap and the fuel (#1460), a two-stroke's oil at its tank cap
+ * (#1461), and the air filter in its box and a snorkel on the wing (#1462).
+ */
+export const OPEN_JOB_KINDS = ['tap', 'fuel', 'oil', 'filter', 'snorkel'];
 
 /**
  * Topping up a two-stroke's oil by hand (#1461): the tank cap off by hand, the oil bottle poured in at it to the line, the vehicle rocked by
@@ -285,6 +297,112 @@ function withTopUps(spec, { tankAt = null, dipAt = null, fillerAt = null, coolAt
       thermostat: { ...PARTS.thermostat, where: statAt, fixing: { size: THERMOSTAT_BOLTS, tool: 'spanner10' } },
     });
     jobs.coolant = coolantJob(cap);
+  }
+  return { ...spec, parts, jobs };
+}
+
+/** A lid's own words where the bench's "airbox" isn't it (#1462): a car's, the tractor's and the Yak's air cleaner. */
+const BOX_WORDS = { airCleaner: 'air cleaner' };
+
+/**
+ * Cleaning the foam air filter by hand (#1462): the lid off `box` by hand (null where the filter sits on the carb, the Shepherd's, the old
+ * bike's and the mower's), the filter lifted out and held to the light, washed at the parts washer, worked with filter oil there (too much
+ * and it drips), back in its box and the lid on. No fixing to it: a tool in your hands is put down first.
+ */
+export function filterJob(box) {
+  const words = BOX_WORDS[box];
+  return {
+    lid: box ? { with: HAND, on: box, ...(words ? { text: `Take the ${words} lid off` } : {}) } : null,
+    look: { with: HAND, on: 'airFilter', off: true, early: box ? 'Take the lid off first' : undefined, ...(box ? {} : { text: 'Pull the filter off the carb and hold it up to the light' }) },
+    out: { with: HAND, on: 'washer', kit: 'parts washer', early: 'Lift the filter out first' },
+    blow: { with: HAND, on: 'washer', kit: 'filter oil', early: 'Wash it out first', over: 'Too much oil: it is dripping, and will choke the engine' },
+    in: { with: HAND, on: 'airFilter', back: true, early: 'Oil it first', ...(box ? {} : { text: 'Push the filter back on the carb' }) },
+    close: box ? { with: HAND, on: box, early: 'Seat the filter back in first', ...(words ? { text: `${words[0].toUpperCase()}${words.slice(1)} lid on` } : {}) } : null,
+  };
+}
+
+/**
+ * Renewing the intake boot by hand (#1462): `box` off by hand (or, with the filter on the carb, the filter pulled off it), water sprayed
+ * round the boot to find the split, the flat screwdriver on its worm-drive clips to slacken them and take the old one off and to nip the
+ * new one's up (past the click the thread strips), and the box or filter back.
+ */
+export function bootJob(box) {
+  const words = BOX_WORDS[box];
+  const air = box ? { with: HAND, on: box, ...(words ? { text: `Take the ${words} off to get at the rubber boot` } : {}) } : { with: HAND, on: 'airFilter', off: true, text: 'Pull the air filter off the carb to get at the rubber boot' };
+  return {
+    air,
+    look: { with: HAND, on: 'intakeBoot', early: box ? `Take the ${words ?? 'air box'} off first` : 'Take the air filter off first' },
+    clips: { with: 'flatScrewdriver', on: 'intakeBoot', off: true, early: 'Spray round it to find the split first' },
+    fit: { with: 'flatScrewdriver', on: 'intakeBoot', back: true, early: 'Take the old boot off first', strip: "A boot clip's thread has stripped: it will suck air past it still" },
+    on: box ? { with: HAND, on: box, early: 'Fit the new boot first', ...(words ? { text: `${words[0].toUpperCase()}${words.slice(1)} back on` } : {}) } : { with: HAND, on: 'airFilter', back: true, early: 'Fit the new boot first', text: 'Air filter back on the carb' },
+  };
+}
+
+/** The snorkel base's bolts across the flats, in mm (#1462): the 13 mm spanner, and the 10 mm slips. */
+export const SNORKEL_BOLTS = 13;
+
+/**
+ * Fitting a snorkel by hand (#1462), on the Tor and the Crag: the hole cut in the wing and the base bolted through it with the 13 mm
+ * spanner, the pipe run up the screen's side and clipped by hand, the joint at its foot bedded in with sealant and its clip done up with
+ * the flat screwdriver, and the hose from the air cleaner clamped on with it. Both clips strip past the click.
+ */
+export const SNORKEL_STEPS = {
+  hole: { with: 'spanner13', on: 'snorkelBase' },
+  pipe: { with: HAND, on: 'snorkelPipe', early: 'Bolt the base on first' },
+  seal: { with: 'flatScrewdriver', on: 'snorkelJoint', kit: 'sealant', early: 'Clip the pipe up first', strip: "The joint's clip has stripped: it will let water in when it is deep" },
+  hose: { with: 'flatScrewdriver', on: 'snorkelClamp', early: 'Seal the joint first', strip: "The hose clamp has stripped: it will let water in when it is deep" },
+};
+
+/** Where each vehicle's air parts are, in words, for `withAir` (#1462): the filter's box and the filter, the boot, a snorkel's parts. */
+const QUAD_AIR = { box: 'airBoxClips', filterAt: 'in the air box, under the seat', bootAt: 'from the carb down to the air box, under the seat' };
+const ON_CARB = (bootAt) => ({ box: null, filterAt: 'on the end of the carb', bootAt });
+const AIR_SPECS = {
+  farm300: QUAD_AIR,
+  bruin: QUAD_AIR,
+  rb300: QUAD_AIR,
+  adder: QUAD_AIR,
+  ursa: { ...QUAD_AIR, bootAt: 'from the throttle body down to the air box, under the seat' },
+  hornet: { box: 'airBoxClips', filterAt: 'in the air box, under the seat', bootAt: 'from the carb back to the air box' },
+  asp: { box: 'airBoxClips', filterAt: 'in the air box, under the seat', bootAt: 'from the carb back to the air box' },
+  tz65: { box: 'airBox', boxAt: 'behind the engine', filterAt: 'in the air box, behind the engine', bootAt: 'from the carb back to the air box' },
+  t185: { box: 'airBox', boxAt: 'behind the engine', filterAt: 'in the air box, behind the engine', bootAt: 'from the carb back to the air box' },
+  shepherd: ON_CARB('between the carb and the cylinder'),
+  plover: ON_CARB('between the carb and the cylinder'),
+  clipper: ON_CARB('between the carb and the cylinder, under the bonnet'),
+  hartley: { box: 'airCleaner', boxAt: 'up in front of the screen', filterAt: 'in the air cleaner, under the bonnet' },
+  yak: { box: 'airCleaner', boxAt: 'across the front of the engine, under the bed', filterAt: 'in the end of the air cleaner, under the bed' },
+  tor: { box: 'airCleaner', filterAt: 'in the air cleaner\'s drum, on the right wing', bootAt: 'on the hose from the air cleaner to the carb', snorkel: true },
+  crag: { box: 'airCleaner', boxAt: 'at the back of the air cleaner, on the right wing', filterAt: 'in the air cleaner, on the right wing', snorkel: true },
+  finch: { box: 'airCleaner', filterAt: 'in the air cleaner\'s drum, over the carb', bootAt: 'on the carb\'s throat, under the air cleaner' },
+  griffin: { box: 'airCleaner', boxAt: 'on the air filter box\'s side, over the gearbox', filterAt: 'in the air filter box, over the gearbox', bootAt: 'on the throttle body, at the end of the engine' },
+  vauclair: { box: 'airCleaner', boxAt: 'on the front of the air box, over the gearbox', filterAt: 'in the air box, over the gearbox' },
+};
+
+/** Where a snorkel's parts are on a Tor or a Crag (#1462). */
+const SNORKEL_PARTS = {
+  snorkelBase: { ...PARTS.snorkelBase, where: 'on the left wing, ahead of the screen', fixing: { size: SNORKEL_BOLTS, tool: 'spanner13' } },
+  snorkelPipe: { ...PARTS.snorkelPipe, where: "up the screen's left side" },
+  snorkelJoint: { ...PARTS.snorkelJoint, where: "at the pipe's foot, on the wing", fixing: { screw: 'slotted', tool: 'flatScrewdriver' } },
+  snorkelClamp: { ...PARTS.snorkelClamp, where: 'where the hose meets the air cleaner, on the right wing', fixing: { screw: 'slotted', tool: 'flatScrewdriver' } },
+};
+
+/** `spec` with the air jobs its vehicle has (#1462), from `AIR_SPECS`: the filter on every one, the boot on the petrol ones, a snorkel on two. */
+function withAir(spec, { box = null, boxAt = null, filterAt = null, bootAt = null, snorkel = false } = {}) {
+  if (!filterAt) return spec;
+  const parts = { ...spec.parts };
+  const jobs = { ...spec.jobs };
+  if (box && !parts[box]) parts[box] = { ...PARTS[box] };
+  if (box && (boxAt || !parts[box].where)) parts[box] = { ...parts[box], where: boxAt ?? 'on the air box' };
+  parts.airFilter = { ...PARTS.airFilter, where: filterAt };
+  if (!parts.washer) parts.washer = { ...PARTS.washer, where: 'in the barn, beside the bench' };
+  jobs.filter = filterJob(box);
+  if (bootAt) {
+    parts.intakeBoot = { ...PARTS.intakeBoot, where: bootAt, fixing: { screw: 'slotted', tool: 'flatScrewdriver' } }; // worm-drive clips: the cross-head cams out
+    jobs.boot = bootJob(box);
+  }
+  if (snorkel) {
+    Object.assign(parts, SNORKEL_PARTS);
+    jobs.snorkel = SNORKEL_STEPS;
   }
   return { ...spec, parts, jobs };
 }
@@ -467,11 +585,11 @@ const FUEL_SPECS = {
 const FOUND_SPECS = { rusty: { shows: ['cylinder'], parts: {}, jobs: {} } };
 
 /**
- * Each vehicle's job spec, by spec id: its engine's jobs (above), its carb's and fuel's (#1460) and its wheels' (#1459), which every vehicle
- * has. A diesel, with no plug or carb, has only its wheels'.
+ * Each vehicle's job spec, by spec id: its engine's jobs (above), its carb's and fuel's (#1460), its topping up (#1461), its air's (#1462)
+ * and its wheels' (#1459), which every vehicle has. A diesel, with no plug or carb, has only its wheels'.
  */
 export const JOB_SPECS = Object.fromEntries(
-  Object.entries(VEHICLE_KINDS).map(([id, kind]) => [id, withWheels(withTopUps(withFuel(ENGINE_SPECS[id] ?? FOUND_SPECS[id] ?? { shows: [], parts: {}, jobs: {} }, FUEL_SPECS[id]), TOP_UP_SPECS[id]), kind)]),
+  Object.entries(VEHICLE_KINDS).map(([id, kind]) => [id, withWheels(withAir(withTopUps(withFuel(ENGINE_SPECS[id] ?? FOUND_SPECS[id] ?? { shows: [], parts: {}, jobs: {} }, FUEL_SPECS[id]), TOP_UP_SPECS[id]), AIR_SPECS[id]), kind)]),
 );
 
 /**

@@ -139,6 +139,7 @@ export function addAtcBody(root, MAT, paint, seatMat) {
   rbox(0.12, 0.05, 0.02, 0.008, MAT.tail, 0, T185_TAIL.y, T185_TAIL.z - 0.005, root, 'tailLight');
   // The airbox, a black box under the front of the rear body (it sits on the body's underside, with the boot into it).
   rbox(0.2, 0.12, 0.2, 0.03, MAT.plastic, 0, 0.6, T185_CARB.airboxZ, root, 'airbox');
+  partMark(root, 'airFilter', 0, 0.67, T185_CARB.airboxZ - 0.06); // the filter under the airbox's lid (#1462)
 }
 
 /** Foot rests (rubber pads on chrome bars, fixed to where the old model had them), the brake pedal (right) and the gear lever (left). */

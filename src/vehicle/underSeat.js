@@ -305,6 +305,7 @@ export function buildUnderSeat(L) {
     }
   }
   mark(g, 'airBoxClips', 0.015 + abW / 2 + 0.006, floor + 0.07, abZ); // the right-hand pair's middle, where your fingers go
+  mark(g, 'airFilter', 0.015, floor + 0.086, abZ); // the foam filter under the lid's middle (#1462)
   hose(g, [[0.075, floor + 0.04, at(0.2)], [0.075, floor + 0.045, at(0.16)], [0.075, floor + 0.05, at(0.12)]], 0.022, { ribbed: true, steps: 4, radial: 8 }); // the snorkel, forward out of the air box into the tank's back, under which it runs on
 
   // The top of the engine, between the air box and the battery, and the carb boot down to it.
@@ -312,6 +313,7 @@ export function buildUnderSeat(L) {
   put(g, tbox(0.15, 0.04, 0.05, 0.008), m.engine, -0.03, floor + 0.016, engZ, 'seatEngineTop'); // up through a hole in the tray's floor
   for (let i = -2; i <= 2; i++) put(g, new THREE.BoxGeometry(0.16, 0.006, 0.006), m.engine, -0.03, floor + 0.037, engZ + i * 0.009); // its fins
   hose(g, [[0.015, floor + 0.02, abZ - abD / 2 + 0.01], [0.0, floor + 0.0, engZ + 0.02]], 0.02, { steps: 4, radial: 8 });
+  mark(g, 'intakeBoot', 0.008, floor + 0.01, (abZ - abD / 2 + engZ) / 2); // the carb boot's middle, for renewing it by hand (#1462)
 
   // The battery in its rubber box, held by a rubber strap over its top, the terminals in their red and black boots, and their leads.
   const batD = 0.11;

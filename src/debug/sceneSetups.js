@@ -523,6 +523,7 @@ export function handFuel(g, say) {
  * off, and job `kind` started by hand on it.
  */
 const handTopUp = (model, bayName, kind, says) => (g, say) => {
+  if (kind === 'filter') say('farm.washer true'); // the filter is washed at the parts washer (#1462), as handCarb's carb is
   const u = g.units.find((x) => x.model === model && !x.quad.driver && !x.quad.rider && !x.quad.passenger && !x.engine.isRunning);
   if (!u) return [`there is no ${model} free on this farm just now (away, not bought, running or someone is on it)`];
   const bay = g.world.layout[bayName];
@@ -535,6 +536,10 @@ const handTopUp = (model, bayName, kind, says) => (g, say) => {
 };
 export const handOil = handTopUp('hornet', 'bay', 'oil', '"Top up the two-stroke oil" started by hand: the tank cap off by hand, E held on it pours the oil (let go at the click), E on the handlebars rocks it to mix, the cap back on');
 export const handSump = handTopUp('farm300', 'bay', 'sump', '"Top up the engine oil" started by hand: the dipstick out on its filler cap, E held there pours (let go at the click), give it a few seconds to settle, dip it again, the cap back on');
+// The air jobs by hand (#1462), set up as the topping up is: the vehicle in its bay, its bonnet up if it has one, and the job started.
+export const handFilter = handTopUp('farm300', 'bay', 'filter', '"Clean the air filter" started by hand: lift the seat off (E at the back), the air box clips by hand, E on the filter holds it up, E at the parts washer puts it in, hold E there to wash it, then again to oil it (let go at the click), the filter back in and the lid on');
+export const handBoot = handTopUp('finch', 'bay2', 'boot', 'its bonnet up and "Renew the intake boot" started by hand: the air cleaner off by hand, E on the boot sprays round it, the flat screwdriver held on its clips takes the old one off and does the new one up (let go at the click), the air cleaner back on');
+export const handSnorkel = handTopUp('tor', 'bay2', 'snorkel', 'its bonnet up and "Fit a snorkel" started by hand: the 13 mm spanner held on the base on the left wing (the 10 mm slips), E on the pipe up the screen\'s side, the flat screwdriver held on the joint at its foot and on the clamp at the air cleaner (let go at the click)');
 export const handCoolant = handTopUp('tor', 'bay2', 'coolant', 'its bonnet up and "Top up the coolant" started by hand: the radiator cap off, the flat screwdriver on the hose clip (let go at the click), the 10 mm spanner on the thermostat housing, pour at the cap (let go at the click), then E on the cap bleeds it and puts it back');
 
 /** The old bike's points by hand (#1458): its tarp off where it stands, you beside it, and the points job started. */
@@ -611,4 +616,4 @@ export function smallAds(g) {
   return ['the small ads card is open: each ad\'s photo fills in beside it a moment after; the right arrow turns to the Wanted page, B closes it'];
 }
 
-export const SETUPS = { seatOff, shedCatalogue, smallAds, bonnet, yakBay, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, handTyre, handCar, handPoints, handCarb, handCarCarb, handFuel, handOil, handSump, handCoolant, manualAmy, transporter, whichone, lowrangeauto, seatMove, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };
+export const SETUPS = { seatOff, shedCatalogue, smallAds, bonnet, yakBay, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, handTyre, handCar, handPoints, handCarb, handCarCarb, handFuel, handOil, handSump, handCoolant, handFilter, handBoot, handSnorkel, manualAmy, transporter, whichone, lowrangeauto, seatMove, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };

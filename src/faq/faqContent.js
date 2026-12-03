@@ -1624,6 +1624,17 @@ export const FAQ_SECTIONS = [
         tip: 'Topping up by hand: let go of E at the click when you pour, and let the oil settle before you dip it again.',
       },
       {
+        q: 'How do I clean the air filter, renew the intake boot or fit a snorkel by hand?',
+        a: `"Clean the air filter", "Renew the intake boot" and "Fit a snorkel" are done on the vehicle itself at the bench, on every one that has them. The filter is foam, so it is
+          washed and oiled at the parts washer (until you have bought one it is done in the bench menu, as before): take the lid off by hand (on a quad lift the seat off first; on the Shepherd, the old bike and the Clipper the filter pulls off the end of the carb), <kbd>E</kbd> on
+          the filter holds it up to the light, <kbd>E</kbd> at the parts washer puts it in, hold <kbd>E</kbd> there to wash it and hold it again to work the filter oil in (let go at the click, or it
+          drips), then put it back and the lid on. The intake boot: the air box or air cleaner off, <kbd>E</kbd> on the boot sprays round it to find the split, and the flat screwdriver held on its
+          clips takes the old one off and does the new one up (let go at the click, or a clip's thread strips). A snorkel, on the Tor or the Crag: the 13 mm spanner held on the snorkel base on
+          the left wing, <kbd>E</kbd> on the pipe to clip it up, and the flat screwdriver held on the snorkel joint and the snorkel clamp. The cross-head screwdriver cams out of the clips and the
+          10 mm spanner rounds the base's bolts. Out in the yard the toolbox still knocks the filter out quickly, as there is no parts washer there.`,
+        tip: 'The air filter by hand: it goes in the parts washer, and let go of E at the click when you oil it.',
+      },
+      {
         q: 'What is the workshop manual on the bench?',
         a: `The fat paperback lying open at the far end of the workbench from the vice. It has a chapter for every vehicle on the farm and a page for every job the
           bench does on it: the tools, the steps in order, the figures (plug gaps, valve clearances, torques, tyre pressures) and a drawing. Look at it and press

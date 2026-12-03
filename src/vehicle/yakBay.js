@@ -97,6 +97,7 @@ export function buildBedBay(root) {
   box(0.34, 0.045, 0.04, 0.01, m.alloy, 0, 0.55, E.front - 0.015);
   cyl(0.055, 0.26, m.plastic, -0.25, 0.6, -0.665, 'x', 18, 'airCleaner');
   cyl(0.058, 0.03, m.plastic, -0.37, 0.6, -0.665, 'x', 18); // its end cap, held by two clips
+  partMark(g, 'airFilter', -0.4, 0.6, -0.665); // the element out of its end (#1462)
   for (const s of [-1, 1]) box(0.02, 0.012, 0.03, 0.004, m.steel, -0.36, 0.6 + s * 0.055, -0.665);
   const inlet = hoseGeometry([[-0.115, 0.6, -0.665], [-0.05, 0.6, -0.69], [0, 0.565, -0.71]], 0.028, { ribbed: true, radial: 8, steps: 5 });
   mesh(inlet.hose, m.rubber, g);

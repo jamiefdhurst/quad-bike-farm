@@ -871,3 +871,159 @@ describe('topping up by hand: two-stroke oil, engine oil and coolant (#1461)', (
     expect(engine).toMatchObject({ coolantLeak: 0, coolant: 1, thermostat: 0 });
   });
 });
+
+// Air in by hand (#1462): the air filter washed and oiled, the intake boot renewed and a snorkel fitted, each with its right tools on its
+// right parts.
+describe('air in by hand: the filter, the intake boot and the snorkel (#1462)', () => {
+  const AIR_KINDS = ['filter', 'boot', 'snorkel'];
+  const job = (id, kind) => new HandJob(new BenchJob(kind, DEFAULT_BENCH_PARAMS, { count: () => 9, take: () => {} }), jobSpec(id, kind));
+  /** One step done right (a hold let go inside its window); its `with@on`. */
+  function stepRight(h) {
+    const a = h.act;
+    const out = h.use(a.with === HAND ? null : a.with, a.on);
+    if (h.holding) out.push(...hold(h, h.job.needSeconds + 0.05));
+    return { out, used: `${a.with}@${a.on}` };
+  }
+  function doRight(h) {
+    const out = [];
+    const used = [];
+    for (let guard = 0; h.step && guard < 20; guard++) {
+      const r = stepRight(h);
+      out.push(...r.out);
+      used.push(r.used);
+    }
+    return { out, used };
+  }
+  function upTo(id, kind, step) {
+    const h = job(id, kind);
+    for (let guard = 0; h.step && h.step.id !== step && guard < 20; guard++) stepRight(h);
+    return h;
+  }
+  const having = (kind) => Object.keys(JOB_SPECS).filter((id) => JOB_SPECS[id].jobs[kind]);
+
+  it('every vehicle the bench offers each job on has it in its spec, and no other', async () => {
+    const { ALL_SPECS } = await import('./helpers/vehicleModels.js');
+    const { jobAvailable } = await import('../src/workshop/benchJobs.js');
+    for (const spec of ALL_SPECS) {
+      const engine = { params: { ...spec.engine } };
+      const snorkel = { canFit: !!spec.landRover, fitted: false }; // quad.js: only the Tor and the Crag can have one
+      for (const kind of AIR_KINDS) expect(!!jobSpec(spec.id, kind), `${spec.id} ${kind}`).toBe(jobAvailable(kind, engine, DEFAULT_BENCH_PARAMS, false, true, false, null, snorkel));
+    }
+    expect(having('filter').length).toBe(19); // every vehicle but the barn find, which is never serviced while it is one
+    expect(having('boot').sort()).toEqual(['adder', 'asp', 'bruin', 'clipper', 'farm300', 'finch', 'griffin', 'hornet', 'plover', 'rb300', 'shepherd', 't185', 'tor', 'tz65', 'ursa']);
+    expect(having('snorkel').sort()).toEqual(['crag', 'tor']);
+    expect(specProblems()).toEqual([]);
+  });
+
+  it("every part the jobs name is on the vehicle's model", async () => {
+    const { buildAllModels } = await import('./helpers/vehicleModels.js');
+    const { poseSeat } = await import('../src/vehicle/underSeat.js');
+    const { addSnorkel } = await import('../src/vehicle/snorkelModel.js');
+    for (const { id, model } of await buildAllModels()) {
+      poseSeat(model, 1); // the quads' air box and boot are under the seat, built the first time it comes off
+      addSnorkel(model); // the Tor's and Crag's, as quad.js adds it
+      for (const kind of AIR_KINDS) {
+        const spec = jobSpec(id, kind);
+        if (!spec) continue;
+        for (const a of Object.values(spec.steps)) {
+          if (!a || spec.parts[a.on].fixture) continue; // the parts washer stands in the barn
+          const node = spec.parts[a.on].node;
+          if (id === 'yak') continue; // its air cleaner is on the engine under the bed, built the first time the bed tips (yakBay.js buildBedBay)
+          expect(model.getObjectByName(node), `${id} ${kind} ${a.on}`).toBeTruthy();
+        }
+      }
+    }
+  });
+
+  it('each job is done to the end and clean, on every vehicle that has it', () => {
+    for (const kind of AIR_KINDS) {
+      for (const id of having(kind)) {
+        const h = job(id, kind);
+        expect(types(doRight(h).out), `${id} ${kind}`).toContain('done');
+        expect(h.job.botched, `${id} ${kind}`).toBe(false);
+      }
+    }
+  });
+
+  it('each job uses its own tools on its own parts', () => {
+    expect(doRight(job('farm300', 'filter')).used).toEqual(['hand@airBoxClips', 'hand@airFilter', 'hand@washer', 'hand@washer', 'hand@airFilter', 'hand@airBoxClips']);
+    expect(doRight(job('plover', 'filter')).used).toEqual(['hand@airFilter', 'hand@washer', 'hand@washer', 'hand@airFilter']); // on the carb: no box
+    expect(doRight(job('finch', 'filter')).used[0]).toBe('hand@airCleaner');
+    expect(jobSpec('hartley', 'filter').steps.out.kit).toBe('parts washer');
+    expect(jobSpec('hartley', 'filter').steps.blow.kit).toBe('filter oil');
+    expect(doRight(job('hornet', 'boot')).used).toEqual(['hand@airBoxClips', 'hand@intakeBoot', 'flatScrewdriver@intakeBoot', 'flatScrewdriver@intakeBoot', 'hand@airBoxClips']);
+    expect(doRight(job('tz65', 'boot')).used[0]).toBe('hand@airBox');
+    expect(doRight(job('shepherd', 'boot')).used).toEqual(['hand@airFilter', 'hand@intakeBoot', 'flatScrewdriver@intakeBoot', 'flatScrewdriver@intakeBoot', 'hand@airFilter']);
+    expect(doRight(job('tor', 'snorkel')).used).toEqual(['spanner13@snorkelBase', 'hand@snorkelPipe', 'flatScrewdriver@snorkelJoint', 'flatScrewdriver@snorkelClamp']);
+    expect(jobSpec('crag', 'snorkel').steps.seal.kit).toBe('sealant');
+    expect(jobSpec('vauclair', 'filter').shows).toEqual([]); // in the open: nothing drawn through
+    expect(job('griffin', 'filter').guide().text).toBe('Take the air cleaner lid off');
+    expect(job('plover', 'boot').guide().text).toBe('Pull the air filter off the carb to get at the rubber boot');
+  });
+
+  it('a wrong tool slips: the cross-head cams out of the boot clips and the snorkel clips, the 10 mm spanner rounds the base bolts', () => {
+    for (const id of having('boot')) {
+      for (const step of ['clips', 'fit']) expect(types(upTo(id, 'boot', step).use('crossScrewdriver', 'intakeBoot')), `${id} ${step}`).toEqual(['slip']);
+    }
+    for (const id of having('snorkel')) {
+      const h = job(id, 'snorkel');
+      expect(types(h.use('spanner10', 'snorkelBase')), id).toEqual(['slip']);
+      expect(types(hold(h, DEFAULT_HAND_JOB_PARAMS.roundAfter + 0.05)), id).toContain('rounded');
+      expect(h.step.id, id).toBe('hole'); // nothing was bolted on
+      expect(types(upTo(id, 'snorkel', 'seal').use('crossScrewdriver', 'snorkelJoint')), id).toEqual(['slip']);
+      expect(types(upTo(id, 'snorkel', 'hose').use('crossScrewdriver', 'snorkelClamp')), id).toEqual(['slip']);
+    }
+    // The filter has no fixing: a tool in your hands is put down first, never slipped on.
+    for (const id of having('filter')) expect(types(upTo(id, 'filter', 'look').use('flatScrewdriver', 'airFilter')), id).toEqual(['handsFull']);
+  });
+
+  it('too much force: the boot clips and the snorkel clips strip, and too much filter oil is forced in its own words', () => {
+    for (const id of having('boot')) {
+      const h = upTo(id, 'boot', 'fit');
+      h.use('flatScrewdriver', 'intakeBoot');
+      expect(types(hold(h, 2)), id).toContain('stripped');
+      expect(h.strippedText, id).toMatch(/boot clip.*stripped/);
+    }
+    for (const id of having('snorkel')) {
+      for (const [step, part] of [['seal', 'snorkelJoint'], ['hose', 'snorkelClamp']]) {
+        const h = upTo(id, 'snorkel', step);
+        h.use('flatScrewdriver', part);
+        expect(types(hold(h, 2)), `${id} ${step}`).toContain('stripped');
+        expect(h.strippedText, `${id} ${step}`).toMatch(/water in/);
+      }
+    }
+    for (const id of having('filter')) {
+      const h = upTo(id, 'filter', 'blow');
+      h.use(null, 'washer');
+      expect(hold(h, 3).find((e) => e.type === 'forced')?.text, id).toMatch(/Too much oil/);
+      expect(h.job.botched, id).toBe(true);
+    }
+  });
+
+  it("a step out of order doesn't go", () => {
+    const early = (h, tool, part) => h.use(tool, part).find((e) => e.type === 'early')?.text;
+    expect(early(job('farm300', 'filter'), null, 'washer')).toBe('Lift the filter out first');
+    expect(early(upTo('farm300', 'filter', 'out'), null, 'airBoxClips')).toBe('Seat the filter back in first');
+    expect(early(upTo('crag', 'filter', 'blow'), null, 'airFilter')).toBe('Oil it first');
+    expect(early(job('finch', 'boot'), 'flatScrewdriver', 'intakeBoot')).toBe('Spray round it to find the split first');
+    expect(early(upTo('finch', 'boot', 'clips'), null, 'airCleaner')).toBe('Fit the new boot first');
+    expect(early(job('tor', 'snorkel'), null, 'snorkelPipe')).toBe('Bolt the base on first');
+    expect(early(job('crag', 'snorkel'), 'flatScrewdriver', 'snorkelClamp')).toBe('Seal the joint first');
+    const filter = upTo('t185', 'filter', 'in');
+    expect(early(filter, null, 'airFilter')).toBeUndefined(); // in its turn, it goes
+    expect(filter.step.id).toBe('close');
+  });
+
+  it('the bench jobs still finish the same: the filter clean, the leak gone, the snorkel sealed', () => {
+    const f = job('farm300', 'filter');
+    doRight(f);
+    const filter = { clog: 0.8 };
+    expect(finishJob(f.job, { engine: {}, faults: { fix() {}, leave() {} }, fuel: {}, filter })).toMatch(/washed and oiled/);
+    expect(filter.clog).toBe(0);
+    const s = job('tor', 'snorkel');
+    doRight(s);
+    const snorkel = { fit: (seal) => (snorkel.seal = seal) };
+    expect(finishJob(s.job, { engine: {}, faults: {}, fuel: {}, snorkel })).toMatch(/sealed/);
+    expect(snorkel.seal).toBe(1);
+  });
+});

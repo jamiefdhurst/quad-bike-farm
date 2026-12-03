@@ -122,6 +122,12 @@ A row is for a name with a choice in it. A thing with one obvious name does not 
 | radiator cap | The pressure cap on a water-cooled vehicle's radiator, which won't come off a hot engine | rad cap |
 | expansion tank cap | The cap on the Griffin's and the Vauclair's coolant expansion tank, where their coolant goes in | header tank cap |
 | hose clip | The worm-drive clip round the top hose's end at the radiator, done up with the flat screwdriver | jubilee clip |
+| snorkel pipe | The black pipe of a snorkel, up the screen's side from its base on the wing, clipped to the frame | snorkel tube |
+| filter oil | The tacky oil worked into a washed foam air filter, a light coat, not dripping: too much and it chokes the engine | foam oil |
+| intake boot | The rubber boot between the carb (or a throttle body) and the air box or the cylinder, held by a worm-drive clip at each end: it perishes and splits, and the engine sucks air past it | inlet rubber, carb rubber |
+| snorkel base | The foot of a snorkel, bolted through a hole cut in a Tor's or a Crag's left wing with the 13 mm spanner | snorkel mount |
+| snorkel joint | Where the snorkel's pipe meets its base on the wing, bedded in with sealant and held by a clip | snorkel foot |
+| snorkel clamp | The clamp holding the hose from the snorkel on to the air cleaner, done up with the flat screwdriver | snorkel hose clip |
 | thermostat housing | The cast cover where the top hose leaves the engine, with the thermostat under it, held by two 10 mm bolts | thermostat cover |
 | rolling road | The tuner's trailer with two steel rollers that comes to the farm about once a week: ride a quad onto it and have a run to see how much power it makes | dyno, dynamometer, dyno trailer, power rig |
 | run | One go on the rolling road: the engine held and swept up through its revs while the power is measured, for £15 from the money tin | dyno run, power run |

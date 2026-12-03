@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { TOR_WING, TOR_SCREEN } from './torBody.js';
+import { partMark } from './partMarks.js';
 import { DEF_WING, DEF_SCREEN } from './cragBody.js';
 
 // The snorkel's look: a black pipe up the nearside wing, in front of the screen's side, with a bend at the roofline and a scoop facing
@@ -41,6 +42,9 @@ export function addSnorkel(model) {
   part(new THREE.CylinderGeometry(R * 1.35, R, 0.07, 14, 1, true).rotateX(Math.PI / 2), MOUTH, spot.x, bendY, spot.z + 0.155);
   model.add(group);
   model.userData.snorkelGroup = group;
+  // Where it goes, for fitting it by hand (#1462): on the model, not in the hidden group, so you can point at them before it is on. The
+  // base through the wing, the joint at the pipe's foot and the pipe's clip up the screen's side (its clamp is at the air cleaner, engineBay.js).
+  for (const [name, y] of [['snorkelBase', spot.base + 0.01], ['snorkelJoint', spot.base + 0.11], ['snorkelPipe', (spot.base + spot.top) / 2 + 0.1]]) partMark(model, name, spot.x, y, spot.z);
   return group;
 }
 

@@ -215,10 +215,10 @@ export const JOBS = {
   snorkel: {
     name: 'Fit a snorkel',
     steps: [
-      { id: 'hole', text: 'Cut the hole in the wing and bolt the base on', kind: 'hold', need: 1 },
+      { id: 'hole', text: 'Cut the hole in the wing and bolt the base on', kind: 'hold', need: 1, tool: 'spanner' },
       { id: 'pipe', text: 'Run the pipe up past the screen and clip it to the frame', kind: 'press' },
-      { id: 'seal', text: 'Bed the joints in with sealant and do the clips up: snug, not tight', kind: 'hold', need: 0.8, limit: 1.6 },
-      { id: 'hose', text: 'Hose the air box on to the pipe and tighten the clamps', kind: 'hold', need: 0.7, limit: 1.5 },
+      { id: 'seal', text: 'Bed the joints in with sealant and do the clips up: snug, not tight', kind: 'hold', need: 0.8, limit: 1.6, tool: 'screwdriver' },
+      { id: 'hose', text: 'Hose the air box on to the pipe and tighten the clamps', kind: 'hold', need: 0.7, limit: 1.5, tool: 'screwdriver' },
     ],
   },
   snowBlade: {
@@ -275,8 +275,8 @@ export const JOBS = {
     steps: [
       { id: 'lid', text: 'Take the airbox lid off', kind: 'press' },
       { id: 'look', text: 'Lift the filter out and hold it up to the light', kind: 'press', inspect: true },
-      { id: 'out', text: 'Knock the muck out of it', kind: 'hold', need: 0.9 },
-      { id: 'blow', text: 'Blow it through from the clean side: until the light shows through', kind: 'hold', need: 1, limit: 2 },
+      { id: 'out', text: 'Wash the muck out of it', kind: 'hold', need: 0.9 }, // a foam filter (#1462): washed and oiled, as the manual says; by hand, at the parts washer
+      { id: 'blow', text: 'Squeeze it dry and work the filter oil in: a light coat, not dripping', kind: 'hold', need: 1, limit: 2 },
       { id: 'in', text: 'Seat it back in the box', kind: 'press' },
       { id: 'close', text: 'Lid on', kind: 'press' },
     ],
@@ -878,10 +878,10 @@ export function finishJob(job, target, P = DEFAULT_BENCH_PARAMS) {
     return `The ${where} is held with cable ties. It is not pretty, but it will not come apart`;
   }
   if (job.kind === 'filter') {
-    // Knocking the muck out is the fix; blowing it too little leaves some in, too hard thins the paper.
+    // Washing it is the fix; oiled too lightly it lets some dust by, too heavily it drips and chokes it (#1462: a foam filter).
     const blow = job.outcome('blow');
     if (target.filter) target.filter.clog = blow === 'good' ? 0 : Math.min(target.filter.clog, P.filterLeft);
-    return blow === 'good' ? 'Air filter clean: you can see the light through it' : blow === 'short' ? 'Air filter cleaned, though it still has some muck in it' : 'Air filter cleaned, though you have thinned the paper blowing it so hard';
+    return blow === 'good' ? 'Air filter washed and oiled: you can see the light through it' : blow === 'short' ? 'Air filter washed, though it is dry in places and will let some dust by' : 'Air filter washed, though it is dripping with oil';
   }
   if (job.kind === 'belt') {
     // Setting the tension is the fix; wrong either way leaves a little slip.
