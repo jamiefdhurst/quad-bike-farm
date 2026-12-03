@@ -1254,9 +1254,12 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'How do I put a chain back on, and how do I stop it coming off?',
-        a: `In the yard, take the toolbox to the quad, pick "Put the chain back and oil it" and press <kbd>E</kbd>: it goes back on the sprocket and gets a squirt of oil, enough to ride home. To take the
-          stretch out, use the workbench's "Adjust and oil the chain" (pick it with <kbd>W</kbd> and <kbd>S</kbd>): slacken the axle nuts, draw the axle back to about a finger of play, oil it
-          a little and do the nuts up. Look at the chain first and it will tell you how slack and how dry it is. Done carelessly some of the slack comes back.`,
+        a: `In the yard, take the toolbox to the quad, pick "Put the chain back and oil it" and press <kbd>E</kbd>: you do the bench's chain job by hand where it stands (below), with the
+          socket set brought out in the box, and it is left rough, enough to ride home. To take the stretch out properly, use the workbench's "Adjust and oil the chain" (pick it with
+          <kbd>W</kbd> and <kbd>S</kbd>), done on the vehicle itself: the 10 mm spanner takes the chainguard off, <kbd>E</kbd> on the chain lifts it and shows how slack and how dry it is,
+          hold the socket set on the rear axle nuts to slacken them, hold the 13 mm spanner on the chain adjuster to draw the axle back to about a finger of play (let go at the click, or it
+          is bar tight), hold <kbd>E</kbd> on the chain to oil it, then the socket set does the nuts up (past the click one strips) and the 10 mm puts the guard back. Done carelessly some of
+          the slack comes back.`,
       },
       {
         q: 'I hit a post and now it pulls to one side, or a wheel wobbles. What happened?',
@@ -1493,9 +1496,10 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'Why does the throttle still stick after I oiled the cable?',
-        a: `The toolbox's "Oil the throttle cable" is a squirt on the end of it: freer, but not right, and it stays that way. For the proper job park the quad in the bay
-          and use the workbench's "Free and oil the throttle cable": undo it at the lever, hold <kbd>E</kbd> to drip oil down the outer until it runs through (let go in the
-          green, as too little and it still drags), let the throttle go to see whether it snaps back, then set a little free play. Done right, the sticking has gone for good;
+        a: `The toolbox's "Oil the throttle cable" is the bench's job done by hand where it stands, with the pliers and a spanner from the box, and left rough: freer, but not right,
+          and it stays that way. For the proper job park the vehicle in the bay and use the workbench's "Free and oil the throttle cable", done on the cable itself: the pliers undo it at
+          the lever (a bike's twist grip, the tractor's hand throttle, a car's carb or pump under the bonnet), hold <kbd>E</kbd> to drip oil down the outer until it runs through (let go
+          at the click, as too little and it still drags), <kbd>E</kbd> lets the throttle go to see whether it snaps back, then hold the 10 mm spanner on it to set a little free play. Done right, the sticking has gone for good;
           done badly, it is still a touch slow to come back. Amy does this one herself if she has found the cable sticking on her walk-round.`,
         tip: 'A throttle that still sticks after the toolbox wants "Free and oil the throttle cable" at the workbench.',
       },
@@ -1667,6 +1671,18 @@ export const FAQ_SECTIONS = [
           down. "Fit the spare engine" is the other way round: the hoist over the frame, the engine let down gently, the mounts and the exhaust joint done up, and the oil in. A spanner
           slips on the mount bolts, which want the socket set, and a step out of turn doesn't go and says why.`,
         tip: 'The engine by hand: the socket set on the engine mounts, the 10 mm on the sump bolts, the 13 mm on the exhaust joint.',
+      },
+      {
+        q: 'How do I see to the chain, the drive belt, the throttle cable or the clutch by hand?',
+        a: `All six are done on the vehicle itself, on every one that has them. "Adjust and oil the chain" and the parts washer's "Wash and oil the chain" (the Hornet, the TZ 65, the
+          T185, the farm bike and the old bike): the 10 mm spanner on the chainguard, <kbd>E</kbd> on the chain, then either the socket set on the rear axle nuts and the 13 mm on the chain
+          adjuster, or the chain swilled and oiled at the parts washer, and the guard back. "Check the drive belt" and "Change the drive belt" (the twist-and-go ones): hold the socket set on the
+          belt cover to take it off, <kbd>E</kbd> on the drive belt to look, brush it and set its tension, or work it off and fit a new one from the shelf, and the socket set puts the cover back.
+          "Free and oil the throttle cable" (every vehicle): the pliers, the oil, the throttle let go, and the 10 mm spanner on the free play. "Fit a new clutch plate" (the manual quads and
+          bikes): the 10 mm spanner on the clutch cover, <kbd>E</kbd> on the clutch plates, the 10 mm held to undo the springs and again to do them up on the new plates. A wrong spanner
+          slips; too far and the chain is bar tight, the belt too tight or the cable left with no free play, and a nut or bolt done up past the click strips. A step out of turn doesn't go
+          and says why. The toolbox's chain, belt and cable in the yard are the same steps by hand, left rough until the bench.`,
+        tip: 'The drive by hand: the 10 mm on the chainguard and clutch cover, the socket set on the axle nuts and belt cover, the pliers on the cable.',
       },
       {
         q: 'What is the workshop manual on the bench?',
