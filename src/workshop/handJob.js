@@ -1233,7 +1233,7 @@ export const KICK_STEPS = {
   tap: { with: 'hammer', on: 'kickStart', early: 'Soak it in penetrating oil first' },
   work: { with: HAND, on: 'kickStart', early: 'Let it soak and tap it first', over: 'Forced it: the pedal has bent on its shaft' },
   grease: { with: HAND, on: 'kickStart', kit: 'grease', early: 'Work it free first' },
-  refit: { with: 'spanner10', on: 'clutchCover', back: true, early: 'Grease the shaft first', strip: "A clutch cover bolt's thread has stripped: it will weep oil" },
+  refit: { with: 'spanner10', on: 'clutchCover', back: true, early: 'Grease the shaft first', strip: "A clutch cover bolt's thread has stripped: the kickstart will still be stiff" },
   kick: { with: HAND, on: 'kickStart', early: 'Put the clutch cover back on first' },
 };
 

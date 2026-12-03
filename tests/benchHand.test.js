@@ -1491,7 +1491,7 @@ describe('the body and kit by hand at the bench (#1469)', () => {
   });
 
   it("the RB300's snow blade goes on as you fit it: the plate bolted, the frame once on its hinge, the strap once pinned, and off again in turn", () => {
-    const state = { fitted: false, canFit: true, footHeight: 0, yaw: () => 0, fit: vi.fn(function (s) { this.fitted = true; this.sloppy = s; }), remove: vi.fn(function () { this.fitted = false; }) };
+    const state = { fitted: false, canFit: true, footHeight: 0.3, yaw: () => 0, fit: vi.fn(function (s) { this.fitted = true; this.sloppy = s; }), remove: vi.fn(function () { this.fitted = false; }) };
     const { t, model } = begin('rb300', 'snowBlade', { snowBlade: state }, (m) => m.userData.snowBlade || blade.addSnowBlade(m));
     const b = model.userData.snowBlade;
     const shown = () => (blade.setSnowBlade(model, state), [b.group.visible, b.plate.visible, b.frame.visible, b.strap.visible]);
@@ -1510,8 +1510,14 @@ describe('the body and kit by hand at the bench (#1469)', () => {
     t.bench.begin('snowBladeOff');
     expect(t.bench.hand.active).toBe(true);
     t.bench.update(0.6);
+    const foot = () => b.head.getWorldPosition(new THREE.Vector3()).y;
+    blade.poseSnowBlade(model, 0, 0);
+    const down = foot();
+    blade.poseSnowBlade(model, 0.3, 0);
+    expect(foot() - down, 'lifted, the pin is higher').toBeGreaterThan(0.1);
     step(t, 'liftStrap');
     expect(shown()).toEqual([true, true, true, false]);
+    expect(foot(), 'the strap off: let down on the floor, not hanging').toBeCloseTo(down, 3);
     step(t, 'bladeFrame', 'hammer', 1.1);
     expect(shown()).toEqual([true, true, false, false]);
     step(t, 'bladeMount', 'socketSet', 0.9);

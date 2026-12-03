@@ -277,8 +277,9 @@ export function setSnowBlade(model, blade, t = 0, speed = 0) {
   if (b.group.visible !== shown) b.group.visible = shown;
   b.frame.visible = !fitting || fitting.frame;
   b.strap.visible = !fitting || fitting.strap;
-  if (fitting && !blade.fitted) poseSnowBlade(model, 0, 0); // stood on the floor while it goes on
-  if (blade.fitted) poseSnowBlade(model, blade.footHeight, blade.yaw(t, speed));
+  // Let down on the floor while it goes on or comes off, so with the strap off it rests there rather than hanging in the air.
+  if (fitting) poseSnowBlade(model, 0, 0);
+  else if (blade.fitted) poseSnowBlade(model, blade.footHeight, blade.yaw(t, speed));
   // The packed snow's step for how full the face is: the highest one it has reached shows, the others hide.
   const steps = b.head.userData.pack;
   if (steps) {

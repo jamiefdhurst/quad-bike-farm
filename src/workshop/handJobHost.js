@@ -165,7 +165,7 @@ export class HandJobHost {
     let marker = wheel.parent.children.find((o) => o.name === name);
     if (marker) return marker;
     const { r, w, cx } = this.wheelSize(wheel);
-    // Outboard, by where the wheel is on the vehicle: one hung at the origin of its own steering pivot (the Farm 300's) has no side of its own.
+    // Outboard, by where the wheel is on the vehicle and the middle of its width: a wheel is only put at its place once the vehicle has run a frame.
     model.updateWorldMatrix(true, true);
     const s = Math.sign(model.worldToLocal(wheel.localToWorld(new THREE.Vector3(cx, 0, 0))).x) || 1;
     marker = new THREE.Object3D();
