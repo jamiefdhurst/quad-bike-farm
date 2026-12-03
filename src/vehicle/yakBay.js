@@ -83,9 +83,9 @@ export function buildBedBay(root) {
   box(0.36, 0.045, 0.14, 0.02, m.rocker, 0, 0.62, zc + 0.03, 'rockerCover'); // the rocker cover, forward on the head so the injectors stand behind it
   g.add(boltsMesh([...boltRow([-0.15, 0.643, zc - 0.02], [0.15, 0.643, zc - 0.02], 3), ...boltRow([-0.15, 0.643, zc + 0.08], [0.15, 0.643, zc + 0.08], 3)], [0, 1, 0], m.steel, { size: 0.007 }));
   cyl(0.024, 0.026, m.yellow, 0.1, 0.65, zc + 0.04, null, 14, 'oilFiller'); // the oil filler cap on the rocker cover
-  partMark(g, 'thermostatHousing', -0.2, 0.58, E.front - 0.01);
+  partMark(g, 'thermostatHousing', -0.2, 0.58, E.front - 0.01); // the thermostat's housing on the head's front, where the top hose comes back to it (#1461)
   partMark(g, 'valveAdjusters', 0.12, 0.645, zc + 0.03); // setting the valves by hand (#1464): the adjusters under the rocker cover
-  partMark(g, 'crankNut', -E.half - 0.02, 0.43, zc); // and the crank nut on the engine's end // the thermostat's housing on the head's front, where the top hose comes back to it (#1461)
+  partMark(g, 'crankNut', -E.half - 0.02, 0.43, zc); // and the crank nut on the engine's end
   // The injectors along the back of the head, and their pipes from the pump on the right end (the driver's side) of the block.
   const injZ = E.back + 0.025;
   for (const x of [-0.13, 0, 0.13]) {

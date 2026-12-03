@@ -857,7 +857,7 @@ export function finishJob(job, target, P = DEFAULT_BENCH_PARAMS) {
     if (gap === 'over') {
       faults.leave('valves', P.valvesBotchedLevel);
       faults.kept.valveTight = true;
-      return 'Cover back on, but the screws are turned too far: the valves are tight and it will start hard when it is hot and lack power';
+      return 'Cover back on, but the adjusters are turned too far: the valves are tight and it will start hard when it is hot and lack power';
     }
     if (gap !== 'good' || job.outcome('lock') === 'short' || job.outcome('lock') === 'stripped') { // a stripped locknut lets it creep back (#1464)
       faults.leave('valves', P.valvesBotchedLevel);

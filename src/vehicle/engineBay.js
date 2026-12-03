@@ -253,11 +253,11 @@ export function buildEngineBay(root, kind) {
   box(0.27, 0.08, len - 0.02, 0.012, tdi ? m.tdiBlock : m.block, 0, yHead, zc); // the head
   box(0.22, 0.06, len - 0.1, 0.025, tdi ? m.rockerTdi : m.rocker, 0, yRock, zc - 0.01); // the rocker cover
   g.add(boltsMesh(boltRow([0.09, yRock + 0.03, zc - len / 2 + 0.1], [0.09, yRock + 0.03, zc + len / 2 - 0.12], 3).concat(boltRow([-0.09, yRock + 0.03, zc - len / 2 + 0.1], [-0.09, yRock + 0.03, zc + len / 2 - 0.12], 3)), [0, 1, 0], m.steel, { size: 0.008, name: '' })); // the rocker cover's bolts
-  cyl(0.03, 0.03, m.plastic, 0, yRock + 0.04, zc + len / 2 - 0.12).name = 'oilFiller';
+  cyl(0.03, 0.03, m.plastic, 0, yRock + 0.04, zc + len / 2 - 0.12).name = 'oilFiller'; // the oil filler cap, on the rocker cover (named for topping up by hand, #1461)
   // Setting the valves by hand (#1464): the rocker cover, the adjusters under it and the crank nut on the pulley under the fan.
   partMark(g, 'rockerCover', 0.06, yRock + 0.03, zc - 0.1);
   partMark(g, 'valveAdjusters', -0.06, yRock + 0.03, zc + 0.05);
-  partMark(g, 'crankNut', 0, yBlock - 0.08, z0 + len + 0.06); // the oil filler cap, on the rocker cover (named for topping up by hand, #1461)
+  partMark(g, 'crankNut', 0, yBlock - 0.08, z0 + len + 0.06);
   box(0.24, 0.22, 0.05, 0.02, tdi ? m.tdiBlock : m.block, 0, yBlock + 0.02, z0 + len + 0.02); // the timing cover
   const fanZ = z0 + len + 0.1;
   cyl(0.035, 0.06, m.steel, 0, yBlock + 0.03, fanZ, 'z'); // the fan's hub
