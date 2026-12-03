@@ -357,6 +357,10 @@ export function addMowerEngine(root, MAT) {
   partMark(cyl, 'rockerCover', 0, 0.065, 0.02);
   partMark(cyl, 'valveAdjusters', 0.04, 0.06, -0.01);
   partMark(cyl, 'crankNut', 0, -0.1, 0.12);
+  // The engine out and in by hand (#1465): the sump the jack goes under, the engine mounts' bolts on the engine's side and the top of the engine, where the hoist hooks on.
+  partMark(cyl, 'sump', 0, -0.2, 0);
+  partMark(cyl, 'engineMounts', 0.12, -0.18, 0);
+  partMark(cyl, 'engineTop', 0, 0.1, 0);
   // The cap over the plug and its HT lead round to the coil on the barrel's side. The cap's origin is at the coil, where the lead joins, so
   // pulled off it swings about there (handJobHost.js, `offQuaternion`) and the lead stays joined, as a car's does (engineBay.js plugAndCap).
   const joint = new THREE.Vector3(-0.06, 0.04, 0.09);

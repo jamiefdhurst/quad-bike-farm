@@ -209,6 +209,9 @@ export function buildTractorModel({ bodyColor = 0xb02a20, dashStyle = 'tractor' 
   partMark(root, 'rockerCover', 0, 0.92, 0.7);
   partMark(root, 'valveAdjusters', 0.1, 0.91, 0.85);
   partMark(root, 'crankNut', 0, 0.78, 1.21);
+  // The engine out and in by hand (#1465): the sump the jack goes under, the engine mounts' bolts on the block's side.
+  partMark(root, 'sump', 0, 0.47, 0.78);
+  partMark(root, 'engineMounts', 0.19, 0.55, 0.95);
   partMark(root, 'airFilter', MF_AIR.x, MF_AIR.base - 0.1, MF_AIR.z); // the air cleaner's element under the bonnet, below its stack (#1462)
   rbox(0.34, 0.14, 0.62, 0.03, MAT.castDark, 0, 0.42, 0.74, root); // sump
   rbox(0.3, 0.3, 0.42, 0.04, MAT.castDark, 0, 0.5, 1.02, root); // the front pedestal the axle pivots on

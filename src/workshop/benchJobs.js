@@ -109,11 +109,12 @@ export const JOBS = {
   mounts: {
     name: 'Renew the engine mounts',
     steps: [
+      // By hand (#1465): the mount bolts on the socket set; done up past the click a rubber is crushed and a bolt's thread strips.
       { id: 'brace', text: 'Put the jack under the sump to take the engine weight', kind: 'press' },
-      { id: 'bolts', text: 'Undo the mount bolts with the spanner', kind: 'hold', need: 1 },
+      { id: 'bolts', text: 'Undo the mount bolts', kind: 'hold', need: 1, tool: 'socket set' },
       { id: 'swap', text: 'Pull out the perished rubbers and drop the new ones in', kind: 'press' },
       { id: 'lower', text: 'Lower the engine back on to them', kind: 'press' },
-      { id: 'tight', text: 'Do the bolts up: snug, not tight, or you crush the rubber', kind: 'hold', need: 0.6, limit: 1.3 },
+      { id: 'tight', text: 'Do the bolts up: snug, not tight, or you crush the rubber', kind: 'hold', need: 0.6, limit: 1.3, tool: 'socket set' },
     ],
   },
   tyre: {
@@ -374,7 +375,9 @@ export const JOBS = {
     name: 'Take the engine out',
     steps: [
       { id: 'drain', text: 'Drain the oil and the fuel line, and disconnect the cables', kind: 'press' },
-      { id: 'bolts', text: 'Undo the engine mounts and the exhaust', kind: 'hold', need: 1.2 },
+      // By hand (#1465): the exhaust undone at its joint before the mounts, each with its own tool.
+      { id: 'exhaust', text: 'Undo the exhaust at its joint', kind: 'hold', need: 0.8, tool: 'spanner' },
+      { id: 'bolts', text: 'Undo the engine mounts', kind: 'hold', need: 1.2, tool: 'socket set' },
       { id: 'hoist', text: 'Hook the hoist on and lift it clear: slowly, so it does not swing', kind: 'hold', need: 1, limit: 2.2 },
       { id: 'stand', text: 'Stand it on the floor by the parts rack', kind: 'press' },
     ],
@@ -384,8 +387,8 @@ export const JOBS = {
     steps: [
       { id: 'clear', text: 'Clear the bay and wheel the hoist over the frame', kind: 'press' },
       { id: 'lower', text: 'Lower the engine into the frame: slowly, so it does not knock the paint', kind: 'hold', need: 1, limit: 2.2 },
-      { id: 'mounts', text: 'Bolt it to the mounts, snug and even', kind: 'hold', need: 1.1, limit: 2.2 },
-      { id: 'hook', text: 'Connect the cables, the fuel line and the exhaust', kind: 'hold', need: 0.9 },
+      { id: 'mounts', text: 'Bolt it to the mounts, snug and even', kind: 'hold', need: 1.1, limit: 2.2, tool: 'socket set' },
+      { id: 'hook', text: 'Connect the cables, the fuel line and the exhaust: the clamp snug, not tight', kind: 'hold', need: 0.9, limit: 1.8, tool: 'spanner' }, // its clamp can strip by hand (#1465)
       { id: 'fill', text: 'Fill it with oil and check the lot over', kind: 'press' },
     ],
   },
@@ -719,6 +722,7 @@ export function finishJob(job, target, P = DEFAULT_BENCH_PARAMS) {
   if (job.kind === 'mounts') {
     faults.fix('mounts');
     if (botched) faults.leave('mounts', P.botchedLevel);
+    if (job.outcome('tight') === 'stripped') return "New mounts in, but a bolt's thread stripped doing it up: the engine still rocks a bit"; // (#1465)
     return botched ? 'New mounts in, but one is crushed and the engine still rocks a bit' : 'New engine mounts in: it runs smoothly again';
   }
   if (job.kind === 'plugTyre') {

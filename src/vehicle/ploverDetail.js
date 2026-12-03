@@ -320,6 +320,9 @@ export function addPloverEngine(root, MAT, paint) {
   partMark(barrel, 'cylinder', 0, 0, 0);
   partMark(barrel, 'headNuts', cy.r * 0.8, cy.h / 2 + 0.05, cy.r * 0.8);
   partMark(barrel, 'piston', 0, -cy.h / 4, cy.r + 0.005);
+  // The engine out and in by hand (#1465): the sump the jack goes under, the engine mounts' bolts on the crankcase's side.
+  partMark(root, 'sump', 0, 0.33, 0);
+  partMark(root, 'engineMounts', 0.06, 0.4, -0.05);
   // The carb on the barrel's right (-x), a mixing chamber along x, a bowl underneath, a top cap with the tickler, the cable into it.
   const C = PLOVER_CARB;
   markBelow(mesh(new THREE.CylinderGeometry(C.r, C.r, C.len, 16).rotateZ(Math.PI / 2).translate(C.x, C.y, C.z), MAT.engine, root, 'carb'), 'floatBowl'); // the float bowl's screws under it, for the carb jobs by hand (#1460)

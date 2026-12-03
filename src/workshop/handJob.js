@@ -91,6 +91,12 @@ export const PARTS = {
   rockerCover: { node: 'rockerCover', name: 'rocker cover' },
   valveAdjusters: { node: 'valveAdjusters', name: 'valve adjusters' },
   crankNut: { node: 'crankNut', name: 'crank nut' },
+  // The engine out and in (#1465): the sump the jack goes under (the bottom of the crankcase, on a two-stroke too), the engine mounts and
+  // the top of the engine, where the hoist hooks on. Markers on every model (quadModel.js, the bikes', the mower's, engineBay.js, yakBay.js,
+  // tractorModel.js); the top of the engine only on the ones whose engine can come out.
+  sump: { node: 'sump', name: 'sump' },
+  engineMounts: { node: 'engineMounts', name: 'engine mounts' },
+  engineTop: { node: 'engineTop', name: 'engine' },
 };
 
 /** A wheel part's `node` until jobSpec says which wheel. */
@@ -609,6 +615,114 @@ function withInside(spec, { top = null, bore = false, valves = null } = {}, kind
   return { ...spec, parts, jobs };
 }
 
+/** The engine mounts' bolts across the flats by kind of vehicle, in mm (#1465): all on the socket set, so both spanners slip on them. */
+export const MOUNT_BOLTS = { quad: 14, bike: 14, mower: 14, utv: 17, car: 17, tractor: 19 };
+
+/** The sump bolts across the flats, in mm (#1465): the 10 mm spanner, and the 13 mm slips. */
+export const SUMP_BOLTS = 10;
+
+/**
+ * Renewing the engine mounts by hand (#1465): the jack under the sump to take the engine's weight, the mount bolts undone with the socket
+ * set, the perished rubbers pulled out and the new dropped in by hand, the jack let down and the bolts done up: snug, as past the click a
+ * rubber is crushed and the bolt's thread strips.
+ */
+export const MOUNTS_STEPS = {
+  brace: { with: HAND, on: 'sump', kit: 'jack' },
+  bolts: { with: 'socketSet', on: 'engineMounts', early: 'Put the jack under the sump first' },
+  swap: { with: HAND, on: 'engineMounts', early: 'Undo the mount bolts first' },
+  lower: { with: HAND, on: 'sump', kit: 'jack', early: 'Drop the new rubbers in first' },
+  tight: { with: 'socketSet', on: 'engineMounts', early: 'Let the engine down on to them first', strip: "A mount bolt's thread has stripped: the engine will rock on it again" },
+};
+
+/**
+ * Renewing the sump gasket by hand from the pit (#1465): a look at the sump for weeping oil, the oil drained into the drain tray, the sump
+ * bolts undone with the 10 mm spanner and the pan dropped, the old gasket scraped off with the flat screwdriver, a new one from the rack, the
+ * bolts done up across the pan (past the click a thread strips) and the oil from the tray back in.
+ */
+export const GASKET_STEPS = {
+  under: { with: HAND, on: 'sump' },
+  drain: { with: HAND, on: 'sump', kit: 'drain tray', early: 'Look at the sump first' },
+  bolts: { with: 'spanner10', on: 'sump', early: 'Drain the oil first' },
+  scrape: { with: 'flatScrewdriver', on: 'sump', early: 'Undo the sump bolts and drop the pan first' },
+  gasket: { with: HAND, on: 'sump', early: 'Scrape the old gasket off first' },
+  tight: { with: 'spanner10', on: 'sump', early: 'Lay the new gasket first', strip: "A sump bolt's thread has stripped: the gasket will weep there again" },
+  fill: { with: HAND, on: 'sump', kit: 'drain tray', early: 'Do the sump bolts up first' },
+};
+
+const SWUNG = 'Too fast: it swung on the hoist and knocked the frame';
+
+/**
+ * Taking the engine out by hand (#1465): the oil drained into the drain tray, the exhaust joint's clamp undone with the 13 mm spanner, the
+ * engine mounts with the socket set, the hoist hooked on the top of the engine and the engine lifted clear (too fast and it swings), and
+ * stood on the floor.
+ */
+export const PULL_STEPS = {
+  drain: { with: HAND, on: 'sump', kit: 'drain tray' },
+  exhaust: { with: 'spanner13', on: 'exhaustJoint', early: 'Drain the oil first' },
+  bolts: { with: 'socketSet', on: 'engineMounts', early: 'Undo the exhaust first' },
+  hoist: { with: HAND, on: 'engineTop', kit: 'hoist', early: 'Undo the engine mounts first', over: SWUNG },
+  stand: { with: HAND, on: 'engineTop', kit: 'hoist', early: 'Lift it clear first' },
+};
+
+/**
+ * Fitting the spare engine by hand (#1465): the hoist wheeled over the frame, the engine let down on to the mounts (too fast and it knocks
+ * the paint), the mount bolts done up with the socket set and the exhaust's clamp with the 13 mm spanner (past the click either strips), and
+ * the oil in.
+ */
+export const SWAP_STEPS = {
+  clear: { with: HAND, on: 'engineMounts', kit: 'hoist' },
+  lower: { with: HAND, on: 'engineTop', kit: 'hoist', early: 'Wheel the hoist over the frame first', over: 'Let down too fast: it has knocked the frame and chipped the paint' },
+  mounts: { with: 'socketSet', on: 'engineMounts', early: 'Let the engine down into the frame first', strip: "A mount bolt's thread has stripped: the engine will rock on it" },
+  hook: { with: 'spanner13', on: 'exhaustJoint', early: 'Bolt it to the mounts first', strip: "The clamp's thread has stripped: the exhaust will blow at the joint" },
+  fill: { with: HAND, on: 'engineTop', kit: 'oil bottle', early: 'Connect the cables, the fuel line and the exhaust first' },
+};
+
+/**
+ * Where each vehicle's sump and engine mounts are, in words, for `withMounting` (#1465), whether it has a sump gasket (a four-stroke's) and
+ * whether its engine can come out (`pull`, the barn find's only, as the bench says) or a spare go in (`swap`, every vehicle with an engine
+ * family: vehicle/engineSwap.js).
+ */
+const QUAD_MOUNTING = { sumpAt: 'under the crankcase', mountsAt: 'low on the side of the crankcase, on the frame', topAt: 'on top of the cylinder head' };
+const BIKE_MOUNTING = { sumpAt: 'under the crankcase', mountsAt: 'on the frame, low on the side of the crankcase' };
+const BAY_MOUNTING = { sumpAt: 'under the engine, from the pit', mountsAt: 'on the side of the block, low down under the bonnet' };
+const MOUNTING_SPECS = {
+  farm300: { ...QUAD_MOUNTING, gasket: true, swap: true },
+  bruin: { ...QUAD_MOUNTING, gasket: true, swap: true },
+  rb300: { ...QUAD_MOUNTING, gasket: true, swap: true },
+  ursa: { ...QUAD_MOUNTING, gasket: true, swap: true },
+  hornet: { ...QUAD_MOUNTING, swap: true },
+  adder: { ...QUAD_MOUNTING, swap: true },
+  asp: { ...QUAD_MOUNTING, swap: true },
+  rusty: { ...QUAD_MOUNTING, pull: true, swap: true }, // whichever quad it was, its engine is where every quad's is
+  t185: BIKE_MOUNTING,
+  tz65: BIKE_MOUNTING,
+  plover: BIKE_MOUNTING,
+  shepherd: { ...BIKE_MOUNTING, gasket: true },
+  clipper: { sumpAt: 'under the engine, under the bonnet', mountsAt: 'on the side of the engine, under the bonnet', topAt: 'on top of the engine, under the bonnet', gasket: true, swap: true },
+  hartley: { sumpAt: 'under the engine, from the pit', mountsAt: 'on the side of the block, under the bonnet', gasket: true },
+  yak: { ...BAY_MOUNTING, mountsAt: 'on the side of the block, under the bed', gasket: true },
+  tor: { ...BAY_MOUNTING, gasket: true },
+  crag: { ...BAY_MOUNTING, gasket: true },
+  finch: { ...BAY_MOUNTING, gasket: true },
+  griffin: { ...BAY_MOUNTING, gasket: true },
+  vauclair: { ...BAY_MOUNTING, gasket: true },
+};
+
+/** `spec` with the engine mounts, the sump gasket and the engine out and in (#1465), from `MOUNTING_SPECS`, for a vehicle of `kind`. */
+function withMounting(spec, { sumpAt = null, mountsAt = null, topAt = null, gasket = false, pull = false, swap = false } = {}, kind) {
+  if (!sumpAt) return spec;
+  const parts = {
+    ...spec.parts,
+    sump: { ...PARTS.sump, where: sumpAt, ...(gasket ? { fixing: { size: SUMP_BOLTS, tool: 'spanner10' } } : {}) },
+    engineMounts: { ...PARTS.engineMounts, where: mountsAt, fixing: { size: MOUNT_BOLTS[kind], tool: 'socketSet' } },
+    ...(topAt ? { engineTop: { ...PARTS.engineTop, where: topAt } } : {}),
+  };
+  const jobs = { ...spec.jobs, mounts: MOUNTS_STEPS, ...(gasket ? { gasket: GASKET_STEPS } : {}), ...(pull ? { pull: PULL_STEPS } : {}), ...(swap ? { swap: SWAP_STEPS } : {}) };
+  // The engine out and in undo the exhaust at its joint: the barn find's, whichever quad it was, is where every quad's is.
+  if ((pull || swap) && !parts.exhaustJoint) parts.exhaustJoint = { ...PARTS.exhaustJoint, where: "at the front of the silencer, on the right", fixing: { size: CLAMP_NUT, tool: 'spanner13' } };
+  return { ...spec, parts, jobs };
+}
+
 /** A carb vehicle's carb parts (#1460): the carb with its slotted clamps, the float bowl with its cross-head screws, and `box`. */
 function carbParts(box, where) {
   return {
@@ -788,12 +902,12 @@ const FOUND_SPECS = { rusty: { shows: ['cylinder'], parts: {}, jobs: {} } };
 
 /**
  * Each vehicle's job spec, by spec id: its engine's jobs (above), its carb's and fuel's (#1460), its topping up (#1461), its air's (#1462),
- * its exhaust's (#1463), inside its engine (#1464) and its wheels' (#1459), which every vehicle has.
+ * its exhaust's (#1463), inside its engine (#1464), its mounts, sump gasket and the engine out and in (#1465) and its wheels' (#1459), which every vehicle has.
  */
 export const JOB_SPECS = Object.fromEntries(
   Object.entries(VEHICLE_KINDS).map(([id, kind]) => [
     id,
-    withWheels(withInside(withExhaust(withAir(withTopUps(withFuel(ENGINE_SPECS[id] ?? FOUND_SPECS[id] ?? { shows: [], parts: {}, jobs: {} }, FUEL_SPECS[id]), TOP_UP_SPECS[id]), AIR_SPECS[id]), EXHAUST_SPECS[id]), INSIDE_SPECS[id], kind), kind),
+    withWheels(withMounting(withInside(withExhaust(withAir(withTopUps(withFuel(ENGINE_SPECS[id] ?? FOUND_SPECS[id] ?? { shows: [], parts: {}, jobs: {} }, FUEL_SPECS[id]), TOP_UP_SPECS[id]), AIR_SPECS[id]), EXHAUST_SPECS[id]), INSIDE_SPECS[id], kind), MOUNTING_SPECS[id], kind), kind),
   ]),
 );
 

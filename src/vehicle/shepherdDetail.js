@@ -252,6 +252,9 @@ export function addAgEngine(root, MAT) {
   partMark(barrel, 'tappetCovers', 0, cy.h / 2 + 0.03, cy.r * 1.2);
   partMark(barrel, 'valveAdjusters', cy.r * 0.6, cy.h / 2 + 0.06, -cy.r * 0.5);
   partMark(root, 'crankNut', E.generator.x + 0.012, E.generator.y, E.generator.z);
+  // The engine out and in by hand (#1465): the sump the jack goes under, the engine mounts' bolts on the crankcase's side.
+  partMark(root, 'sump', 0, c.y - c.h / 2, c.z);
+  partMark(root, 'engineMounts', c.w / 2, c.y - c.h / 4, c.z - c.d / 4);
   // The carb behind the barrel, a mixing chamber along x with a bowl underneath, an air-box hose to the panels, and the choke plunger on its left.
   const C = AG_CARB;
   markBelow(mesh(new THREE.CylinderGeometry(C.r, C.r, C.len, 16).rotateZ(Math.PI / 2).translate(C.x, C.y, C.z), MAT.engine, root, 'carb'), 'floatBowl'); // the float bowl's screws under it, for the carb jobs by hand (#1460)

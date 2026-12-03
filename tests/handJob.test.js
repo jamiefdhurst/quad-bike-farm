@@ -141,7 +141,7 @@ describe('the job spec', () => {
 
   it('a job on a vehicle with no spec has none, so it runs the old way', () => {
     expect(jobSpec('crag', 'plug')).toBeNull(); // a diesel: no plug
-    expect(jobSpec('hornet', 'mounts')).toBeNull(); // not done by hand yet (#1465)
+    expect(jobSpec('hornet', 'chain')).toBeNull(); // not done by hand yet (#1466)
     expect(jobSpec('crag', 'carb')).toBeNull(); // a diesel: no carb (#1460)
     expect(jobSpec('farm300', 'points')).toBeNull(); // only the old bike has points
   });
@@ -1383,5 +1383,204 @@ describe('inside the engine by hand: the top end, the big-bore kit and the valve
     const fl = faults();
     expect(finishJob(l.job, { engine: {}, faults: fl, fuel: {} }, DEFAULT_BENCH_PARAMS)).toMatch(/still a bit wide/);
     expect(fl.levels.valves).toBe(DEFAULT_BENCH_PARAMS.valvesBotchedLevel);
+  });
+});
+
+// The engine out and in by hand (#1465): the engine mounts renewed, the sump gasket renewed from the pit, the barn find's engine taken out
+// and a spare fitted, each with its right tools on its right parts.
+describe('the engine out and in by hand: the mounts, the sump gasket and the spare engine (#1465)', () => {
+  const KINDS = ['mounts', 'gasket', 'pull', 'swap'];
+  const job = (id, kind) => new HandJob(new BenchJob(kind, DEFAULT_BENCH_PARAMS, { count: () => 9, take: () => {} }), jobSpec(id, kind));
+  function stepRight(h) {
+    const a = h.act;
+    const out = h.use(a.with === HAND ? null : a.with, a.on);
+    if (h.holding) out.push(...hold(h, h.job.needSeconds + 0.05));
+    return { out, used: `${a.with}@${a.on}` };
+  }
+  function doRight(h) {
+    const out = [];
+    const used = [];
+    for (let guard = 0; h.step && guard < 20; guard++) {
+      const r = stepRight(h);
+      out.push(...r.out);
+      used.push(r.used);
+    }
+    return { out, used };
+  }
+  function upTo(id, kind, step) {
+    const h = job(id, kind);
+    for (let guard = 0; h.step && h.step.id !== step && guard < 20; guard++) stepRight(h);
+    return h;
+  }
+  const having = (kind) => Object.keys(JOB_SPECS).filter((id) => JOB_SPECS[id].jobs[kind]).sort();
+  const forced = (h, tool, part) => {
+    h.use(tool, part);
+    return hold(h, 3).find((e) => e.type === 'forced' || e.type === 'stripped');
+  };
+
+  it('every vehicle the bench offers each job on has it in its spec, and no other', async () => {
+    const { ALL_SPECS } = await import('./helpers/vehicleModels.js');
+    const { jobAvailable } = await import('../src/workshop/benchJobs.js');
+    const { hasSump } = await import('../src/vehicle/sump.js');
+    const { engineFamily } = await import('../src/vehicle/engineSwap.js');
+    for (const spec of ALL_SPECS) {
+      const engine = { params: { ...spec.engine } };
+      expect(!!jobSpec(spec.id, 'mounts'), `${spec.id} mounts`).toBe(jobAvailable('mounts', engine));
+      expect(!!jobSpec(spec.id, 'gasket'), `${spec.id} gasket`).toBe(hasSump(spec.engine)); // shedJobWhyNot: only a sump has a gasket to weep
+      expect(!!jobSpec(spec.id, 'swap'), `${spec.id} swap`).toBe(!!engineFamily(spec, spec.engine)); // engineWhyNot: no spare fits one with no family
+    }
+    expect(having('mounts')).toEqual([...ALL_SPECS.map((s) => s.id), 'rusty'].sort());
+    expect(having('pull')).toEqual(['rusty']); // only the barn find's engine comes out (bench.js engineWhyNot)
+    expect(having('swap')).toContain('rusty');
+    expect(having('gasket').length).toBe(13);
+    expect(specProblems()).toEqual([]);
+  });
+
+  it("every part the jobs name is on the vehicle's model, and on every regular quad for the barn find", async () => {
+    const { buildAllModels } = await import('./helpers/vehicleModels.js');
+    const { buildBedBay } = await import('../src/vehicle/yakBay.js');
+    const { QUAD_SPECS } = await import('../src/vehicle/quadSpecs.js');
+    const rustyParts = new Set(KINDS.flatMap((k) => Object.values(jobSpec('rusty', k)?.steps ?? {}).map((a) => JOB_SPECS.rusty.parts[a.on].node)));
+    for (const { id, model } of await buildAllModels()) {
+      if (id === 'yak') buildBedBay(model.getObjectByName('bodyRoot'));
+      for (const kind of KINDS) {
+        const spec = jobSpec(id, kind);
+        if (!spec) continue;
+        for (const a of Object.values(spec.steps)) expect(model.getObjectByName(spec.parts[a.on].node), `${id} ${kind} ${a.on}`).toBeTruthy();
+      }
+      if (QUAD_SPECS.some((s) => s.id === id)) for (const node of rustyParts) expect(model.getObjectByName(node), `rusty as a ${id}: ${node}`).toBeTruthy();
+    }
+  });
+
+  it('each job is done to the end and clean, on every vehicle that has it', () => {
+    for (const kind of KINDS) {
+      for (const id of having(kind)) {
+        const h = job(id, kind);
+        expect(types(doRight(h).out), `${id} ${kind}`).toContain('done');
+        expect(h.job.botched, `${id} ${kind}`).toBe(false);
+      }
+    }
+  });
+
+  it('each job uses its own tools on its own parts', () => {
+    for (const id of having('mounts')) {
+      expect(doRight(job(id, 'mounts')).used, id).toEqual(['hand@sump', 'socketSet@engineMounts', 'hand@engineMounts', 'hand@sump', 'socketSet@engineMounts']);
+    }
+    for (const id of having('gasket')) {
+      expect(doRight(job(id, 'gasket')).used, id).toEqual(['hand@sump', 'hand@sump', 'spanner10@sump', 'flatScrewdriver@sump', 'hand@sump', 'spanner10@sump', 'hand@sump']);
+    }
+    expect(doRight(job('rusty', 'pull')).used).toEqual(['hand@sump', 'spanner13@exhaustJoint', 'socketSet@engineMounts', 'hand@engineTop', 'hand@engineTop']);
+    for (const id of having('swap')) {
+      expect(doRight(job(id, 'swap')).used, id).toEqual(['hand@engineMounts', 'hand@engineTop', 'socketSet@engineMounts', 'spanner13@exhaustJoint', 'hand@engineTop']);
+    }
+    expect(JOB_SPECS.hartley.parts.engineMounts.fixing.size).toBe(19);
+    expect(JOB_SPECS.farm300.parts.engineMounts.fixing.size).toBe(14);
+    expect(job('farm300', 'mounts').guide()).toMatchObject({ name: 'sump', kit: 'jack', where: 'under the crankcase' });
+    expect(upTo('tor', 'mounts', 'bolts').guide()).toMatchObject({ name: 'engine mounts', tool: 'socket set' });
+    expect(upTo('finch', 'gasket', 'scrape').guide()).toMatchObject({ name: 'sump', tool: 'flat screwdriver', text: 'Scrape the old gasket off both faces' });
+    expect(upTo('rusty', 'pull', 'hoist').guide()).toMatchObject({ name: 'engine', kit: 'hoist' });
+    expect(upTo('hornet', 'swap', 'hook').guide()).toMatchObject({ name: 'exhaust joint', tool: '13 mm spanner' });
+  });
+
+  it('a wrong tool slips: a spanner on the mount bolts, the 13 mm on the sump bolts, the 10 mm on the clamp, and held on it rounds them', () => {
+    for (const id of having('mounts')) {
+      for (const tool of ['spanner10', 'spanner13']) {
+        const h = upTo(id, 'mounts', 'bolts');
+        expect(types(h.use(tool, 'engineMounts')), `${id} ${tool}`).toEqual(['slip']);
+        expect(types(hold(h, DEFAULT_HAND_JOB_PARAMS.roundAfter + 0.05)), id).toContain('rounded');
+        expect(h.step.id, id).toBe('bolts'); // nothing was undone
+      }
+    }
+    for (const id of having('gasket')) {
+      expect(types(upTo(id, 'gasket', 'bolts').use('spanner13', 'sump')), id).toEqual(['slip']);
+      expect(types(upTo(id, 'gasket', 'tight').use('spanner13', 'sump')), id).toEqual(['slip']);
+    }
+    expect(types(upTo('rusty', 'pull', 'exhaust').use('spanner10', 'exhaustJoint'))).toEqual(['slip']);
+    expect(types(upTo('rusty', 'pull', 'bolts').use('spanner13', 'engineMounts'))).toEqual(['slip']);
+    for (const id of having('swap')) expect(types(upTo(id, 'swap', 'mounts').use('spanner13', 'engineMounts')), id).toEqual(['slip']);
+    // The jack and the hoist are worked with empty hands: a tool is put down first.
+    expect(types(job('tor', 'mounts').use('socketSet', 'sump'))).toEqual(['handsFull']);
+    expect(types(upTo('farm300', 'swap', 'lower').use('spanner13', 'engineTop'))).toEqual(['handsFull']);
+  });
+
+  it('too much force: a mount bolt or a sump bolt strips, the engine swings on the hoist or knocks the frame, the clamp strips', () => {
+    for (const id of having('mounts')) {
+      const h = upTo(id, 'mounts', 'tight');
+      expect(forced(h, 'socketSet', 'engineMounts'), id).toMatchObject({ type: 'stripped' });
+      expect(h.strippedText, id).toMatch(/mount bolt's thread has stripped/);
+    }
+    for (const id of having('gasket')) {
+      const h = upTo(id, 'gasket', 'tight');
+      expect(forced(h, 'spanner10', 'sump'), id).toMatchObject({ type: 'stripped' });
+      expect(h.strippedText, id).toMatch(/sump bolt's thread has stripped/);
+    }
+    const p = upTo('rusty', 'pull', 'hoist');
+    expect(forced(p, null, 'engineTop')?.text).toMatch(/swung on the hoist/);
+    expect(p.job.botched).toBe(true);
+    for (const id of having('swap')) {
+      expect(forced(upTo(id, 'swap', 'lower'), null, 'engineTop')?.text, id).toMatch(/chipped the paint/);
+      expect(forced(upTo(id, 'swap', 'mounts'), 'socketSet', 'engineMounts'), id).toMatchObject({ type: 'stripped' });
+      const c = upTo(id, 'swap', 'hook');
+      expect(forced(c, 'spanner13', 'exhaustJoint'), id).toMatchObject({ type: 'stripped' });
+      expect(c.strippedText, id).toMatch(/exhaust will blow/);
+    }
+  });
+
+  it("a step out of order doesn't go", () => {
+    const early = (h, tool, part) => h.use(tool, part).find((e) => e.type === 'early')?.text;
+    expect(early(job('farm300', 'mounts'), 'socketSet', 'engineMounts')).toBe('Put the jack under the sump first');
+    expect(early(upTo('hartley', 'mounts', 'bolts'), null, 'engineMounts')).toBe('Undo the mount bolts first');
+    expect(early(upTo('tz65', 'mounts', 'swap'), null, 'sump')).toBe('Drop the new rubbers in first');
+    expect(early(upTo('griffin', 'mounts', 'lower'), 'socketSet', 'engineMounts')).toBe('Let the engine down on to them first');
+    expect(early(job('tor', 'gasket'), 'spanner10', 'sump')).toBe('Drain the oil first');
+    expect(early(upTo('yak', 'gasket', 'bolts'), 'flatScrewdriver', 'sump')).toBe('Undo the sump bolts and drop the pan first');
+    expect(early(upTo('crag', 'gasket', 'scrape'), null, 'sump')).toBe('Scrape the old gasket off first'); // the new gasket by hand, before it is scraped
+    expect(early(job('rusty', 'pull'), 'spanner13', 'exhaustJoint')).toBe('Drain the oil first');
+    expect(early(upTo('rusty', 'pull', 'exhaust'), 'socketSet', 'engineMounts')).toBe('Undo the exhaust first');
+    expect(early(upTo('rusty', 'pull', 'bolts'), null, 'engineTop')).toBe('Undo the engine mounts first');
+    expect(early(job('bruin', 'swap'), 'socketSet', 'engineMounts')).toBe('Let the engine down into the frame first');
+    expect(early(upTo('clipper', 'swap', 'mounts'), 'spanner13', 'exhaustJoint')).toBe('Bolt it to the mounts first');
+    const h = upTo('vauclair', 'gasket', 'gasket');
+    expect(early(h, null, 'sump')).toBeUndefined(); // in its turn, it goes
+    expect(h.step.id).toBe('tight');
+  });
+
+  it('the bench jobs still finish the same: mounts in, the gasket dry, the engine out and a spare in; a stripped bolt said', () => {
+    const faults = () => {
+      const f = { levels: {}, started: {}, kept: {}, fix: (k) => delete f.levels[k], leave: (k, l) => (f.levels[k] = l) };
+      return f;
+    };
+    const m = job('t185', 'mounts');
+    doRight(m);
+    const fm = faults();
+    fm.levels.mounts = 0.6;
+    expect(finishJob(m.job, { engine: {}, faults: fm, fuel: {} }, DEFAULT_BENCH_PARAMS)).toMatch(/runs smoothly again/);
+    expect(fm.levels.mounts).toBeUndefined();
+    const ms = upTo('t185', 'mounts', 'tight');
+    forced(ms, 'socketSet', 'engineMounts');
+    const fms = faults();
+    expect(finishJob(ms.job, { engine: {}, faults: fms, fuel: {} }, DEFAULT_BENCH_PARAMS)).toMatch(/thread stripped/);
+    expect(fms.levels.mounts).toBe(DEFAULT_BENCH_PARAMS.botchedLevel);
+    const g = job('hartley', 'gasket');
+    doRight(g);
+    const fg = faults();
+    fg.levels.gasket = 0.5;
+    expect(finishJob(g.job, { engine: {}, faults: fg, fuel: {} }, DEFAULT_BENCH_PARAMS)).toMatch(/sump stays dry/);
+    const gs = upTo('hartley', 'gasket', 'tight');
+    forced(gs, 'spanner10', 'sump');
+    doRight(gs);
+    expect(finishJob(gs.job, { engine: {}, faults: faults(), fuel: {} }, DEFAULT_BENCH_PARAMS)).toMatch(/sump bolt's thread stripped/);
+    const calls = [];
+    const target = { engine: {}, pullEngine: () => (calls.push('pull'), 'out'), fitEngine: (fit) => (calls.push(fit), 'in') };
+    const p = job('rusty', 'pull');
+    doRight(p);
+    expect(finishJob(p.job, target, DEFAULT_BENCH_PARAMS)).toBe('out');
+    const s = job('asp', 'swap');
+    doRight(s);
+    finishJob(s.job, target, DEFAULT_BENCH_PARAMS);
+    const sx = upTo('asp', 'swap', 'hook');
+    forced(sx, 'spanner13', 'exhaustJoint');
+    finishJob(sx.job, target, DEFAULT_BENCH_PARAMS);
+    expect(calls).toEqual(['pull', 1, 0.5]);
   });
 });
