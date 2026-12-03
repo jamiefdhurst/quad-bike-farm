@@ -1590,7 +1590,7 @@ export const FAQ_SECTIONS = [
         a: `"Fix a tyre", "Fit new tyres", "Seal a leaking tyre bead" and "Change the valve core" at the bench are done on the wheel itself, on whichever wheel it is for (the punctured one,
           the worn end's, the leaking one). <kbd>E</kbd> on the wheel jacks the vehicle up; the socket set held on the wheel nuts (a bike's one axle nut) takes the wheel off, and it lies flat on the
           floor beside the vehicle; the tyre levers on the tyre there get the old tube or tyre off and the new one on; the socket set on the hub puts the wheel back; and the foot pump held on the
-          tyre valve pumps it up, letting go when it clicks. A spanner too small for the nuts slips, and held on it rounds them off, so they take longer to shift; pump on past the click and the new
+          tyre valve pumps it up, letting go when it clicks. Undoing them, a spanner too small for the nuts slips, and held on it rounds them off, so they take longer to shift; pump on past the click and the new
           tube splits or the tyre's bead jumps the rim, and the job is spoilt. A step out of turn just doesn't go ("Take the wheel off first"). A leaking bead is found with soapy water on the tyre,
           broken with the levers, brushed with bead sealer and seated with the compressor's air on the valve; a valve core is let down, wound out and in with the valve core tool and filled from
           the compressor, all with empty hands. The jack, the reamer, the bead sealer and the valve core tool stay with their kits, so they never need fetching.`,
