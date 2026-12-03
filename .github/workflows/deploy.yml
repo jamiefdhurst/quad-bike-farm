@@ -1,8 +1,10 @@
 name: Deploy
 
-# Puts each release on the server at https://qbf.jamiehurst.co.uk (behind a password, first put there for the BBC recordings that
-# #858 replaced), the same way the blog is deployed. Only the latest release is kept: /srv/qbf is emptied and refilled.
-# Run it by hand with a version to put an older one back.
+# Puts a release on the server at https://qbf.jamiehurst.co.uk (behind a password, first put there for the BBC recordings that
+# #858 replaced), the same way the blog is deployed. Only one release is kept: /srv/qbf is emptied and refilled.
+# Run by hand only, when Jamie wants the server brought up to date: `gh workflow run deploy.yml` for the latest release, or with
+# `-f version=v1.46.9` to put an older one back. It ran after every release until #1581, a billed minute or two each time for a server
+# that doesn't need every one.
 on:
   workflow_dispatch:
     inputs:
@@ -10,9 +12,6 @@ on:
         description: 'Release tag to deploy, such as v1.46.9 (the latest if empty)'
         required: false
         default: ''
-  workflow_run:
-    workflows: [Release]
-    types: [completed]
 
 permissions:
   contents: read
@@ -24,7 +23,6 @@ concurrency:
 
 jobs:
   Deploy:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - name: Work out the version
