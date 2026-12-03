@@ -280,7 +280,19 @@ describe('the pit climb\'s flags', () => {
   const polesAt = gates.flatMap((g) => [-1, 1].map((side) => [g.x - g.tz * (g.half + 0.5) * side, g.z + g.tx * (g.half + 0.5) * side]));
   it('is one group of a few meshes, named for the far detail', () => {
     expect(flags.name).toBe('pitFlags');
-    expect(flags.children.length).toBeLessThanOrEqual(6);
+    expect(flags.children.length).toBeLessThanOrEqual(8); // poles, collars, three cloths and the two worded ones' plain backs
+  });
+  // Found walking the Old Pit (#1202): from behind, START and FINISH read backwards through the cloth.
+  it('writes START and FINISH on the cloth\'s front only, its back the plain colour', () => {
+    const mats = flags.children.map((m) => m.material);
+    for (const kind of ['start', 'finish']) {
+      const colour = CONE_KINDS[kind].colour;
+      const back = mats.find((m) => m.side === THREE.BackSide && m.color.getHex() === colour);
+      expect(back, `${kind}'s back`).toBeTruthy();
+      expect(back.map).toBeNull();
+      const front = mats.filter((m) => m !== back && m.side !== THREE.BackSide && (m.color.getHex() === colour || m.map));
+      for (const m of front) expect(m.side, `${kind}'s front`).toBe(THREE.FrontSide);
+    }
   });
   it('stands each pole plumb in the ground whatever the slope, planted below it and taller at the ends', () => {
     const pole = flags.children[0].geometry.getAttribute('position');
@@ -300,7 +312,8 @@ describe('the pit climb\'s flags', () => {
     });
   });
   it('flies green at the start and blue at the finish, orange between, as the cones did', () => {
-    const colours = flags.children.filter((m) => m.material.side === THREE.DoubleSide).map((m) => m.material.color.getHex());
+    // The orange cloths, drawn both sides, and the worded ones' plain backs.
+    const colours = flags.children.filter((m) => m.material.side !== THREE.FrontSide).map((m) => m.material.color.getHex());
     expect(colours).toEqual(expect.arrayContaining([CONE_KINDS.start.colour, CONE_KINDS.finish.colour, CONE_KINDS.orange.colour]));
     expect(buildClimbCones).toBeTypeOf('function'); // the hill climb keeps its cones
   });

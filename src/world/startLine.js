@@ -169,13 +169,23 @@ function clothMaterial(kind) {
     map.colorSpace = THREE.SRGBColorSpace;
     map.anisotropy = 4;
   }
-  return (clothMaterials[kind] = new THREE.MeshStandardMaterial({ color: map ? 0xffffff : k.colour, map, roughness: 0.8, side: THREE.DoubleSide }));
+  // A worded cloth shows its word on its front only, so it never reads backwards from behind (Jamie, walking the Old Pit, #1202): its back is
+  // `clothBack`, plain. The orange cloth's stripes read the same from either side.
+  return (clothMaterials[kind] = new THREE.MeshStandardMaterial({ color: map ? 0xffffff : k.colour, map, roughness: 0.8, side: k.word ? THREE.FrontSide : THREE.DoubleSide }));
+}
+
+/** The back of a worded cloth: its colour alone, drawn on the faces the front leaves out. Null for a cloth with no word, drawn both sides. */
+function clothBack(kind) {
+  const k = CONE_KINDS[kind];
+  if (!k.word) return null;
+  const key = `${kind}Back`;
+  return (clothMaterials[key] ??= new THREE.MeshStandardMaterial({ color: k.colour, roughness: 0.8, side: THREE.BackSide }));
 }
 
 /**
  * Flags for a climb's gates (npc/hillClimb.js climbGates) in place of cones: a pole planted in the ground at each side of each gate, plumb whatever the
  * slope, a collar at its foot and a finial on top, and a cloth reaching in across the gate and facing along the course. Green at the start, blue at the
- * finish and orange between, with START and FINISH written on the cloth. The poles are taller at the two ends. One group, a few meshes (a set piece).
+ * finish and orange between, with START and FINISH written on the cloth's front and its back plain. The poles are taller at the two ends. One group, a few meshes (a set piece).
  */
 export function buildClimbFlags(scene, heightAt, gates) {
   const parts = new Parts();
@@ -202,7 +212,10 @@ export function buildClimbFlags(scene, heightAt, gates) {
       }
       plane.computeVertexNormals();
       const toward = [side * g.tz, -side * g.tx]; // the unit vector from the pole to the gate's middle
-      parts.add(cloth, plane, x + (toward[0] * cw) / 2, y + height - ch / 2 - 0.1, z + (toward[1] * cw) / 2, 0, Math.atan2(-g.tx, -g.tz), 0);
+      const at = [x + (toward[0] * cw) / 2, y + height - ch / 2 - 0.1, z + (toward[1] * cw) / 2, 0, Math.atan2(-g.tx, -g.tz), 0];
+      parts.add(cloth, plane, ...at);
+      const back = clothBack(kind);
+      if (back) parts.add(back, plane.clone(), ...at);
     }
   });
   const group = parts.build({ castShadow: false });
