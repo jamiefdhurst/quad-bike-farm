@@ -2,9 +2,6 @@ import * as THREE from 'three';
 import { registerTuning } from '../core/tuning.js';
 import { HandJob, HAND, DEFAULT_HAND_JOB_PARAMS, HAND_JOB_PARAM_RANGES, WHEEL_JOB_KINDS, jobSpec, jobWheel, wheelWords, handedTool } from './handJob.js';
 import { BenchJob, JOBS } from './benchJobs.js';
-
-/** A job's kind from the console's lower-case words (plugtyre is plugTyre). */
-const kindOf = (kind) => Object.keys(JOBS).find((k) => k.toLowerCase() === String(kind).toLowerCase()) ?? kind;
 import { TOOL_BY_ID } from '../items/toolKit.js';
 import { buildPlugPart } from './partModels.js';
 
@@ -16,6 +13,8 @@ import { buildPlugPart } from './partModels.js';
  * the bench, B puts it back in. A girl near you hands you the tool the step wants if you ask (her wheel). The bench builds this as `hand`.
  */
 const UP = new THREE.Vector3(0, 1, 0);
+/** A job's kind from the console's lower-case words (plugtyre is plugTyre). */
+const kindOf = (kind) => Object.keys(JOBS).find((k) => k.toLowerCase() === String(kind).toLowerCase()) ?? kind;
 const GLOW = new THREE.Color(0xffb347);
 const REACH = 1.6; // m from the part: you have to be stood at it
 
@@ -209,7 +208,11 @@ export class HandJobHost {
     }
     if (this.lying) return;
     this.wheelSide = Math.sign(wheel.position.x) || 1;
-    const { r, w } = this.wheelSize(wheel);
+    this.unglow(); // the wheel's meshes back on their own materials, so the copy doesn't share the hub's glow (the next frame's glow sets it again)
+    const scale = wheel.getWorldScale(new THREE.Vector3()); // a model scaled down (the Asp's 0.65) has its wheels scaled with it
+    const { r: r0, w: w0 } = this.wheelSize(wheel);
+    const r = r0 * scale.y;
+    const w = w0 * scale.x;
     const carried = Object.values(this.proxies).filter((p) => p.parent === wheel); // not copied with it: they move to the copy themselves
     for (const p of carried) wheel.remove(p);
     const copy = wheel.clone(true);
@@ -217,11 +220,14 @@ export class HandJobHost {
     copy.name = `${wheel.name}Off`;
     copy.userData = { wheelSize: wheel.userData.wheelSize };
     copy.visible = true;
+    copy.scale.copy(scale); // at the scene's root, the model's own scale has to be its own
     wheel.updateWorldMatrix(true, false);
     const hub = wheel.getWorldPosition(new THREE.Vector3());
     const turn = wheel.parent.getWorldQuaternion(new THREE.Quaternion());
     const side = new THREE.Vector3(this.wheelSide, 0, 0).applyQuaternion(turn);
-    copy.position.copy(hub).addScaledVector(side, w + r + 0.25);
+    // Beside the vehicle, level with its middle rather than its corner: the bays' kerbs stand at their corners (world/bayKit.js).
+    const middle = wheel.parent.localToWorld(new THREE.Vector3(wheel.position.x, wheel.position.y, 0));
+    copy.position.copy(middle).addScaledVector(side, w + r + 0.25);
     const floor = hub.y - r; // the floor the vehicle stands on, or the ground where the wheel lies if that is near it (a slope)
     const ground = this.game.world?.groundHeightAt?.(copy.position.x, copy.position.z);
     copy.position.y = (Number.isFinite(ground) && Math.abs(ground - floor) < 0.15 ? ground : floor) + w;
