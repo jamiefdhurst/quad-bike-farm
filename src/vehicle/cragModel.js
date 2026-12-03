@@ -166,7 +166,8 @@ export function buildCragModel({ bodyColor = 0x4f6f86, dashStyle = 'crag', reg =
       const rim = add(new THREE.CylinderGeometry(0.1, 0.1, 0.03, 22).rotateX(Math.PI / 2), MAT.galv, root); // the headlamp's rim
       rim.position.set(lx - s * 0.04, 0.87, DEF_FRONT.wingFace + 0.03);
       if (s > 0) rim.name = 'headlampRim'; // the nearside one, off for new bulbs by hand (#1468)
-      add(new THREE.CylinderGeometry(0.088, 0.088, 0.02, 22).rotateX(Math.PI / 2), lensMat, root).position.set(lx - s * 0.04, 0.87, DEF_FRONT.wingFace + 0.042);
+      // The lens, deep enough to sink into the lamp panel, so with the rim off for new bulbs (#1468) it is not standing off it; its face as before.
+      add(new THREE.CylinderGeometry(0.088, 0.088, 0.03, 22).rotateX(Math.PI / 2), lensMat, root).position.set(lx - s * 0.04, 0.87, DEF_FRONT.wingFace + 0.037);
       lampAt(lx + s * 0.12, 0.96, DEF_FRONT.wingFace + 0.03, 0.022, sideMat, 1); // the sidelamp, above and outboard
       lampAt(lx + s * 0.12, 0.78, DEF_FRONT.wingFace + 0.03, 0.022, amber, 1); // the indicator below it
       rbox(0.01, 0.1, 0.16, 0.004, MAT.black, s * (wing.outer + 0.02), 0.94, 0.78, root); // the black louvre on the wing's side

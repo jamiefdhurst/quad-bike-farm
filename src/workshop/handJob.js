@@ -1057,7 +1057,7 @@ export function batteryJobs(cover, strap = false) {
     chargeOff: {
       open,
       drop: { with: HAND, on: 'battery', fits: true, early: openFirst, ...(strap ? { text: 'Lower the battery into its tray and hook the rubber strap over it' } : {}) }, // `fits`: it leaves your hands for its tray
-      holdDown: strap ? null : { with: 'spanner10', on: 'holdDown', early: 'Lower the battery in first', strip: "The hold-down's thread has stripped: the battery will rattle in its tray" },
+      holdDown: strap ? null : { with: 'spanner10', on: 'holdDown', early: 'Lower the battery in first', strip: "The hold-down's thread has stripped: it holds the battery, but only just" },
       red: { with: 'spanner10', on: 'redTerminal', early: strap ? 'Lower the battery in first' : 'Do the hold-down up first', strip },
       black: { with: 'spanner10', on: 'blackTerminal', early: 'The red terminal goes on first: the black is always last', strip },
       seat: cover ? { with: HAND, on: cover, opens: false, early: 'Do the black terminal up first', ...(bonnet ? { text: 'Close the bonnet' } : {}) } : null,

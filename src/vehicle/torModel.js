@@ -141,8 +141,9 @@ export function buildTorModel({ bodyColor = 0x3b4a36, dashStyle = 'tor', reg = n
       const bezel = add(new THREE.CylinderGeometry(0.1, 0.1, 0.04, 22).rotateX(Math.PI / 2), MAT.galv, root); // the headlamp's rim
       bezel.position.set(lx, 0.91, TOR_FRONT.wingFace + 0.012);
       if (s > 0) bezel.name = 'headlampRim'; // the nearside one, off for new bulbs by hand (#1468)
-      const lamp = add(new THREE.CylinderGeometry(0.087, 0.087, 0.02, 22).rotateX(Math.PI / 2), lensMat, root);
-      lamp.position.set(lx, 0.91, TOR_FRONT.wingFace + 0.032);
+      // The lens: its face where it always was, and deep enough to sink into the wing's face, so with the rim off for new bulbs (#1468) it is not standing off the paint.
+      const lamp = add(new THREE.CylinderGeometry(0.087, 0.087, 0.03, 22).rotateX(Math.PI / 2), lensMat, root);
+      lamp.position.set(lx, 0.91, TOR_FRONT.wingFace + 0.027);
       add(new THREE.CylinderGeometry(0.03, 0.03, 0.02, 14).rotateX(Math.PI / 2), sideMat, root).position.set(s * 0.74, 1.02, TOR_FRONT.wingFace + 0.02); // the sidelamp, above and outboard
       add(new THREE.CylinderGeometry(0.03, 0.03, 0.02, 14).rotateX(Math.PI / 2), amber, root).position.set(s * 0.74, 0.8, TOR_FRONT.wingFace + 0.02); // the indicator below it
     }
