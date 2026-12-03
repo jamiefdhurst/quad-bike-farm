@@ -498,4 +498,10 @@ export function seatOff(g, say) {
   return [`${u.model === 'farm300' ? '' : 'no Farm 300 here, so '}the ${u.label}'s seat is off on the ground beside it: walk round to its back to look in at the battery and the air box, E there puts it back and takes it off again`];
 }
 
-export const SETUPS = { seatOff, bonnet, yakBay, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, manualAmy, transporter, whichone, lowrangeauto, seatMove, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };
+/** The shed catalogue open on the workbench (#1387), to see each piece's picture beside its row. */
+export function shedCatalogue(g) {
+  setTimeout(() => g.shedView.open(), 500); // once you stand at the bench
+  return ['the shed catalogue is open: each piece has its picture beside its row, greyed with a row you can\'t buy now; B closes it'];
+}
+
+export const SETUPS = { seatOff, shedCatalogue, bonnet, yakBay, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, manualAmy, transporter, whichone, lowrangeauto, seatMove, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };
