@@ -500,7 +500,7 @@ export function seatOff(g, say) {
 
 /** The shed catalogue open on the workbench (#1387), to see each piece's picture beside its row. */
 export function shedCatalogue(g) {
-  setTimeout(() => g.shedView.open(), 500); // once you stand at the bench
+  setTimeout(() => g.shedView.open(), 500); // once the tp has landed you at the bench
   return ['the shed catalogue is open: each piece has its picture beside its row, greyed with a row you can\'t buy now; B closes it'];
 }
 
