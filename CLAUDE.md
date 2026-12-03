@@ -64,7 +64,7 @@ The detailed rules for each part of the game are in `.claude/rules/`. They load 
 Every merge to `main` that changes what ships is released by CI as `vX.Y.Z`; the bump comes only from the merged PR's labels (`tools/nextVersion.mjs`). Never tag, make a release or change `package.json`'s version by hand.
 
 - Every PR has **exactly one type label** (the required "Version label" check fails otherwise and says what the merge will release as). Use the issue's unless the work turned out to be something else. `✨ feature` (minor): something new the player can do or see. `⚡ enhancement` or `🐛 bug` (patch). `🔨 task`, `📚 documentation`, `🚨 tests` (patch, usually no release).
-- Pass every `--label` to `gh pr create` itself, never afterwards with `gh pr edit`.
+- Pass every `--label` to `gh pr create` itself, never afterwards with `gh pr edit`: the Version label check runs once, when the PR opens, and again for a push or a label taken off, but not for one added later (#1581). If one has to be added to an open PR, run the check again afterwards (`gh run rerun <run id>`).
 - Add **`💥 breaking`** (major) only when an old farm save stops loading or loses something it kept: raising the oldest version `validSave` accepts, or dropping or renaming something the save keeps without carrying the old value across. Raising `SAVE_VERSION` with old saves still loading, and controls, balance or looks changing, are not breaking.
 
 ## Finishing an item
