@@ -1685,6 +1685,20 @@ export const FAQ_SECTIONS = [
         tip: 'The drive by hand: the 10 mm on the chainguard and clutch cover, the socket set on the axle nuts and belt cover, the pliers on the cable.',
       },
       {
+        q: 'How do I free a seized brake, wash caked brakes, free a dragging caliper or change a wheel bearing by hand?',
+        a: `All four are done on the vehicle, on the wheel each is for: the seized brake on a barn find's back wheel, the caliper on the hot wheel and the bearing on the
+          one that grumbles. The caliper, the old bike's brake drum and the bearing are behind the wheel, so look there once it is off. "Free the seized brake" (the rusty quad and
+          the old bike): <kbd>E</kbd> under the frame jacks it, the socket set held on the wheel nuts (a bike's axle nut) takes the wheel off, <kbd>E</kbd> on the brake soaks it, the
+          hammer taps it, the 13 mm spanner held works it free, <kbd>E</kbd> greases it, the socket set puts the wheel back and <kbd>E</kbd> on the handlebars squeezes the lever. The
+          parts washer's "Wash the caked brakes": jacked, the wheel off, <kbd>E</kbd> on the caliper to look, <kbd>E</kbd> held at the washer scrubs the pads, <kbd>E</kbd> refits them,
+          and the socket set does the nuts up. From the pit, "Free the dragging caliper": <kbd>E</kbd> on the wheel to feel which is hot, the 13 mm spanner on the caliper's bolts,
+          <kbd>E</kbd> held works the piston back with the clamp, and the 13 mm bolts it back. "Replace the worn wheel bearing": <kbd>E</kbd> on the wheel, the socket set held on the hub
+          nut takes the wheel and hub off, the hammer drifts the old bearing out, <kbd>E</kbd> held presses the new one in at the vice, <kbd>E</kbd> packs it with grease and the socket
+          set does the hub nut up. The 10 mm spanner slips on the caliper and a spanner on the nuts; worked too hard the brake bends, the pads soak, the piston's seal tears, the bearing's
+          race cracks and an overtight hub nut runs hot, and a nut or bolt past the click strips. A step out of turn doesn't go and says why.`,
+        tip: 'Brakes and bearings by hand: the socket set on the wheel and hub nuts, the 13 mm on the caliper, the hammer on the old bearing.',
+      },
+      {
         q: 'What is the workshop manual on the bench?',
         a: `The fat paperback lying open at the far end of the workbench from the vice. It has a chapter for every vehicle on the farm and a page for every job the
           bench does on it: the tools, the steps in order, the figures (plug gaps, valve clearances, torques, tyre pressures) and a drawing. Look at it and press
@@ -1771,7 +1785,7 @@ export const FAQ_SECTIONS = [
         q: 'What does each piece of the shed kit mend?',
         a: `The compressor sets tyre pressures, seals a leaking bead, changes a dud valve core and evens up tyres that the cold has shrunk or that are lopsided. The parts washer cleans a carb gummed with varnish
           (more than the ordinary carb job reaches), flushes a clogged fuel tap and its gauze, washes and oils a gritty chain and scrubs caked brakes. The pit lets you patch a holed silencer, renew a weeping sump gasket
-          on a four-stroke, free a dragging brake caliper and replace a worn wheel bearing. The valve core, the gasket and the bearing each take a new one from the parts rack, so keep a few in. Press <kbd>R</kbd> on the bench menu for the page of jobs. The faults themselves come on whether or not you own the piece,
+          on a four-stroke, free a dragging caliper and replace a worn wheel bearing. The valve core, the gasket and the bearing each take a new one from the parts rack, so keep a few in. Press <kbd>R</kbd> on the bench menu for the page of jobs. The faults themselves come on whether or not you own the piece,
           so a tyre that keeps going soft or a brake that grabs and drags is a reason to go shopping.`,
         tip: 'Tyres going soft, a gummed carb, caked brakes, a holed silencer: the shed kit mends what the toolbox can’t.',
       },
