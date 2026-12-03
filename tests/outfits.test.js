@@ -139,7 +139,7 @@ describe('a shirt and tie', () => {
     expect(withShirtButtons({ kind: 'shirtTie', tieLoose: false }, 2)).toMatchObject({ shirtButtons: 2, tieLoose: true });
     expect(withShirtButtons({ kind: 'shirtTie', tieLoose: true }, 0)).toMatchObject({ shirtButtons: 0, tieLoose: false });
     expect(withShirtButtons({ kind: 'plaid', tieLoose: false }, 2)).toEqual({ kind: 'plaid', tieLoose: false, shirtButtons: 2 });
-    // Dealt from her range: loosened, Amy has the top one undone and Jess one to three.
+    // Dealt from her range: loosened, Amy has the top one undone and Jess one to all seven of a shirt's (#1497).
     const jess = CHARACTERS.find((c) => c.id === 'jess');
     const amy = CHARACTERS.find((c) => c.id === 'amy');
     const random = createRandom(17);
@@ -151,7 +151,7 @@ describe('a shirt and tie', () => {
       }
     }
     expect([...seen.amy]).toEqual([1]);
-    expect([...seen.jess].sort()).toEqual([1, 2, 3]);
+    expect([...seen.jess].sort()).toEqual([1, 2, 3, 4, 5, 6, 7]);
   });
 
   it('is offered to both girls in the outfit picker', () => {

@@ -689,18 +689,24 @@ describe('a shirt and tie', () => {
     expect(loose.buttons.length).toBe(done.buttons.length - 1);
   });
 
-  it('loosened with more buttons undone, drops the knot to cover the open neck\'s point', async () => {
+  it('loosened with more buttons undone, drops the knot to cover the open neck\'s point, but stays at the collar when it opens further', async () => {
     const { SHIRT_ROLLED } = await import('../src/npc/polo.js');
     const { buildTie, TIE } = await import('../src/npc/tie.js');
     const body = cylinderBody();
-    for (const open of [1, 2, 3]) {
+    let held = 0;
+    for (let open = 1; open <= 7; open++) {
       const shirt = buildTop(body, { ...SHIRT_ROLLED, open });
       const inset = buildInset(body, shirt.vee, SHIRT_ROLLED);
       const tie = buildTie(body, { top: shirt.placket.top, ground: [shirt.shell, shirt.placket, inset], loose: true, drop: 0.025, vee: shirt.vee });
-      expect(tie).not.toBe(null);
-      expect(tie.knotTop).toBeGreaterThan(shirt.vee.bottom); // the point of the V behind the knot
-      expect(tie.knotTop - TIE.knotHeight).toBeLessThan(shirt.vee.bottom);
+      expect(tie, `${open} undone`).not.toBe(null);
+      // Never more than looseMost below the neck: open to her waist, it is loosened at the collar, not knotted at her waist (#1497).
+      expect(shirt.placket.top - tie.knotTop, `${open} undone`).toBeLessThanOrEqual(TIE.looseMost + 1e-9);
+      if (shirt.vee.bottom + TIE.knotHeight * 0.4 >= shirt.placket.top - TIE.looseMost) {
+        expect(tie.knotTop, `${open} undone`).toBeGreaterThan(shirt.vee.bottom); // the point of the V behind the knot
+        expect(tie.knotTop - TIE.knotHeight, `${open} undone`).toBeLessThan(shirt.vee.bottom);
+      } else held++;
     }
+    expect(held).toBeGreaterThan(0); // the deepest ones are held at the collar
   });
 
   it('lays a loosened tie\'s ends over the undone buttons rather than letting them through', async () => {

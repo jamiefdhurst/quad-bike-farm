@@ -870,7 +870,9 @@ function addTop(rig, name, color, spec) {
       own,
       'poloVee',
       { positions: inset.verts.map((q) => q.bind), normals: inset.verts.map((q) => q.normal), weights: inset.verts.map((q) => q.weights), colors: shading, index: inset.tris.flat() },
-      new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true }),
+      // Smooth, with her own normals, as her body is drawn: flat, its facets and the line where her breasts meet in her cleavage
+      // showed hard across the open V (#1497).
+      new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }),
     );
   }
   if (built.logo) addLogo(rig, body, data, built.logo, tint);

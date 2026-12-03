@@ -117,7 +117,7 @@ export const CHARACTERS = [
     agendaOdds: { ramp: 3, doughnuts: 3, race: 2, bigOne: 2, car: 2, hill: 1, landRover: 1, cones: 1, fire: 1, bench: 0.5 },
     poppedChance: 0.3, // her collar popped a good third of the time
     underOpen: [0, 4], // in two polos, buttons undone on her own under the other
-    shirtButtons: [0, 3], // a buttoned plaid or a loosened shirt and tie: done right up, down to three undone
+    shirtButtons: [0, 7], // a buttoned plaid or a loosened shirt and tie: done right up, down to all a shirt's seven undone
     tieLooseChance: 0.8, // a shirt and tie: mostly loosened
     ponytailChance: 0.15, // her bob tied back now and then
     // Cheekier: braver behind the bars, chattier, bored sooner (usually after
