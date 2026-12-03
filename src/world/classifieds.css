@@ -43,7 +43,8 @@
   color: #6a6a60;
 }
 
-/* The shed catalogue's rows: each piece's picture (shedPictures.js) to the left of its text, greyed with the row when it can't be bought. */
+/* The shed catalogue's and the small ads' rows: each piece's or vehicle's picture (shedPictures.js, adPictures.js) to the left of its text,
+   greyed with the row when it can't be bought. */
 .cl-ad-pic {
   display: flex;
   gap: 10px;
@@ -64,6 +65,12 @@
 .cl-no .cl-pic {
   filter: grayscale(1);
   opacity: 0.5;
+}
+
+/* A small ad's photo keeps its colour when you can't afford it: the colour is what the ad is selling. */
+.cl-no .cl-photo {
+  filter: none;
+  opacity: 1;
 }
 
 .cl-hint,

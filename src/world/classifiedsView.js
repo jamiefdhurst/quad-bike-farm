@@ -2,6 +2,8 @@ import './classifieds.css';
 import * as THREE from 'three';
 import { barnShape, placeInBarn } from './barn.js';
 import { boardFont } from './boardFont.js';
+import { AdPictures, adKey, unitKey } from './adPictures.js';
+import { bodyWearOf } from '../vehicle/bodyAge.js';
 
 const BOARD_W = 1.2; // metres
 const BOARD_H = 1.15;
@@ -17,6 +19,14 @@ export function slipRect(i) {
   return { x: 24, y: HEADING_H + 8 + i * (SLIP_H + 8), w: PX_W - 48, h: SLIP_H };
 }
 const SELL_ROWS = 9; // the number keys
+const PRINT = 88; // the photo pinned to a slip's corner, white border and all, in pixels (22 cm)
+const PRINT_BORDER = 6;
+const PRINT_GROUND = '#e9e6dd'; // the pale ground the vehicle stands on in its photo
+// The print is pinned to the slip's left corner, as the board's right edge stands behind a post in the barn, and the ad's words start after it
+// whether or not its photo is up yet, so they don't move when it comes. They stop where they always did, clear of the post.
+const PRINT_X = -(PX_W - 48) / 2 + PRINT / 2 + 6; // the print's middle, from the slip's
+const TEXT_X = PRINT_X + PRINT / 2 + 14;
+const TEXT_W = PX_W / 2 - 60 - TEXT_X;
 
 /**
  * The cork board of classified ads at the back of the barn (farm/classifieds.js Market): a card for sale from the neighbours, pinned up on the
@@ -57,6 +67,7 @@ export class ClassifiedsView {
     game.scene.add(this.proxy);
     this.page = 'buy';
     this.armed = null; // the sell page's row waiting for a second press
+    this.pictures = new AdPictures({ onReady: () => this.refresh() }); // a photo of each ad's vehicle, and of yours on the Wanted page (adPictures.js)
     this.buildCard();
     this.draw();
   }
@@ -123,7 +134,14 @@ export class ClassifiedsView {
     if (this.isOpen) this.render();
   }
 
+  /** The day's ads want their photos: shot in the background once each is dealt, and kept while it is up. */
+  wantAdPictures() {
+    const specs = this.game.specsById ?? {};
+    this.pictures.want('ad', this.market.ads.slice(0, SLIPS).map((ad) => ({ key: adKey(ad), spec: specs[ad.specId], look: { colour: ad.colour, wear: ad.bodyWear ?? ad.wear } })));
+  }
+
   draw() {
+    this.wantAdPictures();
     const ctx = this.canvas.getContext('2d');
     ctx.fillStyle = '#a9794a'; // cork
     ctx.fillRect(0, 0, PX_W, PX_H);
@@ -162,16 +180,40 @@ export class ClassifiedsView {
       ctx.fillRect(-r.w / 2, -r.h / 2, r.w, r.h);
       ctx.fillStyle = '#1d1d1d';
       ctx.font = boardFont('label', 22, 'bold');
-      ctx.fillText('FOR SALE', -PX_W / 2 + 40, -SLIP_H / 2 + 30);
+      ctx.fillText('FOR SALE', TEXT_X, -SLIP_H / 2 + 30);
       ctx.font = boardFont('label', 19);
-      this.wrap(ctx, ad.text, -PX_W / 2 + 40, -SLIP_H / 2 + 56, PX_W - 100, 23);
+      this.wrap(ctx, ad.text, TEXT_X, -SLIP_H / 2 + 56, TEXT_W, 23);
       ctx.fillStyle = '#c0392b';
       ctx.beginPath();
       ctx.arc(0, -SLIP_H / 2 + 8, 6, 0, Math.PI * 2);
       ctx.fill();
+      const photo = this.pictures.get(adKey(ad));
+      if (photo) this.drawPrint(ctx, photo.canvas, PRINT_X, -r.h / 2 + PRINT / 2 + 4, -tilt * 3);
       ctx.restore();
     });
     this.texture.needsUpdate = true;
+  }
+
+  /** A small square print of the vehicle's photo, white border round it, pinned through its top edge at (x, y) on the slip, at its own tilt. */
+  drawPrint(ctx, picture, x, y, tilt) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(tilt);
+    const h = PRINT / 2;
+    ctx.fillStyle = 'rgba(0,0,0,0.25)'; // its shadow on the slip
+    ctx.fillRect(-h + 3, -h + 4, PRINT, PRINT);
+    ctx.fillStyle = '#fbfbf7';
+    ctx.fillRect(-h, -h, PRINT, PRINT);
+    const inner = PRINT - PRINT_BORDER * 2;
+    ctx.fillStyle = PRINT_GROUND;
+    ctx.fillRect(-h + PRINT_BORDER, -h + PRINT_BORDER, inner, inner);
+    const ph = (inner * picture.height) / picture.width; // the picture is wider than it is tall: across the square, on its ground
+    ctx.drawImage(picture, -h + PRINT_BORDER, -h + PRINT_BORDER + (inner - ph) / 2, inner, ph);
+    ctx.fillStyle = '#c0392b';
+    ctx.beginPath();
+    ctx.arc(0, -h + 3, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   }
 
   wrap(ctx, text, x, y, maxWidth, lineHeight) {
@@ -208,34 +250,43 @@ export class ClassifiedsView {
     if (this.page === 'sell') return this.renderSell();
     const rows = m.ads.slice(0, SLIPS).map((ad, i) => {
       const why = m.whyNot(ad);
-      const row = Object.assign(document.createElement('div'), { className: why ? 'cl-ad cl-no' : 'cl-ad' });
-      row.append(
+      return this.pictureRow(why ? 'cl-ad cl-no' : 'cl-ad', this.pictures.get(adKey(ad)), ad.text, [
         Object.assign(document.createElement('div'), { textContent: `${i + 1}. ${ad.text}` }),
         ...(why ? [Object.assign(document.createElement('div'), { className: 'cl-hint', textContent: why })] : []),
-      );
-      return row;
+      ]);
     });
     const bought = m.bought.length ? `On the way or bought: ${m.bought.length}` : '';
     this.bodyEl.replaceChildren(...(rows.length ? rows : [Object.assign(document.createElement('div'), { textContent: 'Nothing for sale today.' })]));
     this.keysEl.textContent = `${bought}${bought ? '   ·   ' : ''}A number to buy it: it turns up tomorrow   ·   → to sell one of yours   ·   B to step back`;
   }
 
+  /** A row of the card: the vehicle's photo to the left of its lines (an empty space its size until the photo is shot), as the shed catalogue's. */
+  pictureRow(className, photo, alt, lines) {
+    const row = Object.assign(document.createElement('div'), { className: `${className} cl-ad-pic` });
+    const pic = photo ? Object.assign(document.createElement('img'), { className: 'cl-pic cl-photo', src: photo.url, alt }) : Object.assign(document.createElement('div'), { className: 'cl-pic' });
+    const text = Object.assign(document.createElement('div'), { className: 'cl-ad-text' });
+    text.append(...lines);
+    row.append(pic, text);
+    return row;
+  }
+
   /** The page for selling: each vehicle on the farm that a buyer would take, with the offer and what pulled it down. */
   renderSell() {
     const items = this.game.sellable().slice(0, SELL_ROWS);
+    // Each of your vehicles as it is now: its colour and its body's wear, shot again when either has moved.
+    const keyOf = ({ unit }) => unitKey(unit.id, unit.spec.bodyColor, bodyWearOf(unit));
+    this.pictures.want('unit', items.map((item) => ({ key: keyOf(item), spec: item.unit.spec, look: { colour: item.unit.spec.bodyColor, wear: bodyWearOf(item.unit) } })));
     const rows = items.map((item, i) => {
       const armed = this.armed === i;
-      const row = Object.assign(document.createElement('div'), { className: item.why ? 'cl-ad cl-no' : 'cl-ad' });
       const name = item.unit.name;
       const notes = item.offer.notes.length ? ` (${item.offer.notes.join(', ')})` : '';
-      row.append(
+      return this.pictureRow(item.why ? 'cl-ad cl-no' : 'cl-ad', this.pictures.get(keyOf(item)), name, [
         Object.assign(document.createElement('div'), { textContent: `${i + 1}. ${name}: £${item.offer.price.toLocaleString('en-GB')}${notes}` }),
         Object.assign(document.createElement('div'), {
           className: 'cl-hint',
           textContent: item.why ?? (armed ? `Press ${i + 1} again to sell it. A buyer collects it in the morning.` : ''),
         }),
-      );
-      return row;
+      ]);
     });
     this.bodyEl.replaceChildren(...(rows.length ? rows : [Object.assign(document.createElement('div'), { textContent: 'Nothing here a buyer would take.' })]));
     this.keysEl.textContent = 'A number to sell it   ·   ← the ads for sale   ·   B to step back';
