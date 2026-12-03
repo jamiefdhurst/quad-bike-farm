@@ -1563,15 +1563,26 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'How do I change a spark plug by hand?',
-        a: `On the Farm 300 the plug job is done on the quad itself rather than in the bench menu: choose "Change the spark plug" and the menu goes. The line under
-          the crosshair says the step, where its part is and what it wants, and the part glows. Look at the plug cap on the left of the cylinder head and press
+        a: `On every vehicle with a spark plug the plug job is done on the vehicle itself rather than in the bench menu: choose "Change the spark plug" and the menu goes. The line under
+          the crosshair says the step, where its part is and what it wants, and the part glows. Look at the plug cap (on the Farm 300, on the left of the cylinder head) and press
           <kbd>E</kbd> to pull it off. Take the plug spanner (from the toolbox, or ask a girl for it), look at the plug and hold <kbd>E</kbd> until it is out:
           it comes out in your fingers to look at, and <kbd>E</kbd> lays it on the bench (<kbd>B</kbd> puts it back in and stops the job). Put the spanner down
           (<kbd>G</kbd>), press <kbd>E</kbd> on the hole to screw a new plug in from the shelf by hand, then the plug spanner again and hold <kbd>E</kbd> to nip it up,
           letting go when it clicks snug. While the job is on, the other parts of the quad a job works on (the drain plug, the tappet covers, the battery
-          terminals and the air box clips with the seat off) are named when you look at them, but nothing you do there counts towards the plug. The other vehicles'
-          jobs are still done in the menu, and are being moved over a few at a time.`,
-        tip: 'On the Farm 300 the plug is changed by hand: cap off, the plug spanner on the plug, hold E.',
+          terminals and the air box clips with the seat off) are named when you look at them, but nothing you do there counts towards the plug. A car has four
+          plugs under its bonnet, so lift the bonnet first and change them one after another, each with a new plug from the shelf; only the first old one is held
+          up to look at, and on the Griffin the black engine cover comes off while you work. Out in the yard, the toolbox's "Change the spark plug" does the same
+          job with what is in the box, and the old plug goes in your pocket. Other bench jobs are still done in the menu, and are being moved over a few at a time.`,
+        tip: 'Every plug is changed by hand: cap off, the plug spanner on the plug, hold E. A car has four, under the bonnet.',
+      },
+      {
+        q: "How do I clean and gap the old bike's points?",
+        a: `While the old bike is still a barn find, choose "Clean and gap the points" on it at the bench and the job is done on the bike itself. Take the flat
+          screwdriver to the round magneto cover on the left of the crankcase and press <kbd>E</kbd> to undo its screws and take it off. Under it are the points:
+          hold <kbd>E</kbd> on them with the points file until the contacts are clean, then with the feeler gauge to set the gap, letting go when it clicks.
+          Hold the gauge on too long and you force it in and open the gap too wide, which leaves it running rough. Then the flat screwdriver on where the cover
+          goes puts it back. The cross-head screwdriver won't do the old slotted screws.`,
+        tip: "The old bike's points: the flat screwdriver on the magneto cover, the points file and the feeler gauge on the points.",
       },
       {
         q: 'What is the workshop manual on the bench?',

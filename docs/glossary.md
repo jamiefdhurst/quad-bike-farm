@@ -80,6 +80,8 @@ A row is for a name with a choice in it. A thing with one obvious name does not 
 | job by hand | A bench job done on the vehicle itself rather than in the bench menu: each step with the right tool on the right part (the Farm 300's plug first) | hands-on job, manual job |
 | the guide | The lines under the crosshair during a job by hand naming the step, where its part is and what it wants, with the part glowing | the helper, the walkthrough |
 | plug cap | The rubber cap on the end of the plug lead, pushed on over the spark plug's top | plug boot, HT cap, spark plug cap |
+| magneto cover | The round alloy cover on the left of the old bike's crankcase, held on by three slotted screws, over its flywheel magneto and points | flywheel cover |
+| points | The contact breaker under the old bike's magneto cover: two contacts the cam opens to make the spark, filed clean and gapped with the feeler gauge | contact points |
 | drain plug | The bolt in the underside of an engine's crankcase that the oil is drained through | sump drain bolt, oil drain bolt |
 | tappet covers | The round caps on a four-stroke's cylinder head that come off to get at the valves' clearances | tappet caps |
 | chain adjuster | Where the back axle's carrier is slid back on a chain-driven quad to take up the chain's slack | chain tensioner |
