@@ -124,6 +124,11 @@ A row is for a name with a choice in it. A thing with one obvious name does not 
 | hose clip | The worm-drive clip round the top hose's end at the radiator, done up with the flat screwdriver | jubilee clip |
 | snorkel pipe | The black pipe of a snorkel, up the screen's side from its base on the wing, clipped to the frame | snorkel tube |
 | filter oil | The tacky oil worked into a washed foam air filter, a light coat, not dripping: too much and it chokes the engine | foam oil |
+| silencer | The can at the end of an exhaust that quietens it, bolted on by its stay with the 10 mm spanner; a two-stroke's is packed with glass wool that burns out | exhaust can |
+| silencer packing | The glass wool stuffed into a two-stroke's silencer when it is repacked: firm, not rammed | silencer wadding |
+| exhaust joint | Where an exhaust's pipe slides into the silencer (or the tailpipe into its back), sealed with exhaust paste and held by a clamp done up with the 13 mm spanner | exhaust union |
+| exhaust paste | The grey paste smeared round an exhaust joint before it is pushed home, which sets hard with the heat and seals it | exhaust putty, gun gum |
+| exhaust bandage | The heat-proof bandage wrapped round a holed silencer to patch it, from the pit | exhaust wrap, exhaust tape |
 | intake boot | The rubber boot between the carb (or a throttle body) and the air box or the cylinder, held by a worm-drive clip at each end: it perishes and splits, and the engine sucks air past it | inlet rubber, carb rubber |
 | snorkel base | The foot of a snorkel, bolted through a hole cut in a Tor's or a Crag's left wing with the 13 mm spanner | snorkel mount |
 | snorkel joint | Where the snorkel's pipe meets its base on the wing, bedded in with sealant and held by a clip | snorkel foot |
