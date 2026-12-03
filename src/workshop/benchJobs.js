@@ -699,6 +699,12 @@ export function finishJob(job, target, P = DEFAULT_BENCH_PARAMS) {
     engine.fouling = botched ? P.plugLeftFouling : 0;
     return botched ? 'New plug in, but it is not seated right' : 'New plug in, and it fires first time';
   }
+  if (job.kind === 'carb' && job.rough) {
+    // Cleaned by hand in the yard (#1460): left rough until the bench, as the toolbox's clean always was.
+    faults.fix('carb', { rough: true });
+    if (botched) faults.leave('carb', P.botchedLevel);
+    return botched ? 'Bowl back on, but it is still not right' : 'Gave the carb a clean where it stands: better, not perfect';
+  }
   if (job.kind === 'carb') {
     faults.fix('carb');
     if (botched) faults.leave('carb', P.botchedLevel);

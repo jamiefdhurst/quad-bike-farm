@@ -662,6 +662,15 @@ describe('the carb and the fuel by hand (#1460)', () => {
     for (const id of ['rusty', 'plover']) expect(types(upTo(id, 'fuel', 'drain').use('crossScrewdriver', id === 'rusty' ? 'sedimentBowl' : 'fuelLine')), id).toEqual(['slip']);
   });
 
+  it('a tool in your hands on a step done by hand is put down first: it never slips or rounds the fixing', () => {
+    const h = upTo('rusty', 'fuel', 'flush'); // fresh fuel at the tap by hand, though the tap's nut is a 13 mm fixing
+    expect(types(h.use('spanner13', 'fuelTap'))).toEqual(['handsFull']);
+    expect(types(hold(h, DEFAULT_HAND_JOB_PARAMS.roundAfter + 0.1))).not.toContain('rounded');
+    const c = upTo('farm300', 'carb', 'jets');
+    expect(types(c.use('flatScrewdriver', 'carb'))).toEqual(['handsFull']); // the carb's clamps are slotted, but the jets are blown by mouth
+    expect(c.job.flaws).toEqual([]);
+  });
+
   it('too much force: the bowl screws and the clamps strip in their own words, too long in the washer or too much fuel is forced', () => {
     for (const id of withCarb()) {
       const c = upTo(id, 'carb', 'tight');

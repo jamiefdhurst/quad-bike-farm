@@ -456,6 +456,7 @@ export class Workshop {
       return;
     }
     if (kind === 'puncture' && f.started.puncture && this.patchByHand(unit, 'tyre')) return; // a spare tube, put in by hand (#1459)
+    if (kind === 'carb' && f.started.carb && this.carbByHand(unit)) return; // the carb cleaned by hand, left rough until the bench (#1460)
     const noAir = kind === 'puncture' && this.pressureWhyNot(unit);
     if (kind === 'puncture' && !noAir) this.levelTyres(unit); // pumping up is pumping up, whether or not there was a puncture
     const done = unit.quad.faults.fix(kind, { rough: true });
@@ -483,12 +484,27 @@ export class Workshop {
     const spec = bench?.hand?.specFor(unit, kind);
     if (!spec) return false;
     const job = new BenchJob(kind, bench.params, this.game.spares);
-    if (kind === 'tyre') job.rough = true;
+    if (kind === 'tyre' || kind === 'carb') job.rough = true;
     this.tookTool = true; // the box stays open on the ground for its tools
     this.close();
     bench.hand.start(unit, job, spec, { yard: true });
     bench.say('jobStart', kind);
     return true;
+  }
+
+  /**
+   * The carb cleaned by hand where it stands (#1460): the same steps as at the bench, left rough until the bench, as the toolbox's clean
+   * always was. Its float bowl's screws want the cross-head screwdriver, which lives on the tool board: without it in the box, it says so.
+   * False when the vehicle has no carb job by hand.
+   */
+  carbByHand(unit) {
+    if (!this.game.bench?.hand?.specFor(unit, 'carb')) return false;
+    const kit = this.game.toolBoard?.kit;
+    if (kit && !kit.toHand(false).has('crossScrewdriver')) {
+      this.game.hud.toast("The float bowl's screws want the cross-head screwdriver: fetch it from the tool board and put it in the box", 3);
+      return true;
+    }
+    return this.patchByHand(unit, 'carb');
   }
 
   /**

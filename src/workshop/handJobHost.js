@@ -679,7 +679,7 @@ export class HandJobHost {
     const what = kind === 'plug' ? 'a spark plug to change' : 'that job';
     if (!unit) return id ? `no ${id} switched off with ${what}` : `no vehicle switched off with ${what}`;
     const job = new BenchJob(kind, this.bench.params, this.game.spares);
-    if (kind === 'tyre') job.rough = true; // a spare tube in the yard is left rough until the bench (#1459)
+    if (kind === 'tyre' || kind === 'carb') job.rough = true; // a spare tube or a carb clean in the yard is left rough until the bench (#1459, #1460)
     this.start(unit, job, this.specFor(unit, kind), { yard: true });
     this.bench.say('jobStart', kind);
     return `started ${job.def.name.toLowerCase()} by hand on the ${unit.label}, as the toolbox does in the yard${kind === 'plug' && unit.quad.model.getObjectByName('bonnet') ? ': lift the bonnet to get at it' : ''}`;
