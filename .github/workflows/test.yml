@@ -20,6 +20,8 @@ concurrency:
 # Changes looks at the PR's files first (tools/ciChanges.mjs): prose alone skips the shards and Smoke, and Test passes without them (#636); prose a
 # test reads, or the tests alone, can't reach the game, so they skip Smoke and run the shards (#1182). Then it reads the certificate
 # tools/certify.mjs posts: a part certified by a local run of exactly the tree checked out here skips its job too, and Test passes on it (#1523).
+# Changes also runs the issue check, as a step and not a job of its own: 7 s of work was billed as a minute on every PR (#1581). A PR that fails
+# it fails Changes, so Unit and Smoke wait for the issue to be answered: `gh run rerun --failed` then reads the issue again and runs them.
 jobs:
   Changes:
     runs-on: ubuntu-latest
@@ -41,6 +43,12 @@ jobs:
         run: |
           gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/${{ github.event.pull_request.number }}/files" --jq '.[].filename' > files.txt || : > files.txt
           node tools/ciChanges.mjs < files.txt | tee -a "$GITHUB_OUTPUT"
+      # A PR that says "Closes #n" needs every line of #n answered (tools/issueCheck.mjs, #736). It reads the issue live and runs on prose-only PRs
+      # too. After the files are read, so a red run still says what the PR changes.
+      - name: Is every line of each issue this closes answered?
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/issueCheck.mjs pr ${{ github.event.pull_request.number }}
       # Says why for each part in the log. Only a push to an open PR waits for the certificate (up to 20 s), as post runs after the push.
       - name: Was it certified by a local run of this tree?
         id: certified
@@ -48,19 +56,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR_ACTION: ${{ github.event.action }}
         run: node tools/certify.mjs check ${{ github.event.pull_request.number }}
-
-  # A PR that says "Closes #n" needs every line of #n answered (tools/issueCheck.mjs, #736). It reads the issue live and runs on prose-only PRs too.
-  Issue:
-    name: Issue check
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          sparse-checkout: tools
-      - name: Is every line of each issue this closes answered?
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node tools/issueCheck.mjs pr ${{ github.event.pull_request.number }}
 
   Unit:
     name: Unit ${{ matrix.shard }}/3
@@ -170,19 +165,18 @@ jobs:
   # the game or its smoke test was certified. An answer that is neither true nor false fails, so a Changes that stops saying fails rather than
   # skipping a job (#1182, #1523).
   Test:
-    needs: [Changes, Issue, Unit, Smoke]
+    needs: [Changes, Unit, Smoke]
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - name: The issue check passed, and every shard and Smoke part did, or the PR didn't need them, or a local run certified them
+      - name: Changes and its issue check passed, and every shard and Smoke part did, or the PR didn't need them, or a local run certified them
         env:
           CERTIFIED: ${{ needs.Changes.outputs.certified_summary }}
         run: |
           code="${{ needs.Changes.outputs.code }}"; smoke="${{ needs.Changes.outputs.smoke }}"
           unit_cert="${{ needs.Changes.outputs.unit_certified }}"; smoke_cert="${{ needs.Changes.outputs.smoke_certified }}"
-          echo "Changes: ${{ needs.Changes.result }} (code $code, smoke $smoke, certified unit $unit_cert, smoke $smoke_cert), Issue: ${{ needs.Issue.result }}, Unit: ${{ needs.Unit.result }}, Smoke: ${{ needs.Smoke.result }}"
-          [ "${{ needs.Changes.result }}" = success ] || exit 1
-          [ "${{ needs.Issue.result }}" = success ] || exit 1
+          echo "Changes: ${{ needs.Changes.result }} (code $code, smoke $smoke, certified unit $unit_cert, smoke $smoke_cert), Unit: ${{ needs.Unit.result }}, Smoke: ${{ needs.Smoke.result }}"
+          [ "${{ needs.Changes.result }}" = success ] || { echo "Changes failed: its log says whether it was the PR's files, the issue check or the certificate"; exit 1; }
           case "$code $smoke" in "true true"|"true false"|"false false") ;; *) echo "Changes said code=$code smoke=$smoke"; exit 1 ;; esac
           case "$unit_cert $smoke_cert" in "true true"|"true false"|"false true"|"false false") ;; *) echo "Changes said unit_certified=$unit_cert smoke_certified=$smoke_cert"; exit 1 ;; esac
           [ "$code" = false ] || [ "$unit_cert" = true ] || [ "${{ needs.Unit.result }}" = success ] || exit 1

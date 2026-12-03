@@ -1,19 +1,22 @@
 name: Version label
 
 # Every PR needs exactly one type label: it decides the release's version bump (tools/nextVersion.mjs), and without this
-# a PR left unlabelled would quietly release as a patch. Runs again when labels change, without re-running the tests.
-# Not on `opened`: `gh pr create --label` fires one `labeled` per label straight after, so that run only repeated them (#636). A PR opened
-# with no labels has no Version label check until one is added, and can't merge without it, as the check is required.
+# a PR left unlabelled would quietly release as a patch.
+# Once for a PR opened with its labels, on `opened`, and never on `labeled`: `gh pr create --label` fires one `labeled` for each label straight
+# after opening, so a PR with three labels ran this three times, a billed minute each for about 11 s of work (#1581). A label added to a PR
+# that is already open is checked by running this again (`gh run rerun`), as every run reads the labels live (#266); taking one off still runs
+# it, as that is how a PR would come to release as a patch without anyone noticing.
 on:
   pull_request:
-    types: [synchronize, reopened, labeled, unlabeled]
+    types: [opened, synchronize, reopened, unlabeled]
 
 permissions:
   contents: read
   pull-requests: read
 
 # No concurrency group: cancelling an older run leaves a cancelled status on the commit, and that blocks auto-merge (#320).
-# Every run reads the labels live, so each one reports the truth as of when it ran.
+# Every run reads the labels live, so each one reports the truth as of when it ran. No `if:` on the job either: a skipped job still
+# leaves a check of this name on the commit, and a skipped required check counts as passed.
 
 jobs:
   version-label:
@@ -33,10 +36,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
+          ACTION: ${{ github.event.action }}
         run: |
-          # Read the labels now, not from the event: `gh pr create --label` opens the PR before it adds them, so the
-          # `opened` payload (which a rerun reuses) can be empty.
-          LABELS=$(gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json labels --jq '[.labels[].name]')
           tags=$(git ls-remote --tags --refs origin 'v*' | sed 's|.*refs/tags/||')
           latest=$(node tools/nextVersion.mjs --latest $tags)
-          node tools/nextVersion.mjs --check "$latest" "$LABELS" | tee -a "$GITHUB_STEP_SUMMARY"
+          # Read the labels now, not from the event: `gh pr create --label` opens the PR before it adds them, and Dependabot labels its PRs
+          # after opening too, so the `opened` payload (which a rerun reuses) can be empty. On `opened` a check that fails gives them a moment
+          # to land and reads again, three times in all and 5 s apart; on any other event it reads once.
+          tries=1; [ "$ACTION" = opened ] && tries=3
+          for try in $(seq "$tries"); do
+            LABELS=$(gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json labels --jq '[.labels[].name]')
+            if said=$(node tools/nextVersion.mjs --check "$latest" "$LABELS"); then ok=0; break; else ok=1; fi
+            [ "$try" = "$tries" ] || sleep 5
+          done
+          echo "$said" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$ok"

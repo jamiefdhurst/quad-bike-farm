@@ -11,7 +11,7 @@ import { pathToFileURL } from 'node:url';
 const BAD = ['FAILURE', 'CANCELLED', 'TIMED_OUT', 'ACTION_REQUIRED', 'STARTUP_FAILURE', 'ERROR'];
 const OK = ['SUCCESS', 'NEUTRAL', 'SKIPPED'];
 
-/** Each check by name, the latest run only (a label change re-runs "Version label"; an old failure is not the answer). */
+/** Each check by name, the latest run only (a push, a label taken off or a rerun runs "Version label" again; an old failure is not the answer). */
 export function latestChecks(rollup = []) {
   const byName = new Map();
   for (const c of rollup) {
