@@ -141,7 +141,8 @@ describe('the job spec', () => {
 
   it('a job on a vehicle with no spec has none, so it runs the old way', () => {
     expect(jobSpec('crag', 'plug')).toBeNull(); // a diesel: no plug
-    expect(jobSpec('farm300', 'carb')).toBeNull();
+    expect(jobSpec('farm300', 'sump')).toBeNull(); // not done by hand yet (#1461)
+    expect(jobSpec('crag', 'carb')).toBeNull(); // a diesel: no carb (#1460)
     expect(jobSpec('farm300', 'points')).toBeNull(); // only the old bike has points
   });
 
@@ -550,5 +551,160 @@ describe('tyres by hand on every vehicle (#1459)', () => {
     const bench = fake();
     finishJob(new BenchJob('tyre'), bench);
     expect(bench.faults.fixed).toEqual(['puncture', {}]);
+  });
+});
+
+// The carb and the fuel by hand (#1460): cleaning the carb, stripping and dipping it, draining a barn find's varnished fuel and flushing
+// the fuel tap, on every vehicle that has them.
+describe('the carb and the fuel by hand (#1460)', () => {
+  const FUEL_KINDS = ['carb', 'degum', 'tap', 'fuel'];
+  const plenty = () => ({ count: () => 9, take: () => {} });
+  const job = (id, kind) => new HandJob(new BenchJob(kind, DEFAULT_BENCH_PARAMS, plenty()), jobSpec(id, kind));
+  /** Each step done right, a hold let go inside its window; the events and `with@on` for each step. */
+  function doRight(h) {
+    const out = [];
+    const used = [];
+    for (let guard = 0; h.step && guard < 20; guard++) {
+      const a = h.act;
+      used.push(`${a.with}@${a.on}`);
+      out.push(...h.use(a.with === HAND ? null : a.with, a.on));
+      if (h.holding) out.push(...hold(h, h.job.needSeconds + 0.05));
+    }
+    return { out, used };
+  }
+  /** Job `kind` on `id` done right up to (not including) step `id`. */
+  function upTo(id, kind, step) {
+    const h = job(id, kind);
+    for (let guard = 0; h.step && h.step.id !== step && guard < 20; guard++) {
+      const a = h.act;
+      h.use(a.with === HAND ? null : a.with, a.on);
+      if (h.holding) hold(h, h.job.needSeconds + 0.05);
+    }
+    return h;
+  }
+  const withCarb = () => Object.keys(JOB_SPECS).filter((id) => JOB_SPECS[id].jobs.carb);
+  const withTap = () => Object.keys(JOB_SPECS).filter((id) => JOB_SPECS[id].jobs.tap);
+
+  it('every vehicle with a carb has both carb jobs, every one with a fuel tap the tap job, and the two barn finds the fuel job', async () => {
+    const { ALL_SPECS } = await import('./helpers/vehicleModels.js');
+    const { hasCarb } = await import('../src/vehicle/faults.js');
+    const { RUSTY_ID, PLOVER_ID, RUSTY_JOBS, CLASSIC_JOBS } = await import('../src/vehicle/barnFind.js');
+    for (const spec of ALL_SPECS) {
+      expect(!!jobSpec(spec.id, 'carb'), `${spec.id} carb`).toBe(hasCarb(spec.engine));
+      expect(!!jobSpec(spec.id, 'degum'), `${spec.id} degum`).toBe(hasCarb(spec.engine));
+      expect(!!jobSpec(spec.id, 'tap'), `${spec.id} tap`).toBe(!spec.fuel?.noTap);
+    }
+    expect(RUSTY_JOBS).toContain('fuel');
+    expect(CLASSIC_JOBS).toContain('fuel');
+    expect(Object.keys(JOB_SPECS).filter((id) => JOB_SPECS[id].jobs.fuel).sort()).toEqual([PLOVER_ID, RUSTY_ID].sort());
+    for (const kind of ['carb', 'degum', 'tap']) expect(jobSpec(RUSTY_ID, kind), kind).not.toBeNull();
+    expect(withCarb()).toEqual(expect.arrayContaining(['farm300', 'clipper', 'plover', 'tor', 'finch']));
+  });
+
+  it('every part the jobs name is on the vehicle\'s model, the rusty quad\'s on whichever quad it was', async () => {
+    const { buildAllModels } = await import('./helpers/vehicleModels.js');
+    const { QUAD_SPECS } = await import('../src/vehicle/quadSpecs.js');
+    const models = Object.fromEntries((await buildAllModels()).map((m) => [m.id, m.model]));
+    const check = (id, model) => {
+      for (const kind of FUEL_KINDS) {
+        const spec = jobSpec(id, kind);
+        if (!spec) continue;
+        for (const a of Object.values(spec.steps)) {
+          if (!a) continue;
+          const p = spec.parts[a.on];
+          if (p.fixture) continue; // the washer stands in the barn
+          if (p.node === 'airBoxClips') continue; // built under the seat the first time it comes off (underSeat.js), held by #222's tests
+          expect(model.getObjectByName(p.node), `${id} ${kind} ${a.on}`).toBeTruthy();
+        }
+      }
+    };
+    for (const [id, model] of Object.entries(models)) check(id, model);
+    for (const donor of QUAD_SPECS) check('rusty', models[donor.id]);
+  });
+
+  it('each job is done to the end and clean, on every vehicle that has it', () => {
+    for (const id of Object.keys(JOB_SPECS)) {
+      for (const kind of FUEL_KINDS) {
+        if (!jobSpec(id, kind)) continue;
+        const h = job(id, kind);
+        const { out } = doRight(h);
+        expect(types(out), `${id} ${kind}`).toContain('done');
+        expect(h.job.botched, `${id} ${kind}`).toBe(false);
+      }
+    }
+  });
+
+  it('each job uses its own tools on its own parts', () => {
+    expect(doRight(job('farm300', 'carb')).used).toEqual(['hand@airBoxClips', 'crossScrewdriver@floatBowl', 'hand@carb', 'hand@floatBowl', 'crossScrewdriver@floatBowl']);
+    expect(doRight(job('tor', 'carb')).used[0]).toBe('hand@airCleaner');
+    expect(doRight(job('tz65', 'carb')).used[0]).toBe('hand@airBox');
+    expect(doRight(job('plover', 'carb')).used[0]).toBe('crossScrewdriver@floatBowl'); // its filter is on the carb: no air box
+    expect(doRight(job('finch', 'degum')).used).toEqual(['flatScrewdriver@carb', 'hand@washer', 'hand@washer', 'flatScrewdriver@carb']);
+    expect(doRight(job('bruin', 'tap')).used).toEqual(['hand@fuelTap', 'spanner13@fuelTap', 'hand@washer', 'spanner13@fuelTap']);
+    expect(doRight(job('rusty', 'fuel')).used).toEqual(['hand@sedimentBowl', 'flatScrewdriver@sedimentBowl', 'hand@fuelTap', 'flatScrewdriver@sedimentBowl']);
+    expect(doRight(job('plover', 'fuel')).used).toEqual(['hand@fuelLine', 'flatScrewdriver@fuelLine', 'hand@fuelTap', 'flatScrewdriver@fuelLine']);
+    expect(jobSpec('farm300', 'degum').parts.washer.fixture).toBe(true);
+    expect(jobSpec('farm300', 'degum').steps.dip.kit).toBe('parts washer');
+    expect(jobSpec('rusty', 'fuel').steps.flush.kit).toBe('jerry can');
+  });
+
+  it('a wrong tool slips: a screwdriver that does not fit cams out, the 10 mm spanner rounds the tap nut', () => {
+    for (const id of withCarb()) {
+      expect(types(upTo(id, 'carb', 'bowl').use('flatScrewdriver', 'floatBowl')), `${id} bowl`).toEqual(['slip']);
+      expect(types(upTo(id, 'degum', 'off').use('crossScrewdriver', 'carb')), `${id} clamps`).toEqual(['slip']);
+    }
+    for (const id of withTap()) {
+      const h = upTo(id, 'tap', 'out');
+      expect(types(h.use('spanner10', 'fuelTap')), id).toEqual(['slip']);
+      expect(types(hold(h, DEFAULT_HAND_JOB_PARAMS.roundAfter + 0.05)), id).toContain('rounded');
+      expect(h.step.id, id).toBe('out'); // nothing came undone
+    }
+    for (const id of ['rusty', 'plover']) expect(types(upTo(id, 'fuel', 'drain').use('crossScrewdriver', id === 'rusty' ? 'sedimentBowl' : 'fuelLine')), id).toEqual(['slip']);
+  });
+
+  it('too much force: the bowl screws and the clamps strip in their own words, too long in the washer or too much fuel is forced', () => {
+    for (const id of withCarb()) {
+      const c = upTo(id, 'carb', 'tight');
+      c.use('crossScrewdriver', 'floatBowl');
+      expect(types(hold(c, 2)), id).toContain('stripped');
+      expect(c.job.botched, id).toBe(true);
+      expect(c.strippedText, id).toMatch(/bowl.*stripped/);
+      const d = upTo(id, 'degum', 'on');
+      d.use('flatScrewdriver', 'carb');
+      hold(d, 2);
+      expect(d.strippedText, id).toMatch(/clamp/);
+      const w = upTo(id, 'degum', 'dip');
+      w.use(null, 'washer');
+      const forced = hold(w, 3).find((e) => e.type === 'forced');
+      expect(forced?.text, id).toMatch(/solvent/);
+    }
+    for (const id of withTap()) {
+      const h = upTo(id, 'tap', 'wash');
+      h.use(null, 'washer');
+      expect(hold(h, 3).find((e) => e.type === 'forced')?.text, id).toMatch(/gauze has torn/);
+    }
+    for (const id of ['rusty', 'plover']) {
+      const h = upTo(id, 'fuel', 'flush');
+      h.use(null, 'fuelTap');
+      const out = hold(h, 3);
+      expect(out.find((e) => e.type === 'forced')?.text, id).toMatch(/fresh fuel/);
+      expect(types(out), id).not.toContain('stripped'); // fuel through the tap is not the tap's nut
+    }
+  });
+
+  it("a step out of order doesn't go", () => {
+    const early = (h, tool, part) => h.use(tool, part).find((e) => e.type === 'early')?.text;
+    expect(early(job('farm300', 'carb'), 'crossScrewdriver', 'floatBowl')).toBe('Take the air box lid off first');
+    expect(early(upTo('farm300', 'carb', 'bowl'), null, 'carb')).toBe('The float bowl is still on');
+    expect(early(upTo('tor', 'carb', 'jets'), null, 'floatBowl')).toBe('Blow the jets through first');
+    expect(early(job('hornet', 'degum'), null, 'washer')).toBe('Take the carb off first');
+    expect(early(upTo('hornet', 'degum', 'dip'), 'flatScrewdriver', 'carb')).toBe('Blow it through and let it dry first');
+    expect(early(job('adder', 'tap'), 'spanner13', 'fuelTap')).toBe('Turn it off and put a tray under it first');
+    expect(early(upTo('adder', 'tap', 'out'), null, 'washer')).toBe('Take the tap off first');
+    expect(early(job('rusty', 'fuel'), 'flatScrewdriver', 'sedimentBowl')).toBe('Put a can under it first');
+    expect(early(upTo('plover', 'fuel', 'drain'), null, 'fuelTap')).toBe('Open the drain first');
+    const h = job('rusty', 'fuel');
+    h.use('flatScrewdriver', 'sedimentBowl');
+    expect(h.step.id).toBe('tray'); // nothing went
   });
 });

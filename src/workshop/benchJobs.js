@@ -103,7 +103,7 @@ export const JOBS = {
       { id: 'bowl', text: 'Undo the float bowl', kind: 'hold', need: 1, tool: 'screwdriver' },
       { id: 'jets', text: 'Blow through the jets', kind: 'hold', need: 1.2 },
       { id: 'refit', text: 'Put the bowl back', kind: 'press' },
-      { id: 'tight', text: 'Do the bowl screws up: snug, not tight', kind: 'hold', need: 0.6, limit: 1.3 },
+      { id: 'tight', text: 'Do the bowl screws up: snug, not tight', kind: 'hold', need: 0.6, limit: 1.3, tool: 'screwdriver' },
     ],
   },
   mounts: {
@@ -395,10 +395,10 @@ export const JOBS = {
   fuel: {
     name: 'Drain the varnished fuel',
     steps: [
-      { id: 'tray', text: 'Put a tray under the tank', kind: 'press' },
-      { id: 'drain', text: 'Open the drain: let the brown varnish run out', kind: 'hold', need: 1.5 },
+      { id: 'tray', text: 'Put a can under the drain', kind: 'press' },
+      { id: 'drain', text: 'Open the drain: let the brown varnish run out', kind: 'hold', need: 1.5, tool: 'screwdriver' },
       { id: 'flush', text: 'Flush it through: not too much', kind: 'hold', need: 0.6, limit: 1.4 },
-      { id: 'shut', text: 'Close the drain and refit the pipe', kind: 'press' },
+      { id: 'shut', text: 'Close the drain and refit the pipe', kind: 'press', tool: 'screwdriver' },
     ],
   },
   brake: {

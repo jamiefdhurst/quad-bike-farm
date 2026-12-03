@@ -45,6 +45,17 @@ export const PARTS = {
   axleNut: { node: '@wheel', name: 'axle nut', at: 'hub' }, // a bike's wheel comes off its spindle
   tyre: { node: '@wheel', name: 'tyre', at: 'tread', loose: true }, // `loose`: worked on the wheel lying on the floor once it is off
   valve: { node: '@wheel', name: 'tyre valve', at: 'rim', loose: true },
+  // The carb and the fuel (#1460): the carb and its float bowl, the air box or the cars' air cleaner, the fuel tap, the sediment bowl under
+  // it and the old bike's fuel line, named on the models (quadModel.js, vehicle/partMarks.js); and the parts washer, a `fixture` standing
+  // in the barn rather than on the vehicle (handJobHost.js finds it in the scene), pointed at `offset` up from its foot, at its sink.
+  carb: { node: 'carb', name: 'carb' },
+  floatBowl: { node: 'floatBowl', name: 'float bowl' },
+  airBox: { node: 'airbox', name: 'air box' },
+  airCleaner: { node: 'airCleaner', name: 'air cleaner' },
+  fuelTap: { node: 'fuelTap', name: 'fuel tap' },
+  sedimentBowl: { node: 'sedimentBowl', name: 'sediment bowl' },
+  fuelLine: { node: 'fuelHose', name: 'fuel line' },
+  washer: { node: 'parts-washer', name: 'parts washer', fixture: true, offset: [0, 0.95, 0] },
 };
 
 /** A wheel part's `node` until jobSpec says which wheel. */
@@ -115,6 +126,101 @@ export function wheelJobs(nut) {
 
 /** The wheel jobs (#1459): worked on one wheel, with no x-ray, nothing lifted off and no rounds. */
 export const WHEEL_JOB_KINDS = ['tyre', 'newTyres', 'bead', 'valveCore', 'plugTyre'];
+
+/**
+ * The carb and fuel jobs' steps by hand (#1460). `box` is the part the air box lid comes off by (a quad's clips under its seat, the TZ 65's
+ * and T185's air box, a car's air cleaner), or null for a carb with its filter on it (the Shepherd, the old bike, the Clipper), which skips
+ * the step. The washer's steps are done with empty hands at the parts washer itself, the guide naming it (`kit`). `strip`: what a stripped
+ * thread on that step's fixing leaves, said at the end.
+ */
+export function carbJobs(box) {
+  return {
+    carb: {
+      box: box ? { with: HAND, on: box } : null,
+      bowl: { with: 'crossScrewdriver', on: 'floatBowl', early: box ? 'Take the air box lid off first' : undefined },
+      jets: { with: HAND, on: 'carb', early: 'The float bowl is still on' },
+      refit: { with: HAND, on: 'floatBowl', early: 'Blow the jets through first' },
+      tight: { with: 'crossScrewdriver', on: 'floatBowl', early: 'Put the bowl back first', strip: "The bowl's back on, but a screw's thread is stripped: it will weep fuel" },
+    },
+    degum: {
+      off: { with: 'flatScrewdriver', on: 'carb', off: true },
+      look: { with: HAND, on: 'carb', auto: true }, // off, you look into it
+      dip: { with: HAND, on: 'washer', kit: 'parts washer', early: 'Take the carb off first', over: 'Left in too long: the solvent has eaten the float bowl gasket' },
+      blow: { with: HAND, on: 'washer', early: 'Soak it in the washer first' },
+      on: { with: 'flatScrewdriver', on: 'carb', back: true, early: 'Blow it through and let it dry first', strip: "The carb's back on, but a clamp's screw has stripped: it won't grip the boot" },
+    },
+  };
+}
+
+/** The fuel tap's nut across the flats, in mm (#1460): the 13 mm spanner, and the 10 mm slips. */
+export const TAP_NUT = 13;
+
+/** Flushing the fuel tap and its gauze filter by hand (#1460), on every vehicle with a tap: it comes off and goes back with the 13 mm spanner. */
+export const TAP_STEPS = {
+  tray: { with: HAND, on: 'fuelTap' },
+  out: { with: 'spanner13', on: 'fuelTap', off: true, early: 'Turn it off and put a tray under it first' },
+  look: { with: HAND, on: 'fuelTap', auto: true }, // out, you hold the gauze to the light
+  wash: { with: HAND, on: 'washer', kit: 'parts washer', early: 'Take the tap off first', over: 'Swilled too hard: the gauze has torn' },
+  in: { with: 'spanner13', on: 'fuelTap', back: true, early: 'Wash them in the washer first' },
+};
+
+/**
+ * Draining the varnished fuel by hand (#1460), a barn find's: a drain can under `drain` (the rusty quad's sediment bowl, its drain screw;
+ * the old bike's fuel line, its clip), the flat screwdriver on it, fresh fuel from the jerry can run through at the tap, and the drain shut.
+ * The fuel line comes right off (`off`, out of sight until it goes back); the sediment bowl stays where it is with its screw out.
+ */
+export function fuelJob(drain) {
+  const line = drain === 'fuelLine';
+  return {
+    tray: { with: HAND, on: drain },
+    drain: { with: 'flatScrewdriver', on: drain, off: line || undefined, early: 'Put a can under it first' },
+    flush: { with: HAND, on: 'fuelTap', kit: 'jerry can', early: 'Open the drain first', over: 'Too much fresh fuel: it is all over the floor' },
+    shut: { with: 'flatScrewdriver', on: drain, back: line || undefined, early: 'Flush it through first' },
+  };
+}
+
+/** The carb and fuel jobs (#1460): worked in the open, so nothing draws through the bodywork for the tap and the fuel. */
+export const OPEN_JOB_KINDS = ['tap', 'fuel'];
+
+/** A carb vehicle's carb parts (#1460): the carb with its slotted clamps, the float bowl with its cross-head screws, and `box`. */
+function carbParts(box, where) {
+  return {
+    carb: { ...PARTS.carb, where, fixing: { screw: 'slotted', tool: 'flatScrewdriver' } },
+    floatBowl: { ...PARTS.floatBowl, where: `under the carb`, fixing: { screw: 'cross', tool: 'crossScrewdriver' } },
+    ...(box ? { [box]: { ...PARTS[box] } } : {}),
+    washer: { ...PARTS.washer, where: 'in the barn, beside the bench' },
+  };
+}
+
+/** A tap vehicle's tap parts (#1460). */
+function tapParts(where) {
+  return { fuelTap: { ...PARTS.fuelTap, where, fixing: { size: TAP_NUT, tool: 'spanner13' } }, washer: { ...PARTS.washer, where: 'in the barn, beside the bench' } };
+}
+
+/**
+ * `spec` with the carb jobs (a carb `box`, or null; `carbAt` where its carb is in words), the tap job (`tapAt`, or none) and a barn find's
+ * fuel job (`drain`) added (#1460). The air box clips a quad already names keep their place.
+ */
+function withFuel(spec, { carbAt = null, box = null, tapAt = null, drain = null, drainAt = '' } = {}) {
+  const parts = { ...spec.parts };
+  const jobs = { ...spec.jobs };
+  if (carbAt) {
+    const c = carbParts(box, carbAt);
+    for (const [k, p] of Object.entries(c)) if (!parts[k]) parts[k] = p;
+    if (box === 'airBoxClips' && !parts.airBoxClips.where) parts.airBoxClips.where = 'on the air box lid, under the seat';
+    if (box === 'airBox' || box === 'airCleaner') parts[box].where = box === 'airBox' ? 'behind the engine' : 'on the right of the bay, under the bonnet';
+    Object.assign(jobs, carbJobs(box));
+  }
+  if (tapAt) {
+    Object.assign(parts, tapParts(tapAt));
+    jobs.tap = TAP_STEPS;
+  }
+  if (drain) {
+    parts[drain] = { ...PARTS[drain], where: drainAt, fixing: { screw: 'slotted', tool: 'flatScrewdriver' } };
+    jobs.fuel = fuelJob(drain);
+  }
+  return { ...spec, parts, jobs };
+}
 
 /** A vehicle's wheel parts (#1459): the wheel, its nut (sized for its kind) and its tyre and valve. */
 function wheelParts(kind) {
@@ -229,10 +335,37 @@ export const VEHICLE_KINDS = {
 };
 
 /**
- * Each vehicle's job spec, by spec id: its engine's jobs (above) and its wheels' (#1459), which every vehicle has. A diesel, with no plug,
- * has only its wheels'.
+ * Where each vehicle with a carb, a fuel tap or varnished fuel to drain has them (#1460), for `withFuel`: the injected and the diesel
+ * engines have no carb, and only the quads and bikes a fuel tap. A quad's air box lid comes off by its clips under the seat.
  */
-export const JOB_SPECS = Object.fromEntries(Object.entries(VEHICLE_KINDS).map(([id, kind]) => [id, withWheels(ENGINE_SPECS[id] ?? { shows: [], parts: {}, jobs: {} }, kind)]));
+const QUAD_CARB = { carbAt: 'behind the cylinder, under the tank', box: 'airBoxClips' };
+const FUEL_SPECS = {
+  farm300: { ...QUAD_CARB, tapAt: 'under the tank, on the left' },
+  bruin: { ...QUAD_CARB, tapAt: 'under the tank, on the right' },
+  hornet: { carbAt: 'behind the cylinder', box: 'airBoxClips', tapAt: "on the tank's left edge" },
+  rb300: { ...QUAD_CARB, tapAt: 'under the tank, at the back on the left' },
+  adder: { ...QUAD_CARB, tapAt: 'low down on the right' },
+  asp: { carbAt: 'behind the cylinder', box: 'airBoxClips', tapAt: "on the tank's left edge" },
+  tz65: { carbAt: 'behind the cylinder', box: 'airBox', tapAt: "on the tank's left edge" },
+  t185: { carbAt: 'behind the cylinder', box: 'airBox', tapAt: "on the tank's left edge" },
+  shepherd: { carbAt: 'behind the cylinder', tapAt: 'under the tank, on the left' },
+  clipper: { carbAt: 'on the left of the engine, under the bonnet', tapAt: 'under the tank, on the left of the bonnet' },
+  plover: { carbAt: 'behind the cylinder', tapAt: 'under the tank, on the left', drain: 'fuelLine', drainAt: 'from the fuel tap down to the carb' },
+  rusty: { ...QUAD_CARB, tapAt: 'under the tank', drain: 'sedimentBowl', drainAt: 'under the fuel tap' }, // whichever quad it was, its carb, tap and bowl are where every quad's are
+  tor: { carbAt: 'on the right of the engine, under the bonnet', box: 'airCleaner' },
+  finch: { carbAt: 'at the back of the head, under the air cleaner', box: 'airCleaner' },
+};
+
+/** The rusty quad (#1460): any of the regular quads under its rust, so its carb shows through its tank by the barrel every quad names. */
+const FOUND_SPECS = { rusty: { shows: ['cylinder'], parts: {}, jobs: {} } };
+
+/**
+ * Each vehicle's job spec, by spec id: its engine's jobs (above), its carb's and fuel's (#1460) and its wheels' (#1459), which every vehicle
+ * has. A diesel, with no plug or carb, has only its wheels'.
+ */
+export const JOB_SPECS = Object.fromEntries(
+  Object.entries(VEHICLE_KINDS).map(([id, kind]) => [id, withWheels(withFuel(ENGINE_SPECS[id] ?? FOUND_SPECS[id] ?? { shows: [], parts: {}, jobs: {} }, FUEL_SPECS[id]), kind)]),
+);
 
 /**
  * The spec for doing job `kind` on vehicle `vehicleId` by hand, { parts, steps }, or null when that job runs in the menu as before. A wheel
@@ -242,7 +375,11 @@ export function jobSpec(vehicleId, kind, { wheel = 'wheel_fl', where = null } = 
   const v = JOB_SPECS[vehicleId];
   const steps = v?.jobs?.[kind];
   if (!steps) return null;
-  if (!WHEEL_JOB_KINDS.includes(kind)) return { parts: v.parts, steps, shows: v.shows ?? [], hides: v.hides ?? [], rounds: v.rounds ?? null };
+  if (!WHEEL_JOB_KINDS.includes(kind)) {
+    const open = OPEN_JOB_KINDS.includes(kind); // the tap and the fuel are in the open: nothing draws through the bodywork (#1460)
+    const carb = kind === 'carb' || kind === 'degum'; // only a plug job lifts the Griffin's cover or works a car's plugs in turn
+    return { parts: v.parts, steps, shows: open ? [] : v.shows ?? [], hides: open || carb ? [] : v.hides ?? [], rounds: open || carb ? null : v.rounds ?? null };
+  }
   const words = where ?? wheelWords([{ name: wheel }], 0);
   const on = (p) => ({ ...p, node: wheel, where: p.at === 'hub' ? `on the ${words} wheel's hub` : p.at === 'under' ? `the ${words}, from under the frame` : `on the ${words} wheel` });
   const parts = Object.fromEntries(Object.entries(v.parts).filter(([, p]) => p.node === WHEEL).map(([k, p]) => [k, on(p)]));
@@ -388,13 +525,14 @@ export class HandJob {
       if (later) return [{ type: 'early', step: later.id, text: this.spec.steps[later.id].early ?? 'Not yet' }];
       // A spanner on the fixing this step turns, the wrong one: it slips.
       const fixing = this.parts[part]?.fixing;
-      if (part === act.on && fixing && tool && isSpanner(tool) && step.kind === 'hold') {
+      // (Not on a step done by hand: with a tool in your hands there, it is put down first.)
+      if (part === act.on && act.with !== HAND && fixing && tool && isSpanner(tool) && step.kind === 'hold') {
         this.slipping = 1e-6;
         this.slipTool = tool;
         return [{ type: 'slip', tool, part }];
       }
       // The wrong screwdriver on a fixing's screws (the cross-head in the old bike's slotted ones): it cams out, and nothing turns.
-      if (part === act.on && fixing && tool && isScrewdriver(tool) && isScrewdriver(fixing.tool)) return [{ type: 'slip', tool, part }];
+      if (part === act.on && act.with !== HAND && fixing && tool && isScrewdriver(tool) && isScrewdriver(fixing.tool)) return [{ type: 'slip', tool, part }];
       if (part === act.on && act.with !== HAND && !tool) return [{ type: 'needsTool', tool: act.with }];
       if (part === act.on && act.with !== HAND) return [{ type: 'wrongTool', tool: using, wants: act.with }];
       if (part === act.on) return [{ type: 'handsFull', tool }]; // a hand step with a tool in your hands: put it down first
@@ -436,7 +574,8 @@ export class HandJob {
    */
   over(e) {
     const act = this.spec.steps[e.step];
-    if (!this.parts[act?.on]?.fixing) return { type: 'forced', step: e.step, text: act?.over ?? 'Too far' };
+    // Only the tool that turns the fixing strips it: fresh fuel run through a fuel tap too long is forced, not a stripped tap (#1460).
+    if (this.parts[act?.on]?.fixing?.tool !== act?.with) return { type: 'forced', step: e.step, text: act?.over ?? 'Too far' };
     return this.strip(e);
   }
 
@@ -461,6 +600,12 @@ export class HandJob {
   /** How it went: whether the thread was stripped, for the line at the end. */
   get stripped() {
     return this.job.flaws.some((f) => f.how === 'stripped');
+  }
+
+  /** What the stripped thread leaves, for the line at the end: the step's own words (#1460), or the plug's. */
+  get strippedText() {
+    const f = this.job.flaws.find((x) => x.how === 'stripped');
+    return f ? (this.spec.steps[f.step]?.strip ?? 'New plug in, but the thread in the head is stripped: it will never seal right') : null;
   }
 }
 

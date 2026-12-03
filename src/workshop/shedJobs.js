@@ -43,11 +43,11 @@ export const SHED_JOBS = {
     name: 'Strip and dip the gummed carb',
     piece: 'washer',
     steps: [
-      { id: 'off', text: 'Take the carb off its manifold', kind: 'hold', need: 1 },
+      { id: 'off', text: 'Take the carb off its manifold', kind: 'hold', need: 1, tool: 'screwdriver' },
       { id: 'look', text: 'Look at the jets: are they varnished?', kind: 'press', inspect: true },
       { id: 'dip', text: 'Strip it and soak the parts in the washer: until the varnish lifts', kind: 'hold', need: 1.2, limit: 2.6 },
       { id: 'blow', text: 'Blow every passage through and let it dry', kind: 'press' },
-      { id: 'on', text: 'Bolt it back on and tighten the clamps: snug, not tight', kind: 'hold', need: 0.6, limit: 1.3 },
+      { id: 'on', text: 'Bolt it back on and tighten the clamps: snug, not tight', kind: 'hold', need: 0.6, limit: 1.3, tool: 'screwdriver' },
     ],
   },
   tap: {
@@ -55,10 +55,10 @@ export const SHED_JOBS = {
     piece: 'washer',
     steps: [
       { id: 'tray', text: 'Turn the tap off and put a tray under it', kind: 'press' },
-      { id: 'out', text: 'Unscrew the tap and the gauze filter', kind: 'hold', need: 0.9 },
+      { id: 'out', text: 'Unscrew the tap and the gauze filter', kind: 'hold', need: 0.9, tool: 'spanner' },
       { id: 'look', text: 'Hold the gauze to the light: how much is blocked?', kind: 'press', inspect: true },
       { id: 'wash', text: 'Swill them in the washer: until the gauze is clear', kind: 'hold', need: 1, limit: 2.2 },
-      { id: 'in', text: 'Refit them and turn the tap on', kind: 'press' },
+      { id: 'in', text: 'Refit them and turn the tap on', kind: 'press', tool: 'spanner' },
     ],
   },
   chainWash: {

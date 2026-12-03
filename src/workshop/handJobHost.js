@@ -127,7 +127,8 @@ export class HandJobHost {
   findParts() {
     const model = this.unit.quad.model;
     for (const [key, p] of Object.entries(this.hand.parts)) {
-      const node = p.loose && this.lying ? this.lying : this.nodes[key]?.name === p.node ? this.nodes[key] : model.getObjectByName(p.node); // a wheel's tyre and valve go with it to the floor
+      const from = p.fixture ? this.game.scene : model; // the parts washer stands in the barn, not on the vehicle (#1460)
+      const node = p.loose && this.lying ? this.lying : this.nodes[key]?.name === p.node ? this.nodes[key] : from?.getObjectByName(p.node); // a wheel's tyre and valve go with it to the floor
       if (!node || this.nodes[key] === node) continue;
       this.nodes[key] = node;
       this.proxyFor(key);
@@ -154,7 +155,9 @@ export class HandJobHost {
     const node = this.nodes[key];
     node.add(proxy);
     const at = this.hand?.parts[key]?.at;
+    const offset = this.hand?.parts[key]?.offset;
     if (at) proxy.position.copy(this.onWheel(node, at));
+    else if (offset) proxy.position.set(...offset); // a fixture's: up from its foot to where you work it (the washer's sink)
     // A mesh built in its parent's frame (the cap's tube) has its middle in its geometry, not at its origin.
     else if (node.isMesh) {
       node.geometry.computeBoundingSphere();
@@ -348,7 +351,7 @@ export class HandJobHost {
     const unit = this.unit;
     this.bench.asIfOpen(unit, hand.job, () => this.bench.handle(benchEvents, look));
     if (hand.done) {
-      if (hand.stripped) hud.toast('New plug in, but the thread in the head is stripped: it will never seal right', 4);
+      if (hand.stripped) hud.toast(hand.strippedText, 4);
       this.stop();
     } else this.sync();
   }
@@ -459,8 +462,11 @@ export class HandJobHost {
     const order = new Map(); // drawn without the depth test, so in order: what they sit on, then the parts, then the tool on top
     shown.forEach((n, i) => n?.traverse((o) => order.set(o, 9 - i))); // the first named (the head) over the next (the barrel under it)
     this.holder.traverse((o) => order.set(o, 11));
-    const worked = Object.entries(this.nodes ?? {}).filter(([k]) => this.hand.uses(k)).map(([, n]) => n); // only the parts the job is on
-    if (this.near()) for (const node of [...worked, ...shown]) node?.traverse((o) => o.isMesh && o.visible && !proxies.has(o) && !Array.isArray(o.material) && want.add(o));
+    const worked = Object.entries(this.nodes ?? {}).filter(([k]) => this.hand.uses(k));
+    const fixtures = new Set(); // the parts washer (#1460): it glows where it stands, wherever you are, and never draws through anything
+    for (const [k, n] of worked) if (this.hand.parts[k]?.fixture) n.traverse((o) => fixtures.add(o));
+    const near = this.near() ? [...worked.map(([, n]) => n), ...shown] : worked.filter(([k]) => this.hand.parts[k]?.fixture).map(([, n]) => n); // only the parts the job is on
+    for (const node of near) node?.traverse((o) => o.isMesh && o.visible && !proxies.has(o) && !Array.isArray(o.material) && want.add(o));
     for (const [m, mat] of this.xrayed) {
       if (want.has(m)) continue;
       m.material.dispose();
@@ -472,7 +478,7 @@ export class HandJobHost {
       if (this.xrayed.has(m)) continue;
       this.xrayed.set(m, m.material);
       m.material = m.material.clone(); // the quad's rubber is shared with every other quad: only this one's cap is changed
-      if (!this.xray) continue; // in the open (the old bike, a car's bay): only the glow, drawn where it is
+      if (!this.xray || fixtures.has(m)) continue; // in the open (the old bike, a car's bay, the washer): only the glow, drawn where it is
       m.material.depthTest = false;
       m.material.transparent = true; // drawn with the faded bodywork, which three draws after everything opaque, so renderOrder puts these over it
       m.renderOrder = order.get(m) ?? 10;
@@ -500,7 +506,7 @@ export class HandJobHost {
 
   /** Whether you are stood at the part: the x-ray and the cutaway are only for while you work on it, not through the barn's walls. */
   near() {
-    const node = this.nodes?.plug ?? Object.values(this.nodes ?? {})[0];
+    const node = this.nodes?.plug ?? Object.entries(this.nodes ?? {}).find(([k]) => !this.hand?.parts[k]?.fixture)?.[1]; // on the vehicle, not the washer
     const cam = this.game.camera;
     if (!node || !cam) return false;
     return cam.getWorldPosition(new THREE.Vector3()).distanceTo(node.getWorldPosition(new THREE.Vector3())) < REACH + 1;
@@ -529,7 +535,7 @@ export class HandJobHost {
     const g = this.hand?.guide();
     const node = this.nodes?.plug ?? (g && this.nodes[g.part]);
     const cam = this.game.camera;
-    if (!node || !cam || !this.unit || !this.xray) return this.unfade();
+    if (!node || !cam || !this.unit || !this.xray || this.hand.parts[g?.part]?.fixture) return this.unfade(); // nothing to cut away at the washer
     const at = node.getWorldPosition(new THREE.Vector3());
     const eye = cam.getWorldPosition(new THREE.Vector3());
     const far = eye.distanceTo(at);
