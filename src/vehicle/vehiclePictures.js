@@ -11,7 +11,7 @@ import { buildMowerModel, MOWER_LAYOUT } from './mowerModel.js';
 import { buildTractorModel, TRACTOR_LAYOUT } from './tractorModel.js';
 import { buildUtvModel, UTV_LAYOUT } from './utvModel.js';
 import { buildCabModel, TOR_LAYOUT, CRAG_LAYOUT } from './cabModel.js';
-import { buildCarModel, carLayout } from './carModel.js';
+import { buildCarModel, carLayout, carModelOptions } from './carModel.js';
 
 /**
  * A photo of a vehicle for a small ad (#1392): its own model, built fresh in the colour the ad gives and wearing the wear the ad says (the
@@ -33,7 +33,7 @@ const KINDS = [
   ['tractor', (s, o) => [buildTractorModel(o), TRACTOR_LAYOUT]],
   ['utv', (s, o) => [buildUtvModel(o), UTV_LAYOUT]],
   ['landRover', (s, o) => [buildCabModel({ ...o, variant: s.crag ? 'crag' : 'tor' }), s.crag ? CRAG_LAYOUT : TOR_LAYOUT]],
-  ['car', (s, o) => [buildCarModel({ ...o, kind: s.car, own: !!s.owner }), carLayout(s.car)]], // an ad's car is shot as nobody's (classifiedsView.js)
+  ['car', (s, o) => [buildCarModel({ ...o, ...carModelOptions(s) }), carLayout(s.car)]], // as the game builds it; an ad's car is shot as nobody's (adSpec)
 ];
 
 /** A quad: no kind flag, and a body style the quad model knows. */

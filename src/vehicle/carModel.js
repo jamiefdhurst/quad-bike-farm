@@ -180,6 +180,9 @@ export function buildCarModel({ kind = 'finch', bodyColor = 0x9fb8cc, reg = null
   return buildFinchModel({ bodyColor, reg });
 }
 
+/** How a car spec's model is built: its kind, and whether it is its owner's (a bought car has none, `usedSpec`, so none of her things; #1574). */
+export const carModelOptions = (spec) => ({ kind: spec.car, own: !!spec.owner });
+
 /** The front backrests tipped forward, 0 (upright) to 1 (right forward), by seat name ({ left, driver }). */
 export function poseCarSeats(model, tips) {
   for (const name of CAR_TIPPING_SEATS) {

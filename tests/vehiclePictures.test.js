@@ -177,5 +177,9 @@ describe("a car in an ad is nobody's (#1574)", () => {
     expect(has(pics.adSpec(griffin), 'jessSticker')).toBe(false);
     expect(has(usedSpec(griffin, { specId: 'griffin', colour: 0x2f5fa8, hours: 1, miles: 1, wear: 0.2, bodyWear: 0.2 }), 'primerWing')).toBe(false);
     expect(pics.adSpec(undefined)).toBe(undefined);
+    // and the game builds the delivered car from the same options as the photo (quadUnit.js)
+    const { carModelOptions } = await import('../src/vehicle/carModel.js');
+    expect(carModelOptions(griffin)).toEqual({ kind: 'griffin', own: true });
+    expect(carModelOptions(usedSpec(griffin, { specId: 'griffin', colour: 0x2f5fa8, hours: 1, miles: 1, wear: 0.2, bodyWear: 0.2 }))).toEqual({ kind: 'griffin', own: false });
   });
 });
