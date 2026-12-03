@@ -3432,7 +3432,7 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'How do I open the Griffin\'s hatch?',
-        a: `The same way: press <kbd>T</kbd>, stopped, from the driver's seat or standing beside the car, and the hatch lifts up and back with its spoiler on gas struts, over Jess's bass box.
+        a: `The same way: press <kbd>T</kbd>, stopped, from the driver's seat or standing beside the car, and the hatch lifts up and back on gas struts (on Jess's, with her spoiler, over her bass box).
           Press it again to shut it. It won't open while the Griffin is moving. Its doors swing out at the side you get in at.`,
         tip: 'T lifts and shuts the Griffin\'s hatch too.',
       },
