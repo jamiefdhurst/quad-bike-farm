@@ -2214,8 +2214,9 @@ export const FAQ_SECTIONS = [
           or worn open, with the polo's collar out over the shirt's and the shirt's sharper points just showing past it; some days a second polo, white or black and a size bigger, over their own, so you
           can see the one underneath at the collar and the sleeves; and now and then a collar is popped. Jess is likelier than Amy to
           pop hers. About one day in ten each wears a white or pale blue shirt and a tie the colour of her polo, on its own or over the
-          polo: Amy usually has it done right up, and Jess usually wears it loosened, with a button or a few undone and the knot pulled
-          down over the open neck. On a very warm day (over 20°C at its warmest) Jess may turn up in just a string crop-top. Their hair is dealt
+          polo: Amy usually has it done right up, and Jess usually wears it loosened, anything from the top button to the whole shirt
+          undone, the knot pulled down a little at the collar and the tie hanging down the open front. A plaid buttoned up can be undone as far
+          on her. On a very warm day (over 20°C at its warmest) Jess may turn up in just a string crop-top. Their hair is dealt
           the same way: some days a girl has it tied back in a high ponytail with an elastic, Amy about one day in three and Jess about one in
           seven. It swings as she walks and rides, comes out under the back of her helmet, and tucks away under her hood. A day's outfit stays the
           same all day, and a jumper or a wax jacket goes on over whatever they're wearing.`,
