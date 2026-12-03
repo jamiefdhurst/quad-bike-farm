@@ -335,6 +335,10 @@ export function buildUnderSeat(L) {
     put(g, new THREE.CylinderGeometry(0.008, 0.014, 0.024, 10), mat, tx, floor + 0.124, termZ, s > 0 ? 'seatBootRed' : 'seatBootBlack'); // its boot
   }
   mark(g, 'batteryTerminals', batX, floor + 0.124, termZ); // between the two
+  // The battery out and in by hand (#1468): its middle, and each terminal's boot; the strap comes off with it, so no hold-down.
+  mark(g, 'battery', batX, floor + 0.07, batZ);
+  mark(g, 'batteryRed', batX + (batW / 2 - 0.016), floor + 0.124, termZ);
+  mark(g, 'batteryBlack', batX - (batW / 2 - 0.016), floor + 0.124, termZ);
   g.add(new THREE.Mesh(cableGeometry([[batX + batW / 2 - 0.016, floor + 0.128, termZ], [batX + 0.05, floor + 0.11, at(0.42)], [-0.13, floor + 0.03, at(0.44)]], 0.0055, { steps: 4 }), m.red)); // to the starter relay
   put(g, new THREE.BoxGeometry(0.03, 0.025, 0.04), m.black, -0.13, floor + 0.02, at(0.44)); // the starter relay, on the tray's side
   g.add(new THREE.Mesh(cableGeometry([[batX - batW / 2 + 0.016, floor + 0.128, termZ], [-(hw - 0.04), floor + 0.06, termZ + 0.03], [-(hw - 0.025), floor + 0.035, at(0.46)]], 0.0055, { steps: 4 }), m.black)); // the earth, to the frame

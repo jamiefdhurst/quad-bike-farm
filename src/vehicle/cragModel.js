@@ -151,6 +151,7 @@ export function buildCragModel({ bodyColor = 0x4f6f86, dashStyle = 'crag', reg =
     }, root);
     name.position.set(0, 1.07, pz + 0.0215);
     rbox(0.78, 0.1, 0.04, 0.012, paint, 0, 0.635, pz + 0.005, root); // the apron under it, over the bumper (its top is the grille panel's bottom, not inside it)
+    partMark(root, 'horn', 0.24, 0.76, pz - 0.08); // the horn behind the grille on the left, for new bulbs, blades and horn by hand (#1468)
     for (const s of [-1, 1]) {
       const wz = (DEF_FRONT.wingFace + wing.scuttle) / 2;
       const wl = DEF_FRONT.wingFace + 0.02 - wing.scuttle;
@@ -162,7 +163,9 @@ export function buildCragModel({ bodyColor = 0x4f6f86, dashStyle = 'crag', reg =
       // The lamp panel: a black plastic surround on the wing's face with the round headlamp, the sidelamp above and the indicator below.
       const lx = s * 0.58;
       rbox(0.32, 0.3, 0.02, 0.012, MAT.black, lx, 0.87, DEF_FRONT.wingFace + 0.02, root);
-      add(new THREE.CylinderGeometry(0.1, 0.1, 0.03, 22).rotateX(Math.PI / 2), MAT.galv, root).position.set(lx - s * 0.04, 0.87, DEF_FRONT.wingFace + 0.03); // the headlamp's rim
+      const rim = add(new THREE.CylinderGeometry(0.1, 0.1, 0.03, 22).rotateX(Math.PI / 2), MAT.galv, root); // the headlamp's rim
+      rim.position.set(lx - s * 0.04, 0.87, DEF_FRONT.wingFace + 0.03);
+      if (s > 0) rim.name = 'headlampRim'; // the nearside one, off for new bulbs by hand (#1468)
       add(new THREE.CylinderGeometry(0.088, 0.088, 0.02, 22).rotateX(Math.PI / 2), lensMat, root).position.set(lx - s * 0.04, 0.87, DEF_FRONT.wingFace + 0.042);
       lampAt(lx + s * 0.12, 0.96, DEF_FRONT.wingFace + 0.03, 0.022, sideMat, 1); // the sidelamp, above and outboard
       lampAt(lx + s * 0.12, 0.78, DEF_FRONT.wingFace + 0.03, 0.022, amber, 1); // the indicator below it

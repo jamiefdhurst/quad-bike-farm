@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { loftGeometry, rod, sweepGeometry, springGeometry, gripGeometry, mergeStatic } from './quadGeometry.js';
 import { cableGeometry, hoseGeometry } from './detail/cables.js';
-import { markBelow, partMark } from './partMarks.js';
+import { markBelow, markBattery, partMark } from './partMarks.js';
 import { drumGeometry } from './detail/brakes.js';
 import { treadTyre } from './detail/tread.js';
 import { buildChainDrive } from './detail/chainDrive.js';
@@ -265,6 +265,7 @@ export function addAgEngine(root, MAT) {
   mesh(hoseGeometry([[C.x, C.y, C.z - 0.03], [C.x, C.y - 0.01, C.z - 0.1], [C.x, 0.58, -0.2]], 0.02, { sag: 0.0, radial: 8, clamps: false }).hose, MAT.rubber, root, 'airHose');
   partMark(root, 'airFilter', C.x, 0.58, -0.2); // the air jobs by hand (#1462): the filter at the air hose's end, the boot on to the cylinder
   partMark(root, 'intakeBoot', C.x, C.y, C.z + 0.08);
+  markBattery(root, { battery: [-0.11, 0.62, -0.3], red: [-0.11, 0.69, -0.25], black: [-0.11, 0.69, -0.35], holdDown: [-0.11, 0.69, -0.3] }); // the battery under the right side panel, below the seat, for taking it out by hand (#1468)
   const mount = new THREE.Group();
   mount.userData.keep = true;
   mount.position.set(C.x + C.len / 2 + 0.01, C.y, C.z);

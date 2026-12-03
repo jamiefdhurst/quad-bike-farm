@@ -127,6 +127,7 @@ export function buildTorModel({ bodyColor = 0x3b4a36, dashStyle = 'tor', reg = n
     }, root);
     name.position.set(0, 1.12, pz + 0.0215);
     rbox(0.72, 0.06, 0.04, 0.012, paint, 0, 0.655, pz + 0.005, root); // the valance under it, over the bumper: its face (pz + 0.025) is not the grille frame's (pz + 0.035)
+    partMark(root, 'horn', 0.22, 0.76, pz - 0.08); // the horn behind the grille on the left, for new bulbs, blades and horn by hand (#1468)
 
     for (const s of [-1, 1]) {
       const wz = (TOR_FRONT.wingFace + wing.scuttle) / 2; // the flat top runs from the scuttle to the front edge
@@ -139,6 +140,7 @@ export function buildTorModel({ bodyColor = 0x3b4a36, dashStyle = 'tor', reg = n
       const lx = s * 0.55;
       const bezel = add(new THREE.CylinderGeometry(0.1, 0.1, 0.04, 22).rotateX(Math.PI / 2), MAT.galv, root); // the headlamp's rim
       bezel.position.set(lx, 0.91, TOR_FRONT.wingFace + 0.012);
+      if (s > 0) bezel.name = 'headlampRim'; // the nearside one, off for new bulbs by hand (#1468)
       const lamp = add(new THREE.CylinderGeometry(0.087, 0.087, 0.02, 22).rotateX(Math.PI / 2), lensMat, root);
       lamp.position.set(lx, 0.91, TOR_FRONT.wingFace + 0.032);
       add(new THREE.CylinderGeometry(0.03, 0.03, 0.02, 14).rotateX(Math.PI / 2), sideMat, root).position.set(s * 0.74, 1.02, TOR_FRONT.wingFace + 0.02); // the sidelamp, above and outboard

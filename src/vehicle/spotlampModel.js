@@ -47,6 +47,7 @@ export function addSpotlamps(model) {
   for (const s of spots) {
     const top = s.y + RISE;
     const stalk = keep(new THREE.Mesh(new THREE.BoxGeometry(0.022, RISE - LAMP_R + EMBED, 0.022), STALK));
+    stalk.userData.spotStalk = true; // shown on its own once bolted on, while a pair is fitted by hand (#1468)
     stalk.position.set(s.x, s.y - EMBED + (RISE - LAMP_R + EMBED) / 2, s.z);
     const body = keep(new THREE.Mesh(new THREE.CylinderGeometry(LAMP_R, LAMP_R * 0.85, LAMP_LEN, 20).rotateX(Math.PI / 2), HOUSING));
     body.position.set(s.x, top, s.z + LAMP_LEN / 2 - 0.02);
@@ -61,6 +62,14 @@ export function addSpotlamps(model) {
     group.add(stalk, body, rim, lens, halo);
     lenses.push(lens);
   }
+  // Where a job by hand points (#1468): the first stalk's foot, where it bolts on, and the first lamp, mounted, wired and aimed.
+  const [a] = spots;
+  for (const [name, y, z] of [['spotStalks', a.y + 0.01, a.z], ['spotLamp', a.y + RISE, a.z + LAMP_LEN / 2]]) {
+    const mark = new THREE.Object3D();
+    mark.name = name;
+    mark.position.set(a.x, y, z);
+    group.add(mark);
+  }
   group.userData.lensMaterial = lensMat;
   group.userData.haloMaterial = haloMat;
   model.add(group);
@@ -69,11 +78,22 @@ export function addSpotlamps(model) {
   return group;
 }
 
+/**
+ * How far a pair being fitted by hand has gone (#1468): { stalks, lamps } shown, or null when no job is on. setSpotlamps reads it each frame.
+ */
+export function fittingSpotlamps(model, fitting) {
+  const g = model.userData.spotGroup;
+  if (g) g.userData.fitting = fitting;
+}
+
 /** Shows or hides the pair and sets how brightly it burns (0..1). */
 export function setSpotlamps(model, fitted, level) {
   const g = model.userData.spotGroup;
   if (!g) return;
-  g.visible = fitted;
+  // A pair being fitted by hand (#1468): shown as far as it has gone, the stalks once bolted on and the lamps once mounted.
+  const fitting = !fitted ? g.userData.fitting : null;
+  g.visible = fitted || !!fitting;
+  for (const c of g.children) if (c.isMesh || c.isSprite) c.visible = !fitting || (c.userData.spotStalk ? fitting.stalks : fitting.lamps);
   const lit = level > 0.02;
   g.userData.lensMaterial.emissive.setHex(lit ? 0xf4f8ff : 0x000000);
   g.userData.lensMaterial.emissiveIntensity = lit ? LENS_GLOW * level : 0;

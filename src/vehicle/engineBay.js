@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { loftGeometry, mergeStatic } from './quadGeometry.js';
 import { cableGeometry, hoseGeometry } from './detail/cables.js';
-import { partMark } from './partMarks.js';
+import { partMark, markBattery } from './partMarks.js';
 import { boltsMesh, boltRow, boltCircle } from './detail/fixings.js';
 import { buildBonnetCatch } from './detail/fittings.js';
 import { rounded, merge, mesh, keepGroup } from './detail/parts.js';
@@ -304,6 +304,7 @@ export function buildEngineBay(root, kind) {
   box(0.03, 0.012, 0.26, 0.004, m.steel, bx, by + 0.19, bz); // the clamp bar across its top
   cyl(0.011, 0.025, m.red, bx - 0.05, by + 0.2, bz + 0.08, null, 10); // the terminals: positive with its red cover
   cyl(0.01, 0.022, m.steel, bx - 0.05, by + 0.2, bz - 0.08, null, 10);
+  markBattery(g, { battery: [bx, by + 0.095, bz], red: [bx - 0.05, by + 0.2, bz + 0.08], black: [bx - 0.05, by + 0.2, bz - 0.08], holdDown: [bx, by + 0.195, bz] }); // by hand (#1468)
   mesh(cableGeometry([[bx - 0.05, by + 0.21, bz + 0.08], [bx - 0.12, by + 0.16, bz + 0.02], [0.13, yBlock - 0.02, z0 + len - 0.1]], 0.009), m.red, g); // to the starter
   mesh(cableGeometry([[bx - 0.05, by + 0.21, bz - 0.08], [bx - 0.04, by + 0.05, bz - 0.15], [bx + 0.06, by - 0.1, bz - 0.2]], 0.009), m.plastic, g); // the earth strap to the chassis
 
@@ -656,6 +657,7 @@ export function buildCarBay(root, kind, body) {
   box(0.025, 0.012, 0.25, 0.004, m.steel, bx, bTop + 0.005, bz);
   cyl(0.011, 0.022, m.red, bx - sb * 0.05, bTop + 0.01, bz + 0.08, null, 10);
   cyl(0.01, 0.02, m.steel, bx - sb * 0.05, bTop + 0.01, bz - 0.08, null, 10);
+  markBattery(g, { battery: [bx, by + 0.09, bz], red: [bx - sb * 0.05, bTop + 0.01, bz + 0.08], black: [bx - sb * 0.05, bTop + 0.01, bz - 0.08], holdDown: [bx, bTop + 0.01, bz] }); // by hand (#1468)
   mesh(cableGeometry([[bx - sb * 0.05, bTop + 0.02, bz + 0.08], [bx - sb * 0.12, bTop - 0.04, bz + 0.02], [xc + sb * 0.12, 0.47, zc - depth / 2 - 0.02]], 0.008), m.red, g);
   mesh(cableGeometry([[bx - sb * 0.05, bTop + 0.02, bz - 0.08], [bx - sb * 0.04, by, bz - 0.15], [sb * (inner - 0.006), by - 0.04, bz - 0.2]], 0.008), m.plastic, g);
   const side = (fn) => fn(-sb * (inner - 0.1), slam - 0.2);
