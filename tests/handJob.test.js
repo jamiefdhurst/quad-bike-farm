@@ -1191,3 +1191,197 @@ describe('the exhaust by hand: packing, the patch and the joint (#1463)', () => 
     expect(fj.levels.exhaustBlow).toBeUndefined();
   });
 });
+
+// Inside the engine by hand (#1464): a two-stroke's top end rebuilt, the Hornet's big-bore kit fitted and a four-stroke's valve clearances
+// set, each with its right tools on its right parts.
+describe('inside the engine by hand: the top end, the big-bore kit and the valves (#1464)', () => {
+  const INSIDE_KINDS = ['topEnd', 'bore', 'valves'];
+  const job = (id, kind) => new HandJob(new BenchJob(kind, DEFAULT_BENCH_PARAMS, { count: () => 9, take: () => {} }), jobSpec(id, kind));
+  function stepRight(h) {
+    const a = h.act;
+    const out = h.use(a.with === HAND ? null : a.with, a.on);
+    if (h.holding) out.push(...hold(h, h.job.needSeconds + 0.05));
+    return { out, used: `${a.with}@${a.on}` };
+  }
+  function doRight(h) {
+    const out = [];
+    const used = [];
+    for (let guard = 0; h.step && guard < 20; guard++) {
+      const r = stepRight(h);
+      out.push(...r.out);
+      used.push(r.used);
+    }
+    return { out, used };
+  }
+  function upTo(id, kind, step) {
+    const h = job(id, kind);
+    for (let guard = 0; h.step && h.step.id !== step && guard < 20; guard++) stepRight(h);
+    return h;
+  }
+  const having = (kind) => Object.keys(JOB_SPECS).filter((id) => JOB_SPECS[id].jobs[kind]);
+  const TWO_STROKES = ['adder', 'asp', 'hornet', 'plover', 't185', 'tz65'];
+  const FOUR_STROKES = ['bruin', 'clipper', 'crag', 'farm300', 'finch', 'griffin', 'hartley', 'rb300', 'shepherd', 'tor', 'ursa', 'vauclair', 'yak'];
+
+  it('every vehicle the bench offers each job on has it in its spec, and no other', async () => {
+    const { ALL_SPECS } = await import('./helpers/vehicleModels.js');
+    const { jobAvailable } = await import('../src/workshop/benchJobs.js');
+    for (const spec of ALL_SPECS) {
+      const engine = { params: { ...spec.engine }, scuff: 1 }; // scuffed, so a two-stroke's top end is worth pulling down
+      for (const kind of INSIDE_KINDS) expect(!!jobSpec(spec.id, kind), `${spec.id} ${kind}`).toBe(jobAvailable(kind, engine));
+    }
+    expect(having('topEnd').sort()).toEqual(TWO_STROKES);
+    expect(having('bore')).toEqual(['hornet']); // the only engine a kit is made for
+    expect(having('valves').sort()).toEqual(FOUR_STROKES);
+    expect(specProblems()).toEqual([]);
+  });
+
+  it("every part the jobs name is on the vehicle's model", async () => {
+    const { buildAllModels } = await import('./helpers/vehicleModels.js');
+    const { buildBedBay } = await import('../src/vehicle/yakBay.js');
+    for (const { id, model } of await buildAllModels()) {
+      if (id === 'yak') buildBedBay(model.getObjectByName('bodyRoot')); // its engine under the bed, built the first time the bed tips
+      for (const kind of INSIDE_KINDS) {
+        const spec = jobSpec(id, kind);
+        if (!spec) continue;
+        for (const a of Object.values(spec.steps)) expect(model.getObjectByName(spec.parts[a.on].node), `${id} ${kind} ${a.on}`).toBeTruthy();
+      }
+    }
+  });
+
+  it('each job is done to the end and clean, on every vehicle that has it', () => {
+    for (const kind of INSIDE_KINDS) {
+      for (const id of having(kind)) {
+        const h = job(id, kind);
+        expect(types(doRight(h).out), `${id} ${kind}`).toContain('done');
+        expect(h.job.botched, `${id} ${kind}`).toBe(false);
+      }
+    }
+  });
+
+  it('each job uses its own tools on its own parts', () => {
+    for (const id of having('topEnd')) {
+      expect(doRight(job(id, 'topEnd')).used, id).toEqual(['socketSet@headNuts', 'hand@barrel', 'hand@piston', 'hand@barrel', 'socketSet@headNuts']); // the look follows the barrel off
+    }
+    expect(doRight(job('hornet', 'bore')).used).toEqual(['socketSet@headNuts', 'hand@barrel', 'hand@piston', 'hand@barrel', 'socketSet@headNuts']);
+    expect(jobSpec('hornet', 'bore').steps.fit.kit).toBe('big-bore kit');
+    for (const id of having('valves')) {
+      const cover = JOB_SPECS[id].parts.tappetCovers ? 'spanner10@tappetCovers' : 'spanner10@rockerCover';
+      const used = ['socketSet@crankNut', 'feelerGauge@valveAdjusters', 'spanner10@valveAdjusters', 'flatScrewdriver@valveAdjusters', 'spanner10@valveAdjusters'];
+      expect(doRight(job(id, 'valves')).used, id).toEqual([cover, ...used, cover]);
+    }
+    expect(['farm300', 'bruin', 'rb300', 'ursa', 'shepherd'].every((id) => JOB_SPECS[id].parts.tappetCovers)).toBe(true); // a quad's and a bike's round caps
+    expect(JOB_SPECS.hartley.parts.crankNut.fixing.size).toBe(27);
+    expect(job('tz65', 'topEnd').guide()).toMatchObject({ name: 'head nuts', tool: 'socket set', where: 'on top of the cylinder head' });
+    expect(job('tor', 'valves').guide()).toMatchObject({ text: 'Take the rocker cover off', name: 'rocker cover', tool: '10 mm spanner' });
+    expect(upTo('farm300', 'valves', 'gap').guide()).toMatchObject({ name: 'valve adjusters', tool: 'flat screwdriver' });
+    expect(job('ursa', 'valves').guide()).toMatchObject({ text: 'Take the tappet covers off', name: 'tappet covers', tool: '10 mm spanner' });
+  });
+
+  it('the old piston comes out to look at once the barrel is off', () => {
+    const h = upTo('asp', 'topEnd', 'barrel');
+    const out = h.use(null, 'barrel');
+    out.push(...hold(h, h.job.needSeconds + 0.05));
+    expect(out.find((e) => e.type === 'look')).toMatchObject({ part: 'piston' });
+    expect(h.step.id).toBe('piston');
+  });
+
+  it('a wrong tool slips: a spanner on the head nuts, the crank nut or the adjusters, and held on it rounds them', () => {
+    for (const id of having('topEnd')) {
+      for (const tool of ['spanner10', 'spanner13']) {
+        const h = job(id, 'topEnd');
+        expect(types(h.use(tool, 'headNuts')), `${id} ${tool}`).toEqual(['slip']);
+        expect(types(hold(h, DEFAULT_HAND_JOB_PARAMS.roundAfter + 0.05)), id).toContain('rounded');
+        expect(h.step.id, id).toBe('head'); // nothing was undone
+      }
+      expect(types(upTo(id, 'topEnd', 'tight').use('spanner13', 'headNuts')), id).toEqual(['slip']);
+    }
+    expect(types(upTo('hornet', 'bore', 'tight').use('spanner10', 'headNuts'))).toEqual(['slip']);
+    for (const id of having('valves')) {
+      expect(types(upTo(id, 'valves', 'top').use('spanner13', 'crankNut')), id).toEqual(['slip']);
+      for (const step of ['nut', 'gap', 'lock']) expect(types(upTo(id, 'valves', step).use('spanner13', 'valveAdjusters')), `${id} ${step}`).toEqual(['slip']);
+      // The cross-head goes nowhere the flat one turns the adjusters; and the barrel and piston are done by hand: a tool is put down first.
+      expect(types(upTo(id, 'valves', 'gap').use('crossScrewdriver', 'valveAdjusters')), id).toEqual(['wrongTool']);
+    }
+    expect(types(upTo('t185', 'topEnd', 'barrel').use('spanner10', 'barrel'))).toEqual(['handsFull']);
+  });
+
+  it('too much force: a ring snaps forcing the barrel, the adjusters pinch the gauge, and a head nut or a locknut strips', () => {
+    const forced = (h, tool, part) => {
+      h.use(tool, part);
+      return hold(h, 3).find((e) => e.type === 'forced')?.text;
+    };
+    for (const id of having('topEnd')) {
+      const h = upTo(id, 'topEnd', 'refit');
+      expect(forced(h, null, 'barrel'), id).toMatch(/a ring has snapped/);
+      expect(h.job.botched, id).toBe(true);
+      const t = upTo(id, 'topEnd', 'tight');
+      t.use('socketSet', 'headNuts');
+      expect(types(hold(t, 2)), id).toContain('stripped');
+      expect(t.strippedText, id).toMatch(/head stud's thread has stripped/);
+    }
+    expect(forced(upTo('hornet', 'bore', 'fit'), null, 'barrel')).toMatch(/a ring has snapped/);
+    for (const id of having('valves')) {
+      const g = upTo(id, 'valves', 'gap');
+      expect(forced(g, 'flatScrewdriver', 'valveAdjusters'), id).toMatch(/pinched tight/);
+      expect(g.job.outcome('gap'), id).toBe('over');
+      const l = upTo(id, 'valves', 'lock');
+      l.use('spanner10', 'valveAdjusters');
+      expect(types(hold(l, 2)), id).toContain('stripped');
+      expect(l.strippedText, id).toMatch(/creep back wide/);
+    }
+  });
+
+  it("a step out of order doesn't go", () => {
+    const early = (h, tool, part) => h.use(tool, part).find((e) => e.type === 'early')?.text;
+    expect(early(job('hornet', 'topEnd'), null, 'barrel')).toBe('Take the head off first');
+    expect(early(job('tz65', 'topEnd'), null, 'piston')).toBe('Ease the barrel off first');
+    expect(early(upTo('plover', 'topEnd', 'piston'), null, 'barrel')).toBe('Fit the new piston and rings first');
+    expect(early(upTo('adder', 'topEnd', 'refit'), 'socketSet', 'headNuts')).toBe('Ease the barrel back down first');
+    expect(early(upTo('hornet', 'bore', 'barrel'), null, 'piston')).toBe('Slide the old barrel off first');
+    expect(early(upTo('hornet', 'bore', 'rings'), null, 'barrel')).toBe("Put the rings on the kit's piston first");
+    expect(early(job('farm300', 'valves'), 'socketSet', 'crankNut')).toBe('Take the tappet covers off first');
+    expect(early(job('griffin', 'valves'), 'socketSet', 'crankNut')).toBe('Take the rocker cover off first');
+    expect(early(upTo('hartley', 'valves', 'top'), 'feelerGauge', 'valveAdjusters')).toBe('Turn it over to the top first');
+    expect(early(upTo('yak', 'valves', 'look'), 'flatScrewdriver', 'valveAdjusters')).toBe('Slacken the locknuts first');
+    expect(early(upTo('shepherd', 'valves', 'gap'), 'spanner10', 'tappetCovers')).toBe('Do the locknuts up first');
+    const h = upTo('clipper', 'valves', 'look');
+    expect(early(h, 'feelerGauge', 'valveAdjusters')).toBeUndefined(); // in its turn, it goes
+    expect(h.step.id).toBe('nut');
+  });
+
+  it('the bench jobs still finish the same: a new piston in, the kit fitted, the valves set; a snapped ring or a stripped locknut said', () => {
+    const faults = () => {
+      const f = { levels: {}, started: {}, kept: {}, fix: (k) => delete f.levels[k], leave: (k, l) => (f.levels[k] = l) };
+      return f;
+    };
+    const engine = () => ({ params: { strokes: 2, wearMax: 1, boreKit: 1 }, scuff: 0.6, wear: 0.5, seized: false });
+    const t = job('t185', 'topEnd');
+    doRight(t);
+    const e = engine();
+    expect(finishJob(t.job, { engine: e, faults: faults(), fuel: {} }, DEFAULT_BENCH_PARAMS)).toMatch(/New piston and rings in/);
+    expect(e.scuff).toBe(0);
+    const snapped = upTo('t185', 'topEnd', 'refit');
+    snapped.use(null, 'barrel');
+    hold(snapped, 3);
+    doRight(snapped);
+    expect(finishJob(snapped.job, { engine: engine(), faults: faults(), fuel: {} }, DEFAULT_BENCH_PARAMS)).toMatch(/a ring snapped/);
+    const b = job('hornet', 'bore');
+    doRight(b);
+    const be = engine();
+    expect(finishJob(b.job, { engine: be, faults: faults(), fuel: {} }, DEFAULT_BENCH_PARAMS)).toMatch(/Big-bore kit fitted/);
+    expect(be.bore).toBe(1);
+    const v = job('finch', 'valves');
+    doRight(v);
+    const fv = faults();
+    fv.levels.valves = 0.7;
+    expect(finishJob(v.job, { engine: {}, faults: fv, fuel: {} }, DEFAULT_BENCH_PARAMS)).toMatch(/tick has gone/);
+    expect(fv.levels.valves).toBeUndefined();
+    const l = upTo('finch', 'valves', 'lock');
+    l.use('spanner10', 'valveAdjusters');
+    hold(l, 2);
+    doRight(l);
+    const fl = faults();
+    expect(finishJob(l.job, { engine: {}, faults: fl, fuel: {} }, DEFAULT_BENCH_PARAMS)).toMatch(/still a bit wide/);
+    expect(fl.levels.valves).toBe(DEFAULT_BENCH_PARAMS.valvesBotchedLevel);
+  });
+});

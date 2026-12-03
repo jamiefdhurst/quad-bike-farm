@@ -187,11 +187,12 @@ export const JOBS = {
   bore: {
     name: 'Fit the big-bore kit',
     steps: [
-      { id: 'head', text: 'Undo the head nuts and lift the head off', kind: 'hold', need: 1 },
+      // By hand (#1464): the head nuts with the socket set, a little at a time across the corners; forced over the rings, one snaps.
+      { id: 'head', text: 'Crack the head nuts a little at a time, across the corners, and lift the head off', kind: 'hold', need: 1, tool: 'socket set' },
       { id: 'barrel', text: 'Slide the old barrel and piston off', kind: 'press' },
-      { id: 'rings', text: 'Put the rings on the new piston and oil the bore', kind: 'press' },
-      { id: 'fit', text: 'Fit the new barrel, easing it over the rings', kind: 'hold', need: 1.1 },
-      { id: 'tight', text: 'Do the head nuts up evenly: snug, not tight', kind: 'hold', need: 0.8, limit: 1.6 },
+      { id: 'rings', text: "Put the rings on the kit's piston and oil the bore", kind: 'press' },
+      { id: 'fit', text: "Fit the kit's barrel, easing it over the rings: gently", kind: 'hold', need: 1.1, limit: 2.2 },
+      { id: 'tight', text: 'Do the head nuts up evenly, across the corners: snug, not tight', kind: 'hold', need: 0.8, limit: 1.6, tool: 'socket set' },
     ],
   },
   spotlamps: {
@@ -294,12 +295,14 @@ export const JOBS = {
   valves: {
     name: 'Set the valve clearances',
     steps: [
-      { id: 'cover', text: 'Take the rocker cover off', kind: 'press' },
+      { id: 'cover', text: 'Take the rocker cover off', kind: 'press', tool: 'spanner' },
+      // Turned over to the top first, both valves shut, so the gap read is the true one (#1464).
+      { id: 'top', text: 'Turn it over by the crank nut until the piston is at the top, both valves shut', kind: 'hold', need: 0.8, tool: 'socket set' },
       { id: 'look', text: 'Slide the feeler gauge in under a rocker and feel how it sits', kind: 'press', inspect: true },
-      { id: 'nut', text: 'Slacken the locknuts', kind: 'hold', need: 0.8 },
-      { id: 'gap', text: 'Turn the screws until the gauge just drags: not too wide, not too tight', kind: 'hold', need: 0.8, limit: 1.6 },
-      { id: 'lock', text: 'Hold the screws and do the locknuts up: snug, not tight', kind: 'hold', need: 0.6, limit: 1.3 },
-      { id: 'on', text: 'Rocker cover back on', kind: 'press' },
+      { id: 'nut', text: 'Slacken the locknuts', kind: 'hold', need: 0.8, tool: 'spanner' },
+      { id: 'gap', text: 'Turn the adjusters until the gauge just drags: not too wide, not too tight', kind: 'hold', need: 0.8, limit: 1.6, tool: 'screwdriver' },
+      { id: 'lock', text: 'Hold the adjusters and do the locknuts up: snug, not tight', kind: 'hold', need: 0.6, limit: 1.3, tool: 'spanner' },
+      { id: 'on', text: 'Rocker cover back on', kind: 'press', tool: 'spanner' },
     ],
   },
   boot: {
@@ -357,12 +360,13 @@ export const JOBS = {
   topEnd: {
     name: 'Rebuild the top end',
     steps: [
-      { id: 'head', text: 'Undo the head nuts and lift the head off', kind: 'hold', need: 1 },
+      // By hand (#1464): as the big-bore kit's, with a new piston from the shelf and the old one held up to look at.
+      { id: 'head', text: 'Crack the head nuts a little at a time, across the corners, and lift the head off', kind: 'hold', need: 1, tool: 'socket set' },
       { id: 'barrel', text: 'Ease the barrel up off the piston', kind: 'hold', need: 0.8 },
       { id: 'look', text: 'Look at the piston and the bore', kind: 'press', inspect: true },
       { id: 'piston', text: 'Take the new piston and rings off the shelf and fit them', kind: 'press', part: 'piston' },
-      { id: 'refit', text: 'Ease the barrel down over the rings', kind: 'hold', need: 1.1 },
-      { id: 'tight', text: 'Do the head nuts up evenly: snug, not tight', kind: 'hold', need: 0.8, limit: 1.6 },
+      { id: 'refit', text: 'Ease the barrel down over the rings: gently', kind: 'hold', need: 1.1, limit: 2.2 },
+      { id: 'tight', text: 'Do the head nuts up evenly, across the corners: snug, not tight', kind: 'hold', need: 0.8, limit: 1.6, tool: 'socket set' },
     ],
   },
   // Engine swaps (vehicle/engineSwap.js), in the bench menu's engine group.
@@ -774,6 +778,7 @@ export function finishJob(job, target, P = DEFAULT_BENCH_PARAMS) {
   }
   if (job.kind === 'bore') {
     fitBore(engine, botched ? P.boreBotchedFit : 1, P);
+    if (job.outcome('fit') === 'over') return 'Kit fitted, but a ring snapped as it was forced in: it will not pull as it should'; // (#1464)
     return botched ? 'Kit fitted, but the head is not torqued evenly: it will not pull as it should' : 'Big-bore kit fitted: it should pull much harder, and run hotter';
   }
   if (job.kind === 'pull') return target.pullEngine();
@@ -812,6 +817,7 @@ export function finishJob(job, target, P = DEFAULT_BENCH_PARAMS) {
   }
   if (job.kind === 'topEnd') {
     rebuildTopEnd(engine, botched, P);
+    if (job.outcome('refit') === 'over') return 'Back together, but a ring snapped as the barrel was forced on: it will nip up again sooner. Run it in gently'; // (#1464)
     return botched ? 'Back together on a new piston, but the head is uneven: it will nip up again sooner. Run it in gently' : 'New piston and rings in, and it turns freely. Run it in gently for a few minutes';
   }
   if (job.kind === 'chain') {
@@ -853,7 +859,7 @@ export function finishJob(job, target, P = DEFAULT_BENCH_PARAMS) {
       faults.kept.valveTight = true;
       return 'Cover back on, but the screws are turned too far: the valves are tight and it will start hard when it is hot and lack power';
     }
-    if (gap !== 'good' || job.outcome('lock') === 'short') {
+    if (gap !== 'good' || job.outcome('lock') === 'short' || job.outcome('lock') === 'stripped') { // a stripped locknut lets it creep back (#1464)
       faults.leave('valves', P.valvesBotchedLevel);
       return 'Cover back on, but the clearance is still a bit wide and it will keep ticking';
     }
