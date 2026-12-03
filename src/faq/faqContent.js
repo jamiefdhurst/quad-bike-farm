@@ -3402,6 +3402,12 @@ export const FAQ_SECTIONS = [
           they sit down in either.`
       },
       {
+        q: 'Do the girls wear their seat belts in the cars?',
+        a: `Yes, a moment after they sit down, in the Finch, the Griffin, your car, the Tor and the Crag, front or back. Each belt is laid over the girl wearing it as she sits:
+          over her shoulder, across her chest and over her lap, over whatever she has on (a plaid shirt or a wax jacket stands further off her than a polo), and laid again
+          if she puts a jumper or coat on. It moves with her as she sits. Her hands rest on the lap belt, and her tie or an open coat's front hangs over it.`
+      },
+      {
         q: 'How do I turn the lights on in the Yak, a Moorland or a car?',
         a: `Sit in it with the key on and press <kbd>P</kbd>: dipped, then main beam, then off again. The Yak has one lamp on its dash that goes green for
           dipped and blue for main beam. The Crag has a green lamp for the lights and a blue one for the main beam. The Tor has no lights lamp, only the

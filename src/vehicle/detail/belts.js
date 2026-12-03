@@ -22,11 +22,12 @@ export function beltRun({ top, low, buckle, hip }) {
 
 /**
  * A flat strip `width` wide and `thick` thick along `points`, its flat face turned towards `face` ([x, y, z]: the way it lies,
- * forward for a belt across a chest). Webbing, straps, a fan belt.
+ * forward for a belt across a chest), or a face for each point (a list of them, as long as `points`). Webbing, straps, a fan belt.
  */
 export function ribbonGeometry(points, width, thick, face = [0, 0, 1], { uv = false } = {}) {
   const pts = points.map((p) => new THREE.Vector3(...p));
-  const f = new THREE.Vector3(...face).normalize();
+  const each = Array.isArray(face[0]);
+  const f = new THREE.Vector3(...(each ? face[0] : face)).normalize();
   const pos = [];
   const idx = [];
   const uvs = [];
@@ -35,6 +36,7 @@ export function ribbonGeometry(points, width, thick, face = [0, 0, 1], { uv = fa
   const side = new THREE.Vector3();
   const up = new THREE.Vector3();
   for (let i = 0; i < pts.length; i++) {
+    if (each) f.set(...face[i]).normalize();
     T.subVectors(pts[Math.min(i + 1, pts.length - 1)], pts[Math.max(i - 1, 0)]).normalize();
     side.crossVectors(T, f);
     if (side.lengthSq() < 1e-8) side.set(1, 0, 0);
@@ -62,6 +64,14 @@ export function ribbonGeometry(points, width, thick, face = [0, 0, 1], { uv = fa
   return g;
 }
 
+/** A seat belt's worn webbing in the seat's own shape (beltRun), before anyone is laid in it: yours, as you can't see yourself. */
+export function seatBeltWornGeometry({ top, low, buckle, hip, lapOnly = false }) {
+  const run = beltRun({ top, low, buckle, hip });
+  const worns = [ribbonGeometry(run.lap, 0.046, 0.003, [0, 1, 0.4])];
+  if (!lapOnly) worns.push(ribbonGeometry(run.diagonal, 0.046, 0.003, [0, 0.3, 1]));
+  return merge(worns);
+}
+
 /**
  * A lap-and-diagonal belt for one seat, named `belt_<name>` with `stowed` (hanging down the pillar from the D-loop, the tongue
  * loose at the reel) and `worn` (across the person) children, the worn one hidden. `top`: the D-loop on the pillar; `low`: the
@@ -81,13 +91,11 @@ export function buildSeatBelt(name, { top, low, buckle, hip, lapOnly = false, ma
   worn.visible = false;
   group.add(stowed, worn);
   const out = Math.sign(top[0] - hip[0]) || 1; // which way the pillar is
+  group.userData.beltRun = { top, low, buckle, hip, lapOnly, out }; // for laying it over whoever sits there (npc/beltSurface.js fitBeltTo)
   const face = [out, 0, 0]; // hanging down the pillar it lies flat against it
   if (!lapOnly) mesh(ribbonGeometry([top, [low[0], low[1] + 0.08, low[2]]], 0.046, 0.003, face), web, stowed, 'beltWebbing');
   mesh(rounded(0.03, 0.05, 0.008, 0.003).translate(low[0] - out * 0.01, low[1] + 0.1, low[2]), m.steel, stowed, 'beltTongue');
-  const run = beltRun({ top, low, buckle, hip });
-  const worns = [ribbonGeometry(run.lap, 0.046, 0.003, [0, 1, 0.4])];
-  if (!lapOnly) worns.push(ribbonGeometry(run.diagonal, 0.046, 0.003, [0, 0.3, 1]));
-  mesh(merge(worns), web, worn, 'beltWorn');
+  mesh(seatBeltWornGeometry({ top, low, buckle, hip, lapOnly }), web, worn, 'beltWorn');
   // The fixed parts: the D-loop at the shoulder, the reel at the bottom of the pillar, the buckle on its stalk.
   if (!lapOnly) mesh(rounded(0.05, 0.03, 0.02, 0.008).translate(...top), m.plastic, group, 'beltLoop');
   mesh(rounded(0.06, 0.09, 0.05, 0.01).translate(low[0], low[1], low[2]), m.plastic, group, 'beltReel');
@@ -95,6 +103,19 @@ export function buildSeatBelt(name, { top, low, buckle, hip, lapOnly = false, ma
   mesh(rounded(0.024, 0.012, 0.022, 0.004).translate(buckle[0], buckle[1] + 0.008, buckle[2]), mats.button ?? m.red, group, 'beltButton');
   mesh(ribbonGeometry([[buckle[0], buckle[1] - 0.06, buckle[2]], [buckle[0], buckle[1] - 0.16, buckle[2] - 0.02]], 0.03, 0.004, [out, 0, 0]), m.plastic, group, 'beltStalk');
   return group;
+}
+
+/**
+ * The worn webbing laid over someone (beltFit.js fitWornBelt): `diagonal` (or null for a lap belt) and `lap`, each { points, faces } of
+ * anchors, smoothed between them.
+ */
+export function wornBeltGeometry({ diagonal, lap }) {
+  const strip = ({ points, faces }) => {
+    const path = cablePath(points, { sag: 0, steps: 4 });
+    const turned = cablePath(faces, { sag: 0, steps: 4 }); // the faces eased along with the points, one for each
+    return ribbonGeometry(path, 0.046, 0.003, turned);
+  };
+  return merge(diagonal ? [strip(lap), strip(diagonal)] : [strip(lap)]);
 }
 
 // A buckled belt -------------------------------------------------------------------------------------

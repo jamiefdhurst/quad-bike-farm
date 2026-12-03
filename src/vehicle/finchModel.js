@@ -724,14 +724,17 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null } = {}) {
     };
     // The front belts: the loop on the inside of the B pillar (the pillar leans in as it goes up, so x is the glasshouse's half width at the loop's height less
     // the pillar's radius), the reel low on the quarter panel's inner face just behind the door.
-    const frontTop = (seat) => halfAt(seat.y + 0.72) - 0.045;
+    // The D-loops a few centimetres over a sitter's shoulder (her shoulder is about 0.52 m over the seat's point), so a worn belt lies
+    // on it from the loop rather than passing over it (#305: they were 0.72 m up at the front, 0.6 m at the back).
+    const LOOP_UP = 0.58;
+    const frontTop = (seat) => halfAt(seat.y + LOOP_UP) - 0.045;
     const reelX = 0.715;
-    belt('driver', c.seats.driver, -outer, -0.12, c.bPillar + 0.005, -frontTop(c.seats.driver), c.seats.driver.y + 0.72, -reelX, 0.62);
-    belt('left', c.seats.left, outer, 0.12, c.bPillar + 0.005, frontTop(c.seats.left), c.seats.left.y + 0.72, reelX, 0.62);
+    belt('driver', c.seats.driver, -outer, -0.12, c.bPillar + 0.005, -frontTop(c.seats.driver), c.seats.driver.y + LOOP_UP, -reelX, 0.62);
+    belt('left', c.seats.left, outer, 0.12, c.bPillar + 0.005, frontTop(c.seats.left), c.seats.left.y + LOOP_UP, reelX, 0.62);
     // The back belts: the loop on the C pillar's inner face (the panel is about z -1.25 at that height), the reel on the quarter's inner face above the arch.
-    const rearTop = (seat) => halfAt(seat.y + 0.6) - 0.03;
-    belt('rearLeft', c.rear.rearLeft, outer, 0.1, -1.25, rearTop(c.rear.rearLeft), c.rear.rearLeft.y + 0.6, reelX, 0.74);
-    belt('rearRight', c.rear.rearRight, -outer, -0.1, -1.25, -rearTop(c.rear.rearRight), c.rear.rearRight.y + 0.6, -reelX, 0.74);
+    const rearTop = (seat) => halfAt(seat.y + LOOP_UP) - 0.03;
+    belt('rearLeft', c.rear.rearLeft, outer, 0.1, -1.25, rearTop(c.rear.rearLeft), c.rear.rearLeft.y + LOOP_UP, reelX, 0.74);
+    belt('rearRight', c.rear.rearRight, -outer, -0.1, -1.25, -rearTop(c.rear.rearRight), c.rear.rearRight.y + LOOP_UP, -reelX, 0.74);
   }
 
   // The steering wheel and its column, the gear lever, the handbrake, the pedals and the choke.
