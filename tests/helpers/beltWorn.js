@@ -15,7 +15,7 @@ import * as FIT from '../../src/vehicle/detail/beltFit.js';
 // one seen from behind (her skin, or a layer of cloth, from inside it). Over her: the webbing touches her (within OVER) on top of her
 // shoulder, across her chest and across her lap, and nowhere stands more than FAR off her where it bridges a hollow, pulled taut.
 
-export const CARS = ['finch', 'griffin'];
+export const CARS = ['finch', 'griffin', 'vauclair'];
 export const SEATS = { driver: 'riderAnchor', left: 'seatLeft', rearLeft: 'seatRearLeft', rearRight: 'seatRearRight' };
 export const OVER = 0.015; // metres a laid point may stand off what it lies on: the fit's 6 mm, and the give of her mesh's spacing
 const ON = 0.001; // metres in that is on her surface, not through it: the measure's own rounding
@@ -91,31 +91,46 @@ export async function herSurfaces(rig, frame) {
   const { bodyMesh, bodyData } = await import('../../src/npc/outfit.js');
   const body = bodyMesh(rig);
   const hair = (rig.userData ??= {}).hairPaint ??= ((paint) => (k) => paint(k) === 'hair')(bodyData(rig, body).paint);
-  const { PRESSED, OFF_BELT, boneOf } = await import('../../src/npc/beltSurface.js');
+  const { PRESSED, OFF_BELT, LAP_TOP, boneOf, hipsIn } = await import('../../src/npc/beltSurface.js');
   const resting = (mesh) => (tri) => tri.some((k) => OFF_BELT.test(boneOf(mesh, k) ?? ''));
   const cloth = clothOn(rig);
-  const firm = cloth.filter((m) => !PRESSED.lap.test(m.name)).map((m) => surface(m, frame, resting(m)));
+  const firm = cloth.filter((m) => !PRESSED.lap.test(m.name));
+  // What of her clothes hangs from over LAP_TOP (a coat's front, a placket) hangs over the lap belt, as her tie does: not there for it.
+  const top = hipsIn(rig, frame)[1] + LAP_TOP;
+  const y = new THREE.Vector3();
+  const over = (m) => (tri) => {
+    m.updateMatrixWorld(true);
+    return resting(m)(tri) || tri.some((k) => frame.worldToLocal(m.getVertexPosition(k, y).applyMatrix4(m.matrixWorld)).y > top);
+  };
+  const skin = surface(body, frame, (tri) => tri.some(hair) || resting(body)(tri));
   return {
-    solid: [surface(body, frame, (tri) => tri.some(hair) || resting(body)(tri)), ...firm],
+    solid: [skin, ...firm.map((m) => surface(m, frame, resting(m)))],
+    lap: [skin, ...firm.map((m) => surface(m, frame, over(m)))],
     all: [surface(body, frame), ...cloth.map((m) => surface(m, frame))],
   };
 }
 
 const caster = new THREE.Raycaster();
 
-/** The webbing's points inside her: [{ at, depth }], depth the least distance out along the three looks. */
+/**
+ * The webbing's points inside her: [{ at, depth }], depth the least distance out along the three looks. `surfs`: herSurfaces' { solid,
+ * lap }, the lap belt's points looked at against `lap` (a laid belt draws its lap belt first), or one list for all of it.
+ */
 export function inside(belt, surfs) {
   const web = belt.getObjectByName('beltWorn');
   const pos = web.geometry.attributes.position;
+  const lapRun = belt.userData.follow?.lap;
+  const lapPoints = Array.isArray(surfs) || !lapRun ? 0 : ((lapRun.length - 1) * FIT.BELT_FIT.steps + 1) * 4; // four corners a point (belts.js ribbonGeometry)
   const p = new THREE.Vector3();
   const out = [];
   for (let i = 0; i < pos.count; i++) {
     p.fromBufferAttribute(pos, i);
+    const against = Array.isArray(surfs) ? surfs : i < lapPoints ? surfs.lap : surfs.solid;
     let depth = Infinity;
     for (const d of LOOKS) {
       caster.set(p, d);
       caster.far = 0.4;
-      const hit = caster.intersectObjects(surfs, false)[0];
+      const hit = caster.intersectObjects(against, false)[0];
       if (!hit || hit.face.normal.dot(d) <= 0) {
         depth = 0;
         break;
@@ -162,10 +177,29 @@ const TOUCH = { diagonal: { 'her shoulder': [2, 8], 'her chest': [9, 22] }, lap:
 export const FAR = 0.08; // metres any laid point may stand off her, bridging a hollow: under Jess's bust, the sash pulled taut to her hip
 
 /**
+ * Her at the wheel as `poseDriving` (companionDriving.js) has her once she has hold of it: leant forward 0.18 rad and each hand on its grip
+ * of the wheel, the elbows out.
+ */
+export async function drivePose(rig, model) {
+  const { solveTwoBone } = await import('../../src/npc/armIK.js');
+  const b = rig.bones;
+  rig.rotateAboutRootAxis(b.Spine1, new THREE.Vector3(1, 0, 0), 0.18);
+  rig.root.updateMatrixWorld(true);
+  for (const [side, arm, fore, hand, grip] of [[1, 'LeftArm', 'LeftForeArm', 'LeftHand', 'gripLeft'], [-1, 'RightArm', 'RightForeArm', 'RightHand', 'gripRight']]) {
+    const g = model.getObjectByName(grip);
+    if (!g) continue;
+    const target = g.localToWorld(new THREE.Vector3(0, 0.055, 0));
+    const pole = model.localToWorld(model.worldToLocal(b[arm].getWorldPosition(new THREE.Vector3())).add(new THREE.Vector3(side * 0.35, -0.25, -0.1)));
+    solveTwoBone(b[arm], b[fore], b[hand], target, pole, 1);
+  }
+  rig.root.updateMatrixWorld(true);
+}
+
+/**
  * Moves her on from where the belt was laid, the belt following her as the game moves it each frame: `seconds` of the sitting clip with
  * `pose` (the bench's, or one of her ways of sitting on top of it) eased in over the first half second. Calls `look()` at each of `at`.
  */
-export async function moveOn(rig, model, belt, { seconds, pose = null, at = [], look }) {
+export async function moveOn(rig, model, belt, { seconds, pose = null, drive = false, at = [], look }) {
   const { SEAT_POSES, addPose } = await import('../../src/npc/poseMoves.js');
   const { followBelt } = await import('../../src/npc/beltSurface.js');
   let next = 0;
@@ -173,6 +207,7 @@ export async function moveOn(rig, model, belt, { seconds, pose = null, at = [], 
     rig.pose = pose ? addPose(SEAT_POSES.bench, pose, Math.min(1, t / 0.5)) : SEAT_POSES.bench;
     rig.mixer.update(STEP);
     rig.applyProcedural(STEP);
+    if (drive) await drivePose(rig, model);
     model.updateMatrixWorld(true);
     followBelt(belt);
     if (next < at.length && t >= at[next]) await look(at[next++]);
@@ -197,7 +232,7 @@ export async function measureBelts(rig, outfit) {
       const hips = hipsIn(rig, belt);
       const out = belt.userData.beltRun.out;
       const from = (p) => [out * (p[0] - hips[0]), p[1] - hips[1], p[2] - hips[2]].map((x) => Math.round(x * 1000) / 1000).join(', ');
-      const deep = inside(belt, surfs.solid);
+      const deep = inside(belt, surfs);
       if (deep.length) {
         const worst = deep.reduce((a, b) => (b.depth > a.depth ? b : a));
         fails.push(`${where}: ${deep.length} points of the belt inside her, the deepest ${Math.round(worst.depth * 1000)} mm at (${from(worst.at)}) from her hips`);

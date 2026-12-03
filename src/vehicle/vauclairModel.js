@@ -769,17 +769,19 @@ export function build309Model({ bodyColor = 0x8f9396, reg = null } = {}) {
     }
     // The belts: the kit's, the front ones from the B pillar, the back ones from the quarter.
     const outer = W / 2 - 0.1;
-    const frontTop = (seat) => halfAt(seat.y + 0.72) - 0.045;
+    // The D-loops a few centimetres over a sitter's shoulder (about 0.52 m over the seat's point), so a worn belt lies on it (#305, as the Finch's).
+    const LOOP_UP = 0.58;
+    const frontTop = (seat) => halfAt(seat.y + LOOP_UP) - 0.045;
     const reelX = 0.715;
     const belt = (name, seat, inn, postZ, outTop, topY, lowOut, lowY) => {
       const hip = [seat.x, seat.y - 0.05, seat.z - 0.12];
       root.add(buildSeatBelt(name, { top: [outTop, topY, postZ], low: [lowOut, lowY, postZ], buckle: [inn, seat.y + 0.03, seat.z - 0.08], hip, lapOnly: false, mats: { webbing } }));
     };
-    belt('driver', c.seats.driver, -0.12, c.bPillar + 0.005, -frontTop(c.seats.driver), c.seats.driver.y + 0.72, -reelX, 0.6);
-    belt('left', c.seats.left, 0.12, c.bPillar + 0.005, frontTop(c.seats.left), c.seats.left.y + 0.72, reelX, 0.6);
-    const rearTop = (seat) => halfAt(seat.y + 0.6) - 0.03;
-    belt('rearLeft', c.rear.rearLeft, 0.1, -1.3, rearTop(c.rear.rearLeft), c.rear.rearLeft.y + 0.6, reelX, 0.74);
-    belt('rearRight', c.rear.rearRight, -0.1, -1.3, -rearTop(c.rear.rearRight), c.rear.rearRight.y + 0.6, -reelX, 0.74);
+    belt('driver', c.seats.driver, -0.12, c.bPillar + 0.005, -frontTop(c.seats.driver), c.seats.driver.y + LOOP_UP, -reelX, 0.6);
+    belt('left', c.seats.left, 0.12, c.bPillar + 0.005, frontTop(c.seats.left), c.seats.left.y + LOOP_UP, reelX, 0.6);
+    const rearTop = (seat) => halfAt(seat.y + LOOP_UP) - 0.03;
+    belt('rearLeft', c.rear.rearLeft, 0.1, -1.3, rearTop(c.rear.rearLeft), c.rear.rearLeft.y + LOOP_UP, reelX, 0.74);
+    belt('rearRight', c.rear.rearRight, -0.1, -1.3, -rearTop(c.rear.rearRight), c.rear.rearRight.y + LOOP_UP, -reelX, 0.74);
   }
 
   // The steering wheel and its column, the gear lever, the handbrake and the pedals. No choke: the 309's is a diesel, with glow plugs on the key.

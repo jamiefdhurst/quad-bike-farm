@@ -17,12 +17,16 @@ export const OFF_BELT = /ForeArm|Hand/;
  * hangs down over the lap belt (the sash lies over it, flat on her shirt).
  */
 export const PRESSED = { sash: /^hood(Up|Down)$/, lap: /^(hood(Up|Down)|tie)$/ };
-/** Metres over her hips the lap belt's triangles stop (a triangle wholly above): over that is her bust, which it goes under. */
+/**
+ * Metres over her hips the lap belt's triangles stop: over that is her bust, which it goes under, and what hangs from it (her top's or coat's
+ * front, a placket), which hangs over it.
+ */
 export const LAP_TOP = 0.12;
 
 
 const _v = new THREE.Vector3();
 const _f = new THREE.Vector3();
+const _a = new THREE.Vector3();
 const _m = new THREE.Matrix4();
 
 function shown(o) {
@@ -93,7 +97,9 @@ export function beltShape(rig, frame) {
       const tri = [0, 1, 2].map((c) => place(index ? index[t + c] : t + c));
       if (tri.some((k) => k < 0)) continue;
       if (!pressed.sash) sash.push(...tri);
-      if (!pressed.lap && tri.some((k) => positions[k * 3 + 1] < top)) lap.push(...tri);
+      // Her skin up to her bust; her clothes only where they don't hang from over it (a coat's front, a placket), which go over the lap belt.
+      const under = mesh === body ? tri.some((k) => positions[k * 3 + 1] < top) : tri.every((k) => positions[k * 3 + 1] < top);
+      if (!pressed.lap && under) lap.push(...tri);
     }
   }
   return { sash: { positions, tris: sash }, lap: { positions, tris: lap } };
@@ -106,11 +112,15 @@ export function hipsIn(rig, frame) {
 
 /** The bones a laid point of the belt moves with, the nearest of them: her spine, her hips and her shoulders. */
 export const FOLLOW_BONES = ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'LeftShoulder', 'RightShoulder'];
+/** And near the top of an arm, partly the arm too, so the belt rides up on her shoulder as she lifts it: up to ARM_SHARE within ARM_NEAR m of it. */
+export const ARM_BONES = ['LeftArm', 'RightArm'];
+export const ARM_NEAR = 0.1;
+export const ARM_SHARE = 0.6;
 
 /**
  * Lays a seat's worn belt (belts.js buildSeatBelt) over the girl sat in it, once for her as she is dressed: again only if someone else
- * sits there, or she puts on or takes off a layer or her hood. Each laid point is tied to the nearest of her FOLLOW_BONES, so the belt
- * moves with her as she sits (followBelt). Returns whether it was laid just now. `outfit`: what she has on (a new object whenever that
+ * sits there, or she puts on or takes off a layer or her hood. Each laid point is tied to the nearest of her FOLLOW_BONES (and partly to
+ * the top of her arm, by her shoulder), so the belt moves with her as she sits (followBelt). Returns whether it was laid just now. `outfit`: what she has on (a new object whenever that
  * changes).
  */
 export function fitBeltTo(belt, rig, outfit) {
@@ -124,15 +134,20 @@ export function fitBeltTo(belt, rig, outfit) {
   // Each laid point (not the ends, on the car) in the frame of the bone nearest it, with the way it faces.
   frame.updateMatrixWorld(true);
   const bones = FOLLOW_BONES.map((n) => rig.bones[n]).filter(Boolean);
+  const arms = ARM_BONES.map((n) => rig.bones[n]).filter(Boolean);
   const tie = ({ points, faces }) =>
     points.map((p, i) => {
       if (i === 0 || i === points.length - 1) return { at: p, face: faces[i] };
       const world = frame.localToWorld(new THREE.Vector3(...p));
       let bone = bones[0];
       for (const b of bones) if (b.getWorldPosition(_v).distanceTo(world) < bone.getWorldPosition(_v).distanceTo(world)) bone = b;
-      const inv = _m.copy(bone.matrixWorld).invert();
-      const face = new THREE.Vector3(...faces[i]).transformDirection(frame.matrixWorld).transformDirection(inv);
-      return { bone, at: world.applyMatrix4(inv), face };
+      const local = (b) => {
+        const inv = new THREE.Matrix4().copy(b.matrixWorld).invert();
+        return { at: world.clone().applyMatrix4(inv), face: new THREE.Vector3(...faces[i]).transformDirection(frame.matrixWorld).transformDirection(inv) };
+      };
+      const arm = arms.reduce((a, b) => (!a || b.getWorldPosition(_v).distanceTo(world) < a.getWorldPosition(_f).distanceTo(world) ? b : a), null);
+      const share = arm ? ARM_SHARE * Math.max(0, 1 - arm.getWorldPosition(_v).distanceTo(world) / ARM_NEAR) : 0;
+      return { bone, ...local(bone), arm: share > 0 ? { bone: arm, share, ...local(arm) } : null };
     });
   belt.userData.follow = { diagonal: runs.diagonal && tie(runs.diagonal), lap: tie(runs.lap) };
   belt.userData.fittedTo = { rig, outfit, hood: !!rig.hoodIsUp };
@@ -154,8 +169,14 @@ export function followBelt(belt) {
         faces.push(t.face);
         continue;
       }
-      points.push(_v.copy(t.at).applyMatrix4(t.bone.matrixWorld).applyMatrix4(toFrame).toArray());
-      faces.push(_f.copy(t.face).transformDirection(t.bone.matrixWorld).transformDirection(toFrame).toArray());
+      _v.copy(t.at).applyMatrix4(t.bone.matrixWorld);
+      _f.copy(t.face).transformDirection(t.bone.matrixWorld);
+      if (t.arm) {
+        _v.lerp(_a.copy(t.arm.at).applyMatrix4(t.arm.bone.matrixWorld), t.arm.share);
+        _f.lerp(_a.copy(t.arm.face).transformDirection(t.arm.bone.matrixWorld), t.arm.share).normalize();
+      }
+      points.push(_v.applyMatrix4(toFrame).toArray());
+      faces.push(_f.transformDirection(toFrame).toArray());
     }
     return { points, faces };
   };

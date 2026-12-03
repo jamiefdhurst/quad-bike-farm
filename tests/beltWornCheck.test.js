@@ -53,6 +53,26 @@ describe('the worn belt test', () => {
   }, 60000);
 });
 
+describe('a belt a girl wore, once she has gone', () => {
+  it('goes back to the seat\'s own shape, for you or nobody', async () => {
+    const [{ model }] = await cars();
+    const { fitBeltTo, fitGirlsBelts } = await import('../src/npc/beltSurface.js');
+    const { poseUtvBelts } = await import('../src/vehicle/utvModel.js');
+    const [{ rig }] = await buildAllGirls({ paint: true, only: 'jess' });
+    const stand = await sit(rig, model, 'rearRight');
+    const belt = model.getObjectByName('belt_rearRight');
+    const asBuilt = [...belt.getObjectByName('beltWorn').geometry.attributes.position.array];
+    belt.userData.fittedTo = null;
+    fitBeltTo(belt, rig, {});
+    expect([...belt.getObjectByName('beltWorn').geometry.attributes.position.array]).not.toEqual(asBuilt);
+    stand();
+    poseUtvBelts(model, { rearRight: true }); // you, belted in where she sat
+    fitGirlsBelts({ model, belts: { worn: () => ({ rearRight: true }) } }, {});
+    expect([...belt.getObjectByName('beltWorn').geometry.attributes.position.array]).toEqual(asBuilt);
+    expect(belt.userData.fittedTo).toBeNull();
+  }, 60000);
+});
+
 describe('who is sat where, and laying their belts', () => {
   const girl = (state, extra) => ({ fsm: { is: (s) => s === state }, rig: {}, outfit: {}, ...extra });
 
