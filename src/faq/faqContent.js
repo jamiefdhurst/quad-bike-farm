@@ -1626,7 +1626,7 @@ export const FAQ_SECTIONS = [
       {
         q: 'How do I clean the air filter, renew the intake boot or fit a snorkel by hand?',
         a: `"Clean the air filter", "Renew the intake boot" and "Fit a snorkel" are done on the vehicle itself at the bench, on every one that has them. The filter is foam, so it is
-          washed and oiled: take the lid off by hand (on a quad lift the seat off first; on the Shepherd, the old bike and the Clipper the filter pulls off the end of the carb), <kbd>E</kbd> on
+          washed and oiled at the parts washer (until you have bought one it is done in the bench menu, as before): take the lid off by hand (on a quad lift the seat off first; on the Shepherd, the old bike and the Clipper the filter pulls off the end of the carb), <kbd>E</kbd> on
           the filter holds it up to the light, <kbd>E</kbd> at the parts washer puts it in, hold <kbd>E</kbd> there to wash it and hold it again to work the filter oil in (let go at the click, or it
           drips), then put it back and the lid on. The intake boot: the air box or air cleaner off, <kbd>E</kbd> on the boot sprays round it to find the split, and the flat screwdriver held on its
           clips takes the old one off and does the new one up (let go at the click, or a clip's thread strips). A snorkel, on the Tor or the Crag: the 13 mm spanner held on the snorkel base on
