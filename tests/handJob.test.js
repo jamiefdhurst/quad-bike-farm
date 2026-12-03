@@ -336,9 +336,11 @@ describe("the old bike's points, cleaned and gapped by hand (#1458)", () => {
     expect(h.job.botched).toBe(false);
   });
 
-  it('a wrong tool does nothing: the cross-head screwdriver on the cover, a spanner on the points', () => {
+  it('a wrong tool slips: the cross-head screwdriver cams out of the slotted screws; a spanner on the points does nothing', () => {
     const h = pointsJob();
-    expect(types(h.use('crossScrewdriver', 'pointsCover'))).toEqual(['wrongTool']);
+    expect(h.use('crossScrewdriver', 'pointsCover')).toEqual([{ type: 'slip', tool: 'crossScrewdriver', part: 'pointsCover' }]);
+    expect(h.holding).toBe(false); // nothing to hold on: it just cams out
+    expect(h.step.id).toBe('cover');
     h.use('flatScrewdriver', 'pointsCover');
     expect(types(h.use('spanner10', 'points'))).toEqual(['wrongTool']);
     expect(types(h.use(null, 'points'))).toEqual(['needsTool']);

@@ -1581,7 +1581,7 @@ export const FAQ_SECTIONS = [
           screwdriver to the round magneto cover on the left of the crankcase and press <kbd>E</kbd> to undo its screws and take it off. Under it are the points:
           hold <kbd>E</kbd> on them with the points file until the contacts are clean, then with the feeler gauge to set the gap, letting go when it clicks.
           Hold the gauge on too long and you force it in and open the gap too wide, which leaves it running rough. Then the flat screwdriver on where the cover
-          goes puts it back. The cross-head screwdriver won't do the old slotted screws.`,
+          goes puts it back. The cross-head screwdriver cams out of the old slotted screws.`,
         tip: "The old bike's points: the flat screwdriver on the magneto cover, the points file and the feeler gauge on the points.",
       },
       {

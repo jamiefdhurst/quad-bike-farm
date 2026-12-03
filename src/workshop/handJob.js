@@ -125,7 +125,7 @@ export const JOB_SPECS = {
     parts: {
       plugCap: { ...PARTS.plugCap, where: 'on top of the cylinder head', pull: [0.032, 0.004, 0] }, // stood on the head beside the hole
       plug: { ...PARTS.plug, where: 'in the top of the cylinder head, under its cap', fixing: { size: 21, tool: 'plugSpanner' } },
-      pointsCover: { ...PARTS.pointsCover, where: 'on the left of the crankcase' },
+      pointsCover: { ...PARTS.pointsCover, where: 'on the left of the crankcase', fixing: { screw: 'slotted', tool: 'flatScrewdriver' } }, // a cross-head cams out of them
       points: { ...PARTS.points, where: 'under the magneto cover, on the left of the crankcase' },
     },
     jobs: {
@@ -150,6 +150,11 @@ export function jobSpec(vehicleId, kind) {
   const v = JOB_SPECS[vehicleId];
   const steps = v?.jobs?.[kind];
   return steps ? { parts: v.parts, steps, shows: v.shows ?? [], hides: v.hides ?? [], rounds: v.rounds ?? null } : null;
+}
+
+/** Whether a screwdriver: one that goes in a screw's head, and so cams out of one it doesn't fit (#1458). */
+export function isScrewdriver(id) {
+  return TOOL_BY_ID[id]?.slots.includes('screwdriver') ?? false;
 }
 
 /** Whether a spanner-like tool: one that goes on a fixing and turns it, and so slips on one it doesn't fit. */
@@ -264,6 +269,8 @@ export class HandJob {
         this.slipTool = tool;
         return [{ type: 'slip', tool, part }];
       }
+      // The wrong screwdriver on a fixing's screws (the cross-head in the old bike's slotted ones): it cams out, and nothing turns.
+      if (part === act.on && fixing && tool && isScrewdriver(tool) && isScrewdriver(fixing.tool)) return [{ type: 'slip', tool, part }];
       if (part === act.on && act.with !== HAND && !tool) return [{ type: 'needsTool', tool: act.with }];
       if (part === act.on && act.with !== HAND) return [{ type: 'wrongTool', tool: using, wants: act.with }];
       if (part === act.on) return [{ type: 'handsFull', tool }]; // a hand step with a tool in your hands: put it down first
@@ -356,6 +363,7 @@ export function specProblems() {
     for (const [key, p] of Object.entries(v.parts)) if (!PARTS[key] || (PARTS[key].node !== p.node && !v.rounds) || PARTS[key].name !== p.name) out.push(`${vid}: part ${key} isn't one of PARTS`);
     for (const r of v.rounds ?? []) for (const key of Object.keys(v.parts)) if (!r[key]) out.push(`${vid}: a round has no ${key}`);
     for (const p of [v.parts.plug, ...(v.rounds ?? []).map((r) => r.plug)]) if (p && !PLUG_HEXES.includes(p.fixing?.size)) out.push(`${vid}: its plug's hex isn't one the plug spanner fits`);
+    for (const [key, p] of Object.entries(v.parts)) if (p.fixing && !TOOL_BY_ID[p.fixing.tool]) out.push(`${vid}: ${key}'s fixing wants ${p.fixing.tool}, which isn't a tool`);
     for (const [kind, steps] of Object.entries(v.jobs)) {
       const def = JOBS[kind];
       if (!def) {

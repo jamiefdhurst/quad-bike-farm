@@ -558,7 +558,9 @@ describe('ignition by hand on every vehicle (#1458)', () => {
     expect(t.itemFor('pointsCover').prompt()).toMatchObject({ info: 'Undo its screws and take the magneto cover off: it wants the flat screwdriver' });
     t.kit.takeOut('crossScrewdriver');
     t.itemFor('pointsCover').interact();
-    expect(t.game.hud.toast).toHaveBeenLastCalledWith('The cross-head screwdriver is no good for that');
+    expect(t.game.hud.toast).toHaveBeenLastCalledWith("The cross-head screwdriver cams out of the magneto cover's screws");
+    expect(t.game.audioHub.useCue).toHaveBeenCalledWith('slip');
+    expect(cover.visible).toBe(true);
     t.kit.putInBox();
     step(t, 'pointsCover', 'flatScrewdriver');
     expect(cover.visible).toBe(false);

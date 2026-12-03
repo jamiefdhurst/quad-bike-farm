@@ -233,7 +233,10 @@ export class HandJobHost {
     let look = false;
     for (const e of events) {
       if (e.type === 'early') hud.toast(e.text);
-      else if (e.type === 'slip') this.game.audioHub?.useCue?.('slip');
+      else if (e.type === 'slip') {
+        this.game.audioHub?.useCue?.('slip');
+        if (!this.hand.slipping) hud.toast(`The ${TOOL_BY_ID[e.tool].name} cams out of the ${name(e.part)}'s screws`); // a screwdriver: nothing to see turn
+      }
       else if (e.type === 'rounded') {
         this.game.audioHub?.useCue?.('slip');
         hud.toast(this.hand.job.limitSeconds ? `You've rounded the new ${name(e.part)}'s hex off` : `You've rounded the ${name(e.part)}'s hex off: it'll be a fight to shift now`, 3);
