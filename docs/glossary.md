@@ -86,6 +86,10 @@ A row is for a name with a choice in it. A thing with one obvious name does not 
 | tappet covers | The round caps on a four-stroke's cylinder head that come off to get at the valves' clearances | tappet caps |
 | chain adjuster | Where the back axle's carrier is slid back on a chain-driven quad to take up the chain's slack | chain tensioner |
 | battery terminals | The battery's two posts under their red and black boots, where its leads are bolted on | battery clamps |
+| red terminal, black terminal | The battery's positive and negative terminals, each done up with the 10 mm spanner: the black is undone first and done up last, so a spanner touching the frame can't short the red | positive post, negative post |
+| hold-down | The bar bolted across the top of a battery that isn't a quad's, holding it in its tray; a quad's is held by a rubber strap | battery clamp bar |
+| headlamp rim | The bright ring round the Tor's or the Crag's headlamp, held by one screw: off to change the bulbs | headlight bezel |
+| spotlamp stalks | The two short posts a pair of spotlamps stands on, bolted on by the headlamps with the 13 mm spanner | spotlamp brackets |
 | air box clips | The four clips holding the air box's lid on, under a quad's seat | airbox clips, air filter clips |
 | tool slot | The box at the end of a job's step on the bench menu that names the tool the step needs: the spanner, screwdriver, plug spanner, feeler gauge, jack, hoist, compressor, parts washer, hammer, vice, drill, clamp, pump, wire brush, points file or valve core tool | tool space |
 | toolbox | The red cantilever box you carry and open at a quad: its trays swing up and out on their arms, with the tools that live in it loose in them | tool box |
