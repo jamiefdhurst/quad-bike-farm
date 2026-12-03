@@ -5,6 +5,7 @@ import { boltsMesh, boltRow } from './detail/fixings.js';
 import { rounded, merge, mesh, keepGroup } from './detail/parts.js';
 import { paintSurface } from './detail/paintSurface.js';
 import { bayMats, boxUv } from './engineBay.js';
+import { partMark } from './partMarks.js';
 import { YAK_BODY, YAK_BED, loftTop } from './yakBody.js';
 
 // The Yak's two bays (#924), as on the real one: its engine is mid-mounted under the bed, so the bed is tipped to get at it, and its
@@ -82,6 +83,7 @@ export function buildBedBay(root) {
   box(0.36, 0.045, 0.14, 0.02, m.rocker, 0, 0.62, zc + 0.03, 'rockerCover'); // the rocker cover, forward on the head so the injectors stand behind it
   g.add(boltsMesh([...boltRow([-0.15, 0.643, zc - 0.02], [0.15, 0.643, zc - 0.02], 3), ...boltRow([-0.15, 0.643, zc + 0.08], [0.15, 0.643, zc + 0.08], 3)], [0, 1, 0], m.steel, { size: 0.007 }));
   cyl(0.024, 0.026, m.yellow, 0.1, 0.65, zc + 0.04, null, 14, 'oilFiller'); // the oil filler cap on the rocker cover
+  partMark(g, 'thermostatHousing', -0.2, 0.58, E.front - 0.01); // the thermostat's housing on the head's front, where the top hose comes back to it (#1461)
   // The injectors along the back of the head, and their pipes from the pump on the right end (the driver's side) of the block.
   const injZ = E.back + 0.025;
   for (const x of [-0.13, 0, 0.13]) {
@@ -166,6 +168,7 @@ export function buildBonnetBay(root) {
   // The top hose from the tank's right end back into the body, to the engine under the bed.
   const tz = top(-0.26, 1.12);
   const topHose = hoseGeometry([[-0.22, ry + 0.05, rz - 0.03], [-0.25, ry + 0.06, 1.2], [-0.27, tz - 0.04, 1.1]], 0.02); // down through the grommet into the body
+  partMark(g, 'hoseClip', -0.22, ry + 0.05, rz - 0.03); // its clip on the tank (#1461)
   mesh(topHose.hose, m.rubber, g);
   if (topHose.clamps) mesh(topHose.clamps, m.steel, g);
   cyl(0.032, 0.012, m.rubber, -0.27, tz + 0.002, 1.1, null, 14); // the grommet it goes through

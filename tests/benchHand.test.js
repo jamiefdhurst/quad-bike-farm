@@ -869,3 +869,69 @@ describe('the carb and the fuel by hand, on the vehicle and at the parts washer 
     expect(t.game.hud.toast).toHaveBeenCalledWith("The bowl's back on, but a screw's thread is stripped: it will weep fuel", 4);
   });
 });
+
+describe('topping up by hand at the bench (#1461)', () => {
+  it('the engine oil: the dipstick out, a pour let go at "That is enough", a wait before dipping again, the cap on', () => {
+    const t = setup();
+    t.unit.quad.sump = { level: 0.4 };
+    t.bench.begin('sump');
+    expect(t.bench.hand.active).toBe(true);
+    useOn(t, 'dipstick');
+    const item = t.itemFor('dipstick');
+    item.interact();
+    for (let s = 0; s < 1; s += 1 / 60) {
+      item.hold(1 / 60);
+      t.bench.update(1 / 60);
+    }
+    expect(t.bench.hand.status()).toMatch(/That is enough: let go now$/); // poured by hand, not done up snug
+    t.game.input.isDown = () => false;
+    t.bench.update(1 / 60);
+    t.game.input.isDown = () => true;
+    useOn(t, 'dipstick');
+    expect(t.game.hud.toast).toHaveBeenLastCalledWith('Give it a minute to settle before you dip it');
+    for (let s = 0; s < 4.2; s += 0.1) t.bench.update(0.1); // the bench's frames count the wait, E held or not
+    useOn(t, 'dipstick');
+    useOn(t, 'dipstick');
+    expect(t.bench.hand.active).toBe(false);
+    expect(t.unit.quad.sump.level).toBe(1);
+  });
+
+  it("the coolant: the Bruin's radiator cap stays on while the engine is hot, as the coolant bottle's does", () => {
+    const t = setup('bruin', quadModelOf('bruin'));
+    Object.assign(t.unit.engine, { heat: 0.6, soak: 0.4, coolant: 0.5, coolantLeak: 0.3, thermostat: 0.5, coolantPuddle: 0, params: { strokes: 4, waterCooled: true } });
+    t.bench.begin('coolant');
+    t.bench.update(0.1);
+    useOn(t, 'radiatorCap');
+    expect(t.game.hud.toast).toHaveBeenLastCalledWith('It is too hot to open: let it cool first');
+    expect(t.bench.hand.hand.step.id).toBe('cool');
+    Object.assign(t.unit.engine, { heat: 0.1, soak: 0.1 });
+    t.bench.update(0.1);
+    useOn(t, 'radiatorCap');
+    expect(t.bench.hand.hand.step.id).toBe('clip');
+  });
+
+  it("you are near the step's own part, not the first one found: the Yak's thermostat is 2 m from its radiator cap", () => {
+    const model = new THREE.Group();
+    const add = (name, z) => {
+      const o = new THREE.Object3D();
+      o.name = name;
+      o.position.set(0, 0.6, z);
+      model.add(o);
+    };
+    add('radiatorCap', 1.3);
+    add('hoseClip', 1.27);
+    add('thermostatHousing', -0.73);
+    const t = setup('yak', model);
+    Object.assign(t.unit.engine, { heat: 0, soak: 0, coolant: 0.5, coolantLeak: 0.3, thermostat: 0.5, coolantPuddle: 0, params: { waterCooled: true, runsOnDiesel: true } });
+    t.bench.begin('coolant');
+    const h = t.bench.hand.hand;
+    h.use(null, 'radiatorCap');
+    h.use('flatScrewdriver', 'hoseClip');
+    for (let s = 0; s < 1; s += 1 / 60) h.update(1 / 60);
+    h.release();
+    expect(h.step.id).toBe('stat');
+    t.game.camera.position.set(0, 1.6, -1.6); // stood behind the tipped bed, at the thermostat
+    t.game.camera.updateMatrixWorld(true);
+    expect(t.bench.hand.near()).toBe(true);
+  });
+});

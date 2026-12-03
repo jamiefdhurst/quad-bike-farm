@@ -117,6 +117,12 @@ A row is for a name with a choice in it. A thing with one obvious name does not 
 | bonnet | The hinged panel over the engine of the Tor, the Crag or a car (the Finch, the Griffin, the Vauclair), lifted with `E` at the front onto its thin stay and dropped shut the same way: the dipstick, the coolant, the battery and the toolbox only get at the engine with it up. The Yak's covers only its cooling (the coolant needs it up), as its engine is under the bed | engine lid |
 | seat catch | The lever that frees a four-wheeled quad's seat, under the rear rack (under the seat's tail on the Hornet, the Adder and the Asp): `E` at the back of the quad pulls it, lifts the seat off and sets it upside down on the ground beside it, over the battery and the air box | seat lock |
 | dipstick | The engine oil's stick on a four-stroke, worked with `Y`: pulled, wiped on the rag, pushed home and pulled again to read the oil against its two marks | oil stick |
+| tank cap | The screw cap on top of a vehicle's fuel tank: a two-stroke's oil is poured in by it at the bench (#1461) | fuel cap, petrol cap |
+| oil filler cap | The cap on a car's rocker cover the engine oil is poured in by; on a quad, a bike and the mower the dipstick is on it (#1461) | oil cap |
+| radiator cap | The pressure cap on a water-cooled vehicle's radiator, which won't come off a hot engine | rad cap |
+| expansion tank cap | The cap on the Griffin's and the Vauclair's coolant expansion tank, where their coolant goes in | header tank cap |
+| hose clip | The worm-drive clip round the top hose's end at the radiator, done up with the flat screwdriver | jubilee clip |
+| thermostat housing | The cast cover where the top hose leaves the engine, with the thermostat under it, held by two 10 mm bolts | thermostat cover |
 | rolling road | The tuner's trailer with two steel rollers that comes to the farm about once a week: ride a quad onto it and have a run to see how much power it makes | dyno, dynamometer, dyno trailer, power rig |
 | run | One go on the rolling road: the engine held and swept up through its revs while the power is measured, for £15 from the money tin | dyno run, power run |
 | tuner | The woman who brings the rolling road | dyno operator, dyno man |

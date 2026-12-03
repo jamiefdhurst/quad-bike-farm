@@ -335,6 +335,9 @@ export function buildGirlsTab(d) {
   for (const [kind, what] of [['carb', 'Clean the carb'], ['degum', 'Strip and dip the gummed carb (the parts washer in the barn)'], ['tap', 'Flush the fuel tap and filter (the parts washer in the barn)'], ['fuel', "Drain a barn find's varnished fuel"]]) {
     button(shop, `${what} by hand on the vehicle at the bench (#1460)`, () => toast(g.bench.hand.debugStart(kind)));
   }
+  for (const [kind, what] of [['oil', "Top up a two-stroke's oil"], ['sump', 'Top up the engine oil'], ['coolant', 'Top up the coolant, mend the leak and change the thermostat']]) {
+    button(shop, `${what} by hand on the vehicle at the bench (#1461)`, () => toast(g.bench.hand.debugStart(kind)));
+  }
   for (const [part, kind, what] of [['plug', 'rich', 'a sooty plug'], ['filter', 'caked', 'a caked air filter'], ['piston', 'deep', 'a scored piston'], ['chain', 'drooping', 'a stretched chain']]) {
     button(shop, `Hold up ${what} as the bench hands it you (part ${part} <reading> in the console for the others)`, () => toast(g.bench.debugHoldPart(part, kind)));
   }

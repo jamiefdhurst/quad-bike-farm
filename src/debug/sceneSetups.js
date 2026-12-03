@@ -518,6 +518,25 @@ export function handFuel(g, say) {
   return ['the old bike with its tarp off and its varnished fuel drain started by hand: E on the fuel line for the can, the flat screwdriver on its clip takes it off, E at the fuel tap runs fresh fuel through (let go in time), the screwdriver puts the line back'];
 }
 
+/**
+ * Topping up by hand (#1461): `model` in the bay `bay` names, its bonnet up if it has one, its engine cooled so the radiator cap will come
+ * off, and job `kind` started by hand on it.
+ */
+const handTopUp = (model, bayName, kind, says) => (g, say) => {
+  const u = g.units.find((x) => x.model === model && !x.quad.driver && !x.quad.rider && !x.quad.passenger && !x.engine.isRunning);
+  if (!u) return [`there is no ${model} free on this farm just now (away, not bought, running or someone is on it)`];
+  const bay = g.world.layout[bayName];
+  u.quad.placeAt(bay.x, bay.z, bay.yaw ?? 0);
+  u.engine.heat = 0; // cooled, so the cap comes off
+  u.engine.soak = 0;
+  if (u.quad.bonnet) say(`bonnet open ${u.id}`);
+  setTimeout(() => g.bench.hand.start(u, new BenchJob(kind, g.bench.params, g.spares), jobSpec(u.model, kind)), 500); // once a frame has moved it to the bay
+  return [`the ${u.label} is in the bay with ${says}`];
+};
+export const handOil = handTopUp('hornet', 'bay', 'oil', '"Top up the two-stroke oil" started by hand: the tank cap off by hand, E held on it pours the oil (let go at the click), E on the handlebars rocks it to mix, the cap back on');
+export const handSump = handTopUp('farm300', 'bay', 'sump', '"Top up the engine oil" started by hand: the dipstick out on its filler cap, E held there pours (let go at the click), give it a few seconds to settle, dip it again, the cap back on');
+export const handCoolant = handTopUp('tor', 'bay2', 'coolant', 'its bonnet up and "Top up the coolant" started by hand: the radiator cap off, the flat screwdriver on the hose clip (let go at the click), the 10 mm spanner on the thermostat housing, pour at the cap (let go at the click), then E on the cap bleeds it and puts it back');
+
 /** The old bike's points by hand (#1458): its tarp off where it stands, you beside it, and the points job started. */
 export function handPoints(g, say) {
   const u = g.ploverUnit;
@@ -592,4 +611,4 @@ export function smallAds(g) {
   return ['the small ads card is open: each ad\'s photo fills in beside it a moment after; the right arrow turns to the Wanted page, B closes it'];
 }
 
-export const SETUPS = { seatOff, shedCatalogue, smallAds, bonnet, yakBay, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, handTyre, handCar, handPoints, handCarb, handCarCarb, handFuel, manualAmy, transporter, whichone, lowrangeauto, seatMove, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };
+export const SETUPS = { seatOff, shedCatalogue, smallAds, bonnet, yakBay, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, handTyre, handCar, handPoints, handCarb, handCarCarb, handFuel, handOil, handSump, handCoolant, manualAmy, transporter, whichone, lowrangeauto, seatMove, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };
