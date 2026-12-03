@@ -316,6 +316,10 @@ export function addPloverEngine(root, MAT, paint) {
   seat.name = 'plugSeat';
   seat.position.set(0, cy.h / 2 + 0.05, 0);
   barrel.add(seat);
+  // The jobs inside the engine by hand (#1464): the barrel itself, the head nuts on the head's corners and the piston, low in the barrel's front.
+  partMark(barrel, 'cylinder', 0, 0, 0);
+  partMark(barrel, 'headNuts', cy.r * 0.8, cy.h / 2 + 0.05, cy.r * 0.8);
+  partMark(barrel, 'piston', 0, -cy.h / 4, cy.r + 0.005);
   // The carb on the barrel's right (-x), a mixing chamber along x, a bowl underneath, a top cap with the tickler, the cable into it.
   const C = PLOVER_CARB;
   markBelow(mesh(new THREE.CylinderGeometry(C.r, C.r, C.len, 16).rotateZ(Math.PI / 2).translate(C.x, C.y, C.z), MAT.engine, root, 'carb'), 'floatBowl'); // the float bowl's screws under it, for the carb jobs by hand (#1460)

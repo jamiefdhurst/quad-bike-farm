@@ -353,6 +353,10 @@ export function addMowerEngine(root, MAT) {
   partMark(cyl, 'airFilter', 0.14, 0, 0.11); // the air jobs by hand (#1462): the filter on the carb's mouth, the boot on to the barrel
   partMark(cyl, 'intakeBoot', 0.03, 0.02, 0.13);
   partMark(cyl, 'dipstickLoop', -0.07, 0.05, 0.16); // the oil filler's cap with its dipstick, on the barrel's right (#1461)
+  // Setting the valves by hand (#1464): the rocker cover on the head, the adjusters under it, and the crank nut low on the engine's front.
+  partMark(cyl, 'rockerCover', 0, 0.065, 0.02);
+  partMark(cyl, 'valveAdjusters', 0.04, 0.06, -0.01);
+  partMark(cyl, 'crankNut', 0, -0.1, 0.12);
   // The cap over the plug and its HT lead round to the coil on the barrel's side. The cap's origin is at the coil, where the lead joins, so
   // pulled off it swings about there (handJobHost.js, `offQuaternion`) and the lead stays joined, as a car's does (engineBay.js plugAndCap).
   const joint = new THREE.Vector3(-0.06, 0.04, 0.09);
