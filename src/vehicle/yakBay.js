@@ -96,6 +96,7 @@ export function buildBedBay(root) {
     cyl(0.016, 0.012, m.steel, x, 0.605, injZ, null, 8); // its clamp
   }
   box(0.07, 0.12, 0.1, 0.012, m.alloy, -0.27, 0.47, zc - 0.02, 'injectionPump');
+  partMark(g, 'throttleCable', -0.27, 0.54, zc - 0.06); // the throttle cable on the pump's lever, for the job by hand (#1466)
   const pipes = [-0.13, 0, 0.13].map((x, i) => cableGeometry([[-0.27, 0.535, zc - 0.05 + i * 0.025], [-0.25, 0.655, injZ + 0.01 + i * 0.012], [x, 0.655, injZ]], 0.0035, { sag: 0 }));
   mesh(merge(pipes), m.steel, g);
   // The inlet manifold on the head's face, and the air cleaner's canister lying across the front of the bay with its hose to it.
@@ -109,6 +110,8 @@ export function buildBedBay(root) {
   if (inlet.clamps) mesh(inlet.clamps, m.steel, g);
   // The CVT's black cover down the left end, bolted round its rim, with its cooling duct forward into the back of the seat's base, where it breathes.
   box(0.09, 0.26, 0.4, 0.035, o.cvt, 0.27, 0.44, -0.86, 'cvtCover');
+  partMark(g, 'beltCover', 0.317, 0.44, -0.86); // the drive jobs by hand (#1466): its bolts round the rim, and the belt inside
+  partMark(g, 'driveBelt', 0.26, 0.44, -0.86);
   const rim = [];
   for (let i = 0; i < 4; i++) rim.push([0.317, 0.33, -0.7 - i * 0.107], [0.317, 0.55, -0.7 - i * 0.107]);
   g.add(boltsMesh(rim, [1, 0, 0], m.steel, { size: 0.007 }));

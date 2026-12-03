@@ -357,7 +357,7 @@ function buildSwingarm(root, cfg, sport, rig) {
   if (sport) {
     // Chain drive on the left: a toothed sprocket each end and a chain that hangs as it stretches (detail/chainDrive.js).
     buildChainDrive(g, { x: 0.21, front: { y: 0, z: 0.06, r: 0.035 }, rear: { y: axle[1], z: axle[2], r: 0.09 } });
-    partMark(g, 'chainAdjuster', 0.17, axle[1], axle[2]); // the chain's end of the axle carrier, where it is slid back to take up the slack (#222)
+    // (its chainguard, rear axle nuts and chain adjuster are marked by the chain drive, for the jobs by hand: #222, #1466)
   } else {
     // Shaft drive: final drive housing on the right.
     rbox(0.1, 0.16, 0.16, 0.04, MAT.engine, -0.24, axle[1], axle[2], g);
@@ -1162,6 +1162,12 @@ function buildEngine(root, sport, liquid = false, hornet = false) {
     pull.rotation.z = Math.PI / 2;
     pull.position.set(-0.15, 0.45, 0.1);
   }
+  // The drive by hand (#1466): the belt cover on the left over the CVT case (the flywheel side's cover on a two-stroke) with the belt
+  // under it, and the clutch cover on the right with its plates under it. Each quad's spec uses those it has.
+  partMark(engine, 'beltCover', sport ? 0.15 : 0.235, sport ? 0.44 : 0.45, sport ? -0.02 : 0.05);
+  partMark(engine, 'driveBelt', sport ? 0.12 : 0.2, sport ? 0.44 : 0.45, sport ? -0.02 : 0.05);
+  partMark(engine, 'clutchCover', sport ? -0.15 : -0.16, sport ? 0.44 : 0.42, sport ? 0.05 : -0.08); // clear of the crank nut behind the pull starter
+  partMark(engine, 'clutchPlates', sport ? -0.12 : -0.135, sport ? 0.44 : 0.42, sport ? 0.05 : -0.08);
 
   // Air-cooled cylinder, tilted forward on the four-strokes.
   const tilt = sport ? 0.12 : 0.35;
@@ -2105,6 +2111,8 @@ export function buildQuadModel({ bodyColor = 0xa8271f, dashStyle = 'farm300', st
   if (hornet) addHornetBars(bars, MAT, lensMat);
   if (racer) addRacerBars(bars, MAT, lensMat);
   if (junior) addHornetBars(bars, MAT, lensMat, { lamp: false, lights: false });
+  // The throttle cable is drawn on the bars (the details' `throttleCable`), which the job by hand points at (#1466); a marker where it isn't.
+  if (!bars.getObjectByName('throttleCable')) partMark(bars, 'throttleCable', -0.275, 0.08, -0.02);
   quad.userData.dash = bars.userData.dash;
   quad.userData.podMount = bars.userData.podMount;
   bars.position.set(0, barsY(style), 0.46);

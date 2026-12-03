@@ -145,7 +145,7 @@ export function addPloverFrame(root, MAT, paint) {
   }
   tube([-S.x - 0.03, S.y0, S.z], [S.x + 0.03, S.y0, S.z], 0.009, MAT.steel, root, 6);
   // The chain and both sprockets (the guard covers the top run).
-  buildChainDrive(root, { x: 0.06, front: { y: 0.3, z: -0.24, r: 0.036 }, rear: { y: R, z: PLOVER_WHEELS.rearZ, r: 0.075 } });
+  buildChainDrive(root, { x: 0.06, front: { y: 0.3, z: -0.24, r: 0.036 }, rear: { y: R, z: PLOVER_WHEELS.rearZ, r: 0.075 }, guard: false }); // its own guard is named below
   // The chain guard over the top run of the chain on the left, in the body's colour, from the sprocket to the rear hub.
   mesh(loftGeometry([{ z: -0.22, w: 0.016, x: 0.073, y0: 0.31, y1: 0.355 }, { z: -0.4, w: 0.016, x: 0.073, y0: 0.31, y1: 0.35 }, { z: -0.6, w: 0.016, x: 0.073, y0: 0.305, y1: 0.345 }], { exponent: 3 }), paint, root, 'chainGuard');
 }
@@ -296,6 +296,9 @@ export function addPloverEngine(root, MAT, paint) {
   cover.traverse((o) => (o.userData.comesOff = true)); // no rust patch on it, to be left floating when it comes off (rustyDamage.js)
   const pr = E.primary;
   mesh(new THREE.CylinderGeometry(pr.r, pr.r, 0.024, 24).rotateZ(Math.PI / 2).translate(pr.x, pr.y, pr.z), MAT.alloy, root, 'primaryCover');
+  // The clutch is in the primary drive (#1466): the cover's middle and the plates behind it, for fitting a new plate by hand.
+  partMark(root, 'clutchCover', pr.x, pr.y, pr.z);
+  partMark(root, 'clutchPlates', pr.x - Math.sign(pr.x) * 0.02, pr.y, pr.z);
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2;
     mesh(new THREE.SphereGeometry(0.0055, 6, 4).translate(pr.x - 0.014, pr.y + Math.sin(a) * pr.r * 0.82, pr.z + Math.cos(a) * pr.r * 0.82), MAT.chrome, root);

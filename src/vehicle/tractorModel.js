@@ -531,6 +531,7 @@ export function buildTractorModel({ bodyColor = 0xb02a20, dashStyle = 'tractor' 
   root.add(stopKnob);
   const hand = new THREE.Group();
   hand.name = 'handThrottle';
+  partMark(hand, 'throttleCable', 0, 0, 0); // the cable at the hand throttle's pivot, for the job by hand (#1466)
   hand.userData.keep = true;
   const hx = -0.2;
   const hz = 0.09;

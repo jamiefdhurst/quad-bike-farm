@@ -352,6 +352,9 @@ export function addMowerEngine(root, MAT) {
   partMark(partMark(cyl, 'carb', 0.075, 0, 0.11), 'floatBowl', 0, -0.035, 0);
   partMark(cyl, 'airFilter', 0.14, 0, 0.11); // the air jobs by hand (#1462): the filter on the carb's mouth, the boot on to the barrel
   partMark(cyl, 'intakeBoot', 0.03, 0.02, 0.13);
+  partMark(cyl, 'throttleCable', 0.1, 0.03, 0.07); // the throttle cable on the carb's governor arm, for the job by hand (#1466)
+  partMark(cyl, 'beltCover', 0, -0.3, -0.1); // the drive belt's guard under the engine round its pulley, and the belt (#1466)
+  partMark(cyl, 'driveBelt', 0, -0.32, -0.1);
   partMark(cyl, 'dipstickLoop', -0.07, 0.05, 0.16); // the oil filler's cap with its dipstick, on the barrel's right (#1461)
   // Setting the valves by hand (#1464): the rocker cover on the head, the adjusters under it, and the crank nut low on the engine's front.
   partMark(cyl, 'rockerCover', 0, 0.065, 0.02);

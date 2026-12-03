@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { chainLoop, linkPlaces, shownWear, sprocketOutline, teethFor } from '../chainShape.js';
+import { partMark } from '../partMarks.js';
 
 // A drive chain and its two sprockets for the chain-driven vehicles (#48): toothed sprockets and a chain of plates and rollers that follows
 // how stretched the quad's chain is (chainShape.js has the shapes, pure). `buildChainDrive` adds it to a model and returns the drive, which
@@ -43,9 +44,9 @@ export function chainGeometry(places) {
 
 /**
  * Adds the chain drive to `parent`. `front` and `rear` are the sprockets' centres and the radius their rollers sit at ({ y, z, r } in
- * `parent`'s frame), `x` the chain's plane. Returns the drive (`set`, `spin`, and the meshes by name).
+ * `parent`'s frame), `x` the chain's plane; `guard` false where the model names its own chainguard. Returns the drive (`set`, `spin`, and the meshes by name).
  */
-export function buildChainDrive(parent, { x, front, rear, width = 0.006, sprocketColour = null }) {
+export function buildChainDrive(parent, { x, front, rear, width = 0.006, sprocketColour = null, guard = true }) {
   const group = new THREE.Group();
   group.name = 'chainDrive';
   group.userData.keep = true;
@@ -62,6 +63,13 @@ export function buildChainDrive(parent, { x, front, rear, width = 0.006, sprocke
   chain.name = 'chain';
   chain.position.x = x;
   group.add(frontMesh, rearMesh, chain);
+  // Where the jobs by hand on the chain are worked (#1466, workshop/handJob.js PARTS), on every chain-driven model: the chainguard over the
+  // top run's middle, the rear axle's nut on the rear sprocket's centre out from the chain, and the adjuster just behind it.
+  const out = Math.sign(x) || 1;
+  const back = Math.sign(rear.z - front.z) || -1;
+  if (guard) partMark(group, 'chainGuard', x, (front.y + front.r + rear.y + rear.r) / 2 + 0.025, (front.z + rear.z) / 2);
+  partMark(group, 'rearAxle', x + out * 0.03, rear.y, rear.z);
+  partMark(group, 'chainAdjuster', x + out * 0.03, rear.y, rear.z + back * (rear.r + 0.03));
 
   const sprockets = new Map(); // geometry by sprocket and hook, so wearing and mending don't build the same ones again
   const sprocketFor = (c, hook) => {
