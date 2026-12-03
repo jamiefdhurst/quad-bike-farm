@@ -1597,6 +1597,20 @@ export const FAQ_SECTIONS = [
         tip: 'A tyre by hand: E on the wheel to jack it, the socket set on the nuts, the tyre levers on the tyre, the foot pump on the valve.',
       },
       {
+        q: 'How do I clean the carb or flush the fuel tap by hand?',
+        a: `"Clean the carb", "Strip and dip the gummed carb", "Flush the fuel tap and filter" and a barn find's "Drain the varnished fuel" are done on the vehicle itself, on every one
+          that has a carb or a fuel tap. Cleaning the carb: the air box lid off by hand (a quad's is under the seat, so lift the seat first; a car's air cleaner is under the bonnet; the farm bike,
+          the old bike and the mower have none to take off), the cross-head screwdriver held on the float bowl under the carb undoes its screws, <kbd>E</kbd> held on the carb blows the jets
+          through, <kbd>E</kbd> on the bowl puts it back, and the screwdriver held on again does its screws up, letting go at the click. Stripping and dipping needs the parts washer in the barn: the
+          flat screwdriver held on the carb's clamps takes it off, then at the parts washer, which glows, hold <kbd>E</kbd> to soak it (let go in time, or the solvent eats the float bowl's
+          gasket) and <kbd>E</kbd> again to blow it through, then the flat screwdriver puts it back on. The fuel tap: <kbd>E</kbd> on it turns it off and puts a tray under, the 13 mm spanner held on
+          it takes it off with its gauze filter, the gauze is swilled at the parts washer (too hard and it tears), and the spanner puts it back. Draining the varnished fuel: <kbd>E</kbd> on the drain
+          puts a can under it (the rusty quad's is the sediment bowl under its fuel tap, the old bike's its fuel line), the flat screwdriver opens it, <kbd>E</kbd> held on the fuel tap runs fresh fuel
+          from the jerry can through (not too much), and the screwdriver shuts it. A screwdriver that doesn't fit cams out, the 10 mm spanner slips on the tap and rounds it off, a screw done up past
+          the click strips its thread, and a step out of turn just doesn't go ("Take the carb off first").`,
+        tip: 'The carb by hand: the cross-head screwdriver on the float bowl, the flat one on its clamps, E at the parts washer to dip it.',
+      },
+      {
         q: 'What is the workshop manual on the bench?',
         a: `The fat paperback lying open at the far end of the workbench from the vice. It has a chapter for every vehicle on the farm and a page for every job the
           bench does on it: the tools, the steps in order, the figures (plug gaps, valve clearances, torques, tyre pressures) and a drawing. Look at it and press
