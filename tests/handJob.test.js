@@ -1432,7 +1432,7 @@ describe('the engine out and in by hand: the mounts, the sump gasket and the spa
     expect(having('mounts')).toEqual([...ALL_SPECS.map((s) => s.id), 'rusty'].sort());
     expect(having('pull')).toEqual(['rusty']); // only the barn find's engine comes out (bench.js engineWhyNot)
     expect(having('swap')).toContain('rusty');
-    expect(having('gasket').length).toBe(13);
+    expect(having('gasket').length).toBe(14); // the thirteen with a sump and the barn find, which has one when it was a four-stroke
     expect(specProblems()).toEqual([]);
   });
 
@@ -1580,7 +1580,14 @@ describe('the engine out and in by hand: the mounts, the sump gasket and the spa
     finishJob(s.job, target, DEFAULT_BENCH_PARAMS);
     const sx = upTo('asp', 'swap', 'hook');
     forced(sx, 'spanner13', 'exhaustJoint');
-    finishJob(sx.job, target, DEFAULT_BENCH_PARAMS);
-    expect(calls).toEqual(['pull', 1, 0.5]);
+    doRight(sx);
+    const fx = faults();
+    expect(finishJob(sx.job, { ...target, faults: fx }, DEFAULT_BENCH_PARAMS)).toMatch(/blows at the joint/); // a stripped clamp: bolted down true, but it blows
+    expect(fx.levels.exhaustBlow).toBe(DEFAULT_BENCH_PARAMS.botchedLevel);
+    const sl = upTo('asp', 'swap', 'lower');
+    forced(sl, null, 'engineTop');
+    doRight(sl);
+    finishJob(sl.job, { ...target, faults: faults() }, DEFAULT_BENCH_PARAMS);
+    expect(calls).toEqual(['pull', 1, 1, 0.5]);
   });
 });

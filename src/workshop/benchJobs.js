@@ -786,7 +786,14 @@ export function finishJob(job, target, P = DEFAULT_BENCH_PARAMS) {
     return botched ? 'Kit fitted, but the head is not torqued evenly: it will not pull as it should' : 'Big-bore kit fitted: it should pull much harder, and run hotter';
   }
   if (job.kind === 'pull') return target.pullEngine();
-  if (job.kind === 'swap') return target.fitEngine(botched ? 0.5 : 1);
+  if (job.kind === 'swap') {
+    // The engine let down or bolted down badly rocks on its mounts; the exhaust's clamp left slack or stripped leaves a blow at the joint (#1465).
+    const rocks = job.outcome('lower') !== 'good' || job.outcome('mounts') !== 'good';
+    const said = target.fitEngine(rocks ? 0.5 : 1);
+    if (job.outcome('hook') === 'good') return said;
+    target.faults?.leave('exhaustBlow', P.botchedLevel);
+    return `${said}. The exhaust clamp is not right: it blows at the joint`;
+  }
   if (job.kind === 'spotlamps') {
     // The aim is the fix to get right; the wiring done badly (terminals loose or crushed) is the same botch.
     const bad = botched || job.outcome('aim') !== 'good' || job.outcome('wire') !== 'good';

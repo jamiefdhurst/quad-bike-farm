@@ -693,7 +693,7 @@ const MOUNTING_SPECS = {
   hornet: { ...QUAD_MOUNTING, swap: true },
   adder: { ...QUAD_MOUNTING, swap: true },
   asp: { ...QUAD_MOUNTING, swap: true },
-  rusty: { ...QUAD_MOUNTING, pull: true, swap: true }, // whichever quad it was, its engine is where every quad's is
+  rusty: { ...QUAD_MOUNTING, gasket: true, pull: true, swap: true }, // whichever quad it was, its engine is where every quad's is (a two-stroke's has no sump gasket job to offer: shedJobWhyNot)
   t185: BIKE_MOUNTING,
   tz65: BIKE_MOUNTING,
   plover: BIKE_MOUNTING,
