@@ -1607,7 +1607,8 @@ export const FAQ_SECTIONS = [
           it takes it off with its gauze filter, the gauze is swilled at the parts washer (too hard and it tears), and the spanner puts it back. Draining the varnished fuel: <kbd>E</kbd> on the drain
           puts a can under it (the rusty quad's is the sediment bowl under its fuel tap, the old bike's its fuel line), the flat screwdriver opens it, <kbd>E</kbd> held on the fuel tap runs fresh fuel
           from the jerry can through (not too much), and the screwdriver shuts it. A screwdriver that doesn't fit cams out, the 10 mm spanner slips on the tap and rounds it off, a screw done up past
-          the click strips its thread, and a step out of turn just doesn't go ("Take the carb off first").`,
+          the click strips its thread, and a step out of turn just doesn't go ("Take the carb off first"). The toolbox's carb clean out in the yard is the same steps by hand,
+          left rough until the bench; take the cross-head screwdriver from the tool board and put it in the box first.`,
         tip: 'The carb by hand: the cross-head screwdriver on the float bowl, the flat one on its clamps, E at the parts washer to dip it.',
       },
       {
