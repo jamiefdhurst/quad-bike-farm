@@ -4,6 +4,7 @@ import { HandJob, HAND, DEFAULT_HAND_JOB_PARAMS, HAND_JOB_PARAM_RANGES, WHEEL_JO
 import { BenchJob, JOBS } from './benchJobs.js';
 import { TOOL_BY_ID } from '../items/toolKit.js';
 import { buildPlugPart } from './partModels.js';
+import { DEFAULT_COOLANT_BOTTLE_PARAMS } from '../items/coolantBottle.js';
 
 /**
  * A job done by hand in the running game (#220): the bench starts it, its menu goes, and you do each step on the vehicle itself with what is
@@ -587,6 +588,8 @@ export class HandJobHost {
     if (this.hand.holding && (!this.eHeld || !input?.isDown?.('KeyE'))) this.handle(this.hand.release());
     this.eHeld = false; // holdOn sets it again next frame while E stays down on the part
     if (!this.hand) return;
+    this.hand.tick(dt); // the oil settling before you dip it again (#1461)
+    this.hand.hot = this.capHot(unit.engine); // the cooling's cap stays on while it would scald (#1461)
     this.findIn = (this.findIn ?? 0) - dt;
     if (this.findIn <= 0) {
       this.findIn = 0.5;
@@ -601,13 +604,20 @@ export class HandJobHost {
     this.seeThrough(dt);
   }
 
+  /** Whether the engine is too hot to take the cooling's cap off (#1461): the coolant bottle's own rule, so the two agree. */
+  capHot(engine) {
+    const safe = this.game.coolantBottle?.params.capSafeHeat ?? DEFAULT_COOLANT_BOTTLE_PARAMS.capSafeHeat;
+    return Math.max(engine.heat ?? 0, engine.soak ?? 0) > safe;
+  }
+
   /** The line under the crosshair while a job by hand is on: the step, where its part is, and what it wants. */
   status() {
     const g = this.hand?.guide();
     if (!g) return null;
     const job = this.hand.job;
     if (!this.guiding) return `${job.def.name}\nStep ${job.index + 1} of ${job.def.steps.length}: it is in the workshop manual`;
-    const snug = job.holding && job.limitSeconds && job.held >= job.needSeconds ? '\nSnug: let go now' : '';
+    const enough = g.with === HAND ? 'That is enough: let go now' : 'Snug: let go now'; // a pour to the line by hand isn't done up snug (#1461)
+    const snug = job.holding && job.limitSeconds && job.held >= job.needSeconds ? `\n${enough}` : '';
     const kit = g.kit && !g.tool ? `, with the ${g.kit}` : ''; // a fixture (the jack, the reamer, the compressor) worked with empty hands (#1459)
     return `${job.def.name}\n${g.text}: the ${g.name}, ${g.where}${kit}${g.tool ? `, with the ${g.tool}\nA girl will pass it you, on her wheel` : ''}${snug}`;
   }

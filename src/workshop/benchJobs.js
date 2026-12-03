@@ -178,7 +178,8 @@ export const JOBS = {
     name: 'Top up the coolant, mend the leak and change the thermostat',
     steps: [
       { id: 'cool', text: 'Let it cool, then undo the radiator cap', kind: 'press' },
-      { id: 'clip', text: 'Find the weeping hose joint and nip the clip up: snug, not tight', kind: 'hold', need: 0.7, limit: 1.5 },
+      { id: 'clip', text: 'Find the weeping hose joint and nip the clip up: snug, not tight', kind: 'hold', need: 0.7, limit: 1.5, tool: 'screwdriver' },
+      { id: 'stat', text: 'Undo the thermostat housing and drop a new thermostat in', kind: 'hold', need: 0.9, tool: 'spanner' }, // #1461: the job's name always promised it
       { id: 'pour', text: 'Pour in coolant: stop at the line', kind: 'hold', need: 0.9, limit: 1.8 },
       { id: 'bleed', text: 'Squeeze the top hose to bleed the air out, then cap on', kind: 'press' },
     ],

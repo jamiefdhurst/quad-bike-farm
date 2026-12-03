@@ -141,7 +141,7 @@ describe('the job spec', () => {
 
   it('a job on a vehicle with no spec has none, so it runs the old way', () => {
     expect(jobSpec('crag', 'plug')).toBeNull(); // a diesel: no plug
-    expect(jobSpec('farm300', 'sump')).toBeNull(); // not done by hand yet (#1461)
+    expect(jobSpec('hornet', 'packing')).toBeNull(); // not done by hand yet (#1463)
     expect(jobSpec('crag', 'carb')).toBeNull(); // a diesel: no carb (#1460)
     expect(jobSpec('farm300', 'points')).toBeNull(); // only the old bike has points
   });
@@ -715,5 +715,150 @@ describe('the carb and the fuel by hand (#1460)', () => {
     const h = job('rusty', 'fuel');
     h.use('flatScrewdriver', 'sedimentBowl');
     expect(h.step.id).toBe('tray'); // nothing went
+  });
+});
+
+// Topping up by hand (#1461): the two-stroke's oil, the engine oil and the coolant, each with its right tools on its right parts.
+describe('topping up by hand: two-stroke oil, engine oil and coolant (#1461)', () => {
+  const TOP_KINDS = ['oil', 'sump', 'coolant'];
+  const job = (id, kind) => new HandJob(new BenchJob(kind, DEFAULT_BENCH_PARAMS, { count: () => 9, take: () => {} }), jobSpec(id, kind));
+  /** One step done right (a wait waited out, a hold let go inside its window); its `with@on`. */
+  function stepRight(h) {
+    const a = h.act;
+    if (a.wait) h.tick(a.wait + 0.1);
+    const out = h.use(a.with === HAND ? null : a.with, a.on);
+    if (h.holding) out.push(...hold(h, h.job.needSeconds + 0.05));
+    return { out, used: `${a.with}@${a.on}` };
+  }
+  function doRight(h) {
+    const out = [];
+    const used = [];
+    for (let guard = 0; h.step && guard < 20; guard++) {
+      const r = stepRight(h);
+      out.push(...r.out);
+      used.push(r.used);
+    }
+    return { out, used };
+  }
+  function upTo(id, kind, step) {
+    const h = job(id, kind);
+    for (let guard = 0; h.step && h.step.id !== step && guard < 20; guard++) stepRight(h);
+    return h;
+  }
+  const having = (kind) => Object.keys(JOB_SPECS).filter((id) => JOB_SPECS[id].jobs[kind]);
+
+  it('every vehicle the bench offers each job on has it in its spec, and no other', async () => {
+    const { ALL_SPECS } = await import('./helpers/vehicleModels.js');
+    const { jobAvailable } = await import('../src/workshop/benchJobs.js');
+    for (const spec of ALL_SPECS) {
+      const engine = { params: { ...spec.engine } };
+      for (const kind of TOP_KINDS) expect(!!jobSpec(spec.id, kind), `${spec.id} ${kind}`).toBe(jobAvailable(kind, engine));
+    }
+    expect(having('oil').sort()).toEqual(['adder', 'asp', 'hornet', 'plover', 't185', 'tz65']);
+    expect(having('sump').sort()).toEqual(['bruin', 'clipper', 'farm300', 'finch', 'griffin', 'rb300', 'shepherd', 'tor', 'ursa']);
+    expect(having('coolant').sort()).toEqual(['adder', 'bruin', 'crag', 'finch', 'griffin', 'hartley', 'tor', 'vauclair', 'yak']);
+    expect(specProblems()).toEqual([]);
+  });
+
+  it("every part the jobs name is on the vehicle's model", async () => {
+    const { buildAllModels } = await import('./helpers/vehicleModels.js');
+    for (const { id, model } of await buildAllModels()) {
+      for (const kind of TOP_KINDS) {
+        const spec = jobSpec(id, kind);
+        if (!spec) continue;
+        for (const a of Object.values(spec.steps)) {
+          const node = spec.parts[a.on].node;
+          if (id === 'yak' && node === 'thermostatHousing') continue; // on the engine under the bed, built the first time the bed tips (yakBay.js buildBedBay)
+          expect(model.getObjectByName(node), `${id} ${kind} ${a.on}`).toBeTruthy();
+        }
+      }
+    }
+  });
+
+  it('each job is done to the end and clean, on every vehicle that has it', () => {
+    for (const kind of TOP_KINDS) {
+      for (const id of having(kind)) {
+        const h = job(id, kind);
+        expect(types(doRight(h).out), `${id} ${kind}`).toContain('done');
+        expect(h.job.botched, `${id} ${kind}`).toBe(false);
+      }
+    }
+  });
+
+  it('each job uses its own tools on its own parts', () => {
+    expect(doRight(job('hornet', 'oil')).used).toEqual(['hand@tankCap', 'hand@tankCap', 'hand@handlebars', 'hand@tankCap']);
+    expect(doRight(job('farm300', 'sump')).used).toEqual(['hand@dipstick', 'hand@dipstick', 'hand@dipstick', 'hand@dipstick']); // its dipstick is on the filler cap
+    expect(doRight(job('tor', 'sump')).used).toEqual(['hand@dipstick', 'hand@oilFiller', 'hand@dipstick', 'hand@oilFiller']);
+    expect(doRight(job('bruin', 'coolant')).used).toEqual(['hand@radiatorCap', 'flatScrewdriver@hoseClip', 'spanner10@thermostat', 'hand@radiatorCap', 'hand@radiatorCap']);
+    expect(doRight(job('griffin', 'coolant')).used[0]).toBe('hand@expansionCap'); // its coolant goes in at the expansion tank
+    expect(jobSpec('adder', 'oil').steps.pour.kit).toBe('oil bottle');
+    expect(jobSpec('finch', 'sump').steps.pour.kit).toBe('oil bottle');
+    expect(jobSpec('hartley', 'coolant').steps.pour.kit).toBe('coolant bottle');
+    expect(jobSpec('plover', 'oil').shows).toEqual([]); // the tank cap and the bars are in the open: nothing drawn through
+  });
+
+  it('a wrong tool slips: the cross-head screwdriver cams out of the hose clip, the 13 mm spanner rounds the thermostat housing', () => {
+    for (const id of having('coolant')) {
+      expect(types(upTo(id, 'coolant', 'clip').use('crossScrewdriver', 'hoseClip')), `${id} clip`).toEqual(['slip']);
+      const h = upTo(id, 'coolant', 'stat');
+      expect(types(h.use('spanner13', 'thermostat')), id).toEqual(['slip']);
+      expect(types(hold(h, DEFAULT_HAND_JOB_PARAMS.roundAfter + 0.05)), id).toContain('rounded');
+      expect(h.step.id, id).toBe('stat'); // nothing came undone
+    }
+    expect(types(upTo('tor', 'sump', 'pour').use('spanner13', 'oilFiller'))).toEqual(['handsFull']); // poured by hand: a tool is put down first
+  });
+
+  it('too much force: the clip strips, and too much oil or coolant poured is forced in its own words', () => {
+    for (const id of having('coolant')) {
+      const c = upTo(id, 'coolant', 'clip');
+      c.use('flatScrewdriver', 'hoseClip');
+      expect(types(hold(c, 2)), id).toContain('stripped');
+      expect(c.strippedText, id).toMatch(/hose clip.*stripped/);
+      const p = upTo(id, 'coolant', 'pour');
+      p.use(null, p.act.on);
+      expect(hold(p, 3).find((e) => e.type === 'forced')?.text, id).toMatch(/overflow/);
+      expect(p.job.botched, id).toBe(true);
+    }
+    for (const id of having('oil')) {
+      const h = upTo(id, 'oil', 'pour');
+      h.use(null, 'tankCap');
+      expect(hold(h, 3).find((e) => e.type === 'forced')?.text, id).toMatch(/Too much oil/);
+    }
+    for (const id of having('sump')) {
+      const h = upTo(id, 'sump', 'pour');
+      h.use(null, h.act.on);
+      expect(hold(h, 3).find((e) => e.type === 'forced')?.text, id).toMatch(/top mark/);
+    }
+  });
+
+  it("a step out of order doesn't go: a hot cap, the dipstick before the oil has settled, and each part before its turn", () => {
+    const early = (h, tool, part) => h.use(tool, part).find((e) => e.type === 'early')?.text;
+    const hot = job('crag', 'coolant');
+    hot.hot = true;
+    expect(early(hot, null, 'radiatorCap')).toMatch(/too hot/);
+    expect(hot.step.id).toBe('cool');
+    hot.hot = false;
+    hot.use(null, 'radiatorCap');
+    expect(hot.step.id).toBe('clip');
+    expect(early(job('bruin', 'coolant'), 'flatScrewdriver', 'hoseClip')).toBe('Let it cool and take the cap off first');
+    expect(early(upTo('bruin', 'coolant', 'clip'), 'spanner10', 'thermostat')).toBe('See to the weeping hose clip first');
+    expect(early(upTo('yak', 'coolant', 'stat'), null, 'radiatorCap')).toBe('Put the new thermostat in first');
+    expect(early(job('hornet', 'oil'), null, 'handlebars')).toBe('Pour the oil in first');
+    expect(early(upTo('tz65', 'oil', 'shake'), null, 'tankCap')).toBe('Rock it to mix the oil in first');
+    expect(early(job('tor', 'sump'), null, 'oilFiller')).toBe('Pull the dipstick first');
+    expect(early(upTo('tor', 'sump', 'close'), null, 'oilFiller')).toBeUndefined(); // in its turn, it goes
+    const dip = upTo('farm300', 'sump', 'recheck');
+    expect(early(dip, null, 'dipstick')).toBe('Give it a minute to settle before you dip it');
+    dip.tick(4.1);
+    dip.use(null, 'dipstick');
+    expect(dip.step.id).toBe('close');
+  });
+
+  it('the bench job still finishes the same: the clip mends the leak, the thermostat is new, the coolant is up to the line', () => {
+    const h = job('tor', 'coolant');
+    doRight(h);
+    const engine = { coolantLeak: 0.5, coolant: 0.4, thermostat: 0.8, coolantPuddle: 1 };
+    expect(finishJob(h.job, { engine, faults: {}, fuel: {} })).toMatch(/mended/);
+    expect(engine).toMatchObject({ coolantLeak: 0, coolant: 1, thermostat: 0 });
   });
 });

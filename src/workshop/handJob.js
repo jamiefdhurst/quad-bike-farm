@@ -56,6 +56,17 @@ export const PARTS = {
   sedimentBowl: { node: 'sedimentBowl', name: 'sediment bowl' },
   fuelLine: { node: 'fuelHose', name: 'fuel line' },
   washer: { node: 'parts-washer', name: 'parts washer', fixture: true, offset: [0, 0.95, 0] },
+  // Topping up (#1461): the fuel tank's cap a two-stroke's oil goes in by, its handlebars to rock it by, the dipstick and the oil filler cap
+  // (on a quad, a bike and the mower the dipstick is the filler cap's own), and the cooling's caps, the clip on the top hose and the
+  // thermostat's housing. The bays and the quads name them where they are (engineBay.js, quadModel.js, partMarks.js).
+  tankCap: { node: 'tankCap', name: 'tank cap' },
+  handlebars: { node: 'handlebars', name: 'handlebars' },
+  dipstick: { node: 'dipstickLoop', name: 'dipstick' },
+  oilFiller: { node: 'oilFiller', name: 'oil filler cap' },
+  radiatorCap: { node: 'radiatorCap', name: 'radiator cap' },
+  expansionCap: { node: 'expansionCap', name: 'expansion tank cap' }, // a car whose coolant goes in at its expansion tank, not the radiator
+  hoseClip: { node: 'hoseClip', name: 'hose clip' },
+  thermostat: { node: 'thermostatHousing', name: 'thermostat housing' },
 };
 
 /** A wheel part's `node` until jobSpec says which wheel. */
@@ -179,8 +190,105 @@ export function fuelJob(drain) {
   };
 }
 
-/** The carb and fuel jobs (#1460): worked in the open, so nothing draws through the bodywork for the tap and the fuel. */
-export const OPEN_JOB_KINDS = ['tap', 'fuel'];
+/** The jobs worked in the open, so nothing draws through the bodywork: the tap and the fuel (#1460), and a two-stroke's oil at its tank cap (#1461). */
+export const OPEN_JOB_KINDS = ['tap', 'fuel', 'oil'];
+
+/**
+ * Topping up a two-stroke's oil by hand (#1461): the tank cap off by hand, the oil bottle poured in at it to the line, the vehicle rocked by
+ * its handlebars to mix it, and the cap back on.
+ */
+export const OIL_STEPS = {
+  cap: { with: HAND, on: 'tankCap', off: true },
+  pour: { with: HAND, on: 'tankCap', kit: 'oil bottle', over: 'Too much oil: it will smoke and oil its plug up' },
+  shake: { with: HAND, on: 'handlebars', early: 'Pour the oil in first' },
+  close: { with: HAND, on: 'tankCap', back: true, early: 'Rock it to mix the oil in first' },
+};
+
+/** Seconds the oil is left to settle into the sump before the dipstick reads it true (#1461). */
+export const SETTLE_SECONDS = 4;
+
+/**
+ * Topping up the engine oil by hand (#1461): the dipstick pulled and wiped, the oil bottle poured in at `filler` to the top mark, left to
+ * settle (`wait`) and dipped again, and the filler cap on. On a quad, a bike and the mower the dipstick is on the filler cap itself
+ * (`filler` is 'dipstick'); on a car the filler is its own cap on the rocker cover.
+ */
+export function sumpJob(filler) {
+  const own = filler === 'dipstick';
+  return {
+    stick: { with: HAND, on: 'dipstick', off: true },
+    pour: { with: HAND, on: filler, kit: 'oil bottle', early: own ? undefined : 'Pull the dipstick first', over: 'Past the top mark: it will want some draining back out' },
+    recheck: { with: HAND, on: 'dipstick', back: own ? undefined : true, wait: SETTLE_SECONDS, early: 'Pour the oil in first', settle: 'Give it a minute to settle before you dip it' },
+    close: { with: HAND, on: filler, back: own || undefined, early: 'Dip it again first' },
+  };
+}
+
+/** The thermostat housing's bolts across the flats, in mm (#1461): the 10 mm spanner, and the 13 mm slips. */
+export const THERMOSTAT_BOLTS = 10;
+
+/**
+ * Topping up the coolant, mending the weeping hose and changing the thermostat by hand (#1461): `cap` (the radiator's, or the expansion
+ * tank's) off by hand, but not while the engine is hot (`cool`), the flat screwdriver on the hose clip, the 10 mm spanner on the thermostat
+ * housing, the coolant bottle poured in at the cap to the line, and the top hose squeezed to bleed the air out before the cap goes back.
+ */
+export function coolantJob(cap) {
+  return {
+    cool: { with: HAND, on: cap, off: true, cool: true },
+    clip: { with: 'flatScrewdriver', on: 'hoseClip', early: 'Let it cool and take the cap off first', strip: "The hose clip's thread has stripped: the hose will weep still" },
+    stat: { with: 'spanner10', on: 'thermostat', early: 'See to the weeping hose clip first' },
+    pour: { with: HAND, on: cap, kit: 'coolant bottle', early: 'Put the new thermostat in first', over: 'Too much: coolant is running out of the overflow' },
+    bleed: { with: HAND, on: cap, back: true, early: 'Pour the coolant in first' },
+  };
+}
+
+/** Where each vehicle's topping-up parts are, in words, for `withTopUps` (#1461): a two-stroke's tank cap, a four-stroke's sump, the cooling. */
+const TWO_STROKE_TOP = { tankAt: 'on top of the tank' };
+const QUAD_SUMP = { dipAt: 'on top of the crankcase behind the cylinder, on the left' };
+const TOP_UP_SPECS = {
+  farm300: QUAD_SUMP,
+  ursa: QUAD_SUMP,
+  rb300: QUAD_SUMP,
+  bruin: { ...QUAD_SUMP, coolAt: 'under the front rack', clipAt: 'on the top hose at the radiator', statAt: 'on the front of the cylinder head' },
+  hornet: TWO_STROKE_TOP,
+  asp: TWO_STROKE_TOP,
+  adder: { tankAt: 'on top of the shroud', coolAt: 'behind the shroud\'s nose', clipAt: 'on the top hose at the radiator', statAt: 'on the front of the cylinder head' },
+  tz65: TWO_STROKE_TOP,
+  t185: TWO_STROKE_TOP,
+  plover: TWO_STROKE_TOP,
+  shepherd: { dipAt: 'in the right of the crankcase, ahead of the clutch cover' },
+  clipper: { dipAt: 'on the right of the engine, under the bonnet' },
+  hartley: { coolAt: 'on top of the nose', clipAt: 'on the top hose at the radiator, under the bonnet', statAt: 'on the front of the head, under the bonnet' },
+  yak: { coolAt: 'on the radiator, under the bonnet', clipAt: 'on the top hose at the radiator, under the bonnet', statAt: 'on the front of the engine, under the bed' },
+  tor: { dipAt: 'on the right of the block, under the bonnet', fillerAt: 'on the rocker cover', coolAt: 'on the radiator, under the bonnet', clipAt: 'on the top hose at the radiator', statAt: 'on the front of the head' },
+  crag: { coolAt: 'on the radiator, under the bonnet', clipAt: 'on the top hose at the radiator', statAt: 'on the front of the head' },
+  finch: { dipAt: 'at the front of the block, under the bonnet', fillerAt: 'on the cam cover', coolAt: 'on the radiator, under the bonnet', clipAt: 'on the top hose at the radiator', statAt: 'on the end of the head' },
+  griffin: { dipAt: 'at the front of the block, under the bonnet', fillerAt: 'on the cam cover', expansion: true, coolAt: 'on the expansion tank, under the bonnet', clipAt: 'on the top hose at the radiator', statAt: 'on the end of the head' },
+  vauclair: { expansion: true, coolAt: 'on the expansion tank, under the bonnet', clipAt: 'on the top hose at the radiator', statAt: 'on the end of the head' },
+};
+
+/** `spec` with the topping-up jobs its vehicle has (#1461), from `TOP_UP_SPECS`. */
+function withTopUps(spec, { tankAt = null, dipAt = null, fillerAt = null, coolAt = null, expansion = false, clipAt = '', statAt = '' } = {}) {
+  const parts = { ...spec.parts };
+  const jobs = { ...spec.jobs };
+  if (tankAt) {
+    Object.assign(parts, { tankCap: { ...PARTS.tankCap, where: tankAt }, handlebars: { ...PARTS.handlebars, where: 'to rock it by' } });
+    jobs.oil = OIL_STEPS;
+  }
+  if (dipAt) {
+    parts.dipstick = { ...PARTS.dipstick, where: fillerAt ? dipAt : `${dipAt}, on the filler cap` };
+    if (fillerAt) parts.oilFiller = { ...PARTS.oilFiller, where: fillerAt };
+    jobs.sump = sumpJob(fillerAt ? 'oilFiller' : 'dipstick');
+  }
+  if (coolAt) {
+    const cap = expansion ? 'expansionCap' : 'radiatorCap';
+    Object.assign(parts, {
+      [cap]: { ...PARTS[cap], where: coolAt },
+      hoseClip: { ...PARTS.hoseClip, where: clipAt, fixing: { screw: 'slotted', tool: 'flatScrewdriver' } }, // a worm-drive clip: the cross-head cams out of its slot
+      thermostat: { ...PARTS.thermostat, where: statAt, fixing: { size: THERMOSTAT_BOLTS, tool: 'spanner10' } },
+    });
+    jobs.coolant = coolantJob(cap);
+  }
+  return { ...spec, parts, jobs };
+}
 
 /** A carb vehicle's carb parts (#1460): the carb with its slotted clamps, the float bowl with its cross-head screws, and `box`. */
 function carbParts(box, where) {
@@ -364,7 +472,7 @@ const FOUND_SPECS = { rusty: { shows: ['cylinder'], parts: {}, jobs: {} } };
  * has. A diesel, with no plug or carb, has only its wheels'.
  */
 export const JOB_SPECS = Object.fromEntries(
-  Object.entries(VEHICLE_KINDS).map(([id, kind]) => [id, withWheels(withFuel(ENGINE_SPECS[id] ?? FOUND_SPECS[id] ?? { shows: [], parts: {}, jobs: {} }, FUEL_SPECS[id]), kind)]),
+  Object.entries(VEHICLE_KINDS).map(([id, kind]) => [id, withWheels(withTopUps(withFuel(ENGINE_SPECS[id] ?? FOUND_SPECS[id] ?? { shows: [], parts: {}, jobs: {} }, FUEL_SPECS[id]), TOP_UP_SPECS[id]), kind)]),
 );
 
 /**
@@ -377,8 +485,8 @@ export function jobSpec(vehicleId, kind, { wheel = 'wheel_fl', where = null } = 
   if (!steps) return null;
   if (!WHEEL_JOB_KINDS.includes(kind)) {
     const open = OPEN_JOB_KINDS.includes(kind); // the tap and the fuel are in the open: nothing draws through the bodywork (#1460)
-    const carb = kind === 'carb' || kind === 'degum'; // only a plug job lifts the Griffin's cover or works a car's plugs in turn
-    return { parts: v.parts, steps, shows: open ? [] : v.shows ?? [], hides: open || carb ? [] : v.hides ?? [], rounds: open || carb ? null : v.rounds ?? null };
+    const plug = kind === 'plug'; // only a plug job lifts the Griffin's cover or works a car's plugs in turn
+    return { parts: v.parts, steps, shows: open ? [] : v.shows ?? [], hides: plug ? v.hides ?? [] : [], rounds: plug ? v.rounds ?? null : null };
   }
   const words = where ?? wheelWords([{ name: wheel }], 0);
   const on = (p) => ({ ...p, node: wheel, where: p.at === 'hub' ? `on the ${words} wheel's hub` : p.at === 'under' ? `the ${words}, from under the frame` : `on the ${words} wheel` });
@@ -440,6 +548,8 @@ export class HandJob {
     this.rounded = {}; // part -> true once its hex has been rounded
     this.turning = null; // the tool turning a fixing while E is held, for the game to put its working end there
     this.round = 0; // which of a car's plugs (spec.rounds) the job is on
+    this.hot = false; // the engine too hot to open its cooling (#1461): the game says so each frame
+    this.since = 0; // seconds since the last step was done, for a step that waits (the oil settling before you dip again, #1461)
     this.skip([]);
   }
 
@@ -479,6 +589,11 @@ export class HandJob {
 
   get kind() {
     return this.job.kind;
+  }
+
+  /** Time passing while the job is on, E held or not: what a step that `wait`s counts (#1461). */
+  tick(dt) {
+    this.since += dt;
   }
 
   get done() {
@@ -538,8 +653,12 @@ export class HandJob {
       if (part === act.on) return [{ type: 'handsFull', tool }]; // a hand step with a tool in your hands: put it down first
       return [{ type: 'notHere', part }];
     }
+    // The cooling's cap on a hot engine (#1461): it would scald, so it stays on until it has cooled.
+    if (act.cool && this.hot) return [{ type: 'early', step: step.id, text: 'It is too hot to open: let it cool first' }];
+    if (act.wait && this.since < act.wait) return [{ type: 'early', step: step.id, text: act.settle ?? 'Not yet' }];
     if (step.kind === 'press') {
       const events = this.job.press();
+      if (events.some((e) => e.type === 'step' || e.type === 'done')) this.since = 0;
       if (step.inspect && this.round === 0 && events.some((e) => e.type === 'step')) events.unshift({ type: 'look', part });
       return this.skip(events);
     }
@@ -565,6 +684,7 @@ export class HandJob {
     }
     const events = this.job.update(dt).map((e) => (e.type === 'flaw' && e.how === 'over' ? this.over(e) : e));
     if (!this.job.holding) this.turning = null;
+    if (events.some((e) => e.type === 'step' || e.type === 'done')) this.since = 0;
     return this.skip(events);
   }
 
@@ -594,7 +714,9 @@ export class HandJob {
       return [];
     }
     this.turning = null;
-    return this.skip(this.job.releaseHold());
+    const events = this.job.releaseHold();
+    if (events.some((e) => e.type === 'step' || e.type === 'done')) this.since = 0;
+    return this.skip(events);
   }
 
   /** How it went: whether the thread was stripped, for the line at the end. */
