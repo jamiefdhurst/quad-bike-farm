@@ -325,7 +325,9 @@ export function buildGirlsTab(d) {
   button(shop, "Open the workshop manual's close-up at an old copy's page (the Plover's points)", () => toast(g.bench.manual.debugOpen('plover', 'points', { read: true })));
   button(shop, 'Turn the steps on the bench card off, or on again', () => (g.bench.manual.setGuide(!g.bench.manual.guide), toast(`Steps on the card ${g.bench.manual.guide ? 'on' : 'off'}`)));
   show(shop, 'the job by hand', () => g.bench.hand.describe());
-  button(shop, 'Start the plug job by hand on the vehicle at the bench (the Farm 300 has one)', () => toast(g.bench.hand.debugStart('plug')));
+  button(shop, 'Start the plug job by hand on the vehicle at the bench (any with a spark plug)', () => toast(g.bench.hand.debugStart('plug')));
+  button(shop, "Start the points job by hand on the old bike at the bench (while it is a barn find)", () => toast(g.bench.hand.debugStart('points')));
+  button(shop, 'Change the spark plug by hand on the nearest vehicle, as the toolbox does in the yard', () => toast(g.bench.hand.debugYard()));
   for (const [part, kind, what] of [['plug', 'rich', 'a sooty plug'], ['filter', 'caked', 'a caked air filter'], ['piston', 'deep', 'a scored piston'], ['chain', 'drooping', 'a stretched chain']]) {
     button(shop, `Hold up ${what} as the bench hands it you (part ${part} <reading> in the console for the others)`, () => toast(g.bench.debugHoldPart(part, kind)));
   }

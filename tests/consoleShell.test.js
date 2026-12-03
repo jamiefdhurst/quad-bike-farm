@@ -63,7 +63,7 @@ function makeWorld() {
     keyPut: (id, at) => ((state.keyAt = at), `${id}: ${at}`),
     toolsNow: () => `pliers: ${state.toolAt ?? 'in the toolbox'}`,
     manual: (id, kind, read) => `manual ${id} ${kind}${read ? ' read' : ''}`,
-    byHand: (kind) => (kind === 'next' ? 'done: Pull the plug cap off' : kind === 'plug' ? 'started the plug job by hand on the Farm 300' : `the ${kind} job on the Farm 300 is done in the menu: there is no job by hand for it`),
+    byHand: (kind, id) => (kind === 'next' ? 'done: Pull the plug cap off' : kind === 'plug' ? 'started the plug job by hand on the Farm 300' : kind === 'yard' ? `started the plug change by hand on the ${id ?? 'Farm 300'}, as the toolbox does in the yard` : `the ${kind} job on the Farm 300 is done in the menu: there is no job by hand for it`),
     toolPut: (id, where) => ((state.toolAt = where), id === 'all' ? 'every tool back where it lives' : `${id}: ${where}`),
     toolboxOpen: (open) => (open ? 'the toolbox is open on its trays' : 'the toolbox is shut'),
     partHold: (part, kind) => ((state.part = [part, kind]), `holding the ${part}`),
@@ -602,6 +602,8 @@ describe('a job by hand (#220)', () => {
     expect(text(shell.run('byhand'))).toBe('started the plug job by hand on the Farm 300');
     expect(text(shell.run('byhand carb'))).toMatch(/done in the menu/);
     expect(text(shell.run('byhand next'))).toBe('done: Pull the plug cap off');
+    expect(text(shell.run('byhand yard'))).toBe('started the plug change by hand on the Farm 300, as the toolbox does in the yard'); // #1458
+    expect(text(shell.run('byhand yard finch'))).toBe('started the plug change by hand on the finch, as the toolbox does in the yard');
   });
 });
 
