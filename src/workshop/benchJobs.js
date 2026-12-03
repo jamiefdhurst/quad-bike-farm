@@ -230,9 +230,10 @@ export const JOBS = {
   snowBlade: {
     name: 'Fit the snow blade',
     steps: [
-      { id: 'plate', text: 'Bolt the mount plate up between the front wheels', kind: 'hold', need: 1 },
+      // By hand (#1469): the mount plate's bolts on the socket set, the frame on its hinge by hand, the angle pin's nut on the 13 mm spanner.
+      { id: 'plate', text: 'Bolt the mount plate up between the front wheels: snug, not tight', kind: 'hold', need: 1, limit: 2, tool: 'socket set' },
       { id: 'frame', text: 'Slide the push frame on to the plate and pin its hinge', kind: 'press' },
-      { id: 'pin', text: 'Lift the blade on to the frame, drop the angle pin in and do its nut up: snug, not tight', kind: 'hold', need: 0.8, limit: 1.6 },
+      { id: 'pin', text: 'Lift the blade on to the frame, drop the angle pin in and do its nut up: snug, not tight', kind: 'hold', need: 0.8, limit: 1.6, tool: 'spanner' },
       { id: 'strap', text: 'Hook the lift strap on to the winch and wind it up off the floor', kind: 'press' },
     ],
   },
@@ -240,8 +241,8 @@ export const JOBS = {
     name: 'Take the snow blade off',
     steps: [
       { id: 'strap', text: 'Let the blade down and unhook the lift strap from the winch', kind: 'press' },
-      { id: 'pin', text: 'Knock the hinge pin out and slide the push frame off', kind: 'hold', need: 1 },
-      { id: 'plate', text: 'Unbolt the mount plate and stand it all in the corner', kind: 'hold', need: 0.8 },
+      { id: 'pin', text: 'Knock the hinge pin out and slide the push frame off', kind: 'hold', need: 1, tool: 'hammer' },
+      { id: 'plate', text: 'Unbolt the mount plate and stand it all in the corner', kind: 'hold', need: 0.8, tool: 'socket set' },
     ],
   },
   chain: {
@@ -346,10 +347,11 @@ export const JOBS = {
     steps: [
       { id: 'jack', text: 'Jack the front end up', kind: 'press' },
       { id: 'look', text: 'Spin each wheel and sight along the track rods', kind: 'press', inspect: true },
-      { id: 'off', text: 'Undo the nuts and take the bent wheel and rod off', kind: 'hold', need: 1 },
+      // By hand (#1469): on the bent wheel, its nuts on the socket set, the track rod trued at the vice behind it.
+      { id: 'off', text: 'Undo the nuts and take the bent wheel and rod off', kind: 'hold', need: 1, tool: 'socket set' },
       { id: 'true', text: 'Straighten the rod in the vice, or fit a straight rim: firm, not forced', kind: 'hold', need: 1.2, limit: 2.4 },
-      { id: 'on', text: 'Bolt it all back on', kind: 'press' },
-      { id: 'tight', text: 'Do the nuts up: snug, not tight', kind: 'hold', need: 0.6, limit: 1.3 },
+      { id: 'on', text: 'Put the wheel and rod back on', kind: 'press' },
+      { id: 'tight', text: 'Do the nuts up: snug, not tight', kind: 'hold', need: 0.6, limit: 1.3, tool: 'socket set' },
     ],
   },
   plasticTie: {
@@ -359,7 +361,7 @@ export const JOBS = {
       { id: 'look', text: 'Look the crack over', kind: 'press', inspect: true },
       { id: 'drill', text: 'Drill a hole either side of the crack for each tie: steady, not forced', kind: 'hold', need: 0.8, limit: 1.6 },
       { id: 'ties', text: 'Thread the cable ties through and pull them tight: tight, not snapped', kind: 'hold', need: 0.6, limit: 1.3 },
-      { id: 'trim', text: 'Snip the tails off', kind: 'press' },
+      { id: 'trim', text: 'Snip the tails off with the pliers', kind: 'press', tool: 'pliers' },
     ],
   },
   topEnd: {
@@ -441,9 +443,13 @@ export const JOBS = {
   kick: {
     name: 'Free the seized kickstart',
     steps: [
+      // By hand (#1469): the clutch cover the shaft comes through (the old bike's primary cover) off and back on with the 10 mm spanner, and the shaft greased once free.
+      { id: 'cover', text: 'Undo its bolts and take the clutch cover off', kind: 'press', tool: 'spanner' },
       { id: 'oil', text: 'Soak the kickstart shaft in penetrating oil', kind: 'press' },
       { id: 'tap', text: 'Tap the crank with the hammer, then leave it a minute', kind: 'press' },
       { id: 'work', text: 'Work the pedal back and forth: firm, not forced', kind: 'hold', need: 0.9, limit: 1.8 },
+      { id: 'grease', text: 'Grease the shaft where it goes through the cover', kind: 'press' },
+      { id: 'refit', text: 'Put the cover back and do its bolts up: snug, not tight', kind: 'hold', need: 0.6, limit: 1.3, tool: 'spanner' },
       { id: 'kick', text: 'Give it a slow kick through: it turns', kind: 'press' },
     ],
   },
@@ -834,7 +840,7 @@ export function finishJob(job, target, P = DEFAULT_BENCH_PARAMS) {
   }
   if (job.kind === 'snowBlade') {
     // The angle pin's nut is the fix: left loose, or done up so tight it cracks the bush, the pin rattles; so does a botched job.
-    const sloppy = botched || job.outcome('pin') !== 'good';
+    const sloppy = botched || job.outcome('pin') !== 'good' || job.outcome('plate') !== 'good'; // a stripped plate bolt rattles too (#1469)
     target.snowBlade.fit(sloppy);
     return sloppy ? 'Snow blade on, but the angle pin is sloppy: it will rattle about' : 'Snow blade on, and the angle pin is tight';
   }
@@ -905,7 +911,7 @@ export function finishJob(job, target, P = DEFAULT_BENCH_PARAMS) {
   if (job.kind === 'crash') {
     // Truing the metal is the fix. Too little work leaves it a bit out, too much (forced) leaves it that way too; loose nuts let it creep back.
     const bent = ['rod', 'rim'].filter((k) => faults.has(k));
-    const wrong = job.outcome('true') !== 'good' || job.outcome('tight') === 'short';
+    const wrong = job.outcome('true') !== 'good' || job.outcome('tight') !== 'good'; // a nut short or stripped (#1469) lets it creep back
     for (const k of bent) faults.fix(k);
     if (wrong) for (const k of bent) faults.leave(k, P.crashBotched);
     if (!bent.length) return 'Nothing was bent, but everything is checked and tight';

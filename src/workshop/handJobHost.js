@@ -6,6 +6,7 @@ import { TOOL_BY_ID } from '../items/toolKit.js';
 import { buildPlugPart } from './partModels.js';
 import { DEFAULT_COOLANT_BOTTLE_PARAMS } from '../items/coolantBottle.js';
 import { fittingSpotlamps } from '../vehicle/spotlampModel.js';
+import { fittingSnowBlade } from '../vehicle/snowBladeModel.js';
 
 /**
  * A job done by hand in the running game (#220): the bench starts it, its menu goes, and you do each step on the vehicle itself with what is
@@ -76,7 +77,7 @@ export class HandJobHost {
     if (service) return null;
     // The filter by hand is washed at the parts washer (#1462), shed kit you may not have bought: without one it runs in the menu as before.
     if (kind === 'filter' && this.game.shed && !this.game.shed.has('washer', this.game.farm?.day)) return null;
-    if (!WHEEL_JOB_KINDS.includes(kind) && !BRAKE_JOB_KINDS.includes(kind)) return jobSpec(unit?.model, kind); // by its model: a second Farm 300 has the same spec
+    if (!WHEEL_JOB_KINDS.includes(kind) && !BRAKE_JOB_KINDS.includes(kind) && kind !== 'crash') return jobSpec(unit?.model, kind); // by its model: a second Farm 300 has the same spec
     // A wheel job is on the wheel it is for (#1459): the punctured one, the leaking bead's, the worn end's; a brake or bearing job's, the
     // hot one's or the grumbling one's (#1467).
     const wheels = unit?.quad?.layout?.wheels;
@@ -124,6 +125,7 @@ export class HandJobHost {
     for (const o of this.hidden ?? []) o.visible = true;
     this.hidden = [];
     if (this.unit?.quad.model) fittingSpotlamps(this.unit.quad.model, null); // a pair not finished comes off again (#1468)
+    if (this.unit?.quad.model) fittingSnowBlade(this.unit.quad.model, null); // a blade half on or half off is as it was (#1469)
     this.unglow();
     this.unfade();
     this.sync();
@@ -144,7 +146,7 @@ export class HandJobHost {
     for (const [key, p] of Object.entries(this.hand.parts)) {
       const from = p.fixture ? this.game.scene : model; // the parts washer stands in the barn, not on the vehicle (#1460)
       // A wheel's tyre and valve go with it to the floor; a brake or a bearing behind it stays on its mounting (#1467).
-      const node = p.inboard ? this.behindWheel(model, p) : p.loose && this.lying ? this.lying : this.nodes[key]?.name === p.node ? this.nodes[key] : from?.getObjectByName(p.node);
+      const node = p.inboard ? this.behindWheel(model, p) : p.crack ? this.crackMark() : p.loose && this.lying ? this.lying : this.nodes[key]?.name === p.node ? this.nodes[key] : from?.getObjectByName(p.node);
       if (!node || this.nodes[key] === node) continue;
       this.nodes[key] = node;
       this.proxyFor(key);
@@ -163,12 +165,36 @@ export class HandJobHost {
     let marker = wheel.parent.children.find((o) => o.name === name);
     if (marker) return marker;
     const { r, w, cx } = this.wheelSize(wheel);
-    const s = Math.sign(wheel.position.x) || 1; // outboard
+    // Outboard, by where the wheel is on the vehicle: one hung at the origin of its own steering pivot (the Farm 300's) has no side of its own.
+    model.updateWorldMatrix(true, true);
+    const s = Math.sign(model.worldToLocal(wheel.localToWorld(new THREE.Vector3(cx, 0, 0))).x) || 1;
     marker = new THREE.Object3D();
     marker.name = name;
     marker.userData.handMarker = true;
-    marker.position.copy(wheel.position).add(p.at === 'axle' ? new THREE.Vector3(cx - s * w * 0.3, 0, 0) : new THREE.Vector3(cx - s * w * 0.7, r * 0.45, -r * 0.3));
+    // The track rod (#1469): in from the wheel at its axle's height, a little behind it, where the rod meets the hub's steering arm.
+    const rod = new THREE.Vector3(cx - s * (w + 0.1), 0, -r * 0.25);
+    marker.position.copy(wheel.position).add(p.at === 'axle' ? new THREE.Vector3(cx - s * w * 0.3, 0, 0) : p.at === 'rod' ? rod : new THREE.Vector3(cx - s * w * 0.7, r * 0.45, -r * 0.3));
     wheel.parent.add(marker);
+    return marker;
+  }
+
+  /**
+   * A marker at the cracked plastic (#1469): the middle of the crack on whichever piece has cracked (plasticMarks.js finds where each piece
+   * is), on the body so it goes where the vehicle goes, made the first time the job wants it and taken away when it ends. Null with nothing
+   * cracked, so the job's steps have nowhere to go.
+   */
+  crackMark() {
+    const quad = this.unit.quad;
+    const site = quad.plasticMarks?.sites?.[quad.faults.plasticPiece];
+    const root = quad.model.getObjectByName('bodyRoot');
+    if (!site || !root) return null;
+    let marker = root.children.find((o) => o.name === 'plasticCrack');
+    if (marker) return marker;
+    marker = new THREE.Object3D();
+    marker.name = 'plasticCrack';
+    marker.userData.handMarker = true;
+    marker.position.copy(site.point).addScaledVector(site.normal, 0.01);
+    root.add(marker);
     return marker;
   }
 
@@ -430,6 +456,11 @@ export class HandJobHost {
   /** Puts the cap, the plug and the tool where the job has them. */
   sync() {
     // A pair of spotlamps by hand (#1468): the stalks show once bolted on and the lamps once mounted.
+    // The snow blade by hand (#1469): going on, the frame shows once slid on its hinge and the strap once the pin is in; coming off, the
+    // strap goes once unhooked and the frame once its hinge pin is out.
+    const i = this.hand?.job.index ?? 0;
+    if (this.hand?.kind === 'snowBlade') fittingSnowBlade(this.unit.quad.model, { frame: i > 1 || this.hand.done, strap: i > 2 || this.hand.done });
+    if (this.hand?.kind === 'snowBladeOff') fittingSnowBlade(this.unit.quad.model, { frame: i < 2, strap: i < 1 });
     if (this.hand?.kind === 'spotlamps') fittingSpotlamps(this.unit.quad.model, { stalks: this.hand.job.index > 0, lamps: this.hand.job.index > 1 || this.hand.done });
     const cap = this.hand ? this.nodes?.plugCap : null;
     if (this.capWas && this.capWas !== cap) this.putCap(this.capWas, false);

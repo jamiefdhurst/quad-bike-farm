@@ -151,6 +151,13 @@ A row is for a name with a choice in it. A thing with one obvious name does not 
 | brake drum | The old bike's brake, a drum in its wheel's hub worked by a cam from the lever: freed with the 13 mm spanner on its cam | brake shoe drum |
 | wheel bearing | The bearing in a wheel's hub it turns on: worn, it grumbles and wobbles; drifted out with the hammer and a new one pressed in at the vice | wheel race |
 | hub nut | The big nut on the end of a wheel's axle that holds the hub on, undone with the socket set to take the wheel and hub off together (a bike's is its axle nut) | axle hub nut, castle nut |
+| track rod | The rod from the steering to a front wheel's hub, behind the wheel: a hard hit bends it and the vehicle pulls; trued in the vice at the workbench with the wheel off | steering rod |
+| tarp | The old sheet a barn find stands under, tied down with old ropes: undone and dragged off by hand at the workbench before anything else | tarpaulin, dust sheet |
+| mount plate | The snow blade's plate bolted up under the RB300 between its front wheels with the socket set; the push frame hinges on it | mount bracket |
+| push frame | The snow blade's frame from the mount plate's hinge forward to the blade, slid on and pinned at the hinge, and knocked off it with the hammer | push tube, blade frame |
+| angle pin | The pin through the snow blade's turntable that holds it straight, left or right, its nut done up snug with the 13 mm spanner | swivel pin |
+| lift strap | The strap from the winch's hook to the snow blade's frame that winds it up off the ground | winch strap |
+| kickstart | The old bike's pedal on the right, kicked down to start it; its shaft comes through the clutch cover, and a barn find's is seized until freed at the workbench | kick starter, kick-start |
 | hoist | The engine hoist in the barn, hooked on the top of an engine to lift it out of the frame or let a spare down into it | engine crane, cherry picker |
 | drain tray | The tray the oil is drained into under the engine, and poured back from | oil tray |
 | intake boot | The rubber boot between the carb (or a throttle body) and the air box or the cylinder, held by a worm-drive clip at each end: it perishes and splits, and the engine sucks air past it | inlet rubber, carb rubber |
