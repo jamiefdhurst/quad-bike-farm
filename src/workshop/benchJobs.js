@@ -413,9 +413,14 @@ export const JOBS = {
   brake: {
     name: 'Free the seized brake',
     steps: [
+      // By hand (#1467): jacked and the wheel off to get at it, and greased once it is free, before the wheel goes back.
+      { id: 'jack', text: 'Jack it up', kind: 'press' },
+      { id: 'off', text: 'Take the wheel off to get at the brake', kind: 'hold', need: 0.9, tool: 'socket set' },
       { id: 'soak', text: 'Soak the caliper in penetrating oil', kind: 'press' },
       { id: 'wait', text: 'Leave it to soak a minute, then tap it with the hammer', kind: 'press' },
       { id: 'work', text: 'Work the caliper free with the spanner: firm, not forced', kind: 'hold', need: 0.9, limit: 1.8 },
+      { id: 'grease', text: 'Grease it where it slides', kind: 'press' },
+      { id: 'on', text: 'Put the wheel back on', kind: 'hold', need: 0.9, tool: 'socket set' },
       { id: 'lever', text: 'Squeeze the lever: it moves', kind: 'press' },
     ],
   },

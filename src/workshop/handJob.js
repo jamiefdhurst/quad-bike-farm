@@ -108,6 +108,13 @@ export const PARTS = {
   throttleCable: { node: 'throttleCable', name: 'throttle cable' },
   clutchCover: { node: 'clutchCover', name: 'clutch cover' },
   clutch: { node: 'clutchPlates', name: 'clutch plates' },
+  // Brakes and wheels (#1467): on the wheel the job is on, like a wheel's own parts, but behind it (`inboard`): the caliper or the old
+  // bike's brake drum, and the wheel bearing in the hub, which stay where they are when the wheel is off (handJobHost.js puts a marker
+  // for each on the wheel's mounting, as no model draws them all); and the hub nut the wheel and hub come off by.
+  caliper: { node: '@wheel', name: 'caliper', at: 'brake', inboard: true },
+  brakeDrum: { node: '@wheel', name: 'brake drum', at: 'brake', inboard: true },
+  bearing: { node: '@wheel', name: 'wheel bearing', at: 'axle', inboard: true },
+  hubNut: { node: '@wheel', name: 'hub nut', at: 'hub' },
 };
 
 /** A wheel part's `node` until jobSpec says which wheel. */
@@ -889,6 +896,108 @@ function withDrive(spec, { cableAt = null, at = null, chain = null, belt = null,
   return { ...spec, parts, jobs };
 }
 
+/** The brakes' fixings across the flats, in mm (#1467): the caliper bolts (and the drum's brake cam) on the 13 mm spanner, so the 10 mm slips. */
+export const CALIPER_BOLTS = 13;
+/** The hub nut by kind of vehicle, in mm (#1467), on the socket set; a bike's wheel and hub come out on its axle nut. */
+export const HUB_NUTS = { quad: 24, mower: 19, utv: 30, car: 32, tractor: 36 };
+
+/**
+ * Freeing the seized brake by hand (#1467), a barn find's: jacked under the frame and the wheel off with the socket set (`nut`, a bike's
+ * axle nut), penetrating oil on the caliper (the old bike's drum, at its brake cam), tapped with the hammer, worked free with the 13 mm
+ * spanner (forced, it bends and binds again), greased, the wheel back on and the lever squeezed to see it move.
+ */
+export function brakeJob(nut, drum = false) {
+  const on = drum ? 'brakeDrum' : 'caliper';
+  return {
+    jack: { with: HAND, on: 'wheel', kit: 'jack' },
+    off: { with: 'socketSet', on: nut, off: true, early: 'Jack it up before the wheel comes off' },
+    soak: { with: HAND, on, kit: 'penetrating oil', early: 'Take the wheel off first', ...(drum ? { text: 'Soak the brake cam in penetrating oil' } : {}) },
+    wait: { with: 'hammer', on, early: 'Soak it in penetrating oil first' },
+    work: { with: 'spanner13', on, early: 'Let it soak and tap it first', over: 'Forced it: it has bent, and will bind again', ...(drum ? { text: 'Work the brake cam free with the spanner: firm, not forced' } : {}) },
+    grease: { with: HAND, on, kit: 'grease', early: 'Work it free first' },
+    on: { with: 'socketSet', on: nut, back: true, early: 'Grease it first' },
+    lever: { with: HAND, on: 'handlebars', early: 'Put the wheel back on first' },
+  };
+}
+
+/**
+ * Washing the caked brakes by hand (#1467), the shed kit's: one wheel, which stands for them all, jacked and off with the socket set, the
+ * pads and disc looked at, the pads scrubbed in the parts washer (left too long, the solvent soaks into them), refitted in the caliper, and
+ * the wheel back on with its nuts done up: past the click a thread strips.
+ */
+export function brakeWashJob(nut) {
+  const bike = nut === 'axleNut';
+  return {
+    jack: { with: HAND, on: 'wheel', kit: 'jack' },
+    wheel: { with: 'socketSet', on: nut, off: true, early: 'Jack it up before the wheel comes off', text: bike ? 'Take the wheel out to get at the caliper' : 'Take the wheel off to get at the caliper' },
+    look: { with: HAND, on: 'caliper', early: 'Take the wheel off first' },
+    pads: { with: HAND, on: 'washer', kit: 'parts washer', early: 'Look at the pads first', over: 'Left in too long: the solvent has soaked into the pads, and they will never bite right' },
+    refit: { with: HAND, on: 'caliper', early: 'Scrub the pads first', text: 'Refit the pads in the caliper' },
+    bed: {
+      with: 'socketSet', on: nut, back: true, early: 'Refit the pads first',
+      text: bike ? 'Put the wheel back in and do the axle nut up: snug, not tight' : 'Put the wheel back on and do the nuts up: snug, not tight',
+      strip: bike ? "The axle nut's thread has stripped: the wheel will work loose" : "A wheel nut's thread has stripped: the wheel will work loose",
+    },
+  };
+}
+
+/**
+ * Freeing the dragging caliper by hand from the pit (#1467), the wheel left on: the hot wheel felt for, the caliper's bolts undone with the
+ * 13 mm spanner, its piston worked back with the clamp (forced, its seal tears), and the slide pins greased and the caliper bolted back: past
+ * the click a bolt strips.
+ */
+export const CALIPER_STEPS = {
+  under: { with: HAND, on: 'wheel' },
+  off: { with: 'spanner13', on: 'caliper', early: 'Feel which wheel is hot first' },
+  piston: { with: HAND, on: 'caliper', kit: 'clamp', early: 'Undo the caliper bolts first', over: 'Forced the piston back: its seal has torn, and it will stick again' },
+  slide: { with: 'spanner13', on: 'caliper', early: 'Work the piston back first', strip: "A caliper bolt's thread has stripped: it will work loose and drag again" },
+};
+
+/**
+ * Replacing the worn wheel bearing by hand from the pit (#1467): the grumbling wheel found, the wheel and hub off by the hub nut (a bike's
+ * axle nut) with the socket set, a new bearing off the rack and the old one drifted out with the hammer, the new one pressed in at the vice
+ * (forced, its race cracks), packed with grease, and the hub nut done up: too tight squeezes the bearing, and it runs hot.
+ */
+export function bearingJob(nut) {
+  const bike = nut === 'axleNut';
+  return {
+    under: { with: HAND, on: 'wheel' },
+    hub: { with: 'socketSet', on: nut, off: true, early: 'Find the grumbling wheel first', ...(bike ? { text: 'Take the wheel out on its axle' } : {}) },
+    new: { with: 'hammer', on: 'bearing', early: 'Take the wheel and the hub off first' },
+    press: { with: HAND, on: 'bearing', kit: 'vice', early: 'Drift the old bearing out first', over: "Forced it in crooked: the new bearing's race has cracked" },
+    pack: { with: HAND, on: 'bearing', kit: 'grease', early: 'Press the new bearing in first' },
+    nut: { with: 'socketSet', on: nut, back: true, early: 'Pack it with grease first', over: 'Done up too tight: the bearing is squeezed, and it will run hot', ...(bike ? { text: 'Do the axle nut up: snug, not tight, or it runs hot' } : {}) },
+  };
+}
+
+/** The brake and bearing jobs (#1467): on one wheel, like the wheel jobs, with the parts behind it as well. */
+export const BRAKE_JOB_KINDS = ['brake', 'brakeWash', 'caliper', 'bearing'];
+
+/** The barn finds with a seized brake to free (#1467, vehicle/barnFind.js RUSTY_JOBS and CLASSIC_JOBS): the old bike's is a drum. */
+const SEIZED_BRAKES = { rusty: { where: 'on the front of the handlebars' }, plover: { where: 'on the right of the handlebars', drum: true } };
+
+/** `spec` with the brake and bearing jobs for a vehicle `id` of `kind` (#1467): the wash, the caliper and the bearing on every one. */
+function withBrakes(spec, id, kind) {
+  const bike = kind === 'bike';
+  const nut = bike ? 'axleNut' : 'wheelNuts';
+  const hub = bike ? 'axleNut' : 'hubNut';
+  const parts = {
+    ...spec.parts,
+    caliper: { ...PARTS.caliper, fixing: { size: CALIPER_BOLTS, tool: 'spanner13' } },
+    bearing: { ...PARTS.bearing },
+    ...(bike ? {} : { hubNut: { ...PARTS.hubNut, fixing: { size: HUB_NUTS[kind], tool: 'socketSet' } } }),
+  };
+  if (!parts.washer) parts.washer = { ...PARTS.washer, where: 'in the barn, beside the bench' };
+  const jobs = { ...spec.jobs, brakeWash: brakeWashJob(nut), caliper: CALIPER_STEPS, bearing: bearingJob(hub) };
+  const seized = SEIZED_BRAKES[id];
+  if (seized) {
+    if (seized.drum) parts.brakeDrum = { ...PARTS.brakeDrum, fixing: { size: CALIPER_BOLTS, tool: 'spanner13' } };
+    parts.handlebars = { ...PARTS.handlebars, where: seized.where };
+    jobs.brake = brakeJob(nut, !!seized.drum);
+  }
+  return { ...spec, parts, jobs };
+}
+
 /** A carb vehicle's carb parts (#1460): the carb with its slotted clamps, the float bowl with its cross-head screws, and `box`. */
 function carbParts(box, where) {
   return {
@@ -1068,12 +1177,12 @@ const FOUND_SPECS = { rusty: { shows: ['cylinder'], parts: {}, jobs: {} } };
 
 /**
  * Each vehicle's job spec, by spec id: its engine's jobs (above), its carb's and fuel's (#1460), its topping up (#1461), its air's (#1462),
- * its exhaust's (#1463), inside its engine (#1464), its mounts, sump gasket and the engine out and in (#1465), its drive's (#1466) and its wheels' (#1459), which every vehicle has.
+ * its exhaust's (#1463), inside its engine (#1464), its mounts, sump gasket and the engine out and in (#1465), its drive's (#1466), its wheels' (#1459) and its brakes' and bearings' (#1467), which every vehicle has.
  */
 export const JOB_SPECS = Object.fromEntries(
   Object.entries(VEHICLE_KINDS).map(([id, kind]) => [
     id,
-    withWheels(withDrive(withMounting(withInside(withExhaust(withAir(withTopUps(withFuel(ENGINE_SPECS[id] ?? FOUND_SPECS[id] ?? { shows: [], parts: {}, jobs: {} }, FUEL_SPECS[id]), TOP_UP_SPECS[id]), AIR_SPECS[id]), EXHAUST_SPECS[id]), INSIDE_SPECS[id], kind), MOUNTING_SPECS[id], kind), DRIVE_SPECS[id], kind), kind),
+    withBrakes(withWheels(withDrive(withMounting(withInside(withExhaust(withAir(withTopUps(withFuel(ENGINE_SPECS[id] ?? FOUND_SPECS[id] ?? { shows: [], parts: {}, jobs: {} }, FUEL_SPECS[id]), TOP_UP_SPECS[id]), AIR_SPECS[id]), EXHAUST_SPECS[id]), INSIDE_SPECS[id], kind), MOUNTING_SPECS[id], kind), DRIVE_SPECS[id], kind), kind), id, kind),
   ]),
 );
 
@@ -1085,20 +1194,27 @@ export function jobSpec(vehicleId, kind, { wheel = 'wheel_fl', where = null } = 
   const v = JOB_SPECS[vehicleId];
   const steps = v?.jobs?.[kind];
   if (!steps) return null;
-  if (!WHEEL_JOB_KINDS.includes(kind)) {
+  const brakes = BRAKE_JOB_KINDS.includes(kind);
+  if (!WHEEL_JOB_KINDS.includes(kind) && !brakes) {
     const open = OPEN_JOB_KINDS.includes(kind); // the tap and the fuel are in the open: nothing draws through the bodywork (#1460)
     const plug = kind === 'plug'; // only a plug job lifts the Griffin's cover or works a car's plugs in turn
     return { parts: v.parts, steps, shows: open ? [] : v.shows ?? [], hides: plug ? v.hides ?? [] : [], rounds: plug ? v.rounds ?? null : null };
   }
   const words = where ?? wheelWords([{ name: wheel }], 0);
-  const on = (p) => ({ ...p, node: wheel, where: p.at === 'hub' ? `on the ${words} wheel's hub` : p.at === 'under' ? `the ${words}, from under the frame` : `on the ${words} wheel` });
-  const parts = Object.fromEntries(Object.entries(v.parts).filter(([, p]) => p.node === WHEEL).map(([k, p]) => [k, on(p)]));
+  const WHERE = { hub: `on the ${words} wheel's hub`, under: `the ${words}, from under the frame`, brake: `behind the ${words} wheel`, axle: `in the ${words} wheel's hub` };
+  const on = (p) => ({ ...p, node: wheel, where: WHERE[p.at] ?? `on the ${words} wheel` });
+  // A brake or bearing job (#1467) has only the parts its steps are on, as the hub nut and the wheel nuts sit together; the parts washer
+  // and the handlebars are where they are.
+  const used = brakes ? new Set(Object.values(steps).map((a) => a?.on)) : null;
+  const tyres = (k, p) => p.node === WHEEL && !p.inboard && k !== 'hubNut'; // a tyre job's: the wheel, its nuts, its tyre and valve
+  const parts = Object.fromEntries(Object.entries(v.parts).filter(([k, p]) => (brakes ? used.has(k) : tyres(k, p))).map(([k, p]) => [k, p.node === WHEEL ? on(p) : p]));
   return { parts, steps, shows: [], hides: [], rounds: null, wheel };
 }
 
 /**
  * Which wheel a wheel job is on (#1459), by its index in the vehicle's layout: the punctured one, the leaking bead's or the weeping valve's
- * wheel, the worn end's first; otherwise the first that can have a tyre fault (`faults.tyreWheels`).
+ * wheel, the worn end's first, the dragging caliper's or the worn bearing's own (#1467) and a seized brake's the last; otherwise the first
+ * that can have a tyre fault (`faults.tyreWheels`).
  */
 export function jobWheel(kind, faults = {}, tyres = null) {
   const first = faults.tyreWheels?.[0] ?? 0;
@@ -1106,6 +1222,8 @@ export function jobWheel(kind, faults = {}, tyres = null) {
   if (kind === 'bead' && faults.wheelOf?.tyreLeak >= 0) return faults.wheelOf.tyreLeak;
   if (kind === 'valveCore' && faults.wheelOf?.valveCore >= 0) return faults.wheelOf.valveCore;
   if (kind === 'newTyres' && tyres?.axleWheels) return tyres.axleWheels(tyres.worstAxle)[0] ?? first;
+  if ((kind === 'caliper' || kind === 'bearing') && faults.wheelOf?.[kind] >= 0) return faults.wheelOf[kind]; // the hot wheel, the grumbling one (#1467)
+  if (kind === 'brake') return faults.tyreWheels?.at(-1) ?? 0; // a barn find's seized brake: the back one
   return first;
 }
 
