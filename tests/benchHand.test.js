@@ -909,4 +909,29 @@ describe('topping up by hand at the bench (#1461)', () => {
     useOn(t, 'radiatorCap');
     expect(t.bench.hand.hand.step.id).toBe('clip');
   });
+
+  it("you are near the step's own part, not the first one found: the Yak's thermostat is 2 m from its radiator cap", () => {
+    const model = new THREE.Group();
+    const add = (name, z) => {
+      const o = new THREE.Object3D();
+      o.name = name;
+      o.position.set(0, 0.6, z);
+      model.add(o);
+    };
+    add('radiatorCap', 1.3);
+    add('hoseClip', 1.27);
+    add('thermostatHousing', -0.73);
+    const t = setup('yak', model);
+    Object.assign(t.unit.engine, { heat: 0, soak: 0, coolant: 0.5, coolantLeak: 0.3, thermostat: 0.5, coolantPuddle: 0, params: { waterCooled: true, runsOnDiesel: true } });
+    t.bench.begin('coolant');
+    const h = t.bench.hand.hand;
+    h.use(null, 'radiatorCap');
+    h.use('flatScrewdriver', 'hoseClip');
+    for (let s = 0; s < 1; s += 1 / 60) h.update(1 / 60);
+    h.release();
+    expect(h.step.id).toBe('stat');
+    t.game.camera.position.set(0, 1.6, -1.6); // stood behind the tipped bed, at the thermostat
+    t.game.camera.updateMatrixWorld(true);
+    expect(t.bench.hand.near()).toBe(true);
+  });
 });

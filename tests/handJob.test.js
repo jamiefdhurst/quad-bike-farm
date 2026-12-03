@@ -725,7 +725,7 @@ describe('topping up by hand: two-stroke oil, engine oil and coolant (#1461)', (
   /** One step done right (a wait waited out, a hold let go inside its window); its `with@on`. */
   function stepRight(h) {
     const a = h.act;
-    if (a.wait) h.tick(a.wait + 0.1);
+    if (a.wait) h.tick(h.p.settleSeconds + 0.1);
     const out = h.use(a.with === HAND ? null : a.with, a.on);
     if (h.holding) out.push(...hold(h, h.job.needSeconds + 0.05));
     return { out, used: `${a.with}@${a.on}` };
@@ -847,9 +847,18 @@ describe('topping up by hand: two-stroke oil, engine oil and coolant (#1461)', (
     expect(early(upTo('tz65', 'oil', 'shake'), null, 'tankCap')).toBe('Rock it to mix the oil in first');
     expect(early(job('tor', 'sump'), null, 'oilFiller')).toBe('Pull the dipstick first');
     expect(early(upTo('tor', 'sump', 'close'), null, 'oilFiller')).toBeUndefined(); // in its turn, it goes
+    const late = job('farm300', 'sump');
+    late.tick(10); // a long stand before the pour: the wait counts from the pour, not from the start
+    stepRight(late);
+    late.tick(10);
+    stepRight(late);
+    expect(early(late, null, 'dipstick')).toBe('Give it a minute to settle before you dip it');
+    expect(job('griffin', 'coolant').guide().text).toBe('Let it cool, then undo the expansion tank cap');
+    expect(job('tz65', 'oil').guide()).toBeTruthy();
+    expect(upTo('tz65', 'oil', 'shake').guide().text).toBe('Rock it by the handlebars to mix it');
     const dip = upTo('farm300', 'sump', 'recheck');
     expect(early(dip, null, 'dipstick')).toBe('Give it a minute to settle before you dip it');
-    dip.tick(4.1);
+    dip.tick(DEFAULT_HAND_JOB_PARAMS.settleSeconds + 0.1);
     dip.use(null, 'dipstick');
     expect(dip.step.id).toBe('close');
   });

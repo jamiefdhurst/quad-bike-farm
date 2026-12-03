@@ -12,12 +12,14 @@ export const DEFAULT_HAND_JOB_PARAMS = {
   roundAfter: 0.6, // seconds a wrong spanner can be held on a fixing, slipping, before it rounds the hex off
   roundedSlow: 1.8, // how many times as long a rounded plug takes to undo with the right spanner
   jessWrongChance: 0.33, // how often Jess hands you the wrong tool when you ask her for one
+  settleSeconds: 4, // seconds the oil is left to settle into the sump before the dipstick reads it true (#1461)
 };
 
 export const HAND_JOB_PARAM_RANGES = {
   roundAfter: [0.1, 3, 0.05],
   roundedSlow: [1, 4, 0.1],
   jessWrongChance: [0, 1, 0.01],
+  settleSeconds: [0, 60, 0.5],
 };
 
 /** `with` a step can name besides a tool's id: your bare hands (a cap, a new part screwed in by hand, an old part to look at). */
@@ -200,16 +202,13 @@ export const OPEN_JOB_KINDS = ['tap', 'fuel', 'oil'];
 export const OIL_STEPS = {
   cap: { with: HAND, on: 'tankCap', off: true },
   pour: { with: HAND, on: 'tankCap', kit: 'oil bottle', over: 'Too much oil: it will smoke and oil its plug up' },
-  shake: { with: HAND, on: 'handlebars', early: 'Pour the oil in first' },
+  shake: { with: HAND, on: 'handlebars', text: 'Rock it by the handlebars to mix it', early: 'Pour the oil in first' }, // `text`: a bike is no quad
   close: { with: HAND, on: 'tankCap', back: true, early: 'Rock it to mix the oil in first' },
 };
 
-/** Seconds the oil is left to settle into the sump before the dipstick reads it true (#1461). */
-export const SETTLE_SECONDS = 4;
-
 /**
  * Topping up the engine oil by hand (#1461): the dipstick pulled and wiped, the oil bottle poured in at `filler` to the top mark, left to
- * settle (`wait`) and dipped again, and the filler cap on. On a quad, a bike and the mower the dipstick is on the filler cap itself
+ * settle (`wait`, `settleSeconds`) and dipped again, and the filler cap on. On a quad, a bike and the mower the dipstick is on the filler cap itself
  * (`filler` is 'dipstick'); on a car the filler is its own cap on the rocker cover.
  */
 export function sumpJob(filler) {
@@ -217,7 +216,7 @@ export function sumpJob(filler) {
   return {
     stick: { with: HAND, on: 'dipstick', off: true },
     pour: { with: HAND, on: filler, kit: 'oil bottle', early: own ? undefined : 'Pull the dipstick first', over: 'Past the top mark: it will want some draining back out' },
-    recheck: { with: HAND, on: 'dipstick', back: own ? undefined : true, wait: SETTLE_SECONDS, early: 'Pour the oil in first', settle: 'Give it a minute to settle before you dip it' },
+    recheck: { with: HAND, on: 'dipstick', back: own ? undefined : true, wait: true, early: 'Pour the oil in first', settle: 'Give it a minute to settle before you dip it' },
     close: { with: HAND, on: filler, back: own || undefined, early: 'Dip it again first' },
   };
 }
@@ -232,7 +231,7 @@ export const THERMOSTAT_BOLTS = 10;
  */
 export function coolantJob(cap) {
   return {
-    cool: { with: HAND, on: cap, off: true, cool: true },
+    cool: { with: HAND, on: cap, off: true, cool: true, ...(cap === 'expansionCap' ? { text: 'Let it cool, then undo the expansion tank cap' } : {}) },
     clip: { with: 'flatScrewdriver', on: 'hoseClip', early: 'Let it cool and take the cap off first', strip: "The hose clip's thread has stripped: the hose will weep still" },
     stat: { with: 'spanner10', on: 'thermostat', early: 'See to the weeping hose clip first' },
     pour: { with: HAND, on: cap, kit: 'coolant bottle', early: 'Put the new thermostat in first', over: 'Too much: coolant is running out of the overflow' },
@@ -624,7 +623,8 @@ export class HandJob {
     if (!step) return null;
     const act = this.act;
     const part = this.parts[act.on];
-    return { text: step.text, part: act.on, node: part.node, name: part.name, where: part.where, with: act.with, tool: act.with === HAND ? null : TOOL_BY_ID[act.with].name, kit: act.kit ?? null };
+    // A hand step's own words where the bench's don't fit the vehicle (the expansion tank cap, a bike's handlebars, #1461).
+    return { text: act.text ?? step.text, part: act.on, node: part.node, name: part.name, where: part.where, with: act.with, tool: act.with === HAND ? null : TOOL_BY_ID[act.with].name, kit: act.kit ?? null };
   }
 
   /** E pressed on `part` with `tool` in your hands (null when they are empty). */
@@ -655,7 +655,7 @@ export class HandJob {
     }
     // The cooling's cap on a hot engine (#1461): it would scald, so it stays on until it has cooled.
     if (act.cool && this.hot) return [{ type: 'early', step: step.id, text: 'It is too hot to open: let it cool first' }];
-    if (act.wait && this.since < act.wait) return [{ type: 'early', step: step.id, text: act.settle ?? 'Not yet' }];
+    if (act.wait && this.since < this.p.settleSeconds) return [{ type: 'early', step: step.id, text: act.settle ?? 'Not yet' }];
     if (step.kind === 'press') {
       const events = this.job.press();
       if (events.some((e) => e.type === 'step' || e.type === 'done')) this.since = 0;

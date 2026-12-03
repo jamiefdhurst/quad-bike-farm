@@ -507,7 +507,9 @@ export class HandJobHost {
 
   /** Whether you are stood at the part: the x-ray and the cutaway are only for while you work on it, not through the barn's walls. */
   near() {
-    const node = this.nodes?.plug ?? Object.entries(this.nodes ?? {}).find(([k]) => !this.hand?.parts[k]?.fixture)?.[1]; // on the vehicle, not the washer
+    // The step's own part first (the Yak's thermostat is 2 m from its radiator cap, #1461), else the plug or the first part on the vehicle, not the washer.
+    const on = this.hand?.act?.on;
+    const node = (on && !this.hand.parts[on]?.fixture ? this.nodes?.[on] : null) ?? this.nodes?.plug ?? Object.entries(this.nodes ?? {}).find(([k]) => !this.hand?.parts[k]?.fixture)?.[1];
     const cam = this.game.camera;
     if (!node || !cam) return false;
     return cam.getWorldPosition(new THREE.Vector3()).distanceTo(node.getWorldPosition(new THREE.Vector3())) < REACH + 1;
