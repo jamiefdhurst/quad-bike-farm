@@ -97,6 +97,13 @@ A row is for a name with a choice in it. A thing with one obvious name does not 
 | strap | The orange ratchet strap that holds a jerry can or the toolbox down on a quad's rack: hold E on the rack to do it up or undo it | tiedown |
 | booster pack | The black and yellow jump-start pack on the back of the workbench: charged on the bench charger, carried to a flat vehicle | jump starter, jump pack, battery pack, power pack |
 | tyre plug | The sticky rubber strip from the plug kit in the toolbox, pushed into a puncture | tire plug, puncture plug, tyre strip, rope plug |
+| plug kit | The little kit in the toolbox for plugging a puncture where the vehicle stands: the reamer, the tyre plugs and the needle that pushes one in | puncture kit, repair kit |
+| reamer | The T-handled spike in the plug kit, worked in and out of a puncture to clean the hole before a tyre plug goes in | reaming tool |
+| wheel nuts | The nuts that hold a wheel on its hub, undone with the socket set to take the wheel off | lug nuts, wheel bolts, lugnuts |
+| axle nut | The one big nut a bike's wheel is held on its spindle by, undone with the socket set to take the wheel out | spindle nut |
+| tyre valve | The stem on a wheel's rim that a tyre is pumped up through, with a valve core in it | tire valve, Schrader valve |
+| bead sealer | The tin of black sealer and its brush with the compressor, brushed round a clean rim seat before a leaking bead is seated again | bead sealant, rim sealer |
+| valve core tool | The little tool with the compressor that winds a tyre valve's core out and a new one in | valve tool |
 | jerry can | The 20 litre can you carry and pour from | jerrycan, jerry-can |
 | low range | The tractor's, the Tor's and the Crag's second set of gears, every one slower and stronger (`G`, stopped with the clutch down), and the L on the Bruin's, the Ursa's and the Yak's range lever (`G`, stopped with the brake held); the lever for it is the range lever on the tractor, the Bruin, the Ursa and the Yak, and the transfer lever in the Tor and the Crag | low box, crawler gear |
 | diesel bowser | The squat dark green tank labelled RED DIESEL beside the farm's petrol tank, where a can is filled with diesel | diesel tank |

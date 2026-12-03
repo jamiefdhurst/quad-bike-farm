@@ -13,7 +13,7 @@ export const JOB_GROUPS = [
   {
     id: 'wheels',
     name: 'Wheels and brakes',
-    kinds: ['tyre', 'newTyres', 'pressures', 'bead', 'valveCore', 'bearing', 'brake', 'brakeWash', 'caliper', 'chain', 'chainWash'],
+    kinds: ['tyre', 'plugTyre', 'newTyres', 'pressures', 'bead', 'valveCore', 'bearing', 'brake', 'brakeWash', 'caliper', 'chain', 'chainWash'],
   },
   {
     id: 'electrics',

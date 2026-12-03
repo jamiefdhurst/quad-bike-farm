@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { registerTuning } from '../core/tuning.js';
-import { HandJob, HAND, DEFAULT_HAND_JOB_PARAMS, HAND_JOB_PARAM_RANGES, jobSpec, handedTool } from './handJob.js';
-import { BenchJob } from './benchJobs.js';
+import { HandJob, HAND, DEFAULT_HAND_JOB_PARAMS, HAND_JOB_PARAM_RANGES, WHEEL_JOB_KINDS, jobSpec, jobWheel, wheelWords, handedTool } from './handJob.js';
+import { BenchJob, JOBS } from './benchJobs.js';
 import { TOOL_BY_ID } from '../items/toolKit.js';
 import { buildPlugPart } from './partModels.js';
 
@@ -13,6 +13,8 @@ import { buildPlugPart } from './partModels.js';
  * the bench, B puts it back in. A girl near you hands you the tool the step wants if you ask (her wheel). The bench builds this as `hand`.
  */
 const UP = new THREE.Vector3(0, 1, 0);
+/** A job's kind from the console's lower-case words (plugtyre is plugTyre). */
+const kindOf = (kind) => Object.keys(JOBS).find((k) => k.toLowerCase() === String(kind).toLowerCase()) ?? kind;
 const GLOW = new THREE.Color(0xffb347);
 const REACH = 1.6; // m from the part: you have to be stood at it
 
@@ -62,7 +64,12 @@ export class HandJobHost {
 
   /** The spec to do `kind` on `unit` by hand, or null when the menu does it (no spec for it, or a step of a full service). */
   specFor(unit, kind, service = false) {
-    return service ? null : jobSpec(unit?.model, kind); // by its model: a second Farm 300 has the same spec
+    if (service) return null;
+    if (!WHEEL_JOB_KINDS.includes(kind)) return jobSpec(unit?.model, kind); // by its model: a second Farm 300 has the same spec
+    // A wheel job is on the wheel it is for (#1459): the punctured one, the leaking bead's, the worn end's.
+    const wheels = unit?.quad?.layout?.wheels;
+    const i = jobWheel(kind, unit?.quad?.faults, unit?.quad?.tyres);
+    return wheels?.[i] ? jobSpec(unit.model, kind, { wheel: wheels[i].name, where: wheelWords(wheels, i) }) : jobSpec(unit?.model, kind);
   }
 
   get kit() {
@@ -100,6 +107,7 @@ export class HandJobHost {
     if (this.bench.held) this.bench.asIfOpen(this.unit, this.hand.job, () => this.bench.putPart('back')); // the old part held up goes back in
     this.hand = null;
     this.off = {};
+    this.layWheel(false);
     for (const o of this.hidden ?? []) o.visible = true;
     this.hidden = [];
     this.unglow();
@@ -119,9 +127,8 @@ export class HandJobHost {
   findParts() {
     const model = this.unit.quad.model;
     for (const [key, p] of Object.entries(this.hand.parts)) {
-      if (this.nodes[key]?.name === p.node) continue;
-      const node = model.getObjectByName(p.node);
-      if (!node) continue;
+      const node = p.loose && this.lying ? this.lying : this.nodes[key]?.name === p.node ? this.nodes[key] : model.getObjectByName(p.node); // a wheel's tyre and valve go with it to the floor
+      if (!node || this.nodes[key] === node) continue;
       this.nodes[key] = node;
       this.proxyFor(key);
     }
@@ -146,12 +153,89 @@ export class HandJobHost {
     }
     const node = this.nodes[key];
     node.add(proxy);
+    const at = this.hand?.parts[key]?.at;
+    if (at) proxy.position.copy(this.onWheel(node, at));
     // A mesh built in its parent's frame (the cap's tube) has its middle in its geometry, not at its origin.
-    if (node.isMesh) {
+    else if (node.isMesh) {
       node.geometry.computeBoundingSphere();
       proxy.position.copy(node.geometry.boundingSphere.center);
     } else proxy.position.set(0, 0.012, 0);
     return proxy;
+  }
+
+  // A wheel (#1459) -----------------------------------------------------------------------------------------------
+
+  /** A wheel node's size in its own frame: its radius, half its width and the middle of its width, measured once. */
+  wheelSize(node) {
+    if (node.userData.wheelSize) return node.userData.wheelSize;
+    node.updateWorldMatrix(true, true);
+    const inv = node.matrixWorld.clone().invert();
+    const box = new THREE.Box3();
+    const b = new THREE.Box3();
+    const m = new THREE.Matrix4();
+    node.traverse((o) => {
+      if (!o.isMesh || !o.geometry || o.material?.visible === false) return;
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      box.union(b.copy(o.geometry.boundingBox).applyMatrix4(m.multiplyMatrices(inv, o.matrixWorld)));
+    });
+    const size = box.isEmpty() ? { r: 0.25, w: 0.1, cx: 0 } : { r: Math.max(box.max.y - box.min.y, box.max.z - box.min.z) / 2, w: (box.max.x - box.min.x) / 2, cx: (box.max.x + box.min.x) / 2 };
+    node.userData.wheelSize = size;
+    return size;
+  }
+
+  /** Where on a wheel (or the wheel lying on the floor) part position `at` is, in its frame: its outer face is the side away from the vehicle. */
+  onWheel(node, at) {
+    const { r, w, cx } = this.wheelSize(node);
+    const s = this.wheelSide ?? 1;
+    if (at === 'hub') return new THREE.Vector3(cx + s * w, 0, 0);
+    if (at === 'tread') return new THREE.Vector3(cx + s * w, r * 0.82, 0);
+    if (at === 'rim') return new THREE.Vector3(cx + s * w, -r * 0.35, r * 0.35);
+    return new THREE.Vector3(cx - s * (w + 0.12), -r * 0.55, 0); // 'under': the jack under the frame, inboard of it
+  }
+
+  /**
+   * The wheel off: a copy of it lies flat on the floor beside the vehicle, its outer face up, and its tyre and valve are worked there
+   * while the one on the hub is hidden (sync's covers). `on` false puts it away and the parts go back on the wheel on the hub.
+   */
+  layWheel(on) {
+    const wheel = on ? Object.values(this.nodes ?? {}).find((n) => /^wheel_/.test(n?.name ?? '')) : null;
+    if (!wheel) {
+      if (!this.lying) return;
+      this.lying.removeFromParent();
+      this.lying = null;
+      if (this.hand) this.findParts();
+      return;
+    }
+    if (this.lying) return;
+    this.wheelSide = Math.sign(wheel.position.x) || 1;
+    this.unglow(); // the wheel's meshes back on their own materials, so the copy doesn't share the hub's glow (the next frame's glow sets it again)
+    const scale = wheel.getWorldScale(new THREE.Vector3()); // a model scaled down (the Asp's 0.65) has its wheels scaled with it
+    const { r: r0, w: w0 } = this.wheelSize(wheel);
+    const r = r0 * scale.y;
+    const w = w0 * scale.x;
+    const carried = Object.values(this.proxies).filter((p) => p.parent === wheel); // not copied with it: they move to the copy themselves
+    for (const p of carried) wheel.remove(p);
+    const copy = wheel.clone(true);
+    for (const p of carried) wheel.add(p);
+    copy.name = `${wheel.name}Off`;
+    copy.userData = { wheelSize: wheel.userData.wheelSize };
+    copy.visible = true;
+    copy.scale.copy(scale); // at the scene's root, the model's own scale has to be its own
+    wheel.updateWorldMatrix(true, false);
+    const hub = wheel.getWorldPosition(new THREE.Vector3());
+    const turn = wheel.parent.getWorldQuaternion(new THREE.Quaternion());
+    const side = new THREE.Vector3(this.wheelSide, 0, 0).applyQuaternion(turn);
+    // Beside the vehicle, level with its middle rather than its corner: the bays' kerbs stand at their corners (world/bayKit.js).
+    const middle = wheel.parent.localToWorld(new THREE.Vector3(wheel.position.x, wheel.position.y, 0));
+    copy.position.copy(middle).addScaledVector(side, w + r + 0.25);
+    const floor = hub.y - r; // the floor the vehicle stands on, or the ground where the wheel lies if that is near it (a slope)
+    const ground = this.game.world?.groundHeightAt?.(copy.position.x, copy.position.z);
+    copy.position.y = (Number.isFinite(ground) && Math.abs(ground - floor) < 0.15 ? ground : floor) + w;
+    copy.quaternion.copy(turn).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), (this.wheelSide * Math.PI) / 2));
+    (this.game.scene ?? wheel.parent).add(copy);
+    copy.updateMatrixWorld(true);
+    this.lying = copy;
+    this.findParts();
   }
 
   /** Whether part `key` can be looked at: a job is on, on foot, it is in sight (not under a seat that is on), and a part taken off (the cap) is out of the way of what was under it. */
@@ -275,6 +359,8 @@ export class HandJobHost {
     const act = this.hand.spec.steps[step.id];
     if (act?.off) this.off[act.on] = true;
     if (act?.back) delete this.off[act.on];
+    if (act?.off && /^wheel_/.test(this.nodes[act.on]?.name ?? '')) this.layWheel(true); // the wheel off, on the floor (#1459)
+    if (act?.back && this.lying) this.layWheel(false);
   }
 
   /** What the job has taken off (a cover) or lifted off (the Griffin's engine cover) stays out of sight while it is off. */
@@ -516,7 +602,8 @@ export class HandJobHost {
     const job = this.hand.job;
     if (!this.guiding) return `${job.def.name}\nStep ${job.index + 1} of ${job.def.steps.length}: it is in the workshop manual`;
     const snug = job.holding && job.limitSeconds && job.held >= job.needSeconds ? '\nSnug: let go now' : '';
-    return `${job.def.name}\n${g.text}: the ${g.name}, ${g.where}${g.tool ? `, with the ${g.tool}\nA girl will pass it you, on her wheel` : ''}${snug}`;
+    const kit = g.kit && !g.tool ? `, with the ${g.kit}` : ''; // a fixture (the jack, the reamer, the compressor) worked with empty hands (#1459)
+    return `${job.def.name}\n${g.text}: the ${g.name}, ${g.where}${kit}${g.tool ? `, with the ${g.tool}\nA girl will pass it you, on her wheel` : ''}${snug}`;
   }
 
   /** A girl's wheel: ask her to pass you the tool the step wants, while your hands are empty and it is to hand. */
@@ -578,18 +665,23 @@ export class HandJobHost {
    * The toolbox's plug change in the yard (#1458), on vehicle `id` (or the nearest one switched off that has a plug), as its button does,
    * whatever is in the box and on the shelf.
    */
-  debugYard(id = null) {
+  debugYard(id = null, kind = 'plug') {
+    kind = kindOf(kind);
     const me = this.game.player.position;
-    const units = this.game.units.filter((u) => !u.engine.isRunning && jobSpec(u.model, 'plug') && (!id || u.id === id || u.model === id));
+    const units = this.game.units.filter((u) => !u.engine.isRunning && this.specFor(u, kind) && (!id || u.id === id || u.model === id));
     const unit = units.sort((a, b) => a.quad.position.distanceTo(me) - b.quad.position.distanceTo(me))[0];
-    if (!unit) return id ? `no ${id} switched off with a spark plug to change` : 'no vehicle switched off with a spark plug to change';
-    this.start(unit, new BenchJob('plug', this.bench.params, this.game.spares), jobSpec(unit.model, 'plug'), { yard: true });
-    this.bench.say('jobStart', 'plug');
-    return `started the plug change by hand on the ${unit.label}, as the toolbox does in the yard${unit.quad.model.getObjectByName('bonnet') ? ': lift the bonnet to get at it' : ''}`;
+    const what = kind === 'plug' ? 'a spark plug to change' : 'that job';
+    if (!unit) return id ? `no ${id} switched off with ${what}` : `no vehicle switched off with ${what}`;
+    const job = new BenchJob(kind, this.bench.params, this.game.spares);
+    if (kind === 'tyre') job.rough = true; // a spare tube in the yard is left rough until the bench (#1459)
+    this.start(unit, job, this.specFor(unit, kind), { yard: true });
+    this.bench.say('jobStart', kind);
+    return `started ${job.def.name.toLowerCase()} by hand on the ${unit.label}, as the toolbox does in the yard${kind === 'plug' && unit.quad.model.getObjectByName('bonnet') ? ': lift the bonnet to get at it' : ''}`;
   }
 
   /** Starts job `kind` by hand on the vehicle at the bench, as its menu row does, whatever is to hand. */
   debugStart(kind = 'plug') {
+    kind = kindOf(kind);
     const unit = this.bench.unitAtBench();
     if (!unit) return 'no vehicle at the bench';
     const spec = this.specFor(unit, kind);

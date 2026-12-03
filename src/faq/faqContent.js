@@ -1484,7 +1484,7 @@ export const FAQ_SECTIONS = [
         a: `Every job needs its tools to hand. The toolbox holds the plug spanner, the 10 mm and 13 mm spanners, the feeler gauge, the pliers, the tyre gauge, the flat screwdriver and the wire brush,
           loose in its trays: they show when it stands open. The rest hang on the tool board over the workbench, each on its painted outline: the tyre levers, the foot pump, the socket set, the
           cross-head screwdriver, the hammer and the points file. At the bench, what is in the box, on the board or in your hands is to hand; out in the field, only what is in the box you carried.
-          So a puncture in the field wants the foot pump fetched from the board and put in the box first (and the tyre levers too if it needs a tube rather than a plug) (<kbd>E</kbd> on one takes it down, <kbd>E</kbd> at the toolbox puts it in).
+          So a puncture in the field wants the foot pump fetched from the board and put in the box first (and the socket set and the tyre levers too if it needs a tube rather than a plug) (<kbd>E</kbd> on one takes it down, <kbd>E</kbd> at the toolbox puts it in).
           A job without its tool says which one it wants and where it is, and the bench crosses that tool's name through. Open the toolbox at a quad and "Take the ... out" (<kbd>&larr;</kbd> <kbd>&rarr;</kbd> picks which)
           puts one in your hands and leaves the box open on the ground. A tool you put down (<kbd>G</kbd>) and leave is missing next time, and in long grass you have to nearly tread on it to see it.
           Amy puts a tool left lying back on its outline or in the box. Jess borrows one off the board now and then and keeps it till you ask her for it on her wheel; if you don't, she leaves it on the bench in the end, not on its outline.
@@ -1515,11 +1515,12 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'How do I mend a puncture in the field?',
-        a: `Take the toolbox to the vehicle, switched off, press <kbd>E</kbd> and pick "Pump and patch tyres". The toolbox has a plug kit with a few tyre plugs in it: one goes in the hole,
-          and its little pump brings that tyre up to about 3 psi wherever you are, so you can ride home without the compressor. It leaves a puncture milder than a spare inner tube does, but it is still
-          a quick fix, so the workbench does it properly. The kit is topped up each morning. With it empty the button uses a spare inner tube from the rack instead, which needs the compressor for air.
-          Look at the gauge in the toolbox to see which tyre was soft.`,
-        tip: 'Toolbox, then "Pump and patch tyres" plugs a puncture and pumps it to about 3 psi, anywhere. Four plugs in the kit.',
+        a: `Take the toolbox to the vehicle, switched off, press <kbd>E</kbd> and pick "Pump and patch tyres". The panel shuts and you plug it by hand on the punctured tyre, which glows:
+          <kbd>E</kbd> on the tyre with empty hands runs a hand round the tread to find the hole, hold <kbd>E</kbd> to work the reamer from the plug kit in and out of it, <kbd>E</kbd> again pushes a tyre plug in,
+          then take the foot pump (it must be in the box) and hold <kbd>E</kbd> on the tyre valve, letting go when it clicks: pump on past that and the plug blows back out. It leaves a puncture milder
+          than a spare inner tube does, but it is still a quick fix, so the workbench does it properly. The kit is topped up each morning. With it empty the button has you put a spare inner tube in
+          instead, the wheel off and on with the socket set and the tube in with the tyre levers, all of which must be in the box; that is left rough until the bench too.`,
+        tip: 'Toolbox, then "Pump and patch tyres": find the hole, ream it, push a plug in and pump it up, by hand, anywhere. Four plugs in the kit.',
       },
       {
         q: 'Why does the idle keep rising and falling, and why does it pop when I lift off?',
@@ -1583,6 +1584,17 @@ export const FAQ_SECTIONS = [
           Hold the gauge on too long and you force it, snap a blade and open the gap too wide, which leaves it running rough. Then the flat screwdriver on where the cover
           goes puts it back. The cross-head screwdriver cams out of the old slotted screws.`,
         tip: "The old bike's points: the flat screwdriver on the magneto cover, the points file and the feeler gauge on the points.",
+      },
+      {
+        q: 'How do I fix a tyre by hand?',
+        a: `"Fix a tyre", "Fit new tyres", "Seal a leaking tyre bead" and "Change the valve core" at the bench are done on the wheel itself, on whichever wheel it is for (the punctured one,
+          the worn end's, the leaking one). <kbd>E</kbd> on the wheel jacks the vehicle up; the socket set held on the wheel nuts (a bike's one axle nut) takes the wheel off, and it lies flat on the
+          floor beside the vehicle; the tyre levers on the tyre there get the old tube or tyre off and the new one on; the socket set on the hub puts the wheel back; and the foot pump held on the
+          tyre valve pumps it up, letting go when it clicks. Undoing them, a spanner too small for the nuts slips, and held on it rounds them off, so they take longer to shift; pump on past the click and the new
+          tube splits or the tyre's bead jumps the rim, and the job is spoilt. A step out of turn just doesn't go ("Take the wheel off first"). A leaking bead is found with soapy water on the tyre,
+          broken with the levers, brushed with bead sealer and seated with the compressor's air on the valve; a valve core is let down, wound out and in with the valve core tool and filled from
+          the compressor, all with empty hands. The jack, the reamer, the bead sealer and the valve core tool stay with their kits, so they never need fetching.`,
+        tip: 'A tyre by hand: E on the wheel to jack it, the socket set on the nuts, the tyre levers on the tyre, the foot pump on the valve.',
       },
       {
         q: 'What is the workshop manual on the bench?',

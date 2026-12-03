@@ -666,3 +666,122 @@ describe('ignition by hand on every vehicle (#1458)', () => {
     expect(setup('hornet', models.hornet).bench.partFor('plug')).toEqual({ part: 'plug', count: 1 });
   });
 });
+
+describe('tyres by hand on every vehicle (#1459)', () => {
+  let built;
+  beforeAll(async () => {
+    const { buildAllModels } = await import('./helpers/vehicleModels.js');
+    built = await buildAllModels();
+    vi.stubGlobal('document', { createElement: () => fakeCanvas(), getElementById: () => null, body: { classList: { add() {}, remove() {} } } });
+  }, 120000);
+
+  function step(t, key, tool = null, seconds = 0) {
+    if (tool) t.kit.takeOut(tool);
+    expect(t.itemFor(key)?.isAvailable(), `${t.unit.id}: ${key} to point at`).toBe(true);
+    useOn(t, key, seconds);
+    if (tool) t.kit.putInBox();
+  }
+
+  it("every vehicle's punctured wheel comes off, lies flat on the floor beside it for the tube, and goes back on", () => {
+    for (const { id, model, layout } of built) {
+      const i = layout.wheels.findIndex((w) => !w.outrigger && !(w.front ?? false));
+      const t = setup(id, model);
+      t.shelf.n.tube = 1;
+      t.unit.quad.layout = layout;
+      t.unit.quad.faults = { tyre: i, tyreWheels: [i], fix: vi.fn(), leave: vi.fn() };
+      t.unit.quad.tyres = { level: vi.fn(), topUp: vi.fn(), tune: { stockPsi: 4 } };
+      t.bench.begin('tyre');
+      expect(t.bench.hand.active, id).toBe(true);
+      const wheel = model.getObjectByName(layout.wheels[i].name);
+      expect(t.bench.hand.status(), id).toContain(`the wheel, the ${layout.wheels.length > 2 && layout.wheels.filter((w) => !w.front).length > 1 ? '' : 'rear'}`);
+      const ground = new THREE.Box3().setFromObject(wheel).min.y;
+      const nut = t.bench.hand.hand.parts.wheelNuts ? 'wheelNuts' : 'axleNut';
+      step(t, 'wheel'); // jacked up
+      step(t, nut, 'socketSet', 1.1);
+      t.bench.update(0.1);
+      expect(wheel.visible, `${id}: off the hub`).toBe(false);
+      const lying = t.bench.hand.lying;
+      expect(lying?.parent, id).toBe(t.game.scene);
+      expect(t.bench.hand.proxies.tyre.parent, `${id}: the tyre is worked on the floor`).toBe(lying);
+      const box = new THREE.Box3().setFromObject(lying);
+      expect(Math.abs(box.min.y - ground), `${id}: flat on the floor`).toBeLessThan(0.05);
+      expect(box.max.y - box.min.y, `${id}: lying flat, not stood up`).toBeLessThan(t.bench.hand.wheelSize(wheel).r * 1.6); // its width, well under the 2r it stands
+      const hub = wheel.getWorldPosition(new THREE.Vector3());
+      const centre = box.getCenter(new THREE.Vector3());
+      expect(Math.abs(centre.x - hub.x), `${id}: beside the hub, not under the vehicle`).toBeGreaterThan(t.bench.hand.wheelSize(wheel).r);
+      step(t, 'tyre', 'tyreLevers');
+      expect(t.shelf.n.tube, id).toBe(0);
+      step(t, nut, 'socketSet');
+      expect(wheel.visible, `${id}: back on`).toBe(true);
+      expect(t.bench.hand.lying, id).toBeNull();
+      expect(t.bench.hand.proxies.valve.parent, id).toBe(wheel);
+      step(t, 'valve', 'footPump', 1.2);
+      expect(t.bench.hand.active, id).toBe(false);
+      expect(t.unit.quad.faults.fix, id).toHaveBeenCalledWith('puncture');
+      expect(t.game.scene.children.filter((o) => /^wheel_/.test(o.name)), id).toEqual([]);
+    }
+  });
+
+  it('the guide names the fixture a step is done with, and the wheel it is on', () => {
+    const { model, layout } = built.find((b) => b.id === 'farm300');
+    const t = setup('farm300', model);
+    t.unit.quad.layout = layout;
+    t.unit.quad.faults = { wheelOf: { valveCore: 1 }, started: { valveCore: true }, tyreWheels: [0, 1, 2, 3] };
+    t.bench.begin('valveCore');
+    step(t, 'valve');
+    step(t, 'valve', null, 1);
+    expect(t.bench.hand.status()).toContain('the tyre valve, on the front right wheel, with the valve core tool');
+  });
+});
+
+describe('the wheel on the floor (#1459, from the recheck)', () => {
+  let built;
+  beforeAll(async () => {
+    const { buildAllModels } = await import('./helpers/vehicleModels.js');
+    built = await buildAllModels();
+    vi.stubGlobal('document', { createElement: () => fakeCanvas(), getElementById: () => null, body: { classList: { add() {}, remove() {} } } });
+  }, 120000);
+
+  /** The Farm 300 or `id` with its rear left punctured, the job started and the wheel taken off; you stood at it, so it glows. */
+  function wheelOff(id, scale = 1) {
+    const { model, layout } = built.find((b) => b.id === id);
+    model.scale.setScalar(scale);
+    model.updateMatrixWorld(true);
+    const t = setup(id, model);
+    t.shelf.n.tube = 1;
+    t.unit.quad.layout = layout;
+    t.unit.quad.faults = { tyre: 2, tyreWheels: [2], fix: vi.fn(), leave: vi.fn() };
+    t.bench.begin('tyre');
+    const wheel = model.getObjectByName('wheel_rl');
+    t.game.camera.position.copy(wheel.getWorldPosition(new THREE.Vector3())).add(new THREE.Vector3(0.8, 0.5, 0));
+    t.game.camera.updateMatrixWorld(true);
+    const stock = [];
+    wheel.traverse((o) => o.isMesh && o.material.visible !== false && stock.push(o.material)); // not the parts' proxies
+    t.bench.update(0.1); // the wheel glows: its meshes on clones of their materials
+    useOn(t, 'wheel');
+    t.bench.update(0.1);
+    t.kit.takeOut('socketSet');
+    useOn(t, 'wheelNuts', 1.1);
+    t.kit.putInBox();
+    return { t, wheel, stock };
+  }
+
+  it("a scaled-down vehicle's wheel lies on the floor at its own size (the Asp's 0.65)", () => {
+    const { t, wheel } = wheelOff('asp', 0.65);
+    const lying = new THREE.Box3().setFromObject(t.bench.hand.lying);
+    wheel.visible = true;
+    const own = new THREE.Box3().setFromObject(wheel);
+    expect(Math.abs(lying.min.y - own.min.y)).toBeLessThan(0.03); // on the floor, not sunk into it
+    expect(lying.getSize(new THREE.Vector3()).x).toBeCloseTo(own.getSize(new THREE.Vector3()).y, 2); // as wide lying as it stood tall
+    t.unit.quad.model.scale.setScalar(1); // the shared model back as built
+  });
+
+  it("the wheel on the floor has its own materials, not the hidden hub's glow", () => {
+    const { t, stock } = wheelOff('farm300');
+    t.bench.update(0.1); // the next step is on the hub's nuts: the hub glows, not the wheel on the floor
+    const copied = [];
+    t.bench.hand.lying.traverse((o) => o.isMesh && o.material.visible !== false && copied.push(t.bench.hand.xrayed.get(o) ?? o.material));
+    expect(copied.length).toBeGreaterThan(0);
+    copied.forEach((m, i) => expect(m, `mesh ${i}`).toBe(stock[i]));
+  });
+});

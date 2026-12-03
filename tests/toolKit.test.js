@@ -59,11 +59,11 @@ describe('the tool kit', () => {
   it('out in the field, does a job only with what is in the box you carried there, so you go back for one on the board', () => {
     const kit = new ToolKit();
     expect(kit.missing(PANEL_TOOLS['act:service'], false)).toBeNull(); // the plug spanner and feeler gauge live in the box
-    const m = kit.missing(PANEL_TOOLS['act:puncture'], false); // the tyre levers and pump live on the board
-    expect(m).toMatchObject({ slot: 'tyre levers', place: 'board' });
-    expect(missingText(m, false)).toBe("This wants the tyre levers, and it isn't in the toolbox: on the board over the bench");
+    const m = kit.missing(PANEL_TOOLS['act:puncture'], false); // the socket set, tyre levers and pump live on the board
+    expect(m).toMatchObject({ slot: 'socket set', place: 'board' });
+    expect(missingText(m, false)).toBe("This wants the socket set, and it isn't in the toolbox: on the board over the bench");
     // Fetched from the board and put in the box, they go with it.
-    for (const id of ['tyreLevers', 'footPump']) {
+    for (const id of ['socketSet', 'tyreLevers', 'footPump']) {
       expect(kit.takeOut(id)).toBe(true);
       expect(kit.putInBox()).toBe(id);
     }
@@ -183,7 +183,7 @@ describe('the bench and the toolbox panel ask for the tools', () => {
     const toasts = [];
     const panel = Object.assign(Object.create(Workshop.prototype), { game: { toolBoard: board(kit), hud: { toast: (t) => toasts.push(t) } } });
     expect(panel.lacks('act:puncture')).toBe(true);
-    expect(toasts).toEqual(["This wants the tyre levers, and it isn't in the toolbox: on the board over the bench"]);
+    expect(toasts).toEqual(["This wants the socket set, and it isn't in the toolbox: on the board over the bench"]);
     expect(panel.lacks('act:service')).toBe(false);
     expect(panel.lacks('row:idle')).toBe(false); // either screwdriver will do
     kit.put('flatScrewdriver', 'board');
@@ -326,7 +326,7 @@ describe('the tool board in a stand-in game', async () => {
       game: { toolBoard: Object.assign(Object.create(ToolBoard.prototype), { kit }), hud: { toast: (t) => toasts.push(t) }, spares: { has: () => strip }, companions: [] },
       unit,
       repairShown: () => true,
-      plugTyre: () => plugged++,
+      patchByHand: (u, kind) => kind === 'plugTyre' && ++plugged,
     });
     panel.repair('puncture');
     expect(plugged).toBe(1);
@@ -334,12 +334,12 @@ describe('the tool board in a stand-in game', async () => {
     strip = false; // no tyre plug left: a tube, which wants the levers
     panel.repair('puncture');
     expect(plugged).toBe(1);
-    expect(toasts).toEqual(["This wants the tyre levers, and it isn't in the toolbox: on the board over the bench"]);
+    expect(toasts).toEqual(["This wants the socket set, and it isn't in the toolbox: on the board over the bench"]);
   });
 
-  it('wants only the pump to plug a tyre, but the levers too for a tube', () => {
+  it('wants only the pump to plug a tyre, but the socket set and the levers too for a tube', () => {
     expect(new ToolKit().whyNot(PANEL_TOOLS['act:plug'], false)).toBe("This wants the foot pump, and it isn't in the toolbox: on the board over the bench");
-    expect(PANEL_TOOLS['act:puncture']).toEqual(['tyre levers', 'pump']);
+    expect(PANEL_TOOLS['act:puncture']).toEqual(['socket set', 'tyre levers', 'pump']);
   });
 
   it('takes a tool out of the box from the toolbox panel, leaving the box open on the ground', () => {

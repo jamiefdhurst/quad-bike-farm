@@ -316,7 +316,7 @@ export class Bench {
 
   /** Shuts the menu and starts job `kind` on `unit` by hand, the guide naming each step and picking out its part (handJobHost.js). */
   startByHand(unit, kind, spec) {
-    const job = new BenchJob(kind, this.params, this.game.spares);
+    const job = new BenchJob(kind, this.params, this.game.spares, kind === 'newTyres' ? this.tyreJob(unit) : null);
     this.close();
     this.hand.start(unit, job, spec);
     this.say('jobStart', kind);
@@ -424,7 +424,10 @@ export class Bench {
       else if (e.type === 'done') {
         const job = this.job;
         const unit = this.unit;
-        this.game.hud.toast(finishJob(job, { engine: unit.engine, faults: unit.quad.faults, fuel: unit.quad.fuel, tyres: unit.quad.tyres, sump: unit.quad.sump, filter: unit.quad.filter, spotlamps: unit.quad.spotlamps, snorkel: unit.quad.snorkel, snowBlade: unit.quad.snowBlade, motWear: unit.quad.motWear, pullEngine: () => this.pullEngine(unit), fitEngine: (fit) => this.fitEngine(unit, fit), batteryOut: () => this.game.power.batteryOut(unit), batteryIn: () => this.game.power.batteryIn(unit) }, this.params));
+        const said = finishJob(job, { engine: unit.engine, faults: unit.quad.faults, fuel: unit.quad.fuel, tyres: unit.quad.tyres, sump: unit.quad.sump, filter: unit.quad.filter, spotlamps: unit.quad.spotlamps, snorkel: unit.quad.snorkel, snowBlade: unit.quad.snowBlade, motWear: unit.quad.motWear, pullEngine: () => this.pullEngine(unit), fitEngine: (fit) => this.fitEngine(unit, fit), batteryOut: () => this.game.power.batteryOut(unit), batteryIn: () => this.game.power.batteryIn(unit) }, this.params);
+        const strips = job.kind === 'plugTyre' ? this.game.spares?.count?.('strip') : null; // how many the kit has left (#1459)
+        this.game.hud.toast(strips == null ? said : `${said} (${strips} ${strips === 1 ? PARTS.strip.one : PARTS.strip.many} left in the kit)`);
+        if (job.kind === 'plugTyre' || job.kind === 'tyre') unit.quad.physics?.applyParams?.(); // the tyre pumped up rides as it should (#1459)
         if (!job.service) this.say(job.kind === 'bore' ? (job.botched ? 'boreBotched' : 'boreDone') : job.kind === 'snorkel' ? (unit.quad.snorkel.seal < 1 ? 'snorkelBotched' : 'snorkelDone') : job.kind === 'snowBlade' ? (unit.quad.snowBlade.sloppy ? 'snowBladeBotched' : 'snowBladeDone') : job.botched ? 'botched' : 'done');
         if (this.stillFound(unit)) this.foundJobDone(unit, job.kind);
         this.game.notebook.note(unit, { kind: 'job', job: job.kind, botched: job.botched }, { by: 'you' });

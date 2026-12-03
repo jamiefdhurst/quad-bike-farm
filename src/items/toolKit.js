@@ -54,7 +54,7 @@ export const PANEL_TOOLS = {
   'act:plugChange': ['plug spanner'], // the plug changed by hand in the yard (#1458)
   'act:bleed': ['spanner'],
   'act:filter': ['screwdriver'],
-  'act:puncture': ['tyre levers', 'pump'], // a spare inner tube: the wheel off and the tyre levered off the rim
+  'act:puncture': ['socket set', 'tyre levers', 'pump'], // a spare inner tube: the wheel nuts off and the tyre levered off the rim (#1459)
   'act:plug': ['pump'], // a tyre plug, pushed in where it is: only the pump
   'act:belt': ['socket set'],
   'act:cable': ['pliers'],
