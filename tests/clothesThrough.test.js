@@ -21,15 +21,18 @@ describe('the clothes test', () => {
       girl = await oneGirl('amy');
     }, 60000);
 
-    // Her shorts moved in along their own normals, as a garment fitted too tight or to the wrong side of her would be.
-    const pushIn = (by) => (rig) => {
-      const shorts = rig.outfitParts.find((m) => m.name === 'shorts');
-      const pos = shorts.geometry.attributes.position;
-      const nrm = shorts.geometry.attributes.normal;
+    // A piece moved in along its own normals, as one fitted too tight or to the wrong side of her would be.
+    const pushIn = (by, name = 'shorts') => (rig) => {
+      const piece = rig.outfitParts.find((m) => m.name === name);
+      const pos = piece.geometry.attributes.position;
+      const nrm = piece.geometry.attributes.normal;
       const v = new THREE.Vector3();
-      shorts.updateMatrixWorld(true);
-      const metre = 1 / shorts.matrixWorld.getMaxScaleOnAxis(); // the mesh's own units are scaled with the model
-      for (let i = 0; i < pos.count; i++) pos.setXYZ(i, ...v.fromBufferAttribute(pos, i).addScaledVector(v.clone().fromBufferAttribute(nrm, i), -by * metre).toArray());
+      piece.updateMatrixWorld(true);
+      const metre = 1 / piece.matrixWorld.getMaxScaleOnAxis(); // the mesh's own units are scaled with the model
+      for (let i = 0; i < pos.count; i++) {
+        const along = v.clone().fromBufferAttribute(nrm, i);
+        pos.setXYZ(i, ...v.fromBufferAttribute(pos, i).addScaledVector(along, -by * metre).toArray());
+      }
       pos.needsUpdate = true;
     };
 
@@ -42,7 +45,13 @@ describe('the clothes test', () => {
     // Deeper than the look out for her skin reaches, the shorts find nothing they cover: not measured, which fails as well.
     it('fails it with the shorts pushed 4 cm into her', async () => {
       const fails = await measureOutfit(girl.rig, girl.base, 'polo', pushIn(0.04));
-      expect(fails.some((f) => f.startsWith('shorts:') || f.startsWith('as made: ') && f.includes('shorts')), fails.join('\n')).toBe(true);
+      expect(fails.some((f) => f.startsWith('shorts:') || (f.startsWith('as made: ') && f.includes('shorts'))), fails.join('\n')).toBe(true);
+    }, 60000);
+
+    // A trim too: the tie on a shirt and tie, pushed 2 cm in.
+    it('fails a shirt and tie with the tie pushed 2 cm into her', async () => {
+      const fails = await measureOutfit(girl.rig, girl.base, 'shirtTie', pushIn(0.02, 'tie'));
+      expect(fails.some((f) => f.includes(' tie')), fails.join('\n')).toBe(true);
     }, 60000);
   });
 });

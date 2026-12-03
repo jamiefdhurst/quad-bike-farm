@@ -13,8 +13,10 @@ import { buildAllGirls } from './girlModels.js';
 // taken for cloth poking through: only the surface a piece covers counts.
 //
 // Two measures, each with its limit (docs/decisions/girls.md, "A test for clothes poking through (#199, was TODO 308)"):
-// - as made: in the rest pose, the share of a garment (a top, a jumper, a coat, the shorts) more than BEHIND inside her. A share, not its deepest point: a top bridging under her bust is behind the underside of it by design (nothing shows
-//   there), but that is a small part of the top, and a garment pushed into her is nearly all of it.
+// - as made: in the rest pose, the share of each piece more than BEHIND inside her: a garment (a top, a jumper, a coat, the
+//   shorts) or a trim (a collar, a placket, buttons, a tie, wellies), each with its limit. A share, not its deepest point: a top
+//   bridging under her bust is behind the underside of it by design (nothing shows there), but that is a small part of the top, and
+//   a garment pushed into her is nearly all of it.
 // - posed: how much further any piece (trims too: collars, plackets, buttons, a tie, a hood, wellies) goes behind the surface it covers
 //   than it was as made, in each pose. What moving does.
 // The limits are a little over the worst of today's clothes, so anything that makes them worse fails. `CLOTHES_REPORT=1 npx vitest run
@@ -24,12 +26,11 @@ const BELOW = 0.05; // metres in from a cloth point to look for the surface it c
 const ABOVE = 0.03; // and out from it, for her skin it is already behind as made (a garment cut too tight, or pushed in)
 const MOVES_WITH = 0.25; // skin weight for a bone to count as one a point moves with
 const PINNED_AT_LEAST = 0.5; // of a garment's drawn points: one that found what it covers for fewer is not being measured
+const TRIM_PINNED_AT_LEAST = 0.3; // of a trim's: a collar's stand and a placket's edges reach past what they lie on
+const UNMEASURED = /^hood(Up|Down)$/; // a hood stands well off her head, so most of it finds nothing under it
 const BEHIND = 0.005; // metres behind what it covers for a point of a garment to count as inside, as made
 
-/**
- * The garments as a whole, measured as made; the rest (collars, plackets, buttons, a tie, a hood, wellies) are trims, measured only as
- * she moves. A hood stands well off her head, so most of it finds nothing under it to measure against.
- */
+/** The garments as a whole; the rest (collars, plackets, buttons, a tie, a hood, wellies) are trims, each with its own as-made limit. */
 export const GARMENTS = /^(polo|overPolo|plaid|shirt|cropTop|jumper|coat|shorts)$/;
 
 /**
@@ -38,6 +39,9 @@ export const GARMENTS = /^(polo|overPolo|plaid|shirt|cropTop|jumper|coat|shorts)
  */
 export const LIMITS = {
   made: 0.05, // 2%: Jess's jumper, under her bust
+  // A trim's share inside her as made: 5% unless named. A collar's wall stands round her neck and part of its inside faces the same way
+  // as her neck under it, so it reads as behind it.
+  trimMade: { default: 0.05, poloCollar: 0.32, shirtCollar: 0.25, coatCollar: 0.25, doublePoloCollar: 0.16, plaidCollar: 0.15 },
   posed: {
     stood: 0.003, // nothing
     astride: 0.04, // 37 mm: Jess's wax jacket into her shorts, at the top of her thigh
@@ -208,8 +212,9 @@ export function pinCloth(rig, body, skip = () => false) {
         _n.normalize();
         const mine = bonesOf(mesh, i);
         // The nearest surface facing the same way as the cloth along its normal: in under it (what it covers), or her skin out over it
-        // within ABOVE (it is inside her already; out over it, another layer is only one worn over it). Facing the other way is the far side of something, not what it covers. And one
-        // moving with the same bones: in the rest pose her hands hang beside her hips, and her shorts are not worn on her hands.
+        // within ABOVE (it is inside her already; out over it, another layer is only one worn over it). Facing the other way is the
+        // far side of something, not what it covers. And one moving with the same bones: in the rest pose her hands hang beside her
+        // hips, and her shorts are not worn on her hands.
         let best = null;
         for (const [dir, far, among] of [[-1, BELOW, others], [1, ABOVE, [surfaces.get(body)]]]) {
           caster.set(_o.fromBufferAttribute(pos, i), _f.copy(_n).multiplyScalar(dir));
@@ -268,7 +273,8 @@ export function poking(pinned) {
       _q.set(0, 0, 0).addScaledVector(_a, bary[0]).addScaledVector(_b, bary[1]).addScaledVector(_c, bary[2]);
       const depth = -_p.fromArray(mine, i * 3).sub(_q).dot(_n);
       const added = depth - Math.max(0, made);
-      const w = worst.get(under) ?? worst.set(under, { cloth: cloth.name, under: under.name, depth: 0, added: 0, at: null, addedAt: null }).get(under);
+      if (!worst.has(under)) worst.set(under, { cloth: cloth.name, under: under.name, depth: 0, added: 0, at: null, addedAt: null });
+      const w = worst.get(under);
       if (depth > w.depth) Object.assign(w, { depth: mm(depth), at: _q.toArray().map(mm) });
       if (added > w.added) Object.assign(w, { added: mm(added), addedAt: _q.toArray().map(mm) });
     }
@@ -277,9 +283,10 @@ export function poking(pinned) {
   return out;
 }
 
-/** For each garment, the share of its drawn points that found what it covers. */
+/** For each piece but a hood, the share of its drawn points that found what it covers. */
 export function pinnedShare(pinned) {
-  return Object.fromEntries(pinned.filter((p) => GARMENTS.test(p.cloth.name)).map((p) => [p.cloth.name, p.pins.length / Math.max(1, p.drawn)]));
+  const measured = pinned.filter((p) => !UNMEASURED.test(p.cloth.name));
+  return Object.fromEntries(measured.map((p) => [p.cloth.name, p.pins.length / Math.max(1, p.drawn)]));
 }
 
 const say = (m) => Math.round(m * 1000);
@@ -298,21 +305,25 @@ export async function measureOutfit(rig, base, name, change = null, report = nul
   const pinned = pinCloth(rig, body, (tri) => tri.some((k) => paint(k) === 'hair'));
   const fails = [];
   for (const [cloth, share] of Object.entries(pinnedShare(pinned))) {
-    if (share < PINNED_AT_LEAST) fails.push(`${cloth}: only ${Math.round(share * 100)}% of it found what it covers, so it isn't being measured`);
+    if (share >= (GARMENTS.test(cloth) ? PINNED_AT_LEAST : TRIM_PINNED_AT_LEAST)) continue;
+    fails.push(`${cloth}: only ${Math.round(share * 100)}% of it found what it covers, so it isn't being measured`);
   }
-  // As made: the share of each garment inside her.
-  for (const { cloth, pins } of pinned) {
-    if (!GARMENTS.test(cloth.name) || !pins.length) continue;
+  // As made: the share of each piece inside her.
+  for (const { cloth, pins, drawn: n } of pinned) {
+    if (!pins.length) continue;
     const share = pins.filter((p) => p.made > BEHIND).length / pins.length;
     report?.('made', cloth.name, share);
-    if (share > LIMITS.made) fails.push(`as made: ${Math.round(share * 100)}% of ${cloth.name} is more than ${say(BEHIND)} mm inside her`);
+    report?.('pinned', cloth.name, pins.length / n);
+    const limit = GARMENTS.test(cloth.name) ? LIMITS.made : LIMITS.trimMade[cloth.name] ?? LIMITS.trimMade.default;
+    if (share > limit) fails.push(`as made: ${Math.round(share * 100)}% of ${cloth.name} is more than ${say(BEHIND)} mm inside her`);
   }
   // As she moves: what each pose adds, any piece against whatever it covers.
   for (const [poseName, p] of Object.entries(POSES)) {
     await pose(rig, p);
     for (const f of poking(pinned)) {
       report?.(poseName, `${f.cloth} into ${f.under} at ${f.addedAt}`, f.added);
-      if (f.added > LIMITS.posed[poseName]) fails.push(`${poseName}: ${f.cloth} goes ${say(f.added)} mm further into ${f.under} than as made, at ${f.addedAt}`);
+      if (f.added <= LIMITS.posed[poseName]) continue;
+      fails.push(`${poseName}: ${f.cloth} goes ${say(f.added)} mm further into ${f.under} than as made, at ${f.addedAt}`);
     }
   }
   return fails;
@@ -349,9 +360,11 @@ export function clothesSuite(id, group) {
 /** The worst readings of each measure, to stderr (vitest keeps console.log to itself for a passing test). */
 function printReadings(title, readings) {
   const lines = [title];
-  for (const measure of ['made', ...Object.keys(POSES)]) {
-    const worst = readings.filter((r) => r.measure === measure).sort((a, b) => b.value - a.value).slice(0, 3);
-    const show = (r) => (measure === 'made' ? `${Math.round(r.value * 100)}% ${r.what}` : `${say(r.value)} mm ${r.what}`);
+  for (const measure of ['made', 'pinned', ...Object.keys(POSES)]) {
+    const shares = measure === 'made' || measure === 'pinned';
+    const order = (a, b) => (measure === 'pinned' ? a.value - b.value : b.value - a.value); // the fewest pinned first
+    const worst = readings.filter((r) => r.measure === measure).sort(order).slice(0, shares ? 12 : 3);
+    const show = (r) => (shares ? `${Math.round(r.value * 100)}% ${r.what}` : `${say(r.value)} mm ${r.what}`);
     lines.push(`  ${measure.padEnd(10)} ${worst.map(show).join(' | ')}`);
   }
   process.stderr.write(lines.join('\n') + '\n');
