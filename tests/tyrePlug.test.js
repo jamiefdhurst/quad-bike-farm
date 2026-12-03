@@ -3,6 +3,8 @@ import { Faults, DEFAULT_FAULT_PARAMS as FP } from '../src/vehicle/faults.js';
 import { TyreSet, newTyres, DEFAULT_TYRE_PARAMS as TP } from '../src/vehicle/tyres.js';
 import { Spares, DEFAULT_SPARES_PARAMS } from '../src/workshop/spares.js';
 import { Workshop } from '../src/workshop/workshop.js';
+import { HandJob, HAND, jobSpec } from '../src/workshop/handJob.js';
+import { DEFAULT_BENCH_PARAMS, finishJob } from '../src/workshop/benchJobs.js';
 
 const punctured = () => {
   const f = new Faults({ ...FP }, () => 0.3);
@@ -80,27 +82,47 @@ describe('the toolbox button', () => {
     ws.render = vi.fn();
     ws.pressureWhyNot = () => 'no compressor';
     ws.levelTyres = vi.fn();
-    return { ws, f, tyres, spares, toast };
+    ws.close = vi.fn();
+    // The job is done by hand where the vehicle stands (#1459): the bench's hand host starts it, and here it is done right, step by step.
+    const started = [];
+    ws.game.bench = { params: DEFAULT_BENCH_PARAMS, say: vi.fn(), hand: { specFor: (u, kind) => jobSpec('farm300', kind, { wheel: 'wheel_rl' }), start: (u, job, spec, o) => started.push({ job, spec, o }) } };
+    const finish = () => {
+      const { job, spec } = started.at(-1);
+      const h = new HandJob(job, spec);
+      for (let guard = 0; h.step && guard < 20; guard++) {
+        const a = h.act;
+        h.use(a.with === HAND ? null : a.with, a.on);
+        if (h.holding) for (let t = 0; t < h.job.needSeconds + 0.05; t += 1 / 60) h.update(1 / 60);
+        if (h.holding) h.release();
+      }
+      return finishJob(job, { faults: f, tyres }, DEFAULT_BENCH_PARAMS);
+    };
+    return { ws, f, tyres, spares, toast, started, finish };
   };
   function shelf(strips, tubes) {
     return new Spares({ ...DEFAULT_SPARES_PARAMS, startStrip: strips, startTube: tubes });
   }
 
-  it('uses a plug first, with no compressor, and mends only the punctured tyre', () => {
-    const { ws, f, tyres, spares, toast } = host(2);
+  it('uses a plug first, by hand in the yard, with no compressor, and mends only the punctured tyre', () => {
+    const { ws, f, tyres, spares, toast, started, finish } = host(2);
     ws.repair('puncture');
+    expect(started[0].job.kind).toBe('plugTyre');
+    expect(started[0].o).toEqual({ yard: true });
+    expect(finish()).toContain('tyre plug');
     expect(spares.count('strip')).toBe(1);
     expect(spares.count('tube')).toBe(1);
     expect(f.levels.puncture).toBe(FP.plugFixLevel);
     expect(tyres.psi[2]).toBe(TP.plugPsi);
     expect(ws.levelTyres).not.toHaveBeenCalled();
-    expect(toast.mock.calls[0][0]).toContain('tyre plug');
-    expect(toast.mock.calls[0][0]).toContain('1 tyre plug left');
+    expect(toast).not.toHaveBeenCalled();
   });
 
   it('falls back to a spare tube when the kit is empty', () => {
-    const { ws, f, spares } = host(0);
+    const { ws, f, spares, started, finish } = host(0);
     ws.repair('puncture');
+    expect(started[0].job.kind).toBe('tyre');
+    expect(started[0].job.rough).toBe(true); // left rough until the bench, as the yard's tube always was
+    finish();
     expect(spares.count('tube')).toBe(0);
     expect(f.levels.puncture).toBe(FP.fieldFixLevel);
   });

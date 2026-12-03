@@ -448,13 +448,14 @@ export class Workshop {
     if (this.lacks(plug ? 'act:plug' : `act:${kind}`)) return;
     if (kind === 'battery') return this.battery(unit);
     if (kind === 'tap') return this.tapStarter(unit);
-    if (plug) return this.plugTyre(unit);
+    if (plug) return this.patchByHand(unit, 'plugTyre');
     const part = FIX_PARTS[kind];
     if (part && f.started[kind] && f.caps[kind] >= 1 && !this.game.spares.has(part)) {
       // Something to fix and nothing on the shelf to fix it with.
       this.game.hud.toast(`There is no spare ${PARTS[part].one} on the shelf: order one from the parts rack in the barn`);
       return;
     }
+    if (kind === 'puncture' && f.started.puncture && this.patchByHand(unit, 'tyre')) return; // a spare tube, put in by hand (#1459)
     const noAir = kind === 'puncture' && this.pressureWhyNot(unit);
     if (kind === 'puncture' && !noAir) this.levelTyres(unit); // pumping up is pumping up, whether or not there was a puncture
     const done = unit.quad.faults.fix(kind, { rough: true });
@@ -473,20 +474,21 @@ export class Workshop {
   }
 
   /**
-   * A tyre plug from the kit in the toolbox into the hole: no tube, no wheel off. It leaves the puncture milder than a spare tube does, and
-   * its little pump brings just that tyre up to `plugPsi` wherever you are, so it needs no compressor. The tube is the fallback when the kit is empty.
+   * A punctured tyre seen to by hand where it stands (#1459), as the plug change is (changePlug): `plugTyre`, a tyre plug from the kit in
+   * the toolbox pushed into the hole with no wheel off, which leaves the puncture milder than a spare tube and its pump brings just that
+   * tyre up (finishJob); or `tyre`, the wheel off and a spare tube in, left rough until the bench. False when the job can't be done by hand here.
    */
-  plugTyre(unit) {
-    const f = unit.quad.faults;
-    const wheel = f.tyre;
-    if (!f.fix('puncture', { rough: true, plug: true })) return;
-    this.game.spares.take('strip');
-    if (wheel >= 0) unit.quad.tyres.topUp(wheel);
-    unit.quad.physics.applyParams();
-    const left = this.game.spares.count('strip');
-    this.game.hud.toast(`${REPAIR_DONE.plug} (${left} ${left === 1 ? PARTS.strip.one : PARTS.strip.many} left in the kit)`);
-    for (const c of this.game.companions) c.voice.onTinker?.('service');
-    this.render();
+  patchByHand(unit, kind) {
+    const bench = this.game.bench;
+    const spec = bench?.hand?.specFor(unit, kind);
+    if (!spec) return false;
+    const job = new BenchJob(kind, bench.params, this.game.spares);
+    if (kind === 'tyre') job.rough = true;
+    this.tookTool = true; // the box stays open on the ground for its tools
+    this.close();
+    bench.hand.start(unit, job, spec, { yard: true });
+    bench.say('jobStart', kind);
+    return true;
   }
 
   /**
