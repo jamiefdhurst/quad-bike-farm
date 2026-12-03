@@ -191,9 +191,12 @@ export const hayRideMethods = {
    */
   poseCarFeet() {
     const marks = footMarksFor(this.seatAnchorNow());
-    if (!marks) return;
-    const k = this.moving ? smooth(Math.min(1, Math.max(0, ((this.moveFrame?.sit ?? 0) - 0.5) / 0.5))) : 1;
-    placeFeet(this.rig, marks, k);
+    if (marks) placeFeet(this.rig, marks, this.carFeetWeight());
+  },
+
+  /** How far her feet are on their marks: all the way sat, and getting in or out only past half sat (the move's `sit`). */
+  carFeetWeight() {
+    return this.moving ? smooth(Math.min(1, Math.max(0, ((this.moveFrame?.sit ?? 0) - 0.5) / 0.5))) : 1;
   },
 };
 

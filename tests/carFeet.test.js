@@ -5,6 +5,10 @@ import { buildAllGirls } from './helpers/girlModels.js';
 import { quickRays } from './helpers/rays.js';
 import { bodyMesh } from '../src/npc/outfit.js';
 import { footMarkName, CAR_FLOOR_TOP } from '../src/vehicle/footMarks.js';
+import { footMarksFor } from '../src/npc/carFeet.js';
+import { hayRideMethods } from '../src/npc/companionHayRide.js';
+import { CARS as GAME_CARS } from '../src/vehicle/carModel.js';
+import { buildAllModels } from './helpers/vehicleModels.js';
 
 // The girls' feet in the cars (#610): each girl sat in the driver's and the passenger's seat of every car as the game sits her
 // (beltWorn.js `sit`: the sitting clip, the bench's pose and her feet put on the car's foot marks, carFeet.js), and every point of each
@@ -87,6 +91,7 @@ describe('the girls\' feet in the cars (#610)', () => {
   }, 120000);
 
   it('builds every car and both girls', () => {
+    expect([...CARS].sort()).toEqual(Object.keys(GAME_CARS).sort()); // a new car in the game's table is checked here too
     expect(models.map((m) => m.id).sort()).toEqual([...CARS].sort());
     expect(girls.map((g) => g.id).sort()).toEqual(['amy', 'jess']);
   });
@@ -135,4 +140,52 @@ describe('the girls\' feet in the cars (#610)', () => {
       }
     }
   }, 120000);
+});
+
+// The poser the game runs on her each frame (companionHayRide.js poseCarFeet): which seat she is in, and how far her feet are on its marks.
+describe('which seat\'s marks a girl\'s feet go to (#610)', () => {
+  const her = (root, extra = {}) => Object.assign(Object.create(hayRideMethods), { root, moving: null, moveFrame: null, hayPivot: null }, extra);
+  let finch;
+  let quad;
+  beforeAll(async () => {
+    const all = await buildAllModels();
+    finch = all.find((m) => m.id === 'finch').model;
+    quad = all.find((m) => !Object.keys(GAME_CARS).includes(m.id) && m.model.getObjectByName('riderAnchor') && !m.model.getObjectByName('pedalAccel')).model;
+  }, 120000);
+
+  it('at the wheel, driving (sat on the riderAnchor itself): the clutch and the accelerator', () => {
+    const root = new THREE.Object3D();
+    finch.getObjectByName('riderAnchor').add(root);
+    const marks = footMarksFor(her(root).seatAnchorNow());
+    root.removeFromParent();
+    expect(marks.L.parent.parent.name).toBe('pedalClutch');
+    expect(marks.R.parent.parent.name).toBe('pedalAccel');
+  });
+
+  it('in the passenger seat (sat on her pivot under seatLeft): the floor in front of it', () => {
+    const root = new THREE.Object3D();
+    const hayPivot = new THREE.Object3D();
+    finch.getObjectByName('seatLeft').add(hayPivot);
+    hayPivot.add(root);
+    const marks = footMarksFor(her(root, { hayPivot }).seatAnchorNow());
+    hayPivot.removeFromParent();
+    expect(marks.L.name).toBe(footMarkName('seatLeft', 'L'));
+  });
+
+  it('getting in or out, the move\'s seat, her feet on it only once she is past half sat', () => {
+    const seat = finch.getObjectByName('seatLeft');
+    const at = (sit) => her(new THREE.Object3D(), { moving: { seat }, moveFrame: { sit } });
+    expect(at(0.3).seatAnchorNow()).toBe(seat);
+    expect(at(0.5).carFeetWeight()).toBe(0);
+    expect(at(0.75).carFeetWeight()).toBeGreaterThan(0);
+    expect(at(0.75).carFeetWeight()).toBeLessThan(1);
+    expect(at(1).carFeetWeight()).toBe(1);
+    expect(her(new THREE.Object3D()).carFeetWeight()).toBe(1);
+  });
+
+  it('on a quad, in the back seats or stood about: no marks, so her legs are left as they were', () => {
+    expect(footMarksFor(quad.getObjectByName('riderAnchor'))).toBeNull();
+    expect(footMarksFor(finch.getObjectByName('seatRearLeft'))).toBeNull();
+    expect(footMarksFor(her(new THREE.Object3D()).seatAnchorNow())).toBeNull();
+  });
 });

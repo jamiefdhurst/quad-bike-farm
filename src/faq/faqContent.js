@@ -3440,8 +3440,7 @@ export const FAQ_SECTIONS = [
       {
         q: 'Where do the girls put their feet in a car?',
         a: `In the front of the Finch, the Griffin and your car, on the floor in front of the passenger's seat, and at the wheel on the clutch and the accelerator,
-          heels down on the floor. In the back seats their feet still go through the floor for now: there is no room behind the front
-          seats to keep their knees down, and their belts are laid for knees down.`
+          heels down on the floor. The back seats aren't done yet: there their feet still go through the floor.`
       },
       {
         q: 'How do I turn the lights on in the Yak, a Moorland or a car?',
