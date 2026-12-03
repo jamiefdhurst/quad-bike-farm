@@ -925,16 +925,18 @@ export function brakeJob(nut, drum = false) {
  * pads and disc looked at, the pads scrubbed in the parts washer (left too long, the solvent soaks into them), refitted in the caliper, and
  * the wheel back on with its nuts done up: past the click a thread strips.
  */
-export function brakeWashJob(nut) {
+export function brakeWashJob(nut, drum = false) {
   const bike = nut === 'axleNut';
+  const brake = drum ? 'brakeDrum' : 'caliper'; // the old bike's is a drum, with shoes in it, as its seized brake has (#1467)
+  const pads = drum ? 'shoes' : 'pads';
   return {
     jack: { with: HAND, on: 'wheel', kit: 'jack' },
-    wheel: { with: 'socketSet', on: nut, off: true, early: 'Jack it up before the wheel comes off', text: bike ? 'Take the wheel out to get at the caliper' : 'Take the wheel off to get at the caliper' },
-    look: { with: HAND, on: 'caliper', early: 'Take the wheel off first' },
-    pads: { with: HAND, on: 'washer', kit: 'parts washer', early: 'Look at the pads first', over: 'Left in too long: the solvent has soaked into the pads, and they will never bite right' },
-    refit: { with: HAND, on: 'caliper', early: 'Scrub the pads first', text: 'Refit the pads in the caliper' },
+    wheel: { with: 'socketSet', on: nut, off: true, early: 'Jack it up before the wheel comes off', text: `${bike ? 'Take the wheel out' : 'Take the wheel off'} to get at the ${drum ? 'brake drum' : 'caliper'}` },
+    look: { with: HAND, on: brake, early: 'Take the wheel off first', ...(drum ? { text: 'Look at the shoes and the drum: how caked are they?' } : {}) },
+    pads: { with: HAND, on: 'washer', kit: 'parts washer', early: `Look at the ${pads} first`, over: `Left in too long: the solvent has soaked into the ${pads}, and they will never bite right`, ...(drum ? { text: 'Take the shoes out and scrub them and the drum in the washer' } : {}) },
+    refit: { with: HAND, on: brake, early: `Scrub the ${pads} first`, text: drum ? 'Refit the shoes in the drum' : 'Refit the pads in the caliper' },
     bed: {
-      with: 'socketSet', on: nut, back: true, early: 'Refit the pads first',
+      with: 'socketSet', on: nut, back: true, early: `Refit the ${pads} first`,
       text: bike ? 'Put the wheel back in and do the axle nut up: snug, not tight' : 'Put the wheel back on and do the nuts up: snug, not tight',
       strip: bike ? "The axle nut's thread has stripped: the wheel will work loose" : "A wheel nut's thread has stripped: the wheel will work loose",
     },
@@ -988,10 +990,11 @@ function withBrakes(spec, id, kind) {
     ...(bike ? {} : { hubNut: { ...PARTS.hubNut, fixing: { size: HUB_NUTS[kind], tool: 'socketSet' } } }),
   };
   if (!parts.washer) parts.washer = { ...PARTS.washer, where: 'in the barn, beside the bench' };
-  const jobs = { ...spec.jobs, brakeWash: brakeWashJob(nut), caliper: CALIPER_STEPS, bearing: bearingJob(hub) };
   const seized = SEIZED_BRAKES[id];
+  const drum = !!seized?.drum;
+  if (drum) parts.brakeDrum = { ...PARTS.brakeDrum, fixing: { size: CALIPER_BOLTS, tool: 'spanner13' } };
+  const jobs = { ...spec.jobs, brakeWash: brakeWashJob(nut, drum), caliper: CALIPER_STEPS, bearing: bearingJob(hub) };
   if (seized) {
-    if (seized.drum) parts.brakeDrum = { ...PARTS.brakeDrum, fixing: { size: CALIPER_BOLTS, tool: 'spanner13' } };
     parts.handlebars = { ...PARTS.handlebars, where: seized.where };
     jobs.brake = brakeJob(nut, !!seized.drum);
   }

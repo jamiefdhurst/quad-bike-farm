@@ -1940,7 +1940,10 @@ describe('brakes and wheels by hand: the seized brake, the caked brakes, the cal
         const b = id === 'plover' ? 'brakeDrum' : 'caliper';
         return ['hand@wheel', `socketSet@${nut(id)}`, `hand@${b}`, `hammer@${b}`, `spanner13@${b}`, `hand@${b}`, `socketSet@${nut(id)}`, 'hand@handlebars'];
       },
-      brakeWash: (id) => ['hand@wheel', `socketSet@${nut(id)}`, 'hand@caliper', 'hand@washer', 'hand@caliper', `socketSet@${nut(id)}`],
+      brakeWash: (id) => {
+        const b = id === 'plover' ? 'brakeDrum' : 'caliper'; // the old bike's shoes are in a drum
+        return ['hand@wheel', `socketSet@${nut(id)}`, `hand@${b}`, 'hand@washer', `hand@${b}`, `socketSet@${nut(id)}`];
+      },
       caliper: () => ['hand@wheel', 'spanner13@caliper', 'hand@caliper', 'spanner13@caliper'],
       bearing: (id) => ['hand@wheel', `socketSet@${hub(id)}`, 'hammer@bearing', 'hand@bearing', 'hand@bearing', `socketSet@${hub(id)}`],
     };
@@ -1957,6 +1960,7 @@ describe('brakes and wheels by hand: the seized brake, the caked brakes, the cal
     expect(upTo('plover', 'brake', 'wait').guide()).toMatchObject({ tool: 'hammer' });
     expect(upTo('plover', 'brake', 'lever').guide()).toMatchObject({ name: 'handlebars', where: 'on the right of the handlebars' });
     expect(upTo('tor', 'brakeWash', 'pads').guide()).toMatchObject({ name: 'parts washer', kit: 'parts washer' });
+    expect(upTo('plover', 'brakeWash', 'refit').guide()).toMatchObject({ text: 'Refit the shoes in the drum', name: 'brake drum' });
     expect(upTo('crag', 'caliper', 'piston').guide()).toMatchObject({ name: 'caliper', kit: 'clamp' });
     expect(upTo('yak', 'bearing', 'new').guide()).toMatchObject({ name: 'wheel bearing', tool: 'hammer' });
     expect(upTo('yak', 'bearing', 'press').guide()).toMatchObject({ name: 'wheel bearing', kit: 'vice' });
@@ -2015,7 +2019,7 @@ describe('brakes and wheels by hand: the seized brake, the caked brakes, the cal
       expect(h.job.botched, id).toBe(true);
     }
     for (const id of having('brakeWash')) {
-      expect(forced(upTo(id, 'brakeWash', 'pads'), null, 'washer')?.text, id).toMatch(/soaked into the pads/);
+      expect(forced(upTo(id, 'brakeWash', 'pads'), null, 'washer')?.text, id).toMatch(/soaked into the (pads|shoes)/);
       const b = upTo(id, 'brakeWash', 'bed');
       expect(forced(b, 'socketSet', BIKES.includes(id) ? 'axleNut' : 'wheelNuts'), id).toMatchObject({ type: 'stripped' });
       expect(b.strippedText, id).toMatch(/thread has stripped: the wheel will work loose/);

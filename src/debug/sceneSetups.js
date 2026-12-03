@@ -616,8 +616,8 @@ export function handBrake(g, say) {
 }
 
 /**
- * Brakes and bearings by hand (#1467), on the wheel each is for: the vehicle in its bay with its fault started on its rear left wheel (a
- * dragging caliper, a worn bearing, caked brakes), and the job started as its bench row would.
+ * Brakes and bearings by hand (#1467), on the wheel each is for: the vehicle in its bay with its fault started (a dragging caliper or a
+ * worn bearing on its rear left wheel; caked brakes on no wheel in particular, washed on the first), and the job started as its bench row would.
  */
 const handWheel = (model, bayName, kind, fault, says) => (g, say) => {
   if (kind === 'brakeWash') say('farm.washer true');
