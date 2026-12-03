@@ -2893,7 +2893,7 @@ export const FAQ_SECTIONS = [
         q: 'How do I buy another vehicle?',
         a: `Check the cork board of small ads on the barn's back wall, south of the calendar and the records, and press <kbd>E</kbd> for a close look. Most days it is bare, but
           now and then a neighbour has something for sale: a quad, the tractor, the buggy or a Moorland, in a colour that may not be the one you know, worn to some degree.
-          Press <kbd>1</kbd>, <kbd>2</kbd> or <kbd>3</kbd> to buy that ad. The money comes out of the tin straight away, and the vehicle mover brings it a couple of hours later on
+          Each ad has a photo of the vehicle pinned to its corner, in that colour and showing its wear, and the close look shows it beside the ad's words. Press <kbd>1</kbd>, <kbd>2</kbd> or <kbd>3</kbd> to buy that ad. The money comes out of the tin straight away, and the vehicle mover brings it a couple of hours later on
           her tilt-bed trailer (a toast says about when), or the next morning if you buy it late in the afternoon. Any model can be advertised, one your farm already has too, so you can buy a second of a model: it arrives as a machine of its own beside the first, and the girls
           call it the newer one. A second-hand Finch or Griffin is nobody's car: it is parked out with the other bought vehicles rather than in a girl's spot on the pad, and
           you or either girl can take it. You can have four bought vehicles at a time.`,
@@ -2912,7 +2912,7 @@ export const FAQ_SECTIONS = [
       {
         q: 'How do I sell a vehicle?',
         a: `At the cork board in the barn, press <kbd>E</kbd> and then <kbd>&rarr;</kbd> for the page of what a buyer would take. Each vehicle on the farm is listed with an offer,
-          and a note on what pulled it down (a tired engine, a rough body, faults). Press its number, then the same number again to sell it. You get the money at once, and the toast says when the vehicle
+          and a note on what pulled it down (a tired engine, a rough body, faults), with a photo of it as it is now. Press its number, then the same number again to sell it. You get the money at once, and the toast says when the vehicle
           mover comes for it: later the same day if you sell it early enough, otherwise in the morning. You can use it until she takes it. <kbd>&larr;</kbd> goes back to the ads. A buyer never pays as much as the board charges for the same
           one, so buying to sell on loses money.`,
         tip: 'To sell a vehicle: E at the cork board, the right arrow for the page, then its number twice.',
