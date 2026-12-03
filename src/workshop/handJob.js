@@ -115,6 +115,20 @@ export const PARTS = {
   brakeDrum: { node: '@wheel', name: 'brake drum', at: 'brake', inboard: true },
   bearing: { node: '@wheel', name: 'wheel bearing', at: 'axle', inboard: true },
   hubNut: { node: '@wheel', name: 'hub nut', at: 'hub' },
+  // The electrics (#1468): the Tor's and the Crag's nearside headlamp rim, its wipers and the horn behind the grille; the seat or the bonnet
+  // a battery is under, the battery itself, its hold-down and its two terminals (markers on every model with one: partMarks.js markBattery);
+  // and a pair of spotlamps' stalks and lamps (spotlampModel.js, shown as they go on while the job is under way).
+  headlamp: { node: 'headlampRim', name: 'headlamp rim' },
+  wipers: { node: 'wiper', name: 'wipers' },
+  horn: { node: 'horn', name: 'horn' },
+  seat: { node: 'seat', name: 'seat' },
+  bonnet: { node: 'bonnet', name: 'bonnet' },
+  battery: { node: 'battery', name: 'battery' },
+  holdDown: { node: 'batteryHoldDown', name: 'hold-down' },
+  redTerminal: { node: 'batteryRed', name: 'red terminal' },
+  blackTerminal: { node: 'batteryBlack', name: 'black terminal' },
+  spotStalks: { node: 'spotStalks', name: 'spotlamp stalks' },
+  spotlamps: { node: 'spotLamp', name: 'spotlamps' },
 };
 
 /** A wheel part's `node` until jobSpec says which wheel. */
@@ -242,7 +256,7 @@ export function fuelJob(drain) {
  * The jobs worked in the open, so nothing draws through the bodywork: the tap and the fuel (#1460), a two-stroke's oil at its tank cap
  * (#1461), the air filter in its box and a snorkel on the wing (#1462), and the exhaust, outside the bodywork or seen from the pit (#1463).
  */
-export const OPEN_JOB_KINDS = ['tap', 'fuel', 'oil', 'filter', 'snorkel', 'packing', 'exhaust', 'exhaustJoint', 'chain', 'chainWash', 'belt', 'newBelt', 'cable', 'clutch'];
+export const OPEN_JOB_KINDS = ['tap', 'fuel', 'oil', 'filter', 'snorkel', 'packing', 'exhaust', 'exhaustJoint', 'chain', 'chainWash', 'belt', 'newBelt', 'cable', 'clutch', 'electrics', 'chargeOn', 'chargeOff', 'spotlamps'];
 
 /**
  * Topping up a two-stroke's oil by hand (#1461): the tank cap off by hand, the oil bottle poured in at it to the line, the vehicle rocked by
@@ -1001,6 +1015,136 @@ function withBrakes(spec, id, kind) {
   return { ...spec, parts, jobs };
 }
 
+/** The electrics' fixings across the flats, in mm (#1468): the terminals', the hold-down's and the horn's on the 10 mm spanner, the spotlamp stalks' on the 13 mm, each slipping on the other. */
+export const TERMINAL_NUTS = 10;
+export const HOLD_DOWN_NUT = 10;
+export const HORN_NUT = 10;
+export const SPOT_STALK_BOLTS = 13;
+
+/**
+ * Fitting new bulbs, blades and horn by hand (#1468), the Tor's and the Crag's: the headlamp rim's screw undone with the cross-head
+ * screwdriver (the flat one cams out) and the rim eased off, the bulbs swapped and the rim put back by hand, new blades clipped on the wiper
+ * arms, the horn's contacts rubbed bright with the wire brush and its terminal done up with the 10 mm spanner: past the click it strips.
+ */
+export const ELECTRICS_STEPS = {
+  rims: { with: 'crossScrewdriver', on: 'headlamp', off: true },
+  bulbs: { with: HAND, on: 'headlamp', back: true, early: 'Take the headlamp rim off first' },
+  blades: { with: HAND, on: 'wipers', early: 'Put the new bulbs in first' },
+  clean: { with: 'wireBrush', on: 'horn', early: 'Clip the new blades on first' },
+  horn: { with: 'spanner10', on: 'horn', early: 'Rub the horn contacts bright first', strip: "The horn terminal's thread has stripped: it will be weak still" },
+};
+
+/**
+ * Taking the battery out and fitting it by hand (#1468). `cover` is what it is under ('seat', 'bonnet', or null for one under a side
+ * panel or the bench): its step is done once the vehicle's own seat is off or its bonnet up (`opens`, handJobHost.js), by E on it while the
+ * job is on or by its usual E. The black terminal comes off first and goes on last, so a spanner touching the frame can't short the red;
+ * each with the 10 mm spanner, done up past the click it strips. `strap`: a quad's battery is held by a rubber strap, unhooked and hooked
+ * with the battery itself, so it has no hold-down step; any other has a hold-down bar bolted over it.
+ */
+export function batteryJobs(cover, strap = false) {
+  const bonnet = cover === 'bonnet';
+  const open = cover ? { with: HAND, on: cover, opens: true, ...(bonnet ? { text: 'Open the bonnet' } : {}) } : null;
+  const openFirst = cover ? (bonnet ? 'Open the bonnet first' : 'Lift the seat off first') : undefined;
+  const strip = "The terminal's thread has stripped: it will never grip the lead tight";
+  return {
+    chargeOn: {
+      seat: open,
+      black: { with: 'spanner10', on: 'blackTerminal', early: openFirst },
+      red: { with: 'spanner10', on: 'redTerminal', early: 'Undo the black terminal first: always the black first' },
+      holdDown: strap ? null : { with: 'spanner10', on: 'holdDown', early: 'Undo the terminals first' },
+      lift: { with: HAND, on: 'battery', early: strap ? 'Undo the terminals first' : 'Undo the terminals and the hold-down first', ...(strap ? { text: 'Unhook the rubber strap and lift the battery out: it is heavy' } : {}) },
+    },
+    chargeOff: {
+      open,
+      drop: { with: HAND, on: 'battery', fits: true, early: openFirst, ...(strap ? { text: 'Lower the battery into its tray and hook the rubber strap over it' } : {}) }, // `fits`: it leaves your hands for its tray
+      holdDown: strap ? null : { with: 'spanner10', on: 'holdDown', early: 'Lower the battery in first', strip: "The hold-down's thread has stripped: the battery will rattle in its tray" },
+      red: { with: 'spanner10', on: 'redTerminal', early: strap ? 'Lower the battery in first' : 'Do the hold-down up first', strip },
+      black: { with: 'spanner10', on: 'blackTerminal', early: 'The red terminal goes on first: the black is always last', strip },
+      seat: cover ? { with: HAND, on: cover, opens: false, early: 'Do the black terminal up first', ...(bonnet ? { text: 'Close the bonnet' } : {}) } : null,
+    },
+  };
+}
+
+/**
+ * Fitting a pair of spotlamps by hand (#1468): the stalks bolted on by the headlamps with the 13 mm spanner, a lamp mounted on each by hand,
+ * the wires run back to the battery's red terminal and done up with the 10 mm (past the click it strips), and the pair aimed by hand: turned
+ * past true they point at the ground. `feed`: on a vehicle with no battery (the T185, the old bike), the wires go into the headlamp's feed
+ * at a connector on the lamps themselves, done up by hand with the 10 mm on its nut: too far and it cracks.
+ */
+export function spotJob(feed = false) {
+  return {
+    brackets: { with: 'spanner13', on: 'spotStalks' },
+    lamps: { with: HAND, on: 'spotlamps', early: 'Bolt the stalks on first' },
+    wire: feed
+      ? { with: 'spanner10', on: 'spotlamps', early: 'Mount the lamps first', over: 'Done up too tight: the connector has cracked, and they will flicker', text: "Wire them into the headlamp's feed and do the connector up: snug, not tight" }
+      : { with: 'spanner10', on: 'redTerminal', early: 'Mount the lamps first', strip: "The terminal's thread has stripped: the spotlamps will flicker" },
+    aim: { with: HAND, on: 'spotlamps', early: 'Wire them up first', over: 'Turned past true: they point down at the ground' },
+  };
+}
+
+/**
+ * Where each vehicle's battery is (#1468), for `withElectrics`: what it is under, in words, and whether a rubber strap holds it (a quad's).
+ * The T185, the TZ 65 and the old bike have none: they start on the kick or the cord.
+ */
+const QUAD_BATTERY = { cover: 'seat', strap: true, at: 'under the seat' };
+const CAR_BATTERY = { cover: 'bonnet', at: 'on the left of the engine bay, under the bonnet' };
+const BATTERY_SPECS = {
+  farm300: QUAD_BATTERY, bruin: QUAD_BATTERY, hornet: QUAD_BATTERY, rb300: QUAD_BATTERY, adder: QUAD_BATTERY, asp: QUAD_BATTERY, ursa: QUAD_BATTERY,
+  rusty: QUAD_BATTERY, // whichever quad it was, its battery is under the seat
+  shepherd: { cover: null, at: 'under the right side panel, below the seat' },
+  clipper: { cover: null, at: 'under the seat, in the tub' },
+  hartley: { cover: null, at: 'under the back of the bonnet, ahead of the dash' },
+  yak: { cover: null, at: 'under the left end of the bench' },
+  tor: CAR_BATTERY, crag: CAR_BATTERY, griffin: CAR_BATTERY, vauclair: CAR_BATTERY,
+  finch: { ...CAR_BATTERY, at: 'on the right of the engine bay, under the bonnet' },
+};
+
+/** The vehicles a pair of spotlamps goes on (#1468): those with headlamps to mount them by (quad.js), and whether to the headlamp's feed. */
+const SPOT_SPECS = {
+  farm300: {}, bruin: {}, hornet: {}, rb300: {}, adder: {}, ursa: {}, shepherd: {}, clipper: {}, tor: {}, crag: {},
+  t185: { feed: true }, plover: { feed: true },
+};
+
+/** The Tor's and the Crag's MOT wear (#1468): its nearside headlamp, its wipers and its horn behind the grille. */
+const MOT_SPECS = { tor: true, crag: true };
+
+/** `spec` with the electrics jobs vehicle `id` has (#1468): the battery out and in, a pair of spotlamps, new bulbs, blades and horn. */
+function withElectrics(spec, id) {
+  const parts = { ...spec.parts };
+  const jobs = { ...spec.jobs };
+  const battery = BATTERY_SPECS[id];
+  const terminal = { size: TERMINAL_NUTS, tool: 'spanner10' };
+  if (battery) {
+    const { cover, strap, at } = battery;
+    Object.assign(parts, {
+      battery: { ...PARTS.battery, where: at },
+      redTerminal: { ...PARTS.redTerminal, where: `on the battery, ${at}`, fixing: terminal },
+      blackTerminal: { ...PARTS.blackTerminal, where: `on the battery, ${at}`, fixing: terminal },
+      ...(strap ? {} : { holdDown: { ...PARTS.holdDown, where: `across the top of the battery, ${at}`, fixing: { size: HOLD_DOWN_NUT, tool: 'spanner10' } } }),
+      ...(cover ? { [cover]: { ...PARTS[cover], where: cover === 'seat' ? 'on top: it comes off and is laid beside it' : 'at the front' } } : {}),
+    });
+    Object.assign(jobs, batteryJobs(cover, strap));
+  }
+  const spots = SPOT_SPECS[id];
+  if (spots) {
+    Object.assign(parts, {
+      spotStalks: { ...PARTS.spotStalks, where: 'on the front, by the headlamps', fixing: { size: SPOT_STALK_BOLTS, tool: 'spanner13' } },
+      spotlamps: { ...PARTS.spotlamps, where: 'on the stalks' },
+    });
+    if (!spots.feed && !parts.redTerminal) throw new Error(`${id}: spotlamps wired to a battery it hasn't got`);
+    jobs.spotlamps = spotJob(!!spots.feed);
+  }
+  if (MOT_SPECS[id]) {
+    Object.assign(parts, {
+      headlamp: { ...PARTS.headlamp, where: 'round the left headlamp, in the front wing', fixing: { screw: 'cross', tool: 'crossScrewdriver' } },
+      wipers: { ...PARTS.wipers, where: 'at the foot of the windscreen' },
+      horn: { ...PARTS.horn, where: 'behind the grille, on the left', fixing: { size: HORN_NUT, tool: 'spanner10' } },
+    });
+    jobs.electrics = ELECTRICS_STEPS;
+  }
+  return { ...spec, parts, jobs };
+}
+
 /** A carb vehicle's carb parts (#1460): the carb with its slotted clamps, the float bowl with its cross-head screws, and `box`. */
 function carbParts(box, where) {
   return {
@@ -1180,12 +1324,12 @@ const FOUND_SPECS = { rusty: { shows: ['cylinder'], parts: {}, jobs: {} } };
 
 /**
  * Each vehicle's job spec, by spec id: its engine's jobs (above), its carb's and fuel's (#1460), its topping up (#1461), its air's (#1462),
- * its exhaust's (#1463), inside its engine (#1464), its mounts, sump gasket and the engine out and in (#1465), its drive's (#1466), its wheels' (#1459) and its brakes' and bearings' (#1467), which every vehicle has.
+ * its exhaust's (#1463), inside its engine (#1464), its mounts, sump gasket and the engine out and in (#1465), its drive's (#1466), its wheels' (#1459), its brakes' and bearings' (#1467), which every vehicle has, and its electrics' (#1468).
  */
 export const JOB_SPECS = Object.fromEntries(
   Object.entries(VEHICLE_KINDS).map(([id, kind]) => [
     id,
-    withBrakes(withWheels(withDrive(withMounting(withInside(withExhaust(withAir(withTopUps(withFuel(ENGINE_SPECS[id] ?? FOUND_SPECS[id] ?? { shows: [], parts: {}, jobs: {} }, FUEL_SPECS[id]), TOP_UP_SPECS[id]), AIR_SPECS[id]), EXHAUST_SPECS[id]), INSIDE_SPECS[id], kind), MOUNTING_SPECS[id], kind), DRIVE_SPECS[id], kind), kind), id, kind),
+    withElectrics(withBrakes(withWheels(withDrive(withMounting(withInside(withExhaust(withAir(withTopUps(withFuel(ENGINE_SPECS[id] ?? FOUND_SPECS[id] ?? { shows: [], parts: {}, jobs: {} }, FUEL_SPECS[id]), TOP_UP_SPECS[id]), AIR_SPECS[id]), EXHAUST_SPECS[id]), INSIDE_SPECS[id], kind), MOUNTING_SPECS[id], kind), DRIVE_SPECS[id], kind), kind), id, kind), id),
   ]),
 );
 
@@ -1273,6 +1417,7 @@ export class HandJob {
     this.round = 0; // which of a car's plugs (spec.rounds) the job is on
     this.hot = false; // the engine too hot to open its cooling (#1461): the game says so each frame
     this.since = 0; // seconds since the last step was done, for a step that waits (the oil settling before you dip again, #1461)
+    this.open = null; // whether the seat is off or the bonnet up (#1468): the game says so each frame, through `cover`
     this.skip([]);
   }
 
@@ -1292,9 +1437,10 @@ export class HandJob {
    */
   skip(events) {
     for (;;) {
-      while (this.step && (this.spec.steps[this.step.id] === null || this.spec.steps[this.step.id].auto)) {
+      while (this.step && (this.spec.steps[this.step.id] === null || this.spec.steps[this.step.id].auto || this.covered(this.spec.steps[this.step.id]))) {
         const step = this.step;
         if (this.spec.steps[step.id] === null) this.job.advance(events);
+        else if (this.covered(this.spec.steps[step.id])) events.push(...this.job.press()); // the seat is off, or back on, however it got there
         else {
           if (step.inspect && this.round === 0) events.push({ type: 'look', part: this.spec.steps[step.id].on });
           events.push(...this.job.press());
@@ -1312,6 +1458,17 @@ export class HandJob {
 
   get kind() {
     return this.job.kind;
+  }
+
+  /** Whether step `act` is one done by the seat or bonnet (#1468), and it is already as the step wants it. */
+  covered(act) {
+    return act?.opens !== undefined && this.open === act.opens;
+  }
+
+  /** The game saying whether the seat is off or the bonnet up (#1468): a step waiting on it is done once it is. */
+  cover(open) {
+    this.open = open ?? null; // null while it is on its way
+    return this.skip([]);
   }
 
   /** Time passing while the job is on, E held or not: what a step that `wait`s counts (#1461). */
@@ -1379,6 +1536,8 @@ export class HandJob {
       if (part === act.on) return [{ type: 'handsFull', tool }]; // a hand step with a tool in your hands: put it down first
       return [{ type: 'notHere', part }];
     }
+    // The seat or the bonnet (#1468): E on it takes it off or puts it back, as its own E does; the step is done once it has (`cover`).
+    if (act.opens !== undefined) return [{ type: 'cover', open: act.opens, part }];
     // The cooling's cap on a hot engine (#1461): it would scald, so it stays on until it has cooled.
     if (act.cool && this.hot) return [{ type: 'early', step: step.id, text: 'It is too hot to open: let it cool first' }];
     if (act.wait && this.since < this.p.settleSeconds) return [{ type: 'early', step: step.id, text: act.settle ?? 'Not yet' }];

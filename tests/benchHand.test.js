@@ -1297,3 +1297,116 @@ describe('brakes and wheels by hand at the bench (#1467)', () => {
     expect(w.levels.brakeMud).toBeUndefined();
   });
 });
+
+// The electrics by hand (#1468), on the real models: the seat or the bonnet is the vehicle's own, the battery leaves your hands for its tray
+// as it is lowered in, and a pair of spotlamps shows as it goes on.
+describe('the electrics by hand at the bench (#1468)', () => {
+  let built;
+  let Seat;
+  let Bonnet;
+  let poseBonnet;
+  let spot;
+  beforeAll(async () => {
+    const { buildAllModels } = await import('./helpers/vehicleModels.js');
+    built = await buildAllModels();
+    ({ Seat, Bonnet } = await import('../src/vehicle/bonnet.js'));
+    ({ poseBonnet } = await import('../src/vehicle/engineBay.js'));
+    spot = await import('../src/vehicle/spotlampModel.js');
+    vi.stubGlobal('document', { createElement: () => fakeCanvas(), getElementById: () => null, body: { classList: { add() {}, remove() {} } } });
+  }, 120000);
+
+  function step(t, key, tool = null, seconds = 0) {
+    if (tool) t.kit.takeOut(tool);
+    t.game.toolBoard.models[tool] ??= new THREE.Group();
+    expect(t.itemFor(key)?.isAvailable(), `${t.unit.id}: ${key} to point at`).toBe(true);
+    useOn(t, key, seconds);
+    if (tool) t.kit.putInBox();
+  }
+  function begin(id, kind, quad = {}) {
+    const { model } = built.find((b) => b.id === id);
+    const t = setup(id, model);
+    Object.assign(t.unit.quad, quad);
+    t.game.power = { batteryOut: vi.fn(), batteryIn: vi.fn() };
+    t.bench.begin(kind);
+    expect(t.bench.hand.active, `${id} ${kind}`).toBe(true);
+    t.bench.update(0.1);
+    return { t, model };
+  }
+
+  it("the Farm 300's battery out: E on the seat takes it off, the black terminal then the red, and it comes out into your hands", () => {
+    const seat = new Seat();
+    const { t, model } = begin('farm300', 'chargeOn', { liftSeat: seat });
+    expect(t.bench.hand.status()).toMatch(/^Take the battery out\nLift the seat off/);
+    step(t, 'seat');
+    expect(seat.off).toBe(true); // on its way off, as its own E sends it
+    t.bench.update(0.1);
+    expect(t.bench.hand.hand.step.id).toBe('seat'); // not off yet
+    seat.set(true);
+    liftSeat(model, 1); // the battery under it is built as it comes off
+    t.bench.update(0.6); // and found again
+    expect(t.bench.hand.hand.step.id).toBe('black');
+    step(t, 'redTerminal', 'spanner10');
+    expect(t.game.hud.toast).toHaveBeenCalledWith('Undo the black terminal first: always the black first');
+    step(t, 'blackTerminal', 'spanner10', 0.6);
+    step(t, 'redTerminal', 'spanner10', 0.6);
+    step(t, 'battery');
+    expect(t.bench.hand.active).toBe(false);
+    expect(t.game.power.batteryOut).toHaveBeenCalledWith(t.unit);
+  });
+
+  it("the Tor's battery in: the bonnet up, lowered into its tray out of your hands, the hold-down, the red then the black, and the bonnet shut", () => {
+    const bonnet = new Bonnet();
+    const { t, model } = begin('tor', 'chargeOff', { bonnet });
+    expect(t.bench.hand.status()).toMatch(/^Fit the battery you are carrying\nOpen the bonnet/);
+    step(t, 'bonnet');
+    expect(bonnet.open).toBe(true);
+    bonnet.set(true);
+    poseBonnet(model, 1); // the bay shows with it up
+    t.bench.update(0.6);
+    step(t, 'battery');
+    expect(t.game.power.batteryIn).toHaveBeenCalledWith(t.unit); // in its tray, and your hands free for the spanner
+    step(t, 'holdDown', 'spanner10', 0.6);
+    step(t, 'redTerminal', 'spanner10', 0.6);
+    step(t, 'blackTerminal', 'spanner10', 0.6);
+    expect(t.bench.hand.status()).toMatch(/\nClose the bonnet/);
+    step(t, 'bonnet');
+    bonnet.set(false);
+    t.bench.update(0.1);
+    expect(t.bench.hand.active).toBe(false);
+  });
+
+  it("the Tor's spotlamps go on as you fit them: the stalks once bolted, the lamps once mounted, and off again if the job stops", () => {
+    const { model } = built.find((b) => b.id === 'tor');
+    spot.addSpotlamps(model);
+    const fit = vi.fn();
+    const { t } = begin('tor', 'spotlamps', { spotlamps: { fit } });
+    const group = model.userData.spotGroup;
+    const shown = () => (spot.setSpotlamps(model, false, 0), [group.visible, group.children.filter((c) => c.userData.spotStalk).every((c) => c.visible), group.children.filter((c) => c.isMesh && !c.userData.spotStalk).every((c) => c.visible)]);
+    expect(shown()).toEqual([true, false, false]);
+    step(t, 'spotStalks', 'spanner13', 1);
+    expect(shown()).toEqual([true, true, false]);
+    step(t, 'spotlamps');
+    expect(shown()).toEqual([true, true, true]);
+    poseBonnet(model, 1);
+    step(t, 'redTerminal', 'spanner10', 0.8);
+    step(t, 'spotlamps', null, 0.9);
+    expect(t.bench.hand.active).toBe(false);
+    expect(fit).toHaveBeenCalledWith(1); // aimed true
+    expect(shown()[0]).toBe(false); // the job is over: the pair is the fitted state's (here the stub's, never fitted)
+  });
+
+  it("the Tor's bulbs, blades and horn: the headlamp rim off with the cross-head and back on with the bulbs", () => {
+    const motWear = { renew: vi.fn(), horn: 0 };
+    const { t, model } = begin('tor', 'electrics', { motWear });
+    const rim = model.getObjectByName('headlampRim');
+    step(t, 'headlamp', 'crossScrewdriver', 0.6);
+    expect(rim.visible).toBe(false);
+    step(t, 'headlamp');
+    expect(rim.visible).toBe(true);
+    step(t, 'wipers');
+    step(t, 'horn', 'wireBrush', 0.8);
+    step(t, 'horn', 'spanner10', 0.7);
+    expect(t.bench.hand.active).toBe(false);
+    expect(motWear.renew).toHaveBeenCalled();
+  });
+});
