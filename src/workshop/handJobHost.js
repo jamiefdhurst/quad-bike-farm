@@ -66,6 +66,8 @@ export class HandJobHost {
   /** The spec to do `kind` on `unit` by hand, or null when the menu does it (no spec for it, or a step of a full service). */
   specFor(unit, kind, service = false) {
     if (service) return null;
+    // The filter by hand is washed at the parts washer (#1462), shed kit you may not have bought: without one it runs in the menu as before.
+    if (kind === 'filter' && this.game.shed && !this.game.shed.has('washer', this.game.farm?.day)) return null;
     if (!WHEEL_JOB_KINDS.includes(kind)) return jobSpec(unit?.model, kind); // by its model: a second Farm 300 has the same spec
     // A wheel job is on the wheel it is for (#1459): the punctured one, the leaking bead's, the worn end's.
     const wheels = unit?.quad?.layout?.wheels;
@@ -107,6 +109,7 @@ export class HandJobHost {
     if (!this.hand) return;
     if (this.bench.held) this.bench.asIfOpen(this.unit, this.hand.job, () => this.bench.putPart('back')); // the old part held up goes back in
     this.hand = null;
+    this.lookedAt = null;
     this.off = {};
     this.layWheel(false);
     for (const o of this.hidden ?? []) o.visible = true;

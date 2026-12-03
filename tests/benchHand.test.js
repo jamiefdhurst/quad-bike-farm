@@ -995,3 +995,22 @@ describe('air in by hand at the bench (#1462)', () => {
     expect(t.unit.quad.snorkel).toMatchObject({ fitted: true, seal: 1 });
   });
 });
+
+describe('the air filter in the bench menu (#1462)', () => {
+  it('is a row of its own, and by hand only with the parts washer bought: without one it runs in the menu as before', () => {
+    const t = setup();
+    t.unit.quad.filter = { clog: 0.8 };
+    expect(t.bench.kindsFor(Object.assign(t.unit, { engine: { ...t.unit.engine }, quad: { ...t.unit.quad, snowBlade: null } }))).toContain('filter');
+    t.game.shed = { has: (p) => p !== 'washer' };
+    t.game.farm = { day: 1 };
+    t.bench.begin('filter');
+    expect(t.bench.hand.active).toBe(false);
+    expect(t.bench.job).toBeInstanceOf(BenchJob);
+    const w = setup();
+    w.game.shed = { has: () => true };
+    w.game.farm = { day: 1 };
+    w.unit.quad.filter = { clog: 0.8 };
+    w.bench.begin('filter');
+    expect(w.bench.hand.active).toBe(true);
+  });
+});

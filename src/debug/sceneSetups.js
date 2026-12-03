@@ -523,6 +523,7 @@ export function handFuel(g, say) {
  * off, and job `kind` started by hand on it.
  */
 const handTopUp = (model, bayName, kind, says) => (g, say) => {
+  if (kind === 'filter') say('farm.washer true'); // the filter is washed at the parts washer (#1462), as handCarb's carb is
   const u = g.units.find((x) => x.model === model && !x.quad.driver && !x.quad.rider && !x.quad.passenger && !x.engine.isRunning);
   if (!u) return [`there is no ${model} free on this farm just now (away, not bought, running or someone is on it)`];
   const bay = g.world.layout[bayName];

@@ -275,7 +275,7 @@ export const JOBS = {
     steps: [
       { id: 'lid', text: 'Take the airbox lid off', kind: 'press' },
       { id: 'look', text: 'Lift the filter out and hold it up to the light', kind: 'press', inspect: true },
-      { id: 'out', text: 'Wash the muck out of it in the parts washer', kind: 'hold', need: 0.9 }, // a foam filter (#1462): washed and oiled, as the manual says
+      { id: 'out', text: 'Wash the muck out of it', kind: 'hold', need: 0.9 }, // a foam filter (#1462): washed and oiled, as the manual says; by hand, at the parts washer
       { id: 'blow', text: 'Squeeze it dry and work the filter oil in: a light coat, not dripping', kind: 'hold', need: 1, limit: 2 },
       { id: 'in', text: 'Seat it back in the box', kind: 'press' },
       { id: 'close', text: 'Lid on', kind: 'press' },
