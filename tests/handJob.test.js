@@ -347,14 +347,14 @@ describe("the old bike's points, cleaned and gapped by hand (#1458)", () => {
     expect(h.step.id).toBe('file');
   });
 
-  it('forcing the feeler gauge in opens the gap too wide, and the job is botched', () => {
+  it('forcing the feeler gauge snaps a blade and opens the gap too wide, and the job is botched', () => {
     const h = pointsJob();
     h.use('flatScrewdriver', 'pointsCover');
     h.use('pointsFile', 'points');
     hold(h, 1.1);
     h.use('feelerGauge', 'points');
     const ev = hold(h, 2, true);
-    expect(ev.find((e) => e.type === 'forced')).toMatchObject({ step: 'gap', text: "You've forced the gauge in and opened the gap too wide" });
+    expect(ev.find((e) => e.type === 'forced')).toMatchObject({ step: 'gap', text: "You forced the gauge and snapped a blade off it: the gap's opened too wide" });
     expect(types(ev)).not.toContain('stripped');
     expect(h.job.botched).toBe(true);
     h.use('flatScrewdriver', 'pointsCover');

@@ -591,7 +591,7 @@ describe('ignition by hand on every vehicle (#1458)', () => {
     step(t, 'pointsCover', 'flatScrewdriver');
     step(t, 'points', 'pointsFile', 1.1);
     step(t, 'points', 'feelerGauge', 2);
-    expect(t.game.hud.toast).toHaveBeenCalledWith("You've forced the gauge in and opened the gap too wide", 3);
+    expect(t.game.hud.toast).toHaveBeenCalledWith("You forced the gauge and snapped a blade off it: the gap's opened too wide", 3);
     step(t, 'pointsCover', 'flatScrewdriver');
     expect(t.game.notebook.note).toHaveBeenCalledWith(t.unit, { kind: 'job', job: 'points', botched: true }, { by: 'you' });
   });

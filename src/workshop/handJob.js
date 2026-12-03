@@ -133,7 +133,7 @@ export const JOB_SPECS = {
       points: {
         cover: { with: 'flatScrewdriver', on: 'pointsCover', off: true },
         file: { with: 'pointsFile', on: 'points', early: 'The magneto cover is still on' },
-        gap: { with: 'feelerGauge', on: 'points', early: 'Clean the contacts before you set the gap', over: "You've forced the gauge in and opened the gap too wide" },
+        gap: { with: 'feelerGauge', on: 'points', early: 'Clean the contacts before you set the gap', over: "You forced the gauge and snapped a blade off it: the gap's opened too wide" },
         refit: { with: 'flatScrewdriver', on: 'pointsCover', back: true, early: 'Set the gap before the cover goes back' },
       },
     },
