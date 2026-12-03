@@ -222,7 +222,7 @@ export function addSnowBlade(model, R = SNOW_BLADE_RIG) {
   strap.userData.keep = true;
   group.add(strap);
   root.add(group);
-  model.userData.snowBlade = { group, frame, head, strap, rig: R, lift: null, yaw: null };
+  model.userData.snowBlade = { group, frame, head, strap, plate, rig: R, lift: null, yaw: null, fitting: null };
   poseSnowBlade(model, 1, 0);
   // Dirt and wear on the moving parts work in their own coordinates, so they move with them (effects/mudCoat.js).
   frame.userData.mudRest = [...R.pivot];
@@ -258,12 +258,28 @@ export function poseSnowBlade(model, footHeight, yaw) {
   b.strap.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
 }
 
+/**
+ * How far the blade being fitted or taken off by hand has got (#1469): { frame, strap } shown (the mount plate always is), or null when no
+ * job is on. setSnowBlade reads it each frame.
+ */
+export function fittingSnowBlade(model, fitting) {
+  const b = model.userData.snowBlade;
+  if (b) b.fitting = fitting;
+}
+
 /** Shows or hides it, and poses it from the blade's state (snowBlade.js) at time `t` and `speed` m/s. */
 export function setSnowBlade(model, blade, t = 0, speed = 0) {
   const b = model.userData.snowBlade;
   if (!b) return;
-  if (b.group.visible !== blade.fitted) b.group.visible = blade.fitted;
-  if (blade.fitted) poseSnowBlade(model, blade.footHeight, blade.yaw(t, speed));
+  // A blade going on or coming off by hand (#1469): the mount plate held up, the frame and blade once on its hinge, the strap once hooked.
+  const fitting = b.fitting;
+  const shown = blade.fitted || !!fitting;
+  if (b.group.visible !== shown) b.group.visible = shown;
+  b.frame.visible = !fitting || fitting.frame;
+  b.strap.visible = !fitting || fitting.strap;
+  // Let down on the floor while it goes on or comes off, so with the strap off it rests there rather than hanging in the air.
+  if (fitting) poseSnowBlade(model, 0, 0);
+  else if (blade.fitted) poseSnowBlade(model, blade.footHeight, blade.yaw(t, speed));
   // The packed snow's step for how full the face is: the highest one it has reached shows, the others hide.
   const steps = b.head.userData.pack;
   if (steps) {

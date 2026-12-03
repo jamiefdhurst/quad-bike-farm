@@ -1410,3 +1410,142 @@ describe('the electrics by hand at the bench (#1468)', () => {
     expect(motWear.renew).toHaveBeenCalled();
   });
 });
+
+describe('the body and kit by hand at the bench (#1469)', () => {
+  let built;
+  let PlasticMarks;
+  let blade;
+  let buildTarp;
+  beforeAll(async () => {
+    const { buildAllModels } = await import('./helpers/vehicleModels.js');
+    built = await buildAllModels();
+    ({ PlasticMarks } = await import('../src/vehicle/plasticMarks.js'));
+    blade = await import('../src/vehicle/snowBladeModel.js');
+    ({ buildTarp } = await import('../src/vehicle/rustyLook.js'));
+    vi.stubGlobal('document', { createElement: () => fakeCanvas(), getElementById: () => null, body: { classList: { add() {}, remove() {} } } });
+  }, 120000);
+
+  function step(t, key, tool = null, seconds = 0) {
+    if (tool) t.kit.takeOut(tool);
+    t.game.toolBoard.models[tool] ??= new THREE.Group();
+    expect(t.itemFor(key)?.isAvailable(), `${t.unit.id}: ${key} to point at`).toBe(true);
+    useOn(t, key, seconds);
+    if (tool) t.kit.putInBox();
+  }
+  function begin(id, kind, quad = {}, dress = () => {}) {
+    const { model, layout } = built.find((b) => b.id === id);
+    dress(model, layout);
+    const t = setup(id, model);
+    t.unit.quad.layout = layout;
+    Object.assign(t.unit.quad, quad);
+    t.bench.begin(kind);
+    expect(t.bench.hand.active, `${id} ${kind}`).toBe(true);
+    t.bench.update(0.1);
+    return { t, model, layout };
+  }
+
+  it("the Farm 300's bent track rod: jacked, looked over, the wheel off, the rod behind it trued at the vice, the wheel back and its nuts done up", () => {
+    const left = {};
+    const faults = { rodWheel: 1, rimWheel: -1, tyreWheels: [0, 1, 2, 3], steerWheels: [0, 1], started: { rod: true }, has: (k) => k === 'rod', fix: (k) => (left[k] = 0), leave: (k, l) => (left[k] = l) };
+    // The wheels where quad.js hangs them (the built model has them all at its origin).
+    const { t, model } = begin('farm300', 'crash', { faults }, (m, l) => l.wheels.forEach((w) => m.getObjectByName(w.name).position.set(w.x, 0.3, w.z)));
+    const wheel = model.getObjectByName('wheel_fr');
+    expect(t.bench.hand.status()).toContain('the front right, from under the frame');
+    step(t, 'wheel');
+    step(t, 'wheel');
+    expect(t.game.hud.toast).toHaveBeenCalledWith(expect.stringMatching(/^Looking it over: the front right track rod is bent/));
+    step(t, 'wheelNuts', 'socketSet', 1.1);
+    expect(wheel.visible).toBe(false);
+    const rod = t.bench.hand.nodes.trackRod;
+    expect(rod.parent, "on the wheel's mounting, not the wheel").toBe(wheel.parent);
+    const across = (o) => model.worldToLocal(o.getWorldPosition(new THREE.Vector3())).x;
+    expect(Math.sign(across(rod)), 'on its own side').toBe(Math.sign(across(wheel)));
+    expect(Math.abs(across(rod)), 'inboard of the wheel').toBeLessThan(Math.abs(across(wheel)) - 0.05);
+    expect(Math.abs(across(rod)), 'but not in the middle').toBeGreaterThan(0.1);
+    expect(t.bench.hand.status()).toContain('the track rod, behind the front right wheel, to the steering, with the vice');
+    step(t, 'trackRod', null, 1.3);
+    step(t, 'wheelNuts');
+    expect(wheel.visible).toBe(true);
+    step(t, 'wheelNuts', 'socketSet', 0.7);
+    expect(t.bench.hand.active).toBe(false);
+    expect(left).toEqual({ rod: 0 });
+    expect(wheel.parent.children.filter((o) => o.userData.handMarker)).toEqual([]);
+  });
+
+  it("the Farm 300's cracked plastic: the job points at the crack, the holes drilled, the ties through and their tails snipped with the pliers", () => {
+    const faults = { plasticPiece: 0, plasticPieces: [0, 1, 2, 3, 4], started: { plastic: true }, tiePlastic: vi.fn(() => 0) };
+    const { t, model, layout } = begin('farm300', 'plasticTie', { faults });
+    t.unit.quad.plasticMarks = new PlasticMarks(model, layout.wheels);
+    t.bench.hand.findParts(); // as the game finds them again while the job is on
+    const crack = t.bench.hand.nodes.plastic;
+    expect(crack?.name).toBe('plasticCrack');
+    expect(crack.position.distanceTo(t.unit.quad.plasticMarks.sites[0].point)).toBeLessThan(0.02);
+    step(t, 'plastic');
+    expect(t.game.hud.toast).toHaveBeenCalledWith(expect.stringMatching(/^Looking it over: the front left mudguard has cracked/));
+    step(t, 'plastic', null, 0.9);
+    step(t, 'plastic', null, 0.7);
+    step(t, 'plastic', 'pliers');
+    expect(t.bench.hand.active).toBe(false);
+    expect(faults.tiePlastic).toHaveBeenCalled();
+    expect(model.getObjectByName('plasticCrack'), 'its marker taken away').toBeUndefined();
+  });
+
+  it("the RB300's snow blade goes on as you fit it: the plate bolted, the frame once on its hinge, the strap once pinned, and off again in turn", () => {
+    const state = { fitted: false, canFit: true, footHeight: 0.3, yaw: () => 0, fit: vi.fn(function (s) { this.fitted = true; this.sloppy = s; }), remove: vi.fn(function () { this.fitted = false; }) };
+    const { t, model } = begin('rb300', 'snowBlade', { snowBlade: state }, (m) => m.userData.snowBlade || blade.addSnowBlade(m));
+    const b = model.userData.snowBlade;
+    const shown = () => (blade.setSnowBlade(model, state), [b.group.visible, b.plate.visible, b.frame.visible, b.strap.visible]);
+    expect(shown()).toEqual([true, true, false, false]);
+    step(t, 'bladeMount', 'socketSet', 1.1);
+    step(t, 'bladeMount');
+    t.bench.update(0.6);
+    expect(shown()).toEqual([true, true, true, false]);
+    step(t, 'anglePin', 'spanner13', 0.9);
+    expect(shown()).toEqual([true, true, true, true]);
+    step(t, 'liftStrap');
+    expect(t.bench.hand.active).toBe(false);
+    expect(state.fit).toHaveBeenCalledWith(false);
+    expect(shown()).toEqual([true, true, true, true]);
+    t.bench.unit = t.unit; // the menu open on it again
+    t.bench.begin('snowBladeOff');
+    expect(t.bench.hand.active).toBe(true);
+    t.bench.update(0.6);
+    const foot = () => b.head.getWorldPosition(new THREE.Vector3()).y;
+    blade.poseSnowBlade(model, 0, 0);
+    const down = foot();
+    blade.poseSnowBlade(model, 0.3, 0);
+    expect(foot() - down, 'lifted, the pin is higher').toBeGreaterThan(0.1);
+    step(t, 'liftStrap');
+    expect(shown()).toEqual([true, true, true, false]);
+    expect(foot(), 'the strap off: let down on the floor, not hanging').toBeCloseTo(down, 3);
+    step(t, 'bladeFrame', 'hammer', 1.1);
+    expect(shown()).toEqual([true, true, false, false]);
+    step(t, 'bladeMount', 'socketSet', 0.9);
+    expect(t.bench.hand.active).toBe(false);
+    expect(shown()).toEqual([false, true, true, true]); // off and hidden, whole for next time
+  });
+
+  it("the old bike's tarp comes off by hand, and its seized kickstart: the clutch cover off, oiled, tapped, worked, greased, the cover back and a kick", () => {
+    const { t } = begin('plover', 'tarp', {}, (m) => m.getObjectByName('tarp') || (m.getObjectByName('bodyRoot') ?? m).add(buildTarp(m)));
+    t.unit.barnFind = { finished: new Set(), finish: vi.fn() };
+    expect(t.bench.hand.status()).toMatch(/^Take the tarp off\nUntie the old ropes: the tarp, over it all/);
+    step(t, 'tarp');
+    step(t, 'tarp', null, 1.3);
+    step(t, 'tarp');
+    expect(t.bench.hand.active).toBe(false);
+    t.bench.unit = t.unit; // the menu open on it again
+    t.bench.begin('kick');
+    expect(t.bench.hand.active).toBe(true);
+    t.bench.update(0.1);
+    step(t, 'kickStart');
+    expect(t.game.hud.toast).toHaveBeenLastCalledWith('Take the clutch cover off first');
+    step(t, 'clutchCover', 'spanner10');
+    step(t, 'kickStart');
+    step(t, 'kickStart', 'hammer');
+    step(t, 'kickStart', null, 1);
+    step(t, 'kickStart');
+    step(t, 'clutchCover', 'spanner10', 0.7);
+    step(t, 'kickStart');
+    expect(t.bench.hand.active).toBe(false);
+  });
+});

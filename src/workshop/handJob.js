@@ -129,6 +129,17 @@ export const PARTS = {
   blackTerminal: { node: 'batteryBlack', name: 'black terminal' },
   spotStalks: { node: 'spotStalks', name: 'spotlamp stalks' },
   spotlamps: { node: 'spotLamp', name: 'spotlamps' },
+  // The body and kit (#1469): the track rod behind the bent wheel (a marker on its mounting, as the brakes' are); the cracked plastic, at
+  // the crack (`crack`: a marker the game puts where the cracked piece is, plasticMarks.js); the barn find's tarp; the snow blade's mount
+  // plate, push frame (its hinge), angle pin (through its turntable) and lift strap (snowBladeModel.js); and the old bike's kickstart.
+  trackRod: { node: '@wheel', name: 'track rod', at: 'rod', inboard: true },
+  plastic: { node: 'plasticCrack', name: 'cracked plastic', crack: true },
+  tarp: { node: 'tarp', name: 'tarp' },
+  bladeMount: { node: 'snowBladeMount', name: 'mount plate' },
+  bladeFrame: { node: 'snowBladeFrame', name: 'push frame' },
+  anglePin: { node: 'snowBladeTurntable', name: 'angle pin' },
+  liftStrap: { node: 'snowBladeStrap', name: 'lift strap' },
+  kickStart: { node: 'kickStart', name: 'kickstart' },
 };
 
 /** A wheel part's `node` until jobSpec says which wheel. */
@@ -256,7 +267,10 @@ export function fuelJob(drain) {
  * The jobs worked in the open, so nothing draws through the bodywork: the tap and the fuel (#1460), a two-stroke's oil at its tank cap
  * (#1461), the air filter in its box and a snorkel on the wing (#1462), and the exhaust, outside the bodywork or seen from the pit (#1463).
  */
-export const OPEN_JOB_KINDS = ['tap', 'fuel', 'oil', 'filter', 'snorkel', 'packing', 'exhaust', 'exhaustJoint', 'chain', 'chainWash', 'belt', 'newBelt', 'cable', 'clutch', 'electrics', 'chargeOn', 'chargeOff', 'spotlamps'];
+export const OPEN_JOB_KINDS = [
+  'tap', 'fuel', 'oil', 'filter', 'snorkel', 'packing', 'exhaust', 'exhaustJoint', 'chain', 'chainWash', 'belt', 'newBelt', 'cable', 'clutch', 'electrics', 'chargeOn', 'chargeOff', 'spotlamps',
+  'plasticTie', 'tarp', 'snowBlade', 'snowBladeOff', 'kick', // the body and kit (#1469): all on the outside
+];
 
 /**
  * Topping up a two-stroke's oil by hand (#1461): the tank cap off by hand, the oil bottle poured in at it to the line, the vehicle rocked by
@@ -1145,6 +1159,122 @@ function withElectrics(spec, id) {
   return { ...spec, parts, jobs };
 }
 
+/** The body and kit's fixings across the flats, in mm (#1469): the blade's mount plate bolts on the socket set, its angle pin's nut on the 13 mm. */
+export const BLADE_MOUNT_BOLTS = 13;
+export const ANGLE_PIN_NUT = 13;
+
+/**
+ * Mending the crash damage by hand (#1469), on the bent wheel (jobWheel): jacked under the frame, the wheels spun and the track rods
+ * sighted along, the wheel off with the socket set (`nut`, a bike's axle nut), the track rod trued at the vice (forced, it kinks the other
+ * way), the wheel back on and its nuts done up: past the click a thread strips, and it creeps back.
+ */
+export function crashJob(nut) {
+  const bike = nut === 'axleNut';
+  return {
+    jack: { with: HAND, on: 'wheel', kit: 'jack' },
+    look: { with: HAND, on: 'wheel', early: 'Jack it up first' },
+    off: { with: 'socketSet', on: nut, off: true, early: 'Spin the wheels and sight along the rods first', ...(bike ? { text: 'Undo the axle nut and take the bent wheel out' } : {}) },
+    true: { with: HAND, on: 'trackRod', kit: 'vice', early: 'Take the wheel off first', over: 'Forced it: the rod has kinked the other way' },
+    on: { with: HAND, on: nut, back: true, early: 'Straighten it first', text: bike ? 'Put the wheel back in on its axle' : 'Put the wheel back on its hub' },
+    tight: {
+      with: 'socketSet', on: nut, early: 'Put the wheel back on first',
+      strip: bike ? "The axle nut's thread has stripped: the wheel will work loose and pull" : "A wheel nut's thread has stripped: it will creep back out of true",
+      ...(bike ? { text: 'Do the axle nut up: snug, not tight' } : {}),
+    },
+  };
+}
+
+/**
+ * Cable-tying the cracked plastic by hand (#1469), a quad's: the crack looked over, a hole drilled either side of it for each tie with the
+ * drill at the bench (pushed too hard, the crack runs on), the cable ties threaded through and pulled tight (too hard, one snaps), and the
+ * tails snipped off with the pliers.
+ */
+export const PLASTIC_STEPS = {
+  look: { with: HAND, on: 'plastic' },
+  drill: { with: HAND, on: 'plastic', kit: 'drill', early: 'Look the crack over first', over: 'Pushed too hard: the crack has run on under the drill' },
+  ties: { with: HAND, on: 'plastic', kit: 'cable ties', early: 'Drill the holes first', over: 'Pulled too hard: a cable tie has snapped' },
+  trim: { with: 'pliers', on: 'plastic', early: 'Pull the cable ties through first' },
+};
+
+/** Taking the tarp off a barn find by hand (#1469): the old ropes undone, the tarp dragged off and folded up, all with empty hands. */
+export const TARP_STEPS = {
+  ropes: { with: HAND, on: 'tarp' },
+  drag: { with: HAND, on: 'tarp', early: 'Untie the ropes first' },
+  fold: { with: HAND, on: 'tarp', early: 'Drag it off first' },
+};
+
+/**
+ * Fitting the snow blade by hand (#1469), the RB300's: the mount plate held up between the front wheels and its bolts done up with the socket
+ * set (past the click one strips), the push frame slid on to its hinge by hand, the blade lifted on, the angle pin dropped in and its nut
+ * done up with the 13 mm spanner (past the click it strips, and the pin rattles), and the lift strap hooked on the winch.
+ */
+export const SNOW_BLADE_STEPS = {
+  plate: { with: 'socketSet', on: 'bladeMount', strip: "A mount plate bolt's thread has stripped: the blade will rattle about" },
+  frame: { with: HAND, on: 'bladeMount', early: 'Bolt the mount plate up first', text: 'Slide the push frame on to the mount plate and pin its hinge' },
+  pin: { with: 'spanner13', on: 'anglePin', early: 'Slide the push frame on first', strip: "The angle pin's nut has stripped: the pin will rattle about" },
+  strap: { with: HAND, on: 'liftStrap', early: 'Pin the blade on first' },
+};
+
+/** Taking the snow blade off by hand (#1469): the strap unhooked, the hinge pin knocked out with the hammer, the mount plate unbolted with the socket set. */
+export const SNOW_BLADE_OFF_STEPS = {
+  strap: { with: HAND, on: 'liftStrap' },
+  pin: { with: 'hammer', on: 'bladeFrame', early: 'Unhook the lift strap first' },
+  plate: { with: 'socketSet', on: 'bladeMount', early: 'Knock the hinge pin out first' },
+};
+
+/**
+ * Freeing the seized kickstart by hand (#1469), the old bike's: the clutch cover its shaft comes through off with the 10 mm spanner, the
+ * shaft soaked in penetrating oil and tapped with the hammer, the pedal worked back and forth (forced, it bends), the shaft greased, the
+ * cover back on with its bolts done up (past the click one strips) and a slow kick through.
+ */
+export const KICK_STEPS = {
+  cover: { with: 'spanner10', on: 'clutchCover', off: true },
+  oil: { with: HAND, on: 'kickStart', kit: 'penetrating oil', early: 'Take the clutch cover off first' },
+  tap: { with: 'hammer', on: 'kickStart', early: 'Soak it in penetrating oil first' },
+  work: { with: HAND, on: 'kickStart', early: 'Let it soak and tap it first', over: 'Forced it: the pedal has bent on its shaft' },
+  grease: { with: HAND, on: 'kickStart', kit: 'grease', early: 'Work it free first' },
+  refit: { with: 'spanner10', on: 'clutchCover', back: true, early: 'Grease the shaft first', strip: "A clutch cover bolt's thread has stripped: the kickstart will still be stiff" },
+  kick: { with: HAND, on: 'kickStart', early: 'Put the clutch cover back on first' },
+};
+
+/** The quads with plastics to crack (#144): every quad built on the quad model, not the T185, which is built from its own (quad.js). */
+const PLASTIC_QUADS = ['farm300', 'bruin', 'hornet', 'rb300', 'adder', 'asp', 'ursa', 'rusty'];
+/** The barn finds, under their tarps (vehicle/barnFind.js). */
+const TARPED = ['rusty', 'plover'];
+
+/**
+ * `spec` with the body and kit jobs vehicle `id` of `kind` has (#1469): the crash damage on every one, the cracked plastic on a quad with
+ * plastics, the tarp on a barn find, the snow blade on and off on the RB300 (snowBlade.js canFit) and the old bike's seized kickstart.
+ */
+function withBody(spec, id, kind) {
+  const nut = kind === 'bike' ? 'axleNut' : 'wheelNuts';
+  const parts = { ...spec.parts, trackRod: { ...PARTS.trackRod } };
+  const jobs = { ...spec.jobs, crash: crashJob(nut) };
+  if (PLASTIC_QUADS.includes(id)) {
+    parts.plastic = { ...PARTS.plastic, where: 'where it has cracked, on a mudguard or the front plastics' };
+    jobs.plasticTie = PLASTIC_STEPS;
+  }
+  if (TARPED.includes(id)) {
+    parts.tarp = { ...PARTS.tarp, where: 'over it all, tied down with old ropes' };
+    jobs.tarp = TARP_STEPS;
+  }
+  if (id === 'rb300') {
+    Object.assign(parts, {
+      bladeMount: { ...PARTS.bladeMount, where: 'up under the front, between the front wheels', fixing: { size: BLADE_MOUNT_BOLTS, tool: 'socketSet' } },
+      bladeFrame: { ...PARTS.bladeFrame, where: "at its hinge on the mount plate" },
+      anglePin: { ...PARTS.anglePin, where: "through the turntable at the push frame's nose", fixing: { size: ANGLE_PIN_NUT, tool: 'spanner13' } },
+      liftStrap: { ...PARTS.liftStrap, where: "from the winch's hook down to the push frame" },
+    });
+    Object.assign(jobs, { snowBlade: SNOW_BLADE_STEPS, snowBladeOff: SNOW_BLADE_OFF_STEPS });
+  }
+  if (id === 'plover') {
+    parts.kickStart = { ...PARTS.kickStart, where: 'on the right, its shaft through the clutch cover' };
+    if (!parts.clutchCover) throw new Error('plover: a kickstart behind a clutch cover it has not got');
+    jobs.kick = KICK_STEPS;
+  }
+  return { ...spec, parts, jobs };
+}
+
 /** A carb vehicle's carb parts (#1460): the carb with its slotted clamps, the float bowl with its cross-head screws, and `box`. */
 function carbParts(box, where) {
   return {
@@ -1324,12 +1454,12 @@ const FOUND_SPECS = { rusty: { shows: ['cylinder'], parts: {}, jobs: {} } };
 
 /**
  * Each vehicle's job spec, by spec id: its engine's jobs (above), its carb's and fuel's (#1460), its topping up (#1461), its air's (#1462),
- * its exhaust's (#1463), inside its engine (#1464), its mounts, sump gasket and the engine out and in (#1465), its drive's (#1466), its wheels' (#1459), its brakes' and bearings' (#1467), which every vehicle has, and its electrics' (#1468).
+ * its exhaust's (#1463), inside its engine (#1464), its mounts, sump gasket and the engine out and in (#1465), its drive's (#1466), its wheels' (#1459), its brakes' and bearings' (#1467), which every vehicle has, its electrics' (#1468) and its body and kit's (#1469).
  */
 export const JOB_SPECS = Object.fromEntries(
   Object.entries(VEHICLE_KINDS).map(([id, kind]) => [
     id,
-    withElectrics(withBrakes(withWheels(withDrive(withMounting(withInside(withExhaust(withAir(withTopUps(withFuel(ENGINE_SPECS[id] ?? FOUND_SPECS[id] ?? { shows: [], parts: {}, jobs: {} }, FUEL_SPECS[id]), TOP_UP_SPECS[id]), AIR_SPECS[id]), EXHAUST_SPECS[id]), INSIDE_SPECS[id], kind), MOUNTING_SPECS[id], kind), DRIVE_SPECS[id], kind), kind), id, kind), id),
+    withBody(withElectrics(withBrakes(withWheels(withDrive(withMounting(withInside(withExhaust(withAir(withTopUps(withFuel(ENGINE_SPECS[id] ?? FOUND_SPECS[id] ?? { shows: [], parts: {}, jobs: {} }, FUEL_SPECS[id]), TOP_UP_SPECS[id]), AIR_SPECS[id]), EXHAUST_SPECS[id]), INSIDE_SPECS[id], kind), MOUNTING_SPECS[id], kind), DRIVE_SPECS[id], kind), kind), id, kind), id), id, kind),
   ]),
 );
 
@@ -1341,14 +1471,14 @@ export function jobSpec(vehicleId, kind, { wheel = 'wheel_fl', where = null } = 
   const v = JOB_SPECS[vehicleId];
   const steps = v?.jobs?.[kind];
   if (!steps) return null;
-  const brakes = BRAKE_JOB_KINDS.includes(kind);
+  const brakes = BRAKE_JOB_KINDS.includes(kind) || kind === 'crash'; // the crash damage is on the bent wheel, with the rod behind it (#1469)
   if (!WHEEL_JOB_KINDS.includes(kind) && !brakes) {
     const open = OPEN_JOB_KINDS.includes(kind); // the tap and the fuel are in the open: nothing draws through the bodywork (#1460)
     const plug = kind === 'plug'; // only a plug job lifts the Griffin's cover or works a car's plugs in turn
     return { parts: v.parts, steps, shows: open ? [] : v.shows ?? [], hides: plug ? v.hides ?? [] : [], rounds: plug ? v.rounds ?? null : null };
   }
   const words = where ?? wheelWords([{ name: wheel }], 0);
-  const WHERE = { hub: `on the ${words} wheel's hub`, under: `the ${words}, from under the frame`, brake: `behind the ${words} wheel`, axle: `in the ${words} wheel's hub` };
+  const WHERE = { hub: `on the ${words} wheel's hub`, under: `the ${words}, from under the frame`, brake: `behind the ${words} wheel`, axle: `in the ${words} wheel's hub`, rod: `behind the ${words} wheel, to the steering` };
   const on = (p) => ({ ...p, node: wheel, where: WHERE[p.at] ?? `on the ${words} wheel` });
   // A brake or bearing job (#1467) has only the parts its steps are on, as the hub nut and the wheel nuts sit together; the parts washer
   // and the handlebars are where they are.
@@ -1371,6 +1501,7 @@ export function jobWheel(kind, faults = {}, tyres = null) {
   if (kind === 'newTyres' && tyres?.axleWheels) return tyres.axleWheels(tyres.worstAxle)[0] ?? first;
   if ((kind === 'caliper' || kind === 'bearing') && faults.wheelOf?.[kind] >= 0) return faults.wheelOf[kind]; // the hot wheel, the grumbling one (#1467)
   if (kind === 'brake') return faults.tyreWheels?.at(-1) ?? 0; // a barn find's seized brake: the back one
+  if (kind === 'crash') return faults.rodWheel >= 0 ? faults.rodWheel : faults.rimWheel >= 0 ? faults.rimWheel : faults.steerWheels?.[0] ?? first; // the bent one (#1469)
   return first;
 }
 

@@ -2280,3 +2280,194 @@ describe('the electrics by hand: bulbs, blades and horn, the battery and spotlam
     expect(none).toEqual([]);
   });
 });
+
+describe('the body and kit by hand: crash damage, cracked plastic, the tarp, the snow blade and the kickstart (#1469)', () => {
+  const KINDS = ['crash', 'plasticTie', 'tarp', 'snowBlade', 'snowBladeOff', 'kick'];
+  const job = (id, kind) => new HandJob(new BenchJob(kind, DEFAULT_BENCH_PARAMS, { count: () => 9, take: () => {} }), jobSpec(id, kind));
+  function stepRight(h) {
+    const a = h.act;
+    const out = h.use(a.with === HAND ? null : a.with, a.on);
+    if (h.holding) out.push(...hold(h, h.job.needSeconds + 0.05));
+    return { out, used: `${a.with}@${a.on}` };
+  }
+  function doRight(h) {
+    const out = [];
+    const used = [];
+    for (let guard = 0; h.step && guard < 20; guard++) {
+      const r = stepRight(h);
+      out.push(...r.out);
+      used.push(r.used);
+    }
+    return { out, used };
+  }
+  function upTo(id, kind, step) {
+    const h = job(id, kind);
+    for (let guard = 0; h.step && h.step.id !== step && guard < 20; guard++) stepRight(h);
+    return h;
+  }
+  const having = (kind) => Object.keys(JOB_SPECS).filter((id) => JOB_SPECS[id].jobs[kind]).sort();
+  const tooFar = (h, tool, part) => {
+    h.use(tool, part);
+    return hold(h, 3).find((e) => e.type === 'forced' || e.type === 'stripped');
+  };
+  const early = (h, tool, part) => h.use(tool, part).find((e) => e.type === 'early')?.text;
+
+  it('every vehicle with these jobs has them in its job spec: the crash on all, the plastic on the quads with plastics, the tarp on the barn finds, the blade on the RB300, the kickstart on the old bike', async () => {
+    const { buildAllModels } = await import('./helpers/vehicleModels.js');
+    // As the bench offers them: plastics on what quad.js gives pieces to crack (the quad model's, not one built from its own), the blade where
+    // snowBlade.js can fit it, the kickstart and the tarp on the barn finds (barnFind.js CLASSIC_JOBS and the tarp first on both).
+    const { CLASSIC_JOBS } = await import('../src/vehicle/barnFind.js');
+    // The quads built on the quad model (quadUnit.js gives the rest a model of their own, which quad.js gives no plastics to crack).
+    const OWN_MODEL = ['miniMoto', 'classicBike', 'farmBike', 'mower', 'threeWheeler', 'tractor', 'utv', 'landRover', 'car'];
+    const plastics = (await buildAllModels()).filter((b) => !OWN_MODEL.some((k) => b.spec[k])).map((b) => b.id);
+    expect(plastics.length).toBeGreaterThan(5);
+    expect(having('crash')).toEqual(Object.keys(JOB_SPECS).sort());
+    expect(having('plasticTie')).toEqual([...plastics, 'rusty'].sort());
+    expect(having('tarp')).toEqual(['plover', 'rusty']);
+    expect(having('snowBlade')).toEqual(['rb300']);
+    expect(having('snowBladeOff')).toEqual(['rb300']);
+    expect(having('kick')).toEqual(CLASSIC_JOBS.includes('kick') ? ['plover'] : []);
+    expect(specProblems()).toEqual([]);
+  }, 60000);
+
+  it("every part the jobs name is on the vehicle's model, as the game dresses it (the blade added, the tarp over a barn find)", async () => {
+    const { buildAllModels } = await import('./helpers/vehicleModels.js');
+    const { addSnowBlade } = await import('../src/vehicle/snowBladeModel.js');
+    const { buildTarp } = await import('../src/vehicle/rustyLook.js');
+    for (const { id, model } of await buildAllModels()) {
+      if (id === 'rb300') addSnowBlade(model);
+      if (JOB_SPECS[id].jobs.tarp) (model.getObjectByName('bodyRoot') ?? model).add(buildTarp(model));
+      for (const kind of KINDS) {
+        const spec = jobSpec(id, kind);
+        if (!spec) continue;
+        // The track rod is a marker the game puts behind the wheel, and the crack one at the cracked piece (handJobHost.js).
+        for (const a of Object.values(spec.steps)) if (a && !spec.parts[a.on].inboard && !spec.parts[a.on].crack) expect(model.getObjectByName(spec.parts[a.on].node), `${id} ${kind} ${a.on}`).toBeTruthy();
+      }
+    }
+  }, 60000);
+
+  it('each job is done to the end and clean, on every vehicle that has it', () => {
+    for (const kind of KINDS) {
+      for (const id of having(kind)) {
+        const h = job(id, kind);
+        expect(types(doRight(h).out), `${id} ${kind}`).toContain('done');
+        expect(h.job.botched, `${id} ${kind}`).toBe(false);
+      }
+    }
+  });
+
+  it('each job uses its own tools on its own parts', () => {
+    const want = {
+      farm300: {
+        crash: ['hand@wheel', 'hand@wheel', 'socketSet@wheelNuts', 'hand@trackRod', 'hand@wheelNuts', 'socketSet@wheelNuts'],
+        plasticTie: ['hand@plastic', 'hand@plastic', 'hand@plastic', 'pliers@plastic'],
+      },
+      plover: {
+        crash: ['hand@wheel', 'hand@wheel', 'socketSet@axleNut', 'hand@trackRod', 'hand@axleNut', 'socketSet@axleNut'],
+        tarp: ['hand@tarp', 'hand@tarp', 'hand@tarp'],
+        kick: ['spanner10@clutchCover', 'hand@kickStart', 'hammer@kickStart', 'hand@kickStart', 'hand@kickStart', 'spanner10@clutchCover', 'hand@kickStart'],
+      },
+      rb300: {
+        snowBlade: ['socketSet@bladeMount', 'hand@bladeMount', 'spanner13@anglePin', 'hand@liftStrap'],
+        snowBladeOff: ['hand@liftStrap', 'hammer@bladeFrame', 'socketSet@bladeMount'],
+      },
+      tor: { crash: ['hand@wheel', 'hand@wheel', 'socketSet@wheelNuts', 'hand@trackRod', 'hand@wheelNuts', 'socketSet@wheelNuts'] },
+      hartley: { crash: ['hand@wheel', 'hand@wheel', 'socketSet@wheelNuts', 'hand@trackRod', 'hand@wheelNuts', 'socketSet@wheelNuts'] },
+    };
+    for (const [id, jobs] of Object.entries(want)) for (const [kind, used] of Object.entries(jobs)) expect(doRight(job(id, kind)).used, `${id} ${kind}`).toEqual(used);
+    // The vice, the drill and the cable ties are bench kit, worked with empty hands, and the guide names them.
+    expect(job('farm300', 'plasticTie').spec.steps.drill.kit).toBe('drill');
+    expect(job('farm300', 'plasticTie').spec.steps.ties.kit).toBe('cable ties');
+    expect(job('farm300', 'crash').spec.steps.true.kit).toBe('vice');
+  });
+
+  it("a wrong spanner slips on the crash's wheel nuts, the blade's bolts and pin and the kickstart's clutch cover; a wrong tool won't do the plastic or the tarp", () => {
+    for (const id of having('crash')) {
+      const h = upTo(id, 'crash', 'off');
+      const nut = h.act.on;
+      expect(h.use('spanner10', nut), id).toEqual([{ type: 'slip', tool: 'spanner10', part: nut }]);
+      expect(types(hold(h, DEFAULT_HAND_JOB_PARAMS.roundAfter + 0.1)), id).toEqual(['rounded']);
+      expect(h.step.id, id).toBe('off');
+    }
+    const plate = job('rb300', 'snowBlade');
+    expect(plate.use('spanner10', 'bladeMount')).toEqual([{ type: 'slip', tool: 'spanner10', part: 'bladeMount' }]);
+    plate.release();
+    const pin = upTo('rb300', 'snowBlade', 'pin');
+    expect(pin.use('spanner10', 'anglePin')).toEqual([{ type: 'slip', tool: 'spanner10', part: 'anglePin' }]);
+    pin.release();
+    const off = upTo('rb300', 'snowBladeOff', 'plate');
+    expect(off.use('spanner13', 'bladeMount')).toEqual([{ type: 'slip', tool: 'spanner13', part: 'bladeMount' }]);
+    const kick = job('plover', 'kick');
+    expect(kick.use('spanner13', 'clutchCover')).toEqual([{ type: 'slip', tool: 'spanner13', part: 'clutchCover' }]);
+    expect(kick.step.id).toBe('cover');
+    for (const id of having('plasticTie')) {
+      const h = upTo(id, 'plasticTie', 'trim');
+      expect(h.use('flatScrewdriver', 'plastic'), id).toEqual([{ type: 'wrongTool', tool: 'flatScrewdriver', wants: 'pliers' }]);
+      expect(h.use(null, 'plastic'), id).toEqual([{ type: 'needsTool', tool: 'pliers' }]);
+    }
+    for (const id of having('tarp')) expect(job(id, 'tarp').use('hammer', 'tarp'), id).toEqual([{ type: 'handsFull', tool: 'hammer' }]);
+  });
+
+  it('too much force strips a wheel nut, a blade bolt, the angle pin and a cover bolt, kinks the rod, runs the crack on, snaps a tie and bends the pedal', () => {
+    for (const id of having('crash')) {
+      const h = upTo(id, 'crash', 'tight');
+      expect(tooFar(h, 'socketSet', h.act.on)?.type, id).toBe('stripped');
+      expect(h.strippedText, id).toMatch(/stripped/);
+      const t = upTo(id, 'crash', 'true');
+      expect(tooFar(t, null, 'trackRod'), id).toEqual({ type: 'forced', step: 'true', text: 'Forced it: the rod has kinked the other way' });
+    }
+    for (const id of having('plasticTie')) {
+      expect(tooFar(upTo(id, 'plasticTie', 'drill'), null, 'plastic'), id).toEqual({ type: 'forced', step: 'drill', text: 'Pushed too hard: the crack has run on under the drill' });
+      expect(tooFar(upTo(id, 'plasticTie', 'ties'), null, 'plastic'), id).toEqual({ type: 'forced', step: 'ties', text: 'Pulled too hard: a cable tie has snapped' });
+    }
+    const plate = job('rb300', 'snowBlade');
+    expect(tooFar(plate, 'socketSet', 'bladeMount')).toEqual({ type: 'stripped', step: 'plate' });
+    expect(plate.strippedText).toBe("A mount plate bolt's thread has stripped: the blade will rattle about");
+    const pin = upTo('rb300', 'snowBlade', 'pin');
+    expect(tooFar(pin, 'spanner13', 'anglePin')).toEqual({ type: 'stripped', step: 'pin' });
+    expect(pin.strippedText).toBe("The angle pin's nut has stripped: the pin will rattle about");
+    const refit = upTo('plover', 'kick', 'refit');
+    expect(tooFar(refit, 'spanner10', 'clutchCover')).toEqual({ type: 'stripped', step: 'refit' });
+    expect(tooFar(upTo('plover', 'kick', 'work'), null, 'kickStart')).toEqual({ type: 'forced', step: 'work', text: 'Forced it: the pedal has bent on its shaft' });
+  });
+
+  it("a step out of order doesn't go: the rod before the wheel is off, the ties before the holes, the frame before the plate, the pedal before the cover is off", () => {
+    for (const id of having('crash')) {
+      const h = upTo(id, 'crash', 'off');
+      expect(early(h, null, 'trackRod'), id).toBe('Take the wheel off first');
+      expect(h.step.id, id).toBe('off');
+    }
+    for (const id of having('plasticTie')) expect(early(upTo(id, 'plasticTie', 'drill'), 'pliers', 'plastic'), id).toBe('Pull the cable ties through first');
+    expect(early(job('rb300', 'snowBlade'), 'spanner13', 'anglePin')).toBe('Slide the push frame on first');
+    expect(early(job('rb300', 'snowBladeOff'), 'socketSet', 'bladeMount')).toBe('Knock the hinge pin out first');
+    expect(early(job('plover', 'kick'), 'hammer', 'kickStart')).toBe('Soak it in penetrating oil first');
+    const kick = upTo('plover', 'kick', 'grease');
+    expect(early(kick, 'spanner10', 'clutchCover')).toBe('Grease the shaft first');
+    expect(kick.step.id).toBe('grease');
+  });
+
+  it('the crash is on the bent wheel: the bent rod\'s, else the bent rim\'s', () => {
+    expect(jobWheel('crash', { rodWheel: 1, rimWheel: 3, tyreWheels: [0, 1, 2, 3] })).toBe(1);
+    expect(jobWheel('crash', { rodWheel: -1, rimWheel: 3, tyreWheels: [0, 1, 2, 3] })).toBe(3);
+    expect(jobWheel('crash', { rodWheel: -1, rimWheel: -1, steerWheels: [0, 1], tyreWheels: [0, 1, 2, 3] })).toBe(0);
+    const spec = jobSpec('farm300', 'crash', { wheel: 'wheel_fr', where: 'front right' });
+    expect(spec.parts.trackRod).toMatchObject({ node: 'wheel_fr', where: 'behind the front right wheel, to the steering' });
+    expect(Object.keys(spec.parts).sort()).toEqual(['trackRod', 'wheel', 'wheelNuts']);
+  });
+
+  it('a stripped wheel nut leaves the crash damage not quite true, and a stripped blade bolt leaves the blade sloppy', () => {
+    const h = upTo('farm300', 'crash', 'tight');
+    tooFar(h, 'socketSet', 'wheelNuts');
+    expect(h.done).toBe(true);
+    const left = [];
+    const faults = { has: (k) => k === 'rod', fix: () => {}, leave: (k, l) => left.push([k, l]) };
+    expect(finishJob(h.job, { engine: { params: {} }, faults })).toMatch(/not quite true/);
+    expect(left).toEqual([['rod', DEFAULT_BENCH_PARAMS.crashBotched]]);
+    const b = job('rb300', 'snowBlade');
+    tooFar(b, 'socketSet', 'bladeMount');
+    doRight(b);
+    let sloppy = null;
+    expect(finishJob(b.job, { engine: { params: {} }, faults: {}, snowBlade: { fit: (s) => (sloppy = s) } })).toMatch(/sloppy/);
+    expect(sloppy).toBe(true);
+  });
+});

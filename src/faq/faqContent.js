@@ -1711,6 +1711,19 @@ export const FAQ_SECTIONS = [
         tip: 'Battery out by hand: the black terminal off first and on last, with the 10 mm spanner.',
       },
       {
+        q: 'How do I mend crash damage, tie a cracked plastic, take a tarp off, fit the snow blade or free a seized kickstart by hand?',
+        a: `All five are done on the vehicle. "Mend the crash damage" is on the bent wheel: <kbd>E</kbd> under the frame jacks it, <kbd>E</kbd> on the wheel spins it and sights
+          along the rod, the socket set held on the wheel nuts takes it off, <kbd>E</kbd> held on the track rod behind it trues it at the vice, <kbd>E</kbd> puts the wheel back and
+          the socket set does the nuts up. "Cable-tie the cracked plastic" (a quad's): <kbd>E</kbd> on the crack looks it over, <kbd>E</kbd> held drills the holes and pulls the
+          cable ties tight, and the pliers snip the tails. "Take the tarp off" (a barn find's) is all by hand: the ropes, then hold <kbd>E</kbd> to drag it off, then fold it.
+          "Fit the snow blade" (the RB300): the socket set held on the mount plate between the front wheels, <kbd>E</kbd> slides the push frame on its hinge, the 13 mm spanner held
+          on the angle pin, and <kbd>E</kbd> hooks the lift strap on the winch; taking it off, the strap, the hammer on the hinge pin and the socket set on the plate. "Free the
+          seized kickstart" (the old bike): the 10 mm spanner on the clutch cover, <kbd>E</kbd> soaks the kickstart, the hammer taps it, <kbd>E</kbd> held works it, <kbd>E</kbd>
+          greases it, the 10 mm does the cover up and <kbd>E</kbd> kicks it through. The wrong spanner slips; a nut or bolt past the click strips, a forced rod kinks, a forced drill
+          runs the crack on, a tie pulled too hard snaps and a forced pedal bends. A step out of turn doesn't go and says why.`,
+        tip: 'The snow blade by hand: the socket set on the mount plate, the 13 mm on the angle pin.',
+      },
+      {
         q: 'What is the workshop manual on the bench?',
         a: `The fat paperback lying open at the far end of the workbench from the vice. It has a chapter for every vehicle on the farm and a page for every job the
           bench does on it: the tools, the steps in order, the figures (plug gaps, valve clearances, torques, tyre pressures) and a drawing. Look at it and press
