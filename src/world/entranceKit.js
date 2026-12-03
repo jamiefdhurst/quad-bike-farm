@@ -186,7 +186,7 @@ export function addConcreteBlock(parts, mats, x, y, z, yaw, tilt = 0, { l = 1.6,
 /**
  * A height barrier across a way, in its own frame (x along it, z out): two square posts `span` m either side of the middle, each standing on its own
  * ground (`groundL`, `groundR`, heights relative to the frame's origin), a beam across their fronts with its underside `clear` m over the higher ground, bolted
- * through angle cleats, reflective bands on the beam and the posts, and the limit plate hung under the beam's middle.
+ * through angle cleats, reflective bands on the beam and the posts, and the limit plate on the beam's middle, nothing below its underside.
  */
 export function addHeightBarrier(parts, mats, span, groundL, groundR, { clear = 2.1, post = 0.15, beam = 0.18 } = {}) {
   const beamY = Math.max(groundL, groundR) + clear + beam / 2;
@@ -208,11 +208,13 @@ export function addHeightBarrier(parts, mats, span, groundL, groundR, { clear = 
     const bx = -len / 2 + 0.35 + (i * (len - 0.7)) / Math.max(1, bands - 1);
     parts.add(mats.tape, worldBox(0.5, beam + 0.008, 0.118, 0.4, 0.2), bx, beamY, post / 2 + 0.065);
   }
-  // The limit plate on two straps under the beam's middle.
-  for (const sx of [-0.12, 0.12]) parts.add(mats.galv, worldBox(0.03, 0.22, 0.008, 0.2), sx, beamY - beam / 2 - 0.08, post / 2 + 0.125);
-  parts.add(mats.galv, worldBox(0.42, 0.42, 0.008, 0.4), 0, beamY - beam / 2 - 0.27, post / 2 + 0.135);
-  parts.add(mats.heightPlate, new THREE.PlaneGeometry(0.4, 0.4), 0, beamY - beam / 2 - 0.27, post / 2 + 0.144);
-  return { beamY };
+  // The limit plate bolted to the beam's face, its foot level with the beam's underside and the rest standing up over it: hung below, it would
+  // itself be the lowest thing over the way and make the barrier lower than it says (Jamie, walking the Old Pit, #1202).
+  const plateY = beamY - beam / 2 + 0.21; // the backing's foot (0.42 tall) on the underside's line
+  parts.add(mats.galv, worldBox(0.42, 0.42, 0.008, 0.4), 0, plateY, post / 2 + 0.135);
+  parts.add(mats.heightPlate, new THREE.PlaneGeometry(0.4, 0.4), 0, plateY, post / 2 + 0.144);
+  for (const sx of [-0.12, 0.12]) parts.add(mats.dark, new THREE.CylinderGeometry(0.012, 0.012, 0.01, 8), sx, beamY, post / 2 + 0.144, Math.PI / 2, 0, 0); // its bolts through the beam
+  return { beamY, lowest: beamY - beam / 2 };
 }
 
 /**

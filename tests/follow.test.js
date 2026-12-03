@@ -221,6 +221,21 @@ describe('following you out to the hill', () => {
     lead.position = { x: hill.waitSpot.x, z: hill.waitSpot.z - 15 };
     expect(d.followTarget({ ...hill.waitSpot }).point).not.toEqual(hill.waitSpot);
   });
+
+  // Found walking the Old Pit (#1202): she said "I am staying at the bottom" from the top of the pit. Each place has its own lines.
+  it('says the pit\'s own line when she waits at its top, and the wood\'s at its gate', () => {
+    const q = fields.quarry;
+    lead.position = { x: q.pit.x, z: q.pit.z };
+    const d = follower2();
+    d.followTarget({ x: q.way.x - q.way.inward[0] * 20, z: q.way.z - q.way.inward[1] * 20 });
+    expect(d.events).toEqual(['pitWait']);
+    const w = fields.woods;
+    lead.position = { x: w.waitSpot.x, z: w.waitSpot.z - 30 };
+    const e = follower2();
+    e.followTarget({ x: w.waitSpot.x, z: w.waitSpot.z + 20 });
+    expect(e.events).toEqual(['woodWait']);
+    lead.position = { x: 0, z: 0 };
+  });
 });
 
 describe('following you down the lane (#1118)', () => {
