@@ -182,7 +182,12 @@ export function addAtcEngine(root, MAT) {
   for (let i = 0; i < 7; i++) mesh(new THREE.CylinderGeometry(cy.r * 1.22, cy.r * 1.22, 0.007, 18).translate(0, -cy.h / 2 + 0.02 + i * 0.026, 0), MAT.engine, barrel);
   rbox(0.15, 0.07, 0.14, 0.02, MAT.engine, 0, cy.h / 2 + 0.02, 0, barrel);
   rbox(0.1, 0.03, 0.1, 0.012, MAT.engineDark, 0, cy.h / 2 + 0.065, 0, barrel);
-  mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.034, 10).rotateZ(Math.PI / 2).translate(0.1, cy.h / 2 + 0.02, 0), MAT.plastic, barrel); // the plug's cap
+  mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.034, 10).rotateZ(Math.PI / 2).translate(0.1, cy.h / 2 + 0.02, 0), MAT.plastic, barrel, 'plugCap'); // the plug's cap, named for the job by hand
+  const seat = new THREE.Object3D(); // where the plug sits on the head's face, +y out along it (workshop/handJob.js, #1458)
+  seat.name = 'plugSeat';
+  seat.position.set(0.075, cy.h / 2 + 0.02, 0);
+  seat.rotation.z = -Math.PI / 2; // the plug points out of the head's left side
+  barrel.add(seat);
   // The carb, behind the barrel, with the throttle cable into the cap, and the boot back to the airbox.
   const C = T185_CARB;
   mesh(new THREE.CylinderGeometry(C.r, C.r, C.len, 16).rotateX(Math.PI / 2).translate(C.x, C.y, C.z), MAT.engine, root, 'carb');

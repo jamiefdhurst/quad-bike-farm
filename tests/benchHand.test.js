@@ -29,8 +29,8 @@ beforeAll(async () => {
   };
 });
 
-function setup(id = 'farm300') {
-  const model = id === 'farm300' ? farm300Model() : new THREE.Group();
+function setup(id = 'farm300', given = null) {
+  const model = given ?? (id === 'farm300' ? farm300Model() : new THREE.Group());
   model.updateMatrixWorld(true);
   const unit = {
     id,
@@ -144,7 +144,7 @@ describe('a job by hand, begun from the bench menu', () => {
 
   it('a vehicle with no spec for the job runs it in the menu as before, and so does a full service', () => {
     const t = setup('hornet');
-    t.bench.begin('plug');
+    t.bench.begin('carb');
     expect(t.bench.job).toBeInstanceOf(BenchJob);
     expect(t.bench.hand.active).toBe(false);
     const f = setup();
@@ -446,3 +446,223 @@ describe('pointing at the right part on the quad', () => {
   });
 });
 
+
+// Ignition by hand on every vehicle (#1458), with each vehicle's real model: the parts its spec names are on it, the cap comes off, the
+// plug sits in its seat, a car's four are done in turn under its lifted bonnet, the old bike's magneto cover comes off and goes back.
+describe('ignition by hand on every vehicle (#1458)', () => {
+  let models;
+  beforeAll(async () => {
+    const { buildAllModels } = await import('./helpers/vehicleModels.js');
+    models = Object.fromEntries((await buildAllModels()).map((m) => [m.id, m.model]));
+    vi.stubGlobal('document', { createElement: () => fakeCanvas(), getElementById: () => null, body: { classList: { add() {}, remove() {} } } });
+  }, 120000);
+
+  /** Does a step on part `key` with `tool` in your hands (null for none), holding E for `seconds`, and puts the tool back. */
+  function step(t, key, tool = null, seconds = 0) {
+    if (tool) t.kit.takeOut(tool);
+    t.game.toolBoard.models[tool] ??= new THREE.Group(); // the tool's model, to sit on the part while it turns
+    expect(t.itemFor(key).isAvailable(), `${key} to point at`).toBe(true);
+    useOn(t, key, seconds);
+    if (tool) t.kit.putInBox();
+  }
+
+  /** One plug changed through the parts on the model, the old one laid on the bench when it is held up. */
+  function onePlug(t) {
+    step(t, 'plugCap');
+    step(t, 'plug', 'plugSpanner', 1.2);
+    if (t.bench.held) t.itemFor('plug').interact();
+    step(t, 'plug');
+    step(t, 'plug', 'plugSpanner', 0.9);
+  }
+
+  it("every vehicle's plug is changed on its own model, each of a car's four in turn, and everything is put back after", async () => {
+    const { JOB_SPECS } = await import('../src/workshop/handJob.js');
+    const { poseBonnet } = await import('../src/vehicle/engineBay.js');
+    for (const id of Object.keys(JOB_SPECS).filter((k) => JOB_SPECS[k].jobs.plug)) {
+      const model = models[id];
+      poseBonnet(model, 1); // a car's plugs are under its bonnet
+      model.updateMatrixWorld(true);
+      const t = setup(id, model);
+      t.shelf.n.plug = 8;
+      t.bench.begin('plug');
+      expect(t.bench.hand.active, id).toBe(true);
+      const rounds = JOB_SPECS[id].rounds?.length ?? 1;
+      const caps = [];
+      for (let r = 0; r < rounds; r++) {
+        const cap = t.bench.hand.nodes.plugCap;
+        expect(cap?.name, `${id} plug ${r + 1}'s cap`).toBe(JOB_SPECS[id].rounds?.[r].plugCap.node ?? 'plugCap');
+        const rest = [cap.position.clone(), cap.quaternion.clone()];
+        caps.push([cap, rest]);
+        step(t, 'plugCap');
+        t.bench.update(0.05);
+        const moved = cap.position.distanceTo(rest[0]) > 0.02 || cap.quaternion.angleTo(rest[1]) > 0.5;
+        expect(moved, `${id}: the cap comes off`).toBe(true);
+        expect(t.bench.hand.plug.parent, `${id}: the plug in its seat`).toBe(t.bench.hand.nodes.plug);
+        step(t, 'plug', 'plugSpanner', 1.2);
+        if (t.bench.held) t.itemFor('plug').interact();
+        step(t, 'plug');
+        step(t, 'plug', 'plugSpanner', 0.9);
+        if (r < rounds - 1) {
+          expect(t.bench.hand.active, id).toBe(true);
+          expect(cap.position.distanceTo(rest[0]) + cap.quaternion.angleTo(rest[1]), `${id}: that cap back on`).toBe(0);
+        }
+      }
+      expect(t.bench.hand.active, id).toBe(false);
+      expect(t.shelf.n.plug, id).toBe(8 - rounds);
+      expect(t.game.notebook.note).toHaveBeenCalledWith(t.unit, { kind: 'job', job: 'plug', botched: false }, { by: 'you' });
+      for (const [cap, rest] of caps) expect(cap.position.distanceTo(rest[0]) + cap.quaternion.angleTo(rest[1]), `${id}: every cap back on`).toBe(0);
+      expect(t.bench.hand.plug?.parent ?? null, id).toBeNull();
+    }
+  });
+
+  it("a car's plugs can't be got at with its bonnet shut, and the cap swings off about its lead's joint", async () => {
+    const { poseBonnet } = await import('../src/vehicle/engineBay.js');
+    const model = models.finch;
+    poseBonnet(model, 0);
+    const t = setup('finch', model);
+    t.bench.begin('plug');
+    expect(t.itemFor('plugCap').isAvailable()).toBe(false);
+    poseBonnet(model, 1);
+    expect(t.itemFor('plugCap').isAvailable()).toBe(true);
+    const cap = t.bench.hand.nodes.plugCap;
+    const joint = cap.position.clone();
+    step(t, 'plugCap');
+    expect(cap.position.equals(joint)).toBe(true); // the lead stays joined
+    expect(cap.quaternion.angleTo(new THREE.Quaternion())).toBeCloseTo(0.9, 2);
+    t.bench.hand.stop();
+    expect(cap.quaternion.angleTo(new THREE.Quaternion())).toBe(0);
+  });
+
+  it("the Griffin's engine cover is lifted off while its plugs are changed, and goes back after", async () => {
+    const { poseBonnet } = await import('../src/vehicle/engineBay.js');
+    const model = models.griffin;
+    poseBonnet(model, 1);
+    const cover = model.getObjectByName('engineCover');
+    expect(cover.visible).toBe(true);
+    const t = setup('griffin', model);
+    t.bench.begin('plug');
+    expect(cover.visible).toBe(false);
+    expect(t.itemFor('plugCap').isAvailable()).toBe(true);
+    t.bench.hand.stop();
+    expect(cover.visible).toBe(true);
+  });
+
+  it("the old bike's points: the magneto cover comes off with the flat screwdriver, the file and the gauge on the points, the cover back on", () => {
+    const model = models.plover;
+    const t = setup('plover', model);
+    t.unit.engine.fouling = 0;
+    t.bench.begin('points');
+    expect(t.bench.hand.active).toBe(true);
+    const cover = model.getObjectByName('magnetoCover');
+    expect(t.itemFor('points').prompt()).toEqual({ action: 'Take hold of the points' }); // not its step yet
+    expect(t.itemFor('pointsCover').prompt()).toMatchObject({ info: 'Undo its screws and take the magneto cover off: it wants the flat screwdriver' });
+    t.kit.takeOut('crossScrewdriver');
+    t.itemFor('pointsCover').interact();
+    expect(t.game.hud.toast).toHaveBeenLastCalledWith("The cross-head screwdriver cams out of the magneto cover's screws");
+    expect(t.game.audioHub.useCue).toHaveBeenCalledWith('slip');
+    expect(cover.visible).toBe(true);
+    t.kit.putInBox();
+    step(t, 'pointsCover', 'flatScrewdriver');
+    expect(cover.visible).toBe(false);
+    cover.visible = true; // the far-detail pass shows a vehicle's small parts again as you come near (world/farDetail.js)
+    t.bench.update(1 / 60);
+    expect(cover.visible).toBe(false); // and the cover that is off stays off
+    expect(t.itemFor('pointsCover').isAvailable()).toBe(false); // nothing to point at where it was, until it goes back
+    step(t, 'points', 'pointsFile', 1.1);
+    step(t, 'points', 'feelerGauge', 0.9);
+    expect(t.itemFor('pointsCover').isAvailable()).toBe(true); // its step now: you point where it goes
+    step(t, 'pointsCover', 'flatScrewdriver');
+    expect(t.bench.hand.active).toBe(false);
+    expect(cover.visible).toBe(true);
+    expect(t.game.notebook.note).toHaveBeenCalledWith(t.unit, { kind: 'job', job: 'points', botched: false }, { by: 'you' });
+  });
+
+  it("no rust patch lands on the old bike's magneto cover or its points, to be left floating when the cover comes off", async () => {
+    const { bodyMeshes } = await import('../src/vehicle/rustyDamage.js');
+    const names = bodyMeshes(models.plover).map((m) => m.name);
+    expect(names).not.toContain('magnetoCover');
+    expect(names.filter((n) => n.startsWith('points'))).toEqual([]);
+    expect(names).toContain('crankcase'); // the rest of the bike still takes them
+  });
+
+  it('forcing the feeler gauge says so and botches the points', () => {
+    const t = setup('plover', models.plover);
+    t.bench.begin('points');
+    step(t, 'pointsCover', 'flatScrewdriver');
+    step(t, 'points', 'pointsFile', 1.1);
+    step(t, 'points', 'feelerGauge', 2);
+    expect(t.game.hud.toast).toHaveBeenCalledWith("You forced the gauge and snapped a blade off it: the gap's opened too wide", 3);
+    step(t, 'pointsCover', 'flatScrewdriver');
+    expect(t.game.notebook.note).toHaveBeenCalledWith(t.unit, { kind: 'job', job: 'points', botched: true }, { by: 'you' });
+  });
+
+  it('started from the toolbox in the yard, the old plug goes in your pocket and only the box is to hand', async () => {
+    const { BenchJob: Job } = await import('../src/workshop/benchJobs.js');
+    const { jobSpec } = await import('../src/workshop/handJob.js');
+    const t = setup('hornet', models.hornet);
+    t.bench.hand.start(t.unit, new Job('plug', t.bench.params, t.game.spares), jobSpec('hornet', 'plug'), { yard: true });
+    step(t, 'plugCap');
+    step(t, 'plug', 'plugSpanner', 1.2);
+    expect(t.itemFor('plug').prompt()).toMatchObject({ action: 'Put the old spark plug in your pocket' });
+    t.itemFor('plug').interact();
+    expect(t.bench.held).toBeNull();
+    expect(t.bench.partModel).toBeNull(); // not laid on a bench
+    expect(t.bench.laid).toBeNull();
+    step(t, 'plug'); // the new one in: the next step wants the plug spanner
+    const asked = vi.spyOn(t.kit, 'toHand');
+    t.bench.hand.wheelOptions({ character: { id: 'amy' }, voice: { say: vi.fn() } });
+    expect(asked).toHaveBeenCalledWith(false);
+  });
+
+  it("the toolbox's Change the spark plug starts the job by hand in the yard, wanting the plug spanner in the box and a new plug on the shelf", async () => {
+    const { Workshop } = await import('../src/workshop/workshop.js');
+    const t = setup('hornet', models.hornet);
+    const toasts = [];
+    let why = null;
+    t.shelf.has = (p) => t.shelf.count(p) > 0;
+    const panel = Object.assign(Object.create(Workshop.prototype), {
+      unit: t.unit,
+      close: vi.fn(),
+      game: { bench: t.bench, spares: t.shelf, hud: { toast: (m) => toasts.push(m) }, toolBoard: { panelWhyNot: (job) => (job === 'act:plugChange' ? why : null) } },
+    });
+    why = "This wants the plug spanner, and it isn't in the toolbox: it was left lying somewhere";
+    panel.changePlug();
+    expect(toasts).toEqual([why]);
+    expect(t.bench.hand.active).toBe(false);
+    why = null;
+    t.shelf.n.plug = 0;
+    panel.changePlug();
+    expect(toasts.at(-1)).toBe('There is no new spark plug on the shelf: order one from the parts rack in the barn');
+    expect(t.bench.hand.active).toBe(false);
+    t.shelf.n.plug = 1;
+    panel.changePlug();
+    expect(panel.close).toHaveBeenCalled();
+    expect(t.bench.hand.active).toBe(true);
+    expect(t.bench.hand.yard).toBe(true);
+    expect(t.bench.hand.hand.kind).toBe('plug');
+    expect(panel.plugSpec({ model: 'crag' })).toBeNull(); // a diesel's toolbox has no plug to change
+  });
+
+  it("a car's plug change wants four new plugs on the shelf, at the bench and from the toolbox", async () => {
+    const { Workshop } = await import('../src/workshop/workshop.js');
+    const t = setup('tor', models.tor);
+    t.shelf.has = (p) => t.shelf.count(p) > 0;
+    t.shelf.n.plug = 3;
+    expect(t.bench.partFor('plug', t.unit)).toEqual({ part: 'plug', count: 4 });
+    expect(t.bench.partOk('plug', t.unit)).toBe(false);
+    const toasts = [];
+    const panel = Object.assign(Object.create(Workshop.prototype), {
+      unit: t.unit,
+      close: vi.fn(),
+      game: { bench: t.bench, spares: t.shelf, hud: { toast: (m) => toasts.push(m) }, toolBoard: { panelWhyNot: () => null } },
+    });
+    panel.changePlug();
+    expect(toasts).toEqual(["It wants 4 new spark plugs and the shelf hasn't got them: order some from the parts rack in the barn"]);
+    expect(t.bench.hand.active).toBe(false);
+    t.shelf.n.plug = 4;
+    expect(t.bench.partOk('plug', t.unit)).toBe(true);
+    panel.changePlug();
+    expect(t.bench.hand.active).toBe(true);
+    expect(setup('hornet', models.hornet).bench.partFor('plug')).toEqual({ part: 'plug', count: 1 });
+  });
+});

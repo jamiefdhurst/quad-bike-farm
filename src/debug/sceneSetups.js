@@ -10,6 +10,8 @@ import { DASH_LAMPS } from '../vehicle/dashState.js';
 import { buildTransporter, strapOn } from '../vehicle/transporterModel.js';
 import { buildVehicleBody } from '../world/trafficView.js';
 import { LORRY_PLAN, fromPlan } from '../world/layout.js';
+import { BenchJob } from '../workshop/benchJobs.js';
+import { jobSpec } from '../workshop/handJob.js';
 
 const HOLD = 'scene';
 const ground = (g, x, z) => g.world.heightAt(x, z);
@@ -449,6 +451,33 @@ export function handPlug(g) {
   return ['the Farm 300 is in the bay with its plug job started by hand: pull the cap, then the plug spanner on the plug (ask a girl for it on her wheel)'];
 }
 
+/**
+ * A car's plugs by hand (#1458): the first petrol car on the farm that nobody is in (the Finch, the Griffin or the Tor) in the big bay with
+ * its bonnet up and its plug change started by hand, all four plugs in turn.
+ */
+export function handCar(g, say) {
+  const u = ['finch', 'griffin', 'tor'].map((m) => g.units.find((x) => x.model === m && !x.quad.driver && !x.quad.rider && !x.quad.passenger && !x.engine.isRunning)).find(Boolean);
+  if (!u) return ['this farm has no petrol car free here just now (the Finch, the Griffin or the Tor: away, not bought, or someone is in it)'];
+  const bay = g.world.layout.bay2;
+  u.quad.placeAt(bay.x, bay.z, bay.yaw ?? 0);
+  say(`bonnet open ${u.id}`);
+  setTimeout(() => g.bench.hand.start(u, new BenchJob('plug', g.bench.params, g.spares), jobSpec(u.model, 'plug')), 500);
+  return [`the ${u.label} is in the big bay with its bonnet up and its plug change started by hand: each cap off by hand, then the plug spanner on the plug, then the next`];
+}
+
+/** The old bike's points by hand (#1458): its tarp off where it stands, you beside it, and the points job started. */
+export function handPoints(g, say) {
+  const u = g.ploverUnit;
+  if (!u?.barnFind || u.barnFind.ready) return ['the old bike is running already: its points are a barn find\'s job, so there are none to do'];
+  if (!u.barnFind.tarpOff) {
+    u.barnFind.finish('tarp');
+    if (u.tarp) u.tarp.visible = false;
+  }
+  say(`tp me ${u.id}`);
+  g.bench.hand.start(u, new BenchJob('points', g.bench.params, g.spares), jobSpec('plover', 'points'));
+  return ['the old bike with its tarp off and its points job started by hand: the flat screwdriver on the magneto cover, the points file and the feeler gauge on the points, the cover back on'];
+}
+
 /** The workshop manual (#221): the Farm 300 in the small bay, Amy stood by the bench, the steps on the card off and the bench opened on it. */
 export function manualAmy(g, say) {
   const u = g.units.find((x) => x.model === 'farm300');
@@ -510,4 +539,4 @@ export function smallAds(g) {
   return ['the small ads card is open: each ad\'s photo fills in beside it a moment after; the right arrow turns to the Wanted page, B closes it'];
 }
 
-export const SETUPS = { seatOff, shedCatalogue, smallAds, bonnet, yakBay, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, manualAmy, transporter, whichone, lowrangeauto, seatMove, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };
+export const SETUPS = { seatOff, shedCatalogue, smallAds, bonnet, yakBay, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, handCar, handPoints, manualAmy, transporter, whichone, lowrangeauto, seatMove, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };

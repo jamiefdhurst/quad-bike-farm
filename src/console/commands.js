@@ -510,10 +510,10 @@ export function buildCommands(host) {
     {
       name: 'byhand',
       group: 'World',
-      usage: 'byhand [<job> | next | show [<tool>]]',
-      help: 'a bench job by hand on the vehicle at the bench (#220): byhand plug starts one as its menu row does (the Farm 300 has one; a job with no spec for that vehicle says so), byhand next does the step now, done right, and byhand show puts the step\'s tool on its part to look at (byhand show spanner13 a wrong one)',
-      examples: ['byhand plug', 'byhand next', 'byhand show', 'byhand show spanner13'],
-      complete: (ctx, tokens) => (tokens.length === 0 ? ['plug', 'next', 'show'] : []),
+      usage: 'byhand [<job> | yard [<vehicle>] | next | show [<tool>]]',
+      help: 'a bench job by hand on the vehicle at the bench (#220): byhand plug starts one as its menu row does (every vehicle with a spark plug has one, byhand points the old bike\'s points while it is a barn find; a job with no spec for that vehicle says so), byhand yard the plug change as the toolbox does out in the yard, on the vehicle named or the nearest (#1458), byhand next does the step now, done right, and byhand show puts the step\'s tool on its part to look at (byhand show spanner13 a wrong one)',
+      examples: ['byhand plug', 'byhand points', 'byhand yard', 'byhand yard finch', 'byhand next', 'byhand show', 'byhand show spanner13'],
+      complete: (ctx, tokens) => (tokens.length === 0 ? ['plug', 'points', 'yard', 'next', 'show'] : tokens[0] === 'yard' && tokens.length === 1 ? vehicleIds() : []),
       run: ([kind, tool]) => host.byHand(String(kind ?? 'plug').toLowerCase(), tool),
     },
     {

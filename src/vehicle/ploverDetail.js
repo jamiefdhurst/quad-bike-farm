@@ -5,6 +5,7 @@ import { cableGeometry, hoseGeometry } from './detail/cables.js';
 import { treadTyre } from './detail/tread.js';
 import { buildChainDrive } from './detail/chainDrive.js';
 import { decalMesh, MAKER_FOR } from './detail/decals.js';
+import { paintSurface } from './detail/paintSurface.js';
 import { chokeSymbol } from './hornetDetail.js';
 import { mesh, rbox, tube, pipe, CHOKE_KNOB, CHOKE_MARK } from './tz65Detail.js';
 import {
@@ -229,6 +230,52 @@ function addKickStart(root, MAT) {
   foot.rotation.z = 0.2;
 }
 
+/**
+ * The contact breaker under the magneto cover (#1458), on the magneto's back plate, in a group named `points` at the contacts, +x out of
+ * the crankcase: the back plate, the cam on the crank's end with its lobe, the fixed contact's plate with its locking screw and slot, the
+ * moving arm on its pivot with its fibre heel on the cam and its spring strip, the two contacts and the gap between them, the condenser
+ * and its lead, and the low-tension lead out through its grommet. Hidden by the cover until a job takes it off.
+ */
+export function buildPloverPoints(MAT, mg) {
+  const g = new THREE.Group();
+  g.name = 'points';
+  g.userData.keep = true; // its parts keep their names, unmerged (they are what the job works on)
+  const at = [mg.x - 0.004, mg.y + 0.024, mg.z - 0.002]; // the contacts, a little above the cam
+  g.position.set(...at);
+  const fibre = new THREE.MeshStandardMaterial({ color: 0x3a2a1e, roughness: 0.8 });
+  const tungsten = new THREE.MeshStandardMaterial({ color: 0x8e8b86, roughness: 0.45, metalness: 0.8 });
+  const steel = MAT.engineDark;
+  const yx = (geo) => geo.rotateZ(Math.PI / 2); // a cylinder's axis along x, out of the case
+  // The back plate, sunk 2 mm into the crankcase's face, and the cam on the crank's end in its middle, its lobe at the top.
+  const plate = new THREE.MeshStandardMaterial({ color: 0x9a9c98, roughness: 0.55, metalness: 0.5, map: paintSurface('steel') }); // cast alloy, dulled and oily
+  const plateGeo = yx(new THREE.CylinderGeometry(0.058, 0.058, 0.009, 24)).translate(-0.0045 - 0.006 + 0.0015, -0.024, 0.002);
+  mesh(plateGeo, plate, g, 'pointsPlate');
+  mesh(yx(new THREE.CylinderGeometry(0.009, 0.009, 0.012, 14)).translate(0.001, -0.024, 0.002), steel, g, 'pointsCam');
+  mesh(new THREE.BoxGeometry(0.012, 0.006, 0.008).translate(0.001, -0.0155, 0.002), steel, g, 'pointsLobe');
+  // The fixed contact's plate, its locking screw and the slot you lever it round by, and its contact.
+  mesh(new THREE.BoxGeometry(0.003, 0.012, 0.024).translate(-0.0005, 0.002, 0.012), steel, g, 'pointsFixedPlate');
+  mesh(yx(new THREE.CylinderGeometry(0.0035, 0.0035, 0.004, 10)).translate(0.0025, 0.002, 0.019), MAT.chrome, g, 'pointsScrew');
+  mesh(new THREE.BoxGeometry(0.0012, 0.0009, 0.0055).translate(0.0041, 0.002, 0.019), steel, g, 'pointsScrewSlot'); // sunk into the head
+  mesh(new THREE.CylinderGeometry(0.0018, 0.0018, 0.003, 10).rotateX(Math.PI / 2).translate(0.003, 0, 0.0035), tungsten, g, 'pointsFixedContact');
+  // The moving arm on its pivot post, its fibre heel down on the cam, the spring strip back to the post, and its contact facing the fixed one.
+  mesh(yx(new THREE.CylinderGeometry(0.0025, 0.0025, 0.01, 8)).translate(0.001, -0.012, -0.03), MAT.chrome, g, 'pointsPivot');
+  const arm = new THREE.BoxGeometry(0.0025, 0.0035, 0.036);
+  const armMesh = mesh(arm, steel, g, 'pointsArm');
+  armMesh.position.set(0.003, -0.006, -0.014);
+  armMesh.rotation.x = Math.atan2(0.012, 0.03);
+  mesh(new THREE.BoxGeometry(0.004, 0.005, 0.005).translate(0.003, -0.012, -0.0005), fibre, g, 'pointsHeel');
+  mesh(new THREE.BoxGeometry(0.0012, 0.009, 0.03).translate(0.0045, -0.004, -0.017), steel, g, 'pointsSpring');
+  mesh(new THREE.CylinderGeometry(0.0018, 0.0018, 0.003, 10).rotateX(Math.PI / 2).translate(0.003, 0, 0.0001), tungsten, g, 'pointsMovingContact');
+  // The condenser clamped below, its lead to the arm's spring, and the low-tension lead out through the grommet at the plate's foot.
+  mesh(new THREE.CylinderGeometry(0.0065, 0.0065, 0.022, 12).rotateX(Math.PI / 2).translate(0.002, -0.052, 0.022), MAT.alloy, g, 'pointsCondenser');
+  mesh(new THREE.BoxGeometry(0.003, 0.004, 0.012).translate(0.0005, -0.046, 0.022), steel, g, 'pointsCondenserClamp');
+  mesh(cableGeometry([[0.003, -0.052, 0.011], [0.006, -0.03, -0.01], [0.0055, -0.008, -0.027]], 0.0011, { sag: 0.004 }), MAT.rubber, g, 'pointsCondenserLead');
+  mesh(cableGeometry([[0.0055, -0.009, -0.029], [0.004, -0.04, -0.035], [0.0, -0.075, -0.03]], 0.0014, { sag: 0.004 }), MAT.rubber, g, 'pointsLead');
+  mesh(yx(new THREE.CylinderGeometry(0.004, 0.004, 0.006, 10)).translate(-0.001, -0.075, -0.03), MAT.rubber, g, 'pointsGrommet');
+  g.traverse((o) => (o.userData.comesOff = true)); // under the cover: no rust patches
+  return g;
+}
+
 /** The engine in the open: crankcase, magneto cover, primary cover, finned barrel and head, the carb with its tickler and choke, the tap, the exhaust. */
 export function addPloverEngine(root, MAT, paint) {
   const E = PLOVER_ENGINE;
@@ -237,8 +284,15 @@ export function addPloverEngine(root, MAT, paint) {
   rbox(c.w * 0.72, c.h * 0.6, 0.12, 0.025, MAT.engine, 0, c.y - 0.03, c.z - 0.17, root); // the gearbox behind
   // The magneto cover on the left, round and polished, a bump for the points' cap; the primary cover on the right, large, with its screws.
   const mg = E.magneto;
-  mesh(new THREE.CylinderGeometry(mg.r, mg.r, 0.022, 22).rotateZ(Math.PI / 2).translate(mg.x, mg.y, mg.z), MAT.alloy, root, 'magnetoCover');
-  mesh(new THREE.CylinderGeometry(mg.r * 0.4, mg.r * 0.4, 0.014, 14).rotateZ(Math.PI / 2).translate(mg.x + 0.016, mg.y, mg.z), MAT.engineDark, root);
+  // Named: the points job by hand takes it off (#1458), the boss and its screws with it.
+  const cover = mesh(new THREE.CylinderGeometry(mg.r, mg.r, 0.022, 22).rotateZ(Math.PI / 2).translate(mg.x, mg.y, mg.z), MAT.alloy, root, 'magnetoCover');
+  mesh(new THREE.CylinderGeometry(mg.r * 0.4, mg.r * 0.4, 0.014, 14).rotateZ(Math.PI / 2).translate(mg.x + 0.016, mg.y, mg.z), MAT.engineDark, cover, 'magnetoCoverBoss');
+  for (let i = 0; i < 3; i++) {
+    const a = Math.PI / 2 + (i / 3) * Math.PI * 2;
+    mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.004, 10).rotateZ(Math.PI / 2).translate(mg.x + 0.012, mg.y + Math.sin(a) * mg.r * 0.8, mg.z + Math.cos(a) * mg.r * 0.8), MAT.chrome, cover, `magnetoCoverScrew${i}`);
+  }
+  root.add(buildPloverPoints(MAT, mg));
+  cover.traverse((o) => (o.userData.comesOff = true)); // no rust patch on it, to be left floating when it comes off (rustyDamage.js)
   const pr = E.primary;
   mesh(new THREE.CylinderGeometry(pr.r, pr.r, 0.024, 24).rotateZ(Math.PI / 2).translate(pr.x, pr.y, pr.z), MAT.alloy, root, 'primaryCover');
   for (let i = 0; i < 6; i++) {
@@ -256,7 +310,11 @@ export function addPloverEngine(root, MAT, paint) {
   for (let i = 0; i < 7; i++) mesh(new THREE.CylinderGeometry(cy.r * 1.45, cy.r * 1.45, 0.007, 18).translate(0, -cy.h / 2 + 0.014 + i * 0.022, 0), MAT.engineDark, barrel);
   mesh(new THREE.CylinderGeometry(cy.r * 1.2, cy.r * 1.2, 0.05, 18).translate(0, cy.h / 2 + 0.025, 0), MAT.engine, barrel);
   for (let i = 0; i < 3; i++) mesh(new THREE.CylinderGeometry(cy.r * 1.5, cy.r * 1.5, 0.006, 18).translate(0, cy.h / 2 + 0.008 + i * 0.016, 0), MAT.engine, barrel);
-  mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.034, 10).translate(0, cy.h / 2 + 0.065, 0), MAT.plastic, barrel);
+  mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.034, 10).translate(0, cy.h / 2 + 0.065, 0), MAT.plastic, barrel, 'plugCap'); // named: the plug job by hand pulls it off (#1458)
+  const seat = new THREE.Object3D(); // where the plug sits, on the head's top face, +y out along it (workshop/handJob.js)
+  seat.name = 'plugSeat';
+  seat.position.set(0, cy.h / 2 + 0.05, 0);
+  barrel.add(seat);
   // The carb on the barrel's right (-x), a mixing chamber along x, a bowl underneath, a top cap with the tickler, the cable into it.
   const C = PLOVER_CARB;
   mesh(new THREE.CylinderGeometry(C.r, C.r, C.len, 16).rotateZ(Math.PI / 2).translate(C.x, C.y, C.z), MAT.engine, root, 'carb');

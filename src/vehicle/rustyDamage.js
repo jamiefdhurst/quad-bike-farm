@@ -276,7 +276,8 @@ function isScenery(o) {
 export function bodyMeshes(root, { seat = false } = {}) {
   const meshes = [];
   root.traverse((o) => {
-    if (!o.isMesh || !(o.visible || o.userData.farHidden) || isScenery(o)) return; // a small part FarDetail has hidden for being far off is still there
+    if (!o.isMesh || !(o.visible || o.userData.farHidden) || isScenery(o) || o.userData.comesOff) return; // a small part FarDetail has hidden for being far off is still there
+    // (`comesOff`: a cover a job by hand takes off, and what is under it, #1458: a patch on it would be left floating)
     const isSeat = o.name === 'seat' || o.name === 'pillionSeat';
     if (seat ? isSeat : !isSeat) meshes.push(o);
   });

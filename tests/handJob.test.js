@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { HandJob, HAND, JOB_SPECS, PARTS, jobSpec, handedTool, specProblems, DEFAULT_HAND_JOB_PARAMS } from '../src/workshop/handJob.js';
+import { HandJob, HAND, JOB_SPECS, PARTS, PLUG_HEXES, jobSpec, handedTool, specProblems, DEFAULT_HAND_JOB_PARAMS } from '../src/workshop/handJob.js';
 import { BenchJob, DEFAULT_BENCH_PARAMS, finishJob } from '../src/workshop/benchJobs.js';
 import { TOOL_BY_ID, TOOL_IDS } from '../src/items/toolKit.js';
 
@@ -140,8 +140,9 @@ describe('the job spec', () => {
   });
 
   it('a job on a vehicle with no spec has none, so it runs the old way', () => {
-    expect(jobSpec('hornet', 'plug')).toBeNull();
+    expect(jobSpec('crag', 'plug')).toBeNull(); // a diesel: no plug
     expect(jobSpec('farm300', 'carb')).toBeNull();
+    expect(jobSpec('farm300', 'points')).toBeNull(); // only the old bike has points
   });
 
   it('every step of every spec names a part and a tool that exist', () => {
@@ -232,3 +233,178 @@ describe('pointing at the right part', () => {
   });
 });
 
+
+// Ignition by hand (#1458): the plug on every vehicle that has one, and the old bike's points.
+
+const PLUGGED = Object.keys(JOB_SPECS).filter((id) => JOB_SPECS[id].jobs.plug);
+const shelfOf = (n) => {
+  const c = { plug: n };
+  return { count: (p) => c[p] ?? 0, take: (p) => c[p]--, n: c };
+};
+const plugOn = (id, shelf = shelfOf(8)) => new HandJob(new BenchJob('plug', DEFAULT_BENCH_PARAMS, shelf), jobSpec(id, 'plug'));
+
+/** One plug changed right: the cap off by hand, the plug spanner on the plug to undo it, the new one in by hand, nipped up. */
+function onePlugRight(h) {
+  const out = [];
+  out.push(...h.use(null, 'plugCap'));
+  out.push(...h.use('plugSpanner', 'plug'), ...hold(h, 1.2));
+  out.push(...h.use(null, 'plug'));
+  out.push(...h.use('plugSpanner', 'plug'), ...hold(h, 0.9));
+  return out;
+}
+
+describe('the plug, changed by hand on every vehicle that has one (#1458)', () => {
+  it('every vehicle with a plug is done with the plug spanner on its plug and the cap off by hand, each plug in turn on a car', () => {
+    for (const id of PLUGGED) {
+      const shelf = shelfOf(8);
+      const h = plugOn(id, shelf);
+      const rounds = JOB_SPECS[id].rounds?.length ?? 1;
+      const seen = [];
+      let events = [];
+      for (let r = 0; r < rounds; r++) {
+        seen.push(h.parts.plug.node);
+        expect(h.guide()).toMatchObject({ part: 'plugCap', with: HAND }); // each plug starts with its cap
+        expect(h.parts.plug.fixing.tool, id).toBe('plugSpanner');
+        events = onePlugRight(h);
+        if (r < rounds - 1) expect(types(events), `${id} plug ${r + 1}`).toContain('round');
+      }
+      expect(types(events), id).toContain('done');
+      expect(h.job.botched, id).toBe(false);
+      expect(new Set(seen).size, id).toBe(rounds); // a car's four plugs are four different ones
+      expect(shelf.n.plug, id).toBe(8 - rounds); // a new plug for each
+    }
+  });
+
+  it('on a car, only the first old plug is held up to look at', () => {
+    const h = plugOn('tor');
+    const looks = [];
+    for (let r = 0; r < 4; r++) looks.push(types(onePlugRight(h)).filter((t) => t === 'look').length);
+    expect(looks).toEqual([1, 0, 0, 0]);
+  });
+
+  it('a wrong spanner slips on every vehicle\'s plug and, held on, rounds it', () => {
+    for (const id of PLUGGED) {
+      const h = plugOn(id);
+      h.use(null, 'plugCap');
+      expect(types(h.use('spanner13', 'plug')), id).toEqual(['slip']);
+      expect(types(hold(h, DEFAULT_HAND_JOB_PARAMS.roundAfter + 0.1)), id).toEqual(['rounded']);
+      expect(h.step.id, id).toBe('out');
+    }
+  });
+
+  it("doing a plug up too far strips the thread on every vehicle, and a car's later plug is no different", () => {
+    for (const id of PLUGGED) {
+      const h = plugOn(id);
+      const rounds = JOB_SPECS[id].rounds?.length ?? 1;
+      for (let r = 0; r < rounds - 1; r++) onePlugRight(h);
+      h.use(null, 'plugCap');
+      h.use('plugSpanner', 'plug');
+      hold(h, 1.2);
+      h.use(null, 'plug');
+      h.use('plugSpanner', 'plug');
+      expect(types(hold(h, 2, true)), id).toContain('stripped');
+      expect(h.stripped, id).toBe(true);
+      expect(h.done, id).toBe(true);
+    }
+  });
+
+  it("won't undo a plug with its cap still on, or take a new one before the old is out, on any vehicle", () => {
+    for (const id of PLUGGED) {
+      const h = plugOn(id);
+      expect(types(h.use('plugSpanner', 'plug')), id).toEqual(['early']);
+      h.use(null, 'plugCap');
+      expect(types(h.use(null, 'plug')), id).toEqual(['early']);
+      expect(h.step.id, id).toBe('out');
+    }
+  });
+});
+
+const pointsJob = () => new HandJob(new BenchJob('points', DEFAULT_BENCH_PARAMS), jobSpec('plover', 'points'));
+
+describe("the old bike's points, cleaned and gapped by hand (#1458)", () => {
+  it('the cover off with the flat screwdriver, the file and the feeler gauge on the points, the cover back', () => {
+    const h = pointsJob();
+    expect(h.guide()).toMatchObject({ part: 'pointsCover', with: 'flatScrewdriver', name: 'magneto cover' });
+    expect(types(h.use('flatScrewdriver', 'pointsCover'))).toEqual(['step']);
+    expect(h.guide()).toMatchObject({ part: 'points', with: 'pointsFile' });
+    h.use('pointsFile', 'points');
+    expect(types(hold(h, 1.1))).toEqual(['step']);
+    h.use('feelerGauge', 'points');
+    expect(types(hold(h, 0.9))).toEqual(['step']); // let go in the window
+    expect(h.guide()).toMatchObject({ part: 'pointsCover', with: 'flatScrewdriver' });
+    expect(types(h.use('flatScrewdriver', 'pointsCover'))).toEqual(['done']);
+    expect(h.job.botched).toBe(false);
+  });
+
+  it('a wrong tool slips: the cross-head screwdriver cams out of the slotted screws; a spanner on the points does nothing', () => {
+    const h = pointsJob();
+    expect(h.use('crossScrewdriver', 'pointsCover')).toEqual([{ type: 'slip', tool: 'crossScrewdriver', part: 'pointsCover' }]);
+    expect(h.holding).toBe(false); // nothing to hold on: it just cams out
+    expect(h.step.id).toBe('cover');
+    h.use('flatScrewdriver', 'pointsCover');
+    expect(types(h.use('spanner10', 'points'))).toEqual(['wrongTool']);
+    expect(types(h.use(null, 'points'))).toEqual(['needsTool']);
+    expect(h.step.id).toBe('file');
+  });
+
+  it('forcing the feeler gauge snaps a blade and opens the gap too wide, and the job is botched', () => {
+    const h = pointsJob();
+    h.use('flatScrewdriver', 'pointsCover');
+    h.use('pointsFile', 'points');
+    hold(h, 1.1);
+    h.use('feelerGauge', 'points');
+    const ev = hold(h, 2, true);
+    expect(ev.find((e) => e.type === 'forced')).toMatchObject({ step: 'gap', text: "You forced the gauge and snapped a blade off it: the gap's opened too wide" });
+    expect(types(ev)).not.toContain('stripped');
+    expect(h.job.botched).toBe(true);
+    h.use('flatScrewdriver', 'pointsCover');
+    expect(h.done).toBe(true);
+  });
+
+  it('a step out of order does not go: the file with the cover on, the gauge before the file, the cover back before the gap', () => {
+    const h = pointsJob();
+    expect(h.use('pointsFile', 'points')).toEqual([{ type: 'early', step: 'file', text: 'The magneto cover is still on' }]);
+    h.use('flatScrewdriver', 'pointsCover');
+    expect(h.use('feelerGauge', 'points')).toEqual([{ type: 'early', step: 'gap', text: 'Clean the contacts before you set the gap' }]);
+    h.use('pointsFile', 'points');
+    hold(h, 1.1);
+    expect(h.use('flatScrewdriver', 'pointsCover')).toEqual([{ type: 'early', step: 'refit', text: 'Set the gap before the cover goes back' }]);
+    expect(h.step.id).toBe('gap');
+  });
+});
+
+describe('every vehicle with these jobs has them in its job spec (#1458)', () => {
+  it('a spec for the plug on every vehicle the bench offers it on, and for the points on the old bike', async () => {
+    const { ALL_SPECS } = await import('./helpers/vehicleModels.js');
+    const { jobAvailable } = await import('../src/workshop/benchJobs.js');
+    const { PLOVER_ID, CLASSIC_JOBS } = await import('../src/vehicle/barnFind.js');
+    for (const spec of ALL_SPECS) {
+      const engine = { params: { ...spec.engine }, batteryOut: false };
+      const offered = jobAvailable('plug', engine);
+      expect(!!jobSpec(spec.id, 'plug'), `${spec.id}'s plug`).toBe(offered);
+    }
+    expect(CLASSIC_JOBS).toContain('points');
+    expect(jobSpec(PLOVER_ID, 'points')).not.toBeNull();
+    expect(Object.keys(JOB_SPECS).filter((id) => JOB_SPECS[id].jobs.points)).toEqual([PLOVER_ID]);
+  });
+
+  it("each step is done with a tool that fills the slot the bench's step names", async () => {
+    const { stepTool } = await import('../src/workshop/benchMenu.js');
+    const { JOBS } = await import('../src/workshop/benchJobs.js');
+    for (const [id, v] of Object.entries(JOB_SPECS)) {
+      for (const [kind, steps] of Object.entries(v.jobs)) {
+        for (const s of JOBS[kind].steps) {
+          const a = steps[s.id];
+          const slot = stepTool(s);
+          if (!a || a.auto) continue;
+          if (a.with === HAND) expect(slot, `${id} ${kind} ${s.id}`).toBeNull();
+          else expect(TOOL_BY_ID[a.with].slots, `${id} ${kind} ${s.id}`).toContain(slot);
+        }
+      }
+    }
+  });
+
+  it("each plug's hex is one the plug spanner has an end for", () => {
+    for (const id of PLUGGED) for (const r of JOB_SPECS[id].rounds ?? [JOB_SPECS[id].parts]) expect(PLUG_HEXES, id).toContain(r.plug.fixing.size);
+  });
+});

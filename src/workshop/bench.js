@@ -11,6 +11,7 @@ import { holdInView } from '../items/heldView.js';
 import { DEFAULT_SERVICE_PARAMS, SERVICE_PARAM_RANGES, ServiceRun, servicePlan, factsOf, stateOf, dueBook, applyServiceReward } from './service.js';
 import { JOB_GROUPS, menuRows, pointAtGroup, shownGroup, stepGroup, stepRow, stepTool } from './benchMenu.js';
 import { HandJobHost } from './handJobHost.js';
+import { jobSpec } from './handJob.js';
 import { WorkshopManual } from './manualHost.js';
 import { DEFAULT_BENCH_PARAMS, BENCH_PARAM_RANGES, JOBS, JOB_KINDS, ENGINE_JOB_KINDS, BenchJob, finishJob, jobAvailable, jobPart, tyreJobFor, inBay, benchCandidates, bootLook, exhaustJointLook, clutchLook, valvesLook, crashLook, plasticLook, beltLook, cableLook } from './benchJobs.js';
 
@@ -119,7 +120,7 @@ export class Bench {
       return t ? { part: t.part, count: t.count } : null;
     }
     const part = jobPart(kind);
-    return part ? { part, count: 1 } : null;
+    return part ? { part, count: jobSpec(unit?.model, kind)?.rounds?.length ?? 1 } : null; // a car's plugs: one for each (#1458)
   }
 
   /** The shelf has the part the job fits (a job with no part always has it). */

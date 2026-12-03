@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { loftGeometry, rod } from './quadGeometry.js';
+import { loftGeometry, rod, mergeStatic } from './quadGeometry.js';
 import { cableGeometry } from './detail/cables.js';
 import { treadTyre } from './detail/tread.js';
 import { decalMesh, MAKER_FOR } from './detail/decals.js';
@@ -329,6 +329,37 @@ export function addMowerEngine(root, MAT) {
   const brass = new THREE.MeshStandardMaterial({ color: 0xa08840, roughness: 0.4, metalness: 0.7 });
   mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.024, 12).rotateZ(Math.PI / 2), brass, tap);
   rbox(0.01, 0.006, 0.03, 0.002, CHOKE_KNOB, 0.014, 0, 0.012, tap);
+  // The engine's cylinder under the bonnet (#1458): a vertical-shaft single lying on its side, its barrel along the bonnet and its finned
+  // head at the back, by your feet, with the plug in its face pointing up and back and the cap on it. Out of sight until a job by hand
+  // draws it through the bonnet (workshop/handJobHost.js), as the Farm 300's is through its tank.
+  const cyl = new THREE.Group();
+  cyl.userData.keep = true; // its parts keep their names, unmerged (mowerModel.js)
+  cyl.position.set(0.02, 0.52, 0.2);
+  root.add(cyl);
+  mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.14, 16).rotateX(Math.PI / 2).translate(0, 0, 0.12), MAT.engineDark, cyl, 'cylinder').userData.named = true;
+  for (let i = 0; i < 5; i++) mesh(new THREE.BoxGeometry(0.13, 0.13, 0.005).translate(0, 0, 0.07 + i * 0.022), MAT.engineDark, cyl, `cylinderFin${i}`);
+  const head = rbox(0.12, 0.12, 0.05, 0.012, MAT.engine, 0, 0, 0.025, cyl, 'cylinderHead');
+  head.userData.named = true;
+  for (let i = 0; i < 4; i++) rbox(0.005, 0.11, 0.045, 0.002, MAT.engine, -0.045 + i * 0.03, 0, 0, head, `cylinderHeadFin${i}`);
+  const along = new THREE.Vector3(0, 0.5, -1).normalize();
+  const seat = new THREE.Object3D(); // where the plug sits on the head's face, +y out along it (workshop/handJob.js)
+  seat.name = 'plugSeat';
+  seat.position.set(0, 0.02, 0);
+  seat.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), along);
+  cyl.add(seat);
+  // The cap over the plug and its HT lead round to the coil on the barrel's side. The cap's origin is at the coil, where the lead joins, so
+  // pulled off it swings about there (handJobHost.js, `offQuaternion`) and the lead stays joined, as a car's does (engineBay.js plugAndCap).
+  const joint = new THREE.Vector3(-0.06, 0.04, 0.09);
+  const capFrom = along.clone().multiplyScalar(0.014).add(seat.position).sub(joint);
+  const capTo = along.clone().multiplyScalar(0.062).add(seat.position).sub(joint);
+  const cap = tube(capFrom.toArray(), capTo.toArray(), 0.009, MAT.rubber, cyl, 8);
+  cap.name = 'plugCap';
+  cap.userData.named = true;
+  cap.position.copy(joint);
+  mesh(cableGeometry([capTo.toArray(), [capTo.x - 0.03, capTo.y + 0.02, capTo.z + 0.01], [0, 0, 0]], 0.0035, { sag: 0.01 }), MAT.rubber, cap, 'plugLead');
+  cap.userData.offQuaternion = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3().crossVectors(capTo, along).normalize(), 0.6);
+  rbox(0.03, 0.022, 0.04, 0.006, MAT.engineDark, -0.06, 0.04, 0.1, cyl, 'coil'); // the coil the lead runs from
+  mergeStatic(cyl); // the fins, one draw call a material
   // The silencer low at the right-hand back, a rusty can with a heat shield, and its tip.
   const [sx, sy, sz] = E.silencer;
   const rust = new THREE.MeshStandardMaterial({ color: 0x4a3524, roughness: 0.9, metalness: 0.5 });
