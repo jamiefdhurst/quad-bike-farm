@@ -141,7 +141,7 @@ describe('the job spec', () => {
 
   it('a job on a vehicle with no spec has none, so it runs the old way', () => {
     expect(jobSpec('crag', 'plug')).toBeNull(); // a diesel: no plug
-    expect(jobSpec('hornet', 'packing')).toBeNull(); // not done by hand yet (#1463)
+    expect(jobSpec('hornet', 'mounts')).toBeNull(); // not done by hand yet (#1465)
     expect(jobSpec('crag', 'carb')).toBeNull(); // a diesel: no carb (#1460)
     expect(jobSpec('farm300', 'points')).toBeNull(); // only the old bike has points
   });
@@ -1025,5 +1025,169 @@ describe('air in by hand: the filter, the intake boot and the snorkel (#1462)', 
     const snorkel = { fit: (seal) => (snorkel.seal = seal) };
     expect(finishJob(s.job, { engine: {}, faults: {}, fuel: {}, snorkel })).toMatch(/sealed/);
     expect(snorkel.seal).toBe(1);
+  });
+});
+
+// The exhaust by hand (#1463): the silencer repacked, the holed silencer patched from the pit and the exhaust joint sealed, each with its
+// right tools on its right parts.
+describe('the exhaust by hand: packing, the patch and the joint (#1463)', () => {
+  const EXHAUST_KINDS = ['packing', 'exhaust', 'exhaustJoint'];
+  const job = (id, kind) => new HandJob(new BenchJob(kind, DEFAULT_BENCH_PARAMS, { count: () => 9, take: () => {} }), jobSpec(id, kind));
+  function stepRight(h) {
+    const a = h.act;
+    const out = h.use(a.with === HAND ? null : a.with, a.on);
+    if (h.holding) out.push(...hold(h, h.job.needSeconds + 0.05));
+    return { out, used: `${a.with}@${a.on}` };
+  }
+  function doRight(h) {
+    const out = [];
+    const used = [];
+    for (let guard = 0; h.step && guard < 20; guard++) {
+      const r = stepRight(h);
+      out.push(...r.out);
+      used.push(r.used);
+    }
+    return { out, used };
+  }
+  function upTo(id, kind, step) {
+    const h = job(id, kind);
+    for (let guard = 0; h.step && h.step.id !== step && guard < 20; guard++) stepRight(h);
+    return h;
+  }
+  const having = (kind) => Object.keys(JOB_SPECS).filter((id) => JOB_SPECS[id].jobs[kind]);
+
+  it('every vehicle the bench offers each job on has it in its spec, and no other', async () => {
+    const { ALL_SPECS } = await import('./helpers/vehicleModels.js');
+    const { jobAvailable } = await import('../src/workshop/benchJobs.js');
+    const { shedJobWhyNot } = await import('../src/workshop/shedJobs.js');
+    for (const spec of ALL_SPECS) {
+      const engine = { params: { ...spec.engine } };
+      expect(!!jobSpec(spec.id, 'packing'), `${spec.id} packing`).toBe(jobAvailable('packing', engine));
+      expect(!!jobSpec(spec.id, 'exhaustJoint'), `${spec.id} exhaustJoint`).toBe(jobAvailable('exhaustJoint', engine));
+      // The pit's patch: offered on anything over the pit with you down in it, so on every vehicle.
+      expect(!!jobSpec(spec.id, 'exhaust'), `${spec.id} exhaust`).toBe(shedJobWhyNot('exhaust', { have: () => true, atPit: true, inPit: true }) === null);
+    }
+    expect(having('packing').sort()).toEqual(['adder', 'asp', 'hornet', 'plover', 't185', 'tz65']);
+    expect(having('exhaust').length).toBe(19); // every vehicle but the barn find, which is never worked on while it is one
+    expect(having('exhaustJoint')).toEqual(having('exhaust'));
+    expect(specProblems()).toEqual([]);
+  });
+
+  it("every part the jobs name is on the vehicle's model", async () => {
+    const { buildAllModels } = await import('./helpers/vehicleModels.js');
+    for (const { id, model } of await buildAllModels()) {
+      for (const kind of EXHAUST_KINDS) {
+        const spec = jobSpec(id, kind);
+        if (!spec) continue;
+        for (const a of Object.values(spec.steps)) expect(model.getObjectByName(spec.parts[a.on].node), `${id} ${kind} ${a.on}`).toBeTruthy();
+      }
+      // Where there is a can, it is the silencer itself that is named, so it glows; only the Finch and the Vauclair have just a pipe.
+      expect(!!model.getObjectByName('silencer').isMesh, id).toBe(!['finch', 'vauclair'].includes(id));
+    }
+  });
+
+  it('each job is done to the end and clean, on every vehicle that has it', () => {
+    for (const kind of EXHAUST_KINDS) {
+      for (const id of having(kind)) {
+        const h = job(id, kind);
+        expect(types(doRight(h).out), `${id} ${kind}`).toContain('done');
+        expect(h.job.botched, `${id} ${kind}`).toBe(false);
+      }
+    }
+  });
+
+  it('each job uses its own tools on its own parts', () => {
+    for (const id of having('packing')) expect(doRight(job(id, 'packing')).used, id).toEqual(['spanner10@silencer', 'hand@silencer', 'hand@silencer', 'spanner10@silencer']);
+    for (const id of having('exhaust')) expect(doRight(job(id, 'exhaust')).used, id).toEqual(['hand@silencer', 'spanner13@exhaustJoint', 'hand@silencer', 'spanner13@exhaustJoint']);
+    for (const id of having('exhaustJoint')) {
+      expect(doRight(job(id, 'exhaustJoint')).used, id).toEqual(['hand@exhaustJoint', 'spanner13@exhaustJoint', 'hand@exhaustJoint', 'hand@exhaustJoint', 'spanner13@exhaustJoint']);
+    }
+    expect(jobSpec('hornet', 'packing').steps.wrap.kit).toBe('silencer packing');
+    expect(jobSpec('tor', 'exhaust').steps.patch.kit).toBe('exhaust bandage');
+    expect(jobSpec('hartley', 'exhaustJoint').steps.paste.kit).toBe('exhaust paste');
+    expect(jobSpec('farm300', 'exhaustJoint').shows).toEqual([]); // outside the bodywork: nothing drawn through
+    expect(job('griffin', 'exhaustJoint').guide()).toMatchObject({ text: 'Start it cold and hold a rag over the exhaust joint: feel where it blows', name: 'exhaust joint', where: 'where the pipe goes into the front of the can' });
+    expect(job('tz65', 'packing').guide()).toMatchObject({ name: 'silencer', tool: '10 mm spanner' });
+  });
+
+  it('a wrong tool slips: the 13 mm spanner on the silencer bolts, the 10 mm on the clamp, and a held one rounds them', () => {
+    for (const id of having('packing')) {
+      const h = job(id, 'packing');
+      expect(types(h.use('spanner13', 'silencer')), id).toEqual(['slip']);
+      expect(types(hold(h, DEFAULT_HAND_JOB_PARAMS.roundAfter + 0.05)), id).toContain('rounded');
+      expect(h.step.id, id).toBe('off'); // nothing was undone
+    }
+    for (const id of having('exhaust')) {
+      for (const step of ['clamps', 'refit']) expect(types(upTo(id, 'exhaust', step).use('spanner10', 'exhaustJoint')), `${id} ${step}`).toEqual(['slip']);
+    }
+    for (const id of having('exhaustJoint')) {
+      for (const step of ['clamp', 'tight']) expect(types(upTo(id, 'exhaustJoint', step).use('spanner10', 'exhaustJoint')), `${id} ${step}`).toEqual(['slip']);
+      // The paste and pushing it home are by hand: a tool in your hands is put down first.
+      expect(types(upTo(id, 'exhaustJoint', 'home').use('flatScrewdriver', 'exhaustJoint')), id).toEqual(['handsFull']);
+    }
+  });
+
+  it('too much force: the packing rammed and the bandage split are forced, and the clamp done up too hard strips', () => {
+    const forced = (h, part) => {
+      h.use(null, part);
+      return hold(h, 3).find((e) => e.type === 'forced')?.text;
+    };
+    for (const id of having('packing')) {
+      const h = upTo(id, 'packing', 'wrap');
+      expect(forced(h, 'silencer'), id).toMatch(/Rammed in too tight/);
+      expect(h.job.botched, id).toBe(true);
+    }
+    for (const id of having('exhaust')) {
+      expect(forced(upTo(id, 'exhaust', 'patch'), 'silencer'), id).toMatch(/bandage has split/);
+      const h = upTo(id, 'exhaust', 'refit');
+      h.use('spanner13', 'exhaustJoint');
+      expect(types(hold(h, 2)), id).toContain('stripped');
+      expect(h.strippedText, id).toMatch(/rattle loose/);
+    }
+    for (const id of having('exhaustJoint')) {
+      const h = upTo(id, 'exhaustJoint', 'tight');
+      h.use('spanner13', 'exhaustJoint');
+      expect(types(hold(h, 2)), id).toContain('stripped');
+      expect(h.strippedText, id).toMatch(/blow again/);
+    }
+  });
+
+  it("a step out of order doesn't go", () => {
+    const early = (h, tool, part) => h.use(tool, part).find((e) => e.type === 'early')?.text;
+    expect(early(job('hornet', 'packing'), null, 'silencer')).toBe('Undo the silencer first');
+    expect(early(upTo('tz65', 'packing', 'old'), 'spanner10', 'silencer')).toBe('Pack it first');
+    expect(early(job('farm300', 'exhaust'), 'spanner13', 'exhaustJoint')).toBe('Look along the exhaust first');
+    expect(early(upTo('farm300', 'exhaust', 'clamps'), null, 'silencer')).toBe('Slacken the clamp first');
+    expect(early(upTo('tor', 'exhaust', 'patch'), 'spanner13', 'exhaustJoint')).toBe('Wrap the hole first');
+    expect(early(job('griffin', 'exhaustJoint'), 'spanner13', 'exhaustJoint')).toBe('Feel where it blows first');
+    expect(early(upTo('hartley', 'exhaustJoint', 'clamp'), null, 'exhaustJoint')).toBe('Slacken the clamp first');
+    expect(early(upTo('plover', 'exhaustJoint', 'paste'), 'spanner13', 'exhaustJoint')).toBe('Push the joint home first');
+    const h = upTo('yak', 'exhaustJoint', 'home');
+    expect(early(h, null, 'exhaustJoint')).toBeUndefined(); // in its turn, it goes
+    expect(h.step.id).toBe('tight');
+  });
+
+  it('the bench jobs still finish the same: the silencer quiet, the hole patched, the joint sealed', () => {
+    const fault = () => {
+      const f = { levels: {}, started: {}, fix: (k) => delete f.levels[k], leave: (k, l) => (f.levels[k] = l) };
+      return f;
+    };
+    const p = job('asp', 'packing');
+    doRight(p);
+    const engine = { silencerBlown: 0.9 };
+    expect(finishJob(p.job, { engine, faults: fault(), fuel: {} })).toMatch(/quiet again/);
+    expect(engine.silencerBlown).toBe(0);
+    const x = job('crag', 'exhaust');
+    doRight(x);
+    const fx = fault();
+    fx.levels.exhaustHole = 0.8;
+    finishJob(x.job, { engine: {}, faults: fx, fuel: {} }, DEFAULT_BENCH_PARAMS);
+    expect(fx.levels.exhaustHole).toBeUndefined();
+    const j = job('finch', 'exhaustJoint');
+    doRight(j);
+    const fj = fault();
+    fj.levels.exhaustBlow = 0.8;
+    expect(finishJob(j.job, { engine: {}, faults: fj, fuel: {} })).toMatch(/pasted and clamped/);
+    expect(fj.levels.exhaustBlow).toBeUndefined();
   });
 });

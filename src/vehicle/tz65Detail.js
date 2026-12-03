@@ -306,6 +306,7 @@ export function addTzExhaust(root, MAT) {
   can.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
   root.add(can);
   mesh(new THREE.CylinderGeometry(X.can.r, X.can.r, len, 16), MAT.alloy, can, 'silencer');
+  partMark(can, 'exhaustJoint', 0, -len / 2, 0); // where the pipe slides into the can under its clamp, for the exhaust jobs by hand (#1463)
   for (const t of [-0.3, 0.3]) mesh(new THREE.CylinderGeometry(X.can.r * 1.06, X.can.r * 1.06, 0.012, 16).translate(0, len * t, 0), MAT.steel, can);
   mesh(new THREE.CircleGeometry(X.can.r * 0.55, 12).rotateX(-Math.PI / 2).translate(0, len / 2 + 0.001, 0), MAT.hole, can);
   const tip = new THREE.Object3D();

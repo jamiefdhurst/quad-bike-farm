@@ -1,5 +1,6 @@
 import { part } from './part.js';
 import * as THREE from 'three';
+import { partMark } from './partMarks.js';
 import { buildDash } from './dash.js';
 import { addHeadlightBeams, addSignalLamps, addSignalStalk } from './quadModel.js';
 import { loftGeometry, mergeStatic } from './quadGeometry.js';
@@ -658,7 +659,10 @@ export function buildCragModel({ bodyColor = 0x4f6f86, dashStyle = 'crag', reg =
     root.add(hitch);
     // The exhaust: a silencer under the right side, inboard of the rail, and a tailpipe running under the back.
     const tail = DEF_END - 0.1;
-    add(new THREE.CylinderGeometry(0.07, 0.07, 0.6, 14).rotateX(Math.PI / 2), MAT.rust, root).position.set(-0.34, 0.38, -0.7);
+    const silencer = add(new THREE.CylinderGeometry(0.07, 0.07, 0.6, 14).rotateX(Math.PI / 2), MAT.rust, root);
+    silencer.position.set(-0.34, 0.38, -0.7);
+    silencer.name = 'silencer'; // the exhaust jobs by hand (#1463): the silencer, and the joint where the tailpipe goes into its back
+    partMark(root, 'exhaustJoint', -0.34, 0.38, -1.0);
     tube([-0.34, 0.38, -1.0], [-0.36, 0.34, tail], 0.022, MAT.rust, root, 6);
     const tip = new THREE.Object3D();
     tip.name = 'exhaustTip';

@@ -187,7 +187,7 @@ export const FIGURES = {
   belt: (f) => [['Belt width, least', mm(f.cc > 500 ? 28.5 : 26.5)], ['Give at the middle', '10 to 15 mm']],
   valves: (f) => [['Inlet, cold', mm(f.diesel ? 0.25 : big(f) ? 0.2 : 0.1)], ['Exhaust, cold', mm(f.diesel ? 0.4 : big(f) ? 0.3 : 0.15)], ['Locknuts', nm(big(f) ? 14 : 9)]],
   boot: () => [['Boot clamps', nm(2)]],
-  exhaustJoint: (f) => [['Manifold nuts', nm(big(f) ? 25 : 12)], ['Gasket', 'new, every time']],
+  exhaustJoint: (f) => [['Clamp nut', `13 mm, ${nm(big(f) ? 25 : 12)}`], ['Exhaust paste', 'fresh, every time']], // the slip joint (#1463)
   clutch: (f) => [['Friction plate, least', mm(big(f) ? 6.5 : 2.6)], ['Spring bolts', nm(big(f) ? 25 : 10)], ['Gearbox oil', big(f) ? '80W-90' : '10W-40']],
   crash: (f) => [['Track rod ends', nm(big(f) ? 60 : 35)], ['Toe in', '0 to 10 mm'], ['Wheel nuts', nm(BY_KIND(f, WHEEL_NUTS))]],
   plasticTie: () => [['Drill', mm(5)], ['Ties', '4.8 mm, nylon'], ['Holes from the crack', mm(15)]],
@@ -208,7 +208,7 @@ export const FIGURES = {
   tap: () => [['Filter gauze', 'clean, not torn'], ['Tap nut', nm(6)]],
   chainWash: (f) => [['Chain slack', f.kind === 'bike' ? '20 to 30 mm' : '25 to 35 mm'], ['Oil', 'chain oil, a light coat']],
   brakeWash: () => [['Pad, least', mm(1.5)], ['Caliper bolts', nm(25)]],
-  exhaust: () => [['Patch', 'clean to bright metal first'], ['Clip screws', nm(3)]],
+  exhaust: () => [['Patch', 'clean to bright metal first'], ['Clamp nut', `13 mm, ${nm(12)}`]],
   gasket: (f) => [['Sump bolts', nm(10)], ['Oil after', `${BY_KIND(f, SUMP_LITRES)} l`]],
   caliper: () => [['Caliper bolts', nm(25)], ['Slider pins', 'clean, a smear of grease']],
   bearing: (f) => [['Hub nut', nm(big(f) ? 250 : 120)], ['Bearing', 'pressed in by its outer race']],

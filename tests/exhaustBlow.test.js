@@ -166,10 +166,10 @@ describe('sealing the exhaust joint at the bench', () => {
     expect(f.exhaustBlow).toBeCloseTo(P.botchedLevel);
   });
 
-  it('says what the rag finds, from a tight joint to a blown gasket', () => {
+  it('says what the rag finds, from a tight joint to one worked half apart', () => {
     expect(exhaustJointLook({ exhaustBlow: 0 })).toMatch(/tight/);
     expect(exhaustJointLook({ exhaustBlow: 0.25 })).toMatch(/loose/);
-    expect(exhaustJointLook({ exhaustBlow: 1 })).toMatch(/gasket has gone/);
+    expect(exhaustJointLook({ exhaustBlow: 1 })).toMatch(/worked half apart/);
   });
 });
 

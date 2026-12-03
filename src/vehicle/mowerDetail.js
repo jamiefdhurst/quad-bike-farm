@@ -369,8 +369,9 @@ export function addMowerEngine(root, MAT) {
   // The silencer low at the right-hand back, a rusty can with a heat shield, and its tip.
   const [sx, sy, sz] = E.silencer;
   const rust = new THREE.MeshStandardMaterial({ color: 0x4a3524, roughness: 0.9, metalness: 0.5 });
-  mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.2, 14).rotateX(Math.PI / 2).translate(sx, sy, sz), rust, root, 'silencer');
+  mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.2, 14).rotateX(Math.PI / 2).translate(sx, sy, sz), rust, root, 'silencer').userData.named = true; // kept by name for the exhaust jobs (#1463)
   pipe([[sx + 0.1, sy + 0.06, 0.1], [sx + 0.1, sy + 0.04, sz + 0.2], [sx, sy, sz + 0.1]], 0.015, rust, root, { bend: 0.05, steps: 3 });
+  partMark(root, 'exhaustJoint', sx, sy, sz + 0.1); // where the pipe goes into it, for the exhaust jobs by hand (#1463)
   const tip = new THREE.Object3D();
   tip.name = 'exhaustTip';
   tip.position.set(sx, sy, sz - 0.1);

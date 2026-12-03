@@ -1,5 +1,6 @@
 import { part } from './part.js';
 import * as THREE from 'three';
+import { partMark } from './partMarks.js';
 import { buildDash, addIgnitionKey } from './dash.js';
 import { addHeadlightBeams, addSignalLamps, addSignalStalk, addHazardSwitch } from './quadModel.js';
 import { mergeStatic } from './quadGeometry.js';
@@ -734,7 +735,10 @@ export function buildGriffinModel({ bodyColor = 0xb8322e, reg = null, own = true
     tube([-0.4, 0.22, -0.6], [NX, 0.22, ez + 0.2], 0.03, PAL.rust, root, 6);
     const chromeIn = PAL.chrome.clone();
     chromeIn.side = THREE.DoubleSide;
-    add(new THREE.CylinderGeometry(0.055, 0.055, 0.22, 20, 1, true).rotateX(Math.PI / 2), chromeIn, root).position.set(NX, 0.22, ez + 0.1);
+    const can = add(new THREE.CylinderGeometry(0.055, 0.055, 0.22, 20, 1, true).rotateX(Math.PI / 2), chromeIn, root);
+    can.position.set(NX, 0.22, ez + 0.1);
+    can.name = 'silencer'; // the exhaust jobs by hand (#1463): the can, and the joint where the pipe goes into its front
+    partMark(root, 'exhaustJoint', NX, 0.22, ez + 0.21);
     const liner = PAL.black.clone();
     liner.side = THREE.DoubleSide;
     add(new THREE.CylinderGeometry(0.047, 0.047, 0.2, 20, 1, true).rotateX(Math.PI / 2), liner, root).position.set(NX, 0.22, ez + 0.1 + 0.005);

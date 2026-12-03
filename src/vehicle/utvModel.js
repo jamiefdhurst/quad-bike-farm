@@ -1,5 +1,6 @@
 import { part } from './part.js';
 import * as THREE from 'three';
+import { partMark } from './partMarks.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { buildDash } from './dash.js';
 import { addHeadlightBeams, addTailLights, addSignalLamps, addSignalStalk, addHazardSwitch } from './quadModel.js';
@@ -451,6 +452,7 @@ export function buildUtvModel({ bodyColor = 0x367c2b, dashStyle = 'utv' } = {}) 
   const exX = -0.27;
   add(new THREE.CylinderGeometry(0.07, 0.07, 0.36, 14).rotateX(Math.PI / 2), MAT.rust, root, 'silencer').position.set(exX, 0.48, -1.28);
   tube([exX, 0.48, -1.46], [exX, 0.48, -1.58], 0.024, MAT.steel, root);
+  partMark(root, 'exhaustJoint', exX, 0.48, -1.1); // the exhaust jobs by hand (#1463): where the pipe from the manifold goes into the silencer
   const tip = new THREE.Object3D();
   tip.name = 'exhaustTip';
   tip.position.set(exX, 0.48, -1.6); // smoke leaves along its -Z, which is straight back

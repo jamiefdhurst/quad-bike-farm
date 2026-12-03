@@ -78,6 +78,10 @@ export const PARTS = {
   snorkelPipe: { node: 'snorkelPipe', name: 'snorkel pipe' },
   snorkelJoint: { node: 'snorkelJoint', name: 'snorkel joint' },
   snorkelClamp: { node: 'snorkelClamp', name: 'snorkel clamp' },
+  // The exhaust (#1463): the silencer, bolted on by its stay, and the exhaust joint, where the pipe slides into it (or the tailpipe into its
+  // back) under a clamp. The models name the can, or mark them where there is only a plain pipe (quadModel.js, the bikes', cars' and others').
+  silencer: { node: 'silencer', name: 'silencer' },
+  exhaustJoint: { node: 'exhaustJoint', name: 'exhaust joint' },
 };
 
 /** A wheel part's `node` until jobSpec says which wheel. */
@@ -203,9 +207,9 @@ export function fuelJob(drain) {
 
 /**
  * The jobs worked in the open, so nothing draws through the bodywork: the tap and the fuel (#1460), a two-stroke's oil at its tank cap
- * (#1461), and the air filter in its box and a snorkel on the wing (#1462).
+ * (#1461), the air filter in its box and a snorkel on the wing (#1462), and the exhaust, outside the bodywork or seen from the pit (#1463).
  */
-export const OPEN_JOB_KINDS = ['tap', 'fuel', 'oil', 'filter', 'snorkel'];
+export const OPEN_JOB_KINDS = ['tap', 'fuel', 'oil', 'filter', 'snorkel', 'packing', 'exhaust', 'exhaustJoint'];
 
 /**
  * Topping up a two-stroke's oil by hand (#1461): the tank cap off by hand, the oil bottle poured in at it to the line, the vehicle rocked by
@@ -407,6 +411,85 @@ function withAir(spec, { box = null, boxAt = null, filterAt = null, bootAt = nul
   return { ...spec, parts, jobs };
 }
 
+/** The silencer's bolts and the exhaust joint's clamp nut across the flats, in mm (#1463): the 10 mm spanner and the 13 mm, each slipping on the other. */
+export const SILENCER_BOLTS = 10;
+export const CLAMP_NUT = 13;
+
+/**
+ * Repacking a two-stroke's silencer by hand (#1463): its bolts undone with the 10 mm spanner, the burnt packing pulled out and the new
+ * stuffed in by hand (rammed too hard it is forced), and the bolts done up again. The can stays where it is while you work on it.
+ */
+export const PACKING_STEPS = {
+  off: { with: 'spanner10', on: 'silencer' },
+  old: { with: HAND, on: 'silencer', early: 'Undo the silencer first' },
+  wrap: { with: HAND, on: 'silencer', kit: 'silencer packing', early: 'Pull the burnt packing out first', over: 'Rammed in too tight: it will be blowing out again before long' },
+  refit: { with: 'spanner10', on: 'silencer', early: 'Pack it first' },
+};
+
+/**
+ * Patching the holed silencer by hand from the pit (#1463): a look along the exhaust, the joint's clamp slackened with the 13 mm spanner so
+ * the silencer eases down, the exhaust bandage wrapped round the hole by hand (too tight and it splits), and the clamp done up again: past
+ * the click its thread strips.
+ */
+export const PATCH_STEPS = {
+  under: { with: HAND, on: 'silencer' },
+  clamps: { with: 'spanner13', on: 'exhaustJoint', early: 'Look along the exhaust first' },
+  patch: { with: HAND, on: 'silencer', kit: 'exhaust bandage', early: 'Slacken the clamp first', over: 'Wrapped too tight: the bandage has split' },
+  refit: { with: 'spanner13', on: 'exhaustJoint', early: 'Wrap the hole first', strip: "The clamp's thread has stripped: the silencer will rattle loose" },
+};
+
+/**
+ * Sealing the exhaust joint by hand (#1463): the rag held over it with the engine cold, the clamp slackened with the 13 mm spanner and the
+ * joint pulled apart, the ends wire-brushed and pasted with exhaust paste, the joint pushed home by hand and the clamp done up: snug, as
+ * past the click its thread strips.
+ */
+export const JOINT_STEPS = {
+  cold: { with: HAND, on: 'exhaustJoint' },
+  clamp: { with: 'spanner13', on: 'exhaustJoint', early: 'Feel where it blows first' },
+  paste: { with: HAND, on: 'exhaustJoint', kit: 'exhaust paste', early: 'Slacken the clamp first' },
+  home: { with: HAND, on: 'exhaustJoint', early: 'Paste it first' },
+  tight: { with: 'spanner13', on: 'exhaustJoint', early: 'Push the joint home first', strip: "The clamp's thread has stripped: the joint will blow again" },
+};
+
+/**
+ * Where each vehicle's silencer and exhaust joint are, in words, for `withExhaust` (#1463), and whether it is a two-stroke, whose silencer
+ * has packing to burn out. Every vehicle with an engine has the joint and the silencer; the barn find is never worked on while it is one.
+ */
+const QUAD_EXHAUST = { silencerAt: 'at the back on the right, under the rear rack', jointAt: "at the front of the silencer, on the right" };
+const EXHAUST_SPECS = {
+  farm300: QUAD_EXHAUST,
+  bruin: QUAD_EXHAUST,
+  rb300: QUAD_EXHAUST,
+  ursa: QUAD_EXHAUST,
+  hornet: { silencerAt: 'inside the frame, under the tail on the right', jointAt: 'where the chamber goes into the silencer, under the tail', twoStroke: true },
+  adder: { silencerAt: 'inside the frame, under the tail on the right', jointAt: 'where the chamber goes into the silencer, under the tail', twoStroke: true },
+  asp: { silencerAt: 'high up at the back on the right', jointAt: 'where the chamber goes into the silencer, at the back', twoStroke: true },
+  tz65: { silencerAt: 'on the right, under the seat', jointAt: 'where the chamber goes into the silencer', twoStroke: true },
+  t185: { silencerAt: 'on the right, behind the engine', jointAt: 'where the pipe goes into the silencer', twoStroke: true },
+  plover: { silencerAt: 'low down on the right', jointAt: 'where the pipe goes into the silencer', twoStroke: true },
+  shepherd: { silencerAt: 'up on the right, under the rack', jointAt: 'where the pipe goes into the silencer' },
+  clipper: { silencerAt: 'low at the back on the right', jointAt: 'where the pipe goes into the silencer' },
+  hartley: { silencerAt: 'on the upright exhaust, beside the bonnet', jointAt: 'at the foot of the upright exhaust, on the manifold\'s pipe' },
+  yak: { silencerAt: 'under the back of the bed, on the right', jointAt: 'at the front of the silencer, under the bed' },
+  tor: { silencerAt: 'under the right side', jointAt: 'at the back of the silencer, where the tailpipe goes in' },
+  crag: { silencerAt: 'under the right side', jointAt: 'at the back of the silencer, where the tailpipe goes in' },
+  finch: { silencerAt: 'under the back, on the right', jointAt: 'under the car, where the pipe comes out from under the floor' },
+  vauclair: { silencerAt: 'under the back, on the right', jointAt: 'under the car, where the pipe comes out from under the floor' },
+  griffin: { silencerAt: 'under the right of the bumper: the big chrome can', jointAt: 'where the pipe goes into the front of the can' },
+};
+
+/** `spec` with the exhaust jobs its vehicle has (#1463), from `EXHAUST_SPECS`: the joint and the patch on every one, the packing on a two-stroke. */
+function withExhaust(spec, { silencerAt = null, jointAt = null, twoStroke = false } = {}) {
+  if (!silencerAt) return spec;
+  const parts = {
+    ...spec.parts,
+    silencer: { ...PARTS.silencer, where: silencerAt, fixing: { size: SILENCER_BOLTS, tool: 'spanner10' } },
+    exhaustJoint: { ...PARTS.exhaustJoint, where: jointAt, fixing: { size: CLAMP_NUT, tool: 'spanner13' } },
+  };
+  const jobs = { ...spec.jobs, exhaust: PATCH_STEPS, exhaustJoint: JOINT_STEPS, ...(twoStroke ? { packing: PACKING_STEPS } : {}) };
+  return { ...spec, parts, jobs };
+}
+
 /** A carb vehicle's carb parts (#1460): the carb with its slotted clamps, the float bowl with its cross-head screws, and `box`. */
 function carbParts(box, where) {
   return {
@@ -585,11 +668,11 @@ const FUEL_SPECS = {
 const FOUND_SPECS = { rusty: { shows: ['cylinder'], parts: {}, jobs: {} } };
 
 /**
- * Each vehicle's job spec, by spec id: its engine's jobs (above), its carb's and fuel's (#1460), its topping up (#1461), its air's (#1462)
- * and its wheels' (#1459), which every vehicle has. A diesel, with no plug or carb, has only its wheels'.
+ * Each vehicle's job spec, by spec id: its engine's jobs (above), its carb's and fuel's (#1460), its topping up (#1461), its air's (#1462),
+ * its exhaust's (#1463) and its wheels' (#1459), which every vehicle has. A diesel, with no plug or carb, has only its wheels'.
  */
 export const JOB_SPECS = Object.fromEntries(
-  Object.entries(VEHICLE_KINDS).map(([id, kind]) => [id, withWheels(withAir(withTopUps(withFuel(ENGINE_SPECS[id] ?? FOUND_SPECS[id] ?? { shows: [], parts: {}, jobs: {} }, FUEL_SPECS[id]), TOP_UP_SPECS[id]), AIR_SPECS[id]), kind)]),
+  Object.entries(VEHICLE_KINDS).map(([id, kind]) => [id, withWheels(withExhaust(withAir(withTopUps(withFuel(ENGINE_SPECS[id] ?? FOUND_SPECS[id] ?? { shows: [], parts: {}, jobs: {} }, FUEL_SPECS[id]), TOP_UP_SPECS[id]), AIR_SPECS[id]), EXHAUST_SPECS[id]), kind)]),
 );
 
 /**
