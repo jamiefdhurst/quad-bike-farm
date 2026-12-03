@@ -162,7 +162,7 @@ export const JOBS = {
       { id: 'off', text: 'Undo the silencer and take it off', tool: 'spanner', kind: 'hold', need: 1 },
       { id: 'old', text: 'Pull out the burnt packing', kind: 'press' },
       { id: 'wrap', text: 'Stuff in new packing: firm, not rammed', kind: 'hold', need: 1, limit: 2 },
-      { id: 'refit', text: 'Bolt the silencer back on', kind: 'press' },
+      { id: 'refit', text: 'Bolt the silencer back on', kind: 'press', tool: 'spanner' },
     ],
   },
   sump: {
@@ -315,11 +315,12 @@ export const JOBS = {
   exhaustJoint: {
     name: 'Seal the exhaust joint',
     steps: [
-      { id: 'cold', text: 'Start it cold and hold a rag over the manifold joint: feel where it blows', kind: 'press', inspect: true },
-      { id: 'nuts', text: 'Undo the manifold nuts and ease the pipe off the head', kind: 'hold', need: 0.8 },
-      { id: 'gasket', text: 'Scrape the faces clean and fit a new gasket', kind: 'press' },
-      { id: 'tight', text: 'Do the nuts up evenly, a little at a time: snug, not tight', kind: 'hold', need: 0.7, limit: 1.5 },
-      { id: 'on', text: 'Heat shield back on', kind: 'press' },
+      // The slip joint where the pipe goes into the silencer, under its clamp (#1463): unclamped, pasted, pushed home and clamped.
+      { id: 'cold', text: 'Start it cold and hold a rag over the exhaust joint: feel where it blows', kind: 'press', inspect: true },
+      { id: 'clamp', text: 'Slacken the clamp and pull the joint apart', kind: 'hold', need: 0.8, tool: 'spanner' },
+      { id: 'paste', text: 'Wire-brush both ends and smear exhaust paste round the pipe', kind: 'press' },
+      { id: 'home', text: 'Push the joint home', kind: 'press' },
+      { id: 'tight', text: 'Do the clamp up: snug, not tight', kind: 'hold', need: 0.7, limit: 1.5, tool: 'spanner' },
     ],
   },
   clutch: {
@@ -534,9 +535,9 @@ export function bootLook(faults) {
 export function exhaustJointLook(faults) {
   const l = faults.exhaustBlow;
   if (l < 0.1) return 'no puff past the rag: the joint is tight';
-  if (l < 0.4) return 'a faint tick and a little soot at the flange: the nuts have worked loose';
-  if (l < 0.75) return 'a puff at every beat and black soot round the gasket: it is cracked';
-  return 'blowing hard through a gap in the gasket, with the flange stained black: the gasket has gone';
+  if (l < 0.4) return 'a faint tick and a little soot at the joint: the clamp has worked loose';
+  if (l < 0.75) return 'a puff at every beat and black soot round the joint: the paste in it has burnt out';
+  return 'blowing hard through a gap in the joint, stained black all round: it has worked half apart';
 }
 
 /** What the feeler gauge says about the valve clearance, for the toast: you work out what it needs. */
@@ -837,11 +838,11 @@ export function finishJob(job, target, P = DEFAULT_BENCH_PARAMS) {
     return bad ? 'New boot on, but the clips are not right and there is a faint hiss left' : 'New intake boot on: the idle is steady again and the popping has stopped';
   }
   if (job.kind === 'exhaustJoint') {
-    // A new gasket and the nuts done up evenly are the fix; nuts left slack, or pulled up too hard on one side, leave a small blow.
+    // The joint pasted and the clamp done up snug is the fix (#1463); the clamp left slack, or pulled up so hard it strips, leaves a small blow.
     const bad = botched || job.outcome('tight') !== 'good';
     faults.fix('exhaustBlow');
     if (bad) faults.leave('exhaustBlow', P.botchedLevel);
-    return bad ? 'New gasket in, but the nuts are not even and it still ticks a little when cold' : 'New gasket in and the joint sealed: it runs quietly from cold';
+    return bad ? 'Joint pasted, but the clamp is not right and it still ticks a little when cold' : 'Joint pasted and clamped: it runs quietly from cold';
   }
   if (job.kind === 'valves') {
     // Setting the gap is the fix. Too little turn of the screws leaves it wide, too much leaves it tight; a locknut left slack lets it creep back wide.
@@ -947,7 +948,7 @@ export function jobAvailable(kind, engine, P = DEFAULT_BENCH_PARAMS, chain = fal
   if (kind === 'valves') return !!valves; // every four-stroke has them
   if (kind === 'clutch') return !!clutch; // only a manual quad has a clutch plate
   if (kind === 'boot') return hasBoot(engine.params); // a carb or a throttle body has one; a diesel has none (#258)
-  if (kind === 'exhaustJoint') return true; // every engine has an exhaust manifold
+  if (kind === 'exhaustJoint') return true; // every engine has an exhaust, with a joint in it
   if (kind === 'carb') return hasCarb(engine.params); // a diesel or an injected engine has no carb to strip
   if (kind === 'plug') return !engine.params.compressionIgnition; // a diesel has glow plugs, not a plug to gap and clean
   if (kind === 'chargeOn') return !engine.batteryOut && !engine.params.noStarter; // a cord-only quad has no battery to take out

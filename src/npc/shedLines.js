@@ -21,7 +21,7 @@ export const AMY_SHED_LINES = {
   faultExhaustHole: line(60, ['That is loud, and it has lost power. The silencer has rusted through.', 'There is a hole in the exhaust. Listen to it blow.']),
   faultGasket: line(60, ['There is oil dripping from the sump. The gasket is weeping.', 'It is losing oil from underneath. We need to get under it.']),
   faultCaliper: line(60, ['One of the brakes is dragging. The wheel is hot.', 'It feels like it is pulling the handbrake on. A caliper must be sticking.']),
-  faultExhaustBlow: line(60, ['Can you hear that ticking from the exhaust? Listen, it chuffs when it is cold. A joint has worked loose.', 'The exhaust is blowing at the manifold. It will quieten as it warms up, but it wants a new gasket.']),
+  faultExhaustBlow: line(60, ['Can you hear that ticking from the exhaust? Listen, it chuffs when it is cold. A joint has worked loose.', 'The exhaust is blowing at a joint. It will quieten as it warms up, but it wants pasting and clamping up.']),
   faultBearing: line(60, ['Can you hear that hum from one of the wheels? That is a bearing going.', 'One wheel is grumbling and wobbling. The bearing is worn.']),
 };
 

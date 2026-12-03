@@ -1463,7 +1463,7 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'Why does the exhaust tick and chuff when it is cold, and go quiet when it warms up?',
-        a: `A joint in the exhaust has worked loose, or its gasket has cracked, so a little gas puffs out. While the metal is cold the gap is open and it ticks and chuffs; as the engine heats the metal swells and shuts the gap, and it goes quiet. It is not the holed silencer, which is loud all the time. It starts while the engine runs and gets worse the longer it is left, and it takes a little of the drive. The yard toolbox can't touch it: it needs the bench's "Seal the exhaust joint" job, where a rag over the joint shows how bad it is, and a new gasket and the nuts done up evenly cure it. Amy knows what it is; Jess says it sounds like a little steam train.`,
+        a: `A joint in the exhaust, where the pipe slides into the silencer, has worked loose or the paste in it has burnt out, so a little gas puffs out. While the metal is cold the gap is open and it ticks and chuffs; as the engine heats the metal swells and shuts the gap, and it goes quiet. It is not the holed silencer, which is loud all the time. It starts while the engine runs and gets worse the longer it is left, and it takes a little of the drive. The yard toolbox can't touch it: it needs the bench's "Seal the exhaust joint" job, where a rag over the joint shows how bad it is, and the joint pasted, pushed home and clamped up cures it. Amy knows what it is; Jess says it sounds like a little steam train.`,
         tip: 'Exhaust ticking and chuffing only when cold? Take it to the bench for "Seal the exhaust joint".',
       },
       {
@@ -1633,6 +1633,16 @@ export const FAQ_SECTIONS = [
           the left wing, <kbd>E</kbd> on the pipe to clip it up, and the flat screwdriver held on the snorkel joint and the snorkel clamp. The cross-head screwdriver cams out of the clips and the
           10 mm spanner rounds the base's bolts. Out in the yard the toolbox still knocks the filter out quickly, as there is no parts washer there.`,
         tip: 'The air filter by hand: it goes in the parts washer, and let go of E at the click when you oil it.',
+      },
+      {
+        q: 'How do I repack the silencer, patch it or seal the exhaust joint by hand?',
+        a: `"Repack the silencer" (on a two-stroke), "Patch the holed silencer" and "Seal the exhaust joint" are done on the vehicle itself at the bench. Repacking: hold the 10 mm spanner on
+          the silencer to undo its bolts, <kbd>E</kbd> on it pulls the burnt packing out, hold <kbd>E</kbd> to stuff the new in (let go at the click, or it is rammed in too tight) and the 10 mm spanner
+          bolts it back on. The patch is done from down in the pit with the vehicle over it: <kbd>E</kbd> on the silencer to look along it, the 13 mm spanner held on the exhaust joint's clamp to let it
+          down, hold <kbd>E</kbd> on the silencer to wrap the exhaust bandage round the hole (too long and it splits), and the 13 mm spanner to do the clamp up. The joint: <kbd>E</kbd> holds a rag over it
+          to feel how it blows, the 13 mm spanner slackens its clamp, <kbd>E</kbd> pastes it with exhaust paste, <kbd>E</kbd> pushes it home, and the 13 mm spanner does the clamp up. Let go of a
+          spanner at the click, or the clamp's thread strips; the other spanner slips on each and rounds it if you keep at it.`,
+        tip: 'The exhaust by hand: the 10 mm spanner for the silencer, the 13 mm for the clamp, and let go at the click.',
       },
       {
         q: 'What is the workshop manual on the bench?',

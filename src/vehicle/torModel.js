@@ -1,5 +1,6 @@
 import { part } from './part.js';
 import * as THREE from 'three';
+import { partMark } from './partMarks.js';
 import { buildDash } from './dash.js';
 import { addHeadlightBeams, addSignalLamps, addSignalStalk, addHazardSwitch, faceAlong } from './quadModel.js';
 import { bentTube, loftGeometry, mergeStatic } from './quadGeometry.js';
@@ -531,7 +532,10 @@ export function buildTorModel({ bodyColor = 0x3b4a36, dashStyle = 'tor', reg = n
     }
     // The exhaust: a silencer under the right side, inboard of the rail, and a tailpipe running well inside the rear wheel to come out under the back.
     const tail = TOR_END - 0.04;
-    add(new THREE.CylinderGeometry(0.07, 0.07, 0.6, 14).rotateX(Math.PI / 2), MAT.rust, root).position.set(-0.34, 0.38, -0.6);
+    const silencer = add(new THREE.CylinderGeometry(0.07, 0.07, 0.6, 14).rotateX(Math.PI / 2), MAT.rust, root);
+    silencer.position.set(-0.34, 0.38, -0.6);
+    silencer.name = 'silencer'; // the exhaust jobs by hand (#1463): the silencer, and the joint where the tailpipe goes into its back
+    partMark(root, 'exhaustJoint', -0.34, 0.38, -0.9);
     tube([-0.34, 0.38, -0.9], [-0.36, 0.34, tail], 0.022, MAT.rust, root, 6);
     const tip = new THREE.Object3D();
     tip.name = 'exhaustTip';

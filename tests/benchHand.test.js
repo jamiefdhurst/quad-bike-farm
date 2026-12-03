@@ -144,7 +144,7 @@ describe('a job by hand, begun from the bench menu', () => {
 
   it('a vehicle with no spec for the job runs it in the menu as before, and so does a full service', () => {
     const t = setup('hornet');
-    t.bench.begin('packing'); // not done by hand yet (#1463)
+    t.bench.begin('mounts'); // not done by hand yet (#1465)
     expect(t.bench.job).toBeInstanceOf(BenchJob);
     expect(t.bench.hand.active).toBe(false);
     const f = setup();
@@ -1012,5 +1012,61 @@ describe('the air filter in the bench menu (#1462)', () => {
     w.unit.quad.filter = { clog: 0.8 };
     w.bench.begin('filter');
     expect(w.bench.hand.active).toBe(true);
+  });
+});
+
+describe('the exhaust by hand at the bench (#1463)', () => {
+  function step(t, key, tool = null, seconds = 0) {
+    if (tool) t.kit.takeOut(tool);
+    t.game.toolBoard.models[tool] ??= new THREE.Group();
+    expect(t.itemFor(key)?.isAvailable(), `${key} to point at`).toBe(true);
+    useOn(t, key, seconds);
+    if (tool) t.kit.putInBox();
+  }
+  /** A vehicle's exhaust, as the models have it: the silencer can and the joint's marker at its front. */
+  function exhaust() {
+    const model = new THREE.Group();
+    const can = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.3), new THREE.MeshStandardMaterial());
+    can.name = 'silencer';
+    can.position.set(-0.27, 0.53, -0.74);
+    const joint = new THREE.Object3D();
+    joint.name = 'exhaustJoint';
+    joint.position.set(0, 0.15, 0);
+    can.add(joint);
+    model.add(can);
+    return model;
+  }
+
+  it("the Hornet's silencer: its bolts undone with the 10 mm spanner, the packing out and in, bolted back on, and it is quiet", () => {
+    const t = setup('hornet', exhaust());
+    t.unit.engine.silencerBlown = 0.8;
+    t.bench.begin('packing');
+    expect(t.bench.hand.active).toBe(true);
+    t.bench.update(0.1);
+    expect(t.bench.hand.status()).toMatch(/^Repack the silencer\nUndo the silencer and take it off: the silencer, inside the frame, under the tail on the right/);
+    expect(t.bench.hand.glowing).toEqual([t.unit.quad.model.getObjectByName('silencer')]);
+    step(t, 'silencer', 'spanner10', 1.1);
+    step(t, 'silencer');
+    step(t, 'silencer', null, 1.1);
+    step(t, 'silencer', 'spanner10');
+    expect(t.bench.hand.active).toBe(false);
+    expect(t.unit.engine.silencerBlown).toBe(0);
+  });
+
+  it("the Tor's exhaust joint: the rag, the clamp slackened, pasted, pushed home and clamped, and the blow is gone", () => {
+    const t = setup('tor', exhaust());
+    const levels = { exhaustBlow: 0.6 };
+    t.unit.quad.faults = { exhaustBlow: 0.6, levels, started: { exhaustBlow: true }, fix: (k) => delete levels[k], leave: (k, l) => (levels[k] = l), has: (k) => k in levels };
+    t.bench.begin('exhaustJoint');
+    expect(t.bench.hand.active).toBe(true);
+    t.bench.update(0.1);
+    step(t, 'exhaustJoint');
+    expect(t.game.hud.toast).toHaveBeenCalledWith(expect.stringMatching(/^The rag: a puff at every beat/));
+    step(t, 'exhaustJoint', 'spanner13', 0.9);
+    step(t, 'exhaustJoint');
+    step(t, 'exhaustJoint');
+    step(t, 'exhaustJoint', 'spanner13', 0.8);
+    expect(t.bench.hand.active).toBe(false);
+    expect(levels.exhaustBlow).toBeUndefined();
   });
 });

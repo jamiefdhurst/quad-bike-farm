@@ -89,9 +89,9 @@ export const SHED_JOBS = {
     piece: 'pit',
     steps: [
       { id: 'under', text: 'Get down in the pit and look along the exhaust', kind: 'press', inspect: true },
-      { id: 'clamps', text: 'Slacken the clamps and ease the silencer down', kind: 'hold', need: 0.9 },
-      { id: 'patch', text: 'Wrap the hole with exhaust repair bandage: firm, not over-tight', kind: 'hold', need: 1, limit: 2 },
-      { id: 'refit', text: 'Lift it back on and do the clamps up: snug, not tight', kind: 'hold', need: 0.6, limit: 1.3 },
+      { id: 'clamps', text: 'Slacken the clamp and ease the silencer down', kind: 'hold', need: 0.9, tool: 'spanner' }, // its nut, the 13 mm (#1463)
+      { id: 'patch', text: 'Wrap the hole with exhaust bandage: firm, not over-tight', kind: 'hold', need: 1, limit: 2 },
+      { id: 'refit', text: 'Lift it back on and do the clamp up: snug, not tight', kind: 'hold', need: 0.6, limit: 1.3, tool: 'spanner' },
     ],
   },
   gasket: {

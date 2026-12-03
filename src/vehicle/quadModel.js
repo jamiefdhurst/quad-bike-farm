@@ -1224,6 +1224,16 @@ function swept(points, radii, mat, parent, samples = 40) {
   return add(sweepGeometry(curve.getPoints(samples), r, { radial: 14 }), mat, parent);
 }
 
+/**
+ * The exhaust jobs by hand (#1463): the can named `silencer`, so it glows when a job is on it, and a marker for the exhaust joint at its
+ * front end (`front` along the can's own z), where the pipe slides into it under its clamp.
+ */
+function exhaustMarks(can, front) {
+  can.name = 'silencer';
+  partMark(can, 'exhaustJoint', 0, 0, front);
+  return can;
+}
+
 function buildExhaust(engine, sport, race = false, hornet = false, racer = false, junior = false, bright = false) {
   const exhaustTip = new THREE.Object3D();
   exhaustTip.name = 'exhaustTip';
@@ -1238,6 +1248,7 @@ function buildExhaust(engine, sport, race = false, hornet = false, racer = false
     const h = E.can.length / 2;
     const can = latheZ([[0.02, -h], [0.036, -h + 0.015], [0.04, -h + 0.04], [0.036, h - 0.012], [0.03, h], [0.016, h + 0.004]], canMat, E.can.x, E.can.y, E.can.z, engine, 14);
     can.rotation.x = E.can.tilt;
+    exhaustMarks(can, h);
     const baffle = add(new THREE.CircleGeometry(0.022, 12), MAT.hole, engine);
     baffle.position.set(E.can.x, E.can.y + Math.sin(E.can.tilt) * h * 0.7, E.can.z - h * 0.7);
     baffle.rotation.set(E.can.tilt, Math.PI, 0);
@@ -1253,6 +1264,7 @@ function buildExhaust(engine, sport, race = false, hornet = false, racer = false
     const h = E.can.length / 2;
     const can = latheZ([[0.03, -h], [0.052, -h + 0.02], [0.058, -h + 0.07], [0.054, h - 0.02], [0.044, h], [0.024, h + 0.005]], canMat, E.can.x, E.can.y, E.can.z, engine, 16);
     can.rotation.x = E.can.tilt;
+    exhaustMarks(can, h);
     const baffle = add(new THREE.CircleGeometry(0.034, 14), MAT.hole, engine);
     baffle.position.set(E.can.x, E.can.y + Math.sin(E.can.tilt) * h * 0.7, E.can.z - h * 0.7);
     baffle.rotation.set(E.can.tilt, Math.PI, 0);
@@ -1282,6 +1294,7 @@ function buildExhaust(engine, sport, race = false, hornet = false, racer = false
     );
     const can = latheZ([[0.028, -0.2], [0.05, -0.17], [0.054, -0.1], [0.052, 0.17], [0.044, 0.2], [0.022, 0.205]], MAT.frame, -0.24, 0.79, -0.7, engine, 18);
     can.rotation.x = 0.28;
+    exhaustMarks(can, 0.2);
     for (const z of [-0.14, 0.14]) latheZ([[0.057, -0.01], [0.057, 0.01]], MAT.alloy, 0, 0, z, can, 18);
     const tip = latheZ([[0.022, -0.02], [0.022, 0.03], [0.016, 0.03]], MAT.alloy, -0.24, 0.85, -0.9, engine, 12);
     tip.rotation.x = 0.28;
@@ -1297,6 +1310,7 @@ function buildExhaust(engine, sport, race = false, hornet = false, racer = false
     const h = E.can.length / 2;
     const can = latheZ([[0.03, -h], [0.046, -h + 0.02], [0.05, -h + 0.07], [0.046, h - 0.02], [0.038, h], [0.02, h + 0.005]], canMat, E.can.x, E.can.y, E.can.z, engine, 16);
     can.rotation.x = E.can.tilt;
+    exhaustMarks(can, h);
     const baffle = add(new THREE.CircleGeometry(0.03, 14), MAT.hole, engine);
     baffle.position.set(E.can.x, E.can.y + Math.sin(E.can.tilt) * h * 0.7, E.can.z - h * 0.7);
     baffle.rotation.set(E.can.tilt, Math.PI, 0); // faces the way the can opens
@@ -1326,6 +1340,7 @@ function buildExhaust(engine, sport, race = false, hornet = false, racer = false
     // Silencer can with a chrome end cap.
     const can = latheZ([[0.03, -0.17], [0.046, -0.15], [0.05, -0.1], [0.046, 0.15], [0.038, 0.17], [0.02, 0.175]], MAT.alloy, -0.26, 0.74, -0.73, engine, 16);
     can.rotation.x = 0.33;
+    exhaustMarks(can, 0.17);
     const tip = latheZ([[0.022, -0.02], [0.022, 0.02], [0.016, 0.02]], MAT.chrome, -0.26, 0.795, -0.89, engine, 12);
     tip.rotation.x = 0.33;
     exhaustTip.position.set(-0.26, 0.81, -0.9);
@@ -1335,7 +1350,7 @@ function buildExhaust(engine, sport, race = false, hornet = false, racer = false
     pipe([[-0.27, 0.52, -0.42], [-0.27, 0.52, -0.66]], 0.024, MAT.exhaust, engine, { bend: 0.05, steps: 3 });
     const canMat = MAT.alloy.clone();
     canMat.side = THREE.DoubleSide;
-    latheZ([[0.03, -0.14], [0.05, -0.12], [0.056, -0.09], [0.056, 0.1], [0.05, 0.13], [0.03, 0.15], [0.018, 0.15]], canMat, -0.27, 0.52, -0.8, engine, 18);
+    exhaustMarks(latheZ([[0.03, -0.14], [0.05, -0.12], [0.056, -0.09], [0.056, 0.1], [0.05, 0.13], [0.03, 0.15], [0.018, 0.15]], canMat, -0.27, 0.52, -0.8, engine, 18), 0.15);
     const baffle = add(new THREE.CircleGeometry(0.03, 14), MAT.hole, engine);
     baffle.position.set(-0.27, 0.52, -0.9505);
     baffle.rotation.y = Math.PI;
@@ -1351,7 +1366,7 @@ function buildExhaust(engine, sport, race = false, hornet = false, racer = false
     canMat.side = THREE.DoubleSide;
     const shieldMat = MAT.engineDark.clone();
     shieldMat.side = THREE.DoubleSide;
-    latheZ([[0.035, -0.22], [0.058, -0.2], [0.064, -0.16], [0.064, 0.16], [0.058, 0.2], [0.035, 0.22], [0.02, 0.22]], canMat, -0.27, 0.53, -0.74, engine, 18);
+    exhaustMarks(latheZ([[0.035, -0.22], [0.058, -0.2], [0.064, -0.16], [0.064, 0.16], [0.058, 0.2], [0.035, 0.22], [0.02, 0.22]], canMat, -0.27, 0.53, -0.74, engine, 18), 0.22);
     const baffle = add(new THREE.CircleGeometry(0.03, 14), MAT.hole, engine);
     baffle.position.set(-0.27, 0.53, -0.8);
     baffle.rotation.y = Math.PI; // faces the way the can opens

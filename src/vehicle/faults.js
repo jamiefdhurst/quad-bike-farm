@@ -15,7 +15,7 @@ export const DEFAULT_FAULT_PARAMS = {
   clutchEvery: 7200, // slipping the clutch (at the bite under load, or creeping in low): a worn plate starts after this much slipping
   leakEvery: 108000, // engine running: the intake boot perishing and splitting (diesels have no carb boot, see hasBoot)
   mountsEvery: 97200, // engine running: rubber perishing, so it comes on slower than the rest
-  exhaustBlowEvery: 97200, // engine running: a manifold joint working loose, or a gasket cracking, so it ticks and chuffs from cold
+  exhaustBlowEvery: 97200, // engine running: the exhaust joint working loose or its paste burning out, so it ticks and chuffs from cold
   terminalsEvery: 162000, // engine running, with a battery: the posts furring up with white crust
   valvesEvery: 86400, // engine running, on a four-stroke: the tappets wearing wide
   chainEvery: 54000, // riding, on a chain-driven quad: the chain stretching (a dry one starts sooner, see chainDryWear)

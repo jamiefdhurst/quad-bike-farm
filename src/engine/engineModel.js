@@ -96,7 +96,7 @@ export class EngineModel {
     this.airLeak = 0; // 0..1 a split or loose intake boot letting unmetered air in (set from the quad's faults)
     this.leakPhase = 0;
     this.leakNoise = 0;
-    this.exhaustBlow = 0; // 0..1 a cracked manifold or loose joint ticking and chuffing while the metal is cold (set from the quad's faults)
+    this.exhaustBlow = 0; // 0..1 a loose or unpasted exhaust joint ticking and chuffing while the metal is cold (set from the quad's faults)
     this.blow = 0; // 0..1 how loud it is just now: the joint's level less what the warming has sealed
     this.valveLoose = 0; // 0..1 valve clearance too wide: a tappet tick (set from the quad's faults)
     this.valveTight = 0; // 0..1 clearance too tight: starts hard when hot and loses power

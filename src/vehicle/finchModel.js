@@ -1,5 +1,6 @@
 import { part } from './part.js';
 import * as THREE from 'three';
+import { partMark } from './partMarks.js';
 import { buildDash } from './dash.js';
 import { addHeadlightBeams, addSignalLamps, addSignalStalk, addHazardSwitch, faceAlong } from './quadModel.js';
 import { mergeStatic } from './quadGeometry.js';
@@ -569,6 +570,9 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null } = {}) {
     lp.name = 'finchLPlate'; // hidden once Amy has passed her test (game.js updateDrivingTest)
     root.add(lp);
     tube([-0.4, 0.22, -0.6], [-0.45, 0.22, c.tail - 0.06], 0.022, PAL.rust, root, 6); // the exhaust, a plain pipe under the back
+    // The exhaust jobs by hand (#1463): the joint where it comes out from under the floor, and the back box's place along it.
+    partMark(root, 'exhaustJoint', -0.4, 0.22, -0.6);
+    partMark(root, 'silencer', -0.43, 0.22, (-0.6 + c.tail) / 2);
   }
 
   function frontSeat(name, seat) {

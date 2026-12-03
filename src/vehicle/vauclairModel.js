@@ -1,5 +1,6 @@
 import { part } from './part.js';
 import * as THREE from 'three';
+import { partMark } from './partMarks.js';
 import { buildDash, addIgnitionKey } from './dash.js';
 import { addHeadlightBeams, addSignalLamps, addSignalStalk, addHazardSwitch } from './quadModel.js';
 import { mergeStatic } from './quadGeometry.js';
@@ -634,6 +635,9 @@ export function build309Model({ bodyColor = 0x8f9396, reg = null } = {}) {
     rbox(0.56, 0.14, 0.02, 0.01, PAL.black, 0.18, by, c.tail - 0.065, root); // the plate's recess, a little to the left (as the photos')
     plate(reg ?? c.plate, '#e8c51c', root, { x: 0.18, y: by, z: c.tail - 0.0765, facing: -1 }); // yellow at the back
     tube([-0.35, 0.2, -0.6], [-0.42, 0.2, c.tail - 0.05], 0.022, PAL.rust, root, 6); // the exhaust, a plain pipe under the back, poking out on the right
+    // The exhaust jobs by hand (#1463): the joint where it comes out from under the floor, and the back box's place along it.
+    partMark(root, 'exhaustJoint', -0.35, 0.2, -0.6);
+    partMark(root, 'silencer', -0.39, 0.2, (-0.6 + c.tail) / 2);
   }
 
   function frontSeat(name, seat) {

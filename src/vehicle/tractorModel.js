@@ -462,7 +462,8 @@ export function buildTractorModel({ bodyColor = 0xb02a20, dashStyle = 'tractor' 
   const E = MF_EXHAUST;
   tube([E.manifold[0], E.manifold[1], E.manifold[2]], [E.x, 1.0, E.z], 0.032, MAT.manifold, root, 10);
   tube([E.x, 1.0, E.z], [E.x, E.top, E.z], 0.03, MAT.black, root, 10);
-  add(new THREE.CylinderGeometry(0.052, 0.052, 0.3, 14), MAT.black, root).position.set(E.x, 1.3, E.z);
+  add(new THREE.CylinderGeometry(0.052, 0.052, 0.3, 14), MAT.black, root, 'silencer').position.set(E.x, 1.3, E.z);
+  partMark(root, 'exhaustJoint', E.x, 1.0, E.z); // the exhaust jobs by hand (#1463): where the stack slides over the manifold's pipe
   const flap = new THREE.Group();
   flap.name = 'exhaustFlap';
   flap.userData.keep = true;
