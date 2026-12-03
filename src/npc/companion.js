@@ -248,6 +248,8 @@ export class Companion {
     this.hayFell = false; // she has come off the trailer and wants to catch it up
     this.hayLanded = false;
     this.rig.posers.push((dt) => this.poseHayRide(dt));
+    // Her feet on the floor or the pedals in a car (carFeet.js).
+    this.rig.posers.push(() => this.poseCarFeet());
     // Waving two-stroke smoke away (companionWaving.js).
     this.waving = null;
     this.rig.posers.push((dt) => this.poseWaving(dt));

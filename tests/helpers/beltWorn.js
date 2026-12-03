@@ -5,6 +5,7 @@ import { buildAllGirls } from './girlModels.js';
 import { quickRays } from './rays.js';
 import { dress, clothOn, GROUPS } from './clothesThrough.js';
 import * as FIT from '../../src/vehicle/detail/beltFit.js';
+import { footMarksFor, placeFeet } from '../../src/npc/carFeet.js';
 
 // The girls' worn seat belts in the cars (#305): each girl, dressed in each of the clothes test's outfits, sat in each belted seat of the
 // Finch and the Griffin as the game sits her (the sitting clip, her legs together, the bench's pose, her hips on the seat's anchor raised
@@ -52,6 +53,7 @@ export async function sit(rig, model, seat) {
   for (let t = 0; t < SETTLE; t += STEP) {
     rig.mixer.update(STEP);
     rig.applyProcedural(STEP);
+    placeFeet(rig, footMarksFor(anchor)); // her feet on the floor or the pedals, as the game's poser puts them (carFeet.js, #610)
   }
   model.updateMatrixWorld(true);
   return () => anchor.remove(rig.root);
