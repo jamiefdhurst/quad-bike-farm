@@ -29,6 +29,8 @@ export const TIE = {
   hangSlope: 0.55, // below her bust it falls back towards her no faster than this per metre down
   settle: 0.07, // and over this far above its point it comes back to rest against her at the waistband
   strand: 0.011, // loosened, the width of each end running up into the collar
+  looseMost: 0.075, // and the knot's top at most this far below the neck, however far the shirt is undone
+  bladeDepth: 0.006, // the blade's sides down to the shirt, or no deeper than this under its face where it hangs clear of her
   wrapShade: 0.72, // the crease where the knot's last turn wraps across it
   knotUnder: 0.78, // the knot's bottom, tucking in, a shade darker
   sideShade: 0.6, // its sides, down to the shirt
@@ -68,8 +70,10 @@ export function buildTie(body, { top, ground, loose = false, drop = 0.05, vee = 
     return null;
   };
 
-  // Loosened, `drop` below the neck, or further down with more buttons undone, so the knot always covers the open neck's point.
-  const knotTop = loose ? Math.min(top - drop, vee ? vee.bottom + p.knotHeight * 0.4 : top) : top + p.knotUp;
+  // Loosened, `drop` below the neck, or further down with more buttons undone, so the knot covers the open neck's point; but never
+  // more than `looseMost` down: with the shirt open to her waist it stays loosened at the collar and the blade lies down the
+  // opening (#1497).
+  const knotTop = loose ? Math.min(top - drop, Math.max(vee ? vee.bottom + p.knotHeight * 0.4 : top, top - p.looseMost)) : top + p.knotUp;
   const knotBottom = knotTop - p.knotHeight;
   const tipEnd = body.waist + p.toWaist;
   if (tipEnd > knotBottom - 0.05) return null;
@@ -103,6 +107,7 @@ export function buildTie(body, { top, ground, loose = false, drop = 0.05, vee = 
     shadeAt: (y, u) => 1 - (1 - p.dimpleShade) * dimpleOf(y) * Math.exp(-((u / 0.3) ** 2)),
     hang: p.hangSlope,
     settle: { below: tipEnd + p.settle, over: p.settle },
+    depth: p.bladeDepth,
     side: p.sideShade,
   });
   if (!ok) return null;
@@ -145,7 +150,10 @@ export function buildTie(body, { top, ground, loose = false, drop = 0.05, vee = 
       // Along the open neck's edges, over the shirt's half-plackets and the undone buttons on them (laid between its ends, the
       // buttons showed beside it), eased in to the knot's top corners.
       const along = (y) => fromX + (toX - fromX) * smooth01((y - knotTop) / (upTo - knotTop));
-      const centre = (y) => (vee ? x0 + side * Math.max(Math.abs(along(y) - x0), vee.halfWidth(y) + placketWidth / 4) : along(y));
+      // Held up at the collar over a deeper V (`looseMost`), they run straight from the knot across the opening instead: pushed out to
+      // its edges all the way down, they never met the knot (#1497).
+      const onEdges = vee && knotTop <= vee.bottom + p.knotHeight * 0.4 + 1e-6;
+      const centre = (y) => (onEdges ? x0 + side * Math.max(Math.abs(along(y) - x0), vee.halfWidth(y) + placketWidth / 4) : along(y));
       const strandOk = ribbon(out, hitAt, {
     clearOf,
         ys: rowsBetween(upTo, knotTop - 0.004),
@@ -168,7 +176,7 @@ export function buildTie(body, { top, ground, loose = false, drop = 0.05, vee = 
  * falling back from the row above no faster than that per metre. Its two long sides go down to what's under them, and `caps`
  * ('top', 'bottom') close its ends. Adds to `out`; false if a row found nothing to lie on.
  */
-function ribbon(out, hitAt, { clearOf = () => -Infinity, ys, across, n, raise, shadeAt, hang = 0, settle = null, side = 0.6, caps = [] }) {
+function ribbon(out, hitAt, { clearOf = () => -Infinity, ys, across, n, raise, shadeAt, hang = 0, settle = null, side = 0.6, caps = [], depth = Infinity }) {
   const rows = [];
   let prev = null;
   for (const y of ys) {
@@ -195,7 +203,11 @@ function ribbon(out, hitAt, { clearOf = () => -Infinity, ys, across, n, raise, s
       return put(under[k], [x, y, base + raise(y, u)], shadeAt(y, u));
     }),
   );
-  const foot = rows.map(({ y, xs, under }) => [0, n - 1].map((k) => put(under[k], [xs[k], y, under[k].rest[2] + 0.0004], side)));
+  // Its sides go down to what's under them, but no deeper than `depth` under its face: hanging off her bust over an open neck, down
+  // to her cleavage they made the blade a slab centimetres thick (#1497).
+  const foot = rows.map(({ y, xs, under, base }) =>
+    [0, n - 1].map((k) => put(under[k], [xs[k], y, Math.max(under[k].rest[2] + 0.0004, base + raise(y, k ? 1 : -1) - depth)], side)),
+  );
   const quad = (a, b, c, d) => out.tris.push([a, c, b], [b, c, d]);
   const last = rows.length - 1;
   for (let r = 0; r < last; r++) {
