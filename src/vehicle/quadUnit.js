@@ -158,7 +158,7 @@ export class QuadUnit {
         crank: spec.crag ? null : new CrankHandle({ ...DEFAULT_CRANK_PARAMS }), // and its starting handle
       }),
       ...(spec.car && {
-        build: ({ dashStyle }) => buildCarModel({ kind: spec.car, bodyColor: spec.bodyColor, dashStyle }),
+        build: ({ dashStyle }) => buildCarModel({ kind: spec.car, bodyColor: spec.bodyColor, dashStyle, own: !!spec.owner }), // a bought car has no owner (usedSpec), so none of hers
         layout: carLayout(spec.car),
         groundOffset: CAR_GROUND_OFFSET,
         proxy: carProxy(spec.car),

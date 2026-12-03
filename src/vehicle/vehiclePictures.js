@@ -33,7 +33,7 @@ const KINDS = [
   ['tractor', (s, o) => [buildTractorModel(o), TRACTOR_LAYOUT]],
   ['utv', (s, o) => [buildUtvModel(o), UTV_LAYOUT]],
   ['landRover', (s, o) => [buildCabModel({ ...o, variant: s.crag ? 'crag' : 'tor' }), s.crag ? CRAG_LAYOUT : TOR_LAYOUT]],
-  ['car', (s, o) => [buildCarModel({ ...o, kind: s.car }), carLayout(s.car)]],
+  ['car', (s, o) => [buildCarModel({ ...o, kind: s.car, own: !!s.owner }), carLayout(s.car)]], // an ad's car is shot as nobody's (classifiedsView.js)
 ];
 
 /** A quad: no kind flag, and a body style the quad model knows. */
@@ -41,6 +41,9 @@ function buildQuad(s, o) {
   const model = buildQuadModel({ ...o, style: s.style, solo: s.solo, plateNumber: s.plateNumber, chokeStyle: s.chokeStyle, tapStyle: s.tapStyle, driveSwitch: s.driveSwitch ? { lock: !!s.diffLock } : null, wheels: s.wheels ?? null });
   return [model, s.wheels ? quadLayout(s.wheels) : QUAD_LAYOUT];
 }
+
+/** The spec an ad's photo is shot from: nobody's, as the bought one will be (`usedSpec`), so a Griffin has none of Jess's things (#1574). */
+export const adSpec = (spec) => spec && { ...spec, owner: undefined };
 
 /** How a spec's model is built, or null for one with no model to shoot. */
 export function pictureBuilder(spec) {
