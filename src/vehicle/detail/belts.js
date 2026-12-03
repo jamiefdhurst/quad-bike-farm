@@ -64,6 +64,14 @@ export function ribbonGeometry(points, width, thick, face = [0, 0, 1], { uv = fa
   return g;
 }
 
+/** A seat belt's worn webbing in the seat's own shape (beltRun), before anyone is laid in it: yours, as you can't see yourself. */
+export function seatBeltWornGeometry({ top, low, buckle, hip, lapOnly = false }) {
+  const run = beltRun({ top, low, buckle, hip });
+  const worns = [ribbonGeometry(run.lap, 0.046, 0.003, [0, 1, 0.4])];
+  if (!lapOnly) worns.push(ribbonGeometry(run.diagonal, 0.046, 0.003, [0, 0.3, 1]));
+  return merge(worns);
+}
+
 /**
  * A lap-and-diagonal belt for one seat, named `belt_<name>` with `stowed` (hanging down the pillar from the D-loop, the tongue
  * loose at the reel) and `worn` (across the person) children, the worn one hidden. `top`: the D-loop on the pillar; `low`: the
@@ -83,14 +91,11 @@ export function buildSeatBelt(name, { top, low, buckle, hip, lapOnly = false, ma
   worn.visible = false;
   group.add(stowed, worn);
   const out = Math.sign(top[0] - hip[0]) || 1; // which way the pillar is
-  group.userData.beltRun = { top, low, buckle, lapOnly, out }; // for laying it over whoever sits there (npc/beltSurface.js fitBeltTo)
+  group.userData.beltRun = { top, low, buckle, hip, lapOnly, out }; // for laying it over whoever sits there (npc/beltSurface.js fitBeltTo)
   const face = [out, 0, 0]; // hanging down the pillar it lies flat against it
   if (!lapOnly) mesh(ribbonGeometry([top, [low[0], low[1] + 0.08, low[2]]], 0.046, 0.003, face), web, stowed, 'beltWebbing');
   mesh(rounded(0.03, 0.05, 0.008, 0.003).translate(low[0] - out * 0.01, low[1] + 0.1, low[2]), m.steel, stowed, 'beltTongue');
-  const run = beltRun({ top, low, buckle, hip });
-  const worns = [ribbonGeometry(run.lap, 0.046, 0.003, [0, 1, 0.4])];
-  if (!lapOnly) worns.push(ribbonGeometry(run.diagonal, 0.046, 0.003, [0, 0.3, 1]));
-  mesh(merge(worns), web, worn, 'beltWorn');
+  mesh(seatBeltWornGeometry({ top, low, buckle, hip, lapOnly }), web, worn, 'beltWorn');
   // The fixed parts: the D-loop at the shoulder, the reel at the bottom of the pillar, the buckle on its stalk.
   if (!lapOnly) mesh(rounded(0.05, 0.03, 0.02, 0.008).translate(...top), m.plastic, group, 'beltLoop');
   mesh(rounded(0.06, 0.09, 0.05, 0.01).translate(low[0], low[1], low[2]), m.plastic, group, 'beltReel');

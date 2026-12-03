@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { bodyMesh, hairMask } from './outfit.js';
 import { fitWornBelt } from '../vehicle/detail/beltFit.js';
-import { wornBeltGeometry } from '../vehicle/detail/belts.js';
+import { wornBeltGeometry, seatBeltWornGeometry } from '../vehicle/detail/belts.js';
 
 // A girl's shape for her seat belt to lie on (#305, vehicle/detail/beltFit.js): the points of her skin and whatever she has on, posed as
 // she sits now, in the vehicle's frame. Only her body from the hips to the neck and the tops of her arms and thighs: her head and the
@@ -22,6 +22,7 @@ export const LAP_TOP = 0.12;
 
 
 const _v = new THREE.Vector3();
+const _f = new THREE.Vector3();
 const _m = new THREE.Matrix4();
 
 function shown(o) {
@@ -103,10 +104,14 @@ export function hipsIn(rig, frame) {
   return frame.worldToLocal(rig.bones.Hips.getWorldPosition(new THREE.Vector3())).toArray();
 }
 
+/** The bones a laid point of the belt moves with, the nearest of them: her spine, her hips and her shoulders. */
+export const FOLLOW_BONES = ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'LeftShoulder', 'RightShoulder'];
+
 /**
  * Lays a seat's worn belt (belts.js buildSeatBelt) over the girl sat in it, once for her as she is dressed: again only if someone else
- * sits there, or she puts on or takes off a layer or her hood. Returns whether it was laid just now. `outfit`: what she has on (it is a
- * new object whenever that changes).
+ * sits there, or she puts on or takes off a layer or her hood. Each laid point is tied to the nearest of her FOLLOW_BONES, so the belt
+ * moves with her as she sits (followBelt). Returns whether it was laid just now. `outfit`: what she has on (a new object whenever that
+ * changes).
  */
 export function fitBeltTo(belt, rig, outfit) {
   const run = belt?.userData.beltRun;
@@ -114,13 +119,74 @@ export function fitBeltTo(belt, rig, outfit) {
   const was = belt.userData.fittedTo;
   if (was && was.rig === rig && was.outfit === outfit && was.hood === !!rig.hoodIsUp) return false;
   const frame = belt; // the webbing is drawn in the belt group's own frame (the vehicle's: the group sits at its origin)
-  const hips = hipsIn(rig, frame);
-  const runs = fitWornBelt(run, hips, run.out, beltShape(rig, frame));
+  const neck = rig.bones.Neck ? frame.worldToLocal(rig.bones.Neck.getWorldPosition(new THREE.Vector3())).toArray() : null;
+  const runs = fitWornBelt(run, hipsIn(rig, frame), run.out, beltShape(rig, frame), undefined, neck);
+  // Each laid point (not the ends, on the car) in the frame of the bone nearest it, with the way it faces.
+  frame.updateMatrixWorld(true);
+  const bones = FOLLOW_BONES.map((n) => rig.bones[n]).filter(Boolean);
+  const tie = ({ points, faces }) =>
+    points.map((p, i) => {
+      if (i === 0 || i === points.length - 1) return { at: p, face: faces[i] };
+      const world = frame.localToWorld(new THREE.Vector3(...p));
+      let bone = bones[0];
+      for (const b of bones) if (b.getWorldPosition(_v).distanceTo(world) < bone.getWorldPosition(_v).distanceTo(world)) bone = b;
+      const inv = _m.copy(bone.matrixWorld).invert();
+      const face = new THREE.Vector3(...faces[i]).transformDirection(frame.matrixWorld).transformDirection(inv);
+      return { bone, at: world.applyMatrix4(inv), face };
+    });
+  belt.userData.follow = { diagonal: runs.diagonal && tie(runs.diagonal), lap: tie(runs.lap) };
+  belt.userData.fittedTo = { rig, outfit, hood: !!rig.hoodIsUp };
+  followBelt(belt);
+  return true;
+}
+
+/** Draws a laid belt where her bones have carried its points this frame, its ends where they are on the car. */
+export function followBelt(belt) {
+  const follow = belt.userData.follow;
+  if (!follow) return;
+  const toFrame = _m.copy(belt.matrixWorld).invert();
+  const place = (tied) => {
+    const points = [];
+    const faces = [];
+    for (const t of tied) {
+      if (!t.bone) {
+        points.push(t.at);
+        faces.push(t.face);
+        continue;
+      }
+      points.push(_v.copy(t.at).applyMatrix4(t.bone.matrixWorld).applyMatrix4(toFrame).toArray());
+      faces.push(_f.copy(t.face).transformDirection(t.bone.matrixWorld).transformDirection(toFrame).toArray());
+    }
+    return { points, faces };
+  };
+  const made = wornBeltGeometry({ diagonal: follow.diagonal && place(follow.diagonal), lap: place(follow.lap) });
+  const mesh = belt.getObjectByName('beltWorn');
+  const pos = mesh.geometry.attributes.position;
+  if (pos && pos.count === made.attributes.position.count && mesh.userData.laid) {
+    // The same shape each frame: its points moved in place, not a new geometry.
+    pos.array.set(made.attributes.position.array);
+    pos.needsUpdate = true;
+    mesh.geometry.attributes.normal.array.set(made.attributes.normal.array);
+    mesh.geometry.attributes.normal.needsUpdate = true;
+    mesh.geometry.computeBoundingSphere();
+    made.dispose();
+  } else {
+    mesh.geometry.dispose();
+    mesh.geometry = made;
+    mesh.userData.laid = true;
+  }
+}
+
+/** Puts a belt a girl wore back to the seat's own shape (yours, or nobody's), as buildSeatBelt made it. */
+export function unlayBelt(belt) {
+  if (!belt?.userData.fittedTo) return;
+  const run = belt.userData.beltRun;
   const mesh = belt.getObjectByName('beltWorn');
   mesh.geometry.dispose();
-  mesh.geometry = wornBeltGeometry(runs);
-  belt.userData.fittedTo = { rig, outfit, hood: !!rig.hoodIsUp };
-  return true;
+  mesh.geometry = seatBeltWornGeometry(run);
+  mesh.userData.laid = false;
+  belt.userData.fittedTo = null;
+  belt.userData.follow = null;
 }
 
 /**
@@ -137,14 +203,20 @@ export function girlsSeated(q, mount, companions, seats) {
 }
 
 /**
- * Lays each girl's worn belt in a vehicle over her (fitBeltTo), each frame it might need it: `girlIn` is seat -> the girl sat there. The
- * belts are found as poseUtvBelts found them, on the model.
+ * Each frame: lays each girl's worn belt in a vehicle over her (fitBeltTo) and moves it with her (followBelt), and puts a belt back to
+ * the seat's own shape once she has gone from the seat. `girlIn` is seat -> the girl sat there; the belts are found as poseUtvBelts found
+ * them, on the model.
  */
 export function fitGirlsBelts(q, girlIn) {
   const worn = q.belts.worn();
-  for (const [seat, c] of Object.entries(girlIn)) {
-    if (!worn[seat]) continue;
-    const belt = q.model.userData.belts?.[seat]?.worn?.parent;
-    if (belt) fitBeltTo(belt, c.rig, c.outfit);
+  for (const [seat, p] of Object.entries(q.model.userData.belts ?? {})) {
+    const belt = p?.worn?.parent;
+    if (!belt) continue;
+    const c = girlIn[seat];
+    if (!c || !worn[seat]) {
+      if (!c) unlayBelt(belt); // you, or nobody: the seat's own shape again
+      continue;
+    }
+    if (!fitBeltTo(belt, c.rig, c.outfit)) followBelt(belt);
   }
 }

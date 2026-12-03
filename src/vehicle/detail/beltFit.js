@@ -44,7 +44,8 @@ export const BELT_FIT = {
   reach: 0.35, // and how far it may drop: past that, nothing of hers is there and the guide point stays
   between: 3, // points added between each two of a guide, so the webbing can't cut a corner of her between them
   taut: 6, // passes pulling it taut
-  give: 0.8, // how much of the way into a hollow it bridges the webbing gives (pressed into her clothes, not a steel bar)
+  neck: [0, 0.424, 0.048], // her neck from her hips as the guides were drawn (sat, the clip's first frame): where hers is now moves the sash's guide
+  give: 0.9, // how much of the way into a hollow it bridges the webbing gives (pressed into her clothes, not a steel bar)
   steps: 4, // points of the drawn curve between each two laid points (belts.js wornBeltGeometry draws it with as many)
   checks: 8, // goes at lifting the laid points where the drawn curve between them dips into her
   cell: 0.03, // metres a side of the grid her triangles are sorted into, so a ray only tries those near it
@@ -166,8 +167,13 @@ export function acrossLine(at, dir, a, b) {
  * way back into a hollow it bridges. `hips`: her hips in the vehicle's frame; `out`: +1 when the belt's outer side is the vehicle's +x,
  * -1 when it is -x. Returns { points, faces }: the faces are the directions, the way the webbing faces at each point.
  */
-export function fitPath(guide, hips, out, s, p = BELT_FIT, from = null, to = null) {
-  const place = ([x, y, z]) => [hips[0] + out * x, hips[1] + y, hips[2] + z];
+export function fitPath(guide, hips, out, s, p = BELT_FIT, from = null, to = null, neck = null) {
+  // Moved with her neck as far as it is above her hips: she leans and her shoulders come forward as she sits on, and the guide with them.
+  const lean = neck ? [neck[0] - hips[0] - out * p.neck[0], neck[1] - hips[1] - p.neck[1], neck[2] - hips[2] - p.neck[2]] : [0, 0, 0];
+  const place = ([x, y, z]) => {
+    const k = Math.min(1, Math.max(0, y / p.neck[1]));
+    return [hips[0] + out * x + lean[0] * k, hips[1] + y + lean[1] * k, hips[2] + z + lean[2] * k];
+  };
   const abs = denser(guide, p.between).map((g) => ({ at: place(g.at), dir: unit([out * g.dir[0], g.dir[1], g.dir[2]]) }));
   const lift = abs.map(({ at, dir }, i) => {
     const along = unit(sub(abs[Math.min(i + 1, abs.length - 1)].at, abs[Math.max(i - 1, 0)].at));
@@ -227,10 +233,10 @@ export function fitPath(guide, hips, out, s, p = BELT_FIT, from = null, to = nul
  * each with the way it faces at each: `diagonal` from the D-loop `top` over her to the `buckle`, and `lap` from the reel `low` across her
  * to it. `lapOnly` gives no diagonal.
  */
-export function fitWornBelt({ top, low, buckle, lapOnly = false }, hips, out, shape, p = BELT_FIT) {
+export function fitWornBelt({ top, low, buckle, lapOnly = false }, hips, out, shape, p = BELT_FIT, neck = null) {
   const sashSoup = lapOnly ? null : soup(shape.sash, p.cell);
   const run = (guide, from) => {
-    const f = fitPath(guide, hips, out, sashSoup, p, from, buckle);
+    const f = fitPath(guide, hips, out, sashSoup, p, from, buckle, neck);
     return { points: [from, ...f.points, buckle], faces: [f.faces[0], ...f.faces, f.faces[f.faces.length - 1]] };
   };
   const lap = (() => {

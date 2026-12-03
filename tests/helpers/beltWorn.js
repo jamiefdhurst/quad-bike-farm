@@ -21,6 +21,9 @@ export const OVER = 0.015; // metres a laid point may stand off what it lies on:
 const ON = 0.001; // metres in that is on her surface, not through it: the measure's own rounding
 const LOOKS = [[0, 0, 1], [0, 1, 0], [0, 0.7, 0.7]].map((d) => new THREE.Vector3(...d).normalize());
 
+const SETTLE = 2; // seconds she sits before her belt goes on (seatBelts.js girlSeconds)
+export const STEP = 1 / 60;
+
 let built = null;
 /** The two cars' models, built once for every file. */
 export async function cars() {
@@ -45,7 +48,11 @@ export async function sit(rig, model, seat) {
   rig.mixer.update(0);
   rig.legSpread = 0;
   rig.pose = SEAT_POSES.bench;
-  rig.applyProcedural(0);
+  // Settled as the game has her when the belt goes on, a couple of seconds after she sits: the clip played on a frame at a time.
+  for (let t = 0; t < SETTLE; t += STEP) {
+    rig.mixer.update(STEP);
+    rig.applyProcedural(STEP);
+  }
   model.updateMatrixWorld(true);
   return () => anchor.remove(rig.root);
 }
@@ -121,8 +128,8 @@ export function inside(belt, surfs) {
 }
 
 /**
- * How far each laid point of a run stands off what is under it, back along the way it faces: the nearest of its middle and its two edges,
- * as the fit lays it by whichever of them meets her first. Infinity where nothing is within 20 cm.
+ * How far each laid point of a run stands off what is under it, back along the way it faces (and tipped either way along the run): the
+ * nearest of its middle and its two edges, as the fit lays it by whichever of them meets her first. Infinity where nothing is within 20 cm.
  */
 export function standOffs(run, surfs) {
   const w = FIT.BELT_FIT.width;
@@ -133,11 +140,16 @@ export function standOffs(run, surfs) {
     const along = new THREE.Vector3(...run.points[i + 1]).sub(new THREE.Vector3(...run.points[i - 1])).normalize();
     const across = new THREE.Vector3().crossVectors(along, d).normalize();
     let gap = Infinity;
+    // Back along the way it faces, and tipped 45 degrees either way along the run: where it rests on an overhang (the lower curve of her
+    // bust), straight back looks past it to her belly.
+    const tipped = [d, d.clone().add(along).normalize(), d.clone().sub(along).normalize()];
     for (const e of [-w / 2, 0, w / 2]) {
-      caster.set(new THREE.Vector3(...run.points[i]).addScaledVector(across, e), d);
-      caster.far = 0.2;
-      const hit = caster.intersectObjects(surfs, false)[0];
-      if (hit) gap = Math.min(gap, hit.distance);
+      for (const look of tipped) {
+        caster.set(new THREE.Vector3(...run.points[i]).addScaledVector(across, e), look);
+        caster.far = 0.2;
+        const hit = caster.intersectObjects(surfs, false)[0];
+        if (hit) gap = Math.min(gap, hit.distance);
+      }
     }
     gaps.push(gap);
   }
@@ -148,6 +160,25 @@ export function standOffs(run, surfs) {
 // across her chest, the lap belt across her lap. In between, pulled taut, it may bridge a hollow, but never by more than FAR.
 const TOUCH = { diagonal: { 'her shoulder': [2, 8], 'her chest': [9, 22] }, lap: { 'her lap': [0, 24] } };
 export const FAR = 0.08; // metres any laid point may stand off her, bridging a hollow: under Jess's bust, the sash pulled taut to her hip
+
+/**
+ * Moves her on from where the belt was laid, the belt following her as the game moves it each frame: `seconds` of the sitting clip with
+ * `pose` (the bench's, or one of her ways of sitting on top of it) eased in over the first half second. Calls `look()` at each of `at`.
+ */
+export async function moveOn(rig, model, belt, { seconds, pose = null, at = [], look }) {
+  const { SEAT_POSES, addPose } = await import('../../src/npc/poseMoves.js');
+  const { followBelt } = await import('../../src/npc/beltSurface.js');
+  let next = 0;
+  for (let t = 0, i = 0; t < seconds; t += STEP, i++) {
+    rig.pose = pose ? addPose(SEAT_POSES.bench, pose, Math.min(1, t / 0.5)) : SEAT_POSES.bench;
+    rig.mixer.update(STEP);
+    rig.applyProcedural(STEP);
+    model.updateMatrixWorld(true);
+    followBelt(belt);
+    if (next < at.length && t >= at[next]) await look(at[next++]);
+  }
+  rig.pose = SEAT_POSES.bench;
+}
 
 /** Sits her in every seat of both cars in turn, lays her belt and measures it: what breaks, as strings. */
 export async function measureBelts(rig, outfit) {
@@ -171,7 +202,8 @@ export async function measureBelts(rig, outfit) {
         const worst = deep.reduce((a, b) => (b.depth > a.depth ? b : a));
         fails.push(`${where}: ${deep.length} points of the belt inside her, the deepest ${Math.round(worst.depth * 1000)} mm at (${from(worst.at)}) from her hips`);
       }
-      const runs = fitWornBelt(belt.userData.beltRun, hips, out, beltShape(rig, belt));
+      const neck = belt.worldToLocal(rig.bones.Neck.getWorldPosition(new THREE.Vector3())).toArray();
+      const runs = fitWornBelt(belt.userData.beltRun, hips, out, beltShape(rig, belt), undefined, neck);
       for (const [name, run] of Object.entries(runs)) {
         if (!run) continue;
         const gaps = standOffs(run, surfs.all);
