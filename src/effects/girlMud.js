@@ -239,7 +239,12 @@ export class GirlMud {
       if (!kind || !part.isMesh || !part.material.isMeshStandardMaterial) continue;
       const pos = part.geometry.attributes.position;
       if (part.isSkinnedMesh) {
-        part.geometry.setAttribute('girlPos', pos.clone());
+        // A garment kept from her last fitting (outfit.js, #872) has its own already: brought up to date in place, its marks where they were.
+        const had = part.geometry.attributes.girlPos;
+        if (had?.count === pos.count) {
+          had.array.set(pos.array);
+          had.needsUpdate = true;
+        } else part.geometry.setAttribute('girlPos', pos.clone());
       } else {
         const m = toBody.clone().multiply(part.matrixWorld);
         const out = new THREE.Float32BufferAttribute(pos.count * 3, 3);
