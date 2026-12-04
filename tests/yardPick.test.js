@@ -101,14 +101,24 @@ describe('every job the panel offered is on a part of every vehicle (#1616)', ()
     }
   });
 
-  it('waits for a part under the bonnet to be in sight', () => {
+  it('waits for the jobs under a car\'s bonnet to be in sight, rather than putting them on another part', () => {
     const tor = models.find((m) => m.id === 'tor');
     const { pick, unit } = finder(tor);
-    const shut = pick.partFor(unit, YARD_JOB_BY_ID.service);
+    for (const id of ['service', 'row:idle:up', 'row:limiter:up', 'cable']) expect(pick.partFor(unit, YARD_JOB_BY_ID[id]), id).toEqual([]); // bonnet shut
     pick.inSight = () => true;
-    const open = pick.partFor(unit, YARD_JOB_BY_ID.service);
-    expect(open[0]?.part).toBe('plugCap');
-    expect(shut[0]?.part ?? null).not.toBe('plugCap');
+    expect(pick.partFor(unit, YARD_JOB_BY_ID.service)[0]?.part).toBe('plugCap');
+  });
+
+  it('keeps the parts of the vehicle the box was put down by, though the box is past its usual reach of it', () => {
+    const { game, unit, ws, pick } = yard();
+    game.toolbox.held = true;
+    ws.putDownBy(unit);
+    game.toolbox.model.position.set(4, 0, 0); // at a long vehicle's end
+    pick.update(1);
+    expect(pick.unit).toBe(unit);
+    game.toolbox.model.position.set(7, 0, 0);
+    pick.update(1);
+    expect(pick.unit).toBeNull();
   });
 
   it('puts the tyres\' jobs on every valve, each with its own wheel', () => {

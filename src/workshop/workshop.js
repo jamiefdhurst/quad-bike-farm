@@ -186,6 +186,7 @@ export class Workshop {
     if (e.isRunning || e.state === 'cranking') return void this.game.hud.toast('Switch it off first');
     if (unit.quad.speed > 0.5) return;
     this.entryFor(unit);
+    this.putBy = unit; // its parts offer the jobs while the box stands open by it (yardPick.js)
     if (this.game.toolbox.held) this.game.tools.putToolboxDown();
     this.game.toolBoard.standingOpen = true;
     for (const c of this.game.companions) c.voice.onTinker?.('open');

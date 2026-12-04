@@ -14,9 +14,10 @@ import { YARD_JOBS, firstNode, groupByPart } from './yardJobs.js';
  */
 export const DEFAULT_YARD_PICK_PARAMS = {
   reach: 2.5, // m from the open box to the vehicle for its parts to offer the box's jobs
+  byReach: 5, // m from the middle of the vehicle the box was put down by, for that one to keep its parts' jobs (a long car or the tractor)
   every: 0.3, // seconds between looks at which vehicle is by the box and what its parts offer
 };
-export const YARD_PICK_PARAM_RANGES = { reach: [1, 5, 0.1], every: [0.05, 1, 0.05] };
+export const YARD_PICK_PARAM_RANGES = { reach: [1, 5, 0.1], byReach: [2, 8, 0.1], every: [0.05, 1, 0.05] };
 
 const PART_REACH = 2.2; // m from the part: you have to be stood at it
 
@@ -51,6 +52,9 @@ export class YardPick {
     const box = g.toolbox;
     if (!box || box.held || box.carried || !g.toolBoard?.standingOpen || g.player.isRiding || this.host?.active || g.bench?.isOpen) return null;
     const at = box.model.position;
+    // The vehicle it was put down by, while it is still there: a car's nose or a tractor's back is further from its middle than the reach.
+    const by = g.workshop?.putBy;
+    if (by && g.units?.includes(by) && !by.engine.isRunning && by.quad.speed <= 0.5 && !by.quad.driver && !by.quad.rider && Math.hypot(by.quad.position.x - at.x, by.quad.position.z - at.z) < this.params.byReach) return by;
     let best = null;
     let bestD = this.params.reach;
     for (const unit of g.units ?? []) {
@@ -87,6 +91,9 @@ export class YardPick {
       // Every valve takes the tyres' jobs, each with its own wheel's gauge; anything else starts at its first part in sight.
       if (found.length) return job.row === 'tyres' ? found : found.slice(0, 1);
     }
+    // A job by hand whose parts are under a car's bonnet or the Yak's bed waits for it to go up, as at the bench; only a quad's seat, whose
+    // parts are made the first time it comes off, puts its jobs on a part nearby meanwhile (its air box), which say to take the seat off.
+    if (byHand && !unit.quad.liftSeat) return [];
     const model = unit.quad.model;
     const name = firstNode(job.quickAt, (n) => !!model.getObjectByName(n) && this.inSight(unit, model.getObjectByName(n)));
     if (!name) return [];
