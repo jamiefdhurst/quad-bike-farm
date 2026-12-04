@@ -134,7 +134,7 @@ export class TyreSet {
   /**
    * @param {object} [set]   { psi: [4], brand: { front, rear }, tread: { front, rear } }
    * @param {object} [P]     DEFAULT_TYRE_PARAMS
-   * @param {object} [tune]  the toolbox's tunables (tuneUp.js): the psi effects live there, so they stay in the panel
+   * @param {object} [tune]  the toolbox's tunables (tuneUp.js): the psi effects live there, so they stay in the Tune tab
    */
   constructor(set = newTyres(), P = DEFAULT_TYRE_PARAMS, tune = { stockPsi: 4, psiGrip: 0.06, psiMudGrip: 0.1, psiRolling: 0.12, psiStiffness: 0.07 }) {
     this.psi = [...set.psi];
