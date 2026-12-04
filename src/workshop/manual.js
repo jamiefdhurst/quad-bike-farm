@@ -6,6 +6,7 @@
 
 import { JOBS, JOB_KINDS, ENGINE_JOB_KINDS } from './benchJobs.js';
 import { TUNE_KINDS } from './tuneSteps.js';
+import { FUEL_AIR_KINDS } from './fuelAirSteps.js';
 import { SHED_JOB_KINDS } from './shedJobs.js';
 import { stepTool } from './benchMenu.js';
 import { faultKindsFor, hasBoot, hasCarb } from '../vehicle/faults.js';
@@ -79,6 +80,7 @@ export function factsOf(spec, P = DEFAULT_MANUAL_PARAMS, book = VEHICLE_BOOKS[sp
       clutch: kinds.has('clutch'),
       belt: kinds.has('belt'),
       tap: kinds.has('tapClog'),
+      fuelTap: !spec.fuel?.noTap, // a tap, and under it the sediment bowl the water is drained from (#1613)
       carb: hasCarb(e),
       boot: hasBoot(e),
       sump: hasSump(e),
@@ -163,13 +165,18 @@ export function hasPage(kind, f) {
     case 'pulleyStiffer':
     case 'pulleySofter':
       return h.belt;
+    // The toolbox's fuel jobs (#1613): bled on a diesel, the water drained on a petrol one with a tap; every vehicle can be pumped out.
+    case 'bleed':
+      return f.diesel;
+    case 'water':
+      return h.fuelTap && !f.diesel;
     default:
       return true;
   }
 }
 
 /** Every job with a page somewhere in the book: the menu's, the shed kit's, the engine swaps, the full service's own two and the barn finds'. */
-export const MANUAL_KINDS = [...new Set([...JOB_KINDS, ...TUNE_KINDS, 'plugTyre', 'filter', 'belt', 'snowBlade', 'snowBladeOff', 'chargeOn', 'chargeOff', ...SHED_JOB_KINDS, ...ENGINE_JOB_KINDS, ...BARN_FIND])];
+export const MANUAL_KINDS = [...new Set([...JOB_KINDS, ...TUNE_KINDS, ...FUEL_AIR_KINDS, 'plugTyre', 'filter', 'belt', 'snowBlade', 'snowBladeOff', 'chargeOn', 'chargeOff', ...SHED_JOB_KINDS, ...ENGINE_JOB_KINDS, ...BARN_FIND])];
 
 // The figures ------------------------------------------------------------------------------------------------------------------------
 
@@ -240,6 +247,10 @@ export const FIGURES = {
   ...Object.fromEntries(['clutchStiffer', 'clutchSofter', 'pulleyStiffer', 'pulleySofter'].map((k) => [k, () => [['A spring a step', 'about 150 rpm on the bite'], ['Spring bolts', nm(10)]]])),
   ...Object.fromEntries(['tyresUp', 'tyresDown'].map((k) => [k, (f) => [['Tyre pressure', BY_KIND(f, PSI)]]])),
   stock: (f) => [['Every setting', 'back to its mark'], ['Tyre pressure', BY_KIND(f, PSI)]],
+  // The toolbox's fuel jobs (#1613).
+  bleed: () => [['Bleed screw', `10 mm, ${nm(6)}`], ['Work the lever', 'until no bubbles come']],
+  pumpOut: (f) => [['Drain screw', nm(2)], ['Fill after', f.diesel ? 'red diesel' : f.strokes === 2 ? 'petrol with 50:1 oil' : 'unleaded petrol']],
+  water: () => [['Drain screw', nm(2)], ['Let it run', 'until the fuel comes clean']],
 };
 
 // The drawings: a line drawing on each page, one of a few by what the job works on (manualDrawing.js draws them).
@@ -256,6 +267,7 @@ const DRAWING_OF = {
   idleUp: 'carb', idleDown: 'carb', leaner: 'carb', richer: 'carb', jetBigger: 'carb', jetSmaller: 'carb', stopOut: 'carb', stopIn: 'carb', // #1470
   revsUp: 'engine', revsDown: 'engine', clutchStiffer: 'belt', clutchSofter: 'belt', pulleyStiffer: 'belt', pulleySofter: 'belt',
   tyresUp: 'wheel', tyresDown: 'wheel', stock: 'engine',
+  bleed: 'engine', pumpOut: 'carb', water: 'carb', // #1613
 };
 
 /** The tools a job's steps name, in the order it first wants them; your hands when it names none. */

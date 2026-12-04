@@ -295,7 +295,7 @@ export function buildTractorModel({ bodyColor = 0xb02a20, dashStyle = 'tractor' 
   // The cowl behind the bonnet: the fuel tank and the instrument panel in one, its top sloping to the driver. The panel is a pressed steel
   // plate, the same red, with the dash's dials, key and lamps set straight into it (no housing, no plastic).
   add(loftGeometry(MF_COWL, { exponent: 6 }), paint, root, 'cowl'); // a squarer section than the bonnet's, so its top is flat out to its edges and the controls on it stand on it
-  add(new THREE.CylinderGeometry(0.036, 0.04, 0.025, 14), MAT.castDark, root).position.set(0.17, panelY0(-0.02) + 0.004, -0.02); // the filler cap, behind the panel
+  add(new THREE.CylinderGeometry(0.036, 0.04, 0.025, 14), MAT.castDark, root, 'tankCap').position.set(0.17, panelY0(-0.02) + 0.004, -0.02); // the filler cap, behind the panel, named for pumping the tank out by hand (#1613)
   // The dash group on the cowl's slope, scaled up to the real size of the instruments (the mockup is in millimetres at half scale).
   const DASH_SCALE = 1.5;
   const nrm = new THREE.Vector3(0, Math.sin(MF_PANEL.tilt), -Math.cos(MF_PANEL.tilt));

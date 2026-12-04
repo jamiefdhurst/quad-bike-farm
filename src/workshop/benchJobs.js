@@ -9,6 +9,7 @@ import { tyrePart } from '../vehicle/tyres.js';
 import { SHED_JOBS, finishShedJob } from './shedJobs.js';
 import { PLASTIC_WORDS, hasBoot, hasCarb } from '../vehicle/faults.js';
 import { TUNE_JOBS } from './tuneSteps.js';
+import { FUEL_AIR_JOBS, finishFuelAirJob } from './fuelAirSteps.js';
 
 export const DEFAULT_BENCH_PARAMS = {
   holdScale: 1, // multiplier on how long every hold takes, so the whole bench can be quicker or slower
@@ -43,6 +44,8 @@ export const DEFAULT_BENCH_PARAMS = {
   spotBotchedAim: 0.35, // aim of a pair of spotlamps fitted badly (1 is true; lower points low and off to one side)
   snorkelBotchedSeal: 0.35, // seal of a snorkel fitted badly (1 is bedded in; lower lets some of the water back in)
   pressureOff: 0.6, // psi under (or over) stock that a tyre fill at the compressor ends up when the hold was let go early or held too long
+  bleedStripAir: 0.4, // air let back into a diesel's fuel line by a bleed screw stripped doing it up (#1613): it wants bleeding again
+  filterYard: 0.15, // clog left in an air filter knocked out by hand in the yard, with no washer or filter oil (#1613), until the bench washes it
   turnForce: 0.8, // seconds a setting can be held on against the end of its travel before it is forced (#1470): a screw strips, a dial snaps
 };
 
@@ -61,6 +64,8 @@ export const BENCH_PARAM_RANGES = {
   spotBotchedAim: [0, 1, 0.05],
   snorkelBotchedSeal: [0, 1, 0.05],
   pressureOff: [0, 2, 0.1],
+  bleedStripAir: [0, 1, 0.05],
+  filterYard: [0, 1, 0.05],
   turnForce: [0.2, 3, 0.1],
   chainBotched: [0, 1, 0.05],
   crashBotched: [0, 1, 0.05],
@@ -90,6 +95,7 @@ export const TYRES_PART = '@tyres';
 export const JOBS = {
   ...SHED_JOBS,
   ...TUNE_JOBS, // the toolbox's adjustments, each way a job (#1470)
+  ...FUEL_AIR_JOBS, // the toolbox's fuel jobs by hand (#1613): bled at the lift pump, pumped out, the water drained at the tap
   plug: {
     name: 'Change the spark plug',
     steps: [
@@ -769,6 +775,7 @@ export function finishJob(job, target, P = DEFAULT_BENCH_PARAMS) {
   if (job.kind in SHED_JOBS) return finishShedJob(job, target, P);
   // A tuning job (#1470): its setting moved as it went, click by click (workshop.js turnerFor); the turner says where it ended up.
   if (job.kind in TUNE_JOBS) return job.turner?.done?.(job) ?? job.def.name;
+  if (job.kind in FUEL_AIR_JOBS) return finishFuelAirJob(job, target, P); // the toolbox's fuel jobs (#1613)
   const { engine, faults, fuel } = target;
   const botched = job.botched;
   if (job.kind === 'plug') {
@@ -974,6 +981,11 @@ export function finishJob(job, target, P = DEFAULT_BENCH_PARAMS) {
     return `The ${where} is held with cable ties. It is not pretty, but it will not come apart`;
   }
   if (job.kind === 'filter') {
+    // In the yard (#1613) it is only knocked out by hand, with no washer or filter oil out there: better, not clean, until the bench.
+    if (job.rough) {
+      if (target.filter) target.filter.clog = Math.min(target.filter.clog, P.filterYard);
+      return 'Knocked the worst of the muck out of the air filter: it wants washing and oiling at the bench';
+    }
     // Washing it is the fix; oiled too lightly it lets some dust by, too heavily it drips and chokes it (#1462: a foam filter).
     const blow = job.outcome('blow');
     if (target.filter) target.filter.clog = blow === 'good' ? 0 : Math.min(target.filter.clog, P.filterLeft);
@@ -1032,6 +1044,8 @@ export function finishJob(job, target, P = DEFAULT_BENCH_PARAMS) {
 /** Which jobs a quad can have done: the pre-mix oil is for the two-strokes, the sump's for the petrol four-strokes, the chain's for the chain-driven, the belt's for the belt-driven. */
 export function jobAvailable(kind, engine, P = DEFAULT_BENCH_PARAMS, chain = false, valves = engine.params.strokes !== 2, clutch = false, spots = null, snorkel = null, motWear = null, blade = null, belt = false) {
   if (kind === 'newBelt') return !!belt; // only a belt-driven quad has a drive belt to change
+  if (kind === 'bleed') return !!engine.params.compressionIgnition; // only a diesel's line fills with air (#1613)
+  if (kind === 'water') return !engine.params.runsOnDiesel; // the petrol ones' sediment bowl (the bench checks for a tap and water in it)
   if (kind === 'electrics') return !!motWear;
   if (kind === 'snowBlade') return !!blade?.canFit && !blade.fitted;
   if (kind === 'snowBladeOff') return !!blade?.fitted;

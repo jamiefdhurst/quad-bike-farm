@@ -12,6 +12,7 @@ import { DEFAULT_SERVICE_PARAMS, SERVICE_PARAM_RANGES, ServiceRun, servicePlan, 
 import { JOB_GROUPS, menuRows, pointAtGroup, shownGroup, stepGroup, stepRow, stepTool } from './benchMenu.js';
 import { HandJobHost } from './handJobHost.js';
 import { TUNE_KINDS, TUNE_WAYS, isTuneKind } from './tuneSteps.js';
+import { FUEL_AIR_KINDS, isFuelAirKind } from './fuelAirSteps.js';
 import { jobSpec } from './handJob.js';
 import { WorkshopManual } from './manualHost.js';
 import { DEFAULT_BENCH_PARAMS, BENCH_PARAM_RANGES, JOBS, JOB_KINDS, ENGINE_JOB_KINDS, BenchJob, finishJob, jobAvailable, jobPart, tyreJobFor, inBay, benchCandidates, bootLook, exhaustJointLook, clutchLook, valvesLook, crashLook, plasticLook, beltLook, cableLook } from './benchJobs.js';
@@ -107,7 +108,7 @@ export class Bench {
     const blade = unit.quad.snowBlade?.fitted ? 'snowBladeOff' : 'snowBlade';
     // The air filter and the belt check are rows of their own as well as steps of the service (#1462, #1466), so they can be done by hand:
     // canBegin keeps each to the service plan.
-    const own = this.stillFound(unit) ? [...unit.barnFind.kinds, ...(unit.engine.params.noStarter ? [] : [charger])] : [...JOB_KINDS, 'filter', 'belt', charger, blade, ...this.tuneKindsFor(unit)];
+    const own = this.stillFound(unit) ? [...unit.barnFind.kinds, ...(unit.engine.params.noStarter ? [] : [charger])] : [...JOB_KINDS, 'filter', 'belt', ...FUEL_AIR_KINDS, charger, blade, ...this.tuneKindsFor(unit)];
     return [...own, ...SHED_JOB_KINDS, ...ENGINE_JOB_KINDS];
   }
 
@@ -216,6 +217,8 @@ export class Bench {
     if (ENGINE_JOB_KINDS.includes(kind)) return !this.engineWhyNot(kind, unit) && !unit.engine.isRunning;
     if (kind in SHED_JOBS) return !this.shedWhyNot(kind, unit);
     if ((kind === 'filter' || kind === 'belt') && !servicePlan(factsOf(unit)).includes(kind)) return false;
+    // The toolbox's fuel jobs (#1613): only while there is something to do, as its buttons were (air in a diesel's line, the wrong fuel, water at the tap).
+    if (isFuelAirKind(kind) && this.game.workshop?.fuelWhyNot(unit, kind)) return false;
     if (kind === 'newTyres' && !this.tyreJob(unit)) return false;
     if (kind === 'plasticTie' && !(unit.quad.faults.plasticPieces.length && unit.quad.faults.has('plastic'))) return false; // only while something is cracked
     return this.partOk(kind, unit) && this.batteryHandsOk(kind, unit) && (this.stillFound(unit) && kind !== 'chargeOn' && kind !== 'chargeOff' ? unit.barnFind.available(kind) : this.stillFound(unit) && !unit.barnFind.tarpOff ? false : jobAvailable(kind, unit.engine, this.params, unit.quad.faults.hasChain, unit.quad.faults.hasValves, unit.quad.faults.hasClutch, unit.quad.spotlamps, unit.quad.snorkel, unit.quad.motWear, unit.quad.snowBlade, unit.quad.faults.canHave('belt')));

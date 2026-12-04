@@ -10,7 +10,7 @@ export const JOB_GROUPS = [
   {
     id: 'engine',
     name: 'Engine',
-    kinds: ['kick', 'plug', 'carb', 'degum', 'fuel', 'tap', 'cable', 'boot', 'filter', 'oil', 'sump', 'gasket', 'coolant', 'valves', 'mounts', 'exhaustJoint', 'packing', 'exhaust', 'clutch', 'belt', 'newBelt', 'topEnd', 'bore', 'pull', 'swap'],
+    kinds: ['kick', 'plug', 'carb', 'degum', 'fuel', 'tap', 'water', 'pumpOut', 'bleed', 'cable', 'boot', 'filter', 'oil', 'sump', 'gasket', 'coolant', 'valves', 'mounts', 'exhaustJoint', 'packing', 'exhaust', 'clutch', 'belt', 'newBelt', 'topEnd', 'bore', 'pull', 'swap'],
   },
   {
     id: 'wheels',
@@ -107,7 +107,7 @@ const TOOL_WORDS = [
   [/\bvice\b/i, 'vice'],
   [/\bdrill\b/i, 'drill'],
   [/\bclamp\b/i, 'clamp'],
-  [/\bpump\b/i, 'pump'],
+  [/\b(?<!(lift|hand) )pump\b/i, 'pump'], // the foot pump, not the lift pump's lever or the hand pump a tank is pumped out with (#1613)
   [/\bwith the tool\b/i, 'valve core tool'],
   // What a step does to a fixing, where it names no tool: nuts and bolts want a spanner, screws, hose clips and clamps a screwdriver.
   [/\b(nuts?|locknuts|bolts?|terminals?|springs|mounts)\b/i, 'spanner'],

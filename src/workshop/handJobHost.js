@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { registerTuning } from '../core/tuning.js';
-import { HandJob, HAND, DEFAULT_HAND_JOB_PARAMS, HAND_JOB_PARAM_RANGES, WHEEL_JOB_KINDS, BRAKE_JOB_KINDS, jobSpec, jobWheel, wheelWords, handedTool, isSpanner } from './handJob.js';
+import { HandJob, HAND, DEFAULT_HAND_JOB_PARAMS, HAND_JOB_PARAM_RANGES, WHEEL_JOB_KINDS, BRAKE_JOB_KINDS, jobSpec, jobWheel, wheelWords, handedTool, isSpanner, yardFilter } from './handJob.js';
 import { BenchJob, JOBS } from './benchJobs.js';
 import { TOOL_BY_ID } from '../items/toolKit.js';
 import { buildPlugPart } from './partModels.js';
@@ -8,6 +8,7 @@ import { DEFAULT_COOLANT_BOTTLE_PARAMS } from '../items/coolantBottle.js';
 import { fittingSpotlamps } from '../vehicle/spotlampModel.js';
 import { fittingSnowBlade } from '../vehicle/snowBladeModel.js';
 import { TUNE_WAYS, STOCK_KIND, VALVE_WHEELS, isTuneKind, stockKey } from './tuneSteps.js';
+import { bleedTurner } from './fuelAirSteps.js';
 
 /**
  * A job done by hand in the running game (#220): the bench starts it, its menu goes, and you do each step on the vehicle itself with what is
@@ -127,6 +128,8 @@ export class HandJobHost {
     this.hand = new HandJob(job, spec, this.params);
     // A tuning job's setting moves as its turn step clicks round (#1470): the toolbox keeps the vehicle's settings and stock.
     if (isTuneKind(job.kind)) job.turner = this.game.workshop?.turnerFor(unit, job.kind) ?? null;
+    // The lift pump's lever (#1613): a stroke each click while E is held, until the fuel runs through with no air in it.
+    if (job.kind === 'bleed') job.turner = bleedTurner(unit.quad, job.def.steps.find((s) => s.kind === 'turn').each, () => this.game.hud.toast('Nothing in the tank to push through: put some red diesel in first', 3));
     // Back to stock: a setting off stock with no part on this vehicle to do it by (a car's or the tractor's clutch row) goes back now.
     if (job.kind === STOCK_KIND) for (const k of this.game.workshop?.offStock(unit) ?? []) if (!Object.entries(spec.steps).some(([id, a]) => a && stockKey(id) === k)) this.game.workshop.resetOne(unit, k);
     this.nodes = {};
@@ -170,7 +173,7 @@ export class HandJobHost {
     for (const [key, p] of Object.entries(this.hand.parts)) {
       const from = p.fixture ? this.game.scene : model; // the parts washer stands in the barn, not on the vehicle (#1460)
       // A wheel's tyre and valve go with it to the floor; a brake or a bearing behind it stays on its mounting (#1467).
-      const node = p.inboard ? this.behindWheel(model, p) : p.crack ? this.crackMark() : p.near ? this.nearMark(model, p) : p.loose && this.lying ? this.lying : this.nodes[key]?.name === p.node ? this.nodes[key] : from?.getObjectByName(p.node);
+      const node = p.inboard ? this.behindWheel(model, p) : p.crack ? this.crackMark() : p.near ? this.nearMark(model, p) : p.spot ? this.spotMark(model, p) : p.loose && this.lying ? this.lying : this.nodes[key]?.name === p.node ? this.nodes[key] : from?.getObjectByName(p.node);
       if (!node || this.nodes[key] === node) continue;
       this.nodes[key] = node;
       this.proxyFor(key);
@@ -239,6 +242,22 @@ export class HandJobHost {
     return marker;
   }
 
+  /**
+   * A marker at `p.spot` on the vehicle's model, in its own frame (#1613): a tank cap where the model draws none to name. Made the first
+   * time a job wants it and taken away when the job ends, as the others are.
+   */
+  spotMark(model, p) {
+    if (!model) return null;
+    let marker = model.children.find((o) => o.name === p.node);
+    if (marker) return marker;
+    marker = new THREE.Object3D();
+    marker.name = p.node;
+    marker.userData.handMarker = true;
+    marker.position.set(...p.spot);
+    model.add(marker);
+    return marker;
+  }
+
   /** Something to look at on part `key`: a small ball round its node's middle, carried on the node so it goes where the vehicle goes. */
   proxyFor(key) {
     let proxy = this.proxies[key];
@@ -261,7 +280,7 @@ export class HandJobHost {
     const part = this.hand?.parts[key];
     const at = part?.at;
     const offset = part?.near ? null : part?.offset; // a marker by another part is at its own spot (nearMark)
-    if (part?.inboard || part?.near) proxy.position.set(0, 0, 0); // a marker behind the wheel is the spot itself (#1467)
+    if (part?.inboard || part?.near || part?.spot) proxy.position.set(0, 0, 0); // a marker behind the wheel is the spot itself (#1467)
     else if (at && part.onHub) proxy.position.copy(this.onWheel(node, at, this.sideOf(node))); // a valve on the wheel in place (#1470)
     else if (at) proxy.position.copy(this.onWheel(node, at));
     else if (offset) proxy.position.set(...offset); // a fixture's: up from its foot to where you work it (the washer's sink)
@@ -848,13 +867,15 @@ export class HandJobHost {
   debugYard(id = null, kind = 'plug') {
     kind = kindOf(kind);
     const me = this.game.player.position;
-    const units = this.game.units.filter((u) => !u.engine.isRunning && this.specFor(u, kind) && (!id || u.id === id || u.model === id));
+    // The air filter in the yard is knocked out with no parts washer (#1613): the bench's spec, without the washer's steps.
+    const yardSpec = (u) => (kind === 'filter' ? (jobSpec(u.model, 'filter') ? yardFilter(jobSpec(u.model, 'filter')) : null) : this.specFor(u, kind));
+    const units = this.game.units.filter((u) => !u.engine.isRunning && yardSpec(u) && (!id || u.id === id || u.model === id));
     const unit = units.sort((a, b) => a.quad.position.distanceTo(me) - b.quad.position.distanceTo(me))[0];
     const what = kind === 'plug' ? 'a spark plug to change' : 'that job';
     if (!unit) return id ? `no ${id} switched off with ${what}` : `no vehicle switched off with ${what}`;
     const job = new BenchJob(kind, this.bench.params, this.game.spares);
-    if (['tyre', 'carb', 'chain', 'newBelt', 'cable'].includes(kind)) job.rough = true; // left rough until the bench in the yard, as the toolbox's (#1459, #1460, #1466)
-    this.start(unit, job, this.specFor(unit, kind), { yard: true });
+    if (['tyre', 'carb', 'chain', 'newBelt', 'cable', 'filter'].includes(kind)) job.rough = true; // left rough until the bench in the yard, as the toolbox's (#1459, #1460, #1466, #1613)
+    this.start(unit, job, yardSpec(unit), { yard: true });
     this.bench.say('jobStart', kind);
     return `started ${job.def.name.toLowerCase()} by hand on the ${unit.label}, as the toolbox does in the yard${kind === 'plug' && unit.quad.model.getObjectByName('bonnet') ? ': lift the bonnet to get at it' : ''}`;
   }
