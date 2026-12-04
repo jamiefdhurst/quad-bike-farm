@@ -7,6 +7,7 @@ import { buildPlugPart } from './partModels.js';
 import { DEFAULT_COOLANT_BOTTLE_PARAMS } from '../items/coolantBottle.js';
 import { fittingSpotlamps } from '../vehicle/spotlampModel.js';
 import { fittingSnowBlade } from '../vehicle/snowBladeModel.js';
+import { TUNE_WAYS, STOCK_KIND, VALVE_WHEELS, isTuneKind, stockKey } from './tuneSteps.js';
 
 /**
  * A job done by hand in the running game (#220): the bench starts it, its menu goes, and you do each step on the vehicle itself with what is
@@ -75,6 +76,7 @@ export class HandJobHost {
   /** The spec to do `kind` on `unit` by hand, or null when the menu does it (no spec for it, or a step of a full service). */
   specFor(unit, kind, service = false) {
     if (service) return null;
+    if (isTuneKind(kind)) return this.tuneSpec(unit, kind);
     // The filter by hand is washed at the parts washer (#1462), shed kit you may not have bought: without one it runs in the menu as before.
     if (kind === 'filter' && this.game.shed && !this.game.shed.has('washer', this.game.farm?.day)) return null;
     if (!WHEEL_JOB_KINDS.includes(kind) && !BRAKE_JOB_KINDS.includes(kind) && kind !== 'crash') return jobSpec(unit?.model, kind); // by its model: a second Farm 300 has the same spec
@@ -83,6 +85,24 @@ export class HandJobHost {
     const wheels = unit?.quad?.layout?.wheels;
     const i = jobWheel(kind, unit?.quad?.faults, unit?.quad?.tyres);
     return wheels?.[i] ? jobSpec(unit.model, kind, { wheel: wheels[i].name, where: wheelWords(wheels, i) }) : jobSpec(unit?.model, kind);
+  }
+
+  /**
+   * A tuning job's spec on `unit` (#1470): a tyre job goes round the valves of the wheels it really has (a bike's two), and back to stock
+   * has a step only for each setting that is off stock (workshop.js offStock). Null when there is nothing for it to do.
+   */
+  tuneSpec(unit, kind) {
+    const wheels = new Set((unit?.quad?.tyres?.realWheels ?? []).map((w) => unit.quad.layout?.wheels?.[w.i]?.name?.replace(/^wheel_/, '')).filter(Boolean));
+    if (kind === STOCK_KIND) {
+      // Only the settings off stock that this vehicle has a part for (a CVT's springs are its pulley step); a car's or the tractor's
+      // clutch row has none, and is put back as the job starts (start). Nothing with a part to do: no job, the panel puts it back at once.
+      const all = jobSpec(unit?.model, kind);
+      const only = (this.game.workshop?.offStock(unit) ?? []).flatMap((k) => (k === 'clutch' ? ['clutch', 'pulley'] : [k])).filter((id) => all?.steps[id]);
+      return only.length ? jobSpec(unit.model, kind, { only }) : null;
+    }
+    const only = TUNE_WAYS[kind]?.key === 'tyres' ? VALVE_WHEELS.filter((w) => !wheels.size || wheels.has(w)) : null;
+    if (only && !only.length) return null;
+    return jobSpec(unit?.model, kind, { only });
   }
 
   get kit() {
@@ -105,6 +125,10 @@ export class HandJobHost {
     this.unit = unit;
     this.yard = yard;
     this.hand = new HandJob(job, spec, this.params);
+    // A tuning job's setting moves as its turn step clicks round (#1470): the toolbox keeps the vehicle's settings and stock.
+    if (isTuneKind(job.kind)) job.turner = this.game.workshop?.turnerFor(unit, job.kind) ?? null;
+    // Back to stock: a setting off stock with no part on this vehicle to do it by (a car's or the tractor's clutch row) goes back now.
+    if (job.kind === STOCK_KIND) for (const k of this.game.workshop?.offStock(unit) ?? []) if (!Object.entries(spec.steps).some(([id, a]) => a && stockKey(id) === k)) this.game.workshop.resetOne(unit, k);
     this.nodes = {};
     this.hidden = (spec.hides ?? []).map((n) => unit.quad.model.getObjectByName(n)).filter((o) => o?.visible);
     for (const o of this.hidden) o.visible = false; // lifted off while the job is on (the Griffin's engine cover)
@@ -146,7 +170,7 @@ export class HandJobHost {
     for (const [key, p] of Object.entries(this.hand.parts)) {
       const from = p.fixture ? this.game.scene : model; // the parts washer stands in the barn, not on the vehicle (#1460)
       // A wheel's tyre and valve go with it to the floor; a brake or a bearing behind it stays on its mounting (#1467).
-      const node = p.inboard ? this.behindWheel(model, p) : p.crack ? this.crackMark() : p.loose && this.lying ? this.lying : this.nodes[key]?.name === p.node ? this.nodes[key] : from?.getObjectByName(p.node);
+      const node = p.inboard ? this.behindWheel(model, p) : p.crack ? this.crackMark() : p.near ? this.nearMark(model, p) : p.loose && this.lying ? this.lying : this.nodes[key]?.name === p.node ? this.nodes[key] : from?.getObjectByName(p.node);
       if (!node || this.nodes[key] === node) continue;
       this.nodes[key] = node;
       this.proxyFor(key);
@@ -198,6 +222,23 @@ export class HandJobHost {
     return marker;
   }
 
+  /**
+   * A marker for a part no model draws, beside the first of `p.near` the model has (#1470): the rev limiter's plug in the loom by the plug
+   * lead, `p.offset` from the lead's cap in its parent's frame. Made the first time a job wants it and taken away when the job ends.
+   */
+  nearMark(model, p) {
+    const by = (p.near ?? []).map((n) => model?.getObjectByName(n)).find(Boolean);
+    if (!by?.parent) return null;
+    let marker = by.parent.children.find((o) => o.name === p.node);
+    if (marker) return marker;
+    marker = new THREE.Object3D();
+    marker.name = p.node;
+    marker.userData.handMarker = true;
+    marker.position.copy(by.position).add(new THREE.Vector3(...(p.offset ?? [0, 0, 0])));
+    by.parent.add(marker);
+    return marker;
+  }
+
   /** Something to look at on part `key`: a small ball round its node's middle, carried on the node so it goes where the vehicle goes. */
   proxyFor(key) {
     let proxy = this.proxies[key];
@@ -217,9 +258,11 @@ export class HandJobHost {
     }
     const node = this.nodes[key];
     node.add(proxy);
-    const at = this.hand?.parts[key]?.at;
-    const offset = this.hand?.parts[key]?.offset;
-    if (this.hand?.parts[key]?.inboard) proxy.position.set(0, 0, 0); // a marker behind the wheel is the spot itself (#1467)
+    const part = this.hand?.parts[key];
+    const at = part?.at;
+    const offset = part?.near ? null : part?.offset; // a marker by another part is at its own spot (nearMark)
+    if (part?.inboard || part?.near) proxy.position.set(0, 0, 0); // a marker behind the wheel is the spot itself (#1467)
+    else if (at && part.onHub) proxy.position.copy(this.onWheel(node, at, this.sideOf(node))); // a valve on the wheel in place (#1470)
     else if (at) proxy.position.copy(this.onWheel(node, at));
     else if (offset) proxy.position.set(...offset); // a fixture's: up from its foot to where you work it (the washer's sink)
     // A mesh built in its parent's frame (the cap's tube) has its middle in its geometry, not at its origin.
@@ -227,6 +270,7 @@ export class HandJobHost {
       node.geometry.computeBoundingSphere();
       proxy.position.copy(node.geometry.boundingSphere.center);
     } else proxy.position.set(0, 0.012, 0);
+    if (part?.nudge) proxy.position.add(new THREE.Vector3(...part.nudge)); // the carb's screws and jet, apart from each other (#1470)
     return proxy;
   }
 
@@ -251,13 +295,22 @@ export class HandJobHost {
   }
 
   /** Where on a wheel (or the wheel lying on the floor) part position `at` is, in its frame: its outer face is the side away from the vehicle. */
-  onWheel(node, at) {
+  onWheel(node, at, side = null) {
     const { r, w, cx } = this.wheelSize(node);
-    const s = this.wheelSide ?? 1;
+    const s = side ?? this.wheelSide ?? 1;
     if (at === 'hub') return new THREE.Vector3(cx + s * w, 0, 0);
     if (at === 'tread') return new THREE.Vector3(cx + s * w, r * 0.82, 0);
     if (at === 'rim') return new THREE.Vector3(cx + s * w, -r * 0.35, r * 0.35);
     return new THREE.Vector3(cx - s * (w + 0.12), -r * 0.55, 0); // 'under': the jack under the frame, inboard of it
+  }
+
+  /** Which side of the vehicle a wheel on it is, by where it is and the middle of its width (+1 or -1): its outer face is that way. */
+  sideOf(wheel) {
+    const model = this.unit?.quad.model;
+    if (!model || !wheel.parent) return Math.sign(wheel.position.x) || 1;
+    const { cx } = this.wheelSize(wheel);
+    model.updateWorldMatrix(true, true);
+    return Math.sign(model.worldToLocal(wheel.localToWorld(new THREE.Vector3(cx, 0, 0))).x) || 1;
   }
 
   /**
@@ -325,7 +378,7 @@ export class HandJobHost {
     const g = this.hand.guide();
     const tool = this.kit?.held() ?? null;
     const toolName = tool && TOOL_BY_ID[tool].name;
-    const hold = this.hand.step.kind === 'hold';
+    const hold = this.hand.step.kind !== 'press'; // a hold, or a turn step held to move a setting (#1470)
     // Without the guide the prompt says only what E does with what you hold, never which step it is or what it wants: that is in the manual.
     if (!this.guiding) return tool ? { action: `Put the ${toolName} on the ${part.name}`, hold: hold && key === g.part && tool === g.with, keys: [['G', 'Put it down']] } : { action: `Take hold of the ${part.name}`, hold: hold && key === g.part && g.with === HAND };
     const says = this.names(g.text, part.name);
@@ -405,6 +458,8 @@ export class HandJobHost {
         this.lookedAt = e.part; // what is held up, to name it at the parts washer (#1462)
       }
       else if (e.type === 'stripped') this.game.audioHub?.useCue?.('slip');
+      else if (e.type === 'click') this.game.audioHub?.useCue?.('tap'); // a setting a click on (#1470): the guide reads it out
+      else if (e.type === 'against') this.game.audioHub?.useCue?.('slip'); // at the end of its travel: held on, it is forced
       else if (e.type === 'forced') {
         hud.toast(e.text, 3);
         benchEvents.push({ type: 'flaw', step: e.step, how: 'over' }); // a girl winces, as at a flaw in the menu
@@ -433,6 +488,7 @@ export class HandJobHost {
     const act = this.hand.spec.steps[step.id];
     if (act?.off) this.off[act.on] = true;
     if (act?.back) delete this.off[act.on];
+    if (this.hand.kind === STOCK_KIND && act) this.game.workshop?.resetOne(this.unit, stockKey(step.id)); // a step done, not one gone past // back to stock, a setting at a time (#1470)
     if (act?.fits) this.game.power?.batteryIn?.(this.unit); // the battery lowered into its tray leaves your hands, for the spanner (#1468)
     if (act?.off && /^wheel_/.test(this.nodes[act.on]?.name ?? '')) this.layWheel(true); // the wheel off, on the floor (#1459)
     if (act?.back && this.lying) this.layWheel(false);
@@ -725,7 +781,8 @@ export class HandJobHost {
     const enough = g.with === HAND ? 'That is enough: let go now' : 'Snug: let go now'; // a pour to the line by hand isn't done up snug (#1461)
     const snug = job.holding && job.limitSeconds && job.held >= job.needSeconds ? `\n${enough}` : '';
     const kit = g.kit && !g.tool ? `, with the ${g.kit}` : ''; // a fixture (the jack, the reamer, the compressor) worked with empty hands (#1459)
-    return `${job.def.name}\n${g.text}: the ${g.name}, ${g.where}${kit}${g.tool ? `, with the ${g.tool}\nA girl will pass it you, on her wheel` : ''}${snug}`;
+    const reading = job.turner && job.step?.kind === 'turn' ? `\n${job.turner.reading(job.step.id)}` : ''; // the setting as it is now (#1470)
+    return `${job.def.name}\n${g.text}: the ${g.name}, ${g.where}${kit}${g.tool ? `, with the ${g.tool}\nA girl will pass it you, on her wheel` : ''}${snug}${reading}`;
   }
 
   /** A girl's wheel: ask her to pass you the tool the step wants, while your hands are empty and it is to hand. */
@@ -766,7 +823,8 @@ export class HandJobHost {
     if (step.kind === 'press') this.handle(this.hand.job.press());
     else {
       this.hand.job.startHold();
-      this.handle(this.hand.update(this.hand.job.needSeconds));
+      // A turn step (#1470) goes one click on; any other hold is held as long as it needs.
+      this.handle(this.hand.update(step.kind === 'turn' ? (step.each ?? 0.35) * this.bench.params.holdScale + 1e-3 : this.hand.job.needSeconds));
       if (this.hand?.job.holding) this.handle(this.hand.release());
     }
     return `done: ${step.text}`;

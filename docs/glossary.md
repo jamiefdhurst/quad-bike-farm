@@ -105,6 +105,13 @@ A row is for a name with a choice in it. A thing with one obvious name does not 
 | reamer | The T-handled spike in the plug kit, worked in and out of a puncture to clean the hole before a tyre plug goes in | reaming tool |
 | wheel nuts | The nuts that hold a wheel on its hub, undone with the socket set to take the wheel off | lug nuts, wheel bolts, lugnuts |
 | axle nut | The one big nut a bike's wheel is held on its spindle by, undone with the socket set to take the wheel out | spindle nut |
+| idle screw | The slotted screw on the side of a carb (or at a diesel's injection pump) that sets the tickover, turned with the flat screwdriver | idle adjuster, idle speed screw |
+| mixture screw | The slotted screw on the side of a carb that sets the mixture leaner (in) or richer (out) | pilot screw, air screw |
+| main jet | The brass jet under a carb's float bowl that sets how much fuel it takes flat out; a two-stroke's is changed for a size up or down from the jet kit | main-jet |
+| jet kit | The tin of main jets in the box, a size each way of the one the two-stroke came with | jetting kit |
+| throttle stop | The screw at the throttle on the bars, held by its locknut, that stops it opening all the way; wound out, the vehicle goes faster | speed limiter screw, governor screw |
+| rev limiter | The ignition's cut-out at a set number of revs, its plug in the loom by the plug lead with a dial on it | rev limit, limiter box |
+| clutch springs | The springs that set where the clutch bites: under the clutch cover, or on a CVT's drive pulley under the belt cover, swapped from a set | clutch spring set |
 | tyre valve | The stem on a wheel's rim that a tyre is pumped up through, with a valve core in it | tire valve, Schrader valve |
 | bead sealer | The tin of black sealer and its brush with the compressor, brushed round a clean rim seat before a leaking bead is seated again | bead sealant, rim sealer |
 | valve core tool | The little tool with the compressor that winds a tyre valve's core out and a new one in | valve tool |

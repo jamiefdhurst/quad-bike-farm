@@ -3,6 +3,8 @@
 // arrows, or point. Each step can name the tool it needs in a slot, which the hands-on work (#220) and the tool kit (#517) fill later.
 // Pure: bench.js draws it and turns keys and the pointer into these calls.
 
+import { TUNE_KINDS } from './tuneSteps.js';
+
 /** The groups in the order they sit on the menu, each with its jobs in the order they are listed. Every job in JOBS is in exactly one. */
 export const JOB_GROUPS = [
   {
@@ -24,7 +26,8 @@ export const JOB_GROUPS = [
     id: 'body',
     name: 'Body',
     kinds: ['tarp', 'crash', 'plasticTie', 'snorkel', 'snowBlade', 'snowBladeOff'],
-  },
+  },  // The toolbox's adjustments, each way a job by hand (#1470), and back to stock.
+  { id: 'tuning', name: 'Tuning', kinds: TUNE_KINDS },
 ];
 
 const GROUP_OF = Object.fromEntries(JOB_GROUPS.flatMap((g) => g.kinds.map((k) => [k, g.id])));

@@ -1908,8 +1908,26 @@ export const FAQ_SECTIONS = [
       {
         q: 'What can I tune with the toolbox?',
         a: `The idle screw, the carb mixture, the throttle stop (screw it out for more top speed), the rev limiter, the clutch springs and (with the compressor) the tyre pressures, plus
-          a jet kit on the Hornet and Adder. Each shows its stock value and the trade-off. Taking the silencer off (<kbd>X</kbd>) makes it louder, rawer and
-          a little stronger. "Back to stock" undoes everything.`,
+          the main jet on a two-stroke, from the jet kit. Each shows its stock value and the trade-off. Each is done by hand on its part of the vehicle: see the next question.
+          Taking the silencer off makes it louder, rawer and a little stronger. "Back to stock" puts everything back as it came.`,
+      },
+      {
+        q: 'How do I change the idle, the mixture, the jet, the throttle stop, the rev limiter, the clutch springs or the tyre pressures?',
+        a: `By hand, on the part itself. Pick the job on the toolbox's row (<kbd>←</kbd> or <kbd>→</kbd>, the way you want it to go) or under Tuning
+          in the workbench's menu, and the guide under the crosshair names each step and where its part is. The setting itself moves on a step you hold:
+          hold <kbd>E</kbd> with the tool on the part and it goes a click at a time, the setting read out under the crosshair, and let go where you want it (a tap leaves it as it is).
+          The idle and mixture screws are on the side of the carb (on a diesel, the idle screw is at the injection pump), turned with the flat screwdriver.
+          A new main jet goes in under the float bowl, which comes off with the cross-head. The throttle stop is at the throttle on the bars, its locknut on the 10 mm spanner.
+          The rev limiter's plug is in the loom by the plug lead: pull it apart and turn its dial. The clutch springs are under the clutch cover, or on a
+          CVT's drive pulley under the belt cover, on the socket set. The tyres are aired one valve at a time on the compressor's line, reading its gauge.
+          Hold on against the end of a setting's travel and you force it: a screw's slot strips, the limiter's dial snaps back against its stop, a tyre is blown up too hard.`,
+        tip: 'Tuning is done by hand on the part: hold E on a turn step and let go when the reading under the crosshair is where you want it.',
+      },
+      {
+        q: 'How do I put a vehicle back to stock?',
+        a: `"Back to stock" on the toolbox, or "Put it back to stock" under Tuning on the workbench, is a job by hand with a step for each setting you have
+          moved: the idle screw, the mixture screw, the jet, the throttle stop, the limiter's dial, the clutch springs and the tyres, in that order, each held
+          until it is back exactly as the vehicle came. Settings you never touched are skipped.`,
       },
       {
         q: 'Why is it running rough and stumbling?',

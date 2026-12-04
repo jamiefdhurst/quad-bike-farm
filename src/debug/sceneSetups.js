@@ -12,6 +12,7 @@ import { buildVehicleBody } from '../world/trafficView.js';
 import { LORRY_PLAN, fromPlan } from '../world/layout.js';
 import { BenchJob } from '../workshop/benchJobs.js';
 import { jobSpec } from '../workshop/handJob.js';
+import { TUNE_WAYS, STOCK_KIND, isTuneKind } from '../workshop/tuneSteps.js';
 
 const HOLD = 'scene';
 const ground = (g, x, z) => g.world.heightAt(x, z);
@@ -574,7 +575,14 @@ const handTopUp = (model, bayName, kind, says) => (g, say) => {
   const battery = kind === 'chargeOn' || kind === 'chargeOff'; // the seat or the bonnet is the battery job's own first step (#1468)
   if (u.quad.bonnet && !battery) say(`bonnet open ${u.id}`);
   if (kind === 'chargeOff' && !u.engine.batteryOut) g.power.batteryOut(u); // out and in your hands, to fit
-  setTimeout(() => g.bench.hand.start(u, new BenchJob(kind, g.bench.params, g.spares), jobSpec(u.model, kind)), 500); // once a frame has moved it to the bay
+  if (TUNE_WAYS[kind]?.key === 'tyres') say('farm.compressor true'); // the tyres are aired at the compressor's line (#1470)
+  if (kind === STOCK_KIND) {
+    // Something to put back (#1470): the idle up two clicks and the throttle stop out three turns, as if by hand.
+    g.workshop.entryFor(u);
+    for (const [k, n] of [['idleUp', 2], ['stopOut', 3]]) for (let i = 0; i < n; i++) g.workshop.turnerFor(u, k).click('turn');
+  }
+  // once a frame has moved it to the bay; a tuning job's spec is its vehicle's as it is now (the wheels it has, the settings off stock)
+  setTimeout(() => g.bench.hand.start(u, new BenchJob(kind, g.bench.params, g.spares), isTuneKind(kind) ? g.bench.hand.tuneSpec(u, kind) : jobSpec(u.model, kind)), 500);
   return [`the ${u.label} is in the bay with ${says}`];
 };
 export const handOil = handTopUp('hornet', 'bay', 'oil', '"Top up the two-stroke oil" started by hand: the tank cap off by hand, E held on it pours the oil (let go at the click), E on the handlebars rocks it to mix, the cap back on');
@@ -758,4 +766,14 @@ export const handElectrics = handTopUp('tor', 'bay2', 'electrics', '"Fit new bul
 export const handBatteryOut = handTopUp('farm300', 'bay', 'chargeOn', '"Take the battery out" started by hand: E on the seat takes it off, the 10 mm spanner held on the black terminal first and then the red (the red first is refused), E on the battery lifts it out into your hands');
 export const handBatteryIn = handTopUp('tor', 'bay2', 'chargeOff', 'its battery in your hands and "Fit the battery you are carrying" started by hand: E on the bonnet lifts it, E on the tray lowers the battery in, the 10 mm spanner held on the hold-down, the red terminal and then the black, each let go at the click, and E on the bonnet shuts it');
 export const handSpotlamps = handTopUp('farm300', 'bay', 'spotlamps', '"Fit a pair of spotlamps" started by hand: the 13 mm spanner held on the stalks by the headlamps (the 10 mm slips), E mounts the lamps, the seat off and the 10 mm held on the red terminal (let go at the click), E held on the lamps aims them (let go at the click, or they point at the ground)');
-export const SETUPS = { seatOff, shedCatalogue, smallAds, bonnet, yakBay, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, handTyre, handCar, handPoints, handCarb, handCarCarb, handFuel, handOil, handSump, handCoolant, handFilter, handBoot, handSnorkel, handPacking, handPatch, handJoint, handTopEnd, handBore, handValves, handTractorValves, handMounts, handTractorMounts, handGasket, handPull, handSwap, handChain, handChainWash, handBelt, handCable, handTractorCable, handClutch, handElectrics, handBatteryOut, handBatteryIn, handSpotlamps, handBrake, handBrakeWash, handCaliper, handBearing, handCrash, handPlastic, handTarp, handSnowBlade, handKick, manualAmy, transporter, whichone, lowrangeauto, seatMove, beltsWorn, carFeet, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };
+// The toolbox's adjustments by hand (#1470), set up as the topping up is.
+export const tuneIdle = handTopUp('farm300', 'bay', 'idleUp', '"Wind the idle up" started by hand: the flat screwdriver on the idle screw on the carb, hold E and it winds in a click at a time, the tickover read out under the crosshair; let go where you want it, or hold on at the end and the thread strips');
+export const tuneTractorIdle = handTopUp('hartley', 'bay2', 'idleUp', '"Wind the idle up" started by hand on the injection pump\'s idle screw by the hand throttle: hold E with the flat screwdriver');
+export const tuneJet = handTopUp('hornet', 'bay', 'jetBigger', '"Fit a bigger main jet" started by hand: the cross-head on the float bowl, the flat screwdriver on the jet, hold E to go up a size at a time from the jet kit, screw it in (let go at the click), the bowl back');
+export const tuneStop = handTopUp('farm300', 'bay', 'stopOut', '"Wind the throttle stop out" started by hand: the 10 mm on its locknut at the thumb throttle, the flat screwdriver held on the stop screw a turn at a time, the locknut back up (let go at the click)');
+export const tuneRevs = handTopUp('farm300', 'bay', 'revsUp', '"Raise the rev limiter" started by hand: its plug pulled apart by the plug lead, the flat screwdriver held on the dial a click at a time, the plug pushed back');
+export const tuneClutch = handTopUp('farm300', 'bay', 'clutchStiffer', '"Fit stiffer clutch springs" started by hand: the clutch cover and the spring bolts off with the 10 mm, hold E to swap to stiffer springs a step at a time, the bolts back up (let go at the click) and the cover on');
+export const tuneTyres = handTopUp('tor', 'bay2', 'tyresUp', '"Pump the tyres up" started by hand: the compressor\'s line on each tyre valve in turn, front left first, hold E and read the gauge, let go at the pressure you want (a tap leaves it)');
+export const tuneStock = handTopUp('farm300', 'bay', STOCK_KIND, '"Put it back to stock" started by hand, its idle two clicks up and its throttle stop out: the flat screwdriver on the idle screw, then on the throttle stop, each held until it is back');
+
+export const SETUPS = { tuneIdle, tuneTractorIdle, tuneJet, tuneStop, tuneRevs, tuneClutch, tuneTyres, tuneStock, seatOff, shedCatalogue, smallAds, bonnet, yakBay, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, handTyre, handCar, handPoints, handCarb, handCarCarb, handFuel, handOil, handSump, handCoolant, handFilter, handBoot, handSnorkel, handPacking, handPatch, handJoint, handTopEnd, handBore, handValves, handTractorValves, handMounts, handTractorMounts, handGasket, handPull, handSwap, handChain, handChainWash, handBelt, handCable, handTractorCable, handClutch, handElectrics, handBatteryOut, handBatteryIn, handSpotlamps, handBrake, handBrakeWash, handCaliper, handBearing, handCrash, handPlastic, handTarp, handSnowBlade, handKick, manualAmy, transporter, whichone, lowrangeauto, seatMove, beltsWorn, carFeet, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };

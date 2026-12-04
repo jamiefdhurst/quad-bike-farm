@@ -11,13 +11,14 @@ import { nextPick, stepHold } from './toolboxPick.js';
 import { TOOL_BY_ID } from '../items/toolKit.js';
 import { jobSpec } from './handJob.js';
 import { BenchJob } from './benchJobs.js';
+import { HAND } from './handJob.js';
+import { TUNE_WAYS, STOCK_KIND, STOCK_ORDER } from './tuneSteps.js';
 import {
   DEFAULT_TUNE_PARAMS,
   TUNE_PARAM_RANGES,
   tuneTarget,
   captureStock,
   stockSettings,
-  isStock,
   limits,
   nudge,
   applyTune,
@@ -207,6 +208,18 @@ export class Workshop {
     return `Get the spanners out on the ${unit.label}   ·   G put the toolbox down`;
   }
 
+  /** This vehicle's stock and settings, snapshotted the first time anything is tuned on it (the panel, or a job by hand, #1470). */
+  entryFor(unit) {
+    if (!this.quads.has(unit)) {
+      // A quad that came with someone's tinkering left in (history.js) opens as it is, with stock the factory settings.
+      this.quads.set(unit, unit.leftovers ?? (() => {
+        const stock = captureStock(tuneTarget(unit));
+        return { stock, settings: stockSettings(stock, this.params) };
+      })());
+    }
+    return this.quads.get(unit);
+  }
+
   /** Opens the panel on this quad, if it's switched off and still. */
   open(unit) {
     const e = unit.engine;
@@ -215,13 +228,7 @@ export class Workshop {
       return;
     }
     if (unit.quad.speed > 0.5) return;
-    if (!this.quads.has(unit)) {
-      // A quad that came with someone's tinkering left in (history.js) opens as it is, with stock the factory settings.
-      this.quads.set(unit, unit.leftovers ?? (() => {
-        const stock = captureStock(tuneTarget(unit));
-        return { stock, settings: stockSettings(stock, this.params) };
-      })());
-    }
+    this.entryFor(unit);
     this.unit = unit;
     this.hold = { held: 0, spent: false };
     this.repeat = {};
@@ -272,6 +279,9 @@ export class Workshop {
 
   /** Changes one setting by a click; returns whether anything changed. */
   adjust(key, direction) {
+    // Done by hand on its part where the vehicle has a job for it (#1470): the panel shuts and the job starts.
+    const byHand = Object.keys(TUNE_WAYS).find((k) => TUNE_WAYS[k].key === key && TUNE_WAYS[k].dir === direction && this.game.bench?.hand?.tuneSpec(this.unit, k));
+    if (byHand) return this.startTune(byHand);
     if (this.lacks(`row:${key}`)) return false;
     if (key === 'tyres' && this.pressureWhyNot(this.unit)) {
       this.game.hud.toast(this.pressureWhyNot(this.unit));
@@ -583,6 +593,7 @@ export class Workshop {
   /** The pump: lets one tyre down or tops it up by a step, whatever the toolbox's all-four setting says. */
   pumpWheel(i, dir) {
     const unit = this.unit;
+    if (unit && this.game.bench?.hand?.tuneSpec(unit, dir > 0 ? 'tyresUp' : 'tyresDown')) return this.startTune(dir > 0 ? 'tyresUp' : 'tyresDown'); // by hand at each valve (#1470)
     if (!unit || this.lacks('row:tyres')) return;
     const why = this.pressureWhyNot(unit);
     if (why) {
@@ -662,7 +673,19 @@ export class Workshop {
   backToStock() {
     const q = this.quads.get(this.unit);
     const e = this.unit.engine;
-    if ((isStock(q.settings, q.stock, this.params) && !e.silencerOff) || this.lacks('act:reset')) return;
+    if ((!this.offStock(this.unit).length && !e.silencerOff) || this.lacks('act:reset')) return;
+    // By hand, a setting at a time on its part (#1470); the silencer goes back on here, as it is its own job (#1615).
+    const spec = this.game.bench?.hand?.tuneSpec(this.unit, STOCK_KIND);
+    const why = spec && (this.tuneWhyNot(this.unit, STOCK_KIND) ?? this.boxWhyNot(spec));
+    if (why) return this.game.hud.toast(why, 3); // nothing changed, the silencer included, until it can start
+    if (spec) {
+      if (e.silencerOff) {
+        e.silencerOff = false;
+        this.game.hud.toast(SILENCER_ON);
+      }
+      this.startTune(STOCK_KIND);
+      return;
+    }
     e.silencerOff = false;
     if (q.settings.jet !== 0) this.game.spares.give('jet'); // the stock jet goes back in, the other comes out
     const stock = stockSettings(q.stock, this.params);
@@ -672,15 +695,168 @@ export class Workshop {
     for (const c of this.game.companions) c.voice.onTinker?.('stock');
   }
 
-  apply(settings) {
-    const unit = this.unit;
+  apply(settings, unit = this.unit) {
     const q = this.quads.get(unit);
     const before = q.settings.tyres;
     q.settings = applyTune(tuneTarget(unit), q.stock, settings, this.params);
     if (q.settings.tyres !== before) this.levelTyres(unit); // moving the setting pumps all four to it, which levels them out
     unit.quad.physics.applyParams();
     unit.idleRpm = q.settings.idle;
-    this.render();
+    if (this.unit) this.render();
+  }
+
+  // The adjustments by hand (#1470) ----------------------------------------------------------------------------------
+
+  /** Why tuning job `kind` can't be done on `unit` here, or null: the tyres want the compressor's line to reach. */
+  tuneWhyNot(unit, kind) {
+    const off = this.offStock(unit);
+    if (kind === STOCK_KIND && !off.length) return 'It is as it came already';
+    const air = TUNE_WAYS[kind]?.key === 'tyres' || (kind === STOCK_KIND && off.includes('tyres'));
+    return air ? this.pressureWhyNot(unit) : null;
+  }
+
+  /** The settings `unit` has off stock, in the order back to stock puts them back: what its job's steps are. */
+  offStock(unit) {
+    const q = this.quads.get(unit);
+    if (!q) return [];
+    const stock = stockSettings(q.stock, this.params);
+    // A tyre aired or let down by hand at its valve counts, though the all-four setting hasn't moved.
+    return STOCK_ORDER.filter((k) => q.settings[k] !== stock[k] || (k === 'tyres' && q.tyresByHand));
+  }
+
+  /**
+   * Starts tuning job `kind` by hand on the panel's vehicle, out in the yard (#1470): the panel shuts and the box stays open at your feet,
+   * as the plug change does. Its tools have to be in the box, the compressor in reach for the tyres. True when it is dealt with.
+   */
+  startTune(kind) {
+    const unit = this.unit;
+    const bench = this.game.bench;
+    const spec = bench?.hand?.tuneSpec(unit, kind);
+    if (!unit || !spec) return false;
+    const why = this.tuneWhyNot(unit, kind) ?? this.boxWhyNot(spec);
+    if (why) {
+      this.game.hud.toast(why, 3);
+      return true;
+    }
+    this.tookTool = true; // the box stays open on the ground for its tools
+    this.close();
+    bench.hand.start(unit, new BenchJob(kind, bench.params, this.game.spares), spec, { yard: true });
+    bench.say('jobStart', kind);
+    return true;
+  }
+
+  /** Which tool a job by hand wants that isn't in the box, said; null when the box has them all (out here only the box is to hand). */
+  boxWhyNot(spec) {
+    const kit = this.game.toolBoard?.kit;
+    if (!kit) return null;
+    const box = kit.toHand(false);
+    const want = [...new Set(Object.values(spec.steps).map((a) => a?.with).filter((w) => w && w !== HAND))];
+    const missing = want.find((id) => !box.has(id));
+    return missing ? `It wants the ${TOOL_BY_ID[missing].name}: fetch it from the tool board and put it in the box` : null;
+  }
+
+  /**
+   * What moves a tuning job's setting on `unit` as its turn step clicks round (#1470, benchJobs.js BenchJob): `click` a click its way,
+   * saying 'moved', 'stop' at the end of its travel (held on, it is forced) or 'end' where there is no harm in going on; `reading` the
+   * setting as the guide shows it; `done` what the job left, said at the end, with the girls' reaction to it.
+   */
+  turnerFor(unit, kind) {
+    const q = this.entryFor(unit);
+    const way = TUNE_WAYS[kind];
+    const before = { ...q.settings };
+    const turner = {
+      clicked: false, // whether anything moved, for the girls' word at the end
+      click: (step) => {
+        const r = this.tuneClick(unit, way, step);
+        if (r === 'moved') turner.clicked = true;
+        return r;
+      },
+      reading: (step) => this.tuneReading(unit, way?.key, step),
+      done: (job) => this.tuneDone(unit, kind, before, job, turner.clicked),
+    };
+    return turner;
+  }
+
+  /** The tyre index a tyre job's step (its wheel, 'fl') is on, or -1. */
+  wheelIndex(unit, step) {
+    return (unit.quad.layout?.wheels ?? []).findIndex((w) => w.name === `wheel_${step}`);
+  }
+
+  /** One click of a setting (`way`: its key and direction) on `unit`. */
+  tuneClick(unit, way, step) {
+    const q = this.entryFor(unit);
+    if (way.key === 'tyres') {
+      const t = unit.quad.tyres;
+      const i = this.wheelIndex(unit, step);
+      if (i < 0) return 'end';
+      if (way.dir > 0 && t.psi[i] >= t.P.maxPsi - 1e-6) return 'stop'; // blown up past what it is rated for, held on
+      if (way.dir < 0 && t.psi[i] <= t.P.ventMinPsi + 1e-6) return 'end';
+      t.pump(i, way.dir * t.P.pumpStep);
+      unit.quad.physics.applyParams();
+      q.tyresByHand = true; // back to stock levels them again
+      return 'moved';
+    }
+    const next = nudge(q.settings, way.key, way.dir, q.stock, this.params);
+    // A jet or a spring there is no more of in the kit is the end of it, no harm done; a screw or a dial wound on past its end is forced.
+    const soft = way.key === 'jet' || way.key === 'clutch';
+    if (next[way.key] === q.settings[way.key]) return soft ? 'end' : 'stop';
+    const shelf = way.key === 'jet' ? jetShelfChange(q.settings.jet, next.jet) : null;
+    if (shelf === 'take' && !this.game.spares.has('jet')) {
+      this.game.hud.toast('There is no spare main jet on the shelf: order one from the parts rack in the barn');
+      return 'end';
+    }
+    if (shelf === 'take') this.game.spares.take('jet');
+    else if (shelf === 'give') this.game.spares.give('jet');
+    this.apply(next, unit);
+    return 'moved';
+  }
+
+  /** What the guide reads out on a turn step: the setting as it is now, as the panel's row says it (a tyre's own gauge). */
+  tuneReading(unit, key, step) {
+    if (key === 'tyres') {
+      const i = this.wheelIndex(unit, step);
+      return i < 0 ? '' : `The gauge: ${unit.quad.tyres.psi[i].toFixed(1)} psi`;
+    }
+    const row = ROWS.find((r) => r.key === key);
+    const q = this.entryFor(unit);
+    return row ? `${row.name}: ${row.value(q.settings, this.params, unit)}` : '';
+  }
+
+  /** A tuning job finished: what it left, and the girls' word on it, as the panel's adjustments had (onTinker). */
+  tuneDone(unit, kind, before, job, clicked = true) {
+    const q = this.entryFor(unit);
+    if (kind === STOCK_KIND) {
+      for (const c of this.game.companions) c.voice.onTinker?.('stock');
+      return job?.botched ? 'Back to stock, near enough' : 'Back to stock: it is as it came';
+    }
+    const { key } = TUNE_WAYS[kind];
+    let say = key === 'limiter' && q.settings.limiter > before.limiter ? 'limiter' : 'adjust';
+    if (key === 'jet') {
+      const p = unit.engine.params;
+      const err = jetError(p.jet, unit.engine.dayTemp, p, unit.engine.bore, unit.engine.dayDamp);
+      if (leanStarve(err, p) > 0) say = 'jetLean';
+      else if (jetTrue(err, p) > 0.85) say = 'jetRight';
+    }
+    const moved = key === 'tyres' ? clicked : q.settings[key] !== before[key];
+    if (moved) for (const c of this.game.companions) c.voice.onTinker?.(say);
+    if (key === 'tyres') return `The tyres: ${unit.quad.tyres.realWheels.map((w) => `${unit.quad.tyres.psi[w.i].toFixed(1)}`).join(', ')} psi`;
+    const row = ROWS.find((r) => r.key === key);
+    return moved ? `${row.name}: ${row.value(q.settings, this.params, unit)}` : `${row.name}: left as it was`;
+  }
+
+  /** Back to stock by hand (#1470): setting `key` put back as it came on `unit`, exactly, from the snapshot; the stock jet back on the shelf's terms. */
+  resetOne(unit, key) {
+    const q = this.quads.get(unit);
+    if (!q || !STOCK_ORDER.includes(key) || !this.offStock(unit).includes(key)) return; // never levels tyres that weren't moved
+    const stock = stockSettings(q.stock, this.params);
+    if (key === 'jet' && q.settings.jet !== 0) this.game.spares.give('jet'); // the stock jet goes back in, the other comes out
+    if (key === 'tyres') {
+      this.apply({ ...q.settings, tyres: stock.tyres }, unit);
+      this.levelTyres(unit);
+      q.tyresByHand = false;
+      return;
+    }
+    this.apply({ ...q.settings, [key]: stock[key] }, unit);
   }
 
   /** Keyboard while the panel is open (the mouse works through the buttons). */
@@ -901,7 +1077,7 @@ export class Workshop {
           <div class="ws-kitline"></div>
           <button type="button" class="ws-btn ws-take">Take a tool out</button>
         </div>
-        <div class="ws-keys">W S pick a row or button   ·   ← → adjust a row (hold to keep going)   ·   E press it, hold E for the jobs that take time   ·   B put the toolbox away   ·   or use the mouse</div>
+        <div class="ws-keys">W S pick a row or button   ·   ← → do a row by hand, that way   ·   E press it, hold E for the jobs that take time   ·   B put the toolbox away   ·   or use the mouse</div>
       </div>`;
     document.body.appendChild(el);
     this.el = el;
@@ -992,7 +1168,7 @@ export class Workshop {
       less.disabled = settings[r.key] <= lo;
       more.disabled = settings[r.key] >= hi;
     });
-    this.el.querySelector('.ws-reset').disabled = isStock(settings, stock, P) && !unit.engine.silencerOff;
+    this.el.querySelector('.ws-reset').disabled = !this.offStock(unit).length && !unit.engine.silencerOff;
     this.el.querySelector('.ws-silencer').lastChild.textContent = unit.engine.silencerOff ? 'Put the silencer back' : 'Take the silencer off';
     // How it's running: roughness from its build plus wear, which a service clears.
     const e = unit.engine;

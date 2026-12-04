@@ -8,6 +8,7 @@ import { canRebuildTopEnd, readScoring, rebuildTopEnd } from '../engine/topEnd.j
 import { tyrePart } from '../vehicle/tyres.js';
 import { SHED_JOBS, finishShedJob } from './shedJobs.js';
 import { PLASTIC_WORDS, hasBoot, hasCarb } from '../vehicle/faults.js';
+import { TUNE_JOBS } from './tuneSteps.js';
 
 export const DEFAULT_BENCH_PARAMS = {
   holdScale: 1, // multiplier on how long every hold takes, so the whole bench can be quicker or slower
@@ -42,6 +43,7 @@ export const DEFAULT_BENCH_PARAMS = {
   spotBotchedAim: 0.35, // aim of a pair of spotlamps fitted badly (1 is true; lower points low and off to one side)
   snorkelBotchedSeal: 0.35, // seal of a snorkel fitted badly (1 is bedded in; lower lets some of the water back in)
   pressureOff: 0.6, // psi under (or over) stock that a tyre fill at the compressor ends up when the hold was let go early or held too long
+  turnForce: 0.8, // seconds a setting can be held on against the end of its travel before it is forced (#1470): a screw strips, a dial snaps
 };
 
 export const BENCH_PARAM_RANGES = {
@@ -59,6 +61,7 @@ export const BENCH_PARAM_RANGES = {
   spotBotchedAim: [0, 1, 0.05],
   snorkelBotchedSeal: [0, 1, 0.05],
   pressureOff: [0, 2, 0.1],
+  turnForce: [0.2, 3, 0.1],
   chainBotched: [0, 1, 0.05],
   crashBotched: [0, 1, 0.05],
   chainOilShort: [0, 1, 0.05],
@@ -86,6 +89,7 @@ export const TYRES_PART = '@tyres';
 // holding to the limit overdoes it. 'inspect' steps tell you the state of the old part.
 export const JOBS = {
   ...SHED_JOBS,
+  ...TUNE_JOBS, // the toolbox's adjustments, each way a job (#1470)
   plug: {
     name: 'Change the spark plug',
     steps: [
@@ -627,6 +631,12 @@ export class BenchJob {
     this.held = 0;
     this.flaws = []; // { step: id, how: 'short' | 'over' }
     this.done = false;
+    // A `turn` step (#1470): a setting moved a click at a time while E is held. `turner.click(stepId)` moves it one and says 'moved', or
+    // 'stop' at the end of its travel (held on there, it is forced), or 'end' where going on does no harm (a tyre let right down). With
+    // no turner (the menu, a girl) one click does it.
+    this.turner = null;
+    this.clicks = 0;
+    this.against = 0;
   }
 
   get step() {
@@ -676,16 +686,46 @@ export class BenchJob {
   }
 
   startHold() {
-    if (this.step?.kind === 'hold') {
+    if (this.step?.kind === 'hold' || this.step?.kind === 'turn') {
       this.holding = true;
       this.held = 0;
+      this.clicks = 0;
+      this.against = 0;
     }
     return [];
+  }
+
+  /** One frame of a turn step held (#1470): a click each `each` seconds until the setting can go no further. */
+  turnOn(dt, events) {
+    const step = this.step;
+    this.held += dt;
+    if (this.against > 0) {
+      this.against += dt;
+      if (this.against < this.params.turnForce * this.params.holdScale) return events;
+      this.flaws.push({ step: step.id, how: 'over' });
+      events.push({ type: 'flaw', step: step.id, how: 'over' });
+      this.advance(events);
+      return events;
+    }
+    const each = (step.each ?? 0.35) * this.params.holdScale;
+    while (this.holding && this.held >= (this.clicks + 1) * each) {
+      const r = this.turner ? this.turner.click(step.id) : this.clicks < 1 ? 'moved' : 'end';
+      if (r === 'moved') {
+        this.clicks++;
+        events.push({ type: 'click', step: step.id });
+      } else if (r === 'stop') {
+        this.against = 1e-6; // against the end: held on, it is forced
+        events.push({ type: 'against', step: step.id });
+      } else this.advance(events);
+      if (r !== 'moved') break;
+    }
+    return events;
   }
 
   update(dt) {
     const events = [];
     if (!this.holding) return events;
+    if (this.step.kind === 'turn') return this.turnOn(dt, events);
     this.held += dt;
     if (this.limitSeconds && this.held >= this.limitSeconds) {
       this.flaws.push({ step: this.step.id, how: 'over' });
@@ -698,6 +738,10 @@ export class BenchJob {
   releaseHold() {
     const events = [];
     if (!this.holding) return events;
+    if (this.step.kind === 'turn') {
+      this.advance(events); // let go where it is: a tap leaves it as it was
+      return events;
+    }
     if (this.limitSeconds) {
       if (this.held < this.needSeconds) {
         this.flaws.push({ step: this.step.id, how: 'short' });
@@ -723,6 +767,8 @@ export class BenchJob {
  */
 export function finishJob(job, target, P = DEFAULT_BENCH_PARAMS) {
   if (job.kind in SHED_JOBS) return finishShedJob(job, target, P);
+  // A tuning job (#1470): its setting moved as it went, click by click (workshop.js turnerFor); the turner says where it ended up.
+  if (job.kind in TUNE_JOBS) return job.turner?.done?.(job) ?? job.def.name;
   const { engine, faults, fuel } = target;
   const botched = job.botched;
   if (job.kind === 'plug') {

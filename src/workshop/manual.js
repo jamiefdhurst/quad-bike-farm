@@ -5,6 +5,7 @@
 // are. Pure: no Three.js or DOM.
 
 import { JOBS, JOB_KINDS, ENGINE_JOB_KINDS } from './benchJobs.js';
+import { TUNE_KINDS } from './tuneSteps.js';
 import { SHED_JOB_KINDS } from './shedJobs.js';
 import { stepTool } from './benchMenu.js';
 import { faultKindsFor, hasBoot, hasCarb } from '../vehicle/faults.js';
@@ -144,13 +145,31 @@ export function hasPage(kind, f) {
     case 'chargeOn':
     case 'chargeOff':
       return f.starter;
+    // The toolbox's adjustments (#1470), as the toolbox panel shows them.
+    case 'leaner':
+    case 'richer':
+      return h.carb && !f.diesel;
+    case 'jetBigger':
+    case 'jetSmaller':
+      return h.carb && f.strokes === 2;
+    case 'stopOut':
+    case 'stopIn':
+    case 'revsUp':
+    case 'revsDown':
+      return !f.diesel;
+    case 'clutchStiffer':
+    case 'clutchSofter':
+      return h.clutch;
+    case 'pulleyStiffer':
+    case 'pulleySofter':
+      return h.belt;
     default:
       return true;
   }
 }
 
 /** Every job with a page somewhere in the book: the menu's, the shed kit's, the engine swaps, the full service's own two and the barn finds'. */
-export const MANUAL_KINDS = [...new Set([...JOB_KINDS, 'plugTyre', 'filter', 'belt', 'snowBlade', 'snowBladeOff', 'chargeOn', 'chargeOff', ...SHED_JOB_KINDS, ...ENGINE_JOB_KINDS, ...BARN_FIND])];
+export const MANUAL_KINDS = [...new Set([...JOB_KINDS, ...TUNE_KINDS, 'plugTyre', 'filter', 'belt', 'snowBlade', 'snowBladeOff', 'chargeOn', 'chargeOff', ...SHED_JOB_KINDS, ...ENGINE_JOB_KINDS, ...BARN_FIND])];
 
 // The figures ------------------------------------------------------------------------------------------------------------------------
 
@@ -165,7 +184,7 @@ const big = (f) => f.kind === 'car' || f.kind === 'tractor' || f.kind === 'utv';
 /** Per job: the figures it wants on this vehicle, as [what, value] pairs. Every job has at least one; a "snug, not tight" step has its torque. */
 export const FIGURES = {
   plug: (f) => [['Plug gap', mm(f.strokes === 2 ? 0.6 : f.years[0] < 1960 ? 0.5 : 0.8)], ['Plug torque', nm(big(f) ? 25 : f.cc > 250 ? 18 : 12)], ['New plug', f.strokes === 2 ? 'hot grade for a two-stroke' : 'standard grade']],
-  carb: (f) => [['Float height', mm(f.cc > 300 ? 17 : 14)], ['Pilot screw', `${f.cc > 300 ? 2 : 1.5} turns out`], ['Bowl screws', nm(2)]],
+  carb: (f) => [['Float height', mm(f.cc > 300 ? 17 : 14)], ['Mixture screw', `${f.cc > 300 ? 2 : 1.5} turns out`], ['Bowl screws', nm(2)]],
   mounts: (f) => [['Mount bolts', nm(BY_KIND(f, { quad: 40, bike: 35, mower: 25, tractor: 80, utv: 55, car: 45 }))], ['Rubbers', 'renew in pairs']],
   tyre: (f) => [['Tyre pressure', BY_KIND(f, PSI)], ['Wheel nuts', nm(BY_KIND(f, WHEEL_NUTS))]],
   plugTyre: (f) => [['Tyre pressure', BY_KIND(f, PSI)], ['Plug, trimmed to', '5 mm proud']],
@@ -212,6 +231,15 @@ export const FIGURES = {
   gasket: (f) => [['Sump bolts', nm(10)], ['Oil after', `${BY_KIND(f, SUMP_LITRES)} l`]],
   caliper: () => [['Caliper bolts', nm(25)], ['Slider pins', 'clean, a smear of grease']],
   bearing: (f) => [['Hub nut', nm(big(f) ? 250 : 120)], ['Bearing', 'pressed in by its outer race']],
+  // The toolbox's adjustments (#1470): what a click is, and the mark to come back to.
+  ...Object.fromEntries(['idleUp', 'idleDown'].map((k) => [k, (f) => [['Tickover, warm', f.diesel ? '800 to 900 rpm' : f.cc > 300 ? '1,300 to 1,500 rpm' : '1,500 to 1,700 rpm'], ['A click of the screw', 'about 50 rpm']]])),
+  ...Object.fromEntries(['leaner', 'richer'].map((k) => [k, (f) => [['Mixture screw', `${f.cc > 300 ? 2 : 1.5} turns out from seated`], ['A click', 'an eighth of a turn']]])),
+  ...Object.fromEntries(['jetBigger', 'jetSmaller'].map((k) => [k, () => [['Main jet', 'right at 12 °C as it comes'], ['Jet', nm(1.5)], ['Bowl screws', nm(2)]]])),
+  ...Object.fromEntries(['stopOut', 'stopIn'].map((k) => [k, () => [['Stop screw', 'three turns out is right off'], ['Locknut', nm(5)]]])),
+  ...Object.fromEntries(['revsUp', 'revsDown'].map((k) => [k, () => [['A click of the dial', 'about 5% of the revs'], ['Six clicks up', 'more than it was built for']]])),
+  ...Object.fromEntries(['clutchStiffer', 'clutchSofter', 'pulleyStiffer', 'pulleySofter'].map((k) => [k, () => [['A spring a step', 'about 150 rpm on the bite'], ['Spring bolts', nm(10)]]])),
+  ...Object.fromEntries(['tyresUp', 'tyresDown'].map((k) => [k, (f) => [['Tyre pressure', BY_KIND(f, PSI)]]])),
+  stock: (f) => [['Every setting', 'back to its mark'], ['Tyre pressure', BY_KIND(f, PSI)]],
 };
 
 // The drawings: a line drawing on each page, one of a few by what the job works on (manualDrawing.js draws them).
@@ -225,6 +253,9 @@ const DRAWING_OF = {
   newBelt: 'belt', belt: 'belt', clutch: 'belt',
   chargeOn: 'battery', chargeOff: 'battery', electrics: 'lamp', spotlamps: 'lamp',
   plasticTie: 'body', tarp: 'body', snowBlade: 'body', snowBladeOff: 'body',
+  idleUp: 'carb', idleDown: 'carb', leaner: 'carb', richer: 'carb', jetBigger: 'carb', jetSmaller: 'carb', stopOut: 'carb', stopIn: 'carb', // #1470
+  revsUp: 'engine', revsDown: 'engine', clutchStiffer: 'belt', clutchSofter: 'belt', pulleyStiffer: 'belt', pulleySofter: 'belt',
+  tyresUp: 'wheel', tyresDown: 'wheel', stock: 'engine',
 };
 
 /** The tools a job's steps name, in the order it first wants them; your hands when it names none. */

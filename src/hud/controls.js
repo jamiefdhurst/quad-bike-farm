@@ -167,7 +167,7 @@ export const CONTROLS = [
     title: 'Fuel and tools',
     lines: [
       `<kbd>E</kbd> pick up a jerry can, hold <kbd>E</kbd> at a quad to pour or at the tank to refill, <kbd>G</kbd> put it down`,
-      `Hose: <kbd>E</kbd> pick up, hold <kbd>E</kbd> to wash. Toolbox: <kbd>E</kbd> pick up, <kbd>E</kbd> on a quad to tinker. In the panel <kbd>W</kbd> <kbd>S</kbd> pick, <kbd>E</kbd> presses, hold <kbd>E</kbd> for jobs that take time, <kbd>B</kbd> puts it away`,
+      `Hose: <kbd>E</kbd> pick up, hold <kbd>E</kbd> to wash. Toolbox: <kbd>E</kbd> pick up, <kbd>E</kbd> on a quad to tinker. In the panel <kbd>W</kbd> <kbd>S</kbd> pick, the left and right arrows on a row start that way's job by hand, <kbd>E</kbd> presses, hold <kbd>E</kbd> for jobs that take time, <kbd>B</kbd> puts it away. A job by hand: hold <kbd>E</kbd> on a turn step to move the setting a click at a time, and let go where you want it`,
       `The tools: <kbd>E</kbd> on one on the tool board over the bench takes it down, <kbd>E</kbd> at the board hangs it back on its outline, <kbd>E</kbd> at the toolbox puts it in, <kbd>G</kbd> puts it down. In the toolbox panel, "Take the ... out" with <kbd>&larr;</kbd> <kbd>&rarr;</kbd> to pick which takes one out of the box`,
       `RB300's winch: <kbd>E</kbd> at the hook on its front to take it, <kbd>G</kbd> to put it back, <kbd>E</kbd> on a quad, a vehicle or a tree to hook it, hold <kbd>X</kbd> to wind in (on a tree or a heavy vehicle the RB300 pulls itself up to it)`,
       `Tractor's tow chain: <kbd>E</kbd> looking at its drawbar to take it, <kbd>G</kbd> to put it back, <kbd>E</kbd> on a quad to hook it, then back the tractor up and drive off`,

@@ -362,6 +362,10 @@ export function buildGirlsTab(d) {
   for (const [kind, what] of [['crash', 'Mend the crash damage'], ['plasticTie', 'Cable-tie the cracked plastic (a quad)'], ['tarp', 'Take the tarp off (a barn find)'], ['snowBlade', 'Fit the snow blade (the RB300)'], ['snowBladeOff', 'Take the snow blade off (the RB300)'], ['kick', 'Free the seized kickstart (the old bike)']]) {
     button(shop, `${what} by hand on the vehicle at the bench (#1469)`, () => toast(g.bench.hand.debugStart(kind)));
   }
+  for (const [kind, what] of [['idleUp', 'Wind the idle up'], ['leaner', 'Set the mixture leaner (a carb)'], ['jetBigger', 'Fit a bigger main jet (a two-stroke)'], ['stopOut', 'Wind the throttle stop out (petrol)'], ['revsUp', 'Raise the rev limiter (petrol)'], ['clutchStiffer', 'Fit stiffer clutch springs (a manual clutch)'], ['pulleyStiffer', 'Fit stiffer clutch springs (a CVT)'], ['tyresUp', 'Pump the tyres up (the compressor)'], ['stock', 'Put it back to stock']]) {
+    button(shop, `${what} by hand on the vehicle at the bench (#1470)`, () => toast(g.bench.hand.debugStart(kind)));
+  }
+  button(shop, 'Wind the idle up by hand on the nearest vehicle, as the toolbox does in the yard (#1470)', () => toast(g.bench.hand.debugYard(null, 'idleUp')));
   for (const [part, kind, what] of [['plug', 'rich', 'a sooty plug'], ['filter', 'caked', 'a caked air filter'], ['piston', 'deep', 'a scored piston'], ['chain', 'drooping', 'a stretched chain']]) {
     button(shop, `Hold up ${what} as the bench hands it you (part ${part} <reading> in the console for the others)`, () => toast(g.bench.debugHoldPart(part, kind)));
   }
