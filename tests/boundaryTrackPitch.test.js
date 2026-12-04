@@ -98,3 +98,18 @@ describe('how the pitch is measured', () => {
     expect(steepest(rows).along.s).toBe(2);
   });
 });
+
+describe('the boundary track at the green lane\'s ford (found testing #1207)', () => {
+  // The ford's churned mud runs straight along the lane's middle line either side of the stream (hill.mudAt). The track came in off the foot
+  // at a slant and crossed it up to 1.4 m west of that line; it now turns onto the line before the mud starts.
+  const laneX = LAYOUT.hill.lane.x;
+  const inMud = samples.filter((r) => Math.abs(r.z - LAYOUT.hill.stream.z) < 15 && heights.hill.mudAt(r.x, r.z) > 0); // not the gateways' up the lane
+  // The run up to the mud on the pasture's side too: the 3 m before it, where the wheel lines would show coming in at an angle.
+  const approach = samples.filter((r) => inMud.some((m) => Math.abs(m.s - r.s) <= 3));
+
+  it('crosses the ford\'s mud on the lane\'s middle line, square to it', () => {
+    expect(inMud.length).toBeGreaterThan(10);
+    const off = approach.filter((r) => Math.abs(r.x - laneX) > 0.3).map((r) => `${where(r)}: ${(r.x - laneX).toFixed(2)} m off the lane's line`);
+    expect(off).toEqual([]);
+  });
+});
