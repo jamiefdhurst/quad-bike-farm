@@ -1,0 +1,100 @@
+// A change of clothes timed on a real GPU, for `node tools/perf.mjs --refits` (#872): each girl on the smoke test's farm as dealt, stood
+// in front of, has a jumper put on, taken off, the wax jacket put on, its hood up and one of her polo's buttons done or undone (as the
+// Girls tab's slider does), and each change's longest frame is kept, with the frames held still beside it for comparison.
+
+/** The five changes, in the order they are made: [name, what it does to a companion]. Kept as strings to run in the page. */
+export const REFIT_CHANGES = ['jumperOn', 'jumperOff', 'coatOn', 'hoodUp', 'buttons'];
+
+/** Runs in the page (puppeteer's evaluate): { [girl]: { still, [change]: { callMs, worstMs } } }, ms. */
+export async function refitsInPage({ settle = 1.5, changes }) {
+  const g = window.game;
+  const frame = () => new Promise((ok) => requestAnimationFrame(ok));
+  // The longest gap between frames over `seconds`, from `from` (the frame the change was made in, so its own time counts).
+  const worstOver = async (seconds, from = null) => {
+    let last = from ?? (await frame());
+    const end = last + seconds * 1000;
+    let worst = 0;
+    while (last < end) {
+      const t = await frame();
+      worst = Math.max(worst, t - last);
+      last = t;
+    }
+    return worst;
+  };
+  const make = {
+    jumperOn: (c) => c.setJumper('#3b5a7a'),
+    jumperOff: (c) => c.setJumper(null),
+    coatOn: (c) => c.setCoat('#4b4a32'),
+    hoodUp: (c) => c.setHood(true),
+    buttons: (c) => c.setPoloOpen((c.outfit.poloOpen ?? 0) < 5 ? (c.outfit.poloOpen ?? 0) + 1 : 4),
+  };
+  const out = {};
+  for (const c of g.companions) {
+    const id = c.character.id;
+    const was = c.outfit.poloOpen ?? 0;
+    const face = () => {
+      // Stood 2.5 m off, looking at her, so what she has on is drawn (and its shaders made) in the frames measured.
+      const m = c.rig.root.matrixWorld.elements;
+      const [x, z] = [m[12] + 2.5, m[14]];
+      g.player.moveTo({ x, y: g.world.groundHeightAt(x, z), z });
+      g.player.yaw = Math.atan2(x - m[12], z - m[14]);
+    };
+    face();
+    await worstOver(1);
+    const r = { still: await worstOver(settle) };
+    for (const name of changes) {
+      face();
+      await worstOver(0.3);
+      const at = await frame();
+      const t = performance.now();
+      make[name](c);
+      const callMs = performance.now() - t;
+      r[name] = { callMs, worstMs: await worstOver(settle, at) };
+    }
+    // Back as she was, unmeasured.
+    c.setHood(false);
+    c.setCoat(null);
+    c.setPoloOpen(was);
+    await worstOver(settle);
+    out[id] = r;
+  }
+  return out;
+}
+
+const median = (xs) => {
+  const v = xs.filter((x) => Number.isFinite(x)).sort((a, b) => a - b);
+  return v.length ? v[Math.floor((v.length - 1) / 2)] : undefined;
+};
+
+/** Several runs' refits as one: the median of each girl's call and worst frame for each change. */
+export function combineRefits(runs) {
+  const out = {};
+  for (const girl of new Set(runs.flatMap((r) => Object.keys(r ?? {})))) {
+    const all = runs.map((r) => r?.[girl]).filter(Boolean);
+    out[girl] = { still: median(all.map((r) => r.still)) };
+    for (const name of REFIT_CHANGES) {
+      if (!all.some((r) => r[name])) continue;
+      out[girl][name] = { callMs: median(all.map((r) => r[name]?.callMs)), worstMs: median(all.map((r) => r[name]?.worstMs)) };
+    }
+  }
+  return out;
+}
+
+/** The refits as a table: each change for each girl, its call and its worst frame, against `before` where there is one. */
+export function refitReport(after, before) {
+  if (!after) return '';
+  const ms = (v) => (Number.isFinite(v) ? `${Math.round(v)}` : '-');
+  const lines = ['', 'Refits (ms): the change itself, then the longest frame it makes' + (before ? ' (before → after)' : ''), ''];
+  lines.push(`| change | ${Object.keys(after).map((g) => `${g} call | ${g} worst`).join(' | ')} |`);
+  lines.push(`|---|${Object.keys(after).map(() => '---:|---:').join('|')}|`);
+  for (const name of ['still', ...REFIT_CHANGES]) {
+    const cells = Object.keys(after).map((girl) => {
+      const a = name === 'still' ? { worstMs: after[girl].still } : after[girl][name];
+      const b = name === 'still' ? { worstMs: before?.[girl]?.still } : before?.[girl]?.[name];
+      const pair = (k) => (b && Number.isFinite(b[k]) ? `${ms(b[k])} → ${ms(a?.[k])}` : ms(a?.[k]));
+      return `${name === 'still' ? '' : pair('callMs')} | ${pair('worstMs')}`;
+    });
+    lines.push(`| ${name === 'still' ? 'held still' : name} | ${cells.join(' | ')} |`);
+  }
+  return lines.join('\n');
+}

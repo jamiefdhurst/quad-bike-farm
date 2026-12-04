@@ -1246,9 +1246,22 @@ function areaNormalsNear(mesh, reach) {
     const [a, b, c] = t.map((i) => mesh.verts[i].rest);
     return { centre: scale(add(add(a, b), c), 1 / 3), n: cross(sub(b, a), sub(c, a)) }; // twice the area, along the face's normal
   });
+  // Only the faces in the cells round each point are tried, in the order of the whole list, so the sums come out as they did when
+  // every face was tried against every point (a second each for a polo open all the way, #872).
+  const cell = (q) => q.map((x) => Math.floor(x / reach));
+  const grid = new Map();
+  faces.forEach((f, k) => {
+    const key = cell(f.centre).join();
+    if (!grid.has(key)) grid.set(key, []);
+    grid.get(key).push(k);
+  });
   return mesh.verts.map((v) => {
+    const [cx, cy, cz] = cell(v.rest);
+    const near = [];
+    for (let x = cx - 1; x <= cx + 1; x++) for (let y = cy - 1; y <= cy + 1; y++) for (let z = cz - 1; z <= cz + 1; z++) near.push(...(grid.get(`${x},${y},${z}`) ?? []));
+    near.sort((a, b) => a - b);
     let sum = [0, 0, 0];
-    for (const f of faces) if (Math.hypot(...sub(f.centre, v.rest)) < reach) sum = add(sum, f.n);
+    for (const k of near) if (Math.hypot(...sub(faces[k].centre, v.rest)) < reach) sum = add(sum, faces[k].n);
     return norm(sum);
   });
 }

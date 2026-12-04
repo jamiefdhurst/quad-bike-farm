@@ -11,6 +11,7 @@
 //   --stages (where each frame's JS time goes at every spot, from the game's own frame breakdown)
 //   --steps (the loading steps' timeline on the first run, to see which step a slow load spends its time in)
 //   --barn (adds `barnLit`: inside the barn at 21:00 with the generator running and its lamps lit, measured last; #465)
+//   --refits (each girl's clothes changed five ways and the longest frame each makes, tools/perfRefits.mjs; #872), --refits-only (no spots)
 //
 // CI can't do this (software GL makes ms meaningless); it holds draw calls and triangles only, in the smoke test.
 import { execFileSync } from 'node:child_process';
@@ -21,6 +22,7 @@ import puppeteer from 'puppeteer-core';
 import { MEASURE_ARGS, measureInPage } from './frameBudget.mjs';
 import { LOAD_TIMEOUT_MS, chromePath } from './frameBudgetRun.mjs';
 import { combineRuns, report } from './perfReport.mjs';
+import { REFIT_CHANGES, combineRefits, refitReport, refitsInPage } from './perfRefits.mjs';
 
 const args = process.argv.slice(2);
 const arg = (name, dflt) => (args.includes(name) ? args[args.indexOf(name) + 1] : dflt);
@@ -28,7 +30,7 @@ const read = (p) => JSON.parse(readFileSync(p, 'utf8'));
 
 if (args.includes('--compare')) {
   const [before, after] = args.filter((a) => a.endsWith('.json'));
-  console.log(report(read(after), read(before)));
+  console.log(report(read(after), read(before)) + refitReport(read(after).refits, read(before).refits));
   process.exit(0);
 }
 
@@ -39,6 +41,8 @@ const profileSeconds = Number(arg('--profile', 0));
 const dev = args.includes('--dev');
 const query = arg('--query', ''); // more of the URL's query, as `body=flat`, to measure a flag
 const steps = args.includes('--steps');
+const refitsOnly = args.includes('--refits-only');
+const refits = refitsOnly || args.includes('--refits');
 const git = (...a) => execFileSync('git', a, { cwd: here, encoding: 'utf8' }).trim();
 
 // --main: origin/main checked out on its own, sharing this checkout's node_modules. Never the main checkout itself, which other sessions edit.
@@ -65,8 +69,9 @@ try {
     all.push(await measureOnce(root, i === 0 ? profileSeconds : 0, i === 0 && steps));
   }
   const result = { commit, dev, at: new Date().toISOString(), machine: `${process.platform} ${process.arch}`, runs, ...combineRuns(all) };
+  if (refits) result.refits = combineRefits(all.map((r) => r.refits));
   if (arg('--out')) writeFileSync(arg('--out'), JSON.stringify(result, null, 1));
-  console.log(report(result));
+  console.log((refitsOnly ? '' : report(result)) + refitReport(result.refits));
 } finally {
   if (throwaway) {
     git('worktree', 'remove', '--force', throwaway);
@@ -133,11 +138,12 @@ async function measureOnce(root, profileFor, showSteps) {
     });
     await new Promise((ok) => setTimeout(ok, 4000)); // shaders and the first frames' building settle
     if (profileFor) await profile(page, profileFor);
-    const r = await page.evaluate(measureInPage, { ...MEASURE_ARGS, spots: [...MEASURE_ARGS.spots, ...(args.includes('--barn') ? ['barnLit'] : [])], frames: 10, dwell, movers: false });
+    const r = refitsOnly ? { spots: {} } : await page.evaluate(measureInPage, { ...MEASURE_ARGS, spots: [...MEASURE_ARGS.spots, ...(args.includes('--barn') ? ['barnLit'] : [])], frames: 10, dwell, movers: false });
     if (r.error) throw new Error(r.error);
+    const refitTimes = refits ? await page.evaluate(refitsInPage, { changes: REFIT_CHANGES }) : undefined;
     for (const n of r.notes ?? []) console.error(`perf: ${n}`);
     if (args.includes('--stages')) for (const [spot, v] of Object.entries(r.spots)) console.error(`perf: ${spot} stages (ms): ${(v.stages ?? []).map(([n, ms]) => `${n} ${ms}`).join(', ')}`);
-    return { load: { readyS, mb: bytes / 1e6, heapMb }, spots: r.spots };
+    return { load: { readyS, mb: bytes / 1e6, heapMb }, spots: r.spots, refits: refitTimes };
   } finally {
     await browser.close();
     await (server.close?.() ?? server.httpServer.close());

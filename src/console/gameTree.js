@@ -36,6 +36,7 @@ import { cabMistCover } from '../effects/cabMist.js';
 import { WEATHER_KINDS } from '../world/weather.js';
 import { describeRoadUnder } from '../world/roads.js';
 import { completeStyle, outfitsFor, shirtButtonsUndone, withShirtButtons } from '../npc/outfits.js';
+import { describeFitting } from '../npc/outfit.js';
 import { angleName, BLADE_ANGLE_OF } from '../vehicle/snowBlade.js';
 import { chainWheels } from '../vehicle/snowChains.js';
 import { clothWindText } from '../npc/clothWind.js';
@@ -337,6 +338,7 @@ export function buildGameTree(g, host) {
       soaked: num(() => c().soaked.soak, (v) => (c().soaked.soak = c().soaked.hair = v), 0, 1, '', 'how soaked through she is from the rain (her hair, shorts and top go dark; once soaked she gets cold and shivers)'),
       cold: ro(() => c().soaked.cold, '', 'how cold the rain has made her: it follows how soaked she is and the day, and eases by a fire, a heater or in a jumper'),
       poloOpen: num(() => c().outfit.poloOpen ?? 0, (v) => c().setPoloOpen(v), 0, 5, '', "how many of her polo's buttons are undone (0 to 5)"),
+      fitted: text(() => describeFitting(c().rig), 'her last change of clothes: what was built again, what was kept and how long it took'),
       pairedWith: text(() => g.pairState(id)),
       askingAlong: text(() => g.askAlongState(id)),
       practising: text(() => g.practising.describe(id)),

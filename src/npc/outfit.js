@@ -235,11 +235,14 @@ const castAt = (rig, mesh) => (rig.posedBody?.source === mesh ? rig.posedBody.co
 function withPosedBody(rig, fn) {
   const body = bodyMesh(rig);
   rig.root.updateMatrixWorld(true);
-  rig.posedBody = body ? { source: body, copy: posedCopy(body) } : null;
+  // Made only when something fits by rays (the wellies, the ponytail): a fitting that keeps those doesn't need it (#872). Made later,
+  // it holds her hair as it is then (tied back, or under a new hood), so anything fitted by rays near her head goes before those.
+  let copy = null;
+  rig.posedBody = body ? { source: body, get copy() { return (copy ??= posedCopy(body)); } } : null;
   try {
     fn();
   } finally {
-    rig.posedBody?.copy.geometry.dispose();
+    copy?.geometry.dispose();
     rig.posedBody = null;
   }
 }
@@ -530,6 +533,7 @@ export function applyOutfit(rig, outfit, options = {}) {
 function dressFor(rig, outfit, { garments = true } = {}) {
   rig.root.updateMatrixWorld(true);
   rig.outfitParts = [];
+  rig.wardrobe = null;
   const body = bodyMesh(rig);
   if (body && outfit.polo) cutNeckline(rig, body, poloNeckPaint(rig, body));
   rig.model.traverse((o) => {
@@ -545,6 +549,7 @@ function dressFor(rig, outfit, { garments = true } = {}) {
     mat.needsUpdate = true;
   });
   if (garments) addGarments(rig, outfit);
+  rig.wardrobe = null; // dressed outside a refit, so the next one fits her afresh, as it always has
 }
 
 /** The outfit with the polo (and the shirt paint under it) in another colour, e.g. a number like a quad's 0xe9c21b. */
@@ -1013,6 +1018,12 @@ function addLogo(rig, body, data, logo, tint) {
  * Returns what it built, for a collar over it to lie on.
  */
 function addCollar(rig, top, over, color, collarSpec = COLLAR, name = 'poloCollar') {
+  // Kept from her last fitting while its top, what it lies on, its colour and its cut are the same (#872).
+  over = over.filter(Boolean);
+  return wear(rig, name, [sig(top), over.map(sig), color, collarSpec], () => makeCollar(rig, top, over.map(shellOf), color, collarSpec, name));
+}
+
+function makeCollar(rig, top, over, color, collarSpec, name) {
   const body = bodyMesh(rig);
   const { data, built, spec } = top;
   const collar = buildCollar(built.shell, data, { vee: built.vee, placketWidth: spec.placketWidth, over }, collarSpec);
@@ -1128,11 +1139,23 @@ function addCrop(rig, color) {
  * (on her head bone, as her helmet is) and one pushed back down her back (on her chest bone), only one of them shown (setHood).
  */
 function addCoat(rig, color, under = null) {
-  const coat = addTop(rig, 'coat', color, COAT);
+  const coat = wearTop(rig, 'coat', color, COAT);
   if (!coat) return;
   // What's under it tucked inside it (#1143), as under a jumper, and what it hides left undrawn.
   if (under) tuckUnder(under, coat);
   hideUnder(under, coat);
+  wear(rig, 'coatCollar', [sig(coat)], () => addCoatCollar(rig, coat));
+  // The hood is sized to her head as measured from everything on her that her head carries (helmetView.js, measureHead: her hair,
+  // a collar's top), so it is kept only while all she has on under it is; kept, it is hers again (setHood).
+  const worn = [...rig.fitting.next.values()].map((e) => e.made?.gen ?? e.key);
+  const kept = wear(rig, 'hood', [sig(coat), worn], () => {
+    addHood(rig, coat.data, coat.built.shell, coat.tint.clone());
+    return { hood: rig.hood };
+  });
+  rig.hood = kept?.hood ?? null;
+}
+
+function addCoatCollar(rig, coat) {
   const body = bodyMesh(rig);
   const { data, built } = coat;
   const collar = buildCollar(built.shell, data, { vee: built.vee, placketWidth: COAT.placketWidth, over: [built.shell] }, COAT_COLLAR);
@@ -1149,7 +1172,7 @@ function addCoat(rig, color, under = null) {
       new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide }),
     );
   }
-  addHood(rig, data, built.shell, new THREE.Color(color));
+  return collar;
 }
 
 function addHood(rig, data, shell, tint) {
@@ -1463,7 +1486,7 @@ function smoothArrayNormals(positions, index) {
 }
 
 function addGarments(rig, outfit) {
-  withPosedBody(rig, () => addEachGarment(rig, outfit));
+  withPosedBody(rig, () => fitGarments(rig, outfit));
 }
 
 function addEachGarment(rig, outfit) {
@@ -1478,25 +1501,26 @@ function addEachGarment(rig, outfit) {
   let polo = null;
   let outer = null;
   const shirtTie = kind === 'shirtTie';
-  if (style.ponytail) addPonytail(rig, style); // first: the hood squashes her hair as the ponytail leaves it
-  if (kind === 'cropTop') addCrop(rig, style.crop);
-  else if (outfit.polo && (!shirtTie || style.shirtOverPolo)) polo = addTop(rig, 'polo', outfit.polo, { ...POLO, open: kind === 'doublePolo' ? style.underOpen ?? 0 : shirtTie ? 0 : open }); // done up under a shirt and tie, so its placket and collar show in the shirt's open neck
-  if (kind === 'doublePolo') outer = addTop(rig, 'overPolo', style.over, { ...OVER_POLO, open });
+  // first: the hood squashes her hair as the ponytail leaves it (a change to it fits her afresh, refitOutfit)
+  wear(rig, 'ponytail', ponytailKey(style), () => (style.ponytail ? addPonytail(rig, style) : null));
+  if (kind === 'cropTop') wear(rig, 'cropTop', [style.crop], () => addCrop(rig, style.crop));
+  else if (outfit.polo && (!shirtTie || style.shirtOverPolo)) polo = wearTop(rig, 'polo', outfit.polo, { ...POLO, open: kind === 'doublePolo' ? style.underOpen ?? 0 : shirtTie ? 0 : open }); // done up under a shirt and tie, so its placket and collar show in the shirt's open neck
+  if (kind === 'doublePolo') outer = wearTop(rig, 'overPolo', style.over, { ...OVER_POLO, open });
   const shut = { ...(polo ? PLAID_OVER : PLAID), open: shirtButtonsUndone(style) };
   if (kind === 'plaid') {
-    const from = rig.outfitParts.length;
-    outer = addTop(rig, 'plaid', style.plaid, style.plaidOpen ? PLAID_OPEN : shut);
     // Open all the way down and nothing over it, its fronts blow in the wind (clothWindView.js, #188): the shirt, its placket and buttons.
     const free = (style.plaidOpen || shut.open >= PLAID.studs) && !outfit.jumper && !outfit.coat;
-    if (free) for (const m of rig.outfitParts.slice(from)) m.userData.openFront = true;
+    outer = wearTop(rig, 'plaid', style.plaid, style.plaidOpen ? PLAID_OPEN : shut, { free }, (parts) => {
+      if (free) for (const m of parts) m.userData.openFront = true;
+    });
   }
   if (shirtTie) {
     // Done right up (cuffs at the wrist), or loosened: the top one or two undone and the sleeves rolled to the elbow.
     const spec = style.tieLoose ? (polo ? SHIRT_ROLLED_OVER : SHIRT_ROLLED) : polo ? SHIRT_OVER : SHIRT;
-    outer = addTop(rig, 'shirt', style.shirt ?? '#f4f3ef', { ...spec, open: shirtButtonsUndone(style) });
+    outer = wearTop(rig, 'shirt', style.shirt ?? '#f4f3ef', { ...spec, open: shirtButtonsUndone(style) });
   }
   if (polo && outer) tuckUnder(polo, outer);
-  const jumper = outfit.jumper ? addTop(rig, 'jumper', outfit.jumper, JUMPER) : null;
+  const jumper = outfit.jumper ? wearTop(rig, 'jumper', outfit.jumper, JUMPER) : null;
   // The top under a jumper tucked inside it, as a polo is under a shirt: in the hollow under her bust, pushed further out, the
   // jumper crossed back inside it and the top showed through (#1143).
   const top = outer ?? polo;
@@ -1507,30 +1531,31 @@ function addEachGarment(rig, outfit) {
   hideUnder(outer, jumper);
   // A collar lies on its own top and on the jumper over everything (its neck is low enough for collars to come out over it), never
   // on a shirt worn over its top: under that it's hidden but for where it shows at the neck and down the front.
-  const knit = jumper ? [jumper.built.shell] : [];
+  const knit = jumper ? [jumper] : [];
   if (shirtTie && outer) {
     // The polo's collar lies close on the polo, under the shirt; the tie goes on the shirt (and in an open neck on what shows in
     // it); then the shirt's collar over the tie, so its points cover the knot's sides.
-    const under = polo ? addCollar(rig, polo, [polo.built.shell], outfit.polo, POLO_UNDER_SHIRT_COLLAR) : null;
-    const tie = addTie(rig, outer, polo, under, outfit.polo ?? outfit.colors?.shirt ?? '#3a5690', style);
+    const under = polo ? addCollar(rig, polo, [polo], outfit.polo, POLO_UNDER_SHIRT_COLLAR) : null;
+    const tieColour = outfit.polo ?? outfit.colors?.shirt ?? '#3a5690';
+    const tie = wear(rig, 'tie', [sig(outer), sig(polo), sig(under), tieColour, !!style.tieLoose, style.tieDrop ?? null], () => addTie(rig, outer, polo, under, tieColour, style));
     // On the polo's collar too, so where the polo's comes up under the shirt's neck at the back, the shirt's lies over it.
-    addCollar(rig, outer, [outer.built.shell, ...(tie ? [tie] : []), ...(under ? [under] : []), ...knit], style.shirt, pop(POINT_COLLAR), 'shirtCollar');
+    addCollar(rig, outer, [outer, tie, under, ...knit], style.shirt, pop(POINT_COLLAR), 'shirtCollar');
   } else if (kind === 'plaid' && polo) {
     // Over her polo, buttoned or open: the plaid's collar first, a lower stand on its lower neck, then hers folded out over it and
     // the shirt (under an open plaid's, hers was hidden by its fronts and came through it in places). Popped, only hers stands up:
     // the plaid's popped too came up round the outside of hers and hid it.
-    const shirt = addCollar(rig, outer, [outer.built.shell, ...knit], style.over, SHIRT_UNDER_COLLAR, 'plaidCollar');
-    addCollar(rig, polo, [polo.built.shell, outer.built.shell, ...knit, ...(shirt ? [shirt] : [])], outfit.polo, pop({ ...COLLAR, clear: 0.005 })); // a little further off, over the plaid's collar's fold
+    const shirt = addCollar(rig, outer, [outer, ...knit], style.over, SHIRT_UNDER_COLLAR, 'plaidCollar');
+    addCollar(rig, polo, [polo, outer, ...knit, shirt], outfit.polo, pop({ ...COLLAR, clear: 0.005 })); // a little further off, over the plaid's collar's fold
   } else {
     // Under a second polo hers keeps its done-up points, and stands lower at the front: open, its longer points and the ends of its
     // stand came up through the ends of the second polo's collar.
     const mine = kind === 'doublePolo' ? { ...COLLAR, openPoints: null, standFront: 0.006 } : COLLAR;
-    const under = polo ? addCollar(rig, polo, [polo.built.shell, ...knit], outfit.polo, pop(mine)) : null;
-    if (outer) addCollar(rig, outer, [outer.built.shell, ...knit, ...(under ? [under] : [])], style.over, pop(kind === 'plaid' ? SHIRT_COLLAR : { ...OVER_COLLAR, clear: 0.005 }), `${kind}Collar`);
+    const under = polo ? addCollar(rig, polo, [polo, ...knit], outfit.polo, pop(mine)) : null;
+    if (outer) addCollar(rig, outer, [outer, ...knit, under], style.over, pop(kind === 'plaid' ? SHIRT_COLLAR : { ...OVER_COLLAR, clear: 0.005 }), `${kind}Collar`);
   }
   if (outfit.coat) addCoat(rig, outfit.coat, jumper ?? top);
-  if (outfit.shorts) addBottom(rig, outfit.shorts, !!outfit.coat);
-  if (outfit.wellies) addWellies(rig, outfit.wellies);
+  if (outfit.shorts) wear(rig, 'shorts', [outfit.shorts, !!outfit.coat], () => addBottom(rig, outfit.shorts, !!outfit.coat));
+  if (outfit.wellies) wear(rig, 'wellies', [outfit.wellies], () => addWellies(rig, outfit.wellies));
 }
 
 /**
@@ -1568,21 +1593,47 @@ function addTie(rig, shirt, polo, poloCollar, color, style) {
 function hideUnder(top, ...layers) {
   const over = layers.filter((l) => l?.built);
   if (!top?.mesh || !over.length) return;
+  // Both as a fresh fitting has them here: a second polo over hers may still be tucked under a jumper since taken off.
+  for (const piece of [top, ...over]) settle(piece);
+  top.hiddenIn = fittingPass;
+  const key = `${sig(top)}|${over.map(sig).join()}`;
+  if (top.hiddenKey === key) return; // the same layers over the same cloth as at her last fitting (#872)
   const hidden = over.map((l) => hiddenUnder(top.built.shell, l.built.shell));
   const index = top.built.shell.tris.filter((t) => !t.every((i) => hidden.some((h) => h[i]))).flat();
   top.mesh.geometry.setIndex(index);
   top.mesh.userData.shellIndex = top.built.shell.tris.flat(); // the whole of it, drawn or not, for the clothes tests
+  top.hiddenKey = key;
 }
 
 /** Her polo's sleeves pulled back inside the top over it (polo.js, tuckSleeves), and its mesh moved to match. */
 function tuckUnder(polo, outer) {
-  if (!polo.mesh || !tuckSleeves(polo.built.shell, outer.built.shell, polo.data)) return;
-  const attr = polo.mesh.geometry.attributes.position;
-  const v = new THREE.Vector3();
-  polo.built.shell.verts.forEach((q, i) => v.fromArray(q.bind).applyMatrix4(polo.data.fromRoot).toArray(attr.array, i * 3));
-  attr.needsUpdate = true;
-  polo.mesh.geometry.computeBoundingSphere();
+  if (!polo?.mesh || !outer?.built) return;
+  polo.wanted.push(outer);
+  settle(polo);
 }
+
+/**
+ * A kept top's cloth brought to the tucks this fitting has asked of it so far (#872): nothing if they're the ones it has, the new ones
+ * if they only add to them, else put back as it was built and tucked again in order, so it ends as a fresh fitting would leave it.
+ */
+function settle(top) {
+  if (!top?.pristine) return;
+  const { wanted, built } = top;
+  const same = (n) => top.applied.slice(0, n).every((o, i) => o === wanted[i]);
+  if (top.applied.length === wanted.length && same(wanted.length)) return;
+  if (top.applied.length > wanted.length || !same(top.applied.length)) {
+    built.shell.verts.forEach((v, i) => ([v.rest, v.bind] = top.pristine[i]));
+    top.applied = [];
+  }
+  for (const outer of wanted.slice(top.applied.length)) tuckSleeves(built.shell, outer.built.shell, top.data);
+  top.applied = [...wanted];
+  const attr = top.mesh.geometry.attributes.position;
+  const v = new THREE.Vector3();
+  built.shell.verts.forEach((q, i) => v.fromArray(q.bind).applyMatrix4(top.data.fromRoot).toArray(attr.array, i * 3));
+  attr.needsUpdate = true;
+  top.mesh.geometry.computeBoundingSphere();
+}
+
 
 /**
  * Reshapes her figure (figure.js, shapeFigure) and dresses her again, for her figure tuned live. Her hair is let down first, as tying
@@ -1601,29 +1652,140 @@ export function reshapeFigure(rig, amounts, outfit) {
       cutNeckline(rig, body, poloNeckPaint(rig, body));
     });
   }
-  refitOutfit(rig, outfit);
+  refitOutfit(rig, outfit, { fresh: true });
 }
 
 /**
- * Rebuilds the fitted garments after the body has changed shape. They're
- * fitted in the rest pose, whatever she's doing at the moment.
+ * Fits her clothes again for `outfit`, in the rest pose whatever she's doing. Only what changed is built again, with whatever lies on
+ * it (#872): each piece is kept from her last fitting while what it is made from is the same (wear). `fresh` builds everything again,
+ * for her body changed; so does a change to her hair, which every piece round her head is measured against.
  */
-export function refitOutfit(rig, outfit) {
-  for (const part of rig.outfitParts ?? []) {
-    part.removeFromParent();
-    part.traverse((o) => {
-      if (o.isMesh) {
-        o.geometry.dispose();
-        o.material.dispose();
-      }
-    });
-  }
+export function refitOutfit(rig, outfit, { fresh = false } = {}) {
   if (rig.hood) setHood(rig, false); // her hair let out before anything is measured again
-  letHairDown(rig);
-  rig.outfitParts = [];
   rig.hood = null;
+  if (fresh || !rig.wardrobe || rig.wardrobe.get('ponytail')?.key !== JSON.stringify(ponytailKey(outfit.style))) {
+    for (const part of rig.outfitParts ?? []) disposePart(part);
+    letHairDown(rig);
+    rig.wardrobe = null;
+  }
+  rig.outfitParts = [];
+  const t = performance.now();
   rig.withRestPose(() => {
     whileDressing(() => addGarments(rig, outfit));
     rig.onDressed?.(); // mud and dust on what she has on (effects/girlMud.js), while the clothes are at rest
   });
+  if (rig.lastFitting) rig.lastFitting.ms = performance.now() - t;
 }
+
+/** Her last fitting in words, for the Girls tab and the console: what was built, what kept and how long it took. */
+export function describeFitting(rig) {
+  const f = rig.lastFitting;
+  if (!f) return 'not fitted yet';
+  const ms = Number.isFinite(f.ms) ? `${Math.round(f.ms)} ms: ` : '';
+  return `${ms}built ${f.built.join(', ') || 'nothing'}; kept ${f.kept.join(', ') || 'nothing'}`;
+}
+
+function disposePart(part) {
+  part.removeFromParent();
+  part.traverse((o) => {
+    if (o.isMesh) {
+      o.geometry.dispose();
+      o.material.dispose();
+    }
+  });
+}
+
+const ponytailKey = (style = {}) => (style.ponytail ? ['ponytail', style.band ?? null] : ['loose']);
+
+// The fitting under way (#872): her last one's pieces by name (`old`), taken off her while she is measured and fitted (her head for a
+// hood is measured from all she has on), each put back as it's kept; and this one's as they are worn or built (`next`).
+let fittingPass = 0;
+let garmentGen = 0;
+
+function fitGarments(rig, outfit) {
+  const old = rig.wardrobe ?? new Map();
+  const job = { old, next: new Map(), pass: ++fittingPass, built: [], kept: [] };
+  for (const e of old.values()) {
+    if (e.made?.pristine) e.made.wanted = [];
+    e.homes = e.parts.map((p) => p.parent);
+    for (const p of e.parts) p.removeFromParent();
+  }
+  rig.fitting = job;
+  try {
+    addEachGarment(rig, outfit);
+    const now = [...job.next.values()];
+    for (const { made } of now) {
+      if (!made?.pristine) continue;
+      settle(made); // tucks asked of it last time and not this (a jumper taken off) undone
+      if (made.hiddenKey && made.hiddenIn !== job.pass) {
+        made.mesh.geometry.setIndex(made.built.shell.tris.flat());
+        made.hiddenKey = null;
+      }
+    }
+    const keep = new Set(now);
+    for (const e of old.values()) if (!keep.has(e)) for (const part of e.parts) disposePart(part);
+    rig.wardrobe = job.next;
+    rig.lastFitting = { built: job.built, kept: job.kept };
+    if (rig.hood) setHood(rig, rig.hoodIsUp);
+  } catch (e) {
+    // Half fitted: everything taken off, old and new, so the next refit fits her afresh rather than keeping pieces left off her.
+    const parts = new Set([...rig.outfitParts, ...[...old.values(), ...job.next.values()].flatMap((x) => x.parts)]);
+    for (const part of parts) disposePart(part);
+    rig.outfitParts = [];
+    rig.wardrobe = null;
+    rig.hood = null;
+    throw e;
+  } finally {
+    rig.fitting = null;
+  }
+}
+
+/**
+ * One piece of her clothes by `name`: kept from her last fitting if `key` (what it's made from: colours, cut, and `sig` of what it
+ * lies on) is the same, else built (`build` adds its meshes to rig.outfitParts and returns what later pieces need of it).
+ */
+function wear(rig, name, key, build) {
+  const job = rig.fitting;
+  const k = JSON.stringify(key);
+  const old = job?.old.get(name);
+  if (old && old.key === k) {
+    old.parts.forEach((p, i) => old.homes[i]?.add(p));
+    rig.outfitParts.push(...old.parts);
+    job.next.set(name, old);
+    job.kept.push(name);
+    return old.made;
+  }
+  // What a new piece is cut against is as a fresh fitting would have it at this point.
+  if (job) for (const { made } of job.next.values()) settle(made);
+  const from = rig.outfitParts.length;
+  const made = build() ?? null;
+  if (made && typeof made === 'object') made.gen = ++garmentGen;
+  const entry = { key: k, made, parts: rig.outfitParts.slice(from) };
+  if (job) {
+    job.next.set(name, entry);
+    job.built.push(name);
+  }
+  return made;
+}
+
+/** A top (addTop) through `wear`, remembering its cloth as built so its tucks can be undone. `then` gets a new one's meshes. */
+function wearTop(rig, name, color, spec, extra = null, then = null) {
+  return wear(rig, name, [color, spec, extra], () => {
+    const from = rig.outfitParts.length;
+    const made = addTop(rig, name, color, spec);
+    if (!made) return null;
+    made.pristine = made.built.shell.verts.map((v) => [v.rest, v.bind]);
+    made.applied = [];
+    made.wanted = [];
+    then?.(rig.outfitParts.slice(from));
+    return made;
+  });
+}
+
+/** What a later piece's key says of one it lies on: which build it is, and which tops it has been tucked under so far. */
+function sig(piece) {
+  if (!piece) return '-';
+  return piece.wanted?.length ? `${piece.gen}<${piece.wanted.map((o) => o.gen).join(',')}` : `${piece.gen}`;
+}
+
+const shellOf = (piece) => (piece.built ? piece.built.shell : piece);

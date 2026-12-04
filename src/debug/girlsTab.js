@@ -23,6 +23,7 @@ import { describeStance } from '../npc/ridingStance.js';
 import { ridingNow } from '../npc/ridingPose.js';
 import { describeRoadUnder } from '../world/roads.js';
 import { OUTFIT_KINDS, describeOutfit, completeStyle, outfitsFor, shirtButtonsUndone, withShirtButtons } from '../npc/outfits.js';
+import { describeFitting } from '../npc/outfit.js';
 import { clothWindText } from '../npc/clothWind.js';
 
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
@@ -131,6 +132,7 @@ export function buildGirlsTab(d) {
     show(wear, 'wearing', () => describeOutfit(style()));
     show(wear, 'her helmet', () => g.headgear.describe(id));
     show(wear, 'her coat', () => g.coats.describe(id));
+    show(wear, 'last fitting', () => describeFitting(c.rig));
     wear.add({ get v() { return style().kind; }, set v(x) { c.setStyle({ ...style(), kind: x }); } }, 'v', kinds).name('outfit').listen();
     tick(wear, 'plaid worn open', () => style().plaidOpen, (v) => c.setStyle({ ...style(), plaidOpen: v }));
     tick(wear, 'collar popped', () => style().popped, (v) => c.setStyle({ ...style(), popped: v }));
