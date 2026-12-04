@@ -6,6 +6,15 @@ import { groupOf } from '../src/workshop/benchMenu.js';
 import { PodRack } from '../src/vehicle/pods.js';
 import { Workshop } from '../src/workshop/workshop.js';
 import { ToolKit } from '../src/items/toolKit.js';
+import { captureVehicle, restoreVehicle } from '../src/farm/farmState.js';
+import { EngineModel } from '../src/engine/engineModel.js';
+import { Faults } from '../src/vehicle/faults.js';
+import { FuelSystem } from '../src/vehicle/fuelSystem.js';
+import { Sump } from '../src/vehicle/sump.js';
+import { TyreSet, newTyres } from '../src/vehicle/tyres.js';
+import { AirFilter } from '../src/vehicle/airFilter.js';
+import { QuirkSet } from '../src/vehicle/quirks.js';
+import { MotWear } from '../src/farm/mot.js';
 
 // The toolbox's kit jobs by hand (#1615): the silencer taken off and put back, and an analogue or digital pod fitted or taken off.
 
@@ -272,3 +281,32 @@ describe("the toolbox's buttons start each job by hand in the yard (#1615)", () 
     expect(toast.mock.calls.map((c) => c[0])).toEqual(['The digital pod is on another vehicle', 'There is no pod on it', expect.stringMatching(/flat screwdriver/)]);
   });
 });
+
+describe('a silencer taken off is still off the model after a reload (#1615)', () => {
+  it('is hidden on the freshly dealt model as the save is put back', () => {
+    const can = { name: 'silencer', visible: true };
+    const unit = () => ({
+      dealtIdle: 1450,
+      engine: new EngineModel({ strokes: 4 }),
+      quad: {
+        model: { userData: {}, getObjectByName: (n) => (n === 'silencer' ? can : null), traverse: (f) => f(can) },
+        usage: { hours: 1, odoMiles: 1 },
+        faults: new Faults(),
+        fuel: new FuelSystem({ tankCapacity: 10, bowlCapacity: 0.1, startLitres: 6, reserveLitres: 1 }),
+        sump: new Sump({ level: 0.8 }),
+        tyres: new TyreSet(newTyres(4)),
+        filter: new AirFilter(),
+        quirks: new QuirkSet([]),
+        motWear: new MotWear(),
+      },
+      mud: { state: { body: 0, wheels: 0, wet: 0, washed: 0 } },
+    });
+    const a = unit();
+    a.engine.silencerOff = true;
+    const b = unit();
+    restoreVehicle(b, JSON.parse(JSON.stringify(captureVehicle(a))));
+    expect(b.engine.silencerOff).toBe(true);
+    expect(can.visible).toBe(false);
+  });
+});
+

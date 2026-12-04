@@ -10,6 +10,7 @@ import { TAP_POSITIONS } from '../vehicle/fuelSystem.js';
 import { captureSwap, restoreSwap } from '../vehicle/engineSwap.js';
 import { DEFAULT_BODY_AGE_PARAMS, grow } from '../vehicle/bodyAge.js';
 import { captureBonnet, restoreBonnet, captureSeat, restoreSeat } from '../vehicle/bonnet.js';
+import { showSilencer } from '../workshop/kitYardSteps.js';
 
 // Engine values that are its condition rather than its running state (rpm, heat, choke). Restored only when the save has them.
 export const ENGINE_KEPT = ['wear', 'pistonWear', 'fouling', 'scuff', 'seized', 'silencerBlown', 'silencerOff', 'runIn', 'scar', 'coolant', 'coolantLeak', 'thermostat', 'boiled', 'dieselSoak', 'bore', 'boreFit', 'battery', 'batteryOut'];
@@ -120,6 +121,7 @@ export function restoreVehicle(unit, s) {
   restoreBonnet(q.bonnet, s.bonnet); // an older save has none: it stays shut
   restoreSeat(q.liftSeat, s.seatOff); // nor this: the seat stays on
   copyKnown(e, s.engine, savedWithRadiator(unit, s) === !!e.params.waterCooled ? ENGINE_KEPT : ENGINE_KEPT.filter((k) => !COOLANT_KEPT.includes(k)));
+  showSilencer(q.model, !e.silencerOff); // one taken off stays off the model (#1615)
   if (num(s.filter) && q.filter) e.clog = q.filter.clog = s.filter;
   if (s.fuel) {
     if (num(s.fuel.litres)) q.fuel.setLitres(s.fuel.litres);
