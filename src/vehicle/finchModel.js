@@ -302,7 +302,7 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null } = {}) {
     buildCarBay(root, 'finch', {
       upperAt, t: 0.035, paint, grime: 0.3, inner: INNER_WING, wing: FACE - 0.0175, slam: c.nose - 0.045, strut: zF,
     });
-    rbox(0.004, 0.11, 0.15, 0.004, PAL.black, -(OUT + 0.005), 0.5, -1.32, root); // the fuel flap's outline on the right (-x) rear quarter
+    rbox(0.004, 0.11, 0.15, 0.004, PAL.black, -(OUT + 0.005), 0.5, -1.32, root, 'fuelFlap'); // the fuel flap's outline on the right (-x) rear quarter, named for pumping the tank out by hand (#1613)
   }
 
   // Each door: a group on its front hinge, the lower panel with its handle, the window and its frame, the mirror, the card inside. Local z runs

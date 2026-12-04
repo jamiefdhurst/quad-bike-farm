@@ -9,7 +9,7 @@ import { seatAccess, bedAccess } from '../vehicle/bonnet.js';
 import { pressureWhyNot } from '../farm/shed.js';
 import { nextPick, stepHold } from './toolboxPick.js';
 import { TOOL_BY_ID } from '../items/toolKit.js';
-import { jobSpec } from './handJob.js';
+import { jobSpec, yardFilter } from './handJob.js';
 import { BenchJob } from './benchJobs.js';
 import { HAND } from './handJob.js';
 import { TUNE_WAYS, STOCK_KIND, STOCK_ORDER } from './tuneSteps.js';
@@ -58,14 +58,14 @@ const POD_JOB_SECONDS = 3; // fitting or taking off an accessory pod
 const POD_NAMES = { analogue: 'analogue pod', digital: 'digital pod' };
 // The buttons under the rows, in the order W and S reach them after the last row. `hold` ones take a hold on E (`holdSeconds`); `own` ones
 // (the air filter, the lift pump) time themselves; the rest are a press. `run` names the method; `kind` is its argument where it has one.
-const ACTIONS = [
+export const ACTIONS = [
   { sel: '.ws-service', hold: true, run: 'service' },
   { sel: '.ws-plugChange', run: 'changePlug' },
   { sel: '.ws-bleed', own: 'bleed' },
   { sel: '.ws-filter', own: 'filter' },
   ...['puncture', 'belt', 'cable', 'carb', 'mounts', 'battery', 'terminals', 'chain', 'tap'].map((kind) => ({ sel: `[data-fix="${kind}"]`, run: 'repair', kind })),
-  { sel: '.ws-drain', hold: true, run: 'drainFuel' },
-  { sel: '.ws-water', hold: true, run: 'drainWater' },
+  { sel: '.ws-drain', run: 'drainFuel' }, // each a job by hand now (#1613), started with a press
+  { sel: '.ws-water', run: 'drainWater' },
   { sel: '.ws-strip', hold: true, run: 'stripDown' },
   { sel: '.ws-silencer', run: 'toggleSilencer' },
   { sel: '.ws-reset', run: 'backToStock' },
@@ -82,7 +82,7 @@ const clicks = (n, word) => `${n} click${n === 1 ? '' : 's'} ${word}`;
 // What's on the panel, top to bottom: value(settings, P, unit) is what it's set
 // to, stock(stockSettings, stock) what it came with, effect(settings, P, unit) a
 // short note of what that does.
-const ROWS = [
+export const ROWS = [
   {
     key: 'idle',
     name: 'Idle screw',
@@ -405,6 +405,7 @@ export class Workshop {
   /** Empties the tank and carb, for fuel that's gone wrong (red diesel). The fuel is lost; the engine's soak goes with it. */
   drainFuel() {
     const unit = this.unit;
+    if (unit && this.fuelByHand('pumpOut')) return; // pumped out by hand at the tank cap, the bowl drained (#1613)
     if (!unit || !this.canDrain(unit) || this.lacks('act:drain')) return;
     const lost = unit.quad.drainFuel();
     if (this.isDiesel) {
@@ -417,11 +418,50 @@ export class Workshop {
   /** Opens the drain on the sediment bowl under the fuel tap: the water runs out of the bowl, the tank's bottom and the carb. */
   drainWater() {
     const unit = this.unit;
+    if (unit && this.fuelByHand('water')) return; // drained by hand at the sediment bowl (#1613)
     if (!unit || !this.canDrainWater(unit)) return;
     const lost = unit.quad.fuel.drainSediment();
     this.game.hud.toast(`Drained at the tap: the water has run out with ${lost.toFixed(1)} L of fuel`);
     this.render();
     for (const c of this.game.companions) c.voice.onTinker?.('service');
+  }
+
+  // The fuel and air by hand (#1613) ------------------------------------------------------------------------------------
+
+  /** Why fuel or air job `kind` has nothing to do on `unit`, or null: the buttons' own tests, which the bench's menu keeps to as well. */
+  fuelWhyNot(unit, kind) {
+    const q = unit.quad;
+    if (kind === 'bleed') return !q.canAirLock ? 'It has no lift pump to bleed' : q.fuel.airLock <= 0 ? 'There is no air in the line to bleed' : null;
+    if (kind === 'pumpOut') return this.canDrain(unit) ? null : 'There is nothing wrong in the tank to pump out';
+    if (kind === 'water') return q.fuel.params.noTap || unit.engine.params.runsOnDiesel ? 'It has no sediment bowl' : q.fuel.hasWater ? null : 'There is no water in the sediment bowl';
+    if (kind === 'filter') return q.filter?.isClean ? 'The air filter is clean' : (seatAccess(q.liftSeat, 'filter') ?? bedAccess(q.tipBed, 'filter') ?? null);
+    return null;
+  }
+
+  /**
+   * Starts fuel or air job `kind` by hand where the vehicle stands (#1613), as the plug change does: the panel shuts and the box stays open
+   * at your feet. The air filter is the bench's job with no parts washer or filter oil, so it is knocked out and left rough until the bench.
+   * Its tools have to be in the box. False when the vehicle has no spec for it, so the panel's own way does it; true when it is dealt with.
+   */
+  fuelByHand(kind) {
+    const unit = this.unit;
+    const bench = this.game.bench;
+    if (!unit || !bench?.hand) return false;
+    const base = kind === 'filter' ? jobSpec(unit.model, 'filter') : bench.hand.specFor(unit, kind);
+    if (!base) return false;
+    const spec = kind === 'filter' ? yardFilter(base) : base;
+    const why = this.fuelWhyNot(unit, kind) ?? this.boxWhyNot(spec);
+    if (why) {
+      this.game.hud.toast(why, 3);
+      return true;
+    }
+    const job = new BenchJob(kind, bench.params, this.game.spares);
+    if (kind === 'filter') job.rough = true;
+    this.tookTool = true; // the box stays open on the ground for its tools
+    this.close();
+    bench.hand.start(unit, job, spec, { yard: true });
+    bench.say('jobStart', kind);
+    return true;
   }
 
   /** Worth opening the tap's drain: there's water in the sediment bowl, the tank or the carb. The diesels have no tap or bowl. */
@@ -927,6 +967,7 @@ export class Workshop {
     const act = ACTIONS[this.selected - ROWS.length];
     const el = act && this.actionEls[this.selected - ROWS.length];
     const down = input.isDown('KeyE');
+    if (act?.own && !el.disabled && input.wasPressed('KeyE') && this.fuelByHand(act.own)) return; // a job by hand on the part (#1613)
     if (act?.own && !el.disabled && input.wasPressed('KeyE')) this.lacks(`act:${act.own}`); // the filter and the lift pump want their tools too
     this.filterKey = ((act?.own === 'filter' && down && !el.disabled) || this.filterButton) && this.hasTools('act:filter');
     this.bleedKey = ((act?.own === 'bleed' && down && !el.disabled) || this.bleedButton) && this.hasTools('act:bleed');
@@ -1049,8 +1090,8 @@ export class Workshop {
         <div class="ws-foot">
           <button type="button" class="ws-btn hold ws-service">Service it</button>
           <button type="button" class="ws-btn ws-plugChange">Change the spark plug</button>
-          <button type="button" class="ws-btn hold ws-bleed">Bleed the fuel at the lift pump</button>
-          <button type="button" class="ws-btn hold ws-filter">Clean the air filter</button>
+          <button type="button" class="ws-btn ws-bleed">Bleed the fuel at the lift pump</button>
+          <button type="button" class="ws-btn ws-filter">Clean the air filter</button>
           <button type="button" class="ws-btn ws-fix" data-fix="puncture">Pump and patch tyres</button>
           <button type="button" class="ws-btn ws-fix" data-fix="belt">Check the belt</button>
           <button type="button" class="ws-btn ws-fix" data-fix="cable">Oil the throttle cable</button>
@@ -1060,8 +1101,8 @@ export class Workshop {
           <button type="button" class="ws-btn ws-fix" data-fix="terminals">Clean the battery terminals</button>
           <button type="button" class="ws-btn ws-fix" data-fix="tap">Tap the starter with the spanner</button>
           <button type="button" class="ws-btn ws-fix" data-fix="chain">Put the chain back and oil it</button>
-          <button type="button" class="ws-btn hold ws-drain">Pump out the tank and carb</button>
-          <button type="button" class="ws-btn hold ws-water">Drain the water at the tap</button>
+          <button type="button" class="ws-btn ws-drain">Pump out the tank and carb</button>
+          <button type="button" class="ws-btn ws-water">Drain the water at the tap</button>
           <button type="button" class="ws-btn hold ws-strip">Strip it down</button>
           <button type="button" class="ws-btn ws-silencer">Take the silencer off</button>
           <button type="button" class="ws-btn ws-reset">Back to stock</button>
@@ -1123,10 +1164,10 @@ export class Workshop {
     el.querySelector('.ws-water').addEventListener('click', () => this.drainWater());
     // The air filter takes a hold, with the key or the mouse button.
     const bleedBtn = el.querySelector('.ws-bleed');
-    bleedBtn.addEventListener('mousedown', () => (this.bleedButton = !this.lacks('act:bleed')));
+    bleedBtn.addEventListener('mousedown', () => (this.bleedButton = !this.fuelByHand('bleed') && !this.lacks('act:bleed'))); // by hand where it can be (#1613)
     for (const ev of ['mouseup', 'mouseleave']) bleedBtn.addEventListener(ev, () => (this.bleedButton = false));
     const filterBtn = el.querySelector('.ws-filter');
-    filterBtn.addEventListener('mousedown', () => (this.filterButton = !this.lacks('act:filter')));
+    filterBtn.addEventListener('mousedown', () => (this.filterButton = !this.fuelByHand('filter') && !this.lacks('act:filter')));
     for (const ev of ['mouseup', 'mouseleave']) filterBtn.addEventListener(ev, () => (this.filterButton = false));
     for (const b of el.querySelectorAll('.ws-fix')) b.addEventListener('click', () => this.repair(b.dataset.fix));
     for (const b of el.querySelectorAll('.ws-pod')) b.addEventListener('click', () => this.startPod('fit', b.dataset.pod));
@@ -1196,6 +1237,9 @@ export class Workshop {
     const bleedBtn = this.el.querySelector('.ws-bleed');
     const air = unit.quad.fuel.airLock;
     bleedBtn.style.visibility = unit.quad.canAirLock ? '' : 'hidden';
+    // A press starts each by hand (#1613); only a vehicle with no job by hand for it keeps the old hold, and says "hold E".
+    bleedBtn.classList.toggle('hold', !this.game.bench?.hand?.specFor(unit, 'bleed'));
+    this.el.querySelector('.ws-filter').classList.toggle('hold', !jobSpec(unit.model, 'filter'));
     bleedBtn.disabled = air <= 0;
     bleedBtn.lastChild.textContent = this.bleedHeld ? `Bleeding... ${Math.round((1 - air) * 100)}%` : `Bleed the fuel at the lift pump (${airText(air)})`;
     if (this.bleedHeld) this.paintHold(bleedBtn, 1 - air);

@@ -128,13 +128,18 @@ A row is for a name with a choice in it. A thing with one obvious name does not 
 | bonnet | The hinged panel over the engine of the Tor, the Crag or a car (the Finch, the Griffin, the Vauclair), lifted with `E` at the front onto its thin stay and dropped shut the same way: the dipstick, the coolant, the battery and the toolbox only get at the engine with it up. The Yak's covers only its cooling (the coolant needs it up), as its engine is under the bed | engine lid |
 | seat catch | The lever that frees a four-wheeled quad's seat, under the rear rack (under the seat's tail on the Hornet, the Adder and the Asp): `E` at the back of the quad pulls it, lifts the seat off and sets it upside down on the ground beside it, over the battery and the air box | seat lock |
 | dipstick | The engine oil's stick on a four-stroke, worked with `Y`: pulled, wiped on the rag, pushed home and pulled again to read the oil against its two marks | oil stick |
-| tank cap | The screw cap on top of a vehicle's fuel tank: a two-stroke's oil is poured in by it at the bench (#1461) | fuel cap, petrol cap |
+| tank cap | The screw cap on a vehicle's fuel tank (behind the fuel flap on a car): a two-stroke's oil is poured in by it at the bench (#1461), and the wrong fuel pumped out by it (#1613) | fuel cap, petrol cap |
 | oil filler cap | The cap on a car's rocker cover the engine oil is poured in by; on a quad, a bike and the mower the dipstick is on it (#1461) | oil cap |
 | radiator cap | The pressure cap on a water-cooled vehicle's radiator, which won't come off a hot engine | rad cap |
 | expansion tank cap | The cap on the Griffin's and the Vauclair's coolant expansion tank, where their coolant goes in | header tank cap |
 | hose clip | The worm-drive clip round the top hose's end at the radiator, done up with the flat screwdriver | jubilee clip |
 | snorkel pipe | The black pipe of a snorkel, up the screen's side from its base on the wing, clipped to the frame | snorkel tube |
 | filter oil | The tacky oil worked into a washed foam air filter, a light coat, not dripping: too much and it chokes the engine | foam oil |
+| lift pump | The little pump on the side of a diesel's block with a priming lever, worked by hand to push the air out of its fuel line after it has run dry (#1613) | priming pump, primer pump |
+| bleed screw | The screw on a diesel's fuel filter head, slackened with the 10 mm spanner to let the air out while the lift pump is worked, and done up after (#1613) | bleed valve |
+| fuel filter | A diesel's fuel filter on the side of its block: the bleed screw is on its head and a drain screw at its foot (#1613) | diesel filter |
+| hand pump | The pump the wrong fuel is drawn out of a tank with, into a can, at its tank cap (#1613) | siphon pump, syphon |
+| sediment bowl | The little glass bowl under a petrol vehicle's fuel tap that water settles in, drained by the drain screw at its foot (#1613) | sediment trap |
 | silencer | The can at the end of an exhaust that quietens it, bolted on by its stay with the 10 mm spanner; a two-stroke's is packed with glass wool that burns out | exhaust can |
 | silencer packing | The glass wool stuffed into a two-stroke's silencer when it is repacked: firm, not rammed | silencer wadding |
 | exhaust joint | Where an exhaust's pipe slides into the silencer (or the tailpipe into its back), sealed with exhaust paste and held by a clamp done up with the 13 mm spanner | exhaust union |

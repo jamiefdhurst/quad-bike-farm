@@ -141,6 +141,14 @@ export const PARTS = {
   anglePin: { node: 'snowBladeTurntable', name: 'angle pin' },
   liftStrap: { node: 'snowBladeStrap', name: 'lift strap' },
   kickStart: { node: 'kickStart', name: 'kickstart' },
+  // The fuel by hand (#1613): a diesel's lift pump, its fuel filter and the bleed screw on the filter's head, markers on the side of the
+  // block by the engine mounts (`near`), as no model draws them; the tank cap behind a car's fuel flap; and a tank cap where the model
+  // draws none to name, a marker at its `spot` on the body, which each vehicle's spec gives.
+  liftPump: { node: 'liftPump', name: 'lift pump', near: ['engineMounts'], offset: [0, 0.08, 0.1] },
+  fuelFilter: { node: 'fuelFilter', name: 'fuel filter', near: ['engineMounts'], offset: [0, 0.2, -0.05] },
+  bleedScrew: { node: 'bleedScrew', name: 'bleed screw', near: ['engineMounts'], offset: [0, 0.29, -0.05] },
+  fuelFlap: { node: 'fuelFlap', name: 'tank cap' },
+  tankFiller: { node: 'tankFiller', name: 'tank cap' },
   // The toolbox's adjustments (#1470): the idle and mixture screws and the main jet on the carb (`nudge`: a little way from its middle, in
   // its frame, so the three are pointed at apart), or the idle screw at the throttle's end where there is no carb (an injection pump, a
   // throttle body); the throttle stop's screw and locknut at the throttle's end on the bars; the rev limiter's plug in the ignition loom by
@@ -400,6 +408,25 @@ export function filterJob(box) {
     in: { with: HAND, on: 'airFilter', back: true, early: 'Oil it first', ...(box ? {} : { text: 'Push the filter back on the carb' }) },
     close: box ? { with: HAND, on: box, early: 'Seat the filter back in first', ...(words ? { text: `${words[0].toUpperCase()}${words.slice(1)} lid on` } : {}) } : null,
   };
+}
+
+/**
+ * The air filter by hand in the yard (#1613), from the bench's `spec` for it (filterJob): the lid off and the filter out the same, then, with
+ * no parts washer or filter oil out there, the muck knocked out of it against the air box (or the carb, where it sits on the carb) and blown
+ * through, and back in. finishJob leaves it rough until the bench washes and oils it.
+ */
+export function yardFilter(spec) {
+  const box = spec.steps.lid?.on ?? null;
+  const on = box ?? 'carb';
+  const words = box === 'airCleaner' ? 'air cleaner' : box ? 'air box' : 'carb';
+  const parts = Object.fromEntries(Object.entries(spec.parts).filter(([, p]) => !p.fixture));
+  const steps = {
+    ...spec.steps,
+    out: { with: HAND, on, early: 'Lift the filter out first', text: `Knock the muck out of the filter against the ${words} and blow it through` },
+    blow: null,
+    in: { ...spec.steps.in, early: 'Knock the muck out of it first' },
+  };
+  return { ...spec, parts, steps };
 }
 
 /**
@@ -1488,6 +1515,79 @@ const FORCED = {
   valve: 'Too much air: the tyre was blown up past what it is rated for',
 };
 
+/** The bleed screw on a diesel's fuel filter head, across the flats in mm (#1613): the 10 mm spanner, and the 13 mm slips. */
+export const BLEED_SCREW = 10;
+
+/**
+ * Where each vehicle's tank cap is for pumping the tank out (#1613), where it isn't the `tankCap` its model names: a car's behind its fuel
+ * flap, or a marker at `spot` (the model's own frame, x to the left) on the body where the filler is, as the model draws none to name.
+ */
+const FILLERS = {
+  hartley: { key: 'tankCap', where: 'on the cowl, behind the dash' },
+  finch: { key: 'fuelFlap', where: 'behind the fuel flap, on the right rear quarter' },
+  vauclair: { key: 'fuelFlap', where: 'behind the fuel flap, on the right rear quarter' },
+  tor: { key: 'tankFiller', spot: [-0.87, 0.95, -0.75], where: 'on the right side, behind the door' },
+  crag: { key: 'tankFiller', spot: [-0.86, 0.95, -1.6], where: 'on the right side, behind the rear wheel' },
+  griffin: { key: 'tankFiller', spot: [-0.785, 0.88, -1.45], where: 'on the right rear quarter' },
+  yak: { key: 'tankFiller', spot: [-0.77, 0.85, -0.7], where: 'on the right of the bed, behind the seat' },
+  clipper: { key: 'tankFiller', spot: [0.12, 0.81, 0.34], where: 'on top of the bonnet' },
+};
+
+/** Where a diesel's engine is got at, for the lift pump's words (#1613): the tractor's is in the open. */
+const DIESEL_ENGINE_AT = { yak: 'under the bed', crag: 'under the bonnet', vauclair: 'under the bonnet' };
+
+/** The tap vehicles whose sediment bowl isn't drawn (#1613): a marker under the fuel tap; the old bike's water runs out at its fuel line. */
+const BOWL_UNDER_TAP = ['tz65', 't185', 'shepherd', 'clipper'];
+
+/**
+ * `spec` with the toolbox's fuel jobs by hand (#1613), after the carb and the fuel's (#1460), whose carb, tap and drain parts it uses:
+ * bleeding at the lift pump on the diesels, pumping the tank out on every vehicle (the carb's float bowl drained with the cross-head
+ * screwdriver, a diesel's fuel filter with the flat one, nothing more on an injected engine), and the water let out of the sediment bowl
+ * on every petrol vehicle with a fuel tap.
+ */
+function withFuelAir(spec, id) {
+  const parts = { ...spec.parts };
+  const jobs = { ...spec.jobs };
+  const diesel = DIESELS.includes(id);
+  const at = (key, extra) => (parts[key] = { ...PARTS[key], ...parts[key], ...extra });
+  if (diesel) {
+    const under = DIESEL_ENGINE_AT[id] ? `, ${DIESEL_ENGINE_AT[id]}` : ''; // the bonnet up or the bed tipped first
+    at('liftPump', { where: `on the side of the block${under}` });
+    at('fuelFilter', { where: `on the side of the block, above the lift pump${under}`, fixing: { screw: 'slotted', tool: 'flatScrewdriver' } });
+    at('bleedScrew', { where: `on the fuel filter's head${under}`, fixing: { size: BLEED_SCREW, tool: 'spanner10' } });
+    jobs.bleed = {
+      open: { with: 'spanner10', on: 'bleedScrew' },
+      pump: { with: HAND, on: 'liftPump', early: 'Slacken the bleed screw first' },
+      close: { with: 'spanner10', on: 'bleedScrew', early: 'Pump the air out first', strip: "The bleed screw's thread has stripped: it will let air back in" },
+    };
+  }
+  const f = FILLERS[id] ?? { key: 'tankCap' };
+  at(f.key, { ...(f.where ? { where: f.where } : {}), ...(f.spot ? { spot: f.spot } : {}) });
+  if (!parts[f.key].where) parts[f.key] = { ...parts[f.key], where: 'on top of the tank' };
+  const cap = f.key === 'tankCap'; // a screw cap that comes off and goes back; behind a flap or at a marker, it stays where it is
+  const drain = diesel ? 'fuelFilter' : parts.floatBowl ? 'floatBowl' : null;
+  const driver = drain === 'floatBowl' ? 'crossScrewdriver' : 'flatScrewdriver';
+  jobs.pumpOut = {
+    cap: { with: HAND, on: f.key, off: cap || undefined, ...(f.key === 'fuelFlap' ? { text: 'Open the fuel flap and take the tank cap off' } : {}) },
+    pump: { with: HAND, on: f.key, kit: 'hand pump', early: 'Take the tank cap off first' },
+    bowl: drain ? { with: driver, on: drain, early: 'Pump the tank out first', ...(diesel ? { text: "Undo the fuel filter's drain screw and let the rest run out" } : {}) } : null,
+    shut: drain ? { with: driver, on: drain, early: 'Let it run out first', strip: diesel ? "The fuel filter's drain screw has stripped: it weeps diesel" : "The float bowl's drain screw has stripped: it weeps fuel" } : null,
+    capOn: { with: HAND, on: f.key, back: cap || undefined, early: drain ? 'Do the drain screw up first' : 'Pump the tank out first' },
+  };
+  if (parts.fuelTap && !diesel) {
+    const line = id === 'plover';
+    const bowl = line ? 'fuelLine' : 'sedimentBowl';
+    if (line) at('fuelLine', { where: 'from the fuel tap down to the carb', fixing: { screw: 'slotted', tool: 'flatScrewdriver' } });
+    else at('sedimentBowl', { where: 'under the fuel tap', fixing: { screw: 'slotted', tool: 'flatScrewdriver' }, ...(BOWL_UNDER_TAP.includes(id) ? { near: ['fuelTap'], offset: [0, -0.04, 0] } : {}) });
+    jobs.water = {
+      tray: { with: HAND, on: bowl, ...(line ? { text: 'Put a tray under the fuel line' } : {}) },
+      open: { with: 'flatScrewdriver', on: bowl, early: 'Put a tray under it first', ...(line ? { text: 'Slacken the fuel line\'s clip and let it run until the fuel comes clean' } : {}) },
+      shut: { with: 'flatScrewdriver', on: bowl, early: 'Let the water run out first', strip: line ? "The fuel line's clip has stripped: it weeps fuel" : "The drain screw's thread has stripped: the bowl weeps fuel", ...(line ? { text: "Do the fuel line's clip up: snug, not tight" } : {}) },
+    };
+  }
+  return { ...spec, parts, jobs };
+}
+
 /**
  * `spec` with the toolbox's adjustments as jobs by hand (#1470), as the panel shows them: the idle on every vehicle (on its carb, or at the
  * throttle's end), the mixture on a carb, the main jet on a two-stroke's carb, the throttle stop and the rev limiter on petrol, the clutch
@@ -1588,12 +1688,12 @@ const OPEN_TUNE_KINDS = ['tyresUp', 'tyresDown', 'stopOut', 'stopIn', 'revsUp', 
 
 /**
  * Each vehicle's job spec, by spec id: its engine's jobs (above), its carb's and fuel's (#1460), its topping up (#1461), its air's (#1462),
- * its exhaust's (#1463), inside its engine (#1464), its mounts, sump gasket and the engine out and in (#1465), its drive's (#1466), its wheels' (#1459), its brakes' and bearings' (#1467), which every vehicle has, its electrics' (#1468) and its body and kit's (#1469).
+ * its exhaust's (#1463), inside its engine (#1464), the toolbox's fuel jobs (#1613), its mounts, sump gasket and the engine out and in (#1465), its drive's (#1466), its wheels' (#1459), its brakes' and bearings' (#1467), which every vehicle has, its electrics' (#1468) and its body and kit's (#1469).
  */
 export const JOB_SPECS = Object.fromEntries(
   Object.entries(VEHICLE_KINDS).map(([id, kind]) => [
     id,
-    withTuning(withBody(withElectrics(withBrakes(withWheels(withDrive(withMounting(withInside(withExhaust(withAir(withTopUps(withFuel(ENGINE_SPECS[id] ?? FOUND_SPECS[id] ?? { shows: [], parts: {}, jobs: {} }, FUEL_SPECS[id]), TOP_UP_SPECS[id]), AIR_SPECS[id]), EXHAUST_SPECS[id]), INSIDE_SPECS[id], kind), MOUNTING_SPECS[id], kind), DRIVE_SPECS[id], kind), kind), id, kind), id), id, kind), id),
+    withFuelAir(withTuning(withBody(withElectrics(withBrakes(withWheels(withDrive(withMounting(withInside(withExhaust(withAir(withTopUps(withFuel(ENGINE_SPECS[id] ?? FOUND_SPECS[id] ?? { shows: [], parts: {}, jobs: {} }, FUEL_SPECS[id]), TOP_UP_SPECS[id]), AIR_SPECS[id]), EXHAUST_SPECS[id]), INSIDE_SPECS[id], kind), MOUNTING_SPECS[id], kind), DRIVE_SPECS[id], kind), kind), id, kind), id), id, kind), id), id),
   ]),
 );
 
