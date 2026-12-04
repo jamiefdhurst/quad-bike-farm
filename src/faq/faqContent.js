@@ -465,9 +465,11 @@ export const FAQ_SECTIONS = [
       {
         q: 'Why won\'t the tractor (or Yak, or Moorland) start after I filled it up?',
         a: `If a diesel runs out of fuel, air gets into the fuel line, and it won't start again just because there is fuel in the tank. Fill it from the
-          green can first, then look at it and press <kbd>E</kbd> to open the toolbox, pick "Bleed the fuel at the lift pump" with <kbd>W</kbd> and <kbd>S</kbd> and hold <kbd>E</kbd> (or the button) for about six seconds, until it says it is bled. Let go early and what you have done stays done. Then give it the glow plugs and start it as
-          usual. Amy knows what is wrong and says so. Petrol quads never need it.`,
-        tip: 'A diesel that ran dry needs bleeding: open the toolbox and hold E on the lift pump, once there is fuel in.',
+          green can first, then open the toolbox on it and press "Bleed the fuel at the lift pump" (or pick it from the bench menu), and it is done by hand on the engine: the 10 mm spanner
+          held on the bleed screw on the fuel filter slackens it (the 13 mm slips), then hold <kbd>E</kbd> on the lift pump to work its lever a stroke at a time, about six seconds in all, and let go
+          once the line reads bled. Let go early and what you have done stays done, but the job ends with air still in. Then the 10 mm held on the bleed screw again does it up: let go at the
+          click, or its thread strips and lets some air back in. Then give it the glow plugs and start it as usual. Amy knows what is wrong and says so. Petrol quads never need it.`,
+        tip: 'A diesel that ran dry needs bleeding: once there is fuel in, slacken the bleed screw and hold E on the lift pump.',
       },
       {
         q: 'Why won\'t the throttle open (or shut) on a frosty morning?',
@@ -756,7 +758,9 @@ export const FAQ_SECTIONS = [
         q: 'What about red diesel?',
         a: `The dark green bowser holds red diesel, for the tractor and the Yak, with a dark green can somewhere about the farm. Diesel in a petrol quad
           is slow poison: it runs rougher and weaker, smokes grey and stalls for good at about a fifth diesel. Petrol in a diesel does the same the other
-          way. Take the toolbox to it and pump the tank out (<kbd>P</kbd> on a quad), then fill it with the right fuel. Water in the fuel is a different job: that one drains at the tap.`,
+          way. Take the toolbox to it and press "Pump out the tank and carb" (or pick it from the bench menu): the tank cap off by hand, hold <kbd>E</kbd> there to pump the
+          wrong fuel out into a can, then the float bowl's drain screw (the cross-head screwdriver) or a diesel's fuel filter drain (the flat one) held open and held again to do it up, let go at the
+          click, and the cap back on. Then fill it with the right fuel. Water in the fuel is a different job: that one drains at the tap.`,
       },
       {
         q: 'Why is my quad coughing and cutting out, and what is the glass bowl on the tap?',
@@ -766,8 +770,9 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'How do I get water out of the fuel?',
-        a: `Take the toolbox to the quad, pick "Drain the water at the tap" with <kbd>W</kbd> and <kbd>S</kbd> and hold <kbd>E</kbd>. It lets the water out of the bowl, the tank and the carb, with
-          a little petrol, and the quad runs again at once. Keep the cans under the barn roof or the lean-to when it rains and it will not happen. Amy
+        a: `Take the toolbox to the quad and press "Drain the water at the tap" (or pick it from the bench menu). It is done by hand under the tap: <kbd>E</kbd> on the sediment bowl puts a tray
+          under it, the flat screwdriver held on its drain screw lets it run until the fuel comes clean, and held again does it up (let go at the click, or the thread strips and the bowl weeps).
+          On the old bike it runs out at the fuel line, by its clip. It lets the water out of the bowl, the tank and the carb, with a little petrol, and the quad runs again at once. Keep the cans under the barn roof or the lean-to when it rains and it will not happen. Amy
           spots it and says so; Jess blames the quad. A diesel has no bowl and no tap, so there is nothing to drain.`,
       },
       {
@@ -1477,8 +1482,8 @@ export const FAQ_SECTIONS = [
       {
         q: 'How do I fix things?',
         a: `Pick up the red toolbox from the workbench, take it to a switched-off quad and press <kbd>E</kbd>. Pick a job with <kbd>W</kbd> and <kbd>S</kbd> and press <kbd>E</kbd>: plug a puncture (with a tyre plug from the kit in the toolbox, or a spare inner tube if the kit is empty),
-          swap the belt on a quad that has one rather than a gearbox (using a spare from the rack), oil the cable, clean the carb, nip up the engine mounts or put a chain back on and oil it. Hold <kbd>E</kbd> to clean the air filter
-          or to service it. "Clean the battery terminals" scrubs the posts with the wire brush and does clear the fault completely. The other quick fixes leave a mild fault behind; for a proper job, use the workbench, which has one for each: "Free and oil the throttle cable" and "Change the drive belt" for the cable and the belt. Each fix does its job if there is one and
+          swap the belt on a quad that has one rather than a gearbox (using a spare from the rack), oil the cable, clean the carb, nip up the engine mounts or put a chain back on and oil it. Hold <kbd>E</kbd>
+          to service it. Cleaning the air filter, bleeding a diesel, pumping out the tank and draining the water at the tap are each done by hand on the vehicle itself. "Clean the battery terminals" scrubs the posts with the wire brush and does clear the fault completely. The other quick fixes leave a mild fault behind; for a proper job, use the workbench, which has one for each: "Free and oil the throttle cable" and "Change the drive belt" for the cable and the belt. Each fix does its job if there is one and
           otherwise says all is well, so it doesn't give a fault away. On a four-wheeled quad the battery, its terminals and the air filter are under the seat:
           take the seat off first (<kbd>E</kbd> at the back of the quad), or those jobs say "Take the seat off first".`,
       },
@@ -1635,7 +1640,8 @@ export const FAQ_SECTIONS = [
           drips), then put it back and the lid on. The intake boot: the air box or air cleaner off, <kbd>E</kbd> on the boot sprays round it to find the split, and the flat screwdriver held on its
           clips takes the old one off and does the new one up (let go at the click, or a clip's thread strips). A snorkel, on the Tor or the Crag: the 13 mm spanner held on the snorkel base on
           the left wing, <kbd>E</kbd> on the pipe to clip it up, and the flat screwdriver held on the snorkel joint and the snorkel clamp. The cross-head screwdriver cams out of the clips and the
-          10 mm spanner rounds the base's bolts. Out in the yard the toolbox still knocks the filter out quickly, as there is no parts washer there.`,
+          10 mm spanner rounds the base's bolts. Out in the yard the toolbox's "Clean the air filter" is the same job by hand, but with no parts washer or filter oil out there it is knocked out
+          against the air box (or the carb) instead: better, not clean, until the bench washes and oils it.`,
         tip: 'The air filter by hand: it goes in the parts washer, and let go of E at the click when you oil it.',
       },
       {
