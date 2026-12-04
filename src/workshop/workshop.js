@@ -58,7 +58,7 @@ const POD_JOB_SECONDS = 3; // fitting or taking off an accessory pod
 const POD_NAMES = { analogue: 'analogue pod', digital: 'digital pod' };
 // The buttons under the rows, in the order W and S reach them after the last row. `hold` ones take a hold on E (`holdSeconds`); `own` ones
 // (the air filter, the lift pump) time themselves; the rest are a press. `run` names the method; `kind` is its argument where it has one.
-const ACTIONS = [
+export const ACTIONS = [
   { sel: '.ws-service', hold: true, run: 'service' },
   { sel: '.ws-plugChange', run: 'changePlug' },
   { sel: '.ws-bleed', own: 'bleed' },
@@ -82,7 +82,7 @@ const clicks = (n, word) => `${n} click${n === 1 ? '' : 's'} ${word}`;
 // What's on the panel, top to bottom: value(settings, P, unit) is what it's set
 // to, stock(stockSettings, stock) what it came with, effect(settings, P, unit) a
 // short note of what that does.
-const ROWS = [
+export const ROWS = [
   {
     key: 'idle',
     name: 'Idle screw',
@@ -1090,8 +1090,8 @@ export class Workshop {
         <div class="ws-foot">
           <button type="button" class="ws-btn hold ws-service">Service it</button>
           <button type="button" class="ws-btn ws-plugChange">Change the spark plug</button>
-          <button type="button" class="ws-btn hold ws-bleed">Bleed the fuel at the lift pump</button>
-          <button type="button" class="ws-btn hold ws-filter">Clean the air filter</button>
+          <button type="button" class="ws-btn ws-bleed">Bleed the fuel at the lift pump</button>
+          <button type="button" class="ws-btn ws-filter">Clean the air filter</button>
           <button type="button" class="ws-btn ws-fix" data-fix="puncture">Pump and patch tyres</button>
           <button type="button" class="ws-btn ws-fix" data-fix="belt">Check the belt</button>
           <button type="button" class="ws-btn ws-fix" data-fix="cable">Oil the throttle cable</button>
@@ -1237,6 +1237,9 @@ export class Workshop {
     const bleedBtn = this.el.querySelector('.ws-bleed');
     const air = unit.quad.fuel.airLock;
     bleedBtn.style.visibility = unit.quad.canAirLock ? '' : 'hidden';
+    // A press starts each by hand (#1613); only a vehicle with no job by hand for it keeps the old hold, and says "hold E".
+    bleedBtn.classList.toggle('hold', !this.game.bench?.hand?.specFor(unit, 'bleed'));
+    this.el.querySelector('.ws-filter').classList.toggle('hold', !jobSpec(unit.model, 'filter'));
     bleedBtn.disabled = air <= 0;
     bleedBtn.lastChild.textContent = this.bleedHeld ? `Bleeding... ${Math.round((1 - air) * 100)}%` : `Bleed the fuel at the lift pump (${airText(air)})`;
     if (this.bleedHeld) this.paintHold(bleedBtn, 1 - air);

@@ -1533,6 +1533,9 @@ const FILLERS = {
   clipper: { key: 'tankFiller', spot: [0.12, 0.81, 0.34], where: 'on top of the bonnet' },
 };
 
+/** Where a diesel's engine is got at, for the lift pump's words (#1613): the tractor's is in the open. */
+const DIESEL_ENGINE_AT = { yak: 'under the bed', crag: 'under the bonnet', vauclair: 'under the bonnet' };
+
 /** The tap vehicles whose sediment bowl isn't drawn (#1613): a marker under the fuel tap; the old bike's water runs out at its fuel line. */
 const BOWL_UNDER_TAP = ['tz65', 't185', 'shepherd', 'clipper'];
 
@@ -1548,9 +1551,10 @@ function withFuelAir(spec, id) {
   const diesel = DIESELS.includes(id);
   const at = (key, extra) => (parts[key] = { ...PARTS[key], ...parts[key], ...extra });
   if (diesel) {
-    at('liftPump', { where: 'on the side of the block' });
-    at('fuelFilter', { where: 'on the side of the block, above the lift pump', fixing: { screw: 'slotted', tool: 'flatScrewdriver' } });
-    at('bleedScrew', { where: "on the fuel filter's head", fixing: { size: BLEED_SCREW, tool: 'spanner10' } });
+    const under = DIESEL_ENGINE_AT[id] ? `, ${DIESEL_ENGINE_AT[id]}` : ''; // the bonnet up or the bed tipped first
+    at('liftPump', { where: `on the side of the block${under}` });
+    at('fuelFilter', { where: `on the side of the block, above the lift pump${under}`, fixing: { screw: 'slotted', tool: 'flatScrewdriver' } });
+    at('bleedScrew', { where: `on the fuel filter's head${under}`, fixing: { size: BLEED_SCREW, tool: 'spanner10' } });
     jobs.bleed = {
       open: { with: 'spanner10', on: 'bleedScrew' },
       pump: { with: HAND, on: 'liftPump', early: 'Slacken the bleed screw first' },
