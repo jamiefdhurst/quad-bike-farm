@@ -2348,6 +2348,12 @@ export const FAQ_SECTIONS = [
         tip: 'The girls dress differently from day to day: a polo, a plaid shirt, two polos, a shirt and tie, or on a hot day a crop-top for Jess.',
       },
       {
+        q: 'Why does the game stop for a moment when one of the girls puts a jumper on?',
+        a: `Her clothes are cut to fit her, layer by layer, and each change has to be fitted to her again. Only the piece that changed and
+          what lies on it are fitted now: a jumper going on leaves her polo and shorts as they were, and taking it off again is barely a
+          pause. Putting a jumper or a wax jacket on, or doing a button up or down, can still hold the game up for about half a second.`,
+      },
+      {
         q: 'Why does one of the girls have her hair in a ponytail?',
         a: `Some days she ties it back. It's dealt each morning like her clothes: Amy wears one about one day in three, Jess (whose bob
           barely makes one) about one in seven. It lasts the day, swings as she moves, comes out under the back of her helmet and is
