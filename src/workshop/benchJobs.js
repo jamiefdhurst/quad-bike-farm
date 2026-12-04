@@ -11,6 +11,7 @@ import { PLASTIC_WORDS, hasBoot, hasCarb } from '../vehicle/faults.js';
 import { TUNE_JOBS } from './tuneSteps.js';
 import { FUEL_AIR_JOBS, finishFuelAirJob } from './fuelAirSteps.js';
 import { ENGINE_YARD_JOBS, finishEngineYardJob } from './engineYardSteps.js';
+import { KIT_YARD_JOBS, finishKitYardJob } from './kitYardSteps.js';
 
 export const DEFAULT_BENCH_PARAMS = {
   holdScale: 1, // multiplier on how long every hold takes, so the whole bench can be quicker or slower
@@ -47,6 +48,7 @@ export const DEFAULT_BENCH_PARAMS = {
   pressureOff: 0.6, // psi under (or over) stock that a tyre fill at the compressor ends up when the hold was let go early or held too long
   bleedStripAir: 0.4, // air let back into a diesel's fuel line by a bleed screw stripped doing it up (#1613): it wants bleeding again
   filterYard: 0.15, // clog left in an air filter knocked out by hand in the yard, with no washer or filter oil (#1613), until the bench washes it
+  silencerStrippedBlown: 0.4, // silencer blown-out level left by a bolt stripped putting it back on (#1615): it rattles and blows
   turnForce: 0.8, // seconds a setting can be held on against the end of its travel before it is forced (#1470): a screw strips, a dial snaps
 };
 
@@ -67,6 +69,7 @@ export const BENCH_PARAM_RANGES = {
   pressureOff: [0, 2, 0.1],
   bleedStripAir: [0, 1, 0.05],
   filterYard: [0, 1, 0.05],
+  silencerStrippedBlown: [0, 1, 0.05],
   turnForce: [0.2, 3, 0.1],
   chainBotched: [0, 1, 0.05],
   crashBotched: [0, 1, 0.05],
@@ -98,6 +101,7 @@ export const JOBS = {
   ...TUNE_JOBS, // the toolbox's adjustments, each way a job (#1470)
   ...FUEL_AIR_JOBS, // the toolbox's fuel jobs by hand (#1613): bled at the lift pump, pumped out, the water drained at the tap
   ...ENGINE_YARD_JOBS, // the toolbox's engine jobs by hand (#1614): the service, the mounts, the terminals, the starter, a nipped-up engine
+  ...KIT_YARD_JOBS, // the toolbox's kit jobs by hand (#1615): the silencer off and on, a pod fitted or taken off
   plug: {
     name: 'Change the spark plug',
     steps: [
@@ -779,6 +783,7 @@ export function finishJob(job, target, P = DEFAULT_BENCH_PARAMS) {
   if (job.kind in TUNE_JOBS) return job.turner?.done?.(job) ?? job.def.name;
   if (job.kind in FUEL_AIR_JOBS) return finishFuelAirJob(job, target, P); // the toolbox's fuel jobs (#1613)
   if (job.kind in ENGINE_YARD_JOBS) return finishEngineYardJob(job, target, P); // the toolbox's engine jobs (#1614)
+  if (job.kind in KIT_YARD_JOBS) return finishKitYardJob(job, target, P); // the toolbox's kit jobs (#1615)
   const { engine, faults, fuel } = target;
   const botched = job.botched;
   if (job.kind === 'plug') {

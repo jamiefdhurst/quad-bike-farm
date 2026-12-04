@@ -151,6 +151,9 @@ export const PARTS = {
   tankFiller: { node: 'tankFiller', name: 'tank cap' },
   // The engine in the yard (#1614): the starter motor, a marker low on the engine by its mounts (`near`), as no model draws one.
   starterMotor: { node: 'starterMotor', name: 'starter motor', near: ['engineMounts'], offset: [0, 0.05, 0.1] },
+  // The kit in the yard (#1615): the pod's clamp, at the mount every model with one names on its bars, dash or cowl (dash.js, the bikes', the
+  // mower's and the tractor's models), where an analogue or digital pod sits.
+  podClamp: { node: 'podMount', name: 'pod clamp' },
   // The toolbox's adjustments (#1470): the idle and mixture screws and the main jet on the carb (`nudge`: a little way from its middle, in
   // its frame, so the three are pointed at apart), or the idle screw at the throttle's end where there is no carb (an injection pump, a
   // throttle body); the throttle stop's screw and locknut at the throttle's end on the bars; the rev limiter's plug in the ignition loom by
@@ -296,6 +299,7 @@ export function fuelJob(drain) {
 export const OPEN_JOB_KINDS = [
   'tap', 'fuel', 'oil', 'filter', 'snorkel', 'packing', 'exhaust', 'exhaustJoint', 'chain', 'chainWash', 'belt', 'newBelt', 'cable', 'clutch', 'electrics', 'chargeOn', 'chargeOff', 'spotlamps',
   'plasticTie', 'tarp', 'snowBlade', 'snowBladeOff', 'kick', // the body and kit (#1469): all on the outside
+  'silencerOff', 'silencerOn', 'podAnalogue', 'podDigital', 'podOff', // the toolbox's kit (#1615): the silencer and the pod's clamp, outside
 ];
 
 /**
@@ -1681,6 +1685,37 @@ function withEngineYard(spec, id, kind) {
   return { ...spec, parts, jobs };
 }
 
+/** The pod clamp's screw (#1615): slotted, on the flat screwdriver, as the panel's pod job always wanted a screwdriver; the cross-head cams out. */
+const POD_CLAMP = { screw: 'slotted', tool: 'flatScrewdriver' };
+
+/** Where each vehicle's pod sits (#1615): those whose models have a pod mount (Quad.fitPod), the rusty quad's as any quad's. */
+const POD_AT = { quad: 'on the handlebars, above the dash', bike: 'on the handlebars, by the clocks', mower: 'on the dash, in front of the wheel', tractor: 'on its post on top of the cowl' };
+const POD_VEHICLES = ['farm300', 'bruin', 'hornet', 'rb300', 'adder', 'asp', 'ursa', 'rusty', 't185', 'tz65', 'shepherd', 'plover', 'clipper', 'hartley'];
+
+/**
+ * `spec` with the toolbox's kit jobs by hand (#1615): the silencer off and back on with the 10 mm spanner on its bolts, on every petrol
+ * vehicle with a silencer (a diesel's stays on, as the panel's did); and an analogue or digital pod fitted to its mount, or taken off, its
+ * clamp done up or undone with the flat screwdriver: snug, as past it the clamp cracks.
+ */
+function withKitYard(spec, id, kind) {
+  const parts = { ...spec.parts };
+  const jobs = { ...spec.jobs };
+  if (parts.silencer && !DIESELS.includes(id)) {
+    const strip = "A bolt's thread has stripped: the silencer will rattle and blow";
+    jobs.silencerOff = { bolts: { with: 'spanner10', on: 'silencer' }, off: { with: HAND, on: 'silencer', early: "Undo the silencer's bolts first" } };
+    jobs.silencerOn = { on: { with: HAND, on: 'silencer' }, bolts: { with: 'spanner10', on: 'silencer', early: 'Offer the silencer up first', strip } };
+  }
+  if (POD_VEHICLES.includes(id)) {
+    parts.podClamp = { ...PARTS.podClamp, where: POD_AT[kind] ?? POD_AT.quad, fixing: POD_CLAMP };
+    const fit = {
+      on: { with: HAND, on: 'podClamp' },
+      clamp: { with: 'flatScrewdriver', on: 'podClamp', early: 'Sit the pod on its mount first', over: 'Done up too tight: the clamp has cracked, and the pod turns on the bars' },
+    };
+    Object.assign(jobs, { podAnalogue: fit, podDigital: fit, podOff: { clamp: { with: 'flatScrewdriver', on: 'podClamp' }, off: { with: HAND, on: 'podClamp', early: 'Undo its clamp first' } } });
+  }
+  return { ...spec, parts, jobs };
+}
+
 /**
  * `spec` with the toolbox's adjustments as jobs by hand (#1470), as the panel shows them: the idle on every vehicle (on its carb, or at the
  * throttle's end), the mixture on a carb, the main jet on a two-stroke's carb, the throttle stop and the rev limiter on petrol, the clutch
@@ -1781,12 +1816,12 @@ const OPEN_TUNE_KINDS = ['tyresUp', 'tyresDown', 'stopOut', 'stopIn', 'revsUp', 
 
 /**
  * Each vehicle's job spec, by spec id: its engine's jobs (above), its carb's and fuel's (#1460), its topping up (#1461), its air's (#1462),
- * its exhaust's (#1463), inside its engine (#1464), the toolbox's fuel jobs (#1613), its mounts, sump gasket and the engine out and in (#1465), its drive's (#1466), its wheels' (#1459), its brakes' and bearings' (#1467), which every vehicle has, its electrics' (#1468) and its body and kit's (#1469).
+ * its exhaust's (#1463), inside its engine (#1464), the toolbox's fuel jobs (#1613), its mounts, sump gasket and the engine out and in (#1465), its drive's (#1466), its wheels' (#1459), its brakes' and bearings' (#1467), which every vehicle has, its electrics' (#1468), its body and kit's (#1469) and the toolbox's kit (#1615).
  */
 export const JOB_SPECS = Object.fromEntries(
   Object.entries(VEHICLE_KINDS).map(([id, kind]) => [
     id,
-    withEngineYard(withFuelAir(withTuning(withBody(withElectrics(withBrakes(withWheels(withDrive(withMounting(withInside(withExhaust(withAir(withTopUps(withFuel(ENGINE_SPECS[id] ?? FOUND_SPECS[id] ?? { shows: [], parts: {}, jobs: {} }, FUEL_SPECS[id]), TOP_UP_SPECS[id]), AIR_SPECS[id]), EXHAUST_SPECS[id]), INSIDE_SPECS[id], kind), MOUNTING_SPECS[id], kind), DRIVE_SPECS[id], kind), kind), id, kind), id), id, kind), id), id), id, kind),
+    withKitYard(withEngineYard(withFuelAir(withTuning(withBody(withElectrics(withBrakes(withWheels(withDrive(withMounting(withInside(withExhaust(withAir(withTopUps(withFuel(ENGINE_SPECS[id] ?? FOUND_SPECS[id] ?? { shows: [], parts: {}, jobs: {} }, FUEL_SPECS[id]), TOP_UP_SPECS[id]), AIR_SPECS[id]), EXHAUST_SPECS[id]), INSIDE_SPECS[id], kind), MOUNTING_SPECS[id], kind), DRIVE_SPECS[id], kind), kind), id, kind), id), id, kind), id), id), id, kind), id, kind),
   ]),
 );
 

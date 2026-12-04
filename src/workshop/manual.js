@@ -8,6 +8,7 @@ import { JOBS, JOB_KINDS, ENGINE_JOB_KINDS } from './benchJobs.js';
 import { TUNE_KINDS } from './tuneSteps.js';
 import { FUEL_AIR_KINDS } from './fuelAirSteps.js';
 import { ENGINE_YARD_KINDS } from './engineYardSteps.js';
+import { KIT_YARD_KINDS } from './kitYardSteps.js';
 import { MOUNT_BOLTS } from './handJob.js';
 import { SHED_JOB_KINDS } from './shedJobs.js';
 import { stepTool } from './benchMenu.js';
@@ -93,6 +94,7 @@ export function factsOf(spec, P = DEFAULT_MANUAL_PARAMS, book = VEHICLE_BOOKS[sp
       plastics: book.kind === 'quad',
       mot: !!book.mot, // the Tor and the Crag: their MOT wear (electrics) and the snorkel
       snowBlade: spec.style === 'rb300',
+      pod: !spec.utv && !spec.car && !book.mot, // a pod mount on its bars, dash or cowl: not the UTV's or a car's (#1615)
       swap: !!engineFamily(spec, e),
     },
   };
@@ -179,13 +181,21 @@ export function hasPage(kind, f) {
       return f.starter && !f.diesel;
     case 'stripDown':
       return f.strokes === 2;
+    // The toolbox's kit (#1615): a petrol engine's silencer, and a pod where there is a mount for one.
+    case 'silencerOff':
+    case 'silencerOn':
+      return !f.diesel;
+    case 'podAnalogue':
+    case 'podDigital':
+    case 'podOff':
+      return f.has.pod;
     default:
       return true;
   }
 }
 
 /** Every job with a page somewhere in the book: the menu's, the shed kit's, the engine swaps, the full service's own two and the barn finds'. */
-export const MANUAL_KINDS = [...new Set([...JOB_KINDS, ...TUNE_KINDS, ...FUEL_AIR_KINDS, ...ENGINE_YARD_KINDS, 'plugTyre', 'filter', 'belt', 'snowBlade', 'snowBladeOff', 'chargeOn', 'chargeOff', ...SHED_JOB_KINDS, ...ENGINE_JOB_KINDS, ...BARN_FIND])];
+export const MANUAL_KINDS = [...new Set([...JOB_KINDS, ...TUNE_KINDS, ...FUEL_AIR_KINDS, ...ENGINE_YARD_KINDS, ...KIT_YARD_KINDS, 'plugTyre', 'filter', 'belt', 'snowBlade', 'snowBladeOff', 'chargeOn', 'chargeOff', ...SHED_JOB_KINDS, ...ENGINE_JOB_KINDS, ...BARN_FIND])];
 
 // The figures ------------------------------------------------------------------------------------------------------------------------
 
@@ -266,6 +276,12 @@ export const FIGURES = {
   cleanTerminals: () => [['Terminal nuts', `10 mm, ${nm(5)}`], ['Off', 'the black first, on last']],
   tapStarter: () => [['Where', "the starter motor's body, not its end"], ['How hard', 'a tap, not a clout']],
   stripDown: () => [['Head nuts, evenly', `12 mm, ${nm(10)}`], ['Scuffing', 'fine emery, round the piston, never along it']],
+  // The toolbox's kit (#1615).
+  silencerOff: () => [['Silencer bolts', '10 mm'], ['Without it', 'a lot louder, a bit stronger']],
+  silencerOn: () => [['Silencer bolts', `10 mm, ${nm(10)}`]],
+  podAnalogue: () => [['Pod clamp', `flat screwdriver, ${nm(2)}`], ['Past snug', 'the plastic cracks']],
+  podDigital: () => [['Pod clamp', `flat screwdriver, ${nm(2)}`], ['Past snug', 'the plastic cracks']],
+  podOff: () => [['Pod clamp', 'flat screwdriver'], ['Then', 'back in the toolbox']],
 };
 
 // The drawings: a line drawing on each page, one of a few by what the job works on (manualDrawing.js draws them).
@@ -284,6 +300,7 @@ const DRAWING_OF = {
   tyresUp: 'wheel', tyresDown: 'wheel', stock: 'engine',
   bleed: 'engine', pumpOut: 'carb', water: 'carb', // #1613
   yardService: 'engine', nipMounts: 'engine', cleanTerminals: 'engine', tapStarter: 'engine', stripDown: 'engine', // #1614
+  silencerOff: 'engine', silencerOn: 'engine', podAnalogue: 'lamp', podDigital: 'lamp', podOff: 'lamp', // #1615
 };
 
 /** The tools a job's steps name, in the order it first wants them; your hands when it names none. */

@@ -28,6 +28,7 @@ import { DEFAULT_SHOW_PARAMS, SHOW_PARAM_RANGES, ShowKeeper, isShowDay, isShowEv
 import { formatEntry, shortName } from './workshop/logbook.js';
 import { DEFAULT_FARM_PARAMS, FARM_PARAM_RANGES, LAYOUT_RESET_TOAST, browserStorage, openFarm, writeSave, wipeSave, fleetFromSave, describeFarm, validSave } from './farm/farmSave.js';
 import { DEFAULT_BODY_AGE_PARAMS, BODY_AGE_PARAM_RANGES, bodyWearOf } from './vehicle/bodyAge.js';
+import { showSilencer } from './workshop/kitYardSteps.js';
 import { captureFleet, savedFor, restoreVehicle, overnight, savedFaults, captureGirls, restoreGirls, GAINED_A_RADIATOR } from './farm/farmState.js';
 import { applyIdle, applyTopRpm, applyVariation, pickIdle } from './vehicle/quadVariation.js';
 import { AudioHub } from './audio/engineAudio.js';
@@ -4291,6 +4292,7 @@ export class Game {
       const s = savedFor(save, unit);
       if (!s) continue;
       restoreVehicle(unit, overnight(s, this.farmParams, this.bodyAgeParams));
+      showSilencer(unit.quad.model, !unit.engine.silencerOff, this.world?.farDetail); // one taken off stays off the model (#1615)
       if (s.settings) {
         const stock = captureStock(tuneTarget(unit));
         const settings = applyTune(tuneTarget(unit), stock, clampSettings({ ...stockSettings(stock), ...s.settings }, stock));

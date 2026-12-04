@@ -9,6 +9,7 @@ import { fittingSpotlamps } from '../vehicle/spotlampModel.js';
 import { fittingSnowBlade } from '../vehicle/snowBladeModel.js';
 import { TUNE_WAYS, STOCK_KIND, VALVE_WHEELS, isTuneKind, stockKey } from './tuneSteps.js';
 import { bleedTurner } from './fuelAirSteps.js';
+import { POD_OF_JOB, showSilencer, isKitYardKind, kitWhyNot } from './kitYardSteps.js';
 
 /**
  * A job done by hand in the running game (#220): the bench starts it, its menu goes, and you do each step on the vehicle itself with what is
@@ -501,6 +502,24 @@ export class HandJobHost {
     } else this.sync();
   }
 
+  /**
+   * The kit by hand (#1615): the silencer goes once lifted off and is back once offered up, and otherwise is shown as the engine has it;
+   * a pod shows on its mount once sat there, and comes off again if the job stops before it is clamped (once done, the rack has it).
+   */
+  syncKit(i) {
+    const unit = this.unit;
+    if (!unit?.quad?.model) return;
+    const kind = this.hand?.kind;
+    const off = kind === 'silencerOff' ? i > 0 && this.hand.done : kind === 'silencerOn' ? i < 1 && !this.hand.done : !!unit.engine?.silencerOff;
+    showSilencer(unit.quad.model, !off, this.game.world?.farDetail);
+    const pod = POD_OF_JOB[kind] && i > 0 && !this.hand.done ? this.game.pods?.[POD_OF_JOB[kind]] : null;
+    if (pod && !unit.quad.pod && unit.quad.fitPod(pod)) this.podTried = pod;
+    else if (!pod && this.podTried) {
+      if (unit.quad.pod === this.podTried && !this.game.podRack?.podOn(unit.id)) unit.quad.removePod(); // stopped before it was clamped
+      this.podTried = null;
+    }
+  }
+
   /** What the step that was just done leaves: a part taken off (the cap, the magneto cover) is moved aside, and one put back is back. */
   stepDone(step) {
     if (!step) return;
@@ -537,6 +556,7 @@ export class HandJobHost {
     if (this.hand?.kind === 'snowBlade') fittingSnowBlade(this.unit.quad.model, { frame: i > 1 || this.hand.done, strap: i > 2 || this.hand.done });
     if (this.hand?.kind === 'snowBladeOff') fittingSnowBlade(this.unit.quad.model, { frame: i < 2, strap: i < 1 });
     if (this.hand?.kind === 'spotlamps') fittingSpotlamps(this.unit.quad.model, { stalks: this.hand.job.index > 0, lamps: this.hand.job.index > 1 || this.hand.done });
+    this.syncKit(i);
     const cap = this.hand ? this.nodes?.plugCap : null;
     if (this.capWas && this.capWas !== cap) this.putCap(this.capWas, false);
     this.capWas = cap;
@@ -873,6 +893,8 @@ export class HandJobHost {
     const unit = units.sort((a, b) => a.quad.position.distanceTo(me) - b.quad.position.distanceTo(me))[0];
     const what = kind === 'plug' ? 'a spark plug to change' : 'that job';
     if (!unit) return id ? `no ${id} switched off with ${what}` : `no vehicle switched off with ${what}`;
+    const kit = isKitYardKind(kind) && kitWhyNot(kind, unit, this.game.podRack); // the silencer already off, the pod on another vehicle (#1615)
+    if (kit) return `${kit} (the ${unit.label})`;
     const job = new BenchJob(kind, this.bench.params, this.game.spares);
     if (['tyre', 'carb', 'chain', 'newBelt', 'cable', 'filter'].includes(kind)) job.rough = true; // left rough until the bench in the yard, as the toolbox's (#1459, #1460, #1466, #1613)
     this.start(unit, job, yardSpec(unit), { yard: true });
