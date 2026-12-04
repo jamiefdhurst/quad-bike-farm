@@ -94,16 +94,13 @@ export class ClothWind {
 
   /** Each front's bone, in her bind pose: turned about its pivot by its yaw (her up axis) and roll (her front axis). */
   pose() {
-    const { origin, left, up, front, unit, pivots } = this.frame;
-    // From her body frame (in units of hips to neck) to her bind pose, and back.
-    const toBind = _t.makeBasis(_v.copy(left).multiplyScalar(unit), up.clone().multiplyScalar(unit), front.clone().multiplyScalar(unit)).setPosition(origin);
-    const fromBind = toBind.clone().invert();
+    const { toBind, fromBind, pivots } = this.frame;
     this.state.fronts.forEach((f, side) => {
       const { yaw, roll } = flapAngles(f.open, this.air);
       const s = SIDES[side];
       const c = pivots[side];
       _q.setFromEuler(_e.set(0, s * yaw, s * roll, 'YZX'));
-      _r.makeTranslation(c.x, c.y, c.z).multiply(_m.makeRotationFromQuaternion(_q)).multiply(new THREE.Matrix4().makeTranslation(-c.x, -c.y, -c.z));
+      _r.makeTranslation(c.x, c.y, c.z).multiply(_m.makeRotationFromQuaternion(_q)).multiply(_t.makeTranslation(-c.x, -c.y, -c.z));
       this.uniform.value[side].copy(toBind).multiply(_r).multiply(fromBind);
     });
   }
@@ -137,6 +134,11 @@ export class ClothWind {
       points.push(...q);
     }
     this.frame.pivots = flapPivots(points);
+    // From her body frame (in units of hips to neck) to her bind pose, and back: fixed until her clothes change.
+    const { origin, left, up, front, unit } = this.frame;
+    const s = (a) => a.clone().multiplyScalar(unit);
+    this.frame.toBind = new THREE.Matrix4().makeBasis(s(left), s(up), s(front)).setPosition(origin);
+    this.frame.fromBind = this.frame.toBind.clone().invert();
     for (const m of this.meshes) {
       const q = m.userData.bodyPoints;
       delete m.userData.bodyPoints;

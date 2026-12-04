@@ -43,7 +43,7 @@ function flapped(cloth, mesh) {
     a.copy(p).applyMatrix4(ml).sub(p).multiplyScalar(wl);
     b.copy(p).applyMatrix4(mr).sub(p).multiplyScalar(wr);
     const moved = p.clone().add(a).add(b);
-    out.push({ from: cloth.frame.toBody(p), to: cloth.frame.toBody(moved), metres: a.clone().add(b).length() * metres });
+    out.push({ from: cloth.frame.toBody(p), to: cloth.frame.toBody(moved), metres: a.clone().add(b).length() * metres, side: wl >= wr ? 0 : 1 });
   }
   return out;
 }
@@ -79,10 +79,27 @@ describe('cloth in the wind, on the model (#188)', () => {
     expect(worst).toBeLessThan(0.004);
   });
 
+  it('blown from behind or riding into it, each front goes out to her own side', async () => {
+    await dress(jess.rig, base, 'plaidOpen');
+    for (const heading of [0, Math.PI]) {
+      const cloth = blow(jess.rig, 3, heading); // at her back, then in her face, as riding into still air
+      const points = flapped(cloth, cloth.meshes.find((m) => m.name === 'plaid'));
+      for (const side of [0, 1]) {
+        const mine = points.filter((q) => q.side === side);
+        const out = mine.reduce((t, q) => t + (q.to.x - q.from.x), 0) / mine.length;
+        expect(out * (side === 0 ? 1 : -1), `heading ${heading}, side ${side}`).toBeGreaterThan(0.005);
+      }
+    }
+  });
+
   it('a shirt buttoned, or open under a jumper, has nothing to blow', async () => {
     await dress(jess.rig, base, 'plaid');
     expect(tagged(jess.rig)).toEqual([]);
     expect(blow(jess.rig).openDeg).toBe(null);
+    const { restyle, withJumper } = await import('../src/npc/outfit.js');
+    const { completeStyle } = await import('../src/npc/outfits.js');
+    restyle(jess.rig, withJumper(base, '#5a4636'), completeStyle({ kind: 'plaid', plaidOpen: true }));
+    expect(tagged(jess.rig)).toEqual([]);
   });
 
   it('still under a roof, however hard it blows', async () => {
