@@ -38,6 +38,7 @@ import { describeRoadUnder } from '../world/roads.js';
 import { completeStyle, outfitsFor, shirtButtonsUndone, withShirtButtons } from '../npc/outfits.js';
 import { angleName, BLADE_ANGLE_OF } from '../vehicle/snowBlade.js';
 import { chainWheels } from '../vehicle/snowChains.js';
+import { clothWindText } from '../npc/clothWind.js';
 
 const DEG = 180 / Math.PI;
 const round = (v, n = 3) => Math.round(v * 10 ** n) / 10 ** n;
@@ -311,6 +312,7 @@ export function buildGameTree(g, host) {
       reacting: text(() => c().reactingText),
       riding: text(() => describeStance(c().ridingStance, ridingNow(c())), 'how she sits the quad she is driving: leaning into a turn, up on the footboards over the rough (Jess for fun), sat back downhill (npc/ridingStance.js)'),
       shake: text(() => `${c().rig.bodyShake.bustCm.toFixed(1)} cm`, 'how far her bust is moved from where it would be, by a bump, the seat\'s buzz or running (npc/bodyShake.js)'),
+      flap: text(() => clothWindText(c().rig.clothWind), 'how far the wind blows her open shirt\'s fronts out, left and right (npc/clothWind.js)'),
       eyes: text(() => { const l = c().blink.lid; return l > 1 ? 'squeezed shut' : l > 0.98 ? 'shut' : l > 0.02 ? `${Math.round(l * 100)}% shut` : 'open'; }, 'how far her eyelids are down'),
       blinkRate: num(() => c().blink.rate, (v) => (c().blink.rate = v), 0.1, 5, '', 'how often she blinks, times the usual (about every 2 to 6 seconds)'),
       eyesShut: flag(() => c().blink.hold, (v) => (c().blink.hold = v), 'her eyes held shut, as if asleep'),

@@ -8,6 +8,7 @@ import { outfitsFor } from './outfits.js';
 import { applyOutfit, refitOutfit, reshapeFigure, reshirt, restyle, withJumper, withCoat, setHood, OUTFITS, PALETTE } from './outfit.js';
 import { shapeFigure } from './figure.js';
 import { BodyShake } from './bodyShakeView.js';
+import { ClothWind } from './clothWindView.js';
 import { StartingAttempt, DEFAULT_STARTING_PARAMS } from './startingAttempt.js';
 import { TractorStartAttempt, DEFAULT_TRACTOR_START_PARAMS } from './tractorStart.js';
 import { drivingStates, drivingMethods } from './companionDriving.js';
@@ -122,6 +123,7 @@ export class Companion {
     this.soaked = createSoak(); // how wet and cold the rain has made her (soaking.js)
     // Her body giving with the shake (bodyShake.js): the game points it at the shared tuning.
     this.rig.bodyShake = new BodyShake(this.rig, { figure: () => this.figure });
+    this.rig.clothWind = new ClothWind(this.rig); // and an open shirt's fronts in the wind (clothWind.js), on tuning both share
     this.root = this.rig.root;
     this.root.name = `companion ${name}`;
     scene.add(this.root);

@@ -23,6 +23,7 @@ import { describeStance } from '../npc/ridingStance.js';
 import { ridingNow } from '../npc/ridingPose.js';
 import { describeRoadUnder } from '../world/roads.js';
 import { OUTFIT_KINDS, describeOutfit, completeStyle, outfitsFor, shirtButtonsUndone, withShirtButtons } from '../npc/outfits.js';
+import { clothWindText } from '../npc/clothWind.js';
 
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 const round = (v, n = 2) => Math.round(v * 10 ** n) / 10 ** n;
@@ -72,6 +73,7 @@ export function buildGirlsTab(d) {
     show(f, 'reacting', () => c.reactingText);
     show(f, 'riding', () => describeStance(c.ridingStance, ridingNow(c)));
     show(f, 'bust moved', () => `${c.rig.bodyShake.bustCm.toFixed(1)} cm`);
+    show(f, 'shirt in the wind', () => clothWindText(c.rig.clothWind));
     show(f, 'eyes', () => (c.blink.lid > 1 ? 'squeezed shut' : c.blink.lid > 0.98 ? 'shut' : c.blink.lid > 0.02 ? `${Math.round(c.blink.lid * 100)}% shut` : 'open'));
     slider(f, 'blink rate', () => c.blink.rate, (v) => (c.blink.rate = v), 0.1, 5, 0.1);
     tick(f, 'eyes held shut', () => c.blink.hold, (v) => (c.blink.hold = v));

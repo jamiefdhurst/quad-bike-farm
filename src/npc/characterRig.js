@@ -288,6 +288,7 @@ export class CharacterRig {
     this.applyLook();
     this.ponytail?.swing.update(dt); // last: it hangs from her chest whatever her head has done (outfit.js, ponytailView.js)
     this.bodyShake?.update(dt); // and her body giving with how she's thrown about, from where her bones ended up (bodyShakeView.js)
+    this.clothWind?.update(dt); // and an open shirt's fronts blown by the air past her (clothWindView.js)
   }
 
   /**
