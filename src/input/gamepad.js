@@ -124,7 +124,7 @@ export function sliceAt(x, y, n, reach) {
 /**
  * What the buttons mean now. Remembers the last frame (for taps and the radial menu), and what is being held for a while after a
  * radial pick. `update(raw, dt, ctx)` takes the browser's pad (or null), the seconds since last time and
- * ctx = { mode: 'foot' | 'ride' | 'menu' | 'paused', menu: 'wheel' | 'workshop' | 'bench' | 'notebook', seat, gear, gears, bucketOpen }, and returns:
+ * ctx = { mode: 'foot' | 'ride' | 'menu' | 'paused', menu: 'wheel' | 'bench' | 'notebook', seat, gear, gears, bucketOpen }, and returns:
  *   { connected, held: Set of key codes, taps: key codes pressed this frame, move, look, steer, throttle, brake,
  *     start, select, radial: null | { items, index } }
  */
@@ -203,7 +203,7 @@ export class PadController {
   }
 
   /**
-   * The menus read keys of their own. The girls' wheel: A picks, B backs out. The toolbox: the D-pad picks and adjusts, A is its E, B leaves. The bench: as the toolbox, the D-pad picks a job or a group (#394).
+   * The menus read keys of their own. The girls' wheel (and a part's jobs, #1616): A picks, B backs out. The bench: the D-pad picks a job or a group (#394), A is its E, B leaves.
    */
   menuKeys(b, menu, out) {
     const dpad = () => {
@@ -212,9 +212,9 @@ export class PadController {
       if (b[PAD.LEFT]) out.held.add('ArrowLeft');
       if (b[PAD.RIGHT]) out.held.add('ArrowRight');
     };
-    if (menu === 'workshop' || menu === 'bench') {
+    if (menu === 'bench') {
       dpad();
-      if (b[PAD.A]) out.held.add('KeyE'); // presses the picked button, and held it works the jobs that take time
+      if (b[PAD.A]) out.held.add('KeyE'); // presses the picked row, and held it works the steps that take time
       if (b[PAD.B]) out.held.add('Escape');
     } else if (menu === 'notebook') {
       if (b[PAD.A] || b[PAD.B]) out.held.add('Escape');

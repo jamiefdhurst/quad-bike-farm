@@ -3,7 +3,8 @@ import { HandJob, HAND, JOB_SPECS, PARTS, jobSpec, yardFilter, specProblems, DEF
 import { BenchJob, DEFAULT_BENCH_PARAMS, finishJob, jobAvailable } from '../src/workshop/benchJobs.js';
 import { FUEL_AIR_KINDS, bleedTurner } from '../src/workshop/fuelAirSteps.js';
 import { stepBleed, DEFAULT_BLEED_PARAMS } from '../src/vehicle/bleeding.js';
-import { Workshop, ACTIONS, ROWS } from '../src/workshop/workshop.js';
+import { Workshop } from '../src/workshop/workshop.js';
+import { YARD_JOB_BY_ID } from '../src/workshop/yardJobs.js';
 import { Bench } from '../src/workshop/bench.js';
 import { ToolKit } from '../src/items/toolKit.js';
 
@@ -366,21 +367,20 @@ describe('the bench and the panel offer each job only while there is something t
     expect(b.canBegin('water', diesel(1))).toBe(false); // a diesel has no sediment bowl
   });
 
-  it('E on the bleed button starts the job by hand once and shuts the panel, with the old held lever left off', () => {
+  it('the bleed screw\'s job starts the job by hand once, with no quick bleed as well (#1616)', () => {
     const ws = Object.create(Workshop.prototype);
     const started = [];
     const kit = new ToolKit();
     kit.put('spanner10', 'box');
     ws.unit = diesel(1);
     ws.game = { spares: plenty(), hud: { toast: vi.fn() }, companions: [], toolBoard: { kit, panelWhyNot: () => null }, bench: { params: DEFAULT_BENCH_PARAMS, say: vi.fn(), hand: { specFor: (u, kind) => jobSpec(u.model, kind), start: (u, j) => started.push(j.kind) } } };
+    const unit = ws.unit;
+    ws.unit = null;
     ws.close = vi.fn();
-    const i = ACTIONS.findIndex((a) => a.sel === '.ws-bleed');
-    ws.selected = ROWS.length + i;
-    ws.actionEls = ACTIONS.map(() => ({ disabled: false }));
-    ws.hold = { held: 0, spent: false };
-    ws.pressPicked({ isDown: (k) => k === 'KeyE', wasPressed: (k) => k === 'KeyE' });
+    unit.quad.bleed = vi.fn(() => true);
+    ws.yardRun(unit, YARD_JOB_BY_ID.bleed);
     expect(started).toEqual(['bleed']);
     expect(ws.close).toHaveBeenCalledTimes(1);
-    expect(ws.bleedKey).toBeFalsy();
+    expect(unit.quad.bleed).not.toHaveBeenCalled();
   });
 });

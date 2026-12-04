@@ -105,6 +105,7 @@ const NOT_MODELS = {
   'workshop/keyBoard.js: KeyBoard': 'places the key board in the barn and the keys left in the grass; the board is built ("keyBoard") and so is a lying key ("lyingKey")',
   'workshop/sparesShelf.js: SparesShelf': 'places the spares rack and the tyre rack in the barn; both are built ("sparesRack", "tyreRack") and the rest is invisible boxes',
   'workshop/workshop.js: Workshop': 'a host that wires the bench, the shelf and the notebook into game.js; no model',
+  'workshop/yardPick.js: YardPick': 'puts invisible targets on a vehicle\'s own parts for the toolbox\'s jobs (#1616); no model',
 };
 
 const FIX = 'Read .claude/rules/looks.md: give it a shape (a frame, a lip, parts), a texture from the kits and small detail, then run this again. Do not add it to a KNOWN_ list.';

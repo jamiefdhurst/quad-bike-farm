@@ -465,7 +465,7 @@ export const FAQ_SECTIONS = [
       {
         q: 'Why won\'t the tractor (or Yak, or Moorland) start after I filled it up?',
         a: `If a diesel runs out of fuel, air gets into the fuel line, and it won't start again just because there is fuel in the tank. Fill it from the
-          green can first, then open the toolbox on it and press "Bleed the fuel at the lift pump" (or pick it from the bench menu), and it is done by hand on the engine: the 10 mm spanner
+          green can first, then put the toolbox down by it and look at the bleed screw for "Bleed the fuel at the lift pump" (or pick it from the bench menu), and it is done by hand on the engine: the 10 mm spanner
           held on the bleed screw on the fuel filter slackens it (the 13 mm slips), then hold <kbd>E</kbd> on the lift pump to work its lever a stroke at a time, about six seconds in all, and let go
           once the line reads bled. Let go early and what you have done stays done, but the job ends with air still in. Then the 10 mm held on the bleed screw again does it up: let go at the
           click, or its thread strips and lets some air back in. Then give it the glow plugs and start it as usual. Amy knows what is wrong and says so. Petrol quads never need it.`,
@@ -758,7 +758,7 @@ export const FAQ_SECTIONS = [
         q: 'What about red diesel?',
         a: `The dark green bowser holds red diesel, for the tractor and the Yak, with a dark green can somewhere about the farm. Diesel in a petrol quad
           is slow poison: it runs rougher and weaker, smokes grey and stalls for good at about a fifth diesel. Petrol in a diesel does the same the other
-          way. Take the toolbox to it and press "Pump out the tank and carb" (or pick it from the bench menu): the tank cap off by hand, hold <kbd>E</kbd> there to pump the
+          way. Put the toolbox down by it and look at the tank cap for "Pump out the tank and carb" (or pick it from the bench menu): the tank cap off by hand, hold <kbd>E</kbd> there to pump the
           wrong fuel out into a can, then the float bowl's drain screw (the cross-head screwdriver) or a diesel's fuel filter drain (the flat one) held open and held again to do it up, let go at the
           click, and the cap back on. Then fill it with the right fuel. Water in the fuel is a different job: that one drains at the tap.`,
       },
@@ -770,7 +770,7 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'How do I get water out of the fuel?',
-        a: `Take the toolbox to the quad and press "Drain the water at the tap" (or pick it from the bench menu). It is done by hand under the tap: <kbd>E</kbd> on the sediment bowl puts a tray
+        a: `Put the toolbox down by the quad and look at the sediment bowl for "Drain the water at the tap" (or pick it from the bench menu). It is done by hand under the tap: <kbd>E</kbd> on the sediment bowl puts a tray
           under it, the flat screwdriver held on its drain screw lets it run until the fuel comes clean, and held again does it up (let go at the click, or the thread strips and the bowl weeps).
           On the old bike it runs out at the fuel line, by its clip. It lets the water out of the bowl, the tank and the carb, with a little petrol, and the quad runs again at once. Keep the cans under the barn roof or the lean-to when it rains and it will not happen. Amy
           spots it and says so; Jess blames the quad. A diesel has no bowl and no tap, so there is nothing to drain.`,
@@ -1242,7 +1242,7 @@ export const FAQ_SECTIONS = [
       {
         q: 'Why does the tractor, the Yak or the Moorland shudder, and why has it started clonking?',
         a: `Their engines sit on rubber mounts, so the engine rocks on its own: a shudder at idle, and a lurch as it starts and stops. That is normal. If it
-          has got much worse and clonks when you go on or off the throttle, the mounts have perished. The toolbox's "Nip up the engine mounts" tightens them by hand where it stands: the socket set
+          has got much worse and clonks when you go on or off the throttle, the mounts have perished. The toolbox's "Nip up the engine mounts", on the mounts with the box down by it, tightens them by hand where it stands: the socket set
           held on the mount bolts slackens them, <kbd>E</kbd> on the mounts packs a washer under the worst, and the socket set held again nips them up (let go at the click, or a bolt strips and
           nothing is better). The workbench renews them for good.`,
       },
@@ -1260,7 +1260,7 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'How do I put a chain back on, and how do I stop it coming off?',
-        a: `In the yard, take the toolbox to the quad, pick "Put the chain back and oil it" and press <kbd>E</kbd>: you do the bench's chain job by hand where it stands (below), with the
+        a: `In the yard, put the toolbox down by the quad and press <kbd>E</kbd> on the chainguard for "Put the chain back and oil it": you do the bench's chain job by hand where it stands (below), with the
           socket set brought out in the box, and it is left rough, enough to ride home. To take the stretch out properly, use the workbench's "Adjust and oil the chain" (pick it with
           <kbd>W</kbd> and <kbd>S</kbd>), done on the vehicle itself: the 10 mm spanner takes the chainguard off, <kbd>E</kbd> on the chain lifts it and shows how slack and how dry it is,
           hold the socket set on the rear axle nuts to slacken them, hold the 13 mm spanner on the chain adjuster to draw the axle back to about a finger of play (let go at the click, or it
@@ -1468,7 +1468,7 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'Why does it only click when the lights are bright?',
-        a: `That is not a flat battery. After a while the posts on a battery can furrow up with white crust, and the starter can't get enough current through it: it turns slowly, then only clicks, while the dash and lights stay bright. Jump leads clamp onto the same posts, so they don't help. Take the toolbox to it and use "Clean the battery terminals", done by hand on the battery: the seat off or the bonnet up first, the 10 mm spanner held on the black terminal and then the red, the wire brush held on the battery to scrub the posts and clamps bright, <kbd>E</kbd> on it to grease them, then the red back on and the black last, each let go at the click (past it the thread strips and the clamp won't grip). The girls will take the click for a flat battery, so don't believe them.`,
+        a: `That is not a flat battery. After a while the posts on a battery can furrow up with white crust, and the starter can't get enough current through it: it turns slowly, then only clicks, while the dash and lights stay bright. Jump leads clamp onto the same posts, so they don't help. Put the toolbox down by it and use "Clean the battery terminals" on the seat or bonnet, done by hand on the battery: the seat off or the bonnet up first, the 10 mm spanner held on the black terminal and then the red, the wire brush held on the battery to scrub the posts and clamps bright, <kbd>E</kbd> on it to grease them, then the red back on and the black last, each let go at the click (past it the thread strips and the clamp won't grip). The girls will take the click for a flat battery, so don't believe them.`,
       },
       {
         q: 'Why does the exhaust tick and chuff when it is cold, and go quiet when it warms up?',
@@ -1477,20 +1477,32 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'Why does the starter click and not turn, with the battery fine, until I tap it?',
-        a: `In some games one of the petrol vehicles has an old starter motor with worn brushes. On a cold start it can stick: you hold <kbd>R</kbd> and it only clicks, with the dash and lights bright, so it is not the battery. Open the toolbox on it and use "Tap the starter with the spanner": hold the 13 mm spanner on the starter motor, low on the engine, and let go at the click, as it wants a tap, not a clout (held on, it dents the case). That frees it for that start, and then it turns over as normal. The next cold start, after it has run, it may stick again. Some games have no such vehicle. Jess learns the trick by watching: tap it near her twice and she does it herself from then on, with great enthusiasm. Amy knows what is wrong but will not do it. A new starter (the debug panel's "Put it right") cures it for good.`,
-        tip: 'Starter only clicks, lights bright, battery fine? Open the toolbox and tap the starter with the spanner.',
+        a: `In some games one of the petrol vehicles has an old starter motor with worn brushes. On a cold start it can stick: you hold <kbd>R</kbd> and it only clicks, with the dash and lights bright, so it is not the battery. Put the toolbox down by it and use "Tap the starter with the spanner" on the starter motor: hold the 13 mm spanner on the starter motor, low on the engine, and let go at the click, as it wants a tap, not a clout (held on, it dents the case). That frees it for that start, and then it turns over as normal. The next cold start, after it has run, it may stick again. Some games have no such vehicle. Jess learns the trick by watching: tap it near her twice and she does it herself from then on, with great enthusiasm. Amy knows what is wrong but will not do it. A new starter (the debug panel's "Put it right") cures it for good.`,
+        tip: 'Starter only clicks, lights bright, battery fine? Put the toolbox down and tap the starter with the spanner.',
       },
       {
         q: 'How do I fix things?',
-        a: `Pick up the red toolbox from the workbench, take it to a switched-off quad and press <kbd>E</kbd>. Pick a job with <kbd>W</kbd> and <kbd>S</kbd> and press <kbd>E</kbd>: plug a puncture (with a tyre plug from the kit in the toolbox, or a spare inner tube if the kit is empty),
+        a: `Pick up the red toolbox from the workbench, take it to a switched-off quad and press <kbd>E</kbd>: it goes down open at your feet beside it. There is no panel: every job is on the
+          quad's own parts. Look at a part and the prompt names its job (<kbd>E</kbd> starts it), or, where a part has several (the idle screw's in and out, the pod mount), <kbd>E</kbd> opens a
+          wheel of them with what the part reads now. Then the job is done by hand there, with the tools from the box. You can plug a puncture (with a tyre plug from the kit in the toolbox, or a spare inner tube if the kit is empty),
           swap the belt on a quad that has one rather than a gearbox (using a spare from the rack), oil the cable, clean the carb, nip up the engine mounts or put a chain back on and oil it. Servicing it, nipping up the mounts, cleaning the battery terminals, tapping the starter, stripping a nipped-up
           engine down, cleaning the air filter, bleeding a diesel, pumping out the tank and draining the water at the tap are each done by hand on the vehicle itself. "Clean the battery terminals" scrubs the posts with the wire brush and does clear the fault completely. The other quick fixes leave a mild fault behind; for a proper job, use the workbench, which has one for each: "Free and oil the throttle cable" and "Change the drive belt" for the cable and the belt. Each fix does its job if there is one and
           otherwise says all is well, so it doesn't give a fault away. On a four-wheeled quad the battery, its terminals and the air filter are under the seat:
-          take the seat off first (<kbd>E</kbd> at the back of the quad), or those jobs say "Take the seat off first".`,
+          take the seat off first (<kbd>E</kbd> at the back of the quad), and their parts show once it is off; a car's engine jobs wait for its bonnet up, the Yak's for its bed tipped.`,
+        tip: 'Put the toolbox down by a switched-off quad, then look at a part: E starts its job, or opens a wheel of them.',
+      },
+      {
+        q: 'Where has the toolbox panel gone?',
+        a: `Every job it had is on the vehicle itself now. Put the toolbox down open by a switched-off vehicle (<kbd>E</kbd> on it with the box in your hands) and look at its parts: the plug cap
+          has the service and the plug change, the carb's idle and mixture screws their in and out, the throttle its stop and the cable, each tyre valve the pressures, the air box the filter,
+          the pod mount the pods, and so on. What the panel showed is on the part: the idle in rpm and what it does, each tyre's pressure and the tread at its valve, the filter's state,
+          how the engine is running at the plug cap, what pod is on and what is in the box at the mount. A job the vehicle has no job by hand for (the rusty quad's service, a car's clutch bite)
+          is still there, on the nearest part, done at once as before. Pick the box up again with <kbd>E</kbd> when you've finished.`,
+        tip: 'No toolbox panel: put the box down by the vehicle and look at its parts for their jobs.',
       },
       {
         q: 'How do I service a vehicle with the toolbox?',
-        a: `Take the toolbox to it, switched off, and press "Service it". It is done by hand on the engine, with a new spark plug from the shelf (a car takes four): <kbd>E</kbd> on the plug cap
+        a: `Put the toolbox down by it, switched off, and look at the plug cap (a diesel's drain plug) for "Service it". It is done by hand on the engine, with a new spark plug from the shelf (a car takes four): <kbd>E</kbd> on the plug cap
           pulls it off, the plug spanner held on the plug undoes it and you look at the old one, the feeler gauge held on the new one sets its gap (let go at the click, or it closes up too
           far and runs rough), <kbd>E</kbd> screws it in and the plug spanner held nips it up. On a four-stroke you dip the oil at the end. A diesel's service is its oil change: the 13 mm
           spanner held on the drain plug under the sump lets the old oil out into the drain tray, held again does it back up (past the click it strips and the new oil weeps out), <kbd>E</kbd>
@@ -1500,7 +1512,7 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'My two-stroke has nipped up. How do I strip it down?',
-        a: `Take the toolbox to it and press "Strip it down", done by hand on the engine: the socket set held on the head nuts takes the head off, <kbd>E</kbd> on the barrel eases it up
+        a: `Put the toolbox down by it and look at the head nuts for "Strip it down", done by hand on the engine: the socket set held on the head nuts takes the head off, <kbd>E</kbd> on the barrel eases it up
           off the piston, <kbd>E</kbd> held on the piston rubs the scuffing off with emery, <kbd>E</kbd> eases the barrel back down and the socket set does the head nuts up evenly (let go at
           the click, or a stud strips). Top the oil up before it goes again. One seized solid is refused: it wants a new piston and rings at the bench ("Rebuild the top end").`,
       },
@@ -1510,8 +1522,8 @@ export const FAQ_SECTIONS = [
           loose in its trays: they show when it stands open. The rest hang on the tool board over the workbench, each on its painted outline: the tyre levers, the foot pump, the socket set, the
           cross-head screwdriver, the hammer and the points file. At the bench, what is in the box, on the board or in your hands is to hand; out in the field, only what is in the box you carried.
           So a puncture in the field wants the foot pump fetched from the board and put in the box first (and the socket set and the tyre levers too if it needs a tube rather than a plug) (<kbd>E</kbd> on one takes it down, <kbd>E</kbd> at the toolbox puts it in).
-          A job without its tool says which one it wants and where it is, and the bench crosses that tool's name through. Open the toolbox at a quad and "Take the ... out" (<kbd>&larr;</kbd> <kbd>&rarr;</kbd> picks which)
-          puts one in your hands and leaves the box open on the ground. A tool you put down (<kbd>G</kbd>) and leave is missing next time, and in long grass you have to nearly tread on it to see it.
+          A job without its tool says which one it wants and where it is, and the bench crosses that tool's name through. With the toolbox standing open, <kbd>E</kbd> on a tool in its trays
+          takes it out into your hands (a board tool you put in the box lies in the well: <kbd>E</kbd> there, and a wheel if there are several). A tool you put down (<kbd>G</kbd>) and leave is missing next time, and in long grass you have to nearly tread on it to see it.
           Amy puts a tool left lying back on its outline or in the box. Jess borrows one off the board now and then and keeps it till you ask her for it on her wheel; if you don't, she leaves it on the bench in the end, not on its outline.
           The farm remembers where every tool is.`,
         tip: 'A job won\'t start? It names the tool it wants: in the field it has to be in the toolbox.',
@@ -1541,10 +1553,10 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'How do I mend a puncture in the field?',
-        a: `Take the toolbox to the vehicle, switched off, press <kbd>E</kbd> and pick "Pump and patch tyres". The panel shuts and you plug it by hand on the punctured tyre, which glows:
+        a: `Put the toolbox down by the vehicle, switched off, and press <kbd>E</kbd> on the flat tyre for "Pump and patch the tyres". You plug it by hand on the punctured tyre, which glows:
           <kbd>E</kbd> on the tyre with empty hands runs a hand round the tread to find the hole, hold <kbd>E</kbd> to work the reamer from the plug kit in and out of it, <kbd>E</kbd> again pushes a tyre plug in,
           then take the foot pump (it must be in the box) and hold <kbd>E</kbd> on the tyre valve, letting go when it clicks: pump on past that and the plug blows back out. It leaves a puncture milder
-          than a spare inner tube does, but it is still a quick fix, so the workbench does it properly. The kit is topped up each morning. With it empty the button has you put a spare inner tube in
+          than a spare inner tube does, but it is still a quick fix, so the workbench does it properly. The kit is topped up each morning. With it empty the job has you put a spare inner tube in
           instead, the wheel off and on with the socket set and the tube in with the tyre levers, all of which must be in the box; that is left rough until the bench too.`,
         tip: 'Toolbox, then "Pump and patch tyres": find the hole, ream it, push a plug in and pump it up, by hand, anywhere. Four plugs in the kit.',
       },
@@ -1673,7 +1685,7 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'How do I take the silencer off, or fit or take off a pod, by hand?',
-        a: `Open the toolbox at a switched-off vehicle, or pick the job on the bench menu, and do it on the vehicle itself. "Take the silencer off" (any petrol engine): hold the 10 mm
+        a: `Put the toolbox down by a switched-off vehicle and look at the silencer or the pod mount, or pick the job on the bench menu, and do it on the vehicle itself. "Take the silencer off" (any petrol engine): hold the 10 mm
           spanner on the silencer to undo its bolts, then <kbd>E</kbd> on it lifts it off, and it stays off the vehicle, together with any bodged can clamped over it, until you put it back: louder, a bit
           stronger, and Jess loves it. "Put the silencer back on": <kbd>E</kbd> offers it up to its stay, and the 10 mm spanner does its bolts up; let go at the click, as past it a bolt strips and
           it rattles and blows. A diesel's stays on, and a silencer that is off can't be repacked, patched or have its joint sealed until it is back. The pods (on the quads, the bikes, the mower and the tractor): "Fit the analogue pod" or "Fit the digital pod", <kbd>E</kbd> on the pod mount sits
@@ -1740,7 +1752,7 @@ export const FAQ_SECTIONS = [
           battery you are carrying" is the other way round: lowered in, the hold-down, the red terminal and then the black, each let go at the click, and the seat or bonnet back.
           "Fit a pair of spotlamps": the 13 mm spanner on the stalks by the headlamps, <kbd>E</kbd> mounts the lamps, the 10 mm on the battery's red terminal does the wires up and
           <kbd>E</kbd> held aims them. The wrong spanner slips; a terminal, the hold-down or the horn done up past the click strips, a spotlamp connector cracks and an aim held too
-          long points at the ground. A step out of turn doesn't go and says why. The toolbox's "Battery out, or back in" in the yard is the same job.`,
+          long points at the ground. A step out of turn doesn't go and says why. The toolbox's "Take the battery out" (or "Put the battery back in") in the yard, on the seat or bonnet, is the same job.`,
         tip: 'Battery out by hand: the black terminal off first and on last, with the 10 mm spanner.',
       },
       {
@@ -1910,15 +1922,15 @@ export const FAQ_SECTIONS = [
       {
         q: 'How do I set one tyre\'s pressure?',
         a: `You need the compressor from the shed catalogue (see "How do I buy a compressor, a parts washer or a pit?"), standing in the barn, and the vehicle within reach of its hose.
-          Then open the toolbox on a switched-off quad: under the rows is the tyre gauge, with a reading for each wheel. Click <kbd>−</kbd> to let a
-          little air out of that tyre or <kbd>+</kbd> to pump it up, or use the tyre pressures row to set all four. Softer tyres grip better in mud, harder ones roll easier on the track.
-          Without the compressor the gauge still reads, but the toolbox can't change a pressure.`,
+          Then put the toolbox down by a switched-off quad and look at a tyre valve: it reads that tyre's pressure, and <kbd>E</kbd> opens "Pump the tyres up" or "Let the tyres down",
+          each done by hand a valve at a time on the compressor's line. Softer tyres grip better in mud, harder ones roll easier on the track.
+          Without the compressor the valves still read, but the toolbox can't change a pressure.`,
         tip: 'The toolbox has no pump now: tyre pressures are set at the compressor from the shed catalogue.',
       },
       {
         q: 'How do I tell when my tyres are worn out, and what do I do about it?',
         a: `Tread wears away as you drive: faster on the tarmac, much faster if you spin the wheels or do doughnuts, and slower in mud. The lugs on the tyres themselves shrink and go smooth as it goes,
-          and the toolbox's pump and gauge shows "Tread: Front 82%  Rear 30%" under the pressures (in orange when one is low). A bald tyre has less grip, most of all in mud and on wet grass, and picks up a puncture more
+          and each tyre valve, with the toolbox down by the vehicle, reads the tread with its pressure ("tread Front 82%  Rear 30%"). A bald tyre has less grip, most of all in mud and on wet grass, and picks up a puncture more
           easily. To put it right, park the vehicle in a bay at the workbench and choose "Fit new tyres": it takes the worn end's tyres (two on a quad, one on a bike) from the tyre rack. The job only appears once an end is worn.`,
         tip: 'Tread wears with distance and wheelspin. Park it at the bench and fit new tyres from the tyre rack.',
       },
@@ -1929,7 +1941,7 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'Why does it pull to one side and feel draggy?',
-        a: `A tyre let down too far (under about 2 psi, shown in orange on the pump) squashes off its rim: the bars pull towards it and it drags. Pump it
+        a: `A tyre let down too far (under about 2 psi, read at its valve) squashes off its rim: the bars pull towards it and it drags. Pump it
           back up at the compressor. A slow puncture does much the same, and the gauge's reading shows it going down.`,
       },
       {
@@ -1941,13 +1953,13 @@ export const FAQ_SECTIONS = [
       {
         q: 'What can I tune with the toolbox?',
         a: `The idle screw, the carb mixture, the throttle stop (screw it out for more top speed), the rev limiter, the clutch springs and (with the compressor) the tyre pressures, plus
-          the main jet on a two-stroke, from the jet kit. Each shows its stock value and the trade-off. Each is done by hand on its part of the vehicle: see the next question.
-          Taking the silencer off makes it louder, rawer and a little stronger. "Back to stock" puts everything back as it came.`,
+          the main jet on a two-stroke, from the jet kit. Each part reads its setting, its stock value and what it does, and its wheel says the trade-off. Each is done by hand on its part of the vehicle: see the next question.
+          Taking the silencer off makes it louder, rawer and a little stronger. "Put it back to stock" puts everything back as it came.`,
       },
       {
         q: 'How do I change the idle, the mixture, the jet, the throttle stop, the rev limiter, the clutch springs or the tyre pressures?',
-        a: `By hand, on the part itself. Pick the job on the toolbox's row (<kbd>←</kbd> or <kbd>→</kbd>, the way you want it to go) or under Tuning
-          in the workbench's menu, and the guide under the crosshair names each step and where its part is. The setting itself moves on a step you hold:
+        a: `By hand, on the part itself. With the toolbox down by the vehicle, <kbd>E</kbd> on the part opens a wheel of its two ways (or pick the job under Tuning
+          in the workbench's menu), and the guide under the crosshair names each step and where its part is. The setting itself moves on a step you hold:
           hold <kbd>E</kbd> with the tool on the part and it goes a click at a time, the setting read out under the crosshair, and let go where you want it (a tap leaves it as it is).
           The idle and mixture screws are on the side of the carb (on a diesel, the idle screw is at the injection pump), turned with the flat screwdriver.
           A new main jet goes in under the float bowl, which comes off with the cross-head. The throttle stop is at the throttle on the bars, its locknut on the 10 mm spanner.
@@ -1958,7 +1970,7 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'How do I put a vehicle back to stock?',
-        a: `"Back to stock" on the toolbox, or "Put it back to stock" under Tuning on the workbench, is a job by hand with a step for each setting you have
+        a: `"Put it back to stock", on the part of the first setting you have moved, with the toolbox down by it, or under Tuning on the workbench, is a job by hand with a step for each setting you have
           moved: the idle screw, the mixture screw, the jet, the throttle stop, the limiter's dial, the clutch springs and the tyres, in that order, each held
           until it is back exactly as the vehicle came. Settings you never touched are skipped.`,
       },
@@ -2917,8 +2929,8 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'Can I take a battery out in the yard, and carry one in the Yak?',
-        a: `Yes, for any vehicle with a starter. Take the toolbox to it, switched off, press <kbd>E</kbd> to open it, pick "Battery out, or back in" and press <kbd>E</kbd>, and take it out by hand as at the bench: the seat off or the bonnet up, the 10 mm spanner on the black terminal and then the red, and the battery into your hands. Carry it like a can: look into the Yak's bed and press <kbd>E</kbd> to stand it in with the rest of your things, take it to the barn, charge it, and bring it back. Fit it by looking at its own vehicle, switched off, and pressing <kbd>E</kbd>, or by "Battery out, or back in" in the toolbox panel when it is lying close or in your hands, which has you fit it by hand. A battery belongs to its vehicle, so the prompt tells you if you have the wrong one. On a four-wheeled quad the battery is under the seat; on the Tor, the Crag and the cars, under the bonnet.`,
-        tip: 'Toolbox, then "Battery out" takes a battery out. Carry it in the Yak bed.',
+        a: `Yes, for any vehicle with a starter. Put the toolbox down by it, switched off, look at the seat (or the bonnet, up) and press <kbd>E</kbd> for "Take the battery out", and take it out by hand as at the bench: the seat off or the bonnet up, the 10 mm spanner on the black terminal and then the red, and the battery into your hands. Carry it like a can: look into the Yak's bed and press <kbd>E</kbd> to stand it in with the rest of your things, take it to the barn, charge it, and bring it back. Fit it by looking at its own vehicle, switched off, and pressing <kbd>E</kbd>, or with the toolbox down by it, by "Put the battery back in" at the seat or the bonnet when it is lying close or in your hands, which has you fit it by hand. A battery belongs to its vehicle, so the prompt tells you if you have the wrong one. On a four-wheeled quad the battery is under the seat; on the Tor, the Crag and the cars, under the bonnet.`,
+        tip: 'Toolbox down by it, then "Take the battery out" on the seat. Carry it in the Yak bed.',
       },
       {
         q: 'Why is the quad completely dead with no clicking?',

@@ -1,4 +1,3 @@
-import './workshop.css';
 import { jetError, leanStarve, jetTrue, jetText, adviceText } from '../engine/jetting.js';
 import { registerTuning } from '../core/tuning.js';
 import { FIX_PARTS, PARTS, jetShelfChange } from './spares.js';
@@ -7,7 +6,6 @@ import { airText } from '../vehicle/bleeding.js';
 import { canStick } from '../vehicle/stickyStarter.js';
 import { seatAccess, bedAccess } from '../vehicle/bonnet.js';
 import { pressureWhyNot } from '../farm/shed.js';
-import { nextPick, stepHold } from './toolboxPick.js';
 import { TOOL_BY_ID } from '../items/toolKit.js';
 import { jobSpec, yardFilter } from './handJob.js';
 import { BenchJob } from './benchJobs.js';
@@ -21,14 +19,10 @@ import {
   tuneTarget,
   captureStock,
   stockSettings,
-  limits,
   nudge,
   applyTune,
 } from '../vehicle/tuneUp.js';
 
-// Holding an adjust key steps again after this delay, then at this interval.
-const REPEAT_DELAY = 0.35;
-const REPEAT_INTERVAL = 0.09;
 const FAST_SAY_AFTER = 1.5; // seconds above the old top speed, with her on the back, before she notices
 
 /** The toolbox's bodges that are the bench's job done by hand where the vehicle stands, left rough until the bench (#1466): by the fault. */
@@ -57,30 +51,12 @@ const REPAIR_NOTHING = {
 const SILENCER_OFF = 'Took the silencer off: it will be a lot louder, and a bit stronger';
 const SILENCER_ON = 'Put the silencer back on';
 const POD_JOB_SECONDS = 3; // fitting or taking off an accessory pod
-// The buttons under the rows, in the order W and S reach them after the last row. `hold` ones take a hold on E (`holdSeconds`); `own` ones
-// (the air filter, the lift pump) time themselves; the rest are a press. `run` names the method; `kind` is its argument where it has one.
-export const ACTIONS = [
-  { sel: '.ws-service', run: 'service' }, // a job by hand now (#1614), started with a press
-  { sel: '.ws-plugChange', run: 'changePlug' },
-  { sel: '.ws-bleed', own: 'bleed' },
-  { sel: '.ws-filter', own: 'filter' },
-  ...['puncture', 'belt', 'cable', 'carb', 'mounts', 'battery', 'terminals', 'chain', 'tap'].map((kind) => ({ sel: `[data-fix="${kind}"]`, run: 'repair', kind })),
-  { sel: '.ws-drain', run: 'drainFuel' }, // each a job by hand now (#1613), started with a press
-  { sel: '.ws-water', run: 'drainWater' },
-  { sel: '.ws-strip', run: 'stripDown' },
-  { sel: '.ws-silencer', run: 'toggleSilencer' },
-  { sel: '.ws-reset', run: 'backToStock' },
-  { sel: '[data-pod="analogue"]', run: 'startPod', args: ['fit', 'analogue'] },
-  { sel: '[data-pod="digital"]', run: 'startPod', args: ['fit', 'digital'] },
-  { sel: '.ws-podoff', run: 'startPod', args: ['off'] },
-  { sel: '.ws-take', run: 'takeTool' }, // ← and → pick which tool (#517)
-];
 
 const rpm = (n) => `${Math.round(n).toLocaleString('en-GB')} rpm`;
 const pct = (f) => `${f >= 0 ? '+' : '−'}${Math.round(Math.abs(f) * 100)}%`;
 const clicks = (n, word) => `${n} click${n === 1 ? '' : 's'} ${word}`;
 
-// What's on the panel, top to bottom: value(settings, P, unit) is what it's set
+// The settings, as each part says them (#1616, the panel's rows until then): value(settings, P, unit) is what it's set
 // to, stock(stockSettings, stock) what it came with, effect(settings, P, unit) a
 // short note of what that does.
 export const ROWS = [
@@ -176,40 +152,47 @@ export const ROWS = [
 ];
 
 /**
- * The toolbox panel: tinkering with a quad that's switched off. Opens over the
- * game with the mouse free (pointer lock released, like the tuning panel), and
- * works from the keyboard or with clicks. Every change goes straight into that
- * quad's params, so you can hear and feel it, and stays for the rest of the game.
+ * The toolbox: tinkering with a vehicle that's switched off. Since #1616 there is no panel: the box goes down open by the vehicle, and each
+ * job it has is started on the vehicle's own part (yardPick.js), done by hand where the vehicle has a job by hand for it and the old quick
+ * way where it has none. This keeps each vehicle's settings and stock (the adjustments) and runs the jobs. Every change goes straight into
+ * that vehicle's params, so you can hear and feel it, and stays.
  */
 export class Workshop {
   constructor(game) {
     this.game = game;
     this.params = { ...DEFAULT_TUNE_PARAMS };
     this.quads = new Map(); // unit -> { stock, settings }
-    this.unit = null;
-    this.selected = 0; // the picked item: a row (below ROWS.length) or one of the ACTIONS buttons after them
-    this.hold = { held: 0, spent: false };
-    this.repeat = {};
+    this.unit = null; // the vehicle a job from its parts is being started on (yardRun), only while it starts
     this.fastTime = 0;
     this.fastSaid = false;
     registerTuning('Toolbox', this.params, TUNE_PARAM_RANGES);
-    this.build();
   }
 
-  get isOpen() {
-    return !!this.unit;
-  }
-
-  /** The prompt when you look at a quad with the toolbox in your hands. */
+  /** The prompt when you look at a vehicle with the toolbox in your hands: it goes down open by it, and the jobs are on its parts (#1616). */
   prompt(unit) {
     const e = unit.engine;
     if (e.isRunning || e.state === 'cranking') return { text: `Switch the ${unit.label} off first   ·   K ignition   ·   G put the toolbox down` };
     if (unit.quad.speed > 0.5) return { text: `Wait for the ${unit.label} to stop` };
-    if (unit.engine.params.runsOnDiesel && this.game.utvTainted(unit)) return `Get the spanners out on the ${unit.label}: there's petrol in it   ·   G put the toolbox down`;
-    return `Get the spanners out on the ${unit.label}   ·   G put the toolbox down`;
+    const petrol = unit.engine.params.runsOnDiesel && this.game.utvTainted(unit) ? ": there's petrol in it" : '';
+    return { action: `Open the toolbox by the ${unit.label}${petrol}`, keys: [['G', 'Put it down shut']] };
   }
 
-  /** This vehicle's stock and settings, snapshotted the first time anything is tuned on it (the panel, or a job by hand, #1470). */
+  /**
+   * E on a vehicle with the toolbox in your hands (#1616): it goes down at your feet and opens on its trays, and every job it has is on the
+   * vehicle's parts (yardPick.js). There is no panel: the box is picked up again with E, as anywhere.
+   */
+  putDownBy(unit) {
+    const e = unit.engine;
+    if (e.isRunning || e.state === 'cranking') return void this.game.hud.toast('Switch it off first');
+    if (unit.quad.speed > 0.5) return;
+    this.entryFor(unit);
+    this.putBy = unit; // its parts offer the jobs while the box stands open by it (yardPick.js)
+    if (this.game.toolbox.held) this.game.tools.putToolboxDown();
+    this.game.toolBoard.standingOpen = true;
+    for (const c of this.game.companions) c.voice.onTinker?.('open');
+  }
+
+  /** This vehicle's stock and settings, snapshotted the first time anything is tuned on it (a job on its part, #1470, #1616). */
   entryFor(unit) {
     if (!this.quads.has(unit)) {
       // A quad that came with someone's tinkering left in (history.js) opens as it is, with stock the factory settings.
@@ -221,56 +204,14 @@ export class Workshop {
     return this.quads.get(unit);
   }
 
-  /** Opens the panel on this quad, if it's switched off and still. */
-  open(unit) {
-    const e = unit.engine;
-    if (e.isRunning || e.state === 'cranking') {
-      this.game.hud.toast('Switch it off first');
-      return;
-    }
-    if (unit.quad.speed > 0.5) return;
-    this.entryFor(unit);
-    this.unit = unit;
-    this.hold = { held: 0, spent: false };
-    this.repeat = {};
-    this.tookTool = false;
-    // The box goes down at your feet and opens on its trays while you work (#517); it comes back into your hands when you close the panel.
-    this.setBoxDown = !!this.game.toolbox.held;
-    if (this.setBoxDown) this.game.tools.putToolboxDown();
-    this.render();
-    if (!this.itemShown(this.selected)) this.selected = 0; // the jet row isn't there on a four-stroke
-    this.render();
-    this.el.style.display = 'flex';
-    document.getElementById('overlay')?.classList.add('workshop');
-    document.body.classList.add('workshop-open');
-    this.game.input.exitPointerLock();
-    this.freezePlayer(true);
-    for (const c of this.game.companions) c.voice.onTinker?.('open');
-  }
-
+  /**
+   * A job has been started from a part (#1616), or was dealt with: the toolbox's work on the vehicle is over. A job by hand leaves the box
+   * standing open where it is, for its tools.
+   */
   close() {
     if (!this.unit) return;
     this.unit = null;
-    this.podJob = null;
-    this.filterHeld = 0;
-    this.filterKey = false;
-    this.bleedKey = false;
-    this.bleedButton = false;
-    this.bleedHeld = false;
-    this.el.style.display = 'none';
-    document.getElementById('overlay')?.classList.remove('workshop');
-    document.body.classList.remove('workshop-open');
-    this.freezePlayer(false);
-    const box = this.game.toolbox;
-    if (this.tookTool) this.game.toolBoard.standingOpen = true; // the box stays open on the ground until you pick it up
-    else if (this.setBoxDown && !box.held && !box.carried && !this.game.handsFull) box.pickUp(this.game.camera);
-    this.setBoxDown = false;
-    this.game.input.requestPointerLock();
-  }
-
-  freezePlayer(frozen) {
-    this.game.player.lookEnabled = !frozen;
-    this.game.player.moveEnabled = !frozen;
+    if (this.tookTool) this.game.toolBoard.standingOpen = true;
   }
 
   /** This quad's settings so far (stock if you've not touched it). */
@@ -280,7 +221,7 @@ export class Workshop {
 
   /** Changes one setting by a click; returns whether anything changed. */
   adjust(key, direction) {
-    // Done by hand on its part where the vehicle has a job for it (#1470): the panel shuts and the job starts.
+    // Done by hand on its part where the vehicle has a job for it (#1470): the job starts.
     const byHand = Object.keys(TUNE_WAYS).find((k) => TUNE_WAYS[k].key === key && TUNE_WAYS[k].dir === direction && this.game.bench?.hand?.tuneSpec(this.unit, k));
     if (byHand) return this.startTune(byHand);
     if (this.lacks(`row:${key}`)) return false;
@@ -326,7 +267,6 @@ export class Workshop {
     if (best !== undefined) unit.engine.params.baseRoughness = Math.min(unit.engine.params.baseRoughness, best);
     // A diesel can't go on the bench, so its service is the oil change too (a quad's oil is topped up at the dipstick or done at the bench).
     if (unit.engine.params.runsOnDiesel) unit.quad.sump?.fill();
-    this.render();
     for (const c of this.game.companions) c.voice.onTinker?.('service');
   }
 
@@ -336,7 +276,7 @@ export class Workshop {
   }
 
   /**
-   * The plug changed by hand out here in the yard (#1458): the panel shuts, the toolbox stays open at your feet, and the job is done on the
+   * The plug changed by hand out here in the yard (#1458): the toolbox stays open at your feet, and the job is done on the
    * vehicle itself with the box's tools, as it is at the bench (handJobHost.js), the old plug going in your pocket. A new plug off the
    * shelf is as good fitted here as at the bench, so it isn't left rough.
    */
@@ -356,54 +296,6 @@ export class Workshop {
     bench.say('jobStart', 'plug');
   }
 
-  /**
-   * Holding the key (or button) works the lift pump's priming lever on a diesel with air in its line (bleeding.js): a few seconds' hold,
-   * and what's done stays done if you let go. It needs fuel in the tank to push, and says so if there is none.
-   */
-  bleedLever(dt) {
-    const unit = this.unit;
-    const q = unit?.quad;
-    if (!q) return;
-    const pumping = !!(q?.canAirLock && q.fuel.airLock > 0 && this.bleedKey && !this.podJob);
-    if (pumping && !q.bleed(dt)) {
-      if (!this.bleedWarned) this.game.hud.toast('Nothing in the tank to push through: put some red diesel in first');
-      this.bleedWarned = true;
-    } else if (!pumping) this.bleedWarned = false;
-    if (pumping !== this.bleedHeld) {
-      this.bleedHeld = pumping;
-      if (!pumping && q.fuel.airLock <= 0) {
-        this.game.hud.toast('Bled: fuel right through to the injectors');
-        for (const c of this.game.companions) c.voice.onTinker?.('service');
-      }
-    }
-    if (pumping) this.render();
-  }
-
-  /**
-   * Holding the key (or button) cleans the air filter: a few seconds' hold, which starts again if you let go. It
-   * says so while you do, and only a filter that has anything in it takes the time.
-   */
-  cleanFilter(dt) {
-    const unit = this.unit;
-    const filter = unit?.quad.filter;
-    if (!filter || !this.filterKey || filter.isClean || this.podJob || seatAccess(unit.quad.liftSeat, 'filter') || bedAccess(unit.quad.tipBed, 'filter')) { // the air box is under a quad's seat (#922), the Yak's under its bed (#924)
-      if (this.filterHeld > 0) {
-        this.filterHeld = 0;
-        if (unit) this.render();
-      }
-      return;
-    }
-    this.filterHeld += dt;
-    if (this.filterHeld >= filter.p.cleanSeconds) {
-      this.filterHeld = 0;
-      filter.clean();
-      this.filterButton = false;
-      this.game.hud.toast('Air filter cleaned out');
-      for (const c of this.game.companions) c.voice.onTinker?.('service');
-    }
-    this.render();
-  }
-
   /** Empties the tank and carb, for fuel that's gone wrong (red diesel). The fuel is lost; the engine's soak goes with it. */
   drainFuel() {
     const unit = this.unit;
@@ -413,7 +305,6 @@ export class Workshop {
     if (this.isDiesel) {
       this.game.hud.toast(`Tank drained: ${lost.toFixed(1)} L gone. It needs red diesel`);
     } else this.game.hud.toast(`Tank and carb drained: ${lost.toFixed(1)} L gone`);
-    this.render();
     for (const c of this.game.companions) c.voice.onTinker?.('service');
   }
 
@@ -424,7 +315,6 @@ export class Workshop {
     if (!unit || !this.canDrainWater(unit)) return;
     const lost = unit.quad.fuel.drainSediment();
     this.game.hud.toast(`Drained at the tap: the water has run out with ${lost.toFixed(1)} L of fuel`);
-    this.render();
     for (const c of this.game.companions) c.voice.onTinker?.('service');
   }
 
@@ -460,9 +350,9 @@ export class Workshop {
   }
 
   /**
-   * Starts fuel, air or engine job `kind` by hand where the vehicle stands (#1613, #1614), as the plug change does: the panel shuts and the
+   * Starts fuel, air or engine job `kind` by hand where the vehicle stands (#1613, #1614), as the plug change does: the
    * box stays open at your feet. The air filter is the bench's job with no parts washer or filter oil, so it is knocked out and left rough
-   * until the bench. Its tools have to be in the box. False when the vehicle has no spec for it, so the panel's own way does it; true when
+   * until the bench. Its tools have to be in the box. False when the vehicle has no spec for it, so the old quick way does it; true when
    * it is dealt with.
    */
   byHand(kind) {
@@ -508,7 +398,6 @@ export class Workshop {
       return;
     }
     if (!unit.engine.freeSeized()) return;
-    this.render();
     for (const c of this.game.companions) c.voice.onTinker?.('service');
   }
 
@@ -544,7 +433,6 @@ export class Workshop {
     if (done && part) this.game.spares.take(part);
     this.game.hud.toast(done ? (noAir ? `${REPAIR_DONE[kind]}. It needs air from the compressor, though` : REPAIR_DONE[kind]) : REPAIR_NOTHING[kind]);
     if (done) for (const c of this.game.companions) c.voice.onTinker?.('service');
-    this.render(); // the pump's readings changed
   }
 
   /** A rap on the starter motor with the spanner: frees worn brushes if they are stuck, and says so either way (it doesn't give the fault away). */
@@ -552,7 +440,6 @@ export class Workshop {
     const was = this.game.tapStarter(unit);
     this.game.hud.toast(was ? 'Gave the starter a tap with the spanner: it turns over now' : 'Tapped the starter with the spanner: nothing was stuck');
     for (const c of this.game.companions) c.voice.onTinker?.('service');
-    this.render();
   }
 
   /**
@@ -631,10 +518,9 @@ export class Workshop {
       g.hud.toast(e.battery >= 0.9 ? `The ${unit.label} battery is back in, fully charged` : `The ${unit.label} battery is back in, though it is not fully charged`);
     }
     for (const c of g.companions) c.voice.onTinker?.('service');
-    this.render();
   }
 
-  /** Whether a quick job is on the panel: only for a part the vehicle has (faultKindsFor: no carb on a diesel or an injected engine, no belt behind a gearbox). */
+  /** Whether a quick job is offered (#1616): only for a part the vehicle has (faultKindsFor: no carb on a diesel or an injected engine, no belt behind a gearbox). */
   repairShown(kind) {
     if (kind === 'battery' || kind === 'terminals') return hasBattery(this.unit);
     if (kind === 'tap') return canStick(this.unit?.engine.params ?? {});
@@ -655,38 +541,6 @@ export class Workshop {
     unit.quad.physics.applyParams();
   }
 
-  /** The pump: lets one tyre down or tops it up by a step, whatever the toolbox's all-four setting says. */
-  pumpWheel(i, dir) {
-    const unit = this.unit;
-    if (unit && this.game.bench?.hand?.tuneSpec(unit, dir > 0 ? 'tyresUp' : 'tyresDown')) return this.startTune(dir > 0 ? 'tyresUp' : 'tyresDown'); // by hand at each valve (#1470)
-    if (!unit || this.lacks('row:tyres')) return;
-    const why = this.pressureWhyNot(unit);
-    if (why) {
-      this.game.hud.toast(why);
-      return;
-    }
-    const t = unit.quad.tyres;
-    t.pump(i, dir * t.P.pumpStep);
-    unit.quad.physics.applyParams();
-    this.render();
-  }
-
-  /** The pump's rows: a gauge reading per real wheel with a bleed and a pump button. */
-  renderPump(unit) {
-    const t = unit.quad.tyres;
-    const f = unit.quad.faults;
-    const reading = t.reading(f.tyre, f.started.puncture ? f.levels.puncture : 0);
-    const why = this.pressureWhyNot(unit);
-    this.pumpEl.innerHTML = `<div class="ws-pumphead">${why ? 'Tyre gauge' : 'Tyre gauge and compressor'}</div>${why ? `<div class="ws-tread low">${why}</div>` : ''}${t.realWheels
-      .map(
-        (w) => `<div class="ws-wheel${t.rimLevel(w.i) > 0 ? ' low' : ''}"><span class="ws-wname">${w.name}</span>
-          <button type="button" data-wheel="${w.i}" data-dir="-1" aria-label="Let some out"${why || t.psi[w.i] <= t.P.ventMinPsi ? ' disabled' : ''}>−</button>
-          <span class="ws-wpsi">${reading[w.i].toFixed(1)} psi</span>
-          <button type="button" data-wheel="${w.i}" data-dir="1" aria-label="Pump up"${why || t.psi[w.i] >= t.P.maxPsi ? ' disabled' : ''}>+</button></div>`,
-      )
-      .join('')}<div class="ws-tread${t.tread.front < 0.3 || t.tread.rear < 0.3 ? ' low' : ''}">Tread: ${t.treadText()}</div>`;
-  }
-
   /** Takes the silencer off, or puts it back. */
   toggleSilencer() {
     const unit = this.unit;
@@ -695,7 +549,6 @@ export class Workshop {
     unit.engine.silencerOff = !unit.engine.silencerOff;
     showSilencer(unit.quad.model, !unit.engine.silencerOff, this.game.world?.farDetail);
     this.game.hud.toast(unit.engine.silencerOff ? SILENCER_OFF : SILENCER_ON);
-    this.render();
     for (const c of this.game.companions) c.voice.onTinker?.(unit.engine.silencerOff ? 'silencerOff' : 'silencerOn');
   }
 
@@ -714,7 +567,6 @@ export class Workshop {
       if (!kind) return this.game.hud.toast('There is no pod on it');
     }
     this.podJob = { action, kind, unit, t: 0 };
-    this.render();
   }
 
   finishPod() {
@@ -728,8 +580,130 @@ export class Workshop {
       unit.quad.removePod();
       this.game.hud.toast(`The ${POD_NAMES[kind]} is off and back in the toolbox`);
     }
-    this.render();
     for (const c of this.game.companions) c.voice.onTinker?.('service');
+  }
+
+  /** The air filter by hand where the vehicle has a job for it (#1613); with none (the rusty quad's), knocked out at once, as the panel's hold did. */
+  quickFilter() {
+    const unit = this.unit;
+    if (!unit || this.byHand('filter') || this.lacks('act:filter')) return;
+    const filter = unit.quad.filter;
+    const why = seatAccess(unit.quad.liftSeat, 'filter') ?? bedAccess(unit.quad.tipBed, 'filter'); // the air box under a quad's seat (#922), the Yak's bed (#924)
+    if (why || !filter || filter.isClean) return void this.game.hud.toast(why ?? 'The air filter is clean');
+    filter.clean();
+    this.game.hud.toast('Air filter cleaned out');
+    for (const c of this.game.companions) c.voice.onTinker?.('service');
+  }
+
+  /** The lift pump by hand (#1613); a diesel with no job by hand for it is bled right through at once, as holding the panel's button did. */
+  quickBleed() {
+    const unit = this.unit;
+    const q = unit?.quad;
+    if (!q || this.byHand('bleed') || this.lacks('act:bleed')) return;
+    if (!q.canAirLock || q.fuel.airLock <= 0) return void this.game.hud.toast('There is no air in the line to bleed');
+    for (let i = 0; i < 600 && q.fuel.airLock > 0; i++) {
+      if (!q.bleed(0.1)) return void this.game.hud.toast('Nothing in the tank to push through: put some red diesel in first');
+    }
+    this.game.hud.toast('Bled: fuel right through to the injectors');
+    for (const c of this.game.companions) c.voice.onTinker?.('service');
+  }
+
+  // The jobs on the parts (#1616) ---------------------------------------------------------------------------------------
+
+  /** Whether yard job `job` (yardJobs.js) is one this vehicle has, as the panel showed or hid its row or button. */
+  yardShown(unit, job) {
+    const was = this.unit;
+    this.unit = unit;
+    try {
+      const e = unit.engine;
+      if (job.row) {
+        const row = ROWS.find((r) => r.key === job.row);
+        if (row.petrolOnly && this.isDiesel) return false;
+        if (row.carbOnly && e.params.injected) return false; // an injected engine has no needle or jet to set
+        return !row.twoStrokeOnly || e.params.strokes === 2;
+      }
+      if (job.run === 'repair') return this.repairShown(job.kind);
+      if (job.id === 'plugChange') return !!this.plugSpec(unit);
+      if (job.id === 'bleed') return !!unit.quad.canAirLock;
+      if (job.id === 'water' || job.id === 'silencer') return !this.isDiesel;
+      if (job.id === 'strip') return !!(e.seized || e.scuff >= 0.05); // only an engine that's scuffed or seized has anything to strip
+      if (job.args) return this.canPod;
+      if (job.id === 'reset') return this.offStock(unit).length > 0 || !!e.silencerOff; // the panel greyed it out: nothing to put back
+      return true;
+    } finally {
+      this.unit = was;
+    }
+  }
+
+  /**
+   * Starts yard job `job` on `unit` from its part (#1616), as the panel's button or arrow did: by hand on the part where the vehicle has a
+   * job for it, the panel's quick way where it has none. A quick turn of a row says where the setting is now, as the row showed it.
+   */
+  yardRun(unit, job) {
+    if (job.row || job.id === 'reset') this.entryFor(unit); // its settings as found, snapshotted before anything moves
+    this.unit = unit;
+    this.tookTool = false;
+    try {
+      if (job.row) {
+        const moved = this.adjust(job.row, job.dir);
+        if (moved && this.unit) this.game.hud.toast(this.tuneReading(unit, job.row));
+      } else if (job.run === 'repair') this.repair(job.kind);
+      else this[job.run](...(job.args ?? []));
+    } finally {
+      this.unit = null;
+    }
+  }
+
+  /**
+   * What yard job `job`'s part shows of the vehicle as it is (the panel's row's value and what it does, a tyre's gauge at its valve, the
+   * filter's state, the air in the line, how it runs, the pods), or ''. `wheel` is the valve's wheel for the tyres ('fl').
+   */
+  yardReading(unit, job, wheel = null) {
+    const e = unit.engine;
+    const q = unit.quad;
+    if (job.row === 'tyres') {
+      const t = q.tyres;
+      const i = this.wheelIndex(unit, wheel ?? 'fl');
+      if (i < 0) return '';
+      const f = q.faults;
+      const psi = t.reading(f.tyre, f.started.puncture ? f.levels.puncture : 0)[i];
+      return `${psi.toFixed(1)} psi; tread ${t.treadText()}`;
+    }
+    if (job.row) {
+      const row = ROWS.find((r) => r.key === job.row);
+      const { settings, stock } = this.entryFor(unit);
+      const st = stockSettings(stock, this.params);
+      return `${row.value(settings, this.params, unit)}, stock ${row.stock(st, stock)}: ${row.effect(settings, this.params, unit)}`;
+    }
+    if (job.id === 'service' || job.id === 'plugChange' || job.id === 'strip') {
+      if (e.seized) return 'seized solid: it needs its top end rebuilt at the bench';
+      const rough = Math.min(1, e.params.baseRoughness + e.wear);
+      const word = rough < 0.15 ? 'sweet' : rough < 0.35 ? 'a bit lumpy' : rough < 0.6 ? 'rough' : 'very rough';
+      return `running ${word}, roughness ${rough.toFixed(2)}${e.wear >= 0.005 ? ` (${e.wear.toFixed(2)} of it wear, which a service clears)` : ''}`;
+    }
+    if (job.id === 'filter') return q.filter ? `the filter is ${q.filter.state}` : '';
+    if (job.id === 'bleed') return `air in the line: ${airText(q.fuel.airLock)}`;
+    if (job.args && this.game.podRack) {
+      const rack = this.game.podRack;
+      const fitted = rack.podOn(unit.id);
+      const loose = ['analogue', 'digital'].filter((k) => rack.inToolbox(k)).map((k) => POD_NAMES[k]);
+      return `on it: ${fitted ? `the ${POD_NAMES[fitted]}` : 'no pod'}; in the toolbox: ${loose.length ? loose.join(' and ') : 'nothing'}`;
+    }
+    return '';
+  }
+
+  /** What yard job `job` is called on `unit` as it stands: the silencer off or on, the battery out or in, a diesel's petrol pumped out. */
+  yardLabel(unit, job) {
+    if (job.id === 'silencer') return unit.engine.silencerOff ? 'Put the silencer back on' : 'Take the silencer off';
+    if (job.id === 'battery') return unit.engine.batteryOut ? 'Put the battery back in' : 'Take the battery out';
+    if (job.id === 'drain' && unit.engine.params.runsOnDiesel) return 'Pump the petrol out of the tank';
+    if (job.id === 'drain' && unit.engine.params.injected) return 'Pump out the tank';
+    return job.label;
+  }
+
+  /** What yard job `job` is for, said on its slice of a part's wheel: the panel's row's trade-off. */
+  yardHint(job) {
+    return job.row ? (ROWS.find((r) => r.key === job.row)?.explain ?? '') : '';
   }
 
   isServiced(unit) {
@@ -772,7 +746,6 @@ export class Workshop {
     if (q.settings.tyres !== before) this.levelTyres(unit); // moving the setting pumps all four to it, which levels them out
     unit.quad.physics.applyParams();
     unit.idleRpm = q.settings.idle;
-    if (this.unit) this.render();
   }
 
   // The adjustments by hand (#1470) ----------------------------------------------------------------------------------
@@ -795,7 +768,7 @@ export class Workshop {
   }
 
   /**
-   * Starts tuning job `kind` by hand on the panel's vehicle, out in the yard (#1470): the panel shuts and the box stays open at your feet,
+   * Starts tuning job `kind` by hand on the vehicle, out in the yard (#1470): the box stays open at your feet,
    * as the plug change does. Its tools have to be in the box, the compressor in reach for the tyres. True when it is dealt with.
    */
   startTune(kind) {
@@ -881,7 +854,7 @@ export class Workshop {
     return 'moved';
   }
 
-  /** What the guide reads out on a turn step: the setting as it is now, as the panel's row says it (a tyre's own gauge). */
+  /** What the guide reads out on a turn step: the setting as it is now, as its part says it (a tyre's own gauge). */
   tuneReading(unit, key, step) {
     if (key === 'tyres') {
       const i = this.wheelIndex(unit, step);
@@ -892,7 +865,7 @@ export class Workshop {
     return row ? `${row.name}: ${row.value(q.settings, this.params, unit)}` : '';
   }
 
-  /** A tuning job finished: what it left, and the girls' word on it, as the panel's adjustments had (onTinker). */
+  /** A tuning job finished: what it left, and the girls' word on it, as the old adjustments had (onTinker). */
   tuneDone(unit, kind, before, job, clicked = true) {
     const q = this.entryFor(unit);
     if (kind === STOCK_KIND) {
@@ -929,122 +902,13 @@ export class Workshop {
     this.apply({ ...q.settings, [key]: stock[key] }, unit);
   }
 
-  /** Keyboard while the panel is open (the mouse works through the buttons). */
-  handleInput(input) {
-    if (!this.unit) return;
-    this.freezePlayer(true);
-    input.takeWheelSteps();
-    const pressed = (...codes) => codes.some((c) => input.wasPressed(c));
-    if (pressed('KeyB', 'Escape')) {
-      this.close();
-      return;
-    }
-    for (let i = 0; i < ROWS.length; i++) {
-      if (pressed(`Digit${i + 1}`, `Numpad${i + 1}`)) this.select(i);
-    }
-    if (pressed('ArrowUp', 'KeyW')) this.select(this.nextItem(-1));
-    if (pressed('ArrowDown', 'KeyS')) this.select(this.nextItem(1));
-    this.pressPicked(input);
-    const row = ROWS[this.selected];
-    if (ACTIONS[this.selected - ROWS.length]?.run === 'takeTool') {
-      if (pressed('ArrowLeft')) this.pickTool(-1);
-      if (pressed('ArrowRight')) this.pickTool(1);
-    }
-    if (!row) return;
-    if (this.repeatKey(input, ['ArrowLeft'])) this.adjust(row.key, -1);
-    if (this.repeatKey(input, ['ArrowRight'])) this.adjust(row.key, 1);
-  }
-
   // The tools in the box (#517) ---------------------------------------------------------------------------------
-
-  /** The tools in the box, in the kit's order. */
-  get boxTools() {
-    return this.game.toolBoard?.inBox() ?? [];
-  }
-
-  /** ← or → on the take-out button: the next tool in the box. */
-  pickTool(direction) {
-    const n = this.boxTools.length;
-    if (!n) return;
-    this.toolPick = ((this.toolPick ?? 0) + direction + n) % n;
-    this.render();
-  }
-
-  /** Takes the picked tool out of the box into your hands: the panel closes, and the box stays open at your feet. */
-  takeTool() {
-    const tools = this.boxTools;
-    const id = tools[Math.min(this.toolPick ?? 0, tools.length - 1)];
-    if (!id || !this.game.toolBoard.takeOut(id)) return;
-    this.tookTool = true;
-    this.game.audioHub?.useCue('pickUp');
-    this.close();
-  }
 
   /** Says which tool a job wants that isn't in the box, and true, or false when they are all there (#517, items/toolKit.js PANEL_TOOLS). */
   lacks(job) {
     const why = this.game.toolBoard?.panelWhyNot(job);
     if (why) this.game.hud.toast(why, 3);
     return !!why;
-  }
-
-  /** Whether the box has what a job wants, without saying anything. */
-  hasTools(job) {
-    return !this.game.toolBoard?.panelWhyNot(job);
-  }
-
-  /** E on the picked button: a press does it, a hold fills over `holdSeconds` and does it once, and the filter and the lift pump work while E is down. */
-  pressPicked(input) {
-    const act = ACTIONS[this.selected - ROWS.length];
-    const el = act && this.actionEls[this.selected - ROWS.length];
-    const down = input.isDown('KeyE');
-    if (act?.own && !el.disabled && input.wasPressed('KeyE') && this.byHand(act.own)) return; // a job by hand on the part (#1613)
-    if (act?.own && !el.disabled && input.wasPressed('KeyE')) this.lacks(`act:${act.own}`); // the filter and the lift pump want their tools too
-    this.filterKey = ((act?.own === 'filter' && down && !el.disabled) || this.filterButton) && this.hasTools('act:filter');
-    this.bleedKey = ((act?.own === 'bleed' && down && !el.disabled) || this.bleedButton) && this.hasTools('act:bleed');
-    if (!act || act.own || el.disabled) {
-      this.hold = stepHold(this.hold, false, 0, 1).state;
-    } else if (act.hold) {
-      const r = stepHold(this.hold, down, this.dt ?? 1 / 60, this.params.holdSeconds);
-      this.hold = r.state;
-      if (r.fired) this.runAction(act);
-      this.paintHold(el, this.hold.held / this.params.holdSeconds);
-      return;
-    } else if (input.wasPressed('KeyE')) this.runAction(act);
-  }
-
-  runAction(act) {
-    this[act.run](act.kind ?? act.args?.[0], act.args?.[1]);
-  }
-
-  paintHold(el, fraction) {
-    el.style.setProperty('--hold', `${Math.round(Math.min(1, fraction) * 100)}%`);
-  }
-
-  /** True on a press, then repeatedly while held. */
-  repeatKey(input, codes) {
-    const id = codes[0];
-    const dt = this.dt ?? 1 / 60;
-    if (codes.some((c) => input.wasPressed(c))) {
-      this.repeat[id] = REPEAT_DELAY;
-      return true;
-    }
-    if (codes.some((c) => input.isDown(c)) && this.repeat[id] !== undefined) {
-      this.repeat[id] -= dt;
-      if (this.repeat[id] <= 0) {
-        this.repeat[id] += REPEAT_INTERVAL;
-        return true;
-      }
-      return false;
-    }
-    delete this.repeat[id];
-    return false;
-  }
-
-  /** Whether a row is on the panel for this quad: the jet only shows on a two-stroke, and the diesels leave out the petrol carb's settings. */
-  rowShown(i) {
-    if (ROWS[i].petrolOnly && this.isDiesel) return false;
-    if (ROWS[i].carbOnly && this.unit?.engine.params.injected) return false; // an injected engine has no needle or jet to set
-    return !ROWS[i].twoStrokeOnly || this.unit?.engine.params.strokes === 2;
   }
 
   /** Whether this vehicle has a place to mount a pod (the quads and the tractor; not the UTV). */
@@ -1057,40 +921,12 @@ export class Workshop {
     return !!this.unit?.engine.params.runsOnDiesel;
   }
 
-  /** Whether a row or button is on the panel for this quad (the buttons that don't apply are hidden, which keeps their place). */
-  itemShown(i) {
-    if (i < ROWS.length) return this.rowShown(i);
-    const el = this.actionEls[i - ROWS.length];
-    return !!el && getComputedStyle(el).visibility !== 'hidden'; // (a hidden pods box hides its buttons too, as visibility is inherited)
-  }
-
-  /** The row or button below (1) or above (-1) the picked one, skipping any that aren't shown. */
-  nextItem(direction) {
-    return nextPick(ROWS.length + ACTIONS.length, this.selected, direction, (i) => this.itemShown(i));
-  }
-
-  select(i) {
-    if (i === this.selected || !this.itemShown(i)) return;
-    this.selected = i;
-    this.hold = { held: 0, spent: false };
-    this.render();
-  }
-
   /**
-   * Every frame: shuts the panel if the quad starts or moves, and lets her
+   * Every frame: finishes a pod fitted the quick way, and lets her
    * notice when a quad you've de-restricted goes faster than it used to.
    */
   update(dt) {
-    this.dt = dt;
-    const unit = this.unit;
     if (this.podJob && (this.podJob.t += dt) >= POD_JOB_SECONDS) this.finishPod();
-    this.cleanFilter(dt);
-    this.bleedLever(dt);
-    if (unit && (unit.engine.isRunning || unit.quad.speed > 1 || this.game.player.isRiding)) {
-      this.close();
-      this.game.hud.toast(unit.engine.isRunning ? "It's running: toolbox away" : 'Toolbox away');
-    }
-
     const ridden = this.game.riddenUnit;
     const q = ridden && this.quads.get(ridden);
     const c = q && this.game.companions.find((h) => h.isSeated && h.quad === ridden.quad);
@@ -1103,204 +939,4 @@ export class Workshop {
 
   // DOM ------------------------------------------------------------------
 
-  build() {
-    const el = document.createElement('div');
-    el.className = 'workshop';
-    el.style.display = 'none';
-    el.innerHTML = `
-      <div class="ws-card">
-        <div class="ws-head">
-          <div class="ws-title"></div>
-          <div class="ws-sub">Changes take effect straight away and stay for the rest of the game.</div>
-          <div class="ws-cond"></div>
-        </div>
-        <div class="ws-rows"></div>
-        <div class="ws-pump"></div>
-        <div class="ws-explain"></div>
-        <div class="ws-foot">
-          <button type="button" class="ws-btn ws-service">Service it</button>
-          <button type="button" class="ws-btn ws-plugChange">Change the spark plug</button>
-          <button type="button" class="ws-btn ws-bleed">Bleed the fuel at the lift pump</button>
-          <button type="button" class="ws-btn ws-filter">Clean the air filter</button>
-          <button type="button" class="ws-btn ws-fix" data-fix="puncture">Pump and patch tyres</button>
-          <button type="button" class="ws-btn ws-fix" data-fix="belt">Check the belt</button>
-          <button type="button" class="ws-btn ws-fix" data-fix="cable">Oil the throttle cable</button>
-          <button type="button" class="ws-btn ws-fix" data-fix="carb">Clean the carb</button>
-          <button type="button" class="ws-btn ws-fix" data-fix="mounts">Nip up the engine mounts</button>
-          <button type="button" class="ws-btn ws-fix" data-fix="battery">Battery out, or back in</button>
-          <button type="button" class="ws-btn ws-fix" data-fix="terminals">Clean the battery terminals</button>
-          <button type="button" class="ws-btn ws-fix" data-fix="tap">Tap the starter with the spanner</button>
-          <button type="button" class="ws-btn ws-fix" data-fix="chain">Put the chain back and oil it</button>
-          <button type="button" class="ws-btn ws-drain">Pump out the tank and carb</button>
-          <button type="button" class="ws-btn ws-water">Drain the water at the tap</button>
-          <button type="button" class="ws-btn ws-strip">Strip it down</button>
-          <button type="button" class="ws-btn ws-silencer">Take the silencer off</button>
-          <button type="button" class="ws-btn ws-reset">Back to stock</button>
-          <button type="button" class="ws-btn ws-done"><span class="key">B</span>Done</button>
-        </div>
-        <div class="ws-pods">
-          <div class="ws-podline"></div>
-          <button type="button" class="ws-btn ws-pod" data-pod="analogue">Fit analogue pod</button>
-          <button type="button" class="ws-btn ws-pod" data-pod="digital">Fit digital pod</button>
-          <button type="button" class="ws-btn ws-podoff">Pod off</button>
-        </div>
-        <div class="ws-kit">
-          <div class="ws-kitline"></div>
-          <button type="button" class="ws-btn ws-take">Take a tool out</button>
-        </div>
-        <div class="ws-keys">W S pick a row or button   ·   ← → do a row by hand, that way   ·   E press it, hold E for the jobs that take time   ·   B put the toolbox away   ·   or use the mouse</div>
-      </div>`;
-    document.body.appendChild(el);
-    this.el = el;
-    this.titleEl = el.querySelector('.ws-title');
-    this.rowsEl = el.querySelector('.ws-rows');
-    this.explainEl = el.querySelector('.ws-explain');
-    this.pumpEl = el.querySelector('.ws-pump');
-    this.actionEls = ACTIONS.map((a) => el.querySelector(a.sel));
-    this.actionEls.forEach((b, i) => b.addEventListener('mouseenter', () => this.select(ROWS.length + i)));
-    // One click handler for the pump's buttons, as the wheels (and so the buttons) change with the quad.
-    this.pumpEl.addEventListener('click', (e) => {
-      const b = e.target.closest('button[data-wheel]');
-      if (b) this.pumpWheel(Number(b.dataset.wheel), Number(b.dataset.dir));
-    });
-    this.rowsEl.innerHTML = ROWS.map(
-      (r, i) => `
-        <div class="ws-row" data-row="${i}">
-          <div class="ws-name"><span class="key">${i + 1}</span>${r.name}</div>
-          <div class="ws-ctrl">
-            <button type="button" class="ws-step" data-dir="-1" aria-label="Less">−</button>
-            <div class="ws-value"><div class="ws-now"></div><div class="ws-meter"><div class="ws-fill"></div><div class="ws-stock-tick"></div></div></div>
-            <button type="button" class="ws-step" data-dir="1" aria-label="More">+</button>
-          </div>
-          <div class="ws-detail"><span class="ws-effect"></span><span class="ws-stock"></span></div>
-        </div>`,
-    ).join('');
-    this.rowEls = [...this.rowsEl.querySelectorAll('.ws-row')];
-    this.rowEls.forEach((rowEl, i) => {
-      rowEl.addEventListener('mouseenter', () => this.select(i));
-      for (const b of rowEl.querySelectorAll('.ws-step')) {
-        b.addEventListener('click', () => {
-          this.select(i);
-          this.adjust(ROWS[i].key, Number(b.dataset.dir));
-        });
-      }
-    });
-    el.querySelector('.ws-reset').addEventListener('click', () => this.backToStock());
-    el.querySelector('.ws-silencer').addEventListener('click', () => this.toggleSilencer());
-    el.querySelector('.ws-service').addEventListener('click', () => this.service());
-    el.querySelector('.ws-plugChange').addEventListener('click', () => this.changePlug());
-    el.querySelector('.ws-strip').addEventListener('click', () => this.stripDown());
-    el.querySelector('.ws-drain').addEventListener('click', () => this.drainFuel());
-    el.querySelector('.ws-water').addEventListener('click', () => this.drainWater());
-    // The air filter takes a hold, with the key or the mouse button.
-    const bleedBtn = el.querySelector('.ws-bleed');
-    bleedBtn.addEventListener('mousedown', () => (this.bleedButton = !this.byHand('bleed') && !this.lacks('act:bleed'))); // by hand where it can be (#1613)
-    for (const ev of ['mouseup', 'mouseleave']) bleedBtn.addEventListener(ev, () => (this.bleedButton = false));
-    const filterBtn = el.querySelector('.ws-filter');
-    filterBtn.addEventListener('mousedown', () => (this.filterButton = !this.byHand('filter') && !this.lacks('act:filter')));
-    for (const ev of ['mouseup', 'mouseleave']) filterBtn.addEventListener(ev, () => (this.filterButton = false));
-    for (const b of el.querySelectorAll('.ws-fix')) b.addEventListener('click', () => this.repair(b.dataset.fix));
-    for (const b of el.querySelectorAll('.ws-pod')) b.addEventListener('click', () => this.startPod('fit', b.dataset.pod));
-    el.querySelector('.ws-podoff').addEventListener('click', () => this.startPod('off'));
-    el.querySelector('.ws-take').addEventListener('click', () => this.takeTool());
-    el.querySelector('.ws-done').addEventListener('click', () => this.close());
-    // Keep clicks on the panel from reaching the game.
-    el.addEventListener('mousedown', (e) => e.stopPropagation());
-  }
-
-  render() {
-    const unit = this.unit;
-    if (!unit) return;
-    const { stock, settings } = this.quads.get(unit);
-    const P = this.params;
-    const st = stockSettings(stock, P);
-    this.titleEl.textContent = `Toolbox   ·   ${unit.name}`;
-    const picked = ACTIONS[this.selected - ROWS.length];
-    this.explainEl.textContent = ROWS[this.selected]?.explain ?? (picked.hold || picked.own ? 'Hold E to do this one.' : 'Press E to do this one.');
-    this.actionEls.forEach((b, i) => {
-      b.classList.toggle('picked', ROWS.length + i === this.selected);
-      b.style.setProperty('--hold', '0%');
-    });
-    this.renderPump(unit);
-    ROWS.forEach((r, i) => {
-      const rowEl = this.rowEls[i];
-      rowEl.style.display = this.rowShown(i) ? '' : 'none';
-      rowEl.classList.toggle('selected', i === this.selected);
-      const changed = settings[r.key] !== st[r.key];
-      rowEl.classList.toggle('changed', changed);
-      rowEl.querySelector('.ws-now').textContent = r.value(settings, P, unit);
-      rowEl.querySelector('.ws-effect').textContent = r.effect(settings, P, unit);
-      rowEl.querySelector('.ws-stock').textContent = `stock ${r.stock(st, stock)}`;
-      const [lo, hi] = limits(r.key, settings, stock, P);
-      const at = (v) => (hi > lo ? (v - lo) / (hi - lo) : 0.5);
-      rowEl.querySelector('.ws-fill').style.width = `${Math.round(at(settings[r.key]) * 100)}%`;
-      rowEl.querySelector('.ws-stock-tick').style.left = `${Math.round(Math.min(1, Math.max(0, at(st[r.key]))) * 100)}%`;
-      const [less, more] = rowEl.querySelectorAll('.ws-step');
-      less.disabled = settings[r.key] <= lo;
-      more.disabled = settings[r.key] >= hi;
-    });
-    this.el.querySelector('.ws-reset').disabled = !this.offStock(unit).length && !unit.engine.silencerOff;
-    this.el.querySelector('.ws-silencer').lastChild.textContent = unit.engine.silencerOff ? 'Put the silencer back' : 'Take the silencer off';
-    // How it's running: roughness from its build plus wear, which a service clears.
-    const e = unit.engine;
-    const rough = Math.min(1, e.params.baseRoughness + e.wear);
-    const word = rough < 0.15 ? 'sweet' : rough < 0.35 ? 'a bit lumpy' : rough < 0.6 ? 'rough' : 'very rough';
-    this.el.querySelector('.ws-cond').textContent = `Running ${word}: roughness ${rough.toFixed(2)}${e.wear >= 0.005 ? ` (${e.wear.toFixed(2)} of it wear)` : ''}. A service clears the wear.`;
-    this.el.querySelector('.ws-service').disabled = this.isServiced(unit);
-    this.el.querySelector('.ws-plugChange').style.visibility = this.plugSpec(unit) ? '' : 'hidden'; // a diesel has no plug
-    this.el.querySelector('.ws-drain').disabled = !this.canDrain(unit);
-    this.el.querySelector('.ws-water').disabled = !this.canDrainWater(unit);
-    this.el.querySelector('.ws-water').style.visibility = this.isDiesel ? 'hidden' : '';
-    this.el.querySelector('.ws-drain').lastChild.textContent = this.isDiesel ? 'Pump the petrol out of the tank' : 'Pump out the tank and carb';
-    this.el.querySelector('.ws-silencer').style.visibility = this.isDiesel ? 'hidden' : '';
-    this.el.querySelector('.ws-pods').style.visibility = this.canPod ? '' : 'hidden';
-    for (const b of this.el.querySelectorAll('.ws-fix')) {
-      b.style.visibility = this.repairShown(b.dataset.fix) ? '' : 'hidden';
-      // The battery and its terminals are under a quad's seat (#922): the button says so until it is off.
-      b.dataset.label ??= b.textContent;
-      const seat = seatAccess(unit.quad.liftSeat, b.dataset.fix);
-      b.disabled = !!seat;
-      b.textContent = seat ? `${b.dataset.label} · ${seat}` : b.dataset.label;
-    }
-    this.el.querySelector('.ws-service').lastChild.textContent = this.isDiesel ? 'Service it (oil, wear)' : 'Service it';
-    const filter = unit.quad.filter;
-    const bleedBtn = this.el.querySelector('.ws-bleed');
-    const air = unit.quad.fuel.airLock;
-    bleedBtn.style.visibility = unit.quad.canAirLock ? '' : 'hidden';
-    // A press starts each by hand (#1613); only a vehicle with no job by hand for it keeps the old hold, and says "hold E".
-    bleedBtn.classList.toggle('hold', !this.game.bench?.hand?.specFor(unit, 'bleed'));
-    this.el.querySelector('.ws-filter').classList.toggle('hold', !jobSpec(unit.model, 'filter'));
-    bleedBtn.disabled = air <= 0;
-    bleedBtn.lastChild.textContent = this.bleedHeld ? `Bleeding... ${Math.round((1 - air) * 100)}%` : `Bleed the fuel at the lift pump (${airText(air)})`;
-    if (this.bleedHeld) this.paintHold(bleedBtn, 1 - air);
-    const filterBtn = this.el.querySelector('.ws-filter');
-    const underSeat = seatAccess(unit.quad.liftSeat, 'filter') ?? bedAccess(unit.quad.tipBed, 'filter'); // the air box is under a quad's seat (#922), the Yak's under its bed (#924)
-    filterBtn.disabled = filter.isClean || !!underSeat;
-    filterBtn.lastChild.textContent = this.filterHeld > 0 ? `Cleaning... ${Math.round((this.filterHeld / filter.p.cleanSeconds) * 100)}%` : `Clean the air filter (${filter.state})${underSeat ? ` · ${underSeat}` : ''}`;
-    if (this.filterHeld > 0) this.paintHold(filterBtn, this.filterHeld / filter.p.cleanSeconds);
-    // The pods: what's on this quad, what's in the toolbox, and the job in hand.
-    const rack = this.canPod ? this.game.podRack : null;
-    if (rack) {
-      const fitted = rack.podOn(unit.id);
-      const loose = ['analogue', 'digital'].filter((k) => rack.inToolbox(k)).map((k) => POD_NAMES[k]);
-      const job = this.podJob;
-      this.el.querySelector('.ws-podline').textContent = job
-        ? `${job.action === 'fit' ? 'Fitting' : 'Taking off'} the ${POD_NAMES[job.kind]}...`
-        : `On this quad: ${fitted ? `the ${POD_NAMES[fitted]}` : 'no pod'}.   In the toolbox: ${loose.length ? loose.join(' and ') : 'nothing'}.`;
-      for (const b of this.el.querySelectorAll('.ws-pod')) b.disabled = !!job || !!fitted || !rack.inToolbox(b.dataset.pod);
-      this.el.querySelector('.ws-podoff').disabled = !!job || !fitted;
-    }
-    // The tools in the box, and the one the take-out button would take.
-    const tools = this.boxTools;
-    const names = tools.map((id) => TOOL_BY_ID[id].name);
-    this.toolPick = Math.min(this.toolPick ?? 0, Math.max(0, tools.length - 1));
-    this.el.querySelector('.ws-kitline').textContent = `In the box: ${names.length ? names.join(', ') : 'no tools at all'}.`;
-    const take = this.el.querySelector('.ws-take');
-    take.disabled = !tools.length;
-    take.textContent = tools.length ? `Take the ${names[this.toolPick]} out   ← →` : 'Take a tool out';
-    // Only an engine that's scuffed or seized has anything to strip.
-    const strip = this.el.querySelector('.ws-strip');
-    strip.style.visibility = (e.seized || e.scuff >= 0.05) ? '' : 'hidden'; // keeps its place, so the others don't move
-    if (e.seized) this.el.querySelector('.ws-cond').textContent = 'Seized solid: it needs its top end rebuilt at the bench before it will turn over.';
-  }
 }

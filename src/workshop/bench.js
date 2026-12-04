@@ -20,7 +20,7 @@ import { DEFAULT_BENCH_PARAMS, BENCH_PARAM_RANGES, JOBS, JOB_KINDS, ENGINE_JOB_K
 
 /**
  * The barn bench: park a vehicle in a painted bay (the small one for the quads, the big one in the middle of the barn for everything else), switch it off and work on it here. Each job is a few
- * steps with E (tap or hold). Unlike the toolbox panel's quick fixes, a job done right puts the thing
+ * steps with E (tap or hold). Unlike the toolbox's quick fixes in the yard, a job done right puts the thing
  * properly right. The girls watch from wherever they are: Amy helps, Jess heckles.
  */
 export class Bench {
@@ -291,7 +291,7 @@ export class Bench {
     this.reveal();
   }
 
-  /** Puts the menu on screen and lets the pointer go, so a row can be pointed at (the toolbox panel does the same). */
+  /** Puts the menu on screen and lets the pointer go, so a row can be pointed at (as the girls' wheel does). */
   reveal() {
     this.el.style.display = 'block';
     document.body.classList.add('bench-open');

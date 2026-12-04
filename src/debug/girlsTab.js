@@ -320,6 +320,7 @@ export function buildGirlsTab(d) {
   button(shop, 'Leave the 13 mm spanner lying 2 m ahead of you', () => toast(g.toolBoard.debugPut('spanner13', 'here')));
   button(shop, 'Put every tool back where it lives', () => toast(g.toolBoard.debugPut('all')));
   button(shop, 'Stand the toolbox open where it is', () => toast(g.toolBoard.debugOpen(true)));
+  show(shop, "the toolbox's jobs on the parts", () => g.yardPick.describe());
   show(shop, 'the workshop manual', () => g.bench.manual.describe());
   button(shop, 'Turn the workshop manual to the plug change on the vehicle at the bench, as Amy does', () => toast(g.bench.manual.debugOpen('bench', 'plug', { by: 'amy' })));
   button(shop, "Open the workshop manual's close-up at an old copy's page (the Plover's points)", () => toast(g.bench.manual.debugOpen('plover', 'points', { read: true })));

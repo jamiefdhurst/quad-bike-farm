@@ -19,7 +19,7 @@ Every screen and message belongs to the same game. docs/decisions/process.md, "P
 
 ## Close-up screens
 
-The chalkboard, cork board, ads, bench, spares shelf, notebook, logbook, map, FAQ, toolbox panel and any new one use the shared frame: the same size rules, title, hint line at the bottom, and the same behaviour: the pointer is freed, the game pauses or not by the same rule, `B` and `Esc` close it, `E` acts, and a girl nearby reacts the same way. A new screen uses the frame module rather than building its own.
+The chalkboard, cork board, ads, bench, spares shelf, notebook, logbook, map, FAQ and any new one use the shared frame: the same size rules, title, hint line at the bottom, and the same behaviour: the pointer is freed, the game pauses or not by the same rule, `B` and `Esc` close it, `E` acts, and a girl nearby reacts the same way. A new screen uses the frame module rather than building its own.
 
 ## Messages
 

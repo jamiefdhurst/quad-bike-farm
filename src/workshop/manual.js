@@ -151,7 +151,7 @@ export function hasPage(kind, f) {
     case 'chargeOn':
     case 'chargeOff':
       return f.starter;
-    // The toolbox's adjustments (#1470), as the toolbox panel shows them.
+    // The toolbox's adjustments (#1470), as the toolbox reads them on the parts.
     case 'leaner':
     case 'richer':
       return h.carb && !f.diesel;

@@ -366,6 +366,7 @@ import { LensMudView } from './effects/lensMudView.js';
 import { DEFAULT_SOAK_PARAMS, SOAK_PARAM_RANGES, updateSoak, soakNoticing, soakRemarked } from './npc/soaking.js';
 import { DEFAULT_MUDDY_PARAMS, MUDDY_PARAM_RANGES, updateMuddiness, noticing, markRemarked } from './npc/muddiness.js';
 import { Workshop } from './workshop/workshop.js';
+import { YardPick } from './workshop/yardPick.js';
 import { PodRack } from './vehicle/pods.js';
 import { buildPod } from './vehicle/dashPod.js';
 import { pickWornGearbox } from './vehicle/manualDrivetrain.js';
@@ -1449,7 +1450,7 @@ export class Game {
     this.toolbox.model.position.y += L.toolbox.lift ?? 0; // up on the barn workbench
     this.workshop = new Workshop(this);
     for (const unit of this.units) {
-      unit.quad.tyres.tune = this.workshop.params; // the psi effects stay tunable in the toolbox's panel
+      unit.quad.tyres.tune = this.workshop.params; // the psi effects stay tunable under Toolbox in the Tune tab
       unit.quad.physics.tyres = unit.quad.tyres;
       unit.quad.physics.applyParams();
     }
@@ -1461,6 +1462,7 @@ export class Game {
     this.spares = this.sparesShelf.spares;
     this.keyBoard = new KeyBoard(this); // the key board by the barn doors: where every farm vehicle's key is, and K refused without one (workshop/keyBoard.js)
     this.toolBoard = new ToolBoard(this); // the tool kit: the board over the bench, the tools in the toolbox and in your hands (workshop/toolBoard.js, #517)
+    this.yardPick = new YardPick(this); // the toolbox's jobs on a vehicle's own parts, with the box open by it (workshop/yardPick.js, #1616)
     this.girlBench = new GirlBench(undefined, this.bench.params, createRandom(this.seed ^ 0x2b3c)); // a girl working on a quad at the bench (npc/girlBench.js)
     registerTuning('Girl at the bench', this.girlBench.p, GIRL_BENCH_PARAM_RANGES);
     this.girlBench.spares = this.spares;
@@ -2064,7 +2066,6 @@ export class Game {
     if (this.isPaused()) return { mode: 'paused' };
     const bucketOpen = this.hud.bucketOpen;
     if (this.menu.isOpen) return { mode: 'menu', menu: 'wheel' };
-    if (this.workshop.isOpen) return { mode: 'menu', menu: 'workshop' };
     if (this.bench.isOpen) return { mode: 'menu', menu: 'bench' };
     if (this.notebook.isOpen || this.bench.manual?.isOpen || this.sparesShelf.isOpen || this.keyBoard.isOpen || this.jobBoardView.isOpen || this.classifiedsView.isOpen || this.moneyTin.isOpen || this.storiesView.isOpen || this.shedView.isOpen || this.photos.view.isOpen) return { mode: 'menu', menu: 'notebook' };
     if (this.player.isRiding) {
@@ -2419,7 +2420,7 @@ export class Game {
   updateTrailerLoad(dt, ridden, input) {
     const t = this.trailer;
     this.loadCtx = { winch: 0, push: 0 };
-    const onFoot = !this.player.isRiding && !this.menu.isOpen && !this.workshop.isOpen;
+    const onFoot = !this.player.isRiding && !this.menu.isOpen;
     const g = t.geometry;
     const foot = t.model.localToWorld(new THREE.Vector3(0, 0, g.footZ));
     const seated = !!ridden && t.hitched && ridden.quad === t.tractor && ridden.quad.speed < 0.8 && !ridden.quad.isTipped;
@@ -3334,7 +3335,7 @@ export class Game {
         if (this.power.heldBattery()) return this.power.fitHeldBattery(unit);
         if (this.toolbox.held) {
           this.achievements.note('toolbox');
-          return this.workshop.open(unit);
+          return this.workshop.putDownBy(unit); // down open by it: the jobs are on its parts (#1616)
         }
         if (this.tooFastToMount(quad) && this.herDriving(quad) && !quad.hasBench) {
           // She pulls up and moves onto the back for you.
@@ -3422,7 +3423,7 @@ export class Game {
 
     // T pulls the tip lever, from the seat or standing by the bed.
     const near = riding || (!this.player.isRiding && this.player.position.distanceTo(q.position) < 3.2);
-    if (near && input.wasPressed('KeyT') && !q.isTipped && !this.handsFull && !this.workshop.isOpen) { // (not with the toolbox open on the engine under it, #924)
+    if (near && input.wasPressed('KeyT') && !q.isTipped && !this.handsFull) {
       const note = bed.toggle(q.speed);
       if (note) this.achievements.note('tipped');
       if (note) this.hud.toast(note, 2);
@@ -11240,7 +11241,7 @@ export class Game {
     if (input.wasPressed('Backquote')) this.debugGui.toggle();
     if ((input.wasPressed('Backslash') || input.wasPressed('IntlBackslash')) && !this.console.visible) this.console.open();
     if (input.wasPressed('KeyJ')) this.toggleHitch();
-    if (input.wasPressed('KeyM') && !this.workshop.isOpen) {
+    if (input.wasPressed('KeyM')) {
       this.farmMap.toggle();
       this.achievements.note('map');
     }
@@ -11256,7 +11257,7 @@ export class Game {
 
     // 7: raise the camera, 8: photo mode (photos/photoHost.js), and 6 to wave, unless you are in a menu or with a girl in the barn.
     const noPhoto =
-      this.menu.isOpen || this.workshop.isOpen || this.bench.isOpen || this.notebook.isOpen || this.bench.manual?.isOpen || this.sparesShelf.isOpen || this.keyBoard.isOpen || this.jobBoardView.isOpen ||
+      this.menu.isOpen || this.bench.isOpen || this.notebook.isOpen || this.bench.manual?.isOpen || this.sparesShelf.isOpen || this.keyBoard.isOpen || this.jobBoardView.isOpen ||
       this.classifiedsView.isOpen || this.moneyTin.isOpen || this.storiesView.isOpen || this.shedView.isOpen || this.photos.view.isOpen || this.tryst;
     if (input.wasPressed('Digit7') && !noPhoto) this.photos.press();
     if (input.wasPressed('Digit8') && !noPhoto) this.photos.enterMode();
@@ -11293,8 +11294,6 @@ export class Game {
           else this.openYourWheel();
         }
       }
-    } else if (this.workshop.isOpen) {
-      this.workshop.handleInput(input);
     } else if (this.bench.isOpen) {
       this.interaction.clear();
       this.bench.handleInput(input);
@@ -11591,6 +11590,7 @@ export class Game {
     this.guard.run('updateLostThings', () => this.updateLostThings(dt));
     this.guard.run('updateKeyBoard', () => this.keyBoard.update(dt));
     this.guard.run('updateToolBoard', () => this.toolBoard.update(dt));
+    this.guard.run('updateYardPick', () => this.yardPick.update(dt));
     this.guard.run('updateDaylight', () => this.weatherHost.updateDaylight(dt));
     this.world.update(dt, board ? board.quad.position : this.player.position, this.camera, this.guard);
     this.guard.run('updateWeather', () => this.updateWeather(dt));

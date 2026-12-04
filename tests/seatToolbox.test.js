@@ -41,10 +41,10 @@ describe('the toolbox and a quad\'s seat (#922)', () => {
 
   it('won\'t clean the air filter with the seat on, and will with it off', () => {
     const on = panel(false);
-    on.self.cleanFilter(5);
+    on.self.quickFilter();
     expect(on.filter.clean).not.toHaveBeenCalled();
     const off = panel(true);
-    off.self.cleanFilter(5);
+    off.self.quickFilter();
     expect(off.filter.clean).toHaveBeenCalled();
   });
 
@@ -68,10 +68,10 @@ describe('the toolbox and the Yak\'s bed (#924)', () => {
 
   it('won\'t clean the air filter with the bed down, and will with it up', () => {
     const down = yak(false);
-    down.self.cleanFilter(5);
+    down.self.quickFilter();
     expect(down.filter.clean).not.toHaveBeenCalled();
     const up = yak(true);
-    up.self.cleanFilter(5);
+    up.self.quickFilter();
     expect(up.filter.clean).toHaveBeenCalled();
   });
 });

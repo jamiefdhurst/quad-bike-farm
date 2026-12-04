@@ -12,7 +12,7 @@ import { BOARD, BOARD_SLOTS, buildToolBoardModel, hangTool } from './toolBoardMo
 /**
  * The tool kit in the running game (#517): the board over the bench with the tools that hang on it, the tools in the toolbox's trays, the one in
  * your hands, and any left lying about. `kit` (items/toolKit.js) says where every tool is; this puts each model there, offers taking one down
- * or out, hanging it back and putting it in the box, and answers the bench and the toolbox panel when they ask what is to hand. Jess
+ * or out, hanging it back and putting it in the box, and answers the bench and the toolbox when they ask what is to hand. Jess
  * borrowing one and Amy putting one back are offers to the girls' chooser; the game walks them there.
  */
 const UP = new THREE.Vector3(0, 1, 0);
@@ -36,6 +36,7 @@ export class ToolBoard {
     this.carrying = null; // a tool a girl has in her hand on the way to put it back: { id, girl }
     this.look = 0;
     this.addBoardActs();
+    this.addBoxActs();
     this.lying = {}; // tool id -> proxy for picking one up where it lies
     for (const id of TOOL_IDS) this.addLyingAct(id);
     this.sync();
@@ -101,6 +102,57 @@ export class ToolBoard {
     });
   }
 
+  /**
+   * The tools in the open box (#1616, where the panel had "Take a tool out"): E on one lying in a tray or the well takes it into your hands,
+   * as E on one on the board takes it down. A board tool put in the box has no place of its own there and lies out of sight in the well, so
+   * E on the well takes it, or opens a wheel of them when there are several.
+   */
+  addBoxActs() {
+    const g = this.game;
+    const open = () => !g.player.isRiding && !g.handsFull && this.toolbox.open > 0.5 && !this.toolbox.held && !this.toolbox.carried;
+    for (const id of Object.keys(BOX_SLOTS)) {
+      const shape = TOOL_SHAPES[id];
+      const w = Math.max(0.04, ...shape.outline.map((p) => (p.length === 3 ? p[2] * 2 : p[2])));
+      // On the model, along it as it lies (its length up its y, as on the board), so it goes where the tool goes in the tray.
+      const proxy = new THREE.Mesh(new THREE.BoxGeometry(w + 0.02, shape.len + 0.02, 0.06), new THREE.MeshBasicMaterial({ visible: false }));
+      proxy.position.y = (shape.flip ? -1 : 1) * (shape.len / 2);
+      this.models[id].add(proxy);
+      g.interaction.add({
+        target: proxy,
+        priority: 2, // over picking up the box it lies in
+        isAvailable: () => open() && this.kit.place(id) === 'box',
+        prompt: () => `Take ${this.the(id)} out of the toolbox`,
+        feedback: 'pickUp',
+        interact: () => this.takeOut(id),
+      });
+    }
+    this.wellProxy = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.06, 0.12), new THREE.MeshBasicMaterial({ visible: false }));
+    this.wellProxy.position.y = 0.03;
+    this.toolbox.model.userData.well?.add(this.wellProxy);
+    g.interaction.add({
+      target: this.wellProxy,
+      priority: 2,
+      isAvailable: () => open() && this.inWell().length > 0,
+      prompt: () => (this.inWell().length === 1 ? `Take ${this.the(this.inWell()[0])} out of the toolbox` : 'Take a tool out of the toolbox'),
+      feedback: () => (this.inWell().length === 1 ? 'pickUp' : 'own'), // a wheel of them opens, and picking one makes the sound
+      interact: () => this.takeFromWell(),
+    });
+  }
+
+  /** The board's tools put in the box, which lie in its well with no place of their own. */
+  inWell() {
+    return this.kit.inPlace('box').filter((id) => !BOX_SLOTS[id]);
+  }
+
+  takeFromWell() {
+    const ids = this.inWell();
+    if (ids.length === 1) return this.takeOut(ids[0]);
+    if (!ids.length || !this.game.openWheel) return;
+    this.game.openWheel('Take out of the toolbox', ids.map((id) => ({ label: `The ${this.name(id)}`, run: () => (this.takeOut(id), this.game.audioHub?.useCue?.('pickUp')) })));
+    this.game.player.lookEnabled = false;
+    this.game.player.moveEnabled = false;
+  }
+
   /** A proxy for a tool lying somewhere, to pick it up. */
   addLyingAct(id) {
     const proxy = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.2, 0.3), new THREE.MeshBasicMaterial({ visible: false }));
@@ -150,7 +202,7 @@ export class ToolBoard {
 
   // What is to hand ------------------------------------------------------------------------------------------------
 
-  /** Why a toolbox-panel job can't be done for want of a tool in the box (`job` is a PANEL_TOOLS key), or null. */
+  /** Why a toolbox job's quick way can't be done for want of a tool in the box (`job` is a PANEL_TOOLS key), or null. */
   panelWhyNot(job) {
     return this.kit.whyNot(PANEL_TOOLS[job] ?? [], false);
   }
@@ -165,9 +217,7 @@ export class ToolBoard {
     return !this.kit.missing([slot], true);
   }
 
-  // The toolbox panel: taking a tool out of the box at a quad ----------------------------------------------------
-
-  /** The tools in the box, in the panel's order. */
+  /** The tools in the box, in the kit's order. */
   inBox() {
     return this.kit.inPlace('box');
   }
@@ -177,8 +227,8 @@ export class ToolBoard {
   update(dt) {
     for (const id of this.kit.update(dt)) this.leaveOnBench(id); // Jess gives in, and leaves it on the bench rather than its outline
     const g = this.game;
-    // The toolbox opens while its panel is up and while you work at the bench beside it, and while a tool you took out of it is out.
-    this.toolbox.setOpen(!!(g.workshop?.isOpen || this.standingOpen || (g.bench?.isOpen && g.bench.toolboxHere?.())));
+    // The toolbox opens while it stands open by a vehicle (#1616) and while you work at the bench beside it.
+    this.toolbox.setOpen(!!(this.standingOpen || (g.bench?.isOpen && g.bench.toolboxHere?.())));
     if (this.toolbox.held || this.toolbox.carried) this.standingOpen = false;
     this.toolbox.update(dt);
     this.look -= dt;

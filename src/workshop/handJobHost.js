@@ -211,8 +211,8 @@ export class HandJobHost {
    * is), on the body so it goes where the vehicle goes, made the first time the job wants it and taken away when it ends. Null with nothing
    * cracked, so the job's steps have nowhere to go.
    */
-  crackMark() {
-    const quad = this.unit.quad;
+  crackMark(unit = this.unit) {
+    const quad = unit.quad;
     const site = quad.plasticMarks?.sites?.[quad.faults.plasticPiece];
     const root = quad.model.getObjectByName('bodyRoot');
     if (!site || !root) return null;
@@ -278,20 +278,41 @@ export class HandJobHost {
     }
     const node = this.nodes[key];
     node.add(proxy);
-    const part = this.hand?.parts[key];
+    proxy.position.copy(this.proxySpot(node, this.hand?.parts[key]));
+    return proxy;
+  }
+
+  /**
+   * The node part `p` is on, on `unit`'s model, a marker made where no model draws it (findParts's way without a job on): the toolbox's
+   * parts in the yard (#1616, yardPick.js). Null when the model hasn't it.
+   */
+  partNode(unit, p) {
+    const model = unit?.quad?.model;
+    if (!model) return null;
+    if (p.fixture) return this.game.scene?.getObjectByName(p.node) ?? null;
+    return p.inboard ? this.behindWheel(model, p) : p.crack ? this.crackMark(unit) : p.near ? this.nearMark(model, p) : p.spot ? this.spotMark(model, p) : model.getObjectByName(p.node) ?? null;
+  }
+
+  /**
+   * Where on `node` to point at part `part`, in its frame. `model`, given only outside a job (#1616), puts a wheel's parts on its outer face
+   * by which side of `model` it is on; in a job they are where the job has the wheel.
+   */
+  proxySpot(node, part, model = null) {
+    const v = new THREE.Vector3();
     const at = part?.at;
     const offset = part?.near ? null : part?.offset; // a marker by another part is at its own spot (nearMark)
-    if (part?.inboard || part?.near || part?.spot) proxy.position.set(0, 0, 0); // a marker behind the wheel is the spot itself (#1467)
-    else if (at && part.onHub) proxy.position.copy(this.onWheel(node, at, this.sideOf(node))); // a valve on the wheel in place (#1470)
-    else if (at) proxy.position.copy(this.onWheel(node, at));
-    else if (offset) proxy.position.set(...offset); // a fixture's: up from its foot to where you work it (the washer's sink)
+    const side = model ? this.sideOf(node, model) : null;
+    if (part?.inboard || part?.near || part?.spot) v.set(0, 0, 0); // a marker behind the wheel is the spot itself (#1467)
+    else if (at && part.onHub) v.copy(this.onWheel(node, at, side ?? this.sideOf(node))); // a valve on the wheel in place (#1470)
+    else if (at) v.copy(this.onWheel(node, at, side));
+    else if (offset) v.set(...offset); // a fixture's: up from its foot to where you work it (the washer's sink)
     // A mesh built in its parent's frame (the cap's tube) has its middle in its geometry, not at its origin.
     else if (node.isMesh) {
       node.geometry.computeBoundingSphere();
-      proxy.position.copy(node.geometry.boundingSphere.center);
-    } else proxy.position.set(0, 0.012, 0);
-    if (part?.nudge) proxy.position.add(new THREE.Vector3(...part.nudge)); // the carb's screws and jet, apart from each other (#1470)
-    return proxy;
+      v.copy(node.geometry.boundingSphere.center);
+    } else v.set(0, 0.012, 0);
+    if (part?.nudge) v.add(new THREE.Vector3(...part.nudge)); // the carb's screws and jet, apart from each other (#1470)
+    return v;
   }
 
   // A wheel (#1459) -----------------------------------------------------------------------------------------------
@@ -325,8 +346,7 @@ export class HandJobHost {
   }
 
   /** Which side of the vehicle a wheel on it is, by where it is and the middle of its width (+1 or -1): its outer face is that way. */
-  sideOf(wheel) {
-    const model = this.unit?.quad.model;
+  sideOf(wheel, model = this.unit?.quad.model) {
     if (!model || !wheel.parent) return Math.sign(wheel.position.x) || 1;
     const { cx } = this.wheelSize(wheel);
     model.updateWorldMatrix(true, true);

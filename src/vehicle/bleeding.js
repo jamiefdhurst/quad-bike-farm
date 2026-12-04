@@ -1,6 +1,6 @@
 // A diesel that has run dry has air in its fuel line, and won't catch again until it is bled at the lift pump's priming lever, even once
 // there is fuel in the tank. `airLock` is 0 clear .. 1 full of air, kept on the fuel system. Petrol never gets it. Pure logic, no
-// Three.js: quad.js feeds it each step, the toolbox panel works the lever.
+// Three.js: quad.js feeds it each step, the lift pump's job by hand works the lever (workshop/fuelAirSteps.js).
 
 export const DEFAULT_BLEED_PARAMS = {
   bleedSeconds: 6, // seconds holding the priming lever to clear a full air lock (progress stays if you let go)

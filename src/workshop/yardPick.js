@@ -1,0 +1,204 @@
+import * as THREE from 'three';
+import { registerTuning } from '../core/tuning.js';
+import { JOBS } from './benchJobs.js';
+import { jobSpec, yardFilter } from './handJob.js';
+import { isTuneKind } from './tuneSteps.js';
+import { YARD_JOBS, firstNode, groupByPart } from './yardJobs.js';
+
+/**
+ * The toolbox's jobs on the vehicle's own parts (#1616), in place of its panel. With the box standing open by a vehicle that is switched off
+ * and still, and no job by hand on, each part a job starts on (its first step's, as the job by hand has it) is something to look at: one job
+ * there, E starts it; several (the idle screw's in and out, the pod mount's), E opens a wheel of them, the part's reading as its title and each
+ * row's trade-off as its hint. A job with no job by hand on that vehicle goes on the first of its `quickAt` nodes the model names, and runs the
+ * old quick way (yardJobs.js). The toolbox (workshop.js) runs every one, as its panel did.
+ */
+export const DEFAULT_YARD_PICK_PARAMS = {
+  reach: 2.5, // m from the open box to the vehicle for its parts to offer the box's jobs
+  byReach: 5, // m from the middle of the vehicle the box was put down by, for that one to keep its parts' jobs (a long car or the tractor)
+  every: 0.3, // seconds between looks at which vehicle is by the box and what its parts offer
+};
+export const YARD_PICK_PARAM_RANGES = { reach: [1, 5, 0.1], byReach: [2, 8, 0.1], every: [0.05, 1, 0.05] };
+
+const PART_REACH = 2.2; // m from the part: you have to be stood at it
+
+/** The quick way's part names, for a node no job by hand names. */
+const QUICK_NAMES = {
+  cylinder: 'cylinder', engineMounts: 'engine', sump: 'engine', plugCap: 'plug cap', carb: 'carb', airBoxClips: 'air box', airBox: 'air box',
+  airCleaner: 'air cleaner', throttleCable: 'throttle', thumbThrottle: 'throttle', handlebars: 'handlebars', clutchCover: 'clutch cover',
+  beltCover: 'belt cover', silencer: 'silencer', exhaust: 'exhaust', battery: 'battery', seat: 'seat', bonnet: 'bonnet', podMount: 'pod mount',
+  tankCap: 'tank cap', tankFiller: 'tank cap', fuelTap: 'fuel tap', sedimentBowl: 'sediment bowl', chainGuard: 'chainguard', headNuts: 'cylinder head',
+  starterMotor: 'starter motor', wheel_fl: 'front left wheel',
+};
+
+export class YardPick {
+  constructor(game) {
+    this.game = game;
+    this.params = { ...DEFAULT_YARD_PICK_PARAMS };
+    registerTuning('Toolbox in the yard', this.params, YARD_PICK_PARAM_RANGES);
+    this.unit = null; // the vehicle by the open box
+    this.groups = []; // [{ part, jobs, name, node, spot, wheel }] on its parts
+    this.proxies = []; // one per group, in the same order
+    this.sig = '';
+    this.look = 0;
+  }
+
+  get host() {
+    return this.game.bench?.hand ?? null;
+  }
+
+  /** The vehicle whose parts offer the box's jobs: switched off and still, within `reach` of the box standing open, with you on foot and no job by hand on. */
+  vehicleByBox() {
+    const g = this.game;
+    const box = g.toolbox;
+    if (!box || box.held || box.carried || !g.toolBoard?.standingOpen || g.player.isRiding || this.host?.active || g.bench?.isOpen) return null;
+    const at = box.model.position;
+    // The vehicle it was put down by, while it is still there: a car's nose or a tractor's back is further from its middle than the reach.
+    const by = g.workshop?.putBy;
+    if (by && g.units?.includes(by) && !by.engine.isRunning && by.quad.speed <= 0.5 && !by.quad.driver && !by.quad.rider && Math.hypot(by.quad.position.x - at.x, by.quad.position.z - at.z) < this.params.byReach) return by;
+    let best = null;
+    let bestD = this.params.reach;
+    for (const unit of g.units ?? []) {
+      const q = unit.quad;
+      if (!q?.model || unit.engine.isRunning || unit.engine.state === 'cranking' || q.speed > 0.5 || q.driver || q.rider) continue;
+      const d = Math.hypot(q.position.x - at.x, q.position.z - at.z) - 1; // from its middle, less about half a quad's length
+      if (d < bestD) {
+        best = unit;
+        bestD = d;
+      }
+    }
+    return best;
+  }
+
+  /**
+   * Where yard job `job` starts on `unit`: [{ part, name, node, at }], the first of its job by hand's parts in step order that is on the
+   * model and in sight (every valve, for the tyres). Where none is in sight yet (a quad's air box clips, made the first time the seat comes
+   * off) or the vehicle has no job by hand for it, the first of its `quickAt` nodes in sight, `quick` set only when there is no job by hand
+   * (it runs the old quick way). Empty when nothing is in sight: a car's engine with its bonnet shut, the Yak's with its bed down.
+   */
+  partFor(unit, job) {
+    const host = this.host;
+    let byHand = false;
+    for (const kind of job.kinds) {
+      const spec = kind === 'filter' ? (jobSpec(unit.model, 'filter') && yardFilter(jobSpec(unit.model, 'filter'))) : isTuneKind(kind) ? host?.tuneSpec(unit, kind) : host?.specFor(unit, kind);
+      if (!spec) continue;
+      byHand = true;
+      const keys = [...new Set((JOBS[kind]?.steps ?? []).map((s) => spec.steps[s.id]?.on).filter(Boolean))];
+      const found = keys.map((key) => {
+        const p = spec.parts[key];
+        const node = p && !p.fixture && host.partNode(unit, p);
+        return node && this.inSight(unit, node) ? { part: key, name: p.name, node, at: p, wheel: job.row === 'tyres' ? key.replace(/^valve_/, '') : null } : null;
+      }).filter(Boolean);
+      // Every valve takes the tyres' jobs, each with its own wheel's gauge; anything else starts at its first part in sight.
+      if (found.length) return job.row === 'tyres' ? found : found.slice(0, 1);
+    }
+    // A job by hand whose parts are under a car's bonnet or the Yak's bed waits for it to go up, as at the bench; only a quad's seat, whose
+    // parts are made the first time it comes off, puts its jobs on a part nearby meanwhile (its air box), which say to take the seat off.
+    if (byHand && !unit.quad.liftSeat) return [];
+    const model = unit.quad.model;
+    const name = firstNode(job.quickAt, (n) => !!model.getObjectByName(n) && this.inSight(unit, model.getObjectByName(n)));
+    if (!name) return [];
+    return [{ part: `quick:${name}`, name: QUICK_NAMES[name] ?? name, node: model.getObjectByName(name), at: null, quick: !byHand }];
+  }
+
+  /** Whether `node` is shown on the model, as a part under a seat that is on isn't. */
+  inSight(unit, node) {
+    for (let o = node; o && o !== unit.quad.model; o = o.parent) if (!o.visible) return false;
+    return true;
+  }
+
+  /** The offers on `unit`'s parts, grouped by part: [{ part, jobs, name, node, at, wheel }]. */
+  offers(unit) {
+    const ws = this.game.workshop;
+    const list = [];
+    const where = {};
+    for (const job of YARD_JOBS) {
+      if (!ws.yardShown(unit, job)) continue;
+      for (const p of this.partFor(unit, job)) {
+        list.push({ part: p.part, job });
+        where[p.part] ??= p;
+      }
+    }
+    return groupByPart(list).map((g) => ({ ...g, ...where[g.part] }));
+  }
+
+  update(dt) {
+    this.look -= dt;
+    if (this.look > 0) return;
+    this.look = this.params.every;
+    const unit = this.vehicleByBox();
+    const groups = unit ? this.offers(unit) : [];
+    const sig = unit ? `${unit.id}|${groups.map((g) => `${g.part}:${g.jobs.map((j) => j.id).join(',')}`).join(';')}` : '';
+    this.unit = unit;
+    if (sig === this.sig) return;
+    this.sig = sig;
+    this.place(groups);
+  }
+
+  /** Puts something to look at on each group's part, carried on its node so it goes where the vehicle goes. */
+  place(groups) {
+    this.groups = groups;
+    groups.forEach((g, i) => {
+      const proxy = this.proxies[i] ?? this.makeProxy(i);
+      g.node.add(proxy);
+      proxy.position.copy(g.at ? this.host.proxySpot(g.node, g.at, this.unit.quad.model) : this.quickSpot(g.node));
+    });
+    for (const p of this.proxies.slice(groups.length)) p.removeFromParent();
+  }
+
+  /** The middle of a node no job by hand names, in its own frame. */
+  quickSpot(node) {
+    const box = new THREE.Box3().setFromObject(node);
+    if (box.isEmpty()) return new THREE.Vector3();
+    node.updateWorldMatrix(true, false);
+    return node.worldToLocal(box.getCenter(new THREE.Vector3()));
+  }
+
+  makeProxy(i) {
+    const proxy = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ visible: false }));
+    this.proxies[i] = proxy;
+    this.game.interaction.add({
+      target: proxy,
+      priority: 2, // over the vehicle itself, which would otherwise be hit first
+      isAvailable: () => !!this.unit && i < this.groups.length && !this.game.handsFull && !this.host?.active,
+      range: () => PART_REACH,
+      prompt: () => this.prompt(this.groups[i]),
+      feedback: 'own', // a job by hand's first step has its own sound and the part moving; a quick job says what it did; a wheel is its own
+      interact: () => this.use(this.groups[i]),
+    });
+    return proxy;
+  }
+
+  /** What looking at a part says: its one job, with its reading, or that E opens a wheel of its jobs. */
+  prompt(group) {
+    const ws = this.game.workshop;
+    if (group.jobs.length > 1) return { action: `Work on the ${group.name}`, keys: [] };
+    const job = group.jobs[0];
+    const reading = ws.yardReading(this.unit, job, group.wheel);
+    return { action: `${ws.yardLabel(this.unit, job)}${reading ? ` (${reading})` : ''}`, keys: [] };
+  }
+
+  /** E on a part: its one job starts, or a wheel of its jobs opens. */
+  use(group) {
+    const unit = this.unit;
+    const ws = this.game.workshop;
+    if (!unit || !group) return;
+    if (group.jobs.length === 1) return this.start(unit, group.jobs[0]);
+    const reading = [...new Set(group.jobs.map((j) => ws.yardReading(unit, j, group.wheel)).filter(Boolean))].join('; ');
+    const title = `The ${group.name}${reading ? `: ${reading}` : ''}`;
+    this.game.openWheel(title, group.jobs.map((job) => ({ label: ws.yardLabel(unit, job), hint: ws.yardHint(job), run: () => this.start(unit, job) })));
+    this.game.player.lookEnabled = false;
+    this.game.player.moveEnabled = false;
+  }
+
+  start(unit, job) {
+    this.game.workshop.yardRun(unit, job);
+    this.look = 0; // look again at once: the job by hand may have started, or the vehicle changed
+  }
+
+  /** The console and the debug panel: the vehicle by the open box and what its parts offer. */
+  describe() {
+    if (!this.unit) return 'no vehicle by the open toolbox (stand it open within reach of one that is switched off and still)';
+    const ws = this.game.workshop;
+    return `${this.unit.label}: ${this.groups.map((g) => `the ${g.name}: ${g.jobs.map((j) => ws.yardLabel(this.unit, j)).join(', ')}`).join('; ')}`;
+  }
+}

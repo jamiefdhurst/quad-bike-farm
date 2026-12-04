@@ -1,5 +1,5 @@
 // Where the two accessory pods are: one analogue, one digital, each in the toolbox or fitted to a quad, never two on one quad.
-// Pure bookkeeping; the drawing is in dashPod.js and the toolbox panel calls these.
+// Pure bookkeeping; the drawing is in dashPod.js and the toolbox's pod jobs call these.
 
 export const POD_KINDS = ['analogue', 'digital'];
 export const TOOLBOX = 'toolbox';
