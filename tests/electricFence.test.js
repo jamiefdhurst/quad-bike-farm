@@ -48,9 +48,21 @@ describe('the electric fence', () => {
     expect(f.spans()).toEqual([[0, 57], [63, 80]]); // metres along the line from its first end
   });
 
-  it('turns its warning sign across the wire: unturned on today\'s east-west fence, a quarter turn on a north-south one (#994)', () => {
-    expect(createElectricFence(layout).signYaw).toBe(0);
-    expect(createElectricFence({ hill: { fence: { from: [0, 0], to: [0, 100], gap: { at: 10, half: 3 } } } }).signYaw).toBeCloseTo(Math.PI / 2, 9);
+  it('turns its warning signs across the wire, one out on each face of both posts at the gap (#994, found testing #1207)', () => {
+    for (const f of [createElectricFence(layout), createElectricFence({ hill: { fence: { from: [0, 0], to: [0, 100], gap: { at: 10, half: 3 } } } })]) {
+      const signs = f.signs(0.07);
+      const { at, half } = f.gap;
+      expect(signs.map((s) => s.s)).toEqual([at - half, at - half, at + half, at + half]);
+      for (const s of signs) {
+        const p = f.pointAt(s.s);
+        const out = { x: s.x - p.x, z: s.z - p.z };
+        expect(Math.hypot(out.x, out.z)).toBeCloseTo(0.07, 9); // on the post's face, not through it
+        expect(out.x * f.dir.x + out.z * f.dir.z).toBeCloseTo(0, 9); // straight out across the wire
+        // A plane facing +z turned by `yaw` faces (sin yaw, cos yaw): away from the wire, so it reads from the side it is on.
+        expect(Math.sin(s.yaw) * out.x + Math.cos(s.yaw) * out.z).toBeCloseTo(0.07, 9);
+      }
+      expect(Math.sign(f.along(signs[0].x, signs[0].z).off)).toBe(-Math.sign(f.along(signs[1].x, signs[1].z).off)); // one each side
+    }
   });
 
   it('can run north to south, as the new farm\'s does: the gap and the ends are measured along it', () => {

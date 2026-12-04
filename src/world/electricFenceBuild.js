@@ -1,5 +1,5 @@
 // Draws the electric fence (the line and the numbers are in electricFence.js): plastic posts every few metres, two strands of yellow and
-// white tape sagging between them, a stout post either side of the gap with a warning sign, and the energiser on the east hedge with a
+// white tape sagging between them, a stout post either side of the gap with a warning sign on each face, and the energiser on the east hedge with a
 // red light that blinks with each tick. All procedural.
 
 import * as THREE from 'three';
@@ -8,30 +8,52 @@ import { createElectricFence } from './electricFence.js';
 
 const SPACING = 4; // m between posts
 const SAG = 0.05; // m a strand drops between posts
+const SIGN_W = 0.26; // m across the warning sign; it is half as tall
 
+/**
+ * The warning sign's face as British ones are made: a yellow plate, black-bordered, a black-edged warning triangle with a lightning bolt in it, and
+ * WARNING ELECTRIC FENCE in black capitals beside it. 2:1, as the plate is.
+ */
 function signTexture() {
   const c = document.createElement('canvas');
-  c.width = 128;
-  c.height = 96;
+  c.width = 256;
+  c.height = 128;
   const ctx = c.getContext('2d');
   ctx.fillStyle = '#f2c500';
-  ctx.fillRect(0, 0, 128, 96);
+  ctx.fillRect(0, 0, 256, 128);
   ctx.strokeStyle = '#111';
-  ctx.lineWidth = 5;
-  ctx.strokeRect(4, 4, 120, 88);
+  ctx.lineWidth = 6;
+  ctx.strokeRect(5, 5, 246, 118);
+  // The triangle, its corners a little rounded, and the bolt in it.
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 9;
+  ctx.beginPath();
+  ctx.moveTo(56, 22);
+  ctx.lineTo(100, 104);
+  ctx.lineTo(12, 104);
+  ctx.closePath();
+  ctx.stroke();
   ctx.fillStyle = '#111';
-  ctx.beginPath(); // a lightning bolt
-  ctx.moveTo(70, 10);
-  ctx.lineTo(42, 52);
-  ctx.lineTo(60, 52);
-  ctx.lineTo(50, 86);
-  ctx.lineTo(88, 40);
-  ctx.lineTo(68, 40);
-  ctx.lineTo(80, 10);
+  ctx.beginPath();
+  ctx.moveTo(62, 42);
+  ctx.lineTo(44, 74);
+  ctx.lineTo(56, 74);
+  ctx.lineTo(48, 98);
+  ctx.lineTo(72, 64);
+  ctx.lineTo(60, 64);
+  ctx.lineTo(70, 42);
   ctx.closePath();
   ctx.fill();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = 'bold 24px Arial, Helvetica, sans-serif';
+  ctx.fillText('WARNING', 177, 34);
+  ctx.font = 'bold 26px Arial, Helvetica, sans-serif';
+  ctx.fillText('ELECTRIC', 177, 66);
+  ctx.fillText('FENCE', 177, 96);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
   return tex;
 }
 
@@ -85,12 +107,16 @@ export function buildElectricFence({ scene, layout, heights }) {
   const tape = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xe9d24a, roughness: 0.6, side: THREE.DoubleSide }));
   group.add(tape);
 
-  // The warning sign on the west stout post, facing both ways.
-  const sp = fence.pointAt(stout[0]);
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.3), new THREE.MeshStandardMaterial({ map: signTexture(), roughness: 0.7, side: THREE.DoubleSide }));
-  sign.position.set(sp.x, ground(sp) + 1.15, sp.z);
-  sign.rotation.y = fence.signYaw; // the plane faces +z, which is across an east-west wire; turn it across a north-south one
-  group.add(sign);
+  // The warning signs on the faces of both stout posts, read from either side as you come to the gap (#1207). A British one is a yellow plate at
+  // least 200 by 100 mm; this is a little over, so it reads from the saddle.
+  const signGeo = new THREE.PlaneGeometry(SIGN_W, SIGN_W / 2);
+  const signMat = new THREE.MeshStandardMaterial({ map: signTexture(), roughness: 0.7 });
+  for (const s of fence.signs(0.13 / 2 + 0.006)) {
+    const sign = new THREE.Mesh(signGeo, signMat);
+    sign.position.set(s.x, ground(s) + 1.05, s.z);
+    sign.rotation.y = s.yaw;
+    group.add(sign);
+  }
 
   // The energiser: a grey box on a post at the east end, a red light on it.
   const [ex, ez] = fence.to;
