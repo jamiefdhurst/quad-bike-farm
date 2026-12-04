@@ -156,4 +156,51 @@ describe('her voice read for her mouth', () => {
     expect(loudness({ synthLine: { t: 0.06, seconds: 2 }, sounds: { level: () => 0 } })).toBeCloseTo(syllableLevel(0.06), 9);
     expect(loudness({ synthLine: null, sounds: {} })).toBe(0);
   });
+
+  it("moves her mouth through a line the browser says, and stops at its end, when cut off or when a recording takes over", () => {
+    const make = (speechSays = true, recorded = 0) => {
+      const v = Object.create(CompanionVoice.prototype);
+      Object.assign(v, {
+        params: { voiceRaiseMax: 2.5, voiceRaisePerMetre: 0.1, shoutGain: 1.6, voiceVolume: 1, voiceRange: 40, speechRate: 1, speechPitch: 1 },
+        soundParams: { muted: true, masterVolume: 0 },
+        head: { distanceTo: () => 2 },
+        listener: {},
+        companion: {},
+        name: 'Amy',
+        chatter: { holdFor() {}, lines: {} },
+        floor: { left: 0 },
+        caption() {},
+        speech: { stop() {}, say: () => speechSays },
+        sounds: { say: () => recorded, play: () => 1, stop() {}, level: () => 0 },
+      });
+      return v;
+    };
+    const v = make();
+    const seconds = v.speak('Not recorded, this one.');
+    // Somewhere in its first quarter second a syllable is loud enough to open her mouth.
+    let loudest = 0;
+    for (let i = 0; i < 15; i++) { v.tickSynthLine(1 / 60); loudest = Math.max(loudest, v.loudness()); }
+    expect(talkOpening(loudest)).toBeGreaterThan(0.2);
+    v.tickSynthLine(seconds);
+    expect(v.synthLine).toBeNull();
+    expect(v.loudness()).toBe(0);
+    // Cut off mid-line.
+    v.speak('Not recorded, this one.');
+    v.cut();
+    expect(v.synthLine).toBeNull();
+    // No woman's voice: only the caption, and her mouth stays shut.
+    const silent = make(false);
+    silent.speak('Not recorded, this one.');
+    expect(silent.synthLine).toBeNull();
+    // A recorded line or a sound after it takes over from the clock.
+    const then = make();
+    then.speak('Not recorded, this one.');
+    then.sounds.say = () => 1.2;
+    then.speak('Recorded.');
+    expect(then.synthLine).toBeNull();
+    then.sounds.say = () => 0;
+    then.speak('Not recorded, this one.');
+    then.speak({ sound: 'sigh' });
+    expect(then.synthLine).toBeNull();
+  });
 });

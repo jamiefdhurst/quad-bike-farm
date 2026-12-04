@@ -171,7 +171,7 @@ export class CompanionVoice {
     this.chatter.minGap = p.voiceMinGap;
     this.chatter.chattiness = p.chattiness;
     this.chatter.update(dt);
-    if (this.synthLine && (this.synthLine.t += dt) >= this.synthLine.seconds) this.synthLine = null;
+    this.tickSynthLine(dt);
     const which = this.whichNext;
     if (which && (which.left -= dt) <= 0) { this.whichNext = null; this.say(which.key, { force: true }); } // straight after the line it goes with (whichOf)
     this.listener.copy(view.listener);
@@ -1050,6 +1050,11 @@ export class CompanionVoice {
     this.speech.stop();
     this.sounds.stop();
     this.chatter.holdFor(0);
+  }
+
+  /** Moves her mouth's clock on through a line the browser is saying, and lets it go at the line's end. */
+  tickSynthLine(dt) {
+    if (this.synthLine && (this.synthLine.t += dt) >= this.synthLine.seconds) this.synthLine = null;
   }
 
   /** How loud her voice is this moment, for her mouth (npc/mouthTalk.js): read from the recording, or kept in time with a line the browser says. */
