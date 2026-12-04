@@ -1,4 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
+import { readFileSync } from 'node:fs';
+import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { QuadPhysics, QUAD_LAYOUT, settledWheels } from '../src/vehicle/quadPhysics.js';
 import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.js';
@@ -38,5 +40,23 @@ describe('wheels settled on their springs', () => {
       expect(p.y).toBeCloseTo((w.y ?? layout.topY) - lengths[i], 1.5); // within 1.5 cm
       expect(p.y).toBeGreaterThan((w.y ?? layout.topY) - params.suspensionRestLength); // higher than the spring at full length
     });
+  });
+});
+
+describe('the barn finds drape their tarps over their wheels where they stand', () => {
+  it('poses each wheel where settledWheels says, not at the model’s origin', async () => {
+    const { Quad } = await import('../src/vehicle/quad.js');
+    const model = new THREE.Group();
+    for (const w of PLOVER_LAYOUT.wheels) model.add(Object.assign(new THREE.Group(), { name: w.name }));
+    const params = { ...DEFAULT_VEHICLE_PARAMS, ...PLOVER_SPEC.vehicle };
+    Quad.prototype.poseWheelsSettled.call({ layout: PLOVER_LAYOUT, params, scale: 1, model });
+    for (const p of settledWheels(PLOVER_LAYOUT, params)) expect(model.getObjectByName(p.name).position.toArray()).toEqual([p.x, p.y, p.z]);
+  });
+
+  it('poses them in game.js before each find’s tarp is built', () => {
+    const src = readFileSync(new URL('../src/game.js', import.meta.url), 'utf8');
+    const drapes = [...src.matchAll(/unit\.tarp = buildTarp\(unit\.quad\.model\)/g)];
+    expect(drapes.length).toBe(2); // the rusty quad's and the old bike's
+    for (const d of drapes) expect(src.slice(d.index - 200, d.index)).toMatch(/unit\.quad\.poseWheelsSettled\(\);[^\n]*\n\s*$/);
   });
 });

@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, vi } from 'vitest';
 import * as THREE from 'three';
 import { createRandom } from '../src/core/random.js';
 import { planDamage, applyDamage } from '../src/vehicle/rustyDamage.js';
-import { loadDonors, buildDonor } from './helpers/rustyDamage.js';
+import { loadDonors, buildDonor, DONORS } from './helpers/rustyDamage.js';
 import { quickRays } from './helpers/rays.js';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { settledWheels, quadLayout, QUAD_LAYOUT } from '../src/vehicle/quadPhysics.js';
@@ -223,7 +223,7 @@ describe('a tarp over every part of what it covers, wheels included (#1618)', ()
     expect(rear.min.z).toBeLessThan(-0.9);
   });
 
-  it.each(['farm300', 'hornet'])('covers the barn find on the %s, its tyres and racks', (id) => {
+  it.each(DONORS)('covers the barn find on the %s, its tyres and racks', (id) => {
     const spec = QUAD_SPECS.find((s) => s.id === id);
     const layout = spec.wheels ? quadLayout(spec.wheels) : QUAD_LAYOUT;
     const model = buildDonor(id, planDamage(createRandom(5), id));

@@ -411,13 +411,13 @@ export class Quad {
     return !!this.pillionAnchor;
   }
 
-  /** Gives it a previous owner's bodges (bodges.js): `kinds` from BODGE_KINDS, `tyre` the odd tyre's wheel. False if it can't have them. */
   /** Puts the wheels where they will stand settled on the springs, before the physics has posed them (`settledWheels`): for the barn finds' tarps (#1618). */
   poseWheelsSettled() {
     for (const p of settledWheels(this.layout, this.params, this.scale)) this.model.getObjectByName(p.name).position.set(p.x, p.y, p.z);
     this.model.updateMatrixWorld(true);
   }
 
+  /** Gives it a previous owner's bodges (bodges.js): `kinds` from BODGE_KINDS, `tyre` the odd tyre's wheel. False if it can't have them. */
   giveBodges(kinds, tyre) {
     if (!this.canBodge) return false;
     this.bodges.set(kinds, tyre);
