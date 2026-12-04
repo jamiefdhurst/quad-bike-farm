@@ -10,7 +10,7 @@ export const JOB_GROUPS = [
   {
     id: 'engine',
     name: 'Engine',
-    kinds: ['kick', 'plug', 'carb', 'degum', 'fuel', 'tap', 'water', 'pumpOut', 'bleed', 'cable', 'boot', 'filter', 'oil', 'sump', 'gasket', 'coolant', 'valves', 'mounts', 'exhaustJoint', 'packing', 'exhaust', 'clutch', 'belt', 'newBelt', 'topEnd', 'bore', 'pull', 'swap', 'yardService', 'nipMounts', 'stripDown'], // the last three the toolbox's by hand (#1614), never on the bench's own list
+    kinds: ['kick', 'plug', 'carb', 'degum', 'fuel', 'tap', 'water', 'pumpOut', 'bleed', 'cable', 'boot', 'filter', 'oil', 'sump', 'gasket', 'coolant', 'valves', 'mounts', 'exhaustJoint', 'packing', 'exhaust', 'silencerOff', 'silencerOn', 'clutch', 'belt', 'newBelt', 'topEnd', 'bore', 'pull', 'swap', 'yardService', 'nipMounts', 'stripDown'], // the last three the toolbox's by hand (#1614), never on the bench's own list
   },
   {
     id: 'wheels',
@@ -25,7 +25,7 @@ export const JOB_GROUPS = [
   {
     id: 'body',
     name: 'Body',
-    kinds: ['tarp', 'crash', 'plasticTie', 'snorkel', 'snowBlade', 'snowBladeOff'],
+    kinds: ['tarp', 'crash', 'plasticTie', 'snorkel', 'snowBlade', 'snowBladeOff', 'podAnalogue', 'podDigital', 'podOff'], // the pods by hand (#1615)
   },  // The toolbox's adjustments, each way a job by hand (#1470), and back to stock.
   { id: 'tuning', name: 'Tuning', kinds: TUNE_KINDS },
 ];

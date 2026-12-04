@@ -140,7 +140,9 @@ A row is for a name with a choice in it. A thing with one obvious name does not 
 | fuel filter | A diesel's fuel filter on the side of its block: the bleed screw is on its head and a drain screw at its foot (#1613) | diesel filter |
 | hand pump | The pump the wrong fuel is drawn out of a tank with, into a can, at its tank cap (#1613) | siphon pump, syphon |
 | sediment bowl | The little glass bowl under a petrol vehicle's fuel tap that water settles in, drained by the drain screw at its foot (#1613) | sediment trap |
-| silencer | The can at the end of an exhaust that quietens it, bolted on by its stay with the 10 mm spanner; a two-stroke's is packed with glass wool that burns out | exhaust can |
+| silencer | The can at the end of an exhaust that quietens it, bolted on by its stay with the 10 mm spanner; a two-stroke's is packed with glass wool that burns out. The toolbox takes a petrol engine's off and puts it back by hand: louder and a bit stronger without it | exhaust can |
+| analogue pod, digital pod | The two extra gauges kept in the toolbox, one fitted at a time to a quad's, a bike's, the mower's or the tractor's pod mount and held by the pod clamp, done up with the flat screwdriver | analog pod, gauge pod |
+| pod clamp | The clamp holding a pod to its mount on the bars (or the tractor's post): snug, as past it the plastic cracks | pod bracket |
 | silencer packing | The glass wool stuffed into a two-stroke's silencer when it is repacked: firm, not rammed | silencer wadding |
 | exhaust joint | Where an exhaust's pipe slides into the silencer (or the tailpipe into its back), sealed with exhaust paste and held by a clamp done up with the 13 mm spanner | exhaust union |
 | exhaust paste | The grey paste smeared round an exhaust joint before it is pushed home, which sets hard with the heat and seals it | exhaust putty, gun gum |

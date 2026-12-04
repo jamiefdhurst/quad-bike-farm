@@ -167,11 +167,14 @@ export function addBodges(model) {
   return true;
 }
 
-/** Shows what the quad has (a Bodges from bodges.js) and lights the bar to its level. */
-export function setBodges(model, bodges) {
+/**
+ * Shows what the quad has (a Bodges from bodges.js) and lights the bar to its level. The can is clamped over the standard silencer, so it
+ * comes off with it (`silencerOff`, #1615).
+ */
+export function setBodges(model, bodges, silencerOff = false) {
   const b = model.userData.bodges;
   if (!b) return;
-  b.can.visible = bodges.has('exhaust');
+  b.can.visible = bodges.has('exhaust') && !silencerOff;
   const bar = bodges.has('lightBar');
   b.bar.visible = bar;
   b.box.visible = bar;

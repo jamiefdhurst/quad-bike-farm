@@ -14,6 +14,7 @@ import { BenchJob } from './benchJobs.js';
 import { HAND } from './handJob.js';
 import { TUNE_WAYS, STOCK_KIND, STOCK_ORDER } from './tuneSteps.js';
 import { YARD_REPAIR_JOBS } from './engineYardSteps.js';
+import { POD_NAMES, isKitYardKind, kitWhyNot, showSilencer } from './kitYardSteps.js';
 import {
   DEFAULT_TUNE_PARAMS,
   TUNE_PARAM_RANGES,
@@ -56,7 +57,6 @@ const REPAIR_NOTHING = {
 const SILENCER_OFF = 'Took the silencer off: it will be a lot louder, and a bit stronger';
 const SILENCER_ON = 'Put the silencer back on';
 const POD_JOB_SECONDS = 3; // fitting or taking off an accessory pod
-const POD_NAMES = { analogue: 'analogue pod', digital: 'digital pod' };
 // The buttons under the rows, in the order W and S reach them after the last row. `hold` ones take a hold on E (`holdSeconds`); `own` ones
 // (the air filter, the lift pump) time themselves; the rest are a press. `run` names the method; `kind` is its argument where it has one.
 export const ACTIONS = [
@@ -472,7 +472,8 @@ export class Workshop {
     const base = kind === 'filter' ? jobSpec(unit.model, 'filter') : bench.hand.specFor(unit, kind);
     if (!base) return false;
     const spec = kind === 'filter' ? yardFilter(base) : base;
-    const why = this.fuelWhyNot(unit, kind) ?? this.engineWhyNot(unit, kind) ?? this.boxWhyNot(spec);
+    const kit = isKitYardKind(kind) ? kitWhyNot(kind, unit, this.game.podRack) : null; // the silencer and the pods (#1615)
+    const why = this.fuelWhyNot(unit, kind) ?? this.engineWhyNot(unit, kind) ?? kit ?? this.boxWhyNot(spec);
     if (why) {
       this.game.hud.toast(why, 3);
       return true;
@@ -689,8 +690,10 @@ export class Workshop {
   /** Takes the silencer off, or puts it back. */
   toggleSilencer() {
     const unit = this.unit;
+    if (unit && this.byHand(unit.engine.silencerOff ? 'silencerOn' : 'silencerOff')) return; // its bolts on the 10 mm spanner, by hand (#1615)
     if (!unit || this.isDiesel || this.lacks('act:silencer')) return;
     unit.engine.silencerOff = !unit.engine.silencerOff;
+    showSilencer(unit.quad.model, !unit.engine.silencerOff, this.game.world?.farDetail);
     this.game.hud.toast(unit.engine.silencerOff ? SILENCER_OFF : SILENCER_ON);
     this.render();
     for (const c of this.game.companions) c.voice.onTinker?.(unit.engine.silencerOff ? 'silencerOff' : 'silencerOn');
@@ -700,6 +703,7 @@ export class Workshop {
   startPod(action, kind) {
     const unit = this.unit;
     const rack = this.game.podRack;
+    if (unit && this.byHand(action === 'fit' ? (kind === 'digital' ? 'podDigital' : 'podAnalogue') : 'podOff')) return; // its clamp on the bars, by hand (#1615)
     if (!unit || !rack || this.podJob || !this.canPod || this.lacks('act:pod')) return; // the pods fit the quads and the tractor
     if (action === 'fit') {
       if (rack.podOn(unit.id)) return this.game.hud.toast(`There's already a ${POD_NAMES[rack.podOn(unit.id)]} on it`);
@@ -738,19 +742,21 @@ export class Workshop {
     const q = this.quads.get(this.unit);
     const e = this.unit.engine;
     if ((!this.offStock(this.unit).length && !e.silencerOff) || this.lacks('act:reset')) return;
-    // By hand, a setting at a time on its part (#1470); the silencer goes back on here, as it is its own job (#1615).
+    // By hand, a setting at a time on its part (#1470); the silencer goes back on here at once, though it is a job of its own by hand too (#1615).
     const spec = this.game.bench?.hand?.tuneSpec(this.unit, STOCK_KIND);
     const why = spec && (this.tuneWhyNot(this.unit, STOCK_KIND) ?? this.boxWhyNot(spec));
     if (why) return this.game.hud.toast(why, 3); // nothing changed, the silencer included, until it can start
     if (spec) {
       if (e.silencerOff) {
         e.silencerOff = false;
+        showSilencer(this.unit.quad.model, true, this.game.world?.farDetail);
         this.game.hud.toast(SILENCER_ON);
       }
       this.startTune(STOCK_KIND);
       return;
     }
     e.silencerOff = false;
+    showSilencer(this.unit.quad.model, true, this.game.world?.farDetail);
     if (q.settings.jet !== 0) this.game.spares.give('jet'); // the stock jet goes back in, the other comes out
     const stock = stockSettings(q.stock, this.params);
     if (this.pressureWhyNot(this.unit)) stock.tyres = q.settings.tyres; // no air to put them back to stock with

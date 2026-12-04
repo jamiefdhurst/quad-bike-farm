@@ -266,7 +266,7 @@ export function addAtcExhaust(root, MAT) {
   root.add(can);
   mesh(new THREE.CylinderGeometry(X.can.r, X.can.r, len, 16), MAT.exhaust, can, 'silencer');
   partMark(can, 'exhaustJoint', 0, -len / 2, 0); // where the pipe slides into the can under its clamp, for the exhaust jobs by hand (#1463)
-  mesh(new THREE.CircleGeometry(X.can.r * 0.5, 12).rotateX(-Math.PI / 2).translate(0, len / 2 + 0.001, 0), MAT.hole, can);
+  mesh(new THREE.CircleGeometry(X.can.r * 0.5, 12).rotateX(-Math.PI / 2).translate(0, len / 2 + 0.001, 0), MAT.hole, can, 'silencerBaffle'); // named: kept apart, off with the can (#1615)
   // A stay from the can up to the frame's rear leg.
   tube([X.can.from[0], X.can.from[1] + 0.03, X.can.from[2] - 0.08], [-T185_FRAME.x, 0.56, -0.38], 0.007, MAT.steel, root, 6);
   const tip = new THREE.Object3D();

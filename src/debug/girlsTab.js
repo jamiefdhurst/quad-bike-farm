@@ -375,6 +375,9 @@ export function buildGirlsTab(d) {
   for (const [kind, what] of [['yardService', 'Service it'], ['nipMounts', 'Nip up the engine mounts'], ['cleanTerminals', 'Clean the battery terminals'], ['tapStarter', 'Tap the starter'], ['stripDown', 'Strip a nipped-up engine down']]) {
     button(shop, `${what} by hand on the nearest vehicle, as the toolbox does in the yard (#1614)`, () => toast(g.bench.hand.debugYard(null, kind)));
   }
+  for (const [kind, what] of [['silencerOff', 'Take the silencer off'], ['silencerOn', 'Put the silencer back on'], ['podAnalogue', 'Fit the analogue pod'], ['podDigital', 'Fit the digital pod'], ['podOff', 'Take the pod off']]) {
+    button(shop, `${what} by hand on the nearest vehicle, as the toolbox does in the yard (#1615)`, () => toast(g.bench.hand.debugYard(null, kind)));
+  }
   for (const [part, kind, what] of [['plug', 'rich', 'a sooty plug'], ['filter', 'caked', 'a caked air filter'], ['piston', 'deep', 'a scored piston'], ['chain', 'drooping', 'a stretched chain']]) {
     button(shop, `Hold up ${what} as the bench hands it you (part ${part} <reading> in the console for the others)`, () => toast(g.bench.debugHoldPart(part, kind)));
   }

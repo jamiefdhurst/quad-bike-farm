@@ -13,6 +13,7 @@ import { JOB_GROUPS, menuRows, pointAtGroup, shownGroup, stepGroup, stepRow, ste
 import { HandJobHost } from './handJobHost.js';
 import { TUNE_KINDS, TUNE_WAYS, isTuneKind } from './tuneSteps.js';
 import { FUEL_AIR_KINDS, isFuelAirKind } from './fuelAirSteps.js';
+import { isKitYardKind, kitWhyNot, silencerOffWhy } from './kitYardSteps.js';
 import { jobSpec } from './handJob.js';
 import { WorkshopManual } from './manualHost.js';
 import { DEFAULT_BENCH_PARAMS, BENCH_PARAM_RANGES, JOBS, JOB_KINDS, ENGINE_JOB_KINDS, BenchJob, finishJob, jobAvailable, jobPart, tyreJobFor, inBay, benchCandidates, bootLook, exhaustJointLook, clutchLook, valvesLook, crashLook, plasticLook, beltLook, cableLook } from './benchJobs.js';
@@ -108,8 +109,32 @@ export class Bench {
     const blade = unit.quad.snowBlade?.fitted ? 'snowBladeOff' : 'snowBlade';
     // The air filter and the belt check are rows of their own as well as steps of the service (#1462, #1466), so they can be done by hand:
     // canBegin keeps each to the service plan.
-    const own = this.stillFound(unit) ? [...unit.barnFind.kinds, ...(unit.engine.params.noStarter ? [] : [charger])] : [...JOB_KINDS, 'filter', 'belt', ...FUEL_AIR_KINDS, charger, blade, ...this.tuneKindsFor(unit)];
+    const own = this.stillFound(unit) ? [...unit.barnFind.kinds, ...(unit.engine.params.noStarter ? [] : [charger])] : [...JOB_KINDS, 'filter', 'belt', ...FUEL_AIR_KINDS, charger, blade, ...this.tuneKindsFor(unit), ...this.kitKindsFor(unit)];
     return [...own, ...SHED_JOB_KINDS, ...ENGINE_JOB_KINDS];
+  }
+
+  /**
+   * The toolbox's kit jobs this vehicle has by hand (#1615), one row for each way it can go: the silencer off, or back on once it is off;
+   * a pod fitted, either kind, or taken off once one is on.
+   */
+  kitKindsFor(unit) {
+    const silencer = unit.engine.silencerOff ? 'silencerOn' : 'silencerOff';
+    const pods = this.game.podRack?.podOn(unit.id) ? ['podOff'] : ['podAnalogue', 'podDigital'];
+    return [silencer, ...pods].filter((k) => jobSpec(unit.model, k));
+  }
+
+  /** What a pod job by hand does when it is done (#1615): the pod from the toolbox onto `unit`'s mount, or the one on it back in the toolbox. */
+  podHands(unit) {
+    const rack = this.game.podRack;
+    return {
+      fit: (kind) => rack?.fit(kind, unit.id) && unit.quad.fitPod(this.game.pods[kind]),
+      off: () => {
+        const kind = rack?.podOn(unit.id);
+        if (!kind || !rack.takeOff(unit.id)) return null;
+        unit.quad.removePod();
+        return kind;
+      },
+    };
   }
 
   /** The toolbox's adjustments this vehicle has jobs by hand for (#1470): its spec's, the main jet only on a two-stroke. */
@@ -213,12 +238,14 @@ export class Bench {
       if (this.fromPit && !this.toolboxHere()) return false;
       return !!this.hand?.tuneSpec(unit, kind) && !this.game.workshop?.tuneWhyNot(unit, kind);
     }
+    if (silencerOffWhy(kind, unit.engine)) return false; // nothing to repack, patch or seal while the silencer is off the vehicle (#1615)
     if (this.fromPit && SHED_JOBS[kind]?.piece !== 'pit' && !this.toolboxHere()) return false; // from down in the pit only its own jobs go without the toolbox (#329)
     if (ENGINE_JOB_KINDS.includes(kind)) return !this.engineWhyNot(kind, unit) && !unit.engine.isRunning;
     if (kind in SHED_JOBS) return !this.shedWhyNot(kind, unit);
     if ((kind === 'filter' || kind === 'belt') && !servicePlan(factsOf(unit)).includes(kind)) return false;
     // The toolbox's fuel jobs (#1613): only while there is something to do, as its buttons were (air in a diesel's line, the wrong fuel, water at the tap).
     if (isFuelAirKind(kind) && this.game.workshop?.fuelWhyNot(unit, kind)) return false;
+    if (isKitYardKind(kind)) return !kitWhyNot(kind, unit, this.game.podRack); // the silencer and the pods (#1615): the pod in the toolbox
     if (kind === 'newTyres' && !this.tyreJob(unit)) return false;
     if (kind === 'plasticTie' && !(unit.quad.faults.plasticPieces.length && unit.quad.faults.has('plastic'))) return false; // only while something is cracked
     return this.partOk(kind, unit) && this.batteryHandsOk(kind, unit) && (this.stillFound(unit) && kind !== 'chargeOn' && kind !== 'chargeOff' ? unit.barnFind.available(kind) : this.stillFound(unit) && !unit.barnFind.tarpOff ? false : jobAvailable(kind, unit.engine, this.params, unit.quad.faults.hasChain, unit.quad.faults.hasValves, unit.quad.faults.hasClutch, unit.quad.spotlamps, unit.quad.snorkel, unit.quad.motWear, unit.quad.snowBlade, unit.quad.faults.canHave('belt')));
@@ -441,11 +468,12 @@ export class Bench {
       else if (e.type === 'done') {
         const job = this.job;
         const unit = this.unit;
-        const said = finishJob(job, { engine: unit.engine, faults: unit.quad.faults, fuel: unit.quad.fuel, tyres: unit.quad.tyres, sump: unit.quad.sump, filter: unit.quad.filter, spotlamps: unit.quad.spotlamps, snorkel: unit.quad.snorkel, snowBlade: unit.quad.snowBlade, motWear: unit.quad.motWear, pullEngine: () => this.pullEngine(unit), fitEngine: (fit) => this.fitEngine(unit, fit), batteryOut: () => this.game.power.batteryOut(unit), batteryIn: () => this.game.power.batteryIn(unit), best: unit.spec?.roughnessRange?.[0], tapStarter: () => this.game.tapStarter(unit) }, this.params);
+        const said = finishJob(job, { engine: unit.engine, faults: unit.quad.faults, fuel: unit.quad.fuel, tyres: unit.quad.tyres, sump: unit.quad.sump, filter: unit.quad.filter, spotlamps: unit.quad.spotlamps, snorkel: unit.quad.snorkel, snowBlade: unit.quad.snowBlade, motWear: unit.quad.motWear, pullEngine: () => this.pullEngine(unit), fitEngine: (fit) => this.fitEngine(unit, fit), batteryOut: () => this.game.power.batteryOut(unit), batteryIn: () => this.game.power.batteryIn(unit), best: unit.spec?.roughnessRange?.[0], tapStarter: () => this.game.tapStarter(unit), pod: this.podHands(unit) }, this.params);
         const strips = job.kind === 'plugTyre' ? this.game.spares?.count?.('strip') : null; // how many the kit has left (#1459)
         this.game.hud.toast(strips == null ? said : `${said} (${strips} ${strips === 1 ? PARTS.strip.one : PARTS.strip.many} left in the kit)`);
         if (job.kind === 'plugTyre' || job.kind === 'tyre') unit.quad.physics?.applyParams?.(); // the tyre pumped up rides as it should (#1459)
         if (!job.service) this.say(job.kind === 'bore' ? (job.botched ? 'boreBotched' : 'boreDone') : job.kind === 'snorkel' ? (unit.quad.snorkel.seal < 1 ? 'snorkelBotched' : 'snorkelDone') : job.kind === 'snowBlade' ? (unit.quad.snowBlade.sloppy ? 'snowBladeBotched' : 'snowBladeDone') : job.botched ? 'botched' : 'done');
+        if (job.kind === 'silencerOff' || job.kind === 'silencerOn') for (const c of this.game.companions ?? []) c.voice.onTinker?.(job.kind); // their lines about it (#1615)
         if (this.stillFound(unit)) this.foundJobDone(unit, job.kind);
         this.game.notebook.note(unit, { kind: 'job', job: job.kind, botched: job.botched }, { by: 'you' });
         this.job = null;
@@ -720,6 +748,12 @@ export class Bench {
 
   /** What a job's row says after its name: why it can't be done now, what it is short of, or that it is done. */
   noteFor(k, unit, ok) {
+    const off = silencerOffWhy(k, unit.engine);
+    if (off) return ` (${off[0].toLowerCase()}${off.slice(1)})`;
+    if (isKitYardKind(k)) {
+      const why = kitWhyNot(k, unit, this.game.podRack); // the pod on another vehicle (#1615)
+      return why ? ` (${why[0].toLowerCase()}${why.slice(1)})` : '';
+    }
     if (ENGINE_JOB_KINDS.includes(k)) {
       const why = this.engineWhyNot(k, unit) ?? (unit.engine.isRunning ? 'switch it off' : null);
       return why ? ` (${why})` : '';

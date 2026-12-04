@@ -405,8 +405,8 @@ function addExhaust(root, MAT) {
   root.add(can);
   mesh(new THREE.CylinderGeometry(X.can.r1, X.can.r0, len, 18), MAT.chrome, can, 'silencer');
   partMark(can, 'exhaustJoint', 0, -len / 2, 0); // where the pipe slides into the can under its clamp, for the exhaust jobs by hand (#1463)
-  mesh(new THREE.TorusGeometry(X.can.r1 * 0.99, 0.004, 5, 18).rotateX(Math.PI / 2).translate(0, len / 2, 0), MAT.steel, can);
-  mesh(new THREE.CircleGeometry(X.can.r1 * 0.5, 12).rotateX(-Math.PI / 2).translate(0, len / 2 + 0.001, 0), MAT.hole, can);
+  mesh(new THREE.TorusGeometry(X.can.r1 * 0.99, 0.004, 5, 18).rotateX(Math.PI / 2).translate(0, len / 2, 0), MAT.steel, can, 'silencerBand'); // named: kept apart, off with the can (#1615)
+  mesh(new THREE.CircleGeometry(X.can.r1 * 0.5, 12).rotateX(-Math.PI / 2).translate(0, len / 2 + 0.001, 0), MAT.hole, can, 'silencerBaffle');
   tube([-0.17, 0.33, -0.55], [-0.075, 0.4, -0.55], 0.0055, MAT.steel, root, 6); // the silencer's stay to the frame's stay
   const tip = new THREE.Object3D();
   tip.name = 'exhaustTip';
