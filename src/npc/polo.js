@@ -328,7 +328,7 @@ export const SHIRT = {
 export const SHIRT_ROLLED = { ...SHIRT, sleeveLength: 0.06, sleeveFlare: 0.017, cuff: 0.045, cuffEase: 0.016, cuffButtons: false, bandShade: 0.9, tieOver: true };
 
 // The shirt over her polo: roomier, as the plaid over it is, its neck as high as on its own so its collar stands over the polo's.
-const OVER = { ease: 0.0135, neckEase: 0.013, inset: false, veeEase: 0.018 }; // veeEase: as OVER_POLO's, over the polo's placket (#1602)
+const OVER = { ease: 0.0135, neckEase: 0.013, inset: false, veeEase: 0.018 }; // veeEase: as OVER_POLO's, beside the polo's placket (#1602)
 export const SHIRT_OVER = { ...SHIRT, ...OVER, sleeveEase: 0.019, sleeveFlare: 0.019, cuffEase: 0.015 };
 export const SHIRT_ROLLED_OVER = { ...SHIRT_ROLLED, ...OVER, sleeveEase: 0.019, cuffEase: 0.018 };
 
@@ -642,7 +642,7 @@ export function buildTop(body, p = POLO) {
     // Only above its point, and only where its V is wider than the placket of the polo under it: over that placket its edges hug her
     // as a polo's do, and the placket shows in front of them; stood off as far as the placket, the two crossed in a saw-tooth.
     const over = vee && p.veeEase != null && vee.field(v) > round(v);
-    const down = over ? smooth01((v.rest[1] - vee.bottom) / 0.01) * smooth01((Math.abs(v.rest[0] - vee.mid(v.rest[1])) - POLO.placketWidth / 2 + 0.004) / 0.008) : 0;
+    const down = over ? smooth01((v.rest[1] - vee.bottom) / 0.01) * smooth01((Math.abs(v.rest[0] - vee.mid(v.rest[1])) - POLO.placketWidth / 2 + 0.008) / 0.008) : 0;
     const hug = p.neckEase + ((p.veeEase ?? 0) - p.neckEase) * down;
     e += (hug - e) * smooth01((n + p.neckBand) / p.neckBand);
     const y = v.rest[1];
