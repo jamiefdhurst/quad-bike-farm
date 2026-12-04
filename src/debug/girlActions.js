@@ -7,6 +7,7 @@ import { standBy } from '../npc/pair.js';
 import { WAITING_IDLES } from '../npc/waiting.js';
 import { exhaustSideOf } from '../npc/exhaustBurn.js';
 import { meanSkill } from '../npc/lPlates.js';
+import { ridingNow } from '../npc/ridingPose.js';
 
 /**
  * @typedef {object} GirlAction
@@ -568,6 +569,16 @@ export function girlActions(g) {
         if (!c.mayRide(u.quad) || !c.canDrive(u.quad) || c.takenByOther(u.quad) || u.quad.rider) return toast(`${c.name} can't or won't drive the ${u.name} right now`);
         c.requestDrive(u.quad);
         toast(`${c.name} is off to drive the ${u.name}`);
+      },
+    },
+    {
+      verb: 'stand-up',
+      label: '% stands up on the footboards',
+      run: (id) => {
+        const c = girl(id);
+        if (!ridingNow(c) || !c.ridingStance) return toast(`${c.name} isn't driving a quad (girl ${id} drive farm300 first)`);
+        c.ridingStance.forceStand(5);
+        toast(`${c.name} stands up on the footboards for five seconds`);
       },
     },
     {

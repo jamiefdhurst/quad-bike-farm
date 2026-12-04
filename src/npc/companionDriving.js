@@ -16,6 +16,7 @@ import { pickOuting, roadSpots } from './outings.js';
 import { DEFAULT_SIGHT_PARAMS, pickSight, sightsFrom } from './sights.js';
 import { TowSteer, DEFAULT_TOW_STEER_PARAMS } from './towSteer.js';
 import { MotoNerve, refusesMoto, speedShare } from './motoGo.js';
+import { poseRiding } from './ridingPose.js';
 
 // Her driving a quad herself, as Companion states and methods: getting on the
 // front, driving (the logic is HerDrive in herDriving.js), shuffling between
@@ -887,8 +888,10 @@ export const drivingMethods = {
     const front = s.is('driving') || (s.is('shuffling') && s.data.to === 'rider' && s.time > 0.4);
     const mountingFront = s.is('mounting') && s.data.seat === 'rider' && s.time > this.params.mountDuration * 0.6;
     this.gripReach += ((front || mountingFront ? 1 : 0) - this.gripReach) * Math.min(1, dt * 4);
-    if (this.gripReach < 0.01) return;
     const k = smooth(Math.min(1, this.gripReach));
+    // Riding it properly: into the turns, up on the footboards, back downhill (ridingPose.js, #189).
+    poseRiding(this, dt, this.gripReach < 0.01 ? 0 : k);
+    if (this.gripReach < 0.01) return;
     const rig = this.rig;
     const b = rig.bones;
     rig.rotateAboutRootAxis(b.Spine1, AXIS_X, 0.18 * k);

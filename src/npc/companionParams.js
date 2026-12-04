@@ -201,6 +201,27 @@ export const DEFAULT_COMPANION_PARAMS = {
   wanderMin: 6, // metres
   wanderMax: 18,
 
+  // Riding a quad properly while she drives it (ridingStance.js, ridingPose.js; #189)
+  rideLeanPerAccel: 0.04, // radians she leans into a turn per m/s^2 of sideways acceleration
+  rideLeanMax: 0.35, // radians
+  rideBodyFreq: 1.8, // Hz, how quickly her body follows the quad
+  rideBodyDamping: 0.7, // below 1 she overshoots a little and settles
+  rideAccelSmoothing: 0.15, // seconds
+  rideRoughFrom: 1.8, // m/s^2 of the seat's vertical jolting, smoothed, that has her up on the footboards (the pasture climb peaks near 2.8)
+  rideRoughSmoothing: 0.5, // seconds
+  rideStandMinSpeed: 1.2, // m/s; slower than this she sits down
+  rideStandHold: 1.5, // seconds she stays up once it's smooth again
+  rideStandRate: 2.5, // how fast she gets up or sits back, per second
+  rideStandLift: 0.22, // metres her hips come up off the seat stood on the footboards
+  rideDownhillFrom: 0.1, // radians of slope, nose down, before she starts sitting back (about 6 degrees)
+  rideDownhillFull: 0.3, // radians where she's right back (about 17 degrees)
+  rideSitBackLean: 0.2, // radians her body goes back from upright, sat right back
+  rideSitBackSlide: 0.06, // metres her hips slide back on the seat
+  rideStandForFun: 0, // chance a second she stands up for the fun of it on a good straight run (Jess)
+  rideFunMin: 2, // seconds she stays up for fun
+  rideFunMax: 5,
+  rideFunSpeed: 2.5, // m/s; quicker than this counts as a good run
+
   // Driving a quad herself (herDriving.js)
   towHorizon: 1.8, // seconds ahead she brakes for steering a dead quad on the tow rope: longer is earlier, safer braking
   towDistractChance: 0.02, // chance each second she looks away from the rope for a moment, with no steering or braking
@@ -611,6 +632,25 @@ export const COMPANION_PARAM_RANGES = {
   offerRideGiveUp: [5, 120, 1],
   towHorizon: [0.3, 5, 0.1],
   towDistractChance: [0, 0.3, 0.005],
+  rideLeanPerAccel: [0, 0.12, 0.002],
+  rideLeanMax: [0, 0.8, 0.01],
+  rideBodyFreq: [0.3, 5, 0.05],
+  rideBodyDamping: [0.1, 2, 0.05],
+  rideAccelSmoothing: [0.01, 0.5, 0.01],
+  rideRoughFrom: [0.2, 15, 0.1],
+  rideRoughSmoothing: [0.05, 2, 0.05],
+  rideStandMinSpeed: [0, 5, 0.1],
+  rideStandHold: [0, 6, 0.1],
+  rideStandRate: [0.2, 8, 0.1],
+  rideStandLift: [0, 0.35, 0.005],
+  rideDownhillFrom: [0, 0.5, 0.01],
+  rideDownhillFull: [0.05, 0.8, 0.01],
+  rideSitBackLean: [0, 0.6, 0.01],
+  rideSitBackSlide: [0, 0.15, 0.005],
+  rideStandForFun: [0, 0.5, 0.005],
+  rideFunMin: [0.5, 10, 0.5],
+  rideFunMax: [0.5, 15, 0.5],
+  rideFunSpeed: [0.5, 8, 0.1],
   driveConfidence: [0, 1, 0.01],
   driveMoodSwing: [0, 1, 0.01],
   driveSpeedMin: [0.5, 8, 0.1],

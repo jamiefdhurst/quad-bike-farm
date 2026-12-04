@@ -209,6 +209,7 @@ export const CHARACTERS = [
       nickChance: 1, // hops on a quad you've left running and rides off with it (nicking.js)
       boredDriveChance: 0.4,
       driveConfidence: 0.7,
+      rideStandForFun: 0.06, // stands up on the footboards on a good straight run, for the fun of it
       towHorizon: 1.2, // brakes late for the quad in front, and now and then looks away
       towDistractChance: 0.04,
       diagnoseAccuracy: 0.5, // sure of herself, wrong about half the time
