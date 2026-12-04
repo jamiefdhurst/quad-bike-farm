@@ -12,6 +12,15 @@ export const DEFAULT_PONYTAIL_PARAMS = {
   response: 0.12, // radians of swing a metre per second squared of her head's jolt throws it
   maxSwing: 0.6, // radians: the furthest it swings out from her back or to the side
   intoBack: 0.06, // radians: how far it may swing in towards her back before it lies on it
+  windAir: 2.5, // m/s of air an ordinary day's wind (wind.js strength 1) puts past her hair
+  blow: 0.0045, // radians the tail is blown out a (metre per second) squared of air past it: 0.45 riding at 10 m/s
+  flutter: 0.12, // radians the tail flutters either way at `flutterFull` of air, and in proportion below it
+  flutterFull: 10, // m/s of air at which it flutters its fullest
+  strandBlow: 0.004, // metres a loose strand's end is blown a metre per second of air
+  strandMax: 0.045, // metres at most
+  wetDark: 0.7, // how much darker soaked hair is (as her own hair goes dark, effects/girlMud.js)
+  wetThin: 0.3, // how much slimmer across the tail is soaked: it clumps flat
+  wetHeavy: 0.65, // how much less soaked hair blows and swings: heavy with water, the strands cling
 };
 
 export const PONYTAIL_PARAM_RANGES = {
@@ -20,6 +29,15 @@ export const PONYTAIL_PARAM_RANGES = {
   response: [0, 0.5, 0.01],
   maxSwing: [0.1, 1.2, 0.05],
   intoBack: [0, 0.3, 0.01],
+  windAir: [0, 8, 0.1],
+  blow: [0, 0.02, 0.0005],
+  flutter: [0, 0.4, 0.01],
+  flutterFull: [1, 30, 0.5],
+  strandBlow: [0, 0.015, 0.0005],
+  strandMax: [0, 0.1, 0.005],
+  wetDark: [0, 0.95, 0.05],
+  wetThin: [0, 0.7, 0.05],
+  wetHeavy: [0, 1, 0.05],
 };
 
 /** The tail's shape, in metres. */
@@ -281,21 +299,78 @@ export function strand(root, down, curl, length, { r0 = 0.0022, r1 = 0.0005, ste
     const push = out(pt);
     line.push([pt[0] + push[0], pt[1] + push[1], pt[2] + push[2]]);
   }
-  return tube(line, (u) => lerp(r0, r1, u), { sides: 4, shade: hairShade });
+  const t = tube(line, (u) => lerp(r0, r1, u), { sides: 4, shade: hairShade });
+  // How far along it each point is (0 at the root, 1 at the end): a ring's `sides` points, then the two ends' middles.
+  t.along = [...Array.from({ length: (steps + 1) * 4 }, (_, i) => Math.floor(i / 4) / steps), 0, 1];
+  return t;
+}
+
+/**
+ * The air past her hair, in m/s ([x, y, z] in the world): the day's wind, blowing towards `heading` (radians from +z towards +x, as
+ * wind.js) at `strength` (wind.js), less her own velocity `vel`, so riding into it or riding fast streams it back.
+ */
+export function airPast(heading, strength, vel, p = DEFAULT_PONYTAIL_PARAMS) {
+  const w = strength * p.windAir;
+  return [Math.sin(heading) * w - vel[0], -vel[1], Math.cos(heading) * w - vel[2]];
+}
+
+/** What soaking does to her hair (`wet`, soaking.js's hair, 0 to 1): `shade` its colour, `thin` the tail across, `light` how much it still blows and swings. */
+export function wetHair(wet, p = DEFAULT_PONYTAIL_PARAMS) {
+  const w = Math.max(0, Math.min(1, wet));
+  return { shade: 1 - p.wetDark * w, thin: 1 - p.wetThin * w, light: 1 - p.wetHeavy * w, roughness: 0.85 - 0.4 * w };
+}
+
+/** A wobble about 0, -1 to 1, from three sines that don't line up: the flutter of hair in moving air. */
+export function flutterAt(t, phase = 0) {
+  return (Math.sin(t * 7.3 + phase) + 0.6 * Math.sin(t * 12.7 + 1.9 * phase + 1) + 0.4 * Math.sin(t * 19.1 + 2.3 * phase + 2)) / 2;
+}
+
+/**
+ * How far the air blows a loose strand's end, in metres along the air, from `air` ([x, y, z], in the strand's own frame, m/s): more the
+ * faster it is, up to `strandMax`, fluttering, and less soaked (`light` from wetHair).
+ */
+export function strandPush(air, t, light = 1, p = DEFAULT_PONYTAIL_PARAMS) {
+  const speed = Math.hypot(air[0], air[1], air[2]);
+  if (speed < 1e-6) return [0, 0, 0];
+  const reach = Math.min(p.strandMax, p.strandBlow * speed) * light * (1 + 0.3 * flutterAt(t, 2));
+  return air.map((a) => (a / speed) * reach);
+}
+
+/**
+ * The loose strands bent by the air: each point of `rest` moved by `push` ([x, y, z], strandPush) times its `weight` (0 at the root,
+ * 1 at a full-length strand's end), and out from her head along `out` (unit, each point's) by a third as much, so blown back past her
+ * temple it rides over her head rather than into it. Into `outArr`.
+ */
+export function bendStrands(rest, weight, out, push, outArr) {
+  const len = Math.hypot(push[0], push[1], push[2]) / 3;
+  for (let i = 0, n = weight.length; i < n; i++) {
+    const k = weight[i];
+    for (let j = 0; j < 3; j++) outArr[i * 3 + j] = rest[i * 3 + j] + k * (push[j] + out[i * 3 + j] * len);
+  }
+  return outArr;
 }
 
 /**
  * One step of the tail's swing: a damped spring back to hanging, thrown by the band's acceleration `accel` ([x across, z back], metres
- * per second squared, in the tail's frame; it swings away from where the head is going). `s` { pitch, roll, vPitch, vRoll } in
- * radians: `pitch` its end swung out behind her (negative in towards her back), `roll` to her right. Returns the new state.
+ * per second squared, in the tail's frame; it swings away from where the head is going). `s` { pitch, roll, vPitch, vRoll, t } in
+ * radians: `pitch` its end swung out behind her (negative in towards her back), `roll` to her right. `air` ([x across, z back], m/s,
+ * the tail's frame) blows it out the way the air goes and makes it flutter; `light` (wetHair) is how much of that, and of the swing, a
+ * soaked tail still takes. Returns the new state.
  */
-export function swingStep(s, accel, dt, p = DEFAULT_PONYTAIL_PARAMS) {
-  let { pitch, roll, vPitch, vRoll } = s;
+export function swingStep(s, accel, dt, p = DEFAULT_PONYTAIL_PARAMS, air = [0, 0], light = 1) {
+  let { pitch, roll, vPitch, vRoll, t = 0 } = s;
   const steps = Math.max(1, Math.ceil(dt / (1 / 120)));
   const h = dt / steps;
+  const speed = Math.hypot(air[0], air[1]);
+  const flap = p.flutter * Math.min(1, speed / p.flutterFull) * light;
+  const throwBy = (p.response * p.stiffness * (0.4 + 0.6 * light)) / 9.81;
   for (let i = 0; i < steps; i++) {
-    vPitch += (-p.stiffness * pitch - p.damping * vPitch - (p.response * p.stiffness * accel[1]) / 9.81) * h;
-    vRoll += (-p.stiffness * roll - p.damping * vRoll - (p.response * p.stiffness * accel[0]) / 9.81) * h;
+    t += h;
+    // Where the air holds it: out the way it blows (as the square of its speed, as drag goes), with a flutter on top.
+    const toPitch = p.blow * air[1] * speed * light + flap * flutterAt(t);
+    const toRoll = p.blow * air[0] * speed * light + flap * flutterAt(t, 3.1);
+    vPitch += (-p.stiffness * (pitch - toPitch) - p.damping * vPitch - throwBy * accel[1]) * h;
+    vRoll += (-p.stiffness * (roll - toRoll) - p.damping * vRoll - throwBy * accel[0]) * h;
     pitch += vPitch * h;
     roll += vRoll * h;
     // Against her back it stops; out at the limit it stops too.
@@ -303,10 +378,10 @@ export function swingStep(s, accel, dt, p = DEFAULT_PONYTAIL_PARAMS) {
     if (pitch > p.maxSwing) [pitch, vPitch] = [p.maxSwing, Math.min(0, vPitch)];
     if (Math.abs(roll) > p.maxSwing) [roll, vRoll] = [Math.sign(roll) * p.maxSwing, 0];
   }
-  return { pitch, roll, vPitch, vRoll };
+  return { pitch, roll, vPitch, vRoll, t: t % 1e5 };
 }
 
-export const STILL = { pitch: 0, roll: 0, vPitch: 0, vRoll: 0 };
+export const STILL = { pitch: 0, roll: 0, vPitch: 0, vRoll: 0, t: 0 };
 
 function sub(a, b) {
   return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];

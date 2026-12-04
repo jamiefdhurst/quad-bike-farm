@@ -1329,7 +1329,7 @@ export class Game {
       });
       if (outfitsFor(c.character.outfitOdds).includes(forcedOutfit)) style.kind = forcedOutfit; // ?outfit=plaid puts both girls in it, to look at
       Object.assign(style, dealPonytail(ponytailRandom, c.character.ponytailChance ?? 0));
-      c.rig.ponytailParams = this.ponytailParams; // the swing's tuning, shared
+      Object.assign(c.rig, { ponytailParams: this.ponytailParams, hairAir: () => ({ wind: this.wind, soaked: c.soaked, sheltered: !!c.coveredNow }) }); // the swing's tuning, shared, and the wind and rain on her hair (#129)
       c.rig.bodyShake.params = this.bodyShakeParams; // and her body's give (npc/bodyShake.js)
       c.outfit = { ...c.outfit, poloOpen: dealPoloOpen(c.character.poloOpen, buttonsRandom), style }; // fitted with her shirt just below
     }

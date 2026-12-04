@@ -211,6 +211,8 @@ export const SCENES = [
   { id: 'splitter', label: 'Put you at the log splitter on the tractor at the woodpile by day, the engine running, its brake on and a round on the beam: hold E to push the ram through and listen to the pump whine, the ram strain in the round and the oil hiss as it comes back', lines: ['weather.kind sunny', 'weather.time 12'], setup: 'splitter' },
   { id: 'woodTrailer', label: 'Put the tipping trailer at the log stack by day with its tub full of logs, and you beside it: see the logs lying in the tub, press T to tip them out in a heap at the stack\'s foot, and take one out by hand', lines: ['weather.kind sunny', 'weather.time 12'], setup: 'woodTrailer' },
   { id: 'end', label: 'Let the girls go about their day again after a scene', lines: [], setup: 'end' },
+  { id: 'hairwind', label: 'Put both girls in a ponytail in the yard at midday on a dry stormy day, a gust blowing, to see the tails and the loose strands at their temples blow and flutter in the wind (#129); then girl amy ride farm300 and ride fast for her hair streaming back', lines: ['weather.kind storm', 'weather.rain 0', 'weather.time 12', 'girl.amy.ponytail on', 'girl.jess.ponytail on', 'tp me to yard', 'weather.gust on'] },
+  { id: 'hairrain', label: 'Put Amy in a ponytail in the yard at midday in hard rain, soaked through, to see her tail and strands gone dark, glossy and slim, hanging heavy (#129); Jess beside her not yet soaked, to compare', lines: ['weather.kind rain', 'weather.rain 0.8', 'weather.time 12', 'girl.amy.ponytail on', 'girl.jess.ponytail on', 'girl.amy.soaked 1', 'tp me to yard'] },
 ];
 
 /** Runs a scene's lines, then its setup, stopping at the first failure. Returns what to print. `game` is the game (the setups need it). */

@@ -1399,23 +1399,30 @@ function addPonytail(rig, style) {
   };
   const down = up.clone().negate().toArray();
   const pieces = [];
+  const weight = []; // how much of the wind's push each point takes (#129): none at the root, all at a temple strand's end
+  const blowable = (piece, length) => {
+    pieces.push(piece);
+    for (const u of piece.along) weight.push(u * u * (length / (0.075 * k)));
+  };
   for (const side of [1, -1]) {
     const dir = forward.clone().multiplyScalar(0.55).addScaledVector(right, side * 0.83).addScaledVector(up, 0.42).normalize();
     const rootPt = C.clone().addScaledVector(dir, (scalp(dir) ?? 0.1 * k) + margin + 0.002);
-    pieces.push(strand(rootPt.toArray(), down, forward.clone().multiplyScalar(0.4).addScaledVector(right, side * 0.15).toArray(), 0.075 * k, { out: (pt) => off(pt, 0.004 * k) }));
+    blowable(strand(rootPt.toArray(), down, forward.clone().multiplyScalar(0.4).addScaledVector(right, side * 0.15).toArray(), 0.075 * k, { out: (pt) => off(pt, 0.004 * k) }), 0.075 * k);
   }
   for (const side of [1, -1]) {
     const at = C.clone().addScaledVector(right, side * 0.018 * k);
     at.y = floorAt(back);
     const dir = at.clone().sub(C).normalize();
     const rootPt = C.clone().addScaledVector(dir, (scalp(dir) ?? 0.09 * k) + margin);
-    pieces.push(strand(rootPt.toArray(), down, right.clone().multiplyScalar(side * 0.3).addScaledVector(back, 0.2).toArray(), 0.035 * k, { r0: 0.0016, out: (pt) => off(pt, 0.003 * k) }));
+    blowable(strand(rootPt.toArray(), down, right.clone().multiplyScalar(side * 0.3).addScaledVector(back, 0.2).toArray(), 0.035 * k, { r0: 0.0016, out: (pt) => off(pt, 0.003 * k) }), 0.035 * k);
   }
-  const strands = new THREE.Mesh(geometryOf(merge(pieces)), hairMat);
+  const strandGeo = merge(pieces);
+  const outward = Float32Array.from(strandGeo.points.flatMap((pt) => new THREE.Vector3().fromArray(pt).sub(C).normalize().toArray())); // away from her head's middle, in the mesh's own frame (its points stay in root space)
+  const strands = new THREE.Mesh(geometryOf(strandGeo), hairMat);
   strands.name = 'ponytailStrands';
   attachToBone(rig, strands, 'Head');
-
-  rig.ponytail = { pivot, strands, swing: new PonytailSwing(pivot, { hair, low: lowLocal, chest: b.Spine2, params: rig.ponytailParams }) };
+  const blow = { mesh: strands, weight: Float32Array.from(weight), out: outward };
+  rig.ponytail = { pivot, strands, swing: new PonytailSwing(pivot, { hair, low: lowLocal, chest: b.Spine2, params: rig.ponytailParams, strands: blow, air: rig.hairAir }) };
   rig.ponytail.swing.underHelmet = !!rig.underHelmet;
 }
 
