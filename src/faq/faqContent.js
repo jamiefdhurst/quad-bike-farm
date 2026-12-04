@@ -2355,6 +2355,13 @@ export const FAQ_SECTIONS = [
         tip: 'Some days a girl ties her hair back in a ponytail: Amy about one day in three, Jess less often.',
       },
       {
+        q: "Why is a girl's shirt flapping about?",
+        a: `On a day she wears her plaid shirt open, its fronts hang free below her chest, and the wind gets under them. On a breezy day
+          they lift a little and flutter; riding on the back of a quad at speed they stream out to her sides and flap, more the faster
+          you go; with the wind at her back they blow forward. Under a roof, in a cab or with a jumper or a wax jacket over it, it stays still.`,
+        tip: 'An open plaid shirt flaps in the wind, and streams out behind a girl riding on the back at speed.',
+      },
+      {
         q: 'Does the wind blow the girls\' hair?',
         a: `When her hair is tied back, yes. The wind blows her ponytail and the loose strands at her temples out the way it goes, more on a
           windy day and most in a gust, and riding fast streams them back behind her. In the barn, a cab or under a roof the air is still and
