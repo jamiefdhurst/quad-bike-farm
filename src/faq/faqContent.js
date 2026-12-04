@@ -1672,6 +1672,16 @@ export const FAQ_SECTIONS = [
         tip: 'The exhaust by hand: the 10 mm spanner for the silencer, the 13 mm for the clamp, and let go at the click.',
       },
       {
+        q: 'How do I take the silencer off, or fit or take off a pod, by hand?',
+        a: `Open the toolbox at a switched-off vehicle, or pick the job on the bench menu, and do it on the vehicle itself. "Take the silencer off" (any petrol engine): hold the 10 mm
+          spanner on the silencer to undo its bolts, then <kbd>E</kbd> on it lifts it off, and it stays off the vehicle (with a bodged can clamped over it) until you put it back: louder, a bit
+          stronger, and Jess loves it. "Put the silencer back on": <kbd>E</kbd> offers it up to its stay, and the 10 mm spanner does its bolts up; let go at the click, as past it a bolt strips and
+          it rattles and blows. A diesel's stays on. The pods (on the quads, the bikes, the mower and the tractor): "Fit the analogue pod" or "Fit the digital pod", <kbd>E</kbd> on the pod mount sits
+          it there, and hold the flat screwdriver on its pod clamp to do it up, letting go at the click, or the clamp cracks and the pod turns on the bars. "Take the pod off": the flat screwdriver
+          undoes the clamp and <kbd>E</kbd> lifts it off, back into the toolbox. The 13 mm spanner slips on the silencer's bolts, and the cross-head screwdriver cams out of the clamp.`,
+        tip: 'The silencer comes off on the 10 mm spanner; a pod goes on with the flat screwdriver, snug, not tight.',
+      },
+      {
         q: 'How do I rebuild a top end, fit the big-bore kit or set the valve clearances by hand?',
         a: `All three are done on the vehicle itself at the bench. "Rebuild the top end" (a two-stroke that has scuffed or seized): hold the socket set on the head nuts to crack them
           and lift the head off, hold <kbd>E</kbd> on the barrel to ease it off, and the old piston comes up for you to look at; lay it on the bench, <kbd>E</kbd> on the piston fits a new one from
