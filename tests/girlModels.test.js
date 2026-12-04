@@ -6,7 +6,8 @@ import { buildAllGirls, measureGirl } from './helpers/girlModels.js';
 // polo's neckline uncut (the test has no texture pixels to cut it from), so the triangle count is a little above the game's.
 // To change on purpose, update the numbers below and say why in DECISIONS.md. 8444 since her body is split into four (#176); about
 // 10,940 since her bust is drawn as rings (#1143), and its rings and the covered body her polo is cut from carry more triangles.
-// Jess 1.4 cm deeper since her bust went up to 1.5 (#1636).
+// Jess 1.4 cm deeper since her bust went up to 1.5, and Amy's triangles and depth a hair different since the body her tops are cut
+// from is kept outside her (#1636).
 
 const WAS = {
   amy: { meshes: 7, tris: 10936, size: [0.499, 1.613, 0.363] },
