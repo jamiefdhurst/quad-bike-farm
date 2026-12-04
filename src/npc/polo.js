@@ -194,8 +194,7 @@ export const COAT = {
 // The check is drawn by the material (outfit.js), laid on her stored shape so it runs straight across her and along her arms.
 export const PLAID = {
   ...POLO,
-  ease: 0.006, // closer, as the polo (#1636; was 9 mm)
-  hipEase: 0.03, // and at least this far off her over the shorts, full from 1.5 cm above their top, so their waistband stays under it (the shirt's turned-in hem meets her by design)
+  ease: 0.009,
   neckBack: 0.018,
   neckSide: 0.016,
   neckFront: -0.006,
@@ -237,7 +236,7 @@ export const PLAID = {
 // polo's neck band and collar stand up out of it (her collar is laid out over the plaid's, outfit.js). The polo shows in its V.
 export const PLAID_OVER = {
   ...PLAID,
-  ease: 0.012, // as far off her polo as before it was brought in (#1636)
+  ease: 0.0135,
   neckBack: 0.01,
   neckSide: 0.008,
   neckFront: -0.03, // low enough at the front that her polo's top button shows above it
@@ -251,7 +250,6 @@ export const PLAID_OVER = {
 export const PLAID_OPEN = {
   ...PLAID,
   ease: 0.018,
-  hipEase: 0.025, // less at the hips than buttoned: further out, a lap belt laid over it went into Amy (tests/beltWornAmy2.test.js)
   sleeveEase: 0.015,
   sleeveFlare: 0.016,
   cuffEase: 0.017, // inside the jumper's sleeve (2.1 cm off her) when she has one on
@@ -641,8 +639,6 @@ export function buildTop(body, p = POLO) {
     // A long sleeve is squeezed on the inside of a bent elbow, so it has a little more room there (from the elbow, `s` 0).
     if (p.elbowEase && p.sleeveFrom === 'ForeArm') arm += p.elbowEase * Math.exp(-((sl.s(v) / 0.05) ** 2));
     let e = p.ease * (1 - a) + arm * a;
-    // Untucked over her shorts, clear of their waistband: fitted close, it came through at her hips (#1636).
-    if (p.hipEase) e += Math.max(0, p.hipEase - e) * smooth01((waist + 0.045 - v.rest[1]) / 0.03) * (1 - a);
     // Round her sides, where the cloth faces across rather than forward.
     if (p.sideEase > p.ease) e += (p.sideEase - p.ease) * (1 - a) * smooth01((Math.abs(norm(applySkinDir(v.skin, v.normal))[0]) - 0.45) / 0.35);
     // The neck band hugs her neck towards its edge; down an open V, a top worn over another stands off it by `veeEase` (#1602).
