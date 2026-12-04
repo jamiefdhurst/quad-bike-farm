@@ -2336,7 +2336,7 @@ export const FAQ_SECTIONS = [
           undone, the knot pulled down a little at the collar and the tie hanging down the open front. A plaid buttoned up can be undone as far
           on her. On a very warm day (over 20°C at its warmest) Jess may turn up in just a string crop-top. Their hair is dealt
           the same way: some days a girl has it tied back in a high ponytail with an elastic, Amy about one day in three and Jess about one in
-          seven. It swings as she walks and rides, comes out under the back of her helmet, and tucks away under her hood. A day's outfit stays the
+          seven. It swings as she walks and rides, blows in the wind, comes out under the back of her helmet, and tucks away under her hood. A day's outfit stays the
           same all day, and a jumper or a wax jacket goes on over whatever they're wearing.`,
         tip: 'The girls dress differently from day to day: a polo, a plaid shirt, two polos, a shirt and tie, or on a hot day a crop-top for Jess.',
       },
@@ -2346,6 +2346,14 @@ export const FAQ_SECTIONS = [
           barely makes one) about one in seven. It lasts the day, swings as she moves, comes out under the back of her helmet and is
           tucked away when her hood is up.`,
         tip: 'Some days a girl ties her hair back in a ponytail: Amy about one day in three, Jess less often.',
+      },
+      {
+        q: 'Does the wind blow the girls\' hair?',
+        a: `When her hair is tied back, yes. The wind blows her ponytail and the loose strands at her temples out the way it goes, more on a
+          windy day and most in a gust, and riding fast streams them back behind her. In the barn, a cab or under a roof the air is still and
+          they hang. In the rain her hair goes dark and glossy, and soaked through the ponytail clumps slimmer and hangs heavy, blowing and
+          swinging less until it dries.`,
+        tip: 'A girl\'s ponytail blows in the wind and streams back when she rides fast; soaked, it goes dark and hangs heavy.',
       },
       {
         q: 'Why do the girls look smoother than the rest of the farm?',
