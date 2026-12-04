@@ -276,6 +276,9 @@ export const OVER_POLO = {
   sleeveFlare: 0.017,
   tuckEase: 0.0042,
   blouse: 0.006,
+  // Down its open V its fronts stand off as the rest of it does: hugging her as a polo's neck does, they went inside the polo under it
+  // where that bridges her cleavage, and it showed through along both edges as a saw-toothed line (#1602).
+  veeEase: 0.018,
 };
 
 // A plain cotton work shirt for a shirt and tie, white or pale blue: tucked in as the polo is, seven small white buttons down a
@@ -325,7 +328,7 @@ export const SHIRT = {
 export const SHIRT_ROLLED = { ...SHIRT, sleeveLength: 0.06, sleeveFlare: 0.017, cuff: 0.045, cuffEase: 0.016, cuffButtons: false, bandShade: 0.9, tieOver: true };
 
 // The shirt over her polo: roomier, as the plaid over it is, its neck as high as on its own so its collar stands over the polo's.
-const OVER = { ease: 0.0135, neckEase: 0.013, inset: false };
+const OVER = { ease: 0.0135, neckEase: 0.013, inset: false, veeEase: 0.018 }; // veeEase: as OVER_POLO's, beside the polo's placket (#1602)
 export const SHIRT_OVER = { ...SHIRT, ...OVER, sleeveEase: 0.019, sleeveFlare: 0.019, cuffEase: 0.015 };
 export const SHIRT_ROLLED_OVER = { ...SHIRT_ROLLED, ...OVER, sleeveEase: 0.019, cuffEase: 0.018 };
 
@@ -601,8 +604,8 @@ export function buildTop(body, p = POLO) {
   if (p.placket && p.placketPastBust != null && p.placketToHem == null) p = pastBust(mesh, body, p, F.neckField);
   // An open neck: a V cut into the front of the neckline, down to just above the first button done up.
   const vee = p.open ? openNeck(mesh, body, p, F.neckField) : null;
+  const round = F.neckField;
   if (vee) {
-    const round = F.neckField;
     F.neckField = (v) => Math.max(round(v), vee.field(v));
     // Split down her middle first: either side of it the V's edge is a straight line, which a cut follows exactly. Across it,
     // where the V is narrower than the shirt's triangles, a triangle straddling the middle couldn't be cut along both sides.
@@ -634,9 +637,14 @@ export function buildTop(body, p = POLO) {
     // A long sleeve is squeezed on the inside of a bent elbow, so it has a little more room there (from the elbow, `s` 0).
     if (p.elbowEase && p.sleeveFrom === 'ForeArm') arm += p.elbowEase * Math.exp(-((sl.s(v) / 0.05) ** 2));
     let e = p.ease * (1 - a) + arm * a;
-    // The neck band hugs her neck towards its edge.
+    // The neck band hugs her neck towards its edge; down an open V, a top worn over another stands off it by `veeEase` (#1602).
     const n = F.neckField(v);
-    e += (p.neckEase - e) * smooth01((n + p.neckBand) / p.neckBand);
+    // Only above its point, and only where its V is wider than the placket of the polo under it: over that placket its edges hug her
+    // as a polo's do, and the placket shows in front of them; stood off as far as the placket, the two crossed in a saw-tooth.
+    const over = vee && p.veeEase != null && vee.field(v) > round(v);
+    const down = over ? smooth01((v.rest[1] - vee.bottom) / 0.01) * smooth01((Math.abs(v.rest[0] - vee.mid(v.rest[1])) - POLO.placketWidth / 2 + 0.008) / 0.008) : 0;
+    const hug = p.neckEase + ((p.veeEase ?? 0) - p.neckEase) * down;
+    e += (hug - e) * smooth01((n + p.neckBand) / p.neckBand);
     const y = v.rest[1];
     if (p.tucked) {
       // Close to her below the waistband, blousing a little over it.
