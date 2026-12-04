@@ -207,7 +207,7 @@ export const DEFAULT_COMPANION_PARAMS = {
   rideBodyFreq: 1.8, // Hz, how quickly her body follows the quad
   rideBodyDamping: 0.7, // below 1 she overshoots a little and settles
   rideAccelSmoothing: 0.15, // seconds
-  rideRoughFrom: 6, // m/s^2 of the seat's vertical jolting, smoothed, that has her up on the footboards
+  rideRoughFrom: 1.8, // m/s^2 of the seat's vertical jolting, smoothed, that has her up on the footboards (the pasture climb peaks near 2.8)
   rideRoughSmoothing: 0.5, // seconds
   rideStandMinSpeed: 1.2, // m/s; slower than this she sits down
   rideStandHold: 1.5, // seconds she stays up once it's smooth again
@@ -637,7 +637,7 @@ export const COMPANION_PARAM_RANGES = {
   rideBodyFreq: [0.3, 5, 0.05],
   rideBodyDamping: [0.1, 2, 0.05],
   rideAccelSmoothing: [0.01, 0.5, 0.01],
-  rideRoughFrom: [0.5, 30, 0.5],
+  rideRoughFrom: [0.2, 15, 0.1],
   rideRoughSmoothing: [0.05, 2, 0.05],
   rideStandMinSpeed: [0, 5, 0.1],
   rideStandHold: [0, 6, 0.1],

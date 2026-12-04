@@ -6,13 +6,6 @@
 
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 
-/** The params it reads, on the girl's own params (companionParams.js, with Jess's in characters.js). */
-export const RIDING_KEYS = [
-  'rideLeanPerAccel', 'rideLeanMax', 'rideBodyFreq', 'rideBodyDamping', 'rideAccelSmoothing', 'rideRoughFrom', 'rideRoughSmoothing',
-  'rideStandMinSpeed', 'rideStandHold', 'rideStandRate', 'rideDownhillFrom', 'rideDownhillFull', 'rideStandForFun', 'rideFunMin', 'rideFunMax',
-  'rideFunSpeed',
-];
-
 export class RidingStance {
   /** @param {object} params her params (the `ride*` keys) */
   constructor(params) {
@@ -35,8 +28,10 @@ export class RidingStance {
     this.standHeld = 0; // seconds she has been stood for the rough
     this.funLeft = 0; // seconds left of standing up for fun
     this.forced = 0; // seconds left of a stand the debug panel asked for
-    this.prev = null;
+    this.hasPrev = false;
+    this.prev = { forward: 0, up: 0 };
     this.accel = { forward: 0, left: 0, up: 0 };
+    this.live = false;
   }
 
   /** The debug panel's "Stand up on the footboards": for `seconds`, whatever the going. */
@@ -59,12 +54,15 @@ export class RidingStance {
     const a = this.accel;
     const k = Math.min(1, dt / Math.max(1e-3, p.rideAccelSmoothing));
     let jolt = 0;
-    if (this.prev) {
+    this.live = true;
+    if (this.hasPrev) {
       a.forward += ((forward - this.prev.forward) / dt - a.forward) * k;
       jolt = Math.abs((up - this.prev.up) / dt);
     }
     a.left += (forward * yawRate - a.left) * k;
-    this.prev = { forward, up };
+    this.prev.forward = forward;
+    this.prev.up = up;
+    this.hasPrev = true;
     this.rough += (Math.min(jolt, 60) - this.rough) * Math.min(1, dt / Math.max(1e-3, p.rideRoughSmoothing));
 
     // Into the turn: the inside of it is where the sideways acceleration points.

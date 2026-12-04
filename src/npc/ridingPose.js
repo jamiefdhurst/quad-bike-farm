@@ -46,7 +46,7 @@ export function poseRiding(c, dt, k) {
   const s = (c.ridingStance ??= new RidingStance(c.params));
   if (!live) {
     undoLift(c);
-    s.reset();
+    if (s.live) s.reset();
     return s;
   }
   undoLift(c);
@@ -67,27 +67,27 @@ export function poseRiding(c, dt, k) {
     foot.getWorldQuaternion(_feet[side].q);
   }
 
-  // Hips: up off the seat and a touch forward stood up, back on it going downhill, over to the inside of a turn.
-  const hips = b.Hips;
-  if (hips?.parent) {
-    rig.root.getWorldQuaternion(_rq);
-    _off.set(lean * 0.12, stand * p.rideStandLift, stand * 0.08 - back * p.rideSitBackSlide).applyQuaternion(_rq);
-    hips.getWorldPosition(_v).add(_off);
-    hips.parent.worldToLocal(_v);
-    const lift = (c.rideLift ??= { from: new THREE.Vector3(), to: new THREE.Vector3(), on: false });
-    lift.from.copy(hips.position);
-    hips.position.copy(_v);
-    lift.to.copy(_v);
-    lift.on = true;
-    hips.updateMatrixWorld(true);
-  }
-  // Spine: into the turn (positive lean is to her left, a negative turn about Z), forward over the bars stood up, back downhill.
+  // Hips: up off the seat and a touch forward stood up, over to the inside of a turn.
+  rig.root.getWorldQuaternion(_rq);
+  const lift = (c.rideLift ??= { from: new THREE.Vector3(), to: new THREE.Vector3(), on: false });
+  if (b.Hips?.parent) lift.from.copy(b.Hips.position);
+  moveHips(c, _off.set(lean * 0.12, stand * p.rideStandLift, stand * 0.08));
+  // Spine: into the turn (positive lean is to her left, a negative turn about Z), forward over the bars stood up.
   rig.rotateAboutRootAxis(b.Spine, AXIS_Z, -lean * 0.5);
   rig.rotateAboutRootAxis(b.Spine1, AXIS_Z, -lean * 0.5);
-  rig.rotateAboutRootAxis(b.Spine, AXIS_X, stand * 0.5 - back * p.rideSitBackLean);
+  rig.rotateAboutRootAxis(b.Spine, AXIS_X, stand * 0.5);
+  // Downhill: her seat slides back on the seat and her body goes back.
+  if (back > 1e-3) {
+    moveHips(c, _off.set(0, 0, -back * p.rideSitBackSlide));
+    rig.rotateAboutRootAxis(b.Spine, AXIS_X, -back * p.rideSitBackLean);
+  }
   // Her head back toward level, as a rider keeps her eyes level through a turn.
   rig.rotateAboutRootAxis(b.Neck, AXIS_Z, lean * 0.6);
   rig.rotateAboutRootAxis(b.Neck, AXIS_X, -stand * 0.35 + back * p.rideSitBackLean * 0.5);
+  if (b.Hips?.parent) {
+    lift.to.copy(b.Hips.position);
+    lift.on = true;
+  }
 
   // Legs back to her feet on the footboards, knees forward and a little out.
   rig.root.getWorldQuaternion(_rq);
@@ -104,6 +104,16 @@ export function poseRiding(c, dt, k) {
     foot.updateMatrixWorld(true);
   }
   return s;
+}
+
+/** Moves her hips by `off` (metres, in her root's frame). */
+function moveHips(c, off) {
+  const hips = c.rig.bones.Hips;
+  if (!hips?.parent || off.lengthSq() < 1e-10) return;
+  hips.getWorldPosition(_v).add(off.applyQuaternion(_rq));
+  hips.parent.worldToLocal(_v);
+  hips.position.copy(_v);
+  hips.updateMatrixWorld(true);
 }
 
 /** Takes last frame's lift off her hips if nothing has set them since (a clip with no track for them leaves them where they were put). */

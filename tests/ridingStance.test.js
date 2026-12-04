@@ -45,6 +45,12 @@ describe('Riding a quad properly (#189)', () => {
     expect(s.stand).toBe(0);
   });
 
+  it('stays sat on gentle going, as on the drive or the smooth of the pasture', () => {
+    // 0.05 m/s each way at 3 Hz: about 0.6 m/s^2, where the pasture climb measured 0.05 to 0.9 between its bumps.
+    const s = ride(new RidingStance(paramsOf('amy')), 4, (t) => ({ up: 0.05 * Math.sin(t * 2 * Math.PI * 3) }));
+    expect(s.stand).toBe(0);
+  });
+
   it('does not stand for the rough when she is barely moving', () => {
     const s = ride(new RidingStance(paramsOf('amy')), 2, (t) => ({ forward: 0.5, up: 0.8 * Math.sin(t * 2 * Math.PI * 3) }));
     expect(s.stand).toBe(0);
@@ -102,5 +108,18 @@ describe('What the panel says of her riding (#189)', () => {
     expect(describeStance(s, true)).toBe('sat upright');
     Object.assign(s, { lean: -0.2, stand: 1, why: 'fun', sitBack: 0.5 });
     expect(describeStance(s, true)).toBe('leaning right 11°, stood up for the fun of it, sat back 50% for the hill');
+  });
+});
+
+describe('Which quads she rides properly on (#189)', () => {
+  it('is a quad she sits astride: not the tractor, a side-by-side or a car, or the mini moto', async () => {
+    const { ridesAstride } = await import('../src/npc/ridingPose.js');
+    const girl = { motoRide: false };
+    expect(ridesAstride(girl, {})).toBe(true);
+    expect(ridesAstride(girl, { tractor: true })).toBe(false);
+    expect(ridesAstride(girl, { driverStand: true })).toBe(false);
+    expect(ridesAstride(girl, { car: true })).toBe(false);
+    expect(ridesAstride({ motoRide: true }, {})).toBe(false);
+    expect(ridesAstride(girl, null)).toBe(false);
   });
 });
