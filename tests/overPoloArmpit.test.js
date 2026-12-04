@@ -43,7 +43,7 @@ function pinToOver(rig, polo, over, { all = false } = {}) {
     target.updateMatrixWorld(true);
     // Every point's normal from all its triangles, drawn or not, so a hidden one is measured as it was when it was drawn.
     const pg = new THREE.BufferGeometry().setFromPoints(P);
-    pg.setIndex(polo.userData.shellIndex);
+    pg.setIndex(polo.userData.shellIndex ?? [...polo.geometry.index.array]);
     pg.computeVertexNormals();
     const joints = ['LeftArm', 'RightArm'].map((b) => rig.bones[b].getWorldPosition(new THREE.Vector3()));
     const ray = new THREE.Raycaster();
