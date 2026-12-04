@@ -12,6 +12,19 @@ paths:
 
 How the girls notice, react and decide has been rebuilt so each part lives in one place and everything new plugs into it rather than bringing its own timers and dice. Follow every part below for anything new the girls do; `tests/girlsMinds.test.js`, `tests/reactions.test.js`, `tests/availability.test.js`, `tests/needs.test.js` and `tests/chooser.test.js` check what they can. Read the summary at the top of `docs/decisions/girls.md` and the sections it names before changing any of it.
 
+## How far it goes
+
+Settled with Jamie on 4 December 2026 (#1626). Every line, outfit, scene and mechanic about the girls is held to these, and one that would cross them isn't built:
+
+- Both are adults: Amy is 23 and Jess 22 (`age` in `characters.js`), grown women who work on the farm, and nothing about them reads younger.
+- Nothing explicit.
+- No nudity, nothing see-through, and no underwear as a reveal.
+- No exposure she did not choose.
+- Clothes are never a reward for favour.
+- Nothing is shown or described past the fade to black there is now.
+- No camera or mechanic exists only to show her off.
+- A suggestive line always has a clean reading.
+
 ## What she decides to do (needs and the chooser)
 
 What a girl does on her own follows from what she wants (`src/npc/needs.js`: warmth, company, excitement, rest, something to do) and is chosen in one place (`src/npc/chooser.js`, run by `updateMinds` in game.js every couple of seconds while she's free). Never give a new thing she does on her own its own timer and `random() < chance`.
