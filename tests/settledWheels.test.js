@@ -49,14 +49,13 @@ describe('the barn finds drape their tarps over their wheels where they stand', 
     const model = new THREE.Group();
     for (const w of PLOVER_LAYOUT.wheels) model.add(Object.assign(new THREE.Group(), { name: w.name }));
     const params = { ...DEFAULT_VEHICLE_PARAMS, ...PLOVER_SPEC.vehicle };
-    Quad.prototype.poseWheelsSettled.call({ layout: PLOVER_LAYOUT, params, scale: 1, model });
+    expect(Quad.prototype.poseWheelsSettled.call({ layout: PLOVER_LAYOUT, params, scale: 1, model })).toBe(model);
     for (const p of settledWheels(PLOVER_LAYOUT, params)) expect(model.getObjectByName(p.name).position.toArray()).toEqual([p.x, p.y, p.z]);
   });
 
   it('poses them in game.js before each find’s tarp is built', () => {
     const src = readFileSync(new URL('../src/game.js', import.meta.url), 'utf8');
-    const drapes = [...src.matchAll(/unit\.tarp = buildTarp\(unit\.quad\.model\)/g)];
-    expect(drapes.length).toBe(2); // the rusty quad's and the old bike's
-    for (const d of drapes) expect(src.slice(d.index - 200, d.index)).toMatch(/unit\.quad\.poseWheelsSettled\(\);[^\n]*\n\s*$/);
+    expect(src.match(/unit\.tarp = buildTarp\(/g)).toHaveLength(2); // the rusty quad's and the old bike's
+    expect(src.match(/unit\.tarp = buildTarp\(unit\.quad\.poseWheelsSettled\(\)\)/g)).toHaveLength(2);
   });
 });
