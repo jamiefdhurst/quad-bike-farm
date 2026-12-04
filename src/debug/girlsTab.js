@@ -72,6 +72,8 @@ export function buildGirlsTab(d) {
     slider(f, 'blink rate', () => c.blink.rate, (v) => (c.blink.rate = v), 0.1, 5, 0.1);
     tick(f, 'eyes held shut', () => c.blink.hold, (v) => (c.blink.hold = v));
     show(f, 'face', () => c.expression.describe());
+    show(f, 'mouth talking', () => (c.talk.open > 0.01 ? `open ${c.talk.open.toFixed(2)}` : 'shut'));
+    f.add({ get v() { return c.talk.held ?? 0; }, set v(x) { c.talk.held = x > 0 ? x : null; } }, 'v', 0, 1, 0.01).name('hold mouth open').listen();
     f.add({ get v() { return c.expression.held ?? 'auto'; }, set v(x) { pickFace(c.expression, x); } }, 'v', FACE_PICKS).name('pull a face').listen();
 
     // --- Why she does what she does: what she wants (settable) and what she chose for it (npc/needs.js, npc/chooser.js).
