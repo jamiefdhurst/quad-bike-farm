@@ -74,7 +74,7 @@ describe('a bigger bust', () => {
     expect(at(1, APEX.y - 0.1)).toBeGreaterThan(at(1, APEX.y + 0.1));
     // Low down, a bigger bust still stands out more than in proportion (its height grows with it).
     const low = APEX.y - 0.17;
-    expect(at(1.4, low)).toBeGreaterThan(1.4 * at(1, low));
+    expect(at(1.5, low)).toBeGreaterThan(1.5 * at(1, low));
   });
 });
 
@@ -101,7 +101,7 @@ describe('her seat', () => {
 describe('two breasts, not one', () => {
   it('stands her middle out less than either apex, so there is a dip between them', () => {
     // The model is nearly as far forward down her middle as at the apexes; pushed out alike, the two read as one shape (#1134).
-    for (const bust of [1, 1.4]) {
+    for (const bust of [1, 1.5]) {
       const forward = (x, z) => z + figureOffset(x, APEX.y, z, APEX, { bust, waist: 0, hips: 0 })[2];
       const apex = forward(APEX.x, APEX.z);
       const middle = forward(0, APEX.z - 0.015);
@@ -111,7 +111,7 @@ describe('two breasts, not one', () => {
 
   it('moves her middle only in depth, so the two sides never cross', () => {
     for (const z of [0.2, 0.3, 0.35]) {
-      const [dx, dy] = figureOffset(0, APEX.y, z, APEX, { bust: 1.4, waist: 0, hips: 0 });
+      const [dx, dy] = figureOffset(0, APEX.y, z, APEX, { bust: 1.5, waist: 0, hips: 0 });
       expect(dx).toBe(0);
       expect(Math.abs(dy)).toBeLessThan(0.05);
     }
@@ -134,6 +134,44 @@ describe('the drawn bust (#1143)', () => {
       expect(bodyFacingIn(bodyFrame(body).toBody(flat)), id).toEqual([]);
     }
   }, 60000);
+
+  it('keeps the body her tops are cut from outside her, under each breast too (#1636)', async () => {
+    // The cover (bustPatch.js, coverBust): its last smoothing pulled up to 2 cm of its sheet into the lower outer side of each breast,
+    // where a top fitted close then went into her. None of its own points over her bust is inside her, along the lines it is drawn on.
+    const THREE = await import('three');
+    const { buildAllGirls } = await import('./helpers/girlModels.js');
+    const { bodyMesh } = await import('../src/npc/outfit.js');
+    const { bodyFrame } = await import('../src/npc/figure.js');
+    const { BUST_SHEET } = await import('../src/npc/bustPatch.js');
+    for (const { id, rig } of await buildAllGirls()) {
+      const body = bodyMesh(rig);
+      const cover = body.userData.cover;
+      expect(cover, id).toBeTruthy();
+      const frame = bodyFrame(body);
+      const o = frame.toBody(new Float32Array([0, 0, 0, 1, 0, 0]));
+      const mm = 0.001 * Math.hypot(o[3] - o[0], o[4] - o[1], o[5] - o[2]); // a millimetre in her frame
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(frame.toBody(body.geometry.attributes.position.array), 3));
+      g.setIndex(body.geometry.index ? [...body.geometry.index.array] : null);
+      const her = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+      const pts = frame.toBody(cover.position);
+      const ray = new THREE.Raycaster();
+      // Along the lines it is drawn on, out from a line behind her chest, as far out as her front is there.
+      const back = BUST_SHEET.behind;
+      let behind = 0;
+      for (let i = 0; i < pts.length / 3; i++) {
+        if (cover.source[i] >= 0) continue;
+        const [x, y, z] = [pts[i * 3], pts[i * 3 + 1], pts[i * 3 + 2]];
+        if (Math.abs(x) > 0.25 || y < 0.42 || y > 0.92 || z < 0.05) continue;
+        const a = Math.atan2(x, z + back), r = Math.hypot(x, z + back);
+        const out = new THREE.Vector3(Math.sin(a), 0, Math.cos(a));
+        ray.set(new THREE.Vector3(out.x * (r + 0.6), y, out.z * (r + 0.6) - back), out.clone().negate());
+        const hit = ray.intersectObject(her)[0];
+        if (hit && r < r + 0.6 - hit.distance - mm) behind++;
+      }
+      expect(behind, `${id}: points of her cover behind her front by over 1 mm`).toBe(0);
+    }
+  }, 120000);
 
   it('catches a fold: a piece turned over between its neighbours', async () => {
     const { bodyFacingIn } = await import('../src/npc/facing.js');
@@ -158,7 +196,7 @@ describe('the drawn bust (#1143)', () => {
 describe('the written target (bustShape.js)', () => {
   it("hangs: its fullest point below the middle of its height, at about mid upper arm", async () => {
     const { bustPoint, bustOutline } = await import('../src/npc/bustShape.js');
-    for (const size of [1, 1.4]) {
+    for (const size of [1, 1.5]) {
       const o = bustOutline(size);
       let full = null;
       let top = -Infinity;
@@ -177,7 +215,7 @@ describe('the written target (bustShape.js)', () => {
 
   it('carries straight on from her chest at the top of its upper slope, so it joins her without an angle', async () => {
     const { bustPoint, chestWall } = await import('../src/npc/bustShape.js');
-    for (const size of [1, 1.4]) {
+    for (const size of [1, 1.5]) {
       for (const u of [-0.5, 0, 0.5]) {
         // Her chest just above it slopes forward as her own upper chest does (0.4 to 0.5 forward per unit down at her middle, less
         // towards her sides, where it falls back into the hollow in front of her shoulder), and the bust leaves it at close to that
@@ -200,12 +238,12 @@ describe('the written target (bustShape.js)', () => {
 
   it("makes Jess's bigger every way and wider from the front", async () => {
     const { bustOutline, bustPoint } = await import('../src/npc/bustShape.js');
-    const amy = bustOutline(1), jess = bustOutline(1.4);
+    const amy = bustOutline(1), jess = bustOutline(1.5);
     expect(jess.project).toBeGreaterThan(amy.project);
     expect(jess.cx + jess.outer + jess.spill * jess.project).toBeGreaterThan(amy.cx + amy.outer + amy.spill * amy.project);
     expect(jess.down).toBeGreaterThan(amy.down);
     // Seen from the front, her outer side reaches further out.
     const out = (size) => Math.max(...[0.2, 0.4, 0.6, 0.8].map((u) => bustPoint(u, -0.2, size).x));
-    expect(out(1.4)).toBeGreaterThan(out(1) + 0.01);
+    expect(out(1.5)).toBeGreaterThan(out(1) + 0.01);
   });
 });

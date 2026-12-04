@@ -668,7 +668,19 @@ export function coverBust(drawn, size = 1, armBone = () => false, s = BUST_SHAPE
   }
   for (let t = 0; t < mesh.verts.length / 3; t++) mesh.tris.push([t * 3, t * 3 + 1, t * 3 + 2]);
   unfold(mesh);
-  mesh.verts.forEach((v, i) => cover.positions.set(v.rest, i * 3));
+  // Never inside her, as the sheet is before it: easing a point towards its neighbours pulled the sheet up to 2 cm into the lower outer
+  // side of a breast, where every top is cut a set distance off it, so a close top went into her there (#1636). Each of its own points
+  // inside her front is put back out on to it, along the line it is drawn round.
+  mesh.verts.forEach((v, i) => {
+    if (cover.source[i] < 0) {
+      const [a, y, r] = polar(v.rest);
+      if (a > a0 && a < a1 && y > yLo && y < yHi) {
+        const h = at(a, y).her(her);
+        if (r < h) v.rest = cart(a, y, h);
+      }
+    }
+    cover.positions.set(v.rest, i * 3);
+  });
   return cover;
 }
 

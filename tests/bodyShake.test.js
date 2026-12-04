@@ -3,7 +3,7 @@ import { bustOutline } from '../src/npc/bustShape.js';
 import { DEFAULT_BODY_SHAKE_PARAMS as P, BODY_SHAKE_PARAM_RANGES, SPRINGS, REGIONS, stillShake, shakeStep, shakeOffsets, shakeWeights, jolt, figureGive } from '../src/npc/bodyShake.js';
 
 const AMY = { bust: 1, hips: 0.95 };
-const JESS = { bust: 1.4, hips: 1.2 };
+const JESS = { bust: 1.5, hips: 1.3 };
 
 /** Her bust's height offset over `seconds` after a jolt upward of `accel` for 0.05 s (20: a metre a second, a drop of about 5 cm), at 60 frames a second. */
 function bump(figure = AMY, { accel = 20, seconds = 2, p = P } = {}) {

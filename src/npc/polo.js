@@ -34,7 +34,9 @@ const smooth01 = (t) => {
 
 // What sets one knitted top apart from another; POLO and JUMPER below.
 export const POLO = {
-  ease: 0.007, // how far the shirt stands off her body (m)
+  ease: 0.004, // how far the shirt stands off her body (m): close, as a fitted polo is (#1636; 7 mm before)
+  sideEase: 0.007, // and easing out to this round her sides, as at a side seam: closer, smoothing the crease between her breast and
+  // her arm pulled it on to her there (#1636). A top already roomier than this is left as it is.
   offsetStep: 0.0012, // it stands off along her facing averaged over one ring of neighbours for each this much of its ease (#1143)
   round: 0.75, // how far the subdivided shirt rounds out between the body's corners (0 flat, 1 full)
   armRound: 0.25, // less on the arms, whose few long triangles would balloon
@@ -286,7 +288,7 @@ export const OVER_POLO = {
 // collar is a stiff point collar (POINT_COLLAR in collar.js) with the tie (tie.js) under it.
 export const SHIRT = {
   ...POLO,
-  ease: 0.008,
+  ease: 0.005, // close, as the polo (#1636; was 8 mm; at 4.5 Jess's collar wing started 2.5 cm off the V's corner at 4 undone, tests/shirtCollar.test.js)
   bare: /Leg|Foot|Toe|Hand[A-Z]/, // the hand itself may carry the wrist, under the cuff
   neckBack: 0.018,
   neckSide: 0.016,
@@ -328,7 +330,7 @@ export const SHIRT = {
 export const SHIRT_ROLLED = { ...SHIRT, sleeveLength: 0.06, sleeveFlare: 0.017, cuff: 0.045, cuffEase: 0.016, cuffButtons: false, bandShade: 0.9, tieOver: true };
 
 // The shirt over her polo: roomier, as the plaid over it is, its neck as high as on its own so its collar stands over the polo's.
-const OVER = { ease: 0.0135, neckEase: 0.013, inset: false, veeEase: 0.018 }; // veeEase: as OVER_POLO's, beside the polo's placket (#1602)
+const OVER = { ease: 0.012, neckEase: 0.013, inset: false, veeEase: 0.018 }; // veeEase: as OVER_POLO's, beside the polo's placket (#1602)
 export const SHIRT_OVER = { ...SHIRT, ...OVER, sleeveEase: 0.019, sleeveFlare: 0.019, cuffEase: 0.015 };
 export const SHIRT_ROLLED_OVER = { ...SHIRT_ROLLED, ...OVER, sleeveEase: 0.019, cuffEase: 0.018 };
 
@@ -637,6 +639,8 @@ export function buildTop(body, p = POLO) {
     // A long sleeve is squeezed on the inside of a bent elbow, so it has a little more room there (from the elbow, `s` 0).
     if (p.elbowEase && p.sleeveFrom === 'ForeArm') arm += p.elbowEase * Math.exp(-((sl.s(v) / 0.05) ** 2));
     let e = p.ease * (1 - a) + arm * a;
+    // Round her sides, where the cloth faces across rather than forward.
+    if (p.sideEase > p.ease) e += (p.sideEase - p.ease) * (1 - a) * smooth01((Math.abs(norm(applySkinDir(v.skin, v.normal))[0]) - 0.45) / 0.35);
     // The neck band hugs her neck towards its edge; down an open V, a top worn over another stands off it by `veeEase` (#1602).
     const n = F.neckField(v);
     // Only above its point, and only where its V is wider than the placket of the polo under it: over that placket its edges hug her

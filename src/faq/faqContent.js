@@ -2394,7 +2394,8 @@ export const FAQ_SECTIONS = [
           model as two round breasts that hang: each grows out of her chest just under her collarbone, is fullest at about the middle
           of her upper arm and curves round underneath. Their tops bridge the gap between them and fall from under them as a tight
           top does, rather than following them in, and a jumper or a coat over the top keeps the same shape. A shirt's buttons and an
-          open neck follow the middle of her chest rather than a straight line down from her neck.`,
+          open neck follow the middle of her chest rather than a straight line down from her neck. Their polos and shirts fit close:
+          a few millimetres off them across the front, a little easier round their sides as at a side seam.`,
       },
       {
         q: 'Why do the girls wobble on a running quad?',
