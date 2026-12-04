@@ -441,6 +441,7 @@ export function buildGameTree(g, host) {
     manualSteps: flag(() => g.bench.manual.guide, (v) => g.bench.manual.setGuide(v), 'the steps on the bench card and on a job by hand: off, the workshop manual is the only place they are (#221)'),
     handJob: text(() => g.bench.hand.describe(), 'the job done by hand on the vehicle at the bench, and its step (workshop/handJobHost.js, #220); the byhand command starts one'),
     toolboxOpen: flag(() => g.toolbox.open > 0.5, (v) => g.toolBoard.debugOpen(v), 'the toolbox stands open on its trays (setting it opens it where it stands)'),
+    yardJobs: text(() => g.yardPick.describe(), "the vehicle by the open toolbox and the toolbox's jobs on each of its parts (workshop/yardPick.js, #1616); scene yardToolbox sets one up"),
     hut: text(() => g.hutHost.describe(), "the shepherd's hut stove and kettle (world/hut.js)"),
     hutLit: flag(() => g.hutHost.stove.burning, (v) => (v ? g.hutHost.debugLight() : g.hutHost.debugPutOut()), "the hut's stove is lit (setting it lights it at full heat with the kettle boiled)"),
     hutDoorOpen: flag(() => g.hutHost.door.isOpen, (v) => g.hutHost.debugDoor(v), "the hut's door is open (setting it swings it, as a girl would)"),
