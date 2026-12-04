@@ -15,6 +15,7 @@ import { DrawDistance } from './tiledInstances.js';
 import { FarDetail, pixelsPerRadian } from './farDetail.js';
 import { DEFAULT_GRAPHICS_PARAMS } from '../core/graphics.js';
 import { buildProps } from './props.js';
+import { SLAB_TOP } from './barnBuild.js';
 import { DEFAULT_BARN_PARAMS, BARN_PARAM_RANGES, underRoof, insideBarn, indoorLevel, detourBoxes } from './barn.js';
 import { DEFAULT_WEAR_PARAMS, WEAR_PARAM_RANGES } from './groundWear.js';
 import { WearTiles } from './wearTiles.js';
@@ -279,6 +280,11 @@ export class World {
   /** In the barn: a quad parked here keeps its warmth (the open-sided Dutch barn and the draughty shed don't). */
   warmCover(x, z) {
     return underRoof(this.layout, x, z);
+  }
+
+  /** The floor's height here: the ground's, or the barn slab's top inside the barn, which stands proud of it (what lies on the floor lies on this, #1525). */
+  floorTopAt(x, z) {
+    return this.heightAt(x, z) + (this.inBarn(x, z) ? SLAB_TOP : 0);
   }
 
   /** Inside the barn's walls (`margin` metres in from them). */
