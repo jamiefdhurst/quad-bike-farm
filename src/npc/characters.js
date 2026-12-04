@@ -21,6 +21,7 @@ export const CHARACTERS = [
     id: 'amy',
     name: 'Amy',
     mapColour: '#3a5690', // her blue polo, for her dot on the farm map
+    iris: '#5f7a92', // blue-grey eyes (npc/eyes.js)
     poloOpen: [0, 1], // buttons of her polo undone, dealt for each farm between these
     // What she wears on top, dealt each day (npc/outfits.js): mostly her polo. She never wears a crop-top, so its share is her polo's.
     outfitOdds: { polo: 0.55, plaid: 0.3, doublePolo: 0.15, cropTop: 0, shirtTie: 0.1 }, // a shirt and tie in place of any of them, one day in ten
@@ -110,6 +111,7 @@ export const CHARACTERS = [
     id: 'jess',
     name: 'Jess',
     mapColour: '#8e2238', // her burgundy polo
+    iris: '#7a5530', // hazel-brown eyes (npc/eyes.js)
     poloOpen: [0, 5], // buttons of her polo undone, dealt for each farm between these: none up to all of them
     // What she wears on top, dealt each day (npc/outfits.js); the crop-top only on a warm day, its share her polo's otherwise.
     outfitOdds: { polo: 0.5, plaid: 0.3, doublePolo: 0.15, cropTop: 0.05, shirtTie: 0.1 }, // a shirt and tie in place of any of them, one day in ten

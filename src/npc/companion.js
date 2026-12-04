@@ -51,6 +51,8 @@ import { BackNap } from './backNap.js';
 import { Blink, SQUEEZING_REACTIONS } from './blink.js';
 import { reactionWeight } from './reactions.js';
 import { addEyelids } from './eyelids.js';
+import { addEyes } from './eyes.js';
+import { EyeGaze, aimFrom } from './eyeGaze.js';
 import { addFace } from './face.js';
 import { Face } from './faceExpression.js';
 import { MouthTalk, withTalk } from './mouthTalk.js';
@@ -86,7 +88,7 @@ function angleTo(from, to) {
  * slot in as another method plus an entry in getActions().
  */
 export class Companion {
-  constructor({ scene, physics, RAPIER, world, quad, gltf, params = { ...DEFAULT_COMPANION_PARAMS }, name = 'Her' }) {
+  constructor({ scene, physics, RAPIER, world, quad, gltf, params = { ...DEFAULT_COMPANION_PARAMS }, name = 'Her', iris } = {}) {
     this.name = name;
     this.scene = scene;
     this.physics = physics;
@@ -109,6 +111,10 @@ export class Companion {
     // Her brows and mouth, and the expression she wears (face.js, faceExpression.js). The game points the expression at the shared tuning.
     this.faceParts = addFace(this.rig, { hair: this.outfit.colors?.hair ?? PALETTE.hair });
     this.expression = new Face();
+    // Her eyes drawn in place of the painted ones, looking where attention picked a beat before her head turns (eyes.js, eyeGaze.js).
+    // After the face, which finds the painted eyes before they are hidden.
+    this.eyes = this.eyelids && this.faceParts ? addEyes(this.rig, this.eyelids.parts.map((q) => q.eye), { colour: iris, painted: this.faceParts.eyes, skinUV: this.faceParts.skinUV }) : null;
+    this.gaze = new EyeGaze();
     this.talk = new MouthTalk(); // her mouth as she talks (mouthTalk.js), read from her voice (this.voice, set by the game), on the shared tuning
     this.faceNow = {}; // her face's channels with her talking laid over them, as laid on her mouth
     this.mucky = createMuddiness(); // how muddy and dusty she is (muddiness.js)
@@ -1444,6 +1450,7 @@ export class Companion {
     if (back) this.params.ownMind = back.ownMind;
     this.updateLineUp(dt);
     if (viewer) this.updateAttention(dt, viewer);
+    this.updateGaze(dt);
     this.updateFidget(dt);
     this.updateFace(dt);
     this.updateEyes(dt);
@@ -1587,6 +1594,23 @@ Companion.prototype.updateAttention = function (dt, viewer) {
 
 const _dirV = new THREE.Vector3();
 const _pickV = new THREE.Vector3();
+const _gazeV = new THREE.Vector3();
+
+/**
+ * Her eyes (eyeGaze.js): aimed from where her head points now at what attention picked, so they get there first and come back to the
+ * middle as her head catches up. In the middle with nothing picked, and while she nods off or sleeps.
+ */
+Companion.prototype.updateGaze = function (dt) {
+  if (!this.eyes) return;
+  const pick = this.lookPick;
+  let aim = null;
+  if (pick && this.dozeK < 0.2 && !this.nap.asleep) {
+    const [x, y, z] = this.eyes.centre;
+    this.rig.bones.Head.worldToLocal(_gazeV.set(pick.x, pick.y, pick.z));
+    aim = aimFrom(_gazeV.x - x, _gazeV.y - y, _gazeV.z - z);
+  }
+  this.eyes.setGaze(this.gaze.update(dt, aim), this.gaze.p);
+};
 
 // Small movements, each with a shape over its life (0..1) and offsets to apply.
 const FACE_TILT = new THREE.Vector3(1, 0, 0); // her head tips back about her own side-to-side axis
