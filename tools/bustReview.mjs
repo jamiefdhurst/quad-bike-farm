@@ -13,7 +13,7 @@
 //   node tools/bustReview.mjs --look 1 --open amy:0,jess:3   and her polo's buttons undone, as many as given
 //   node tools/bustReview.mjs --look 26 --shirt jess:7      and her shirt's (a buttoned plaid, or a shirt and tie, loosened with any)
 //   node tools/bustReview.mjs --out bust-b          the folder under .scratch/shots/ (default bust-review)
-//   --views front,three,side,below   --girls amy,jess   --soft (software GL, slow; the default is the GPU)
+//   --views front,three,side,below (and threeBack, back)   --girls amy,jess   --soft (software GL, slow; the default is the GPU)
 //   --hide polo,poloCollar,body       hide what she wears by name, or her body (to see what is under it, or through a gap)
 //   --through                         from below, what each ray meets first, by mesh: a top under a layer, met first, shows through
 //                                     (her body's count is her face, neck and hands)
@@ -72,7 +72,7 @@ if (REF) {
 
 const VIEW = { width: 900, height: 900 };
 // Each view: the angle round her from her front, how far off, and how far above or below her chest the camera is (metres).
-const ANGLES = { front: [0, 0.62, 0.04], three: [Math.PI / 4, 0.62, 0.04], side: [Math.PI / 2, 0.6, 0.0], below: [Math.PI / 6, 0.5, -0.32] };
+const ANGLES = { front: [0, 0.62, 0.04], three: [Math.PI / 4, 0.62, 0.04], side: [Math.PI / 2, 0.6, 0.0], below: [Math.PI / 6, 0.5, -0.32], threeBack: [(Math.PI * 3) / 4, 0.62, 0.04], back: [Math.PI, 0.62, 0.04] };
 const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
 
 /** Runs in the page: both girls held standing side by side in the yard, bare or dressed, everything else near them hidden, the game paused. */
