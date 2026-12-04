@@ -54,6 +54,9 @@ export const OUTFIT_PARAM_RANGES = {
  * Returns { kind, plaid, plaidOpen, over, crop, popped, underOpen, shirtButtons, shirt, shirtOverPolo,
  * tieLoose, tieDrop }.
  */
+/** The most of a shirt and tie's buttons undone on a day that isn't warm enough for a crop-top: loosened, never opened up (#1626). */
+export const SHIRT_TIE_COOL_BUTTONS = 2;
+
 export function dealOutfit(random, odds, { warm = false, popped = 0, underOpen = [0, 0], shirtButtons = [0, 0], tieLoose = 0, extra = null, p = DEFAULT_OUTFIT_PARAMS } = {}) {
   const r = Array.from({ length: 8 }, () => random());
   const e = Array.from({ length: 5 }, () => (extra ?? random)());
@@ -76,6 +79,8 @@ export function dealOutfit(random, odds, { warm = false, popped = 0, underOpen =
     }
   }
   if (e[0] < (odds.shirtTie ?? 0)) kind = 'shirtTie';
+  // A shirt and tie open past its second button only on a crop-top day; any other day it is done right up or loosened (#1626).
+  const buttons = between(shirtButtons, r[7]);
   const pick = (list, x) => list[Math.min(list.length - 1, Math.floor(x * list.length))];
   return {
     kind,
@@ -85,7 +90,7 @@ export function dealOutfit(random, odds, { warm = false, popped = 0, underOpen =
     crop: pick(CROP_COLOURS, r[4]),
     popped: kind !== 'cropTop' && kind !== 'shirtTie' && r[5] < popped, // nobody pops a collar with a tie on
     underOpen: between(underOpen, r[6]), // in two polos, the buttons undone on hers under the other (the top one has her usual)
-    shirtButtons: between(shirtButtons, r[7]), // a shirt's buttons undone: none, done right up, to a few
+    shirtButtons: kind === 'shirtTie' && !warm ? Math.min(SHIRT_TIE_COOL_BUTTONS, buttons) : buttons, // a shirt's buttons undone: none, done right up, to a few
     shirt: pick(SHIRT_COLOURS, e[1]).colour,
     shirtOverPolo: e[2] < p.shirtOverPoloChance,
     tieLoose: e[3] < tieLoose,

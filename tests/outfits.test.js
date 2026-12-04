@@ -129,6 +129,27 @@ describe('a shirt and tie', () => {
     expect(swapped / 500).toBeCloseTo(0.1, 1);
   });
 
+  it('opens a shirt and tie past its second button only on a day warm enough for a crop-top (#1626)', () => {
+    const jess = CHARACTERS.find((c) => c.id === 'jess');
+    const most = (warm) => {
+      let top = 0;
+      const random = createRandom(11);
+      for (let i = 0; i < 400; i++) {
+        const o = dealOutfit(random, { shirtTie: 1 }, { warm, shirtButtons: jess.shirtButtons, tieLoose: 1, extra: random });
+        expect(o.kind).toBe('shirtTie');
+        top = Math.max(top, o.shirtButtons);
+      }
+      return top;
+    };
+    expect(most(false)).toBeLessThanOrEqual(2); // done right up or loosened
+    expect(most(true)).toBeGreaterThan(2); // her style, on a hot day
+    // A buttoned plaid keeps her own range whatever the weather: the limit is the shirt and tie's.
+    const random = createRandom(5);
+    let plaidTop = 0;
+    for (let i = 0; i < 400; i++) plaidTop = Math.max(plaidTop, dealOutfit(random, { plaid: 1 }, { shirtButtons: jess.shirtButtons }).shirtButtons);
+    expect(plaidTop).toBeGreaterThan(2);
+  });
+
   it('shares one "shirt buttons undone" with the plaid: none with the tie done up, at least the top one loosened', async () => {
     const { shirtButtonsUndone, withShirtButtons } = await import('../src/npc/outfits.js');
     expect(shirtButtonsUndone({ kind: 'plaid', shirtButtons: 2 })).toBe(2);
@@ -139,14 +160,14 @@ describe('a shirt and tie', () => {
     expect(withShirtButtons({ kind: 'shirtTie', tieLoose: false }, 2)).toMatchObject({ shirtButtons: 2, tieLoose: true });
     expect(withShirtButtons({ kind: 'shirtTie', tieLoose: true }, 0)).toMatchObject({ shirtButtons: 0, tieLoose: false });
     expect(withShirtButtons({ kind: 'plaid', tieLoose: false }, 2)).toEqual({ kind: 'plaid', tieLoose: false, shirtButtons: 2 });
-    // Dealt from her range: loosened, Amy has the top one undone and Jess one to all seven of a shirt's (#1497).
+    // Dealt from her range on a hot day: loosened, Amy has the top one undone and Jess one to all seven of a shirt's (#1497, #1626).
     const jess = CHARACTERS.find((c) => c.id === 'jess');
     const amy = CHARACTERS.find((c) => c.id === 'amy');
     const random = createRandom(17);
     const seen = { amy: new Set(), jess: new Set() };
     for (let i = 0; i < 400; i++) {
       for (const g of [amy, jess]) {
-        const o = dealOutfit(random, { shirtTie: 1 }, { tieLoose: 1, shirtButtons: g.shirtButtons });
+        const o = dealOutfit(random, { shirtTie: 1 }, { warm: true, tieLoose: 1, shirtButtons: g.shirtButtons });
         seen[g.id].add(shirtButtonsUndone(o));
       }
     }
