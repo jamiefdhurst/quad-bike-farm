@@ -22,6 +22,12 @@ import { JESS_ONLY_CONTROLS_SITUATIONS } from '../src/npc/controlsLines.js';
 import { JESS_ONLY_POST_SITUATIONS } from '../src/npc/postieLines.js';
 
 describe('characters', () => {
+  it('are all grown women: Amy 23, Jess 22, and nobody under 18 (#1626)', () => {
+    for (const c of CHARACTERS) expect(c.age, c.id).toBeGreaterThanOrEqual(18);
+    expect(CHARACTERS.find((c) => c.id === 'amy').age).toBe(23);
+    expect(CHARACTERS.find((c) => c.id === 'jess').age).toBe(22);
+  });
+
   it('only give their own lines for situations that exist, keeping cooldowns and shouts', () => {
     for (const situation of Object.keys(JESS_LINES).filter((s) => ![...JESS_ONLY_QUAD_SITUATIONS, ...JESS_ONLY_SMOKE_SITUATIONS, ...JESS_ONLY_DIESEL_SITUATIONS, ...JESS_ONLY_LPLATE_SITUATIONS, ...JESS_ONLY_HANDBRAKE_SITUATIONS, ...JESS_ONLY_FOUR_WD_SITUATIONS, ...JESS_ONLY_DROWNOUT_SITUATIONS, ...JESS_ONLY_DARE_SITUATIONS, ...JESS_ONLY_CAR_SITUATIONS, ...JESS_ONLY_CONKER_SITUATIONS, ...JESS_ONLY_STICKY_SITUATIONS, ...JESS_ONLY_MOT_SITUATIONS, ...JESS_ONLY_TIDY_UP_SITUATIONS, ...JESS_ONLY_DRIVING_TEST_SITUATIONS, ...JESS_ONLY_CONTROLS_SITUATIONS, ...JESS_ONLY_TANK_SLOSH_SITUATIONS, ...JESS_ONLY_POST_SITUATIONS].includes(s))) expect(VOICE_LINES, situation).toHaveProperty(situation);
     const lines = linesFor({ leftBehind: ['Oi!'] });

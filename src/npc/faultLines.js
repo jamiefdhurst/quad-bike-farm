@@ -32,6 +32,6 @@ export const JESS_FAULT_LINES = {
   faultRim: ['The wheel is wobbling. It is doing a little dance.', 'Wibble wobble. Is that meant to happen?', "It's fine, the wheel's just a bit wavy."],
   faultChainOff: ["It's gone all noisy and nothing's happening. The chain's off, isn't it.", 'Brilliant. The chain has fallen off. Again.', 'Did the chain come off? I think the chain came off.'],
   faultLeak: ['It keeps revving itself up and down. Spooky.', 'Pop! Again! Do it again!', "It's hissing at me. I think it likes me."],
-  faultClutch: ['It smells like a burnt toastie. Brilliant.', 'The engine is shouting and nothing is happening. Typical.', 'Is the clutch meant to smell? It smells like my school bus.'],
+  faultClutch: ['It smells like a burnt toastie. Brilliant.', 'The engine is shouting and nothing is happening. Typical.', 'Is the clutch meant to smell? It smells like the back of the night bus.'],
   faultCarb: ["It's coughing. It's just warming up.", 'Ugh, it keeps hunting. Come on, you rubbish thing.', "It's sulking again."],
 };

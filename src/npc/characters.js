@@ -20,6 +20,7 @@ export const CHARACTERS = [
   {
     id: 'amy',
     name: 'Amy',
+    age: 23, // grown women in their early twenties who work on the farm (#1626)
     mapColour: '#3a5690', // her blue polo, for her dot on the farm map
     iris: '#5f7a92', // blue-grey eyes (npc/eyes.js)
     poloOpen: [0, 1], // buttons of her polo undone, dealt for each farm between these
@@ -110,6 +111,7 @@ export const CHARACTERS = [
   {
     id: 'jess',
     name: 'Jess',
+    age: 22,
     mapColour: '#8e2238', // her burgundy polo
     iris: '#7a5530', // hazel-brown eyes (npc/eyes.js)
     poloOpen: [0, 5], // buttons of her polo undone, dealt for each farm between these: none up to all of them
