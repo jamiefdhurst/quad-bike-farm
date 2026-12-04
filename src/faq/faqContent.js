@@ -2119,6 +2119,13 @@ export const FAQ_SECTIONS = [
         tip: 'Sit on the back of a parked quad with E and wait: one of the girls will come and drive you.',
       },
       {
+        q: 'Why is she standing up on the quad?',
+        a: `Driving a quad, the girls ride it as a farmer does: they lean into the turns, stand up on the footboards over rough ground (and sit
+          down again once it has been smooth a little while) and sit back going down a steep bank. Jess also stands up now and then on a good straight run,
+          just for the fun of it. Amy never does.`,
+        tip: 'Watch a girl drive over rough ground: she stands on the footboards, and sits back coming downhill.',
+      },
+      {
         q: 'Can I teach them to ride better?',
         a: `Yes. Each is better or worse at starting, the choke, cornering and mud (and at bump-starting and double-declutching, which you teach by showing her). Riding on the back while she drives, the wheel has "Coach her" when there's
           something to coach. Advice at the right moment teaches her a good step; the same advice again straight away is nagging and annoys her. They also
