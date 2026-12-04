@@ -404,16 +404,32 @@ describe('the tool board in a stand-in game', async () => {
     expect(PANEL_TOOLS['act:puncture']).toEqual(['socket set', 'tyre levers', 'pump']);
   });
 
-  it('takes a tool out of the box from the toolbox panel, leaving the box open on the ground', () => {
-    const { game, board } = standIn();
-    let closed = false;
-    const panel = Object.assign(Object.create(Workshop.prototype), { game: { ...game, toolBoard: board, audioHub: { useCue: () => {} } }, render: () => {}, close: () => (closed = true) });
-    expect(panel.boxTools).toEqual(board.kit.inPlace('box'));
-    panel.pickTool(1);
-    const id = panel.boxTools[1];
-    panel.takeTool();
-    expect(board.kit.held()).toBe(id);
-    expect(closed).toBe(true);
-    expect(panel.tookTool).toBe(true);
+  it('takes a tool out of the open box\'s trays with E, and none from a shut one (#1616)', () => {
+    const { game, acts, prompts, board } = standIn();
+    expect(prompts()).not.toContain('Take the pliers out of the toolbox'); // shut, on the ground
+    game.toolbox.open = 1; // stood open by a vehicle
+    expect(prompts()).toContain('Take the pliers out of the toolbox');
+    acts.find((a) => a.isAvailable() && a.prompt() === 'Take the pliers out of the toolbox').interact();
+    expect(board.kit.held()).toBe('pliers');
+    expect(prompts()).not.toContain('Take the 10 mm spanner out of the toolbox'); // your hands are full
+    expect(acts.find((a) => a.isAvailable() && a.prompt()?.action === 'Put the pliers in the toolbox')).toBeTruthy();
+  });
+
+  it('takes a board tool put in the box out of its well, or offers a wheel of them when there are several (#1616)', () => {
+    const { game, acts, prompts, board } = standIn();
+    const wheels = [];
+    game.openWheel = (title, options) => wheels.push({ title, options });
+    game.toolbox.open = 1;
+    board.kit.put('hammer', 'box');
+    board.sync();
+    acts.find((a) => a.isAvailable() && a.prompt() === 'Take the hammer out of the toolbox').interact();
+    expect(board.kit.held()).toBe('hammer');
+    board.kit.put('hammer', 'box');
+    board.kit.put('socketSet', 'box');
+    board.sync();
+    acts.find((a) => a.isAvailable() && a.prompt() === 'Take a tool out of the toolbox').interact();
+    expect(wheels[0].options.map((o) => o.label).sort()).toEqual(['The hammer', 'The socket set']);
+    wheels[0].options.find((o) => o.label === 'The socket set').run();
+    expect(board.kit.held()).toBe('socketSet');
   });
 });
