@@ -374,6 +374,7 @@ import { Bench } from './workshop/bench.js';
 import { DEFAULT_FUEL_WATER_PARAMS, FUEL_WATER_RANGES, stepCanWater } from './vehicle/fuelWater.js';
 import { pickBarnFind, pickClassicFind, BarnFind, DEFAULT_BARN_FIND_PARAMS, BARN_FIND_RANGES, RUSTY_ID } from './vehicle/barnFind.js';
 import { weatherModel, buildTarp } from './vehicle/rustyLook.js';
+import { SLAB_TOP } from './world/barnBuild.js';
 import { planDamage, applyDamage } from './vehicle/rustyDamage.js';
 import { Notebook } from './workshop/notebook.js';
 import { SparesShelf } from './workshop/sparesShelf.js';
@@ -5105,10 +5106,11 @@ export class Game {
    * vehicle) and the tarp hides them, so they wait until the start screen is showing instead of being part of the load.
    */
   dressFinds() {
+    this.floorTopAt ??= (x, z) => this.world.heightAt(x, z) + (this.world.inBarn(x, z) ? SLAB_TOP : 0); // the barn's slab stands proud of the ground
     const next = this.pendingLooks.shift();
     if (!next) return;
     const { unit, damage } = next;
-    unit.rustyLook = applyDamage(unit.quad.model, damage, unit.tarp);
+    unit.rustyLook = applyDamage(unit.quad.model, damage, unit.tarp, { floorAt: this.floorTopAt });
     unit.rustyLook.sync(unit.barnFind, { instant: true });
     setTimeout(() => this.dressFinds(), 50);
   }

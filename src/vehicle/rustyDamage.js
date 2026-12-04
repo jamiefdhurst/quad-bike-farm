@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { layTarpOnFloor, TARP_HEM_LIFT } from './rustyLook.js';
 
 // What years in the barn have done to the rusty quad (TODO 97), on top of its donor's finished body (rustyLook.js tints every material):
 // rust patches with pits eaten through them and cracks across the plastics, set on whatever surface is there (found by ray, so any donor
@@ -374,7 +375,7 @@ function sampleSites(root, random, count, { flanks = 0.45 } = {}) {
 // The whole look ----------------------------------------------------------------
 
 /** Where the tarp ends up, in the vehicle's frame: out to its right, nearly flat (about a metre by a metre and a quarter, 15 cm high), clear of the wheels. */
-const TARP_FOLDED = { x: 1.55, y: 0.012, z: -0.2, sx: 0.5, sy: 0.2, sz: 0.4 }; // `y`: a hair above the floor, or its edges sink into the barn floor's slab
+const TARP_FOLDED = { x: 1.55, y: 0.012, z: -0.2, sx: 0.5, sy: 0.2, sz: 0.4 }; // `y`: a hair above the floor; once down it is lifted onto the real floor (`floorAt`)
 
 /**
  * What the barn find looks like and what its jobs change. Build one with `applyDamage` once the model has its materials weathered, call
@@ -387,6 +388,7 @@ export class RustyLook {
     this.nest = null;
     this.tarpOffFor = -1; // seconds since the tarp came off, or -1 not yet (or settled)
     this.tarpFolded = false; // it has come off and lies on the floor beside the vehicle, no longer on it
+    this.floorAt = null; // (x, z) -> the floor's height in the world there (the barn's slab), that the tarp's hem lies on (#1525); null leaves it as built
     this.tyresFresh = false;
   }
 
@@ -441,16 +443,30 @@ export class RustyLook {
       this.tarp.updateWorldMatrix(true, false);
       root.attach(this.tarp);
     }
+    this.liftOntoFloor();
+  }
+
+  /** The folded tarp's lowest edge put on the floor where it lies, `TARP_HEM_LIFT` over it: the vehicle's own y 0 is not the slab's top (#1525). */
+  liftOntoFloor() {
+    if (!this.floorAt || !this.tarp.parent) return;
+    this.tarp.updateWorldMatrix(true, false);
+    const box = new THREE.Box3().setFromObject(this.tarp, true);
+    const c = box.getCenter(new THREE.Vector3());
+    const at = this.tarp.getWorldPosition(new THREE.Vector3());
+    at.y += this.floorAt(c.x, c.z) + TARP_HEM_LIFT - box.min.y;
+    this.tarp.position.copy(this.tarp.parent.worldToLocal(at));
   }
 
   /** Back over the vehicle, as it was (the tarp is put back, or the farm is dealt again). */
   unfoldTarp() {
     if (!this.tarp) return;
+    const wasFolded = this.tarpFolded;
     if (this.tarpFolded && this.tarpParent && this.tarp.parent !== this.tarpParent) this.tarpParent.add(this.tarp);
     this.tarpFolded = false;
     this.tarp.position.copy(this.tarpHome);
     this.tarp.rotation.set(0, 0, 0);
     this.tarp.scale.set(1, 1, 1);
+    if (wasFolded && this.floorAt) layTarpOnFloor(this.tarp, this.floorAt); // the vehicle may stand somewhere else by now
   }
 
   setTyresFresh(fresh) {
@@ -466,12 +482,16 @@ export class RustyLook {
 /**
  * Puts the damage on a donor's model (its `bodyRoot`), after `weatherModel` has tinted the materials: patches, cracks, webs, rips in the
  * seat, rust on the wheels' centres, the nest, the tyres' cracks and their two materials, and the tarp. Returns the RustyLook that keeps
- * them in step with the jobs.
+ * them in step with the jobs. `floorAt(x, z)`, the floor's height in the world, lays the tarp's hem on it (`layTarpOnFloor`).
  */
-export function applyDamage(model, plan, tarp = null) {
+export function applyDamage(model, plan, tarp = null, { floorAt = null } = {}) {
   const root = model.getObjectByName('bodyRoot');
   if (!root) return new RustyLook();
-  return atRest(model, root, () => layDamage(model, root, plan, tarp));
+  const look = atRest(model, root, () => layDamage(model, root, plan, tarp));
+  // The hem on the floor as the vehicle stands now, not at rest at the origin as the damage is laid: `floorAt` is the world's (#1525).
+  look.floorAt = floorAt;
+  if (tarp && floorAt) layTarpOnFloor(tarp, floorAt);
+  return look;
 }
 
 /**
