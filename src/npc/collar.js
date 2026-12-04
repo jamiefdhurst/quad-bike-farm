@@ -34,6 +34,7 @@ export const COLLAR = {
   foldThin: 0.3, // thinner where it folds over the top of the stand, or the inside shows through the sharp bend
   closedGap: 0.0005, // done up, the stand closes over the top of the placket, this far either side of her middle
   placketClear: -0.006, // and the wings start this far beyond the placket's edges (in over them, so they nearly meet)
+  cornerSlack: 0.002, // open, they start at the V's corners, looked for this far inside its half width (a corner can fall just inside it)
   smoothing: 4, // passes evening out the fall after it's laid on what's under it, so no fold flips over
   edgeBand: 0.45, // a stitched edge, the outer part of the fall's last strip, so its outline reads against the shirt
   edgeShade: 0.72, // that edge, darker
@@ -162,11 +163,11 @@ export function buildCollar(shirt, body, { vee = null, placketWidth, over }, p =
     for (let a = TAU; a > Math.PI && a1 === null; a -= 0.004) if (at(a).rest[0] - middle <= -reach) a1 = a;
     return a0 === null || a1 === null ? null : [a0, a1];
   };
-  // Open, the wings start at the V's top corners, either side of the V's own middle (it follows her chest's, not her neck's).
-  // Measured from her neck's middle, one corner fell just short, and that wing started a quarter of the way round her neck and lay
-  // along her shoulder, its edge a thin line off the collar; with more buttons undone neither was found and she had no collar at
-  // all (#1601).
-  const standSpan = vee ? ends(vee.halfWidth(vee.top), vee.mid(vee.top)) : ends(p.closedGap);
+  // Open, the wings start at the V's top corners, either side of the V's own middle (it follows her chest's, not her neck's), a
+  // little inside its half width, where the cut puts them. Measured from her neck's middle, one corner fell just short, and that wing
+  // started a quarter of the way round her neck and lay along her shoulder, its edge a thin line off the collar; with more buttons
+  // undone neither was found and she had no collar at all (#1601).
+  const standSpan = vee ? ends(vee.halfWidth(vee.top) - p.cornerSlack, vee.mid(vee.top)) : ends(p.closedGap);
   const fallSpan = vee ? standSpan : ends(p.fallGap ?? placketWidth / 2 + p.placketClear);
   if (!standSpan || !fallSpan) return null;
 
