@@ -2399,6 +2399,13 @@ export const FAQ_SECTIONS = [
         tip: 'Watch the girls\' faces: they smile in a good mood, scowl in a bad one and grimace when something makes them jump.',
       },
       {
+        q: 'Do the girls\' mouths move when they talk?',
+        a: `Yes. While a girl says something her mouth opens and closes with how loud her voice is from moment to moment: wider on a loud
+          word or a shout, hardly at all when she mutters, and shut between words and when she stops. It never opens as wide as a laugh.
+          With her helmet on her mouth stays still.`,
+        tip: 'Stand close while a girl talks: her mouth follows her voice, wider when she shouts.',
+      },
+      {
         q: 'Why are the jumpers on the rack different colours from my last farm?',
         a: `Each farm has its own two jumpers on the rail in the barn, in colours dealt when the farm is new: grey and beige among
           them, or navy, bottle green, burgundy, mustard, oatmeal, charcoal, heather blue, rust or moss. They stay the same on that
