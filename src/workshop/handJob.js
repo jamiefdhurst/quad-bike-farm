@@ -1617,7 +1617,7 @@ function withEngineYard(spec, id, kind) {
   const jobs = { ...spec.jobs };
   const at = (key, extra) => (parts[key] = { ...PARTS[key], ...parts[key], ...extra });
   const diesel = DIESELS.includes(id);
-  const dip = parts.dipstick ? { with: HAND, on: 'dipstick', last: true, early: 'Do the new plug up first' } : null;
+  const dip = parts.dipstick ? { with: HAND, on: 'dipstick', last: true, early: spec.rounds ? `Do all ${spec.rounds.length} plugs first` : 'Do the new plug up first' } : null;
   if (spec.jobs.plug) {
     jobs.yardService = {
       ...PLUG_STEPS,

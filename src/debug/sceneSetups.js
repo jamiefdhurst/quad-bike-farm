@@ -798,7 +798,10 @@ export const yardService = yardEngine('farm300', 'yardService', worn, 'due a ser
 export const yardTractorService = yardEngine('hartley', 'yardService', worn, 'due a service, with the toolbox\'s "Service it" started by hand: the 13 mm on the drain plug under the sump, back in, the oil poured in at the filler and the dipstick');
 export const yardMounts = yardEngine('tor', 'nipMounts', fault('mounts'), 'its engine mounts going, with the toolbox\'s "Nip up the engine mounts" started by hand: the socket set on the mount bolts, a washer packed under the worst, the bolts nipped up');
 export const yardTerminals = yardEngine('farm300', 'cleanTerminals', fault('terminals'), 'its battery terminals furred up, with the toolbox\'s "Clean the battery terminals" started by hand: the seat off, the 10 mm on the black then the red, the wire brush on the battery, grease, the red then the black back on');
-export const yardTap = yardEngine('tor', 'tapStarter', (u) => u.quad.sticky && (u.quad.sticky.stuck = true), 'with the toolbox\'s "Tap the starter with the spanner" started by hand: the 13 mm held on the starter motor low on the block, let go at a tap');
+export const yardTap = yardEngine('tor', 'tapStarter', (u) => {
+  if (!u.quad.sticky) u.quad.giveSticky(true); // only one vehicle a game is dealt worn brushes: give the Tor them for the scene
+  u.quad.sticky.stuck = true;
+}, 'with the toolbox\'s "Tap the starter with the spanner" started by hand: the 13 mm held on the starter motor low on the block, let go at a tap');
 export const yardStrip = yardEngine('hornet', 'stripDown', (u) => (u.engine.scuff = 0.4), 'nipped up, with the toolbox\'s "Strip it down" started by hand: the socket set on the head nuts, the barrel eased up, the piston rubbed clean, the barrel down and the head nuts done up');
 
 // The toolbox's fuel jobs by hand (#1613), set up as the topping up is, with air, the wrong fuel or water in it to see go.

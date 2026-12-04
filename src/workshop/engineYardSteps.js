@@ -95,7 +95,7 @@ export function finishEngineYardJob(job, { engine, faults, sump, best, tapStarte
       if (!diesel) engine.fouling = stripped || forced ? P.plugLeftFouling : 0;
     }
     if (diesel && !stripped) sump?.fill?.(); // a stripped drain plug weeps the new oil out again
-    if (diesel) return stripped ? 'Serviced, but the drain plug weeps: the new oil runs out as fast as it goes in' : 'Serviced: the old oil out and new in to the mark';
+    if (diesel) return stripped ? 'Serviced, but the drain plug weeps: the new oil runs out as fast as it goes in' : forced ? 'Serviced, but it is overfilled: it wants some draining back out' : 'Serviced: the old oil out and new in to the mark';
     if (stripped) return 'Serviced, but the new plug is not seated right';
     if (forced) return "Serviced, but the new plug's gap was closed up too far: it will not fire cleanly";
     return 'Serviced: a new plug, the oil checked, and it is running as sweet as it will';

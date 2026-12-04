@@ -163,6 +163,7 @@ describe('each job done by hand, on every vehicle that has it (#1614)', () => {
     expect(early(job('farm300', 'yardService'), 'plugSpanner', 'plug')).toBe('The cap is still on it');
     expect(early(upTo('farm300', 'yardService', 'gap'), null, 'plug')).toBe("Set the new plug's gap first");
     for (const id of DIESELS) expect(early(job(id, 'yardService'), null, 'oilFiller'), id).toBe('Do the drain plug up first');
+    expect(early(job('tor', 'yardService'), null, 'dipstick')).toBe('Do all 4 plugs first');
     for (const id of having('nipMounts')) {
       const h = job(id, 'nipMounts');
       expect(early(h, null, 'engineMounts'), id).toBe('Slacken the mount bolts first');
@@ -202,6 +203,7 @@ describe('what each job leaves (#1614)', () => {
     expect(sump.fill).toHaveBeenCalledTimes(1);
     expect(finishJob(stripped('crag', 'yardService', 'plugIn'), { engine: diesel, sump })).toMatch(/drain plug weeps/);
     expect(sump.fill).toHaveBeenCalledTimes(1);
+    expect(finishJob(stripped('crag', 'yardService', 'fill'), { engine: diesel, sump })).toMatch(/overfilled/);
   });
 
   it('the mounts and the terminals put right roughly or cleanly, or said sound; a stripped thread leaves them as they were', () => {
