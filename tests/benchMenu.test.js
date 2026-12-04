@@ -9,9 +9,9 @@ import { PUT_CHOICES } from '../src/workshop/heldPart.js';
 
 const EVERY = [...JOB_KINDS, ...SHED_JOB_KINDS, ...ENGINE_JOB_KINDS, 'chargeOn', 'chargeOff', 'snowBlade', 'snowBladeOff'];
 
-describe('the four groups', () => {
-  it('are engine, wheels and brakes, electrics and body, in that order', () => {
-    expect(JOB_GROUPS.map((g) => g.name)).toEqual(['Engine', 'Wheels and brakes', 'Electrics', 'Body']);
+describe('the groups', () => {
+  it('are engine, wheels and brakes, electrics, body and tuning, in that order', () => {
+    expect(JOB_GROUPS.map((g) => g.name)).toEqual(['Engine', 'Wheels and brakes', 'Electrics', 'Body', 'Tuning']); // tuning #1470
   });
 
   it('hold every bench and shed-kit job, and every other job in JOBS, exactly once', () => {

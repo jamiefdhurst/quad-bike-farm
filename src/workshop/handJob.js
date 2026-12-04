@@ -7,6 +7,7 @@
 
 import { BenchJob, JOBS } from './benchJobs.js';
 import { TOOL_BY_ID, TOOL_IDS } from '../items/toolKit.js';
+import { TUNE_KINDS, VALVE_WHEELS } from './tuneSteps.js';
 
 export const DEFAULT_HAND_JOB_PARAMS = {
   roundAfter: 0.6, // seconds a wrong spanner can be held on a fixing, slipping, before it rounds the hex off
@@ -140,6 +141,21 @@ export const PARTS = {
   anglePin: { node: 'snowBladeTurntable', name: 'angle pin' },
   liftStrap: { node: 'snowBladeStrap', name: 'lift strap' },
   kickStart: { node: 'kickStart', name: 'kickstart' },
+  // The toolbox's adjustments (#1470): the idle and mixture screws and the main jet on the carb (`nudge`: a little way from its middle, in
+  // its frame, so the three are pointed at apart), or the idle screw at the throttle's end where there is no carb (an injection pump, a
+  // throttle body); the throttle stop's screw and locknut at the throttle's end on the bars; the rev limiter's plug in the ignition loom by
+  // the plug lead (`near`: a marker the game puts by the first of those it finds); the clutch's springs, under the clutch cover or on a
+  // CVT's drive pulley under the belt cover; and each wheel's tyre valve in place, for the compressor's line.
+  idleScrew: { node: 'carb', name: 'idle screw', nudge: [0.03, 0.01, 0], tune: true },
+  mixtureScrew: { node: 'carb', name: 'mixture screw', nudge: [-0.03, 0.01, 0], tune: true },
+  mainJet: { node: 'carb', name: 'main jet', nudge: [0, -0.03, 0], tune: true },
+  pumpIdle: { node: 'throttleCable', name: 'idle screw', tune: true },
+  stopNut: { node: 'throttleCable', name: 'throttle stop locknut', nudge: [0, 0.02, 0], tune: true },
+  stopScrew: { node: 'throttleCable', name: 'throttle stop', nudge: [0, -0.02, 0], tune: true },
+  revLimiter: { node: 'revLimiter', name: "rev limiter's plug", near: ['plugCap', 'plugCap1'], offset: [0, -0.09, 0.05], tune: true },
+  clutchSprings: { node: 'clutchPlates', name: 'clutch springs', tune: true },
+  pulleySprings: { node: 'driveBelt', name: 'clutch springs', tune: true },
+  ...Object.fromEntries(['fl', 'fr', 'rl', 'rr'].map((w) => [`valve_${w}`, { node: `wheel_${w}`, name: 'tyre valve', at: 'rim', onHub: true, tune: true }])),
 };
 
 /** A wheel part's `node` until jobSpec says which wheel. */
@@ -1452,6 +1468,124 @@ const FUEL_SPECS = {
 /** The rusty quad (#1460): any of the regular quads under its rust, so its carb shows through its tank by the barrel every quad names. */
 const FOUND_SPECS = { rusty: { shows: ['cylinder'], parts: {}, jobs: {} } };
 
+/** The tuning jobs' fixings (#1470): the throttle stop's locknut 10 mm, so the 13 mm slips; a CVT's spring bolts on the socket set. */
+export const STOP_LOCKNUT = 10;
+export const PULLEY_BOLTS = 8;
+
+const TWO_STROKES = ['hornet', 'adder', 'asp', 'tz65', 't185', 'plover', 'rusty']; // the rusty quad may be one: the bench asks its engine
+const DIESELS = ['hartley', 'yak', 'crag', 'vauclair'];
+
+/** What a setting pushed past the end of its travel does (#1470), for each part's turn step. */
+const FORCED = {
+  idleScrew: "Forced it past the end: the idle screw's thread has stripped in the carb, and it won't hold a setting well",
+  pumpIdle: "Forced it past the end: the idle screw's thread has stripped, and it won't hold a setting well",
+  mixtureScrew: "Screwed it hard in: the mixture screw's needle is bent at its tip",
+  mainJet: 'There is no jet in the kit past that one',
+  stopScrew: "Forced past the end: the stop screw's thread has stripped in its housing",
+  revLimiter: "Forced the dial past its stop: the stop has snapped, and the dial turns loose",
+  clutchSprings: 'There are no springs in the set past those',
+  pulleySprings: 'There are no springs in the set past those',
+  valve: 'Too much air: the tyre is blown up past what it is rated for, and the bead has crept on the rim',
+};
+
+/**
+ * `spec` with the toolbox's adjustments as jobs by hand (#1470), as the panel shows them: the idle on every vehicle (on its carb, or at the
+ * throttle's end), the mixture on a carb, the main jet on a two-stroke's carb, the throttle stop and the rev limiter on petrol, the clutch
+ * springs where a clutch or belt cover comes off, the tyres on every vehicle, and back to stock on every one, with a step for each setting
+ * it has. After the drive's (#1466), whose parts it finds its throttle's end and covers among.
+ */
+function withTuning(spec, id) {
+  const parts = { ...spec.parts };
+  const jobs = { ...spec.jobs };
+  const carb = !!parts.carb;
+  const petrol = !DIESELS.includes(id);
+  const at = (key, where, fixing) => (parts[key] = { ...PARTS[key], where, ...(fixing ? { fixing } : {}) });
+  const turnOn = (on, w = 'flatScrewdriver') => ({ turn: { with: w, on, over: FORCED[on] ?? FORCED.valve } });
+  const stock = {};
+  const idle = carb ? 'idleScrew' : parts.throttleCable ? 'pumpIdle' : null;
+  if (idle) {
+    at(idle, carb ? `on the side of the carb, ${parts.carb.where}` : `by the throttle's end, ${parts.throttleCable.where}`, { screw: 'slotted', tool: 'flatScrewdriver' });
+    jobs.idleUp = turnOn(idle);
+    jobs.idleDown = turnOn(idle);
+    stock.idle = { with: 'flatScrewdriver', on: idle };
+  }
+  if (carb && petrol) {
+    at('mixtureScrew', `on the side of the carb, ${parts.carb.where}`, { screw: 'slotted', tool: 'flatScrewdriver' });
+    jobs.leaner = turnOn('mixtureScrew');
+    jobs.richer = turnOn('mixtureScrew');
+    stock.mixture = { with: 'flatScrewdriver', on: 'mixtureScrew' };
+  }
+  if (carb && TWO_STROKES.includes(id) && parts.floatBowl) {
+    at('mainJet', 'in the carb, under the float bowl', { screw: 'slotted', tool: 'flatScrewdriver' });
+    const steps = {
+      bowl: { with: 'crossScrewdriver', on: 'floatBowl', off: true },
+      out: { with: 'flatScrewdriver', on: 'mainJet', early: 'The float bowl is still on' },
+      turn: { with: HAND, on: 'mainJet', early: 'Take the old jet out first', over: FORCED.mainJet },
+      in: { with: 'flatScrewdriver', on: 'mainJet', early: 'Pick the jet you want first', strip: "The jet's in, but its thread has stripped in the carb: it will weep fuel" },
+      refit: { with: HAND, on: 'floatBowl', back: true, early: 'Screw the jet in first' },
+      tight: { with: 'crossScrewdriver', on: 'floatBowl', early: 'Put the bowl back first', strip: "The bowl's back on, but a screw's thread is stripped: it will weep fuel" },
+    };
+    jobs.jetBigger = steps;
+    jobs.jetSmaller = steps;
+    stock.jet = { with: 'flatScrewdriver', on: 'mainJet' };
+  }
+  // The rusty quad's throttle has its stop like any quad's, at the thumb throttle every quad model names (quadModel.js), though its cable
+  // has no job of its own (#1466).
+  const cable = parts.throttleCable ?? (id === 'rusty' ? { ...PARTS.throttleCable, where: 'at the thumb throttle on the right of the handlebars', tune: true } : null);
+  if (cable && !parts.throttleCable) parts.throttleCable = cable;
+  if (petrol && cable) {
+    const where = cable.where;
+    at('stopNut', where, { size: STOP_LOCKNUT, tool: 'spanner10' });
+    at('stopScrew', where, { screw: 'slotted', tool: 'flatScrewdriver' });
+    const steps = {
+      nut: { with: 'spanner10', on: 'stopNut' },
+      turn: { with: 'flatScrewdriver', on: 'stopScrew', early: 'Undo the locknut first', over: FORCED.stopScrew },
+      lock: { with: 'spanner10', on: 'stopNut', early: 'Set the stop screw first', strip: "The locknut's on, but its thread has stripped: the stop will creep" },
+    };
+    jobs.stopOut = steps;
+    jobs.stopIn = steps;
+    stock.limiter = { with: 'flatScrewdriver', on: 'stopScrew' };
+  }
+  if (petrol) {
+    at('revLimiter', 'in the ignition loom, by the plug lead', { screw: 'slotted', tool: 'flatScrewdriver' });
+    const steps = {
+      unplug: { with: HAND, on: 'revLimiter' },
+      turn: { with: 'flatScrewdriver', on: 'revLimiter', early: 'Pull its plug apart first', over: FORCED.revLimiter },
+      plug: { with: HAND, on: 'revLimiter', early: 'Set the dial first' },
+    };
+    jobs.revsUp = steps;
+    jobs.revsDown = steps;
+    stock.revs = { with: 'flatScrewdriver', on: 'revLimiter' };
+  }
+  const cover = parts.clutchCover ? 'clutchCover' : parts.beltCover ? 'beltCover' : null;
+  if (cover) {
+    const springs = cover === 'clutchCover' ? 'clutchSprings' : 'pulleySprings';
+    const bolts = cover === 'clutchCover' ? { size: 10, tool: 'spanner10' } : { size: PULLEY_BOLTS, tool: 'socketSet' };
+    at(springs, cover === 'clutchCover' ? parts.clutch?.where ?? 'under the clutch cover' : 'on the drive pulley, under the belt cover', bolts);
+    const steps = {
+      cover: { with: parts[cover].fixing.tool, on: cover, off: true },
+      bolts: { with: bolts.tool, on: springs, early: 'Take the cover off first' },
+      turn: { with: HAND, on: springs, early: 'Undo the spring bolts first', over: FORCED[springs] },
+      tight: { with: bolts.tool, on: springs, early: 'Swap the springs first', strip: "The springs are in, but a bolt's thread has stripped: one spring is loose" },
+      back: { with: parts[cover].fixing.tool, on: cover, back: true, early: 'Do the spring bolts up first' },
+    };
+    const [up, down, step] = cover === 'clutchCover' ? ['clutchStiffer', 'clutchSofter', 'clutch'] : ['pulleyStiffer', 'pulleySofter', 'pulley'];
+    jobs[up] = steps;
+    jobs[down] = steps;
+    stock[step] = { with: bolts.tool, on: springs };
+  }
+  for (const w of VALVE_WHEELS) parts[`valve_${w}`] = { ...PARTS[`valve_${w}`] };
+  const valves = Object.fromEntries(VALVE_WHEELS.map((w) => [w, { with: HAND, on: `valve_${w}`, kit: 'compressor', over: FORCED.valve, early: 'Do the tyres in turn, front left first' }]));
+  jobs.tyresUp = valves;
+  jobs.tyresDown = valves;
+  stock.tyres = { with: HAND, on: 'valve_fl', kit: 'compressor' };
+  jobs.stock = Object.fromEntries(JOBS.stock.steps.map(({ id }) => [id, stock[id] ?? null]));
+  return { ...spec, parts, jobs };
+}
+
+/** The tuning jobs that are done in the open, drawing nothing through the bodywork (#1470). */
+const OPEN_TUNE_KINDS = ['tyresUp', 'tyresDown', 'stopOut', 'stopIn', 'revsUp', 'revsDown'];
+
 /**
  * Each vehicle's job spec, by spec id: its engine's jobs (above), its carb's and fuel's (#1460), its topping up (#1461), its air's (#1462),
  * its exhaust's (#1463), inside its engine (#1464), its mounts, sump gasket and the engine out and in (#1465), its drive's (#1466), its wheels' (#1459), its brakes' and bearings' (#1467), which every vehicle has, its electrics' (#1468) and its body and kit's (#1469).
@@ -1459,7 +1593,7 @@ const FOUND_SPECS = { rusty: { shows: ['cylinder'], parts: {}, jobs: {} } };
 export const JOB_SPECS = Object.fromEntries(
   Object.entries(VEHICLE_KINDS).map(([id, kind]) => [
     id,
-    withBody(withElectrics(withBrakes(withWheels(withDrive(withMounting(withInside(withExhaust(withAir(withTopUps(withFuel(ENGINE_SPECS[id] ?? FOUND_SPECS[id] ?? { shows: [], parts: {}, jobs: {} }, FUEL_SPECS[id]), TOP_UP_SPECS[id]), AIR_SPECS[id]), EXHAUST_SPECS[id]), INSIDE_SPECS[id], kind), MOUNTING_SPECS[id], kind), DRIVE_SPECS[id], kind), kind), id, kind), id), id, kind),
+    withTuning(withBody(withElectrics(withBrakes(withWheels(withDrive(withMounting(withInside(withExhaust(withAir(withTopUps(withFuel(ENGINE_SPECS[id] ?? FOUND_SPECS[id] ?? { shows: [], parts: {}, jobs: {} }, FUEL_SPECS[id]), TOP_UP_SPECS[id]), AIR_SPECS[id]), EXHAUST_SPECS[id]), INSIDE_SPECS[id], kind), MOUNTING_SPECS[id], kind), DRIVE_SPECS[id], kind), kind), id, kind), id), id, kind), id),
   ]),
 );
 
@@ -1467,15 +1601,25 @@ export const JOB_SPECS = Object.fromEntries(
  * The spec for doing job `kind` on vehicle `vehicleId` by hand, { parts, steps }, or null when that job runs in the menu as before. A wheel
  * job is on `wheel` (its node's name, wheel_fl when not given), said as `where` ("front left") in the guide (#1459).
  */
-export function jobSpec(vehicleId, kind, { wheel = 'wheel_fl', where = null } = {}) {
+export function jobSpec(vehicleId, kind, { wheel = 'wheel_fl', where = null, only = null } = {}) {
   const v = JOB_SPECS[vehicleId];
-  const steps = v?.jobs?.[kind];
-  if (!steps) return null;
+  const all = v?.jobs?.[kind];
+  if (!all) return null;
+  // `only`: the steps to do, the rest gone past (#1470): the tyres' valves on the wheels the vehicle has, back to stock's settings off stock.
+  const steps = only ? Object.fromEntries(Object.entries(all).map(([id, a]) => [id, only.includes(id) ? a : null])) : all;
+  if (TUNE_KINDS.includes(kind)) {
+    // A tuning job has only the parts its steps are on (#1470): the idle screw, the mixture screw and the main jet share the carb.
+    const used = new Set(Object.values(all).map((a) => a?.on).filter(Boolean));
+    const parts = Object.fromEntries(Object.entries(v.parts).filter(([k]) => used.has(k)));
+    return { parts, steps, shows: OPEN_TUNE_KINDS.includes(kind) ? [] : v.shows ?? [], hides: [], rounds: null };
+  }
   const brakes = BRAKE_JOB_KINDS.includes(kind) || kind === 'crash'; // the crash damage is on the bent wheel, with the rod behind it (#1469)
   if (!WHEEL_JOB_KINDS.includes(kind) && !brakes) {
     const open = OPEN_JOB_KINDS.includes(kind); // the tap and the fuel are in the open: nothing draws through the bodywork (#1460)
     const plug = kind === 'plug'; // only a plug job lifts the Griffin's cover or works a car's plugs in turn
-    return { parts: v.parts, steps, shows: open ? [] : v.shows ?? [], hides: plug ? v.hides ?? [] : [], rounds: plug ? v.rounds ?? null : null };
+    // The tuning jobs' parts (#1470) are left out of the rest: the idle screw shares the carb's node with the carb itself.
+    const parts = Object.fromEntries(Object.entries(v.parts).filter(([, p]) => !p.tune));
+    return { parts, steps, shows: open ? [] : v.shows ?? [], hides: plug ? v.hides ?? [] : [], rounds: plug ? v.rounds ?? null : null };
   }
   const words = where ?? wheelWords([{ name: wheel }], 0);
   const WHERE = { hub: `on the ${words} wheel's hub`, under: `the ${words}, from under the frame`, brake: `behind the ${words} wheel`, axle: `in the ${words} wheel's hub`, rod: `behind the ${words} wheel, to the steering` };
@@ -1653,7 +1797,7 @@ export class HandJob {
       // A spanner on the fixing this step turns, the wrong one: it slips.
       const fixing = this.parts[part]?.fixing;
       // (Not on a step done by hand: with a tool in your hands there, it is put down first.)
-      if (part === act.on && act.with !== HAND && fixing && tool && isSpanner(tool) && step.kind === 'hold') {
+      if (part === act.on && act.with !== HAND && fixing && tool && isSpanner(tool) && step.kind !== 'press') {
         this.slipping = 1e-6;
         this.slipTool = tool;
         return [{ type: 'slip', tool, part }];

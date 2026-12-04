@@ -11,6 +11,7 @@ import { holdInView } from '../items/heldView.js';
 import { DEFAULT_SERVICE_PARAMS, SERVICE_PARAM_RANGES, ServiceRun, servicePlan, factsOf, stateOf, dueBook, applyServiceReward } from './service.js';
 import { JOB_GROUPS, menuRows, pointAtGroup, shownGroup, stepGroup, stepRow, stepTool } from './benchMenu.js';
 import { HandJobHost } from './handJobHost.js';
+import { TUNE_KINDS, TUNE_WAYS, isTuneKind } from './tuneSteps.js';
 import { jobSpec } from './handJob.js';
 import { WorkshopManual } from './manualHost.js';
 import { DEFAULT_BENCH_PARAMS, BENCH_PARAM_RANGES, JOBS, JOB_KINDS, ENGINE_JOB_KINDS, BenchJob, finishJob, jobAvailable, jobPart, tyreJobFor, inBay, benchCandidates, bootLook, exhaustJointLook, clutchLook, valvesLook, crashLook, plasticLook, beltLook, cableLook } from './benchJobs.js';
@@ -106,8 +107,13 @@ export class Bench {
     const blade = unit.quad.snowBlade?.fitted ? 'snowBladeOff' : 'snowBlade';
     // The air filter and the belt check are rows of their own as well as steps of the service (#1462, #1466), so they can be done by hand:
     // canBegin keeps each to the service plan.
-    const own = this.stillFound(unit) ? [...unit.barnFind.kinds, ...(unit.engine.params.noStarter ? [] : [charger])] : [...JOB_KINDS, 'filter', 'belt', charger, blade];
+    const own = this.stillFound(unit) ? [...unit.barnFind.kinds, ...(unit.engine.params.noStarter ? [] : [charger])] : [...JOB_KINDS, 'filter', 'belt', charger, blade, ...this.tuneKindsFor(unit)];
     return [...own, ...SHED_JOB_KINDS, ...ENGINE_JOB_KINDS];
+  }
+
+  /** The toolbox's adjustments this vehicle has jobs by hand for (#1470): its spec's, the main jet only on a two-stroke. */
+  tuneKindsFor(unit) {
+    return TUNE_KINDS.filter((k) => jobSpec(unit.model, k) && (TUNE_WAYS[k]?.key !== 'jet' || unit.engine.params.strokes === 2));
   }
 
   /** What fitting new tyres to this vehicle takes: { part, count, axle }, or null while its tyres are not worn enough. */
@@ -200,6 +206,12 @@ export class Bench {
   }
 
   canBegin(kind, unit) {
+    if (isTuneKind(kind)) {
+      // The toolbox's adjustments by hand (#1470): where the vehicle has the part, the jet only on a two-stroke, the tyres with the compressor.
+      if (TUNE_WAYS[kind]?.key === 'jet' && unit.engine.params.strokes !== 2) return false;
+      if (this.fromPit && !this.toolboxHere()) return false;
+      return !!this.hand?.tuneSpec(unit, kind) && !this.game.workshop?.tuneWhyNot(unit, kind);
+    }
     if (this.fromPit && SHED_JOBS[kind]?.piece !== 'pit' && !this.toolboxHere()) return false; // from down in the pit only its own jobs go without the toolbox (#329)
     if (ENGINE_JOB_KINDS.includes(kind)) return !this.engineWhyNot(kind, unit) && !unit.engine.isRunning;
     if (kind in SHED_JOBS) return !this.shedWhyNot(kind, unit);
