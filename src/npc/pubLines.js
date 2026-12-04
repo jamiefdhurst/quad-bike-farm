@@ -4,7 +4,7 @@
 
 export const PUB_BANTER = [
   // Waiting in the car park.
-  { when: 'atPub', lines: [['jess', 'We could just go in. One drink. Nobody would know.'], ['amy', 'The door is painted on, Jess.'], ['jess', 'Then we paint a drink on too.']] },
+  { when: 'atPub', lines: [['jess', 'We could just go in. One drink, middle of the shift. Nobody would know we were gone.'], ['amy', 'The door is painted on, Jess.'], ['jess', 'Then we paint a drink on too.']] },
   { when: 'atPub', lines: [['amy', 'That sign is lovely, you know. Someone has taken real care over it.'], ['jess', 'It is a horse and a plough. I would have put a pint on it.']] },
   { when: 'atPub', lines: [['jess', 'What would you have, if you were having something?'], ['amy', 'A lemonade. A proper one, with ice.'], ['jess', 'A lemonade. At a pub. Unreal.']] },
   { when: 'atPub', lines: [['amy', 'I could sit in a beer garden all afternoon.'], ['jess', 'You could sit in a beer garden with nothing to drink all afternoon. Impressive.']] },
