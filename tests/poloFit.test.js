@@ -276,5 +276,5 @@ describe('an open neck, however far undone (#1497)', () => {
       // All the way down, the widest of them at the neck.
       expect(wide, id).toBeGreaterThan(0.05);
     }
-  });
+  }, 90000); // about 13 s alone, but over 40 s in a full parallel run, locally and on CI
 });
