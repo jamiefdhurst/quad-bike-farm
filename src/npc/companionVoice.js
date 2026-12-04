@@ -20,6 +20,7 @@ import { voiceWobble } from './voiceWobble.js';
 import { voiceRoom } from './voiceRoom.js';
 import { SEASON_SITUATIONS } from './seasonLines.js';
 import { hotLine } from './heatLines.js';
+import { syllableLevel } from './mouthTalk.js';
 import { modelOf, whichOfTwo } from '../vehicle/unitIds.js';
 
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
@@ -170,6 +171,7 @@ export class CompanionVoice {
     this.chatter.minGap = p.voiceMinGap;
     this.chatter.chattiness = p.chattiness;
     this.chatter.update(dt);
+    if (this.synthLine && (this.synthLine.t += dt) >= this.synthLine.seconds) this.synthLine = null;
     const which = this.whichNext;
     if (which && (which.left -= dt) <= 0) { this.whichNext = null; this.say(which.key, { force: true }); } // straight after the line it goes with (whichOf)
     this.listener.copy(view.listener);
@@ -1024,11 +1026,13 @@ export class CompanionVoice {
         // Not recorded yet: the browser's voice, if it has a woman's, else just the caption.
         seconds = Speech.duration(line, p.speechRate);
         const volume = sp.muted ? 0 : p.voiceVolume * Math.min(1, sp.masterVolume) * hearing;
-        this.speech.say(line, { volume, rate: p.speechRate, pitch: p.speechPitch });
-      }
+        // Her mouth has no audio to read, so it keeps time with the line (loudness); with no voice at all there's only the caption.
+        this.synthLine = this.speech.say(line, { volume, rate: p.speechRate, pitch: p.speechPitch }) ? { t: 0, seconds } : null;
+      } else this.synthLine = null;
       this.caption(`${this.name ? `${this.name}: ` : ''}“${line}”`, seconds + 0.8);
     } else {
       this.speech.stop();
+      this.synthLine = null;
       seconds = this.sounds.play(line.sound, this.head, p.voiceSoundVolume * raise, voice);
       if (!seconds) return null; // not loaded yet
       if (line.sound === 'laugh') this.companion.laughLeft = seconds; // her eyes screw up while she does
@@ -1042,9 +1046,15 @@ export class CompanionVoice {
 
   /** Stops mid-word (caught talking about you). */
   cut() {
+    this.synthLine = null;
     this.speech.stop();
     this.sounds.stop();
     this.chatter.holdFor(0);
+  }
+
+  /** How loud her voice is this moment, for her mouth (npc/mouthTalk.js): read from the recording, or kept in time with a line the browser says. */
+  loudness() {
+    return this.synthLine ? syllableLevel(this.synthLine.t) : this.sounds.level?.() ?? 0;
   }
 
   /** 1 close by, fading to 0 at the edge of earshot. A shout carries twice as far. */

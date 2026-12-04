@@ -195,16 +195,31 @@ export class CompanionSounds {
     muffle.Q.value = 0.7;
     const send = ctx.createGain(); // into the barn's echo, as the engines do (propagation.js)
     send.gain.value = this.room.send;
-    source.connect(gain).connect(muffle).connect(panner).connect(hub.master);
+    // How loud she is this moment, read after her volume so a raised voice or a shout reads louder (her mouth, npc/mouthTalk.js).
+    // In the chain rather than hung off it, so it is always pulled.
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 1024; // about 21 ms at 48 kHz: a syllable's loudness, not a waveform's
+    source.connect(gain).connect(analyser).connect(muffle).connect(panner).connect(hub.master);
     muffle.connect(send);
     if (hub.reverb) send.connect(hub.reverb);
-    this.active = { source, gain, volume, panner, muffle, send };
+    this.active = { source, gain, volume, panner, muffle, send, analyser };
     this.setPosition(position);
     source.start(0, clip.start, clip.dur); // in seconds of the recording, whatever the rate
     source.onended = () => {
       if (this.active?.source === source) this.active = null;
     };
     return clip.dur / rate;
+  }
+
+  /** How loud what she is saying is this moment (RMS of the last 21 ms, after her volume), 0 when nothing is playing. */
+  level() {
+    const an = this.active?.analyser;
+    if (!an) return 0;
+    const buf = (this.levelBuf ??= new Float32Array(an.fftSize));
+    an.getFloatTimeDomainData(buf);
+    let sum = 0;
+    for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+    return Math.sqrt(sum / buf.length);
   }
 
   /** Keeps a playing clip coming from her head as she moves. */

@@ -8,6 +8,7 @@ import { agendaKey } from './agenda.js';
 import { GO_KINDS } from './tractorGo.js';
 import { showOffBoost } from '../world/kids.js';
 import { registerTuning } from '../core/tuning.js';
+import { TALK_PARAMS, MOUTH_TALK_PARAM_RANGES } from './mouthTalk.js';
 import { DEFAULT_CALL_PARAMS, CALL_PARAM_RANGES, callThem, callSummary } from './callThem.js';
 import { nearestNamedSpot } from './spotNames.js';
 import { underCover } from './soaking.js';
@@ -29,6 +30,7 @@ export class MindsHost {
     registerTuning('Far is far', this.farParams, FAR_WALK_PARAM_RANGES);
     this.callParams = { ...DEFAULT_CALL_PARAMS }; // calling them from your wheel (npc/callThem.js)
     registerTuning('Calling them', this.callParams, CALL_PARAM_RANGES);
+    registerTuning('Talking mouth', TALK_PARAMS, MOUTH_TALK_PARAM_RANGES); // both girls' mouths as they talk (npc/mouthTalk.js, #178), shared by every MouthTalk
     this.moverWatch = new MoverWatchHost(game); // coming over to watch the vehicle mover (npc/moverWatchHost.js, #1349)
     this.girlShed = new GirlShedHost(game); // a girl at the compressor or the parts washer (npc/girlShedHost.js, #328)
   }

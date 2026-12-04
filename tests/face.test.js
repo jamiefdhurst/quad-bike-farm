@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { browOf, browAt, mouthAt, heightField, frontmostZ, onSurface, FACE } from '../src/npc/faceShape.js';
 import { Face, wantedFace, channelsFor, moodFace, FACE_POSES, FACE_CHANNELS, REACTION_FACES, FACE_PICKS, pickFace, DEFAULT_FACE_PARAMS } from '../src/npc/faceExpression.js';
 import { REACTIONS } from '../src/npc/reactions.js';
+import { MouthTalk } from '../src/npc/mouthTalk.js';
 
 // A face that is a gentle dome, highest in the middle, as hers is round the mouth.
 const dome = (x, y) => 0.33 - 2 * x * x - 0.5 * (y - 0.16) ** 2;
@@ -170,7 +171,7 @@ describe('her face in play (Companion.updateFace)', () => {
     const { Companion } = await import('../src/npc/companion.js');
     const make = (over = {}) => {
       const laid = [];
-      const c = { mood: { value: 0 }, reaction: null, laughLeft: 0, expression: new Face(), faceParts: { setFace: (ch) => laid.push({ ...ch }) }, ...over };
+      const c = { mood: { value: 0 }, reaction: null, laughLeft: 0, expression: new Face(), talk: new MouthTalk(), faceNow: {}, rig: {}, faceParts: { setFace: (ch) => laid.push({ ...ch }) }, ...over };
       return { c, laid, step: (seconds) => { for (let t = 0; t < seconds; t += 0.05) Companion.prototype.updateFace.call(c, 0.05); } };
     };
     const happy = make({ mood: { value: 0.95 } });
@@ -184,5 +185,18 @@ describe('her face in play (Companion.updateFace)', () => {
     laughing.step(1);
     expect(laughing.laid.at(-1).open).toBeGreaterThan(0.9);
     expect(laughing.laid.at(-1).headBack).toBeGreaterThan(0.9);
+    // Talking (#178): her lips part with her voice's loudness, shut again when it stops, and stay shut under a helmet.
+    let level = 0.13;
+    const voice = { loudness: () => level };
+    const talking = make({ voice });
+    talking.step(0.2);
+    expect(talking.laid.at(-1).open).toBeGreaterThan(0.3);
+    level = 0;
+    talking.step(0.4);
+    expect(talking.laid.at(-1).open).toBeLessThan(0.01);
+    level = 0.2;
+    const helmeted = make({ voice, rig: { underHelmet: true } });
+    helmeted.step(0.5);
+    expect(helmeted.laid.at(-1).open).toBe(0);
   });
 });
