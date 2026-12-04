@@ -36,6 +36,8 @@ const smooth01 = (t) => {
 export const POLO = {
   ease: 0.0055, // how far the shirt stands off her body (m): close, as a fitted polo is (#1636: 7 mm before; at 5 mm a sliver at
   // Jess's side went into her)
+  sideEase: 0.007, // and easing out to this round her sides, as at a side seam: closer, smoothing the crease between her breast and
+  // her arm pulled it on to her there (#1636). A top already roomier than this is left as it is.
   offsetStep: 0.0012, // it stands off along her facing averaged over one ring of neighbours for each this much of its ease (#1143)
   round: 0.75, // how far the subdivided shirt rounds out between the body's corners (0 flat, 1 full)
   armRound: 0.25, // less on the arms, whose few long triangles would balloon
@@ -638,6 +640,8 @@ export function buildTop(body, p = POLO) {
     // A long sleeve is squeezed on the inside of a bent elbow, so it has a little more room there (from the elbow, `s` 0).
     if (p.elbowEase && p.sleeveFrom === 'ForeArm') arm += p.elbowEase * Math.exp(-((sl.s(v) / 0.05) ** 2));
     let e = p.ease * (1 - a) + arm * a;
+    // Round her sides, where the cloth faces across rather than forward.
+    if (p.sideEase > p.ease) e += (p.sideEase - p.ease) * (1 - a) * smooth01((Math.abs(norm(applySkinDir(v.skin, v.normal))[0]) - 0.45) / 0.35);
     // The neck band hugs her neck towards its edge; down an open V, a top worn over another stands off it by `veeEase` (#1602).
     const n = F.neckField(v);
     // Only above its point, and only where its V is wider than the placket of the polo under it: over that placket its edges hug her

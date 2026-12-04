@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { buildAllGirls } from './helpers/girlModels.js';
 import { pose, POSES } from './helpers/clothesThrough.js';
 import { quickRays } from './helpers/rays.js';
+import { CHEST } from '../src/npc/facing.js';
 
 // Her polo under an open layer (#1602): a shirt and tie over it with its buttons undone, or a second polo with its own undone. The
 // polo showed a ragged, saw-toothed edge inside the layer's opening. Down its V the layer's fronts hugged her as a polo's neck does
@@ -22,6 +23,9 @@ const STEP = 0.006; // between rays, in her frame's units (hips to neck), about 
 const LOOKS = [
   ...Array.from({ length: 8 }, (_, n) => ({ name: `shirt over polo, ${n} undone`, style: { kind: 'shirtTie', shirtOverPolo: true, tieLoose: n > 0, shirtButtons: n } })),
   ...Array.from({ length: 6 }, (_, n) => ({ name: `two polos, ${n} undone`, style: { kind: 'doublePolo' }, poloOpen: n })),
+  // Her polo on its own as well, cut with her paint as the game cuts it: fitted closer (#1636), Jess's with 4 undone turned 16 of its
+  // triangles into her in the game, where tests/poloFit.test.js, built without her paint, found none.
+  ...Array.from({ length: 6 }, (_, n) => ({ name: `her polo, ${n} undone`, style: { kind: 'polo' }, poloOpen: n, alone: true })),
 ];
 
 let bodyMesh; // outfit.js's, loaded with it
@@ -82,7 +86,7 @@ function cutsSeen(rig) {
 }
 
 /** The polo's drawn triangles over her bust that face into her (src/npc/facing.js), in figure.js's body frame, as tests/poloFit.test.js counts them. */
-async function facingIn(rig) {
+async function facingIn(rig, region = BUST) {
   const { clothFacingIn } = await import('../src/npc/facing.js');
   const { bodyFrame } = await import('../src/npc/figure.js');
   const body = bodyMesh(rig);
@@ -97,7 +101,7 @@ async function facingIn(rig) {
     if (t.every((i) => shell.verts[i].apart)) continue; // the turned-in strips along its edges face her by design
     for (const i of t) tris.push(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]);
   }
-  return clothFacingIn(frame.toBody(Float32Array.from(tris)), frame.toBody(body.geometry.attributes.position.array), BUST).length;
+  return clothFacingIn(frame.toBody(Float32Array.from(tris)), frame.toBody(body.geometry.attributes.position.array), region).length;
 }
 
 describe('her polo under an open layer (#1602)', () => {
@@ -113,8 +117,9 @@ describe('her polo under an open layer (#1602)', () => {
       for (const look of LOOKS) {
         outfit.restyle(rig, { ...base, poloOpen: look.poloOpen ?? base.poloOpen, jumper: null, coat: null }, completeStyle(look.style));
         const facing = await facingIn(rig);
+        const chest = look.alone ? await facingIn(rig, CHEST) : 0;
         await pose(rig, POSES.stood);
-        found[`${id}, ${look.name}`] = { cuts: cutsSeen(rig), facing };
+        found[`${id}, ${look.name}`] = { cuts: cutsSeen(rig), facing, chest };
       }
     }
   }, 600000);
@@ -125,6 +130,8 @@ describe('her polo under an open layer (#1602)', () => {
         const { cuts, facing } = found[`${id}, ${look.name}`];
         expect(cuts, 'rays meeting her body through a cut in her polo').toBe(0);
         expect(facing, 'triangles of her polo over her bust facing into her').toBe(0);
+        // On its own, over her whole chest out to her arms too, no more than today: 2, folds where her breast meets her arm.
+        expect(found[`${id}, ${look.name}`].chest, 'triangles of her polo over her chest facing into her').toBeLessThanOrEqual(2);
       });
     }
   }
