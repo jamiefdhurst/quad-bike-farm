@@ -17,8 +17,8 @@ export const EYE_LOOK = {
   lowerLash: 0.55, // how much lighter the ring is under the eye than over it (0 as dark, 1 her skin): lashes on top, a soft lower lid
   iris: 0.7, // the iris's radius as a share of the white's half-width
   pupil: 0.4, // the pupil's as a share of the iris's
-  rings: 8,
-  segments: 32,
+  rings: 5, // few: the white is nearly flat, and a view with the girls in it is near its triangle budget
+  segments: 24,
 };
 
 const SIZE = 128;
