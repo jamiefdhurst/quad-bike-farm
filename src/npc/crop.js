@@ -14,7 +14,7 @@ const smooth01 = (t) => {
 };
 
 export const CROP = {
-  ease: 0.01, // how far it stands off her
+  ease: 0.013, // how far it stands off her (1 cm before Jess went up to 1.5: skin came through low on her side, #1636)
   top: 0.04, // at her front, its top edge this far above the fullest part of her bust
   under: 0.09, // and its bottom edge this far below it: under her bust's lowest point, about 7.5 cm below its fullest (#1143)
   backTop: -0.022, // round her back, a narrow band: its top this far above her bust's height (below it)
