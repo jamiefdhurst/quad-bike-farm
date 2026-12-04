@@ -1501,7 +1501,10 @@ function addEachGarment(rig, outfit) {
   // jumper crossed back inside it and the top showed through (#1143).
   const top = outer ?? polo;
   if (jumper && top) tuckUnder(top, jumper);
-  if (jumper) for (const under of [polo, outer]) hideUnder(under, jumper);
+  // Her polo under a second polo hidden as under a jumper: with her arms moving (driving, holding on), it came a few millimetres
+  // out through the second one round her armpits, a split under the arm (#306).
+  hideUnder(polo, kind === 'doublePolo' ? outer : null, jumper);
+  hideUnder(outer, jumper);
   // A collar lies on its own top and on the jumper over everything (its neck is low enough for collars to come out over it), never
   // on a shirt worn over its top: under that it's hidden but for where it shows at the neck and down the front.
   const knit = jumper ? [jumper.built.shell] : [];
@@ -1558,14 +1561,17 @@ function addTie(rig, shirt, polo, poloCollar, color, style) {
 }
 
 /**
- * The triangles of a top worn under a jumper or a wax jacket that it hides, left undrawn (polo.js, hiddenUnder): wholly under the
- * layer's cloth, they can't be seen, and where a corner pushed them a few millimetres through it they showed (#1143).
+ * The triangles of a top worn under a jumper, a wax jacket or a second polo that it hides, left undrawn (polo.js, hiddenUnder):
+ * wholly under any of the layers' cloth, they can't be seen, and where a corner pushed them a few millimetres through it they showed
+ * (#1143; under a second polo, at her armpits with her arms moving, #306).
  */
-function hideUnder(top, layer) {
-  if (!top?.mesh || !layer?.built) return;
-  const hidden = hiddenUnder(top.built.shell, layer.built.shell);
-  const index = top.built.shell.tris.filter((t) => !t.every((i) => hidden[i])).flat();
+function hideUnder(top, ...layers) {
+  const over = layers.filter((l) => l?.built);
+  if (!top?.mesh || !over.length) return;
+  const hidden = over.map((l) => hiddenUnder(top.built.shell, l.built.shell));
+  const index = top.built.shell.tris.filter((t) => !t.every((i) => hidden.some((h) => h[i]))).flat();
   top.mesh.geometry.setIndex(index);
+  top.mesh.userData.shellIndex = top.built.shell.tris.flat(); // the whole of it, drawn or not, for the clothes tests
 }
 
 /** Her polo's sleeves pulled back inside the top over it (polo.js, tuckSleeves), and its mesh moved to match. */

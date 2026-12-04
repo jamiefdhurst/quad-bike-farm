@@ -47,19 +47,23 @@ export const LIMITS = {
     astride: 0.04, // 37 mm: Jess's wax jacket into her shorts, at the top of her thigh
     driving: 0.044, // 40 mm: Amy's second polo into her belly, leant to the bars
     armsUp: 0.037, // 34 mm: Amy's polo out through her shirt's shoulder
+    gripping: 0.04, // 37 mm: Jess's wax jacket into her shorts, as astride
     sideSaddle: 0.04, // 37 mm: Jess's wax jacket into her shorts
   },
 };
 
 // Poses as the game makes them: the model's clips, the thighs swung out to straddle a seat (Companion `legSpread`, 0.38), leant to
 // the bars as `poseDriving` does (0.18), and hands placed by the same two-bone reach the game uses, from her shoulders in her own frame
-// (x to her left, y up, z forward): on the grips, and up as Jess cheers (`poseReacting`, `reactCheerArms` 1). Side-saddle is sat with
+// (x to her left, y up, z forward): on the grips, on the pillion's rails, and up as Jess cheers (`poseReacting`, `reactCheerArms` 1). Side-saddle is sat with
 // her legs together (`seatSpread` is 0 for it); turning her on the seat turns all of her and changes nothing here.
 export const POSES = {
   stood: { clip: 'Idle' },
   astride: { clip: 'SitIdle', spread: 0.38 },
   driving: { clip: 'SitIdle', spread: 0.38, lean: 0.18, hands: { at: [-0.08, -0.3, 0.42], pole: [0.35, -0.25, -0.1] } },
   armsUp: { clip: 'Idle', hands: { at: [0.28, 0.5, 0.1], pole: [0.5, 0, -0.1] } },
+  // On the back with nobody in front, holding the rails beside her hips (pillionPose.js, aloneHold: a quad's pillionGripLeft and
+  // Right), her elbows out and back (#306).
+  gripping: { clip: 'SitIdle', spread: 0.38, hands: { at: [0.05, -0.47, 0.05], pole: [0.3, 0, -0.3] } },
   sideSaddle: { clip: 'SitIdle', spread: 0 },
 };
 
@@ -346,7 +350,7 @@ export function clothesSuite(id, group) {
     }, 60000);
 
     for (const name of names) {
-      it(`in ${name}, as made and stood, astride, driving, arms up and side-saddle`, async () => {
+      it(`in ${name}, as made and stood, astride, driving, arms up, gripping and side-saddle`, async () => {
         const readings = [];
         const report = process.env.CLOTHES_REPORT ? (measure, what, value) => readings.push({ measure, what, value }) : null;
         const fails = await measureOutfit(girl.rig, base, name, null, report);
