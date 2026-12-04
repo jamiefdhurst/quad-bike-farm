@@ -74,7 +74,7 @@ describe('a bigger bust', () => {
     expect(at(1, APEX.y - 0.1)).toBeGreaterThan(at(1, APEX.y + 0.1));
     // Low down, a bigger bust still stands out more than in proportion (its height grows with it).
     const low = APEX.y - 0.17;
-    expect(at(1.4, low)).toBeGreaterThan(1.4 * at(1, low));
+    expect(at(1.5, low)).toBeGreaterThan(1.5 * at(1, low));
   });
 });
 
@@ -101,7 +101,7 @@ describe('her seat', () => {
 describe('two breasts, not one', () => {
   it('stands her middle out less than either apex, so there is a dip between them', () => {
     // The model is nearly as far forward down her middle as at the apexes; pushed out alike, the two read as one shape (#1134).
-    for (const bust of [1, 1.4]) {
+    for (const bust of [1, 1.5]) {
       const forward = (x, z) => z + figureOffset(x, APEX.y, z, APEX, { bust, waist: 0, hips: 0 })[2];
       const apex = forward(APEX.x, APEX.z);
       const middle = forward(0, APEX.z - 0.015);
@@ -111,7 +111,7 @@ describe('two breasts, not one', () => {
 
   it('moves her middle only in depth, so the two sides never cross', () => {
     for (const z of [0.2, 0.3, 0.35]) {
-      const [dx, dy] = figureOffset(0, APEX.y, z, APEX, { bust: 1.4, waist: 0, hips: 0 });
+      const [dx, dy] = figureOffset(0, APEX.y, z, APEX, { bust: 1.5, waist: 0, hips: 0 });
       expect(dx).toBe(0);
       expect(Math.abs(dy)).toBeLessThan(0.05);
     }
@@ -158,7 +158,7 @@ describe('the drawn bust (#1143)', () => {
 describe('the written target (bustShape.js)', () => {
   it("hangs: its fullest point below the middle of its height, at about mid upper arm", async () => {
     const { bustPoint, bustOutline } = await import('../src/npc/bustShape.js');
-    for (const size of [1, 1.4]) {
+    for (const size of [1, 1.5]) {
       const o = bustOutline(size);
       let full = null;
       let top = -Infinity;
@@ -177,7 +177,7 @@ describe('the written target (bustShape.js)', () => {
 
   it('carries straight on from her chest at the top of its upper slope, so it joins her without an angle', async () => {
     const { bustPoint, chestWall } = await import('../src/npc/bustShape.js');
-    for (const size of [1, 1.4]) {
+    for (const size of [1, 1.5]) {
       for (const u of [-0.5, 0, 0.5]) {
         // Her chest just above it slopes forward as her own upper chest does (0.4 to 0.5 forward per unit down at her middle, less
         // towards her sides, where it falls back into the hollow in front of her shoulder), and the bust leaves it at close to that
@@ -200,12 +200,12 @@ describe('the written target (bustShape.js)', () => {
 
   it("makes Jess's bigger every way and wider from the front", async () => {
     const { bustOutline, bustPoint } = await import('../src/npc/bustShape.js');
-    const amy = bustOutline(1), jess = bustOutline(1.4);
+    const amy = bustOutline(1), jess = bustOutline(1.5);
     expect(jess.project).toBeGreaterThan(amy.project);
     expect(jess.cx + jess.outer + jess.spill * jess.project).toBeGreaterThan(amy.cx + amy.outer + amy.spill * amy.project);
     expect(jess.down).toBeGreaterThan(amy.down);
     // Seen from the front, her outer side reaches further out.
     const out = (size) => Math.max(...[0.2, 0.4, 0.6, 0.8].map((u) => bustPoint(u, -0.2, size).x));
-    expect(out(1.4)).toBeGreaterThan(out(1) + 0.01);
+    expect(out(1.5)).toBeGreaterThan(out(1) + 0.01);
   });
 });

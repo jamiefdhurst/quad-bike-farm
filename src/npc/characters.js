@@ -180,9 +180,9 @@ export const CHARACTERS = [
       blinkSteady: 0, // at all sorts of gaps
       // Shorter than Amy and curvier: a fuller bust, a narrower waist and wider hips.
       height: 1.52,
-      bust: 1.4,
-      waist: 1.15,
-      hips: 1.2,
+      bust: 1.5,
+      waist: 1.25,
+      hips: 1.3,
       walkSpeed: 1.4,
       boredAfterMin: 20,
       boredAfterMax: 70,
