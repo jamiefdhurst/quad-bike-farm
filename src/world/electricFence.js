@@ -39,8 +39,18 @@ export function createElectricFence(layout) {
   const dir = { x: (to[0] - from[0]) / length, z: (to[1] - from[1]) / length };
   const gap = { at: f.from ? f.gap.at : f.gap.at - f.fromX, half: f.gap.half };
   const fence = { ...f, from, to, length, dir, gap, heights: f.heights ?? [0.55, 0.95] };
-  /** The yaw that turns the warning sign (a plane facing +z) to face across the wire: 0 for a wire along x. */
-  fence.signYaw = Math.atan2(dir.z, dir.x);
+  /**
+   * The warning signs: one on each face of both stout posts at the gap, where people cross (#1207), each `off` m out from the post's middle so
+   * it sits on the post's face and faces away from the wire. `{ s, x, z, yaw }`, the yaw turning a plane that faces +z to face out.
+   */
+  fence.signs = (off) => {
+    const n = { x: -dir.z, z: dir.x }; // across the wire
+    return [gap.at - gap.half, gap.at + gap.half].flatMap((s) =>
+      [1, -1].map((side) => {
+        const p = { x: from[0] + dir.x * s, z: from[1] + dir.z * s };
+        return { s, x: p.x + n.x * off * side, z: p.z + n.z * off * side, yaw: Math.atan2(n.x * side, n.z * side) };
+      }));
+  };
   /** The point `s` m along the line. */
   fence.pointAt = (s) => ({ x: from[0] + dir.x * s, z: from[1] + dir.z * s });
   /** Where (x, z) is against the line: `s` m along it and `off` m to one side. */

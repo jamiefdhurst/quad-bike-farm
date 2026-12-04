@@ -44,8 +44,10 @@ export const BOUNDARY_TRACK_PLAN = {
       after: 15,
       before: 23,
       points: [
-        [406, 829], [399, 818], [398, 800], [398, 655], [391, 622], [388, 604], [380, 590], [366, 588], [219, 588], // down the hill's east end and along its foot
-        [199.6, 584], [199.6, 520], [197, 501], [186, 500], [120, 500], [56, 500], // over the ford, up the green lane and along Far Field's south side
+        [406, 829], [399, 818], [398, 800], [398, 655], [391, 622], [388, 604], [380, 590], [366, 588], [217, 588], // down the hill's east end and along its foot
+        // A 9 m bend onto the green lane's line, square to the ford's mud before it starts (#1207); the points close up gradually, as the curve
+        // through them loops where a short gap meets a long one.
+        [213.5, 588], [210.9, 588], [208.6, 588], [206.3, 587.7], [204.1, 586.8], [202.2, 585.4], [200.8, 583.5], [199.9, 581.3], [199.6, 579], [199.6, 576.7], [199.6, 573.2], [199.6, 568], [199.6, 560], [199.6, 520], [197, 501], [186, 500], [120, 500], [56, 500], // over the ford, up the green lane and along Far Field's south side
       ],
     },
   ],
