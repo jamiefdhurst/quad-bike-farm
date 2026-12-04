@@ -1469,6 +1469,7 @@ export class Quad {
   /** Takes the fitted pod off and returns it. */
   removePod() {
     const pod = this.pod;
+    if (pod) this.world?.farDetail?.wake(this.model); // a parked vehicle's still parts are drawn merged: put back first, or the pod stays drawn (#1615)
     if (pod) pod.group.parent?.remove(pod.group);
     this.pod = null;
     if (this.model.userData.podPost) this.model.userData.podPost.visible = false;
@@ -1582,7 +1583,7 @@ export class Quad {
     // The bodged light bar is wired past the key: it lights only with the key off, and runs the battery down while it does.
     if (this.canBodge) {
       e.battery = Math.max(0, e.battery - this.bodges.updateBar(dt, { keyOn: e.ignitionOn, battery: e.batteryOut ? 0 : e.battery }));
-      setBodges(this.model, this.bodges);
+      setBodges(this.model, this.bodges, !!e.silencerOff);
     }
     e.bodgeLoud = this.bodges.exhaustLoud; // every frame, so an engine swapped out of the bodged quad leaves the can behind
     setSnorkel(this.model, this.snorkel.fitted);

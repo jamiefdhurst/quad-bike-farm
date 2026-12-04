@@ -323,7 +323,7 @@ function addExhaust(root, MAT) {
   mesh(new THREE.CylinderGeometry(X.can.r1, X.can.r0, len, 18), MAT.exhaust, can, 'silencer');
   partMark(can, 'exhaustJoint', 0, -len / 2, 0); // where the pipe slides into the can under its clamp, for the exhaust jobs by hand (#1463)
   mesh(new THREE.CylinderGeometry(X.can.r1 * 0.78, X.can.r1 * 0.78, 0.03, 16).translate(0, len / 2 + 0.012, 0), MAT.chrome, can, 'silencerTip');
-  mesh(new THREE.CircleGeometry(X.can.r1 * 0.45, 12).rotateX(-Math.PI / 2).translate(0, len / 2 + 0.028, 0), MAT.hole, can);
+  mesh(new THREE.CircleGeometry(X.can.r1 * 0.45, 12).rotateX(-Math.PI / 2).translate(0, len / 2 + 0.028, 0), MAT.hole, can, 'silencerBaffle'); // named: kept apart, off with the can (#1615)
   tube([-0.19, 0.66, -0.58], [-0.1, 0.7, -0.55], 0.0055, MAT.steel, root, 6);
   // The heat shield: a perforated plate over the pipe's run, in a bright metal with a row of holes, held off the pipe on two stand-offs.
   const S = X.shield;

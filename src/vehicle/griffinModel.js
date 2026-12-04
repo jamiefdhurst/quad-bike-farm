@@ -742,12 +742,14 @@ export function buildGriffinModel({ bodyColor = 0xb8322e, reg = null, own = true
     partMark(root, 'exhaustJoint', NX, 0.22, ez + 0.21);
     const liner = PAL.black.clone();
     liner.side = THREE.DoubleSide;
-    add(new THREE.CylinderGeometry(0.047, 0.047, 0.2, 20, 1, true).rotateX(Math.PI / 2), liner, root).position.set(NX, 0.22, ez + 0.1 + 0.005);
-    add(new THREE.TorusGeometry(0.0525, 0.007, 6, 20), PAL.chrome, root).position.set(NX, 0.22, ez - 0.0); // the rolled lip
-    const baffle = add(new THREE.CircleGeometry(0.048, 20), liner, root); // the dark disc inside, facing out of the mouth
+    // Each piece of the can named, so it is kept apart and comes off with it (#1615).
+    const inCan = (m, name) => ((m.name = name), m);
+    inCan(add(new THREE.CylinderGeometry(0.047, 0.047, 0.2, 20, 1, true).rotateX(Math.PI / 2), liner, root), 'silencerLiner').position.set(NX, 0.22, ez + 0.1 + 0.005);
+    inCan(add(new THREE.TorusGeometry(0.0525, 0.007, 6, 20), PAL.chrome, root), 'silencerLip').position.set(NX, 0.22, ez - 0.0); // the rolled lip
+    const baffle = inCan(add(new THREE.CircleGeometry(0.048, 20), liner, root), 'silencerBaffle'); // the dark disc inside, facing out of the mouth
     baffle.position.set(NX, 0.22, ez + 0.14);
     baffle.rotation.y = Math.PI;
-    add(new THREE.CylinderGeometry(0.02, 0.02, 0.04, 10, 1, true).rotateX(Math.PI / 2), liner, root).position.set(NX, 0.22, ez + 0.12); // the pipe's mouth inside it
+    inCan(add(new THREE.CylinderGeometry(0.02, 0.02, 0.04, 10, 1, true).rotateX(Math.PI / 2), liner, root), 'silencerMouth').position.set(NX, 0.22, ez + 0.12); // the pipe's mouth inside it
   }
 
   // The front seats: Jess's aftermarket buckets, tall with the headrest built in and a slot through it for a harness, big bolsters on the back and the

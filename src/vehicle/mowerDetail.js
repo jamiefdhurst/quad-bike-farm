@@ -388,7 +388,7 @@ export function addMowerEngine(root, MAT) {
   tip.name = 'exhaustTip';
   tip.position.set(sx, sy, sz - 0.1);
   root.add(tip);
-  rbox(0.06, 0.003, 0.14, 0.001, MAT.engineDark, sx, sy + 0.045, sz, root, 'heatShield');
+  rbox(0.06, 0.003, 0.14, 0.001, MAT.engineDark, sx, sy + 0.045, sz, root, 'silencerShield'); // on the can: off with it (#1615)
 }
 
 /** Faded decals: the maker's name on the bonnet's sides, a 12 on the flank and a sticker on the box. */
