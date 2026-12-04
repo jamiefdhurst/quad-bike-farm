@@ -675,7 +675,10 @@ export class Workshop {
     const e = this.unit.engine;
     if ((!this.offStock(this.unit).length && !e.silencerOff) || this.lacks('act:reset')) return;
     // By hand, a setting at a time on its part (#1470); the silencer goes back on here, as it is its own job (#1615).
-    if (this.game.bench?.hand?.tuneSpec(this.unit, STOCK_KIND)) {
+    const spec = this.game.bench?.hand?.tuneSpec(this.unit, STOCK_KIND);
+    const why = spec && (this.tuneWhyNot(this.unit, STOCK_KIND) ?? this.boxWhyNot(spec));
+    if (why) return this.game.hud.toast(why, 3); // nothing changed, the silencer included, until it can start
+    if (spec) {
       if (e.silencerOff) {
         e.silencerOff = false;
         this.game.hud.toast(SILENCER_ON);
@@ -761,11 +764,17 @@ export class Workshop {
     const q = this.entryFor(unit);
     const way = TUNE_WAYS[kind];
     const before = { ...q.settings };
-    return {
-      click: (step) => this.tuneClick(unit, way, step),
+    const turner = {
+      clicked: false, // whether anything moved, for the girls' word at the end
+      click: (step) => {
+        const r = this.tuneClick(unit, way, step);
+        if (r === 'moved') turner.clicked = true;
+        return r;
+      },
       reading: (step) => this.tuneReading(unit, way?.key, step),
-      done: (job) => this.tuneDone(unit, kind, before, job),
+      done: (job) => this.tuneDone(unit, kind, before, job, turner.clicked),
     };
+    return turner;
   }
 
   /** The tyre index a tyre job's step (its wheel, 'fl') is on, or -1. */
@@ -814,7 +823,7 @@ export class Workshop {
   }
 
   /** A tuning job finished: what it left, and the girls' word on it, as the panel's adjustments had (onTinker). */
-  tuneDone(unit, kind, before, job) {
+  tuneDone(unit, kind, before, job, clicked = true) {
     const q = this.entryFor(unit);
     if (kind === STOCK_KIND) {
       for (const c of this.game.companions) c.voice.onTinker?.('stock');
@@ -828,7 +837,7 @@ export class Workshop {
       if (leanStarve(err, p) > 0) say = 'jetLean';
       else if (jetTrue(err, p) > 0.85) say = 'jetRight';
     }
-    const moved = key === 'tyres' || q.settings[key] !== before[key];
+    const moved = key === 'tyres' ? clicked : q.settings[key] !== before[key];
     if (moved) for (const c of this.game.companions) c.voice.onTinker?.(say);
     if (key === 'tyres') return `The tyres: ${unit.quad.tyres.realWheels.map((w) => `${unit.quad.tyres.psi[w.i].toFixed(1)}`).join(', ')} psi`;
     const row = ROWS.find((r) => r.key === key);
@@ -838,7 +847,7 @@ export class Workshop {
   /** Back to stock by hand (#1470): setting `key` put back as it came on `unit`, exactly, from the snapshot; the stock jet back on the shelf's terms. */
   resetOne(unit, key) {
     const q = this.quads.get(unit);
-    if (!q || !STOCK_ORDER.includes(key)) return;
+    if (!q || !STOCK_ORDER.includes(key) || !this.offStock(unit).includes(key)) return; // never levels tyres that weren't moved
     const stock = stockSettings(q.stock, this.params);
     if (key === 'jet' && q.settings.jet !== 0) this.game.spares.give('jet'); // the stock jet goes back in, the other comes out
     if (key === 'tyres') {

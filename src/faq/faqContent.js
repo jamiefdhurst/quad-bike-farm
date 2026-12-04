@@ -1920,7 +1920,7 @@ export const FAQ_SECTIONS = [
           A new main jet goes in under the float bowl, which comes off with the cross-head. The throttle stop is at the throttle on the bars, its locknut on the 10 mm spanner.
           The rev limiter's plug is in the loom by the plug lead: pull it apart and turn its dial. The clutch springs are under the clutch cover, or on a
           CVT's drive pulley under the belt cover, on the socket set. The tyres are aired one valve at a time on the compressor's line, reading its gauge.
-          Hold on against the end of a setting's travel and you force it: a screw's thread strips, the limiter's dial snaps its stop, a tyre is blown up too hard.`,
+          Hold on against the end of a setting's travel and you force it: a screw's slot strips, the limiter's dial snaps back against its stop, a tyre is blown up too hard.`,
         tip: 'Tuning is done by hand on the part: hold E on a turn step and let go when the reading under the crosshair is where you want it.',
       },
       {

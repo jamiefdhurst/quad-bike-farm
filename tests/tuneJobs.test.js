@@ -194,7 +194,7 @@ describe('a wrong tool slips (#1470)', () => {
 
 describe('too much force strips or snaps (#1470)', () => {
   it('a screw or a dial held on against the end of its travel is forced, in its own words, and the job botched', () => {
-    for (const [kind, part, words] of [['idleUp', 'idleScrew', /thread has stripped/], ['leaner', 'mixtureScrew', /needle is bent/], ['stopOut', 'stopScrew', /stripped in its housing/], ['revsUp', 'revLimiter', /stop has snapped/], ['tyresUp', 'valve_fl', /rated for/]]) {
+    for (const [kind, part, words] of [['idleUp', 'idleScrew', /slot has stripped/], ['leaner', 'mixtureScrew', /too hard for a needle/], ['stopOut', 'stopScrew', /slot has stripped/], ['revsUp', 'revLimiter', /snapped back/], ['tyresUp', 'valve_fl', /rated for/]]) {
       const h = job('farm300', kind, turner(1));
       for (let guard = 0; h.step?.kind !== 'turn' && guard < 5; guard++) {
         const a = h.act;
@@ -437,5 +437,81 @@ describe('started from the toolbox panel and run by the hand job host (#1470)', 
     host.handle(host.hand.release());
     expect(ws.quads.get(unit).settings.idle).toBe(unit.spec.idleRange[0] + 2 * DEFAULT_TUNE_PARAMS.idleStep);
     expect(game.said).toMatch(/^Idle screw: /);
+  });
+});
+
+describe('back to stock run by the hand job host (#1470)', () => {
+  /** The host on `spec`'s quad, a stand-in model with its carb and throttle's end named, and the toolbox behind it. */
+  function hosted(spec = QUAD_SPECS.find((s) => s.id === 'hornet')) {
+    const t = toolbox(spec);
+    const model = new THREE.Group();
+    for (const n of ['carb', 'throttleCable', 'plugCap', 'clutchCover', 'clutchPlates', 'beltCover', 'driveBelt', 'floatBowl', 'wheel_fl']) {
+      const o = new THREE.Object3D();
+      o.name = n;
+      model.add(o);
+    }
+    Object.assign(t.unit.quad, { model, speed: 0, faults: {}, position: new THREE.Vector3() });
+    const items = [];
+    const game = { ...t.ws.game, workshop: t.ws, scene: new THREE.Scene(), interaction: { add: (i) => (items.push(i), i) }, audioHub: { useCue: vi.fn() }, player: { isRiding: false }, toolBoard: { kit: new ToolKit() } };
+    t.ws.game = game;
+    const bench = { params: { ...DEFAULT_BENCH_PARAMS }, asIfOpen: (u, j, fn) => (fn(), null), handle: vi.fn(), say: vi.fn(), clearPart: vi.fn(), held: null };
+    return { ...t, host: new HandJobHost(game, bench), game, items };
+  }
+
+  /** Each step of the job under way done with its own tool on its own part, through the host as E would. */
+  function runThrough({ host, game, items }) {
+    for (let guard = 0; host.hand && guard < 20; guard++) {
+      const a = host.hand.act;
+      game.toolBoard.kit.held = () => (a.with === HAND ? null : a.with);
+      const item = items.find((i) => i.target === host.proxies[a.on]);
+      item.interact();
+      for (let s = 0; s < 1.5 && host.hand?.holding; s += 1 / 60) item.hold(1 / 60);
+      if (host.hand?.holding) host.handle(host.hand.release());
+    }
+  }
+
+  it('puts each setting back as its step is done, exactly from the snapshot', () => {
+    const h = hosted();
+    h.tyres.level(DEFAULT_TUNE_PARAMS.stockPsi);
+    h.ws.entryFor(h.unit);
+    const before = h.snap();
+    clickOn(h.ws, h.unit, 'idleUp', 3);
+    clickOn(h.ws, h.unit, 'stopOut', 2);
+    clickOn(h.ws, h.unit, 'richer', 1);
+    expect(h.snap()).not.toBe(before);
+    const spec = h.host.tuneSpec(h.unit, STOCK_KIND);
+    expect(Object.entries(spec.steps).filter(([, a]) => a).map(([id]) => id)).toEqual(['idle', 'mixture', 'limiter']);
+    h.host.start(h.unit, new BenchJob(STOCK_KIND, DEFAULT_BENCH_PARAMS), spec);
+    runThrough(h);
+    expect(h.host.active).toBe(false);
+    expect(h.snap()).toBe(before);
+  });
+
+  it("leaves a tyre that has gone down alone when the tyres weren't moved", () => {
+    const h = hosted();
+    h.tyres.level(DEFAULT_TUNE_PARAMS.stockPsi);
+    h.ws.entryFor(h.unit);
+    h.tyres.psi[2] = 1.5; // a slow puncture
+    clickOn(h.ws, h.unit, 'idleUp', 1);
+    h.host.start(h.unit, new BenchJob(STOCK_KIND, DEFAULT_BENCH_PARAMS), h.host.tuneSpec(h.unit, STOCK_KIND));
+    runThrough(h);
+    expect(h.tyres.psi[2]).toBe(1.5);
+  });
+
+  it("puts a car's or the tractor's clutch back at once, having no springs to get at, and starts no empty job for it", async () => {
+    const { TOR_SPEC } = await import('../src/vehicle/quadSpecs.js');
+    const h = hosted(TOR_SPEC);
+    h.ws.entryFor(h.unit);
+    const before = h.snap();
+    h.ws.apply({ ...h.ws.quads.get(h.unit).settings, clutch: 1 }, h.unit); // set on the panel's row, as there is no job by hand for it
+    expect(h.ws.offStock(h.unit)).toEqual(['clutch']);
+    expect(h.host.tuneSpec(h.unit, STOCK_KIND)).toBeNull();
+    // With the idle moved too, the job has the idle's step, and the clutch goes back as it starts.
+    clickOn(h.ws, h.unit, 'idleUp', 1);
+    const spec = h.host.tuneSpec(h.unit, STOCK_KIND);
+    h.host.start(h.unit, new BenchJob(STOCK_KIND, DEFAULT_BENCH_PARAMS), spec);
+    expect(h.ws.offStock(h.unit)).toEqual(['idle']);
+    runThrough(h);
+    expect(h.snap()).toBe(before);
   });
 });

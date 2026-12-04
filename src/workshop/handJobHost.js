@@ -93,8 +93,14 @@ export class HandJobHost {
    */
   tuneSpec(unit, kind) {
     const wheels = new Set((unit?.quad?.tyres?.realWheels ?? []).map((w) => unit.quad.layout?.wheels?.[w.i]?.name?.replace(/^wheel_/, '')).filter(Boolean));
-    const off = kind === STOCK_KIND ? this.game.workshop?.offStock(unit) ?? [] : null;
-    const only = TUNE_WAYS[kind]?.key === 'tyres' ? VALVE_WHEELS.filter((w) => !wheels.size || wheels.has(w)) : off ? [...off, ...(off.includes('clutch') ? ['pulley'] : [])] : null; // a CVT's springs are its pulley step
+    if (kind === STOCK_KIND) {
+      // Only the settings off stock that this vehicle has a part for (a CVT's springs are its pulley step); a car's or the tractor's
+      // clutch row has none, and is put back as the job starts (start). Nothing with a part to do: no job, the panel puts it back at once.
+      const all = jobSpec(unit?.model, kind);
+      const only = (this.game.workshop?.offStock(unit) ?? []).flatMap((k) => (k === 'clutch' ? ['clutch', 'pulley'] : [k])).filter((id) => all?.steps[id]);
+      return only.length ? jobSpec(unit.model, kind, { only }) : null;
+    }
+    const only = TUNE_WAYS[kind]?.key === 'tyres' ? VALVE_WHEELS.filter((w) => !wheels.size || wheels.has(w)) : null;
     if (only && !only.length) return null;
     return jobSpec(unit?.model, kind, { only });
   }
@@ -121,6 +127,8 @@ export class HandJobHost {
     this.hand = new HandJob(job, spec, this.params);
     // A tuning job's setting moves as its turn step clicks round (#1470): the toolbox keeps the vehicle's settings and stock.
     if (isTuneKind(job.kind)) job.turner = this.game.workshop?.turnerFor(unit, job.kind) ?? null;
+    // Back to stock: a setting off stock with no part on this vehicle to do it by (a car's or the tractor's clutch row) goes back now.
+    if (job.kind === STOCK_KIND) for (const k of this.game.workshop?.offStock(unit) ?? []) if (!Object.entries(spec.steps).some(([id, a]) => a && stockKey(id) === k)) this.game.workshop.resetOne(unit, k);
     this.nodes = {};
     this.hidden = (spec.hides ?? []).map((n) => unit.quad.model.getObjectByName(n)).filter((o) => o?.visible);
     for (const o of this.hidden) o.visible = false; // lifted off while the job is on (the Griffin's engine cover)
@@ -480,7 +488,7 @@ export class HandJobHost {
     const act = this.hand.spec.steps[step.id];
     if (act?.off) this.off[act.on] = true;
     if (act?.back) delete this.off[act.on];
-    if (this.hand.kind === STOCK_KIND) this.game.workshop?.resetOne(this.unit, stockKey(step.id)); // back to stock, a setting at a time (#1470)
+    if (this.hand.kind === STOCK_KIND && act) this.game.workshop?.resetOne(this.unit, stockKey(step.id)); // a step done, not one gone past // back to stock, a setting at a time (#1470)
     if (act?.fits) this.game.power?.batteryIn?.(this.unit); // the battery lowered into its tray leaves your hands, for the spanner (#1468)
     if (act?.off && /^wheel_/.test(this.nodes[act.on]?.name ?? '')) this.layWheel(true); // the wheel off, on the floor (#1459)
     if (act?.back && this.lying) this.layWheel(false);

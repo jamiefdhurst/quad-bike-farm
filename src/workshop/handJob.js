@@ -1477,15 +1477,15 @@ const DIESELS = ['hartley', 'yak', 'crag', 'vauclair'];
 
 /** What a setting pushed past the end of its travel does (#1470), for each part's turn step. */
 const FORCED = {
-  idleScrew: "Forced it past the end: the idle screw's thread has stripped in the carb, and it won't hold a setting well",
-  pumpIdle: "Forced it past the end: the idle screw's thread has stripped, and it won't hold a setting well",
-  mixtureScrew: "Screwed it hard in: the mixture screw's needle is bent at its tip",
+  idleScrew: "Forced it past the end: the idle screw's slot has stripped",
+  pumpIdle: "Forced it past the end: the idle screw's slot has stripped",
+  mixtureScrew: "Screwed it hard in against its seat: far too hard for a needle",
   mainJet: 'There is no jet in the kit past that one',
-  stopScrew: "Forced past the end: the stop screw's thread has stripped in its housing",
-  revLimiter: "Forced the dial past its stop: the stop has snapped, and the dial turns loose",
+  stopScrew: "Forced past the end: the stop screw's slot has stripped",
+  revLimiter: "Forced the dial against its stop: it snapped back, no harm done this time",
   clutchSprings: 'There are no springs in the set past those',
   pulleySprings: 'There are no springs in the set past those',
-  valve: 'Too much air: the tyre is blown up past what it is rated for, and the bead has crept on the rim',
+  valve: 'Too much air: the tyre was blown up past what it is rated for',
 };
 
 /**
