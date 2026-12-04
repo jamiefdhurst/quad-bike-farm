@@ -1593,7 +1593,8 @@ function addTie(rig, shirt, polo, poloCollar, color, style) {
 function hideUnder(top, ...layers) {
   const over = layers.filter((l) => l?.built);
   if (!top?.mesh || !over.length) return;
-  settle(top);
+  // Both as a fresh fitting has them here: a second polo over hers may still be tucked under a jumper since taken off.
+  for (const piece of [top, ...over]) settle(piece);
   top.hiddenIn = fittingPass;
   const key = `${sig(top)}|${over.map(sig).join()}`;
   if (top.hiddenKey === key) return; // the same layers over the same cloth as at her last fitting (#872)
