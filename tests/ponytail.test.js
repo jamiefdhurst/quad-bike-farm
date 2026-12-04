@@ -439,6 +439,16 @@ describe('her hair tied back as she turns her head (#1243)', () => {
     let most = 0;
     for (let i = 0; i < pos.length; i += 3) most = Math.max(most, Math.hypot(pos[i] - rest[i], pos[i + 1] - rest[i + 1], pos[i + 2] - rest[i + 2]));
     expect(most).toBeGreaterThan(0.01);
+    // Blown downwind: the wind blows towards -z, so the most-moved point has gone that way in the world, and the roots stay put.
+    strands.updateWorldMatrix(true, false);
+    let far = 0;
+    for (let i = 0; i < pos.length; i += 3) {
+      const now = new THREE.Vector3(pos[i], pos[i + 1], pos[i + 2]).applyMatrix4(strands.matrixWorld);
+      const was = new THREE.Vector3(rest[i], rest[i + 1], rest[i + 2]).applyMatrix4(strands.matrixWorld);
+      if (now.distanceTo(was) > Math.abs(far)) far = now.z - was.z < 0 ? now.distanceTo(was) : -now.distanceTo(was);
+      if (swing.strandWeight[i / 3] === 0) expect(now.distanceTo(was)).toBeLessThan(1e-6);
+    }
+    expect(far).toBeGreaterThan(0.01);
     expect(swing.state.pitch).toBeGreaterThan(0.05); // the tail blown out behind her
     // In a cab or under a roof the air is still: the strands fall back.
     weather.sheltered = true;
@@ -452,7 +462,10 @@ describe('her hair tied back as she turns her head (#1243)', () => {
     weather.soaked.hair = 1;
     swing.update(1 / 60);
     expect(hair.color.r).toBeLessThan(0.4);
-    expect(swing.hair.scale.x).toBeLessThan(0.8);
+    // Slimmer across below the band, but not under it, where the elastic grips it.
+    const across = (pick) => Math.max(...[...swing.rest.keys()].filter((i) => i % 3 === 0 && pick(swing.share[i / 3])).map((i) => Math.abs(swing.rest[i])));
+    expect(across((k) => k === 0)).toBeCloseTo(Math.max(...[...swing.restDry.keys()].filter((i) => i % 3 === 0 && swing.share[i / 3] === 0).map((i) => Math.abs(swing.restDry[i]))), 6);
+    expect(across((k) => k === 1)).toBeLessThan(Math.max(...[...swing.restDry.keys()].filter((i) => i % 3 === 0 && swing.share[i / 3] === 1).map((i) => Math.abs(swing.restDry[i]))) * 0.8);
     expect(strands.material).toBe(hair); // the strands go dark with it
     rig.hairAir = undefined;
     refitOutfit(rig, base);

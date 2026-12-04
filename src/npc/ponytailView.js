@@ -138,7 +138,10 @@ export class PonytailSwing {
     const m = this.hair.material;
     m.color.setScalar(wet.shade);
     m.roughness = wet.roughness;
-    this.hair.scale.x = wet.thin;
+    // Slimmer across below the band only (by how much each point hangs, so the band still grips it), and bent again with it.
+    this.restDry ??= this.rest.slice();
+    for (let i = 0, n = this.share.length; i < n; i++) this.rest[i * 3] = this.restDry[i * 3] * (1 - (1 - wet.thin) * this.share[i]);
+    this.bent.set(0, 0, 0, 0); // forces the bend below
   }
 
   /** The loose strands blown by `air` ([x, y, z] m/s in the world), turned into their own frame, and bent when they have moved enough to see. */
