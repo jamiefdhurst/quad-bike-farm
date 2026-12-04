@@ -50,9 +50,19 @@ export const KIT_YARD_JOBS = {
  */
 export function showSilencer(model, shown, farDetail = null) {
   const parts = silencerParts(model);
-  if (!parts.length || parts[0].visible === shown) return;
-  farDetail?.wake?.(model);
-  for (const o of parts) o.visible = shown;
+  if (!parts.length || (parts[0].visible === shown && !parts[0].userData.takenOff === shown)) return;
+  farDetail?.wake?.(mergeRoot(model));
+  for (const o of parts) {
+    o.visible = shown;
+    o.userData.takenOff = !shown; // far detail hides small parts far away and shows them again near: not one taken off (world/farDetail.js)
+  }
+}
+
+/** The scene's child a model is merged under (world/staticMerge.js merges by the scene's children): the model, or the group it stands in. */
+function mergeRoot(model) {
+  let root = model;
+  while (root.parent?.parent) root = root.parent;
+  return root;
 }
 
 /**

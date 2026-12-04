@@ -1469,7 +1469,12 @@ export class Quad {
   /** Takes the fitted pod off and returns it. */
   removePod() {
     const pod = this.pod;
-    if (pod) this.world?.farDetail?.wake(this.model); // a parked vehicle's still parts are drawn merged: put back first, or the pod stays drawn (#1615)
+    if (pod) {
+      // A parked vehicle's still parts are drawn merged under the scene's child it stands in: put back first, or the pod stays drawn (#1615).
+      let root = this.model;
+      while (root.parent?.parent) root = root.parent;
+      this.world?.farDetail?.wake(root);
+    }
     if (pod) pod.group.parent?.remove(pod.group);
     this.pod = null;
     if (this.model.userData.podPost) this.model.userData.podPost.visible = false;

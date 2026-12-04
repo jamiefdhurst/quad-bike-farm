@@ -448,7 +448,7 @@ export class FarDetail {
 
   showSmall(o, s) {
     for (const m of s.small) {
-      if (!m.visible) m.visible = true;
+      if (!m.visible && !m.userData.takenOff) m.visible = true; // a part taken off the vehicle meanwhile stays off (a silencer, #1615)
       m.userData.farHidden = false;
     }
     s.small.length = 0;

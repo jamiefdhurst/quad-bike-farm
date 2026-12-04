@@ -15,6 +15,7 @@ import { TyreSet, newTyres } from '../src/vehicle/tyres.js';
 import { AirFilter } from '../src/vehicle/airFilter.js';
 import { QuirkSet } from '../src/vehicle/quirks.js';
 import { MotWear } from '../src/farm/mot.js';
+import { FarDetail } from '../src/world/farDetail.js';
 
 // The toolbox's kit jobs by hand (#1615): the silencer taken off and put back, and an analogue or digital pod fitted or taken off.
 
@@ -188,9 +189,9 @@ describe('what each job leaves (#1615)', () => {
   });
 
   it('the silencer is shown or hidden on the model, its merged copy woken first', () => {
-    const can = { name: 'silencer', visible: true };
-    const tip = { name: 'silencerTip', visible: true };
-    const pipe = { name: 'exhaustPipe', visible: true };
+    const can = { name: 'silencer', visible: true, userData: {} };
+    const tip = { name: 'silencerTip', visible: true, userData: {} };
+    const pipe = { name: 'exhaustPipe', visible: true, userData: {} };
     const model = { userData: {}, getObjectByName: (n) => (n === 'silencer' ? can : null), traverse: (f) => [can, tip, pipe].forEach(f) };
     const farDetail = { wake: vi.fn() };
     showSilencer(model, false, farDetail);
@@ -200,6 +201,12 @@ describe('what each job leaves (#1615)', () => {
     expect(farDetail.wake).toHaveBeenCalledTimes(1);
     showSilencer(model, true);
     expect([can.visible, tip.visible]).toEqual([true, true]);
+    // A model standing in a group (the mini moto's) is merged under that group, the scene's child: that is what is woken.
+    const scene = { parent: null };
+    const holder = { parent: scene };
+    const inner = { ...model, userData: {}, parent: holder };
+    showSilencer(inner, false, farDetail);
+    expect(farDetail.wake).toHaveBeenLastCalledWith(holder);
     expect(() => showSilencer(null, false)).not.toThrow();
   });
 });
@@ -284,7 +291,7 @@ describe("the toolbox's buttons start each job by hand in the yard (#1615)", () 
 
 describe('a silencer taken off is still off the model after a reload (#1615)', () => {
   it('is hidden on the freshly dealt model as the save is put back', () => {
-    const can = { name: 'silencer', visible: true };
+    const can = { name: 'silencer', visible: true, userData: {} };
     const unit = () => ({
       dealtIdle: 1450,
       engine: new EngineModel({ strokes: 4 }),
@@ -307,6 +314,23 @@ describe('a silencer taken off is still off the model after a reload (#1615)', (
     restoreVehicle(b, JSON.parse(JSON.stringify(captureVehicle(a))));
     expect(b.engine.silencerOff).toBe(true);
     expect(can.visible).toBe(false);
+  });
+});
+
+describe('a silencer taken off stays off when far detail brings the small parts back (#1615)', () => {
+  it('is left hidden, while the parts far detail hid come back', () => {
+    const can = { name: 'silencer', visible: true, userData: {} };
+    const tip = { name: 'silencerTip', visible: true, userData: {} };
+    const bolt = { name: 'bolt', visible: true, userData: {} };
+    const model = { userData: {}, getObjectByName: (n) => (n === 'silencer' ? can : null), traverse: (f) => [can, tip, bolt].forEach(f) };
+    // Far away, far detail hid the small parts (the can, its tip and a bolt); then the silencer was taken off; then you came near.
+    const s = { small: [can, tip, bolt] };
+    for (const m of s.small) m.visible = false;
+    showSilencer(model, false);
+    FarDetail.prototype.showSmall.call({ dropSmallShadows: () => {} }, model, s);
+    expect([can.visible, tip.visible, bolt.visible]).toEqual([false, false, true]);
+    showSilencer(model, true);
+    expect([can.visible, tip.visible]).toEqual([true, true]);
   });
 });
 
