@@ -1483,7 +1483,13 @@ function addEachGarment(rig, outfit) {
   else if (outfit.polo && (!shirtTie || style.shirtOverPolo)) polo = addTop(rig, 'polo', outfit.polo, { ...POLO, open: kind === 'doublePolo' ? style.underOpen ?? 0 : shirtTie ? 0 : open }); // done up under a shirt and tie, so its placket and collar show in the shirt's open neck
   if (kind === 'doublePolo') outer = addTop(rig, 'overPolo', style.over, { ...OVER_POLO, open });
   const shut = { ...(polo ? PLAID_OVER : PLAID), open: shirtButtonsUndone(style) };
-  if (kind === 'plaid') outer = addTop(rig, 'plaid', style.plaid, style.plaidOpen ? PLAID_OPEN : shut);
+  if (kind === 'plaid') {
+    const from = rig.outfitParts.length;
+    outer = addTop(rig, 'plaid', style.plaid, style.plaidOpen ? PLAID_OPEN : shut);
+    // Open all the way down and nothing over it, its fronts blow in the wind (clothWindView.js, #188): the shirt, its placket and buttons.
+    const free = (style.plaidOpen || shut.open >= PLAID.studs) && !outfit.jumper && !outfit.coat;
+    if (free) for (const m of rig.outfitParts.slice(from)) m.userData.openFront = true;
+  }
   if (shirtTie) {
     // Done right up (cuffs at the wrist), or loosened: the top one or two undone and the sleeves rolled to the elbow.
     const spec = style.tieLoose ? (polo ? SHIRT_ROLLED_OVER : SHIRT_ROLLED) : polo ? SHIRT_OVER : SHIRT;
