@@ -5093,7 +5093,7 @@ export class Game {
     // Dust and rust, and the tarp over the lot.
     weatherModel(unit.quad.model, { rust: 0.5, dust: 0.25 }); // the metal well on its way to rust
     unit.mud.coat.look.wear = P.bodyWear; // and the wear layer turned right up: rust in every fold, the edges rubbed bare
-    unit.tarp = buildTarp(unit.quad.model); // draped over this donor's own shape
+    unit.tarp = buildTarp(unit.quad.poseWheelsSettled()); // draped over this donor's own shape, its wheels where they stand (#1618)
     unit.quad.bodyRoot.add(unit.tarp);
     unit.rustyLook = null; // rust patches, cracks, webs, cracked tyres and (on the yellow) a mouse nest: put on after the load (dressFinds), under the tarp
     this.pendingLooks.push({ unit, damage });
@@ -5148,7 +5148,7 @@ export class Game {
     }
     weatherModel(unit.quad.model, { rust: 0.4, dust: 0.25 });
     unit.mud.coat.look.wear = P.bodyWear;
-    unit.tarp = buildTarp(unit.quad.model);
+    unit.tarp = buildTarp(unit.quad.poseWheelsSettled()); // its wheels where they stand, not at the model's origin (#1618)
     unit.quad.bodyRoot.add(unit.tarp);
     unit.rustyLook = null; // its rust, cracks and webs come after the load too (dressFinds)
     this.pendingLooks.push({ unit, damage });

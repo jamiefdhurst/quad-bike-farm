@@ -5,7 +5,7 @@ import { idealAdvance } from '../engine/ignitionTiming.js';
 import { lampSupply } from '../engine/charging.js';
 import { buildQuadModel, poseSuspension, setHeadlights, setTaillights, setSignalLamps, poseSignalControls, poseParkBrake } from './quadModel.js';
 import { FuelSystem } from './fuelSystem.js';
-import { QuadPhysics, QUAD_LAYOUT } from './quadPhysics.js';
+import { QuadPhysics, QUAD_LAYOUT, settledWheels } from './quadPhysics.js';
 import { unscaleAnchors } from './unscaleAnchors.js';
 import { Drivetrain } from './drivetrain.js';
 import { QuirkSet } from './quirks.js';
@@ -409,6 +409,16 @@ export class Quad {
 
   get hasPillion() {
     return !!this.pillionAnchor;
+  }
+
+  /**
+   * Puts the wheels where they will stand settled on the springs, before the physics has posed them (`settledWheels`), and returns the model: for
+   * the barn finds' tarps, which are shaped round them (#1618).
+   */
+  poseWheelsSettled() {
+    for (const p of settledWheels(this.layout, this.params, this.scale)) this.model.getObjectByName(p.name).position.set(p.x, p.y, p.z);
+    this.model.updateMatrixWorld(true);
+    return this.model;
   }
 
   /** Gives it a previous owner's bodges (bodges.js): `kinds` from BODGE_KINDS, `tyre` the odd tyre's wheel. False if it can't have them. */

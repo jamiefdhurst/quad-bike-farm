@@ -115,6 +115,9 @@ function guessHeights(nx, nz) {
 const TARP_REST = 0.015; // m: the hem's height over flat ground as built, before it is laid on the real floor
 /** m over the floor under it that the hem lies, once laid (`layTarpOnFloor`): clear of the slab, and still lying on it to the eye. */
 export const TARP_HEM_LIFT = 0.012;
+const TARP_CLEAR = 0.04; // m: the floor the folds keep over what is under the cloth (#1618): at least 1 cm between two of the grid's points, after TARP_FALL
+const TARP_FALL = 0.03; // m a cell that floor falls away from what stands up, so the cloth rounds over the bars
+const TARP_FADE = 0.2; // m: a fold that would dip the cloth has gone where it stands this close over what it covers (#1618)
 const TARP_POOL = 0.3; // m: the cloth lower than this over the ground is the part that pools, and is carried with the hem when it is laid
 
 /**
@@ -144,20 +147,29 @@ export function buildTarp(model = null) {
     h = next;
   }
   for (let k = 0; k < h.length; k++) h[k] = Math.max(h[k], raw[k] + 0.11); // never under what it covers
+  // What it covers, each point taking the highest of its cell's neighbours less `TARP_FALL` a cell, so the folds below cannot dip the cloth into a
+  // grip or a rack between two points (#1618): a fold can take up to 12 cm off, more than the 11 cm the cloth stands over what it covers. Taken
+  // whole, a neighbour's height left the cloth flat-topped over the bars.
+  const cover = new Float32Array(raw.length);
+  for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) {
+    let m = 0;
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) m = Math.max(m, at(raw, i + di, j + dj) - TARP_FALL * Math.hypot(di, dj));
+    cover[j * (NX + 1) + i] = m;
+  }
   // The mesh: a finer grid over the same area, heights interpolated, folds added, the border brought down to the ground.
   const MX = 44;
   const MZ = 64;
   const pos = [];
   const idx = [];
-  const sample = (u, v) => {
+  const sample = (u, v, a0 = h) => {
     const fx = u * NX;
     const fz = v * NZ;
     const i = Math.min(NX - 1, Math.floor(fx));
     const j = Math.min(NZ - 1, Math.floor(fz));
     const tx = fx - i;
     const tz = fz - j;
-    const a = at(h, i, j) * (1 - tx) + at(h, i + 1, j) * tx;
-    const b = at(h, i, j + 1) * (1 - tx) + at(h, i + 1, j + 1) * tx;
+    const a = at(a0, i, j) * (1 - tx) + at(a0, i + 1, j) * tx;
+    const b = at(a0, i, j + 1) * (1 - tx) + at(a0, i + 1, j + 1) * tx;
     return a * (1 - tz) + b * tz;
   };
   const hem = [];
@@ -170,7 +182,15 @@ export function buildTarp(model = null) {
       let y = sample(u, v);
       const border = Math.min(u, 1 - u, v, 1 - v);
       const fold = 0.045 * Math.sin(x * 11 + z * 3.5) + 0.035 * Math.sin(z * 8 - x * 3) + 0.018 * Math.sin((x + z) * 19) + 0.02 * Math.sin(x * 5 - z * 9);
-      if (y > 0.05) y += fold * Math.min(1, y * 1.6); // folds only where it is lifted
+      if (y > 0.05) {
+        // Folds only where it is lifted. One that would dip it fades out as the cloth nears what it covers, so it lies smooth over the bars rather
+        // than creased into them, and the floor under it is only a backstop (a hard one leaves the cloth flat-topped where it holds).
+        const under = sample(u, v, cover);
+        const floor = under + TARP_CLEAR;
+        let f = fold * Math.min(1, y * 1.6);
+        if (f < 0 && under > 0.05) f *= Math.min(1, Math.max(0, (y - floor) / TARP_FADE)); // (on the floor round it, every fold stays)
+        y = Math.max(y + f, floor);
+      }
       y = border < 0.02 ? TARP_REST : Math.max(TARP_REST, y);
       hem.push(border < 0.02 ? 1 : 0);
       // Where it comes down to the ground it spreads a little, the way a dropped cloth pools.
