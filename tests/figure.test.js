@@ -135,6 +135,44 @@ describe('the drawn bust (#1143)', () => {
     }
   }, 60000);
 
+  it('keeps the body her tops are cut from outside her, under each breast too (#1636)', async () => {
+    // The cover (bustPatch.js, coverBust): its last smoothing pulled up to 2 cm of its sheet into the lower outer side of each breast,
+    // where a top fitted close then went into her. None of its own points over her bust is inside her, along the lines it is drawn on.
+    const THREE = await import('three');
+    const { buildAllGirls } = await import('./helpers/girlModels.js');
+    const { bodyMesh } = await import('../src/npc/outfit.js');
+    const { bodyFrame } = await import('../src/npc/figure.js');
+    const { BUST_SHEET } = await import('../src/npc/bustPatch.js');
+    for (const { id, rig } of await buildAllGirls()) {
+      const body = bodyMesh(rig);
+      const cover = body.userData.cover;
+      expect(cover, id).toBeTruthy();
+      const frame = bodyFrame(body);
+      const o = frame.toBody(new Float32Array([0, 0, 0, 1, 0, 0]));
+      const mm = 0.001 * Math.hypot(o[3] - o[0], o[4] - o[1], o[5] - o[2]); // a millimetre in her frame
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(frame.toBody(body.geometry.attributes.position.array), 3));
+      g.setIndex(body.geometry.index ? [...body.geometry.index.array] : null);
+      const her = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+      const pts = frame.toBody(cover.position);
+      const ray = new THREE.Raycaster();
+      // Along the lines it is drawn on, out from a line behind her chest, as far out as her front is there.
+      const back = BUST_SHEET.behind;
+      let behind = 0;
+      for (let i = 0; i < pts.length / 3; i++) {
+        if (cover.source[i] >= 0) continue;
+        const [x, y, z] = [pts[i * 3], pts[i * 3 + 1], pts[i * 3 + 2]];
+        if (Math.abs(x) > 0.25 || y < 0.42 || y > 0.92 || z < 0.05) continue;
+        const a = Math.atan2(x, z + back), r = Math.hypot(x, z + back);
+        const out = new THREE.Vector3(Math.sin(a), 0, Math.cos(a));
+        ray.set(new THREE.Vector3(out.x * (r + 0.6), y, out.z * (r + 0.6) - back), out.clone().negate());
+        const hit = ray.intersectObject(her)[0];
+        if (hit && r < r + 0.6 - hit.distance - mm) behind++;
+      }
+      expect(behind, `${id}: points of her cover behind her front by over 1 mm`).toBe(0);
+    }
+  }, 120000);
+
   it('catches a fold: a piece turned over between its neighbours', async () => {
     const { bodyFacingIn } = await import('../src/npc/facing.js');
     // A strip of her front facing forward, with one piece in its middle turned over (wound the other way) between its neighbours.
