@@ -10,6 +10,7 @@ import { SHED_JOBS, finishShedJob } from './shedJobs.js';
 import { PLASTIC_WORDS, hasBoot, hasCarb } from '../vehicle/faults.js';
 import { TUNE_JOBS } from './tuneSteps.js';
 import { FUEL_AIR_JOBS, finishFuelAirJob } from './fuelAirSteps.js';
+import { ENGINE_YARD_JOBS, finishEngineYardJob } from './engineYardSteps.js';
 
 export const DEFAULT_BENCH_PARAMS = {
   holdScale: 1, // multiplier on how long every hold takes, so the whole bench can be quicker or slower
@@ -96,6 +97,7 @@ export const JOBS = {
   ...SHED_JOBS,
   ...TUNE_JOBS, // the toolbox's adjustments, each way a job (#1470)
   ...FUEL_AIR_JOBS, // the toolbox's fuel jobs by hand (#1613): bled at the lift pump, pumped out, the water drained at the tap
+  ...ENGINE_YARD_JOBS, // the toolbox's engine jobs by hand (#1614): the service, the mounts, the terminals, the starter, a nipped-up engine
   plug: {
     name: 'Change the spark plug',
     steps: [
@@ -776,6 +778,7 @@ export function finishJob(job, target, P = DEFAULT_BENCH_PARAMS) {
   // A tuning job (#1470): its setting moved as it went, click by click (workshop.js turnerFor); the turner says where it ended up.
   if (job.kind in TUNE_JOBS) return job.turner?.done?.(job) ?? job.def.name;
   if (job.kind in FUEL_AIR_JOBS) return finishFuelAirJob(job, target, P); // the toolbox's fuel jobs (#1613)
+  if (job.kind in ENGINE_YARD_JOBS) return finishEngineYardJob(job, target, P); // the toolbox's engine jobs (#1614)
   const { engine, faults, fuel } = target;
   const botched = job.botched;
   if (job.kind === 'plug') {

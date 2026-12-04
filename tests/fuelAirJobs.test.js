@@ -310,7 +310,7 @@ describe("the toolbox's buttons start each job by hand in the yard (#1613)", () 
     kit.put('crossScrewdriver', 'box');
     ws.drainFuel();
     ws.drainWater();
-    expect(ws.fuelByHand('filter')).toBe(true);
+    expect(ws.byHand('filter')).toBe(true);
     expect(started.map((s) => s.job.kind)).toEqual(['pumpOut', 'water', 'filter']);
     expect(started.every((s) => s.o.yard)).toBe(true);
     expect(started[2].job.rough).toBe(true);
@@ -321,11 +321,11 @@ describe("the toolbox's buttons start each job by hand in the yard (#1613)", () 
   it("a diesel's lift pump is bled by hand, with the 10 mm spanner from the box", () => {
     const { ws, kit, toast, started } = host({ model: 'crag', quad: { canAirLock: true, fuel: { airLock: 1, litres: 5, params: { noTap: true } }, filter: { isClean: true } }, engine: { params: { runsOnDiesel: true } } });
     kit.put('spanner10', 'board');
-    expect(ws.fuelByHand('bleed')).toBe(true);
+    expect(ws.byHand('bleed')).toBe(true);
     expect(started).toEqual([]);
     expect(toast).toHaveBeenCalledWith(expect.stringMatching(/10 mm spanner.*put it in the box/), 3);
     kit.put('spanner10', 'box');
-    ws.fuelByHand('bleed');
+    ws.byHand('bleed');
     expect(started[0].job.kind).toBe('bleed');
   });
 
@@ -334,8 +334,8 @@ describe("the toolbox's buttons start each job by hand in the yard (#1613)", () 
     ws.unit.quad.fuel.hasWater = false;
     ws.unit.quad.filter.isClean = true;
     ws.drainWater();
-    ws.fuelByHand('filter');
-    expect(ws.fuelByHand('bleed')).toBe(false); // a petrol one has no job for it: its button is hidden
+    ws.byHand('filter');
+    expect(ws.byHand('bleed')).toBe(false); // a petrol one has no job for it: its button is hidden
     expect(started).toEqual([]);
     expect(toast.mock.calls.map((c) => c[0])).toEqual(['There is no water in the sediment bowl', 'The air filter is clean']);
   });

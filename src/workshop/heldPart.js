@@ -7,7 +7,7 @@ import { DEFAULT_BENCH_PARAMS, PLUG_KINDS, readPlug } from './benchJobs.js';
 import { readScoring } from '../engine/topEnd.js';
 
 /** The bench job whose look step hands you each part. */
-export const PART_OF_JOB = { plug: 'plug', filter: 'filter', topEnd: 'piston', chain: 'chain' };
+export const PART_OF_JOB = { plug: 'plug', yardService: 'plug', filter: 'filter', topEnd: 'piston', chain: 'chain' }; // the toolbox's service by hand looks at the old plug too (#1614)
 
 /** Every reading each part can give. */
 export const PART_READINGS = {

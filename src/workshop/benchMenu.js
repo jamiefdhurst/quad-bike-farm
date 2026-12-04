@@ -10,7 +10,7 @@ export const JOB_GROUPS = [
   {
     id: 'engine',
     name: 'Engine',
-    kinds: ['kick', 'plug', 'carb', 'degum', 'fuel', 'tap', 'water', 'pumpOut', 'bleed', 'cable', 'boot', 'filter', 'oil', 'sump', 'gasket', 'coolant', 'valves', 'mounts', 'exhaustJoint', 'packing', 'exhaust', 'clutch', 'belt', 'newBelt', 'topEnd', 'bore', 'pull', 'swap'],
+    kinds: ['kick', 'plug', 'carb', 'degum', 'fuel', 'tap', 'water', 'pumpOut', 'bleed', 'cable', 'boot', 'filter', 'oil', 'sump', 'gasket', 'coolant', 'valves', 'mounts', 'exhaustJoint', 'packing', 'exhaust', 'clutch', 'belt', 'newBelt', 'topEnd', 'bore', 'pull', 'swap', 'yardService', 'nipMounts', 'stripDown'], // the last three the toolbox's by hand (#1614), never on the bench's own list
   },
   {
     id: 'wheels',
@@ -20,7 +20,7 @@ export const JOB_GROUPS = [
   {
     id: 'electrics',
     name: 'Electrics',
-    kinds: ['chargeOn', 'chargeOff', 'points', 'electrics', 'spotlamps'],
+    kinds: ['chargeOn', 'chargeOff', 'points', 'electrics', 'spotlamps', 'cleanTerminals', 'tapStarter'],
   },
   {
     id: 'body',
@@ -98,7 +98,7 @@ const TOOL_WORDS = [
   [/\bfeeler gauge\b/i, 'feeler gauge'],
   [/\bpoints file\b/i, 'points file'],
   [/\bwire brush\b/i, 'wire brush'],
-  [/\b(parts )?washer\b/i, 'parts washer'],
+  [/\b(parts )?(?<!a )washer\b/i, 'parts washer'], // not "a washer" packed under an engine mount (#1614)
   [/\bcompressor\b/i, 'compressor'],
   [/\bspanner\b/i, 'spanner'],
   [/\bhoist\b/i, 'hoist'],

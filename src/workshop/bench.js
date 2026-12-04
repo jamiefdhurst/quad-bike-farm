@@ -441,7 +441,7 @@ export class Bench {
       else if (e.type === 'done') {
         const job = this.job;
         const unit = this.unit;
-        const said = finishJob(job, { engine: unit.engine, faults: unit.quad.faults, fuel: unit.quad.fuel, tyres: unit.quad.tyres, sump: unit.quad.sump, filter: unit.quad.filter, spotlamps: unit.quad.spotlamps, snorkel: unit.quad.snorkel, snowBlade: unit.quad.snowBlade, motWear: unit.quad.motWear, pullEngine: () => this.pullEngine(unit), fitEngine: (fit) => this.fitEngine(unit, fit), batteryOut: () => this.game.power.batteryOut(unit), batteryIn: () => this.game.power.batteryIn(unit) }, this.params);
+        const said = finishJob(job, { engine: unit.engine, faults: unit.quad.faults, fuel: unit.quad.fuel, tyres: unit.quad.tyres, sump: unit.quad.sump, filter: unit.quad.filter, spotlamps: unit.quad.spotlamps, snorkel: unit.quad.snorkel, snowBlade: unit.quad.snowBlade, motWear: unit.quad.motWear, pullEngine: () => this.pullEngine(unit), fitEngine: (fit) => this.fitEngine(unit, fit), batteryOut: () => this.game.power.batteryOut(unit), batteryIn: () => this.game.power.batteryIn(unit), best: unit.spec?.roughnessRange?.[0], tapStarter: () => this.game.tapStarter(unit) }, this.params);
         const strips = job.kind === 'plugTyre' ? this.game.spares?.count?.('strip') : null; // how many the kit has left (#1459)
         this.game.hud.toast(strips == null ? said : `${said} (${strips} ${strips === 1 ? PARTS.strip.one : PARTS.strip.many} left in the kit)`);
         if (job.kind === 'plugTyre' || job.kind === 'tyre') unit.quad.physics?.applyParams?.(); // the tyre pumped up rides as it should (#1459)
