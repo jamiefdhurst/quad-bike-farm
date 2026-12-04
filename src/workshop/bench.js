@@ -13,7 +13,7 @@ import { JOB_GROUPS, menuRows, pointAtGroup, shownGroup, stepGroup, stepRow, ste
 import { HandJobHost } from './handJobHost.js';
 import { TUNE_KINDS, TUNE_WAYS, isTuneKind } from './tuneSteps.js';
 import { FUEL_AIR_KINDS, isFuelAirKind } from './fuelAirSteps.js';
-import { isKitYardKind, kitWhyNot } from './kitYardSteps.js';
+import { isKitYardKind, kitWhyNot, silencerOffWhy } from './kitYardSteps.js';
 import { jobSpec } from './handJob.js';
 import { WorkshopManual } from './manualHost.js';
 import { DEFAULT_BENCH_PARAMS, BENCH_PARAM_RANGES, JOBS, JOB_KINDS, ENGINE_JOB_KINDS, BenchJob, finishJob, jobAvailable, jobPart, tyreJobFor, inBay, benchCandidates, bootLook, exhaustJointLook, clutchLook, valvesLook, crashLook, plasticLook, beltLook, cableLook } from './benchJobs.js';
@@ -238,6 +238,7 @@ export class Bench {
       if (this.fromPit && !this.toolboxHere()) return false;
       return !!this.hand?.tuneSpec(unit, kind) && !this.game.workshop?.tuneWhyNot(unit, kind);
     }
+    if (silencerOffWhy(kind, unit.engine)) return false; // nothing to repack, patch or seal while the silencer is off the vehicle (#1615)
     if (this.fromPit && SHED_JOBS[kind]?.piece !== 'pit' && !this.toolboxHere()) return false; // from down in the pit only its own jobs go without the toolbox (#329)
     if (ENGINE_JOB_KINDS.includes(kind)) return !this.engineWhyNot(kind, unit) && !unit.engine.isRunning;
     if (kind in SHED_JOBS) return !this.shedWhyNot(kind, unit);
@@ -747,6 +748,8 @@ export class Bench {
 
   /** What a job's row says after its name: why it can't be done now, what it is short of, or that it is done. */
   noteFor(k, unit, ok) {
+    const off = silencerOffWhy(k, unit.engine);
+    if (off) return ` (${off[0].toLowerCase()}${off.slice(1)})`;
     if (isKitYardKind(k)) {
       const why = kitWhyNot(k, unit, this.game.podRack); // the pod on another vehicle (#1615)
       return why ? ` (${why[0].toLowerCase()}${why.slice(1)})` : '';

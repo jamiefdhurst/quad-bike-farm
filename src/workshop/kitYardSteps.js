@@ -71,6 +71,15 @@ export function silencerParts(model) {
   return parts;
 }
 
+/** The exhaust jobs done on the silencer itself (#1463), which wait while it is off the vehicle (#1615): repacked, patched, its joint sealed. */
+export const ON_THE_SILENCER = ['packing', 'exhaust', 'exhaustJoint'];
+export const SILENCER_OFF_WHY = 'Put the silencer back on first';
+
+/** Why job `kind` can't start on an engine whose silencer is off, or null. */
+export function silencerOffWhy(kind, engine) {
+  return engine?.silencerOff && ON_THE_SILENCER.includes(kind) ? SILENCER_OFF_WHY : null;
+}
+
 /** Whether `kind` is one of these jobs. */
 export function isKitYardKind(kind) {
   return KIT_YARD_KINDS.includes(kind);
