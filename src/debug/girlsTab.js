@@ -18,6 +18,7 @@ import { REMEMBERED_KINDS } from '../npc/memory.js';
 import { DRILLS } from '../npc/lessons.js';
 import { rampPoint } from '../npc/jumps.js';
 import { FACE_PICKS, pickFace } from '../npc/faceExpression.js';
+import { GAZE_HOLDS, describeGaze } from '../npc/eyeGaze.js';
 import { describeRoadUnder } from '../world/roads.js';
 import { OUTFIT_KINDS, describeOutfit, completeStyle, outfitsFor, shirtButtonsUndone, withShirtButtons } from '../npc/outfits.js';
 
@@ -71,6 +72,8 @@ export function buildGirlsTab(d) {
     show(f, 'eyes', () => (c.blink.lid > 1 ? 'squeezed shut' : c.blink.lid > 0.98 ? 'shut' : c.blink.lid > 0.02 ? `${Math.round(c.blink.lid * 100)}% shut` : 'open'));
     slider(f, 'blink rate', () => c.blink.rate, (v) => (c.blink.rate = v), 0.1, 5, 0.1);
     tick(f, 'eyes held shut', () => c.blink.hold, (v) => (c.blink.hold = v));
+    show(f, 'eyes looking', () => describeGaze(c.gaze));
+    f.add(c.gaze, 'held', Object.keys(GAZE_HOLDS)).name('hold her eyes').listen();
     show(f, 'face', () => c.expression.describe());
     show(f, 'mouth talking', () => (c.talk.open > 0.01 ? `open ${c.talk.open.toFixed(2)}` : 'shut'));
     f.add({ get v() { return c.talk.held ?? 0; }, set v(x) { c.talk.held = x > 0 ? x : null; } }, 'v', 0, 1, 0.01).name('hold mouth open').listen();

@@ -134,6 +134,8 @@ export function addFace(rig, { hair = PALETTE.hair } = {}) {
   const face = {
     brows: browParts,
     mouth,
+    eyes, // the painted eyes, { points, verts }, for eyes.js to hide and draw over (#179)
+    skinUV: found.skinUV, // a point in her texture painted all skin
     /** Lays the brows and mouth to faceExpression.js's channels. */
     setFace(ch) {
       const key = ['lift', 'knit', 'curve', 'wide', 'open', 'teeth'].map((c) => Math.round((ch[c] ?? 0) * 200)).join(',');

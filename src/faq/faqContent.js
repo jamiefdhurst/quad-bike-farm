@@ -2406,6 +2406,13 @@ export const FAQ_SECTIONS = [
         tip: 'Stand close while a girl talks: her mouth follows her voice, wider when she shouts.',
       },
       {
+        q: 'Do the girls\' eyes move?',
+        a: `Yes. When something catches a girl's eye her eyes go to it first, in a flick, and her head turns after them; as her head comes
+          round her eyes settle back to the middle. If it is further round than her head turns, she watches it out of the corners of her
+          eyes. Amy's eyes are blue-grey and Jess's hazel brown. Asleep or nodding off, her eyes rest in the middle under her lids.`,
+        tip: 'Stand in front of a girl when something goes off to one side: watch her eyes go before her head does.',
+      },
+      {
         q: 'Why are the jumpers on the rack different colours from my last farm?',
         a: `Each farm has its own two jumpers on the rail in the barn, in colours dealt when the farm is new: grey and beige among
           them, or navy, bottle green, burgundy, mustard, oatmeal, charcoal, heather blue, rust or moss. They stay the same on that

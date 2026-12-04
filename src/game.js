@@ -872,7 +872,7 @@ export class Game {
         quad: homes[i % homes.length].quad,
         gltf: this.models.companion,
         params: { ...DEFAULT_COMPANION_PARAMS, ...character.params },
-        name: character.name,
+        name: character.name, iris: character.iris, // and the colour of her eyes (npc/eyes.js)
       });
       c.character = character;
       c.opinion.girl = character.id; // her hunches are her own (npc/quadOpinion.js)

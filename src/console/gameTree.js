@@ -13,6 +13,7 @@ import { REMEMBERED_KINDS } from '../npc/memory.js';
 import { strengthOf } from '../vehicle/strength.js';
 import { AGENDA_IDS } from '../npc/agenda.js';
 import { FACE_PICKS, pickFace } from '../npc/faceExpression.js';
+import { GAZE_HOLDS, describeGaze } from '../npc/eyeGaze.js';
 import { group, value, slug } from './shell.js';
 import { PARTS, ALL_PART_IDS } from '../workshop/spares.js';
 import { getTuningGroups } from '../core/tuning.js';
@@ -310,6 +311,8 @@ export function buildGameTree(g, host) {
       eyes: text(() => { const l = c().blink.lid; return l > 1 ? 'squeezed shut' : l > 0.98 ? 'shut' : l > 0.02 ? `${Math.round(l * 100)}% shut` : 'open'; }, 'how far her eyelids are down'),
       blinkRate: num(() => c().blink.rate, (v) => (c().blink.rate = v), 0.1, 5, '', 'how often she blinks, times the usual (about every 2 to 6 seconds)'),
       eyesShut: flag(() => c().blink.hold, (v) => (c().blink.hold = v), 'her eyes held shut, as if asleep'),
+      gaze: text(() => describeGaze(c().gaze), 'where her eyes look from where her head faces: they go to what catches her eye before her head does (npc/eyeGaze.js)'),
+      gazeHeld: choice(Object.keys(GAZE_HOLDS), () => c().gaze.held, (v) => (c().gaze.held = v), 'hold her eyes looking one way, to look at them; auto lets them follow what catches her eye'),
       face: text(() => c().expression.describe(), 'the expression she is wearing: her mood, a reaction or a laugh'),
       talkOpen: text(() => c().talk.open.toFixed(2), 'how far her mouth is open with her voice this moment, 0 shut (npc/mouthTalk.js); never under a helmet'),
       talkHeld: num(() => c().talk.held ?? 0, (v) => (c().talk.held = v > 0 ? v : null), 0, 1, '', 'hold her mouth open this far as if talking, to look at it (up to talkMost); 0 lets her voice open it'),
