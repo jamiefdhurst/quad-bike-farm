@@ -109,10 +109,11 @@ describe('the second polo at her armpits (#306)', () => {
     }
   }
 
-  // The measure finds the split: over every point of her polo, as all of them were drawn before, Jess's comes out through.
+  // The measure finds the split: over every point of her polo, as all of them were drawn before, Jess's comes out through, further
+  // than shows (over 5 mm before her polo was brought in closer to her, #1636; 4 mm since).
   it("finds Jess's polo through the second one driving, measured where it is hidden now", async () => {
     const { rig, polo, over, all } = girls.jess;
     await pose(rig, POSES.driving);
-    expect(furthestOut(polo, over, all)).toBeGreaterThan(0.005);
+    expect(furthestOut(polo, over, all)).toBeGreaterThan(1.5 * SHOWS);
   });
 });

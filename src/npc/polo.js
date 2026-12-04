@@ -34,7 +34,8 @@ const smooth01 = (t) => {
 
 // What sets one knitted top apart from another; POLO and JUMPER below.
 export const POLO = {
-  ease: 0.007, // how far the shirt stands off her body (m)
+  ease: 0.0055, // how far the shirt stands off her body (m): close, as a fitted polo is (#1636: 7 mm before; at 5 mm a sliver at
+  // Jess's side went into her)
   offsetStep: 0.0012, // it stands off along her facing averaged over one ring of neighbours for each this much of its ease (#1143)
   round: 0.75, // how far the subdivided shirt rounds out between the body's corners (0 flat, 1 full)
   armRound: 0.25, // less on the arms, whose few long triangles would balloon
@@ -192,7 +193,7 @@ export const COAT = {
 // The check is drawn by the material (outfit.js), laid on her stored shape so it runs straight across her and along her arms.
 export const PLAID = {
   ...POLO,
-  ease: 0.009,
+  ease: 0.006, // closer, as the polo (#1636; was 9 mm)
   neckBack: 0.018,
   neckSide: 0.016,
   neckFront: -0.006,
@@ -234,7 +235,7 @@ export const PLAID = {
 // polo's neck band and collar stand up out of it (her collar is laid out over the plaid's, outfit.js). The polo shows in its V.
 export const PLAID_OVER = {
   ...PLAID,
-  ease: 0.0135,
+  ease: 0.012, // as far off her polo as before it was brought in (#1636)
   neckBack: 0.01,
   neckSide: 0.008,
   neckFront: -0.03, // low enough at the front that her polo's top button shows above it
@@ -286,7 +287,7 @@ export const OVER_POLO = {
 // collar is a stiff point collar (POINT_COLLAR in collar.js) with the tie (tie.js) under it.
 export const SHIRT = {
   ...POLO,
-  ease: 0.008,
+  ease: 0.0055, // close, as the polo (#1636; was 8 mm)
   bare: /Leg|Foot|Toe|Hand[A-Z]/, // the hand itself may carry the wrist, under the cuff
   neckBack: 0.018,
   neckSide: 0.016,
@@ -328,7 +329,7 @@ export const SHIRT = {
 export const SHIRT_ROLLED = { ...SHIRT, sleeveLength: 0.06, sleeveFlare: 0.017, cuff: 0.045, cuffEase: 0.016, cuffButtons: false, bandShade: 0.9, tieOver: true };
 
 // The shirt over her polo: roomier, as the plaid over it is, its neck as high as on its own so its collar stands over the polo's.
-const OVER = { ease: 0.0135, neckEase: 0.013, inset: false, veeEase: 0.018 }; // veeEase: as OVER_POLO's, beside the polo's placket (#1602)
+const OVER = { ease: 0.012, neckEase: 0.013, inset: false, veeEase: 0.018 }; // veeEase: as OVER_POLO's, beside the polo's placket (#1602)
 export const SHIRT_OVER = { ...SHIRT, ...OVER, sleeveEase: 0.019, sleeveFlare: 0.019, cuffEase: 0.015 };
 export const SHIRT_ROLLED_OVER = { ...SHIRT_ROLLED, ...OVER, sleeveEase: 0.019, cuffEase: 0.018 };
 
