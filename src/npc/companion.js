@@ -53,6 +53,7 @@ import { reactionWeight } from './reactions.js';
 import { addEyelids } from './eyelids.js';
 import { addFace } from './face.js';
 import { Face } from './faceExpression.js';
+import { MouthTalk, withTalk } from './mouthTalk.js';
 import { firstThink } from './chooser.js';
 import { DEFAULT_DOZE_PARAMS, dozePose } from './dozing.js';
 import { Memory } from './memory.js';
@@ -108,6 +109,8 @@ export class Companion {
     // Her brows and mouth, and the expression she wears (face.js, faceExpression.js). The game points the expression at the shared tuning.
     this.faceParts = addFace(this.rig, { hair: this.outfit.colors?.hair ?? PALETTE.hair });
     this.expression = new Face();
+    this.talk = new MouthTalk(); // her mouth as she talks (mouthTalk.js), read from her voice (this.voice, set by the game), on the shared tuning
+    this.faceNow = {}; // her face's channels with her talking laid over them, as laid on her mouth
     this.mucky = createMuddiness(); // how muddy and dusty she is (muddiness.js)
     this.girlMud = new GirlMud(this.rig); // and how that looks on her
     this.soaked = createSoak(); // how wet and cold the rain has made her (soaking.js)
@@ -1619,7 +1622,9 @@ Companion.prototype.updateFace = function (dt) {
     reaction: r ? { type: r.type, weight: reactionWeight(r.type, r.t) } : null,
     laughing: this.laughLeft > 0,
   });
-  this.faceParts?.setFace(ch);
+  // Her lips part with her voice's loudness, over whatever face she's pulling; not under a helmet.
+  const open = this.talk.update(dt, this.voice?.loudness() ?? 0, { helmet: !!this.rig.underHelmet });
+  this.faceParts?.setFace(withTalk(ch, open, this.talk.p, this.faceNow));
 };
 
 Companion.prototype.updateFidget = function (dt) {

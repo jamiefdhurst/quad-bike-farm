@@ -311,6 +311,8 @@ export function buildGameTree(g, host) {
       blinkRate: num(() => c().blink.rate, (v) => (c().blink.rate = v), 0.1, 5, '', 'how often she blinks, times the usual (about every 2 to 6 seconds)'),
       eyesShut: flag(() => c().blink.hold, (v) => (c().blink.hold = v), 'her eyes held shut, as if asleep'),
       face: text(() => c().expression.describe(), 'the expression she is wearing: her mood, a reaction or a laugh'),
+      talkOpen: text(() => c().talk.open.toFixed(2), 'how far her mouth is open with her voice this moment, 0 shut (npc/mouthTalk.js); never under a helmet'),
+      talkHeld: num(() => c().talk.held ?? 0, (v) => (c().talk.held = v > 0 ? v : null), 0, 1, '', 'hold her mouth open this far as if talking, to look at it (up to talkMost); 0 lets her voice open it'),
       faceHeld: choice(FACE_PICKS, () => c().expression.held ?? 'auto', (v) => pickFace(c().expression, v), 'hold her face in one expression; auto lets it follow what is going on'),
       helmet: text(() => g.headgear.describe(id), 'where her helmet is: on the hooks, on her head, on a seat or on the ground'),
       coat: text(() => g.coats.describe(id), 'whether she has a wax jacket on, and her hood up or down'),

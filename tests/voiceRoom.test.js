@@ -40,7 +40,7 @@ describe('her sounds apply the room to the line playing', () => {
   it('muffles a line already playing and sends it to the echo', async () => {
     const { CompanionSounds } = await import('../src/audio/companionAudio.js');
     const reverb = {};
-    const hub = { master: {}, reverb, ctx: { currentTime: 0, createBufferSource: node, createGain: node, createPanner: node, createBiquadFilter: node } };
+    const hub = { master: {}, reverb, ctx: { currentTime: 0, createBufferSource: node, createGain: node, createPanner: node, createBiquadFilter: node, createAnalyser: node } };
     const s = new CompanionSounds(hub);
     s.start({}, { start: 0, dur: 1 }, { x: 0, y: 0, z: 0 }, 1);
     s.setRoom(2500, 0.4);

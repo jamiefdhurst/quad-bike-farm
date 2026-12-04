@@ -603,6 +603,8 @@ They blink (#486): a quick blink every two to six seconds, now and then two toge
 
 Their faces move (#128): brows and a mouth that smile in a good mood and scowl in a bad one, grimace when something makes them jump, drop open when a quad goes over, and laugh with the eyes screwed shut and the head back. The Girls tab's "pull a face" and the console's `girl.<name>.faceHeld` hold a face to look at.
 
+Their mouths move when they talk (#178): the mouth opens and closes with how loud her voice is at that moment, wider for a shout and hardly at all for a mutter, shut between words, and still under a helmet. `scene talking` has Amy and then Jess say a line and then shout it; the Girls tab's "hold mouth open" and the console's `girl.<name>.talkHeld` hold it open to look at, and the Tune tab's "Talking mouth" has its gain and how fast it opens and closes.
+
 Look at one of them and press `E` to open her wheel. Move the mouse towards a slice and click (or press its number). The first ring has a slice for each quad she could do something with, in its colour, plus anything that isn't about a particular quad (answering her when she's asked to get off, getting off the one she's on, or stopping while she's driving); a quad's slice opens a second ring of what she could do with it. Right-click (or Backspace) goes back a ring; `E` closes it. Riding on the back while she drives, `E` opens a one-ring wheel for the ride. The options:
 
 - **Get on the red / blue / yellow quad**: she walks over and sits on the pillion seat. Get on and ride; she stays on. Asking her onto the other quad while she's sitting on one, she gets off and walks over.
