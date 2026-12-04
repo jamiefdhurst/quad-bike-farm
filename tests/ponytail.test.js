@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { buildAllGirls } from './helpers/girlModels.js';
-import { dealPonytail, BAND_COLOURS, tailRadius, tailPath, buildTail, swingStep, STILL, TAIL, DEFAULT_PONYTAIL_PARAMS, PONYTAIL_PARAM_RANGES, hangShare, bendTail, tipIntoHead } from '../src/npc/ponytail.js';
+import { dealPonytail, BAND_COLOURS, tailRadius, tailPath, buildTail, swingStep, STILL, TAIL, DEFAULT_PONYTAIL_PARAMS, PONYTAIL_PARAM_RANGES, hangShare, bendTail, tipIntoHead, airPast, wetHair, strandPush, bendStrands, strand } from '../src/npc/ponytail.js';
 import { completeStyle, describeOutfit } from '../src/npc/outfits.js';
 import { CHARACTERS } from '../src/npc/characters.js';
 import { createRandom } from '../src/core/random.js';
@@ -175,6 +175,99 @@ describe('the swing', () => {
   });
 });
 
+describe('the wind and the rain on her hair (#129)', () => {
+  // How far out, on average, the tail is held over `seconds` in `air` ([x across, z back] m/s in its frame), wet `light`, and where it ends.
+  const held = (air, seconds = 6, light = 1) => {
+    let s = { ...STILL };
+    let sum = 0;
+    let n = 0;
+    for (let t = 0; t < seconds; t += 1 / 60) {
+      s = swingStep(s, [0, 0], 1 / 60, DEFAULT_PONYTAIL_PARAMS, air, light);
+      if (t > 2) [sum, n] = [sum + Math.hypot(s.pitch, s.roll), n + 1];
+    }
+    return { mean: sum / n, s };
+  };
+  const along = (heading, strength, vel = [0, 0, 0]) => airPast(heading, strength, vel);
+
+  it('feels the day\'s wind the way it blows, and her own speed as air coming the other way', () => {
+    const calm = along(0, 0);
+    expect(Math.hypot(...calm)).toBe(0);
+    const ordinary = along(0, 1);
+    expect(ordinary[2]).toBeCloseTo(DEFAULT_PONYTAIL_PARAMS.windAir); // blowing towards +z
+    const riding = along(0, 0, [0, 0, 10]); // riding towards +z at 10 m/s
+    expect(riding[2]).toBeCloseTo(-10);
+  });
+
+  it('blows the tail out further the windier the day, the way the wind goes', () => {
+    // Wind from in front of her, so the air goes back past her (+z in the tail's frame).
+    const still = held([0, 0]).mean;
+    const ordinary = held([0, DEFAULT_PONYTAIL_PARAMS.windAir]).mean;
+    const storm = held([0, DEFAULT_PONYTAIL_PARAMS.windAir * 1.9 * 1.8]).mean; // a storm (weather 1.9) in a gust
+    expect(still).toBeLessThan(1e-6);
+    expect(ordinary).toBeGreaterThan(still);
+    expect(storm).toBeGreaterThan(ordinary * 3);
+    expect(held([0, 8]).s.pitch).toBeGreaterThan(0.1); // out behind her
+    expect(held([8, 0]).s.roll).toBeGreaterThan(0.1); // and to the side the air goes
+    expect(held([-8, 0]).s.roll).toBeLessThan(-0.1);
+  });
+
+  it('streams the tail out behind her riding fast, more the faster, and flutters it', () => {
+    const at = (speed) => held([0, speed]).mean;
+    expect(at(10)).toBeGreaterThan(at(5) * 2);
+    expect(at(10)).toBeGreaterThan(0.3);
+    // It moves, rather than standing out still.
+    let s = { ...STILL };
+    const pitches = [];
+    for (let t = 0; t < 6; t += 1 / 60) {
+      s = swingStep(s, [0, 0], 1 / 60, DEFAULT_PONYTAIL_PARAMS, [0, 6]);
+      if (t > 2) pitches.push(s.pitch);
+    }
+    expect(Math.max(...pitches) - Math.min(...pitches)).toBeGreaterThan(0.05);
+  });
+
+  it('blows the loose strands further the more air there is, up to a limit, and not at all when still', () => {
+    const reach = (air, light = 1) => Math.hypot(...strandPush(air, 0.3, light));
+    expect(reach([0, 0, 0])).toBe(0);
+    expect(reach([0, 0, 2.5])).toBeGreaterThan(0.005); // an ordinary day's wind moves them
+    expect(reach([0, 0, 6])).toBeGreaterThan(reach([0, 0, 2.5]) * 1.5); // a windy day more
+    expect(reach([0, 0, 40])).toBeLessThanOrEqual(DEFAULT_PONYTAIL_PARAMS.strandMax * 1.31);
+    const push = strandPush([0, 0, -10], 0.3); // riding fast: streamed back the way the air goes
+    expect(push[2]).toBeLessThan(-0.02);
+  });
+
+  it('bends a strand from its root, its end furthest, and lifts it off her head as it goes', () => {
+    const s = strand([0, 0, 0], [0, -1, 0], [0, 0, 0], 0.075);
+    const rest = Float32Array.from(s.points.flat());
+    const weight = Float32Array.from(s.along.map((u) => u * u));
+    const out = Float32Array.from(s.points.flatMap(() => [1, 0, 0]));
+    const bent = bendStrands(rest, weight, out, [0, 0, 0.03], new Float32Array(rest.length));
+    const moved = (i) => Math.hypot(bent[i * 3] - rest[i * 3], bent[i * 3 + 1] - rest[i * 3 + 1], bent[i * 3 + 2] - rest[i * 3 + 2]);
+    expect(moved(0)).toBe(0); // the root stays
+    const tip = s.along.lastIndexOf(1);
+    expect(moved(tip)).toBeGreaterThan(0.03);
+    expect(bent[tip * 3]).toBeGreaterThan(0.009); // out from her head
+    expect(bent[tip * 3 + 2]).toBeCloseTo(0.03);
+  });
+
+  it('goes dark, slimmer and heavy when soaked: darker, flatter, and blown and swung about less', () => {
+    const dry = wetHair(0);
+    const wet = wetHair(1);
+    expect(dry).toMatchObject({ shade: 1, thin: 1, light: 1 });
+    expect(wet.shade).toBeLessThan(0.4);
+    expect(wet.thin).toBeLessThan(0.8);
+    expect(wet.roughness).toBeLessThan(dry.roughness); // a wet sheen
+    expect(held([0, 8], 6, wet.light).mean).toBeLessThan(held([0, 8]).mean * 0.5);
+    expect(Math.hypot(...strandPush([0, 0, 8], 0.3, wet.light))).toBeLessThan(Math.hypot(...strandPush([0, 0, 8], 0.3)) * 0.5);
+    let thrown = { ...STILL };
+    let wetThrown = { ...STILL };
+    for (let t = 0; t < 0.15; t += 1 / 60) {
+      thrown = swingStep(thrown, [0, -6], 1 / 60);
+      wetThrown = swingStep(wetThrown, [0, -6], 1 / 60, DEFAULT_PONYTAIL_PARAMS, [0, 0], wet.light);
+    }
+    expect(wetThrown.pitch).toBeLessThan(thrown.pitch);
+  });
+});
+
 describe('her hair tied back as she turns her head (#1243)', () => {
   // Built with her texture's real paint, so her hair is found and pulled in as the game does it.
   let girls;
@@ -330,5 +423,38 @@ describe('her hair tied back as she turns her head (#1243)', () => {
     expect(meshes.some((m, k) => m.geometry.attributes.skinWeight.array.some((w, i) => w !== loose[k][i]))).toBe(true);
     refitOutfit(rig, base);
     meshes.forEach((m, k) => expect([...m.geometry.attributes.skinWeight.array]).toEqual([...loose[k]]));
+  }, 120000);
+
+  it('blows her strands and darkens her ponytail on her, from the game\'s wind and her soaking (#129)', async () => {
+    const { refitOutfit, OUTFITS } = await import('../src/npc/outfit.js');
+    const { id, rig } = girls[0];
+    const base = OUTFITS[CHARACTERS.find((c) => c.id === id).params.outfit];
+    const weather = { wind: { heading: Math.PI, strength: 3 }, soaked: { hair: 0 } }; // blowing at her face (she faces +z)
+    rig.hairAir = () => weather;
+    refitOutfit(rig, { ...base, style: { ...base.style, ponytail: true } });
+    const { swing, strands } = rig.ponytail;
+    const rest = strands.geometry.attributes.position.array.slice();
+    for (let i = 0; i < 60; i++) swing.update(1 / 60);
+    const pos = strands.geometry.attributes.position.array;
+    let most = 0;
+    for (let i = 0; i < pos.length; i += 3) most = Math.max(most, Math.hypot(pos[i] - rest[i], pos[i + 1] - rest[i + 1], pos[i + 2] - rest[i + 2]));
+    expect(most).toBeGreaterThan(0.01);
+    expect(swing.state.pitch).toBeGreaterThan(0.05); // the tail blown out behind her
+    // In a cab or under a roof the air is still: the strands fall back.
+    weather.sheltered = true;
+    for (let i = 0; i < 30; i++) swing.update(1 / 60);
+    let left = 0;
+    for (let i = 0; i < pos.length; i += 3) left = Math.max(left, Math.hypot(pos[i] - rest[i], pos[i + 1] - rest[i + 1], pos[i + 2] - rest[i + 2]));
+    expect(left).toBeLessThan(1e-3);
+    weather.sheltered = false;
+    const hair = swing.hair.material;
+    expect(hair.color.r).toBe(1);
+    weather.soaked.hair = 1;
+    swing.update(1 / 60);
+    expect(hair.color.r).toBeLessThan(0.4);
+    expect(swing.hair.scale.x).toBeLessThan(0.8);
+    expect(strands.material).toBe(hair); // the strands go dark with it
+    rig.hairAir = undefined;
+    refitOutfit(rig, base);
   }, 120000);
 });

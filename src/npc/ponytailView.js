@@ -1,11 +1,12 @@
 import * as THREE from 'three';
-import { swingStep, STILL, DEFAULT_PONYTAIL_PARAMS, hangShare, bendTail, tipIntoHead } from './ponytail.js';
+import { swingStep, STILL, DEFAULT_PONYTAIL_PARAMS, hangShare, bendTail, tipIntoHead, airPast, wetHair, strandPush, bendStrands } from './ponytail.js';
 
 // The ponytail as it moves: its pivot (at the band) stays on her head bone with the band, and the tail is bent each frame so that below
 // its first few centimetres it hangs as it does from her chest rather than from her head, so it stays lying down her back when she
 // turns or nods, plus the swing (ponytail.js, swingStep) from how the band is thrown about. Its root stays on her head: turning the
 // whole tail from the band swung the band and the root into her skull (#1243). Under a helmet the band drops to just below the rim at
-// the back. Built by outfit.js; run by the rig after her head has been turned.
+// the back. The wind and her own speed blow the tail and the loose strands, and the rain darkens them and weighs them down (#129):
+// `air()` gives the day's wind, her soaking and whether she is out of the wind (game.js, through the rig). Built by outfit.js; run by the rig after her head has been turned.
 
 const _q = new THREE.Quaternion();
 const _qp = new THREE.Quaternion();
@@ -18,14 +19,18 @@ const _local = new THREE.Vector3();
 const _bend = new THREE.Quaternion();
 const _back = new THREE.Quaternion();
 const _x = new THREE.Vector3(1, 0, 0);
+const _air = new THREE.Vector3();
+const _sq = new THREE.Quaternion();
+const _ss = new THREE.Vector3();
 
 export class PonytailSwing {
   /**
    * `pivot`: the group at the band, already on her head bone, built in the rest pose. `hair`: the tail's mesh in it, bent each
    * frame. `low`: the pivot's position on the head bone under a helmet. `chest`: the bone the tail hangs from. `params`: the shared
-   * tuning.
+   * tuning. `strands`: the loose strands' mesh, with `weight` and `out` (each point's, as bendStrands). `air`: () => { wind, soaked, sheltered }
+   * (wind.js's Wind, soaking.js's state, under cover), any missing when there's none.
    */
-  constructor(pivot, { hair = null, low, chest, params = DEFAULT_PONYTAIL_PARAMS }) {
+  constructor(pivot, { hair = null, low, chest, params = DEFAULT_PONYTAIL_PARAMS, strands = null, air = null }) {
     this.pivot = pivot;
     this.hair = hair;
     if (hair) {
@@ -47,7 +52,20 @@ export class PonytailSwing {
     // How the tail sits against her chest as she stands: kept through anything her head does.
     chest.updateWorldMatrix(true, false);
     this.rel = chest.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(pivot.getWorldQuaternion(new THREE.Quaternion()));
-    this.state = { ...STILL };
+    this.state = { ...STILL, t: Math.random() * 100 }; // the girls' hair doesn't flutter in step
+    this.air = air;
+    this.strands = strands?.mesh ?? null;
+    if (this.strands) {
+      const { position } = this.strands.geometry.attributes;
+      this.strandRest = position.array.slice();
+      this.strandWeight = strands.weight;
+      this.strandOut = strands.out;
+      const bs = this.strands.geometry.boundingSphere ?? (this.strands.geometry.computeBoundingSphere(), this.strands.geometry.boundingSphere);
+      bs.radius += params.strandMax * 1.5; // blown about, it stays inside it
+    }
+    this.pushed = [0, 0, 0];
+    this.wet = -1;
+    this.airVel = new THREE.Vector3(); // her velocity, smoothed
     this.under = 0; // 0 high on her head, 1 down under a helmet's rim
     this.underHelmet = false;
     this.prev = null;
@@ -80,9 +98,19 @@ export class PonytailSwing {
         this.prev.copy(at);
         if (raw.length() > 40) raw.setLength(40); // a jolt, not a teleport
         this.accel.lerp(raw, Math.min(1, dt * 20)); // smoothed: frame to frame the head's position jitters
+        this.airVel.lerp(_a, Math.min(1, dt * 6));
       }
-      const local = _local.copy(this.accel).applyQuaternion(_qp.copy(hang).invert());
-      this.state = swingStep(this.state, [local.x, local.z], Math.min(dt, 0.05), this.params);
+      const { wind = null, soaked = null, sheltered = false } = this.air?.() ?? {};
+      const wet = wetHair(soaked?.hair ?? 0, this.params);
+      this.soak(wet);
+      // Under a roof or in a cab the air is still, however fast she goes.
+      const v = sheltered ? _raw.set(0, 0, 0) : this.airVel;
+      const a = airPast(wind?.heading ?? 0, sheltered ? 0 : (wind?.strength ?? 0), [v.x, v.y, v.z], this.params);
+      _qp.copy(hang).invert();
+      const local = _local.copy(this.accel).applyQuaternion(_qp);
+      const air = _air.set(a[0], a[1], a[2]).applyQuaternion(_qp);
+      this.state = swingStep(this.state, [local.x, local.z], Math.min(dt, 0.05), this.params, [air.x, air.z], wet.light);
+      this.blowStrands(a, wet.light);
     }
     // The swing: about across her (its end out behind her) and about her back (its end to the side), and a little further out under a helmet.
     _e.set(-this.state.pitch - 0.08 * this.under, 0, this.state.roll);
@@ -101,5 +129,30 @@ export class PonytailSwing {
       bendTail(this.restNormal, this.share, q, normal.array, true);
       position.needsUpdate = normal.needsUpdate = true;
     }
+  }
+
+  /** Soaked, the tail and strands go dark and glossy and the tail clumps slimmer across (wetHair); moved only when it changes enough to see. */
+  soak(wet) {
+    if (!this.hair || Math.abs(wet.shade - this.wet) < 0.01) return;
+    this.wet = wet.shade;
+    const m = this.hair.material;
+    m.color.setScalar(wet.shade);
+    m.roughness = wet.roughness;
+    this.hair.scale.x = wet.thin;
+  }
+
+  /** The loose strands blown by `air` ([x, y, z] m/s in the world), turned into their own frame, and bent when they have moved enough to see. */
+  blowStrands(air, light) {
+    const m = this.strands;
+    if (!m?.visible || !m.parent) return;
+    m.updateWorldMatrix(true, false);
+    m.matrixWorld.decompose(_raw, _sq, _ss);
+    const local = _air.set(air[0], air[1], air[2]).applyQuaternion(_sq.invert()).divide(_ss);
+    const push = strandPush([local.x, local.y, local.z], this.state.t, light, this.params);
+    if (Math.hypot(push[0] - this.pushed[0], push[1] - this.pushed[1], push[2] - this.pushed[2]) < 2e-4) return;
+    this.pushed = push;
+    const { position } = m.geometry.attributes;
+    bendStrands(this.strandRest, this.strandWeight, this.strandOut, push, position.array);
+    position.needsUpdate = true;
   }
 }
