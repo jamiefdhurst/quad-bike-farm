@@ -2,6 +2,7 @@
 // with Jess, the flock where you can see it. Each takes the game and a `say(line)` that runs a console line (and throws if it fails),
 // and returns the lines to show. The game methods are the ones the in-game actions use, so a scene shows what play would.
 import { girlActions } from './girlActions.js';
+import { showSilencer } from '../workshop/kitYardSteps.js';
 import { findFlockSpot } from '../world/flock.js';
 import { completeStyle, outfitsFor } from '../npc/outfits.js';
 import { wardrobeLook, styleFor, describeLook } from './wardrobe.js';
@@ -804,6 +805,39 @@ export const yardTap = yardEngine('tor', 'tapStarter', (u) => {
 }, 'with the toolbox\'s "Tap the starter with the spanner" started by hand: the 13 mm held on the starter motor low on the block, let go at a tap');
 export const yardStrip = yardEngine('adder', 'stripDown', (u) => (u.engine.scuff = 0.4), 'nipped up, with the toolbox\'s "Strip it down" started by hand: the socket set on the head nuts, the barrel eased up, the piston rubbed clean, the barrel down and the head nuts done up');
 
+// The toolbox's kit jobs by hand in the yard (#1615): the silencer off on a quad and a car, and a pod fitted or taken off. A pod wanted in the
+// toolbox is taken off whatever it was dealt to first.
+const podFree = (g, kind) => {
+  const from = g.units.find((x) => x.id === g.podRack.at[kind]);
+  if (from && g.podRack.takeOff(from.id)) from.quad.removePod();
+};
+const podBare = (g) => (u) => {
+  const on = g.podRack.podOn(u.id);
+  if (on && g.podRack.takeOff(u.id)) u.quad.removePod();
+};
+const silencerOn = (u) => {
+  u.engine.silencerOff = false;
+  showSilencer(u.quad.model, true, u.quad.world?.farDetail);
+};
+export const yardSilencer = yardEngine('farm300', 'silencerOff', silencerOn, 'with the toolbox\'s "Take the silencer off" started by hand: the 10 mm on its bolts at the back on the right, and the silencer lifted off');
+export const yardCarSilencer = yardEngine('tor', 'silencerOff', silencerOn, 'with the toolbox\'s "Take the silencer off" started by hand: the 10 mm on its bolts under the right side, and the silencer lifted off');
+export const yardPod = (g, say) => {
+  podFree(g, 'analogue');
+  return yardEngine('farm300', 'podAnalogue', podBare(g), 'with the analogue pod fitted by hand from the toolbox: sat on its mount above the dash, and its clamp done up with the flat screwdriver')(g, say);
+};
+export const yardTractorPod = (g, say) => {
+  podFree(g, 'digital');
+  return yardEngine('hartley', 'podDigital', podBare(g), 'with the digital pod fitted by hand from the toolbox: sat on its post on the cowl, and its clamp done up with the flat screwdriver')(g, say);
+};
+export const yardPodOff = (g, say) => {
+  const u = g.units.find((x) => x.model === 'farm300' && !x.quad.driver && !x.engine.isRunning);
+  if (u && !g.podRack.podOn(u.id)) {
+    podFree(g, 'analogue');
+    if (g.podRack.fit('analogue', u.id)) u.quad.fitPod(g.pods.analogue);
+  }
+  return yardEngine('farm300', 'podOff', () => {}, 'an analogue pod on its bars, with the toolbox\'s "Take the pod off" started by hand: the flat screwdriver on its clamp, and the pod lifted off into the toolbox')(g, say);
+};
+
 // The toolbox's fuel jobs by hand (#1613), set up as the topping up is, with air, the wrong fuel or water in it to see go.
 export const handBleed = handTopUp('crag', 'bay2', 'bleed', '"Bleed the fuel at the lift pump" started by hand, its line full of air: the 10 mm spanner held on the bleed screw on the fuel filter (the 13 mm slips), hold E on the lift pump to work its lever a stroke at a time with the line read out, let go once it runs clear, the bleed screw done up (let go at the click)');
 export const handPumpOut = handTopUp('farm300', 'bay', 'pumpOut', '"Pump out the tank and carb" started by hand, red diesel in its petrol: the tank cap off by hand, hold E there to pump it out into a can, the cross-head held on the float bowl\'s drain screw, then held again to do it up (let go at the click), the cap back on');
@@ -818,4 +852,4 @@ export const tuneClutch = handTopUp('farm300', 'bay', 'clutchStiffer', '"Fit sti
 export const tuneTyres = handTopUp('tor', 'bay2', 'tyresUp', '"Pump the tyres up" started by hand: the compressor\'s line on each tyre valve in turn, front left first, hold E and read the gauge, let go at the pressure you want (a tap leaves it)');
 export const tuneStock = handTopUp('farm300', 'bay', STOCK_KIND, '"Put it back to stock" started by hand, its idle two clicks up and its throttle stop out: the flat screwdriver on the idle screw, then on the throttle stop, each held until it is back');
 
-export const SETUPS = { yardService, yardTractorService, yardMounts, yardTerminals, yardTap, yardStrip, handBleed, handPumpOut, handWater, yardFilter: yardFilterScene, tuneIdle, tuneTractorIdle, tuneJet, tuneStop, tuneRevs, tuneClutch, tuneTyres, tuneStock, seatOff, shedCatalogue, smallAds, bonnet, yakBay, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, handTyre, handCar, handPoints, handCarb, handCarCarb, handFuel, handOil, handSump, handCoolant, handFilter, handBoot, handSnorkel, handPacking, handPatch, handJoint, handTopEnd, handBore, handValves, handTractorValves, handMounts, handTractorMounts, handGasket, handPull, handSwap, handChain, handChainWash, handBelt, handCable, handTractorCable, handClutch, handElectrics, handBatteryOut, handBatteryIn, handSpotlamps, handBrake, handBrakeWash, handCaliper, handBearing, handCrash, handPlastic, handTarp, handSnowBlade, handKick, manualAmy, transporter, whichone, lowrangeauto, seatMove, beltsWorn, carFeet, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };
+export const SETUPS = { yardSilencer, yardCarSilencer, yardPod, yardTractorPod, yardPodOff, yardService, yardTractorService, yardMounts, yardTerminals, yardTap, yardStrip, handBleed, handPumpOut, handWater, yardFilter: yardFilterScene, tuneIdle, tuneTractorIdle, tuneJet, tuneStop, tuneRevs, tuneClutch, tuneTyres, tuneStock, seatOff, shedCatalogue, smallAds, bonnet, yakBay, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, handTyre, handCar, handPoints, handCarb, handCarCarb, handFuel, handOil, handSump, handCoolant, handFilter, handBoot, handSnorkel, handPacking, handPatch, handJoint, handTopEnd, handBore, handValves, handTractorValves, handMounts, handTractorMounts, handGasket, handPull, handSwap, handChain, handChainWash, handBelt, handCable, handTractorCable, handClutch, handElectrics, handBatteryOut, handBatteryIn, handSpotlamps, handBrake, handBrakeWash, handCaliper, handBearing, handCrash, handPlastic, handTarp, handSnowBlade, handKick, manualAmy, transporter, whichone, lowrangeauto, seatMove, beltsWorn, carFeet, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, end: endScene };
