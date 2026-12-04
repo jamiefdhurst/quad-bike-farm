@@ -47,7 +47,7 @@ function girlsSection(hand) {
   const cards = CHARACTERS.map((c) => {
     const note = GIRL_NOTES[c.id] ?? { blurb: '', traits: [] };
     const traits = note.traits?.length ? `<ul class="tips">${note.traits.map((t) => `<li>${escapeHtml(t)}</li>`).join('')}</ul>` : '';
-    return `<div class="card girl" id="girl-${c.id}"><h3><span class="swatch" style="background:${c.mapColour}"></span>${escapeHtml(c.name)}</h3>
+    return `<div class="card girl" id="girl-${c.id}"><h3><span class="swatch" style="background:${c.mapColour}"></span>${escapeHtml(c.name)}${c.age ? `, ${c.age}` : ''}</h3>
       <p>${escapeHtml(note.blurb)}</p>${traits}</div>`;
   }).join('');
   return { id: hand.id, title: hand.title, html: `<div class="grid two">${cards}</div>` + hand.entries.map(qa).join('') };

@@ -2006,6 +2006,12 @@ export const FAQ_SECTIONS = [
     title: 'Amy and Jess',
     entries: [
       {
+        q: 'How old are Amy and Jess?',
+        a: `Amy is 23 and Jess is 22. They are grown women who work on the farm with you. Amy is still learning to drive and has her eye
+          on the engines course at the college: plenty of people do both in their twenties.`,
+        tip: 'Amy is 23 and Jess 22: they work on the farm with you.',
+      },
+      {
         q: 'What are they looking at?',
         a: `Whatever catches their eye: whoever is talking, a quad starting, stalling, backfiring or being revved nearby, a horn, something going
           past or tipping over, and you now and then. With nothing going on they look about. A bang turns their heads at once, and if it goes
