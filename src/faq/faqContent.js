@@ -1242,8 +1242,9 @@ export const FAQ_SECTIONS = [
       {
         q: 'Why does the tractor, the Yak or the Moorland shudder, and why has it started clonking?',
         a: `Their engines sit on rubber mounts, so the engine rocks on its own: a shudder at idle, and a lurch as it starts and stops. That is normal. If it
-          has got much worse and clonks when you go on or off the throttle, the mounts have perished. A quick fix with the toolbox (<kbd>M</kbd>) tightens them;
-          the workbench renews them for good.`,
+          has got much worse and clonks when you go on or off the throttle, the mounts have perished. The toolbox's "Nip up the engine mounts" tightens them by hand where it stands: the socket set
+          held on the mount bolts slackens them, <kbd>E</kbd> on the mounts packs a washer under the worst, and the socket set held again nips them up (let go at the click, or a bolt strips and
+          nothing is better). The workbench renews them for good.`,
       },
       {
         q: 'What is that slapping from the sport quad, the mini moto, the farm bike, the old three-wheeler or the old bike?',
@@ -1467,7 +1468,7 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'Why does it only click when the lights are bright?',
-        a: `That is not a flat battery. After a while the posts on a battery can furrow up with white crust, and the starter can't get enough current through it: it turns slowly, then only clicks, while the dash and lights stay bright. Jump leads clamp onto the same posts, so they don't help. Take the toolbox to it and use "Clean the battery terminals". The girls will take the click for a flat battery, so don't believe them.`,
+        a: `That is not a flat battery. After a while the posts on a battery can furrow up with white crust, and the starter can't get enough current through it: it turns slowly, then only clicks, while the dash and lights stay bright. Jump leads clamp onto the same posts, so they don't help. Take the toolbox to it and use "Clean the battery terminals", done by hand on the battery: the seat off or the bonnet up first, the 10 mm spanner held on the black terminal and then the red, the wire brush held on the battery to scrub the posts and clamps bright, <kbd>E</kbd> on it to grease them, then the red back on and the black last, each let go at the click (past it the thread strips and the clamp won't grip). The girls will take the click for a flat battery, so don't believe them.`,
       },
       {
         q: 'Why does the exhaust tick and chuff when it is cold, and go quiet when it warms up?',
@@ -1476,16 +1477,32 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'Why does the starter click and not turn, with the battery fine, until I tap it?',
-        a: `In some games one of the petrol vehicles has an old starter motor with worn brushes. On a cold start it can stick: you hold <kbd>R</kbd> and it only clicks, with the dash and lights bright, so it is not the battery. Open the toolbox on it and use "Tap the starter with the spanner". That frees it for that start, and then it turns over as normal. The next cold start, after it has run, it may stick again. Some games have no such vehicle. Jess learns the trick by watching: tap it near her twice and she does it herself from then on, with great enthusiasm. Amy knows what is wrong but will not do it. A new starter (the debug panel's "Put it right") cures it for good.`,
+        a: `In some games one of the petrol vehicles has an old starter motor with worn brushes. On a cold start it can stick: you hold <kbd>R</kbd> and it only clicks, with the dash and lights bright, so it is not the battery. Open the toolbox on it and use "Tap the starter with the spanner": hold the 13 mm spanner on the starter motor, low on the engine, and let go at the click, as it wants a tap, not a clout (held on, it dents the case). That frees it for that start, and then it turns over as normal. The next cold start, after it has run, it may stick again. Some games have no such vehicle. Jess learns the trick by watching: tap it near her twice and she does it herself from then on, with great enthusiasm. Amy knows what is wrong but will not do it. A new starter (the debug panel's "Put it right") cures it for good.`,
         tip: 'Starter only clicks, lights bright, battery fine? Open the toolbox and tap the starter with the spanner.',
       },
       {
         q: 'How do I fix things?',
         a: `Pick up the red toolbox from the workbench, take it to a switched-off quad and press <kbd>E</kbd>. Pick a job with <kbd>W</kbd> and <kbd>S</kbd> and press <kbd>E</kbd>: plug a puncture (with a tyre plug from the kit in the toolbox, or a spare inner tube if the kit is empty),
-          swap the belt on a quad that has one rather than a gearbox (using a spare from the rack), oil the cable, clean the carb, nip up the engine mounts or put a chain back on and oil it. Hold <kbd>E</kbd>
-          to service it. Cleaning the air filter, bleeding a diesel, pumping out the tank and draining the water at the tap are each done by hand on the vehicle itself. "Clean the battery terminals" scrubs the posts with the wire brush and does clear the fault completely. The other quick fixes leave a mild fault behind; for a proper job, use the workbench, which has one for each: "Free and oil the throttle cable" and "Change the drive belt" for the cable and the belt. Each fix does its job if there is one and
+          swap the belt on a quad that has one rather than a gearbox (using a spare from the rack), oil the cable, clean the carb, nip up the engine mounts or put a chain back on and oil it. Servicing it, nipping up the mounts, cleaning the battery terminals, tapping the starter, stripping a nipped-up
+          engine down, cleaning the air filter, bleeding a diesel, pumping out the tank and draining the water at the tap are each done by hand on the vehicle itself. "Clean the battery terminals" scrubs the posts with the wire brush and does clear the fault completely. The other quick fixes leave a mild fault behind; for a proper job, use the workbench, which has one for each: "Free and oil the throttle cable" and "Change the drive belt" for the cable and the belt. Each fix does its job if there is one and
           otherwise says all is well, so it doesn't give a fault away. On a four-wheeled quad the battery, its terminals and the air filter are under the seat:
           take the seat off first (<kbd>E</kbd> at the back of the quad), or those jobs say "Take the seat off first".`,
+      },
+      {
+        q: 'How do I service a vehicle with the toolbox?',
+        a: `Take the toolbox to it, switched off, and press "Service it". It is done by hand on the engine, with a new spark plug from the shelf (a car takes four): <kbd>E</kbd> on the plug cap
+          pulls it off, the plug spanner held on the plug undoes it and you look at the old one, the feeler gauge held on the new one sets its gap (let go at the click, or it closes up too
+          far and runs rough), <kbd>E</kbd> screws it in and the plug spanner held nips it up. On a four-stroke you dip the oil at the end. A diesel's service is its oil change: the 13 mm
+          spanner held on the drain plug under the sump lets the old oil out into the drain tray, held again does it back up (past the click it strips and the new oil weeps out), <kbd>E</kbd>
+          held at the filler pours the new in to the top mark, and <kbd>E</kbd> on the dipstick checks it. A car's four plugs are done one after another. It clears the wear and leaves it as
+          sweet as it gets. The bench's "Full service" is the bigger job.`,
+        tip: 'Service it from the toolbox: a new plug, its gap set with the feeler gauge, and the oil dipped.',
+      },
+      {
+        q: 'My two-stroke has nipped up. How do I strip it down?',
+        a: `Take the toolbox to it and press "Strip it down", done by hand on the engine: the socket set held on the head nuts takes the head off, <kbd>E</kbd> on the barrel eases it up
+          off the piston, <kbd>E</kbd> held on the piston rubs the scuffing off with emery, <kbd>E</kbd> eases the barrel back down and the socket set does the head nuts up evenly (let go at
+          the click, or a stud strips). Top the oil up before it goes again. One seized solid is refused: it wants a new piston and rings at the bench ("Rebuild the top end").`,
       },
       {
         q: 'Where are the tools, and why won\'t a job start?',

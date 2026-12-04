@@ -152,6 +152,7 @@ A row is for a name with a choice in it. A thing with one obvious name does not 
 | crank nut | The nut on the end of the crankshaft, turned with the socket set to bring the piston to the top before the valves are set | crankshaft bolt |
 | sump | The bottom of the engine's crankcase, where its oil lies: the jack goes under it to take the engine's weight, and a four-stroke's pan is bolted on with the sump bolts over the sump gasket | oil pan, sump pan |
 | engine mounts | The rubber-bushed mounts the engine sits on in the frame, their bolts done up snug with the socket set | engine rubbers, mount rubbers |
+| starter motor | The electric motor low on an engine that turns it over on the key; one with worn brushes is freed with a tap of the 13 mm spanner on its body (#1614) | starter unit |
 | chainguard | The cover bolted over a chain's top run, off with the 10 mm spanner to get at the chain | chain cover |
 | rear axle nuts | The nuts that hold a chain-driven vehicle's rear axle in its carrier or a bike's in its swingarm, slackened with the socket set to draw the axle back and take up the chain's slack | axle carrier nuts |
 | drive belt | The rubber belt round the pulleys of a twist-and-go vehicle's CVT, under the belt cover: it glazes, cracks and slips | variator belt |
