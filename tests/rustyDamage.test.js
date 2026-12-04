@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest';
+import * as THREE from 'three';
 import { createRandom } from '../src/core/random.js';
 import { planDamage, applyDamage, DEFAULT_RUSTY_DAMAGE } from '../src/vehicle/rustyDamage.js';
 import { DONORS, loadDonors, buildDonor } from './helpers/rustyDamage.js';
@@ -69,4 +70,43 @@ describe('the look on each donor', () => {
     expect(tri(build('farm300', hanging))).not.toBe(tri(build('farm300', null))); // a hanging bar is half a bar and a broken end
   });
 
+  // The hem lies on the barn's slab, wherever the vehicle's own y 0 is against it: sunk on its springs, sat up, nose down (#1525).
+  for (const [what, y, pitch] of [['sunk on its springs', -0.03, 0], ['sat up off the floor', 0.03, 0], ['nose down', -0.01, 0.025]]) {
+    it(`lays the tarp's hem on the barn floor, above it and within 3 cm of it, with the vehicle ${what}, and the folded tarp too`, () => {
+      const FLOOR = 4.2 + 0.011; // the slab's top in the world
+      const plan = planDamage(createRandom(5), 'farm300');
+      const model = build('farm300', plan);
+      weatherModel(model);
+      const scene = new THREE.Scene();
+      const quad = new THREE.Group();
+      quad.position.set(3, 4.2 + y, -2);
+      quad.rotation.set(pitch, 0.7, 0);
+      quad.add(model);
+      scene.add(quad);
+      scene.updateMatrixWorld(true);
+      const tarp = buildTarp(model);
+      model.getObjectByName('bodyRoot').add(tarp);
+      const look = applyDamage(model, plan, tarp, { floorAt: () => FLOOR });
+      tarp.updateWorldMatrix(true, false);
+      const pos = tarp.geometry.attributes.position;
+      const { hem } = tarp.geometry.userData;
+      const p = new THREE.Vector3();
+      let hems = 0;
+      for (let k = 0; k < pos.count; k++) {
+        p.fromBufferAttribute(pos, k).applyMatrix4(tarp.matrixWorld);
+        expect(p.y).toBeGreaterThan(FLOOR); // nothing of it under the slab
+        if (!hem[k]) continue;
+        hems++;
+        expect(p.y).toBeLessThan(FLOOR + 0.03);
+      }
+      expect(hems).toBeGreaterThan(200);
+      const find = { tarpOff: true, isDone: () => false };
+      look.sync(find);
+      look.step(2);
+      scene.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(tarp, true);
+      expect(box.min.y).toBeGreaterThan(FLOOR);
+      expect(box.min.y).toBeLessThan(FLOOR + 0.03);
+    });
+  }
 });

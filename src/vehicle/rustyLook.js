@@ -112,6 +112,11 @@ function guessHeights(nx, nz) {
   return heights;
 }
 
+const TARP_REST = 0.015; // m: the hem's height over flat ground as built, before it is laid on the real floor
+/** m over the floor under it that the hem lies, once laid (`layTarpOnFloor`): clear of the slab, and still lying on it to the eye. */
+export const TARP_HEM_LIFT = 0.012;
+const TARP_POOL = 0.3; // m: the cloth lower than this over the ground is the part that pools, and is carried with the hem when it is laid
+
 /**
  * A faded blue tarp thrown over it: a cloth laid over the quad's own shape (found by dropping rays on a grid over it, so the bars stand up
  * under it and the wheels and racks make their bumps), draped down to the ground all round, with folds and a few creases. Without a
@@ -155,6 +160,7 @@ export function buildTarp(model = null) {
     const b = at(h, i, j + 1) * (1 - tx) + at(h, i + 1, j + 1) * tx;
     return a * (1 - tz) + b * tz;
   };
+  const hem = [];
   for (let j = 0; j <= MZ; j++) {
     for (let i = 0; i <= MX; i++) {
       const u = i / MX;
@@ -165,7 +171,8 @@ export function buildTarp(model = null) {
       const border = Math.min(u, 1 - u, v, 1 - v);
       const fold = 0.045 * Math.sin(x * 11 + z * 3.5) + 0.035 * Math.sin(z * 8 - x * 3) + 0.018 * Math.sin((x + z) * 19) + 0.02 * Math.sin(x * 5 - z * 9);
       if (y > 0.05) y += fold * Math.min(1, y * 1.6); // folds only where it is lifted
-      y = border < 0.02 ? 0.015 : Math.max(0.015, y);
+      y = border < 0.02 ? TARP_REST : Math.max(TARP_REST, y);
+      hem.push(border < 0.02 ? 1 : 0);
       // Where it comes down to the ground it spreads a little, the way a dropped cloth pools.
       const spread = y < 0.3 ? 1 + (0.3 - y) * 0.12 : 1;
       pos.push(x * spread, y, z * (1 + (spread - 1) * 0.6));
@@ -183,8 +190,43 @@ export function buildTarp(model = null) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setIndex(idx);
   g.computeVertexNormals();
-  const tarp = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x4a6470, roughness: 0.95, side: THREE.DoubleSide }));
+  g.userData.rest = Float32Array.from(pos.filter((_, k) => k % 3 === 1)); // each point's height over flat ground, for layTarpOnFloor
+  g.userData.hem = Uint8Array.from(hem);
+  // Pulled towards the camera harder than the barn's slab is (its polygonOffset is -2), so the hem lying a centimetre over it is not lost under it
+  // from across the barn, where a centimetre is less than the depth buffer can tell apart at that angle (#1525).
+  const material = new THREE.MeshStandardMaterial({ color: 0x4a6470, roughness: 0.95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+  const tarp = new THREE.Mesh(g, material);
   tarp.name = 'tarp';
   tarp.castShadow = tarp.receiveShadow = true; // a shape under the barn's lit lamp throws its shadow like any vehicle (#465)
   return tarp;
+}
+
+/**
+ * Lays the tarp's hem on the floor its vehicle stands on, as it stands now (#1525): `floorAt(x, z)` is the floor's height in the world there (the barn's
+ * slab, not the ground under it). The hem goes `TARP_HEM_LIFT` over it, the low cloth that pools round it is lifted with it where the floor is higher
+ * (less the higher it is, none past `TARP_POOL`), and nothing is left under the floor. Built, the tarp sits on its vehicle's own y 0, which a quad on its springs, or on a slab, is not.
+ */
+export function layTarpOnFloor(tarp, floorAt) {
+  const g = tarp.geometry;
+  const { rest, hem } = g.userData;
+  if (!rest || !floorAt) return;
+  const pos = g.attributes.position;
+  tarp.updateWorldMatrix(true, false);
+  const e = tarp.matrixWorld.elements;
+  for (let k = 0; k < pos.count; k++) {
+    const x = pos.getX(k);
+    const z = pos.getZ(k);
+    // The world's x, z of this point at the floor, and the tarp's own y that puts it there (the matrix's second row, solved for y).
+    const wx = e[0] * x + e[4] * rest[k] + e[8] * z + e[12];
+    const wz = e[2] * x + e[6] * rest[k] + e[10] * z + e[14];
+    const floor = (floorAt(wx, wz) + TARP_HEM_LIFT - e[1] * x - e[9] * z - e[13]) / e[5];
+    const y0 = rest[k];
+    // Raised only: lowered, the cloth would come down off the wheels' sides it was draped clear of. On a floor lower than it, only the hem drops to it.
+    const carried = y0 + Math.max(0, floor - TARP_REST) * Math.max(0, 1 - (y0 - TARP_REST) / TARP_POOL);
+    pos.setY(k, hem[k] ? floor : Math.max(floor, carried));
+  }
+  pos.needsUpdate = true;
+  g.computeVertexNormals();
+  g.computeBoundingBox();
+  g.computeBoundingSphere();
 }

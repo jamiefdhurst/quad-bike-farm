@@ -9,6 +9,10 @@ import { boardTexture, concreteTexture } from './barnTextures.js';
 // Draws the barn (the shape and numbers are in barn.js): the one building's walls, roof and doors (barnWide.js), a concrete floor with the
 // inspection pit cut through it, the workbench, the bays, the desk and the bulbs. All procedural, so there are no model files for it.
 
+/** m: the barn floor's slab, its top over the flattened ground (what stands on the floor lies on this, #1525) and how thick it is. */
+export const SLAB_TOP = 0.011;
+const SLAB_DEPTH = 0.03;
+
 /**
  * Builds the barn and its colliders. Returns { group, light, bulb, lights, bulbs, floorY, pitPlug } (each light is a bulb's glow, dimmed to nothing by day).
  *
@@ -50,14 +54,14 @@ export function buildBarnShed({ scene, layout: worldLayout, heights, fixedBox: f
   };
   const box = (sx, sy, sz, mat) => new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat);
 
-  // Floor: a slab just proud of the flattened ground.
+  // Floor: a slab just proud of the flattened ground (its top SLAB_TOP over it).
   // The inspection pit's opening is cut through it (workshop/shedModels.js builds the trench below); `pitPlug` fills the hole while the pit isn't bought.
   const floorMat = new THREE.MeshStandardMaterial({ map: concreteTexture(random, [4 / sizeX, 4 / sizeZ]), roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2 });
   const slabMesh = (path) => {
-    const geometry = new THREE.ExtrudeGeometry(path, { depth: 0.03, bevelEnabled: false });
+    const geometry = new THREE.ExtrudeGeometry(path, { depth: SLAB_DEPTH, bevelEnabled: false });
     geometry.rotateX(-Math.PI / 2); // drawn in (x, -z), then laid down: the picture runs in metres, so the concrete is the same size on every piece
     const mesh = new THREE.Mesh(geometry, floorMat);
-    mesh.position.y = floorY - 0.019;
+    mesh.position.y = floorY + SLAB_TOP - SLAB_DEPTH;
     mesh.receiveShadow = true;
     return mesh;
   };

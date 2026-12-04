@@ -5108,7 +5108,7 @@ export class Game {
     const next = this.pendingLooks.shift();
     if (!next) return;
     const { unit, damage } = next;
-    unit.rustyLook = applyDamage(unit.quad.model, damage, unit.tarp);
+    unit.rustyLook = applyDamage(unit.quad.model, damage, unit.tarp, { floorAt: (x, z) => this.world.floorTopAt(x, z) });
     unit.rustyLook.sync(unit.barnFind, { instant: true });
     setTimeout(() => this.dressFinds(), 50);
   }
