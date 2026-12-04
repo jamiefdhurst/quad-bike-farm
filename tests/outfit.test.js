@@ -168,6 +168,17 @@ describe('refitOutfit keeps what did not change', () => {
     amy.rig.hoodIsUp = false;
   }, 120000);
 
+  it('after a fitting that fails part-way, fits her afresh rather than keeping pieces left off her', () => {
+    const outfit = base('polo');
+    lib.refitOutfit(amy.rig, outfit, { fresh: true });
+    // A colour that can't be written down fails the fitting after her top half has been kept.
+    expect(() => lib.refitOutfit(amy.rig, { ...outfit, wellies: 1n })).toThrow();
+    lib.refitOutfit(amy.rig, outfit);
+    expect(amy.rig.lastFitting.kept).toEqual([]);
+    expect(amy.rig.outfitParts.length).toBeGreaterThan(0);
+    for (const p of amy.rig.outfitParts) expect(p.parent).toBeTruthy();
+  });
+
   it('keeps the mud on a kept garment and patches a new one', async () => {
     const { GirlMud } = await import('../src/effects/girlMud.js');
     const outfit = base('polo');

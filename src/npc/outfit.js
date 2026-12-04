@@ -235,7 +235,8 @@ const castAt = (rig, mesh) => (rig.posedBody?.source === mesh ? rig.posedBody.co
 function withPosedBody(rig, fn) {
   const body = bodyMesh(rig);
   rig.root.updateMatrixWorld(true);
-  // Made only when something fits by rays (the wellies, the ponytail): a fitting that keeps those doesn't need it (#872).
+  // Made only when something fits by rays (the wellies, the ponytail): a fitting that keeps those doesn't need it (#872). Made later,
+  // it holds her hair as it is then (tied back, or under a new hood), so anything fitted by rays near her head goes before those.
   let copy = null;
   rig.posedBody = body ? { source: body, get copy() { return (copy ??= posedCopy(body)); } } : null;
   try {
@@ -1725,6 +1726,14 @@ function fitGarments(rig, outfit) {
     rig.wardrobe = job.next;
     rig.lastFitting = { built: job.built, kept: job.kept };
     if (rig.hood) setHood(rig, rig.hoodIsUp);
+  } catch (e) {
+    // Half fitted: everything taken off, old and new, so the next refit fits her afresh rather than keeping pieces left off her.
+    const parts = new Set([...rig.outfitParts, ...[...old.values(), ...job.next.values()].flatMap((x) => x.parts)]);
+    for (const part of parts) disposePart(part);
+    rig.outfitParts = [];
+    rig.wardrobe = null;
+    rig.hood = null;
+    throw e;
   } finally {
     rig.fitting = null;
   }
