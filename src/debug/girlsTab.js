@@ -19,6 +19,8 @@ import { DRILLS } from '../npc/lessons.js';
 import { rampPoint } from '../npc/jumps.js';
 import { FACE_PICKS, pickFace } from '../npc/faceExpression.js';
 import { GAZE_HOLDS, describeGaze } from '../npc/eyeGaze.js';
+import { describeStance } from '../npc/ridingStance.js';
+import { ridingNow } from '../npc/ridingPose.js';
 import { describeRoadUnder } from '../world/roads.js';
 import { OUTFIT_KINDS, describeOutfit, completeStyle, outfitsFor, shirtButtonsUndone, withShirtButtons } from '../npc/outfits.js';
 
@@ -68,6 +70,7 @@ export function buildGirlsTab(d) {
     show(f, 'looking at', () => c.attention.describe());
     show(f, 'hearing', () => `${Math.round((c.hearingK ?? 1) * 100)}% (rain, the barn and engines dull it)`);
     show(f, 'reacting', () => c.reactingText);
+    show(f, 'riding', () => describeStance(c.ridingStance, ridingNow(c)));
     show(f, 'bust moved', () => `${c.rig.bodyShake.bustCm.toFixed(1)} cm`);
     show(f, 'eyes', () => (c.blink.lid > 1 ? 'squeezed shut' : c.blink.lid > 0.98 ? 'shut' : c.blink.lid > 0.02 ? `${Math.round(c.blink.lid * 100)}% shut` : 'open'));
     slider(f, 'blink rate', () => c.blink.rate, (v) => (c.blink.rate = v), 0.1, 5, 0.1);
