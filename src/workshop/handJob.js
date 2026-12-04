@@ -149,6 +149,8 @@ export const PARTS = {
   bleedScrew: { node: 'bleedScrew', name: 'bleed screw', near: ['engineMounts'], offset: [0, 0.29, -0.05] },
   fuelFlap: { node: 'fuelFlap', name: 'tank cap' },
   tankFiller: { node: 'tankFiller', name: 'tank cap' },
+  // The engine in the yard (#1614): the starter motor, a marker low on the engine by its mounts (`near`), as no model draws one.
+  starterMotor: { node: 'starterMotor', name: 'starter motor', near: ['engineMounts'], offset: [0, 0.05, 0.1] },
   // The toolbox's adjustments (#1470): the idle and mixture screws and the main jet on the carb (`nudge`: a little way from its middle, in
   // its frame, so the three are pointed at apart), or the idle screw at the throttle's end where there is no carb (an injection pump, a
   // throttle body); the throttle stop's screw and locknut at the throttle's end on the bars; the rev limiter's plug in the ignition loom by
@@ -1588,6 +1590,97 @@ function withFuelAir(spec, id) {
   return { ...spec, parts, jobs };
 }
 
+/** A diesel's sump drain plug across the flats, in mm (#1614): the 13 mm spanner, and the 10 mm slips. */
+export const DRAIN_PLUG = 13;
+
+/** The vehicles whose starter motor can stick (stickyStarter.js canStick: an electric start on a petrol engine), for the tap (#1614). */
+const STICKY_STARTERS = ['farm300', 'bruin', 'hornet', 'rb300', 'adder', 'asp', 'ursa', 'shepherd', 'clipper', 'tor', 'finch', 'griffin'];
+
+/** Where each kind of vehicle's starter motor is, in words (#1614). */
+const STARTER_AT = { quad: 'low on the front of the crankcase', bike: 'low on the front of the crankcase', mower: 'on the side of the engine, under the bonnet', car: 'low on the back of the block, by the gearbox' };
+
+/** The diesels' oil filler and dipstick where the model draws none to name (#1614): markers by the engine mounts. */
+const DIESEL_OIL_MARKS = {
+  oilFiller: { near: ['engineMounts'], offset: [0, 0.3, 0.05] },
+  dipstick: { near: ['engineMounts'], offset: [0, 0.22, -0.1] },
+};
+
+/**
+ * `spec` with the toolbox's engine jobs by hand (#1614): the service on every vehicle with a plug job (its steps and a car's rounds, the
+ * new plug gapped with the feeler gauge, a four-stroke's dipstick dipped once at the end) and on the diesels (the oil changed at the
+ * drain plug, filled at the filler and dipped); the engine mounts nipped up on every vehicle that has them; the battery terminals cleaned
+ * on every vehicle with a battery, the seat off or the bonnet up first; the starter tapped where it can stick; and a two-stroke's top end
+ * stripped down and freed.
+ */
+function withEngineYard(spec, id, kind) {
+  const parts = { ...spec.parts };
+  const jobs = { ...spec.jobs };
+  const at = (key, extra) => (parts[key] = { ...PARTS[key], ...parts[key], ...extra });
+  const diesel = DIESELS.includes(id);
+  const dip = parts.dipstick ? { with: HAND, on: 'dipstick', last: true, early: 'Do the new plug up first' } : null;
+  if (spec.jobs.plug) {
+    jobs.yardService = {
+      ...PLUG_STEPS,
+      gap: { with: 'feelerGauge', on: 'plug', early: 'Get the old plug out first', over: 'Closed the gap up too far: the gauge is pinched in it' },
+      fit: { ...PLUG_STEPS.fit, early: "Set the new plug's gap first" },
+      tight: { ...PLUG_STEPS.tight, early: 'There is no new plug in to nip up yet', strip: "The plug's thread has stripped: it will never seal right" },
+      drain: null,
+      plugIn: null,
+      fill: null,
+      dip,
+    };
+  } else if (diesel && parts.sump) {
+    const model = (key) => (['crag', 'vauclair'].includes(id) ? {} : DIESEL_OIL_MARKS[key]); // the Crag's and the Vauclair's bays draw them
+    at('drainPlug', { where: 'under the sump', near: ['sump'], offset: [0, -0.04, 0], fixing: { size: DRAIN_PLUG, tool: 'spanner13' } });
+    at('oilFiller', { where: id === 'yak' ? 'on top of the engine, under the bed' : id === 'hartley' ? 'on top of the engine, under the bonnet' : 'on the rocker cover, under the bonnet', ...model('oilFiller') });
+    at('dipstick', { where: 'on the side of the block', ...model('dipstick') });
+    jobs.yardService = {
+      lead: null, out: null, look: null, gap: null, fit: null, tight: null,
+      drain: { with: 'spanner13', on: 'drainPlug', kit: 'drain tray' },
+      plugIn: { with: 'spanner13', on: 'drainPlug', early: 'Let the old oil drain out first', strip: "The drain plug's thread has stripped: it weeps oil" },
+      fill: { with: HAND, on: 'oilFiller', kit: 'oil bottle', early: 'Do the drain plug up first', over: 'Past the top mark: it will want some draining back out' },
+      dip: { with: HAND, on: 'dipstick', early: 'Pour the new oil in first' },
+    };
+  }
+  if (parts.engineMounts) {
+    jobs.nipMounts = {
+      slack: { with: 'socketSet', on: 'engineMounts' },
+      washer: { with: HAND, on: 'engineMounts', kit: 'washer', early: 'Slacken the mount bolts first' },
+      nip: { with: 'socketSet', on: 'engineMounts', early: 'Pack a washer under the worst first', strip: "A mount bolt's thread has stripped: it will not pull up" },
+    };
+  }
+  const battery = BATTERY_SPECS[id];
+  if (battery && parts.redTerminal) {
+    const cover = battery.cover;
+    const bonnet = cover === 'bonnet';
+    const strip = "The terminal's thread has stripped: the clamp will not grip the post";
+    jobs.cleanTerminals = {
+      open: cover ? { with: HAND, on: cover, opens: true, ...(bonnet ? { text: 'Open the bonnet' } : {}) } : null,
+      blackOff: { with: 'spanner10', on: 'blackTerminal', early: cover ? (bonnet ? 'Open the bonnet first' : 'Lift the seat off first') : undefined },
+      redOff: { with: 'spanner10', on: 'redTerminal', early: 'Undo the black terminal first: always the black first' },
+      scrub: { with: 'wireBrush', on: 'battery', early: 'Undo both terminals first' },
+      grease: { with: HAND, on: 'battery', kit: 'grease', early: 'Scrub the posts bright first' },
+      redOn: { with: 'spanner10', on: 'redTerminal', early: 'Grease the posts first', strip },
+      blackOn: { with: 'spanner10', on: 'blackTerminal', early: 'The red goes on before the black: the black is always last', strip },
+      close: cover ? { with: HAND, on: cover, opens: false, early: 'Do the black terminal up first', ...(bonnet ? { text: 'Close the bonnet' } : {}) } : null,
+    };
+  }
+  if (STICKY_STARTERS.includes(id)) {
+    at('starterMotor', { where: STARTER_AT[kind] ?? STARTER_AT.quad });
+    jobs.tapStarter = { tap: { with: 'spanner13', on: 'starterMotor', over: "Hit it too hard: you have dented the starter's case" } };
+  }
+  if (spec.jobs.topEnd) {
+    jobs.stripDown = {
+      head: HEAD_OFF,
+      barrel: { with: HAND, on: 'barrel', early: 'Take the head off first' },
+      clean: { with: HAND, on: 'piston', kit: 'emery cloth', early: 'Ease the barrel up first' },
+      refit: { with: HAND, on: 'barrel', early: 'Rub the scuffing off first' },
+      tight: headOn('Ease the barrel back down first'),
+    };
+  }
+  return { ...spec, parts, jobs };
+}
+
 /**
  * `spec` with the toolbox's adjustments as jobs by hand (#1470), as the panel shows them: the idle on every vehicle (on its carb, or at the
  * throttle's end), the mixture on a carb, the main jet on a two-stroke's carb, the throttle stop and the rev limiter on petrol, the clutch
@@ -1693,7 +1786,7 @@ const OPEN_TUNE_KINDS = ['tyresUp', 'tyresDown', 'stopOut', 'stopIn', 'revsUp', 
 export const JOB_SPECS = Object.fromEntries(
   Object.entries(VEHICLE_KINDS).map(([id, kind]) => [
     id,
-    withFuelAir(withTuning(withBody(withElectrics(withBrakes(withWheels(withDrive(withMounting(withInside(withExhaust(withAir(withTopUps(withFuel(ENGINE_SPECS[id] ?? FOUND_SPECS[id] ?? { shows: [], parts: {}, jobs: {} }, FUEL_SPECS[id]), TOP_UP_SPECS[id]), AIR_SPECS[id]), EXHAUST_SPECS[id]), INSIDE_SPECS[id], kind), MOUNTING_SPECS[id], kind), DRIVE_SPECS[id], kind), kind), id, kind), id), id, kind), id), id),
+    withEngineYard(withFuelAir(withTuning(withBody(withElectrics(withBrakes(withWheels(withDrive(withMounting(withInside(withExhaust(withAir(withTopUps(withFuel(ENGINE_SPECS[id] ?? FOUND_SPECS[id] ?? { shows: [], parts: {}, jobs: {} }, FUEL_SPECS[id]), TOP_UP_SPECS[id]), AIR_SPECS[id]), EXHAUST_SPECS[id]), INSIDE_SPECS[id], kind), MOUNTING_SPECS[id], kind), DRIVE_SPECS[id], kind), kind), id, kind), id), id, kind), id), id), id, kind),
   ]),
 );
 
@@ -1716,7 +1809,7 @@ export function jobSpec(vehicleId, kind, { wheel = 'wheel_fl', where = null, onl
   const brakes = BRAKE_JOB_KINDS.includes(kind) || kind === 'crash'; // the crash damage is on the bent wheel, with the rod behind it (#1469)
   if (!WHEEL_JOB_KINDS.includes(kind) && !brakes) {
     const open = OPEN_JOB_KINDS.includes(kind); // the tap and the fuel are in the open: nothing draws through the bodywork (#1460)
-    const plug = kind === 'plug'; // only a plug job lifts the Griffin's cover or works a car's plugs in turn
+    const plug = kind === 'plug' || (kind === 'yardService' && !!v.jobs.yardService?.out); // only a plug job (and a service's plug, #1614) lifts the Griffin's cover or works a car's plugs in turn
     // The tuning jobs' parts (#1470) are left out of the rest: the idle screw shares the carb's node with the carb itself.
     const parts = Object.fromEntries(Object.entries(v.parts).filter(([, p]) => !p.tune));
     return { parts, steps, shows: open ? [] : v.shows ?? [], hides: plug ? v.hides ?? [] : [], rounds: plug ? v.rounds ?? null : null };
@@ -1812,9 +1905,9 @@ export class HandJob {
    */
   skip(events) {
     for (;;) {
-      while (this.step && (this.spec.steps[this.step.id] === null || this.spec.steps[this.step.id].auto || this.covered(this.spec.steps[this.step.id]))) {
+      while (this.step && (this.spec.steps[this.step.id] === null || this.notYet(this.spec.steps[this.step.id]) || this.spec.steps[this.step.id].auto || this.covered(this.spec.steps[this.step.id]))) {
         const step = this.step;
-        if (this.spec.steps[step.id] === null) this.job.advance(events);
+        if (this.spec.steps[step.id] === null || this.notYet(this.spec.steps[step.id])) this.job.advance(events);
         else if (this.covered(this.spec.steps[step.id])) events.push(...this.job.press()); // the seat is off, or back on, however it got there
         else {
           if (step.inspect && this.round === 0) events.push({ type: 'look', part: this.spec.steps[step.id].on });
@@ -1833,6 +1926,11 @@ export class HandJob {
 
   get kind() {
     return this.job.kind;
+  }
+
+  /** Whether step `act` is one done once, at the end of the last round (`last`: a car's dipstick after its four plugs, #1614), and this isn't it. */
+  notYet(act) {
+    return !!act?.last && this.round < this.rounds - 1;
   }
 
   /** Whether step `act` is one done by the seat or bonnet (#1468), and it is already as the step wants it. */

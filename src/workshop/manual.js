@@ -7,6 +7,8 @@
 import { JOBS, JOB_KINDS, ENGINE_JOB_KINDS } from './benchJobs.js';
 import { TUNE_KINDS } from './tuneSteps.js';
 import { FUEL_AIR_KINDS } from './fuelAirSteps.js';
+import { ENGINE_YARD_KINDS } from './engineYardSteps.js';
+import { MOUNT_BOLTS } from './handJob.js';
 import { SHED_JOB_KINDS } from './shedJobs.js';
 import { stepTool } from './benchMenu.js';
 import { faultKindsFor, hasBoot, hasCarb } from '../vehicle/faults.js';
@@ -170,13 +172,20 @@ export function hasPage(kind, f) {
       return f.diesel;
     case 'water':
       return h.fuelTap && !f.diesel;
+    // The toolbox's engine jobs (#1614): the terminals with a battery, the tap where the starter can stick, the strip on a two-stroke.
+    case 'cleanTerminals':
+      return f.starter;
+    case 'tapStarter':
+      return f.starter && !f.diesel;
+    case 'stripDown':
+      return f.strokes === 2;
     default:
       return true;
   }
 }
 
 /** Every job with a page somewhere in the book: the menu's, the shed kit's, the engine swaps, the full service's own two and the barn finds'. */
-export const MANUAL_KINDS = [...new Set([...JOB_KINDS, ...TUNE_KINDS, ...FUEL_AIR_KINDS, 'plugTyre', 'filter', 'belt', 'snowBlade', 'snowBladeOff', 'chargeOn', 'chargeOff', ...SHED_JOB_KINDS, ...ENGINE_JOB_KINDS, ...BARN_FIND])];
+export const MANUAL_KINDS = [...new Set([...JOB_KINDS, ...TUNE_KINDS, ...FUEL_AIR_KINDS, ...ENGINE_YARD_KINDS, 'plugTyre', 'filter', 'belt', 'snowBlade', 'snowBladeOff', 'chargeOn', 'chargeOff', ...SHED_JOB_KINDS, ...ENGINE_JOB_KINDS, ...BARN_FIND])];
 
 // The figures ------------------------------------------------------------------------------------------------------------------------
 
@@ -251,6 +260,12 @@ export const FIGURES = {
   bleed: () => [['Bleed screw', `10 mm, ${nm(6)}`], ['Work the lever', 'until no bubbles come']],
   pumpOut: (f) => [['Drain screw', nm(2)], ['Fill after', f.diesel ? 'red diesel' : f.strokes === 2 ? 'petrol with 50:1 oil' : 'unleaded petrol']],
   water: () => [['Drain screw', nm(2)], ['Let it run', 'until the fuel comes clean']],
+  // The toolbox's engine jobs (#1614).
+  yardService: (f) => (f.diesel ? [['Drain plug', `13 mm, ${nm(25)}`], ['Oil', '15W-40, to the top mark']] : [['Plug gap', '0.6 to 0.7 mm'], ['Plug', nm(12)]]),
+  nipMounts: (f) => [['Mount bolts', `${MOUNT_BOLTS[f.kind] ?? MOUNT_BOLTS.quad} mm, ${nm(40)}`], ['Packing', 'one flat washer, under the worst']],
+  cleanTerminals: () => [['Terminal nuts', `10 mm, ${nm(5)}`], ['Off', 'the black first, on last']],
+  tapStarter: () => [['Where', "the starter motor's body, not its end"], ['How hard', 'a tap, not a clout']],
+  stripDown: () => [['Head nuts, evenly', `12 mm, ${nm(10)}`], ['Scuffing', 'fine emery, round the piston, never along it']],
 };
 
 // The drawings: a line drawing on each page, one of a few by what the job works on (manualDrawing.js draws them).
@@ -268,6 +283,7 @@ const DRAWING_OF = {
   revsUp: 'engine', revsDown: 'engine', clutchStiffer: 'belt', clutchSofter: 'belt', pulleyStiffer: 'belt', pulleySofter: 'belt',
   tyresUp: 'wheel', tyresDown: 'wheel', stock: 'engine',
   bleed: 'engine', pumpOut: 'carb', water: 'carb', // #1613
+  yardService: 'engine', nipMounts: 'engine', cleanTerminals: 'engine', tapStarter: 'engine', stripDown: 'engine', // #1614
 };
 
 /** The tools a job's steps name, in the order it first wants them; your hands when it names none. */
