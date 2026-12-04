@@ -12,7 +12,7 @@ export const EYE_LOOK = {
   whiteWide: 0.86, // the white's half-width as a share of the painted eye's: the ring round it is her lash line
   whiteTall: 0.8, // and its half-height
   whiteDrop: 0.1, // how far the white sits below the eye's middle, as a share of its half-height: the ring thicker on top, with the lashes
-  out: 0.006, // how far it lies off the face, beyond the painted eye's highest point: clear of every facet round it (the lid lies at LID.out, above)
+  out: 0.008, // how far it lies off the face, beyond the painted eye's highest point: clear of every facet round it (the lid lies at LID.out, above)
   dome: 0.0025, // how far the eye's middle rounds out, as an eye does: still under the lid
   lowerLash: 0.55, // how much lighter the ring is under the eye than over it (0 as dark, 1 her skin): lashes on top, a soft lower lid
   iris: 0.7, // the iris's radius as a share of the white's half-width

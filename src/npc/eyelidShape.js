@@ -5,7 +5,7 @@
 export const LID = {
   across: 1.25, // the lid is this much wider than the painted eye, so it covers the oval's edge
   down: 1.2, // and this much taller
-  out: 0.009, // how far it lies off the face, beyond the painted eye's highest point: over her drawn eye (eyes.js), which lies under it
+  out: 0.011, // how far it lies off the face, beyond the painted eye's highest point: over her drawn eye (eyes.js), which lies under it
   dome: 0.005, // how far the middle of a shut lid rounds out from the face
   lift: 0.01, // how far the cheek pushes out under the eye when she squeezes it shut
   columns: 9,
