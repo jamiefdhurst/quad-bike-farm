@@ -1,8 +1,13 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
 import * as THREE from 'three';
 import { createRandom } from '../src/core/random.js';
 import { planDamage, applyDamage } from '../src/vehicle/rustyDamage.js';
 import { loadDonors, buildDonor } from './helpers/rustyDamage.js';
+import { quickRays } from './helpers/rays.js';
+import { fakeCanvas } from './helpers/vehicleModels.js';
+import { settledWheels, quadLayout, QUAD_LAYOUT } from '../src/vehicle/quadPhysics.js';
+import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.js';
+import { PLOVER_SPEC, QUAD_SPECS } from '../src/vehicle/quadSpecs.js';
 
 // The rusty quad's tarp, and what the jobs change: split from rustyDamage.test.js, which has the rest of the look (#1183).
 
@@ -147,5 +152,81 @@ describe('the look on each donor', () => {
       look.sync({ tarpOff: true, isDone: () => false }, { instant: true });
       expect(look.tarpFolded).toBe(true);
     });
+  });
+});
+
+// Over every part, wheels and all (#1618). A model is built with its wheels at its origin and the physics poses them on their springs, so the
+// tarp was draped over two wheels stacked in the middle and the old bike's rear tyre stood out of the cloth at its back. Here the vehicle stands
+// as in the barn: its body at its ground offset, its wheels settled on the springs, the hem laid on the floor under its tyres. Every vertex of
+// it, binned into 1 cm columns, the highest kept, must have the cloth over it.
+describe('a tarp over every part of what it covers, wheels included (#1618)', () => {
+  let buildTarp;
+  let layTarpOnFloor;
+  let buildPloverModel;
+  let PLOVER;
+  let groundOffset;
+  beforeAll(async () => {
+    vi.stubGlobal('document', { createElement: () => fakeCanvas() });
+    ({ buildTarp, layTarpOnFloor } = await import('../src/vehicle/rustyLook.js'));
+    const plover = await import('../src/vehicle/ploverModel.js');
+    buildPloverModel = plover.buildPloverModel;
+    PLOVER = plover;
+    ({ GROUND_OFFSET: groundOffset } = await import('../src/vehicle/quad.js'));
+    await loadDonors();
+  });
+
+  /** Stands `model` as the game has it, drapes and lays its tarp, and returns the columns where a part stands above the cloth. */
+  const uncovered = (model, layout, params, offset) => {
+    const root = model.getObjectByName('bodyRoot');
+    root.position.y = offset;
+    for (const p of settledWheels(layout, params)) model.getObjectByName(p.name).position.set(p.x, p.y, p.z);
+    model.updateMatrixWorld(true);
+    const tarp = buildTarp(model);
+    root.add(tarp);
+    model.updateMatrixWorld(true);
+    const v = new THREE.Vector3();
+    const tyres = new THREE.Box3();
+    for (const w of layout.wheels) tyres.union(new THREE.Box3().setFromObject(model.getObjectByName(w.name)));
+    layTarpOnFloor(tarp, () => tyres.min.y);
+    model.updateMatrixWorld(true);
+    const tops = new Map();
+    model.traverse((o) => {
+      if (!o.isMesh || o === tarp || !o.visible || /proxy|beam|halo/i.test(o.name) || o.userData.rustyDamage || (o.material?.transparent && o.material.opacity < 0.05)) return;
+      let wheel = null;
+      for (let q = o; q; q = q.parent) if (/^wheel_/.test(q.name)) wheel = q.name;
+      const pos = o.geometry.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+        const key = `${Math.round(v.x * 100)},${Math.round(v.z * 100)}`;
+        if (!(tops.get(key)?.y > v.y)) tops.set(key, { x: v.x, y: v.y, z: v.z, part: wheel ?? o.name });
+      }
+    });
+    const rc = new THREE.Raycaster();
+    const out = [];
+    const wheels = new Set();
+    for (const t of tops.values()) {
+      rc.set(new THREE.Vector3(t.x, 5, t.z), new THREE.Vector3(0, -1, 0));
+      const cloth = rc.intersectObject(tarp)[0]?.point.y ?? -Infinity;
+      if (t.part.startsWith('wheel_')) wheels.add(t.part);
+      if (cloth <= t.y) out.push(`${t.part} at ${t.x.toFixed(2)},${t.z.toFixed(2)}: ${t.y.toFixed(3)} over the cloth's ${cloth.toFixed(3)}`);
+    }
+    expect([...wheels].sort()).toEqual(layout.wheels.map((w) => w.name).sort()); // the wheels were looked at, in their places
+    return out;
+  };
+
+  it('covers the old bike, both tyres to their ends and their outer faces', () => {
+    const model = quickRays(buildPloverModel({ bodyColor: PLOVER_SPEC.bodyColor }));
+    const params = { ...DEFAULT_VEHICLE_PARAMS, ...PLOVER_SPEC.vehicle };
+    expect(uncovered(model, PLOVER.PLOVER_LAYOUT, params, PLOVER.PLOVER_GROUND_OFFSET)).toEqual([]);
+    // and its rear tyre stands where the physics puts it, at the back, not at the middle where it is built
+    const rear = new THREE.Box3().setFromObject(model.getObjectByName('wheel_rl'));
+    expect(rear.min.z).toBeLessThan(-0.9);
+  });
+
+  it.each(['farm300', 'hornet'])('covers the barn find on the %s, its tyres and racks', (id) => {
+    const spec = QUAD_SPECS.find((s) => s.id === id);
+    const layout = spec.wheels ? quadLayout(spec.wheels) : QUAD_LAYOUT;
+    const model = buildDonor(id, planDamage(createRandom(5), id));
+    expect(uncovered(model, layout, { ...DEFAULT_VEHICLE_PARAMS, ...spec.vehicle }, groundOffset)).toEqual([]);
   });
 });

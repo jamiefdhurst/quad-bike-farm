@@ -36,6 +36,19 @@ export function quadLayout(w = SHARED_WHEELS) {
   return { wheels, topY: SUSPENSION_TOP_Y, chassis: { ...CHASSIS_COLLIDER, hx: CHASSIS_COLLIDER.hx - (SHARED_WHEELS.x - x) }, tyre: { ...SHARED_WHEELS, ...w } };
 }
 
+/**
+ * Where each wheel stands once the vehicle has settled on its springs (#1618), in the model's own frame as `Quad` poses them (`topY` less the
+ * spring's length over the scale). The raycast vehicle multiplies each spring's force by the chassis's mass, so the weight shared over the
+ * wheels compresses each g / (wheels x stiffness), whatever the mass: 7 cm of the old bike's 12, 8.8 of a quad's 24 (the physics settles them
+ * at 7 and 8.2). For what is shaped round the wheels before the physics has posed them, such as a barn find's tarp: a model is built with them at its origin.
+ */
+export function settledWheels(layout, params, scale = 1) {
+  return layout.wheels.map((w) => {
+    const sag = Math.min(params.maxSuspensionTravel, 9.81 / (layout.wheels.length * params.suspensionStiffness * (w.stiffness ?? 1)));
+    return { name: w.name, x: w.x, y: (w.y ?? layout.topY) - (params.suspensionRestLength - sag) / scale, z: w.z };
+  });
+}
+
 export class QuadPhysics {
   /** `scale` shrinks the whole chassis (the kids' quad): wheel positions, suspension mount and bodywork box. */
   constructor(physics, RAPIER, params, spawn, scale = 1, layout = QUAD_LAYOUT) {
