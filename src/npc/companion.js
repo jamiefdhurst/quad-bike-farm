@@ -278,6 +278,10 @@ export class Companion {
     // Pointing at what she's brought you to see (companionWaving.js).
     this.pointing = null;
     this.rig.posers.push((dt) => this.posePointing(dt));
+    // Talking with her hands (companionWaving.js, talkGestures.js): what her hands do with a line she says, a point or her hands moving.
+    this.talkHands = null; // { left, t } while she talks with them
+    this.gesture = null; // the last line's gesture, for the debug panel: 'point' or 'talk'
+    this.rig.posers.push((dt) => this.poseTalkHands(dt));
     // Stuck out in the field, waving for you (companionStranded.js).
     this.stranded = null;
     this.strandedParams = null; // the game swaps in its tunable copy

@@ -988,6 +988,13 @@ export const FAQ_SECTIONS = [
           barn, a girl's voice rings off the walls, strongest when you are both inside and fainter through the doorway.`,
       },
       {
+        q: 'Why is she pointing at that quad?',
+        a: `Because that is the one she is talking about. Stood about with her hands free, a girl points at a quad when she tells you what is wrong with
+          it (a soft tyre, a slipping belt, an engine that sounds tired), and at you when she greets you back ("there you are") or after you have
+          sprayed her. Otherwise she may just talk with her hands, bigger the louder she gets: Jess does it nearly all the time, Amy now and then.`,
+        tip: 'When a girl points at a quad as she talks, that is the one she means.',
+      },
+      {
         q: 'Will the girls tidy up after me?',
         a: `Amy will, when she has nothing better to do. A gate you opened and walked away from (a minute or so with nobody near it) she shuts. A jerry can
           you left more than a few metres from where it lives she picks up and carries back. And a helmet lying on the ground she hangs on the hooks in the barn.

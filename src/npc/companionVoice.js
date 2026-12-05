@@ -86,6 +86,7 @@ export class CompanionVoice {
     this.pouredNear = false;
     this.wasMenuOpen = false;
     this.listener = new THREE.Vector3();
+    this.about = null; // where the quad is that what she is saying now is about, if it is about one (talkGestures.js)
     this.driveTalk = 0; // seconds until she might say something while driving
     this.driveNerve = 0; // 0 nervous .. 1 enjoying it, while she's driving
     this.driveVy = 0;
@@ -598,6 +599,7 @@ export class CompanionVoice {
     content.update(dt, view.units.filter((u) => u.engine.isRunning).length / Math.max(1, view.units.length), c.params);
     for (const unit of view.units) {
       const e = unit.engine;
+      this.about = unit.quad.position; // what she says in here is about this one: she points at it (talkGestures.js)
       const w = this.engineWatch.get(unit) ?? { state: e.state, cranking: 0 };
       this.engineWatch.set(unit, w);
       // When she's the one starting it, she has her own things to say.
@@ -656,11 +658,16 @@ export class CompanionVoice {
       if (e.state === 'cranking' && w.cranking > 5 && near) {
         this.say(this.crankHint(unit), { chance: 0.02 });
       }
-      if (e.isRunning && e.temperature < 0.3 && c.fsm.is('idle') && unit.quad.position.distanceTo(this.head) < 4) coldNear = true;
+      if (e.isRunning && e.temperature < 0.3 && c.fsm.is('idle') && unit.quad.position.distanceTo(this.head) < 4) coldNear = unit.quad.position; // the one she means
       w.state = e.state;
     }
+    this.about = null;
     this.coldNearTime = coldNear ? this.coldNearTime + dt : 0;
-    if (this.coldNearTime > 10) this.say('coldIdleNearby', { chance: 0.01 });
+    if (this.coldNearTime > 10) {
+      this.about = coldNear;
+      this.say('coldIdleNearby', { chance: 0.01 });
+      this.about = null;
+    }
   }
 
   /** An engine with too little oil ticking, running hot, tightening up and seizing (a two-stroke's mix or a four-stroke's sump), or a two-stroke smoking from too much. */
@@ -999,15 +1006,16 @@ export class CompanionVoice {
     if (this.companion.nap?.asleep && !opts?.force) return null;
     const line = this.chatter.pick(situation, opts);
     if (!line) return null;
-    return this.speak(line, { shout: !!this.chatter.lines[situation]?.shout }) === null ? null : line;
+    return this.speak(line, { shout: !!this.chatter.lines[situation]?.shout, situation }) === null ? null : line;
   }
 
   /**
    * Says one particular line (or plays a { sound }) now, cutting off whatever
    * she was saying. Returns how long it lasts in seconds, 0 if nobody could hear
-   * it, or null if a sound hadn't loaded.
+   * it, or null if a sound hadn't loaded. `situation` (from `say`) is what the line is for, which says what her hands do with it
+   * (talkGestures.js): pointing at the quad it is about (`about`, set while she watches each engine) or at you, or talking with them.
    */
-  speak(line, { shout = false } = {}) {
+  speak(line, { shout = false, situation = null } = {}) {
     this.whichNext = null; // a new line: whatever "which one" was waiting belonged to the last
     this.lastSeconds = 0;
     const p = this.params;
@@ -1019,7 +1027,11 @@ export class CompanionVoice {
     let seconds;
     if (typeof line === 'string') {
       const hearing = this.hearing(shout);
-      if (hearing <= 0) return 0; // out of earshot: she said it, nobody heard
+      if (hearing <= 0) {
+        // Out of earshot: she said it, nobody heard, but her hands still go with it.
+        this.companion.gestureWithLine?.(situation, situation ? this.chatter.lines[situation] : null, line, Speech.duration(line, p.speechRate), this.about);
+        return 0;
+      }
       this.speech.stop();
       seconds = this.sounds.say(line, this.head, p.voiceVolume * raise, voice);
       if (!seconds) {
@@ -1041,6 +1053,7 @@ export class CompanionVoice {
     this.chatter.holdFor(seconds);
     this.floor.left = Math.max(this.floor.left, seconds + 1);
     this.lastSeconds = seconds;
+    if (typeof line === 'string') this.companion.gestureWithLine?.(situation, situation ? this.chatter.lines[situation] : null, line, seconds, this.about);
     return seconds;
   }
 
