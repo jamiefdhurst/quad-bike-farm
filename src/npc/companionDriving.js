@@ -18,7 +18,7 @@ import { TowSteer, DEFAULT_TOW_STEER_PARAMS } from './towSteer.js';
 import { MotoNerve, refusesMoto, speedShare } from './motoGo.js';
 import { poseRiding } from './ridingPose.js';
 import { reachForGrips } from './gripReach.js';
-import { ShoulderLook, backingUp } from './shoulderLook.js';
+import { updateShoulderLook, twistSpine } from './shoulderLook.js';
 
 // Her driving a quad herself, as Companion states and methods: getting on the
 // front, driving (the logic is HerDrive in herDriving.js), shuffling between
@@ -96,12 +96,7 @@ export const drivingStates = {
     // The way she's going, strongly: a driver glances away now and then, or at a bang, but mostly watches the road (attention.js).
     // Backing up, she looks behind instead, over her shoulder (shoulderLook.js, #194).
     look() {
-      const s = this.shoulderLook;
-      if (s?.looking) {
-        const q = this.quad;
-        const at = s.behind(q.position.x, q.position.z, q.yaw);
-        return { x: at.x, y: q.position.y + 0.5, z: at.z, weight: 3 };
-      }
+      if (this.shoulderLook?.looking) return this.shoulderLook.focus(this.quad);
       return this.lookAhead(this.quad, 10, 2);
     },
     enter() {
@@ -903,16 +898,11 @@ export const drivingMethods = {
     // Riding it properly: into the turns, up on the footboards, back downhill (ridingPose.js, #189).
     poseRiding(this, dt, this.gripReach < 0.01 ? 0 : k);
     // Over her shoulder backing up: her body turns from the hips before her hands go back to the grips, so her arms follow (#194).
-    const look = (this.shoulderLook ??= new ShoulderLook(this.params));
-    const ctl = this.drive?.controls;
-    look.update(dt, { reversing: s.is('driving') && backingUp(ctl?.reverse, q?.forwardSpeed ?? 0, this.params), steer: ctl?.steer ?? 0 });
+    const look = updateShoulderLook(this, dt);
     if (this.gripReach < 0.01) return;
     const rig = this.rig;
     const b = rig.bones;
-    const twist = look.twist() * k;
-    rig.rotateAboutRootAxis(b.Spine, AXIS_Y, twist * 0.4);
-    rig.rotateAboutRootAxis(b.Spine1, AXIS_Y, twist * 0.35);
-    rig.rotateAboutRootAxis(b.Spine2, AXIS_Y, twist * 0.25);
+    twistSpine(rig, look.twist() * k);
     rig.rotateAboutRootAxis(b.Spine1, AXIS_X, 0.18 * k);
     // Jess can't see over the tractor's bonnet: she cranes up and leans first one way and then the other to look round it.
     if (q.tractor && s.is('driving') && this.character.id === 'jess') {

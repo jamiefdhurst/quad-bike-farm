@@ -138,7 +138,8 @@ export function hearingFactor(env, noticeParams = DEFAULT_NOTICE_PARAMS) {
  *   self: where her eyes are; facing: her heading
  *   people: [{ key, x, y, z, speaking, talkingToMe, warmth }] (you are key 'you'; warmth 0..1, how she feels about you)
  *   vehicles: [{ key, x, y, z, speed }] moving ones, not counting the one she's on
- *   focus: { x, y, z, weight } what she's busy with, or null
+ *   focus: { x, y, z, weight, steady } what she's busy with, or null; steady: a look of its own she doesn't tire of (looking back
+ *     over her shoulder in reverse, #194), not the habit she has built up watching where she drives
  *   intent: { x, y, z } where she's about to go, or null; noGaze: true to leave out looking about (her head is busy)
  *   hearing: 0..1 (hearingFactor), how much of the range of heard sounds she has; 1 if left out
  * `notices` are the live ones, with their ages; `about` a point out in front of her to gaze at when nothing else is worth it (null for
@@ -182,7 +183,7 @@ export function candidates(view, notices, p, noticeParams = DEFAULT_NOTICE_PARAM
   }
   if (view.focus) {
     const f = view.focus;
-    out.push({ key: 'focus', kind: 'focus', x: f.x, y: f.y, z: f.z, score: p.attentionFocus * (f.weight ?? 1), startling: false, habituates: true });
+    out.push({ key: f.steady ? 'focus:steady' : 'focus', kind: 'focus', x: f.x, y: f.y, z: f.z, score: p.attentionFocus * (f.weight ?? 1), startling: false, habituates: !f.steady });
   }
   if (view.intent) {
     const t = view.intent;
