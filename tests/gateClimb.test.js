@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Companion, STATES } from '../src/npc/companion.js';
 import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.js';
 import { CHARACTERS } from '../src/npc/characters.js';
-import { gateAhead, climbStyle, climbPlan, overGate, DEFAULT_CLIMB_PARAMS as P } from '../src/npc/gateClimb.js';
+import { gateAhead, climbStyle, climbPlan, overGate, GATE_MOVES, DEFAULT_CLIMB_PARAMS as P } from '../src/npc/gateClimb.js';
 import { Gate } from '../src/world/gates.js';
 import { LAYOUT } from '../src/world/layout.js';
 import { createFields } from '../src/world/fields.js';
@@ -168,6 +168,11 @@ describe('a shut gate on her way, on foot (#191)', () => {
     expect(j.vault).toBeGreaterThan(5);
     expect(j.climb).toBeGreaterThan(5);
     expect(styles(amy)).toEqual({ climb: 40, vault: 0 });
+  });
+
+  it('never lifts her hips above the top: a leg comes over by her drawing it up, so she is never floating over the bar', () => {
+    for (const [style, move] of Object.entries(GATE_MOVES)) for (const k of move.keys) expect(k.lift ?? 0, `${style} at ${k.t}`).toBeLessThanOrEqual(1);
+    expect(climbPlan({ cross: { x: 0, z: 0 }, dir: { x: 0, z: 1 } }, 'vault').top - P.railHeight).toBeLessThan(0.3); // hips close enough over the bar to keep her hands on it
   });
 
   it('a vault is quicker than a climb, lands further out and goes higher over the bar', () => {

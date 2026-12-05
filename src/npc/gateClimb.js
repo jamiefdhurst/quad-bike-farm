@@ -16,7 +16,7 @@ export const DEFAULT_CLIMB_PARAMS = {
   climbStand: 0.42, // m from the gate's line where her feet are at the start and the end of a climb
   vaultStand: 0.75, // m from the line at the start and the end of a vault (she lands further out)
   climbSeat: 0.08, // m her hips sit above the top bar, astride it
-  vaultClear: 0.5, // m her hips go above the top bar at the top of a vault, so her tucked feet clear it
+  vaultClear: 0.25, // m her hips go above the top bar at the top of a vault, pitched over her hands with her legs out to the side
 };
 
 export const CLIMB_PARAM_RANGES = {
@@ -115,9 +115,13 @@ export function climbPlan(ahead, style, side = 1, p = DEFAULT_CLIMB_PARAMS) {
 }
 
 // Hands on the top bar, in the bar's own frame (x along it to her left as she faces over, y up, z the way over). Her root sits at the
-// bar's middle as she crosses, so 0.22 m either way is a hand each side of her.
+// bar's middle as she crosses, so `x` either way is a hand each side of her. Sat on the bar she can reach only just beside her (her
+// arms are short of 0.24 m along it from her hips): in front of her astride it, either side of her sat facing over.
+const HAND = (x, z, left, w = 1) => ({ frame: 'seat', at: [x, 0.02, z], pole: [x, -0.4, left ? -0.6 : 0.6], w, fingers: [0, 0, 1], palm: [0, -1, 0] });
 const BAR = (x, w = 1) => ({ frame: 'seat', at: [x, 0.02, -0.02], pole: [x * 3, -0.4, -0.6], w, fingers: [0, 0, 1], palm: [0, -1, 0] });
-const BOTH = (w = 1) => ({ left: BAR(0.24, w), right: BAR(-0.24, w) });
+const BOTH = (w = 1, x = 0.24) => ({ left: BAR(x, w), right: BAR(-x, w) });
+const FRONT = (w = 1) => ({ left: HAND(0.22, -0.03, true, w), right: HAND(0.12, 0.03, false, w) }); // astride, facing along the bar (+x)
+const BESIDE = (w = 1) => ({ left: HAND(0.17, -0.06, true, w), right: HAND(-0.17, -0.06, false, w) }); // sat on it facing over
 
 /**
  * The two ways over, in poseMoves.js's shape. Besides its pose each key says:
@@ -126,6 +130,7 @@ const BOTH = (w = 1) => ({ left: BAR(0.24, w), right: BAR(-0.24, w) });
  *   sit   0..1 from the standing clip to the sitting one
  *   turn  0..1 of a quarter turn towards her leading side (sat astride the bar she faces along it)
  *   spread 0..1 of her legs' spread astride it
+ * Her hips never go higher than the top: a leg comes over the bar by her drawing it up, not by her being lifted clear (#191's recheck).
  */
 export const GATE_MOVES = {
   climb: {
@@ -146,31 +151,27 @@ export const GATE_MOVES = {
           hands: BOTH(),
         },
       },
-      // Sat astride the top bar a moment, a leg each side, hands on it in front of her and behind.
-      { t: 0.64, over: 0.5, lift: 1, sit: 0.75, turn: 1, spread: 1, pose: { bones: { Spine: [0.08, 0, 0] }, hands: BOTH() } },
-      // Up on her arms, the left leg lifted high and swung over the top bar after the other, turning to face the way she's going.
+      // Sat astride the top bar, a leg each side, leaning on her hands on it in front of her.
+      { t: 0.62, over: 0.5, lift: 1, sit: 0.75, turn: 1, spread: 1, pose: { bones: { Spine: [0.3, 0, 0], Spine1: [0.1, 0, 0] }, hands: FRONT() } },
+      // Still sat on it, the left knee drawn up to her chest and brought in over the bar.
+      { t: 0.72, over: 0.5, lift: 1, sit: 0.75, turn: 1, spread: 0.6, pose: { bones: { Spine: [0.15, 0, 0], LeftUpLeg: [-2.0, 0, -0.3], LeftLeg: [2.3, 0, 0] }, hands: FRONT() } },
+      // Swivelling round on her seat to face the way over, the knee still up, until the foot is over the bar.
       {
-        t: 0.74, over: 0.55, lift: 1.5, sit: 0.5, turn: 0.6, spread: 0.6,
-        pose: {
-          bones: { Spine: [0.2, 0, 0.1], LeftUpLeg: [-1.6, 0, 0.9], LeftLeg: [1.8, 0, 0], RightUpLeg: [-0.3, 0, 0], RightLeg: [0.6, 0, 0] },
-          hands: BOTH(),
-        },
-      },
-      // Held up there until the foot is over, then down.
-      {
-        t: 0.8, over: 0.6, lift: 1.45, sit: 0.4, turn: 0.1, spread: 0.3,
-        pose: {
-          bones: { Spine: [0.2, 0, 0.05], LeftUpLeg: [-1.5, 0, 0.6], LeftLeg: [1.7, 0, 0], RightUpLeg: [-0.3, 0, 0], RightLeg: [0.6, 0, 0] },
-          hands: BOTH(),
-        },
+        t: 0.8, over: 0.5, lift: 1, sit: 0.75, turn: 0.45, spread: 0.3,
+        pose: { bones: { Spine: [0.05, 0, 0], LeftUpLeg: [-1.8, 0, -0.7], LeftLeg: [2.2, 0, 0], RightUpLeg: [-0.3, 0, 0], RightLeg: [0.6, 0, 0] }, hands: BESIDE() },
       },
       {
-        t: 0.86, over: 0.68, lift: 0.8, sit: 0.3, turn: 0.05, spread: 0.1,
-        pose: { bones: { Spine: [0.15, 0, 0.05], LeftUpLeg: [-0.6, 0, 0.2], LeftLeg: [0.9, 0, 0], RightUpLeg: [-0.4, 0, 0], RightLeg: [0.8, 0, 0] }, hands: BOTH(0.8) },
+        t: 0.84, over: 0.5, lift: 1, sit: 0.75, turn: 0.12, spread: 0.1,
+        pose: { bones: { Spine: [0.05, 0, 0], LeftUpLeg: [-1.7, 0, -0.9], LeftLeg: [2.1, 0, 0], RightUpLeg: [-0.4, 0, 0], RightLeg: [0.7, 0, 0] }, hands: BESIDE() },
       },
-      // A foot down on a bar the far side and the other reaching for the ground, then down onto it.
+      // Sat on the bar facing over, both legs down the far side, hands either side of her.
       {
-        t: 0.93, over: 0.86, lift: 0.25, sit: 0.05,
+        t: 0.89, over: 0.52, lift: 1, sit: 0.75,
+        pose: { bones: { Spine: [0.1, 0, 0], LeftUpLeg: [-0.4, 0, 0], LeftLeg: [0.7, 0, 0], RightUpLeg: [-0.4, 0, 0], RightLeg: [0.7, 0, 0] }, hands: BESIDE() },
+      },
+      // Down off it: a foot on a bar, the other reaching for the ground, her hands last off the bar.
+      {
+        t: 0.95, over: 0.86, lift: 0.25, sit: 0.05,
         pose: { bones: { Spine: [0.1, 0, 0], RightUpLeg: [-0.9, 0, 0], RightLeg: [1.2, 0, 0], LeftLeg: [0.1, 0, 0] }, hands: BOTH(0.3) },
       },
       { t: 1, over: 1 },
@@ -179,40 +180,41 @@ export const GATE_MOVES = {
   vault: {
     keys: [
       { t: 0 },
-      // Two quick steps in, hands onto the bar, down into a crouch to spring.
+      // Two quick steps in, hands onto the bar, down into a crouch to spring (a lift below 0), far enough back that her knees stay this side of the bars.
       {
-        t: 0.28, over: 0.2, lift: -0.3, // far enough back that her knees stay this side of the bars; down into the crouch (a lift below 0)
-        pose: { bones: { Spine: [0.35, 0, 0], Spine1: [0.15, 0, 0], LeftLeg: [0.5, 0, 0], RightLeg: [0.5, 0, 0], LeftUpLeg: [-0.3, 0, 0], RightUpLeg: [-0.3, 0, 0] }, hands: BOTH() },
+        t: 0.28, over: 0.2, lift: -0.3,
+        pose: { bones: { Spine: [0.35, 0, 0], Spine1: [0.15, 0, 0], LeftLeg: [0.5, 0, 0], RightLeg: [0.5, 0, 0], LeftUpLeg: [-0.3, 0, 0], RightUpLeg: [-0.3, 0, 0] }, hands: BOTH(1, 0.2) },
       },
-      // Up off the ground with her knees tucked, still this side of the bars until her feet are over the top.
+      // Up on her arms, pitched forward over her hands, knees tucked, still her side of the bar until her feet are up.
       {
-        t: 0.42, over: 0.18, lift: 0.85, sit: 0.4, turn: 0.3,
-        pose: {
-          bones: {
-            Spine: [0.3, 0, -0.1], Spine1: [0.1, 0, -0.05],
-            LeftUpLeg: [-1.25, 0, -0.3], RightUpLeg: [-1.25, 0, -0.3], LeftLeg: [1.5, 0, 0], RightLeg: [1.5, 0, 0],
-          },
-          hands: BOTH(),
-        },
+        t: 0.44, over: 0.12, lift: 1, turn: 0.15,
+        pose: { bones: { Spine: [0.95, 0, 0.2], Spine1: [0.4, 0, 0.1], LeftUpLeg: [-1.7, 0, 0.5], RightUpLeg: [-1.7, 0, 0.3], LeftLeg: [2.1, 0, 0], RightLeg: [2.1, 0, 0] }, hands: BOTH(1, 0.2) },
       },
-      // Up on her arms, her body turned, both legs tucked and swung over to her right together.
+      // The legs swinging up as they start forward, so they're above the bar before they reach it.
       {
-        t: 0.52, over: 0.45, lift: 1, sit: 0.4, turn: 0.6,
-        pose: {
-          bones: {
-            Spine: [0.3, 0, -0.15], Spine1: [0.1, 0, -0.1],
-            LeftUpLeg: [-1.25, 0, -0.3], RightUpLeg: [-1.25, 0, -0.3], LeftLeg: [1.5, 0, 0], RightLeg: [1.5, 0, 0],
-          },
-          hands: BOTH(),
-        },
+        t: 0.49, over: 0.28, lift: 1, turn: 0.22,
+        pose: { bones: { Spine: [0.95, 0, 0.25], Spine1: [0.4, 0, 0.1], LeftUpLeg: [-2.0, 0, 0.55], RightUpLeg: [-2.0, 0, 0.3], LeftLeg: [1.3, 0, 0], RightLeg: [1.3, 0, 0] }, hands: BOTH(1, 0.2) },
       },
-      // Over, legs reaching down the far side, letting go.
+      // Her weight on her arms, hips just over the bar, both legs swung out together forward and to her left, over it.
       {
-        t: 0.74, over: 0.78, lift: 0.45, turn: 0.2,
-        pose: { bones: { Spine: [0.15, 0, -0.05], LeftUpLeg: [-0.5, 0, 0], RightUpLeg: [-0.5, 0, 0], LeftLeg: [0.5, 0, 0], RightLeg: [0.5, 0, 0] }, hands: BOTH(0.4) },
+        t: 0.55, over: 0.4, lift: 1, turn: 0.3,
+        pose: { bones: { Spine: [0.95, 0, 0.3], Spine1: [0.4, 0, 0.1], LeftUpLeg: [-2.0, 0, 0.6], RightUpLeg: [-2.0, 0, 0.3], LeftLeg: [0.2, 0, 0], RightLeg: [0.2, 0, 0] }, hands: BOTH(1, 0.2) },
       },
-      // Landed on both feet, knees giving.
-      { t: 0.88, over: 0.96, lift: -0.3, pose: { bones: { Spine: [0.2, 0, 0], LeftLeg: [0.5, 0, 0], RightLeg: [0.5, 0, 0], LeftUpLeg: [-0.3, 0, 0], RightUpLeg: [-0.3, 0, 0] } } },
+      // Across, legs still out, then swinging down the far side, her hands still on the bar.
+      {
+        t: 0.62, over: 0.55, lift: 0.95, turn: 0.35,
+        pose: { bones: { Spine: [0.95, 0, 0.25], Spine1: [0.4, 0, 0.1], LeftUpLeg: [-1.8, 0, 0.5], RightUpLeg: [-1.8, 0, 0.3], LeftLeg: [0.25, 0, 0], RightLeg: [0.25, 0, 0] }, hands: BOTH(1, 0.2) },
+      },
+      {
+        t: 0.7, over: 0.7, lift: 0.6, turn: 0.3,
+        pose: { bones: { Spine: [0.35, 0, 0.15], Spine1: [0.1, 0, 0.05], LeftUpLeg: [-0.5, 0, 0.3], RightUpLeg: [-0.5, 0, 0.2], LeftLeg: [0.4, 0, 0], RightLeg: [0.4, 0, 0] }, hands: BOTH(0.8, 0.2) },
+      },
+      // Letting go and dropping, then landed on both feet, knees giving.
+      {
+        t: 0.78, over: 0.85, lift: 0.25, turn: 0.15,
+        pose: { bones: { Spine: [0.2, 0, 0.05], LeftUpLeg: [-0.3, 0, 0], RightUpLeg: [-0.3, 0, 0], LeftLeg: [0.4, 0, 0], RightLeg: [0.4, 0, 0] }, hands: BOTH(0.4, 0.2) },
+      },
+      { t: 0.9, over: 0.96, lift: -0.3, pose: { bones: { Spine: [0.2, 0, 0], LeftLeg: [0.5, 0, 0], RightLeg: [0.5, 0, 0], LeftUpLeg: [-0.3, 0, 0], RightUpLeg: [-0.3, 0, 0] } } },
       { t: 1, over: 1 },
     ],
   },
