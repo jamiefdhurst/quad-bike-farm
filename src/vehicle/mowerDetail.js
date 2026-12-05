@@ -262,6 +262,15 @@ export function addMowerSteering(root, MAT, paint) {
   const wheel = buildSteeringWheel({ r: S.wheelR, style: 'utility', worn: true });
   wheel.position.set(0, S.length + 0.02, 0);
   bars.add(wheel);
+  // Where a girl driving it holds the rim, low on each side, at about twenty to four: the wheel's sides are at her shoulders on so short a
+  // column, and her hands up there looked cramped (#193). The wheel's -z is the near, low side of its rim, towards the seat.
+  for (const side of [1, -1]) {
+    const grip = new THREE.Object3D();
+    grip.name = side > 0 ? 'gripLeft' : 'gripRight';
+    grip.userData.keep = true;
+    grip.position.set(side * S.wheelR * 0.87, 0, -S.wheelR * 0.5);
+    wheel.add(grip);
+  }
   const hands = new THREE.Object3D();
   hands.name = 'riderHands';
   hands.position.set(0, S.length + 0.02, 0);

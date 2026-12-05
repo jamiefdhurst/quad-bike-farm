@@ -1271,7 +1271,8 @@ export class Companion {
     const p = this.params;
     if (!front && this.seatKind === 'rack') return new THREE.Vector3(-this.sitHips.x, -this.sitHips.y + p.rackSeatRaise, -this.sitHips.z + p.rackSeatForward);
     if (front && this.quad?.driverStand) return this.haySeatOffset(); // sat on a bench, as the girls in the UTV, Tor and Crag are
-    if (front) return new THREE.Vector3(-this.sitHips.x, -this.sitHips.y + p.driveSeatRaise, -this.sitHips.z + p.driveSeatForward);
+    // On the ride-on mower she sits back in its seat, against the back, clear of the wheel (#193).
+    if (front) return new THREE.Vector3(-this.sitHips.x, -this.sitHips.y + p.driveSeatRaise, -this.sitHips.z + p.driveSeatForward - (this.quad?.unit?.spec.mower ? p.mowerSeatBack : 0));
     // Turned to one side, her hips swing round with her, so she's put back on the seat by the same amount.
     return new THREE.Vector3(-this.sitHips.x, -this.sitHips.y + p.seatRaise, -this.sitHips.z + p.seatForward).applyAxisAngle(AXIS_Y, this.sideAngle);
   }

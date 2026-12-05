@@ -17,8 +17,8 @@ const _off = new THREE.Vector3();
 const _pole = new THREE.Vector3();
 const _feet = { Left: { at: new THREE.Vector3(), q: new THREE.Quaternion() }, Right: { at: new THREE.Vector3(), q: new THREE.Quaternion() } };
 
-/** A quad she sits astride and can ride properly on: not the tractor, a side-by-side, a car or the mini moto. */
-export const ridesAstride = (c, q) => !!q && !q.tractor && !q.driverStand && !q.car && !c.motoRide;
+/** A quad she sits astride and can ride properly on: not the tractor, a side-by-side, a car, the mini moto or the ride-on mower (a chair, #193). */
+export const ridesAstride = (c, q) => !!q && !q.tractor && !q.driverStand && !q.car && !c.motoRide && !q.unit?.spec.mower;
 
 /** Driving a quad she sits astride, so her stance is live. */
 export const ridingNow = (c) => c.fsm.is('driving') && !c.stranded && ridesAstride(c, c.quad);

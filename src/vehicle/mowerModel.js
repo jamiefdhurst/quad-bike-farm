@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { MAT, addHeadlightBeams, addTailLights } from './quadModel.js';
 import { mergeStatic } from './quadGeometry.js';
 import { buildDash, DASH_PLACE } from './dash.js';
-import { MOWER_WHEELS, MOWER_RIDER, MOWER_DASH, MOWER_STEER } from './mowerBody.js';
+import { MOWER_WHEELS, MOWER_RIDER, MOWER_DASH, MOWER_STEER, MOWER_FOOT } from './mowerBody.js';
+import { footMarkName } from './footMarks.js';
 import {
   buildMowerSpin, buildMowerHub, addMowerFrame, addMowerBody, addMowerDeck, addMowerBox, addMowerSteering, addMowerLevers, addMowerEngine, addMowerDecals,
 } from './mowerDetail.js';
@@ -98,6 +99,14 @@ export function buildMowerModel({ bodyColor = 0x2f5f35, dashStyle = 'mower' } = 
   riderAnchor.name = 'riderAnchor';
   riderAnchor.position.set(0, MOWER_RIDER.y, MOWER_RIDER.z);
   root.add(riderAnchor);
+  // Where a girl driving it puts her feet: the balls of them on the footplates' ribs, a little inside each plate's middle, near its front
+  // (npc/carFeet.js places them, as in the cars). Without them the sitting clip hung her shins down through the plates (#193).
+  for (const [side, s] of [['L', 1], ['R', -1]]) {
+    const foot = new THREE.Object3D();
+    foot.name = footMarkName('riderAnchor', side);
+    foot.position.set(s * (MOWER_FOOT.x - 0.05), MOWER_FOOT.y + 0.014, MOWER_FOOT.z0 - 0.06);
+    root.add(foot);
+  }
   const cameraAnchor = new THREE.Object3D();
   cameraAnchor.name = 'cameraAnchor';
   cameraAnchor.position.set(0, MOWER_RIDER.camera, MOWER_RIDER.z);
