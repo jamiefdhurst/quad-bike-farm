@@ -454,8 +454,8 @@ export function hiddenUnder(inner, outer, { reach = 0.04, through = 0.01 } = {})
   outer.tris.forEach((t, k) => {
     for (const key of new Set(t.map((i) => cell(outer.verts[i].rest).join()))) grid.set(key, [...(grid.get(key) ?? []), k]);
   });
-  return inner.verts.map((v) => {
-    if (v.edge) return false; // its own edges (its neck, under its collar) always drawn
+  const flags = inner.verts.map((v) => {
+    if (v.edge && !/^(sleeve|cuffBand)$/.test(v.edge)) return false; // its neck (under its collar) and hem always drawn; its cuffs hidden as the rest (#1644)
     const [i0, j0, k0] = cell(v.rest);
     let best = null;
     for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) for (let k = k0 - 1; k <= k0 + 1; k++) {
@@ -468,11 +468,16 @@ export function hiddenUnder(inner, outer, { reach = 0.04, through = 0.01 } = {})
     }
     if (!best || best.d2 > reach * reach) return false;
     const corners = outer.tris[best.t].map((n) => outer.verts[n]);
-    if (corners.some((c) => c.edge || !c.normal)) return false;
+    // A cuff's line is a seam in the colour with the sleeve either side of it, not an edge (#1644). The neck band's stays one: it runs
+    // down an open V beside its edge, and what is under it there shows in the opening.
+    if (corners.some((c) => (c.edge && c.edge !== 'cuffBand') || !c.normal)) return false;
     let n = norm(cross(sub(best.b, best.a), sub(best.e, best.a)));
     if (dot(n, corners.reduce((sum, c) => add(sum, applySkinDir(c.skin, c.normal)), [0, 0, 0])) < 0) n = scale(n, -1);
     return dot(sub(v.rest, best.q), n) < through;
   });
+  // A turned-in edge's strip folds in from the edge, so it shows only where the edge does: each copy as the point it was copied from.
+  // Judged on its own, the copy turned in at a sleeve's edge was left drawn where the cuff over it stood further off (#1644).
+  return inner.verts.map((v, i) => (v.lipOf != null ? flags[v.lipOf] : flags[i]));
 }
 
 /** The point of triangle a, b, c nearest p (Ericson, Real-Time Collision Detection, 5.1.5). */
@@ -705,7 +710,7 @@ export function buildTop(body, p = POLO) {
       const v = mesh.verts[i];
       map.set(i, allVerts.length);
       const bind = sub(v.bind, scale(v.normal, depth));
-      allVerts.push({ ...v, bind, rest: applySkin(v.skin, bind), apart: true });
+      allVerts.push({ ...v, bind, rest: applySkin(v.skin, bind), apart: true, lipOf: i });
       shade.push(depth ? p.insideShade : shade[i]);
     }
     return map.get(i);

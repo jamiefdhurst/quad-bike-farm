@@ -103,7 +103,8 @@ describe('the second polo at her armpits (#306)', () => {
       it(`keeps ${id}'s own polo inside the second one at her armpits, ${name}`, async () => {
         const { rig, polo, over, drawn } = girls[id];
         await pose(rig, POSES[name]);
-        expect(drawn.length, 'points of her polo drawn round her armpits, under the second one').toBeGreaterThan(0);
+        // Since the second polo's cuff line stopped counting as an edge of it (#1644), none of hers is drawn there at all; any that is
+        // must stay inside it.
         expect(furthestOut(polo, over, drawn)).toBeLessThan(SHOWS);
       });
     }

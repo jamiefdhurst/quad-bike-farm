@@ -1527,7 +1527,7 @@ function addEachGarment(rig, outfit) {
   if (jumper && top) tuckUnder(top, jumper);
   // Her polo under a second polo hidden as under a jumper: with her arms moving (driving, holding on), it came a few millimetres
   // out through the second one round her armpits, a split under the arm (#306).
-  hideUnder(polo, kind === 'doublePolo' ? outer : null, jumper);
+  hideUnder(polo, outer, jumper);
   hideUnder(outer, jumper);
   // A collar lies on its own top and on the jumper over everything (its neck is low enough for collars to come out over it), never
   // on a shirt worn over its top: under that it's hidden but for where it shows at the neck and down the front.
@@ -1598,10 +1598,16 @@ function hideUnder(top, ...layers) {
   top.hiddenIn = fittingPass;
   const key = `${sig(top)}|${over.map(sig).join()}`;
   if (top.hiddenKey === key) return; // the same layers over the same cloth as at her last fitting (#872)
-  const hidden = over.map((l) => hiddenUnder(top.built.shell, l.built.shell));
-  const index = top.built.shell.tris.filter((t) => !t.every((i) => hidden.some((h) => h[i]))).flat();
+  const shell = top.built.shell;
+  const hidden = over.map((l) => hiddenUnder(shell, l.built.shell));
+  const covered = (i) => hidden.some((h) => h[i]);
+  // Along a sleeve's edge, one of two covered: a point alone in the crease between her arm and her side, where the cloth nearest it is
+  // the layer's side rather than its sleeve, was left drawn among hidden ones, a sliver inside the sleeve over it (#1644).
+  const cuff = (i) => /^(sleeve|cuffBand)$/.test(shell.verts[i].edge);
+  const gone = (t) => t.every(covered) || (t.every(cuff) && t.filter(covered).length >= 2);
+  const index = shell.tris.filter((t) => !gone(t)).flat();
   top.mesh.geometry.setIndex(index);
-  top.mesh.userData.shellIndex = top.built.shell.tris.flat(); // the whole of it, drawn or not, for the clothes tests
+  top.mesh.userData.shellIndex = shell.tris.flat(); // the whole of it, drawn or not, for the clothes tests
   top.hiddenKey = key;
 }
 

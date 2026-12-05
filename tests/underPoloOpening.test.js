@@ -5,7 +5,8 @@ import { pose, POSES } from './helpers/clothesThrough.js';
 import { quickRays } from './helpers/rays.js';
 import { CHEST } from '../src/npc/facing.js';
 
-// Her polo under an open layer (#1602): a shirt and tie over it with its buttons undone, or a second polo with its own undone. The
+// Her polo under an open layer (#1602): a shirt and tie over it with its buttons undone, or a second polo with its own undone (and
+// since #1644, a plaid over it, buttoned or open). The
 // polo showed a ragged, saw-toothed edge inside the layer's opening. Down its V the layer's fronts hugged her as a polo's neck does
 // (polo.js, `veeEase`), so they turned in towards her cleavage while the polo under them, done up, bridges it: the polo came out in
 // front of them along both edges, folding where it was tucked back inside, and where it is left undrawn under a second polo (outfit.js,
@@ -23,6 +24,9 @@ const STEP = 0.006; // between rays, in her frame's units (hips to neck), about 
 const LOOKS = [
   ...Array.from({ length: 8 }, (_, n) => ({ name: `shirt over polo, ${n} undone`, style: { kind: 'shirtTie', shirtOverPolo: true, tieLoose: n > 0, shirtButtons: n } })),
   ...Array.from({ length: 6 }, (_, n) => ({ name: `two polos, ${n} undone`, style: { kind: 'doublePolo' }, poloOpen: n })),
+  // A plaid over it, buttoned or open: her polo is hidden under it too now (#1644), and still shows down its V and between its fronts.
+  { name: 'a plaid buttoned over it', style: { kind: 'plaid', plaidOpen: false } },
+  { name: 'a plaid worn open over it', style: { kind: 'plaid', plaidOpen: true } },
   // Her polo on its own as well, cut with her paint as the game cuts it: fitted closer (#1636), Jess's with 4 undone turned 16 of its
   // triangles into her in the game, where tests/poloFit.test.js, built without her paint, found none.
   ...Array.from({ length: 6 }, (_, n) => ({ name: `her polo, ${n} undone`, style: { kind: 'polo' }, poloOpen: n, alone: true })),
@@ -79,7 +83,9 @@ function cutsSeen(rig) {
       ray.set(F.hips.clone().addScaledVector(F.up, u * F.unit).addScaledVector(F.left, l * F.unit).addScaledVector(F.front, F.unit), back);
       ray.far = 2 * F.unit;
       const w = first(whole);
-      if (w < Math.min(first(body), ...rest.map(first)) && first(drawn) === Infinity) cuts++;
+      const behind = Math.min(...rest.map(first));
+      // A cut is where her body is met instead; her polo come through the layer and hidden there shows the layer (#1644).
+      if (w < Math.min(first(body), behind) && first(drawn) === Infinity && first(body) < behind) cuts++;
     }
   }
   return cuts;
