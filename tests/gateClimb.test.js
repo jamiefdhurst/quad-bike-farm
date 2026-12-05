@@ -38,10 +38,10 @@ function girl(params = {}, gws = [gateway().gw]) {
     avoidSide: 1,
     ground: null,
   });
-  // The probe finds the gate's collider (across z = 0 between its posts) when it reaches it, as the physics would.
+  // The probe finds the gate's collider (0.2 m either side of z = 0, between its posts) when it reaches it, as the physics would.
   her.blocked = vi.fn((angle, d) => {
     const p = her.root.position;
-    const t = Math.cos(angle) > 1e-6 ? -p.z / Math.cos(angle) : Infinity;
+    const t = Math.cos(angle) > 1e-6 ? (-0.2 - p.z) / Math.cos(angle) : Infinity; // its near face, 0.2 m out from its line
     return t >= 0 && t <= d && Math.abs(p.x + Math.sin(angle) * t) < 2.45;
   });
   her.root.position.set(0, 0, -6);
