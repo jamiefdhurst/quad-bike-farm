@@ -211,6 +211,7 @@ export const drivingStates = {
         park,
         doughnut: doughnut ? { ...doughnut, spinning: false, t: 0 } : null,
         jump,
+        lane: q.signals || q.tractor || q.driverStand || !this.world.roads ? null : (x, z) => this.world.roads.tarmacAt(x, z) > 0.5,
         tarmac: this.tarmacParams && this.world.roads.road('farm') && !q.tractor && !q.driverStand ? { at: (x, z) => onTarmac(this.world.roads, x, z), p: this.tarmacParams } : null,
         showOff: showOff ? { ...showOff, you: () => this.showOffYou() } : null,
         outing: q.car && this.outingParams && this.outingSpots && this.world.fields
@@ -917,18 +918,31 @@ export const drivingMethods = {
       const grip = (q.grips ??= {})[a.grip] ??= model.getObjectByName(a.grip);
       return grip && b[a.arm] ? grip.localToWorld(_targets[i].set(0, 0.055, 0)) : null;
     });
-    reachForGrips(rig, ARMS, targets, k, this.params);
+    // An arm out for a turn off the lane, on a quad with no indicators (girlControls.js, #195): eased off its grip, straight out to her side.
+    const arm = this.drive?.armSignal;
+    if (arm && !arm.fresh) arm.update(dt, null);
+    if (arm) arm.fresh = false;
+    const out = arm?.way ? smooth(arm.k) : 0; // leaving the driving seat, it eases in with the rest rather than snapping to the grip
+    const outSide = arm?.way === 'left' ? 1 : -1;
+    // The reach forward is for the hand still on its grip: the arm out has no grip to get to.
+    reachForGrips(rig, ARMS, out > 0.5 ? targets.map((t, i) => (ARMS[i].side === outSide ? null : t)) : targets, k, this.params);
     for (const [i, a] of ARMS.entries()) {
       if (!targets[i]) continue;
+      const signalling = out > 0 && a.side === outSide ? out : 0;
       _target.copy(targets[i]);
-      // Elbows a little out and down, as you'd hold the bars.
       b[a.arm].getWorldPosition(_pole);
-      model.worldToLocal(_pole).add(_fingers.set(a.side * 0.35, -0.25, -0.1));
+      if (signalling) {
+        // Straight out from her shoulder, a little low and forward, as the arm signal is given: further than she reaches, so it's straight.
+        model.worldToLocal(_hole.copy(_pole)).add(_fingers.set(a.side * 0.55, -0.05, 0.02));
+        _target.lerp(model.localToWorld(_hole), signalling);
+      }
+      // Elbows a little out and down, as you'd hold the bars (and below the arm held out, so it bends no way but straight).
+      model.worldToLocal(_pole).add(_fingers.set(a.side * 0.35, -0.25 - 0.1 * signalling, -0.1 + 0.05 * signalling));
       model.localToWorld(_pole);
       solveTwoBone(b[a.arm], b[a.fore], b[a.hand], _target, _pole, k);
-      // Fingers over the front of the grip, palm down on it.
+      // Fingers over the front of the grip, palm down on it; held out, fingers pointing out to her side and palm down.
       if (b[a.finger] && b[a.thumb]) {
-        _fingers.set(-a.side * 0.25, -0.45, 0.85).normalize().applyQuaternion(modelQ);
+        _fingers.set(-a.side * 0.25, -0.45, 0.85).normalize().lerp(_palm.set(a.side, -0.05, 0.1).normalize(), signalling).normalize().applyQuaternion(modelQ);
         _palm.set(0, -1, 0.15).normalize().applyQuaternion(modelQ);
         orientHand(b[a.hand], b[a.finger], b[a.thumb], _fingers, _palm, a.side, k);
       }

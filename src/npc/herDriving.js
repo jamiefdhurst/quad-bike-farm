@@ -19,7 +19,7 @@ import { JumpRun } from './jumps.js';
 import { ShowOffRun } from './showOff.js';
 import { slotHeading, slotOffsets } from './lineUp.js';
 import { pathLength } from './outings.js';
-import { GIRL_CONTROLS_PARAMS, signalFor, pumpBrake, wetRemark } from './girlControls.js';
+import { GIRL_CONTROLS_PARAMS, ArmSignal, signalFor, pumpBrake, wetRemark } from './girlControls.js';
 
 /** What she says when she pulls up rather than follow you on, by where: `followWay`'s `wait`. */
 const WAIT_EVENTS = { hill: 'hillWait', wood: 'woodWait', pit: 'pitWait' };
@@ -196,7 +196,7 @@ export class HerDrive {
    * @param {function} [opts.followWay]  (her position, the point behind the lead, the lead's position) => { point, wait, to }: the way
    *   there through the gateways, or, with `wait`, to the foot of the hill (`to`) where she pulls up rather than go on up after you.
    */
-  constructor(quad, { tractorStarting = undefined, params, probe, isClear, random = Math.random, startingParams, momentWindow = 5, skill = { starting: 0.5, choke: 0.5, cornering: 0.5, mud: 0.5 }, passenger = () => false, waitForPassenger = false, tires = false, follow = null, followWay = null, friend = () => null, after = null, race = null, doughnut = null, jump = null, park = null, showOff = null, tarmac = null, outing = null }) {
+  constructor(quad, { tractorStarting = undefined, params, probe, isClear, random = Math.random, startingParams, momentWindow = 5, skill = { starting: 0.5, choke: 0.5, cornering: 0.5, mud: 0.5 }, passenger = () => false, waitForPassenger = false, tires = false, follow = null, followWay = null, lane = null, friend = () => null, after = null, race = null, doughnut = null, jump = null, park = null, showOff = null, tarmac = null, outing = null }) {
     this.quad = quad;
     this.tractorStarting = tractorStarting; // how she goes about starting the tractor (tractorStart.js), when it is one
     this.p = params;
@@ -235,6 +235,8 @@ export class HerDrive {
     this.park = park; // tidying a quad into the row (lineUp.js): { route: [stage, slot] }; she drives in line with the slot, stops on it
     this.controlsT = 0; // seconds into the drive, for pumping the brakes (girlControls.js)
     this.signalLeft = 0; // seconds until an indicator she put on is put off by hand
+    this.lane = lane; // (x, z) => on the lane's tarmac, on a vehicle with no indicators she gives arm signals on (girlControls.js, #195)
+    this.armSignal = new ArmSignal(); // her arm out for a turn off the lane, for the pose
     this.wetSaid = false; // she has said her brakes are wet, and they have not dried since
     this.pass = null; // overtaking whoever she's following (passTarget)
     this.slowFor = 0;
@@ -1105,12 +1107,19 @@ export class HerDrive {
 
   /**
    * The controls she works as you would (girlControls.js): the indicator for a turn coming up (on a vehicle that has them, by her habit),
-   * put off by hand if the turn never came, and a remark when her brakes have gone wet.
+   * put off by hand if the turn never came, an arm out for it on the lane where there are no indicators, and a remark when her brakes
+   * have gone wet.
    */
   workControls(dt, wp, dist) {
     const q = this.quad;
     this.controlsT += dt;
     const sig = q.signals;
+    if (!sig && this.lane) {
+      const busy = this.follow || this.race || this.park;
+      const pos = q.position;
+      const way = busy ? null : signalFor(pos, wp, this.waypoints[this.index + 1], dist);
+      this.armSignal.update(dt, { way, corner: wp, dist, onLane: this.lane(pos.x, pos.z), chance: this.p.signalsChance }, this.random);
+    }
     if (sig) {
       const timedOut = this.signalLeft > 0 && (this.signalLeft -= dt) <= 0;
       if (timedOut && (sig.mode === 'left' || sig.mode === 'right')) sig.set('off');

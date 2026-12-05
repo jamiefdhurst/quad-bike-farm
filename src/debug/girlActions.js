@@ -627,6 +627,17 @@ export function girlActions(g) {
         toast(`${c.name} backs up for three seconds`);
       },
     },
+    ...['left', 'right'].map((way) => ({
+      verb: `signal-${way}`,
+      label: `% signals ${way} with her arm`,
+      run: (id) => {
+        const c = girl(id);
+        if (!c.fsm.is('driving')) return toast(`${c.name} isn't driving anything (girl ${id} drive farm300 first)`);
+        if (!c.drive?.lane) return toast(`${c.name} uses the indicators on the ${c.quad.label}, or has no hand to spare`);
+        c.drive.armSignal.force(way, 3);
+        toast(`${c.name} puts her ${way} arm out for three seconds`);
+      },
+    })),
     {
       verb: 'outing',
       label: '% drives somewhere and back (a place picked from the farm, by the gateways)',
