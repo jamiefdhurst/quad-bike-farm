@@ -1,5 +1,6 @@
 // The game as the console sees it: a tree of values (vehicle.farm300.temperature, girl.amy.favour, weather.rain, tune.<group>.<key>...)
 // built over the live game. Every value reads and writes through the same fields and methods the debug panel uses.
+import { describeGait } from '../npc/groundGait.js';
 import { tempGaugeFraction, WARM_AT, HOT_FROM } from '../vehicle/tempGauge.js';
 import { tinLevel, ledgerText, FOR_SALE } from '../farm/classifieds.js';
 import { debugBuy } from '../farm/secondBigs.js';
@@ -311,6 +312,7 @@ export function buildGameTree(g, host) {
       memory: group(() => Object.fromEntries(REMEMBERED_KINDS.map((k) => [k, num(() => c().memory.weight(k), (v) => (c().memory.feel[k] = v), 0.1, 3, '', `how keen (over 1) or wary (under 1) she is of: ${OFFER_KINDS[k]?.label ?? k}`)]))),
       setOn: text(() => c().intent.describe((k) => OFFER_KINDS[k]?.label ?? k)),
       reacting: text(() => c().reactingText),
+      ground: text(() => describeGait(c().gait), 'how the ground and the wind are taking her walk: rough, slippery, a strong wind, picking round a puddle, a slip (npc/groundGait.js)'),
       riding: text(() => describeStance(c().ridingStance, ridingNow(c())), 'how she sits the quad she is driving: leaning into a turn, up on the footboards over the rough (Jess for fun), sat back downhill (npc/ridingStance.js)'),
       shake: text(() => `${c().rig.bodyShake.bustCm.toFixed(1)} cm`, 'how far her bust is moved from where it would be, by a bump, the seat\'s buzz or running (npc/bodyShake.js)'),
       flap: text(() => clothWindText(c().rig.clothWind), 'how far the wind blows her open shirt\'s fronts out, left and right (npc/clothWind.js)'),
