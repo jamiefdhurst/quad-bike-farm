@@ -979,4 +979,31 @@ export const tuneClutch = handTopUp('farm300', 'bay', 'clutchStiffer', '"Fit sti
 export const tuneTyres = handTopUp('tor', 'bay2', 'tyresUp', '"Pump the tyres up" started by hand: the compressor\'s line on each tyre valve in turn, front left first, hold E and read the gauge, let go at the pressure you want (a tap leaves it)');
 export const tuneStock = handTopUp('farm300', 'bay', STOCK_KIND, '"Put it back to stock" started by hand, its idle two clicks up and its throttle stop out: the flat screwdriver on the idle screw, then on the throttle stop, each held until it is back');
 
-export const SETUPS = { yardToolbox, yardSilencer, yardCarSilencer, yardPod, yardTractorPod, yardPodOff, yardService, yardTractorService, yardMounts, yardTerminals, yardTap, yardStrip, handBleed, handPumpOut, handWater, yardFilter: yardFilterScene, tuneIdle, tuneTractorIdle, tuneJet, tuneStop, tuneRevs, tuneClutch, tuneTyres, tuneStock, seatOff, shedCatalogue, smallAds, bonnet, yakBay, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, handTyre, handCar, handPoints, handCarb, handCarCarb, handFuel, handOil, handSump, handCoolant, handFilter, handBoot, handSnorkel, handPacking, handPatch, handJoint, handTopEnd, handBore, handValves, handTractorValves, handMounts, handTractorMounts, handGasket, handPull, handSwap, handChain, handChainWash, handBelt, handCable, handTractorCable, handClutch, handElectrics, handBatteryOut, handBatteryIn, handSpotlamps, handBrake, handBrakeWash, handCaliper, handBearing, handCrash, handPlastic, handTarp, handSnowBlade, handKick, manualAmy, transporter, whichone, talking, talkHands, eyes, lowrangeauto, seatMove, beltsWorn, carFeet, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, walkGround, gateClimb, end: endScene };
+/**
+ * Her hands and feet on the controls (#193): the Farm 300 switched off and cold for Amy to start from its seat and ride off (the key, the
+ * choke, her toe on the gear lever, a glance at the dash), and a pull-start quad with its battery flat for Jess to start by its cord.
+ */
+export function controlsHands(g, say) {
+  const lines = [];
+  const free = (x) => x && !x.engineOut && !x.quad.rider && !x.quad.driver;
+  const red = g.units.find((x) => x.model === 'farm300' && free(x));
+  if (red) {
+    red.engine.setIgnition(false);
+    red.engine.setTemperature(0);
+    say(`tp me to ${red.id}`);
+    say(`tp amy to ${red.id}`);
+    say(`girl amy drive ${red.id}`);
+    lines.push(`Amy is starting the ${red.label} cold from its seat: her right hand to the key, her left to the choke, then her left toe on the gear lever as she pulls away and up the gears, and now and then a look down at the dash`);
+  } else lines.push('this farm has no free Farm 300');
+  const cord = ['hornet', 't185', 'tz65', 'adder', 'asp', 'shepherd', 'clipper'].map((m) => g.units.find((x) => x.model === m && free(x))).find(Boolean);
+  if (cord) {
+    cord.engine.setIgnition(false);
+    cord.engine.battery = 0;
+    say(`tp jess to ${cord.id}`);
+    say(`girl jess start ${cord.id}`);
+    lines.push(`Jess is off to the ${cord.label}, its battery flat: she holds the cord's handle and yanks it, out and up (tp me to ${cord.id} to watch)`);
+  } else lines.push('this farm has no free quad with a pull-start for Jess');
+  return lines;
+}
+
+export const SETUPS = { yardToolbox, yardSilencer, yardCarSilencer, yardPod, yardTractorPod, yardPodOff, yardService, yardTractorService, yardMounts, yardTerminals, yardTap, yardStrip, handBleed, handPumpOut, handWater, yardFilter: yardFilterScene, tuneIdle, tuneTractorIdle, tuneJet, tuneStop, tuneRevs, tuneClutch, tuneTyres, tuneStock, seatOff, shedCatalogue, smallAds, bonnet, yakBay, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, handTyre, handCar, handPoints, handCarb, handCarCarb, handFuel, handOil, handSump, handCoolant, handFilter, handBoot, handSnorkel, handPacking, handPatch, handJoint, handTopEnd, handBore, handValves, handTractorValves, handMounts, handTractorMounts, handGasket, handPull, handSwap, handChain, handChainWash, handBelt, handCable, handTractorCable, handClutch, handElectrics, handBatteryOut, handBatteryIn, handSpotlamps, handBrake, handBrakeWash, handCaliper, handBearing, handCrash, handPlastic, handTarp, handSnowBlade, handKick, manualAmy, transporter, whichone, talking, talkHands, eyes, lowrangeauto, seatMove, beltsWorn, carFeet, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, walkGround, gateClimb, controlsHands, end: endScene };
