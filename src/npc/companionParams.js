@@ -227,6 +227,12 @@ export const DEFAULT_COMPANION_PARAMS = {
   rideDownhillFull: 0.3, // radians where she's right back (about 17 degrees)
   rideSitBackLean: 0.2, // radians her body goes back from upright, sat right back
   rideSitBackSlide: 0.06, // metres her hips slide back on the seat
+  // Looking over her shoulder in reverse (shoulderLook.js; #194)
+  reverseTwist: 0.6, // radians her body turns from the hips, looking right round (her head turns the rest, up to its own limit)
+  reverseTurnIn: 3, // how fast she turns round to look, per second
+  reverseTurnOut: 2, // how fast she comes forward again after, per second
+  reverseFromSpeed: 0.3, // m/s backwards that has her looking round with the reverse not asked for (rolling back)
+  reverseSideSteer: 0.2, // the bars turned this far left has her look over her left shoulder; otherwise her right
   gripSlideMax: 0.2, // metres she may slide forward on a quad's seat to get her hands to its grips (gripReach.js, #1638)
   gripLeanMax: 0.7, // radians she may lean forward from the small of her back with it
   gripShoulderMax: 0.5, // radians each shoulder may come forward with it, at the most lean
@@ -670,6 +676,11 @@ export const COMPANION_PARAM_RANGES = {
   rideDownhillFrom: [0, 0.5, 0.01],
   rideDownhillFull: [0.05, 0.8, 0.01],
   rideSitBackLean: [0, 0.6, 0.01],
+  reverseTwist: [0, 1, 0.02],
+  reverseTurnIn: [0.5, 8, 0.1],
+  reverseTurnOut: [0.5, 8, 0.1],
+  reverseFromSpeed: [0.05, 2, 0.05],
+  reverseSideSteer: [0, 1, 0.05],
   rideSitBackSlide: [0, 0.15, 0.005],
   gripSlideMax: [0, 0.25, 0.005],
   gripLeanMax: [0, 1.2, 0.01],
