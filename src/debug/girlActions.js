@@ -655,7 +655,7 @@ export function girlActions(g) {
     },
     {
       verb: 'point-quad',
-      label: '% points at the nearest quad (saying what she thinks of it)',
+      label: '% points at the nearest quad (the nearest of the girls\' quads, saying what she thinks of it)',
       run: (id) => {
         const c = girl(id);
         if (!c.mayGesture()) return toast(`${c.name} can't now (it needs her stood about with her hands free)`);

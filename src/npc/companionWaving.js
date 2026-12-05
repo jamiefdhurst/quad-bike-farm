@@ -28,6 +28,7 @@ export const wavingMethods = {
 
   /** Holds an arm out at `at` ({ x, y, z }) for `seconds`, and looks at it: showing you something (sights.js), or what she is talking about (talkGestures.js). Driving or stood about. */
   startPointing(at, seconds) {
+    this.talkHands = null; // a point has the arm, not the last line's talking hands
     this.pointing = { at, left: seconds, t: 0 };
     this.attend(at, { weight: 4, seconds });
   },
@@ -77,7 +78,10 @@ export const wavingMethods = {
       this.talkHands = null;
       this.startPointing(g.at, Math.min(seconds, p.gesturePointSeconds));
       this.pointing.talk = true; // a line's point, which the next line may take over
-    } else this.talkHands = { left: seconds, t: 0 };
+    } else {
+      if (this.pointing?.talk) this.pointing = null; // the last line's point goes
+      this.talkHands = { left: seconds, t: 0 };
+    }
     this.gesture = g;
     return g;
   },

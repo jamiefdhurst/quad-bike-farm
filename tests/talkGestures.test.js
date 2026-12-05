@@ -146,6 +146,21 @@ describe('the poser plays a line\'s gesture', () => {
     expect(her.gestureWithLine('waitingStanding', null, 'Look.', 2)).toBe(null);
   });
 
+  it('lets a new line talked with her hands take over from the last line\'s point', () => {
+    const { her } = standIn();
+    her.gestureWithLine('faultBelt', null, 'The belt.', 2, new THREE.Vector3(0, 0.5, 6));
+    expect(her.gestureWithLine('waitingStanding', null, 'Well?', 2).kind).toBe('talk');
+    expect(her.pointing).toBe(null);
+    expect(her.gestureText()).toBe('talking with her hands');
+  });
+
+  it('a sight\'s point takes her arm from her talking hands', () => {
+    const { her } = standIn();
+    her.gestureWithLine('waitingStanding', null, 'Well?', 5);
+    her.startPointing({ x: 0, y: 0, z: 9 }, 5);
+    expect(her.talkHands).toBe(null);
+  });
+
   it('keeps her hands to herself while they are full', () => {
     const { her } = standIn();
     her.carry = { thing: 'bale' }; // carrying is read from this
@@ -189,4 +204,43 @@ describe('a line carries its gesture from the voice', () => {
     expect(seen).toHaveLength(1);
     expect(seen[0][3]).toBeGreaterThan(0); // as long as the line would take
   });
+
+  it('say hands the line its situation', () => {
+    const seen = [];
+    const voice = Object.assign(Object.create(CompanionVoice.prototype), {
+      companion: { gestureWithLine: (...a) => seen.push(a) },
+      head: new THREE.Vector3(0, 1.6, 0),
+      listener: new THREE.Vector3(0, 1.7, 3),
+      params: { ...DEFAULT_COMPANION_PARAMS, captions: false },
+      soundParams: { muted: true, masterVolume: 0 },
+      speech: { stop: () => {}, say: () => false },
+      sounds: { say: () => 2, stop: () => {} },
+      chatter: { lines: { faultBelt: { lines: ['That is the belt.'] } }, pick: () => 'That is the belt.', holdFor: () => {} },
+      floor: { left: 0 },
+      hud: { caption: () => {} },
+      about: null,
+    });
+    expect(voice.say('faultBelt', { force: true })).toBe('That is the belt.');
+    expect(seen[0][0]).toBe('faultBelt');
+  });
+
+  it('what she says watching an engine is about that quad, and nothing after', () => {
+    const quad = { position: new THREE.Vector3(7, 0.5, 2), practising: false, bodges: null, choke: 0 };
+    const unit = { quad, model: 'farm300', engine: { state: 'running', isRunning: true, events: [], temperature: 1, rich: 0 } };
+    const seen = [];
+    const voice = Object.assign(Object.create(CompanionVoice.prototype), {
+      companion: { fsm: { is: () => false }, content: { update: () => {} }, params: DEFAULT_COMPANION_PARAMS, quad: null },
+      head: new THREE.Vector3(0, 1.6, 0),
+      params: DEFAULT_COMPANION_PARAMS,
+      engineWatch: new Map(),
+      coldNearTime: 0,
+      chatter: { time: 0 },
+    });
+    for (const m of ['watchOil', 'watchHeat', 'watchDiesel', 'watchWater', 'watchCarbIce', 'watchDieselWax', 'watchDieselAir', 'watchDiagnosis', 'watchThrash', 'watchBlame', 'watchLeftRunning', 'watchDrip', 'watchCoolant', 'watchSpit', 'watchHistory', 'watchQuirks']) voice[m] = () => {};
+    voice.watchFaults = function () { seen.push(this.about); };
+    voice.watchEngines(0.1, { units: [unit], ridden: null }, false, 3);
+    expect(seen[0]).toBe(quad.position);
+    expect(voice.about).toBe(null);
+  });
 });
+

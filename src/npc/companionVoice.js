@@ -658,12 +658,16 @@ export class CompanionVoice {
       if (e.state === 'cranking' && w.cranking > 5 && near) {
         this.say(this.crankHint(unit), { chance: 0.02 });
       }
-      if (e.isRunning && e.temperature < 0.3 && c.fsm.is('idle') && unit.quad.position.distanceTo(this.head) < 4) coldNear = true;
+      if (e.isRunning && e.temperature < 0.3 && c.fsm.is('idle') && unit.quad.position.distanceTo(this.head) < 4) coldNear = unit.quad.position; // the one she means
       w.state = e.state;
     }
     this.about = null;
     this.coldNearTime = coldNear ? this.coldNearTime + dt : 0;
-    if (this.coldNearTime > 10) this.say('coldIdleNearby', { chance: 0.01 });
+    if (this.coldNearTime > 10) {
+      this.about = coldNear;
+      this.say('coldIdleNearby', { chance: 0.01 });
+      this.about = null;
+    }
   }
 
   /** An engine with too little oil ticking, running hot, tightening up and seizing (a two-stroke's mix or a four-stroke's sump), or a two-stroke smoking from too much. */
