@@ -621,7 +621,8 @@ export function girlActions(g) {
       label: '% backs up, looking over her shoulder',
       run: (id) => {
         const c = girl(id);
-        if (!c.fsm.is('driving') || !c.drive?.forceReverse) return toast(`${c.name} isn't driving anything (girl ${id} drive farm300 first)`);
+        if (!c.fsm.is('driving')) return toast(`${c.name} isn't driving anything (girl ${id} drive farm300 first)`);
+        if (!c.drive?.forceReverse) return toast(`${c.name} can't back up just now (towing, or stuck)`);
         if (!c.drive.forceReverse(3)) return toast(`${c.name} can't back up just now (starting, stalled or stopping)`);
         toast(`${c.name} backs up for three seconds`);
       },
