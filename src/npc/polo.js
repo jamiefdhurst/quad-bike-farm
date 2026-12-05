@@ -440,14 +440,19 @@ function offsetNormals(mesh, rounds) {
   return mesh.verts.map((_, i) => dir[of[i]]);
 }
 
+/** Lines a top is cut along that have its cloth on both sides: not edges where what is under it shows (hiddenUnder). */
+const SEAMS = ['cuffBand'];
+
 /**
  * Which points of a top worn under `outer` (a jumper, a wax jacket) it hides (#1143): over each, within `reach`, the nearest of the
  * outer top's faces is in the body of it (none of its corners on an edge: its neck, cuffs or hem, where what is under shows), and the
  * point is behind that face or less than `through` in front of it. Pushed out of a tight corner a top can come a few millimetres
  * through a layer (the polo showed through Jess's jumper under her bust, from below); drawn only where it can be seen, it can't. One
- * flag per point of `inner`.
+ * flag per point of `inner`. `ownEdges` false for a piece laid on the top (its placket, #1657), whose points carry the edges of the
+ * cloth they were copied from without being edges themselves; `seams`, the lines of `outer` that count as cloth rather than edges.
  */
-export function hiddenUnder(inner, outer, { reach = 0.04, through = 0.01 } = {}) {
+export function hiddenUnder(inner, outer, { reach = 0.04, through = 0.01, ownEdges = true, seams = SEAMS } = {}) {
+  const seam = new Set(seams);
   const size = 0.04;
   const cell = (q) => q.map((x) => Math.floor(x / size));
   const grid = new Map();
@@ -455,7 +460,7 @@ export function hiddenUnder(inner, outer, { reach = 0.04, through = 0.01 } = {})
     for (const key of new Set(t.map((i) => cell(outer.verts[i].rest).join()))) grid.set(key, [...(grid.get(key) ?? []), k]);
   });
   const flags = inner.verts.map((v) => {
-    if (v.edge && !/^(sleeve|cuffBand)$/.test(v.edge)) return false; // its neck (under its collar) and hem always drawn; its cuffs hidden as the rest (#1644)
+    if (ownEdges && v.edge && !/^(sleeve|cuffBand)$/.test(v.edge)) return false; // its neck (under its collar) and hem always drawn; its cuffs hidden as the rest (#1644)
     const [i0, j0, k0] = cell(v.rest);
     let best = null;
     for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) for (let k = k0 - 1; k <= k0 + 1; k++) {
@@ -470,7 +475,7 @@ export function hiddenUnder(inner, outer, { reach = 0.04, through = 0.01 } = {})
     const corners = outer.tris[best.t].map((n) => outer.verts[n]);
     // A cuff's line is a seam in the colour with the sleeve either side of it, not an edge (#1644). The neck band's stays one: it runs
     // down an open V beside its edge, and what is under it there shows in the opening.
-    if (corners.some((c) => (c.edge && c.edge !== 'cuffBand') || !c.normal)) return false;
+    if (corners.some((c) => (c.edge && !seam.has(c.edge)) || !c.normal)) return false;
     let n = norm(cross(sub(best.b, best.a), sub(best.e, best.a)));
     if (dot(n, corners.reduce((sum, c) => add(sum, applySkinDir(c.skin, c.normal)), [0, 0, 0])) < 0) n = scale(n, -1);
     return dot(sub(v.rest, best.q), n) < through;
