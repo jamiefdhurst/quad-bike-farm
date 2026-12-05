@@ -7,16 +7,9 @@ import { quickRays } from './helpers/rays.js';
 // A plaid shirt worn untucked hangs over her shorts (#1636). The top of her shorts comes through it at her hips, either side of its
 // buttons and round her sides, on both girls, and the clothes test misses it: as made it counts a share of the whole top, and the band
 // over her waistband is a small part of it. Here rays come at her hips from in front and round both sides, as she stands. Fitted
-// closer in #1636 it came through further, so the plaid was left as loose as it was; no more may come through than today
-// (`SHORTS_NOW`), until #1660 fits it clear. Stood further off her hips, it came out through a jumper over it, so that is checked too.
-
-// Rays meeting her shorts before the shirt, today (#1660 takes these to 0).
-const SHORTS_NOW = {
-  'amy, a plaid buttoned over her polo': 160,
-  'amy, a plaid worn open': 33,
-  'jess, a plaid buttoned over her polo': 142,
-  'jess, a plaid worn open': 19,
-};
+// closer in #1636 it came through further; stood a fixed distance further off, it came out through a jumper over it. It is stood
+// clear of her shorts by as much as each spot needs now (polo.js, clearOf, #1660): none may come through, and it must stay inside a
+// jumper or a wax jacket over it.
 
 const LOOKS = [
   { name: 'a plaid buttoned over her polo', style: { kind: 'plaid', plaidOpen: false } },
@@ -99,8 +92,8 @@ describe('a plaid shirt over her shorts (#1636)', () => {
 
   for (const id of ['amy', 'jess']) {
     for (const look of LOOKS) {
-      it(`${id}, ${look.name}: her shorts come through it at her hips no more than today`, () => {
-        expect(found[`${id}, ${look.name}`], 'rays meeting her shorts before the shirt over them').toBeLessThanOrEqual(SHORTS_NOW[`${id}, ${look.name}`]);
+      it(`${id}, ${look.name}: her shorts don't come through it at her hips`, () => {
+        expect(found[`${id}, ${look.name}`], 'rays meeting her shorts before the shirt over them').toBe(0);
       });
       for (const layer of ['jumper', 'coat']) {
         it(`${id}, ${look.name}: it doesn't come through a ${layer} over it at her hips`, () => {
