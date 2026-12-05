@@ -79,13 +79,13 @@ export class ArmSignal {
   constructor() {
     this.way = null; // 'left' or 'right': the arm out (or going back in), else null
     this.out = false; // she is signalling now
-    this.corner = -1; // the waypoint she last decided about, so she rolls her habit once a corner
+    this.corner = null; // the waypoint she last decided about (the point itself: a replanned route starts its count at 0 again), so she rolls her habit once a corner
     this.k = 0;
     this.forced = 0; // seconds left of a signal put out from the debug panel, whatever the road
   }
 
   /**
-   * @param {{ way: string|null, corner: number, dist: number, onLane: boolean, chance: number }} c  the turn coming (signalFor), which
+   * @param {{ way: string|null, corner: object, dist: number, onLane: boolean, chance: number }} c  the turn coming (signalFor), which
    *   waypoint it is at and how far, whether she is on the lane, and her habit (`signalsChance`); null when her driving is not heading
    *   for a waypoint this frame (pulled up, stalled, backing off), and the arm comes back in
    */

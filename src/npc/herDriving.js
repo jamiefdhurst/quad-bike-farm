@@ -1118,7 +1118,7 @@ export class HerDrive {
       const busy = this.follow || this.race || this.park;
       const pos = q.position;
       const way = busy ? null : signalFor(pos, wp, this.waypoints[this.index + 1], dist);
-      this.armSignal.update(dt, { way, corner: this.index, dist, onLane: this.lane(pos.x, pos.z), chance: this.p.signalsChance }, this.random);
+      this.armSignal.update(dt, { way, corner: wp, dist, onLane: this.lane(pos.x, pos.z), chance: this.p.signalsChance }, this.random);
     }
     if (sig) {
       const timedOut = this.signalLeft > 0 && (this.signalLeft -= dt) <= 0;

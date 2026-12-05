@@ -922,7 +922,7 @@ export const drivingMethods = {
     const arm = this.drive?.armSignal;
     if (arm && !arm.fresh) arm.update(dt, null);
     if (arm) arm.fresh = false;
-    const out = arm?.way && s.is('driving') ? smooth(arm.k) : 0;
+    const out = arm?.way ? smooth(arm.k) : 0; // leaving the driving seat, it eases in with the rest rather than snapping to the grip
     const outSide = arm?.way === 'left' ? 1 : -1;
     // The reach forward is for the hand still on its grip: the arm out has no grip to get to.
     reachForGrips(rig, ARMS, out > 0.5 ? targets.map((t, i) => (ARMS[i].side === outSide ? null : t)) : targets, k, this.params);

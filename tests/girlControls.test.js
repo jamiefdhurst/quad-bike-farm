@@ -102,9 +102,20 @@ describe('her driving working the controls', () => {
     jess.workControls(0.1, jess.waypoints[0], 9);
     expect(jess.armSignal.out).toBe(false); // she does not re-roll every frame
   });
+  it('signals the first corner of a replanned route, whose count starts again at 0', () => {
+    const d = driver({ lane: () => true });
+    d.quad.signals = null;
+    d.workControls(0.1, d.waypoints[0], 10);
+    d.workControls(0.1, d.waypoints[0], 2); // past it
+    expect(d.armSignal.out).toBe(false);
+    d.waypoints = [{ x: 0, z: 10 }, { x: -10, z: 10 }]; // the way back, from index 0 again
+    d.workControls(0.1, d.waypoints[0], 10);
+    expect(d.armSignal.out).toBe(true);
+    expect(d.armSignal.way).toBe('right');
+  });
   it('takes the arm back in when her driving stops heading for the turn, and a forced one lasts its seconds', () => {
     const a = new ArmSignal();
-    a.update(0.1, { way: 'right', corner: 2, dist: 12, onLane: true, chance: 1 }, () => 0);
+    a.update(0.1, { way: 'right', corner: { x: 0, z: 0 }, dist: 12, onLane: true, chance: 1 }, () => 0);
     expect(a.out).toBe(true);
     a.update(0.1, null);
     expect(a.out).toBe(false);
