@@ -90,6 +90,7 @@ export const CHARACTERS = [
       bodgeKeen: 1, // can't walk past a cable-tied plastic without saying so
       forecastChat: 0.85, // reads the board in the barn and tells you what it says
       reactWaveChance: 0.25, // a nod and a small wave, now and then
+      talkHandsChance: 0.3, // keeps her hands mostly still when she talks, and points when she means something
       photoPose: 1, // poses neatly
       photoFace: 0.12,
       photoPalm: 0.4, // and says put that away, if she is not in the mood
@@ -164,6 +165,7 @@ export const CHARACTERS = [
       reactDarkChance: 0.2,
       reactStartleChance: 0.4, // laughs at the pheasant, mostly
       reactCheerChance: 0.95,
+      talkHandsChance: 0.8, // talks with her hands all the time
       bodgeKeen: 0, // doesn't mind a bit of cable tie
       forecastChat: 0.2, // hardly looks at the board
       reactWaveChance: 0.85, // waves at anyone going by

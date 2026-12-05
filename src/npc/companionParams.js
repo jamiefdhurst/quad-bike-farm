@@ -62,6 +62,11 @@ export const DEFAULT_COMPANION_PARAMS = {
   bodgeKeen: 0.5, // coming up to a quad with a plastic held by cable ties: the chance she says what she thinks of it (bodgeWatch.js)
   forecastChat: 0.5, // reading the forecast board: the chance she mentions what it says early in the game
   reactWaveChance: 0.4, // someone going by on the lane or coming in at the gate: the chance she waves
+  // Talking with her hands (talkGestures.js, #192).
+  talkHandsChance: 0.5, // a line she says stood about with her hands free: the chance she talks with her hands
+  gesturePointMin: 1.5, // metres: nearer than this she doesn't point at what a line is about (it is right there)
+  gesturePointMax: 25, // metres: further than this she doesn't point at it either
+  gesturePointSeconds: 2.2, // the longest she holds a point, however long the line
   photoPose: 1, // when you raise the camera: how likely she is to pose nicely (against her face and palm weights)
   photoFace: 0.3, // ... to pull a face
   photoPalm: 0.2, // ... to put a hand up and tell you to put it away
@@ -470,6 +475,10 @@ export const COMPANION_PARAM_RANGES = {
   reactDarkChance: [0, 1, 0.05],
   reactStartleChance: [0, 1, 0.05],
   reactCheerChance: [0, 1, 0.05],
+  talkHandsChance: [0, 1, 0.05],
+  gesturePointMin: [0, 5, 0.1],
+  gesturePointMax: [5, 60, 1],
+  gesturePointSeconds: [0.5, 5, 0.1],
   bodgeKeen: [0, 1, 0.05],
   forecastChat: [0, 1, 0.05],
   reactWaveChance: [0, 1, 0.05],
