@@ -2149,6 +2149,12 @@ export const FAQ_SECTIONS = [
         tip: 'Watch a girl drive over rough ground: she stands on the footboards, and sits back coming downhill.',
       },
       {
+        q: 'Why does she turn round when she backs up?',
+        a: `To see where she is going. Backing a quad or a car up, a girl turns her body from the hips and looks round behind her, over the
+          shoulder on the side the back is swinging to (her right if she is going straight back), and faces forward again once she stops.`,
+        tip: 'Watch a girl back away from something she nearly drove into.',
+      },
+      {
         q: 'Why does she sit so far forward on a quad?',
         a: `To reach the bars. A quad's grips are wide and well out in front, so a girl driving one sits up near the front of the seat and leans in a little with her
           shoulders forward, and her hands close round the grips. She comes forward only as far as she needs to: less stood up on the footboards, more sat back going downhill.`,
