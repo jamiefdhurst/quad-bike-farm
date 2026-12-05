@@ -4,6 +4,7 @@ import { UtvMount, CLEAR } from '../src/vehicle/utvMount.js';
 import { DoorSwing, DOOR_READY, DOOR_WAIT } from '../src/vehicle/doorSwing.js';
 import { CAR_STAND } from '../src/vehicle/carModel.js';
 import { hayRideStates, hayRideMethods } from '../src/npc/companionHayRide.js';
+import { STATES } from '../src/npc/companion.js';
 
 // The cars' doors and a girl getting in and out (#309): open before she reaches the door, open all the while she steps in or climbs out,
 // shut once she is sat or clear of it, at each door. A car's seats as the mount has them (the passenger's, the driver's for a girl sat at
@@ -26,6 +27,7 @@ function car({ driver = false } = {}) {
   }
   model.updateMatrixWorld(true);
   const quad = { model, position: model.position, yaw: 0, speed: 0, driver: driver ? {} : null, rider: null, passenger: null, doorSwing: new DoorSwing() };
+  quad.riderAnchor = model.getObjectByName('riderAnchor');
   const mount = new UtvMount(quad, () => 0, CAR_STAND, REAR, { driver: true });
   const step = () => {
     mount.update(DT);
@@ -139,6 +141,71 @@ describe('the cars\' doors for a girl getting in and out (#309)', () => {
       expect(c.door(other), 'the other door shut').toBeLessThan(0.05);
     });
   }
+
+  it('a girl driving it herself: the driver\'s door is open before she reaches it, while she steps in to the wheel and climbs out, and shuts once she is sat or clear', () => {
+    const c = car();
+    const { quad, mount, step } = c;
+    const stand = mount.standPoint(1, { name: 'driver', rear: false }).position;
+    const away = stand.clone().sub(quad.position).setY(0).normalize();
+    let k = 0;
+    let dir = 1;
+    const fsm = { state: 'idle', data: {}, is: (...s) => s.includes(fsm.state), transition(state, data = {}) { fsm.state = state; fsm.data = data; } };
+    const her = Object.assign(Object.create(hayRideMethods), {
+      fsm, quad, root: { position: stand.clone().addScaledVector(away, 6) }, params: { legSpread: 0.38, parkBrakeChance: 0 }, rig: { legSpread: 0 },
+      moving: { kind: 'stepIn' }, moveFrame: { spread: 1, sit: 1 }, character: { id: 'amy' }, target: { facing: 0 },
+      stepMove: (dt) => ((k += (dir * dt) / MOVE), dir > 0 ? k >= 1 : k <= 0),
+      endMove() {}, setColliderEnabled() {}, react() {},
+    });
+    quad.driverStand = true;
+    quad.driverGirl = her;
+    fsm.transition('walking', { goal: 'drive' });
+    while (her.root.position.distanceTo(stand) > 0.05) {
+      her.root.position.addScaledVector(stand.clone().sub(her.root.position).normalize(), Math.min(WALK * DT, her.root.position.distanceTo(stand)));
+      step();
+    }
+    expect(c.door('right'), 'open as she reaches it').toBeGreaterThan(DOOR_READY);
+    fsm.transition('mounting', { front: true });
+    const inAt = [];
+    for (let t = 0; t < 6 && fsm.state === 'mounting'; t += DT) {
+      const before = k;
+      STATES.mounting.update.call(her, DT, fsm.data);
+      if (k > before) inAt.push(c.door('right'));
+      step();
+    }
+    expect(fsm.state).toBe('driving');
+    expect(Math.min(...inAt), 'open all the while she steps in').toBeGreaterThanOrEqual(DOOR_READY);
+    quad.driver = her; // driving.enter's setDriver
+    for (let t = 0; t < 4; t += DT) step();
+    expect(c.door('right'), 'shut once she is sat at the wheel').toBeLessThan(0.05);
+    // Getting out: driving's exit lets go of the wheel, and she climbs out once the door is open.
+    quad.driver = null;
+    her.dismountingFrom = 'rider';
+    dir = -1;
+    fsm.transition('dismounting', {});
+    const outAt = [];
+    for (let t = 0; t < 6 && fsm.state === 'dismounting'; t += DT) {
+      const before = k;
+      STATES.dismounting.update.call(her, DT, fsm.data);
+      if (k < before) outAt.push(c.door('right'));
+      step();
+    }
+    expect(fsm.state).toBe('idle');
+    expect(Math.min(...outAt), 'open all the while she climbs out').toBeGreaterThanOrEqual(DOOR_READY);
+    her.root.position.copy(stand);
+    const stood = [];
+    for (let t = 0; t < 4; t += DT) {
+      step();
+      stood.push(c.door('right'));
+    }
+    expect(Math.min(...stood), 'open while she stands where she got out').toBeGreaterThan(DOOR_READY);
+    while (her.root.position.distanceTo(stand) < CLEAR + 1) {
+      her.root.position.addScaledVector(away, WALK * DT);
+      step();
+    }
+    for (let t = 0; t < 2; t += DT) step();
+    expect(c.door('right'), 'shut once she is clear').toBeLessThan(0.05);
+    expect(c.door('left'), 'the passenger\'s door shut throughout').toBeLessThan(0.05);
+  });
 
   it('she gets out anyway if the door is held shut (the car moving), after waiting no more than DOOR_WAIT', () => {
     const c = car();

@@ -127,11 +127,12 @@ export const hayRideMethods = {
   },
 
   /**
-   * Whether the door to her seat is open far enough to go through (utvMount.js doorReady, #309), counting `data.doorWait` up while it
+   * Whether the door to her seat (`slot` of `mount`: utvMount.js DRIVER for the wheel) is open far enough to go through (utvMount.js
+   * doorReady, #309), counting `data.doorWait` up while it
    * isn't: past DOOR_WAIT seconds she goes anyway, so a door held shut by something else never keeps her in or out.
    */
-  doorOpenFor(dt, data) {
-    if (this.trailer?.doorReady?.(this.traSlot) ?? true) return true;
+  doorOpenFor(dt, data, mount = this.trailer, slot = this.traSlot) {
+    if (mount?.doorReady?.(slot) ?? true) return true;
     data.doorWait = (data.doorWait ?? 0) + dt;
     return data.doorWait > DOOR_WAIT;
   },

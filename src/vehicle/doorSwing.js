@@ -14,6 +14,8 @@ export const DOOR_PARAM_RANGES = { seconds: [0, 10, 0.1], stopSpeed: [0, 3, 0.1]
 // (#309: utvMount.js doorReady, companionHayRide.js doorOpenFor).
 export const DOOR_READY = 0.85;
 export const DOOR_WAIT = 1.5;
+/** What a girl driving it herself asks utvMount.js `doorReady` about: the driver's door (#309). */
+export const DRIVER = Object.freeze({ name: 'driver', door: 'driver' });
 
 const SIDES = ['left', 'right'];
 

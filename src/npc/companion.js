@@ -13,6 +13,7 @@ import { StartingAttempt, DEFAULT_STARTING_PARAMS } from './startingAttempt.js';
 import { TractorStartAttempt, DEFAULT_TRACTOR_START_PARAMS } from './tractorStart.js';
 import { drivingStates, drivingMethods } from './companionDriving.js';
 import { hayRideStates, hayRideMethods, DEFAULT_HAYSEAT_PARAMS } from './companionHayRide.js';
+import { DRIVER } from '../vehicle/doorSwing.js';
 import { thrownStates, DEFAULT_THROWN_PARAMS } from './companionThrown.js';
 import { DEFAULT_MOTO_PARAMS } from './motoGo.js';
 import { restingMethods, restingStates } from './companionResting.js';
@@ -1902,6 +1903,8 @@ export const STATES = {
       data.side = side;
     },
     update(dt, data) {
+      // Into a car's or a cab's driver's seat, she waits for its door to swing open first (#309).
+      if (data.front && this.quad.driverStand && !this.doorOpenFor(dt, data, this.quad.mount, DRIVER)) return void this.stepMove(0);
       const done = this.stepMove(dt);
       const f = this.moveFrame;
       const spread = data.front ? (this.quad.driverStand ? 0 : this.params.legSpread) : this.seatSpread();
@@ -2008,8 +2011,10 @@ export const STATES = {
         twistTo: kind === 'hopOn' ? this.quad.yaw + (side * Math.PI) / 2 : undefined,
       });
     },
-    update(dt) {
+    update(dt, data) {
       const p = this.params;
+      // Out of a car's or a cab's driver's seat, she waits for its door to swing open first (#309).
+      if (this.dismountingFrom === 'rider' && this.quad.driverStand && !this.doorOpenFor(dt, data, this.quad.mount, DRIVER)) return void this.stepMove(0);
       const done = this.stepMove(dt);
       const f = this.moveFrame;
       const spread = (this.dismountingFrom === 'rider' && this.quad.driverStand) ? 0 : this.dismountingFrom === 'rack' || (this.dismountingFrom === 'pillion' && this.sideSaddle) ? this.seatSpread() : p.legSpread;

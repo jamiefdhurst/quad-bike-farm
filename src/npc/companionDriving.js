@@ -471,6 +471,7 @@ export const drivingMethods = {
       this.fsm.transition('walking', { goal: 'crank', target: () => this.crankPoint(quad) });
       return;
     }
+    if (quad.driverStand) quad.driverGirl = this; // the car's or cab's driver's door opens for her (utvMount.js driverBusy, #309)
     this.fsm.transition('walking', { goal: 'drive', target: () => this.driveMountPoint() });
   },
 

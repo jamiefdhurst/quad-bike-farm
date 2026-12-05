@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { UTV_STAND } from './utvModel.js';
-import { DOOR_READY } from './doorSwing.js';
+import { DOOR_READY, DRIVER } from './doorSwing.js';
 
 const CLIMB_LIFT = 0.55; // over the sill and onto the bench
 const BED_LIFT = 0.45; // up onto the tailgate from behind
@@ -43,6 +43,7 @@ export class UtvMount {
     const bedSeat = this.model.getObjectByName('bedSeat');
     if (bedSeat) this.slots.bed = { name: 'bed', side: 1, anchor: bedSeat, girl: null, lift: BED_LIFT };
     this.lastYaw = quad.yaw;
+    quad.mount = this; // for a girl who drives it herself: she waits at the driver's door for it (companion.js mounting, dismounting)
     this.gettingOut = new Map(); // girl -> the slot she is climbing out of
     this.clearing = new Map(); // girl -> { side, at, t }: out, and not yet clear of the door
   }
@@ -55,7 +56,7 @@ export class UtvMount {
 
   /** Whether the door to `slot` is open far enough to step in or climb out through it (#309): always, where it has none that moves. */
   doorReady(slot) {
-    const side = this.doorSideOf(slot);
+    const side = slot === DRIVER ? 'right' : this.doorSideOf(slot);
     const open = side ? this.quad.doorSwing?.open?.[side] : undefined;
     return open === undefined || open >= DOOR_READY;
   }
@@ -74,12 +75,36 @@ export class UtvMount {
       const busy = c.fsm.is('boarding') || (c.fsm.is('onTrailer') && (d?.leaving || d?.fromWorld)) || (c.fsm.is('walking') && d?.goal === 'board' && c.root.position.distanceTo(this.quad.position) < 3.5);
       if (busy) out[this.doorSideOf(slot) ?? 'left'] = true; // the bed, climbed onto from behind, swings the passenger's net as it always has
     }
+    if (this.driverBusy) out.right = true;
     for (const { side } of this.clearing.values()) out[side] = true;
     return out;
   }
 
+  /**
+   * Whether the girl who drives it herself (`quad.driverGirl`, noted when she sets off to drive it) is at its driver's door: walking up
+   * within 3.5 m, stepping in to the wheel or climbing out from it (#309). The cars and the cabs are driven from the right.
+   */
+  get driverBusy() {
+    const c = this.quad.driverGirl;
+    if (!c?.fsm || c.quad !== this.quad) return false;
+    const d = c.fsm.data;
+    return (c.fsm.is('walking') && d?.goal === 'drive' && c.root.position.distanceTo(this.quad.position) < 3.5) ||
+      (c.fsm.is('mounting') && !!d?.front) || (c.fsm.is('dismounting') && c.dismountingFrom === 'rider');
+  }
+
   /** Follows each girl out of her seat and away from the door, so it shuts only once she is clear of it (#309). */
   watchClearing(dt) {
+    // The girl who drove it, once she is down from the wheel: the driver's door stays open until she is clear of it, as for a seat.
+    const c = this.quad.driverGirl;
+    if (c?.fsm) {
+      const out = c.fsm.is('dismounting') && c.dismountingFrom === 'rider';
+      if (this.driverOut && !out && !c.fsm.is('driving', 'mounting')) {
+        this.clearing.set(c, { side: 'right', at: c.root.position.clone(), t: 0 });
+        this.quad.driverGirl = null;
+      }
+      this.driverOut = out;
+      if (c.quad !== this.quad) this.quad.driverGirl = null;
+    }
     for (const slot of Object.values(this.slots)) {
       const c = slot.girl;
       if (c?.fsm?.is('onTrailer') && c.fsm.data?.fromWorld && this.doorSideOf(slot)) this.gettingOut.set(c, slot);
@@ -93,7 +118,7 @@ export class UtvMount {
     for (const [c, w] of this.clearing) {
       w.t += dt;
       const far = Math.hypot(c.root.position.x - w.at.x, c.root.position.z - w.at.z) > CLEAR;
-      if (far || w.t > CLEAR_SECONDS || seated.has(c)) this.clearing.delete(c);
+      if (far || w.t > CLEAR_SECONDS || seated.has(c) || c.fsm?.is('driving', 'mounting')) this.clearing.delete(c);
     }
   }
 
