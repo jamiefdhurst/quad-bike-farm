@@ -2132,6 +2132,11 @@ export const FAQ_SECTIONS = [
         tip: 'Watch a girl drive over rough ground: she stands on the footboards, and sits back coming downhill.',
       },
       {
+        q: 'Why does she sit so far forward on a quad?',
+        a: `To reach the bars. A quad's grips are wide and well out in front, so a girl driving one sits up near the front of the seat and leans in a little with her
+          shoulders forward, and her hands close round the grips. She comes forward only as far as she needs to: less stood up on the footboards, more sat back going downhill.`,
+      },
+      {
         q: 'Can I teach them to ride better?',
         a: `Yes. Each is better or worse at starting, the choke, cornering and mud (and at bump-starting and double-declutching, which you teach by showing her). Riding on the back while she drives, the wheel has "Coach her" when there's
           something to coach. Advice at the right moment teaches her a good step; the same advice again straight away is nagging and annoys her. They also
@@ -3524,6 +3529,12 @@ export const FAQ_SECTIONS = [
         q: 'Why do the Tor’s doors open?',
         a: `They are hinged at the front and swing out, on the side you are using, for a couple of seconds when you get in or out and while a girl climbs in or down. They only
           open while it is nearly stopped and shut again as soon as it moves.`,
+      },
+      {
+        q: 'When do the doors open for the girls?',
+        a: `In the cars, the Tor and the Crag, a door swings open as a girl walks up to it, and she waits a moment at it if it isn't open yet before she steps in. It shuts once she is
+          sat. Getting out, she waits for it to open before she climbs out, and it stays open until she has stepped clear of it. Going into the back behind the driver while
+          somebody is at the wheel, she uses the passenger's door, and that is the one that opens.`,
       },
       {
         q: 'How do I use the tow chain?',
