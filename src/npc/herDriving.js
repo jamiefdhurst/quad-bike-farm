@@ -720,7 +720,8 @@ export class HerDrive {
           c.reverse = false;
           // Having backed off a waypoint she moves on to the next one, except in a race, where skipping one (the start
           // line, say) would have her drive the whole lap without ever lining up: there she has another go at it.
-          if (!this.race) this.index = Math.min(this.index + 1, this.waypoints.length);
+          if (!this.race && !this.forcedReverse) this.index = Math.min(this.index + 1, this.waypoints.length);
+          this.forcedReverse = false;
           this.setPhase('pause', this.between(0.8, 1.6));
         }
         break;
@@ -1251,6 +1252,15 @@ export class HerDrive {
       c.throttle = pedals.throttle;
       c.brake = pedals.brake;
     }
+  }
+
+  /** Backs up for `seconds` from wherever she is, bars turned the way there's room (the panel's "backs up", #194). False if she can't. */
+  forceReverse(seconds = 2.5) {
+    if (this.done || this.phase === 'start' || this.phase === 'stop' || this.phase === 'stalled') return false;
+    this.reverseSteer = this.chooseReverseSteer(false);
+    this.setPhase('reversing', seconds);
+    this.forcedReverse = true; // nothing was in the way, so she keeps to her route after
+    return true;
   }
 
   /**
