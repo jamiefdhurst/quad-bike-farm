@@ -1286,9 +1286,9 @@ export class Companion {
       return false;
     }
     if (final < p.arriveRadius) return true;
-    if (this.stepClimb(dt)) return false;
     // In another field, she heads for the gateways on the way (world/fields.js) rather than straight at a hedge, or over a shut gate on it.
     let via = this.world.nextWaypoint?.(pos, target, this.climbRoute()) ?? target;
+    if (this.stepClimb(dt, via)) return false; // at a shut gate with where she's going beyond it
     // A building in the way (the barn, mostly): aimed at its corner, or its doorway, rather than at the wall.
     const round = this.world.detour?.(pos, via, this.detourCorner);
     this.detourCorner = round;
@@ -1305,8 +1305,9 @@ export class Companion {
     this.gaitPicking = puddle.picking;
     this.avoidTimer -= dt;
     this.holdTimer -= dt;
-    if (this.stuckTimer < 5 && !this.gateInWay(desired)) {
-      const look = Math.min(p.probeDistance, leg - 0.1);
+    if (this.stuckTimer < 5) {
+      const gate = this.gateInWay(desired, via); // a gate she'll climb: look for anything solid short of it, not at it
+      const look = Math.min(p.probeDistance, leg - 0.1, gate === null ? Infinity : gate - 0.1);
       const straight = this.blocked(desired, look);
       if (this.holdTimer > 0 && this.holdAngle !== null && this.angleClear(desired, this.holdAngle, p.probeDistance)) {
         // Still going round: keep the heading she chose, even once the straight line looks clear, or she turns back in and clips the corner.

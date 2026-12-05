@@ -35,24 +35,30 @@ export const climbMethods = {
   },
 
   /**
-   * Whether a shut gate she'll climb is just ahead along `heading`, within her probe's reach: walkToward doesn't steer round it as it
-   * would round anything else solid, or she'd walk along it and never get to it.
+   * How far along `heading` the line of a shut gate she'll climb on her way to `via` is, within her probe's reach, or null. walkToward
+   * looks for anything solid only that far, not at the gate itself, or she'd walk along it and never get to it.
    */
-  gateInWay(heading) {
-    if (!this.mayClimb) return false;
-    return !!gateAhead(this.world?.fields?.gateways, this.root.position, heading, this.climbP, (this.params.probeDistance ?? 1.5) + 0.6);
+  gateInWay(heading, via) {
+    if (!this.mayClimb) return null;
+    const g = gateAhead(this.world?.fields?.gateways, this.root.position, heading, this.climbP, (this.params.probeDistance ?? 1.5) + 0.6, via);
+    return g ? g.ahead : null;
   },
 
   /**
-   * First thing each frame she walks: on with a climb under way, or a new one at a shut gate she's walking at. Returns true while a
-   * climb has her, so she doesn't walk on.
+   * Each frame she walks: on with a climb under way, or (given `via`, where she's heading next) a new one at a shut gate she's walking
+   * at with `via` beyond it. Returns true while a climb has her, so she doesn't walk on.
    */
-  stepClimb(dt) {
+  stepClimb(dt, via = null) {
     if (!this.climb) {
-      if (!this.mayClimb) return false;
-      const ahead = gateAhead(this.world?.fields?.gateways, this.root.position, this.heading, this.climbP);
+      if (!this.mayClimb || !via) return false;
+      const ahead = gateAhead(this.world?.fields?.gateways, this.root.position, this.heading, this.climbP, this.climbP.reach, via);
       if (!ahead) return false;
       this.beginClimb(ahead);
+    }
+    // The gate swung open under her (you opened it): she gets down on whichever side she's nearer.
+    if (!this.climb.plan.gap?.shut && this.climb.plan.gap) {
+      this.endClimb(this.climb.k < 0.5);
+      return false;
     }
     const done = this.climb.update(dt);
     this.placeClimb();
@@ -97,15 +103,18 @@ export const climbMethods = {
     this.climbFrame = f;
   },
 
-  /** Down on the far side: walking on from there. Also when her walk is cut short part-way over, so she is never left on the gate. */
-  endClimb() {
+  /**
+   * Down on the far side (`back`: the near side): walking on from there. Also when her walk is cut short part-way over, so she is never
+   * left on the gate.
+   */
+  endClimb(back = false) {
     const c = this.climb;
     if (!c) return;
     this.climb = null;
     this.climbFrame = null;
     if (this.rig.poseSeat === this.climbBar) this.rig.poseSeat = null;
     this.rig.legSpread = 0;
-    const { end } = c.plan;
+    const end = back ? c.plan.start : c.plan.end; // back where she started, if the gate opened before she was half over
     this.root.position.set(end.x, this.world.heightAt(end.x, end.z), end.z);
     this.heading = c.plan.heading;
     this.root.rotation.set(0, this.heading, 0);

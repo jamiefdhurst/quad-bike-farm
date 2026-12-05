@@ -34,9 +34,11 @@ export const CLIMB_PARAM_RANGES = {
 /**
  * The shut gate she is about to go over, or null: one of `gateways` (fields.js: { pa, pb, gap }) whose gap is a shut gate she can climb,
  * whose line she is within `reach` m of (the param, unless given), within its width, walking towards it (`heading`, radians, 0 along +z).
- * @returns {{ cross: {x, z}, dir: {x, z}, gap: object } | null} where she crosses its line, and the way across (a unit vector)
+ * Only when `to` (where she is heading next), if given, is on the far side of it.
+ * @returns {{ cross: {x, z}, dir: {x, z}, gap: object, ahead: number } | null} where she crosses its line, the way across (a unit
+ *   vector), and how far along her heading the line is
  */
-export function gateAhead(gateways, pos, heading, p = DEFAULT_CLIMB_PARAMS, reach = p.reach) {
+export function gateAhead(gateways, pos, heading, p = DEFAULT_CLIMB_PARAMS, reach = p.reach, to = null) {
   const hx = Math.sin(heading);
   const hz = Math.cos(heading);
   for (const g of gateways ?? []) {
@@ -51,16 +53,18 @@ export function gateAhead(gateways, pos, heading, p = DEFAULT_CLIMB_PARAMS, reac
     const along = (pos.x - mx) * nx + (pos.z - mz) * nz; // across the gate: negative on pa's side
     if (Math.abs(along) > reach) continue;
     const side = along < 0 ? 1 : -1; // the way over is towards the other side
+    if (to && ((to.x - mx) * nx + (to.z - mz) * nz) * side <= 0) continue; // where she's going is this side of it: no reason to go over
     const dx = nx * side;
     const dz = nz * side;
     if (hx * dx + hz * dz < 0.3) continue; // not walking at it
     const lx = -nz;
     const lz = nx;
     const lateral = (pos.x - mx) * lx + (pos.z - mz) * lz; // along the gate's line from its middle
-    const room = Math.max(0.2, (g.gap.half ?? 2) - 0.45); // clear of the posts
     if (Math.abs(lateral) > (g.gap.half ?? 2)) continue; // beside the gate, not at it
+    const room = Math.max(0.2, (g.gap.half ?? 2) - 0.45); // clear of the posts
     const at = Math.max(-room, Math.min(room, lateral));
-    return { cross: { x: mx + lx * at, z: mz + lz * at }, dir: { x: dx, z: dz }, gap: g.gap };
+    const facing = hx * dx + hz * dz;
+    return { cross: { x: mx + lx * at, z: mz + lz * at }, dir: { x: dx, z: dz }, gap: g.gap, ahead: Math.abs(along) / facing };
   }
   return null;
 }
@@ -104,6 +108,7 @@ export function climbPlan(ahead, style, side = 1, p = DEFAULT_CLIMB_PARAMS) {
     start: { x: cross.x - dir.x * stand, z: cross.z - dir.z * stand },
     end: { x: cross.x + dir.x * stand, z: cross.z + dir.z * stand },
     cross,
+    gap: ahead.gap,
     heading: Math.atan2(dir.x, dir.z),
     top: p.railHeight + (style === 'vault' ? p.vaultClear : p.climbSeat), // her hips' height over the ground at the top
   };

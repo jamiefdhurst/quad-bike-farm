@@ -1193,7 +1193,8 @@ export class Game {
       c.knows = new FaultKnowledge(Math.random, this.wontParams);
       c.motMinds = (specId) => girlMinds(c.character.id, !!specId && !!this.villageHost?.mot?.failed(specId)); // a Tor or Crag that failed its MOT (farm/mot.js)
       // The mini moto's nerve and coming off it, the ground in her walk (npc/girlGround.js, #190), and going over a gate (#191).
-      Object.assign(c, { motoParams: this.motoParams, thrownParams: this.thrownParams, ground: (this.girlGround ??= makeGirlGround(this)), climbParams: (this.climbParams ??= makeClimbParams()) });
+      Object.assign(c, { motoParams: this.motoParams, thrownParams: this.thrownParams, ground: (this.girlGround ??= makeGirlGround(this)) });
+      c.climbParams = this.climbParams ??= makeClimbParams();
     }
     this.homeParams = { ...DEFAULT_HOME_PARAMS }; // bringing a quad back near the barn when done, and jogging (npc/homeParking.js)
     for (const c of this.companions) c.homeParams = this.homeParams;

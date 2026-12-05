@@ -85,6 +85,38 @@ describe('a shut gate on her way, on foot (#191)', () => {
     expect(away.climbsDone ?? 0).toBe(0);
   });
 
+  it('does not climb a gate when where she is going is this side of it', () => {
+    const her = girl();
+    const { top, arrived } = walk(her, new THREE.Vector3(0.3, 0, -0.5));
+    expect(arrived).toBe(true);
+    expect(her.climbsDone ?? 0).toBe(0);
+    expect(top).toBe(0);
+    expect(her.root.position.z).toBeLessThan(0);
+  });
+
+  it('still looks for anything solid between her and the gate, short of it', () => {
+    const her = girl();
+    walk(her, new THREE.Vector3(0, 0, 6), 3);
+    const near = her.blocked.mock.calls.filter(([, d]) => d > 0.05);
+    expect(near.length).toBeGreaterThan(0); // the probe still runs on the way up
+    expect(her.blocked.mock.results.some((r) => r.value)).toBe(false); // but never as far as the gate's line
+  });
+
+  it('gets down on the side she is nearer if the gate is opened under her', () => {
+    const { gate, gw } = gateway();
+    const her = girl({}, [gw]);
+    for (let t = 0; t < 30 && !(her.climb?.k > 0.2); t += 0.05) her.walkToward(0.05, new THREE.Vector3(0, 0, 6));
+    gate.set(true);
+    gate.update(10);
+    her.walkToward(0.05, new THREE.Vector3(0, 0, 6));
+    expect(her.climb).toBe(null);
+    expect(her.root.position.y).toBe(0);
+    expect(her.root.position.z).toBeLessThan(0); // back on her own side, then she walks through the open gate
+    const { arrived } = walk(her, new THREE.Vector3(0, 0, 6));
+    expect(arrived).toBe(true);
+    expect(her.climbsDone).toBe(1);
+  });
+
   it('walks straight through an open one', () => {
     const { gate, gw } = gateway();
     gate.set(true);
