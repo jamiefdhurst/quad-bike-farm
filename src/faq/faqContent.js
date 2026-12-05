@@ -2149,6 +2149,13 @@ export const FAQ_SECTIONS = [
           moment and gets up and carries on. Amy keeps her feet more often than Jess, and either slips more when hurrying. She isn't hurt.`,
       },
       {
+        q: 'Why did she climb over the gate instead of opening it?',
+        a: `On foot, a shut field gate on a girl's way is quicker to climb than to open and shut again, so she climbs it and leaves it shut: hands on the top bar, a
+          foot on a bar, a leg over, sat on the top a moment and down the other side. Jess often just vaults it. An open gateway close by is still the way she goes,
+          and with something in her hands she goes round. On a quad she can't climb it, so she goes another way.`,
+        tip: 'The girls climb shut field gates on foot rather than opening them. Jess often vaults them.',
+      },
+      {
         q: 'Can I teach them to ride better?',
         a: `Yes. Each is better or worse at starting, the choke, cornering and mud (and at bump-starting and double-declutching, which you teach by showing her). Riding on the back while she drives, the wheel has "Coach her" when there's
           something to coach. Advice at the right moment teaches her a good step; the same advice again straight away is nagging and annoys her. They also
