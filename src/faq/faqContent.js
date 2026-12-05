@@ -1000,7 +1000,8 @@ export const FAQ_SECTIONS = [
           the dash as it lights, puts her hand to the choke if it is cold, then to the starter. On a quad with a flat battery and a pull-start,
           Jess crouches by the cord's handle and yanks it, out and up, as many times as it takes. Riding a manual, her left toe goes to the gear
           lever by the footboard for each change, under it and up for a higher gear, on top and down for a lower one, and now and then she looks
-          down at the dash as she rides along.`,
+          down at the dash as she rides along. On the ride-on mower she sits back in its seat with her hands on the wheel and her feet on the
+          footplates.`,
         tip: 'Watch a girl start a cold quad: key, a look at the dash, the choke, then the starter.',
       },
       {
