@@ -463,6 +463,42 @@ export function walkGround(g) {
 }
 
 /**
+ * The pit's farm gate shut, you to one side of it, and the girls on foot in front of it: Amy sent over it climbing, then Jess vaulting it (#191).
+ */
+export function gateClimb(g, say) {
+  const amy = g.companions.find((c) => c.character.id === 'amy');
+  const jess = g.companions.find((c) => c.character.id === 'jess');
+  const gw = g.world.fields.gateways.find((w) => w.gap?.id === 'quarry');
+  const gate = g.trafficHost?.gate('quarry');
+  if (!amy || !jess || !gw || !gate) return ['this farm needs both girls and the pit\'s farm gate'];
+  for (const c of [amy, jess]) g.settleGirl(c);
+  const slow = stillDown(g);
+  if (slow.length) return slow;
+  if (gate.isOpen && !gate.set(false, []).ok) return ['the pit\'s farm gate would not shut'];
+  const { pa, pb } = gw;
+  const len = Math.hypot(pb.x - pa.x, pb.z - pa.z);
+  const [ax, az] = [(pb.x - pa.x) / len, (pb.z - pa.z) / len]; // across the gate, the way over
+  const mid = { x: (pa.x + pb.x) / 2, z: (pa.z + pb.z) / 2 };
+  const at = (back, side) => ({ x: mid.x - ax * back - az * side, z: mid.z - az * back + ax * side });
+  const me = at(-1, 7);
+  say(`tp me ${me.x.toFixed(1)} ${me.z.toFixed(1)} ${Math.round((Math.atan2(mid.x - me.x, mid.z - me.z) * 180) / Math.PI)}`);
+  const send = (c, side, style, delay) => {
+    const from = at(5, side);
+    c.root.position.set(from.x, ground(g, from.x, from.z), from.z);
+    c.heading = Math.atan2(ax, az);
+    c.root.rotation.y = c.heading;
+    const over = at(-4, side);
+    setTimeout(() => {
+      c.forceClimbStyle = style;
+      c.walkTo(c.root.position.clone().set(over.x, ground(g, over.x, over.z), over.z), c.heading);
+    }, delay);
+  };
+  send(amy, 0.6, 'climb', 500);
+  send(jess, -0.9, 'vault', 5500);
+  return ['the pit\'s farm gate is shut: Amy climbs it, then Jess vaults it', 'girl amy climb-gate and girl jess vault-gate send them over again'];
+}
+
+/**
  * Amy and then Jess say a recorded line to you, first as she would close by and then shouted, every five seconds for half a minute (#178):
  * her mouth opens with her voice, wider for the shout, and shuts between words.
  */
@@ -923,4 +959,4 @@ export const tuneClutch = handTopUp('farm300', 'bay', 'clutchStiffer', '"Fit sti
 export const tuneTyres = handTopUp('tor', 'bay2', 'tyresUp', '"Pump the tyres up" started by hand: the compressor\'s line on each tyre valve in turn, front left first, hold E and read the gauge, let go at the pressure you want (a tap leaves it)');
 export const tuneStock = handTopUp('farm300', 'bay', STOCK_KIND, '"Put it back to stock" started by hand, its idle two clicks up and its throttle stop out: the flat screwdriver on the idle screw, then on the throttle stop, each held until it is back');
 
-export const SETUPS = { yardToolbox, yardSilencer, yardCarSilencer, yardPod, yardTractorPod, yardPodOff, yardService, yardTractorService, yardMounts, yardTerminals, yardTap, yardStrip, handBleed, handPumpOut, handWater, yardFilter: yardFilterScene, tuneIdle, tuneTractorIdle, tuneJet, tuneStop, tuneRevs, tuneClutch, tuneTyres, tuneStock, seatOff, shedCatalogue, smallAds, bonnet, yakBay, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, handTyre, handCar, handPoints, handCarb, handCarCarb, handFuel, handOil, handSump, handCoolant, handFilter, handBoot, handSnorkel, handPacking, handPatch, handJoint, handTopEnd, handBore, handValves, handTractorValves, handMounts, handTractorMounts, handGasket, handPull, handSwap, handChain, handChainWash, handBelt, handCable, handTractorCable, handClutch, handElectrics, handBatteryOut, handBatteryIn, handSpotlamps, handBrake, handBrakeWash, handCaliper, handBearing, handCrash, handPlastic, handTarp, handSnowBlade, handKick, manualAmy, transporter, whichone, talking, eyes, lowrangeauto, seatMove, beltsWorn, carFeet, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, walkGround, end: endScene };
+export const SETUPS = { yardToolbox, yardSilencer, yardCarSilencer, yardPod, yardTractorPod, yardPodOff, yardService, yardTractorService, yardMounts, yardTerminals, yardTap, yardStrip, handBleed, handPumpOut, handWater, yardFilter: yardFilterScene, tuneIdle, tuneTractorIdle, tuneJet, tuneStop, tuneRevs, tuneClutch, tuneTyres, tuneStock, seatOff, shedCatalogue, smallAds, bonnet, yakBay, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, handTyre, handCar, handPoints, handCarb, handCarCarb, handFuel, handOil, handSump, handCoolant, handFilter, handBoot, handSnorkel, handPacking, handPatch, handJoint, handTopEnd, handBore, handValves, handTractorValves, handMounts, handTractorMounts, handGasket, handPull, handSwap, handChain, handChainWash, handBelt, handCable, handTractorCable, handClutch, handElectrics, handBatteryOut, handBatteryIn, handSpotlamps, handBrake, handBrakeWash, handCaliper, handBearing, handCrash, handPlastic, handTarp, handSnowBlade, handKick, manualAmy, transporter, whichone, talking, eyes, lowrangeauto, seatMove, beltsWorn, carFeet, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, walkGround, gateClimb, end: endScene };
