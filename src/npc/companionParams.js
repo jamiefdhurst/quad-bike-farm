@@ -217,6 +217,10 @@ export const DEFAULT_COMPANION_PARAMS = {
   rideDownhillFull: 0.3, // radians where she's right back (about 17 degrees)
   rideSitBackLean: 0.2, // radians her body goes back from upright, sat right back
   rideSitBackSlide: 0.06, // metres her hips slide back on the seat
+  gripSlideMax: 0.2, // metres she may slide forward on a quad's seat to get her hands to its grips (gripReach.js, #1638)
+  gripLeanMax: 0.7, // radians she may lean forward from the small of her back with it
+  gripShoulderMax: 0.5, // radians each shoulder may come forward with it, at the most lean
+  gripSlack: 0.985, // of her arm's length, how straight it may be on a grip: a touch short of locked
   rideStandForFun: 0, // chance a second she stands up for the fun of it on a good straight run (Jess)
   rideFunMin: 2, // seconds she stays up for fun
   rideFunMax: 5,
@@ -647,6 +651,10 @@ export const COMPANION_PARAM_RANGES = {
   rideDownhillFull: [0.05, 0.8, 0.01],
   rideSitBackLean: [0, 0.6, 0.01],
   rideSitBackSlide: [0, 0.15, 0.005],
+  gripSlideMax: [0, 0.25, 0.005],
+  gripLeanMax: [0, 1.2, 0.01],
+  gripShoulderMax: [0, 0.8, 0.01],
+  gripSlack: [0.9, 1, 0.005],
   rideStandForFun: [0, 0.5, 0.005],
   rideFunMin: [0.5, 10, 0.5],
   rideFunMax: [0.5, 15, 0.5],

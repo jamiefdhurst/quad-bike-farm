@@ -17,6 +17,7 @@ import { DEFAULT_SIGHT_PARAMS, pickSight, sightsFrom } from './sights.js';
 import { TowSteer, DEFAULT_TOW_STEER_PARAMS } from './towSteer.js';
 import { MotoNerve, refusesMoto, speedShare } from './motoGo.js';
 import { poseRiding } from './ridingPose.js';
+import { reachForGrips } from './gripReach.js';
 
 // Her driving a quad herself, as Companion states and methods: getting on the
 // front, driving (the logic is HerDrive in herDriving.js), shuffling between
@@ -74,6 +75,7 @@ const smooth = (t) => t * t * (3 - 2 * t);
 const SHUFFLE_DURATION = 0.9; // seconds to slide between the front seat and the back
 
 const _target = new THREE.Vector3();
+const _targets = [new THREE.Vector3(), new THREE.Vector3()];
 const _hole = new THREE.Vector3();
 const _pole = new THREE.Vector3();
 const _fingers = new THREE.Vector3();
@@ -903,10 +905,15 @@ export const drivingMethods = {
     const model = q.model;
     model.updateMatrixWorld(true);
     const modelQ = model.getWorldQuaternion(_q);
-    for (const a of ARMS) {
+    // Leant and her shoulders forward as far as she needs to get her hands there: her arms are short for a quad's bars (gripReach.js, #1638).
+    const targets = ARMS.map((a, i) => {
       const grip = (q.grips ??= {})[a.grip] ??= model.getObjectByName(a.grip);
-      if (!grip || !b[a.arm]) continue;
-      grip.localToWorld(_target.set(0, 0.055, 0));
+      return grip && b[a.arm] ? grip.localToWorld(_targets[i].set(0, 0.055, 0)) : null;
+    });
+    reachForGrips(rig, ARMS, targets, k, this.params);
+    for (const [i, a] of ARMS.entries()) {
+      if (!targets[i]) continue;
+      _target.copy(targets[i]);
       // Elbows a little out and down, as you'd hold the bars.
       b[a.arm].getWorldPosition(_pole);
       model.worldToLocal(_pole).add(_fingers.set(a.side * 0.35, -0.25, -0.1));
