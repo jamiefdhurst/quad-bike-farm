@@ -937,13 +937,13 @@ function addTop(rig, name, color, spec) {
   };
   // Where each button and slit is and its triangles, so a top over this one can hide those it covers (hideUnder, #1657).
   made.studs = [];
-  const stud = (centre, from) => made.studs.push({ centre, from, to: tris.length });
+  const stud = (centre, from, cuff = false) => made.studs.push({ centre, from, to: tris.length, cuff });
   for (const b of [...placket.buttons, ...built.cuffButtons]) {
     const from = tris.length;
     const { shape, lay } = layOnCloth(b, (centre, normal) => buttonShape(centre, normal, spec.buttonRadius));
     add(lay, shape.points, shape.tris, face);
     if (spec.buttonHoles !== false) add(lay, shape.holes, shape.holeTris, hole);
-    stud(b.centre, from);
+    stud(b.centre, from, built.cuffButtons.includes(b));
   }
   for (const h of spec.slits === false ? [] : placket.slits) {
     const from = tris.length;
@@ -1647,7 +1647,7 @@ function hideUnder(top, ...layers) {
   if (top.studs && top.buttonsMesh) {
     const all = top.buttonsMesh.userData.shellIndex ?? [...top.buttonsMesh.geometry.index.array];
     const under = over.map((l) => hiddenUnder({ verts: top.studs.map((s) => ({ rest: s.centre })), tris: [] }, l.built.shell, { ownEdges: false, seams: ['cuffBand', 'middle'] }));
-    const gone = (s, k) => under.some((h) => h[k]) || shut(s.centre[1] - (top.spec.buttonRadius ?? 0));
+    const gone = (s, k) => under.some((h) => h[k]) || (!s.cuff && shut(s.centre[1] - (top.spec.buttonRadius ?? 0))); // a cuff's by its sleeve, not her front
     showOnly(top.buttonsMesh, top.studs.filter((s, k) => !gone(s, k)).flatMap((s) => all.slice(s.from, s.to)), all);
   }
   top.mesh.userData.shellIndex = shell.tris.flat(); // the whole of it, drawn or not, for the clothes tests
