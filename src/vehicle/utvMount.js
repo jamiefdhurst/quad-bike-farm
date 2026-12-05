@@ -1,8 +1,13 @@
 import * as THREE from 'three';
 import { UTV_STAND } from './utvModel.js';
+import { DOOR_READY } from './doorSwing.js';
 
 const CLIMB_LIFT = 0.55; // over the sill and onto the bench
 const BED_LIFT = 0.45; // up onto the tailgate from behind
+// A door stays open behind a girl who has just climbed out until she is this far (metres, along the ground) from where she got down,
+// clear of its swing (#309); and no longer than CLEAR_SECONDS if she stays stood there.
+export const CLEAR = 0.9;
+const CLEAR_SECONDS = 20;
 
 /**
  * The UTV's seats as somewhere to ride, with the same face as the bale trailer and the tractor's mudguards (`model`, `motion`, `slots`,
@@ -38,11 +43,27 @@ export class UtvMount {
     const bedSeat = this.model.getObjectByName('bedSeat');
     if (bedSeat) this.slots.bed = { name: 'bed', side: 1, anchor: bedSeat, girl: null, lift: BED_LIFT };
     this.lastYaw = quad.yaw;
+    this.gettingOut = new Map(); // girl -> the slot she is climbing out of
+    this.clearing = new Map(); // girl -> { side, at, t }: out, and not yet clear of the door
+  }
+
+  /** The door a slot is reached by just now, 'left' or 'right', or null for one with none (the bed). */
+  doorSideOf(slot) {
+    if (!slot || slot.name === 'bed') return null;
+    return this.doorOf(slot) === 'driver' ? 'right' : 'left';
+  }
+
+  /** Whether the door to `slot` is open far enough to step in or climb out through it (#309): always, where it has none that moves. */
+  doorReady(slot) {
+    const side = this.doorSideOf(slot);
+    const open = side ? this.quad.doorSwing?.open?.[side] : undefined;
+    return open === undefined || open >= DOOR_READY;
   }
 
   /**
-   * Which side's door a girl is using just now, stepping in, climbing down or walking up to climb in: { left, right } (the bench's seats and
-   * the Tor's or Crag's passenger-side back seats are the left's; a back seat reached by the driver's door, the right's).
+   * Which side's door a girl is using just now, stepping in, climbing down, walking up to climb in or stood where she climbed out until
+   * she is clear of it: { left, right } (the bench's seats and the Tor's or Crag's passenger-side back seats are the left's; a back seat
+   * reached by the driver's door, the right's, unless somebody is at the wheel and she goes in past the passenger's seat instead).
    */
   get boardingSides() {
     const out = { left: false, right: false };
@@ -51,9 +72,30 @@ export class UtvMount {
       if (!c?.fsm) continue;
       const d = c.fsm.data;
       const busy = c.fsm.is('boarding') || (c.fsm.is('onTrailer') && (d?.leaving || d?.fromWorld)) || (c.fsm.is('walking') && d?.goal === 'board' && c.root.position.distanceTo(this.quad.position) < 3.5);
-      if (busy) out[slot.door === 'driver' ? 'right' : 'left'] = true;
+      const side = this.doorSideOf(slot);
+      if (busy && side) out[side] = true;
     }
+    for (const { side } of this.clearing.values()) out[side] = true;
     return out;
+  }
+
+  /** Follows each girl out of her seat and away from the door, so it shuts only once she is clear of it (#309). */
+  watchClearing(dt) {
+    for (const slot of Object.values(this.slots)) {
+      const c = slot.girl;
+      if (c?.fsm?.is('onTrailer') && c.fsm.data?.fromWorld && this.doorSideOf(slot)) this.gettingOut.set(c, slot);
+    }
+    const seated = new Set(Object.values(this.slots).map((s) => s.girl).filter(Boolean));
+    for (const [c, slot] of this.gettingOut) {
+      if (seated.has(c) && slot.girl === c) continue;
+      this.gettingOut.delete(c);
+      if (!seated.has(c)) this.clearing.set(c, { side: this.doorSideOf(slot), at: this.standPoint(slot.side, slot).position, t: 0 });
+    }
+    for (const [c, w] of this.clearing) {
+      w.t += dt;
+      const far = Math.hypot(c.root.position.x - w.at.x, c.root.position.z - w.at.z) > CLEAR;
+      if (far || w.t > CLEAR_SECONDS || seated.has(c)) this.clearing.delete(c);
+    }
   }
 
   /** Turn rate, left positive, and how bumpy it is, as the sway in the girl's seat wants them. */
@@ -66,7 +108,8 @@ export class UtvMount {
     this.motion.speed = speed;
     // The body's own springs already move the seats; this is the extra the bed gets over the rough, which grows with speed.
     this.motion.jolt = Math.min(1, speed / 11);
-    this.quad.doorBoarding = this.boardingSides; // the door nets swing out on the side a girl is getting in or out (quad.js poses them)
+    this.watchClearing(dt);
+    this.quad.doorBoarding = this.boardingSides; // the doors swing out on the side a girl is getting in or out (quad.js poses them)
   }
 
   /** The back bench's seats, if it has one. */
