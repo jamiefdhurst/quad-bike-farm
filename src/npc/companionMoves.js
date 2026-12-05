@@ -166,6 +166,7 @@ export const moveMethods = {
       }
     }
     pose = addPose(pose, this.seatedIdles.update(dt, !!seat));
+    if (this.climbFrame) pose = addPose(pose, this.climbFrame.pose); // over a gate (companionClimbing.js)
     const f = this.moveFrame;
     if (f) {
       pose = addPose(pose, f.pose);

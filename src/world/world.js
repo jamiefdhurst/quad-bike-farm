@@ -222,9 +222,12 @@ export class World {
     return surfaceFeel(this.surfaceParams, this.fields.tarmacAt(x, z), this.fields.stubbleAt(x, z), this.wet, this.snowCoverAt ? this.snowCoverAt(x, z) : (this.weather?.cover ?? 0), this.autumn ? leafCover(this.fields.woods, x, z) : 0, Math.max(this.fields.quarry?.gravelAt(x, z) ?? 0, this.fields.stoneAt(x, z) * this.surfaceParams.stoneLoose), chains);
   }
 
-  /** The next point on the way from `from` to `to` that doesn't go through a hedge (fields.js): `to` itself in the same field. */
-  nextWaypoint(from, to) {
-    return this.fields.nextWaypoint(from, to);
+  /**
+   * The next point on the way from `from` to `to` that doesn't go through a hedge (fields.js): `to` itself in the same field. `way`
+   * ({ climb }) lets a way on foot go over a shut gate (npc/gateClimb.js).
+   */
+  nextWaypoint(from, to, way) {
+    return this.fields.nextWaypoint(from, to, 1.5, 1.5, way);
   }
 
   /** The first point to head for from `from` to `to` so as not to walk into a building (npc/detour.js), or null if the way is clear. */
