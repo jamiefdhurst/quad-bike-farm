@@ -908,7 +908,7 @@ function addTop(rig, name, color, spec) {
 
   // The placket, stitched, and its buttons (a second mesh, the holes coloured in).
   const index = placket.tris.flat();
-  skinnedFromArrays(
+  made.placketMesh = skinnedFromArrays(
     rig,
     body,
     data,
@@ -935,16 +935,23 @@ function addTop(rig, name, color, spec) {
     }
     for (const t of triangles) tris.push(...t.map((i) => i + base));
   };
+  // Where each button and slit is and its triangles, so a top over this one can hide those it covers (hideUnder, #1657).
+  made.studs = [];
+  const stud = (centre, from, cuff = false) => made.studs.push({ centre, from, to: tris.length, cuff });
   for (const b of [...placket.buttons, ...built.cuffButtons]) {
+    const from = tris.length;
     const { shape, lay } = layOnCloth(b, (centre, normal) => buttonShape(centre, normal, spec.buttonRadius));
     add(lay, shape.points, shape.tris, face);
     if (spec.buttonHoles !== false) add(lay, shape.holes, shape.holeTris, hole);
+    stud(b.centre, from, built.cuffButtons.includes(b));
   }
   for (const h of spec.slits === false ? [] : placket.slits) {
+    const from = tris.length;
     const { shape, lay } = layOnCloth(h, slitShape);
     add(lay, shape.points, shape.tris, hole);
+    stud(h.centre, from);
   }
-  skinnedFromArrays(
+  made.buttonsMesh = skinnedFromArrays(
     rig,
     body,
     data,
@@ -1527,7 +1534,7 @@ function addEachGarment(rig, outfit) {
   if (jumper && top) tuckUnder(top, jumper);
   // Her polo under a second polo hidden as under a jumper: with her arms moving (driving, holding on), it came a few millimetres
   // out through the second one round her armpits, a split under the arm (#306).
-  hideUnder(polo, kind === 'doublePolo' ? outer : null, jumper);
+  hideUnder(polo, outer, jumper);
   hideUnder(outer, jumper);
   // A collar lies on its own top and on the jumper over everything (its neck is low enough for collars to come out over it), never
   // on a shirt worn over its top: under that it's hidden but for where it shows at the neck and down the front.
@@ -1586,6 +1593,21 @@ function addTie(rig, shirt, polo, poloCollar, color, style) {
 }
 
 /**
+ * How high (rest frame) a layer's front is closed from, down its V: where the V has narrowed to its own placket's width, so the
+ * placket's two halves laid along its edges meet over the opening. The cut itself runs on below that, under them. Null with no V, or
+ * one that never closes (a plaid worn open).
+ */
+function closesAt(layer) {
+  const vee = layer.built.vee;
+  if (!vee) return null;
+  const half = (layer.spec.placketWidth ?? 0) / 2;
+  for (let y = vee.top; y >= vee.bottom; y -= 0.001) if (vee.halfWidth(y) <= half) return y;
+  return vee.halfWidth(vee.bottom) <= half ? vee.bottom : null;
+}
+
+const VEE_CLEAR = -0.003; // from this far above where a layer's front closes (m), the placket of the top under it is behind it (#1657)
+
+/**
  * The triangles of a top worn under a jumper, a wax jacket or a second polo that it hides, left undrawn (polo.js, hiddenUnder):
  * wholly under any of the layers' cloth, they can't be seen, and where a corner pushed them a few millimetres through it they showed
  * (#1143; under a second polo, at her armpits with her arms moving, #306).
@@ -1598,11 +1620,45 @@ function hideUnder(top, ...layers) {
   top.hiddenIn = fittingPass;
   const key = `${sig(top)}|${over.map(sig).join()}`;
   if (top.hiddenKey === key) return; // the same layers over the same cloth as at her last fitting (#872)
-  const hidden = over.map((l) => hiddenUnder(top.built.shell, l.built.shell));
-  const index = top.built.shell.tris.filter((t) => !t.every((i) => hidden.some((h) => h[i]))).flat();
+  const shell = top.built.shell;
+  const hidden = over.map((l) => hiddenUnder(shell, l.built.shell));
+  const covered = (i) => hidden.some((h) => h[i]);
+  // In the strip turned in at a sleeve's edge, two of three covered is enough: a point alone in the crease between her arm and her side,
+  // where the cloth nearest it is the layer's side rather than its sleeve, was left drawn among hidden ones, a sliver inside the
+  // sleeve over it (#1644). Not on the cuff's face, which shows below a shorter sleeve over it: a notch of her arm showed in it.
+  const lip = (i) => shell.verts[i].apart && shell.verts[i].edge === 'sleeve';
+  const gone = (t) => t.every(covered) || (t.every(lip) && t.filter(covered).length >= 2);
+  const index = shell.tris.filter((t) => !gone(t)).flat();
   top.mesh.geometry.setIndex(index);
-  top.mesh.userData.shellIndex = top.built.shell.tris.flat(); // the whole of it, drawn or not, for the clothes tests
+  // Its placket and buttons as well: built on the cloth before it was tucked inside the layer, they stood where they were and came out
+  // through the layer's closed front below its V (#1657). Gone where the layer covers them as it does the cloth, or below where its
+  // front closes (`closesAt`): by the V its neck band's line counts as an edge, so what is under it there stays drawn, and its cut runs
+  // on under its placket's halves. A triangle across that line goes with what is below (drawn, its lower part came through), as does a
+  // button whose rim reaches below it: there the layer's halves meet over the placket, so nothing of it that shows in the V goes.
+  const points = over.map(closesAt).filter((y) => y != null);
+  const shut = (y) => points.some((p) => y < p - VEE_CLEAR);
+  const { placket } = top.built;
+  if (placket && top.placketMesh) {
+    // Below an open V the split down the layer's middle has its cloth either side, right over the placket.
+    const under = over.map((l) => hiddenUnder(placket, l.built.shell, { ownEdges: false, seams: ['cuffBand', 'middle'] }));
+    const gone = (t) => t.every((i) => under.some((h) => h[i])) || t.some((i) => shut(placket.verts[i].rest[1]));
+    showOnly(top.placketMesh, placket.tris.filter((t) => !gone(t)).flat(), placket.tris.flat());
+  }
+  if (top.studs && top.buttonsMesh) {
+    const all = top.buttonsMesh.userData.shellIndex ?? [...top.buttonsMesh.geometry.index.array];
+    const under = over.map((l) => hiddenUnder({ verts: top.studs.map((s) => ({ rest: s.centre })), tris: [] }, l.built.shell, { ownEdges: false, seams: ['cuffBand', 'middle'] }));
+    const gone = (s, k) => under.some((h) => h[k]) || (!s.cuff && shut(s.centre[1] - (top.spec.buttonRadius ?? 0))); // a cuff's by its sleeve, not her front
+    showOnly(top.buttonsMesh, top.studs.filter((s, k) => !gone(s, k)).flatMap((s) => all.slice(s.from, s.to)), all);
+  }
+  top.mesh.userData.shellIndex = shell.tris.flat(); // the whole of it, drawn or not, for the clothes tests
   top.hiddenKey = key;
+}
+
+/** A trim drawn with only triangles `index` of `all` (kept for the clothes tests), and not drawn at all with none: all hidden (#1657). */
+function showOnly(mesh, index, all) {
+  mesh.geometry.setIndex(index);
+  mesh.userData.shellIndex = all;
+  mesh.visible = index.length > 0;
 }
 
 /** Her polo's sleeves pulled back inside the top over it (polo.js, tuckSleeves), and its mesh moved to match. */
@@ -1719,6 +1775,8 @@ function fitGarments(rig, outfit) {
       settle(made); // tucks asked of it last time and not this (a jumper taken off) undone
       if (made.hiddenKey && made.hiddenIn !== job.pass) {
         made.mesh.geometry.setIndex(made.built.shell.tris.flat());
+        // and its placket and buttons whole again (#1657)
+        for (const m of [made.placketMesh, made.buttonsMesh]) if (m?.userData.shellIndex) showOnly(m, m.userData.shellIndex, m.userData.shellIndex);
         made.hiddenKey = null;
       }
     }
