@@ -640,6 +640,33 @@ export function girlActions(g) {
         toast(`${c.name} is off up to the hut`);
       },
     },
+    // Talking with her hands (npc/talkGestures.js, #192): a line with her hands going, and one about a quad, pointing at it.
+    {
+      verb: 'talk-hands',
+      label: '% talks with her hands (a line to you)',
+      run: (id) => {
+        const c = girl(id);
+        if (!c.mayGesture()) return toast(`${c.name} can't now (it needs her stood about with her hands free)`);
+        c.talkHandsForced = true;
+        if (!c.voice.say('waitingStanding', { force: true })) toast(`${c.name} has nothing to say`);
+        c.talkHandsForced = false;
+      },
+    },
+    {
+      verb: 'point-quad',
+      label: '% points at the nearest quad (saying what she thinks of it)',
+      run: (id) => {
+        const c = girl(id);
+        if (!c.mayGesture()) return toast(`${c.name} can't now (it needs her stood about with her hands free)`);
+        const q = g.girlUnits.map((u) => u.quad).sort((a, b) => a.position.distanceTo(c.root.position) - b.position.distanceTo(c.root.position))[0];
+        if (!q) return toast('There is no quad on the farm');
+        const d = q.position.distanceTo(c.root.position);
+        if (d < c.params.gesturePointMin || d > c.params.gesturePointMax) return toast(`The nearest quad is ${d.toFixed(0)} m from ${c.name}: too close or too far to point at`);
+        c.voice.about = q.position; // as her engine watch does: the line is about this one
+        c.voice.say('diagnoseFine', { force: true });
+        c.voice.about = null;
+      },
+    },
     {
       verb: 'sight',
       label: '% takes you to see something (the view, an open gate, a quad left running), pointing at it',

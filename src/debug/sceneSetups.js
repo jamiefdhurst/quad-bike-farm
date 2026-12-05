@@ -515,6 +515,26 @@ export function talking(g, say) {
 }
 
 /**
+ * Both girls stood about beside a quad, facing you a few metres off (#192): each says a line talking with her hands, then says what she
+ * thinks of the quad, pointing at it, five seconds apart.
+ */
+export function talkHands(g, say) {
+  const girls = ['amy', 'jess'].map((id) => g.companions.find((c) => c.character.id === id)).filter(Boolean);
+  const u = g.girlUnits[0];
+  const q = u?.quad;
+  if (!girls.length || !q) return ['this farm needs a girl and a quad'];
+  const late = stillDown(g);
+  if (late.length) return late;
+  const { x, z } = q.position;
+  const you = { x: x + 6, z: z + 5 };
+  girls.forEach((c, i) => stand(g, c, x + 4 + i * 1.3, z + i * 0.9, you));
+  say(`tp me ${you.x.toFixed(1)} ${you.z.toFixed(1)}`);
+  const steps = [...girls.map((c) => `girl ${c.character.id} talk-hands`), ...girls.map((c) => `girl ${c.character.id} point-quad`)];
+  steps.forEach((line, i) => setTimeout(() => say(line), 1500 + i * 5000));
+  return [`${girls.map((c) => c.name).join(' and then ')} say a line talking with their hands, then point at the ${u.label} beside them, five seconds apart`, 'scene end lets them go'];
+}
+
+/**
  * Amy stood still in front of you, glancing at something off to her left, then to her right, then back at you, every few seconds for half a
  * minute (#179): her eyes get there first and come back to the middle as her head turns after them.
  */
@@ -959,4 +979,4 @@ export const tuneClutch = handTopUp('farm300', 'bay', 'clutchStiffer', '"Fit sti
 export const tuneTyres = handTopUp('tor', 'bay2', 'tyresUp', '"Pump the tyres up" started by hand: the compressor\'s line on each tyre valve in turn, front left first, hold E and read the gauge, let go at the pressure you want (a tap leaves it)');
 export const tuneStock = handTopUp('farm300', 'bay', STOCK_KIND, '"Put it back to stock" started by hand, its idle two clicks up and its throttle stop out: the flat screwdriver on the idle screw, then on the throttle stop, each held until it is back');
 
-export const SETUPS = { yardToolbox, yardSilencer, yardCarSilencer, yardPod, yardTractorPod, yardPodOff, yardService, yardTractorService, yardMounts, yardTerminals, yardTap, yardStrip, handBleed, handPumpOut, handWater, yardFilter: yardFilterScene, tuneIdle, tuneTractorIdle, tuneJet, tuneStop, tuneRevs, tuneClutch, tuneTyres, tuneStock, seatOff, shedCatalogue, smallAds, bonnet, yakBay, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, handTyre, handCar, handPoints, handCarb, handCarCarb, handFuel, handOil, handSump, handCoolant, handFilter, handBoot, handSnorkel, handPacking, handPatch, handJoint, handTopEnd, handBore, handValves, handTractorValves, handMounts, handTractorMounts, handGasket, handPull, handSwap, handChain, handChainWash, handBelt, handCable, handTractorCable, handClutch, handElectrics, handBatteryOut, handBatteryIn, handSpotlamps, handBrake, handBrakeWash, handCaliper, handBearing, handCrash, handPlastic, handTarp, handSnowBlade, handKick, manualAmy, transporter, whichone, talking, eyes, lowrangeauto, seatMove, beltsWorn, carFeet, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, walkGround, gateClimb, end: endScene };
+export const SETUPS = { yardToolbox, yardSilencer, yardCarSilencer, yardPod, yardTractorPod, yardPodOff, yardService, yardTractorService, yardMounts, yardTerminals, yardTap, yardStrip, handBleed, handPumpOut, handWater, yardFilter: yardFilterScene, tuneIdle, tuneTractorIdle, tuneJet, tuneStop, tuneRevs, tuneClutch, tuneTyres, tuneStock, seatOff, shedCatalogue, smallAds, bonnet, yakBay, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, handTyre, handCar, handPoints, handCarb, handCarCarb, handFuel, handOil, handSump, handCoolant, handFilter, handBoot, handSnorkel, handPacking, handPatch, handJoint, handTopEnd, handBore, handValves, handTractorValves, handMounts, handTractorMounts, handGasket, handPull, handSwap, handChain, handChainWash, handBelt, handCable, handTractorCable, handClutch, handElectrics, handBatteryOut, handBatteryIn, handSpotlamps, handBrake, handBrakeWash, handCaliper, handBearing, handCrash, handPlastic, handTarp, handSnowBlade, handKick, manualAmy, transporter, whichone, talking, talkHands, eyes, lowrangeauto, seatMove, beltsWorn, carFeet, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, walkGround, gateClimb, end: endScene };
