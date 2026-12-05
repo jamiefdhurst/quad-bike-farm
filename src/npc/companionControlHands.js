@@ -27,17 +27,21 @@ const _parentQ = new THREE.Quaternion();
 const AXIS_X = new THREE.Vector3(1, 0, 0);
 
 /**
- * Where a quad's pull-cord handle is in its own frame, if she will have to pull it (no starter, or a battery too flat to turn it) and
- * the model has one standing out to a side; else null. Where she stands to start it (Companion.startPoint).
+ * Where a quad's pull-cord handle is in its own frame, if a girl who would pull it (`willPull`: her startPullWhenFlat, or no starter at
+ * all) will have to (no starter, or a battery too flat to turn it) and the model has one standing out to a side; else null. Where she
+ * stands to start it (Companion.startPoint). The handle's place is found once per quad.
  */
-export function pullCordAt(quad) {
+export function pullCordAt(quad, willPull = true) {
   const e = quad?.engine;
-  if (!e?.params?.pullStart || !(e.params.noStarter || e.starterDead) || !quad.model) return null;
-  const part = CONTROLS.cord.parts.map((n) => quad.model.getObjectByName(n)).find(Boolean);
-  if (!part) return null;
-  quad.model.updateMatrixWorld(true);
-  const at = quad.model.worldToLocal(part.getWorldPosition(new THREE.Vector3()));
-  return Math.abs(at.x) > 0.08 ? at : null;
+  if (!e?.params?.pullStart || !quad.model) return null;
+  if (!(e.params.noStarter || (e.starterDead && willPull))) return null;
+  if (!('cordAt' in quad)) {
+    const part = CONTROLS.cord.parts.map((n) => quad.model.getObjectByName(n)).find(Boolean);
+    quad.model.updateMatrixWorld(true);
+    const at = part ? quad.model.worldToLocal(part.getWorldPosition(new THREE.Vector3())) : null;
+    quad.cordAt = at && Math.abs(at.x) > 0.08 ? at : null;
+  }
+  return quad.cordAt;
 }
 
 export const controlHandsMethods = {
@@ -89,6 +93,11 @@ export const controlHandsMethods = {
       speed: astride ? Math.abs(q.forwardSpeed ?? 0) : 0,
     });
     if (!q?.model) return;
+    // Nothing on a control and nothing easing off one: no work this frame.
+    if (!hands.hand && !hands.foot && !hands.eyes && (this.ctlHandK ?? 0) < 0.01 && (this.ctlFootK ?? 0) < 0.01) {
+      this.ctlHand = this.ctlFoot = null;
+      return;
+    }
     q.model.updateMatrixWorld(true);
     q.model.getWorldQuaternion(_modelQ);
     this.root.getWorldQuaternion(_rootQ);

@@ -1238,7 +1238,7 @@ export class Companion {
   startPoint(quad = this.quad) {
     if (quad.driverStand) return this.driverDoor(quad); // reaching in for the key
     // A flat battery or no starter on one with a cord: beside the cord's handle, on its side, as that is what she will be pulling (#193).
-    const cord = pullCordAt(quad);
+    const cord = pullCordAt(quad, this.params.startPullWhenFlat > 0);
     if (cord) {
       const p = quad.localToWorld(Math.sign(cord.x) * 0.75, 0, cord.z - 0.15);
       p.y = this.world.heightAt(p.x, p.z);
