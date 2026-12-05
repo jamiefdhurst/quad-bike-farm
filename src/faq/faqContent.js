@@ -990,8 +990,8 @@ export const FAQ_SECTIONS = [
       {
         q: 'Why is she pointing at that quad?',
         a: `Because that is the one she is talking about. Stood about with her hands free, a girl points at a quad when she tells you what is wrong with
-          it (a soft tyre, a slipping belt, an engine that sounds tired), and at you when she is talking to you ("there you are"). Otherwise she
-          may just talk with her hands, more so the louder she gets: Jess does it nearly all the time, Amy now and then.`,
+          it (a soft tyre, a slipping belt, an engine that sounds tired), and at you when she greets you back ("there you are") or after you have
+          sprayed her. Otherwise she may just talk with her hands, bigger the louder she gets: Jess does it nearly all the time, Amy now and then.`,
         tip: 'When a girl points at a quad as she talks, that is the one she means.',
       },
       {
