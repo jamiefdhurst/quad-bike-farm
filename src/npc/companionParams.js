@@ -347,6 +347,7 @@ export const DEFAULT_COMPANION_PARAMS = {
   driveKeyOffChance: 0.05, // getting off after a drive, the chance she switches it off (she nearly always leaves it running)
   driveSeatRaise: 0.04, // metres, fine-tunes how high she sits on the front seat
   driveSeatForward: 0.0, // metres, fine-tunes where she sits along it
+  mowerSeatBack: 0.13, // metres further back on the ride-on mower's seat, against its back and clear of the wheel
   followGap: 8, // metres behind you she likes to be, following you on another quad
   followMinGap: 4, // closer than this she stops
   followSmokeGap: 1.8, // her gap behind a two-stroke, as a multiple of followGap (Amy hates the smoke; Jess is under 1)
@@ -785,6 +786,7 @@ export const COMPANION_PARAM_RANGES = {
   driveBackChance: [0, 1, 0.05],
   driveKeyOffChance: [0, 1, 0.05],
   driveSeatRaise: [-0.3, 0.3, 0.005],
+  mowerSeatBack: [-0.1, 0.3, 0.01],
   driveSeatForward: [-0.3, 0.3, 0.005],
   driveTalkRange: [2, 40, 0.5],
   askOffAfterMin: [5, 900, 1],

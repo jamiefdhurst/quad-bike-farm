@@ -27,6 +27,7 @@ import { Contentment } from './contentment.js';
 import { SideSaddleSlip, pickSideSaddle } from './sideSaddle.js';
 import { exhaustSideOf, pipeHeat, dismountSideFor, burns } from './exhaustBurn.js';
 import { wavingMethods } from './companionWaving.js';
+import { controlHandsMethods, pullCordAt } from './companionControlHands.js';
 import { strandedMethods } from './companionStranded.js';
 import { throwingMethods } from './companionThrowing.js';
 import { waitingMethods } from './companionWaiting.js';
@@ -245,6 +246,8 @@ export class Companion {
     this.rig.posers.push((dt) => this.poseDriving(dt));
     this.rig.posers.push((dt) => this.poseCranking(dt));
     this.rig.posers.push((dt) => this.posePushing(dt));
+    // Her hands and feet on the controls: the key, the choke, the cord, her toe on the gear lever (companionControlHands.js, #193).
+    this.rig.posers.push((dt) => this.poseControlHands(dt));
     // Hands over a running engine on a cold day (companionWarming.js).
     this.warmingAt = null;
     this.rig.posers.push((dt) => this.poseWarming(dt));
@@ -1234,6 +1237,14 @@ export class Companion {
   /** Beside the handlebars on her nearer side, facing them, within reach of the key and starter. */
   startPoint(quad = this.quad) {
     if (quad.driverStand) return this.driverDoor(quad); // reaching in for the key
+    // A flat battery or no starter on one with a cord: beside the cord's handle, on its side, as that is what she will be pulling (#193).
+    const cord = pullCordAt(quad, this.params.startPullWhenFlat > 0);
+    if (cord) {
+      const p = quad.localToWorld(Math.sign(cord.x) * 0.75, 0, cord.z - 0.15);
+      p.y = this.world.heightAt(p.x, p.z);
+      const at = quad.localToWorld(cord.x, cord.y, cord.z);
+      return { position: p, facing: Math.atan2(at.x - p.x, at.z - p.z), side: Math.sign(cord.x) };
+    }
     const side = this.root.parent === this.scene ? this.nearSide(quad) : 1;
     const p = quad.localToWorld(side * 0.8, 0, 0.3);
     p.y = this.world.heightAt(p.x, p.z);
@@ -1260,7 +1271,8 @@ export class Companion {
     const p = this.params;
     if (!front && this.seatKind === 'rack') return new THREE.Vector3(-this.sitHips.x, -this.sitHips.y + p.rackSeatRaise, -this.sitHips.z + p.rackSeatForward);
     if (front && this.quad?.driverStand) return this.haySeatOffset(); // sat on a bench, as the girls in the UTV, Tor and Crag are
-    if (front) return new THREE.Vector3(-this.sitHips.x, -this.sitHips.y + p.driveSeatRaise, -this.sitHips.z + p.driveSeatForward);
+    // On the ride-on mower she sits back in its seat, against the back, clear of the wheel (#193).
+    if (front) return new THREE.Vector3(-this.sitHips.x, -this.sitHips.y + p.driveSeatRaise, -this.sitHips.z + p.driveSeatForward - (this.quad?.unit?.spec.mower ? p.mowerSeatBack : 0));
     // Turned to one side, her hips swing round with her, so she's put back on the seat by the same amount.
     return new THREE.Vector3(-this.sitHips.x, -this.sitHips.y + p.seatRaise, -this.sitHips.z + p.seatForward).applyAxisAngle(AXIS_Y, this.sideAngle);
   }
@@ -1513,6 +1525,7 @@ Object.defineProperties(Companion.prototype, Object.getOwnPropertyDescriptors(nu
 Object.defineProperties(Companion.prototype, Object.getOwnPropertyDescriptors(carryingMethods));
 Object.defineProperties(Companion.prototype, Object.getOwnPropertyDescriptors(cuppingMethods));
 Object.assign(Companion.prototype, wavingMethods);
+Object.defineProperties(Companion.prototype, Object.getOwnPropertyDescriptors(controlHandsMethods));
 Object.defineProperties(Companion.prototype, Object.getOwnPropertyDescriptors(strandedMethods));
 Object.assign(Companion.prototype, throwingMethods);
 Object.assign(Companion.prototype, waitingMethods);
@@ -1703,8 +1716,8 @@ Companion.prototype.updateFidget = function (dt) {
   this.reach += (want - this.reach) * Math.min(1, dt * 5);
   if (this.reach > 0.01) {
     const k = smooth(Math.min(1, this.reach));
-    if (this.reachSide > 0) Object.assign(offsets, { leftArmOut: 0.6 * k, leftElbow: 0.5 * k, spinePitch: 0.12 * k });
-    else Object.assign(offsets, { rightArmOut: 0.6 * k, rightElbow: 0.5 * k, spinePitch: 0.12 * k });
+    // Leant in to it: her hand goes to the key, the choke or the cord itself (companionControlHands.js).
+    Object.assign(offsets, { spinePitch: 0.12 * k });
     return;
   }
 
@@ -1884,7 +1897,6 @@ export const STATES = {
       // The diesels (the tractor, the UTV) have a key and glow plugs rather than a tap and a choke.
       if (this.quad.tractor || this.quad.engine.params?.compressionIgnition) this.attempt = new TractorStartAttempt(this.quad, { params: this.tractorStartParams ?? DEFAULT_TRACTOR_START_PARAMS });
       else this.attempt = new StartingAttempt(this.quad, { params: { ...DEFAULT_STARTING_PARAMS, pullWhenFlat: this.params.startPullWhenFlat, settleAt: this.startSettleAt } });
-      this.reachSide = data.side ?? 1;
     },
     update(dt, data) {
       this.turnToward(dt, data.facing);

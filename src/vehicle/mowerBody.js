@@ -60,8 +60,12 @@ export const MOWER_SEAT = { z: -0.25, top: 0.64, width: 0.44, depth: 0.4, back: 
 export const MOWER_FOOT = { x: 0.35, y: 0.3, z0: 0.14, z1: -0.1, w: 0.24 };
 export const MOWER_DASH = { z: 0.1, y: 0.8, w: 0.3, h: 0.14, d: 0.1 };
 
-/** The steering column: from the foot well up and back towards the rider, tilted this far from upright, and the wheel at its top. */
-export const MOWER_STEER = { base: [0, 0.76, 0.04], tilt: 0.55, length: 0.27, wheelR: 0.17 };
+/**
+ * The steering column: up through the dash panel and back towards the rider, tilted this far from upright, and the wheel at its top. Its
+ * foot was 5 cm further back, it leant 0.55 and it was 0.27 long, which put the rim's near edge 0.17 m from the seat's back, inside a girl
+ * sat there (#193): now the wheel is about 0.12 m further forward at much the same height.
+ */
+export const MOWER_STEER = { base: [0, 0.8, 0.09], tilt: 0.4, length: 0.22, wheelR: 0.17 };
 
 /** The cutting deck: slung under the middle between the axles, with a chute on the right and anti-scalp wheels. */
 export const MOWER_DECK = { z: 0.1, y0: 0.07, y1: 0.19, hw: 0.5, hd: 0.32, chuteX: -0.5 };

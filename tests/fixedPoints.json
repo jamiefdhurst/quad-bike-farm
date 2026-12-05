@@ -40,8 +40,8 @@
   "hornet": {
     "seat": [0,0,0],
     "pillionSeat": [0,0,0],
-    "pillionGripRight": [-0.09,0.912,-0.47],
     "pillionGripLeft": [0.09,0.912,-0.47],
+    "pillionGripRight": [-0.09,0.912,-0.47],
     "pegRight": [-0.29,0.33,-0.06],
     "pegLeft": [0.29,0.33,-0.06],
     "handlebars": [0,1,0.46],
@@ -78,8 +78,8 @@
   "adder": {
     "seat": [0,0,0],
     "pillionSeat": [0,0,0],
-    "pillionGripRight": [-0.08,0.87,-0.47],
     "pillionGripLeft": [0.08,0.87,-0.47],
+    "pillionGripRight": [-0.08,0.87,-0.47],
     "pegRight": [-0.29,0.34,0],
     "pegLeft": [0.29,0.34,0],
     "handlebars": [0,1,0.46],
@@ -169,8 +169,10 @@
   },
   "clipper": {
     "seat": [0,0.64,-0.25],
-    "handlebars": [0,0.803,0.014],
-    "riderHands": [0,1.05,-0.138],
+    "handlebars": [0,0.846,0.071],
+    "gripLeft": [0.148,1.034,-0.101],
+    "gripRight": [-0.148,1.034,-0.101],
+    "riderHands": [0,1.067,-0.023],
     "dash": [0.1,0.882,0.085],
     "riderAnchor": [0,0.64,-0.22],
     "cameraAnchor": [0,1.4,-0.22],
