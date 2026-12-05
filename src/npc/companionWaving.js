@@ -26,13 +26,13 @@ export const wavingMethods = {
     if (this.fsm.is('idle')) this.waving = { left: seconds, total: seconds, t: 0 };
   },
 
-  /** Holds her right arm out at `at` ({ x, y, z }) for `seconds`, and looks at it: showing you something (sights.js). Driving or stood about. */
+  /** Holds an arm out at `at` ({ x, y, z }) for `seconds`, and looks at it: showing you something (sights.js), or what she is talking about (talkGestures.js). Driving or stood about. */
   startPointing(at, seconds) {
     this.pointing = { at, left: seconds, t: 0 };
     this.attend(at, { weight: 4, seconds });
   },
 
-  /** Right arm out at what she's showing you, hand and arm following the line from her shoulder. Runs as a rig poser. */
+  /** An arm out at what she's showing you, hand and arm following the line from her shoulder. Runs as a rig poser. */
   posePointing(dt) {
     const w = this.pointing;
     if (w && (!(this.fsm.is('idle') || this.fsm.is('driving')) || (w.left -= dt) <= 0)) this.pointing = null;
@@ -43,20 +43,23 @@ export const wavingMethods = {
     const b = this.rig.bones;
     const root = this.root;
     root.updateMatrixWorld(true);
-    b.RightArm.getWorldPosition(_shoulder);
+    // Stood, she points with the arm on its side (the right across her body to her left reads as pointing at you); driving, always the right.
+    if (this.pointing) this.pointArm = this.fsm.is('idle') && root.worldToLocal(_target.set(this.pointAt.x, this.pointAt.y, this.pointAt.z)).x > 0 ? 'Left' : 'Right';
+    const side = this.pointArm ?? 'Right';
+    b[`${side}Arm`].getWorldPosition(_shoulder);
     _target.set(this.pointAt.x, this.pointAt.y, this.pointAt.z).sub(_shoulder).setY(0).normalize().multiplyScalar(0.62).add(_shoulder);
     _target.y += 0.12; // a little above the shoulder, like a point
     // Elbow out and down, away from her body.
     _pole.copy(_shoulder);
     _pole.y -= 0.3;
-    solveTwoBone(b.RightArm, b.RightForeArm, b.RightHand, _target, _pole, smooth(Math.min(1, this.pointReach)));
+    solveTwoBone(b[`${side}Arm`], b[`${side}ForeArm`], b[`${side}Hand`], _target, _pole, smooth(Math.min(1, this.pointReach)));
   },
 
   /** Whether her hands are free to go with what she says: stood about on her feet, holding nothing, and not already doing something with them. */
   mayGesture() {
     if (this.root.parent !== this.scene || !this.fsm.is('idle') || this.climb) return false;
     if (this.carrying || this.cup || this.pat || this.warmingAt || this.attempt || this.waitHands?.()) return false;
-    return !this.waving && !this.pointing && !this.reaction && !this.throwing;
+    return !this.waving && !(this.pointing && !this.pointing.talk) && !this.reaction && !this.throwing; // showing you a sight keeps its arm
   },
 
   /**
@@ -65,12 +68,16 @@ export const wavingMethods = {
    */
   gestureWithLine(situation, entry, line, seconds, about = null) {
     const p = this.params;
-    const ctx = { handsFree: this.mayGesture(), from: this.root.position, you: this.voice?.listener ?? null, quad: about, chance: this.talkHandsForced ? 1 : p.talkHandsChance, minPoint: p.gesturePointMin, maxPoint: p.gesturePointMax, random: Math.random };
+    const ctx = { handsFree: this.mayGesture(), from: this.root.position, you: this.voice?.listener ?? null, quad: about, facing: this.heading, chance: this.talkHandsForced ? 1 : p.talkHandsChance, minPoint: p.gesturePointMin, maxPoint: p.gesturePointMax, maxAngle: p.gesturePointArc, random: Math.random };
     this.talkHandsForced = false; // the debug panel's "talks with her hands" is for the one line
     const g = gestureFor(situation, entry, line, ctx);
     if (!g) return null;
-    if (g.kind === 'point') this.startPointing(g.at, Math.min(seconds, p.gesturePointSeconds));
-    else this.talkHands = { left: seconds, t: 0 };
+    // A new line's gesture takes over from the last line's.
+    if (g.kind === 'point') {
+      this.talkHands = null;
+      this.startPointing(g.at, Math.min(seconds, p.gesturePointSeconds));
+      this.pointing.talk = true; // a line's point, which the next line may take over
+    } else this.talkHands = { left: seconds, t: 0 };
     this.gesture = g;
     return g;
   },
@@ -90,7 +97,7 @@ export const wavingMethods = {
     if (this.talkHands) this.talkHands.t += dt;
     const t = this.talkHands?.t ?? 0;
     const beat = talkBeat(this.voice?.loudness?.() ?? 0, t);
-    const k = smooth(Math.min(1, this.talkReach)) * 0.85; // never quite all the way: her arms keep a little of what they were doing
+    const k = smooth(Math.min(1, this.talkReach));
     const b = this.rig.bones;
     const root = this.root;
     root.updateMatrixWorld(true);
@@ -98,9 +105,10 @@ export const wavingMethods = {
     for (const a of TALK_ARMS) {
       root.worldToLocal(b[a.arm].getWorldPosition(_shoulder));
       const lift = 0.5 + 0.5 * Math.sin(t * 5.2 + a.phase);
-      _target.set(_shoulder.x - a.side * 0.1 + a.side * 0.06 * beat * lift * a.size, _shoulder.y - 0.44 + 0.16 * beat * lift * a.size, _shoulder.z + 0.26 + 0.07 * beat * a.size);
+      // The IK aims her wrist and the fist reaches on past it, so each hand stays in front of its own shoulder, a little wide, or they cross at her middle; and below her bust, so a fuller figure doesn't take a hand into her chest.
+      _target.set(_shoulder.x + a.side * 0.01 + a.side * 0.07 * beat * lift * a.size, _shoulder.y - this.params.talkHandsDrop + 0.1 * beat * lift * a.size, _shoulder.z + this.params.talkHandsReach + 0.05 * beat * a.size);
       root.localToWorld(_target);
-      _pole.set(_shoulder.x + a.side * 0.3, _shoulder.y - 0.45, _shoulder.z - 0.2); // elbows down, back and a little out
+      _pole.set(_shoulder.x + a.side * 0.35, _shoulder.y - 0.5, _shoulder.z - 0.15); // elbows down, back and out
       root.localToWorld(_pole);
       solveTwoBone(b[a.arm], b[a.fore], b[a.hand], _target, _pole, k);
     }

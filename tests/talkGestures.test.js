@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { gestureFor, gestureTag, talkBeat } from '../src/npc/talkGestures.js';
+import { gestureFor, gestureTag, offFacing, talkBeat } from '../src/npc/talkGestures.js';
 import { Companion } from '../src/npc/companion.js';
 import { CompanionVoice } from '../src/npc/companionVoice.js';
 import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.js';
@@ -15,6 +15,8 @@ const ctx = (over = {}) => ({
   minPoint: 1.5,
   maxPoint: 25,
   random: () => 0.5,
+  facing: null,
+  maxAngle: 1.75,
   ...over,
 });
 
@@ -39,12 +41,20 @@ describe('talkGestures', () => {
     expect(gestureFor('faultBelt', null, 'Belt.', ctx({ handsFree: false }))).toBe(null);
     expect(gestureFor('faultBelt', null, { sound: 'laugh' }, ctx())).toBe(null);
     expect(gestureFor('faultBelt', null, 'Belt.', ctx({ quad: null }))).toBe(null); // no quad known: nothing to point at
+    expect(gestureFor('faultBelt', null, 'Belt.', ctx({ facing: Math.PI }))).toEqual({ kind: 'point', at: { x: 5, y: 0.6, z: 0 } }); // off to her side
+    expect(gestureFor('faultBelt', null, 'Belt.', ctx({ facing: -Math.PI / 2 }))).toBe(null); // right behind her
   });
 
   it('talks with her hands on any other line, by her chance', () => {
     expect(gestureFor('waitingStanding', null, 'Well?', ctx({ chance: 0.6, random: () => 0.5 }))).toEqual({ kind: 'talk' });
     expect(gestureFor('waitingStanding', null, 'Well?', ctx({ chance: 0.4, random: () => 0.5 }))).toBe(null);
     expect(gestureFor(null, null, 'Banter.', ctx({ chance: 1 }))).toEqual({ kind: 'talk' }); // banter has no situation
+  });
+
+  it('measures how far round from her facing something is', () => {
+    expect(offFacing({ x: 0, z: 0 }, { x: 0, z: 5 }, 0)).toBeCloseTo(0);
+    expect(offFacing({ x: 0, z: 0 }, { x: 5, z: 0 }, 0)).toBeCloseTo(Math.PI / 2);
+    expect(offFacing({ x: 0, z: 0 }, { x: 0, z: -5 }, 0.1)).toBeCloseTo(Math.PI - 0.1);
   });
 
   it('moves her hands more as her voice is louder', () => {
@@ -83,6 +93,7 @@ function standIn() {
     rig: { bones },
     params: { ...DEFAULT_COMPANION_PARAMS, talkHandsChance: 1 },
     fsm: { is: (...s) => s.includes('idle') },
+    heading: 0,
     waving: null,
     pointing: null,
     reaction: null,
@@ -98,12 +109,12 @@ const handAt = (bones, side) => bones[`${side}Hand`].getWorldPosition(new THREE.
 describe('the poser plays a line\'s gesture', () => {
   it('points her right arm at the quad a line is about', () => {
     const { her, bones } = standIn();
-    const before = handAt(bones, 'Right');
+    const before = handAt(bones, 'Left');
     const g = her.gestureWithLine('faultPuncture', null, 'One of the tyres is soft.', 3, new THREE.Vector3(6, 0.5, 0));
     expect(g.kind).toBe('point');
     for (let i = 0; i < 30; i++) her.posePointing(1 / 30);
-    const after = handAt(bones, 'Right');
-    expect(after.x).toBeGreaterThan(before.x + 0.3); // out towards the quad, off to her left
+    const after = handAt(bones, 'Left'); // it is on her left, so her left arm
+    expect(after.x).toBeGreaterThan(before.x + 0.3); // out towards the quad
     expect(after.y).toBeGreaterThan(before.y + 0.3); // up from her side
   });
 
@@ -111,7 +122,7 @@ describe('the poser plays a line\'s gesture', () => {
     const { her, bones } = standIn();
     her.gestureWithLine('playerBack', null, 'There you are.', 3);
     for (let i = 0; i < 30; i++) her.posePointing(1 / 30);
-    expect(handAt(bones, 'Right').z).toBeGreaterThan(0.4); // forward, to you in front of her
+    expect(handAt(bones, 'Right').z).toBeGreaterThan(0.4); // forward, to you in front of her (dead ahead: the right)
   });
 
   it('brings both hands up in front of her for a line she talks with her hands, and lets them go after', () => {
@@ -124,6 +135,15 @@ describe('the poser plays a line\'s gesture', () => {
     expect(handAt(bones, 'Left').z).toBeGreaterThan(0.1);
     for (let i = 0; i < 60; i++) her.poseTalkHands(1 / 30); // the line has ended
     expect(her.talkHands).toBe(null);
+  });
+
+  it('lets a new line\'s point take over from talking with her hands, but not from showing you a sight', () => {
+    const { her } = standIn();
+    her.gestureWithLine('waitingStanding', null, 'Well?', 5);
+    expect(her.gestureWithLine('faultBelt', null, 'The belt.', 2, new THREE.Vector3(0, 0.5, 6)).kind).toBe('point');
+    expect(her.talkHands).toBe(null);
+    her.startPointing({ x: 0, y: 0, z: 9 }, 5); // a sight she has brought you to
+    expect(her.gestureWithLine('waitingStanding', null, 'Look.', 2)).toBe(null);
   });
 
   it('keeps her hands to herself while they are full', () => {
@@ -154,5 +174,19 @@ describe('a line carries its gesture from the voice', () => {
     const [situation, entry, line, seconds, about] = seen[0];
     expect([situation, entry.lines[0], line, seconds]).toEqual(['faultBelt', 'That is the belt.', 'That is the belt.', 2]);
     expect(about.x).toBe(5);
+  });
+
+  it('a line said out of earshot still has its gesture', () => {
+    const seen = [];
+    const voice = Object.assign(Object.create(CompanionVoice.prototype), {
+      companion: { gestureWithLine: (...a) => seen.push(a) },
+      head: new THREE.Vector3(0, 1.6, 0),
+      listener: new THREE.Vector3(0, 1.7, 500),
+      params: { ...DEFAULT_COMPANION_PARAMS, captions: false },
+      chatter: { lines: {} },
+    });
+    expect(voice.speak('Well?', {})).toBe(0);
+    expect(seen).toHaveLength(1);
+    expect(seen[0][3]).toBeGreaterThan(0); // as long as the line would take
   });
 });

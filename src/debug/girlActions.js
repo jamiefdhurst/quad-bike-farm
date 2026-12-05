@@ -9,6 +9,7 @@ import { exhaustSideOf } from '../npc/exhaustBurn.js';
 import { meanSkill } from '../npc/lPlates.js';
 import { ridingNow } from '../npc/ridingPose.js';
 import { overGate } from '../npc/gateClimb.js';
+import { offFacing } from '../npc/talkGestures.js';
 
 /**
  * @typedef {object} GirlAction
@@ -662,6 +663,7 @@ export function girlActions(g) {
         if (!q) return toast('There is no quad on the farm');
         const d = q.position.distanceTo(c.root.position);
         if (d < c.params.gesturePointMin || d > c.params.gesturePointMax) return toast(`The nearest quad is ${d.toFixed(0)} m from ${c.name}: too close or too far to point at`);
+        if (offFacing(c.root.position, q.position, c.heading) > c.params.gesturePointArc) return toast(`The nearest quad is behind ${c.name}: she doesn't point over her shoulder`);
         c.voice.about = q.position; // as her engine watch does: the line is about this one
         c.voice.say('diagnoseFine', { force: true });
         c.voice.about = null;

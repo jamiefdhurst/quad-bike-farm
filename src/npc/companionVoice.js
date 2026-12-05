@@ -1023,7 +1023,11 @@ export class CompanionVoice {
     let seconds;
     if (typeof line === 'string') {
       const hearing = this.hearing(shout);
-      if (hearing <= 0) return 0; // out of earshot: she said it, nobody heard
+      if (hearing <= 0) {
+        // Out of earshot: she said it, nobody heard, but her hands still go with it.
+        this.companion.gestureWithLine?.(situation, situation ? this.chatter.lines[situation] : null, line, Speech.duration(line, p.speechRate), this.about);
+        return 0;
+      }
       this.speech.stop();
       seconds = this.sounds.say(line, this.head, p.voiceVolume * raise, voice);
       if (!seconds) {

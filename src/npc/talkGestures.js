@@ -23,11 +23,18 @@ export function gestureTag(situation, entry) {
   return null;
 }
 
+/** How far round from where she faces (`facing`, 0 facing +z) `at` is, seen from `from`: 0 straight ahead, π right behind her. */
+export function offFacing(from, at, facing) {
+  const a = Math.atan2(at.x - from.x, at.z - from.z) - facing;
+  return Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
+}
+
 /**
  * The gesture for a line she is starting, or null for none. `line` is what she says (a { sound } gets none); `ctx` has `handsFree`
  * (stood about with nothing in her hands), `from` (where she is, { x, y, z }), `you` (your head) and `quad` (the quad the line is about,
- * a position), `chance` (her `talkHandsChance`), `minPoint` and `maxPoint` (metres) and `random`. She points only at something far
- * enough off to point at and near enough to mean; otherwise a tagged line is talked with her hands like any other, by chance.
+ * a position), `facing` (her heading, 0 facing +z), `chance` (her `talkHandsChance`), `minPoint` and `maxPoint` (metres), `maxAngle`
+ * (radians off her facing) and `random`. She points only at something far enough off to point at, near enough to mean and not behind
+ * her (she would have to turn round); otherwise a tagged line is talked with her hands like any other, by chance.
  */
 export function gestureFor(situation, entry, line, ctx) {
   if (typeof line !== 'string' || !ctx.handsFree) return null;
@@ -35,7 +42,8 @@ export function gestureFor(situation, entry, line, ctx) {
   const at = tag === 'you' ? ctx.you : tag === 'quad' ? ctx.quad : null;
   if (at && ctx.from) {
     const d = Math.hypot(at.x - ctx.from.x, at.z - ctx.from.z);
-    if (d >= ctx.minPoint && d <= ctx.maxPoint) return { kind: 'point', at: { x: at.x, y: at.y, z: at.z } };
+    const off = ctx.facing == null ? 0 : offFacing(ctx.from, at, ctx.facing);
+    if (d >= ctx.minPoint && d <= ctx.maxPoint && off <= ctx.maxAngle) return { kind: 'point', at: { x: at.x, y: at.y, z: at.z } };
   }
   return ctx.random() < ctx.chance ? { kind: 'talk' } : null;
 }

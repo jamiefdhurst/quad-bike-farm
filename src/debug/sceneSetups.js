@@ -526,7 +526,7 @@ export function talkHands(g, say) {
   const late = stillDown(g);
   if (late.length) return late;
   const { x, z } = q.position;
-  const you = { x: x + 6, z: z + 5 };
+  const you = { x: x + 1, z: z + 6 }; // so the quad is off to their front left, not behind them
   girls.forEach((c, i) => stand(g, c, x + 4 + i * 1.3, z + i * 0.9, you));
   say(`tp me ${you.x.toFixed(1)} ${you.z.toFixed(1)}`);
   const steps = [...girls.map((c) => `girl ${c.character.id} talk-hands`), ...girls.map((c) => `girl ${c.character.id} point-quad`)];
