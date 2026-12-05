@@ -44,6 +44,30 @@ export function pullCordAt(quad, willPull = true) {
   return quad.cordAt;
 }
 
+/**
+ * How far out from its middle a vehicle reaches at `z` (its own frame), counting only what is below 0.55 m, where her shins and feet would
+ * meet it: the wheels, the footboards, a mower's deck. Measured once per vehicle from its meshes' bounds, in 0.1 m slices along it.
+ */
+export function lowEdge(quad, z) {
+  if (!quad.lowEdges) {
+    const slices = new Map();
+    const box = new THREE.Box3();
+    const toModel = new THREE.Matrix4();
+    quad.model.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(quad.model.matrixWorld).invert();
+    quad.model.traverse((o) => {
+      if (!o.isMesh || !o.geometry || !o.visible || o === quad.proxy || o.material?.transparent) return; // not the proxy, nor light: beams, glass, smoke
+      o.geometry.boundingBox ?? o.geometry.computeBoundingBox();
+      box.copy(o.geometry.boundingBox).applyMatrix4(toModel.multiplyMatrices(inv, o.matrixWorld));
+      if (box.min.y > (quad.groundOffset ?? 0) + 0.55 || box.isEmpty()) return; // the model's y = groundOffset is the ground
+      const wide = Math.max(Math.abs(box.min.x), Math.abs(box.max.x));
+      for (let i = Math.floor(box.min.z / 0.1); i <= Math.floor(box.max.z / 0.1); i++) slices.set(i, Math.max(slices.get(i) ?? 0, wide));
+    });
+    quad.lowEdges = slices;
+  }
+  return quad.lowEdges.get(Math.floor(z / 0.1)) ?? 0;
+}
+
 export const controlHandsMethods = {
   /** Her tuning: the game's shared copy (girlGround.js), or the defaults in a test. */
   get controlHandsP() {
@@ -55,7 +79,7 @@ export const controlHandsMethods = {
     const q = this.quad;
     if (!q || q.tractor || q.driverStand || q.car) return null;
     if (this.fsm.is('starting')) return this.attempt;
-    if (this.fsm.is('driving') && ridesAstride(this, q)) return this.drive?.attempt ?? null;
+    if (this.fsm.is('driving') && (ridesAstride(this, q) || q.unit?.spec.mower)) return this.drive?.attempt ?? null; // the mower's key and choke are in reach of its seat
     return null;
   },
 
@@ -65,6 +89,7 @@ export const controlHandsMethods = {
     if (!(control in parts)) parts[control] = CONTROLS[control].parts.map((n) => q.model.getObjectByName(n)).find(Boolean) ?? null;
     const part = parts[control];
     if (part && control === 'gearLever') return part.localToWorld(out.copy(PEG));
+    if (part?.userData.cordRest) return part.parent.localToWorld(out.copy(part.userData.cordRest)); // where the handle rests, not where her hand has it
     if (part) return part.getWorldPosition(out);
     return out.copy(q.localToWorld(...CONTROLS[control].at));
   },
@@ -96,6 +121,7 @@ export const controlHandsMethods = {
     // Nothing on a control and nothing easing off one: no work this frame.
     if (!hands.hand && !hands.foot && !hands.eyes && (this.ctlHandK ?? 0) < 0.01 && (this.ctlFootK ?? 0) < 0.01) {
       this.ctlHand = this.ctlFoot = null;
+      if (q.cordDrawn?.visible) this.drawCord(q, null);
       return;
     }
     q.model.updateMatrixWorld(true);
@@ -117,6 +143,8 @@ export const controlHandsMethods = {
     this.ctlHandK = (this.ctlHandK ?? 0) + ((h ? 1 : 0) - (this.ctlHandK ?? 0)) * Math.min(1, dt * 8);
     if (this.ctlHand && this.ctlHandK > 0.01) this.reachControlHand(q, this.ctlHand, smooth(Math.min(1, this.ctlHandK)));
     else if (!h) this.ctlHand = null;
+    // The cord's handle in her hand while she holds or yanks it, the cord drawn out behind it; back in its place when she lets go.
+    this.drawCord(q, h?.control === 'cord' && this.ctlHandK > 0.5 ? this.rig.bones[`${this.ctlHand.name}Hand`] : null);
 
     // Her left toe to the gear lever.
     const f = hands.foot;
@@ -124,6 +152,43 @@ export const controlHandsMethods = {
     this.ctlFootK = (this.ctlFootK ?? 0) + ((f ? 1 : 0) - (this.ctlFootK ?? 0)) * Math.min(1, dt * 10);
     if (this.ctlFoot && this.ctlFootK > 0.01) this.reachControlToe(q, this.ctlFoot, smooth(Math.min(1, this.ctlFootK)));
     else if (!f) this.ctlFoot = null;
+  },
+
+  /**
+   * Puts the quad's cord handle in `hand` (a bone), with the cord drawn from where the handle rests to it, or with `hand` null puts it back
+   * and winds the cord in. Nothing else moves the handle: yours stays put when you pull it, as it always has.
+   */
+  drawCord(q, hand) {
+    const part = q.controlParts?.cord;
+    if (!part?.parent) return;
+    const rest = (part.userData.cordRest ??= part.position.clone());
+    let cord = q.cordDrawn;
+    if (!hand) {
+      if (cord?.visible || !part.position.equals(rest)) {
+        part.position.copy(rest);
+        part.updateMatrixWorld(true);
+        if (cord) cord.visible = false;
+      }
+      return;
+    }
+    if (!cord) {
+      cord = q.cordDrawn = new THREE.Mesh(new THREE.CylinderGeometry(0.0025, 0.0025, 1, 6).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ color: 0x2a2a28, roughness: 0.8 }));
+      cord.name = 'cordDrawn';
+      part.parent.add(cord);
+    }
+    // The handle in her fist: a little past her wrist along her hand.
+    hand.getWorldPosition(_end);
+    hand.parent.getWorldPosition(_joint); // her forearm: the fist is on along the line from it
+    _end.add(_off.subVectors(_end, _joint).normalize().multiplyScalar(0.06));
+    const at = part.parent.worldToLocal(_end);
+    part.position.copy(at);
+    part.updateMatrixWorld(true);
+    const len = at.distanceTo(rest);
+    cord.visible = len > 0.01;
+    cord.position.copy(rest);
+    cord.quaternion.setFromUnitVectors(_axis.set(0, 1, 0), _off.subVectors(at, rest).normalize());
+    cord.scale.set(1, Math.max(len, 1e-3), 1);
+    cord.updateMatrixWorld(true);
   },
 
   /** Reaches one hand to the control, through the move controlPose says, blended by `k`. */
@@ -168,6 +233,22 @@ export const controlHandsMethods = {
     if (dz < 1e-3 && Math.abs(dx) < 1e-3 && drop < 1e-3) return;
     const feet = ['Left', 'Right'].map((side) => b[`${side}Foot`]?.getWorldPosition(new THREE.Vector3()) ?? null);
     const step = _off.set(dx, 0, dz).multiplyScalar(k).applyQuaternion(_rootQ);
+    // Never in over the vehicle: her feet stop 0.1 m short of its outline at shin height, whatever stands out there (the mower's deck).
+    const q = this.quad;
+    if (q?.model) {
+      const inv = _q.copy(_modelQ).invert();
+      const v = _part.copy(step).applyQuaternion(inv);
+      for (const f of feet) {
+        if (!f) continue;
+        const at = q.model.worldToLocal(_local.copy(f));
+        const side = Math.sign(at.x) || 1;
+        const edge = lowEdge(q, at.z + v.z) + 0.1;
+        // In towards the middle only as far as the edge, and not at all if she is already within it.
+        if (side > 0) v.x = Math.max(v.x, Math.min(edge - at.x, 0));
+        else v.x = Math.min(v.x, Math.max(-edge - at.x, 0));
+      }
+      step.copy(v.applyQuaternion(_modelQ));
+    }
     const stoop = (this.ctlStoop ??= { from: new THREE.Vector3(), to: new THREE.Vector3(), on: false });
     stoop.from.copy(hips.position);
     hips.getWorldPosition(_joint).add(step);

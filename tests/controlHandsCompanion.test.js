@@ -1,6 +1,9 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
-import { pullCordAt } from '../src/npc/companionControlHands.js';
+import { pullCordAt, lowEdge, controlHandsMethods } from '../src/npc/companionControlHands.js';
+import { ridesAstride } from '../src/npc/ridingPose.js';
+import { footMarkName } from '../src/vehicle/footMarks.js';
+import * as MOWER from '../src/vehicle/mowerBody.js';
 import { Companion } from '../src/npc/companion.js';
 
 /** A stand-in quad: a model with a cord handle at `x` (its left is +x), and an engine as the cord needs it. */
@@ -40,5 +43,43 @@ describe('standing at the cord to pull it (#193)', () => {
     const amy = { ...jess, params: { startPullWhenFlat: 0 }, root: { parent: jess.scene } };
     const a = Companion.prototype.startPoint.call(amy, quad({ x: -0.3 }));
     expect(a.side).toBe(1); // her near side, by the bars
+  });
+});
+
+describe('a girl on the ride-on mower (#193)', () => {
+  let mower;
+  beforeAll(async () => {
+    const { buildAllModels } = await import('./helpers/vehicleModels.js');
+    mower = (await buildAllModels()).find((m) => m.id === 'clipper').model;
+  }, 60000);
+
+  it('has grips on its wheel rim and marks on its footplates for her hands and feet, low on the rim and on the plates\' ribs', () => {
+    const { MOWER_FOOT } = MOWER;
+    for (const name of ['gripLeft', 'gripRight', footMarkName('riderAnchor', 'L'), footMarkName('riderAnchor', 'R')]) expect(mower.getObjectByName(name), name).toBeTruthy();
+    mower.updateMatrixWorld(true);
+    const root = mower.getObjectByName('bodyRoot');
+    const at = (n) => root.worldToLocal(mower.getObjectByName(n).getWorldPosition(new THREE.Vector3()));
+    expect(at('gripLeft').x).toBeGreaterThan(0.1); // her left
+    expect(at('gripRight').x).toBeLessThan(-0.1);
+    expect(at('gripLeft').y).toBeLessThan(at('riderHands').y); // below the wheel's middle, towards her
+    const l = at(footMarkName('riderAnchor', 'L'));
+    expect(Math.abs(l.x - MOWER_FOOT.x)).toBeLessThan(MOWER_FOOT.w / 2); // on the plate
+    expect(l.y).toBeGreaterThan(MOWER_FOOT.y);
+    expect(l.z).toBeLessThan(MOWER_FOOT.z0);
+    expect(l.z).toBeGreaterThan(MOWER_FOOT.z1);
+  });
+
+  it('is not ridden like a quad (no leaning into turns or standing on footboards), but her hands still work its key and choke', () => {
+    const q = { unit: { spec: { mower: true } } };
+    expect(ridesAstride({}, q)).toBe(false);
+    expect(ridesAstride({}, { unit: { spec: {} } })).toBe(true);
+    const her = { quad: q, fsm: { is: (s) => s === 'driving' }, drive: { attempt: { phase: 'reach' } }, motoRide: false };
+    expect(controlHandsMethods.controlAttempt.call(her)).toBe(her.drive.attempt);
+  });
+
+  it('keeps her feet out of its outline at shin height when she steps in to a control', () => {
+    const q = { model: mower, groundOffset: 0 };
+    expect(lowEdge(q, 0)).toBeGreaterThan(0.5); // the deck and the wheels
+    expect(lowEdge(q, 5)).toBe(0); // nothing out past its nose
   });
 });
