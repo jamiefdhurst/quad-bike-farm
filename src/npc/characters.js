@@ -82,6 +82,7 @@ export const CHARACTERS = [
       towDistractChance: 0.004,
       radioKeen: 0.1, // would rather hear the engine: turns the radio down, then off
       reactEarsChance: 0.85, // covers her ears at revs beside her; claps a jump rather than cheering
+      slipCatch: 0.8, // careful on her feet: mostly catches a slip on the ice
       reactDarkRange: 1.2, // jumpy in the dark: hears a bump from over twice as far
       reactDarkChance: 0.35,
       reactStartleChance: 0.95, // a pheasant out of the hedge makes her jump
@@ -171,6 +172,7 @@ export const CHARACTERS = [
       photoPalm: 0.08,
       reactCheerArms: 1,
       reactFlinch: 0.7,
+      slipCatch: 0.6, // hurries, so goes down more often when a foot goes
       memoryFade: 0.0008, // forgets a bad bog sooner, and a win (memory.js)
       needThrillRise: 0.003, // gets restless for a bit of excitement sooner (needs.js)
       needSleepRise: 0.0016, // up late, so sleepy sooner

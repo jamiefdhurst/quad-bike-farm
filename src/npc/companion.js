@@ -47,6 +47,8 @@ import { moveMethods, DEFAULT_MOVE_PARAMS } from './companionMoves.js';
 import { DEFAULT_IDLE_POSE_PARAMS } from './poseMoves.js';
 import { Attention, DEFAULT_NOTICE_PARAMS, hearingFactor } from './attention.js';
 import { reactingMethods } from './companionReacting.js';
+import { gaitMethods } from './companionGait.js';
+import { GroundGait } from './groundGait.js';
 import { availabilityOf, JOBS } from './availability.js';
 import { Needs } from './needs.js';
 import { BackNap } from './backNap.js';
@@ -230,6 +232,12 @@ export class Companion {
     this.sideBlend = 0; // 0..1: how far she's turned round to sit that way
     this.sideSlip = new SideSaddleSlip();
     this.slipping = false; // she's coming off the back because she slid
+    // The ground in her walk: arms out on the rough, round puddles, hunched into the wind, a slip on ice (companionGait.js, #190). First,
+    // so whatever has her hands (carrying, a mug) poses over it.
+    this.gait = new GroundGait();
+    this.gaitParams = null; // the game swaps in its tunable copy
+    this.ground = null; // the game's: { at(x, z, heading), puddles(), water, wind() } (what is under her and the air round her)
+    this.rig.posers.push((dt) => this.poseGait(dt));
     this.rig.posers.push((dt) => this.pillion.apply(dt));
     // Hands on the bars while she's driving (companionDriving.js).
     this.rig.posers.push((dt) => this.poseDriving(dt));
@@ -1282,6 +1290,10 @@ export class Companion {
     to.normalize();
 
     let desired = Math.atan2(to.x, to.z);
+    // A puddle in her way: she picks round it (groundGait.js), unless something solid has her going round already.
+    const puddle = this.puddleTurn(pos, desired, target);
+    desired += puddle.turn;
+    this.gaitPicking = puddle.picking;
     this.avoidTimer -= dt;
     this.holdTimer -= dt;
     if (this.stuckTimer < 5) {
@@ -1322,12 +1334,13 @@ export class Companion {
     // A way to go and she jogs (not when sneaking up on someone or wandering about, which the walking state says).
     this.jogging = this.mayJog && jogging(this.jogging, dist, this.homeParams ?? DEFAULT_HOME_PARAMS);
     const jog = this.jogging ? (this.homeParams ?? DEFAULT_HOME_PARAMS).jogBoost : 1;
-    const speed = p.walkSpeed * this.paceBoost * this.paceMul * this.carryPace * jog * turnFactor * Math.min(1, dist / 0.6 + 0.3);
+    const ground = this.gaitNow.now.pace * this.gaitNow.slipPace(this.gaitP); // slower on the rough, into the wind, and caught in a slip
+    const speed = p.walkSpeed * this.paceBoost * this.paceMul * this.carryPace * jog * ground * turnFactor * Math.min(1, dist / 0.6 + 0.3);
     pos.x += Math.sin(this.heading) * speed * dt;
     pos.z += Math.cos(this.heading) * speed * dt;
     pos.y = this.world.standAt?.(pos.x, pos.z) ?? this.world.heightAt(pos.x, pos.z); // down the barn pit's steps when she goes in (she walks round it otherwise)
     this.root.rotation.y = this.heading;
-    this.rig.setTimeScale(Math.min(speed / p.walkAnimSpeed, this.jogging ? (this.homeParams ?? DEFAULT_HOME_PARAMS).jogAnimMax : Infinity));
+    this.rig.setTimeScale(Math.min((speed / p.walkAnimSpeed) * this.gaitNow.now.steps, this.jogging ? (this.homeParams ?? DEFAULT_HOME_PARAMS).jogAnimMax : Infinity)); // shorter, quicker steps on the rough
 
     // Track progress so she can push through if she gets wedged.
     if (pos.distanceTo(this.lastPos) < 0.3 * dt) this.stuckTimer += dt;
@@ -1493,6 +1506,7 @@ Object.defineProperties(Companion.prototype, Object.getOwnPropertyDescriptors(mo
 // (restingMethods has getters, so copy its descriptors rather than assigning.)
 Object.defineProperties(Companion.prototype, Object.getOwnPropertyDescriptors(restingMethods));
 Object.defineProperties(Companion.prototype, Object.getOwnPropertyDescriptors(reactingMethods));
+Object.defineProperties(Companion.prototype, Object.getOwnPropertyDescriptors(gaitMethods));
 
 // Idle behaviour -------------------------------------------------------------
 
@@ -1754,6 +1768,7 @@ export const STATES = {
       if (this.lookLeadLeft <= 0) this.rig.play('Walking', { fade: 0.25 });
     },
     exit() {
+      this.endGait(); // stood up straight if a slip had her down
       this.mayJog = false;
       this.jogging = false;
       this.pace = null; // the walk's over; the next one has its own
@@ -1768,6 +1783,8 @@ export const STATES = {
         if ((this.lookLeadLeft -= dt) > 0) return;
         this.rig.play('Walking', { fade: 0.25 });
       }
+      // The ground under her and the wind (companionGait.js): down from a slip, she doesn't walk on until she's up.
+      if (this.stepGait(dt)) return;
       const t = data.target();
       // Hold back near a moving quad until it stops.
       if ((data.goal === 'mount' || data.goal === 'drive') && this.quad.speed > this.params.maxMountSpeed) {

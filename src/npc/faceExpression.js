@@ -25,6 +25,7 @@ export const REACTION_FACES = {
   coverEars: 'grimace',
   turnAway: 'grimace',
   gasp: 'surprised',
+  slip: 'surprised',
   cheer: 'laugh',
   wave: 'smile',
   pose: 'smile',
