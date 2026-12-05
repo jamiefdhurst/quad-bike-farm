@@ -2350,7 +2350,9 @@ export const FAQ_SECTIONS = [
           on her. On a very warm day (over 20°C at its warmest) Jess may turn up in just a string crop-top. Their hair is dealt
           the same way: some days a girl has it tied back in a high ponytail with an elastic, Amy about one day in three and Jess about one in
           seven. It swings as she walks and rides, blows in the wind, comes out under the back of her helmet, and tucks away under her hood. A day's outfit stays the
-          same all day, and a jumper or a wax jacket goes on over whatever they're wearing.`,
+          same all day, and a jumper or a wax jacket goes on over whatever they're wearing. What is under a layer stays under it: her polo
+          doesn't come through a shirt or a plaid at her shoulders when she puts her arms up, its placket and buttons show only down the
+          open neck of a shirt or second polo over it, and an untucked plaid hangs clear of her shorts at her hips.`,
         tip: 'The girls dress differently from day to day: a polo, a plaid shirt, two polos, a shirt and tie, or on a hot day a crop-top for Jess.',
       },
       {

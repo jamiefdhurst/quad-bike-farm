@@ -13,7 +13,7 @@
 //   node tools/bustReview.mjs --look 1 --open amy:0,jess:3   and her polo's buttons undone, as many as given
 //   node tools/bustReview.mjs --look 26 --shirt jess:7      and her shirt's (a buttoned plaid, or a shirt and tie, loosened with any)
 //   node tools/bustReview.mjs --out bust-b          the folder under .scratch/shots/ (default bust-review)
-//   --views front,three,side,below (and threeBack, back)   --girls amy,jess   --soft (software GL, slow; the default is the GPU)
+//   --views front,three,side,below (and threeBack, back, belowLeft, belowRight)   --girls amy,jess   --soft (software GL, slow; the default is the GPU)
 //   --hide polo,poloCollar,body       hide what she wears by name, or her body (to see what is under it, or through a gap)
 //   --arms up                         her arms raised, as the clothes test's arms-up pose has them (tests/helpers/clothesThrough.js)
 //   --through                         from below, what each ray meets first, by mesh: a top under a layer, met first, shows through
