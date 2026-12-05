@@ -72,8 +72,7 @@ export class UtvMount {
       if (!c?.fsm) continue;
       const d = c.fsm.data;
       const busy = c.fsm.is('boarding') || (c.fsm.is('onTrailer') && (d?.leaving || d?.fromWorld)) || (c.fsm.is('walking') && d?.goal === 'board' && c.root.position.distanceTo(this.quad.position) < 3.5);
-      const side = this.doorSideOf(slot);
-      if (busy && side) out[side] = true;
+      if (busy) out[this.doorSideOf(slot) ?? 'left'] = true; // the bed, climbed onto from behind, swings the passenger's net as it always has
     }
     for (const { side } of this.clearing.values()) out[side] = true;
     return out;
