@@ -16,7 +16,7 @@ const SAMPLE_EVERY = 0.25; // seconds between looks at the ground under her (the
 export const gaitMethods = {
   /** Her gait's tuning: the game's shared copy, or the defaults in a test. */
   get gaitP() {
-    return this.gaitParams ?? DEFAULT_GAIT_PARAMS;
+    return this.ground?.params ?? DEFAULT_GAIT_PARAMS;
   },
 
   /** Her walk on the ground (groundGait.js), made the first time it's wanted (a stand-in girl in a test has none). */
@@ -50,7 +50,7 @@ export const gaitMethods = {
     }
     const wind = this.ground?.wind?.();
     const gait = this.gaitNow;
-    const was = !!gait.slip;
+    const wasDown = gait.down; // only a fall changed her clip; a caught slip leaves her stride as it was
     const ev = gait.update(dt, {
       feel: this.gaitFeel ?? { rough: 0, slippery: 0 },
       wind: wind ? windOn(this.heading, wind, p) : null,
@@ -68,7 +68,7 @@ export const gaitMethods = {
       this.poseDown();
       return true;
     }
-    if (was && !gait.slip) this.getUpFromSlip(true);
+    if (wasDown && !gait.slip) this.getUpFromSlip(true);
     return false;
   },
 
@@ -88,6 +88,8 @@ export const gaitMethods = {
   /** Back on her feet after going down: upright, and walking again if she's still on her way (`walking`). */
   getUpFromSlip(walking) {
     this.root.rotation.set(0, this.heading, 0);
+    const { x, z } = this.root.position;
+    this.root.position.y = this.world.standAt?.(x, z) ?? this.world.heightAt(x, z); // on her feet, not where she lay
     if (walking) this.rig.play('Walking', { fade: 0.25 });
   },
 
@@ -115,7 +117,7 @@ export const gaitMethods = {
     if (!b.Spine2 || !b.Neck) return;
     // Arms held out from her sides for balance, the elbows a little bent (not with her hands full); a hunch over from the chest, a lean
     // into a side wind, head down.
-    const arms = this.carry || this.cup || this.warmingAt ? 0 : n.arms;
+    const arms = this.carrying || this.cup || this.warmingAt ? 0 : n.arms;
     rig.rotateAboutRootAxis(b.LeftArm, AXIS_Z, arms);
     rig.rotateAboutRootAxis(b.RightArm, AXIS_Z, -arms);
     rig.rotateAboutRootAxis(b.LeftForeArm, AXIS_X, -0.4 * arms);

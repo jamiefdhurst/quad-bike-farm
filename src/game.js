@@ -44,7 +44,7 @@ import { PAD_RANGES } from './input/gamepad.js';
 import { padPrompt } from './input/padLabels.js';
 import { Rumble, DEFAULT_RUMBLE_PARAMS, RUMBLE_RANGES, playRumble } from './input/rumble.js';
 import { DEFAULT_SOUND_PARAMS, SOUND_PARAM_RANGES } from './audio/audioParams.js';
-import { Companion } from './npc/companion.js';
+import { Companion, makeGirlGround } from './npc/companion.js';
 import { CompanionVoice } from './npc/companionVoice.js';
 import { Speech, CompanionSounds } from './audio/companionAudio.js';
 import { DEFAULT_COMPANION_PARAMS, COMPANION_PARAM_RANGES } from './npc/companionParams.js';
@@ -403,8 +403,6 @@ import { WallCalendar } from './world/wallCalendar.js';
 import { TrophyShelf } from './world/trophyShelf.js';
 import { MuckView } from './world/muckView.js';
 import { createSurfaceSampler } from './audio/rideEvents.js';
-import { DEFAULT_GAIT_PARAMS, GAIT_PARAM_RANGES } from './npc/groundGait.js';
-import { puddleSpots } from './world/yardGround.js';
 import { DEFAULT_HAY_PARAMS, STACK_CAPACITY } from './world/haymaking.js';
 import { MowHost } from './world/mowHost.js';
 import { MowGrid, DEFAULT_MOW_PARAMS, MOW_PARAM_RANGES, lawnPlots } from './world/mowing.js';
@@ -718,9 +716,6 @@ export class Game {
     this.thrownParams = { ...DEFAULT_THROWN_PARAMS }; // and coming off it (npc/companionThrown.js)
     registerTuning('Mini moto nerve', this.motoParams, MOTO_PARAM_RANGES);
     registerTuning('Thrown off the moto', this.thrownParams, THROWN_PARAM_RANGES);
-    this.gaitParams = { ...DEFAULT_GAIT_PARAMS }; // the ground in her walk: rough, puddles, wind, a slip (npc/groundGait.js, #190)
-    registerTuning('Her walk on the ground', this.gaitParams, GAIT_PARAM_RANGES);
-    this.girlGround = this.makeGirlGround();
     const sumpRandom = createRandom(this.farmSeed ^ 0x0115);
     const sumpUnits = this.units.filter((u) => u.quad.sump);
     const burnerId = pickBurner(sumpUnits.map((u) => u.id), sumpRandom);
@@ -1197,10 +1192,8 @@ export class Game {
       c.walkParams = this.walkParams;
       c.knows = new FaultKnowledge(Math.random, this.wontParams);
       c.motMinds = (specId) => girlMinds(c.character.id, !!specId && !!this.villageHost?.mot?.failed(specId)); // a Tor or Crag that failed its MOT (farm/mot.js)
-      c.motoParams = this.motoParams;
-      c.thrownParams = this.thrownParams;
-      c.gaitParams = this.gaitParams;
-      c.ground = this.girlGround;
+      // The mini moto's nerve and coming off it, and the ground in her walk: rough, puddles, wind, a slip (npc/girlGround.js, #190).
+      Object.assign(c, { motoParams: this.motoParams, thrownParams: this.thrownParams, ground: (this.girlGround ??= makeGirlGround(this)) });
     }
     this.homeParams = { ...DEFAULT_HOME_PARAMS }; // bringing a quad back near the barn when done, and jogging (npc/homeParking.js)
     for (const c of this.companions) c.homeParams = this.homeParams;
@@ -8696,36 +8689,6 @@ export class Game {
   /** The loose state of this model on its vehicle (vehicle/looseThings.js), made when first asked for; loading a bed clears it (CargoHold.load). */
   looseOf(model) {
     return (model.userData.loose ??= newLoose());
-  }
-
-  /**
-   * What a girl on foot reads of the ground and the air (npc/companionGait.js, #190): the surfaces under her (the footsteps' sampler), the
-   * slope along her heading, how wet and frosty it is and whether she's under a roof; the track's puddles and their water's radius; the wind.
-   */
-  makeGirlGround() {
-    let surfaceAt = null;
-    let yardPuddles = null;
-    const game = this;
-    const height = (x, z) => this.world.heightAt(x, z);
-    return {
-      at: (x, z, heading) => {
-        surfaceAt ??= createSurfaceSampler(this.world);
-        const ahead = 0.5;
-        const grade = (height(x + Math.sin(heading) * ahead, z + Math.cos(heading) * ahead) - height(x, z)) / ahead;
-        return { shares: surfaceAt(x, z), grade, wet: this.weather?.wet ?? 0, frost: this.weather?.frost ?? 0, covered: !!this.world.covered?.(x, z) };
-      },
-      // The track's puddles, always there, and the yard's standing water once the ground is wet enough for it to show (world/yardKit.js).
-      puddles: () => {
-        const track = this.world.heights?.puddles ?? [];
-        if ((this.weather?.wet ?? 0) < 0.35) return track;
-        yardPuddles ??= puddleSpots(this.world.layout).map((q) => ({ x: q.x, z: q.z, r: Math.max(q.rx, q.rz) }));
-        return yardPuddles.length ? [...track, ...yardPuddles] : track;
-      },
-      get water() {
-        return 0.8 * (game.world.layout?.puddleRadius ?? 1.7); // the water's edge in the hollow (audio/rideEvents.js)
-      },
-      wind: () => this.wind,
-    };
   }
 
   /** Steam off the tea on the racks, in the girl's hands and at the flask, thinner as it cools and bent by the wind (npc/steam.js). */

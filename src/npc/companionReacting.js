@@ -99,8 +99,8 @@ export const reactingMethods = {
       if (r.type === 'stepBack') return;
     }
     if (r.type === 'slip') {
-      // A foot gone from under her (groundGait.js): both arms flung out and up, her weight thrown back, her head up.
-      for (const a of ARMS) {
+      // A foot gone from under her (groundGait.js): both arms flung out and up (not with her hands full), her weight thrown back, her head up.
+      if (!this.carrying && !this.cup && !this.warmingAt) for (const a of ARMS) {
         rig.rotateAboutRootAxis(b[a.arm], AXIS_Z, a.side * 1.15 * k);
         rig.rotateAboutRootAxis(b[a.fore], AXIS_X, -0.5 * k);
       }

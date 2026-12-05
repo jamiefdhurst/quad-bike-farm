@@ -49,6 +49,8 @@ import { Attention, DEFAULT_NOTICE_PARAMS, hearingFactor } from './attention.js'
 import { reactingMethods } from './companionReacting.js';
 import { gaitMethods } from './companionGait.js';
 import { GroundGait } from './groundGait.js';
+
+export { makeGirlGround } from './girlGround.js'; // for game.js, which builds it once for both girls
 import { availabilityOf, JOBS } from './availability.js';
 import { Needs } from './needs.js';
 import { BackNap } from './backNap.js';
@@ -235,8 +237,7 @@ export class Companion {
     // The ground in her walk: arms out on the rough, round puddles, hunched into the wind, a slip on ice (companionGait.js, #190). First,
     // so whatever has her hands (carrying, a mug) poses over it.
     this.gait = new GroundGait();
-    this.gaitParams = null; // the game swaps in its tunable copy
-    this.ground = null; // the game's: { at(x, z, heading), puddles(), water, wind() } (what is under her and the air round her)
+    this.ground = null; // the game's (girlGround.js): { params, at(x, z, heading), puddles(), water, wind() }
     this.rig.posers.push((dt) => this.poseGait(dt));
     this.rig.posers.push((dt) => this.pillion.apply(dt));
     // Hands on the bars while she's driving (companionDriving.js).
@@ -1291,7 +1292,7 @@ export class Companion {
 
     let desired = Math.atan2(to.x, to.z);
     // A puddle in her way: she picks round it (groundGait.js), unless something solid has her going round already.
-    const puddle = this.puddleTurn(pos, desired, target);
+    const puddle = this.puddleTurn(pos, desired, via); // up to the next gateway, so one past it doesn't turn her early
     desired += puddle.turn;
     this.gaitPicking = puddle.picking;
     this.avoidTimer -= dt;
