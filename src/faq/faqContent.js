@@ -3672,6 +3672,11 @@ export const FAQ_SECTIONS = [
         tip: 'Amy indicates, drains the tap, turns it off and resets 2WD. Jess usually does not, and forgets the wipers.',
       },
       {
+        q: 'Why does a girl put her arm out on the lane?',
+        a: `A quad has no indicators, so on the lane (or any tarmac road) a girl riding one gives an arm signal before she turns off it: her left arm straight out for a left turn, her right for a right. She puts it out as the turn comes up and takes it back to the bar a few metres before, so she turns with both hands on. Amy nearly always signals; Jess usually doesn't bother. In the fields there is nobody behind to see, so she doesn't, and on a vehicle with indicators she uses those instead.`,
+        tip: 'A quad has no indicators: on the lane a girl signals a turn with her arm out.',
+      },
+      {
         q: 'How do I use the indicators and hazard lights?',
         a: `In the Yak, either Moorland or the girls' cars with the key on: <kbd>,</kbd> is left, <kbd>.</kbd> is right and <kbd>=</kbd> is the hazards (both sides). There is also a stalk on the left of the steering column that drops down for left and goes up for right, and a red hazard button on the dash that flashes with the hazards. The lamps at the
           front and back of that side flash orange and the relay ticks. The Tor has one green "<- ->" lamp on its dash; the Yak and the Crag have a separate arrow for each side. Press the same key again to switch them off. A left or right
