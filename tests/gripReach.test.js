@@ -1,0 +1,94 @@
+import * as THREE from 'three';
+import { describe, it, expect, beforeAll } from 'vitest';
+import { buildAllGirls } from './helpers/girlModels.js';
+import { buildAllModels } from './helpers/vehicleModels.js';
+import { drivingMethods } from '../src/npc/companionDriving.js';
+import { SEAT_POSES } from '../src/npc/poseMoves.js';
+import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.js';
+import { CHARACTERS } from '../src/npc/characters.js';
+
+// A girl's hands on a quad's grips (#1638). Each girl sat at the Farm 300's bars as the driving state sits her (the sitting clip, her
+// thighs spread to straddle it, the astride pose, her hips on the rider's anchor raised as her params say), then the game's own poser
+// (`poseDriving`, with ridingPose.js's stance inside it) run on her over a second: sat, stood on the footboards and sat back downhill.
+// Each wrist must end within 3 cm of where the poser aims it, the grip plus 5.5 cm up. Before #1638 Jess's wrists stopped about 20 cm short.
+
+const NEAR = 0.03; // metres a wrist may be from its target
+const STEP = 1 / 60;
+const GRIPS = [['LeftHand', 'gripLeft'], ['RightHand', 'gripRight']];
+const STANCES = {
+  sat: { lean: 0, stand: 0, sitBack: 0 },
+  stood: { lean: 0, stand: 1, sitBack: 0 }, // up on the footboards, her hips up `rideStandLift`
+  'sat back': { lean: 0, stand: 0, sitBack: 1 }, // downhill, her body back `rideSitBackLean` and her hips `rideSitBackSlide`
+  'leant into a turn': { lean: 0.25, stand: 0, sitBack: 0 },
+};
+
+let girls;
+let farm300;
+
+const paramsOf = (id) => ({ ...DEFAULT_COMPANION_PARAMS, ...(CHARACTERS.find((c) => c.id === id)?.params ?? {}) });
+
+/** A stand-in for the companion as poseDriving sees her: her rig, her params, sat driving the quad, her stance held at `stance`. */
+function driver(id, rig, model, stance) {
+  const quad = {
+    model,
+    physics: { body: { linvel: () => ({ x: 0, y: 0, z: 0 }), angvel: () => ({ x: 0, y: 0, z: 0 }) } },
+  };
+  const c = Object.create(drivingMethods);
+  return Object.assign(c, {
+    rig,
+    quad,
+    params: paramsOf(id),
+    character: { id },
+    fsm: { is: (...s) => s.includes('driving'), time: 1, data: {} },
+    gripReach: 0,
+    ridingStance: { ...stance, live: true, update() {}, reset() {} },
+  });
+}
+
+/** Sits her on the rider's anchor as the driving state does and runs a second of her poser; returns each wrist's gap to its target. */
+function drive(id, rig, stance) {
+  const p = paramsOf(id);
+  const anchor = farm300.getObjectByName('riderAnchor');
+  const hips = rig.measureHips('SitIdle', 0);
+  anchor.add(rig.root);
+  rig.root.position.set(-hips.x, -hips.y + p.driveSeatRaise, -hips.z + p.driveSeatForward);
+  rig.root.quaternion.identity();
+  rig.mixer.stopAllAction();
+  rig.currentAction = null;
+  rig.play('SitIdle', { fade: 0 });
+  rig.legSpread = p.legSpread;
+  rig.pose = SEAT_POSES.astride;
+  const c = driver(id, rig, farm300, stance);
+  rig.posers.length = 0;
+  rig.posers.push((dt) => c.poseDriving(dt));
+  for (let t = 0; t < 1.5; t += STEP) {
+    rig.mixer.update(STEP);
+    rig.applyProcedural(STEP);
+  }
+  farm300.updateMatrixWorld(true);
+  const gaps = {};
+  for (const [hand, grip] of GRIPS) {
+    const target = farm300.getObjectByName(grip).localToWorld(new THREE.Vector3(0, 0.055, 0));
+    gaps[hand] = rig.bones[hand].getWorldPosition(new THREE.Vector3()).distanceTo(target);
+  }
+  rig.posers.length = 0;
+  anchor.remove(rig.root);
+  return gaps;
+}
+
+describe('her hands on a quad\'s grips (#1638)', () => {
+  beforeAll(async () => {
+    girls = await buildAllGirls();
+    farm300 = (await buildAllModels()).find((m) => m.id === 'farm300').model;
+    farm300.updateMatrixWorld(true);
+  }, 120000);
+
+  for (const [name, stance] of Object.entries(STANCES)) {
+    it(`puts each girl's wrists on the Farm 300's grips, ${name}`, () => {
+      for (const { id, rig } of girls) {
+        const gaps = drive(id, rig, stance);
+        for (const [hand, gap] of Object.entries(gaps)) expect(gap, `${id}'s ${hand}, ${name}: ${Math.round(gap * 1000)} mm off`).toBeLessThan(NEAR);
+      }
+    });
+  }
+});

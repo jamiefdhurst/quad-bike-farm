@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { attachKeepingSize } from './attachKeepingSize.js';
 import { StartingAttempt, DEFAULT_STARTING_PARAMS } from './startingAttempt.js';
 import { footMarksFor, placeFeet } from './carFeet.js';
+import { DOOR_WAIT } from '../vehicle/doorSwing.js';
 
 // A girl on the bale trailer (hayRide.js decides when): walking over, climbing on, sitting up on the bales and holding on, lying back,
 // and going off the side into the mud. As Companion states and methods, mixed in by companion.js.
@@ -125,6 +126,17 @@ export const hayRideMethods = {
     s.then?.(s.quad.engine.isRunning);
   },
 
+  /**
+   * Whether the door to her seat (`slot` of `mount`: utvMount.js DRIVER for the wheel) is open far enough to go through (utvMount.js
+   * doorReady, #309), counting `data.doorWait` up while it
+   * isn't: past DOOR_WAIT seconds she goes anyway, so a door held shut by something else never keeps her in or out.
+   */
+  doorOpenFor(dt, data, mount = this.trailer, slot = this.traSlot) {
+    if (mount?.doorReady?.(slot) ?? true) return true;
+    data.doorWait = (data.doorWait ?? 0) + dt;
+    return data.doorWait > DOOR_WAIT;
+  },
+
   /** She's walking over or aboard (so the game counts her in the ride). */
   get onHayRide() {
     return this.fsm.is('boarding', 'onTrailer') || (this.fsm.is('walking') && this.fsm.data?.goal === 'board');
@@ -213,7 +225,9 @@ export const hayRideStates = {
       this.hayFell = false;
       this.beginBoardMove(1);
     },
-    update(dt) {
+    update(dt, data) {
+      // At a door, she waits for it to swing open before she steps in (#309).
+      if (!this.doorOpenFor(dt, data)) return void this.stepMove(0);
       if (this.stepMove(dt)) this.fsm.transition('onTrailer');
     },
     exit() {
@@ -262,7 +276,7 @@ export const hayRideStates = {
       this.hayPivot.position.y = jolt * 0.05 * Math.abs(Math.sin(this.fsm.time * 13));
       this.rig.spineSway.pitch = 0;
       this.rig.spineSway.roll = 0;
-      if (data.leaving && data.leanK < 0.02) {
+      if (data.leaving && data.leanK < 0.02 && this.doorOpenFor(dt, data)) {
         this.climbDown(data, dt);
       }
     },
