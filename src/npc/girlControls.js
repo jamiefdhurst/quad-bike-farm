@@ -1,4 +1,4 @@
-// The girls working a vehicle's controls as you have to: indicators before a turn, brakes pumped dry after water, a quad put back in 2WD when
+// The girls working a vehicle's controls as you have to: indicators before a turn (an arm out on the lane where there are none), brakes pumped dry after water, a quad put back in 2WD when
 // she gets off, the lights off when she parks, Amy opening the sediment bowl's drain, the wipers in rain or mist, the fuel tap off when Amy
 // parks and to reserve when it runs low, and the hazards when she is stuck or stopped in the road. Pure logic, no Three.js: herDriving.js
 // and game.js ask, and do the pressing.
@@ -9,6 +9,8 @@ export const DEFAULT_GIRL_CONTROLS_PARAMS = {
   signalTurn: 0.6, // radians: a turn at least this sharp coming up and she signals it (about 35 degrees)
   signalWithin: 16, // metres before the turn she puts the indicator on
   signalGive: 9, // seconds after which a stalk that has not cancelled itself (the turn never came) is put off by hand
+  armIn: 5, // metres before the turn she takes an arm signal back in, to turn with both hands on the bars
+  armRate: 3, // how fast (per second) her arm goes out to signal and back to the bar
   pumpWet: 0.35, // wetness (0..1) of her brakes before she pumps them dry
   pumpSpeed: 2, // m/s: she needs to be rolling for the pads to wipe
   pumpEvery: 0.9, // seconds from one dab of the brake to the next
@@ -32,6 +34,8 @@ export const GIRL_CONTROLS_PARAM_RANGES = {
   signalTurn: [0.2, 1.5, 0.05],
   signalWithin: [4, 40, 1],
   signalGive: [3, 30, 1],
+  armIn: [0, 15, 0.5],
+  armRate: [0.5, 10, 0.5],
   pumpWet: [0.05, 1, 0.05],
   pumpSpeed: [0.5, 8, 0.1],
   pumpEvery: [0.3, 3, 0.05],
@@ -64,6 +68,66 @@ export function signalFor(from, wp, next, dist, P = GIRL_CONTROLS_PARAMS) {
   const turn = wrap(Math.atan2(next.x - wp.x, next.z - wp.z) - Math.atan2(wp.x - from.x, wp.z - from.z));
   if (Math.abs(turn) < P.signalTurn) return null;
   return turn > 0 ? 'left' : 'right';
+}
+
+/**
+ * An arm out for a turn off the lane, on a vehicle with no indicators (a quad, #195): the same corner as an indicator would be put on for,
+ * by the same habit, but only on the tarmac, where someone may be behind her, and back on the bar `armIn` metres before the turn. `k`
+ * eases 0 (hand on the bar) to 1 (arm straight out) for the pose in companionDriving.js; `way` stays set while it eases back in.
+ */
+export class ArmSignal {
+  constructor() {
+    this.way = null; // 'left' or 'right': the arm out (or going back in), else null
+    this.out = false; // she is signalling now
+    this.corner = -1; // the waypoint she last decided about, so she rolls her habit once a corner
+    this.k = 0;
+    this.forced = 0; // seconds left of a signal put out from the debug panel, whatever the road
+  }
+
+  /**
+   * @param {{ way: string|null, corner: number, dist: number, onLane: boolean, chance: number }} c  the turn coming (signalFor), which
+   *   waypoint it is at and how far, whether she is on the lane, and her habit (`signalsChance`); null when her driving is not heading
+   *   for a waypoint this frame (pulled up, stalled, backing off), and the arm comes back in
+   */
+  update(dt, c, random = Math.random, P = GIRL_CONTROLS_PARAMS) {
+    this.fresh = !!c; // the pose runs it on with null when her driving did not this frame
+    if (this.forced > 0) {
+      this.forced = Math.max(0, this.forced - dt);
+      if (this.forced === 0) this.out = false;
+    }
+    else if (!c) this.out = false;
+    else if (this.out && (!c.way || c.corner !== this.corner || c.dist < P.armIn)) this.out = false;
+    else if (!this.out && c.way && c.onLane && c.corner !== this.corner && c.dist >= P.armIn) {
+      this.corner = c.corner;
+      if (random() < c.chance) {
+        this.out = true;
+        this.way = c.way;
+      }
+    }
+    this.ease(dt, P);
+    return this;
+  }
+
+  /** Puts her arm out for `seconds`, the debug panel's way of seeing it. */
+  force(way, seconds = 3) {
+    this.way = way;
+    this.out = true;
+    this.forced = seconds;
+  }
+
+  ease(dt, P = GIRL_CONTROLS_PARAMS) {
+    const to = this.out ? 1 : 0;
+    const step = P.armRate * dt;
+    this.k = to > this.k ? Math.min(1, this.k + step) : Math.max(0, this.k - step);
+    if (!this.out && this.k === 0) this.way = null;
+  }
+}
+
+/** For the Girls tab and the console: whether she has an arm out for a turn, and which. */
+export function describeArmSignal(a) {
+  if (!a?.way) return 'hands on the bars';
+  const out = a.out ? (a.k >= 0.98 ? 'out' : 'going out') : 'coming back in';
+  return `${a.way} arm ${out} (${Math.round(a.k * 100)}%)`;
 }
 
 /**

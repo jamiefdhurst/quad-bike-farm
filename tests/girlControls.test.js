@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { signalFor, pumpBrake, wetRemark, bowlNeedsDraining, lightsWanted, GirlHands, GIRL_CONTROLS_PARAMS as P, GIRL_CONTROLS_PARAM_RANGES } from '../src/npc/girlControls.js';
+import { signalFor, ArmSignal, describeArmSignal, pumpBrake, wetRemark, bowlNeedsDraining, lightsWanted, GirlHands, GIRL_CONTROLS_PARAMS as P, GIRL_CONTROLS_PARAM_RANGES } from '../src/npc/girlControls.js';
 import { Wipers } from '../src/vehicle/wipers.js';
 import { stoppingOnPurpose } from '../src/npc/girlControlsHost.js';
 import { HerDrive } from '../src/npc/herDriving.js';
@@ -40,6 +40,8 @@ function driver(over = {}) {
   d.index = 0;
   d.waypoints = [{ x: 0, z: 10 }, { x: 10, z: 10 }];
   d.random = () => 0;
+  d.lane = null;
+  d.armSignal = new ArmSignal();
   d.quad = { position: { x: 0, z: 0 }, signals: new Indicators(), brakes: new BrakeState() };
   Object.assign(d, over);
   return d;
@@ -65,6 +67,52 @@ describe('her driving working the controls', () => {
     const d = driver();
     d.quad.signals = null;
     expect(() => d.workControls(0.1, d.waypoints[0], 10)).not.toThrow();
+  });
+  it('puts her arm out before she turns off the lane on a quad, and back on the bar before the turn (#195)', () => {
+    const d = driver({ lane: () => true });
+    d.quad.signals = null;
+    d.workControls(0.1, d.waypoints[0], 10);
+    expect(d.armSignal.out).toBe(true);
+    expect(d.armSignal.way).toBe('left');
+    d.workControls(1, d.waypoints[0], 9);
+    expect(d.armSignal.k).toBe(1);
+    expect(describeArmSignal(d.armSignal)).toBe('left arm out (100%)');
+    d.workControls(0.1, d.waypoints[0], P.armIn - 1);
+    expect(d.armSignal.out).toBe(false); // both hands on for the turn itself
+    d.workControls(1, d.waypoints[0], 2);
+    expect(d.armSignal.way).toBeNull();
+  });
+  it('gives no arm signal on a vehicle with indicators, which she uses instead', () => {
+    const d = driver({ lane: () => true });
+    d.workControls(0.1, d.waypoints[0], 10);
+    expect(d.quad.signals.mode).toBe('left');
+    expect(d.armSignal.out).toBe(false);
+    expect(d.armSignal.way).toBeNull();
+  });
+  it('gives no arm signal off the lane, or when not in the habit for that corner', () => {
+    const field = driver({ lane: () => false });
+    field.quad.signals = null;
+    field.workControls(0.1, field.waypoints[0], 10);
+    expect(field.armSignal.out).toBe(false);
+    const jess = driver({ lane: () => true, random: () => 0.99 });
+    jess.quad.signals = null;
+    jess.p.signalsChance = 0.3;
+    jess.workControls(0.1, jess.waypoints[0], 10);
+    jess.random = () => 0;
+    jess.workControls(0.1, jess.waypoints[0], 9);
+    expect(jess.armSignal.out).toBe(false); // she does not re-roll every frame
+  });
+  it('takes the arm back in when her driving stops heading for the turn, and a forced one lasts its seconds', () => {
+    const a = new ArmSignal();
+    a.update(0.1, { way: 'right', corner: 2, dist: 12, onLane: true, chance: 1 }, () => 0);
+    expect(a.out).toBe(true);
+    a.update(0.1, null);
+    expect(a.out).toBe(false);
+    a.force('left', 3);
+    a.update(2, null);
+    expect(a.out).toBe(true);
+    a.update(1.5, null);
+    expect(a.out).toBe(false);
   });
   it('remarks on wet brakes once, and again only after they have dried', () => {
     const d = driver();
