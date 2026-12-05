@@ -995,6 +995,15 @@ export const FAQ_SECTIONS = [
         tip: 'When a girl points at a quad as she talks, that is the one she means.',
       },
       {
+        q: 'What is she doing with her hands when she starts a quad?',
+        a: `Working its controls, the same ones you use. Sat on it or stood beside it, her hand goes to the key and turns it, she glances down at
+          the dash as it lights, puts her hand to the choke if it is cold, then to the starter. On a quad with a flat battery and a pull-start,
+          Jess crouches by the cord's handle and yanks it, out and up, as many times as it takes. Riding a manual, her left toe goes to the gear
+          lever by the footboard for each change, under it and up for a higher gear, on top and down for a lower one, and now and then she looks
+          down at the dash as she rides along.`,
+        tip: 'Watch a girl start a cold quad: key, a look at the dash, the choke, then the starter.',
+      },
+      {
         q: 'Will the girls tidy up after me?',
         a: `Amy will, when she has nothing better to do. A gate you opened and walked away from (a minute or so with nobody near it) she shuts. A jerry can
           you left more than a few metres from where it lives she picks up and carries back. And a helmet lying on the ground she hangs on the hooks in the barn.
