@@ -990,8 +990,9 @@ export function controlsHands(g, say) {
   if (red) {
     red.engine.setIgnition(false);
     red.engine.setTemperature(0);
+    // The quads to the yard, where the girls are about, rather than the girls to the quads: a girl busy elsewhere can't be moved.
+    say(`tp ${red.id} to yard`);
     say(`tp me to ${red.id}`);
-    say(`tp amy to ${red.id}`);
     say(`girl amy drive ${red.id}`);
     lines.push(`Amy is starting the ${red.label} cold from its seat: her right hand to the key, her left to the choke, then her left toe on the gear lever as she pulls away and up the gears, and now and then a look down at the dash`);
   } else lines.push('this farm has no free Farm 300');
@@ -999,9 +1000,9 @@ export function controlsHands(g, say) {
   if (cord) {
     cord.engine.setIgnition(false);
     cord.engine.battery = 0;
-    say(`tp jess to ${cord.id}`);
+    say(`tp ${cord.id} to barndoor`);
     say(`girl jess start ${cord.id}`);
-    lines.push(`Jess is off to the ${cord.label}, its battery flat: she holds the cord's handle and yanks it, out and up (tp me to ${cord.id} to watch)`);
+    lines.push(`Jess is off to the ${cord.label}, its battery flat: she holds the cord's handle and yanks it, out and up (8 m out of the barn's doors: tp me to ${cord.id} to watch)`);
   } else lines.push('this farm has no free quad with a pull-start for Jess');
   return lines;
 }
