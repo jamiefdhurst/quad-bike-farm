@@ -56,7 +56,9 @@ export function lowEdge(quad, z) {
     quad.model.updateMatrixWorld(true);
     const inv = new THREE.Matrix4().copy(quad.model.matrixWorld).invert();
     quad.model.traverse((o) => {
-      if (!o.isMesh || !o.geometry || !o.visible || o === quad.proxy || o.material?.transparent) return; // not the proxy, nor light: beams, glass, smoke
+      // Its own body as built: not the proxy, a girl sat on it (skinned), the drawn cord or light (beams, glass, smoke), whether or not the
+      // far-detail level has hidden a part just now.
+      if (!o.isMesh || !o.geometry || o.isSkinnedMesh || o === quad.proxy || o.name === 'cordDrawn' || o.material?.transparent) return;
       o.geometry.boundingBox ?? o.geometry.computeBoundingBox();
       box.copy(o.geometry.boundingBox).applyMatrix4(toModel.multiplyMatrices(inv, o.matrixWorld));
       if (box.min.y > (quad.groundOffset ?? 0) + 0.55 || box.isEmpty()) return; // the model's y = groundOffset is the ground
@@ -66,6 +68,19 @@ export function lowEdge(quad, z) {
     quad.lowEdges = slices;
   }
   return quad.lowEdges.get(Math.floor(z / 0.1)) ?? 0;
+}
+
+/**
+ * The middle of what a part draws, in its own frame: a group's origin may be nowhere near its meshes (the Farm 300's dash group is
+ * well forward of the dash on its nacelle, and her hand went to the air over the rack). Measured once and kept on the part.
+ */
+function drawnMiddle(part) {
+  if (!part.userData.ctlMiddle) {
+    part.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(part);
+    part.userData.ctlMiddle = box.isEmpty() ? new THREE.Vector3() : part.worldToLocal(box.getCenter(new THREE.Vector3()));
+  }
+  return part.userData.ctlMiddle;
 }
 
 export const controlHandsMethods = {
@@ -90,7 +105,7 @@ export const controlHandsMethods = {
     const part = parts[control];
     if (part && control === 'gearLever') return part.localToWorld(out.copy(PEG));
     if (part?.userData.cordRest) return part.parent.localToWorld(out.copy(part.userData.cordRest)); // where the handle rests, not where her hand has it
-    if (part) return part.getWorldPosition(out);
+    if (part) return part.localToWorld(out.copy(drawnMiddle(part)));
     return out.copy(q.localToWorld(...CONTROLS[control].at));
   },
 
@@ -121,7 +136,7 @@ export const controlHandsMethods = {
     // Nothing on a control and nothing easing off one: no work this frame.
     if (!hands.hand && !hands.foot && !hands.eyes && (this.ctlHandK ?? 0) < 0.01 && (this.ctlFootK ?? 0) < 0.01) {
       this.ctlHand = this.ctlFoot = null;
-      if (q.cordDrawn?.visible) this.drawCord(q, null);
+      this.letGoCord();
       return;
     }
     q.model.updateMatrixWorld(true);
@@ -159,18 +174,15 @@ export const controlHandsMethods = {
    * and winds the cord in. Nothing else moves the handle: yours stays put when you pull it, as it always has.
    */
   drawCord(q, hand) {
+    if (!hand) return this.letGoCord();
     const part = q.controlParts?.cord;
     if (!part?.parent) return;
+    if (this.cordQuad && this.cordQuad !== q) this.letGoCord(); // she has moved on to another vehicle mid-pull
+    if (q.cordBy && q.cordBy !== this) return; // the other girl has it
+    q.cordBy = this;
+    this.cordQuad = q;
     const rest = (part.userData.cordRest ??= part.position.clone());
     let cord = q.cordDrawn;
-    if (!hand) {
-      if (cord?.visible || !part.position.equals(rest)) {
-        part.position.copy(rest);
-        part.updateMatrixWorld(true);
-        if (cord) cord.visible = false;
-      }
-      return;
-    }
     if (!cord) {
       cord = q.cordDrawn = new THREE.Mesh(new THREE.CylinderGeometry(0.0025, 0.0025, 1, 6).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ color: 0x2a2a28, roughness: 0.8 }));
       cord.name = 'cordDrawn';
@@ -189,6 +201,21 @@ export const controlHandsMethods = {
     cord.quaternion.setFromUnitVectors(_axis.set(0, 1, 0), _off.subVectors(at, rest).normalize());
     cord.scale.set(1, Math.max(len, 1e-3), 1);
     cord.updateMatrixWorld(true);
+  },
+
+  /** Puts back the cord she has out, if she has one (only hers: the other girl may be pulling one on the same quad), and winds it in. */
+  letGoCord() {
+    const q = this.cordQuad;
+    if (!q) return;
+    this.cordQuad = null;
+    if (q.cordBy !== this) return;
+    q.cordBy = null;
+    const part = q.controlParts?.cord;
+    if (part?.userData.cordRest) {
+      part.position.copy(part.userData.cordRest);
+      part.updateMatrixWorld(true);
+    }
+    if (q.cordDrawn) q.cordDrawn.visible = false;
   },
 
   /** Reaches one hand to the control, through the move controlPose says, blended by `k`. */

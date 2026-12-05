@@ -83,3 +83,50 @@ describe('a girl on the ride-on mower (#193)', () => {
     expect(lowEdge(q, 5)).toBe(0); // nothing out past its nose
   });
 });
+
+describe('the cord out in her hand (#193)', () => {
+  /** A quad with a cord handle at rest, and a girl's hand (a forearm and a wrist) held out somewhere. */
+  function setUp() {
+    const body = new THREE.Group();
+    const handle = new THREE.Object3D();
+    handle.position.set(-0.3, 0.3, 0.1);
+    body.add(handle);
+    const q = { controlParts: { cord: handle } };
+    const hand = (x) => {
+      const fore = new THREE.Object3D();
+      fore.position.set(x, 0.6, 0);
+      const wrist = new THREE.Object3D();
+      wrist.position.set(0, 0.2, 0);
+      fore.add(wrist);
+      fore.updateMatrixWorld(true);
+      return wrist;
+    };
+    const girl = () => ({ drawCord: controlHandsMethods.drawCord, letGoCord: controlHandsMethods.letGoCord });
+    return { q, handle, hand, girl };
+  }
+
+  it('comes away in the hand of the girl pulling it, and only she puts it back', () => {
+    const { q, handle, hand, girl } = setUp();
+    const amy = girl();
+    const jess = girl();
+    amy.drawCord(q, hand(-0.6));
+    expect(handle.position.x).toBeCloseTo(-0.6);
+    expect(q.cordDrawn.visible).toBe(true);
+    jess.drawCord(q, null); // Jess on the same quad, not pulling: she leaves Amy's cord alone
+    expect(handle.position.x).toBeCloseTo(-0.6);
+    expect(q.cordDrawn.visible).toBe(true);
+    amy.drawCord(q, null);
+    expect(handle.position.x).toBeCloseTo(-0.3);
+    expect(q.cordDrawn.visible).toBe(false);
+  });
+
+  it('goes back on the old quad when she is sent to another mid-pull', () => {
+    const { q, handle, hand, girl } = setUp();
+    const other = setUp();
+    const amy = girl();
+    amy.drawCord(q, hand(-0.6));
+    amy.drawCord(other.q, null); // her quad is now the other one, and her hand is free
+    expect(handle.position.x).toBeCloseTo(-0.3);
+    expect(q.cordDrawn.visible).toBe(false);
+  });
+});
