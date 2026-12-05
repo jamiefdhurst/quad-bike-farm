@@ -1601,10 +1601,11 @@ function hideUnder(top, ...layers) {
   const shell = top.built.shell;
   const hidden = over.map((l) => hiddenUnder(shell, l.built.shell));
   const covered = (i) => hidden.some((h) => h[i]);
-  // Along a sleeve's edge, one of two covered: a point alone in the crease between her arm and her side, where the cloth nearest it is
-  // the layer's side rather than its sleeve, was left drawn among hidden ones, a sliver inside the sleeve over it (#1644).
-  const cuff = (i) => /^(sleeve|cuffBand)$/.test(shell.verts[i].edge);
-  const gone = (t) => t.every(covered) || (t.every(cuff) && t.filter(covered).length >= 2);
+  // In the strip turned in at a sleeve's edge, two of three covered is enough: a point alone in the crease between her arm and her side,
+  // where the cloth nearest it is the layer's side rather than its sleeve, was left drawn among hidden ones, a sliver inside the
+  // sleeve over it (#1644). Not on the cuff's face, which shows below a shorter sleeve over it: a notch of her arm showed in it.
+  const lip = (i) => shell.verts[i].apart && shell.verts[i].edge === 'sleeve';
+  const gone = (t) => t.every(covered) || (t.every(lip) && t.filter(covered).length >= 2);
   const index = shell.tris.filter((t) => !gone(t)).flat();
   top.mesh.geometry.setIndex(index);
   top.mesh.userData.shellIndex = shell.tris.flat(); // the whole of it, drawn or not, for the clothes tests

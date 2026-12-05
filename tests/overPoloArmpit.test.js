@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { dress, pose, POSES } from './helpers/clothesThrough.js';
 import { buildAllGirls } from './helpers/girlModels.js';
+import { hiddenUnder } from '../src/npc/polo.js';
 
 // The second polo at her armpits (#306). On a two-polos day her own polo came out through the one over it under her arms, with her
 // arms moving: driving, holding on, reaching up. Her polo is now left undrawn where the second one covers it (outfit.js, hideUnder),
@@ -108,6 +109,24 @@ describe('the second polo at her armpits (#306)', () => {
         expect(furthestOut(polo, over, drawn)).toBeLessThan(SHOWS);
       });
     }
+  }
+
+  // Her polo is left undrawn only where all of a triangle is covered: hiding one with a corner out below the second polo's shorter sleeve
+  // put a notch of her arm in the cuff that shows there (#1644). Only the strip turned in at her sleeve's edge may go with two corners
+  // covered, as it folds in under the edge.
+  for (const id of ['amy', 'jess']) {
+    it(`leaves ${id}'s polo drawn wherever a corner of it shows below the second polo`, () => {
+      const { rig, polo } = girls[id];
+      const shell = rig.wardrobe.get('polo').made.built.shell;
+      const covered = hiddenUnder(shell, rig.wardrobe.get('overPolo').made.built.shell);
+      const key = (t) => [...t].sort((x, y) => x - y).join();
+      const drawn = new Set();
+      const index = polo.geometry.index.array;
+      for (let k = 0; k < index.length; k += 3) drawn.add(key(index.slice(k, k + 3)));
+      const lip = (i) => shell.verts[i].apart && shell.verts[i].edge === 'sleeve';
+      const wrong = shell.tris.filter((t) => !drawn.has(key(t)) && !t.every((i) => covered[i]) && !t.every(lip));
+      expect(wrong.length, 'triangles undrawn with a corner not covered').toBe(0);
+    });
   }
 
   // The measure finds the split: over every point of her polo, as all of them were drawn before, Jess's comes out through, further
