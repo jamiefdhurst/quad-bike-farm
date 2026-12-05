@@ -107,7 +107,7 @@ function standIn() {
 const handAt = (bones, side) => bones[`${side}Hand`].getWorldPosition(new THREE.Vector3());
 
 describe('the poser plays a line\'s gesture', () => {
-  it('points her right arm at the quad a line is about', () => {
+  it('points her arm at the quad a line is about', () => {
     const { her, bones } = standIn();
     const before = handAt(bones, 'Left');
     const g = her.gestureWithLine('faultPuncture', null, 'One of the tyres is soft.', 3, new THREE.Vector3(6, 0.5, 0));
