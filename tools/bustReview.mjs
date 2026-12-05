@@ -15,6 +15,7 @@
 //   node tools/bustReview.mjs --out bust-b          the folder under .scratch/shots/ (default bust-review)
 //   --views front,three,side,below (and threeBack, back)   --girls amy,jess   --soft (software GL, slow; the default is the GPU)
 //   --hide polo,poloCollar,body       hide what she wears by name, or her body (to see what is under it, or through a gap)
+//   --arms up                         her arms raised, as the clothes test's arms-up pose has them (tests/helpers/clothesThrough.js)
 //   --through                         from below, what each ray meets first, by mesh: a top under a layer, met first, shows through
 //                                     (her body's count is her face, neck and hands)
 //
@@ -48,6 +49,7 @@ const SHIRT = perGirl('shirt');
 const VIEWS = opt('views', 'front,three,side,below').split(',');
 const GIRLS = opt('girls', 'amy,jess').split(',');
 const HIDE = (opt('hide') ?? '').split(',').filter(Boolean);
+const ARMS_UP = opt('arms') === 'up';
 mkdirSync(OUT, { recursive: true });
 
 const executablePath = chromePath();
@@ -72,7 +74,7 @@ if (REF) {
 
 const VIEW = { width: 900, height: 900 };
 // Each view: the angle round her from her front, how far off, and how far above or below her chest the camera is (metres).
-const ANGLES = { front: [0, 0.62, 0.04], three: [Math.PI / 4, 0.62, 0.04], side: [Math.PI / 2, 0.6, 0.0], below: [Math.PI / 6, 0.5, -0.32], threeBack: [(Math.PI * 3) / 4, 0.62, 0.04], back: [Math.PI, 0.62, 0.04] };
+const ANGLES = { front: [0, 0.62, 0.04], three: [Math.PI / 4, 0.62, 0.04], side: [Math.PI / 2, 0.6, 0.0], below: [Math.PI / 6, 0.5, -0.32], threeBack: [(Math.PI * 3) / 4, 0.62, 0.04], back: [Math.PI, 0.62, 0.04], belowLeft: [Math.PI / 2.5, 0.5, -0.3], belowRight: [-Math.PI / 2.5, 0.5, -0.3] };
 const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
 
 /** Runs in the page: both girls held standing side by side in the yard, bare or dressed, everything else near them hidden, the game paused. */
@@ -167,6 +169,25 @@ function freeze(hide) {
   o.classList.remove('hidden');
   o.style.opacity = '0';
   o.style.pointerEvents = 'none';
+}
+
+/**
+ * Runs in the page, paused: both girls' hands raised by the game's two-bone reach to where the clothes test's arms-up pose puts them
+ * (from her shoulders, in her own frame: out, up and forward), as Jess cheers.
+ */
+async function raiseArms() {
+  const { solveTwoBone } = await import('/src/npc/armIK.js');
+  const V = game.camera.position.constructor;
+  for (const c of game.companions) {
+    const { rig } = c;
+    rig.root.updateMatrixWorld(true);
+    for (const [arm, fore, hand, s] of [['LeftArm', 'LeftForeArm', 'LeftHand', 1], ['RightArm', 'RightForeArm', 'RightHand', -1]]) {
+      const shoulder = rig.root.worldToLocal(rig.bones[arm].getWorldPosition(new V()));
+      const place = ([x, y, z]) => rig.root.localToWorld(shoulder.clone().add(new V(s * x, y, z)));
+      solveTwoBone(rig.bones[arm], rig.bones[fore], rig.bones[hand], place([0.28, 0.5, 0.1]), place([0.5, 0, -0.1]), 1);
+    }
+    rig.root.updateMatrixWorld(true);
+  }
 }
 
 /** Runs in the page: the camera on one girl's chest from one view, the other girl hidden. */
@@ -333,6 +354,7 @@ async function shoot(root, query, side, browser) {
   await page.evaluate(standAgain);
   await wait(0.5);
   await page.evaluate(freeze, HIDE);
+  if (ARMS_UP) await page.evaluate(raiseArms);
   await wait(0.5);
   const ids = await page.evaluate(() => game.companions.map((c) => c.name.toLowerCase()));
   for (const [i, id] of ids.entries()) {
