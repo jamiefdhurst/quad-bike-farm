@@ -2146,7 +2146,7 @@ export const FAQ_SECTIONS = [
       {
         q: 'Did she just slip over?',
         a: `On frost or wet grass a step sometimes goes from under her. Mostly she throws her arms out and catches it; now and then she goes down on her side, stays there a
-          moment and gets up and carries on. Amy keeps her feet more often than Jess, and either is likelier to go hurrying. She isn't hurt.`,
+          moment and gets up and carries on. Amy keeps her feet more often than Jess, and either slips more when hurrying. She isn't hurt.`,
       },
       {
         q: 'Can I teach them to ride better?',
