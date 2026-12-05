@@ -48,6 +48,7 @@ import { DEFAULT_IDLE_POSE_PARAMS } from './poseMoves.js';
 import { Attention, DEFAULT_NOTICE_PARAMS, hearingFactor } from './attention.js';
 import { reactingMethods } from './companionReacting.js';
 import { gaitMethods } from './companionGait.js';
+import { climbMethods } from './companionClimbing.js';
 import { GroundGait } from './groundGait.js';
 
 export { makeGirlGround } from './girlGround.js'; // for game.js, which builds it once for both girls
@@ -1278,9 +1279,15 @@ export class Companion {
     const p = this.params;
     const pos = this.root.position;
     const final = Math.hypot(target.x - pos.x, target.z - pos.z);
+    // Over a shut gate in front of her (companionClimbing.js, #191): while she's on it she doesn't walk, and she finishes it before she has arrived.
+    if (this.climb) {
+      this.stepClimb(dt);
+      return false;
+    }
     if (final < p.arriveRadius) return true;
-    // In another field, she heads for the gateways on the way (world/fields.js) rather than straight at a hedge.
-    let via = this.world.nextWaypoint?.(pos, target) ?? target;
+    // In another field, she heads for the gateways on the way (world/fields.js) rather than straight at a hedge, or over a shut gate on it.
+    let via = this.world.nextWaypoint?.(pos, target, this.climbRoute()) ?? target;
+    if (this.stepClimb(dt, via)) return false; // at a shut gate with where she's going beyond it
     // A building in the way (the barn, mostly): aimed at its corner, or its doorway, rather than at the wall.
     const round = this.world.detour?.(pos, via, this.detourCorner);
     this.detourCorner = round;
@@ -1298,7 +1305,9 @@ export class Companion {
     this.avoidTimer -= dt;
     this.holdTimer -= dt;
     if (this.stuckTimer < 5) {
-      const look = Math.min(p.probeDistance, leg - 0.1);
+      // A gate she'll climb: look for anything solid short of it, not at it (its collider stands 0.2 m out from its line: props.js).
+      const gate = this.gateInWay(desired, via);
+      const look = Math.min(p.probeDistance, leg - 0.1, gate === null ? Infinity : gate - 0.35);
       const straight = this.blocked(desired, look);
       if (this.holdTimer > 0 && this.holdAngle !== null && this.angleClear(desired, this.holdAngle, p.probeDistance)) {
         // Still going round: keep the heading she chose, even once the straight line looks clear, or she turns back in and clips the corner.
@@ -1508,6 +1517,7 @@ Object.defineProperties(Companion.prototype, Object.getOwnPropertyDescriptors(mo
 Object.defineProperties(Companion.prototype, Object.getOwnPropertyDescriptors(restingMethods));
 Object.defineProperties(Companion.prototype, Object.getOwnPropertyDescriptors(reactingMethods));
 Object.defineProperties(Companion.prototype, Object.getOwnPropertyDescriptors(gaitMethods));
+Object.defineProperties(Companion.prototype, Object.getOwnPropertyDescriptors(climbMethods));
 
 // Idle behaviour -------------------------------------------------------------
 
@@ -1769,6 +1779,7 @@ export const STATES = {
       if (this.lookLeadLeft <= 0) this.rig.play('Walking', { fade: 0.25 });
     },
     exit() {
+      this.endClimb(); // over on the far side if she was part-way over a gate
       this.endGait(); // stood up straight if a slip had her down
       this.mayJog = false;
       this.jogging = false;

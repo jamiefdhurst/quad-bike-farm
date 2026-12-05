@@ -101,13 +101,17 @@ export function createFieldMap(plan, farm, { trackAt = null } = {}) {
     return len * (1 - TRACK_DISCOUNT * share);
   };
 
-  function route(from, to) {
+  // `climb` (metres, on foot only): a shut gate is a way through too, over it, at that much more than its length (npc/gateClimb.js, #191).
+  function route(from, to, { climb } = {}) {
     const start = areaOf(from.x, from.z);
     const goal = areaOf(to.x, to.z);
     if (start === goal && clear(start, from, to)) return [to];
     // Nodes: 0 is `from`, 1 is `to`, then each gateway's two points, then each notch's corners.
     const nodes = [{ p: from, area: start }, { p: to, area: goal }];
-    for (const g of gateways) if (!g.gap?.shut) nodes.push({ p: g.pa, area: g.a, twin: nodes.length + 1 }, { p: g.pb, area: g.b, twin: nodes.length });
+    for (const g of gateways) {
+      const over = g.gap?.shut ? (climb !== undefined && g.gap.climb ? climb : null) : 0;
+      if (over !== null) nodes.push({ p: g.pa, area: g.a, twin: nodes.length + 1, over }, { p: g.pb, area: g.b, twin: nodes.length, over });
+    }
     for (const k of Object.keys(notches)) for (const p of notches[k]) nodes.push({ p, area: k });
     const dist = nodes.map(() => Infinity);
     const prev = nodes.map(() => -1);
@@ -118,14 +122,14 @@ export function createFieldMap(plan, farm, { trackAt = null } = {}) {
       for (let i = 0; i < nodes.length; i++) if (!done[i] && dist[i] < Infinity && (u < 0 || dist[i] < dist[u])) u = i;
       if (u < 0 || u === 1) break;
       done[u] = true;
-      const relax = (v) => {
-        const d = dist[u] + trackCost(u, v, nodes, Math.hypot(nodes[v].p.x - nodes[u].p.x, nodes[v].p.z - nodes[u].p.z));
+      const relax = (v, extra = 0) => {
+        const d = dist[u] + extra + trackCost(u, v, nodes, Math.hypot(nodes[v].p.x - nodes[u].p.x, nodes[v].p.z - nodes[u].p.z));
         if (d < dist[v]) {
           dist[v] = d;
           prev[v] = u;
         }
       };
-      if (nodes[u].twin !== undefined) relax(nodes[u].twin);
+      if (nodes[u].twin !== undefined) relax(nodes[u].twin, nodes[u].over);
       for (let v = 1; v < nodes.length; v++) if (v !== u && !done[v] && nodes[v].area === nodes[u].area && clear(nodes[u].area, nodes[u].p, nodes[v].p)) relax(v);
     }
     if (dist[1] === Infinity) return [to];
@@ -140,8 +144,8 @@ export function createFieldMap(plan, farm, { trackAt = null } = {}) {
    * gateway point 2.5 m short of a gap drew her back as she walked on through it, once she was more than `reach` past it, and she stood
    * dithering at the gap (the cattle grid's, mostly).
    */
-  function nextWaypoint(from, to, reach = 1.5, lane = 1.5) {
-    const path = route(from, to);
+  function nextWaypoint(from, to, reach = 1.5, lane = 1.5, way = undefined) {
+    const path = route(from, to, way);
     for (let i = 0; i < path.length; i++) {
       const p = path[i];
       if (Math.hypot(p.x - from.x, p.z - from.z) <= reach) continue;

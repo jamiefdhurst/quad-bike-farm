@@ -173,6 +173,7 @@ export const CHARACTERS = [
       reactCheerArms: 1,
       reactFlinch: 0.7,
       slipCatch: 0.6, // hurries, so goes down more often when a foot goes
+      vaultChance: 0.5, // a shut gate: vaults it about half the time, where Amy always climbs
       memoryFade: 0.0008, // forgets a bad bog sooner, and a win (memory.js)
       needThrillRise: 0.003, // gets restless for a bit of excitement sooner (needs.js)
       needSleepRise: 0.0016, // up late, so sleepy sooner

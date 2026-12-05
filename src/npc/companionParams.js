@@ -68,6 +68,7 @@ export const DEFAULT_COMPANION_PARAMS = {
   reactCheerArms: 0.7, // how she cheers: under 0.5 a clap, above it arms up (and how high)
   reactFlinch: 1, // how big her flinch is
   slipCatch: 0.7, // a step that slips on frost or wet grass: the chance she catches it rather than going down (groundGait.js)
+  vaultChance: 0, // a shut gate on her way: the chance she vaults it rather than climbing over (gateClimb.js)
 
   // Fidgeting while seated on the quad
   fidgetEveryMin: 3, // seconds between fidgets
@@ -478,6 +479,7 @@ export const COMPANION_PARAM_RANGES = {
   reactCheerArms: [0, 1, 0.05],
   reactFlinch: [0, 2, 0.05],
   slipCatch: [0, 1, 0.05],
+  vaultChance: [0, 1, 0.05],
   fidgetEveryMin: [0.5, 30, 0.5],
   fidgetEveryMax: [0.5, 60, 0.5],
   fidgetScale: [0, 3, 0.05],

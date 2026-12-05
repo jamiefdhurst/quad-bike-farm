@@ -40,6 +40,7 @@ export const reactingMethods = {
     const needs = REACTIONS[type]?.needs;
     if (!needs) return false;
     if (needs === 'any') return true;
+    if (this.climb) return false; // on a gate, her hands on the top bar and her feet off the ground (companionClimbing.js)
     const onFoot = this.root.parent === this.scene && this.fsm.is('idle', 'walking', 'pranking');
     if (needs === 'feet') return onFoot && !this.attempt;
     if (this.carrying || this.cup || this.pat || this.warmingAt || this.attempt || this.waitHands?.()) return false;

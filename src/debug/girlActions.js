@@ -8,6 +8,7 @@ import { WAITING_IDLES } from '../npc/waiting.js';
 import { exhaustSideOf } from '../npc/exhaustBurn.js';
 import { meanSkill } from '../npc/lPlates.js';
 import { ridingNow } from '../npc/ridingPose.js';
+import { overGate } from '../npc/gateClimb.js';
 
 /**
  * @typedef {object} GirlAction
@@ -276,6 +277,25 @@ export function girlActions(g) {
         const h = free ? c.heading : c.quad.yaw;
         const from = { x: at.x + Math.sin(h) * 3, y: at.y + 0.8, z: at.z + Math.cos(h) * 3 };
         if (!c.react(type, { from, force: true })) toast(`${nameOf(id)} can't do that now (it needs her ${['stepBack', 'turnAway', 'leanIn', 'slip'].includes(type) ? 'on her feet' : 'hands free'})`);
+      },
+    })),
+    // Over the nearest field gate on foot (npc/gateClimb.js, #191): it is shut first, and she walks to the far side of it, so climbs or vaults it.
+    ...[
+      ['climb', 'climb-gate', '% climbs over the nearest field gate (shut first)'],
+      ['vault', 'vault-gate', '% vaults the nearest field gate (shut first)'],
+    ].map(([style, verb, label]) => ({
+      verb,
+      label,
+      run: (id) => {
+        if (!free(id)) return;
+        const c = girl(id);
+        const over = overGate(g.world.fields?.gateways, c.root.position);
+        const gate = over && g.trafficHost?.gates.find((gt) => gt.gap === over.gap);
+        if (!gate) return toast('There is no field gate on this farm');
+        if (gate.isOpen && !gate.set(false, g.trafficHost.blockers()).ok) return toast('Something is in the way of shutting the gate');
+        c.forceClimbStyle = style;
+        c.walkTo(over.to, over.facing);
+        toast(`${nameOf(id)} goes over the nearest field gate, ${Math.round(over.d)} m off`);
       },
     })),
     // A slip on her next step walking (npc/groundGait.js): caught, or down on her side and up again.

@@ -174,7 +174,7 @@ export class MindsHost {
     const here = c.root.position;
     const from = { x: here.x, z: here.z };
     const places = this.farPlaces();
-    const route = (to) => g.world.fields.route(from, to).map((pt) => ({ x: pt.x, z: pt.z }));
+    const route = (to) => g.world.fields.route(from, to, c.climbRoute?.()).map((pt) => ({ x: pt.x, z: pt.z })); // on foot, over a shut gate as she'd walk it
     const { near, far } = splitFar(offers, from, (o) => (FAR_PLACE_OF_KIND[o.key] ? places[FAR_PLACE_OF_KIND[o.key]] : null), route, p);
     if (!far.length) return offers;
     const yours = ridden?.quad;

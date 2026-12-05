@@ -39,6 +39,7 @@ export const gaitMethods = {
    * while she's down from a slip, so she doesn't walk on.
    */
   stepGait(dt) {
+    if (this.climb) return false; // over a gate: no steps on the ground to slip on (companionClimbing.js)
     const p = this.gaitP;
     const pos = this.root.position;
     const moved = this.gaitLast ? Math.hypot(pos.x - this.gaitLast.x, pos.z - this.gaitLast.z) : 0;
@@ -117,7 +118,7 @@ export const gaitMethods = {
     if (!b.Spine2 || !b.Neck) return;
     // Arms held out from her sides for balance, the elbows a little bent (not with her hands full); a hunch over from the chest, a lean
     // into a side wind, head down.
-    const arms = this.carrying || this.cup || this.warmingAt ? 0 : n.arms;
+    const arms = this.carrying || this.cup || this.warmingAt || this.climb ? 0 : n.arms; // her hands on a gate's top bar too
     rig.rotateAboutRootAxis(b.LeftArm, AXIS_Z, arms);
     rig.rotateAboutRootAxis(b.RightArm, AXIS_Z, -arms);
     rig.rotateAboutRootAxis(b.LeftForeArm, AXIS_X, -0.4 * arms);
