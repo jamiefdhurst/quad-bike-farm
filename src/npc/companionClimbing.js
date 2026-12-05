@@ -11,7 +11,7 @@ const _h = new THREE.Vector3();
 const _s = new THREE.Vector3();
 const STOOD = new THREE.Vector3(0, 0.9, 0); // her hips stood, for a stand-in girl in a test that has no measured ones
 
-/** The climb's tuning both girls share, registered once (game.js gives it to each). */
+/** The climb's tuning both girls share, registered once (girlGround.js makes it with her walk's). */
 export function makeClimbParams() {
   const params = { ...DEFAULT_CLIMB_PARAMS };
   registerTuning('Over a gate', params, CLIMB_PARAM_RANGES);
@@ -21,7 +21,7 @@ export function makeClimbParams() {
 export const climbMethods = {
   /** The climb's tuning: the game's shared copy, or the defaults in a test. */
   get climbP() {
-    return this.climbParams ?? DEFAULT_CLIMB_PARAMS;
+    return this.ground?.climb ?? DEFAULT_CLIMB_PARAMS; // the game's, from girlGround.js
   },
 
   /** Whether her way on foot may go over a shut gate: not with something in her hands. */

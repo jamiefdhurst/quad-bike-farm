@@ -52,7 +52,6 @@ import { climbMethods } from './companionClimbing.js';
 import { GroundGait } from './groundGait.js';
 
 export { makeGirlGround } from './girlGround.js'; // for game.js, which builds it once for both girls
-export { makeClimbParams } from './companionClimbing.js'; // the same for going over a gate
 import { availabilityOf, JOBS } from './availability.js';
 import { Needs } from './needs.js';
 import { BackNap } from './backNap.js';
