@@ -19,6 +19,7 @@ export const REACTIONS = {
   face: { seconds: 3.4, rise: 0.25, fall: 0.5, needs: 'hands' }, // both hands up by her cheeks, head wobbling, pulling a face for the camera
   palm: { seconds: 3, rise: 0.2, fall: 0.6, needs: 'hands' }, // a flat hand up in front of her face: put that away
   leanIn: { seconds: 3.2, rise: 0.5, fall: 0.8, needs: 'feet' }, // bent forward at the waist and the neck, to see something close up
+  slip: { seconds: 0.9, rise: 0.06, fall: 0.5, needs: 'feet' }, // a foot gone from under her: arms flung out, her weight thrown back (groundGait.js)
 };
 
 /**
@@ -50,7 +51,7 @@ export const NOTICE_REACTIONS = {
 export const startles = (reaction) => reaction === 'flinch' || reaction === 'stepBack' || reaction === 'gasp';
 
 /** Stronger things take over from weaker ones already under way. */
-const RANK = { leanIn: 1, wave: 1, pose: 1, face: 1, palm: 1, cheer: 1, turnAway: 1, coverEars: 2, gasp: 2, flinch: 3, stepBack: 4 };
+const RANK = { slip: 4, leanIn: 1, wave: 1, pose: 1, face: 1, palm: 1, cheer: 1, turnAway: 1, coverEars: 2, gasp: 2, flinch: 3, stepBack: 4 };
 
 /**
  * The reaction a notice gets from her, or null. `ctx`: distance (metres from her), own (it's the vehicle she's on), can(type) (whether

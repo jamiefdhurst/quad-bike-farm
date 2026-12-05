@@ -2137,6 +2137,18 @@ export const FAQ_SECTIONS = [
           shoulders forward, and her hands close round the grips. She comes forward only as far as she needs to: less stood up on the footboards, more sat back going downhill.`,
       },
       {
+        q: 'Why does she walk with her arms out, or hunched over?',
+        a: `She is walking to the ground and the weather. On stones, mud, a rutted track or a steep bank she holds her arms out for balance, takes short steps and watches
+          her feet, and frost or soaked grass makes her just as careful. She goes round a puddle rather than through it. In a strong wind she hunches over, leaning into it
+          when it comes across her, and walking into it slows her down.`,
+        tip: 'On a frosty morning the girls walk carefully, arms out, and now and then one slips.',
+      },
+      {
+        q: 'Did she just slip over?',
+        a: `On frost or wet grass a step sometimes goes from under her. Mostly she throws her arms out and catches it; now and then she goes down on her side, stays there a
+          moment and gets up and carries on. Amy keeps her feet more often than Jess, and either slips more when hurrying. She isn't hurt.`,
+      },
+      {
         q: 'Can I teach them to ride better?',
         a: `Yes. Each is better or worse at starting, the choke, cornering and mud (and at bump-starting and double-declutching, which you teach by showing her). Riding on the back while she drives, the wheel has "Coach her" when there's
           something to coach. Advice at the right moment teaches her a good step; the same advice again straight away is nagging and annoys her. They also

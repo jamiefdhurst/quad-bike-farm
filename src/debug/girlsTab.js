@@ -20,6 +20,7 @@ import { rampPoint } from '../npc/jumps.js';
 import { FACE_PICKS, pickFace } from '../npc/faceExpression.js';
 import { GAZE_HOLDS, describeGaze } from '../npc/eyeGaze.js';
 import { describeStance } from '../npc/ridingStance.js';
+import { describeGait } from '../npc/groundGait.js';
 import { ridingNow } from '../npc/ridingPose.js';
 import { describeRoadUnder } from '../world/roads.js';
 import { OUTFIT_KINDS, describeOutfit, completeStyle, outfitsFor, shirtButtonsUndone, withShirtButtons } from '../npc/outfits.js';
@@ -72,6 +73,7 @@ export function buildGirlsTab(d) {
     show(f, 'looking at', () => c.attention.describe());
     show(f, 'hearing', () => `${Math.round((c.hearingK ?? 1) * 100)}% (rain, the barn and engines dull it)`);
     show(f, 'reacting', () => c.reactingText);
+    show(f, 'underfoot', () => describeGait(c.gait));
     show(f, 'riding', () => describeStance(c.ridingStance, ridingNow(c)));
     show(f, 'bust moved', () => `${c.rig.bodyShake.bustCm.toFixed(1)} cm`);
     show(f, 'shirt in the wind', () => clothWindText(c.rig.clothWind));

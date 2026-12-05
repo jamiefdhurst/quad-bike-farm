@@ -98,6 +98,16 @@ export const reactingMethods = {
       rig.rotateAboutRootAxis(b.Neck, AXIS_X, 0.15 * f);
       if (r.type === 'stepBack') return;
     }
+    if (r.type === 'slip') {
+      // A foot gone from under her (groundGait.js): both arms flung out and up (not with her hands full), her weight thrown back, her head up.
+      if (!this.carrying && !this.cup && !this.warmingAt) for (const a of ARMS) {
+        rig.rotateAboutRootAxis(b[a.arm], AXIS_Z, a.side * 1.15 * k);
+        rig.rotateAboutRootAxis(b[a.fore], AXIS_X, -0.5 * k);
+      }
+      rig.rotateAboutRootAxis(b.Spine2, AXIS_X, -0.2 * k);
+      rig.rotateAboutRootAxis(b.Neck, AXIS_X, -0.12 * k);
+      return;
+    }
     if (r.type === 'leanIn') {
       // Bent forward at the waist and the neck to look closer, arms as they were (attention turns her head to the part).
       rig.rotateAboutRootAxis(b.Spine2, AXIS_X, 0.32 * k);

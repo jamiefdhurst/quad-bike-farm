@@ -265,6 +265,7 @@ export function girlActions(g) {
       ['face', '% pulls a face for the camera'],
       ['palm', '% puts a hand up: put that away'],
       ['leanIn', '% leans in to look at something close'],
+      ['slip', '% throws her arms out (catching a slip)'],
     ].map(([type, label]) => ({
       verb: type.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`),
       label,
@@ -274,7 +275,20 @@ export function girlActions(g) {
         const at = free ? c.root.position : c.quad.position;
         const h = free ? c.heading : c.quad.yaw;
         const from = { x: at.x + Math.sin(h) * 3, y: at.y + 0.8, z: at.z + Math.cos(h) * 3 };
-        if (!c.react(type, { from, force: true })) toast(`${nameOf(id)} can't do that now (it needs her ${type === 'stepBack' || type === 'turnAway' ? 'stood about' : 'hands free'})`);
+        if (!c.react(type, { from, force: true })) toast(`${nameOf(id)} can't do that now (it needs her ${['stepBack', 'turnAway', 'leanIn', 'slip'].includes(type) ? 'on her feet' : 'hands free'})`);
+      },
+    })),
+    // A slip on her next step walking (npc/groundGait.js): caught, or down on her side and up again.
+    ...[
+      [true, 'slip-next', '% slips and catches it (her next step)'],
+      [false, 'fall-next', '% slips over (her next step)'],
+    ].map(([caught, verb, label]) => ({
+      verb,
+      label,
+      run: (id) => {
+        const c = girl(id);
+        c.slipNext(caught);
+        toast(c.fsm.is('walking') ? `${nameOf(id)} slips on her next step` : `${nameOf(id)} slips on her next step once she walks somewhere (call her, or send her off)`);
       },
     })),
     {
