@@ -1253,6 +1253,14 @@ export class HerDrive {
     }
   }
 
+  /** Backs up for `seconds` from wherever she is, bars turned the way there's room (the panel's "backs up", #194). False if she can't. */
+  forceReverse(seconds = 2.5) {
+    if (this.done || this.phase === 'start' || this.phase === 'stop' || this.phase === 'stalled') return false;
+    this.reverseSteer = this.chooseReverseSteer(false);
+    this.setPhase('reversing', seconds);
+    return true;
+  }
+
   /**
    * Backs away from something in the way. Backing off again and again in the same spot (it is still in the way) used to
    * go on for ever: the second time she plans a fresh way out (a different heading), and the fifth she's had enough and

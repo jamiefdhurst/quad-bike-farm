@@ -13,6 +13,7 @@ import { describeLift } from '../npc/farWalk.js';
 import { REMEMBERED_KINDS } from '../npc/memory.js';
 import { describeStance } from '../npc/ridingStance.js';
 import { ridingNow } from '../npc/ridingPose.js';
+import { describeShoulderLook } from '../npc/shoulderLook.js';
 import { strengthOf } from '../vehicle/strength.js';
 import { AGENDA_IDS } from '../npc/agenda.js';
 import { FACE_PICKS, pickFace } from '../npc/faceExpression.js';
@@ -316,6 +317,7 @@ export function buildGameTree(g, host) {
       gesture: text(() => c().gestureText(), 'what her hands are doing with what she says: pointing at what it is about, talking with them, or still (npc/talkGestures.js)'),
       ground: text(() => describeGait(c().gait), 'how the ground and the wind are taking her walk: rough, slippery, a strong wind, picking round a puddle, a slip (npc/groundGait.js)'),
       riding: text(() => describeStance(c().ridingStance, ridingNow(c())), 'how she sits the quad she is driving: leaning into a turn, up on the footboards over the rough (Jess for fun), sat back downhill (npc/ridingStance.js)'),
+      reversing: text(() => describeShoulderLook(c().shoulderLook, c().fsm.is('driving')), 'whether she is looking over her shoulder backing up, and which (npc/shoulderLook.js)'),
       shake: text(() => `${c().rig.bodyShake.bustCm.toFixed(1)} cm`, 'how far her bust is moved from where it would be, by a bump, the seat\'s buzz or running (npc/bodyShake.js)'),
       flap: text(() => clothWindText(c().rig.clothWind), 'how far the wind blows her open shirt\'s fronts out, left and right (npc/clothWind.js)'),
       eyes: text(() => { const l = c().blink.lid; return l > 1 ? 'squeezed shut' : l > 0.98 ? 'shut' : l > 0.02 ? `${Math.round(l * 100)}% shut` : 'open'; }, 'how far her eyelids are down'),
