@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { GRIPS } from '../src/npc/grips.js';
 import { Carry, CARRY_ITEMS, CARRY_PARAM_RANGES, DEFAULT_CARRY_PARAMS, carryLean, carryPace, carryWeight } from '../src/npc/carrying.js';
 
 const P = DEFAULT_CARRY_PARAMS;
@@ -15,7 +16,7 @@ function run(carry, seconds, dt = 0.05) {
 describe('a girl carrying something', () => {
   it('has every item described, and every tunable in the panel', () => {
     for (const [kind, item] of Object.entries(CARRY_ITEMS)) {
-      expect(item.grip, kind).toBeGreaterThan(0);
+      expect(GRIPS[kind]?.hands.length, kind).toBeGreaterThan(0);
       expect(P[item.pace], kind).toBeGreaterThan(0);
     }
     for (const key of Object.keys(P)) expect(CARRY_PARAM_RANGES[key], key).toBeDefined();

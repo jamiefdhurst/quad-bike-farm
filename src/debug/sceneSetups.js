@@ -2,6 +2,7 @@
 // with Jess, the flock where you can see it. Each takes the game and a `say(line)` that runs a console line (and throws if it fails),
 // and returns the lines to show. The game methods are the ones the in-game actions use, so a scene shows what play would.
 import { girlActions } from './girlActions.js';
+import { carryWeight } from '../npc/carrying.js';
 import { showSilencer } from '../workshop/kitYardSteps.js';
 import { findFlockSpot } from '../world/flock.js';
 import { completeStyle, outfitsFor } from '../npc/outfits.js';
@@ -1036,4 +1037,34 @@ export function lookingLow(g, say) {
   return [`Amy kneels by the ${unit.id}'s left front wheel; girl amy duck-under and girl amy crouch-low show the other two, girl jess the same for Jess`, 'scene end lets them go'];
 }
 
-export const SETUPS = { yardToolbox, yardSilencer, yardCarSilencer, yardPod, yardTractorPod, yardPodOff, yardService, yardTractorService, yardMounts, yardTerminals, yardTap, yardStrip, handBleed, handPumpOut, handWater, yardFilter: yardFilterScene, tuneIdle, tuneTractorIdle, tuneJet, tuneStop, tuneRevs, tuneClutch, tuneTyres, tuneStock, seatOff, shedCatalogue, smallAds, bonnet, yakBay, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, handTyre, handCar, handPoints, handCarb, handCarCarb, handFuel, handOil, handSump, handCoolant, handFilter, handBoot, handSnorkel, handPacking, handPatch, handJoint, handTopEnd, handBore, handValves, handTractorValves, handMounts, handTractorMounts, handGasket, handPull, handSwap, handChain, handChainWash, handBelt, handCable, handTractorCable, handClutch, handElectrics, handBatteryOut, handBatteryIn, handSpotlamps, handBrake, handBrakeWash, handCaliper, handBearing, handCrash, handPlastic, handTarp, handSnowBlade, handKick, manualAmy, transporter, whichone, talking, talkHands, eyes, lowrangeauto, seatMove, beltsWorn, carFeet, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, walkGround, gateClimb, controlsHands, lookingLow, end: endScene };
+/**
+ * Amy and Jess stood in the yard in front of you at midday (#198): Amy picks up the red jerry can beside her by its handle and carries it a
+ * few steps; Jess holds a mug of tea by its handle, then has a sip and puts it down after a quarter of a minute.
+ */
+export function grips(g, say) {
+  const missing = stillDown(g);
+  if (missing.length) return missing;
+  const [amy, jess] = ['amy', 'jess'].map((id) => g.companions.find((c) => c.character.id === id));
+  if (!amy || !jess) return ['this farm needs both girls'];
+  const y = g.world.layout.yard;
+  const you = { x: y.x, z: y.z + 3.5 };
+  stand(g, amy, y.x - 0.8, y.z, you);
+  stand(g, jess, y.x + 0.8, y.z, you);
+  say(`tp me ${you.x.toFixed(1)} ${you.z.toFixed(1)} 180`);
+  const can = g.petrolCan;
+  if (can && !can.held && !can.carried) {
+    can.putDown({ x: y.x - 1.25, z: y.z + 0.25 }, Math.PI / 2);
+    g.carryThing(amy, can, 'can', { x: y.x - 3.5, z: y.z + 0.5, yaw: Math.PI / 2 });
+  }
+  const mug = g.mugs.make(0xb8322a);
+  mug.position.copy(jess.root.position);
+  const side = { x: y.x + 1.3, z: y.z + 0.3 };
+  if (jess.startCarry('mug', mug, carryWeight('mug'), { inHand: true })) setTimeout(() => jess.carry?.model === mug && jess.putDownCarry(side, 0, () => g.mugs.remove(mug)), 15000);
+  else g.mugs.remove(mug);
+  return [
+    'Amy carries the red jerry can by its handle; Jess holds a mug of tea by its handle',
+    'girl amy wait-phone and girl amy wait-phone-call show her phone in her hand; scene flask the mug and the flask in both hands; scene end lets them go',
+  ];
+}
+
+export const SETUPS = { yardToolbox, yardSilencer, yardCarSilencer, yardPod, yardTractorPod, yardPodOff, yardService, yardTractorService, yardMounts, yardTerminals, yardTap, yardStrip, handBleed, handPumpOut, handWater, yardFilter: yardFilterScene, tuneIdle, tuneTractorIdle, tuneJet, tuneStop, tuneRevs, tuneClutch, tuneTyres, tuneStock, seatOff, shedCatalogue, smallAds, bonnet, yakBay, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, handTyre, handCar, handPoints, handCarb, handCarCarb, handFuel, handOil, handSump, handCoolant, handFilter, handBoot, handSnorkel, handPacking, handPatch, handJoint, handTopEnd, handBore, handValves, handTractorValves, handMounts, handTractorMounts, handGasket, handPull, handSwap, handChain, handChainWash, handBelt, handCable, handTractorCable, handClutch, handElectrics, handBatteryOut, handBatteryIn, handSpotlamps, handBrake, handBrakeWash, handCaliper, handBearing, handCrash, handPlastic, handTarp, handSnowBlade, handKick, manualAmy, transporter, whichone, talking, talkHands, eyes, lowrangeauto, seatMove, beltsWorn, carFeet, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, walkGround, gateClimb, controlsHands, lookingLow, grips, end: endScene };

@@ -94,17 +94,25 @@ describe('tunables', () => {
 
 describe('her hands (companionCupping.js)', () => {
   const calls = [];
-  const girl = (o = {}) => ({ scene: { attach: (m) => calls.push(m) }, cup: null, pat: null, attempt: null, drive: null, quad: { id: 'q' }, ...o });
+  const girl = (o = {}) => ({ scene: { attach: (m) => calls.push(m) }, root: { position: { x: 1, y: 0, z: 2 } }, cup: null, pat: null, attempt: null, drive: null, quad: { id: 'q' }, ...o });
 
   it('takes a mug in both hands once, and gives it back when she lets go', () => {
     const g = girl();
-    const mug = { name: 'mug' };
+    const thing = () => ({ position: { copy(p) { Object.assign(this, { x: p.x, y: p.y, z: p.z }); } } });
+    const mug = { name: 'mug', ...thing() };
     expect(cuppingMethods.startCup.call(g, mug)).toBe(true);
     expect(calls).toContain(mug);
-    expect(cuppingMethods.startCup.call(g, { name: 'another' })).toBe(false);
+    expect(mug.position.x).toBe(1); // at her until her hands come round it
+    expect(g.cup.kind).toBe('cup');
+    expect(cuppingMethods.startCup.call(g, { name: 'another', ...thing() })).toBe(false);
     expect(cuppingMethods.stopCup.call(g)).toBe(mug);
     expect(g.cup).toBeNull();
     expect(cuppingMethods.stopCup.call(g)).toBeNull();
+    // The flask, to pour from (#198): held the same way, and never drunk from.
+    expect(cuppingMethods.startCup.call(g, { name: 'flask', ...thing() }, 'flask')).toBe(true);
+    expect(g.cup.kind).toBe('flask');
+    g.cup.t = 999;
+    expect(Object.getOwnPropertyDescriptor(cuppingMethods, 'drinking').get.call(g)).toBe(false);
   });
 
   it('pats the tank only while she is trying to start a quad, and not again while she is at it', () => {

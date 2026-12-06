@@ -1,0 +1,148 @@
+import * as THREE from 'three';
+import { solveTwoBone, orientHand, rotateBoneWorld } from './armIK.js';
+import { holdOffset } from './grips.js';
+
+// A girl's hand closed on something she holds (#198): the wrist aimed so the inside of her closed hand lands on the thing's grip
+// (grips.js), the hand turned to it, the fingers and thumb curled round it, and back where the inside of her hand really ended up, so
+// the caller can put the thing there and her hand is round it even when her arm couldn't quite reach. Her model's hand is a mitten:
+// the four fingers are one block on the index chain, so curling that chain closes them all.
+
+export const ARMS = {
+  1: { side: 1, arm: 'LeftArm', fore: 'LeftForeArm', hand: 'LeftHand', fingers: ['LeftHandIndex1', 'LeftHandIndex2', 'LeftHandIndex3'], thumb: ['LeftHandThumb1', 'LeftHandThumb2', 'LeftHandThumb3'] },
+  [-1]: { side: -1, arm: 'RightArm', fore: 'RightForeArm', hand: 'RightHand', fingers: ['RightHandIndex1', 'RightHandIndex2', 'RightHandIndex3'], thumb: ['RightHandThumb1', 'RightHandThumb2', 'RightHandThumb3'] },
+};
+const THUMB_CURL = 0.6; // the thumb closes this much of the fingers' curl
+
+const _w = new THREE.Vector3();
+const _a = new THREE.Vector3();
+const _b = new THREE.Vector3();
+const _f = new THREE.Vector3();
+const _p = new THREE.Vector3();
+const _t = new THREE.Vector3();
+const _axis = new THREE.Vector3();
+const _target = new THREE.Vector3();
+const _q = new THREE.Quaternion();
+const _rest = new THREE.Quaternion();
+const _m1 = new THREE.Matrix4();
+const _m2 = new THREE.Matrix4();
+const _gf = new THREE.Vector3();
+const _gp = new THREE.Vector3();
+const _gz = new THREE.Vector3();
+const _hf = new THREE.Vector3();
+const _hp = new THREE.Vector3();
+
+/** The inside of her closed hand from her wrist, at her size now: `reach` along the fingers, `depth` off the palm, in metres. */
+export function handHold(rig, side) {
+  const b = rig.bones;
+  const a = ARMS[side];
+  const hand = b[a.hand].getWorldPosition(_w);
+  const k1 = b[a.fingers[0]].getWorldPosition(_a);
+  const k2 = b[a.fingers[1]].getWorldPosition(_b);
+  return holdOffset(hand.distanceTo(k1), k1.distanceTo(k2));
+}
+
+/** The rest pose's local turn of a bone (characterRig.js keeps it), or null. */
+function restOf(rig, bone) {
+  rig.restTurns ??= new Map((rig.restPose ?? []).map(([b, , q]) => [b, q]));
+  return rig.restTurns.get(bone) ?? null;
+}
+
+/**
+ * Closes her hand by `curl` radians a finger joint, about the axis that takes her fingers (`fingers`) towards where her palm faces
+ * (`palm`), both world directions; her thumb a little less, towards her palm. Each joint starts from its rest turn, as the clips don't
+ * all set the fingers and a curl mustn't build up frame on frame. Blended by `k`.
+ */
+export function curlHand(rig, side, fingers, palm, curl, k = 1) {
+  if (k <= 0.001) return;
+  const b = rig.bones;
+  const a = ARMS[side];
+  for (const name of [...a.fingers, ...a.thumb]) {
+    const bone = b[name];
+    const rest = bone && restOf(rig, bone);
+    if (rest) bone.quaternion.slerp(_rest.copy(rest), k);
+  }
+  b[a.hand].updateMatrixWorld(true);
+  _axis.crossVectors(fingers, palm).normalize();
+  for (const name of a.fingers) if (b[name]) rotateBoneWorld(b[name], _q.setFromAxisAngle(_axis, curl * k));
+  // The thumb turns in towards the palm across its own line.
+  const t1 = b[a.thumb[1]];
+  const t2 = b[a.thumb[2]];
+  if (t1 && t2) {
+    _t.subVectors(t2.getWorldPosition(_a), t1.getWorldPosition(_b)).normalize();
+    _axis.crossVectors(_t, palm).normalize();
+    if (_axis.lengthSq() > 1e-8) for (const bone of [t1, t2]) rotateBoneWorld(bone, _q.setFromAxisAngle(_axis, curl * THUMB_CURL * k));
+  }
+}
+
+/**
+ * One hand onto a grip: `at` (a world point), `fingers` and `palm` (world directions) and `curl` (radians), with the elbow towards
+ * `pole`, by `k`. Sets `out` to where the inside of her hand ended up (where `at` should be put) and returns how far short her wrist
+ * fell, in metres.
+ */
+export function holdWith(rig, side, { at, fingers, palm, curl }, pole, k = 1, out = null) {
+  const b = rig.bones;
+  const a = ARMS[side];
+  if (!b[a.arm] || !b[a.fore] || !b[a.hand] || !b[a.fingers[1]]) return 0;
+  const hold = handHold(rig, side);
+  _f.copy(fingers).normalize();
+  _p.copy(palm).addScaledVector(_f, -palm.dot(_f)).normalize();
+  _target.copy(at).addScaledVector(_f, -hold.reach).addScaledVector(_p, -hold.depth);
+  const short = solveTwoBone(b[a.arm], b[a.fore], b[a.hand], _target, pole, k);
+  orientHand(b[a.hand], b[a.fingers[0]], b[a.thumb[0]], _f, _p, side, k);
+  curlHand(rig, side, _f, _p, curl, k);
+  if (out) out.copy(b[a.hand].getWorldPosition(_w)).addScaledVector(_f, hold.reach).addScaledVector(_p, hold.depth);
+  return short;
+}
+
+/** A grip from grips.js taken into the world by a thing's world position and turn: { at, fingers, palm, curl } of Vector3s. */
+export function gripInWorld(grip, position, quaternion, out = { at: new THREE.Vector3(), fingers: new THREE.Vector3(), palm: new THREE.Vector3(), curl: 0 }) {
+  out.at.fromArray(grip.at).applyQuaternion(quaternion).add(position);
+  out.fingers.fromArray(grip.fingers).applyQuaternion(quaternion);
+  out.palm.fromArray(grip.palm).applyQuaternion(quaternion);
+  out.curl = grip.curl;
+  return out;
+}
+
+/** Where a thing's origin goes so its grip point `at` (its own frame) is at `hold` (world), turned by `quaternion`. */
+export function placeByGrip(grip, hold, quaternion, out) {
+  return out.fromArray(grip.at).applyQuaternion(quaternion).negate().add(hold);
+}
+
+/** Which ways her hand points as it is posed: `fingers` (wrist to knuckles) and `palm` (the way it faces), as orientHand reads them. */
+export function handFrame(rig, side, fingers, palm) {
+  const b = rig.bones;
+  const a = ARMS[side];
+  const w = b[a.hand].getWorldPosition(_w);
+  fingers.subVectors(b[a.fingers[0]].getWorldPosition(_a), w).normalize();
+  _t.subVectors(b[a.thumb[0]].getWorldPosition(_b), w);
+  _t.addScaledVector(fingers, -_t.dot(fingers));
+  if (side > 0) palm.crossVectors(fingers, _t);
+  else palm.crossVectors(_t, fingers);
+  palm.normalize();
+}
+
+/**
+ * A thing put into her hand as it is already posed (her phone, where the pose has her hand): turned so its grip's fingers and palm
+ * lie along hers, placed so its grip is in the inside of her hand, and her hand closed on it by `k`. Sets `position` and `quaternion`.
+ */
+export function putInHand(rig, side, grip, position, quaternion, k = 1) {
+  const b = rig.bones;
+  const a = ARMS[side];
+  if (!b[a.hand] || !b[a.fingers[1]] || !b[a.thumb[0]]) return false;
+  const f = _hf;
+  const p = _hp;
+  handFrame(rig, side, f, p);
+  p.addScaledVector(f, -f.dot(p)).normalize();
+  const hold = handHold(rig, side);
+  // The turn taking the grip's own directions onto her hand's.
+  _gf.fromArray(grip.fingers);
+  _gp.fromArray(grip.palm);
+  _gp.addScaledVector(_gf, -_gf.dot(_gp)).normalize();
+  _m1.makeBasis(_gf, _gp, _gz.crossVectors(_gf, _gp));
+  _m2.makeBasis(f, p, _gz.crossVectors(f, p));
+  quaternion.setFromRotationMatrix(_m2.multiply(_m1.transpose()));
+  const at = b[a.hand].getWorldPosition(_target).addScaledVector(f, hold.reach).addScaledVector(p, hold.depth);
+  placeByGrip(grip, at, quaternion, position);
+  curlHand(rig, side, f, p, grip.curl, k);
+  return true;
+}

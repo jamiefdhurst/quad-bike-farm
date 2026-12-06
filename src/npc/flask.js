@@ -111,7 +111,8 @@ export class Flask {
 
   /**
    * One step. `ctx`: { girl: { free (asked), seated (she is sat at the rock), x, z } | null, youDistance, favoured, weather: { rain, darkness, cold, sunny } }
-   * for the girl who has it. Events: { type: 'go', girl } (she is free: send her), { type: 'pour', girl } (the flask and mugs come out),
+   * for the girl who has it. Events: { type: 'go', girl } (she is free: send her), { type: 'pouring', girl } (she is sat with the flask in her hands),
+   * { type: 'pour', girl } (the flask goes down and the mugs come out),
    * { type: 'say', girl, line }, { type: 'end', girl, why: 'done' | 'left' | 'weather' | 'lost' }.
    */
   update(dt, ctx) {
@@ -144,6 +145,7 @@ export class Flask {
       if (ctx.girl.seated) {
         s.phase = 'pouring';
         s.t = 0;
+        events.push({ type: 'pouring', girl: s.girl }); // the flask comes out into her hands
       } else if (s.t >= p.goTimeout) end('lost');
     } else if (s.phase === 'pouring') {
       if (s.t >= p.pourSeconds) {

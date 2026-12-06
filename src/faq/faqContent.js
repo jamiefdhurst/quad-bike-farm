@@ -1002,6 +1002,15 @@ export const FAQ_SECTIONS = [
         tip: 'When a girl points at a quad as she talks, that is the one she means.',
       },
       {
+        q: 'How do the girls hold things?',
+        a: `In their hands, fingers closed round them. A jerry can, the toolbox or a lunch bag hangs from her fist by its handle, an oil bottle is
+          held round its body, and a mug of tea she carries has her fingers through its handle. Sat with a mug she holds it in both hands to warm
+          them, and at the flask she holds that in both hands too, tipped to pour, before it goes down beside her. Her phone sits in her palm
+          with her fingers round its edge, screen to her face, or held against her ear on a call. Her hands have grooves between the fingers,
+          so you can see them close round what she holds.`,
+        tip: 'Watch a girl carry the jerry can: her fingers close over the handle, not round thin air.',
+      },
+      {
         q: 'What is she doing with her hands when she starts a quad?',
         a: `Working its controls, the same ones you use. Sat on it or stood beside it, her hand goes to the key and turns it, she glances down at
           the dash as it lights, puts her hand to the choke if it is cold, then to the starter. On a quad with a flat battery and a pull-start,
