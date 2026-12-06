@@ -7,9 +7,9 @@ import * as THREE from 'three';
 // docs/decisions/girls.md, "Bottoms for the weather (#183, was TODO 292)".
 
 export const BOTTOM_LOOKS = {
-  jeans: { roughness: 0.9, fade: 0.6, twill: 0.09, marl: 0, crease: 0.5 },
-  leggings: { roughness: 0.42, fade: 0, twill: 0, marl: 0, crease: 0.35 },
-  joggers: { roughness: 0.95, fade: 0, twill: 0, marl: 0.12, crease: 0.45 },
+  jeans: { roughness: 0.9, fade: 0.6, twill: 0.09, marl: 0, crease: 0.6, seam: 0.3 },
+  leggings: { roughness: 0.62, fade: 0, twill: 0, marl: 0, crease: 0.35 },
+  joggers: { roughness: 0.95, fade: 0, twill: 0, marl: 0.12, crease: 0.45, seam: 0.15 },
   shorts: { roughness: 0.88, fade: 0, twill: 0, marl: 0, crease: 0 },
 };
 
@@ -32,9 +32,9 @@ const glsl = /* glsl */ `
 
 /**
  * Gives a long bottoms' material its cloth and creases. `legs` is buildShorts' per point [u, facing, side, around]; `metre` the mesh's
- * own units in a metre (the model is scaled); `uHem` the hem's u (for the joggers' cuff). Returns the uniforms, for trackBend.
+ * own units in a metre (the model is scaled); `uHem` the hem's u (for the joggers' cuff); `tuckU` where it is drawn in at the welly's top, 0 untucked. Returns the uniforms, for trackBend.
  */
-export function bottomsMaterial(material, geometry, kind, { legs, metre = 1, uHem = 2, cuffU = 0 }) {
+export function bottomsMaterial(material, geometry, kind, { legs, metre = 1, uHem = 2, cuffU = 0, tuckU = 0 }) {
   const look = BOTTOM_LOOKS[kind] ?? BOTTOM_LOOKS.shorts;
   material.roughness = look.roughness;
   geometry.setAttribute('legAt', new THREE.Float32BufferAttribute(legs.flat(), 4));
@@ -73,6 +73,13 @@ export function bottomsMaterial(material, geometry, kind, { legs, metre = 1, uHe
         // Puckered just above the cuff where it gathers the leg in.
         float bGather = ${cuffU > 0 ? `exp(-pow((bu - ${(uHem - cuffU - 0.04).toFixed(3)}) / 0.035, 2.0))` : '0.0'};
         diffuseColor.rgb *= 1.0 - bGather * 0.22 * smoothstep(0.3, 1.0, sin(bAround * 9.0 + sin(bu * 60.0)));
+        // The seam down the outside of her leg (around 0), a dark line with a paler stitched edge.
+        float bSeamAt = abs(bAround) + smoothstep(1.35, 1.5, bu); // faded out down her shin, where the angle round her leg kinked it
+        diffuseColor.rgb *= 1.0 - ${(look.seam ?? 0).toFixed(3)} * (1.0 - smoothstep(0.035, 0.06, bSeamAt)) * step(0.15, bu);
+        diffuseColor.rgb *= 1.0 + ${((look.seam ?? 0) * 0.6).toFixed(3)} * smoothstep(0.06, 0.08, bSeamAt) * (1.0 - smoothstep(0.09, 0.11, bSeamAt)) * step(0.15, bu);
+        // Tucked into her wellies, the cloth gathers in folds round her shin just above the welly's top.
+        float bStack = ${tuckU > 0 ? `exp(-pow((bu - ${(tuckU - 0.07).toFixed(3)}) / 0.06, 2.0))` : '0.0'};
+        diffuseColor.rgb *= 1.0 - bStack * 0.3 * pow(0.5 + 0.5 * sin(bu * 160.0 + sin(bAround * 4.0) * 2.0), 3.0);
         // Creases at her knee: a few across its front and more, deeper, behind it, wavering round her leg; always a little there, deeper
         // the more she bends.
         float bBend = vLegAt.z > 0.0 ? uBend.x : uBend.y;
@@ -85,7 +92,7 @@ export function bottomsMaterial(material, geometry, kind, { legs, metre = 1, uHe
         diffuseColor.rgb *= 1.0 + (1.0 - bLines) * bDepth * 0.08;`,
       );
   };
-  material.customProgramCacheKey = () => `bottoms-${kind}-${uHem.toFixed(3)}-${cuffU}`;
+  material.customProgramCacheKey = () => `bottoms-${kind}-${uHem.toFixed(3)}-${cuffU}-${tuckU}`;
   return uniforms;
 }
 

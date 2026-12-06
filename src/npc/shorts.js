@@ -49,7 +49,7 @@ export const JEANS = { ...LONG, profile: [[0, 0.006], [0.12, 0.01], [0.6, 0.012]
 export const LEGGINGS = { ...LONG, flare: 0, seatMax: 0.02, hemBand: 0.008, profile: [[0, 0.006], [0.1, 0.0035], [2, 0.003]] };
 
 /** Baggy at the knee and gathered into a ribbed cuff at the ankle. */
-export const JOGGERS = { ...LONG, cuff: 0.045, cuffEase: 0.005, hemBand: 0.045, profile: [[0, 0.007], [0.15, 0.014], [0.55, 0.019], [1, 0.03], [1.3, 0.027], [1.7, 0.019], [2, 0.015]] };
+export const JOGGERS = { ...LONG, cuff: 0.045, cuffEase: 0.005, hemBand: 0.045, profile: [[0, 0.007], [0.15, 0.014], [0.55, 0.018], [1, 0.025], [1.3, 0.02], [1.7, 0.017], [2, 0.015]] };
 
 /** The cut for each kind of bottoms (bottoms.js BOTTOM_KINDS). */
 export const BOTTOM_CUTS = { shorts: SHORTS, jeans: JEANS, leggings: LEGGINGS, joggers: JOGGERS };

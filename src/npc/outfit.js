@@ -521,7 +521,7 @@ function addSocks(rig, color) {
 }
 
 /**
- * White trainers going grey (#183): a low upper round her foot to under her ankle, a thick pale sole, the toe scuffed grey, and the laces
+ * White trainers going grey (#183): a low upper round her foot to under her ankle, a pale sole, the toe panel scuffed grey, and the laces
  * done up across the tongue, each a raised white bar.
  */
 function addTrainers(rig) {
@@ -541,20 +541,22 @@ function addTrainers(rig) {
     heel.y = Math.min(heel.y, toe.y + 0.03);
     const up = new THREE.Vector3(0, 1, 0);
     const down = new THREE.Vector3(0, -1, 0);
-    const foot = (rings, extra, opts = {}, end = toe) =>
-      fittedShell(rig, mesh, heel, end, rings, (t, r) => Math.max(Math.min(r, 0.068), t > 0.6 ? 0.03 : 0) + 0.007 + extra + (t < 0.3 ? 0.008 : 0) - (t > 0.95 ? 0.011 : 0), { segments: 16, fallback: 0.035, reach: 0.1, ...opts });
-    // The collar: a padded ring round her ankle, below the bone.
-    const collar = fittedShell(rig, mesh, knee, ankle.clone().addScaledVector(ankle.clone().sub(knee).normalize(), 0.055), [0.94, 0.97, 1.0], (t, r) => Math.min(r, 0.06) + 0.006 + (t < 0.95 ? 0.003 : 0), { segments: 16, fallback: 0.045, reach: 0.1, outermost: true });
+    const shape = (t, r, extra) => Math.max(Math.min(r, 0.068), t > 0.6 ? 0.03 : 0) + 0.007 + extra + (t < 0.3 ? 0.008 : 0) - (t > 0.95 ? 0.011 : 0);
+    const foot = (rings, extra, opts = {}, end = toe) => fittedShell(rig, mesh, heel, end, rings, (t, r) => shape(t, r, extra), { segments: 28, fallback: 0.035, reach: 0.1, ...opts });
+    // Built from the toe back so its end closes over her heel: left open there, its edge flared out in ragged flaps from behind.
+    const back = (rings) => fittedShell(rig, mesh, toe, heel.clone().addScaledVector(along.clone().normalize(), -0.004), rings.map((t) => 1 - t), (t, r) => shape(1 - t, r, 0), { segments: 28, fallback: 0.035, reach: 0.1, capEnd: true });
+    // The collar: a padded ring round her ankle, below the bone, coming down far enough to meet the upper at her heel.
+    const collar = fittedShell(rig, mesh, knee, ankle.clone().addScaledVector(ankle.clone().sub(knee).normalize(), 0.055), [0.9, 0.94, 0.97, 1.0], (t, r) => Math.min(r, 0.045) + 0.006 + (t < 0.95 ? 0.003 : 0), { segments: 24, fallback: 0.04, reach: 0.055 }); // a short reach, nearest hit: an outermost long one caught her heel and flared
     const grey = white.clone().multiplyScalar(0.8);
     const parts = [
-      [foot([0, 0.15, 0.4, 0.65, 0.85, 0.95, 1], 0, { capEnd: true }), white],
-      // The sole: the underside and a little up the sides, standing proud, an off-white going grey.
-      [foot([0, 0.05, 0.2, 0.5, 0.8, 0.93, 0.985], 0.005, { only: 1.45, toward: down, segments: 14 }), new THREE.Color('#c9c5bb')],
-      // The toe gone grey where it has been scuffed and kicked about.
-      [foot([0.86, 0.91, 0.955, 0.985], 0.0025, { only: 1.2, toward: up, segments: 10 }, toe.clone().addScaledVector(along.clone().normalize(), 0.003)), grey],
+      // The upper, and its toe a separate panel gone grey where it has been scuffed and kicked about, rounded off at the end.
+      [back([0.86, 0.78, 0.6, 0.4, 0.2, 0.08, 0.02]), white],
+      [foot([0.86, 0.91, 0.95, 0.98, 1], 0, { capEnd: true }), grey],
+      // The sole: the underside and a little up the sides, an off-white going grey, its edges kept close so they don't stand off.
+      [foot([0.06, 0.12, 0.25, 0.5, 0.8, 0.93, 0.985], 0.002, { only: 1.1, toward: down, segments: 20 }), new THREE.Color('#c9c5bb')],
       // The tongue up the instep, and five laces across it, done up.
-      [foot([0.42, 0.5, 0.6, 0.7, 0.78], 0.002, { only: 0.32, toward: up, segments: 6 }), white.clone().multiplyScalar(0.9)],
-      ...[0.46, 0.53, 0.6, 0.67, 0.74].map((t) => [foot([t, t + 0.02, t + 0.035], 0.0045, { only: 0.36, toward: up, segments: 6 }), new THREE.Color('#f3f2ee')]),
+      [foot([0.42, 0.5, 0.6, 0.7, 0.78], 0.002, { only: 0.32, toward: up, segments: 8 }), white.clone().multiplyScalar(0.9)],
+      ...[0.46, 0.53, 0.6, 0.67, 0.74].map((t) => [foot([t, t + 0.02, t + 0.035], 0.0045, { only: 0.36, toward: up, segments: 8 }), new THREE.Color('#f3f2ee')]),
       [collar, white.clone().multiplyScalar(0.93)],
     ];
     const shoe = new THREE.Mesh(painted(parts), mat);
@@ -2070,7 +2072,7 @@ function addBottom(rig, color, coat = false, kind = 'shorts', tucked = true) {
   if (kind === 'shorts') return;
   mesh.updateMatrixWorld(true);
   const hemU = Math.max(...legs.map((l) => l[0]));
-  const uniforms = bottomsMaterial(mat, mesh.geometry, kind, { legs, metre: 1 / mesh.matrixWorld.getMaxScaleOnAxis(), uHem: hemU, cuffU: !tucked && cut.cuff ? cut.cuff / shinLength(data) : 0 });
+  const uniforms = bottomsMaterial(mat, mesh.geometry, kind, { legs, metre: 1 / mesh.matrixWorld.getMaxScaleOnAxis(), uHem: hemU, cuffU: !tucked && cut.cuff ? cut.cuff / shinLength(data) : 0, tuckU: tucked ? cut.tuckFrom : 0 });
   trackBend(mesh, rig, uniforms);
 }
 
