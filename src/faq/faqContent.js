@@ -867,6 +867,13 @@ export const FAQ_SECTIONS = [
         tip: 'Pink cheeks on the girls? It is cold, or you have been going fast.',
       },
       {
+        q: 'Why can I see the girls\' breath?',
+        a: `It is cold. Below about 7 °C a girl's breath shows as a small white puff from her mouth when she talks or laughs, and after she has jogged
+          somewhere she puffs for a few seconds while she gets her breath back. On a frost it is thickest. The wind takes each puff off and it is gone
+          in a second. Yours shows too, now and then at the bottom of the view, quicker when you have been running.`,
+        tip: 'See the girls\' breath when they talk? It is under about 7 °C out there.',
+      },
+      {
         q: 'Why is the green lane so rutted?',
         a: `Everything that rides down the lane takes the same line, so it wears faster than the fields, and rain makes it worse. Ride it through a wet day
           and the ruts deepen into a bog where the tyres go. Dry weather brings it back, slowly, and about half the ruts are still there the next morning.

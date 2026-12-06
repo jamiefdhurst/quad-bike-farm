@@ -2268,3 +2268,11 @@ A girl's walk now follows what is under her and the air round her (`src/npc/grou
 - The first hot flush (green times 0.8 over 0.45 of the face) could not be told from none in a shot; it is 0.74 over 0.6 now. Both girls' hair covers their ears; with the hair dropped for a throwaway shot, the first box-shaped ear mask showed as a hard brown patch, so it is a soft oval on the ear's swelling at a little over half the nose's pink. Freckles fade out as a cell falls under a few pixels (`fwidth`), so they don't twinkle from 3 m.
 - Scenes `coldFaces` and `hotFaces` stand both girls close in front of you with the colour brought straight to the weather's.
 
+
+## Breath in the cold (#181, was TODO 290)
+
+- A girl's breath shows below 7 °C and is thickest at 0 °C and under (`effects/coldBreath.js`), so a raw morning shows a little and a frost plenty; frost alone would hide it on days you'd see it.
+- When: a puff every 0.3 s while her voice is over the floor her mouth reads (`companionVoice.js` `loudness()`, so recorded lines, the browser's voice and her laughs all count) or while she laughs; and every 0.5 s while she jogs and for 8 s after, fading. The girls had no out-of-breath state, so the jog stands in for panting rather than adding a need.
+- Yours: a faint puff every four to six seconds, every 1.4 s running on foot, just under your nose so it rises into the bottom of the view.
+- Drawn with the exhaust's vapour, a second `ExhaustSmoke` given a `breath()` that spawns at her mouth (the mouth mesh's centre on her Head bone, `face.js`) into still air, small, white and about a second long; its wind is the day's. One set of points for everyone, hidden whenever nobody has breathed for 1.5 lifetimes, so a warm day adds no draw.
+- Judged by eye with the `frost` scene, which now stands both girls talking and laughing in the yard (setup `frostBreath`). Tuning: "Breath in the cold".
