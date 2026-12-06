@@ -368,6 +368,7 @@ import { DEFAULT_LENS_PARAMS, LENS_PARAM_RANGES, createLens, updateLens, wipeLen
 import { LensMudView } from './effects/lensMudView.js';
 import { DEFAULT_SOAK_PARAMS, SOAK_PARAM_RANGES, updateSoak, soakNoticing, soakRemarked } from './npc/soaking.js';
 import { DEFAULT_MUDDY_PARAMS, MUDDY_PARAM_RANGES, updateMuddiness, noticing, markRemarked } from './npc/muddiness.js';
+import { DEFAULT_COMPLEXION_PARAMS, COMPLEXION_PARAM_RANGES, updateComplexion } from './npc/complexion.js';
 import { Workshop } from './workshop/workshop.js';
 import { YardPick } from './workshop/yardPick.js';
 import { PodRack } from './vehicle/pods.js';
@@ -1701,6 +1702,8 @@ export class Game {
     registerTuning('Hose', this.hose.params, HOSE_PARAM_RANGES);
     this.muddyParams = { ...DEFAULT_MUDDY_PARAMS };
     registerTuning('Muddy girls', this.muddyParams, MUDDY_PARAM_RANGES);
+    this.complexionParams = { ...DEFAULT_COMPLEXION_PARAMS };
+    registerTuning('Colour in their faces', this.complexionParams, COMPLEXION_PARAM_RANGES);
     this.soakParams = { ...DEFAULT_SOAK_PARAMS };
     registerTuning('Soaked girls', this.soakParams, SOAK_PARAM_RANGES);
     // What is stuck on your view riding an open vehicle (effects/lensMud.js), and the canvas that draws it.
@@ -5649,6 +5652,16 @@ export class Game {
       c.girlMud.update(c.mucky, p, c.soaked);
       const kind = noticing(c.mucky, p);
       if (kind && c.voice.onMuddy(kind)) markRemarked(c.mucky, kind, p);
+    }
+  }
+
+  /** The colour the cold, the heat, the wind and a fast ride on an open vehicle bring to each girl's face (npc/complexion.js), and her freckles. */
+  updateComplexion(dt) {
+    for (const c of this.companions) {
+      const unit = c.quad && (c.isSeated || c.fsm.is('driving')) ? this.units.find((u) => u.quad === c.quad) : null;
+      const speed = unit && isOpenVehicle(unit.model) ? unit.quad.speed : 0;
+      updateComplexion(c.complexion, dt, { temperature: this.weather.temperature, wind: this.weather.wind, speed }, this.complexionParams, this.season);
+      c.girlMud.complexion(c.complexion);
     }
   }
 
@@ -11494,6 +11507,7 @@ export class Game {
     this.guard.run('updateMinds', () => this.mindsHost.updateMinds(dt, ridden));
     this.guard.run('updateMuddiness', () => this.updateMuddiness(dt));
     this.guard.run('updateSoaking', () => this.updateSoaking(dt));
+    this.guard.run('updateComplexion', () => this.updateComplexion(dt));
     this.guard.run('updateMoneyTin', () => this.moneyTin.update(dt));
     this.guard.run('updateVillage', () => this.villageHost.update(dt));
     this.guard.run('updateMarketTalk', () => this.updateMarketTalk(dt));
