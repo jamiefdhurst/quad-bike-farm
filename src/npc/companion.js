@@ -1292,7 +1292,7 @@ export class Companion {
     // On the ride-on mower she sits back in its seat, against the back, clear of the wheel (#193).
     if (front) return new THREE.Vector3(-this.sitHips.x, -this.sitHips.y + p.driveSeatRaise, -this.sitHips.z + p.driveSeatForward - (this.quad?.unit?.spec.mower ? p.mowerSeatBack : 0));
     // Turned to one side, her hips swing round with her, so she's put back on the seat by the same amount, and slid towards that side (sitSpots.js).
-    const o = pillionOffset(this.sitHips, p, this.seatKind === 'pillion' ? this.sideSaddle * this.sideBlend : 0);
+    const o = pillionOffset(this.sitHips, p, this.seatKind === 'pillion' ? this.sideSaddle * this.sideBlend : 0, this.quad?.pillionAnchor?.userData.perch);
     return new THREE.Vector3(o.x, o.y, o.z);
   }
 

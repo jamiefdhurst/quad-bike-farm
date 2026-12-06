@@ -78,7 +78,7 @@ export function addFootPair(parent, anchor, left, right, variant = '') {
 /**
  * A quad's pillion marks from its own rear bodywork (#611): her feet up on the front corners of the rear fenders, either side of the pillion
  * seat, knees up, as a passenger perched on a high back seat sits; the footwells in front are out of reach past the heel guards that rise
- * behind them. Side-saddle, her feet go together on that side's fender top on a utility, and hang outside a sport quad's narrow fender.
+ * behind them. Side-saddle, her feet go together on that side's fender top.
  * `root` is the built quad, its parts named.
  */
 export function addQuadPillionMarks(root) {
@@ -90,12 +90,11 @@ export function addQuadPillionMarks(root) {
   const top = [x, box.max.y, box.max.z - 0.08];
   mark(root, footMarkName('pillionAnchor', 'L'), ...top);
   mark(root, footMarkName('pillionAnchor', 'R'), -top[0], top[1], top[2]);
-  // A utility's wide deck has its wheel's flare under it, so her feet rest on its top, out from the seat; a sport quad's narrow fender
-  // leaves room to hang them down outside it.
-  const deck = fender.name === 'rearPanel';
-  const out = deck ? x : box.max.x + 0.12;
-  const low = deck ? box.max.y : box.max.y - 0.32;
-  const z = deck ? -0.52 : box.max.z - 0.12;
+  // Side-saddle her feet rest together on that side's fender top, out from the seat: hung down outside it, her shins went through a utility's
+  // wheel flare and a sport quad's fender.
+  const out = x;
+  const low = box.max.y;
+  const z = -0.52;
   mark(root, footMarkName('pillionAnchor', 'L', 'sideL'), out, low, z - SIDE_APART / 2).userData.kneesOut = SIDE_KNEES;
   mark(root, footMarkName('pillionAnchor', 'R', 'sideL'), out, low, z + SIDE_APART / 2);
   mark(root, footMarkName('pillionAnchor', 'L', 'sideR'), -out, low, z + SIDE_APART / 2).userData.kneesOut = SIDE_KNEES;

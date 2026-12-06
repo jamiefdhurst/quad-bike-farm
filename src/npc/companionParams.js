@@ -16,10 +16,10 @@ export const DEFAULT_COMPANION_PARAMS = {
   mountDuration: 1.8, // seconds to get on a quad: a leg over, or sat back onto it
   dismountDuration: 1.4,
   legSpread: 0.38, // radians each thigh swings out to straddle the seat
-  seatRaise: 0.06, // metres, fine-tunes how high she sits on the pillion
+  seatRaise: 0.21, // metres her hips sit above the pillion anchor: the seat top is 2 to 3 cm under it and her seat hangs 21.5 cm below her hips (#611)
   seatForward: 0.0, // metres, fine-tunes where she sits along the seat
   rackSeatRaise: 0.22, // metres her hips sit above the front rack: her thighs on its deck, not through it (sitSpots.test.js)
-  rackSeatForward: 0.06, // metres forward of the rack anchor her hips sit: her knees past the rack's front stop bar, her shins clear of it (#611)
+  rackSeatForward: 0.1, // metres forward of the rack anchor her hips sit: her knees past the rack's front stop bar, her shins clear of it (#611)
   rackLegSpread: 0.3, // fraction of legSpread on the front rack, where she sits with her legs nearly together
   rideBounce: 1.0, // how much her upper body reacts to the bike's vibration
   maxMountSpeed: 0.3, // m/s, waits for the quad to stop before climbing on

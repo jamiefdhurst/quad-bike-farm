@@ -68,7 +68,7 @@ export function buildAgModel({ bodyColor = 0x2f5fa0, dashStyle = 'trail' } = {})
   addAgBody(root, MAT, paint, seatMat, rack);
   addAgEngine(root, MAT);
   addAgPegs(root, MAT);
-  addPillionFootMarks(root, 'pillionAnchor', [AG_PILLION_PEGS.x + 0.03, AG_PILLION_PEGS.y + 0.01, AG_PILLION_PEGS.z], 0.32); // her feet on her own pegs, and side-saddle out past the exhaust's heat shield (#611)
+  addPillionFootMarks(root, 'pillionAnchor', [AG_PILLION_PEGS.x + 0.07, AG_PILLION_PEGS.y + 0.01, AG_PILLION_PEGS.z], 0.32); // her feet on the ends of her own pegs, her right shin clear of the exhaust's heat shield, and side-saddle out past it (#611)
   addAgDecals(root);
 
   // The bars and the upper fork, turning with the steering; the headlamp, the front rack, the speedo and the pod's mount are on them.
@@ -110,6 +110,9 @@ export function buildAgModel({ bodyColor = 0x2f5fa0, dashStyle = 'trail' } = {})
   const pillionAnchor = new THREE.Object3D();
   pillionAnchor.name = 'pillionAnchor';
   pillionAnchor.position.set(0, AG_PILLION.y, AG_PILLION.z);
+  // The front of the raised rear rack (its top 6 cm above the seat's) comes under her, and her feet on the low pegs draw her thighs down:
+  // she sits 7 cm higher here than on a quad's pillion (#611).
+  pillionAnchor.userData.perch = { forward: 0, drop: -0.07 };
   root.add(pillionAnchor);
   const pillionCameraAnchor = new THREE.Object3D();
   pillionCameraAnchor.name = 'pillionCameraAnchor';
