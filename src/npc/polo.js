@@ -104,7 +104,6 @@ export const POLO = {
   cleavage: 0.5, // with the neck open down to her bust, how dark the soft shadow down the middle is
   veeShadow: 0.18, // and the shadow along the V's edges, where the shirt's fronts stand over her skin
   cleavageWidth: 0.007, // either side of her middle
-  insetDownKept: 0.7, // a face at the V's top facing down more than this is kept: the foot of her throat, not the shell inside it
   bustRound: 0.38, // and each breast shaded darker away from its fullest point (towards her middle and underneath), so the two
   bustRadius: 0.075, // read as rounded shapes rather than flat faces with a line down them; over about this far
 };
@@ -1391,11 +1390,8 @@ export function buildInset(body, vee, p = POLO) {
     // Only her outside: the model has a second shell inside her throat, facing in, which the V's top reaches now it is centred.
     // Lower down, her bust's faces turned down and in towards her cleavage are kept: left out, her body under them, painted the
     // shirt's colour, showed in the bottom of the V (#1497).
-    // Facing back is that shell; facing down is the foot of her throat, which leaning forward to ride turns to face you, and left out it
-    // showed her body under it, painted the polo's colour, as a red line under her collar (#1687).
     const [a, b, c] = tri.map((i) => verts[i].rest);
-    const n = norm(cross(sub(b, a), sub(c, a)));
-    if (n[2] <= 0 && n[1] > -(p.insetDownKept ?? POLO.insetDownKept) && Math.max(a[1], b[1], c[1]) > vee.top - 0.04) continue;
+    if (cross(sub(b, a), sub(c, a))[2] <= 0 && Math.max(a[1], b[1], c[1]) > vee.top - 0.04) continue;
     mesh.tris.push(
       tri.map((i) => {
         if (!ids.has(i)) {

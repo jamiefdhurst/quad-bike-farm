@@ -33,6 +33,7 @@ describe("Jess's open polo while her body shakes", () => {
       rig.root.traverse((o) => o.name === 'poloVee' && (vee = o));
       expect(vee?.userData.shakeFrom?.length).toBe(vee.geometry.attributes.position.count);
       const drawn = [...new Set(vee.geometry.index.array)]; // the points it draws: a cut keeps the ones outside it, unused
+      expect(drawn.every((i) => vee.userData.shakeFrom[i].length > 0)).toBe(true); // every one knows where on her it is
       const shaker = new BodyShake(rig, { figure: () => ({ bust, waist, hips }) });
       const at = (pts, i) => new THREE.Vector3().fromArray(pts, i * 3);
       let worst = { nearer: 0 };

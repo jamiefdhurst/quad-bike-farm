@@ -892,7 +892,7 @@ function addTop(rig, name, color, spec) {
       // Smooth, with her own normals, as her body is drawn: flat, its facets and the line where her breasts meet in her cleavage
       // showed hard across the open V (#1497).
       // Drawn a hair nearer than its depth: at a crease its lift leans off her faces to a tenth of a millimetre, and her body under it,
-      // painted the polo's colour, flickered through as she shook (#1687). Far short of the 4 mm out to the polo's cloth.
+      // painted the polo's colour, flickered through as she shook (#1687). Face on, far short of the 4 mm out to the polo's cloth.
       new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }),
     );
     // Her body under it is painted the polo's colour: it shakes with her body's own weights, blended across her faces as her body's
