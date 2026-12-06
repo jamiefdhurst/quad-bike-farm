@@ -31,6 +31,17 @@ export const HAIR_BAND_COLOURS = [
   { name: 'grey', colour: '#6c6f74' },
 ];
 
+/** A list's colours by a name with no spaces (for the panel and the console), and `none`. */
+export function picks(list) {
+  return { none: null, ...Object.fromEntries(list.map((c) => [c.name.replace(/ /g, '-'), c.colour])) };
+}
+
+/** The pick for a colour of a list (picks' key), `none` for none. */
+export function pickName(list, colour) {
+  const hit = list.find((c) => c.colour === colour);
+  return hit ? hit.name.replace(/ /g, '-') : 'none';
+}
+
 /** The kinds of day that bring each out. */
 export const BRIGHT_KINDS = ['sunny', 'fair'];
 

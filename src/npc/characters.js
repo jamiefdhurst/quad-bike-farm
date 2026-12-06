@@ -33,6 +33,8 @@ export const CHARACTERS = [
     shirtButtons: [0, 1], // a buttoned plaid or a loosened shirt and tie: done right up, or the top one undone
     tieLooseChance: 0.2, // a shirt and tie: mostly done right up
     ponytailChance: 0.35, // her hair tied back about one day in three (npc/ponytail.js)
+    // For the weather (npc/accessories.js): she feels the cold, so nearly always a hat and gloves on a frosty day.
+    accessoryOdds: { hat: 0.9, gloves: 0.85, sunglasses: 0.45, hairBand: 0.35, bobble: 0 },
     params: {
       // The taller of the two, a balanced figure (figure.js amounts, 1 the usual shape).
       height: 1.58,
@@ -126,6 +128,8 @@ export const CHARACTERS = [
     shirtButtons: [0, 7], // a buttoned plaid or a loosened shirt and tie: done right up, down to all a shirt's seven undone
     tieLooseChance: 0.8, // a shirt and tie: mostly loosened
     ponytailChance: 0.15, // her bob tied back now and then
+    // For the weather (npc/accessories.js): her hat has a bobble, and the sunglasses and a hair band come out more often.
+    accessoryOdds: { hat: 0.7, gloves: 0.55, sunglasses: 0.75, hairBand: 0.6, bobble: 1 },
     // Cheekier: braver behind the bars, chattier, bored sooner (usually after
     // about 45 s rather than 60) and more likely to do something about it, and
     // she likes being left on a runaway.
