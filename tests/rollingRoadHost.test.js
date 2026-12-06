@@ -402,10 +402,11 @@ describe('her Crag and her (#1507)', () => {
     const doors = [];
     expect(t.until(() => {
       if (t.host.visit?.doors.driver > 0) doors.push(t.host.visit.doors.driver);
-      return t.host.visit?.driver.mode === 'foot' && !t.host.visit.driver.action;
+      return played.includes('doorShut');
     })).toBe(true);
     expect(Math.max(...doors)).toBeGreaterThan(0.9); // the door swung open
-    expect(t.host.visit.doors.driver).toBe(0); // and shut behind her
+    expect(t.host.visit.driver.mode).toBe('foot');
+    expect(t.host.visit.doors.driver).toBe(0); // and shut once she had stepped back clear of it (#1707)
     expect(played).toEqual(['handbrakeOn', 'doorOpen', 'doorShut']);
     expect(keys).toEqual([false]);
   });

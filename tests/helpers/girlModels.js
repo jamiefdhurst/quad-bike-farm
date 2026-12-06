@@ -9,7 +9,7 @@ import { decodePng, glbImage } from './png.js';
 // The glTF's textures need an image decoder, so the loader gets a stand-in; the canvases are stand-ins too, which means the polo's
 // neckline is not cut (it is cut from the texture's pixels), so the triangle counts here are a little above the game's.
 
-async function loadCompanionGltf({ paint = false } = {}) {
+export async function loadCompanionGltf({ paint = false } = {}) {
   const buf = fs.readFileSync(new URL('../../public/models/companion.glb', import.meta.url));
   // With `paint`, her palette texture's real pixels, so what is painted hair (or skin) reads as it does in the game.
   const texture = paint ? decodePng(glbImage(buf)) : null;

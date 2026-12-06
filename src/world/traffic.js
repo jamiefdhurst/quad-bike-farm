@@ -10,7 +10,7 @@ import { barnFrame } from './barn.js';
 import { LaneDrive } from './backLaneTraffic.js';
 import { passRoute, laneApproach, laneDeparture, pastEnd, aRoadIn, aRoadOut } from './laneRoutes.js';
 import { sAlong } from './laneSigns.js';
-import { DEFAULT_POST_PARAMS, postSteps, doorAt, waveAt, postDueToday, vanToWorld, VAN_SPOTS } from './postRound.js';
+import { DEFAULT_POST_PARAMS, postSteps, cabOut, cabIn, actSpot, doorAt, waveAt, postDueToday, vanToWorld, VAN_SPOTS } from './postRound.js';
 
 export const DEFAULT_TRAFFIC_PARAMS = {
   passEvery: 160, // s: on average between vehicles going by on the lane by day (0 turns the lane's traffic off)
@@ -278,15 +278,14 @@ export function planVisit({ places, from, to, does, farmSpeed, north = true }) {
     ],
   });
   const van = { ...stop, yaw: headingTo(stop.x + 8, stop.z, stop.x, stop.z) };
-  // The tuner (#1507) steps down out of the cab and back up into it as Bev does, the driver's door opened and shut round her (postieView.js `climbPose`).
-  const cab = vanToWorld(van, VAN_SPOTS.door.lx, VAN_SPOTS.door.lz);
-  const climb = (act) => ({ type: 'act', act, seconds: 'climbSeconds', doors: { driver: 'openShut' }, startEvent: 'doorOpen', endEvent: 'doorShut', at: cab, ...(act === 'climbIn' ? { seat: true } : {}) });
+  // The tuner (#1507) steps down out of the cab and back up into it as Bev does, stepping clear of the driver's door as it shuts (postRound.js `cabOut`).
+  const cab = vanToWorld(van, VAN_SPOTS.clear.lx, VAN_SPOTS.clear.lz);
   if (does === 'parcel') {
     // The post (#122): she gets out, takes the parcel from the back, leaves it at the barn door and gets back in (postRound.js).
     steps.push(...postSteps(van, door));
   } else {
     steps.push({ type: 'event', event: 'arrived' });
-    steps.push(does === 'stay' ? climb('climbOut') : { type: 'exit' });
+    steps.push(...(does === 'stay' ? cabOut(van) : [{ type: 'exit' }]));
   }
   if (does === 'stay') {
     // Sets up and stays by the trailer until she is sent home, then packs up and gets back in.
@@ -299,7 +298,7 @@ export function planVisit({ places, from, to, does, farmSpeed, north = true }) {
   }
   if (does === 'stay') {
     steps.push({ type: 'walk', to: [cab] });
-    steps.push(climb('climbIn'));
+    steps.push(...cabIn(van));
     steps.push({ type: 'event', event: 'started' }); // the engine on and the handbrake off
   } else if (does !== 'parcel') {
     steps.push({ type: 'walk', to: [{ x: stop.x - 0.2, z: stop.z - 1.4 }] });
@@ -503,8 +502,12 @@ export class Visit {
       else if (s.act !== 'putDown') d.heading = this.drive.yaw;
       if (s.startEvent) events.push({ type: s.startEvent, x: this.drive.x, z: this.drive.z });
     }
-    d.walking = false;
     d.action = { kind: s.act, k };
+    // Stepping back from the cab's door or up to it, she walks between the act's spots, facing the way she goes (postRound.js `actSpot`).
+    const spot = s.from ? actSpot(s, k) : null;
+    d.walking = !!spot?.walking;
+    if (spot) Object.assign(d, { x: spot.x, z: spot.z });
+    if (spot?.walking) d.heading = Math.atan2(s.at.x - s.from.x, s.at.z - s.from.z);
     for (const [door, curve] of Object.entries(s.doors ?? {})) this.doors[door] = doorAt(curve, k);
     if (k >= 1) {
       if (s.carry !== undefined) d.carrying = s.carry;

@@ -9,7 +9,8 @@
 export const POSTIE = { id: 'postie', name: 'Bev', height: 1.64, hair: '#c8642c', band: '#151515' };
 
 export const DEFAULT_POST_PARAMS = {
-  climbSeconds: 2.4, // s to step down out of the cab, or up into it, the door opened and shut round it
+  climbSeconds: 2.4, // s to step down out of the cab, or up into it, the door held open
+  doorStepSeconds: 1.6, // s to step back from the open driver's door as it shuts, or to open it and step up to it (#1707)
   backOpenSeconds: 1.2, // s to open the back door
   reachSeconds: 1.8, // s leaning in for the parcel
   backShutSeconds: 1.1, // s to swing the back door shut
@@ -27,6 +28,7 @@ export const DEFAULT_POST_PARAMS = {
 
 export const POST_PARAM_RANGES = {
   climbSeconds: [1, 6, 0.1],
+  doorStepSeconds: [0.6, 4, 0.1],
   backOpenSeconds: [0.4, 4, 0.1],
   reachSeconds: [0.5, 5, 0.1],
   backShutSeconds: [0.4, 4, 0.1],
@@ -83,7 +85,8 @@ export function worldToVan(van, x, z) {
 
 /** Where she stands round the post's Crag, in its frame: beside the driver's door, behind the back door, and the corners she walks round. */
 export const VAN_SPOTS = {
-  door: { lx: -1.45, lz: -0.2 }, // beside the open driver's door, clear of it
+  door: { lx: -1.45, lz: -0.15 }, // beside the open driver's door, about where the girls stand to step in (cabModel.js CAB_STAND), inside its swing
+  clear: { lx: -1.45, lz: -0.7 }, // a step back from there, behind the door's swing, where she stands while it opens or shuts (#1707)
   back: { lx: 0.35, lz: -3.05 }, // behind the back door, on the side away from its hinge, so it swings past her
   backCorner: { lx: -1.5, lz: -2.95 }, // the offside back corner, on her way round from the cab
   frontCorner: { lx: -1.5, lz: 3.0 }, // and the front one
@@ -92,7 +95,7 @@ export const VAN_SPOTS = {
 };
 
 /**
- * Her way from the back door to the barn door and back to the cab, round whichever side of the van is nearer the door: { toDoor, toCab }, world points.
+ * Her way from the back door to the barn door and back to the cab (behind its door's swing, `cabIn`), round whichever side of the van is nearer the door: { toDoor, toCab }, world points.
  * Neither cuts through the van.
  */
 export function postRoutes(van, door) {
@@ -101,21 +104,22 @@ export function postRoutes(van, door) {
   const near = d.lx > 0.3; // the barn door is off the nearside
   const ahead = d.lz > -1;
   const toDoor = near ? [w(VAN_SPOTS.nearBack), ...(ahead ? [w(VAN_SPOTS.nearFront)] : []), door] : [w(VAN_SPOTS.backCorner), ...(ahead ? [w(VAN_SPOTS.frontCorner)] : []), door];
-  const toCab = near ? [...(ahead ? [w(VAN_SPOTS.nearFront)] : [w(VAN_SPOTS.nearBack)]), ...(ahead ? [w(VAN_SPOTS.frontCorner)] : [w(VAN_SPOTS.backCorner)]), w(VAN_SPOTS.door)] : [...(ahead ? [w(VAN_SPOTS.frontCorner)] : [w(VAN_SPOTS.backCorner)]), w(VAN_SPOTS.door)];
+  const toCab = near ? [...(ahead ? [w(VAN_SPOTS.nearFront)] : [w(VAN_SPOTS.nearBack)]), ...(ahead ? [w(VAN_SPOTS.frontCorner)] : [w(VAN_SPOTS.backCorner)]), w(VAN_SPOTS.clear)] : [...(ahead ? [w(VAN_SPOTS.frontCorner)] : [w(VAN_SPOTS.backCorner)]), w(VAN_SPOTS.clear)];
   return { toDoor, toCab };
 }
 
 /**
  * The steps of the post's call once the van has stopped at the barn (`van` { x, z, yaw } where it stands), in traffic.js's step language plus `act`:
- * { type: 'act', act, seconds, doors: { driver | back: curve }, startEvent, endEvent, carry }. Acts: climbOut, openBack, reach, shutBack, putDown, climbIn.
- * The door curves: 'openShut' (opens at the start, shuts at the end), 'open', 'shut'.
+ * { type: 'act', act, seconds, doors: { driver | back: curve }, startEvent, endEvent, carry }. Acts: climbOut, stepBack, openBack, reach, shutBack, putDown, stepUp, climbIn. One with `from` moves her
+ * from it to `at` over its `move` span (`actSpot`).
+ * The door curves: 'openShut' (opens at the start, shuts at the end), 'open', 'shut', and the cab's own (`doorAt`).
  */
 export function postSteps(van, door) {
   const w = (s) => vanToWorld(van, s.lx, s.lz);
   const { toDoor, toCab } = postRoutes(van, door);
   return [
     { type: 'event', event: 'arrived' }, // the handbrake on and the engine off
-    { type: 'act', act: 'climbOut', seconds: 'climbSeconds', doors: { driver: 'openShut' }, startEvent: 'doorOpen', endEvent: 'doorShut', at: w(VAN_SPOTS.door) },
+    ...cabOut(van),
     { type: 'walk', to: [w(VAN_SPOTS.backCorner), w(VAN_SPOTS.back)] },
     { type: 'act', act: 'openBack', seconds: 'backOpenSeconds', doors: { back: 'open' }, startEvent: 'backOpen', at: w(VAN_SPOTS.back) },
     { type: 'act', act: 'reach', seconds: 'reachSeconds', carry: true, endEvent: 'takeParcel', at: w(VAN_SPOTS.back) },
@@ -124,14 +128,47 @@ export function postSteps(van, door) {
     { type: 'act', act: 'putDown', seconds: 'putDownSeconds', carry: false, endEvent: 'parcel', at: door },
     { type: 'wait', seconds: 'parcelSeconds', event: 'atDoor', at: door, hold: 'chatHoldSeconds' }, // a word with Jess, or with you, keeps her here
     { type: 'walk', to: toCab },
-    { type: 'act', act: 'climbIn', seconds: 'climbSeconds', doors: { driver: 'openShut' }, startEvent: 'doorOpen', endEvent: 'doorShut', at: w(VAN_SPOTS.door), seat: true },
+    ...cabIn(van),
     { type: 'event', event: 'started' }, // the engine on and the handbrake off
   ];
+}
+
+/**
+ * Out of the cab (#1707): she climbs down with the driver's door held open, then steps back behind its swing as it shuts, so it never shuts through
+ * her. Bev's and the tuner's (traffic.js), ending at `VAN_SPOTS.clear`.
+ */
+export function cabOut(van) {
+  const w = (s) => vanToWorld(van, s.lx, s.lz);
+  return [
+    { type: 'act', act: 'climbOut', seconds: 'climbSeconds', doors: { driver: 'openHold' }, startEvent: 'doorOpen', at: w(VAN_SPOTS.door) },
+    { type: 'act', act: 'stepBack', seconds: 'doorStepSeconds', doors: { driver: 'shutAfter' }, endEvent: 'doorShut', from: w(VAN_SPOTS.door), at: w(VAN_SPOTS.clear), move: [0, 0.55] },
+  ];
+}
+
+/** Back into the cab, from `VAN_SPOTS.clear`: she opens the door from behind its swing, steps up to it and climbs in, and it is shut from the seat. */
+export function cabIn(van) {
+  const w = (s) => vanToWorld(van, s.lx, s.lz);
+  return [
+    { type: 'act', act: 'stepUp', seconds: 'doorStepSeconds', doors: { driver: 'openFirst' }, startEvent: 'doorOpen', from: w(VAN_SPOTS.clear), at: w(VAN_SPOTS.door), move: [0.35, 0.8] },
+    { type: 'act', act: 'climbIn', seconds: 'climbSeconds', doors: { driver: 'holdShut' }, endEvent: 'doorShut', at: w(VAN_SPOTS.door), seat: true },
+  ];
+}
+
+/** Where she is `k` (0..1) through an act: stood at `at`, or, for one with `from`, walking from it to `at` over its `move` span. { x, z, walking }. */
+export function actSpot(s, k) {
+  if (!s.from) return { x: s.at.x, z: s.at.z, walking: false };
+  const [a, b] = s.move;
+  const f = Math.min(1, Math.max(0, (k - a) / (b - a)));
+  return { x: s.from.x + (s.at.x - s.from.x) * f, z: s.from.z + (s.at.z - s.from.z) * f, walking: f > 0 && f < 1 };
 }
 
 /** How open a door is (0 shut, 1 open) at `k` (0..1) through an act, by its curve. */
 export function doorAt(curve, k) {
   if (curve === 'open') return k;
+  if (curve === 'openHold') return Math.min(1, k / 0.25); // opened as she starts, and left open
+  if (curve === 'holdShut') return k > 0.78 ? Math.max(0, (1 - k) / 0.22) : 1; // open throughout, shut at the end
+  if (curve === 'shutAfter') return k < 0.45 ? 1 : Math.max(0, (1 - k) / 0.55); // shut once she is nearly clear of it
+  if (curve === 'openFirst') return Math.min(1, k / 0.35); // opened before she steps up
   if (curve === 'shut') return 1 - k;
   if (curve === 'openShut') return k < 0.25 ? k / 0.25 : k > 0.78 ? Math.max(0, (1 - k) / 0.22) : 1;
   return 0;
