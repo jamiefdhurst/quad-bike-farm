@@ -5,7 +5,7 @@ import { SHED_KINDS } from '../src/vehicle/shedFaults.js';
 import { JOBS, finishJob, jobAvailable } from '../src/workshop/benchJobs.js';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.js';
 import { TyreSet } from '../src/vehicle/tyres.js';
-import { makeProject, isProject, dealBoughtCondition, wontStart, faultsLeft } from '../src/farm/boughtCondition.js';
+import { makeProject, isProject, dealBoughtCondition, wontStart, faultsLeft, needsWork, sellCondition } from '../src/farm/boughtCondition.js';
 import { EngineModel, EngineState } from '../src/engine/engineModel.js';
 import { usedSpec } from '../src/farm/classifieds.js';
 import { createRandom } from '../src/core/random.js';
@@ -42,14 +42,13 @@ describe('a project off the cork board (#1695)', () => {
     }
   });
 
-  it('does not start until something is fixed: the battery posts gone on anything with a battery, the plug fouled on a petrol engine', () => {
+  it('runs, badly: no corroded terminals, no fouled plug, nothing held (#1702)', () => {
     for (const spec of allSpecs) {
-      const h = pickProjectHistory(spec, createRandom(5));
-      const battery = faultKindsFor(spec).has('terminals');
-      const diesel = !!spec.engine?.compressionIgnition;
-      expect(battery || !diesel, `${spec.id} has neither`).toBe(true); // every vehicle has one or the other to stop it
-      if (battery) expect(h.faults.find((f) => f.kind === 'terminals')?.level, spec.id).toBe(1);
-      expect(h.fouled, spec.id).toBe(!diesel);
+      for (let i = 0; i < 20; i++) {
+        const h = pickProjectHistory(spec, createRandom(i + 5));
+        expect(h.faults.some((f) => f.kind === 'terminals'), spec.id).toBe(false);
+        expect(h.fouled).toBeUndefined();
+      }
     }
   });
 
@@ -60,9 +59,6 @@ describe('a project off the cork board (#1695)', () => {
       expect(JOBS[PROJECT_FIX_JOB[kind]], kind).toBeTruthy();
       expect(fixedBy(kind, PROJECT_FIX_JOB[kind]), `${PROJECT_FIX_JOB[kind]} fixes ${kind}`).toBe(true);
     }
-    const target = { engine: { wear: 0.9, fouling: 1 }, faults: new Faults(), fuel: {} };
-    finishJob({ kind: 'plug', botched: false, flaws: [], outcome: () => 'good' }, target);
-    expect(target.engine.fouling).toBe(0); // the fouled plug is the plug job's
   });
 
   it('puts the wreck on a bought unit, and leaves any other alone', () => {
@@ -74,7 +70,7 @@ describe('a project off the cork board (#1695)', () => {
     const h = makeProject(unit, createRandom(3));
     expect(FAULT_KINDS.filter((k) => faults.has(k)).sort()).toEqual(h.faults.map((f) => f.kind).sort());
     expect(unit.engine.wear).toBe(h.wear);
-    expect(unit.engine.fouling).toBe(1);
+    expect(unit.engine.fouling).toBe(0); // it still fires (#1702)
     expect(unit.leftovers).toBeNull();
     const game = { history: { quads: {} }, farmSeed: 42 };
     const other = { id: 'bruin', spec: allSpecs.find((s) => s.id === 'bruin'), engine: { wear: 0.2 }, quad: { faults: new Faults() } };
@@ -83,7 +79,7 @@ describe('a project off the cork board (#1695)', () => {
     expect(other.engine.wear).toBe(0.2);
   });
 
-  it('will not catch, however long it is cranked, until all but runsWithLeft of the faults it came with are fixed', () => {
+  it('catches when cranked with every fault it came with still on it, and wants work until all but mendedWithLeft are fixed (#1702)', () => {
     for (const id of ['tz65', 'bruin', 'crag']) { // a pull-start with no battery, a quad and a diesel
       const spec = usedSpec(allSpecs.find((s) => s.id === id), { specId: id, colour: 0x1d4fa3, hours: 900, miles: 9000, wear: 0.9, bodyWear: 0.9, project: true });
       const faults = new Faults();
@@ -91,25 +87,22 @@ describe('a project off the cork board (#1695)', () => {
       const engine = new EngineModel();
       const unit = { id: `${id}-2`, spec, engine, quad: { faults } };
       const h = makeProject(unit, createRandom(9));
-      engine.fouling = 0; // the plug cleared itself as it stood, or was changed
-      faults.fix('terminals'); // and the terminals cleaned: still it won't go
-      expect(engine.startBlocked, id).toBe(faultsLeft(faults, h.faults.map((f) => f.kind)) > P.runsWithLeft);
-      for (const f of h.faults) if (faultsLeft(faults, h.faults.map((x) => x.kind)) > P.runsWithLeft) {
-        expect(wontStart(unit), id).toBe(true);
-        let caught = false;
-        engine.setIgnition(true);
-        engine.setTemperature(1);
-        for (let t = 0; t < 1200 && !caught; t++) {
-          engine.update(0.05, { starter: true, throttle: 0.2, fuel: 1 });
-          caught = engine.state === EngineState.RUNNING;
-        }
-        expect(caught, `${id} with ${faultsLeft(faults, h.faults.map((x) => x.kind))} left`).toBe(false);
-        faults.fix(f.kind);
-      }
       expect(engine.startBlocked, id).toBe(false);
       expect(wontStart(unit), id).toBe(false);
-      engine.startBlocked = true; // its engine pulled at the bench still counts
-      expect(engine.startBlocked).toBe(true);
+      engine.setIgnition(true);
+      engine.setTemperature(1);
+      let caught = false;
+      for (let t = 0; t < 1200 && !caught; t++) {
+        engine.update(0.05, { starter: true, throttle: 0.2, fuel: 1, dirt: faults.dirt, terminals: faults.terminalCorrosion, airLeak: faults.airLeak, valveLoose: faults.valveLoose });
+        caught = engine.state === EngineState.RUNNING;
+      }
+      expect(caught, id).toBe(true);
+      const kinds = h.faults.map((f) => f.kind);
+      for (const f of h.faults) {
+        expect(needsWork(unit), `${id} with ${faultsLeft(faults, kinds)} left`).toBe(faultsLeft(faults, kinds) > P.mendedWithLeft);
+        faults.fix(f.kind);
+      }
+      expect(needsWork(unit)).toBe(false);
     }
   });
 
@@ -126,13 +119,12 @@ describe('a project off the cork board (#1695)', () => {
     expect(load()).toEqual(load());
   });
 
-  it('offers the job for each fault it can be dealt on that vehicle, the plug on a petrol one', () => {
+  it('offers the job for each fault it can be dealt on that vehicle', () => {
     for (const spec of allSpecs) {
       const can = faultKindsFor(spec);
       const engine = { params: { ...DEFAULT_ENGINE_PARAMS, ...spec.engine } };
       const offered = (job) => jobAvailable(job, engine, undefined, can.has('chain'), engine.params.strokes !== 2, can.has('clutch'), null, null, null, null, can.has('belt'));
       for (let i = 0; i < 10; i++) for (const f of pickProjectHistory(spec, createRandom(i + 20)).faults) expect(offered(PROJECT_FIX_JOB[f.kind]), `${spec.id} ${f.kind}`).toBe(true);
-      if (!engine.params.compressionIgnition) expect(offered('plug'), spec.id).toBe(true);
     }
   });
 
@@ -149,8 +141,8 @@ describe('a project off the cork board (#1695)', () => {
 });
 
 
-describe('the cranking above can catch (#1695)', () => {
-  it('starts an engine that is not held, so the test above is not passing for nothing', () => {
+describe('the cranking above (#1702)', () => {
+  it('catches on a sound engine too, cranked the same way', () => {
     const engine = new EngineModel();
     engine.setIgnition(true);
     engine.setTemperature(1);

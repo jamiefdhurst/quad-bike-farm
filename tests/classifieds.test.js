@@ -503,7 +503,8 @@ describe('a project in the small ads (#1695)', () => {
       expect(a.bodyWear).toBe(a.wear);
       expect(a.hours).toBeGreaterThanOrEqual(Math.round(hLo + (hHi - hLo) * 0.8));
       expect(a.price).toBeLessThanOrEqual(Math.max(10, Math.round((FOR_SALE[id].price * (1 + P.priceSpread) * P.projectPrice) / 10) * 10));
-      expect(a.text, id).toMatch(/\. Project\. Non-runner, spares or repair, /);
+      expect(a.text, id).toMatch(/\. Project\. Spares or repair, /);
+      expect(a.text).not.toMatch(/Non-runner/);
       expect(a.text).not.toMatch(/Good order|Some wear|Well used|Brand new/);
     }
   });
@@ -525,13 +526,15 @@ describe('a project in the small ads (#1695)', () => {
 });
 
 describe('selling a project on (#1695)', () => {
-  it('fetches less than it cost while it will not start, so one cannot be flipped', () => {
+  it('fetches less than it cost until it is mended, so one cannot be flipped, and more once it is (#1702)', () => {
     for (const id of Object.keys(FOR_SALE)) {
       for (let i = 0; i < 100; i++) {
         const ad = makeAd(createRandom(i), id, byId[id], 0, { ...P, newAdChance: 0, projectAdChance: 1 });
-        const offer = sellOffer(id, { wear: 0.5, bodyWear: ad.bodyWear, faults: 0, nonRunner: true });
+        const offer = sellOffer(id, { wear: 0.5, bodyWear: ad.bodyWear, faults: 3, needsWork: true });
         expect(offer.price, `${id} ${i}`).toBeLessThanOrEqual(ad.price);
-        expect(offer.notes).toContain('non-runner');
+        expect(offer.notes).toContain('needs work');
+        const mended = sellOffer(id, { wear: 0.5, bodyWear: ad.bodyWear, faults: 2 });
+        expect(mended.price, `${id} ${i}`).toBeGreaterThan(offer.price);
       }
     }
   });
