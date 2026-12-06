@@ -42,8 +42,8 @@ export const reactingMethods = {
     if (needs === 'any') return true;
     if (this.climb) return false; // on a gate, her hands on the top bar and her feet off the ground (companionClimbing.js)
     const onFoot = this.root.parent === this.scene && this.fsm.is('idle', 'walking', 'pranking');
-    if (needs === 'feet') return onFoot && !this.attempt;
-    if (this.carrying || this.cup || this.pat || this.warmingAt || this.attempt || this.donning || this.waitHands?.()) return false;
+    if (needs === 'feet') return onFoot && !this.attempt && !this.lowLook; // not down by a wheel (companionLowLook.js)
+    if (this.carrying || this.cup || this.pat || this.warmingAt || this.attempt || this.donning || this.lowLook || this.waitHands?.()) return false;
     return onFoot || this.fsm.is('resting', 'onTrailer') || (this.fsm.is('seated') && this.seatKind === 'rack');
   },
 
