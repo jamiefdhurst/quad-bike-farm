@@ -122,7 +122,7 @@ describe('the van\'s frame', () => {
 describe('her call at the barn (#122)', () => {
   it('plans it: out of the cab, the back door, the parcel, to the barn door, back in and off', () => {
     const steps = postSteps({ x: places.stop.x, z: places.stop.z, yaw: -Math.PI / 2 }, places.door);
-    expect(steps.filter((s) => s.type === 'act').map((s) => s.act)).toEqual(['climbOut', 'openBack', 'reach', 'shutBack', 'putDown', 'climbIn']);
+    expect(steps.filter((s) => s.type === 'act').map((s) => s.act)).toEqual(['climbOut', 'stepBack', 'openBack', 'reach', 'shutBack', 'putDown', 'stepUp', 'climbIn']);
     expect(steps[0].event).toBe('arrived');
     expect(steps[steps.length - 1].event).toBe('started');
   });
@@ -134,7 +134,14 @@ describe('her call at the barn (#122)', () => {
     const out = poses.filter((p) => p.act === 'climbOut');
     expect(out[0].mode).toBe('foot');
     expect(Math.max(...out.map((p) => p.doors.driver))).toBe(1); // the door opened
-    expect(out[out.length - 1].doors.driver).toBeLessThan(0.2); // and shut behind her
+    expect(out[out.length - 1].doors.driver).toBe(1); // and held open while she climbs down (#1707)
+    const back = poses.filter((p) => p.act === 'stepBack');
+    expect(back[back.length - 1].doors.driver).toBeLessThan(0.2); // then shut as she steps back clear of it
+    // Back in: the door opened before she steps up to it, held open while she climbs in, and shut from the seat.
+    const up = poses.filter((p) => p.act === 'stepUp');
+    expect(up.find((p) => p.walking).doors.driver).toBeGreaterThan(0.95);
+    const climbIn = poses.filter((p) => p.act === 'climbIn');
+    expect(climbIn.filter((p) => climbIn.indexOf(p) < climbIn.length * 0.7).every((p) => p.doors.driver === 1)).toBe(true);
     const types = events.map((e) => e.type);
     expect(types.filter((t) => t === 'doorOpen')).toHaveLength(2);
     expect(types.filter((t) => t === 'doorShut')).toHaveLength(2);
@@ -146,7 +153,7 @@ describe('her call at the barn (#122)', () => {
 
   it('opens the back door with her hands on it, takes the parcel out, shuts it and carries the parcel to the barn door', () => {
     const { acts, poses, events } = runPost();
-    expect(acts).toEqual(['climbOut', 'openBack', 'reach', 'shutBack', 'putDown', 'climbIn']);
+    expect(acts).toEqual(['climbOut', 'stepBack', 'openBack', 'reach', 'shutBack', 'putDown', 'stepUp', 'climbIn']);
     expect(poses.find((p) => p.act === 'reach').doors.back).toBeGreaterThan(0.95); // opened all the way before she leans in
     expect(poses.filter((p) => p.act === 'reach').every((p) => p.doors.back > 0.95)).toBe(true); // open while she leans in
     const afterShut = poses[poses.findLastIndex((p) => p.act === 'shutBack') + 1];

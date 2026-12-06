@@ -85,7 +85,11 @@ describe('her Crag', () => {
     expect(out).toBeLessThan(stay);
     expect(back).toBeGreaterThan(stay);
     expect(kinds[back + 1]).toBe('started');
-    for (const i of [out, back]) expect(visit.steps[i]).toMatchObject({ doors: { driver: 'openShut' }, startEvent: 'doorOpen', endEvent: 'doorShut' });
+    // The door held open while she climbs, shut as she steps back clear of it and opened before she steps up to it (postRound.js cabOut, cabIn, #1707).
+    expect(visit.steps[out]).toMatchObject({ doors: { driver: 'openHold' }, startEvent: 'doorOpen' });
+    expect(visit.steps[out + 1]).toMatchObject({ act: 'stepBack', doors: { driver: 'shutAfter' }, endEvent: 'doorShut' });
+    expect(visit.steps[back - 1]).toMatchObject({ act: 'stepUp', doors: { driver: 'openFirst' }, startEvent: 'doorOpen' });
+    expect(visit.steps[back]).toMatchObject({ doors: { driver: 'holdShut' }, endEvent: 'doorShut' });
     expect(visit.steps[back].seat).toBe(true);
   });
 });
