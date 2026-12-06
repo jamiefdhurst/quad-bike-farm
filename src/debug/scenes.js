@@ -184,7 +184,7 @@ export const SCENES = [
   { id: 'hotFaces', label: 'Put Amy and Jess close in front of you in the yard on a hot afternoon, to see the even warm flush across their faces and the backs of their necks, and Jess\'s freckles (#180; scene coldFaces for a frosty morning)', lines: ['weather.kind sunny', 'weather.time 15', 'weather.temperature 30'], setup: 'faces' },
   {
     id: 'wardrobe',
-    label: 'Line both girls up in the next outfit and layer, with the next of what they wear for the weather (a woolly hat and gloves, sunglasses pushed up, a hair band, none: #182); run again for the next',
+    label: 'Line both girls up in the next outfit and layer, with the next of what they wear for the weather (a woolly hat and gloves, sunglasses pushed up, a hair band, none: #182) and the next of their bottoms (shorts, jeans, leggings or joggers, socks over the wellies or trainers: #183); run again for the next',
     lines: ['weather fair', 'weather.time 11'],
     setup: 'wardrobe',
   },
