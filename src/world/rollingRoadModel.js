@@ -15,7 +15,7 @@ import { RIG } from './rollingRoadSite.js';
 //   ├── rollerA, rollerB   spin about x (spinRollers)
 //   ├── fanBlades  spin about z
 //   ├── straps     four yellow straps over the quad's wheels, shown while it is held down
-//   └── post       the screen on its post (userData.screen: a RoadScreen), with a beacon on top
+//   └── post       the screen on its post (userData.screen: a RoadScreen), with a beacon on top; packPost stands it on the deck to travel
 
 const DECK = RIG.deckHeight;
 const ROLLER_R = 0.1;
@@ -499,12 +499,15 @@ function addPost(root) {
   const beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.07, 10), beaconMat);
   beacon.position.set(0, 0.23, 0);
   head.add(beacon);
-  // The lead from the post's foot to the reel on the deck.
-  addCable(root, [[RIG.postX - 0.05, 0.03, RIG.postZ + 0.05], [RIG.postX - 0.3, 0.02, RIG.postZ + 1.2], [RIG.deckHalfWide + 0.02, DECK - 0.02, 1.4], [0.85, DECK + 0.05, 1.62]], 0.012, 0.04);
+  // The lead from the post's foot to the reel on the deck, reeled in while the post is packed (packPost).
+  const lead = addCable(root, [[RIG.postX - 0.05, 0.03, RIG.postZ + 0.05], [RIG.postX - 0.3, 0.02, RIG.postZ + 1.2], [RIG.deckHalfWide + 0.02, DECK - 0.02, 1.4], [0.85, DECK + 0.05, 1.62]], 0.012, 0.04);
   mergeStatic(g);
   g.userData.screen = screen;
   g.userData.beaconMat = beaconMat;
   g.userData.buttonPos = new THREE.Vector3(0, 1.15, 0.12);
+  lead.name = 'postLead';
+  g.userData.lead = lead;
+  g.userData.setUp = { position: g.position.clone(), yaw: g.rotation.y };
   return g;
 }
 
@@ -545,6 +548,7 @@ export function buildRollingRoadModel() {
   });
   root.userData = { ramp, rollers: [rollerA, rollerB], blades, straps, post, screen: post.userData.screen, beaconMat: post.userData.beaconMat };
   poseRamp(root, 0);
+  packPost(root, true);
   return root;
 }
 
@@ -555,6 +559,20 @@ export function poseRamp(model, k, drop = DECK) {
   const c = Math.max(0, Math.min(1, k));
   const down = -Math.asin(Math.max(-0.5, Math.min(0.5, drop / RIG.rampLength)));
   model.userData.ramp.rotation.x = RAMP_UP + (down - RAMP_UP) * c;
+}
+
+/** Where the post stands while the trailer is towed: upright on the rear of the deck, by its own base plate, its screen to the folded ramp. */
+export const POST_PACKED = { x: 0.7, z: -1.55, yaw: Math.PI };
+
+/** Stands the post on the deck to travel (`packed`, its lead reeled in) or on the ground beside the deck where it is set up. */
+export function packPost(model, packed) {
+  const post = model.userData.post;
+  const set = post.userData.setUp;
+  if (packed) post.position.set(POST_PACKED.x, DECK, POST_PACKED.z);
+  else post.position.copy(set.position);
+  post.rotation.y = packed ? POST_PACKED.yaw : set.yaw;
+  post.userData.lead.visible = !packed;
+  post.userData.packed = packed;
 }
 
 /** Turns the rollers and the fan: `rollerAngle` and `fanAngle` in radians. */

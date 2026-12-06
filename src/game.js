@@ -16,7 +16,7 @@ import { CAB_STAND, CRAG_REAR_STAND, CRAG_REAR_SEATS } from './vehicle/cabModel.
 import { CARS, CAR_STAND } from './vehicle/carModel.js';
 import { nearerPassenger } from './interaction/seatLook.js';
 import { DEFAULT_REAR_ACCESS_PARAMS, REAR_ACCESS_PARAM_RANGES, seatTipTargets, easeSeatTips, pickRearSeat, rearDoor } from './vehicle/rearAccess.js';
-import { clearOfChassis } from './vehicle/dismount.js';
+import { STEP_OFF_SPOTS, findStepOff } from './vehicle/dismount.js';
 import { DEFAULT_BIKE_PARAMS, BIKE_PARAM_RANGES } from './vehicle/bikeLean.js';
 import { DEFAULT_RIDER_LEAN_PARAMS, RIDER_LEAN_RANGES } from './vehicle/riderLean.js';
 import { pickFleet } from './vehicle/fleet.js';
@@ -11079,37 +11079,17 @@ export class Game {
    * in chassis space in turn (default: left, right, behind, then in front).
    * `lift` raises the feet off the ground, for jumping off.
    */
-  findDismountSpot(
-    quad,
-    candidates = [
-      [1.0, -0.15],
-      [-1.0, -0.15],
-      [0, -1.7],
-      [0, 1.8],
-    ],
-    lift = 0,
-  ) {
-    const RAPIER = this.RAPIER;
-    const shape = new RAPIER.Capsule(PLAYER_CAPSULE.halfHeight, PLAYER_CAPSULE.radius);
-    const terrain = this.world.terrain.collider;
-    for (const c of candidates) {
-      const [lx, lz] = clearOfChassis(c, quad.physics.layout?.chassis, quad.scale, PLAYER_CAPSULE.radius);
-      const p = quad.localToWorld(lx, 0, lz);
-      const feetY = this.world.heightAt(p.x, p.z) + 0.05 + lift;
-      const centre = { x: p.x, y: feetY + PLAYER_CAPSULE.feetToCentre + 0.05, z: p.z };
-      const hit = this.physics.intersectionWithShape(
-        centre,
-        { x: 0, y: 0, z: 0, w: 1 },
-        shape,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        (collider) => collider.handle !== terrain.handle,
-      );
-      if (!hit) return new THREE.Vector3(p.x, feetY, p.z);
-    }
-    return null;
+  findDismountSpot(quad, candidates = STEP_OFF_SPOTS, lift = 0) {
+    const vehicle = {
+      chassis: quad.physics.layout?.chassis,
+      scale: quad.scale,
+      toWorld: (lx, lz) => quad.localToWorld(lx, 0, lz),
+      standY: quad.physics.body.translation().y,
+      body: quad.physics.body,
+    };
+    const env = { physics: this.physics, RAPIER: this.RAPIER, terrainHandle: this.world.terrain.collider.handle, heightAt: (x, z) => this.world.heightAt(x, z), capsule: PLAYER_CAPSULE };
+    const spot = findStepOff(env, vehicle, candidates, lift);
+    return spot ? new THREE.Vector3(spot.x, spot.y, spot.z) : null;
   }
 
   /** A race, drag race, follow the leader or recall is on, so a girl shouldn't walk out of it. */

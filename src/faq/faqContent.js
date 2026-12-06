@@ -2918,12 +2918,17 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'Who is the woman with the rolling road?',
-        a: `The tuner from Hargreave Rolling Road. She wears the firm's uniform in the slate and cream of the sign on her trailer: a slate polo with HARGREAVE on the chest, dark grey work trousers with knee pockets and black safety boots, with a slate softshell zipped up over the polo on a cold or wet day. Her brown hair is tied back low and she is taller than anyone else on the farm, so you won't take her for Amy. She steps out of her Crag when she arrives, switches it off for the day, and climbs back in, starts it and tows the trailer away when she goes.`,
+        a: `The tuner from Hargreave Rolling Road. She wears the firm's uniform in the slate and cream of the sign on her trailer: a slate polo with HARGREAVE on the chest, dark grey work trousers with knee pockets and black safety boots, with a slate softshell zipped up over the polo on a cold or wet day. Her brown hair is tied back low and she is taller than anyone else on the farm, so you won't take her for Amy. She steps out of her Crag when she arrives, switches it off for the day, and climbs back in, starts it and tows the trailer away when she goes. The screen's post travels bolted upright on the back of the deck, its lead reeled in, and she stands it on the ground by the trailer's rear corner as the ramp comes down.`,
       },
       {
         q: 'How do I run a quad on the rolling road?',
         a: `Ride up the ramp from the east end and stop with the quad's wheels over the rollers, square along the trailer (a yellow and black stripe marks each end of them). Start the engine if it is not running, put a manual quad out of gear, and get off with <kbd>E</kbd>. Walk to the screen on the post by the trailer's rear corner, look at it and press <kbd>E</kbd>. A run costs £15 from the money tin. The quad is strapped down, the fan comes on and the engine is held while the throttle opens a little at a time, so you hear it climb through its revs; the screen shows the revs and the power as it goes. It takes about thirteen seconds. When it ends she hands you a slip with the peak power, the revs it came at and how that stands against stock, and the farm remembers the run. Leave the quad on the rollers until the run has finished.`,
         tip: 'Stop a quad on the rollers, get off, and press E at the screen on the post. A run costs £15.',
+      },
+      {
+        q: 'How do I get a quad off the rolling road?',
+        a: `Back it down the ramp. A quad with a reverse goes into it as it always does (see “How do I reverse?”) and backs off the deck and down to the ground, after a run as well as before. One with no reverse is pulled off by hand: get off with <kbd>E</kbd> (you step down onto the deck beside or behind it), walk round to stand beside it on the ground, look at it and hold <kbd>V</kbd>, and it rolls backwards off the deck and down the ramp (from behind it you would push it forwards, into the fan and the tool chest).`,
+        tip: 'Back a quad off the rolling road, or get off and hold V beside one with no reverse to pull it down the ramp.',
       },
       {
         q: 'Why will the screen not start a run?',
