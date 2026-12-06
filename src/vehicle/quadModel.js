@@ -38,6 +38,7 @@ import { JUNIOR_FENDERS, JUNIOR_SECTION, JUNIOR_SEAT, JUNIOR_EXHAUST, JUNIOR_TYR
 import { addJuniorBody, addJuniorDecals, juniorSeatMaterial } from './juniorDetail.js';
 import { buildChainDrive } from './detail/chainDrive.js';
 import { addBruinFront, addBruinRear, addBruinDecals, addFrontBrake, addBruinRackBlocks, BRUIN_FACE } from './bruinDetail.js';
+import { addQuadPillionMarks, addQuadRackMarks } from './footMarks.js';
 
 // Farm quad built from procedural parts. One group with named parts so it can
 // be replaced by a real model later without touching the code that drives it:
@@ -2139,6 +2140,7 @@ export function buildQuadModel({ bodyColor = 0xa8271f, dashStyle = 'farm300', st
   pillionAnchor.name = 'pillionAnchor';
   pillionAnchor.position.set(0, race ? 0.94 : sport ? 0.98 : 1.0, sport ? -0.66 : -0.6);
   if (!solo) root.add(pillionAnchor);
+  if (!solo) addQuadPillionMarks(root); // where her feet go on the back (#611)
   // Quads with a front rack have a spot on it to sit, hips towards the back of the deck so her legs hang over the nose.
   if (!solo && (style === 'utility' || style === 'utility2' || gz || rb300 || farm)) {
     const rackAnchor = new THREE.Object3D();
@@ -2146,6 +2148,7 @@ export function buildQuadModel({ bodyColor = 0xa8271f, dashStyle = 'farm300', st
     rackAnchor.position.set(0, 0.84, 0.66);
     root.add(rackAnchor);
   }
+  if (!solo) addQuadRackMarks(root); // and on the front rack (#611)
   // Somewhere to leave a mug of tea: the middle of the rear rack, on the deck (items/mug.js).
   if (!solo && (style === 'utility' || style === 'utility2' || gz || rb300 || farm)) {
     const mugAnchor = new THREE.Object3D();

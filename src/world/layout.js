@@ -1058,8 +1058,8 @@ export const FARMSTEAD_PLAN = {
     shape: { halfX: 7.5, halfZ: 4.5, bays: 3, eaves: 5.4, rise: 1.6, overhang: 0.4, openBays: 1, layers: 3 },
     bales: [[-12.8, 0.6, 1.4], [-11.4, -2.2, 1.1]],
     seats: [
-      { id: 'dutchBarn0', kind: 'shelter', x: -1.2, z: 2.6, yaw: 0, seat: 1.52, door: { x: 0.7, z: 1.4 } },
-      { id: 'dutchBarn1', kind: 'shelter', x: 2.6, z: 2.6, yaw: 0, seat: 1.52, door: { x: 0.7, z: 1.4 } },
+      { id: 'dutchBarn0', kind: 'shelter', x: -1.2, z: 2.6, yaw: 0, seat: 1.655, surface: 'roundBale', door: { x: 0.7, z: 1.4 } },
+      { id: 'dutchBarn1', kind: 'shelter', x: 2.6, z: 2.6, yaw: 0, seat: 1.655, surface: 'roundBale', door: { x: 0.7, z: 1.4 } },
     ],
     away: [{ x: -5, z: 0.4, jitter: 0.8, tight: true, where: 'in the Dutch barn' }],
     can: { x: -8.8, z: 5.4, yaw: 2.4, where: 'by the Dutch barn' },
@@ -1175,7 +1175,7 @@ export function farmsteadLayout(raw) {
   const pt = (p) => fromPlan(p);
   const bin = fromPlan(P.animals.bin);
   const bucket = fromPlan(P.animals.bucket);
-  const fences = P.fenceSeats.map((z, i) => ({ id: ['fenceNorth', 'fenceSouth', 'fenceEast', 'fenceWest'][i], kind: 'fence', x: fromPlan([412.45, z])[0], z: fromPlan([412.45, z])[1], yaw: -Math.PI / 2, seat: 1.05 }));
+  const fences = P.fenceSeats.map((z, i) => ({ id: ['fenceNorth', 'fenceSouth', 'fenceEast', 'fenceWest'][i], kind: 'fence', x: fromPlan([412.45, z])[0], z: fromPlan([412.45, z])[1], yaw: -Math.PI / 2, seat: 1.415, surface: 'rail' })); // her hips 21.5 cm above the top rail's top, 1.20 (npc/sitSpots.js)
   const cars = Object.fromEntries(P.cars.names.map((k, i) => [k, { x: fromPlan([P.cars.xs[i], P.cars.z])[0], z: fromPlan([P.cars.xs[i], P.cars.z])[1], yaw: P.cars.yaw, where: 'by the garden' }]));
   const moved = Object.fromEntries(['fuelTank', 'dieselBowser'].map((k) => [k, tanks(base[k])]));
   // The hose is the reel on the barn's east wall (the yard's wall gear, #817), not a reel of its own on a stand by the tanks (#1199): its place is the foot
@@ -1824,7 +1824,7 @@ const SOURCE = {
   puddleRadius: 1.7,
   puddleDepth: 0.2,
   bogDepth: 0.12, // metres the ground dips in a bog (src/vehicle/bog.js)
-  baleSeat: 1.52, // how high her hips sit above the ground on a straw bale (the top is at 1.44, and her hips want to be a little above it)
+  baleSeat: 1.655, // how high her hips sit above the ground on a straw bale: its top is at 1.44, and her seat hangs 21.5 cm below her hips (npc/sitSpots.js)
 
   // The petrol tank against the barn's east end (`FARMSTEAD_PLAN.tanksMove` takes it and what stands by it there from the yard's frame). Each of the three
   // jerry cans (petrol, pre-mix, diesel) starts at a different one of the farm's spots, picked at random: these, the Dutch barn's and the stone shed's.

@@ -9,6 +9,7 @@ import { HutView } from './hutView.js';
 import { HutDoor, wantsShut } from './hutDoor.js';
 import { HutAudio } from '../audio/hutAudio.js';
 import { HutStay, DEFAULT_HUT_STAY_PARAMS, HUT_STAY_PARAM_RANGES, coldness } from '../npc/hutStay.js';
+import { seatFor } from '../npc/sitSpots.js';
 
 const POUR_SOUND_EVERY = 0.4; // seconds between slices of the pouring sound
 
@@ -42,7 +43,8 @@ export class HutHost {
       x: s.x,
       z: s.z,
       yaw: s.yaw,
-      seat: shape.floor + HUT_INSIDE.bunk.rise + 0.04,
+      seat: seatFor('bunk', shape.floor),
+      surface: 'bunk',
       stand: { x: shape.footOfSteps.x, z: shape.footOfSteps.z },
       via: shape.stepsWay,
       climbSeconds: 6,

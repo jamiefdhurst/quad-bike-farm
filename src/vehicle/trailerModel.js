@@ -6,6 +6,11 @@ import { boltsMesh, boltRow } from './detail/fixings.js';
 import { decalMesh } from './detail/decals.js';
 import { mergeStatic, rod } from './quadGeometry.js';
 import { buildWinchUnit, addWinchHook } from './detail/winches.js';
+import { addFootPair } from './footMarks.js';
+
+const RAMP_TOP = 0.06; // a stowed ramp's top above the bed it lies on
+const SEAT_LIFT = 0.155; // metres higher than the hay seat's own raise a girl's hips sit on the bales
+const SEAT_FEET_AHEAD = 0.5; // metres in front of a girl's seat on the bales the balls of her feet go
 
 // The bale trailer, procedural like the tractor: a flat bed on one axle with two wheels, a tongue to the tractor's drawbar, and
 // bales stacked at the front only, so there is a clear bed behind them for a quad. Two ramps fold down from under the back end.
@@ -229,7 +234,13 @@ export function buildTrailerModel() {
     a.name = name;
     a.position.set(side * S.seatX, seatY, S.seatZ);
     a.rotation.y = Math.PI; // facing back over the clear bed, leaning on the high bales
+    // Her hips 21.5 cm above the bales' top, as her seat hangs that far below them (npc/sitSpots.js HIP_CLEAR), not the hay seat's 6 (#611).
+    a.userData.perch = { forward: 0, drop: -SEAT_LIFT };
     body.add(a);
+    // Her feet on the stowed ramp lying on the bed in front of her (#611): the sitting clip's hung them through the bed. Facing back, her left is -x.
+    const fx = side * S.seatX;
+    const fz = S.seatZ - SEAT_FEET_AHEAD;
+    addFootPair(body, name, [fx - 0.11, S.bedY + RAMP_TOP, fz], [fx + 0.11, S.bedY + RAMP_TOP, fz]);
   }
 
   // Wheels, with a curved mudguard over each.
