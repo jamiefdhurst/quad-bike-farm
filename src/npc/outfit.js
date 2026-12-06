@@ -490,7 +490,6 @@ function addSocks(rig, color) {
   const mesh = bodyMesh(rig);
   if (!mesh) return null;
   const knit = new THREE.Color(color);
-  const parts = [];
   for (const side of ['Left', 'Right']) {
     if (!rig.bones[`${side}Leg`] || !rig.bones[`${side}Foot`]) continue;
     const knee = bonePos(rig, `${side}Leg`);
@@ -515,7 +514,6 @@ function addSocks(rig, color) {
     const sock = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide }));
     sock.name = `${side.toLowerCase()}Sock`;
     attachToBone(rig, sock, `${side}Leg`);
-    parts.push(sock);
   }
   return { socks: true };
 }
@@ -2044,7 +2042,7 @@ export function settleHead(rig, hoodUp = rig.hoodIsUp) {
 }
 
 /** Her shin's length, knee to ankle (m): what one along her shin is in shortsFields' u. */
-const shinLength = ({ bones }) => Math.max(0.05, Math.hypot(...bones.LeftFoot.map((x, k) => x - bones.LeftLeg[k])));
+const shinLength = ({ bones }) => (bones.LeftFoot ? Math.max(0.05, Math.hypot(...bones.LeftFoot.map((x, k) => x - bones.LeftLeg[k]))) : 0.4);
 
 /**
  * The shorts as a garment (shorts.js), with the polo tucked into them; or, by `kind` (bottoms.js), jeans, leggings or joggers down to her

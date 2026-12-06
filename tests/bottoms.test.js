@@ -5,6 +5,9 @@ import { createRandom } from '../src/core/random.js';
 import { mudKindOfPart } from '../src/effects/girlMud.js';
 import { completeStyle, describeOutfit } from '../src/npc/outfits.js';
 import { BOTTOM_LOOKS, wardrobeLook, styleFor, LOOK_COUNT } from '../src/debug/wardrobe.js';
+import { CompanionVoice } from '../src/npc/companionVoice.js';
+import { VOICE_LINES } from '../src/npc/voiceLines.js';
+import { JESS_LINES } from '../src/npc/jessLines.js';
 
 // Bottoms for the weather (#183): dealt by the day's warmest, never shorts in the cold or the snow, socks over the wellies and trainers on a
 // dry warm day; and they take mud.
@@ -97,6 +100,24 @@ describe('bottoms for the weather', () => {
 
   it('gives each girl odds for every kind', () => {
     for (const g of girls) for (const k of [...Object.keys(BOTTOM_KINDS), 'socks', 'trainers']) expect(g.bottomOdds?.[k], `${g.id} ${k}`).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe('the trainers line', () => {
+  // onMuddy as the game calls it with mudRemark's kind, on a stand-in voice that says the situation it is given.
+  const said = (lines, kind) => CompanionVoice.prototype.onMuddy.call({ head: { distanceTo: () => 0 }, listener: {}, params: { voiceRange: 30 }, chatter: { lines }, say: (x) => x }, kind);
+
+  it('is said by both girls when they are muddy in trainers, and the usual mud line when not', () => {
+    for (const lines of [VOICE_LINES, JESS_LINES]) {
+      expect(lines.trainers).toBeTruthy();
+      expect(said(lines, mudRemark('mud', { trainers: true }))).toBe('trainers');
+      expect(said(lines, mudRemark('mud', {}))).toBe('muddy');
+      expect(said(lines, 'dust')).toBe('dusty');
+    }
+  });
+
+  it('falls back to the usual mud line for a voice with no trainers lines', () => {
+    expect(said({ muddy: ['x'] }, 'trainers')).toBe('muddy');
   });
 });
 
