@@ -176,6 +176,16 @@ describe('lint', () => {
   });
 });
 
+describe('lint asks a new place for its Lived in list', () => {
+  const body = `${READY}\n## Looks like\n\n- a gate\n\n## Where it fits\n\n- **Place:** the Old Pit.\n- **Scale:** none, it is one gate in a field.\n`;
+  const checks = (number) => lint({ number, title: 'x', body, labels: [{ name: '🌾 world' }] }, { exists: () => true }).map((f) => f.check);
+  it('fails a draft or a new issue, and leaves an older one', () => {
+    expect(checks(undefined)).toEqual(['lived-in']);
+    expect(checks(LIVED_IN_FROM)).toEqual(['lived-in']);
+    expect(checks(LIVED_IN_FROM - 1)).toEqual([]);
+  });
+});
+
 describe('a draft file', () => {
   it('takes the title and labels from its top lines and the rest as the body', () => {
     const draft = readDraft('Title: A shed\nLabels: 🌾 world, 🔨 task\n\nThe body.\n');

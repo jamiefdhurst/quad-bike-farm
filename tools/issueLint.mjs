@@ -1,7 +1,7 @@
 // Checks that an issue is ready to be started, before /todo reads it and before /idea files it (#774). Sessions stalled or finished short when an
-// issue left part of the job to be guessed: a question left in the body, no scale for something that has to hold at a size, nothing to say a new place
-// is lived in, a path that isn't there,
-// a console line that doesn't run, work handed to an issue that doesn't take it, or more lines than one session holds well.
+// issue left part of the job to be guessed: a question left in the body, no scale for something that has to hold at a size, nothing to say what
+// makes a new place lived in, a path that isn't there, a console line that doesn't run, work handed to an issue that doesn't take it, or more
+// lines than one session holds well.
 //
 //   node tools/issueLint.mjs <n>              one open issue
 //   node tools/issueLint.mjs --all            every open issue not held back, then a count by problem
