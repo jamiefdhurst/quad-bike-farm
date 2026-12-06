@@ -11,7 +11,7 @@ export const FACE = {
   browLift: 0.03, // how far a fully raised brow goes up (about 9 mm); lowered, as far down
   browKnit: 0.024, // how far the inner ends come down and in when she frowns
   browColumns: 9,
-  mouthY: 0.163, // the mouth's middle, up from the Head bone: a third of the way from the bottom of her nose to her chin
+  mouthY: 0.14, // the mouth's middle, up from the Head bone: just over a third of the way down from her nose (0.2) to her chin (0.035), so a laugh clears her nose seen from above (#1632)
   mouthHalf: 0.068, // half its width at rest (about 2 cm)
   mouthWide: 0.022, // how much wider it stretches in a grimace
   lipUpper: 0.011, // the upper lip's height at its middle
@@ -20,7 +20,43 @@ export const FACE = {
   mouthOpen: 0.05, // how far the lips part for a laugh
   teeth: 0.4, // the share of an open mouth the upper teeth fill, at most
   mouthColumns: 11,
+  // The model weights her face below her eyes partly to her neck (half of it under her chin, a sixth at her nose), so it lagged her head
+  // and came up over the mouth, which rides the Head bone, when she tipped her head back to laugh or turned it (#1632). From her chin
+  // up, the front of her face now follows her head alone, eased in so her neck still bends under her jaw.
+  headFromY: 0.02, // up the Head bone where her face starts to follow it fully (under her chin)
+  headFullY: 0.08, // and where it follows it fully (the front of her chin)
+  headFromZ: 0.12, // out of her face where it starts (the sides of her jaw)
+  headFullZ: 0.24, // and where it is all her head's (her cheeks and the front of her face)
 };
+
+/**
+ * How much more of a vertex at (y, z) in her Head bone's space goes to her head, 0 (as the model has it) to 1 (all her head's).
+ */
+export function headHold(y, z, p = FACE) {
+  return ease((y - p.headFromY) / (p.headFullY - p.headFromY)) * ease((z - p.headFromZ) / (p.headFullZ - p.headFromZ));
+}
+
+/**
+ * A vertex's four skin weights with `hold` (0 to 1) more of them moved to `head` (a bone index): the head's weight goes `hold` of the way
+ * to 1 and the others shrink in proportion. A vertex not weighted to the head at all takes it in the slot of its smallest weight.
+ * Returns { index, weight }, new arrays, the weights summing as they did.
+ */
+export function holdToHead(index, weight, head, hold) {
+  const ix = [...index];
+  const w = [...weight];
+  const total = w.reduce((s, v) => s + v, 0) || 1;
+  let k = ix.findIndex((b, i) => b === head && w[i] > 0);
+  if (k < 0) {
+    k = w.indexOf(Math.min(...w));
+    ix[k] = head;
+    w[k] = 0;
+  }
+  const own = w[k] / total;
+  const want = own + (1 - own) * Math.max(0, Math.min(1, hold));
+  const rest = total - w[k];
+  for (let i = 0; i < 4; i++) w[i] = i === k ? want * total : rest > 0 ? (w[i] * (1 - want) * total) / rest : 0;
+  return { index: ix, weight: w };
+}
 
 /** A smooth step over 0..1. */
 const ease = (t) => {
