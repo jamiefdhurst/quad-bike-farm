@@ -219,8 +219,8 @@ export const SCENES = [
   },
   {
     id: 'helmeton',
-    label: 'Put you in the yard at midday with both girls brought to you, each putting her helmet on where she stands: both hands lift it from in front of her up over her head and down, then the chin strap, then Amy pulls her goggles down and Jess pushes hers into place up on the shell (#196; `girl amy helmet-on` or `girl jess helmet-on` again to watch it again)',
-    lines: ['weather.kind sunny', 'weather.time 12', 'tp me to yard', 'tp amy to me', 'tp jess to me', 'girl amy helmet-on', 'girl jess helmet-on'],
+    label: 'Put you beside Amy at midday as she puts her helmet on where she is: both hands lift it from in front of her up over her head and down, then the chin strap, then her goggles pulled down (#196; `girl amy helmet-on` to watch it again, `tp me to jess` and `girl jess helmet-on` for Jess, who pushes hers into place up on the shell)',
+    lines: ['weather.kind sunny', 'weather.time 12', 'tp me to amy', 'girl amy helmet-on'],
   },
   { id: 'splitter', label: 'Put you at the log splitter on the tractor at the woodpile by day, the engine running, its brake on and a round on the beam: hold E to push the ram through and listen to the pump whine, the ram strain in the round and the oil hiss as it comes back', lines: ['weather.kind sunny', 'weather.time 12'], setup: 'splitter' },
   { id: 'woodTrailer', label: 'Put the tipping trailer at the log stack by day with its tub full of logs, and you beside it: see the logs lying in the tub, press T to tip them out in a heap at the stack\'s foot, and take one out by hand', lines: ['weather.kind sunny', 'weather.time 12'], setup: 'woodTrailer' },
