@@ -39,7 +39,6 @@ function arm() {
     skinIndex,
     skinWeight,
     index: corners.map((_, i) => i),
-    smooth: Float32Array.from(corners, (p) => (p[1] > -0.05 ? 1 : 0)),
   };
 }
 
@@ -92,11 +91,6 @@ describe('a finer hand', () => {
 
   it('shares every point on the wrist seam, so nothing cracks', () => {
     for (const m of [once, twice]) for (const [k, n] of edgeUses(m)) expect(n, k).toBe(2);
-  });
-
-  it('carries each corner\'s shading smoothness along', () => {
-    expect(twice.smooth).toHaveLength(twice.index.length);
-    expect([...twice.smooth].every((s) => s >= 0 && s <= 1)).toBe(true);
   });
 });
 

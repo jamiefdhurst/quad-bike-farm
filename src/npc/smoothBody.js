@@ -37,11 +37,10 @@ function blend(a, b) {
 
 /**
  * Splits a skinned mesh's triangles into four. `positions` (xyz), `uvs` (uv), `skinIndex` and `skinWeight` (4 each) are per corner,
- * `index` the triangles (every corner listed), and `smooth` (one per corner, a drawn bust's shading) carried along if given.
- * `rounded(t)` says whether triangle t is rounded (default all), `only(t)` whether it is split (default all; see above). Returns new
+ * `index` the triangles (every corner listed). `rounded(t)` says whether triangle t is rounded (default all), `only(t)` whether it is split (default all; see above). Returns new
  * arrays of the same kinds, every triangle with its own three corners as before, and `index` listing them in order.
  */
-export function splitBody({ positions, uvs, skinIndex, skinWeight, index, smooth }, { round = SMOOTH_BODY.round, crease = SMOOTH_BODY.crease, rounded = () => true, only = null } = {}) {
+export function splitBody({ positions, uvs, skinIndex, skinWeight, index }, { round = SMOOTH_BODY.round, crease = SMOOTH_BODY.crease, rounded = () => true, only = null } = {}) {
   const tris = index.length / 3;
   // Points: the corners welded by position, each with the faces round it and the weights of the first corner found there.
   const pointOf = new Map();
@@ -143,16 +142,14 @@ export function splitBody({ positions, uvs, skinIndex, skinWeight, index, smooth
   let total = 0;
   for (let t = 0; t < tris; t++) total += four[t] ? 4 : cuts(t).length ? 2 : 1;
   const out = { positions: new Float32Array(total * 9), uvs: new Float32Array(total * 6), skinIndex: new Uint16Array(total * 12), skinWeight: new Float32Array(total * 12) };
-  if (smooth) out.smooth = new Float32Array(total * 3);
   let n = 0;
-  const emit = (q, uv, sm) => {
+  const emit = (q, uv) => {
     out.positions.set(q.p, n * 3);
     out.uvs.set(uv, n * 2);
     q.weights.forEach(([bone, w], j) => {
       out.skinIndex[n * 4 + j] = bone;
       out.skinWeight[n * 4 + j] = w;
     });
-    if (smooth) out.smooth[n] = sm;
     n++;
   };
   // A corner kept exactly as it was, for a triangle left whole or cut in two.
@@ -164,29 +161,26 @@ export function splitBody({ positions, uvs, skinIndex, skinWeight, index, smooth
   for (let t = 0; t < tris; t++) {
     const c = [0, 1, 2].map((j) => corner(t, j));
     const UV = c.map((i) => [uvs[i * 2], uvs[i * 2 + 1]]);
-    const SM = c.map((i) => (smooth ? smooth[i] : 0));
     const midUV = (j) => [(UV[j][0] + UV[(j + 1) % 3][0]) / 2, (UV[j][1] + UV[(j + 1) % 3][1]) / 2];
-    const midSM = (j) => (SM[j] + SM[(j + 1) % 3]) / 2;
     if (!four[t]) {
       const P = c.map(own);
       const split = cuts(t);
       if (!split.length) {
-        for (let j = 0; j < 3; j++) emit(P[j], UV[j], SM[j]);
+        for (let j = 0; j < 3; j++) emit(P[j], UV[j]);
         continue;
       }
       // a, m, c / m, b, c, with a to b the cut edge and m its shared new point: the same winding as the triangle.
       const [a, b, k] = [split[0], (split[0] + 1) % 3, (split[0] + 2) % 3];
       const m = mid(point[c[a]], point[c[b]]);
-      for (const [q, uv, sm] of [[P[a], UV[a], SM[a]], [m, midUV(a), midSM(a)], [P[k], UV[k], SM[k]], [m, midUV(a), midSM(a)], [P[b], UV[b], SM[b]], [P[k], UV[k], SM[k]]]) emit(q, uv, sm);
+      for (const [q, uv] of [[P[a], UV[a]], [m, midUV(a)], [P[k], UV[k]], [m, midUV(a)], [P[b], UV[b]], [P[k], UV[k]]]) emit(q, uv);
       continue;
     }
     const P = c.map((i) => points[point[i]]);
     const M = [0, 1, 2].map((j) => mid(point[c[j]], point[c[(j + 1) % 3]]));
     const MUV = [0, 1, 2].map(midUV);
-    const MSM = [0, 1, 2].map(midSM);
     // a, ab, ca / ab, b, bc / ca, bc, c / ab, bc, ca: the same winding as the triangle.
-    const quads = [[[P[0], UV[0], SM[0]], [M[0], MUV[0], MSM[0]], [M[2], MUV[2], MSM[2]]], [[M[0], MUV[0], MSM[0]], [P[1], UV[1], SM[1]], [M[1], MUV[1], MSM[1]]], [[M[2], MUV[2], MSM[2]], [M[1], MUV[1], MSM[1]], [P[2], UV[2], SM[2]]], [[M[0], MUV[0], MSM[0]], [M[1], MUV[1], MSM[1]], [M[2], MUV[2], MSM[2]]]];
-    for (const tri of quads) for (const [q, uv, sm] of tri) emit(q, uv, sm);
+    const quads = [[[P[0], UV[0]], [M[0], MUV[0]], [M[2], MUV[2]]], [[M[0], MUV[0]], [P[1], UV[1]], [M[1], MUV[1]]], [[M[2], MUV[2]], [M[1], MUV[1]], [P[2], UV[2]]], [[M[0], MUV[0]], [M[1], MUV[1]], [M[2], MUV[2]]]];
+    for (const tri of quads) for (const [q, uv] of tri) emit(q, uv);
   }
   out.index = Array.from({ length: n }, (_, i) => i);
   return out;
