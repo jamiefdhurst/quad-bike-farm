@@ -74,7 +74,8 @@ import { Favour, FAVOUR_PARAM_RANGES } from './npc/favour.js';
 import { FallingOut, FALLING_OUT_PARAM_RANGES } from './npc/fallingOut.js';
 import { Romance, Tryst, ROMANCE_PARAM_RANGES } from './npc/romance.js';
 import { pickHistory, pickFaultChance } from './vehicle/history.js';
-import { makePristine, isBrandNew } from './vehicle/pristine.js';
+import { isBrandNew } from './vehicle/pristine.js';
+import { dealBoughtCondition, isProject, sellCondition } from './farm/boughtCondition.js';
 import { TyreSet, dealTyres, DEFAULT_TYRE_PARAMS, TYRE_PARAM_RANGES } from './vehicle/tyres.js';
 import { pushDirection, localAlong, hasChoke } from './vehicle/controls.js';
 import { BrakeState, DEFAULT_BRAKE_PARAMS, BRAKE_PARAM_RANGES } from './vehicle/brakeState.js';
@@ -781,7 +782,7 @@ export class Game {
       console.info(pick.leak > 0 ? `${u.name}: leaking coolant, ${levelText(pick.level)} (${pick.level.toFixed(2)}) at ${pick.leak.toFixed(2)} times the usual rate` : `${u.name}: coolant fine this game`);
     }
     this.wearGearbox();
-    for (const u of this.units) if (isBrandNew(u)) this.history.quads[u.id] = makePristine(u, this.quirkParams); // bought brand new (#1694): then what the farm remembers goes on top
+    for (const u of this.units) dealBoughtCondition(u, this); // bought brand new (#1694) or as a project (#1695): then what the farm remembers goes on top
     this.restoreVehicles();
     this.world.wear.fromJSON(this.farm.save?.lane, this.farmParams.laneKept); // the green lane's ruts, half dried out overnight
     this.logStart();
@@ -4423,10 +4424,11 @@ export class Game {
     const kind = this.marketTalk.update(dt, {
       atTin: you.distanceTo(this.moneyTin.position), girlNear: free.some((c) => c.root.position.distanceTo(you) < 15),
       purse: this.market.purse, ads: this.market.ads,
-      arrivals: arrived.length, arrivalGirlNear: near.length > 0, brandNewGirlNear: near.some(isBrandNew), // a brand-new one (#1694)
+      arrivals: arrived.length, arrivalGirlNear: near.length > 0,
+      brandNewGirlNear: near.some(isBrandNew), projectGirlNear: near.some(isProject), // a brand-new one (#1694) or a project (#1695)
     });
     if (!kind) return;
-    const at = arrivalSpoken(kind, near, isBrandNew)?.quad.position ?? you;
+    const at = arrivalSpoken(kind, near, isBrandNew, isProject)?.quad.position ?? you;
     const girl = this.saySomethingAboutMoney(kind, { at, within: at === you ? 15 : p.arrivedRange });
     if (!girl) return;
     if (kind === 'moneyAd') this.marketTalk.saidAds(this.market.ads);
@@ -4440,8 +4442,7 @@ export class Game {
     return this.units
       .filter((u) => u.model in FOR_SALE && !u.barnFind && !u.delivering && !u.collecting && !(u.spec.car && u.spec.owner)) // a girl's own car is hers, not ours; one still on the mover's trailer isn't here yet
       .map((unit) => {
-        const faults = Object.values(unit.quad.faults?.started ?? {}).filter(Boolean).length;
-        let offer = sellOffer(unit.model, { wear: unit.engine.wear ?? 0, bodyWear: bodyWearOf(unit), faults }, this.marketParams);
+        let offer = sellOffer(unit.model, sellCondition(unit), this.marketParams); // a non-runner fetches little (#1695)
         if (offer && this.villageHost.mot?.log.valid(unit.id, this.farm.day)) offer = { price: withCertificate(offer.price, true, MOT_PARAMS), notes: [...offer.notes, 'MOT passed'] };
         return { unit, specId: unit.model, offer, why: this.market.sellWhyNot(unit.id, ctx) }; // by unit: of two Bruins, this one (#1343)
       });
