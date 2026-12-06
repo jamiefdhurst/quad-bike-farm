@@ -1925,7 +1925,7 @@ export function settleHead(rig, hoodUp = rig.hoodIsUp) {
   if (rig.hood) {
     rig.hood.up.visible = up;
     rig.hood.down.visible = !up;
-    placeHair(rig.hood.hair, up);
+    if (up) placeHair(rig.hood.hair, true); // down, her hair is as relaxHair and the rest left it (letting it out here undid a band's)
   }
   if (rig.ponytail) {
     rig.ponytail.pivot.visible = rig.ponytail.strands.visible = !up; // tucked in under the hood

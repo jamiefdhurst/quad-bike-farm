@@ -196,6 +196,15 @@ describe('on her', () => {
     });
   }
 
+  it('keeps her hair pressed under a hair band with a wax jacket on and its hood down', () => {
+    dressed({ hairBand: '#28324a' });
+    const squashed = hairPoints();
+    amy.rig.hoodIsUp = false;
+    lib.refitOutfit(amy.rig, { ...lib.OUTFITS[CHARACTERS.find((c) => c.id === 'amy').params.outfit], coat: '#4a4a32', style: amy.rig.accessoryStyle });
+    expect(amy.rig.hood).toBeTruthy();
+    expect(hairPoints()).toEqual(squashed);
+  });
+
   it('fits gloves over her hands and keeps them on under a helmet', () => {
     dressed({ gloves: '#55595f' });
     const [gloves] = parts(['gloves']);
