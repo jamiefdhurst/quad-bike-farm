@@ -1007,8 +1007,8 @@ export const FAQ_SECTIONS = [
         a: `In their hands, fingers closed round them. A jerry can, the toolbox or a lunch bag hangs from her fist by its handle, an oil bottle is
           held round its body, and a mug of tea she carries has her fingers through its handle. Sat with a mug she holds it in both hands to warm
           them, and at the flask she holds that in both hands too, tipped to pour, before it goes down beside her. Her phone sits in her palm
-          with her fingers round its edge, screen to her face, or held against her ear on a call. Her hands have grooves between the fingers,
-          so you can see them close round what she holds.`,
+          with her fingers round its edge, screen to her face, or held against her ear on a call. Her hands have three grooves between the
+          fingers, on the back and the palm, so you can see them close round what she holds.`,
         tip: 'Watch a girl carry the jerry can: her fingers close over the handle, not round thin air.',
       },
       {
