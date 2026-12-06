@@ -65,6 +65,16 @@ export function detailLevel(distance, params, was = 0) {
   return past(params.shadowDistance, 2) ? 2 : past(params.vehicleDetailDistance, 1) ? 1 : 0;
 }
 
+/**
+ * Every object of `o` that is its own, as `traverse` would visit them, but not into anyone riding on it (a girl seated or driving, her root marked
+ * `userData.rider`): her eyes and hands are as small as a vehicle's bolts, and hidden with them stayed hidden once she got off far from you (#1682).
+ */
+export function eachOwnPart(o, fn) {
+  if (o.userData.rider) return;
+  fn(o);
+  for (const c of o.children) eachOwnPart(c, fn);
+}
+
 /** Whether a part is small enough to leave out far away: not a light's lens or anything that glows, which show from a long way off. */
 export function isSmallPart(mesh) {
   if (!mesh.isMesh || mesh.isSkinnedMesh || mesh.name === 'lens' || mesh.userData.keepFar) return false;
@@ -407,7 +417,7 @@ export class FarDetail {
 
   /** A bolt's shadow cannot be told from the shadow of what it is bolted to, at any distance, so small parts never cast one. */
   dropSmallShadows(o) {
-    o.traverse((m) => {
+    eachOwnPart(o, (m) => {
       if (m.isMesh && m.castShadow && isSmallPart(m)) m.castShadow = false;
     });
   }
@@ -423,7 +433,7 @@ export class FarDetail {
     const level = detailLevel(Math.hypot(e[12] - position.x, e[14] - position.z), this.params, s.level);
     if (level === s.level) return;
     if (level >= 1 && !s.small.length) {
-      o.traverse((m) => {
+      eachOwnPart(o, (m) => {
         if (m.visible && isSmallPart(m)) {
           m.visible = false;
           m.userData.farHidden = true; // so the barn finds' damage is laid on the same parts wherever you were when it was (rustyDamage.js)
@@ -434,7 +444,7 @@ export class FarDetail {
       this.showSmall(o, s);
     }
     if (level >= 2 && !s.shadows.length) {
-      o.traverse((m) => {
+      eachOwnPart(o, (m) => {
         if (m.isMesh && m.castShadow) {
           m.castShadow = false;
           s.shadows.push(m);

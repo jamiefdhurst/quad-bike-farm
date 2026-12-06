@@ -258,9 +258,9 @@ export class StaticMerge {
         if (fresh) s.since = Math.min(s.since, now - e.hold); // judged from scratch: as if it had held still all along, so the look after this one does not take it apart
         if (s.shown && s.layers === DRAWN && now - s.since >= e.hold) want.push(o);
       }
-      for (const c of o.children) if (!c.userData.mergedProxy) walk(c, moved, hidden);
+      for (const c of o.children) if (!c.userData.mergedProxy && !c.userData.rider) walk(c, moved, hidden); // not into a girl riding on it (#1682)
     };
-    for (const c of root.children) if (!c.userData.mergedProxy) walk(c, false, !root.visible);
+    for (const c of root.children) if (!c.userData.mergedProxy && !c.userData.rider) walk(c, false, !root.visible);
     for (const [m, s] of e.seen) if (s.gen !== gen) e.seen.delete(m);
     let same = true;
     for (const m of e.merged) {
