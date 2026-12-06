@@ -13,6 +13,8 @@ import { buildTail, strand, merge, LOW_TAIL } from './ponytail.js';
 import { PonytailSwing } from './ponytailView.js';
 import { unskin, smoothNormals, blendWeights, vec } from './garmentMesh.js';
 import { bodyNormals, shapeFigure } from './figure.js';
+import { accessoriesShown, onHead } from './accessories.js';
+import { BEANIE, SUNGLASSES, HAIR_BAND, beanieGeometry, bobbleGeometry, sunglassesFlat, layOnHead, hingeAt, hairBandGeometry, bandAxes, bandUnder, headDir, dirAngles, rimElevation, hash2 } from './headwear.js';
 
 // Outfits for the companion. The Quaternius model is textured from a tiny palette (one flat colour per band), so her hair and the
 // body under her clothes are recoloured by swapping palette entries. Her clothes are garments over the body: the polo, its collar,
@@ -610,48 +612,12 @@ export function withCoat(outfit, color) {
  * squashed in under it (the hair's points moved inside the hood), and let out again when it comes down.
  */
 export function setHood(rig, up) {
-  if (!rig.hood) return;
-  rig.hood.up.visible = !!up;
-  rig.hood.down.visible = !up;
-  if (rig.ponytail) rig.ponytail.pivot.visible = rig.ponytail.strands.visible = !up; // tucked in under the hood
-  for (const { mesh, index, loose, squashed } of rig.hood.hair) {
-    const pos = mesh.geometry.attributes.position;
-    const from = up ? squashed : loose;
-    for (let k = 0; k < index.length; k++) pos.setXYZ(index[k], from[k * 3], from[k * 3 + 1], from[k * 3 + 2]);
-    pos.needsUpdate = true;
-  }
+  settleHead(rig, up);
 }
 
-/** Her hair's points (any of her own meshes painted hair) and where each goes squashed inside the hood (`shape`, hood.js). */
+/** Her hair's points and where each goes squashed inside the hood (`shape`, hood.js). */
 function hairUnderHood(rig, shape) {
-  const out = [];
-  const meshes = [];
-  rig.model.traverse((o) => {
-    if (o.isSkinnedMesh && !rig.outfitParts.includes(o)) meshes.push(o);
-  });
-  const v = new THREE.Vector3();
-  for (const mesh of meshes) {
-    const data = bodyData(rig, mesh);
-    const index = [];
-    const loose = [];
-    const squashed = [];
-    data.verts.forEach((q, i) => {
-      if (data.paint(i) !== 'hair') return;
-      const into = intoHood(q.rest, shape);
-      if (Math.hypot(into[0] - q.rest[0], into[1] - q.rest[1], into[2] - q.rest[2]) < 1e-4) return;
-      index.push(i);
-      loose.push(...v.fromBufferAttribute(mesh.geometry.attributes.position, i).toArray());
-      squashed.push(...v.fromArray(unskin(q.skin, into)).applyMatrix4(data.fromRoot).toArray());
-    });
-    if (!index.length) continue;
-    // Her own copy of the geometry, so squashing her hair doesn't squash the other girl's (clones share it).
-    if (!mesh.userData.ownGeometry) {
-      mesh.geometry = mesh.geometry.clone();
-      mesh.userData.ownGeometry = true;
-    }
-    out.push({ mesh, index, loose, squashed });
-  }
-  return out;
+  return pressHair(rig, (q) => new THREE.Vector3(...intoHood(q.toArray(), shape)));
 }
 
 /** Puts her in the same outfit with a different shirt, once the colour is known. */
@@ -1372,7 +1338,7 @@ function addHood(rig, data, shell, tint) {
     down: mesh(down, 'hoodDown', () => 1),
     hair: hairUnderHood(rig, up.shape),
   };
-  setHood(rig, rig.hoodIsUp);
+  // up or down as she has it once she is fitted (fitGarments, settleHead)
 }
 
 /** Her hair as it was before it was tied back (each mesh's own copy of its points and skin weights), put back for a refit. */
@@ -1578,6 +1544,396 @@ function addPonytail(rig, style) {
   rig.ponytail.swing.underHelmet = !!rig.underHelmet;
 }
 
+// --- What she wears for the weather (accessories.js): a woolly hat, sunglasses pushed up, a hair band (on her head bone, her hair
+// squashed under them while they show) and gloves (cut from her own hands). docs/decisions/girls.md, "Accessories by the weather (#182)".
+
+/**
+ * Her head as the headwear is fitted to it: the middle of her skull `C` and her frame (as the ponytail's), with rays out from C to the
+ * outside of her hair (`hair`) and to her scalp under it (`scalp`, null where her hair is all there is). In the rest pose.
+ */
+function headFrame(rig) {
+  const body = bodyMesh(rig);
+  const b = rig.bones;
+  const head = measureHead(rig);
+  if (!body || !head || !b.Head || !b.LeftToeBase || !b.RightToeBase || !b.LeftFoot || !b.RightFoot) return null;
+  const data = bodyData(rig, body);
+  const up = new THREE.Vector3(0, 1, 0);
+  const forward = bonePos(rig, 'LeftToeBase').add(bonePos(rig, 'RightToeBase')).sub(bonePos(rig, 'LeftFoot')).sub(bonePos(rig, 'RightFoot'));
+  forward.y = 0;
+  forward.normalize();
+  const right = forward.clone().cross(up).normalize();
+  const Hb = bonePos(rig, 'Head');
+  const k = (head.top - Hb.y) / 0.22;
+  const C = Hb.clone().addScaledVector(up, 0.07 * k);
+  const root = rig.root;
+  const cWorld = root.localToWorld(C.clone());
+  const hair = (dir) => surfaceDistance(rig, body, C, dir, 0.3, true);
+  const scalp = (dir) => {
+    const end = root.localToWorld(C.clone().addScaledVector(dir, 0.3));
+    raycaster.set(cWorld, end.clone().sub(cWorld).normalize());
+    raycaster.far = cWorld.distanceTo(end);
+    for (const h of raycaster.intersectObject(castAt(rig, body), false)) {
+      if (data.paint(h.face.a) === 'hair') continue;
+      return root.worldToLocal(h.point.clone()).distanceTo(C);
+    }
+    return null;
+  };
+  return { C, forward, right, up, k, hair, scalp, head };
+}
+
+/** A grid of `value(phi, el)` over her head, smoothed so a lump in her hair doesn't show through, read back between its points. */
+function headGrid(value, elLow, elHigh, { phis = 48, els = 14, passes = 3 } = {}) {
+  let g = [];
+  for (let i = 0; i < phis; i++) {
+    const row = [];
+    for (let j = 0; j < els; j++) row.push(value((i / phis) * Math.PI * 2, elLow + ((elHigh - elLow) * j) / (els - 1)));
+    g.push(row);
+  }
+  for (let n = 0; n < passes; n++) {
+    g = g.map((row, i) =>
+      row.map((v, j) => {
+        const near = [g[(i + 1) % phis][j], g[(i - 1 + phis) % phis][j], row[Math.min(els - 1, j + 1)], row[Math.max(0, j - 1)]];
+        return (v * 2 + near.reduce((s, x) => s + x, 0)) / 6;
+      }),
+    );
+  }
+  return (phi, el) => {
+    const u = ((((phi / (Math.PI * 2)) % 1) + 1) % 1) * phis;
+    const w = THREE.MathUtils.clamp(((el - elLow) / (elHigh - elLow)) * (els - 1), 0, els - 1);
+    const i0 = Math.floor(u) % phis;
+    const i1 = (i0 + 1) % phis;
+    const j0 = Math.min(els - 2, Math.floor(w));
+    const fu = u - Math.floor(u);
+    const fw = w - j0;
+    const at = (i, j) => g[i][j];
+    return (at(i0, j0) * (1 - fu) + at(i1, j0) * fu) * (1 - fw) + (at(i0, j0 + 1) * (1 - fu) + at(i1, j0 + 1) * fu) * fw;
+  };
+}
+
+/** Her hair's points (any of her own meshes painted hair) that `into(rest)` moves (a Vector3 where it goes, or null), loose and moved. */
+function pressHair(rig, into) {
+  const out = [];
+  const meshes = [];
+  rig.model.traverse((o) => {
+    if (o.isSkinnedMesh && !rig.outfitParts.includes(o)) meshes.push(o);
+  });
+  const v = new THREE.Vector3();
+  const q3 = new THREE.Vector3();
+  for (const mesh of meshes) {
+    const data = bodyData(rig, mesh);
+    const index = [];
+    const loose = [];
+    const squashed = [];
+    data.verts.forEach((q, i) => {
+      if (data.paint(i) !== 'hair') return;
+      const to = into(q3.fromArray(q.rest));
+      if (!to || to.distanceTo(q3) < 1e-4) return;
+      index.push(i);
+      loose.push(...v.fromBufferAttribute(mesh.geometry.attributes.position, i).toArray());
+      squashed.push(...v.fromArray(unskin(q.skin, to.toArray())).applyMatrix4(data.fromRoot).toArray());
+    });
+    if (!index.length) continue;
+    // Her own copy of the geometry, so squashing her hair doesn't squash the other girl's (clones share it).
+    if (!mesh.userData.ownGeometry) {
+      mesh.geometry = mesh.geometry.clone();
+      mesh.userData.ownGeometry = true;
+    }
+    out.push({ mesh, index, loose, squashed });
+  }
+  return out;
+}
+
+/** Puts a pressHair list's points loose or squashed. */
+function placeHair(list, squash) {
+  for (const { mesh, index, loose, squashed } of list ?? []) {
+    const pos = mesh.geometry.attributes.position;
+    const from = squash ? squashed : loose;
+    for (let k = 0; k < index.length; k++) pos.setXYZ(index[k], from[k * 3], from[k * 3 + 1], from[k * 3 + 2]);
+    pos.needsUpdate = true;
+  }
+}
+
+/** The woolly hat (headwear.js): the beanie and, on Jess's, its bobble, on her head bone; her hair pressed in under it. */
+function addHat(rig, style) {
+  const f = headFrame(rig);
+  if (!f) return null;
+  // With her hair tied back it sits a little higher at the back, so the ponytail comes out under it.
+  const p = { ...BEANIE, ...(style.ponytail ? { backEl: style.low ? 0.18 : 0.1 } : {}) };
+  const clear = 0.0015;
+  const keep = 0.008 * f.k; // her hair under it, squashed to this
+  const lowest = p.backEl - 0.35;
+  const snug = headGrid(
+    (phi, el) => {
+      const dir = headDir(f, phi, el);
+      const out = f.hair(dir) ?? 0.11 * f.k;
+      const s = f.scalp(dir);
+      return (s != null ? Math.min(out, s + keep) : out - 0.003) + clear;
+    },
+    lowest,
+    Math.PI / 2,
+  );
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, side: THREE.DoubleSide });
+  const hat = new THREE.Mesh(beanieGeometry(f, snug, style.hat, p), mat);
+  hat.name = 'woollyHat';
+  attachToBone(rig, hat, 'Head');
+  const parts = [hat];
+  if (style.bobble) {
+    const bob = new THREE.Mesh(bobbleGeometry(style.hat), mat.clone());
+    bob.name = 'hatBobble';
+    bob.position.copy(f.C).addScaledVector(f.up, snug(0, Math.PI / 2) + p.slack + p.bobble * 0.72);
+    attachToBone(rig, bob, 'Head');
+    parts.push(bob);
+  }
+  const d = new THREE.Vector3();
+  const hair = pressHair(rig, (q) => {
+    d.copy(q).sub(f.C);
+    const r = d.length();
+    if (r < 1e-6) return null;
+    d.divideScalar(r);
+    const { phi, el } = dirAngles(f, d);
+    const rim = rimElevation(phi, p);
+    if (el < rim - 0.3) return null;
+    // Above the fold, in under the knit; just below it, pulled in to come out from under the turn-up rather than through it.
+    const below = THREE.MathUtils.clamp((rim + 0.02 - el) / 0.32, 0, 1);
+    const limit = snug(phi, Math.max(el, rim)) - 0.003 + below * (p.turnOut + 0.04 * below);
+    return r > limit ? f.C.clone().addScaledVector(d, limit) : null;
+  });
+  return { parts, hair };
+}
+
+/** The sunglasses (headwear.js) pushed up on her head, the frame laid over her hair and the arms tucked into it at her sides. */
+function addSunglasses(rig) {
+  const f = headFrame(rig);
+  if (!f) return null;
+  const p = SUNGLASSES;
+  const d0 = headDir(f, 0, p.el);
+  const toCrown = headDir(f, 0, p.el + 0.01).sub(d0).normalize();
+  const acrossAx = new THREE.Vector3().crossVectors(toCrown, d0).normalize();
+  const r0 = f.hair(d0) ?? 0.11 * f.k;
+  const q1 = new THREE.Quaternion();
+  const q2 = new THREE.Quaternion();
+  // (x, y) on the flat glasses to a way out from C: y along towards her crown, then x across her head.
+  const dirAt = (x, y) => {
+    q1.setFromAxisAngle(acrossAx, -y / r0);
+    const along = d0.clone().applyQuaternion(q1);
+    const crownNow = toCrown.clone().applyQuaternion(q1);
+    q2.setFromAxisAngle(crownNow, x / r0);
+    return along.applyQuaternion(q2);
+  };
+  const span = p.bridge / 2 + p.lensTop + p.rim + 0.006;
+  const xs = 13;
+  const ys = 5;
+  const grid = [];
+  for (let i = 0; i < xs; i++) {
+    const row = [];
+    for (let j = 0; j < ys; j++) {
+      const x = -span + (2 * span * i) / (xs - 1);
+      const y = -0.03 + (0.06 * j) / (ys - 1);
+      row.push(f.hair(dirAt(x, y)) ?? r0);
+    }
+    grid.push(row);
+  }
+  for (let n = 0; n < 2; n++) for (let i = 1; i < xs - 1; i++) for (let j = 0; j < ys; j++) grid[i][j] = (grid[i - 1][j] + 2 * grid[i][j] + grid[i + 1][j]) / 4;
+  const radiusAt = (x, y) => {
+    const u = THREE.MathUtils.clamp(((x + span) / (2 * span)) * (xs - 1), 0, xs - 1.001);
+    const w = THREE.MathUtils.clamp(((y + 0.03) / 0.06) * (ys - 1), 0, ys - 1.001);
+    const i = Math.floor(u);
+    const j = Math.floor(w);
+    const fu = u - i;
+    const fw = w - j;
+    return (grid[i][j] * (1 - fu) + grid[i + 1][j] * fu) * (1 - fw) + (grid[i][j + 1] * (1 - fu) + grid[i + 1][j + 1] * fu) * fw;
+  };
+  const place = (x, y) => {
+    const out = dirAt(x, y);
+    return { at: f.C.clone().addScaledVector(out, radiusAt(x, y) - p.sink), out };
+  };
+  const { frame, lenses } = sunglassesFlat(p);
+  const frameMat = new THREE.MeshStandardMaterial({ color: '#141416', roughness: 0.35, metalness: 0.05 });
+  const lensMat = new THREE.MeshStandardMaterial({ color: '#10161c', roughness: 0.06, metalness: 0.6 });
+  const fm = new THREE.Mesh(layOnHead(frame, place), frameMat);
+  fm.name = 'sunglassesFrame';
+  const lm = new THREE.Mesh(layOnHead(lenses, place), lensMat);
+  lm.name = 'sunglassesLenses';
+  // The arms: from each hinge back along her head above her ears, going into her hair towards their ends.
+  const h = hingeAt(p);
+  const arms = [];
+  for (const side of [1, -1]) {
+    const hinge = place(side * h.x, h.y);
+    const start = hinge.at.clone().addScaledVector(hinge.out, p.depth * 0.5);
+    const { phi, el } = dirAngles(f, start.clone().sub(f.C).normalize());
+    const pts = [];
+    for (let s = 0; s <= 8; s++) {
+      const t = s / 8;
+      const dir = headDir(f, phi + Math.sign(phi || side) * 1.05 * t, el - 0.42 * t);
+      const r = s === 0 ? start.distanceTo(f.C) : (f.hair(dir) ?? r0) + p.armThick * 0.3 - p.tuck * t * t;
+      pts.push(f.C.clone().addScaledVector(dir, r));
+    }
+    arms.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, p.armThick / 2, 6, false));
+  }
+  const am = new THREE.Mesh(mergeGeometries(arms.map((g) => g.toNonIndexed())), frameMat);
+  am.name = 'sunglassesArms';
+  for (const m of [fm, lm, am]) attachToBone(rig, m, 'Head');
+  // Her hair under the frame pressed down under it, so none comes up through the lenses.
+  const d = new THREE.Vector3();
+  const hair = pressHair(rig, (q) => {
+    d.copy(q).sub(f.C);
+    const r = d.length();
+    d.divideScalar(r);
+    const c = d.dot(d0);
+    if (c < 0.5) return null;
+    const lx = Math.atan2(d.dot(acrossAx), c) * r0; // dirAt's x and y, back from the direction
+    const ly = Math.atan2(d.dot(toCrown), c) * r0;
+    if (Math.abs(lx) > span + 0.004 || Math.abs(ly) > p.lensHigh / 2 + p.rim + 0.008) return null;
+    const limit = radiusAt(lx, ly) - p.sink - 0.0015;
+    return r > limit ? f.C.clone().addScaledVector(d, limit) : null;
+  });
+  return { parts: [fm, lm, am], hair };
+}
+
+/** The hair band (headwear.js): over her hair from ear to ear and in under it at the back, the hair under it pressed in. */
+function addHairBand(rig, colour) {
+  const f = headFrame(rig);
+  if (!f) return null;
+  const radius = (dir, under) => {
+    const out = f.hair(dir) ?? 0.11 * f.k;
+    const s = f.scalp(dir);
+    const onHair = out - 0.0025;
+    const onScalp = (s != null ? Math.min(out - 0.003, s + 0.0012) : out - 0.01);
+    return onHair + (onScalp - onHair) * under;
+  };
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide });
+  const geo = hairBandGeometry(f, radius, colour);
+  const band = new THREE.Mesh(geo, mat);
+  band.name = 'hairBand';
+  attachToBone(rig, band, 'Head');
+  const { a, b, n } = bandAxes(f);
+  const d = new THREE.Vector3();
+  const half = HAIR_BAND.width / 2 / 0.1;
+  // Pressed in under it to its own underside, and less so a little either side, so a big triangle of her hair can't stand over it.
+  const hair = pressHair(rig, (q) => {
+    d.copy(q).sub(f.C);
+    const r = d.length();
+    d.divideScalar(r);
+    const across = d.dot(n) / half;
+    if (Math.abs(across) > 2.4) return null;
+    const t = Math.atan2(d.dot(b), d.dot(a));
+    if (bandUnder(t) > 0.5) return null;
+    const limit = geo.userData.radiusAt(t, THREE.MathUtils.clamp(across, -1, 1)) - 0.0012 + Math.max(0, Math.abs(across) - 1) * 0.006;
+    return r > limit ? f.C.clone().addScaledVector(d, limit) : null;
+  });
+  return { parts: [band], hair };
+}
+
+/** Gloves: her hands and wrists a few millimetres out, a ribbed cuff a hand's width up her forearm, knitted and a bit bobbled. */
+function addGloves(rig, colour) {
+  const body = bodyMesh(rig);
+  if (!body) return null;
+  const data = bodyData(rig, body);
+  const base = new THREE.Color(colour);
+  const CUFF = 0.05; // metres up her forearm from her wrist
+  // Points that stand in one place (her mesh is split along its seams) go out along one normal between them, or the glove opens there.
+  const groups = new Map();
+  const keyOf = (i) => data.verts[i].bind.map((x) => Math.round(x * 2e4)).join(',');
+  const welded = (i) => {
+    const key = keyOf(i);
+    let n = groups.get(key);
+    if (!n) groups.set(key, (n = new THREE.Vector3()));
+    return n.toArray();
+  };
+  for (let i = 0; i < data.verts.length; i++) {
+    if (data.paint(i) !== 'skin') continue;
+    const key = keyOf(i);
+    if (!groups.has(key)) groups.set(key, new THREE.Vector3());
+    groups.get(key).add(new THREE.Vector3().fromArray(data.verts[i].normal));
+  }
+  for (const n of groups.values()) n.normalize();
+  const positions = [];
+  const normals = [];
+  const weights = [];
+  const colors = [];
+  const index = [];
+  for (const side of ['Left', 'Right']) {
+    const wrist = data.bones[`${side}Hand`];
+    const elbow = data.bones[`${side}ForeArm`];
+    if (!wrist || !elbow) continue;
+    const axis = new THREE.Vector3().fromArray(wrist).sub(new THREE.Vector3().fromArray(elbow)).normalize();
+    const ref = Math.abs(axis.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
+    const u = ref.clone().addScaledVector(axis, -ref.dot(axis)).normalize();
+    const w = new THREE.Vector3().crossVectors(axis, u);
+    const handBone = (bi) => data.boneNames[bi]?.startsWith(`${side}Hand`);
+    const foreBone = (bi) => data.boneNames[bi] === `${side}ForeArm`;
+    const map = new Map();
+    const at = new THREE.Vector3();
+    const keep = (i) => {
+      if (map.has(i)) return map.get(i);
+      const q = data.verts[i];
+      const hw = q.weights.reduce((s, [bi, k]) => s + (handBone(bi) ? k : 0), 0);
+      const fw = q.weights.reduce((s, [bi, k]) => s + (foreBone(bi) ? k : 0), 0);
+      at.fromArray(q.rest).sub(new THREE.Vector3().fromArray(wrist));
+      const along = at.dot(axis);
+      if (hw + fw < 0.5 || (hw < 0.5 && along < -CUFF) || data.paint(i) !== 'skin') return map.set(i, null).get(i);
+      const edge = along + CUFF; // 0 at the cuff's end
+      const ang = Math.atan2(at.dot(w), at.dot(u));
+      const rib = edge < CUFF * 0.7 ? 0.5 + 0.5 * Math.cos(ang * 26) : 0;
+      const out = hw >= 0.5 && along > 0 ? 0.0024 : edge < 0.004 ? 0.0004 + (0.0032 * edge) / 0.004 : 0.0036 + rib * 0.0006;
+      const nrm = welded(i);
+      positions.push([q.bind[0] + nrm[0] * out, q.bind[1] + nrm[1] * out, q.bind[2] + nrm[2] * out]);
+      weights.push(q.weights);
+      const fleck = hash2(i, 7) > 0.9 ? 1.25 : 1;
+      const s = (0.93 + 0.12 * hash2(i, 3)) * fleck * (1 - 0.16 * (rib > 0 ? 1 - rib : 0));
+      colors.push(base.r * s, base.g * s, base.b * s);
+      map.set(i, positions.length - 1);
+      return map.get(i);
+    };
+    for (let t = 0; t < data.index.length; t += 3) {
+      const tri = [data.index[t], data.index[t + 1], data.index[t + 2]];
+      const sideOf = tri.every((i) => data.verts[i].weights.some(([bi]) => handBone(bi) || foreBone(bi)));
+      if (!sideOf) continue;
+      const ids = tri.map(keep);
+      if (ids.every((x) => x != null)) index.push(...ids);
+    }
+  }
+  if (!index.length) return null;
+  for (const n of smoothArrayNormals(positions.map((p) => p), index)) normals.push(n);
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide });
+  const mesh = skinnedFromArrays(rig, body, data, 'gloves', { positions, normals, weights, colors, index }, mat);
+  return { parts: [mesh] };
+}
+
+/** Her hair loose again from under everything that squashes it (a hat, a band, the sunglasses, a hood), before she is measured. */
+function relaxHair(rig) {
+  const hw = rig.headwear ?? {};
+  for (const piece of [rig.hood, hw.hat, hw.sunglasses, hw.hairBand]) placeHair(piece?.hair, false);
+}
+
+/**
+ * Shows what is on her head as it should be now: her hood up or down, and the hat, sunglasses and hair band off under a helmet (the
+ * hat under her hood too: accessoriesShown), with her hair squashed under whatever shows and her ponytail under a helmet's rim or the
+ * hat's. `hoodUp` defaults to hers.
+ */
+export function settleHead(rig, hoodUp = rig.hoodIsUp) {
+  relaxHair(rig);
+  const hw = rig.headwear ?? {};
+  const up = !!(rig.hood && hoodUp);
+  const shown = accessoriesShown(rig.accessoryStyle ?? {}, { helmet: !!rig.underHelmet, hood: up });
+  for (const key of ['hairBand', 'sunglasses', 'hat']) {
+    const piece = hw[key];
+    if (!piece) continue;
+    for (const m of piece.parts) m.visible = shown[key];
+    if (shown[key]) placeHair(piece.hair, true);
+  }
+  if (rig.hood) {
+    rig.hood.up.visible = up;
+    rig.hood.down.visible = !up;
+    placeHair(rig.hood.hair, up);
+  }
+  if (rig.ponytail) {
+    rig.ponytail.pivot.visible = rig.ponytail.strands.visible = !up; // tucked in under the hood
+    rig.ponytail.swing.underHelmet = !!rig.underHelmet || shown.hat;
+  }
+  return shown;
+}
+
 /** The shorts as a garment (shorts.js), with the polo tucked into them. */
 function addBottom(rig, color, coat = false) {
   const body = bodyMesh(rig);
@@ -1632,6 +1988,16 @@ function addEachGarment(rig, outfit) {
   const shirtTie = kind === 'shirtTie';
   // first: the hood squashes her hair as the ponytail leaves it (a change to it fits her afresh, refitOutfit)
   wear(rig, 'ponytail', ponytailKey(style), () => (style.ponytail ? addPonytail(rig, style) : null));
+  // What she has on for the weather (accessories.js): what goes on her head fitted to her hair as the ponytail leaves it, and gloves.
+  const hair = ponytailKey(style);
+  const head = onHead(style);
+  rig.accessoryStyle = style;
+  rig.headwear = {
+    hat: head.hat ? wear(rig, 'hat', [style.hat, !!style.bobble, hair], () => addHat(rig, style)) : null,
+    sunglasses: head.sunglasses ? wear(rig, 'sunglasses', [hair], () => addSunglasses(rig)) : null,
+    hairBand: head.hairBand ? wear(rig, 'hairBand', [style.hairBand, hair], () => addHairBand(rig, style.hairBand)) : null,
+  };
+  if (style.gloves) wear(rig, 'gloves', [style.gloves], () => addGloves(rig, style.gloves));
   if (kind === 'cropTop') wear(rig, 'cropTop', [style.crop], () => addCrop(rig, style.crop));
   else if (outfit.polo && (!shirtTie || style.shirtOverPolo)) polo = wearTop(rig, 'polo', outfit.polo, { ...POLO, ...logoOf(POLO, outfit.logo), ...(outfit.poloCut ?? {}), open: kind === 'doublePolo' ? style.underOpen ?? 0 : shirtTie ? 0 : open }); // done up under a shirt and tie, so its placket and collar show in the shirt's open neck
   if (kind === 'doublePolo') outer = wearTop(rig, 'overPolo', style.over, { ...OVER_POLO, open });
@@ -1822,8 +2188,9 @@ function settle(top) {
  * bust patch's corners depend on its size, #1143).
  */
 export function reshapeFigure(rig, amounts, outfit) {
-  if (rig.hood) setHood(rig, false);
+  relaxHair(rig);
   rig.hood = null;
+  rig.headwear = null;
   letHairDown(rig);
   shapeFigure(rig, amounts);
   const body = bodyMesh(rig);
@@ -1842,8 +2209,9 @@ export function reshapeFigure(rig, amounts, outfit) {
  * for her body changed; so does a change to her hair, which every piece round her head is measured against.
  */
 export function refitOutfit(rig, outfit, { fresh = false } = {}) {
-  if (rig.hood) setHood(rig, false); // her hair let out before anything is measured again
+  relaxHair(rig); // her hair let out before anything is measured again
   rig.hood = null;
+  rig.headwear = null;
   if (fresh || !rig.wardrobe || rig.wardrobe.get('ponytail')?.key !== JSON.stringify(ponytailKey(outfit.style))) {
     for (const part of rig.outfitParts ?? []) disposePart(part);
     letHairDown(rig);
@@ -1909,7 +2277,7 @@ function fitGarments(rig, outfit) {
     for (const e of old.values()) if (!keep.has(e)) for (const part of e.parts) disposePart(part);
     rig.wardrobe = job.next;
     rig.lastFitting = { built: job.built, kept: job.kept };
-    if (rig.hood) setHood(rig, rig.hoodIsUp);
+    settleHead(rig);
   } catch (e) {
     // Half fitted: everything taken off, old and new, so the next refit fits her afresh rather than keeping pieces left off her.
     const parts = new Set([...rig.outfitParts, ...[...old.values(), ...job.next.values()].flatMap((x) => x.parts)]);
@@ -1917,6 +2285,7 @@ function fitGarments(rig, outfit) {
     rig.outfitParts = [];
     rig.wardrobe = null;
     rig.hood = null;
+    rig.headwear = null;
     throw e;
   } finally {
     rig.fitting = null;

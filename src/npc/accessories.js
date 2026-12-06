@@ -1,0 +1,110 @@
+// What each girl wears for the weather beyond her clothes, dealt each day with her outfit (outfits.js) from the day's weather: a
+// woolly hat and gloves on a frosty day, sunglasses pushed up on her head on a bright one, a hair band on a windy one. One thing on
+// her head at a time: a hat over sunglasses, sunglasses over a band. What is on her head comes off under a helmet (and the hat under
+// a wax jacket's hood) and goes back on after; gloves stay on. Each girl's odds are in characters.js (accessoryOdds). Pure.
+// docs/decisions/girls.md, "Accessories by the weather (#182, was TODO 291)".
+
+import { WEATHER_KINDS } from '../world/weather.js';
+
+/** The woolly hats: plain dull colours. */
+export const HAT_COLOURS = [
+  { name: 'charcoal', colour: '#3b3d42' },
+  { name: 'navy', colour: '#2b3447' },
+  { name: 'olive', colour: '#4b5140' },
+  { name: 'burgundy', colour: '#5c2b31' },
+  { name: 'oatmeal', colour: '#8b7f6b' },
+];
+
+/** Knitted or fleece gloves. */
+export const GLOVE_COLOURS = [
+  { name: 'black', colour: '#262629' },
+  { name: 'grey', colour: '#55595f' },
+  { name: 'brown', colour: '#5a4636' },
+  { name: 'green', colour: '#3a4a3b' },
+];
+
+/** Stretchy hair bands. */
+export const HAIR_BAND_COLOURS = [
+  { name: 'black', colour: '#1b1b1e' },
+  { name: 'navy', colour: '#28324a' },
+  { name: 'dusky pink', colour: '#9c6270' },
+  { name: 'grey', colour: '#6c6f74' },
+];
+
+/** The kinds of day that bring each out. */
+export const BRIGHT_KINDS = ['sunny', 'fair'];
+
+export const DEFAULT_ACCESSORY_PARAMS = {
+  hatBelow: 3, // degrees C: a day this cold at its warmest is a day for a woolly hat and gloves
+  windyFrom: 1, // a day whose wind (weather.js, 1 an ordinary overcast day's) is this or more is a day for a hair band
+};
+
+export const ACCESSORY_PARAM_RANGES = {
+  hatBelow: [-5, 15, 0.5],
+  windyFrom: [0, 2, 0.05],
+};
+
+/** What the day is like for them: `peak` (the day's warmest, degrees C) and `kind` (a WEATHER_KINDS key). */
+export function accessoryDay({ peak, kind }, p = DEFAULT_ACCESSORY_PARAMS) {
+  return {
+    cold: peak <= p.hatBelow,
+    bright: BRIGHT_KINDS.includes(kind),
+    windy: (WEATHER_KINDS[kind]?.wind ?? 1) >= p.windyFrom,
+  };
+}
+
+const pick = (list, x) => list[Math.min(list.length - 1, Math.floor(x * list.length))].colour;
+
+/**
+ * Today's accessories for a girl. `day`: accessoryDay's. `odds`: her chance of each on a day for it ({ hat, gloves, sunglasses,
+ * hairBand }) and `bobble`, her chance of a bobble on her hat. Always draws the same number of randoms, so one girl's deal doesn't move
+ * the other's. Returns { hat, bobble, gloves, sunglasses, hairBand }: a colour or null for the hat, gloves and band.
+ */
+export function dealAccessories(random, day, odds = {}) {
+  const r = Array.from({ length: 8 }, () => random());
+  const hat = day.cold && r[0] < (odds.hat ?? 0);
+  const gloves = day.cold && r[1] < (odds.gloves ?? 0);
+  const sunglasses = !hat && day.bright && r[2] < (odds.sunglasses ?? 0);
+  const hairBand = !hat && !sunglasses && day.windy && r[3] < (odds.hairBand ?? 0);
+  return {
+    hat: hat ? pick(HAT_COLOURS, r[4]) : null,
+    bobble: hat && r[5] < (odds.bobble ?? 0),
+    gloves: gloves ? pick(GLOVE_COLOURS, r[6]) : null,
+    sunglasses,
+    hairBand: hairBand ? pick(HAIR_BAND_COLOURS, r[7]) : null,
+  };
+}
+
+/** None of them: what a style dealt before accessories existed has. */
+export const NO_ACCESSORIES = { hat: null, bobble: false, gloves: null, sunglasses: false, hairBand: null };
+
+/** What she has on her head, one thing at a time whatever the style says (the panel can set them all): a hat, else sunglasses, else a band. */
+export function onHead(style = {}) {
+  return { hat: !!style.hat, sunglasses: !style.hat && !!style.sunglasses, hairBand: !style.hat && !style.sunglasses && !!style.hairBand };
+}
+
+/**
+ * Which of them she has on now: what is on her head is off under a helmet, and the hat under her hood too (it goes in her pocket);
+ * gloves stay on whatever is on her head.
+ */
+export function accessoriesShown(style = {}, { helmet = false, hood = false } = {}) {
+  const worn = onHead(style);
+  return {
+    hat: worn.hat && !helmet && !hood,
+    sunglasses: worn.sunglasses && !helmet,
+    hairBand: worn.hairBand && !helmet,
+    gloves: !!style.gloves,
+  };
+}
+
+/** A short description for the debug panel and the console, or null with none of them. */
+export function describeAccessories(style = {}) {
+  const name = (list, c) => list.find((x) => x.colour === c)?.name ?? '';
+  const a = (word) => (/^[aeiou]/.test(word) ? `an ${word}` : `a ${word}`);
+  const parts = [];
+  if (style.hat) parts.push(`${a(`${name(HAT_COLOURS, style.hat)} woolly hat`.trim())}${style.bobble ? ' with a bobble' : ''}`);
+  if (style.gloves) parts.push(`${name(GLOVE_COLOURS, style.gloves)} gloves`.trim());
+  if (style.sunglasses) parts.push('sunglasses pushed up on her head');
+  if (style.hairBand) parts.push(a(`${name(HAIR_BAND_COLOURS, style.hairBand)} hair band`.trim()));
+  return parts.length ? parts.join(', ') : null;
+}
