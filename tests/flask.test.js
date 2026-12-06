@@ -39,6 +39,8 @@ describe('a session', () => {
     const events = run(f, girlCtx({ girl: { seated: true } }), P.pourSeconds + P.sitSeconds + 2);
     const types = events.map((e) => e.type + (e.line ?? ''));
     expect(types).toContain('pour');
+    expect(types.indexOf('pouring')).toBeLessThan(types.indexOf('pour')); // the flask in her hands first (#198)
+    expect(types.indexOf('pouring')).toBeGreaterThanOrEqual(0);
     expect(types).toContain('sayflaskPour');
     expect(types).toContain('sayflaskView');
     expect(types).toContain('sayflaskSun');

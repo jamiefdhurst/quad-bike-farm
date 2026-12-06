@@ -264,7 +264,7 @@ export class Companion {
     this.carryPace = 1; // times her walking speed while she carries something heavy
     this.rig.posers.push((dt) => this.poseCarrying(dt));
     // A mug in both hands at the flask, and a pat on the tank (companionCupping.js).
-    this.cup = null; // { mug, t, k }
+    this.cup = null; // { mug, kind, t, k }: a mug in both hands, or the flask while she pours (companionCupping.js)
     this.pat = null; // { t, quad }
     this.rig.posers.push((dt) => this.poseCupping(dt));
     this.rig.posers.push((dt) => this.posePatting(dt));

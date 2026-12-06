@@ -9083,7 +9083,8 @@ export class Game {
         c.release('flask');
         this.flask.cancel();
       }
-    } else if (e.type === 'pour') {
+    } else if (e.type === 'pouring') c.startCup(this.mugs.makeFlask(), 'flask'); // sat down, nothing in her hands yet
+    else if (e.type === 'pour') {
       this.putOutFlask();
     } else if (e.type === 'say') {
       c.voice.say(e.line, { force: true });
@@ -9125,8 +9126,8 @@ export class Game {
   }
 
   clearFlask() {
+    for (const c of this.companions) this.mugs.remove(c.stopCup()); // her mug, or the flask while she pours
     if (!this.flaskSet) return;
-    for (const c of this.companions) this.mugs.remove(c.stopCup());
     this.scene.remove(this.flaskSet);
     this.flaskSet = null;
   }
