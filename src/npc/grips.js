@@ -50,12 +50,14 @@ export const GRIPS = {
   bag: { hands: [hand(-1, [0, 0.4, 0], [0, -1, 0.15], [0, 0, -1], 0.8)] },
   // A mug by its handle (mug.js: a half ring on +x, its hole round [0.052, 0.047]), carried with the handle to her right: her fingers
   // through it, pointing forward (the mug's -z once it is turned to her), the palm against the handle's outside, her thumb over the top.
-  mug: { hands: [hand(-1, [0.052, 0.047, 0], [0, 0, -1], [-1, 0, 0], 0.95)] },
-  // A mug in both hands to warm them: palms on its sides, fingers round its front.
+  // The grip is on the handle's outer bar, so her knuckles stay outside the mug's rim.
+  mug: { hands: [hand(-1, [0.068, 0.047, 0], [0, 0, -1], [-1, 0, 0], 0.55)] },
+  // A mug in both hands to warm them: palms flat on its sides (mug.js: 0.038 m round), fingers just round the front, so its body shows
+  // between them.
   cup: {
     hands: [
-      hand(1, [0.03, 0.045, 0.022], [-0.15, 0.2, 1], [-1, 0, 0], 0.45),
-      hand(-1, [-0.03, 0.045, 0.022], [0.15, 0.2, 1], [1, 0, 0], 0.45),
+      hand(1, [0.05, 0.045, -0.005], [-0.1, 0.2, 1], [-1, 0, 0], 0.25),
+      hand(-1, [-0.05, 0.045, -0.005], [0.1, 0.2, 1], [1, 0, 0], 0.25),
     ],
   },
   // The flask in both hands to pour, lower down its body, the same way round a wider tube.

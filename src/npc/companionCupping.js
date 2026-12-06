@@ -61,6 +61,7 @@ export const cuppingMethods = {
     if (!c) return;
     const sat = this.fsm.is('resting') && this.restPhase === 'sat';
     c.k += ((sat ? 1 : 0) - c.k) * Math.min(1, dt * 3);
+    c.mug.visible = c.k >= 0.01; // only while her hands are round it, never left in the air where they were
     if (c.k < 0.01) return;
     const k = smooth(Math.min(1, c.k));
     if (sat) c.t += dt;
