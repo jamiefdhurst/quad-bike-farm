@@ -3267,11 +3267,12 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'What is a project in the small ads?',
-        a: `About one ad in twelve says "Project. Spares or repair". It is a vehicle in a terrible state, for a quarter of the going rate: worn right out, with
-          four to six things badly wrong with it, such as a filthy carb, perished engine mounts, a slipping belt or a bent track rod. It still goes, just badly.
-          Everything wrong with one can be fixed in the barn, with the toolbox and the bench: look it over and work through it. A buyer offers very little for one
+        a: `About one ad in twelve is a project: "Project. Spares or repair", or "Project. Non-runner, spares or repair". It is a vehicle in a terrible state,
+          for a quarter of the going rate: worn right out, with four to six things badly wrong with it, such as a filthy carb, perished engine mounts, a slipping
+          belt or a bent track rod. One that says nothing more still goes, just badly. A non-runner will not start, however you crank it, until you have put
+          right all but two of the things it came with. Everything wrong with one can be fixed in the barn, with the toolbox and the bench: look it over and work through it. A buyer offers very little for one
           until you have put right all but two of the things it came with, but mended it is a good machine for very little money, and worth more than you paid.`,
-        tip: 'A project off the cork board is cheap and runs badly: mend it in the barn and it is worth more than you paid.',
+        tip: 'A project off the cork board is cheap, runs badly or not at all, and is worth more than you paid once mended.',
       },
       {
         q: 'How do I sell a vehicle?',
