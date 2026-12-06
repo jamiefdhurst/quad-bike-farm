@@ -90,6 +90,28 @@ describe('FarDetail vehicles', () => {
     expect(v.bolt.visible).toBe(true);
     expect(v.body.castShadow).toBe(true);
   });
+  it('leaves a girl riding on it alone: her eyes stay drawn far off, and after she gets off (#1682)', () => {
+    const v = vehicle(0);
+    const girl = new THREE.Group();
+    girl.userData.rider = true;
+    const eye = box(0.02);
+    const body = box(1);
+    body.castShadow = true;
+    girl.add(eye, body);
+    v.g.add(girl);
+    const far = new FarDetail(sceneWith(v.g), params);
+    far.update({ x: 70, z: 0 }, 1);
+    expect(v.bolt.visible).toBe(false); // the vehicle's own small parts still go
+    expect(eye.visible).toBe(true);
+    far.update({ x: 100, z: 0 }, 1);
+    expect(v.body.castShadow).toBe(false);
+    expect(body.castShadow).toBe(true);
+    v.g.remove(girl); // she gets off while you are still far away
+    far.update({ x: 100, z: 0 }, 1);
+    expect(eye.visible).toBe(true);
+    expect(eye.userData.farHidden).toBeFalsy();
+  });
+
   it('never lets a small part cast a shadow, near or far', () => {
     const v = vehicle(0);
     const far = new FarDetail(sceneWith(v.g), params);

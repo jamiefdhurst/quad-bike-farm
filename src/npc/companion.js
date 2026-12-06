@@ -135,6 +135,8 @@ export class Companion {
     this.rig.clothWind = new ClothWind(this.rig); // and an open shirt's fronts in the wind (clothWind.js), on tuning both share
     this.root = this.rig.root;
     this.root.name = `companion ${name}`;
+    // Not a vehicle's part while she rides one: the far detail and the merge leave her alone (world/farDetail.js eachOwnPart, #1682).
+    this.root.userData.rider = true;
     scene.add(this.root);
 
     // Where her hips sit in the sitting pose, so she can be placed on the seat.
