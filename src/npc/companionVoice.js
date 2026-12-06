@@ -121,7 +121,9 @@ export class CompanionVoice {
   /** She has noticed the mud or dust on her (muddiness.js): 'mud' or 'dust'. Returns what she said, if anything. */
   onMuddy(kind) {
     if (this.head.distanceTo(this.listener) > Math.min(15, this.params.voiceRange)) return null;
-    return this.say(kind === 'dust' ? 'dusty' : 'muddy');
+    // In trainers (bottoms.js mudRemark) she says so if she has lines for it (Jess), and her usual about the mud if not.
+    const line = kind === 'dust' ? 'dusty' : kind === 'trainers' && this.chatter.lines.trainers ? 'trainers' : 'muddy';
+    return this.say(line);
   }
 
   /** She has noticed she is soaked or cold from the rain (soaking.js): 'wet' or 'cold'. Returns what she said, if anything. */

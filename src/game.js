@@ -248,6 +248,7 @@ import { dealPoloOpen } from './npc/polo.js';
 import { dealOutfit, outfitsFor, outfitRemark, DEFAULT_OUTFIT_PARAMS, OUTFIT_PARAM_RANGES } from './npc/outfits.js';
 import { dealPonytail, DEFAULT_PONYTAIL_PARAMS, PONYTAIL_PARAM_RANGES } from './npc/ponytail.js';
 import { dealAccessories, accessoryDay, DEFAULT_ACCESSORY_PARAMS, ACCESSORY_PARAM_RANGES } from './npc/accessories.js';
+import { dealBottoms, bottomsDay, mudRemark, DEFAULT_BOTTOM_PARAMS, BOTTOM_PARAM_RANGES } from './npc/bottoms.js';
 import { DEFAULT_BODY_SHAKE_PARAMS, BODY_SHAKE_PARAM_RANGES } from './npc/bodyShake.js';
 import { Jumpers, JUMPER_PARAM_RANGES, dealJumperColours } from './npc/jumpers.js';
 import { JumperRail } from './world/jumperRail.js';
@@ -1313,6 +1314,7 @@ export class Game {
     const ponytailRandom = createRandom((this.farmSeed ^ 0x9a17) + this.farm.day * 7919); // her hair tied back (npc/ponytail.js), its own too
     this.ponytailParams = { ...DEFAULT_PONYTAIL_PARAMS };
     const accessoryRandom = createRandom((this.farmSeed ^ 0xacc5) + this.farm.day * 7919), accessoryWeather = accessoryDay(this.weather, (this.accessoryParams = { ...DEFAULT_ACCESSORY_PARAMS })); // a hat and gloves, sunglasses or a hair band for the day's weather (npc/accessories.js), its own stream too
+    const bottomsRandom = createRandom((this.farmSeed ^ 0xb077) + this.farm.day * 7919), bottomsWeather = bottomsDay(this.weather, (this.bottomParams = { ...DEFAULT_BOTTOM_PARAMS })); // jeans, leggings or joggers, socks and trainers for the day's weather (npc/bottoms.js), its own stream too
     this.bodyShakeParams = { ...DEFAULT_BODY_SHAKE_PARAMS };
     const warm = this.weather.peak > this.outfitParams.warmAbove;
     const forcedOutfit = new URLSearchParams(location.search).get('outfit');
@@ -1329,6 +1331,7 @@ export class Game {
       if (outfitsFor(c.character.outfitOdds).includes(forcedOutfit)) style.kind = forcedOutfit; // ?outfit=plaid puts both girls in it, to look at
       Object.assign(style, dealPonytail(ponytailRandom, c.character.ponytailChance ?? 0));
       Object.assign(style, dealAccessories(accessoryRandom, accessoryWeather, c.character.accessoryOdds));
+      Object.assign(style, dealBottoms(bottomsRandom, bottomsWeather, c.character.bottomOdds));
       Object.assign(c.rig, { ponytailParams: this.ponytailParams, hairAir: () => ({ wind: this.wind, soaked: c.soaked, sheltered: !!c.coveredNow }) }); // the swing's tuning, shared, and the wind and rain on her hair (#129)
       c.rig.bodyShake.params = this.bodyShakeParams; // and her body's give (npc/bodyShake.js)
       c.outfit = { ...c.outfit, poloOpen: dealPoloOpen(c.character.poloOpen, buttonsRandom), style }; // fitted with her shirt just below
@@ -1838,6 +1841,7 @@ export class Game {
     registerTuning('Outfits', this.outfitParams, OUTFIT_PARAM_RANGES);
     registerTuning('Ponytail', this.ponytailParams, PONYTAIL_PARAM_RANGES);
     registerTuning('Accessories for the weather', this.accessoryParams, ACCESSORY_PARAM_RANGES);
+    registerTuning('Bottoms for the weather', this.bottomParams, BOTTOM_PARAM_RANGES);
     registerTuning('Body shake', this.bodyShakeParams, BODY_SHAKE_PARAM_RANGES);
     registerTuning('Helmets and goggles', this.headgear.p, HEADGEAR_PARAM_RANGES);
     registerTuning('Red diesel mistake', this.dieselMistake.p, DIESEL_MISTAKE_PARAM_RANGES);
@@ -5657,7 +5661,7 @@ export class Game {
       updateMuddiness(c.mucky, dt, { ride, walking: c.fsm.is('walking'), hosed: c.hosedNow ? 1 : 0 }, p);
       c.girlMud.update(c.mucky, p, c.soaked);
       const kind = noticing(c.mucky, p);
-      if (kind && c.voice.onMuddy(kind)) markRemarked(c.mucky, kind, p);
+      if (kind && c.voice.onMuddy(mudRemark(kind, c.outfit?.style))) markRemarked(c.mucky, kind, p); // in trainers, she notices them
     }
   }
 

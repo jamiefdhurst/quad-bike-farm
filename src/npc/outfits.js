@@ -5,6 +5,7 @@
 // replays the same, with each girl's odds in characters.js (outfitOdds, poppedChance). Pure.
 
 import { describeAccessories } from './accessories.js';
+import { describeBottoms } from './bottoms.js';
 
 export const OUTFIT_KINDS = {
   polo: { label: 'her polo' },
@@ -117,6 +118,9 @@ export function completeStyle(style = {}) {
     tieDrop: 0.025,
     ponytail: false,
     band: '#151515',
+    bottoms: 'shorts',
+    socks: null,
+    trainers: false,
     ...style,
   };
 }
@@ -145,11 +149,11 @@ export function outfitsFor(odds = {}) {
   return Object.keys(OUTFIT_KINDS).filter((k) => k !== 'cropTop' || (odds.cropTop ?? 0) > 0);
 }
 
-/** A short description for the debug panel and the console, with her hair if it's tied back and what she has on for the weather. */
+/** A short description for the debug panel and the console, with her hair if it's tied back, her bottoms and what she has on for the weather. */
 export function describeOutfit(o) {
   const top = describeTop(o);
   const acc = describeAccessories(o ?? {});
-  return [o?.ponytail ? `${top}, her hair in a ponytail` : top, acc].filter(Boolean).join(', ');
+  return [o?.ponytail ? `${top}, her hair in a ponytail` : top, describeBottoms(o ?? {}), acc].filter(Boolean).join(', ');
 }
 
 function describeTop(o) {
