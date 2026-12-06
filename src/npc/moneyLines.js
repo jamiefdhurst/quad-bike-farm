@@ -34,5 +34,5 @@ export const JESS_MONEY_LINES = {
   moneyHigh: ['Look at all that money! We have to spend it.', 'The tin is stuffed. Buy something. Anything.', 'That is far too much money to just sit there.'],
   moneyArrived: ['It is here! It is actually here! Can I have a go?', 'Ooh, is that the new one? It is lovely.', 'Look at it! Mine now. Well, ours. Mostly mine.'],
   moneyArrivedNew: ['It is brand new! Look at it shine! Bagsy first go before Amy gets precious about it.', 'The tyres have still got the little hairs on! I am getting it muddy straight away.', 'Nobody has ever ridden it. Ever! I want to be the first, please.'],
-  moneyArrivedProject: ['Look at the state of it! I love it. We are going to make it go properly.', 'It is a proper project! Bagsy the spanners.', 'It sounds like a bag of spanners! Brilliant. That means we get to fix it.'],
+  moneyArrivedProject: ['Look at the state of it! I love it. We are going to make it go properly.', 'It is a proper project! Bagsy the spanners.', 'It is a proper wreck! Brilliant. That means we get to fix it.'],
 };
