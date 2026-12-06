@@ -19,6 +19,13 @@ export const RIVER_WATCH_PARAM_RANGES = {
   jessChance: [0, 1, 0.05],
 };
 
+/**
+ * Whether a girl can warn you at the river. A girl stood about can (`canRemark`), and so can one riding with you or beside you, sat on a vehicle or
+ * driving one: coming down to the crossing with a girl is when the warning matters, and a girl who has come with you is never stood about.
+ */
+export const RIVER_RIDING_STATES = ['seated', 'driving'];
+export const canWarnAtRiver = (state, canRemark) => canRemark || RIVER_RIDING_STATES.includes(state);
+
 export class RiverWatch {
   constructor(params = { ...DEFAULT_RIVER_WATCH_PARAMS }, random = Math.random) {
     this.p = params;

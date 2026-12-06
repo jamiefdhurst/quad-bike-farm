@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { RiverWatch, DEFAULT_RIVER_WATCH_PARAMS as P } from '../src/npc/riverWatch.js';
+import { RiverWatch, DEFAULT_RIVER_WATCH_PARAMS as P, canWarnAtRiver } from '../src/npc/riverWatch.js';
 import { AMY_RIVER_LINES, JESS_RIVER_LINES } from '../src/npc/riverLines.js';
 
 const girls = (over = {}) => [
@@ -36,6 +36,16 @@ describe('coming to the crossing', () => {
     expect(make(() => 0.9).update(0.1, ctx(near))[0].girl).toBe('amy');
     expect(make(() => 0.9).update(0.1, ctx({ ...near, girls: girls({ amy: { free: false } }) }))[0].girl).toBe('jess');
     expect(make().update(0.1, ctx({ ...near, girls: girls({ amy: { x: 300 }, jess: { free: false } }) }))).toEqual([]);
+  });
+});
+
+describe('who can warn you', () => {
+  it('is a girl stood about, or one riding with you or driving beside you, but not one busy on foot', () => {
+    expect(canWarnAtRiver('idle', true)).toBe(true);
+    expect(canWarnAtRiver('seated', false)).toBe(true); // on the back of your quad, or sat on her own
+    expect(canWarnAtRiver('driving', false)).toBe(true);
+    expect(canWarnAtRiver('walking', false)).toBe(false);
+    expect(canWarnAtRiver('pushing', false)).toBe(false);
   });
 });
 
