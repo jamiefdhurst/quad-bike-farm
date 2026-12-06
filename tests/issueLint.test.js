@@ -8,6 +8,8 @@ import {
   tooBig,
   doneWhen,
   scale,
+  livedIn,
+  LIVED_IN_FROM,
   missingPaths,
   consoleLines,
   consoleProblems,
@@ -137,6 +139,33 @@ describe('work handed to another issue', () => {
   });
 });
 
+describe('lived in', () => {
+  const W = ['🌾 world', '✨ feature'];
+  const placed = '## Looks like\n\n- a gate\n\n## Where it fits\n\n- **Place:** the Old Pit (`docs/farm-plan.md`).\n';
+  const list = (n) => `\n## Lived in\n\n${bullets(n)}\n`;
+  it('fails a world draft that places something new with no Lived in section', () => {
+    expect(livedIn(placed, W)).toHaveLength(1);
+    expect(livedIn(placed, W, LIVED_IN_FROM)).toHaveLength(1);
+  });
+  it('passes one with a list of five or more, or none and why', () => {
+    expect(livedIn(placed + list(5), W)).toEqual([]);
+    expect(livedIn(placed + '\n### Lived in\n\n' + bullets(6), W)).toEqual([]);
+    expect(livedIn(placed + '\nLived in: none, it is a sign on an existing gate.\n', W)).toEqual([]);
+  });
+  it('fails a short list, none without why, or a list that is not under its own heading', () => {
+    expect(livedIn(placed + '\n**Lived in**\n\n' + bullets(6), W)).toHaveLength(1);
+    expect(livedIn(placed + list(3), W)[0]).toMatch(/has 3 things/);
+    expect(livedIn(placed + '\nLived in: none\n', W)).toHaveLength(1);
+  });
+  it('leaves alone what places nothing new: not placed, no Looks like, a bug, not the world, or filed before the rule', () => {
+    expect(livedIn(placed.replace('the Old Pit', 'not placed; a rule'), W)).toEqual([]);
+    expect(livedIn('## Where it fits\n\n- **Place:** the Old Pit.\n', W)).toEqual([]);
+    expect(livedIn(placed, ['🌾 world', '🐛 bug'])).toEqual([]);
+    expect(livedIn(placed, ['👭 girls'])).toEqual([]);
+    expect(livedIn(placed, W, LIVED_IN_FROM - 1)).toEqual([]);
+  });
+});
+
 describe('lint', () => {
   it('passes a ready issue', () => {
     expect(lint({ number: 1, title: 'x', body: READY, labels: [] }, { exists: () => true })).toEqual([]);
@@ -144,6 +173,16 @@ describe('lint', () => {
   it('names the check that failed', () => {
     const body = `## Questions to settle first\n\n1. Which?\n\n## What to do\n\n${bullets(13)}\n`;
     expect(lint({ number: 1, title: 'x', body, labels: [{ name: '🌾 world' }] }).map((f) => f.check)).toEqual(['questions', 'size', 'done-when', 'scale']);
+  });
+});
+
+describe('lint asks a new place for its Lived in list', () => {
+  const body = `${READY}\n## Looks like\n\n- a gate\n\n## Where it fits\n\n- **Place:** the Old Pit.\n- **Scale:** none, it is one gate in a field.\n`;
+  const checks = (number) => lint({ number, title: 'x', body, labels: [{ name: '🌾 world' }] }, { exists: () => true }).map((f) => f.check);
+  it('fails a draft or a new issue, and leaves an older one', () => {
+    expect(checks(undefined)).toEqual(['lived-in']);
+    expect(checks(LIVED_IN_FROM)).toEqual(['lived-in']);
+    expect(checks(LIVED_IN_FROM - 1)).toEqual([]);
   });
 });
 
