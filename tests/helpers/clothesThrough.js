@@ -31,7 +31,7 @@ const UNMEASURED = /^hood(Up|Down)$/; // a hood stands well off her head, so mos
 const BEHIND = 0.005; // metres behind what it covers for a point of a garment to count as inside, as made
 
 /** The garments as a whole; the rest (collars, plackets, buttons, a tie, a hood, wellies) are trims, each with its own as-made limit. */
-export const GARMENTS = /^(polo|overPolo|plaid|shirt|cropTop|jumper|coat|shorts)$/;
+export const GARMENTS = /^(polo|overPolo|plaid|shirt|cropTop|jumper|coat|shorts|jeans|leggings|joggers)$/;
 
 /**
  * `made`: the share of a garment that may be inside her as made. `posed`: metres each pose may add to how far any piece is behind what
@@ -113,6 +113,12 @@ export const OUTFITS_TRIED = {
   jumper: [{ jumper: '#5a4636' }, { kind: 'polo' }],
   coat: [{ jumper: '#5a4636', coat: '#4a4a32' }, { kind: 'polo' }],
   coatHood: [{ coat: '#4a4a32' }, { kind: 'polo' }, true],
+  // Her bottoms for the weather (#183): jeans tucked into her wellies, leggings over trainers, joggers with socks over her welly tops, and
+  // jeans under a wax jacket.
+  jeans: [{}, { kind: 'polo', bottoms: 'jeans' }],
+  leggingsTrainers: [{}, { kind: 'polo', bottoms: 'leggings', trainers: true }],
+  joggersSocks: [{}, { kind: 'polo', bottoms: 'joggers', socks: '#d8cfbd' }],
+  jeansCoat: [{ coat: '#4a4a32' }, { kind: 'polo', bottoms: 'jeans' }],
 };
 
 /** OUTFITS_TRIED split between the test files, one file for each girl and group, so each file takes a few seconds. */
@@ -121,6 +127,7 @@ export const GROUPS = [
   ['plaid', 'plaidOpen'],
   ['doublePolo', 'shirtTieLoose'],
   ['coat', 'coatHood'],
+  ['jeans', 'leggingsTrainers', 'joggersSocks', 'jeansCoat'],
 ];
 
 /** Dresses her in one of OUTFITS_TRIED over her own outfit (her shorts, wellies and colours). */
