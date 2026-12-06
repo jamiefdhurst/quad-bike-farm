@@ -6,6 +6,7 @@ import { mudKindOfPart } from '../src/effects/girlMud.js';
 import { completeStyle, describeOutfit } from '../src/npc/outfits.js';
 import { BOTTOM_LOOKS, wardrobeLook, styleFor, LOOK_COUNT } from '../src/debug/wardrobe.js';
 import { CompanionVoice } from '../src/npc/companionVoice.js';
+import { weatherWear, dealAccessories, accessoryDay, DEFAULT_ACCESSORY_PARAMS } from '../src/npc/accessories.js';
 import { VOICE_LINES } from '../src/npc/voiceLines.js';
 import { JESS_LINES } from '../src/npc/jessLines.js';
 
@@ -100,6 +101,23 @@ describe('bottoms for the weather', () => {
 
   it('gives each girl odds for every kind', () => {
     for (const g of girls) for (const k of [...Object.keys(BOTTOM_KINDS), 'socks', 'trainers']) expect(g.bottomOdds?.[k], `${g.id} ${k}`).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe('what they wear for the weather, dealt for the day', () => {
+  it('deals each girl her accessories and bottoms from their own streams, as dealing each straight from its stream does', () => {
+    const weather = { peak: 17, kind: 'sunny' };
+    const deal = weatherWear(1234, 5, weather, DEFAULT_ACCESSORY_PARAMS, DEFAULT_BOTTOM_PARAMS);
+    const acc = createRandom((1234 ^ 0xacc5) + 5 * 7919);
+    const bot = createRandom((1234 ^ 0xb077) + 5 * 7919);
+    for (const g of girls) {
+      const want = { ...dealAccessories(acc, accessoryDay(weather), g.accessoryOdds), ...dealBottoms(bot, bottomsDay(weather), g.bottomOdds) };
+      expect(deal(g), g.id).toEqual(want);
+    }
+    // The same farm and day replay the same.
+    const day = () => weatherWear(1234, 5, weather, DEFAULT_ACCESSORY_PARAMS, DEFAULT_BOTTOM_PARAMS);
+    const [one, two] = [day(), day()];
+    expect(girls.map((g) => one(g))).toEqual(girls.map((g) => two(g)));
   });
 });
 

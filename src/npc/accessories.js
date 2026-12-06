@@ -6,6 +6,12 @@
 
 import { WEATHER_KINDS } from '../world/weather.js';
 
+import { createRandom } from '../core/random.js';
+import { dealBottoms, bottomsDay } from './bottoms.js';
+
+// Her bottoms are dealt for the weather beside these (#183): game.js takes all she wears for the weather from here (weatherWear).
+export { mudRemark, DEFAULT_BOTTOM_PARAMS, BOTTOM_PARAM_RANGES } from './bottoms.js';
+
 /** The woolly hats: plain dull colours. */
 export const HAT_COLOURS = [
   { name: 'charcoal', colour: '#3b3d42' },
@@ -119,3 +125,17 @@ export function describeAccessories(style = {}) {
   if (style.hairBand) parts.push(a(`${name(HAIR_BAND_COLOURS, style.hairBand)} hair band`.trim()));
   return parts.length ? parts.join(', ') : null;
 }
+
+/**
+ * What the girls wear for a day's weather: the accessories and the bottoms, each from its own stream of the farm seed for the day, so a day
+ * replays the same and one doesn't move the other. `weather`: { peak, kind }. Returns a deal for each girl in turn, `(character)` to the
+ * style fields both add.
+ */
+export function weatherWear(farmSeed, day, weather, accessoryParams, bottomParams) {
+  const accessoryRandom = createRandom((farmSeed ^ 0xacc5) + day * 7919);
+  const bottomsRandom = createRandom((farmSeed ^ 0xb077) + day * 7919);
+  const accessories = accessoryDay(weather, accessoryParams);
+  const bottoms = bottomsDay(weather, bottomParams);
+  return (character) => ({ ...dealAccessories(accessoryRandom, accessories, character.accessoryOdds), ...dealBottoms(bottomsRandom, bottoms, character.bottomOdds) });
+}
+
