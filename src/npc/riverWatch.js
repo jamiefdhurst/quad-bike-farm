@@ -26,6 +26,17 @@ export const RIVER_WATCH_PARAM_RANGES = {
 export const RIVER_RIDING_STATES = ['seated', 'driving'];
 export const canWarnAtRiver = (state, canRemark) => canRemark || RIVER_RIDING_STATES.includes(state);
 
+/**
+ * The girls as `update` takes them, from the companions: where each is in the world and whether she can warn you. Sat on a vehicle she hangs from
+ * its seat, so her root's own position is the seat's and only its world position says where she is (`c.tmpV` is hers to use).
+ */
+export function riverListeners(companions) {
+  return companions.map((c) => {
+    const p = c.root.getWorldPosition(c.tmpV);
+    return { id: c.character.id, free: canWarnAtRiver(c.state, c.availability().canRemark), x: p.x, z: p.z };
+  });
+}
+
 export class RiverWatch {
   constructor(params = { ...DEFAULT_RIVER_WATCH_PARAMS }, random = Math.random) {
     this.p = params;
