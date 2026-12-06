@@ -883,7 +883,7 @@ function addTop(rig, name, color, spec) {
     const skin = new THREE.Color().setRGB(r, g, b, THREE.SRGBColorSpace);
     const shading = [];
     for (const k of inset.shade) shading.push(skin.r * k, skin.g * k, skin.b * k);
-    skinnedFromArrays(
+    const veeMesh = skinnedFromArrays(
       rig,
       body,
       own,
@@ -891,8 +891,13 @@ function addTop(rig, name, color, spec) {
       { positions: inset.verts.map((q) => q.bind), normals: inset.verts.map((q) => q.normal), weights: inset.verts.map((q) => q.weights), colors: shading, index: inset.tris.flat() },
       // Smooth, with her own normals, as her body is drawn: flat, its facets and the line where her breasts meet in her cleavage
       // showed hard across the open V (#1497).
-      new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }),
+      // Drawn a hair nearer than its depth: at a crease its lift leans off her faces to a tenth of a millimetre, and her body under it,
+      // painted the polo's colour, flickered through as she shook (#1687). Far short of the 4 mm out to the polo's cloth.
+      new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }),
     );
+    // Her body under it is painted the polo's colour: it shakes with her body's own weights, blended across her faces as her body's
+    // are, or a few millimetres' difference brought the colour through it (bodyShakeView.js, #1687).
+    veeMesh.userData.shakeFrom = inset.verts.map((q) => q.from ?? []);
   }
   if (built.logo) addLogo(rig, body, data, built.logo, tint);
   if (built.pocket) {
