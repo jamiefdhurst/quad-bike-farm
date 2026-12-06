@@ -8,7 +8,7 @@ import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 export const BEANIE = {
   ribs: 46, // ribs round it
-  ribDepth: 0.0011, // metres a rib stands proud of the groove between
+  ribDepth: 0.0016, // metres a rib stands proud of the groove between
   slack: 0.011, // metres the crown stands up off her head: a beanie isn't a swimming cap
   turnUp: 0.048, // metres of turn-up from its fold to its top edge
   turnOut: 0.0045, // how far the turn-up stands out from the hat under it
@@ -17,7 +17,7 @@ export const BEANIE = {
   backEl: -0.32, // at the back (down over the back of her head)
   rows: 22, // rows from the crown to the turn-up
   turnRows: 7,
-  groove: 0.2, // how much darker a groove is than a rib
+  groove: 0.28, // how much darker a groove is than a rib
   fleck: 0.07, // how much each stitch's colour wanders
   bobble: 0.03, // metres: the bobble's radius
 };
@@ -143,9 +143,9 @@ export function bobbleGeometry(colour, radius = BEANIE.bobble) {
     const h = tuft(v);
     // Soft lumps of gathered yarn, and a fuzz of loose ends that's finer than the lumps.
     const lumpy = 1 + 0.07 * Math.sin(v.x * 150) * Math.sin(v.y * 140 + 1) * Math.sin(v.z * 160 + 2);
-    v.multiplyScalar(lumpy * (0.96 + 0.08 * h));
+    v.multiplyScalar(lumpy * (0.94 + 0.14 * h * h));
     pos.setXYZ(i, v.x, v.y, v.z);
-    const s = 0.78 + 0.32 * h;
+    const s = 0.7 + 0.45 * h; // ends of yarn in and out of the light
     colours.push(base.r * s, base.g * s, base.b * s);
   }
   geo.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));

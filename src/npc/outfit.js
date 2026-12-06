@@ -1748,8 +1748,9 @@ function addSunglasses(rig) {
     return { at: f.C.clone().addScaledVector(out, radiusAt(x, y) - p.sink), out };
   };
   const { frame, lenses } = sunglassesFlat(p);
-  const frameMat = new THREE.MeshStandardMaterial({ color: '#141416', roughness: 0.35, metalness: 0.05 });
-  const lensMat = new THREE.MeshStandardMaterial({ color: '#10161c', roughness: 0.06, metalness: 0.6 });
+  // A cheap dark tortoiseshell frame and smoky lenses with a shine, so they read apart from black hair.
+  const frameMat = new THREE.MeshStandardMaterial({ color: '#3a2a22', roughness: 0.3, metalness: 0.05 });
+  const lensMat = new THREE.MeshStandardMaterial({ color: '#3c4c57', roughness: 0.04, metalness: 0.45 });
   const fm = new THREE.Mesh(layOnHead(frame, place), frameMat);
   fm.name = 'sunglassesFrame';
   const lm = new THREE.Mesh(layOnHead(lenses, place), lensMat);
@@ -1875,12 +1876,12 @@ function addGloves(rig, colour) {
       const edge = along + CUFF; // 0 at the cuff's end
       const ang = Math.atan2(at.dot(w), at.dot(u));
       const rib = edge < CUFF * 0.7 ? 0.5 + 0.5 * Math.cos(ang * 26) : 0;
-      const out = hw >= 0.5 && along > 0 ? 0.0024 : edge < 0.004 ? 0.0004 + (0.0032 * edge) / 0.004 : 0.0036 + rib * 0.0006;
+      const out = hw >= 0.5 && along > 0 ? 0.0024 : edge < 0.004 ? 0.0004 + (0.0046 * edge) / 0.004 : 0.005 + rib * 0.0011;
       const nrm = welded(i);
       positions.push([q.bind[0] + nrm[0] * out, q.bind[1] + nrm[1] * out, q.bind[2] + nrm[2] * out]);
       weights.push(q.weights);
-      const fleck = hash2(i, 7) > 0.9 ? 1.25 : 1;
-      const s = (0.93 + 0.12 * hash2(i, 3)) * fleck * (1 - 0.16 * (rib > 0 ? 1 - rib : 0));
+      const fleck = hash2(i, 7) > 0.92 ? 1.22 : 1; // a bobble of pilled wool here and there
+      const s = (0.97 + 0.05 * hash2(i, 3)) * fleck * (1 - 0.28 * (edge < CUFF * 0.7 ? 1 - rib : 0));
       colors.push(base.r * s, base.g * s, base.b * s);
       map.set(i, positions.length - 1);
       return map.get(i);
