@@ -56,7 +56,8 @@ function worstOverlap(Figure, model, way) {
     // As traffic.js `act` places her: by the cab facing it to climb, else walking between the act's spots facing the way she goes.
     const spot = actSpot(step, k);
     const climbing = step.act === 'climbOut' || step.act === 'climbIn';
-    const heading = climbing ? Math.PI / 2 : spot.walking ? Math.atan2(step.at.x - step.from.x, step.at.z - step.from.z) : 0;
+    const walked = spot.walking || (step.from && k >= step.move[1]); // she keeps the heading she walked with once there, as `act` leaves it
+    const heading = climbing ? Math.PI / 2 : walked ? Math.atan2(step.at.x - step.from.x, step.at.z - step.from.z) : 0;
     const visit = {
       drive: { yaw: 0 }, waving: 0, postParams: { waveSeconds: 1 },
       doors: { driver: doorAt(step.doors.driver, k), back: 0 },
