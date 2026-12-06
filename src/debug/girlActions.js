@@ -386,6 +386,7 @@ export function girlActions(g) {
       ['money-high', 'moneyHigh', 'on a full tin'],
       ['money-arrived', 'moneyArrived', 'on a new vehicle'],
       ['money-arrived-new', 'moneyArrivedNew', 'on a brand-new vehicle'],
+      ['money-arrived-project', 'moneyArrivedProject', 'on a project vehicle'],
     ].map(([verb, situation, what]) => ({
       verb,
       label: `% remarks ${what}`,

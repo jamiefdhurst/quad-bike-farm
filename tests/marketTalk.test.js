@@ -82,6 +82,22 @@ describe('the lines', () => {
   });
 });
 
+describe('a project turning up (#1695)', () => {
+  it('is remarked on once, as a project, even after watching the mover unload it', () => {
+    const t = new MarketTalk();
+    t.said('moneyArrived');
+    const near = ctx({ arrivals: 1, arrivalGirlNear: true, projectGirlNear: true, atTin: 80, girlNear: false });
+    expect(t.update(P.arrivedAfter, near)).toBe('moneyArrivedProject');
+    t.said('moneyArrivedProject');
+    expect(t.update(5000, near)).toBeNull();
+  });
+
+  it('is the project it is about', () => {
+    const wreck = { id: 'asp-2', project: true };
+    expect(arrivalSpoken('moneyArrivedProject', [{ id: 'bruin-2' }, wreck], () => false, (u) => !!u.project)).toBe(wreck);
+  });
+});
+
 describe('which arrival a remark is about (#1694)', () => {
   const old = { id: 'bruin-2' };
   const fresh = { id: 'hornet-2', brandNew: true };
