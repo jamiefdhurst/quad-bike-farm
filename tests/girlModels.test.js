@@ -7,11 +7,11 @@ import { buildAllGirls, measureGirl } from './helpers/girlModels.js';
 // To change on purpose, update the numbers below and say why in DECISIONS.md. 8444 since her body is split into four (#176); about
 // 10,940 since her bust is drawn as rings (#1143), and its rings and the covered body her polo is cut from carry more triangles.
 // Jess 1.4 cm deeper since her bust went up to 1.5, and Amy's triangles and depth a hair different since the body her tops are cut
-// from is kept outside her (#1636).
+// from is kept outside her (#1636). About 13,740 since her hands are split once more for the grooves between her fingers (#1674).
 
 const WAS = {
-  amy: { meshes: 7, tris: 10936, size: [0.499, 1.613, 0.363] },
-  jess: { meshes: 7, tris: 10932, size: [0.481, 1.553, 0.405] },
+  amy: { meshes: 7, tris: 13740, size: [0.499, 1.613, 0.363] },
+  jess: { meshes: 7, tris: 13736, size: [0.481, 1.553, 0.405] },
 };
 const SIZE_TOLERANCE = 0.03; // of each side
 const TRIS_TOLERANCE = 0.05;

@@ -3,9 +3,12 @@
 // grooves along its back and its palm, where the gaps between four fingers would be, so it reads as a hand with fingers. Only points
 // skinned mostly to the finger chain move, and only across the block's thickness, so its outline is the same, and they stay skinned
 // as they were, so the grooves bend with the chain when she closes her hand. Pure: plain arrays in, plain arrays out.
+//
+// Split once, the finger block had only about 165 triangles, too few for the grooves to show, so her hands are split once more first
+// (`handTriangles` picks them for smoothBody.js's `only`, #1674).
 
 export const FINGER_GROOVES = {
-  depth: 0.32, // how far in a groove goes, as a fraction of the block's half-thickness at that point
+  depth: 0.45, // how far in a groove goes, as a fraction of the block's half-thickness at that point (0.32 was too faint, #1674)
   width: 0.07, // how wide a groove is (its spread), as a fraction of the block's width
   owned: 0.5, // the share of a point's skin on the finger chain for it to count as finger
 };
@@ -29,6 +32,19 @@ export function handFrameFrom({ wrist, knuckle, tip, thumb }, side) {
   const tt = unit(sub(t, along.map((v) => v * dot(t, along))));
   const through = unit(side > 0 ? cross(along, tt) : cross(tt, along));
   return { origin: knuckle, along, across: unit(cross(along, through)), through };
+}
+
+/**
+ * Which triangles are her hands', to split again before the grooves are cut: those with a corner skinned at least `owned` to a bone
+ * in `bones` (a Set of skin indices: every bone of both hands). `skinIndex` and `skinWeight` are four per corner, `index` the triangles.
+ */
+export function handTriangles(skinIndex, skinWeight, index, bones, owned = FINGER_GROOVES.owned) {
+  const hand = (c) => {
+    let w = 0;
+    for (let k = 0; k < 4; k++) if (bones.has(skinIndex[c * 4 + k])) w += skinWeight[c * 4 + k];
+    return w >= owned;
+  };
+  return Uint8Array.from({ length: index.length / 3 }, (_, t) => (hand(index[t * 3]) || hand(index[t * 3 + 1]) || hand(index[t * 3 + 2]) ? 1 : 0));
 }
 
 /** How deep the grooves are at `u`, 0 to 1, from where the point is across the block (0 one edge, 1 the other). */

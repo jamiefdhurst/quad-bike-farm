@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { splitBody } from './smoothBody.js';
 import { patchBust, coverBust } from './bustPatch.js';
-import { cutFingerGrooves, handFrameFrom } from './fingerGrooves.js';
+import { cutFingerGrooves, handFrameFrom, handTriangles } from './fingerGrooves.js';
 import { headHold, holdToHead } from './faceShape.js';
 
 
@@ -363,6 +363,11 @@ export function shapeFigure(rig, amounts) {
     pos.needsUpdate = true;
   } else {
     split = splitBody({ ...coarse, positions: shaped }, { rounded: (t) => coarse.rounded[t] === 1 });
+    // Her hands split once more, so the finger block has points enough across it for the grooves (#1674), her wrists' seam shared.
+    // Before her bust is drawn: her covered body (coverBust) names its corners by their place in this body.
+    const handBones = new Set(sk.bones.map((b, i) => (/^(Left|Right)Hand/.test(b.name) ? i : -1)).filter((i) => i >= 0));
+    const hands = handTriangles(split.skinIndex, split.skinWeight, split.index, handBones);
+    split = splitBody(split, { only: (t) => hands[t] === 1 });
     if (drawBust) {
       // The split body into the body frame and back, with her arms held still.
       const body = frame.toBody(split.positions);
@@ -448,15 +453,17 @@ export function holdFaceToHead(rig, mesh = bodyMesh(rig)) {
   facesHeld.add(skinWeight);
 }
 
-/** Each hand's finger chain (its skin indices) and its frame as she was bound, in the mesh's own space, for fingerGrooves.js. */
-function grooveHands(mesh) {
+/** Each hand's finger chain (its skin indices) and its frame as she was bound, in the mesh's own space, for fingerGrooves.js (exported for its test). */
+export function grooveHands(mesh) {
   const sk = mesh.skeleton;
   const m = new THREE.Matrix4();
   const v = new THREE.Vector3();
   const at = (name) => {
     const i = sk.bones.findIndex((b) => b.name === name);
     if (i < 0) return null;
-    m.copy(sk.boneInverses[i]).invert().premultiply(mesh.bindMatrixInverse);
+    // Bind places are in the same space as her points (as bodyFrame reads them): not through bindMatrixInverse, which turned the
+    // grooves' frame a quarter turn and shrank it to a thirtieth, so they were cut across her fingers rather than between them (#1674).
+    m.copy(sk.boneInverses[i]).invert();
     return v.setFromMatrixPosition(m).toArray();
   };
   const hands = [];
