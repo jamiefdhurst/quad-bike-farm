@@ -2353,6 +2353,14 @@ export const FAQ_SECTIONS = [
         a: `She knows it has a fault, from her walk-round or her logbook. She won't ride it until it's put right, in the yard or at the bench. Jess rides it anyway.`,
       },
       {
+        q: 'Why is Amy kneeling by the wheel before she gets on?',
+        a: `That's her walk-round. Walking up to a quad she's going to drive, Amy usually gets down by the front wheel to squeeze the tyre before she
+          gets on, ducks to look in under it if she's spotted the belt or the carb, or crouches at the fuel tap's bowl if it wants draining. The girls
+          get down by the engine to listen when they reckon a plug, a rich mixture or wear is the trouble, and at the bench they kneel at a wheel
+          they have off, duck under the carb and crouch at the plug. Jess goes straight to the starter.`,
+        tip: 'Amy kneels by the front wheel to squeeze the tyre before she rides a quad. That is her walk-round.',
+      },
+      {
         q: 'Jess has gone off with my quad.',
         a: `Get off a quad and leave it running, and Jess may hop on and ride off with it. She brings it back after a minute or so, muddier and with less fuel.
           Switch it off when you get off if you want it left alone.`,
