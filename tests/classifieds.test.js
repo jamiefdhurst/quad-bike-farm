@@ -503,8 +503,7 @@ describe('a project in the small ads (#1695)', () => {
       expect(a.bodyWear).toBe(a.wear);
       expect(a.hours).toBeGreaterThanOrEqual(Math.round(hLo + (hHi - hLo) * 0.8));
       expect(a.price).toBeLessThanOrEqual(Math.max(10, Math.round((FOR_SALE[id].price * (1 + P.priceSpread) * P.projectPrice) / 10) * 10));
-      expect(a.text, id).toMatch(/\. Project\. Spares or repair, /);
-      expect(a.text).not.toMatch(/Non-runner/);
+      expect(a.text, id).toMatch(a.nonRunner ? /\. Project\. Non-runner, spares or repair, / : /\. Project\. Spares or repair, /);
       expect(a.text).not.toMatch(/Good order|Some wear|Well used|Brand new/);
     }
   });
@@ -545,3 +544,31 @@ describe('selling a project on (#1695)', () => {
   });
 });
 
+
+describe('a project is a runner or a non-runner (#1705)', () => {
+  const projects = (P2) => Object.keys(FOR_SALE).flatMap((id) => Array.from({ length: 200 }, (_, i) => makeAd(createRandom(i * 11 + 7), id, byId[id], 0, { ...P2, newAdChance: 0, projectAdChance: 1 })));
+
+  it('is a non-runner at about projectNonRunnerChance, and its card says which', () => {
+    const all = projects(P);
+    const share = all.filter((a) => a.nonRunner).length / all.length;
+    expect(share).toBeGreaterThan(P.projectNonRunnerChance * 0.85);
+    expect(share).toBeLessThan(P.projectNonRunnerChance * 1.15);
+    for (const a of all) expect(a.text).toMatch(a.nonRunner ? /\. Project\. Non-runner, spares or repair, / : /\. Project\. Spares or repair, /);
+    expect(projects({ ...P, projectNonRunnerChance: 0 }).some((a) => a.nonRunner)).toBe(false);
+    expect(projects({ ...P, projectNonRunnerChance: 1 }).every((a) => a.nonRunner)).toBe(true);
+  });
+
+  it('is kept with the bought record in the save, and an old project record without it runs', () => {
+    const m = new Market();
+    m.purse = 10000;
+    const ad = makeAd(createRandom(3), 'bruin', byId.bruin, 0, { ...P, newAdChance: 0, projectAdChance: 1, projectNonRunnerChance: 1 });
+    m.ads = [ad];
+    expect(m.buy(ad, 3).nonRunner).toBe(true);
+    const back = new Market();
+    back.restore(JSON.parse(JSON.stringify(m.toJSON())));
+    expect(usedSpec(byId.bruin, back.bought[0]).projectNonRunner).toBe(true);
+    const old = new Market();
+    old.restore({ purse: 100, bought: [{ specId: 'bruin', colour: 0x1d4fa3, hours: 900, miles: 0, wear: 0.9, bodyWear: 0.9, price: 140, project: true }] });
+    expect(usedSpec(byId.bruin, old.bought[0]).projectNonRunner).toBeUndefined();
+  });
+});

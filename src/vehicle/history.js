@@ -126,6 +126,7 @@ export const DEFAULT_PROJECT_PARAMS = {
   wearHigh: 0.95,
   leakMax: 0.4, // a split intake boot no worse than this, or a carb engine stalls at idle and it doesn't run at all (#1702)
   chainMax: 0.75, // and a chain no slacker than this, under where it can jump the sprocket (faults.js chainJumpFrom)
+  startsWithLeft: 2, // a non-runner project won't start while more than this many of the faults it came with are left (#1705)
   mendedWithLeft: 2, // a buyer counts it mended once no more than this many of the faults it came with are left (farm/boughtCondition.js)
 };
 
@@ -138,6 +139,7 @@ export const PROJECT_PARAM_RANGES = {
   wearHigh: [0, 1, 0.05],
   leakMax: [0.1, 1, 0.05],
   chainMax: [0.1, 1, 0.05],
+  startsWithLeft: [0, 8, 1],
   mendedWithLeft: [0, 8, 1],
 };
 
