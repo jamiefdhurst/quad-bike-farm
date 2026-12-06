@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { splitBody } from './smoothBody.js';
 import { patchBust, coverBust } from './bustPatch.js';
+import { cutFingerGrooves, handFrameFrom } from './fingerGrooves.js';
 
 
 // Body shape for the companion. The source model is fairly straight up and
@@ -388,6 +389,8 @@ export function shapeFigure(rig, amounts) {
         mesh.userData.cover = cover ? coverArrays({ ...cover, positions: fromBody(cover.positions) }) : null;
       }
     }
+    // Grooves between her fingers on the split hands (fingerGrooves.js, #198), the finger chain's skin left as it was.
+    cutFingerGrooves(split.positions, split.skinIndex, split.skinWeight, grooveHands(mesh));
     setBody(geo, split);
   }
   // On her mesh, not the geometry: both girls' geometries are clones that share one userData.
@@ -398,4 +401,27 @@ export function shapeFigure(rig, amounts) {
   // The skinned bounds are recomputed from the new shape on next use.
   mesh.boundingBox = null;
   mesh.boundingSphere = null;
+}
+
+/** Each hand's finger chain (its skin indices) and its frame as she was bound, in the mesh's own space, for fingerGrooves.js. */
+function grooveHands(mesh) {
+  const sk = mesh.skeleton;
+  const m = new THREE.Matrix4();
+  const v = new THREE.Vector3();
+  const at = (name) => {
+    const i = sk.bones.findIndex((b) => b.name === name);
+    if (i < 0) return null;
+    m.copy(sk.boneInverses[i]).invert().premultiply(mesh.bindMatrixInverse);
+    return v.setFromMatrixPosition(m).toArray();
+  };
+  const hands = [];
+  for (const [name, side] of [['Left', 1], ['Right', -1]]) {
+    const bones = new Set(sk.bones.map((b, i) => (b.name.startsWith(`${name}HandIndex`) ? i : -1)).filter((i) => i >= 0));
+    const wrist = at(`${name}Hand`);
+    const knuckle = at(`${name}HandIndex1`);
+    const tip = at(`${name}HandIndex4`) ?? at(`${name}HandIndex3`);
+    const thumb = at(`${name}HandThumb1`);
+    if (bones.size && wrist && knuckle && tip && thumb) hands.push({ bones, frame: handFrameFrom({ wrist, knuckle, tip, thumb }, side) });
+  }
+  return hands;
 }
