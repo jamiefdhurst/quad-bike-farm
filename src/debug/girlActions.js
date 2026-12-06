@@ -787,6 +787,18 @@ export function girlActions(g) {
       },
     },
     {
+      verb: 'helmet-on',
+      label: '% puts her helmet on where she is',
+      run: (id) => {
+        if (g.helmetCarried?.owner === id) return toast(`${nameOf(id)}'s helmet is on its way to the hooks: wait till it is hung up`);
+        if (!g.headgear.wearing(id)) {
+          g.headgear.put(id); // from wherever it was
+          g.helmetHooks.show(g.headgear.onHooks());
+        }
+        girl(id).helmetWasOn = false; // so the next frame sees it go on, even if it was on already
+      },
+    },
+    {
       verb: 'jumper',
       label: '% fetches or hangs up a jumper',
       run: (id) => {
