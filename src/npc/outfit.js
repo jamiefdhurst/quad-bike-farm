@@ -519,49 +519,150 @@ function addSocks(rig, color) {
 }
 
 /**
- * White trainers going grey (#183): a low upper round her foot to under her ankle, a pale sole, the toe panel scuffed grey, and the laces
- * done up across the tongue, each a raised white bar.
+ * White trainers going grey (#183), each a shoe of its own rather than fitted to her by rays (fitted, the heel was an open ring that flared
+ * from behind and her ankle showed at the collar): measured from her foot's own points, lofted from heel to toe as rounded sections, with a
+ * heel counter, a sole that stands proud of the upper all round, a top closed over her foot (her leg comes out of it, so nothing shows
+ * between her bottoms and the shoe), a grey toe and five laces done up across the tongue. Stood on her Foot bone.
  */
 function addTrainers(rig) {
-  const mesh = bodyMesh(rig);
-  if (!mesh) return null;
-  const white = new THREE.Color(TRAINER_COLOUR);
+  const body = bodyMesh(rig);
+  if (!body) return null;
+  const data = bodyData(rig, body);
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, side: THREE.DoubleSide });
   for (const side of ['Left', 'Right']) {
-    if (!rig.bones[`${side}Leg`] || !rig.bones[`${side}Foot`]) continue;
-    const knee = bonePos(rig, `${side}Leg`);
-    const ankle = bonePos(rig, `${side}Foot`);
+    if (!rig.bones[`${side}Foot`]) continue;
     const toeName = rig.bones[`${side}Toe_End`] ? `${side}Toe_End` : `${side}ToeBase`;
     if (!rig.bones[toeName]) continue;
-    const toe = bonePos(rig, toeName);
-    const along = toe.clone().sub(ankle);
-    const heel = ankle.clone().addScaledVector(along, -0.28);
-    heel.y = Math.min(heel.y, toe.y + 0.03);
-    const up = new THREE.Vector3(0, 1, 0);
-    const down = new THREE.Vector3(0, -1, 0);
-    const shape = (t, r, extra) => Math.max(Math.min(r, 0.068), t > 0.6 ? 0.03 : 0) + 0.007 + extra + (t < 0.3 ? 0.008 : 0) - (t > 0.95 ? 0.011 : 0);
-    const foot = (rings, extra, opts = {}, end = toe) => fittedShell(rig, mesh, heel, end, rings, (t, r) => shape(t, r, extra), { segments: 28, fallback: 0.035, reach: 0.1, ...opts });
-    // Built from the toe back so its end closes over her heel: left open there, its edge flared out in ragged flaps from behind.
-    const back = (rings) => fittedShell(rig, mesh, toe, heel.clone().addScaledVector(along.clone().normalize(), -0.004), rings.map((t) => 1 - t), (t, r) => shape(1 - t, r, 0), { segments: 28, fallback: 0.035, reach: 0.1, capEnd: true });
-    // The collar: a padded ring round her ankle, below the bone, coming down far enough to meet the upper at her heel.
-    const collar = fittedShell(rig, mesh, knee, ankle.clone().addScaledVector(ankle.clone().sub(knee).normalize(), 0.055), [0.9, 0.94, 0.97, 1.0], (t, r) => Math.min(r, 0.045) + 0.006 + (t < 0.95 ? 0.003 : 0), { segments: 24, fallback: 0.04, reach: 0.055 }); // a short reach, nearest hit: an outermost long one caught her heel and flared
-    const grey = white.clone().multiplyScalar(0.8);
-    const parts = [
-      // The upper, and its toe a separate panel gone grey where it has been scuffed and kicked about, rounded off at the end.
-      [back([0.86, 0.78, 0.6, 0.4, 0.2, 0.08, 0.02]), white],
-      [foot([0.86, 0.91, 0.95, 0.98, 1], 0, { capEnd: true }), grey],
-      // The sole: the underside and a little up the sides, an off-white going grey, its edges kept close so they don't stand off.
-      [foot([0.06, 0.12, 0.25, 0.5, 0.8, 0.93, 0.985], 0.002, { only: 1.1, toward: down, segments: 20 }), new THREE.Color('#c9c5bb')],
-      // The tongue up the instep, and five laces across it, done up.
-      [foot([0.42, 0.5, 0.6, 0.7, 0.78], 0.002, { only: 0.32, toward: up, segments: 8 }), white.clone().multiplyScalar(0.9)],
-      ...[0.46, 0.53, 0.6, 0.67, 0.74].map((t) => [foot([t, t + 0.02, t + 0.035], 0.0045, { only: 0.36, toward: up, segments: 8 }), new THREE.Color('#f3f2ee')]),
-      [collar, white.clone().multiplyScalar(0.93)],
-    ];
-    const shoe = new THREE.Mesh(painted(parts), mat);
-    shoe.name = `${side.toLowerCase()}Trainer`;
-    attachToBone(rig, shoe, `${side}Foot`);
+    const shoe = trainerGeometry(data, side, bonePos(rig, `${side}Foot`), bonePos(rig, toeName));
+    if (!shoe) continue;
+    const mesh = new THREE.Mesh(shoe, mat);
+    mesh.name = `${side.toLowerCase()}Trainer`;
+    attachToBone(rig, mesh, `${side}Foot`);
   }
   return { trainers: true };
+}
+
+/** One trainer's geometry in her root space, round her foot's points (her body's `data`), or null if her foot can't be found. */
+function trainerGeometry(data, side, ankle, toe) {
+  const mine = new RegExp(`^${side}(Foot|ToeBase|Toe_End)$`);
+  const pts = data.verts.filter((v) => mine.test(data.boneNames[v.weights.reduce((a, b) => (b[1] > a[1] ? b : a))[0]] ?? '')).map((v) => v.rest);
+  if (pts.length < 8) return null;
+  const up = new THREE.Vector3(0, 1, 0);
+  const fwd = toe.clone().sub(ankle).setY(0).normalize();
+  const across = new THREE.Vector3().crossVectors(up, fwd).normalize();
+  const along = (p) => fwd.x * p[0] + fwd.z * p[2];
+  const aside = (p) => across.x * p[0] + across.z * p[2];
+  // Her foot below her ankle: how far it runs heel to toe, its width and the ground under it.
+  const low = pts.filter((p) => p[1] < ankle.y + 0.02);
+  const fs = low.map(along);
+  const ss = low.map(aside);
+  const f0 = Math.min(...fs) - 0.012;
+  const f1 = Math.max(...fs) + 0.016;
+  const sMid = (Math.min(...ss) + Math.max(...ss)) / 2;
+  const W = (Math.max(...ss) - Math.min(...ss)) / 2 + 0.01;
+  const bottom = Math.min(...low.map((p) => p[1])) - 0.006;
+  const L = f1 - f0;
+  const a0 = along(ankle.toArray());
+  const tAnkle = (a0 - f0) / L;
+  // Plan: rounded at the heel, widest across the ball, rounded at the toe.
+  const width = (t) => {
+    const heel = t < 0.2 ? Math.sqrt(Math.max(0, 1 - ((0.2 - t) / 0.2) ** 2)) : 1;
+    const toeEnd = t > 0.8 ? Math.sqrt(Math.max(0, 1 - ((t - 0.8) / 0.2) ** 2)) : 1;
+    const ball = 0.84 + 0.16 * Math.exp(-(((t - 0.68) / 0.22) ** 2));
+    return Math.max(0.003, W * ball * Math.min(heel, toeEnd));
+  };
+  // Side view: the collar at the back a little over her ankle bone, the instep falling to the toe, a little toe spring.
+  const top = (t) => {
+    const collar = ankle.y + 0.03; // high enough that her bottoms' hem always comes down inside it
+    const instep = bottom + 0.075;
+    const toeTop = bottom + 0.038;
+    if (t <= tAnkle) return collar;
+    if (t < 0.72) return collar + (instep - collar) * ((t - tAnkle) / (0.72 - tAnkle));
+    const k = (t - 0.72) / 0.28;
+    return instep + (toeTop - instep) * Math.min(1, k * 1.2) - (t > 0.96 ? (t - 0.96) * 0.4 : 0);
+  };
+  const lift = (t) => (t > 0.85 ? (t - 0.85) * 0.06 : 0); // the toe turned up off the ground
+  const SOLE = 0.013; // the sole's depth, standing 3 mm proud of the upper
+  const rings = 30;
+  const segs = 36;
+  const white = new THREE.Color(TRAINER_COLOUR);
+  const soleCol = new THREE.Color('#c4c0b6');
+  const greyToe = white.clone().multiplyScalar(0.8);
+  const counter = white.clone().multiplyScalar(0.9);
+  const tongue = white.clone().multiplyScalar(0.88);
+  const positions = [];
+  const colors = [];
+  const put = (t, x, y, c) => {
+    const p = new THREE.Vector3().addScaledVector(fwd, f0 + t * L).addScaledVector(across, sMid + x);
+    p.y = y;
+    positions.push(p.x, p.y, p.z);
+    colors.push(c.r, c.g, c.b);
+  };
+  for (let r = 0; r <= rings; r++) {
+    // Rings closer together at the rounded ends.
+    const t = 0.5 - 0.5 * Math.cos((Math.PI * r) / rings);
+    const w = width(t);
+    const b = bottom + lift(t);
+    const h = Math.max(0.01, top(t) - b);
+    for (let i = 0; i < segs; i++) {
+      const a = (i / segs) * Math.PI * 2;
+      const c = Math.cos(a);
+      const sn = Math.sin(a);
+      // A rounded box, square-shouldered on top and squarer still underneath, so the edges of her sole stay inside its lower corners.
+      const n = sn < 0 ? 8 : 3;
+      let x = Math.sign(c) * Math.abs(c) ** (2 / n) * w;
+      const y = b + h / 2 + Math.sign(sn) * Math.abs(sn) ** (2 / n) * (h / 2);
+      const inSole = y < b + SOLE;
+      if (inSole) x *= 1 + 0.003 / Math.max(0.01, w); // the sole proud of the upper
+      let col = white;
+      if (inSole) col = soleCol;
+      else if (t > 0.86) col = greyToe;
+      else if (t < 0.16 && y < b + h * 0.75) col = counter;
+      else if (t > 0.4 && t < 0.76 && Math.abs(x) < w * 0.38 && y > b + h * 0.8) col = tongue;
+      put(t, x, y, col);
+    }
+  }
+  const index = [];
+  for (let r = 0; r < rings; r++) {
+    for (let i = 0; i < segs; i++) {
+      const a = r * segs + i;
+      const b2 = r * segs + ((i + 1) % segs);
+      const c = (r + 1) * segs + i;
+      const d = (r + 1) * segs + ((i + 1) % segs);
+      index.push(a, c, b2, b2, c, d);
+    }
+  }
+  // Each end closed with a fan to its middle.
+  for (const [r, flip] of [[0, true], [rings, false]]) {
+    const mid = new THREE.Vector3();
+    for (let i = 0; i < segs; i++) mid.add(new THREE.Vector3().fromArray(positions, (r * segs + i) * 3));
+    mid.divideScalar(segs);
+    positions.push(mid.x, mid.y, mid.z);
+    colors.push(colors[(r * segs) * 3], colors[(r * segs) * 3 + 1], colors[(r * segs) * 3 + 2]);
+    const m = positions.length / 3 - 1;
+    for (let i = 0; i < segs; i++) {
+      const a = r * segs + i;
+      const b2 = r * segs + ((i + 1) % segs);
+      index.push(...(flip ? [m, b2, a] : [m, a, b2]));
+    }
+  }
+  const shell = new THREE.BufferGeometry();
+  shell.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  shell.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  shell.setIndex(index);
+  shell.computeVertexNormals();
+  // Five laces across the tongue, done up: flat white bars laid on the top at their place.
+  const laces = [0.44, 0.5, 0.56, 0.62, 0.68].map((t) => {
+    const g = new THREE.BoxGeometry(width(t) * 0.95, 0.004, 0.007);
+    g.deleteAttribute('uv'); // merged with the shell, which has none
+    const centre = new THREE.Vector3().addScaledVector(fwd, f0 + t * L).addScaledVector(across, sMid);
+    centre.y = top(t) + 0.001;
+    const slope = Math.atan2(top(t + 0.02) - top(t - 0.02), 0.04 * L);
+    g.applyMatrix4(new THREE.Matrix4().makeRotationX(-slope));
+    g.applyMatrix4(new THREE.Matrix4().makeBasis(across, up, fwd).setPosition(centre));
+    return [g, '#f5f4f0'];
+  });
+  return mergeGeometries([shell.toNonIndexed(), painted(laces)]);
 }
 
 /** Rubber boots: a shaft fitted round each shin and a chunky foot over the shoe. */

@@ -28,6 +28,9 @@ const MOVES_WITH = 0.25; // skin weight for a bone to count as one a point moves
 const PINNED_AT_LEAST = 0.5; // of a garment's drawn points: one that found what it covers for fewer is not being measured
 const TRIM_PINNED_AT_LEAST = 0.3; // of a trim's: a collar's stand and a placket's edges reach past what they lie on
 const UNMEASURED = /^hood(Up|Down)$/; // a hood stands well off her head, so most of it finds nothing under it
+// Not cloth: a trainer (#183) is a shoe of its own standing off her foot, its top closed round her ankle, so its top lies inside her leg by
+// design and its sides find nothing under them. Her foot staying inside it is checked instead (clothesThrough.test.js, "keeps her feet inside").
+export const SOLID = /Trainer$/;
 const BEHIND = 0.005; // metres behind what it covers for a point of a garment to count as inside, as made
 
 /** The garments as a whole; the rest (collars, plackets, buttons, a tie, a hood, wellies) are trims, each with its own as-made limit. */
@@ -377,7 +380,7 @@ export async function measureOutfit(rig, base, name, change = null, report = nul
   change?.(rig);
   const body = bodyMesh(rig);
   const { paint } = bodyData(rig, body);
-  const pinned = pinCloth(rig, body, (tri) => tri.some((k) => paint(k) === 'hair'));
+  const pinned = pinCloth(rig, body, (tri) => tri.some((k) => paint(k) === 'hair')).filter((p) => !SOLID.test(p.cloth.name));
   const fails = [];
   for (const [cloth, share] of Object.entries(pinnedShare(pinned))) {
     if (share >= (GARMENTS.test(cloth) ? PINNED_AT_LEAST : TRIM_PINNED_AT_LEAST)) continue;
