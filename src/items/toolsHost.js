@@ -242,6 +242,7 @@ export class ToolsHost {
       const driving = c.fsm.is('driving');
       if (!driving) {
         c.oilChecked = null;
+        if (!c.fsm.is('walking', 'mounting')) c.walkAhead = null; // a roll on arriving lasts only until she's on (walkRoundAhead)
         continue;
       }
       if (!c.quad || c.oilChecked === c.quad) continue;

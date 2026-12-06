@@ -76,8 +76,11 @@ describe('where she looks on a real quad', () => {
     { x: -0.45, z: -0.6 },
   ];
   it('kneels at the front wheel on her own side', () => {
-    expect(lowTarget('kneelWheel', 1, wheels)).toEqual([0.45, LOW_LOOKS.kneelWheel.at[1], 0.62]);
-    expect(lowTarget('kneelWheel', -1, wheels)[0]).toBe(-0.45);
+    const [x, y, z] = lowTarget('kneelWheel', 1, wheels);
+    expect(x).toBeGreaterThan(0.45); // on the tyre's outer face
+    expect(x).toBeLessThan(0.6);
+    expect([y, z]).toEqual([LOW_LOOKS.kneelWheel.at[1], 0.62]);
+    expect(lowTarget('kneelWheel', -1, wheels)[0]).toBeLessThan(-0.45);
   });
   it('looks under the engine halfway between the axles, in from her side', () => {
     const [x, y, z] = lowTarget('duckUnder', -1, wheels);

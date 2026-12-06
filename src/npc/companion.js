@@ -1812,6 +1812,7 @@ export const STATES = {
       if (this.lookLeadLeft <= 0) this.rig.play('Walking', { fade: 0.25 });
     },
     exit() {
+      this.forceWalkRound = false; // the debug panel's, for this walk only (items/toolsHost.js walkRoundAhead)
       this.endClimb(); // over on the far side if she was part-way over a gate
       this.endGait(); // stood up straight if a slip had her down
       this.mayJog = false;
@@ -1827,10 +1828,10 @@ export const STATES = {
       // Down by the wheel on her walk-round (#197), then up and on.
       if (data.lowWait > 0) {
         if (this.lowLook) this.turnToward(dt, this.lowLook.facing);
-        if ((data.lowWait -= dt) > 0) return;
-        const t = data.target();
-        this.fsm.transition('mounting', { side: t.side, seat: this.quad.rider ? 'pillion' : 'rider' });
-        return;
+        if ((data.lowWait -= dt) > 0 && (this.lowLook || (this.lowReach ?? 0) > 0.005)) return; // down, or still getting up
+        // Up again (or the quad moved off and got her up): on as she would have without it, through the guards below.
+        data.lowWait = 0;
+        this.rig.play('Walking', { fade: 0.25 });
       }
       if (this.lookLeadLeft > 0) {
         if ((this.lookLeadLeft -= dt) > 0) return;

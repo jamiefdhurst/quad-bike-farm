@@ -14,7 +14,7 @@
  *   at     where she looks, in the vehicle's own frame (x out to the side she's on, y up from its ground, z forward)
  */
 export const LOW_LOOKS = {
-  kneelWheel: { drop: 0.44, back: 0.14, kneel: 'Right', lean: 0.22, chest: 0.08, neck: 0.15, cock: 0, reach: true, near: 0.72, at: [0.5, 0.28, 0.58] },
+  kneelWheel: { drop: 0.44, back: 0.14, kneel: 'Right', lean: 0.22, chest: 0.08, neck: 0.15, cock: 0, reach: true, near: 0.5, at: [0.5, 0.52, 0.58] },
   duckUnder: { drop: 0.5, back: 0.18, kneel: 'Right', lean: 0.62, chest: 0.22, neck: 0.3, cock: 0.32, reach: false, near: 0.78, at: [0.22, 0.22, 0.12] },
   crouchLow: { drop: 0.46, back: 0.12, kneel: null, lean: 0.38, chest: 0.12, neck: 0.25, cock: 0, reach: true, near: 0.7, at: [0.3, 0.38, 0.2] },
 };
@@ -35,6 +35,7 @@ export const LOW_LOOK_PARAM_RANGES = {
   lowDepth: [0, 1.5, 0.05],
 };
 
+const TYRE_OUT = 0.1; // metres from a wheel's centre out to its tyre's outer face
 const TYRE_FINDINGS = ['walkPuncture', 'walkSoftTyre'];
 const UNDER_FINDINGS = ['walkBelt', 'walkCarb'];
 
@@ -83,7 +84,7 @@ export function lowTarget(name, side = 1, wheels = null) {
   const rear = real.filter((w, i) => !(w.front ?? i < 2));
   if (name === 'kneelWheel') {
     const w = front.find((f) => Math.sign(f.x || 1) === side) ?? front[0] ?? real[0];
-    return [w.x, at[1], w.z];
+    return [w.x + side * TYRE_OUT, at[1], w.z]; // its outer face, where she squeezes it
   }
   const mean = (list) => list.reduce((sum, w) => sum + w.z, 0) / Math.max(1, list.length);
   return [at[0] * side, at[1], front.length && rear.length ? (mean(front) + mean(rear)) / 2 : at[2]];

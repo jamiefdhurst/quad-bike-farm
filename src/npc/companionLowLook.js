@@ -18,6 +18,7 @@ const _target = new THREE.Vector3();
 const _shoulder = new THREE.Vector3();
 const _step = new THREE.Vector3();
 const MAX_STEP = 0.45; // metres: the most she steps in toward it
+const MOVED = 0.3; // metres the quad she's down at can move before she gets up
 const LOW_LOOK_TEXT = { kneelWheel: 'kneeling by a wheel', duckUnder: 'ducked under the engine', crouchLow: 'crouched down' };
 
 export const lowLookMethods = {
@@ -25,12 +26,14 @@ export const lowLookMethods = {
    * Gets down in pose `name` (LOW_LOOKS) to look at `at` ({ x, y, z }, world) for `seconds`. Stood about, or waiting at a quad to get on
    * (the walk-round). Called again before it runs out (the bench, a step at a time) it carries on. False if she isn't stood.
    */
-  lookLow(name, at, seconds) {
+  lookLow(name, at, seconds, quad = null) {
     if (!LOW_LOOKS[name] || !this.mayLookLow()) return false;
     const r = this.root.position;
-    const same = this.lowLook?.name === name;
-    this.lowLook = { name, at, left: seconds, facing: Math.atan2(at.x - r.x, at.z - r.z) };
-    if (!same) this.lowPose = name;
+    const from = quad ? (this.lowLook?.quad === quad ? this.lowLook.from : quad.position.clone()) : null;
+    this.lowLook = { name, at, left: seconds, facing: Math.atan2(at.x - r.x, at.z - r.z), quad, from };
+    // Another pose while she's down: up out of this one first, then down into it (poseLowLook), rather than jumping between them.
+    if (!this.lowPose || (this.lowReach ?? 0) < 0.005) this.lowPose = name;
+    this.lowNext = this.lowPose === name ? null : name;
     this.attend(at, { weight: 3, seconds });
     return true;
   },
@@ -48,7 +51,7 @@ export const lowLookMethods = {
     if (p.lowWalkRound <= 0) return false;
     data.lowWait = p.lowWalkRound + p.lowBlend;
     this.rig.play('Idle', { fade: 0.3 });
-    if (this.lookLow(low.name, low.at, p.lowWalkRound)) return true;
+    if (this.lookLow(low.name, low.at, p.lowWalkRound, this.quad)) return true; // up again if the quad moves off
     data.lowWait = 0;
     return false;
   },
@@ -70,11 +73,13 @@ export const lowLookMethods = {
     return { x: w.x, y: this.root.position.y + y, z: w.z }; // its height from the ground she's on: a quad's own origin sits up at its axles
   },
 
-  /** At the bench (girlBench.js `session`, game.js updateGirlBench, each frame): down for a step that has her at the wheel, the carb or the plug. */
-  lowAtBench(session, quad) {
+  /** At the bench (girlBench.js `session`, game.js updateGirlBench, each frame): watching the quad, and down for a step at the wheel, the carb or the plug. */
+  workAtBench(session, quad) {
+    const q = quad.position;
+    this.attend({ x: q.x, y: q.y + 0.7, z: q.z }, { weight: 4 });
     const low = session?.phase === 'working' ? benchLow(session.kind, session.job.step?.id) : null;
     const at = low && this.lowPointOn(quad, low);
-    if (at) this.lookLow(low, at, 0.4);
+    if (at) this.lookLow(low, at, 0.4, quad);
   },
 
   /** Stood on her feet with nothing else in her hands or holding her: stood about, or waiting by a quad on her walk-round. */
@@ -88,8 +93,12 @@ export const lowLookMethods = {
     this.undoLowLook();
     const p = this.lowLookParams ?? DEFAULT_LOW_LOOK_PARAMS;
     const L = this.lowLook;
-    if (L && (!this.mayLookLow() || (L.left -= dt) <= 0)) this.lowLook = null;
-    const want = this.lowLook ? 1 : 0;
+    // Over when its time is up, she has something else to do, or the quad she's down at moves off.
+    const moved = L?.quad && L.quad.position.distanceTo(L.from) > MOVED;
+    if (L && (moved || !this.mayLookLow() || (L.left -= dt) <= 0)) this.lowLook = null;
+    if (this.lowNext && (this.lowReach ?? 0) < 0.005) [this.lowPose, this.lowNext] = [this.lowNext, null];
+    if (!this.lowLook) this.lowNext = null;
+    const want = this.lowLook && !this.lowNext ? 1 : 0;
     const rate = dt / Math.max(0.05, p.lowBlend);
     this.lowReach = want > (this.lowReach ?? 0) ? Math.min(1, (this.lowReach ?? 0) + rate) : Math.max(0, (this.lowReach ?? 0) - rate);
     if (this.lowReach < 0.005 || !this.lowPose) return;
@@ -152,7 +161,7 @@ export const lowLookMethods = {
     if (!b[`${arm}Arm`] || !b[`${arm}ForeArm`] || !b[`${arm}Hand`]) return;
     b[`${arm}Arm`].getWorldPosition(_shoulder);
     _target.set(at.x, at.y, at.z).sub(_shoulder);
-    _target.clampLength(0, 0.55).add(_shoulder);
+    _target.clampLength(0, 0.62).add(_shoulder); // her arm's length, so short of it the hand reaches toward it
     _pole.copy(_shoulder).add(_off.set(left ? 0.4 : -0.4, -0.3, 0).applyQuaternion(rootQ));
     solveTwoBone(b[`${arm}Arm`], b[`${arm}ForeArm`], b[`${arm}Hand`], _target, _pole, k);
   },

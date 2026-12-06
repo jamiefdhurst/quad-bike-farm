@@ -787,8 +787,9 @@ export class CompanionVoice {
     // Close enough, she gets down by it to listen to what she thinks it is (lookingLow.js, #197).
     const low = diagnosisLow(guess);
     const lp = c.lowLookParams ?? DEFAULT_LOW_LOOK_PARAMS;
-    const at = low && unit.quad.position.distanceTo(c.root.position) < lp.lowDiagnoseWithin ? c.lowPointOn(unit.quad, low) : null;
-    if (at) c.lookLow(low, at, lp.lowDiagnose);
+    const still = !unit.quad.rider && !unit.quad.driver && Math.abs(unit.quad.speed ?? 0) < 0.3; // not one being ridden or moving
+    const at = low && still && unit.quad.position.distanceTo(c.root.position) < lp.lowDiagnoseWithin ? c.lowPointOn(unit.quad, low) : null;
+    if (at) c.lookLow(low, at, lp.lowDiagnose, unit.quad);
   }
 
   /** Somebody caning a quad before it's warm: Amy tells off whoever it is (Jess cheers you on). */

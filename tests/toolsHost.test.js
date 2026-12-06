@@ -107,3 +107,83 @@ describe('the Tor\'s and Crag\'s bonnet (#920)', () => {
     expect(shut.say).not.toHaveBeenCalled();
   });
 });
+
+import { DEFAULT_WALK_PARAMS } from '../src/npc/walkRound.js';
+
+describe('Amy\'s walk-round, rolled as she gets to the quad (#197)', () => {
+  const setUp = ({ amyWalks = 1, puncture = false } = {}) => {
+    const quad = {
+      tyres: { psi: [4, 4, 4, 4] },
+      faults: { started: { puncture }, levels: { puncture: puncture ? 0.6 : 0 } },
+      fuel: null,
+      sump: null,
+    };
+    const states = { name: 'walking' };
+    const amy = {
+      character: { id: 'amy' },
+      quad,
+      fsm: { is: (...n) => n.includes(states.name) },
+      knows: { learn: vi.fn() },
+      wontRide: () => null,
+      voice: { say: vi.fn(), knowsQuirk: () => false },
+      lowPointOn: () => ({ x: 1, y: 0.3, z: 2 }),
+    };
+    const g = {
+      companions: [amy],
+      units: [{ id: 'farm300', quad }],
+      walkParams: { ...DEFAULT_WALK_PARAMS, amyWalks, tyreFindChance: 1 },
+      sumpParams: { amyChecks: 0 },
+      dipParams: { amyDips: 0 },
+      notebook: { note: vi.fn() },
+      eventOn: () => false,
+    };
+    return { tools: new ToolsHost(g), amy, quad, states, g };
+  };
+
+  it('gets her down by a wheel on arriving, and says what that roll found once she is on, without rolling again', () => {
+    const { tools, amy, states, g } = setUp({ puncture: true });
+    expect(tools.walkRoundAhead(amy)).toEqual({ name: 'kneelWheel', at: { x: 1, y: 0.3, z: 2 } });
+    expect(amy.walkAhead.found).toEqual(['walkPuncture']);
+    g.walkParams.amyWalks = 0; // a second roll would now say she doesn't walk round it
+    tools.updateOilChecks(0); // still walking up to it: kept
+    expect(amy.walkAhead).not.toBeNull();
+    states.name = 'driving';
+    tools.updateOilChecks(0);
+    expect(amy.walkFound).toEqual(['walkPuncture']);
+    expect(amy.voice.say).toHaveBeenCalledWith('walkPuncture', expect.anything());
+    expect(amy.walkAhead).toBeNull();
+  });
+
+  it('forgets the roll once she is neither walking up nor getting on, so a later ride rolls afresh', () => {
+    const { tools, amy, states } = setUp({ puncture: true });
+    tools.walkRoundAhead(amy);
+    states.name = 'idle';
+    tools.updateOilChecks(0);
+    expect(amy.walkAhead).toBeNull();
+  });
+
+  it('ignores a roll made at another quad', () => {
+    const { tools, amy, states, g } = setUp({ puncture: true });
+    tools.walkRoundAhead(amy);
+    amy.walkAhead.quad = {};
+    g.walkParams.amyWalks = 0;
+    states.name = 'driving';
+    tools.updateOilChecks(0);
+    expect(amy.walkFound).toEqual([]);
+  });
+
+  it('has her not walk round it when the dice say so, unless the debug panel forces it', () => {
+    const { tools, amy } = setUp({ amyWalks: 0 });
+    expect(tools.walkRoundAhead(amy)).toBeNull();
+    amy.oilChecked = null;
+    amy.forceWalkRound = true;
+    expect(tools.walkRoundAhead(amy)?.name).toBe('kneelWheel');
+    expect(amy.forceWalkRound).toBe(false);
+  });
+
+  it('never for Jess', () => {
+    const { tools, amy } = setUp();
+    amy.character.id = 'jess';
+    expect(tools.walkRoundAhead(amy)).toBeNull();
+  });
+});
