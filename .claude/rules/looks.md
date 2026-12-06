@@ -12,9 +12,10 @@ paths:
 
 The line to check before opening a PR for anything you'll see. Jamie keeps getting plain boxes.
 
-- The issue's **Looks like** list is in the PR, every feature ticked, each one something you saw in the shot.
+- The issue's **Looks like** list is in the PR, every feature ticked, each one something you saw in the shot, and its **Lived in** list the same way.
 - The bare-block test (`tests/bareBlocks.test.js`) passes with nothing added to a `KNOWN_` list. It fails a solid box of 1.5 m or more on every side wherever it hides (a big group, a merged mesh), a few boxes, too few triangles for the surface, and a large plain-colour model. To put a new thing under it, build it in `buildWorldModels` (`tests/helpers/worldModels.js`) with `add(kind, name, builder, call)`, where `builder` is the exported function or class itself and `call` makes the model with it. The test compares what the source exports (every `build...` function of `items`, `workshop` and `world`, every class of `items` and `workshop`) with what was actually called, so a builder that is named and not built fails. Only a thing with no model of its own goes in `NOT_MODELS`, with a line saying why.
 - Every piece the change adds or alters is shot close up, its joins cropped at full size, and passes **The bar** below in `.scratch/looks-<n>.md` ("Checking the look").
+- The critic's list of what looks unfinished beside the Old Pit is answered on the PR, each one fixed or said why not ("Checking the look").
 - `/recheck` has opened those crops and agreed with every pass, `--solo` or not (#1495).
 
 
@@ -23,6 +24,7 @@ New areas and items used to land as plain blocks, and Jamie had to ask for detai
 ## Before building
 
 - **The issue's "Looks like" list is the brief.** It names the real thing and the 8 to 15 features you'd know it by. Copy it into your plan and tick each one off before the PR. If the issue has none, write one first from the real thing (a photo if Jamie can give one, or a careful description of a real British example) and add it to the issue with `gh issue comment`.
+- **Natural things come from a real British example.** A **Looks like** or **Lived in** list for anything natural (plants, stones, water, ground, a hedge bottom, a pond's edge, birds and insects) is written from a real one found by web search: a photo or a description of that kind of place in Britain (a flooded gravel pit in the Midlands, a lowland river's shingle bar), never from memory. Name the source on the issue (`gh issue comment`) with the list. Jamie found reed cards and speckled strips on Brook Meadow that passed every line of the bar (#1226, #1689).
 - **Build the look first**, as its own commit, before the mechanics: it's the part that gets cut when a session runs short.
 - **Reuse the kits** before writing your own, and **the second of anything goes into a kit** (the rule of two, #1413). The first time a thing is built (a texture, a post, a gate, a wall, a stone) it may live with its building; the second time, it moves into a kit by thing in `src/world/kits/` and both uses take it from there, so no place builds its own copy of something another place already has. The kits by thing (the folder fills as each issue lands; until then the old copy named is the one to use and move):
   - **Stone** (`kits/stone.js`, #1414): the farm's stone textures, by kind (rubble, dressed, old, new, gritstone, the pit's); now `stoneTexture` in `outbuildingProps.js` and the rest.
@@ -35,6 +37,15 @@ New areas and items used to land as plain blocks, and Jamie had to ask for detai
   - **Ground marks** (`kits/ground.js`, #1416): oil stains, grates, drains; now `oilStainTexture` in `bayKit.js`, `buildDrainGrate` in `roadSigns.js`.
   - **Buildings** stay in `villageKit.js` (gabled shells, roofs with eaves and gutters, chimneys, sash and bay windows, doors, porches, dormers), with `outbuildingProps.js` (`worldBox` with tiled UVs, corrugated) and `villageTextures.js` (brick, clay tile, paving, signs, notices); the vehicle detail kit in `src/vehicle/detail/` (bolts, cables, hoses, lamps, hinges, handles, grilles, decals) works on anything.
   - **A place's kit** (`yardKit.js`, `dairyKit.js`, `orchardKit.js`, `entranceKit.js`, `bayKit.js`, `relicKit.js`) keeps only what is that place's own, built from the kits by thing. Something new that fits none of these starts a kit of its own in `src/world/kits/` when its second use comes.
+
+## Lived in
+
+What makes the Old Pit feel finished beside Brook Meadow is not its detail but the small things that say what happens there (#1689). Every issue that builds or reworks a place has a **Lived in** section, under its own heading, listing 5 to 10 of them:
+
+- **What happens there:** what was left by whoever uses it (a feed bag folded under a stone, a rope swing, tyre marks into the gateway, a trough's worn ground, a dumped fridge in the reeds).
+- **What moves or sounds there:** birds, insects, water, wind in the grass, animals, something left running (a pump, a radio in a shed).
+
+The build ticks each off as it does the **Looks like** list: a row each in `.scratch/looks-<n>.md`, seen in a shot or heard in the game, and the list in the PR. An issue without one gets one written by the session before it builds, from a real example (above), and added to the issue with `gh issue comment`. `tools/issueLint.mjs` fails a `🌾 world` issue filed from #1700 on that places something with a **Looks like** list and has no **Lived in** section of at least five, unless it says `Lived in: none` and why.
 
 ## How detailed
 
@@ -62,6 +73,7 @@ What every piece you can see must pass, near and far. Jamie found each of these 
 - **Grounded and whole.** Nothing floats, nothing passes through another (a post through its sign), nothing is cut off by the ground or a wall.
 - **Steady.** No flicker or tearing from the seat or across a yard: two surfaces close together get a real gap or one is moved into the other (the coplanar test finds the near ones; distance shows the rest).
 - **Readable.** Lettering inside its board, the right size for the board, on a flat face or wrapped to the curve it's on.
+- **Natural, not placeholder.** Plants, stones, water and ground are shot side by side with a named reference in the game that passed: the Old Pit's stones and growth (its heaps grown over with birch and buddleia, the reeds round its pond, its walls' beds and scree; the reference shots in "Checking the look"). It fails if any of it is a cross of cards, an untextured lump, a part floating off its stem, a hard-edged strip or a faceted edge, however well it passes the lines above. Name the reference shot in the piece's cell.
 - **Belongs.** It is what a real British farm of that kind has there, at that size: a private letter box on a farm's wall, floodlights on a parlour, hens that are hens. If you'd not find it there, it goes.
 
 ## Checking the look
@@ -72,6 +84,11 @@ Piece by piece, not place by place. A whole yard from four sides hides the coop 
 - **Shoot each piece** in the running game with the overlay cleared and the HUD hidden, in daylight: `node tools/shot.mjs --name <group.name>` for a named group, or `--at <place>` with `--eye`/`--look` (and `--fov` to crop in) for a piece merged into its place's group. It starts its own dev server, clears the overlay and checks it is gone, hides the HUD, hides whatever stands between the camera and the target (it prints what it hid and puts it back; `--keep` leaves it in) and writes the shots and a contact sheet to `.scratch/shots/<name>/`. Then one more from where a player sees it (the saddle on the lane, across the yard) to show what flickers or vanishes at distance, and one at dusk if it has a light.
 - **Crop every join** at full size from the originals (never judge from the contact sheet): where it meets the ground, the wall, the post, the pipe, the next piece. Put each crop's path in its cell.
 - **Judge each cell** pass or fail against the bar, in a word or two ("pipe stops 10 cm short of the tank"). Fix what fails and shoot that piece again. Go round until every cell passes, three rounds at most; anything still failing after three goes to Jamie as one of `/todo`'s stops, with its crop, never into the PR as done.
+- **Then the critic.** Once every cell passes, launch a fresh Opus subagent (the Agent tool, `subagent_type: "general-purpose"`, `model: "opus"`, not a fork) and give it only the change's shots and the Old Pit's reference shots: no issue, no table, no code. Ask it to list at least ten things that look unfinished, empty, placeholder or fake beside the pit, each with the shot it is in. Fix each one and shoot it again, or say on the PR why not, a line each. The reference shots, taken fresh in the worktree so they show the pit as it is now:
+  ```
+  node tools/shot.mjs --at pitpond --radius 12 --out ref-oldpit-pond
+  node tools/shot.mjs --at pitwall --radius 12 --out ref-oldpit-wall
+  ```
 - **Then `/recheck`** (`/todo` step 8), which reads the table and opens the crops. Attach the table and the crops to the item's section of the walk for its place, and say in the PR summary what you looked at. What only the running game can settle (how it feels to ride past) goes on the walk (`/todo` step 12).
 
 ## Light and size
