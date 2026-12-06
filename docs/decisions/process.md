@@ -659,3 +659,8 @@ The 189 issues moved from the old TODO list predate Looks like lists, the perfor
 - **The issue check is a step of Changes, after the files are read** (the how decided without Jamie). A PR that fails it fails Changes, so Unit and Smoke don't start until the issue is answered. Letting the step fail softly, with the gate reading its result, was not taken: `gh run rerun --failed` would then run only the gate again and never read the issue again.
 - **Deploy runs by hand only** (Jamie, 3 December 2026): the game doesn't need putting on the server with every release, and he runs `gh workflow run deploy.yml` when he wants it there.
 - `tests/ciWorkflows.test.js` reads the three workflows and fails if any of this is undone. Folding Version label into Changes as well would save one more minute a PR, at the price of changing the checks `main` requires; not done here.
+
+## Every cause before the first retry (found testing #1226)
+
+- Amy's river warning took three rounds of "ride down again", one guessed cause fixed each time, with nothing in the game to show why she was quiet. `/test` step 4 now has the session trace the whole path and list every fault before asking Jamie to retry, and give him a readout where the game shows none.
+- From the same walk, the looks rules get a natural-things line, a Lived in list, real references and a critic (#1689), an environment kit (#1688), a variety floor (#1690) and an audit of places built before the bar (#1691).

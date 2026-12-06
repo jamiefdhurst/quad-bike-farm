@@ -650,7 +650,8 @@ export const FAQ_SECTIONS = [
         q: 'What happens if I miss the posts and ride into the river?',
         a: `Outside the posts the river's pools are deep, a metre and more, and over the intake whatever speed you are doing, so the engine drowns within a
           second or two, however slowly you go in. Only its riffles, the short shallow runs of broken water between the pools, are a wade. Reverse out, then let it drain (about 45 s standing, quicker running with the throttle open) before it will
-          start. A snorkel only lets in less; it does not keep a Moorland clear of water that deep. The girls will have something to say.`,
+          start. A snorkel only lets in less; it does not keep a Moorland clear of water that deep. The girls will have something to say, and a girl with you,
+          stood near or riding on the back or beside you, warns you about the pools as you come down to the crossing.`,
         tip: 'Outside the white posts the river\'s pools are deep enough to drown any engine, at any speed.',
       },
       {
