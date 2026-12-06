@@ -1672,18 +1672,18 @@ function addHat(rig, style) {
     lowest,
     Math.PI / 2,
   );
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, side: THREE.DoubleSide });
-  const hat = new THREE.Mesh(beanieGeometry(f, snug, style.hat, p), mat);
+  // The bobble merged into the hat: one draw for the lot (the frame budget counts every mesh on the girls).
+  const geos = [beanieGeometry(f, snug, style.hat, p)];
+  if (style.bobble) {
+    const bob = bobbleGeometry(style.hat);
+    const at = f.C.clone().addScaledVector(f.up, snug(0, Math.PI / 2) + p.slack + p.bobble * 0.72);
+    bob.translate(at.x, at.y, at.z);
+    geos.push(bob);
+  }
+  const hat = new THREE.Mesh(geos.length > 1 ? mergeGeometries(geos) : geos[0], new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, side: THREE.DoubleSide }));
   hat.name = 'woollyHat';
   attachToBone(rig, hat, 'Head');
   const parts = [hat];
-  if (style.bobble) {
-    const bob = new THREE.Mesh(bobbleGeometry(style.hat), mat.clone());
-    bob.name = 'hatBobble';
-    bob.position.copy(f.C).addScaledVector(f.up, snug(0, Math.PI / 2) + p.slack + p.bobble * 0.72);
-    attachToBone(rig, bob, 'Head');
-    parts.push(bob);
-  }
   const d = new THREE.Vector3();
   const hair = pressHair(rig, (q) => {
     d.copy(q).sub(f.C);
@@ -1748,13 +1748,15 @@ function addSunglasses(rig) {
     return { at: f.C.clone().addScaledVector(out, radiusAt(x, y) - p.sink), out };
   };
   const { frame, lenses } = sunglassesFlat(p);
-  // A cheap dark tortoiseshell frame and smoky lenses with a shine, so they read apart from black hair.
-  const frameMat = new THREE.MeshStandardMaterial({ color: '#3a2a22', roughness: 0.3, metalness: 0.05 });
-  const lensMat = new THREE.MeshStandardMaterial({ color: '#3c4c57', roughness: 0.04, metalness: 0.45 });
-  const fm = new THREE.Mesh(layOnHead(frame, place), frameMat);
-  fm.name = 'sunglassesFrame';
-  const lm = new THREE.Mesh(layOnHead(lenses, place), lensMat);
-  lm.name = 'sunglassesLenses';
+  // A cheap dark tortoiseshell frame and smoky lenses with a shine, so they read apart from black hair; one mesh, coloured by point.
+  const tint = (geo, hex) => {
+    const c = new THREE.Color(hex);
+    const n = geo.attributes.position.count;
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: n * 3 }, (_, i) => [c.r, c.g, c.b][i % 3]), 3));
+    return geo;
+  };
+  const FRAME = '#3a2a22';
+  const LENS = '#2e3d47';
   // The arms: from each hinge back along her head above her ears, going into her hair towards their ends.
   const h = hingeAt(p);
   const arms = [];
@@ -1771,9 +1773,17 @@ function addSunglasses(rig) {
     }
     arms.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, p.armThick / 2, 6, false));
   }
-  const am = new THREE.Mesh(mergeGeometries(arms.map((g) => g.toNonIndexed())), frameMat);
-  am.name = 'sunglassesArms';
-  for (const m of [fm, lm, am]) attachToBone(rig, m, 'Head');
+  const armGeos = arms.map((g) => {
+    const ng = g.toNonIndexed();
+    ng.deleteAttribute('uv');
+    return tint(ng, FRAME);
+  });
+  const glasses = new THREE.Mesh(
+    mergeGeometries([tint(layOnHead(frame, place), FRAME), tint(layOnHead(lenses, place), LENS), ...armGeos]),
+    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.12, metalness: 0.35 }),
+  );
+  glasses.name = 'sunglasses';
+  attachToBone(rig, glasses, 'Head');
   // Her hair under the frame pressed down under it, so none comes up through the lenses.
   const d = new THREE.Vector3();
   const hair = pressHair(rig, (q) => {
@@ -1788,7 +1798,7 @@ function addSunglasses(rig) {
     const limit = radiusAt(lx, ly) - p.sink - 0.0015;
     return r > limit ? f.C.clone().addScaledVector(d, limit) : null;
   });
-  return { parts: [fm, lm, am], hair };
+  return { parts: [glasses], hair };
 }
 
 /** The hair band (headwear.js): over her hair from ear to ear and in under it at the back, the hair under it pressed in. */

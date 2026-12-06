@@ -176,8 +176,8 @@ describe('on her', () => {
   };
 
   for (const [what, style, names, reach] of [
-    ['a woolly hat', { hat: '#2b3447', bobble: true }, ['woollyHat', 'hatBobble'], 0.07],
-    ['sunglasses', { sunglasses: true }, ['sunglassesFrame', 'sunglassesLenses', 'sunglassesArms'], 0.03],
+    ['a woolly hat', { hat: '#2b3447', bobble: true }, ['woollyHat'], 0.07],
+    ['sunglasses', { sunglasses: true }, ['sunglasses'], 0.03],
     ['a hair band', { hairBand: '#28324a' }, ['hairBand'], 0.03],
   ]) {
     it(`fits ${what} to her head, squashes her hair under it, and takes it off under a helmet and back on after`, () => {
@@ -185,7 +185,7 @@ describe('on her', () => {
       const loose = hairPoints();
       dressed(style);
       const on = parts(names);
-      expect(on.length).toBe(names.length);
+      expect(on.length).toBe(names.length); // one draw each: the frame budget counts every mesh on the girls
       expect(on.every((m) => m.visible)).toBe(true);
       expect(furthestFromHer(on)).toBeLessThan(reach); // sat on her, not floating off her (the bobble stands up off the crown)
       const squashed = hairPoints();
