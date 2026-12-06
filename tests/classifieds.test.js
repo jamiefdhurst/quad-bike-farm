@@ -319,6 +319,7 @@ describe('what a buyer offers', () => {
     for (const id of Object.keys(FOR_SALE)) {
       for (let i = 0; i < 300; i++) {
         const ad = makeAd(createRandom(i), id, byId[id], 0);
+        if (ad.project) continue; // a project mended can sell for more than it cost: that is the work paying (#1695), tested below
         // the best case for the seller: the engine as little worn as the second-hand spec allows, no faults
         expect(sellOffer(id, { wear: ad.wear * 0.5, bodyWear: ad.bodyWear, faults: 0 }).price, `${id} ${i}`).toBeLessThanOrEqual(ad.price);
       }
@@ -479,3 +480,65 @@ describe('a brand-new one in the small ads (#1694)', () => {
     expect(usedSpec(byId.bruin, old.bought[0]).brandNew).toBeUndefined();
   });
 });
+
+describe('a project in the small ads (#1695)', () => {
+  const ads = (P2) => Object.keys(FOR_SALE).flatMap((id) => Array.from({ length: 400 }, (_, i) => makeAd(createRandom(i * 7 + 3), id, byId[id], 0, P2)));
+
+  it('turns up at about projectAdChance', () => {
+    const all = ads(P);
+    const share = all.filter((a) => a.project).length / all.length;
+    expect(share).toBeGreaterThan(P.projectAdChance * 0.7);
+    expect(share).toBeLessThan(P.projectAdChance * 1.3);
+    expect(all.some((a) => a.project && a.brandNew)).toBe(false);
+  });
+
+  it('is worn near the top, read high, priced at projectPrice of the going rate and says so', () => {
+    const P1 = { ...P, newAdChance: 0, projectAdChance: 1 };
+    for (const id of Object.keys(FOR_SALE)) {
+      const a = makeAd(createRandom(13), id, byId[id], 0, P1);
+      const [hLo, hHi] = byId[id].hoursRange ?? [0, 0];
+      expect(a.project, id).toBe(true);
+      expect(a.wear).toBeGreaterThanOrEqual(0.85);
+      expect(a.wear).toBeLessThanOrEqual(0.95);
+      expect(a.bodyWear).toBe(a.wear);
+      expect(a.hours).toBeGreaterThanOrEqual(Math.round(hLo + (hHi - hLo) * 0.8));
+      expect(a.price).toBeLessThanOrEqual(Math.max(10, Math.round((FOR_SALE[id].price * (1 + P.priceSpread) * P.projectPrice) / 10) * 10));
+      expect(a.text, id).toMatch(/\. Project\. Non-runner, spares or repair, /);
+      expect(a.text).not.toMatch(/Good order|Some wear|Well used|Brand new/);
+    }
+  });
+
+  it('is kept with the bought record in the save, and an old record without it reads as an ordinary ad', () => {
+    const m = new Market();
+    m.purse = 10000;
+    const ad = makeAd(createRandom(13), 'bruin', byId.bruin, 0, { ...P, newAdChance: 0, projectAdChance: 1 });
+    m.ads = [ad];
+    expect(m.buy(ad, 3).project).toBe(true);
+    const back = new Market();
+    back.restore(JSON.parse(JSON.stringify(m.toJSON())));
+    expect(back.bought[0].project).toBe(true);
+    expect(usedSpec(byId.bruin, back.bought[0]).project).toBe(true);
+    const old = new Market();
+    old.restore({ purse: 100, bought: [{ specId: 'bruin', colour: 0x1d4fa3, hours: 300, miles: 0, wear: 0.4, bodyWear: 0.4, price: 400 }] });
+    expect(usedSpec(byId.bruin, old.bought[0]).project).toBeUndefined();
+  });
+});
+
+describe('selling a project on (#1695)', () => {
+  it('fetches less than it cost while it will not start, so one cannot be flipped', () => {
+    for (const id of Object.keys(FOR_SALE)) {
+      for (let i = 0; i < 100; i++) {
+        const ad = makeAd(createRandom(i), id, byId[id], 0, { ...P, newAdChance: 0, projectAdChance: 1 });
+        const offer = sellOffer(id, { wear: 0.5, bodyWear: ad.bodyWear, faults: 0, nonRunner: true });
+        expect(offer.price, `${id} ${i}`).toBeLessThanOrEqual(ad.price);
+        expect(offer.notes).toContain('non-runner');
+      }
+    }
+  });
+
+  it('a non-runner is never offered more than nonRunnerPrice of the going rate, and a runner as before', () => {
+    expect(sellOffer('bruin', { wear: 0, bodyWear: 0, faults: 0, nonRunner: true }).price).toBe(Math.round((FOR_SALE.bruin.price * P.nonRunnerPrice) / 10) * 10);
+    expect(sellOffer('bruin', { wear: 0, bodyWear: 0, faults: 0 }).price).toBe(Math.round((FOR_SALE.bruin.price * P.sellCeil) / 10) * 10);
+  });
+});
+

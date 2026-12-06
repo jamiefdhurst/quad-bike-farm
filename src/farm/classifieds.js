@@ -23,6 +23,9 @@ export const DEFAULT_MARKET_PARAMS = {
   wearDiscount: 0.35, // the fraction of the price a fully worn vehicle loses
   newAdChance: 0.04, // an ad's chance of being for a brand-new one, unworn, at more than the going rate (#1694)
   newPremium: 0.6, // how far over the going rate a brand-new one costs, as a fraction of it
+  projectAdChance: 0.08, // an ad's chance of being for a project: a non-runner, very broken, every fault fixable (#1695)
+  projectPrice: 0.25, // what a project costs, as a fraction of the going rate
+  nonRunnerPrice: 0.15, // the most a buyer offers for one that won't start, as a fraction of the going rate (under a project's price, so one can't be flipped)
 };
 
 const LEDGER_LENGTH = 5; // deals the tin's card remembers
@@ -42,6 +45,9 @@ export const MARKET_PARAM_RANGES = {
   wearDiscount: [0, 0.8, 0.05],
   newAdChance: [0, 1, 0.01],
   newPremium: [0, 2, 0.05],
+  projectAdChance: [0, 1, 0.01],
+  projectPrice: [0.05, 1, 0.05],
+  nonRunnerPrice: [0.05, 0.5, 0.05],
 };
 
 // What can be advertised: `price` is the going rate in pounds for one in fair nick; `colours` are body colours the seller might have it in
@@ -94,7 +100,8 @@ export function dealPurse(random, P = DEFAULT_MARKET_PARAMS) {
 
 /**
  * What a buyer offers for a vehicle on the farm, from the going rate and how it is: `cond` is { wear: engine wear 0..1, bodyWear: 0..1,
- * faults: how many it has } . Returns { price, notes } where notes say what pulled it down, for the card.
+ * faults: how many it has, nonRunner: it won't start (#1695) } . Returns { price, notes } where notes say what pulled it down, for the card.
+ * A non-runner fetches no more than `nonRunnerPrice` of the going rate, under a project's, so a project bought only pays once it is mended.
  */
 export function sellOffer(specId, cond, P = DEFAULT_MARKET_PARAMS) {
   const sale = FOR_SALE[specId];
@@ -109,7 +116,9 @@ export function sellOffer(specId, cond, P = DEFAULT_MARKET_PARAMS) {
   if (wear >= 0.5) notes.push('engine tired');
   if (body >= 0.6) notes.push('rough body');
   if (faults > 0) notes.push(faults === 1 ? 'a fault' : `${faults} faults`);
-  return { price: Math.max(10, Math.round((sale.price * fraction) / 10) * 10), notes };
+  if (cond.nonRunner) notes.push('non-runner');
+  const paid = cond.nonRunner ? Math.min(fraction, P.nonRunnerPrice) : fraction;
+  return { price: Math.max(10, Math.round((sale.price * paid) / 10) * 10), notes };
 }
 
 /** The fleet without the ones you sold (they went in the morning). A dealt vehicle is the first of its model, so its unit id is its spec's. */
@@ -158,8 +167,9 @@ export function dealAds(random, { specs, owned = [], P = DEFAULT_MARKET_PARAMS }
 
 /**
  * One ad for a model: a colour, readings and wear picked from the spec's own ranges (leaning towards the old end) and a price to match. Now and then
- * (`newAdChance`) it is a brand-new one instead (#1694): no wear, the readings it was delivered with, and over the going rate by `newPremium`. The
- * last draw decides which, so the rest of an ad is dealt as it always was.
+ * (`newAdChance`) it is a brand-new one instead (#1694): no wear, the readings it was delivered with, and over the going rate by `newPremium`. And
+ * now and then (`projectAdChance`) a project (#1695): worn to the top, its readings near the top of the range, at `projectPrice` of the going rate.
+ * The last draw decides which, so the rest of an ad is dealt as it always was.
  */
 export function makeAd(random, specId, spec, n, P = DEFAULT_MARKET_PARAMS) {
   const sale = FOR_SALE[specId];
@@ -170,17 +180,33 @@ export function makeAd(random, specId, spec, n, P = DEFAULT_MARKET_PARAMS) {
   const rate = 1 + (random() * 2 - 1) * P.priceSpread;
   const onMiles = !(hHi > 0 && !sale.miles); // a road vehicle, whose dash counts miles and no hours, is sold on its miles
   const id = `ad${n}-${specId}`;
-  if (!sale.vintage && random() < P.newAdChance) {
+  const roll = random();
+  if (!sale.vintage && roll < P.newAdChance) {
     const hours = hHi > 0 ? Math.round(lean * 2) : 0; // delivery hours only
     const miles = oHi > 0 ? Math.round(lean * 19) : 0; // and under 20 miles on the clock
     const price = Math.round((sale.price * rate * (1 + P.newPremium)) / 10) * 10;
     return { id, specId, colour, hours, miles, wear: 0, bodyWear: 0, price, brandNew: true, text: newAdText(specId, colour, price, onMiles ? miles : null) };
+  }
+  if (roll >= P.newAdChance && roll < P.newAdChance + P.projectAdChance) {
+    const high = 0.8 + 0.2 * lean; // its readings near the top of the range
+    const hours = Math.round(hLo + (hHi - hLo) * high);
+    const miles = Math.round(oLo + (oHi - oLo) * high);
+    const wear = Math.round((0.85 + 0.1 * lean) * 100) / 100;
+    const price = Math.max(10, Math.round((sale.price * rate * P.projectPrice) / 10) * 10);
+    return { id, specId, colour, hours, miles, wear, bodyWear: wear, price, project: true, text: projectAdText(specId, colour, hours, price, onMiles ? miles : null) };
   }
   const hours = Math.round(hLo + (hHi - hLo) * lean);
   const miles = Math.round(oLo + (oHi - oLo) * lean);
   const wear = Math.round((0.15 + 0.6 * lean) * 100) / 100; // how worn the body looks
   const price = Math.max(10, Math.round((sale.price * rate * (1 - P.wearDiscount * wear)) / 10) * 10);
   return { id, specId, colour, hours, miles, wear, bodyWear: wear, price, text: adText(specId, colour, hours, wear, price, onMiles ? miles : null) };
+}
+
+/** How a project's ad reads (#1695): "Project. Non-runner, spares or repair" in place of how it has been looked after, with its reading. */
+export function projectAdText(specId, colour, hours, price, miles = null) {
+  const name = colourName(colour);
+  const reading = miles === null ? `${hours.toLocaleString('en-GB')} hrs` : `${miles.toLocaleString('en-GB')} miles`;
+  return `${name[0].toUpperCase()}${name.slice(1)} ${fullName(specId)}. Project. Non-runner, spares or repair, ${reading}. £${price.toLocaleString('en-GB')} ono`;
 }
 
 /** How a brand-new one's ad reads (#1694): a road vehicle "unregistered" with its delivery miles, the rest on delivery hours only. No "ono" on a new one. */
@@ -217,6 +243,7 @@ export function usedSpec(spec, record) {
     odoRange: [record.miles, record.miles + (record.brandNew ? 0.1 : 1)],
     bodyWear: record.bodyWear,
     wearRange: record.brandNew ? [0, 0] : [Math.max(spec.wearRange?.[0] ?? 0, record.wear * 0.5), Math.max(spec.wearRange?.[1] ?? 0, record.wear * 0.7)],
+    ...(record.project ? { project: true } : {}), // arrives wrecked, every fault of it fixable (farm/boughtCondition.js, #1695)
     ...(record.brandNew ? { brandNew: true } : {}), // arrives pristine, and stays free of what a previous owner leaves (vehicle/pristine.js, #1694)
   };
 }
@@ -331,7 +358,7 @@ export class Market {
     this.ads = this.ads.filter((a) => a !== ad);
     const { specId, colour, hours, miles, wear, bodyWear, price } = ad;
     const unitId = nextUnitId(specId, [...taken, ...this.bought.map(unitIdOf)]);
-    const record = { specId, unitId, colour, hours, miles, wear, bodyWear, price, boughtDay: day, ...(ad.brandNew ? { brandNew: true } : {}), ...(Number.isFinite(due) ? { due } : {}) };
+    const record = { specId, unitId, colour, hours, miles, wear, bodyWear, price, boughtDay: day, ...(ad.brandNew ? { brandNew: true } : {}), ...(ad.project ? { project: true } : {}), ...(Number.isFinite(due) ? { due } : {}) };
     this.bought.push(record);
     this.note(day, 'bought', specId, price);
     return record;
