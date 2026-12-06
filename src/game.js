@@ -113,7 +113,7 @@ import { QuarryWatch, QUARRY_WATCH_PARAM_RANGES } from './npc/quarryWatch.js';
 import { PitClimb, PIT_PARAM_RANGES, pitMessage, PIT_ASK_MESSAGE } from './world/pitClimb.js';
 import { HayRide, HAYRIDE_PARAM_RANGES } from './npc/hayRide.js';
 import { MudguardRide, MUDGUARD_PARAM_RANGES } from './npc/mudguardRide.js';
-import { farmRestSpots, seatFor } from './npc/sitSpots.js';
+import { farmRestSpots, seatFor, viewpointSpot } from './npc/sitSpots.js';
 import { TractorMount } from './vehicle/tractorMount.js';
 import { UtvMount } from './vehicle/utvMount.js';
 import { BENCH_SEATS, YOU_ABOARD, benchDismountSpots, pickBenchSeat } from './vehicle/benchSeat.js';
@@ -8991,7 +8991,7 @@ export class Game {
   /** The rock's seat as a rest spot (a girl sits on it like a bale) and the E prompt at it; the rock itself is built with the hill's props. */
   setupFlask() {
     const v = this.world.layout.hill?.viewpoint;
-    this.flaskSpot = v ? { id: 'viewpoint', kind: 'rock', x: v.x, z: v.z, yaw: v.yaw, seat: v.height + 0.08 } : null;
+    this.flaskSpot = viewpointSpot(this.world.layout);
     if (!v) return;
     const proxy = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.2, 1.6), new THREE.MeshBasicMaterial({ visible: false }));
     proxy.position.set(v.x, this.world.heightAt(v.x, v.z) + 0.5, v.z);

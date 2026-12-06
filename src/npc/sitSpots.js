@@ -22,11 +22,15 @@ const LOG = { r: 0.23, y: 0.21, half: 0.6 };
 export const FENCE_RAILS = [0.42, 0.78, 1.14];
 const RAIL_HALF = [0.025, 0.06];
 
+/** The hill's viewpoint rock, an ellipsoid of these half sizes centred on the ground (layout.hill.viewpoint.height is its top). */
+export const ROCK = { rx: 0.75, ry: 0.45, rz: 0.5 };
+
 /** Feet on the ground in front of a low seat: the balls of her feet `ahead` of her hips, `apart` either side of her middle, `y` up. */
 const ON_GROUND = { ahead: 0.48, apart: 0.11, y: 0 };
 
 /**
- * Each surface: `shapes` (a cylinder lying along x, { cyl: [y, z, r, halfLength] }, or a box, { box: [x0, x1, y0, y1, z0, z1] }), `top`
+ * Each surface: `shapes` (a cylinder lying along x, { cyl: [y, z, r, halfLength] }, a box, { box: [x0, x1, y0, y1, z0, z1] }, or an
+ * ellipsoid on the ground, { ell: [rx, ry, rz] }), `top`
  * (where her hips sit HIP_CLEAR above, at `forward`), `forward` and `feet`. `floorRaised`: it stands on a floor `floor` up (the hut's).
  * `give`: metres it squashes under her (a mattress), which her thighs may sink into.
  */
@@ -45,6 +49,8 @@ export const SIT_SURFACES = {
     ],
     feet: ON_GROUND,
   },
+  // The flat rock at the top of the hill (world/hillProps.js buildViewpoint): a squashed boulder 1.5 by 1 m, its top `ROCK.ry` up, half sunk.
+  rock: { shapes: [{ ell: [ROCK.rx, ROCK.ry, ROCK.rz] }], forward: 0.25, feet: ON_GROUND }, // forward on its front, as on a bale
   // The hut's bunk (world/hut.js HUT_INSIDE.bunk): its front edge 0.2 m ahead of her hips, its top 0.42 m above the floor.
   bunk: { shapes: [{ box: [-1, 1, 0, 0.42, -0.8, 0.2] }], feet: ON_GROUND, floorRaised: true, give: 0.02 }, // a mattress: it gives under her
 };
@@ -62,6 +68,9 @@ function topAt(s, z) {
       const [y, cz, r] = sh.cyl;
       const dz = z - cz;
       if (Math.abs(dz) < r) top = Math.max(top, y + Math.sqrt(r * r - dz * dz));
+    } else if (sh.ell) {
+      const [, ry, rz] = sh.ell;
+      if (Math.abs(z) < rz) top = Math.max(top, ry * Math.sqrt(1 - (z / rz) ** 2));
     } else if (z >= sh.box[4] && z <= sh.box[5] && sh.box[0] <= 0 && sh.box[1] >= 0) top = Math.max(top, sh.box[3]);
   }
   return top;
@@ -107,6 +116,11 @@ export function depthIn(surface, p, floor = 0) {
       if (Math.abs(p.x) > half) continue;
       const d = r - Math.hypot(p.y - floor - y, p.z - z);
       if (d > deepest) deepest = Math.min(d, half - Math.abs(p.x));
+    } else if (sh.ell) {
+      const [rx, ry, rz] = sh.ell;
+      const r = Math.hypot(p.x / rx, (p.y - floor) / ry, p.z / rz);
+      const d = (1 - r) * Math.min(rx, ry, rz); // a little under the true depth off its middle, never over it
+      if (d > deepest) deepest = d;
     } else {
       const [x0, x1, y0, y1, z0, z1] = sh.box;
       const py = p.y - floor;
@@ -115,6 +129,12 @@ export function depthIn(surface, p, floor = 0) {
     }
   }
   return deepest;
+}
+
+/** The rock at the top of the hill as a rest spot (game.js, the flask), or null where the layout has none. */
+export function viewpointSpot(layout) {
+  const v = layout.hill?.viewpoint;
+  return v ? { id: 'viewpoint', kind: 'rock', x: v.x, z: v.z, yaw: v.yaw, seat: seatFor('rock'), surface: 'rock' } : null;
 }
 
 /**
@@ -139,15 +159,16 @@ export function farmRestSpots(layout) {
 /**
  * Where her root goes on a pillion, in its anchor's frame (she faces +z, +x her left): her hips on the seat, and side-saddle (`side` +1 her
  * legs over her left, -1 her right, or anything between as she turns) turned by `sideSaddleTurn` and slid `sideSaddleShift` towards that
- * side, so her knees come out past the rear fender and her legs hang clear of it (#611). Returns { x, y, z, turn }.
+ * side, so her knees come out past the rear fender and her legs hang clear of it (#611). `perch`: the anchor's own `userData.perch`
+ * ({ forward, drop }), where a vehicle's pillion wants her moved from the usual. Returns { x, y, z, turn }.
  */
-export function pillionOffset(hips, p, side = 0) {
+export function pillionOffset(hips, p, side = 0, perch = null) {
   const turn = side * p.sideSaddleTurn;
   const x = -hips.x;
-  const z = -hips.z + p.seatForward;
+  const z = -hips.z + p.seatForward + (perch?.forward ?? 0);
   return {
     x: x * Math.cos(turn) + z * Math.sin(turn) + side * p.sideSaddleShift,
-    y: -hips.y + p.seatRaise,
+    y: -hips.y + p.seatRaise - (perch?.drop ?? 0),
     z: -x * Math.sin(turn) + z * Math.cos(turn),
     turn,
   };
