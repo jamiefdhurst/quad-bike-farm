@@ -78,4 +78,14 @@ export class RiverWatch {
     this.was.stalled = !!ctx.drowned;
     return events;
   }
+
+  /**
+   * The girl didn't get it said (she was mid-line, or still in the quiet after her last one): it is tried again on the next step while it still
+   * holds, rather than spending the cooldown on a line nobody heard. She would otherwise talk her way past every warning on the way down.
+   */
+  missed(type) {
+    this.last[type] = -Infinity;
+    if (type === 'near') this.was.near = false;
+    else this.was.stalled = false;
+  }
 }

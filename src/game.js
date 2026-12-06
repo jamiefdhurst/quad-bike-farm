@@ -2205,7 +2205,9 @@ export class Game {
     const drowned = !!e && e.water >= e.params.waterStallAt && river.zoneAt(at.x, at.z) === 'deep';
     const cz = this.world.heights.brook.zAt(river.cross.x);
     for (const ev of this.riverWatch.update(dt, { you: { x: at.x, z: at.z }, crossing: { x: river.cross.x, z: cz }, drowned, girls })) {
-      this.companions.find((c) => c.character.id === ev.girl)?.voice.say(ev.type === 'near' ? 'riverNear' : 'riverStall', { urgent: ev.type === 'stall' });
+      // Both are said as it happens, past the quiet after her last line; if she is mid-line it waits for her and is tried again.
+      const said = this.companions.find((c) => c.character.id === ev.girl)?.voice.say(ev.type === 'near' ? 'riverNear' : 'riverStall', { urgent: true });
+      if (!said) this.riverWatch.missed(ev.type);
     }
   }
 

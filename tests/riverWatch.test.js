@@ -49,6 +49,24 @@ describe('who can warn you', () => {
   });
 });
 
+describe('a warning she could not get said', () => {
+  it('is tried again on the next step while you are still at the crossing, and not spent on the cooldown', () => {
+    const w = make();
+    const near = ctx({ you: { x: 3, z: 0 } });
+    expect(w.update(0.1, near).map((e) => e.type)).toEqual(['near']);
+    w.missed('near');
+    expect(w.update(0.1, near).map((e) => e.type)).toEqual(['near']);
+    expect(w.update(0.1, near)).toEqual([]); // said this time
+  });
+
+  it('is tried again for a drowned engine too', () => {
+    const w = make();
+    expect(w.update(0.1, ctx(deep)).map((e) => e.type)).toEqual(['stall']);
+    w.missed('stall');
+    expect(w.update(0.1, ctx(deep)).map((e) => e.type)).toEqual(['stall']);
+  });
+});
+
 describe('drowning it in the deep water', () => {
   it('is said once when it drowns, and again only after the cooldown', () => {
     const w = make();
