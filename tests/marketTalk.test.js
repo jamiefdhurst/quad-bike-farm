@@ -50,6 +50,19 @@ describe('what a girl remarks on about the money', () => {
     t.said('moneyArrived');
     expect(t.update(5000, ctx({ arrivals: 1, arrivalGirlNear: true }))).toBeNull();
   });
+
+  it('says a brand-new one is brand new, once, even after watching the mover unload it (#1694)', () => {
+    const t = new MarketTalk();
+    t.said('moneyArrived'); // she had her say watching the mover
+    const near = ctx({ arrivals: 1, arrivalGirlNear: true, brandNewGirlNear: true, atTin: 80, girlNear: false });
+    expect(t.update(P.arrivedAfter, near)).toBe('moneyArrivedNew');
+    t.said('moneyArrivedNew');
+    expect(t.update(5000, near)).toBeNull();
+    const fresh = new MarketTalk();
+    expect(fresh.update(P.arrivedAfter, near)).toBe('moneyArrivedNew'); // and in place of the ordinary remark, not as well
+    fresh.said('moneyArrivedNew');
+    expect(fresh.update(5000, near)).toBeNull();
+  });
 });
 
 describe('the lines', () => {

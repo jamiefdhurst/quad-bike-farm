@@ -7,6 +7,7 @@
 //   moneyLow      the tin is nearly empty
 //   moneyHigh     the tin is well stocked
 //   moneyArrived  a vehicle you bought turned up in the yard this morning
+//   moneyArrivedNew  and it is a brand-new one, not a mark on it (#1694)
 // Merged into the main line sets (voiceLines.js, jessLines.js), so they're recorded with the rest.
 
 const line = (cooldown, lines) => ({ cooldown, lines });
@@ -19,6 +20,7 @@ export const AMY_MONEY_LINES = {
   moneyLow: line(300, ['The tin is nearly empty. We should be careful.', 'We are down to the last few pounds. Jobs first, shopping later.', 'I would not spend anything just now. The tin is bare.']),
   moneyHigh: line(300, ['The tin is looking healthy. Do not go mad with it.', 'There is a good bit in the tin. Sensible spending only.', 'We have got a tidy sum put by. Let us keep some of it.']),
   moneyArrived: line(60, ['Oh, it has turned up. It looks better than I expected.', 'So that is what you bought. Hm, not bad.', 'It came in the night. Do not leave it out in the rain.']),
+  moneyArrivedNew: line(60, ['Brand new. Not a scratch on it. Let us try to keep it that way, shall we?', 'It still smells new. I am almost scared to sit on it.', 'A new one, for once. I will write down the day it came in the book.']),
 };
 
 export const JESS_MONEY_LINES = {
@@ -29,4 +31,5 @@ export const JESS_MONEY_LINES = {
   moneyLow: ['The tin is empty. Do some jobs, go on.', 'There is hardly anything in there. Boring.', 'We are skint. Muck out something.'],
   moneyHigh: ['Look at all that money! We have to spend it.', 'The tin is stuffed. Buy something. Anything.', 'That is far too much money to just sit there.'],
   moneyArrived: ['It is here! It is actually here! Can I have a go?', 'Ooh, is that the new one? It is lovely.', 'Look at it! Mine now. Well, ours. Mostly mine.'],
+  moneyArrivedNew: ['It is brand new! Look at it shine! Bagsy first go before Amy gets precious about it.', 'The tyres have still got the little hairs on! I am getting it muddy straight away.', 'Nobody has ever ridden it. Ever! I want to be the first, please.'],
 };
