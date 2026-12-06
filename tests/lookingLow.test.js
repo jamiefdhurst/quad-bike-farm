@@ -50,7 +50,7 @@ describe('getting down to look (#197)', () => {
     for (const [name, p] of Object.entries(LOW_LOOKS)) {
       expect(p.drop, name).toBeGreaterThan(0.35);
       expect(p.drop, name).toBeLessThan(0.6);
-      expect(p.at[1], name).toBeLessThan(0.5);
+      expect(p.at[1], name).toBeLessThan(0.6); // no higher than a tyre's top
       expect([null, 'Left', 'Right']).toContain(p.kneel);
     }
     expect(LOW_LOOKS.kneelWheel.kneel).toBeTruthy();
