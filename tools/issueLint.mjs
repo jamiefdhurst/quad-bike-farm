@@ -1,5 +1,6 @@
 // Checks that an issue is ready to be started, before /todo reads it and before /idea files it (#774). Sessions stalled or finished short when an
-// issue left part of the job to be guessed: a question left in the body, no scale for something that has to hold at a size, a path that isn't there,
+// issue left part of the job to be guessed: a question left in the body, no scale for something that has to hold at a size, nothing to say a new place
+// is lived in, a path that isn't there,
 // a console line that doesn't run, work handed to an issue that doesn't take it, or more lines than one session holds well.
 //
 //   node tools/issueLint.mjs <n>              one open issue
@@ -75,7 +76,7 @@ export function questionsLeft(body = '') {
 
 /** Lines of its own work: what `requirements()` gives, without Done when, the Looks like list and the standard for what you'll see (#774). */
 export function ownWork(body = '', title = '') {
-  return requirements(without(body, /^(done when|looks like|the standard for anything you'll see)\b/i), title);
+  return requirements(without(body, /^(done when|looks like|lived in|the standard for anything you'll see)\b/i), title);
 }
 
 export function tooBig(body = '', title = '') {
@@ -106,6 +107,32 @@ export function scale(body = '', labels = []) {
   if (!m || !tidy(m[1])) return [`is labelled for the world or performance and has no Scale: line: ${ask}`];
   if (/^none\b/i.test(tidy(m[1])) && tidy(m[1]).split(' ').length < 4) return [`Scale: says "none" without why: ${ask}`];
   return [];
+}
+
+/** Issues from this number on are filed with a Lived in list when they place something new; older ones get theirs from the session that builds them. */
+export const LIVED_IN_FROM = 1700;
+
+/** How many small things a Lived in list names, at least (`.claude/rules/looks.md`, "Lived in"). */
+export const LIVED_IN_MIN = 5;
+
+const heading = (name) => new RegExp(`^\\s*(?:#{1,6}\\s+|\\*\\*)\\s*${name}\\b`, 'im');
+
+/**
+ * A world issue that places something new you'll see (a place on the plan and a Looks like list, not a bug) lists the small things that say what
+ * happens there and what moves or sounds there: a Lived in section of at least five, or "Lived in: none" and why (#1689). A draft has no number.
+ */
+export function livedIn(body = '', labels = [], number) {
+  if (!labels.includes('🌾 world') || labels.includes('🐛 bug')) return [];
+  if (number !== undefined && number < LIVED_IN_FROM) return [];
+  const place = /^[\s>*_-]*place:\**\s*(.*)$/im.exec(body ?? '');
+  if (!place || /^not placed\b/i.test(tidy(place[1]).replace(/[*_`]/g, '')) || !heading('looks like').test(body ?? '')) return [];
+  const ask = `add a "Lived in" section: ${LIVED_IN_MIN} to 10 small things that say what happens there, and what moves or sounds there (\`.claude/rules/looks.md\`, "Lived in")`;
+  const none = /^[\s>*_-]*lived in:\**\s*none\b(.*)$/im.exec(body ?? '');
+  if (none) return tidy(none[1]).split(' ').filter(Boolean).length < 3 ? [`Lived in: says "none" without why: ${ask}, or say why there is nothing`] : [];
+  const text = section(body, /^lived in\b/i);
+  if (text === null) return [`places something new in the world and has no Lived in section: ${ask}`];
+  const items = text.split('\n').filter((l) => /^\s*(?:[-*+]|\d+\.)\s/.test(l)).length;
+  return items < LIVED_IN_MIN ? [`its Lived in list has ${items} things, fewer than ${LIVED_IN_MIN}: ${ask}`] : [];
 }
 
 const PATH = /^(?:src|tests|tools|docs|\.claude)\/\S*$/;
@@ -175,6 +202,7 @@ export function lint(issue, { exists = existsSync, verdict = () => undefined, lo
     ...tag('size', tooBig(body, title)),
     ...tag('done-when', doneWhen(body)),
     ...tag('scale', scale(body, labels)),
+    ...tag('lived-in', livedIn(body, labels, number)),
     ...tag('path', missingPaths(body, exists)),
     ...tag('console', consoleProblems(body, verdict)),
     ...tag('hands-off', handsOff(body, number, lookup)),
