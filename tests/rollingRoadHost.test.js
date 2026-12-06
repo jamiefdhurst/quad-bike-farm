@@ -509,7 +509,13 @@ describe('her Crag and her (#1507)', () => {
       t.traffic.later.splice(0).forEach((l) => l.run());
       return t.host.visit?.drive.speed > 2;
     })).toBe(true);
-    expect(t.host.van.engine.isRunning).toBe(true);
+    // The key turned as she sat down, and it always catches within the van's `startSeconds` (it can take a few turns over, as it moves off).
+    const caught = t.until(() => {
+      tick(1);
+      return t.host.van.engine.isRunning;
+    }, t.host.van.p.startSeconds * 10 + 5);
+    expect(caught).toBe(true);
+    tick(10);
     expect(puffs).toBeGreaterThan(0);
   });
 });
