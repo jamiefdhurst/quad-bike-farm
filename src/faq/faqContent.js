@@ -1012,6 +1012,16 @@ export const FAQ_SECTIONS = [
         tip: 'Watch a girl carry the jerry can: her fingers close over the handle, not round thin air.',
       },
       {
+        q: 'Where do the girls put their feet when they sit on something?',
+        a: `Somewhere they would really go, never through what they are sat on. On the back of a quad their feet go up on the front corners of
+          the rear fenders, knees up (on the farm bike, on her own pegs); side-saddle, she sits over towards that side with her feet together on
+          the fender top, or hanging outside a sport quad's narrow one. On the front rack they rest on the bumper or hang over the nose. On a
+          straw bale she sits forward on its shoulder with her legs down its face, on the fence on the top rail, and on a log by the bonfire, a
+          pub bench or the hut's bunk her feet are on the ground. On the tractor's wheel arch she sits forward of its top, legs hanging in front
+          of the wheel, and on the bale trailer her feet rest on the ramp lying on the bed.`,
+        tip: 'Sat on a straw bale, a girl perches on its front edge so her legs hang down its face.',
+      },
+      {
         q: 'What is she doing with her hands when she starts a quad?',
         a: `Working its controls, the same ones you use. Sat on it or stood beside it, her hand goes to the key and turns it, she glances down at
           the dash as it lights, puts her hand to the choke if it is cold, then to the starter. On a quad with a flat battery and a pull-start,

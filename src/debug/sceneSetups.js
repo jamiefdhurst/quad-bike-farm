@@ -159,6 +159,57 @@ export function carFeet(g) {
   return out;
 }
 
+/** Puts a girl at the foot of a rest spot and sends her up to sit on it until `scene end` (#611). */
+function sitOn(g, c, spot) {
+  g.settleGirl(c);
+  const at = c.restStandPoint(spot);
+  c.root.position.copy(at);
+  if (!c.goRest(spot, { stay: Infinity })) return false;
+  c.hold(HOLD, 'a scene has her sitting here (scene end lets her go)');
+  return true;
+}
+
+/** Amy on the straw bale nearest Home Ground's rail and Jess on the rail, for their legs where they sit (#611). */
+export function sitBales(g, say) {
+  const missing = stillDown(g);
+  if (missing.length) return missing;
+  const [amy, jess] = ['amy', 'jess'].map((id) => g.companions.find((c) => c.character.id === id));
+  if (!amy || !jess) return ['this farm needs both girls'];
+  const rail = g.restSpots.find((s) => s.surface === 'rail');
+  const near = (s) => Math.hypot(s.x - rail.x, s.z - rail.z);
+  const bale = g.restSpots.filter((s) => s.kind === 'bale').sort((a, b) => near(a) - near(b))[0];
+  const out = [];
+  for (const [c, spot] of [[amy, bale], [jess, rail]]) if (!spot || !sitOn(g, c, spot)) out.push(`${c.name} isn't free to sit down just now: try again in a moment`);
+  // You, in front of the bale and to its side, looking at it.
+  const fx = Math.sin(bale.yaw);
+  const fz = Math.cos(bale.yaw);
+  say(`tp me ${(bale.x + fx * 3 + fz * 1.5).toFixed(1)} ${(bale.z + fz * 3 - fx * 1.5).toFixed(1)}`);
+  out.push(`Amy climbs onto the straw bale in front of you, and Jess onto the rail ${Math.round(near(bale))} m away: their thighs on top, their lower legs clear of the bale's face and the rails (girl amy fire and girl amy hut for the log and the bunk)`);
+  return out;
+}
+
+/** Amy on the back of the Farm 300 side-saddle and Jess on its front rack, for their legs and feet on it (#611). */
+export function sitQuads(g) {
+  const missing = stillDown(g);
+  if (missing.length) return missing;
+  const u = g.units.find((x) => x.model === 'farm300');
+  if (!u) return ['this farm has no Farm 300 here today'];
+  if (u.quad.rider || u.quad.driver) return ['the Farm 300 has someone on it already: scene end, then get off it'];
+  const out = [];
+  for (const [id, seat] of [['amy', 'pillion'], ['jess', 'rack']]) {
+    const c = g.companions.find((x) => x.character.id === id);
+    if (!c?.availability({ asked: true }).free) {
+      out.push(`${id === 'amy' ? 'Amy' : 'Jess'} isn't free just now: try again in a moment`);
+      continue;
+    }
+    g.settleGirl(c);
+    c.requestMount(u.quad, { seat });
+    if (seat === 'pillion') c.sideSaddle = 1; // her legs over her left side
+  }
+  out.push("Amy gets on the back side-saddle, her feet together on the left fender, and Jess on the front rack with her feet on the nose; girl jess ride bruin for her astride on the Bruin's back, her feet up on its fenders");
+  return out;
+}
+
 /** On the Adder in the yard, warm and running with the parking brake on, so the throttle only revs it (#860). */
 export function hotrev(g) {
   const u = g.units.find((x) => x.model === 'adder');
@@ -1067,4 +1118,4 @@ export function grips(g, say) {
   ];
 }
 
-export const SETUPS = { yardToolbox, yardSilencer, yardCarSilencer, yardPod, yardTractorPod, yardPodOff, yardService, yardTractorService, yardMounts, yardTerminals, yardTap, yardStrip, handBleed, handPumpOut, handWater, yardFilter: yardFilterScene, tuneIdle, tuneTractorIdle, tuneJet, tuneStop, tuneRevs, tuneClutch, tuneTyres, tuneStock, seatOff, shedCatalogue, smallAds, bonnet, yakBay, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, handTyre, handCar, handPoints, handCarb, handCarCarb, handFuel, handOil, handSump, handCoolant, handFilter, handBoot, handSnorkel, handPacking, handPatch, handJoint, handTopEnd, handBore, handValves, handTractorValves, handMounts, handTractorMounts, handGasket, handPull, handSwap, handChain, handChainWash, handBelt, handCable, handTractorCable, handClutch, handElectrics, handBatteryOut, handBatteryIn, handSpotlamps, handBrake, handBrakeWash, handCaliper, handBearing, handCrash, handPlastic, handTarp, handSnowBlade, handKick, manualAmy, transporter, whichone, talking, talkHands, eyes, lowrangeauto, seatMove, beltsWorn, carFeet, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, walkGround, gateClimb, controlsHands, lookingLow, grips, end: endScene };
+export const SETUPS = { yardToolbox, yardSilencer, yardCarSilencer, yardPod, yardTractorPod, yardPodOff, yardService, yardTractorService, yardMounts, yardTerminals, yardTap, yardStrip, handBleed, handPumpOut, handWater, yardFilter: yardFilterScene, tuneIdle, tuneTractorIdle, tuneJet, tuneStop, tuneRevs, tuneClutch, tuneTyres, tuneStock, seatOff, shedCatalogue, smallAds, bonnet, yakBay, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, handTyre, handCar, handPoints, handCarb, handCarCarb, handFuel, handOil, handSump, handCoolant, handFilter, handBoot, handSnorkel, handPacking, handPatch, handJoint, handTopEnd, handBore, handValves, handTractorValves, handMounts, handTractorMounts, handGasket, handPull, handSwap, handChain, handChainWash, handBelt, handCable, handTractorCable, handClutch, handElectrics, handBatteryOut, handBatteryIn, handSpotlamps, handBrake, handBrakeWash, handCaliper, handBearing, handCrash, handPlastic, handTarp, handSnowBlade, handKick, manualAmy, transporter, whichone, talking, talkHands, eyes, lowrangeauto, seatMove, beltsWorn, carFeet, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, walkGround, gateClimb, controlsHands, lookingLow, grips, sitBales, sitQuads, end: endScene };
