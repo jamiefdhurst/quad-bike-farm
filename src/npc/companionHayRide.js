@@ -44,7 +44,9 @@ export const hayRideMethods = {
   /** Where her root goes so her hips are on the seat anchor (the root is a child of her pivot there). */
   haySeatOffset() {
     const p = this.hay;
-    return new THREE.Vector3(-this.sitHips.x, -this.sitHips.y + p.seatRaise, -this.sitHips.z);
+    // A seat that wants her forward of its anchor and lower (the tractor's arch: tractorModel.js) says so on the anchor.
+    const perch = this.traSlot?.anchor?.userData.perch;
+    return new THREE.Vector3(-this.sitHips.x, -this.sitHips.y + p.seatRaise - (perch?.drop ?? 0), -this.sitHips.z + (perch?.forward ?? 0));
   },
 
   /** Where her root goes sat on the seat she's riding, and the way it faces (world), for getting on and off. */
@@ -198,12 +200,15 @@ export const hayRideMethods = {
   },
 
   /**
-   * Her feet on a car's floor or its pedals (carFeet.js, #610), in any seat whose car has foot marks: sat, all the way; getting in or out,
-   * only once she's mostly sat, so the step in and out keeps its own legs.
+   * Her feet on a car's floor or its pedals (carFeet.js, #610), in any seat whose vehicle has foot marks (a pillion, a front rack, the hay
+   * trailer's bales too, #611): sat, all the way; getting in or out, only once she's mostly sat, so the step in and out keeps its own legs.
    */
   poseCarFeet() {
-    const marks = footMarksFor(this.seatAnchorNow());
-    if (marks) placeFeet(this.rig, marks, this.carFeetWeight());
+    const anchor = this.seatAnchorNow();
+    // Side-saddle on a pillion, her feet go on that side's marks as she turns to sit that way (#611).
+    const side = anchor?.name === 'pillionAnchor' && this.seatKind === 'pillion' && this.sideSaddle ? (this.sideSaddle > 0 ? 'sideL' : 'sideR') : '';
+    const marks = footMarksFor(anchor, side);
+    if (marks) placeFeet(this.rig, marks, this.carFeetWeight() * (side ? this.sideBlend : 1));
   },
 
   /** How far her feet are on their marks: all the way sat, and getting in or out only past half sat (the move's `sit`). */

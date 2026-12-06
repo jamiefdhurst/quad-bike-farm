@@ -31,14 +31,15 @@ const _w = new THREE.Vector3();
 const boneOf = (rig, name) => rig.bones[name] ?? rig.model.getObjectByName(name);
 
 /** The marks for the seat whose anchor is `anchor` (an Object3D in a vehicle's model), { L, R }, or null where it has none. Kept on the anchor. */
-export function footMarksFor(anchor) {
+export function footMarksFor(anchor, variant = '') {
   if (!anchor?.parent) return null;
-  if (anchor.userData.footMarks === undefined) {
-    const L = anchor.parent.getObjectByName(footMarkName(anchor.name, 'L'));
-    const R = anchor.parent.getObjectByName(footMarkName(anchor.name, 'R'));
-    anchor.userData.footMarks = L && R ? { L, R } : null;
+  const kept = (anchor.userData.footMarks ??= {});
+  if (kept[variant] === undefined) {
+    const L = anchor.parent.getObjectByName(footMarkName(anchor.name, 'L', variant));
+    const R = anchor.parent.getObjectByName(footMarkName(anchor.name, 'R', variant));
+    kept[variant] = L && R ? { L, R } : null;
   }
-  return anchor.userData.footMarks;
+  return kept[variant];
 }
 
 /**

@@ -18,8 +18,8 @@ export const DEFAULT_COMPANION_PARAMS = {
   legSpread: 0.38, // radians each thigh swings out to straddle the seat
   seatRaise: 0.06, // metres, fine-tunes how high she sits on the pillion
   seatForward: 0.0, // metres, fine-tunes where she sits along the seat
-  rackSeatRaise: 0.06, // metres, fine-tunes how high she sits on the front rack
-  rackSeatForward: 0.0, // metres, fine-tunes where she sits along the front rack
+  rackSeatRaise: 0.22, // metres her hips sit above the front rack: her thighs on its deck, not through it (sitSpots.test.js)
+  rackSeatForward: 0.06, // metres forward of the rack anchor her hips sit: her knees past the rack's front stop bar, her shins clear of it (#611)
   rackLegSpread: 0.3, // fraction of legSpread on the front rack, where she sits with her legs nearly together
   rideBounce: 1.0, // how much her upper body reacts to the bike's vibration
   maxMountSpeed: 0.3, // m/s, waits for the quad to stop before climbing on
@@ -318,7 +318,8 @@ export const DEFAULT_COMPANION_PARAMS = {
   buzzSaysAfter: 25, // shake-seconds on a quad before she says she loves it
   buzzSwitchLead: 40, // shake-seconds one quad must lead her favourite by to take over as her favourite
   sideSaddleChance: 0.35, // each time she gets on the back, that she sits side-saddle
-  sideSaddleTurn: 1.0, // radians her hips turn towards the side her legs hang
+  sideSaddleTurn: 1.3, // radians her hips turn towards the side her legs hang
+  sideSaddleShift: 0.2, // metres she sits towards that side, so her legs hang outside the rear fender (#611)
   sideSaddleTwist: 0.8, // fraction of that turn her back twists back to face forward
   exhaustSideChance: 0, // getting off a quad, that she swings off the exhaust side when the other is free (Amy never does)
   burnFrom: 0.35, // pipe heat (0..1) under which a leg against it doesn't hurt
@@ -765,6 +766,7 @@ export const COMPANION_PARAM_RANGES = {
   buzzSwitchLead: [0, 600, 10],
   sideSaddleChance: [0, 1, 0.05],
   sideSaddleTurn: [0, 1.5, 0.05],
+  sideSaddleShift: [0, 0.4, 0.01],
   sideSaddleTwist: [0, 1, 0.05],
   exhaustSideChance: [0, 1, 0.05],
   burnFrom: [0, 1, 0.05],

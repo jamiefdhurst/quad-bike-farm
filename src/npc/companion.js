@@ -40,6 +40,7 @@ import { DEFAULT_LINEUP_PARAMS, nextJob, assignSlots, rowSlots, crookedSlot, par
 import { DEFAULT_HOME_PARAMS, jogging } from './homeParking.js';
 import { callsAfter } from './farWalk.js';
 import { PillionPose } from './pillionPose.js';
+import { pillionOffset } from './sitSpots.js';
 import { createMuddiness } from './muddiness.js';
 import { GirlMud } from '../effects/girlMud.js';
 import { createSoak } from './soaking.js';
@@ -284,6 +285,8 @@ export class Companion {
     this.rig.posers.push((dt) => this.poseHayRide(dt));
     // Her feet on the floor or the pedals in a car (carFeet.js).
     this.rig.posers.push(() => this.poseCarFeet());
+    // Her feet on the ground in front of a low rest spot (companionResting.js, #611).
+    this.rig.posers.push(() => this.poseRestFeet());
     // Waving two-stroke smoke away (companionWaving.js).
     this.waving = null;
     this.rig.posers.push((dt) => this.poseWaving(dt));
@@ -1288,8 +1291,9 @@ export class Companion {
     if (front && this.quad?.driverStand) return this.haySeatOffset(); // sat on a bench, as the girls in the UTV, Tor and Crag are
     // On the ride-on mower she sits back in its seat, against the back, clear of the wheel (#193).
     if (front) return new THREE.Vector3(-this.sitHips.x, -this.sitHips.y + p.driveSeatRaise, -this.sitHips.z + p.driveSeatForward - (this.quad?.unit?.spec.mower ? p.mowerSeatBack : 0));
-    // Turned to one side, her hips swing round with her, so she's put back on the seat by the same amount.
-    return new THREE.Vector3(-this.sitHips.x, -this.sitHips.y + p.seatRaise, -this.sitHips.z + p.seatForward).applyAxisAngle(AXIS_Y, this.sideAngle);
+    // Turned to one side, her hips swing round with her, so she's put back on the seat by the same amount, and slid towards that side (sitSpots.js).
+    const o = pillionOffset(this.sitHips, p, this.seatKind === 'pillion' ? this.sideSaddle * this.sideBlend : 0);
+    return new THREE.Vector3(o.x, o.y, o.z);
   }
 
   /** How far she's turned about the vertical to sit side-saddle, in radians (positive towards her left). */

@@ -52,6 +52,8 @@ export const TRACTOR_LAYOUT = {
 
 /** The tops of the rear wheel arches, where a girl sits (chassis frame, metres), and where she stands on the ground to climb up. */
 export const MUDGUARD = { x: MF_WHEELS.rearX, top: REAR_R + MF_GUARD.r, z: MF_WHEELS.rearZ, standX: 1.5, standZ: -0.35 };
+/** Metres forward of the wheel arch's crown a girl's hips go, sat on it (#611). */
+const MUDGUARD_PERCH = 0.45;
 
 /** The invisible box you look at to get on: ground to roof, wider than the body so it's easy to target. */
 export const TRACTOR_PROXY = { w: 2.0, h: 2.0, d: 3.2 };
@@ -703,6 +705,10 @@ export function buildTractorModel({ bodyColor = 0xb02a20, dashStyle = 'tractor' 
     const a = new THREE.Object3D();
     a.name = name;
     a.position.set(s * MUDGUARD.x, MUDGUARD.top, MUDGUARD.z);
+    // She sits forward on the guard's shoulder rather than its crown, so her legs hang in front of it, clear of the guard and the tyre (#611):
+    // `forward` along the anchor, and `drop` below its top to the guard there, less the 12 cm more a curved perch needs than the hay seat's raise
+    // (her seat hangs 18 cm below her hips: npc/sitSpots.js HIP_CLEAR).
+    a.userData.perch = { forward: MUDGUARD_PERCH, drop: MUDGUARD.top - (REAR_R + Math.sqrt(MF_GUARD.r ** 2 - MUDGUARD_PERCH ** 2)) - 0.12 };
     root.add(a);
   }
   const riderAnchor = new THREE.Object3D();

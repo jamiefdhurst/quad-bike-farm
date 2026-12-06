@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { MAT, addHeadlightBeams, addTailLights } from './quadModel.js';
 import { mergeStatic } from './quadGeometry.js';
 import { buildDash, DASH_PLACE } from './dash.js';
-import { AG_WHEELS, AG_BARS_AT, AG_RIDER, AG_PILLION } from './shepherdBody.js';
+import { AG_WHEELS, AG_BARS_AT, AG_RIDER, AG_PILLION, AG_PILLION_PEGS } from './shepherdBody.js';
+import { addPillionFootMarks } from './footMarks.js';
 import { buildAgSpin, buildAgFork, buildAgRearBrake, addAgFrame, addAgBody, addAgEngine, addAgPegs, addAgBars, addAgDecals, rackMaterial } from './shepherdDetail.js';
 
 // The farm bike (#75): the Ridgeback Shepherd 200, a shepherd's trail bike (shepherdBody.js has the numbers, shepherdDetail.js the
@@ -67,6 +68,7 @@ export function buildAgModel({ bodyColor = 0x2f5fa0, dashStyle = 'trail' } = {})
   addAgBody(root, MAT, paint, seatMat, rack);
   addAgEngine(root, MAT);
   addAgPegs(root, MAT);
+  addPillionFootMarks(root, 'pillionAnchor', [AG_PILLION_PEGS.x + 0.03, AG_PILLION_PEGS.y + 0.01, AG_PILLION_PEGS.z], 0.32); // her feet on her own pegs, and side-saddle out past the exhaust's heat shield (#611)
   addAgDecals(root);
 
   // The bars and the upper fork, turning with the steering; the headlamp, the front rack, the speedo and the pod's mount are on them.
