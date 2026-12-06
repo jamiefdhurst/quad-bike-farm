@@ -1015,9 +1015,9 @@ export const FAQ_SECTIONS = [
         q: 'Where do the girls put their feet when they sit on something?',
         a: `Somewhere they would really go, never through what they are sat on. On the back of a quad their feet go up on the front corners of
           the rear fenders, knees up (on the farm bike, on her own pegs); side-saddle, she sits over towards that side with her feet together on
-          the fender top, or hanging outside a sport quad's narrow one. On the front rack they rest on the bumper or hang over the nose. On a
-          straw bale she sits forward on its shoulder with her legs down its face, on the fence on the top rail, and on a log by the bonfire, a
-          pub bench or the hut's bunk her feet are on the ground. On the tractor's wheel arch she sits forward of its top, legs hanging in front
+          the fender top. On the front rack they rest on the bumper or hang over the nose. On a
+          straw bale she sits forward on its shoulder with her legs down its face, on the fence on the top rail, and on a log by the bonfire, the
+          rock at the top of the hill, a pub bench or the hut's bunk her feet are on the ground. On the tractor's wheel arch she sits forward of its top, legs hanging in front
           of the wheel, and on the bale trailer her feet rest on the ramp lying on the bed.`,
         tip: 'Sat on a straw bale, a girl perches on its front edge so her legs hang down its face.',
       },
