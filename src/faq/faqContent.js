@@ -3258,6 +3258,14 @@ export const FAQ_SECTIONS = [
         tip: 'A second of a model you buy is its own machine; a second-hand car is anyone\'s to drive.',
       },
       {
+        q: 'Do brand-new vehicles ever come up in the small ads?',
+        a: `Now and then, about one ad in twenty-five. A brand-new one says so on its card ("Brand new, delivery hours only", or "unregistered" for a road vehicle) and costs
+          well over the going rate, nearly twice what a tidy second-hand one costs, with no haggling. It arrives spotless: no wear, no faults, no quirks, matching new tyres
+          at the right pressure, and nobody has been at its settings. From then on it wears like any other, so how long it stays that way is up to you. The old bike is never
+          sold new.`,
+        tip: 'A brand-new vehicle turns up in the small ads now and then, at a price.',
+      },
+      {
         q: 'How do I sell a vehicle?',
         a: `At the cork board in the barn, press <kbd>E</kbd> and then <kbd>&rarr;</kbd> for the page of what a buyer would take. Each vehicle on the farm is listed with an offer,
           and a note on what pulled it down (a tired engine, a rough body, faults), with a photo of it as it is now. Press its number, then the same number again to sell it. You get the money at once, and the toast says when the vehicle
