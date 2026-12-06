@@ -1,18 +1,14 @@
 import * as THREE from 'three';
+import { GRIPS } from './grips.js';
+import { putInHand } from './companionGrip.js';
 import { WAITING_IDLES, DEFAULT_WAITING_PARAMS, waitingChoices, nearestWithin, describeWaiting } from './waiting.js';
 
 // Waiting that fits where she is (waiting.js decides which ways suit). As Companion methods, mixed in by companion.js: every so
 // often her ways of standing about are re-weighed by what's around her; while she kicks a tyre or wipes a seat she's turned to it;
 // each says what she looks at (attention.js); and while she checks her phone it's in her hand.
 
+
 const _at = new THREE.Vector3();
-const _wrist = new THREE.Vector3();
-const _finger = new THREE.Vector3();
-const _head = new THREE.Vector3();
-const _x = new THREE.Vector3();
-const _y = new THREE.Vector3();
-const _z = new THREE.Vector3();
-const _m = new THREE.Matrix4();
 
 /** A phone: dark, thin, the screen lit a little. Made once per girl, in the scene, hidden until she checks it. */
 function makePhone() {
@@ -108,23 +104,9 @@ export const waitingMethods = {
       if (this.phone) this.phone.visible = false;
       return;
     }
-    const b = this.rig.bones;
-    if (!b.RightHand || !b.Head) return;
     if (!this.phone) this.scene.add((this.phone = makePhone()));
-    b.RightHand.getWorldPosition(_wrist);
-    (b.RightHandIndex1 ?? b.RightHand).getWorldPosition(_finger);
-    b.Head.getWorldPosition(_head);
-    // Up the phone along her fingers, the screen turned to her eyes.
-    _y.subVectors(_finger, _wrist);
-    if (_y.lengthSq() < 1e-8) _y.set(0, 0, 1);
-    _y.normalize();
-    const centre = _at.copy(_wrist).addScaledVector(_y, 0.07);
-    _z.subVectors(_head, centre).normalize();
-    _y.addScaledVector(_z, -_y.dot(_z)).normalize();
-    _x.crossVectors(_y, _z);
-    _m.makeBasis(_x, _y, _z);
-    this.phone.quaternion.setFromRotationMatrix(_m);
-    this.phone.position.copy(centre).addScaledVector(_z, 0.012);
+    // Into her right hand as the pose has it, the back of it in her palm and her fingers round its edge (grips.js).
+    if (!putInHand(this.rig, -1, GRIPS.phone.hands[0], this.phone.position, this.phone.quaternion)) return;
     this.phone.visible = true;
   },
 };

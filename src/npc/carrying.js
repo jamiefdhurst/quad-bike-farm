@@ -31,17 +31,18 @@ export const CARRY_PARAM_RANGES = {
 };
 
 /**
- * What each thing is like in the hand. `grip` is how high the part she holds is above the bottom of it, `hand` where her wrist is in her own
- * frame (x to her left, y up, z forward) while she walks with it, `yaw` how it's turned from her facing, `light` the weight at its lightest, 0..1.
+ * What each thing is like in the hand. `hand` is where her wrist is in her own frame (x to her left, y up, z forward) while she walks with it,
+ * `yaw` how it's turned from her facing, `light` the weight at its lightest, 0..1. Where on it she holds it, and how, is its entry in GRIPS
+ * (grips.js, #198).
  */
 export const CARRY_ITEMS = {
-  can: { grip: 0.49, hand: [0.27, 0.74, 0.02], yaw: -Math.PI / 2, light: 0.35, pace: 'canPace' },
-  toolbox: { grip: 0.255, hand: [0.27, 0.74, 0.02], yaw: -Math.PI / 2, light: 0.7, pace: 'toolboxPace' },
-  squareBale: { grip: 0.19, hand: [0.5, 0.82, 0.05], yaw: -Math.PI / 2, light: 0.75, pace: 'balePace' }, // held by the twine on top (its middle is the model's origin), out to her side so it clears her hip
-  bottle: { grip: 0.2, hand: [0.27, 0.74, 0.02], yaw: -Math.PI / 2, light: 0.2, pace: 'mugPace' },
-  leads: { grip: 0.05, hand: [0.27, 0.74, 0.02], yaw: -Math.PI / 2, light: 0.15, pace: 'mugPace' },
-  bag: { grip: 0.2, hand: [0.27, 0.74, 0.02], yaw: -Math.PI / 2, light: 0.25, pace: 'mugPace' }, // a lunch bag by its handles
-  mug: { grip: 0.05, hand: [0.1, 1.12, 0.3], yaw: 0, light: 0.05, pace: 'mugPace' },
+  can: { hand: [0.27, 0.74, 0.02], yaw: -Math.PI / 2, light: 0.35, pace: 'canPace' },
+  toolbox: { hand: [0.27, 0.74, 0.02], yaw: -Math.PI / 2, light: 0.7, pace: 'toolboxPace' },
+  squareBale: { hand: [0.5, 0.82, 0.05], yaw: -Math.PI / 2, light: 0.75, pace: 'balePace' }, // out to her side so it clears her hip
+  bottle: { hand: [0.27, 0.74, 0.02], yaw: -Math.PI / 2, light: 0.2, pace: 'mugPace' },
+  leads: { hand: [0.27, 0.74, 0.02], yaw: -Math.PI / 2, light: 0.15, pace: 'mugPace' },
+  bag: { hand: [0.27, 0.74, 0.02], yaw: -Math.PI / 2, light: 0.25, pace: 'mugPace' }, // a lunch bag by its handles
+  mug: { hand: [0.1, 1.12, 0.3], yaw: Math.PI, light: 0.05, pace: 'mugPace' }, // its handle to her right, where her hand is
 };
 
 /** How heavy it feels, 0..1: a jerry can by how full it is, the others by what they are. */

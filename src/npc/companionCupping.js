@@ -1,9 +1,12 @@
 import * as THREE from 'three';
 import { solveTwoBone, orientHand } from './armIK.js';
 import { cupLift, patStroke, steamParams } from './steam.js';
+import { GRIPS } from './grips.js';
+import { ARMS, gripInWorld, holdWith } from './companionGrip.js';
 
 // Her hands on something at a sit-down moment (steam.js says when). As Companion methods, mixed in by companion.js:
-//  - a mug of tea in both hands at her chest, lifted to drink now and then, while she sits at the flask;
+//  - a mug of tea in both hands at her chest, lifted to drink now and then, while she sits at the flask, and the flask itself in both
+//    hands while she pours (#198);
 //  - a hand laid flat on the tank and patted, when Jess tells a quad that won't start to come on.
 
 const smooth = (t) => t * t * (3 - 2 * t);
@@ -17,21 +20,23 @@ const _q = new THREE.Quaternion();
 const _tilt = new THREE.Quaternion();
 const _box = new THREE.Box3();
 const AXIS_X = new THREE.Vector3(1, 0, 0);
-const ARMS = [
-  { side: 1, arm: 'LeftArm', fore: 'LeftForeArm', hand: 'LeftHand', finger: 'LeftHandIndex1', thumb: 'LeftHandThumb1' },
-  { side: -1, arm: 'RightArm', fore: 'RightForeArm', hand: 'RightHand', finger: 'RightHandIndex1', thumb: 'RightHandThumb1' },
-];
+const _mid = new THREE.Vector3();
+const _shift = new THREE.Vector3();
+const _out = new THREE.Vector3();
+const _held = { at: new THREE.Vector3(), fingers: new THREE.Vector3(), palm: new THREE.Vector3(), curl: 0 };
 const PAT_SECONDS = 1.7;
-const HOLD = [0, -0.1, 0.2]; // her local frame, from her chest bone: the mug held in both hands
+const HOLD = [0, -0.12, 0.3]; // her local frame, from her chest bone: the middle of the mug or flask held in both hands, her wrists
+// a hand's reach behind it (#198)
 const MOUTH = [0, -0.1, 0.14]; // from her head bone: the mug at her lips
-const HALF_MUG = 0.045; // the hands are at the middle of its height
+const POUR_TILT = 0.45; // radians the flask is tipped forward to pour
 
 export const cuppingMethods = {
-  /** She takes this mug in both hands (it is poured, she is sat down). */
-  startCup(mug) {
+  /** She takes this mug in both hands (it is poured, she is sat down), or the flask (`kind` 'flask') to pour from. */
+  startCup(mug, kind = 'cup') {
     if (this.cup) return false;
     this.scene.attach(mug);
-    this.cup = { mug, t: 0, k: 0 };
+    mug.position.copy(this.root.position); // until her hands have come round it
+    this.cup = { mug, kind, t: 0, k: 0 };
     return true;
   },
 
@@ -44,10 +49,13 @@ export const cuppingMethods = {
 
   /** Whether the mug is up at her mouth now. */
   get drinking() {
-    return !!this.cup && cupLift(this.cup.t, steamParams).drinking;
+    return !!this.cup && this.cup.kind === 'cup' && cupLift(this.cup.t, steamParams).drinking;
   },
 
-  /** Both hands round the mug at her chest, lifting it to her mouth to drink. Runs as a rig poser. */
+  /**
+   * Both hands round the mug at her chest, lifting it to her mouth to drink, or round the flask tipped forward to pour: the wrists aimed
+   * by its grips (grips.js) so her hands close on it, and it put where they did. Runs as a rig poser.
+   */
   poseCupping(dt) {
     const c = this.cup;
     if (!c) return;
@@ -56,34 +64,39 @@ export const cuppingMethods = {
     if (c.k < 0.01) return;
     const k = smooth(Math.min(1, c.k));
     if (sat) c.t += dt;
-    const { lift, drinking } = cupLift(c.t, steamParams);
+    const flask = c.kind === 'flask';
+    const { lift, drinking } = flask ? { lift: 0, drinking: false } : cupLift(c.t, steamParams);
     const b = this.rig.bones;
     const chest = b.Spine2 ?? b.Spine1;
     if (!chest || !b.Head) return;
     this.root.updateMatrixWorld(true);
-    // Where the mug is, in her frame: at her chest, or at her lips.
+    // Where the middle of her hold is, in her frame: at her chest, or at her lips.
     this.root.worldToLocal(chest.getWorldPosition(_a)).add(_b.set(...HOLD));
     this.root.worldToLocal(b.Head.getWorldPosition(_target)).add(_b.set(...MOUTH));
     _a.lerp(_target, lift);
     if (drinking) this.attend(this.root.localToWorld(_target.set(0, _a.y + 0.1, 1.5)), { weight: 0.5, seconds: 0.5 });
-    const tilt = -0.75 * lift;
+    const tilt = flask ? POUR_TILT * smooth(Math.min(1, c.t / 1.5)) : -0.75 * lift; // the flask's top away from her to pour, the mug's to her lips
     this.root.localToWorld(_a);
-    c.mug.position.set(_a.x, _a.y - HALF_MUG, _a.z);
     this.root.getWorldQuaternion(_q);
     c.mug.quaternion.copy(_q).multiply(_tilt.setFromAxisAngle(AXIS_X, tilt));
-    for (const a of ARMS) {
+    // The thing placed so the middle of its grips is there.
+    const hands = GRIPS[c.kind].hands;
+    _mid.set(0, 0, 0);
+    for (const h of hands) _mid.add(_b.fromArray(h.at));
+    _mid.divideScalar(hands.length).applyQuaternion(c.mug.quaternion);
+    c.mug.position.copy(_a).sub(_mid);
+    // Each hand onto its grip, the elbows out and down; then the thing moved by however far the hands fell short, on the average.
+    _shift.set(0, 0, 0);
+    for (const h of hands) {
+      const a = ARMS[h.side];
       if (!b[a.arm]) continue;
-      // The wrists either side of the mug, the elbows out and down.
-      _target.set(a.side * 0.052, 0, 0).applyQuaternion(_q).add(_a);
+      gripInWorld(h, c.mug.position, c.mug.quaternion, _held);
       b[a.arm].getWorldPosition(_pole);
-      _pole.add(_b.set(a.side * 0.25, -0.4, -0.05).applyQuaternion(_q));
-      solveTwoBone(b[a.arm], b[a.fore], b[a.hand], _target, _pole, k);
-      if (b[a.finger] && b[a.thumb]) {
-        _dir.set(0, 0.35 + lift * 0.4, 1).normalize().applyQuaternion(_q);
-        _palm.set(-a.side, 0, 0).applyQuaternion(_q);
-        orientHand(b[a.hand], b[a.finger], b[a.thumb], _dir, _palm, a.side, k);
-      }
+      _pole.add(_b.set(h.side * 0.25, -0.4, -0.05).applyQuaternion(_q));
+      holdWith(this.rig, h.side, _held, _pole, k, _out);
+      _shift.add(_out.sub(_held.at));
     }
+    c.mug.position.addScaledVector(_shift, k / hands.length);
   },
 
   /** She lays her right hand flat on the tank and pats it, three times. Only while a quad is being started. Returns whether she did. */

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { solveTwoBone } from './armIK.js';
 import { Carry, CARRY_ITEMS, carryLean, carryPace } from './carrying.js';
+import { GRIPS } from './grips.js';
+import { handHold, holdWith, gripInWorld, placeByGrip } from './companionGrip.js';
 
 // Her carrying something in her right hand (carrying.js says how heavy it is and the stages). As Companion methods, mixed in by
 // companion.js. The thing keeps its own model; while she has it, this places it from her hand each frame, and when she puts it down
@@ -12,6 +13,10 @@ const _hand = new THREE.Vector3();
 const _grip = new THREE.Vector3();
 const _pole = new THREE.Vector3();
 const _shoulder = new THREE.Vector3();
+const _rested = new THREE.Vector3();
+const _turn = new THREE.Quaternion();
+const _held = { at: new THREE.Vector3(), fingers: new THREE.Vector3(), palm: new THREE.Vector3(), curl: 0 };
+const AXIS_Y = new THREE.Vector3(0, 1, 0);
 
 export const carryingMethods = {
   /**
@@ -105,37 +110,46 @@ export const carryingMethods = {
     o.spinePitch += p.bend * c.core.stoop * Math.min(1, c.core.weight * 2 + 0.4);
   },
 
-  /** The arm to the thing, and the thing to the hand. Runs as a rig poser. */
+  /** The arm to the thing's grip (grips.js), her hand closed on it, and the thing hung from her hand. Runs as a rig poser. */
   poseCarrying(dt) {
     const c = this.carry;
     if (!c) return;
     const b = this.rig.bones;
     if (!b.RightArm || !b.RightForeArm || !b.RightHand) return;
+    const grip = GRIPS[c.kind].hands[0];
     const core = c.core;
     const e = core.ease;
     const p = this.carryParams;
     this.root.updateMatrixWorld(true);
-    // Where her wrist goes when she's walking with it (swinging a little with her stride), or up at her mouth for a sip.
+    // How it's turned: with her as she is, easing round from how it was lying.
+    const yaw = this.root.rotation.y + c.item.yaw;
+    const from = core.phase === 'lower' ? c.toYaw : c.fromYaw;
+    let d = yaw - from;
+    d -= Math.PI * 2 * Math.round(d / (Math.PI * 2));
+    _turn.setFromAxisAngle(AXIS_Y, from + d * e);
+    // Where its grip is while it is on the ground (a lift or a lowering starts and ends there).
+    const ground = core.phase === 'lower' || core.phase === 'done' ? c.to : c.from;
+    gripInWorld(grip, ground, _turn, _held);
+    _rested.copy(_held.at);
+    // Where her wrist goes when she's walking with it (swinging a little with her stride), or up at her mouth for a sip, and so where
+    // the inside of her closed hand is from there.
     const [hx, hy, hz] = c.item.hand;
     const sway = Math.sin(c.stride) * p.sway;
     _hand.set(SIDE * hx, hy, hz + sway);
     if (core.sip > 0) _hand.lerp(_shoulder.set(SIDE * 0.04, 1.4, 0.2), core.sip);
     this.root.localToWorld(_hand);
-    // Where the grip is while it is on the ground (a lift or a lowering starts and ends there).
-    const ground = core.phase === 'lower' || (core.phase === 'done') ? c.to : c.from;
-    _grip.set(ground.x, ground.y + c.item.grip, ground.z).lerp(_hand, e);
-    // The arm reaches for the grip.
+    const hold = handHold(this.rig, SIDE);
+    _hand.addScaledVector(_held.fingers, hold.reach).addScaledVector(_held.palm, hold.depth);
+    _held.at.lerp(_hand, e);
+    // The arm reaches for it and the hand closes on it.
     b.RightArm.getWorldPosition(_shoulder);
     _pole.set(SIDE * 0.5, -0.1, -0.35);
     this.root.localToWorld(_pole);
     _pole.y = _shoulder.y - 0.25;
-    solveTwoBone(b.RightArm, b.RightForeArm, b.RightHand, _grip, _pole, smooth(Math.min(1, e * 3 + 0.35)));
-    // It hangs from the grip, turned with her as she is, easing round from how it was lying.
-    const yaw = this.root.rotation.y + c.item.yaw;
-    const from = core.phase === 'lower' ? c.toYaw : c.fromYaw;
-    let d = yaw - from;
-    d -= Math.PI * 2 * Math.round(d / (Math.PI * 2));
-    c.model.position.set(_grip.x, _grip.y - c.item.grip, _grip.z);
-    c.model.rotation.set(0, from + d * e, 0);
+    holdWith(this.rig, SIDE, _held, _pole, smooth(Math.min(1, e * 3 + 0.35)), _grip);
+    // It hangs from her hand once she has it; on the ground it stays put while her hand comes to it.
+    _grip.lerp(_rested, 1 - smooth(Math.min(1, e * 3)));
+    placeByGrip(grip, _grip, _turn, c.model.position);
+    c.model.quaternion.copy(_turn);
   },
 };

@@ -429,7 +429,7 @@ export const STANDING_IDLES = {
     hold: {
       bones: { Neck: [0, -0.1, 0.12], Spine1: [0, 0.05, 0] },
       hands: {
-        right: { frame: 'chest', at: [-0.13, 0.36, 0.1], pole: [-1, 0.3, -0.3], fingers: [0.1, 0.35, 1], palm: [1, 0.3, 0], w: 1 },
+        right: { frame: 'chest', at: [-0.19, 0.17, -0.02], pole: [-1, 0.3, -0.3], fingers: [0.05, 1, 0.2], palm: [1, 0, 0], w: 1 }, // the phone in it up the side of her head at her ear (#198)
         left: { frame: 'hips', at: [0.2, 0, 0.05], pole: [0.8, 0, -0.4], fingers: [0.2, 0.4, 0.6], palm: [-1, 0, 0], w: 1 },
       },
     },
