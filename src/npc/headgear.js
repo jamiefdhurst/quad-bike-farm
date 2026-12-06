@@ -15,6 +15,9 @@ export const DEFAULT_HEADGEAR_PARAMS = {
   dropSpeed: 2.5, // m/s: a helmet left on the seat falls off once the vehicle goes faster than this
   helmetFit: 1.35, // how big a girl's helmet is against her measured head (her hair stands out from it)
   helmetLift: 0, // metres up (or down) from where it sits on her head
+  donLift: 1, // seconds a girl takes to lift her helmet over her head and onto it (helmetDon.js)
+  donStrap: 0.8, // seconds to do the chin strap up after
+  donGoggles: 0.6, // seconds to pull her goggles down (Amy) or push them into place up on the shell (Jess)
   goggleGuard: 0.85, // how much mud your goggles keep off your view (0 none, 1 all)
   nagAfter: 6, // seconds riding bare-headed, moving, before Amy says something
   nagEvery: 140, // seconds between her nags
@@ -34,6 +37,9 @@ export const HEADGEAR_PARAM_RANGES = {
   dropSpeed: [0.5, 10, 0.5],
   helmetFit: [0.8, 2, 0.05],
   helmetLift: [-0.05, 0.08, 0.005],
+  donLift: [0.3, 3, 0.05],
+  donStrap: [0.2, 3, 0.05],
+  donGoggles: [0.2, 2, 0.05],
   goggleGuard: [0, 1, 0.05],
   nagAfter: [0, 60, 1],
   nagEvery: [10, 600, 5],

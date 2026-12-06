@@ -332,6 +332,7 @@ export function buildGameTree(g, host) {
       talkHeld: num(() => c().talk.held ?? 0, (v) => (c().talk.held = v > 0 ? v : null), 0, 1, '', 'hold her mouth open this far as if talking, to look at it (up to talkMost); 0 lets her voice open it'),
       faceHeld: choice(FACE_PICKS, () => c().expression.held ?? 'auto', (v) => pickFace(c().expression, v), 'hold her face in one expression; auto lets it follow what is going on'),
       helmet: text(() => g.headgear.describe(id), 'where her helmet is: on the hooks, on her head, on a seat or on the ground'),
+      donning: text(() => c().donText(), 'what she is doing as she puts her helmet on: lifting it over her head, the strap, her goggles (npc/helmetDon.js)'),
       coat: text(() => g.coats.describe(id), 'whether she has a wax jacket on, and her hood up or down'),
       outfit: choice(outfitsFor(c().character.outfitOdds), () => completeStyle(c().outfit.style).kind, (v) => c().setStyle({ ...completeStyle(c().outfit.style), kind: v }), 'what she has on top today'),
       plaidOpen: flag(() => completeStyle(c().outfit.style).plaidOpen, (v) => c().setStyle({ ...completeStyle(c().outfit.style), plaidOpen: v }), 'a plaid shirt worn open over her polo'),

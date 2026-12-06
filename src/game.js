@@ -9294,8 +9294,8 @@ export class Game {
       const id = c.character.id;
       const g = this.headgear.girl(id);
       if (this.helmetCarried?.owner === id) continue; // in a girl's hand, on its way to the hooks (tidyUp)
-      this.helmetView.setWorn(id, g.place === 'head', id === 'jess' && !g.riding, this.headgear.p.helmetFit * c.params.helmetSize, this.headgear.p.helmetLift + c.params.helmetRaise);
-      c.setUnderHelmet(g.place === 'head'); // her ponytail out under the back of it
+      const p = this.headgear.p, on = c.helmetOnHead(g.place === 'head', p); // her ponytail under it, and seen putting it on (npc/helmetDon.js, #196)
+      this.helmetView.setWorn(id, g.place === 'head', id === 'jess' && !g.riding, p.helmetFit * c.params.helmetSize, p.helmetLift + c.params.helmetRaise, on);
       let where = null;
       let key = '';
       if (g.place === 'ground') {

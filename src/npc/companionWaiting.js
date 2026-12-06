@@ -103,7 +103,7 @@ export const waitingMethods = {
   /** Her phone in her right hand while she checks it, screen up to her face. Runs as a rig poser, after the hands are posed. */
   posePhone() {
     const s = this.standingIdles;
-    const show = (s?.name === 'phone' || s?.name === 'phoneCall') && s.weight > 0.6 && this.fsm.is('idle') && !this.reaction;
+    const show = (s?.name === 'phone' || s?.name === 'phoneCall') && s.weight > 0.6 && this.fsm.is('idle') && !this.reaction && !this.donning; // putting her helmet on, both hands are on that
     if (!show) {
       if (this.phone) this.phone.visible = false;
       return;

@@ -139,6 +139,7 @@ export function buildGirlsTab(d) {
     const kinds = Object.fromEntries(outfitsFor(c.character.outfitOdds).map((k) => [OUTFIT_KINDS[k].label, k]));
     show(wear, 'wearing', () => describeOutfit(style()));
     show(wear, 'her helmet', () => g.headgear.describe(id));
+    show(wear, 'putting it on', () => c.donText());
     show(wear, 'her coat', () => g.coats.describe(id));
     show(wear, 'last fitting', () => describeFitting(c.rig));
     wear.add({ get v() { return style().kind; }, set v(x) { c.setStyle({ ...style(), kind: x }); } }, 'v', kinds).name('outfit').listen();

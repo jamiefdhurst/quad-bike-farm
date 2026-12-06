@@ -84,6 +84,20 @@ export function buildGoggles(look = GOGGLE_LOOK, strapRadius = 0.12) {
 }
 
 /**
+ * Where a helmet's goggles sit: `down` 1 is over the eyes, 0 pushed up on the front of the shell, and between is on the way down as she
+ * pulls them (helmetDon.js), held out from the shell so the lens doesn't pass through it.
+ */
+export function placeGoggles(gg, down) {
+  const f = Math.min(1, Math.max(0, down));
+  // Pushed up: the lens turned up against the front of the shell, just proud of it there and turned to lie along it.
+  const up = { y: HEIGHT * 0.42, z: DEPTH * 0.907 + 0.016, rx: -0.45 };
+  const on = { y: -0.034, z: DEPTH - 0.006, rx: 0 };
+  gg.position.set(0, up.y + (on.y - up.y) * f, up.z + (on.z - up.z) * f + 0.025 * Math.sin(Math.PI * f));
+  gg.rotation.x = up.rx + (on.rx - up.rx) * f;
+  gg.userData.strap.visible = f > 0.5; // pushed up, the elastic would float off the shell: it is round the back of the helmet, out of sight
+}
+
+/**
  * A helmet for `who` ('amy', 'jess' or 'you'). `goggles`: 'down' (over the eyes), 'up' (pushed up on the front of the shell) or null; it
  * defaults to the look's. Returns a group whose `userData.parts` has { shell, goggles } for the caller.
  */
@@ -137,13 +151,7 @@ export function buildHelmet(who, { goggles } = {}) {
   let gg = null;
   if (mode) {
     gg = buildGoggles({ frame: '#202020', lens: look.lens, strap: look.strap }, RADIUS);
-    if (mode === 'down') gg.position.set(0, -0.034, DEPTH - 0.006);
-    else {
-      // Pushed up: the lens turned up against the front of the shell, the elastic still round it.
-      gg.position.set(0, HEIGHT * 0.42, DEPTH * 0.907 + 0.016); // just proud of the shell there, turned to lie along it
-      gg.rotation.x = -0.45;
-      gg.userData.strap.visible = false; // the elastic would float off the shell: it is round the back of the helmet, out of sight
-    }
+    placeGoggles(gg, mode === 'down' ? 1 : 0);
     g.add(gg);
   }
   g.userData.parts = { shell, goggles: gg };

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildHelmet } from './helmetModel.js';
+import { buildHelmet, placeGoggles, HELMET_LOOKS } from './helmetModel.js';
 
 // The helmets as you see them: one on each girl's head bone (shown while she wears it, tipped back on the head when she is on foot and
 // has the goggles-up sort), and the loose ones lying on a seat or on the ground where npc/headgear.js says. Pure state lives there; this is
@@ -80,18 +80,28 @@ export class HelmetView {
     rig.root.add(holder);
     bone.attach(holder);
     holder.visible = false;
-    this.worn[id] = { holder, inner, helmet, s, size, rig, fit: 1, lift: 0 };
+    this.worn[id] = { holder, inner, helmet, s, size, rig, fit: 1, lift: 0, goggles: HELMET_LOOKS[id]?.goggles ?? null };
+    c.helmetAnchor = inner; // her hands go to it as she puts it on (companionDonning.js)
     return true;
   }
 
   /** The girl's helmet on her head or off it; `tipBack` pushes it up on the back of her head (on foot, the lazy way). `fit` (a multiple of
-   * the size measured from her head, to clear her hair) and `lift` (metres up) come from the tuning panel. */
-  setWorn(id, on, tipBack = false, fit = 1, lift = 0) {
+   * the size measured from her head, to clear her hair) and `lift` (metres up) come from the tuning panel. `don`: helmetDon.js's pose while
+   * she is putting it on (the helmet on its way up and over her head, and the goggles not yet down), or null. */
+  setWorn(id, on, tipBack = false, fit = 1, lift = 0, don = null) {
     const w = this.worn[id];
     if (!w) return;
     w.holder.visible = on;
     if (!on) return;
     w.helmet.scale.setScalar(w.s * fit);
+    const gg = w.helmet.userData.parts.goggles;
+    if (gg && w.goggles === 'down') placeGoggles(gg, don ? don.goggles : 1);
+    if (don) {
+      w.inner.rotation.x = don.helmet.tilt;
+      w.inner.position.set(0, lift + don.helmet.y, don.helmet.z);
+      w.lift = lift;
+      return;
+    }
     const target = tipBack ? 1 : 0;
     w.inner.rotation.x = THREE.MathUtils.lerp(w.inner.rotation.x, -0.18 * target, 0.2);
     w.inner.position.y = lift + THREE.MathUtils.lerp(w.inner.position.y - (w.lift ?? 0), 0.01 * target, 0.2);

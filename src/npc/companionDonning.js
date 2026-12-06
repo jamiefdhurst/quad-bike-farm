@@ -1,0 +1,80 @@
+import * as THREE from 'three';
+import { solveTwoBone } from './armIK.js';
+import { donPose, donLength, DON_LABELS } from './helmetDon.js';
+import { HELMET_LOOKS } from './helmetModel.js';
+
+// Her putting her helmet on (#196): both hands on it as she lifts it over her head, then at her chin for the strap, then at her goggles
+// (helmetDon.js says where, and when). As Companion methods, mixed in by companion.js. The game starts it when her helmet goes on her head
+// (game.syncHelmets) and moves the helmet itself (npc/helmetView.js); this poses her arms to it.
+
+const _rim = new THREE.Vector3();
+const _target = new THREE.Vector3();
+const _pole = new THREE.Vector3();
+const _shoulder = new THREE.Vector3();
+const ARMS = [
+  { side: 1, arm: 'LeftArm', fore: 'LeftForeArm', hand: 'LeftHand' },
+  { side: -1, arm: 'RightArm', fore: 'RightForeArm', hand: 'RightHand' },
+];
+
+export const donningMethods = {
+  /** Starts putting her helmet on. `params`: the headgear params (its timings); `goggles`: 'down' or 'up', how she wears them. */
+  startDonning(params, goggles) {
+    this.donning = { t: 0, params, goggles: goggles ?? 'up' };
+    // Her head stays still while she does it (updateAttention counts it as her head being posed), so her hands find the strap and goggles.
+    this.talkHands = null; // her hands are on the helmet, not going with what she says
+    if (this.pointing?.talk) this.pointing = null;
+  },
+
+  /**
+   * Each frame from game.syncHelmets: whether her helmet is on her head. Just gone on, she starts putting it on (not on the first frame after
+   * a load, when it was on already); taken off, she stops. Her ponytail comes out under the back of it. `params`: the headgear params.
+   * Returns donPose() for the helmet view.
+   */
+  helmetOnHead(worn, params) {
+    this.setUnderHelmet(worn);
+    if (worn && this.helmetWasOn === false) this.startDonning(params, HELMET_LOOKS[this.character.id]?.goggles);
+    if (!worn) this.donning = null;
+    this.helmetWasOn = worn;
+    return this.donPose();
+  },
+
+  /** helmetDon.js's pose for where she is in putting it on, or null when she isn't. */
+  donPose() {
+    const d = this.donning;
+    return d ? donPose(d.t, d.params, d.goggles) : null;
+  },
+
+  /** What the debug panel and the console say about it. */
+  donText() {
+    const pose = this.donPose();
+    return pose?.step ? DON_LABELS[pose.step] : 'not putting it on';
+  },
+
+  /** Both arms up to the helmet, her chin or her goggles while she puts it on. Runs as a rig poser. */
+  poseDonning(dt) {
+    const d = this.donning;
+    if (!d) return;
+    d.t += dt;
+    if (d.t >= donLength(d.params) || !this.helmetAnchor) {
+      this.donning = null;
+      return;
+    }
+    const pose = donPose(d.t, d.params, d.goggles);
+    if (pose.k < 0.01) return;
+    const b = this.rig.bones;
+    const root = this.root;
+    root.updateMatrixWorld(true);
+    // In her own frame: x to her left, y up, z forward, from the middle of the helmet's rim wherever it is now.
+    root.worldToLocal(this.helmetAnchor.getWorldPosition(_rim));
+    for (const a of ARMS) {
+      _target.set(_rim.x + a.side * pose.hand.x, _rim.y + pose.hand.y, _rim.z + pose.hand.z);
+      root.localToWorld(_target);
+      root.worldToLocal(b[a.arm].getWorldPosition(_shoulder));
+      // Elbows out to the sides and down, holding it up; at the strap, down under her hands, or her forearms come across her face.
+      if (pose.step === 'strap') _pole.set(_shoulder.x + a.side * 0.2, _shoulder.y - 0.6, _shoulder.z + 0.1);
+      else _pole.set(_shoulder.x + a.side * 0.45, _shoulder.y - 0.2, _shoulder.z - 0.1);
+      root.localToWorld(_pole);
+      solveTwoBone(b[a.arm], b[a.fore], b[a.hand], _target, _pole, pose.k);
+    }
+  },
+};
