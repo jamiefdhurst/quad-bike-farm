@@ -1007,4 +1007,33 @@ export function controlsHands(g, say) {
   return lines;
 }
 
-export const SETUPS = { yardToolbox, yardSilencer, yardCarSilencer, yardPod, yardTractorPod, yardPodOff, yardService, yardTractorService, yardMounts, yardTerminals, yardTap, yardStrip, handBleed, handPumpOut, handWater, yardFilter: yardFilterScene, tuneIdle, tuneTractorIdle, tuneJet, tuneStop, tuneRevs, tuneClutch, tuneTyres, tuneStock, seatOff, shedCatalogue, smallAds, bonnet, yakBay, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, handTyre, handCar, handPoints, handCarb, handCarCarb, handFuel, handOil, handSump, handCoolant, handFilter, handBoot, handSnorkel, handPacking, handPatch, handJoint, handTopEnd, handBore, handValves, handTractorValves, handMounts, handTractorMounts, handGasket, handPull, handSwap, handChain, handChainWash, handBelt, handCable, handTractorCable, handClutch, handElectrics, handBatteryOut, handBatteryIn, handSpotlamps, handBrake, handBrakeWash, handCaliper, handBearing, handCrash, handPlastic, handTarp, handSnowBlade, handKick, manualAmy, transporter, whichone, talking, talkHands, eyes, lowrangeauto, seatMove, beltsWorn, carFeet, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, walkGround, gateClimb, controlsHands, end: endScene };
+/**
+ * Getting down to look (#197): one of the girls' quads parked in the yard at midday, Amy stood beside its left front wheel and Jess its
+ * right, and you a few steps off to the side. Amy kneels by the wheel; `girl amy duck-under` and `girl amy crouch-low` show the others, and
+ * `girl jess ...` the same for Jess.
+ */
+export function lookingLow(g, say) {
+  const missing = stillDown(g);
+  if (missing.length) return missing;
+  const unit = g.girlUnits.find((u) => !u.quad.rider && !u.quad.driver);
+  if (!unit) return ['every one of the girls\' quads has someone on it: get them off, then run the scene again'];
+  const y = g.world.layout.yard;
+  const q = unit.quad;
+  q.placeAt(y.x, y.z, 0);
+  q.model.position.copy(q.currPos);
+  q.model.quaternion.copy(q.currQuat);
+  q.model.updateMatrixWorld(true);
+  const at = (x, z) => q.model.localToWorld(q.model.position.clone().set(x, 0, z));
+  const [amy, jess] = ['amy', 'jess'].map((id) => g.companions.find((c) => c.character.id === id));
+  const front = at(0, 0.55);
+  for (const [c, side] of [[amy, 1], [jess, -1]]) {
+    const p = at(side * 1.05, 0.2);
+    stand(g, c, p.x, p.z, front);
+  }
+  const me = at(3.2, -1.2);
+  say(`tp me ${me.x.toFixed(1)} ${me.z.toFixed(1)} ${Math.round((Math.atan2(front.x - me.x, front.z - me.z) * 180) / Math.PI)}`);
+  girlActions(g).find('amy', 'kneel-wheel').run('amy');
+  return [`Amy kneels by the ${unit.id}'s left front wheel; girl amy duck-under and girl amy crouch-low show the other two, girl jess the same for Jess`, 'scene end lets them go'];
+}
+
+export const SETUPS = { yardToolbox, yardSilencer, yardCarSilencer, yardPod, yardTractorPod, yardPodOff, yardService, yardTractorService, yardMounts, yardTerminals, yardTap, yardStrip, handBleed, handPumpOut, handWater, yardFilter: yardFilterScene, tuneIdle, tuneTractorIdle, tuneJet, tuneStop, tuneRevs, tuneClutch, tuneTyres, tuneStock, seatOff, shedCatalogue, smallAds, bonnet, yakBay, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, handTyre, handCar, handPoints, handCarb, handCarCarb, handFuel, handOil, handSump, handCoolant, handFilter, handBoot, handSnorkel, handPacking, handPatch, handJoint, handTopEnd, handBore, handValves, handTractorValves, handMounts, handTractorMounts, handGasket, handPull, handSwap, handChain, handChainWash, handBelt, handCable, handTractorCable, handClutch, handElectrics, handBatteryOut, handBatteryIn, handSpotlamps, handBrake, handBrakeWash, handCaliper, handBearing, handCrash, handPlastic, handTarp, handSnowBlade, handKick, manualAmy, transporter, whichone, talking, talkHands, eyes, lowrangeauto, seatMove, beltsWorn, carFeet, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, bulbcheck, hotdash, bodges, walkGround, gateClimb, controlsHands, lookingLow, end: endScene };

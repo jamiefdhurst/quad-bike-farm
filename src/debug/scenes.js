@@ -16,6 +16,7 @@ import { SETUPS } from './sceneSetups.js';
 /** @type {Scene[]} */
 export const SCENES = [
   { id: 'lifthut', label: 'Put you at the foot of the shepherd\'s hut\'s steps in daylight and send Amy up to it on the nearest quad, to see her arrive, park, get off and go in', lines: ['weather.time 11', 'tp me to hut', 'girl amy lift'] },
+  { id: 'lookingLow', label: 'Put one of the girls\' quads in the yard at midday with Amy beside its left front wheel and Jess its right, to see Amy kneel by the wheel squeezing the tyre (#197; girl amy duck-under, girl amy crouch-low and girl jess the same show the rest)', lines: ['weather.kind fair', 'weather.time 12'], setup: 'lookingLow' },
   { id: 'gateClimb', label: 'Put you beside the pit\'s farm gate on a fair midday with it shut and the girls in front of it, to see Amy climb over it and then Jess vault it (#191; girl amy climb-gate and girl jess vault-gate send them again)', lines: ['weather.kind fair', 'weather.time 12'], setup: 'gateClimb' },
   { id: 'callThem', label: 'Put you out on the lane in daylight with the girls in the yard: open your wheel (Enter at nobody) and Call them', lines: ['weather.time 11', 'tp me to lane'] },
   { id: 'exhaustBlow', label: 'Put you in the yard at dawn with the Farm 300 stone cold and its exhaust joint blowing: start it and listen to the tick and chuff fade as it warms', lines: ['weather fair', 'weather.time 7', 'cool all', 'vehicle.farm300.faults.exhaustBlow 0.8', 'tp me to yard'] },

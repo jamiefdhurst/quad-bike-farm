@@ -76,6 +76,7 @@ export function buildGirlsTab(d) {
     show(f, 'hearing', () => `${Math.round((c.hearingK ?? 1) * 100)}% (rain, the barn and engines dull it)`);
     show(f, 'reacting', () => c.reactingText);
     show(f, 'hands', () => c.gestureText());
+    show(f, 'down to look', () => c.lowLookText());
     show(f, 'on the controls', () => c.controlsText());
     show(f, 'underfoot', () => describeGait(c.gait));
     show(f, 'riding', () => describeStance(c.ridingStance, ridingNow(c)));

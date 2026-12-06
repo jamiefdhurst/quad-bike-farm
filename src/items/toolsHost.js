@@ -10,6 +10,7 @@ import { doseStep } from './antiGelBottle.js';
 import { levelText } from '../engine/coolant.js';
 import { bowlNeedsDraining } from '../npc/girlControls.js';
 import { walkRound } from '../npc/walkRound.js';
+import { walkRoundLow, DEFAULT_LOW_LOOK_PARAMS, LOW_LOOK_PARAM_RANGES } from '../npc/lookingLow.js';
 import { WONT_LINE } from '../npc/wontRide.js';
 import { readTank, gaugeLies } from '../vehicle/tankDip.js';
 import { OilCheck, TankCheck, OIL_KEY, TANK_KEY, torchOn, jessHears } from '../vehicle/dipCheck.js';
@@ -30,6 +31,10 @@ export class ToolsHost {
     registerTuning('Bonnet', BONNET_PARAMS, BONNET_PARAM_RANGES); // the Tor's and the Crag's, shared (vehicle/bonnet.js)
     registerTuning('Quad seat', SEAT_PARAMS, SEAT_PARAM_RANGES); // every four-wheeled quad's, shared (vehicle/bonnet.js, #922)
     this.g = game;
+    // Getting down to look: by a wheel, under the engine, at the bowl (npc/lookingLow.js, #197), and Amy's walk-round before she gets on.
+    this.lowLookParams = { ...DEFAULT_LOW_LOOK_PARAMS };
+    registerTuning('Getting down to look', this.lowLookParams, LOW_LOOK_PARAM_RANGES);
+    for (const c of game.companions ?? []) Object.assign(c, { lowLookParams: this.lowLookParams, walkRoundLook: () => this.walkRoundAhead(c) });
   }
 
   /** Puts a held item on the ground just behind where you face, turned by `turn` (the can lies across). */
@@ -237,6 +242,7 @@ export class ToolsHost {
       const driving = c.fsm.is('driving');
       if (!driving) {
         c.oilChecked = null;
+        if (!c.fsm.is('walking', 'mounting')) c.walkAhead = null; // a roll on arriving lasts only until she's on (walkRoundAhead)
         continue;
       }
       if (!c.quad || c.oilChecked === c.quad) continue;
@@ -245,8 +251,11 @@ export class ToolsHost {
       const driven = this.g.units.find((u) => u.quad === c.quad);
       if (c.character.id === 'jess' && driven) this.jessRocks(c, driven);
       if (c.character.id !== 'amy') continue;
-      if (Math.random() < this.g.walkParams.amyWalks) {
-        c.walkFound = walkRound({ tyres: c.quad.tyres, faults: c.quad.faults }, this.g.walkParams);
+      // Rolled as she got to it, if she walked round it before getting on (walkRoundAhead).
+      const ahead = c.walkAhead?.quad === c.quad ? c.walkAhead : null;
+      c.walkAhead = null;
+      if (ahead ? ahead.walks : Math.random() < this.g.walkParams.amyWalks) {
+        c.walkFound = ahead ? ahead.found : walkRound({ tyres: c.quad.tyres, faults: c.quad.faults }, this.g.walkParams);
         if (driven) c.knows.learn(driven.id, c.walkFound);
         const refused = driven ? c.wontRide(c.quad) : null;
         if (refused && !this.g.eventOn()) {
@@ -280,6 +289,23 @@ export class ToolsHost {
         c.voice.say('oilFine', { chance: 0.35 });
       }
     }
+  }
+
+  /**
+   * Amy has walked up to a quad to drive it: whether she walks round it, and what she finds, settled now so she can be seen down at it
+   * (npc/lookingLow.js, #197) before she gets on; updateOilChecks says what she found once she's on. Returns { name, at } for her pose,
+   * or null if she doesn't walk round it (Jess never does).
+   */
+  walkRoundAhead(c) {
+    if (c.character.id !== 'amy' || !c.quad?.tyres || !c.quad.faults || c.oilChecked === c.quad) return null;
+    const walks = c.forceWalkRound || Math.random() < this.g.walkParams.amyWalks;
+    c.forceWalkRound = false;
+    const found = walks ? walkRound({ tyres: c.quad.tyres, faults: c.quad.faults }, this.g.walkParams) : [];
+    c.walkAhead = { quad: c.quad, walks, found };
+    if (!walks) return null;
+    const name = walkRoundLow(found, { bowl: bowlNeedsDraining(c.quad.fuel) });
+    const at = c.lowPointOn(c.quad, name);
+    return at && { name, at };
   }
 
   /**

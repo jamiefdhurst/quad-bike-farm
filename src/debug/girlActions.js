@@ -675,6 +675,37 @@ export function girlActions(g) {
         c.talkHandsForced = false;
       },
     },
+    // Getting down to look (npc/lookingLow.js, #197): at the nearest of the girls' quads, from where she stands beside it.
+    ...[
+      ['kneel-wheel', 'kneelWheel', '% kneels by a wheel (the nearest quad\'s, squeezing the tyre)'],
+      ['duck-under', 'duckUnder', '% ducks under the engine (the nearest quad\'s, to look)'],
+      ['crouch-low', 'crouchLow', '% crouches at the bowl (the nearest quad\'s fuel tap)'],
+    ].map(([verb, name, label]) => ({
+      verb,
+      label,
+      run: (id) => {
+        const c = girl(id);
+        const q = g.girlUnits.map((u) => u.quad).sort((a, b) => a.position.distanceTo(c.root.position) - b.position.distanceTo(c.root.position))[0];
+        if (!q) return toast('There is no quad on the farm');
+        const d = q.position.distanceTo(c.root.position);
+        if (d > 3) return toast(`The nearest quad is ${d.toFixed(0)} m from ${c.name}: she needs to be stood beside it (within 3 m)`);
+        const at = c.lowPointOn(q, name);
+        if (!at || !c.lookLow(name, at, 6)) return toast(`${c.name} can't now (it needs her stood about with her hands free)`);
+      },
+    })),
+    {
+      verb: 'walk-round',
+      label: '% walks round a quad (the nearest free one, down by a wheel, then drives it)',
+      girls: ['amy'],
+      run: (id) => {
+        const c = girl(id);
+        if (!free(id)) return;
+        const q = freeQuads(c, c.root.position)[0];
+        if (!q) return toast(`No quad ${c.name} could take now`);
+        c.forceWalkRound = true; // items/toolsHost.js walkRoundAhead: this once, whatever the dice say
+        c.requestDrive(q);
+      },
+    },
     {
       verb: 'point-quad',
       label: '% points at the nearest quad (the nearest of the girls\' quads, saying what she thinks of it)',

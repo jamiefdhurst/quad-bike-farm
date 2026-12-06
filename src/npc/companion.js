@@ -18,6 +18,7 @@ import { thrownStates, DEFAULT_THROWN_PARAMS } from './companionThrown.js';
 import { DEFAULT_MOTO_PARAMS } from './motoGo.js';
 import { restingMethods, restingStates } from './companionResting.js';
 import { warmingMethods } from './companionWarming.js';
+import { lowLookMethods } from './companionLowLook.js';
 import { cuppingMethods } from './companionCupping.js';
 import { keepAliveMethods } from './companionKeepAlive.js';
 import { numbMethods } from './companionNumb.js';
@@ -252,6 +253,11 @@ export class Companion {
     // Hands over a running engine on a cold day (companionWarming.js).
     this.warmingAt = null;
     this.rig.posers.push((dt) => this.poseWarming(dt));
+    // Down by a wheel, under the engine or at the bowl, to look (companionLowLook.js, lookingLow.js, #197).
+    this.lowLook = null; // { name, at, left, facing }
+    this.lowLookParams = null; // the game's tunable copy
+    this.walkRoundLook = null; // the game's: before she gets on to drive, where her walk-round gets her down, { name, at } or null
+    this.rig.posers.push((dt) => this.poseLowLook(dt));
     // Something in her right hand: the jerry can, the toolbox, a mug (companionCarrying.js).
     this.carry = null;
     this.carryParams = carryParams;
@@ -1454,7 +1460,7 @@ export class Companion {
 
   /** Stood about with nothing holding her in place (her hands over an engine, a wave, a start), so she may turn to look at something. */
   freeToTurn() {
-    return this.fsm.is('idle') && !this.warmingAt && !this.waving && !this.donning && !this.throwing && !this.recoil && !this.attempt && !this.benchAt && !this.callSpot && !this.waitPinned();
+    return this.fsm.is('idle') && !this.warmingAt && !this.waving && !this.donning && !this.throwing && !this.recoil && !this.attempt && !this.benchAt && !this.lowLook && !this.callSpot && !this.waitPinned();
   }
 
   turnToward(dt, facing) {
@@ -1532,6 +1538,7 @@ Object.defineProperties(Companion.prototype, Object.getOwnPropertyDescriptors(nu
 Object.defineProperties(Companion.prototype, Object.getOwnPropertyDescriptors(carryingMethods));
 Object.defineProperties(Companion.prototype, Object.getOwnPropertyDescriptors(cuppingMethods));
 Object.assign(Companion.prototype, wavingMethods);
+Object.assign(Companion.prototype, lowLookMethods);
 Object.assign(Companion.prototype, donningMethods);
 Object.defineProperties(Companion.prototype, Object.getOwnPropertyDescriptors(controlHandsMethods));
 Object.defineProperties(Companion.prototype, Object.getOwnPropertyDescriptors(strandedMethods));
@@ -1777,6 +1784,7 @@ export const STATES = {
       if (this.reactTurn !== null && !this.warmingAt && !this.attempt) this.turnToward(dt, this.reactTurn);
       else if (this.throwing) this.turnToward(dt, this.throwing.facing); // to where she's throwing
       else if (this.waitTurn != null) this.turnToward(dt, this.waitTurn); // to the tyre she's kicking or the seat she's wiping
+      else if (this.lowLook) this.turnToward(dt, this.lowLook.facing); // to the wheel or the engine she's down at (#197)
       else if (this.lookTurn !== null && this.freeToTurn()) this.turnToward(dt, this.lookTurn);
       else if (this.pairFacing != null && this.freeToTurn()) {
         // Stood with her friend: facing her, opened up to you when you come over (pair.js). She keeps facing that way after.
@@ -1804,6 +1812,7 @@ export const STATES = {
       if (this.lookLeadLeft <= 0) this.rig.play('Walking', { fade: 0.25 });
     },
     exit() {
+      this.forceWalkRound = false; // the debug panel's, for this walk only (items/toolsHost.js walkRoundAhead)
       this.endClimb(); // over on the far side if she was part-way over a gate
       this.endGait(); // stood up straight if a slip had her down
       this.mayJog = false;
@@ -1816,6 +1825,14 @@ export const STATES = {
       const pace = walkPace(this.pace, { wet: this.wetNow, tired: this.needs.rest, excited: this.needs.excitement, mood: this.mood.pace(this.params) }, this.params);
       this.paceMul = pace.mul;
       this.mayJog = pace.jog === 'auto' ? data.goal !== 'prank' && data.goal !== 'wander' : pace.jog === 'yes';
+      // Down by the wheel on her walk-round (#197), then up and on.
+      if (data.lowWait > 0) {
+        if (this.lowLook) this.turnToward(dt, this.lowLook.facing);
+        if ((data.lowWait -= dt) > 0 && (this.lowLook || (this.lowReach ?? 0) > 0.005)) return; // down, or still getting up
+        // Up again (or the quad moved off and got her up): on as she would have without it, through the guards below.
+        data.lowWait = 0;
+        this.rig.play('Walking', { fade: 0.25 });
+      }
       if (this.lookLeadLeft > 0) {
         if ((this.lookLeadLeft -= dt) > 0) return;
         this.rig.play('Walking', { fade: 0.25 });
@@ -1853,7 +1870,8 @@ export const STATES = {
           this.fsm.transition('idle', { facing: t.facing });
         } else if (data.goal === 'board') this.fsm.transition('boarding');
         else if (data.goal === 'mount') this.fsm.transition('mounting', { side: t.side });
-        // If you've beaten her to the front seat, she gets on the back.
+        // If you've beaten her to the front seat, she gets on the back; to drive, Amy may walk round it first, down by a wheel (#197).
+        else if (data.goal === 'drive' && !this.quad.rider && this.startWalkRoundLow(data)) return;
         else if (data.goal === 'drive') this.fsm.transition('mounting', { side: t.side, seat: this.quad.rider ? 'pillion' : 'rider' });
         else if (data.goal === 'start') this.fsm.transition('starting', { facing: t.facing, side: t.side });
         else if (data.goal === 'crank') this.fsm.transition('cranking', { facing: t.facing });

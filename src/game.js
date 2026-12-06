@@ -6411,8 +6411,7 @@ export class Game {
     };
     if (c && gb.session?.phase !== 'going' && unitOk) {
       c.benchAt = spot;
-      const q = unit.quad.position;
-      c.attend({ x: q.x, y: q.y + 0.7, z: q.z }, { weight: 4 });
+      c.workAtBench(gb.session, unit.quad); // watching it, and down at the wheel, the carb or the plug for a step that has her there (#197)
     } else if (c) c.benchAt = null;
     for (const e of gb.update(dt, ctx)) this.handleGirlBench(e);
   }
