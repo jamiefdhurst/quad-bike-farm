@@ -124,12 +124,23 @@ export const DEFAULT_PROJECT_PARAMS = {
   levelHigh: 1,
   wearLow: 0.85, // and its engine this worn
   wearHigh: 0.95,
+  runsWithLeft: 2, // it won't start while more than this many of the faults it came with are still there
+};
+
+export const PROJECT_PARAM_RANGES = {
+  faultsMin: [1, 8, 1],
+  faultsMax: [1, 8, 1],
+  levelLow: [0.15, 1, 0.05],
+  levelHigh: [0.15, 1, 0.05],
+  wearLow: [0, 1, 0.05],
+  wearHigh: [0, 1, 0.05],
+  runsWithLeft: [0, 8, 1],
 };
 
 /**
- * A project's history (#1695): four to six faults its spec has the parts for, at high levels, and a worn engine. So that it does not start until
- * some are put right, the battery posts are corroded through (the starter only clicks) on anything with a battery, and a petrol engine's plug is
- * fouled (`fouled`: it won't fire, on the key, the pull cord or the handle), the plug job and the wire brush being the first jobs on it.
+ * A project's history (#1695): four to six faults its spec has the parts for, at high levels, and a worn engine. It won't start while more than
+ * `runsWithLeft` of them are still there (farm/boughtCondition.js); on top of that the battery terminals are corroded through (the starter only
+ * clicks) on anything with a battery, and a petrol engine's plug is fouled (`fouled`), so the wire brush and a new plug are good first jobs.
  * `can` is the kinds the vehicle has the parts for: a built unit's own (`quad.faults.kinds`), or worked out from the spec.
  * Returns { wear, faults: [{ kind, level }], tinker: null, lastRider: null, fouled }.
  */

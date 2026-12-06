@@ -73,7 +73,7 @@ import { DEFAULT_ARRIVAL_PARAMS, ARRIVAL_PARAM_RANGES, dealArrival, liftSeats, c
 import { Favour, FAVOUR_PARAM_RANGES } from './npc/favour.js';
 import { FallingOut, FALLING_OUT_PARAM_RANGES } from './npc/fallingOut.js';
 import { Romance, Tryst, ROMANCE_PARAM_RANGES } from './npc/romance.js';
-import { pickHistory, pickFaultChance } from './vehicle/history.js';
+import { pickHistory, pickFaultChance, DEFAULT_PROJECT_PARAMS, PROJECT_PARAM_RANGES } from './vehicle/history.js';
 import { isBrandNew } from './vehicle/pristine.js';
 import { dealBoughtCondition, isProject, sellCondition } from './farm/boughtCondition.js';
 import { TyreSet, dealTyres, DEFAULT_TYRE_PARAMS, TYRE_PARAM_RANGES } from './vehicle/tyres.js';
@@ -535,6 +535,7 @@ export class Game {
     // The purse and what you bought and sold (farm/classifieds.js). A new farm's purse is dealt from the farm seed; a saved one is put back over it.
     this.marketParams = { ...DEFAULT_MARKET_PARAMS };
     registerTuning('Second-hand market', this.marketParams, MARKET_PARAM_RANGES);
+    registerTuning('Projects off the cork board', DEFAULT_PROJECT_PARAMS, PROJECT_PARAM_RANGES); // what a project comes with (farm/boughtCondition.js, #1695)
     this.market = new Market(this.marketParams, createRandom(this.farmSeed ^ 0x7ea5));
     this.market.restore(this.farm.save?.market);
     this.shedParams = { ...DEFAULT_SHED_PARAMS }; // the barn's compressor, parts washer and pit, bought from the catalogue (farm/shed.js)

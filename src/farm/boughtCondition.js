@@ -15,6 +15,23 @@ export const isProject = (unit) => !!unit.spec?.project;
 /** A project's own random stream: the farm's seed and its unit id, so it comes the same each load. */
 const projectRandom = (farmSeed, id) => createRandom((farmSeed ^ 0x9e0c7 ^ [...String(id)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) | 0, 7)) >>> 0);
 
+/** How many of the faults a project came with (`kinds`) are still on it. */
+export const faultsLeft = (faults, kinds) => kinds.filter((k) => faults.has(k)).length;
+
+/**
+ * Holds a project's engine from catching while more than `runsWithLeft` of the faults it came with are left. It is worked out from its faults,
+ * which the save keeps, and its dealt kinds, which come the same each load, so nothing new is saved: the engine's own `startBlocked` (an engine
+ * pulled at the bench) still counts, alongside.
+ */
+function blockUntilMended(engine, faults, kinds, P) {
+  let own = !!engine.startBlocked;
+  Object.defineProperty(engine, 'startBlocked', {
+    configurable: true,
+    get: () => own || faultsLeft(faults, kinds) > P.runsWithLeft,
+    set: (v) => { own = !!v; },
+  });
+}
+
 /** Puts a project's wreck on `unit`: its faults, a worn engine, a fouled plug on a petrol one, and nobody's tinkering. Returns its history. */
 export function makeProject(unit, random, P = DEFAULT_PROJECT_PARAMS) {
   const q = unit.quad;
@@ -25,6 +42,7 @@ export function makeProject(unit, random, P = DEFAULT_PROJECT_PARAMS) {
   unit.engine.wear = h.wear;
   if (h.fouled) unit.engine.fouling = 1; // it won't fire until the plug is changed
   unit.leftovers = null;
+  blockUntilMended(unit.engine, q.faults, h.faults.map((f) => f.kind), P);
   return h;
 }
 
