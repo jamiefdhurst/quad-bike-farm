@@ -186,11 +186,11 @@ function patch(material, uniforms, kind) {
 }
 
 /**
- * Which of her dressed parts take mud, and how: the wellies, trainers and welly socks caked from the foot up, and the cloth of the shorts or
+ * Which of her dressed parts take mud, and how: the wellies (welly socks are drawn with them) and trainers caked from the foot up, and the cloth of the shorts or
  * long bottoms, coat and tops; not buttons, stitching, logo or tie.
  */
 export function mudKindOfPart(name, skinned) {
-  if (/(Welly|Trainer|Sock)(Foot)?$/.test(name)) return 'welly';
+  if (/(Welly|Trainer)(Foot)?$/.test(name)) return 'welly';
   if (!skinned || /Buttons|Placket|Logo|Vee|Groove|tie$/i.test(name)) return null;
   return 'cloth';
 }

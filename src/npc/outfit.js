@@ -483,39 +483,45 @@ function cutNeckline(rig, body, line) {
 const wellyShaft = (t, r) => Math.min(r, 0.075) + 0.006 + (t < 0.32 ? 0.012 * (1 - (t - 0.24) / 0.08) : 0) + (t > 0.85 ? (0.018 * (t - 0.85)) / 0.15 : 0);
 
 /**
- * Thick welly socks (#183): come up out of each welly and folded down over its top, a ribbed band from just above its rim to a hand
- * below it, standing off the welly, its fold rounded over the rim.
+ * A thick welly sock (#183), as geometry: come up out of the welly and folded down over its top, a ribbed band from just above its rim to a
+ * hand below it, standing off the welly, its fold rounded over the rim. Non-indexed, with its colours and a `rough` of 1 (knit), to be drawn
+ * with its welly's shaft (addWellies) rather than as a mesh of its own: the frame budget counts every girl's pieces.
  */
-function addSocks(rig, color) {
-  const mesh = bodyMesh(rig);
-  if (!mesh) return null;
+function sockGeometry(rig, mesh, knee, end, color) {
   const knit = new THREE.Color(color);
-  for (const side of ['Left', 'Right']) {
-    if (!rig.bones[`${side}Leg`] || !rig.bones[`${side}Foot`]) continue;
-    const knee = bonePos(rig, `${side}Leg`);
-    const ankle = bonePos(rig, `${side}Foot`);
-    const end = ankle.clone().addScaledVector(ankle.clone().sub(knee).normalize(), 0.065); // the welly's own length
-    const rings = [0.205, 0.212, 0.222, 0.235, 0.25, 0.27, 0.29, 0.31, 0.33, 0.345];
-    // Over the rim: at the fold's crown it turns in over the welly's top edge, then hangs down outside it a few millimetres off.
-    const off = (t, r) => wellyShaft(Math.max(t, 0.24), r) + 0.0055 - (t < 0.222 ? (0.222 - t) * 0.55 : 0) + (t > 0.33 ? -0.0015 : 0);
-    const geo = fittedShell(rig, mesh, knee, end, rings, off, { segments: 48, fallback: 0.05, reach: 0.1, outermost: true });
-    // Ribs down the band, the folded edge at its foot a shade darker, and the crown lighter where it turns over.
-    const n = geo.attributes.position.count;
-    const per = 49;
-    const colors = [];
-    for (let i = 0; i < n; i++) {
-      const row = Math.floor(i / per);
-      const col = i % per;
-      const rib = col % 2 ? 0.82 : 1;
-      const k = rib * (row === rings.length - 1 ? 0.7 : row <= 1 ? 1.08 : 1);
-      colors.push(knit.r * k, knit.g * k, knit.b * k);
-    }
-    geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-    const sock = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide }));
-    sock.name = `${side.toLowerCase()}Sock`;
-    attachToBone(rig, sock, `${side}Leg`);
+  const rings = [0.205, 0.212, 0.222, 0.235, 0.25, 0.27, 0.29, 0.31, 0.33, 0.345];
+  // Over the rim: at the fold's crown it turns in over the welly's top edge, then hangs down outside it a few millimetres off.
+  const off = (t, r) => wellyShaft(Math.max(t, 0.24), r) + 0.0055 - (t < 0.222 ? (0.222 - t) * 0.55 : 0) + (t > 0.33 ? -0.0015 : 0);
+  const geo = fittedShell(rig, mesh, knee, end, rings, off, { segments: 48, fallback: 0.05, reach: 0.1, outermost: true });
+  // Ribs down the band, the folded edge at its foot a shade darker, and the crown lighter where it turns over.
+  const n = geo.attributes.position.count;
+  const per = 49;
+  const colors = [];
+  for (let i = 0; i < n; i++) {
+    const row = Math.floor(i / per);
+    const rib = (i % per) % 2 ? 0.82 : 1;
+    const k = rib * (row === rings.length - 1 ? 0.7 : row <= 1 ? 1.08 : 1);
+    colors.push(knit.r * k, knit.g * k, knit.b * k);
   }
-  return { socks: true };
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  const flat = geo.toNonIndexed();
+  flat.setAttribute('rough', new THREE.Float32BufferAttribute(new Array(flat.attributes.position.count).fill(1), 1));
+  return flat;
+}
+
+/** A welly's material with a per-point colour and roughness (`rough`), so a sock drawn with its shaft stays matte beside the rubber. */
+function sockedWellyMaterial() {
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide });
+  mat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('void main() {', 'attribute float rough;\nvarying float vRough;\nvoid main() {')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vRough = rough;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vRough;')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = vRough;');
+  };
+  mat.customProgramCacheKey = () => 'sockedWelly';
+  return mat;
 }
 
 /**
@@ -668,30 +674,30 @@ function trainerGeometry(data, side, ankle, toe) {
 }
 
 /** Rubber boots: a shaft fitted round each shin and a chunky foot over the shoe. */
-function addWellies(rig, color) {
+function addWellies(rig, color, socks = null) {
   const mesh = bodyMesh(rig);
   if (!mesh) return;
   const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.42, side: THREE.DoubleSide });
+  const socked = socks ? sockedWellyMaterial() : null; // with socks folded over their tops (#183), drawn with the shaft
   for (const side of ['Left', 'Right']) {
     if (!rig.bones[`${side}Leg`] || !rig.bones[`${side}Foot`]) continue;
     const knee = bonePos(rig, `${side}Leg`);
     const ankle = bonePos(rig, `${side}Foot`);
     // Shaft from a little below the knee to just past the ankle, flared at the top
     // so the jeans tuck in rather than poke out.
-    const shaft = new THREE.Mesh(
-      fittedShell(
-        rig,
-        mesh,
-        knee,
-        ankle.clone().addScaledVector(ankle.clone().sub(knee).normalize(), 0.065),
-        [0.24, 0.3, 0.45, 0.6, 0.75, 0.88, 0.95, 1.0],
-        // Flared at the top; widening again at the bottom to meet the boot foot.
-        wellyShaft,
-        // Short reach so the other leg isn't caught; outermost so the jeans hem tucks inside.
-        { segments: 16, fallback: 0.05, reach: 0.1, outermost: true },
-      ),
-      mat,
-    );
+    const end = ankle.clone().addScaledVector(ankle.clone().sub(knee).normalize(), 0.065);
+    // Flared at the top; widening again at the bottom to meet the boot foot. Short reach so the other leg isn't caught; outermost so the
+    // jeans hem tucks inside.
+    let geo = fittedShell(rig, mesh, knee, end, [0.24, 0.3, 0.45, 0.6, 0.75, 0.88, 0.95, 1.0], wellyShaft, { segments: 16, fallback: 0.05, reach: 0.1, outermost: true });
+    if (socks) {
+      const rubber = geo.toNonIndexed();
+      const c = new THREE.Color(color);
+      const n = rubber.attributes.position.count;
+      rubber.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: n * 3 }, (_, i) => [c.r, c.g, c.b][i % 3]), 3));
+      rubber.setAttribute('rough', new THREE.Float32BufferAttribute(new Array(n).fill(0.42), 1));
+      geo = mergeGeometries([rubber, sockGeometry(rig, mesh, knee, end, socks)]);
+    }
+    const shaft = new THREE.Mesh(geo, socks ? socked : mat);
     shaft.name = `${side.toLowerCase()}Welly`;
     attachToBone(rig, shaft, `${side}Leg`);
 
@@ -2283,8 +2289,7 @@ function addEachGarment(rig, outfit) {
     wear(rig, 'shorts', [outfit.shorts, !!outfit.coat, kind, tucked], () => addBottom(rig, outfit.shorts, !!outfit.coat, kind, tucked));
   }
   if (outfit.wellies && feet.trainers) wear(rig, 'trainers', [TRAINER_COLOUR], () => addTrainers(rig));
-  else if (outfit.wellies) wear(rig, 'wellies', [outfit.wellies], () => addWellies(rig, outfit.wellies));
-  if (outfit.wellies && feet.socks) wear(rig, 'socks', [feet.socks], () => addSocks(rig, feet.socks));
+  else if (outfit.wellies) wear(rig, 'wellies', [outfit.wellies, feet.socks], () => addWellies(rig, outfit.wellies, feet.socks)); // socks drawn with the shaft
 }
 
 /**

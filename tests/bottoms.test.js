@@ -142,7 +142,7 @@ describe('the trainers line', () => {
 describe('the long bottoms take mud', () => {
   it('as cloth, and the trainers and welly socks caked from the foot up as the wellies are', () => {
     for (const n of ['jeans', 'leggings', 'joggers']) expect(mudKindOfPart(n, true)).toBe('cloth');
-    for (const n of ['leftTrainer', 'rightTrainer', 'leftSock', 'rightSock']) expect(mudKindOfPart(n, false)).toBe('welly');
+    for (const n of ['leftTrainer', 'rightTrainer', 'leftWelly', 'rightWelly']) expect(mudKindOfPart(n, false)).toBe('welly'); // welly socks are drawn with the shaft
   });
 });
 
