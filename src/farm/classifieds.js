@@ -213,8 +213,8 @@ export function usedSpec(spec, record) {
     label: boughtLabel(spec),
     ...(spec.car ? { owner: undefined } : {}), // a quad's `owner` is only who goes for it first, and stays
     bodyColor: record.colour,
-    hoursRange: [record.hours, record.hours + 1], // a range with some width: the tractor and UTV divide by it
-    odoRange: [record.miles, record.miles + 1],
+    hoursRange: [record.hours, record.hours + (record.brandNew ? 0.1 : 1)], // a range with some width: the tractor and UTV divide by it (narrow on a new one, #1694)
+    odoRange: [record.miles, record.miles + (record.brandNew ? 0.1 : 1)],
     bodyWear: record.bodyWear,
     wearRange: record.brandNew ? [0, 0] : [Math.max(spec.wearRange?.[0] ?? 0, record.wear * 0.5), Math.max(spec.wearRange?.[1] ?? 0, record.wear * 0.7)],
     ...(record.brandNew ? { brandNew: true } : {}), // arrives pristine, and stays free of what a previous owner leaves (vehicle/pristine.js, #1694)

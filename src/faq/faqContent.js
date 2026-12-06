@@ -3239,7 +3239,7 @@ export const FAQ_SECTIONS = [
       {
         q: 'How do I buy another vehicle?',
         a: `Check the cork board of small ads on the barn's back wall, south of the calendar and the records, and press <kbd>E</kbd> for a close look. Most days it is bare, but
-          now and then a neighbour has something for sale: a quad, the tractor, the buggy or a Moorland, in a colour that may not be the one you know, worn to some degree.
+          now and then a neighbour has something for sale: a quad, the tractor, the buggy or a Moorland, in a colour that may not be the one you know, worn to some degree (or, now and then, brand new).
           Each ad has a photo of the vehicle pinned to its corner, in that colour and showing its wear, and the close look shows it beside the ad's words. Press <kbd>1</kbd>, <kbd>2</kbd> or <kbd>3</kbd> to buy that ad. The money comes out of the tin straight away, and the vehicle mover brings it a couple of hours later on
           her tilt-bed trailer (a toast says about when), or the next morning if you buy it late in the afternoon. Any model can be advertised, one your farm already has too, so you can buy a second of a model: it arrives as a machine of its own beside the first, and the girls
           call it the newer one. A second-hand Finch or Griffin is nobody's car: it is parked out with the other bought vehicles rather than in a girl's spot on the pad, and

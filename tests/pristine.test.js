@@ -70,3 +70,11 @@ describe('a brand-new vehicle (#1694)', () => {
     expect(old.wearRange[1]).toBeGreaterThan(0);
   });
 });
+
+describe('a brand-new one\'s meters (#1694)', () => {
+  it('read what the ad said, give or take a tenth', () => {
+    const spec = usedSpec(byId.crag, { specId: 'crag', colour: 0x3f5f7a, hours: 0, miles: 19, wear: 0, bodyWear: 0, brandNew: true });
+    expect(spec.odoRange[1]).toBeLessThan(20);
+    expect(spec.odoRange[1]).toBeGreaterThan(spec.odoRange[0]);
+  });
+});
