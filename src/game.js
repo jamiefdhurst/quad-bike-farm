@@ -247,7 +247,7 @@ import { carryParams, CARRY_PARAM_RANGES, carryWeight } from './npc/carrying.js'
 import { dealPoloOpen } from './npc/polo.js';
 import { dealOutfit, outfitsFor, outfitRemark, DEFAULT_OUTFIT_PARAMS, OUTFIT_PARAM_RANGES } from './npc/outfits.js';
 import { dealPonytail, DEFAULT_PONYTAIL_PARAMS, PONYTAIL_PARAM_RANGES } from './npc/ponytail.js';
-import { weatherWear, DEFAULT_ACCESSORY_PARAMS, ACCESSORY_PARAM_RANGES, mudRemark, DEFAULT_BOTTOM_PARAMS, BOTTOM_PARAM_RANGES } from './npc/accessories.js';
+import { weatherWear, mudRemark, DEFAULT_WEATHER_WEAR_PARAMS, WEATHER_WEAR_PARAM_RANGES } from './npc/accessories.js';
 import { DEFAULT_BODY_SHAKE_PARAMS, BODY_SHAKE_PARAM_RANGES } from './npc/bodyShake.js';
 import { Jumpers, JUMPER_PARAM_RANGES, dealJumperColours } from './npc/jumpers.js';
 import { JumperRail } from './world/jumperRail.js';
@@ -1312,7 +1312,7 @@ export class Game {
     const shirtTieRandom = createRandom((this.farmSeed ^ 0x7e1e) + this.farm.day * 7919); // the shirt and tie's own, so it moved nobody's other outfits
     const ponytailRandom = createRandom((this.farmSeed ^ 0x9a17) + this.farm.day * 7919); // her hair tied back (npc/ponytail.js), its own too
     this.ponytailParams = { ...DEFAULT_PONYTAIL_PARAMS };
-    const dealWeatherWear = weatherWear(this.farmSeed, this.farm.day, this.weather, (this.accessoryParams = { ...DEFAULT_ACCESSORY_PARAMS }), (this.bottomParams = { ...DEFAULT_BOTTOM_PARAMS })); // a hat and gloves, sunglasses or a hair band, and her bottoms and feet, for the day's weather (npc/accessories.js, npc/bottoms.js), on streams of their own
+    const dealWeatherWear = weatherWear(this.farmSeed, this.farm.day, this.weather, (this.weatherWearParams = { ...DEFAULT_WEATHER_WEAR_PARAMS })); // a hat and gloves, sunglasses or a hair band, and her bottoms and feet, for the day's weather (npc/accessories.js, npc/bottoms.js), on streams of their own
     this.bodyShakeParams = { ...DEFAULT_BODY_SHAKE_PARAMS };
     const warm = this.weather.peak > this.outfitParams.warmAbove;
     const forcedOutfit = new URLSearchParams(location.search).get('outfit');
@@ -1837,8 +1837,7 @@ export class Game {
     registerTuning('Wax jackets', this.coats.p, COAT_PARAM_RANGES);
     registerTuning('Outfits', this.outfitParams, OUTFIT_PARAM_RANGES);
     registerTuning('Ponytail', this.ponytailParams, PONYTAIL_PARAM_RANGES);
-    registerTuning('Accessories for the weather', this.accessoryParams, ACCESSORY_PARAM_RANGES);
-    registerTuning('Bottoms for the weather', this.bottomParams, BOTTOM_PARAM_RANGES);
+    registerTuning('Dressing for the weather', this.weatherWearParams, WEATHER_WEAR_PARAM_RANGES);
     registerTuning('Body shake', this.bodyShakeParams, BODY_SHAKE_PARAM_RANGES);
     registerTuning('Helmets and goggles', this.headgear.p, HEADGEAR_PARAM_RANGES);
     registerTuning('Red diesel mistake', this.dieselMistake.p, DIESEL_MISTAKE_PARAM_RANGES);

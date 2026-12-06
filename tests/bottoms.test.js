@@ -107,7 +107,7 @@ describe('bottoms for the weather', () => {
 describe('what they wear for the weather, dealt for the day', () => {
   it('deals each girl her accessories and bottoms from their own streams, as dealing each straight from its stream does', () => {
     const weather = { peak: 17, kind: 'sunny' };
-    const deal = weatherWear(1234, 5, weather, DEFAULT_ACCESSORY_PARAMS, DEFAULT_BOTTOM_PARAMS);
+    const deal = weatherWear(1234, 5, weather);
     const acc = createRandom((1234 ^ 0xacc5) + 5 * 7919);
     const bot = createRandom((1234 ^ 0xb077) + 5 * 7919);
     for (const g of girls) {
@@ -115,7 +115,7 @@ describe('what they wear for the weather, dealt for the day', () => {
       expect(deal(g), g.id).toEqual(want);
     }
     // The same farm and day replay the same.
-    const day = () => weatherWear(1234, 5, weather, DEFAULT_ACCESSORY_PARAMS, DEFAULT_BOTTOM_PARAMS);
+    const day = () => weatherWear(1234, 5, weather);
     const [one, two] = [day(), day()];
     expect(girls.map((g) => one(g))).toEqual(girls.map((g) => two(g)));
   });
