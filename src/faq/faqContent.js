@@ -3267,18 +3267,18 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'What is a project in the small ads?',
-        a: `About one ad in twelve says "Project. Non-runner, spares or repair". It is a vehicle in a terrible state, for a quarter of the going rate: worn right out, with
-          four to six things badly wrong with it, and it will not start until you have put right all but two of them. Everything wrong with one can be fixed in the barn,
-          with the toolbox and the bench. Anything with a battery has its battery terminals corroded through, so clean those with the wire brush and the starter will
-          turn, and a petrol one wants a new plug. Then look it over and work through the rest. A project mended is a good machine for very little money, and it is worth more to a buyer than you paid.`,
-        tip: 'A project off the cork board is cheap and will not start until most of what is wrong with it is fixed.',
+        a: `About one ad in twelve says "Project. Spares or repair". It is a vehicle in a terrible state, for a quarter of the going rate: worn right out, with
+          four to six things badly wrong with it, such as a filthy carb, perished engine mounts, a slipping belt or a bent track rod. It still goes, just badly.
+          Everything wrong with one can be fixed in the barn, with the toolbox and the bench: look it over and work through it. A buyer offers very little for one
+          until you have put right all but two of the things it came with, but mended it is a good machine for very little money, and worth more than you paid.`,
+        tip: 'A project off the cork board is cheap and runs badly: mend it in the barn and it is worth more than you paid.',
       },
       {
         q: 'How do I sell a vehicle?',
         a: `At the cork board in the barn, press <kbd>E</kbd> and then <kbd>&rarr;</kbd> for the page of what a buyer would take. Each vehicle on the farm is listed with an offer,
           and a note on what pulled it down (a tired engine, a rough body, faults), with a photo of it as it is now. Press its number, then the same number again to sell it. You get the money at once, and the toast says when the vehicle
           mover comes for it: later the same day if you sell it early enough, otherwise in the morning. You can use it until she takes it. <kbd>&larr;</kbd> goes back to the ads. A buyer never pays as much as the board charges for the same
-          one, so buying to sell on loses money. One that will not start fetches very little, less than a project costs, so a project only pays once you have mended it.`,
+          one, so buying to sell on loses money. One that will not start, or a project not yet mended (it says "needs work"), fetches very little, less than a project costs, so a project only pays once you have mended it.`,
         tip: 'To sell a vehicle: E at the cork board, the right arrow for the page, then its number twice.',
       },
       {

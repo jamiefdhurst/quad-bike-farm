@@ -23,9 +23,9 @@ export const DEFAULT_MARKET_PARAMS = {
   wearDiscount: 0.35, // the fraction of the price a fully worn vehicle loses
   newAdChance: 0.04, // an ad's chance of being for a brand-new one, unworn, at more than the going rate (#1694)
   newPremium: 0.6, // how far over the going rate a brand-new one costs, as a fraction of it
-  projectAdChance: 0.08, // an ad's chance of being for a project: a non-runner, very broken, every fault fixable (#1695)
+  projectAdChance: 0.08, // an ad's chance of being for a project: worn out, very broken but running, every fault fixable (#1695, #1702)
   projectPrice: 0.25, // what a project costs, as a fraction of the going rate
-  nonRunnerPrice: 0.15, // the most a buyer offers for one that won't start, as a fraction of the going rate (under a project's price, so one can't be flipped)
+  nonRunnerPrice: 0.15, // the most a buyer offers for one that won't start, or a project not yet mended, as a fraction of the going rate (under a project's price, so one can't be flipped)
 };
 
 const LEDGER_LENGTH = 5; // deals the tin's card remembers
@@ -100,8 +100,9 @@ export function dealPurse(random, P = DEFAULT_MARKET_PARAMS) {
 
 /**
  * What a buyer offers for a vehicle on the farm, from the going rate and how it is: `cond` is { wear: engine wear 0..1, bodyWear: 0..1,
- * faults: how many it has, nonRunner: it won't start (#1695) } . Returns { price, notes } where notes say what pulled it down, for the card.
- * A non-runner fetches no more than `nonRunnerPrice` of the going rate, under a project's, so a project bought only pays once it is mended.
+ * faults: how many it has, nonRunner: it won't start (#1695), needsWork: a project not yet mended (#1702) } . Returns { price, notes } where notes say what pulled it down, for the card.
+ * A non-runner, or a project still wanting work, fetches no more than `nonRunnerPrice` of the going rate, under a project's price, so a project
+ * bought only pays once it is mended.
  */
 export function sellOffer(specId, cond, P = DEFAULT_MARKET_PARAMS) {
   const sale = FOR_SALE[specId];
@@ -117,7 +118,8 @@ export function sellOffer(specId, cond, P = DEFAULT_MARKET_PARAMS) {
   if (body >= 0.6) notes.push('rough body');
   if (faults > 0) notes.push(faults === 1 ? 'a fault' : `${faults} faults`);
   if (cond.nonRunner) notes.push('non-runner');
-  const paid = cond.nonRunner ? Math.min(fraction, P.nonRunnerPrice) : fraction;
+  else if (cond.needsWork) notes.push('needs work'); // a project not yet mended (#1702)
+  const paid = cond.nonRunner || cond.needsWork ? Math.min(fraction, P.nonRunnerPrice) : fraction;
   return { price: Math.max(10, Math.round((sale.price * paid) / 10) * 10), notes };
 }
 
@@ -202,11 +204,11 @@ export function makeAd(random, specId, spec, n, P = DEFAULT_MARKET_PARAMS) {
   return { id, specId, colour, hours, miles, wear, bodyWear: wear, price, text: adText(specId, colour, hours, wear, price, onMiles ? miles : null) };
 }
 
-/** How a project's ad reads (#1695): "Project. Non-runner, spares or repair" in place of how it has been looked after, with its reading. */
+/** How a project's ad reads (#1695, #1702): "Project. Spares or repair" in place of how it has been looked after, with its reading. */
 export function projectAdText(specId, colour, hours, price, miles = null) {
   const name = colourName(colour);
   const reading = miles === null ? `${hours.toLocaleString('en-GB')} hrs` : `${miles.toLocaleString('en-GB')} miles`;
-  return `${name[0].toUpperCase()}${name.slice(1)} ${fullName(specId)}. Project. Non-runner, spares or repair, ${reading}. £${price.toLocaleString('en-GB')} ono`;
+  return `${name[0].toUpperCase()}${name.slice(1)} ${fullName(specId)}. Project. Spares or repair, ${reading}. £${price.toLocaleString('en-GB')} ono`;
 }
 
 /** How a brand-new one's ad reads (#1694): a road vehicle "unregistered" with its delivery miles, the rest on delivery hours only. No "ono" on a new one. */
