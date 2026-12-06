@@ -157,6 +157,7 @@ export function buildGirlsTab(d) {
     slider(wear, 'dust on her', () => c.mucky.dust, (v) => (c.mucky.dust = v), 0, 1, 0.01);
     show(wear, 'rain on her', () => `${round(c.soaked.soak)} soaked (hair ${round(c.soaked.hair)}), ${round(c.soaked.cold)} cold`);
     slider(wear, 'soaked', () => c.soaked.soak, (v) => (c.soaked.soak = c.soaked.hair = v), 0, 1, 0.01);
+    show(wear, 'colour in her face', () => `${round(c.complexion.flush)} pink, ${round(c.complexion.pale)} pale, ${round(c.complexion.warm)} warm, ${round(c.complexion.freckles)} freckles`);
     wear.close();
 
     // --- How she rates you, and the romance.

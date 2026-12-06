@@ -179,6 +179,8 @@ export const SCENES = [
   { id: 'flask', label: 'Put Amy by the flask on the rock at the top of the hill, with you beside it', lines: [], setup: 'flask' },
   { id: 'lunch', label: 'Set up midday with both girls hungry, and you in the yard, so they fetch their bags and have lunch', lines: ['weather fair', 'weather.time 12.3', 'tp me to yard', 'girl.amy.needs.hunger 0.9', 'girl.jess.needs.hunger 0.9'] },
   { id: 'tz65', label: 'Put the mini moto in the paddock and send Jess for a go on it', lines: ['weather fair', 'weather.time 11'], setup: 'moto' },
+  { id: 'coldFaces', label: 'Put Amy and Jess close in front of you in the yard on a frosty morning, to see the pink high on their cheeks, their pinker noses and ears, the rest of their faces pale, and Jess\'s freckles (#180; scene hotFaces for a hot afternoon)', lines: ['weather.kind fair', 'weather.time 9', 'weather.temperature -3'], setup: 'faces' },
+  { id: 'hotFaces', label: 'Put Amy and Jess close in front of you in the yard on a hot afternoon, to see the even warm flush across their faces and the backs of their necks, and Jess\'s freckles (#180; scene coldFaces for a frosty morning)', lines: ['weather.kind sunny', 'weather.time 15', 'weather.temperature 30'], setup: 'faces' },
   {
     id: 'wardrobe',
     label: 'Line both girls up in the next outfit and layer (run again for the next)',

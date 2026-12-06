@@ -859,6 +859,14 @@ export const FAQ_SECTIONS = [
         tip: 'The girl on the back gets the muddiest. The hose washes the lot off her.',
       },
       {
+        q: 'Why are the girls\' cheeks pink?',
+        a: `The weather and the ride show in their faces. On a frosty morning their cheeks go pink high up, their noses and ears pinker, and the rest
+          of their faces paler; wind and a fast ride on a quad bring up the same pink on a mild day. On a hot afternoon an even warm flush comes up
+          across their faces and the backs of their necks. It comes up over a minute or so and takes a few minutes to fade, so it is still there
+          after the ride. Jess has freckles across her nose and cheeks, more of them in summer.`,
+        tip: 'Pink cheeks on the girls? It is cold, or you have been going fast.',
+      },
+      {
         q: 'Why is the green lane so rutted?',
         a: `Everything that rides down the lane takes the same line, so it wears faster than the fields, and rain makes it worse. Ride it through a wet day
           and the ruts deepen into a bog where the tyres go. Dry weather brings it back, slowly, and about half the ruts are still there the next morning.
