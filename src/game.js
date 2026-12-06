@@ -369,7 +369,6 @@ import { LensMudView } from './effects/lensMudView.js';
 import { DEFAULT_SOAK_PARAMS, SOAK_PARAM_RANGES, updateSoak, soakNoticing, soakRemarked } from './npc/soaking.js';
 import { DEFAULT_MUDDY_PARAMS, MUDDY_PARAM_RANGES, updateMuddiness, noticing, markRemarked } from './npc/muddiness.js';
 import { DEFAULT_COMPLEXION_PARAMS, COMPLEXION_PARAM_RANGES, updateComplexion } from './npc/complexion.js';
-import { DEFAULT_BREATH_PARAMS, BREATH_PARAM_RANGES } from './effects/coldBreath.js';
 import { BreathView } from './effects/breathView.js';
 import { Workshop } from './workshop/workshop.js';
 import { YardPick } from './workshop/yardPick.js';
@@ -1706,10 +1705,7 @@ export class Game {
     registerTuning('Muddy girls', this.muddyParams, MUDDY_PARAM_RANGES);
     this.complexionParams = { ...DEFAULT_COMPLEXION_PARAMS };
     registerTuning('Colour in their faces', this.complexionParams, COMPLEXION_PARAM_RANGES);
-    this.breathParams = { ...DEFAULT_BREATH_PARAMS };
-    registerTuning('Breath in the cold', this.breathParams, BREATH_PARAM_RANGES);
-    this.breathView = new BreathView(this.scene, (x, z) => this.world.heightAt(x, z), this.breathParams); // (#181)
-    this.breathView.setViewport(window.innerHeight * this.renderer.getPixelRatio(), this.camera.fov);
+    this.breathView = new BreathView(this); // breath in the cold (#181)
     this.soakParams = { ...DEFAULT_SOAK_PARAMS };
     registerTuning('Soaked girls', this.soakParams, SOAK_PARAM_RANGES);
     // What is stuck on your view riding an open vehicle (effects/lensMud.js), and the canvas that draws it.
@@ -5669,13 +5665,6 @@ export class Game {
       updateComplexion(c.complexion, dt, { temperature: this.weather.temperature, wind: this.weather.wind, speed }, this.complexionParams, this.season);
       c.girlMud.complexion(c.complexion);
     }
-  }
-
-  /** Breath in the cold (#181): a puff from a girl's mouth when she talks, laughs or pants on a cold day, and yours now and then (effects/coldBreath.js). */
-  updateBreath(dt) {
-    const girls = this.companions.map((c) => ({ who: c, mouth: c.faceParts?.mouth, loudness: c.voice?.loudness() ?? 0, laughing: c.laughLeft > 0, jogging: c.jogging, shown: c.root.visible }));
-    const v = this.player.velocity;
-    this.breathView.update(dt, { girls, camera: this.camera, you: { speed: Math.hypot(v.x, v.z), onFoot: !this.player.isRiding }, wind: { x: this.wind.x, z: this.wind.z }, temperature: this.weather.temperature });
   }
 
   /** How soaked and cold the rain, the hose and the weather make each girl (npc/soaking.js), and what she says about it. */
@@ -11522,7 +11511,7 @@ export class Game {
     this.guard.run('updateMuddiness', () => this.updateMuddiness(dt));
     this.guard.run('updateSoaking', () => this.updateSoaking(dt));
     this.guard.run('updateComplexion', () => this.updateComplexion(dt));
-    this.guard.run('updateBreath', () => this.updateBreath(dt));
+    this.guard.run('updateBreath', () => this.breathView.update(dt));
     this.guard.run('updateMoneyTin', () => this.moneyTin.update(dt));
     this.guard.run('updateVillage', () => this.villageHost.update(dt));
     this.guard.run('updateMarketTalk', () => this.updateMarketTalk(dt));
