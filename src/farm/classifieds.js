@@ -25,6 +25,7 @@ export const DEFAULT_MARKET_PARAMS = {
   newPremium: 0.6, // how far over the going rate a brand-new one costs, as a fraction of it
   projectAdChance: 0.08, // an ad's chance of being for a project: worn out, very broken but running, every fault fixable (#1695, #1702)
   projectPrice: 0.25, // what a project costs, as a fraction of the going rate
+  projectNonRunnerChance: 0.5, // a project's chance of being a non-runner rather than running badly (#1705)
   nonRunnerPrice: 0.15, // the most a buyer offers for one that won't start, or a project not yet mended, as a fraction of the going rate (under a project's price, so one can't be flipped)
 };
 
@@ -47,6 +48,7 @@ export const MARKET_PARAM_RANGES = {
   newPremium: [0, 2, 0.05],
   projectAdChance: [0, 1, 0.01],
   projectPrice: [0.05, 1, 0.05],
+  projectNonRunnerChance: [0, 1, 0.05],
   nonRunnerPrice: [0.05, 0.5, 0.05],
 };
 
@@ -195,7 +197,9 @@ export function makeAd(random, specId, spec, n, P = DEFAULT_MARKET_PARAMS) {
     const miles = Math.round(oLo + (oHi - oLo) * high);
     const wear = Math.round((0.85 + 0.1 * lean) * 100) / 100;
     const price = Math.max(10, Math.round((sale.price * rate * P.projectPrice) / 10) * 10);
-    return { id, specId, colour, hours, miles, wear, bodyWear: wear, price, project: true, text: projectAdText(specId, colour, hours, price, onMiles ? miles : null) };
+    const nonRunner = random() < P.projectNonRunnerChance; // or it runs, badly (#1705)
+    const text = projectAdText(specId, colour, hours, price, onMiles ? miles : null, nonRunner);
+    return { id, specId, colour, hours, miles, wear, bodyWear: wear, price, project: true, ...(nonRunner ? { nonRunner: true } : {}), text };
   }
   const hours = Math.round(hLo + (hHi - hLo) * lean);
   const miles = Math.round(oLo + (oHi - oLo) * lean);
@@ -204,11 +208,11 @@ export function makeAd(random, specId, spec, n, P = DEFAULT_MARKET_PARAMS) {
   return { id, specId, colour, hours, miles, wear, bodyWear: wear, price, text: adText(specId, colour, hours, wear, price, onMiles ? miles : null) };
 }
 
-/** How a project's ad reads (#1695, #1702): "Project. Spares or repair" in place of how it has been looked after, with its reading. */
-export function projectAdText(specId, colour, hours, price, miles = null) {
+/** How a project's ad reads (#1695, #1702, #1705): "Project. Spares or repair", or "Project. Non-runner, spares or repair", in place of how it has been looked after, with its reading. */
+export function projectAdText(specId, colour, hours, price, miles = null, nonRunner = false) {
   const name = colourName(colour);
   const reading = miles === null ? `${hours.toLocaleString('en-GB')} hrs` : `${miles.toLocaleString('en-GB')} miles`;
-  return `${name[0].toUpperCase()}${name.slice(1)} ${fullName(specId)}. Project. Spares or repair, ${reading}. £${price.toLocaleString('en-GB')} ono`;
+  return `${name[0].toUpperCase()}${name.slice(1)} ${fullName(specId)}. Project. ${nonRunner ? 'Non-runner, spares' : 'Spares'} or repair, ${reading}. £${price.toLocaleString('en-GB')} ono`;
 }
 
 /** How a brand-new one's ad reads (#1694): a road vehicle "unregistered" with its delivery miles, the rest on delivery hours only. No "ono" on a new one. */
@@ -246,6 +250,7 @@ export function usedSpec(spec, record) {
     bodyWear: record.bodyWear,
     wearRange: record.brandNew ? [0, 0] : [Math.max(spec.wearRange?.[0] ?? 0, record.wear * 0.5), Math.max(spec.wearRange?.[1] ?? 0, record.wear * 0.7)],
     ...(record.project ? { project: true } : {}), // arrives wrecked, every fault of it fixable (farm/boughtCondition.js, #1695)
+    ...(record.project && record.nonRunner ? { projectNonRunner: true } : {}), // and won't start until it is mostly mended (#1705)
     ...(record.brandNew ? { brandNew: true } : {}), // arrives pristine, and stays free of what a previous owner leaves (vehicle/pristine.js, #1694)
   };
 }
@@ -360,7 +365,7 @@ export class Market {
     this.ads = this.ads.filter((a) => a !== ad);
     const { specId, colour, hours, miles, wear, bodyWear, price } = ad;
     const unitId = nextUnitId(specId, [...taken, ...this.bought.map(unitIdOf)]);
-    const record = { specId, unitId, colour, hours, miles, wear, bodyWear, price, boughtDay: day, ...(ad.brandNew ? { brandNew: true } : {}), ...(ad.project ? { project: true } : {}), ...(Number.isFinite(due) ? { due } : {}) };
+    const record = { specId, unitId, colour, hours, miles, wear, bodyWear, price, boughtDay: day, ...(ad.brandNew ? { brandNew: true } : {}), ...(ad.project ? { project: true } : {}), ...(ad.nonRunner ? { nonRunner: true } : {}), ...(Number.isFinite(due) ? { due } : {}) };
     this.bought.push(record);
     this.note(day, 'bought', specId, price);
     return record;

@@ -19,7 +19,21 @@ const projectRandom = (farmSeed, id) => createRandom((farmSeed ^ 0x9e0c7 ^ [...S
 export const faultsLeft = (faults, kinds) => kinds.filter((k) => faults.has(k)).length;
 
 /**
- * Puts a project's wreck on `unit`: its faults, a worn engine and nobody's tinkering. It still runs, badly (#1702). The kinds it came with stay on
+ * Holds a non-runner project's engine from catching (#1705), however it is cranked, while more than `startsWithLeft` of the faults it came with
+ * are left. Worked out from its faults, which the save keeps, and its dealt kinds, which come the same each load, so nothing else is saved: the
+ * engine's own `startBlocked` (an engine pulled at the bench) still counts, alongside.
+ */
+function blockUntilMended(engine, faults, kinds, P) {
+  let own = !!engine.startBlocked;
+  Object.defineProperty(engine, 'startBlocked', {
+    configurable: true,
+    get: () => own || faultsLeft(faults, kinds) > P.startsWithLeft,
+    set: (v) => { own = !!v; },
+  });
+}
+
+/**
+ * Puts a project's wreck on `unit`: its faults, a worn engine and nobody's tinkering. It runs, badly (#1702), unless it was sold as a non-runner (#1705). The kinds it came with stay on
  * the unit (`projectKinds`), so a buyer can tell how far it has been mended; they come the same each load, so nothing new is saved.
  */
 export function makeProject(unit, random, P = DEFAULT_PROJECT_PARAMS) {
@@ -31,6 +45,7 @@ export function makeProject(unit, random, P = DEFAULT_PROJECT_PARAMS) {
   unit.engine.wear = h.wear;
   unit.leftovers = null;
   unit.projectKinds = h.faults.map((f) => f.kind);
+  if (unit.spec.projectNonRunner) blockUntilMended(unit.engine, q.faults, unit.projectKinds, P); // sold as a non-runner (#1705)
   return h;
 }
 

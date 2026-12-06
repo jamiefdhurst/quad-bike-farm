@@ -136,6 +136,51 @@ describe('a project off the cork board (#1695)', () => {
     }
   });
 
+  it('sold as a non-runner, never catches with more than startsWithLeft faults left, and catches once it has no more (#1705)', () => {
+    for (const id of ['bruin', 'crag', 'tor']) {
+      const spec = usedSpec(allSpecs.find((s) => s.id === id), { specId: id, colour: 0x1d4fa3, hours: 900, miles: 9000, wear: 0.9, bodyWear: 0.9, project: true, nonRunner: true });
+      expect(spec.projectNonRunner).toBe(true);
+      const faults = new Faults();
+      faults.kinds = faultKindsFor(spec);
+      const engine = new EngineModel({ ...DEFAULT_ENGINE_PARAMS, ...spec.engine });
+      const unit = { id: `${id}-2`, spec, engine, quad: { faults } };
+      const h = makeProject(unit, createRandom(9));
+      const kinds = h.faults.map((f) => f.kind);
+      const crank = () => {
+        engine.setIgnition(true);
+        engine.setTemperature(1);
+        const diesel = engine.params.compressionIgnition ? 1 : 0;
+        for (let t = 0; t < 1200; t++) {
+          engine.update(0.05, { starter: true, throttle: 0.2, fuel: 1, diesel, dirt: faults.dirt, airLeak: faults.airLeak, valveLoose: faults.valveLoose });
+          if (engine.state === EngineState.RUNNING) return true;
+        }
+        return false;
+      };
+      for (const f of h.faults) {
+        if (faultsLeft(faults, kinds) <= P.startsWithLeft) break;
+        expect(engine.startBlocked).toBe(true);
+        expect(wontStart(unit), id).toBe(true);
+        expect(crank(), `${id} with ${faultsLeft(faults, kinds)} left`).toBe(false);
+        faults.fix(f.kind);
+      }
+      expect(engine.startBlocked, id).toBe(false);
+      engine.fouling = 0; // all that cranking flooded it and flattened the battery: dried out and charged, as you would
+      engine.battery = 1;
+      expect(crank(), id).toBe(true);
+      engine.startBlocked = true; // its engine pulled at the bench still counts
+      expect(engine.startBlocked).toBe(true);
+    }
+  });
+
+  it('sold running, is not held at all (#1705)', () => {
+    const spec = usedSpec(allSpecs.find((s) => s.id === 'bruin'), { specId: 'bruin', colour: 0x1d4fa3, hours: 900, miles: 0, wear: 0.9, bodyWear: 0.9, project: true });
+    const faults = new Faults();
+    faults.kinds = faultKindsFor(spec);
+    const unit = { id: 'bruin-2', spec, engine: new EngineModel(), quad: { faults } };
+    makeProject(unit, createRandom(9));
+    expect(unit.engine.startBlocked).toBe(false);
+  });
+
   it('comes the same each load from its own stream, so the save keeps only its faults', () => {
     const spec = usedSpec(allSpecs.find((s) => s.id === 'bruin'), { specId: 'bruin', colour: 0x1d4fa3, hours: 900, miles: 0, wear: 0.9, bodyWear: 0.9, project: true });
     const load = () => {
