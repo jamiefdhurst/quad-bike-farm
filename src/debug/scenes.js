@@ -119,8 +119,9 @@ export const SCENES = [
   { id: 'keyInGrass', label: 'Put you in the hay meadow at midday with the Farm 300 key left in the long grass 2 m ahead of you, to see it sunk in the grass, gone a few steps back, and picked up with E', lines: ['weather.time 12', 'tp me to hay', 'key farm300 grass'] },
   {
     id: 'frost',
-    label: 'Set up a frosty dawn, every vehicle stone cold',
+    label: 'Set up a frosty dawn, every vehicle stone cold, with Amy and Jess stood talking and laughing a few steps in front of you in the yard: their breath shows at their mouths and drifts off in the wind, and yours now and then at the bottom of the view (#181)',
     lines: ['weather sunny', 'weather.temperature -4', 'weather.time 6.8', 'weather.puddleIce 1', 'cool all', 'tp me to yard'],
+    setup: 'frostBreath',
   },
   {
     id: 'frozenpond',
