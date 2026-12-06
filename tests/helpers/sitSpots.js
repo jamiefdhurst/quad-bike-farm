@@ -8,7 +8,7 @@ import { quickRays } from './rays.js';
 const LEG = /^(Left|Right)(UpLeg|Leg|Foot|ToeBase|Toe_End)$/;
 const STRIDE = 2; // every other point of a piece: plenty for a leg, and half the rays
 
-/** The pieces she has on that move with her legs, by name: { mesh, points: [vertex index, 'thigh' | 'shin'] }. */
+/** The pieces she has on that move with her legs, by name: { mesh, points: [vertex index, 'thigh' | 'shin', the bone it moves with] }. */
 export function legPieces(rig) {
   const out = [];
   rig.root.traverse((o) => {
@@ -27,21 +27,29 @@ export function legPieces(rig) {
         if (w > best) [best, bone] = [w, si.getComponent(i, k)];
       }
       const m = LEG.exec(bones[bone]?.name ?? '');
-      if (m) points.push([i, m[2] === 'UpLeg' ? 'thigh' : 'shin']);
+      if (m) points.push([i, m[2] === 'UpLeg' ? 'thigh' : 'shin', bones[bone]]);
     }
     if (points.length) out.push({ mesh: o, points });
   });
   return out;
 }
 
-/** Each leg point of `pieces` as posed now, in world space: { p, part, piece }. */
+/** Each leg point of `pieces` as posed now, in world space: { p, part, piece, bone } (`bone` the nearest point on its bone, inside her). */
 export function legPoints(pieces) {
   const out = [];
+  const a = new THREE.Vector3();
+  const b = new THREE.Vector3();
+  const line = new THREE.Line3();
   for (const { mesh, points } of pieces) {
     mesh.updateMatrixWorld(true);
-    for (const [i, part] of points) {
+    for (const [i, part, bone] of points) {
       const p = mesh.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(mesh.matrixWorld);
-      out.push({ p, part, piece: mesh.name });
+      bone.getWorldPosition(a);
+      const child = bone.children.find((c) => c.isBone);
+      if (child) child.getWorldPosition(b);
+      else b.copy(a);
+      line.set(a, b);
+      out.push({ p, part, piece: mesh.name, bone: line.closestPointToPoint(p, true, new THREE.Vector3()) });
     }
   }
   return out;
@@ -97,6 +105,39 @@ export function solids(model, leaveOut) {
       }
       return { depth: deepest, what };
     },
+    /**
+     * How far a point of her skin is past a surface between it and its bone (her leg's middle, which is in her), measured square to that
+     * surface: through a fender's shell or into a seat's top, whether or not the part is closed. { depth, what }.
+     */
+    through(p, bone) {
+      const d = p.clone().sub(bone);
+      const len = d.length();
+      if (len < 1e-6) return { depth: 0, what: null };
+      ray.set(bone, d.divideScalar(len));
+      ray.far = len;
+      const seg = new THREE.Box3().setFromPoints([bone, p]);
+      let first = null;
+      for (const { mesh, box } of meshes) {
+        if (!box.intersectsBox(seg)) continue;
+        const hit = ray.intersectObject(mesh, false)[0];
+        if (hit && (!first || hit.distance < first.distance)) first = { hit, what: mesh.name || mesh.parent?.name || '(unnamed)' };
+      }
+      ray.far = Infinity;
+      if (!first) return { depth: 0, what: null };
+      // How far past the surface, square to it: along the line a point just under a seat's top would read as deep as the line is slanted.
+      const { hit } = first;
+      const n = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
+      let depth = Math.abs(p.clone().sub(hit.point).dot(n));
+      // Nor deeper than its nearest wall along the axes: a line into a narrow seat through its side would read as the distance to that side.
+      for (const dir of DIRS) {
+        ray.set(p, dir);
+        ray.far = depth;
+        const h = ray.intersectObject(hit.object, false)[0];
+        if (h) depth = Math.min(depth, h.distance);
+      }
+      ray.far = Infinity;
+      return { depth, what: first.what };
+    },
     crossed(a, b) {
       const d = b.clone().sub(a);
       const len = d.length();
@@ -136,12 +177,12 @@ export function bonesThrough(rig, vehicle) {
 
 /**
  * How far into what she sits on (more than `allow` { thigh, shin }) her legs go: [] or a line for each piece and part that does,
- * worst first. `depthOf(p)` gives { depth, what }.
+ * worst first. `depthOf(p, bone)` gives { depth, what } for a point of her and the nearest point on its bone.
  */
 export function legsInto(pieces, depthOf, allow) {
   const worst = new Map();
-  for (const { p, part, piece } of legPoints(pieces)) {
-    const { depth, what } = depthOf(p);
+  for (const { p, part, piece, bone } of legPoints(pieces)) {
+    const { depth, what } = depthOf(p, bone);
     if (depth <= allow[part]) continue;
     const key = `${piece} ${part}`;
     if (!worst.has(key) || worst.get(key).depth < depth) worst.set(key, { depth, what, at: p.clone() });

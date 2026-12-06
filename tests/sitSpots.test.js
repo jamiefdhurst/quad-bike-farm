@@ -12,7 +12,7 @@ const ALLOW = { thigh: 0.03, shin: 0.012 }; // metres: her thighs rest on it, a 
 
 const { DEFAULT_COMPANION_PARAMS: P } = await import('../src/npc/companionParams.js');
 const { DEFAULT_HAYSEAT_PARAMS: H } = await import('../src/npc/companionHayRide.js');
-const { SIT_SURFACES, farmRestSpots, sitSurface, perchOf, depthIn, pillionOffset, seatFor, restFeet } = await import('../src/npc/sitSpots.js');
+const { SIT_SURFACES, ROCK, viewpointSpot, farmRestSpots, sitSurface, perchOf, depthIn, pillionOffset, seatFor, restFeet } = await import('../src/npc/sitSpots.js');
 const { LAYOUT } = await import('../src/world/layout.js');
 const { logSeats } = await import('../src/world/bonfire.js');
 const { hutShape } = await import('../src/world/hut.js');
@@ -24,9 +24,10 @@ function restSpots() {
   const hut = hutShape(LAYOUT);
   const all = [
     ...farmRestSpots(LAYOUT),
+    viewpointSpot(LAYOUT),
     ...logSeats(LAYOUT.bonfire).map((s, i) => ({ id: `fire${i}`, kind: 'log', ...s, seat: seatFor('log'), surface: 'log' })),
     ...(hut ? hut.seatPoints.map((s, i) => ({ id: `hut${i}`, kind: 'hut', ...s, seat: seatFor('bunk', hut.floor), surface: 'bunk', floor: hut.floor })) : []),
-  ].filter((s) => s.seat !== undefined);
+  ].filter((s) => s?.seat !== undefined);
   const one = new Map();
   for (const s of all) {
     const key = `${s.kind} ${s.surface} ${s.seat} ${s.id.replace(/\d+[ns]?$/, '')}`;
@@ -60,14 +61,14 @@ function vehicleSeats(models, bales = []) {
   for (const { id, model } of models) {
     const pillion = model.getObjectByName('pillionAnchor');
     if (pillion) {
-      out.push({ name: `${id} pillion`, model, anchor: pillion, offset: (h) => pillionOffset(h, P), spread: P.legSpread });
+      out.push({ name: `${id} pillion`, model, anchor: pillion, offset: (h) => pillionOffset(h, P, 0, pillion.userData.perch), spread: P.legSpread });
       for (const side of [1, -1]) {
-        out.push({ name: `${id} side-saddle ${side > 0 ? 'left' : 'right'}`, model, anchor: pillion, offset: (h) => pillionOffset(h, P, side), spread: 0, side });
+        out.push({ name: `${id} side-saddle ${side > 0 ? 'left' : 'right'}`, model, anchor: pillion, offset: (h) => pillionOffset(h, P, side, pillion.userData.perch), spread: 0, side });
       }
     }
     const rack = model.getObjectByName('rackAnchor');
     if (rack) out.push({ name: `${id} rack`, model, anchor: rack, offset: (h) => back(h, P.rackSeatRaise, P.rackSeatForward), turn: 0, spread: P.legSpread * P.rackLegSpread });
-    for (const name of ['mudguardLeft', 'mudguardRight', ...bales]) {
+    for (const name of ['mudguardLeft', 'mudguardRight', 'bedSeat', ...bales]) { // the tractor's arches, the Yak's bed
       const a = model.getObjectByName(name);
       const perch = a?.userData.perch ?? { forward: 0, drop: 0 };
       if (a) out.push({ name: `${id} ${name}`, model, anchor: a, offset: (h) => back(h, H.seatRaise - perch.drop, perch.forward), turn: 0, spread: 0 });
@@ -95,6 +96,26 @@ beforeAll(async () => {
   trailer = buildTrailerModel();
   trailer.updateMatrixWorld(true);
 }, 120000);
+
+describe('the places she sits', () => {
+  // A new place to sit is caught here: a spot made with an id and a seat names the surface she sits on, so the test above can measure it.
+  it('names a surface for every spot the game makes with a seat', async () => {
+    const fs = await import('node:fs');
+    const { execSync } = await import('node:child_process');
+    const files = execSync('git ls-files src', { encoding: 'utf8' }).split('\n').filter((f) => f.endsWith('.js'));
+    const bare = [];
+    for (const f of files) {
+      fs.readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
+        if (/\bid: /.test(line) && /\bkind: '/.test(line) && /\bseat: (?!\{)/.test(line) && !/\bsurface: /.test(line)) bare.push(`${f}:${i + 1}`);
+      });
+    }
+    expect(bare).toEqual([]);
+  });
+
+  it("has the rock's surface as the hill's viewpoint is built", () => {
+    expect(LAYOUT.hill.viewpoint.height).toBe(ROCK.ry);
+  });
+});
 
 describe.each(['amy', 'jess'])('%s', (id) => {
   let girl;
@@ -141,7 +162,12 @@ describe.each(['amy', 'jess'])('%s', (id) => {
         const mine = new Set();
         girl.rig.root.traverse((o) => mine.add(o));
         seat.solids ??= solids(seat.model, mine);
-        for (const f of legsInto(pieces, (p) => seat.solids.depth(p), ALLOW)) fails.push(`${seat.name} (${outfit}): ${f}`);
+        const deeper = (p, bone) => {
+          const a = seat.solids.depth(p);
+          const b = seat.solids.through(p, bone);
+          return a.depth >= b.depth ? a : b;
+        };
+        for (const f of legsInto(pieces, deeper, ALLOW)) fails.push(`${seat.name} (${outfit}): ${f}`);
         if (outfit === 'polo') for (const f of bonesThrough(girl.rig, seat.solids)) fails.push(`${seat.name}: ${f}`);
       }
     });
@@ -162,17 +188,20 @@ describe.each(['amy', 'jess'])('%s', (id) => {
     expect(fails.some((f) => /thigh \d+ mm into roundBale/.test(f)), fails.join('\n')).toBe(true);
   }, 60000);
 
-  it.runIf(id === 'amy')("fails the Farm 300's pillion with her feet left as the sitting clip hangs them", async () => {
+  it.runIf(id === 'amy')("fails her pushed 8 cm down into the Farm 300's pillion", async () => {
     await dress(girl.rig, girl.base, 'polo');
+    const pieces = legPieces(girl.rig);
     const seat = vehicleSeats(models).find((s) => s.name === 'farm300 pillion');
     seat.anchor.add(girl.rig.root);
     const o = seat.offset(hips);
-    girl.rig.root.position.set(o.x, o.y, o.z);
-    sitPose(girl.rig, seat.spread);
+    girl.rig.root.position.set(o.x, o.y - 0.08, o.z);
+    girl.rig.root.rotation.set(0, 0, 0);
+    sitPose(girl.rig, seat.spread, () => placeFeet(girl.rig, footMarksFor(seat.anchor)));
     const mine = new Set();
     girl.rig.root.traverse((x) => mine.add(x));
-    const fails = bonesThrough(girl.rig, solids(seat.model, mine));
+    const v = solids(seat.model, mine);
+    const fails = legsInto(pieces, (p, bone) => v.through(p, bone), ALLOW);
     girl.rig.root.removeFromParent();
-    expect(fails.some((f) => /Leg bone through/.test(f)), fails.join('\n')).toBe(true);
+    expect(fails.some((f) => /thigh \d+ mm into pillionSeat/.test(f)), fails.join('\n')).toBe(true);
   }, 60000);
 });
