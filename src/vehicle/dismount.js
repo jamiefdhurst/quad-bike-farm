@@ -41,8 +41,8 @@ export function raisedFloor({ physics, RAPIER, body, terrainHandle }, x, z, stan
 
 /**
  * The first of `candidates` (chassis-space [x, z]) where a body of `capsule` ({ halfHeight, radius, feetToCentre }) stands clear of
- * everything but the ground, as { x, y, z } with y the feet; null if none is. Each spot is tried on the ground, then on the raised floor
- * the vehicle stands on there (raisedFloor). `vehicle`: { chassis, scale, toWorld(lx, lz) -> { x, z }, standY, body }; `lift` raises
+ * everything but the ground, as { x, y, z } with y the feet; null if none is. Every spot is tried on the ground, then, if none is clear,
+ * each again on the raised floor the vehicle stands on there (raisedFloor). `vehicle`: { chassis, scale, toWorld(lx, lz) -> { x, z }, standY, body }; `lift` raises
  * the feet (stepping down from a tall seat). `heightAt(x, z)` is the ground's height.
  */
 export function findStepOff({ physics, RAPIER, terrainHandle, heightAt, capsule }, vehicle, candidates = STEP_OFF_SPOTS, lift = 0) {
@@ -50,12 +50,16 @@ export function findStepOff({ physics, RAPIER, terrainHandle, heightAt, capsule 
   const rot = { x: 0, y: 0, z: 0, w: 1 };
   const notGround = (c) => c.handle !== terrainHandle;
   const clear = (x, feetY, z) => !physics.intersectionWithShape({ x, y: feetY + capsule.feetToCentre + 0.05, z }, rot, shape, undefined, undefined, undefined, undefined, notGround);
-  for (const c of candidates) {
+  // Every spot on the ground first, so a pallet or a low wall beside a vehicle on flat ground never takes the place of free ground on its
+  // other side; only when none is clear (as on the rolling road's deck, where every ground spot is inside the trailer) the raised floor.
+  const spots = candidates.map((c) => {
     const [lx, lz] = clearOfChassis(c, vehicle.chassis, vehicle.scale, capsule.radius);
     const p = vehicle.toWorld(lx, lz);
-    const ground = heightAt(p.x, p.z);
-    if (clear(p.x, ground + 0.05 + lift, p.z)) return { x: p.x, y: ground + 0.05 + lift, z: p.z };
-    const floor = raisedFloor({ physics, RAPIER, body: vehicle.body, terrainHandle }, p.x, p.z, vehicle.standY, ground);
+    return { ...p, ground: heightAt(p.x, p.z) };
+  });
+  for (const p of spots) if (clear(p.x, p.ground + 0.05 + lift, p.z)) return { x: p.x, y: p.ground + 0.05 + lift, z: p.z };
+  for (const p of spots) {
+    const floor = raisedFloor({ physics, RAPIER, body: vehicle.body, terrainHandle }, p.x, p.z, vehicle.standY, p.ground);
     if (floor != null && clear(p.x, floor + 0.05 + lift, p.z)) return { x: p.x, y: floor + 0.05 + lift, z: p.z };
   }
   return null;

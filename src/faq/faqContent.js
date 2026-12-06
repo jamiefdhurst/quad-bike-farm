@@ -2927,7 +2927,7 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'How do I get a quad off the rolling road?',
-        a: `Back it down the ramp. A quad with a reverse goes into it as it always does (see “How do I reverse?”) and backs off the deck and down to the ground, after a run as well as before. One with no reverse is pulled off by hand: get off with <kbd>E</kbd> (you step down onto the deck beside or behind it), walk round to stand beside it on the ground, look at it and hold <kbd>V</kbd>, and it rolls backwards off the deck and down the ramp. The fan and the tool chest at the front stop it going any further forward.`,
+        a: `Back it down the ramp. A quad with a reverse goes into it as it always does (see “How do I reverse?”) and backs off the deck and down to the ground, after a run as well as before. One with no reverse is pulled off by hand: get off with <kbd>E</kbd> (you step down onto the deck beside or behind it), walk round to stand beside it on the ground, look at it and hold <kbd>V</kbd>, and it rolls backwards off the deck and down the ramp (from behind it you would push it forwards, into the fan and the tool chest).`,
         tip: 'Back a quad off the rolling road, or get off and hold V beside one with no reverse to pull it down the ramp.',
       },
       {
