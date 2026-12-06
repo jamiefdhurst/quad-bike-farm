@@ -74,6 +74,7 @@ import { Favour, FAVOUR_PARAM_RANGES } from './npc/favour.js';
 import { FallingOut, FALLING_OUT_PARAM_RANGES } from './npc/fallingOut.js';
 import { Romance, Tryst, ROMANCE_PARAM_RANGES } from './npc/romance.js';
 import { pickHistory, pickFaultChance } from './vehicle/history.js';
+import { makePristine, isBrandNew } from './vehicle/pristine.js';
 import { TyreSet, dealTyres, DEFAULT_TYRE_PARAMS, TYRE_PARAM_RANGES } from './vehicle/tyres.js';
 import { pushDirection, localAlong, hasChoke } from './vehicle/controls.js';
 import { BrakeState, DEFAULT_BRAKE_PARAMS, BRAKE_PARAM_RANGES } from './vehicle/brakeState.js';
@@ -391,7 +392,7 @@ import { MoneyTinView } from './world/moneyTinView.js';
 import { Shed, DEFAULT_SHED_PARAMS, SHED_PARAM_RANGES, SHED_PIECES } from './farm/shed.js';
 import { ShedView } from './workshop/shedView.js';
 import { CoinAudio } from './audio/coinAudio.js';
-import { MarketTalk, DEFAULT_MARKET_TALK_PARAMS, MARKET_TALK_RANGES } from './farm/marketTalk.js';
+import { MarketTalk, DEFAULT_MARKET_TALK_PARAMS, MARKET_TALK_RANGES, arrivalSpoken } from './farm/marketTalk.js';
 import { Market, DEFAULT_MARKET_PARAMS, MARKET_PARAM_RANGES, FOR_SALE, dealAds, withBought, withoutSold, sellOffer, moneyFacts, colourName, fleetShape, unitIdOf, boughtLabel } from './farm/classifieds.js';
 import { addSecondBigs, unitStream, ALWAYS_TAKEN } from './farm/secondBigs.js';
 import { Bonfire, DEFAULT_BONFIRE_PARAMS, BONFIRE_PARAM_RANGES, logSeats } from './world/bonfire.js';
@@ -685,20 +686,20 @@ export class Game {
     }
     // And one blown bulb on the farm: one warning lamp on one vehicle's dash that never lights (quirks.js dealBlownBulb), from its own stream
     // so the other deals stay as they were. Not on a vehicle with a pod fitted, whose own lamps would show the warning the dash hides.
-    const blownCandidates = this.units.filter((u) => !this.podRack.podOn(u.id)).map((u) => ({ id: u.id, dashStyle: u.spec.dashStyle }));
+    const blownCandidates = this.units.filter((u) => !this.podRack.podOn(u.id) && !isBrandNew(u)).map((u) => ({ id: u.id, dashStyle: u.spec.dashStyle }));
     const blown = dealBlownBulb(blownCandidates, createRandom(this.farmSeed ^ 0xb01b));
     if (blown) this.units.find((u) => u.id === blown.id).quad.quirks.blownLamp = blown.lamp;
     registerTuning('Bulb check', DEFAULT_BULB_CHECK_PARAMS, BULB_CHECK_PARAM_RANGES);
     // And one quad a previous owner bodged (vehicle/bodges.js): a loud can, a light bar wired past the key and an odd tyre, from its own
     // stream so the other deals stay as they were. Dealt each load, like the blown bulb, so the save keeps nothing of it.
     registerTuning('A previous owner\'s bodges', BODGE_PARAMS, OWNER_BODGE_RANGES);
-    const bodged = dealBodges(this.units.filter((u) => u.quad.canBodge).map((u) => u.id), createRandom(this.farmSeed ^ 0xb0d6));
+    const bodged = dealBodges(this.units.filter((u) => u.quad.canBodge && !isBrandNew(u)).map((u) => u.id), createRandom(this.farmSeed ^ 0xb0d6));
     if (bodged) this.units.find((u) => u.id === bodged.id).quad.giveBodges(BODGE_KINDS, bodged.tyre);
     // Some games one electric-start petrol vehicle has worn starter brushes (vehicle/stickyStarter.js); Jess learns to tap it free.
     this.stickyParams = { ...DEFAULT_STICKY_PARAMS };
     registerTuning('Sticky starter', this.stickyParams, STICKY_PARAM_RANGES);
     this.trick = new TrickLearner(['jess'], this.stickyParams) // Amy never learns it;
-    const stickyId = dealSticky(this.units.filter((u) => canStick(u.engine.params)).map((u) => u.id), createRandom(this.farmSeed ^ 0x57c4), this.stickyParams);
+    const stickyId = dealSticky(this.units.filter((u) => canStick(u.engine.params) && !isBrandNew(u)).map((u) => u.id), createRandom(this.farmSeed ^ 0x57c4), this.stickyParams);
     for (const unit of this.units) {
       unit.quad.stickyParams = this.stickyParams;
       unit.quad.giveSticky(unit.id === stickyId, createRandom(this.seed ^ 0x57c5));
@@ -763,7 +764,7 @@ export class Game {
     if (this.rustyUnit) this.podRack.allow(this.rustyUnit.id); // placed after the pods were dealt, but you can fit one at the bench
     if (this.ploverUnit) this.podRack.allow(this.ploverUnit.id);
     // A sticky float on some of the quads (vehicle/carbDrip.js): a parked one with the tap on drips petrol and floods. Own random stream.
-    this.carbDrip = new CarbDrip(this.units.filter((u) => !u.quad.fuel.params.noTap && !u.quad.engine.params.compressionIgnition).map((u) => u.id), createRandom(this.farmSeed ^ 0x5d1f));
+    this.carbDrip = new CarbDrip(this.units.filter((u) => !u.quad.fuel.params.noTap && !u.quad.engine.params.compressionIgnition && !isBrandNew(u)).map((u) => u.id), createRandom(this.farmSeed ^ 0x5d1f));
     registerTuning('Dripping carb', this.carbDrip.p, DRIP_PARAM_RANGES);
     this.dripPatches = new Map(); // quad id -> the dark patch on the ground where it dripped
     // The water-cooled ones' coolant leaks, and some have a thermostat stuck shut (engine/coolant.js): how fast and how full it starts are picked from the seed, on their own stream.
@@ -780,6 +781,7 @@ export class Game {
       console.info(pick.leak > 0 ? `${u.name}: leaking coolant, ${levelText(pick.level)} (${pick.level.toFixed(2)}) at ${pick.leak.toFixed(2)} times the usual rate` : `${u.name}: coolant fine this game`);
     }
     this.wearGearbox();
+    for (const u of this.units) if (isBrandNew(u)) this.history.quads[u.id] = makePristine(u, this.quirkParams); // bought brand new (#1694): then what the farm remembers goes on top
     this.restoreVehicles();
     this.world.wear.fromJSON(this.farm.save?.lane, this.farmParams.laneKept); // the green lane's ruts, half dried out overnight
     this.logStart();
@@ -4417,17 +4419,15 @@ export class Game {
     const arrivals = this.market.arrivals(this.farm.day);
     const arrived = arrivals.map((b) => this.units.find((u) => u.id === unitIdOf(b))).filter(Boolean);
     const p = this.marketTalkParams;
+    const near = arrived.filter((u) => free.some((c) => c.root.position.distanceTo(u.quad.position) < p.arrivedRange)); // a girl by it
     const kind = this.marketTalk.update(dt, {
-      atTin: you.distanceTo(this.moneyTin.position),
-      girlNear: free.some((c) => c.root.position.distanceTo(you) < 15),
-      purse: this.market.purse,
-      ads: this.market.ads,
-      arrivals: arrived.length,
-      arrivalGirlNear: arrived.some((u) => free.some((c) => c.root.position.distanceTo(u.quad.position) < p.arrivedRange)),
+      atTin: you.distanceTo(this.moneyTin.position), girlNear: free.some((c) => c.root.position.distanceTo(you) < 15),
+      purse: this.market.purse, ads: this.market.ads,
+      arrivals: arrived.length, arrivalGirlNear: near.length > 0, brandNewGirlNear: near.some(isBrandNew), // a brand-new one (#1694)
     });
     if (!kind) return;
-    const at = kind === 'moneyArrived' ? arrived.find((u) => free.some((c) => c.root.position.distanceTo(u.quad.position) < p.arrivedRange))?.quad.position : you;
-    const girl = this.saySomethingAboutMoney(kind, { at, within: kind === 'moneyArrived' ? p.arrivedRange : 15 });
+    const at = arrivalSpoken(kind, near, isBrandNew)?.quad.position ?? you;
+    const girl = this.saySomethingAboutMoney(kind, { at, within: at === you ? 15 : p.arrivedRange });
     if (!girl) return;
     if (kind === 'moneyAd') this.marketTalk.saidAds(this.market.ads);
     else this.marketTalk.said(kind);
@@ -5001,7 +5001,7 @@ export class Game {
   }
 
   wearGearbox() {
-    const manual = this.units.filter((u) => u.quad.manual);
+    const manual = this.units.filter((u) => u.quad.manual && !isBrandNew(u)); // a brand-new one has no worn gear (#1694)
     const pick = pickWornGearbox(manual.map((u) => ({ id: u.id, gears: u.quad.gearbox.gears })), createRandom(this.farmSeed ^ 0x6ea4));
     if (!pick) return;
     this.units.find((u) => u.id === pick.id).quad.drivetrain.wear(pick.gear, pick.wear);

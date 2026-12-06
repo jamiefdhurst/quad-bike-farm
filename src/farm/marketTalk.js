@@ -32,7 +32,13 @@ export const MARKET_TALK_RANGES = {
 };
 
 /** The situations a girl has lines for (moneyLines.js). */
-export const MONEY_SITUATIONS = ['moneyBought', 'moneySold', 'moneyIn', 'moneyAd', 'moneyLow', 'moneyHigh', 'moneyArrived'];
+export const MONEY_SITUATIONS = ['moneyBought', 'moneySold', 'moneyIn', 'moneyAd', 'moneyLow', 'moneyHigh', 'moneyArrived', 'moneyArrivedNew'];
+
+/** Which arrival a remark is about: a brand-new one for `moneyArrivedNew`, any for `moneyArrived` (`near`: a girl is by them). */
+export function arrivalSpoken(kind, near, isNew) {
+  if (kind === 'moneyArrivedNew') return near.find(isNew) ?? null;
+  return kind === 'moneyArrived' ? near[0] ?? null : null;
+}
 
 export class MarketTalk {
   constructor(params = { ...DEFAULT_MARKET_TALK_PARAMS }) {
@@ -40,6 +46,7 @@ export class MarketTalk {
     this.clock = 0;
     this.last = {}; // situation -> clock when it was last said
     this.arrivalsSaid = false; // the new vehicles have been remarked on this day
+    this.brandNewSaid = false; // and a brand-new one among them (#1694), which she remarks on even after watching the mover unload it
     this.adsSaid = null; // the ads (their ids, joined) already remarked on
   }
 
@@ -52,6 +59,7 @@ export class MarketTalk {
   said(situation) {
     this.last[situation] = this.clock;
     if (situation === 'moneyArrived') this.arrivalsSaid = true;
+    if (situation === 'moneyArrivedNew') this.brandNewSaid = this.arrivalsSaid = true;
   }
 
   /** She said what the ads were: not again for these ads. */
@@ -62,12 +70,14 @@ export class MarketTalk {
 
   /**
    * One step. `ctx`: { atTin: metres from you to the tin, girlNear: a girl who is free to remark is close to you, purse, ads: the board's ads,
-   * arrivalGirlNear: a girl who is free to remark is near a vehicle that arrived this morning, arrivals: how many there are }.
+   * arrivalGirlNear: a girl who is free to remark is near a vehicle that arrived this morning, arrivals: how many there are, brandNewGirlNear: one is
+ * near a brand-new one that arrived today }.
    * Returns the situation to speak, or null.
    */
   update(dt, ctx) {
     this.clock += dt;
     const p = this.p;
+    if (ctx.brandNewGirlNear && !this.brandNewSaid && this.clock >= p.arrivedAfter) return 'moneyArrivedNew';
     if (ctx.arrivals > 0 && !this.arrivalsSaid && ctx.arrivalGirlNear && this.clock >= p.arrivedAfter) return 'moneyArrived';
     if (ctx.atTin > p.atTinRange || !ctx.girlNear) return null;
     const adKey = ctx.ads.map((a) => a.id).join(',');

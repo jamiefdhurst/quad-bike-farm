@@ -3239,7 +3239,7 @@ export const FAQ_SECTIONS = [
       {
         q: 'How do I buy another vehicle?',
         a: `Check the cork board of small ads on the barn's back wall, south of the calendar and the records, and press <kbd>E</kbd> for a close look. Most days it is bare, but
-          now and then a neighbour has something for sale: a quad, the tractor, the buggy or a Moorland, in a colour that may not be the one you know, worn to some degree.
+          now and then a neighbour has something for sale: a quad, the tractor, the buggy or a Moorland, in a colour that may not be the one you know, worn to some degree (or, now and then, brand new).
           Each ad has a photo of the vehicle pinned to its corner, in that colour and showing its wear, and the close look shows it beside the ad's words. Press <kbd>1</kbd>, <kbd>2</kbd> or <kbd>3</kbd> to buy that ad. The money comes out of the tin straight away, and the vehicle mover brings it a couple of hours later on
           her tilt-bed trailer (a toast says about when), or the next morning if you buy it late in the afternoon. Any model can be advertised, one your farm already has too, so you can buy a second of a model: it arrives as a machine of its own beside the first, and the girls
           call it the newer one. A second-hand Finch or Griffin is nobody's car: it is parked out with the other bought vehicles rather than in a girl's spot on the pad, and
@@ -3256,6 +3256,14 @@ export const FAQ_SECTIONS = [
           bought car is; yours still meets you each morning), an Ursa of your own beside the one on loan (yours can be sold, the loan one can't), and a Plover someone
           else has restored, which arrives running while the barn's stays your project.`,
         tip: 'A second of a model you buy is its own machine; a second-hand car is anyone\'s to drive.',
+      },
+      {
+        q: 'Do brand-new vehicles ever come up in the small ads?',
+        a: `Now and then, about one ad in twenty-five. A brand-new one says so on its card ("Brand new, delivery hours only", or "unregistered" for a road vehicle) and costs
+          well over the going rate, nearly twice what a tidy second-hand one costs, with no haggling. It arrives spotless: no wear, no faults, no quirks, matching new tyres
+          at the right pressure, and nobody has been at its settings. From then on it wears like any other, so how long it stays that way is up to you. The old bike is never
+          sold new.`,
+        tip: 'A brand-new vehicle turns up in the small ads now and then, at a price.',
       },
       {
         q: 'How do I sell a vehicle?',
