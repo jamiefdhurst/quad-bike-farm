@@ -1222,12 +1222,12 @@ function addKneePockets(rig, color) {
     const top = knee.clone().lerp(hip, 0.12);
     const bottom = knee.clone().lerp(ankle, 0.22);
     const shell = (rings, out, name, m) => {
-      const part = new THREE.Mesh(fittedShell(rig, mesh, top, bottom, rings, (t, r) => Math.min(r, 0.08) + out, { segments: 10, only: 0.62, fallback: 0.05, reach: 0.12, outermost: true }), m);
+      const part = new THREE.Mesh(fittedShell(rig, mesh, top, bottom, rings, (t, r) => Math.min(r, 0.08) + out, { segments: 16, only: 0.62, fallback: 0.05, reach: 0.12, outermost: true }), m);
       part.name = `${side.toLowerCase()}${name}`;
       attachToBone(rig, part, `${side}Leg`);
     };
-    shell([0.08, 0.3, 0.55, 0.8, 1], 0.007, 'KneePocket', mat);
-    shell([0.0, 0.16, 0.3], 0.011, 'KneeFlap', flapMat);
+    shell([0.08, 0.3, 0.55, 0.8, 1], 0.012, 'KneePocket', mat); // clear of her knee as it bends, or the leg came through
+    shell([0.0, 0.16, 0.3], 0.016, 'KneeFlap', flapMat);
   }
   return { pockets: true };
 }
@@ -1265,7 +1265,7 @@ function addBoots(rig, color) {
     heel.y = Math.min(heel.y, toe.y + 0.03);
     const foot = (rings, extra, m, name, end = toe) => {
       const part = new THREE.Mesh(
-        fittedShell(rig, mesh, heel, end, rings, (t, r) => Math.max(Math.min(r, 0.07), t > 0.6 ? 0.032 : 0) + 0.009 + extra + (t < 0.3 ? 0.01 : 0) - (t > 0.95 ? 0.012 : 0), { segments: 14, capEnd: true, fallback: 0.035 }),
+        fittedShell(rig, mesh, heel, end, rings, (t, r) => Math.max(Math.min(r, 0.07), t > 0.6 ? 0.032 : 0) + 0.009 + extra + (t < 0.3 ? 0.01 : 0) - (t > 0.95 ? 0.012 : 0), { segments: 14, capEnd: true, fallback: 0.035, reach: 0.1 }), // a short reach: a long one caught her other foot and threw a spike
         m,
       );
       part.name = name;
