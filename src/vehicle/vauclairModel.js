@@ -929,7 +929,7 @@ export function build309Model({ bodyColor = 0x8f9396, reg = null } = {}) {
       a.position.set(seat.x, seat.y + 0.66, seat.z + 0.02);
       root.add(a);
     }
-    addFootMarks(root, { seats: c.seats, matTop: 0.2785 + 0.004 }); // where the girls' feet go in the front (#610): the floor, its mat and the pedals
+    addFootMarks(root, { seats: c.seats, rear: c.rear, matTop: 0.2785 + 0.004 }); // where the girls' feet go (#610, the back seats #1608): the floor, its mat and the pedals
   }
 
   for (const w of layoutWheels) {

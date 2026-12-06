@@ -1046,7 +1046,7 @@ export function buildGriffinModel({ bodyColor = 0xb8322e, reg = null, own = true
       a.position.set(seat.x, seat.y + 0.66, seat.z + 0.02);
       root.add(a);
     }
-    addFootMarks(root, { seats: c.seats, matTop: CAR_FLOOR_TOP }); // where the girls' feet go in the front (#610): the floor and the pedals
+    addFootMarks(root, { seats: c.seats, rear: c.rear, matTop: CAR_FLOOR_TOP }); // where the girls' feet go (#610, the back seats #1608): the floor and the pedals
   }
 
   for (const w of layoutWheels) {
