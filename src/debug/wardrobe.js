@@ -1,6 +1,8 @@
 // The wardrobe scene's looks: every outfit the girls can be dealt (npc/outfits.js), each with every layer the barn's rack adds
-// (a jumper, a wax jacket with its hood down or up, both). One look at a time, in a fixed order, so running the scene again shows the
-// next. Pure: the scene (sceneSetups.js) does the dressing.
+// (a jumper, a wax jacket with its hood down or up, both), and in turn what they wear for the weather (npc/accessories.js). One look at
+// a time, in a fixed order, so running the scene again shows the next. Pure: the scene (sceneSetups.js) does the dressing.
+
+import { HAT_COLOURS, GLOVE_COLOURS, HAIR_BAND_COLOURS } from '../npc/accessories.js';
 
 /** What she wears on top, as a patch on her style (`completeStyle`). `kind` is an OUTFIT_KINDS key. */
 export const OUTFIT_LOOKS = [
@@ -24,21 +26,35 @@ export const LAYERS = [
   { name: 'a jumper under a wax jacket, hood up', jumper: true, coat: true, hood: true },
 ];
 
+/** What they wear for the weather, one set a look in turn: each girl a colour of her own, and Jess's hat with its bobble. */
+export const ACCESSORY_LOOKS = [
+  { name: 'a woolly hat and gloves (a frosty day)', patch: (i) => ({ hat: HAT_COLOURS[i + 1].colour, bobble: i === 1, gloves: GLOVE_COLOURS[i + 1].colour }) },
+  { name: 'sunglasses pushed up (a bright day)', patch: () => ({ sunglasses: true }) },
+  { name: 'a hair band (a windy day)', patch: (i) => ({ hairBand: HAIR_BAND_COLOURS[i + 1].colour }) },
+  { name: 'nothing for the weather', patch: () => ({}) },
+];
+
+/** Every look's accessories off, so the next look's go on clean. */
+export const NO_WEATHER_THINGS = { hat: null, bobble: false, gloves: null, sunglasses: false, hairBand: null };
+
 export const LOOK_COUNT = OUTFIT_LOOKS.length * LAYERS.length;
 
 /** Look number `n` (it wraps): every layer for an outfit, then the next outfit. */
 export function wardrobeLook(n) {
   const i = ((Math.floor(n) % LOOK_COUNT) + LOOK_COUNT) % LOOK_COUNT;
-  return { number: i + 1, outfit: OUTFIT_LOOKS[Math.floor(i / LAYERS.length)], layer: LAYERS[i % LAYERS.length] };
+  return { number: i + 1, outfit: OUTFIT_LOOKS[Math.floor(i / LAYERS.length)], layer: LAYERS[i % LAYERS.length], accessories: ACCESSORY_LOOKS[i % ACCESSORY_LOOKS.length] };
 }
 
-/** The style patch a girl wears for a look: an outfit she can't wear (Amy's crop-top) falls back to her polo. */
-export function styleFor(look, girlId, canWear) {
+/**
+ * The style patch a girl wears for a look: an outfit she can't wear (Amy's crop-top) falls back to her polo; with the look's things for
+ * the weather (`girlIndex` 0 Amy, 1 Jess, for her own colours).
+ */
+export function styleFor(look, girlId, canWear, girlIndex = 0) {
   const o = look.outfit;
   const ok = (!o.only || o.only.includes(girlId)) && canWear(o.style.kind);
-  return ok ? o.style : OUTFIT_LOOKS[0].style;
+  return { ...(ok ? o.style : OUTFIT_LOOKS[0].style), ...NO_WEATHER_THINGS, ...(look.accessories?.patch(girlIndex) ?? {}) };
 }
 
 export function describeLook(look) {
-  return `look ${look.number} of ${LOOK_COUNT}: ${look.outfit.name}, ${look.layer.name}`;
+  return `look ${look.number} of ${LOOK_COUNT}: ${look.outfit.name}, ${look.layer.name}${look.accessories ? `, ${look.accessories.name}` : ''}`;
 }

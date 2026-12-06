@@ -27,6 +27,7 @@ import { describeArmSignal } from '../npc/girlControls.js';
 import { describeRoadUnder } from '../world/roads.js';
 import { OUTFIT_KINDS, describeOutfit, completeStyle, outfitsFor, shirtButtonsUndone, withShirtButtons } from '../npc/outfits.js';
 import { describeFitting } from '../npc/outfit.js';
+import { HAT_COLOURS, GLOVE_COLOURS, HAIR_BAND_COLOURS, picks, pickName } from '../npc/accessories.js';
 import { clothWindText } from '../npc/clothWind.js';
 
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
@@ -149,6 +150,14 @@ export function buildGirlsTab(d) {
     tick(wear, 'tie loosened', () => style().tieLoose, (v) => c.setStyle({ ...style(), tieLoose: v }));
     tick(wear, 'over the polo', () => style().shirtOverPolo, (v) => c.setStyle({ ...style(), shirtOverPolo: v }));
     tick(wear, 'ponytail', () => style().ponytail, (v) => c.setStyle({ ...style(), ponytail: v }));
+    // What she has on for the weather (npc/accessories.js): one thing on her head at a time, a hat before sunglasses before a band.
+    const colourPick = (label, list, key) =>
+      wear.add({ get v() { return pickName(list, style()[key]); }, set v(x) { c.setStyle({ ...style(), [key]: picks(list)[x] }); } }, 'v', Object.keys(picks(list))).name(label).listen();
+    colourPick('woolly hat', HAT_COLOURS, 'hat');
+    tick(wear, 'bobble on her hat', () => !!style().bobble, (v) => c.setStyle({ ...style(), bobble: v }));
+    colourPick('gloves', GLOVE_COLOURS, 'gloves');
+    tick(wear, 'sunglasses on her head', () => !!style().sunglasses, (v) => c.setStyle({ ...style(), sunglasses: v }));
+    colourPick('hair band', HAIR_BAND_COLOURS, 'hairBand');
     slider(wear, 'polo buttons undone', () => c.outfit.poloOpen ?? 0, (v) => c.setPoloOpen(v), 0, 5, 1);
     slider(wear, 'shirt buttons undone', () => shirtButtonsUndone(style()), (v) => c.setStyle(withShirtButtons(style(), Math.round(v))), 0, 8, 1);
     slider(wear, 'under polo buttons undone', () => style().underOpen, (v) => c.setStyle({ ...style(), underOpen: Math.round(v) }), 0, 5, 1);

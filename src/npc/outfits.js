@@ -4,6 +4,8 @@
 // wear just a string crop-top. Any collar may be popped. Dealt for each day of the farm from its own stream of the farm seed, so a day
 // replays the same, with each girl's odds in characters.js (outfitOdds, poppedChance). Pure.
 
+import { describeAccessories } from './accessories.js';
+
 export const OUTFIT_KINDS = {
   polo: { label: 'her polo' },
   plaid: { label: 'a plaid shirt' },
@@ -143,10 +145,11 @@ export function outfitsFor(odds = {}) {
   return Object.keys(OUTFIT_KINDS).filter((k) => k !== 'cropTop' || (odds.cropTop ?? 0) > 0);
 }
 
-/** A short description for the debug panel and the console, with her hair if it's tied back. */
+/** A short description for the debug panel and the console, with her hair if it's tied back and what she has on for the weather. */
 export function describeOutfit(o) {
   const top = describeTop(o);
-  return o?.ponytail ? `${top}, her hair in a ponytail` : top;
+  const acc = describeAccessories(o ?? {});
+  return [o?.ponytail ? `${top}, her hair in a ponytail` : top, acc].filter(Boolean).join(', ');
 }
 
 function describeTop(o) {

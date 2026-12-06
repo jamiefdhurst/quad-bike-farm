@@ -40,6 +40,7 @@ import { WEATHER_KINDS } from '../world/weather.js';
 import { describeRoadUnder } from '../world/roads.js';
 import { completeStyle, outfitsFor, shirtButtonsUndone, withShirtButtons } from '../npc/outfits.js';
 import { describeFitting } from '../npc/outfit.js';
+import { HAT_COLOURS, GLOVE_COLOURS, HAIR_BAND_COLOURS, picks, pickName } from '../npc/accessories.js';
 import { angleName, BLADE_ANGLE_OF } from '../vehicle/snowBlade.js';
 import { chainWheels } from '../vehicle/snowChains.js';
 import { clothWindText } from '../npc/clothWind.js';
@@ -343,6 +344,11 @@ export function buildGameTree(g, host) {
       shirtOverPolo: flag(() => completeStyle(c().outfit.style).shirtOverPolo, (v) => c().setStyle({ ...completeStyle(c().outfit.style), shirtOverPolo: v }), 'a shirt and tie worn over her polo'),
       shirtButtons: num(() => shirtButtonsUndone(completeStyle(c().outfit.style)), (v) => c().setStyle(withShirtButtons(completeStyle(c().outfit.style), Math.round(v))), 0, 8, '', 'buttons undone on a buttoned plaid or a shirt and tie (0: done right up, to all of them: a shirt has 7, a plaid 8; on a shirt and tie, any loosens the tie)'),
       underOpen: num(() => completeStyle(c().outfit.style).underOpen, (v) => c().setStyle({ ...completeStyle(c().outfit.style), underOpen: Math.round(v) }), 0, 5, '', 'in two polos, buttons undone on hers under the other'),
+      hat: choice(Object.keys(picks(HAT_COLOURS)), () => pickName(HAT_COLOURS, c().outfit.style?.hat), (v) => c().setStyle({ ...completeStyle(c().outfit.style), hat: picks(HAT_COLOURS)[v] }), 'her woolly hat today, dealt on a frosty day (none takes it off); off under her helmet or her hood'),
+      bobble: flag(() => !!c().outfit.style?.bobble, (v) => c().setStyle({ ...completeStyle(c().outfit.style), bobble: v }), 'a bobble on her woolly hat'),
+      gloves: choice(Object.keys(picks(GLOVE_COLOURS)), () => pickName(GLOVE_COLOURS, c().outfit.style?.gloves), (v) => c().setStyle({ ...completeStyle(c().outfit.style), gloves: picks(GLOVE_COLOURS)[v] }), 'her gloves today, dealt on a frosty day (none takes them off)'),
+      sunglasses: flag(() => !!c().outfit.style?.sunglasses, (v) => c().setStyle({ ...completeStyle(c().outfit.style), sunglasses: v }), 'sunglasses pushed up on her head, dealt on a bright day (not with a hat on); off under her helmet'),
+      hairBand: choice(Object.keys(picks(HAIR_BAND_COLOURS)), () => pickName(HAIR_BAND_COLOURS, c().outfit.style?.hairBand), (v) => c().setStyle({ ...completeStyle(c().outfit.style), hairBand: picks(HAIR_BAND_COLOURS)[v] }), 'a hair band holding her hair back, dealt on a windy day (not with a hat or sunglasses on); off under her helmet'),
       mud: num(() => c().mucky.mud, (v) => (c().mucky.mud = v), 0, 1, '', 'how muddy her jeans are'),
       dust: num(() => c().mucky.dust, (v) => (c().mucky.dust = v), 0, 1, '', 'how dusty her hair and face are'),
       soaked: num(() => c().soaked.soak, (v) => (c().soaked.soak = c().soaked.hair = v), 0, 1, '', 'how soaked through she is from the rain (her hair, shorts and top go dark; once soaked she gets cold and shivers)'),

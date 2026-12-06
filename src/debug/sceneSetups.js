@@ -81,7 +81,7 @@ export function wardrobe(g, say) {
   g.companions.forEach((c, i) => {
     const id = c.character.id;
     stand(g, c, me.x + (i === 0 ? -1.3 : 1.3), me.z + 4, me);
-    c.setStyle({ ...completeStyle(c.outfit.style), ...styleFor(look, id, (k) => outfitsFor(c.character.outfitOdds).includes(k)) });
+    c.setStyle({ ...completeStyle(c.outfit.style), ...styleFor(look, id, (k) => outfitsFor(c.character.outfitOdds).includes(k), i) });
     const jumper = g.jumpers.list[i];
     const coat = g.coats.list[i];
     if (look.layer.jumper && jumper) {

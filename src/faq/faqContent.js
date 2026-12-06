@@ -2466,6 +2466,15 @@ export const FAQ_SECTIONS = [
         tip: 'Some days a girl ties her hair back in a ponytail: Amy about one day in three, Jess less often.',
       },
       {
+        q: 'Why is one of the girls in a woolly hat, sunglasses or a hair band?',
+        a: `They dress for the weather. On a frosty day (3°C or under at its warmest) a girl may turn up in a woolly hat and gloves: Amy, who
+          feels the cold, nearly always, and Jess's hat has a bobble. On a sunny day she may have sunglasses pushed up on her head, and on a
+          windy one a hair band holding her hair back. Only one thing goes on her head at a time. They are dealt each morning with her
+          clothes and last the day. Her hat, sunglasses or hair band come off while her helmet is on and go back on when she takes it off;
+          the same with her hood up; her gloves stay on.`,
+        tip: 'On a frosty day the girls may wear woolly hats and gloves; on a sunny one, sunglasses pushed up on their heads.',
+      },
+      {
         q: "Why is a girl's shirt flapping about?",
         a: `On a day she wears her plaid shirt open, its fronts hang free below her chest, and the wind gets under them. On a breezy day
           they lift a little and flutter; riding on the back of a quad at speed they stream out to her sides and flap, more the faster

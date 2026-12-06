@@ -5,7 +5,7 @@ import { StateMachine } from './stateMachine.js';
 import { CharacterRig } from './characterRig.js';
 import { DEFAULT_COMPANION_PARAMS } from './companionParams.js';
 import { outfitsFor } from './outfits.js';
-import { applyOutfit, refitOutfit, reshapeFigure, reshirt, restyle, withJumper, withCoat, setHood, OUTFITS, PALETTE } from './outfit.js';
+import { applyOutfit, refitOutfit, reshapeFigure, reshirt, restyle, withJumper, withCoat, setHood, settleHead, OUTFITS, PALETTE } from './outfit.js';
 import { shapeFigure } from './figure.js';
 import { BodyShake } from './bodyShakeView.js';
 import { ClothWind } from './clothWindView.js';
@@ -370,10 +370,14 @@ export class Companion {
     refitOutfit(this.rig, this.outfit);
   }
 
-  /** Whether she has a helmet on: her ponytail comes out under the back of its rim (outfit.js, ponytailView.js). */
+  /**
+   * Whether she has a helmet on: her ponytail comes out under the back of its rim (outfit.js, ponytailView.js), and her hat, sunglasses
+   * or hair band come off while it's on and go back on after (accessories.js). Only acts on a change: it is called every frame.
+   */
   setUnderHelmet(on) {
+    if (this.rig.underHelmet === !!on) return;
     this.rig.underHelmet = !!on;
-    if (this.rig.ponytail) this.rig.ponytail.swing.underHelmet = !!on;
+    settleHead(this.rig);
   }
 
   /** Her coat's hood up or down (only shows with a coat on). */
