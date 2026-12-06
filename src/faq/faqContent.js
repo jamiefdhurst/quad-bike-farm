@@ -983,6 +983,13 @@ export const FAQ_SECTIONS = [
           if one has been lying about for a while she will go and hang it on its hook herself.`,
       },
       {
+        q: 'How do the girls put their helmets on?',
+        a: `By hand, over a couple of seconds, wherever it goes on: at the hooks or sat on the quad as they get on. Both hands lift it from in front of
+          her up over her head and down onto it, then she does the chin strap up, then Amy pulls her goggles down over her eyes and Jess pushes hers into
+          place up on the front of the shell, where she wears them. She looks ahead while she does it and nothing else has her hands.`,
+        tip: 'scene helmeton has both girls put theirs on in front of you.',
+      },
+      {
         q: 'Why do the girls sound muffled sometimes, and echoey in the barn?',
         a: `A girl with her helmet on talks through it, so she sounds duller until it comes off (a helmet pushed back on Jess's head does not count). In the
           barn, a girl's voice rings off the walls, strongest when you are both inside and fainter through the doorway.`,
