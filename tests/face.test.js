@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { browOf, browAt, mouthAt, heightField, frontmostZ, onSurface, FACE } from '../src/npc/faceShape.js';
+import { browOf, browAt, mouthAt, heightField, frontmostZ, onSurface, headHold, holdToHead, FACE } from '../src/npc/faceShape.js';
 import { Face, wantedFace, channelsFor, moodFace, FACE_POSES, FACE_CHANNELS, REACTION_FACES, FACE_PICKS, pickFace, DEFAULT_FACE_PARAMS } from '../src/npc/faceExpression.js';
 import { REACTIONS } from '../src/npc/reactions.js';
-import { MouthTalk } from '../src/npc/mouthTalk.js';
+import { MouthTalk, DEFAULT_MOUTH_TALK_PARAMS } from '../src/npc/mouthTalk.js';
 
 // A face that is a gentle dome, highest in the middle, as hers is round the mouth.
 const dome = (x, y) => 0.33 - 2 * x * x - 0.5 * (y - 0.16) ** 2;
@@ -107,6 +107,72 @@ describe('the mouth', () => {
     expect(gap).toBeCloseTo(FACE.mouthOpen, 3);
     // The teeth band runs down from under the upper lip a share of the gap.
     expect(middle(open, 2)[1] - middle(open, 3)[1]).toBeCloseTo(gap * FACE.teeth, 3);
+  });
+
+  // Her face down its middle, measured from the model in her Head bone's space (#1632): [y up, z out] every 0.01, the bottom of her chin
+  // at 0.035, the most of her chin 0.343 out at 0.09, the bottom of her nose 0.2 and its tip 0.386 out at 0.255.
+  const PROFILE = [
+    [0.035, 0.321], [0.05, 0.336], [0.06, 0.34], [0.07, 0.34], [0.08, 0.341], [0.09, 0.343], [0.1, 0.342], [0.11, 0.341], [0.12, 0.34],
+    [0.13, 0.339], [0.14, 0.338], [0.15, 0.336], [0.16, 0.335], [0.17, 0.334], [0.18, 0.333], [0.19, 0.332], [0.2, 0.332], [0.21, 0.338],
+    [0.22, 0.349], [0.23, 0.363], [0.24, 0.378], [0.25, 0.386], [0.255, 0.386], [0.26, 0.385], [0.27, 0.382], [0.28, 0.379], [0.29, 0.371],
+  ];
+  const NOSE = 0.2;
+  const CHIN = 0.035;
+  const profileZ = (y) => {
+    const i = PROFILE.findIndex(([py]) => py >= y);
+    if (i <= 0) return PROFILE[Math.max(0, i)][1];
+    const [[y0, z0], [y1, z1]] = [PROFILE[i - 1], PROFILE[i]];
+    return z0 + ((z1 - z0) * (y - y0)) / (y1 - y0);
+  };
+  const herFace = (x, y) => profileZ(y) - 2 * x * x;
+  // Seen from `degrees` above, the line from a point of her mouth up to your eye passes in front of her face above it, nose and all.
+  const clearOfNose = ([x, y, z], degrees) => {
+    const slope = 1 / Math.tan((degrees * Math.PI) / 180); // how far out the line comes for each unit it rises
+    return PROFILE.every(([py]) => py <= y || herFace(x, py) < z + (py - y) * slope);
+  };
+  const talking = { open: DEFAULT_MOUTH_TALK_PARAMS.talkMost, teeth: DEFAULT_MOUTH_TALK_PARAMS.talkMost * DEFAULT_MOUTH_TALK_PARAMS.talkTeeth };
+
+  it('shows whole below her nose and above her chin, laughing and talking, from in front and from well above (#1632)', () => {
+    for (const [name, pose] of [['laugh', FACE_POSES.laugh], ['talking', talking], ['grimace', FACE_POSES.grimace], ['surprised', FACE_POSES.surprised]]) {
+      const m = mouthAt(pose, herFace);
+      for (const p of m.positions) {
+        expect(p[1], name).toBeLessThan(NOSE - 0.01);
+        expect(p[1], name).toBeGreaterThan(CHIN + 0.03);
+        // Stood by her as she sits in the car, or with her on the back of a quad, you look down on her face at 30 to 55 degrees.
+        expect(clearOfNose(p, 55), name).toBe(true);
+      }
+    }
+    // Where it was, a laugh's upper lip went behind her nose from that high.
+    expect(mouthAt(FACE_POSES.laugh, herFace, 0, { ...FACE, mouthY: 0.163 }).positions.every((p) => clearOfNose(p, 55))).toBe(false);
+  });
+});
+
+describe('her face on her head', () => {
+  it('has her face from her chin up follow her head alone, and leaves her neck under her jaw as it was', () => {
+    // Every point of her mouth, laughing, and the skin under it.
+    for (const p of mouthAt(FACE_POSES.laugh, dome).positions) expect(headHold(p[1], p[2] - FACE.out)).toBe(1);
+    expect(headHold(0.25, 0.38)).toBe(1); // the tip of her nose
+    expect(headHold(0, 0.25)).toBe(0); // under her chin
+    expect(headHold(0.2, 0)).toBe(0); // the back of her head
+    const between = headHold(0.05, 0.3);
+    expect(between).toBeGreaterThan(0);
+    expect(between).toBeLessThan(1);
+  });
+
+  it('moves that share of a vertex\'s weight to her head, the rest shrinking in proportion', () => {
+    const half = holdToHead([4, 3, 0, 0], [0.6, 0.4, 0, 0], 4, 0.5);
+    expect(half.index).toEqual([4, 3, 0, 0]);
+    expect(half.weight[0]).toBeCloseTo(0.8);
+    expect(half.weight[1]).toBeCloseTo(0.2);
+    expect(half.weight.reduce((s, w) => s + w, 0)).toBeCloseTo(1);
+    const full = holdToHead([3, 4, 0, 0], [0.5, 0.5, 0, 0], 4, 1);
+    expect(full.weight).toEqual([0, 1, 0, 0]);
+    // Not weighted to her head at all: it takes the slot of the smallest weight.
+    const none = holdToHead([3, 2, 0, 0], [0.7, 0.3, 0, 0], 4, 1);
+    expect(none.index[2]).toBe(4);
+    expect(none.weight[2]).toBeCloseTo(1);
+    expect(none.weight.reduce((s, w) => s + w, 0)).toBeCloseTo(1);
+    holdToHead([4, 3, 0, 0], [0.6, 0.4, 0, 0], 4, 0).weight.forEach((w, i) => expect(w).toBeCloseTo([0.6, 0.4, 0, 0][i], 9));
   });
 });
 

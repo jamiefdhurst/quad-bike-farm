@@ -1,3 +1,4 @@
+import { headHold } from '../src/npc/faceShape.js';
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { buildAllGirls } from './helpers/girlModels.js';
@@ -333,7 +334,12 @@ describe('her hair tied back as she turns her head (#1243)', () => {
       for (let i = 0; i < position.count; i++) {
         let w = 0;
         for (let k = 0; k < 4; k++) if (skinIndex.getComponent(i, k) === head) w += skinWeight.getComponent(i, k);
-        if (w > 0.99) pts.push(o.getVertexPosition(i, p).applyMatrix4(o.matrixWorld).applyMatrix4(into).clone());
+        if (w <= 0.99) continue;
+        const q = o.getVertexPosition(i, p).applyMatrix4(o.matrixWorld).applyMatrix4(into).clone();
+        // Her lower face, held wholly to her head since #1632, is no part of her skull: in the set it pulls the middle forward, off the
+        // back of her head where the band is, and the skull's shape there is judged from the wrong place.
+        if (headHold(q.y, q.z) > 0) continue;
+        pts.push(q);
       }
     });
     const mid = pts.reduce((a, q) => a.add(q), new THREE.Vector3()).divideScalar(pts.length);

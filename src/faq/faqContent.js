@@ -2513,7 +2513,8 @@ export const FAQ_SECTIONS = [
         q: 'Do the girls\' mouths move when they talk?',
         a: `Yes. While a girl says something her mouth opens and closes with how loud her voice is from moment to moment: wider on a loud
           word or a shout, hardly at all when she mutters, and shut between words and when she stops. It never opens as wide as a laugh.
-          With her helmet on her mouth stays still.`,
+          With her helmet on her mouth stays still. Her face round her mouth moves with her head, so her whole mouth shows below her nose even
+          when you look down on her in the car or on the back of a quad.`,
         tip: 'Stand close while a girl talks: her mouth follows her voice, wider when she shouts.',
       },
       {
