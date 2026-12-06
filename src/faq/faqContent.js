@@ -3278,7 +3278,7 @@ export const FAQ_SECTIONS = [
         a: `At the cork board in the barn, press <kbd>E</kbd> and then <kbd>&rarr;</kbd> for the page of what a buyer would take. Each vehicle on the farm is listed with an offer,
           and a note on what pulled it down (a tired engine, a rough body, faults), with a photo of it as it is now. Press its number, then the same number again to sell it. You get the money at once, and the toast says when the vehicle
           mover comes for it: later the same day if you sell it early enough, otherwise in the morning. You can use it until she takes it. <kbd>&larr;</kbd> goes back to the ads. A buyer never pays as much as the board charges for the same
-          one, so buying to sell on loses money. One that will not start fetches very little, less than a project costs, so a project only pays once you have mended it.`,
+          one, so buying to sell on loses money. One that will not start, or a project not yet mended (it says "needs work"), fetches very little, less than a project costs, so a project only pays once you have mended it.`,
         tip: 'To sell a vehicle: E at the cork board, the right arrow for the page, then its number twice.',
       },
       {
