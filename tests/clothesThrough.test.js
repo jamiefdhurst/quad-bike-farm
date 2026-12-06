@@ -55,8 +55,8 @@ describe('the clothes test', () => {
     }, 60000);
   });
 
-  // The trainers (#183) are shoes of their own, not measured as cloth: her foot stays inside each, stood and in every pose, and one moved
-  // off her foot fails.
+  // The trainers (#183) are shoes of their own, not measured as cloth: her foot and lower shin up to just under the collar stay inside each,
+  // stood and in every pose, in shorts and in leggings, and one moved off her foot fails.
   describe('keeps her feet inside her trainers', () => {
     const outside = (rig) => {
       let body = null;
@@ -70,7 +70,7 @@ describe('the clothes test', () => {
         const skin = body.geometry.attributes.skinIndex;
         const wt = body.geometry.attributes.skinWeight;
         const ankleY = rig.bones[`${side[0].toUpperCase()}${side.slice(1)}Foot`].getWorldPosition(new THREE.Vector3()).y;
-        const want = new RegExp(`^${side[0].toUpperCase()}${side.slice(1)}(Foot|ToeBase|Toe_End)$`);
+        const want = new RegExp(`^${side[0].toUpperCase()}${side.slice(1)}(Foot|ToeBase|Toe_End|Leg)$`);
         let n = 0;
         let bad = 0;
         const p = new THREE.Vector3();
@@ -81,7 +81,7 @@ describe('the clothes test', () => {
           if (!want.test(body.skeleton.bones[bone]?.name ?? '')) continue;
           body.getVertexPosition(i, p);
           p.applyMatrix4(body.matrixWorld);
-          if (p.y > ankleY) continue; // her ankle comes up out of the shoe's top, which is closed round it
+          if (p.y > ankleY + 0.025) continue; // her leg comes up out of the shoe's top 3 cm over her ankle bone; up to just under it, she is inside
           ray.set(p, dir);
           const hits = ray.intersectObject(shoe, false).filter((h, j, all) => j === 0 || h.distance - all[j - 1].distance > 1e-5);
           n++;
@@ -94,10 +94,12 @@ describe('the clothes test', () => {
 
     it.each(['amy', 'jess'])('%s, stood and in every pose', async (id) => {
       const girl = await oneGirl(id);
-      await dress(girl.rig, girl.base, 'leggingsTrainers');
-      for (const [name, p] of Object.entries(POSES)) {
-        await pose(girl.rig, p);
-        expect(outside(girl.rig), name).toEqual([]);
+      for (const outfit of ['shortsTrainers', 'leggingsTrainers']) {
+        await dress(girl.rig, girl.base, outfit);
+        for (const [name, p] of Object.entries(POSES)) {
+          await pose(girl.rig, p);
+          expect(outside(girl.rig), `${outfit} ${name}`).toEqual([]);
+        }
       }
       // A trainer moved 6 cm off her foot leaves it outside.
       const shoe = girl.rig.outfitParts.find((m) => m.name === 'leftTrainer');

@@ -544,16 +544,18 @@ function addTrainers(rig) {
 
 /** One trainer's geometry in her root space, round her foot's points (her body's `data`), or null if her foot can't be found. */
 function trainerGeometry(data, side, ankle, toe) {
-  const mine = new RegExp(`^${side}(Foot|ToeBase|Toe_End)$`);
-  const pts = data.verts.filter((v) => mine.test(data.boneNames[v.weights.reduce((a, b) => (b[1] > a[1] ? b : a))[0]] ?? '')).map((v) => v.rest);
-  if (pts.length < 8) return null;
+  // Her foot, and her shin as far up as the shoe's collar comes (her leg goes down into the shoe, so it is measured round that too).
+  const collarY = ankle.y + 0.03;
+  const mine = new RegExp(`^${side}(Foot|ToeBase|Toe_End|Leg)$`);
+  const pts = data.verts.filter((v) => v.weights.length && mine.test(data.boneNames[v.weights.reduce((a, b) => (b[1] > a[1] ? b : a), [0, 0])[0]] ?? '')).map((v) => v.rest);
   const up = new THREE.Vector3(0, 1, 0);
   const fwd = toe.clone().sub(ankle).setY(0).normalize();
   const across = new THREE.Vector3().crossVectors(up, fwd).normalize();
   const along = (p) => fwd.x * p[0] + fwd.z * p[2];
   const aside = (p) => across.x * p[0] + across.z * p[2];
-  // Her foot below her ankle: how far it runs heel to toe, its width and the ground under it.
-  const low = pts.filter((p) => p[1] < ankle.y + 0.02);
+  // Her foot and lower shin under the collar: how far they run heel to toe, their width and the ground under them.
+  const low = pts.filter((p) => p[1] < collarY);
+  if (low.length < 8) return null;
   const fs = low.map(along);
   const ss = low.map(aside);
   const f0 = Math.min(...fs) - 0.012;
@@ -569,11 +571,11 @@ function trainerGeometry(data, side, ankle, toe) {
     const heel = t < 0.2 ? Math.sqrt(Math.max(0, 1 - ((0.2 - t) / 0.2) ** 2)) : 1;
     const toeEnd = t > 0.8 ? Math.sqrt(Math.max(0, 1 - ((t - 0.8) / 0.2) ** 2)) : 1;
     const ball = 0.84 + 0.16 * Math.exp(-(((t - 0.68) / 0.22) ** 2));
-    return Math.max(0.003, W * ball * Math.min(heel, toeEnd));
+    return Math.max(0.008, W * ball * Math.min(heel, toeEnd)); // never narrower than 8 mm, so the heel's back is rounded, not a strip
   };
   // Side view: the collar at the back a little over her ankle bone, the instep falling to the toe, a little toe spring.
   const top = (t) => {
-    const collar = ankle.y + 0.03; // high enough that her bottoms' hem always comes down inside it
+    const collar = collarY; // high enough that her bottoms' hem always comes down inside it
     const instep = bottom + 0.075;
     const toeTop = bottom + 0.038;
     if (t <= tAnkle) return collar;
@@ -609,7 +611,7 @@ function trainerGeometry(data, side, ankle, toe) {
       const c = Math.cos(a);
       const sn = Math.sin(a);
       // A rounded box, square-shouldered on top and squarer still underneath, so the edges of her sole stay inside its lower corners.
-      const n = sn < 0 ? 8 : 3;
+      const n = sn < 0 || t < tAnkle + 0.15 ? 8 : 3; // and square-topped round her ankle, so her shin stays inside up to the collar
       let x = Math.sign(c) * Math.abs(c) ** (2 / n) * w;
       const y = b + h / 2 + Math.sign(sn) * Math.abs(sn) ** (2 / n) * (h / 2);
       const inSole = y < b + SOLE;
@@ -629,7 +631,7 @@ function trainerGeometry(data, side, ankle, toe) {
       const b2 = r * segs + ((i + 1) % segs);
       const c = (r + 1) * segs + i;
       const d = (r + 1) * segs + ((i + 1) % segs);
-      index.push(a, c, b2, b2, c, d);
+      index.push(a, b2, c, b2, d, c); // facing out, as the end fans do (wound the other way, the heel's normals cancelled into a hard line)
     }
   }
   // Each end closed with a fan to its middle.
@@ -653,7 +655,7 @@ function trainerGeometry(data, side, ankle, toe) {
   shell.computeVertexNormals();
   // Five laces across the tongue, done up: flat white bars laid on the top at their place.
   const laces = [0.44, 0.5, 0.56, 0.62, 0.68].map((t) => {
-    const g = new THREE.BoxGeometry(width(t) * 0.95, 0.004, 0.007);
+    const g = new THREE.BoxGeometry(width(t) * 0.95, 0.0025, 0.007); // low, so they read as laces rather than steps
     g.deleteAttribute('uv'); // merged with the shell, which has none
     const centre = new THREE.Vector3().addScaledVector(fwd, f0 + t * L).addScaledVector(across, sMid);
     centre.y = top(t) + 0.001;

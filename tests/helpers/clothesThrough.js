@@ -116,10 +116,11 @@ export const OUTFITS_TRIED = {
   jumper: [{ jumper: '#5a4636' }, { kind: 'polo' }],
   coat: [{ jumper: '#5a4636', coat: '#4a4a32' }, { kind: 'polo' }],
   coatHood: [{ coat: '#4a4a32' }, { kind: 'polo' }, true],
-  // Her bottoms for the weather (#183): jeans tucked into her wellies, leggings over trainers, joggers with socks over her welly tops, and
-  // jeans under a wax jacket.
+  // Her bottoms for the weather (#183): jeans tucked into her wellies, leggings over trainers, joggers with socks over her welly tops,
+  // jeans under a wax jacket, and shorts with trainers.
   jeans: [{}, { kind: 'polo', bottoms: 'jeans' }],
   leggingsTrainers: [{}, { kind: 'polo', bottoms: 'leggings', trainers: true }],
+  shortsTrainers: [{}, { kind: 'polo', trainers: true }],
   joggersSocks: [{}, { kind: 'polo', bottoms: 'joggers', socks: '#d8cfbd' }],
   jeansCoat: [{ coat: '#4a4a32' }, { kind: 'polo', bottoms: 'jeans' }],
 };
@@ -130,7 +131,7 @@ export const GROUPS = [
   ['plaid', 'plaidOpen'],
   ['doublePolo', 'shirtTieLoose'],
   ['coat', 'coatHood'],
-  ['jeans', 'leggingsTrainers', 'joggersSocks', 'jeansCoat'],
+  ['jeans', 'leggingsTrainers', 'joggersSocks', 'jeansCoat', 'shortsTrainers'],
 ];
 
 /** Dresses her in one of OUTFITS_TRIED over her own outfit (her shorts, wellies and colours). */
