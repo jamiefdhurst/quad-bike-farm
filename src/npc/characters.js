@@ -188,6 +188,7 @@ export const CHARACTERS = [
       bust: 1.5,
       waist: 1.25,
       hips: 1.3,
+      freckles: 1, // across her nose and the tops of her cheeks, more in summer (complexion.js)
       walkSpeed: 1.4,
       boredAfterMin: 20,
       boredAfterMax: 70,

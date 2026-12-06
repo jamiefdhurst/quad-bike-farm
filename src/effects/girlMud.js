@@ -1,11 +1,13 @@
 import * as THREE from 'three';
+import { PALETTE } from '../npc/outfit.js';
 
 // Mud and dust on a girl (npc/muddiness.js says how much). A shader blend on her body material, like the quads' (mudCoat.js): mud splashed on
 // her legs from the boots up, creeping higher as she gets muddier, and flecks on her face; dust dulls her hair, face and shirt. It is worked
 // out from the body's own bind-pose position, so it stays put on her as she moves. Her clothes are separate garments (npc/outfit.js) and get the
 // same treatment, each by its own rule: wellies caked at the foot and splashed higher, and the shorts, coat and tops sprayed on the back, the
 // stripe from the back wheel, with the front much cleaner. Their vertices carry the same body-space position in a `girlPos` attribute
-// (a welly hangs from a bone, so its own position is not in body space), made when she is dressed.
+// (a welly hangs from a bone, so its own position is not in body space), made when she is dressed. The colour in her face (npc/complexion.js)
+// goes on her body's skin the same way, worked out in her Head bone's space.
 
 const noiseGlsl = /* glsl */ `
   float gmHash(vec3 p) {
@@ -24,9 +26,47 @@ const noiseGlsl = /* glsl */ `
   }
 `;
 
+// The colour in her face, on her skin alone (found by its colour, so her hair and painted eyes and brows keep theirs), placed in her Head
+// bone's space as faceShape.js measures it: her nose's tip at (0, 0.245, 0.394), her chin at y 0.035, her ears at |x| 0.27 from y 0.2 to
+// 0.33 and z about 0, the back of her neck below y 0.05 and behind z 0 (a head unit is about a third of a metre).
+const complexionGlsl = /* glsl */ `
+        vec3 hp = (uGirlHead * vec4(vGirlPos, 1.0)).xyz;
+        float isSkin = 1.0 - smoothstep(0.05, 0.12, distance(diffuseColor.rgb, uGirlSkinCol));
+        float onFace = smoothstep(0.1, 0.2, hp.z) * smoothstep(0.0, 0.06, hp.y) * (1.0 - smoothstep(0.38, 0.46, hp.y));
+        // Her cheeks: high, either side of her nose, the pink fading out further towards her ears than in towards her nose.
+        float cx = abs(hp.x) - 0.14;
+        float cheek = (1.0 - smoothstep(0.2, 1.0, length(vec2(cx / (cx > 0.0 ? 0.15 : 0.06), (hp.y - 0.235) / 0.06)))) * smoothstep(0.12, 0.2, hp.z);
+        // The end of her nose, pinkest at the tip, and her ears.
+        float nose = (1.0 - smoothstep(0.025, 0.065, abs(hp.x))) * smoothstep(0.18, 0.22, hp.y) * (1.0 - smoothstep(0.29, 0.33, hp.y))
+          * smoothstep(0.31, 0.385, hp.z);
+        // Her ears are only a low swelling on the side of her head, so a soft oval there, never a hard patch.
+        float ear = smoothstep(0.235, 0.265, abs(hp.x)) * (1.0 - smoothstep(0.25, 1.0, length(vec2((hp.y - 0.26) / 0.075, (hp.z + 0.03) / 0.07))));
+        float neckBack = smoothstep(-0.3, -0.2, hp.y) * (1.0 - smoothstep(0.05, 0.12, hp.y)) * (1.0 - smoothstep(-0.12, -0.02, hp.z));
+        vec3 skinNow = diffuseColor.rgb;
+        // The cold: the rest of her face paler and a little cooler, and the pink on her cheeks, nose and ears.
+        float pink = max(cheek * 0.6, max(nose, ear * 0.55));
+        float paleHere = uGirlPale * onFace * (1.0 - pink);
+        skinNow = mix(skinNow, vec3(dot(skinNow, vec3(0.3, 0.5, 0.2))) * vec3(1.03, 1.02, 1.06) * 1.12, paleHere * 0.4);
+        skinNow *= mix(vec3(1.0), vec3(1.0, 0.7, 0.72), clamp(uGirlFlush * pink, 0.0, 1.0));
+        // The heat: an even warm flush over her face, a touch more on her cheeks, and the back of her neck.
+        float warmHere = uGirlWarm * max(onFace * (0.6 + 0.3 * cheek), neckBack * 0.7);
+        skinNow *= mix(vec3(1.0), vec3(1.03, 0.74, 0.68), clamp(warmHere, 0.0, 1.0));
+        // Freckles: small light-brown dots, one at most to a cell about 5 mm across, across her nose and the tops of her cheeks, more in
+        // the middle; uGirlFreckles (the season's amount) sets how many cells have one.
+        float fZone = (1.0 - smoothstep(0.0, 1.0, length(vec2(hp.x / 0.21, (hp.y - 0.255) / 0.065)))) * smoothstep(0.2, 0.3, hp.z);
+        vec3 fCell = floor(hp * 70.0);
+        vec3 fAt = vec3(gmHash(fCell + 1.3), gmHash(fCell + 2.9), gmHash(fCell + 5.3)) - 0.5;
+        float fDot = 1.0 - smoothstep(0.2, 0.32, length(fract(hp * 70.0) - 0.5 - fAt * 0.35));
+        float freckle = step(1.0 - uGirlFreckles * fZone * 0.85, gmHash(fCell + 7.1)) * fDot * step(0.001, uGirlFreckles * fZone);
+        // Faded out as a cell shrinks under a few pixels, so they don't twinkle from a few metres off as she moves.
+        freckle *= 1.0 - smoothstep(0.15, 0.35, length(fwidth(hp * 70.0)));
+        skinNow = mix(skinNow, skinNow * vec3(0.66, 0.52, 0.4), freckle * 0.8);
+        diffuseColor.rgb = mix(diffuseColor.rgb, skinNow, isSkin);
+`;
+
 const KINDS = {
-  // The body: mud from the boots up, flecks on the face and shirt, dust on the head and shoulders.
-  body: `
+  // The body: the colour in her face, then mud from the boots up, flecks on the face and shirt, dust on the head and shoulders.
+  body: `${complexionGlsl}
         float blot = gmNoise(gn * 14.0) * 0.6 + gmNoise(gn * 38.0) * 0.28 + gmNoise(gn * 90.0) * 0.12;
         // Boots upward: the knee at light mud, the hips when she is plastered.
         float reach = mix(0.12, 0.5, uGirlMud);
@@ -113,6 +153,12 @@ function patch(material, uniforms, kind) {
         uniform vec3 uGirlFwd;
         uniform float uGirlBack;
         uniform float uGirlBoots;
+        uniform mat4 uGirlHead;
+        uniform vec3 uGirlSkinCol;
+        uniform float uGirlFlush;
+        uniform float uGirlPale;
+        uniform float uGirlWarm;
+        uniform float uGirlFreckles;
         varying vec3 vGirlPos;
         ${noiseGlsl}`,
       )
@@ -163,6 +209,13 @@ export class GirlMud {
       uGirlFwd: { value: new THREE.Vector3(0, 0, 1) },
       uGirlBack: { value: 0.15 },
       uGirlBoots: { value: 2.5 },
+      // The colour in her face (npc/complexion.js), and where her face is: body space to her Head bone's, and her skin's colour.
+      uGirlHead: { value: new THREE.Matrix4().makeTranslation(0, 1e3, 0) },
+      uGirlSkinCol: { value: new THREE.Color().setRGB(PALETTE.skin[0] / 255, PALETTE.skin[1] / 255, PALETTE.skin[2] / 255, THREE.SRGBColorSpace) },
+      uGirlFlush: { value: 0 },
+      uGirlPale: { value: 0 },
+      uGirlWarm: { value: 0 },
+      uGirlFreckles: { value: 0 },
     };
     let body = null;
     rig.model.traverse((o) => {
@@ -180,6 +233,8 @@ export class GirlMud {
     this.uniforms.uGirlUp.value.set(axis === 0 ? 1 : 0, axis === 1 ? 1 : 0, axis === 2 ? 1 : 0);
     this.uniforms.uGirlFwd.value.copy(this.forward(body));
     this.uniforms.uGirlHairCol.value.copy(this.hairColour(body, axis));
+    const head = body.skeleton.bones.indexOf(rig.bones?.Head);
+    if (head >= 0) this.uniforms.uGirlHead.value.copy(body.skeleton.boneInverses[head]).multiply(body.bindMatrix);
     patch(body.material, this.uniforms, 'body');
     body.material.needsUpdate = true;
     rig.onDressed = () => this.dressed();
@@ -269,5 +324,14 @@ export class GirlMud {
       this.uniforms.uGirlBack.value = p.backBias;
       this.uniforms.uGirlBoots.value = p.wellyBoost;
     }
+  }
+
+  /** @param {{ flush: number, pale: number, warm: number, freckles: number }} c  the colour in her face (npc/complexion.js), 0..1 each */
+  complexion(c) {
+    if (!this.ok) return;
+    this.uniforms.uGirlFlush.value = c.flush;
+    this.uniforms.uGirlPale.value = c.pale;
+    this.uniforms.uGirlWarm.value = c.warm;
+    this.uniforms.uGirlFreckles.value = c.freckles;
   }
 }

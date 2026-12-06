@@ -44,6 +44,7 @@ import { pillionOffset } from './sitSpots.js';
 import { createMuddiness } from './muddiness.js';
 import { GirlMud } from '../effects/girlMud.js';
 import { createSoak } from './soaking.js';
+import { createComplexion } from './complexion.js';
 import { canRideRack } from './rackSeat.js';
 import { nextBoredWait, driftRestlessness, boredOdds, BORED_NORM } from './boredom.js';
 import { Settled } from './settled.js';
@@ -131,6 +132,7 @@ export class Companion {
     this.mucky = createMuddiness(); // how muddy and dusty she is (muddiness.js)
     this.girlMud = new GirlMud(this.rig); // and how that looks on her
     this.soaked = createSoak(); // how wet and cold the rain has made her (soaking.js)
+    this.complexion = createComplexion(params.freckles ?? 0); // the colour the cold, the heat and the wind bring to her face (complexion.js)
     // Her body giving with the shake (bodyShake.js): the game points it at the shared tuning.
     this.rig.bodyShake = new BodyShake(this.rig, { figure: () => this.figure });
     this.rig.clothWind = new ClothWind(this.rig); // and an open shirt's fronts in the wind (clothWind.js), on tuning both share
