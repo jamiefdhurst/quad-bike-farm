@@ -986,8 +986,8 @@ export const FAQ_SECTIONS = [
         q: 'How do the girls put their helmets on?',
         a: `By hand, over a couple of seconds, wherever it goes on: at the hooks or sat on the quad as they get on. Both hands lift it from in front of
           her up over her head and down onto it, then she does the chin strap up, then Amy pulls her goggles down over her eyes and Jess pushes hers into
-          place up on the front of the shell, where she wears them. She looks ahead while she does it and nothing else has her hands.`,
-        tip: 'scene helmeton has both girls put theirs on in front of you.',
+          place up on the front of the shell, where she wears them. She keeps her head still while she does it and nothing else has her hands.`,
+        tip: 'The girls take a couple of seconds to put a helmet on: lift it over, do the strap up, then the goggles.',
       },
       {
         q: 'Why do the girls sound muffled sometimes, and echoey in the barn?',
