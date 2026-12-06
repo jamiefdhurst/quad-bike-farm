@@ -23,7 +23,7 @@ export const DEFAULT_MARKET_PARAMS = {
   wearDiscount: 0.35, // the fraction of the price a fully worn vehicle loses
   newAdChance: 0.04, // an ad's chance of being for a brand-new one, unworn, at more than the going rate (#1694)
   newPremium: 0.6, // how far over the going rate a brand-new one costs, as a fraction of it
-  projectAdChance: 0.08, // an ad's chance of being for a project: worn out, very broken but running, every fault fixable (#1695, #1702)
+  projectAdChance: 0.08, // an ad's chance of being for a project: worn out and very broken, running badly or not at all, every fault fixable (#1695, #1702, #1705)
   projectPrice: 0.25, // what a project costs, as a fraction of the going rate
   projectNonRunnerChance: 0.5, // a project's chance of being a non-runner rather than running badly (#1705)
   nonRunnerPrice: 0.15, // the most a buyer offers for one that won't start, or a project not yet mended, as a fraction of the going rate (under a project's price, so one can't be flipped)
@@ -365,7 +365,7 @@ export class Market {
     this.ads = this.ads.filter((a) => a !== ad);
     const { specId, colour, hours, miles, wear, bodyWear, price } = ad;
     const unitId = nextUnitId(specId, [...taken, ...this.bought.map(unitIdOf)]);
-    const record = { specId, unitId, colour, hours, miles, wear, bodyWear, price, boughtDay: day, ...(ad.brandNew ? { brandNew: true } : {}), ...(ad.project ? { project: true } : {}), ...(ad.nonRunner ? { nonRunner: true } : {}), ...(Number.isFinite(due) ? { due } : {}) };
+    const record = { specId, unitId, colour, hours, miles, wear, bodyWear, price, boughtDay: day, ...(ad.brandNew ? { brandNew: true } : {}), ...(ad.project ? { project: true } : {}), ...(ad.nonRunner ? { nonRunner: true } : {}) /* sold as a non-runner (#1705), not whether it starts now */, ...(Number.isFinite(due) ? { due } : {}) };
     this.bought.push(record);
     this.note(day, 'bought', specId, price);
     return record;

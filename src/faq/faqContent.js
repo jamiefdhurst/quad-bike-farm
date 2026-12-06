@@ -3267,12 +3267,19 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'What is a project in the small ads?',
-        a: `About one ad in twelve is a project: "Project. Spares or repair", or "Project. Non-runner, spares or repair". It is a vehicle in a terrible state,
-          for a quarter of the going rate: worn right out, with four to six things badly wrong with it, such as a filthy carb, perished engine mounts, a slipping
-          belt or a bent track rod. One that says nothing more still goes, just badly. A non-runner will not start, however you crank it, until you have put
-          right all but two of the things it came with. Everything wrong with one can be fixed in the barn, with the toolbox and the bench: look it over and work through it. A buyer offers very little for one
-          until you have put right all but two of the things it came with, but mended it is a good machine for very little money, and worth more than you paid.`,
+        a: `About one ad in twelve is a project: "Project. Spares or repair", or "Project. Non-runner, spares or repair". It is a vehicle in a terrible
+          state for a quarter of the going rate, worn right out, with four to six things badly wrong with it, such as a filthy carb, perished engine mounts,
+          a slipping belt or a bent track rod. One that says nothing more still goes, just badly. Everything wrong with one can be fixed in the barn, with
+          the toolbox and the bench. A buyer offers very little for one until you have put right all but two of the things it came with, but mended it is
+          a good machine for very little money, and worth more than you paid.`,
         tip: 'A project off the cork board is cheap, runs badly or not at all, and is worth more than you paid once mended.',
+      },
+      {
+        q: 'Why won\'t the project I bought start?',
+        a: `Its card said "Non-runner". It will not catch, on the key, the pull cord or the handle, until you have put right all but two of the things it
+          came with. Look it over, fix what you find at the bench or with the toolbox, and try it again as you go. Cranking it while it will not go floods
+          it and runs the battery down, so give it a rest between goes.`,
+        tip: 'A non-runner project starts once all but two of the faults it came with are fixed.',
       },
       {
         q: 'How do I sell a vehicle?',

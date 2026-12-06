@@ -1,5 +1,5 @@
 // What a vehicle bought off the cork board is like when it comes, beyond its ad's wear and readings (farm/classifieds.js): a brand-new one
-// pristine (#1694, vehicle/pristine.js), a project wrecked but running and fixable (#1695, #1702, vehicle/history.js pickProjectHistory). The load runs it on every
+// pristine (#1694, vehicle/pristine.js), a project wrecked, running badly or not at all, and fixable (#1695, #1702, #1705, vehicle/history.js pickProjectHistory). The load runs it on every
 // bought unit just before the farm puts back what it remembers, and the vehicle mover's build when it brings one, so a vehicle starts as its ad
 // said and then wears, and is mended, as the save keeps it. A project's faults come from a stream of its own on the farm seed, by its unit id.
 
