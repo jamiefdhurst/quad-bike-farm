@@ -100,8 +100,13 @@ describe('accessoriesShown', () => {
     expect(accessoriesShown({ gloves: '#262629' }, { helmet: true }).gloves).toBe(true);
   });
 
-  it('puts the hat away under her hood', () => {
-    expect(accessoriesShown({ hat: '#3b3d42' }, { hood: true }).hat).toBe(false);
+  it('puts what is on her head away under her hood, and back after', () => {
+    for (const style of [{ hat: '#3b3d42' }, { sunglasses: true }, { hairBand: '#1b1b1e' }]) {
+      const key = Object.keys(style)[0];
+      expect(accessoriesShown(style, { hood: true })[key]).toBe(false);
+      expect(accessoriesShown(style, { hood: false })[key]).toBe(true);
+    }
+    expect(accessoriesShown({ gloves: '#262629' }, { hood: true }).gloves).toBe(true);
   });
 
   it('shows one thing on her head even when the panel sets them all', () => {

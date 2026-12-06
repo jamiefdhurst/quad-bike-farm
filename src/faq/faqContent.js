@@ -2471,7 +2471,7 @@ export const FAQ_SECTIONS = [
           feels the cold, nearly always, and Jess's hat has a bobble. On a sunny day she may have sunglasses pushed up on her head, and on a
           windy one a hair band holding her hair back. Only one thing goes on her head at a time. They are dealt each morning with her
           clothes and last the day. Her hat, sunglasses or hair band come off while her helmet is on and go back on when she takes it off;
-          her hat goes in her pocket with her hood up; her gloves stay on.`,
+          the same with her hood up; her gloves stay on.`,
         tip: 'On a frosty day the girls may wear woolly hats and gloves; on a sunny one, sunglasses pushed up on their heads.',
       },
       {

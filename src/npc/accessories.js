@@ -1,7 +1,7 @@
 // What each girl wears for the weather beyond her clothes, dealt each day with her outfit (outfits.js) from the day's weather: a
 // woolly hat and gloves on a frosty day, sunglasses pushed up on her head on a bright one, a hair band on a windy one. One thing on
-// her head at a time: a hat over sunglasses, sunglasses over a band. What is on her head comes off under a helmet (and the hat under
-// a wax jacket's hood) and goes back on after; gloves stay on. Each girl's odds are in characters.js (accessoryOdds). Pure.
+// her head at a time: a hat over sunglasses, sunglasses over a band. What is on her head comes off under a helmet or a wax jacket's
+// hood and goes back on after; gloves stay on. Each girl's odds are in characters.js (accessoryOdds). Pure.
 // docs/decisions/girls.md, "Accessories by the weather (#182, was TODO 291)".
 
 import { WEATHER_KINDS } from '../world/weather.js';
@@ -95,15 +95,15 @@ export function onHead(style = {}) {
 }
 
 /**
- * Which of them she has on now: what is on her head is off under a helmet, and the hat under her hood too (it goes in her pocket);
- * gloves stay on whatever is on her head.
+ * Which of them she has on now: what is on her head is off under a helmet or her hood (in her pocket, it came through the hood's
+ * cloth); gloves stay on whatever is on her head.
  */
 export function accessoriesShown(style = {}, { helmet = false, hood = false } = {}) {
   const worn = onHead(style);
   return {
     hat: worn.hat && !helmet && !hood,
-    sunglasses: worn.sunglasses && !helmet,
-    hairBand: worn.hairBand && !helmet,
+    sunglasses: worn.sunglasses && !helmet && !hood,
+    hairBand: worn.hairBand && !helmet && !hood,
     gloves: !!style.gloves,
   };
 }
