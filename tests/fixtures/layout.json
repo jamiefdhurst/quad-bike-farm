@@ -5011,7 +5011,8 @@
    "x": -107.55,
    "z": -25,
    "yaw": -1.570796,
-   "seat": 1.05
+   "seat": 1.415,
+   "surface": "rail"
   },
   {
    "id": "fenceSouth",
@@ -5019,7 +5020,8 @@
    "x": -107.55,
    "z": -13,
    "yaw": -1.570796,
-   "seat": 1.05
+   "seat": 1.415,
+   "surface": "rail"
   },
   {
    "id": "fenceEast",
@@ -5027,7 +5029,8 @@
    "x": -107.55,
    "z": 19,
    "yaw": -1.570796,
-   "seat": 1.05
+   "seat": 1.415,
+   "surface": "rail"
   },
   {
    "id": "fenceWest",
@@ -5035,7 +5038,8 @@
    "x": -107.55,
    "z": 31,
    "yaw": -1.570796,
-   "seat": 1.05
+   "seat": 1.415,
+   "surface": "rail"
   },
   {
    "id": "dutchBarn0",
@@ -5043,11 +5047,12 @@
    "x": -75.2,
    "z": -94.4,
    "yaw": 0,
-   "seat": 1.52,
+   "seat": 1.655,
    "door": {
     "x": -73.3,
     "z": -95.6
-   }
+   },
+   "surface": "roundBale"
   },
   {
    "id": "dutchBarn1",
@@ -5055,11 +5060,12 @@
    "x": -71.4,
    "z": -94.4,
    "yaw": 0,
-   "seat": 1.52,
+   "seat": 1.655,
    "door": {
     "x": -73.3,
     "z": -95.6
-   }
+   },
+   "surface": "roundBale"
   },
   {
    "id": "fieldShed0",
@@ -5084,7 +5090,7 @@
    }
   }
  ],
- "baleSeat": 1.52,
+ "baleSeat": 1.655,
  "fuelTank": {
   "x": 6.2,
   "z": -30.5,

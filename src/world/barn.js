@@ -101,7 +101,7 @@ export function lightBarn(barn, lamps, level, distance, params = DEFAULT_BARN_PA
 }
 
 /** The seats on the bales inside the barn, as the girls' rest spots (npc/places.js): each sat on facing `yaw`, out of the rain. */
-export const barnBaleSeats = (layout) => (layout.barnBaleSpots ?? []).map(([x, z, yaw], i) => ({ id: `barnBale${i}`, kind: 'shelter', x, z, yaw, seat: layout.baleSeat }));
+export const barnBaleSeats = (layout) => (layout.barnBaleSpots ?? []).map(([x, z, yaw], i) => ({ id: `barnBale${i}`, kind: 'shelter', x, z, yaw, seat: layout.baleSeat, surface: 'roundBale' }));
 
 /** The barn's own things (`bench`, `bay`, `desk`...) in the barn's frame: `layout.barnLocal`, or the layout itself when the barn is not turned. */
 export const barnLocal = (layout) => layout.barnLocal ?? layout;

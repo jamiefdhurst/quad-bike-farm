@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { pathAt } from './restPath.js';
 import { wakesOf, wakesHer } from './dozing.js';
+import { perchOf, restFeet } from './sitSpots.js';
+import { placeFeet } from './carFeet.js';
 
 // Her sitting about somewhere on the farm: on the straw bales or the paddock fence
 // when it's fine, on the bales in the barn when it rains (places.js decides where and
@@ -21,11 +23,12 @@ export const restingMethods = {
     return new THREE.Vector3(x, this.world.heightAt(x, z), z);
   },
 
-  /** Where her root goes when she's sat on a spot, so her hips are on it. */
+  /** Where her root goes when she's sat on a spot, so her hips are on it: forward of the spot's point where its surface wants (sitSpots.js). */
   restSeatPoint(spot) {
     const hips = this.sitHips;
-    const offset = new THREE.Vector3(-hips.x, -hips.y, -hips.z).applyAxisAngle(UP, spot.yaw);
-    return new THREE.Vector3(spot.x + offset.x, this.world.heightAt(spot.x, spot.z) + spot.seat + offset.y, spot.z + offset.z);
+    const perch = perchOf(spot);
+    const offset = new THREE.Vector3(-hips.x, -hips.y, perch.forward - hips.z).applyAxisAngle(UP, spot.yaw);
+    return new THREE.Vector3(spot.x + offset.x, this.world.heightAt(spot.x, spot.z) + perch.up + offset.y, spot.z + offset.z);
   },
 
   /** Walks over to a spot and settles there. Only when she's stood about; returns whether she set off. */
@@ -92,6 +95,29 @@ export const restingMethods = {
     if (wakesHer(n, Math.hypot(n.x - at.x, n.z - at.z), this.isAsleep)) this.wakeUp('startled');
   },
 
+  /**
+   * Her feet on the ground in front of a low seat (a log, a bench, the bunk: sitSpots.js restFeet), by how far she has sat down: the sitting
+   * clip's shins leave them in the air there. A rig poser, after the clip.
+   */
+  poseRestFeet() {
+    const w = this.fsm.is('resting') ? this.restFeetWeight ?? 0 : 0;
+    const spot = this.fsm.data?.spot;
+    const feet = w > 0.001 && spot ? restFeet(spot) : null;
+    if (!feet) return;
+    const marks = (this.restFootMarks ??= { L: new THREE.Object3D(), R: new THREE.Object3D() });
+    const ground = this.world.heightAt(spot.x, spot.z);
+    for (const side of ['L', 'R']) {
+      const m = marks[side];
+      m.position.set(...feet[side]).applyAxisAngle(UP, spot.yaw);
+      m.position.x += spot.x;
+      m.position.y += ground;
+      m.position.z += spot.z;
+      m.rotation.set(0, spot.yaw, 0);
+      m.updateMatrixWorld(true);
+    }
+    placeFeet(this.rig, marks, w);
+  },
+
   /** The spot she's at or on her way to, if any. */
   currentSpot() {
     if (this.pendingSpot) return this.pendingSpot; // told to go there, still getting up
@@ -117,6 +143,7 @@ export const restingStates = {
         this.rig.play('Idle', { fade: 0.3 });
       }
       this.restFor = data.stay;
+      this.restFeetWeight = 0;
       this.dozeT = 0;
       if (data.doze) this.selfEvents.push('dozeOff');
     },
@@ -131,6 +158,7 @@ export const restingStates = {
       }
       const seat = this.restSeatPoint(spot);
       if (spot.via && this.restPhase !== 'sat') {
+        this.restFeetWeight = 0; // up the steps and in at the door on her own feet
         restViaPath(this, spot, seat, data);
         return;
       }
@@ -142,6 +170,7 @@ export const restingStates = {
         this.root.position.y += Math.sin(Math.PI * k) * tall;
         this.heading = this.startHeading + angleTo(this.startHeading, spot.yaw) * k;
         this.root.rotation.y = this.heading;
+        this.restFeetWeight = k;
         if (t >= 1) {
           this.restPhase = 'sat';
           this.rig.play('SitIdle', { fade: 0.4 });
@@ -151,6 +180,7 @@ export const restingStates = {
       }
       if (this.restPhase === 'sat') {
         this.root.position.copy(seat);
+        this.restFeetWeight = Math.min(1, (this.restFeetWeight ?? 0) + dt * 2); // eased in after the hut's steps, already 1 after a climb up
         this.restFor -= dt;
         if (data.doze && !data.woken) {
           this.dozeT += dt;
@@ -177,6 +207,7 @@ export const restingStates = {
       const k = smooth(t);
       this.root.position.lerpVectors(seat, stand, k);
       this.root.position.y += Math.sin(Math.PI * k) * tall * 0.5;
+      this.restFeetWeight = 1 - k;
       this.root.rotation.y = this.heading;
       if (t >= 1) finishRest(this, data);
     },

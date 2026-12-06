@@ -113,6 +113,7 @@ import { QuarryWatch, QUARRY_WATCH_PARAM_RANGES } from './npc/quarryWatch.js';
 import { PitClimb, PIT_PARAM_RANGES, pitMessage, PIT_ASK_MESSAGE } from './world/pitClimb.js';
 import { HayRide, HAYRIDE_PARAM_RANGES } from './npc/hayRide.js';
 import { MudguardRide, MUDGUARD_PARAM_RANGES } from './npc/mudguardRide.js';
+import { farmRestSpots, seatFor } from './npc/sitSpots.js';
 import { TractorMount } from './vehicle/tractorMount.js';
 import { UtvMount } from './vehicle/utvMount.js';
 import { BENCH_SEATS, YOU_ABOARD, benchDismountSpots, pickBenchSeat } from './vehicle/benchSeat.js';
@@ -195,7 +196,7 @@ import { HazeLayer } from './effects/hazeLayer.js';
 import { Mist, Rainbow, MIST_PARAM_RANGES, RAINBOW_PARAM_RANGES } from './world/mist.js';
 import { RainbowView } from './effects/rainbowView.js';
 import { BarnFumes, FUMES_PARAM_RANGES } from './world/barnFumes.js';
-import { barnShape, barnFrame, barnLocal, placeInBarn, inBarnWalls, inDoorway, outsideDoor, barnBaleSeats, barnLampShare, lightBarn } from './world/barn.js';
+import { barnShape, barnFrame, barnLocal, placeInBarn, inBarnWalls, inDoorway, outsideDoor, barnLampShare, lightBarn } from './world/barn.js';
 import { Race, RACE_PARAM_RANGES, planLap, YouRun, youOnGrid, pickQuads, racesIn } from './npc/race.js';
 import { DEFAULT_SIGHT_PARAMS, SIGHT_PARAM_RANGES, gatesFoundOpen } from './npc/sights.js';
 import { DEFAULT_OUTING_PARAMS, OUTING_PARAM_RANGES, pickOuting, outingSpots } from './npc/outings.js';
@@ -950,19 +951,9 @@ export class Game {
 
     // Places to be: sitting on the bales or fence on a fine day, in the barn doorway when it rains (npc/places.js).
     this.places = new Places();
-    this.restSpots = [
-      ...this.world.layout.restSpots,
-      // Inside the barn, sat on the bales out of the rain, facing the doors.
-      ...barnBaleSeats(this.world.layout),
-      ...this.world.layout.strawBaleSpots
-        .filter(([x, z]) => this.world.track.distanceTo(x, z, 10) >= this.world.layout.trackHalfWidth + 3)
-        .map(([x, z, yaw], i) => ({ id: `bale${i}`, kind: 'bale', x, z, yaw, seat: this.world.layout.baleSeat })),
-      // The village pub's picnic tables: a bench each side, facing across the table (the north bench looks south to the road).
-      ...(this.world.layout.village?.pub.benches ?? []).flatMap((t, i) => [
-        { id: `pubBench${i}n`, kind: 'bench', x: t.x, z: t.z - 0.62, yaw: 0, seat: 0.52 },
-        { id: `pubBench${i}s`, kind: 'bench', x: t.x, z: t.z + 0.62, yaw: Math.PI, seat: 0.52 },
-      ]),
-    ];
+    // The layout's spots (sitSpots.js farmRestSpots), less the straw bales by the track.
+    const L0 = this.world.layout;
+    this.restSpots = farmRestSpots(L0).filter((s) => s.kind !== 'bale' || this.world.track.distanceTo(s.x, s.z, 10) >= L0.trackHalfWidth + 3);
     // The clock and weather station on the barn wall (world/weatherStation.js).
     ({ station: this.station, wallClock: this.wallClock } = hangBarnBoards(this.scene, this.world.layout, this.world.props.barn.floorY));
     this.footsteps = FootstepWalkers.forGame(this); // your steps on foot and each girl's, on the ground under them (audio/footsteps.js)
@@ -3597,7 +3588,7 @@ export class Game {
     const seats = logSeats(site);
     this.bonfireView = new BonfireView({ scene: this.scene, site, seats, heightAt: (x, z) => this.world.heightAt(x, z), params: this.bonfireParams });
     // Rest spots for the logs: stable objects, since a girl's restSpot is compared by identity.
-    this.fireSpots = seats.map((s, i) => ({ id: `fire${i}`, kind: 'log', x: s.x, z: s.z, yaw: s.yaw, seat: this.bonfireView.seatHeight + 0.04 }));
+    this.fireSpots = seats.map((s, i) => ({ id: `fire${i}`, kind: 'log', x: s.x, z: s.z, yaw: s.yaw, seat: seatFor('log'), surface: 'log' }));
     this.brushwood = L.brushwood.map(([x, z, yaw], i) => new BrushwoodHeap({ scene: this.scene, world: this.world, x, z, yaw, random: createRandom(this.seed ^ (0xb0f0 + i)) }));
     for (const h of this.brushwood) {
       this.interaction.add({
