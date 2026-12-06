@@ -8,6 +8,10 @@
 // pushed out when every triangle beside it is rounded, so her hair (split, not rounded) keeps its shapes and a crisp hairline, and
 // each end's normal is taken only from the faces on the edge's side of any crease, so a sharp edge stays sharp. The
 // new corners' UVs are taken inside their own triangle, so the paint stays exactly where it was. Pure.
+//
+// `only` splits some triangles and not the rest (her hands a second time, #1674). A triangle beside the split ones that has one of its
+// edges split is cut in two through that edge's new point, so the point is shared and the seam can't crack; one with two or three of
+// its edges split is split into four with them.
 
 /** The smoother body unless `?body=flat` asks for the model as shipped. */
 export function smoothBodyWanted(search) {
@@ -33,10 +37,11 @@ function blend(a, b) {
 
 /**
  * Splits a skinned mesh's triangles into four. `positions` (xyz), `uvs` (uv), `skinIndex` and `skinWeight` (4 each) are per corner,
- * `index` the triangles (every corner listed). `rounded(t)` says whether triangle t is rounded (default all). Returns new arrays of
- * the same kinds, every triangle with its own three corners as before, and `index` listing them in order.
+ * `index` the triangles (every corner listed), and `smooth` (one per corner, a drawn bust's shading) carried along if given.
+ * `rounded(t)` says whether triangle t is rounded (default all), `only(t)` whether it is split (default all; see above). Returns new
+ * arrays of the same kinds, every triangle with its own three corners as before, and `index` listing them in order.
  */
-export function splitBody({ positions, uvs, skinIndex, skinWeight, index }, { round = SMOOTH_BODY.round, crease = SMOOTH_BODY.crease, rounded = () => true } = {}) {
+export function splitBody({ positions, uvs, skinIndex, skinWeight, index, smooth }, { round = SMOOTH_BODY.round, crease = SMOOTH_BODY.crease, rounded = () => true, only = null } = {}) {
   const tris = index.length / 3;
   // Points: the corners welded by position, each with the faces round it and the weights of the first corner found there.
   const pointOf = new Map();
@@ -81,6 +86,27 @@ export function splitBody({ positions, uvs, skinIndex, skinWeight, index }, { ro
       edges.set(k, e);
     }
   }
+  // Which triangles are split into four, and which edges get a new point: every edge of those, spreading to any triangle with two.
+  const four = Uint8Array.from({ length: tris }, (_, t) => (only ? (only(t) ? 1 : 0) : 1));
+  const edgeOf = (t, j) => edgeKey(point[corner(t, j)], point[corner(t, (j + 1) % 3)]);
+  const cut = new Set();
+  const take = (t) => {
+    four[t] = 1;
+    for (let j = 0; j < 3; j++) cut.add(edgeOf(t, j));
+  };
+  for (let t = 0; t < tris; t++) if (four[t]) take(t);
+  for (let spread = true; spread && only; ) {
+    spread = false;
+    for (let t = 0; t < tris; t++) {
+      if (four[t]) continue;
+      let n = 0;
+      for (let j = 0; j < 3; j++) if (cut.has(edgeOf(t, j))) n++;
+      if (n >= 2) {
+        take(t);
+        spread = true;
+      }
+    }
+  }
   const sharp = Math.cos((crease * Math.PI) / 180);
   // An end's normal for an edge: the faces round that end on the edge's side of any crease (within `crease` of the edge's own).
   const normalAt = (q, side) => {
@@ -112,26 +138,55 @@ export function splitBody({ positions, uvs, skinIndex, skinWeight, index }, { ro
     }
     return mids.get(k);
   };
-  const out = { positions: new Float32Array(tris * 36), uvs: new Float32Array(tris * 24), skinIndex: new Uint16Array(tris * 48), skinWeight: new Float32Array(tris * 48) };
+  // How many triangles each one becomes: four, two (one edge cut, beside the split ones) or itself.
+  const cuts = (t) => [0, 1, 2].filter((j) => cut.has(edgeOf(t, j)));
+  let total = 0;
+  for (let t = 0; t < tris; t++) total += four[t] ? 4 : cuts(t).length ? 2 : 1;
+  const out = { positions: new Float32Array(total * 9), uvs: new Float32Array(total * 6), skinIndex: new Uint16Array(total * 12), skinWeight: new Float32Array(total * 12) };
+  if (smooth) out.smooth = new Float32Array(total * 3);
   let n = 0;
-  const emit = (q, uv) => {
+  const emit = (q, uv, sm) => {
     out.positions.set(q.p, n * 3);
     out.uvs.set(uv, n * 2);
     q.weights.forEach(([bone, w], j) => {
       out.skinIndex[n * 4 + j] = bone;
       out.skinWeight[n * 4 + j] = w;
     });
+    if (smooth) out.smooth[n] = sm;
     n++;
+  };
+  // A corner kept exactly as it was, for a triangle left whole or cut in two.
+  const own = (i) => {
+    const weights = [];
+    for (let j = 0; j < 4; j++) if (skinWeight[i * 4 + j] > 0) weights.push([skinIndex[i * 4 + j], skinWeight[i * 4 + j]]);
+    return { p: [positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2]], weights };
   };
   for (let t = 0; t < tris; t++) {
     const c = [0, 1, 2].map((j) => corner(t, j));
-    const P = c.map((i) => points[point[i]]);
     const UV = c.map((i) => [uvs[i * 2], uvs[i * 2 + 1]]);
+    const SM = c.map((i) => (smooth ? smooth[i] : 0));
+    const midUV = (j) => [(UV[j][0] + UV[(j + 1) % 3][0]) / 2, (UV[j][1] + UV[(j + 1) % 3][1]) / 2];
+    const midSM = (j) => (SM[j] + SM[(j + 1) % 3]) / 2;
+    if (!four[t]) {
+      const P = c.map(own);
+      const split = cuts(t);
+      if (!split.length) {
+        for (let j = 0; j < 3; j++) emit(P[j], UV[j], SM[j]);
+        continue;
+      }
+      // a, m, c / m, b, c, with a to b the cut edge and m its shared new point: the same winding as the triangle.
+      const [a, b, k] = [split[0], (split[0] + 1) % 3, (split[0] + 2) % 3];
+      const m = mid(point[c[a]], point[c[b]]);
+      for (const [q, uv, sm] of [[P[a], UV[a], SM[a]], [m, midUV(a), midSM(a)], [P[k], UV[k], SM[k]], [m, midUV(a), midSM(a)], [P[b], UV[b], SM[b]], [P[k], UV[k], SM[k]]]) emit(q, uv, sm);
+      continue;
+    }
+    const P = c.map((i) => points[point[i]]);
     const M = [0, 1, 2].map((j) => mid(point[c[j]], point[c[(j + 1) % 3]]));
-    const MUV = [0, 1, 2].map((j) => [(UV[j][0] + UV[(j + 1) % 3][0]) / 2, (UV[j][1] + UV[(j + 1) % 3][1]) / 2]);
+    const MUV = [0, 1, 2].map(midUV);
+    const MSM = [0, 1, 2].map(midSM);
     // a, ab, ca / ab, b, bc / ca, bc, c / ab, bc, ca: the same winding as the triangle.
-    const quads = [[[P[0], UV[0]], [M[0], MUV[0]], [M[2], MUV[2]]], [[M[0], MUV[0]], [P[1], UV[1]], [M[1], MUV[1]]], [[M[2], MUV[2]], [M[1], MUV[1]], [P[2], UV[2]]], [[M[0], MUV[0]], [M[1], MUV[1]], [M[2], MUV[2]]]];
-    for (const tri of quads) for (const [q, uv] of tri) emit(q, uv);
+    const quads = [[[P[0], UV[0], SM[0]], [M[0], MUV[0], MSM[0]], [M[2], MUV[2], MSM[2]]], [[M[0], MUV[0], MSM[0]], [P[1], UV[1], SM[1]], [M[1], MUV[1], MSM[1]]], [[M[2], MUV[2], MSM[2]], [M[1], MUV[1], MSM[1]], [P[2], UV[2], SM[2]]], [[M[0], MUV[0], MSM[0]], [M[1], MUV[1], MSM[1]], [M[2], MUV[2], MSM[2]]]];
+    for (const tri of quads) for (const [q, uv, sm] of tri) emit(q, uv, sm);
   }
   out.index = Array.from({ length: n }, (_, i) => i);
   return out;
