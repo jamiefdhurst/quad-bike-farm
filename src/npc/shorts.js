@@ -1,9 +1,11 @@
 // The girls' denim shorts as a garment cut over the body, with the polo (polo.js) tucked in (see docs/decisions/girls.md, "The polo as a
-// garment"). Pure, on her body as plain data (garmentMesh.js).
+// garment"), and the long bottoms cut the same way to her ankles: jeans, leggings and joggers (bottoms.js, #183). Pure, on her body as
+// plain data (garmentMesh.js).
 //
 // Her hips and thighs, cut level at the waist and square across each thigh, with a waistband and turned-in edges. The polo is
 // tucked into them: at the waist both are her own faces pushed straight out along the same normals (the shorts further), so
-// the shirt stays inside however she bends.
+// the shirt stays inside however she bends. The long ones go on down her shins, as far off her as their `profile` says along the
+// leg, and in wellies end tucked in close inside the welly's shaft.
 
 import { weld, subdivide, cut, openEdges, smoothNormals, applySkin, unskinDir, drape, vec } from './garmentMesh.js';
 
@@ -35,8 +37,38 @@ export const SHORTS = {
   drape: 8, // passes bridging the hollows under her (the model's old shirt hem over her seat and hips), so the denim doesn't step in
 };
 
-/** The lines the shorts are cut along (below 0 is inside). `body` as for polo.js's topFields. */
-export function shortsFields(body, p = SHORTS) {
+// The long bottoms (#183). `profile`: how far off her each is, along the leg, as [u, metres] with u 0 at her hip joint, 1 at her knee
+// and 2 at her ankle. `hemAbove`: the hem this far above her ankle bone untucked (in trainers; below it, down onto the trainer's collar); tucked into wellies it ends at `tuckAt`
+// along her shin (u), drawn in to `tuckEase` from just above the welly's top, hidden inside its shaft.
+const LONG = { ...SHORTS, long: true, seatMax: 0.03, hemAbove: -0.02, tuckAt: 1.31, tuckFrom: 1.28, tuckEase: 0.0035, cuff: 0, cuffEase: 0 };
+
+/** Mid-blue denim, a little loose, straight down to the hem. */
+export const JEANS = { ...LONG, profile: [[0, 0.006], [0.12, 0.01], [0.6, 0.012], [1, 0.014], [1.4, 0.013], [2, 0.013]] };
+
+/** Close-fitting all the way down; the waistband is elastic, a little proud as the shorts' is so the polo tucks into it. */
+export const LEGGINGS = { ...LONG, flare: 0, seatMax: 0.02, hemBand: 0.008, profile: [[0, 0.006], [0.1, 0.0035], [2, 0.003]] };
+
+/** Baggy at the knee and gathered into a ribbed cuff at the ankle. */
+export const JOGGERS = { ...LONG, cuff: 0.045, cuffEase: 0.005, hemBand: 0.045, profile: [[0, 0.007], [0.15, 0.014], [0.55, 0.019], [1, 0.03], [1.3, 0.027], [1.7, 0.019], [2, 0.015]] };
+
+/** The cut for each kind of bottoms (bottoms.js BOTTOM_KINDS). */
+export const BOTTOM_CUTS = { shorts: SHORTS, jeans: JEANS, leggings: LEGGINGS, joggers: JOGGERS };
+
+const along = (profile, u) => {
+  if (u <= profile[0][0]) return profile[0][1];
+  for (let i = 1; i < profile.length; i++) {
+    const [u1, e1] = profile[i];
+    const [u0, e0] = profile[i - 1];
+    if (u <= u1) return e0 + ((e1 - e0) * (u - u0)) / (u1 - u0 || 1);
+  }
+  return profile[profile.length - 1][1];
+};
+
+/**
+ * The lines the shorts are cut along (below 0 is inside). `body` as for polo.js's topFields. A long cut (`p.long`) ends at her ankle, or
+ * tucked inside her wellies with `tucked`; each leg's `u(v)` is how far down it a point is (0 her hip joint, 1 her knee, 2 her ankle).
+ */
+export function shortsFields(body, p = SHORTS, { tucked = false } = {}) {
   const { bones, boneNames, waist } = body;
   const waistField = (v) => v.rest[1] - waist; // level as she stands (level in the stored pose dips at her back)
   const leg = (side) => {
@@ -45,18 +77,38 @@ export function shortsFields(body, p = SHORTS) {
     const axis = sub(knee, hip);
     const along = norm(axis);
     const at = Math.hypot(...axis) * p.legLength;
-    const mine = new RegExp(`^${side}(UpLeg|Leg)$`);
+    const mine = new RegExp(p.long ? `^${side}(UpLeg|Leg|Foot|ToeBase)$` : `^${side}(UpLeg|Leg)$`);
     const legness = (v) => v.weights.reduce((s, [b, w]) => s + (mine.test(boneNames[b]) ? w : 0), 0);
-    const s = (v) => dot(sub(v.rest, hip), along);
-    return { field: (v) => legness(v) * (s(v) - at) - (1 - legness(v)) * 0.05, legness, s, at };
+    const kneeS = Math.hypot(...axis);
+    const ankle = bones[`${side}Foot`];
+    // Down a long cut's leg the distance is taken along her shin below her knee, which runs off the thigh's line.
+    const shinDir = ankle ? norm(sub(ankle, knee)) : along;
+    const shin = ankle ? Math.max(0.05, Math.hypot(...sub(ankle, knee))) : kneeS * 0.9;
+    const s = (v) => {
+      const x = dot(sub(v.rest, hip), along);
+      if (!p.long || x <= kneeS) return x;
+      return kneeS + Math.max(0, dot(sub(v.rest, knee), shinDir));
+    };
+    const u = (v) => {
+      const x = s(v);
+      return x <= kneeS ? x / kneeS : 1 + (x - kneeS) / shin;
+    };
+    const centre = (k) => (k <= 1 || !ankle ? vec.lerp(hip, knee, k) : vec.lerp(knee, ankle, Math.min(1, k - 1)));
+    const hemAt = !p.long ? at : tucked ? kneeS + (p.tuckAt - 1) * shin : kneeS + shin - p.hemAbove;
+    return { field: (v) => legness(v) * (s(v) - hemAt) - (1 - legness(v)) * 0.05, legness, s, u, centre, at: hemAt, thigh: kneeS };
   };
   return { waistField, left: leg('Left'), right: leg('Right') };
 }
 
-/** Builds the shorts. Positions and normals are in the bind frame (root space): skin them with `weights`. */
-export function buildShorts(body, p = SHORTS) {
+/**
+ * Builds the shorts, or with a long cut (JEANS, LEGGINGS, JOGGERS) the long bottoms, `tucked` into her wellies or not. Positions and
+ * normals are in the bind frame (root space): skin them with `weights`. Returns { shell, shade, legs }: `legs` is each point's
+ * [u (how far down her leg, as shortsFields), facing (its normal's forward part as she stands, 1 the front of her leg, -1 the back),
+ * side (1 her left leg, -1 her right), around (radians round her leg, 0 at her outside, wrapping at her inside)], for the cloth's look and the creases at her knee.
+ */
+export function buildShorts(body, p = SHORTS, { tucked = false } = {}) {
   const { verts, index, boneNames, paint, waist } = body;
-  const F = shortsFields(body, p);
+  const F = shortsFields(body, p, { tucked });
   const fields = [F.waistField, F.left.field, F.right.field];
   const inside = (v) => fields.every((f) => f(v) <= 0);
   const cloth = new Set(['skin', 'shirt', 'trousers']);
@@ -77,25 +129,36 @@ export function buildShorts(body, p = SHORTS) {
   mesh = cut(mesh, (v) => F.right.field(v) + p.hemBand, 'hemBand', { keep: 'both' });
 
   const hipY = Math.max(body.bones.LeftUpLeg[1], body.bones.RightUpLeg[1]);
+  const legOf = (v) => (F.left.legness(v) > F.right.legness(v) ? F.left : F.right);
+  const legEase = (v) => {
+    const l = legOf(v);
+    const into = smooth01((hipY - v.rest[1]) / 0.05 + 1); // from her hips into her legs
+    if (!p.long) return p.ease + p.flare * smooth01(l.s(v) / l.at) * into;
+    const u = l.u(v);
+    let e = p.ease + (along(p.profile, Math.max(0, u)) - p.ease) * into;
+    if (tucked) e += (p.tuckEase - e) * smooth01((u - (p.tuckFrom - 0.08)) / 0.08);
+    else if (p.cuff) e += (p.cuffEase - e) * smooth01((l.s(v) - (l.at - p.cuff - 0.02)) / 0.02); // gathered into the cuff
+    return e;
+  };
   const ease = (v) => {
-    const l = F.left.legness(v) > F.right.legness(v) ? F.left : F.right;
-    const down = smooth01(l.s(v) / l.at) * smooth01((hipY - v.rest[1]) / 0.05 + 1);
     const band = smooth01((F.waistField(v) + p.band + 0.004) / 0.006); // a small step out at the band's bottom edge
-    return Math.max(p.ease + p.flare * down, p.ease + (p.bandEase - p.ease) * band);
+    const e = legEase(v);
+    return Math.max(e, e + (p.bandEase - e) * band);
   };
   for (const v of mesh.verts) {
     v.bind = add(v.bind, scale(v.normal, ease(v)));
     v.rest = applySkin(v.skin, v.bind);
   }
-  seat(mesh, body, p);
+  seat(mesh, body, p, p.long ? hipY - SHORTS.legLength * F.left.thigh : null);
   // Over the lip all round her at the model's old shirt hem (her seat, her hips), not in under it.
-  drape(mesh, body.split ? p.drape * 4 : p.drape);
+  // On a long cut, only down to her knee: below it the drape filled in the tuck into her wellies and the joggers' gathered cuff.
+  drape(mesh, body.split ? p.drape * 4 : p.drape, p.long ? (v) => legOf(v).u(v) < 0.8 : undefined);
   const zone = (v) => {
     if (v.edge === 'band' || v.edge === 'hemBand') return v.outside ? (v.edge === 'band' ? 'band' : 'hem') : '';
     if (v.edge === 'waist') return 'band';
     if (v.edge === 'leg') return 'hem';
     if (F.waistField(v) + p.band > 0) return 'band';
-    if (F.left.field(v) + p.hemBand > 0 || F.right.field(v) + p.hemBand > 0) return 'hem';
+    if (!tucked && (F.left.field(v) + p.hemBand > 0 || F.right.field(v) + p.hemBand > 0)) return 'hem';
     return '';
   };
   const shadeOf = { band: p.bandShade, hem: p.hemShade, '': 1 };
@@ -124,14 +187,28 @@ export function buildShorts(body, p = SHORTS) {
   }
   const shell = { verts: all, tris };
   shell.normals = smoothNormals(shell);
-  return { shell, shade };
+  // Where each point is on her leg, and which way it faces as she stands: its normal carried through its skin.
+  const legs = all.map((v, i) => {
+    const n = shell.normals[i] ?? v.normal;
+    const m = v.skin;
+    const z = m[8] * n[0] + m[9] * n[1] + m[10] * n[2];
+    const len = Math.hypot(m[0] * n[0] + m[1] * n[1] + m[2] * n[2], m[4] * n[0] + m[5] * n[1] + m[6] * n[2], z) || 1;
+    const l = legOf(v);
+    const u = Math.max(0, l.u(v));
+    const c = l.centre(u);
+    // Round her leg from the front, its seam (where it wraps from pi to -pi) turned to the inside of her leg, where it is least seen.
+    const side = v.rest[0] > (body.bones.Hips?.[0] ?? 0) ? 1 : -1;
+    const turned = Math.atan2(v.rest[0] - c[0], v.rest[2] - c[2]) - (side * Math.PI) / 2;
+    return [u, z / len, side, Math.atan2(Math.sin(turned), Math.cos(turned))];
+  });
+  return { shell, shade, legs };
 }
 
 /**
  * Below the fullest part of her bottom the shorts fall nearly straight to the hem rather than following her in under it. Worked
  * out as she stands (her back is -z) and carried back to the stored pose through each point's skin.
  */
-function seat(mesh, body, p) {
+function seat(mesh, body, p, floor = null) {
   const hips = body.bones.Hips;
   if (!hips) return;
   const x0 = hips[0];
@@ -141,7 +218,7 @@ function seat(mesh, body, p) {
   let hemY = Infinity;
   for (const v of mesh.verts) {
     if (!behind(v) || Math.abs(v.rest[0] - x0) > 0.14) continue;
-    hemY = Math.min(hemY, v.rest[1]);
+    hemY = Math.max(floor ?? -Infinity, Math.min(hemY, v.rest[1])); // a long cut: where the shorts' hem would be
     if (v.rest[1] < hips[1] + 0.03 && (!full || v.rest[2] < full[2])) full = v.rest;
   }
   if (!full) return;
@@ -170,12 +247,15 @@ function seat(mesh, body, p) {
   for (const v of mesh.verts) {
     const r = v.rest;
     if (!behind(v)) continue;
+    // A long cut falls from her bottom and back onto her thighs below where the shorts' hem would be.
+    const fall = floor == null ? 1 : smooth01((r[1] - (hemY - 0.2)) / 0.2);
+    if (!fall) continue;
     const want = cheekZ(r[0], Math.max(r[1], hemY + p.hemCup));
     if (!(want < r[2])) continue;
     // Never pulled in, only out; faded in below the waistband, and round towards her sides.
     const round = smooth01((hips[2] - r[2]) / 0.05);
     const band = smooth01((hips[1] + 0.06 - r[1]) / 0.06);
-    move.set(v, -Math.min(p.seatMax, r[2] - want) * round * band);
+    move.set(v, -Math.min(p.seatMax, r[2] - want) * round * band * fall);
   }
   // Evened out between neighbours, so it blends into the rest instead of ending in a step.
   const index = new Map(mesh.verts.map((v, i) => [v, i]));

@@ -1,0 +1,108 @@
+// What each girl wears on her legs today, dealt each morning with her outfit (outfits.js) from the day's weather: her shorts on a warm
+// day, and on a cooler one jeans tucked into her wellies, black leggings or grey joggers, never shorts in the cold or the snow. With
+// wellies on and not jeans, she may have thick socks folded over their tops; on a dry warm day, trainers in place of the wellies (and
+// Jess regrets them in the mud, muddyLines.js). Each girl's odds are in characters.js (bottomOdds). Pure.
+// docs/decisions/girls.md, "Bottoms for the weather (#183, was TODO 292)".
+
+export const BOTTOM_KINDS = {
+  shorts: { label: 'her shorts' },
+  jeans: { label: 'jeans' },
+  leggings: { label: 'leggings' },
+  joggers: { label: 'joggers' },
+};
+
+/** The long bottoms' colours: mid-blue denim, black leggings, grey marl joggers. Her shorts keep her own colour (outfit.js OUTFITS). */
+export const BOTTOM_COLOURS = { jeans: '#4d6a94', leggings: '#1a1a1d', joggers: '#77797d' };
+
+/** Thick welly socks, folded over the tops. */
+export const SOCK_COLOURS = [
+  { name: 'cream', colour: '#d8cfbd' },
+  { name: 'heather grey', colour: '#8d8a86' },
+  { name: 'red', colour: '#9a3a34' },
+  { name: 'green', colour: '#55653f' },
+];
+
+/** White trainers going grey. */
+export const TRAINER_COLOUR = '#e2e0da';
+
+/** The kinds of day dry enough for trainers. */
+export const DRY_KINDS = ['sunny', 'fair'];
+
+export const DEFAULT_BOTTOM_PARAMS = {
+  shortsFrom: 14, // degrees C: a day colder than this at its warmest is never a day for shorts
+  shortsSure: 18, // and from this warm, shorts unless she fancies otherwise (her odds); in between, some days each
+  trainersFrom: 16, // degrees C: a dry day this warm at its warmest may be a day for trainers rather than wellies
+};
+
+export const BOTTOM_PARAM_RANGES = {
+  shortsFrom: [0, 25, 0.5],
+  shortsSure: [5, 30, 0.5],
+  trainersFrom: [5, 30, 0.5],
+};
+
+/** What the day is like for her legs: `peak` (the day's warmest, degrees C) and `kind` (a WEATHER_KINDS key). */
+export function bottomsDay({ peak, kind }, p = DEFAULT_BOTTOM_PARAMS) {
+  const snow = kind === 'snow';
+  const span = Math.max(0.5, p.shortsSure - p.shortsFrom);
+  // How much of a day for shorts it is: none in the cold or the snow, all of one from shortsSure up.
+  const shorts = snow || peak < p.shortsFrom ? 0 : Math.min(1, 0.25 + (0.75 * (peak - p.shortsFrom)) / span);
+  return { shorts, dryWarm: !snow && DRY_KINDS.includes(kind) && peak >= p.trainersFrom };
+}
+
+const pick = (list, x) => list[Math.min(list.length - 1, Math.floor(x * list.length))];
+
+/**
+ * Today's bottoms for a girl. `day`: bottomsDay's. `odds`: { shorts (her keenness on shorts on a day for them), jeans, leggings, joggers
+ * (her shares of the long ones), socks (her chance of socks over her welly tops), trainers (her chance of trainers on a dry warm day) }.
+ * Always draws the same number of randoms, so one girl's deal doesn't move the other's. Returns { bottoms, socks, trainers }: a
+ * BOTTOM_KINDS key, a sock colour or null, and whether she has trainers on.
+ */
+export function dealBottoms(random, day, odds = {}) {
+  const r = Array.from({ length: 5 }, () => random());
+  const shorts = r[0] < day.shorts * (odds.shorts ?? 1);
+  const long = ['jeans', 'leggings', 'joggers'];
+  const total = long.reduce((s, k) => s + (odds[k] ?? 1), 0) || 1;
+  let bottoms = 'jeans';
+  let acc = 0;
+  for (const k of long) {
+    acc += (odds[k] ?? 1) / total;
+    if (r[1] < acc) {
+      bottoms = k;
+      break;
+    }
+  }
+  if (shorts) bottoms = 'shorts';
+  const trainers = day.dryWarm && r[2] < (odds.trainers ?? 0);
+  // Socks fold over a welly's top: none in trainers, and none over jeans, which are tucked into the wellies.
+  const socks = !trainers && bottoms !== 'jeans' && r[3] < (odds.socks ?? 0) ? pick(SOCK_COLOURS, r[4]).colour : null;
+  return { bottoms, socks, trainers };
+}
+
+/** Her shorts and wellies: what a style dealt before the bottoms existed has. */
+export const NO_BOTTOMS = { bottoms: 'shorts', socks: null, trainers: false };
+
+/** Which bottoms she has on, whatever the style says: an unknown or missing kind is her shorts. */
+export function bottomsOf(style = {}) {
+  return BOTTOM_KINDS[style.bottoms] ? style.bottoms : 'shorts';
+}
+
+/** What she has on her feet: trainers, or her wellies with or without socks over their tops (never in trainers). */
+export function feetOf(style = {}) {
+  if (style.trainers) return { trainers: true, wellies: false, socks: null };
+  return { trainers: false, wellies: true, socks: style.socks ?? null };
+}
+
+/** What she notices about the mud on her: a muddy girl in trainers notices the trainers. `kind` is muddiness.js's noticing. */
+export function mudRemark(kind, style = {}) {
+  return kind === 'mud' && style.trainers ? 'trainers' : kind;
+}
+
+/** A short description for the debug panel and the console, or null for her usual shorts and wellies. */
+export function describeBottoms(style = {}) {
+  const kind = bottomsOf(style);
+  if (kind === 'shorts' && !style.trainers && !style.socks) return null;
+  const legs = { shorts: 'shorts', jeans: 'jeans tucked into her wellies', leggings: 'leggings', joggers: 'joggers' }[kind];
+  if (style.trainers) return `${kind === 'jeans' ? 'jeans' : legs} and white trainers`;
+  const sock = SOCK_COLOURS.find((s) => s.colour === style.socks)?.name;
+  return sock ? `${legs}, ${sock} socks over her wellies` : `${legs}${kind === 'jeans' ? '' : ' and wellies'}`;
+}

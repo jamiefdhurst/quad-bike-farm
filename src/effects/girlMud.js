@@ -4,8 +4,8 @@ import { PALETTE } from '../npc/outfit.js';
 // Mud and dust on a girl (npc/muddiness.js says how much). A shader blend on her body material, like the quads' (mudCoat.js): mud splashed on
 // her legs from the boots up, creeping higher as she gets muddier, and flecks on her face; dust dulls her hair, face and shirt. It is worked
 // out from the body's own bind-pose position, so it stays put on her as she moves. Her clothes are separate garments (npc/outfit.js) and get the
-// same treatment, each by its own rule: wellies caked at the foot and splashed higher, and the shorts, coat and tops sprayed on the back, the
-// stripe from the back wheel, with the front much cleaner. Their vertices carry the same body-space position in a `girlPos` attribute
+// same treatment, each by its own rule: wellies (and trainers and welly socks) caked at the foot and splashed higher, and the shorts or long
+// bottoms, coat and tops sprayed on the back, the stripe from the back wheel, with the front much cleaner. Their vertices carry the same body-space position in a `girlPos` attribute
 // (a welly hangs from a bone, so its own position is not in body space), made when she is dressed. The colour in her face (npc/complexion.js)
 // goes on her body's skin the same way, worked out in her Head bone's space.
 
@@ -185,9 +185,12 @@ function patch(material, uniforms, kind) {
   material.customProgramCacheKey = () => `${key.call(material)}girlMud-${kind}`;
 }
 
-/** Which of her dressed parts take mud, and how: the wellies, and the cloth of the shorts, coat and tops; not buttons, stitching, logo or tie. */
+/**
+ * Which of her dressed parts take mud, and how: the wellies, trainers and welly socks caked from the foot up, and the cloth of the shorts or
+ * long bottoms, coat and tops; not buttons, stitching, logo or tie.
+ */
 export function mudKindOfPart(name, skinned) {
-  if (/Welly(Foot)?$/.test(name)) return 'welly';
+  if (/(Welly|Trainer|Sock)(Foot)?$/.test(name)) return 'welly';
   if (!skinned || /Buttons|Placket|Logo|Vee|Groove|tie$/i.test(name)) return null;
   return 'cloth';
 }
