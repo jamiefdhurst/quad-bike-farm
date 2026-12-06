@@ -1,4 +1,4 @@
-// The post's Crag's sound (#122): the real engine model (engine/engineModel.js) on the farm's own Crag's engine and recordings, worked by her through the gears
+// The post's Crag's sound (#122), and the rolling road tuner's (#1507): the real engine model (engine/engineModel.js) on the farm's own Crag's engine and recordings, worked by her through the gears
 // (world/vanEngine.js), played where the van is through the engine's own sound path, with the van's doors (the cars' door noises, doorSamples.js), its
 // handbrake's ratchet, its tyres on the gravel and the concrete, and the cattle grid's bars under each axle. In place of the lane's drone (trafficAudio.js).
 
@@ -176,11 +176,11 @@ export class VanAudio {
 
   /**
    * Each frame: `drive` the van's ({ speed }, or null with no van), `at` where it is ({ x, y, z }), `rough` 0..1 how much of the ground under it is gravel or
-   * concrete rather than tarmac.
+   * concrete rather than tarmac, `towing` with a trailer behind (the tuner's Crag, #1507).
    */
-  update(dt, drive, at, rough = 0) {
+  update(dt, drive, at, rough = 0, towing = false) {
     if (!this.on || !drive) return;
-    const controls = this.driver.update(dt, drive.speed);
+    const controls = this.driver.update(dt, drive.speed, towing);
     let starter = false;
     if (this.starting > 0) {
       this.starting -= dt;

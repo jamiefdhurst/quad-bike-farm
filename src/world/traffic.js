@@ -10,7 +10,7 @@ import { barnFrame } from './barn.js';
 import { LaneDrive } from './backLaneTraffic.js';
 import { passRoute, laneApproach, laneDeparture, pastEnd, aRoadIn, aRoadOut } from './laneRoutes.js';
 import { sAlong } from './laneSigns.js';
-import { DEFAULT_POST_PARAMS, postSteps, doorAt, waveAt, postDueToday } from './postRound.js';
+import { DEFAULT_POST_PARAMS, postSteps, doorAt, waveAt, postDueToday, vanToWorld, VAN_SPOTS } from './postRound.js';
 
 export const DEFAULT_TRAFFIC_PARAMS = {
   passEvery: 160, // s: on average between vehicles going by on the lane by day (0 turns the lane's traffic off)
@@ -83,7 +83,7 @@ export const LANE_KINDS = {
 export const VISITOR_KINDS = {
   post: { model: 'postCrag', colour: 0xc8102e, regs: ['G342 TVR'], does: 'parcel' }, // a Crag with the post's logo on its doors (postLivery.js)
   neighbour: { model: 'tor', colour: 0x5d6d4a, regs: ['K412 PBW'], does: 'chat' }, // her own Tor, the one parked in her yard (layout.neighbourFarm.parked)
-  // The rolling road's tuner: a Tor or Crag towing the trailer, who stays until she is sent home (rollingRoadHost.js). Not dealt with the others.
+  // The rolling road's tuner: always the farm's Crag towing the trailer (#1507), who stays until she is sent home (rollingRoadHost.js). Not dealt with the others.
   tuner: { model: 'crag', colour: 0x2f3b45, regs: ['N481 RRD'], does: 'stay', dealt: false },
   // The vehicle mover bringing what you bought (#1347): her pickup towing the tilt-bed trailer (world/deliveryHost.js, its own route). Not dealt with the others.
   mover: { model: 'pickup', colour: 0xeeeeea, regs: ['DV19 KXW'], does: 'unload', dealt: false },
@@ -210,7 +210,7 @@ export function visitPlaces(layout) {
     door: at(barn.halfX + 1.8, 2.6), // where the driver goes
     parcel: at(barn.halfX + 1.4, 4.2),
     turn: { z0: at(14, 7.5).z, z1: at(14, 7.5).z + 9, r: 4.5, dx: 3 }, // a loop as wide as the vehicle's own turning circle (4 m) needs, or it orbits a waypoint it cannot reach
-    // The tuner's rig: the Tor or Crag stops where the other visitors do, facing west, and the trailer stands behind it.
+    // The tuner's rig: her Crag stops where the other visitors do, facing west, and the trailer stands behind it.
     rig: rigSite({ ...at(14, 7.5), yaw: -Math.PI / 2 }),
   };
 }
@@ -277,12 +277,16 @@ export function planVisit({ places, from, to, does, farmSpeed, north = true }) {
       { ...stop, stop: true },
     ],
   });
+  const van = { ...stop, yaw: headingTo(stop.x + 8, stop.z, stop.x, stop.z) };
+  // The tuner (#1507) steps down out of the cab and back up into it as Bev does, the driver's door opened and shut round her (postieView.js `climbPose`).
+  const cab = vanToWorld(van, VAN_SPOTS.door.lx, VAN_SPOTS.door.lz);
+  const climb = (act) => ({ type: 'act', act, seconds: 'climbSeconds', doors: { driver: 'openShut' }, startEvent: 'doorOpen', endEvent: 'doorShut', at: cab, ...(act === 'climbIn' ? { seat: true } : {}) });
   if (does === 'parcel') {
     // The post (#122): she gets out, takes the parcel from the back, leaves it at the barn door and gets back in (postRound.js).
-    steps.push(...postSteps({ ...stop, yaw: headingTo(stop.x + 8, stop.z, stop.x, stop.z) }, door));
+    steps.push(...postSteps(van, door));
   } else {
     steps.push({ type: 'event', event: 'arrived' });
-    steps.push({ type: 'exit' });
+    steps.push(does === 'stay' ? climb('climbOut') : { type: 'exit' });
   }
   if (does === 'stay') {
     // Sets up and stays by the trailer until she is sent home, then packs up and gets back in.
@@ -293,7 +297,11 @@ export function planVisit({ places, from, to, does, farmSpeed, north = true }) {
     steps.push({ type: 'walk', to: [door] });
     steps.push({ type: 'wait', seconds: 'chatSeconds', event: 'chat', at: door });
   }
-  if (does !== 'parcel') {
+  if (does === 'stay') {
+    steps.push({ type: 'walk', to: [cab] });
+    steps.push(climb('climbIn'));
+    steps.push({ type: 'event', event: 'started' }); // the engine on and the handbrake off
+  } else if (does !== 'parcel') {
     steps.push({ type: 'walk', to: [{ x: stop.x - 0.2, z: stop.z - 1.4 }] });
     steps.push({ type: 'enter' });
   }

@@ -515,6 +515,8 @@ export function buildGirlsTab(d) {
   button(out, 'Send a neighbour', () => g.trafficHost.debugVisit('neighbour') || toast('A visitor is already about'));
   show(out, 'the rolling road', () => g.trafficHost.road.describe());
   button(out, 'Send the tuner with the rolling road', () => g.trafficHost.road.debugCall() || toast('She is already here or on her way'));
+  show(out, 'the tuner', () => g.trafficHost.road.describeTuner());
+  button(out, 'Park the tuner at the barn', () => g.trafficHost.road.debugPark() || toast('She is already here'));
   button(out, 'Send the tuner home', () => g.trafficHost.road.debugSendHome() || toast('She is not set up yet'));
   button(out, 'Run the quad on the rollers (free)', () => g.trafficHost.road.debugRun() || toast(g.trafficHost.road.why() ?? 'Nothing to run'));
   button(out, 'Take the results sheet down', () => g.trafficHost.road.debugClearSheet());

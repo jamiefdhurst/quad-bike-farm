@@ -596,6 +596,8 @@ export function buildGameTree(g, host) {
     now: text(() => g.trafficHost.road.describe(), 'the tuner and her rolling road: the next road day, where she is and what is on the sheet'),
     price: num(() => g.trafficHost.road.params.price, (v) => (g.trafficHost.road.params.price = Math.round(v)), 0, 100, '£', 'what a run costs from the tin'),
     call: flag(() => false, (v) => v && g.trafficHost.road.debugCall(), 'set to true: the tuner comes in with the rolling road now, whatever the day'),
+    parked: flag(() => false, (v) => v && g.trafficHost.road.debugPark(), 'set to true: the tuner is stood at the barn in her Crag as if just arrived, and steps out to set up (#1507)'),
+    tuner: text(() => g.trafficHost.road.describeTuner(), 'the tuner herself: what she has on today and what she is doing'),
     sendHome: flag(() => false, (v) => v && g.trafficHost.road.debugSendHome(), 'set to true: she packs up and goes (once nothing is on the rollers)'),
     run: flag(() => false, (v) => v && g.trafficHost.road.debugRun(), 'set to true: a free run for the quad sat on the rollers (engine running, out of gear)'),
     clearSheet: flag(() => false, (v) => v && g.trafficHost.road.debugClearSheet(), 'set to true: take the results sheet down and forget every run'),

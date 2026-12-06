@@ -11,6 +11,7 @@ export const DEFAULT_VAN_DRIVE = {
   downAt: 1250, // and down at
   shiftSeconds: 0.45, // the clutch in, the throttle off, for a change
   pullAwaySpeed: 2.2, // m/s by which the clutch is all the way up from a stop
+  towThrottle: 0.25, // more throttle she gives pulling away and picking up speed with a trailer on (the tuner's, #1507)
 };
 
 /** The engine's revs at `speed` m/s in `gear` (1..5). */
@@ -25,8 +26,8 @@ export class VanDriver {
     this.accel = 0; // m/s², smoothed
   }
 
-  /** Steps her on: `speed` the van's now. Returns the engine's controls: { throttle, gearRpm, gearLock, driveLoad }. */
-  update(dt, speed) {
+  /** Steps her on: `speed` the van's now, `towing` with a trailer behind. Returns the engine's controls: { throttle, gearRpm, gearLock, driveLoad }. */
+  update(dt, speed, towing = false) {
     const p = this.p;
     const raw = dt > 0 ? (speed - this.speed) / dt : 0;
     this.accel += (raw - this.accel) * Math.min(1, dt * 4);
@@ -50,12 +51,14 @@ export class VanDriver {
       this.shifting = p.shiftSeconds * 0.8;
     }
     const pullingAway = this.gear === 1 && speed < p.pullAwaySpeed;
-    const throttle = this.accel > 0.15 ? Math.min(0.75, 0.3 + this.accel * 0.18) : this.accel < -0.4 ? 0 : 0.1 + speed * 0.007;
+    // A trailer behind: harder on the throttle to get it moving and up to speed, and more of a load on the engine all the time.
+    const tow = towing ? p.towThrottle : 0;
+    const throttle = this.accel > 0.15 ? Math.min(0.75 + tow, 0.3 + tow + this.accel * 0.18) : this.accel < -0.4 ? 0 : 0.1 + tow * 0.3 + speed * 0.007;
     return {
       throttle,
       gearRpm: gearRpm(speed, this.gear),
       gearLock: pullingAway ? Math.min(1, speed / p.pullAwaySpeed) : 1, // letting the clutch up as she pulls away
-      driveLoad: throttle > 0.2 ? 0.45 : 0.15,
+      driveLoad: (throttle > 0.2 ? 0.45 : 0.15) + (towing ? 0.2 : 0),
     };
   }
 }
