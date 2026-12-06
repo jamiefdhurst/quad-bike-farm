@@ -27,6 +27,7 @@ import { Contentment } from './contentment.js';
 import { SideSaddleSlip, pickSideSaddle } from './sideSaddle.js';
 import { exhaustSideOf, pipeHeat, dismountSideFor, burns } from './exhaustBurn.js';
 import { wavingMethods } from './companionWaving.js';
+import { donningMethods } from './companionDonning.js';
 import { controlHandsMethods, pullCordAt } from './companionControlHands.js';
 import { strandedMethods } from './companionStranded.js';
 import { throwingMethods } from './companionThrowing.js';
@@ -294,6 +295,12 @@ export class Companion {
     this.rig.posers.push((dt) => this.poseThrowing(dt));
     // Her phone in her hand while she checks it, waiting about (companionWaiting.js).
     this.rig.posers.push(() => this.posePhone());
+    // Putting her helmet on: both hands lifting it over her head, the strap, the goggles (companionDonning.js, #196). Over whatever she was
+    // doing with her hands, the bars included.
+    this.donning = null; // { t, params, goggles }
+    this.helmetAnchor = null; // the helmet on her head (npc/helmetView.js sets it)
+    this.helmetWasOn = undefined; // her helmet on her head last frame (helmetOnHead); unknown until the first
+    this.rig.posers.push((dt) => this.poseDonning(dt));
     // A reaction (a flinch, hands over her ears, a cheer: companionReacting.js) shows over everything else, so it goes last.
     this.reaction = null; // { type, t, from, strength }
     this.reactTurn = null; // a heading to turn to while she turns away from something
@@ -1447,7 +1454,7 @@ export class Companion {
 
   /** Stood about with nothing holding her in place (her hands over an engine, a wave, a start), so she may turn to look at something. */
   freeToTurn() {
-    return this.fsm.is('idle') && !this.warmingAt && !this.waving && !this.throwing && !this.recoil && !this.attempt && !this.benchAt && !this.callSpot && !this.waitPinned();
+    return this.fsm.is('idle') && !this.warmingAt && !this.waving && !this.donning && !this.throwing && !this.recoil && !this.attempt && !this.benchAt && !this.callSpot && !this.waitPinned();
   }
 
   turnToward(dt, facing) {
@@ -1525,6 +1532,7 @@ Object.defineProperties(Companion.prototype, Object.getOwnPropertyDescriptors(nu
 Object.defineProperties(Companion.prototype, Object.getOwnPropertyDescriptors(carryingMethods));
 Object.defineProperties(Companion.prototype, Object.getOwnPropertyDescriptors(cuppingMethods));
 Object.assign(Companion.prototype, wavingMethods);
+Object.assign(Companion.prototype, donningMethods);
 Object.defineProperties(Companion.prototype, Object.getOwnPropertyDescriptors(controlHandsMethods));
 Object.defineProperties(Companion.prototype, Object.getOwnPropertyDescriptors(strandedMethods));
 Object.assign(Companion.prototype, throwingMethods);

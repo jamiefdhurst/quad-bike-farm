@@ -59,7 +59,7 @@ export const wavingMethods = {
   /** Whether her hands are free to go with what she says: stood about on her feet, holding nothing, and not already doing something with them. */
   mayGesture() {
     if (this.root.parent !== this.scene || !this.fsm.is('idle') || this.climb) return false;
-    if (this.carrying || this.cup || this.pat || this.warmingAt || this.attempt || this.waitHands?.()) return false;
+    if (this.carrying || this.cup || this.pat || this.warmingAt || this.attempt || this.donning || this.waitHands?.()) return false;
     return !this.waving && !(this.pointing && !this.pointing.talk) && !this.reaction && !this.throwing; // showing you a sight keeps its arm
   },
 
