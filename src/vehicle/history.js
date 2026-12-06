@@ -108,3 +108,52 @@ export function historyTopics(knows, history, { faultsNow, settingsNow }, said) 
 }
 
 export const HISTORY_FAULT_KINDS = { puncture: 'histPuncture', belt: 'histBelt', cable: 'histCable', carb: 'histCarb', mounts: 'histMounts', chain: 'histChain', valves: 'histValves', rod: 'histRod', rim: 'histRim', leak: 'histLeak', clutch: 'histClutch' };
+
+// A project off the cork board (#1695, farm/classifieds.js): very broken when it comes, and every bit of it fixable. Each fault it can be dealt
+// is named with the bench or toolbox job that puts it right (workshop/benchJobs.js JOBS; tests/projectHistory.test.js runs each), and the shed's
+// faults are left out, as those need kit bought from the catalogue first.
+export const PROJECT_FIX_JOB = {
+  puncture: 'tyre', belt: 'newBelt', cable: 'cable', carb: 'carb', mounts: 'mounts', chain: 'chain', valves: 'valves', rod: 'crash', rim: 'crash',
+  leak: 'boot', clutch: 'clutch', terminals: 'cleanTerminals', exhaustBlow: 'exhaustJoint', plastic: 'plasticTie',
+};
+
+export const DEFAULT_PROJECT_PARAMS = {
+  faultsMin: 4, // a project comes with at least this many faults...
+  faultsMax: 6, // ...and at most this many, as many as its parts allow
+  levelLow: 0.7, // each at a level between these (1 is a fault at its worst)
+  levelHigh: 1,
+  wearLow: 0.85, // and its engine this worn
+  wearHigh: 0.95,
+  runsWithLeft: 2, // it won't start while more than this many of the faults it came with are still there
+};
+
+export const PROJECT_PARAM_RANGES = {
+  faultsMin: [1, 8, 1],
+  faultsMax: [1, 8, 1],
+  levelLow: [0.15, 1, 0.05],
+  levelHigh: [0.15, 1, 0.05],
+  wearLow: [0, 1, 0.05],
+  wearHigh: [0, 1, 0.05],
+  runsWithLeft: [0, 8, 1],
+};
+
+/**
+ * A project's history (#1695): four to six faults its spec has the parts for, at high levels, and a worn engine. It won't start while more than
+ * `runsWithLeft` of them are still there (farm/boughtCondition.js); on top of that the battery terminals are corroded through (the starter only
+ * clicks) on anything with a battery, and a petrol engine's plug is fouled (`fouled`), so the wire brush and a new plug are good first jobs.
+ * `can` is the kinds the vehicle has the parts for: a built unit's own (`quad.faults.kinds`), or worked out from the spec.
+ * Returns { wear, faults: [{ kind, level }], tinker: null, lastRider: null, fouled }.
+ */
+export function pickProjectHistory(spec, random, P = DEFAULT_PROJECT_PARAMS, can = faultKindsFor(spec)) {
+  const pool = Object.keys(PROJECT_FIX_JOB).filter((k) => can.has(k) && k !== 'terminals');
+  const faults = [];
+  if (can.has('terminals')) faults.push({ kind: 'terminals', level: 1 });
+  const count = P.faultsMin + Math.floor(random() * (P.faultsMax - P.faultsMin + 1));
+  while (faults.length < count && pool.length) {
+    const kind = pool.splice(Math.floor(random() * pool.length), 1)[0];
+    faults.push({ kind, level: Math.round(lerp(P.levelLow, P.levelHigh, random()) * 100) / 100 });
+  }
+  const wear = Math.round(lerp(P.wearLow, P.wearHigh, random()) * 1000) / 1000;
+  return { wear, faults, tinker: null, lastRider: null, fouled: !spec.engine?.compressionIgnition };
+}
+

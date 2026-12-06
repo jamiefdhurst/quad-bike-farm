@@ -7,9 +7,9 @@ const game = readFileSync(new URL('../src/game.js', import.meta.url), 'utf8');
 const delivery = readFileSync(new URL('../src/farm/deliveryJoin.js', import.meta.url), 'utf8');
 
 describe('a brand-new vehicle in the game (#1694)', () => {
-  it('is made pristine at the load after the last deal and before restoreVehicles', () => {
+  it('is made pristine, or a project wrecked (#1695), at the load after the last deal and before restoreVehicles', () => {
     const gear = game.indexOf('this.wearGearbox();');
-    const pristine = game.indexOf('if (isBrandNew(u)) this.history.quads[u.id] = makePristine(u, this.quirkParams)');
+    const pristine = game.indexOf('for (const u of this.units) dealBoughtCondition(u, this);');
     const restore = game.indexOf('this.restoreVehicles();');
     expect(gear).toBeGreaterThan(0);
     expect(pristine).toBeGreaterThan(gear);
@@ -17,8 +17,8 @@ describe('a brand-new vehicle in the game (#1694)', () => {
     expect(game.indexOf('pickLeak(')).toBeLessThan(pristine); // the coolant leak is dealt before, so it is cleared
   });
 
-  it('is made pristine when the mover builds it', () => {
-    expect(delivery).toMatch(/if \(spec\.brandNew\) game\.history\.quads\[unit\.id\] = makePristine\(unit, game\.quirkParams\)/);
+  it('is made pristine, or a project wrecked, when the mover builds it', () => {
+    expect(delivery).toMatch(/dealBoughtCondition\(unit, game\)/);
   });
 
   it('is passed by the blown bulb, the bodges, the sticky starter, the dripping carb and the worn gear', () => {

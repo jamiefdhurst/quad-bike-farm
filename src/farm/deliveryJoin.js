@@ -25,7 +25,7 @@ import { UtvRide, DEFAULT_UTV_RIDE_PARAMS } from '../npc/utvRide.js';
 import { Chain } from '../items/chain.js';
 import { createRandom } from '../core/random.js';
 import { usedSpec } from './classifieds.js';
-import { makePristine } from '../vehicle/pristine.js';
+import { dealBoughtCondition } from './boughtCondition.js';
 import { unitStream } from './secondBigs.js';
 
 /**
@@ -41,7 +41,7 @@ export function buildDelivery(game, record, spawn) {
   const kind = kindOf(spec);
   const unit = kind === 'tractor' ? game.addTractor(spawn, spec, id) : kind === 'utv' ? game.addUtv(spawn, spec, id) : kind ? game.addCab(spawn, spec, id) : addLateQuad(game, spawn, spec, id);
   unit.delivering = true;
-  if (spec.brandNew) game.history.quads[unit.id] = makePristine(unit, game.quirkParams); // bought brand new (#1694)
+  dealBoughtCondition(unit, game); // bought brand new (#1694) or as a project (#1695)
   unit.quad.parkBrake = true;
   unit.quad.tyres.tune = game.workshop.params; // as every vehicle's at the load
   unit.quad.physics.tyres = unit.quad.tyres;
