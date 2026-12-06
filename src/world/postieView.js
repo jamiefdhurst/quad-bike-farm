@@ -113,6 +113,22 @@ export function satchelModel() {
   return g;
 }
 
+/**
+ * Stepping down out of a cab or up into it (`act` climbOut or climbIn, `k` 0..1), with the girls' own step into a cab by its door from the seat's right,
+ * played backwards to get out: her root moved from where she stands (`d`) to `sat` (her root in the seat), turned from facing the cab to the van's `yaw`,
+ * and her legs mixed from standing to sitting. Returns the move's pose for her hands. Bev's and the tuner's (tunerView.js).
+ */
+export function climbPose(rig, act, body, sat, d, groundAt, yaw) {
+  const t = act.kind === 'climbOut' ? 1 - act.k : act.k;
+  const f = sampleMove(MOVES.stepIn, t, -1);
+  rig.poseSeat = body.seat;
+  _b.set(d.x, groundAt(d.x, d.z), d.z);
+  rig.root.position.copy(_b).lerp(sat, f.over).addScaledVector(UP, f.lift * STEP_LIFT * (1 - f.over));
+  rig.root.rotation.set(0, lerpAngle(d.heading, yaw, f.turn), 0);
+  rig.mix('Idle', 'SitIdle', f.sit);
+  return f.pose;
+}
+
 export class PostieFigure {
   /** `gltf` the girls' model; `scene` where she stands when out of the van. */
   constructor(gltf, scene) {
@@ -262,18 +278,8 @@ export class PostieFigure {
         this.anim = null;
       }
       if (act && (act.kind === 'climbOut' || act.kind === 'climbIn')) {
-        // The girls' step into a cab by its door, from the seat's right: played backwards to get out.
-        const t = act.kind === 'climbOut' ? 1 - act.k : act.k;
-        const f = sampleMove(MOVES.stepIn, t, -1);
-        rig.poseSeat = body.seat;
-        const sat = this.seatRoot(body, _a);
-        _b.set(d.x, groundAt(d.x, d.z), d.z);
-        const standFacing = d.heading;
-        rig.root.position.copy(_b).lerp(sat, f.over).addScaledVector(UP, f.lift * STEP_LIFT * (1 - f.over));
-        rig.root.rotation.set(0, lerpAngle(standFacing, yaw, f.turn), 0);
-        rig.mix('Idle', 'SitIdle', f.sit);
+        pose = climbPose(rig, act, body, this.seatRoot(body, _a), d, groundAt, yaw);
         this.anim = 'mix';
-        pose = f.pose;
       } else {
         // At the back door her hands go on its free edge as it swings (`doorEdge`, a point carried on the door).
         rig.poseSeat = act?.kind === 'openBack' || act?.kind === 'shutBack' ? this.doorEdge(body) : null;

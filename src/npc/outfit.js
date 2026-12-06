@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildTop, buildInset, buttonShape, slitShape, layOnCloth, poloFields, tuckSleeves, hiddenUnder, logoThread, POLO, JUMPER, COAT, PLAID, PLAID_OVER, PLAID_OPEN, OVER_POLO, SHIRT, SHIRT_OVER, SHIRT_ROLLED, SHIRT_ROLLED_OVER, frontMiddle } from './polo.js';
+import { buildTop, buildInset, buttonShape, slitShape, layOnCloth, poloFields, tuckSleeves, hiddenUnder, logoThread, POLO, JUMPER, COAT, SOFTSHELL, PLAID, PLAID_OVER, PLAID_OPEN, OVER_POLO, SHIRT, SHIRT_OVER, SHIRT_ROLLED, SHIRT_ROLLED_OVER, frontMiddle } from './polo.js';
 import { buildTie } from './tie.js';
 import { shirtButtonsUndone } from './outfits.js';
 import { buildCropTop } from './crop.js';
@@ -8,7 +8,7 @@ import { buildCollar, COLLAR, COAT_COLLAR, SHIRT_COLLAR, SHIRT_UNDER_COLLAR, OVE
 import { buildHood, lowerHood, intoHood, chestShare, tartan } from './hood.js';
 import { COAT_COLLAR_COLOUR } from './coats.js';
 import { measureHead, RIM_BELOW_CROWN } from './helmetView.js';
-import { buildTail, strand, merge } from './ponytail.js';
+import { buildTail, strand, merge, LOW_TAIL } from './ponytail.js';
 import { PonytailSwing } from './ponytailView.js';
 import { unskin, smoothNormals, blendWeights, vec } from './garmentMesh.js';
 import { bodyNormals, shapeFigure } from './figure.js';
@@ -277,7 +277,7 @@ function fittedShell(
   b,
   rings,
   offset,
-  { segments = 20, skip = null, capEnd = false, fallback = 0.04, reach = 0.3, outermost = false } = {},
+  { segments = 20, skip = null, only = null, capEnd = false, fallback = 0.04, reach = 0.3, outermost = false } = {},
 ) {
   const axis = b.clone().sub(a).normalize();
   // Perpendicular basis with u pointing as close to the character's front (+Z) as possible.
@@ -289,7 +289,8 @@ function fittedShell(
 
   const angles = [];
   for (let i = 0; i <= segments; i++) {
-    const ang = (i / segments) * Math.PI * 2;
+    // `only`: an open patch round the front alone, this far either side of it (a knee pocket), rather than the whole ring.
+    const ang = only ? -only + (i / segments) * 2 * only : (i / segments) * Math.PI * 2;
     if (skip && Math.abs(Math.atan2(Math.sin(ang), Math.cos(ang))) < skip) continue;
     angles.push(ang);
   }
@@ -899,7 +900,7 @@ function addTop(rig, name, color, spec) {
     // are, or a few millimetres' difference brought the colour through it (bodyShakeView.js, #1687).
     veeMesh.userData.shakeFrom = inset.verts.map((q) => q.from ?? []);
   }
-  if (built.logo) addLogo(rig, body, data, built.logo, tint);
+  if (built.logo) addLogo(rig, body, data, built.logo, tint, spec.logo);
   if (built.pocket) {
     // A shirt's chest pocket, in the shirt's cloth, its edges and hem a shade darker.
     const pk = built.pocket;
@@ -1010,9 +1011,34 @@ function hareLogo() {
   return tex;
 }
 
-function addLogo(rig, body, data, logo, tint) {
+/**
+ * A firm's name embroidered in place of the hare (the tuner's HARGREAVE, #1507): capitals in a plain bold face, filling the patch. One map a name.
+ */
+const wordMaps = new Map();
+function wordLogo(text) {
+  if (wordMaps.has(text)) return wordMaps.get(text);
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 96;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = 'bold 80px Georgia, serif';
+  const w = ctx.measureText(text).width;
+  ctx.setTransform(Math.min(1, 496 / w), 0, 0, 1, 256, 50);
+  ctx.fillText(text, 0, 0);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  wordMaps.set(text, tex);
+  return tex;
+}
+
+function addLogo(rig, body, data, logo, tint, spec = {}) {
   const shirt = tint.clone().convertLinearToSRGB();
-  const thread = new THREE.Color(logoThread([shirt.r, shirt.g, shirt.b]));
+  // A thread of its own (a firm's colours), or the one that stands out most from the shirt.
+  const thread = new THREE.Color(spec.thread ?? logoThread([shirt.r, shirt.g, shirt.b]));
   const index = logo.tris.flat();
   const positions = logo.verts.map((q) => q.bind);
   skinnedFromArrays(
@@ -1021,7 +1047,7 @@ function addLogo(rig, body, data, logo, tint) {
     data,
     'poloLogo',
     { positions, normals: smoothArrayNormals(positions, index), weights: logo.verts.map((q) => q.weights), uvs: logo.uv, index },
-    new THREE.MeshStandardMaterial({ color: thread, map: hareLogo(), alphaTest: 0.5, roughness: 0.75, side: THREE.DoubleSide }),
+    new THREE.MeshStandardMaterial({ color: thread, map: spec.text ? wordLogo(spec.text) : hareLogo(), alphaTest: 0.5, roughness: 0.75, side: THREE.DoubleSide }),
   );
 }
 
@@ -1165,6 +1191,92 @@ function addCoat(rig, color, under = null) {
     return { hood: rig.hood };
   });
   rig.hood = kept?.hood ?? null;
+}
+
+/** A logo of the outfit's own (a firm's name, `{ text, thread }`) over a top's: none leaves the top's as it is. */
+const logoOf = (spec, logo) => (logo && spec.logo ? { logo: { ...spec.logo, ...(spec.wordLogo ?? {}), ...logo } } : {});
+
+/** The softshell (SOFTSHELL, #1507) zipped up over everything on top, with the firm's name on its chest: no collar of cord, no hood. */
+function addSoftshell(rig, color, logo, under = null) {
+  const shell = wearTop(rig, 'softshell', color, { ...SOFTSHELL, ...logoOf(SOFTSHELL, logo) });
+  if (!shell) return;
+  if (under) tuckUnder(under, shell);
+  hideUnder(under, shell);
+}
+
+/**
+ * Work trousers' knee pockets (#1507): a patch of the trousers' cloth over each knee, a little proud of the leg and curved round its front, with a
+ * flap across its top, on her shin's bone so it bends with her knee.
+ */
+function addKneePockets(rig, color) {
+  const mesh = bodyMesh(rig);
+  if (!mesh) return;
+  const cloth = new THREE.Color(color);
+  const mat = new THREE.MeshStandardMaterial({ color: cloth, roughness: 0.95, side: THREE.DoubleSide });
+  const flapMat = new THREE.MeshStandardMaterial({ color: cloth.clone().multiplyScalar(0.8), roughness: 0.95, side: THREE.DoubleSide });
+  for (const side of ['Left', 'Right']) {
+    if (!rig.bones[`${side}UpLeg`] || !rig.bones[`${side}Leg`] || !rig.bones[`${side}Foot`]) continue;
+    const knee = bonePos(rig, `${side}Leg`);
+    const ankle = bonePos(rig, `${side}Foot`);
+    const hip = bonePos(rig, `${side}UpLeg`);
+    const top = knee.clone().lerp(hip, 0.12);
+    const bottom = knee.clone().lerp(ankle, 0.22);
+    const shell = (rings, out, name, m) => {
+      const part = new THREE.Mesh(fittedShell(rig, mesh, top, bottom, rings, (t, r) => Math.min(r, 0.08) + out, { segments: 10, only: 0.62, fallback: 0.05, reach: 0.12, outermost: true }), m);
+      part.name = `${side.toLowerCase()}${name}`;
+      attachToBone(rig, part, `${side}Leg`);
+    };
+    shell([0.08, 0.3, 0.55, 0.8, 1], 0.007, 'KneePocket', mat);
+    shell([0.0, 0.16, 0.3], 0.011, 'KneeFlap', flapMat);
+  }
+  return { pockets: true };
+}
+
+/**
+ * Safety boots (#1507): black leather to just over the ankle, a chunky sole and a steel toe cap under the leather, scuffed grey-brown where it has
+ * been knelt on and kicked about.
+ */
+function addBoots(rig, color) {
+  const mesh = bodyMesh(rig);
+  if (!mesh) return;
+  const leather = new THREE.MeshStandardMaterial({ color, roughness: 0.55, side: THREE.DoubleSide });
+  const scuff = new THREE.MeshStandardMaterial({ color: '#3b3632', roughness: 0.95, side: THREE.DoubleSide });
+  for (const side of ['Left', 'Right']) {
+    if (!rig.bones[`${side}Leg`] || !rig.bones[`${side}Foot`]) continue;
+    const knee = bonePos(rig, `${side}Leg`);
+    const ankle = bonePos(rig, `${side}Foot`);
+    // The collar: from a hand above her ankle down to just past it, padded at the top.
+    const cuff = new THREE.Mesh(
+      fittedShell(rig, mesh, knee, ankle.clone().addScaledVector(ankle.clone().sub(knee).normalize(), 0.06), [0.7, 0.74, 0.82, 0.9, 0.96, 1.0], (t, r) => Math.min(r, 0.06) + 0.007 + (t < 0.75 ? 0.004 : 0) + (t > 0.9 ? (0.016 * (t - 0.9)) / 0.1 : 0), {
+        segments: 16,
+        fallback: 0.045,
+        reach: 0.1,
+        outermost: true,
+      }),
+      leather,
+    );
+    cuff.name = `${side.toLowerCase()}Boot`;
+    attachToBone(rig, cuff, `${side}Leg`);
+    const toeName = rig.bones[`${side}Toe_End`] ? `${side}Toe_End` : `${side}ToeBase`;
+    if (!rig.bones[toeName]) continue;
+    const toe = bonePos(rig, toeName);
+    const along = toe.clone().sub(ankle);
+    const heel = ankle.clone().addScaledVector(along, -0.28);
+    heel.y = Math.min(heel.y, toe.y + 0.03);
+    const foot = (rings, extra, m, name, end = toe) => {
+      const part = new THREE.Mesh(
+        fittedShell(rig, mesh, heel, end, rings, (t, r) => Math.max(Math.min(r, 0.07), t > 0.6 ? 0.032 : 0) + 0.009 + extra + (t < 0.3 ? 0.01 : 0) - (t > 0.95 ? 0.012 : 0), { segments: 14, capEnd: true, fallback: 0.035 }),
+        m,
+      );
+      part.name = name;
+      attachToBone(rig, part, `${side}Foot`);
+    };
+    foot([0, 0.15, 0.4, 0.65, 0.85, 0.95, 1], 0, leather, `${side.toLowerCase()}BootFoot`);
+    // The toe cap's scuff: the worn leather over the steel, a millimetre or two proud of the boot.
+    // Its point a few millimetres past the boot's, or the boot's own came through the end of it.
+    foot([0.88, 0.93, 0.97, 1], 0.003, scuff, `${side.toLowerCase()}BootToe`, toe.clone().addScaledVector(along.clone().normalize(), 0.005));
+  }
+  return { boots: true };
 }
 
 function addCoatCollar(rig, coat) {
@@ -1391,7 +1503,8 @@ function addPonytail(rig, style) {
     const s = scalp(dir);
     return C.clone().addScaledVector(dir, (s != null ? s + margin : 0.145 * k) + out * k);
   };
-  const band = bandAt(0.62, 0.004);
+  // Low (`style.low`, the tuner's, #1507): at the nape, just above where her hair meets her neck, and short, a work ponytail.
+  const band = style.low ? bandAt(-0.3, 0.004) : bandAt(0.62, 0.004);
   // Under a helmet: just below its rim at the back.
   const rimY = head.top - RIM_BELOW_CROWN - 0.04 * k;
   const low = bandAt(Math.asin(THREE.MathUtils.clamp((rimY - C.y) / (0.11 * k), -0.9, 0.9)), 0.003);
@@ -1410,7 +1523,7 @@ function addPonytail(rig, style) {
   };
   // Long enough to fall between her shoulder blades.
   const blades = data.bones.Spine2[1] + 0.25 * (data.bones.Neck[1] - data.bones.Spine2[1]);
-  const tail = buildTail(band.y - blades, backAt);
+  const tail = style.low ? buildTail(0.12 * k, backAt, LOW_TAIL) : buildTail(band.y - blades, backAt);
   const pivot = new THREE.Group();
   pivot.name = 'ponytail';
   pivot.position.copy(band);
@@ -1516,7 +1629,7 @@ function addEachGarment(rig, outfit) {
   // first: the hood squashes her hair as the ponytail leaves it (a change to it fits her afresh, refitOutfit)
   wear(rig, 'ponytail', ponytailKey(style), () => (style.ponytail ? addPonytail(rig, style) : null));
   if (kind === 'cropTop') wear(rig, 'cropTop', [style.crop], () => addCrop(rig, style.crop));
-  else if (outfit.polo && (!shirtTie || style.shirtOverPolo)) polo = wearTop(rig, 'polo', outfit.polo, { ...POLO, open: kind === 'doublePolo' ? style.underOpen ?? 0 : shirtTie ? 0 : open }); // done up under a shirt and tie, so its placket and collar show in the shirt's open neck
+  else if (outfit.polo && (!shirtTie || style.shirtOverPolo)) polo = wearTop(rig, 'polo', outfit.polo, { ...POLO, ...logoOf(POLO, outfit.logo), open: kind === 'doublePolo' ? style.underOpen ?? 0 : shirtTie ? 0 : open }); // done up under a shirt and tie, so its placket and collar show in the shirt's open neck
   if (kind === 'doublePolo') outer = wearTop(rig, 'overPolo', style.over, { ...OVER_POLO, open });
   const shut = { ...(polo ? PLAID_OVER : PLAID), open: shirtButtonsUndone(style) };
   if (kind === 'plaid') {
@@ -1566,6 +1679,9 @@ function addEachGarment(rig, outfit) {
     if (outer) addCollar(rig, outer, [outer, ...knit, under], style.over, pop(kind === 'plaid' ? SHIRT_COLLAR : { ...OVER_COLLAR, clear: 0.005 }), `${kind}Collar`);
   }
   if (outfit.coat) addCoat(rig, outfit.coat, jumper ?? top);
+  if (outfit.softshell) addSoftshell(rig, outfit.softshell, outfit.logo, jumper ?? top);
+  if (outfit.kneePockets) wear(rig, 'kneePockets', [outfit.kneePockets], () => addKneePockets(rig, outfit.kneePockets));
+  if (outfit.boots) wear(rig, 'boots', [outfit.boots], () => addBoots(rig, outfit.boots));
   if (outfit.shorts) wear(rig, 'shorts', [outfit.shorts, !!outfit.coat], () => addBottom(rig, outfit.shorts, !!outfit.coat));
   if (outfit.wellies) wear(rig, 'wellies', [outfit.wellies], () => addWellies(rig, outfit.wellies));
 }
@@ -1756,7 +1872,7 @@ function disposePart(part) {
   });
 }
 
-const ponytailKey = (style = {}) => (style.ponytail ? ['ponytail', style.band ?? null] : ['loose']);
+const ponytailKey = (style = {}) => (style.ponytail ? ['ponytail', style.band ?? null, !!style.low] : ['loose']);
 
 // The fitting under way (#872): her last one's pieces by name (`old`), taken off her while she is measured and fitted (her head for a
 // hood is measured from all she has on), each put back as it's kept; and this one's as they are worn or built (`next`).

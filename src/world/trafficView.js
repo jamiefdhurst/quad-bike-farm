@@ -16,13 +16,14 @@ import { buildPickupModel, PICKUP_LAYOUT } from '../vehicle/pickupModel.js';
 import { LANE_KINDS, A_ROAD_KINDS, VISITOR_KINDS } from './traffic.js';
 import { KIDS_BIKES, KIDS_TOPS, KIDS_PARAM_RANGES } from './kids.js';
 import { CharacterRig } from '../npc/characterRig.js';
-import { applyOutfit, withShirt, withJumper, OUTFITS } from '../npc/outfit.js';
+import { applyOutfit, withJumper, OUTFITS } from '../npc/outfit.js';
 import { neighbourOutfit, NEIGHBOUR_HEIGHT } from './neighbourLook.js';
 import { PostieFigure, parcelModel, PARCEL } from './postieView.js';
+import { TunerFigure } from './tunerView.js';
 import { addPostLivery } from './postLivery.js';
 import { buildFarmQuad, buildFarmTrailer, FARM_QUAD_LAYOUT, FARM_QUAD_GROUND_OFFSET, TIP_TRAILER_LAYOUT } from './neighbourVehicles.js';
 
-const MODELS = {
+export const MODELS = {
   crag: { build: (c, reg) => buildCabModel({ bodyColor: c, dashStyle: 'crag', variant: 'crag', reg }), layout: CRAG_LAYOUT, offset: CAB_GROUND_OFFSET, seat: CAB_SEATS.driver },
   tor: { build: (c, reg) => buildCabModel({ bodyColor: c, dashStyle: 'tor', variant: 'tor', reg }), layout: TOR_LAYOUT, offset: CAB_GROUND_OFFSET, seat: CAB_SEATS.driver },
   // The post's Crag (#122): the same Crag with the post's made-up logo on both front doors (postLivery.js, #1505).
@@ -203,9 +204,15 @@ export class TrafficView {
       this.rigs.post = { rig: figure.rig, figure, sitHips: figure.sitHips, mode: null };
       return this.rigs.post;
     }
-    const rig = new CharacterRig(this.gltf, kind === 'post' ? 1.66 : kind === 'tuner' ? 1.68 : kind === 'mover' ? 1.7 : NEIGHBOUR_HEIGHT);
+    if (kind === 'tuner') {
+      // The rolling road's tuner in the Hargreave uniform, dressed for the weather, stepping in and out of her Crag (tunerView.js, #1507).
+      const figure = new TunerFigure(this.gltf, this.scene);
+      this.rigs.tuner = { rig: figure.rig, figure, sitHips: figure.sitHips, mode: null };
+      return this.rigs.tuner;
+    }
+    const rig = new CharacterRig(this.gltf, kind === 'mover' ? 1.7 : NEIGHBOUR_HEIGHT);
     // The neighbour who calls is the woman from the yard in her Tor, so she is dressed as she is there (neighbourLook.js). The mover wears a hi-vis orange top.
-    const outfit = kind === 'post' ? withShirt(OUTFITS.original, '#b8282a') : kind === 'tuner' ? withJumper(OUTFITS.original, '#2b3d52') : kind === 'mover' ? withJumper(OUTFITS.original, '#e8731c') : neighbourOutfit();
+    const outfit = kind === 'mover' ? withJumper(OUTFITS.original, '#e8731c') : neighbourOutfit();
     applyOutfit(rig, outfit);
     const sitHips = rig.measureHips('SitIdle', 0);
     rig.play('Idle', { fade: 0 });
@@ -365,5 +372,10 @@ export class TrafficView {
   /** Dresses the post's driver for the weather ({ temperature, rain }): once a day, before she comes (trafficHost.js). */
   dressPostie(weather) {
     return this.rigFor('post')?.figure.dress(weather) ?? false;
+  }
+
+  /** Dresses the rolling road's tuner for the weather ({ temperature, rain }), as she sets off for the farm (rollingRoadHost.js). */
+  dressTuner(weather) {
+    return this.rigFor('tuner')?.figure.dress(weather) ?? false;
   }
 }

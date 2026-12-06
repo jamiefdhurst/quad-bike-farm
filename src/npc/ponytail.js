@@ -60,6 +60,9 @@ export const TAIL = {
   intoHead: 0.05, // radians it may tip in towards her head from where it hangs at rest: her head down, it lies over the back of it
 };
 
+/** A short low ponytail at the nape (the tuner's, #1507): it leaves the band nearly straight down and is thinner and shorter, a work tail. */
+export const LOW_TAIL = { ...TAIL, lift: 0.012, liftAngle: 0.15, full: 0.026, gathered: 0.011, wisps: 3 };
+
 /**
  * Today's ponytail for a girl: whether she has one, and the band's colour. One draw each, always, so one girl's deal doesn't move
  * the other's.
