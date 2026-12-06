@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { splitBody } from './smoothBody.js';
 import { patchBust, coverBust } from './bustPatch.js';
 import { cutFingerGrooves, handFrameFrom } from './fingerGrooves.js';
+import { headHold, holdToHead } from './faceShape.js';
 
 
 // Body shape for the companion. The source model is fairly straight up and
@@ -401,6 +402,50 @@ export function shapeFigure(rig, amounts) {
   // The skinned bounds are recomputed from the new shape on next use.
   mesh.boundingBox = null;
   mesh.boundingSphere = null;
+  holdFaceToHead(rig, mesh);
+}
+
+// The skin weights already held to her head: a body shaped again gets new ones from the model's (setBody), which are held afresh, and
+// weights kept from before are not held twice. Not a flag in userData, which both girls' geometries share.
+const facesHeld = new WeakSet();
+
+/**
+ * Has the front of her face, from her chin up, follow her Head bone alone (faceShape.js, `headHold`, #1632), so her skin moves with the
+ * mouth, brows and eyes laid on that bone rather than lagging when her head tips or turns. Run at the end of every shaping, before her
+ * clothes are fitted, so they copy these weights.
+ */
+export function holdFaceToHead(rig, mesh = bodyMesh(rig)) {
+  const head = rig.bones?.Head;
+  const skinIndex = mesh?.geometry.attributes.skinIndex;
+  const skinWeight = mesh?.geometry.attributes.skinWeight;
+  if (!head || !skinWeight || facesHeld.has(skinWeight)) return;
+  const headIndex = mesh.skeleton.bones.indexOf(head);
+  if (headIndex < 0) return;
+  const at = new THREE.Vector3();
+  const four = (attr, i) => [0, 1, 2, 3].map((k) => attr.getComponent(i, k));
+  const hold = () => {
+    rig.root.updateMatrixWorld(true);
+    mesh.skeleton.update();
+    const inverse = head.matrixWorld.clone().invert();
+    for (let i = 0; i < skinIndex.count; i++) {
+      const index = four(skinIndex, i);
+      const weight = four(skinWeight, i);
+      if (!index.some((b, k) => b === headIndex && weight[k] > 0)) continue; // only her head: her neck and shoulders are left as they are
+      mesh.localToWorld(mesh.getVertexPosition(i, at.set(0, 0, 0))).applyMatrix4(inverse);
+      const share = headHold(at.y, at.z);
+      if (share <= 0) continue;
+      const held = holdToHead(index, weight, headIndex, share);
+      for (let k = 0; k < 4; k++) {
+        skinIndex.setComponent(i, k, held.index[k]);
+        skinWeight.setComponent(i, k, held.weight[k]);
+      }
+    }
+  };
+  if (rig.withRestPose) rig.withRestPose(hold);
+  else hold();
+  skinIndex.needsUpdate = true;
+  skinWeight.needsUpdate = true;
+  facesHeld.add(skinWeight);
 }
 
 /** Each hand's finger chain (its skin indices) and its frame as she was bound, in the mesh's own space, for fingerGrooves.js. */

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { browOf, browAt, mouthAt, heightField, frontmostZ, headHold, holdToHead, FACE } from './faceShape.js';
+import { browOf, browAt, mouthAt, heightField, frontmostZ, FACE } from './faceShape.js';
 import { paintedShapes } from './eyelids.js';
 import { isEye } from './eyelidShape.js';
 import { PALETTE, bodyMesh } from './outfit.js';
@@ -16,39 +16,6 @@ const LIP = SKIN.clone().multiply(new THREE.Color(0.84, 0.7, 0.7)); // a shade u
 const TEETH = srgb([226, 218, 200]).multiplyScalar(0.9); // pale, and in the shade of her lip
 const INSIDE = srgb([70, 34, 34]);
 const MOUTH_COLOURS = { lip: LIP, teeth: TEETH, inside: INSIDE };
-
-/**
- * Has the front of her face, from her chin up, follow her Head bone alone (faceShape.js, `headHold`), so her skin moves with the mouth
- * and brows laid on that bone. Her body's geometry is her own clone; this runs once on it.
- */
-function holdFaceToHead(rig) {
-  const body = bodyMesh(rig);
-  const head = rig.bones.Head;
-  if (!body || !head || body.geometry.userData.faceHeld) return;
-  const headIndex = body.skeleton.bones.indexOf(head);
-  if (headIndex < 0) return;
-  rig.root.updateMatrixWorld(true);
-  body.skeleton.update();
-  const inverse = head.matrixWorld.clone().invert();
-  const { skinIndex, skinWeight } = body.geometry.attributes;
-  const four = (attr, i) => [0, 1, 2, 3].map((k) => attr.getComponent(i, k));
-  for (let i = 0; i < skinIndex.count; i++) {
-    const index = four(skinIndex, i);
-    const weight = four(skinWeight, i);
-    if (!index.some((b, k) => b === headIndex && weight[k] > 0)) continue; // only her head: her neck and shoulders are left as they are
-    const at = body.localToWorld(body.getVertexPosition(i, _v.set(0, 0, 0))).applyMatrix4(inverse);
-    const hold = headHold(at.y, at.z);
-    if (hold <= 0) continue;
-    const held = holdToHead(index, weight, headIndex, hold);
-    for (let k = 0; k < 4; k++) {
-      skinIndex.setComponent(i, k, held.index[k]);
-      skinWeight.setComponent(i, k, held.weight[k]);
-    }
-  }
-  skinIndex.needsUpdate = true;
-  skinWeight.needsUpdate = true;
-  body.geometry.userData.faceHeld = true;
-}
 
 /** Her face's skin and paint as triangles in her Head bone's space (not her hair, which hangs in front of her brow), with what the painting needs. */
 function faceTriangles(rig) {
@@ -128,7 +95,6 @@ export function addFace(rig, { hair = PALETTE.hair } = {}) {
   let found = null;
   let shapes = [];
   rig.withRestPose(() => {
-    holdFaceToHead(rig);
     found = faceTriangles(rig);
     shapes = paintedShapes(rig);
   });

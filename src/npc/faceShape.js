@@ -22,18 +22,21 @@ export const FACE = {
   mouthColumns: 11,
   // The model weights her face below her eyes partly to her neck (half of it under her chin, a sixth at her nose), so it lagged her head
   // and came up over the mouth, which rides the Head bone, when she tipped her head back to laugh or turned it (#1632). From her chin
-  // up, the front of her face now follows her head alone, eased in so her neck still bends under her jaw.
+  // up to under her eyes, the front of her face now follows her head alone, eased in so her neck still bends under her jaw.
   headFromY: 0.02, // up the Head bone where her face starts to follow it fully (under her chin)
   headFullY: 0.08, // and where it follows it fully (the front of her chin)
   headFromZ: 0.12, // out of her face where it starts (the sides of her jaw)
   headFullZ: 0.24, // and where it is all her head's (her cheeks and the front of her face)
+  headTopY: 0.28, // up to here it is all her head's (the top of her nose, under her eyes)
+  headOffY: 0.32, // and from here up her face is as the model has it, nearly all her head's already
 };
 
 /**
  * How much more of a vertex at (y, z) in her Head bone's space goes to her head, 0 (as the model has it) to 1 (all her head's).
  */
 export function headHold(y, z, p = FACE) {
-  return ease((y - p.headFromY) / (p.headFullY - p.headFromY)) * ease((z - p.headFromZ) / (p.headFullZ - p.headFromZ));
+  const up = ease((y - p.headFromY) / (p.headFullY - p.headFromY)) * (1 - ease((y - p.headTopY) / (p.headOffY - p.headTopY)));
+  return up * ease((z - p.headFromZ) / (p.headFullZ - p.headFromZ));
 }
 
 /**
