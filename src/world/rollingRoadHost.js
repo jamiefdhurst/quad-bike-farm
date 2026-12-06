@@ -9,7 +9,7 @@ import { createRandom } from '../core/random.js';
 import { registerTuning } from '../core/tuning.js';
 import { Visit, VISITOR_KINDS } from './traffic.js';
 import { rigSite, RIG, toWorld, onDeck } from './rollingRoadSite.js';
-import { buildRollingRoadModel, poseRamp, spinRollers, setRunning } from './rollingRoadModel.js';
+import { buildRollingRoadModel, poseRamp, spinRollers, setRunning, packPost } from './rollingRoadModel.js';
 import { RoadSheet, RoadSlip, sheetAnchor } from './rollingRoadView.js';
 import { barnShape } from './barn.js';
 import { sayName, thePhrase } from '../vehicle/names.js';
@@ -250,6 +250,7 @@ export class RollingRoadHost {
     } else if (e.type === 'setUp') {
       this.t.lastEvent = 'the rolling road is set up';
     } else if (e.type === 'packUp') {
+      if (this.model) packPost(this.model, true);
       this.state = 'leaving';
     } else if (e.type === 'done') {
       this.van.leave();
@@ -272,6 +273,7 @@ export class RollingRoadHost {
     this.footY = this.g.world.groundHeightAt(this.site.rampFoot.x, this.site.rampFoot.z);
     this.model.position.set(t.x, this.baseY, t.z);
     this.model.rotation.set(0, t.yaw, 0);
+    packPost(this.model, false); // off the deck onto the ground beside it, as the ramp comes down
     this.proxy.position.set(this.site.post.x, this.baseY + 0.9, this.site.post.z);
     this.proxy.updateMatrixWorld(true);
     this.buildColliders();
@@ -339,6 +341,7 @@ export class RollingRoadHost {
       this.rampK = Math.max(0, this.rampK - dt / RAMP_SECONDS);
       if (this.rampK <= 0) {
         this.dropColliders(); // the ramp is up: nothing to ride onto
+        packPost(this.model, true); // and the post back on the deck to travel
         this.state = 'leaving';
         this.proxy.position.set(0, -100, 0);
       }

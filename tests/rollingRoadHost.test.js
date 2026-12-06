@@ -10,17 +10,27 @@ import { EngineModel } from '../src/engine/engineModel.js';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.js';
 import { CRAG_SPEC } from '../src/vehicle/quadSpecs.js';
 import { VanDriver } from '../src/world/vanEngine.js';
+import RAPIER from '@dimforge/rapier3d-compat';
+import { QuadPhysics } from '../src/vehicle/quadPhysics.js';
+import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.js';
+import { RIG, rigSite } from '../src/world/rollingRoadSite.js';
+import { findStepOff } from '../src/vehicle/dismount.js';
 
 // The rolling road as the player meets it: when the tuner turns up, what the screen's prompt says (an E action, or a plain reason), what a run
 // costs and does, what is kept, and when she goes. A stand-in game and traffic host, since game.js is never built in tests.
 
 let RollingRoadHost;
 let TrafficHost;
+let PLAYER_CAPSULE;
+let POST_PACKED;
 beforeAll(async () => {
   const el = () => ({ style: {}, className: '', innerHTML: '', children: [], appendChild() {}, replaceChildren(...c) { this.children = c; }, querySelector: () => el() });
   vi.stubGlobal('document', { createElement: (tag) => (tag === 'canvas' ? fakeCanvas() : el()), body: { appendChild() {} } });
   ({ RollingRoadHost } = await import('../src/world/rollingRoadHost.js'));
   ({ TrafficHost } = await import('../src/world/trafficHost.js'));
+  ({ PLAYER_CAPSULE } = await import('../src/player/player.js'));
+  ({ POST_PACKED } = await import('../src/world/rollingRoadModel.js'));
+  await RAPIER.init();
 });
 
 const red = QUAD_SPECS.find((s) => s.id === 'farm300');
@@ -517,5 +527,125 @@ describe('her Crag and her (#1507)', () => {
     expect(caught).toBe(true);
     tick(10);
     expect(puffs).toBeGreaterThan(0);
+  });
+});
+
+describe('the post travels on the deck (#1693)', () => {
+  const post = (t) => t.host.model.userData.post;
+  it('is on the deck while she tows it in, on the ground beside it once she has set up, and back on the deck as she tows it away', () => {
+    const t = setup();
+    t.host.call();
+    const p = post(t);
+    expect(p.userData.packed).toBe(true);
+    expect([p.position.x, p.position.y, p.position.z]).toEqual([POST_PACKED.x, RIG.deckHeight, POST_PACKED.z]); // standing on the deck
+    expect(Math.abs(p.position.x)).toBeLessThan(RIG.deckHalfWide - 0.15); // its base plate (0.3 m) on the deck, not over its edge
+    expect(Math.abs(p.position.z)).toBeLessThan(RIG.deckHalf - 0.15);
+    expect(p.userData.lead.visible).toBe(false); // the lead reeled in
+    t.until(() => t.host.state === 'set');
+    expect(p.userData.packed).toBe(false);
+    expect([p.position.x, p.position.y, p.position.z]).toEqual([RIG.postX, 0, RIG.postZ]); // on the ground where it always stood
+    expect(Math.abs(p.position.x)).toBeGreaterThan(RIG.deckHalfWide); // beside the deck
+    expect(p.userData.lead.visible).toBe(true);
+    t.host.debugSendHome();
+    t.until(() => t.host.state === 'leaving');
+    expect(p.userData.packed).toBe(true);
+    expect(p.position.y).toBe(RIG.deckHeight);
+  });
+});
+
+describe('getting a quad off the rollers (#1693)', () => {
+  // The rig in a real Rapier world: flat ground and the host's own deck, ramp and front block, built where she stops; a quad on the
+  // game's own physics driven up the ramp onto the cradle, the stand-in quad the host reads following it.
+  const DT = 1 / 60;
+  function rig() {
+    const t = setup();
+    const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
+    const ground = world.createCollider(RAPIER.ColliderDesc.cuboid(80, 0.5, 80).setTranslation(0, -0.5, 0).setFriction(1));
+    Object.assign(t.game, { physics: world, RAPIER });
+    arrive(t);
+    const s = t.host.site;
+    const tr = s.trailer;
+    const along = (pos) => (pos.x - tr.x) * Math.sin(tr.yaw) + (pos.z - tr.z) * Math.cos(tr.yaw);
+    const start = { x: s.rampFoot.x - Math.sin(tr.yaw) * 4, z: s.rampFoot.z - Math.cos(tr.yaw) * 4 };
+    const phys = new QuadPhysics(world, RAPIER, { ...DEFAULT_VEHICLE_PARAMS }, { x: start.x, y: 0.6, z: start.z, yaw: tr.yaw });
+    const sync = () => {
+      const p = phys.body.translation();
+      Object.assign(t.quad.position, { x: p.x, y: p.y, z: p.z });
+      t.quad.speed = Math.abs(phys.forwardSpeed);
+      const q = phys.body.rotation();
+      t.quad.yaw = Math.atan2(2 * (q.x * q.z + q.w * q.y), 1 - 2 * (q.x * q.x + q.y * q.y));
+    };
+    // One frame: the controls, the physics and the host. A held parking brake brakes the wheels, as the game's quad does.
+    const frame = (driveForce, brake = 0) => {
+      phys.applyControls({ driveForce: t.quad.parkBrake ? 0 : driveForce, brake: t.quad.parkBrake ? 30 : brake, steer: 0, dt: DT });
+      phys.update(DT);
+      world.step();
+      sync();
+      t.quad.engine.rpm = 1100 + (FULL - 1100) * t.quad.pto.throttle;
+      t.host.update(DT, t.ctx);
+    };
+    const onto = () => {
+      for (let i = 0; i < 1200 && along(t.quad.position) < RIG.cradleZ - 0.1; i++) frame(Math.abs(phys.forwardSpeed) < 1.2 ? 500 : 0);
+      for (let i = 0; i < 180; i++) frame(0, 30);
+    };
+    return { t, world, ground, phys, s, along, frame, onto, sync };
+  }
+  const offBehind = (r) => {
+    const p = r.t.quad.position;
+    return r.along(p) < -RIG.deckHalf - RIG.rampLength - 0.5 && p.y < 0.5; // past the ramp's foot and down on the ground
+  };
+
+  it('drives up the ramp and stops on the cradle', () => {
+    const r = rig();
+    r.onto();
+    expect(r.t.host.onTheRollers()).toBe(r.t.unit);
+    expect(r.t.quad.position.y).toBeGreaterThan(RIG.deckHeight); // up on the deck
+  });
+
+  it('reverses off the deck and down the ramp to the ground', () => {
+    const r = rig();
+    r.onto();
+    for (let i = 0; i < 300 && !offBehind(r); i++) r.frame(-500);
+    expect(offBehind(r)).toBe(true);
+  });
+
+  it('reverses off the same way once it has had a run', () => {
+    const r = rig();
+    r.onto();
+    expect(r.t.host.debugRun()).toBe(true);
+    for (let i = 0; i < 3000 && r.t.host.run; i++) r.frame(0);
+    expect(r.t.host.run).toBeNull();
+    expect(r.t.host.log.last('farm300')).toBeTruthy(); // the run finished and was written down
+    expect(r.t.quad.parkBrake).toBe(false); // the strap and chock off again
+    for (let i = 0; i < 300 && !offBehind(r); i++) r.frame(-500);
+    expect(offBehind(r)).toBe(true);
+  });
+
+  it('lets you step off a quad on the rollers onto the deck beside it, and push one with no reverse off down the ramp', () => {
+    const r = rig();
+    r.onto();
+    const tr = r.s.trailer;
+    const yaw = tr.yaw;
+    const env = { physics: r.world, RAPIER, terrainHandle: r.ground.handle, heightAt: () => 0, capsule: PLAYER_CAPSULE };
+    const p = r.phys.body.translation();
+    const vehicle = {
+      chassis: r.phys.layout.chassis,
+      scale: 1,
+      // chassis space: +x to the rider's left, +z forward
+      toWorld: (lx, lz) => ({ x: p.x + lx * Math.cos(yaw) + lz * Math.sin(yaw), z: p.z - lx * Math.sin(yaw) + lz * Math.cos(yaw) }),
+      standY: p.y,
+      body: r.phys.body,
+    };
+    const spot = findStepOff(env, vehicle);
+    expect(spot).not.toBeNull();
+    expect(spot.y).toBeCloseTo(RIG.deckHeight + 0.05, 2); // on the deck, not in it
+    // On the ground's height alone, as it was, every spot is inside the deck, the ramp or the front block.
+    expect(findStepOff({ ...env, physics: { castRay: () => null, intersectionWithShape: (...a) => r.world.intersectionWithShape(...a) } }, vehicle)).toBeNull();
+    // Pushed from beside it (it rolls backwards: vehicle/controls.js pushDirection), it goes off the deck and down to the ground.
+    for (let i = 0; i < 900 && !offBehind(r); i++) {
+      r.phys.pushAlong(-1, DT);
+      r.frame(0);
+    }
+    expect(offBehind(r)).toBe(true);
   });
 });
