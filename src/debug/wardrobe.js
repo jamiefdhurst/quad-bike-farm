@@ -1,8 +1,10 @@
 // The wardrobe scene's looks: every outfit the girls can be dealt (npc/outfits.js), each with every layer the barn's rack adds
 // (a jumper, a wax jacket with its hood down or up, both), and in turn what they wear for the weather (npc/accessories.js). One look at
-// a time, in a fixed order, so running the scene again shows the next. Pure: the scene (sceneSetups.js) does the dressing.
+// a time, in a fixed order, so running the scene again shows the next. Each look also brings the next of their bottoms and what is on their
+// feet (npc/bottoms.js). Pure: the scene (sceneSetups.js) does the dressing.
 
 import { HAT_COLOURS, GLOVE_COLOURS, HAIR_BAND_COLOURS } from '../npc/accessories.js';
+import { SOCK_COLOURS } from '../npc/bottoms.js';
 
 /** What she wears on top, as a patch on her style (`completeStyle`). `kind` is an OUTFIT_KINDS key. */
 export const OUTFIT_LOOKS = [
@@ -34,6 +36,18 @@ export const ACCESSORY_LOOKS = [
   { name: 'nothing for the weather', patch: () => ({}) },
 ];
 
+/** Their bottoms and feet, one a look in turn (#183): each girl her own sock colour. */
+export const BOTTOM_LOOKS = [
+  { name: 'shorts and wellies', patch: () => ({ bottoms: 'shorts', socks: null, trainers: false }) },
+  { name: 'jeans tucked into wellies', patch: () => ({ bottoms: 'jeans', socks: null, trainers: false }) },
+  { name: 'leggings, socks over the wellies', patch: (i) => ({ bottoms: 'leggings', socks: SOCK_COLOURS[i].colour, trainers: false }) },
+  { name: 'joggers, socks over the wellies', patch: (i) => ({ bottoms: 'joggers', socks: SOCK_COLOURS[i + 2].colour, trainers: false }) },
+  { name: 'jeans and trainers', patch: () => ({ bottoms: 'jeans', socks: null, trainers: true }) },
+  { name: 'joggers and trainers', patch: () => ({ bottoms: 'joggers', socks: null, trainers: true }) },
+  { name: 'leggings and trainers', patch: () => ({ bottoms: 'leggings', socks: null, trainers: true }) },
+  { name: 'shorts, socks over the wellies', patch: (i) => ({ bottoms: 'shorts', socks: SOCK_COLOURS[i + 1].colour, trainers: false }) },
+];
+
 /** Every look's accessories off, so the next look's go on clean. */
 export const NO_WEATHER_THINGS = { hat: null, bobble: false, gloves: null, sunglasses: false, hairBand: null };
 
@@ -42,7 +56,13 @@ export const LOOK_COUNT = OUTFIT_LOOKS.length * LAYERS.length;
 /** Look number `n` (it wraps): every layer for an outfit, then the next outfit. */
 export function wardrobeLook(n) {
   const i = ((Math.floor(n) % LOOK_COUNT) + LOOK_COUNT) % LOOK_COUNT;
-  return { number: i + 1, outfit: OUTFIT_LOOKS[Math.floor(i / LAYERS.length)], layer: LAYERS[i % LAYERS.length], accessories: ACCESSORY_LOOKS[i % ACCESSORY_LOOKS.length] };
+  return {
+    number: i + 1,
+    outfit: OUTFIT_LOOKS[Math.floor(i / LAYERS.length)],
+    layer: LAYERS[i % LAYERS.length],
+    accessories: ACCESSORY_LOOKS[i % ACCESSORY_LOOKS.length],
+    bottoms: BOTTOM_LOOKS[i % BOTTOM_LOOKS.length],
+  };
 }
 
 /**
@@ -52,9 +72,9 @@ export function wardrobeLook(n) {
 export function styleFor(look, girlId, canWear, girlIndex = 0) {
   const o = look.outfit;
   const ok = (!o.only || o.only.includes(girlId)) && canWear(o.style.kind);
-  return { ...(ok ? o.style : OUTFIT_LOOKS[0].style), ...NO_WEATHER_THINGS, ...(look.accessories?.patch(girlIndex) ?? {}) };
+  return { ...(ok ? o.style : OUTFIT_LOOKS[0].style), ...NO_WEATHER_THINGS, ...(look.accessories?.patch(girlIndex) ?? {}), ...(look.bottoms?.patch(girlIndex) ?? {}) };
 }
 
 export function describeLook(look) {
-  return `look ${look.number} of ${LOOK_COUNT}: ${look.outfit.name}, ${look.layer.name}${look.accessories ? `, ${look.accessories.name}` : ''}`;
+  return `look ${look.number} of ${LOOK_COUNT}: ${look.outfit.name}, ${look.layer.name}${look.accessories ? `, ${look.accessories.name}` : ''}${look.bottoms ? `, ${look.bottoms.name}` : ''}`;
 }

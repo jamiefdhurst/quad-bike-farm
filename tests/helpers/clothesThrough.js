@@ -28,10 +28,13 @@ const MOVES_WITH = 0.25; // skin weight for a bone to count as one a point moves
 const PINNED_AT_LEAST = 0.5; // of a garment's drawn points: one that found what it covers for fewer is not being measured
 const TRIM_PINNED_AT_LEAST = 0.3; // of a trim's: a collar's stand and a placket's edges reach past what they lie on
 const UNMEASURED = /^hood(Up|Down)$/; // a hood stands well off her head, so most of it finds nothing under it
+// Not cloth: a trainer (#183) is a shoe of its own standing off her foot, its top closed round her ankle, so its top lies inside her leg by
+// design and its sides find nothing under them. Her foot staying inside it is checked instead (clothesThrough.test.js, "keeps her feet inside").
+export const SOLID = /Trainer$/;
 const BEHIND = 0.005; // metres behind what it covers for a point of a garment to count as inside, as made
 
 /** The garments as a whole; the rest (collars, plackets, buttons, a tie, a hood, wellies) are trims, each with its own as-made limit. */
-export const GARMENTS = /^(polo|overPolo|plaid|shirt|cropTop|jumper|coat|shorts)$/;
+export const GARMENTS = /^(polo|overPolo|plaid|shirt|cropTop|jumper|coat|shorts|jeans|leggings|joggers)$/;
 
 /**
  * `made`: the share of a garment that may be inside her as made. `posed`: metres each pose may add to how far any piece is behind what
@@ -113,6 +116,13 @@ export const OUTFITS_TRIED = {
   jumper: [{ jumper: '#5a4636' }, { kind: 'polo' }],
   coat: [{ jumper: '#5a4636', coat: '#4a4a32' }, { kind: 'polo' }],
   coatHood: [{ coat: '#4a4a32' }, { kind: 'polo' }, true],
+  // Her bottoms for the weather (#183): jeans tucked into her wellies, leggings over trainers, joggers with socks over her welly tops,
+  // jeans under a wax jacket, and shorts with trainers.
+  jeans: [{}, { kind: 'polo', bottoms: 'jeans' }],
+  leggingsTrainers: [{}, { kind: 'polo', bottoms: 'leggings', trainers: true }],
+  shortsTrainers: [{}, { kind: 'polo', trainers: true }],
+  joggersSocks: [{}, { kind: 'polo', bottoms: 'joggers', socks: '#d8cfbd' }],
+  jeansCoat: [{ coat: '#4a4a32' }, { kind: 'polo', bottoms: 'jeans' }],
 };
 
 /** OUTFITS_TRIED split between the test files, one file for each girl and group, so each file takes a few seconds. */
@@ -121,6 +131,7 @@ export const GROUPS = [
   ['plaid', 'plaidOpen'],
   ['doublePolo', 'shirtTieLoose'],
   ['coat', 'coatHood'],
+  ['jeans', 'leggingsTrainers', 'joggersSocks', 'jeansCoat', 'shortsTrainers'],
 ];
 
 /** Dresses her in one of OUTFITS_TRIED over her own outfit (her shorts, wellies and colours). */
@@ -370,7 +381,7 @@ export async function measureOutfit(rig, base, name, change = null, report = nul
   change?.(rig);
   const body = bodyMesh(rig);
   const { paint } = bodyData(rig, body);
-  const pinned = pinCloth(rig, body, (tri) => tri.some((k) => paint(k) === 'hair'));
+  const pinned = pinCloth(rig, body, (tri) => tri.some((k) => paint(k) === 'hair')).filter((p) => !SOLID.test(p.cloth.name));
   const fails = [];
   for (const [cloth, share] of Object.entries(pinnedShare(pinned))) {
     if (share >= (GARMENTS.test(cloth) ? PINNED_AT_LEAST : TRIM_PINNED_AT_LEAST)) continue;

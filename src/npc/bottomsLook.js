@@ -1,0 +1,121 @@
+import * as THREE from 'three';
+
+// The look of the long bottoms' cloth (#183), on the garment shorts.js builds: a shader patch that runs before the mud's (effects/girlMud.js,
+// which keeps it). Jeans are mid-blue twill, faded on the fronts of her thighs and her knees; leggings black with a slight sheen; joggers
+// grey marl, with a ribbed cuff gathered at the ankle. All of them crease across the front of her knee and deeper behind it, the creases
+// always faintly there and deepening as she bends her knee (`trackBend`, each frame before the garment is drawn).
+// docs/decisions/girls.md, "Bottoms for the weather (#183, was TODO 292)".
+
+export const BOTTOM_LOOKS = {
+  jeans: { roughness: 0.9, fade: 0.6, twill: 0.09, marl: 0, crease: 0.6, seam: 0.3 },
+  leggings: { roughness: 0.62, fade: 0, twill: 0, marl: 0, crease: 0.35 },
+  joggers: { roughness: 0.95, fade: 0, twill: 0, marl: 0.12, crease: 0.45, seam: 0.15 },
+  shorts: { roughness: 0.88, fade: 0, twill: 0, marl: 0, crease: 0 },
+};
+
+const glsl = /* glsl */ `
+  float bkHash(vec3 p) {
+    p = fract(p * 0.3183099 + 0.1);
+    p *= 17.0;
+    return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+  }
+  float bkNoise(vec3 x) {
+    vec3 i = floor(x);
+    vec3 f = fract(x);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(mix(bkHash(i), bkHash(i + vec3(1, 0, 0)), f.x), mix(bkHash(i + vec3(0, 1, 0)), bkHash(i + vec3(1, 1, 0)), f.x), f.y),
+      mix(mix(bkHash(i + vec3(0, 0, 1)), bkHash(i + vec3(1, 0, 1)), f.x), mix(bkHash(i + vec3(0, 1, 1)), bkHash(i + vec3(1, 1, 1)), f.x), f.y),
+      f.z);
+  }
+`;
+
+/**
+ * Gives a long bottoms' material its cloth and creases. `legs` is buildShorts' per point [u, facing, side, around]; `metre` the mesh's
+ * own units in a metre (the model is scaled); `uHem` the hem's u (for the joggers' cuff); `tuckU` where it is drawn in at the welly's top, 0 untucked. Returns the uniforms, for trackBend.
+ */
+export function bottomsMaterial(material, geometry, kind, { legs, metre = 1, uHem = 2, cuffU = 0, tuckU = 0 }) {
+  const look = BOTTOM_LOOKS[kind] ?? BOTTOM_LOOKS.shorts;
+  material.roughness = look.roughness;
+  geometry.setAttribute('legAt', new THREE.Float32BufferAttribute(legs.flat(), 4));
+  const uniforms = { uBend: { value: new THREE.Vector2(0, 0) } };
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace('void main() {', 'attribute vec4 legAt;\nvarying vec4 vLegAt;\nvarying vec3 vClothPos;\nvoid main() {')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n  vLegAt = legAt;\n  vClothPos = position * ${(1 / metre).toFixed(6)};`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>\nuniform vec2 uBend;\nvarying vec4 vLegAt;\nvarying vec3 vClothPos;\n${glsl}`)
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        float bu = vLegAt.x;
+        float bFace = vLegAt.y;
+        float bAround = vLegAt.w;
+        // Faded on the fronts of her thighs and over her knees, where denim wears pale.
+        float bFade = smoothstep(0.15, 0.75, bFace) * max(exp(-pow((bu - 0.5) / 0.22, 2.0)) * 0.75, exp(-pow((bu - 1.02) / 0.1, 2.0)));
+        bFade *= 0.8 + 0.4 * bkHash(floor(vClothPos * 160.0));
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.5, 1.55, 1.45) + vec3(0.04, 0.05, 0.06), bFade * ${look.fade.toFixed(3)});
+        // Twill: fine diagonal ribs, faded out as they shrink under a pixel so they don't shimmer.
+        float bTw = sin((vClothPos.x + vClothPos.y + vClothPos.z) * 1500.0);
+        float bTwFar = 1.0 - smoothstep(0.3, 0.8, length(fwidth(vClothPos * 1500.0)) / 6.2832);
+        diffuseColor.rgb *= 1.0 + bTw * ${look.twill.toFixed(3)} * bTwFar;
+        // Grey marl: light and dark fibres mixed, soft flecks a millimetre or so across and longer down the leg, two sizes over each other, faded
+        // out as they shrink under a pixel.
+        vec3 bMp = vClothPos * vec3(900.0, 260.0, 900.0);
+        float bMarl = (bkNoise(bMp) - 0.5) * 0.7 + (bkNoise(bMp * 0.31 + 11.0) - 0.5) * 0.5;
+        vec3 bMw = fwidth(bMp);
+        float bMarlFar = 1.0 - smoothstep(0.6, 1.6, max(max(bMw.x, bMw.y), bMw.z));
+        diffuseColor.rgb *= 1.0 + bMarl * ${(look.marl * 2).toFixed(3)} * bMarlFar;
+        // A ribbed cuff gathered at the ankle: ribs down the leg, darker in the gathers.
+        float bCuff = ${cuffU > 0 ? `smoothstep(${(uHem - cuffU - 0.01).toFixed(3)}, ${(uHem - cuffU + 0.01).toFixed(3)}, bu)` : '0.0'};
+        diffuseColor.rgb *= 1.0 - bCuff * 0.18 * (0.5 + 0.5 * sin(bAround * 40.0));
+        // Puckered just above the cuff where it gathers the leg in.
+        float bGather = ${cuffU > 0 ? `exp(-pow((bu - ${(uHem - cuffU - 0.04).toFixed(3)}) / 0.035, 2.0))` : '0.0'};
+        diffuseColor.rgb *= 1.0 - bGather * 0.22 * smoothstep(0.3, 1.0, sin(bAround * 9.0 + sin(bu * 60.0)));
+        // The seam down the outside of her leg (around 0), a dark line with a paler stitched edge.
+        float bSeamAt = abs(bAround) + smoothstep(1.35, 1.5, bu); // faded out down her shin, where the angle round her leg kinked it
+        diffuseColor.rgb *= 1.0 - ${(look.seam ?? 0).toFixed(3)} * (1.0 - smoothstep(0.035, 0.06, bSeamAt)) * step(0.15, bu);
+        diffuseColor.rgb *= 1.0 + ${((look.seam ?? 0) * 0.6).toFixed(3)} * smoothstep(0.06, 0.08, bSeamAt) * (1.0 - smoothstep(0.09, 0.11, bSeamAt)) * step(0.15, bu);
+        // Tucked into her wellies, the cloth gathers in folds round her shin just above the welly's top.
+        float bStack = ${tuckU > 0 ? `exp(-pow((bu - ${(tuckU - 0.07).toFixed(3)}) / 0.06, 2.0))` : '0.0'};
+        diffuseColor.rgb *= 1.0 - bStack * 0.3 * pow(0.5 + 0.5 * sin(bu * 160.0 + sin(bAround * 4.0) * 2.0), 3.0);
+        // Creases at her knee: a few across its front and more, deeper, behind it, wavering round her leg; always a little there, deeper
+        // the more she bends.
+        float bBend = vLegAt.z > 0.0 ? uBend.x : uBend.y;
+        float bFront = exp(-pow((bu - 1.0) / 0.09, 2.0)) * smoothstep(-0.1, 0.5, bFace);
+        float bBack = exp(-pow((bu - 1.03) / 0.13, 2.0)) * smoothstep(0.1, -0.5, bFace);
+        float bWave = bu * 95.0 + sin(vClothPos.x * 70.0 + vClothPos.z * 45.0 + bu * 20.0) * 1.6;
+        float bLines = pow(0.5 + 0.5 * sin(bWave), 5.0);
+        float bDepth = (bFront * 0.55 + bBack) * (0.3 + 0.7 * bBend) * ${look.crease.toFixed(3)};
+        diffuseColor.rgb *= 1.0 - bLines * bDepth * 0.7;
+        diffuseColor.rgb *= 1.0 + (1.0 - bLines) * bDepth * 0.08;`,
+      );
+  };
+  material.customProgramCacheKey = () => `bottoms-${kind}-${uHem.toFixed(3)}-${cuffU}-${tuckU}`;
+  return uniforms;
+}
+
+const a = new THREE.Vector3();
+const b = new THREE.Vector3();
+const c = new THREE.Vector3();
+
+/** How far a knee is bent, 0 straight to 1 at a right angle and past: from her hip, knee and ankle as they are now. */
+function kneeBend(rig, side) {
+  const hip = rig.bones[`${side}UpLeg`];
+  const knee = rig.bones[`${side}Leg`];
+  const foot = rig.bones[`${side}Foot`];
+  if (!hip || !knee || !foot) return 0;
+  hip.getWorldPosition(a);
+  knee.getWorldPosition(b);
+  foot.getWorldPosition(c);
+  const up = a.sub(b).normalize();
+  const down = c.sub(b).normalize();
+  const angle = Math.PI - Math.acos(THREE.MathUtils.clamp(up.dot(down), -1, 1)); // 0 straight
+  return THREE.MathUtils.clamp(angle / (Math.PI / 2), 0, 1);
+}
+
+/** Keeps the creases' bend up to date: worked out just before the garment is drawn, so it costs nothing when she's out of sight. */
+export function trackBend(mesh, rig, uniforms) {
+  mesh.onBeforeRender = () => uniforms.uBend.value.set(kneeBend(rig, 'Left'), kneeBend(rig, 'Right'));
+}

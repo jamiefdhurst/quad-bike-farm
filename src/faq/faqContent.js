@@ -2475,6 +2475,14 @@ export const FAQ_SECTIONS = [
         tip: 'On a frosty day the girls may wear woolly hats and gloves; on a sunny one, sunglasses pushed up on their heads.',
       },
       {
+        q: 'Why are the girls in jeans or joggers today instead of their shorts?',
+        a: `Their bottoms are dealt each morning by the weather. On a warm day it's usually their shorts, but on a day colder than 14°C at
+          its warmest, or a snowy one, never: then jeans tucked into their wellies, black leggings or grey joggers. With wellies on (and not
+          jeans) a girl may have thick socks folded over their tops. On a dry, warm day she may wear white trainers instead of her wellies,
+          Jess far more often than Amy, and she'll regret it once they're muddy. Whatever she has on takes the mud.`,
+        tip: 'The girls wear shorts on a warm day; on a cold one, jeans, leggings or joggers in their wellies.',
+      },
+      {
         q: "Why is a girl's shirt flapping about?",
         a: `On a day she wears her plaid shirt open, its fronts hang free below her chest, and the wind gets under them. On a breezy day
           they lift a little and flutter; riding on the back of a quad at speed they stream out to her sides and flap, more the faster

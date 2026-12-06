@@ -41,6 +41,7 @@ import { describeRoadUnder } from '../world/roads.js';
 import { completeStyle, outfitsFor, shirtButtonsUndone, withShirtButtons } from '../npc/outfits.js';
 import { describeFitting } from '../npc/outfit.js';
 import { HAT_COLOURS, GLOVE_COLOURS, HAIR_BAND_COLOURS, picks, pickName } from '../npc/accessories.js';
+import { BOTTOM_KINDS, SOCK_COLOURS } from '../npc/bottoms.js';
 import { angleName, BLADE_ANGLE_OF } from '../vehicle/snowBlade.js';
 import { chainWheels } from '../vehicle/snowChains.js';
 import { clothWindText } from '../npc/clothWind.js';
@@ -349,6 +350,9 @@ export function buildGameTree(g, host) {
       gloves: choice(Object.keys(picks(GLOVE_COLOURS)), () => pickName(GLOVE_COLOURS, c().outfit.style?.gloves), (v) => c().setStyle({ ...completeStyle(c().outfit.style), gloves: picks(GLOVE_COLOURS)[v] }), 'her gloves today, dealt on a frosty day (none takes them off)'),
       sunglasses: flag(() => !!c().outfit.style?.sunglasses, (v) => c().setStyle({ ...completeStyle(c().outfit.style), sunglasses: v }), 'sunglasses pushed up on her head, dealt on a bright day (not with a hat on); off under her helmet'),
       hairBand: choice(Object.keys(picks(HAIR_BAND_COLOURS)), () => pickName(HAIR_BAND_COLOURS, c().outfit.style?.hairBand), (v) => c().setStyle({ ...completeStyle(c().outfit.style), hairBand: picks(HAIR_BAND_COLOURS)[v] }), 'a hair band holding her hair back, dealt on a windy day (not with a hat or sunglasses on); off under her helmet'),
+      bottoms: choice(Object.keys(BOTTOM_KINDS), () => completeStyle(c().outfit.style).bottoms ?? 'shorts', (v) => c().setStyle({ ...completeStyle(c().outfit.style), bottoms: v }), 'her bottoms today, dealt by the day\'s warmest (never shorts in the cold or the snow): shorts, jeans (tucked into her wellies), leggings or joggers'),
+      socks: choice(Object.keys(picks(SOCK_COLOURS)), () => pickName(SOCK_COLOURS, c().outfit.style?.socks), (v) => c().setStyle({ ...completeStyle(c().outfit.style), socks: picks(SOCK_COLOURS)[v] }), 'thick socks folded over her welly tops (none takes them off; not shown in trainers)'),
+      trainers: flag(() => !!c().outfit.style?.trainers, (v) => c().setStyle({ ...completeStyle(c().outfit.style), trainers: v }), 'white trainers in place of her wellies, dealt on a dry warm day'),
       mud: num(() => c().mucky.mud, (v) => (c().mucky.mud = v), 0, 1, '', 'how muddy her jeans are'),
       dust: num(() => c().mucky.dust, (v) => (c().mucky.dust = v), 0, 1, '', 'how dusty her hair and face are'),
       soaked: num(() => c().soaked.soak, (v) => (c().soaked.soak = c().soaked.hair = v), 0, 1, '', 'how soaked through she is from the rain (her hair, shorts and top go dark; once soaked she gets cold and shivers)'),
