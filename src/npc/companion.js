@@ -1607,7 +1607,7 @@ Companion.prototype.updateAttention = function (dt, viewer) {
   const p = this.params;
   const rig = this.rig;
   const look = this.stateLook();
-  const own = look === 'own';
+  const own = look === 'own' || !!this.donning; // putting her helmet on, she keeps her head still under it (companionDonning.js)
   const dozy = this.dozeK > 0.2; // nodding off or asleep: her head is hers, not attention's
   const at = this.root.getWorldPosition(this.tmpV);
   const dir = this.root.getWorldDirection(_dirV);
@@ -1633,7 +1633,7 @@ Companion.prototype.updateAttention = function (dt, viewer) {
   this.lookPick = pick;
   this.lookTurn = !own && pick ? pick.turnTo : null;
   // On the back behind you the pillion pose has her head, and turns it to whatever catches her eye.
-  this.pillion.attend = own ? pick : null;
+  this.pillion.attend = own && !this.donning ? pick : null;
   if (own || !pick || dozy) {
     rig.lookWeight += (0 - rig.lookWeight) * Math.min(1, p.lookSpeed * dt);
     return;

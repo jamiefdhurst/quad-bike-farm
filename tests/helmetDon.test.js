@@ -78,7 +78,6 @@ describe('when she puts it on (companionDonning.helmetOnHead)', async () => {
     const pose = amy.helmetOnHead(true, p);
     expect(pose).toMatchObject({ step: 'lift' });
     expect(amy.donning.goggles).toBe('down');
-    expect(amy.attended[0].seconds).toBeCloseTo(donLength(p));
     expect(amy.donText()).toBe(DON_LABELS.lift);
     expect(amy.under).toBe(true); // her ponytail out under it
     expect(girl('jess').helmetOnHead(false, p)).toBeNull();

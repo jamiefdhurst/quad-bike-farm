@@ -20,10 +20,7 @@ export const donningMethods = {
   /** Starts putting her helmet on. `params`: the headgear params (its timings); `goggles`: 'down' or 'up', how she wears them. */
   startDonning(params, goggles) {
     this.donning = { t: 0, params, goggles: goggles ?? 'up' };
-    // Eyes ahead and a little down while she does it, not turning to whatever catches her eye with her hands up at her chin.
-    const h = this.heading;
-    const at = this.root.getWorldPosition(_rim);
-    this.attend({ x: at.x + Math.sin(h) * 2, y: at.y + 1, z: at.z + Math.cos(h) * 2 }, { weight: 4, seconds: donLength(params) });
+    // Her head stays still while she does it (updateAttention counts it as her head being posed), so her hands find the strap and goggles.
     this.talkHands = null; // her hands are on the helmet, not going with what she says
     if (this.pointing?.talk) this.pointing = null;
   },
