@@ -3268,10 +3268,10 @@ export const FAQ_SECTIONS = [
       {
         q: 'What is a project in the small ads?',
         a: `About one ad in twelve says "Project. Non-runner, spares or repair". It is a vehicle in a terrible state, for a quarter of the going rate: worn right out, with
-          four to six things badly wrong with it, and it will not start as it comes. Everything wrong with one can be put right in the barn, with the toolbox and the bench:
-          a petrol one wants a new plug first, and anything with a battery has its posts corroded through, so clean those with the wire brush and the starter will turn.
-          After that, look it over and work through the rest. A project mended is a good machine for very little money, and it is worth more to a buyer than you paid.`,
-        tip: 'A project off the cork board is cheap and will not start: a new plug and clean battery posts first.',
+          four to six things badly wrong with it, and it will not start until you have put right all but two of them. Everything wrong with one can be fixed in the barn,
+          with the toolbox and the bench. Anything with a battery has its battery terminals corroded through, so clean those with the wire brush and the starter will
+          turn, and a petrol one wants a new plug. Then look it over and work through the rest. A project mended is a good machine for very little money, and it is worth more to a buyer than you paid.`,
+        tip: 'A project off the cork board is cheap and will not start until most of what is wrong with it is fixed.',
       },
       {
         q: 'How do I sell a vehicle?',
