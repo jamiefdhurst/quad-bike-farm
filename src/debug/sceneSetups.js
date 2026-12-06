@@ -212,7 +212,7 @@ export function sitQuads(g) {
 
 /** Jess in her polo with its neck open all the way, off to ride the RB300 by you, to watch her open neck as the quad shakes her (#1687). */
 export function poloShake(g) {
-  const u = g.units.find((x) => x.id === 'rb300');
+  const u = g.units.find((x) => x.model === 'rb300');
   if (!u) return ['this farm has no RB300 today'];
   if (u.quad.rider || u.quad.driver) return ['the RB300 has someone on it already: scene end, then reset it'];
   const jess = g.companions.find((c) => c.character.id === 'jess');
