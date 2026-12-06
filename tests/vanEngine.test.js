@@ -68,3 +68,24 @@ describe('the van\'s own sounds', () => {
     for (const k of Object.keys(DEFAULT_VAN_SOUND)) expect(VAN_SOUND_RANGES[k], k).toHaveLength(3);
   });
 });
+
+describe('towing a trailer (#1507)', () => {
+  it('gives more throttle pulling away and more load all the time with a trailer behind', () => {
+    const pull = (towing) => {
+      const d = new VanDriver();
+      let max = 0;
+      let load = 0;
+      for (let i = 0; i < 60; i++) {
+        const c = d.update(1 / 30, i * 0.05, towing);
+        max = Math.max(max, c.throttle);
+        load = c.driveLoad;
+      }
+      return { max, load };
+    };
+    const alone = pull(false);
+    const towing = pull(true);
+    expect(towing.max).toBeGreaterThan(alone.max + 0.15);
+    expect(towing.load).toBeGreaterThan(alone.load);
+    expect(towing.max).toBeLessThanOrEqual(1);
+  });
+});

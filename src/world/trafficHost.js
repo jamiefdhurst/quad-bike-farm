@@ -43,7 +43,7 @@ export class TrafficHost {
     this.postParams = { ...DEFAULT_POST_PARAMS };
     registerTuning('Post', this.postParams, POST_PARAM_RANGES);
     this.vanSoundParams = { ...DEFAULT_VAN_SOUND };
-    registerTuning('Post van sound', this.vanSoundParams, VAN_SOUND_RANGES);
+    registerTuning('Van sound', this.vanSoundParams, VAN_SOUND_RANGES);
     this.traffic = new Traffic({ places: this.places, params: this.params, random: createRandom(game.seed ^ 0x7a11c), postParams: this.postParams });
     this.van = new VanAudio(game.audioHub, this.vanSoundParams);
     this.postSounds = new CompanionSounds(game.audioHub, { voiceBank: POSTIE_VOICE.voiceBank });
@@ -218,8 +218,8 @@ export class TrafficHost {
     const visit = this.traffic.visit;
     if (visit && visit.kind !== 'post') add('visit', visit.kind, visit.drive, g.world.groundHeightAt(visit.drive.x, visit.drive.z) + 0.6);
     this.postSound(dt, visit?.kind === 'post' ? visit : null);
-    const rig = this.road.visit;
-    if (rig && rig.drive.speed > 0.2) add('rig', 'tuner', rig.drive, g.world.groundHeightAt(rig.drive.x, rig.drive.z) + 0.6); // its drone while it moves
+    // The tuner's Crag on its own engine and recordings, towing the trailer (#1507): no drone.
+    this.vanSound(dt, this.road.van, this.road.visit, this.road.grid, true);
     const mover = this.mover.visit ?? this.collector.visit;
     if (mover && mover.drive.speed > 0.2) add('mover', 'mover', mover.drive, g.world.groundHeightAt(mover.drive.x, mover.drive.z) + 0.6);
     const cam = g.camera.position;
@@ -234,17 +234,29 @@ export class TrafficHost {
     }
     // Her recorded lines, loaded while she is on the farm: never loaded, she had captions and no voice (found testing #1204).
     this.postSounds.ensure();
+    this.vanSound(dt, this.van, visit, this);
+  }
+
+  /**
+   * A visitor's van on the real engine (audio/vanAudio.js): `van` its VanAudio, `visit` the visit driving it (or none), `track` where its distance to the
+   * cattle grid is kept between frames (`gridAlong`), `towing` with a trailer behind.
+   */
+  vanSound(dt, van, visit, track, towing = false) {
+    if (!van || !visit) {
+      if (track) track.gridAlong = null;
+      return;
+    }
     const d = visit.drive;
     const g = this.g;
     const s = this.surfaceAt(d.x, d.z);
     const rough = Math.min(1, s.dirt + (s.concrete ?? 0) + (s.stone ?? 0));
-    this.van.update(dt, d, { x: d.x, y: g.world.groundHeightAt(d.x, d.z) + 0.6, z: d.z }, rough);
+    van.update(dt, d, { x: d.x, y: g.world.groundHeightAt(d.x, d.z) + 0.6, z: d.z }, rough, towing);
     // Each axle over the drive's cattle grid rattles its bars.
     const over = this.places.over;
     const along = (over.x - d.x) * Math.sin(d.yaw) + (over.z - d.z) * Math.cos(d.yaw);
     const near = Math.hypot(over.x - d.x, over.z - d.z) < 6;
-    if (near && this.gridAlong !== null && axlesCrossed(this.gridAlong, along) > 0) this.van.grid(d.speed);
-    this.gridAlong = near ? along : null;
+    if (near && track.gridAlong != null && axlesCrossed(track.gridAlong, along) > 0) van.grid(d.speed);
+    track.gridAlong = near ? along : null;
   }
 
   /** Who the post's driver might wave at as she drives by: you and the girls, by name. */

@@ -13,10 +13,15 @@ import { buildRollingRoadModel, poseRamp, spinRollers, setRunning } from './roll
 import { RoadSheet, RoadSlip, sheetAnchor } from './rollingRoadView.js';
 import { barnShape } from './barn.js';
 import { sayName, thePhrase } from '../vehicle/names.js';
+import { VanAudio } from '../audio/vanAudio.js';
+import { ExhaustSmoke, DEFAULT_SMOKE_PARAMS, SMOKE_PARAM_RANGES } from '../effects/exhaustSmoke.js';
 import { DEFAULT_ROAD_PARAMS, ROAD_PARAM_RANGES, RollingRun, RoadLog, canRun, daysToRoadDay, isRoadDay, onRollers, roadOpen, whyNotRun } from '../farm/rollingRoad.js';
 
 const RAMP_SECONDS = 2.5; // the ramp takes this long to come down or go up
 const FIRST_DELAY = 20; // seconds into a game before she turns up on a road day that is already under way
+
+/** Her Crag's exhaust (#1507): a diesel's, thicker the more throttle she gives it, which is most pulling the trailer away (vanEngine.js `towThrottle`). */
+export const TUNER_SMOKE = { ...DEFAULT_SMOKE_PARAMS, warmDensity: 0.2, throttleDensity: 0.7, throttleBlack: 0.35, throttleBurst: 1.1, tint: '#e8eaec' };
 
 export class RollingRoadHost {
   constructor(game, traffic) {
@@ -27,6 +32,14 @@ export class RollingRoadHost {
     this.log = new RoadLog(this.params);
     this.random = createRandom(game.seed ^ 0x2d0a);
     this.visit = null;
+    // Her Crag on its own engine and recordings, its doors, handbrake, tyres and the grid (audio/vanAudio.js, #1507), sounded by the traffic host
+    // (trafficHost.js `vanSound`), and its exhaust smoke, made the first time she comes.
+    this.van = new VanAudio(game.audioHub, traffic.vanSoundParams);
+    this.grid = { gridAlong: null };
+    this.smokeParams = { ...TUNER_SMOKE };
+    registerTuning('Tuner smoke', this.smokeParams, SMOKE_PARAM_RANGES);
+    this.smoke = null;
+    this.tailVel = new THREE.Vector3();
     this.state = 'away'; // away, coming, set, closing, leaving
     this.site = null; // rigSite() of where she stopped
     this.model = null;
@@ -156,7 +169,20 @@ export class RollingRoadHost {
       for (const e of events) this.onEvent(e);
     }
     this.animate(dt);
+    this.updateSmoke(dt);
     this.updateRun(dt);
+  }
+
+  /** Her Crag's exhaust: puffs from its tailpipe while its engine runs, and the last of them drifting off after it has gone. */
+  updateSmoke(dt) {
+    if (!this.smoke) return;
+    const body = this.visit && this.t.view.shown.get(this.visit);
+    const tip = body?.object.getObjectByName('exhaustTip');
+    if (!tip || !this.van.on) return this.smoke.simulate(dt);
+    const d = this.visit.drive;
+    this.tailVel.set(Math.sin(d.yaw) * d.speed, 0, Math.cos(d.yaw) * d.speed);
+    tip.updateWorldMatrix(true, false);
+    this.smoke.update(dt, this.van.engine, tip, this.tailVel);
   }
 
   /** The Tor or Crag is on its way in (the schedule, or the console). */
@@ -167,8 +193,15 @@ export class RollingRoadHost {
     const spec = VISITOR_KINDS.tuner;
     const from = this.random() < 0.5 ? 1 : -1;
     const to = this.random() < 0.5 ? 1 : -1;
-    this.visit = new Visit({ kind: 'tuner', places: this.t.places, from, to, leaveOpen: false, params: this.t.params, colour: spec.colour, reg: spec.regs[0] });
+    this.visit = new Visit({ kind: 'tuner', places: this.t.places, from, to, leaveOpen: false, params: this.t.params, colour: spec.colour, reg: spec.regs[0], postParams: this.t.postParams });
     this.state = 'coming';
+    const w = this.g.weather;
+    this.t.view.dressTuner({ temperature: w?.temperature ?? 12, rain: w?.rain ?? 0 }); // in the softshell if it is cold or wet (tunerLook.js)
+    this.van.arrive();
+    if (!this.smoke) {
+      this.smoke = new ExhaustSmoke(this.g.scene, (x, z) => this.g.world.heightAt(x, z), this.smokeParams);
+      this.g.updateSmokeScale?.(); // its puffs sized for the screen, as every other smoke's
+    }
     this.ensureModel();
     this.t.lastEvent = 'the tuner is coming with the rolling road';
     return true;
@@ -206,11 +239,20 @@ export class RollingRoadHost {
       this.t.lastEvent = 'the tuner has arrived';
       this.setUp();
       this.t.remark('roadComing', e, 0.95);
+      // The handbrake on and the engine off: she is here for the day.
+      this.van.play('handbrakeOn');
+      this.van.ignition(false);
+    } else if (e.type === 'doorOpen' || e.type === 'doorShut') {
+      this.van.play(e.type);
+    } else if (e.type === 'started') {
+      this.van.ignition(true); // the key, and the starter until it catches
+      this.t.later.push({ left: 1.2, run: () => this.van.play('handbrakeOff') });
     } else if (e.type === 'setUp') {
       this.t.lastEvent = 'the rolling road is set up';
     } else if (e.type === 'packUp') {
       this.state = 'leaving';
     } else if (e.type === 'done') {
+      this.van.leave();
       this.tearDown();
       this.visit = null;
       this.state = 'away';
@@ -431,6 +473,13 @@ export class RollingRoadHost {
     return this.call();
   }
 
+  /** Brings her in already stood at the barn, as if just arrived: to watch her step out of her Crag and set up, and to look at her (`scene tuner`). */
+  debugPark() {
+    if (!this.visit && !this.call()) return false;
+    if (this.state !== 'coming') return false;
+    return this.visit.parkAtBarn();
+  }
+
   debugSendHome() {
     if (this.state === 'set') {
       this.sendHome = true;
@@ -446,6 +495,15 @@ export class RollingRoadHost {
   debugClearSheet() {
     this.log.restore(null);
     this.refreshSheet();
+  }
+
+  /** The tuner herself, for the console and the panel: what she has on and what she is doing. */
+  describeTuner() {
+    const v = this.visit;
+    const doing = v ? v.driver.action?.kind ?? (v.driver.walking ? 'walking' : v.current?.type ?? 'driving') : 'not here';
+    const wears = this.t.view.rigs.tuner?.figure.wears?.join(', ') ?? 'not dressed yet';
+    const engine = v ? (this.van.engine.isRunning ? 'engine running' : 'engine off') : 'no engine';
+    return `${doing}; wearing ${wears}; ${engine}`;
   }
 
   describe() {

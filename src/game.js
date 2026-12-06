@@ -7008,6 +7008,9 @@ export class Game {
     dim(this.bonfireView?.smoke.material, 'uLight');
     dim(this.hutHost?.view?.smoke.material, 'uLight');
     dim(this.generatorSmoke?.material, 'uLight');
+    const tunerSmoke = this.trafficHost?.road?.smoke; // the rolling road tuner's Crag (#1507)
+    dim(tunerSmoke?.material, 'uLight');
+    if (tunerSmoke) Object.assign(tunerSmoke.params, { windX: wind.x, windZ: wind.z });
     for (const unit of this.units) {
       for (const fx of [unit.smoke, unit.steam, unit.heatSteam]) dim(fx?.material, 'uLight');
       dim(unit.dustCloud?.material, 'uColor');
@@ -12391,5 +12394,6 @@ export class Game {
     this.bonfireView?.setViewport(window.innerHeight * this.renderer.getPixelRatio(), this.camera.fov);
     this.hutHost?.view?.setViewport(window.innerHeight * this.renderer.getPixelRatio(), this.camera.fov);
     this.generatorSmoke?.setViewport(window.innerHeight * this.renderer.getPixelRatio(), this.camera.fov);
+    this.trafficHost?.road?.smoke?.setViewport(window.innerHeight * this.renderer.getPixelRatio(), this.camera.fov);
   }
 }

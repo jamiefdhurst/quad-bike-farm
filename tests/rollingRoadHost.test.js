@@ -1,19 +1,26 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
+import * as THREE from 'three';
 import { LAYOUT } from '../src/world/layout.js';
 import { visitPlaces, DEFAULT_TRAFFIC_PARAMS } from '../src/world/traffic.js';
 import { QUAD_SPECS } from '../src/vehicle/quadSpecs.js';
 import { Market } from '../src/farm/classifieds.js';
 import { stockRpm, isRoadDay } from '../src/farm/rollingRoad.js';
 import { fakeCanvas } from './helpers/vehicleModels.js';
+import { EngineModel } from '../src/engine/engineModel.js';
+import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.js';
+import { CRAG_SPEC } from '../src/vehicle/quadSpecs.js';
+import { VanDriver } from '../src/world/vanEngine.js';
 
 // The rolling road as the player meets it: when the tuner turns up, what the screen's prompt says (an E action, or a plain reason), what a run
 // costs and does, what is kept, and when she goes. A stand-in game and traffic host, since game.js is never built in tests.
 
 let RollingRoadHost;
+let TrafficHost;
 beforeAll(async () => {
   const el = () => ({ style: {}, className: '', innerHTML: '', children: [], appendChild() {}, replaceChildren(...c) { this.children = c; }, querySelector: () => el() });
   vi.stubGlobal('document', { createElement: (tag) => (tag === 'canvas' ? fakeCanvas() : el()), body: { appendChild() {} } });
   ({ RollingRoadHost } = await import('../src/world/rollingRoadHost.js'));
+  ({ TrafficHost } = await import('../src/world/trafficHost.js'));
 });
 
 const red = QUAD_SPECS.find((s) => s.id === 'farm300');
@@ -53,7 +60,7 @@ function setup({ purse = 100, day = 1, hour = 12 } = {}) {
     hud: { toast: (t) => toasts.push(t) },
     player: { isRiding: false, position: { x: -90, y: 0, z: 90 } },
   };
-  const traffic = { places: visitPlaces(LAYOUT), params: { ...DEFAULT_TRAFFIC_PARAMS }, view: { shown: new Map() }, later: [], remark: vi.fn(), lastEvent: '', g: game };
+  const traffic = { places: visitPlaces(LAYOUT), params: { ...DEFAULT_TRAFFIC_PARAMS }, view: { shown: new Map(), dressTuner: vi.fn() }, later: [], remark: vi.fn(), lastEvent: '', g: game };
   const host = new RollingRoadHost(game, traffic);
   const ctx = { darkness: 0, blockers: [], swingSeconds: 1.8, gate: { isOpen: true, set: () => true }, gates: undefined };
   const step = (n = 1, dt = 0.1) => {
@@ -354,5 +361,161 @@ describe('what the farm keeps', () => {
     expect(t.host.describe()).toMatch(/today is a rolling road day/);
     arrive(t);
     expect(t.host.describe()).toMatch(/set/);
+  });
+});
+
+describe('her Crag and her (#1507)', () => {
+  // The van's sound and engine as the host drives them: its one-shots and key recorded, its engine the real model.
+  const listen = (t) => {
+    const played = [];
+    const keys = [];
+    t.host.van.play = (k) => played.push(k);
+    const ignition = t.host.van.ignition.bind(t.host.van);
+    t.host.van.ignition = (on) => {
+      keys.push(on);
+      ignition(on);
+    };
+    return { played, keys };
+  };
+  it('is dressed for the day as she sets off, and her Crag comes on the real engine, warm and running', () => {
+    const t = setup();
+    expect(t.host.call()).toBe(true);
+    expect(t.traffic.view.dressTuner).toHaveBeenCalledWith({ temperature: 12, rain: 0 });
+    expect(t.host.van.on).toBe(true);
+    expect(t.host.van.engine.isRunning).toBe(true);
+    expect(t.host.van.engine.params).toMatchObject(CRAG_SPEC.engine); // the Crag's own engine
+  });
+  it('steps out of the cab with the driver\'s door opened and shut round her, the handbrake on and the engine off', () => {
+    const t = setup();
+    const { played, keys } = listen(t);
+    t.host.call();
+    const doors = [];
+    expect(t.until(() => {
+      if (t.host.visit?.doors.driver > 0) doors.push(t.host.visit.doors.driver);
+      return t.host.visit?.driver.mode === 'foot' && !t.host.visit.driver.action;
+    })).toBe(true);
+    expect(Math.max(...doors)).toBeGreaterThan(0.9); // the door swung open
+    expect(t.host.visit.doors.driver).toBe(0); // and shut behind her
+    expect(played).toEqual(['handbrakeOn', 'doorOpen', 'doorShut']);
+    expect(keys).toEqual([false]);
+  });
+  it('climbs back in when she goes, the door round her, then starts the engine and lets the handbrake off', () => {
+    const t = setup();
+    const { played, keys } = listen(t);
+    arrive(t);
+    t.host.debugSendHome();
+    const acts = new Set();
+    expect(t.until(() => {
+      if (t.host.visit?.driver.action) acts.add(t.host.visit.driver.action.kind);
+      return t.host.visit?.drive.speed > 1;
+    })).toBe(true);
+    t.traffic.later.forEach((l) => l.run());
+    expect(acts.has('climbIn')).toBe(true);
+    expect(played.slice(-3)).toEqual(['doorOpen', 'doorShut', 'handbrakeOff']);
+    expect(keys).toEqual([false, true]);
+    expect(t.host.visit.driver.mode).toBe('seat');
+  });
+  it('smokes from her Crag\'s tailpipe while its engine runs, and harder pulling the trailer away', () => {
+    const t = setup();
+    t.host.call();
+    expect(t.host.smoke).toBeTruthy();
+    const smoke = t.host.smoke;
+    const puffs = () => smoke.life.filter((l) => l >= 0).length;
+    const run = (towing) => {
+      // Her Crag's engine worked as her van's sound works it (audio/vanAudio.js `update`), from a stop.
+      const engine = new EngineModel({ ...DEFAULT_ENGINE_PARAMS, ...CRAG_SPEC.engine });
+      engine.runWarm(0.9);
+      const driver = new VanDriver();
+      let spawned = 0;
+      const was = smoke.spawn.bind(smoke);
+      smoke.spawn = (alpha, ...rest) => {
+        spawned += alpha;
+        was(alpha, ...rest);
+      };
+      const drive = { speed: 0 };
+      const tip = { getWorldPosition: (v) => v.set(0, 0.4, 0), getWorldQuaternion: (q) => q.identity() };
+      for (let i = 0; i < 80; i++) {
+        drive.speed = Math.min(4, i * 0.06); // pulling away from a stop
+        engine.update(1 / 60, { ...driver.update(1 / 60, drive.speed, towing), speed: drive.speed, diesel: 1 });
+        smoke.update(1 / 60, engine, tip, { x: 0, y: 0, z: 0 });
+      }
+      smoke.spawn = was;
+      return spawned;
+    };
+    const alone = run(false);
+    const towing = run(true);
+    expect(alone).toBeGreaterThan(0);
+    expect(puffs()).toBeGreaterThan(0);
+    expect(towing).toBeGreaterThan(alone * 1.2);
+  });
+  it('sounds her Crag through the traffic host on its own engine, with no drone for it', () => {
+    const t = setup();
+    t.host.call();
+    const items = [];
+    const vanSound = vi.fn();
+    const stub = {
+      g: { world: { groundHeightAt: () => 0 }, camera: { position: { x: 0, y: 0, z: 0 } } },
+      traffic: { vehicles: [], visit: null },
+      postSound: () => {},
+      vanSound,
+      road: t.host,
+      mover: { visit: null },
+      collector: { visit: null },
+      audio: { update: (list) => items.push(...list) },
+    };
+    t.host.visit.drive.speed = 5; // moving, as the drone used to sound only then
+    TrafficHost.prototype.sound.call(stub, 0.1);
+    expect(items.map((i) => i.id)).not.toContain('rig');
+    expect(vanSound).toHaveBeenCalledWith(0.1, t.host.van, t.host.visit, t.host.grid, true);
+  });
+  it('puts smoke out of the Crag\'s tailpipe only while its engine runs: none while she is set up, then as she starts it and goes', () => {
+    const t = setup();
+    t.host.call();
+    // Her Crag as the view draws it: a body with its exhaust tip, and its engine worked as the traffic host works it (vanSound), the van's voice silent.
+    const object = new THREE.Group();
+    const tip = new THREE.Object3D();
+    tip.name = 'exhaustTip';
+    tip.position.set(-0.5, 0.4, -2);
+    object.add(tip);
+    t.traffic.view.shown.set(t.host.visit, { object });
+    t.host.van.voice = { update() {}, path: null };
+    const traffic = { g: t.game, surfaceAt: () => ({ dirt: 1 }), places: t.traffic.places };
+    let puffs = 0;
+    const spawn = t.host.smoke.spawn.bind(t.host.smoke);
+    t.host.smoke.spawn = (...a) => {
+      puffs++;
+      spawn(...a);
+    };
+    const tick = (n) => {
+      for (let i = 0; i < n; i++) {
+        if (t.host.visit) TrafficHost.prototype.vanSound.call(traffic, 0.1, t.host.van, t.host.visit, t.host.grid, true);
+        t.step();
+        if (t.host.visit) t.traffic.view.shown.set(t.host.visit, { object });
+      }
+    };
+    expect(t.until(() => {
+      tick(1);
+      return t.host.state === 'set';
+    })).toBe(true);
+    expect(puffs).toBeGreaterThan(0); // on its way in
+    tick(30);
+    puffs = 0;
+    tick(100);
+    expect(t.host.van.engine.isRunning).toBe(false);
+    expect(puffs).toBe(0); // set up, the engine off
+    t.host.debugSendHome();
+    expect(t.until(() => {
+      tick(1);
+      t.traffic.later.splice(0).forEach((l) => l.run());
+      return t.host.visit?.drive.speed > 2;
+    })).toBe(true);
+    // The key turned as she sat down, and it always catches within the van's `startSeconds` (it can take a few turns over, as it moves off).
+    const caught = t.until(() => {
+      tick(1);
+      return t.host.van.engine.isRunning;
+    }, t.host.van.p.startSeconds * 10 + 5);
+    expect(caught).toBe(true);
+    tick(10);
+    expect(puffs).toBeGreaterThan(0);
   });
 });

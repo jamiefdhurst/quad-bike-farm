@@ -94,6 +94,7 @@ export const POLO = {
   // A little embroidered logo on her left chest, as a brand's would be: centred this far across from her middle and down from
   // where the shirt meets her neck, this wide and high.
   logo: { across: 0.07, down: 0.072, width: 0.025, height: 0.018, lift: 0.0007 },
+  wordLogo: { width: 0.07, height: 0.013, grid: 11, lift: 0.0015 }, // a firm's name in place of the hare (outfit.js `wordLogo`): long and low
   buttonRadius: 0.0052,
   buttonShade: 0.72, // buttons a shade darker than the shirt
   open: 0, // how many buttons from the top are undone (dealt for each farm between the girl's limits)
@@ -188,6 +189,26 @@ export const COAT = {
   veeStop: 0.015,
   logo: null,
   roughness: 0.42, // waxed cotton has a dull sheen
+};
+
+// A work softshell over the polo (the tuner's, #1507): the wax jacket's cut, a little closer and matt, zipped right up the middle (the zip's teeth
+// a close run of tiny dark studs down a narrow flap), with a firm's name on the left chest. No hood and no cord collar.
+export const SOFTSHELL = {
+  ...COAT,
+  ease: 0.026,
+  skirt: 0.03,
+  placketWidth: 0.012,
+  placketLift: 0.0025,
+  placketShade: 0.7,
+  studs: 44,
+  buttons: [0.012],
+  buttonRadius: 0.0019,
+  buttonColour: '#26282a',
+  buttonMetal: 0.4,
+  open: 0, // zipped right up
+  logo: { across: 0.075, down: 0.1, width: 0.026, height: 0.018, lift: 0.0012 },
+  wordLogo: { width: 0.07, height: 0.013, grid: 11, lift: 0.002 },
+  roughness: 0.78, // a matt brushed face
 };
 
 // A plaid flannel shirt buttoned up in place of the polo: a proper shirt, untucked over the shorts, its long sleeves rolled to just
@@ -1257,7 +1278,7 @@ function buildLogo(mesh, body, p, top) {
   const cx = middleOf(body)(cy) + across; // her left is +x as she stands
   const near = (v) => Math.abs(v.rest[0] - cx) < 0.05 && v.rest[2] > neck[2] && Math.abs(v.rest[1] - cy) < 0.05;
   const front = { verts: mesh.verts, tris: mesh.tris.filter((t) => t.some((i) => near(mesh.verts[i]))) };
-  const n = 5;
+  const n = p.logo.grid ?? 5; // points a side: a long name wants more, to follow her shape under it
   const verts = [];
   const uv = [];
   for (let r = 0; r < n; r++) {
