@@ -369,6 +369,8 @@ import { LensMudView } from './effects/lensMudView.js';
 import { DEFAULT_SOAK_PARAMS, SOAK_PARAM_RANGES, updateSoak, soakNoticing, soakRemarked } from './npc/soaking.js';
 import { DEFAULT_MUDDY_PARAMS, MUDDY_PARAM_RANGES, updateMuddiness, noticing, markRemarked } from './npc/muddiness.js';
 import { DEFAULT_COMPLEXION_PARAMS, COMPLEXION_PARAM_RANGES, updateComplexion } from './npc/complexion.js';
+import { DEFAULT_BREATH_PARAMS, BREATH_PARAM_RANGES } from './effects/coldBreath.js';
+import { BreathView } from './effects/breathView.js';
 import { Workshop } from './workshop/workshop.js';
 import { YardPick } from './workshop/yardPick.js';
 import { PodRack } from './vehicle/pods.js';
@@ -1704,6 +1706,10 @@ export class Game {
     registerTuning('Muddy girls', this.muddyParams, MUDDY_PARAM_RANGES);
     this.complexionParams = { ...DEFAULT_COMPLEXION_PARAMS };
     registerTuning('Colour in their faces', this.complexionParams, COMPLEXION_PARAM_RANGES);
+    this.breathParams = { ...DEFAULT_BREATH_PARAMS };
+    registerTuning('Breath in the cold', this.breathParams, BREATH_PARAM_RANGES);
+    this.breathView = new BreathView(this.scene, (x, z) => this.world.heightAt(x, z), this.breathParams); // (#181)
+    this.breathView.setViewport(window.innerHeight * this.renderer.getPixelRatio(), this.camera.fov);
     this.soakParams = { ...DEFAULT_SOAK_PARAMS };
     registerTuning('Soaked girls', this.soakParams, SOAK_PARAM_RANGES);
     // What is stuck on your view riding an open vehicle (effects/lensMud.js), and the canvas that draws it.
@@ -5665,6 +5671,13 @@ export class Game {
     }
   }
 
+  /** Breath in the cold (#181): a puff from a girl's mouth when she talks, laughs or pants on a cold day, and yours now and then (effects/coldBreath.js). */
+  updateBreath(dt) {
+    const girls = this.companions.map((c) => ({ who: c, mouth: c.faceParts?.mouth, loudness: c.voice?.loudness() ?? 0, laughing: c.laughLeft > 0, jogging: c.jogging, shown: c.root.visible }));
+    const v = this.player.velocity;
+    this.breathView.update(dt, { girls, camera: this.camera, you: { speed: Math.hypot(v.x, v.z), onFoot: !this.player.isRiding }, wind: { x: this.wind.x, z: this.wind.z }, temperature: this.weather.temperature });
+  }
+
   /** How soaked and cold the rain, the hose and the weather make each girl (npc/soaking.js), and what she says about it. */
   updateSoaking(dt) {
     const p = this.soakParams;
@@ -7021,6 +7034,7 @@ export class Game {
     dim(this.bonfireView?.smoke.material, 'uLight');
     dim(this.hutHost?.view?.smoke.material, 'uLight');
     dim(this.generatorSmoke?.material, 'uLight');
+    dim(this.breathView?.material, 'uLight');
     const tunerSmoke = this.trafficHost?.road?.smoke; // the rolling road tuner's Crag (#1507)
     dim(tunerSmoke?.material, 'uLight');
     if (tunerSmoke) Object.assign(tunerSmoke.params, { windX: wind.x, windZ: wind.z });
@@ -11508,6 +11522,7 @@ export class Game {
     this.guard.run('updateMuddiness', () => this.updateMuddiness(dt));
     this.guard.run('updateSoaking', () => this.updateSoaking(dt));
     this.guard.run('updateComplexion', () => this.updateComplexion(dt));
+    this.guard.run('updateBreath', () => this.updateBreath(dt));
     this.guard.run('updateMoneyTin', () => this.moneyTin.update(dt));
     this.guard.run('updateVillage', () => this.villageHost.update(dt));
     this.guard.run('updateMarketTalk', () => this.updateMarketTalk(dt));
@@ -12388,6 +12403,7 @@ export class Game {
     this.bonfireView?.setViewport(window.innerHeight * this.renderer.getPixelRatio(), this.camera.fov);
     this.hutHost?.view?.setViewport(window.innerHeight * this.renderer.getPixelRatio(), this.camera.fov);
     this.generatorSmoke?.setViewport(window.innerHeight * this.renderer.getPixelRatio(), this.camera.fov);
+    this.breathView?.setViewport(window.innerHeight * this.renderer.getPixelRatio(), this.camera.fov);
     this.trafficHost?.road?.smoke?.setViewport(window.innerHeight * this.renderer.getPixelRatio(), this.camera.fov);
   }
 }

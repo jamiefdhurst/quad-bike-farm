@@ -86,6 +86,7 @@ export const SMOKE_PARAM_RANGES = {
 };
 
 const MAX = 600;
+const STILL = { x: 0, y: 0, z: 0 };
 
 const vertexShader = /* glsl */ `
   attribute float aSize;
@@ -309,6 +310,13 @@ export class ExhaustSmoke {
     this.tipDir.copy(keepDir);
   }
 
+  /** A breath on a cold day (effects/breathView.js): `n` small puffs at `at` (a world point at her mouth) along `dir`, out into still air. */
+  breath(at, dir, strength, n = 2) {
+    this.tipPos.copy(at);
+    this.tipDir.copy(dir);
+    for (let i = 0; i < n; i++) this.spawn(Math.min(1, strength), this.params.coldGray, this.params.exitSpeed * (0.7 + 0.3 * Math.random()), STILL, 0);
+  }
+
   /** A drop of water from the tip: it drops away from the pipe and falls to the ground, where it's gone. */
   drip(carrierVel) {
     const p = this.params;
@@ -333,7 +341,7 @@ export class ExhaustSmoke {
     const i = this.next;
     this.next = (this.next + 1) % MAX;
     const j = i * 3;
-    const spread = 0.35;
+    const spread = p.spread ?? 0.35; // m/s of random drift each puff leaves with
     this.vel[j] = carrierVel.x + this.tipDir.x * exit + (Math.random() - 0.5) * spread;
     this.vel[j + 1] = carrierVel.y + this.tipDir.y * exit + (Math.random() - 0.5) * spread;
     this.vel[j + 2] = carrierVel.z + this.tipDir.z * exit + (Math.random() - 0.5) * spread;
