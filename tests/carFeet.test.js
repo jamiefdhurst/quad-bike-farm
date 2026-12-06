@@ -4,7 +4,7 @@ import { cars, sit, SEATS, CARS } from './helpers/beltWorn.js';
 import { buildAllGirls } from './helpers/girlModels.js';
 import { quickRays } from './helpers/rays.js';
 import { bodyMesh } from '../src/npc/outfit.js';
-import { footMarkName, CAR_FLOOR_TOP } from '../src/vehicle/footMarks.js';
+import { footMarkName, CAR_FLOOR_TOP, REAR_KNEES_OUT } from '../src/vehicle/footMarks.js';
 import { footMarksFor } from '../src/npc/carFeet.js';
 import { hayRideMethods } from '../src/npc/companionHayRide.js';
 import { CARS as GAME_CARS } from '../src/vehicle/carModel.js';
@@ -22,7 +22,7 @@ const OFF = 0.03; // metres the lowest point of a foot may stand off it
 const LOOK = 0.1; // metres above each point the look down starts: under the front seat's cushion, where the back seats' toes go
 const UPWARD = 0.6; // what she stands on faces up at least this much: not a seat's front or a cushion's rounded edge
 const FOOT = /^(Left|Right)(Foot|ToeBase|Toe_End)$/;
-const FRONT = ['driver', 'left']; // the back seats wait on the worn belts taking her knees up (#1608)
+const FRONT = ['driver', 'left', 'rearLeft', 'rearRight']; // every seat, the back ones too (#1608)
 
 let models;
 let girls;
@@ -96,7 +96,7 @@ describe('the girls\' feet in the cars (#610)', () => {
     expect(girls.map((g) => g.id).sort()).toEqual(['amy', 'jess']);
   });
 
-  it('gives both front seats of every car a mark for each foot', () => {
+  it('gives every seat of every car a mark for each foot', () => {
     for (const m of models) {
       for (const seat of FRONT) {
         for (const side of ['L', 'R']) expect(m.model.getObjectByName(footMarkName(SEATS[seat], side)), `${m.id} ${seat} ${side}`).toBeTruthy();
@@ -105,7 +105,7 @@ describe('the girls\' feet in the cars (#610)', () => {
   });
 
   for (const car of CARS) {
-    it(`sits both girls in both front seats of the ${car} with their feet on its floor, none of either foot through it`, async () => {
+    it(`sits both girls in every seat of the ${car} with their feet on its floor, none of either foot through it`, async () => {
       const { model } = models.find((m) => m.id === car);
       for (const seat of FRONT) {
         for (const { id, rig } of girls) {
@@ -172,6 +172,17 @@ describe('which seat\'s marks a girl\'s feet go to (#610)', () => {
     expect(marks.L.name).toBe(footMarkName('seatLeft', 'L'));
   });
 
+  it('in a back seat: the floor behind the front seat, her knees a little wider apart (#1608)', () => {
+    const root = new THREE.Object3D();
+    const hayPivot = new THREE.Object3D();
+    finch.getObjectByName('seatRearLeft').add(hayPivot);
+    hayPivot.add(root);
+    const marks = footMarksFor(her(root, { hayPivot }).seatAnchorNow());
+    hayPivot.removeFromParent();
+    expect(marks.L.name).toBe(footMarkName('seatRearLeft', 'L'));
+    expect(marks.kneesOut).toBe(REAR_KNEES_OUT);
+  });
+
   it('getting in or out, the move\'s seat, her feet on it only once she is past half sat', () => {
     const seat = finch.getObjectByName('seatLeft');
     const at = (sit) => her(new THREE.Object3D(), { moving: { seat }, moveFrame: { sit } });
@@ -183,9 +194,8 @@ describe('which seat\'s marks a girl\'s feet go to (#610)', () => {
     expect(her(new THREE.Object3D()).carFeetWeight()).toBe(1);
   });
 
-  it('on a quad, in the back seats or stood about: no marks, so her legs are left as they were', () => {
+  it('on a quad or stood about: no marks, so her legs are left as they were', () => {
     expect(footMarksFor(quad.getObjectByName('riderAnchor'))).toBeNull();
-    expect(footMarksFor(finch.getObjectByName('seatRearLeft'))).toBeNull();
     expect(footMarksFor(her(new THREE.Object3D()).seatAnchorNow())).toBeNull();
   });
 });

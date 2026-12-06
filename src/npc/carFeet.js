@@ -7,7 +7,7 @@ import { footMarkName } from '../vehicle/footMarks.js';
 // (vehicle/footMarks.js) each leg is reached to its mark with the arms' two-bone IK, the knee kept as near where the clip has it as the
 // reach allows (her thighs stay on the seat, where her worn belt is laid over them), and the foot turned so it lies as it does stood on
 // the ground: flat on the floor in front of the passenger's seat, and on the pads of the clutch and the accelerator at the wheel, its heel
-// down on the floor. Nothing changes in a seat without marks (the back seats, #1608).
+// down on the floor; in a car's back seats on the floor behind the front seats, her knees up (#1608). Nothing changes in a seat without marks.
 
 const SIDES = [['L', 'Left', 1], ['R', 'Right', -1]];
 const KNEES_OUT = 0.08; // metres each knee's pole is out to its side from where the clip has it, unless the marks say otherwise

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-// Where a girl's feet go in a car's front seats (#610): empty markers for npc/carFeet.js to put the balls of her feet on. A car's seat is
+// Where a girl's feet go in a car's seats (#610, the back seats #1608): empty markers for npc/carFeet.js to put the balls of her feet on. A car's seat is
 // only about 22 cm above its floor, so the sitting clip's shins, hanging straight down, went 20 cm through it. In front of the passenger's
 // seat the two marks lie on the floor's top (or its mat's), a little either side of the seat's middle; at the wheel the left one is on the
 // clutch's pad and the right one on the accelerator's, carried with them as they swing. A mark's +Y is the face the sole goes flat on.
@@ -14,6 +14,13 @@ export const FOOT_REACH = 0.78;
 export const FOOT_APART = 0.1;
 /** How far in front of the driver's seat anchor the pedals' pads are: both girls reach them with their thighs as they sit (it was 0.9 to 0.94). */
 export const PEDAL_REACH = 0.86;
+/** How far in front of a back seat's anchor the balls of her feet go: just behind the front seat's frame on the floor, so her knees come up (#1608). */
+export const REAR_FOOT_REACH = 0.56;
+/**
+ * Metres each knee goes out to its side in a back seat (8 in the front, carFeet.js KNEES_OUT): a little wider, so her raised far thigh runs
+ * out from under the sash rather than along it. At 0.08 the sash stood 84 mm off Jess in her coat over it; 0.11 and 0.14 both pass (#1608).
+ */
+export const REAR_KNEES_OUT = 0.11;
 
 /** Radians the marks on the pedals are tipped back from the pads' faces (tipped 0.6 from flat), so her heel comes down on the floor (#610). */
 export const PAD_EASE = 0.15;
@@ -30,11 +37,11 @@ function mark(parent, name, x, y, z) {
 }
 
 /**
- * Adds the marks for the front seats of a car: `seats` { driver, left } as its body file has them (x, y, z of each seat's anchor), and
+ * Adds the marks for the seats of a car: `seats` { driver, left } as its body file has them (x, y, z of each seat's anchor), and
  * `matTop` the height of what the passenger's feet stand on (the floor's top, or its mat's). The pedals must be built first (cabModel.js
- * addPedals). The back seats have none yet: there her knees have to come up, which the worn belts aren't laid for (#1608).
+ * addPedals). `rear` { rearLeft, rearRight } gives the back seats theirs on the floor behind the front seats, where her knees come up (#1608).
  */
-export function addFootMarks(root, { seats, matTop }) {
+export function addFootMarks(root, { seats, matTop, rear = null }) {
   // She faces +z, so her left is +x.
   const seat = seats.left;
   mark(root, footMarkName('seatLeft', 'L'), seat.x + FOOT_APART, matTop, seat.z + FOOT_REACH);
@@ -45,6 +52,11 @@ export function addFootMarks(root, { seats, matTop }) {
     // On the pad's face (its box is 16 mm thick), toward its foot: the arm meets the middle of the face, and her toes stop short of it. Laid
     // back a little, as a foot on a pedal has its heel on the floor rather than the whole sole along the pad.
     mark(pad, footMarkName('riderAnchor', side), 0, 0.008, -0.045).rotation.x = PAD_EASE;
+  }
+  for (const [anchor, at] of Object.entries(rear ?? {})) {
+    const name = `seat${anchor[0].toUpperCase()}${anchor.slice(1)}`;
+    mark(root, footMarkName(name, 'L'), at.x + FOOT_APART, matTop, at.z + REAR_FOOT_REACH).userData.kneesOut = REAR_KNEES_OUT;
+    mark(root, footMarkName(name, 'R'), at.x - FOOT_APART, matTop, at.z + REAR_FOOT_REACH);
   }
 }
 
