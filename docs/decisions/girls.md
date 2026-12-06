@@ -2200,3 +2200,11 @@ A girl's walk now follows what is under her and the air round her (`src/npc/grou
 - Her phone is put into her hand as the pose has it; its grip has her fingers up it and round its far edge, so it reads face on. The call's pose moved her hand out to the side of her head and her fingers up it, as the phone now sits along her fingers and was otherwise through her face.
 - The two-handed hold moved forward to 0.3 m from her chest bone, as her wrists now sit a hand's reach behind the grip. A mug in both hands is held on its sides, 5 cm out from its middle, with a light curl, as a closer grip put the mug inside her fists; one carried by its handle is held on the handle's outer bar so her knuckles stay outside its rim. The mug or flask is hidden while her hands aren't round it.
 - Grooves between her fingers (`fingerGrooves.js`, folded in from #176): three dips across the back and the palm of the mitten's finger block, a third of the way in, cut after the last split in `shapeFigure`. Only points skinned mostly to the index chain move, and only through the block, so they bend with it. Each hand's block has about 165 triangles once split, so the grooves are shallow facets: clear in light raking across her hand, faint face on.
+
+
+## The river's warning heard from the back of the quad (found testing #1226)
+
+- **A girl riding with you can warn you.** The river's two remarks took only a girl stood about (`canRemark`), so a girl coming down to the crossing with you, on the back or on her own quad, never could. `canWarnAtRiver` lets one sat on a vehicle or driving one speak too (decided without Jamie: the warning is for the ride down).
+- **Where she is, not where her seat is.** Sat on a vehicle she hangs from its seat, so `root.position` was her place on the seat, half a metre from its middle, and she counted as hundreds of metres away. `riverListeners` takes her world position. The bodge and helmet remarks read the same local position: #1683 gives every remark one list.
+- **Said, or tried again.** Both remarks are now urgent (past her quiet gap, after her line ends), and one she couldn't get said is tried again next frame while it holds (`missed`) rather than spending the 400 s cooldown on a line nobody heard.
+- The readout that would have shown all three at once, and a scene to ride down with Amy, are #1684.

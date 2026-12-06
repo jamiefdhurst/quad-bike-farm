@@ -19,6 +19,24 @@ export const RIVER_WATCH_PARAM_RANGES = {
   jessChance: [0, 1, 0.05],
 };
 
+/**
+ * Whether a girl can warn you at the river. A girl stood about can (`canRemark`), and so can one riding with you or beside you, sat on a vehicle or
+ * driving one: coming down to the crossing with a girl is when the warning matters, and a girl who has come with you is never stood about.
+ */
+export const RIVER_RIDING_STATES = ['seated', 'driving'];
+export const canWarnAtRiver = (state, canRemark) => canRemark || RIVER_RIDING_STATES.includes(state);
+
+/**
+ * The girls as `update` takes them, from the companions: where each is in the world and whether she can warn you. Sat on a vehicle she hangs from
+ * its seat, so her root's own position is the seat's and only its world position says where she is (`c.tmpV` is hers to use).
+ */
+export function riverListeners(companions) {
+  return companions.map((c) => {
+    const p = c.root.getWorldPosition(c.tmpV);
+    return { id: c.character.id, free: canWarnAtRiver(c.state, c.availability().canRemark), x: p.x, z: p.z };
+  });
+}
+
 export class RiverWatch {
   constructor(params = { ...DEFAULT_RIVER_WATCH_PARAMS }, random = Math.random) {
     this.p = params;
@@ -70,5 +88,15 @@ export class RiverWatch {
     }
     this.was.stalled = !!ctx.drowned;
     return events;
+  }
+
+  /**
+   * The girl didn't get it said (she was mid-line, or still in the quiet after her last one): it is tried again on the next step while it still
+   * holds, rather than spending the cooldown on a line nobody heard. She would otherwise talk her way past every warning on the way down.
+   */
+  missed(type) {
+    this.last[type] = -Infinity;
+    if (type === 'near') this.was.near = false;
+    else this.was.stalled = false;
   }
 }

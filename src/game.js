@@ -108,7 +108,7 @@ import { RevOff, REVOFF_PARAM_RANGES } from './npc/revOff.js';
 import { DrownOut, DROWNOUT_PARAM_RANGES } from './npc/drownOut.js';
 import { Horns, HORN_PARAM_RANGES } from './npc/horns.js';
 import { TractorWatch, TRACTOR_WATCH_PARAM_RANGES } from './npc/tractorWatch.js';
-import { RiverWatch, RIVER_WATCH_PARAM_RANGES } from './npc/riverWatch.js';
+import { RiverWatch, RIVER_WATCH_PARAM_RANGES, riverListeners } from './npc/riverWatch.js';
 import { QuarryWatch, QUARRY_WATCH_PARAM_RANGES } from './npc/quarryWatch.js';
 import { PitClimb, PIT_PARAM_RANGES, pitMessage, PIT_ASK_MESSAGE } from './world/pitClimb.js';
 import { HayRide, HAYRIDE_PARAM_RANGES } from './npc/hayRide.js';
@@ -2200,12 +2200,12 @@ export class Game {
     const cam = this.camera.position;
     const unit = this.boardUnit;
     const at = unit ? unit.quad.position : cam;
-    const girls = this.companions.map((c) => ({ id: c.character.id, free: c.availability().canRemark, x: c.root.position.x, z: c.root.position.z }));
     const e = this.riddenUnit?.quad.engine;
     const drowned = !!e && e.water >= e.params.waterStallAt && river.zoneAt(at.x, at.z) === 'deep';
     const cz = this.world.heights.brook.zAt(river.cross.x);
-    for (const ev of this.riverWatch.update(dt, { you: { x: at.x, z: at.z }, crossing: { x: river.cross.x, z: cz }, drowned, girls })) {
-      this.companions.find((c) => c.character.id === ev.girl)?.voice.say(ev.type === 'near' ? 'riverNear' : 'riverStall', { urgent: ev.type === 'stall' });
+    for (const ev of this.riverWatch.update(dt, { you: { x: at.x, z: at.z }, crossing: { x: river.cross.x, z: cz }, drowned, girls: riverListeners(this.companions) })) {
+      const girl = this.companions.find((c) => c.character.id === ev.girl); // said as it happens; mid-line, it is tried again (riverWatch.js `missed`)
+      if (!girl?.voice.say(ev.type === 'near' ? 'riverNear' : 'riverStall', { urgent: true })) this.riverWatch.missed(ev.type);
     }
   }
 
