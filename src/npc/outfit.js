@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildTop, buildInset, buttonShape, slitShape, layOnCloth, poloFields, tuckSleeves, hiddenUnder, logoThread, POLO, JUMPER, COAT, SOFTSHELL, PLAID, PLAID_OVER, PLAID_OPEN, OVER_POLO, SHIRT, SHIRT_OVER, SHIRT_ROLLED, SHIRT_ROLLED_OVER, frontMiddle } from './polo.js';
 import { buildTie } from './tie.js';
 import { shirtButtonsUndone } from './outfits.js';
@@ -1208,12 +1209,23 @@ function addSoftshell(rig, color, logo, under = null) {
  * Work trousers' knee pockets (#1507): a patch of the trousers' cloth over each knee, a little proud of the leg and curved round its front, with a
  * flap across its top, on her shin's bone so it bends with her knee.
  */
+/** Shells of one material in their own colours as one mesh (`[geometry, colour]` pairs), so a part of several pieces is one draw, not one a piece. */
+function painted(parts) {
+  const geos = parts.map(([geo, colour]) => {
+    const g = geo.index ? geo.toNonIndexed() : geo;
+    const c = new THREE.Color(colour);
+    const n = g.attributes.position.count;
+    g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: n * 3 }, (_, i) => [c.r, c.g, c.b][i % 3]), 3));
+    return g;
+  });
+  return mergeGeometries(geos); // each keeps its own smooth normals (fittedShell's)
+}
+
 function addKneePockets(rig, color) {
   const mesh = bodyMesh(rig);
   if (!mesh) return;
   const cloth = new THREE.Color(color);
-  const mat = new THREE.MeshStandardMaterial({ color: cloth, roughness: 0.95, side: THREE.DoubleSide });
-  const flapMat = new THREE.MeshStandardMaterial({ color: cloth.clone().multiplyScalar(0.8), roughness: 0.95, side: THREE.DoubleSide });
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide });
   for (const side of ['Left', 'Right']) {
     if (!rig.bones[`${side}UpLeg`] || !rig.bones[`${side}Leg`] || !rig.bones[`${side}Foot`]) continue;
     const knee = bonePos(rig, `${side}Leg`);
@@ -1221,13 +1233,11 @@ function addKneePockets(rig, color) {
     const hip = bonePos(rig, `${side}UpLeg`);
     const top = knee.clone().lerp(hip, 0.12);
     const bottom = knee.clone().lerp(ankle, 0.22);
-    const shell = (rings, out, name, m) => {
-      const part = new THREE.Mesh(fittedShell(rig, mesh, top, bottom, rings, (t, r) => Math.min(r, 0.08) + out, { segments: 16, only: 0.62, fallback: 0.05, reach: 0.12, outermost: true }), m);
-      part.name = `${side.toLowerCase()}${name}`;
-      attachToBone(rig, part, `${side}Leg`);
-    };
-    shell([0.08, 0.3, 0.55, 0.8, 1], 0.012, 'KneePocket', mat); // clear of her knee as it bends, or the leg came through
-    shell([0.0, 0.16, 0.3], 0.016, 'KneeFlap', flapMat);
+    const shell = (rings, out) => fittedShell(rig, mesh, top, bottom, rings, (t, r) => Math.min(r, 0.08) + out, { segments: 16, only: 0.62, fallback: 0.05, reach: 0.12, outermost: true });
+    // The pocket clear of her knee as it bends (or the leg came through), and its flap a shade darker across its top: one mesh.
+    const part = new THREE.Mesh(painted([[shell([0.08, 0.3, 0.55, 0.8, 1], 0.012), cloth], [shell([0.0, 0.16, 0.3], 0.016), cloth.clone().multiplyScalar(0.8)]]), mat);
+    part.name = `${side.toLowerCase()}KneePocket`;
+    attachToBone(rig, part, `${side}Leg`);
   }
   return { pockets: true };
 }
@@ -1240,7 +1250,7 @@ function addBoots(rig, color) {
   const mesh = bodyMesh(rig);
   if (!mesh) return;
   const leather = new THREE.MeshStandardMaterial({ color, roughness: 0.55, side: THREE.DoubleSide });
-  const scuff = new THREE.MeshStandardMaterial({ color: '#3b3632', roughness: 0.95, side: THREE.DoubleSide });
+  const footMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide }); // the foot and its scuffed cap, one mesh
   for (const side of ['Left', 'Right']) {
     if (!rig.bones[`${side}Leg`] || !rig.bones[`${side}Foot`]) continue;
     const knee = bonePos(rig, `${side}Leg`);
@@ -1263,18 +1273,12 @@ function addBoots(rig, color) {
     const along = toe.clone().sub(ankle);
     const heel = ankle.clone().addScaledVector(along, -0.28);
     heel.y = Math.min(heel.y, toe.y + 0.03);
-    const foot = (rings, extra, m, name, end = toe) => {
-      const part = new THREE.Mesh(
-        fittedShell(rig, mesh, heel, end, rings, (t, r) => Math.max(Math.min(r, 0.07), t > 0.6 ? 0.032 : 0) + 0.009 + extra + (t < 0.3 ? 0.01 : 0) - (t > 0.95 ? 0.012 : 0), { segments: 14, capEnd: true, fallback: 0.035, reach: 0.1 }), // a short reach: a long one caught her other foot and threw a spike
-        m,
-      );
-      part.name = name;
-      attachToBone(rig, part, `${side}Foot`);
-    };
-    foot([0, 0.15, 0.4, 0.65, 0.85, 0.95, 1], 0, leather, `${side.toLowerCase()}BootFoot`);
-    // The toe cap's scuff: the worn leather over the steel, a millimetre or two proud of the boot.
-    // Its point a few millimetres past the boot's, or the boot's own came through the end of it.
-    foot([0.9, 0.94, 0.975, 1], 0.006, scuff, `${side.toLowerCase()}BootToe`, toe.clone().addScaledVector(along.clone().normalize(), 0.005));
+    const foot = (rings, extra, end = toe) =>
+      fittedShell(rig, mesh, heel, end, rings, (t, r) => Math.max(Math.min(r, 0.07), t > 0.6 ? 0.032 : 0) + 0.009 + extra + (t < 0.3 ? 0.01 : 0) - (t > 0.95 ? 0.012 : 0), { segments: 14, capEnd: true, fallback: 0.035, reach: 0.1 }); // a short reach: a long one caught her other foot and threw a spike
+    // The toe cap's scuff: the worn leather over the steel, standing proud of the boot, its point a few millimetres past the boot's, or the boot's own came through it.
+    const part = new THREE.Mesh(painted([[foot([0, 0.15, 0.4, 0.65, 0.85, 0.95, 1], 0), color], [foot([0.9, 0.94, 0.975, 1], 0.006, toe.clone().addScaledVector(along.clone().normalize(), 0.005)), '#3b3632']]), footMat);
+    part.name = `${side.toLowerCase()}BootFoot`;
+    attachToBone(rig, part, `${side}Foot`);
   }
   return { boots: true };
 }
