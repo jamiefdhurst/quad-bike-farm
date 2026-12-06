@@ -427,3 +427,55 @@ describe('the day\'s money', () => {
     expect(moneyFacts({ earned: 0, spent: 0, sold: 0 }, 200)).toBe('£200 in the tin');
   });
 });
+
+describe('a brand-new one in the small ads (#1694)', () => {
+  const ads = (P2) => Object.keys(FOR_SALE).flatMap((id) => Array.from({ length: 400 }, (_, i) => makeAd(createRandom(i * 7 + 1), id, byId[id], 0, P2)));
+
+  it('turns up at about newAdChance, never for the vintage bike', () => {
+    const all = ads(P);
+    const share = all.filter((a) => a.brandNew).length / all.length;
+    expect(share).toBeGreaterThan(P.newAdChance * 0.6);
+    expect(share).toBeLessThan(P.newAdChance * 1.4);
+    expect(ads({ ...P, newAdChance: 1 }).filter((a) => a.specId === 'plover').every((a) => !a.brandNew)).toBe(true);
+  });
+
+  it('has no wear, delivery readings, a price over the going rate and its own words', () => {
+    const P1 = { ...P, newAdChance: 1 };
+    for (const id of Object.keys(FOR_SALE).filter((k) => !FOR_SALE[k].vintage)) {
+      const a = makeAd(createRandom(11), id, byId[id], 0, P1);
+      expect(a.brandNew, id).toBe(true);
+      expect(a.wear).toBe(0);
+      expect(a.bodyWear).toBe(0);
+      expect(a.hours).toBeLessThanOrEqual(2);
+      expect(a.miles).toBeLessThan(20);
+      expect(a.price).toBeGreaterThanOrEqual(Math.round((FOR_SALE[id].price * (1 - P.priceSpread) * (1 + P.newPremium)) / 10) * 10);
+      expect(a.text).toMatch(/Brand new, (unregistered, \d+ miles|delivery hours only)\./);
+      expect(a.text).not.toMatch(/ono|Good order|Some wear|Well used/);
+    }
+    expect(makeAd(createRandom(11), 'crag', byId.crag, 0, P1).text).toMatch(/unregistered/);
+    expect(makeAd(createRandom(11), 'bruin', byId.bruin, 0, P1).text).toMatch(/delivery hours only/);
+  });
+
+  it('a second-hand ad never says brand new', () => {
+    for (const a of ads({ ...P, newAdChance: 0 })) {
+      expect(a.brandNew).toBeUndefined();
+      expect(a.text).not.toMatch(/Brand new/);
+    }
+  });
+
+  it('is kept with the bought record in the save, and an old record without it reads as second-hand', () => {
+    const m = new Market();
+    m.purse = 10000;
+    const ad = makeAd(createRandom(11), 'bruin', byId.bruin, 0, { ...P, newAdChance: 1 });
+    m.ads = [ad];
+    const rec = m.buy(ad, 3);
+    expect(rec.brandNew).toBe(true);
+    const back = new Market();
+    back.restore(JSON.parse(JSON.stringify(m.toJSON())));
+    expect(back.bought[0].brandNew).toBe(true);
+    expect(usedSpec(byId.bruin, back.bought[0]).brandNew).toBe(true);
+    const old = new Market();
+    old.restore({ purse: 100, bought: [{ specId: 'bruin', colour: 0x1d4fa3, hours: 300, miles: 0, wear: 0.4, bodyWear: 0.4, price: 400 }] });
+    expect(usedSpec(byId.bruin, old.bought[0]).brandNew).toBeUndefined();
+  });
+});

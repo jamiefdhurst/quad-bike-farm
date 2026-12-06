@@ -21,6 +21,8 @@ export const DEFAULT_MARKET_PARAMS = {
   keepRegulars: 2, // you cannot sell the regular quads below this many, so each girl has one to ride
   priceSpread: 0.12, // an ad's price is the going rate within this fraction either way
   wearDiscount: 0.35, // the fraction of the price a fully worn vehicle loses
+  newAdChance: 0.04, // an ad's chance of being for a brand-new one, unworn, at more than the going rate (#1694)
+  newPremium: 0.6, // how far over the going rate a brand-new one costs, as a fraction of it
 };
 
 const LEDGER_LENGTH = 5; // deals the tin's card remembers
@@ -38,6 +40,8 @@ export const MARKET_PARAM_RANGES = {
   keepRegulars: [0, 5, 1],
   priceSpread: [0, 0.5, 0.01],
   wearDiscount: [0, 0.8, 0.05],
+  newAdChance: [0, 1, 0.01],
+  newPremium: [0, 2, 0.05],
 };
 
 // What can be advertised: `price` is the going rate in pounds for one in fair nick; `colours` are body colours the seller might have it in
@@ -61,7 +65,7 @@ export const FOR_SALE = {
   griffin: { price: 1100, colours: [0xb8322e, 0x2c4f8a, 0xb8b4a8, 0x2e2e30] },
   vauclair: { price: 1500, colours: [0x8f9396, 0x2e2e30, 0x2c4f8a, 0xd8d4c8] }, // and one like yours, nobody's (#1438)
   ursa: { price: 700, colours: [0xaeb4ba, 0x1d4fa3, 0xa8271f, 0x2e2e30] }, // one of your own, beside the one on loan
-  plover: { price: 1200, colours: [0x7f9a74, 0x2e2e30, 0xa8271f, 0x1d4fa3], miles: true }, // restored by someone else, so it runs; sold on its miles
+  plover: { price: 1200, colours: [0x7f9a74, 0x2e2e30, 0xa8271f, 0x1d4fa3], miles: true, vintage: true }, // restored by someone else, so it runs; sold on its miles, never new
 };
 
 // Models a dealt one of which is on loan to the farm: that one is not ours to sell, but one you bought is.
@@ -152,19 +156,38 @@ export function dealAds(random, { specs, owned = [], P = DEFAULT_MARKET_PARAMS }
   return ads;
 }
 
-/** One ad for a model: a colour, readings and wear picked from the spec's own ranges (leaning towards the old end) and a price to match. */
+/**
+ * One ad for a model: a colour, readings and wear picked from the spec's own ranges (leaning towards the old end) and a price to match. Now and then
+ * (`newAdChance`) it is a brand-new one instead (#1694): no wear, the readings it was delivered with, and over the going rate by `newPremium`. The
+ * last draw decides which, so the rest of an ad is dealt as it always was.
+ */
 export function makeAd(random, specId, spec, n, P = DEFAULT_MARKET_PARAMS) {
   const sale = FOR_SALE[specId];
   const colour = sale.colours[Math.floor(random() * sale.colours.length)];
   const lean = Math.sqrt(random()); // towards the high end
   const [hLo, hHi] = spec.hoursRange ?? [0, 0];
   const [oLo, oHi] = spec.odoRange ?? [0, 0];
+  const rate = 1 + (random() * 2 - 1) * P.priceSpread;
+  const onMiles = !(hHi > 0 && !sale.miles); // a road vehicle, whose dash counts miles and no hours, is sold on its miles
+  const id = `ad${n}-${specId}`;
+  if (!sale.vintage && random() < P.newAdChance) {
+    const hours = hHi > 0 ? Math.round(lean * 2) : 0; // delivery hours only
+    const miles = oHi > 0 ? Math.round(lean * 19) : 0; // and under 20 miles on the clock
+    const price = Math.round((sale.price * rate * (1 + P.newPremium)) / 10) * 10;
+    return { id, specId, colour, hours, miles, wear: 0, bodyWear: 0, price, brandNew: true, text: newAdText(specId, colour, price, onMiles ? miles : null) };
+  }
   const hours = Math.round(hLo + (hHi - hLo) * lean);
   const miles = Math.round(oLo + (oHi - oLo) * lean);
   const wear = Math.round((0.15 + 0.6 * lean) * 100) / 100; // how worn the body looks
-  const rate = 1 + (random() * 2 - 1) * P.priceSpread;
   const price = Math.max(10, Math.round((sale.price * rate * (1 - P.wearDiscount * wear)) / 10) * 10);
-  return { id: `ad${n}-${specId}`, specId, colour, hours, miles, wear, bodyWear: wear, price, text: adText(specId, colour, hours, wear, price, hHi > 0 && !sale.miles ? null : miles) };
+  return { id, specId, colour, hours, miles, wear, bodyWear: wear, price, text: adText(specId, colour, hours, wear, price, onMiles ? miles : null) };
+}
+
+/** How a brand-new one's ad reads (#1694): a road vehicle "unregistered" with its delivery miles, the rest on delivery hours only. No "ono" on a new one. */
+export function newAdText(specId, colour, price, miles = null) {
+  const name = colourName(colour);
+  const state = miles === null ? 'Brand new, delivery hours only' : `Brand new, unregistered, ${miles.toLocaleString('en-GB')} miles`;
+  return `${name[0].toUpperCase()}${name.slice(1)} ${fullName(specId)}. ${state}. £${price.toLocaleString('en-GB')}`;
 }
 
 /**
@@ -193,7 +216,8 @@ export function usedSpec(spec, record) {
     hoursRange: [record.hours, record.hours + 1], // a range with some width: the tractor and UTV divide by it
     odoRange: [record.miles, record.miles + 1],
     bodyWear: record.bodyWear,
-    wearRange: [Math.max(spec.wearRange?.[0] ?? 0, record.wear * 0.5), Math.max(spec.wearRange?.[1] ?? 0, record.wear * 0.7)],
+    wearRange: record.brandNew ? [0, 0] : [Math.max(spec.wearRange?.[0] ?? 0, record.wear * 0.5), Math.max(spec.wearRange?.[1] ?? 0, record.wear * 0.7)],
+    ...(record.brandNew ? { brandNew: true } : {}), // arrives pristine, and stays free of what a previous owner leaves (vehicle/pristine.js, #1694)
   };
 }
 
@@ -307,7 +331,7 @@ export class Market {
     this.ads = this.ads.filter((a) => a !== ad);
     const { specId, colour, hours, miles, wear, bodyWear, price } = ad;
     const unitId = nextUnitId(specId, [...taken, ...this.bought.map(unitIdOf)]);
-    const record = { specId, unitId, colour, hours, miles, wear, bodyWear, price, boughtDay: day, ...(Number.isFinite(due) ? { due } : {}) };
+    const record = { specId, unitId, colour, hours, miles, wear, bodyWear, price, boughtDay: day, ...(ad.brandNew ? { brandNew: true } : {}), ...(Number.isFinite(due) ? { due } : {}) };
     this.bought.push(record);
     this.note(day, 'bought', specId, price);
     return record;
