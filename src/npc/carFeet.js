@@ -10,6 +10,7 @@ import { footMarkName } from '../vehicle/footMarks.js';
 // down on the floor. Nothing changes in a seat without marks (the back seats, #1608).
 
 const SIDES = [['L', 'Left', 1], ['R', 'Right', -1]];
+const KNEES_OUT = 0.08; // metres each knee's pole is out to its side from where the clip has it, unless the marks say otherwise
 const SOLE_CLEAR = 0.012; // metres her ball is put above the mark, as the edge of her sole rolls a little lower than the ball
 const _rq = new THREE.Quaternion();
 const _mq = new THREE.Quaternion();
@@ -37,7 +38,7 @@ export function footMarksFor(anchor, variant = '') {
   if (kept[variant] === undefined) {
     const L = anchor.parent.getObjectByName(footMarkName(anchor.name, 'L', variant));
     const R = anchor.parent.getObjectByName(footMarkName(anchor.name, 'R', variant));
-    kept[variant] = L && R ? { L, R } : null;
+    kept[variant] = L && R ? { L, R, kneesOut: L.userData.kneesOut } : null; // a seat whose knees go together (side-saddle) says so on its left mark
   }
   return kept[variant];
 }
@@ -88,7 +89,7 @@ export function placeFeet(rig, marks, weight = 1) {
     _ball.addScaledVector(_n, f.lift + SOLE_CLEAR);
     _ankle.copy(_ball).addScaledVector(_fwd, -f.ahead).addScaledVector(_n, f.up);
     // The knee kept where the sitting clip has it, as near as the reach allows: her thighs stay on the seat as her worn belt was laid for.
-    lower.getWorldPosition(_pole).addScaledVector(_up, 0.05).addScaledVector(_left, side * 0.08);
+    lower.getWorldPosition(_pole).addScaledVector(_up, 0.05).addScaledVector(_left, side * (marks.kneesOut ?? KNEES_OUT));
     solveTwoBone(upper, lower, foot, _ankle, _pole, weight);
     // The foot turned so its ball comes down on the mark: flat, as she'd put it on the ground.
     foot.getWorldPosition(_a);

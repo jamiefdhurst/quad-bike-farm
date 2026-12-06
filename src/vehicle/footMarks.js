@@ -49,7 +49,9 @@ export function addFootMarks(root, { seats, matTop }) {
 }
 
 /** Metres between her two feet, side-saddle, both on the one footrest: the front one forward, the back one behind (#611). */
-export const SIDE_APART = 0.17;
+export const SIDE_APART = 0.12;
+/** Side-saddle her knees go together, a little in from where the clip has them, rather than out (npc/carFeet.js placeFeet). */
+const SIDE_KNEES = -0.03;
 
 /**
  * Where her feet go on the back of a quad or a bike (#611): with the sitting clip's legs, hanging straight down from her knees, her shins went
@@ -61,9 +63,9 @@ export function addPillionFootMarks(parent, anchor, [x, y, z], sideX = x) {
   mark(parent, footMarkName(anchor, 'L'), x, y, z);
   mark(parent, footMarkName(anchor, 'R'), -x, y, z);
   // Turned to her left, her right foot is the front one; to her right, her left.
-  mark(parent, footMarkName(anchor, 'L', 'sideL'), sideX, y, z - SIDE_APART / 2);
+  mark(parent, footMarkName(anchor, 'L', 'sideL'), sideX, y, z - SIDE_APART / 2).userData.kneesOut = SIDE_KNEES;
   mark(parent, footMarkName(anchor, 'R', 'sideL'), sideX, y, z + SIDE_APART / 2);
-  mark(parent, footMarkName(anchor, 'L', 'sideR'), -sideX, y, z + SIDE_APART / 2);
+  mark(parent, footMarkName(anchor, 'L', 'sideR'), -sideX, y, z + SIDE_APART / 2).userData.kneesOut = SIDE_KNEES;
   mark(parent, footMarkName(anchor, 'R', 'sideR'), -sideX, y, z - SIDE_APART / 2);
 }
 
@@ -94,9 +96,9 @@ export function addQuadPillionMarks(root) {
   const out = deck ? x : box.max.x + 0.12;
   const low = deck ? box.max.y : box.max.y - 0.32;
   const z = deck ? -0.52 : box.max.z - 0.12;
-  mark(root, footMarkName('pillionAnchor', 'L', 'sideL'), out, low, z - SIDE_APART / 2);
+  mark(root, footMarkName('pillionAnchor', 'L', 'sideL'), out, low, z - SIDE_APART / 2).userData.kneesOut = SIDE_KNEES;
   mark(root, footMarkName('pillionAnchor', 'R', 'sideL'), out, low, z + SIDE_APART / 2);
-  mark(root, footMarkName('pillionAnchor', 'L', 'sideR'), -out, low, z + SIDE_APART / 2);
+  mark(root, footMarkName('pillionAnchor', 'L', 'sideR'), -out, low, z + SIDE_APART / 2).userData.kneesOut = SIDE_KNEES;
   mark(root, footMarkName('pillionAnchor', 'R', 'sideR'), -out, low, z - SIDE_APART / 2);
 }
 
