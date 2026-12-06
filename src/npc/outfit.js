@@ -656,8 +656,10 @@ export function withShirt(outfit, color) {
  * shows (down an open plaid's front, at the second polo's sleeves) the polo covers her.
  */
 export function bodyColours(outfit) {
-  // Under long bottoms her legs are painted their colour, so nothing of her skin shows at a bend; in trainers her feet are white.
-  const legs = bottomsOf(outfit.style) !== 'shorts' && outfit.colors?.trousers ? { trousers: BOTTOM_COLOURS[bottomsOf(outfit.style)] } : {};
+  // Under long bottoms her legs are painted, so nothing of her skin shows at a bend: their colour over trainers, and tucked into her wellies the
+  // wellies' (her legs reach below the jeans inside them, and came through the welly at her ankle as specks of blue). In trainers her feet are white.
+  const long = bottomsOf(outfit.style) !== 'shorts' && outfit.colors?.trousers;
+  const legs = long ? { trousers: outfit.style?.trainers || !outfit.colors.shoes ? BOTTOM_COLOURS[bottomsOf(outfit.style)] : outfit.colors.shoes } : {};
   const feet = outfit.style?.trainers && outfit.colors?.shoes ? { shoes: TRAINER_COLOUR } : {};
   return { ...topColours(outfit), ...legs, ...feet };
 }
