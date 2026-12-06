@@ -33,7 +33,7 @@ describe('a project off the cork board (#1695)', () => {
         expect(new Set(h.faults.map((f) => f.kind)).size).toBe(h.faults.length);
         for (const f of h.faults) {
           expect(can.has(f.kind), `${spec.id} ${f.kind}`).toBe(true);
-          expect(f.level).toBeGreaterThanOrEqual(P.levelLow);
+          expect(f.level).toBeGreaterThanOrEqual(f.kind === 'leak' ? Math.min(P.levelLow, P.leakMax) : P.levelLow);
           expect(f.level).toBeLessThanOrEqual(1);
         }
         expect(h.wear).toBeGreaterThanOrEqual(P.wearLow);
@@ -79,8 +79,37 @@ describe('a project off the cork board (#1695)', () => {
     expect(other.engine.wear).toBe(0.2);
   });
 
-  it('catches when cranked with every fault it came with still on it, and wants work until all but mendedWithLeft are fixed (#1702)', () => {
-    for (const id of ['tz65', 'bruin', 'crag']) { // a pull-start with no battery, a quad and a diesel
+  // Its own engine, warm and as worn as dealt, fed every fault the game feeds it (quad.js engineControls), cranked on the starter: it has to
+  // catch. The pull-start-only ones don't catch on `starter` even sound, so they are left out. How long it then idles is left to the walk:
+  // without the game's own idle and loads a worn engine here stalls now and then at random, sound or not.
+  const runsAtIdle = (spec, h, faults) => {
+    const engine = new EngineModel({ ...DEFAULT_ENGINE_PARAMS, ...spec.engine });
+    engine.wear = h.wear;
+    engine.setIgnition(true);
+    engine.setTemperature(1);
+    const diesel = engine.params.compressionIgnition ? 1 : 0;
+    const controls = (starter, throttle) => ({ starter, throttle, fuel: 1, diesel, slip: faults.slip, dirt: faults.dirt, terminals: faults.terminalCorrosion, airLeak: faults.airLeak, exhaustLeak: faults.exhaustLeak, exhaustBlow: faults.exhaustBlow, valveLoose: faults.valveLoose, valveTight: faults.valveTight });
+    let t = 0;
+    for (; t < 1200 && engine.state !== EngineState.RUNNING; t++) engine.update(0.05, controls(true, 0.2));
+    return engine.state === EngineState.RUNNING ? 'runs' : 'never caught';
+  };
+
+  it('catches with every fault it came with still on it, on every vehicle with a starter, its own engine fed all its faults (#1702)', () => {
+    for (const spec of allSpecs.filter((s) => !s.engine?.noStarter)) {
+      const sound = runsAtIdle(spec, { wear: 0.9 }, new Faults());
+      if (sound !== 'runs') continue; // this harness can't keep it going sound either: nothing to say about the project
+      for (let i = 0; i < 6; i++) {
+        const faults = new Faults();
+        faults.kinds = faultKindsFor(spec);
+        const unit = { id: `${spec.id}-2`, spec, engine: { wear: 0 }, quad: { faults } };
+        const h = makeProject(unit, createRandom(i + 40));
+        expect(runsAtIdle(spec, h, faults), `${spec.id} with ${h.faults.map((f) => `${f.kind} ${f.level}`).join(', ')}`).toBe('runs');
+      }
+    }
+  });
+
+  it('wants work until all but mendedWithLeft of the faults it came with are fixed (#1702)', () => {
+    for (const id of ['tz65', 'bruin', 'crag']) {
       const spec = usedSpec(allSpecs.find((s) => s.id === id), { specId: id, colour: 0x1d4fa3, hours: 900, miles: 9000, wear: 0.9, bodyWear: 0.9, project: true });
       const faults = new Faults();
       faults.kinds = faultKindsFor(spec);
@@ -89,20 +118,21 @@ describe('a project off the cork board (#1695)', () => {
       const h = makeProject(unit, createRandom(9));
       expect(engine.startBlocked, id).toBe(false);
       expect(wontStart(unit), id).toBe(false);
-      engine.setIgnition(true);
-      engine.setTemperature(1);
-      let caught = false;
-      for (let t = 0; t < 1200 && !caught; t++) {
-        engine.update(0.05, { starter: true, throttle: 0.2, fuel: 1, dirt: faults.dirt, terminals: faults.terminalCorrosion, airLeak: faults.airLeak, valveLoose: faults.valveLoose });
-        caught = engine.state === EngineState.RUNNING;
-      }
-      expect(caught, id).toBe(true);
       const kinds = h.faults.map((f) => f.kind);
       for (const f of h.faults) {
         expect(needsWork(unit), `${id} with ${faultsLeft(faults, kinds)} left`).toBe(faultsLeft(faults, kinds) > P.mendedWithLeft);
         faults.fix(f.kind);
       }
       expect(needsWork(unit)).toBe(false);
+    }
+  });
+
+  it('never deals a split boot or a slack chain bad enough to stop it', () => {
+    for (const spec of allSpecs) for (let i = 0; i < 30; i++) {
+      for (const f of pickProjectHistory(spec, createRandom(i + 60)).faults) {
+        if (f.kind === 'leak') expect(f.level).toBeLessThanOrEqual(P.leakMax);
+        if (f.kind === 'chain') expect(f.level).toBeLessThanOrEqual(P.chainMax);
+      }
     }
   });
 

@@ -124,6 +124,8 @@ export const DEFAULT_PROJECT_PARAMS = {
   levelHigh: 0.95,
   wearLow: 0.85, // and its engine this worn
   wearHigh: 0.95,
+  leakMax: 0.4, // a split intake boot no worse than this, or a carb engine stalls at idle and it doesn't run at all (#1702)
+  chainMax: 0.75, // and a chain no slacker than this, under where it can jump the sprocket (faults.js chainJumpFrom)
   mendedWithLeft: 2, // a buyer counts it mended once no more than this many of the faults it came with are left (farm/boughtCondition.js)
 };
 
@@ -134,6 +136,8 @@ export const PROJECT_PARAM_RANGES = {
   levelHigh: [0.15, 1, 0.05],
   wearLow: [0, 1, 0.05],
   wearHigh: [0, 1, 0.05],
+  leakMax: [0.1, 1, 0.05],
+  chainMax: [0.1, 1, 0.05],
   mendedWithLeft: [0, 8, 1],
 };
 
@@ -149,7 +153,8 @@ export function pickProjectHistory(spec, random, P = DEFAULT_PROJECT_PARAMS, can
   const count = P.faultsMin + Math.floor(random() * (P.faultsMax - P.faultsMin + 1));
   while (faults.length < count && pool.length) {
     const kind = pool.splice(Math.floor(random() * pool.length), 1)[0];
-    faults.push({ kind, level: Math.round(lerp(P.levelLow, P.levelHigh, random()) * 100) / 100 });
+    const cap = kind === 'leak' ? P.leakMax : kind === 'chain' ? P.chainMax : 1; // bad, but it still runs and drives
+    faults.push({ kind, level: Math.min(cap, Math.round(lerp(P.levelLow, P.levelHigh, random()) * 100) / 100) });
   }
   const wear = Math.round(lerp(P.wearLow, P.wearHigh, random()) * 1000) / 1000;
   return { wear, faults, tinker: null, lastRider: null };
