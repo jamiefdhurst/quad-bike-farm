@@ -50,7 +50,12 @@ export const LIMITS = {
     gripping: 0.04, // 37 mm: Jess's wax jacket into her shorts, as astride
     sideSaddle: 0.04, // 37 mm: Jess's wax jacket into her shorts
   },
+  shaken: 0.048, // 46 mm: Jess's tie into her shirt's placket. How much further the shake at its furthest takes a piece in than held still (#1696)
 };
+
+// The body shake at its furthest each way (bodyShakeView.js), in the poses she shakes in: stood (running) and driving (#1696).
+const SHAKE_WAYS = { up: [0, 1, 0], down: [0, -1, 0], forward: [0, 0, 1], back: [0, 0, -1], left: [1, 0, 0], right: [-1, 0, 0] };
+const SHAKE_POSES = ['stood', 'driving'];
 
 // Poses as the game makes them: the model's clips, the thighs swung out to straddle a seat (Companion `legSpread`, 0.38), leant to
 // the bars as `poseDriving` does (0.18), and hands placed by the same two-bone reach the game uses, from her shoulders in her own frame
@@ -302,6 +307,50 @@ export function poking(pinned) {
   return out;
 }
 
+/** Each pin's depth behind what it covers as she is now, in `pinned`'s order. */
+function pinDepths(pinned) {
+  const posed = new Map();
+  const pointsOf = (m) => posed.get(m) ?? posed.set(m, posedPoints(m)).get(m);
+  return pinned.map(({ cloth, pins }) => {
+    const mine = pointsOf(cloth);
+    return pins.map(({ i, under, tri, bary }) => {
+      const pts = pointsOf(under);
+      _a.fromArray(pts, tri[0] * 3);
+      _b.fromArray(pts, tri[1] * 3);
+      _c.fromArray(pts, tri[2] * 3);
+      _t.set(_a, _b, _c).getNormal(_n);
+      _q.set(0, 0, 0).addScaledVector(_a, bary[0]).addScaledVector(_b, bary[1]).addScaledVector(_c, bary[2]);
+      return -_p.fromArray(mine, i * 3).sub(_q).dot(_n);
+    });
+  });
+}
+
+/**
+ * How much further than held still in this pose the body shake at its furthest takes any piece into what it covers: for each way in
+ * SHAKE_WAYS, `shaker` (a BodyShake on her) thrown that way and laid on. [{ cloth, under, way, added, at }] in metres, the worst of each.
+ */
+export function shakeAdds(pinned, shaker) {
+  const still = pinDepths(pinned);
+  const worst = new Map();
+  for (const [way, dir] of Object.entries(SHAKE_WAYS)) {
+    for (const spring of Object.values(shaker.state)) spring.x = dir.map((d) => d * 100); // far past where the offset tops out
+    shaker.update(0);
+    shakeWith(shaker.uniform.value);
+    pinDepths(pinned).forEach((depths, k) => {
+      const { cloth, pins } = pinned[k];
+      depths.forEach((d, n) => {
+        const added = d - Math.max(0, still[k][n]);
+        const key = `${cloth.name}|${pins[n].under.name}`;
+        if (added > (worst.get(key)?.added ?? 0)) worst.set(key, { cloth: cloth.name, under: pins[n].under.name, way, added: mm(added), i: pins[n].i, cl: cloth });
+      });
+    });
+    shakeWith(null);
+  }
+  for (const spring of Object.values(shaker.state)) spring.x = [0, 0, 0];
+  shaker.update(0);
+  return [...worst.values()].map(({ cl, i, ...w }) => ({ ...w, at: _p.fromArray(posedPoints(cl), i * 3).toArray().map(mm) }));
+}
+
 /** For each piece but a hood, the share of its drawn points that found what it covers. */
 export function pinnedShare(pinned) {
   const measured = pinned.filter((p) => !UNMEASURED.test(p.cloth.name));
@@ -315,7 +364,7 @@ const say = (m) => Math.round(m * 1000);
  * cloth and measures it as made and in every pose. What breaks a limit, as strings saying what, how far and where. `report(measure,
  * what, value)` is told every reading.
  */
-export async function measureOutfit(rig, base, name, change = null, report = null) {
+export async function measureOutfit(rig, base, name, change = null, report = null, figure = null) {
   const { bodyMesh, bodyData } = await import('../../src/npc/outfit.js');
   await dress(rig, base, name);
   change?.(rig);
@@ -345,6 +394,19 @@ export async function measureOutfit(rig, base, name, change = null, report = nul
       fails.push(`${poseName}: ${f.cloth} goes ${say(f.added)} mm further into ${f.under} than as made, at ${f.addedAt}`);
     }
   }
+  // As her body gives with the shake, at its furthest: what it adds over her held still in the poses she shakes in (#1696).
+  if (figure) {
+    const { BodyShake } = await import('../../src/npc/bodyShakeView.js');
+    const shaker = new BodyShake(rig, { figure: () => figure });
+    for (const poseName of SHAKE_POSES) {
+      await pose(rig, POSES[poseName]);
+      for (const f of shakeAdds(pinned, shaker)) {
+        report?.('shaken', `${f.cloth} into ${f.under}, ${poseName} shaken ${f.way}, at ${f.at}`, f.added);
+        if (f.added <= LIMITS.shaken) continue;
+        fails.push(`shaken: ${f.cloth} goes ${say(f.added)} mm further into ${f.under} than held still, ${poseName} shaken ${f.way}, at ${f.at}`);
+      }
+    }
+  }
   return fails;
 }
 
@@ -357,18 +419,21 @@ export function clothesSuite(id, group) {
   describe(`${id}'s clothes don't poke through her or each other`, () => {
     let girl;
     let base;
+    let figure;
     beforeAll(async () => {
       const { OUTFITS } = await import('../../src/npc/outfit.js');
       const { CHARACTERS } = await import('../../src/npc/characters.js');
       [girl] = await buildAllGirls({ paint: true, only: id });
-      base = OUTFITS[CHARACTERS.find((c) => c.id === id).params.outfit];
+      const { params } = CHARACTERS.find((c) => c.id === id);
+      base = OUTFITS[params.outfit];
+      figure = { bust: params.bust, waist: params.waist, hips: params.hips };
     }, 60000);
 
     for (const name of names) {
-      it(`in ${name}, as made and stood, astride, driving, arms up, gripping and side-saddle`, async () => {
+      it(`in ${name}, as made and stood, astride, driving, arms up, gripping and side-saddle, and shaken`, async () => {
         const readings = [];
         const report = process.env.CLOTHES_REPORT ? (measure, what, value) => readings.push({ measure, what, value }) : null;
-        const fails = await measureOutfit(girl.rig, base, name, null, report);
+        const fails = await measureOutfit(girl.rig, base, name, null, report, figure);
         if (report) printReadings(`${id} in ${name}`, readings);
         expect(fails, fails.join('\n')).toEqual([]);
       }, 60000);
@@ -379,7 +444,7 @@ export function clothesSuite(id, group) {
 /** The worst readings of each measure, to stderr (vitest keeps console.log to itself for a passing test). */
 function printReadings(title, readings) {
   const lines = [title];
-  for (const measure of ['made', 'pinned', ...Object.keys(POSES)]) {
+  for (const measure of ['made', 'pinned', ...Object.keys(POSES), 'shaken']) {
     const shares = measure === 'made' || measure === 'pinned';
     const order = (a, b) => (measure === 'pinned' ? a.value - b.value : b.value - a.value); // the fewest pinned first
     const worst = readings.filter((r) => r.measure === measure).sort(order).slice(0, shares ? 12 : 3);
