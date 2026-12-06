@@ -9,6 +9,7 @@ import { FAULT_KINDS } from '../vehicle/faults.js';
 import { girlKnows, historyTopics } from '../vehicle/history.js';
 import { applicableQuirks, featuresOf, girlKnowsQuirks } from '../vehicle/quirks.js';
 import { engineCondition, guessCondition } from './diagnosis.js';
+import { diagnosisLow, DEFAULT_LOW_LOOK_PARAMS } from './lookingLow.js';
 import { PART_SEEN, guessPart, partLine } from '../workshop/heldPart.js';
 import { benchSituation } from './benchLines.js';
 import { isThrashed } from '../engine/wearLedger.js';
@@ -783,6 +784,11 @@ export class CompanionVoice {
     if (!this.say(DIAGNOSE_SITUATION[guess], { chance: p.diagnoseChance * dt })) return;
     w.diagnosedUntil = this.chatter.time + 120; // once per quad every couple of minutes, so she doesn't keep guessing it
     if (guess !== truth) this.lastDiagnosis = { guesser: c.character.id, guess, truth };
+    // Close enough, she gets down by it to listen to what she thinks it is (lookingLow.js, #197).
+    const low = diagnosisLow(guess);
+    const lp = c.lowLookParams ?? DEFAULT_LOW_LOOK_PARAMS;
+    const at = low && unit.quad.position.distanceTo(c.root.position) < lp.lowDiagnoseWithin ? c.lowPointOn(unit.quad, low) : null;
+    if (at) c.lookLow(low, at, lp.lowDiagnose);
   }
 
   /** Somebody caning a quad before it's warm: Amy tells off whoever it is (Jess cheers you on). */

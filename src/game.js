@@ -6413,6 +6413,7 @@ export class Game {
       c.benchAt = spot;
       const q = unit.quad.position;
       c.attend({ x: q.x, y: q.y + 0.7, z: q.z }, { weight: 4 });
+      c.lowAtBench(gb.session, unit.quad); // down at the wheel, the carb or the plug for a step that has her there (#197)
     } else if (c) c.benchAt = null;
     for (const e of gb.update(dt, ctx)) this.handleGirlBench(e);
   }
