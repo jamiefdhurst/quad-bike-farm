@@ -39,12 +39,12 @@ const complexionGlsl = /* glsl */ `
         // The end of her nose, pinkest at the tip, and her ears.
         float nose = (1.0 - smoothstep(0.025, 0.065, abs(hp.x))) * smoothstep(0.18, 0.22, hp.y) * (1.0 - smoothstep(0.29, 0.33, hp.y))
           * smoothstep(0.31, 0.385, hp.z);
-        float ear = smoothstep(0.235, 0.265, abs(hp.x)) * smoothstep(0.15, 0.19, hp.y) * (1.0 - smoothstep(0.33, 0.37, hp.y))
-          * (1.0 - smoothstep(0.06, 0.12, abs(hp.z + 0.03)));
+        // Her ears are only a low swelling on the side of her head, so a soft oval there, never a hard patch.
+        float ear = smoothstep(0.235, 0.265, abs(hp.x)) * (1.0 - smoothstep(0.25, 1.0, length(vec2((hp.y - 0.26) / 0.075, (hp.z + 0.03) / 0.07))));
         float neckBack = smoothstep(-0.3, -0.2, hp.y) * (1.0 - smoothstep(0.05, 0.12, hp.y)) * (1.0 - smoothstep(-0.12, -0.02, hp.z));
         vec3 skinNow = diffuseColor.rgb;
         // The cold: the rest of her face paler and a little cooler, and the pink on her cheeks, nose and ears.
-        float pink = max(cheek * 0.6, max(nose, ear * 0.8));
+        float pink = max(cheek * 0.6, max(nose, ear * 0.55));
         float paleHere = uGirlPale * onFace * (1.0 - pink);
         skinNow = mix(skinNow, vec3(dot(skinNow, vec3(0.3, 0.5, 0.2))) * vec3(1.03, 1.02, 1.06) * 1.12, paleHere * 0.4);
         skinNow *= mix(vec3(1.0), vec3(1.0, 0.7, 0.72), clamp(uGirlFlush * pink, 0.0, 1.0));
@@ -58,6 +58,8 @@ const complexionGlsl = /* glsl */ `
         vec3 fAt = vec3(gmHash(fCell + 1.3), gmHash(fCell + 2.9), gmHash(fCell + 5.3)) - 0.5;
         float fDot = 1.0 - smoothstep(0.2, 0.32, length(fract(hp * 70.0) - 0.5 - fAt * 0.35));
         float freckle = step(1.0 - uGirlFreckles * fZone * 0.85, gmHash(fCell + 7.1)) * fDot * step(0.001, uGirlFreckles * fZone);
+        // Faded out as a cell shrinks under a few pixels, so they don't twinkle from a few metres off as she moves.
+        freckle *= 1.0 - smoothstep(0.15, 0.35, length(fwidth(hp * 70.0)));
         skinNow = mix(skinNow, skinNow * vec3(0.66, 0.52, 0.4), freckle * 0.8);
         diffuseColor.rgb = mix(diffuseColor.rgb, skinNow, isSkin);
 `;
