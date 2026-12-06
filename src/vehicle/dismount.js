@@ -1,6 +1,8 @@
-// Where you step off a vehicle: the game tries a few spots round it in turn (game.js findDismountSpot). Those are written for a
-// quad; on something bigger (the Tor or Crag, built at 1.15 scale) they land inside its physics box and every one is refused, so
-// each is pushed out until a body of `radius` stands clear of the box, never pulled in. Pure, tested (tests/dismount.test.js).
+// Where you step off a vehicle: the game tries a few spots round it in turn (game.js findDismountSpot, which calls findStepOff). Those are
+// written for a quad; on something bigger (the Tor or Crag, built at 1.15 scale) they land inside its physics box and every one is refused,
+// so each is pushed out until a body of `radius` stands clear of the box, never pulled in. A quad standing on something raised (the
+// rolling road's deck, #1693) has that floor beside it rather than the ground, so a spot whose ground is taken is tried again on the floor
+// the quad stands on. Tested (tests/dismount.test.js), with Rapier for findStepOff.
 
 /**
  * A step-off spot [x, z] in chassis space, moved out past the chassis box ({ hx, hz } before `scale`) by `radius` plus `gap`.
@@ -10,4 +12,51 @@ export function clearOfChassis([x, z], chassis, scale = 1, radius = 0.3, gap = 0
   if (!chassis) return [x, z];
   const out = (v, half) => Math.sign(v) * Math.max(Math.abs(v), half * scale + radius + gap);
   return x !== 0 ? [out(x, chassis.hx), z] : [x, out(z, chassis.hz)];
+}
+
+/** The spots in chassis space the game tries, in turn: either side, then behind, then in front. */
+export const STEP_OFF_SPOTS = [
+  [1.0, -0.15],
+  [-1.0, -0.15],
+  [0, -1.7],
+  [0, 1.8],
+];
+
+const RAISED_LOOK = 0.5; // m above the vehicle's middle that the look down for a raised floor beside it starts
+const RAISED_MIN = 0.02; // m: a floor this little above the ground is the ground
+
+/**
+ * The floor under (x, z) that a vehicle whose middle is at height `standY` could be standing on: the first thing a ray straight down from
+ * just above its middle meets, leaving out the vehicle's own `body` and the ground (`terrainHandle`), if it is above the ground there and
+ * no higher than the vehicle's middle (so the top of a fence or a wall beside it is never one). Null if there is none.
+ */
+export function raisedFloor({ physics, RAPIER, body, terrainHandle }, x, z, standY, groundY) {
+  const top = standY + RAISED_LOOK;
+  if (top <= groundY) return null;
+  const hit = physics.castRay(new RAPIER.Ray({ x, y: top, z }, { x: 0, y: -1, z: 0 }), top - groundY, true, undefined, undefined, undefined, body, (c) => c.handle !== terrainHandle);
+  if (!hit) return null;
+  const y = top - hit.timeOfImpact;
+  return y > groundY + RAISED_MIN && y <= standY ? y : null;
+}
+
+/**
+ * The first of `candidates` (chassis-space [x, z]) where a body of `capsule` ({ halfHeight, radius, feetToCentre }) stands clear of
+ * everything but the ground, as { x, y, z } with y the feet; null if none is. Each spot is tried on the ground, then on the raised floor
+ * the vehicle stands on there (raisedFloor). `vehicle`: { chassis, scale, toWorld(lx, lz) -> { x, z }, standY, body }; `lift` raises
+ * the feet (stepping down from a tall seat). `heightAt(x, z)` is the ground's height.
+ */
+export function findStepOff({ physics, RAPIER, terrainHandle, heightAt, capsule }, vehicle, candidates = STEP_OFF_SPOTS, lift = 0) {
+  const shape = new RAPIER.Capsule(capsule.halfHeight, capsule.radius);
+  const rot = { x: 0, y: 0, z: 0, w: 1 };
+  const notGround = (c) => c.handle !== terrainHandle;
+  const clear = (x, feetY, z) => !physics.intersectionWithShape({ x, y: feetY + capsule.feetToCentre + 0.05, z }, rot, shape, undefined, undefined, undefined, undefined, notGround);
+  for (const c of candidates) {
+    const [lx, lz] = clearOfChassis(c, vehicle.chassis, vehicle.scale, capsule.radius);
+    const p = vehicle.toWorld(lx, lz);
+    const ground = heightAt(p.x, p.z);
+    if (clear(p.x, ground + 0.05 + lift, p.z)) return { x: p.x, y: ground + 0.05 + lift, z: p.z };
+    const floor = raisedFloor({ physics, RAPIER, body: vehicle.body, terrainHandle }, p.x, p.z, vehicle.standY, ground);
+    if (floor != null && clear(p.x, floor + 0.05 + lift, p.z)) return { x: p.x, y: floor + 0.05 + lift, z: p.z };
+  }
+  return null;
 }
