@@ -34,6 +34,12 @@ export const MARKET_TALK_RANGES = {
 /** The situations a girl has lines for (moneyLines.js). */
 export const MONEY_SITUATIONS = ['moneyBought', 'moneySold', 'moneyIn', 'moneyAd', 'moneyLow', 'moneyHigh', 'moneyArrived', 'moneyArrivedNew'];
 
+/** Which arrival a remark is about: a brand-new one for `moneyArrivedNew`, any for `moneyArrived` (`near`: a girl is by them). */
+export function arrivalSpoken(kind, near, isNew) {
+  if (kind === 'moneyArrivedNew') return near.find(isNew) ?? null;
+  return kind === 'moneyArrived' ? near[0] ?? null : null;
+}
+
 export class MarketTalk {
   constructor(params = { ...DEFAULT_MARKET_TALK_PARAMS }) {
     this.p = params;

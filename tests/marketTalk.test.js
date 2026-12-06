@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { MarketTalk, DEFAULT_MARKET_TALK_PARAMS as P, MONEY_SITUATIONS } from '../src/farm/marketTalk.js';
+import { MarketTalk, DEFAULT_MARKET_TALK_PARAMS as P, MONEY_SITUATIONS, arrivalSpoken } from '../src/farm/marketTalk.js';
 import { AMY_MONEY_LINES, JESS_MONEY_LINES } from '../src/npc/moneyLines.js';
 
 const ctx = (o = {}) => ({ atTin: 3, girlNear: true, purse: 300, ads: [], arrivals: 0, arrivalGirlNear: false, ...o });
@@ -79,5 +79,17 @@ describe('the lines', () => {
       expect(/\b(he|she|they)\b/i.test(l), l).toBe(false);
       expect(l.includes('\u2014'), l).toBe(false);
     }
+  });
+});
+
+describe('which arrival a remark is about (#1694)', () => {
+  const old = { id: 'bruin-2' };
+  const fresh = { id: 'hornet-2', brandNew: true };
+  const isNew = (u) => !!u.brandNew;
+  it('picks the brand-new one for its remark, any for the ordinary one, none otherwise', () => {
+    expect(arrivalSpoken('moneyArrivedNew', [old, fresh], isNew)).toBe(fresh);
+    expect(arrivalSpoken('moneyArrived', [old, fresh], isNew)).toBe(old);
+    expect(arrivalSpoken('moneyAd', [old], isNew)).toBeNull();
+    expect(arrivalSpoken('moneyArrivedNew', [old], isNew)).toBeNull();
   });
 });

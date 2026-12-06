@@ -392,7 +392,7 @@ import { MoneyTinView } from './world/moneyTinView.js';
 import { Shed, DEFAULT_SHED_PARAMS, SHED_PARAM_RANGES, SHED_PIECES } from './farm/shed.js';
 import { ShedView } from './workshop/shedView.js';
 import { CoinAudio } from './audio/coinAudio.js';
-import { MarketTalk, DEFAULT_MARKET_TALK_PARAMS, MARKET_TALK_RANGES } from './farm/marketTalk.js';
+import { MarketTalk, DEFAULT_MARKET_TALK_PARAMS, MARKET_TALK_RANGES, arrivalSpoken } from './farm/marketTalk.js';
 import { Market, DEFAULT_MARKET_PARAMS, MARKET_PARAM_RANGES, FOR_SALE, dealAds, withBought, withoutSold, sellOffer, moneyFacts, colourName, fleetShape, unitIdOf, boughtLabel } from './farm/classifieds.js';
 import { addSecondBigs, unitStream, ALWAYS_TAKEN } from './farm/secondBigs.js';
 import { Bonfire, DEFAULT_BONFIRE_PARAMS, BONFIRE_PARAM_RANGES, logSeats } from './world/bonfire.js';
@@ -4419,20 +4419,15 @@ export class Game {
     const arrivals = this.market.arrivals(this.farm.day);
     const arrived = arrivals.map((b) => this.units.find((u) => u.id === unitIdOf(b))).filter(Boolean);
     const p = this.marketTalkParams;
+    const near = arrived.filter((u) => free.some((c) => c.root.position.distanceTo(u.quad.position) < p.arrivedRange)); // a girl by it
     const kind = this.marketTalk.update(dt, {
-      atTin: you.distanceTo(this.moneyTin.position),
-      girlNear: free.some((c) => c.root.position.distanceTo(you) < 15),
-      purse: this.market.purse,
-      ads: this.market.ads,
-      arrivals: arrived.length,
-      arrivalGirlNear: arrived.some((u) => free.some((c) => c.root.position.distanceTo(u.quad.position) < p.arrivedRange)),
-      brandNewGirlNear: arrived.some((u) => isBrandNew(u) && free.some((c) => c.root.position.distanceTo(u.quad.position) < p.arrivedRange)), // #1694
+      atTin: you.distanceTo(this.moneyTin.position), girlNear: free.some((c) => c.root.position.distanceTo(you) < 15),
+      purse: this.market.purse, ads: this.market.ads,
+      arrivals: arrived.length, arrivalGirlNear: near.length > 0, brandNewGirlNear: near.some(isBrandNew), // a brand-new one (#1694)
     });
     if (!kind) return;
-    const arrivedKind = kind === 'moneyArrived' || kind === 'moneyArrivedNew';
-    const pool = kind === 'moneyArrivedNew' ? arrived.filter(isBrandNew) : arrived;
-    const at = arrivedKind ? pool.find((u) => free.some((c) => c.root.position.distanceTo(u.quad.position) < p.arrivedRange))?.quad.position : you;
-    const girl = this.saySomethingAboutMoney(kind, { at, within: arrivedKind ? p.arrivedRange : 15 });
+    const at = arrivalSpoken(kind, near, isBrandNew)?.quad.position ?? you;
+    const girl = this.saySomethingAboutMoney(kind, { at, within: at === you ? 15 : p.arrivedRange });
     if (!girl) return;
     if (kind === 'moneyAd') this.marketTalk.saidAds(this.market.ads);
     else this.marketTalk.said(kind);
