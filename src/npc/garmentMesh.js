@@ -67,7 +67,17 @@ export function blendWeights(a, b, t) {
 export function between(a, b, t, bind = null) {
   const skin = lerp(a.skin, b.skin, t);
   const p = bind ?? lerp(a.bind, b.bind, t);
-  return { bind: p, rest: applySkin(skin, p), normal: norm(lerp(a.normal, b.normal, t)), weights: blendWeights(a.weights, b.weights, t), skin };
+  const out = { bind: p, rest: applySkin(skin, p), normal: norm(lerp(a.normal, b.normal, t)), weights: blendWeights(a.weights, b.weights, t), skin };
+  if (a.from && b.from) out.from = blendFrom(a.from, b.from, t);
+  return out;
+}
+
+/** Where on her body a point is: [[body vertex, share], ...] for each of a and b, blended (#1687; every share kept, so it stays exact). */
+function blendFrom(a, b, t) {
+  const sum = new Map();
+  for (const [i, w] of a) sum.set(i, (sum.get(i) ?? 0) + w * (1 - t));
+  for (const [i, w] of b) sum.set(i, (sum.get(i) ?? 0) + w * t);
+  return [...sum].filter(([, w]) => w > 1e-6);
 }
 
 /**

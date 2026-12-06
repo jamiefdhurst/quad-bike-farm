@@ -1396,7 +1396,7 @@ export function buildInset(body, vee, p = POLO) {
       tri.map((i) => {
         if (!ids.has(i)) {
           ids.set(i, mesh.verts.length);
-          mesh.verts.push({ ...verts[i] });
+          mesh.verts.push({ ...verts[i], from: [[i, 1]] }); // which of her points it is, so it shakes as she does (#1687)
         }
         return ids.get(i);
       }),

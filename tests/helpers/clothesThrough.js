@@ -128,13 +128,28 @@ export async function dress(rig, base, name) {
   rig.root.updateMatrixWorld(true);
 }
 
+let shaking = null; // the shake's offsets for each region (bodyShakeView.js's uniform), or null for none
+
+/** Her body's shake laid on every point measured from now on, as the game draws it: `offsets` is a BodyShake's `uniform.value`, or null. */
+export function shakeWith(offsets) {
+  shaking = offsets;
+}
+
 /** The world positions of a mesh's points as posed now (a skinned mesh as the game draws it). */
-function posedPoints(mesh) {
+export function posedPoints(mesh) {
   const pos = mesh.geometry.attributes.position;
   const out = new Float32Array(pos.count * 3);
   const v = new THREE.Vector3();
+  const { shakeA: A, shakeB: B, shakeC: C } = mesh.geometry.attributes;
+  const off = shaking && A ? shaking : null;
   for (let i = 0; i < pos.count; i++) {
-    if (mesh.isSkinnedMesh) mesh.getVertexPosition(i, v);
+    if (off) {
+      // Her body's shake as the shader lays it on (bodyShakeView.js patch): each region's offset by the point's weight, before skinning.
+      v.fromBufferAttribute(pos, i);
+      const w = [A.getX(i), A.getY(i), B.getX(i), B.getY(i), A.getZ(i), C.getX(i), C.getY(i)];
+      w.forEach((k, r) => v.addScaledVector(off[r], k));
+      mesh.applyBoneTransform(i, v);
+    } else if (mesh.isSkinnedMesh) mesh.getVertexPosition(i, v);
     else v.fromBufferAttribute(pos, i);
     v.applyMatrix4(mesh.matrixWorld).toArray(out, i * 3);
   }

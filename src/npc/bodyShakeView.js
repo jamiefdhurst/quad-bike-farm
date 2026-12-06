@@ -106,7 +106,8 @@ export class BodyShake {
     // All weighed again, her body as well: a refit may have come from her figure changing.
     for (const m of meshes) {
       this.meshes.add(m);
-      weigh(m, frame);
+      if (m.userData.shakeFrom && m !== body) fromBody(m, body);
+      else weigh(m, frame);
       for (const mat of Array.isArray(m.material) ? m.material : [m.material]) patch(mat, this.uniform);
     }
     for (const m of this.meshes) if (!m.parent) this.meshes.delete(m);
@@ -188,6 +189,26 @@ function weigh(mesh, frame) {
   geo.setAttribute('shakeA', new THREE.BufferAttribute(A, 3));
   geo.setAttribute('shakeB', new THREE.BufferAttribute(B, 2));
   geo.setAttribute('shakeC', new THREE.BufferAttribute(C, 2));
+}
+
+/**
+ * A piece cut from her own body (the skin in an open polo's V, outfit.js) weighed as the points of her body it lies on: each of its
+ * points' `shakeFrom` ([[body vertex, share], ...]) blends her body's weights, so it moves exactly as her body does under it. Her body
+ * is weighed first (it is first in `dress`'s list).
+ */
+function fromBody(mesh, body) {
+  const geo = mesh.geometry;
+  const n = geo.attributes.position.count;
+  const out = {};
+  for (const [name, size] of [['shakeA', 3], ['shakeB', 2], ['shakeC', 2]]) {
+    const src = body.geometry.attributes[name].array;
+    const dst = new Float32Array(n * size);
+    mesh.userData.shakeFrom.forEach((from, i) => {
+      for (const [j, w] of from) for (let k = 0; k < size; k++) dst[i * size + k] += src[j * size + k] * w;
+    });
+    out[name] = dst;
+  }
+  for (const [name, size] of [['shakeA', 3], ['shakeB', 2], ['shakeC', 2]]) geo.setAttribute(name, new THREE.BufferAttribute(out[name], size));
 }
 
 /** Adds the regions' offsets to the vertices before skinning, after anything the material already does (the plaid, mud). */
