@@ -1274,7 +1274,7 @@ function addBoots(rig, color) {
     foot([0, 0.15, 0.4, 0.65, 0.85, 0.95, 1], 0, leather, `${side.toLowerCase()}BootFoot`);
     // The toe cap's scuff: the worn leather over the steel, a millimetre or two proud of the boot.
     // Its point a few millimetres past the boot's, or the boot's own came through the end of it.
-    foot([0.88, 0.93, 0.97, 1], 0.003, scuff, `${side.toLowerCase()}BootToe`, toe.clone().addScaledVector(along.clone().normalize(), 0.005));
+    foot([0.9, 0.94, 0.975, 1], 0.006, scuff, `${side.toLowerCase()}BootToe`, toe.clone().addScaledVector(along.clone().normalize(), 0.005));
   }
   return { boots: true };
 }
@@ -1629,7 +1629,7 @@ function addEachGarment(rig, outfit) {
   // first: the hood squashes her hair as the ponytail leaves it (a change to it fits her afresh, refitOutfit)
   wear(rig, 'ponytail', ponytailKey(style), () => (style.ponytail ? addPonytail(rig, style) : null));
   if (kind === 'cropTop') wear(rig, 'cropTop', [style.crop], () => addCrop(rig, style.crop));
-  else if (outfit.polo && (!shirtTie || style.shirtOverPolo)) polo = wearTop(rig, 'polo', outfit.polo, { ...POLO, ...logoOf(POLO, outfit.logo), open: kind === 'doublePolo' ? style.underOpen ?? 0 : shirtTie ? 0 : open }); // done up under a shirt and tie, so its placket and collar show in the shirt's open neck
+  else if (outfit.polo && (!shirtTie || style.shirtOverPolo)) polo = wearTop(rig, 'polo', outfit.polo, { ...POLO, ...logoOf(POLO, outfit.logo), ...(outfit.poloCut ?? {}), open: kind === 'doublePolo' ? style.underOpen ?? 0 : shirtTie ? 0 : open }); // done up under a shirt and tie, so its placket and collar show in the shirt's open neck
   if (kind === 'doublePolo') outer = wearTop(rig, 'overPolo', style.over, { ...OVER_POLO, open });
   const shut = { ...(polo ? PLAID_OVER : PLAID), open: shirtButtonsUndone(style) };
   if (kind === 'plaid') {

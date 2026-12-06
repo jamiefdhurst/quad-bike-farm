@@ -43,6 +43,7 @@ describe('her look', () => {
     expect(outfit.polo).toBe(HARGREAVE.slate);
     expect(outfit.colors.shirt).toBe(HARGREAVE.slate);
     expect(outfit.logo).toEqual({ text: 'HARGREAVE', thread: HARGREAVE.cream });
+    expect(outfit.poloCut.buttons).toHaveLength(3); // a three-button placket
     expect(outfit.kneePockets).toBeTruthy();
     expect(outfit.boots).toBe('#161616');
     expect(outfit.shorts).toBeUndefined(); // trousers, not bare legs

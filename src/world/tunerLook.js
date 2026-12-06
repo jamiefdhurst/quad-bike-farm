@@ -19,6 +19,9 @@ const TROUSERS_PAINT = '#7e8186';
 const TROUSERS_CLOTH = '#464a50'; // a shade lighter than the legs, so the pockets' edges show
 const BOOTS = '#161616';
 
+/** A work polo's short placket with three buttons (the girls' runs past the bust with five, polo.js POLO): the top one on the collar's stand. */
+export const WORK_POLO = { placketLength: 0.125, placketPastBust: null, buttons: [-0.005, 0.048, 0.1] };
+
 /**
  * What she has on today, for the weather ({ temperature, rain }): the firm's slate polo with HARGREAVE on the chest in cream, dark grey work trousers with
  * knee pockets and black safety boots, and the slate softshell zipped up over the polo, the name on it too, when it is cold or wet. Her hair always tied
@@ -30,6 +33,7 @@ export function tunerOutfit({ temperature = 12, rain = 0 } = {}) {
     colors: { hair: TUNER.hair, shirt: HARGREAVE.slate, shoes: '#1d1d1f', trousers: TROUSERS_PAINT },
     polo: HARGREAVE.slate,
     logo: { text: HARGREAVE.name, thread: HARGREAVE.cream },
+    poloCut: WORK_POLO,
     style: { kind: 'polo', ponytail: true, low: true, band: TUNER.band },
     kneePockets: TROUSERS_CLOTH,
     boots: BOOTS,

@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
+import * as THREE from 'three';
 import { LAYOUT } from '../src/world/layout.js';
 import { visitPlaces, DEFAULT_TRAFFIC_PARAMS } from '../src/world/traffic.js';
 import { QUAD_SPECS } from '../src/vehicle/quadSpecs.js';
@@ -14,10 +15,12 @@ import { VanDriver } from '../src/world/vanEngine.js';
 // costs and does, what is kept, and when she goes. A stand-in game and traffic host, since game.js is never built in tests.
 
 let RollingRoadHost;
+let TrafficHost;
 beforeAll(async () => {
   const el = () => ({ style: {}, className: '', innerHTML: '', children: [], appendChild() {}, replaceChildren(...c) { this.children = c; }, querySelector: () => el() });
   vi.stubGlobal('document', { createElement: (tag) => (tag === 'canvas' ? fakeCanvas() : el()), body: { appendChild() {} } });
   ({ RollingRoadHost } = await import('../src/world/rollingRoadHost.js'));
+  ({ TrafficHost } = await import('../src/world/trafficHost.js'));
 });
 
 const red = QUAD_SPECS.find((s) => s.id === 'farm300');
@@ -445,5 +448,68 @@ describe('her Crag and her (#1507)', () => {
     expect(puffs()).toBeGreaterThan(0);
     expect(towing).toBeGreaterThan(alone * 1.2);
   });
+  it('sounds her Crag through the traffic host on its own engine, with no drone for it', () => {
+    const t = setup();
+    t.host.call();
+    const items = [];
+    const vanSound = vi.fn();
+    const stub = {
+      g: { world: { groundHeightAt: () => 0 }, camera: { position: { x: 0, y: 0, z: 0 } } },
+      traffic: { vehicles: [], visit: null },
+      postSound: () => {},
+      vanSound,
+      road: t.host,
+      mover: { visit: null },
+      collector: { visit: null },
+      audio: { update: (list) => items.push(...list) },
+    };
+    t.host.visit.drive.speed = 5; // moving, as the drone used to sound only then
+    TrafficHost.prototype.sound.call(stub, 0.1);
+    expect(items.map((i) => i.id)).not.toContain('rig');
+    expect(vanSound).toHaveBeenCalledWith(0.1, t.host.van, t.host.visit, t.host.grid, true);
+  });
+  it('puts smoke out of the Crag\'s tailpipe only while its engine runs: none while she is set up, then as she starts it and goes', () => {
+    const t = setup();
+    t.host.call();
+    // Her Crag as the view draws it: a body with its exhaust tip, and its engine worked as the traffic host works it (vanSound), the van's voice silent.
+    const object = new THREE.Group();
+    const tip = new THREE.Object3D();
+    tip.name = 'exhaustTip';
+    tip.position.set(-0.5, 0.4, -2);
+    object.add(tip);
+    t.traffic.view.shown.set(t.host.visit, { object });
+    t.host.van.voice = { update() {}, path: null };
+    const traffic = { g: t.game, surfaceAt: () => ({ dirt: 1 }), places: t.traffic.places };
+    let puffs = 0;
+    const spawn = t.host.smoke.spawn.bind(t.host.smoke);
+    t.host.smoke.spawn = (...a) => {
+      puffs++;
+      spawn(...a);
+    };
+    const tick = (n) => {
+      for (let i = 0; i < n; i++) {
+        if (t.host.visit) TrafficHost.prototype.vanSound.call(traffic, 0.1, t.host.van, t.host.visit, t.host.grid, true);
+        t.step();
+        if (t.host.visit) t.traffic.view.shown.set(t.host.visit, { object });
+      }
+    };
+    expect(t.until(() => {
+      tick(1);
+      return t.host.state === 'set';
+    })).toBe(true);
+    expect(puffs).toBeGreaterThan(0); // on its way in
+    tick(30);
+    puffs = 0;
+    tick(100);
+    expect(t.host.van.engine.isRunning).toBe(false);
+    expect(puffs).toBe(0); // set up, the engine off
+    t.host.debugSendHome();
+    expect(t.until(() => {
+      tick(1);
+      t.traffic.later.splice(0).forEach((l) => l.run());
+      return t.host.visit?.drive.speed > 2;
+    })).toBe(true);
+    expect(t.host.van.engine.isRunning).toBe(true);
+    expect(puffs).toBeGreaterThan(0);
+  });
 });
-
