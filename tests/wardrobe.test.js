@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { wardrobeLook, styleFor, describeLook, LOOK_COUNT, OUTFIT_LOOKS, LAYERS } from '../src/debug/wardrobe.js';
+import { wardrobeLook, styleFor, describeLook, LOOK_COUNT, OUTFIT_LOOKS, LAYERS, ACCESSORY_LOOKS } from '../src/debug/wardrobe.js';
 import { OUTFIT_KINDS } from '../src/npc/outfits.js';
 import { wardrobe } from '../src/debug/sceneSetups.js';
 
@@ -11,6 +11,20 @@ describe('the wardrobe looks', () => {
     expect(wardrobeLook(LAYERS.length).outfit).toBe(OUTFIT_LOOKS[1]);
     expect(wardrobeLook(LOOK_COUNT).number).toBe(1);
     expect(wardrobeLook(-1).number).toBe(LOOK_COUNT);
+  });
+  it('brings each set of things for the weather in turn, on each girl in her own colours, and takes the last look\'s off', () => {
+    const seen = [0, 1, 2, 3].map((n) => wardrobeLook(n).accessories);
+    expect(new Set(seen)).toEqual(new Set(ACCESSORY_LOOKS));
+    const hat = { ...wardrobeLook(0), outfit: OUTFIT_LOOKS[0] };
+    const amy = styleFor(hat, 'amy', () => true, 0);
+    const jess = styleFor(hat, 'jess', () => true, 1);
+    expect(amy.hat).toBeTruthy();
+    expect(jess.hat).not.toBe(amy.hat);
+    expect([amy.bobble, jess.bobble]).toEqual([false, true]);
+    expect(amy.gloves).toBeTruthy();
+    const bare = styleFor({ ...hat, accessories: ACCESSORY_LOOKS[3] }, 'amy', () => true, 0);
+    expect(bare).toMatchObject({ hat: null, gloves: null, sunglasses: false, hairBand: null });
+    expect(describeLook(wardrobeLook(1))).toMatch(/sunglasses pushed up/);
   });
   it('shows every outfit kind the girls can be dealt', () => {
     expect(new Set(OUTFIT_LOOKS.map((o) => o.style.kind))).toEqual(new Set(Object.keys(OUTFIT_KINDS)));
