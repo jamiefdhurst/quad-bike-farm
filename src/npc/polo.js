@@ -152,10 +152,10 @@ export const JUMPER_PUSHED = {
   ...JUMPER,
   roughness: 0.97,
   sleeveLength: 0.3,
-  sleeveFlare: 0.026,
-  cuff: 0.06,
-  cuffEase: 0.026, // a little fuller than the sleeve: the knit bunched up
-  bandShade: 0.68,
+  sleeveFlare: 0, // no flare: pushed up, it is gathered, not hanging open
+  cuff: 0.07,
+  cuffEase: 0.009, // the knit bunched tight round her forearm, narrower than the sleeve over her upper arm (fuller, it read as a short sleeve)
+  bandShade: 0.6,
 };
 
 // The wax jacket from the barn, over the polo and the jumper: roomy, to the wrist, done up two thirds of the way with studs down

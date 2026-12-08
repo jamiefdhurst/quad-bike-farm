@@ -21,8 +21,8 @@ const hash = (a, b) => {
 
 export const SLUNG_COAT = {
   width: 0.5, // across the shoulders
-  back: 0.62, // the back's drop from the fold to the hem
-  fronts: 0.56, // the fronts' length from the fold to their hem
+  back: 0.6, // the back's drop from the fold to the hem
+  fronts: 0.62, // the fronts' length from the fold to their hem: a little longer, so the back's hem doesn't show under them as a strip
   wrap: 0.032, // the fold's radius round the bar
   thick: 0.006, // the waxed cotton, doubled with its lining
   sleeve: 0.5, // the sleeves' drop
@@ -160,7 +160,7 @@ export function buildSlungCoat(color, { flat = 0, rise = 0, back = SLUNG_COAT.ba
     const opening = s < -0.04 && Math.abs(x) < 0.006 ? -0.45 : 0; // the line down between the two fronts
     return [out, dy, 0.9 + worn + crease + streak + mottle + hem + yoke + opening, dx];
   };
-  const wax = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0, side: THREE.DoubleSide });
+  const wax = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0, side: THREE.DoubleSide }); // the wax's dull sheen
   const body = new THREE.Mesh(tinted(sheet(profile, -half, half, 48, cloth), color), wax);
   body.name = 'slungCoatBody';
   g.add(body);
@@ -230,7 +230,7 @@ export function buildSlungCoat(color, { flat = 0, rise = 0, back = SLUNG_COAT.ba
   for (const sx of [-1, 1]) {
     // From the shoulder seam a little down the back's side (higher, they stood up over the bar), to just short of the hem.
     const from = C.wrap * 1.6 + 0.03;
-    const len = Math.min(C.sleeve, sMax - from - 0.02);
+    const len = Math.min(C.sleeve * (sx < 0 ? 1 : 0.86), sMax - from - 0.02); // the two unlike, one caught up shorter
     const rows = [];
     const n = 16;
     for (let i = 0; i <= n; i++) {
@@ -238,7 +238,9 @@ export function buildSlungCoat(color, { flat = 0, rise = 0, back = SLUNG_COAT.ba
       const s = from + u * len;
       const p = pointAt(profile, s);
       const nz = outward(profile, s);
-      const r = C.sleeveRadius * (1 - 0.18 * u) * (1 + 0.06 * Math.sin(u * 19 + sx)) * smooth01(0.35 + u * 4);
+      // Flattened where it hangs against the coat, a crease at the elbow halfway down.
+      const elbow = 1 - 0.18 * Math.exp(-(((u - 0.5) / 0.06) ** 2));
+      const r = C.sleeveRadius * (1 - 0.18 * u) * (1 + 0.05 * Math.sin(u * 13 + sx)) * elbow * smooth01(0.35 + u * 4);
       const cuff = u > 1 - 0.05 / len;
       const cx = sx * (half - 0.035 + 0.02 * u) + cloth(sx * half, s)[3];
       const ring = [];

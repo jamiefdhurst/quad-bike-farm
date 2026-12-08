@@ -681,7 +681,7 @@ function markFrontRack(root, z0, z1, top, lip) {
 function rack(root, z0, z1, y, slats, legY, raised = 0, noLegs = false, mat = MAT.frame, decay = null) {
   const W = 0.41;
   const dir = Math.sign(z1 - z0);
-  markFrontRack(root, z0, z1, y + raised + 0.013, raised);
+  markFrontRack(root, z0, z1, y + raised + 0.013, 0); // a raised hoop goes all round: a coat lies across its top
   const hoop = [[W, y, z0], [W, y, z1], [-W, y, z1], [-W, y, z0]];
   pipe(hoop, 0.013, mat, root, { bend: 0.06, closed: true, steps: 5 });
   for (let i = 1; i < slats; i++) {

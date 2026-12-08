@@ -73,7 +73,9 @@ export function buildTiedJumper({ frame, waist, surface, nearest, tint, T = TIED
     for (let j = 0; j < around; j++) {
       const ang = (j / around) * Math.PI * 2;
       const ruck = Math.sin(ang * T.rucks + t * 2.2);
-      const r = body(y, ang) + T.bandOut + T.bandBulge * Math.sin(Math.PI * t) + 0.004 * ruck * Math.sin(Math.PI * t);
+      // Fullest by the knot where the two sleeves are wound together, thinner round her back where one sleeve's width lies flat.
+      const wound = 0.55 + 0.45 * (0.5 + 0.5 * Math.cos(ang));
+      const r = body(y, ang) + T.bandOut + T.bandBulge * wound * Math.sin(Math.PI * t) + 0.005 * ruck * Math.sin(Math.PI * t);
       row.push([at(y, ang, r), 0.9 + 0.08 * Math.sin(Math.PI * t) - 0.06 * (0.5 + 0.5 * ruck)]);
     }
     band.push(row);
@@ -104,20 +106,24 @@ export function buildTiedJumper({ frame, waist, surface, nearest, tint, T = TIED
     const rows = [];
     let rr = kr - T.knot[2] * 0.5;
     const n = 12;
+    // The two ends unlike: one longer and hanging nearly straight, the other shorter and kicked out, each a little twisted.
+    const len = T.cuffLength * (s < 0 ? 1.15 : 0.82);
+    const splay = s < 0 ? 0.1 : 0.24;
     for (let i = 0; i <= n; i++) {
       const u = i / n;
-      const y = yb - 0.012 - u * T.cuffLength;
-      const ang = s * (0.07 + 0.16 * u);
+      const y = yb - 0.012 - u * len;
+      const ang = s * (0.07 + splay * u);
       // Hanging straight down off her belly rather than following it in, as cloth does.
-      rr = Math.max(body(y, ang) + 0.012, rr - 0.2 * (T.cuffLength / n));
+      rr = Math.max(body(y, ang) + 0.012, rr - 0.2 * (len / n));
       const radius = T.cuffRadius * (1 - 0.12 * u);
       const centre = lerp3(add3(add3(kc, left, s * 0.016), up, -0.01), at(y, ang, rr + radius * 0.6), smooth01(u / 0.25));
       const radial = dirAt(ang);
       const across = norm3(cross3(up, radial));
-      const rib = smooth01((u - (1 - T.rib / T.cuffLength)) / 0.06);
+      const rib = smooth01((u - (1 - T.rib / len)) / 0.06);
+      const twist = s * 0.5 * u;
       const row = [];
       for (let j = 0; j < 14; j++) {
-        const ph = (j / 14) * Math.PI * 2;
+        const ph = (j / 14) * Math.PI * 2 + twist;
         const w = radius * (1.15 - 0.1 * rib) * Math.cos(ph);
         const d = radius * 0.55 * Math.sin(ph);
         row.push([add3(add3(centre, across, w), radial, d), (0.92 - 0.06 * Math.max(0, -Math.sin(ph))) * (1 - (1 - T.ribShade) * rib)]);
@@ -135,12 +141,14 @@ export function buildTiedJumper({ frame, waist, surface, nearest, tint, T = TIED
   const reach = new Array(cols + 1).fill(0);
   for (let i = 0; i <= rowsN; i++) {
     const v = i / rowsN;
-    const y = yb - 0.012 - v * T.panelLength;
+    const yRow = yb - 0.012 - v * T.panelLength;
     const rib = smooth01((v - (1 - T.rib / T.panelLength)) / 0.03);
     const o = [];
     const n = [];
     for (let j = 0; j <= cols; j++) {
       const ang = Math.PI - T.panelHalfAngle + (j / cols) * 2 * T.panelHalfAngle;
+      // The hem uneven: longer on one side, where it hangs off that hip, and dipping in the folds.
+      const y = yRow - v * v * (0.03 * (j / cols) + 0.01 * Math.sin(7 * ang + 1.1));
       reach[j] = Math.max(reach[j], body(y, ang)); // hangs straight down from her seat's fullest, never back in under it
       const fold = Math.sin(7 * ang + 1.1);
       const edge = Math.min(j, cols - j) / cols;
