@@ -68,6 +68,7 @@ A row is for a name with a choice in it. A thing with one obvious name does not 
 | cork board | The board on the barn's back wall where photos are pinned | corkboard, cork-board |
 | money tin | The tin on the corner shelf in the barn that holds the farm's money | biscuit tin |
 | Bev | The post's driver: a woman a little older than the girls, with copper hair always tied back, in the post's red polo, a navy fleece or a red jacket, shorts in any weather and a satchel. She brings the post up the drive once a day, takes the parcel out of the back door, leaves it at the barn door and waves as she drives by; she and Jess have a running joke about Jess's pink wellies | the postie, the postwoman, the post lady |
+| boiler suit | The one-piece work suit Amy pulls on over her clothes for a job at the bench, navy (Jess's is green, but she never wears it) | coveralls |
 | gilet | The sleeveless quilted layer a girl may wear on a cool day, navy, bottle green or dark olive, over her polo or plaid and under a jumper she fetches or her wax jacket | body warmer, bodywarmer |
 | post van | Bev's red Crag with the Dales Post's logo on its doors, which she drives up to the barn door once a day | mail van, delivery van |
 | snack tin | The round cream-and-blue tin of biscuits on its own shelf in the barn that the girls help themselves from | biscuit tin (the money tin's old nickname), cookie jar |
