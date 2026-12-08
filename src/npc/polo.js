@@ -110,7 +110,7 @@ export const POLO = {
   insetStrip: 0.035, // and down her middle below its point to the bottom of the placket, that far either side of it (looking down a
   // two-button V on Jess you see 16 cm below its point, between her breasts and under them)
   insetPast: 0.04, // and this far past the bottom of the placket, seen down the channel under her bust
-  insetUnder: 0.35, // and that much darker under the cloth, in its shadow
+  insetUnder: 0.35, // and that much darker under the cloth, in its shadow (by the V's outline alone, so none of it in plain view at the throat)
   cleavageWidth: 0.007, // either side of her middle
   bustRound: 0.38, // and each breast shaded darker away from its fullest point (towards her middle and underneath), so the two
   bustRadius: 0.075, // read as rounded shapes rather than flat faces with a line down them; over about this far
@@ -1445,7 +1445,6 @@ export function buildInset(body, vee, p = POLO) {
   patch = cut(patch, (v) => v.rest[0] - X(v.rest[1]), 'middle', { keep: 'split' });
   // And either side of it, so the shadow down her cleavage stays narrow.
   for (const side of [-1, 1]) patch = cut(patch, (v) => v.rest[0] - X(v.rest[1]) - side * p.cleavageWidth, 'middle', { keep: 'split' });
-  patch = cut(patch, (v) => -vee.field(v), 'vee', { keep: 'split' }); // split along the V's edge, so the shade under the cloth starts there
   patch = cut(patch, (v) => -reach(v), 'vee');
   patch = cut(patch, (v) => v.rest[1] - (vee.top + 0.01), 'vee');
   // Lifted a hair off her along her surface's way out, averaged over the faces within `liftReach` of each point (by area): the same
@@ -1490,7 +1489,7 @@ export function buildInset(body, vee, p = POLO) {
   patch.shade = patch.verts.map((v) => {
     const across = v.rest[0] - X(v.rest[1]);
     const cleft = 1 - (1 - cleavageShade(across, from - v.rest[1], { strength: p.cleavage, width: p.cleavageWidth, fade: 0.04 })) * smooth01((v.rest[1] - bottom) / 0.02);
-    return cleft * round(v.rest) * (1 - p.veeShadow * (1 - smooth01(vee.field(v) / 0.008))) * (1 - p.insetUnder * smooth01(-vee.field(v) / 0.012));
+    return cleft * round(v.rest) * (1 - p.veeShadow * (1 - smooth01(vee.field(v) / 0.008))) * (1 - p.insetUnder * smooth01(-(vee.halfWidth(v.rest[1]) - Math.abs(v.rest[0] - vee.mid(v.rest[1]))) / 0.012));
   });
   return patch;
 }
