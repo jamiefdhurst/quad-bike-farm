@@ -228,7 +228,12 @@ describe('knitted tops', () => {
     const inset = buildInset(body, vee);
     expect(inset.tris.length).toBeGreaterThan(0);
     const used = new Set(inset.tris.flat());
-    for (const i of used) expect(vee.field(inset.verts[i])).toBeGreaterThan(-0.002);
+    // In the V, or under the cloth past its edges or down her middle below its point (#1726), and no further.
+    for (const i of used) {
+      const r = inset.verts[i].rest;
+      const inStrip = Math.abs(r[0] - vee.mid(r[1])) < POLO.insetStrip + 0.002 && r[1] > vee.end - POLO.insetPast - 0.002;
+      expect(vee.field(inset.verts[i]) > -(POLO.insetReach + 0.002) || inStrip).toBe(true);
+    }
   });
 });
 

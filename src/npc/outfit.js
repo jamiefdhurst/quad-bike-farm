@@ -1066,7 +1066,9 @@ function addTop(rig, name, color, spec) {
       // showed hard across the open V (#1497).
       // Drawn a hair nearer than its depth: at a crease its lift leans off her faces to a tenth of a millimetre, and her body under it,
       // painted the polo's colour, flickered through as she shook (#1687). Face on, far short of the 4 mm out to the polo's cloth.
-      new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }),
+      // Both sides: under the cloth, deep in the crease under her bust where you look down an open neck, a few of its pieces are
+      // turned over by the lift, and drawn one side only they left a hole onto her body, painted the polo's colour (#1726).
+      new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }),
     );
     // Her body under it is painted the polo's colour: it shakes with her body's own weights, blended across her faces as her body's
     // are, or a few millimetres' difference brought the colour through it (bodyShakeView.js, #1687).

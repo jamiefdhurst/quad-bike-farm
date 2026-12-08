@@ -77,12 +77,54 @@ describe('the polo on each girl', () => {
           // line under her collarbone is once cut and lifted (#1143). Any other piece faces out with her skin.
           const longest = Math.max(...[[a, b], [b, c], [c, a]].map(([u, w]) => Math.hypot(...vec.sub(u, w))));
           if (Math.hypot(...n) / longest < 0.0003) continue;
+          // Under the cloth past the V (#1726), deep in the crease under her bust, a few pieces turn over: it's drawn on both sides.
+          if ([a, b, c].every((r) => vee.field({ rest: r }) < -0.003)) continue;
           expect(vec.dot(vec.norm(n), vec.norm(skin)), `${id}, ${open} undone`).toBeGreaterThan(0);
         }
         expect(inset.tris.length, `${id}, ${open} undone`).toBeGreaterThan(100);
       }
     }
   });
+
+  it('carries her skin on under the cloth past the V and down her middle, behind the cloth everywhere it goes', async () => {
+    // Looking down an open neck from above, you see past the V's edges into the gap between the cloth and her, and down between
+    // her breasts behind the cloth bridged across them, where her body is painted the polo's colour (#1726).
+    const { bodyData, bodyMesh } = await import('../src/npc/outfit.js');
+    const rigs = Object.fromEntries((await buildAllGirls()).map(({ id, rig }) => [id, rig]));
+    for (const { id, data } of girls) {
+      const covered = { ...bodyData(rigs[id], bodyMesh(rigs[id]), { cover: true }), paint: () => 'skin' };
+      for (let open = 1; open <= 5; open++) {
+        const p = { ...POLO, open };
+        const { shell, placket, vee } = buildTop(covered, p);
+        const inset = buildInset(data, vee, p);
+        const used = [...new Set(inset.tris.flat())].map((i) => inset.verts[i]);
+        const X = data.middle;
+        const tag = `${id}, ${open} undone`;
+        // Past the V's edges, either side of it, by nearly its reach.
+        for (const side of [-1, 1]) {
+          const past = used.filter((v) => Math.sign(v.rest[0] - X(v.rest[1])) === side && v.rest[1] > vee.bottom && vee.field(v) < -(POLO.insetReach - 0.006));
+          expect(past.length, `${tag}, side ${side}`).toBeGreaterThan(0);
+        }
+        // And down her middle below its point, past the bottom of the placket.
+        expect(Math.min(...used.filter((v) => Math.abs(v.rest[0] - X(v.rest[1])) < 0.01).map((v) => v.rest[1])), tag).toBeLessThan(vee.end - POLO.insetPast + 0.015);
+        // Everywhere it goes past the V the cloth is in front of it: a ray straight forward from each point more than 6 mm past the
+        // edge meets the shirt or its placket (nearer the edge, at her bust's inner swell, the cloth's edge stands a few millimetres nearer her middle
+        // than the skin's, so a sliver of it is seen face on through the V, as it should be). And none of it is ever in front of the
+        // cloth: a ray straight back from it meets no shirt within 3 cm.
+        const bare = [];
+        const outside = [];
+        for (const v of used) {
+          if (v.rest[1] > vee.top - 0.005 || vee.field(v) > -0.002) continue;
+          const from = vec.add(v.rest, [0, 0, -0.0005]);
+          if (vee.field(v) < -0.006 && !rayHit(shell, from, [0, 0, 1]) && !rayHit(placket, from, [0, 0, 1])) bare.push([vee.top - v.rest[1], v.rest[0] - X(v.rest[1])].map((n) => n.toFixed(3)));
+          const back = rayHit(shell, v.rest, [0, 0, -1]);
+          if (back && back.t < 0.03) outside.push([vee.top - v.rest[1], v.rest[0] - X(v.rest[1]), back.t].map((n) => n.toFixed(3)));
+        }
+        expect(outside, tag).toEqual([]);
+        expect(bare, tag).toEqual([]);
+      }
+    }
+  }, 120000);
 
   it('runs its placket down the middle of her front, not straight down from her neck', () => {
     // She stands turned a little, so at her bust her middle is about 3 cm to her left of her neck (#1134).

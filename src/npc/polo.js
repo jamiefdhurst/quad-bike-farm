@@ -104,6 +104,13 @@ export const POLO = {
   veeStop: 0.009, // and where it stops, this far above the first button done up (all undone: the bottom of the placket)
   cleavage: 0.5, // with the neck open down to her bust, how dark the soft shadow down the middle is
   veeShadow: 0.18, // and the shadow along the V's edges, where the shirt's fronts stand over her skin
+  // Her skin carried on under the cloth past the V, as from above or the side you see past its edges into the gap between the
+  // cloth and her, and down between her breasts behind the cloth bridged across them: her body there is painted the top's colour (#1726).
+  insetReach: 0.025, // this far past the V's edges
+  insetStrip: 0.035, // and down her middle below its point to the bottom of the placket, that far either side of it (looking down a
+  // two-button V on Jess you see 16 cm below its point, between her breasts and under them)
+  insetPast: 0.04, // and this far past the bottom of the placket, seen down the channel under her bust
+  insetUnder: 0.35, // and that much darker under the cloth, in its shadow
   cleavageWidth: 0.007, // either side of her middle
   bustRound: 0.38, // and each breast shaded darker away from its fullest point (towards her middle and underneath), so the two
   bustRadius: 0.075, // read as rounded shapes rather than flat faces with a line down them; over about this far
@@ -1031,7 +1038,9 @@ function openNeck(mesh, body, p, neckField) {
   const hanging = (y) => p.veeNeck + (p.veeFloor - p.veeNeck) * smooth01((top - y) / p.veeDrop);
   const halfWidth = p.veeFloor ? (p.veeNeck != null ? hanging : (y) => Math.max(p.veeFloor, closing(y))) : closing;
   const field = (v) => Math.min(halfWidth(v.rest[1]) - Math.abs(v.rest[0] - mid(v.rest[1])), v.rest[2] - neck[2] - 0.03);
-  return { top, bottom, halfWidth, field, mid };
+  const front = (v) => v.rest[2] - neck[2]; // her front, not her back (deep between her breasts she is less than 3 cm in front of her neck)
+  const end = top - p.placketLength; // the bottom of the placket, below which the shirt is closed
+  return { top, bottom, halfWidth, field, mid, front, end };
 }
 
 // The logo's embroidery threads, all coloured; the one that stands out most from the shirt is used.
@@ -1399,6 +1408,13 @@ function areaNormalsNear(mesh, reach) {
 export function buildInset(body, vee, p = POLO) {
   const { verts, index } = body;
   const X = middleOf(body); // her front's middle, which the V is cut either side of
+  // Where her skin goes: the V, carried on under the cloth past its edges and down her middle below its point (#1726).
+  const strip = (v) => Math.min(p.insetStrip - Math.abs(v.rest[0] - X(v.rest[1])), v.rest[1] - (vee.end - p.insetPast), vee.top - 0.03 - v.rest[1], vee.front(v));
+  // Not at the neckline: there the cloth's round neck curls away from her up to the collar, so past the V's top corners she has none
+  // over her: the reach closes in over 2 cm to nothing in its top centimetre.
+  // Below the V's point, only down her middle (`strip`): the V's own field runs on falling far below a deep one's point.
+  const past = (v) => Math.min(vee.field(v) + p.insetReach * smooth01((vee.top - v.rest[1] - 0.01) / 0.02), v.rest[1] - vee.bottom + p.insetReach);
+  const reach = (v) => Math.max(past(v), strip(v));
   const ids = new Map();
   const mesh = { verts: [], tris: [] };
   for (let t = 0; t < index.length; t += 3) {
@@ -1407,7 +1423,7 @@ export function buildInset(body, vee, p = POLO) {
     // (left out, her body under it showed there in the shirt's colour, #1497), so its edges' middles and its centre are tried too.
     const [ra, rb, rc] = tri.map((i) => verts[i].rest);
     const probes = [ra, rb, rc, lerp(ra, rb, 0.5), lerp(rb, rc, 0.5), lerp(rc, ra, 0.5), scale(add(add(ra, rb), rc), 1 / 3)];
-    if (!probes.some((r) => vee.field({ rest: r }) > -0.03)) continue;
+    if (!probes.some((r) => reach({ rest: r }) > -0.03)) continue;
     // Only her outside: the model has a second shell inside her throat, facing in, which the V's top reaches now it is centred.
     // Lower down, her bust's faces turned down and in towards her cleavage are kept: left out, her body under them, painted the
     // shirt's colour, showed in the bottom of the V (#1497).
@@ -1429,7 +1445,8 @@ export function buildInset(body, vee, p = POLO) {
   patch = cut(patch, (v) => v.rest[0] - X(v.rest[1]), 'middle', { keep: 'split' });
   // And either side of it, so the shadow down her cleavage stays narrow.
   for (const side of [-1, 1]) patch = cut(patch, (v) => v.rest[0] - X(v.rest[1]) - side * p.cleavageWidth, 'middle', { keep: 'split' });
-  patch = cut(patch, (v) => -vee.field(v), 'vee');
+  patch = cut(patch, (v) => -vee.field(v), 'vee', { keep: 'split' }); // split along the V's edge, so the shade under the cloth starts there
+  patch = cut(patch, (v) => -reach(v), 'vee');
   patch = cut(patch, (v) => v.rest[1] - (vee.top + 0.01), 'vee');
   // Lifted a hair off her along her surface's way out, averaged over the faces within `liftReach` of each point (by area): the same
   // for points in the same place, so the faces stay joined, and turning slowly across her, so the cuts' thin pieces move as one.
@@ -1473,7 +1490,7 @@ export function buildInset(body, vee, p = POLO) {
   patch.shade = patch.verts.map((v) => {
     const across = v.rest[0] - X(v.rest[1]);
     const cleft = 1 - (1 - cleavageShade(across, from - v.rest[1], { strength: p.cleavage, width: p.cleavageWidth, fade: 0.04 })) * smooth01((v.rest[1] - bottom) / 0.02);
-    return cleft * round(v.rest) * (1 - p.veeShadow * (1 - smooth01(vee.field(v) / 0.008)));
+    return cleft * round(v.rest) * (1 - p.veeShadow * (1 - smooth01(vee.field(v) / 0.008))) * (1 - p.insetUnder * smooth01(-vee.field(v) / 0.012));
   });
   return patch;
 }
