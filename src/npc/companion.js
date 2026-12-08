@@ -5,7 +5,7 @@ import { StateMachine } from './stateMachine.js';
 import { CharacterRig } from './characterRig.js';
 import { DEFAULT_COMPANION_PARAMS } from './companionParams.js';
 import { outfitsFor } from './outfits.js';
-import { applyOutfit, refitOutfit, reshapeFigure, reshirt, restyle, withJumper, withCoat, setHood, settleHead, OUTFITS, PALETTE } from './outfit.js';
+import { applyOutfit, refitOutfit, reshapeFigure, reshirt, restyle, withJumper, withCoat, withOveralls, setHood, settleHead, OUTFITS, PALETTE } from './outfit.js';
 import { shapeFigure } from './figure.js';
 import { BodyShake } from './bodyShakeView.js';
 import { ClothWind } from './clothWindView.js';
@@ -41,7 +41,8 @@ import { DEFAULT_HOME_PARAMS, jogging } from './homeParking.js';
 import { callsAfter } from './farWalk.js';
 import { PillionPose } from './pillionPose.js';
 import { pillionOffset } from './sitSpots.js';
-import { createMuddiness } from './muddiness.js';
+import { createMuddiness, addGrease } from './muddiness.js';
+import { suitColour } from './overalls.js';
 import { GirlMud } from '../effects/girlMud.js';
 import { createSoak } from './soaking.js';
 import { createComplexion } from './complexion.js';
@@ -361,6 +362,26 @@ export class Companion {
   setJumper(color) {
     this.outfit = withJumper(this.outfit, color);
     refitOutfit(this.rig, this.outfit);
+  }
+
+  /**
+   * Puts her boiler suit on (a colour) over everything, or takes it off (null) (#185): repainted under it as well as refitted, so her body
+   * is the suit's colour wherever it could come through. Only acts on a change.
+   */
+  setOveralls(color) {
+    if ((this.outfit.overalls ?? null) === (color ?? null)) return;
+    this.outfit = restyle(this.rig, withOveralls(this.outfit, color), this.outfit.style);
+  }
+
+  /**
+   * The bench's events about her clothes (girlBench.js, #185): her boiler suit on or off ('suit'), or grease on her clothes from a step
+   * without it ('grease'). Returns whether it was one of those.
+   */
+  benchClothes(e) {
+    if (e.type === 'suit') this.setOveralls(e.on ? suitColour(this.character.id) : null);
+    else if (e.type === 'grease') addGrease(this.mucky, e.amount);
+    else return false;
+    return true;
   }
 
   /** Puts a wax jacket on (a colour), or takes it off (null), over whatever else she has on. */

@@ -37,6 +37,7 @@ export const CHARACTERS = [
     accessoryOdds: { hat: 0.9, gloves: 0.85, sunglasses: 0.45, hairBand: 0.35, bobble: 0 },
     bottomOdds: { shorts: 0.85, jeans: 0.5, leggings: 0.25, joggers: 0.25, socks: 0.6, trainers: 0.15 }, // the cold one: jeans most, socks on more days than not (npc/bottoms.js)
     giletOdds: { gilet: 0.45, chest: 0.3 }, // the cold one: a gilet on nearly half the cool days (npc/gilet.js)
+    overallsOdds: 1, // she pulls her boiler suit on for every job at the bench (npc/overalls.js, #185)
     params: {
       // The taller of the two, a balanced figure (figure.js amounts, 1 the usual shape).
       height: 1.58,
@@ -134,6 +135,7 @@ export const CHARACTERS = [
     accessoryOdds: { hat: 0.7, gloves: 0.55, sunglasses: 0.75, hairBand: 0.6, bobble: 1 },
     bottomOdds: { shorts: 1, jeans: 0.3, leggings: 0.4, joggers: 0.3, socks: 0.45, trainers: 0.6 }, // shorts whenever she can, and trainers on a dry warm day she may regret (npc/bottoms.js)
     giletOdds: { gilet: 0.3, chest: 0.35 }, // less often than Amy: she runs warm (npc/gilet.js)
+    overallsOdds: 0, // never bothers with a boiler suit, and gets grease on her clothes (npc/overalls.js, #185)
     // Cheekier: braver behind the bars, chattier, bored sooner (usually after
     // about 45 s rather than 60) and more likely to do something about it, and
     // she likes being left on a runaway.

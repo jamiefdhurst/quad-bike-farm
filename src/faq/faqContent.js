@@ -1951,6 +1951,17 @@ export const FAQ_SECTIONS = [
           rough, but she is pleased you finished it. Leave it for about four minutes and she gives up, and the quad is left as it was. Park a different quad in the bay and nothing happens until the job is cleared.`,
       },
       {
+        q: 'Why does Amy put a boiler suit on at the bench, and why is Jess covered in grease?',
+        a: `Before a job at the bench Amy pulls her navy boiler suit on over whatever she is wearing: a one-piece work suit with press studs up
+          the front, a shirt collar, two chest pockets with flaps, a long pocket for a rule down the side of her right leg, elastic across the
+          back at the waist, the sleeves pushed up her forearms and the legs over the tops of her wellies. It has seen plenty of jobs, so it is
+          stained with oil, worst on the knees and down the fronts of the thighs where hands get wiped. Her jumper or coat comes off while it
+          is on. She takes the suit off again once the job is done, or straight away if the job is abandoned. Jess doesn't bother: every step
+          she does puts more grease on her clothes, black smears down the fronts of her thighs and low on her top. It doesn't brush off
+          like mud, and the hose only shifts it slowly.`,
+        tip: 'Amy pulls a boiler suit on for a job at the bench. Jess works in her own clothes and gets grease on them.',
+      },
+      {
         q: 'What does the old spark plug tell me?',
         a: `How it has been running. The plug job hands it you to look at, held up with a feeler gauge in its gap: a pale tan nose is right, black and
           sooty means it has been running rich (too much choke, a clogged air filter, too much oil in the mix), white and blistered lean, wet and oily a

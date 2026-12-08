@@ -129,6 +129,8 @@ describe.each(['amy', 'jess'])('%s', (id) => {
   async function eachOutfit(fn) {
     const seen = new Set();
     for (const name of Object.keys(OUTFITS_TRIED)) {
+      // Not her boiler suit (#185): she has it on only stood at the bench, and takes it off before she goes anywhere.
+      if (OUTFITS_TRIED[name][0].overalls) continue;
       await dress(girl.rig, girl.base, name);
       const pieces = legPieces(girl.rig).filter((p) => !seen.has(p.mesh.name));
       for (const p of pieces) seen.add(p.mesh.name);

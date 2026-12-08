@@ -114,6 +114,15 @@ const KINDS = {
         float spots = gmNoise(gn * 55.0) * 0.55 + gmNoise(gn * 120.0) * 0.45;
         float gMask = smoothstep(spots - 0.06, spots + 0.06, cover * 1.15);
         diffuseColor.rgb = mix(diffuseColor.rgb, mudCol, gMask);
+        // Grease from the bench (#185), on the front alone: black streaks down the fronts of her thighs where she wipes her hands, smudges
+        // low on her top where she leans on the quad, spreading and joining up the more there is.
+        float front = smoothstep(-0.01, 0.04, depth);
+        float wipe = exp(-pow((gh - 0.47) / 0.07, 2.0)) * exp(-pow((abs(side) - 0.075) / 0.045, 2.0));
+        float lean = exp(-pow((gh - 0.58) / 0.05, 2.0)) * exp(-side * side * 40.0) * 0.8;
+        float gStreak = gmNoise(vec3(gn.x * 140.0, gn.y * 14.0, gn.z * 140.0)) * 0.6 + gmNoise(gn * 60.0) * 0.4;
+        // Hard-edged and streaky, so it reads as smears and not a shadow.
+        float gOil = smoothstep(gStreak - 0.015, gStreak + 0.015, uGirlGrease * front * max(wipe, lean) * 1.15) * (1.0 - gMask);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.04, 0.036, 0.032), gOil * 0.85);
         // Dust on dark cloth is a dull grey bloom, more on the back and shoulders.
         float dustHere = uGirlDust * mix(0.35, 0.8, smoothstep(0.55, 0.85, gh)) * mix(0.4, 1.0, back) * (0.6 + 0.6 * gmNoise(gn * 40.0));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.52, 0.49, 0.44), clamp(dustHere, 0.0, 0.7) * (1.0 - gMask));
@@ -122,7 +131,7 @@ const KINDS = {
         float wetCover = uGirlSoak * 1.5 - (1.0 - gh) * 0.5 - abs(side) * 0.25 * (1.0 - uGirlSoak);
         float wetMask = smoothstep(patchy - 0.12, patchy + 0.12, wetCover) * (1.0 - gMask);
         diffuseColor.rgb *= 1.0 - 0.62 * wetMask;
-        gSheen = wetMask * 0.5;`,
+        gSheen = max(wetMask * 0.5, gOil * 0.3); // grease has a dull shine`,
 };
 
 function patch(material, uniforms, kind) {
@@ -143,6 +152,7 @@ function patch(material, uniforms, kind) {
         `#include <common>
         uniform float uGirlMud;
         uniform float uGirlDust;
+        uniform float uGirlGrease;
         uniform float uGirlWet;
         uniform float uGirlSoak;
         uniform float uGirlHair;
@@ -202,6 +212,7 @@ export class GirlMud {
     this.uniforms = {
       uGirlMud: { value: 0 },
       uGirlDust: { value: 0 },
+      uGirlGrease: { value: 0 }, // grease from the bench, on her clothes alone (#185)
       uGirlWet: { value: 0 },
       uGirlSoak: { value: 0 },
       uGirlHair: { value: 0 },
@@ -320,6 +331,7 @@ export class GirlMud {
     if (!this.ok) return;
     this.uniforms.uGirlMud.value = state.mud;
     this.uniforms.uGirlDust.value = state.dust;
+    this.uniforms.uGirlGrease.value = state.grease ?? 0;
     this.uniforms.uGirlWet.value = state.wet;
     this.uniforms.uGirlSoak.value = soaked?.soak ?? 0;
     this.uniforms.uGirlHair.value = soaked?.hair ?? 0;

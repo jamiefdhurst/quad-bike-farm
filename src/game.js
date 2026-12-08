@@ -6456,7 +6456,7 @@ export class Game {
     } else if (e.type === 'end') {
       c.release('benchWork');
       c.benchAt = null;
-    }
+    } else c.benchClothes(e); // her boiler suit on or off, or grease on her clothes (#185)
   }
 
   girlBenchFinished(job) {

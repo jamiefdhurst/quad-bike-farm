@@ -30,6 +30,7 @@ import { describeFitting } from '../npc/outfit.js';
 import { HAT_COLOURS, GLOVE_COLOURS, HAIR_BAND_COLOURS, picks, pickName } from '../npc/accessories.js';
 import { BOTTOM_KINDS, SOCK_COLOURS } from '../npc/bottoms.js';
 import { GILET_COLOURS, QUILTS } from '../npc/gilet.js';
+import { suitColour } from '../npc/overalls.js';
 import { clothWindText } from '../npc/clothWind.js';
 
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
@@ -168,12 +169,15 @@ export function buildGirlsTab(d) {
     colourPick('gilet', GILET_COLOURS, 'gilet');
     wear.add({ get v() { return style().quilt; }, set v(x) { c.setStyle({ ...style(), quilt: x }); } }, 'v', QUILTS).name('gilet quilting').listen();
     tick(wear, 'gilet chest pocket', () => !!style().giletChest, (v) => c.setStyle({ ...style(), giletChest: v }));
+    // Her boiler suit for the bench (npc/overalls.js, #185), on or off by hand.
+    tick(wear, 'boiler suit', () => !!c.outfit.overalls, (v) => c.setOveralls(v ? suitColour(c.character.id) : null));
     slider(wear, 'polo buttons undone', () => c.outfit.poloOpen ?? 0, (v) => c.setPoloOpen(v), 0, 5, 1);
     slider(wear, 'shirt buttons undone', () => shirtButtonsUndone(style()), (v) => c.setStyle(withShirtButtons(style(), Math.round(v))), 0, 8, 1);
     slider(wear, 'under polo buttons undone', () => style().underOpen, (v) => c.setStyle({ ...style(), underOpen: Math.round(v) }), 0, 5, 1);
-    show(wear, 'mud and dust', () => `${round(c.mucky.mud)} mud (${round(c.mucky.wet)} wet), ${round(c.mucky.dust)} dust`);
+    show(wear, 'mud and dust', () => `${round(c.mucky.mud)} mud (${round(c.mucky.wet)} wet), ${round(c.mucky.dust)} dust, ${round(c.mucky.grease ?? 0)} grease`);
     slider(wear, 'mud on her', () => c.mucky.mud, (v) => (c.mucky.mud = v), 0, 1, 0.01);
     slider(wear, 'dust on her', () => c.mucky.dust, (v) => (c.mucky.dust = v), 0, 1, 0.01);
+    slider(wear, 'grease on her clothes', () => c.mucky.grease ?? 0, (v) => (c.mucky.grease = v), 0, 1, 0.01); // from the bench without her suit (#185)
     show(wear, 'rain on her', () => `${round(c.soaked.soak)} soaked (hair ${round(c.soaked.hair)}), ${round(c.soaked.cold)} cold`);
     slider(wear, 'soaked', () => c.soaked.soak, (v) => (c.soaked.soak = c.soaked.hair = v), 0, 1, 0.01);
     show(wear, 'colour in her face', () => `${round(c.complexion.flush)} pink, ${round(c.complexion.pale)} pale, ${round(c.complexion.warm)} warm, ${round(c.complexion.freckles)} freckles`);

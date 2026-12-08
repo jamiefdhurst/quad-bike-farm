@@ -43,6 +43,7 @@ import { describeFitting } from '../npc/outfit.js';
 import { HAT_COLOURS, GLOVE_COLOURS, HAIR_BAND_COLOURS, picks, pickName } from '../npc/accessories.js';
 import { BOTTOM_KINDS, SOCK_COLOURS } from '../npc/bottoms.js';
 import { GILET_COLOURS, QUILTS } from '../npc/gilet.js';
+import { suitColour } from '../npc/overalls.js';
 import { angleName, BLADE_ANGLE_OF } from '../vehicle/snowBlade.js';
 import { chainWheels } from '../vehicle/snowChains.js';
 import { clothWindText } from '../npc/clothWind.js';
@@ -359,6 +360,8 @@ export function buildGameTree(g, host) {
       trainers: flag(() => !!c().outfit.style?.trainers, (v) => c().setStyle({ ...completeStyle(c().outfit.style), trainers: v }), 'white trainers in place of her wellies, dealt on a dry warm day'),
       mud: num(() => c().mucky.mud, (v) => (c().mucky.mud = v), 0, 1, '', 'how muddy her jeans are'),
       dust: num(() => c().mucky.dust, (v) => (c().mucky.dust = v), 0, 1, '', 'how dusty her hair and face are'),
+      grease: num(() => c().mucky.grease ?? 0, (v) => (c().mucky.grease = v), 0, 1, '', 'grease on her clothes from working at the bench without her boiler suit; the hose shifts it slowly'),
+      overalls: flag(() => !!c().outfit.overalls, (v) => c().setOveralls(v ? suitColour(id) : null), 'her boiler suit on over everything, as for a job at the bench'),
       soaked: num(() => c().soaked.soak, (v) => (c().soaked.soak = c().soaked.hair = v), 0, 1, '', 'how soaked through she is from the rain (her hair, shorts and top go dark; once soaked she gets cold and shivers)'),
       cold: ro(() => c().soaked.cold, '', 'how cold the rain has made her: it follows how soaked she is and the day, and eases by a fire, a heater or in a jumper'),
       flush: num(() => c().complexion.flush, (v) => (c().complexion.flush = v), 0, 1, '', 'the pink the cold, the wind and a fast ride bring to her cheeks, nose and ears (it eases back to what the weather gives)'),
