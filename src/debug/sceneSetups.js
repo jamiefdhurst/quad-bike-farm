@@ -253,6 +253,7 @@ export function poloLookDown(g) {
   jess.setPoloOpen(2);
   g.settleGirl(jess);
   g.mount(u);
+  if (u.quad.rider !== g.player) return ["you couldn't get on the RB300 just now (already riding, or it's moving or has its seat off): get off, then try again"];
   jess.root.position.set(u.quad.position.x + 1.2, ground(g, u.quad.position.x + 1.2, u.quad.position.z + 0.5), u.quad.position.z + 0.5);
   jess.requestMount(u.quad, { seat: 'pillion' });
   return ['You are on the RB300 and Jess is getting on behind you in her polo, open two buttons: look round and down her open neck for her skin in it (girl.jess.poloOpen 1 to 5 for more or fewer undone)'];
