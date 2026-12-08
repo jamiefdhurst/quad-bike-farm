@@ -176,10 +176,12 @@ export function buildGirlsTab(d) {
     slider(wear, 'polo buttons undone', () => c.outfit.poloOpen ?? 0, (v) => c.setPoloOpen(v), 0, 5, 1);
     slider(wear, 'shirt buttons undone', () => shirtButtonsUndone(style()), (v) => c.setStyle(withShirtButtons(style(), Math.round(v))), 0, 8, 1);
     slider(wear, 'under polo buttons undone', () => style().underOpen, (v) => c.setStyle({ ...style(), underOpen: Math.round(v) }), 0, 5, 1);
-    show(wear, 'mud and dust', () => `${round(c.mucky.mud)} mud (${round(c.mucky.wet)} wet), ${round(c.mucky.dust)} dust, ${round(c.mucky.grease ?? 0)} grease`);
+    show(wear, 'mud and dust', () => `${round(c.mucky.mud)} mud (${round(c.mucky.wet)} wet), ${round(c.mucky.dust)} dust, ${round(c.mucky.grease ?? 0)} grease, ${round(c.mucky.hands ?? 0)} on her hands, ${round(c.mucky.smear ?? 0)} smear`);
     slider(wear, 'mud on her', () => c.mucky.mud, (v) => (c.mucky.mud = v), 0, 1, 0.01);
     slider(wear, 'dust on her', () => c.mucky.dust, (v) => (c.mucky.dust = v), 0, 1, 0.01);
     slider(wear, 'grease on her clothes', () => c.mucky.grease ?? 0, (v) => (c.mucky.grease = v), 0, 1, 0.01); // from the bench without her suit (#185)
+    slider(wear, 'grease on her hands', () => c.mucky.hands ?? 0, (v) => (c.mucky.hands = v), 0, 1, 0.01); // the bench or the dipstick (#187)
+    slider(wear, 'smear on her shorts', () => c.mucky.smear ?? 0, (v) => (c.mucky.smear = v), 0, 1, 0.01); // from wiping them
     show(wear, 'rain on her', () => `${round(c.soaked.soak)} soaked (hair ${round(c.soaked.hair)}), ${round(c.soaked.cold)} cold`);
     slider(wear, 'soaked', () => c.soaked.soak, (v) => (c.soaked.soak = c.soaked.hair = v), 0, 1, 0.01);
     show(wear, 'colour in her face', () => `${round(c.complexion.flush)} pink, ${round(c.complexion.pale)} pale, ${round(c.complexion.warm)} warm, ${round(c.complexion.freckles)} freckles`);

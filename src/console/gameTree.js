@@ -363,6 +363,8 @@ export function buildGameTree(g, host) {
       mud: num(() => c().mucky.mud, (v) => (c().mucky.mud = v), 0, 1, '', 'how muddy her jeans are'),
       dust: num(() => c().mucky.dust, (v) => (c().mucky.dust = v), 0, 1, '', 'how dusty her hair and face are'),
       grease: num(() => c().mucky.grease ?? 0, (v) => (c().mucky.grease = v), 0, 1, '', 'grease on her clothes from working at the bench without her boiler suit; the hose shifts it slowly'),
+      hands: num(() => c().mucky.hands ?? 0, (v) => (c().mucky.hands = v), 0, 1, '', 'grease on her hands from the bench or the dipstick; she wipes them on her shorts, and the hose clears them'),
+      smear: num(() => c().mucky.smear ?? 0, (v) => (c().mucky.smear = v), 0, 1, '', 'the smear down the fronts of her thighs from wiping her hands; the hose shifts it slowly'),
       overalls: flag(() => !!c().outfit.overalls, (v) => c().setOveralls(v ? suitColour(id) : null), 'her boiler suit on over everything, as for a job at the bench'),
       soaked: num(() => c().soaked.soak, (v) => (c().soaked.soak = c().soaked.hair = v), 0, 1, '', 'how soaked through she is from the rain (her hair, shorts and top go dark; once soaked she gets cold and shivers)'),
       cold: ro(() => c().soaked.cold, '', 'how cold the rain has made her: it follows how soaked she is and the day, and eases by a fire, a heater or in a jumper'),

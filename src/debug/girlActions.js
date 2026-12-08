@@ -268,6 +268,7 @@ export function girlActions(g) {
       ['palm', '% puts a hand up: put that away'],
       ['leanIn', '% leans in to look at something close'],
       ['slip', '% throws her arms out (catching a slip)'],
+      ['wipeHands', '% wipes her hands down her shorts'],
     ].map(([type, label]) => ({
       verb: type.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`),
       label,
