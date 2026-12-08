@@ -29,6 +29,7 @@ import { OUTFIT_KINDS, describeOutfit, completeStyle, outfitsFor, shirtButtonsUn
 import { describeFitting } from '../npc/outfit.js';
 import { HAT_COLOURS, GLOVE_COLOURS, HAIR_BAND_COLOURS, picks, pickName } from '../npc/accessories.js';
 import { BOTTOM_KINDS, SOCK_COLOURS } from '../npc/bottoms.js';
+import { GILET_COLOURS, QUILTS } from '../npc/gilet.js';
 import { clothWindText } from '../npc/clothWind.js';
 
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
@@ -163,6 +164,10 @@ export function buildGirlsTab(d) {
     wear.add({ get v() { return style().bottoms ?? 'shorts'; }, set v(x) { c.setStyle({ ...style(), bottoms: x }); } }, 'v', Object.keys(BOTTOM_KINDS)).name('bottoms').listen();
     colourPick('socks over her wellies', SOCK_COLOURS, 'socks');
     tick(wear, 'trainers', () => !!style().trainers, (v) => c.setStyle({ ...style(), trainers: v }));
+    // A gilet on a cool day (npc/gilet.js, #184): its colour, its quilting and whether it has a chest pocket.
+    colourPick('gilet', GILET_COLOURS, 'gilet');
+    wear.add({ get v() { return style().quilt; }, set v(x) { c.setStyle({ ...style(), quilt: x }); } }, 'v', QUILTS).name('gilet quilting').listen();
+    tick(wear, 'gilet chest pocket', () => !!style().giletChest, (v) => c.setStyle({ ...style(), giletChest: v }));
     slider(wear, 'polo buttons undone', () => c.outfit.poloOpen ?? 0, (v) => c.setPoloOpen(v), 0, 5, 1);
     slider(wear, 'shirt buttons undone', () => shirtButtonsUndone(style()), (v) => c.setStyle(withShirtButtons(style(), Math.round(v))), 0, 8, 1);
     slider(wear, 'under polo buttons undone', () => style().underOpen, (v) => c.setStyle({ ...style(), underOpen: Math.round(v) }), 0, 5, 1);

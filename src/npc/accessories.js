@@ -12,6 +12,7 @@ import { dealBottoms, bottomsDay } from './bottoms.js';
 // Her bottoms are dealt for the weather beside these (#183): game.js takes all she wears for the weather from here (weatherWear).
 export { mudRemark } from './bottoms.js';
 import { DEFAULT_BOTTOM_PARAMS, BOTTOM_PARAM_RANGES } from './bottoms.js';
+import { dealGilet, giletDay, DEFAULT_GILET_PARAMS, GILET_PARAM_RANGES } from './gilet.js';
 
 /** The woolly hats: plain dull colours. */
 export const HAT_COLOURS = [
@@ -128,19 +129,25 @@ export function describeAccessories(style = {}) {
 }
 
 /**
- * What the girls wear for a day's weather: the accessories and the bottoms, each from its own stream of the farm seed for the day, so a day
+ * What the girls wear for a day's weather: the accessories, the bottoms and a gilet, each from its own stream of the farm seed for the day, so a day
  * replays the same and one doesn't move the other. `weather`: { peak, kind }; `params`: DEFAULT_WEATHER_WEAR_PARAMS's. Returns a deal for each girl in turn, `(character)` to the
  * style fields both add.
  */
 export function weatherWear(farmSeed, day, weather, params = DEFAULT_WEATHER_WEAR_PARAMS) {
   const accessoryRandom = createRandom((farmSeed ^ 0xacc5) + day * 7919);
   const bottomsRandom = createRandom((farmSeed ^ 0xb077) + day * 7919);
+  const giletRandom = createRandom((farmSeed ^ 0x9113) + day * 7919); // a gilet on a cool day (gilet.js, #184), on its own stream too
   const accessories = accessoryDay(weather, params);
   const bottoms = bottomsDay(weather, params);
-  return (character) => ({ ...dealAccessories(accessoryRandom, accessories, character.accessoryOdds), ...dealBottoms(bottomsRandom, bottoms, character.bottomOdds) });
+  const gilet = giletDay(weather, params);
+  return (character) => ({
+    ...dealAccessories(accessoryRandom, accessories, character.accessoryOdds),
+    ...dealBottoms(bottomsRandom, bottoms, character.bottomOdds),
+    ...dealGilet(giletRandom, gilet, character.giletOdds),
+  });
 }
 
-/** Everything they wear for the weather tuned as one: the accessories' numbers and the bottoms' (bottoms.js), whose names don't clash. */
-export const DEFAULT_WEATHER_WEAR_PARAMS = { ...DEFAULT_ACCESSORY_PARAMS, ...DEFAULT_BOTTOM_PARAMS };
-export const WEATHER_WEAR_PARAM_RANGES = { ...ACCESSORY_PARAM_RANGES, ...BOTTOM_PARAM_RANGES };
+/** Everything they wear for the weather tuned as one: the accessories' numbers, the bottoms' (bottoms.js) and the gilet's (gilet.js), whose names don't clash. */
+export const DEFAULT_WEATHER_WEAR_PARAMS = { ...DEFAULT_ACCESSORY_PARAMS, ...DEFAULT_BOTTOM_PARAMS, ...DEFAULT_GILET_PARAMS };
+export const WEATHER_WEAR_PARAM_RANGES = { ...ACCESSORY_PARAM_RANGES, ...BOTTOM_PARAM_RANGES, ...GILET_PARAM_RANGES };
 
