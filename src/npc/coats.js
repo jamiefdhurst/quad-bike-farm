@@ -2,6 +2,10 @@
 // raining on her for a while a girl stood about goes and puts one on, over her jumper if she has one. Once it has been dry for a
 // good while she hangs it back up. The hood is up while it's really raining, and down behind the collar otherwise, under a
 // helmet, or with a roof over her. It works as the jumpers do (jumpers.js); only the weather that calls for it differs.
+//
+// Left out (#186): after the dry spell, on a day that isn't cool, she slings it over the nearest quad's front rack or field gate (within
+// `slingRange`) rather than walking it back to the barn. It stays there, carried on with the quad if it is driven off and kept by the
+// save, until the rain comes back or the day cools, when she walks back to it and puts it on.
 
 import { Jumpers } from './jumpers.js';
 
@@ -15,6 +19,8 @@ export const DEFAULT_COAT_PARAMS = {
   hoodDownBelow: 0.12, // and under which it goes down again (between the two it stays as it is)
   range: 160, // metres: how far she'll walk to the barn for one
   timeout: 60, // seconds she has to get to the rack before it's forgotten
+  slingRange: 25, // metres: a quad's rack or a gate this near is where she leaves it, rather than walking it back (#186)
+  coolBelow: 0.5, // weather warmth (0..1) under which it's cool: she keeps it for the barn's rack, and one she left out she goes back for
 };
 
 export const COAT_PARAM_RANGES = {
@@ -27,7 +33,12 @@ export const COAT_PARAM_RANGES = {
   hoodDownBelow: [0, 1, 0.05],
   range: [10, 300, 5],
   timeout: [10, 180, 5],
+  slingRange: [0, 100, 1],
+  coolBelow: [0, 1, 0.05],
 };
+
+/** Where a coat can be left: over a quad's front rack or a field gate's top bar. */
+export const LEFT_KINDS = ['quad', 'gate'];
 
 /** The coats on the rack, by where they hang, and the colours they have unless the farm deals others (dealCoatColours). */
 export const COATS = [
@@ -88,13 +99,121 @@ export class Coats extends Jumpers {
   describe(girl) {
     const coat = this.worn[girl];
     const job = this.pending[girl];
-    if (job) return job.kind === 'fetch' ? 'on her way to the rack for a coat' : 'on her way to hang her coat up';
+    if (job) return job.kind === 'fetch' ? 'on her way to the rack for a coat' : job.kind === 'sling' ? 'on her way to leave her coat' : 'on her way to hang her coat up';
+    const left = this.leftBy(girl);
+    if (!coat && left) return `left over a ${this.left[left].spot.kind === 'quad' ? "quad's rack" : 'gate'}`;
     if (!coat) return 'none';
     return `on, hood ${this.hoods[girl] ? 'up' : 'down'}`;
   }
 
   wanted(weather) {
     return isCoatWeather(weather, this.p);
+  }
+
+  /** Whether the day is cool enough for her to want a coat she left out back on (and to keep it for the barn's rack). */
+  cool(weather) {
+    return weather.warmth < this.p.coolBelow;
+  }
+
+  /** A girl wants hers in the rain, or with one of hers left out, as the day cools. */
+  wantedBy(girl, weather) {
+    return this.wanted(weather) || (!!this.leftBy(girl) && this.cool(weather));
+  }
+
+  /** The coat `girl` left out, or null. */
+  leftBy(girl) {
+    return Object.keys(this.left).find((id) => this.left[id].girl === girl) ?? null;
+  }
+
+  /** Where a coat was left ({ girl, spot: { kind, id } }), or null if it is on the rack or worn. */
+  leftAt(coat) {
+    return this.left[coat] ?? null;
+  }
+
+  /** The nearest of `spots` to her within `slingRange`, or null. */
+  nearestSpot(g, spots = []) {
+    let best = null;
+    let bestD = this.p.slingRange;
+    for (const s of spots) {
+      const d = Math.hypot(s.x - g.x, s.z - g.z);
+      if (d <= bestD) [best, bestD] = [s, d];
+    }
+    return best;
+  }
+
+  /** After a dry spell: over the nearest quad's rack or gate on a day that isn't cool, else back to the barn's rack as always. */
+  takeOff(g, wearing, ctx) {
+    const spot = this.cool(ctx.weather) ? null : this.nearestSpot(g, ctx.spots);
+    if (!spot) return super.takeOff({ ...g, tieChance: 0 }, wearing, ctx); // a coat isn't tied round her waist: back to the rack
+    this.pending[g.id] = { kind: 'sling', jumper: wearing, until: this.clock + this.p.timeout };
+    return { type: 'sling', girl: g.id, jumper: wearing, spot: { kind: spot.kind, id: spot.id } };
+  }
+
+  /** She got there and slung it over the rack or the gate: off her, and left there (#186). */
+  slung(girl, coat, spot) {
+    delete this.pending[girl];
+    if (this.worn[girl] === coat) delete this.worn[girl];
+    this.left[coat] = { girl, spot: { kind: spot.kind, id: spot.id } };
+    this.coldFor[girl] = 0;
+    this.hoods[girl] = false;
+  }
+
+  /**
+   * As the jumpers' (a coat from the rack in the rain), and before it a girl's own coat where she left it, once she has wanted it a
+   * while: [{ key: 'coat', girl, jumper, from: { kind, id, x, z }, weight }]. Not while she is too far from it, nor if its quad has gone.
+   * A girl with one left out doesn't fetch another from the rack on a cool dry day.
+   */
+  offers(ctx) {
+    const p = this.p;
+    if (this.clock < p.startAfter) return [];
+    const mine = [];
+    for (const g of ctx.girls) {
+      const coat = this.leftBy(g.id);
+      if (!coat || !g.free || this.pending[g.id] || this.worn[g.id] || (this.coldFor[g.id] ?? 0) < this.onAfter) continue;
+      const { spot } = this.left[coat];
+      const at = (ctx.spots ?? []).find((s) => s.kind === spot.kind && s.id === spot.id);
+      if (at && Math.hypot(at.x - g.x, at.z - g.z) <= p.range) mine.push({ key: this.key, girl: g.id, jumper: coat, from: { ...at }, weight: p.weight });
+    }
+    const wet = this.wanted(ctx.weather);
+    const rack = super.offers(ctx).filter((o) => !mine.some((m) => m.girl === o.girl) && (wet || !this.leftBy(o.girl)));
+    return [...mine, ...rack];
+  }
+
+  /** As the jumpers', or for her own coat left out: she walks to where it is, { type: 'fetch', girl, jumper, from }. */
+  take(offer) {
+    if (!offer.from) return super.take(offer);
+    if (!this.left[offer.jumper]) return null;
+    this.pending[offer.girl] = { kind: 'fetch', jumper: offer.jumper, until: this.clock + this.p.timeout };
+    return { type: 'fetch', girl: offer.girl, jumper: offer.jumper, from: offer.from };
+  }
+
+  /**
+   * Coats left on a quad or a gate that isn't there any more (`exists(spot)` says no: the quad sold and collected, or not in this
+   * morning's fleet) go back on the barn's rack, so she isn't left without one. Returns whether any did.
+   */
+  pruneLeft(exists) {
+    let gone = false;
+    for (const [coat, { spot }] of Object.entries(this.left)) {
+      if (exists(spot)) continue;
+      delete this.left[coat];
+      gone = true;
+    }
+    return gone;
+  }
+
+  /** The coats left out, as plain data for the save: [{ coat, girl, spot: { kind, id } }]. */
+  captureLeft() {
+    return Object.entries(this.left).map(([coat, { girl, spot }]) => ({ coat, girl, spot: { ...spot } }));
+  }
+
+  /** Puts back the coats left out from a save (captureLeft); an old save without them changes nothing, and nonsense is dropped. */
+  restoreLeft(list) {
+    if (!Array.isArray(list)) return;
+    this.left = {};
+    for (const e of list) {
+      if (!this.list.some((c) => c.id === e?.coat) || typeof e.girl !== 'string' || !LEFT_KINDS.includes(e.spot?.kind) || typeof e.spot.id !== 'string') continue;
+      this.left[e.coat] = { girl: e.girl, spot: { kind: e.spot.kind, id: e.spot.id } };
+    }
   }
 
   get onAfter() {

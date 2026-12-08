@@ -156,3 +156,48 @@ describe("the farm's jumper colours", () => {
   });
 });
 
+describe('tied round her waist as the day warms (#186)', () => {
+  const tier = (over = {}) => girl('amy', { x: 60, tieChance: 1, ...over });
+
+  it('ties it round her waist where she stands instead of walking it back', () => {
+    const j = new Jumpers({ ...P }, () => 0.5);
+    j.dressed('amy', 'left');
+    const events = run(j, 15, { weather: warm, girls: [tier()], rail });
+    expect(events).toEqual([{ type: 'tie', girl: 'amy', jumper: 'left' }]);
+    expect(j.isTied('amy')).toBe(true);
+    expect(j.worn.amy).toBe('left'); // still hers, not back on the rail
+    expect(j.onRail().map((x) => x.id)).toEqual(['right']);
+    expect(run(j, 120, { weather: warm, girls: [tier()], rail })).toEqual([]); // and stays tied while it is warm
+  });
+
+  it('walks it back as before when she is not one to tie it (her chance)', () => {
+    const j = new Jumpers({ ...P }, () => 0.5);
+    j.dressed('amy', 'left');
+    const events = run(j, 15, { weather: warm, girls: [tier({ tieChance: 0.3 })], rail });
+    expect(events[0]).toMatchObject({ type: 'hang', girl: 'amy', jumper: 'left' });
+    expect(j.isTied('amy')).toBe(false);
+  });
+
+  it('unties it and puts it back on where she stands as it cools', () => {
+    const j = new Jumpers({ ...P }, () => 0.5);
+    j.dressed('amy', 'left');
+    run(j, 15, { weather: warm, girls: [tier()], rail });
+    expect(run(j, P.coldFor - 1, { weather: cold, girls: [tier()], rail })).toEqual([]);
+    expect(run(j, 2, { weather: cold, girls: [tier()], rail })).toEqual([{ type: 'untie', girl: 'amy', jumper: 'left' }]);
+    expect(j.isTied('amy')).toBe(false);
+    expect(j.worn.amy).toBe('left');
+    expect(run(j, 30, { weather: cold, girls: [tier()], rail })).toEqual([]); // on, and nothing fetched
+  });
+
+  it('hangs a tied one back on the rail when she is next free near it', () => {
+    const j = new Jumpers({ ...P }, () => 0.5);
+    j.dressed('amy', 'left');
+    run(j, 15, { weather: warm, girls: [tier()], rail });
+    expect(run(j, 5, { weather: warm, girls: [tier({ free: false, x: 3 })], rail })).toEqual([]);
+    expect(run(j, 1, { weather: warm, girls: [tier({ x: 3 })], rail })[0]).toMatchObject({ type: 'hang', girl: 'amy', jumper: 'left' });
+    j.hung('amy');
+    expect(j.isTied('amy')).toBe(false);
+    expect(j.onRail()).toHaveLength(2);
+  });
+});
+

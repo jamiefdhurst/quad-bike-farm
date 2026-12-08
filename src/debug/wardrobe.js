@@ -34,6 +34,11 @@ export const LAYERS = [
   { name: 'a gilet under a wax jacket', jumper: false, coat: true, hood: false, gilet: { quilt: 'channel', giletChest: true } },
   // Her boiler suit for the bench (#185), over whatever she has on top, its legs over her wellies.
   { name: 'a boiler suit', jumper: false, coat: false, hood: false, overalls: true },
+  // Layers that come off (#186): a jumper's sleeves pushed up, her own sleeves rolled (a shirt and tie done up), and a jumper tied round her
+  // waist by its sleeves, with her wax jacket left over the nearest quad's front rack or gate (turn round to find it).
+  { name: 'a jumper, its sleeves pushed up', jumper: true, coat: false, hood: false, sleevesUp: true },
+  { name: 'her sleeves rolled up (a shirt and tie done up rolls them; a polo has none)', jumper: false, coat: false, hood: false, sleevesUp: true },
+  { name: "a jumper tied round her waist, her wax jacket left over the nearest quad's rack or gate", jumper: false, coat: false, hood: false, tied: true, leftCoat: true },
 ];
 
 /** What they wear for the weather, one set a look in turn: each girl a colour of her own, and Jess's hat with its bobble. */

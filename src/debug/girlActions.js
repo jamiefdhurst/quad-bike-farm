@@ -856,6 +856,32 @@ export function girlActions(g) {
       },
     },
     {
+      verb: 'tie',
+      label: '% ties her jumper round her waist (or puts it back on)',
+      run: (id) => {
+        const was = g.layers.toggleTie(id);
+        toast(was === 'none' ? `${nameOf(id)} has no jumper with her` : was === 'tied' ? `${nameOf(id)} ties her jumper round her waist` : `${nameOf(id)} puts her jumper back on`);
+      },
+    },
+    {
+      verb: 'sleeves',
+      label: '% pushes her sleeves up, or down',
+      run: (id) => {
+        const up = !g.layers.sleeves.up(id);
+        g.layers.setSleeves(id, up);
+        toast(`${nameOf(id)} ${up ? 'pushes her sleeves up' : 'pulls her sleeves down'}${girl(id).outfit.sleevesUp || !up ? '' : ' (nothing she has on has long sleeves to push up)'}`);
+      },
+    },
+    {
+      verb: 'leave',
+      label: "% leaves her coat out (over the nearest quad's front rack or gate)",
+      run: (id) => {
+        const spot = g.layers.leaveCoat(id);
+        if (!spot) return toast(`${nameOf(id)} has no coat on, or nowhere to leave it`);
+        toast(`${nameOf(id)} goes to leave her coat over ${spot.kind === 'quad' ? "a quad's front rack" : 'the gate'} once she is stood about`);
+      },
+    },
+    {
       verb: 'throttle',
       label: '% grabs the throttle (next ride with her on the back)',
       run: (id) => {

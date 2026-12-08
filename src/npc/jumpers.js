@@ -1,7 +1,9 @@
 // Jumpers from the barn. There are two on a rail in the barn, grey and beige, oversized and dull, and neither girl likes
 // them. When the day has been cold or wet for a while a girl stood about goes and puts one on; once it has been warm and
-// dry for a while she goes back and hangs it up. Pure logic: the game says what the weather and the girls are doing, does
-// the walking and the dressing this module asks for, and tells it back what happened.
+// dry for a while she goes back and hangs it up, or (as people really do, #186) ties it round her waist by its sleeves where
+// she stands, puts it back on there as it cools, and hangs it up when she is next by the rail. How often she ties it rather than
+// walking it back is hers (`jumperTieChance` in characters.js: Amy, who is tidy, half the time). Pure logic: the game says
+// what the weather and the girls are doing, does the walking and the dressing this module asks for, and tells it back what happened.
 
 export const DEFAULT_JUMPER_PARAMS = {
   startAfter: 40, // seconds into the game before anyone feels the cold
@@ -12,6 +14,7 @@ export const DEFAULT_JUMPER_PARAMS = {
   wetAbove: 0.25, // rain (0..1) above which she's wet
   range: 140, // metres: how far she'll walk to the barn for it
   timeout: 60, // seconds she has to get to the rail before it's forgotten
+  hangNear: 15, // metres from the rail within which a girl free with one tied round her waist goes and hangs it up (#186)
 };
 
 export const JUMPER_PARAM_RANGES = {
@@ -23,6 +26,7 @@ export const JUMPER_PARAM_RANGES = {
   wetAbove: [0, 1, 0.05],
   range: [10, 300, 5],
   timeout: [10, 180, 5],
+  hangNear: [0, 60, 1],
 };
 
 /** The jumpers on the rail, by where they hang, and the colours they have unless the farm deals others (dealJumperColours). */
@@ -74,11 +78,37 @@ export class Jumpers {
     this.forced = false; // fetch one at the first chance (the debug panel)
     this.asked = {}; // girl id -> 'fetch' | 'hang': the debug panel wants her to, whatever the weather
     this.manual = new Set(); // girls whose jumper was asked for, who keep it on until asked to take it off
+    this.tied = {}; // girl id -> true while hers is tied round her waist rather than on (#186); `worn` still says which
+    this.left = {}; // jumper or coat id -> { girl, spot }: left somewhere other than the rail (Coats: over a quad's rack or a gate, #186)
   }
 
   /** Whether the weather calls for one (Coats has its own). */
   wanted(weather) {
     return isJumperWeather(weather, this.p);
+  }
+
+  /** Whether `girl` wants hers now: the weather, and for a coat she left out, the day cooling too (Coats). */
+  wantedBy(girl, weather) {
+    return this.wanted(weather);
+  }
+
+  /** Whether hers is tied round her waist (#186). */
+  isTied(girl) {
+    return !!this.tied[girl];
+  }
+
+  /**
+   * What she does with it after a warm spell, where she stands (`g` from the update's girls): ties it round her waist (by her own
+   * `tieChance`, #186), else walks it back to the rail as she always did. Returns the event; Coats has its own.
+   */
+  takeOff(g, wearing) {
+    if (g.tieChance > 0 && this.random() < g.tieChance) {
+      this.tied[g.id] = true;
+      this.coldFor[g.id] = 0;
+      return { type: 'tie', girl: g.id, jumper: wearing };
+    }
+    this.pending[g.id] = { kind: 'hang', jumper: wearing, until: this.clock + this.p.timeout };
+    return { type: 'hang', girl: g.id, jumper: wearing };
   }
 
   /** Seconds of that weather before she goes for one, and of the other kind before she hangs it up (Coats has its own). */
@@ -90,15 +120,15 @@ export class Jumpers {
     return this.p.warmFor;
   }
 
-  /** Jumpers not on a girl and not about to be. */
+  /** Jumpers on the rail, not on a girl and not about to be. */
   free() {
-    const taken = new Set([...Object.values(this.worn), ...Object.values(this.pending).filter((j) => j.kind === 'fetch').map((j) => j.jumper)]);
+    const taken = new Set([...Object.values(this.worn), ...Object.keys(this.left), ...Object.values(this.pending).filter((j) => j.kind === 'fetch').map((j) => j.jumper)]);
     return this.list.filter((j) => !taken.has(j.id));
   }
 
-  /** Jumpers on the rail for drawing: not worn, though one being fetched still hangs there until she lifts it. */
+  /** Jumpers on the rail for drawing: not worn or left elsewhere, though one being fetched still hangs there until she lifts it. */
   onRail() {
-    const worn = new Set(Object.values(this.worn));
+    const worn = new Set([...Object.values(this.worn), ...Object.keys(this.left)]);
     return this.list.filter((j) => !worn.has(j.id));
   }
 
@@ -116,6 +146,8 @@ export class Jumpers {
   /** She got there and put it on. */
   dressed(girl, jumper) {
     delete this.pending[girl];
+    delete this.tied[girl];
+    delete this.left[jumper]; // from where she left it, if she did
     this.worn[girl] = jumper;
     this.warmFor[girl] = 0;
   }
@@ -125,6 +157,7 @@ export class Jumpers {
     this.manual.delete(girl);
     delete this.pending[girl];
     delete this.worn[girl];
+    delete this.tied[girl];
     this.coldFor[girl] = 0;
   }
 
@@ -136,9 +169,11 @@ export class Jumpers {
   /**
    * One step. `ctx`:
    *   weather: { warmth, rain }
-   *   girls: [{ id, free, x, z }]     free: stood about with nothing on
+   *   girls: [{ id, free, x, z, tieChance }]   free: stood about with nothing on; tieChance: how often she ties it round her waist
    *   rail: { x, z }                  where the jumpers hang
-   * Returns events: { type: 'fetch', girl, jumper } and { type: 'hang', girl, jumper }: she is to go to the rail and do it.
+   *   spots: [{ kind, id, x, z }]     where a coat can be left (Coats)
+   * Returns events: { type: 'fetch', girl, jumper } and { type: 'hang', girl, jumper }: she is to go to the rail and do it;
+   * { type: 'tie' | 'untie', girl, jumper }: she ties hers round her waist, or puts it back on, where she stands (#186).
    */
   update(dt, ctx) {
     const p = this.p;
@@ -148,10 +183,11 @@ export class Jumpers {
     for (const [girl, job] of Object.entries(this.pending)) if (this.clock > job.until) delete this.pending[girl];
     for (const g of ctx.girls) {
       const wearing = this.worn[g.id];
-      if (wearing) {
+      const tied = this.isTied(g.id);
+      if (wearing && !tied) {
         this.warmFor[g.id] = cold ? 0 : (this.warmFor[g.id] ?? 0) + dt;
       } else {
-        this.coldFor[g.id] = cold ? (this.coldFor[g.id] ?? 0) + dt : 0;
+        this.coldFor[g.id] = this.wantedBy(g.id, ctx.weather) ? (this.coldFor[g.id] ?? 0) + dt : 0;
       }
       if (!g.free || this.pending[g.id]) continue;
       const asked = this.asked[g.id];
@@ -170,12 +206,22 @@ export class Jumpers {
         events.push({ type: 'fetch', girl: g.id, jumper: jumper.id });
         continue;
       }
-      if (wearing) {
-        if (this.manual.has(g.id)) continue;
-        if (this.warmFor[g.id] >= this.offAfter) {
+      if (tied) {
+        // Round her waist: back on where she stands once she has been cold a while, or hung up if she is free by the rail.
+        if ((this.coldFor[g.id] ?? 0) >= this.onAfter) {
+          delete this.tied[g.id];
+          this.warmFor[g.id] = 0;
+          this.coldFor[g.id] = 0;
+          events.push({ type: 'untie', girl: g.id, jumper: wearing });
+        } else if (Math.hypot(ctx.rail.x - g.x, ctx.rail.z - g.z) <= (p.hangNear ?? 0)) {
           this.pending[g.id] = { kind: 'hang', jumper: wearing, until: this.clock + p.timeout };
           events.push({ type: 'hang', girl: g.id, jumper: wearing });
         }
+        continue;
+      }
+      if (wearing) {
+        if (this.manual.has(g.id)) continue;
+        if (this.warmFor[g.id] >= this.offAfter) events.push(this.takeOff(g, wearing, ctx));
         continue;
       }
       // Fetching one is an offer (offers, take); only the debug panel's forced one starts here.

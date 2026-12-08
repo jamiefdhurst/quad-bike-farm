@@ -102,4 +102,33 @@ describe('the wardrobe scene', () => {
     wardrobe(g, say);
     expect(g.companions.every((c) => c.overalls === null)).toBe(true);
   });
+
+  it('has the layers that come off: sleeves pushed up, a jumper tied round her waist and a coat left on the nearest rack or gate (#186)', () => {
+    const { g, say } = standIn();
+    const sleeves = {};
+    const left = {};
+    g.jumpers.tied = {};
+    g.coats.slung = (girl, coat, spot) => (left[coat] = { girl, spot });
+    g.coats.restoreLeft = () => Object.keys(left).forEach((k) => delete left[k]);
+    g.layers = {
+      spots: () => [{ kind: 'gate', id: 'south', x: 40, z: 7 }, { kind: 'quad', id: 'farm300', x: 8, z: 7 }, { kind: 'quad', id: 'hornet', x: 12, z: 7 }],
+      setSleeves: (id, up) => (sleeves[id] = up),
+    };
+    for (const c of g.companions) c.setJumperTied = function (col) { this.tied = col; };
+    g.sceneCounters = { wardrobe: LAYERS.findIndex((l) => l.name.startsWith('a jumper, its sleeves')) };
+    wardrobe(g, say);
+    expect(sleeves).toEqual({ amy: true, jess: true });
+    expect(g.companions[0].jumper).toBe('#jumperL');
+    const out = wardrobe(g, say); // her own sleeves rolled
+    expect(g.companions[0].jumper).toBe(null);
+    expect(out[0]).toMatch(/sleeves rolled/);
+    const tied = wardrobe(g, say);
+    expect(g.companions.map((c) => c.tied)).toEqual(['#jumperL', '#jumperR']);
+    expect(g.jumpers.tied).toEqual({ amy: true, jess: true });
+    expect(sleeves).toEqual({ amy: false, jess: false });
+    expect(left).toEqual({ coatL: { girl: 'amy', spot: expect.objectContaining({ id: 'farm300' }) }, coatR: { girl: 'jess', spot: expect.objectContaining({ id: 'south' }) } }); // a rack and a gate
+    expect(tied.join('\n')).toMatch(/amy's coat is over the farm300's front rack, 3 m off/i);
+    wardrobe(g, say); // the next outfit: brought back in
+    expect(left).toEqual({});
+  });
 });

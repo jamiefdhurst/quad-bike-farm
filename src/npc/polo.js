@@ -146,6 +146,18 @@ export const JUMPER = {
   placket: false,
 };
 
+// The jumper with its sleeves pushed up to just below her elbows when she's working or hot (#186, sleeves.js): the rib and the slack
+// of the sleeve bunched into a thick, loose turn-up round her forearm, a shade darker than the knit.
+export const JUMPER_PUSHED = {
+  ...JUMPER,
+  roughness: 0.97,
+  sleeveLength: 0.3,
+  sleeveFlare: 0, // no flare: pushed up, it is gathered, not hanging open
+  cuff: 0.07,
+  cuffEase: 0.009, // the knit bunched tight round her forearm, narrower than the sleeve over her upper arm (fuller, it read as a short sleeve)
+  bandShade: 0.6,
+};
+
 // The wax jacket from the barn, over the polo and the jumper: roomy, to the wrist, done up two thirds of the way with studs down
 // a storm flap so the V at the top shows what she has on under it, and below her hips a skirt of its own (her body's triangles
 // there are her legs'). Its corduroy collar is collar.js on its neck edge (COAT_COLLAR); the hood is hood.js.

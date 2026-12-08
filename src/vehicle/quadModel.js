@@ -665,9 +665,23 @@ function squareLamp(parent, x, y, z, w, h, lensMat, name) {
  * Tubular rack: a rounded hoop with cross slats, on legs down to the body.
  * `raised` adds a second hoop above, joined by uprights.
  */
+/**
+ * On a front rack, where a girl can leave her wax jacket (#186, items/slungCoat.js): an empty on the middle of its front rail's top, with the
+ * rack's depth and how high the rail stands over the slats it lies on.
+ */
+function markFrontRack(root, z0, z1, top, lip) {
+  if (z0 <= 0) return;
+  const mark = new THREE.Object3D();
+  mark.name = 'frontRackTop';
+  mark.position.set(0, top, Math.max(z0, z1));
+  mark.userData = { depth: Math.abs(z1 - z0), lip };
+  root.add(mark);
+}
+
 function rack(root, z0, z1, y, slats, legY, raised = 0, noLegs = false, mat = MAT.frame, decay = null) {
   const W = 0.41;
   const dir = Math.sign(z1 - z0);
+  markFrontRack(root, z0, z1, y + raised + 0.013, 0); // a raised hoop goes all round: a coat lies across its top
   const hoop = [[W, y, z0], [W, y, z1], [-W, y, z1], [-W, y, z0]];
   pipe(hoop, 0.013, mat, root, { bend: 0.06, closed: true, steps: 5 });
   for (let i = 1; i < slats; i++) {
@@ -930,6 +944,7 @@ function flatRack(root, z0, z1, y, legY) {
   const len = Math.abs(z1 - z0);
   const zc = (z0 + z1) / 2;
   const dir = Math.sign(z1 - z0);
+  markFrontRack(root, z0, z1, y + 0.07 + 0.012, 0.07); // its front lip, a hoop 7 cm up
   for (const s of [-1, 1]) box(0.026, 0.026, len + 0.026, MAT.frame, s * W, y, zc, root);
   for (const z of [z0, z1]) box(2 * W, 0.026, 0.026, MAT.frame, 0, y, z, root);
   const nx = 14;

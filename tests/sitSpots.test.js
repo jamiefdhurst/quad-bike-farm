@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { oneGirl, dress, OUTFITS_TRIED } from './helpers/clothesThrough.js';
 import { buildAllModels } from './helpers/vehicleModels.js';
 import { legPieces, sitPose, solids, legsInto, bonesThrough } from './helpers/sitSpots.js';
+import { sitOnTiedJumper } from '../src/npc/outfit.js';
 
 // The girls' legs where they sit on something that isn't a seat (#611): every rest spot on the farm, the bonfire's logs and the hut's bunk,
 // measured against their surfaces (src/npc/sitSpots.js); and every vehicle's pillion (astride and side-saddle both ways), front rack and
@@ -132,6 +133,7 @@ describe.each(['amy', 'jess'])('%s', (id) => {
       // Not her boiler suit (#185): she has it on only stood at the bench, and takes it off before she goes anywhere.
       if (OUTFITS_TRIED[name][0].overalls) continue;
       await dress(girl.rig, girl.base, name);
+      sitOnTiedJumper(girl.rig, true); // sat, she is on the body of a jumper tied round her waist, as the companion has it (#186)
       const pieces = legPieces(girl.rig).filter((p) => !seen.has(p.mesh.name));
       for (const p of pieces) seen.add(p.mesh.name);
       if (pieces.length) fn(name, pieces);

@@ -355,6 +355,9 @@ export async function buildWorldModels() {
   add('item', 'lunchBag', buildLunchBag);
   const { buildGeneratorModel } = await import('../../src/items/generatorModel.js');
   add('item', 'generator', buildGeneratorModel);
+  const { buildSlungCoat } = await import('../../src/items/slungCoat.js');
+  add('item', 'slungCoat gate', buildSlungCoat, (b) => b('#4b4a32'));
+  add('item', 'slungCoat rack', buildSlungCoat, (b) => b('#5a4630', { flat: 0.3, rise: 0.05, back: 0.46, fronts: 0.34 }));
   const { buildRackStrap } = await import('../../src/items/rackStrap.js');
   add('item', 'rackStrap', buildRackStrap, (b) => b('can'));
   const { buildRound, buildLog } = await import('../../src/items/woodPieces.js');

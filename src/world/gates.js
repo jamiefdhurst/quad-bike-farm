@@ -63,10 +63,11 @@ export function inTheWay(x, z, things, radius) {
  * be null) and `gap` is the hedge gap in fields.js, whose `shut` is kept in step.
  */
 export class Gate {
-  constructor({ id, x, z, open = false, params = DEFAULT_GATE_PARAMS, pose = () => {}, solid = null, swungSolid = null, gap = null }) {
+  constructor({ id, x, z, open = false, params = DEFAULT_GATE_PARAMS, pose = () => {}, solid = null, swungSolid = null, gap = null, hang = null }) {
     this.id = id;
     this.x = x;
     this.z = z;
+    this.hang = hang; // where a girl can sling her wax jacket over its top bar (#186): an empty on the leaf, or null for a gate without one
     this.state = new GateState(open, params);
     this.pose = pose;
     this.solid = solid;

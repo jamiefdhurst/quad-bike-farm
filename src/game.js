@@ -252,6 +252,7 @@ import { DEFAULT_BODY_SHAKE_PARAMS, BODY_SHAKE_PARAM_RANGES } from './npc/bodySh
 import { Jumpers, JUMPER_PARAM_RANGES, dealJumperColours } from './npc/jumpers.js';
 import { JumperRail } from './world/jumperRail.js';
 import { Coats, COAT_PARAM_RANGES, dealCoatColours } from './npc/coats.js';
+import { LayersHost } from './npc/layersHost.js';
 import { Headgear, HEADGEAR_PARAM_RANGES } from './npc/headgear.js';
 import { HelmetView } from './npc/helmetView.js';
 import { HelmetHooks } from './world/helmetHooks.js';
@@ -1212,6 +1213,7 @@ export class Game {
     // Wax jackets at the far end of the same rack, for the rain (npc/coats.js), in this farm's colours too.
     this.coats = new Coats(undefined, Math.random, dealCoatColours(createRandom(this.farmSeed ^ 0xc0a7)));
     this.jumperRail = new JumperRail(this.scene, this.world.layout, (x, z) => this.world.heightAt(x, z), this.jumpers.list, this.coats.list);
+    this.layers = new LayersHost(this); // the two, tied round her waist, sleeves up, a coat left on a rack or gate (npc/layersHost.js, #186)
     // Helmets and goggles from the hooks by the barn's south wall (npc/headgear.js): yours, and one on each girl's head when she wears hers.
     this.headgear = new Headgear(undefined, createRandom(this.seed ^ 0x4e1a));
     this.helmetHooks = new HelmetHooks(this.scene, this.world.layout, (x, z) => this.world.heightAt(x, z));
@@ -4325,6 +4327,7 @@ export class Game {
     const save = this.farm.save;
     if (!save) return;
     restoreGirls(this, save.girls, this.farmParams);
+    this.showRack(); // a coat left over a quad's rack or a gate yesterday is still there, and not on the barn's rack (#186)
     this.achievements.restore(save.bucket);
     this.discoveries.restore(save.learnt);
     this.records.restore(save.records);
@@ -9148,87 +9151,9 @@ export class Game {
     this.flaskSet = null;
   }
 
-  // Jumpers from the barn ------------------------------------------------------
-
-  /** What jumpers need to know (npc/jumpers.js): the weather, the girls and the rail. */
-  jumpersContext() {
-    const girls = this.companions.map((c) => ({ id: c.character.id, free: c.availability().free, x: c.root.position.x, z: c.root.position.z }));
-    return { weather: this.weather, girls, rail: this.world.layout.jumperRail };
-  }
-
-  updateJumpers(dt) {
-    for (const e of this.jumpers.update(dt, this.jumpersContext())) this.handleJumperEvent(e);
-  }
-
-  /** Acts on jumpers (npc/jumpers.js): fetching one (a choice she made, or asked), hanging it back up. */
-  handleJumperEvent(e) {
-    if (!e) return;
-    const c = this.companions.find((o) => o.character.id === e.girl);
-    const rail = this.world.layout.jumperRail;
-    const colour = this.jumpers.colourOf(e.jumper);
-    const act = e.type === 'fetch'
-      ? () => {
-          this.jumpers.dressed(e.girl, e.jumper);
-          c.setJumper(colour);
-          c.voice.say('jumperOn', { urgent: true, chance: 0.9 });
-          this.showRack();
-        }
-      : () => {
-          this.jumpers.hung(e.girl);
-          c.setJumper(null);
-          c.voice.say('jumperOff', { urgent: true, chance: 0.8 });
-          this.showRack();
-        };
-    // In and out through the big doors: they're on the +x side, so go through the doorway first (and back out through it after).
-    const door = rail.door;
-    if (!c.sneakTo(rail.stand, act, 2.6, { via: door.in, out: door.out })) this.jumpers.cancel(e.girl);
-  }
-
-
-  // Wax jackets from the barn ---------------------------------------------------
-
-  /** Fetching and hanging up a coat (only while the girls are left to themselves), and her hood up or down with the rain. */
-  updateCoats(dt, auto) {
-    const ctx = this.jumpersContext();
-    if (auto) for (const e of this.coats.update(dt, ctx)) this.handleCoatEvent(e);
-    else this.coats.clock += dt;
-    const girls = this.companions.map((c) => {
-      const id = c.character.id;
-      const inClosed = !!c.quad && c.fsm.is('mounting', 'driving', 'seated', 'shuffling') && !this.girlRide(c);
-      return { id, helmet: this.headgear.wearing(id), covered: !!c.coveredNow || inClosed };
-    });
-    for (const e of this.coats.updateHoods(this.weather.rain, girls)) {
-      const c = this.companions.find((o) => o.character.id === e.girl);
-      c.setHood(e.up);
-      if (e.up) c.voice.say('hoodUp', { chance: 0.5 });
-    }
-  }
-
-  /** Acts on coats (npc/coats.js) as on jumpers: to the rack through the big doors, then on or off. */
-  handleCoatEvent(e) {
-    if (!e) return;
-    const c = this.companions.find((o) => o.character.id === e.girl);
-    const rail = this.world.layout.jumperRail;
-    const act = e.type === 'fetch'
-      ? () => {
-          this.coats.dressed(e.girl, e.jumper);
-          c.setCoat(this.coats.colourOf(e.jumper));
-          c.voice.say('coatOn', { urgent: true, chance: 0.9 });
-          this.showRack();
-        }
-      : () => {
-          this.coats.hung(e.girl);
-          c.setCoat(null);
-          c.voice.say('coatOff', { urgent: true, chance: 0.8 });
-          this.showRack();
-        };
-    const door = rail.door;
-    if (!c.sneakTo(rail.stand, act, 2.6, { via: door.in, out: door.out })) this.coats.cancel(e.girl);
-  }
-
-  /** What hangs on the rack: the jumpers and coats nobody has on. */
+  /** What hangs on the barn's rack, and the coats left out over a quad's rack or a gate (npc/layersHost.js). */
   showRack() {
-    this.jumperRail.show([...this.jumpers.onRail(), ...this.coats.onRail()].map((j) => j.id));
+    this.layers.showRack();
   }
 
   // Helmets and goggles -----------------------------------------------------
@@ -11470,8 +11395,9 @@ export class Game {
     if (auto || this.girlBench.active || this.girlBench.pending) this.guard.run('updateGirlBench', () => this.updateGirlBench(dt));
     if (auto || this.phoneCalls.active) this.guard.run('updatePhoneCall', () => this.updatePhoneCall(dt));
     this.guard.run('updateDares', () => this.updateDares(dt));
-    if (auto) this.guard.run('updateJumpers', () => this.updateJumpers(dt));
-    this.guard.run('updateCoats', () => this.updateCoats(dt, auto));
+    if (auto) this.guard.run('updateJumpers', () => this.layers.updateJumpers(dt));
+    this.guard.run('updateCoats', () => this.layers.updateCoats(dt, auto));
+    this.guard.run('updateSleeves', () => this.layers.updateSleeves(dt)); // her sleeves up when working or hot (#186)
     this.guard.run('updateHeadgear', () => this.updateHeadgear(dt, ridden));
     if (auto || this.dieselMistake.forced) this.guard.run('updateDieselMistake', () => this.updateDieselMistake(dt, ridden));
     this.bell.update(dt);
