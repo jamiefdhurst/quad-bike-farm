@@ -7,7 +7,7 @@
 // takes it off once it is done (#185); one who doesn't (Jess) gets grease on her clothes with each step.
 
 import { BenchJob, JOBS } from '../workshop/benchJobs.js';
-import { suitsUp } from './overalls.js';
+import { suitsUp, overallsOddsOf } from './overalls.js';
 
 export const DEFAULT_GIRL_BENCH_PARAMS = {
   startAfter: 60, // seconds into the game before a girl thinks of it herself
@@ -132,7 +132,7 @@ export class GirlBench {
   offers(ctx) {
     const p = this.p;
     if (this.session || this.pending || !ctx.bay || this.clock < p.startAfter || this.clock < this.cooldownUntil) return [];
-    return ctx.girls.filter((g) => g.free && g.distance <= p.girlRange && g.weight > 0 && (!ctx.bay.only || g.id === ctx.bay.only)).map((g) => ({ key: 'benchWork', girl: g.id, unit: ctx.bay.unit, kind: ctx.bay.kind, slips: this.random() < (g.slip ?? 0), suit: suitsUp(g.overalls, this.random), weight: p.weight * g.weight }));
+    return ctx.girls.filter((g) => g.free && g.distance <= p.girlRange && g.weight > 0 && (!ctx.bay.only || g.id === ctx.bay.only)).map((g) => ({ key: 'benchWork', girl: g.id, unit: ctx.bay.unit, kind: ctx.bay.kind, slips: this.random() < (g.slip ?? 0), suit: suitsUp(g.overalls ?? overallsOddsOf(g.id), this.random), weight: p.weight * g.weight }));
   }
 
   take(o) {
@@ -140,8 +140,9 @@ export class GirlBench {
   }
 
   /** Starts it (her choice, or the debug panel's). Returns { type: 'go', girl, unit, kind, how }, or null if it is already on. */
-  begin(girl, unit, kind, how, { slips = false, suit = false } = {}) {
+  begin(girl, unit, kind, how, { slips = false, suit = null } = {}) {
     if (this.session || this.pending || !JOBS[kind]) return null;
+    if (suit === null) suit = suitsUp(overallsOddsOf(girl), this.random); // asked, rather than offered: her own odds (#185)
     this.session = { girl, how, unit, kind, job: new BenchJob(kind, this.benchParams, this.spares), phase: 'going', t: 0, extra: 0, slips, suit, suited: false, asks: 0, askedAt: -1, ask: null, missed: false, said: new Set() };
     return { type: 'go', girl, unit, kind, how };
   }

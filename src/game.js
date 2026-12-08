@@ -368,8 +368,7 @@ import { CabMistView } from './effects/cabMistView.js';
 import { DEFAULT_LENS_PARAMS, LENS_PARAM_RANGES, createLens, updateLens, wipeLens, leaderAhead, isOpenVehicle, lensCoverage, addSplat } from './effects/lensMud.js';
 import { LensMudView } from './effects/lensMudView.js';
 import { DEFAULT_SOAK_PARAMS, SOAK_PARAM_RANGES, updateSoak, soakNoticing, soakRemarked } from './npc/soaking.js';
-import { DEFAULT_MUDDY_PARAMS, MUDDY_PARAM_RANGES, updateMuddiness, noticing, markRemarked, addGrease } from './npc/muddiness.js';
-import { suitsUp, suitColour } from './npc/overalls.js';
+import { DEFAULT_MUDDY_PARAMS, MUDDY_PARAM_RANGES, updateMuddiness, noticing, markRemarked } from './npc/muddiness.js';
 import { DEFAULT_COMPLEXION_PARAMS, COMPLEXION_PARAM_RANGES, updateComplexion } from './npc/complexion.js';
 import { BreathView } from './effects/breathView.js';
 import { Workshop } from './workshop/workshop.js';
@@ -6394,7 +6393,6 @@ export class Game {
         distance: Math.hypot(g.root.position.x - b.x, g.root.position.z - b.z),
         weight: g.params.benchWeight ?? 0,
         slip: g.params.benchSlip ?? 0,
-        overalls: g.character.overallsOdds ?? 0, // the chance she pulls her boiler suit on first (#185)
       })),
     };
   }
@@ -6408,7 +6406,7 @@ export class Game {
     const plan = this.benchWorkPlan();
     if (plan.why) return this.hud.toast(`${c.name} can't: ${plan.why}`);
     c.interrupt();
-    this.handleGirlBench(this.girlBench.begin(id, plan.unit, plan.kind, 'asked', { slips: (c.params.benchSlip ?? 0) >= 0.5, suit: suitsUp(c.character.overallsOdds, this.girlBench.random) }));
+    this.handleGirlBench(this.girlBench.begin(id, plan.unit, plan.kind, 'asked', { slips: (c.params.benchSlip ?? 0) >= 0.5 }));
   }
 
   updateGirlBench(dt) {
@@ -6435,6 +6433,7 @@ export class Game {
     if (!e) return;
     const c = this.companions.find((o) => o.character.id === e.girl);
     if (!c) return this.girlBench.cancel();
+    if (c.benchClothes(e)) return; // her boiler suit on or off, or grease on her clothes (#185)
     const gb = this.girlBench;
     const unit = e.unit && this.units.find((u) => u.id === e.unit);
     if (e.type === 'go') {
@@ -6451,10 +6450,6 @@ export class Game {
       this.notebook.note(unit, { kind: 'job', job: e.kind, botched: e.botched }, { saw: true });
       c.voice.say(e.botched ? 'benchGirlBotched' : 'benchGirlDone', { force: true });
       if (!e.botched) this.favour.add(e.girl, gb.p.favourDone);
-    } else if (e.type === 'suit') {
-      c.setOveralls(e.on ? suitColour(e.girl) : null); // her boiler suit on over everything, or off again (#185)
-    } else if (e.type === 'grease') {
-      addGrease(c.mucky, e.amount); // a step without it: grease on her clothes (#185)
     } else if (e.type === 'handover') {
       c.voice.say('benchHandOver', { force: true });
     } else if (e.type === 'gaveUp') {

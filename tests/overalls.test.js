@@ -7,6 +7,7 @@ import { createMuddiness, updateMuddiness, addGrease, cleanUp, DEFAULT_MUDDY_PAR
 import { withOveralls, bodyColours } from '../src/npc/outfit.js';
 import { mudKindOfPart } from '../src/effects/girlMud.js';
 import { Game } from '../src/game.js';
+import { Companion } from '../src/npc/companion.js';
 
 // Overalls for the bench (#185): Amy pulls her boiler suit on before a job at the bench and takes it off after; Jess doesn't, and gets
 // grease on her clothes.
@@ -24,7 +25,9 @@ function run(gb, { ctx = () => ok, max = 300 } = {}) {
 
 /** A girl as handleGirlBench sees her: what it does to her suit and her mud. */
 function girl(id) {
-  return { character: { id }, outfit: {}, mucky: createMuddiness(), setOveralls: vi.fn(), release: vi.fn(), hold: vi.fn(), voice: { say: vi.fn() } };
+  const g = { character: { id }, outfit: {}, mucky: createMuddiness(), setOveralls: vi.fn(), release: vi.fn(), hold: vi.fn(), voice: { say: vi.fn() } };
+  g.benchClothes = (e) => Companion.prototype.benchClothes.call(g, e);
+  return g;
 }
 
 describe('Who puts a boiler suit on', () => {
@@ -55,6 +58,15 @@ describe('Who puts a boiler suit on', () => {
     expect(jess.suit).toBe(false);
     gb.take(amy);
     expect(gb.session.suit).toBe(true);
+  });
+
+  it('goes by her own odds when she is asked to the bench rather than offering', () => {
+    const amy = make();
+    amy.begin('amy', 'q', 'plug', 'asked');
+    expect(amy.session.suit).toBe(true);
+    const jess = make();
+    jess.begin('jess', 'q', 'plug', 'asked', { slips: true });
+    expect(jess.session.suit).toBe(false);
   });
 });
 
