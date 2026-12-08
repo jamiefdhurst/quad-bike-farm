@@ -2483,6 +2483,15 @@ export const FAQ_SECTIONS = [
         tip: 'The girls wear shorts on a warm day; on a cold one, jeans, leggings or joggers in their wellies.',
       },
       {
+        q: 'Why is a girl in a gilet?',
+        a: `It's a cool day. On a day no warmer than 14°C at its warmest a girl may put on a quilted gilet over her polo or plaid, navy,
+          bottle green or dark olive, quilted in diamonds or in channels, with press studs down the front, a stand-up collar, two hip
+          pockets and sometimes a chest pocket. It has seen a few days on the farm, so it's grubby low down with a bit of straw stuck to it.
+          Amy wears one more often than Jess. It's dealt each morning with the rest of her clothes and lasts the day: if she fetches a
+          jumper it goes on under the gilet, and her wax jacket goes on over it.`,
+        tip: 'On a cool day a girl may wear a quilted gilet over her polo, under her wax jacket if it rains.',
+      },
+      {
         q: "Why is a girl's shirt flapping about?",
         a: `On a day she wears her plaid shirt open, its fronts hang free below her chest, and the wind gets under them. On a breezy day
           they lift a little and flutter; riding on the back of a quad at speed they stream out to her sides and flap, more the faster

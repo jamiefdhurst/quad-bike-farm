@@ -1,10 +1,11 @@
 // The wardrobe scene's looks: every outfit the girls can be dealt (npc/outfits.js), each with every layer the barn's rack adds
-// (a jumper, a wax jacket with its hood down or up, both), and in turn what they wear for the weather (npc/accessories.js). One look at
+// (a jumper, a wax jacket with its hood down or up, both, and a gilet: #184), and in turn what they wear for the weather (npc/accessories.js). One look at
 // a time, in a fixed order, so running the scene again shows the next. Each look also brings the next of their bottoms and what is on their
 // feet (npc/bottoms.js). Pure: the scene (sceneSetups.js) does the dressing.
 
 import { HAT_COLOURS, GLOVE_COLOURS, HAIR_BAND_COLOURS } from '../npc/accessories.js';
 import { SOCK_COLOURS } from '../npc/bottoms.js';
+import { GILET_COLOURS, NO_GILET } from '../npc/gilet.js';
 
 /** What she wears on top, as a patch on her style (`completeStyle`). `kind` is an OUTFIT_KINDS key. */
 export const OUTFIT_LOOKS = [
@@ -26,6 +27,11 @@ export const LAYERS = [
   { name: 'a wax jacket, hood down', jumper: false, coat: true, hood: false },
   { name: 'a wax jacket, hood up', jumper: false, coat: true, hood: true },
   { name: 'a jumper under a wax jacket, hood up', jumper: true, coat: true, hood: true },
+  // A gilet (#184), dealt for a cool day rather than from the rack: alone, diamond-quilted with a chest pocket; over a jumper,
+  // channel-quilted; and under a wax jacket.
+  { name: 'a gilet', jumper: false, coat: false, hood: false, gilet: { quilt: 'diamond', giletChest: true } },
+  { name: 'a gilet over a jumper', jumper: true, coat: false, hood: false, gilet: { quilt: 'channel', giletChest: false } },
+  { name: 'a gilet under a wax jacket', jumper: false, coat: true, hood: false, gilet: { quilt: 'channel', giletChest: true } },
 ];
 
 /** What they wear for the weather, one set a look in turn: each girl a colour of her own, and Jess's hat with its bobble. */
@@ -72,7 +78,9 @@ export function wardrobeLook(n) {
 export function styleFor(look, girlId, canWear, girlIndex = 0) {
   const o = look.outfit;
   const ok = (!o.only || o.only.includes(girlId)) && canWear(o.style.kind);
-  return { ...(ok ? o.style : OUTFIT_LOOKS[0].style), ...NO_WEATHER_THINGS, ...(look.accessories?.patch(girlIndex) ?? {}), ...(look.bottoms?.patch(girlIndex) ?? {}) };
+  // A look with a gilet gives each girl her own colour of it.
+  const gilet = look.layer?.gilet ? { ...look.layer.gilet, gilet: GILET_COLOURS[girlIndex % GILET_COLOURS.length].colour } : NO_GILET;
+  return { ...(ok ? o.style : OUTFIT_LOOKS[0].style), ...NO_WEATHER_THINGS, ...(look.accessories?.patch(girlIndex) ?? {}), ...(look.bottoms?.patch(girlIndex) ?? {}), ...gilet };
 }
 
 export function describeLook(look) {

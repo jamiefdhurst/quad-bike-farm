@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { buildTop, buildInset, buttonShape, slitShape, layOnCloth, poloFields, tuckSleeves, hiddenUnder, logoThread, POLO, JUMPER, COAT, SOFTSHELL, PLAID, PLAID_OVER, PLAID_OPEN, OVER_POLO, SHIRT, SHIRT_OVER, SHIRT_ROLLED, SHIRT_ROLLED_OVER, frontMiddle } from './polo.js';
+import { buildTop, buildInset, buttonShape, slitShape, layOnCloth, poloFields, tuckSleeves, hiddenUnder, logoThread, POLO, JUMPER, COAT, SOFTSHELL, PLAID, PLAID_OVER, PLAID_OPEN, OVER_POLO, SHIRT, SHIRT_OVER, SHIRT_ROLLED, SHIRT_ROLLED_OVER, GILET, GILET_OVER_JUMPER, frontMiddle } from './polo.js';
 import { buildTie } from './tie.js';
 import { shirtButtonsUndone } from './outfits.js';
 import { buildCropTop } from './crop.js';
 import { buildShorts, SHORTS, BOTTOM_CUTS } from './shorts.js';
 import { bottomsOf, feetOf, BOTTOM_COLOURS, TRAINER_COLOUR } from './bottoms.js';
 import { bottomsMaterial, trackBend } from './bottomsLook.js';
-import { buildCollar, COLLAR, COAT_COLLAR, SHIRT_COLLAR, SHIRT_UNDER_COLLAR, OVER_COLLAR, POINT_COLLAR, POLO_UNDER_SHIRT_COLLAR } from './collar.js';
+import { buildCollar, COLLAR, COAT_COLLAR, SHIRT_COLLAR, SHIRT_UNDER_COLLAR, OVER_COLLAR, POINT_COLLAR, POLO_UNDER_SHIRT_COLLAR, GILET_COLLAR } from './collar.js';
 import { buildHood, lowerHood, intoHood, chestShare, tartan } from './hood.js';
 import { COAT_COLLAR_COLOUR } from './coats.js';
 import { measureHead, RIM_BELOW_CROWN } from './helmetView.js';
@@ -16,6 +16,7 @@ import { PonytailSwing } from './ponytailView.js';
 import { unskin, smoothNormals, blendWeights, vec } from './garmentMesh.js';
 import { bodyNormals, shapeFigure } from './figure.js';
 import { accessoriesShown, onHead } from './accessories.js';
+import { layersOn, buildStraw, STRAW_COLOUR } from './gilet.js';
 import { BEANIE, SUNGLASSES, HAIR_BAND, beanieGeometry, bobbleGeometry, sunglassesFlat, layOnHead, hingeAt, hairBandGeometry, bandAxes, bandUnder, headDir, dirAngles, rimElevation, hash2 } from './headwear.js';
 
 // Outfits for the companion. The Quaternius model is textured from a tiny palette (one flat colour per band), so her hair and the
@@ -900,6 +901,11 @@ function freshBodyData(rig, body, cover) {
   }
   const bones = {};
   for (const name of Object.keys(rig.bones)) bones[name] = bonePos(rig, name).toArray();
+  // Each bone's own skin, as a point it carries alone has it: a top that leaves her arms bare is carried by her body alone (polo.js, `armless`).
+  const boneSkins = body.skeleton.bones.map((_, b) => {
+    const e = sum.fromArray(bm.slice(b * 16, b * 16 + 16)).premultiply(body.bindMatrixInverse).multiply(body.bindMatrix).premultiply(toRoot).multiply(fromRoot).elements;
+    return [e[0], e[4], e[8], e[12], e[1], e[5], e[9], e[13], e[2], e[6], e[10], e[14]];
+  });
   const pal = paletteUv(body, c);
   const bands = Object.entries(PALETTE);
   const paint = (i) => bands.find(([, c]) => pal?.is(i, c))?.[0] ?? 'other';
@@ -917,7 +923,7 @@ function freshBodyData(rig, body, cover) {
   const across = hipsAt && leftAt && rightAt ? leftAt.clone().sub(rightAt).normalize() : null;
   const onMirror = across ? verts.map((v) => Math.abs(new THREE.Vector3(...v.bind).sub(hipsAt).dot(across)) < 0.002) : [];
   const middle = frontMiddle(verts, (i) => onMirror[i], bones.Neck);
-  return { verts, covered: !!c, index: c ? [...c.index] : g.index ? [...g.index.array] : [...Array(pos.count).keys()], boneNames: body.skeleton.bones.map((b) => b.name), bones, paint, waist, fromRoot, split, middle };
+  return { verts, covered: !!c, index: c ? [...c.index] : g.index ? [...g.index.array] : [...Array(pos.count).keys()], boneNames: body.skeleton.bones.map((b) => b.name), bones, boneSkins, paint, waist, fromRoot, split, middle };
 }
 
 /** The body's paint under the polo garment: shirt up to a little below the garment's neckline, skin above, so none shows. */
@@ -1035,7 +1041,9 @@ function addTop(rig, name, color, spec) {
   const fabric = (cut = {}) =>
     spec.plaid
       ? plaidMaterial(color, data, { vertexColors: true, roughness: spec.roughness, side: THREE.DoubleSide }, cut)
-      : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: spec.roughness ?? (spec === JUMPER ? 0.97 : 0.92), side: THREE.DoubleSide });
+      : spec.quilt && !cut.along
+        ? giletMaterial(data, spec.quiltKind, { vertexColors: true, roughness: spec.roughness, side: THREE.DoubleSide })
+        : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: spec.roughness ?? (spec === JUMPER ? 0.97 : 0.92), side: THREE.DoubleSide });
   made.fabric = fabric;
   made.tint = tint;
   made.mesh = skinnedFromArrays(
@@ -1083,6 +1091,35 @@ function addTop(rig, name, color, spec) {
     const index = pk.tris.flat();
     const positions = pk.verts.map((q) => q.bind);
     skinnedFromArrays(rig, body, data, `${name}Pocket`, { positions, normals: smoothArrayNormals(positions, index), weights: pk.verts.map((q) => q.weights), colors: shading, index }, fabric());
+  }
+  if (spec.quilt) {
+    // Its dirt is measured from its own hem to its top, and its quilting about her middle (giletMaterial).
+    const u = made.mesh.material.userData.gilet;
+    const at = (q) => new THREE.Vector3(...q).applyMatrix4(data.fromRoot).dot(u.giletUp.value) * u.giletMetre.value;
+    const heights = shell.verts.map((q) => at(q.bind));
+    u.giletLow.value = Math.min(...heights);
+    u.giletHigh.value = Math.max(...heights);
+    const neck = new THREE.Vector3(...data.bones.Neck).applyMatrix4(data.fromRoot).multiplyScalar(u.giletMetre.value);
+    u.giletMiddle.value.set(neck.dot(u.giletAcross.value), neck.dot(u.giletFront.value));
+    // Its pockets (welts in its own cloth, unquilted, their openings dark) and a few bits of straw caught on it (gilet.js), as one mesh, one draw.
+    const straw = buildStraw(shell, { seed: [...color].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7) });
+    const hay = new THREE.Color(STRAW_COLOUR);
+    const positions = [];
+    const weights = [];
+    const colors = [];
+    const index = [];
+    const add = (piece, tone) => {
+      const base = positions.length;
+      piece.verts.forEach((q, k) => {
+        positions.push(q.bind);
+        weights.push(q.weights);
+        colors.push(tone.r * piece.shade[k], tone.g * piece.shade[k], tone.b * piece.shade[k]);
+      });
+      for (const t of piece.tris) index.push(...t.map((i) => i + base));
+    };
+    for (const pk of built.pockets ?? []) add(pk, tint);
+    add(straw, hay);
+    skinnedFromArrays(rig, body, data, `${name}Pockets`, { positions, normals: smoothArrayNormals(positions, index), weights, colors, index }, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: THREE.DoubleSide }));
   }
   if (!placket) return made;
 
@@ -1352,7 +1389,7 @@ function addCrop(rig, color) {
  */
 function addCoat(rig, color, under = null) {
   const coat = wearTop(rig, 'coat', color, COAT);
-  if (!coat) return;
+  if (!coat) return null;
   // What's under it tucked inside it (#1143), as under a jumper, and what it hides left undrawn.
   if (under) tuckUnder(under, coat);
   hideUnder(under, coat);
@@ -1365,10 +1402,143 @@ function addCoat(rig, color, under = null) {
     return { hood: rig.hood };
   });
   rig.hood = kept?.hood ?? null;
+  return coat;
 }
 
 /** A logo of the outfit's own (a firm's name, `{ text, thread }`) over a top's: none leaves the top's as it is. */
 const logoOf = (spec, logo) => (logo && spec.logo ? { logo: { ...spec.logo, ...(spec.wordLogo ?? {}), ...logo } } : {});
+
+/**
+ * The gilet (GILET, #184) over her top, or over her jumper further out: quilted by its material, its pockets and a chest pocket if it has
+ * one in its own cloth, and a few bits of straw caught on it.
+ */
+function wearGilet(rig, style, jumper) {
+  const base = jumper ? GILET_OVER_JUMPER : GILET;
+  const spec = { ...base, quiltKind: style.quilt ?? 'diamond', ...(style.giletChest ? { pockets: [...base.pockets, base.chestPocket] } : {}) };
+  return wearTop(rig, 'gilet', style.gilet, spec);
+}
+
+/**
+ * A quilted gilet's cloth, drawn by its material from the stored shape as the plaid's check is: the stitching (diamonds, or channels
+ * across her) a dark line, the cloth puffed up between (shaded and bumped, so the light catches each puff), and the dirt of being worn
+ * round the farm, thickest low down and on the front where she leans on things. Vertex colours shade it.
+ */
+function giletMaterial(data, kind, options = {}) {
+  const mat = new THREE.MeshStandardMaterial(options);
+  const scale = new THREE.Vector3().setFromMatrixScale(data.fromRoot).x;
+  // Her up, across and front in the mesh's own space, and its units to metres.
+  const dir = (x, y, z) => new THREE.Vector3(x, y, z).transformDirection(data.fromRoot);
+  const uniforms = {
+    giletUp: { value: dir(0, 1, 0) },
+    giletAcross: { value: dir(1, 0, 0) },
+    giletFront: { value: dir(0, 0, 1) },
+    giletMetre: { value: 1 / scale },
+    giletLow: { value: 0 },
+    giletHigh: { value: 1 },
+    giletDiamond: { value: kind === 'channel' ? 0 : 1 },
+    giletMiddle: { value: new THREE.Vector2() }, // her middle, across and front (m), set when it is made
+  };
+  mat.userData.gilet = uniforms;
+  mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vGiletPos;\nvarying vec3 vGiletNormal;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGiletPos = position;\nvGiletNormal = normal;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+varying vec3 vGiletPos;
+varying vec3 vGiletNormal;
+uniform vec3 giletUp;
+uniform vec3 giletAcross;
+uniform vec3 giletFront;
+uniform float giletMetre;
+uniform float giletLow;
+uniform float giletHigh;
+uniform float giletDiamond;
+uniform vec2 giletMiddle;
+float giletHash(vec3 p) {
+  p = fract(p * 0.3183099 + 0.1);
+  p *= 17.0;
+  return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+float giletNoise(vec3 x) {
+  vec3 i = floor(x);
+  vec3 f = fract(x);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(mix(giletHash(i), giletHash(i + vec3(1, 0, 0)), f.x), mix(giletHash(i + vec3(0, 1, 0)), giletHash(i + vec3(1, 1, 0)), f.x), f.y),
+    mix(mix(giletHash(i + vec3(0, 0, 1)), giletHash(i + vec3(1, 0, 1)), f.x), mix(giletHash(i + vec3(0, 1, 1)), giletHash(i + vec3(1, 1, 1)), f.x), f.y),
+    f.z);
+}
+// x: how far up the puff each point is (0 on a seam, 1 in the middle of one); y: the stitch line.
+vec2 giletQuilt() {
+  vec3 q = vGiletPos * giletMetre;
+  float up = dot(q, giletUp);
+  float across = dot(q, giletAcross);
+  float fore = dot(q, giletFront);
+  // Round her: the angle about her middle, as a length at about her own girth, so the quilting runs on round her sides unbroken and
+  // keeps its shape over her bust (blended between front and side projections by facing, it ran into rings there).
+  float aroundHer = atan(across - giletMiddle.x, fore - giletMiddle.y) * 0.15;
+  float h;
+  float seam;
+  if (giletDiamond > 0.5) {
+    float s = 0.068; // a diamond about 7 cm across
+    vec2 d = vec2(aroundHer + up, aroundHer - up) / s;
+    vec2 f = fract(d);
+    vec2 g = sin(3.14159 * f);
+    h = sqrt(max(0.0, g.x * g.y));
+    vec2 e = min(f, 1.0 - f) * s;
+    seam = 1.0 - smoothstep(0.0012, 0.0026, min(e.x, e.y));
+  } else {
+    float s = 0.075; // channels about 7.5 cm deep
+    float f = fract(up / s);
+    h = sqrt(max(0.0, sin(3.14159 * f)));
+    seam = 1.0 - smoothstep(0.0012, 0.0026, min(f, 1.0 - f) * s);
+  }
+  return vec2(h, seam);
+}
+vec3 giletBump(vec3 surfPos, vec3 surfNorm, vec2 dHdxy, float faceDir) {
+  vec3 sx = dFdx(surfPos);
+  vec3 sy = dFdy(surfPos);
+  vec3 r1 = cross(sy, surfNorm);
+  vec3 r2 = cross(surfNorm, sx);
+  float det = dot(sx, r1) * faceDir;
+  vec3 grad = sign(det) * (dHdxy.x * r1 + dHdxy.y * r2);
+  return normalize(abs(det) * surfNorm - grad);
+}`,
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+{
+  vec2 qz = giletQuilt();
+  diffuseColor.rgb *= mix(0.62, 1.0, qz.x) * (1.0 - 0.5 * qz.y);
+  // Dirt: brown and dull, in soft patches, thickest towards the hem and a little more on her front.
+  vec3 q = vGiletPos * giletMetre;
+  float low = 1.0 - clamp((dot(q, giletUp) - giletLow) / max(0.01, giletHigh - giletLow), 0.0, 1.0);
+  float front = clamp(dot(normalize(vGiletNormal), giletFront), 0.0, 1.0);
+  float blot = giletNoise(q * 22.0) * 0.6 + giletNoise(q * 70.0) * 0.4;
+  // Mostly in its bottom quarter, at the hem and over her seat, little higher up.
+  float dirt = smoothstep(0.6, 0.9, blot + low * 0.3 + front * 0.05) * (0.04 + 0.7 * smoothstep(0.65, 1.0, low));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.25, 0.18), dirt * 0.36);
+  // Worn paler on the tops of the puffs, where it rubs, more on the front.
+  diffuseColor.rgb *= 1.0 + 0.1 * smoothstep(0.75, 1.0, qz.x) * giletNoise(q * 60.0) * (0.5 + front);
+}`,
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+{
+  float hq = giletQuilt().x * 0.0035 / giletMetre; // puffed about 3.5 mm proud between the seams, in the mesh's units
+  normal = giletBump(-vViewPosition, normal, vec2(dFdx(hq), dFdy(hq)) * 10.0, faceDirection);
+}`,
+      );
+  };
+  mat.customProgramCacheKey = () => 'gilet';
+  return mat;
+}
 
 /** The softshell (SOFTSHELL, #1507) zipped up over everything on top, with the firm's name on its chest: no collar of cord, no hood. */
 function addSoftshell(rig, color, logo, under = null) {
@@ -2235,7 +2405,7 @@ function addEachGarment(rig, outfit) {
   const shut = { ...(polo ? PLAID_OVER : PLAID), open: shirtButtonsUndone(style) };
   if (kind === 'plaid') {
     // Open all the way down and nothing over it, its fronts blow in the wind (clothWindView.js, #188): the shirt, its placket and buttons.
-    const free = (style.plaidOpen || shut.open >= PLAID.studs) && !outfit.jumper && !outfit.coat;
+    const free = (style.plaidOpen || shut.open >= PLAID.studs) && !outfit.jumper && !style.gilet && !outfit.coat; // still under a gilet too, or its fronts swung out through it
     outer = wearTop(rig, 'plaid', style.plaid, style.plaidOpen ? PLAID_OPEN : shut, { free }, (parts) => {
       if (free) for (const m of parts) m.userData.openFront = true;
     });
@@ -2246,18 +2416,26 @@ function addEachGarment(rig, outfit) {
     outer = wearTop(rig, 'shirt', style.shirt ?? '#f4f3ef', { ...spec, open: shirtButtonsUndone(style) });
   }
   if (polo && outer) tuckUnder(polo, outer);
-  const jumper = outfit.jumper ? wearTop(rig, 'jumper', outfit.jumper, JUMPER) : null;
+  // The layers over her top from the inside out (gilet.js, TOP_LAYERS): a jumper, then a gilet (#184), then the wax jacket, each fitted
+  // over the one before it.
+  const layers = layersOn({ jumper: !!outfit.jumper, gilet: !!style.gilet, coat: !!outfit.coat });
+  const jumper = layers.includes('jumper') ? wearTop(rig, 'jumper', outfit.jumper, JUMPER) : null;
   // The top under a jumper tucked inside it, as a polo is under a shirt: in the hollow under her bust, pushed further out, the
   // jumper crossed back inside it and the top showed through (#1143).
   const top = outer ?? polo;
   if (jumper && top) tuckUnder(top, jumper);
+  const gilet = layers.includes('gilet') ? wearGilet(rig, style, jumper) : null;
+  if (gilet && (jumper ?? top)) tuckUnder(jumper ?? top, gilet);
   // Her polo under a second polo hidden as under a jumper: with her arms moving (driving, holding on), it came a few millimetres
-  // out through the second one round her armpits, a split under the arm (#306).
-  hideUnder(polo, outer, jumper);
-  hideUnder(outer, jumper);
+  // out through the second one round her armpits, a split under the arm (#306). Under a gilet, as under any layer, but for her sleeves.
+  hideUnder(polo, outer, jumper, gilet);
+  hideUnder(outer, jumper, gilet);
+  hideUnder(jumper, gilet);
   // A collar lies on its own top and on the jumper over everything (its neck is low enough for collars to come out over it), never
   // on a shirt worn over its top: under that it's hidden but for where it shows at the neck and down the front.
   const knit = jumper ? [jumper] : [];
+  // A gilet's own stand collar, round its wide neck: her collar comes out inside it, lying on what she has on under the gilet.
+  if (gilet) addCollar(rig, gilet, [gilet], style.gilet, GILET_COLLAR, 'giletCollar');
   if (shirtTie && outer) {
     // The polo's collar lies close on the polo, under the shirt; the tie goes on the shirt (and in an open neck on what shows in
     // it); then the shirt's collar over the tie, so its points cover the knot's sides.
@@ -2279,7 +2457,14 @@ function addEachGarment(rig, outfit) {
     const under = polo ? addCollar(rig, polo, [polo, ...knit], outfit.polo, pop(mine)) : null;
     if (outer) addCollar(rig, outer, [outer, ...knit, under], style.over, pop(kind === 'plaid' ? SHIRT_COLLAR : { ...OVER_COLLAR, clear: 0.005 }), `${kind}Collar`);
   }
-  if (outfit.coat) addCoat(rig, outfit.coat, jumper ?? top);
+  const coat = layers.includes('coat') ? addCoat(rig, outfit.coat, gilet ?? jumper ?? top) : null;
+  if (coat && gilet && (jumper ?? top)) {
+    // Her sleeves come out of the gilet's armholes into the coat's sleeves: tucked inside them, and hidden where either covers them.
+    tuckUnder(jumper ?? top, coat);
+    hideUnder(jumper ?? top, gilet, coat);
+  }
+  // The gilet's welts and straw lie on its cloth, wholly under a wax jacket over it: drawn, they came through the coat at her hips.
+  for (const part of rig.outfitParts) if (part.name === 'giletPockets') part.visible = !layers.includes('coat');
   if (outfit.softshell) addSoftshell(rig, outfit.softshell, outfit.logo, jumper ?? top);
   if (outfit.kneePockets) wear(rig, 'kneePockets', [outfit.kneePockets], () => addKneePockets(rig, outfit.kneePockets));
   if (outfit.boots) wear(rig, 'boots', [outfit.boots], () => addBoots(rig, outfit.boots));

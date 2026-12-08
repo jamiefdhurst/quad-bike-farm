@@ -6,6 +6,7 @@
 
 import { describeAccessories } from './accessories.js';
 import { describeBottoms } from './bottoms.js';
+import { describeGilet, NO_GILET } from './gilet.js';
 
 export const OUTFIT_KINDS = {
   polo: { label: 'her polo' },
@@ -121,6 +122,7 @@ export function completeStyle(style = {}) {
     bottoms: 'shorts',
     socks: null,
     trainers: false,
+    ...NO_GILET,
     ...style,
   };
 }
@@ -153,7 +155,7 @@ export function outfitsFor(odds = {}) {
 export function describeOutfit(o) {
   const top = describeTop(o);
   const acc = describeAccessories(o ?? {});
-  return [o?.ponytail ? `${top}, her hair in a ponytail` : top, describeBottoms(o ?? {}), acc].filter(Boolean).join(', ');
+  return [o?.ponytail ? `${top}, her hair in a ponytail` : top, describeGilet(o ?? {}), describeBottoms(o ?? {}), acc].filter(Boolean).join(', ');
 }
 
 function describeTop(o) {

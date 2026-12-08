@@ -7,6 +7,7 @@ import { completeStyle, describeOutfit } from '../src/npc/outfits.js';
 import { BOTTOM_LOOKS, wardrobeLook, styleFor, LOOK_COUNT } from '../src/debug/wardrobe.js';
 import { CompanionVoice } from '../src/npc/companionVoice.js';
 import { weatherWear, dealAccessories, accessoryDay, DEFAULT_ACCESSORY_PARAMS } from '../src/npc/accessories.js';
+import { dealGilet, giletDay } from '../src/npc/gilet.js';
 import { VOICE_LINES } from '../src/npc/voiceLines.js';
 import { JESS_LINES } from '../src/npc/jessLines.js';
 
@@ -105,13 +106,14 @@ describe('bottoms for the weather', () => {
 });
 
 describe('what they wear for the weather, dealt for the day', () => {
-  it('deals each girl her accessories and bottoms from their own streams, as dealing each straight from its stream does', () => {
+  it('deals each girl her accessories, bottoms and gilet from their own streams, as dealing each straight from its stream does', () => {
     const weather = { peak: 17, kind: 'sunny' };
     const deal = weatherWear(1234, 5, weather);
     const acc = createRandom((1234 ^ 0xacc5) + 5 * 7919);
     const bot = createRandom((1234 ^ 0xb077) + 5 * 7919);
+    const gil = createRandom((1234 ^ 0x9113) + 5 * 7919);
     for (const g of girls) {
-      const want = { ...dealAccessories(acc, accessoryDay(weather), g.accessoryOdds), ...dealBottoms(bot, bottomsDay(weather), g.bottomOdds) };
+      const want = { ...dealAccessories(acc, accessoryDay(weather), g.accessoryOdds), ...dealBottoms(bot, bottomsDay(weather), g.bottomOdds), ...dealGilet(gil, giletDay(weather), g.giletOdds) };
       expect(deal(g), g.id).toEqual(want);
     }
     // The same farm and day replay the same.

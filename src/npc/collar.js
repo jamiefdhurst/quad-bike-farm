@@ -70,6 +70,28 @@ export const COAT_COLLAR = {
   underShade: 0.6,
 };
 
+// A gilet's stand-up collar (#184): a stand round her neck, standing off it so her own collar comes out inside it, its top turned over
+// and standing up again (popped) rather than falling, so it reads as one band about 4 cm deep, the same height nearly to the front.
+export const GILET_COLLAR = {
+  ...COLLAR,
+  stand: 0.028,
+  standFront: 0.024,
+  lean: -0.004, // it stands a little out from her neck, not in towards it
+  roll: 0.003,
+  popped: true,
+  popRise: 0.012,
+  popOut: 0.001,
+  pointOut: 0,
+  pointDrop: 0,
+  pointSpread: 0,
+  tipRound: 0.03,
+  thickness: 0.003,
+  openPoints: null,
+  edgeBand: 0.5, // a bound top edge
+  edgeShade: 0.72,
+  underShade: 0.6,
+};
+
 // A shirt's collar (the plaid): sharper points than a polo's and a stitched edge, otherwise its size, so it isn't heavy at the front.
 export const SHIRT_COLLAR = {
   ...COLLAR,
