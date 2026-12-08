@@ -140,6 +140,17 @@ export const OUTFITS_TRIED = {
   suitDoublePolo: [{ overalls: '#2e4634' }, { kind: 'doublePolo' }],
   suitCropTop: [{ overalls: '#2e4634' }, { kind: 'cropTop' }],
   suitOverCoat: [{ overalls: '#2f3d5c', jumper: '#5a4636', coat: '#4a4a32' }, { kind: 'polo', trainers: true }],
+  // Layers that come off (#186): a jumper's sleeves pushed up over her polo, over a buttoned plaid and over a shirt and tie (rolled with it), a
+  // shirt and tie done up with its sleeves rolled; and a jumper tied round her waist over her polo and shorts, an untucked plaid, an open
+  // plaid with jeans, and the crop-top.
+  jumperUp: [{ jumper: '#5a4636', sleevesUp: true }, { kind: 'polo' }],
+  jumperUpPlaid: [{ jumper: '#5a4636', sleevesUp: true }, { kind: 'plaid' }],
+  jumperUpShirtTie: [{ jumper: '#5a4636', sleevesUp: true }, { kind: 'shirtTie' }],
+  shirtTieUp: [{ sleevesUp: true }, { kind: 'shirtTie' }],
+  tied: [{ jumperTied: '#5a4636' }, { kind: 'polo' }],
+  tiedPlaid: [{ jumperTied: '#5a4636' }, { kind: 'plaid' }],
+  tiedPlaidOpenJeans: [{ jumperTied: '#5a4636' }, { kind: 'plaid', plaidOpen: true, bottoms: 'jeans' }],
+  tiedCropTop: [{ jumperTied: '#5a4636' }, { kind: 'cropTop' }],
 };
 
 /** OUTFITS_TRIED split between the test files, one file for each girl and group, so each file takes a few seconds. */
@@ -153,14 +164,17 @@ export const GROUPS = [
   ['giletPlaidOpen', 'giletShirtTie', 'giletDoublePolo'],
   ['suit', 'suitPlaid', 'suitPlaidOpen', 'suitShirtTie'],
   ['suitDoublePolo', 'suitCropTop', 'suitOverCoat'],
+  ['jumperUp', 'jumperUpPlaid', 'jumperUpShirtTie', 'shirtTieUp'],
+  ['tied', 'tiedPlaid', 'tiedPlaidOpenJeans', 'tiedCropTop'],
 ];
 
 /** Dresses her in one of OUTFITS_TRIED over her own outfit (her shorts, wellies and colours). */
 export async function dress(rig, base, name) {
-  const { restyle, withJumper, withCoat, withOveralls, setHood } = await import('../../src/npc/outfit.js');
+  const { restyle, withJumper, withCoat, withOveralls, withTiedJumper, withSleevesUp, setHood } = await import('../../src/npc/outfit.js');
   const { completeStyle } = await import('../../src/npc/outfits.js');
   const [layers, style, hood = false] = OUTFITS_TRIED[name];
-  restyle(rig, withOveralls(withCoat(withJumper(base, layers.jumper ?? null), layers.coat ?? null), layers.overalls ?? null), completeStyle(style));
+  const worn = withOveralls(withCoat(withJumper(base, layers.jumper ?? null), layers.coat ?? null), layers.overalls ?? null);
+  restyle(rig, withSleevesUp(withTiedJumper(worn, layers.jumperTied ?? null), !!layers.sleevesUp), completeStyle(style));
   setHood(rig, hood);
   rig.root.updateMatrixWorld(true);
 }

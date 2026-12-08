@@ -28,6 +28,7 @@ import { buildFarmBridge } from './farmBridge.js';
 import { Scatter } from './scatter.js';
 import { layHedge } from './hedgeLay.js';
 import { farmWaterAt } from './waterAt.js';
+import { SLUNG_COAT } from '../items/slungCoat.js';
 import { leafReach } from './hedgeSolid.js';
 import { buildFarHedges, HedgeSwap, leafTint, FAR_HEDGE_TOP, FAR_HEDGE_WIDTH, FAR_HEDGE_END } from './hedgeFar.js';
 import { Gate, DEFAULT_GATE_PARAMS } from './gates.js';
@@ -238,6 +239,7 @@ function buildFiveBarGate({ scene, heights, fixedBox, gateParams }, { id, gate, 
   const diag = Math.hypot(leafW - 0.2, 0.94);
   box(diag, 0.09, 0.05, leafW / 2, 0.68, Math.atan2(0.94, leafW - 0.2));
   g.add(leaf);
+  const hang = coatHook(leaf, leafW * 0.3, 0.22 + 4 * 0.235 + 0.045); // over the top bar near the hinge, swinging with the leaf (#186)
   const tie = new THREE.Group(); // the stake it's tied to, shown when it is swung right open
   g.add(tie);
   {
@@ -268,7 +270,20 @@ function buildFiveBarGate({ scene, heights, fixedBox, gateParams }, { id, gate, 
     solid: fixedBox(gate.x, y + 0.8, F, w / 2 + 0.2, 0.9, 0.2, yaw),
     swungSolid: fixedBox(gate.x + mid.x, y + 0.7, F + mid.z, leafW / 2, 0.7, 0.08, swing + yaw),
     gap,
+    hang,
   });
+}
+
+/**
+ * Where a girl can sling her wax jacket over a gate's top bar (#186, items/slungCoat.js): an empty on the leaf at `x` along it, its origin
+ * the fold's middle, `top` being the bar's top, so the coat swings with the leaf.
+ */
+function coatHook(leaf, x, top) {
+  const hook = new THREE.Object3D();
+  hook.name = 'coatHook';
+  hook.position.set(x, top - SLUNG_COAT.wrap - 0.004, 0);
+  leaf.add(hook);
+  return hook;
 }
 
 /**
@@ -332,6 +347,8 @@ function buildSteelGate({ scene, heights, fixedBox, gateParams, id, x, z, w, swi
     g.add(leaf);
     leaves.push({ leaf, side });
   }
+  // Over the first leaf's top rail, a third of the way out from its hinge (#186).
+  const hang = coatHook(leaves[0].leaf, leafW * 0.35, rails[rails.length - 1] + 0.03);
   // The chain round the two closing stiles.
   const chain = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.012, 6, 12), new THREE.MeshStandardMaterial({ color: 0x55504a, metalness: 0.5, roughness: 0.6 }));
   chain.position.set(0, 0.95, 0);
@@ -352,6 +369,7 @@ function buildSteelGate({ scene, heights, fixedBox, gateParams, id, x, z, w, swi
     },
     solid,
     gap,
+    hang,
   });
 }
 

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { buildTop, buildInset, buttonShape, slitShape, layOnCloth, poloFields, tuckSleeves, hiddenUnder, logoThread, POLO, JUMPER, COAT, SOFTSHELL, PLAID, PLAID_OVER, PLAID_OPEN, OVER_POLO, SHIRT, SHIRT_OVER, SHIRT_ROLLED, SHIRT_ROLLED_OVER, GILET, GILET_OVER_JUMPER, BOILER, frontMiddle } from './polo.js';
+import { buildTop, buildInset, buttonShape, slitShape, layOnCloth, poloFields, tuckSleeves, hiddenUnder, logoThread, POLO, JUMPER, JUMPER_PUSHED, COAT, SOFTSHELL, PLAID, PLAID_OVER, PLAID_OPEN, OVER_POLO, SHIRT, SHIRT_OVER, SHIRT_ROLLED, SHIRT_ROLLED_OVER, GILET, GILET_OVER_JUMPER, BOILER, frontMiddle } from './polo.js';
 import { buildTie } from './tie.js';
 import { shirtButtonsUndone } from './outfits.js';
 import { buildCropTop } from './crop.js';
@@ -17,6 +17,7 @@ import { unskin, smoothNormals, blendWeights, vec } from './garmentMesh.js';
 import { bodyNormals, shapeFigure } from './figure.js';
 import { accessoriesShown, onHead } from './accessories.js';
 import { layersOn, buildStraw, STRAW_COLOUR } from './gilet.js';
+import { buildTiedJumper } from './tiedJumper.js';
 import { BEANIE, SUNGLASSES, HAIR_BAND, beanieGeometry, bobbleGeometry, sunglassesFlat, layOnHead, hingeAt, hairBandGeometry, bandAxes, bandUnder, headDir, dirAngles, rimElevation, hash2 } from './headwear.js';
 
 // Outfits for the companion. The Quaternius model is textured from a tiny palette (one flat colour per band), so her hair and the
@@ -822,6 +823,21 @@ export function withCoat(outfit, color) {
 export function withOveralls(outfit, color) {
   const { overalls, ...rest } = outfit;
   return color ? { ...rest, overalls: color } : rest;
+}
+
+/**
+ * The outfit with her jumper tied round her waist (a colour, #186) rather than on, or untied (null). Not drawn under a wax jacket or a
+ * boiler suit, which would cover it.
+ */
+export function withTiedJumper(outfit, color) {
+  const { jumperTied, ...rest } = outfit;
+  return color ? { ...rest, jumperTied: color } : rest;
+}
+
+/** The outfit with her sleeves pushed or rolled up (#186, sleeves.js), or down: a jumper's pushed up, a done-up shirt's rolled. */
+export function withSleevesUp(outfit, up) {
+  const { sleevesUp, ...rest } = outfit;
+  return up ? { ...rest, sleevesUp: true } : rest;
 }
 
 /**
@@ -1774,6 +1790,62 @@ function addRulePocket(rig, color) {
   return { pocket: true };
 }
 
+/**
+ * Her jumper tied round her waist by its sleeves (#186, tiedJumper.js): shaped round her hips as she stands, then skinned by her body
+ * nearest each point (the four nearest, blended), so the band rides her hips and the body hanging behind follows her seat and thighs.
+ */
+function addTiedJumper(rig, color) {
+  const body = bodyMesh(rig);
+  if (!body || !['Hips', 'LeftUpLeg', 'RightUpLeg'].every((b) => rig.bones[b])) return null;
+  const data = bodyData(rig, body);
+  const hips = bonePos(rig, 'Hips');
+  const left = bonePos(rig, 'LeftUpLeg').sub(bonePos(rig, 'RightUpLeg')).setY(0).normalize();
+  const front = new THREE.Vector3().crossVectors(left, new THREE.Vector3(0, 1, 0)).normalize();
+  // Her points round her hips and thighs, to skin it by.
+  const near = data.verts.filter((v) => v.rest[1] > data.waist - 0.7 && v.rest[1] < data.waist + 0.15 && Math.hypot(v.rest[0] - hips.x, v.rest[2] - hips.z) < 0.4);
+  const nearest = (p) => {
+    const best = [];
+    for (const v of near) {
+      const d = (v.rest[0] - p[0]) ** 2 + (v.rest[1] - p[1]) ** 2 + (v.rest[2] - p[2]) ** 2;
+      if (best.length < 4 || d < best[3].d) {
+        best.push({ v, d });
+        best.sort((a, b) => a.d - b.d);
+        if (best.length > 4) best.pop();
+      }
+    }
+    const share = best.map(({ d }) => 1 / (Math.sqrt(d) + 0.005));
+    const total = share.reduce((s, k) => s + k, 0);
+    let weights = best[0].v.weights;
+    let skin = best[0].v.skin.slice();
+    let sum = share[0];
+    for (let k = 1; k < best.length; k++) {
+      sum += share[k];
+      const t = share[k] / sum;
+      weights = blendWeights(weights, best[k].v.weights, t);
+      skin = skin.map((m, e) => m + (best[k].v.skin[e] - m) * t);
+    }
+    return { weights, skin, total };
+  };
+  const tint = new THREE.Color(color);
+  const surface = (y, dir) => surfaceDistance(rig, body, new THREE.Vector3(hips.x, y, hips.z), new THREE.Vector3(...dir), 0.4);
+  const built = buildTiedJumper({ frame: { centre: [hips.x, hips.z], front: front.toArray(), left: left.toArray() }, waist: data.waist, surface, nearest, tint: [tint.r, tint.g, tint.b] });
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, side: THREE.DoubleSide });
+  const mesh = skinnedFromArrays(rig, body, data, 'tiedJumper', built.tied, mat);
+  mesh.userData.parts = built.tied.parts; // which points are the band, the knot and the cuffs
+  const hanging = skinnedFromArrays(rig, body, data, 'tiedJumperBody', built.body, mat);
+  hanging.userData.parts = built.body.parts;
+  hanging.userData.satOn = true; // under her while she sits (sitOnTiedJumper)
+  return { tied: true };
+}
+
+/**
+ * Sat down (on a quad, a bale, a trailer), she is sitting on the body of the jumper tied round her waist: it is squashed under her, so it
+ * isn't drawn, which keeps it out of the seat; stood up, it hangs behind her again (#186). Called by the companion every frame.
+ */
+export function sitOnTiedJumper(rig, sat) {
+  for (const part of rig.outfitParts ?? []) if (part.userData.satOn) part.visible = !sat;
+}
+
 /** A fitted patch's two long edges (the first and last of each ring of 9) and its top ring drawn in towards the limb's line, so they lie on the cloth rather than standing off it. */
 function tuckEdges(geo, a, b, by = 0.016) {
   const pos = geo.attributes.position;
@@ -2618,18 +2690,23 @@ function addEachGarment(rig, outfit) {
       if (free) for (const m of parts) m.userData.openFront = true;
     });
   }
+  // Her sleeves pushed or rolled up when she's working or hot (#186, sleeves.js): not under a wax jacket's sleeves or in a boiler suit.
+  const suited = !!outfit.overalls;
+  const sleevesUp = !!outfit.sleevesUp && !outfit.coat && !suited;
   if (shirtTie) {
-    // Done right up (cuffs at the wrist), or loosened: the top one or two undone and the sleeves rolled to the elbow.
-    const spec = style.tieLoose ? (polo ? SHIRT_ROLLED_OVER : SHIRT_ROLLED) : polo ? SHIRT_OVER : SHIRT;
+    // Done right up (cuffs at the wrist), or loosened: the top one or two undone and the sleeves rolled to the elbow (rolled too done up
+    // with her sleeves up).
+    const spec = style.tieLoose || sleevesUp ? (polo ? SHIRT_ROLLED_OVER : SHIRT_ROLLED) : polo ? SHIRT_OVER : SHIRT;
     outer = wearTop(rig, 'shirt', style.shirt ?? '#f4f3ef', { ...spec, open: shirtButtonsUndone(style) });
   }
   if (polo && outer) tuckUnder(polo, outer);
   // The layers over her top from the inside out (gilet.js, TOP_LAYERS): a jumper, then a gilet (#184), then the wax jacket, each fitted
   // over the one before it.
   // In a boiler suit (#185) they are hung up: the suit goes over her top alone.
-  const suited = !!outfit.overalls;
   const layers = suited ? [] : layersOn({ jumper: !!outfit.jumper, gilet: !!style.gilet, coat: !!outfit.coat });
-  const jumper = layers.includes('jumper') ? wearTop(rig, 'jumper', outfit.jumper, JUMPER) : null;
+  const jumper = layers.includes('jumper') ? wearTop(rig, 'jumper', outfit.jumper, sleevesUp ? JUMPER_PUSHED : JUMPER) : null;
+  // Her jumper tied round her waist by its sleeves (#186), over her bottoms and the hem of her top; covered by a wax jacket or a suit.
+  if (outfit.jumperTied && !suited && !outfit.coat) wear(rig, 'tiedJumper', [outfit.jumperTied], () => addTiedJumper(rig, outfit.jumperTied));
   // The top under a jumper tucked inside it, as a polo is under a shirt: in the hollow under her bust, pushed further out, the
   // jumper crossed back inside it and the top showed through (#1143).
   const top = outer ?? polo;
@@ -2696,7 +2773,9 @@ function addEachGarment(rig, outfit) {
   } else if (outfit.shorts) {
     const kind = bottomsOf(style);
     const tucked = !(feet.trainers && outfit.wellies);
-    wear(rig, 'shorts', [outfit.shorts, !!outfit.coat, kind, tucked], () => addBottom(rig, outfit.shorts, !!outfit.coat, kind, tucked));
+    // Under a coat or a jumper tied round her waist (#186), the seat hangs no further off her than they do.
+    const covered = !!outfit.coat || !!outfit.jumperTied;
+    wear(rig, 'shorts', [outfit.shorts, covered, kind, tucked], () => addBottom(rig, outfit.shorts, covered, kind, tucked));
   }
   if (outfit.wellies && feet.trainers) wear(rig, 'trainers', [TRAINER_COLOUR], () => addTrainers(rig));
   else if (outfit.wellies) wear(rig, 'wellies', [outfit.wellies, feet.socks], () => addWellies(rig, outfit.wellies, feet.socks)); // socks drawn with the shaft
