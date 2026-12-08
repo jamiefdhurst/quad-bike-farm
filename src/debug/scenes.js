@@ -183,6 +183,12 @@ export const SCENES = [
   { id: 'coldFaces', label: 'Put Amy and Jess close in front of you in the yard on a frosty morning, to see the pink high on their cheeks, their pinker noses and ears, the rest of their faces pale, and Jess\'s freckles (#180; scene hotFaces for a hot afternoon)', lines: ['weather.kind fair', 'weather.time 9', 'weather.temperature -3'], setup: 'faces' },
   { id: 'hotFaces', label: 'Put Amy and Jess close in front of you in the yard on a hot afternoon, to see the even warm flush across their faces and the backs of their necks, and Jess\'s freckles (#180; scene coldFaces for a frosty morning)', lines: ['weather.kind sunny', 'weather.time 15', 'weather.temperature 30'], setup: 'faces' },
   {
+    id: 'benchClothes',
+    label: 'Stand both girls in front of you in the yard as a job at the bench leaves them: Amy in her boiler suit (#185) and Jess in her own clothes with grease down the fronts of her thighs and low on her top; girl.amy.overalls off and girl.jess.grease 0 put them back',
+    lines: ['weather fair', 'weather.time 11'],
+    setup: 'benchClothes',
+  },
+  {
     id: 'wardrobe',
     label: 'Line both girls up in the next outfit and layer, with the next of what they wear for the weather (a woolly hat and gloves, sunglasses pushed up, a hair band, none: #182) and the next of their bottoms (shorts, jeans, leggings or joggers, socks over the wellies or trainers: #183), and among the layers a gilet alone, over a jumper and under a wax jacket (#184); run again for the next',
     lines: ['weather fair', 'weather.time 11'],

@@ -1760,8 +1760,8 @@ function addRulePocket(rig, color) {
   if (!mesh || !rig.bones.RightUpLeg || !rig.bones.RightLeg) return;
   const hip = bonePos(rig, 'RightUpLeg');
   const knee = bonePos(rig, 'RightLeg');
-  const top = hip.clone().lerp(knee, 0.3);
-  const bottom = hip.clone().lerp(knee, 0.72);
+  const top = hip.clone().lerp(knee, 0.36); // below her hip's widest: higher, on Jess its top corner stood off her as a fin
+  const bottom = hip.clone().lerp(knee, 0.74);
   const out = new THREE.Vector3(-1, 0, 0.25); // her right is -x: the outside of her right thigh, turned a little to the front
   // As far off her as the suit's leg is there (shorts.js BOILER_LEGS, about 2 cm at mid-thigh), and a little more.
   const shell = (rings, lift) => fittedShell(rig, mesh, top, bottom, rings, (t, r) => r + 0.024 + lift, { segments: 8, only: 0.3, toward: out, fallback: 0.09, reach: 0.2, outermost: true }); // her thigh is wider than the knee pockets' 8 cm cap up here
@@ -1774,13 +1774,13 @@ function addRulePocket(rig, color) {
   return { pocket: true };
 }
 
-/** A fitted patch's two long edges (the first and last of each ring of 9) drawn in towards the limb's line, so they lie on the cloth rather than standing off it. */
+/** A fitted patch's two long edges (the first and last of each ring of 9) and its top ring drawn in towards the limb's line, so they lie on the cloth rather than standing off it. */
 function tuckEdges(geo, a, b, by = 0.016) {
   const pos = geo.attributes.position;
   const axis = b.clone().sub(a).normalize();
   const p = new THREE.Vector3();
   for (let i = 0; i < pos.count; i++) {
-    if (i % 9 !== 0 && i % 9 !== 8) continue;
+    if (i % 9 !== 0 && i % 9 !== 8 && i >= 9) continue;
     p.fromBufferAttribute(pos, i);
     const along = a.clone().addScaledVector(axis, p.clone().sub(a).dot(axis));
     p.addScaledVector(along.sub(p).normalize(), by);
