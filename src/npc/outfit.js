@@ -1799,10 +1799,14 @@ function addTiedJumper(rig, color) {
   if (!body || !['Hips', 'LeftUpLeg', 'RightUpLeg'].every((b) => rig.bones[b])) return null;
   const data = bodyData(rig, body);
   const hips = bonePos(rig, 'Hips');
-  const left = bonePos(rig, 'LeftUpLeg').sub(bonePos(rig, 'RightUpLeg')).setY(0).normalize();
+  // Her left, level: from her hip joints, or her root's own left if she is lying on her side (level, they are one above the other, and
+  // normalising nothing gave NaN).
+  const across = bonePos(rig, 'LeftUpLeg').sub(bonePos(rig, 'RightUpLeg')).setY(0);
+  const left = across.lengthSq() > 1e-4 ? across.normalize() : new THREE.Vector3(1, 0, 0);
   const front = new THREE.Vector3().crossVectors(left, new THREE.Vector3(0, 1, 0)).normalize();
-  // Her points round her hips and thighs, to skin it by.
-  const near = data.verts.filter((v) => v.rest[1] > data.waist - 0.7 && v.rest[1] < data.waist + 0.15 && Math.hypot(v.rest[0] - hips.x, v.rest[2] - hips.z) < 0.4);
+  // Her points round her hips and thighs, to skin it by (all of her if her pose takes them out of that box).
+  const round = data.verts.filter((v) => v.rest[1] > data.waist - 0.7 && v.rest[1] < data.waist + 0.15 && Math.hypot(v.rest[0] - hips.x, v.rest[2] - hips.z) < 0.4);
+  const near = round.length >= 4 ? round : data.verts;
   const nearest = (p) => {
     const best = [];
     for (const v of near) {
@@ -1814,7 +1818,6 @@ function addTiedJumper(rig, color) {
       }
     }
     const share = best.map(({ d }) => 1 / (Math.sqrt(d) + 0.005));
-    const total = share.reduce((s, k) => s + k, 0);
     let weights = best[0].v.weights;
     let skin = best[0].v.skin.slice();
     let sum = share[0];
@@ -1824,7 +1827,7 @@ function addTiedJumper(rig, color) {
       weights = blendWeights(weights, best[k].v.weights, t);
       skin = skin.map((m, e) => m + (best[k].v.skin[e] - m) * t);
     }
-    return { weights, skin, total };
+    return { weights, skin, own: best[0].v.skin };
   };
   const tint = new THREE.Color(color);
   const surface = (y, dir) => surfaceDistance(rig, body, new THREE.Vector3(hips.x, y, hips.z), new THREE.Vector3(...dir), 0.4);

@@ -184,10 +184,15 @@ function toArrays(parts, frame, nearest, tint) {
   const colors = [];
   const index = [];
   const spans = [];
+  const finite = (q) => q.every(Number.isFinite);
   const push = (p, shade) => {
-    const { weights: w, skin } = nearest(p);
+    const { weights: w, skin, own } = nearest(p);
     posed.push(p);
-    positions.push(unskin(skin, p));
+    // A blend of skins either side of a bend can be all but flat (no inverse): then the nearest point's own, else the point as posed.
+    let q = unskin(skin, p);
+    if (!finite(q) && own) q = unskin(own, p);
+    if (!finite(q)) q = p.slice();
+    positions.push(q);
     weights.push(w);
     colors.push(tint[0] * shade, tint[1] * shade, tint[2] * shade);
     return positions.length - 1;
