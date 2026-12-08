@@ -3,9 +3,11 @@
 // ("Pass me the 10 mm", "Hold the torch": go to the bench and press E); help quick and she's glad, ignore her and she fetches it herself,
 // slower and likelier to slip. Jess has a go, botches a step and asks you to finish: the half-done job waits at the bench for you to pick
 // up from the step she got to, and is left if you don't come. Pure: the game says who and what is where and does the walking and the
-// finishing of the job on the quad.
+// finishing of the job on the quad. Before a messy job a girl who bothers (Amy: characters.js overallsOdds) pulls her boiler suit on, and
+// takes it off once it is done (#185); one who doesn't (Jess) gets grease on her clothes with each step.
 
 import { BenchJob, JOBS } from '../workshop/benchJobs.js';
+import { suitsUp } from './overalls.js';
 
 export const DEFAULT_GIRL_BENCH_PARAMS = {
   startAfter: 60, // seconds into the game before a girl thinks of it herself
@@ -29,6 +31,9 @@ export const DEFAULT_GIRL_BENCH_PARAMS = {
   favourSlow: 0.5, // and for passing it late
   favourFinish: 2.5, // favour from Jess for finishing her job
   favourDone: 1, // favour from Amy for a job done and written up
+  suitOnSeconds: 9, // seconds she takes pulling her boiler suit on over everything at the bench, before the first step (#185)
+  suitOffSeconds: 7, // and taking it off again after
+  greasePerStep: 0.07, // grease on her clothes for each step she does without one (0..1 of covered: npc/muddiness.js)
 };
 
 export const GIRL_BENCH_PARAM_RANGES = {
@@ -53,6 +58,9 @@ export const GIRL_BENCH_PARAM_RANGES = {
   favourSlow: [0, 10, 0.1],
   favourFinish: [0, 10, 0.1],
   favourDone: [0, 10, 0.1],
+  suitOnSeconds: [0, 40, 0.5],
+  suitOffSeconds: [0, 40, 0.5],
+  greasePerStep: [0, 0.5, 0.01],
 };
 
 /** The jobs a girl takes on herself: the short ones that need no kit (benchJobs.js has the rest). */
@@ -101,7 +109,7 @@ export class GirlBench {
     this.random = random;
     this.clock = 0;
     this.cooldownUntil = 0;
-    this.session = null; // { girl, how, unit, kind, job, slips (she will make a hash of it), phase: 'going' | 'working' | 'asking', t, extra, asks, askedAt, ask, missed, said }
+    this.session = null; // { girl, how, unit, kind, job, slips (she will make a hash of it), suit (she puts her boiler suit on), suited (it is on), phase: 'going' | 'suitingUp' | 'working' | 'asking' | 'suitingOff', t, extra, asks, askedAt, ask, missed, said }
     this.pending = null; // Jess's half-done job: { girl, unit, kind, job, since, nagged }
     this.spares = null; // the spares shelf (workshop/spares.js), set by the game: the plug, tube or piston she fits comes off it
   }
@@ -124,17 +132,17 @@ export class GirlBench {
   offers(ctx) {
     const p = this.p;
     if (this.session || this.pending || !ctx.bay || this.clock < p.startAfter || this.clock < this.cooldownUntil) return [];
-    return ctx.girls.filter((g) => g.free && g.distance <= p.girlRange && g.weight > 0 && (!ctx.bay.only || g.id === ctx.bay.only)).map((g) => ({ key: 'benchWork', girl: g.id, unit: ctx.bay.unit, kind: ctx.bay.kind, slips: this.random() < (g.slip ?? 0), weight: p.weight * g.weight }));
+    return ctx.girls.filter((g) => g.free && g.distance <= p.girlRange && g.weight > 0 && (!ctx.bay.only || g.id === ctx.bay.only)).map((g) => ({ key: 'benchWork', girl: g.id, unit: ctx.bay.unit, kind: ctx.bay.kind, slips: this.random() < (g.slip ?? 0), suit: suitsUp(g.overalls, this.random), weight: p.weight * g.weight }));
   }
 
   take(o) {
-    return this.begin(o.girl, o.unit, o.kind, 'offer', { slips: o.slips });
+    return this.begin(o.girl, o.unit, o.kind, 'offer', { slips: o.slips, suit: o.suit });
   }
 
   /** Starts it (her choice, or the debug panel's). Returns { type: 'go', girl, unit, kind, how }, or null if it is already on. */
-  begin(girl, unit, kind, how, { slips = false } = {}) {
+  begin(girl, unit, kind, how, { slips = false, suit = false } = {}) {
     if (this.session || this.pending || !JOBS[kind]) return null;
-    this.session = { girl, how, unit, kind, job: new BenchJob(kind, this.benchParams, this.spares), phase: 'going', t: 0, extra: 0, slips, asks: 0, askedAt: -1, ask: null, missed: false, said: new Set() };
+    this.session = { girl, how, unit, kind, job: new BenchJob(kind, this.benchParams, this.spares), phase: 'going', t: 0, extra: 0, slips, suit, suited: false, asks: 0, askedAt: -1, ask: null, missed: false, said: new Set() };
     return { type: 'go', girl, unit, kind, how };
   }
 
@@ -165,6 +173,8 @@ export class GirlBench {
   describe() {
     const s = this.session;
     const pn = this.pending;
+    if (s?.phase === 'suitingUp') return `${s.girl}: pulling her boiler suit on`;
+    if (s?.phase === 'suitingOff') return `${s.girl}: taking her boiler suit off`;
     if (s) return `${s.girl}: ${s.phase === 'going' ? 'on her way to the bench' : `${JOBS[s.kind].name.toLowerCase()}, step ${s.job.index + 1} of ${s.job.def.steps.length}`}${s.phase === 'asking' ? `, asking for the ${s.ask.type}` : ''}`;
     if (pn) return `${pn.girl} left ${JOBS[pn.kind].name.toLowerCase()} for you to finish (step ${pn.job.index + 1})`;
     return this.clock < this.cooldownUntil ? `no (again in ${Math.round(this.cooldownUntil - this.clock)} s)` : 'no';
@@ -190,7 +200,8 @@ export class GirlBench {
    * One step. `ctx`: { girl: { free (asked, her own hold not counted), there (stood at the bench) } | null, unitOk (the quad is still in
    * the bay with the engine off), benchOpen }. Whether she botches it (and hands it over) was settled when she began.
    * Events: { type: 'say', girl, line }, { type: 'finish', girl, unit, job, botched, helped } (Amy: apply the job to the quad),
-   * { type: 'handover', girl, unit, kind } (Jess leaves it for you), { type: 'gaveUp', girl }, { type: 'help', girl, quick }, { type: 'end', girl, why }.
+   * { type: 'handover', girl, unit, kind } (Jess leaves it for you), { type: 'gaveUp', girl }, { type: 'help', girl, quick }, { type: 'end', girl, why },
+   * { type: 'suit', girl, on } (her boiler suit on or off, #185), { type: 'grease', girl, amount } (a step done without one).
    */
   update(dt, ctx) {
     const p = this.p;
@@ -216,21 +227,40 @@ export class GirlBench {
     const s = this.session;
     if (!s) return out;
     const end = (why) => {
+      // A job lost part way, she takes the suit off there and then.
+      if (s.suited) out.push({ type: 'suit', girl: s.girl, on: false });
+      s.suited = false;
       this.session = null;
       this.cooldownUntil = this.clock + p.cooldown;
       out.push({ type: 'end', girl: s.girl, why });
     };
     s.t += dt;
+    if (s.phase === 'suitingOff') {
+      // The job is done and on the quad: nothing at the bench can lose it now.
+      if (s.t >= p.suitOffSeconds || !ctx.girl) end('done');
+      return out;
+    }
     if (!ctx.girl || !ctx.unitOk || ctx.benchOpen) {
       end('lost');
       return out;
     }
     if (s.phase === 'going') {
       if (ctx.girl.there) {
+        s.phase = s.suit ? 'suitingUp' : 'working';
+        s.t = 0;
+        if (!s.suit) out.push({ type: 'say', girl: s.girl, line: 'benchGirlStart' });
+      } else if (s.t >= p.walkTimeout) end('lost');
+      return out;
+    }
+    if (s.phase === 'suitingUp') {
+      // Pulled on over everything before the first step, then to work.
+      if (s.t >= p.suitOnSeconds) {
+        s.suited = true;
         s.phase = 'working';
         s.t = 0;
+        out.push({ type: 'suit', girl: s.girl, on: true });
         out.push({ type: 'say', girl: s.girl, line: 'benchGirlStart' });
-      } else if (s.t >= p.walkTimeout) end('lost');
+      }
       return out;
     }
     const job = s.job;
@@ -276,11 +306,17 @@ export class GirlBench {
       end('lost');
       return out;
     }
+    // Without a suit, every step puts a bit more grease on her clothes.
+    if (!s.suited && p.greasePerStep > 0) out.push({ type: 'grease', girl: s.girl, amount: p.greasePerStep });
     if (events.some((e) => e.type === 'flaw')) out.push({ type: 'say', girl: s.girl, line: 'benchGirlSlip' });
     else if (!job.done && this.random() < 0.3) out.push({ type: 'say', girl: s.girl, line: 'benchGirlStep' });
     if (job.done) {
       out.push({ type: 'finish', girl: s.girl, unit: s.unit, kind: s.kind, job, botched: job.botched });
-      end('done');
+      if (s.suited) {
+        // Done: the suit comes off before she goes.
+        s.phase = 'suitingOff';
+        s.t = 0;
+      } else end('done');
       return out;
     }
     // Jess gets so far, then it goes wrong and she asks you to finish.

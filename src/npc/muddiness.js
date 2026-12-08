@@ -1,5 +1,7 @@
 // How muddy and dusty a girl is. Pure logic, no Three.js. Riding on a muddy quad (the pillion most, behind the back wheel) marks her jeans and
 // boots, dust off the stubble gets in her face and hair. Mud dries and is brushed off as she walks about; the hose takes it off quickest.
+// Grease from the bench, on a girl who works there without her boiler suit (#185), is ground into her clothes: it neither dries nor
+// brushes off, and the hose shifts it only slowly.
 // Amy minds once it shows; Jess laughs (the lines are in muddyLines.js, the look is effects/girlMud.js, on her skin and her clothes).
 
 export const DEFAULT_MUDDY_PARAMS = {
@@ -18,6 +20,7 @@ export const DEFAULT_MUDDY_PARAMS = {
   dustNoticeAt: 0.4, // and how much dust
   forgetAt: 0.12, // she is clean enough to say something again once she is below this
   remarkGap: 150, // seconds between her remarks about herself
+  greaseWash: 0.1, // how much of the hose's washRate takes grease off her clothes: ground in, it barely shifts (#185)
 };
 
 export const MUDDY_PARAM_RANGES = {
@@ -36,12 +39,13 @@ export const MUDDY_PARAM_RANGES = {
   dustNoticeAt: [0.05, 1, 0.05],
   forgetAt: [0, 0.5, 0.01],
   remarkGap: [10, 600, 10],
+  greaseWash: [0, 1, 0.01],
 };
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
 export function createMuddiness() {
-  return { mud: 0, dust: 0, wet: 0, noticedMud: false, noticedDust: false, sinceRemark: 1e9 };
+  return { mud: 0, dust: 0, wet: 0, grease: 0, noticedMud: false, noticedDust: false, sinceRemark: 1e9 };
 }
 
 /**
@@ -71,11 +75,18 @@ export function updateMuddiness(s, dt, ctx, p) {
   s.mud = clamp01(s.mud - (p.flakeRate + (ctx.walking ? p.brushRate : 0)) * dryness * dt);
   if (ctx.hosed > 0) {
     s.mud = clamp01(s.mud - p.washRate * ctx.hosed * dt);
+    s.grease = clamp01((s.grease ?? 0) - p.washRate * p.greaseWash * ctx.hosed * dt);
     s.dust = clamp01(s.dust - p.washRate * 1.5 * ctx.hosed * dt);
     s.wet = 1; // she is soaked
   }
   if (s.mud < p.forgetAt) s.noticedMud = false;
   if (s.dust < p.forgetAt) s.noticedDust = false;
+  return s;
+}
+
+/** Grease on her clothes from a step at the bench without her suit on (girlBench.js 'grease'), `amount` of 0..1. */
+export function addGrease(s, amount) {
+  s.grease = clamp01((s.grease ?? 0) + amount);
   return s;
 }
 
@@ -101,6 +112,7 @@ export function cleanUp(s) {
   s.mud = 0;
   s.dust = 0;
   s.wet = 0;
+  s.grease = 0;
   s.noticedMud = s.noticedDust = false;
   return s;
 }
