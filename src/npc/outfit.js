@@ -1083,6 +1083,15 @@ function addTop(rig, name, color, spec) {
     veeMesh.userData.shakeFrom = inset.verts.map((q) => q.from ?? []);
   }
   if (built.logo) addLogo(rig, body, data, built.logo, tint, spec.logo);
+  if (built.pocket) {
+    // A shirt's chest pocket, in the shirt's cloth, its edges and hem a shade darker.
+    const pk = built.pocket;
+    const shading = [];
+    for (const k of pk.shade) shading.push(tint.r * k, tint.g * k, tint.b * k);
+    const index = pk.tris.flat();
+    const positions = pk.verts.map((q) => q.bind);
+    skinnedFromArrays(rig, body, data, `${name}Pocket`, { positions, normals: smoothArrayNormals(positions, index), weights: pk.verts.map((q) => q.weights), colors: shading, index }, fabric());
+  }
   if (spec.quilt) {
     // Its dirt is measured from its own hem to its top, and its quilting about her middle (giletMaterial).
     const u = made.mesh.material.userData.gilet;
@@ -2396,7 +2405,7 @@ function addEachGarment(rig, outfit) {
   const shut = { ...(polo ? PLAID_OVER : PLAID), open: shirtButtonsUndone(style) };
   if (kind === 'plaid') {
     // Open all the way down and nothing over it, its fronts blow in the wind (clothWindView.js, #188): the shirt, its placket and buttons.
-    const free = (style.plaidOpen || shut.open >= PLAID.studs) && !outfit.jumper && !outfit.coat;
+    const free = (style.plaidOpen || shut.open >= PLAID.studs) && !outfit.jumper && !style.gilet && !outfit.coat; // still under a gilet too, or its fronts swung out through it
     outer = wearTop(rig, 'plaid', style.plaid, style.plaidOpen ? PLAID_OPEN : shut, { free }, (parts) => {
       if (free) for (const m of parts) m.userData.openFront = true;
     });

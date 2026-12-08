@@ -133,6 +133,16 @@ describe('the gilet sits between the jumper and the wax jacket', () => {
       expect(jumper.mesh.geometry.index.count).toBeLessThan(jumper.mesh.userData.shellIndex.length);
     }, 60000);
 
+    it('keeps an open plaid still under it, and a shirt\'s own chest pocket', () => {
+      const base = OUTFITS.farmPolo;
+      restyle(amy.rig, base, completeStyle({ kind: 'plaid', plaidOpen: true }));
+      expect(amy.rig.outfitParts.some((m) => m.userData.openFront)).toBe(true);
+      restyle(amy.rig, base, completeStyle({ kind: 'plaid', plaidOpen: true, gilet: GILET_COLOURS[0].colour }));
+      expect(amy.rig.outfitParts.filter((m) => m.userData.openFront)).toHaveLength(0);
+      restyle(amy.rig, base, completeStyle({ kind: 'shirtTie', gilet: GILET_COLOURS[0].colour }));
+      expect(amy.rig.outfitParts.map((m) => m.name)).toContain('shirtPocket');
+    }, 60000);
+
     it('has its pockets, a chest pocket when dealt one, and straw on it', () => {
       const base = OUTFITS.farmPolo;
       restyle(amy.rig, base, completeStyle({ kind: 'polo', gilet: GILET_COLOURS[2].colour, giletChest: true }));

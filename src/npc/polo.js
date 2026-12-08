@@ -223,7 +223,7 @@ export const SOFTSHELL = {
 // its own (GILET_COLLAR in collar.js); the quilting, dirt and straw are drawn on it (outfit.js), and the pockets laid on it (buildPocket).
 export const GILET = {
   ...SOFTSHELL,
-  ease: 0.03, // padded, so it stands well off her polo
+  ease: 0.034, // padded, so it stands well off her polo
   bare: /(Left|Right)Leg$|Foot|Toe|Hand|ForeArm/, // no sleeves: her hand hanging by her hip, inside its lines, was kept as a scrap of it
   sleeveFrom: 'Arm',
   sleeveLength: -0.18, // the armhole: cut round her shoulder, in from the top of her arm, so none of it lies over her arm
@@ -242,6 +242,7 @@ export const GILET = {
   hemEase: 0.03, // as the rest of it: flared further, its sides took in her hands hanging by her hips
   skirt: 0.05, // to her hips, over the tail of a plaid or a jumper, riding up over her lap as the wax jacket's does when she sits
   bandShade: 0.72,
+  insideShade: 0.7, // its lining, seen inside the armhole over her shoulder: darker, it read as a gap
   // Press studs down a storm flap, the top one undone so her collar shows in the V: a zip's teeth, as the softshell's run of tiny studs,
   // read as a dotted line from any distance.
   placketWidth: 0.026,
@@ -261,12 +262,13 @@ export const GILET = {
   hangMax: 0.03,
   quilt: true, // quilted by its material (outfit.js giletMaterial)
   skinSmoothing: 1, // once: evened out more, her belly came through it as she leant to the bars
+  unfoldRounds: 60, // and its folds smoothed out longer: in 25 rounds one under her bust stayed turned over
   armless: 0.35, // carried a little more by her body and shoulders than her arms (unarm): her arm's whole pull lifted the armhole with it, and none brought her side out through it
   roughness: 0.66, // a nylon shell, with a soft sheen that breaks up on the puffs (at 0.5 it shone like vinyl)
   // Two hip pockets, slanted welts low on her front either side, and sometimes a chest pocket on her left (`chestPocket`).
   pockets: [
-    { across: 0.085, up: 0.07, width: 0.1, height: 0.018, slant: 0.22, lift: 0.0025, shade: 0.62, hem: 0.006, slit: true },
-    { across: -0.085, up: 0.07, width: 0.1, height: 0.018, slant: -0.22, lift: 0.0025, shade: 0.62, hem: 0.006, slit: true },
+    { across: 0.075, up: 0.07, width: 0.085, height: 0.018, slant: 0.22, lift: 0.0025, shade: 0.62, hem: 0.006, slit: true },
+    { across: -0.075, up: 0.07, width: 0.085, height: 0.018, slant: -0.22, lift: 0.0025, shade: 0.62, hem: 0.006, slit: true },
   ],
   chestPocket: { across: 0.07, down: 0.045, width: 0.07, height: 0.016, slant: 0, lift: 0.0015, shade: 0.62, hem: 0.006, slit: true },
 };
@@ -855,8 +857,8 @@ export function buildTop(body, p = POLO) {
   // Not where it's tucked or bloused over her waistband, whose folds are meant: pulled apart, they tore.
   // (A top worn loose, a jumper or a wax jacket, has no tuck: down to its hem, which is held.)
   const aboveTuck = p.tucked ? (v) => v.rest[1] > body.waist + 0.06 : () => true;
-  unfold(mesh, { rounds: 25, where: aboveTuck });
-  unfold(mesh, { rounds: 25, stored: true, where: aboveTuck });
+  unfold(mesh, { rounds: p.unfoldRounds ?? 25, where: aboveTuck });
+  unfold(mesh, { rounds: p.unfoldRounds ?? 25, stored: true, where: aboveTuck });
   // Worn untucked over her shorts, it stands clear of them at her hips, by as much as each spot needs: at a fixed distance off her,
   // the shorts still came through lower down, or it came out through a jumper over it (#1660).
   if (p.clearShorts) clearOf(mesh, buildShorts(body, SHORTS).shell, body, { gap: p.clearShorts, from: waist + 0.02 });
@@ -1006,7 +1008,7 @@ export function unarm(mesh, body, share = 1) {
       const side = boneNames[v.weights[0][0]].startsWith('Left') ? 'Left' : 'Right';
       if (shoulder(side) >= 0) kept.push([shoulder(side), share]);
     }
-    kept = kept.filter(([, w]) => w > 0);
+    kept = kept.filter(([, w]) => w > 0).sort((a, b) => b[1] - a[1]).slice(0, 4); // four at most, as a skinned mesh takes
     const total = kept.reduce((s, [, w]) => s + w, 0);
     if (!total) continue;
     const weights = kept.map(([b, w]) => [b, w / total]);

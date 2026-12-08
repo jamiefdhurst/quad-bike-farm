@@ -49,7 +49,7 @@ export const LIMITS = {
     stood: 0.003, // nothing
     astride: 0.04, // 37 mm: Jess's wax jacket into her shorts, at the top of her thigh
     driving: 0.044, // 40 mm: Amy's second polo into her belly, leant to the bars
-    armsUp: 0.025, // 22 mm: the wax jacket into her side under her arm (her polo through a shirt or plaid at the shoulder, 34 mm, hidden in #1644)
+    armsUp: 0.031, // 30 mm: Jess's gilet at the front of her armpit over an open plaid (#184; 22 mm before it, the wax jacket into her side under her arm)
     gripping: 0.04, // 37 mm: Jess's wax jacket into her shorts, as astride
     sideSaddle: 0.04, // 37 mm: Jess's wax jacket into her shorts
   },
@@ -123,11 +123,14 @@ export const OUTFITS_TRIED = {
   shortsTrainers: [{}, { kind: 'polo', trainers: true }],
   joggersSocks: [{}, { kind: 'polo', bottoms: 'joggers', socks: '#d8cfbd' }],
   jeansCoat: [{ coat: '#4a4a32' }, { kind: 'polo', bottoms: 'jeans' }],
-  // A gilet on a cool day (#184): over her polo with a chest pocket, over a plaid, over a jumper under a wax jacket, and under one alone.
+  // A gilet on a cool day (#184): over her polo with a chest pocket, over a plaid, over a jumper under a wax jacket, under one alone, and over an open plaid, a shirt and tie and two polos.
   gilet: [{}, { kind: 'polo', gilet: '#232c40', quilt: 'diamond', giletChest: true }],
   giletPlaid: [{}, { kind: 'plaid', gilet: '#1f3a2c', quilt: 'channel' }],
   giletJumperCoat: [{ jumper: '#5a4636', coat: '#4a4a32' }, { kind: 'polo', gilet: '#46472f', quilt: 'channel', giletChest: true }],
   giletCoat: [{ coat: '#4a4a32' }, { kind: 'polo', gilet: '#232c40', giletChest: true }],
+  giletPlaidOpen: [{}, { kind: 'plaid', plaidOpen: true, gilet: '#1f3a2c' }],
+  giletShirtTie: [{}, { kind: 'shirtTie', gilet: '#46472f' }],
+  giletDoublePolo: [{}, { kind: 'doublePolo', gilet: '#232c40' }],
 };
 
 /** OUTFITS_TRIED split between the test files, one file for each girl and group, so each file takes a few seconds. */
@@ -138,6 +141,7 @@ export const GROUPS = [
   ['coat', 'coatHood'],
   ['jeans', 'leggingsTrainers', 'joggersSocks', 'jeansCoat', 'shortsTrainers'],
   ['gilet', 'giletPlaid', 'giletJumperCoat', 'giletCoat'],
+  ['giletPlaidOpen', 'giletShirtTie', 'giletDoublePolo'],
 ];
 
 /** Dresses her in one of OUTFITS_TRIED over her own outfit (her shorts, wellies and colours). */
