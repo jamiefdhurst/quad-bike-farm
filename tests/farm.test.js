@@ -22,6 +22,7 @@ import { FallingOut } from '../src/npc/fallingOut.js';
 import { Skills } from '../src/npc/skills.js';
 import { Romance } from '../src/npc/romance.js';
 import { Lessons } from '../src/npc/lessons.js';
+import { Coats } from '../src/npc/coats.js';
 import { Records } from '../src/world/records.js';
 import { Logbook, formatWhen } from '../src/workshop/logbook.js';
 import { Achievements, ACHIEVEMENTS } from '../src/achievements/achievements.js';
@@ -483,6 +484,17 @@ describe('the girls from one day to the next', () => {
     const c = girls();
     restoreGirls(c, old, P);
     expect(c.lessons.passed.amy.size).toBe(0);
+  });
+
+  it('a coat left over a quad rack or a gate is still there in the morning (#186)', () => {
+    const a = { ...girls(), coats: new Coats() };
+    a.coats.slung('jess', 'coatRight', { kind: 'quad', id: 'farm300' });
+    const b = { ...girls(), coats: new Coats() };
+    restoreGirls(b, JSON.parse(JSON.stringify(captureGirls(a))), P);
+    expect(b.coats.leftAt('coatRight')).toEqual({ girl: 'jess', spot: { kind: 'quad', id: 'farm300' } });
+    const c = { ...girls(), coats: new Coats() };
+    restoreGirls(c, { favour: {} }, P); // a save from before it
+    expect(c.coats.captureLeft()).toEqual([]);
   });
 
   it('a falling-out not made up leaves them cool in the morning; ordinary friction carries at half', () => {

@@ -308,8 +308,8 @@ export class MindsHost {
       ...mine(g.hutHost.offers(), (o) => g.hutHost.take(o)),
       ...mine(g.fireSit.offers(g.fireSitContext()), (o) => g.handleFireEvent(g.fireSit.take(o, g.fireSit.seatsLeft(g.fireSpots.length)))),
       ...mine(g.requests.offers(g.requestContext(ridden)), (o) => g.handleRequestEvent(g.requests.take(o))),
-      ...mine(g.jumpers.offers(g.jumpersContext()), (o) => g.handleJumperEvent(g.jumpers.take(o))),
-      ...mine(g.coats.offers(g.jumpersContext()), (o) => g.handleCoatEvent(g.coats.take(o))),
+      ...mine(g.jumpers.offers(g.layers.context()), (o) => g.layers.handleJumperEvent(g.jumpers.take(o))),
+      ...mine(g.coats.offers(g.layers.context()), (o) => g.layers.handleCoatEvent(g.coats.take(o))), // her own coat where she left it, first (#186)
       ...mine(g.headgear.offers(g.headgearContext()), (o) => g.handleHeadgearEvent(g.headgear.take(o))),
       ...mine(g.dieselMistake.offers(g.dieselContext(ridden)), (o) => g.handleDieselEvent(g.dieselMistake.take(o))),
       ...mine(g.pranks.offers(g.prankContext(ridden)), (o) => g.handlePrankEvent(g.pranks.take(o))),

@@ -5,7 +5,7 @@ import { StateMachine } from './stateMachine.js';
 import { CharacterRig } from './characterRig.js';
 import { DEFAULT_COMPANION_PARAMS } from './companionParams.js';
 import { outfitsFor } from './outfits.js';
-import { applyOutfit, refitOutfit, reshapeFigure, reshirt, restyle, withJumper, withCoat, withOveralls, setHood, settleHead, OUTFITS, PALETTE } from './outfit.js';
+import { applyOutfit, refitOutfit, reshapeFigure, reshirt, restyle, withJumper, withCoat, withOveralls, withTiedJumper, withSleevesUp, sitOnTiedJumper, setHood, settleHead, OUTFITS, PALETTE } from './outfit.js';
 import { shapeFigure } from './figure.js';
 import { BodyShake } from './bodyShakeView.js';
 import { ClothWind } from './clothWindView.js';
@@ -360,7 +360,20 @@ export class Companion {
 
   /** Puts a jumper on (a colour), or takes it off (null), refitting what's under it. */
   setJumper(color) {
-    this.outfit = withJumper(this.outfit, color);
+    this.outfit = withTiedJumper(withJumper(this.outfit, color), null); // on, or hung up: either way no longer round her waist
+    refitOutfit(this.rig, this.outfit);
+  }
+
+  /** Ties her jumper round her waist by its sleeves (a colour, #186) rather than wearing it, or unties it (null), refitting her. */
+  setJumperTied(color) {
+    this.outfit = withTiedJumper(withJumper(this.outfit, null), color);
+    refitOutfit(this.rig, this.outfit);
+  }
+
+  /** Her sleeves pushed or rolled up, or down (#186, sleeves.js). Only acts on a change. */
+  setSleevesUp(up) {
+    if (!!this.outfit.sleevesUp === !!up) return;
+    this.outfit = withSleevesUp(this.outfit, up);
     refitOutfit(this.rig, this.outfit);
   }
 
@@ -1545,6 +1558,7 @@ export class Companion {
     this.updateCarry(dt);
     this.updateWaiting(dt);
     this.updatePose(dt);
+    sitOnTiedJumper(this.rig, this.fsm.is('seated', 'driving', 'resting', 'mounting', 'shuffling', 'onTrailer')); // she sits on a jumper tied round her waist (#186)
     if (this.root.parent === this.scene) this.syncCollider();
 
     // Seated riders shake with the bike; the rig adds a little upper-body lag.

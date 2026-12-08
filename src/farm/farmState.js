@@ -170,8 +170,9 @@ export function savedFaults(s, faults = null) {
  * The girls as plain data: { favour: { id: score }, friction, fallenOut, skills: { id: { skill: level } }, memories: { id: { kind: weight } }, romance: { id: { locked, betrayed } } }.
  * Pranks, grudges and moods belong to the day and aren't kept.
  */
-export function captureGirls({ favour, fallingOut, skills, romance, lessons, quadCare, trick, drivingTest, companions = [] }) {
+export function captureGirls({ favour, fallingOut, skills, romance, lessons, quadCare, trick, drivingTest, coats, companions = [] }) {
   return {
+    coatsLeft: coats?.captureLeft(), // a wax jacket left over a quad's rack or a gate is still there in the morning (#186)
     drivingTest: drivingTest?.capture(),
     trick: trick?.capture(),
     care: quadCare?.capture(),
@@ -187,8 +188,9 @@ export function captureGirls({ favour, fallingOut, skills, romance, lessons, qua
 }
 
 /** Puts the girls' saved state back the next morning (see captureGirls). */
-export function restoreGirls({ favour, fallingOut, skills, romance, lessons, quadCare, trick, drivingTest, companions = [] }, s, P = DEFAULT_FARM_PARAMS) {
+export function restoreGirls({ favour, fallingOut, skills, romance, lessons, quadCare, trick, drivingTest, coats, companions = [] }, s, P = DEFAULT_FARM_PARAMS) {
   if (!s) return;
+  coats?.restoreLeft(s.coatsLeft);
   drivingTest?.restore(s.drivingTest);
   trick?.restore(s.trick);
   for (const id of favour.ids) if (num(s.favour?.[id])) favour.scores[id] = s.favour[id] * P.favourKept;

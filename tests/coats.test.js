@@ -99,3 +99,88 @@ describe('the hood from the debug panel', () => {
     expect(c.describe('jess')).toBe('none');
   });
 });
+
+describe('a coat left on a rack or a gate (#186)', () => {
+  const fair = { warmth: 0.8, rain: 0 };
+  const cool = { warmth: 0.3, rain: 0 };
+  const gate = { kind: 'gate', id: 'south', x: 18, z: 0 };
+  const quad = { kind: 'quad', id: 'farm300', x: 12, z: 3 };
+  const ctxOf = (weather, over = {}) => ({ weather, girls: [girl('amy', { x: 10 })], rail, spots: [gate, quad], ...over });
+  const slungOn = (spot) => {
+    const c = new Coats({ ...P }, () => 0);
+    c.dressed('amy', 'coatLeft');
+    const [e] = run(c, 11, ctxOf(fair, { spots: [spot] }));
+    c.slung(e.girl, e.jumper, e.spot);
+    return c;
+  };
+
+  it('slings it over the nearest quad rack or gate after a dry spell, rather than walking it back', () => {
+    const c = new Coats({ ...P }, () => 0);
+    c.dressed('amy', 'coatLeft');
+    expect(run(c, 9, ctxOf(fair))).toEqual([]);
+    const [e] = run(c, 2, ctxOf(fair));
+    expect(e).toEqual({ type: 'sling', girl: 'amy', jumper: 'coatLeft', spot: { kind: 'quad', id: 'farm300' } });
+    c.slung(e.girl, e.jumper, e.spot);
+    expect(c.worn.amy).toBeUndefined();
+    expect(c.leftAt('coatLeft')).toEqual({ girl: 'amy', spot: { kind: 'quad', id: 'farm300' } });
+    expect(c.onRail().map((x) => x.id)).toEqual(['coatRight']); // not back on the rack
+    expect(c.free().map((x) => x.id)).toEqual(['coatRight']);
+  });
+
+  it('goes over a gate as well as a rack', () => {
+    expect(slungOn(gate).leftAt('coatLeft').spot).toEqual({ kind: 'gate', id: 'south' });
+  });
+
+  it('walks it back as before with nothing near, or on a cool day', () => {
+    const far = new Coats({ ...P }, () => 0);
+    far.dressed('amy', 'coatLeft');
+    expect(run(far, 11, ctxOf(fair, { spots: [{ ...gate, x: 400 }] }))[0]).toMatchObject({ type: 'hang', jumper: 'coatLeft' });
+    const chilly = new Coats({ ...P }, () => 0);
+    chilly.dressed('amy', 'coatLeft');
+    expect(run(chilly, 11, ctxOf(cool))[0]).toMatchObject({ type: 'hang', jumper: 'coatLeft' });
+  });
+
+  it('stays there while it is fair, wherever she goes', () => {
+    const c = slungOn(gate);
+    expect(run(c, 600, ctxOf(fair, { girls: [girl('amy', { x: 150 })] }))).toEqual([]);
+    expect(c.leftAt('coatLeft').spot).toEqual({ kind: 'gate', id: 'south' });
+  });
+
+  it('goes back on as it cools: she walks to it and puts it on', () => {
+    const c = slungOn(gate);
+    expect(run(c, 3, ctxOf(cool))).toEqual([]);
+    const fetched = run(c, 5, ctxOf(cool)).find((e) => e.type === 'fetch');
+    expect(fetched).toEqual({ type: 'fetch', girl: 'amy', jumper: 'coatLeft', from: { kind: 'gate', id: 'south', x: 18, z: 0 } });
+    c.dressed('amy', 'coatLeft');
+    expect(c.leftAt('coatLeft')).toBe(null);
+    expect(c.worn.amy).toBe('coatLeft');
+  });
+
+  it('and when the rain comes back, before the rack', () => {
+    const c = slungOn(quad);
+    const fetched = run(c, 8, ctxOf(rain)).find((e) => e.type === 'fetch');
+    expect(fetched).toMatchObject({ girl: 'amy', jumper: 'coatLeft', from: { kind: 'quad', id: 'farm300' } });
+  });
+
+  it('is left where it is while she is too far from it, or its quad has gone', () => {
+    const c = slungOn(gate);
+    expect(run(c, 20, ctxOf(cool, { girls: [girl('amy', { x: 900 })] })).filter((e) => e.type === 'fetch')).toEqual([]);
+    expect(run(c, 20, ctxOf(cool, { spots: [quad] })).filter((e) => e.type === 'fetch')).toEqual([]);
+    expect(c.leftAt('coatLeft').spot.id).toBe('south');
+  });
+
+  it('is kept by the save: which coat, whose, and on which quad or gate', () => {
+    const c = slungOn(gate);
+    const kept = JSON.parse(JSON.stringify(c.captureLeft()));
+    expect(kept).toEqual([{ coat: 'coatLeft', girl: 'amy', spot: { kind: 'gate', id: 'south' } }]);
+    const d = new Coats({ ...P }, () => 0);
+    d.restoreLeft(kept);
+    expect(d.leftAt('coatLeft')).toEqual({ girl: 'amy', spot: { kind: 'gate', id: 'south' } });
+    expect(d.onRail().map((x) => x.id)).toEqual(['coatRight']);
+    d.restoreLeft(undefined); // an old save without it
+    expect(d.leftAt('coatLeft')).toEqual({ girl: 'amy', spot: { kind: 'gate', id: 'south' } });
+    const e = new Coats({ ...P }, () => 0);
+    e.restoreLeft([{ coat: 'nonsense', girl: 'amy', spot: { kind: 'gate', id: 'x' } }, { coat: 'coatRight', girl: 'jess', spot: { kind: 'shed' } }]);
+    expect(e.captureLeft()).toEqual([]);
+  });
+});
