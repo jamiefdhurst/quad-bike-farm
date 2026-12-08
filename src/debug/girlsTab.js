@@ -146,6 +146,8 @@ export function buildGirlsTab(d) {
     show(wear, 'her helmet', () => g.headgear.describe(id));
     show(wear, 'putting it on', () => c.donText());
     show(wear, 'her coat', () => g.coats.describe(id));
+    show(wear, 'her jumper', () => g.layers.describeJumper(id));
+    tick(wear, 'sleeves up', () => !!c.outfit.sleevesUp, (v) => g.layers.setSleeves(id, v));
     show(wear, 'last fitting', () => describeFitting(c.rig));
     wear.add({ get v() { return style().kind; }, set v(x) { c.setStyle({ ...style(), kind: x }); } }, 'v', kinds).name('outfit').listen();
     tick(wear, 'plaid worn open', () => style().plaidOpen, (v) => c.setStyle({ ...style(), plaidOpen: v }));

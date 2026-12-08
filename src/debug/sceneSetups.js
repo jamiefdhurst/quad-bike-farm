@@ -73,22 +73,36 @@ export function wardrobe(g, say) {
   say(`tp me ${me.x} ${me.z} 0`); // facing south, the girls stood in front of you
   const look = wardrobeLook(g.sceneCounters?.wardrobe ?? 0);
   g.sceneCounters = { ...g.sceneCounters, wardrobe: look.number }; // look.number is one past the index shown: the next run shows the next look
-  // Take everything off the rack first so the two girls never fight over a jumper.
+  // Take everything off the rack first so the two girls never fight over a jumper, and bring in any coat left out.
   for (const c of g.companions) {
     const id = c.character.id;
     g.jumpers.hung(id);
     g.coats.hung(id);
   }
+  g.coats.restoreLeft?.([]);
+  // The look's coats left out (#186): Amy's over the front rack of the quad nearest you, Jess's over the nearest gate.
+  const near = (kind) => (g.layers?.spots() ?? []).filter((s) => s.kind === kind).sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z))[0];
+  const spots = look.layer.leftCoat ? [near('quad'), near('gate')] : [];
+  const left = [];
   g.companions.forEach((c, i) => {
     const id = c.character.id;
     stand(g, c, me.x + (i === 0 ? -1.3 : 1.3), me.z + 4, me);
     c.setStyle({ ...completeStyle(c.outfit.style), ...styleFor(look, id, (k) => outfitsFor(c.character.outfitOdds).includes(k), i) });
     const jumper = g.jumpers.list[i];
     const coat = g.coats.list[i];
-    if (look.layer.jumper && jumper) {
+    if ((look.layer.jumper || look.layer.tied) && jumper) {
       g.jumpers.dressed(id, jumper.id);
       c.setJumper(g.jumpers.colourOf(jumper.id));
+      if (look.layer.tied) {
+        g.jumpers.tied[id] = true; // round her waist (#186)
+        c.setJumperTied(g.jumpers.colourOf(jumper.id));
+      }
     } else c.setJumper(null);
+    g.layers?.setSleeves(id, !!look.layer.sleevesUp, 3600); // her sleeves up (#186), held for the look
+    if (spots[i] && coat) {
+      g.coats.slung(id, coat.id, spots[i]);
+      left.push(`${c.name}'s coat is over ${spots[i].kind === 'quad' ? `the ${spots[i].id}'s front rack` : `the ${spots[i].id} gate`}, ${Math.round(Math.hypot(spots[i].x - me.x, spots[i].z - me.z))} m off at ${spots[i].x.toFixed(1)} ${spots[i].z.toFixed(1)}`);
+    }
     if (look.layer.coat && coat) {
       g.coats.dressed(id, coat.id);
       c.setCoat(g.coats.colourOf(coat.id));
@@ -101,7 +115,7 @@ export function wardrobe(g, say) {
     c.setOveralls(look.layer.overalls ? suitColour(id) : null); // her own boiler suit (#185)
   });
   g.showRack();
-  return [describeLook(look), ...stillDown(g), 'run it again for the next look, scene end lets the girls go'];
+  return [describeLook(look), ...left, ...stillDown(g), 'run it again for the next look, scene end lets the girls go'];
 }
 
 /** Amy in her boiler suit and Jess greasy from the bench (#185), stood in front of you in the yard. */

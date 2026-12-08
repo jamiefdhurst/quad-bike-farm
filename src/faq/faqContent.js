@@ -2580,16 +2580,41 @@ export const FAQ_SECTIONS = [
         q: 'Why are the jumpers on the rack different colours from my last farm?',
         a: `Each farm has its own two jumpers on the rail in the barn, in colours dealt when the farm is new: grey and beige among
           them, or navy, bottle green, burgundy, mustard, oatmeal, charcoal, heather blue, rust or moss. They stay the same on that
-          farm from day to day. The girls put one on when they've been cold or wet for a while and hang it back up once it's warm and dry.`,
+          farm from day to day. The girls put one on when they've been cold or wet for a while, and once it's warm and dry they either hang
+          it back up or tie it round their waist.`,
+      },
+      {
+        q: 'Why has she tied her jumper round her waist?',
+        a: `Once it has been warm and dry for a minute or so, a girl in a jumper from the barn takes it off. Rather than walking all the way
+          back to the rack she usually ties it round her waist by its sleeves, where she stands: Jess nearly always does, Amy, who is tidier,
+          about half the time. If it turns cold again she puts it straight back on, and when she is next stood about by the rack in the barn
+          she hangs it up. Sitting down, she sits on it.`,
+        tip: 'Warm again? The girls tie their jumpers round their waists rather than walking them back to the barn.',
+      },
+      {
+        q: 'Why has she pushed her sleeves up?',
+        a: `She's working or she's warm. At the bench, the compressor or the parts washer, loading hay or carrying something, or in a jumper
+          once the cold has gone, or on any day of 19 °C or more, a girl pushes her jumper's sleeves up to her elbows, or rolls up the
+          sleeves of a shirt and tie she has done up. They come down again after a while of neither. A polo's are short already, a plaid's
+          and a loosened shirt's are rolled already, and a wax jacket's stay down.`,
       },
       {
         q: 'Where do the girls get their coats from?',
         a: `Two Barbour-style wax jackets hang at the far end of the clothes rack in the barn, past the jumpers. When it has been raining
           on a girl for a little while and she is stood about, she hurries over and puts one on, over her jumper if she has one. The front
           is done up two thirds of the way, so you can still see her polo's collar and her jumper at the neck. Once it has been dry for a
-          couple of minutes she goes back and hangs it up. Each farm deals the coats' colours (olive, sage, navy or rustic brown) and keeps them.
+          couple of minutes she goes back and hangs it up, or, if a quad or a field gate is near and the day isn't cool, slings it over that
+          instead. Each farm deals the coats' colours (olive, sage, navy or rustic brown) and keeps them.
           A girl in a coat hardly gets wet at all, so she wants shelter less.`,
         tip: 'When it rains for a while, the girls fetch wax jackets from the rack in the barn.',
+      },
+      {
+        q: "Whose coat is that on the gate, or on my quad's rack?",
+        a: `One of the girls'. After a dry spell, rather than walking her wax jacket back to the barn, a girl leaves it over the front rack
+          of a quad nearby or over a field gate's top bar. It stays there, even overnight (the farm remembers it), and rides along on the
+          rack if you drive that quad off. When the rain comes back or the day turns cool, she walks over to it and puts it back on, if she
+          isn't too far away.`,
+        tip: "A coat on a gate or a quad's rack is a girl's: she'll come back for it when it turns cool or wet.",
       },
       {
         q: 'Why are the girls soaked and shivering?',
