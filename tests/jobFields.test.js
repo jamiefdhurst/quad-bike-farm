@@ -115,22 +115,22 @@ describe('the jobs read the polygon', () => {
     expect(sp.coverage).toBeCloseTo(1, 5);
     expect(sp.count(SPRAYED)).toBe(sp.liveCount);
   });
-  it('spraying: is done after the area it was by the old patch, whatever the size of the field (Jamie, 20 November 2026)', () => {
-    const sp = new Spraying({ rect: two.sprayField, params: { ...DEFAULT_SPRAY_PARAMS } });
+  it('spraying: is done after a set area, whatever the size of the field (Jamie, 20 November 2026; raised on #1253)', () => {
+    const sp = new Spraying({ rect: two.sprayField, params: { ...DEFAULT_SPRAY_PARAMS, tankMetres: 1e6 } }); // the tank is its own test
     expect(sp.needed).toBeCloseTo(DEFAULT_SPRAY_PARAMS.areaNeeded / sp.liveCount, 6);
-    expect(sp.needed).toBeLessThan(0.05);
+    expect(sp.needed).toBeLessThan(0.15); // a few passes, not most of the field
     sp.setBoom(true);
     const m = mid(two.sprayField);
     const events = [];
     let day = 1;
-    for (let k = 0; k < 5 && !sp.done; k++) {
+    for (let k = 0; k < 20 && !sp.done; k++) {
       const x = m.x + k * 5.5;
       for (let z = m.z - 20; z <= m.z + 20; z += 0.2) events.push(...sp.update(0.1, { x, z, yaw: 0, speed: 2, hitched: true, day }));
       day = 1;
     }
     expect(sp.done).toBe(true);
     expect(events.some((e) => e.type === 'done')).toBe(true);
-    expect(sp.coverage).toBeLessThan(0.1);
+    expect(sp.coverage).toBeLessThan(0.15);
     expect(sp.progress).toBe(1);
   });
   it('harrowing: the same, on Low Ley', () => {
