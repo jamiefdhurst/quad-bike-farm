@@ -34,7 +34,7 @@ export const SOLID = /Trainer$/;
 const BEHIND = 0.005; // metres behind what it covers for a point of a garment to count as inside, as made
 
 /** The garments as a whole; the rest (collars, plackets, buttons, a tie, a hood, wellies) are trims, each with its own as-made limit. */
-export const GARMENTS = /^(polo|overPolo|plaid|shirt|cropTop|jumper|coat|shorts|jeans|leggings|joggers)$/;
+export const GARMENTS = /^(polo|overPolo|plaid|shirt|cropTop|jumper|gilet|coat|shorts|jeans|leggings|joggers)$/;
 
 /**
  * `made`: the share of a garment that may be inside her as made. `posed`: metres each pose may add to how far any piece is behind what
@@ -123,6 +123,11 @@ export const OUTFITS_TRIED = {
   shortsTrainers: [{}, { kind: 'polo', trainers: true }],
   joggersSocks: [{}, { kind: 'polo', bottoms: 'joggers', socks: '#d8cfbd' }],
   jeansCoat: [{ coat: '#4a4a32' }, { kind: 'polo', bottoms: 'jeans' }],
+  // A gilet on a cool day (#184): over her polo with a chest pocket, over a plaid, over a jumper under a wax jacket, and under one alone.
+  gilet: [{}, { kind: 'polo', gilet: '#232c40', quilt: 'diamond', giletChest: true }],
+  giletPlaid: [{}, { kind: 'plaid', gilet: '#1f3a2c', quilt: 'channel' }],
+  giletJumperCoat: [{ jumper: '#5a4636', coat: '#4a4a32' }, { kind: 'polo', gilet: '#46472f', quilt: 'channel', giletChest: true }],
+  giletCoat: [{ coat: '#4a4a32' }, { kind: 'polo', gilet: '#232c40', giletChest: true }],
 };
 
 /** OUTFITS_TRIED split between the test files, one file for each girl and group, so each file takes a few seconds. */
@@ -132,6 +137,7 @@ export const GROUPS = [
   ['doublePolo', 'shirtTieLoose'],
   ['coat', 'coatHood'],
   ['jeans', 'leggingsTrainers', 'joggersSocks', 'jeansCoat', 'shortsTrainers'],
+  ['gilet', 'giletPlaid', 'giletJumperCoat', 'giletCoat'],
 ];
 
 /** Dresses her in one of OUTFITS_TRIED over her own outfit (her shorts, wellies and colours). */

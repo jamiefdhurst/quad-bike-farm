@@ -218,6 +218,62 @@ export const SOFTSHELL = {
   roughness: 0.78, // a matt brushed face
 };
 
+// A quilted farm gilet over her polo or plaid (#184): the softshell's cut without sleeves, the armholes cut round her shoulders and bound
+// with a narrow band, as are the neck and the hem; press studs down a storm flap, the top one undone so her collar shows in the V; a stand collar of
+// its own (GILET_COLLAR in collar.js); the quilting, dirt and straw are drawn on it (outfit.js), and the pockets laid on it (buildPocket).
+export const GILET = {
+  ...SOFTSHELL,
+  ease: 0.03, // padded, so it stands well off her polo
+  bare: /(Left|Right)Leg$|Foot|Toe|Hand|ForeArm/, // no sleeves: her hand hanging by her hip, inside its lines, was kept as a scrap of it
+  sleeveFrom: 'Arm',
+  sleeveLength: -0.18, // the armhole: cut round her shoulder, in from the top of her arm, so none of it lies over her arm
+  sleeveEase: 0.024,
+  sleeveFlare: 0.024,
+  cuff: 0.011, // the binding round the armhole
+  cuffEase: 0.01, // drawn in to her there, so the armhole hugs her shoulder rather than standing off it as a cap
+  neckBack: 0.012,
+  neckSide: 0.008,
+  neckFront: -0.016,
+  neckRing: 0.07, // wide, so her collar comes out inside its stand collar
+  neckBand: 0.01,
+  neckEase: 0.026,
+  hemDrop: 0.06,
+  hemBand: 0.011, // bound at the hem
+  hemEase: 0.03, // as the rest of it: flared further, its sides took in her hands hanging by her hips
+  skirt: 0.05, // to her hips, over the tail of a plaid or a jumper, riding up over her lap as the wax jacket's does when she sits
+  bandShade: 0.72,
+  // Press studs down a storm flap, the top one undone so her collar shows in the V: a zip's teeth, as the softshell's run of tiny studs,
+  // read as a dotted line from any distance.
+  placketWidth: 0.026,
+  placketLift: 0.003,
+  placketShade: 0.82,
+  studs: 6,
+  buttons: [0.02],
+  buttonRadius: 0.0052,
+  buttonColour: '#2b2c2e', // dull black metal
+  buttonMetal: 0.5,
+  open: 1,
+  veeWidths: [0, 0.03],
+  veeBows: [1, 0.75],
+  veeStop: 0.006,
+  logo: null,
+  hangSlope: 0.25, // closer under her bust than the wax jacket, its front pushed into her when she leant to the bars
+  hangMax: 0.03,
+  quilt: true, // quilted by its material (outfit.js giletMaterial)
+  skinSmoothing: 1, // once: evened out more, her belly came through it as she leant to the bars
+  armless: 0.35, // carried a little more by her body and shoulders than her arms (unarm): her arm's whole pull lifted the armhole with it, and none brought her side out through it
+  roughness: 0.66, // a nylon shell, with a soft sheen that breaks up on the puffs (at 0.5 it shone like vinyl)
+  // Two hip pockets, slanted welts low on her front either side, and sometimes a chest pocket on her left (`chestPocket`).
+  pockets: [
+    { across: 0.085, up: 0.07, width: 0.1, height: 0.018, slant: 0.22, lift: 0.0025, shade: 0.62, hem: 0.006, slit: true },
+    { across: -0.085, up: 0.07, width: 0.1, height: 0.018, slant: -0.22, lift: 0.0025, shade: 0.62, hem: 0.006, slit: true },
+  ],
+  chestPocket: { across: 0.07, down: 0.045, width: 0.07, height: 0.016, slant: 0, lift: 0.0015, shade: 0.62, hem: 0.006, slit: true },
+};
+
+// Over a jumper it stands out further, clear of the knit, and the wax jacket's 3.4 cm clears it.
+export const GILET_OVER_JUMPER = { ...GILET, ease: 0.036, sleeveEase: 0.03, sleeveFlare: 0.03, cuffEase: 0.016, neckEase: 0.032, hemEase: 0.036 };
+
 // A plaid flannel shirt buttoned up in place of the polo: a proper shirt, untucked over the shorts, its long sleeves rolled to just
 // below the elbow in a thick turn-up, buttons all the way down its front to the hem with the top few undone as her polo's would be.
 // The check is drawn by the material (outfit.js), laid on her stored shape so it runs straight across her and along her arms.
@@ -805,6 +861,9 @@ export function buildTop(body, p = POLO) {
   // the shorts still came through lower down, or it came out through a jumper over it (#1660).
   if (p.clearShorts) clearOf(mesh, buildShorts(body, SHORTS).shell, body, { gap: p.clearShorts, from: waist + 0.02 });
   if (p.skirt) addSkirt(mesh, body, p);
+  // A sleeveless top (a gilet) is carried by her body and shoulders alone: skinned to her arms as her body there is, its armhole rode up
+  // with them when she lifted them (#184).
+  if (p.armless) unarm(mesh, body, p.armless);
 
   // Shade: the bands a shade darker. A point on a band's line belongs to the side its triangle is on; colours are per vertex,
   // and the copies on the band side are marked by `cut`.
@@ -847,8 +906,11 @@ export function buildTop(body, p = POLO) {
   const placket = p.placket ? buildPlacket({ verts: mesh.verts, tris: mesh.tris }, body, p, vee) : null;
   const logo = placket && p.logo ? buildLogo({ verts: mesh.verts, tris: mesh.tris }, body, p, placket.top) : null;
   const pocket = placket && p.pocket ? buildPocket({ verts: mesh.verts, tris: mesh.tris }, body, p.pocket, placket.top) : null;
+  // A gilet's pockets (#184): welts at her hips, measured up from the hem, and a chest pocket's down from the neck.
+  const hemAt = waist - p.hemDrop - (p.skirt ?? 0);
+  const pockets = placket && p.pockets ? p.pockets.map((pk) => buildPocket({ verts: mesh.verts, tris: mesh.tris }, body, pk, placket.top, hemAt)).filter(Boolean) : [];
   const cuffButtons = p.cuffButtons ? buildCuffButtons(mesh, body, p, F) : [];
-  return { shell, shade, vee, placket, logo, pocket, cuffButtons };
+  return { shell, shade, vee, placket, logo, pocket, pockets, cuffButtons };
 }
 
 /**
@@ -887,11 +949,13 @@ function buildCuffButtons(mesh, body, p, F) {
  * A shirt's chest pocket: a patch laid on the finished shirt on her left chest (rays from in front, as she stands), a hair off
  * it, with a pointed bottom and a turned-down hem along its top. `shade` per point: its stitched edges and hem a shade darker.
  */
-export function buildPocket(mesh, body, pk, top) {
+export function buildPocket(mesh, body, pk, top, hem = null) {
   const neck = body.bones.Neck;
-  const cy = top - pk.down - pk.height / 2;
+  // Down from the neck, or (`up`) up from the hem; `slant` rises this much across its width towards her side, as a hand-warmer welt does.
+  const cy = pk.up != null && hem != null ? hem + pk.up + pk.height / 2 : top - pk.down - pk.height / 2;
+  const slant = pk.slant ?? 0;
   const cx = middleOf(body)(cy) + pk.across; // her left
-  const near = (v) => Math.abs(v.rest[0] - cx) < pk.width && v.rest[2] > neck[2] && Math.abs(v.rest[1] - cy) < pk.height;
+  const near = (v) => Math.abs(v.rest[0] - cx) < pk.width && v.rest[2] > neck[2] - 0.08 && Math.abs(v.rest[1] - cy) < pk.height + Math.abs(slant) * pk.width + 0.04;
   const front = { verts: mesh.verts, tris: mesh.tris.filter((t) => t.some((i) => near(mesh.verts[i]))) };
   const cols = 7;
   const rows = 9;
@@ -903,14 +967,16 @@ export function buildPocket(mesh, body, pk, top) {
       const u = c / (cols - 1) - 0.5;
       // The bottom comes to a shallow point, as a work shirt's does.
       const x = cx + u * pk.width;
-      const y = cy + pk.height / 2 - t * pk.height + (t === 1 ? Math.abs(u) * 0.02 : 0);
+      const y = cy + pk.height / 2 - t * pk.height + (t === 1 && !pk.up ? Math.abs(u) * 0.02 : 0) + u * slant * pk.width;
       const h = rayHit(front, [x, y, neck[2] + 0.6], [0, 0, -1]);
       if (!h) return null;
       const v = inTriangle(front, h.tri, h.bary);
       const rest = add(v.rest, scale(norm(applySkinDir(v.skin, v.normal)), pk.lift));
       verts.push({ ...v, bind: unskin(v.skin, rest), rest });
       const edge = r === rows - 1 || c === 0 || c === cols - 1;
-      shade.push(edge || pk.height * t < pk.hem ? pk.shade : 1);
+      // A welt (`slit`): its two bound lips in the cloth's colour and the opening between them dark; a patch pocket: its edges and hem darker.
+      if (pk.slit) shade.push(Math.abs(t - 0.5) < 0.14 && c > 0 && c < cols - 1 ? 0.2 : edge ? pk.shade + 0.15 : 0.92);
+      else shade.push(edge || pk.height * t < pk.hem ? pk.shade : 1);
     }
   }
   const tris = [];
@@ -921,6 +987,37 @@ export function buildPocket(mesh, body, pk, top) {
     }
   }
   return { verts, tris, shade };
+}
+
+/**
+ * Each point of a top carried less by her arm bones: `share` of their weight given to the rest of its weights (or to her shoulder, for a
+ * point her arm carried alone), each point kept where it is as she stands and its stored place and facing worked out again for its new skin.
+ * Needs the body's own bone skins (`boneSkins`); without them it does nothing.
+ */
+export function unarm(mesh, body, share = 1) {
+  const { boneNames, boneSkins } = body;
+  if (!boneSkins) return;
+  const arm = /^(Left|Right)(Arm|ForeArm|Hand)/;
+  const shoulder = (side) => boneNames.indexOf(`${side}Shoulder`);
+  for (const v of mesh.verts) {
+    if (!v.weights.some(([b]) => arm.test(boneNames[b]))) continue;
+    let kept = v.weights.map(([b, w]) => [b, arm.test(boneNames[b]) ? w * (1 - share) : w]);
+    if (!v.weights.some(([b]) => !arm.test(boneNames[b]))) {
+      const side = boneNames[v.weights[0][0]].startsWith('Left') ? 'Left' : 'Right';
+      if (shoulder(side) >= 0) kept.push([shoulder(side), share]);
+    }
+    kept = kept.filter(([, w]) => w > 0);
+    const total = kept.reduce((s, [, w]) => s + w, 0);
+    if (!total) continue;
+    const weights = kept.map(([b, w]) => [b, w / total]);
+    const skin = new Array(12).fill(0);
+    for (const [b, w] of weights) boneSkins[b].forEach((x, k) => (skin[k] += w * x));
+    const facing = applySkinDir(v.skin, v.normal);
+    v.weights = weights;
+    v.skin = skin;
+    v.bind = unskin(skin, v.rest);
+    v.normal = norm(unskinDir(skin, facing));
+  }
 }
 
 /**
