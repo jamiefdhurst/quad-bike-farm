@@ -15,13 +15,13 @@ export const DEFAULT_SPRAY_PARAMS = {
   minSpeed: 0.6, // m/s: slower than this it dribbles and the dose piles up, so nothing is laid
   maxSpeed: 3.6, // m/s: faster than this the spray is blown about and does not land
   foldSeconds: 3.5, // the boom takes this long to fold out or in
-  tankMetres: 240, // metres of boom travel a full tank lasts
+  tankMetres: 360, // metres of boom travel a full tank lasts: the job takes about a tank and a half, so one refill (#1253)
   fillSeconds: 14, // holding the hose on an empty tank fills it in this long
   fillReach: 3.5, // metres from you (with the hose) to the tank to fill it
   sprayedAt: 0.6, // a dose over this counts as sprayed
   doubledAt: 1.7, // and over this as sprayed twice (the overlap shows darker)
   coverNeeded: 0.88, // the share of the field sprayed for the job to count as done
-  areaNeeded: 680, // square metres sprayed for it to count as done on a big field, where the share would be an hour's driving (#691): the less of the two
+  areaNeeded: 3000, // square metres sprayed for it to count as done on a big field, a few passes rather than an hour's driving (#691, #1253): the less of the two
   lastsDays: 6, // farm days the field stays sprayed (and off the board)
 };
 
