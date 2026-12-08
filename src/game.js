@@ -6433,7 +6433,6 @@ export class Game {
     if (!e) return;
     const c = this.companions.find((o) => o.character.id === e.girl);
     if (!c) return this.girlBench.cancel();
-    if (c.benchClothes(e)) return; // her boiler suit on or off, or grease on her clothes (#185)
     const gb = this.girlBench;
     const unit = e.unit && this.units.find((u) => u.id === e.unit);
     if (e.type === 'go') {
@@ -6457,7 +6456,7 @@ export class Game {
     } else if (e.type === 'end') {
       c.release('benchWork');
       c.benchAt = null;
-    }
+    } else c.benchClothes(e); // her boiler suit on or off, or grease on her clothes (#185)
   }
 
   girlBenchFinished(job) {
