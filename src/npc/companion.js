@@ -41,7 +41,7 @@ import { DEFAULT_HOME_PARAMS, jogging } from './homeParking.js';
 import { callsAfter } from './farWalk.js';
 import { PillionPose } from './pillionPose.js';
 import { pillionOffset } from './sitSpots.js';
-import { createMuddiness, addGrease } from './muddiness.js';
+import { createMuddiness, addGrease, greaseHands, wantsWipe, wipeHands } from './muddiness.js';
 import { suitColour } from './overalls.js';
 import { GirlMud } from '../effects/girlMud.js';
 import { createSoak } from './soaking.js';
@@ -388,12 +388,24 @@ export class Companion {
 
   /**
    * The bench's events about her clothes (girlBench.js, #185): her boiler suit on or off ('suit'), or grease on her clothes from a step
-   * without it ('grease'). Returns whether it was one of those.
+   * without it ('grease'), or on her hands from any step ('hands', #187). Returns whether it was one of those.
    */
   benchClothes(e) {
     if (e.type === 'suit') this.setOveralls(e.on ? suitColour(this.character.id) : null);
     else if (e.type === 'grease') addGrease(this.mucky, e.amount);
+    else if (e.type === 'hands') greaseHands(this.mucky, e.amount);
     else return false;
+    return true;
+  }
+
+  /**
+   * Her hands black from the bench or the dipstick (#187): once they're past `wipeFrom`, and again every `wipeGap` while they still are,
+   * she wipes them down the fronts of her thighs (the `wipeHands` reaction) when she's stood about with her hands free, and leaves a
+   * smear there (muddiness.js). Returns whether she did.
+   */
+  wipeIfGreasy(p) {
+    if (!wantsWipe(this.mucky, p) || !this.availability().canRemark || !this.react('wipeHands')) return false;
+    wipeHands(this.mucky, p, { suited: !!this.outfit?.overalls });
     return true;
   }
 

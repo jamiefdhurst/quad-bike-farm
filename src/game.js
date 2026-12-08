@@ -5658,6 +5658,7 @@ export class Game {
           }
         : null;
       updateMuddiness(c.mucky, dt, { ride, walking: c.fsm.is('walking'), hosed: c.hosedNow ? 1 : 0 }, p);
+      c.wipeIfGreasy(p); // black hands wiped down her shorts (#187)
       c.girlMud.update(c.mucky, p, c.soaked);
       const kind = noticing(c.mucky, p);
       if (kind && c.voice.onMuddy(mudRemark(kind, c.outfit?.style))) markRemarked(c.mucky, kind, p); // in trainers, she notices them
@@ -6459,7 +6460,7 @@ export class Game {
     } else if (e.type === 'end') {
       c.release('benchWork');
       c.benchAt = null;
-    } else c.benchClothes(e); // her boiler suit on or off, or grease on her clothes (#185)
+    } else c.benchClothes(e); // her boiler suit on or off, or grease on her clothes (#185) or her hands (#187)
   }
 
   girlBenchFinished(job) {

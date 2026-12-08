@@ -34,6 +34,7 @@ export const DEFAULT_GIRL_BENCH_PARAMS = {
   suitOnSeconds: 9, // seconds she takes pulling her boiler suit on over everything at the bench, before the first step (#185)
   suitOffSeconds: 7, // and taking it off again after
   greasePerStep: 0.07, // grease on her clothes for each step she does without one (0..1 of covered: npc/muddiness.js)
+  handsPerStep: 0.12, // grease on her hands for each step, suit or not: the suit covers her clothes, not her hands (#187)
 };
 
 export const GIRL_BENCH_PARAM_RANGES = {
@@ -61,6 +62,7 @@ export const GIRL_BENCH_PARAM_RANGES = {
   suitOnSeconds: [0, 40, 0.5],
   suitOffSeconds: [0, 40, 0.5],
   greasePerStep: [0, 0.5, 0.01],
+  handsPerStep: [0, 0.5, 0.01],
 };
 
 /** The jobs a girl takes on herself: the short ones that need no kit (benchJobs.js has the rest). */
@@ -202,7 +204,8 @@ export class GirlBench {
    * the bay with the engine off), benchOpen }. Whether she botches it (and hands it over) was settled when she began.
    * Events: { type: 'say', girl, line }, { type: 'finish', girl, unit, job, botched, helped } (Amy: apply the job to the quad),
    * { type: 'handover', girl, unit, kind } (Jess leaves it for you), { type: 'gaveUp', girl }, { type: 'help', girl, quick }, { type: 'end', girl, why },
-   * { type: 'suit', girl, on } (her boiler suit on or off, #185), { type: 'grease', girl, amount } (a step done without one).
+   * { type: 'suit', girl, on } (her boiler suit on or off, #185), { type: 'grease', girl, amount } (a step done without one), { type: 'hands', girl, amount } (grease on her hands from
+   * every step, #187).
    */
   update(dt, ctx) {
     const p = this.p;
@@ -309,6 +312,8 @@ export class GirlBench {
     }
     // Without a suit, every step puts a bit more grease on her clothes.
     if (!s.suited && p.greasePerStep > 0) out.push({ type: 'grease', girl: s.girl, amount: p.greasePerStep });
+    // And on her hands, suit or not (#187).
+    if (p.handsPerStep > 0) out.push({ type: 'hands', girl: s.girl, amount: p.handsPerStep });
     if (events.some((e) => e.type === 'flaw')) out.push({ type: 'say', girl: s.girl, line: 'benchGirlSlip' });
     else if (!job.done && this.random() < 0.3) out.push({ type: 'say', girl: s.girl, line: 'benchGirlStep' });
     if (job.done) {

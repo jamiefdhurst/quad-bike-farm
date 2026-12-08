@@ -119,6 +119,11 @@ export const reactingMethods = {
       rig.rotateAboutRootAxis(b.Spine2, AXIS_X, -0.08 * k); // leaning back from it (the waving hand is poseWaving's)
       return;
     }
+    if (r.type === 'wipeHands') {
+      // Black hands (#187): bent a little at the waist, looking down at them, both hands wiped down the fronts of her thighs (below).
+      rig.rotateAboutRootAxis(b.Spine2, AXIS_X, 0.1 * k);
+      rig.rotateAboutRootAxis(b.Neck, AXIS_X, 0.28 * k);
+    }
     if (r.type === 'wave') {
       // Her right hand up beside her head, swinging from side to side; the left hangs as it was.
       const root = this.root;
@@ -177,6 +182,12 @@ export const reactingMethods = {
       } else if (r.type === 'gasp') {
         _target.set(head.x + s * 0.08, head.y - 0.03, head.z + 0.13);
         _pole.set(shoulder.x + s * 0.15, shoulder.y - 0.3, shoulder.z + 0.1);
+      } else if (r.type === 'wipeHands') {
+        // Palms flat on the fronts of her thighs, stroked down and up; the elbows out and back.
+        // The wrists straight below her shoulders, out over the middle of each thigh: the fingers carry on inwards past them, and
+        // aimed any further in her hands met at her middle.
+        _target.set(shoulder.x + s * 0.03, shoulder.y - 0.52 + 0.06 * Math.sin(r.t * 7), shoulder.z + 0.13);
+        _pole.set(shoulder.x + s * 0.3, shoulder.y - 0.3, shoulder.z - 0.25);
       } else if (p.reactCheerArms >= 0.5) {
         // Arms up and pumping.
         _target.set(shoulder.x + s * 0.28, shoulder.y + 0.5 * p.reactCheerArms + 0.04 * swing, shoulder.z + 0.1);
