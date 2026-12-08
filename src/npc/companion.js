@@ -400,8 +400,9 @@ export class Companion {
 
   /**
    * Her hands black from the bench or the dipstick (#187): once they're past `wipeFrom`, and again every `wipeGap` while they still are,
-   * she wipes them down the fronts of her thighs (the `wipeHands` reaction) when she's stood about with her hands free, and leaves a
-   * smear there (muddiness.js). Returns whether she did.
+   * she wipes them down the fronts of her thighs (the `wipeHands` reaction) whenever she could remark on something with her hands free:
+   * stood about, sat resting, or stood at the bench between steps, as people do. It leaves a smear there (muddiness.js). Returns whether
+   * she did.
    */
   wipeIfGreasy(p) {
     if (!wantsWipe(this.mucky, p) || !this.availability().canRemark || !this.react('wipeHands')) return false;
