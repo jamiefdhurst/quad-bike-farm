@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { buildTop, buildInset, buttonShape, slitShape, layOnCloth, poloFields, tuckSleeves, hiddenUnder, logoThread, POLO, JUMPER, COAT, SOFTSHELL, PLAID, PLAID_OVER, PLAID_OPEN, OVER_POLO, SHIRT, SHIRT_OVER, SHIRT_ROLLED, SHIRT_ROLLED_OVER, GILET, GILET_OVER_JUMPER, frontMiddle } from './polo.js';
+import { buildTop, buildInset, buttonShape, slitShape, layOnCloth, poloFields, tuckSleeves, hiddenUnder, logoThread, POLO, JUMPER, COAT, SOFTSHELL, PLAID, PLAID_OVER, PLAID_OPEN, OVER_POLO, SHIRT, SHIRT_OVER, SHIRT_ROLLED, SHIRT_ROLLED_OVER, GILET, GILET_OVER_JUMPER, BOILER, frontMiddle } from './polo.js';
 import { buildTie } from './tie.js';
 import { shirtButtonsUndone } from './outfits.js';
 import { buildCropTop } from './crop.js';
@@ -771,7 +771,9 @@ export function bodyColours(outfit) {
   const long = bottomsOf(outfit.style) !== 'shorts' && outfit.colors?.trousers;
   const legs = long ? { trousers: outfit.style?.trainers || !outfit.colors.shoes ? BOTTOM_COLOURS[bottomsOf(outfit.style)] : outfit.colors.shoes } : {};
   const feet = outfit.style?.trainers && outfit.colors?.shoes ? { shoes: TRAINER_COLOUR } : {};
-  return { ...topColours(outfit), ...legs, ...feet };
+  // In a boiler suit (#185) her body is painted the suit's colour wherever it could come through: her top half and her legs.
+  const suit = outfit.overalls ? { shirt: outfit.overalls, trousers: outfit.overalls } : {};
+  return { ...topColours(outfit), ...legs, ...feet, ...suit };
 }
 
 function topColours(outfit) {
@@ -811,6 +813,15 @@ export function withJumper(outfit, color) {
 export function withCoat(outfit, color) {
   const { coat, ...rest } = outfit;
   return color ? { ...rest, coat: color } : rest;
+}
+
+/**
+ * The outfit with her boiler suit on (a colour, #185), or taken off (null). While it is on, a jumper, gilet or wax jacket she has is hung
+ * up rather than drawn (it comes back with the suit off), and her own bottoms are inside the suit's legs.
+ */
+export function withOveralls(outfit, color) {
+  const { overalls, ...rest } = outfit;
+  return color ? { ...rest, overalls: color } : rest;
 }
 
 /**
@@ -1043,7 +1054,9 @@ function addTop(rig, name, color, spec) {
       ? plaidMaterial(color, data, { vertexColors: true, roughness: spec.roughness, side: THREE.DoubleSide }, cut)
       : spec.quilt && !cut.along
         ? giletMaterial(data, spec.quiltKind, { vertexColors: true, roughness: spec.roughness, side: THREE.DoubleSide })
-        : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: spec.roughness ?? (spec === JUMPER ? 0.97 : 0.92), side: THREE.DoubleSide });
+        : spec.suit && !cut.plain
+          ? suitMaterial(data, { vertexColors: true, roughness: spec.roughness, side: THREE.DoubleSide })
+          : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: spec.roughness ?? (spec === JUMPER ? 0.97 : 0.92), side: THREE.DoubleSide });
   made.fabric = fabric;
   made.tint = tint;
   made.mesh = skinnedFromArrays(
@@ -1092,6 +1105,24 @@ function addTop(rig, name, color, spec) {
     const positions = pk.verts.map((q) => q.bind);
     skinnedFromArrays(rig, body, data, `${name}Pocket`, { positions, normals: smoothArrayNormals(positions, index), weights: pk.verts.map((q) => q.weights), colors: shading, index }, fabric());
   }
+  if (built.pockets?.length && !spec.quilt) {
+    // Patch pockets and their flaps (a boiler suit's, #185) in the top's own cloth, one mesh, their edges and hems a shade darker.
+    const positions = [];
+    const weights = [];
+    const colors = [];
+    const index = [];
+    for (const pk of built.pockets) {
+      const base = positions.length;
+      pk.verts.forEach((q, k) => {
+        positions.push(q.bind);
+        weights.push(q.weights);
+        colors.push(tint.r * pk.shade[k], tint.g * pk.shade[k], tint.b * pk.shade[k]);
+      });
+      for (const t of pk.tris) index.push(...t.map((i) => i + base));
+    }
+    skinnedFromArrays(rig, body, data, `${name}Pockets`, { positions, normals: smoothArrayNormals(positions, index), weights, colors, index }, fabric({ plain: true }));
+  }
+  if (spec.suit) suitFrame(made.mesh);
   if (spec.quilt) {
     // Its dirt is measured from its own hem to its top, and its quilting about her middle (giletMaterial).
     const u = made.mesh.material.userData.gilet;
@@ -1540,6 +1571,141 @@ vec3 giletBump(vec3 surfPos, vec3 surfNorm, vec2 dHdxy, float faceDir) {
   return mat;
 }
 
+/**
+ * A boiler suit's cloth (#185): poly-cotton drill gone dull with wear, oil and grease in it (the worst low on the front, where hands are
+ * wiped down its skirt, then round the cuffs and a few spots on the chest), and the elastic across the back at her waist, a band
+ * gathered into fine ruches. Drawn from the stored shape, as the gilet's quilting is; vertex colours shade it.
+ */
+function suitMaterial(data, options = {}) {
+  const mat = new THREE.MeshStandardMaterial(options);
+  const scale = new THREE.Vector3().setFromMatrixScale(data.fromRoot).x;
+  const uniforms = {
+    suitMetre: { value: 1 / scale }, // the mesh's units to metres
+    suitLow: { value: 0 }, // its hem's height (m), set with its frame (suitFrame)
+    suitWaist: { value: 0.5 }, // her waist's (m)
+  };
+  mat.userData.suit = uniforms;
+  mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec3 suitAt;\nvarying vec3 vSuitPos;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSuitPos = suitAt;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+varying vec3 vSuitPos;
+float suitOil = 0.0;
+uniform float suitMetre;
+uniform float suitLow;
+uniform float suitWaist;
+float suitHash(vec3 p) {
+  p = fract(p * 0.3183099 + 0.1);
+  p *= 17.0;
+  return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+// How far up a ruche each point of the elastic is (0 to 1), and how much of the band is there (0 off it): for the colour and the bump.
+vec2 suitRuche() {
+  float up = vSuitPos.x;
+  float across = vSuitPos.y;
+  // Behind her by where it is, not which way it faces: tested on its normal, the band came out on one side of her back alone.
+  float behind = 1.0 - smoothstep(-0.07, -0.03, vSuitPos.z);
+  float band = (1.0 - smoothstep(0.022, 0.027, abs(up - suitWaist))) * behind;
+  // Across her back, not round her: the angle about her middle ran wild behind her and the ruches averaged away there.
+  return vec2(0.5 + 0.5 * sin(across * 6.2832 / 0.009 + sin(up * 300.0) * 0.6), band);
+}
+vec3 suitBump(vec3 surfPos, vec3 surfNorm, vec2 dHdxy, float faceDir) {
+  vec3 sx = dFdx(surfPos);
+  vec3 sy = dFdy(surfPos);
+  vec3 r1 = cross(sy, surfNorm);
+  vec3 r2 = cross(surfNorm, sx);
+  float det = dot(sx, r1) * faceDir;
+  vec3 grad = sign(det) * (dHdxy.x * r1 + dHdxy.y * r2);
+  return normalize(abs(det) * surfNorm - grad);
+}
+float suitNoise(vec3 x) {
+  vec3 i = floor(x);
+  vec3 f = fract(x);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(mix(suitHash(i), suitHash(i + vec3(1, 0, 0)), f.x), mix(suitHash(i + vec3(0, 1, 0)), suitHash(i + vec3(1, 1, 0)), f.x), f.y),
+    mix(mix(suitHash(i + vec3(0, 0, 1)), suitHash(i + vec3(1, 0, 1)), f.x), mix(suitHash(i + vec3(0, 1, 1)), suitHash(i + vec3(1, 1, 1)), f.x), f.y),
+    f.z);
+}`,
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+{
+  vec3 q = vSuitPos.yxz; // for the noise: any fixed frame on her will do
+  float up = vSuitPos.x;
+  float across = vSuitPos.y;
+  float fore = vSuitPos.z;
+  // Worn: the drill a little uneven, paler where it rubs.
+  diffuseColor.rgb *= 0.94 + 0.1 * suitNoise(q * 40.0);
+  // The elastic across the back at her waist: a band about 5 cm deep,
+  // gathered into fine ruches round her, the ridges catching the light and the folds dark, stitched along each edge.
+  vec2 rz = suitRuche();
+  float stitch = (1.0 - smoothstep(0.0008, 0.0018, abs(abs(up - suitWaist) - 0.024))) * (1.0 - smoothstep(-0.07, -0.03, fore));
+  diffuseColor.rgb *= 1.0 + rz.y * mix(-0.45, 0.3, rz.x) - stitch * 0.4;
+  // Oil and grease: blots low on the front where hands are wiped down it, worst over the hips, and spots and smears anywhere else.
+  float low = 1.0 - smoothstep(0.0, 0.32, up - suitLow);
+  float blot = suitNoise(q * 24.0) * 0.6 + suitNoise(q * 70.0) * 0.4;
+  float streak = suitNoise(vec3(q.x * 60.0, q.y * 8.0, q.z * 60.0));
+  float wiped = low * smoothstep(0.0, 0.06, fore) * smoothstep(0.5, 0.66, streak * 0.6 + blot * 0.5);
+  float spots = step(0.9, suitNoise(q * 120.0)) * 0.8; // a few, not a speckle all over
+  float oil = clamp(max(wiped, max(spots, smoothstep(0.6, 0.76, blot) * 0.6)), 0.0, 1.0);
+  // Darkening the cloth, not a colour of its own: a near-black of its own read as pale grey specks on navy.
+  diffuseColor.rgb *= 1.0 - 0.75 * smoothstep(0.45, 0.9, oil);
+  suitOil = oil;
+}`,
+      )
+      // The ruches of the elastic stand about 1.5 mm proud, so the light catches them even in the shade of her back.
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{\n  vec2 rz = suitRuche();\n  float hr = rz.x * rz.y * 0.0015 / suitMetre;\n  normal = suitBump(-vViewPosition, normal, vec2(dFdx(hr), dFdy(hr)) * 10.0, faceDirection);\n}')
+      // Grease has a dull shine on the matt drill.
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.45, smoothstep(0.5, 0.9, suitOil));');
+  };
+  mat.customProgramCacheKey = () => 'suit';
+  return mat;
+}
+
+/**
+ * A boiler suit's frame on her (#185), for its material: each point's height, how far across and how far forward of her middle (m),
+ * as a `suitAt` attribute, and the height of its hem and of her waist (where the elastic goes). Taken from her skeleton's own bind pose,
+ * in the space the points are in: from her stored shape's axes, they came out a quarter turn round her in the game (she was fitted
+ * stood turned), and the elastic was drawn on one side of her back.
+ */
+function suitFrame(mesh) {
+  const u = mesh.material.userData.suit;
+  const { bones, boneInverses } = mesh.skeleton;
+  const at = (name) => {
+    const i = bones.findIndex((b) => b.name === name);
+    return i < 0 ? null : new THREE.Vector3().setFromMatrixPosition(boneInverses[i].clone().invert());
+  };
+  const [hips, neck, spine, left, right] = ['Hips', 'Neck', 'Spine', 'LeftArm', 'RightArm'].map(at);
+  if (!hips || !neck || !left || !right) return;
+  const up = neck.clone().sub(hips).normalize();
+  const across = left.clone().sub(right);
+  across.addScaledVector(up, -across.dot(up)).normalize();
+  const front = new THREE.Vector3().crossVectors(across, up).normalize();
+  const mid = spine ?? hips.clone().lerp(neck, 0.3);
+  const metre = u.suitMetre.value;
+  const pos = mesh.geometry.attributes.position;
+  const out = new Float32Array(pos.count * 3);
+  const p = new THREE.Vector3();
+  let low = Infinity;
+  for (let i = 0; i < pos.count; i++) {
+    p.fromBufferAttribute(pos, i);
+    const h = p.dot(up) * metre;
+    low = Math.min(low, h);
+    p.sub(mid);
+    out.set([h, p.dot(across) * metre, p.dot(front) * metre], i * 3);
+  }
+  mesh.geometry.setAttribute('suitAt', new THREE.BufferAttribute(out, 3));
+  u.suitLow.value = low;
+  u.suitWaist.value = mid.dot(up) * metre; // the elastic about her middle, above the model's waist line at her hips
+}
+
 /** The softshell (SOFTSHELL, #1507) zipped up over everything on top, with the firm's name on its chest: no collar of cord, no hood. */
 function addSoftshell(rig, color, logo, under = null) {
   const shell = wearTop(rig, 'softshell', color, { ...SOFTSHELL, ...logoOf(SOFTSHELL, logo) });
@@ -1583,6 +1749,45 @@ function addKneePockets(rig, color) {
     attachToBone(rig, part, `${side}Leg`);
   }
   return { pockets: true };
+}
+
+/**
+ * A boiler suit's rule pocket (#185): a long narrow patch down the outside of her right thigh, for a folding rule or a pencil, a hair off
+ * the suit's leg, its top hem a shade paler; on her thigh's bone so it swings with her leg.
+ */
+function addRulePocket(rig, color) {
+  const mesh = bodyMesh(rig);
+  if (!mesh || !rig.bones.RightUpLeg || !rig.bones.RightLeg) return;
+  const hip = bonePos(rig, 'RightUpLeg');
+  const knee = bonePos(rig, 'RightLeg');
+  const top = hip.clone().lerp(knee, 0.3);
+  const bottom = hip.clone().lerp(knee, 0.72);
+  const out = new THREE.Vector3(-1, 0, 0.25); // her right is -x: the outside of her right thigh, turned a little to the front
+  // As far off her as the suit's leg is there (shorts.js BOILER_LEGS, about 2 cm at mid-thigh), and a little more.
+  const shell = (rings, lift) => fittedShell(rig, mesh, top, bottom, rings, (t, r) => r + 0.024 + lift, { segments: 8, only: 0.3, toward: out, fallback: 0.09, reach: 0.2, outermost: true }); // her thigh is wider than the knee pockets' 8 cm cap up here
+  const cloth = new THREE.Color(color);
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, side: THREE.DoubleSide });
+  // A shade paler than the suit (on navy a darker patch did not show), its doubled hem across the top paler still.
+  const part = new THREE.Mesh(painted([[tuckEdges(shell([0, 0.12, 0.4, 0.7, 1], 0.003), top, bottom), cloth.clone().multiplyScalar(1.15)], [tuckEdges(shell([0, 0.05, 0.09], 0.0045), top, bottom), cloth.clone().multiplyScalar(1.35)]]), mat);
+  part.name = 'rulePocket';
+  attachToBone(rig, part, 'RightUpLeg');
+  return { pocket: true };
+}
+
+/** A fitted patch's two long edges (the first and last of each ring of 9) drawn in towards the limb's line, so they lie on the cloth rather than standing off it. */
+function tuckEdges(geo, a, b, by = 0.016) {
+  const pos = geo.attributes.position;
+  const axis = b.clone().sub(a).normalize();
+  const p = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    if (i % 9 !== 0 && i % 9 !== 8) continue;
+    p.fromBufferAttribute(pos, i);
+    const along = a.clone().addScaledVector(axis, p.clone().sub(a).dot(axis));
+    p.addScaledVector(along.sub(p).normalize(), by);
+    pos.setXYZ(i, p.x, p.y, p.z);
+  }
+  geo.computeVertexNormals();
+  return geo;
 }
 
 /**
@@ -2336,7 +2541,7 @@ function addBottom(rig, color, coat = false, kind = 'shorts', tucked = true) {
   const cut = BOTTOM_CUTS[kind] ?? SHORTS;
   // Under a coat the seat hangs no further off her than the coat does, or it shows through below the coat's back.
   const { shell, shade, legs } = buildShorts(data, coat ? { ...cut, seatMax: 0.018 } : cut, { tucked });
-  const tint = new THREE.Color(kind === 'shorts' ? color : BOTTOM_COLOURS[kind]);
+  const tint = new THREE.Color(kind === 'shorts' || kind === 'boiler' ? color : BOTTOM_COLOURS[kind]);
   const colors = [];
   for (const k of shade) colors.push(tint.r * k, tint.g * k, tint.b * k);
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, side: THREE.DoubleSide });
@@ -2351,7 +2556,10 @@ function addBottom(rig, color, coat = false, kind = 'shorts', tucked = true) {
   if (kind === 'shorts') return;
   mesh.updateMatrixWorld(true);
   const hemU = Math.max(...legs.map((l) => l[0]));
-  const uniforms = bottomsMaterial(mat, mesh.geometry, kind, { legs, metre: 1 / mesh.matrixWorld.getMaxScaleOnAxis(), uHem: hemU, cuffU: !tucked && cut.cuff ? cut.cuff / shinLength(data) : 0, tuckU: tucked ? cut.tuckFrom : 0 });
+  const metre = 1 / mesh.matrixWorld.getMaxScaleOnAxis();
+  // A boiler suit's fly (#185): down the front middle from its waist seam to the crotch, below the top's studs.
+  const flyX = kind === 'boiler' ? (data.bones.Hips?.[0] ?? 0) / metre : null;
+  const uniforms = bottomsMaterial(mat, mesh.geometry, kind, { legs, metre, uHem: hemU, cuffU: !tucked && cut.cuff ? cut.cuff / shinLength(data) : 0, tuckU: tucked ? cut.tuckFrom : 0, flyX });
   trackBend(mesh, rig, uniforms);
 }
 
@@ -2418,7 +2626,9 @@ function addEachGarment(rig, outfit) {
   if (polo && outer) tuckUnder(polo, outer);
   // The layers over her top from the inside out (gilet.js, TOP_LAYERS): a jumper, then a gilet (#184), then the wax jacket, each fitted
   // over the one before it.
-  const layers = layersOn({ jumper: !!outfit.jumper, gilet: !!style.gilet, coat: !!outfit.coat });
+  // In a boiler suit (#185) they are hung up: the suit goes over her top alone.
+  const suited = !!outfit.overalls;
+  const layers = suited ? [] : layersOn({ jumper: !!outfit.jumper, gilet: !!style.gilet, coat: !!outfit.coat });
   const jumper = layers.includes('jumper') ? wearTop(rig, 'jumper', outfit.jumper, JUMPER) : null;
   // The top under a jumper tucked inside it, as a polo is under a shirt: in the hollow under her bust, pushed further out, the
   // jumper crossed back inside it and the top showed through (#1143).
@@ -2457,6 +2667,14 @@ function addEachGarment(rig, outfit) {
     const under = polo ? addCollar(rig, polo, [polo, ...knit], outfit.polo, pop(mine)) : null;
     if (outer) addCollar(rig, outer, [outer, ...knit, under], style.over, pop(kind === 'plaid' ? SHIRT_COLLAR : { ...OVER_COLLAR, clear: 0.005 }), `${kind}Collar`);
   }
+  // The boiler suit's top (#185) over her top, which is tucked inside it and hidden where it covers it, and a shirt collar of its own on it.
+  const suit = suited ? wearTop(rig, 'boilerSuit', outfit.overalls, BOILER) : null;
+  if (suit && top) {
+    tuckUnder(top, suit);
+    hideUnder(polo, outer, suit);
+    hideUnder(outer, suit);
+  }
+  if (suit) addCollar(rig, suit, [suit], outfit.overalls, POINT_COLLAR, 'boilerCollar');
   const coat = layers.includes('coat') ? addCoat(rig, outfit.coat, gilet ?? jumper ?? top) : null;
   if (coat && gilet && (jumper ?? top)) {
     // Her sleeves come out of the gilet's armholes into the coat's sleeves: tucked inside them, and hidden where either covers them.
@@ -2470,7 +2688,12 @@ function addEachGarment(rig, outfit) {
   if (outfit.boots) wear(rig, 'boots', [outfit.boots], () => addBoots(rig, outfit.boots));
   // Her bottoms and what is on her feet for the day (bottoms.js): her shorts, or long ones tucked into her wellies or down over trainers.
   const feet = feetOf(style);
-  if (outfit.shorts) {
+  if (suit) {
+    // The suit's legs in place of her own bottoms, which are inside them, hanging over the tops of her wellies (or her trainers), and the
+    // rule pocket down the outside of her right thigh.
+    wear(rig, 'boiler', [outfit.overalls], () => addBottom(rig, outfit.overalls, true, 'boiler', false));
+    wear(rig, 'rulePocket', [outfit.overalls], () => addRulePocket(rig, outfit.overalls));
+  } else if (outfit.shorts) {
     const kind = bottomsOf(style);
     const tucked = !(feet.trainers && outfit.wellies);
     wear(rig, 'shorts', [outfit.shorts, !!outfit.coat, kind, tucked], () => addBottom(rig, outfit.shorts, !!outfit.coat, kind, tucked));

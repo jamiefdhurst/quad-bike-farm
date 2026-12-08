@@ -7,6 +7,7 @@ import { showSilencer } from '../workshop/kitYardSteps.js';
 import { findFlockSpot } from '../world/flock.js';
 import { completeStyle, outfitsFor } from '../npc/outfits.js';
 import { wardrobeLook, styleFor, describeLook } from './wardrobe.js';
+import { suitColour } from '../npc/overalls.js';
 import { DEFAULT_GRAPHICS_PARAMS } from '../core/graphics.js';
 import { DASH_LAMPS } from '../vehicle/dashState.js';
 import { buildTransporter, strapOn } from '../vehicle/transporterModel.js';
@@ -97,6 +98,7 @@ export function wardrobe(g, say) {
       c.setCoat(null);
       delete g.coats.hoodHeld[id];
     }
+    c.setOveralls(look.layer.overalls ? suitColour(id) : null); // her own boiler suit (#185)
   });
   g.showRack();
   return [describeLook(look), ...stillDown(g), 'run it again for the next look, scene end lets the girls go'];

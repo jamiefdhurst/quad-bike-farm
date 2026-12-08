@@ -51,8 +51,14 @@ export const LEGGINGS = { ...LONG, flare: 0, seatMax: 0.02, hemBand: 0.008, prof
 /** Baggy at the knee and gathered into a ribbed cuff at the ankle. */
 export const JOGGERS = { ...LONG, cuff: 0.045, cuffEase: 0.005, hemBand: 0.045, profile: [[0, 0.007], [0.15, 0.014], [0.55, 0.018], [1, 0.025], [1.3, 0.02], [1.7, 0.017], [2, 0.015]] };
 
-/** The cut for each kind of bottoms (bottoms.js BOTTOM_KINDS). */
-export const BOTTOM_CUTS = { shorts: SHORTS, jeans: JEANS, leggings: LEGGINGS, joggers: JOGGERS };
+/**
+ * A boiler suit's legs (#185): roomy drill all the way down, never tucked in, the hem hanging over the tops of her wellies and clear of
+ * their shafts, which stand about 2 cm off her shin at the top. Its waist is under the suit's top (polo.js BOILER), whose hem lies over it as the suit's waist seam.
+ */
+export const BOILER_LEGS = { ...LONG, hemAbove: 0.12, hemBand: 0.02, hemShade: 0.86, seatMax: 0.016, bandShade: 1, bandEase: 0.008, profile: [[0, 0.01], [0.15, 0.018], [0.6, 0.022], [1, 0.027], [1.2, 0.032], [1.6, 0.036], [2, 0.036]] };
+
+/** The cut for each kind of bottoms (bottoms.js BOTTOM_KINDS), and the boiler suit's legs. */
+export const BOTTOM_CUTS = { shorts: SHORTS, jeans: JEANS, leggings: LEGGINGS, joggers: JOGGERS, boiler: BOILER_LEGS };
 
 const along = (profile, u) => {
   if (u <= profile[0][0]) return profile[0][1];

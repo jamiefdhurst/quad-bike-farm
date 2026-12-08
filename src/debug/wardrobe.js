@@ -1,5 +1,5 @@
 // The wardrobe scene's looks: every outfit the girls can be dealt (npc/outfits.js), each with every layer the barn's rack adds
-// (a jumper, a wax jacket with its hood down or up, both, and a gilet: #184), and in turn what they wear for the weather (npc/accessories.js). One look at
+// (a jumper, a wax jacket with its hood down or up, both, and a gilet: #184; and the boiler suit for the bench: #185), and in turn what they wear for the weather (npc/accessories.js). One look at
 // a time, in a fixed order, so running the scene again shows the next. Each look also brings the next of their bottoms and what is on their
 // feet (npc/bottoms.js). Pure: the scene (sceneSetups.js) does the dressing.
 
@@ -32,6 +32,8 @@ export const LAYERS = [
   { name: 'a gilet', jumper: false, coat: false, hood: false, gilet: { quilt: 'diamond', giletChest: true } },
   { name: 'a gilet over a jumper', jumper: true, coat: false, hood: false, gilet: { quilt: 'channel', giletChest: false } },
   { name: 'a gilet under a wax jacket', jumper: false, coat: true, hood: false, gilet: { quilt: 'channel', giletChest: true } },
+  // Her boiler suit for the bench (#185), over whatever she has on top, its legs over her wellies.
+  { name: 'a boiler suit', jumper: false, coat: false, hood: false, overalls: true },
 ];
 
 /** What they wear for the weather, one set a look in turn: each girl a colour of her own, and Jess's hat with its bobble. */

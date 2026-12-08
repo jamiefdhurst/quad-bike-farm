@@ -5,7 +5,7 @@ import { StateMachine } from './stateMachine.js';
 import { CharacterRig } from './characterRig.js';
 import { DEFAULT_COMPANION_PARAMS } from './companionParams.js';
 import { outfitsFor } from './outfits.js';
-import { applyOutfit, refitOutfit, reshapeFigure, reshirt, restyle, withJumper, withCoat, setHood, settleHead, OUTFITS, PALETTE } from './outfit.js';
+import { applyOutfit, refitOutfit, reshapeFigure, reshirt, restyle, withJumper, withCoat, withOveralls, setHood, settleHead, OUTFITS, PALETTE } from './outfit.js';
 import { shapeFigure } from './figure.js';
 import { BodyShake } from './bodyShakeView.js';
 import { ClothWind } from './clothWindView.js';
@@ -361,6 +361,15 @@ export class Companion {
   setJumper(color) {
     this.outfit = withJumper(this.outfit, color);
     refitOutfit(this.rig, this.outfit);
+  }
+
+  /**
+   * Puts her boiler suit on (a colour) over everything, or takes it off (null) (#185): repainted under it as well as refitted, so her body
+   * is the suit's colour wherever it could come through. Only acts on a change.
+   */
+  setOveralls(color) {
+    if ((this.outfit.overalls ?? null) === (color ?? null)) return;
+    this.outfit = restyle(this.rig, withOveralls(this.outfit, color), this.outfit.style);
   }
 
   /** Puts a wax jacket on (a colour), or takes it off (null), over whatever else she has on. */

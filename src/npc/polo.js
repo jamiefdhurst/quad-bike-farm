@@ -276,6 +276,59 @@ export const GILET = {
 // Over a jumper it stands out further, clear of the knit, and the wax jacket's 3.4 cm clears it.
 export const GILET_OVER_JUMPER = { ...GILET, ease: 0.036, sleeveEase: 0.03, sleeveFlare: 0.03, cuffEase: 0.016, neckEase: 0.032, hemEase: 0.036 };
 
+// A work boiler suit's top half (#185): over whatever she has on top, the wax jacket's roomy cut a little closer, press studs down a flap
+// from the collar to the top of her legs, its sleeves pushed up her forearms in a rucked turn-up, two chest pockets with flaps (patch and
+// flap each a pocket, the flap laid further out), ending at a waist seam over the suit's legs (shorts.js BOILER_LEGS) in the same cloth, so
+// the two read as one piece. A shirt collar of its own (POINT_COLLAR); its grease and the elastic across its back are its material (outfit.js suitMaterial).
+export const BOILER = {
+  ...COAT,
+  ease: 0.028, // roomy over a polo or a shirt, closer than the wax jacket
+  neckBack: 0.018,
+  neckSide: 0.016,
+  neckFront: -0.022,
+  neckRing: 0.065, // wide enough for her own collar to come out inside its collar, as in the gilet's
+  neckBand: 0.008,
+  neckEase: 0.022,
+  sleeveFrom: 'ForeArm',
+  sleeveLength: 0.38, // pushed up her forearms
+  sleeveEase: 0.026,
+  sleeveFlare: 0.028,
+  cuff: 0.05, // the pushed-up sleeve rucked into a thick turn-up
+  cuffEase: 0.03,
+  bandShade: 0.82,
+  hemDrop: 0.06,
+  skirt: 0, // none: it ends over the legs' waist at the top of her seat, the suit's waist seam (with a skirt over her seat, sat down, its
+  // back went 7 cm into the legs')
+  lips: ['neck', 'sleeve'], // no turned-in hem: its dark inside showed as a line round her hips, as if top and legs were two things
+  placketToHem: 0.008, // the studs run on down to the waist seam, and the legs' fly on down to the crotch (bottomsLook.js)
+  placketWidth: 0.026,
+  placketLift: 0.003,
+  placketShade: 0.84,
+  studs: 8,
+  buttons: [0.02],
+  topButtonOpen: 0.012,
+  buttonRadius: 0.0048,
+  buttonColour: '#3a3b3d', // dull gunmetal press studs
+  buttonMetal: 0.5,
+  open: 1, // the top stud undone
+  veeWidths: [0, 0.03],
+  veeBows: [1, 0.8],
+  veeStop: 0.01,
+  insideShade: 0.5,
+  hangSlope: 0.2,
+  hangMax: 0.04,
+  // Two chest patch pockets, each with its flap across the top laid further out, pointed at the bottom: their stitched edges a shade paler
+  // (on navy, darker edges did not show).
+  pockets: [
+    { across: 0.072, down: 0.075, width: 0.075, height: 0.085, lift: 0.0016, hem: 0.006, shade: 1.25 },
+    { across: 0.072, down: 0.068, width: 0.081, height: 0.03, lift: 0.0034, hem: 0, shade: 1.3 },
+    { across: -0.072, down: 0.075, width: 0.075, height: 0.085, lift: 0.0016, hem: 0.006, shade: 1.25 },
+    { across: -0.072, down: 0.068, width: 0.081, height: 0.03, lift: 0.0034, hem: 0, shade: 1.3 },
+  ],
+  suit: true, // its grease, wear and the elastic back drawn by its material (outfit.js suitMaterial)
+  roughness: 0.86, // poly-cotton drill: matt
+};
+
 // A plaid flannel shirt buttoned up in place of the polo: a proper shirt, untucked over the shorts, its long sleeves rolled to just
 // below the elbow in a thick turn-up, buttons all the way down its front to the hem with the top few undone as her polo's would be.
 // The check is drawn by the material (outfit.js), laid on her stored shape so it runs straight across her and along her arms.

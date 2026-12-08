@@ -50,6 +50,10 @@ const VIEWS = opt('views', 'front,three,side,below').split(',');
 const GIRLS = opt('girls', 'amy,jess').split(',');
 const HIDE = (opt('hide') ?? '').split(',').filter(Boolean);
 const ARMS_UP = opt('arms') === 'up';
+// --aim <h> --back <m>: aim at a height up her (0 her hips, 1 her neck, below 0 down her legs; the chest is 0.68) from this much further
+// off, for a whole garment rather than her chest: `--aim -0.6 --back 1.3` frames her from head to wellies (a boiler suit, #185).
+const AIM = Number(opt('aim', '0.68'));
+const BACK = Number(opt('back', '0'));
 mkdirSync(OUT, { recursive: true });
 
 const executablePath = chromePath();
@@ -74,7 +78,7 @@ if (REF) {
 
 const VIEW = { width: 900, height: 900 };
 // Each view: the angle round her from her front, how far off, and how far above or below her chest the camera is (metres).
-const ANGLES = { front: [0, 0.62, 0.04], three: [Math.PI / 4, 0.62, 0.04], side: [Math.PI / 2, 0.6, 0.0], below: [Math.PI / 6, 0.5, -0.32], threeBack: [(Math.PI * 3) / 4, 0.62, 0.04], back: [Math.PI, 0.62, 0.04], belowLeft: [Math.PI / 2.5, 0.5, -0.3], belowRight: [-Math.PI / 2.5, 0.5, -0.3] };
+const ANGLES = { front: [0, 0.62, 0.04], right: [-Math.PI / 2, 0.6, 0.0], three: [Math.PI / 4, 0.62, 0.04], side: [Math.PI / 2, 0.6, 0.0], below: [Math.PI / 6, 0.5, -0.32], threeBack: [(Math.PI * 3) / 4, 0.62, 0.04], back: [Math.PI, 0.62, 0.04], belowLeft: [Math.PI / 2.5, 0.5, -0.3], belowRight: [-Math.PI / 2.5, 0.5, -0.3] };
 const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
 
 /** Runs in the page: both girls held standing side by side in the yard, bare or dressed, everything else near them hidden, the game paused. */
@@ -191,7 +195,7 @@ async function raiseArms() {
 }
 
 /** Runs in the page: the camera on one girl's chest from one view, the other girl hidden. */
-function aim({ i, ang, dist, up }) {
+function aim({ i, ang, dist, up, at = 0.68 }) {
   const g = game;
   const c = g.companions[i];
   g.companions.forEach((o, k) => (o.root.visible = k === i));
@@ -209,7 +213,7 @@ function aim({ i, ang, dist, up }) {
   const base = Math.atan2(fwd.x, fwd.z);
   const neck = bone('Neck');
   const hips = bone('Hips');
-  const chest = hips.y + (neck.y - hips.y) * 0.68;
+  const chest = hips.y + (neck.y - hips.y) * at;
   const cx = (neck.x + hips.x) / 2;
   const cz = (neck.z + hips.z) / 2;
   g.debugCamera = true;
@@ -361,9 +365,9 @@ async function shoot(root, query, side, browser) {
     if (!GIRLS.includes(id)) continue;
     for (const view of VIEWS) {
       const [ang, dist, up] = ANGLES[view];
-      await page.evaluate(aim, { i, ang, dist, up });
+      await page.evaluate(aim, { i, ang, dist: dist + BACK, up, at: AIM });
       await wait(0.4);
-      await page.evaluate(aim, { i, ang, dist, up });
+      await page.evaluate(aim, { i, ang, dist: dist + BACK, up, at: AIM });
       await wait(0.15);
       await page.screenshot({ path: resolve(OUT, `${id}-${view}-${side}.png`) });
       if (THROUGH && view === 'below') console.log(`${id} (${side}), what each ray from below meets first: ${JSON.stringify(await page.evaluate(seenThrough, { i }))}`);

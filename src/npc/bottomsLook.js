@@ -11,6 +11,9 @@ export const BOTTOM_LOOKS = {
   leggings: { roughness: 0.62, fade: 0, twill: 0, marl: 0, crease: 0.35 },
   joggers: { roughness: 0.95, fade: 0, twill: 0, marl: 0.12, crease: 0.45, seam: 0.15 },
   shorts: { roughness: 0.88, fade: 0, twill: 0, marl: 0, crease: 0 },
+  // A boiler suit's legs (#185): drill with a faint twill, a seam down the outside, and oil and grease worst on the knees and the fronts
+  // of the thighs, where hands get wiped.
+  boiler: { roughness: 0.86, fade: 0, twill: 0.05, marl: 0, crease: 0.5, seam: 0.2, grease: 1 },
 };
 
 const glsl = /* glsl */ `
@@ -30,11 +33,34 @@ const glsl = /* glsl */ `
   }
 `;
 
+/** Oil and grease ground into the cloth (a boiler suit's legs), `amount` 0..1. */
+const oilGlsl = (amount) => /* glsl */ `
+        // Oil and grease (a boiler suit's, #185): black-brown and a little shiny, in blots over the knees where she kneels, and streaks down the
+        // fronts of her thighs where hands are wiped, a few spots anywhere else. Ground in, so never washed out.
+        float bKnee = exp(-pow((bu - 1.0) / 0.12, 2.0)) * smoothstep(-0.2, 0.4, bFace);
+        float bWipe = exp(-pow((bu - 0.42) / 0.2, 2.0)) * smoothstep(0.1, 0.6, bFace);
+        float bStreak = bkNoise(vec3(vClothPos.x * 70.0, vClothPos.y * 9.0, vClothPos.z * 70.0));
+        float bBlot = bkNoise(vClothPos * 26.0) * 0.6 + bkNoise(vClothPos * 75.0) * 0.4;
+        float bOil = max(bKnee * smoothstep(0.35, 0.6, bBlot + 0.15), bWipe * smoothstep(0.55, 0.72, bStreak * 0.7 + bBlot * 0.4));
+        bOil = max(bOil, step(0.9, bkNoise(vClothPos * 140.0)) * 0.6);
+        // The knees worn and scrubbed paler round the grease, the grease itself black-brown.
+        diffuseColor.rgb *= 1.0 + ${amount.toFixed(3)} * 0.35 * bKnee * smoothstep(0.2, 0.5, bBlot + 0.1);
+        diffuseColor.rgb *= 1.0 - clamp(bOil, 0.0, 1.0) * ${amount.toFixed(3)} * 0.78; // darkened, not a colour of its own, which read pale on navy`;
+
+/** A boiler suit's fly: a stitched flap down the front middle above the crotch (`x` her middle, in vClothPos's metres), with two press studs. */
+const flyGlsl = (x) => /* glsl */ `
+        float bFlyX = vClothPos.x - ${x.toFixed(5)};
+        float bFly = step(bu, 0.04) * smoothstep(0.2, 0.5, bFace) * (1.0 - smoothstep(0.012, 0.015, abs(bFlyX + 0.004)));
+        float bFlyEdge = bFly * smoothstep(0.009, 0.012, abs(bFlyX + 0.004));
+        float bStud = bFly * (1.0 - smoothstep(0.0035, 0.0048, length(vec2(bFlyX + 0.004, (fract(vClothPos.y / 0.055) - 0.5) * 0.055))));
+        diffuseColor.rgb *= 1.0 - bFlyEdge * 0.45;
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.06, 0.06, 0.065), bStud);`;
+
 /**
  * Gives a long bottoms' material its cloth and creases. `legs` is buildShorts' per point [u, facing, side, around]; `metre` the mesh's
  * own units in a metre (the model is scaled); `uHem` the hem's u (for the joggers' cuff); `tuckU` where it is drawn in at the welly's top, 0 untucked. Returns the uniforms, for trackBend.
  */
-export function bottomsMaterial(material, geometry, kind, { legs, metre = 1, uHem = 2, cuffU = 0, tuckU = 0 }) {
+export function bottomsMaterial(material, geometry, kind, { legs, metre = 1, uHem = 2, cuffU = 0, tuckU = 0, flyX = null }) {
   const look = BOTTOM_LOOKS[kind] ?? BOTTOM_LOOKS.shorts;
   material.roughness = look.roughness;
   geometry.setAttribute('legAt', new THREE.Float32BufferAttribute(legs.flat(), 4));
@@ -80,6 +106,8 @@ export function bottomsMaterial(material, geometry, kind, { legs, metre = 1, uHe
         // Tucked into her wellies, the cloth gathers in folds round her shin just above the welly's top.
         float bStack = ${tuckU > 0 ? `exp(-pow((bu - ${(tuckU - 0.07).toFixed(3)}) / 0.06, 2.0))` : '0.0'};
         diffuseColor.rgb *= 1.0 - bStack * 0.3 * pow(0.5 + 0.5 * sin(bu * 160.0 + sin(bAround * 4.0) * 2.0), 3.0);
+${look.grease ? oilGlsl(look.grease) : ''}
+${flyX != null ? flyGlsl(flyX) : ''}
         // Creases at her knee: a few across its front and more, deeper, behind it, wavering round her leg; always a little there, deeper
         // the more she bends.
         float bBend = vLegAt.z > 0.0 ? uBend.x : uBend.y;
@@ -92,7 +120,7 @@ export function bottomsMaterial(material, geometry, kind, { legs, metre = 1, uHe
         diffuseColor.rgb *= 1.0 + (1.0 - bLines) * bDepth * 0.08;`,
       );
   };
-  material.customProgramCacheKey = () => `bottoms-${kind}-${uHem.toFixed(3)}-${cuffU}-${tuckU}`;
+  material.customProgramCacheKey = () => `bottoms-${kind}-${uHem.toFixed(3)}-${cuffU}-${tuckU}-${flyX}`;
   return uniforms;
 }
 

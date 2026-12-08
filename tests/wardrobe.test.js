@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { wardrobeLook, styleFor, describeLook, LOOK_COUNT, OUTFIT_LOOKS, LAYERS, ACCESSORY_LOOKS } from '../src/debug/wardrobe.js';
 import { OUTFIT_KINDS } from '../src/npc/outfits.js';
 import { wardrobe } from '../src/debug/sceneSetups.js';
+import { suitColour } from '../src/npc/overalls.js';
 
 describe('the wardrobe looks', () => {
   it('has every layer for every outfit, in order, and wraps', () => {
@@ -61,6 +62,7 @@ function standIn() {
     setStyle(s) { this.style = s; },
     setJumper(c) { this.jumper = c; },
     setCoat(c) { this.coat = c; },
+    setOveralls(c) { this.overalls = c; },
     setHood(u) { this.hood = u; },
   });
   const g = {
@@ -93,5 +95,11 @@ describe('the wardrobe scene', () => {
     expect(g.coats.hoodHeld.amy.up).toBe(true);
     wardrobe(g, say);
     expect(worn.jumper.amy).toBe('jumperL');
+    expect(g.companions.every((c) => c.overalls === null)).toBe(true);
+    // On to the last layer: her boiler suit (#185), each girl in her own, and off again with the next look.
+    while (!g.companions[0].overalls) wardrobe(g, say);
+    expect(g.companions.map((c) => c.overalls)).toEqual([suitColour('amy'), suitColour('jess')]);
+    wardrobe(g, say);
+    expect(g.companions.every((c) => c.overalls === null)).toBe(true);
   });
 });

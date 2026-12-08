@@ -34,7 +34,7 @@ export const SOLID = /Trainer$/;
 const BEHIND = 0.005; // metres behind what it covers for a point of a garment to count as inside, as made
 
 /** The garments as a whole; the rest (collars, plackets, buttons, a tie, a hood, wellies) are trims, each with its own as-made limit. */
-export const GARMENTS = /^(polo|overPolo|plaid|shirt|cropTop|jumper|gilet|coat|shorts|jeans|leggings|joggers)$/;
+export const GARMENTS = /^(polo|overPolo|plaid|shirt|cropTop|jumper|gilet|coat|shorts|jeans|leggings|joggers|boilerSuit|boiler)$/;
 
 /**
  * `made`: the share of a garment that may be inside her as made. `posed`: metres each pose may add to how far any piece is behind what
@@ -44,7 +44,7 @@ export const LIMITS = {
   made: 0.05, // 2%: Jess's jumper, under her bust
   // A trim's share inside her as made: 5% unless named. A collar's wall stands round her neck and part of its inside faces the same way
   // as her neck under it, so it reads as behind it.
-  trimMade: { default: 0.05, poloCollar: 0.32, shirtCollar: 0.25, coatCollar: 0.25, doublePoloCollar: 0.16, plaidCollar: 0.15 },
+  trimMade: { default: 0.05, poloCollar: 0.32, shirtCollar: 0.25, coatCollar: 0.25, doublePoloCollar: 0.16, plaidCollar: 0.15, boilerCollar: 0.1 }, // a boiler suit's: 8% over the crop-top, round her bare neck (#185)
   posed: {
     stood: 0.003, // nothing
     astride: 0.04, // 37 mm: Jess's wax jacket into her shorts, at the top of her thigh
@@ -131,6 +131,15 @@ export const OUTFITS_TRIED = {
   giletPlaidOpen: [{}, { kind: 'plaid', plaidOpen: true, gilet: '#1f3a2c' }],
   giletShirtTie: [{}, { kind: 'shirtTie', gilet: '#46472f' }],
   giletDoublePolo: [{}, { kind: 'doublePolo', gilet: '#232c40' }],
+  // Her boiler suit at the bench (#185): over her polo with jeans under it, over a buttoned plaid, an open plaid, a shirt and tie, two polos,
+  // and the crop-top, and with a jumper and wax jacket hung up while it is on.
+  suit: [{ overalls: '#26324a' }, { kind: 'polo', bottoms: 'jeans' }],
+  suitPlaid: [{ overalls: '#26324a' }, { kind: 'plaid' }],
+  suitPlaidOpen: [{ overalls: '#2e4634' }, { kind: 'plaid', plaidOpen: true }],
+  suitShirtTie: [{ overalls: '#26324a' }, { kind: 'shirtTie' }],
+  suitDoublePolo: [{ overalls: '#2e4634' }, { kind: 'doublePolo' }],
+  suitCropTop: [{ overalls: '#2e4634' }, { kind: 'cropTop' }],
+  suitOverCoat: [{ overalls: '#26324a', jumper: '#5a4636', coat: '#4a4a32' }, { kind: 'polo', trainers: true }],
 };
 
 /** OUTFITS_TRIED split between the test files, one file for each girl and group, so each file takes a few seconds. */
@@ -142,14 +151,16 @@ export const GROUPS = [
   ['jeans', 'leggingsTrainers', 'joggersSocks', 'jeansCoat', 'shortsTrainers'],
   ['gilet', 'giletPlaid', 'giletJumperCoat', 'giletCoat'],
   ['giletPlaidOpen', 'giletShirtTie', 'giletDoublePolo'],
+  ['suit', 'suitPlaid', 'suitPlaidOpen', 'suitShirtTie'],
+  ['suitDoublePolo', 'suitCropTop', 'suitOverCoat'],
 ];
 
 /** Dresses her in one of OUTFITS_TRIED over her own outfit (her shorts, wellies and colours). */
 export async function dress(rig, base, name) {
-  const { restyle, withJumper, withCoat, setHood } = await import('../../src/npc/outfit.js');
+  const { restyle, withJumper, withCoat, withOveralls, setHood } = await import('../../src/npc/outfit.js');
   const { completeStyle } = await import('../../src/npc/outfits.js');
   const [layers, style, hood = false] = OUTFITS_TRIED[name];
-  restyle(rig, withCoat(withJumper(base, layers.jumper ?? null), layers.coat ?? null), completeStyle(style));
+  restyle(rig, withOveralls(withCoat(withJumper(base, layers.jumper ?? null), layers.coat ?? null), layers.overalls ?? null), completeStyle(style));
   setHood(rig, hood);
   rig.root.updateMatrixWorld(true);
 }
