@@ -1609,7 +1609,7 @@ vec2 suitRuche() {
   float up = vSuitPos.x;
   float across = vSuitPos.y;
   // Behind her by where it is, not which way it faces: tested on its normal, the band came out on one side of her back alone.
-  float behind = 1.0 - smoothstep(-0.07, -0.03, vSuitPos.z);
+  float behind = 1.0 - smoothstep(-0.1, -0.06, vSuitPos.z); // the back alone: further round, it showed at her hips from the front
   float band = (1.0 - smoothstep(0.022, 0.027, abs(up - suitWaist))) * behind;
   // Across her back, not round her: the angle about her middle ran wild behind her and the ruches averaged away there.
   return vec2(0.5 + 0.5 * sin(across * 6.2832 / 0.009 + sin(up * 300.0) * 0.6), band);
@@ -1646,14 +1646,14 @@ float suitNoise(vec3 x) {
   // The elastic across the back at her waist: a band about 5 cm deep,
   // gathered into fine ruches round her, the ridges catching the light and the folds dark, stitched along each edge.
   vec2 rz = suitRuche();
-  float stitch = (1.0 - smoothstep(0.0008, 0.0018, abs(abs(up - suitWaist) - 0.024))) * (1.0 - smoothstep(-0.07, -0.03, fore));
+  float stitch = (1.0 - smoothstep(0.0008, 0.0018, abs(abs(up - suitWaist) - 0.024))) * (1.0 - smoothstep(-0.1, -0.06, fore));
   diffuseColor.rgb *= 1.0 + rz.y * mix(-0.45, 0.3, rz.x) - stitch * 0.4;
   // Oil and grease: blots low on the front where hands are wiped down it, worst over the hips, and spots and smears anywhere else.
   float low = 1.0 - smoothstep(0.0, 0.32, up - suitLow);
   float blot = suitNoise(q * 24.0) * 0.6 + suitNoise(q * 70.0) * 0.4;
   float streak = suitNoise(vec3(q.x * 60.0, q.y * 8.0, q.z * 60.0));
-  float wiped = low * smoothstep(0.0, 0.06, fore) * smoothstep(0.5, 0.66, streak * 0.6 + blot * 0.5);
-  float spots = step(0.9, suitNoise(q * 120.0)) * 0.8; // a few, not a speckle all over
+  float wiped = low * smoothstep(0.0, 0.06, fore) * smoothstep(0.56, 0.6, streak * 0.6 + blot * 0.5); // hard-edged smears, not blur
+  float spots = step(0.9, suitNoise(q * 120.0)) * 0.8 * (0.2 + 0.8 * max(low, smoothstep(0.0, 0.1, fore))); // a few, mostly low and on the front, not an even speckle
   float oil = clamp(max(wiped, max(spots, smoothstep(0.6, 0.76, blot) * 0.6)), 0.0, 1.0);
   // Darkening the cloth, not a colour of its own: a near-black of its own read as pale grey specks on navy.
   diffuseColor.rgb *= 1.0 - 0.75 * smoothstep(0.45, 0.9, oil);

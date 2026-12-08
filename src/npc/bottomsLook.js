@@ -41,7 +41,8 @@ const oilGlsl = (amount) => /* glsl */ `
         float bWipe = exp(-pow((bu - 0.42) / 0.2, 2.0)) * smoothstep(0.1, 0.6, bFace);
         float bStreak = bkNoise(vec3(vClothPos.x * 70.0, vClothPos.y * 9.0, vClothPos.z * 70.0));
         float bBlot = bkNoise(vClothPos * 26.0) * 0.6 + bkNoise(vClothPos * 75.0) * 0.4;
-        float bOil = max(bKnee * smoothstep(0.35, 0.6, bBlot + 0.15), bWipe * smoothstep(0.55, 0.72, bStreak * 0.7 + bBlot * 0.4));
+        // Hard-edged, as grease is: soft edges read as a blur.
+        float bOil = max(bKnee * smoothstep(0.46, 0.5, bBlot + 0.15), bWipe * smoothstep(0.62, 0.66, bStreak * 0.7 + bBlot * 0.4));
         bOil = max(bOil, step(0.9, bkNoise(vClothPos * 140.0)) * 0.6);
         // The knees worn and scrubbed paler round the grease, the grease itself black-brown.
         diffuseColor.rgb *= 1.0 + ${amount.toFixed(3)} * 0.35 * bKnee * smoothstep(0.2, 0.5, bBlot + 0.1);

@@ -133,13 +133,13 @@ export const OUTFITS_TRIED = {
   giletDoublePolo: [{}, { kind: 'doublePolo', gilet: '#232c40' }],
   // Her boiler suit at the bench (#185): over her polo with jeans under it, over a buttoned plaid, an open plaid, a shirt and tie, two polos,
   // and the crop-top, and with a jumper and wax jacket hung up while it is on.
-  suit: [{ overalls: '#26324a' }, { kind: 'polo', bottoms: 'jeans' }],
-  suitPlaid: [{ overalls: '#26324a' }, { kind: 'plaid' }],
+  suit: [{ overalls: '#2f3d5c' }, { kind: 'polo', bottoms: 'jeans' }],
+  suitPlaid: [{ overalls: '#2f3d5c' }, { kind: 'plaid' }],
   suitPlaidOpen: [{ overalls: '#2e4634' }, { kind: 'plaid', plaidOpen: true }],
-  suitShirtTie: [{ overalls: '#26324a' }, { kind: 'shirtTie' }],
+  suitShirtTie: [{ overalls: '#2f3d5c' }, { kind: 'shirtTie' }],
   suitDoublePolo: [{ overalls: '#2e4634' }, { kind: 'doublePolo' }],
   suitCropTop: [{ overalls: '#2e4634' }, { kind: 'cropTop' }],
-  suitOverCoat: [{ overalls: '#26324a', jumper: '#5a4636', coat: '#4a4a32' }, { kind: 'polo', trainers: true }],
+  suitOverCoat: [{ overalls: '#2f3d5c', jumper: '#5a4636', coat: '#4a4a32' }, { kind: 'polo', trainers: true }],
 };
 
 /** OUTFITS_TRIED split between the test files, one file for each girl and group, so each file takes a few seconds. */

@@ -5,7 +5,7 @@
 
 /** The colours a boiler suit comes in: navy, and bottle green. */
 export const SUIT_COLOURS = [
-  { name: 'navy', colour: '#26324a' },
+  { name: 'navy', colour: '#2f3d5c' },
   { name: 'green', colour: '#2e4634' },
 ];
 

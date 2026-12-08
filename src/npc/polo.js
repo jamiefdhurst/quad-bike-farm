@@ -294,9 +294,11 @@ export const BOILER = {
   sleeveEase: 0.026,
   sleeveFlare: 0.028,
   cuff: 0.05, // the pushed-up sleeve rucked into a thick turn-up
-  cuffEase: 0.03,
+  cuffEase: 0.022, // at 3 cm the turn-up stood open as a wide tube
   bandShade: 0.82,
   hemDrop: 0.06,
+  hemBand: 0.03, // a waistband where top and legs are sewn together
+  hemEase: 0.02, // drawn in over the legs there, or the top's hem stood off them like a jacket's
   skirt: 0, // none: it ends over the legs' waist at the top of her seat, the suit's waist seam (with a skirt over her seat, sat down, its
   // back went 7 cm into the legs')
   lips: ['neck', 'sleeve'], // no turned-in hem: its dark inside showed as a line round her hips, as if top and legs were two things
@@ -314,7 +316,7 @@ export const BOILER = {
   veeWidths: [0, 0.03],
   veeBows: [1, 0.8],
   veeStop: 0.01,
-  insideShade: 0.5,
+  insideShade: 0.7, // inside the turn-up; darker, it read as a hole
   hangSlope: 0.2,
   hangMax: 0.04,
   // Two chest patch pockets, each with its flap across the top laid further out, pointed at the bottom: their stitched edges a shade paler

@@ -168,14 +168,14 @@ describe('The game acting on the bench', () => {
 describe('The suit as an outfit', () => {
   it('goes on and comes off without touching the rest of what she has on', () => {
     const base = { polo: '#3a5690', jumper: '#5a4636', coat: '#4a4a32', style: { kind: 'polo' } };
-    const on = withOveralls(base, '#26324a');
-    expect(on).toMatchObject({ ...base, overalls: '#26324a' });
+    const on = withOveralls(base, '#2f3d5c');
+    expect(on).toMatchObject({ ...base, overalls: '#2f3d5c' });
     expect(withOveralls(on, null)).toEqual(base);
   });
 
   it('paints her body the suit colour wherever it could show through, top and legs', () => {
     const base = { polo: '#3a5690', colors: { shirt: '#3a5690', trousers: 'skin', shoes: '#2f4a2c' }, style: { kind: 'polo' } };
-    expect(bodyColours(withOveralls(base, '#26324a'))).toMatchObject({ shirt: '#26324a', trousers: '#26324a' });
+    expect(bodyColours(withOveralls(base, '#2f3d5c'))).toMatchObject({ shirt: '#2f3d5c', trousers: '#2f3d5c' });
     expect(bodyColours(base).trousers).toBe('skin');
   });
 });

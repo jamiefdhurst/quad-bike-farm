@@ -120,7 +120,8 @@ const KINDS = {
         float wipe = exp(-pow((gh - 0.47) / 0.07, 2.0)) * exp(-pow((abs(side) - 0.075) / 0.045, 2.0));
         float lean = exp(-pow((gh - 0.58) / 0.05, 2.0)) * exp(-side * side * 40.0) * 0.8;
         float gStreak = gmNoise(vec3(gn.x * 140.0, gn.y * 14.0, gn.z * 140.0)) * 0.6 + gmNoise(gn * 60.0) * 0.4;
-        float gOil = smoothstep(gStreak - 0.05, gStreak + 0.05, uGirlGrease * front * max(wipe, lean) * 1.6) * (1.0 - gMask);
+        // Hard-edged and streaky, so it reads as smears and not a shadow.
+        float gOil = smoothstep(gStreak - 0.015, gStreak + 0.015, uGirlGrease * front * max(wipe, lean) * 1.15) * (1.0 - gMask);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.04, 0.036, 0.032), gOil * 0.85);
         // Dust on dark cloth is a dull grey bloom, more on the back and shoulders.
         float dustHere = uGirlDust * mix(0.35, 0.8, smoothstep(0.55, 0.85, gh)) * mix(0.4, 1.0, back) * (0.6 + 0.6 * gmNoise(gn * 40.0));
