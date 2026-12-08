@@ -15,6 +15,7 @@ export class LayersHost {
     this.g = game;
     this.sleeves = new Sleeves();
     this.slungModels = {}; // coat id -> { key, model }: the coat drawn where it was left
+    this.rackTops = new WeakMap(); // unit -> its front rack's empty (or null), found once rather than walking its model each frame
     registerTuning('Sleeves up', this.sleeves.p, SLEEVE_PARAM_RANGES);
   }
 
@@ -27,7 +28,8 @@ export class LayersHost {
     const out = [];
     for (const u of this.g.units ?? []) {
       const top = this.rackTop(u);
-      if (!top || u.quad.isTipped) continue;
+      // Not a quad on its side, one with a girl sitting on its front rack, or one with a light bar bolted to that rack's front rail.
+      if (!top || u.quad.isTipped || u.quad.rackRider || this.lightBar(u)) continue;
       top.getWorldPosition(_v);
       out.push({ kind: 'quad', id: u.id, x: _v.x, z: _v.z });
     }
@@ -39,8 +41,22 @@ export class LayersHost {
     return out;
   }
 
+  /** The unit's front rack's empty and its bodged light bar, if any, found once. */
+  partsOf(unit) {
+    if (!this.rackTops.has(unit)) {
+      const model = unit.quad?.model;
+      this.rackTops.set(unit, { top: model?.getObjectByName('frontRackTop') ?? null, bar: model?.getObjectByName('lightBar') ?? null });
+    }
+    return this.rackTops.get(unit);
+  }
+
   rackTop(unit) {
-    return unit.quad?.model?.getObjectByName('frontRackTop') ?? null;
+    return this.partsOf(unit).top;
+  }
+
+  /** Whether a bodged light bar is on the quad's front rail (vehicle/bodgeModel.js), where a coat would lie. */
+  lightBar(unit) {
+    return !!this.partsOf(unit).bar?.visible;
   }
 
   /** The empty a spot's coat hangs from: a quad's front rack, or a gate's hook. */
@@ -98,6 +114,8 @@ export class LayersHost {
   /** Fetching and hanging up a coat (only while the girls are left to themselves), and her hood up or down with the rain. */
   updateCoats(dt, auto) {
     const g = this.g;
+    // A coat left on a quad that has gone (sold and collected, or not in this morning's fleet) is back on the barn's rack.
+    if (g.coats.pruneLeft((s) => !!this.anchorOf(s))) this.showRack();
     if (auto) for (const e of g.coats.update(dt, this.context())) this.handleCoatEvent(e);
     else g.coats.clock += dt;
     const girls = g.companions.map((c) => {

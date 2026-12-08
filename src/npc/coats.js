@@ -144,7 +144,7 @@ export class Coats extends Jumpers {
   /** After a dry spell: over the nearest quad's rack or gate on a day that isn't cool, else back to the barn's rack as always. */
   takeOff(g, wearing, ctx) {
     const spot = this.cool(ctx.weather) ? null : this.nearestSpot(g, ctx.spots);
-    if (!spot) return super.takeOff(g, wearing, ctx);
+    if (!spot) return super.takeOff({ ...g, tieChance: 0 }, wearing, ctx); // a coat isn't tied round her waist: back to the rack
     this.pending[g.id] = { kind: 'sling', jumper: wearing, until: this.clock + this.p.timeout };
     return { type: 'sling', girl: g.id, jumper: wearing, spot: { kind: spot.kind, id: spot.id } };
   }
@@ -185,6 +185,20 @@ export class Coats extends Jumpers {
     if (!this.left[offer.jumper]) return null;
     this.pending[offer.girl] = { kind: 'fetch', jumper: offer.jumper, until: this.clock + this.p.timeout };
     return { type: 'fetch', girl: offer.girl, jumper: offer.jumper, from: offer.from };
+  }
+
+  /**
+   * Coats left on a quad or a gate that isn't there any more (`exists(spot)` says no: the quad sold and collected, or not in this
+   * morning's fleet) go back on the barn's rack, so she isn't left without one. Returns whether any did.
+   */
+  pruneLeft(exists) {
+    let gone = false;
+    for (const [coat, { spot }] of Object.entries(this.left)) {
+      if (exists(spot)) continue;
+      delete this.left[coat];
+      gone = true;
+    }
+    return gone;
   }
 
   /** The coats left out, as plain data for the save: [{ coat, girl, spot: { kind, id } }]. */

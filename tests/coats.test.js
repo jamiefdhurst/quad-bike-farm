@@ -162,11 +162,28 @@ describe('a coat left on a rack or a gate (#186)', () => {
     expect(fetched).toMatchObject({ girl: 'amy', jumper: 'coatLeft', from: { kind: 'quad', id: 'farm300' } });
   });
 
-  it('is left where it is while she is too far from it, or its quad has gone', () => {
+  it('is left where it is while she is too far from it, or its quad is out of the spots for now (on its side)', () => {
     const c = slungOn(gate);
     expect(run(c, 20, ctxOf(cool, { girls: [girl('amy', { x: 900 })] })).filter((e) => e.type === 'fetch')).toEqual([]);
     expect(run(c, 20, ctxOf(cool, { spots: [quad] })).filter((e) => e.type === 'fetch')).toEqual([]);
     expect(c.leftAt('coatLeft').spot.id).toBe('south');
+  });
+
+  it('is walked back to the rack on a cool day, never tied round her waist as a jumper is', () => {
+    const c = new Coats({ ...P }, () => 0);
+    c.dressed('jess', 'coatLeft');
+    const [e] = run(c, 11, ctxOf(cool, { girls: [girl('jess', { x: 10, tieChance: 1 })] }));
+    expect(e).toMatchObject({ type: 'hang', girl: 'jess', jumper: 'coatLeft' });
+    expect(c.isTied('jess')).toBe(false);
+  });
+
+  it('goes back on the rack when the quad it was left on has gone, but not while it is only out of reach', () => {
+    const c = slungOn(quad);
+    expect(c.pruneLeft((s) => s.id === 'farm300')).toBe(false);
+    expect(c.leftAt('coatLeft')).not.toBe(null);
+    expect(c.pruneLeft(() => false)).toBe(true);
+    expect(c.leftAt('coatLeft')).toBe(null);
+    expect(c.onRail().map((x) => x.id)).toEqual(['coatLeft', 'coatRight']);
   });
 
   it('is kept by the save: which coat, whose, and on which quad or gate', () => {

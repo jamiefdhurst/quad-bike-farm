@@ -2594,7 +2594,7 @@ export const FAQ_SECTIONS = [
       {
         q: 'Why has she pushed her sleeves up?',
         a: `She's working or she's warm. At the bench, the compressor or the parts washer, loading hay or carrying something, or in a jumper
-          once the cold has gone, or on any day of 19 °C or more, a girl pushes her jumper's sleeves up to her elbows, or rolls up the
+          once the cold has gone, or on any day of 19 °C or more, a girl pushes her jumper's sleeves up to just below her elbows, or rolls up the
           sleeves of a shirt and tie she has done up. They come down again after a while of neither. A polo's are short already, a plaid's
           and a loosened shirt's are rolled already, and a wax jacket's stay down.`,
       },
