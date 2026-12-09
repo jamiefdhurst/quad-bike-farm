@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROLES, dressFor, dealRole, roleOutfit, roleLayers, roleRandom, RolesToday, topsFor, dayWeather, COAT_IN_RAIN } from '../src/npc/roles.js';
-import { dealOutfit, OUTFIT_KINDS } from '../src/npc/outfits.js';
+import { dealOutfit, cardiganDay, OUTFIT_KINDS } from '../src/npc/outfits.js';
 import { CHARACTERS } from '../src/npc/characters.js';
 import { createRandom } from '../src/core/random.js';
 import { dealPonytail } from '../src/npc/ponytail.js';
@@ -146,10 +146,11 @@ describe('nobody else\'s deal moves', () => {
     for (const s of streams) expect(used.has(s), s.toString(16)).toBe(false);
   });
 
-  // The girls' clothes dealt as game.js deals them, pinned from main before roles existed (#867): the same on these farms and days after.
+  // The girls' clothes dealt as game.js deals them (with the cardigan and rugby shirt, #868, #869), pinned from main before roles existed
+  // (#867): the same on these farms and days after.
   it('leaves the girls\' clothes on a given seed and day as they were', () => {
     const PINNED = [
-      [3, 1, 'amy', 'doublePolo', true, 'jeans', '#1f3a2c'],
+      [3, 1, 'amy', 'cardigan', true, 'jeans', '#1f3a2c'],
       [3, 1, 'jess', 'polo', false, 'leggings', '#1f3a2c'],
       [77, 4, 'amy', 'doublePolo', false, 'shorts', null],
       [77, 4, 'jess', 'plaid', false, 'shorts', null],
@@ -161,10 +162,16 @@ describe('nobody else\'s deal moves', () => {
       new RolesToday(farmSeed, day, () => ({ peak, rain: 0 })).describe(); // every role dealt and dressed first
       const outfitRandom = createRandom((farmSeed ^ 0x0f17) + day * 7919);
       const shirtTieRandom = createRandom((farmSeed ^ 0x7e1e) + day * 7919);
+      const cardiganRandom = createRandom((farmSeed ^ 0xca2d) + day * 7919);
+      const rugbyRandom = createRandom((farmSeed ^ 0x2b9e) + day * 7919);
       const ponytailRandom = createRandom((farmSeed ^ 0x9a17) + day * 7919);
       const wear = weatherWear(farmSeed, day, { peak, kind, temperature: peak, rain: kind === 'rain' ? 0.6 : 0 });
       for (const c of CHARACTERS) {
-        const style = dealOutfit(outfitRandom, c.outfitOdds, { warm: peak > 20, popped: c.poppedChance ?? 0, underOpen: c.underOpen, shirtButtons: c.shirtButtons, tieLoose: c.tieLooseChance ?? 0, extra: shirtTieRandom });
+        const style = dealOutfit(outfitRandom, c.outfitOdds, {
+          warm: peak > 20, popped: c.poppedChance ?? 0, underOpen: c.underOpen, shirtButtons: c.shirtButtons, tieLoose: c.tieLooseChance ?? 0, extra: shirtTieRandom,
+          cool: cardiganDay(peak), knit: cardiganRandom, cardiganOpenChance: c.cardiganOpenChance ?? 0, cardiganButtons: c.cardiganButtons, cardiganPushed: !!c.cardiganPushed,
+          rugger: rugbyRandom, rugbyButtons: c.rugbyButtons,
+        });
         Object.assign(style, dealPonytail(ponytailRandom, c.ponytailChance ?? 0), wear(c));
         seen.push([farmSeed, day, c.id, style.kind, style.ponytail, style.bottoms, style.gilet]);
       }
