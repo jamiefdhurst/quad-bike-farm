@@ -368,6 +368,7 @@ export function buildGameTree(g, host) {
       overalls: flag(() => !!c().outfit.overalls, (v) => c().setOveralls(v ? suitColour(id) : null), 'her boiler suit on over everything, as for a job at the bench'),
       soaked: num(() => c().soaked.soak, (v) => (c().soaked.soak = c().soaked.hair = v), 0, 1, '', 'how soaked through she is from the rain (her hair, shorts and top go dark; once soaked she gets cold and shivers)'),
       cold: ro(() => c().soaked.cold, '', 'how cold the rain has made her: it follows how soaked she is and the day, and eases by a fire, a heater or in a jumper'),
+      shiver: ro(() => c().shiverNow ?? 0, '', 'how much she is shivering walking, sat or driving (hunched, shoulders up, shaking), from how cold she is: stood about she wraps her arms round herself instead'),
       flush: num(() => c().complexion.flush, (v) => (c().complexion.flush = v), 0, 1, '', 'the pink the cold, the wind and a fast ride bring to her cheeks, nose and ears (it eases back to what the weather gives)'),
       pale: num(() => c().complexion.pale, (v) => (c().complexion.pale = v), 0, 1, '', 'how pale the cold makes the rest of her face'),
       warm: num(() => c().complexion.warm, (v) => (c().complexion.warm = v), 0, 1, '', 'the warm flush the heat brings to her face and the back of her neck'),
