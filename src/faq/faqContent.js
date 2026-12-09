@@ -2630,7 +2630,9 @@ export const FAQ_SECTIONS = [
         q: 'Why are the girls soaked and shivering?',
         a: `They were out in the rain without a coat. The harder and longer it rains on a girl the wetter she gets: her hair goes dark and
           stringy, her top and shorts darken in patches from the shoulders down, and after a minute or so of a downpour she is wet through. Once
-          she is soaked she gets cold, more on a cold day, and stands with her arms wrapped round herself, shaking. She wants somewhere warm: the
+          she is soaked she gets cold, more on a cold day, and stands with her arms wrapped round herself, shaking. Walking, on the back of a
+          quad or driving she shivers too: hunched over with her shoulders up and a tremor through her, more the colder she is, her hands still
+          on the bars, so you can tell from across the yard. She wants somewhere warm: the
           barn, a Moorland with the heater on, the bonfire, the stove in the hut, a jumper or a wax jacket. The hose soaks her too, so mind where
           you point it.`,
         tip: 'A girl caught in the rain without a coat gets soaked and cold. A jacket keeps it off her.',
