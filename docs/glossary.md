@@ -71,6 +71,7 @@ A row is for a name with a choice in it. A thing with one obvious name does not 
 | boiler suit | The one-piece work suit Amy pulls on over her clothes for a job at the bench, navy (Jess's is green, but she never wears it) | coveralls |
 | gilet | The sleeveless quilted layer a girl may wear on a cool day, navy, bottle green or dark olive, over her polo or plaid and under a jumper she fetches or her wax jacket | body warmer, bodywarmer |
 | cardigan | The ribbed wool knit with a V neck and five horn buttons a girl may wear on a cool day in place of her usual top, buttoned or open, over her polo, a shirt or a buttoned plaid | cardi, cardy |
+| rugby shirt | The heavy cotton shirt with broad hoops, a stiff white collar and two white rubber buttons a girl may wear in place of her polo | rugby top, rugger shirt, striped shirt |
 | post van | Bev's red Crag with the Dales Post's logo on its doors, which she drives up to the barn door once a day | mail van, delivery van |
 | snack tin | The round cream-and-blue tin of biscuits on its own shelf in the barn that the girls help themselves from | biscuit tin (the money tin's old nickname), cookie jar |
 | lunch bag | The canvas tote a girl fetches from her car at lunchtime | picnic basket, lunch box |
