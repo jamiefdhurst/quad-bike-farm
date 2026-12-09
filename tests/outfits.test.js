@@ -190,3 +190,106 @@ describe('a shirt and tie', () => {
     expect(JESS_OUTFIT_LINES.shirtTie.length).toBeGreaterThan(0);
   });
 });
+
+// A cardigan on a cool day (#868), from a stream of its own.
+describe('a cardigan', () => {
+  const girl = (id) => CHARACTERS.find((c) => c.id === id);
+  const optsFor = (g, more = {}) => ({
+    popped: g.poppedChance,
+    underOpen: g.underOpen,
+    shirtButtons: g.shirtButtons,
+    tieLoose: g.tieLooseChance,
+    cardiganOpenChance: g.cardiganOpenChance,
+    cardiganButtons: g.cardiganButtons,
+    cardiganPushed: g.cardiganPushed,
+    ...more,
+  });
+
+  it('calls a day cool for one when its warmest is under cardiganBelow, a tuning with a range', async () => {
+    const { cardiganDay, DEFAULT_OUTFIT_PARAMS, OUTFIT_PARAM_RANGES } = await import('../src/npc/outfits.js');
+    const below = DEFAULT_OUTFIT_PARAMS.cardiganBelow;
+    expect(typeof below).toBe('number');
+    expect(OUTFIT_PARAM_RANGES.cardiganBelow).toHaveLength(3);
+    expect(cardiganDay(below - 0.5)).toBe(true);
+    expect(cardiganDay(below)).toBe(false);
+    expect(cardiganDay(22)).toBe(false);
+    expect(cardiganDay(20, { ...DEFAULT_OUTFIT_PARAMS, cardiganBelow: 21 })).toBe(true);
+  });
+
+  it('comes to Amy about one cool day in eight and Jess about one in twenty-five, and never on a day that is not cool', () => {
+    const share = (id, cool) => {
+      const g = girl(id);
+      const random = createRandom(31);
+      const knit = createRandom(32);
+      let n = 0;
+      for (let i = 0; i < 6000; i++) if (dealOutfit(random, g.outfitOdds, optsFor(g, { cool, knit, extra: random })).kind === 'cardigan') n++;
+      return n / 6000;
+    };
+    expect(share('amy', true)).toBeGreaterThan(0.1);
+    expect(share('amy', true)).toBeLessThan(0.15);
+    expect(share('jess', true)).toBeGreaterThan(0.028);
+    expect(share('jess', true)).toBeLessThan(0.052);
+    expect(share('amy', false)).toBe(0);
+    expect(share('jess', false)).toBe(0);
+  });
+
+  it('is buttoned on Amy with one or two undone, mostly open on Jess with her sleeves pushed up, in its four colours over a polo, a shirt or a plaid', async () => {
+    const { CARDIGAN_COLOURS } = await import('../src/npc/outfits.js');
+    expect(CARDIGAN_COLOURS.map((c) => c.name)).toEqual(['oatmeal', 'bottle green', 'navy', 'mustard']);
+    const deals = (id) => {
+      const g = girl(id);
+      const random = createRandom(41);
+      const knit = createRandom(42);
+      return Array.from({ length: 1500 }, () => dealOutfit(random, { cardigan: 1 }, optsFor(g, { cool: true, knit, warm: false })));
+    };
+    const amy = deals('amy');
+    const jess = deals('jess');
+    for (const o of [...amy, ...jess]) {
+      expect(o.kind).toBe('cardigan');
+      expect(o.popped).toBe(false);
+      if (o.cardiganOver !== 'polo') expect(o.shirtButtons).toBeLessThanOrEqual(2); // a cool day, as a shirt and tie's (#1626)
+    }
+    const openShare = (list) => list.filter((o) => o.cardiganOpen).length / list.length;
+    expect(openShare(amy)).toBeLessThan(0.2);
+    expect(openShare(jess)).toBeGreaterThan(0.65);
+    expect([...new Set(amy.map((o) => o.cardiganButtons))].sort()).toEqual([1, 2]);
+    expect(amy.every((o) => !o.cardiganPushed)).toBe(true);
+    expect(jess.every((o) => o.cardiganPushed)).toBe(true);
+    expect([...new Set(amy.map((o) => o.cardigan))].sort()).toEqual(CARDIGAN_COLOURS.map((c) => c.colour).sort());
+    expect([...new Set(amy.map((o) => o.cardiganOver))].sort()).toEqual(['plaid', 'polo', 'shirt']);
+  });
+
+  it('takes its days from its own stream: on the same seed and day every other deal is as it was, both girls\' and on its own days all but her top', () => {
+    const amy = girl('amy');
+    const jess = girl('jess');
+    const own = (o) => Object.fromEntries(Object.entries(o).filter(([k]) => !k.startsWith('cardigan')));
+    let days = 0;
+    for (let day = 0; day < 400; day++) {
+      const seed = 0x51 + day * 7919;
+      const run = (knit) => {
+        const random = createRandom(seed);
+        const extra = createRandom(seed ^ 0x7e1e);
+        const out = [amy, jess].map((g) => dealOutfit(random, g.outfitOdds, optsFor(g, { cool: true, extra, knit })));
+        return { out, next: random() }; // the main stream drawn as far either way, so whatever is dealt from it next is unchanged too
+      };
+      const before = run(null);
+      const after = run(createRandom(seed ^ 0xca2d));
+      expect(after.next).toBe(before.next);
+      after.out.forEach((o, k) => {
+        if (o.kind !== 'cardigan') return expect(own(o)).toEqual(own(before.out[k]));
+        days++;
+        const { kind, popped, shirtButtons, ...rest } = own(o);
+        const { kind: k0, popped: p0, shirtButtons: s0, ...was } = own(before.out[k]);
+        expect(rest).toEqual(was);
+      });
+    }
+    expect(days).toBeGreaterThan(30);
+  });
+
+  it('says what she has on, and is in both girls\' outfit picker', () => {
+    expect(describeOutfit({ kind: 'cardigan', cardigan: '#2b3550', cardiganOpen: false, cardiganOver: 'polo' })).toBe('a navy cardigan buttoned over her polo');
+    expect(describeOutfit({ kind: 'cardigan', cardigan: '#d6c8a8', cardiganOpen: true, cardiganOver: 'shirt', shirt: '#c4d7ec' })).toBe('an oatmeal cardigan worn open over a pale blue shirt');
+    expect(describeOutfit({ kind: 'cardigan', cardigan: '#c29a2f', cardiganOpen: false, cardiganOver: 'plaid', plaid: PLAID_PALETTE[1].colours })).toBe('a mustard cardigan buttoned over a green and navy plaid shirt');
+    for (const g of CHARACTERS.filter((c) => c.outfitOdds)) expect(outfitsFor(g.outfitOdds)).toContain('cardigan');
+  });
+});
