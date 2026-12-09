@@ -526,7 +526,7 @@ export const CARDIGAN = {
   placketShade: 0.8, // the bands a shade darker than the body, as its cuffs and hem band, so they read without sewn edges
   studs: 5,
   buttons: [0.2], // the first, where the V ends done up: moved to the bottom of her bust as measured (`veeToBust`)
-  veeToBust: 0.02, // its first button this far below the bottom of her bust, on her front below it: right at it, it lay on the cloth turning in under her bust, facing down
+  veeToBust: 0.035, // its first button this far below the bottom of her bust, on her front below it: right at it, it lay on the cloth turning in under her bust, facing down
   veeAlways: true, // a V neck even done right up
   topButtonOpen: 0.02,
   buttonRadius: 0.008, // big round buttons, about 1.6 cm across
@@ -537,7 +537,7 @@ export const CARDIGAN = {
   open: 0, // dealt: buttons undone from the top
   veeWidths: [0.018, 0.021, 0.024, 0.027, 0.03, 0.033], // narrow at the neck, so the collar of what's under it lies out over its bands
   veeBows: [1, 1, 0.95, 0.9, 0.85, 0.8],
-  veeStop: 0.02, // its first button done up this far below the V's point, wholly on the band there
+  veeStop: 0.012, // its first button done up this far below the V's point, wholly on the band there, and an undone one above it wholly on its half
   veeEase: 0.019, // down the V its edges stand off as the rest of it, over what she has on under it
   inset: false, // what shows in the V is what she has on under it
   logo: null,
@@ -545,8 +545,8 @@ export const CARDIGAN = {
   roughness: 0.97,
   // Two patch pockets at her hips, measured up from the hem, their tops a shade darker as a ribbed welt.
   pockets: [
-    { across: 0.072, up: 0.025, width: 0.095, height: 0.1, lift: 0.0022, hem: 0.018, shade: 0.82, nudge: true, offArms: true },
-    { across: -0.072, up: 0.025, width: 0.095, height: 0.1, lift: 0.0022, hem: 0.018, shade: 0.82, nudge: true, offArms: true },
+    { across: 0.07, up: 0.02, width: 0.085, height: 0.095, lift: 0.0022, hem: 0.018, shade: 0.68, nudge: true, offArms: true },
+    { across: -0.07, up: 0.02, width: 0.085, height: 0.095, lift: 0.0022, hem: 0.018, shade: 0.68, nudge: true, offArms: true },
   ],
 };
 
@@ -560,10 +560,11 @@ export const CARDIGAN_OPEN = {
   veeDrop: 0.12, // falling apart over this far
   veeFloor: 0.03, // to this far either side, all the way to the hem: measured on the finished cardigan, further over her bust
   veeMeasured: true, // laid along the edge as found on the finished cardigan, as an open plaid's
+  veeToBust: 0.05, // its buttons start lower, clear of where its open front turns in under her bust
   // Its pockets outside its bands.
   pockets: [
-    { across: 0.1, up: 0.025, width: 0.056, height: 0.095, lift: 0.0022, hem: 0.018, shade: 0.82, nudge: true, offArms: true },
-    { across: -0.1, up: 0.025, width: 0.056, height: 0.095, lift: 0.0022, hem: 0.018, shade: 0.82, nudge: true, offArms: true },
+    { across: 0.1, up: 0.02, width: 0.056, height: 0.09, lift: 0.0022, hem: 0.018, shade: 0.68, nudge: true, offArms: true },
+    { across: -0.1, up: 0.02, width: 0.056, height: 0.09, lift: 0.0022, hem: 0.018, shade: 0.68, nudge: true, offArms: true },
   ],
 };
 
@@ -1586,7 +1587,8 @@ function buildPlacket(mesh, body, p, vee) {
   // off it at the sides of her bust and came out through a jumper over it.
   const half = !!vee && (p.inset !== false || !!p.bandsFollow);
   const ok =
-    (!closed || strip(vBottom, bottom, (y) => [X(y) - cw / 2, X(y) + cw / 2], 0, 1, 5, vee && !narrow ? ['bottom'] : ['top', 'bottom'])) &&
+    // Below a cardigan's V its overlapped band lies on it too: flat across, it stood off her belly as a tab.
+    (!closed || strip(vBottom, bottom, (y) => [X(y) - cw / 2, X(y) + cw / 2], 0, 1, 5, vee && !narrow ? ['bottom'] : ['top', 'bottom'], !!p.bandsFollow)) &&
     (!vee ||
       (strip(top, closed ? vBottom : bottom, (y) => [X(y) + split(y), X(y) + split(y) + w / 2], 0.5, 1, 3, halfCaps, half) &&
         strip(top, closed ? vBottom : bottom, (y) => [X(y) - split(y, -1) - w / 2, X(y) - split(y, -1)], 0, 0.5, 3, halfCaps, half)));

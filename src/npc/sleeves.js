@@ -30,12 +30,12 @@ export function isHot({ jumper, cold, temperature }, p = DEFAULT_SLEEVE_PARAMS) 
   return (!!jumper && !cold) || temperature >= p.hotFrom;
 }
 
-/** Whether what she has on has a long sleeve she would push up: a jumper, or a shirt and tie done up at the cuffs. */
+/** Whether what she has on has a long sleeve she would push up: a jumper, a cardigan (#868), or a shirt and tie done up at the cuffs. */
 export function rollsUp(outfit) {
   if (outfit.coat || outfit.overalls) return false;
   if (outfit.jumper) return true;
   const style = outfit.style ?? {};
-  return style.kind === 'shirtTie' && !style.tieLoose;
+  return style.kind === 'cardigan' || (style.kind === 'shirtTie' && !style.tieLoose);
 }
 
 export class Sleeves {

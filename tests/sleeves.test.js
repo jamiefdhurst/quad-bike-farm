@@ -69,6 +69,8 @@ describe('sleeves up', () => {
     expect(rollsUp({ style: { kind: 'shirtTie', tieLoose: false } })).toBe(true);
     expect(rollsUp({ style: { kind: 'shirtTie', tieLoose: true } })).toBe(false); // already rolled
     expect(rollsUp({ style: { kind: 'polo' } })).toBe(false);
+    expect(rollsUp({ style: { kind: 'cardigan' } })).toBe(true); // a cardigan's pushed up as a jumper's is (#868)
+    expect(rollsUp({ coat: '#444', style: { kind: 'cardigan' } })).toBe(false);
     expect(rollsUp({ style: { kind: 'plaid' } })).toBe(false); // already rolled
     expect(rollsUp({ jumper: '#777', coat: '#333', style: { kind: 'polo' } })).toBe(false); // under a wax jacket's storm cuffs
     expect(rollsUp({ jumper: '#777', overalls: '#223', style: { kind: 'polo' } })).toBe(false); // the suit's are rolled already

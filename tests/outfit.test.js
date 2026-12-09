@@ -376,10 +376,9 @@ describe('a cardigan', () => {
           // The way it faces: from its unlaid underside's middle out to its dish.
           const under = shape.points.filter((_, i) => i % 7 === 6).reduce((s, q) => s.add(new THREE.Vector3(...q)), new THREE.Vector3()).divideScalar(18);
           const n = new THREE.Vector3(...shape.points[0]).sub(under).normalize();
-          // Where the band falls away under her bust, a point or two of a rim can be past it, as at a turned-down edge (layOnCloth):
-          // most of every rim is on it.
+          // Every point of every rim on its band.
           const hits = rim.map((q) => rayHit(placket, new THREE.Vector3(...q.rest).addScaledVector(n, 0.01).toArray(), n.clone().negate().toArray()));
-          expect(hits.filter(Boolean).length, `${girl.id} ${JSON.stringify(style)}, button ${k + 1}: rim on its band`).toBeGreaterThanOrEqual(14);
+          expect(hits.filter(Boolean).length, `${girl.id} ${JSON.stringify(style)}, button ${k + 1}: rim on its band`).toBe(18);
           for (const hit of hits.filter(Boolean)) {
             // To within 0.2 mm: a band lying on her curves under a rim is met a little nearer or further along the button's own facing
             // (measured 0.23 to 0.45 mm).
