@@ -204,6 +204,12 @@ export function dealOutfit(
   };
 }
 
+/**
+ * Whether the game deals dungarees on its own (#870). Off until the bib holds together under her bust and the back waistband lies flat
+ * at her right hip: the girls' odds stay in characters.js, and the panel, the console and `scene dungarees` still put them on.
+ */
+export const DUNGAREES_DEALT = false;
+
 /** The tops dungarees go over (#870): not a crop-top, a shirt and tie or a cardigan. */
 export const DUNGAREE_TOPS = ['polo', 'plaid', 'doublePolo', 'rugby'];
 
