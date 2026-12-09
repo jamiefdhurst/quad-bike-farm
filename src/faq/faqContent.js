@@ -2633,8 +2633,9 @@ export const FAQ_SECTIONS = [
           she is soaked she gets cold, more on a cold day, and stands with her arms wrapped round herself, shaking. Walking, on the back of a
           quad or driving she shivers too: hunched over with her shoulders up and a tremor through her, more the colder she is, her hands still
           on the bars, so you can tell from across the yard. She wants somewhere warm: the
-          barn, a Moorland with the heater on, the bonfire, the stove in the hut, a jumper or a wax jacket. The hose soaks her too, so mind where
-          you point it.`,
+          barn, a Moorland with the heater on, the bonfire, the stove in the hut, a jumper or a wax jacket. Soaked, she goes for the stove, the
+          bonfire, a heated cab or a jumper first: warming her hands on an engine won't get her dry, so she only does that when she's cold
+          but dry. The hose soaks her too, so mind where you point it.`,
         tip: 'A girl caught in the rain without a coat gets soaked and cold. A jacket keeps it off her.',
       },
       {
