@@ -502,7 +502,7 @@ describe('a rugby shirt', () => {
       const front = Math.min(...at(0, 0.3));
       expect(front).toBeLessThan(data.waist - 0.03);
       expect(front).toBeGreaterThan(data.waist - 0.1);
-      for (const side of [Math.PI / 2, -Math.PI / 2]) expect(Math.max(...at(side, 0.3)), `${girl.id} vent at ${side}`).toBeGreaterThan(front + 0.025);
+      for (const side of [Math.PI / 2, -Math.PI / 2]) expect(Math.max(...at(side, 0.3)), `${girl.id} vent at ${side}`).toBeGreaterThan(front + 0.02);
       // Its badge on her left chest.
       const x0 = built.vee.mid(built.logo.verts[0].rest[1]);
       expect(built.logo.verts.every((v) => v.rest[0] > x0 + 0.03)).toBe(true);

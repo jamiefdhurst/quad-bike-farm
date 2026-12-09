@@ -493,16 +493,16 @@ export const SHIRT_ROLLED_OVER = { ...SHIRT_ROLLED, ...OVER, sleeveEase: 0.019, 
 // below her shorts' waistband and a short vent at each side, long sleeves pushed up to mid forearm ending in white twill cuffs, a white
 // twill placket about 14 cm long with two white rubber buttons, a stiff white collar (RUGBY_COLLAR in collar.js) and a small embroidered
 // badge on her left chest. Its broad hoops are drawn by its material along `hoop` (outfit.js hoopMaterial), level round her body and
-// round each arm; its cuffs and neck band plain white.
+// round each arm; its cuffs plain white.
 export const RUGBY = {
   ...SHIRT,
   ease: 0.008, // heavy cotton, a little boxier than the shirt
   sideEase: 0.011,
   sleeveLength: 0.45, // pushed up to mid forearm
   sleeveEase: 0.018,
-  sleeveFlare: 0.02,
+  sleeveFlare: 0, // no flare: pushed up, it is gathered, not hanging open (as JUMPER_PUSHED; at 2 cm the cuff read as a three-quarter sleeve)
   cuff: 0.035, // a white twill cuff, showing at the end of the pushed-up sleeve
-  cuffEase: 0.018,
+  cuffEase: 0.012, // drawn in round her forearm
   cuffButtons: false,
   bandShade: 0.96,
   tucked: false, // untucked over her shorts
@@ -511,7 +511,8 @@ export const RUGBY = {
   hemEase: null,
   lips: ['neck', 'sleeve', 'hem'],
   clearShorts: 0.008, // clear of her shorts at her hips, as the plaid is (#1660)
-  vent: { height: 0.035, width: 0.07 }, // a short vent at each side: the hem this much higher at her side, narrowing over this many radians round her
+  vent: { height: 0.045, width: 0.07 }, // a short vent at each side: the hem this much higher at her side, narrowing over this many radians
+  // round her (cut on her triangles and eased out with the rest of the cloth, its top comes out 2 to 3 cm up)
   placketToHem: null, // a short placket, as a polo's
   placketPastBust: null,
   placketLength: 0.14,
@@ -522,6 +523,7 @@ export const RUGBY = {
   buttonRadius: 0.0065,
   buttonColour: '#f2f0e8', // white rubber
   buttonMetal: 0,
+  slits: false, // no buttonholes drawn: on its narrow undone halves they were laid off the placket, a grey bar and a white fleck on the hoop
   veeWidths: [0, 0.022, 0.032],
   veeBows: [1, 1, 0.9],
   veeStop: 0.01,
@@ -970,10 +972,12 @@ export function topFields(body, p = POLO) {
     if (!p.vent) return 0;
     const a = Math.atan2(v.rest[0] - mid[0], v.rest[2] - mid[2]);
     const off = Math.min(Math.abs(a - Math.PI / 2), Math.abs(a + Math.PI / 2));
-    return p.vent.height * Math.max(0, 1 - off / p.vent.width) * Math.max(0, 1 - left.limb(v) - right.limb(v));
+    // Her arm hangs against her side there and carries much of the cloth at her hip, so only a sleeve's end (her forearm's) is left alone.
+    return forearm(v) > 0.5 ? 0 : p.vent.height * Math.max(0, 1 - off / p.vent.width);
   };
+  const forearm = (v) => v.weights.reduce((s, [b, w]) => s + (/(ForeArm|Hand)/.test(boneNames[b]) ? w : 0), 0);
   const hemField = (v) => waist - p.hemDrop + vent(v) - v.rest[1];
-  return { neckField, left, right, hemField };
+  return { neckField, left, right, hemField, forearm };
 }
 
 /** The polo's lines; see topFields. */
@@ -1032,13 +1036,16 @@ export function buildTop(body, p = POLO) {
     // A side vent's notch is narrower than her triangles, so lines are drawn in first down each side's middle and either edge of the notch,
     // low on her body only: the hem's cut then has points to turn at (without them it cut across, the notch 5 mm high, not 3.5 cm).
     const mid = body.bones.Spine ?? body.bones.Neck;
-    const low = waist - p.hemDrop + p.vent.height + 0.03;
+    const low = waist - p.hemDrop + p.vent.height + 0.01;
     for (const a0 of [Math.PI / 2, Math.PI / 2 + p.vent.width, Math.PI / 2 - p.vent.width]) {
-      // sin is 0 at a0 and half a turn on from it, at her other side.
-      const line = (v) => (v.rest[1] > low || F.left.limb(v) + F.right.limb(v) > 0.3 ? 1 : Math.sin(Math.atan2(v.rest[0] - mid[0], v.rest[2] - mid[2]) - a0));
+      // sin is 0 at a0 and half a turn on from it, at her other side. Kept smooth where it stops (above `low`, on her arms): a field that
+      // jumped to 1 there laid slivers along her waist, and one opened as a slit at her side.
+      const line = (v) => Math.max(Math.sin(Math.atan2(v.rest[0] - mid[0], v.rest[2] - mid[2]) - a0), v.rest[1] - low, F.forearm(v) - 0.5);
       mesh = cut(mesh, line, null, { keep: 'split' });
     }
-  }
+    // And rings round her up the vent's height, so those lines have points along them for the notch's top to fall between (without
+    // them it came out 1.6 cm high on Amy's left, with them 2.3).
+    for (let h = 0.012; h < p.vent.height; h += 0.012) mesh = cut(mesh, (v) => v.rest[1] - (waist - p.hemDrop + h), null, { keep: 'split' });  }
   mesh = cut(mesh, F.hemField, 'hem');
   // The bands are drawn into the knit (both sides kept), each side its own copy of the points on the line, so the colour
   // changes sharply there.
@@ -1126,9 +1133,11 @@ export function buildTop(body, p = POLO) {
     return inBand(v);
   };
   const shade = mesh.verts.map((v) => (band(v) ? p.bandShade : 1));
-  // A rugby shirt's hoops (#869): where down her body or along her arm each point is, and its cuffs and neck band plain white.
+  // A rugby shirt's hoops (#869): where down her body or along her arm each point is, and its cuffs plain white.
   // The crease under her bust where the cloth leaves it is a little below where bustBottom puts its bottom (about 3 cm on both girls).
-  if (p.hoops) hoopCoords(mesh, body, F, band, hoopPhase(p.hoop, bust ? body.bones.Neck[1] - bust.y + 0.03 : null));
+  // Plain white at its cuffs only: its neck band is under the collar and the placket, and white down the V's edges and past its point it
+  // showed as a white fleck below the placket on Jess, undone.
+  if (p.hoops) hoopCoords(mesh, body, F, (v) => band(v) && F.left.limb(v) + F.right.limb(v) > 0.5,hoopPhase(p.hoop, bust ? body.bones.Neck[1] - bust.y + 0.03 : null));
 
   // The turned-in edges: a strip from the edge back in towards her body, so it has some thickness.
   const tris = mesh.tris.slice();
@@ -1295,8 +1304,8 @@ export function ribCoords(mesh, body, F) {
 }
 
 /**
- * Where in a rugby shirt's hoops each point is (#869), as `v.hoop`: [how far down it is (m), 1 where it is plain white (a cuff or the
- * neck band, `plain(v)`), else 0]. Down her body it is her height below her Neck bone, so each hoop is level round her; along a sleeve,
+ * Where in a rugby shirt's hoops each point is (#869), as `v.hoop`: [how far down it is (m), 1 where it is plain white (a cuff,
+ * `plain(v)`), else 0]. Down her body it is her height below her Neck bone, so each hoop is level round her; along a sleeve,
  * how far down the arm it is from her shoulder (the Arm bone), so each goes round the arm, counted on from her shoulder's height so the
  * sleeve's hoops carry on from the body's where the two meet, blended between them by how much her arm carries the point. Worked out as
  * she stands, on the cloth's own points, as the cardigan's rib is (ribCoords): no frame of the mesh can turn them round her. All moved on

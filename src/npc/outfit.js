@@ -1463,7 +1463,7 @@ ${
 /**
  * A rugby shirt's hoops (#869), drawn as the plaid's check is, by its material: broad bands `depth` deep in its two `colours` by turns,
  * each point's place in them (`hoopAt`, polo.js hoopCoords) worked out on the cloth as she stands, so they run level round her body and
- * round each arm whichever way she is turned when she is dressed. Where `hoopAt`'s second value is 1 (its cuffs and neck band) it is
+ * round each arm whichever way she is turned when she is dressed. Where `hoopAt`'s second value is 1 (its cuffs) it is
  * plain white twill. Edges softened over a pixel, so they neither stair-step nor shimmer far off. Vertex colours shade it.
  */
 function hoopMaterial(colours, depth, options = {}) {
