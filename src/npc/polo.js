@@ -489,6 +489,112 @@ const OVER = { ease: 0.012, neckEase: 0.013, inset: false, veeEase: 0.018 }; // 
 export const SHIRT_OVER = { ...SHIRT, ...OVER, sleeveEase: 0.019, sleeveFlare: 0.019, cuffEase: 0.015 };
 export const SHIRT_ROLLED_OVER = { ...SHIRT_ROLLED, ...OVER, sleeveEase: 0.019, cuffEase: 0.018 };
 
+// A plain wool cardigan on a cool day (#868), over her polo, a shirt or a plaid buttoned over her polo: the jumper's cut a little closer,
+// opening down the front to the hem, a V neck to the bottom of her bust with the collar of what's under it laid out over it, a ribbed
+// band 3 cm wide round the neck and up both fronts (the shirt's placket on the bands: its halves along the V, and below it the bands
+// overlapped and buttoned), five big horn buttons on her left band with a buttonhole for each in the right, ribbed cuffs at her wrists and
+// a ribbed band at her hips, and two patch pockets. The rib is drawn by its material along `rib` (outfit.js ribMaterial), round her body
+// and round each arm.
+export const CARDIGAN = {
+  ...JUMPER,
+  ease: 0.019, // over a plaid buttoned over her polo (1.35 cm off her), inside a jumper (2.6) and a wax jacket (3.4)
+  neckBack: 0.004, // low enough at her back and sides that the collar of what's under it falls out over its neck band
+  neckSide: 0,
+  neckFront: -0.006, // its V starting as high as the polo's neck, under the collar's points
+  neckRing: 0.065, // wide, so the collar of what's under it comes out inside its neck band, as a gilet's
+  neckBand: 0.03, // the ribbed band round the neck and down the V's edges
+  neckEase: 0.02,
+  sleeveLength: 0.86, // to her wrist
+  sleeveEase: 0.019,
+  sleeveFlare: 0.019,
+  cuff: 0.04,
+  cuffEase: 0.014, // ribbed close at her wrist, over a shirt's cuff
+  hemDrop: 0.1, // at her hips, over a plaid's tail
+  hemBand: 0.035,
+  hemEase: 0.019,
+  clearShorts: 0.012, // untucked, clear of her shorts at her hips, as the plaid is (#1660)
+  hangSlope: 0.2,
+  hangMax: 0.045,
+  bandShade: 0.8,
+  insideShade: 0.6,
+  placket: true,
+  placketToHem: 0.006, // the bands run on down to the hem
+  placketWidth: 0.06, // each half along the V 3 cm wide
+  closedWidth: 0.03, // and overlapped below it, one band's width
+  bandsFollow: true, // its halves lying on it rather than flat across (buildPlacket)
+  placketLift: 0.003,
+  placketShade: 0.84,
+  studs: 5,
+  buttons: [0.2], // the first, where the V ends done up: moved to the bottom of her bust as measured (`veeToBust`)
+  veeToBust: 0, // the V's point, done up, this far below the bottom of her bust
+  veeAlways: true, // a V neck even done right up
+  topButtonOpen: 0.02,
+  buttonRadius: 0.008, // big round buttons, about 1.6 cm across
+  buttonColour: '#5e3d24', // brown horn
+  buttonMetal: 0,
+  slitLength: 0.018, // a buttonhole the size of its button, worked into the band
+  slitWidth: 0.0028,
+  open: 0, // dealt: buttons undone from the top
+  veeWidths: [0.018, 0.021, 0.024, 0.027, 0.03, 0.033], // narrow at the neck, so the collar of what's under it lies out over its bands
+  veeBows: [1, 1, 0.95, 0.9, 0.85, 0.8],
+  veeStop: 0.014,
+  veeEase: 0.019, // down the V its edges stand off as the rest of it, over what she has on under it
+  inset: false, // what shows in the V is what she has on under it
+  logo: null,
+  rib: true, // drawn by its material (outfit.js ribMaterial)
+  roughness: 0.97,
+  // Two patch pockets at her hips, measured up from the hem, their tops a shade darker as a ribbed welt.
+  pockets: [
+    { across: 0.072, up: 0.025, width: 0.095, height: 0.1, lift: 0.0022, hem: 0.018, shade: 0.82, nudge: true, offArms: true },
+    { across: -0.072, up: 0.025, width: 0.095, height: 0.1, lift: 0.0022, hem: 0.018, shade: 0.82, nudge: true, offArms: true },
+  ],
+};
+
+// Worn open: every button undone, the fronts falling straight from the neck and parting over her bust.
+export const CARDIGAN_OPEN = {
+  ...CARDIGAN,
+  open: 99,
+  veeWidths: [0.065],
+  veeBows: [0.6],
+  veeNeck: 0.02, // at the top of the V the fronts are this far either side of her middle
+  veeDrop: 0.12, // falling apart over this far
+  veeFloor: 0.03, // to this far either side, all the way to the hem: measured on the finished cardigan, further over her bust
+  veeMeasured: true, // laid along the edge as found on the finished cardigan, as an open plaid's
+  // Its pockets outside its bands.
+  pockets: [
+    { across: 0.1, up: 0.025, width: 0.056, height: 0.095, lift: 0.0022, hem: 0.018, shade: 0.82, nudge: true, offArms: true },
+    { across: -0.1, up: 0.025, width: 0.056, height: 0.095, lift: 0.0022, hem: 0.018, shade: 0.82, nudge: true, offArms: true },
+  ],
+};
+
+// Its sleeves pushed up her forearms into rucks, as the jumper's are (Jess always, and either girl working or hot).
+// Round her forearm the rucks stand clear of a shirt's sleeve rolled under them (1.6 cm off her).
+const PUSHED = { sleeveLength: 0.3, sleeveFlare: 0, cuff: 0.07, cuffEase: 0.024, bandShade: 0.66 };
+export const CARDIGAN_PUSHED = { ...CARDIGAN, ...PUSHED };
+export const CARDIGAN_OPEN_PUSHED = { ...CARDIGAN_OPEN, ...PUSHED };
+
+// A jumper over a cardigan stands out further, clear of its bands and buttons (3 mm proud of it), as a gilet does over a jumper; its hem
+// band no tighter than the cardigan's. The wax jacket's 3.4 cm and a gilet are fitted over it as over any jumper.
+// At her hips it stands clear of her shorts further than the cardigan does (CARDIGAN clearShorts), or her seat brought the cardigan out through it.
+// And a little longer, over its hem band (1 cm below a jumper's own hem), which showed under it as a second, paler band.
+const OVER_CARDIGAN = { ease: 0.031, sleeveEase: 0.026, sleeveFlare: 0.026, cuffEase: 0.018, neckEase: 0.028, hemEase: 0.036, clearShorts: 0.03, hemDrop: 0.112 };
+export const JUMPER_OVER_CARDIGAN = { ...JUMPER, ...OVER_CARDIGAN };
+export const JUMPER_PUSHED_OVER_CARDIGAN = { ...JUMPER_PUSHED, ...OVER_CARDIGAN, sleeveFlare: 0, cuffEase: 0.026 };
+// The wax jacket over a cardigan (and anything over that) the same: roomier, and clear of her shorts by more than a cardigan over a plaid is.
+export const COAT_OVER_CARDIGAN = { ...COAT, ease: 0.04, sleeveEase: 0.03, sleeveFlare: 0.029, clearShorts: 0.036 };
+
+// Over a plaid's untucked tail, which stands clear of her shorts at her hips (PLAID clearShorts), it stands clear of them further.
+// Its bands too, down its fronts and round its neck: at 1.9 cm the plaid's front came out through an open one's bands at her waist.
+const OVER_PLAID = { ease: 0.022, hemEase: 0.03, clearShorts: 0.024, veeEase: 0.025, neckEase: 0.022 };
+
+/** The cardigan's cut for a style: open, or buttoned with that many undone; its sleeves down or pushed up; roomier over a plaid. */
+export function cardiganCut(style = {}, sleevesUp = false) {
+  const pushed = !!style.cardiganPushed || sleevesUp;
+  const plaid = style.cardiganOver === 'plaid' ? OVER_PLAID : {};
+  if (style.cardiganOpen) return { ...(pushed ? CARDIGAN_OPEN_PUSHED : CARDIGAN_OPEN), ...plaid };
+  return { ...(pushed ? CARDIGAN_PUSHED : CARDIGAN), ...plaid, open: Math.max(0, Math.min(CARDIGAN.studs - 1, style.cardiganButtons ?? 1)) };
+}
+
 /**
  * Keeps a top's sleeves inside the top worn over it, as she stands. Skinned down from the stored pose (arms out) to her arms
  * hanging, the inside of a sleeve is squeezed, and the outer top, further out, is squeezed more, so the under one's sleeve can
@@ -847,8 +953,10 @@ export function buildTop(body, p = POLO) {
   if (p.skinSmoothing) smoothSkinning(mesh, p.skinSmoothing, 0.5);
   // A placket down past her bust, measured on her (the V is cut to its buttons, so this comes first).
   if (p.placket && p.placketPastBust != null && p.placketToHem == null) p = pastBust(mesh, body, p, F.neckField);
-  // An open neck: a V cut into the front of the neckline, down to just above the first button done up.
-  const vee = p.open ? openNeck(mesh, body, p, F.neckField) : null;
+  // A cardigan's buttons from the bottom of her bust down (#868).
+  if (p.placket && p.veeToBust != null && p.placketToHem != null) p = toBust(mesh, body, p, F.neckField);
+  // An open neck: a V cut into the front of the neckline, down to just above the first button done up (a cardigan's even done right up).
+  const vee = p.open || p.veeAlways ? openNeck(mesh, body, p, F.neckField) : null;
   const round = F.neckField;
   if (vee) {
     F.neckField = (v) => Math.max(round(v), vee.field(v));
@@ -933,6 +1041,9 @@ export function buildTop(body, p = POLO) {
   // A sleeveless top (a gilet) is carried by her body and shoulders alone: skinned to her arms as her body there is, its armhole rode up
   // with them when she lifted them (#184).
   if (p.armless) unarm(mesh, body, p.armless);
+  // A knit's rib (#868): where round her body or round her arm each point is, for its material to draw the ribs along her and along her
+  // sleeves. Carried by everything laid on it (its placket's bands, its pockets) from the cloth under them.
+  if (p.rib) ribCoords(mesh, body, F);
 
   // Shade: the bands a shade darker. A point on a band's line belongs to the side its triangle is on; colours are per vertex,
   // and the copies on the band side are marked by `cut`.
@@ -977,7 +1088,17 @@ export function buildTop(body, p = POLO) {
   const pocket = placket && p.pocket ? buildPocket({ verts: mesh.verts, tris: mesh.tris }, body, p.pocket, placket.top) : null;
   // A gilet's pockets (#184): welts at her hips, measured up from the hem, and a chest pocket's down from the neck.
   const hemAt = waist - p.hemDrop - (p.skirt ?? 0);
-  const pockets = placket && p.pockets ? p.pockets.map((pk) => buildPocket({ verts: mesh.verts, tris: mesh.tris }, body, pk, placket.top, hemAt)).filter(Boolean) : [];
+  // A cardigan's (`nudge`, #868) moved a little in or out until it lies wholly on her front: worn open, how far apart its fronts hang at
+  // her hips depends on her figure and on what is under it.
+  const pocketAt = (pk) => {
+    const shifts = pk.nudge ? [0, 0.004, -0.004, 0.008, -0.008, 0.012, -0.012, 0.016, -0.016] : [0];
+    for (const d of shifts) {
+      const made = buildPocket({ verts: mesh.verts, tris: mesh.tris }, body, { ...pk, across: pk.across + Math.sign(pk.across) * d }, placket.top, hemAt);
+      if (made) return made;
+    }
+    return null;
+  };
+  const pockets = placket && p.pockets ? p.pockets.map(pocketAt).filter(Boolean) : [];
   const cuffButtons = p.cuffButtons ? buildCuffButtons(mesh, body, p, F) : [];
   return { shell, shade, vee, placket, logo, pocket, pockets, cuffButtons };
 }
@@ -1024,7 +1145,10 @@ export function buildPocket(mesh, body, pk, top, hem = null) {
   const cy = pk.up != null && hem != null ? hem + pk.up + pk.height / 2 : top - pk.down - pk.height / 2;
   const slant = pk.slant ?? 0;
   const cx = middleOf(body)(cy) + pk.across; // her left
-  const near = (v) => Math.abs(v.rest[0] - cx) < pk.width && v.rest[2] > neck[2] - 0.08 && Math.abs(v.rest[1] - cy) < pk.height + Math.abs(slant) * pk.width + 0.04;
+  // Not on her sleeve (`offArms`): her arms hang beside her hips as she stands, and a cardigan's pocket there was laid partly on its cuff (#868).
+  const arm = (v) => v.weights.reduce((s, [b, w]) => s + (/(Arm|Hand)/.test(body.boneNames[b] ?? '') ? w : 0), 0);
+  const near = (v) =>
+    Math.abs(v.rest[0] - cx) < pk.width && v.rest[2] > neck[2] - 0.08 && Math.abs(v.rest[1] - cy) < pk.height + Math.abs(slant) * pk.width + 0.04 && (!pk.offArms || arm(v) < 0.5);
   const front = { verts: mesh.verts, tris: mesh.tris.filter((t) => t.some((i) => near(mesh.verts[i]))) };
   const cols = 7;
   const rows = 9;
@@ -1056,6 +1180,43 @@ export function buildPocket(mesh, body, pk, top, hem = null) {
     }
   }
   return { verts, tris, shade };
+}
+
+/** How many ribs a knit has round her body and round each arm (#868): about 6 mm apart round her, 5 mm round her arm. */
+export const RIBS = { body: 160, arm: 48 };
+
+/**
+ * Where round her each point of a knit is, for its rib (#868), as `v.rib`: [cos, sin] of its angle round her body's upright axis (through
+ * her Spine bone) or, on a sleeve, round that arm's own axis from shoulder to wrist; how many ribs go round there (RIBS); and how far
+ * along the rib it is (her height, or along the arm). Worked out as she stands, on the cloth's own points, so the ribs run up her body and
+ * along her sleeves whichever way she is turned when she is dressed. An angle as its cos and sin, so a face across where it comes round
+ * to its start doesn't run through every rib between.
+ */
+export function ribCoords(mesh, body, F) {
+  const { bones } = body;
+  const middle = bones.Spine ?? bones.Neck;
+  const arm = (side) => {
+    const from = bones[`${side}Arm`];
+    const along = norm(sub(bones[`${side}Hand`], from));
+    const e1 = norm(cross(along, [0, 0, 1]));
+    return { from, along, e1, e2: cross(along, e1) };
+  };
+  const arms = { left: arm('Left'), right: arm('Right') };
+  for (const v of mesh.verts) {
+    const r = v.rest;
+    const [l, rt] = [F.left.limb(v), F.right.limb(v)];
+    if (l + rt > 0.5) {
+      const { from, along, e1, e2 } = l > rt ? arms.left : arms.right;
+      const d = sub(r, from);
+      const s = dot(d, along);
+      const out = sub(d, scale(along, s));
+      const a = Math.atan2(dot(out, e2), dot(out, e1));
+      v.rib = [Math.cos(a), Math.sin(a), RIBS.arm, s];
+    } else {
+      const a = Math.atan2(r[0] - middle[0], r[2] - middle[2]);
+      v.rib = [Math.cos(a), Math.sin(a), RIBS.body, r[1]];
+    }
+  }
 }
 
 /**
@@ -1146,6 +1307,31 @@ function addSkirt(mesh, body, p) {
  * out from her chest to that point (across the middle of either breast). A body without a bust keeps `placketLength`.
  */
 function pastBust(mesh, body, p, neckField) {
+  const at = bustBottom(mesh, body, p, neckField);
+  if (!at) return p;
+  const placketLength = at.top - at.y + p.placketPastBust;
+  const [first] = p.buttons;
+  const stretch = (placketLength - (p.placketLength - p.buttons.at(-1)) - first) / (p.buttons.at(-1) - first);
+  return { ...p, placketLength, buttons: p.buttons.map((d) => first + (d - first) * stretch) };
+}
+
+/**
+ * A cardigan's buttons (#868): the first where its V ends done up, `veeToBust` below the bottom of her bust as measured, and the rest
+ * spread evenly from it down to near the hem.
+ */
+function toBust(mesh, body, p, neckField) {
+  const at = bustBottom(mesh, body, p, neckField);
+  if (!at) return p;
+  const first = at.top - at.y + p.veeToBust;
+  const gap = (p.placketLength - 0.03 - first) / (p.studs - 1);
+  return { ...p, buttons: Array.from({ length: p.studs }, (_, i) => first + gap * i) };
+}
+
+/**
+ * The bottom of her bust in the middle of her front, measured on her: `top`, the round neckline's height there, and `y`, the height
+ * below her bust's fullest point where her front has come halfway back to her chest under it. Null on a body with no bust to measure.
+ */
+function bustBottom(mesh, body, p, neckField) {
   const neck = body.bones.Neck;
   const mid = middleOf(body);
   const bands = new Map();
@@ -1157,17 +1343,14 @@ function pastBust(mesh, body, p, neckField) {
   }
   const near = [...bands.entries()].filter(([k]) => k >= 8 && k <= 20);
   const chest = [...bands.entries()].filter(([k]) => k >= 24 && k <= 30).map(([, z]) => z);
-  if (!near.length || !chest.length) return p;
+  if (!near.length || !chest.length) return null;
   const [tipBand, tip] = near.reduce((a, b) => (b[1] > a[1] ? b : a));
   const back = Math.min(...chest);
-  if (tip - back < 0.03) return p;
+  if (tip - back < 0.03) return null;
   const bottom = Math.max(...[...bands.entries()].filter(([k, z]) => k >= tipBand && k <= 28 && z > (tip + back) / 2).map(([k]) => k));
   const top = neckTop(mesh, body, p, neckField);
-  if (top === null) return p;
-  const placketLength = top - (neck[1] - bottom / 100) + p.placketPastBust;
-  const [first] = p.buttons;
-  const stretch = (placketLength - (p.placketLength - p.buttons.at(-1)) - first) / (p.buttons.at(-1) - first);
-  return { ...p, placketLength, buttons: p.buttons.map((d) => first + (d - first) * stretch) };
+  if (top === null) return null;
+  return { top, y: neck[1] - bottom / 100 };
 }
 
 /** The round neckline's height at the middle of her front, found by rays from in front on the rounded shirt before it's cut. */
@@ -1282,7 +1465,8 @@ function buildPlacket(mesh, body, p, vee) {
   const w = p.placketWidth;
   // Only the front of her chest can be hit; the rest is skipped for speed.
   const reach = Math.max(0.3, p.placketLength + 0.05);
-  const wide = 0.07 + (vee ? Math.max(0, vee.halfWidth(vee.top)) : 0);
+  // A cardigan's wide bands, worn open, lie further out still (#868).
+  const wide = 0.07 + (vee ? Math.max(0, vee.halfWidth(vee.top)) : 0) + (p.closedWidth ? Math.max(p.veeFloor ?? 0, w / 2) : 0);
   // Her sides too: a wide open front's edges come round towards them at the waist.
   const near = (v) => Math.abs(v.rest[0] - X(v.rest[1])) < wide && v.rest[2] > neck[2] - (vee ? 0.08 : 0) && v.rest[1] > neck[1] - reach;
   const front = { verts: mesh.verts, tris: mesh.tris.filter((t) => t.some((i) => near(mesh.verts[i]))) };
@@ -1388,13 +1572,18 @@ function buildPlacket(mesh, body, p, vee) {
   const vBottom = vee ? vee.bottom : top;
   // All undone, the halves run to the bottom of the placket, each with its own end.
   const closed = !(vee && p.open >= p.buttons.length) && vBottom - bottom > 0.008;
-  const halfCaps = closed ? ['top'] : ['top', 'bottom'];
+  // A cardigan's bands overlap below its V, so the strip there is one band wide (`closedWidth`) and every piece has its own ends (#868).
+  const cw = p.closedWidth ?? w;
+  const narrow = cw < w;
+  const halfCaps = closed && !narrow ? ['top'] : ['top', 'bottom'];
   // Each half lies on the cloth under it, not flat across at the highest of it: where her skin shows in the V, the fronts slope
   // down round her bust into the opening, and a flat half stood a centimetre off them on its inner side, a second edge from
   // three-quarter (#1497). A layer's halves, over what she has on under it, stay flat.
-  const half = !!vee && p.inset !== false;
+  // A cardigan's 3 cm bands follow it too (`bandsFollow`, #868): flat across at the highest of a curve as wide, they stood a centimetre
+  // off it at the sides of her bust and came out through a jumper over it.
+  const half = !!vee && (p.inset !== false || !!p.bandsFollow);
   const ok =
-    (!closed || strip(vBottom, bottom, (y) => [X(y) - w / 2, X(y) + w / 2], 0, 1, 5, vee ? ['bottom'] : ['top', 'bottom'])) &&
+    (!closed || strip(vBottom, bottom, (y) => [X(y) - cw / 2, X(y) + cw / 2], 0, 1, 5, vee && !narrow ? ['bottom'] : ['top', 'bottom'])) &&
     (!vee ||
       (strip(top, closed ? vBottom : bottom, (y) => [X(y) + split(y), X(y) + split(y) + w / 2], 0.5, 1, 3, halfCaps, half) &&
         strip(top, closed ? vBottom : bottom, (y) => [X(y) - split(y, -1) - w / 2, X(y) - split(y, -1)], 0, 0.5, 3, halfCaps, half)));
@@ -1434,7 +1623,7 @@ function buildPlacket(mesh, body, p, vee) {
       return face && under && { centre: [x, y, face.z], normal: restNormal(under.under[0]), anchor: under.under[0], on: strips };
     };
     const x0 = X(y);
-    const b = open ? at(x0 + split(y) + w / 4, [x0 + split(y), x0 + split(y) + w / 2, 3]) : at(x0, [x0 - w / 2, x0 + w / 2, 5]);
+    const b = open ? at(x0 + split(y) + w / 4, [x0 + split(y), x0 + split(y) + w / 2, 3]) : at(x0, [x0 - cw / 2, x0 + cw / 2, 5]);
     if (b) buttons.push(b);
     const h = open && at(x0 - split(y, -1) - w / 4, [x0 - split(y) - w / 2, x0 - split(y), 3]);
     if (h) slits.push(h);
@@ -1502,7 +1691,7 @@ function frontTop(hitAt, X, from, to) {
  * carries each of the shape's points down on to the cloth straight under it, at its own height off it, with the skin and weights
  * of that spot: so its whole underside sits on the cloth and bends and moves as the cloth does. Facing the shirt under it (or
  * her body), a flat button stood a few millimetres clear of the placket or cuff on one side. Without cloth under it (on the
- * collar's stand) it keeps `b.anchor`'s skin, as before. `lay` returns { bind, weights } for each point.
+ * collar's stand) it keeps `b.anchor`'s skin, as before. `lay` returns { bind, weights, rest } for each point (`rest` as she stands).
  */
 export function layOnCloth(b, make, lift = 0.0003) {
   const down = (from, n) => {
@@ -1523,7 +1712,8 @@ export function layOnCloth(b, make, lift = 0.0003) {
       const under = down(sub(pt, scale(normal, h)), normal)?.v;
       // A point past the cloth's edge (a rim over a turned-down side) keeps the skin of the cloth under its middle.
       const at = under ?? mid.v;
-      return { bind: unskin(at.skin, under ? add(under.rest, scale(normal, h + lift)) : pt), weights: at.weights };
+      const rest = under ? add(under.rest, scale(normal, h + lift)) : pt;
+      return { bind: unskin(at.skin, rest), weights: at.weights, rest };
     });
   return { shape: make(centre, normal), lay };
 }

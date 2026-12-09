@@ -69,6 +69,7 @@ export function between(a, b, t, bind = null) {
   const p = bind ?? lerp(a.bind, b.bind, t);
   const out = { bind: p, rest: applySkin(skin, p), normal: norm(lerp(a.normal, b.normal, t)), weights: blendWeights(a.weights, b.weights, t), skin };
   if (a.from && b.from) out.from = blendFrom(a.from, b.from, t);
+  if (a.rib && b.rib) out.rib = a.rib.map((x, k) => x + (b.rib[k] - x) * t); // a knit's place round her (polo.js ribCoords, #868)
   return out;
 }
 

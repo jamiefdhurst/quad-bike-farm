@@ -34,7 +34,7 @@ export const SOLID = /Trainer$/;
 const BEHIND = 0.005; // metres behind what it covers for a point of a garment to count as inside, as made
 
 /** The garments as a whole; the rest (collars, plackets, buttons, a tie, a hood, wellies) are trims, each with its own as-made limit. */
-export const GARMENTS = /^(polo|overPolo|plaid|shirt|cropTop|jumper|gilet|coat|shorts|jeans|leggings|joggers|boilerSuit|boiler)$/;
+export const GARMENTS = /^(polo|overPolo|plaid|shirt|cropTop|cardigan|jumper|gilet|coat|shorts|jeans|leggings|joggers|boilerSuit|boiler)$/;
 
 /**
  * `made`: the share of a garment that may be inside her as made. `posed`: metres each pose may add to how far any piece is behind what
@@ -151,6 +151,19 @@ export const OUTFITS_TRIED = {
   tiedPlaid: [{ jumperTied: '#5a4636' }, { kind: 'plaid' }],
   tiedPlaidOpenJeans: [{ jumperTied: '#5a4636' }, { kind: 'plaid', plaidOpen: true, bottoms: 'jeans' }],
   tiedCropTop: [{ jumperTied: '#5a4636' }, { kind: 'cropTop' }],
+  // A cardigan on a cool day (#868): buttoned and open over her polo, a shirt and a buttoned plaid, open with its sleeves pushed up, over
+  // jeans, and under a jumper, a wax jacket, both, and a gilet.
+  cardigan: [{}, { kind: 'cardigan', cardiganOver: 'polo', cardiganButtons: 1 }],
+  cardiganOpen: [{}, { kind: 'cardigan', cardiganOver: 'polo', cardiganOpen: true, cardiganPushed: true }],
+  cardiganShirt: [{}, { kind: 'cardigan', cardiganOver: 'shirt', cardiganButtons: 2, shirtButtons: 1 }],
+  cardiganShirtOpen: [{}, { kind: 'cardigan', cardiganOver: 'shirt', cardiganOpen: true, cardiganPushed: true }],
+  cardiganPlaid: [{}, { kind: 'cardigan', cardiganOver: 'plaid', cardiganButtons: 1 }],
+  cardiganPlaidOpen: [{}, { kind: 'cardigan', cardiganOver: 'plaid', cardiganOpen: true }],
+  cardiganJeans: [{}, { kind: 'cardigan', cardiganOver: 'polo', cardiganOpen: true, bottoms: 'jeans' }],
+  cardiganJumper: [{ jumper: '#5a4636' }, { kind: 'cardigan', cardiganOver: 'polo', cardiganButtons: 1 }],
+  cardiganCoat: [{ coat: '#4a4a32' }, { kind: 'cardigan', cardiganOver: 'shirt', cardiganOpen: true, cardiganPushed: true }],
+  cardiganJumperCoat: [{ jumper: '#5a4636', coat: '#4a4a32' }, { kind: 'cardigan', cardiganOver: 'plaid', cardiganButtons: 2 }],
+  cardiganGilet: [{}, { kind: 'cardigan', cardiganOver: 'polo', cardiganOpen: true, gilet: '#232c40' }],
 };
 
 /** OUTFITS_TRIED split between the test files, one file for each girl and group, so each file takes a few seconds. */
@@ -166,6 +179,9 @@ export const GROUPS = [
   ['suitDoublePolo', 'suitCropTop', 'suitOverCoat'],
   ['jumperUp', 'jumperUpPlaid', 'jumperUpShirtTie', 'shirtTieUp'],
   ['tied', 'tiedPlaid', 'tiedPlaidOpenJeans', 'tiedCropTop'],
+  ['cardigan', 'cardiganOpen', 'cardiganShirt', 'cardiganShirtOpen'],
+  ['cardiganPlaid', 'cardiganPlaidOpen', 'cardiganJeans'],
+  ['cardiganJumper', 'cardiganCoat', 'cardiganJumperCoat', 'cardiganGilet'],
 ];
 
 /** Dresses her in one of OUTFITS_TRIED over her own outfit (her shorts, wellies and colours). */
