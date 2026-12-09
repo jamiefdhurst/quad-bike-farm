@@ -518,15 +518,15 @@ export const CARDIGAN = {
   bandShade: 0.8,
   insideShade: 0.6,
   placket: true,
-  placketToHem: 0.006, // the bands run on down to the hem
+  placketToHem: 0.016, // the bands run on down to the hem (to its very edge, the flat band stood out below the hem band drawn in under it)
   placketWidth: 0.06, // each half along the V 3 cm wide
   closedWidth: 0.03, // and overlapped below it, one band's width
   bandsFollow: true, // its halves lying on it rather than flat across (buildPlacket)
   placketLift: 0.003,
-  placketShade: 0.84,
+  placketShade: 0.8, // the bands a shade darker than the body, as its cuffs and hem band, so they read without sewn edges
   studs: 5,
   buttons: [0.2], // the first, where the V ends done up: moved to the bottom of her bust as measured (`veeToBust`)
-  veeToBust: 0, // the V's point, done up, this far below the bottom of her bust
+  veeToBust: 0.02, // its first button this far below the bottom of her bust, on her front below it: right at it, it lay on the cloth turning in under her bust, facing down
   veeAlways: true, // a V neck even done right up
   topButtonOpen: 0.02,
   buttonRadius: 0.008, // big round buttons, about 1.6 cm across
@@ -537,7 +537,7 @@ export const CARDIGAN = {
   open: 0, // dealt: buttons undone from the top
   veeWidths: [0.018, 0.021, 0.024, 0.027, 0.03, 0.033], // narrow at the neck, so the collar of what's under it lies out over its bands
   veeBows: [1, 1, 0.95, 0.9, 0.85, 0.8],
-  veeStop: 0.014,
+  veeStop: 0.02, // its first button done up this far below the V's point, wholly on the band there
   veeEase: 0.019, // down the V its edges stand off as the rest of it, over what she has on under it
   inset: false, // what shows in the V is what she has on under it
   logo: null,
@@ -962,7 +962,10 @@ export function buildTop(body, p = POLO) {
     F.neckField = (v) => Math.max(round(v), vee.field(v));
     // Split down her middle first: either side of it the V's edge is a straight line, which a cut follows exactly. Across it,
     // where the V is narrower than the shirt's triangles, a triangle straddling the middle couldn't be cut along both sides.
-    mesh = cut(mesh, (v) => v.rest[0] - body.bones.Neck[0], 'middle', { keep: 'split' });
+    // A cardigan's split runs down her front's middle, under its band (#868): straight down from her neck it came out beside the band at
+    // her waist, where standing it clear of her shorts parted its two sides.
+    const splitX = p.closedWidth ? middleOf(body) : () => body.bones.Neck[0];
+    mesh = cut(mesh, (v) => v.rest[0] - splitX(v.rest[1]), 'middle', { keep: 'split' });
   }
   mesh = cut(mesh, F.neckField, 'neck');
   mesh = cut(mesh, F.left.field, 'sleeve');

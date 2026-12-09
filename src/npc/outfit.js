@@ -1185,7 +1185,9 @@ function addTop(rig, name, color, spec) {
     { positions: placket.verts.map((q) => q.bind), normals: smoothArrayNormals(placket.verts.map((q) => q.bind), index), weights: placket.verts.map((q) => q.weights), uvs: placket.uv, index },
     spec.plaid
       ? plaidMaterial(color, data, { roughness: spec.roughness, side: THREE.DoubleSide })
-      : (spec.rib ? ribMaterial.bind(null, data) : (o) => new THREE.MeshStandardMaterial(o))({ color: tint.clone().multiplyScalar((spec.placketShade ?? 1) / new THREE.Color().setRGB(STITCH_BASE, 0, 0, THREE.SRGBColorSpace).r), map: placketStitches(), roughness: spec.roughness ?? 0.9, side: THREE.DoubleSide }),
+      : spec.rib
+        ? ribMaterial(data, { color: tint.clone().multiplyScalar(spec.placketShade ?? 1), roughness: spec.roughness ?? 0.9, side: THREE.DoubleSide }) // a knitted band, no sewn stitches (#868)
+        : new THREE.MeshStandardMaterial({ color: tint.clone().multiplyScalar((spec.placketShade ?? 1) / new THREE.Color().setRGB(STITCH_BASE, 0, 0, THREE.SRGBColorSpace).r), map: placketStitches(), roughness: spec.roughness ?? 0.9, side: THREE.DoubleSide }),
   );
   if (spec.rib) setRibAt(made.placketMesh, placket.verts); // a cardigan's bands, ribbed up and down as the rest of it
   const positions = [];
