@@ -158,7 +158,7 @@ describe.each(['amy', 'jess'])('%s', (id) => {
       }
     });
     expect(fails, fails.join('\n')).toEqual([]);
-  }, 120000);
+  }, 240000); // the first test to dress her in each outfit, dungarees among them (#870): 120 s ran out with every other file running
 
   it('keeps her legs out of every vehicle she rides on but not in a seat', async () => {
     const seats = [...vehicleSeats(models), ...vehicleSeats([{ id: 'hay trailer', model: trailer }], ['seatLeft', 'seatRight'])];
