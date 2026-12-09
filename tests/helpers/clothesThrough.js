@@ -174,6 +174,7 @@ export const OUTFITS_TRIED = {
   rugbyGilet: [{}, { kind: 'rugby', rugbyButtons: 2, gilet: '#232c40' }],
   rugbySuit: [{ overalls: '#2c3a5a' }, { kind: 'rugby', rugbyButtons: 2 }],
   rugbyTied: [{ jumperTied: '#5a4636' }, { kind: 'rugby', rugbyButtons: 0 }],
+  rugbyJumperUp: [{ jumper: '#5a4636', sleevesUp: true }, { kind: 'rugby', rugbyButtons: 2 }],
 };
 
 /** OUTFITS_TRIED split between the test files, one file for each girl and group, so each file takes a few seconds. */
@@ -193,7 +194,7 @@ export const GROUPS = [
   ['cardiganPlaid', 'cardiganPlaidOpen', 'cardiganJeans'],
   ['cardiganJumper', 'cardiganCoat', 'cardiganJumperCoat', 'cardiganGilet'],
   ['rugby', 'rugbyOpenJeans', 'rugbyJumper', 'rugbyCoat'],
-  ['rugbyJumperCoat', 'rugbyGilet', 'rugbySuit', 'rugbyTied'],
+  ['rugbyJumperCoat', 'rugbyGilet', 'rugbySuit', 'rugbyTied', 'rugbyJumperUp'],
 ];
 
 /** Dresses her in one of OUTFITS_TRIED over her own outfit (her shorts, wellies and colours). */
