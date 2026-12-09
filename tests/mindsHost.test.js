@@ -27,6 +27,24 @@ describe('what a girl weighs', () => {
     expect(host.offersFor(girl, null).map((o) => o.key)).toContain('wander');
   });
 
+  it('tells her needs how soaked she is, so she wants to get dry (#609)', () => {
+    const scene = {};
+    const game = standIn({ scene, weather: { warmth: 0.2, chill: 0.5, rain: 0 }, camera: { position: { x: 30, y: 1.6, z: 0 } }, world: { inBarn: () => false, layout: { bonfire: { x: 99, z: 99 } } } });
+    const soaked = {
+      ...girl,
+      root: { parent: scene, getWorldPosition: (v) => v.set(0, 0, 0) },
+      soaked: { soak: 0.8, cold: 0.5 },
+      params: { needAttentionRange: 8, needLonelyRange: 15, needCloseRange: 6 },
+      others: () => [],
+      fsm: { is: () => false },
+      availability: () => ({ free: true }),
+      sittingAbout: () => false,
+    };
+    const ctx = new MindsHost(game).needsContext(soaked);
+    expect(ctx.soak).toBe(0.8);
+    expect(ctx.cold).toBe(0.5);
+  });
+
   it('has a go on the big vehicles only when one of them is there, and taking it starts the go', () => {
     expect(setup(() => null).host.offersFor(girl, null).map((o) => o.key)).not.toContain('tractorGo');
     for (const kind of GO_KINDS) {

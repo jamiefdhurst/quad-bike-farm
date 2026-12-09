@@ -129,6 +129,20 @@ describe('a soaked girl gets dry first (#609)', () => {
     expect(NEEDS).toContain('dry');
     expect(DRY_SCORES.hands).toBeGreaterThan(0);
   });
+
+  it('reads the Getting dry tuning live', () => {
+    const was = { ...DRY_SCORES };
+    try {
+      const stove = () => scoreOffer(drying.stove, soakedCold);
+      const before = stove();
+      DRY_SCORES.stove = 0;
+      expect(stove()).toBeLessThan(before);
+      DRY_SCORES.hands = 0;
+      expect(scoreOffer(hands, soakedCold)).toBeCloseTo(scoreOffer(hands, dryCold));
+    } finally {
+      Object.assign(DRY_SCORES, was);
+    }
+  });
 });
 
 describe('when she thinks', () => {
