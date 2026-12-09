@@ -1,4 +1,5 @@
-// The post's driver drawn (#122): Bev on the girls' rig, dressed for the day's weather (postRound.js `postieOutfit`), with her satchel, posed from what the
+// The post's driver drawn (#122): Bev on the girls' rig, dressed from her role (npc/roles.js: her uniform for the weather she sets out in, postRound.js
+// `postieOutfit`, and the day's buttons, #867), with her satchel, posed from what the
 // visit says she is doing (`driver.action`): stepping down out of the cab and up into it with the girls' own `stepIn` move (poseMoves.js), both hands on the
 // back doors, leaning in for the parcel, carrying it in both hands, putting it down at the barn door, and waving out of her window as she drives by.
 
@@ -6,7 +7,8 @@ import * as THREE from 'three';
 import { CharacterRig } from '../npc/characterRig.js';
 import { applyOutfit, refitOutfit } from '../npc/outfit.js';
 import { MOVES, sampleMove, EMPTY_POSE } from '../npc/poseMoves.js';
-import { POSTIE, postieOutfit } from './postRound.js';
+import { POSTIE } from './postRound.js';
+import { RolesToday } from '../npc/roles.js';
 import { strapHalves, along, STRAP_OFF } from './postieStrap.js';
 import { ribbonGeometry } from '../vehicle/detail/belts.js';
 import { poseTorDoors } from '../vehicle/torModel.js';
@@ -130,9 +132,10 @@ export function climbPose(rig, act, body, sat, d, groundAt, yaw) {
 }
 
 export class PostieFigure {
-  /** `gltf` the girls' model; `scene` where she stands when out of the van. */
-  constructor(gltf, scene) {
+  /** `gltf` the girls' model; `scene` where she stands when out of the van; `roles` the day's clothes (npc/roles.js). */
+  constructor(gltf, scene, roles = new RolesToday(0, 0)) {
     this.scene = scene;
+    this.roles = roles;
     this.rig = new CharacterRig(gltf, POSTIE.height);
     this.dressedFor = null;
     this.satchel = satchelModel();
@@ -150,9 +153,9 @@ export class PostieFigure {
     this.waveT = 0;
   }
 
-  /** Dresses her for the weather ({ temperature, rain }), once a day's weather changes what she'd have on. */
+  /** Dresses her for the weather ({ temperature, rain }) she sets out in, once a day (she calls once), from the day's deal for her role. */
   dress(weather) {
-    const { outfit, wears } = postieOutfit(weather);
+    const { outfit, wears } = this.roles.dress('post', { weather });
     const key = wears.join();
     if (key === this.dressedFor) return false;
     // The first time she is dressed from scratch; after that her garments are taken off and fitted again (the colours under them don't change).

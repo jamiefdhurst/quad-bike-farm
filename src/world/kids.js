@@ -27,7 +27,7 @@ export const KIDS_PARAM_RANGES = {
   kidsShowOff: [1, 4, 0.1],
 };
 
-/** The mini motos' paints, and the outfits the riders wear: [jumper or shirt colour]. */
+/** The mini motos' paints, and the colours the riders' polos and jumpers are dealt from (npc/roles.js `ROLES.kid`). */
 export const KIDS_BIKES = [0xd2541c, 0x2e7d4f, 0xb8282a, 0x3f6fa8, 0xe0b422];
 export const KIDS_TOPS = ['#c0392b', '#2a6f97', '#e0a21f', '#5b8c3a', '#8a4f9e'];
 
@@ -66,7 +66,8 @@ export class KidsGroup {
         id: i,
         drive,
         bike: KIDS_BIKES[Math.floor(random() * KIDS_BIKES.length)],
-        top: KIDS_TOPS[i % KIDS_TOPS.length], // a rider's place in the line has her jumper, so each of the three is dressed once, ahead (trafficView.js)
+        // A rider's place in the line (`id`) has her clothes for the day, dealt from the lane kid's role (npc/roles.js), so each of the three is
+        // dressed once, ahead (trafficView.js).
         stopAt: { x, z: places.gate.z - dir * i * 2.2 },
       });
     }

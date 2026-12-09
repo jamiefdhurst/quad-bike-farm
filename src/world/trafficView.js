@@ -14,9 +14,10 @@ import { buildCarModel, carLayout, CAR_GROUND_OFFSET, CARS } from '../vehicle/ca
 import { buildLorryModel, LORRY_LAYOUT, LORRY_GROUND_OFFSET, LORRY_SEAT } from './lorryModel.js';
 import { buildPickupModel, PICKUP_LAYOUT } from '../vehicle/pickupModel.js';
 import { LANE_KINDS, A_ROAD_KINDS, VISITOR_KINDS } from './traffic.js';
-import { KIDS_BIKES, KIDS_TOPS, KIDS_PARAM_RANGES } from './kids.js';
+import { KIDS_BIKES, KIDS_PARAM_RANGES } from './kids.js';
 import { CharacterRig } from '../npc/characterRig.js';
-import { applyOutfit, withJumper, OUTFITS } from '../npc/outfit.js';
+import { applyOutfit } from '../npc/outfit.js';
+import { RolesToday, ROLES } from '../npc/roles.js';
 import { neighbourOutfit, NEIGHBOUR_HEIGHT } from './neighbourLook.js';
 import { PostieFigure, parcelModel, PARCEL } from './postieView.js';
 import { TunerFigure } from './tunerView.js';
@@ -45,7 +46,7 @@ export const MODELS = {
   tipTrailer: { build: (c, reg, look) => buildFarmTrailer(look ?? undefined), layout: TIP_TRAILER_LAYOUT, offset: 0, seat: { x: 0, y: 0.58, z: 0 } },
 };
 
-const KID_HEIGHT = 1.3; // m: a ten-year-old
+const KID_HEIGHT = ROLES.kid.height; // m: a ten-year-old
 
 const SKIN = new THREE.MeshStandardMaterial({ color: 0x2b2926, roughness: 1 });
 
@@ -100,9 +101,10 @@ export function wantedBodies() {
 }
 
 export class TrafficView {
-  /** `groundAt(x, z)`: the drawn ground. `gltf`: the girls' model, for the visitors. */
-  constructor(scene, groundAt, gltf, prepare = null, liftAt = () => 0) {
+  /** `groundAt(x, z)`: the drawn ground. `gltf`: the girls' model, for the visitors. `roles`: the day's clothes for everyone else (npc/roles.js). */
+  constructor(scene, groundAt, gltf, prepare = null, liftAt = () => 0, roles = new RolesToday(0, 0)) {
     this.scene = scene;
+    this.roles = roles;
     this.groundAt = groundAt;
     this.liftAt = liftAt; // how far a surface laid on the ground (the lane's tarmac) is above it at x, z
     this.gltf = gltf;
@@ -111,7 +113,7 @@ export class TrafficView {
     this.pool = new Map(); // `${model}:${colour}` -> idle bodies
     this.shown = new Map(); // simulation vehicle -> body
     this.parcels = [];
-    this.kidRigs = []; // rider index -> { rig, sitHips, top }: the kids, on the girls' rig scaled down
+    this.kidRigs = []; // rider index -> { rig, sitHips, wears }: the kids, on the girls' rig scaled down, each dressed once from her place in the line
     this.kidBikes = new Map(); // rider -> body
     this.rigs = {}; // visitor kind -> { rig, sitHips }
     this.t = 0;
@@ -159,7 +161,7 @@ export class TrafficView {
     if (kind) return !!this.rigFor(kind);
     const slot = Array.from({ length: KIDS_PARAM_RANGES.kidsMax[1] }, (_, i) => i).find((i) => !this.kidRigs[i]);
     if (slot === undefined) return false;
-    return !!this.kidRig(slot, KIDS_TOPS[slot % KIDS_TOPS.length]);
+    return !!this.kidRig(slot);
   }
 
   release(body) {
@@ -200,25 +202,26 @@ export class TrafficView {
     if (this.rigs[kind] || !this.gltf) return this.rigs[kind] ?? null;
     if (kind === 'post') {
       // The post's driver is Bev, dressed for the weather, with her satchel, and posed from what she is doing (postieView.js, #122).
-      const figure = new PostieFigure(this.gltf, this.scene);
+      const figure = new PostieFigure(this.gltf, this.scene, this.roles);
       this.rigs.post = { rig: figure.rig, figure, sitHips: figure.sitHips, mode: null };
       return this.rigs.post;
     }
     if (kind === 'tuner') {
       // The rolling road's tuner in the Hargreave uniform, dressed for the weather, stepping in and out of her Crag (tunerView.js, #1507).
-      const figure = new TunerFigure(this.gltf, this.scene);
+      const figure = new TunerFigure(this.gltf, this.scene, this.roles);
       this.rigs.tuner = { rig: figure.rig, figure, sitHips: figure.sitHips, mode: null };
       return this.rigs.tuner;
     }
-    const rig = new CharacterRig(this.gltf, kind === 'mover' ? 1.7 : NEIGHBOUR_HEIGHT);
-    // The neighbour who calls is the woman from the yard in her Tor, so she is dressed as she is there (neighbourLook.js). The mover wears a hi-vis orange top.
-    const outfit = kind === 'mover' ? withJumper(OUTFITS.original, '#e8731c') : neighbourOutfit();
+    const rig = new CharacterRig(this.gltf, kind === 'mover' ? ROLES.mover.height : NEIGHBOUR_HEIGHT);
+    // The neighbour who calls is the woman from the yard in her Tor, so she is dressed as she is there, from the same day's deal (neighbourLook.js,
+    // npc/roles.js). The mover is dressed from hers, in hi-vis orange. Each once, so she keeps the same clothes all day.
+    const { outfit, wears } = kind === 'mover' ? this.roles.dress('mover') : this.roles.dress('neighbour', { base: neighbourOutfit() });
     applyOutfit(rig, outfit);
     const sitHips = rig.measureHips('SitIdle', 0);
     rig.play('Idle', { fade: 0 });
     rig.root.visible = false;
     this.scene.add(rig.root);
-    this.rigs[kind] = { rig, sitHips, mode: null };
+    this.rigs[kind] = { rig, sitHips, mode: null, wears };
     return this.rigs[kind];
   }
 
@@ -264,21 +267,21 @@ export class TrafficView {
     r.mode = null;
   }
 
-  /** A kid's rig (the girls' model at about 1.3 m, in a jumper), made the first time that rider is needed. */
-  kidRig(i, top) {
+  /**
+   * A kid's rig (the girls' model at about 1.3 m), made and dressed the first time that place in the line is needed (behind the start screen, by
+   * stockUp), from the lane kid's role for that place (npc/roles.js), so each of the three is dressed once and keeps it all day.
+   */
+  kidRig(i) {
     if (!this.gltf) return null;
     let k = this.kidRigs[i];
     if (!k) {
       const rig = new CharacterRig(this.gltf, KID_HEIGHT);
+      const { outfit, wears } = this.roles.dress('kid', { slot: i });
+      applyOutfit(rig, outfit);
       rig.play('Idle', { fade: 0 });
       rig.root.visible = false;
       this.scene.add(rig.root);
-      k = this.kidRigs[i] = { rig, sitHips: null, top: null };
-    }
-    if (k.top !== top) {
-      applyOutfit(k.rig, withJumper(OUTFITS.original, top));
-      k.sitHips = k.rig.measureHips('SitIdle', 0);
-      k.top = top;
+      k = this.kidRigs[i] = { rig, sitHips: rig.measureHips('SitIdle', 0), wears };
     }
     return k;
   }
@@ -298,7 +301,7 @@ export class TrafficView {
     }
     for (const r of live) {
       let body = this.kidBikes.get(r);
-      const k = this.kidRig(r.id, r.top);
+      const k = this.kidRig(r.id);
       if (!body) {
         body = this.take('moto', r.bike, false);
         this.kidBikes.set(r, body);
