@@ -28,7 +28,7 @@ import { describeRoadUnder } from '../world/roads.js';
 import { OUTFIT_KINDS, CARDIGAN_COLOURS, CARDIGAN_UNDER, RUGBY_PICKS, rugbyPick, describeOutfit, completeStyle, outfitsFor, shirtButtonsUndone, withShirtButtons } from '../npc/outfits.js';
 import { describeFitting } from '../npc/outfit.js';
 import { HAT_COLOURS, GLOVE_COLOURS, HAIR_BAND_COLOURS, picks, pickName } from '../npc/accessories.js';
-import { BOTTOM_KINDS, SOCK_COLOURS } from '../npc/bottoms.js';
+import { BOTTOM_KINDS, SOCK_COLOURS, DUNGAREE_COLOURS, bottomsOf, withDungarees } from '../npc/bottoms.js';
 import { GILET_COLOURS, QUILTS } from '../npc/gilet.js';
 import { suitColour } from '../npc/overalls.js';
 import { clothWindText } from '../npc/clothWind.js';
@@ -174,6 +174,11 @@ export function buildGirlsTab(d) {
     wear.add({ get v() { return style().bottoms ?? 'shorts'; }, set v(x) { c.setStyle({ ...style(), bottoms: x }); } }, 'v', Object.keys(BOTTOM_KINDS)).name('bottoms').listen();
     colourPick('socks over her wellies', SOCK_COLOURS, 'socks');
     tick(wear, 'trainers', () => !!style().trainers, (v) => c.setStyle({ ...style(), trainers: v }));
+    // Dungarees in place of her long bottoms (npc/outfits.js, #870): one strap let down, her left hip's button undone, and their cloth.
+    tick(wear, 'dungarees', () => bottomsOf(style()) === 'dungarees', (v) => c.setStyle(withDungarees(style(), v)));
+    tick(wear, 'strap down', () => !!style().strapDown, (v) => c.setStyle({ ...style(), strapDown: v }));
+    tick(wear, 'side undone', () => !!style().sideOpen, (v) => c.setStyle({ ...style(), sideOpen: v }));
+    wear.add({ get v() { return pickName(DUNGAREE_COLOURS, style().dungareesColour); }, set v(x) { c.setStyle({ ...style(), dungareesColour: picks(DUNGAREE_COLOURS)[x] }); } }, 'v', Object.keys(picks(DUNGAREE_COLOURS)).filter((k) => k !== 'none')).name('dungarees cloth').listen();
     // A gilet on a cool day (npc/gilet.js, #184): its colour, its quilting and whether it has a chest pocket.
     colourPick('gilet', GILET_COLOURS, 'gilet');
     wear.add({ get v() { return style().quilt; }, set v(x) { c.setStyle({ ...style(), quilt: x }); } }, 'v', QUILTS).name('gilet quilting').listen();

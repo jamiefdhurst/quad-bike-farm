@@ -2,11 +2,12 @@
 // the plaid's) or worn open; some days a second polo, white or black and a size bigger, over her own; now and then a white or pale
 // blue shirt and a tie in her polo's colour, on its own or over the polo, done right up or loosened; and on a very warm day Jess may
 // wear just a string crop-top; on a cool day a knitted cardigan, buttoned or open, over her polo, a shirt or a buttoned plaid (#868); and
-// some days a hooped rugby shirt in place of her polo (#869). Any other collar may be popped. Dealt for each day of the farm from its own stream of the farm seed, so a day replays the same, with each girl's
+// some days a hooped rugby shirt in place of her polo (#869); and over any of a polo, a plaid, two polos or a rugby shirt, some days
+// dungarees in place of her long bottoms (#870). Any other collar may be popped. Dealt for each day of the farm from its own stream of the farm seed, so a day replays the same, with each girl's
 // odds in characters.js (outfitOdds, poppedChance, cardiganOpenChance). Pure.
 
 import { describeAccessories } from './accessories.js';
-import { describeBottoms } from './bottoms.js';
+import { describeBottoms, DUNGAREE_COLOURS } from './bottoms.js';
 import { describeGilet, NO_GILET } from './gilet.js';
 
 export const OUTFIT_KINDS = {
@@ -103,8 +104,12 @@ export function cardiganDay(peak, p = DEFAULT_OUTFIT_PARAMS) {
  * A rugby shirt (#869) comes from `rugger`, a stream of its own, on any day but a crop-top one (`warm`): her `odds.rugby` is the chance
  * of one, in place of whatever else she'd wear but a cardigan on a cool day, and `rugbyButtons` her range of its two buttons undone.
  * Without `rugger` there is never one.
+ * Dungarees (#870) come from `bib`, a stream of their own, over any top in DUNGAREE_TOPS: `dungarees` her chance of them, `strapDown` and
+ * `sideOpen` her chances of a strap let down and a hip button undone. They take the place of her long bottoms (bottoms.js bottomsOf), so
+ * on a day for shorts she wears her shorts. Without `bib` there are never any.
  * Returns { kind, plaid, plaidOpen, over, crop, popped, underOpen, shirtButtons, shirt, shirtOverPolo,
- * tieLoose, tieDrop, cardigan, cardiganOpen, cardiganButtons, cardiganOver, cardiganPushed, rugby, rugbyButtons }.
+ * tieLoose, tieDrop, cardigan, cardiganOpen, cardiganButtons, cardiganOver, cardiganPushed, rugby, rugbyButtons, dungarees, strapDown,
+ * sideOpen, dungareesColour }.
  */
 /** The most of a shirt and tie's buttons undone on a day that isn't warm enough for a crop-top: loosened, never opened up (#1626). */
 export const SHIRT_TIE_COOL_BUTTONS = 2;
@@ -126,6 +131,10 @@ export function dealOutfit(
     cardiganPushed = false,
     rugger = null,
     rugbyButtons = [0, 0],
+    bib = null,
+    dungarees = 0,
+    strapDown = 0,
+    sideOpen = 0,
     p = DEFAULT_OUTFIT_PARAMS,
   } = {},
 ) {
@@ -133,6 +142,7 @@ export function dealOutfit(
   const e = Array.from({ length: 5 }, () => (extra ?? random)());
   const c = knit ? Array.from({ length: 5 }, () => knit()) : [1, 1, 0, 0, 0];
   const g = rugger ? Array.from({ length: 3 }, () => rugger()) : [1, 0, 0];
+  const d = bib ? Array.from({ length: 4 }, () => bib()) : [1, 1, 1, 0];
   const between = ([lo, hi], x) => lo + Math.min(hi - lo, Math.floor(x * (hi - lo + 1)));
   const share = { ...odds };
   if (!warm) {
@@ -165,6 +175,8 @@ export function dealOutfit(
   let under = 0;
   const cardiganOver = CARDIGAN_UNDER.find(([, share]) => c[4] < (under += share))?.[0] ?? 'polo';
   const cooled = (kind === 'shirtTie' && !warm) || kind === 'cardigan';
+  // Dungarees (#870) over her polo, a plaid, two polos or a rugby shirt, in place of whatever long bottoms the weather deals her (bottoms.js).
+  const bibbed = DUNGAREE_TOPS.includes(kind) && d[0] < dungarees;
   return {
     kind,
     plaid: pick(PLAID_PALETTE, r[1]).colours,
@@ -185,8 +197,15 @@ export function dealOutfit(
     cardiganPushed: !!cardiganPushed, // its sleeves pushed up her forearms
     rugby: pick(RUGBY_COLOURS, g[1]).colours,
     rugbyButtons: between(rugbyButtons, g[2]), // of its two, how many are undone from the top
+    dungarees: bibbed,
+    strapDown: bibbed && d[1] < strapDown, // one strap let down, hanging behind her
+    sideOpen: bibbed && d[2] < sideOpen, // the upper button at her left hip undone
+    dungareesColour: pick(DUNGAREE_COLOURS, d[3]).colour,
   };
 }
+
+/** The tops dungarees go over (#870): not a crop-top, a shirt and tie or a cardigan. */
+export const DUNGAREE_TOPS = ['polo', 'plaid', 'doublePolo', 'rugby'];
 
 /** A style with anything missing filled in, so the debug panel can switch to any kind (e.g. one dealt before a field existed). */
 export function completeStyle(style = {}) {
@@ -210,6 +229,10 @@ export function completeStyle(style = {}) {
     cardiganPushed: false,
     rugby: RUGBY_COLOURS[0].colours,
     rugbyButtons: 0,
+    dungarees: false,
+    strapDown: false,
+    sideOpen: false,
+    dungareesColour: DUNGAREE_COLOURS[0].colour,
     ponytail: false,
     band: '#151515',
     bottoms: 'shorts',

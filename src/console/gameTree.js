@@ -41,7 +41,7 @@ import { describeRoadUnder } from '../world/roads.js';
 import { completeStyle, outfitsFor, shirtButtonsUndone, withShirtButtons, CARDIGAN_COLOURS, CARDIGAN_UNDER, RUGBY_PICKS, rugbyPick } from '../npc/outfits.js';
 import { describeFitting } from '../npc/outfit.js';
 import { HAT_COLOURS, GLOVE_COLOURS, HAIR_BAND_COLOURS, picks, pickName } from '../npc/accessories.js';
-import { BOTTOM_KINDS, SOCK_COLOURS } from '../npc/bottoms.js';
+import { BOTTOM_KINDS, SOCK_COLOURS, DUNGAREE_COLOURS, bottomsOf, withDungarees } from '../npc/bottoms.js';
 import { GILET_COLOURS, QUILTS } from '../npc/gilet.js';
 import { suitColour } from '../npc/overalls.js';
 import { angleName, BLADE_ANGLE_OF } from '../vehicle/snowBlade.js';
@@ -363,6 +363,10 @@ export function buildGameTree(g, host) {
       hairBand: choice(Object.keys(picks(HAIR_BAND_COLOURS)), () => pickName(HAIR_BAND_COLOURS, c().outfit.style?.hairBand), (v) => c().setStyle({ ...completeStyle(c().outfit.style), hairBand: picks(HAIR_BAND_COLOURS)[v] }), 'a hair band holding her hair back, dealt on a windy day (not with a hat or sunglasses on); off under her helmet'),
       bottoms: choice(Object.keys(BOTTOM_KINDS), () => completeStyle(c().outfit.style).bottoms ?? 'shorts', (v) => c().setStyle({ ...completeStyle(c().outfit.style), bottoms: v }), 'her bottoms today, dealt by the day\'s warmest (never shorts in the cold or the snow): shorts, jeans (tucked into her wellies), leggings or joggers'),
       socks: choice(Object.keys(picks(SOCK_COLOURS)), () => pickName(SOCK_COLOURS, c().outfit.style?.socks), (v) => c().setStyle({ ...completeStyle(c().outfit.style), socks: picks(SOCK_COLOURS)[v] }), 'thick socks folded over her welly tops (none takes them off; not shown in trainers)'),
+      dungarees: flag(() => bottomsOf(completeStyle(c().outfit.style)) === 'dungarees', (v) => c().setStyle(withDungarees(completeStyle(c().outfit.style), v)), 'dungarees in place of her long bottoms, tucked into her wellies (#870); into them from her shorts puts her in jeans\' weather'),
+      strapDown: flag(() => !!completeStyle(c().outfit.style).strapDown, (v) => c().setStyle({ ...completeStyle(c().outfit.style), strapDown: v }), 'one of her dungarees\' straps let down, hanging behind her, as Jess often wears them'),
+      sideOpen: flag(() => !!completeStyle(c().outfit.style).sideOpen, (v) => c().setStyle({ ...completeStyle(c().outfit.style), sideOpen: v }), 'the upper button at her dungarees\' left hip undone, her top showing through'),
+      dungareesColour: choice(Object.keys(picks(DUNGAREE_COLOURS)).filter((k) => k !== 'none'), () => pickName(DUNGAREE_COLOURS, completeStyle(c().outfit.style).dungareesColour), (v) => c().setStyle({ ...completeStyle(c().outfit.style), dungareesColour: picks(DUNGAREE_COLOURS)[v] }), 'her dungarees\' cloth: mid-blue denim or faded navy drill'),
       gilet: choice(Object.keys(picks(GILET_COLOURS)), () => pickName(GILET_COLOURS, c().outfit.style?.gilet), (v) => c().setStyle({ ...completeStyle(c().outfit.style), gilet: picks(GILET_COLOURS)[v] }), 'her quilted gilet today, dealt on a cool day (none takes it off): over her top, under a jumper she fetches and a wax jacket'),
       quilt: choice(QUILTS, () => completeStyle(c().outfit.style).quilt, (v) => c().setStyle({ ...completeStyle(c().outfit.style), quilt: v }), 'how her gilet is quilted: in diamonds or in channels across her'),
       giletChest: flag(() => !!c().outfit.style?.giletChest, (v) => c().setStyle({ ...completeStyle(c().outfit.style), giletChest: v }), 'a chest pocket on her gilet as well as the two hip pockets'),

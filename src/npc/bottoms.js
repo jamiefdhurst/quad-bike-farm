@@ -9,10 +9,17 @@ export const BOTTOM_KINDS = {
   jeans: { label: 'jeans' },
   leggings: { label: 'leggings' },
   joggers: { label: 'joggers' },
+  dungarees: { label: 'dungarees' }, // dealt with her top (outfits.js, #870), on a day for long bottoms
 };
 
 /** The long bottoms' colours: mid-blue denim, black leggings, grey marl joggers. Her shorts keep her own colour (outfit.js OUTFITS). */
-export const BOTTOM_COLOURS = { jeans: '#4d6a94', leggings: '#1a1a1d', joggers: '#77797d' };
+export const BOTTOM_COLOURS = { jeans: '#4d6a94', leggings: '#1a1a1d', joggers: '#77797d', dungarees: '#4f6f9a' };
+
+/** The dungarees' cloth (#870): mid-blue denim, or navy drill faded with wear. */
+export const DUNGAREE_COLOURS = [
+  { name: 'mid-blue denim', colour: '#4f6f9a' },
+  { name: 'faded navy drill', colour: '#3b4868' },
+];
 
 /** Thick welly socks, folded over the tops. */
 export const SOCK_COLOURS = [
@@ -81,13 +88,24 @@ export function dealBottoms(random, day, odds = {}) {
 /** Her shorts and wellies: what a style dealt before the bottoms existed has. */
 export const NO_BOTTOMS = { bottoms: 'shorts', socks: null, trainers: false };
 
-/** Which bottoms she has on, whatever the style says: an unknown or missing kind is her shorts. */
+/**
+ * Which bottoms she has on, whatever the style says: an unknown or missing kind is her shorts. Dungarees dealt with her top (`dungarees`,
+ * outfits.js) take the place of whatever long bottoms the weather dealt her, never of her shorts on a warm day.
+ */
 export function bottomsOf(style = {}) {
+  if (style.dungarees && BOTTOM_KINDS[style.bottoms] && style.bottoms !== 'shorts') return 'dungarees';
   return BOTTOM_KINDS[style.bottoms] ? style.bottoms : 'shorts';
 }
 
-/** What she has on her feet: trainers, or her wellies with or without socks over their tops (never in trainers). */
+/** The style in dungarees or out of them (the debug panel and the console): into them from her shorts she is in jeans' weather. */
+export function withDungarees(style = {}, on = true) {
+  if (on) return { ...style, dungarees: true, bottoms: style.bottoms === 'shorts' || !BOTTOM_KINDS[style.bottoms] ? 'jeans' : style.bottoms };
+  return { ...style, dungarees: false, bottoms: style.bottoms === 'dungarees' ? 'jeans' : style.bottoms };
+}
+
+/** What she has on her feet: trainers, or her wellies with or without socks over their tops (never in trainers). Dungarees are tucked into her wellies. */
 export function feetOf(style = {}) {
+  if (bottomsOf(style) === 'dungarees') return { trainers: false, wellies: true, socks: null };
   if (style.trainers) return { trainers: true, wellies: false, socks: null };
   return { trainers: false, wellies: true, socks: style.socks ?? null };
 }
@@ -100,6 +118,10 @@ export function mudRemark(kind, style = {}) {
 /** A short description for the debug panel and the console, or null for her usual shorts and wellies. */
 export function describeBottoms(style = {}) {
   const kind = bottomsOf(style);
+  if (kind === 'dungarees') {
+    const cloth = DUNGAREE_COLOURS.find((c) => c.colour === style.dungareesColour)?.name ?? DUNGAREE_COLOURS[0].name;
+    return [`${cloth} dungarees tucked into her wellies`, style.strapDown ? 'a strap down' : null, style.sideOpen ? 'a side undone' : null].filter(Boolean).join(', ');
+  }
   if (kind === 'shorts' && !style.trainers && !style.socks) return null;
   const legs = { shorts: 'shorts', jeans: 'jeans tucked into her wellies', leggings: 'leggings', joggers: 'joggers' }[kind];
   if (style.trainers) return `${kind === 'jeans' ? 'jeans' : legs} and white trainers`;
