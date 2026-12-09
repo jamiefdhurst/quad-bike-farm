@@ -34,7 +34,7 @@ export const SOLID = /Trainer$/;
 const BEHIND = 0.005; // metres behind what it covers for a point of a garment to count as inside, as made
 
 /** The garments as a whole; the rest (collars, plackets, buttons, a tie, a hood, wellies) are trims, each with its own as-made limit. */
-export const GARMENTS = /^(polo|overPolo|plaid|shirt|cropTop|cardigan|jumper|gilet|coat|shorts|jeans|leggings|joggers|boilerSuit|boiler)$/;
+export const GARMENTS = /^(polo|overPolo|plaid|shirt|cropTop|cardigan|rugby|jumper|gilet|coat|shorts|jeans|leggings|joggers|boilerSuit|boiler)$/;
 
 /**
  * `made`: the share of a garment that may be inside her as made. `posed`: metres each pose may add to how far any piece is behind what
@@ -44,7 +44,7 @@ export const LIMITS = {
   made: 0.05, // 2%: Jess's jumper, under her bust
   // A trim's share inside her as made: 5% unless named. A collar's wall stands round her neck and part of its inside faces the same way
   // as her neck under it, so it reads as behind it.
-  trimMade: { default: 0.05, poloCollar: 0.32, shirtCollar: 0.25, coatCollar: 0.25, doublePoloCollar: 0.16, plaidCollar: 0.15, boilerCollar: 0.1 }, // a boiler suit's: 8% over the crop-top, round her bare neck (#185)
+  trimMade: { default: 0.05, poloCollar: 0.32, shirtCollar: 0.25, coatCollar: 0.25, doublePoloCollar: 0.16, plaidCollar: 0.15, boilerCollar: 0.1, rugbyCollar: 0.3 }, // a boiler suit's: 8% over the crop-top, round her bare neck (#185); a rugby shirt's (#869): its stand round her neck, as the polo's
   posed: {
     stood: 0.003, // nothing
     astride: 0.04, // 37 mm: Jess's wax jacket into her shorts, at the top of her thigh
@@ -164,6 +164,17 @@ export const OUTFITS_TRIED = {
   cardiganCoat: [{ coat: '#4a4a32' }, { kind: 'cardigan', cardiganOver: 'shirt', cardiganOpen: true, cardiganPushed: true }],
   cardiganJumperCoat: [{ jumper: '#5a4636', coat: '#4a4a32' }, { kind: 'cardigan', cardiganOver: 'plaid', cardiganButtons: 2 }],
   cardiganGilet: [{}, { kind: 'cardigan', cardiganOver: 'polo', cardiganOpen: true, gilet: '#232c40' }],
+  // A rugby shirt in place of her polo (#869): done up and with both buttons undone over jeans, and under a jumper, a wax jacket, both, a
+  // gilet and the boiler suit, and with a jumper tied round her waist.
+  rugby: [{}, { kind: 'rugby', rugbyButtons: 0 }],
+  rugbyOpenJeans: [{}, { kind: 'rugby', rugbyButtons: 2, bottoms: 'jeans' }],
+  rugbyJumper: [{ jumper: '#5a4636' }, { kind: 'rugby', rugbyButtons: 2 }],
+  rugbyCoat: [{ coat: '#4a4a32' }, { kind: 'rugby', rugbyButtons: 0 }],
+  rugbyJumperCoat: [{ jumper: '#5a4636', coat: '#4a4a32' }, { kind: 'rugby', rugbyButtons: 2 }],
+  rugbyGilet: [{}, { kind: 'rugby', rugbyButtons: 2, gilet: '#232c40' }],
+  rugbySuit: [{ overalls: '#2c3a5a' }, { kind: 'rugby', rugbyButtons: 2 }],
+  rugbyTied: [{ jumperTied: '#5a4636' }, { kind: 'rugby', rugbyButtons: 0 }],
+  rugbyJumperUp: [{ jumper: '#5a4636', sleevesUp: true }, { kind: 'rugby', rugbyButtons: 2 }],
 };
 
 /** OUTFITS_TRIED split between the test files, one file for each girl and group, so each file takes a few seconds. */
@@ -182,6 +193,8 @@ export const GROUPS = [
   ['cardigan', 'cardiganOpen', 'cardiganShirt', 'cardiganShirtOpen'],
   ['cardiganPlaid', 'cardiganPlaidOpen', 'cardiganJeans'],
   ['cardiganJumper', 'cardiganCoat', 'cardiganJumperCoat', 'cardiganGilet'],
+  ['rugby', 'rugbyOpenJeans', 'rugbyJumper', 'rugbyCoat'],
+  ['rugbyJumperCoat', 'rugbyGilet', 'rugbySuit', 'rugbyTied', 'rugbyJumperUp'],
 ];
 
 /** Dresses her in one of OUTFITS_TRIED over her own outfit (her shorts, wellies and colours). */

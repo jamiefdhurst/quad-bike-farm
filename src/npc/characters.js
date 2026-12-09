@@ -25,12 +25,14 @@ export const CHARACTERS = [
     iris: '#5f7a92', // blue-grey eyes (npc/eyes.js)
     poloOpen: [0, 1], // buttons of her polo undone, dealt for each farm between these
     // What she wears on top, dealt each day (npc/outfits.js): mostly her polo. She never wears a crop-top, so its share is her polo's.
-    // A shirt and tie in place of any of them one day in ten, and a cardigan about one cool day in eight (#868).
-    outfitOdds: { polo: 0.55, plaid: 0.3, doublePolo: 0.15, cropTop: 0, shirtTie: 0.1, cardigan: 0.125 },
+    // A shirt and tie in place of any of them one day in ten, a cardigan about one cool day in eight (#868), and a rugby shirt now and
+    // then, about one day in twenty (#869).
+    outfitOdds: { polo: 0.55, plaid: 0.3, doublePolo: 0.15, cropTop: 0, shirtTie: 0.1, cardigan: 0.125, rugby: 0.05 },
     poppedChance: 0.1, // now and then a popped collar
     cardiganOpenChance: 0.1, // she keeps her cardigan buttoned
     cardiganButtons: [1, 2], // buttoned to the second button, or the third
     cardiganPushed: false, // its sleeves down to her wrists
+    rugbyButtons: [0, 0], // her rugby shirt done up
     // What she might have in mind for the day (npc/agenda.js): tea and tidying, the careful things.
     agendaOdds: { tea: 3, bench: 2, cones: 2, tidy: 2, landRover: 2, fire: 2, hill: 1, ramp: 0.5, race: 0.5 },
     underOpen: [0, 1], // in two polos, buttons undone on her own under the other
@@ -128,11 +130,13 @@ export const CHARACTERS = [
     iris: '#7a5530', // hazel-brown eyes (npc/eyes.js)
     poloOpen: [0, 5], // buttons of her polo undone, dealt for each farm between these: none up to all of them
     // What she wears on top, dealt each day (npc/outfits.js); the crop-top only on a warm day, its share her polo's otherwise.
-    // A shirt and tie in place of any of them one day in ten, and a cardigan about one cool day in twenty-five (#868).
-    outfitOdds: { polo: 0.5, plaid: 0.3, doublePolo: 0.15, cropTop: 0.05, shirtTie: 0.1, cardigan: 0.04 },
+    // A shirt and tie in place of any of them one day in ten, a cardigan about one cool day in twenty-five (#868), and a rugby shirt
+    // about one day in eight (#869).
+    outfitOdds: { polo: 0.5, plaid: 0.3, doublePolo: 0.15, cropTop: 0.05, shirtTie: 0.1, cardigan: 0.04, rugby: 0.125 },
     cardiganOpenChance: 0.8, // mostly worn open
     cardiganButtons: [1, 2], // and buttoned, not far up
     cardiganPushed: true, // its sleeves pushed up her forearms
+    rugbyButtons: [2, 2], // both of her rugby shirt's buttons undone
     // What she might have in mind for the day (npc/agenda.js): the loud, quick things.
     agendaOdds: { ramp: 3, doughnuts: 3, race: 2, bigOne: 2, car: 2, hill: 1, landRover: 1, cones: 1, fire: 1, bench: 0.5 },
     poppedChance: 0.3, // her collar popped a good third of the time

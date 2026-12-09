@@ -6,6 +6,7 @@
 import { HAT_COLOURS, GLOVE_COLOURS, HAIR_BAND_COLOURS } from '../npc/accessories.js';
 import { SOCK_COLOURS } from '../npc/bottoms.js';
 import { GILET_COLOURS, NO_GILET } from '../npc/gilet.js';
+import { RUGBY_COLOURS } from '../npc/outfits.js';
 
 /** What she wears on top, as a patch on her style (`completeStyle`). `kind` is an OUTFIT_KINDS key. */
 export const OUTFIT_LOOKS = [
@@ -24,6 +25,10 @@ export const OUTFIT_LOOKS = [
   { name: 'a cardigan worn open over a shirt', style: { kind: 'cardigan', cardiganOver: 'shirt', cardiganOpen: true, cardiganPushed: false, shirtButtons: 1, popped: false } },
   { name: 'a cardigan buttoned over a plaid', style: { kind: 'cardigan', cardiganOver: 'plaid', cardiganOpen: false, cardiganButtons: 2, cardiganPushed: false, shirtButtons: 0, popped: false } },
   { name: 'a cardigan worn open, its sleeves pushed up', style: { kind: 'cardigan', cardiganOver: 'polo', cardiganOpen: true, cardiganPushed: true, popped: false } },
+  // A rugby shirt in place of her polo (#869): done up, as Amy wears hers, and both buttons undone, as Jess does; each girl in her own
+  // pair of colours (`rugbyPairs`, RUGBY_COLOURS by girl), all four across the two looks.
+  { name: 'a rugby shirt done up', style: { kind: 'rugby', rugbyButtons: 0, popped: false }, rugbyPairs: [1, 0] },
+  { name: 'a rugby shirt, both buttons undone', style: { kind: 'rugby', rugbyButtons: 2, popped: false }, rugbyPairs: [2, 3] },
 ];
 
 /** What goes over it from the rack. */
@@ -93,7 +98,8 @@ export function styleFor(look, girlId, canWear, girlIndex = 0) {
   const ok = (!o.only || o.only.includes(girlId)) && canWear(o.style.kind);
   // A look with a gilet gives each girl her own colour of it.
   const gilet = look.layer?.gilet ? { ...look.layer.gilet, gilet: GILET_COLOURS[girlIndex % GILET_COLOURS.length].colour } : NO_GILET;
-  return { ...(ok ? o.style : OUTFIT_LOOKS[0].style), ...NO_WEATHER_THINGS, ...(look.accessories?.patch(girlIndex) ?? {}), ...(look.bottoms?.patch(girlIndex) ?? {}), ...gilet };
+  const rugby = ok && o.rugbyPairs ? { rugby: RUGBY_COLOURS[o.rugbyPairs[girlIndex % o.rugbyPairs.length]].colours } : {};
+  return { ...(ok ? o.style : OUTFIT_LOOKS[0].style), ...rugby, ...NO_WEATHER_THINGS, ...(look.accessories?.patch(girlIndex) ?? {}), ...(look.bottoms?.patch(girlIndex) ?? {}), ...gilet };
 }
 
 export function describeLook(look) {

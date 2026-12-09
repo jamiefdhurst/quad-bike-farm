@@ -38,7 +38,7 @@ import { screenCover } from '../effects/screenRain.js';
 import { cabMistCover } from '../effects/cabMist.js';
 import { WEATHER_KINDS } from '../world/weather.js';
 import { describeRoadUnder } from '../world/roads.js';
-import { completeStyle, outfitsFor, shirtButtonsUndone, withShirtButtons, CARDIGAN_COLOURS, CARDIGAN_UNDER } from '../npc/outfits.js';
+import { completeStyle, outfitsFor, shirtButtonsUndone, withShirtButtons, CARDIGAN_COLOURS, CARDIGAN_UNDER, RUGBY_PICKS, rugbyPick } from '../npc/outfits.js';
 import { describeFitting } from '../npc/outfit.js';
 import { HAT_COLOURS, GLOVE_COLOURS, HAIR_BAND_COLOURS, picks, pickName } from '../npc/accessories.js';
 import { BOTTOM_KINDS, SOCK_COLOURS } from '../npc/bottoms.js';
@@ -348,6 +348,8 @@ export function buildGameTree(g, host) {
       cardigan: choice(Object.keys(picks(CARDIGAN_COLOURS)).filter((k) => k !== 'none'), () => pickName(CARDIGAN_COLOURS, completeStyle(c().outfit.style).cardigan), (v) => c().setStyle({ ...completeStyle(c().outfit.style), cardigan: picks(CARDIGAN_COLOURS)[v] }), "her cardigan's wool: oatmeal, bottle green, navy or mustard"),
       cardiganButtons: num(() => completeStyle(c().outfit.style).cardiganButtons, (v) => c().setStyle({ ...completeStyle(c().outfit.style), cardiganButtons: Math.round(v) }), 0, 4, '', "buttons undone from the top on a buttoned cardigan (0 to 4; worn open, all five are)"),
       cardiganPushed: flag(() => completeStyle(c().outfit.style).cardiganPushed, (v) => c().setStyle({ ...completeStyle(c().outfit.style), cardiganPushed: v }), "her cardigan's sleeves pushed up her forearms, as Jess wears hers"),
+      rugby: choice(Object.keys(RUGBY_PICKS), () => rugbyPick(completeStyle(c().outfit.style).rugby), (v) => c().setStyle({ ...completeStyle(c().outfit.style), rugby: RUGBY_PICKS[v] }), "her rugby shirt's hoops: navy and gold, bottle green and white, red and navy, or burgundy and sky blue (#869)"),
+      rugbyButtons: num(() => completeStyle(c().outfit.style).rugbyButtons, (v) => c().setStyle({ ...completeStyle(c().outfit.style), rugbyButtons: Math.round(v) }), 0, 2, '', "her rugby shirt's two buttons, how many undone from the top"),
       popped: flag(() => completeStyle(c().outfit.style).popped, (v) => c().setStyle({ ...completeStyle(c().outfit.style), popped: v }), 'her collar popped'),
       tieLoose: flag(() => completeStyle(c().outfit.style).tieLoose, (v) => c().setStyle({ ...completeStyle(c().outfit.style), tieLoose: v }), 'a shirt and tie loosened rather than done right up'),
       ponytail: flag(() => completeStyle(c().outfit.style).ponytail, (v) => c().setStyle({ ...completeStyle(c().outfit.style), ponytail: v }), 'her hair tied back in a ponytail today'),

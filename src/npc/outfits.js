@@ -1,8 +1,8 @@
 // What each girl wears on top today. Most days a polo; some days a plaid flannel shirt over it, buttoned (her polo's collar out over
 // the plaid's) or worn open; some days a second polo, white or black and a size bigger, over her own; now and then a white or pale
 // blue shirt and a tie in her polo's colour, on its own or over the polo, done right up or loosened; and on a very warm day Jess may
-// wear just a string crop-top; on a cool day a knitted cardigan, buttoned or open, over her polo, a shirt or a buttoned plaid (#868). Any
-// collar may be popped. Dealt for each day of the farm from its own stream of the farm seed, so a day replays the same, with each girl's
+// wear just a string crop-top; on a cool day a knitted cardigan, buttoned or open, over her polo, a shirt or a buttoned plaid (#868); and
+// some days a hooped rugby shirt in place of her polo (#869). Any other collar may be popped. Dealt for each day of the farm from its own stream of the farm seed, so a day replays the same, with each girl's
 // odds in characters.js (outfitOdds, poppedChance, cardiganOpenChance). Pure.
 
 import { describeAccessories } from './accessories.js';
@@ -16,7 +16,22 @@ export const OUTFIT_KINDS = {
   cropTop: { label: 'a crop-top (a warm day)' },
   shirtTie: { label: 'shirt and tie' },
   cardigan: { label: 'a cardigan (a cool day)' },
+  rugby: { label: 'a rugby shirt' },
 };
+
+/** The rugby shirt's hoops (#869): two colours, the first also its badge's. */
+export const RUGBY_COLOURS = [
+  { name: 'navy and gold', colours: ['#1f2d4f', '#d8a93a'] },
+  { name: 'bottle green and white', colours: ['#1f4a32', '#efece2'] },
+  { name: 'red and navy', colours: ['#a3262c', '#1f2d4f'] },
+  { name: 'burgundy and sky blue', colours: ['#7a1f33', '#9cc3e4'] },
+];
+
+/** The rugby shirt's colour pairs by name for the debug panel and the console ('navy-and-gold'), and the name of a pair she has on. */
+export const RUGBY_PICKS = Object.fromEntries(RUGBY_COLOURS.map((c) => [c.name.replace(/ /g, '-'), c.colours]));
+export function rugbyPick(colours) {
+  return Object.keys(RUGBY_PICKS).find((k) => RUGBY_PICKS[k][0] === colours?.[0]) ?? Object.keys(RUGBY_PICKS)[0];
+}
 
 /** The cardigan's wool (#868): oatmeal, bottle green, navy or mustard. */
 export const CARDIGAN_COLOURS = [
@@ -85,8 +100,11 @@ export function cardiganDay(peak, p = DEFAULT_OUTFIT_PARAMS) {
  * A cardigan (#868) comes from `knit`, a stream of its own too, and only on a `cool` day (cardiganDay): her `odds.cardigan` is the
  * chance of one, `cardiganOpenChance` of wearing it open, `cardiganButtons` her range undone when buttoned, and `cardiganPushed`
  * whether she wears its sleeves pushed up. Without `knit` there is never one and nothing is drawn for it.
+ * A rugby shirt (#869) comes from `rugger`, a stream of its own, on any day but a crop-top one (`warm`): her `odds.rugby` is the chance
+ * of one, in place of whatever else she'd wear but a cardigan on a cool day, and `rugbyButtons` her range of its two buttons undone.
+ * Without `rugger` there is never one.
  * Returns { kind, plaid, plaidOpen, over, crop, popped, underOpen, shirtButtons, shirt, shirtOverPolo,
- * tieLoose, tieDrop, cardigan, cardiganOpen, cardiganButtons, cardiganOver, cardiganPushed }.
+ * tieLoose, tieDrop, cardigan, cardiganOpen, cardiganButtons, cardiganOver, cardiganPushed, rugby, rugbyButtons }.
  */
 /** The most of a shirt and tie's buttons undone on a day that isn't warm enough for a crop-top: loosened, never opened up (#1626). */
 export const SHIRT_TIE_COOL_BUTTONS = 2;
@@ -94,11 +112,27 @@ export const SHIRT_TIE_COOL_BUTTONS = 2;
 export function dealOutfit(
   random,
   odds,
-  { warm = false, popped = 0, underOpen = [0, 0], shirtButtons = [0, 0], tieLoose = 0, extra = null, cool = false, knit = null, cardiganOpenChance = 0, cardiganButtons = [1, 1], cardiganPushed = false, p = DEFAULT_OUTFIT_PARAMS } = {},
+  {
+    warm = false,
+    popped = 0,
+    underOpen = [0, 0],
+    shirtButtons = [0, 0],
+    tieLoose = 0,
+    extra = null,
+    cool = false,
+    knit = null,
+    cardiganOpenChance = 0,
+    cardiganButtons = [1, 1],
+    cardiganPushed = false,
+    rugger = null,
+    rugbyButtons = [0, 0],
+    p = DEFAULT_OUTFIT_PARAMS,
+  } = {},
 ) {
   const r = Array.from({ length: 8 }, () => random());
   const e = Array.from({ length: 5 }, () => (extra ?? random)());
   const c = knit ? Array.from({ length: 5 }, () => knit()) : [1, 1, 0, 0, 0];
+  const g = rugger ? Array.from({ length: 3 }, () => rugger()) : [1, 0, 0];
   const between = ([lo, hi], x) => lo + Math.min(hi - lo, Math.floor(x * (hi - lo + 1)));
   const share = { ...odds };
   if (!warm) {
@@ -107,6 +141,7 @@ export function dealOutfit(
   }
   share.shirtTie = 0;
   share.cardigan = 0;
+  share.rugby = 0;
   const kinds = Object.keys(OUTFIT_KINDS);
   const total = kinds.reduce((s, k) => s + (share[k] ?? 0), 0) || 1;
   let kind = 'polo';
@@ -119,6 +154,8 @@ export function dealOutfit(
     }
   }
   if (e[0] < (odds.shirtTie ?? 0)) kind = 'shirtTie';
+  // A rugby shirt in place of it, but not on a day warm enough for a crop-top: heavy cotton with long sleeves (#869).
+  if (!warm && g[0] < (odds.rugby ?? 0)) kind = 'rugby';
   // On a cool day a cardigan takes the place of whatever else she'd have worn, a shirt and tie too (#868).
   if (cool && c[0] < (odds.cardigan ?? 0)) kind = 'cardigan';
   // A shirt and tie open past its second button only on a crop-top day; any other day it is done right up or loosened (#1626); a shirt
@@ -134,7 +171,7 @@ export function dealOutfit(
     plaidOpen: r[2] < p.plaidOpenChance,
     over: pick(OVER_POLO_COLOURS, r[3]),
     crop: pick(CROP_COLOURS, r[4]),
-    popped: kind !== 'cropTop' && kind !== 'shirtTie' && kind !== 'cardigan' && r[5] < popped, // nobody pops a collar with a tie on, or under a cardigan
+    popped: !['cropTop', 'shirtTie', 'cardigan', 'rugby'].includes(kind) && r[5] < popped, // nobody pops a collar with a tie on, under a cardigan or a rugby shirt's stiff one
     underOpen: between(underOpen, r[6]), // in two polos, the buttons undone on hers under the other (the top one has her usual)
     shirtButtons: cooled ? Math.min(kind === 'cardigan' ? CARDIGAN_SHIRT_BUTTONS : SHIRT_TIE_COOL_BUTTONS, buttons) : buttons, // a shirt's buttons undone: none, done right up, to a few
     shirt: pick(SHIRT_COLOURS, e[1]).colour,
@@ -146,6 +183,8 @@ export function dealOutfit(
     cardiganButtons: between(cardiganButtons, c[2]), // buttoned, how many from the top are undone
     cardiganOver, // what she has on under it
     cardiganPushed: !!cardiganPushed, // its sleeves pushed up her forearms
+    rugby: pick(RUGBY_COLOURS, g[1]).colours,
+    rugbyButtons: between(rugbyButtons, g[2]), // of its two, how many are undone from the top
   };
 }
 
@@ -169,6 +208,8 @@ export function completeStyle(style = {}) {
     cardiganButtons: 1,
     cardiganOver: 'polo',
     cardiganPushed: false,
+    rugby: RUGBY_COLOURS[0].colours,
+    rugbyButtons: 0,
     ponytail: false,
     band: '#151515',
     bottoms: 'shorts',
@@ -223,6 +264,11 @@ function describeTop(o) {
     const wool = CARDIGAN_COLOURS.find((c) => c.colour === o.cardigan)?.name ?? 'oatmeal';
     const under = o.cardiganOver === 'shirt' ? `a ${SHIRT_COLOURS.find((s) => s.colour === o.shirt)?.name ?? 'white'} shirt` : o.cardiganOver === 'plaid' ? `a ${plaidName(o)} plaid shirt` : 'her polo';
     return `${/^[aeiou]/.test(wool) ? 'an' : 'a'} ${wool} cardigan ${o.cardiganOpen ? 'worn open' : 'buttoned'} over ${under}`;
+  }
+  if (o.kind === 'rugby') {
+    const pair = RUGBY_COLOURS.find((q) => q.colours === o.rugby || q.colours[0] === o.rugby?.[0])?.name ?? 'hooped';
+    const n = o.rugbyButtons ?? 0;
+    return `a ${pair} rugby shirt, ${n === 0 ? 'done up' : n === 1 ? 'one button undone' : 'both buttons undone'}`;
   }
   if (o.kind === 'doublePolo') return `two polos (${o.over === OVER_POLO_COLOURS[0] ? 'white' : 'black'} over hers)${o.popped ? ', collars popped' : ''}`;
   return `a ${plaidName(o)} plaid shirt, ${o.plaidOpen ? 'open over her polo' : 'buttoned over her polo'}${o.popped ? ', collar popped' : ''}`;

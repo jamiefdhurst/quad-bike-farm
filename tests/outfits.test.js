@@ -293,3 +293,99 @@ describe('a cardigan', () => {
     for (const g of CHARACTERS.filter((c) => c.outfitOdds)) expect(outfitsFor(g.outfitOdds)).toContain('cardigan');
   });
 });
+
+// A hooped rugby shirt in place of her polo (#869), from a stream of its own.
+describe('a rugby shirt', () => {
+  const girl = (id) => CHARACTERS.find((c) => c.id === id);
+  const optsFor = (g, more = {}) => ({
+    popped: g.poppedChance,
+    underOpen: g.underOpen,
+    shirtButtons: g.shirtButtons,
+    tieLoose: g.tieLooseChance,
+    cardiganOpenChance: g.cardiganOpenChance,
+    cardiganButtons: g.cardiganButtons,
+    cardiganPushed: g.cardiganPushed,
+    rugbyButtons: g.rugbyButtons,
+    ...more,
+  });
+
+  it('comes to Jess about one day in eight and Amy about one in twenty, never on a crop-top day, and a cardigan on a cool day still wins', () => {
+    const share = (id, more = {}) => {
+      const g = girl(id);
+      const random = createRandom(51);
+      const rugger = createRandom(52);
+      const knit = createRandom(53);
+      let n = 0;
+      for (let i = 0; i < 6000; i++) if (dealOutfit(random, g.outfitOdds, optsFor(g, { rugger, knit, extra: random, ...more })).kind === 'rugby') n++;
+      return n / 6000;
+    };
+    expect(share('jess')).toBeGreaterThan(0.105);
+    expect(share('jess')).toBeLessThan(0.145);
+    expect(share('amy')).toBeGreaterThan(0.038);
+    expect(share('amy')).toBeLessThan(0.062);
+    expect(share('jess', { warm: true })).toBe(0);
+    expect(share('amy', { warm: true })).toBe(0);
+    // On a cool day her cardigan comes first: a little less of the rugby shirt, never both.
+    expect(share('amy', { cool: true })).toBeLessThan(share('amy'));
+  });
+
+  it('has both its buttons undone on Jess and done up on Amy, in its four colour pairs, its collar never popped', async () => {
+    const { RUGBY_COLOURS } = await import('../src/npc/outfits.js');
+    expect(RUGBY_COLOURS.map((c) => c.name)).toEqual(['navy and gold', 'bottle green and white', 'red and navy', 'burgundy and sky blue']);
+    for (const c of RUGBY_COLOURS) expect(c.colours).toHaveLength(2);
+    const deals = (id) => {
+      const g = girl(id);
+      const random = createRandom(61);
+      const rugger = createRandom(62);
+      return Array.from({ length: 1500 }, () => dealOutfit(random, { rugby: 1 }, optsFor(g, { rugger })));
+    };
+    const amy = deals('amy');
+    const jess = deals('jess');
+    for (const o of [...amy, ...jess]) {
+      expect(o.kind).toBe('rugby');
+      expect(o.popped).toBe(false);
+    }
+    expect(jess.every((o) => o.rugbyButtons === 2)).toBe(true);
+    expect(amy.every((o) => o.rugbyButtons === 0)).toBe(true);
+    expect([...new Set(jess.map((o) => o.rugby))].length).toBe(4);
+    expect([...new Set(amy.map((o) => o.rugby))].sort()).toEqual(RUGBY_COLOURS.map((c) => c.colours).sort());
+  });
+
+  it("takes its days from its own stream: on the same seed and day every other deal is as it was, both girls' and on its own days all but her top", () => {
+    const amy = girl('amy');
+    const jess = girl('jess');
+    const own = (o) => Object.fromEntries(Object.entries(o).filter(([k]) => !k.startsWith('rugby')));
+    let days = 0;
+    for (let day = 0; day < 400; day++) {
+      const seed = 0x69 + day * 7919;
+      for (const cool of [false, true]) {
+        const run = (rugger) => {
+          const random = createRandom(seed);
+          const extra = createRandom(seed ^ 0x7e1e);
+          const knit = createRandom(seed ^ 0xca2d);
+          const out = [amy, jess].map((g) => dealOutfit(random, g.outfitOdds, optsFor(g, { cool, extra, knit, rugger })));
+          return { out, next: random(), extra: extra(), knit: knit() }; // every other stream drawn as far either way
+        };
+        const before = run(null);
+        const after = run(createRandom(seed ^ 0x2b9e));
+        expect([after.next, after.extra, after.knit]).toEqual([before.next, before.extra, before.knit]);
+        after.out.forEach((o, k) => {
+          if (o.kind !== 'rugby') return expect(own(o)).toEqual(own(before.out[k]));
+          days++;
+          // (and the cap on a shirt's buttons, which follows what she has on: the shirt and tie's she isn't wearing)
+          const { kind, popped, shirtButtons, ...rest } = own(o);
+          const { kind: k0, popped: p0, shirtButtons: s0, ...was } = own(before.out[k]);
+          expect(rest).toEqual(was);
+        });
+      }
+    }
+    expect(days).toBeGreaterThan(40);
+  });
+
+  it("says what she has on, and is in both girls' outfit picker", () => {
+    expect(describeOutfit({ kind: 'rugby', rugby: ['#1f2d4f', '#d8a93a'], rugbyButtons: 0 })).toBe('a navy and gold rugby shirt, done up');
+    expect(describeOutfit({ kind: 'rugby', rugby: ['#7a1f33', '#9cc3e4'], rugbyButtons: 2 })).toBe('a burgundy and sky blue rugby shirt, both buttons undone');
+    expect(describeOutfit({ kind: 'rugby', rugby: ['#a3262c', '#1f2d4f'], rugbyButtons: 1 })).toBe('a red and navy rugby shirt, one button undone');
+    for (const g of CHARACTERS.filter((c) => c.outfitOdds)) expect(outfitsFor(g.outfitOdds)).toContain('rugby');
+  });
+});

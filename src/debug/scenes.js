@@ -196,9 +196,15 @@ export const SCENES = [
   },
   {
     id: 'wardrobe',
-    label: 'Line both girls up in the next outfit and layer, with the next of what they wear for the weather (a woolly hat and gloves, sunglasses pushed up, a hair band, none: #182) and the next of their bottoms (shorts, jeans, leggings or joggers, socks over the wellies or trainers: #183), and among the layers a gilet alone, over a jumper and under a wax jacket (#184); after the crop-top, a cardigan buttoned over her polo, open over a shirt, buttoned over a plaid and open with its sleeves pushed up (#868); run again for the next',
+    label: 'Line both girls up in the next outfit and layer, with the next of what they wear for the weather (a woolly hat and gloves, sunglasses pushed up, a hair band, none: #182) and the next of their bottoms (shorts, jeans, leggings or joggers, socks over the wellies or trainers: #183), and among the layers a gilet alone, over a jumper and under a wax jacket (#184); after the crop-top, a cardigan buttoned over her polo, open over a shirt, buttoned over a plaid and open with its sleeves pushed up (#868); after them a hooped rugby shirt done up and with both buttons undone (#869); run again for the next',
     lines: ['weather fair', 'weather.time 11'],
     setup: 'wardrobe',
+  },
+  {
+    id: 'rugby',
+    label: "Line both girls up in a hooped rugby shirt (#869), done up with nothing over it, each in her own colours, as the wardrobe scene's first rugby look: then scene wardrobe for each next layer (a jumper, a wax jacket, both, a gilet), and after them with both buttons undone in the other two colour pairs",
+    lines: ['weather fair', 'weather.time 11'],
+    setup: 'rugbyShirts',
   },
   {
     id: 'cardigan',
