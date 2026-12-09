@@ -130,6 +130,7 @@ export const DEFAULT_COMPANION_PARAMS = {
   needColdRise: 0.025, // warmth: per second at the day's full chill, outside
   needWetRise: 0.035, // and this much more per second when it's raining on her
   needSoakedRise: 0.05, // and this much more per second at her coldest, soaked through (soaking.js): she wants somewhere warm and dry
+  needDryFollow: 0.1, // getting dry: how quickly it follows how soaked she is, a second (#609)
   needWarmFall: 0.06, // per second warming up (hands over an engine, a running cab, the barn roof); a third of it on a mild day anyway
   needLonelyRise: 0.004, // company: per second with nobody within needLonelyRange
   needLonelyRange: 15, // metres
@@ -518,6 +519,7 @@ export const COMPANION_PARAM_RANGES = {
   needColdRise: [0, 0.2, 0.001],
   needWetRise: [0, 0.2, 0.001],
   needSoakedRise: [0, 0.3, 0.005],
+  needDryFollow: [0, 1, 0.01],
   needWarmFall: [0, 0.5, 0.005],
   needLonelyRise: [0, 0.05, 0.0005],
   needLonelyRange: [3, 60, 1],

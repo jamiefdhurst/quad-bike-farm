@@ -72,6 +72,13 @@ describe('needs', () => {
     expect(n.purpose).toBe(0);
   });
 
+  it('wanting to get dry follows how soaked she is, and goes as she dries (#609)', () => {
+    expect(run(new Needs(), 60, { soak: 1 }).dry).toBeGreaterThan(0.9);
+    expect(run(new Needs(), 60, { soak: 0.5 }).dry).toBeCloseTo(0.5, 1);
+    expect(run(new Needs({ dry: 1 }), 60, { soak: 0 }).dry).toBeLessThan(0.1);
+    expect(run(new Needs(), 60, { chill: 1, wet: true }).dry).toBe(0); // cold and rained on, but not soaked: no
+  });
+
   it('Jess gets restless sooner and Amy feels the cold sooner', () => {
     const of = (id) => ({ ...P, ...CHARACTERS.find((c) => c.id === id).params });
     expect(of('jess').needThrillRise).toBeGreaterThan(of('amy').needThrillRise);

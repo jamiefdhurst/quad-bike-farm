@@ -1,4 +1,4 @@
-// What a girl wants: eight needs, each 0 (met) to 1 (pressing), that build and get met as she goes about the farm. The chooser
+// What a girl wants: nine needs, each 0 (met) to 1 (pressing), that build and get met as she goes about the farm. The chooser
 // (chooser.js) weighs what she could do against them, so what she does next follows from how she feels rather than a roll of the dice.
 // Pure: the game says each frame what she's doing and what it's like where she is.
 //
@@ -12,11 +12,13 @@
 //               or a biscuit (a little)
 //   attention   rises while she's with her friend and you're not near her (faster the closer you are to the friend); met by you coming over
 //               or talking to her. Jealousy: it is what 'neglected' now means (favour.js), and makes showing off and pranks likelier
+//   dry         follows how soaked she is (soaking.js), up and down; met by what dries or covers her (the stove, the bonfire, a jumper, a wax
+//               jacket, a heated cab: their scores are DRY_SCORES in chooser.js), and it makes warming her hands count for less (#609)
 
-export const NEEDS = ['warmth', 'company', 'excitement', 'rest', 'sleep', 'purpose', 'attention', 'hunger'];
+export const NEEDS = ['warmth', 'company', 'excitement', 'rest', 'sleep', 'purpose', 'attention', 'hunger', 'dry'];
 
 /** What each need is called in the debug panel. */
-export const NEED_LABELS = { warmth: 'warmth', company: 'company', excitement: 'excitement', rest: 'rest', sleep: 'sleepiness', purpose: 'something to do', attention: 'your attention', hunger: 'hunger' };
+export const NEED_LABELS = { warmth: 'warmth', company: 'company', excitement: 'excitement', rest: 'rest', sleep: 'sleepiness', purpose: 'something to do', attention: 'your attention', hunger: 'hunger', dry: 'getting dry' };
 
 /** How fast hunger builds at this hour of the day, 0..1 of needHungerRise: breakfast holds her till about eight, then it climbs to a peak
  * at half past twelve, and eases to a slow afternoon creep. */
@@ -40,7 +42,8 @@ export class Needs {
    * hands over an engine, a running cab, the barn), alone (nobody within her lonely range), together (someone close, or riding with
    * her), thrill (0..1: speed and shake), active (on the go: walking, driving, getting about), sitting, dozing (asleep or nodding off on the bales), idle (stood about with nothing
    * to do), purposeRate (per second while idle: 1 over her current boredom wait), withFriend (her friend is close), youNear (you are close to her),
-   * youWithFriend (you are close to her friend and not to her), hour (the time of day, for hunger), eating (sat with her lunch). `p` her params (the need* keys).
+   * youWithFriend (you are close to her friend and not to her), hour (the time of day, for hunger), eating (sat with her lunch), soak (0..1, how
+   * soaked she is: soaking.js). `p` her params (the need* keys).
    */
   update(dt, ctx, p) {
     this.warmth += dt * (ctx.chill * p.needColdRise + (ctx.wet ? p.needWetRise : 0) + (ctx.cold ?? 0) * p.needSoakedRise);
@@ -60,6 +63,7 @@ export class Needs {
     else this.attention -= dt * p.needAttentionFade; // on her own, it fades slowly: there's nobody to be jealous of
     if (ctx.eating) this.hunger -= dt * p.needEatFall;
     else this.hunger += dt * p.needHungerRise * hungerCurve(ctx.hour ?? 0);
+    this.dry += ((ctx.soak ?? 0) - this.dry) * Math.min(1, dt * p.needDryFollow); // eases towards how soaked she is, either way
     for (const n of NEEDS) this[n] = clamp01(this[n]);
   }
 

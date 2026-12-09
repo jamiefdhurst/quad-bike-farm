@@ -1,7 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { choose, nextThink, firstThink, scoreOffer, mainNeed, describeMind, OFFER_KINDS } from '../src/npc/chooser.js';
+import { choose, nextThink, firstThink, scoreOffer, mainNeed, describeMind, OFFER_KINDS, DRY_SCORES } from '../src/npc/chooser.js';
 import { NEEDS } from '../src/npc/needs.js';
 import { DEFAULT_COMPANION_PARAMS as P } from '../src/npc/companionParams.js';
+import { DEFAULT_WARMING_PARAMS } from '../src/npc/warming.js';
+import { DEFAULT_HUT_STAY_PARAMS } from '../src/npc/hutStay.js';
+import { DEFAULT_FIRE_SIT_PARAMS } from '../src/npc/fireSit.js';
+import { DEFAULT_JUMPER_PARAMS } from '../src/npc/jumpers.js';
+import { DEFAULT_COAT_PARAMS } from '../src/npc/coats.js';
+import { DEFAULT_CAB_SHELTER_PARAMS } from '../src/npc/cabShelter.js';
 
 const needs = (o = {}) => ({ warmth: 0, company: 0, excitement: 0, rest: 0, purpose: 0, ...o });
 const fixed = { ...P, chooseWhim: 0 };
@@ -62,6 +68,66 @@ describe('the chooser', () => {
     expect(d.nearly).toBe('wander off for a look round 0.31');
     expect(d.next).toBe('thinks again in 1.2 s');
     expect(describeMind({ last: null, since: 0, scored: [], waiting: 'driving', thinkIn: 0 })).toEqual({ chose: 'nothing yet', nearly: 'nothing on offer', next: 'not now: driving' });
+  });
+});
+
+describe('a soaked girl gets dry first (#609)', () => {
+  // Each offer at its module's plain weight (no rain, cold or dusk boost; the cab not running), so these are the closest calls.
+  const hands = { key: 'warmHands', weight: DEFAULT_WARMING_PARAMS.warmWeight };
+  const handsJoin = { key: 'warmHandsJoin', weight: DEFAULT_WARMING_PARAMS.joinWeight };
+  const drying = {
+    stove: { key: 'hut', weight: DEFAULT_HUT_STAY_PARAMS.weight },
+    bonfire: { key: 'fire', weight: DEFAULT_FIRE_SIT_PARAMS.weight },
+    jumper: { key: 'jumper', weight: DEFAULT_JUMPER_PARAMS.weight },
+    'wax jacket': { key: 'coat', weight: DEFAULT_COAT_PARAMS.weight },
+    'heated cab': { key: 'warmCab', weight: DEFAULT_CAB_SHELTER_PARAMS.coldWeight },
+  };
+  const soakedCold = needs({ warmth: 1, dry: 1 });
+  const dryCold = needs({ warmth: 1, dry: 0 });
+
+  for (const [name, offer] of Object.entries(drying)) {
+    it(`soaked and cold, she takes the ${name} over warming her hands`, () => {
+      expect(choose(soakedCold, [hands, offer], fixed).pick.key).toBe(offer.key);
+      expect(choose(soakedCold, [handsJoin, offer], fixed).pick.key).toBe(offer.key);
+    });
+  }
+
+  it('dry and cold, she still warms her hands rather than any of them', () => {
+    for (const offer of Object.values(drying)) expect(choose(dryCold, [hands, offer], fixed).pick.key, offer.key).toBe('warmHands');
+  });
+
+  it('every offer that dries her says so, and hand-warming counts for less the wetter she is', () => {
+    for (const o of Object.values(drying)) expect(OFFER_KINDS[o.key].satisfies.dry, o.key).toBeGreaterThan(0);
+    expect(OFFER_KINDS.warmHands.satisfies.dry).toBeUndefined();
+    const wet = (d) => scoreOffer(hands, needs({ warmth: 1, dry: d }));
+    expect(wet(0.5)).toBeLessThan(wet(0));
+    expect(wet(1)).toBeLessThan(wet(0.5));
+  });
+
+  it("leaves a dry girl's score for every offer as it was", () => {
+    // The score before dryness was a thing: the needs each offer meets times her taste for it.
+    const before = (offer, n) => Object.entries(OFFER_KINDS[offer.key].satisfies).reduce((s, [k, a]) => (k === 'dry' ? s : s + (n[k] ?? 0) * a), 0) * offer.weight;
+    const n = { warmth: 0.7, company: 0.4, excitement: 0.3, rest: 0.5, sleep: 0.2, purpose: 0.6, attention: 0.35, hunger: 0.45 };
+    for (const key of Object.keys(OFFER_KINDS)) {
+      const offer = { key, weight: 1.3 };
+      expect(scoreOffer(offer, n), key).toBeCloseTo(before(offer, n), 12);
+      expect(scoreOffer(offer, { ...n, dry: 0 }), key).toBeCloseTo(before(offer, n), 12);
+    }
+  });
+
+  it('draws one whim for each offer, as before, soaked or not', () => {
+    let draws = 0;
+    const random = () => (draws++, 0.5);
+    choose(soakedCold, [hands, ...Object.values(drying)], P, random);
+    const soaked = draws;
+    draws = 0;
+    choose(dryCold, [hands, ...Object.values(drying)], P, random);
+    expect(soaked).toBe(draws);
+  });
+
+  it('getting dry is a need, and hand-warming gives way to it', () => {
+    expect(NEEDS).toContain('dry');
+    expect(DRY_SCORES.hands).toBeGreaterThan(0);
   });
 });
 
