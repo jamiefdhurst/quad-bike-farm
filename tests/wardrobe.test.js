@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { wardrobeLook, styleFor, describeLook, LOOK_COUNT, OUTFIT_LOOKS, LAYERS, ACCESSORY_LOOKS } from '../src/debug/wardrobe.js';
 import { OUTFIT_KINDS } from '../src/npc/outfits.js';
-import { wardrobe, cardigans } from '../src/debug/sceneSetups.js';
+import { wardrobe, cardigans, rugbyShirts } from '../src/debug/sceneSetups.js';
 import { suitColour } from '../src/npc/overalls.js';
 
 describe('the wardrobe looks', () => {
@@ -142,5 +142,22 @@ describe('the wardrobe scene', () => {
     // Its other looks follow: open over a shirt, buttoned over a plaid, open with its sleeves pushed up.
     const names = OUTFIT_LOOKS.filter((o) => o.style.kind === 'cardigan').map((o) => o.name);
     expect(names).toEqual(['a cardigan buttoned over her polo', 'a cardigan worn open over a shirt', 'a cardigan buttoned over a plaid', 'a cardigan worn open, its sleeves pushed up']);
+  });
+
+  it('starts at the first rugby shirt look with scene rugby, each girl in her own colours, and goes on through its layers (#869)', async () => {
+    const { RUGBY_COLOURS } = await import('../src/npc/outfits.js');
+    const { g, say } = standIn();
+    const first = rugbyShirts(g, say);
+    expect(first[0]).toMatch(/a rugby shirt done up, nothing over it/);
+    expect(g.companions.every((c) => c.style.kind === 'rugby' && c.style.rugbyButtons === 0 && c.jumper === null)).toBe(true);
+    const [a, b] = g.companions.map((c) => c.style.rugby);
+    expect(a).not.toEqual(b);
+    wardrobe(g, say); // a jumper over it
+    expect(g.companions.every((c) => c.style.kind === 'rugby' && c.jumper)).toBe(true);
+    // Its second look has both buttons undone, and between the two all four colour pairs are worn.
+    const looks = OUTFIT_LOOKS.filter((o) => o.style.kind === 'rugby');
+    expect(looks.map((o) => o.style.rugbyButtons)).toEqual([0, 2]);
+    expect(looks.flatMap((o) => o.rugbyPairs).sort()).toEqual([0, 1, 2, 3]);
+    expect(RUGBY_COLOURS).toHaveLength(4);
   });
 });

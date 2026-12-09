@@ -25,7 +25,7 @@ import { ridingNow } from '../npc/ridingPose.js';
 import { describeShoulderLook } from '../npc/shoulderLook.js';
 import { describeArmSignal } from '../npc/girlControls.js';
 import { describeRoadUnder } from '../world/roads.js';
-import { OUTFIT_KINDS, CARDIGAN_COLOURS, CARDIGAN_UNDER, describeOutfit, completeStyle, outfitsFor, shirtButtonsUndone, withShirtButtons } from '../npc/outfits.js';
+import { OUTFIT_KINDS, CARDIGAN_COLOURS, CARDIGAN_UNDER, RUGBY_PICKS, rugbyPick, describeOutfit, completeStyle, outfitsFor, shirtButtonsUndone, withShirtButtons } from '../npc/outfits.js';
 import { describeFitting } from '../npc/outfit.js';
 import { HAT_COLOURS, GLOVE_COLOURS, HAIR_BAND_COLOURS, picks, pickName } from '../npc/accessories.js';
 import { BOTTOM_KINDS, SOCK_COLOURS } from '../npc/bottoms.js';
@@ -156,6 +156,8 @@ export function buildGirlsTab(d) {
     wear.add({ get v() { return style().cardiganOver; }, set v(x) { c.setStyle({ ...style(), cardiganOver: x }); } }, 'v', CARDIGAN_UNDER.map(([k]) => k)).name('under the cardigan').listen();
     wear.add({ get v() { return pickName(CARDIGAN_COLOURS, style().cardigan); }, set v(x) { c.setStyle({ ...style(), cardigan: picks(CARDIGAN_COLOURS)[x] }); } }, 'v', Object.keys(picks(CARDIGAN_COLOURS)).filter((k) => k !== 'none')).name('cardigan wool').listen();
     tick(wear, 'cardigan sleeves pushed up', () => style().cardiganPushed, (v) => c.setStyle({ ...style(), cardiganPushed: v }));
+    // A rugby shirt in place of her polo (npc/outfits.js, #869): its hoops' colours.
+    wear.add({ get v() { return rugbyPick(style().rugby); }, set v(x) { c.setStyle({ ...style(), rugby: RUGBY_PICKS[x] }); } }, 'v', Object.keys(RUGBY_PICKS)).name('rugby shirt hoops').listen();
     tick(wear, 'collar popped', () => style().popped, (v) => c.setStyle({ ...style(), popped: v }));
     tick(wear, 'tie loosened', () => style().tieLoose, (v) => c.setStyle({ ...style(), tieLoose: v }));
     tick(wear, 'over the polo', () => style().shirtOverPolo, (v) => c.setStyle({ ...style(), shirtOverPolo: v }));
@@ -182,6 +184,7 @@ export function buildGirlsTab(d) {
     slider(wear, 'shirt buttons undone', () => shirtButtonsUndone(style()), (v) => c.setStyle(withShirtButtons(style(), Math.round(v))), 0, 8, 1);
     slider(wear, 'under polo buttons undone', () => style().underOpen, (v) => c.setStyle({ ...style(), underOpen: Math.round(v) }), 0, 5, 1);
     slider(wear, 'cardigan buttons undone', () => style().cardiganButtons, (v) => c.setStyle({ ...style(), cardiganButtons: Math.round(v) }), 0, 4, 1); // buttoned; open undoes all five
+    slider(wear, 'rugby shirt buttons undone', () => style().rugbyButtons, (v) => c.setStyle({ ...style(), rugbyButtons: Math.round(v) }), 0, 2, 1);
     show(wear, 'mud and dust', () => `${round(c.mucky.mud)} mud (${round(c.mucky.wet)} wet), ${round(c.mucky.dust)} dust, ${round(c.mucky.grease ?? 0)} grease, ${round(c.mucky.hands ?? 0)} on her hands, ${round(c.mucky.smear ?? 0)} smear`);
     slider(wear, 'mud on her', () => c.mucky.mud, (v) => (c.mucky.mud = v), 0, 1, 0.01);
     slider(wear, 'dust on her', () => c.mucky.dust, (v) => (c.mucky.dust = v), 0, 1, 0.01);
