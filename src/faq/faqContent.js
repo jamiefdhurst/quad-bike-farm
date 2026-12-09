@@ -3018,6 +3018,11 @@ export const FAQ_SECTIONS = [
         tip: 'The post van and neighbours come in over the cattle grid. Pull over for them.',
       },
       {
+        q: 'Why are the neighbour\'s clothes different from one day to the next?',
+        a: `Everyone else dresses from the same wardrobe as Amy and Jess, and like theirs, what they have on is dealt each morning: a polo, a plaid shirt buttoned or open over it, two polos, or now and then a shirt and tie, with a jumper over it on a cool day and a wax jacket in the cold or the rain. Each of them has her own taste and colours. The neighbour wears her polo or a plaid most days, in plum, moss green, fawn or slate, and her plum jumper when it is cool; the vehicle mover is in hi-vis orange; the kids on the lane wear their own bright colours and never a shirt and tie. Bev and the tuner wear their uniforms, with only a button more or less undone. What someone has on lasts the day: the neighbour in her yard and the neighbour calling at the farm are dressed the same, and a farm replays a day the same.`,
+        tip: 'The neighbour, the kids on the lane and the vehicle mover are dressed fresh each day, as the girls are.',
+      },
+      {
         q: 'Who is Bev?',
         a: `Bev brings the post, once a day by daylight, in a red Moorland Crag with the Dales Post's yellow horn on its doors. You will know her by her copper hair, always tied back, the post's red polo, shorts whatever the weather and a satchel at her hip; on a cool day she has a navy fleece on and on a cold or wet one a red jacket. She waves as she drives past you or the girls. At the barn she gets out, opens the back door, takes the parcel out, carries it to the barn door and puts it down, then gets back in and drives off. If Jess is near the barn door they have a word about Jess's pink wellies, which she ordered and has been waiting for ever since. It moves on a little each day they meet, and the farm remembers where it has got to. If Amy is there instead Bev says hello to her, and if it is only you she has a word for you. The Crag runs on the real engine, the same as the farm's own Crag: you hear her change gear, the handbrake, the doors and the cattle grid under her wheels.`,
         tip: 'Be near the barn door with Jess when the post comes to hear how the wellies are getting on.',
