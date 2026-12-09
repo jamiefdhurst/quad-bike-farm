@@ -2410,3 +2410,11 @@ A girl's walk now follows what is under her and the air round her (`src/npc/grou
 - **Tests:** `tests/outfit.test.js` (the bib outside five tops, every clasp and button 0.3 mm off the cloth, the hanging strap inside her outline from behind, the open side showing her polo, a jumper and the wax jacket over them, mud); the clothes test's groups 17 and 18, inside every limit, none loosened; the sit-spots test sits her in the first dungarees outfit only, the one with a strap down.
 - `scene dungarees`; the Girls tab ("dungarees", "strap down", "side undone", "dungarees cloth") and `girl.<name>.dungarees`, `strapDown`, `sideOpen`, `dungareesColour`.
 
+## #1766: A look with no height
+
+The gate climb's "climb the gate" and "vault the gate" sent a girl to `overGate`'s `to`, a plain `{ x, z }`. Her walking state looks where she is going at `y + 0.9`, so attention picked a point with no height, her `lookPoint` eased towards it and stayed NaN, and `applyLook` turned her neck and head by NaN every frame after: her head broken for the rest of the game, unseen by the smoke test, which looked only at her root. It showed only when her breath on a cold day came from a NaN mouth and three.js, working out the hidden breath smoke's bounding sphere the first time it drew it, logged "Computed radius is NaN": the certified runs' now-and-then failure, taken for a flake three times before. Found by trapping every write in the smoke, then the breath, then her look, with two play runs side by side to load the Mac as `certify` does.
+
+- `walkTo` puts a point with no height on the ground (`world.heightAt`), so every caller's target has one.
+- `candidates` (`attention.js`) drops anything whose position isn't finite, so no other bad point can leave her look NaN for good.
+- The smoke test's `oddPositions` fails a girl whose bones aren't finite, naming them: on the old code it failed every play run with "jess NaN bones in idle: Neck, Head, HeadTop_End".
+
