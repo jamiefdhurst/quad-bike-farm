@@ -45,6 +45,27 @@ describe('the visitors', () => {
     expect(partNames(mover.rig)).toContain('polo');
   }, 60000);
 
+  it('dress the neighbour in her yard from her role, as she is when she calls', async () => {
+    const { NeighbourHost } = await import('../src/world/neighbourHost.js');
+    const { createNeighbourFarm } = await import('../src/world/neighbourFarm.js');
+    const { LAYOUT } = await import('../src/world/layout.js');
+    const roles = new RolesToday(8, 5, () => ({ peak: 6, rain: 0 }));
+    const game = {
+      seed: 7,
+      world: { props: { neighbourFarm: { group: { visible: true }, setNight: () => {}, setAway: () => {} } }, outbuildings: { neighbour: createNeighbourFarm(LAYOUT) }, groundHeightAt: () => 0 },
+      audioHub: {},
+      models: { companion: gltf },
+      scene: new THREE.Scene(),
+      roles,
+    };
+    const host = new NeighbourHost(game);
+    const rig = host.ensureRig();
+    expect(partNames(rig)).toEqual(expect.arrayContaining(['polo', 'jumper'])); // 6 °C: her jumper on
+    const visiting = new TrafficView(new THREE.Scene(), () => 0, gltf, null, () => 0, roles).rigFor('neighbour');
+    expect(partNames(rig)).toEqual(partNames(visiting.rig));
+    expect(host.describeWear()).toBe(roles.dress('neighbour', { base: neighbourOutfit() }).wears.join(', '));
+  }, 60000);
+
   it('dress Bev and the tuner from theirs, for the weather they set out in', () => {
     const roles = new RolesToday(8, 5, () => ({ peak: 6, rain: 0 }));
     const view = new TrafficView(new THREE.Scene(), () => 0, gltf, null, () => 0, roles);
