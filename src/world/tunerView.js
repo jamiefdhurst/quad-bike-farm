@@ -1,4 +1,4 @@
-// The rolling road's tuner drawn (#1507): on the girls' rig in the Hargreave uniform (tunerLook.js), dressed for the day's weather, stepping down out of
+// The rolling road's tuner drawn (#1507): on the girls' rig in the Hargreave uniform (tunerLook.js), dressed from her role (npc/roles.js), stepping down out of
 // her Crag's cab and back up into it with the girls' own `stepIn` move as Bev does (postieView.js `climbPose`), the driver's door opened and shut round
 // her, then walking to the trailer and standing by it while the rolling road is set up.
 
@@ -8,14 +8,16 @@ import { applyOutfit, refitOutfit } from '../npc/outfit.js';
 import { EMPTY_POSE } from '../npc/poseMoves.js';
 import { poseTorDoors } from '../vehicle/torModel.js';
 import { climbPose } from './postieView.js';
-import { TUNER, tunerOutfit } from './tunerLook.js';
+import { TUNER } from './tunerLook.js';
+import { RolesToday } from '../npc/roles.js';
 
 const _a = new THREE.Vector3();
 
 export class TunerFigure {
-  /** `gltf` the girls' model; `scene` where she stands when out of the cab. */
-  constructor(gltf, scene) {
+  /** `gltf` the girls' model; `scene` where she stands when out of the cab; `roles` the day's clothes (npc/roles.js). */
+  constructor(gltf, scene, roles = new RolesToday(0, 0)) {
     this.scene = scene;
+    this.roles = roles;
     this.rig = new CharacterRig(gltf, TUNER.height);
     this.dressedFor = null;
     this.dress({});
@@ -27,9 +29,9 @@ export class TunerFigure {
     this.anim = null;
   }
 
-  /** Dresses her for the weather ({ temperature, rain }) when it changes what she'd have on. True if she changed. */
+  /** Dresses her for the weather ({ temperature, rain }) she sets out in, from the day's deal for her role (npc/roles.js). True if she changed. */
   dress(weather) {
-    const { outfit, wears } = tunerOutfit(weather);
+    const { outfit, wears } = this.roles.dress('tuner', { weather });
     const key = wears.join();
     if (key === this.dressedFor) return false;
     if (this.dressedFor === null) applyOutfit(this.rig, outfit);

@@ -545,6 +545,8 @@ export function buildGirlsTab(d) {
   button(out, 'Turn you round', () => g.trafficHost.turnRound.debugStart() || toast('Nothing turns you round here'));
   show(out, 'being turned round', () => g.trafficHost.turnRound.describe());
   button(out, 'Send the kids along the lane', () => g.trafficHost.debugKids() || toast('The kids are already out'));
+  // Everyone else dressed from the girls' wardrobe (#867): each role and what it is dealt today (npc/roles.js).
+  show(out, 'what everyone else has on today', () => g.roles.describe().join('; '));
   button(out, 'Send the post van', () => g.trafficHost.debugVisit('post') || toast('A visitor is already about'));
   button(out, 'Bring the post van to the barn door', () => g.trafficHost.debugVisit('post', undefined, { parked: true }) || toast('A visitor is already about'));
   show(out, 'the post', () => g.trafficHost.describePost());

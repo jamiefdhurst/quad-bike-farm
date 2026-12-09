@@ -196,7 +196,7 @@ export const SCENES = [
   },
   {
     id: 'wardrobe',
-    label: 'Line both girls up in the next outfit and layer, with the next of what they wear for the weather (a woolly hat and gloves, sunglasses pushed up, a hair band, none: #182) and the next of their bottoms (shorts, jeans, leggings or joggers, socks over the wellies or trainers: #183), and among the layers a gilet alone, over a jumper and under a wax jacket (#184); after the crop-top, a cardigan buttoned over her polo, open over a shirt, buttoned over a plaid and open with its sleeves pushed up (#868); after them a hooped rugby shirt done up and with both buttons undone (#869); run again for the next',
+    label: 'Line both girls up in the next outfit and layer, with the next of what they wear for the weather (a woolly hat and gloves, sunglasses pushed up, a hair band, none: #182) and the next of their bottoms (shorts, jeans, leggings or joggers, socks over the wellies or trainers: #183), and among the layers a gilet alone, over a jumper and under a wax jacket (#184); after the crop-top, a cardigan buttoned over her polo, open over a shirt, buttoned over a plaid and open with its sleeves pushed up (#868); after them a hooped rugby shirt done up and with both buttons undone (#869); with one of everyone else behind them (the neighbour, Bev, the tuner, the vehicle mover and the three lane kids) in what each is dealt today (#867); run again for the next',
     lines: ['weather fair', 'weather.time 11'],
     setup: 'wardrobe',
   },

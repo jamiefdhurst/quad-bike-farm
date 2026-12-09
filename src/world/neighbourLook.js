@@ -1,12 +1,10 @@
 // What the neighbour looks like, in one place: she is one woman, so the rig standing in her yard (neighbourHost.js) and the one that drives to
-// the farm in her Tor (trafficView.js) are dressed from the same outfit and stand the same height.
-
-import { withJumper, OUTFITS } from '../npc/outfit.js';
+// the farm in her Tor (trafficView.js) stand the same height and are dressed the same each day, from her role (npc/roles.js, #867) over this.
 
 /** Her height in metres. */
 export const NEIGHBOUR_HEIGHT = 1.68;
 
-/** Her outfit: the girls' model with grey hair in a plum jumper. */
+/** Who she is under the day's clothes: the girls' model with grey hair, worn loose. Her clothes are dealt each day (npc/roles.js `ROLES.neighbour`). */
 export function neighbourOutfit() {
-  return withJumper({ ...OUTFITS.original, colors: { hair: '#b9b4aa' } }, '#6b4a6e');
+  return { colors: { hair: '#b9b4aa' } };
 }

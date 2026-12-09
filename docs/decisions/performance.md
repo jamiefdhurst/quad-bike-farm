@@ -373,3 +373,8 @@ The sections below are the record, oldest first. A new decision goes at the end.
 ## The movers budget for the finer hands (#1674)
 
 - Splitting the hands of every woman on the girls' model once more (#1674) took the `movers` count from under 1.51M to 1,515,278 triangles (5,878 calls, unchanged), over its 1.51M budget. Raised to 1.64M, about 8% over as the other budgets are held (decided without Jamie: the extra triangles are what makes the grooves between their fingers show). The second split costs about 24 ms a girl at load.
+
+## The movers budget for everyone else's clothes (#867)
+
+- Dressing the neighbour, the vehicle mover and the three lane kids from the girls' wardrobe (#867) gives each a polo with its collar, placket and buttons, and some days a plaid or a second polo, where before each had the bare model and a jumper. `movers` went from 5,880 calls and 1,532,663 triangles (main at 1433ae1, the budget history) to 5,902 calls and 1,564,742 triangles on the budget's farm and day (`tools/budget.mjs --dist dist`, after the rebase onto the cardigan and rugby shirt), 22 calls over its 5,880. Raised to 5,920, with Jamie's yes: tight rather than 8% over, enough for a day dealt more layers than the budget's, so a new rider or body still has to say what it costs. Triangles stay inside 1.64M.
+- Time to Ready (`tools/perf.mjs`, two runs each on a busy Mac) was 6.77 s on main and 6.82 s on the branch: no change within the noise. The kids are dressed behind the start screen by `stockUp`, as before.

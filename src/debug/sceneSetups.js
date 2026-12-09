@@ -7,6 +7,7 @@ import { showSilencer } from '../workshop/kitYardSteps.js';
 import { findFlockSpot } from '../world/flock.js';
 import { completeStyle, outfitsFor } from '../npc/outfits.js';
 import { wardrobeLook, styleFor, describeLook, OUTFIT_LOOKS, LAYERS } from './wardrobe.js';
+import { RoleLineup } from './roleLineup.js';
 import { suitColour } from '../npc/overalls.js';
 import { DEFAULT_GRAPHICS_PARAMS } from '../core/graphics.js';
 import { DASH_LAMPS } from '../vehicle/dashState.js';
@@ -49,6 +50,7 @@ export function getOff(g) {
 export function endScene(g) {
   for (const c of g.companions) c.release(HOLD);
   dropTransporter(g);
+  g.roleLineup?.hide(); // the wardrobe scene's line-up of everyone else (#867)
   g.graphics.hedgeFullDistance = DEFAULT_GRAPHICS_PARAMS.hedgeFullDistance;
   g.graphics.treeFullDistance = DEFAULT_GRAPHICS_PARAMS.treeFullDistance;
   return ['the girls are free again, and the hedges go back to swapping at their usual distance'];
@@ -128,7 +130,9 @@ export function wardrobe(g, say) {
     c.setOveralls(look.layer.overalls ? suitColour(id) : null); // her own boiler suit (#185)
   });
   g.showRack();
-  return [describeLook(look), ...left, ...stillDown(g), 'run it again for the next look, scene end lets the girls go'];
+  // Behind them, one of everyone else in what her role is dealt today (#867, debug/roleLineup.js).
+  const others = (g.roleLineup ??= new RoleLineup(g)).show(me);
+  return [describeLook(look), ...left, ...others, ...stillDown(g), 'run it again for the next look, scene end lets the girls go'];
 }
 
 /** Amy in her boiler suit and Jess greasy from the bench (#185), stood in front of you in the yard. */
