@@ -1,0 +1,47 @@
+// A soaked girl shivering on the move (#608): walking, sat on the back, on a bale or driving, so the cold reads from across the yard
+// (principle 2). Pure: how much of it there is for how cold the rain has made her (soaking.js `cold`), and the turns for this moment.
+// companionShiver.js lays them on her as a rig poser before anything that places her hands, so her hands stay where they were going.
+// Stood about she has the `shiver` idle (poseMoves.js STANDING_IDLES) instead, arms wrapped round herself. The tremor is two sines
+// rather than noise, so it draws on no random stream. Its tuning is in DEFAULT_SOAK_PARAMS (`shiver*`), the "Soaked girls" group.
+
+const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+const TAU = Math.PI * 2;
+
+/** How much she shivers, 0..1, for how cold she is: nothing below `shiverFrom`, all of it at her coldest. */
+export function shiverShare(cold, p) {
+  return clamp01((cold - p.shiverFrom) / Math.max(1e-3, 1 - p.shiverFrom));
+}
+
+/**
+ * The turns, in radians, at share `k` (0..1), `t` seconds in, offset by `phase` so the two girls don't shake in step: `hunch` her
+ * upper back over, `shrug` her shoulders up, `head` down, and the tremor: `shakeX` forward and back, `shakeZ` side to side, `shakeShrug`
+ * in her shoulders. Every one is in proportion to `k`. `out` is filled and returned, so a frame makes no garbage.
+ */
+export function shiverAmounts(k, t, phase, p, out = {}) {
+  const a = TAU * p.shiverRate * t + phase;
+  const s = p.shiverShake * k;
+  out.hunch = p.shiverHunch * k;
+  out.shrug = p.shiverShrug * k;
+  out.head = p.shiverHead * k;
+  // Two tremors a little apart in speed, so it doesn't tick like a metronome.
+  out.shakeX = s * (0.7 * Math.sin(a) + 0.3 * Math.sin(a * 1.37 + 1.3));
+  out.shakeZ = s * 0.7 * Math.sin(a * 0.83 + 2.1);
+  out.shakeShrug = s * Math.sin(a * 1.13 + 0.6);
+  return out;
+}
+
+/** Her shiver eased in and out as she gets colder or something else takes over, and its own clock. */
+export class ColdShiver {
+  constructor() {
+    this.k = 0;
+    this.t = 0;
+  }
+
+  /** Steps it toward `target` (0..1, shiverShare of her cold, or 0 when it mustn't show). Returns the share now. */
+  update(dt, target, p) {
+    this.k += (target - this.k) * Math.min(1, dt * p.shiverEase);
+    if (this.k < 1e-4 && target === 0) this.k = 0;
+    this.t = this.k > 0 ? (this.t + dt) % 1000 : 0;
+    return this.k;
+  }
+}
