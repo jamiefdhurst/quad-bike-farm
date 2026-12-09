@@ -241,6 +241,10 @@ function oddPositions() {
     const wp = r.getWorldPosition(new r.position.constructor());
     const st = c.fsm.name;
     if (!Number.isFinite(wp.x + wp.y + wp.z)) out.push(`${c.character.id} NaN position in ${st}`);
+    // Her bones too: a NaN look turned only her neck and head, which hid inside her skinned body until her breath came from a NaN mouth.
+    const bad = [];
+    r.traverse((o) => { if (o.isBone && !o.matrixWorld.elements.every(Number.isFinite)) bad.push(o.name); });
+    if (bad.length) out.push(`${c.character.id} NaN bones in ${st}: ${bad.slice(0, 4).join(', ')}`);
     else if (['idle', 'walking'].includes(st) && Math.abs(wp.y - (game.world.standAt?.(wp.x, wp.z) ?? game.world.heightAt(wp.x, wp.z))) > 0.6) out.push(`${c.character.id} ${st}: off the ground`); // down in the barn's pit its floor is her ground (#329)
   }
   for (const u of game.units) {
