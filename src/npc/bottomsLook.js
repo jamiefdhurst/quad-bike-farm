@@ -14,6 +14,8 @@ export const BOTTOM_LOOKS = {
   // A boiler suit's legs (#185): drill with a faint twill, a seam down the outside, and oil and grease worst on the knees and the fronts
   // of the thighs, where hands get wiped.
   boiler: { roughness: 0.86, fade: 0, twill: 0.05, marl: 0, crease: 0.5, seam: 0.2, grease: 1 },
+  // Dungarees (#870): the jeans' denim, worn in paler at the knees and faded on the thighs; their buttons and clasps metal (`metal`).
+  dungarees: { roughness: 0.9, fade: 0.75, twill: 0.09, marl: 0, crease: 0.6, seam: 0.3 },
 };
 
 const glsl = /* glsl */ `
@@ -61,21 +63,25 @@ const flyGlsl = (x) => /* glsl */ `
  * Gives a long bottoms' material its cloth and creases. `legs` is buildShorts' per point [u, facing, side, around]; `metre` the mesh's
  * own units in a metre (the model is scaled); `uHem` the hem's u (for the joggers' cuff); `tuckU` where it is drawn in at the welly's top, 0 untucked. Returns the uniforms, for trackBend.
  */
-export function bottomsMaterial(material, geometry, kind, { legs, metre = 1, uHem = 2, cuffU = 0, tuckU = 0, flyX = null }) {
+export function bottomsMaterial(material, geometry, kind, { legs, metre = 1, uHem = 2, cuffU = 0, tuckU = 0, flyX = null, metal = null }) {
   const look = BOTTOM_LOOKS[kind] ?? BOTTOM_LOOKS.shorts;
   material.roughness = look.roughness;
   geometry.setAttribute('legAt', new THREE.Float32BufferAttribute(legs.flat(), 4));
+  // Metal laid on the cloth in the same mesh (the dungarees' buttons and clasps, #870): its own colour, none of the cloth's pattern, and shiny.
+  if (metal) geometry.setAttribute('metalAt', new THREE.Float32BufferAttribute(metal, 1));
+  const m = !!metal;
   const uniforms = { uBend: { value: new THREE.Vector2(0, 0) } };
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
-      .replace('void main() {', 'attribute vec4 legAt;\nvarying vec4 vLegAt;\nvarying vec3 vClothPos;\nvoid main() {')
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\n  vLegAt = legAt;\n  vClothPos = position * ${(1 / metre).toFixed(6)};`);
+      .replace('void main() {', `attribute vec4 legAt;\nvarying vec4 vLegAt;\nvarying vec3 vClothPos;\n${m ? 'attribute float metalAt;\nvarying float vMetalAt;\n' : ''}void main() {`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n  vLegAt = legAt;\n  vClothPos = position * ${(1 / metre).toFixed(6)};${m ? '\n  vMetalAt = metalAt;' : ''}`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nuniform vec2 uBend;\nvarying vec4 vLegAt;\nvarying vec3 vClothPos;\n${glsl}`)
+      .replace('#include <common>', `#include <common>\nuniform vec2 uBend;\nvarying vec4 vLegAt;\nvarying vec3 vClothPos;\n${m ? 'varying float vMetalAt;\n' : ''}${glsl}`)
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
+        ${m ? 'vec3 bBase = diffuseColor.rgb;' : ''}
         float bu = vLegAt.x;
         float bFace = vLegAt.y;
         float bAround = vLegAt.w;
@@ -118,10 +124,16 @@ ${flyX != null ? flyGlsl(flyX) : ''}
         float bLines = pow(0.5 + 0.5 * sin(bWave), 5.0);
         float bDepth = (bFront * 0.55 + bBack) * (0.3 + 0.7 * bBend) * ${look.crease.toFixed(3)};
         diffuseColor.rgb *= 1.0 - bLines * bDepth * 0.7;
-        diffuseColor.rgb *= 1.0 + (1.0 - bLines) * bDepth * 0.08;`,
+        diffuseColor.rgb *= 1.0 + (1.0 - bLines) * bDepth * 0.08;
+        ${m ? 'diffuseColor.rgb = mix(diffuseColor.rgb, bBase, vMetalAt);' : ''}`,
       );
+    if (m) {
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.38, vMetalAt);')
+        .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.85, vMetalAt);');
+    }
   };
-  material.customProgramCacheKey = () => `bottoms-${kind}-${uHem.toFixed(3)}-${cuffU}-${tuckU}-${flyX}`;
+  material.customProgramCacheKey = () => `bottoms-${kind}-${uHem.toFixed(3)}-${cuffU}-${tuckU}-${flyX}-${m}`;
   return uniforms;
 }
 
