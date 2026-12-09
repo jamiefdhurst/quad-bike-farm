@@ -189,6 +189,12 @@ export const SCENES = [
     setup: 'benchClothes',
   },
   {
+    id: 'greaseHands',
+    label: 'Stand both girls in front of you in the yard in shorts, their hands black from the bench and the dipstick and a smear down the front of each thigh where they wiped them (#187)',
+    lines: ['weather fair', 'weather.time 11'],
+    setup: 'greaseHands',
+  },
+  {
     id: 'wardrobe',
     label: 'Line both girls up in the next outfit and layer, with the next of what they wear for the weather (a woolly hat and gloves, sunglasses pushed up, a hair band, none: #182) and the next of their bottoms (shorts, jeans, leggings or joggers, socks over the wellies or trainers: #183), and among the layers a gilet alone, over a jumper and under a wax jacket (#184); run again for the next',
     lines: ['weather fair', 'weather.time 11'],

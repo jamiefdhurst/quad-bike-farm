@@ -1,7 +1,8 @@
 // How muddy and dusty a girl is. Pure logic, no Three.js. Riding on a muddy quad (the pillion most, behind the back wheel) marks her jeans and
 // boots, dust off the stubble gets in her face and hair. Mud dries and is brushed off as she walks about; the hose takes it off quickest.
 // Grease from the bench, on a girl who works there without her boiler suit (#185), is ground into her clothes: it neither dries nor
-// brushes off, and the hose shifts it only slowly.
+// brushes off, and the hose shifts it only slowly. Her hands go black at the bench, suit or not, and from the dipstick (#187); now and
+// then she wipes them down the fronts of her thighs (a reaction), leaving a smear there that the hose takes off as slowly as the rest.
 // Amy minds once it shows; Jess laughs (the lines are in muddyLines.js, the look is effects/girlMud.js, on her skin and her clothes).
 
 export const DEFAULT_MUDDY_PARAMS = {
@@ -21,6 +22,13 @@ export const DEFAULT_MUDDY_PARAMS = {
   forgetAt: 0.12, // she is clean enough to say something again once she is below this
   remarkGap: 150, // seconds between her remarks about herself
   greaseWash: 0.1, // how much of the hose's washRate takes grease off her clothes: ground in, it barely shifts (#185)
+  dipHands: 0.3, // grease on her hands from Amy pulling the dipstick on her walk-round (#187; the bench's is girlBench.js handsPerStep)
+  handsFade: 0.0006, // a second it wears off her hands on its own (about half an hour from black)
+  handsWash: 0.6, // how much of the hose's washRate takes it off her hands: she rubs them under it, so quicker than her clothes
+  wipeFrom: 0.2, // how black her hands are before she wipes them on her shorts
+  wipeGap: 25, // seconds before she wipes them again while they still are
+  wipeTake: 0.35, // the share of the grease on her hands a wipe takes off
+  wipeSmear: 0.8, // how much of what comes off is left on her shorts as a smear (ground in like the bench's grease)
 };
 
 export const MUDDY_PARAM_RANGES = {
@@ -40,12 +48,19 @@ export const MUDDY_PARAM_RANGES = {
   forgetAt: [0, 0.5, 0.01],
   remarkGap: [10, 600, 10],
   greaseWash: [0, 1, 0.01],
+  dipHands: [0, 1, 0.05],
+  handsFade: [0, 0.01, 0.0001],
+  handsWash: [0, 2, 0.05],
+  wipeFrom: [0.05, 1, 0.05],
+  wipeGap: [3, 300, 1],
+  wipeTake: [0, 1, 0.05],
+  wipeSmear: [0, 2, 0.05],
 };
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
 export function createMuddiness() {
-  return { mud: 0, dust: 0, wet: 0, grease: 0, noticedMud: false, noticedDust: false, sinceRemark: 1e9 };
+  return { mud: 0, dust: 0, wet: 0, grease: 0, hands: 0, smear: 0, sinceWipe: 1e9, noticedMud: false, noticedDust: false, sinceRemark: 1e9 };
 }
 
 /**
@@ -55,6 +70,8 @@ export function createMuddiness() {
  */
 export function updateMuddiness(s, dt, ctx, p) {
   s.sinceRemark += dt;
+  s.sinceWipe = (s.sinceWipe ?? 1e9) + dt;
+  s.hands = clamp01((s.hands ?? 0) - p.handsFade * dt);
   const r = ctx.ride;
   if (r) {
     const share = r.pillion ? 1 : p.riderShare;
@@ -76,6 +93,8 @@ export function updateMuddiness(s, dt, ctx, p) {
   if (ctx.hosed > 0) {
     s.mud = clamp01(s.mud - p.washRate * ctx.hosed * dt);
     s.grease = clamp01((s.grease ?? 0) - p.washRate * p.greaseWash * ctx.hosed * dt);
+    s.smear = clamp01((s.smear ?? 0) - p.washRate * p.greaseWash * ctx.hosed * dt);
+    s.hands = clamp01(s.hands - p.washRate * p.handsWash * ctx.hosed * dt);
     s.dust = clamp01(s.dust - p.washRate * 1.5 * ctx.hosed * dt);
     s.wet = 1; // she is soaked
   }
@@ -87,6 +106,29 @@ export function updateMuddiness(s, dt, ctx, p) {
 /** Grease on her clothes from a step at the bench without her suit on (girlBench.js 'grease'), `amount` of 0..1. */
 export function addGrease(s, amount) {
   s.grease = clamp01((s.grease ?? 0) + amount);
+  return s;
+}
+
+/** Grease on her hands (#187), `amount` of 0..1: from a step at the bench (suit or not) or Amy pulling the dipstick. */
+export function greaseHands(s, amount) {
+  s.hands = clamp01((s.hands ?? 0) + amount);
+  return s;
+}
+
+/** Whether her hands are black enough to wipe on her shorts, and it's a while since she last did. */
+export function wantsWipe(s, p) {
+  return (s.hands ?? 0) >= p.wipeFrom && (s.sinceWipe ?? 1e9) >= p.wipeGap;
+}
+
+/**
+ * She has wiped her hands down the fronts of her thighs: some of it off her hands, most of that left on her shorts as a smear. In her
+ * boiler suit (`suited`) she wipes them on that, which is filthy already, so her own clothes get none.
+ */
+export function wipeHands(s, p, { suited = false } = {}) {
+  const off = (s.hands ?? 0) * p.wipeTake;
+  s.hands = clamp01((s.hands ?? 0) - off);
+  if (!suited) s.smear = clamp01((s.smear ?? 0) + off * p.wipeSmear);
+  s.sinceWipe = 0;
   return s;
 }
 
@@ -113,6 +155,8 @@ export function cleanUp(s) {
   s.dust = 0;
   s.wet = 0;
   s.grease = 0;
+  s.hands = 0;
+  s.smear = 0;
   s.noticedMud = s.noticedDust = false;
   return s;
 }

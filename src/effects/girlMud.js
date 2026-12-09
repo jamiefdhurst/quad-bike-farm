@@ -64,6 +64,41 @@ const complexionGlsl = /* glsl */ `
         diffuseColor.rgb = mix(diffuseColor.rgb, skinNow, isSkin);
 `;
 
+// Grease on her hands (#187): a grey film over all of them, and black worked in over it in hard-edged patches that join up the more
+// there is, the fingers worst, her palm and the back of her hand patchier, fading out at her wrist (a hand black all over reads as a
+// glove). vGirlHand is how much each point belongs to her hand (handWeights, from her skin weights).
+const handsGlsl = /* glsl */ `
+        float hNoise = gmNoise(gn * 180.0) * 0.6 + gmNoise(gn * 420.0) * 0.4;
+        float hAmt = uGirlHands * vGirlHand;
+        float gHandFilm = clamp(hAmt * 1.3, 0.0, 1.0) * (0.55 + 0.45 * gmNoise(gn * 70.0));
+        float gHandOil = smoothstep(hNoise - 0.03, hNoise + 0.03, hAmt * 0.95 - 0.15);
+`;
+
+// The smear where she wipes her black hands down the front of each thigh (#187): a ragged palm's blot where they go on, and four finger
+// streaks dragged down and a little in from it, each its own width and length, thinning and breaking up towards its end; longer and
+// darker the more she has wiped. Hard-edged, and darkening the cloth it is on, so it reads as grease on any colour. In her own frame
+// (side and depth from uGirlFwd, the heel to toe of her bind pose).
+const smearGlsl = /* glsl */ `
+        float hx0 = (abs(side) - 0.07) / 0.026;
+        float hy = (0.5 - gh) / 0.11;
+        float hx = hx0 + hy * 0.3;
+        float across = hx * 2.0 + 2.0;
+        float fHash = gmHash(vec3(floor(across), sign(side) * 3.0, 1.7));
+        float st = (fHash - 0.5) * 0.3 + 0.12 * (gmNoise(gn * 50.0) - 0.5);
+        float fw = mix(0.2, 0.34, fHash) + 0.08 * (gmNoise(vec3(gn.x * 90.0, gn.y * 40.0, gn.z * 90.0)) - 0.5);
+        // Where the hand went on, the fingers' marks run together into one smudge.
+        fw = mix(0.5, fw, smoothstep(0.0, 0.3, hy - st));
+        float finger = 1.0 - smoothstep(fw - 0.03, fw + 0.02, abs(fract(across) - 0.5));
+        float sLen = mix(0.4, 1.0, uGirlSmear) * (0.5 + 0.5 * fHash);
+        float inHand = 1.0 - smoothstep(0.9, 1.1, abs(hx) + 0.15 * (gmNoise(gn * 60.0) - 0.5));
+        float streak = finger * inHand * smoothstep(st - 0.05, st + 0.03, hy) * (1.0 - smoothstep(st + 0.25 * sLen, st + sLen, hy));
+        float sCover = uGirlSmear * front * streak * 1.4;
+        float sNoise = gmNoise(vec3(gn.x * 220.0, gn.y * 25.0, gn.z * 220.0)) * 0.55 + gmNoise(gn * 90.0) * 0.3 + 0.08;
+        float sOil = smoothstep(sNoise - 0.02, sNoise + 0.02, sCover) * (1.0 - gMask);
+        float sThick = clamp((sCover - sNoise) * 3.0, 0.0, 1.0);
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.16 + vec3(0.02, 0.019, 0.017), sOil * mix(0.6, 0.92, sThick));
+`;
+
 const KINDS = {
   // The body: the colour in her face, then mud from the boots up, flecks on the face and shirt, dust on the head and shoulders.
   body: `${complexionGlsl}
@@ -86,7 +121,12 @@ const KINDS = {
         gHair = onHead * isHair * uGirlHair;
         diffuseColor.rgb *= mix(1.0, 0.3 * streak, gHair);
         diffuseColor.rgb *= 1.0 - 0.1 * uGirlSoak * (1.0 - gHair);
-        gSheen = uGirlSoak * (1.0 - isHair) * 0.5 + gHair * 0.4;`,
+        gSheen = uGirlSoak * (1.0 - isHair) * 0.5 + gHair * 0.4;
+        ${handsGlsl}
+        float hOil = gHandOil * isSkin;
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.5, 0.2))) * 0.45, gHandFilm * isSkin * 0.75);
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.12 + vec3(0.028, 0.026, 0.024), hOil * 0.94);
+        gSheen = max(gSheen, hOil * 0.3);`,
   // A welly: caked thick round the foot as soon as she has any on her, splashed up the shin as she gets muddier.
   welly: `
         float blot = gmNoise(gn * 22.0) * 0.6 + gmNoise(gn * 60.0) * 0.4;
@@ -123,6 +163,7 @@ const KINDS = {
         // Hard-edged and streaky, so it reads as smears and not a shadow.
         float gOil = smoothstep(gStreak - 0.015, gStreak + 0.015, uGirlGrease * front * max(wipe, lean) * 1.15) * (1.0 - gMask);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.04, 0.036, 0.032), gOil * 0.85);
+        ${smearGlsl}
         // Dust on dark cloth is a dull grey bloom, more on the back and shoulders.
         float dustHere = uGirlDust * mix(0.35, 0.8, smoothstep(0.55, 0.85, gh)) * mix(0.4, 1.0, back) * (0.6 + 0.6 * gmNoise(gn * 40.0));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.52, 0.49, 0.44), clamp(dustHere, 0.0, 0.7) * (1.0 - gMask));
@@ -131,8 +172,14 @@ const KINDS = {
         float wetCover = uGirlSoak * 1.5 - (1.0 - gh) * 0.5 - abs(side) * 0.25 * (1.0 - uGirlSoak);
         float wetMask = smoothstep(patchy - 0.12, patchy + 0.12, wetCover) * (1.0 - gMask);
         diffuseColor.rgb *= 1.0 - 0.62 * wetMask;
-        gSheen = max(wetMask * 0.5, gOil * 0.3); // grease has a dull shine`,
+        gSheen = max(wetMask * 0.5, max(gOil, sOil) * 0.3); // grease has a dull shine`,
 };
+// Her gloves (#187): cloth, with the grease from her hands on them where it would be on her hands.
+KINDS.glove = `${KINDS.cloth}
+        ${handsGlsl}
+        diffuseColor.rgb *= mix(1.0, 0.6, gHandFilm);
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.16, 0.15, 0.14), gHandOil * 0.9);
+        gSheen = max(gSheen, gHandOil * 0.2);`;
 
 function patch(material, uniforms, kind) {
   if (material.userData.girlMud) return; // wellies share one material between the two boots
@@ -142,10 +189,12 @@ function patch(material, uniforms, kind) {
   material.onBeforeCompile = (shader, renderer) => {
     before.call(material, shader, renderer);
     Object.assign(shader.uniforms, uniforms);
+    // Her hand's share of each point (#187) comes only on her body and her gloves; nothing else is on her hands.
+    const hands = kind === 'body' || kind === 'glove';
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\n        varying vec3 vGirlPos;`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\n        vGirlPos = ${kind === 'body' ? 'position' : 'girlPos'};`)
-      .replace('void main() {', `${kind === 'body' ? '' : 'attribute vec3 girlPos;'}\nvoid main() {`);
+      .replace('#include <common>', `#include <common>\n        varying vec3 vGirlPos;\n        varying float vGirlHand;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n        vGirlPos = ${kind === 'body' ? 'position' : 'girlPos'};\n        vGirlHand = ${hands ? 'girlHand' : '0.0'};`)
+      .replace('void main() {', `${kind === 'body' ? '' : 'attribute vec3 girlPos;'}\n${hands ? 'attribute float girlHand;' : ''}\nvoid main() {`);
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
@@ -153,6 +202,8 @@ function patch(material, uniforms, kind) {
         uniform float uGirlMud;
         uniform float uGirlDust;
         uniform float uGirlGrease;
+        uniform float uGirlHands;
+        uniform float uGirlSmear;
         uniform float uGirlWet;
         uniform float uGirlSoak;
         uniform float uGirlHair;
@@ -170,6 +221,7 @@ function patch(material, uniforms, kind) {
         uniform float uGirlWarm;
         uniform float uGirlFreckles;
         varying vec3 vGirlPos;
+        varying float vGirlHand;
         ${noiseGlsl}`,
       )
       .replace(
@@ -202,7 +254,35 @@ function patch(material, uniforms, kind) {
 export function mudKindOfPart(name, skinned) {
   if (/(Welly|Trainer)(Foot)?$/.test(name)) return 'welly';
   if (!skinned || /Buttons|Placket|Logo|Vee|Groove|tie$/i.test(name)) return null;
-  return 'cloth';
+  return /glove/i.test(name) ? 'glove' : 'cloth';
+}
+
+const FINGER = /(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)/;
+const PALM = /(Left|Right)Hand$/;
+
+/**
+ * How much each point of a skinned mesh belongs to her hands (#187), 0..1, from its skin weights: her fingers wholly, her palm and the
+ * back of her hand a little less, so the grease is worst on her fingers and fades out at her wrist. `boneNames` by bone index.
+ */
+export function handWeights(geometry, boneNames) {
+  const idx = geometry.attributes.skinIndex;
+  const wt = geometry.attributes.skinWeight;
+  const out = new Float32Array(geometry.attributes.position.count);
+  if (!idx || !wt) return out;
+  const share = boneNames.map((n) => (FINGER.test(n) ? 1 : PALM.test(n) ? 0.8 : 0));
+  for (let i = 0; i < out.length; i++) {
+    let h = 0;
+    for (let k = 0; k < 4; k++) h += (share[idx.getComponent(i, k)] ?? 0) * wt.getComponent(i, k);
+    out[i] = Math.min(1, h);
+  }
+  return out;
+}
+
+/** Gives a skinned mesh its `girlHand` attribute (handWeights), unless it has one that fits. */
+function markHands(mesh) {
+  const g = mesh.geometry;
+  if (g.attributes.girlHand?.count === g.attributes.position.count) return;
+  g.setAttribute('girlHand', new THREE.Float32BufferAttribute(handWeights(g, mesh.skeleton.bones.map((b) => b.name)), 1));
 }
 
 export class GirlMud {
@@ -213,6 +293,8 @@ export class GirlMud {
       uGirlMud: { value: 0 },
       uGirlDust: { value: 0 },
       uGirlGrease: { value: 0 }, // grease from the bench, on her clothes alone (#185)
+      uGirlHands: { value: 0 }, // grease on her hands, from the bench or the dipstick (#187)
+      uGirlSmear: { value: 0 }, // and wiped down the fronts of her thighs
       uGirlWet: { value: 0 },
       uGirlSoak: { value: 0 },
       uGirlHair: { value: 0 },
@@ -249,6 +331,7 @@ export class GirlMud {
     this.uniforms.uGirlHairCol.value.copy(this.hairColour(body, axis));
     const head = body.skeleton.bones.indexOf(rig.bones?.Head);
     if (head >= 0) this.uniforms.uGirlHead.value.copy(body.skeleton.boneInverses[head]).multiply(body.bindMatrix);
+    markHands(body);
     patch(body.material, this.uniforms, 'body');
     body.material.needsUpdate = true;
     rig.onDressed = () => this.dressed();
@@ -314,6 +397,7 @@ export class GirlMud {
           had.array.set(pos.array);
           had.needsUpdate = true;
         } else part.geometry.setAttribute('girlPos', pos.clone());
+        if (kind === 'glove') markHands(part);
       } else {
         const m = toBody.clone().multiply(part.matrixWorld);
         const out = new THREE.Float32BufferAttribute(pos.count * 3, 3);
@@ -332,6 +416,9 @@ export class GirlMud {
     this.uniforms.uGirlMud.value = state.mud;
     this.uniforms.uGirlDust.value = state.dust;
     this.uniforms.uGirlGrease.value = state.grease ?? 0;
+    this.uniforms.uGirlHands.value = state.hands ?? 0;
+    this.uniforms.uGirlSmear.value = state.smear ?? 0;
+    if (state.hands > 0) markHands(this.body); // her body's geometry rebuilt since (a repaint): its hands marked afresh
     this.uniforms.uGirlWet.value = state.wet;
     this.uniforms.uGirlSoak.value = soaked?.soak ?? 0;
     this.uniforms.uGirlHair.value = soaked?.hair ?? 0;

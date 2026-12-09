@@ -10,6 +10,7 @@ import { doseStep } from './antiGelBottle.js';
 import { levelText } from '../engine/coolant.js';
 import { bowlNeedsDraining } from '../npc/girlControls.js';
 import { walkRound } from '../npc/walkRound.js';
+import { greaseHands, DEFAULT_MUDDY_PARAMS } from '../npc/muddiness.js';
 import { walkRoundLow, DEFAULT_LOW_LOOK_PARAMS, LOW_LOOK_PARAM_RANGES } from '../npc/lookingLow.js';
 import { WONT_LINE } from '../npc/wontRide.js';
 import { readTank, gaugeLies } from '../vehicle/tankDip.js';
@@ -277,6 +278,7 @@ export class ToolsHost {
       }
       const sump = c.quad.sump;
       if (!sump || Math.random() > this.g.sumpParams.amyChecks) continue;
+      if (c.mucky) greaseHands(c.mucky, (this.g.muddyParams ?? DEFAULT_MUDDY_PARAMS).dipHands); // the dipstick wiped through her fingers (#187)
       if (sump.tooMuch) {
         sump.drain(1e6); // she has the drain plug out and back in without ceremony
         c.voice.say('oilOver', { urgent: true, chance: 1 });

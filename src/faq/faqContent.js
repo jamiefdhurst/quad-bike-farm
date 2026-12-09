@@ -1962,6 +1962,16 @@ export const FAQ_SECTIONS = [
         tip: 'Amy pulls a boiler suit on for a job at the bench. Jess works in her own clothes and gets grease on them.',
       },
       {
+        q: 'Why are the girls\' hands black, and what is the smear on their shorts?',
+        a: `Grease. A job at the bench blackens a girl's hands with every step, boiler suit or not, as the suit doesn't cover her hands, and
+          Amy gets some on her fingers when she pulls the dipstick to check the oil on her walk-round before she rides. Once they are black
+          she wipes them down the fronts of her thighs, and again a while later if they still are, which leaves a smear of finger marks on her
+          shorts (in her boiler suit she wipes them on that instead). Wiping never gets them clean: they wear off slowly over half an hour or
+          so, and the hose clears them in a few seconds. The smear is ground in like the grease from the bench, so the hose only shifts it
+          slowly. With her gloves on, the grease shows on her gloves.`,
+        tip: 'Black hands are grease from the bench or the dipstick: she wipes them on her shorts, and the hose clears both.',
+      },
+      {
         q: 'What does the old spark plug tell me?',
         a: `How it has been running. The plug job hands it you to look at, held up with a feeler gauge in its gap: a pale tan nose is right, black and
           sooty means it has been running rich (too much choke, a clogged air filter, too much oil in the mix), white and blistered lean, wet and oily a
