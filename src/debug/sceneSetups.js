@@ -17,6 +17,7 @@ import { BenchJob } from '../workshop/benchJobs.js';
 import { jobSpec } from '../workshop/handJob.js';
 import { TUNE_WAYS, STOCK_KIND, isTuneKind } from '../workshop/tuneSteps.js';
 import { complexionTarget, freckleAmount } from '../npc/complexion.js';
+import { ridesAstride } from '../npc/ridingPose.js';
 
 const HOLD = 'scene';
 const ground = (g, x, z) => g.world.heightAt(x, z);
@@ -672,7 +673,12 @@ export function frostBreath(g, say) {
   girls.forEach((c, i) => stand(g, c, spots[i].x, spots[i].z, spots[1 - i] ?? me));
   const lines = [[0, "It's freezing out here."], [1, 'You should have brought a coat, then.'], [0, { sound: 'laugh' }], [1, 'Go on, warm a quad up.'], [1, { sound: 'laugh' }], [0, 'After my tea.']];
   lines.forEach(([i, line], k) => setTimeout(() => girls[i % girls.length].voice.speak(line), 1200 + k * 3500));
-  return [...stillDown(g), `${g.weather.temperature} °C: watch their breath as they talk and laugh, and your own at the bottom of the view`];
+  // Soaked by the scene's lines, they shiver on the move too (#608): the nearest quad Amy could drive, to send her to.
+  const bars = g.units
+    .filter((u) => !u.quad.rider && !u.quad.driver && u.quad.hasPillion && ridesAstride(girls[0], u.quad) && girls[0].canDrive?.(u.quad))
+    .sort((a, b) => Math.hypot(a.quad.position.x - me.x, a.quad.position.z - me.z) - Math.hypot(b.quad.position.x - me.x, b.quad.position.z - me.z))[0];
+  const shiver = bars ? `scene end, then girl ${girls[0].character.id} drive ${bars.id} to watch her shiver walking over to it and driving it, and girl ${girls[1]?.character.id ?? girls[0].character.id} pair-up to watch the other walk after her` : 'scene end, then send one to drive a quad';
+  return [...stillDown(g), `${g.weather.temperature} °C: watch their breath as they talk and laugh, and your own at the bottom of the view`, `Both soaked and cold, so they shiver (#608): ${shiver}`];
 }
 
 /**

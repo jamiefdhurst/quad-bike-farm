@@ -1713,6 +1713,7 @@ export class Game {
     this.breathView = new BreathView(this); // breath in the cold (#181)
     this.soakParams = { ...DEFAULT_SOAK_PARAMS };
     registerTuning('Soaked girls', this.soakParams, SOAK_PARAM_RANGES);
+    for (const c of this.companions) c.soakParams = this.soakParams; // the same tuning shakes them on the move (companionShiver.js, #608)
     // What is stuck on your view riding an open vehicle (effects/lensMud.js), and the canvas that draws it.
     this.lensParams = { ...DEFAULT_LENS_PARAMS };
     registerTuning('Mud on the lens', this.lensParams, LENS_PARAM_RANGES);

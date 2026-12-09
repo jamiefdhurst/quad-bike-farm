@@ -54,6 +54,7 @@ import { DEFAULT_IDLE_POSE_PARAMS } from './poseMoves.js';
 import { Attention, DEFAULT_NOTICE_PARAMS, hearingFactor } from './attention.js';
 import { reactingMethods } from './companionReacting.js';
 import { gaitMethods } from './companionGait.js';
+import { shiverMethods } from './companionShiver.js';
 import { climbMethods } from './companionClimbing.js';
 import { GroundGait } from './groundGait.js';
 
@@ -249,6 +250,9 @@ export class Companion {
     this.gait = new GroundGait();
     this.ground = null; // the game's (girlGround.js): { params, at(x, z, heading), puddles(), water, wind() }
     this.rig.posers.push((dt) => this.poseGait(dt));
+    // Soaked and cold, a shiver on the move: hunched, shoulders up, a tremor (companionShiver.js, #608). Before the pillion pose and the
+    // bars, so her hands still reach the rails and the grips from wherever it has put her shoulders.
+    this.rig.posers.push((dt) => this.poseShiver(dt));
     this.rig.posers.push((dt) => this.pillion.apply(dt));
     // Hands on the bars while she's driving (companionDriving.js).
     this.rig.posers.push((dt) => this.poseDriving(dt));
@@ -1609,6 +1613,7 @@ Object.defineProperties(Companion.prototype, Object.getOwnPropertyDescriptors(mo
 Object.defineProperties(Companion.prototype, Object.getOwnPropertyDescriptors(restingMethods));
 Object.defineProperties(Companion.prototype, Object.getOwnPropertyDescriptors(reactingMethods));
 Object.defineProperties(Companion.prototype, Object.getOwnPropertyDescriptors(gaitMethods));
+Object.defineProperties(Companion.prototype, Object.getOwnPropertyDescriptors(shiverMethods));
 Object.defineProperties(Companion.prototype, Object.getOwnPropertyDescriptors(climbMethods));
 
 // Idle behaviour -------------------------------------------------------------

@@ -182,7 +182,7 @@ export function buildGirlsTab(d) {
     slider(wear, 'grease on her clothes', () => c.mucky.grease ?? 0, (v) => (c.mucky.grease = v), 0, 1, 0.01); // from the bench without her suit (#185)
     slider(wear, 'grease on her hands', () => c.mucky.hands ?? 0, (v) => (c.mucky.hands = v), 0, 1, 0.01); // the bench or the dipstick (#187)
     slider(wear, 'smear on her shorts', () => c.mucky.smear ?? 0, (v) => (c.mucky.smear = v), 0, 1, 0.01); // from wiping them
-    show(wear, 'rain on her', () => `${round(c.soaked.soak)} soaked (hair ${round(c.soaked.hair)}), ${round(c.soaked.cold)} cold`);
+    show(wear, 'rain on her', () => `${round(c.soaked.soak)} soaked (hair ${round(c.soaked.hair)}), ${round(c.soaked.cold)} cold, ${round(c.shiverNow ?? 0)} shivering on the move`);
     slider(wear, 'soaked', () => c.soaked.soak, (v) => (c.soaked.soak = c.soaked.hair = v), 0, 1, 0.01);
     show(wear, 'colour in her face', () => `${round(c.complexion.flush)} pink, ${round(c.complexion.pale)} pale, ${round(c.complexion.warm)} warm, ${round(c.complexion.freckles)} freckles`);
     wear.close();

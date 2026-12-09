@@ -28,6 +28,14 @@ export const DEFAULT_SOAK_PARAMS = {
   noticeCold: 0.4, // how cold before she says so
   forgetAt: 0.12, // she is dry enough to say something again once she is below this
   remarkGap: 120, // seconds between her remarks about it
+  // Shivering on the move: walking, sat and driving (coldShiver.js, #608). Stood about she has the `shiver` idle instead.
+  shiverFrom: 0.05, // how cold before it shows
+  shiverHunch: 0.2, // radians her upper back curls over at her coldest (the standing shiver's back is 0.2)
+  shiverShrug: 0.18, // radians her shoulders come up
+  shiverHead: 0.15, // radians her head goes down
+  shiverShake: 0.035, // radians of the tremor at her coldest
+  shiverRate: 6, // tremors a second (the standing shiver's 0.17 s)
+  shiverEase: 1.5, // how quickly it comes and goes, a second
 };
 
 export const SOAK_PARAM_RANGES = {
@@ -48,6 +56,13 @@ export const SOAK_PARAM_RANGES = {
   noticeCold: [0.05, 1, 0.05],
   forgetAt: [0, 0.5, 0.01],
   remarkGap: [10, 600, 10],
+  shiverFrom: [0, 0.5, 0.01],
+  shiverHunch: [0, 0.5, 0.01],
+  shiverShrug: [0, 0.5, 0.01],
+  shiverHead: [0, 0.5, 0.01],
+  shiverShake: [0, 0.1, 0.005],
+  shiverRate: [1, 12, 0.5],
+  shiverEase: [0.2, 6, 0.1],
 };
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
