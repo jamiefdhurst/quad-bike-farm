@@ -38,7 +38,7 @@ import { screenCover } from '../effects/screenRain.js';
 import { cabMistCover } from '../effects/cabMist.js';
 import { WEATHER_KINDS } from '../world/weather.js';
 import { describeRoadUnder } from '../world/roads.js';
-import { completeStyle, outfitsFor, shirtButtonsUndone, withShirtButtons } from '../npc/outfits.js';
+import { completeStyle, outfitsFor, shirtButtonsUndone, withShirtButtons, CARDIGAN_COLOURS, CARDIGAN_UNDER } from '../npc/outfits.js';
 import { describeFitting } from '../npc/outfit.js';
 import { HAT_COLOURS, GLOVE_COLOURS, HAIR_BAND_COLOURS, picks, pickName } from '../npc/accessories.js';
 import { BOTTOM_KINDS, SOCK_COLOURS } from '../npc/bottoms.js';
@@ -343,6 +343,11 @@ export function buildGameTree(g, host) {
       sleeves: flag(() => !!c().outfit.sleevesUp, (v) => g.layers.setSleeves(id, v), 'her sleeves pushed or rolled up, as when she is working or hot: on a jumper or a shirt and tie done up (#186)'),
       outfit: choice(outfitsFor(c().character.outfitOdds), () => completeStyle(c().outfit.style).kind, (v) => c().setStyle({ ...completeStyle(c().outfit.style), kind: v }), 'what she has on top today'),
       plaidOpen: flag(() => completeStyle(c().outfit.style).plaidOpen, (v) => c().setStyle({ ...completeStyle(c().outfit.style), plaidOpen: v }), 'a plaid shirt worn open over her polo'),
+      cardiganOpen: flag(() => completeStyle(c().outfit.style).cardiganOpen, (v) => c().setStyle({ ...completeStyle(c().outfit.style), cardiganOpen: v }), 'a cardigan worn open rather than buttoned (#868)'),
+      cardiganOver: choice(CARDIGAN_UNDER.map(([k]) => k), () => completeStyle(c().outfit.style).cardiganOver, (v) => c().setStyle({ ...completeStyle(c().outfit.style), cardiganOver: v }), 'what she has on under a cardigan: her polo, a shirt, or a plaid buttoned over her polo'),
+      cardigan: choice(Object.keys(picks(CARDIGAN_COLOURS)).filter((k) => k !== 'none'), () => pickName(CARDIGAN_COLOURS, completeStyle(c().outfit.style).cardigan), (v) => c().setStyle({ ...completeStyle(c().outfit.style), cardigan: picks(CARDIGAN_COLOURS)[v] }), "her cardigan's wool: oatmeal, bottle green, navy or mustard"),
+      cardiganButtons: num(() => completeStyle(c().outfit.style).cardiganButtons, (v) => c().setStyle({ ...completeStyle(c().outfit.style), cardiganButtons: Math.round(v) }), 0, 4, '', "buttons undone from the top on a buttoned cardigan (0 to 4; worn open, all five are)"),
+      cardiganPushed: flag(() => completeStyle(c().outfit.style).cardiganPushed, (v) => c().setStyle({ ...completeStyle(c().outfit.style), cardiganPushed: v }), "her cardigan's sleeves pushed up her forearms, as Jess wears hers"),
       popped: flag(() => completeStyle(c().outfit.style).popped, (v) => c().setStyle({ ...completeStyle(c().outfit.style), popped: v }), 'her collar popped'),
       tieLoose: flag(() => completeStyle(c().outfit.style).tieLoose, (v) => c().setStyle({ ...completeStyle(c().outfit.style), tieLoose: v }), 'a shirt and tie loosened rather than done right up'),
       ponytail: flag(() => completeStyle(c().outfit.style).ponytail, (v) => c().setStyle({ ...completeStyle(c().outfit.style), ponytail: v }), 'her hair tied back in a ponytail today'),

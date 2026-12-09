@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { buildTop, buildInset, buttonShape, slitShape, layOnCloth, poloFields, tuckSleeves, hiddenUnder, logoThread, POLO, JUMPER, JUMPER_PUSHED, COAT, SOFTSHELL, PLAID, PLAID_OVER, PLAID_OPEN, OVER_POLO, SHIRT, SHIRT_OVER, SHIRT_ROLLED, SHIRT_ROLLED_OVER, GILET, GILET_OVER_JUMPER, BOILER, frontMiddle } from './polo.js';
+import { buildTop, buildInset, buttonShape, slitShape, layOnCloth, poloFields, tuckSleeves, hiddenUnder, logoThread, POLO, JUMPER, JUMPER_PUSHED, COAT, SOFTSHELL, PLAID, PLAID_OVER, PLAID_OPEN, OVER_POLO, SHIRT, SHIRT_OVER, SHIRT_ROLLED, SHIRT_ROLLED_OVER, GILET, GILET_OVER_JUMPER, BOILER, cardiganCut, JUMPER_OVER_CARDIGAN, JUMPER_PUSHED_OVER_CARDIGAN, COAT_OVER_CARDIGAN, RIBS, frontMiddle } from './polo.js';
 import { buildTie } from './tie.js';
 import { shirtButtonsUndone } from './outfits.js';
 import { buildCropTop } from './crop.js';
@@ -783,6 +783,7 @@ function topColours(outfit) {
   if (kind === 'plaid') return { ...outfit.colors, shirt: outfit.style.plaid[0] };
   if (kind === 'doublePolo' && outfit.style.over) return { ...outfit.colors, shirt: outfit.style.over };
   if (kind === 'shirtTie') return { ...outfit.colors, shirt: outfit.style.shirt ?? '#f4f3ef' };
+  if (kind === 'cardigan') return { ...outfit.colors, shirt: outfit.style.cardigan ?? '#d6c8a8' }; // outermost wherever her body could come through (#868)
   return outfit.colors;
 }
 
@@ -1072,7 +1073,9 @@ function addTop(rig, name, color, spec) {
         ? giletMaterial(data, spec.quiltKind, { vertexColors: true, roughness: spec.roughness, side: THREE.DoubleSide })
         : spec.suit && !cut.plain
           ? suitMaterial(data, { vertexColors: true, roughness: spec.roughness, side: THREE.DoubleSide })
-          : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: spec.roughness ?? (spec === JUMPER ? 0.97 : 0.92), side: THREE.DoubleSide });
+          : spec.rib
+            ? ribMaterial(data, { vertexColors: true, roughness: spec.roughness, side: THREE.DoubleSide })
+            : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: spec.roughness ?? (spec === JUMPER ? 0.97 : 0.92), side: THREE.DoubleSide });
   made.fabric = fabric;
   made.tint = tint;
   made.mesh = skinnedFromArrays(
@@ -1136,8 +1139,10 @@ function addTop(rig, name, color, spec) {
       });
       for (const t of pk.tris) index.push(...t.map((i) => i + base));
     }
-    skinnedFromArrays(rig, body, data, `${name}Pockets`, { positions, normals: smoothArrayNormals(positions, index), weights, colors, index }, fabric({ plain: true }));
+    const pockets = skinnedFromArrays(rig, body, data, `${name}Pockets`, { positions, normals: smoothArrayNormals(positions, index), weights, colors, index }, fabric({ plain: true }));
+    if (spec.rib) setRibAt(pockets, built.pockets.flatMap((pk) => pk.verts)); // knitted patches, ribbed as the cardigan is
   }
+  if (spec.rib) setRibAt(made.mesh, shell.verts);
   if (spec.suit) suitFrame(made.mesh);
   if (spec.quilt) {
     // Its dirt is measured from its own hem to its top, and its quilting about her middle (giletMaterial).
@@ -1180,8 +1185,11 @@ function addTop(rig, name, color, spec) {
     { positions: placket.verts.map((q) => q.bind), normals: smoothArrayNormals(placket.verts.map((q) => q.bind), index), weights: placket.verts.map((q) => q.weights), uvs: placket.uv, index },
     spec.plaid
       ? plaidMaterial(color, data, { roughness: spec.roughness, side: THREE.DoubleSide })
-      : new THREE.MeshStandardMaterial({ color: tint.clone().multiplyScalar((spec.placketShade ?? 1) / new THREE.Color().setRGB(STITCH_BASE, 0, 0, THREE.SRGBColorSpace).r), map: placketStitches(), roughness: spec.roughness ?? 0.9, side: THREE.DoubleSide }),
+      : spec.rib
+        ? ribMaterial(data, { color: tint.clone().multiplyScalar(spec.placketShade ?? 1), roughness: spec.roughness ?? 0.9, side: THREE.DoubleSide }) // a knitted band, no sewn stitches (#868)
+        : new THREE.MeshStandardMaterial({ color: tint.clone().multiplyScalar((spec.placketShade ?? 1) / new THREE.Color().setRGB(STITCH_BASE, 0, 0, THREE.SRGBColorSpace).r), map: placketStitches(), roughness: spec.roughness ?? 0.9, side: THREE.DoubleSide }),
   );
+  if (spec.rib) setRibAt(made.placketMesh, placket.verts); // a cardigan's bands, ribbed up and down as the rest of it
   const positions = [];
   const weights = [];
   const colors = [];
@@ -1211,7 +1219,7 @@ function addTop(rig, name, color, spec) {
   }
   for (const h of spec.slits === false ? [] : placket.slits) {
     const from = tris.length;
-    const { shape, lay } = layOnCloth(h, slitShape);
+    const { shape, lay } = layOnCloth(h, (centre, normal) => slitShape(centre, normal, spec.slitLength, spec.slitWidth)); // a cardigan's long enough for its big buttons
     add(lay, shape.points, shape.tris, hole);
     stud(h.centre, from);
   }
@@ -1394,6 +1402,85 @@ ${
   return mat;
 }
 
+/**
+ * A cardigan's knit (#868), drawn as the plaid's check is, by its material: fine ribs running up her body and along her sleeves, each
+ * point's place round her body or her arm (`ribAt`, polo.js ribCoords) worked out on the cloth as she stands, so no frame of the mesh's
+ * own can turn them round her. The ribs shade the wool a little and stand a fraction of a millimetre proud; a few bobbles show paler; too
+ * fine to see at a distance, they fade to the plain wool rather than shimmer. Where a face crosses from her body on to her sleeve (the
+ * two have different counts of ribs round them) it is the sleeve's seam, a shade darker.
+ */
+function ribMaterial(data, options = {}) {
+  const mat = new THREE.MeshStandardMaterial(options);
+  const scale = new THREE.Vector3().setFromMatrixScale(data.fromRoot).x;
+  const uniforms = { ribMetre: { value: 1 / scale }, ribBody: { value: RIBS.body }, ribArm: { value: RIBS.arm } };
+  mat.userData.rib = uniforms;
+  mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec4 ribAt;\nvarying vec4 vRibAt;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRibAt = ribAt;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+varying vec4 vRibAt;
+uniform float ribMetre;
+uniform float ribBody;
+uniform float ribArm;
+float ribHash(vec2 p) {
+  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+// How far round the ribs a point is (in ribs), how much of the rib to draw there (0 where too fine to see), and the sleeve's seam.
+vec3 ribPhase() {
+  float n = vRibAt.z;
+  float u = atan(vRibAt.y, vRibAt.x) / 6.2831853 * n;
+  // How many ribs a pixel spans, from how fast the angle turns across it (not from u, which jumps once where the angle comes round).
+  float per = length(fwidth(vRibAt.xy)) / max(length(vRibAt.xy), 1e-4) / 6.2831853 * n;
+  float seam = smoothstep(0.5, 3.0, min(abs(n - ribBody), abs(n - ribArm))); // between the two counts: a face across the seam
+  float fade = (1.0 - smoothstep(0.22, 0.5, per)) * (1.0 - seam);
+  return vec3(u, fade, seam);
+}
+vec3 ribBump(vec3 surfPos, vec3 surfNorm, vec2 dHdxy, float faceDir) {
+  vec3 sx = dFdx(surfPos);
+  vec3 sy = dFdy(surfPos);
+  vec3 r1 = cross(sy, surfNorm);
+  vec3 r2 = cross(surfNorm, sx);
+  float det = dot(sx, r1) * faceDir;
+  vec3 grad = sign(det) * (dHdxy.x * r1 + dHdxy.y * r2);
+  return normalize(abs(det) * surfNorm - grad);
+}`,
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+{
+  vec3 ph = ribPhase();
+  float rib = 0.5 + 0.5 * cos(6.2831853 * ph.x);
+  diffuseColor.rgb *= 1.0 - 0.18 * ph.y * (1.0 - rib); // the hollows between the ribs a shade darker
+  // A little uneven, and bobbled: now and then a small round fleck of paler fuzz on a rib.
+  vec2 cell = vec2(floor(ph.x), floor(vRibAt.w / 0.005));
+  diffuseColor.rgb *= 0.97 + 0.05 * ribHash(cell + 3.1) * ph.y;
+  float bob = 1.0 - smoothstep(0.22, 0.42, length(vec2(fract(ph.x) - 0.5, fract(vRibAt.w / 0.005) - 0.5)));
+  diffuseColor.rgb *= 1.0 + 0.1 * step(0.985, ribHash(cell)) * bob * ph.y;
+  diffuseColor.rgb *= 1.0 - 0.18 * ph.z; // the sleeve's seam
+}`,
+      )
+      // The ribs stand about half a millimetre proud of the hollows between them.
+      .replace(
+        '#include <normal_fragment_maps>',
+        '#include <normal_fragment_maps>\n{\n  vec3 ph = ribPhase();\n  float hr = (0.5 + 0.5 * cos(6.2831853 * ph.x)) * ph.y * 0.0005 / ribMetre;\n  normal = ribBump(-vViewPosition, normal, vec2(dFdx(hr), dFdy(hr)) * 10.0, faceDirection);\n}',
+      );
+  };
+  mat.customProgramCacheKey = () => 'rib';
+  return mat;
+}
+
+/** Each point's place round her for the rib (polo.js ribCoords) as the `ribAt` attribute, on a mesh of a cardigan's pieces. */
+function setRibAt(mesh, verts) {
+  const at = verts.flatMap((v) => v.rib ?? [1, 0, RIBS.body, 0]);
+  mesh.geometry.setAttribute('ribAt', new THREE.Float32BufferAttribute(at, 4));
+}
+
 /** Jess's string crop-top (crop.js), on her bare top half. */
 function addCrop(rig, color) {
   const body = bodyMesh(rig);
@@ -1434,8 +1521,8 @@ function addCrop(rig, color) {
  * The wax jacket (COAT) over everything else on top, its corduroy collar on its neck edge, and its hood: one up over her head
  * (on her head bone, as her helmet is) and one pushed back down her back (on her chest bone), only one of them shown (setHood).
  */
-function addCoat(rig, color, under = null) {
-  const coat = wearTop(rig, 'coat', color, COAT);
+function addCoat(rig, color, under = null, spec = COAT) {
+  const coat = wearTop(rig, 'coat', color, spec);
   if (!coat) return null;
   // What's under it tucked inside it (#1143), as under a jumper, and what it hides left undrawn.
   if (under) tuckUnder(under, coat);
@@ -2682,48 +2769,60 @@ function addEachGarment(rig, outfit) {
     hairBand: head.hairBand ? wear(rig, 'hairBand', [style.hairBand, hair], () => addHairBand(rig, style.hairBand)) : null,
   };
   if (style.gloves) wear(rig, 'gloves', [style.gloves], () => addGloves(rig, style.gloves));
-  if (kind === 'cropTop') wear(rig, 'cropTop', [style.crop], () => addCrop(rig, style.crop));
-  else if (outfit.polo && (!shirtTie || style.shirtOverPolo)) polo = wearTop(rig, 'polo', outfit.polo, { ...POLO, ...logoOf(POLO, outfit.logo), ...(outfit.poloCut ?? {}), open: kind === 'doublePolo' ? style.underOpen ?? 0 : shirtTie ? 0 : open }); // done up under a shirt and tie, so its placket and collar show in the shirt's open neck
-  if (kind === 'doublePolo') outer = wearTop(rig, 'overPolo', style.over, { ...OVER_POLO, open });
-  const shut = { ...(polo ? PLAID_OVER : PLAID), open: shirtButtonsUndone(style) };
-  if (kind === 'plaid') {
-    // Open all the way down and nothing over it, its fronts blow in the wind (clothWindView.js, #188): the shirt, its placket and buttons.
-    const free = (style.plaidOpen || shut.open >= PLAID.studs) && !outfit.jumper && !style.gilet && !outfit.coat; // still under a gilet too, or its fronts swung out through it
-    outer = wearTop(rig, 'plaid', style.plaid, style.plaidOpen ? PLAID_OPEN : shut, { free }, (parts) => {
-      if (free) for (const m of parts) m.userData.openFront = true;
-    });
-  }
   // Her sleeves pushed or rolled up when she's working or hot (#186, sleeves.js): not under a wax jacket's sleeves or in a boiler suit.
   const suited = !!outfit.overalls;
   const sleevesUp = !!outfit.sleevesUp && !outfit.coat && !suited;
+  // A cardigan (#868) over her polo, a shirt (no tie) or a plaid buttoned over her polo; hung up in a boiler suit, as a jumper is.
+  const beneath = kind === 'cardigan' ? style.cardiganOver ?? 'polo' : null;
+  const cardiganOn = kind === 'cardigan' && !suited;
+  if (kind === 'cropTop') wear(rig, 'cropTop', [style.crop], () => addCrop(rig, style.crop));
+  else if (outfit.polo && (!shirtTie || style.shirtOverPolo) && beneath !== 'shirt') polo = wearTop(rig, 'polo', outfit.polo, { ...POLO, ...logoOf(POLO, outfit.logo), ...(outfit.poloCut ?? {}), open: kind === 'doublePolo' ? style.underOpen ?? 0 : shirtTie ? 0 : open }); // done up under a shirt and tie, so its placket and collar show in the shirt's open neck
+  if (kind === 'doublePolo') outer = wearTop(rig, 'overPolo', style.over, { ...OVER_POLO, open });
+  const shut = { ...(polo ? PLAID_OVER : PLAID), open: shirtButtonsUndone(style) };
+  if (kind === 'plaid' || beneath === 'plaid') {
+    // Open all the way down and nothing over it, its fronts blow in the wind (clothWindView.js, #188): the shirt, its placket and buttons.
+    const free = kind === 'plaid' && (style.plaidOpen || shut.open >= PLAID.studs) && !outfit.jumper && !style.gilet && !outfit.coat; // still under a gilet too, or its fronts swung out through it
+    outer = wearTop(rig, 'plaid', style.plaid, style.plaidOpen && kind === 'plaid' ? PLAID_OPEN : shut, { free }, (parts) => {
+      if (free) for (const m of parts) m.userData.openFront = true;
+    });
+  }
   if (shirtTie) {
     // Done right up (cuffs at the wrist), or loosened: the top one or two undone and the sleeves rolled to the elbow (rolled too done up
     // with her sleeves up).
     const spec = style.tieLoose || sleevesUp ? (polo ? SHIRT_ROLLED_OVER : SHIRT_ROLLED) : polo ? SHIRT_OVER : SHIRT;
     outer = wearTop(rig, 'shirt', style.shirt ?? '#f4f3ef', { ...spec, open: shirtButtonsUndone(style) });
+  } else if (beneath === 'shirt') {
+    // A shirt with no tie under a cardigan: its cuffs at her wrists, or rolled under a cardigan's sleeves pushed up.
+    const spec = sleevesUp || style.cardiganPushed ? { ...SHIRT_ROLLED, tieOver: false } : SHIRT;
+    outer = wearTop(rig, 'shirt', style.shirt ?? '#f4f3ef', { ...spec, open: style.shirtButtons ?? 0 });
   }
   if (polo && outer) tuckUnder(polo, outer);
+  const cardigan = cardiganOn ? wearTop(rig, 'cardigan', style.cardigan, cardiganCut(style, sleevesUp)) : null;
+  if (cardigan && (outer ?? polo)) tuckUnder(outer ?? polo, cardigan);
   // The layers over her top from the inside out (gilet.js, TOP_LAYERS): a jumper, then a gilet (#184), then the wax jacket, each fitted
   // over the one before it.
   // In a boiler suit (#185) they are hung up: the suit goes over her top alone.
   const layers = suited ? [] : layersOn({ jumper: !!outfit.jumper, gilet: !!style.gilet, coat: !!outfit.coat });
-  const jumper = layers.includes('jumper') ? wearTop(rig, 'jumper', outfit.jumper, sleevesUp ? JUMPER_PUSHED : JUMPER) : null;
+  const jumperCut = cardigan ? (sleevesUp ? JUMPER_PUSHED_OVER_CARDIGAN : JUMPER_OVER_CARDIGAN) : sleevesUp ? JUMPER_PUSHED : JUMPER; // roomier over a cardigan (#868)
+  const jumper = layers.includes('jumper') ? wearTop(rig, 'jumper', outfit.jumper, jumperCut) : null;
   // Her jumper tied round her waist by its sleeves (#186), over her bottoms and the hem of her top; covered by a wax jacket or a suit.
   if (outfit.jumperTied && !suited && !outfit.coat) wear(rig, 'tiedJumper', [outfit.jumperTied], () => addTiedJumper(rig, outfit.jumperTied));
   // The top under a jumper tucked inside it, as a polo is under a shirt: in the hollow under her bust, pushed further out, the
   // jumper crossed back inside it and the top showed through (#1143).
-  const top = outer ?? polo;
+  const top = cardigan ?? outer ?? polo;
   if (jumper && top) tuckUnder(top, jumper);
   const gilet = layers.includes('gilet') ? wearGilet(rig, style, jumper) : null;
   if (gilet && (jumper ?? top)) tuckUnder(jumper ?? top, gilet);
   // Her polo under a second polo hidden as under a jumper: with her arms moving (driving, holding on), it came a few millimetres
   // out through the second one round her armpits, a split under the arm (#306). Under a gilet, as under any layer, but for her sleeves.
-  hideUnder(polo, outer, jumper, gilet);
-  hideUnder(outer, jumper, gilet);
+  hideUnder(polo, outer, cardigan, jumper, gilet);
+  hideUnder(outer, cardigan, jumper, gilet);
+  hideUnder(cardigan, jumper, gilet);
   hideUnder(jumper, gilet);
   // A collar lies on its own top and on the jumper over everything (its neck is low enough for collars to come out over it), never
-  // on a shirt worn over its top: under that it's hidden but for where it shows at the neck and down the front.
-  const knit = jumper ? [jumper] : [];
+  // on a shirt worn over its top: under that it's hidden but for where it shows at the neck and down the front. On a cardigan too, out
+  // over its V (#868).
+  const knit = [...(cardigan ? [cardigan, cardigan.built.placket] : []), ...(jumper ? [jumper] : [])]; // and its bands, which stand proud of it
   // A gilet's own stand collar, round its wide neck: her collar comes out inside it, lying on what she has on under the gilet.
   if (gilet) addCollar(rig, gilet, [gilet], style.gilet, GILET_COLLAR, 'giletCollar');
   if (shirtTie && outer) {
@@ -2734,7 +2833,10 @@ function addEachGarment(rig, outfit) {
     const tie = wear(rig, 'tie', [sig(outer), sig(polo), sig(under), tieColour, !!style.tieLoose, style.tieDrop ?? null], () => addTie(rig, outer, polo, under, tieColour, style));
     // On the polo's collar too, so where the polo's comes up under the shirt's neck at the back, the shirt's lies over it.
     addCollar(rig, outer, [outer, tie, under, ...knit], style.shirt, pop(POINT_COLLAR), 'shirtCollar');
-  } else if (kind === 'plaid' && polo) {
+  } else if (beneath === 'shirt' && outer) {
+    // A shirt under a cardigan (#868): its point collar out over the cardigan's V.
+    addCollar(rig, outer, [outer, ...knit], style.shirt, pop({ ...POINT_COLLAR, clear: 0.005 }), 'shirtCollar'); // a little further off, over its bands
+  } else if ((kind === 'plaid' || beneath === 'plaid') && polo) {
     // Over her polo, buttoned or open: the plaid's collar first, a lower stand on its lower neck, then hers folded out over it and
     // the shirt (under an open plaid's, hers was hidden by its fronts and came through it in places). Popped, only hers stands up:
     // the plaid's popped too came up round the outside of hers and hid it.
@@ -2743,7 +2845,8 @@ function addEachGarment(rig, outfit) {
   } else {
     // Under a second polo hers keeps its done-up points, and stands lower at the front: open, its longer points and the ends of its
     // stand came up through the ends of the second polo's collar.
-    const mine = kind === 'doublePolo' ? { ...COLLAR, openPoints: null, standFront: 0.006 } : COLLAR;
+    // Over a cardigan's bands a little further off, as over a plaid's collar (#868).
+    const mine = kind === 'doublePolo' ? { ...COLLAR, openPoints: null, standFront: 0.006 } : cardigan ? { ...COLLAR, clear: 0.005 } : COLLAR;
     const under = polo ? addCollar(rig, polo, [polo, ...knit], outfit.polo, pop(mine)) : null;
     if (outer) addCollar(rig, outer, [outer, ...knit, under], style.over, pop(kind === 'plaid' ? SHIRT_COLLAR : { ...OVER_COLLAR, clear: 0.005 }), `${kind}Collar`);
   }
@@ -2755,7 +2858,7 @@ function addEachGarment(rig, outfit) {
     hideUnder(outer, suit);
   }
   if (suit) addCollar(rig, suit, [suit], outfit.overalls, POINT_COLLAR, 'boilerCollar');
-  const coat = layers.includes('coat') ? addCoat(rig, outfit.coat, gilet ?? jumper ?? top) : null;
+  const coat = layers.includes('coat') ? addCoat(rig, outfit.coat, gilet ?? jumper ?? top, cardigan ? COAT_OVER_CARDIGAN : COAT) : null; // roomier over a cardigan (#868)
   if (coat && gilet && (jumper ?? top)) {
     // Her sleeves come out of the gilet's armholes into the coat's sleeves: tucked inside them, and hidden where either covers them.
     tuckUnder(jumper ?? top, coat);
@@ -2763,6 +2866,8 @@ function addEachGarment(rig, outfit) {
   }
   // The gilet's welts and straw lie on its cloth, wholly under a wax jacket over it: drawn, they came through the coat at her hips.
   for (const part of rig.outfitParts) if (part.name === 'giletPockets') part.visible = !layers.includes('coat');
+  // A cardigan's patch pockets lie on it at her hips, wholly under any layer over it: drawn, they came through a jumper and the wax jacket (#868).
+  for (const part of rig.outfitParts) if (part.name === 'cardiganPockets') part.visible = layers.length === 0;
   if (outfit.softshell) addSoftshell(rig, outfit.softshell, outfit.logo, jumper ?? top);
   if (outfit.kneePockets) wear(rig, 'kneePockets', [outfit.kneePockets], () => addKneePockets(rig, outfit.kneePockets));
   if (outfit.boots) wear(rig, 'boots', [outfit.boots], () => addBoots(rig, outfit.boots));
@@ -2819,7 +2924,8 @@ function addTie(rig, shirt, polo, poloCollar, color, style) {
 function closesAt(layer) {
   const vee = layer.built.vee;
   if (!vee) return null;
-  const half = (layer.spec.placketWidth ?? 0) / 2;
+  // A cardigan's bands lie outside its V's edges and only overlap below it (#868): it closes at the V's point.
+  const half = layer.spec.closedWidth != null ? 0 : (layer.spec.placketWidth ?? 0) / 2;
   for (let y = vee.top; y >= vee.bottom; y -= 0.001) if (vee.halfWidth(y) <= half) return y;
   return vee.halfWidth(vee.bottom) <= half ? vee.bottom : null;
 }

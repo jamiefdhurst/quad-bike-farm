@@ -195,7 +195,7 @@ export const FAQ_SECTIONS = [
         q: 'Can I play the same farm again?',
         a: `Yes. The browser console prints the game's seed when it loads. Add <code>?seed=</code> and that number to the address and you get
           the same layout, weather and luck again, as a first day: a seeded game doesn't touch your saved farm and isn't saved. <code>?weather=rain</code> (or <code>sunny</code>, <code>overcast</code>, <code>drizzle</code>,
-          <code>fog</code>, <code>snow</code>, <code>storm</code>) forces the weather, <code>?temp=-3</code> sets the temperature in degrees, and <code>?season=winter</code> (or <code>spring</code>, <code>summer</code>, <code>autumn</code>) plays a day in the middle of that season, and <code>?outfit=plaid</code> (or <code>polo</code>, <code>doublePolo</code>, <code>shirtTie</code>, <code>cropTop</code>) puts both girls in that outfit. <code>?body=flat</code> shows the girls' bodies without the smoothing.`,
+          <code>fog</code>, <code>snow</code>, <code>storm</code>) forces the weather, <code>?temp=-3</code> sets the temperature in degrees, and <code>?season=winter</code> (or <code>spring</code>, <code>summer</code>, <code>autumn</code>) plays a day in the middle of that season, and <code>?outfit=plaid</code> (or <code>polo</code>, <code>doublePolo</code>, <code>shirtTie</code>, <code>cropTop</code>, <code>cardigan</code>) puts both girls in that outfit. <code>?body=flat</code> shows the girls' bodies without the smoothing.`,
         tip: 'Add ?seed= and a number to the address to play the same farm again.',
       },
       {
@@ -2465,7 +2465,8 @@ export const FAQ_SECTIONS = [
           pop hers. About one day in ten each wears a white or pale blue shirt and a tie the colour of her polo, on its own or over the
           polo (undone, the polo shows down its open front, a clean line each side): Amy usually has it done right up, and Jess usually wears it loosened, anything from the top button to the whole shirt
           undone, the knot pulled down a little at the collar, the collar's points lying either side of the open neck and the tie hanging down the open front. A plaid buttoned up can be undone as far
-          on her. On a very warm day (over 20°C at its warmest) Jess may turn up in just a string crop-top. Their hair is dealt
+          on her. On a very warm day (over 20°C at its warmest) Jess may turn up in just a string crop-top, and on a cool one either may
+          wear a knitted cardigan (see below). Their hair is dealt
           the same way: some days a girl has it tied back in a high ponytail with an elastic, Amy about one day in three and Jess about one in
           seven. It swings as she walks and rides, blows in the wind, comes out under the back of her helmet, and tucks away under her hood. A day's outfit stays the
           same all day, and a jumper or a wax jacket goes on over whatever they're wearing. What is under a layer stays under it: her polo
@@ -2511,6 +2512,15 @@ export const FAQ_SECTIONS = [
           Amy wears one more often than Jess. It's dealt each morning with the rest of her clothes and lasts the day: if she fetches a
           jumper it goes on under the gilet, and her wax jacket goes on over it.`,
         tip: 'On a cool day a girl may wear a quilted gilet over her polo, under her wax jacket if it rains.',
+      },
+      {
+        q: 'Why is a girl in a cardigan?',
+        a: `It's a cool day. On a day under 15°C at its warmest a girl may wear a plain wool cardigan in oatmeal, bottle green, navy or
+          mustard, finely ribbed and a little bobbled, over her polo, a shirt or a buttoned plaid, with the collar of what's under it laid
+          out over its V neck. It has ribbed bands up the fronts, at the cuffs and round the hips, five big brown horn buttons and two patch
+          pockets. Amy wears one about one cool day in eight, buttoned to the second button or the third, sleeves down to her wrists; Jess
+          about one in twenty-five, mostly open, her sleeves pushed up her forearms. A jumper, a gilet or her wax jacket goes on over it.`,
+        tip: 'On a cool day a girl may wear a wool cardigan: Amy buttoned up, Jess open with her sleeves pushed up.',
       },
       {
         q: "Why is a girl's shirt flapping about?",

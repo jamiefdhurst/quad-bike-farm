@@ -245,7 +245,7 @@ import { buildLunchBag } from './items/lunchBag.js';
 import { BiscuitTinView } from './world/biscuitTinView.js';
 import { carryParams, CARRY_PARAM_RANGES, carryWeight } from './npc/carrying.js';
 import { dealPoloOpen } from './npc/polo.js';
-import { dealOutfit, outfitsFor, outfitRemark, DEFAULT_OUTFIT_PARAMS, OUTFIT_PARAM_RANGES } from './npc/outfits.js';
+import { dealOutfit, outfitsFor, outfitRemark, cardiganDay, DEFAULT_OUTFIT_PARAMS, OUTFIT_PARAM_RANGES } from './npc/outfits.js';
 import { dealPonytail, DEFAULT_PONYTAIL_PARAMS, PONYTAIL_PARAM_RANGES } from './npc/ponytail.js';
 import { weatherWear, mudRemark, DEFAULT_WEATHER_WEAR_PARAMS, WEATHER_WEAR_PARAM_RANGES } from './npc/accessories.js';
 import { DEFAULT_BODY_SHAKE_PARAMS, BODY_SHAKE_PARAM_RANGES } from './npc/bodyShake.js';
@@ -1312,6 +1312,7 @@ export class Game {
     this.outfitParams = { ...DEFAULT_OUTFIT_PARAMS };
     const outfitRandom = createRandom((this.farmSeed ^ 0x0f17) + this.farm.day * 7919);
     const shirtTieRandom = createRandom((this.farmSeed ^ 0x7e1e) + this.farm.day * 7919); // the shirt and tie's own, so it moved nobody's other outfits
+    const cardiganRandom = createRandom((this.farmSeed ^ 0xca2d) + this.farm.day * 7919);
     const ponytailRandom = createRandom((this.farmSeed ^ 0x9a17) + this.farm.day * 7919); // her hair tied back (npc/ponytail.js), its own too
     this.ponytailParams = { ...DEFAULT_PONYTAIL_PARAMS };
     const dealWeatherWear = weatherWear(this.farmSeed, this.farm.day, this.weather, (this.weatherWearParams = { ...DEFAULT_WEATHER_WEAR_PARAMS })); // a hat and gloves, sunglasses or a hair band, and her bottoms and feet, for the day's weather (npc/accessories.js, npc/bottoms.js), on streams of their own
@@ -1326,6 +1327,11 @@ export class Game {
         shirtButtons: c.character.shirtButtons,
         tieLoose: c.character.tieLooseChance ?? 0,
         extra: shirtTieRandom,
+        cool: cardiganDay(this.weather.peak, this.outfitParams), // a cardigan on a cool day (#868), from its own stream too
+        knit: cardiganRandom,
+        cardiganOpenChance: c.character.cardiganOpenChance ?? 0,
+        cardiganButtons: c.character.cardiganButtons,
+        cardiganPushed: !!c.character.cardiganPushed,
         p: this.outfitParams,
       });
       if (outfitsFor(c.character.outfitOdds).includes(forcedOutfit)) style.kind = forcedOutfit; // ?outfit=plaid puts both girls in it, to look at

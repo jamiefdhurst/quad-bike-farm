@@ -196,9 +196,15 @@ export const SCENES = [
   },
   {
     id: 'wardrobe',
-    label: 'Line both girls up in the next outfit and layer, with the next of what they wear for the weather (a woolly hat and gloves, sunglasses pushed up, a hair band, none: #182) and the next of their bottoms (shorts, jeans, leggings or joggers, socks over the wellies or trainers: #183), and among the layers a gilet alone, over a jumper and under a wax jacket (#184); run again for the next',
+    label: 'Line both girls up in the next outfit and layer, with the next of what they wear for the weather (a woolly hat and gloves, sunglasses pushed up, a hair band, none: #182) and the next of their bottoms (shorts, jeans, leggings or joggers, socks over the wellies or trainers: #183), and among the layers a gilet alone, over a jumper and under a wax jacket (#184); after the crop-top, a cardigan buttoned over her polo, open over a shirt, buttoned over a plaid and open with its sleeves pushed up (#868); run again for the next',
     lines: ['weather fair', 'weather.time 11'],
     setup: 'wardrobe',
+  },
+  {
+    id: 'cardigan',
+    label: "Line both girls up in a cardigan (#868), buttoned over her polo with nothing over it, as the wardrobe scene's first cardigan look: then scene wardrobe for each next layer (a jumper, a wax jacket, both, a gilet), and after them the cardigan open over a shirt, buttoned over a plaid and open with its sleeves pushed up",
+    lines: ['weather fair', 'weather.time 11'],
+    setup: 'cardigans',
   },
   { id: 'farhedges', label: 'Put you in the yard with the hedges swapping to their far strips at 25 m instead of 150 m, and the oaks and bushes to their lighter far ones at 25 m instead of 70 m', lines: ['weather sunny', 'weather.time 12', 'tp me to yard'], setup: 'farHedges' },
   { id: 'landform', label: 'Put you at the west edge of the farm, about 20 m above the yard, to see the land fall away east', lines: ['weather sunny', 'weather.time 12', 'tp me -450 0'] },
