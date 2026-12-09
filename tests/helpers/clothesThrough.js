@@ -34,7 +34,7 @@ export const SOLID = /Trainer$/;
 const BEHIND = 0.005; // metres behind what it covers for a point of a garment to count as inside, as made
 
 /** The garments as a whole; the rest (collars, plackets, buttons, a tie, a hood, wellies) are trims, each with its own as-made limit. */
-export const GARMENTS = /^(polo|overPolo|plaid|shirt|cropTop|cardigan|rugby|jumper|gilet|coat|shorts|jeans|leggings|joggers|boilerSuit|boiler)$/;
+export const GARMENTS = /^(polo|overPolo|plaid|shirt|cropTop|cardigan|rugby|jumper|gilet|coat|shorts|jeans|leggings|joggers|boilerSuit|boiler|dungarees)$/;
 
 /**
  * `made`: the share of a garment that may be inside her as made. `posed`: metres each pose may add to how far any piece is behind what
@@ -175,6 +175,17 @@ export const OUTFITS_TRIED = {
   rugbySuit: [{ overalls: '#2c3a5a' }, { kind: 'rugby', rugbyButtons: 2 }],
   rugbyTied: [{ jumperTied: '#5a4636' }, { kind: 'rugby', rugbyButtons: 0 }],
   rugbyJumperUp: [{ jumper: '#5a4636', sleevesUp: true }, { kind: 'rugby', rugbyButtons: 2 }],
+  // Dungarees in place of her bottoms (#870): over her polo, over an open plaid with a strap down and a side undone, over a rugby shirt and
+  // two polos; and under a jumper, a wax jacket, both, and a gilet.
+  // (the strap let down first: the sit-spots test sits her in the first dungarees alone)
+  dungareesPlaidOpen: [{}, { kind: 'plaid', plaidOpen: true, bottoms: 'jeans', dungarees: true, strapDown: true, sideOpen: true }],
+  dungarees: [{}, { kind: 'polo', bottoms: 'jeans', dungarees: true }],
+  dungareesRugby: [{}, { kind: 'rugby', rugbyButtons: 2, bottoms: 'joggers', dungarees: true, sideOpen: true }],
+  dungareesDoublePolo: [{}, { kind: 'doublePolo', bottoms: 'jeans', dungarees: true, strapDown: true }],
+  dungareesJumper: [{ jumper: '#5a4636' }, { kind: 'polo', bottoms: 'jeans', dungarees: true }],
+  dungareesCoat: [{ coat: '#4a4a32' }, { kind: 'plaid', bottoms: 'jeans', dungarees: true, strapDown: true }],
+  dungareesJumperCoat: [{ jumper: '#5a4636', coat: '#4a4a32' }, { kind: 'polo', bottoms: 'leggings', dungarees: true, sideOpen: true }],
+  dungareesGilet: [{}, { kind: 'polo', bottoms: 'jeans', dungarees: true, gilet: '#232c40', strapDown: true }],
 };
 
 /** OUTFITS_TRIED split between the test files, one file for each girl and group, so each file takes a few seconds. */
@@ -195,6 +206,8 @@ export const GROUPS = [
   ['cardiganJumper', 'cardiganCoat', 'cardiganJumperCoat', 'cardiganGilet'],
   ['rugby', 'rugbyOpenJeans', 'rugbyJumper', 'rugbyCoat'],
   ['rugbyJumperCoat', 'rugbyGilet', 'rugbySuit', 'rugbyTied', 'rugbyJumperUp'],
+  ['dungarees', 'dungareesPlaidOpen', 'dungareesRugby', 'dungareesDoublePolo'],
+  ['dungareesJumper', 'dungareesCoat', 'dungareesJumperCoat', 'dungareesGilet'],
 ];
 
 /** Dresses her in one of OUTFITS_TRIED over her own outfit (her shorts, wellies and colours). */

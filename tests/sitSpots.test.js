@@ -132,6 +132,9 @@ describe.each(['amy', 'jess'])('%s', (id) => {
     for (const name of Object.keys(OUTFITS_TRIED)) {
       // Not her boiler suit (#185): she has it on only stood at the bench, and takes it off before she goes anywhere.
       if (OUTFITS_TRIED[name][0].overalls) continue;
+      // Dungarees (#870) once, the first of them with a strap let down (it hangs behind her thigh): the rest add no leg piece of a new name,
+      // and dressing her in each took the test past its time with other files running.
+      if (OUTFITS_TRIED[name][1].dungarees && seen.has('dungarees')) continue;
       await dress(girl.rig, girl.base, name);
       sitOnTiedJumper(girl.rig, true); // sat, she is on the body of a jumper tied round her waist, as the companion has it (#186)
       const pieces = legPieces(girl.rig).filter((p) => !seen.has(p.mesh.name));
@@ -155,7 +158,7 @@ describe.each(['amy', 'jess'])('%s', (id) => {
       }
     });
     expect(fails, fails.join('\n')).toEqual([]);
-  }, 120000);
+  }, 240000); // the first test to dress her in each outfit, dungarees among them (#870): 120 s ran out with every other file running
 
   it('keeps her legs out of every vehicle she rides on but not in a seat', async () => {
     const seats = [...vehicleSeats(models), ...vehicleSeats([{ id: 'hay trailer', model: trailer }], ['seatLeft', 'seatRight'])];

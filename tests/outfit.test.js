@@ -208,11 +208,13 @@ const shown = (rig, re) =>
     for (let p = m; p; p = p.parent) if (!p.visible) return false;
     return true;
   });
-// A plain mesh of a piece as she stands, hit from both sides, drawing only the triangles it draws.
-const flat = (mesh) => {
+// A plain mesh of a piece as she stands, hit from both sides, drawing only the triangles it draws (or, `whole`, all of it: the cloth of a
+// top under dungarees is left undrawn where the bib covers it, #870).
+const flat = (mesh, whole = false) => {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(posedPoints(mesh), 3));
-  if (mesh.geometry.index) geo.setIndex(mesh.geometry.index.clone());
+  if (whole && mesh.userData.shellIndex) geo.setIndex(mesh.userData.shellIndex.slice());
+  else if (mesh.geometry.index) geo.setIndex(mesh.geometry.index.clone());
   const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
   m.updateMatrixWorld(true);
   return quickRays(m);
@@ -223,9 +225,9 @@ const flat = (mesh) => {
  * nearer by over 1 mm (showing through the outer), out of how many met both. The outer's inside, met first, is the far side of an
  * opening the inner is seen through, not the inner coming through it.
  */
-const through = (rig, outerRe, innerRe, { angles, from, to, outside = true, within = 0.03 }) => {
-  const outer = shown(rig, outerRe).map(flat);
-  const inner = shown(rig, innerRe).map(flat);
+const through = (rig, outerRe, innerRe, { angles, from, to, outside = true, within = 0.03, whole = false, span = 0.26 }) => {
+  const outer = shown(rig, outerRe).map((m) => flat(m));
+  const inner = shown(rig, innerRe).map((m) => flat(m, whole));
   const own = flat(bodyMesh(rig));
   const isOuter = new Set(outer);
   const caster = new THREE.Raycaster();
@@ -238,7 +240,7 @@ const through = (rig, outerRe, innerRe, { angles, from, to, outside = true, with
     const dir = new THREE.Vector3(0, 0, -1).applyAxisAngle(up, (deg * Math.PI) / 180).applyQuaternion(turn); // towards her
     const side = new THREE.Vector3().crossVectors(dir, up).normalize();
     for (let h = from; h <= to; h += 0.006) {
-      for (let s = -0.26; s <= 0.26; s += 0.006) {
+      for (let s = -span; s <= span; s += 0.006) {
         caster.set(neck.clone().addScaledVector(up, h).addScaledVector(side, s).addScaledVector(dir, -1), dir);
         caster.far = 2;
         const all = caster.intersectObjects([...outer, ...inner, own], false);
@@ -667,6 +669,246 @@ describe('a rugby shirt', () => {
     const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
     shirt.material.onBeforeCompile(shader, null);
     expect(shader.vertexShader).toMatch(/hoopAt/);
+    expect(shader.fragmentShader).toMatch(/uGirlMud/);
+    amy.rig.onDressed = null;
+  });
+});
+
+// Dungarees in place of her bottoms (#870), on the stand-in body: both girls dressed as the game dresses them.
+describe('dungarees', () => {
+  let girls;
+  let lib;
+  let polo;
+  let garment;
+  let dress;
+  beforeAll(async () => {
+    lib = await import('../src/npc/outfit.js');
+    polo = await import('../src/npc/polo.js');
+    garment = await import('../src/npc/garmentMesh.js');
+    const { completeStyle } = await import('../src/npc/outfits.js');
+    const { CHARACTERS } = await import('../src/npc/characters.js');
+    girls = await buildAllGirls({ paint: true });
+    dress = (girl, style, layers = {}) => {
+      const base = lib.OUTFITS[CHARACTERS.find((c) => c.id === girl.id).params.outfit];
+      lib.restyle(girl.rig, lib.withCoat(lib.withJumper(base, layers.jumper ?? null), layers.coat ?? null), completeStyle({ kind: 'polo', bottoms: 'jeans', dungarees: true, ...style }));
+      girl.rig.root.updateMatrixWorld(true);
+    };
+  }, 120000);
+
+  const made = (girl) => girl.rig.wardrobe.get('dungarees')?.made;
+
+  it('are the jeans\' legs with a bib to the middle of her chest, two 3.5 cm straps crossing behind her, clasps, buttons and pockets', async () => {
+    const { DUNGAREES, JEANS } = await import('../src/npc/shorts.js');
+    expect(DUNGAREES.tuckAt).toBe(JEANS.tuckAt); // tucked into her wellies as the jeans are
+    for (const girl of girls) {
+      dress(girl, {});
+      const d = made(girl);
+      expect(d, girl.id).toBeTruthy();
+      const { built, data } = d;
+      expect(girl.rig.outfitParts.some((m) => /^(jeans|shorts|leggings|joggers)$/.test(m.name))).toBe(false); // in place of her bottoms
+      // Its bib's top a little above the fullest of her bust, well below her neck.
+      const { bust, top } = built.fields.bib;
+      expect(top - bust.y).toBeCloseTo(DUNGAREES.bib.top, 3);
+      expect(data.bones.Neck[1] - top).toBeGreaterThan(0.1);
+      const used = [...new Set(built.cloth.tris.flat())].map((i) => built.cloth.verts[i]);
+      const bibTop = Math.max(...used.filter((v) => v.rest[2] > data.bones.Hips[2]).map((v) => v.rest[1]));
+      // (stood out over the top under it, along the way her bust's upper slope faces, it rises a little)
+      expect(Math.abs(bibTop - top), `${girl.id}: the bib's top edge`).toBeLessThan(0.025);
+      // Two straps, each 3.5 cm across, from her front over her shoulder to the other side of her middle at her back.
+      expect(built.straps).toHaveLength(2);
+      for (const s of built.straps) {
+        const across = s.verts.length / s.path.length;
+        const mid = Math.floor(s.path.length / 2) * across;
+        expect(Math.hypot(...garment.vec.sub(s.verts[mid].rest, s.verts[mid + across - 1].rest)), `${girl.id}: strap width`).toBeCloseTo(0.035, 2);
+        const [first, last] = [s.path[0].p, s.path.at(-1).p];
+        expect(Math.sign(first[0] - data.bones.Neck[0])).toBe(s.side);
+        expect(Math.sign(last[0] - data.bones.Neck[0])).toBe(-s.side); // crossed over to her other side
+        expect(last[2]).toBeLessThan(data.bones.Hips[2]); // at her back
+        expect(Math.max(...s.path.map((q) => q.p[1]))).toBeGreaterThan(data.bones.Neck[1] - 0.08); // over her shoulder
+        // Laid all the way, never a straight run across a gap (inside her top's neckline the rays met nothing, and it cut through her shoulder).
+        const steps = s.path.slice(1).map((q, i) => Math.hypot(...garment.vec.sub(q.p, s.path[i].p)));
+        expect(Math.max(...steps), `${girl.id}: the longest step along the strap`).toBeLessThan(0.03);
+      }
+      const kinds = built.hardware.map((h) => h.kind).sort();
+      expect(kinds).toEqual(['bibButton', 'bibButton', 'clasp', 'clasp', 'sideButton', 'sideButton', 'sideButton', 'sideButton']);
+      expect(built.pockets.bib && built.pockets.rule && built.pockets.hammerLoop).toBeTruthy();
+      // The rule pocket and the hammer loop on her right leg (-x), the pocket on the bib.
+      for (const p of [built.pockets.rule, built.pockets.hammerLoop]) for (const v of p.verts) expect(v.rest[0]).toBeLessThan(data.bones.Hips[0] - 0.05);
+      for (const v of built.pockets.bib.verts) expect(v.rest[1]).toBeGreaterThan(data.waist);
+      // One mesh, as her jeans are.
+      expect(girl.rig.outfitParts.filter((m) => /dungarees/i.test(m.name))).toHaveLength(1);
+    }
+  }, 60000);
+
+  const LOOKS = [
+    ['over her polo', { kind: 'polo' }, /^polo$/],
+    ['over an open plaid', { kind: 'plaid', plaidOpen: true, strapDown: true, sideOpen: true }, /^(plaid|polo)$/],
+    ['over a buttoned plaid', { kind: 'plaid' }, /^(plaid|polo)$/],
+    ['over two polos', { kind: 'doublePolo' }, /^(overPolo|polo)$/],
+    ['over a rugby shirt', { kind: 'rugby', rugbyButtons: 2 }, /^rugby$/],
+  ];
+  for (const [name, style, under] of LOOKS) {
+    it(`have their bib outside the top under it, ${name}, on both girls`, () => {
+      // From in front and a little to either side, over her bust and belly within the bib's width: rays meeting the bib and the top within
+      // 3 cm of each other meet the bib first. (Past its edges the top over the outer side of her bust, and bloused over the waistband at her
+      // sides, is rightly in front of it.) All of the top, as made: under the bib it is left undrawn.
+      for (const girl of girls) {
+        dress(girl, style);
+        let r;
+        girl.rig.withRestPose(() => {
+          r = through(girl.rig, /^dungarees$/, under, { angles: [-15, 0, 15], from: -0.42, to: -0.15, whole: true, span: 0.1 }); // to the bib's top
+        });
+        expect(r.both, `${girl.id}: rays meeting both`).toBeGreaterThan(300);
+        expect(r.wrong / r.both, `${girl.id}: ${r.wrong} of ${r.both} rays met the top first`).toBeLessThanOrEqual(0.002);
+      }
+    }, 60000);
+  }
+
+  it('lay every clasp and button 0.3 mm off the cloth, as made', () => {
+    // Each laid as the game lays it (layOnCloth), the rim of its underside measured back along the way it faces to the cloth under it: the
+    // bib or the hips for the buttons and a strap's clasp, the hanging strap for the clasp of one let down.
+    const { rayHit } = garment;
+    for (const girl of girls) {
+      for (const style of [{}, { strapDown: true, sideOpen: true }]) {
+        dress(girl, style);
+        const { hardware } = made(girl).built;
+        expect(hardware.length).toBe(8);
+        hardware.forEach((h, k) => {
+          const { shape, lay } = polo.layOnCloth(h.b, h.make, h.lift, h.options);
+          const laid = lay(shape.points);
+          const rim = shape.rim.map((i) => laid[i]);
+          const centre = (list) => list.reduce((s, q) => s.add(new THREE.Vector3(...q)), new THREE.Vector3()).divideScalar(list.length);
+          const n = centre(shape.points).sub(centre(shape.rim.map((i) => shape.points[i]))).normalize();
+          const hits = rim.map((q) => rayHit(h.b.on, new THREE.Vector3(...q.rest).addScaledVector(n, 0.01).toArray(), n.clone().negate().toArray()));
+          const label = `${girl.id} ${JSON.stringify(style)} ${h.kind} ${k}`;
+          expect(hits.filter(Boolean).length, `${label}: rim on the cloth`).toBe(rim.length);
+          for (const hit of hits) {
+            expect(hit.t - 0.01, label).toBeGreaterThan(0.0001);
+            expect(hit.t - 0.01, label).toBeLessThan(0.0005);
+          }
+        });
+      }
+    }
+  }, 60000);
+
+  it('hang a strap let down from the back of the waistband, inside her outline from behind, skinned to her hips, its clasp on its end', () => {
+    for (const girl of girls) {
+      dress(girl, { strapDown: true });
+      const { built, data } = made(girl);
+      expect(built.straps).toHaveLength(1);
+      const { hanging } = built;
+      expect(hanging).toBeTruthy();
+      // Her outline from behind at a height: where her body's faces (not her arms' or hands', which hang beside her) cross it, across her,
+      // as spans joined where they overlap: her seat, then each leg with the gap between them outside it.
+      const own = lib.bodyData(girl.rig, lib.bodyMesh(girl.rig));
+      const limb = (i) => /Arm|Hand/.test(own.boneNames[own.verts[i].weights.reduce((a, b) => (b[1] > a[1] ? b : a))[0]] ?? '');
+      const spans = (y) => {
+        const out = [];
+        for (let t = 0; t < own.index.length; t += 3) {
+          const tri = [own.index[t], own.index[t + 1], own.index[t + 2]];
+          if (tri.some(limb)) continue;
+          const xs = [];
+          for (const [a, b] of [[0, 1], [1, 2], [2, 0]]) {
+            const [p, q] = [own.verts[tri[a]].rest, own.verts[tri[b]].rest];
+            if ((p[1] - y) * (q[1] - y) > 0 || p[1] === q[1]) continue;
+            xs.push(p[0] + ((q[0] - p[0]) * (y - p[1])) / (q[1] - p[1]));
+          }
+          if (xs.length >= 2) out.push([Math.min(...xs), Math.max(...xs)]);
+        }
+        out.sort((a, b) => a[0] - b[0]);
+        const joined = [];
+        for (const s of out) {
+          if (joined.length && s[0] <= joined.at(-1)[1] + 1e-4) joined.at(-1)[1] = Math.max(joined.at(-1)[1], s[1]);
+          else joined.push([...s]);
+        }
+        return joined;
+      };
+      for (const v of hanging.verts) {
+        const inside = spans(v.rest[1]).some(([a, b]) => v.rest[0] > a && v.rest[0] < b);
+        expect(inside, `${girl.id}: at ${v.rest[1].toFixed(3)}, x ${v.rest[0].toFixed(3)} outside ${JSON.stringify(spans(v.rest[1]))}`).toBe(true);
+        expect(v.rest[2]).toBeLessThan(data.bones.Hips[2] - 0.05); // behind her
+      }
+      const ys = hanging.verts.map((v) => v.rest[1]);
+      expect(Math.max(...ys)).toBeGreaterThan(data.waist - 0.02); // from the waistband
+      expect(Math.min(...ys)).toBeLessThan(data.waist - 0.35); // hanging down behind her thigh
+      const hips = data.boneNames.indexOf('Hips');
+      expect(hanging.verts[0].weights).toEqual([[hips, 1]]);
+      expect(built.hardware.filter((h) => h.kind === 'clasp' && h.b.on === hanging)).toHaveLength(1);
+    }
+  }, 60000);
+
+  it('gape at her left hip with its button undone, her top showing through', () => {
+    // Rays at her left hip, from the waistband down the opening: how many meet her polo before the dungarees.
+    for (const girl of girls) {
+      const count = () => {
+        let n = 0;
+        girl.rig.withRestPose(() => {
+          const rig = girl.rig;
+          const [top] = shown(rig, /^polo$/).map((m) => flat(m));
+          const cloth = shown(rig, /^dungarees$/).map((m) => flat(m));
+          const own = flat(bodyMesh(rig));
+          const neck = rig.bones.Neck.getWorldPosition(new THREE.Vector3());
+          const turn = rig.root.getWorldQuaternion(new THREE.Quaternion());
+          const up = new THREE.Vector3(0, 1, 0);
+          const caster = new THREE.Raycaster();
+          for (const deg of [70, 90, 110]) {
+            const dir = new THREE.Vector3(0, 0, -1).applyAxisAngle(up, (deg * Math.PI) / 180).applyQuaternion(turn); // from her left
+            const side = new THREE.Vector3().crossVectors(dir, up).normalize();
+            for (let h = -0.6; h <= -0.25; h += 0.004) {
+              for (let s = -0.15; s <= 0.15; s += 0.004) {
+                caster.set(neck.clone().addScaledVector(up, h).addScaledVector(side, s).addScaledVector(dir, -1), dir);
+                caster.far = 2;
+                const [first] = caster.intersectObjects([top, ...cloth, own], false);
+                if (first?.object === top) n++;
+              }
+            }
+          }
+        });
+        return n;
+      };
+      dress(girl, { sideOpen: false });
+      const shut = count();
+      dress(girl, { sideOpen: true });
+      const open = count();
+      expect(open, `${girl.id}: rays meeting her polo first, ${shut} done up and ${open} undone`).toBeGreaterThan(shut + 20);
+    }
+  }, 60000);
+
+  for (const [name, layers, outerRe] of [
+    ['a jumper', { jumper: '#5a4636' }, /^jumper$/],
+    ['the wax jacket', { coat: '#4a4a32' }, /^coat(Placket)?$/],
+  ]) {
+    it(`do not come through ${name} over them, bib or straps`, () => {
+      for (const girl of girls) {
+        for (const style of [{}, { kind: 'plaid', plaidOpen: true, strapDown: true }]) {
+          dress(girl, style, layers);
+          let r;
+          // From her shoulders down to just above the jumper's hem, as the bib and straps are: at the hem itself the legs below show out past
+          // it, as jeans do.
+          girl.rig.withRestPose(() => {
+            r = through(girl.rig, outerRe, /^dungarees$/, { angles: [0, 45, 90, 135, 180, 225, 270, 315], from: -0.41, to: -0.02 });
+          });
+          expect(r.both, `${girl.id}: rays meeting both`).toBeGreaterThan(500);
+          expect(r.wrong / r.both, `${girl.id} ${JSON.stringify(style)}: ${r.wrong} of ${r.both} rays met the dungarees first`).toBeLessThanOrEqual(0.002);
+        }
+      }
+    }, 60000);
+  }
+
+  it('take mud and wet as the other cloth does, their metal shiny and its own colour', async () => {
+    const { GirlMud, mudKindOfPart } = await import('../src/effects/girlMud.js');
+    expect(mudKindOfPart('dungarees', true)).toBe('cloth');
+    const [amy] = girls;
+    new GirlMud(amy.rig);
+    dress(amy, {});
+    const d = amy.rig.outfitParts.find((m) => m.name === 'dungarees');
+    expect(d.material.userData.girlMud).toBe(true);
+    expect(d.geometry.attributes.girlPos).toBeTruthy();
+    expect(d.geometry.attributes.metalAt.count).toBe(d.geometry.attributes.position.count);
+    const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+    d.material.onBeforeCompile(shader, null);
+    expect(shader.vertexShader).toMatch(/vMetalAt = metalAt/);
+    expect(shader.fragmentShader).toMatch(/metalnessFactor = mix\(metalnessFactor/);
     expect(shader.fragmentShader).toMatch(/uGirlMud/);
     amy.rig.onDressed = null;
   });

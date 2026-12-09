@@ -4,7 +4,7 @@
 // feet (npc/bottoms.js). Pure: the scene (sceneSetups.js) does the dressing.
 
 import { HAT_COLOURS, GLOVE_COLOURS, HAIR_BAND_COLOURS } from '../npc/accessories.js';
-import { SOCK_COLOURS } from '../npc/bottoms.js';
+import { SOCK_COLOURS, DUNGAREE_COLOURS } from '../npc/bottoms.js';
 import { GILET_COLOURS, NO_GILET } from '../npc/gilet.js';
 import { RUGBY_COLOURS } from '../npc/outfits.js';
 
@@ -29,6 +29,10 @@ export const OUTFIT_LOOKS = [
   // pair of colours (`rugbyPairs`, RUGBY_COLOURS by girl), all four across the two looks.
   { name: 'a rugby shirt done up', style: { kind: 'rugby', rugbyButtons: 0, popped: false }, rugbyPairs: [1, 0] },
   { name: 'a rugby shirt, both buttons undone', style: { kind: 'rugby', rugbyButtons: 2, popped: false }, rugbyPairs: [2, 3] },
+  // Dungarees in place of her bottoms (#870): over her polo with both straps up and the sides done, and over an open plaid with a strap
+  // down behind her and her left side undone; each girl in her own cloth (`dungareesCloths`, DUNGAREE_COLOURS by girl).
+  { name: 'dungarees over her polo, both straps up', style: { kind: 'polo', popped: false, bottoms: 'dungarees', dungarees: true, strapDown: false, sideOpen: false }, dungareesCloths: [0, 1] },
+  { name: 'dungarees over an open plaid, a strap down and a side undone', style: { kind: 'plaid', plaidOpen: true, popped: false, bottoms: 'dungarees', dungarees: true, strapDown: true, sideOpen: true }, dungareesCloths: [1, 0] },
 ];
 
 /** What goes over it from the rack. */
@@ -99,8 +103,13 @@ export function styleFor(look, girlId, canWear, girlIndex = 0) {
   // A look with a gilet gives each girl her own colour of it.
   const gilet = look.layer?.gilet ? { ...look.layer.gilet, gilet: GILET_COLOURS[girlIndex % GILET_COLOURS.length].colour } : NO_GILET;
   const rugby = ok && o.rugbyPairs ? { rugby: RUGBY_COLOURS[o.rugbyPairs[girlIndex % o.rugbyPairs.length]].colours } : {};
-  return { ...(ok ? o.style : OUTFIT_LOOKS[0].style), ...rugby, ...NO_WEATHER_THINGS, ...(look.accessories?.patch(girlIndex) ?? {}), ...(look.bottoms?.patch(girlIndex) ?? {}), ...gilet };
+  // A look in dungarees keeps them, tucked into her wellies, whatever the next of the bottoms looks would have been (#870).
+  const dungarees = ok && o.style.dungarees ? { bottoms: 'dungarees', socks: null, trainers: false, dungareesColour: DUNGAREE_COLOURS[o.dungareesCloths?.[girlIndex % 2] ?? 0].colour } : {};
+  return { ...NO_DUNGAREES, ...(ok ? o.style : OUTFIT_LOOKS[0].style), ...rugby, ...NO_WEATHER_THINGS, ...(look.accessories?.patch(girlIndex) ?? {}), ...(look.bottoms?.patch(girlIndex) ?? {}), ...gilet, ...dungarees };
 }
+
+/** Out of dungarees for every look not in them, so the next look after one is in the bottoms it says. */
+const NO_DUNGAREES = { dungarees: false, strapDown: false, sideOpen: false };
 
 export function describeLook(look) {
   return `look ${look.number} of ${LOOK_COUNT}: ${look.outfit.name}, ${look.layer.name}${look.accessories ? `, ${look.accessories.name}` : ''}${look.bottoms ? `, ${look.bottoms.name}` : ''}`;

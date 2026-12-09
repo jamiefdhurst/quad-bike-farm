@@ -1822,16 +1822,20 @@ function frontTop(hitAt, X, from, to) {
  * her body), a flat button stood a few millimetres clear of the placket or cuff on one side. Without cloth under it (on the
  * collar's stand) it keeps `b.anchor`'s skin, as before. `lay` returns { bind, weights, rest } for each point (`rest` as she stands).
  */
-export function layOnCloth(b, make, lift = 0.0003) {
+export function layOnCloth(b, make, lift = 0.0003, { flat = false } = {}) {
   const down = (from, n) => {
     const hit = b.on && rayHit(b.on, add(from, scale(n, 0.01)), scale(n, -1));
     if (!hit) return null;
     const [p0, p1, p2] = hit.tri.map((i) => b.on.verts[i].rest);
-    return { v: inTriangle(b.on, hit.tri, hit.bary), face: norm(cross(sub(p1, p0), sub(p2, p0))) };
+    const v = inTriangle(b.on, hit.tri, hit.bary);
+    // `flat`: on the face the ray met rather than where her blended skin carries that spot (a few tenths of a millimetre off it where
+    // her bones change across a large face, as at her hips: dungarees' buttons, #870).
+    if (flat) v.rest = add(from, scale(n, 0.01 - hit.t));
+    return { v, face: norm(cross(sub(p1, p0), sub(p2, p0))) };
   };
   const mid = down(b.centre, b.normal);
   if (!mid) {
-    return { shape: make(b.centre, b.normal), lay: (points) => points.map((pt) => ({ bind: unskin(b.anchor.skin, pt), weights: b.anchor.weights })) };
+    return { shape: make(b.centre, b.normal), lay: (points) => points.map((pt) => ({ bind: unskin(b.anchor.skin, pt), weights: b.anchor.weights, skin: b.anchor.skin })) };
   }
   const normal = dot(mid.face, b.normal) < 0 ? scale(mid.face, -1) : mid.face;
   const centre = add(mid.v.rest, scale(normal, lift));
@@ -1842,7 +1846,7 @@ export function layOnCloth(b, make, lift = 0.0003) {
       // A point past the cloth's edge (a rim over a turned-down side) keeps the skin of the cloth under its middle.
       const at = under ?? mid.v;
       const rest = under ? add(under.rest, scale(normal, h + lift)) : pt;
-      return { bind: unskin(at.skin, rest), weights: at.weights, rest };
+      return { bind: unskin(at.skin, rest), weights: at.weights, rest, skin: at.skin };
     });
   return { shape: make(centre, normal), lay };
 }

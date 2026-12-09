@@ -4,8 +4,9 @@ import { buildTop, buildInset, buttonShape, slitShape, layOnCloth, poloFields, t
 import { buildTie } from './tie.js';
 import { shirtButtonsUndone } from './outfits.js';
 import { buildCropTop } from './crop.js';
-import { buildShorts, SHORTS, BOTTOM_CUTS } from './shorts.js';
+import { buildShorts, SHORTS, BOTTOM_CUTS, DUNGAREES } from './shorts.js';
 import { bottomsOf, feetOf, BOTTOM_COLOURS, TRAINER_COLOUR } from './bottoms.js';
+import { buildDungarees, DUNGAREE_PARTS } from './dungarees.js';
 import { bottomsMaterial, trackBend } from './bottomsLook.js';
 import { buildCollar, COLLAR, COAT_COLLAR, SHIRT_COLLAR, SHIRT_UNDER_COLLAR, OVER_COLLAR, POINT_COLLAR, POLO_UNDER_SHIRT_COLLAR, GILET_COLLAR, RUGBY_COLLAR } from './collar.js';
 import { buildHood, lowerHood, intoHood, chestShare, tartan } from './hood.js';
@@ -2818,6 +2819,51 @@ function addBottom(rig, color, coat = false, kind = 'shorts', tucked = true) {
   trackBend(mesh, rig, uniforms);
 }
 
+const DUNGAREE_CLEAR = 0.005; // a bib stands at least this far out from the top under it (m)
+// A plaid or a rugby shirt tucked in under dungarees as her polo is into her shorts: untucked, its tail stood out over their front below
+// the bib and in behind it above (#870).
+// Held to her under the bib, it hangs off her below her bust no further than her polo does.
+const TUCKED_IN = { tucked: true, hemDrop: POLO.hemDrop, tuckEase: POLO.tuckEase, blouse: POLO.blouse, hemBand: 0, hemEase: null, clearShorts: 0, vent: null, hangSlope: POLO.hangSlope, hangMax: POLO.hangMax };
+
+/**
+ * Dungarees (#870, dungarees.js) over `under`, the top she has on: their bib stood clear of it, their straps laid over it, and their
+ * clasps, buttons and pockets laid on them, all one mesh of her bottoms' cloth with the metal its own colour. Kept as a top is (wearTop),
+ * so what goes over them can tuck them in and hide them where they are covered.
+ */
+function addDungarees(rig, style, unders) {
+  const body = bodyMesh(rig);
+  if (!body || !['Spine', 'Hips', 'Neck', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg', 'LeftFoot', 'RightFoot'].every((b) => rig.bones[b])) return null;
+  // From her covered body, as the tops are: bridged across her cleavage, so the bib is too.
+  const data = bodyData(rig, body, { cover: true });
+  // Clear of all she has on under it: her polo shows between an open plaid's fronts, over the bib's top.
+  const shells = unders.filter((u) => u?.built).map((u) => u.built.shell);
+  const top = shells.length ? { verts: shells.flatMap((s) => s.verts), tris: [] } : null;
+  let base = 0;
+  for (const s of shells) {
+    top?.tris.push(...s.tris.map((t) => t.map((i) => i + base)));
+    base += s.verts.length;
+  }
+  const built = buildDungarees(data, { top, sideOpen: style.sideOpen ? 1 : 0, strapDown: !!style.strapDown, gap: DUNGAREE_CLEAR });
+  const cloth = new THREE.Color(style.dungareesColour ?? BOTTOM_COLOURS.dungarees);
+  const metal = new THREE.Color(DUNGAREE_PARTS.metal);
+  const thread = new THREE.Color(DUNGAREE_PARTS.thread);
+  const colors = [];
+  built.shade.forEach((k, i) => {
+    const c = [cloth, metal, thread][built.tone[i]] ?? cloth;
+    colors.push(c.r * k, c.g * k, c.b * k);
+  });
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide });
+  const { shell } = built;
+  const mesh = skinnedFromArrays(rig, body, data, 'dungarees', { positions: shell.verts.map((q) => q.bind), normals: shell.normals, weights: shell.verts.map((q) => q.weights), colors, index: shell.tris.flat() }, mat);
+  mesh.updateMatrixWorld(true);
+  const metre = 1 / mesh.matrixWorld.getMaxScaleOnAxis();
+  const uHem = Math.max(...built.legs.map((l) => l[0]));
+  const uniforms = bottomsMaterial(mat, mesh.geometry, 'dungarees', { legs: built.legs, metre, uHem, tuckU: DUNGAREES.tuckFrom, metal: built.metal });
+  trackBend(mesh, rig, uniforms);
+  // Under a jumper or a wax jacket the bib, which hangs off her below her bust, is drawn in under it as far as it needs.
+  return { data, built, spec: DUNGAREES, mesh, pristine: shell.verts.map((v) => [v.rest, v.bind]), applied: [], wanted: [], tuck: { most: 0.035, gap: 0.005 }, hideEdges: true };
+}
+
 /** Per-vertex normals for plain arrays (each vertex the sum of its faces). */
 function smoothArrayNormals(positions, index) {
   const sums = positions.map(() => new THREE.Vector3());
@@ -2869,15 +2915,19 @@ function addEachGarment(rig, outfit) {
   const beneath = kind === 'cardigan' ? style.cardiganOver ?? 'polo' : null;
   const cardiganOn = kind === 'cardigan' && !suited;
   const rugby = kind === 'rugby'; // a rugby shirt in place of her polo (#869)
+  // Dungarees (#870) in place of her bottoms, over whatever she has on top, which is tucked into them: a plaid or a rugby shirt too.
+  const dung = bottomsOf(style) === 'dungarees' && !suited && kind !== 'cropTop';
+  const tuckedIn = dung ? TUCKED_IN : {};
   if (kind === 'cropTop') wear(rig, 'cropTop', [style.crop], () => addCrop(rig, style.crop));
-  else if (rugby) outer = wearTop(rig, 'rugby', style.rugby ?? ['#1f2d4f', '#d8a93a'], { ...RUGBY, open: style.rugbyButtons ?? 0 });
+  else if (rugby) outer = wearTop(rig, 'rugby', style.rugby ?? ['#1f2d4f', '#d8a93a'], { ...RUGBY, open: style.rugbyButtons ?? 0, ...tuckedIn });
   else if (outfit.polo && (!shirtTie || style.shirtOverPolo) && beneath !== 'shirt') polo = wearTop(rig, 'polo', outfit.polo, { ...POLO, ...logoOf(POLO, outfit.logo), ...(outfit.poloCut ?? {}), open: kind === 'doublePolo' ? style.underOpen ?? 0 : shirtTie ? 0 : open }); // done up under a shirt and tie, so its placket and collar show in the shirt's open neck
   if (kind === 'doublePolo') outer = wearTop(rig, 'overPolo', style.over, { ...OVER_POLO, open });
-  const shut = { ...(polo ? PLAID_OVER : PLAID), open: shirtButtonsUndone(style) };
+  const shut = { ...(polo ? PLAID_OVER : PLAID), open: shirtButtonsUndone(style), ...tuckedIn };
   if (kind === 'plaid' || beneath === 'plaid') {
     // Open all the way down and nothing over it, its fronts blow in the wind (clothWindView.js, #188): the shirt, its placket and buttons.
-    const free = kind === 'plaid' && (style.plaidOpen || shut.open >= PLAID.studs) && !outfit.jumper && !style.gilet && !outfit.coat; // still under a gilet too, or its fronts swung out through it
-    outer = wearTop(rig, 'plaid', style.plaid, style.plaidOpen && kind === 'plaid' ? PLAID_OPEN : shut, { free }, (parts) => {
+    // Not tucked into dungarees, whose bib holds them.
+    const free = kind === 'plaid' && (style.plaidOpen || shut.open >= PLAID.studs) && !outfit.jumper && !style.gilet && !outfit.coat && !dung; // still under a gilet too, or its fronts swung out through it
+    outer = wearTop(rig, 'plaid', style.plaid, style.plaidOpen && kind === 'plaid' ? { ...PLAID_OPEN, ...tuckedIn } : shut, { free }, (parts) => {
       if (free) for (const m of parts) m.userData.openFront = true;
     });
   }
@@ -2892,8 +2942,14 @@ function addEachGarment(rig, outfit) {
     outer = wearTop(rig, 'shirt', style.shirt ?? '#f4f3ef', { ...spec, open: style.shirtButtons ?? 0 });
   }
   if (polo && outer) tuckUnder(polo, outer);
+  // The dungarees over it, before anything goes over them: their bib stood clear of it and their straps laid on it, it tucked in behind them.
+  const under = outer ?? polo;
+  const dungarees = dung ? wear(rig, 'dungarees', [style.dungareesColour ?? null, !!style.strapDown, !!style.sideOpen, sig(outer), sig(polo)], () => addDungarees(rig, style, [outer, polo])) : null;
+  if (dungarees && under) tuckUnder(under, dungarees);
+  if (dungarees && polo && outer) tuckUnder(polo, dungarees);
   const cardigan = cardiganOn ? wearTop(rig, 'cardigan', style.cardigan, cardiganCut(style, sleevesUp)) : null;
   if (cardigan && (outer ?? polo)) tuckUnder(outer ?? polo, cardigan);
+  if (cardigan && dungarees) tuckUnder(dungarees, cardigan);
   // The layers over her top from the inside out (gilet.js, TOP_LAYERS): a jumper, then a gilet (#184), then the wax jacket, each fitted
   // over the one before it.
   // In a boiler suit (#185) they are hung up: the suit goes over her top alone.
@@ -2907,12 +2963,14 @@ function addEachGarment(rig, outfit) {
   // jumper crossed back inside it and the top showed through (#1143).
   const top = cardigan ?? outer ?? polo;
   if (jumper && top) tuckUnder(top, jumper);
+  if (jumper && dungarees) tuckUnder(dungarees, jumper);
   const gilet = layers.includes('gilet') ? wearGilet(rig, style, jumper) : null;
   if (gilet && (jumper ?? top)) tuckUnder(jumper ?? top, gilet);
+  if (gilet && dungarees) tuckUnder(dungarees, gilet);
   // Her polo under a second polo hidden as under a jumper: with her arms moving (driving, holding on), it came a few millimetres
   // out through the second one round her armpits, a split under the arm (#306). Under a gilet, as under any layer, but for her sleeves.
-  hideUnder(polo, outer, cardigan, jumper, gilet);
-  hideUnder(outer, cardigan, jumper, gilet);
+  hideUnder(polo, outer, dungarees, cardigan, jumper, gilet);
+  hideUnder(outer, dungarees, cardigan, jumper, gilet);
   hideUnder(cardigan, jumper, gilet);
   hideUnder(jumper, gilet);
   // A collar lies on its own top and on the jumper over everything (its neck is low enough for collars to come out over it), never
@@ -2963,6 +3021,11 @@ function addEachGarment(rig, outfit) {
     tuckUnder(jumper ?? top, coat);
     hideUnder(jumper ?? top, gilet, coat);
   }
+  // Dungarees under what goes over them (#870): tucked inside it, and not drawn where it covers them.
+  if (coat && dungarees) tuckUnder(dungarees, coat);
+  hideUnder(dungarees, cardigan, jumper, gilet, coat);
+  // Her top's logo or badge, on her chest where the bib goes over it: drawn, it stood on the top through the bib's top edge.
+  for (const part of rig.outfitParts) if (/^(polo|rugby)Logo$/.test(part.name)) part.visible = !dungarees;
   // The gilet's welts and straw lie on its cloth, wholly under a wax jacket over it: drawn, they came through the coat at her hips.
   for (const part of rig.outfitParts) if (part.name === 'giletPockets') part.visible = !layers.includes('coat');
   // A cardigan's patch pockets lie on it at her hips, wholly under any layer over it: drawn, they came through a jumper and the wax jacket (#868).
@@ -2977,8 +3040,9 @@ function addEachGarment(rig, outfit) {
     // rule pocket down the outside of her right thigh.
     wear(rig, 'boiler', [outfit.overalls], () => addBottom(rig, outfit.overalls, true, 'boiler', false));
     wear(rig, 'rulePocket', [outfit.overalls], () => addRulePocket(rig, outfit.overalls));
-  } else if (outfit.shorts) {
-    const kind = bottomsOf(style);
+  } else if (outfit.shorts && !dungarees) {
+    // Dungarees set over a crop-top from the panel or console aren't built (no top to lay them on): her jeans instead (#870).
+    const kind = bottomsOf(style) === 'dungarees' ? 'jeans' : bottomsOf(style);
     const tucked = !(feet.trainers && outfit.wellies);
     // Under a coat or a jumper tied round her waist (#186), the seat hangs no further off her than they do.
     const covered = !!outfit.coat || !!outfit.jumperTied;
@@ -3045,7 +3109,8 @@ function hideUnder(top, ...layers) {
   const key = `${sig(top)}|${over.map(sig).join()}`;
   if (top.hiddenKey === key) return; // the same layers over the same cloth as at her last fitting (#872)
   const shell = top.built.shell;
-  const hidden = over.map((l) => hiddenUnder(shell, l.built.shell));
+  // Dungarees' straps are edges all along (so what is under them stays drawn) but hide under a layer as the rest of them does (#870).
+  const hidden = over.map((l) => hiddenUnder(shell, l.built.shell, top.hideEdges ? { ownEdges: false } : undefined));
   const covered = (i) => hidden.some((h) => h[i]);
   // In the strip turned in at a sleeve's edge, two of three covered is enough: a point alone in the crease between her arm and her side,
   // where the cloth nearest it is the layer's side rather than its sleeve, was left drawn among hidden ones, a sliver inside the
@@ -3105,7 +3170,7 @@ function settle(top) {
     built.shell.verts.forEach((v, i) => ([v.rest, v.bind] = top.pristine[i]));
     top.applied = [];
   }
-  for (const outer of wanted.slice(top.applied.length)) tuckSleeves(built.shell, outer.built.shell, top.data);
+  for (const outer of wanted.slice(top.applied.length)) tuckSleeves(built.shell, outer.built.shell, top.data, top.tuck); // dungarees' bib is drawn in further (#870)
   top.applied = [...wanted];
   const attr = top.mesh.geometry.attributes.position;
   const v = new THREE.Vector3();

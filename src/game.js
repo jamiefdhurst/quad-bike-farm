@@ -1315,6 +1315,7 @@ export class Game {
     const shirtTieRandom = createRandom((this.farmSeed ^ 0x7e1e) + this.farm.day * 7919); // the shirt and tie's own, so it moved nobody's other outfits
     const cardiganRandom = createRandom((this.farmSeed ^ 0xca2d) + this.farm.day * 7919);
     const rugbyRandom = createRandom((this.farmSeed ^ 0x2b9e) + this.farm.day * 7919);
+    const dungareesRandom = createRandom((this.farmSeed ^ 0xd06a) + this.farm.day * 7919);
     const ponytailRandom = createRandom((this.farmSeed ^ 0x9a17) + this.farm.day * 7919); // her hair tied back (npc/ponytail.js), its own too
     this.ponytailParams = { ...DEFAULT_PONYTAIL_PARAMS };
     const dealWeatherWear = weatherWear(this.farmSeed, this.farm.day, this.weather, (this.weatherWearParams = { ...DEFAULT_WEATHER_WEAR_PARAMS })); // a hat and gloves, sunglasses or a hair band, and her bottoms and feet, for the day's weather (npc/accessories.js, npc/bottoms.js), on streams of their own
@@ -1337,6 +1338,10 @@ export class Game {
         cardiganPushed: !!c.character.cardiganPushed,
         rugger: rugbyRandom, // a rugby shirt (#869), from its own stream
         rugbyButtons: c.character.rugbyButtons,
+        bib: dungareesRandom, // dungarees (#870), from their own stream
+        dungarees: c.character.bottomOdds?.dungarees ?? 0,
+        strapDown: c.character.strapDownChance ?? 0,
+        sideOpen: c.character.sideOpenChance ?? 0,
         p: this.outfitParams,
       });
       if (outfitsFor(c.character.outfitOdds).includes(forcedOutfit)) style.kind = forcedOutfit; // ?outfit=plaid puts both girls in it, to look at

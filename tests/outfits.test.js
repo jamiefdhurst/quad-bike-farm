@@ -389,3 +389,96 @@ describe('a rugby shirt', () => {
     for (const g of CHARACTERS.filter((c) => c.outfitOdds)) expect(outfitsFor(g.outfitOdds)).toContain('rugby');
   });
 });
+
+// Dungarees in place of her long bottoms (#870), from a stream of their own, over a polo, a plaid, two polos or a rugby shirt.
+describe('dungarees', () => {
+  const girl = (id) => CHARACTERS.find((c) => c.id === id);
+  const optsFor = (g, more = {}) => ({
+    popped: g.poppedChance,
+    underOpen: g.underOpen,
+    shirtButtons: g.shirtButtons,
+    tieLoose: g.tieLooseChance,
+    cardiganOpenChance: g.cardiganOpenChance,
+    cardiganButtons: g.cardiganButtons,
+    cardiganPushed: g.cardiganPushed,
+    rugbyButtons: g.rugbyButtons,
+    dungarees: g.bottomOdds.dungarees,
+    strapDown: g.strapDownChance,
+    sideOpen: g.sideOpenChance,
+    ...more,
+  });
+
+  it('come to Jess more often than Amy, only over a polo, a plaid, two polos or a rugby shirt, with her own strap and side', () => {
+    const deals = (id, more = {}) => {
+      const g = girl(id);
+      const random = createRandom(71);
+      const bib = createRandom(72);
+      const rugger = createRandom(73);
+      const knit = createRandom(74);
+      return Array.from({ length: 6000 }, () => dealOutfit(random, g.outfitOdds, optsFor(g, { bib, rugger, knit, extra: random, ...more })));
+    };
+    const amy = deals('amy');
+    const jess = deals('jess');
+    const share = (list) => list.filter((o) => o.dungarees).length / list.length;
+    expect(share(jess)).toBeGreaterThan(share(amy));
+    expect(share(amy)).toBeGreaterThan(0.04);
+    expect(share(jess)).toBeGreaterThan(0.09);
+    for (const o of [...amy, ...jess].filter((x) => x.dungarees)) expect(['polo', 'plaid', 'doublePolo', 'rugby']).toContain(o.kind);
+    expect(deals('jess', { cool: true }).some((o) => o.kind === 'cardigan' && o.dungarees)).toBe(false);
+    // Amy both straps up and both sides done; Jess often a strap down and a side undone, never either out of them.
+    expect(amy.some((o) => o.strapDown || o.sideOpen)).toBe(false);
+    const in_ = jess.filter((o) => o.dungarees);
+    expect(in_.filter((o) => o.strapDown).length / in_.length).toBeGreaterThan(0.5);
+    expect(in_.filter((o) => o.sideOpen).length / in_.length).toBeGreaterThan(0.35);
+    expect(jess.some((o) => !o.dungarees && (o.strapDown || o.sideOpen))).toBe(false);
+    // In both cloths.
+    expect(new Set(in_.map((o) => o.dungareesColour)).size).toBe(2);
+  });
+
+  it('take the place of her long bottoms, never her shorts, tucked into her wellies', async () => {
+    const { bottomsOf, feetOf, withDungarees } = await import('../src/npc/bottoms.js');
+    expect(bottomsOf({ dungarees: true, bottoms: 'jeans' })).toBe('dungarees');
+    expect(bottomsOf({ dungarees: true, bottoms: 'joggers' })).toBe('dungarees');
+    expect(bottomsOf({ dungarees: true, bottoms: 'shorts' })).toBe('shorts');
+    expect(bottomsOf({ dungarees: false, bottoms: 'jeans' })).toBe('jeans');
+    expect(feetOf({ dungarees: true, bottoms: 'leggings', trainers: true, socks: '#d8cfbd' })).toEqual({ trainers: false, wellies: true, socks: null });
+    expect(bottomsOf(withDungarees({ bottoms: 'shorts' }))).toBe('dungarees');
+    expect(bottomsOf(withDungarees({ bottoms: 'dungarees' }, false))).toBe('jeans');
+  });
+
+  it("take their days from their own stream: on the same seed and day every other deal is as it was, both girls'", () => {
+    const amy = girl('amy');
+    const jess = girl('jess');
+    const own = (o) => Object.fromEntries(Object.entries(o).filter(([k]) => !['dungarees', 'strapDown', 'sideOpen', 'dungareesColour'].includes(k)));
+    let days = 0;
+    for (let day = 0; day < 400; day++) {
+      const seed = 0x87 + day * 7919;
+      for (const cool of [false, true]) {
+        const run = (bib) => {
+          const random = createRandom(seed);
+          const extra = createRandom(seed ^ 0x7e1e);
+          const knit = createRandom(seed ^ 0xca2d);
+          const rugger = createRandom(seed ^ 0x2b9e);
+          const out = [amy, jess].map((g) => dealOutfit(random, g.outfitOdds, optsFor(g, { cool, extra, knit, rugger, bib })));
+          return { out, next: [random(), extra(), knit(), rugger()] }; // every other stream drawn as far either way
+        };
+        const before = run(null);
+        const after = run(createRandom(seed ^ 0xd06a));
+        expect(after.next).toEqual(before.next);
+        after.out.forEach((o, k) => {
+          expect(own(o)).toEqual(own(before.out[k]));
+          if (o.dungarees) days++;
+        });
+        expect(before.out.some((o) => o.dungarees)).toBe(false);
+      }
+    }
+    expect(days).toBeGreaterThan(40);
+  });
+
+  it('say what she has on', () => {
+    expect(describeOutfit({ kind: 'polo', bottoms: 'jeans', dungarees: true, dungareesColour: '#4f6f9a' })).toBe('her polo, mid-blue denim dungarees tucked into her wellies');
+    expect(describeOutfit({ kind: 'polo', bottoms: 'joggers', dungarees: true, dungareesColour: '#3b4868', strapDown: true, sideOpen: true })).toBe(
+      'her polo, faded navy drill dungarees tucked into her wellies, a strap down, a side undone',
+    );
+  });
+});

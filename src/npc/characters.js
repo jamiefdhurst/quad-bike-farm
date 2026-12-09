@@ -41,7 +41,9 @@ export const CHARACTERS = [
     ponytailChance: 0.35, // her hair tied back about one day in three (npc/ponytail.js)
     // For the weather (npc/accessories.js): she feels the cold, so nearly always a hat and gloves on a frosty day.
     accessoryOdds: { hat: 0.9, gloves: 0.85, sunglasses: 0.45, hairBand: 0.35, bobble: 0 },
-    bottomOdds: { shorts: 0.85, jeans: 0.5, leggings: 0.25, joggers: 0.25, socks: 0.6, trainers: 0.15 }, // the cold one: jeans most, socks on more days than not (npc/bottoms.js)
+    bottomOdds: { shorts: 0.85, jeans: 0.5, leggings: 0.25, joggers: 0.25, socks: 0.6, trainers: 0.15, dungarees: 0.08 }, // the cold one: jeans most, socks on more days than not (npc/bottoms.js); dungarees about one day in twelve she isn't in shorts (#870)
+    strapDownChance: 0, // in dungarees, both straps up (#870)
+    sideOpenChance: 0, // and both sides done up
     giletOdds: { gilet: 0.45, chest: 0.3 }, // the cold one: a gilet on nearly half the cool days (npc/gilet.js)
     overallsOdds: 1, // she pulls her boiler suit on for every job at the bench (npc/overalls.js, #185)
     jumperTieChance: 0.5, // tidy: half the time she walks her jumper back to the rail rather than tying it round her waist (npc/jumpers.js, #186)
@@ -146,7 +148,9 @@ export const CHARACTERS = [
     ponytailChance: 0.15, // her bob tied back now and then
     // For the weather (npc/accessories.js): her hat has a bobble, and the sunglasses and a hair band come out more often.
     accessoryOdds: { hat: 0.7, gloves: 0.55, sunglasses: 0.75, hairBand: 0.6, bobble: 1 },
-    bottomOdds: { shorts: 1, jeans: 0.3, leggings: 0.4, joggers: 0.3, socks: 0.45, trainers: 0.6 }, // shorts whenever she can, and trainers on a dry warm day she may regret (npc/bottoms.js)
+    bottomOdds: { shorts: 1, jeans: 0.3, leggings: 0.4, joggers: 0.3, socks: 0.45, trainers: 0.6, dungarees: 0.15 }, // shorts whenever she can, and trainers on a dry warm day she may regret (npc/bottoms.js); dungarees about one day in seven she isn't in shorts (#870)
+    strapDownChance: 0.65, // in dungarees, one strap often left down hanging behind her (#870)
+    sideOpenChance: 0.5, // and a side button undone half the time
     giletOdds: { gilet: 0.3, chest: 0.35 }, // less often than Amy: she runs warm (npc/gilet.js)
     overallsOdds: 0, // never bothers with a boiler suit, and gets grease on her clothes (npc/overalls.js, #185)
     jumperTieChance: 0.9, // nearly always ties her jumper round her waist rather than walking it back to the rail (npc/jumpers.js, #186)

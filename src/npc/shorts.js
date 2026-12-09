@@ -8,6 +8,7 @@
 // leg, and in wellies end tucked in close inside the welly's shaft.
 
 import { weld, subdivide, cut, openEdges, smoothNormals, applySkin, unskinDir, drape, vec } from './garmentMesh.js';
+import { bustOf } from './crop.js';
 
 const { sub, add, scale, dot, norm } = vec;
 const smooth01 = (t) => {
@@ -57,8 +58,32 @@ export const JOGGERS = { ...LONG, cuff: 0.045, cuffEase: 0.005, hemBand: 0.045, 
  */
 export const BOILER_LEGS = { ...LONG, hemAbove: 0.12, hemBand: 0.02, hemShade: 0.86, seatMax: 0.016, bandShade: 1, bandEase: 0.008, profile: [[0, 0.01], [0.15, 0.018], [0.6, 0.022], [1, 0.027], [1.2, 0.032], [1.6, 0.036], [2, 0.036]] };
 
-/** The cut for each kind of bottoms (bottoms.js BOTTOM_KINDS), and the boiler suit's legs. */
-export const BOTTOM_CUTS = { shorts: SHORTS, jeans: JEANS, leggings: LEGGINGS, joggers: JOGGERS, boiler: BOILER_LEGS };
+/**
+ * Bib and brace dungarees (#870): the jeans' legs and seat, a little looser, tucked into her wellies, with a square bib cut from her body
+ * up to the middle of her chest, standing outside the top under it (outfit.js stands it clear of that top), and an opening at each hip
+ * buttoned twice, the upper one sometimes undone so it gapes. Its straps, clasps, buttons and pockets are laid on it (dungarees.js).
+ */
+export const DUNGAREES = {
+  ...JEANS,
+  // As close as the jeans at her hips and seat, where a jumper's or a wax jacket's hem lies over them (looser, they came out under it),
+  // looser down her thighs and at her knees.
+  profile: [[0, 0.006], [0.12, 0.01], [0.3, 0.012], [0.6, 0.017], [1, 0.019], [1.4, 0.015], [2, 0.014]],
+  bib: {
+    top: 0.045, // its top edge this far above the fullest part of her bust, as she stands (m): the middle of her chest
+    half: 0.105, // half its width, either side of her front's middle: wider, its corners were in the crease by her armpit, which her arms raised move
+    hem: 0.012, // its hemmed edge, turned in and stitched
+    ease: 0.007, // off her covered body, before it is stood clear of her top
+    front: 0.07, // and only her front: no further back than this in front of her hip joints (m)
+  },
+  opening: {
+    depth: 0.1, // each hip's opening runs this far down from the top of the waistband
+    gap: 0.022, // undone, it gapes this far either side of the seam at the waistband, closing to nothing at its foot
+    forward: 0.012, // the seam this far forward of her hip joint's depth
+  },
+};
+
+/** The cut for each kind of bottoms (bottoms.js BOTTOM_KINDS), the boiler suit's legs and the dungarees. */
+export const BOTTOM_CUTS = { shorts: SHORTS, jeans: JEANS, leggings: LEGGINGS, joggers: JOGGERS, boiler: BOILER_LEGS, dungarees: DUNGAREES };
 
 const along = (profile, u) => {
   if (u <= profile[0][0]) return profile[0][1];
@@ -74,7 +99,7 @@ const along = (profile, u) => {
  * The lines the shorts are cut along (below 0 is inside). `body` as for polo.js's topFields. A long cut (`p.long`) ends at her ankle, or
  * tucked inside her wellies with `tucked`; each leg's `u(v)` is how far down it a point is (0 her hip joint, 1 her knee, 2 her ankle).
  */
-export function shortsFields(body, p = SHORTS, { tucked = false } = {}) {
+export function shortsFields(body, p = SHORTS, { tucked = false, sideOpen = 0 } = {}) {
   const { bones, boneNames, waist } = body;
   const waistField = (v) => v.rest[1] - waist; // level as she stands (level in the stored pose dips at her back)
   const leg = (side) => {
@@ -103,7 +128,43 @@ export function shortsFields(body, p = SHORTS, { tucked = false } = {}) {
     const hemAt = !p.long ? at : tucked ? kneeS + (p.tuckAt - 1) * shin : kneeS + shin - p.hemAbove;
     return { field: (v) => legness(v) * (s(v) - hemAt) - (1 - legness(v)) * 0.05, legness, s, u, centre, at: hemAt, thigh: kneeS };
   };
-  return { waistField, left: leg('Left'), right: leg('Right') };
+  const F = { waistField, topField: waistField, left: leg('Left'), right: leg('Right') };
+  if (p.bib) Object.assign(F, bibFields(body, p, F, { sideOpen }));
+  return F;
+}
+
+/**
+ * A bib's lines (#870): `bibField` below 0 on the bib (a square on her front from her waist to `bib.top` above her bust's fullest,
+ * `bib.half` either side of her front's middle), `topField` the dungarees' top edge (her waist, or the bib's edge, whichever is higher),
+ * scaled so its hem line is `bib.hem` in from the bib's edge where the waistband's is `band` down from her waist. Each hip's opening:
+ * `seam(v, side)` how far forward of the seam a point is (side 1 her left), `inOpening(v, side)` whether it is on that opening's height and
+ * side, and `notch` above 0 in the gap of each one undone (`sideOpen`: 0 none, 1 her left, 2 both).
+ */
+function bibFields(body, p, F, { sideOpen = 0 } = {}) {
+  const { bones, waist } = body;
+  const bust = bustOf(body);
+  const hips = bones.Hips ?? bones.Spine;
+  const neck = bones.Neck;
+  const top = (bust ? bust.y : neck[1] - 0.2) + p.bib.top;
+  const x0 = body.middle ? body.middle(top) : neck[0];
+  const zc = hips[2];
+  const k = p.band / p.bib.hem;
+  // Only her front: further round, under her bust the bib wrapped round the side of her ribs and stood off them as a flap.
+  const zFront = zc + p.bib.front;
+  const bibField = (v) => Math.max(v.rest[1] - top, Math.abs(v.rest[0] - x0) - p.bib.half, zFront - v.rest[2]);
+  const topField = (v) => Math.min(F.waistField(v), k * bibField(v));
+  const o = p.opening;
+  const seam = (v) => v.rest[2] - (hips[2] + o.forward);
+  const inOpening = (v, side) => side * (v.rest[0] - hips[0]) > 0.06 && v.rest[1] > waist - o.depth - 0.03;
+  // Undone, a V from the waistband's top down to the opening's foot.
+  const gap = (y) => o.gap * smooth01((y - (waist - o.depth)) / o.depth);
+  const open = (side) => sideOpen === 2 || (sideOpen === 1 && side === 1);
+  const notch = (v) => {
+    let f = -1;
+    for (const side of [1, -1]) if (open(side) && inOpening(v, side)) f = Math.max(f, gap(v.rest[1]) - Math.abs(seam(v)));
+    return f;
+  };
+  return { bib: { top, x0, half: p.bib.half, zc, bust }, bibField, topField, seam, inOpening, notch, open };
 }
 
 /**
@@ -112,25 +173,41 @@ export function shortsFields(body, p = SHORTS, { tucked = false } = {}) {
  * [u (how far down her leg, as shortsFields), facing (its normal's forward part as she stands, 1 the front of her leg, -1 the back),
  * side (1 her left leg, -1 her right), around (radians round her leg, 0 at her outside, wrapping at her inside)], for the cloth's look and the creases at her knee.
  */
-export function buildShorts(body, p = SHORTS, { tucked = false } = {}) {
+export function buildShorts(body, p = SHORTS, { tucked = false, sideOpen = 0, clear = null } = {}) {
   const { verts, index, boneNames, paint, waist } = body;
-  const F = shortsFields(body, p, { tucked });
-  const fields = [F.waistField, F.left.field, F.right.field];
+  const F = shortsFields(body, p, { tucked, sideOpen });
+  const fields = [F.topField, F.left.field, F.right.field];
   const inside = (v) => fields.every((f) => f(v) <= 0);
   const cloth = new Set(['skin', 'shirt', 'trousers']);
   const bare = /Arm|Hand|Shoulder|Neck|Head|Foot|Toe/;
   const dominant = (v) => boneNames[v.weights.reduce((a, b) => (b[1] > a[1] ? b : a))[0]] ?? '';
   const keepTri = (...tri) =>
     tri.every((i) => cloth.has(paint(i)) && !bare.test(dominant(verts[i]))) && tri.some((i) => inside(verts[i]));
+  // Down each hip's opening (dungarees, #870), from the waistband's top to its foot.
+  const opening = (v) => !!p.bib && (F.inOpening(v, 1) || F.inOpening(v, -1)) && v.rest[1] > waist - p.opening.depth;
 
   // Subdivided flat, not rounded: rounded, at her hips, which bend right over when she sits, the new points (their skinning
   // blended) sank into her lap. Flat they stay on her faces, and the seat has enough points to curve smoothly.
   let mesh = weld(verts, index, keepTri);
   if (p.subdivide) mesh = subdivide(mesh, 0);
-  mesh = cut(mesh, F.waistField, 'waist');
+  if (p.bib) mesh = bibLines(mesh, F, p, body);
+  mesh = cut(mesh, F.topField, 'waist');
+  if (p.bib) mesh = cut(mesh, F.notch, 'side');
   mesh = cut(mesh, F.left.field, 'leg');
   mesh = cut(mesh, F.right.field, 'leg');
   mesh = cut(mesh, (v) => F.waistField(v) + p.band, 'band', { keep: 'both' });
+  if (p.bib) {
+    // The bib's hemmed edge, and a strip down each hip's opening where its front laps over its back.
+    const k = p.band / p.bib.hem;
+    mesh = cut(mesh, (v) => (F.waistField(v) > 0 ? k * F.bibField(v) + p.band : -1), 'bibHem', { keep: 'both' });
+    mesh = cut(mesh, (v) => (opening(v) ? Math.abs(F.seam(v)) - SEAM_STRIP : 1), 'seamStrip', { keep: 'both' });
+    // A cut through a point already on a line drawn in leaves a triangle with no area: nothing to draw, and no way it faces.
+    mesh.tris = mesh.tris.filter((t) => {
+      const [a, b, c] = t.map((i) => mesh.verts[i].rest);
+      const n = vec.cross(sub(b, a), sub(c, a));
+      return Math.hypot(...n) > 1e-10;
+    });
+  }
   mesh = cut(mesh, (v) => F.left.field(v) + p.hemBand, 'hemBand', { keep: 'both' });
   mesh = cut(mesh, (v) => F.right.field(v) + p.hemBand, 'hemBand', { keep: 'both' });
 
@@ -149,7 +226,10 @@ export function buildShorts(body, p = SHORTS, { tucked = false } = {}) {
   const ease = (v) => {
     const band = smooth01((F.waistField(v) + p.band + 0.004) / 0.006); // a small step out at the band's bottom edge
     const e = legEase(v);
-    return Math.max(e, e + (p.bandEase - e) * band);
+    const out = Math.max(e, e + (p.bandEase - e) * band);
+    if (!p.bib) return out;
+    // A bib stands off her evenly above the waistband (it is stood clear of her top after), not proud as a band.
+    return out + (p.bib.ease - out) * smooth01((F.waistField(v) - 0.002) / 0.01);
   };
   for (const v of mesh.verts) {
     v.bind = add(v.bind, scale(v.normal, ease(v)));
@@ -159,7 +239,18 @@ export function buildShorts(body, p = SHORTS, { tucked = false } = {}) {
   // Over the lip all round her at the model's old shirt hem (her seat, her hips), not in under it.
   // On a long cut, only down to her knee: below it the drape filled in the tuck into her wellies and the joggers' gathered cuff.
   drape(mesh, body.split ? p.drape * 4 : p.drape, p.long ? (v) => legOf(v).u(v) < 0.8 : undefined);
+  // Stood clear of what is under it (a bib over her top, outfit.js): before its edges are turned in, so they turn in from where it is.
+  clear?.(mesh);
   const zone = (v) => {
+    if (p.bib && F.waistField(v) > 0.001) {
+      // The bib: its hemmed edge a shade darker all round.
+      if (v.edge === 'waist') return 'band';
+      if (v.edge === 'bibHem') return v.outside ? 'band' : '';
+      return (p.band / p.bib.hem) * F.bibField(v) + p.band > 0 ? 'band' : '';
+    }
+    if (v.edge === 'seamStrip') return v.outside ? '' : 'seam';
+    if (opening(v) && Math.abs(F.seam(v)) < SEAM_STRIP) return 'seam';
+    if (v.edge === 'side') return 'seam';
     if (v.edge === 'band' || v.edge === 'hemBand') return v.outside ? (v.edge === 'band' ? 'band' : 'hem') : '';
     if (v.edge === 'waist') return 'band';
     if (v.edge === 'leg') return 'hem';
@@ -167,7 +258,7 @@ export function buildShorts(body, p = SHORTS, { tucked = false } = {}) {
     if (!tucked && (F.left.field(v) + p.hemBand > 0 || F.right.field(v) + p.hemBand > 0)) return 'hem';
     return '';
   };
-  const shadeOf = { band: p.bandShade, hem: p.hemShade, '': 1 };
+  const shadeOf = { band: p.bandShade, hem: p.hemShade, seam: p.seamShade ?? 0.7, '': 1 };
   const shade = mesh.verts.map((v) => shadeOf[zone(v)]);
 
   // Turned-in edges at the waist and the legs.
@@ -187,7 +278,7 @@ export function buildShorts(body, p = SHORTS, { tucked = false } = {}) {
   for (const [a, b] of openEdges(mesh)) {
     const A = mesh.verts[a];
     const B = mesh.verts[b];
-    if (!['waist', 'leg'].includes(A.edge) || A.edge !== B.edge) continue;
+    if (!['waist', 'leg', 'side'].includes(A.edge) || A.edge !== B.edge) continue;
     const [oa, ob, ia, ib] = [copy(0, a, 0), copy(0, b, 0), copy(1, a, ease(A) - 0.001), copy(1, b, ease(B) - 0.001)];
     tris.push([ob, oa, ia], [ob, ia, ib]);
   }
@@ -207,7 +298,26 @@ export function buildShorts(body, p = SHORTS, { tucked = false } = {}) {
     const turned = Math.atan2(v.rest[0] - c[0], v.rest[2] - c[2]) - (side * Math.PI) / 2;
     return [u, z / len, side, Math.atan2(Math.sin(turned), Math.cos(turned))];
   });
-  return { shell, shade, legs };
+  return { shell, shade, legs, fields: F };
+}
+
+const SEAM_STRIP = 0.0025; // half the width of the dark lap down each hip's opening (m)
+
+/**
+ * Lines drawn into her body before a bib is cut out of it (#870), so its corners come out square and an undone opening's V has points
+ * to follow, however large her triangles: the bib's top and sides, and down each opening its seam and rings across it.
+ */
+function bibLines(mesh, F, p, body) {
+  const { top, x0, half } = F.bib;
+  let m = cut(mesh, (v) => v.rest[1] - top, 'bibLine', { keep: 'split' });
+  m = cut(m, (v) => Math.abs(v.rest[0] - x0) - half, 'bibLine', { keep: 'split' });
+  if (F.open(1) || F.open(-1)) {
+    m = cut(m, (v) => (F.inOpening(v, 1) || F.inOpening(v, -1) ? F.seam(v) : 1), 'seamLine', { keep: 'split' });
+    for (let y = body.waist - 0.012; y > body.waist - p.opening.depth; y -= 0.012) m = cut(m, (v) => v.rest[1] - y, 'ring', { keep: 'split' });
+  }
+  // Only lines drawn in, not edges: nothing else may take them for one.
+  for (const v of m.verts) if (v.edge === 'bibLine' || v.edge === 'seamLine' || v.edge === 'ring') delete v.edge;
+  return m;
 }
 
 /**
