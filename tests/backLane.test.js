@@ -170,6 +170,18 @@ describe('the verge', () => {
       expect(p.s > 100 && p.s < 140).toBe(false);
     }
   });
+
+  it('grows nothing through a passing place\'s tarmac (found testing #1236)', async () => {
+    const { vergePlants } = await import('../src/world/laneVerge.js');
+    let seed = 5;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const plants = vergePlants(road, random);
+    expect(road.bays.length).toBeGreaterThan(5);
+    for (const b of road.bays) {
+      const inBay = plants.filter((p) => p.side === b.side && Math.abs(p.s - b.s) <= b.length / 2 && p.off < road.halfWidth + b.bay);
+      expect(inBay).toEqual([]);
+    }
+  });
 });
 
 describe('the hedgerow trees', () => {

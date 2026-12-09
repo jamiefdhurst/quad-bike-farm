@@ -11,6 +11,13 @@ import { matrixAt } from './hillProps.js';
 export const VERGE_KINDS = { parsley: 0.45, nettle: 0.3, dock: 0.25 }; // the share of the verge each takes
 export const VERGE_STEP = 1.5; // m along the road between plants on a side, on average
 
+/** m a passing place's tarmac widens `road` by on `side` at `s` m along: the bay's full width over its length (roadMesh.js lays it square), else 0. */
+function bayAt(road, s, side) {
+  let w = 0;
+  for (const b of road.bays ?? []) if (b.side === side && Math.abs(s - b.s) <= b.length / 2 + 0.5) w = Math.max(w, b.bay);
+  return w;
+}
+
 /**
  * Where the verge plants go: [{ kind, side, s, off, scale, yaw }] down both sides, `off` m out from the middle, between the carriageway's edge (and the
  * grit beyond it) and a hedge's width short of the hedge. None where `skip(s, side)` says (a gate, the ford, a passing place's bay where the grit is).
@@ -27,7 +34,9 @@ export function vergePlants(road, random, skip = () => false) {
       const kind = pick < VERGE_KINDS.parsley ? 'parsley' : pick < VERGE_KINDS.parsley + VERGE_KINDS.nettle ? 'nettle' : 'dock';
       // They crowd to the hedge's foot, thinner towards the road.
       const off = from + (to - from) * Math.sqrt(random());
-      out.push({ kind, side, s, off, scale: 0.7 + random() * 0.7, yaw: random() * Math.PI * 2 });
+      const plant = { kind, side, s, off, scale: 0.7 + random() * 0.7, yaw: random() * Math.PI * 2 };
+      // None on a passing place's tarmac: dropped after its draws, so every other plant stands where it did (found testing #1236).
+      if (off >= road.halfWidth + bayAt(road, s, side) + 0.35) out.push(plant);
     }
   }
   return out;
