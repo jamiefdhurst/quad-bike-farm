@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { buildTop, buildInset, buttonShape, slitShape, layOnCloth, poloFields, tuckSleeves, hiddenUnder, logoThread, POLO, JUMPER, JUMPER_PUSHED, COAT, SOFTSHELL, PLAID, PLAID_OVER, PLAID_OPEN, OVER_POLO, SHIRT, SHIRT_OVER, SHIRT_ROLLED, SHIRT_ROLLED_OVER, GILET, GILET_OVER_JUMPER, BOILER, cardiganCut, JUMPER_OVER_CARDIGAN, JUMPER_PUSHED_OVER_CARDIGAN, COAT_OVER_CARDIGAN, RIBS, frontMiddle } from './polo.js';
+import { buildTop, buildInset, buttonShape, slitShape, layOnCloth, poloFields, tuckSleeves, hiddenUnder, logoThread, POLO, JUMPER, JUMPER_PUSHED, COAT, SOFTSHELL, PLAID, PLAID_OVER, PLAID_OPEN, OVER_POLO, SHIRT, SHIRT_OVER, SHIRT_ROLLED, SHIRT_ROLLED_OVER, GILET, GILET_OVER_JUMPER, BOILER, cardiganCut, JUMPER_OVER_CARDIGAN, JUMPER_PUSHED_OVER_CARDIGAN, COAT_OVER_CARDIGAN, RIBS, RUGBY, frontMiddle } from './polo.js';
 import { buildTie } from './tie.js';
 import { shirtButtonsUndone } from './outfits.js';
 import { buildCropTop } from './crop.js';
 import { buildShorts, SHORTS, BOTTOM_CUTS } from './shorts.js';
 import { bottomsOf, feetOf, BOTTOM_COLOURS, TRAINER_COLOUR } from './bottoms.js';
 import { bottomsMaterial, trackBend } from './bottomsLook.js';
-import { buildCollar, COLLAR, COAT_COLLAR, SHIRT_COLLAR, SHIRT_UNDER_COLLAR, OVER_COLLAR, POINT_COLLAR, POLO_UNDER_SHIRT_COLLAR, GILET_COLLAR } from './collar.js';
+import { buildCollar, COLLAR, COAT_COLLAR, SHIRT_COLLAR, SHIRT_UNDER_COLLAR, OVER_COLLAR, POINT_COLLAR, POLO_UNDER_SHIRT_COLLAR, GILET_COLLAR, RUGBY_COLLAR } from './collar.js';
 import { buildHood, lowerHood, intoHood, chestShare, tartan } from './hood.js';
 import { COAT_COLLAR_COLOUR } from './coats.js';
 import { measureHead, RIM_BELOW_CROWN } from './helmetView.js';
@@ -784,6 +784,7 @@ function topColours(outfit) {
   if (kind === 'doublePolo' && outfit.style.over) return { ...outfit.colors, shirt: outfit.style.over };
   if (kind === 'shirtTie') return { ...outfit.colors, shirt: outfit.style.shirt ?? '#f4f3ef' };
   if (kind === 'cardigan') return { ...outfit.colors, shirt: outfit.style.cardigan ?? '#d6c8a8' }; // outermost wherever her body could come through (#868)
+  if (kind === 'rugby') return { ...outfit.colors, shirt: outfit.style.rugby?.[0] ?? '#1f2d4f' }; // its first hoop's colour (#869)
   return outfit.colors;
 }
 
@@ -1063,12 +1064,15 @@ function addTop(rig, name, color, spec) {
   const made = { data, built, spec };
   // The polo matches the shirt colour the body is painted under it; the jumper is its own colour, as before. A plaid's colour is
   // its check, drawn by its material, so its shading is all the vertices carry.
-  const tint = new THREE.Color(spec.plaid ? '#ffffff' : color);
+  // A rugby shirt's hoops are drawn by its material too (#869), and its collar, placket and cuffs are plain white twill.
+  const tint = new THREE.Color(spec.plaid || spec.hoops ? '#ffffff' : color);
   const shading = [];
   for (const k of shade) shading.push(tint.r * k, tint.g * k, tint.b * k);
   const fabric = (cut = {}) =>
     spec.plaid
       ? plaidMaterial(color, data, { vertexColors: true, roughness: spec.roughness, side: THREE.DoubleSide }, cut)
+      : spec.hoops && !cut.along && !cut.plain
+        ? hoopMaterial(color, spec.hoop, { vertexColors: true, roughness: spec.roughness, side: THREE.DoubleSide })
       : spec.quilt && !cut.along
         ? giletMaterial(data, spec.quiltKind, { vertexColors: true, roughness: spec.roughness, side: THREE.DoubleSide })
         : spec.suit && !cut.plain
@@ -1114,7 +1118,7 @@ function addTop(rig, name, color, spec) {
     // are, or a few millimetres' difference brought the colour through it (bodyShakeView.js, #1687).
     veeMesh.userData.shakeFrom = inset.verts.map((q) => q.from ?? []);
   }
-  if (built.logo) addLogo(rig, body, data, built.logo, tint, spec.logo);
+  if (built.logo) addLogo(rig, body, data, built.logo, tint, spec.logo.badge ? { ...spec.logo, colours: color } : spec.logo, spec.logo.badge ? `${name}Logo` : 'poloLogo');
   if (built.pocket) {
     // A shirt's chest pocket, in the shirt's cloth, its edges and hem a shade darker.
     const pk = built.pocket;
@@ -1143,6 +1147,7 @@ function addTop(rig, name, color, spec) {
     if (spec.rib) setRibAt(pockets, built.pockets.flatMap((pk) => pk.verts)); // knitted patches, ribbed as the cardigan is
   }
   if (spec.rib) setRibAt(made.mesh, shell.verts);
+  if (spec.hoops) made.mesh.geometry.setAttribute('hoopAt', new THREE.Float32BufferAttribute(shell.verts.flatMap((v) => v.hoop ?? [0, 0]), 2)); // polo.js hoopCoords (#869)
   if (spec.suit) suitFrame(made.mesh);
   if (spec.quilt) {
     // Its dirt is measured from its own hem to its top, and its quilting about her middle (giletMaterial).
@@ -1301,19 +1306,72 @@ function wordLogo(text) {
   return tex;
 }
 
-function addLogo(rig, body, data, logo, tint, spec = {}) {
+/**
+ * A rugby shirt's embroidered badge (#869): a small shield edged in the shirt's first colour, cream inside, with a band of its second colour
+ * across its top and the farm's hare leaping across it in the first. In its own colours, so it reads on either hoop. One map a pair.
+ */
+const badgeMaps = new Map();
+function badgeMap([main, second]) {
+  const key = `${main}|${second}`;
+  if (badgeMaps.has(key)) return badgeMaps.get(key);
+  const canvas = document.createElement('canvas');
+  canvas.width = 96;
+  canvas.height = 112;
+  const ctx = canvas.getContext('2d');
+  const shield = (k) => {
+    // Scaled by k about its middle: square shoulders, straight sides, curving to a point.
+    const at = (x, y) => [48 + (x - 48) * k, 57 + (y - 57) * k];
+    ctx.beginPath();
+    ctx.moveTo(...at(6, 6));
+    ctx.lineTo(...at(90, 6));
+    ctx.lineTo(...at(90, 58));
+    ctx.quadraticCurveTo(...at(88, 92), ...at(48, 108));
+    ctx.quadraticCurveTo(...at(8, 92), ...at(6, 58));
+    ctx.closePath();
+  };
+  shield(1);
+  ctx.fillStyle = main;
+  ctx.fill();
+  shield(0.84);
+  ctx.fillStyle = '#efe8d6';
+  ctx.fill();
+  ctx.save();
+  shield(0.84);
+  ctx.clip();
+  ctx.fillStyle = second;
+  ctx.fillRect(0, 0, 96, 30);
+  ctx.restore();
+  // The hare, in the first colour: the polo's drawing, tinted.
+  const hare = document.createElement('canvas');
+  hare.width = 128;
+  hare.height = 96;
+  const h = hare.getContext('2d');
+  h.drawImage(hareLogo().image, 0, 0);
+  h.globalCompositeOperation = 'source-in';
+  h.fillStyle = main;
+  h.fillRect(0, 0, 128, 96);
+  ctx.drawImage(hare, 16, 40, 64, 48);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  badgeMaps.set(key, tex);
+  return tex;
+}
+
+function addLogo(rig, body, data, logo, tint, spec = {}, name = 'poloLogo') {
   const shirt = tint.clone().convertLinearToSRGB();
-  // A thread of its own (a firm's colours), or the one that stands out most from the shirt.
-  const thread = new THREE.Color(spec.thread ?? logoThread([shirt.r, shirt.g, shirt.b]));
+  // A thread of its own (a firm's colours), or the one that stands out most from the shirt; a badge (#869) is in its own colours.
+  const thread = spec.badge ? new THREE.Color('#ffffff') : new THREE.Color(spec.thread ?? logoThread([shirt.r, shirt.g, shirt.b]));
+  const map = spec.badge ? badgeMap(spec.colours) : spec.text ? wordLogo(spec.text) : hareLogo();
   const index = logo.tris.flat();
   const positions = logo.verts.map((q) => q.bind);
   skinnedFromArrays(
     rig,
     body,
     data,
-    'poloLogo',
+    name,
     { positions, normals: smoothArrayNormals(positions, index), weights: logo.verts.map((q) => q.weights), uvs: logo.uv, index },
-    new THREE.MeshStandardMaterial({ color: thread, map: spec.text ? wordLogo(spec.text) : hareLogo(), alphaTest: 0.5, roughness: 0.75, side: THREE.DoubleSide }),
+    new THREE.MeshStandardMaterial({ color: thread, map, alphaTest: 0.5, roughness: spec.badge ? 0.85 : 0.75, side: THREE.DoubleSide }),
   );
 }
 
@@ -1399,6 +1457,41 @@ ${
       );
   };
   mat.customProgramCacheKey = () => (along ? 'plaidAlong' : 'plaid');
+  return mat;
+}
+
+/**
+ * A rugby shirt's hoops (#869), drawn as the plaid's check is, by its material: broad bands `depth` deep in its two `colours` by turns,
+ * each point's place in them (`hoopAt`, polo.js hoopCoords) worked out on the cloth as she stands, so they run level round her body and
+ * round each arm whichever way she is turned when she is dressed. Where `hoopAt`'s second value is 1 (its cuffs and neck band) it is
+ * plain white twill. Edges softened over a pixel, so they neither stair-step nor shimmer far off. Vertex colours shade it.
+ */
+function hoopMaterial(colours, depth, options = {}) {
+  const mat = new THREE.MeshStandardMaterial(options);
+  const [a, b] = colours.map((c) => new THREE.Color(c));
+  const uniforms = { hoopA: { value: a }, hoopB: { value: b }, hoopWhite: { value: new THREE.Color('#f1eee5') }, hoopDepth: { value: depth } };
+  mat.userData.hoops = uniforms;
+  mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec2 hoopAt;\nvarying vec2 vHoopAt;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHoopAt = hoopAt;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vHoopAt;\nuniform vec3 hoopA;\nuniform vec3 hoopB;\nuniform vec3 hoopWhite;\nuniform float hoopDepth;')
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+{
+  // Its place in a pair of hoops: the first colour over the first half, the second over the other; s is how far inside the first
+  // (above 0) or the second (below 0) it is, in pairs, so an edge is softened over the pixel it falls in.
+  float t = vHoopAt.x / (2.0 * hoopDepth);
+  float s = 0.25 - abs(fract(t + 0.25) - 0.5);
+  float m = clamp(0.5 + s / max(fwidth(t), 1e-4), 0.0, 1.0);
+  diffuseColor.rgb *= mix(mix(hoopB, hoopA, m), hoopWhite, clamp(vHoopAt.y, 0.0, 1.0));
+}`,
+      );
+  };
+  mat.customProgramCacheKey = () => 'hoops';
   return mat;
 }
 
@@ -2775,7 +2868,9 @@ function addEachGarment(rig, outfit) {
   // A cardigan (#868) over her polo, a shirt (no tie) or a plaid buttoned over her polo; hung up in a boiler suit, as a jumper is.
   const beneath = kind === 'cardigan' ? style.cardiganOver ?? 'polo' : null;
   const cardiganOn = kind === 'cardigan' && !suited;
+  const rugby = kind === 'rugby'; // a rugby shirt in place of her polo (#869)
   if (kind === 'cropTop') wear(rig, 'cropTop', [style.crop], () => addCrop(rig, style.crop));
+  else if (rugby) outer = wearTop(rig, 'rugby', style.rugby ?? ['#1f2d4f', '#d8a93a'], { ...RUGBY, open: style.rugbyButtons ?? 0 });
   else if (outfit.polo && (!shirtTie || style.shirtOverPolo) && beneath !== 'shirt') polo = wearTop(rig, 'polo', outfit.polo, { ...POLO, ...logoOf(POLO, outfit.logo), ...(outfit.poloCut ?? {}), open: kind === 'doublePolo' ? style.underOpen ?? 0 : shirtTie ? 0 : open }); // done up under a shirt and tie, so its placket and collar show in the shirt's open neck
   if (kind === 'doublePolo') outer = wearTop(rig, 'overPolo', style.over, { ...OVER_POLO, open });
   const shut = { ...(polo ? PLAID_OVER : PLAID), open: shirtButtonsUndone(style) };
@@ -2804,7 +2899,8 @@ function addEachGarment(rig, outfit) {
   // In a boiler suit (#185) they are hung up: the suit goes over her top alone.
   const layers = suited ? [] : layersOn({ jumper: !!outfit.jumper, gilet: !!style.gilet, coat: !!outfit.coat });
   const jumperCut = cardigan ? (sleevesUp ? JUMPER_PUSHED_OVER_CARDIGAN : JUMPER_OVER_CARDIGAN) : sleevesUp ? JUMPER_PUSHED : JUMPER; // roomier over a cardigan (#868)
-  const jumper = layers.includes('jumper') ? wearTop(rig, 'jumper', outfit.jumper, jumperCut) : null;
+  // Over a rugby shirt it stands clear of her shorts at her hips (#869): the heavy cotton stood clear of them there came 6 mm through it.
+  const jumper = layers.includes('jumper') ? wearTop(rig, 'jumper', outfit.jumper, rugby ? { ...jumperCut, clearShorts: 0.022 } : jumperCut) : null;
   // Her jumper tied round her waist by its sleeves (#186), over her bottoms and the hem of her top; covered by a wax jacket or a suit.
   if (outfit.jumperTied && !suited && !outfit.coat) wear(rig, 'tiedJumper', [outfit.jumperTied], () => addTiedJumper(rig, outfit.jumperTied));
   // The top under a jumper tucked inside it, as a polo is under a shirt: in the hollow under her bust, pushed further out, the
@@ -2833,6 +2929,9 @@ function addEachGarment(rig, outfit) {
     const tie = wear(rig, 'tie', [sig(outer), sig(polo), sig(under), tieColour, !!style.tieLoose, style.tieDrop ?? null], () => addTie(rig, outer, polo, under, tieColour, style));
     // On the polo's collar too, so where the polo's comes up under the shirt's neck at the back, the shirt's lies over it.
     addCollar(rig, outer, [outer, tie, under, ...knit], style.shirt, pop(POINT_COLLAR), 'shirtCollar');
+  } else if (rugby && outer) {
+    // A rugby shirt's white twill collar (#869), out over a jumper's neck as the polo's is.
+    addCollar(rig, outer, [outer, ...knit], '#f1eee5', RUGBY_COLLAR, 'rugbyCollar');
   } else if (beneath === 'shirt' && outer) {
     // A shirt under a cardigan (#868): its point collar out over the cardigan's V.
     addCollar(rig, outer, [outer, ...knit], style.shirt, pop({ ...POINT_COLLAR, clear: 0.005 }), 'shirtCollar'); // a little further off, over its bands

@@ -144,6 +144,28 @@ export const POINT_COLLAR = {
   underShade: 0.94,
 };
 
+// A rugby shirt's white twill collar (#869): stiffer and squarer than the polo's, its stand a little higher at the back and hardly leaning
+// in, a broad fall, and short square points that stay as they are whether its buttons are done or not.
+export const RUGBY_COLLAR = {
+  ...COLLAR,
+  stand: 0.034, // a little higher at the back than the polo's
+  standFront: 0.016,
+  lean: 0.002, // stiff: it hardly leans in
+  roll: 0.008,
+  out: 0.03,
+  drop: 0.008,
+  pointOut: 0.012,
+  pointDrop: 0.022,
+  pointSpread: 0.4,
+  tipRound: 0.01, // square corners
+  thickness: 0.0024, // heavy twill
+  smoothing: 2, // evened out less, so it keeps a crisp line
+  openPoints: null, // its points the same done up or undone
+  edgeBand: 0.5, // a stitched edge
+  edgeShade: 0.9,
+  underShade: 0.9,
+};
+
 // The polo's collar under the shirt: lying close on the polo, so the shirt over it doesn't show it through.
 export const POLO_UNDER_SHIRT_COLLAR = { ...COLLAR, stand: 0.017, standFront: 0.013, out: 0.022, drop: 0.006, pointDrop: 0.012, clear: 0.0015 };
 

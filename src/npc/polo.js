@@ -489,6 +489,50 @@ const OVER = { ease: 0.012, neckEase: 0.013, inset: false, veeEase: 0.018 }; // 
 export const SHIRT_OVER = { ...SHIRT, ...OVER, sleeveEase: 0.019, sleeveFlare: 0.019, cuffEase: 0.015 };
 export const SHIRT_ROLLED_OVER = { ...SHIRT_ROLLED, ...OVER, sleeveEase: 0.019, cuffEase: 0.018 };
 
+// A classic cotton rugby shirt in place of her polo (#869): the shirt's cut in heavier cloth, a little boxy, untucked with its hem a little
+// below her shorts' waistband and a short vent at each side, long sleeves pushed up to mid forearm ending in white twill cuffs, a white
+// twill placket about 14 cm long with two white rubber buttons, a stiff white collar (RUGBY_COLLAR in collar.js) and a small embroidered
+// badge on her left chest. Its broad hoops are drawn by its material along `hoop` (outfit.js hoopMaterial), level round her body and
+// round each arm; its cuffs and neck band plain white.
+export const RUGBY = {
+  ...SHIRT,
+  ease: 0.008, // heavy cotton, a little boxier than the shirt
+  sideEase: 0.011,
+  sleeveLength: 0.45, // pushed up to mid forearm
+  sleeveEase: 0.018,
+  sleeveFlare: 0.02,
+  cuff: 0.035, // a white twill cuff, showing at the end of the pushed-up sleeve
+  cuffEase: 0.018,
+  cuffButtons: false,
+  bandShade: 0.96,
+  tucked: false, // untucked over her shorts
+  hemDrop: 0.06, // a little below their waistband
+  hemBand: 0,
+  hemEase: null,
+  lips: ['neck', 'sleeve', 'hem'],
+  clearShorts: 0.008, // clear of her shorts at her hips, as the plaid is (#1660)
+  vent: { height: 0.035, width: 0.07 }, // a short vent at each side: the hem this much higher at her side, narrowing over this many radians round her
+  placketToHem: null, // a short placket, as a polo's
+  placketPastBust: null,
+  placketLength: 0.14,
+  placketWidth: 0.03,
+  placketShade: 1,
+  buttons: [0.04, 0.095], // two buttons down it
+  topButtonOpen: 0.012,
+  buttonRadius: 0.0065,
+  buttonColour: '#f2f0e8', // white rubber
+  buttonMetal: 0,
+  veeWidths: [0, 0.022, 0.032],
+  veeBows: [1, 1, 0.9],
+  veeStop: 0.01,
+  pocket: null,
+  // A small embroidered shield on her left chest (outfit.js `badgeMap`).
+  logo: { across: 0.075, down: 0.085, width: 0.032, height: 0.038, lift: 0.0007, badge: true },
+  hoops: true, // drawn by its material (outfit.js hoopMaterial)
+  hoop: 0.08, // each hoop this deep
+  roughness: 0.9,
+};
+
 // A plain wool cardigan on a cool day (#868), over her polo, a shirt or a plaid buttoned over her polo: the jumper's cut a little closer,
 // opening down the front to the hem, a V neck to the bottom of her bust with the collar of what's under it laid out over it, a ribbed
 // band 3 cm wide round the neck and up both fronts (the shirt's placket on the bands: its halves along the V, and below it the bands
@@ -917,8 +961,19 @@ export function topFields(body, p = POLO) {
     };
     return { field, s, armness, limb: share(limb), at };
   };
-  const hemField = (v) => waist - p.hemDrop - v.rest[1];
-  return { neckField, left: sleeve('Left'), right: sleeve('Right'), hemField };
+  // A short vent at each side (a rugby shirt's, #869): the hem lifted in a narrow notch where her side is, round her middle, on cloth her
+  // body carries rather than her arms.
+  const left = sleeve('Left');
+  const right = sleeve('Right');
+  const mid = bones.Spine ?? neck;
+  const vent = (v) => {
+    if (!p.vent) return 0;
+    const a = Math.atan2(v.rest[0] - mid[0], v.rest[2] - mid[2]);
+    const off = Math.min(Math.abs(a - Math.PI / 2), Math.abs(a + Math.PI / 2));
+    return p.vent.height * Math.max(0, 1 - off / p.vent.width) * Math.max(0, 1 - left.limb(v) - right.limb(v));
+  };
+  const hemField = (v) => waist - p.hemDrop + vent(v) - v.rest[1];
+  return { neckField, left, right, hemField };
 }
 
 /** The polo's lines; see topFields. */
@@ -956,6 +1011,8 @@ export function buildTop(body, p = POLO) {
   if (p.placket && p.placketPastBust != null && p.placketToHem == null) p = pastBust(mesh, body, p, F.neckField);
   // A cardigan's buttons from the bottom of her bust down (#868).
   if (p.placket && p.veeToBust != null && p.placketToHem != null) p = toBust(mesh, body, p, F.neckField);
+  // A rugby shirt's hoops are placed off the bottom of her bust (hoopPhase, #869), measured before the neck is cut, as the cardigan's buttons are.
+  const bust = p.hoops ? bustBottom(mesh, body, p, F.neckField) : null;
   // An open neck: a V cut into the front of the neckline, down to just above the first button done up (a cardigan's even done right up).
   const vee = p.open || p.veeAlways ? openNeck(mesh, body, p, F.neckField) : null;
   const round = F.neckField;
@@ -971,6 +1028,17 @@ export function buildTop(body, p = POLO) {
   mesh = cut(mesh, F.neckField, 'neck');
   mesh = cut(mesh, F.left.field, 'sleeve');
   mesh = cut(mesh, F.right.field, 'sleeve');
+  if (p.vent) {
+    // A side vent's notch is narrower than her triangles, so lines are drawn in first down each side's middle and either edge of the notch,
+    // low on her body only: the hem's cut then has points to turn at (without them it cut across, the notch 5 mm high, not 3.5 cm).
+    const mid = body.bones.Spine ?? body.bones.Neck;
+    const low = waist - p.hemDrop + p.vent.height + 0.03;
+    for (const a0 of [Math.PI / 2, Math.PI / 2 + p.vent.width, Math.PI / 2 - p.vent.width]) {
+      // sin is 0 at a0 and half a turn on from it, at her other side.
+      const line = (v) => (v.rest[1] > low || F.left.limb(v) + F.right.limb(v) > 0.3 ? 1 : Math.sin(Math.atan2(v.rest[0] - mid[0], v.rest[2] - mid[2]) - a0));
+      mesh = cut(mesh, line, null, { keep: 'split' });
+    }
+  }
   mesh = cut(mesh, F.hemField, 'hem');
   // The bands are drawn into the knit (both sides kept), each side its own copy of the points on the line, so the colour
   // changes sharply there.
@@ -1058,6 +1126,9 @@ export function buildTop(body, p = POLO) {
     return inBand(v);
   };
   const shade = mesh.verts.map((v) => (band(v) ? p.bandShade : 1));
+  // A rugby shirt's hoops (#869): where down her body or along her arm each point is, and its cuffs and neck band plain white.
+  // The crease under her bust where the cloth leaves it is a little below where bustBottom puts its bottom (about 3 cm on both girls).
+  if (p.hoops) hoopCoords(mesh, body, F, band, hoopPhase(p.hoop, bust ? body.bones.Neck[1] - bust.y + 0.03 : null));
 
   // The turned-in edges: a strip from the edge back in towards her body, so it has some thickness.
   const tris = mesh.tris.slice();
@@ -1220,6 +1291,50 @@ export function ribCoords(mesh, body, F) {
       const a = Math.atan2(r[0] - middle[0], r[2] - middle[2]);
       v.rib = [Math.cos(a), Math.sin(a), RIBS.body, r[1]];
     }
+  }
+}
+
+/**
+ * Where in a rugby shirt's hoops each point is (#869), as `v.hoop`: [how far down it is (m), 1 where it is plain white (a cuff or the
+ * neck band, `plain(v)`), else 0]. Down her body it is her height below her Neck bone, so each hoop is level round her; along a sleeve,
+ * how far down the arm it is from her shoulder (the Arm bone), so each goes round the arm, counted on from her shoulder's height so the
+ * sleeve's hoops carry on from the body's where the two meet, blended between them by how much her arm carries the point. Worked out as
+ * she stands, on the cloth's own points, as the cardigan's rib is (ribCoords): no frame of the mesh can turn them round her. All moved on
+ * by `phase` (hoopPhase), so no edge between two hoops lies along the crease under her bust.
+ */
+/**
+ * Where the hoops start (#869): how far to move them down her so the bottom of her bust, `down` metres below her Neck bone (bustBottom),
+ * falls in the middle of a hoop of depth `depth`, not on an edge between two. Her top bridges from under each breast there, and an edge
+ * across that crease ran jagged along it, a ragged band of the other colour. 0 on a body with no bust to measure (`down` null).
+ */
+export function hoopPhase(depth, down) {
+  if (down == null) return 0;
+  return (((depth / 2 - down) % depth) + depth) % depth;
+}
+
+export function hoopCoords(mesh, body, F, plain = () => false, phase = 0) {
+  const { bones, boneSkins } = body;
+  const drawnAt = (v) => {
+    if (!boneSkins) return v.rest;
+    const s = new Array(12).fill(0);
+    for (const [b, w] of v.weights) boneSkins[b].forEach((x, k) => (s[k] += w * x));
+    return applySkin(s, v.bind);
+  };
+  const top = bones.Neck[1];
+  const arm = (side) => {
+    const from = bones[`${side}Arm`];
+    return { from, along: norm(sub(bones[`${side}Hand`], from)), start: top - from[1] };
+  };
+  const arms = { left: arm('Left'), right: arm('Right') };
+  for (const v of mesh.verts) {
+    // Where it is drawn as she stands: its stored place carried by its own bone weights, as the skinned mesh is. Its `rest` (and `skin`,
+    // blended along with the cloth) is up to a centimetre off that over her bust, and hoops from it ran that much lower at her front.
+    const r = drawnAt(v);
+    const [l, rt] = [F.left.limb(v), F.right.limb(v)];
+    const { from, along, start } = l > rt ? arms.left : arms.right;
+    const t = smooth01((l + rt - 0.2) / 0.6);
+    const down = (top - r[1]) * (1 - t) + (start + dot(sub(r, from), along)) * t;
+    v.hoop = [down + phase, plain(v) ? 1 : 0];
   }
 }
 

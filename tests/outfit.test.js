@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
-import { OUTFITS, withShirt, cullRays } from '../src/npc/outfit.js';
+import { OUTFITS, withShirt, cullRays, bodyMesh } from '../src/npc/outfit.js';
 import { QUAD_SPECS } from '../src/vehicle/quadSpecs.js';
 import { buildAllGirls } from './helpers/girlModels.js';
 import { posedPoints } from './helpers/clothesThrough.js';
@@ -201,6 +201,61 @@ describe('refitOutfit keeps what did not change', () => {
   });
 });
 
+// Looking at what she has on with rays as she stands (the cardigan's tests, #868, and the rugby shirt's, #869).
+const shown = (rig, re) =>
+  rig.outfitParts.filter((m) => {
+    if (!re.test(m.name) || !m.isMesh) return false;
+    for (let p = m; p; p = p.parent) if (!p.visible) return false;
+    return true;
+  });
+// A plain mesh of a piece as she stands, hit from both sides, drawing only the triangles it draws.
+const flat = (mesh) => {
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(posedPoints(mesh), 3));
+  if (mesh.geometry.index) geo.setIndex(mesh.geometry.index.clone());
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+  m.updateMatrixWorld(true);
+  return quickRays(m);
+};
+/**
+ * Rays at her from round about her (`angles`, degrees from straight in front, at heights `from` to `to` metres above her Neck bone),
+ * stopped by her body: where one meets the outside of the outer pieces and the inner within 3 cm of each other, how often the inner is
+ * nearer by over 1 mm (showing through the outer), out of how many met both. The outer's inside, met first, is the far side of an
+ * opening the inner is seen through, not the inner coming through it.
+ */
+const through = (rig, outerRe, innerRe, { angles, from, to, outside = true, within = 0.03 }) => {
+  const outer = shown(rig, outerRe).map(flat);
+  const inner = shown(rig, innerRe).map(flat);
+  const own = flat(bodyMesh(rig));
+  const isOuter = new Set(outer);
+  const caster = new THREE.Raycaster();
+  const neck = rig.bones.Neck.getWorldPosition(new THREE.Vector3());
+  const turn = rig.root.getWorldQuaternion(new THREE.Quaternion());
+  const up = new THREE.Vector3(0, 1, 0);
+  let both = 0;
+  let wrong = 0;
+  for (const deg of angles) {
+    const dir = new THREE.Vector3(0, 0, -1).applyAxisAngle(up, (deg * Math.PI) / 180).applyQuaternion(turn); // towards her
+    const side = new THREE.Vector3().crossVectors(dir, up).normalize();
+    for (let h = from; h <= to; h += 0.006) {
+      for (let s = -0.26; s <= 0.26; s += 0.006) {
+        caster.set(neck.clone().addScaledVector(up, h).addScaledVector(side, s).addScaledVector(dir, -1), dir);
+        caster.far = 2;
+        const all = caster.intersectObjects([...outer, ...inner, own], false);
+        const stop = all.findIndex((x) => x.object === own);
+        const hits = stop < 0 ? all : all.slice(0, stop);
+        const o = hits.find((x) => isOuter.has(x.object));
+        const i = hits.find((x) => !isOuter.has(x.object));
+        if (!o || !i || Math.abs(o.distance - i.distance) > within) continue;
+        if (outside && o.face.normal.clone().transformDirection(o.object.matrixWorld).dot(dir) > 0) continue;
+        both++;
+        if (i.distance < o.distance - 0.001) wrong++;
+      }
+    }
+  }
+  return { both, wrong };
+};
+
 // A cardigan (#868), on the stand-in body: both girls dressed as the game dresses them, and looked at with rays as she stands.
 describe('a cardigan', () => {
   let girls;
@@ -231,60 +286,6 @@ describe('a cardigan', () => {
     ['open over a plaid', { cardiganOver: 'plaid', cardiganOpen: true }],
   ];
   const UNDER = { polo: /^polo$/, shirt: /^shirt$/, plaid: /^(plaid|polo)$/ };
-
-  const shown = (rig, re) =>
-    rig.outfitParts.filter((m) => {
-      if (!re.test(m.name) || !m.isMesh) return false;
-      for (let p = m; p; p = p.parent) if (!p.visible) return false;
-      return true;
-    });
-  // A plain mesh of a piece as she stands, hit from both sides, drawing only the triangles it draws.
-  const flat = (mesh) => {
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(posedPoints(mesh), 3));
-    if (mesh.geometry.index) geo.setIndex(mesh.geometry.index.clone());
-    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
-    m.updateMatrixWorld(true);
-    return quickRays(m);
-  };
-  /**
-   * Rays at her from round about her (`angles`, degrees from straight in front, at heights `from` to `to` metres above her Neck bone),
-   * stopped by her body: where one meets the outside of the outer pieces and the inner within 3 cm of each other, how often the inner is
-   * nearer by over 1 mm (showing through the outer), out of how many met both. The outer's inside, met first, is the far side of an
-   * opening the inner is seen through, not the inner coming through it.
-   */
-  const through = (rig, outerRe, innerRe, { angles, from, to, outside = true, within = 0.03 }) => {
-    const outer = shown(rig, outerRe).map(flat);
-    const inner = shown(rig, innerRe).map(flat);
-    const own = flat(lib.bodyMesh(rig));
-    const isOuter = new Set(outer);
-    const caster = new THREE.Raycaster();
-    const neck = rig.bones.Neck.getWorldPosition(new THREE.Vector3());
-    const turn = rig.root.getWorldQuaternion(new THREE.Quaternion());
-    const up = new THREE.Vector3(0, 1, 0);
-    let both = 0;
-    let wrong = 0;
-    for (const deg of angles) {
-      const dir = new THREE.Vector3(0, 0, -1).applyAxisAngle(up, (deg * Math.PI) / 180).applyQuaternion(turn); // towards her
-      const side = new THREE.Vector3().crossVectors(dir, up).normalize();
-      for (let h = from; h <= to; h += 0.006) {
-        for (let s = -0.26; s <= 0.26; s += 0.006) {
-          caster.set(neck.clone().addScaledVector(up, h).addScaledVector(side, s).addScaledVector(dir, -1), dir);
-          caster.far = 2;
-          const all = caster.intersectObjects([...outer, ...inner, own], false);
-          const stop = all.findIndex((x) => x.object === own);
-          const hits = stop < 0 ? all : all.slice(0, stop);
-          const o = hits.find((x) => isOuter.has(x.object));
-          const i = hits.find((x) => !isOuter.has(x.object));
-          if (!o || !i || Math.abs(o.distance - i.distance) > within) continue;
-          if (outside && o.face.normal.clone().transformDirection(o.object.matrixWorld).dot(dir) > 0) continue;
-          both++;
-          if (i.distance < o.distance - 0.001) wrong++;
-        }
-      }
-    }
-    return { both, wrong };
-  };
 
   it('is cut to her bust, with five big horn buttons on her left band and a buttonhole for each undone one in the right, and Jess\'s sleeves pushed up', () => {
     expect(polo.CARDIGAN.studs).toBe(5);
@@ -430,6 +431,242 @@ describe('a cardigan', () => {
     expect(shader.vertexShader).toMatch(/vRibAt = ribAt/);
     expect(shader.vertexShader).toMatch(/vGirlPos = girlPos/);
     expect(shader.fragmentShader).toMatch(/ribPhase/);
+    expect(shader.fragmentShader).toMatch(/uGirlMud/);
+    amy.rig.onDressed = null;
+  });
+});
+
+// A hooped rugby shirt in place of her polo (#869), on the stand-in body: both girls dressed as the game dresses them.
+describe('a rugby shirt', () => {
+  let girls;
+  let lib;
+  let polo;
+  let collar;
+  let garment;
+  let dress;
+  beforeAll(async () => {
+    lib = await import('../src/npc/outfit.js');
+    polo = await import('../src/npc/polo.js');
+    collar = await import('../src/npc/collar.js');
+    garment = await import('../src/npc/garmentMesh.js');
+    const { completeStyle } = await import('../src/npc/outfits.js');
+    const { CHARACTERS } = await import('../src/npc/characters.js');
+    girls = await buildAllGirls({ paint: true });
+    dress = (girl, style, layers = {}) => {
+      const base = lib.OUTFITS[CHARACTERS.find((c) => c.id === girl.id).params.outfit];
+      lib.restyle(girl.rig, lib.withCoat(lib.withJumper(base, layers.jumper ?? null), layers.coat ?? null), completeStyle({ kind: 'rugby', ...style }));
+      girl.rig.root.updateMatrixWorld(true);
+    };
+  }, 120000);
+
+  const made = (girl) => girl.rig.wardrobe.get('rugby').made;
+  // How much of a point's skin is her arm's, by the mesh's own skin weights.
+  const armShare = (mesh, i, re = /^(Left|Right)(Arm|ForeArm|Hand)/) => {
+    const si = mesh.geometry.attributes.skinIndex;
+    const sw = mesh.geometry.attributes.skinWeight;
+    let s = 0;
+    for (let k = 0; k < 4; k++) if (re.test(mesh.skeleton.bones[si.getComponent(i, k)].name)) s += sw.getComponent(i, k);
+    return s;
+  };
+
+  it('is cut with its sleeves pushed up to mid forearm, untucked with side vents, a 14 cm placket with two buttons, and a stiffer, squarer collar', () => {
+    const { RUGBY } = polo;
+    expect(RUGBY.sleeveFrom).toBe('ForeArm');
+    expect(RUGBY.sleeveLength).toBeGreaterThan(0.35);
+    expect(RUGBY.sleeveLength).toBeLessThan(0.65);
+    expect(RUGBY.tucked).toBe(false);
+    expect(RUGBY.placketLength).toBeCloseTo(0.14, 2);
+    expect(RUGBY.buttons).toHaveLength(2);
+    expect(RUGBY.hoop).toBeCloseTo(0.08, 3); // each hoop about 8 cm deep
+    const { RUGBY_COLLAR, COLLAR } = collar;
+    expect(RUGBY_COLLAR.stand).toBeGreaterThan(COLLAR.stand); // standing up a little at the back
+    expect(RUGBY_COLLAR.stand - RUGBY_COLLAR.standFront).toBeGreaterThan(0.01);
+    expect(RUGBY_COLLAR.tipRound).toBeLessThan(COLLAR.tipRound); // squarer points
+    expect(RUGBY_COLLAR.thickness).toBeGreaterThan(COLLAR.thickness); // stiffer twill
+    expect(RUGBY_COLLAR.lean).toBeLessThan(COLLAR.lean);
+    for (const girl of girls) {
+      dress(girl, { rugbyButtons: 0 });
+      const done = made(girl).built;
+      expect(done.placket.buttons, `${girl.id} done up`).toHaveLength(2);
+      expect(done.placket.slits).toHaveLength(0);
+      dress(girl, { rugbyButtons: 2 });
+      const { built, data } = made(girl);
+      expect(built.placket.buttons, `${girl.id} undone`).toHaveLength(2);
+      expect(built.placket.slits).toHaveLength(2);
+      for (const b of built.placket.buttons) expect(b.centre[0]).toBeGreaterThan(built.vee.mid(b.centre[1])); // the undone on her left
+      // Untucked, its hem a little below her shorts' waistband at her front and back, and higher at each side, where it is vented.
+      const mid = data.bones.Spine ?? data.bones.Neck;
+      const hem = built.shell.verts.filter((v) => v.edge === 'hem' && !v.apart);
+      const angle = (v) => Math.atan2(v.rest[0] - mid[0], v.rest[2] - mid[2]);
+      const at = (a, w) => hem.filter((v) => Math.abs(Math.atan2(Math.sin(angle(v) - a), Math.cos(angle(v) - a))) < w).map((v) => v.rest[1]);
+      const front = Math.min(...at(0, 0.3));
+      expect(front).toBeLessThan(data.waist - 0.03);
+      expect(front).toBeGreaterThan(data.waist - 0.1);
+      for (const side of [Math.PI / 2, -Math.PI / 2]) expect(Math.max(...at(side, 0.3)), `${girl.id} vent at ${side}`).toBeGreaterThan(front + 0.025);
+      // Its badge on her left chest.
+      const x0 = built.vee.mid(built.logo.verts[0].rest[1]);
+      expect(built.logo.verts.every((v) => v.rest[0] > x0 + 0.03)).toBe(true);
+      expect(shown(girl.rig, /^rugbyLogo$/)).toHaveLength(1);
+    }
+  }, 60000);
+
+  it('draws its hoops level round her body and round each arm as she stands, with its cuffs plain', () => {
+    for (const girl of girls) {
+      dress(girl, { rugbyButtons: 0 });
+      const { mesh, built } = made(girl);
+      const hoop = mesh.geometry.attributes.hoopAt;
+      expect(hoop.count).toBe(mesh.geometry.attributes.position.count);
+      let pts;
+      girl.rig.withRestPose(() => {
+        girl.rig.root.updateMatrixWorld(true);
+        pts = posedPoints(mesh);
+      });
+      // Its face, not the strips turned in at its edges, which carry the hoop of the edge they are turned in from.
+      const used = [...new Set(mesh.geometry.index.array)].filter((i) => !built.shell.verts[i].apart);
+      // Round her body: points carried by no arm, in 4 mm bands of height as she stands, all at one place in the hoops.
+      const bands = new Map();
+      for (const i of used) {
+        if (armShare(mesh, i) > 0.02 || hoop.getY(i) > 0.5) continue;
+        const k = Math.round(pts[i * 3 + 1] / 0.004);
+        bands.set(k, [...(bands.get(k) ?? []), hoop.getX(i)]);
+      }
+      const full = [...bands.entries()].filter(([, l]) => l.length >= 12);
+      expect(full.length, `${girl.id}: bands round her body`).toBeGreaterThan(40);
+      for (const [k, l] of full) expect(Math.max(...l) - Math.min(...l), `${girl.id}: band at ${(k * 0.004).toFixed(3)} m`).toBeLessThan(0.008);
+      // And it goes down her as her height does: two bands 10 cm apart are 10 cm apart in the hoops.
+      const keys = full.map(([k]) => k).sort((a, b) => a - b);
+      const avg = (k) => bands.get(k).reduce((s, x) => s + x, 0) / bands.get(k).length;
+      const lo = keys[5];
+      const hi = keys.find((k) => k >= lo + 25);
+      expect(Math.abs(avg(lo) - avg(hi)) / ((hi - lo) * 0.004)).toBeCloseTo(1, 1);
+      // Round each arm: points her arm carries alone are as far down the hoops as they are along her arm, give or take a few millimetres,
+      // so each hoop goes round the arm square to it.
+      for (const side of ['Left', 'Right']) {
+        const from = girl.rig.bones[`${side}Arm`].getWorldPosition(new THREE.Vector3());
+        let along;
+        girl.rig.withRestPose(() => {
+          girl.rig.root.updateMatrixWorld(true);
+          from.copy(girl.rig.bones[`${side}Arm`].getWorldPosition(new THREE.Vector3()));
+          along = girl.rig.bones[`${side}Hand`].getWorldPosition(new THREE.Vector3()).sub(from).normalize();
+        });
+        const offsets = [];
+        let cuffs = 0;
+        let plainCuffs = 0;
+        const reach = Math.max(...used.filter((i) => armShare(mesh, i, new RegExp(`^${side}(Arm|ForeArm|Hand)`)) > 0.98).map((i) => new THREE.Vector3(pts[i * 3], pts[i * 3 + 1], pts[i * 3 + 2]).sub(from).dot(along)));
+        for (const i of used) {
+          if (armShare(mesh, i, new RegExp(`^${side}(Arm|ForeArm|Hand)`)) < 0.98) continue;
+          const s = new THREE.Vector3(pts[i * 3], pts[i * 3 + 1], pts[i * 3 + 2]).sub(from).dot(along);
+          if (s > reach - 0.012) {
+            cuffs++;
+            if (hoop.getY(i) > 0.5) plainCuffs++;
+            continue;
+          }
+          if (hoop.getY(i) > 0.5) continue;
+          offsets.push(hoop.getX(i) - s);
+        }
+        expect(offsets.length, `${girl.id}: points round her ${side} arm`).toBeGreaterThan(60);
+        expect(Math.max(...offsets) - Math.min(...offsets), `${girl.id}: her ${side} arm`).toBeLessThan(0.006);
+        expect(cuffs).toBeGreaterThan(10);
+        expect(plainCuffs / cuffs, `${girl.id}: her ${side} cuff in plain white`).toBeGreaterThan(0.9);
+      }
+    }
+  }, 60000);
+
+  it('is hooped in its two colours by its material, its collar and placket plain white', () => {
+    const [amy] = girls;
+    dress(amy, { rugby: ['#1f2d4f', '#d8a93a'] });
+    const mesh = amy.rig.outfitParts.find((m) => m.name === 'rugby');
+    const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+    mesh.material.onBeforeCompile(shader, null);
+    expect(shader.vertexShader).toMatch(/hoopAt/);
+    expect(shader.fragmentShader).toMatch(/hoopA/);
+    expect('#' + shader.uniforms.hoopA.value.getHexString()).toBe('#1f2d4f');
+    expect('#' + shader.uniforms.hoopB.value.getHexString()).toBe('#d8a93a');
+    for (const name of ['rugbyCollar', 'rugbyPlacket']) {
+      const part = amy.rig.outfitParts.find((m) => m.name === name);
+      expect(part, name).toBeTruthy();
+      expect(part.material.customProgramCacheKey?.() ?? '', name).not.toMatch(/hoop/);
+      const tone = part.geometry.attributes.color ? new THREE.Color().fromBufferAttribute(part.geometry.attributes.color, 0) : part.material.color;
+      expect(Math.min(tone.r, tone.g, tone.b), `${name} white`).toBeGreaterThan(0.7);
+    }
+  });
+
+  it('lays both buttons 0.3 mm off the placket, white rubber with grey in their holes', () => {
+    const { rayHit } = garment;
+    expect(polo.RUGBY.buttonMetal).toBe(0);
+    const face = new THREE.Color(polo.RUGBY.buttonColour);
+    expect(Math.min(face.r, face.g, face.b)).toBeGreaterThan(0.8);
+    for (const girl of girls) {
+      for (const rugbyButtons of [0, 2]) {
+        dress(girl, { rugbyButtons });
+        const { placket } = made(girl).built;
+        expect(placket.buttons).toHaveLength(2);
+        placket.buttons.forEach((b, k) => {
+          const { shape, lay } = polo.layOnCloth(b, (centre, normal) => polo.buttonShape(centre, normal, polo.RUGBY.buttonRadius));
+          const rim = lay(shape.points).filter((_, i) => i % 7 === 6);
+          expect(rim).toHaveLength(18);
+          const under = shape.points.filter((_, i) => i % 7 === 6).reduce((s, q) => s.add(new THREE.Vector3(...q)), new THREE.Vector3()).divideScalar(18);
+          const n = new THREE.Vector3(...shape.points[0]).sub(under).normalize();
+          const hits = rim.map((q) => rayHit(placket, new THREE.Vector3(...q.rest).addScaledVector(n, 0.01).toArray(), n.clone().negate().toArray()));
+          expect(hits.filter(Boolean).length, `${girl.id} ${rugbyButtons} undone, button ${k + 1}: rim on the placket`).toBe(18);
+          for (const hit of hits.filter(Boolean)) {
+            expect(hit.t - 0.01, `${girl.id} ${rugbyButtons} undone, button ${k + 1}`).toBeGreaterThan(0.0001);
+            expect(hit.t - 0.01, `${girl.id} ${rugbyButtons} undone, button ${k + 1}`).toBeLessThan(0.0005);
+          }
+        });
+        // Its holes a shade of grey.
+        const buttons = girl.rig.outfitParts.find((m) => m.name === 'rugbyButtons');
+        const colours = buttons.geometry.attributes.color;
+        const greys = Array.from({ length: colours.count }, (_, i) => new THREE.Color().fromBufferAttribute(colours, i)).filter((c) => Math.abs(c.r - c.g) < 0.02 && Math.abs(c.g - c.b) < 0.02 && c.r > 0.1 && c.r < 0.5);
+        expect(greys.length).toBeGreaterThan(0);
+      }
+    }
+  }, 60000);
+
+  it("lays its collar out over a jumper's neck", () => {
+    // From in front and behind, where the collar and the jumper lie within a centimetre of each other, the collar is the nearer.
+    for (const girl of girls) {
+      for (const rugbyButtons of [0, 2]) {
+        dress(girl, { rugbyButtons }, { jumper: '#5a4636' });
+        let r;
+        girl.rig.withRestPose(() => {
+          r = through(girl.rig, /^rugbyCollar$/, /^jumper$/, { angles: [-30, 0, 30, 150, 180, 210], from: -0.12, to: 0.06, outside: false, within: 0.01 });
+        });
+        expect(r.both, `${girl.id} ${rugbyButtons} undone: rays meeting the collar over the jumper`).toBeGreaterThan(10);
+        expect(r.wrong / r.both, `${girl.id} ${rugbyButtons} undone: ${r.wrong} of ${r.both} rays met the jumper first`).toBeLessThanOrEqual(0.05);
+      }
+    }
+  }, 60000);
+
+  for (const [name, layers, outerRe] of [
+    ['a jumper', { jumper: '#5a4636' }, /^jumper$/],
+    ['the wax jacket', { coat: '#4a4a32' }, /^coat(Placket)?$/],
+  ]) {
+    it(`does not come through ${name} over it`, () => {
+      for (const girl of girls) {
+        dress(girl, { rugbyButtons: 2 }, layers);
+        let r;
+        girl.rig.withRestPose(() => {
+          r = through(girl.rig, outerRe, /^rugby(Placket|Buttons|Logo)?$/, { angles: [0, 45, 90, 135, 180, 225, 270, 315], from: -0.5, to: -0.02 });
+        });
+        expect(r.both, `${girl.id}: rays meeting both`).toBeGreaterThan(500);
+        expect(r.wrong / r.both, `${girl.id}: ${r.wrong} of ${r.both} rays met the rugby shirt first`).toBeLessThanOrEqual(0.002);
+      }
+    }, 60000);
+  }
+
+  it('takes mud as the other cloth does, over its hoops', async () => {
+    const { GirlMud, mudKindOfPart } = await import('../src/effects/girlMud.js');
+    expect(mudKindOfPart('rugby', true)).toBe('cloth');
+    expect(mudKindOfPart('rugbyLogo', true)).toBe(null);
+    const [amy] = girls;
+    new GirlMud(amy.rig);
+    dress(amy, { rugbyButtons: 0 });
+    const shirt = amy.rig.outfitParts.find((m) => m.name === 'rugby');
+    expect(shirt.material.userData.girlMud).toBe(true);
+    const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+    shirt.material.onBeforeCompile(shader, null);
+    expect(shader.vertexShader).toMatch(/hoopAt/);
     expect(shader.fragmentShader).toMatch(/uGirlMud/);
     amy.rig.onDressed = null;
   });
