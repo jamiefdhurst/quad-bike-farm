@@ -37,9 +37,9 @@ export class ColdShiver {
     this.t = 0;
   }
 
-  /** Steps it toward `target` (0..1, shiverShare of her cold, or 0 when it mustn't show). Returns the share now. */
-  update(dt, target, p) {
-    this.k += (target - this.k) * Math.min(1, dt * p.shiverEase);
+  /** Steps it toward `target` (0..1, shiverShare of her cold, or 0 when it mustn't show), `quick` times its usual rate. Returns the share now. */
+  update(dt, target, p, quick = 1) {
+    this.k += (target - this.k) * Math.min(1, dt * p.shiverEase * quick);
     if (this.k < 1e-4 && target === 0) this.k = 0;
     this.t = this.k > 0 ? (this.t + dt) % 1000 : 0;
     return this.k;

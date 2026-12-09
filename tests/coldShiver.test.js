@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { readFileSync } from 'node:fs';
 import { describe, it, expect, beforeAll } from 'vitest';
 import { buildAllGirls } from './helpers/girlModels.js';
 import { buildAllModels } from './helpers/vehicleModels.js';
@@ -61,6 +62,27 @@ describe('how much she shivers (#608)', () => {
     expect(s.k).toBeGreaterThan(0.95);
     for (let t = 0; t < 4; t += STEP) s.update(STEP, 0, p);
     expect(s.k).toBeLessThan(0.05);
+  });
+
+  it('hands over quickly to the standing shiver idle, and to a fall', () => {
+    for (const away of [{ standingIdles: { name: 'shiver' } }, { gait: { down: true } }]) {
+      const c = Object.defineProperties({ rig: { bones: {} }, soaked: { cold: 1 }, character: { id: 'amy' }, fsm: { is: () => false } }, Object.getOwnPropertyDescriptors(shiverMethods));
+      for (let t = 0; t < 4; t += STEP) c.poseShiver(STEP);
+      expect(c.shiverNow).toBeGreaterThan(0.95);
+      Object.assign(c, away);
+      for (let t = 0; t < 0.6; t += STEP) c.poseShiver(STEP);
+      expect(c.shiverNow, JSON.stringify(away)).toBeLessThan(0.02);
+    }
+  });
+
+  it('runs in companion.js after her gait and before the pillion pose and the bars', () => {
+    const src = readFileSync(new URL('../src/npc/companion.js', import.meta.url), 'utf8');
+    const at = (call) => src.indexOf(`this.rig.posers.push((dt) => ${call}(dt))`);
+    const [gait, shiver, pillion, bars] = ['this.poseGait', 'this.poseShiver', 'this.pillion.apply', 'this.poseDriving'].map(at);
+    for (const i of [gait, shiver, pillion, bars]) expect(i).toBeGreaterThan(0);
+    expect(gait).toBeLessThan(shiver);
+    expect(shiver).toBeLessThan(pillion);
+    expect(shiver).toBeLessThan(bars);
   });
 });
 

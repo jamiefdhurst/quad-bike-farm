@@ -9,6 +9,7 @@ import { DEFAULT_SOAK_PARAMS } from './soaking.js';
 const AXIS_X = new THREE.Vector3(1, 0, 0);
 const AXIS_Z = new THREE.Vector3(0, 0, 1);
 const _a = {};
+const HANDOVER = 5; // times as quick to ease out when the standing shiver idle or a fall takes over
 
 /** A fixed offset per girl, so the two don't shake in step. */
 const phaseOf = (id = '') => [...id].reduce((s, ch) => s + ch.charCodeAt(0), 0) * 0.7;
@@ -31,12 +32,13 @@ export const shiverMethods = {
     const elsewhere = this.standingIdles?.name === 'shiver' || this.gait?.down || this.fsm.is('thrown');
     const cold = this.soaked?.cold ?? 0;
     if (!this.coldShiver && cold <= p.shiverFrom) return; // never been cold: nothing to do
-    const k = this.shiver.update(dt, elsewhere ? 0 : shiverShare(cold, p), p);
+    // Handed over to the idle quickly, as that eases in over `idlePoseBlend`, so the two hunches overlap for a moment at most.
+    const k = this.shiver.update(dt, elsewhere ? 0 : shiverShare(cold, p), p, elsewhere ? HANDOVER : 1);
     if (k <= 0) return;
     const rig = this.rig;
     const b = rig.bones;
     if (!b.Spine1 || !b.Spine2 || !b.Neck) return;
-    const a = shiverAmounts(k, this.shiver.t, phaseOf(this.character?.id), p, _a);
+    const a = shiverAmounts(k, this.shiver.t, (this.shiverPhase ??= phaseOf(this.character?.id)), p, _a);
     rig.rotateAboutRootAxis(b.Spine1, AXIS_X, a.shakeX);
     rig.rotateAboutRootAxis(b.Spine1, AXIS_Z, a.shakeZ);
     rig.rotateAboutRootAxis(b.Spine2, AXIS_X, a.hunch);
