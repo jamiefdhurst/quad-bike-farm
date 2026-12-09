@@ -616,6 +616,7 @@ export function buildGameTree(g, host) {
     turnRound: text(() => g.trafficHost.turnRound.describe(), 'being turned round at the A-road\'s junctions and the lane\'s southern line: the lines, and the last time it happened'),
     turnYouRound: flag(() => false, (v) => v && g.trafficHost.turnRound.debugStart(), 'set to true: the fade to black, and you are put 25 m back up the lane from the nearest line (or 25 m east of the moor\'s stile), as if you had crossed it'),
     kids: flag(() => false, (v) => v && g.trafficHost.debugKids(), 'set to true: the neighbours\' kids ride along the lane now (they stop at the end of the drive to watch if you or a girl are near it)'),
+    wearing: text(() => g.roles.describe().join('; '), 'what everyone else has on today, each dealt from her role as the girls are (#867): the neighbour, Bev, the tuner, the vehicle mover and each lane kid by her place in the line'),
     // Each reads back whether the post is on the farm now, so a refusal (a visitor still here) shows as off rather than looking like a typo (found testing #1204).
     post: flag(() => g.trafficHost.traffic.visit?.kind === 'post', (v) => v && g.trafficHost.debugVisit('post'), 'set to true: the post van comes up the drive over the cattle grid; stays off while a visitor is still on the farm'),
     postParked: flag(() => g.trafficHost.traffic.visit?.kind === 'post', (v) => v && g.trafficHost.debugVisit('post', undefined, { parked: true }), 'set to true: the post van stood at the barn as if just arrived, Bev about to get out with the parcel (#122); stays off while a visitor is still on the farm'),
@@ -637,6 +638,7 @@ export function buildGameTree(g, host) {
   }), 'the rolling road, which comes on certain days');
   const neighbour = group(() => ({
     now: text(() => g.neighbourHost.describe(), 'where the neighbour is and what she did last'),
+    wearing: text(() => g.neighbourHost.describeWear(), 'what she has on today, dealt from her role as the girls\' clothes are, so it changes from day to day (#867)'),
     hello: flag(() => false, (v) => v && g.neighbourHost.debugGreet(), 'set to true: she says hello now'),
     go: flag(() => false, (v) => v && g.neighbourHost.debugGoTo(), 'set to true: put you on foot at her gate'),
   }), 'the neighbour over the lane');
