@@ -171,7 +171,7 @@ export function buildGirlsTab(d) {
     tick(wear, 'sunglasses on her head', () => !!style().sunglasses, (v) => c.setStyle({ ...style(), sunglasses: v }));
     colourPick('hair band', HAIR_BAND_COLOURS, 'hairBand');
     // Her bottoms and feet for the weather (npc/bottoms.js).
-    wear.add({ get v() { return style().bottoms ?? 'shorts'; }, set v(x) { c.setStyle({ ...style(), bottoms: x }); } }, 'v', Object.keys(BOTTOM_KINDS)).name('bottoms').listen();
+    wear.add({ get v() { return style().bottoms ?? 'shorts'; }, set v(x) { c.setStyle({ ...style(), bottoms: x }); } }, 'v', Object.keys(BOTTOM_KINDS).filter((k) => k !== 'dungarees')).name('bottoms').listen();
     colourPick('socks over her wellies', SOCK_COLOURS, 'socks');
     tick(wear, 'trainers', () => !!style().trainers, (v) => c.setStyle({ ...style(), trainers: v }));
     // Dungarees in place of her long bottoms (npc/outfits.js, #870): one strap let down, her left hip's button undone, and their cloth.

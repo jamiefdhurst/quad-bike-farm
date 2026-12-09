@@ -2539,7 +2539,7 @@ export const FAQ_SECTIONS = [
           at the knees, with a square bib up to the middle of her chest and a patch pocket on it split for a pencil, two straps crossing in
           an X at her back and hooked on to metal buttons at the bib's corners with metal clasps, a buttoned opening at each hip, and a
           rule pocket and a hammer loop down her right leg, the legs tucked into her wellies. Her top shows above the bib and at her arms,
-          with its collar out over the straps. Amy keeps both straps up and the sides done; Jess often leaves one strap down hanging
+          with its collar out. Amy keeps both straps up and the sides done; Jess often leaves one strap down hanging
           behind her, and the button at her left hip undone so her top shows through. A jumper, a gilet or her wax jacket goes on over them.`,
         tip: 'Some days a girl wears dungarees: Amy with both straps up, Jess often with one hanging down behind her.',
       },

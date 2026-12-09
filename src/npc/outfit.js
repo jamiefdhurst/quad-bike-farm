@@ -3041,7 +3041,8 @@ function addEachGarment(rig, outfit) {
     wear(rig, 'boiler', [outfit.overalls], () => addBottom(rig, outfit.overalls, true, 'boiler', false));
     wear(rig, 'rulePocket', [outfit.overalls], () => addRulePocket(rig, outfit.overalls));
   } else if (outfit.shorts && !dungarees) {
-    const kind = bottomsOf(style);
+    // Dungarees set over a crop-top from the panel or console aren't built (no top to lay them on): her jeans instead (#870).
+    const kind = bottomsOf(style) === 'dungarees' ? 'jeans' : bottomsOf(style);
     const tucked = !(feet.trainers && outfit.wellies);
     // Under a coat or a jumper tied round her waist (#186), the seat hangs no further off her than they do.
     const covered = !!outfit.coat || !!outfit.jumperTied;
