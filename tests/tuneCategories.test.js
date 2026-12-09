@@ -22,6 +22,19 @@ describe('tune tab categories', () => {
     expect(all.filter((n) => !registered.has(n))).toEqual([]);
   });
 
+  it("lists the chooser's scores for getting dry, each with a range round its default (#609)", async () => {
+    const { DRY_SCORES, DRY_SCORE_RANGES } = await import('../src/npc/chooser.js');
+    expect(registered.has('Getting dry')).toBe(true);
+    expect(categoryOf('Getting dry')).toBe('Girls: things they do');
+    expect(Object.keys(DRY_SCORES).length).toBeGreaterThan(0);
+    for (const [key, v] of Object.entries(DRY_SCORES)) {
+      const [min, max, step] = DRY_SCORE_RANGES[key] ?? [];
+      expect(step, key).toBeGreaterThan(0);
+      expect(v, key).toBeGreaterThanOrEqual(min);
+      expect(v, key).toBeLessThanOrEqual(max);
+    }
+  });
+
   it('sorts by category then name', () => {
     const sorted = sortTuneGroups([{ name: 'Racing' }, { name: 'Tyres' }, { name: 'Zzz' }, { name: 'Dust' }, { name: 'Handbrake' }]).map((g) => g.name);
     expect(sorted).toEqual(['Handbrake', 'Tyres', 'Dust', 'Racing', 'Zzz']);

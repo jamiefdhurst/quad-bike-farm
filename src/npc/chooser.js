@@ -9,9 +9,33 @@
 import { gaussian } from './boredom.js';
 
 /**
+ * How much each thing that dries or covers her meets her need to get dry (needs.js), and how much of hand-warming's worth a soaked girl
+ * loses, as her hands are all it warms (#609). Shared by both girls; the "Getting dry" tuning. The offers read them live (the `dry` getters).
+ */
+export const DRY_SCORES = {
+  stove: 1, // a sit by the stove in the shepherd's hut
+  fire: 1, // a sit by the bonfire
+  cab: 1, // a Tor or a Crag with the heater on
+  jumper: 0.8, // fetching a jumper
+  coat: 0.8, // fetching a wax jacket, or putting her own back on
+  hands: 0.6, // how much less warming her hands on an engine counts, soaked through (none of it when dry)
+};
+
+export const DRY_SCORE_RANGES = {
+  stove: [0, 3, 0.05],
+  fire: [0, 3, 0.05],
+  cab: [0, 3, 0.05],
+  jumper: [0, 3, 0.05],
+  coat: [0, 3, 0.05],
+  hands: [0, 1, 0.05],
+};
+
+/**
  * Each kind of thing she could choose: label (for the debug panel: "she chose to ..."), satisfies (need -> how much it meets it),
  * urgent (she'll stop something idle for it: get up off a seat, leave her hands over an engine; shelter from the rain), pace (how she
- * walks there: 'hurry', 'brisk' or 'dawdle', intent.js; left out, she just walks), fromSeat (she can choose it sat about on a quad).
+ * walks there: 'hurry', 'brisk' or 'dawdle', intent.js; left out, she just walks), fromSeat (she can choose it sat about on a quad),
+ * handsOnly (it warms only her hands, so it counts for less the wetter she is: DRY_SCORES.hands). What meets `dry` reads its amount from
+ * DRY_SCORES through a getter, so the tuning moves it and a dry girl's scores are as they were.
  */
 export const OFFER_KINDS = {
   wander: { label: 'wander off for a look round', satisfies: { purpose: 0.6 }, pace: 'dawdle' },
@@ -27,23 +51,23 @@ export const OFFER_KINDS = {
   jumps: { label: 'jump the ramp', satisfies: { purpose: 0.5, excitement: 1 }, pace: 'brisk' },
   doughnuts: { label: 'spin doughnuts', satisfies: { purpose: 0.5, excitement: 0.9 }, pace: 'brisk' },
   practise: { label: 'practise the clutch on a parked manual', satisfies: { purpose: 0.7, excitement: 0.2 }, pace: 'brisk' },
-  warmHands: { label: 'warm her hands on an engine', satisfies: { warmth: 1 } },
-  warmHandsJoin: { label: 'warm her hands with her friend', satisfies: { warmth: 1, company: 0.4 } },
+  warmHands: { label: 'warm her hands on an engine', satisfies: { warmth: 1 }, handsOnly: true },
+  warmHandsJoin: { label: 'warm her hands with her friend', satisfies: { warmth: 1, company: 0.4 }, handsOnly: true },
   shelterBarn: { label: 'shelter in the barn doorway', satisfies: { warmth: 0.8 }, urgent: true, pace: 'hurry' },
   goIn: { label: 'go in out of the dark', satisfies: { warmth: 0.7, rest: 0.5 }, pace: 'brisk' },
   shelterCab: { label: 'shelter in a cab', satisfies: { warmth: 0.9, rest: 0.3 }, urgent: true, pace: 'hurry' },
-  warmCab: { label: "sit in a Moorland with the heater on", satisfies: { warmth: 1, rest: 0.4 } },
+  warmCab: { label: "sit in a Moorland with the heater on", satisfies: { warmth: 1, rest: 0.4, get dry() { return DRY_SCORES.cab; } } },
   tea: { label: 'make a cup of tea', satisfies: { warmth: 0.4, rest: 0.3, purpose: 0.5 } },
-  fire: { label: 'sit by the bonfire', satisfies: { warmth: 0.9, rest: 0.6, company: 0.5, purpose: 0.3 }, pace: 'dawdle' },
-  hut: { label: 'sit in the shepherd\'s hut on the hill', satisfies: { warmth: 0.9, rest: 0.7, company: 0.4, purpose: 0.3 }, pace: 'dawdle' },
+  fire: { label: 'sit by the bonfire', satisfies: { warmth: 0.9, rest: 0.6, company: 0.5, purpose: 0.3, get dry() { return DRY_SCORES.fire; } }, pace: 'dawdle' },
+  hut: { label: 'sit in the shepherd\'s hut on the hill', satisfies: { warmth: 0.9, rest: 0.7, company: 0.4, purpose: 0.3, get dry() { return DRY_SCORES.stove; } }, pace: 'dawdle' },
   flask: { label: 'have a cup of tea from the flask at the top of the hill', satisfies: { warmth: 0.4, rest: 0.6, company: 0.6, purpose: 0.4 }, pace: 'dawdle' },
   lunch: { label: 'fetch her bag and have lunch', satisfies: { hunger: 1, rest: 0.3, company: 0.3, purpose: 0.3 }, pace: 'brisk' },
   biscuit: { label: 'have a biscuit from the tin in the barn', satisfies: { hunger: 0.4, purpose: 0.3 }, pace: 'brisk' },
   favour: { label: 'ask you a favour', satisfies: { purpose: 0.5, company: 0.5, attention: 0.8 } },
   getOff: { label: 'get off the quad she was sat on', satisfies: { purpose: 0.8 }, fromSeat: true },
   lesson: { label: 'give you a driving lesson from the back', satisfies: { purpose: 0.7, company: 0.5 }, fromSeat: true },
-  jumper: { label: 'fetch a jumper', satisfies: { warmth: 0.9 } },
-  coat: { label: 'fetch a wax jacket out of the rain', satisfies: { warmth: 0.8 }, pace: 'hurry' },
+  jumper: { label: 'fetch a jumper', satisfies: { warmth: 0.9, get dry() { return DRY_SCORES.jumper; } } },
+  coat: { label: 'fetch a wax jacket out of the rain', satisfies: { warmth: 0.8, get dry() { return DRY_SCORES.coat; } }, pace: 'hurry' },
   helmet: { label: 'fetch her helmet from the hooks', satisfies: { purpose: 0.5 } },
   refuel: { label: "top a quad up (from the wrong can)", satisfies: { purpose: 0.7 } },
   prank: { label: 'play a prank on you', satisfies: { purpose: 0.5, excitement: 0.5, company: 0.3, attention: 0.8 } },
@@ -104,6 +128,7 @@ export function scoreOffer(offer, needs) {
   if (!kind) return 0;
   let sum = 0;
   for (const [n, amount] of Object.entries(kind.satisfies)) sum += (needs[n] ?? 0) * amount;
+  if (kind.handsOnly) sum *= 1 - (needs.dry ?? 0) * DRY_SCORES.hands; // soaked, warm hands don't get her dry (#609)
   return sum * (offer.weight ?? 1);
 }
 
@@ -145,7 +170,7 @@ export function describeMind(mind) {
   return { chose, nearly, next };
 }
 
-const NEED_WORDS = { warmth: 'warmth', company: 'company', excitement: 'excitement', rest: 'a rest', sleep: 'sleep', purpose: 'something to do', hunger: 'hunger' };
+const NEED_WORDS = { warmth: 'warmth', company: 'company', excitement: 'excitement', rest: 'a rest', sleep: 'sleep', purpose: 'something to do', hunger: 'hunger', dry: 'getting dry' };
 
 /**
  * Her choice: { pick, scored } where scored is every offer with its score (best first, for the debug panel) and pick the one she

@@ -3,7 +3,7 @@
 // here. game.js builds this and calls updateMinds() inside the frame guard; .claude/rules/girls-minds.md has the rules.
 
 import * as THREE from 'three';
-import { choose, mainNeed, needsMetBy, nextThink, OFFER_KINDS } from './chooser.js';
+import { choose, mainNeed, needsMetBy, nextThink, OFFER_KINDS, DRY_SCORES, DRY_SCORE_RANGES } from './chooser.js';
 import { agendaKey } from './agenda.js';
 import { GO_KINDS } from './tractorGo.js';
 import { showOffBoost } from '../world/kids.js';
@@ -31,6 +31,7 @@ export class MindsHost {
     registerTuning('Far is far', this.farParams, FAR_WALK_PARAM_RANGES);
     this.callParams = { ...DEFAULT_CALL_PARAMS }; // calling them from your wheel (npc/callThem.js)
     registerTuning('Calling them', this.callParams, CALL_PARAM_RANGES);
+    registerTuning('Getting dry', DRY_SCORES, DRY_SCORE_RANGES); // what a soaked girl goes for first, both girls (npc/chooser.js, #609)
     registerTuning('Talking mouth', TALK_PARAMS, MOUTH_TALK_PARAM_RANGES); // both girls' mouths as they talk (npc/mouthTalk.js, #178), shared by every MouthTalk
     registerTuning('Eyes', GAZE_PARAMS, EYE_GAZE_PARAM_RANGES); // where both girls' eyes look, ahead of their heads (npc/eyeGaze.js, #179), shared by every EyeGaze
     this.moverWatch = new MoverWatchHost(game); // coming over to watch the vehicle mover (npc/moverWatchHost.js, #1349)
@@ -395,6 +396,7 @@ export class MindsHost {
     return {
       chill: covered ? 0 : dayChill,
       cold: c.soaked.cold, // soaked through and chilled by it: it keeps her wanting somewhere warm (needs.js)
+      soak: c.soaked.soak, // how wet she is: she wants to get dry (needs.js, #609)
       wet: !covered && w.rain > 0.25 && !g.coats.worn[c.character.id], // a wax jacket keeps the rain off
       warmed: !!c.warmingAt || inCab || inBarn || g.hutHost.warmsAt(at.x, at.z) || g.bonfire.warms(Math.hypot(at.x - g.world.layout.bonfire.x, at.z - g.world.layout.bonfire.z)),
       alone: near > p.needLonelyRange && !ridingWith,
