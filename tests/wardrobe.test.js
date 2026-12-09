@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { wardrobeLook, styleFor, describeLook, LOOK_COUNT, OUTFIT_LOOKS, LAYERS, ACCESSORY_LOOKS } from '../src/debug/wardrobe.js';
 import { OUTFIT_KINDS } from '../src/npc/outfits.js';
-import { wardrobe } from '../src/debug/sceneSetups.js';
+import { wardrobe, cardigans } from '../src/debug/sceneSetups.js';
 import { suitColour } from '../src/npc/overalls.js';
 
 describe('the wardrobe looks', () => {
@@ -130,5 +130,17 @@ describe('the wardrobe scene', () => {
     expect(tied.join('\n')).toMatch(/amy's coat is over the farm300's front rack, 3 m off/i);
     wardrobe(g, say); // the next outfit: brought back in
     expect(left).toEqual({});
+  });
+
+  it('starts at the first cardigan look with scene cardigan, and goes on through its layers with scene wardrobe (#868)', () => {
+    const { g, say } = standIn();
+    const first = cardigans(g, say);
+    expect(first[0]).toMatch(/a cardigan buttoned over her polo, nothing over it/);
+    expect(g.companions.every((c) => c.style.kind === 'cardigan' && c.style.cardiganOver === 'polo' && !c.style.cardiganOpen && c.jumper === null)).toBe(true);
+    wardrobe(g, say); // a jumper over it
+    expect(g.companions.every((c) => c.style.kind === 'cardigan' && c.jumper)).toBe(true);
+    // Its other looks follow: open over a shirt, buttoned over a plaid, open with its sleeves pushed up.
+    const names = OUTFIT_LOOKS.filter((o) => o.style.kind === 'cardigan').map((o) => o.name);
+    expect(names).toEqual(['a cardigan buttoned over her polo', 'a cardigan worn open over a shirt', 'a cardigan buttoned over a plaid', 'a cardigan worn open, its sleeves pushed up']);
   });
 });

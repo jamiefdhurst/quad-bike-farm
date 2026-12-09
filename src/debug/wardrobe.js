@@ -18,6 +18,12 @@ export const OUTFIT_LOOKS = [
   { name: 'a shirt and tie, loosened', style: { kind: 'shirtTie', tieLoose: true, shirtOverPolo: false, popped: false } },
   { name: 'a shirt and tie over her polo', style: { kind: 'shirtTie', tieLoose: false, shirtOverPolo: true, popped: false } },
   { name: 'the crop-top (Jess only; Amy keeps her polo)', style: { kind: 'cropTop', popped: false }, only: ['jess'] },
+  // A cardigan on a cool day (#868): buttoned to the second button over her polo, open over a shirt, buttoned over a plaid with two
+  // undone, and open with its sleeves pushed up, as Jess wears hers.
+  { name: 'a cardigan buttoned over her polo', style: { kind: 'cardigan', cardiganOver: 'polo', cardiganOpen: false, cardiganButtons: 1, cardiganPushed: false, popped: false } },
+  { name: 'a cardigan worn open over a shirt', style: { kind: 'cardigan', cardiganOver: 'shirt', cardiganOpen: true, cardiganPushed: false, shirtButtons: 1, popped: false } },
+  { name: 'a cardigan buttoned over a plaid', style: { kind: 'cardigan', cardiganOver: 'plaid', cardiganOpen: false, cardiganButtons: 2, cardiganPushed: false, shirtButtons: 0, popped: false } },
+  { name: 'a cardigan worn open, its sleeves pushed up', style: { kind: 'cardigan', cardiganOver: 'polo', cardiganOpen: true, cardiganPushed: true, popped: false } },
 ];
 
 /** What goes over it from the rack. */
