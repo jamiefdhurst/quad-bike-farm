@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LOCAL_BUDGETS, change, combineRuns, overBudget, report, verdict } from '../tools/perfReport.mjs';
+import { LOCAL_BUDGETS, allocLists, allocSummary, change, combineRuns, overBudget, report, verdict } from '../tools/perfReport.mjs';
 
 const spot = (calls, ms, extra = {}) => ({ calls, triangles: 3e6, ms, worstMs: ms * 2, ...extra });
 
@@ -50,5 +50,39 @@ describe('perf report', () => {
     const t = report(m);
     expect(t).toContain('1% low ms');
     expect(t).toContain('Long frames and what caused them: spawn: 10 ms, drawing / 40 ms, drawing / 12 ms, drawing.');
+  });
+
+  // A sampling heap profile's tree: a frame at each node, bytes allocated by that function itself as selfSize.
+  const node = (functionName, url, selfSize, children = []) => ({ callFrame: { functionName, url, lineNumber: 9 }, selfSize, children });
+  const profile = {
+    head: node('(root)', '', 0, [
+      node('update', 'http://x/src/game.js', 0, [
+        node('fitBelts', 'http://x/src/vehicle/belts.js', 600 * 1024, [node('BufferGeometry', 'http://x/node_modules/three/build/three.module.js', 2400 * 1024)]),
+        node('setValueM4', 'http://x/node_modules/three/build/three.module.js', 1000 * 1024),
+      ]),
+    ]),
+  };
+
+  it('totals what a heap sample allocated, and lists who allocated it', () => {
+    const a = allocSummary(profile, { seconds: 2, frames: 2, own: (u) => u.includes('/src/'), top: 15 });
+    expect(a.kbFrame).toBe(2000); // 4,000 KB over two frames
+    expect(a.mbS).toBeCloseTo((4000 * 1024) / 1e6 / 2);
+    expect(a.self[0]).toEqual({ name: 'BufferGeometry node_modules/three/build/three.module.js:10', kbFrame: 1200 });
+    // Under the game's own: update has everything, fitBelts what it and three.js did for it; three.js itself is not listed.
+    expect(a.under.map((x) => [x.name, x.kbFrame])).toEqual([['update src/game.js:10', 2000], ['fitBelts src/vehicle/belts.js:10', 1500]]);
+    expect(allocLists('spawn', a)).toContain("UNDER THE GAME'S OWN\n  2000.0 KB/f  update src/game.js:10");
+  });
+
+  it('keeps the allocation in the result, before and after, with an over-budget line', () => {
+    const run = (kb) => ({ load: {}, spots: {}, alloc: { spawn: { mbS: kb / 16, kbFrame: kb, self: [], under: [] } } });
+    const before = combineRuns([run(4400), run(4500)]);
+    expect(before.alloc.spawn.kbFrame).toBe(4450);
+    const after = combineRuns([run(900)]);
+    expect(overBudget(before)).toContain(`allocated spawn: 4,450 KB a frame > ${LOCAL_BUDGETS.allocKb.toLocaleString('en-GB')}`);
+    expect(overBudget(after).some((l) => l.startsWith('allocated'))).toBe(false);
+    const t = report(after, before);
+    expect(t).toContain('Allocated: spawn 278.1 → 56.3 (-221.9, -80%) MB a second, 4,450 → 900 (-3,550, -80%) KB a frame.');
+    expect(t).not.toContain('Over budget');
+    expect(t).toContain('Overall: better.');
   });
 });
