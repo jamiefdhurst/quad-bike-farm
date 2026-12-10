@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { ALONGSIDE, AREAS, POLISH, READY, BATCH_SIZE, NOT_BATCHED, batch, batchLabels, checkBatch, byMilestone, currentPhase, dependsOn, eligible, goesWith, unbatchable, withWorktree } from '../tools/nextTodo.mjs';
+import {
+  ALONGSIDE, AREAS, HOLD, POLISH, READY, BATCH_SIZE, NOT_BATCHED, batch, batchLabels, checkBatch, byMilestone, currentPhase, dependsOn, eligible, goesWith, held, heldLine, unbatchable,
+  withWorktree,
+} from '../tools/nextTodo.mjs';
 
 const issue = (number, milestone, extra = {}) => ({ number, title: `t${number}`, body: '', labels: [], milestone, ...extra });
 const order = (issues, open, pr, opts) => eligible(issues, open ?? issues.map((i) => i.number), pr, opts).map((i) => i.number);
@@ -207,3 +210,67 @@ describe('the milestones', () => {
     for (const t of titles) expect(plan).toContain(`### ${t}`);
   });
 });
+
+describe('the freeze: features and enhancements held while the issue it waits on is open', () => {
+  const SPIKE = HOLD.until;
+  const MAP = '1 · The new map';
+  const spike = issue(SPIKE, MAP, { labels: ['🔨 task', '🚀 performance', '🌾 world', '🔜 next'] });
+  const feature = issue(10, MAP, { labels: ['✨ feature', '👭 girls'] });
+  const enhancement = issue(11, MAP, { labels: ['⚡ enhancement', '🌾 world'] });
+  const bug = issue(12, MAP, { labels: ['🐛 bug', '🌾 world'] });
+  const task = issue(13, MAP, { labels: ['🔨 task'] });
+  const docs = issue(14, MAP, { labels: ['📚 documentation'] });
+  const tests = issue(15, MAP, { labels: ['🚨 tests'] });
+  const perf = issue(16, MAP, { labels: ['⚡ enhancement', '🚀 performance', '🌾 world'] });
+  const nextFeature = issue(17, MAP, { labels: ['✨ feature', '🔜 next'] });
+  const all = [spike, feature, enhancement, bug, task, docs, tests, perf, nextFeature];
+  const open = all.map((i) => i.number);
+  const closed = open.filter((n) => n !== SPIKE); // the spike has reported
+
+  it('is on the yard spike, and holds the two types that add to the world or the frame', () => {
+    expect(HOLD).toMatchObject({ until: 1775, types: ['✨ feature', '⚡ enhancement'], unless: ['🚀 performance'], decided: 1776 });
+  });
+  it('leaves a feature and an enhancement out while the issue is open, a 🔜 next one too, with the spike itself first', () => {
+    expect(order(all, open)).toEqual([SPIKE, 12, 13, 14, 15, 16]);
+    expect([feature, enhancement, nextFeature].map((i) => held(i, open))).toEqual([true, true, true]);
+  });
+  it('lets them back by itself once the issue is closed', () => {
+    expect(order(all.filter((i) => i !== spike), closed)).toEqual([17, 10, 11, 12, 13, 14, 15, 16]);
+    expect([feature, enhancement, nextFeature].some((i) => held(i, closed))).toBe(false);
+  });
+  it('never holds a bug, a task, documentation, tests or performance work, whatever its type', () => {
+    expect([bug, task, docs, tests, perf, spike].map((i) => held(i, open))).toEqual([false, false, false, false, false, false]);
+  });
+  it('holds in every list: alongside, a label and a batch', () => {
+    const girls = issue(20, "11 · The girls' days", { labels: ['✨ feature', '👭 girls'] });
+    const girlsBug = issue(21, "11 · The girls' days", { labels: ['🐛 bug', '👭 girls'] });
+    const tidy = issue(22, MAP, { labels: ['⚡ enhancement', '🧩 cohesion'] });
+    const tidyTask = issue(23, MAP, { labels: ['🔨 task', '🧩 cohesion'] });
+    const more = [...all, girls, girlsBug, tidy, tidyTask];
+    const numbers = more.map((i) => i.number);
+    expect(order(more, numbers, [], { alongside: true })).toEqual([21]);
+    expect(order(more, numbers, [], { label: '🧩 cohesion' })).toEqual([23]);
+    expect(order(more, numbers, [], { label: '🚀 performance' })).toEqual([SPIKE, 16]);
+    // A batch is bugs and enhancements: it never starts from a held one or takes one along.
+    const a = issue(30, MAP, { labels: ['🐛 bug', '🌾 world'], body: '- one line' });
+    const b = issue(31, MAP, { labels: ['⚡ enhancement', '🌾 world'], body: '- one line' });
+    const c = issue(32, MAP, { labels: ['🐛 bug', '🌾 world'], body: '- one line' });
+    const pool = [spike, b, a, c];
+    const poolNumbers = pool.map((i) => i.number);
+    expect(batch(eligible(pool, poolNumbers)).map((i) => i.number)).toEqual([30, 32]);
+    expect(batch(eligible(pool, poolNumbers.filter((n) => n !== SPIKE))).map((i) => i.number)).toEqual([30, 31, 32]);
+    expect(checkBatch([30, 31], pool, eligible(pool, poolNumbers))).toEqual([[31, ['held by the freeze (#1776) while #1775 is open']]]); // and says why
+  });
+  it('holds nothing with no freeze', () => {
+    expect(order(all, open, [], { hold: null })).toEqual([17, SPIKE, 10, 11, 12, 13, 14, 15, 16]); // the two 🔜 next by number, then the rest
+    expect(held(feature, open, null)).toBe(false);
+    expect(heldLine(all, open, null)).toBe('');
+  });
+  it('says at the top of a list how many are held and for which issue, and nothing once it has lifted', () => {
+    expect(heldLine(all, open)).toBe('Held while #1775 is open: 3 features and enhancements (the freeze, #1776). Bugs, tasks, tests, docs and performance work carry on.');
+    expect(heldLine([spike, feature, bug], open)).toBe('Held while #1775 is open: 1 feature or enhancement (the freeze, #1776). Bugs, tasks, tests, docs and performance work carry on.');
+    expect(heldLine(all, closed)).toBe('');
+    expect(heldLine([spike, bug, perf], open)).toBe('');
+  });
+});
+

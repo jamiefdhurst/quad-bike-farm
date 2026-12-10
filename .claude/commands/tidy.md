@@ -8,7 +8,7 @@ Cohesion work on $ARGUMENTS: keeping the game pulled together, so it has one way
 **First, `tools/upToDate.sh`.** These instructions are read from the main checkout, so if it is behind `origin/main` they are old ones. If the script doesn't print `ok`, stop and pass its message on to Jamie before choosing or starting anything (#721).
 
 - **A number** works that issue.
-- **Nothing** takes the next cohesion issue: the first that `tools/nextTodo.mjs --label "🧩 cohesion"` prints (a `🔜 next` one first, then the current phase and the alongside milestones in run order, with `/todo`'s rules: not held back, no open PR, its `Depends on:` closed). If it prints none, do the check-up.
+- **Nothing** takes the next cohesion issue: the first that `tools/nextTodo.mjs --label "🧩 cohesion"` prints (a `🔜 next` one first, then the current phase and the alongside milestones in run order, with `/todo`'s rules: not `💤 later`, not held by the freeze, no open PR, its `Depends on:` closed). While the freeze holds (#1776) it also prints `Held while #<n> is open: ...`, which is not an issue: take the first line that starts with an issue's `#<number>`, and if there is none it has printed none. If it prints none, do the check-up.
 - **`check`** does the check-up.
 - **`--solo`** with any of these turns off the second opinion before a stop.
 
