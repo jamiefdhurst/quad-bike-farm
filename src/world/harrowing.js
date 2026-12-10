@@ -16,7 +16,7 @@ export const DEFAULT_HARROW_PARAMS = {
   maxSpeed: 7.5, // m/s: faster than this the mat skips over the top
   lowerSeconds: 1.6, // the mat takes this long to come down onto the ground or lift off it
   coverNeeded: 0.9, // the share of the field combed for the job to count as done
-  areaNeeded: 1500, // square metres combed for it to count as done on a big field, a few runs of the field rather than a quarter of an hour (#691, #1253): the less of the two
+  areaNeeded: 2500, // square metres combed for it to count as done on a big field, about five minutes rather than a quarter of an hour (#691, #1253, #1271): the less of the two
   lastsDays: 5, // farm days the field stays harrowed (and off the board) before the molehills are back
   moleHills: 16, // molehills dealt over the field
   towWeight: 2, // a mat on the ground drags like this many things in the tow load (npc/towLoad)
