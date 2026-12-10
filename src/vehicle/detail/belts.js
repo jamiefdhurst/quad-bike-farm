@@ -26,42 +26,70 @@ export function beltRun({ top, low, buckle, hip }) {
  */
 export function ribbonGeometry(points, width, thick, face = [0, 0, 1], { uv = false } = {}) {
   const pts = points.map((p) => new THREE.Vector3(...p));
-  const each = Array.isArray(face[0]);
-  const f = new THREE.Vector3(...(each ? face[0] : face)).normalize();
-  const pos = [];
+  const faces = Array.isArray(face[0]) ? face.map((f) => new THREE.Vector3(...f)) : new THREE.Vector3(...face);
+  const pos = new Float32Array(pts.length * 12);
+  ribbonCorners(pos, 0, pts, width, thick, faces);
   const idx = [];
-  const uvs = [];
-  let along = 0;
-  const T = new THREE.Vector3();
-  const side = new THREE.Vector3();
-  const up = new THREE.Vector3();
-  for (let i = 0; i < pts.length; i++) {
-    if (each) f.set(...face[i]).normalize();
-    T.subVectors(pts[Math.min(i + 1, pts.length - 1)], pts[Math.max(i - 1, 0)]).normalize();
-    side.crossVectors(T, f);
-    if (side.lengthSq() < 1e-8) side.set(1, 0, 0);
-    side.normalize();
-    up.crossVectors(side, T).normalize();
-    if (i) along += pts[i].distanceTo(pts[i - 1]);
-    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-      const p = pts[i].clone().addScaledVector(side, (a * width) / 2).addScaledVector(up, (b * thick) / 2);
-      pos.push(p.x, p.y, p.z);
-      uvs.push(a < 0 ? 0 : 1, along); // across the strip, then along it in metres (the weave texture's repeat sets its scale)
-    }
-  }
-  for (let i = 0; i < pts.length - 1; i++) {
-    for (let k = 0; k < 4; k++) {
-      const a = i * 4 + k;
-      const b = i * 4 + ((k + 1) % 4);
-      idx.push(a, b, a + 4, b, b + 4, a + 4);
-    }
-  }
+  ribbonIndex(idx, 0, pts.length);
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  if (uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  if (uv) {
+    const uvs = [];
+    let along = 0;
+    for (let i = 0; i < pts.length; i++) {
+      if (i) along += pts[i].distanceTo(pts[i - 1]);
+      for (const a of [-1, 1, 1, -1]) uvs.push(a < 0 ? 0 : 1, along); // across the strip, then along it in metres (the weave texture's repeat sets its scale)
+    }
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  }
   g.setIndex(idx);
   g.computeVertexNormals();
   return g;
+}
+
+const _T = new THREE.Vector3();
+const _side = new THREE.Vector3();
+const _up = new THREE.Vector3();
+const _face = new THREE.Vector3();
+const CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+
+/**
+ * A ribbon's corners, four a point of `pts` (Vector3s), written into `out` (flat x, y, z) from `at`: ribbonGeometry's shape made in place,
+ * so a strip that moves every frame makes nothing new (#1781). `faces` is one Vector3 or one for each point. Returns where it stopped.
+ */
+export function ribbonCorners(out, at, pts, width, thick, faces) {
+  const each = Array.isArray(faces);
+  if (!each) _face.copy(faces).normalize();
+  const n = pts.length;
+  for (let i = 0; i < n; i++) {
+    if (each) _face.copy(faces[i]).normalize();
+    _T.subVectors(pts[Math.min(i + 1, n - 1)], pts[Math.max(i - 1, 0)]).normalize();
+    _side.crossVectors(_T, _face);
+    if (_side.lengthSq() < 1e-8) _side.set(1, 0, 0);
+    _side.normalize();
+    _up.crossVectors(_side, _T).normalize();
+    const p = pts[i];
+    for (let c = 0; c < 4; c++) {
+      const s = (CORNERS[c][0] * width) / 2;
+      const u = (CORNERS[c][1] * thick) / 2;
+      out[at++] = p.x + _side.x * s + _up.x * u;
+      out[at++] = p.y + _side.y * s + _up.y * u;
+      out[at++] = p.z + _side.z * s + _up.z * u;
+    }
+  }
+  return at;
+}
+
+/** The triangles of a ribbon of `n` points whose corners start at vertex `base`, pushed onto `idx`. */
+export function ribbonIndex(idx, base, n) {
+  for (let i = 0; i < n - 1; i++) {
+    for (let k = 0; k < 4; k++) {
+      const a = base + i * 4 + k;
+      const b = base + i * 4 + ((k + 1) % 4);
+      idx.push(a, b, a + 4, b, b + 4, a + 4);
+    }
+  }
+  return idx;
 }
 
 /** A seat belt's worn webbing in the seat's own shape (beltRun), before anyone is laid in it: yours, as you can't see yourself. */
@@ -105,17 +133,170 @@ export function buildSeatBelt(name, { top, low, buckle, hip, lapOnly = false, ma
   return group;
 }
 
+/** The worn webbing's width and thickness, and the points a span between two of its anchors is smoothed into. */
+export const WORN_WIDTH = 0.046;
+export const WORN_THICK = 0.003;
+export const WORN_STEPS = 4;
+/** Metres added to the laid webbing's bounding sphere, so it isn't culled as she leans out of where it was laid. */
+export const WORN_ROOM = 0.3;
+
 /**
  * The worn webbing laid over someone (beltFit.js fitWornBelt): `diagonal` (or null for a lap belt) and `lap`, each { points, faces } of
- * anchors, smoothed between them.
+ * anchors ([x, y, z]), smoothed between them.
  */
 export function wornBeltGeometry({ diagonal, lap }) {
-  const strip = ({ points, faces }) => {
-    const path = cablePath(points, { sag: 0, steps: 4 });
-    const turned = cablePath(faces, { sag: 0, steps: 4 }); // the faces eased along with the points, one for each
-    return ribbonGeometry(path, 0.046, 0.003, turned);
-  };
-  return merge(diagonal ? [strip(lap), strip(diagonal)] : [strip(lap)]);
+  const v = (list) => list.map((p) => new THREE.Vector3(...p));
+  const strip = (s) => s && { points: v(s.points), faces: v(s.faces) };
+  return new WornBelt({ diagonal: strip(diagonal), lap: strip(lap) }).geometry();
+}
+
+/**
+ * The worn webbing kept up to date in place as she moves (#1781). `diagonal` (or null) and `lap` are { points, faces } of anchors as
+ * Vector3s, which the caller moves; `write` smooths through them as cablePath does (sag 0, curvePoint) and writes the strips' corners into the
+ * geometry `geometry()` made, so following her makes no new geometry, arrays or vectors.
+ */
+export class WornBelt {
+  constructor({ diagonal, lap }) {
+    this.strips = (diagonal ? [lap, diagonal] : [lap]).map(({ points, faces }) => {
+      const n = (points.length - 1) * WORN_STEPS + 1;
+      return {
+        points,
+        faces,
+        path: Array.from({ length: n }, () => new THREE.Vector3()),
+        turned: Array.from({ length: n }, () => new THREE.Vector3()),
+      };
+    });
+    this.count = this.strips.reduce((sum, s) => sum + s.path.length * 4, 0);
+  }
+
+  /** A geometry of the right size, written as the anchors are now: made once each time she is laid in the belt. */
+  geometry() {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.count * 3), 3));
+    const idx = [];
+    let base = 0;
+    for (const s of this.strips) {
+      ribbonIndex(idx, base, s.path.length);
+      base += s.path.length * 4;
+    }
+    g.setIndex(idx);
+    g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(this.count * 3), 3));
+    this.write(g);
+    // Sized once, with room for her to lean: a sphere worked out again every frame walked every point through a vector.
+    g.computeBoundingSphere();
+    g.boundingSphere.radius += WORN_ROOM;
+    return g;
+  }
+
+  /** Writes the strips as the anchors are now into `g` (one `geometry()` made). */
+  write(g) {
+    const pos = g.attributes.position;
+    let at = 0;
+    for (const s of this.strips) {
+      const spans = s.points.length - 1;
+      let j = 0;
+      for (let i = 0; i < spans; i++) {
+        for (let k = i === 0 ? 0 : 1; k <= WORN_STEPS; k++) {
+          const u = (i + k / WORN_STEPS) / spans;
+          curvePoint(s.points, u, s.path[j]);
+          curvePoint(s.faces, u, s.turned[j]); // the faces eased along with the points, one for each
+          j++;
+        }
+      }
+      at = ribbonCorners(pos.array, at, s.path, WORN_WIDTH, WORN_THICK, s.turned);
+    }
+    pos.needsUpdate = true;
+    flatNormals(pos.array, g.index.array, g.attributes.normal.array);
+    g.attributes.normal.needsUpdate = true;
+  }
+}
+
+/**
+ * The point `u` (0 to 1) along a centripetal Catmull-Rom curve through `points` (Vector3s), into `out`: three.js's CatmullRomCurve3
+ * getPoint, step for step, but with its cubic in plain numbers. Three's keeps the cubic's terms in a closure, and every point it gave boxed
+ * twelve numbers onto the heap (#1781).
+ */
+export function curvePoint(points, u, out) {
+  const l = points.length;
+  const p = (l - 1) * u;
+  let i = Math.floor(p);
+  let w = p - i;
+  if (w === 0 && i === l - 1) {
+    i = l - 2;
+    w = 1;
+  }
+  const a = points[i];
+  const b = points[i + 1];
+  const first = i === 0 ? null : points[i - 1];
+  const last = i + 2 < l ? points[i + 2] : null;
+  // Beyond either end, the end's own span carried on as far again (as three's does).
+  const x0 = first ? first.x : points[0].x - points[1].x + points[0].x;
+  const y0 = first ? first.y : points[0].y - points[1].y + points[0].y;
+  const z0 = first ? first.z : points[0].z - points[1].z + points[0].z;
+  const x3 = last ? last.x : points[l - 1].x - points[l - 2].x + points[l - 1].x;
+  const y3 = last ? last.y : points[l - 1].y - points[l - 2].y + points[l - 1].y;
+  const z3 = last ? last.z : points[l - 1].z - points[l - 2].z + points[l - 1].z;
+  let dt0 = Math.pow(sq(x0 - a.x, y0 - a.y, z0 - a.z), 0.25);
+  let dt1 = Math.pow(sq(a.x - b.x, a.y - b.y, a.z - b.z), 0.25);
+  let dt2 = Math.pow(sq(b.x - x3, b.y - y3, b.z - z3), 0.25);
+  if (dt1 < 1e-4) dt1 = 1;
+  if (dt0 < 1e-4) dt0 = dt1;
+  if (dt2 < 1e-4) dt2 = dt1;
+  return out.set(hermite(x0, a.x, b.x, x3, dt0, dt1, dt2, w), hermite(y0, a.y, b.y, y3, dt0, dt1, dt2, w), hermite(z0, a.z, b.z, z3, dt0, dt1, dt2, w));
+}
+
+function sq(dx, dy, dz) {
+  return dx * dx + dy * dy + dz * dz;
+}
+
+/** One axis of the curve's span from x1 to x2 at `w`, as three's CubicPoly works it out (initNonuniformCatmullRom, then calc). */
+function hermite(x0, x1, x2, x3, dt0, dt1, dt2, w) {
+  let t1 = (x1 - x0) / dt0 - (x2 - x0) / (dt0 + dt1) + (x2 - x1) / dt1;
+  let t2 = (x2 - x1) / dt1 - (x3 - x1) / (dt1 + dt2) + (x3 - x2) / dt2;
+  t1 *= dt1;
+  t2 *= dt1;
+  const c2 = -3 * x1 + 3 * x2 - 2 * t1 - t2;
+  const c3 = 2 * x1 - 2 * x2 + t1 + t2;
+  const w2 = w * w;
+  const w3 = w2 * w;
+  return x1 + t1 * w + c2 * w2 + c3 * w3;
+}
+
+/**
+ * Vertex normals as three.js's computeVertexNormals makes them (each triangle's area-weighted normal added to its corners, then made unit
+ * length), worked on the flat arrays so it makes nothing: through Vector3s it allocated as it went (#1781).
+ */
+export function flatNormals(pos, index, out) {
+  out.fill(0);
+  for (let t = 0; t < index.length; t += 3) {
+    const a = index[t] * 3;
+    const b = index[t + 1] * 3;
+    const c = index[t + 2] * 3;
+    const cbx = pos[c] - pos[b];
+    const cby = pos[c + 1] - pos[b + 1];
+    const cbz = pos[c + 2] - pos[b + 2];
+    const abx = pos[a] - pos[b];
+    const aby = pos[a + 1] - pos[b + 1];
+    const abz = pos[a + 2] - pos[b + 2];
+    const nx = cby * abz - cbz * aby;
+    const ny = cbz * abx - cbx * abz;
+    const nz = cbx * aby - cby * abx;
+    out[a] += nx;
+    out[a + 1] += ny;
+    out[a + 2] += nz;
+    out[b] += nx;
+    out[b + 1] += ny;
+    out[b + 2] += nz;
+    out[c] += nx;
+    out[c + 1] += ny;
+    out[c + 2] += nz;
+  }
+  for (let v = 0; v < out.length; v += 3) {
+    const len = Math.sqrt(out[v] * out[v] + out[v + 1] * out[v + 1] + out[v + 2] * out[v + 2]) || 1;
+    out[v] /= len;
+    out[v + 1] /= len;
+    out[v + 2] /= len;
+  }
 }
 
 // A buckled belt -------------------------------------------------------------------------------------

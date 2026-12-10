@@ -11,6 +11,7 @@ export const DEFAULT_SEAT_BELT_PARAMS = {
   nagDelay: 1.5, // seconds you can sit unbelted with the key on before the bing starts
   bingEvery: 2, // seconds between bongs (every fourth flash of the lamp, sounding as it lights)
   flashRate: 2, // the dash lamp's flashes a second
+  followTolerance: 0.002, // metres a girl's worn belt may be left behind her as she moves before it is drawn again (npc/beltSurface.js, #1781)
 };
 
 export const SEAT_BELT_PARAM_RANGES = {
@@ -18,6 +19,7 @@ export const SEAT_BELT_PARAM_RANGES = {
   nagDelay: [0, 10, 0.5],
   bingEvery: [1, 20, 0.5],
   flashRate: [0.5, 6, 0.5],
+  followTolerance: [0, 0.02, 0.0005],
 };
 
 export const SEAT_BELT_PARAMS = { ...DEFAULT_SEAT_BELT_PARAMS }; // shared by the UTV (and anything else that gets belts), registered once
@@ -38,7 +40,9 @@ export class SeatBelts {
    * lamp lights, once `bingEvery` has passed, so the sound and the flash go together.
    */
   update(dt, who, keyOn, seconds = 0) {
-    for (const [name, seat] of Object.entries(this.seats)) {
+    let yours = null;
+    for (const name in this.seats) {
+      const seat = this.seats[name];
       const now = who[name] ?? null;
       if (now !== seat.who) {
         seat.who = now;
@@ -48,8 +52,8 @@ export class SeatBelts {
       if (!now) continue;
       seat.sat += dt;
       if (now === 'girl' && seat.sat >= this.p.girlSeconds) seat.belted = true;
+      if (now === 'you') yours ??= seat;
     }
-    const yours = Object.values(this.seats).find((s) => s.who === 'you');
     // The driver's seat is expected to be filled and buckled whenever the key is on, so an empty one nags too (a girl who has just sat
     // down is left to her two seconds).
     this.emptyFor = keyOn && !this.seats.driver.who ? this.emptyFor + dt : 0;
@@ -77,7 +81,10 @@ export class SeatBelts {
 
   /** Which belts are worn, by seat: { driver, mid, left, ... }. */
   worn() {
-    return Object.fromEntries(Object.entries(this.seats).map(([s, seat]) => [s, seat.belted]));
+    // One object kept and filled in each time, as it is asked for every frame (#1781): read it at once rather than keep it.
+    const out = (this.wornNow ??= {});
+    for (const s in this.seats) out[s] = this.seats[s].belted;
+    return out;
   }
 
   /** Someone is sitting there with their belt off, or the driver's seat is empty (the dash lamp's cue, with the key on). */

@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { bodyMesh, hairMask } from './outfit.js';
 import { fitWornBelt } from '../vehicle/detail/beltFit.js';
-import { wornBeltGeometry, seatBeltWornGeometry } from '../vehicle/detail/belts.js';
+import { WornBelt, seatBeltWornGeometry } from '../vehicle/detail/belts.js';
+import { SEAT_BELT_PARAMS } from '../vehicle/seatBelts.js';
 
 // A girl's shape for her seat belt to lie on (#305, vehicle/detail/beltFit.js): the points of her skin and whatever she has on, posed as
 // she sits now, in the vehicle's frame. Only her body from the hips to the neck and the tops of her arms and thighs: her head and the
@@ -137,7 +138,7 @@ export function fitBeltTo(belt, rig, outfit) {
   const arms = ARM_BONES.map((n) => rig.bones[n]).filter(Boolean);
   const tie = ({ points, faces }) =>
     points.map((p, i) => {
-      if (i === 0 || i === points.length - 1) return { at: p, face: faces[i] };
+      if (i === 0 || i === points.length - 1) return { bone: null };
       const world = frame.localToWorld(new THREE.Vector3(...p));
       let bone = bones[0];
       for (const b of bones) if (b.getWorldPosition(_v).distanceTo(world) < bone.getWorldPosition(_v).distanceTo(world)) bone = b;
@@ -149,53 +150,71 @@ export function fitBeltTo(belt, rig, outfit) {
       const share = arm ? ARM_SHARE * Math.max(0, 1 - arm.getWorldPosition(_v).distanceTo(world) / ARM_NEAR) : 0;
       return { bone, ...local(bone), arm: share > 0 ? { bone: arm, share, ...local(arm) } : null };
     });
-  belt.userData.follow = { diagonal: runs.diagonal && tie(runs.diagonal), lap: tie(runs.lap) };
+  // The anchors the webbing is smoothed through, as Vector3s moved in place each frame; the ends, on the car, never move.
+  const anchors = (r) => r && { points: r.points.map((p) => new THREE.Vector3(...p)), faces: r.faces.map((f) => new THREE.Vector3(...f)) };
+  const strips = { diagonal: anchors(runs.diagonal), lap: anchors(runs.lap) };
+  const lap = tie(runs.lap);
+  const diagonal = runs.diagonal && tie(runs.diagonal);
+  const tied = [...(diagonal ? [[diagonal, strips.diagonal]] : []), [lap, strips.lap]];
+  const moving = tied.reduce((n, [ties]) => n + ties.filter((t) => t.bone).length, 0);
+  // `last`: where each tied point was when the webbing was last drawn, against which her moving is measured.
+  belt.userData.follow = { diagonal, lap, tied, web: new WornBelt(strips), geometry: null, last: new Float32Array(moving * 3), written: false };
   belt.userData.fittedTo = { rig, outfit, hood: !!rig.hoodIsUp };
   followBelt(belt);
   return true;
 }
 
-/** Draws a laid belt where her bones have carried its points this frame, its ends where they are on the car. */
-export function followBelt(belt) {
+/**
+ * Moves a laid belt to where her bones have carried its points this frame, its ends where they are on the car, writing into the geometry
+ * it has (#1781). Only when one of its points has gone more than `tolerance` metres from where it was last drawn, against the seat: sat
+ * still, nothing is done. Returns whether it was drawn again.
+ */
+export function followBelt(belt, tolerance = 0) {
   const follow = belt.userData.follow;
-  if (!follow) return;
+  if (!follow) return false;
   const toFrame = _m.copy(belt.matrixWorld).invert();
-  const place = (tied) => {
-    const points = [];
-    const faces = [];
-    for (const t of tied) {
-      if (!t.bone) {
-        points.push(t.at);
-        faces.push(t.face);
-        continue;
-      }
-      _v.copy(t.at).applyMatrix4(t.bone.matrixWorld);
-      _f.copy(t.face).transformDirection(t.bone.matrixWorld);
+  const last = follow.last;
+  let k = 0;
+  let far = 0;
+  for (const [ties, strip] of follow.tied) {
+    for (let i = 0; i < ties.length; i++) {
+      const t = ties[i];
+      if (!t.bone) continue;
+      const p = strip.points[i].copy(t.at).applyMatrix4(t.bone.matrixWorld);
+      const f = strip.faces[i].copy(t.face).transformDirection(t.bone.matrixWorld);
       if (t.arm) {
-        _v.lerp(_a.copy(t.arm.at).applyMatrix4(t.arm.bone.matrixWorld), t.arm.share);
-        _f.lerp(_a.copy(t.arm.face).transformDirection(t.arm.bone.matrixWorld), t.arm.share).normalize();
+        p.lerp(_a.copy(t.arm.at).applyMatrix4(t.arm.bone.matrixWorld), t.arm.share);
+        f.lerp(_a.copy(t.arm.face).transformDirection(t.arm.bone.matrixWorld), t.arm.share).normalize();
       }
-      points.push(_v.applyMatrix4(toFrame).toArray());
-      faces.push(_f.transformDirection(toFrame).toArray());
+      p.applyMatrix4(toFrame);
+      f.transformDirection(toFrame);
+      far = Math.max(far, Math.abs(p.x - last[k]), Math.abs(p.y - last[k + 1]), Math.abs(p.z - last[k + 2]));
+      k += 3;
     }
-    return { points, faces };
-  };
-  const made = wornBeltGeometry({ diagonal: follow.diagonal && place(follow.diagonal), lap: place(follow.lap) });
-  const mesh = belt.getObjectByName('beltWorn');
-  const pos = mesh.geometry.attributes.position;
-  if (pos && pos.count === made.attributes.position.count && mesh.userData.laid) {
-    // The same shape each frame: its points moved in place, not a new geometry.
-    pos.array.set(made.attributes.position.array);
-    pos.needsUpdate = true;
-    mesh.geometry.attributes.normal.array.set(made.attributes.normal.array);
-    mesh.geometry.attributes.normal.needsUpdate = true;
-    mesh.geometry.computeBoundingSphere();
-    made.dispose();
-  } else {
-    mesh.geometry.dispose();
-    mesh.geometry = made;
-    mesh.userData.laid = true;
   }
+  const mesh = belt.getObjectByName('beltWorn');
+  const fresh = !follow.written || mesh.geometry !== follow.geometry;
+  if (!fresh && far <= tolerance) return false;
+  k = 0;
+  for (const [ties, strip] of follow.tied) {
+    for (let i = 0; i < ties.length; i++) {
+      if (!ties[i].bone) continue;
+      const p = strip.points[i];
+      last[k++] = p.x;
+      last[k++] = p.y;
+      last[k++] = p.z;
+    }
+  }
+  follow.written = true;
+  if (fresh) {
+    // Laid just now (or put back to the seat's shape since): a geometry of this lay's size, made once.
+    mesh.geometry.dispose();
+    mesh.geometry = follow.geometry = follow.web.geometry();
+    mesh.userData.laid = true;
+  } else {
+    follow.web.write(mesh.geometry);
+  }
+  return true;
 }
 
 /** Puts a belt a girl wore back to the seat's own shape (yours, or nobody's), as buildSeatBelt made it. */
@@ -225,19 +244,23 @@ export function girlsSeated(q, mount, companions, seats) {
 
 /**
  * Each frame: lays each girl's worn belt in a vehicle over her (fitBeltTo) and moves it with her (followBelt), and puts a belt back to
- * the seat's own shape once she has gone from the seat. `girlIn` is seat -> the girl sat there; the belts are found as poseUtvBelts found
- * them, on the model.
+ * the seat's own shape once she has gone from the seat or undone it. `girlIn` is seat -> the girl sat there; the belts are found as
+ * poseUtvBelts found them, on the model. A seat with nobody belted in it costs a look at its belt and nothing more.
  */
 export function fitGirlsBelts(q, girlIn) {
-  const worn = q.belts.worn();
-  for (const [seat, p] of Object.entries(q.model.userData.belts ?? {})) {
-    const belt = p?.worn?.parent;
+  const parts = q.model.userData.belts;
+  if (!parts) return;
+  let worn = null;
+  const tolerance = q.belts.p?.followTolerance ?? SEAT_BELT_PARAMS.followTolerance;
+  for (const seat in parts) {
+    const belt = parts[seat]?.worn?.parent;
     if (!belt) continue;
     const c = girlIn[seat];
+    if (c) worn ??= q.belts.worn();
     if (!c || !worn[seat]) {
-      if (!c) unlayBelt(belt); // you, or nobody: the seat's own shape again
+      unlayBelt(belt); // you, nobody, or her belt undone: the seat's own shape again, laid afresh when she does it up
       continue;
     }
-    if (!fitBeltTo(belt, c.rig, c.outfit)) followBelt(belt);
+    if (!fitBeltTo(belt, c.rig, c.outfit)) followBelt(belt, tolerance);
   }
 }
