@@ -2198,3 +2198,10 @@ The bench and its bay stay where they were: with the columns gone from the middl
 - More of the field's chunks get worked before the job ticks off (16 m chunks, performance.md "16 m, not 32"): about 12 for the spraying and 6 for the harrowing, against Low Ley's 144 if all of it were worked.
 - The panel's "half" buttons follow, as they are half of `needed` (#1069). Saves keep their cells; a job half done under the old numbers is now further from done. Not breaking.
 
+
+## Five minutes a field job (found testing #1271)
+
+- **Jamie, 10 December 2026, spraying on the arable fields walk:** 10% in 20 s was too short. He chose about five minutes a job, up from the two or three settled in #1253.
+- `areaNeeded` is now 5,000 m² sprayed (about 830 m of a 6 m boom, 16% of Lane Field's job area) and 2,500 m² harrowed (about 735 m of a 3.4 m mat, four or five runs of Low Ley). `coverNeeded` still governs a small patch.
+- **Decided without you:** the sprayer's `tankMetres` went from 360 to 500, so the job is still one refill (1,000 m of boom in two tanks against about 900 m with the overlap). At 360 it would have been two refills.
+- The panel's "half" buttons follow, as they are half of `needed`. Saves keep their cells; a job part done is now further from done. Not breaking.

@@ -3666,8 +3666,8 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'Which field is a job on, and how much of it do I have to do?',
-        a: `The chalkboard names the field a job is on ("Spray Lane Field", "Harrow Low Ley"), and each farm has its own names for its fields. The field is where you do the job, not how much: harrowing ticks off after about 1,500 square metres (two or three runs the length of the field)
-          and spraying after about 3,000 (a tank and a refill), wherever on the field you do them, and the map draws your lines. Hay is the same, anywhere on the hay meadow. Muck only counts on the field the board names, and the silage bales are out in Low Ley.`,
+        a: `The chalkboard names the field a job is on ("Spray Lane Field", "Harrow Low Ley"), and each farm has its own names for its fields. The field is where you do the job, not how much: harrowing ticks off after about 2,500 square metres (four or five runs the length of the field)
+          and spraying after about 5,000 (a tank and a refill), each about five minutes, wherever on the field you do them, and the map draws your lines. Hay is the same, anywhere on the hay meadow. Muck only counts on the field the board names, and the silage bales are out in Low Ley.`,
       },
       {
         q: 'How do I fill the sprayer?',
