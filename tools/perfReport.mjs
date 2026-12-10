@@ -8,11 +8,48 @@ import { BUDGETS } from './frameBudget.mjs';
 export const LOCAL_BUDGETS = {
   ms: 18, // the game's own work a frame at any spot (the simulation and handing the frame over), on Jamie's Mac: the slowest spots hold about 17 ms since the bigger farm, plus the tool's noise (#1041; it was 8, which no spot with anything to see met)
   readyS: 2.5, // seconds from opening the page to "Ready" (.claude/rules/checking.md)
+  allocKb: 1000, // KB the game allocates a frame, sat at the spawn or riding a quad flat out (`--alloc`): October's level (#174, #1785)
 };
 
 /** How far a measured number has to move to count as a change, not run-to-run noise. Two builds of the same game on Jamie's Mac differed by up
  * to 1 ms a frame at a spot and 3 ms in the worst frame; calls and triangles drift a little with main between a before and an after. */
-export const NOISE = { calls: 25, triangles: 20000, ms: 1.2, worstMs: 4, p99Ms: 4, longFrames: 1, readyS: 0.2, mb: 0.5 };
+export const NOISE = { calls: 25, triangles: 20000, ms: 1.2, worstMs: 4, p99Ms: 4, longFrames: 1, readyS: 0.2, mb: 0.5, allocKb: 150, allocMbS: 10 };
+
+/** Where `--alloc` samples the heap (#1785): sat in the car at the spawn as the game opens, and on a quad ridden flat out. */
+export const ALLOC_PLACES = { spawn: 10, ride: 20 }; // seconds each
+
+/** The key a profile's call frame is listed under: the function, its file and its line. */
+const frameKey = (f) => `${f.functionName || '(anon)'} ${f.url.replace(/.*\/(src|node_modules|assets)\//, '$1/').replace(/\?.*/, '')}:${f.lineNumber + 1}`;
+
+/**
+ * Chrome's sampling heap profile (`HeapProfiler.stopSampling`) as totals and two lists: MB a second and KB a frame, the `top` functions that
+ * allocate most themselves, and the `top` of the game's own functions (`own(url)`) with most allocated under them, each counted once a sample.
+ */
+export function allocSummary(profile, { seconds, frames, own, top = 15 }) {
+  const self = new Map();
+  const under = new Map();
+  let total = 0;
+  const walk = (node, stack) => {
+    const k = frameKey(node.callFrame);
+    const isOwn = own(node.callFrame.url);
+    const here = isOwn && !stack.includes(k) ? [...stack, k] : stack;
+    if (node.selfSize) {
+      total += node.selfSize;
+      self.set(k, (self.get(k) ?? 0) + node.selfSize);
+      for (const o of here) under.set(o, (under.get(o) ?? 0) + node.selfSize);
+    }
+    for (const c of node.children ?? []) walk(c, here);
+  };
+  walk(profile.head, []);
+  const list = (m) => [...m].sort((a, b) => b[1] - a[1]).slice(0, top).map(([name, bytes]) => ({ name, kbFrame: bytes / 1024 / Math.max(1, frames) }));
+  return { mbS: total / 1e6 / seconds, kbFrame: total / 1024 / Math.max(1, frames), self: list(self), under: list(under) };
+}
+
+/** The two lists of one place's sample, for the terminal. */
+export function allocLists(place, a) {
+  const rows = (xs) => xs.map((x) => `${x.kbFrame.toFixed(1).padStart(8)} KB/f  ${x.name}`).join('\n');
+  return `ALLOCATED ${place}: ${a.mbS.toFixed(1)} MB a second, ${Math.round(a.kbFrame)} KB a frame\nSELF\n${rows(a.self)}\n\nUNDER THE GAME'S OWN\n${rows(a.under)}\n`;
+}
 
 const median = (xs) => {
   const v = xs.filter((x) => Number.isFinite(x)).sort((a, b) => a - b);
@@ -25,6 +62,13 @@ const median = (xs) => {
 export function combineRuns(runs) {
   const load = {};
   for (const k of ['readyS', 'mb', 'heapMb']) load[k] = median(runs.map((r) => r.load?.[k]));
+  // The allocation samples (`--alloc`): each total the median of the runs, the lists from the first run.
+  let alloc;
+  for (const place of new Set(runs.flatMap((r) => Object.keys(r.alloc ?? {})))) {
+    const all = runs.map((r) => r.alloc?.[place]).filter(Boolean);
+    alloc ??= {};
+    alloc[place] = { mbS: median(all.map((a) => a.mbS)), kbFrame: median(all.map((a) => a.kbFrame)), self: all[0].self, under: all[0].under };
+  }
   const spots = {};
   for (const spot of new Set(runs.flatMap((r) => Object.keys(r.spots ?? {})))) {
     const all = runs.map((r) => r.spots?.[spot]).filter(Boolean);
@@ -36,7 +80,7 @@ export function combineRuns(runs) {
     if (causes.length) s.causes = causes.slice(-3);
     spots[spot] = s;
   }
-  return { load, spots };
+  return alloc ? { load, spots, alloc } : { load, spots };
 }
 
 /** Each number over its budget, as lines: the frame budget's calls and triangles and the local ms and load time. */
@@ -49,6 +93,9 @@ export function overBudget(m) {
     if (s.ms > LOCAL_BUDGETS.ms) over.push(`${spot}: ${s.ms.toFixed(1)} ms a frame > ${LOCAL_BUDGETS.ms}`);
   }
   if (m.load?.readyS > LOCAL_BUDGETS.readyS) over.push(`load: ${m.load.readyS.toFixed(2)} s to Ready > ${LOCAL_BUDGETS.readyS}`);
+  for (const [place, a] of Object.entries(m.alloc ?? {})) {
+    if (a.kbFrame > LOCAL_BUDGETS.allocKb) over.push(`allocated ${place}: ${n0(a.kbFrame)} KB a frame > ${n0(LOCAL_BUDGETS.allocKb)}`);
+  }
   return over;
 }
 
@@ -76,6 +123,7 @@ export function verdict(after, before) {
     for (const k of ['calls', 'triangles', 'ms']) cmp(s[k], b[k], NOISE[k]);
   }
   cmp(after.load?.readyS, before.load?.readyS, NOISE.readyS);
+  for (const [place, a] of Object.entries(after.alloc ?? {})) cmp(a.kbFrame, before.alloc?.[place]?.kbFrame, NOISE.allocKb);
   return better && worse ? 'mixed' : better ? 'better' : worse ? 'worse' : 'same';
 }
 
@@ -101,6 +149,12 @@ export function report(after, before) {
   const l = after.load ?? {};
   const lb = before?.load ?? {};
   lines.push('', `Load: ${cell(l.readyS, lb.readyS, NOISE.readyS, s2)} s to Ready, ${cell(l.mb, lb.mb, NOISE.mb, ms1)} MB fetched.`);
+  // What the game allocates (`--alloc`, #1785): MB a second and KB a frame at each place, before and after.
+  const alloc = Object.entries(after.alloc ?? {}).map(([place, a]) => {
+    const b = before?.alloc?.[place] ?? {};
+    return `${place} ${cell(a.mbS, b.mbS, NOISE.allocMbS, ms1)} MB a second, ${cell(a.kbFrame, b.kbFrame, NOISE.allocKb, n0)} KB a frame`;
+  });
+  if (alloc.length) lines.push('', `Allocated: ${alloc.join('; ')}.`);
   const slow = Object.entries(after.spots).filter(([, s]) => s.slowest?.length).map(([spot, s]) => `${spot}: ${s.slowest.map((f) => `${f.name} ${f.ms.toFixed(2)}`).join(', ')}`);
   if (slow.length) lines.push('', `Slowest features (ms): ${slow.join('; ')}.`);
   const stutter = Object.entries(after.spots).filter(([, s]) => s.causes?.length).map(([spot, s]) => `${spot}: ${s.causes.join(' / ')}`);

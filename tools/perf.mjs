@@ -12,6 +12,9 @@
 //   --steps (the loading steps' timeline on the first run, to see which step a slow load spends its time in)
 //   --barn (adds `barnLit`: inside the barn at 21:00 with the generator running and its lamps lit, measured last; #465)
 //   --refits (each girl's clothes changed five ways and the longest frame each makes, tools/perfRefits.mjs; #872), --refits-only (no spots)
+//   --alloc (what the game allocates, in a load of its own each run: Chrome's sampling heap profiler, collected objects included, 10 s sat in
+//   the car at the spawn and 20 s on a quad ridden flat out; MB a second, KB a frame against `LOCAL_BUDGETS.allocKb`, and the fifteen
+//   functions that allocate most themselves and the fifteen of the game's own with most under them; #1785. Names need --dev)
 //
 // CI can't do this (software GL makes ms meaningless); it holds draw calls and triangles only, in the smoke test.
 import { execFileSync } from 'node:child_process';
@@ -21,7 +24,7 @@ import { createServer, preview } from 'vite';
 import puppeteer from 'puppeteer-core';
 import { MEASURE_ARGS, measureInPage } from './frameBudget.mjs';
 import { LOAD_TIMEOUT_MS, chromePath } from './frameBudgetRun.mjs';
-import { combineRuns, report } from './perfReport.mjs';
+import { ALLOC_PLACES, allocLists, allocSummary, combineRuns, report } from './perfReport.mjs';
 import { REFIT_CHANGES, combineRefits, refitReport, refitsInPage } from './perfRefits.mjs';
 
 const args = process.argv.slice(2);
@@ -43,6 +46,7 @@ const query = arg('--query', ''); // more of the URL's query, as `body=flat`, to
 const steps = args.includes('--steps');
 const refitsOnly = args.includes('--refits-only');
 const refits = refitsOnly || args.includes('--refits');
+const alloc = args.includes('--alloc');
 const git = (...a) => execFileSync('git', a, { cwd: here, encoding: 'utf8' }).trim();
 
 // --main: origin/main checked out on its own, sharing this checkout's node_modules. Never the main checkout itself, which other sessions edit.
@@ -66,12 +70,15 @@ try {
   const all = [];
   for (let i = 0; i < runs; i++) {
     console.error(`perf: run ${i + 1} of ${runs}...`);
-    all.push(await measureOnce(root, i === 0 ? profileSeconds : 0, i === 0 && steps));
+    const r = await measureOnce(root, i === 0 ? profileSeconds : 0, i === 0 && steps);
+    if (alloc) r.alloc = await allocOnce(root);
+    all.push(r);
   }
   const result = { commit, dev, at: new Date().toISOString(), machine: `${process.platform} ${process.arch}`, runs, ...combineRuns(all) };
   if (refits) result.refits = combineRefits(all.map((r) => r.refits));
   if (arg('--out')) writeFileSync(arg('--out'), JSON.stringify(result, null, 1));
   console.log((refitsOnly ? '' : report(result)) + refitReport(result.refits));
+  for (const [place, a] of Object.entries(result.alloc ?? {})) console.log(`\n${allocLists(place, a)}`);
 } finally {
   if (throwaway) {
     git('worktree', 'remove', '--force', throwaway);
@@ -80,8 +87,11 @@ try {
 }
 process.exit(0);
 
-/** One load of the built game in `root`: { load: { readyS, mb, heapMb }, spots }. The farm is the smoke test's: seed 3, sunny, mid-afternoon. */
-async function measureOnce(root, profileFor, showSteps) {
+/**
+ * One load of the game in `root`, served and opened in Chrome on this Mac's GPU, up to "Ready": { server, browser, page, readyS, bytes, marks }.
+ * The farm is the smoke test's: seed 3, sunny, mid-afternoon. The caller closes it with `close(opened)`.
+ */
+async function openGame(root) {
   const executablePath = chromePath();
   if (!executablePath) throw new Error('no Chrome found. Set CHROME_PATH.');
   let server;
@@ -91,20 +101,19 @@ async function measureOnce(root, profileFor, showSteps) {
   } else server = await preview({ root, build: { outDir: resolve(root, 'dist') }, preview: { port: 0, strictPort: false }, logLevel: 'error' });
   const gpu = process.platform === 'darwin' ? ['--use-angle=metal'] : [];
   const browser = await puppeteer.launch({ executablePath, headless: 'new', args: [...gpu, '--enable-gpu', '--ignore-gpu-blocklist', '--window-size=1600,1000'] });
+  const opened = { server, browser, bytes: 0, marks: [] };
   try {
-    const page = await browser.newPage();
+    const page = (opened.page = await browser.newPage());
     await page.setViewport({ width: 1600, height: 1000, deviceScaleFactor: 2 });
     page.on('pageerror', (e) => console.error('perf: page error:', e.message));
     await page.evaluateOnNewDocument(() => {
       speechSynthesis.speak = () => {};
       localStorage.clear();
     });
-    let bytes = 0;
-    page.on('response', (r) => { bytes += Number(r.headers()['content-length'] || 0); });
+    page.on('response', (r) => { opened.bytes += Number(r.headers()['content-length'] || 0); });
     const t0 = Date.now();
     // The loading screen's steps as they show, so "Ready" is timed when it appears (the page's load event can come later).
-    const marks = [];
-    await page.exposeFunction('perfStep', (s) => marks.push([(Date.now() - t0) / 1000, s]));
+    await page.exposeFunction('perfStep', (s) => opened.marks.push([(Date.now() - t0) / 1000, s]));
     await page.evaluateOnNewDocument(() => {
       let last = '';
       new MutationObserver(() => {
@@ -114,39 +123,98 @@ async function measureOnce(root, profileFor, showSteps) {
     });
     await page.goto(`${server.resolvedUrls.local[0]}?smoke&seed=3&weather=sunny&time=15.5${query ? `&${query}` : ''}`, { waitUntil: 'load' });
     await page.waitForFunction(() => window.game?.companions && document.getElementById('overlay-status')?.textContent === 'Ready', { timeout: LOAD_TIMEOUT_MS, polling: 50 });
-    const readyS = marks.find(([, s]) => s === 'Ready')?.[0] ?? (Date.now() - t0) / 1000;
-    // Each step once, at the time it first showed (a step that counts "3/14" shows once per count otherwise).
-    const seen = new Set();
-    for (const [t, s] of showSteps ? marks.filter(([, s]) => s) : []) {
-      const step = s.replace(/\s*\d+\/\d+$/, '');
-      if (!seen.has(step)) seen.add(step), console.error(`perf: ${t.toFixed(2).padStart(6)} s  ${s}`);
-    }
-    // And inside "Building world…", which is one step on the screen: each part the game timed (core/loadSteps.js, #1107), slowest first.
-    if (showSteps) {
-      const parts = await page.evaluate(() => performance.getEntriesByType('measure').filter((e) => e.name.startsWith('load · ')).map((e) => [e.name.slice(7), e.duration]));
-      const sum = new Map();
-      for (const [n, ms] of parts) sum.set(n, (sum.get(n) ?? 0) + ms);
-      for (const [n, ms] of [...sum].sort((a, b) => b[1] - a[1]).slice(0, 25)) console.error(`perf: ${(ms / 1000).toFixed(2).padStart(6)} s  ${n}`);
-    }
+    opened.readyS = opened.marks.find(([, s]) => s === 'Ready')?.[0] ?? (Date.now() - t0) / 1000;
+    return opened;
+  } catch (e) {
+    await close(opened);
+    throw e;
+  }
+}
+
+async function close({ browser, server }) {
+  await browser.close();
+  await (server.close?.() ?? server.httpServer.close());
+}
+
+/** Past the start card as a player is: a few seconds on it first, as what the game builds behind it is done by then (shaders #372, the lane's vehicles #532). */
+async function clickThrough(page) {
+  await new Promise((ok) => setTimeout(ok, 5000));
+  await page.evaluate(() => {
+    const o = document.getElementById('overlay');
+    o.classList.add('hidden');
+    o.style.display = 'none';
+    game.audioHub.params.muted = true;
+  });
+  await new Promise((ok) => setTimeout(ok, 4000)); // shaders and the first frames' building settle
+}
+
+/** One load of the built game in `root`: { load: { readyS, mb, heapMb }, spots }. */
+async function measureOnce(root, profileFor, showSteps) {
+  const opened = await openGame(root);
+  const { page, marks, readyS } = opened;
+  try {
     const heapMb = await page.evaluate(() => (performance.memory ? performance.memory.usedJSHeapSize / 1e6 : undefined));
-    await new Promise((ok) => setTimeout(ok, 5000)); // a player is on the start card for a few seconds: what the game builds behind it (shaders #372, the lane's vehicles #532) is done
-    await page.evaluate(() => {
-      const o = document.getElementById('overlay');
-      o.classList.add('hidden');
-      o.style.display = 'none';
-      game.audioHub.params.muted = true;
-    });
-    await new Promise((ok) => setTimeout(ok, 4000)); // shaders and the first frames' building settle
+    await clickThrough(page);
     if (profileFor) await profile(page, profileFor);
     const r = refitsOnly ? { spots: {} } : await page.evaluate(measureInPage, { ...MEASURE_ARGS, spots: [...MEASURE_ARGS.spots, ...(args.includes('--barn') ? ['barnLit'] : [])], frames: 10, dwell, movers: false });
     if (r.error) throw new Error(r.error);
     const refitTimes = refits ? await page.evaluate(refitsInPage, { changes: REFIT_CHANGES }) : undefined;
     for (const n of r.notes ?? []) console.error(`perf: ${n}`);
     if (args.includes('--stages')) for (const [spot, v] of Object.entries(r.spots)) console.error(`perf: ${spot} stages (ms): ${(v.stages ?? []).map(([n, ms]) => `${n} ${ms}`).join(', ')}`);
-    return { load: { readyS, mb: bytes / 1e6, heapMb }, spots: r.spots, refits: refitTimes };
+    return { load: { readyS, mb: opened.bytes / 1e6, heapMb }, spots: r.spots, refits: refitTimes };
   } finally {
-    await browser.close();
-    await (server.close?.() ?? server.httpServer.close());
+    await close(opened);
+  }
+}
+
+/**
+ * What the game allocates (#1785), in a load of its own so the ride can't move anything the spots count: Chrome's sampling heap profiler with
+ * the objects minor and major collections took included (left out, a rate made of short-lived rubbish reads as almost nothing), first sat in
+ * the car at the spawn as the game opens, then on the fleet's first quad with its engine started and the throttle held. Each place's totals
+ * and lists, from `allocSummary`.
+ */
+async function allocOnce(root) {
+  const opened = await openGame(root);
+  const { page } = opened;
+  try {
+    await clickThrough(page);
+    const cdp = await page.createCDPSession();
+    await page.evaluate(() => { window.__frames = 0; const f = () => { window.__frames++; requestAnimationFrame(f); }; requestAnimationFrame(f); });
+    // The game's own code: its files under src/ on the dev server; in a build everything is one bundle, three.js in it too.
+    const own = (url) => (dev ? url.includes('/src/') : url.includes('/assets/'));
+    const sample = async (seconds) => {
+      await cdp.send('HeapProfiler.startSampling', { samplingInterval: 16384, includeObjectsCollectedByMinorGC: true, includeObjectsCollectedByMajorGC: true });
+      const f0 = await page.evaluate(() => window.__frames);
+      await new Promise((ok) => setTimeout(ok, seconds * 1000));
+      const frames = (await page.evaluate(() => window.__frames)) - f0;
+      const { profile } = await cdp.send('HeapProfiler.stopSampling');
+      return allocSummary(profile, { seconds, frames, own });
+    };
+    const out = {};
+    out.spawn = await sample(ALLOC_PLACES.spawn);
+    const mounted = await page.evaluate(async () => {
+      const g = game;
+      const u = g.units.find((x) => !g.bigs.of(x)); // the fleet's quads come first, the bigger vehicles after
+      if (!u) return 'no quad on this farm';
+      for (let i = 0; i < 20 && g.boardUnit; i++) {
+        if (g.riddenUnit) g.tryDismount();
+        else g.getOffBack();
+        if (g.boardUnit) await new Promise((ok) => setTimeout(ok, 250));
+      }
+      const at = u.quad.position;
+      g.player.moveTo({ x: at.x + 2, y: g.world.groundHeightAt(at.x + 2, at.z) + 0.5, z: at.z });
+      g.mount(u);
+      if (g.riddenUnit !== u) return `could not get on ${u.id}`;
+      g.console.host.vehicleVerb(u.id, 'start');
+      await new Promise((ok) => setTimeout(ok, 2000)); // it catches
+      g.input.down.add('KeyW');
+      return '';
+    });
+    if (mounted) console.error(`perf: alloc: no ride measured: ${mounted}`);
+    else out.ride = await sample(ALLOC_PLACES.ride);
+    return out;
+  } finally {
+    await close(opened);
   }
 }
 
