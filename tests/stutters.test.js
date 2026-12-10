@@ -93,15 +93,15 @@ describe('naming the guarded feature in any stage (#1783)', () => {
   const base = { shadersAdded: 0, heapFell: false };
   it('names the feature that took most of the stage it ran in, whatever the stage', () => {
     const c = causeOfLongFrame({ ...base, stages: stages({ 'building ahead': 50, 'input and prompts': 1, drawing: 8 }),
-      features: new Map([['stockTraffic', { ms: 49, stage: 'building ahead' }], ['muck', { ms: 2, stage: 'farm features' }]]) });
+      features: stages({ stockTraffic: 49, muck: 2 }), stageOf: stages({ stockTraffic: 'building ahead', muck: 'farm features' }) });
     expect(c).toBe('building ahead: stockTraffic (49 ms)');
   });
   it('never names a feature from another stage', () => {
-    const c = causeOfLongFrame({ ...base, stages: stages({ drawing: 40, 'farm features': 20 }), features: new Map([['muck', { ms: 20, stage: 'farm features' }]]) });
+    const c = causeOfLongFrame({ ...base, stages: stages({ drawing: 40, 'farm features': 20 }), features: stages({ muck: 20 }), stageOf: stages({ muck: 'farm features' }) });
     expect(c).toBe('drawing (40 ms)');
   });
   it('names the stage alone when no feature took half of it', () => {
-    const c = causeOfLongFrame({ ...base, stages: stages({ girls: 40 }), features: new Map([['updateGirls', { ms: 12, stage: 'girls' }]]) });
+    const c = causeOfLongFrame({ ...base, stages: stages({ girls: 40 }), features: stages({ updateGirls: 12 }), stageOf: stages({ updateGirls: 'girls' }) });
     expect(c).toBe('girls (40 ms)');
   });
 });

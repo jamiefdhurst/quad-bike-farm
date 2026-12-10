@@ -212,7 +212,7 @@ export async function measureInPage({ spots, headings, frames, dwell = 0, viewHe
     for (let i = 0; i < 600 && belting(); i++) await frame();
     g.bakeWear(1e9); // the vehicles' wear is baked into their coats a little each frame, and the parts it replaces are drawn until it is: so how much is drawn depends on how long the page has had
     if (movers) {
-      for (let i = 0; i < 400 && g.trafficHost.view.stockUp(); i++); // the traffic builds its bodies one at a time as the day goes on, so how many are ready depends on how long it has had
+      for (let i = 0; i < 400 && g.trafficHost.view.stockUp(); i++); // the traffic builds its bodies and riders a card at a time and copies them a few ms a frame, so how many are ready depends on how long it has had
       out.movers = moverDraws();
     }
     if (spots.includes('spawn')) out.spawn = await count(); // the view the game opens on, as it is

@@ -11558,7 +11558,7 @@ export class Game {
     fb.end();
     const frameMs = performance.now() - started;
     this.stutters.frame({
-      at: started / 1000, ms: frameMs, stages: fb.latest, features: this.guard.frameByStage(), shaders: this.renderer.info.programs?.length ?? 0,
+      at: started / 1000, ms: frameMs, stages: fb.latest, features: this.guard.frame, stageOf: this.guard.stageOf, shaders: this.renderer.info.programs?.length ?? 0,
       heapBytes: performance.memory?.usedJSHeapSize,
     });
     this.guard.endFrame();

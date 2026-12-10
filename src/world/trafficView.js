@@ -101,6 +101,7 @@ export function wantedBodies() {
   return out;
 }
 
+const clock = () => performance.now();
 const WANTED = wantedBodies().map((b) => ({ ...b, key: bodyKey(b.model, b.colour, b.reg) }));
 const WANTED_KEYS = WANTED.map((b) => b.key);
 
@@ -116,6 +117,7 @@ export class TrafficView {
     this.masters = new Map(); // key -> the body each copy is made from, built ahead and never put in the scene (#1783)
     this.copying = null; // { key, clone }: the copy the stock is part way through
     this.short = false; // the pool may be missing an idle copy of a master
+    this.done = false; // everything was built at the last look, and nothing has been taken since
     this.pool = new Map(); // key -> idle bodies
     this.shown = new Map(); // simulation vehicle -> body
     this.parcels = [];
@@ -184,7 +186,8 @@ export class TrafficView {
    * the visitors' rigs and the kids'. Then, `whole` or not, an idle copy of each master in the pool, made a few nodes at a time until `budgetMs`
    * is spent, so in play it costs a few milliseconds a frame and never a whole body.
    */
-  stockUp({ whole = true, budgetMs = 4, now = () => performance.now() } = {}) {
+  stockUp({ whole = true, budgetMs = 4, now = clock } = {}) {
+    if (this.done && !this.short) return false; // nothing to do: asked every frame, so it does no work and makes nothing
     const deadline = now() + budgetMs;
     if (whole && this.buildNext()) return true;
     while (this.copying || this.short) {
@@ -202,7 +205,8 @@ export class TrafficView {
       this.release(body);
       if (now() >= deadline) return true;
     }
-    return !this.finished;
+    this.done = this.finished;
+    return !this.done;
   }
 
   /** Whether everything is built: every master, every rig and an idle copy of each. */

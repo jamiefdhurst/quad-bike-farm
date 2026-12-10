@@ -26,6 +26,8 @@ import { createSurfaceSampler } from '../audio/rideEvents.js';
 
 const STOCK_PLAY_MS = 4; // ms a frame of play the stock may spend copying bodies ahead (#1783): never a whole one, which takes 20 to 50
 const STOCK_PAUSED_MS = 12; // ms a paused frame spends on copies, after the one whole thing it builds
+const STOCK_PLAY = { whole: false, budgetMs: STOCK_PLAY_MS }; // made once, as the stock is asked every frame
+const STOCK_PAUSED = { whole: true, budgetMs: STOCK_PAUSED_MS };
 const CLOSE = 40; // m: a girl within this of something that happens may remark on it
 
 export class TrafficHost {
@@ -85,7 +87,7 @@ export class TrafficHost {
    * copies, STOCK_PLAY_MS a frame. What is not built when you click through waits for the next card, and the traffic waits for it (`ready`).
    */
   stockUp(paused) {
-    this.view.stockUp(paused ? { whole: true, budgetMs: STOCK_PAUSED_MS } : { whole: false, budgetMs: STOCK_PLAY_MS });
+    this.view.stockUp(paused ? STOCK_PAUSED : STOCK_PLAY);
   }
 
   gate(id) {

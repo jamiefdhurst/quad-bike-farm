@@ -43,13 +43,6 @@ export class FeatureGuard {
     this.unstaged.clear();
   }
 
-  /** This frame's times, each with its stage: name -> { ms, stage }. */
-  frameByStage() {
-    const out = new Map();
-    for (const [name, ms] of this.frame) out.set(name, { ms, stage: this.stageOf.get(name) ?? null });
-    return out;
-  }
-
   /** Forgets this frame's times without folding them in: a paused frame, which the breakdown does not time either. */
   dropFrame() {
     this.frame.clear();

@@ -101,10 +101,11 @@ describe('FeatureGuard stages (#1783)', () => {
     fb.lap('building ahead', t);
     guard.run('muck', () => { t += 3; });
     fb.lap('farm features', t);
-    expect([...guard.frameByStage()]).toEqual([['stockTraffic', { ms: 40, stage: 'building ahead' }], ['muck', { ms: 3, stage: 'farm features' }]]);
+    expect([...guard.frame]).toEqual([['stockTraffic', 40], ['muck', 3]]);
+    expect([...guard.stageOf]).toEqual([['stockTraffic', 'building ahead'], ['muck', 'farm features']]);
     guard.endFrame();
     guard.run('stockTraffic', () => { t += 40; });
     guard.dropFrame();
-    expect(guard.frameByStage().size).toBe(0);
+    expect(guard.frame.size).toBe(0);
   });
 });
