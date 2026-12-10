@@ -5,7 +5,7 @@ import { SliceClone } from '../src/world/sliceClone.js';
 import { Traffic, visitPlaces, DEFAULT_TRAFFIC_PARAMS } from '../src/world/traffic.js';
 import { LAYOUT } from '../src/world/layout.js';
 import { createRandom } from '../src/core/random.js';
-import { Kids } from '../src/world/kids.js';
+import { Kids, DEFAULT_KIDS_PARAMS } from '../src/world/kids.js';
 
 // #1783: the lane's bodies are built whole only behind a card; in play the stock makes copies of them a few milliseconds a frame.
 
@@ -117,6 +117,15 @@ describe('a body copied a few nodes at a time', () => {
     };
     for (const o of out) reach(o.userData);
     expect(clone.copy.userData.lensMaterial).toBe(object.userData.lensMaterial);
+    // Each copy's userData is its own: what one body writes there (merged away, a door's edge) is not its master's or another copy's.
+    out.forEach((o, i) => expect(o.userData).not.toBe(src[i].userData));
+    const second = new SliceClone(object).finish();
+    const meshes = (root) => { const m = []; root.traverse((o) => o.isMesh && m.push(o)); return m; };
+    meshes(clone.copy)[0].userData.mergedAway = true;
+    expect(meshes(object)[0].userData.mergedAway).toBeUndefined();
+    expect(meshes(second)[0].userData.mergedAway).toBeUndefined();
+    const withList = src.findIndex((o) => Object.values(o.userData).some((v) => Array.isArray(v) || v?.isVector3));
+    if (withList >= 0) for (const [k, v] of Object.entries(src[withList].userData)) if (Array.isArray(v) || v?.isVector3) expect(out[withList].userData[k]).not.toBe(v);
   });
 });
 
@@ -150,5 +159,15 @@ describe('the traffic waits for its bodies (#1783)', () => {
     expect(k.start(2, { waitReady: true })).toBeNull();
     expect(asked[0]).toMatchObject({ model: 'moto', kid: 0 });
     expect(k.start(2)).not.toBeNull(); // the console's, which does not wait
+  });
+
+  it('keeps the kids at home from their own timer while their bikes are unbuilt', () => {
+    const k = new Kids({ places, params: { ...DEFAULT_KIDS_PARAMS, kidsEvery: 30, firstKids: 1 }, random: createRandom(3) });
+    k.ready = () => false;
+    for (let i = 0; i < 6000 && !k.group; i++) k.update(0.1, { darkness: 0, fine: true, watchers: [], blockers: [] });
+    expect(k.group).toBeNull();
+    k.ready = () => true;
+    for (let i = 0; i < 6000 && !k.group; i++) k.update(0.1, { darkness: 0, fine: true, watchers: [], blockers: [] });
+    expect(k.group).not.toBeNull();
   });
 });

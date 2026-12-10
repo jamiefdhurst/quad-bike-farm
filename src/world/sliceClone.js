@@ -62,20 +62,24 @@ export class SliceClone {
 const NONE = Object.freeze({});
 
 /**
- * `value` with every node of the source it reaches swapped for its copy. Anything that reaches none (a material, a texture, a number) is the
- * same value, shared; a plain object, an array or another object that does reach one is copied, so the source's is never changed.
+ * `value` copied for the new node: every node of the source it reaches swapped for its copy, and every plain object, array and maths value
+ * (a vector, a quaternion, a colour) its own, so state one body writes into its userData (merged away, hidden far off, a door's edge) is never
+ * another's. Materials, textures and geometries are shared, as the meshes share them. Any other object is shared unless it reaches a node.
  */
 function remap(value, map, seen, depth = 0) {
   if (value === null || typeof value !== 'object') return value;
   if (value.isObject3D) return map.get(value) ?? value;
   if (value.isMaterial || value.isTexture || value.isBufferGeometry || ArrayBuffer.isView(value) || depth > 4) return value;
+  if (MATHS.some((k) => value[k])) return value.clone();
   if (seen.has(value)) return seen.get(value);
-  seen.set(value, value);
-  let out = value;
+  const proto = Object.getPrototypeOf(value);
+  const own = Array.isArray(value) || proto === Object.prototype || proto === null; // always copied
+  let out = own ? (Array.isArray(value) ? [] : Object.create(proto)) : value;
+  seen.set(value, out);
   const set = (k, v) => {
-    if (v === value[k]) return;
     if (out === value) {
-      out = Array.isArray(value) ? [...value] : Object.assign(Object.create(Object.getPrototypeOf(value)), value);
+      if (v === value[k]) return;
+      out = Object.assign(Object.create(proto), value);
       seen.set(value, out);
     }
     out[k] = v;
@@ -84,3 +88,5 @@ function remap(value, map, seen, depth = 0) {
   else for (const k of Object.keys(value)) set(k, remap(value[k], map, seen, depth + 1));
   return out;
 }
+
+const MATHS = ['isVector2', 'isVector3', 'isVector4', 'isQuaternion', 'isEuler', 'isMatrix3', 'isMatrix4', 'isColor', 'isBox3', 'isSphere'];
