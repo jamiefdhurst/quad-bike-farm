@@ -16,6 +16,8 @@ export class MudRuts {
     this.next = 0;
     this.dirtyFrom = Infinity;
     this.dirtyTo = -1;
+    this.used = 0; // segments ever written, so only those are drawn
+    this.lastLaid = -Infinity; // when the newest segment was laid: once it has faded there is nothing to draw
 
     const n = MAX_SEGMENTS * 4;
     this.position = new Float32Array(n * 3);
@@ -36,6 +38,7 @@ export class MudRuts {
     geo.setAttribute('aRutUv', new THREE.BufferAttribute(this.rutUv, 2).setUsage(THREE.DynamicDrawUsage));
     geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
     geo.setIndex(new THREE.BufferAttribute(index, 1));
+    geo.setDrawRange(0, 0);
     this.geometry = geo;
 
     this.uniforms = {
@@ -123,6 +126,9 @@ export class MudRuts {
     this.mesh.receiveShadow = true;
     this.mesh.renderOrder = 1;
     this.mesh.name = 'mudRuts';
+    // Every vehicle has one, never culled, so a parked one that had laid nothing was still a draw call (and 10,000 triangles) at every spot on the
+    // farm (#1765): it is drawn only while a rut it laid is still showing, and only as far as the segments it has written.
+    this.mesh.visible = false;
     scene.add(this.mesh);
 
     // Per wheel: the last edge laid, or null after leaving the ground.
@@ -179,6 +185,7 @@ export class MudRuts {
       t.chain = w.chain ?? 0;
     }
     this.flush();
+    this.mesh.visible = this.time - this.lastLaid < Math.max(p.rutMudLife, p.rutGrassLife);
   }
 
   addSegment(a, b, u0, u1, mud0, mud1, chain0 = 0, chain1 = 0) {
@@ -186,6 +193,11 @@ export class MudRuts {
     if (this.next >= cap) this.next = 0;
     const s = this.next++;
     const v = s * 4;
+    this.lastLaid = this.time;
+    if (s >= this.used) {
+      this.used = s + 1;
+      this.geometry.setDrawRange(0, this.used * 6);
+    }
     this.position.set(a, v * 3);
     this.position.set(b, v * 3 + 6);
     // A small birth stagger along the trail so it fades from the old end.
