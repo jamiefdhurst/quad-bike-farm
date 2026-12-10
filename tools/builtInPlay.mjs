@@ -15,7 +15,8 @@
 
 /**
  * Today's makers, by file: what each made in play on `main` (the most of two smoke runs, 10 December 2026) and the issue that will take it off.
- * The vehicle builders no run measured are listed too, under #1801, as any of them can be built in play.
+ * The vehicle builders no run measured are listed too, under #1801, as any of them can be built in play, and so are the girls' kit (#1641), the
+ * items, the workshop's props and the effects (#1806), which play builds as the girls choose.
  */
 export const KNOWN_MAKERS = {
   'src/vehicle/detail/wear.js': { issue: 1429, makes: 'up to 371 geometries in a smoke run' },
@@ -140,6 +141,54 @@ export const KNOWN_MAKERS = {
   'src/vehicle/utvModel.js': { issue: 1801, makes: 'a vehicle\'s parts whenever one is built in play (not seen on the runs measured)' },
   'src/vehicle/vauclairModel.js': { issue: 1801, makes: 'a vehicle\'s parts whenever one is built in play (not seen on the runs measured)' },
   'src/vehicle/yakDetail.js': { issue: 1801, makes: 'a vehicle\'s parts whenever one is built in play (not seen on the runs measured)' },
+  // The girls' kit, the items, the workshop's props and the effects no run measured: which of them play builds depends on what the girls choose.
+  'src/effects/hazeLayer.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
+  'src/effects/rain.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
+  'src/effects/snow.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
+  'src/items/boosterPack.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
+  'src/items/bottle.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
+  'src/items/bottleModels.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
+  'src/items/bottlesHost.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
+  'src/items/brushwood.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
+  'src/items/feedBucket.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
+  'src/items/fuelTank.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
+  'src/items/generatorModel.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
+  'src/items/hose.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
+  'src/items/jerryCan.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
+  'src/items/jumpLeads.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
+  'src/items/powerHost.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
+  'src/items/rackHost.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
+  'src/items/slungCoat.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
+  'src/items/toolModels.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
+  'src/items/toolbox.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
+  'src/items/towRope.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
+  'src/items/tractorWorkHost.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
+  'src/items/winch.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
+  'src/items/woodOnTrailers.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
+  'src/items/woodPieces.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
+  'src/npc/companion.js': { issue: 1641, makes: 'what a girl wears or carries whenever it is built in play (not seen on the runs measured)' },
+  'src/npc/companionControlHands.js': { issue: 1641, makes: 'what a girl wears or carries whenever it is built in play (not seen on the runs measured)' },
+  'src/npc/eyelids.js': { issue: 1641, makes: 'what a girl wears or carries whenever it is built in play (not seen on the runs measured)' },
+  'src/npc/eyes.js': { issue: 1641, makes: 'what a girl wears or carries whenever it is built in play (not seen on the runs measured)' },
+  'src/npc/face.js': { issue: 1641, makes: 'what a girl wears or carries whenever it is built in play (not seen on the runs measured)' },
+  'src/npc/figure.js': { issue: 1641, makes: 'what a girl wears or carries whenever it is built in play (not seen on the runs measured)' },
+  'src/npc/helmetModel.js': { issue: 1641, makes: 'what a girl wears or carries whenever it is built in play (not seen on the runs measured)' },
+  'src/workshop/bench.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
+  'src/workshop/chargerModel.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
+  'src/workshop/deskModel.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
+  'src/workshop/jackModel.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
+  'src/workshop/manualHost.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
+  'src/workshop/manualModel.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
+  'src/workshop/notebook.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
+  'src/workshop/notebookModel.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
+  'src/workshop/pitHost.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
+  'src/workshop/shedView.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
+  'src/workshop/sparesModel.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
+  'src/workshop/sparesShelf.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
+  'src/workshop/toolBoard.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
+  'src/workshop/toolBoardModel.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
+  'src/workshop/tyreRackModel.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
+  'src/workshop/yardPick.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
 };
 
 /** The kinds counted, by the flag three.js sets in each constructor. */
