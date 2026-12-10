@@ -36,8 +36,10 @@ export class HeapWatch {
 }
 
 /**
- * The cause of a long frame, in plain words.
- * @param {{ ms: number, stages: Map<string, number>, features: Map<string, number>, shadersAdded: number, heapFell: boolean }} f
+ * The cause of a long frame, in plain words. A guarded feature that took at least half of the stage it ran in is named, whichever stage
+ * that was (#1783: the lane's traffic, built before the first stage, was blamed on "input and prompts").
+ * @param {{ ms: number, stages: Map<string, number>, features: Map<string, number | { ms: number, stage: string | null }>, shadersAdded: number, heapFell: boolean }} f
+ *   `features` this frame's guarded features, each with the stage it ran in; a bare number (no stage known) counts as "farm features"
  */
 export function causeOfLongFrame({ stages, features, shadersAdded, heapFell }) {
   if (shadersAdded > 0) return `a shader was prepared (${shadersAdded} new)`;
@@ -49,11 +51,13 @@ export function causeOfLongFrame({ stages, features, shadersAdded, heapFell }) {
     if (!top || v > top[1]) top = [name, v];
   }
   if (!top || top[1] < total * 0.4) return 'spread across the frame, no one part';
-  if (top[0] === 'farm features') {
-    let feature = null;
-    for (const [name, v] of features) if (!feature || v > feature[1]) feature = [name, v];
-    if (feature && feature[1] >= top[1] * 0.5) return `${top[0]}: ${feature[0]} (${feature[1].toFixed(0)} ms)`;
+  let feature = null;
+  for (const [name, f] of features) {
+    const ms = typeof f === 'number' ? f : f.ms;
+    const stage = typeof f === 'number' ? 'farm features' : f.stage;
+    if (stage === top[0] && (!feature || ms > feature[1])) feature = [name, ms];
   }
+  if (feature && feature[1] >= top[1] * 0.5) return `${top[0]}: ${feature[0]} (${feature[1].toFixed(0)} ms)`;
   return `${top[0]} (${top[1].toFixed(0)} ms)`;
 }
 
