@@ -1,6 +1,6 @@
 // Checks that an issue is ready to be started, before /todo reads it and before /idea files it (#774). Sessions stalled or finished short when an
 // issue left part of the job to be guessed: a question left in the body, no scale for something that has to hold at a size, nothing to say what
-// makes a new place lived in, a path that isn't there, a console line that doesn't run, work handed to an issue that doesn't take it, or more
+// makes a new place lived in, no price for something that adds to the world or the frame, a path that isn't there, a console line that doesn't run, work handed to an issue that doesn't take it, or more
 // lines than one session holds well.
 //
 //   node tools/issueLint.mjs <n>              one open issue
@@ -135,6 +135,37 @@ export function livedIn(body = '', labels = [], number) {
   return items < LIVED_IN_MIN ? [`its Lived in list has ${items} things, fewer than ${LIVED_IN_MIN}: ${ask}`] : [];
 }
 
+/** Issues after this number are filed with a Cost: line when they add to the world or the frame; older ones get theirs from the session that builds them. */
+export const COST_FROM = 1789;
+
+/** What a Cost: line names, each with a number or "none" where it doesn't apply (#1788). */
+const COST_PARTS = [
+  ['draw calls', /draw ?calls?/i],
+  ['triangles', /triangles?|tris\b/i],
+  ['materials', /materials?/i],
+  ['what runs each frame', /frame/i],
+  ['when it is built', /\bbuil[dt]|before play|in pieces/i],
+];
+
+/**
+ * A feature or an enhancement for the world, the vehicles or the girls says what it will cost before it is built, as a world issue says its
+ * scale: "Cost:" then the draw calls, triangles and materials at most, what runs each frame and how often it needs to, and when it is built
+ * (before play, or in pieces), or "Cost: none" and why (#1788). A draft has no number, so it is always held to it.
+ */
+export function cost(body = '', labels = [], number) {
+  if (!labels.some((l) => ['✨ feature', '⚡ enhancement'].includes(l))) return [];
+  if (!labels.some((l) => ['🌾 world', '🏍️ vehicles', '👭 girls'].includes(l))) return [];
+  if (number !== undefined && number < COST_FROM) return [];
+  const m = /^[\s>*_-]*cost:\**[ \t]*(.*)$/im.exec(body ?? ''); // the price is on the line itself, never read from the next one
+  const ask =
+    'add a "Cost:" line: draw calls, triangles and materials at most, what runs each frame and how often, and when it is built (before play, or in pieces), or "none" and why';
+  const said = tidy(m?.[1] ?? '');
+  if (!m || !said) return [`adds to the world, a vehicle or the girls and has no Cost: line: ${ask}`];
+  if (/^none\b/i.test(said)) return said.split(' ').length < 4 ? [`Cost: says "none" without why: ${ask}`] : [];
+  const missing = COST_PARTS.filter(([, re]) => !re.test(said)).map(([name]) => name);
+  return missing.length ? [`Cost: line doesn't say ${missing.join(', ')} (a number, or "none" where it doesn't apply): ${ask}`] : [];
+}
+
 const PATH = /^(?:src|tests|tools|docs|\.claude)\/\S*$/;
 const backticked = (line) => [...line.matchAll(/`([^`\n]+)`/g)].map((m) => m[1]);
 
@@ -203,6 +234,7 @@ export function lint(issue, { exists = existsSync, verdict = () => undefined, lo
     ...tag('done-when', doneWhen(body)),
     ...tag('scale', scale(body, labels)),
     ...tag('lived-in', livedIn(body, labels, number)),
+    ...tag('cost', cost(body, labels, number)),
     ...tag('path', missingPaths(body, exists)),
     ...tag('console', consoleProblems(body, verdict)),
     ...tag('hands-off', handsOff(body, number, lookup)),

@@ -47,6 +47,8 @@ What makes the Old Pit feel finished beside Brook Meadow is not its detail but t
 
 The build ticks each off as it does the **Looks like** list: a row each in `.scratch/looks-<n>.md`, seen in a shot or heard in the game, and the list in the PR. An issue without one gets one written by the session before it builds, from a real example (above), and added to the issue with `gh issue comment`. `tools/issueLint.mjs` fails a `🌾 world` issue filed from #1700 on that places something with a **Looks like** list and has no **Lived in** section of at least five, unless it says `Lived in: none` and why.
 
+What a new piece costs to draw is settled on its issue before it is built, on a `Cost:` line (draw calls, triangles and materials at most, what runs each frame, when it is built; `.claude/commands/idea.md` step 3, #1788), and the build is measured against it with `node tools/cost.mjs <name>`. Detail spent where you look is what the bar asks; the price says how much of it the frame can carry.
+
 ## How detailed
 
 Work in three passes, like a real modeller, and don't stop after the first:
