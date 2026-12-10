@@ -88,3 +88,24 @@ describe('FeatureGuard timing (#364)', () => {
     expect(g.ms.get('a')).toBeCloseTo(3, 5);
   });
 });
+
+describe('FeatureGuard stages (#1783)', () => {
+  it('gives each feature the stage that ended after it ran, and drops a paused frame', async () => {
+    const { FrameBreakdown } = await import('../src/core/frameBreakdown.js');
+    let t = 0;
+    const guard = new FeatureGuard(() => {}, () => t);
+    const fb = new FrameBreakdown();
+    fb.onLap = (stage) => guard.stageEnded(stage);
+    fb.begin(0);
+    guard.run('stockTraffic', () => { t += 40; });
+    fb.lap('building ahead', t);
+    guard.run('muck', () => { t += 3; });
+    fb.lap('farm features', t);
+    expect([...guard.frame]).toEqual([['stockTraffic', 40], ['muck', 3]]);
+    expect([...guard.stageOf]).toEqual([['stockTraffic', 'building ahead'], ['muck', 'farm features']]);
+    guard.endFrame();
+    guard.run('stockTraffic', () => { t += 40; });
+    guard.dropFrame();
+    expect(guard.frame.size).toBe(0);
+  });
+});

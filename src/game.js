@@ -459,6 +459,7 @@ export class Game {
     this.stutters = new StutterWatch(); // the cause of each long frame and the heap's growth, for `perf` and the "Frame time" folder (core/stutters.js)
     this.guard = new FeatureGuard(); // one feature's error is logged and counted, and the rest of the frame runs (core/featureGuard.js)
     this.frameBreakdown = new FrameBreakdown(); // where the time goes, for the Tune tab's "Frame time" and `perf` (core/frameBreakdown.js)
+    this.frameBreakdown.onLap = (stage) => this.guard.stageEnded(stage); // which stage each guarded feature ran in, for naming a long frame's cause (#1783)
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
     this.renderer.setPixelRatio(pixelRatioFor(window.devicePixelRatio, this.graphics));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
@@ -11151,9 +11152,13 @@ export class Game {
     // regardless, so the camera is put at your eyes and everything is placed before the start screen shows the farm behind it.
     this.setPaused(this.isPaused());
     if (this.photos.modeActive && this.paused) this.photos.exitMode(); // the pause card ends photo mode
+    const fb = this.frameBreakdown;
+    fb.begin(started); // from the frame's start, so what is built ahead below is a stage of its own and never another's (#1783)
     if (this.firstFrameDone) this.bakeWear(this.paused ? 12 : 2);
-    if (this.firstFrameDone) this.guard.run('stockTraffic', () => this.trafficHost.stockUp(this.paused)); // a vehicle's body takes 10 to 30 ms: made ahead, not as it turns in
+    if (this.firstFrameDone) this.guard.run('stockTraffic', () => this.trafficHost.stockUp(this.paused)); // the lane's bodies and riders, made ahead, not as they turn in
+    fb.lap('building ahead', performance.now());
     if (this.paused && this.firstFrameDone) {
+      this.guard.dropFrame(); // a paused frame is not timed, so its stocking is not added to the next one's
       this.updateEndOfDay(dt); // a fade to the next day carries on if the pointer lock is let go of
       if (this.redraw || started - (this.pausedDrawAt ?? 0) > 500) {
         this.renderer.render(this.scene, this.camera);
@@ -11165,14 +11170,13 @@ export class Game {
     }
     // Photo mode: the world stands still, so none of the game below runs; the camera flies, the held poses show and the shutter goes.
     if (this.photos.modeActive) {
+      this.guard.dropFrame();
       this.photos.modeFrame(dt, input);
       this.renderer.render(this.scene, this.camera);
       this.photos.afterRender();
       input.endFrame();
       return;
     }
-    const fb = this.frameBreakdown;
-    fb.begin(started);
     this.updateFarmSave(dt);
     this.updateEndOfDay(dt);
 
@@ -11554,7 +11558,7 @@ export class Game {
     fb.end();
     const frameMs = performance.now() - started;
     this.stutters.frame({
-      at: started / 1000, ms: frameMs, stages: fb.latest, features: this.guard.frame, shaders: this.renderer.info.programs?.length ?? 0,
+      at: started / 1000, ms: frameMs, stages: fb.latest, features: this.guard.frame, stageOf: this.guard.stageOf, shaders: this.renderer.info.programs?.length ?? 0,
       heapBytes: performance.memory?.usedJSHeapSize,
     });
     this.guard.endFrame();

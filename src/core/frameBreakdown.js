@@ -12,6 +12,7 @@ export class FrameBreakdown {
     this.mark = 0;
     this.frames = 0;
     this.worstFrames = 120;
+    this.onLap = null; // (name) => told as each stage ends, so the feature guard can say which stage each feature ran in (#1783)
   }
 
   /** A frame starts at `now` (ms). */
@@ -24,6 +25,7 @@ export class FrameBreakdown {
   lap(name, now) {
     this.latest.set(name, (this.latest.get(name) ?? 0) + (now - this.mark));
     this.mark = now;
+    this.onLap?.(name);
   }
 
   /** The frame is over: fold its stages into the smoothed figures. */
@@ -60,6 +62,7 @@ export class FrameBreakdown {
 
 /** The stages of a frame, in the order they run, with what each covers (for the debug panel). */
 export const FRAME_STAGES = [
+  ['building ahead', 'the vehicles\' wear baked and the lane\'s traffic built a little at a time, before the rest of the frame'],
   ['input and prompts', 'keys, what you are looking at, the menus'],
   ['physics', 'the fixed steps: Rapier and every vehicle\'s fixed update'],
   ['vehicles', 'each vehicle\'s engine, drivetrain, model and effects'],

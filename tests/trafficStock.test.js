@@ -1,0 +1,173 @@
+import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
+import * as THREE from 'three';
+import { fakeCanvas } from './helpers/vehicleModels.js';
+import { SliceClone } from '../src/world/sliceClone.js';
+import { Traffic, visitPlaces, DEFAULT_TRAFFIC_PARAMS } from '../src/world/traffic.js';
+import { LAYOUT } from '../src/world/layout.js';
+import { createRandom } from '../src/core/random.js';
+import { Kids, DEFAULT_KIDS_PARAMS } from '../src/world/kids.js';
+
+// #1783: the lane's bodies are built whole only behind a card; in play the stock makes copies of them a few milliseconds a frame.
+
+let TrafficView;
+let wantedBodies;
+beforeAll(async () => {
+  vi.stubGlobal('document', { createElement: () => fakeCanvas() });
+  ({ TrafficView, wantedBodies } = await import('../src/world/trafficView.js'));
+});
+afterEach(() => vi.restoreAllMocks());
+
+/**
+ * A clock that moves on with the work: 0.05 ms for each node copied (three.js's `clone`) and a little for each reading, so a budget is spent after
+ * a known amount of work, the same on any machine, and a step that ignored it would show.
+ */
+const workClock = () => {
+  let reads = 0;
+  let copied = 0;
+  const clone = THREE.Object3D.prototype.clone;
+  vi.spyOn(THREE.Object3D.prototype, 'clone').mockImplementation(function (recursive) {
+    copied++;
+    return clone.call(this, recursive);
+  });
+  const at = () => copied * 0.05 + reads * 0.001;
+  return { now: () => (reads++, at()), get t() { return at(); } };
+};
+
+const keyOf = (b) => `${b.model}:${b.colour}:${b.reg ?? ''}`;
+
+describe('the traffic stock (#1783)', () => {
+  it('builds nothing whole in play', () => {
+    const view = new TrafficView(new THREE.Scene(), () => 0, null);
+    expect(view.stockUp({ whole: false, budgetMs: 4 })).toBe(true); // more to do, but not here
+    expect(view.masters.size).toBe(0);
+    expect(view.pool.size).toBe(0);
+  });
+
+  it('stops a step given 4 ms inside it, carries on next frame, and has every wanted body in the end', () => {
+    const scene = new THREE.Scene();
+    const view = new TrafficView(scene, () => 0, null);
+    while (view.buildNext()); // behind the card: every master, whole
+    expect(view.masters.size).toBe(wantedBodies().length);
+    expect(scene.children.length).toBe(0); // masters are never in the scene
+    const clock = workClock();
+    let steps = 0;
+    let midBody = 0;
+    for (;;) {
+      const from = clock.t;
+      const more = view.stockUp({ whole: false, budgetMs: 4, now: clock.now });
+      steps++;
+      expect(clock.t - from).toBeLessThanOrEqual(4 + 0.06); // the budget, and the last node it was copying
+      if (view.copying) midBody++;
+      if (!more) break;
+      expect(steps).toBeLessThan(2000);
+    }
+    expect(midBody).toBeGreaterThan(0); // a body's copy was carried over to the next frame
+    for (const b of wantedBodies()) expect(view.pool.get(keyOf(b))?.length, keyOf(b)).toBe(1);
+    expect(view.finished).toBe(true);
+    // A body taken makes the stock copy its spare, again in steps, and the one taken is in the scene.
+    const w = wantedBodies()[0];
+    const body = view.take(w.model, w.colour, w.driver, w.reg);
+    expect(scene.children).toContain(body.object);
+    expect(view.pool.get(keyOf(w)).length).toBe(0);
+    while (view.stockUp({ whole: false, budgetMs: 4, now: clock.now }));
+    expect(view.pool.get(keyOf(w)).length).toBe(1);
+  });
+
+  it('takes a copy whole (a few ms) when two of a kind are out at once, never a new build', () => {
+    const view = new TrafficView(new THREE.Scene(), () => 0, null);
+    const w = wantedBodies().find((b) => b.model === 'tor');
+    while (!view.masters.has(keyOf(w))) view.buildNext();
+    const make = vi.spyOn(view, 'make');
+    const a = view.take(w.model, w.colour, w.driver, w.reg);
+    const b = view.take(w.model, w.colour, w.driver, w.reg);
+    expect(make).not.toHaveBeenCalled();
+    expect(a.object).not.toBe(b.object);
+    expect(a.wheels.map((x) => x.object.name)).toEqual(view.masters.get(keyOf(w)).wheels.map((x) => x.object.name));
+  });
+});
+
+describe('a body copied a few nodes at a time', () => {
+  it('is the same model, shares its geometry and materials, and points at its own nodes', async () => {
+    const { buildVehicleBody } = await import('../src/world/trafficView.js');
+    const { object } = buildVehicleBody('crag', 0x2f3b45, 'N481 RRD');
+    const clone = new SliceClone(object);
+    const clock = workClock();
+    let steps = 0;
+    while (!clone.step(clock.t + 1, clock.now)) steps++;
+    expect(steps).toBeGreaterThan(3);
+    const src = [];
+    const out = [];
+    object.traverse((o) => src.push(o));
+    clone.copy.traverse((o) => out.push(o));
+    expect(out.map((o) => `${o.type}:${o.name}`)).toEqual(src.map((o) => `${o.type}:${o.name}`));
+    const mine = new Set(src);
+    out.forEach((o, i) => {
+      expect(mine.has(o)).toBe(false);
+      expect(o.position.toArray()).toEqual(src[i].position.toArray());
+      if (o.isMesh) {
+        expect(o.geometry).toBe(src[i].geometry);
+        expect(o.material).toBe(src[i].material);
+      }
+    });
+    // Nothing in the copy's userData reaches back into the source's nodes; its materials are the same ones.
+    const reach = (v, depth = 0) => {
+      if (!v || typeof v !== 'object' || depth > 4 || v.isMaterial || v.isTexture || v.isBufferGeometry) return;
+      if (v.isObject3D) return expect(mine.has(v)).toBe(false);
+      for (const x of Array.isArray(v) ? v : Object.values(v)) reach(x, depth + 1);
+    };
+    for (const o of out) reach(o.userData);
+    expect(clone.copy.userData.lensMaterial).toBe(object.userData.lensMaterial);
+    // Each copy's userData is its own: what one body writes there (merged away, a door's edge) is not its master's or another copy's.
+    out.forEach((o, i) => expect(o.userData).not.toBe(src[i].userData));
+    const second = new SliceClone(object).finish();
+    const meshes = (root) => { const m = []; root.traverse((o) => o.isMesh && m.push(o)); return m; };
+    meshes(clone.copy)[0].userData.mergedAway = true;
+    expect(meshes(object)[0].userData.mergedAway).toBeUndefined();
+    expect(meshes(second)[0].userData.mergedAway).toBeUndefined();
+    const withList = src.findIndex((o) => Object.values(o.userData).some((v) => Array.isArray(v) || v?.isVector3));
+    if (withList >= 0) for (const [k, v] of Object.entries(src[withList].userData)) if (Array.isArray(v) || v?.isVector3) expect(out[withList].userData[k]).not.toBe(v);
+  });
+});
+
+describe('the traffic waits for its bodies (#1783)', () => {
+  const places = visitPlaces(LAYOUT);
+  const P = { ...DEFAULT_TRAFFIC_PARAMS, passEvery: 5, aRoadEvery: 5, backEvery: 5, visitEvery: 5, firstVisit: 0 };
+  const run = (t, seconds) => {
+    for (let i = 0; i < seconds * 10; i++) t.update(0.1, { darkness: 0, blockers: [] });
+  };
+
+  it('deals nothing from its timers until its body is built, but the console still sends one', () => {
+    let built = false;
+    const asked = [];
+    const t = new Traffic({ places, params: P, random: createRandom(5) });
+    t.ready = (need) => (asked.push(need), built);
+    run(t, 60);
+    expect(t.vehicles.length + t.backHeld.length).toBe(0);
+    expect(t.visit).toBeNull();
+    expect(asked.some((n) => n.visitor)).toBe(true); // a visitor waits for her rig too
+    expect(t.spawnPass()).not.toBeNull();
+    expect(t.startVisit()).not.toBeNull();
+    built = true;
+    run(t, 60);
+    expect(t.vehicles.length).toBeGreaterThan(1);
+  });
+
+  it('sends the kids out only once their bikes and riders are built', () => {
+    const k = new Kids({ places, random: createRandom(3) });
+    const asked = [];
+    k.ready = (need) => (asked.push(need), false);
+    expect(k.start(2, { waitReady: true })).toBeNull();
+    expect(asked[0]).toMatchObject({ model: 'moto', kid: 0 });
+    expect(k.start(2)).not.toBeNull(); // the console's, which does not wait
+  });
+
+  it('keeps the kids at home from their own timer while their bikes are unbuilt', () => {
+    const k = new Kids({ places, params: { ...DEFAULT_KIDS_PARAMS, kidsEvery: 30, firstKids: 1 }, random: createRandom(3) });
+    k.ready = () => false;
+    for (let i = 0; i < 6000 && !k.group; i++) k.update(0.1, { darkness: 0, fine: true, watchers: [], blockers: [] });
+    expect(k.group).toBeNull();
+    k.ready = () => true;
+    for (let i = 0; i < 6000 && !k.group; i++) k.update(0.1, { darkness: 0, fine: true, watchers: [], blockers: [] });
+    expect(k.group).not.toBeNull();
+  });
+});

@@ -16,6 +16,8 @@ export class FeatureGuard {
     this.smoothing = smoothing;
     this.frame = new Map(); // feature -> ms so far this frame (a feature run twice in a frame, like each Tor's or Crag's, adds up)
     this.ms = new Map(); // feature -> smoothed ms a frame
+    this.stageOf = new Map(); // feature -> the frame stage it last ran in (core/frameBreakdown.js), so a long frame can name it in any stage (#1783)
+    this.unstaged = new Set(); // features run since the last stage ended
     /** @type {Map<string, { count: number, first: string, last: string }>} */
     this.failures = new Map();
   }
@@ -31,7 +33,20 @@ export class FeatureGuard {
       return false;
     } finally {
       this.frame.set(name, (this.frame.get(name) ?? 0) + (this.clock() - t0));
+      this.unstaged.add(name);
     }
+  }
+
+  /** The frame stage `stage` has ended: every feature run since the last one ran in it. */
+  stageEnded(stage) {
+    for (const name of this.unstaged) this.stageOf.set(name, stage);
+    this.unstaged.clear();
+  }
+
+  /** Forgets this frame's times without folding them in: a paused frame, which the breakdown does not time either. */
+  dropFrame() {
+    this.frame.clear();
+    this.unstaged.clear();
   }
 
   /** The frame is over: fold this frame's times into the smoothed figures. A feature that did not run this frame decays towards nothing. */
