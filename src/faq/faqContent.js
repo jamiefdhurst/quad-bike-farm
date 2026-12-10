@@ -2466,7 +2466,7 @@ export const FAQ_SECTIONS = [
           polo (undone, the polo shows down its open front, a clean line each side): Amy usually has it done right up, and Jess usually wears it loosened, anything from the top button to the whole shirt
           undone, the knot pulled down a little at the collar, the collar's points lying either side of the open neck and the tie hanging down the open front. A plaid buttoned up can be undone as far
           on her. On a very warm day (over 20°C at its warmest) Jess may turn up in just a string crop-top, and on a cool one either may
-          wear a knitted cardigan (see below). Some days, Jess more than Amy, it's a hooped rugby shirt instead, and on a day too cool for shorts some days dungarees go over it (see below). Their hair is dealt
+          wear a knitted cardigan (see below). Some days, Jess more than Amy, it's a hooped rugby shirt instead (dungarees are made, but not worn yet: see below). Their hair is dealt
           the same way: some days a girl has it tied back in a high ponytail with an elastic, Amy about one day in three and Jess about one in
           seven. It swings as she walks and rides, blows in the wind, comes out under the back of her helmet, and tucks away under her hood. A day's outfit stays the
           same all day, and a jumper or a wax jacket goes on over whatever they're wearing. What is under a layer stays under it: her polo
@@ -2534,14 +2534,16 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'Why is a girl in dungarees?',
-        a: `Some days, on a day too cool for shorts, a girl wears denim dungarees in place of her jeans or leggings, over her polo, a plaid,
+        a: `Not on her own yet: they are held back until their bib is right, so for now you see them only from the Girls tab or
+          <code>scene dungarees</code>. Once they are dealt, some days, on a day too cool for
+          shorts, a girl will wear denim dungarees in place of her jeans or leggings, over her polo, a plaid,
           two polos or a rugby shirt, which is tucked in under them. They are mid-blue denim or faded navy drill, loose on her and worn paler
           at the knees, with a square bib up to the middle of her chest and a patch pocket on it split for a pencil, two straps crossing in
           an X at her back and hooked on to metal buttons at the bib's corners with metal clasps, a buttoned opening at each hip, and a
           rule pocket and a hammer loop down her right leg, the legs tucked into her wellies. Her top shows above the bib and at her arms,
           with its collar out. Amy keeps both straps up and the sides done; Jess often leaves one strap down hanging
           behind her, and the button at her left hip undone so her top shows through. A jumper, a gilet or her wax jacket goes on over them.`,
-        tip: 'Some days a girl wears dungarees: Amy with both straps up, Jess often with one hanging down behind her.',
+        tip: 'Dungarees are held back for now: try them on a girl with scene dungarees.',
       },
       {
         q: "Why is a girl's shirt flapping about?",

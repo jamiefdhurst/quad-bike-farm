@@ -245,7 +245,7 @@ import { buildLunchBag } from './items/lunchBag.js';
 import { BiscuitTinView } from './world/biscuitTinView.js';
 import { carryParams, CARRY_PARAM_RANGES, carryWeight } from './npc/carrying.js';
 import { dealPoloOpen } from './npc/polo.js';
-import { dealOutfit, outfitsFor, outfitRemark, cardiganDay, DEFAULT_OUTFIT_PARAMS, OUTFIT_PARAM_RANGES } from './npc/outfits.js';
+import { dealOutfit, outfitsFor, outfitRemark, cardiganDay, DUNGAREES_DEALT, DEFAULT_OUTFIT_PARAMS, OUTFIT_PARAM_RANGES } from './npc/outfits.js';
 import { RolesToday } from './npc/roles.js';
 import { dealPonytail, DEFAULT_PONYTAIL_PARAMS, PONYTAIL_PARAM_RANGES } from './npc/ponytail.js';
 import { weatherWear, mudRemark, DEFAULT_WEATHER_WEAR_PARAMS, WEATHER_WEAR_PARAM_RANGES } from './npc/accessories.js';
@@ -1339,7 +1339,7 @@ export class Game {
         rugger: rugbyRandom, // a rugby shirt (#869), from its own stream
         rugbyButtons: c.character.rugbyButtons,
         bib: dungareesRandom, // dungarees (#870), from their own stream
-        dungarees: c.character.bottomOdds?.dungarees ?? 0,
+        dungarees: DUNGAREES_DEALT ? c.character.bottomOdds?.dungarees ?? 0 : 0, // held back until their look passes (#870)
         strapDown: c.character.strapDownChance ?? 0,
         sideOpen: c.character.sideOpenChance ?? 0,
         p: this.outfitParams,
