@@ -78,6 +78,7 @@ export async function measureInPage({ spots, headings, frames, dwell = 0, viewHe
   const parked = [];
   let clockRate = null;
   let trafficUpdate = null;
+  let farLook = null;
   const park = (o) => {
     if (!o.parent) return;
     parked.push([o, o.parent]);
@@ -93,6 +94,11 @@ export async function measureInPage({ spots, headings, frames, dwell = 0, viewHe
       const view = g.trafficHost.view;
       trafficUpdate = view.update;
       view.update = () => {}; // its bodies and riders stay where they were, and are taken out below
+      // The far detail's own look, every quarter second of the game's time, is held off too: the count's look from scratch (below) is the only one. On a
+      // machine slow enough that the counted frames spanned a quarter second, it ran mid-count and took the shaking steering wheel of a car idling by the
+      // spawn back out of its merge, two calls more in one frame of three (#1765).
+      farLook = g.world.farDetail.update;
+      g.world.farDetail.update = () => {};
       out.push(...[...view.shown.values(), ...view.kidBikes.values()].map((b) => b.object));
       out.push(...Object.values(view.rigs).map((r) => r.rig.root), ...view.kidRigs.filter(Boolean).map((k) => k.rig.root), ...view.parcels);
       g.scene.traverse((o) => { if (o.isSprite && /Halo$/.test(o.name)) out.push(o); }); // the lamps' glows come on and go off as the vehicles' lights settle, in the afternoon too
@@ -101,6 +107,7 @@ export async function measureInPage({ spots, headings, frames, dwell = 0, viewHe
       g.daylight.p.clockRate = clockRate;
       clockRate = null;
       g.trafficHost.view.update = trafficUpdate;
+      g.world.farDetail.update = farLook;
       while (parked.length) {
         const [o, parent] = parked.pop();
         parent.add(o);
@@ -137,7 +144,7 @@ export async function measureInPage({ spots, headings, frames, dwell = 0, viewHe
     g.world.sky.fit.ready = false; // the shadow window eases round to the way you look over a second or two, so the count would depend on how long it had had: snap it
     await settle(3); // the update that follows a move decides what is drawn
     g.world.terrain.tileSet.update(g.camera.position.x, g.camera.position.z, Infinity); // the ground builds its tiles a few milliseconds a frame, so a slow machine had drawn fewer of the fine ones (#760): build them all
-    g.world.farDetail.update(g.camera.position, 0, true, true); // and the far detail looks only every quarter second, so bring it up to date, from scratch: what it left out depends on where it has been
+    farLook.call(g.world.farDetail, g.camera.position, 0, true, true); // and the far detail looks only every quarter second, so bring it up to date, from scratch: what it left out depends on where it has been
     info.reset();
     // The game does not draw on every animation frame, so count the draws themselves (render.frame goes up once a render).
     const from = info.render.frame;
