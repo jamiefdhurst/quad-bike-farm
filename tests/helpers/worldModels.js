@@ -494,6 +494,32 @@ export function modelStats(group) {
   return s;
 }
 
+/**
+ * What a piece costs to draw, as an issue's Cost: line gives it (#1788): draw calls (one for each visible mesh, line or point cloud, and one for
+ * each material group of a mesh with several materials; an instanced mesh is one), triangles (an instanced mesh's times its copies) and the
+ * distinct materials. Hidden objects and the invisible boxes you look at to use something are not drawn, so they are left out.
+ */
+export function pieceCost(group) {
+  const c = { drawCalls: 0, triangles: 0, materials: 0 };
+  const seen = new Set();
+  const walk = (o) => {
+    if (!o.visible) return;
+    if ((o.isMesh || o.isLine || o.isPoints || o.isSprite) && !isProxy(o)) {
+      const mats = (Array.isArray(o.material) ? o.material : [o.material]).filter((m) => m && m.visible !== false);
+      mats.forEach((m) => seen.add(m.uuid));
+      const g = o.geometry;
+      const groups = Array.isArray(o.material) && g?.groups?.length ? g.groups.filter((gr) => o.material[gr.materialIndex]?.visible !== false).length : 1;
+      c.drawCalls += groups;
+      if (o.isMesh && g?.attributes?.position) c.triangles += ((g.index ? g.index.count : g.attributes.position.count) / 3) * (o.isInstancedMesh ? o.count : 1);
+    }
+    o.children.forEach(walk);
+  };
+  walk(group);
+  c.materials = seen.size;
+  c.triangles = Math.round(c.triangles);
+  return c;
+}
+
 // The checks. Each is one function from a model to what it found, which bareBlocks.test.js calls for the real models and for the stand-ins that
 // show each check can fail, so the two cannot drift apart.
 
