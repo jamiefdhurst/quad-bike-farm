@@ -5,8 +5,8 @@
 //   node tools/cost.mjs barn               one piece
 //   node tools/cost.mjs barn tyreRack      several at once (the builders run once for all of them)
 //
-// The names are the ones tests/helpers/worldModels.js gives the set pieces, barn props, world builders and items it builds (case does not
-// matter); a name it doesn't know prints the ones that contain it. It runs tests/cost.test.js, as the builders need the test runner's stand-ins
+// The names are the ones tests/helpers/worldModels.js gives the set pieces, barn props, world builders and items it builds, and the ids of
+// the vehicles tests/helpers/vehicleModels.js builds (case does not matter); a name it doesn't know prints the ones that contain it. It runs tests/cost.test.js, as the builders need the test runner's stand-ins
 // for a canvas and the physics. Exits 1 if any name wasn't found.
 
 import { spawnSync } from 'node:child_process';
@@ -14,7 +14,7 @@ import { resolve } from 'node:path';
 
 const names = process.argv.slice(2);
 if (!names.length) {
-  console.error('usage: node tools/cost.mjs <name> [<name> ...], a name from tests/helpers/worldModels.js (barn, tyreRack, woodStack)');
+  console.error('usage: node tools/cost.mjs <name> [<name> ...], a piece from tests/helpers/worldModels.js (barn, tyreRack) or a vehicle id from tests/helpers/vehicleModels.js');
   process.exit(1);
 }
 const run = spawnSync('npx', ['vitest', 'run', 'tests/cost.test.js'], {

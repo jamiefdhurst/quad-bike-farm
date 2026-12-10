@@ -2,8 +2,9 @@ import { writeSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { buildWorldModels, pieceCost } from './helpers/worldModels.js';
+import { buildAllModels } from './helpers/vehicleModels.js';
 
-// What a piece costs to draw (#1788). `node tools/cost.mjs <name>` runs this file with the names in COST_NAMES and it prints a line for each;
+// What a piece or a vehicle costs to draw (#1788). `node tools/cost.mjs <name>` runs this file with the names in COST_NAMES and it prints a line for each;
 // without them only the counting itself is tested, as building every model is bareBlocks.test.js's job.
 
 const box = (mat) => new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mat);
@@ -35,13 +36,15 @@ const names = (process.env.COST_NAMES ?? '').split('\n').map((s) => s.trim()).fi
 
 describe.runIf(names.length)('the cost of named pieces', () => {
   it('prints each', async () => {
-    const { models } = await buildWorldModels();
+    const { models: world } = await buildWorldModels();
+    const vehicles = (await buildAllModels()).map(({ id, model }) => ({ name: id, kind: 'vehicle', group: model })); // every spec in ALL_SPECS, by its id
+    const models = [...world, ...vehicles];
     const out = [];
     for (const name of names) {
       const hits = models.filter((m) => m.name.toLowerCase() === name.toLowerCase());
       if (!hits.length) {
         const near = models.map((m) => m.name).filter((n) => n.toLowerCase().includes(name.toLowerCase()));
-        out.push(`NO ${name}: no piece by that name${near.length ? `; did you mean ${near.join(', ')}` : ', see the names in tests/helpers/worldModels.js'}`);
+        out.push(`NO ${name}: no piece by that name${near.length ? `; did you mean ${near.join(', ')}` : ', see the names in tests/helpers/worldModels.js and the ids in tests/helpers/vehicleModels.js'}`);
         continue;
       }
       for (const { name: n, kind, group } of hits) {

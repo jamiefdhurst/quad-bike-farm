@@ -156,7 +156,7 @@ export function cost(body = '', labels = [], number) {
   if (!labels.some((l) => ['✨ feature', '⚡ enhancement'].includes(l))) return [];
   if (!labels.some((l) => ['🌾 world', '🏍️ vehicles', '👭 girls'].includes(l))) return [];
   if (number !== undefined && number < COST_FROM) return [];
-  const m = /^[\s>*_-]*cost:\**\s*(.*)$/im.exec(body ?? '');
+  const m = /^[\s>*_-]*cost:\**[ \t]*(.*)$/im.exec(body ?? ''); // the price is on the line itself, never read from the next one
   const ask =
     'add a "Cost:" line: draw calls, triangles and materials at most, what runs each frame and how often, and when it is built (before play, or in pieces), or "none" and why';
   const said = tidy(m?.[1] ?? '');

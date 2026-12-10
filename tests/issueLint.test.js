@@ -103,6 +103,7 @@ describe('cost', () => {
   it('fails the line with nothing after it', () => {
     expect(cost('Cost:\n', F)).toHaveLength(1);
     expect(cost('- **Cost:**   \n', F)).toHaveLength(1);
+    expect(cost(`Cost:\n${FULL.slice(6)}`, F)[0]).toMatch(/no Cost: line/);
   });
   it('passes "none" with a reason, and fails it without one', () => {
     expect(cost('Cost: none, it only changes what a toast says.', F)).toEqual([]);
