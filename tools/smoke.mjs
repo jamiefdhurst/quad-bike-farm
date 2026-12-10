@@ -67,6 +67,7 @@ else {
   await server.listen();
 }
 const base = server.resolvedUrls.local[0];
+let closing = false; // set as the run closes Chrome itself, so only a Chrome that went away unasked is reported
 const browser = await puppeteer.launch({
   executablePath,
   headless: 'new',
@@ -83,6 +84,9 @@ async function run() {
   await page.setViewport({ width: 320, height: 200 });
   page.on('pageerror', (e) => note(`page error: ${e.message} @ ${(e.stack || '').split('\n').slice(1, 3).join(' | ').trim()}`));
   page.on('console', (m) => { if (m.type() === 'error') note(`console.error: ${m.text().slice(0, 300)}`); });
+  // A tab that dies ends the run with only "Target closed", so say at once that it crashed and what Chrome gave as the reason (#1766).
+  page.on('error', (e) => console.error(`smoke: the page crashed: ${e.message}`));
+  browser.on('disconnected', () => { if (!closing) console.error('smoke: Chrome went away before the run was done'); });
   if (process.env.SMOKE_CPU_THROTTLE) await (await page.createCDPSession()).send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.SMOKE_CPU_THROTTLE) }); // a starved machine (#770)
   await page.evaluateOnNewDocument(stubDraws);
   await page.evaluateOnNewDocument(recordLoadSteps);
@@ -241,6 +245,10 @@ function oddPositions() {
     const wp = r.getWorldPosition(new r.position.constructor());
     const st = c.fsm.name;
     if (!Number.isFinite(wp.x + wp.y + wp.z)) out.push(`${c.character.id} NaN position in ${st}`);
+    // Her bones too: a NaN look turned only her neck and head, which hid inside her skinned body until her breath came from a NaN mouth.
+    const bad = [];
+    r.traverse((o) => { if (o.isBone && !o.matrixWorld.elements.every(Number.isFinite)) bad.push(o.name); });
+    if (bad.length) out.push(`${c.character.id} NaN bones in ${st}: ${bad.slice(0, 4).join(', ')}`);
     else if (['idle', 'walking'].includes(st) && Math.abs(wp.y - (game.world.standAt?.(wp.x, wp.z) ?? game.world.heightAt(wp.x, wp.z))) > 0.6) out.push(`${c.character.id} ${st}: off the ground`); // down in the barn's pit its floor is her ground (#329)
   }
   for (const u of game.units) {
@@ -271,6 +279,7 @@ try {
   console.error('smoke: could not run:', e.message);
   problems.push('crashed');
 } finally {
+  closing = true;
   await browser.close();
   await (server.close?.() ?? server.httpServer.close());
 }

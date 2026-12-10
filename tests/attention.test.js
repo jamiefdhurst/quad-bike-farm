@@ -144,6 +144,17 @@ describe('holding and tiring', () => {
     const view = base({ people: [you({ talkingToMe: false })], vehicles: [{ key: 'farm300', x: 2, y: 0.8, z: 6, speed: 8 }], intent: { x: -5, y: 0, z: 2 } });
     expect(run(a, 0.5, view).key).toBe('intent');
   });
+
+  it('never picks something with no place to look at, so her head is never turned by NaN', () => {
+    // A walk to a point with no height (the gate climb's) once gave an intent with y undefined: picked, it left her look NaN for good.
+    const a = new Attention(P);
+    const view = base({ people: [you({ talkingToMe: false })], intent: { x: 205.5, z: -215 } });
+    for (let t = 0; t < 2; t += dt) {
+      const pick = a.update(dt, view);
+      expect(pick.key).not.toBe('intent');
+      expect(Number.isFinite(pick.x + pick.y + pick.z)).toBe(true);
+    }
+  });
 });
 
 describe('what she can hear', () => {

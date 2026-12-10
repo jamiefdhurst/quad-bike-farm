@@ -190,7 +190,8 @@ export function candidates(view, notices, p, noticeParams = DEFAULT_NOTICE_PARAM
     out.push({ key: 'intent', kind: 'intent', x: t.x, y: t.y, z: t.z, score: p.attentionIntent, startling: false, habituates: false });
   }
   if (about) out.push({ key: 'about', kind: 'about', x: about.x, y: about.y, z: about.z, score: p.attentionIdle, startling: false, habituates: true });
-  return out;
+  // Nothing without a place to look at: one picked with a missing height turned her head by NaN, and her look eased toward it stayed NaN.
+  return out.filter((c) => Number.isFinite(c.x + c.y + c.z));
 }
 
 export class Attention {

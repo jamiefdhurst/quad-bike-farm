@@ -854,8 +854,13 @@ export class Companion {
     return clear ? { ramp, p: jp } : null;
   }
 
-  /** Walks to a point and stands there, facing `facing`, dropping whatever else she was up to. */
-  walkTo(point, facing) {
+  /**
+   * Walks to a point and stands there, facing `facing`, dropping whatever else she was up to. A point with no height of its own
+   * ({ x, z }, as the gate climb's is) is put on the ground: where she walks to is also where she looks, and a look with no height
+   * left her neck and head NaN for good.
+   */
+  walkTo(spot, facing) {
+    const point = Number.isFinite(spot.y) ? spot : new THREE.Vector3(spot.x, this.world.heightAt(spot.x, spot.z), spot.z);
     this.warmingAt = null;
     this.waving = null;
     this.throwing = null;
