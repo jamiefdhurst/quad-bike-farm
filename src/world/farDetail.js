@@ -50,6 +50,8 @@ const MERGES_A_LOOK = 1; // roots merged again in one look at the scene, so a cr
 
 const SMALL = 0.15; // m: a part with a bounding sphere smaller than this is a small part
 const SMALL_THING = 0.5; // m: a loose thing no more than this from its middle to its furthest corner (a toolbox, a jerry can, a manual) is small as a whole (#1765)
+// The animals that walk about on their own are never small things: a cat crossing open ground keeps its shadow however far off it is.
+const CREATURES = ['cat', 'dog', 'rabbits', 'pheasants', 'flock', 'farmAnimals', 'farmBirds'];
 const MARGIN = 5; // m: a vehicle crossing a distance has to come this far back before it changes again, so it doesn't flicker on the line
 const FULL_MARGIN = 10; // m: the full version of a set piece holds this far past `fullDistance` once drawn, so the swap doesn't flicker on the line
 const EVERY = 0.25; // s between looks at the scene
@@ -89,7 +91,7 @@ export function isSmallPart(mesh) {
 
 /** Whether `o` (a scene child) is a small thing as a whole: its meshes all within `SMALL_THING` of the middle of their bounds. */
 export function isSmallThing(o) {
-  if (o.isInstancedMesh) return false;
+  if (o.isInstancedMesh || CREATURES.includes(o.name)) return false;
   o.updateWorldMatrix(true, true);
   const box = new THREE.Box3();
   o.traverse((m) => {

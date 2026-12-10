@@ -24,7 +24,7 @@ export const BUDGETS = {
   // over again, and the triangles, which rose up to 10% because a big tile partly in view draws all of its far tiles, are raised to 8% over where they had less room than
   // that (spawn 357 and 1.88M, yard 1,028 and 1.86M, wood 1,112 and 3.41M, Back Lane's far view 884 and 2.61M; the rest are below with their budgets).
   // Since #1765 (a vehicle's ruts drawn only while they show, and a small loose thing's shadow dropped past 20 m) the spawn is 310 calls (311 in tools/perf.mjs),
-  // held to about 8% over; every spot is 13 calls and 0.13M triangles fewer, the yard 67 calls, and the rest keep their budgets.
+  // held to about 8% over; every other spot 9 to 14 calls and 0.12M to 0.13M triangles fewer, the yard 67 calls, and the rest keep their budgets.
   spawn: { calls: 340, triangles: 2.03e6 },
   yard: { calls: 1120, triangles: 2.02e6 },
   village: { calls: 1800, triangles: 2.45e6 },

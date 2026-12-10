@@ -511,6 +511,11 @@ describe('small things far away', () => {
     expect(isSmallPart(sides[0])).toBe(false);
     expect(isSmallThing(toolbox)).toBe(true);
     expect(isSmallThing(rack)).toBe(false);
+    // The cat is under a metre long too, but an animal walking about keeps its shadow.
+    const cat = new THREE.Group();
+    cat.name = 'cat';
+    cat.add(box(0.3));
+    expect(isSmallThing(cat)).toBe(false);
     const far = new FarDetail(scene, params);
     far.update(new THREE.Vector3(0, 0, 0), 0, true);
     expect(sides.every((m) => !m.castShadow)).toBe(true);
