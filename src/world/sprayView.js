@@ -9,6 +9,23 @@ import { nozzlePositions } from '../vehicle/sprayerModel.js';
 
 const LIFT = 0.05; // metres the skin sits above the ground
 const DROPS = 220;
+
+let _mist = null;
+/** A soft white dot, fading to nothing at its edge, for one drop of the mist (none outside a page, as in the tests). */
+function mistTexture() {
+  if (_mist || typeof document === 'undefined') return _mist;
+  const c = document.createElement('canvas');
+  c.width = c.height = 32;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.5, 'rgba(255,255,255,0.6)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 32, 32);
+  _mist = new THREE.CanvasTexture(c);
+  return _mist;
+}
 const FLOATS = 16; // numbers of colour to a cell: red, green, blue and alpha at each of its four corners
 const MAX_RANGES = 32; // runs of changed cells a chunk waits with before all of it is sent instead
 const TINT = [null, [0.18, 0.3, 0.12, 0.34], [0.1, 0.2, 0.08, 0.55]]; // r, g, b, alpha by state: a wet dark green over the stubble
@@ -148,7 +165,8 @@ export class SprayView {
     this.drops = Array.from({ length: DROPS }, () => ({ life: 0, vx: 0, vy: 0, vz: 0 }));
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
-    this.mat = new THREE.PointsMaterial({ color: 0xdfe9ee, size: 0.05, sizeAttenuation: true, transparent: true, opacity: 0.7, depthWrite: false });
+    // A soft round drop: without a map each point is drawn as a hard square.
+    this.mat = new THREE.PointsMaterial({ color: 0xdfe9ee, map: mistTexture(), size: 0.07, sizeAttenuation: true, transparent: true, opacity: 0.55, depthWrite: false });
     this.mist = new THREE.Points(geo, this.mat);
     this.mist.frustumCulled = false;
     this.mist.visible = false;
