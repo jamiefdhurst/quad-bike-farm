@@ -69,9 +69,9 @@ export function ribbonCorners(out, at, pts, width, thick, faces) {
     _side.normalize();
     _up.crossVectors(_side, _T).normalize();
     const p = pts[i];
-    for (const [a, b] of CORNERS) {
-      const s = (a * width) / 2;
-      const u = (b * thick) / 2;
+    for (let c = 0; c < 4; c++) {
+      const s = (CORNERS[c][0] * width) / 2;
+      const u = (CORNERS[c][1] * thick) / 2;
       out[at++] = p.x + _side.x * s + _up.x * u;
       out[at++] = p.y + _side.y * s + _up.y * u;
       out[at++] = p.z + _side.z * s + _up.z * u;
@@ -137,6 +137,8 @@ export function buildSeatBelt(name, { top, low, buckle, hip, lapOnly = false, ma
 export const WORN_WIDTH = 0.046;
 export const WORN_THICK = 0.003;
 export const WORN_STEPS = 4;
+/** Metres added to the laid webbing's bounding sphere, so it isn't culled as she leans out of where it was laid. */
+export const WORN_ROOM = 0.3;
 
 /**
  * The worn webbing laid over someone (beltFit.js fitWornBelt): `diagonal` (or null for a lap belt) and `lap`, each { points, faces } of
@@ -150,7 +152,7 @@ export function wornBeltGeometry({ diagonal, lap }) {
 
 /**
  * The worn webbing kept up to date in place as she moves (#1781). `diagonal` (or null) and `lap` are { points, faces } of anchors as
- * Vector3s, which the caller moves; `write` smooths through them as cablePath does (sag 0) and writes the strips' corners into the
+ * Vector3s, which the caller moves; `write` smooths through them as cablePath does (sag 0, curvePoint) and writes the strips' corners into the
  * geometry `geometry()` made, so following her makes no new geometry, arrays or vectors.
  */
 export class WornBelt {
@@ -160,8 +162,6 @@ export class WornBelt {
       return {
         points,
         faces,
-        curve: new THREE.CatmullRomCurve3(points, false, 'centripetal'),
-        turn: new THREE.CatmullRomCurve3(faces, false, 'centripetal'), // the faces eased along with the points, one for each
         path: Array.from({ length: n }, () => new THREE.Vector3()),
         turned: Array.from({ length: n }, () => new THREE.Vector3()),
       };
@@ -180,7 +180,11 @@ export class WornBelt {
       base += s.path.length * 4;
     }
     g.setIndex(idx);
+    g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(this.count * 3), 3));
     this.write(g);
+    // Sized once, with room for her to lean: a sphere worked out again every frame walked every point through a vector.
+    g.computeBoundingSphere();
+    g.boundingSphere.radius += WORN_ROOM;
     return g;
   }
 
@@ -194,16 +198,104 @@ export class WornBelt {
       for (let i = 0; i < spans; i++) {
         for (let k = i === 0 ? 0 : 1; k <= WORN_STEPS; k++) {
           const u = (i + k / WORN_STEPS) / spans;
-          s.curve.getPoint(u, s.path[j]);
-          s.turn.getPoint(u, s.turned[j]);
+          curvePoint(s.points, u, s.path[j]);
+          curvePoint(s.faces, u, s.turned[j]); // the faces eased along with the points, one for each
           j++;
         }
       }
       at = ribbonCorners(pos.array, at, s.path, WORN_WIDTH, WORN_THICK, s.turned);
     }
     pos.needsUpdate = true;
-    g.computeVertexNormals();
-    g.computeBoundingSphere();
+    flatNormals(pos.array, g.index.array, g.attributes.normal.array);
+    g.attributes.normal.needsUpdate = true;
+  }
+}
+
+/**
+ * The point `u` (0 to 1) along a centripetal Catmull-Rom curve through `points` (Vector3s), into `out`: three.js's CatmullRomCurve3
+ * getPoint, step for step, but with its cubic in plain numbers. Three's keeps the cubic's terms in a closure, and every point it gave boxed
+ * twelve numbers onto the heap (#1781).
+ */
+export function curvePoint(points, u, out) {
+  const l = points.length;
+  const p = (l - 1) * u;
+  let i = Math.floor(p);
+  let w = p - i;
+  if (w === 0 && i === l - 1) {
+    i = l - 2;
+    w = 1;
+  }
+  const a = points[i];
+  const b = points[i + 1];
+  const first = i === 0 ? null : points[i - 1];
+  const last = i + 2 < l ? points[i + 2] : null;
+  // Beyond either end, the end's own span carried on as far again (as three's does).
+  const x0 = first ? first.x : points[0].x - points[1].x + points[0].x;
+  const y0 = first ? first.y : points[0].y - points[1].y + points[0].y;
+  const z0 = first ? first.z : points[0].z - points[1].z + points[0].z;
+  const x3 = last ? last.x : points[l - 1].x - points[l - 2].x + points[l - 1].x;
+  const y3 = last ? last.y : points[l - 1].y - points[l - 2].y + points[l - 1].y;
+  const z3 = last ? last.z : points[l - 1].z - points[l - 2].z + points[l - 1].z;
+  let dt0 = Math.pow(sq(x0 - a.x, y0 - a.y, z0 - a.z), 0.25);
+  let dt1 = Math.pow(sq(a.x - b.x, a.y - b.y, a.z - b.z), 0.25);
+  let dt2 = Math.pow(sq(b.x - x3, b.y - y3, b.z - z3), 0.25);
+  if (dt1 < 1e-4) dt1 = 1;
+  if (dt0 < 1e-4) dt0 = dt1;
+  if (dt2 < 1e-4) dt2 = dt1;
+  return out.set(hermite(x0, a.x, b.x, x3, dt0, dt1, dt2, w), hermite(y0, a.y, b.y, y3, dt0, dt1, dt2, w), hermite(z0, a.z, b.z, z3, dt0, dt1, dt2, w));
+}
+
+function sq(dx, dy, dz) {
+  return dx * dx + dy * dy + dz * dz;
+}
+
+/** One axis of the curve's span from x1 to x2 at `w`, as three's CubicPoly works it out (initNonuniformCatmullRom, then calc). */
+function hermite(x0, x1, x2, x3, dt0, dt1, dt2, w) {
+  let t1 = (x1 - x0) / dt0 - (x2 - x0) / (dt0 + dt1) + (x2 - x1) / dt1;
+  let t2 = (x2 - x1) / dt1 - (x3 - x1) / (dt1 + dt2) + (x3 - x2) / dt2;
+  t1 *= dt1;
+  t2 *= dt1;
+  const c2 = -3 * x1 + 3 * x2 - 2 * t1 - t2;
+  const c3 = 2 * x1 - 2 * x2 + t1 + t2;
+  const w2 = w * w;
+  const w3 = w2 * w;
+  return x1 + t1 * w + c2 * w2 + c3 * w3;
+}
+
+/**
+ * Vertex normals as three.js's computeVertexNormals makes them (each triangle's area-weighted normal added to its corners, then made unit
+ * length), worked on the flat arrays so it makes nothing: through Vector3s it allocated as it went (#1781).
+ */
+export function flatNormals(pos, index, out) {
+  out.fill(0);
+  for (let t = 0; t < index.length; t += 3) {
+    const a = index[t] * 3;
+    const b = index[t + 1] * 3;
+    const c = index[t + 2] * 3;
+    const cbx = pos[c] - pos[b];
+    const cby = pos[c + 1] - pos[b + 1];
+    const cbz = pos[c + 2] - pos[b + 2];
+    const abx = pos[a] - pos[b];
+    const aby = pos[a + 1] - pos[b + 1];
+    const abz = pos[a + 2] - pos[b + 2];
+    const nx = cby * abz - cbz * aby;
+    const ny = cbz * abx - cbx * abz;
+    const nz = cbx * aby - cby * abx;
+    out[a] += nx;
+    out[a + 1] += ny;
+    out[a + 2] += nz;
+    out[b] += nx;
+    out[b + 1] += ny;
+    out[b + 2] += nz;
+    out[c] += nx;
+    out[c + 1] += ny;
+    out[c + 2] += nz;
+  }
+  for (let v = 0; v < out.length; v += 3) {
+    const len = Math.sqrt(out[v] * out[v] + out[v + 1] * out[v + 1] + out[v + 2] * out[v + 2]) || 1;
+    out[v] /= len;
+    out[v + 1] /= len;
+    out[v + 2] /= len;
   }
 }
 

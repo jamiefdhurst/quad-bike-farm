@@ -841,12 +841,13 @@ export function poseUtvDoors(model, open) {
 export function poseUtvBelts(model, belted) {
   // Every seat in `belted` that has a belt in this model (the 200TDi's back bench has three more than the UTV), found once each.
   const parts = (model.userData.belts ??= {});
-  for (const seat of Object.keys(belted)) {
+  for (const seat in belted) {
     if (seat in parts) continue;
     const g = model.getObjectByName(`belt_${seat}`);
     parts[seat] = g ? { stowed: g.getObjectByName('stowed'), worn: g.getObjectByName('worn') } : null;
   }
-  for (const [seat, p] of Object.entries(parts)) {
+  for (const seat in parts) {
+    const p = parts[seat];
     if (!p) continue;
     p.worn.visible = !!belted[seat];
     p.stowed.visible = !belted[seat];

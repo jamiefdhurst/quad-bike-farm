@@ -96,4 +96,23 @@ describe('a worn belt as she sits', () => {
     expect(web.geometry).toBe(geometry);
     made.mockRestore();
   });
+
+  it('has the normals three.js would give it', () => {
+    const geo = web.geometry.clone();
+    const ours = [...geo.attributes.normal.array];
+    geo.deleteAttribute('normal');
+    geo.computeVertexNormals();
+    expect(ours.length).toBeGreaterThan(100);
+    expect(Math.max(...ours.map((n, i) => Math.abs(n - geo.attributes.normal.array[i])))).toBeLessThan(1e-5);
+  });
+
+  it('smooths the webbing through its anchors exactly as three.js\'s curve does', async () => {
+    const THREE = await import('three');
+    const { curvePoint } = await import('../src/vehicle/detail/belts.js');
+    const pts = Array.from({ length: 7 }, (_, i) => new THREE.Vector3(Math.sin(i) * 0.3, i * 0.1, Math.cos(i * 1.3) * 0.2));
+    pts.push(pts[6].clone()); // a repeated point, the short-span case
+    const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+    const ours = new THREE.Vector3();
+    for (let k = 0; k <= 70; k++) expect(curvePoint(pts, k / 70, ours).toArray()).toEqual(curve.getPoint(k / 70).toArray());
+  });
 });
