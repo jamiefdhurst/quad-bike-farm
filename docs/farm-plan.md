@@ -90,9 +90,11 @@ Not a phase of the map: how fast and how smoothly the game runs, taken before th
 - The checks that keep it so: #1785 (allocation in the perf tool), #1786 (a record of each play), #1787 (the smoke test fails on anything built in play), #1788 (a `Cost:` line on issues)
 - The target: #1779 (an ordinary laptop, measured on the Mac with its CPU slowed) and #1780 (a report anyone can run on their own machine)
 
-### 1 · The new map
+### 1 · The moved places
 
-A review of each existing area first, then the moves. A review walks the area, lists what to change, optimise or fix, gathers that area's open issues and its testing issue, and measures the frame there. Its findings go into that area's move, so each area is rebuilt once. A plain bug that would survive the move is fixed straight away.
+Was "1 · The new map". The moves are done and the new farm is the default (#692), so what is left is bringing each moved place up to the bar: the bugs its walk found, filed here as they are found. It closes when every walk of its places passes, and stays apart from 2 so the fixes come before anything new is built beside them (#1795).
+
+How it began: a review of each existing area first, then the moves. A review walks the area, lists what to change, optimise or fix, gathers that area's open issues and its testing issue, and measures the frame there. Its findings go into that area's move, so each area is rebuilt once. A plain bug that would survive the move is fixed straight away.
 
 New reviews:
 
@@ -127,7 +129,7 @@ New moves:
 - #708 See further on a clear day, with a far landscape beyond the map's edges
 - #692 Open the new farm: make it the default (the breaking release; until then the new map is built behind `?layout=2`, with a piece not yet moved left at today's numbers)
 
-Existing: #565 (rewritten: Brook Meadow), #568 (rewritten: the drive), #569 (the neighbour across the lane), #616 (drag races on the drive), #615 (girls stuck behind the Dutch barn), #558, #311, and the village fixes #386, #536, #537, #539, #542.
+Existing: #565 (rewritten: Brook Meadow), #568 (rewritten: the drive), #569 (the neighbour across the lane), #616 (drag races on the drive), #615 (girls stuck behind the Dutch barn), #845 (gaps where a gate meets a hedge), #614 (the fuel bowsers), #558, #311, and the village fixes #386, #536, #537, #539, #542.
 
 ### 2 · The farmstead and the missing parts
 
@@ -144,7 +146,7 @@ New:
 - #715 Build Nether Thornby's church, its tower seen from the farm and its bells heard across it
 - #716 Nether Thornby's village hall, playing field and war memorial
 
-Existing: #613 (bigger barn), #617 (machinery shed), #145 (cattle), #622, #624 (the sheep field's wall and barn), #614 (the fuel bowsers).
+Existing: #613 (bigger barn), #617 (machinery shed), #145 (cattle), #622, #624 (the sheep field's wall and barn). Moved in from 1, as they add new things rather than fix what is there: #832, #1421, #1538, #1549, #1551.
 
 ### 3 · Crops
 
@@ -245,6 +247,8 @@ Four were rewritten: #360, #565, #568, #569. #122, #145, #569, #681, #682, #687,
 On 15 November the 124 issues in Alongside were split into 6 to 12 (Alongside was renamed 6 · Engines and sound, and 6 · Ready for players became 13). Five that fix places the new map rebuilds moved to 1 · The new map: #828, #829, #837, #846 and #847.
 
 On 25 November 13 · Polish was added for what no phase waits on, and Ready for players became 14 (#1181). 32 issues moved out of 1 · The new map and 65 out of 2 · The farmstead, to Polish or the alongside milestone each is about, as the sort on #1181 lists them; the rest of 2's old existing list (#570, #601, #623, #625, #404, #465, #503, #329, #246, #212, #169, #171, #161, #166, #213, #214, #215, #167, #168, #146, #147, #172, #124, #163, #337, #338, #340, #341, #342, #230, #232, #560, #315, #122, #331, #393, #361, #362, #544, #547, #548) and #392, #540, #541, #543, #561, #563 and #564 from 1's are among them.
+
+On 10 December 1 · The new map was renamed 1 · The moved places, as its moves were done and what was left was the walks' fixes (#1795). It was kept apart from 2 rather than folded in: `/todo` takes the lowest number in the earliest milestone, so merged, the new buildings would have come before the fixes. #845 and #615 moved to 1, #993 to 0 · Running well, and #832, #1421, #1538, #1549 and #1551 to 2.
 
 Turned down on 8 November: a pheasant shoot, or any shooting (`docs/decisions/ideas-turned-down.md`).
 
