@@ -1,6 +1,7 @@
 import { describe as suite, expect, it } from 'vitest';
 import {
-  CONTEXTS, DESCRIPTION_MAX, FULL_RUN, WAIT, certify, check, describe, dirty, envFor, forcesFull, outputs, partsNeeded, post, steps, summary, toPost, verdict,
+  CONTEXTS, DESCRIPTION_MAX, FULL_RUN, TURN, WAIT, certify, check, describe, dirty, envFor, forcesFull, outputs, partsNeeded, post, queued, steps, summary, takeTurn, toPost,
+  verdict,
 } from '../tools/certify.mjs';
 
 const TREE = 'a'.repeat(40);
@@ -9,11 +10,40 @@ const HEAD = 'c'.repeat(40);
 // Prose nothing in CI reads. Not a Markdown file by name: tests/ciChanges.test.js takes any it finds named in a test as one the tests read.
 const PROSE = ['.claude/settings.json', '.claude/commands/notes.txt'];
 
-/** A stand-in for git, npm, gh and the record: `changed` is the branch's files, `porcelain` what git status prints, `fail` the step that fails. */
-function standIn({ changed = ['src/game.js'], porcelain = '', fail = '', tree = TREE, saved = null, onGitHub = true, during = () => {} } = {}) {
+/** This run's process in the stand-in queue. */
+const ME = 100;
+
+/**
+ * A stand-in for git, npm, gh, the record and the queue: `changed` is the branch's files, `porcelain` what git status prints, `fail` the step that
+ * fails. `queue` is the tickets already there (name to what the file holds), `dead` the processes among them that have gone, and `waiting` is
+ * called each time the run sleeps for its turn, with how many times it has.
+ */
+function standIn({ changed = ['src/game.js'], porcelain = '', fail = '', tree = TREE, saved = null, onGitHub = true, during = () => {}, queue = {}, dead = [], waiting = () => {} } = {}) {
+  const tickets = new Map(Object.entries(queue));
   const io = {
     ran: [],
     posted: [],
+    said: [],
+    say: (line) => io.said.push(line),
+    turn: {
+      pid: ME,
+      worktree: '/work/mine',
+      tickets,
+      wrote: [],
+      slept: [],
+      list: () => [...tickets.keys()],
+      write(name, info) {
+        io.turn.wrote.push(name);
+        tickets.set(name, info);
+      },
+      read: (name) => tickets.get(name) ?? null,
+      remove: (name) => tickets.delete(name),
+      alive: (pid) => !dead.includes(pid),
+      sleep(ms) {
+        io.turn.slept.push(ms);
+        waiting(io, io.turn.slept.length);
+      },
+    },
     saved,
     tree,
     porcelain,
@@ -138,6 +168,152 @@ suite('the run', () => {
     const io = standIn({ during: (inner, step) => step.name === 'play' && (inner.tree = OTHER) });
     expect(certify(io).ok).toBe(false);
     expect(io.saved).toBe(null);
+  });
+});
+
+suite('one run at a time', () => {
+  const OTHER_RUN = '1000-50.json';
+  const other = (worktree = '/work/other') => ({ pid: 50, worktree, at: '2026-12-10T09:00:00.000Z' });
+
+  it('starts at once with nobody ahead, says nothing, and gives its ticket back', () => {
+    const io = standIn();
+    expect(certify(io).ok).toBe(true);
+    expect(io.ran).toEqual(['unit', 'build', 'load', 'play']);
+    expect(io.turn.wrote).toHaveLength(1);
+    expect(io.turn.slept).toEqual([TURN.settle]); // only the pause before its first look
+    expect(io.said).toEqual([]);
+    expect(io.turn.list()).toEqual([]);
+  });
+  it('starts no step while a run that joined before it is still going, and says who it waits for once', () => {
+    const steps = [];
+    const io = standIn({
+      queue: { [OTHER_RUN]: other() },
+      waiting(run, times) {
+        steps.push(run.ran.length);
+        if (times === 4) run.turn.tickets.delete(OTHER_RUN); // the run ahead ends
+      },
+    });
+    expect(certify(io).ok).toBe(true);
+    expect(steps).toEqual([0, 0, 0, 0]);
+    expect(io.turn.slept).toEqual([TURN.settle, TURN.every, TURN.every, TURN.every]);
+    expect(io.said).toEqual(['certify: waiting for its turn, 1 run ahead. Running now: /work/other']);
+    expect(io.ran).toEqual(['unit', 'build', 'load', 'play']);
+    expect(io.turn.list()).toEqual([]);
+  });
+  it('says so again when the run ahead changes', () => {
+    const io = standIn({
+      queue: { [OTHER_RUN]: other(), '2000-60.json': { pid: 60, worktree: '/work/third' } },
+      waiting(run, times) {
+        if (times === 2) run.turn.tickets.delete(OTHER_RUN);
+        if (times === 3) run.turn.tickets.delete('2000-60.json');
+      },
+    });
+    certify(io);
+    expect(io.said).toEqual([
+      'certify: waiting for its turn, 2 runs ahead. Running now: /work/other',
+      'certify: waiting for its turn, 1 run ahead. Running now: /work/third',
+    ]);
+  });
+  it('names the process when the ticket ahead cannot be read', () => {
+    const io = standIn({ queue: { [OTHER_RUN]: null }, waiting: (run, times) => times === 2 && run.turn.tickets.delete(OTHER_RUN) });
+    certify(io);
+    expect(io.said).toEqual(['certify: waiting for its turn, 1 run ahead. Running now: process 50']);
+  });
+  it('goes in the order the runs joined: by number, then by process for two that joined in the same millisecond', () => {
+    expect(queued(['3000-7.json', '1000-50.json', 'notes.txt', '3000-5.json', '1000-50.json.tmp']).map((t) => t.name)).toEqual(['1000-50.json', '3000-5.json', '3000-7.json']);
+  });
+  it('joins after every run already there, even when the clock is behind their numbers', () => {
+    const late = '9999999-60.json';
+    const io = standIn({ queue: { [late]: { pid: 60, worktree: '/work/third' } }, waiting: (run, times) => times === 2 && run.turn.tickets.delete(late) });
+    certify(io);
+    expect(io.turn.wrote).toEqual([`10000000-${ME}.json`]);
+    expect(io.said).toHaveLength(1);
+  });
+  it('does not wait for a run that joined after it', () => {
+    const io = standIn({ waiting: (run) => run.turn.tickets.set('99999999-60.json', { pid: 60, worktree: '/work/third' }) });
+    expect(certify(io).ok).toBe(true);
+    expect(io.said).toEqual([]);
+    expect(io.turn.list()).toEqual(['99999999-60.json']); // and leaves that run's ticket alone
+  });
+  it('clears the ticket of a run that was killed, so a dead run never holds the queue', () => {
+    const io = standIn({ queue: { [OTHER_RUN]: other() }, dead: [50] });
+    expect(certify(io).ok).toBe(true);
+    expect(io.said).toEqual([]);
+    expect(io.turn.slept).toEqual([TURN.settle]);
+    expect(io.turn.list()).toEqual([]);
+  });
+  it('puts its ticket back at the same number if it is taken away while it waits', () => {
+    const io = standIn({
+      queue: { [OTHER_RUN]: other() },
+      waiting(run, times) {
+        if (times === 1) run.turn.tickets.delete(run.turn.wrote[0]);
+        if (times === 3) run.turn.tickets.delete(OTHER_RUN);
+      },
+    });
+    expect(certify(io).ok).toBe(true);
+    expect(io.turn.wrote).toHaveLength(2);
+    expect(io.turn.wrote[1]).toBe(io.turn.wrote[0]);
+  });
+  it('gives its ticket back when a step fails', () => {
+    const io = standIn({ fail: 'unit' });
+    expect(certify(io).ok).toBe(false);
+    expect(io.turn.wrote).toHaveLength(1);
+    expect(io.turn.list()).toEqual([]);
+  });
+  it('gives its ticket back when a step throws', () => {
+    const io = standIn({ during: () => { throw new Error('npm is missing'); } });
+    expect(() => certify(io)).toThrow('npm is missing');
+    expect(io.turn.list()).toEqual([]);
+  });
+  it('never joins for a worktree that is not clean or a branch of prose alone: both are answered at once', () => {
+    const untidy = standIn({ porcelain: '?? p.mjs', queue: { [OTHER_RUN]: other() } });
+    expect(certify(untidy).ok).toBe(false);
+    const prose = standIn({ changed: PROSE, queue: { [OTHER_RUN]: other() } });
+    expect(certify(prose).ok).toBe(true);
+    for (const io of [untidy, prose]) {
+      expect(io.turn.wrote).toEqual([]);
+      expect(io.turn.slept).toEqual([]);
+    }
+  });
+  it('tests what the worktree holds when its turn comes: a file changed during the wait is refused then, with no step run', () => {
+    const io = standIn({
+      queue: { [OTHER_RUN]: other() },
+      waiting(run, times) {
+        if (times < 2) return;
+        run.porcelain = ' M src/game.js';
+        run.turn.tickets.delete(OTHER_RUN);
+      },
+    });
+    const result = certify(io);
+    expect(result.ok).toBe(false);
+    expect(result.message).toContain('src/game.js');
+    expect(io.ran).toEqual([]);
+    expect(io.turn.list()).toEqual([]);
+  });
+  it('records the tree as it is when its turn comes, not as it was when it joined', () => {
+    const io = standIn({
+      queue: { [OTHER_RUN]: other() },
+      waiting(run, times) {
+        if (times < 2) return;
+        run.tree = OTHER; // a commit made while it waited
+        run.turn.tickets.delete(OTHER_RUN);
+      },
+    });
+    expect(certify(io).record.tree).toBe(OTHER);
+  });
+  it('is only for the run: posting never joins or waits', () => {
+    const io = standIn({ saved: { tree: TREE, unit: { passed: true, seconds: { unit: 40 }, tests: 5210 } }, queue: { [OTHER_RUN]: other() } });
+    expect(post(io).ok).toBe(true);
+    expect(io.turn.wrote).toEqual([]);
+    expect(io.turn.slept).toEqual([]);
+    expect(io.turn.list()).toEqual([OTHER_RUN]);
+  });
+  it('hands back what removes its own ticket and nothing else in the folder', () => {
+    const io = standIn({ queue: { 'notes.txt': 'not a ticket' } });
+    const giveBack = takeTurn(io);
+    expect(io.turn.list()).toEqual(['notes.txt', ...io.turn.wrote]);
+    giveBack();
+    expect(io.turn.list()).toEqual(['notes.txt']);
   });
 });
 

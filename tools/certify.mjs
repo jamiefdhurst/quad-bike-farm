@@ -9,9 +9,12 @@
 //
 // The record is kept under the repo's git directory, never in the tree, so making one doesn't change what was tested. This is the only thing that
 // posts a `local/` status: one posted by hand certifies nothing.
+//
+// One run at a time (#1774): a run takes a ticket in a queue beside the records and waits for the runs that joined before it, so several sessions
+// certifying at once go one after another rather than sharing the Mac's cores.
 
 import { execFileSync, spawnSync } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -86,16 +89,83 @@ export function toPost(record, tree) {
 const where = (io) => ({ tree: io.git(['rev-parse', 'HEAD^{tree}']).trim(), head: io.git(['rev-parse', 'HEAD']).trim() });
 const untidy = (io) => dirty(io.git(['status', '--porcelain', '--untracked-files=all']));
 
+// One run at a time (#1774). Several sessions certified at once, each with Vitest on every core and two headless Chromes drawing in software: the
+// runs took longer, tests that measure real time failed for load alone, and the game Jamie was playing slowed. A run now takes a ticket, a file of
+// its own in a queue under the repo's git directory (shared by every worktree), and starts only when no live run holds an earlier one.
+
+/** How often a waiting run looks again, and how long one that has just joined waits before its first look, so two that joined in the same
+ * millisecond have both written their tickets before either reads the queue. */
+export const TURN = { every: 5000, settle: 200 };
+
+/** The tickets among a folder's file names, in the order their runs go: by the number each joined at, then by process for two with the same. A
+ * ticket is `<number>-<pid>.json`, so no two runs ever write the same name and removing a dead run's can never take a live one's. */
+export function queued(names) {
+  return names
+    .map((name) => /^(\d+)-(\d+)\.json$/.exec(name))
+    .filter(Boolean)
+    .map(([name, number, pid]) => ({ name, number: Number(number), pid: Number(pid) }))
+    .sort((a, b) => a.number - b.number || a.pid - b.pid);
+}
+
 /**
- * Runs what CI would and saves a record if all of it passed. `io` is everything it touches (git, the commands, the clock, the record), so the
- * tests give it stand-ins. Returns `{ ok, message, record? }`.
+ * Joins the queue and waits for this run's turn; returns what gives the ticket back. `io.turn` is the queue (`list`, `write`, `read`, `remove`),
+ * whether a process is still a run (`alive`), this run's `pid` and `worktree`, and `sleep`; `io.say` prints. A ticket's number is the time it
+ * joined, or one past the last in the queue if the clock is behind that, so a run that joins later always goes later. A ticket whose run has
+ * gone (killed, or stopped by a session) is removed by whoever looks next, so a dead run never holds the queue.
+ */
+export function takeTurn(io) {
+  const q = io.turn;
+  const at = io.now();
+  const mine = `${Math.max(at, ...queued(q.list()).map((t) => t.number + 1))}-${q.pid}.json`;
+  const join = () => q.write(mine, { pid: q.pid, worktree: q.worktree, at: new Date(at).toISOString() });
+  join();
+  q.sleep(TURN.settle);
+  let said = '';
+  for (;;) {
+    const all = queued(q.list());
+    if (!all.some((t) => t.name === mine)) join(); // taken away by mistake: back in at the same number
+    const ahead = [];
+    for (const t of all) {
+      if (t.name === mine) break;
+      if (q.alive(t.pid)) ahead.push(t);
+      else q.remove(t.name);
+    }
+    if (!ahead.length) break;
+    const line = `certify: waiting for its turn, ${ahead.length} run${ahead.length > 1 ? 's' : ''} ahead. Running now: ${q.read(ahead[0].name)?.worktree ?? `process ${ahead[0].pid}`}`;
+    if (line !== said) io.say(line); // once, and again when it changes: a long wait is not a hang
+    said = line;
+    q.sleep(TURN.every);
+  }
+  return () => q.remove(mine);
+}
+
+const changedParts = (io) => partsNeeded(io.git(['diff', '--name-only', 'origin/main...HEAD']).split('\n'));
+const PROSE_ALONE = { ok: true, message: 'certify: this branch changes prose alone, so CI runs neither the unit tests nor the smoke test. Nothing to certify.' };
+
+/**
+ * Runs what CI would and saves a record if all of it passed, once the runs that joined the queue before it have ended. `io` is everything it
+ * touches (git, the commands, the clock, the record, the queue), so the tests give it stand-ins. Returns `{ ok, message, record? }`. A worktree
+ * that isn't clean and a branch of prose alone are answered at once, without queueing.
  */
 export function certify(io) {
   const before = untidy(io);
   if (before.length) return { ok: false, message: dirtyRefusal(before) };
+  if (!changedParts(io).unit) return PROSE_ALONE;
+  const giveBack = takeTurn(io);
+  try {
+    return runNow(io);
+  } finally {
+    giveBack();
+  }
+}
+
+/** The run itself. Everything is read again here, as the wait for a turn can be long: what is tested is what the worktree holds when it starts. */
+function runNow(io) {
+  const before = untidy(io);
+  if (before.length) return { ok: false, message: dirtyRefusal(before) };
   const { tree, head } = where(io);
-  const parts = partsNeeded(io.git(['diff', '--name-only', 'origin/main...HEAD']).split('\n'));
-  if (!parts.unit) return { ok: true, message: 'certify: this branch changes prose alone, so CI runs neither the unit tests nor the smoke test. Nothing to certify.' };
+  const parts = changedParts(io);
+  if (!parts.unit) return PROSE_ALONE;
   const record = { tree, head, at: new Date(io.now()).toISOString() };
   for (const step of steps(parts, io.unitJson)) {
     const started = io.now();
@@ -233,10 +303,36 @@ function realIo() {
   const dir = join(git(['rev-parse', '--path-format=absolute', '--git-common-dir']).trim(), 'certify');
   const unitJson = join(tmpdir(), `certify-unit-${process.pid}.json`);
   const gh = (args) => spawnSync('gh', ['api', ...args], { encoding: 'utf8' });
+  const queue = join(dir, 'queue');
   return {
     git,
     unitJson,
     now: () => Date.now(),
+    say: (line) => console.log(line),
+    turn: {
+      pid: process.pid,
+      worktree: git(['rev-parse', '--show-toplevel']).trim(),
+      list: () => (existsSync(queue) ? readdirSync(queue) : []),
+      write(name, info) {
+        mkdirSync(queue, { recursive: true });
+        writeFileSync(join(queue, name), `${JSON.stringify(info)}\n`);
+      },
+      read(name) {
+        try {
+          return JSON.parse(readFileSync(join(queue, name), 'utf8'));
+        } catch {
+          return null; // gone, or still being written
+        }
+      },
+      remove: (name) => rmSync(join(queue, name), { force: true }),
+      // Still a certify run, not only a live process: a number handed to something else since would otherwise hold the queue for good.
+      alive(pid) {
+        const ps = spawnSync('ps', ['-p', String(pid), '-o', 'command='], { encoding: 'utf8' });
+        return ps.status === 0 && ps.stdout.includes('certify.mjs');
+      },
+      // Waits without spinning: the run is synchronous from end to end (its steps are `spawnSync`).
+      sleep: (ms) => void Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms),
+    },
     exec(step) {
       console.log(`\ncertify: ${step.name} (${step.cmd} ${step.args.join(' ')})`);
       return spawnSync(step.cmd, step.args, { stdio: 'inherit', env: envFor(step, process.env) }).status ?? 1;
