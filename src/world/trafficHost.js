@@ -24,7 +24,8 @@ import { VanAudio, DEFAULT_VAN_SOUND, VAN_SOUND_RANGES } from '../audio/vanAudio
 import { axlesCrossed } from './vanEngine.js';
 import { createSurfaceSampler } from '../audio/rideEvents.js';
 
-const STOCK_EVERY = 2000; // ms between things built ahead while you play, each 10 to 30 ms: sparse enough not to be felt, and most are done behind the start card
+const STOCK_PLAY_MS = 4; // ms a frame of play the stock may spend copying bodies ahead (#1783): never a whole one, which takes 20 to 50
+const STOCK_PAUSED_MS = 12; // ms a paused frame spends on copies, after the one whole thing it builds
 const CLOSE = 40; // m: a girl within this of something that happens may remark on it
 
 export class TrafficHost {
@@ -68,6 +69,7 @@ export class TrafficHost {
       const r = world.roads.onCarriageway(x, z);
       return r && r.draw === 'mesh' ? (r.lift ?? LANE_TARMAC_LIFT) : 0;
     }, game.roles); // everyone else's clothes for the day (npc/roles.js, #867)
+    this.traffic.ready = this.kids.ready = (need) => this.view.ready(need); // what it sets off itself waits until its body is built (#1783)
     this.audio = new TrafficAudio(game.audioHub);
     this.later = []; // [{ left, run }]: things the girls say a few seconds after
     this.lastEvent = 'nothing yet';
@@ -78,11 +80,12 @@ export class TrafficHost {
     this.collector = new CollectionHost(game, this, { params: this.mover.params }); // ...and taking away what you sold (collectionHost.js, #1348)
   }
 
-  /** Builds one more of the lane's vehicles ahead of its turn (trafficView.js): every frame behind a card, one each STOCK_EVERY ms in play. */
-  stockUp(paused, now = performance.now()) {
-    if (!paused && now < (this.stockAfter ?? 0)) return;
-    this.stockAfter = now + STOCK_EVERY;
-    this.view.stockUp();
+  /**
+   * Builds the lane's vehicles and riders ahead of their turn (trafficView.js): behind a card one whole thing a frame and copies, in play only
+   * copies, STOCK_PLAY_MS a frame. What is not built when you click through waits for the next card, and the traffic waits for it (`ready`).
+   */
+  stockUp(paused) {
+    this.view.stockUp(paused ? { whole: true, budgetMs: STOCK_PAUSED_MS } : { whole: false, budgetMs: STOCK_PLAY_MS });
   }
 
   gate(id) {

@@ -152,14 +152,17 @@ export class Kids {
     this.clock = 0;
     this.group = null;
     this.nextIn = params.firstKids + nextKids(params.kidsEvery || 1, random) * 0.5;
+    this.ready = () => true; // ({ model, colour, kid }) => whether a rider's bike and rig are built: a group the timer deals waits for them (trafficView.js, #1783)
   }
 
   /** Sets a group off now if there is not one. `count` riders (1 to `kidsMax`), or dealt. */
-  start(count) {
+  start(count, { waitReady = false } = {}) {
     if (this.group) return null;
     const n = count ?? 1 + Math.floor(this.random() * this.p.kidsMax);
-    this.group = new KidsGroup({ places: this.places, params: this.p, dir: this.random() < 0.5 ? 1 : -1, count: Math.max(1, Math.min(this.p.kidsMax, n)), random: this.random });
-    return this.group;
+    const group = new KidsGroup({ places: this.places, params: this.p, dir: this.random() < 0.5 ? 1 : -1, count: Math.max(1, Math.min(this.p.kidsMax, n)), random: this.random });
+    if (waitReady && !group.riders.every((r) => this.ready({ model: 'moto', colour: r.bike, kid: r.id }))) return null; // their bikes and riders built first (#1783)
+    this.group = group;
+    return group;
   }
 
   /** ctx: darkness (0..1), fine (no rain or frost), watchers ([{ x, z }]: you and the girls), blockers. Returns the group's events. */
@@ -169,7 +172,7 @@ export class Kids {
     if (!this.group && this.p.kidsEvery > 0) {
       this.nextIn -= dt;
       if (this.nextIn <= 0) {
-        if ((ctx.darkness ?? 0) < 0.3 && ctx.fine !== false) this.start();
+        if ((ctx.darkness ?? 0) < 0.3 && ctx.fine !== false) this.start(undefined, { waitReady: true });
         this.nextIn = nextKids(this.p.kidsEvery, this.random);
       }
     }

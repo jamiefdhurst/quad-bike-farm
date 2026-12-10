@@ -21,6 +21,7 @@ import { RolesToday, ROLES } from '../npc/roles.js';
 import { neighbourOutfit, NEIGHBOUR_HEIGHT } from './neighbourLook.js';
 import { PostieFigure, parcelModel, PARCEL } from './postieView.js';
 import { TunerFigure } from './tunerView.js';
+import { SliceClone } from './sliceClone.js';
 import { addPostLivery } from './postLivery.js';
 import { buildFarmQuad, buildFarmTrailer, FARM_QUAD_LAYOUT, FARM_QUAD_GROUND_OFFSET, TIP_TRAILER_LAYOUT } from './neighbourVehicles.js';
 
@@ -100,6 +101,9 @@ export function wantedBodies() {
   return out;
 }
 
+const WANTED = wantedBodies().map((b) => ({ ...b, key: bodyKey(b.model, b.colour, b.reg) }));
+const WANTED_KEYS = WANTED.map((b) => b.key);
+
 export class TrafficView {
   /** `groundAt(x, z)`: the drawn ground. `gltf`: the girls' model, for the visitors. `roles`: the day's clothes for everyone else (npc/roles.js). */
   constructor(scene, groundAt, gltf, prepare = null, liftAt = () => 0, roles = new RolesToday(0, 0)) {
@@ -109,8 +113,10 @@ export class TrafficView {
     this.liftAt = liftAt; // how far a surface laid on the ground (the lane's tarmac) is above it at x, z
     this.gltf = gltf;
     this.prepare = prepare; // (object) => the object's shaders asked for, so the first sight of it does not build them
-    this.stocked = new Set(); // keys already built ahead
-    this.pool = new Map(); // `${model}:${colour}` -> idle bodies
+    this.masters = new Map(); // key -> the body each copy is made from, built ahead and never put in the scene (#1783)
+    this.copying = null; // { key, clone }: the copy the stock is part way through
+    this.short = false; // the pool may be missing an idle copy of a master
+    this.pool = new Map(); // key -> idle bodies
     this.shown = new Map(); // simulation vehicle -> body
     this.parcels = [];
     this.kidRigs = []; // rider index -> { rig, sitHips, wears }: the kids, on the girls' rig scaled down, each dressed once from her place in the line
@@ -119,11 +125,15 @@ export class TrafficView {
     this.t = 0;
   }
 
-  /** A vehicle body for this model and paint, from the pool if there is one idle. */
+  /**
+   * A vehicle body for this model and paint: one idle in the pool, or else a copy of its master made whole now (about 1 to 2 ms, #1783), or, only
+   * where its master has not been built (a vehicle sent out from the console before the stock is done), built from nothing.
+   */
   take(model, colour, driver, reg = null) {
-    const idle = this.pool.get(bodyKey(model, colour, reg))?.pop();
+    const key = bodyKey(model, colour, reg);
+    const idle = this.pool.get(key)?.pop() ?? this.copyNow(key);
+    this.short = true; // the stock makes the next spare, a few nodes a frame
     if (idle) {
-      this.stocked.delete(idle.key); // a spare is built for the next of its kind, in case two are out at once
       idle.object.visible = true;
       this.scene.add(idle.object);
       return idle;
@@ -143,23 +153,87 @@ export class TrafficView {
     return { key, model, object, spec, wheels, seat, spun: 0, lit: -1, last: null };
   }
 
+  /** The copy of a body being made, as a body of its own: its wheels and seat are the copy's. */
+  copyOf(master, clone) {
+    const wheels = master.wheels.map((w) => ({ ...w, object: clone.of(w.object), spin: w.spin ? clone.of(w.spin) : w.spin }));
+    return { key: master.key, model: master.model, object: clone.copy, spec: master.spec, wheels, seat: clone.of(master.seat), spun: 0, lit: -1, last: null };
+  }
+
+  /** A copy of `key`'s master made whole this frame, or null if it has none. One the stock is part way through is finished. */
+  copyNow(key) {
+    const master = this.masters.get(key);
+    if (!master) return null;
+    const clone = this.copying?.key === key ? this.copying.clone : new SliceClone(master.object);
+    if (this.copying?.key === key) this.copying = null;
+    clone.finish();
+    return this.copyOf(master, clone);
+  }
+
+  /** Whether the traffic can send out this body (and its driver or rider) without building one in the frame: what it sets off itself waits until then. */
+  ready({ model, colour, reg = null, visitor = null, kid = null }) {
+    const key = bodyKey(model, colour, reg);
+    if (!this.masters.has(key) && !this.pool.get(key)?.length) return false;
+    if (visitor && this.gltf && !this.rigs[visitor]) return false;
+    if (kid !== null && this.gltf && !this.kidRigs[kid]) return false;
+    return true;
+  }
+
   /**
-   * Builds the next thing nobody has built yet, and says whether there was one: the vehicle bodies into the pool, then the visitors' rigs and
-   * the kids' (a rig is cloned and dressed on first use). One a call: each takes 10 to 30 ms.
+   * Builds ahead what the lane, the visitors and the kids will want, and says whether there is more to do (#532, #1783). Built whole, and only where
+   * `whole` (behind a card, where nothing moves), one a call: a master of each body in `WANTED` (kept out of the scene and never sent out), then
+   * the visitors' rigs and the kids'. Then, `whole` or not, an idle copy of each master in the pool, made a few nodes at a time until `budgetMs`
+   * is spent, so in play it costs a few milliseconds a frame and never a whole body.
    */
-  stockUp() {
-    const w = wantedBodies().find((b) => !this.stocked.has(bodyKey(b.model, b.colour, b.reg)));
-    if (w) {
-      this.stocked.add(bodyKey(w.model, w.colour, w.reg));
-      const body = this.make(w.model, w.colour, w.driver, w.reg);
-      this.prepare?.(body.object);
+  stockUp({ whole = true, budgetMs = 4, now = () => performance.now() } = {}) {
+    const deadline = now() + budgetMs;
+    if (whole && this.buildNext()) return true;
+    while (this.copying || this.short) {
+      if (!this.copying) {
+        const key = WANTED_KEYS.find((k) => this.masters.has(k) && !this.pool.get(k)?.length);
+        if (!key) {
+          this.short = false;
+          break;
+        }
+        this.copying = { key, clone: new SliceClone(this.masters.get(key).object) };
+      }
+      if (!this.copying.clone.step(deadline, now)) return true;
+      const body = this.copyOf(this.masters.get(this.copying.key), this.copying.clone);
+      this.copying = null;
       this.release(body);
+      if (now() >= deadline) return true;
+    }
+    return !this.finished;
+  }
+
+  /** Whether everything is built: every master, every rig and an idle copy of each. */
+  get finished() {
+    return this.masters.size === WANTED.length && !this.short && !this.copying && (!this.gltf || (!this.nextVisitorRig() && this.nextKidRig() === undefined));
+  }
+
+  nextVisitorRig() {
+    return Object.keys(VISITOR_KINDS).find((k) => !this.rigs[k]);
+  }
+
+  nextKidRig() {
+    return Array.from({ length: KIDS_PARAM_RANGES.kidsMax[1] }, (_, i) => i).find((i) => !this.kidRigs[i]);
+  }
+
+  /** Builds the next master or rig not yet built, whole (10 to 50 ms for a body, more for a rig), and says whether there was one. */
+  buildNext() {
+    const w = WANTED.find((b) => !this.masters.has(b.key));
+    if (w) {
+      const body = this.make(w.model, w.colour, w.driver, w.reg);
+      this.prepare?.(body.object); // its copies share its materials, so their shaders are these
+      body.object.visible = false;
+      this.scene.remove(body.object);
+      this.masters.set(w.key, body);
+      this.short = true;
       return true;
     }
     if (!this.gltf) return false;
-    const kind = Object.keys(VISITOR_KINDS).find((k) => !this.rigs[k]);
+    const kind = this.nextVisitorRig();
     if (kind) return !!this.rigFor(kind);
-    const slot = Array.from({ length: KIDS_PARAM_RANGES.kidsMax[1] }, (_, i) => i).find((i) => !this.kidRigs[i]);
+    const slot = this.nextKidRig();
     if (slot === undefined) return false;
     return !!this.kidRig(slot);
   }

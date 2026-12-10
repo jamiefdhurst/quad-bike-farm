@@ -580,13 +580,14 @@ export class Traffic {
     this.nextVisit = params.firstVisit + exponential(random, Math.max(1, params.visitEvery) * 0.5);
     this.count = 0;
     this.forcedVisit = null;
+    this.ready = () => true; // ({ model, colour, reg, visitor }) => whether its body is built: what the timers deal waits for it (trafficView.js, #1783)
   }
 
   /**
    * Sets a vehicle off along the lane now (the debug panel's button, and the timer). `kind` a LANE_KINDS id, or random. On the new farm it comes in from the
    * A-road (up or down it), follows the lane round its bend and out of the south end, or the other way; on today's, between the lane's two ends.
    */
-  spawnPass(kind) {
+  spawnPass(kind, { waitReady = false } = {}) {
     const [id, spec] = kind && LANE_KINDS[kind] ? [kind, LANE_KINDS[kind]] : pickKind(this.random);
     const dir = this.random() < 0.5 ? 1 : -1;
     const p = this.p;
@@ -605,19 +606,21 @@ export class Traffic {
     const drive = new Drive({ x: start.x, z: start.z, yaw: path[0] ? headingTo(start.x, start.z, path[0].x, path[0].z) : dir > 0 ? 0 : Math.PI, speed, cruise: speed });
     drive.go(path);
     const colour = spec.colours[Math.floor(this.random() * spec.colours.length)];
+    if (waitReady && !this.ready({ model: spec.model, colour })) return null;
     const v = { id: ++this.count, kind: id, model: spec.model, colour, dir, drive, passed: false };
     this.vehicles.push(v);
     return v;
   }
 
   /** Sets a vehicle off down the A-road now (the debug panel's button, and the timer): from either end, at 50 to 60 mph, drawn only. Null where there is no A-road. */
-  spawnARoad(kind, dir = this.random() < 0.5 ? 1 : -1) {
+  spawnARoad(kind, dir = this.random() < 0.5 ? 1 : -1, { waitReady = false } = {}) {
     if (!this.aRoad) return null;
     const [id, spec] = kind && A_ROAD_KINDS[kind] ? [kind, A_ROAD_KINDS[kind]] : pickKind(this.random, A_ROAD_KINDS);
     const p = this.p;
     const speed = p.aRoadSpeedMin + this.random() * Math.max(0, p.aRoadSpeedMax - p.aRoadSpeedMin);
     const drive = new LaneDrive({ id: this.count + 1, road: this.aRoad, all: [], dir, speed });
     const colour = spec.colours[Math.floor(this.random() * spec.colours.length)];
+    if (waitReady && !this.ready({ model: spec.model, colour })) return null;
     const v = { id: ++this.count, kind: id, model: spec.model, colour, dir, drive, passed: true, aRoad: true };
     this.vehicles.push(v);
     return v;
@@ -628,13 +631,14 @@ export class Traffic {
    * If one going the same way has only just left that end, it is held off the road until that one is its following distance on (`backEndClear`), so it is
    * never dealt on top of it.
    */
-  spawnBackLane(kind, dir = this.random() < 0.5 ? 1 : -1) {
+  spawnBackLane(kind, dir = this.random() < 0.5 ? 1 : -1, { waitReady = false } = {}) {
     if (!this.backRoad) return null;
     const [id, spec] = kind && LANE_KINDS[kind] ? [kind, LANE_KINDS[kind]] : pickKind(this.random);
     const p = this.p;
     const speed = spec.speed === 'tractor' ? Math.min(p.tractorSpeed, p.backSpeedMax) : p.backSpeedMin + this.random() * Math.max(0, p.backSpeedMax - p.backSpeedMin);
     const drive = new LaneDrive({ id: this.count + 1, road: this.backRoad, all: this.backAll, dir, speed });
     const colour = spec.colours[Math.floor(this.random() * spec.colours.length)];
+    if (waitReady && !this.ready({ model: spec.model, colour })) return null;
     const v = { id: ++this.count, kind: id, model: spec.model, colour, dir, drive, passed: true, backLane: true };
     this.backHeld.push(v);
     this.releaseBackLane();
@@ -669,14 +673,15 @@ export class Traffic {
    * Sets a visitor off now, if there is not one: `kind` 'post' or 'neighbour', or random (the post only if it hasn't called today). `leaveOpen` forces the
    * gate's fate; `parked` starts it stood at the barn, just arrived (`Visit.parkAtBarn`).
    */
-  startVisit(kind, leaveOpen, { parked = false } = {}) {
+  startVisit(kind, leaveOpen, { parked = false, waitReady = false } = {}) {
     if (this.visit) return null;
     const dealt = this.random() < this.p.postShare && postDueToday(this.postDay, this.day) ? 'post' : 'neighbour';
     const k = VISITOR_KINDS[kind]?.dealt === false ? 'post' : VISITOR_KINDS[kind] ? kind : dealt;
-    if (k === 'post') this.postDay = this.day;
     const spec = VISITOR_KINDS[k];
     const paint = spec.colours ? Math.floor(this.random() * spec.colours.length) : 0; // each neighbour's car is one paint with one reg, so there are few to build
     const colour = spec.colour ?? spec.colours[paint];
+    if (waitReady && !this.ready({ model: spec.model, colour, reg: spec.regs[paint % spec.regs.length], visitor: k })) return null;
+    if (k === 'post') this.postDay = this.day;
     const from = this.random() < 0.5 ? 1 : -1;
     const to = this.random() < 0.5 ? 1 : -1;
     const north = this.random() < 0.5; // turning onto the A-road, up it or down it
@@ -710,21 +715,21 @@ export class Traffic {
     if (this.backRoad && p.backEvery > 0 && this.backAll.length + this.backHeld.length < 3) {
       this.nextBack -= dt;
       if (this.nextBack <= 0) {
-        this.spawnBackLane();
+        this.spawnBackLane(undefined, undefined, { waitReady: true });
         this.nextBack = exponential(this.random, p.backEvery * quiet);
       }
     }
     if (this.aRoad && p.aRoadEvery > 0 && this.vehicles.filter((v) => v.aRoad).length < 8) {
       this.nextARoad -= dt;
       if (this.nextARoad <= 0) {
-        this.spawnARoad();
+        this.spawnARoad(undefined, undefined, { waitReady: true });
         this.nextARoad = p.aRoadEvery * quiet * (0.4 + this.random() * 1.2); // 5 to 20 s at the default
       }
     }
     if (p.passEvery > 0 && this.vehicles.filter((v) => !v.backLane && !v.aRoad).length < 3) {
       this.nextPass -= dt;
       if (this.nextPass <= 0) {
-        this.spawnPass();
+        this.spawnPass(undefined, { waitReady: true });
         this.nextPass = exponential(this.random, p.passEvery * quiet);
       }
     }
@@ -744,7 +749,7 @@ export class Traffic {
     if (!this.visit && p.visitEvery > 0 && this.clock > p.firstVisit) {
       this.nextVisit -= dt;
       if (this.nextVisit <= 0 && (ctx.darkness ?? 0) < 0.7 && !ctx.holdVisits) {
-        const v = this.startVisit();
+        const v = this.startVisit(undefined, undefined, { waitReady: true });
         if (v) events.push({ type: 'visit', visit: v });
         this.nextVisit = exponential(this.random, p.visitEvery);
       }
