@@ -1,7 +1,7 @@
 import { describe as suite, expect, it } from 'vitest';
 import {
-  CONTEXTS, DESCRIPTION_MAX, FULL_RUN, TURN, WAIT, certify, check, describe, dirty, envFor, forcesFull, outputs, partsNeeded, post, queued, steps, summary, takeTurn, toPost,
-  verdict,
+  CONTEXTS, DESCRIPTION_MAX, FULL_RUN, TURN, WAIT, certify, check, describe, dirty, envFor, forcesFull, outputs, partsNeeded, post, queued, steps, stillARun, summary, takeTurn,
+  toPost, verdict,
 } from '../tools/certify.mjs';
 
 const TREE = 'a'.repeat(40);
@@ -307,6 +307,22 @@ suite('one run at a time', () => {
     expect(io.turn.wrote).toEqual([]);
     expect(io.turn.slept).toEqual([]);
     expect(io.turn.list()).toEqual([OTHER_RUN]);
+  });
+  it('takes a ticket as live only while its process is node running this file as a run', () => {
+    const ps = (stdout, status = 0) => ({ status, stdout: `${stdout}\n` });
+    for (const command of ['node tools/certify.mjs', '/opt/homebrew/bin/node /work/mine/tools/certify.mjs', 'node tools/certify.mjs run', 'node --no-warnings tools/certify.mjs']) {
+      expect(stillARun(ps(command)), command).toBe(true);
+    }
+    // The number has gone to something else since, or to another of this file's commands, which never queue.
+    for (const command of ['node tools/certify.mjs post', 'node tools/certify.mjs check 1774', 'vim tools/certify.mjs', "zsh -c 'node tools/certify.mjs'", 'node tools/smoke.mjs', '']) {
+      expect(stillARun(ps(command)), command).toBe(false);
+    }
+    expect(stillARun(ps('', 1))).toBe(false); // no such process
+  });
+  it('takes a run as still going when ps itself could not be run, so a loaded Mac never lets two go at once', () => {
+    expect(stillARun({ status: null, stdout: '', error: new Error('spawnSync ps EAGAIN') })).toBe(true);
+    expect(stillARun({ status: null, stdout: '', signal: 'SIGKILL' })).toBe(true);
+    expect(stillARun({ status: 2, stdout: '' })).toBe(true);
   });
   it('hands back what removes its own ticket and nothing else in the folder', () => {
     const io = standIn({ queue: { 'notes.txt': 'not a ticket' } });

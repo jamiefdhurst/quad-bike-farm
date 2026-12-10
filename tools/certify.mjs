@@ -108,6 +108,18 @@ export function queued(names) {
 }
 
 /**
+ * Whether the process behind a ticket is still a certified run, from what `ps -p <pid> -o command=` gave (`spawnSync`'s result). Not merely a live
+ * process: a number handed to something else since would hold the queue for good, so the command has to be node running this file as a run, not
+ * `post` or `check`, an editor with it open or a shell whose text names it. Only a clear answer counts as gone: if `ps` itself could not be run
+ * (a fork refused on a loaded Mac, which is when this matters most) the run is taken as still going, and the next look decides.
+ */
+export function stillARun(ps) {
+  if (ps.error || (ps.status !== 0 && ps.status !== 1)) return true;
+  if (ps.status === 1) return false; // no such process
+  return /(^|\/)node(\s+\S+)*?\s+\S*certify\.mjs(\s+run)?\s*$/.test((ps.stdout ?? '').trim());
+}
+
+/**
  * Joins the queue and waits for this run's turn; returns what gives the ticket back. `io.turn` is the queue (`list`, `write`, `read`, `remove`),
  * whether a process is still a run (`alive`), this run's `pid` and `worktree`, and `sleep`; `io.say` prints. A ticket's number is the time it
  * joined, or one past the last in the queue if the clock is behind that, so a run that joins later always goes later. A ticket whose run has
@@ -325,11 +337,7 @@ function realIo() {
         }
       },
       remove: (name) => rmSync(join(queue, name), { force: true }),
-      // Still a certify run, not only a live process: a number handed to something else since would otherwise hold the queue for good.
-      alive(pid) {
-        const ps = spawnSync('ps', ['-p', String(pid), '-o', 'command='], { encoding: 'utf8' });
-        return ps.status === 0 && ps.stdout.includes('certify.mjs');
-      },
+      alive: (pid) => stillARun(spawnSync('ps', ['-p', String(pid), '-o', 'command='], { encoding: 'utf8' })),
       // Waits without spinning: the run is synchronous from end to end (its steps are `spawnSync`).
       sleep: (ms) => void Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms),
     },
