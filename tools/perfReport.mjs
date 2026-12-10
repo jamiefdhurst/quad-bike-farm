@@ -48,7 +48,7 @@ export function allocSummary(profile, { seconds, frames, own, top = 15 }) {
 /** The two lists of one place's sample, for the terminal. */
 export function allocLists(place, a) {
   const rows = (xs) => xs.map((x) => `${x.kbFrame.toFixed(1).padStart(8)} KB/f  ${x.name}`).join('\n');
-  return `ALLOCATED ${place}: ${a.mbS.toFixed(1)} MB a second, ${Math.round(a.kbFrame)} KB a frame\nSELF\n${rows(a.self)}\n\nUNDER THE GAME'S OWN\n${rows(a.under)}\n`;
+  return `ALLOCATED ${place}: ${a.mbS.toFixed(1)} MB a second, ${n0(a.kbFrame)} KB a frame (the median of the runs; the lists are the first run's)\nSELF\n${rows(a.self)}\n\nUNDER THE GAME'S OWN\n${rows(a.under)}\n`;
 }
 
 const median = (xs) => {

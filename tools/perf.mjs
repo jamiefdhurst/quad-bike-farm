@@ -153,6 +153,19 @@ async function measureOnce(root, profileFor, showSteps) {
   const opened = await openGame(root);
   const { page, marks, readyS } = opened;
   try {
+    // Each step once, at the time it first showed (a step that counts "3/14" shows once per count otherwise).
+    const seen = new Set();
+    for (const [t, s] of showSteps ? marks.filter(([, s]) => s) : []) {
+      const step = s.replace(/\s*\d+\/\d+$/, '');
+      if (!seen.has(step)) seen.add(step), console.error(`perf: ${t.toFixed(2).padStart(6)} s  ${s}`);
+    }
+    // And inside "Building world…", which is one step on the screen: each part the game timed (core/loadSteps.js, #1107), slowest first.
+    if (showSteps) {
+      const parts = await page.evaluate(() => performance.getEntriesByType('measure').filter((e) => e.name.startsWith('load · ')).map((e) => [e.name.slice(7), e.duration]));
+      const sum = new Map();
+      for (const [n, ms] of parts) sum.set(n, (sum.get(n) ?? 0) + ms);
+      for (const [n, ms] of [...sum].sort((a, b) => b[1] - a[1]).slice(0, 25)) console.error(`perf: ${(ms / 1000).toFixed(2).padStart(6)} s  ${n}`);
+    }
     const heapMb = await page.evaluate(() => (performance.memory ? performance.memory.usedJSHeapSize / 1e6 : undefined));
     await clickThrough(page);
     if (profileFor) await profile(page, profileFor);
@@ -211,7 +224,12 @@ async function allocOnce(root) {
       return '';
     });
     if (mounted) console.error(`perf: alloc: no ride measured: ${mounted}`);
-    else out.ride = await sample(ALLOC_PLACES.ride);
+    else {
+      out.ride = await sample(ALLOC_PLACES.ride);
+      // Still moving at the end, or stopped against something with the throttle held: both allocate, but say which it was.
+      const speed = await page.evaluate(() => Math.abs(game.riddenUnit?.quad.speed ?? 0));
+      console.error(`perf: alloc: the quad was doing ${speed.toFixed(1)} m/s at the end of the ride`);
+    }
     return out;
   } finally {
     await close(opened);
