@@ -67,8 +67,11 @@ export class UtvMount {
    * reached by the driver's door, the right's, unless somebody is at the wheel and she goes in past the passenger's seat instead).
    */
   get boardingSides() {
-    const out = { left: false, right: false };
-    for (const slot of Object.values(this.slots)) {
+    // One object filled in each frame (#1781): the doors read it at once.
+    const out = (this.sides ??= { left: false, right: false });
+    out.left = out.right = false;
+    for (const key in this.slots) {
+      const slot = this.slots[key];
       const c = slot.girl;
       if (!c?.fsm) continue;
       const d = c.fsm.data;
@@ -105,20 +108,25 @@ export class UtvMount {
       this.driverOut = out;
       if (c.quad !== this.quad) this.quad.driverGirl = null;
     }
-    for (const slot of Object.values(this.slots)) {
+    for (const key in this.slots) {
+      const slot = this.slots[key];
       const c = slot.girl;
       if (c?.fsm?.is('onTrailer') && c.fsm.data?.fromWorld && this.doorSideOf(slot)) this.gettingOut.set(c, slot);
     }
-    const seated = new Set(Object.values(this.slots).map((s) => s.girl).filter(Boolean));
+    if (!this.gettingOut.size && !this.clearing.size) return; // nobody getting out: nothing to follow, and nothing made every frame (#1781)
+    const seated = (c) => {
+      for (const key in this.slots) if (this.slots[key].girl === c) return true;
+      return false;
+    };
     for (const [c, slot] of this.gettingOut) {
-      if (seated.has(c) && slot.girl === c) continue;
+      if (seated(c) && slot.girl === c) continue;
       this.gettingOut.delete(c);
-      if (!seated.has(c)) this.clearing.set(c, { side: this.doorSideOf(slot), at: this.standPoint(slot.side, slot).position, t: 0 });
+      if (!seated(c)) this.clearing.set(c, { side: this.doorSideOf(slot), at: this.standPoint(slot.side, slot).position, t: 0 });
     }
     for (const [c, w] of this.clearing) {
       w.t += dt;
       const far = Math.hypot(c.root.position.x - w.at.x, c.root.position.z - w.at.z) > CLEAR;
-      if (far || w.t > CLEAR_SECONDS || seated.has(c) || c.fsm?.is('driving', 'mounting')) this.clearing.delete(c);
+      if (far || w.t > CLEAR_SECONDS || seated(c) || c.fsm?.is('driving', 'mounting')) this.clearing.delete(c);
     }
   }
 
