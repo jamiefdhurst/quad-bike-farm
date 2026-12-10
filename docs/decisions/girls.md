@@ -2417,4 +2417,5 @@ The gate climb's "climb the gate" and "vault the gate" sent a girl to `overGate`
 - `walkTo` puts a point with no height on the ground (`world.heightAt`), so every caller's target has one.
 - `candidates` (`attention.js`) drops anything whose position isn't finite, so no other bad point can leave her look NaN for good.
 - The smoke test's `oddPositions` fails a girl whose bones aren't finite, naming them: on the old code it failed every play run with "jess NaN bones in idle: Neck, Head, HeadTop_End".
+- A certified run of this fix lost Chrome's tab once, just after Ready, with only "Target closed" to say so; the load part passed on its own straight after. The smoke test now says at once when the page crashes (with Chrome's reason) or Chrome goes away unasked, so the next one is explained rather than taken for a flake.
 
