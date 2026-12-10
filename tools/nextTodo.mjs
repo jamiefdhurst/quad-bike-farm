@@ -4,6 +4,7 @@
 //                                                  PR or a worktree (#1191)
 //   node tools/nextTodo.mjs --label "🧩 cohesion"   the same for /tidy (or "🚀 performance" for /perf): only that label, and only
 //                                                  the current phase or the alongside milestones
+//   node tools/nextTodo.mjs held <n>               whether the freeze holds an open issue (exit 1 and why if it does; `HOLD`, #1776)
 //   node tools/nextTodo.mjs batch [alongside]      the next issue a batch can start from and up to three more that go with it (#1180), then the
 //                                                  labels the PR carries; `batch 1122 1123` checks that the ones Jamie names can go together
 
@@ -30,6 +31,25 @@ export const BATCH_TYPES = ['🐛 bug', '⚡ enhancement'];
 export const BATCH_SIZE = 4;
 // Worked by /perf (measured before and after) and /tidy (checked for drift), each in its own way, so never in a batch.
 export const NOT_BATCHED = ['🚀 performance', '🧩 cohesion'];
+
+// The freeze (#1776). While the issue it waits on is open, nothing that adds to the world or the frame is started: Jamie agreed on 10 December 2026
+// to hold every feature and enhancement until the yard spike (#1775) reports, so the spike measures a farm that holds still and nothing more is
+// built on what it may replace (docs/decisions/performance.md, "The rethink"). Bugs, tasks, documentation, tests and walks carry on, and so does
+// performance work whatever its type. It lifts by itself when the issue is closed; `null` here means no freeze.
+export const HOLD = { until: 1775, types: ['✨ feature', '⚡ enhancement'], unless: ['🚀 performance'], decided: 1776 };
+
+/** Whether the freeze holds an issue: one of the held types, not performance work, while the issue the freeze waits on is among the open numbers. */
+export function held(issue, openNumbers, hold = HOLD) {
+  if (!hold || !openNumbers.includes(hold.until)) return false;
+  return issue.labels.some((l) => hold.types.includes(l)) && !issue.labels.some((l) => hold.unless.includes(l));
+}
+
+/** The line a list starts with while the freeze holds anything, so a short or empty list explains itself; '' when it holds nothing. */
+export function heldLine(issues, openNumbers, hold = HOLD) {
+  const n = issues.filter((i) => held(i, openNumbers, hold)).length;
+  if (!n) return '';
+  return `Held while #${hold.until} is open: ${n} feature${n > 1 ? 's and enhancements' : ' or enhancement'} (the freeze, #${hold.decided}). Bugs, tasks, tests, docs and performance work carry on.`;
+}
 
 /** Milestones in run order: by the number their title starts with (so 10 comes after 9), then by title; one without a number last. */
 export function byMilestone(a, b) {
@@ -64,17 +84,18 @@ export function currentPhase(issues) {
  * A `🔜 next` issue comes first (the lowest-numbered, in any milestone or none), then the earliest milestone in run order, then number.
  * `alongside` takes only the alongside milestones, `🔜 next` or not; an issue with no milestone is only picked by `🔜 next`.
  * `label` (for /tidy and /perf) takes only issues with that label, in the current phase or an alongside milestone: a later phase's waits.
+ * An issue the freeze holds (`held`) is in none of them, `🔜 next` or not; `hold` is the freeze, for the tests.
  */
-export function eligible(issues, openNumbers, withPr = [], { alongside = false, label = null } = {}) {
+export function eligible(issues, openNumbers, withPr = [], { alongside = false, label = null, hold = HOLD } = {}) {
   if (label) {
     const phase = currentPhase(issues);
     const now = issues.filter((i) => i.labels.includes(label) && (ALONGSIDE.includes(i.milestone) || (i.milestone && i.milestone === phase)));
-    return eligible(now, openNumbers, withPr);
+    return eligible(now, openNumbers, withPr, { hold });
   }
   const open = new Set(openNumbers);
   const pr = new Set(withPr);
   const ok = (i) =>
-    !i.labels.some((l) => SKIP_LABELS.includes(l)) && !pr.has(i.number) && dependsOn(i.body).every((n) => !open.has(n));
+    !i.labels.some((l) => SKIP_LABELS.includes(l)) && !pr.has(i.number) && dependsOn(i.body).every((n) => !open.has(n)) && !held(i, openNumbers, hold);
   const inScope = (i) => i.milestone && (!alongside || ALONGSIDE.includes(i.milestone));
   const byNumber = (a, b) => a.number - b.number;
   const next = issues.filter((i) => ok(i) && i.labels.includes(NEXT_LABEL) && (!alongside || inScope(i))).sort(byNumber);
@@ -153,9 +174,25 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const at = process.argv.indexOf('--label');
   const label = at > 0 ? process.argv[at + 1] : null;
   const opts = { alongside: process.argv.includes('alongside'), label };
-  const ordered = eligible(issues, issues.map((x) => x.number), withPr, opts);
+  const openNumbers = issues.map((x) => x.number);
+  const ordered = eligible(issues, openNumbers, withPr, opts);
   const show = (i) => `#${i.number} ${i.title} (${i.milestone ?? 'no milestone'})`;
   const numbers = process.argv.slice(2).filter((a) => /^\d+$/.test(a)).map(Number);
+  if (process.argv[2] === 'held') {
+    // An issue given by number (/todo step 1): exit 1 if the freeze holds it, saying why.
+    const i = issues.find((x) => x.number === numbers[0]);
+    if (!i) {
+      console.error(numbers.length ? `#${numbers[0]} is not an open issue` : 'usage: node tools/nextTodo.mjs held <issue number>');
+      process.exit(2);
+    }
+    const is = held(i, openNumbers);
+    console.log(is
+      ? `#${i.number} is held while #${HOLD.until} is open (the freeze, #${HOLD.decided}): it is labelled ${i.labels.filter((l) => HOLD.types.includes(l)).join(' and ')} and is not performance work.`
+      : `#${i.number} is not held.`);
+    process.exit(is ? 1 : 0);
+  }
+  const line = heldLine(issues, openNumbers);
+  if (line) console.log(line);
   if (process.argv.includes('batch')) {
     let chosen = batch(ordered);
     if (numbers.length) {
