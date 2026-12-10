@@ -10,6 +10,8 @@ import {
   scale,
   livedIn,
   LIVED_IN_FROM,
+  cost,
+  COST_FROM,
   missingPaths,
   consoleLines,
   consoleProblems,
@@ -87,6 +89,43 @@ describe('scale', () => {
   });
   it('leaves other issues alone', () => {
     expect(scale('Nothing here.', ['👭 girls'])).toEqual([]);
+  });
+});
+
+describe('cost', () => {
+  const F = ['✨ feature', '🌾 world'];
+  const FULL = 'Cost: 6 draw calls, 2,400 triangles, 3 materials at most; nothing runs each frame; built before play.';
+  it('fails a feature or an enhancement for the world, a vehicle or the girls with the line missing', () => {
+    expect(cost('Nothing here.', F)).toHaveLength(1);
+    expect(cost('Nothing here.', ['⚡ enhancement', '🏍️ vehicles'])).toHaveLength(1);
+    expect(cost('Nothing here.', ['✨ feature', '👭 girls'], COST_FROM)[0]).toMatch(/no Cost: line/);
+  });
+  it('fails the line with nothing after it', () => {
+    expect(cost('Cost:\n', F)).toHaveLength(1);
+    expect(cost('- **Cost:**   \n', F)).toHaveLength(1);
+  });
+  it('passes "none" with a reason, and fails it without one', () => {
+    expect(cost('Cost: none, it only changes what a toast says.', F)).toEqual([]);
+    expect(cost('Cost: none', F)[0]).toMatch(/without why/);
+    expect(cost('Cost: none at all', F)).toHaveLength(1);
+  });
+  it('asks a line for each thing it gives', () => {
+    expect(cost(FULL, F)).toEqual([]);
+    expect(cost('- **Cost:** no draw calls, triangles or materials; her choice is made every 2 s, not each frame; built on load.', F)).toEqual([]);
+    const short = cost('Cost: 6 draw calls, 2,400 triangles.', F);
+    expect(short).toHaveLength(1);
+    expect(short[0]).toMatch(/materials, what runs each frame, when it is built/);
+  });
+  it('lets an older issue through, and holds a draft and every newer one to it', () => {
+    expect(cost('Nothing here.', F, COST_FROM - 1)).toEqual([]);
+    expect(cost('Nothing here.', F, 1788)).toEqual([]);
+    expect(cost('Nothing here.', F, undefined)).toHaveLength(1);
+    expect(cost('Nothing here.', F, 1789)).toHaveLength(1);
+  });
+  it('leaves bugs, tasks and work outside those areas alone', () => {
+    expect(cost('Nothing here.', ['🐛 bug', '🌾 world'])).toEqual([]);
+    expect(cost('Nothing here.', ['🔨 task', '🏍️ vehicles'])).toEqual([]);
+    expect(cost('Nothing here.', ['✨ feature', '🔊 sound'])).toEqual([]);
   });
 });
 
@@ -183,6 +222,17 @@ describe('lint asks a new place for its Lived in list', () => {
     expect(checks(undefined)).toEqual(['lived-in']);
     expect(checks(LIVED_IN_FROM)).toEqual(['lived-in']);
     expect(checks(LIVED_IN_FROM - 1)).toEqual([]);
+  });
+});
+
+describe('lint asks a new feature for its cost', () => {
+  const checks = (number, extra = '') =>
+    lint({ number, title: 'x', body: READY + extra, labels: [{ name: '✨ feature' }, { name: '👭 girls' }] }, { exists: () => true }).map((f) => f.check);
+  it('fails a draft or a new issue without the line, and leaves an older one', () => {
+    expect(checks(undefined)).toEqual(['cost']);
+    expect(checks(COST_FROM)).toEqual(['cost']);
+    expect(checks(COST_FROM - 1)).toEqual([]);
+    expect(checks(COST_FROM, '\nCost: none, she only says a different line.\n')).toEqual([]);
   });
 });
 
