@@ -149,7 +149,7 @@ export function checkBatch(numbers, issues, ordered) {
   chosen.forEach((i, k) => {
     const n = [...new Set(numbers)][k];
     if (!i) return problems.push([n, ['not an open issue']]);
-    const why = [...(ordered.includes(i) ? [] : ['not eligible']), ...(k ? goesWith(chosen[0] ?? i, i) : unbatchable(i))];
+    const why = [...(ordered.includes(i) ? [] : [held(i, issues.map((x) => x.number)) ? `held by the freeze (#${HOLD.decided}) while #${HOLD.until} is open` : 'not eligible']), ...(k ? goesWith(chosen[0] ?? i, i) : unbatchable(i))];
     if (why.length) problems.push([n, why]);
   });
   return problems;
@@ -191,8 +191,9 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
       : `#${i.number} is not held.`);
     process.exit(is ? 1 : 0);
   }
+  // On stderr, so what is printed to stdout is still only issues (and a batch's labels) for anything that reads it as a list.
   const line = heldLine(issues, openNumbers);
-  if (line) console.log(line);
+  if (line) console.error(line);
   if (process.argv.includes('batch')) {
     let chosen = batch(ordered);
     if (numbers.length) {

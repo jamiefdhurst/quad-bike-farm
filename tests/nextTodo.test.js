@@ -259,7 +259,7 @@ describe('the freeze: features and enhancements held while the issue it waits on
     const poolNumbers = pool.map((i) => i.number);
     expect(batch(eligible(pool, poolNumbers)).map((i) => i.number)).toEqual([30, 32]);
     expect(batch(eligible(pool, poolNumbers.filter((n) => n !== SPIKE))).map((i) => i.number)).toEqual([30, 31, 32]);
-    expect(checkBatch([30, 31], pool, eligible(pool, poolNumbers))).toEqual([[31, ['not eligible']]]);
+    expect(checkBatch([30, 31], pool, eligible(pool, poolNumbers))).toEqual([[31, ['held by the freeze (#1776) while #1775 is open']]]); // and says why
   });
   it('holds nothing with no freeze', () => {
     expect(order(all, open, [], { hold: null })).toEqual([17, SPIKE, 10, 11, 12, 13, 14, 15, 16]); // the two 🔜 next by number, then the rest
