@@ -11,6 +11,7 @@ export const DEFAULT_SEAT_BELT_PARAMS = {
   nagDelay: 1.5, // seconds you can sit unbelted with the key on before the bing starts
   bingEvery: 2, // seconds between bongs (every fourth flash of the lamp, sounding as it lights)
   flashRate: 2, // the dash lamp's flashes a second
+  followTolerance: 0.002, // metres a girl's worn belt may be left behind her as she moves before it is drawn again (npc/beltSurface.js, #1781)
 };
 
 export const SEAT_BELT_PARAM_RANGES = {
@@ -18,6 +19,7 @@ export const SEAT_BELT_PARAM_RANGES = {
   nagDelay: [0, 10, 0.5],
   bingEvery: [1, 20, 0.5],
   flashRate: [0.5, 6, 0.5],
+  followTolerance: [0, 0.02, 0.0005],
 };
 
 export const SEAT_BELT_PARAMS = { ...DEFAULT_SEAT_BELT_PARAMS }; // shared by the UTV (and anything else that gets belts), registered once
