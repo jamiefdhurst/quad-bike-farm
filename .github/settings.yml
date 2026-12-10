@@ -97,6 +97,9 @@ milestones:
   - title: "0 · Foundations"
     description: Nothing new to see: what the new map needs underneath. docs/farm-plan.md, 'The phases'.
     state: closed
+  - title: "0 · Running well"
+    description: "How fast and how smoothly the game runs: the per-frame waste measured on 10 December 2026, nothing built in a frame of play, and the checks that keep it so. Runs before the map's phases."
+    state: open
   - title: "1 · The new map"
     description: Review each area, then move it onto the new plan, behind ?layout=2 until 'Open the new farm'.
     state: open

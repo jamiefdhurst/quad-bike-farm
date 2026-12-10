@@ -81,6 +81,15 @@ New:
 
 Existing: #126 (split up `game.js`), #219 (old saves keep loading), #360 (rewritten: the farm map drawn from the layout, with the key clear of it; #319 folded in), #384 (bare-block test and shot tool), #597 (a steady draw-call count).
 
+### 0 · Running well
+
+Not a phase of the map: how fast and how smoothly the game runs, taken before the map's phases because everything built after it costs what this leaves unfixed (`docs/decisions/performance.md`, "After the spike"). Opened on 10 December 2026.
+
+- The waste the measurements of that day found: #1781 (the seat belts built every frame), #1782 (the smoke asking the whole terrain), #1783 (a vehicle built for the lane in one frame), #1784 (materials' programs worked out every frame, and the mirrors)
+- Nothing built in a frame of play: #1429, #1641, #1642, #1761
+- The checks that keep it so: #1785 (allocation in the perf tool), #1786 (a record of each play), #1787 (the smoke test fails on anything built in play), #1788 (a `Cost:` line on issues)
+- The target: #1779 (an ordinary laptop, measured on the Mac with its CPU slowed) and #1780 (a report anyone can run on their own machine)
+
 ### 1 · The new map
 
 A review of each existing area first, then the moves. A review walks the area, lists what to change, optimise or fix, gathers that area's open issues and its testing issue, and measures the frame there. Its findings go into that area's move, so each area is rebuilt once. A plain bug that would survive the move is fixed straight away.

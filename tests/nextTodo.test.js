@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
   ALONGSIDE, AREAS, HOLD, POLISH, READY, BATCH_SIZE, NOT_BATCHED, batch, batchLabels, checkBatch, byMilestone, currentPhase, dependsOn, eligible, goesWith, held, heldLine, unbatchable,
-  withWorktree,
+  waitingOn, withWorktree,
 } from '../tools/nextTodo.mjs';
 
 const issue = (number, milestone, extra = {}) => ({ number, title: `t${number}`, body: '', labels: [], milestone, ...extra });
@@ -187,7 +187,7 @@ describe('which issues a batch takes', () => {
 });
 
 describe('the milestones', () => {
-  const titles = ['0 · Foundations', '1 · The new map', '2 · The farmstead', '3 · Crops', '4 · The vehicles', '5 · Pulled together', ...ALONGSIDE, POLISH, READY];
+  const titles = ['0 · Foundations', '0 · Running well', '1 · The new map', '2 · The farmstead', '3 · Crops', '4 · The vehicles', '5 · Pulled together', ...ALONGSIDE, POLISH, READY];
 
   it('are in .github/settings.yml, each open or closed, in the order the plan runs them', () => {
     const yml = readFileSync('.github/settings.yml', 'utf8');
@@ -211,8 +211,8 @@ describe('the milestones', () => {
   });
 });
 
-describe('the freeze: features and enhancements held while the issue it waits on is open', () => {
-  const SPIKE = HOLD.until;
+describe('the freeze: features and enhancements held while any issue it waits on is open', () => {
+  const [SPIKE, SECOND, THIRD] = HOLD.until; // the first stands in the lists below as the open check the others are tried against
   const MAP = '1 · The new map';
   const spike = issue(SPIKE, MAP, { labels: ['🔨 task', '🚀 performance', '🌾 world', '🔜 next'] });
   const feature = issue(10, MAP, { labels: ['✨ feature', '👭 girls'] });
@@ -225,10 +225,10 @@ describe('the freeze: features and enhancements held while the issue it waits on
   const nextFeature = issue(17, MAP, { labels: ['✨ feature', '🔜 next'] });
   const all = [spike, feature, enhancement, bug, task, docs, tests, perf, nextFeature];
   const open = all.map((i) => i.number);
-  const closed = open.filter((n) => n !== SPIKE); // the spike has reported
+  const closed = open.filter((n) => n !== SPIKE); // the last check has merged
 
-  it('is on the yard spike, and holds the two types that add to the world or the frame', () => {
-    expect(HOLD).toMatchObject({ until: 1775, types: ['✨ feature', '⚡ enhancement'], unless: ['🚀 performance'], decided: 1776 });
+  it('waits on the three checks that show what a feature costs, and holds the two types that add to the world or the frame', () => {
+    expect(HOLD).toMatchObject({ until: [1785, 1787, 1788], types: ['✨ feature', '⚡ enhancement'], unless: ['🚀 performance'], decided: 1776 });
   });
   it('leaves a feature and an enhancement out while the issue is open, a 🔜 next one too, with the spike itself first', () => {
     expect(order(all, open)).toEqual([SPIKE, 12, 13, 14, 15, 16]);
@@ -259,7 +259,20 @@ describe('the freeze: features and enhancements held while the issue it waits on
     const poolNumbers = pool.map((i) => i.number);
     expect(batch(eligible(pool, poolNumbers)).map((i) => i.number)).toEqual([30, 32]);
     expect(batch(eligible(pool, poolNumbers.filter((n) => n !== SPIKE))).map((i) => i.number)).toEqual([30, 31, 32]);
-    expect(checkBatch([30, 31], pool, eligible(pool, poolNumbers))).toEqual([[31, ['held by the freeze (#1776) while #1775 is open']]]); // and says why
+    expect(checkBatch([30, 31], pool, eligible(pool, poolNumbers))).toEqual([[31, ['held by the freeze (#1776) while #1785 is open']]]); // and says why
+  });
+  it('holds while any of them is open, lifts only when the last has closed, and names the ones left', () => {
+    const feature = issue(10, MAP, { labels: ['✨ feature'] });
+    for (const left of [[SPIKE, SECOND, THIRD], [SECOND, THIRD], [THIRD], [SECOND]]) {
+      expect(held(feature, [10, ...left]), `${left}`).toBe(true);
+      expect(waitingOn([10, ...left])).toEqual(left);
+    }
+    expect(held(feature, [10])).toBe(false);
+    expect(waitingOn([10])).toEqual([]);
+    expect(heldLine([feature], [10, SPIKE, SECOND, THIRD])).toContain('Held while #1785, #1787 and #1788 are open: 1 feature or enhancement');
+    expect(heldLine([feature], [10, SECOND, THIRD])).toContain('Held while #1787 and #1788 are open:');
+    expect(heldLine([feature], [10, THIRD])).toContain('Held while #1788 is open:');
+    expect(heldLine([feature], [10])).toBe('');
   });
   it('holds nothing with no freeze', () => {
     expect(order(all, open, [], { hold: null })).toEqual([17, SPIKE, 10, 11, 12, 13, 14, 15, 16]); // the two 🔜 next by number, then the rest
@@ -267,8 +280,8 @@ describe('the freeze: features and enhancements held while the issue it waits on
     expect(heldLine(all, open, null)).toBe('');
   });
   it('says at the top of a list how many are held and for which issue, and nothing once it has lifted', () => {
-    expect(heldLine(all, open)).toBe('Held while #1775 is open: 3 features and enhancements (the freeze, #1776). Bugs, tasks, tests, docs and performance work carry on.');
-    expect(heldLine([spike, feature, bug], open)).toBe('Held while #1775 is open: 1 feature or enhancement (the freeze, #1776). Bugs, tasks, tests, docs and performance work carry on.');
+    expect(heldLine(all, open)).toBe('Held while #1785 is open: 3 features and enhancements (the freeze, #1776). Bugs, tasks, tests, docs and performance work carry on.');
+    expect(heldLine([spike, feature, bug], open)).toBe('Held while #1785 is open: 1 feature or enhancement (the freeze, #1776). Bugs, tasks, tests, docs and performance work carry on.');
     expect(heldLine(all, closed)).toBe('');
     expect(heldLine([spike, bug, perf], open)).toBe('');
   });
