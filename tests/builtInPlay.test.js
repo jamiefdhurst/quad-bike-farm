@@ -1,0 +1,125 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { KINDS, KNOWN_MAKERS, builtSummary, checkBuilt, installBuildCounter, seedRandom } from '../tools/builtInPlay.mjs';
+
+const rec = (maker, kind = 'geometry', frame = 1, doing = '') => ({ maker, kind, frame, doing });
+
+describe('what is built in a frame of play (#1787)', () => {
+  it('fails a maker not on the list, naming it and what the run was doing', () => {
+    const r = checkBuilt({ records: [rec('fitBelts src/npc/belts.js', 'geometry', 1, 'riding farm300'), rec('fitBelts src/npc/belts.js', 'geometry', 2, 'riding farm300')], frames: 10 }, {});
+    expect(r.failures).toEqual(['built in play: fitBelts src/npc/belts.js made 2 geometries in 2 frames, while riding farm300']);
+    expect(r.total).toBe(2);
+  });
+
+  it('passes any maker in a file on the list', () => {
+    const known = { 'src/npc/belts.js': { makes: 'a belt every frame', issue: 1781 } };
+    const r = checkBuilt({ records: [rec('fitBelts src/npc/belts.js')] }, known);
+    expect(r.failures).toEqual([]);
+    expect(r.stale).toEqual([]);
+  });
+
+  it('fails the lines of an issue none of whose files built anything, so the list only shrinks', () => {
+    const known = {
+      'src/npc/belts.js': { makes: 'a belt every frame', issue: 1781 },
+      'src/vehicle/finchModel.js': { makes: 'a Finch, when a visitor brings one', issue: 1801 },
+      'src/vehicle/bruinDetail.js': { makes: 'a Bruin, when a visitor brings one', issue: 1801 },
+    };
+    // A run that built a Bruin and no Finch: the Finch's line holds, as another run may build one.
+    expect(checkBuilt({ records: [rec('fitBelts src/npc/belts.js'), rec('addBruinFront src/vehicle/bruinDetail.js')] }, known).stale).toEqual([]);
+    const r = checkBuilt({ records: [rec('addBruinFront src/vehicle/bruinDetail.js')] }, known);
+    expect(r.stale).toEqual(['built in play: src/npc/belts.js is in KNOWN_MAKERS (tools/builtInPlay.mjs) under #1781, and nothing under #1781 built anything: take its lines out']);
+  });
+
+  it('names what each maker on the list makes and the issue that will take it off', () => {
+    for (const [maker, v] of Object.entries(KNOWN_MAKERS)) {
+      expect(maker, maker).toMatch(/^(\S+ )?src\/\S+\.js$/); // a file, or a function in game.js
+      expect(typeof v.makes, maker).toBe('string');
+      expect(v.makes.length, maker).toBeGreaterThan(5);
+      expect(Number.isInteger(v.issue), maker).toBe(true);
+    }
+  });
+
+  it('holds game.js to the functions on the list, not the whole file', () => {
+    const known = { 'Game.frame src/game.js': { makes: 'programs as it draws', issue: 1805 } };
+    const r = checkBuilt({ records: [rec('Game.frame src/game.js', 'program'), rec('Game.updateThing src/game.js')] }, known);
+    expect(r.failures).toEqual(['built in play: Game.updateThing src/game.js made 1 geometry in 1 frames, while between the steps']);
+    expect(r.makers.find((m) => m.maker === 'Game.frame src/game.js').issue).toBe(1805);
+  });
+
+  it('fails a build with no game function on its stack', () => {
+    const r = checkBuilt({ records: [rec('(not the game)', 'texture')] }, { 'src/a.js': { makes: 'things', issue: 1 } });
+    expect(r.failures).toEqual(['built in play: (not the game) made 1 texture in 1 frames, while between the steps']);
+  });
+
+  it('sums it up for the job summary', () => {
+    const known = { 'src/a.js': { makes: 'things', issue: 1 } };
+    const r = checkBuilt({ records: [rec('a src/a.js'), rec('a src/a.js', 'material', 2), rec('b src/b.js', 'program', 3)], frames: 40 }, known);
+    const s = builtSummary(r, known);
+    expect(s).toContain('3 things built in 40 frames of play; 1 known makers left in `KNOWN_MAKERS` (tools/builtInPlay.mjs), under 1 issues; the list only shrinks.');
+    expect(s).toContain('| `a src/a.js` | 1 geometry, 1 material | 2 | #1 |');
+    expect(s).toContain('| `b src/b.js` | 1 program | 1 | **new** |');
+  });
+
+  it('seeds the page\'s Math.random, the same each time', () => {
+    const was = Math.random;
+    try {
+      seedRandom(1787);
+      const a = [Math.random(), Math.random(), Math.random()];
+      seedRandom(1787);
+      expect([Math.random(), Math.random(), Math.random()]).toEqual(a);
+      expect(a.every((x) => x >= 0 && x < 1)).toBe(true);
+    } finally {
+      Math.random = was;
+    }
+  });
+
+  describe('the counter in the page', () => {
+    const saved = {};
+    beforeAll(() => {
+      for (const k of ['window', 'requestAnimationFrame', 'game']) saved[k] = globalThis[k];
+      globalThis.window = globalThis;
+      globalThis.requestAnimationFrame = () => 0;
+      installBuildCounter(KINDS);
+    });
+    afterAll(() => {
+      for (const flag of Object.keys(KINDS)) delete Object.prototype[flag];
+      for (const [k, v] of Object.entries(saved)) globalThis[k] = v;
+    });
+    // As three.js marks what it makes, in its constructors.
+    class Geometry { constructor() { this.isBufferGeometry = true; } }
+    class Material { constructor() { this.isMaterial = true; } }
+
+    it('counts nothing until it is turned on, and nothing while the game is paused', () => {
+      new Geometry();
+      expect(window.__built.records).toEqual([]);
+      window.__built.on = true;
+      globalThis.game = { isPaused: () => true };
+      new Geometry();
+      expect(window.__built.records).toEqual([]);
+      expect(window.__built.paused).toBe(1);
+      globalThis.game = { isPaused: () => false };
+      window.smokeDoing = 'scene barnlights';
+      const m = new Material();
+      expect(window.__built.records.map((r) => [r.kind, r.doing])).toEqual([['material', 'scene barnlights']]);
+      expect(m.isMaterial).toBe(true); // reads as before
+      expect({}.isMaterial).toBe(undefined); // and on anything else, as before
+      window.__built.on = false;
+    });
+
+    it('names the first of the game\'s own functions on the stack, without its line', () => {
+      const stack = [
+        'Error',
+        '    at note (http://localhost:5180/tools/builtInPlay.mjs:40:19)',
+        '    at new BufferGeometry (http://localhost:5180/node_modules/.vite/deps/three.module.js?v=1:4000:5)',
+        '    at ribbonGeometry (http://localhost:5180/src/vehicle/detail/belts.js?t=17:27:10)',
+        '    at http://localhost:5180/src/game.js:11370:4',
+      ].join('\n');
+      expect(window.__built.makerOf(stack)).toBe('ribbonGeometry src/vehicle/detail/belts.js');
+      expect(window.__built.makerOf('Error\n    at http://localhost:5180/src/game.js:11370:4')).toBe('(anon) src/game.js');
+      // An aliased method, a getter and a constructor are named too, not passed over for a caller further up.
+      expect(window.__built.makerOf('Error\n    at Foo.bar [as baz] (http://localhost:5180/src/world/a.js:1:1)')).toBe('Foo.bar [as baz] src/world/a.js');
+      expect(window.__built.makerOf('Error\n    at get mesh (http://localhost:5180/src/world/b.js?t=1:2:3)')).toBe('get mesh src/world/b.js');
+      expect(window.__built.makerOf('Error\n    at new Foo (http://localhost:5180/src/world/c.js:3:4)')).toBe('Foo src/world/c.js');
+      expect(window.__built.makerOf('Error\n    at x (http://localhost:5180/node_modules/three.js:1:1)')).toBe('(not the game)');
+    });
+  });
+});

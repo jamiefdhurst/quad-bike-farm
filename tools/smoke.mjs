@@ -10,6 +10,9 @@
 // vehicle, E on every prompt that offers an action (stood beside it, held ones held), a ride on every vehicle, and every scene. Each is read from the game's own
 // list, so a new one is covered with nothing added, and a throw in any of them fails the run naming it. What would end the run is left out, in one list each at
 // the top of smokeActions.mjs. It also fails if a list comes back empty.
+// And it counts what is built in a frame of play (tools/builtInPlay.mjs, #1787): every geometry, material, texture, render target and shader
+// program made once the game has finished what it does after Ready, named by the first of the game's own functions that made it, and fails on a
+// maker not on the list there, or one on it that built nothing. Like the coverage, it needs the dev server for names (SMOKE_DEV=1).
 // And it measures how much of the code that reached (tools/smokeCoverage.mjs): the share of game.js, of each host file and of all of src, against a floor for each
 // in that file. Chrome's coverage needs a file per module, so this needs the dev server (SMOKE_DEV=1, which CI sets); on the build it says so and skips it.
 // A share under its floor fails the run and says which. To raise a floor, run the Smoke play job a few times, read the shares in its summary and set it 2 points
@@ -32,6 +35,7 @@ import { MEASURE_ARGS, check, measureInPage } from './frameBudget.mjs';
 import { CHROME_ARGS, LOAD_TIMEOUT_MS, chromePath, loadStepLines, recordLoadSteps, stubDraws, waitForReady } from './frameBudgetRun.mjs';
 import { ACTION_WAIT_MS, GIRL_ACTIONS_LEFT_OUT, HUNG_FACTOR, HUNG_FLAT_S, PROMPTS_LEFT_OUT, RIDE_MS, VERB_WAIT_MS, VEHICLE_VERBS_LEFT_OUT, doGirlActions, deliverEach, collectEach, doVehicleVerbs, installGameClock, pressPrompts, rideEach, runEveryScene, postCall } from './smokeActions.mjs';
 import { bytesByFile, checkShares, sharesOf, summaryMarkdown } from './smokeCoverage.mjs';
+import { KINDS, builtSummary, checkBuilt, installBuildCounter, readBuilt, seedRandom, startCounting } from './builtInPlay.mjs';
 
 const SECONDS = Number(process.env.SMOKE_SECONDS || 20);
 const MADE_TO_RUN_SECONDS = 60; // how long, in the game's time, the girls have to choose and the radio to be heard; only a failure waits this long (#770)
@@ -90,6 +94,11 @@ async function run() {
   if (process.env.SMOKE_CPU_THROTTLE) await (await page.createCDPSession()).send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.SMOKE_CPU_THROTTLE) }); // a starved machine (#770)
   await page.evaluateOnNewDocument(stubDraws);
   await page.evaluateOnNewDocument(recordLoadSteps);
+  const counts = !built && PLAYS; // what is built in play needs readable names (builtInPlay.mjs)
+  if (counts) {
+    await page.evaluateOnNewDocument(seedRandom, 1787); // the same things built from run to run, as near as the timing lets it be (builtInPlay.mjs)
+    await page.evaluateOnNewDocument(installBuildCounter, KINDS);
+  }
   // What the run reaches, per file (smokeCoverage.mjs). Whole functions, not blocks: block coverage doubled the world's build on the dev server (#1212).
   if (!built && PLAYS) await page.coverage.startJSCoverage({ resetOnNavigation: false, useBlockCoverage: false });
   await page.goto(`${base}?smoke&${QUERY}`, { waitUntil: 'load' });
@@ -120,7 +129,15 @@ async function run() {
     await page.evaluate((limit) => smokeWait(1, undefined, limit), LOAD_TIMEOUT_MS / 1000);
     console.log(`first game second in ${Math.round((Date.now() - started) / 1000)} s`);
   }
+  if (counts) await page.evaluate(startCounting);
   if (PLAYS) await play(page, note);
+  let builtRows = '';
+  if (counts) {
+    const b = checkBuilt(await page.evaluate(readBuilt));
+    builtRows = builtSummary(b);
+    console.log(`built in play: ${b.total} things in ${b.frames} frames${b.makers.length ? `\n${b.makers.map((m) => `  ${m.issue ? `#${m.issue}` : 'NEW  '} ${m.maker}: ${m.kinds}, in ${m.frames} frames`).join('\n')}` : ''}`);
+    for (const f of [...b.failures, ...b.stale]) note(f);
+  } else if (PLAYS) console.log('built in play: not counted (it needs the dev server: SMOKE_DEV=1)');
   if (LOADS) await runPhases(page, note);
   else {
     // The phases run in the other job, so look once at where everyone is after the rides: a vehicle left under the ground is caught here too.
@@ -134,7 +151,7 @@ async function run() {
   if (!PLAYS) console.log('reached: not measured (the play part measures it)');
   else if (!built) {
     const { rows, failures } = checkShares(sharesOf(bytesByFile(await page.coverage.stopJSCoverage())));
-    writeFileSync(process.env.SMOKE_COVERAGE_OUT ?? 'smoke-coverage.md', summaryMarkdown(rows));
+    writeFileSync(process.env.SMOKE_COVERAGE_OUT ?? 'smoke-coverage.md', `${summaryMarkdown(rows)}\n\n${builtRows}\n`); // the play job's summary prints it
     console.log(`what the run reached, against each floor (tools/smokeCoverage.mjs):\n${rows.map((r) => `  ${r.label.padEnd(32)} ${r.share.toFixed(1).padStart(5)}%  floor ${r.floor ?? 'none'}%`).join('\n')}`);
     for (const f of failures) note(`reach: ${f}`);
   } else console.log('reached: not measured (it needs the dev server: SMOKE_DEV=1)');
@@ -162,6 +179,7 @@ async function measureBudget(page, note) {
 async function play(page, note) {
   const madeToRun = await page.evaluate(async (limit) => {
     const g = game;
+    window.smokeDoing = 'the girls made to choose and the radio played';
     const you = g.camera.position;
     const set = g.radioUnits().map((u) => ({ u, d: u.quad.position.distanceTo(you) })).sort((a, b) => a.d - b.d)[0].u;
     g.console.host.vehicleVerb(set.spec.id, 'start');
@@ -224,6 +242,7 @@ async function play(page, note) {
   ];
   for (const [name, fn, arg] of stages) {
     const started = Date.now();
+    await page.evaluate((n) => (window.smokeDoing = n), name); // each stage names its own steps more closely as it goes (smokeActions.mjs)
     const r = await page.evaluate(fn, arg);
     console.log(`${name}: ${r.ran} of ${r.listed} done in ${Math.round((Date.now() - started) / 1000)} s`);
     if (!r.listed) note(`${name}: the list came back empty, so nothing of it was tried`);

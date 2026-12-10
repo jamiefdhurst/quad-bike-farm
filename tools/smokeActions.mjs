@@ -79,6 +79,7 @@ export async function doGirlActions({ wait, leftOut, vehicle }) {
   const all = g.console.host.girls().flatMap((id) => g.console.host.girlVerbs(id).map((a) => ({ id, a })));
   for (const { id, a } of all) {
     if (leftOut.includes(a.verb)) continue;
+    window.smokeDoing = `girl action ${id} ${a.verb}`; // what is built in play is put down to it (builtInPlay.mjs, #1787)
     const c = g.companions.find((x) => x.character.id === id);
     for (const key of [...c.holds.keys()]) c.release(key);
     g.settleGirl(c);
@@ -115,6 +116,7 @@ export async function doVehicleVerbs({ wait, leftOut }) {
   const verbs = g.console.host.vehicleVerbs.map((v) => v.name).filter((v) => !leftOut.includes(v));
   for (const u of g.units) {
     for (const v of verbs) {
+      window.smokeDoing = `vehicle verb ${u.id} ${v}`;
       try {
         g.console.host.vehicleVerb(u.id, v);
         ran++;
@@ -174,7 +176,9 @@ export async function pressPrompts({ wait, leftOut }) {
     if (skip.has(item.target)) continue;
     try {
       if (item.isAvailable && !item.isAvailable()) continue;
-      if (!offersAction(item.prompt())) continue;
+      const said = item.prompt();
+      if (!offersAction(said)) continue;
+      window.smokeDoing = `prompt "${typeof said === 'string' ? said : said.action}"`; // what is built in play is put down to it (builtInPlay.mjs, #1787)
       const box = new g.camera.position.constructor();
       const t = item.target;
       t.updateWorldMatrix?.(true, false);
@@ -217,6 +221,7 @@ export async function collectEach({ wait }) {
   const unit = g.units.find((u) => u.model === 'hornet' && !u.delivering) ?? g.sellable().find((x) => !x.why)?.unit;
   try {
     if (!unit) throw new Error('nothing on the farm to sell');
+    window.smokeDoing = `collecting the ${unit.id}`;
     const body = unit.quad.physics.body;
     const sold = g.market.sell(unit.id, { price: 100, notes: [] }, { onFarm: g.stockedIds, regulars: [], dealt: g.fleetIds }, g.farm.day, g.daylight.hour);
     if (!sold) throw new Error(`the market would not sell it: ${g.market.sellWhyNot(unit.id, { onFarm: g.stockedIds, regulars: [], dealt: g.fleetIds })}`);
@@ -259,6 +264,7 @@ export async function deliverEach({ wait }) {
   let ran = 0;
   const models = ['hornet', 'hartley'].filter((m) => g.specsById[m]);
   for (const model of models) {
+    window.smokeDoing = `delivering a ${model}`;
     try {
       const taken = new Set([...g.units.map((u) => u.id), ...g.market.bought.map((b) => b.unitId)]);
       let id = model;
@@ -326,6 +332,7 @@ export async function rideEach({ ms }) {
   let ran = 0;
   for (const c of g.companions) g.settleGirl(c); // so none is driving off with you on the back
   for (const u of [...g.units]) {
+    window.smokeDoing = `riding ${u.id}`;
     try {
       await getOff();
       const at = u.quad.position;
@@ -374,6 +381,7 @@ export async function runEveryScene({ wait }) {
   };
   const scenes = g.console.host.scenes();
   for (const s of scenes) {
+    window.smokeDoing = `scene ${s.id}`;
     await getOff();
     const out = g.console.host.runScene(s.id, g.console.shell);
     if (out.failed) problems.push(`scene ${s.id}: ${out.join(' / ')}`);
