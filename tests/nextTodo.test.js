@@ -187,7 +187,7 @@ describe('which issues a batch takes', () => {
 });
 
 describe('the milestones', () => {
-  const titles = ['0 · Foundations', '0 · Running well', '1 · The new map', '2 · The farmstead', '3 · Crops', '4 · The vehicles', '5 · Pulled together', ...ALONGSIDE, POLISH, READY];
+  const titles = ['0 · Foundations', '0 · Running well', '1 · The moved places', '2 · The farmstead', '3 · Crops', '4 · The vehicles', '5 · Pulled together', ...ALONGSIDE, POLISH, READY];
 
   it('are in .github/settings.yml, each open or closed, in the order the plan runs them', () => {
     const yml = readFileSync('.github/settings.yml', 'utf8');

@@ -100,8 +100,8 @@ milestones:
   - title: "0 · Running well"
     description: "How fast and how smoothly the game runs: the per-frame waste measured on 10 December 2026, nothing built in a frame of play, and the checks that keep it so. Runs before the map's phases."
     state: open
-  - title: "1 · The new map"
-    description: Review each area, then move it onto the new plan, behind ?layout=2 until 'Open the new farm'.
+  - title: "1 · The moved places"
+    description: "Bringing the places the new map moved up to the bar: the fixes their walks found. Closes when every walk of them passes."
     state: open
   - title: "2 · The farmstead"
     description: The farmhouse, sheds, pens, boundaries and everything placed on the new map.
