@@ -119,6 +119,7 @@ export function buildWeatherVane({ scene, layout, heights, random }) {
 
   // The part that turns: an arrow on the spindle's tip, its head forward (+x), a tail fin behind and the cockerel on top of it.
   const head = new THREE.Group();
+  head.name = 'vaneHead'; // turns into the wind: a live part of the compiled yard (cellCompiler.js LIVE_PARTS)
   head.position.y = 1.2;
   const mov = bag();
   mov.add(iron, put(new THREE.CylinderGeometry(0.011, 0.011, 1.0, 8), 0, 0, 0, 0, 0, Math.PI / 2)); // the shaft

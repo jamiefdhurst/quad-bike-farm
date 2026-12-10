@@ -42,6 +42,10 @@ export const SET_PIECE_NAMES = ['village', 'villageApproach', 'laneBridge', 'nei
  * 350 shadows. Never anything you pick up and carry (a jerry can, the notebook, the toolbox), which leaves the scene while it is held.
  */
 export const STILL_FIXTURES = [...BARN_PROP_NAMES, 'fuelTank', 'generator', 'hoseReel', 'bell', 'yardLights', 'yardFurniture', 'tin-set', 'weatherVane', 'job-board'];
+/** The compiled yard's scene children (`?compiled=yard`, cellCompiler.js, #1775), one for each way its roots are drawn: always, within `barnPropsDistance`
+ * like the barn's props, within `setPieceDistance` like the set pieces. */
+export const COMPILED = { always: 'compiled-yard', barnProps: 'compiled-yard-barn-props', setPieces: 'compiled-yard-set-pieces' };
+const COMPILED_NAMES = Object.values(COMPILED);
 /** Scene children whose still meshes are merged by material (`staticMerge.js`, #816): the vehicles, the barn, the farm animals' pens and huts and the fixtures. */
 export const MERGED_NAMES = [...VEHICLE_NAMES, 'barn', 'farmAnimals', 'inspection-pit', ...STILL_FIXTURES]; // the pit's cover ('pit-cover', #329) is left out on purpose: it moves as it winds, and is small and inside the barn // the pit never moves, and is not hidden by distance: with its plug gone and the ground cut it would leave a hole in the floor
 const MERGE_NEAR = 15; // m: a vehicle or the barn this close to you is looked at for changes every quarter second
@@ -176,7 +180,9 @@ export class FarDetail {
     this.clock = EVERY;
     for (const o of this.scene.children) {
       if (VEHICLE_NAMES.includes(o.name)) this.vehicle(o, position, fresh);
-      else if (BARN_PROP_NAMES.includes(o.name)) this.within(o, position, this.params.barnPropsDistance);
+      else if (BARN_PROP_NAMES.includes(o.name) || o.name === COMPILED.barnProps) this.within(o, position, this.params.barnPropsDistance);
+      else if (o.name === COMPILED.setPieces) this.within(o, position, this.params.setPieceDistance);
+      else if (o.name === COMPILED.always) continue; // one mesh a material, drawn as it is
       else if (SET_PIECE_NAMES.includes(o.name) && o.userData.farVersion) {
         this.swap(o, position, fresh);
         if (o.visible) for (const v of this.vehiclesIn(o)) this.vehicle(v, position, fresh); // the vehicles standing in it are trimmed like those in the farm (#399)
@@ -297,7 +303,7 @@ export class FarDetail {
       // A set piece with a far version is drawn, and so has current matrices, whenever its full version is (the village is static, so its small parts are
       // judged from where they stand).
       const drawnPiece = o.userData.farVersion && o.visible;
-      if (o.isCamera || (SET_PIECE_NAMES.includes(o.name) && !drawnPiece) || BARN_PROP_NAMES.includes(o.name)) continue;
+      if (o.isCamera || (SET_PIECE_NAMES.includes(o.name) && !drawnPiece) || BARN_PROP_NAMES.includes(o.name) || COMPILED_NAMES.includes(o.name)) continue;
       let e = this.specks.get(o);
       if (!e || fresh || ++e.age > REFIND) e = this.findSpecks(o, e);
       for (const p of e.parts) {

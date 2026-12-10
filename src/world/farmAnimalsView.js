@@ -238,10 +238,12 @@ export class FarmAnimalsView {
     this.hens = animals.hens.map((h, i) => {
       const built = buildHen(HEN_COLOURS[i % HEN_COLOURS.length]);
       built.phase = i * 1.7;
+      built.group.name = 'animal'; // walks about: a live part of the compiled yard (cellCompiler.js LIVE_PARTS)
       this.root.add(built.group);
       return built;
     });
     this.pig = buildPig();
+    this.pig.group.name = 'animal';
     this.root.add(this.pig.group);
     this.time = 0;
     this.update(0);

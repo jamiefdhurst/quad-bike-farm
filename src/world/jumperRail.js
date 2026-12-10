@@ -250,6 +250,7 @@ export class JumperRail {
     all.forEach(([j, coat], i) => {
       const jumper = hangingJumper(j.color, coat);
       jumper.position.set((i - (all.length - 1) / 2) * gap, r.y + 0.015, 0);
+      jumper.name = 'hungJumper'; // shown only while it hangs here: a live part of the compiled yard (cellCompiler.js LIVE_PARTS)
       this.group.add(jumper);
       this.hung[j.id] = jumper;
     });

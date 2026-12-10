@@ -13,6 +13,8 @@ import { createTerrain } from './terrain.js';
 import { DEFAULT_GROUND_PARAMS, GROUND_PARAM_RANGES, groundBounds } from './groundTiles.js';
 import { DrawDistance } from './tiledInstances.js';
 import { FarDetail, pixelsPerRadian } from './farDetail.js';
+import { YARD_ROOTS, compileCell, sortCell, takeOut } from './cellCompiler.js';
+import { MERGED_LAYER } from './staticMerge.js';
 import { DEFAULT_GRAPHICS_PARAMS } from '../core/graphics.js';
 import { buildProps } from './props.js';
 import { SLAB_TOP } from './barnBuild.js';
@@ -183,6 +185,23 @@ export class World {
    * Builds what the props left for later (the grass, the stubble and the Moor's plants: props.js `later`, #1107), behind the start screen, one a
    * task so a click still gets through between them. Once: every call has the same promise, which the frame budget's count waits for too.
    */
+  /**
+   * The yard drawn from one compiled cell (`?compiled=yard`, #1775): its roots' still meshes merged into one mesh a material and taken out of the scene,
+   * their shadows a mesh or two drawn in the sun's pass (cellCompiler.js). Done once, before the first frame. `compiled` says what it made and what it cost.
+   */
+  compileYard() {
+    const t0 = performance.now();
+    const scene = this.farDetail.scene;
+    const { still, live } = sortCell(scene.children.filter((c) => YARD_ROOTS.includes(c.name)));
+    const made = compileCell(still, { shadows: !!this.farDetail.shadowsWrapped });
+    for (const g of Object.values(made.groups)) scene.add(g);
+    this.farDetail.merge.addFixed(made.shadowMeshes);
+    const out = takeOut(still, MERGED_LAYER);
+    const meshes = Object.values(made.groups).reduce((n, g) => n + g.children.length, 0);
+    this.compiled = { cell: 'yard', ms: Math.round((performance.now() - t0) * 10) / 10, still: still.length, out, live: live.length, meshes, triangles: made.triangles };
+    return this.compiled;
+  }
+
   buildLater() {
     this.builtLater ??= (async () => {
       for (const { build } of this.props.later ?? []) {

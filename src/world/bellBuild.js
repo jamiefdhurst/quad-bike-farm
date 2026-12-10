@@ -37,6 +37,7 @@ export class Bell {
     const hangX = 0.46;
     for (const dx of [-0.07, 0.07]) add(g, new THREE.BoxGeometry(0.02, 0.1, 0.03), iron, hangX + dx, armY - 0.09, 0);
     const pivot = new THREE.Group();
+    pivot.name = 'bellPivot'; // swings when rung: a live part of the compiled yard (cellCompiler.js LIVE_PARTS)
     pivot.position.set(hangX, armY - 0.13, 0);
     g.add(pivot);
     this.pivot = pivot;

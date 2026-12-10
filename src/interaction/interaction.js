@@ -57,7 +57,9 @@ export class Interaction {
       if (only && !only(item)) continue;
       const far = item.range?.() ?? range;
       this.raycaster.far = far;
-      const hits = this.raycaster.intersectObject(item.target, true);
+      // A thing compiled into its cell (`?compiled=yard`, cellCompiler.js) has its still parts out of the scene: they are aimed at where they were.
+      const below = item.target.userData.compiledBelow;
+      const hits = below ? this.raycaster.intersectObjects([item.target, ...below], true) : this.raycaster.intersectObject(item.target, true);
       const priority = item.priority ?? 0;
       if (hits.length && (priority > bestPriority || (priority === bestPriority && hits[0].distance < bestDist))) {
         best = item;
@@ -67,6 +69,7 @@ export class Interaction {
       }
       // Angle from the view ray to the nearest part of the object's bounds.
       this.box.setFromObject(item.target);
+      if (below) for (const m of below) this.box.expandByObject(m);
       const along = this.box.getCenter(this.centre).sub(this.ray.origin).dot(this.ray.direction);
       if (along <= 0) continue;
       this.ray.at(along, this.centre);

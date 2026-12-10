@@ -281,6 +281,7 @@ export function buildKeyBoardModel(names = ['Farm 300', 'Bruin', 'Hornet'], rand
     root.add(hook);
     const key = buildHungKey(fobFor(i), TAG_COLOURS[(i * 3) % TAG_COLOURS.length], random);
     key.position.set(hk.x, BOARD_Y + hk.y - 0.006, front + 0.024);
+    key.name = 'hungKey'; // taken off its hook to drive: a live part of the compiled yard (cellCompiler.js LIVE_PARTS)
     root.add(key);
     keys.push(key);
   });
@@ -304,6 +305,7 @@ export function buildKeyBoardModel(names = ['Farm 300', 'Bruin', 'Hornet'], rand
     bunch.add(k);
     spareKeys.push(k);
   }
+  bunch.name = 'hungKey'; // the spares come and go too
   root.add(bunch);
   const label = new THREE.Group();
   label.position.set(sp.x + 0.07, BOARD_Y + sp.y - 0.02, front + 0.003); // tied to the ring, hanging clear of the bunch to its right

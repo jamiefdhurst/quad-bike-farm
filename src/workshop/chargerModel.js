@@ -96,6 +96,7 @@ export function buildChargerModel() {
   g.add(dial);
   part(new THREE.BoxGeometry(0.108, 0.083, 0.006), steel, -0.04, 0.012 + H * 0.58, fz); // the bezel
   const pivot = new THREE.Group();
+  pivot.name = 'chargerNeedle'; // shows the charge: a live part of the compiled yard (cellCompiler.js LIVE_PARTS)
   pivot.position.set(-0.04, 0.012 + H * 0.58 - 0.0295, fz + 0.0045);
   const needle = new THREE.Mesh(new THREE.BoxGeometry(0.0014, 0.05, 0.0012), new THREE.MeshStandardMaterial({ color: 0x9a1810, roughness: 0.5 }));
   needle.position.y = 0.022;

@@ -29,7 +29,7 @@ export function mergeCandidate(m) {
 
 // Indexed or not is not part of the kind: the wear bake (vehicle/detail/wear.js) un-indexes a part with creases and leaves a smooth one indexed, so the
 // parts of one material came in both and were drawn as two meshes, or left alone (#1041). A merge with any indexed part numbers the others' triangles in order.
-const attributeKey = (geo) => `${Object.keys(geo.attributes).sort().map((k) => `${k}${geo.attributes[k].itemSize}${geo.attributes[k].array.constructor.name}${geo.attributes[k].normalized ? 'n' : ''}`).join(',')}`;
+export const attributeKey = (geo) => `${Object.keys(geo.attributes).sort().map((k) => `${k}${geo.attributes[k].itemSize}${geo.attributes[k].array.constructor.name}${geo.attributes[k].normalized ? 'n' : ''}`).join(',')}`;
 
 const _normal = new THREE.Matrix3();
 const _v = new THREE.Vector3();
@@ -38,7 +38,7 @@ const _v = new THREE.Vector3();
  * One geometry made of the geometries of `items` ({ mesh, matrix }) moved by their matrices, written straight into new arrays: the attributes `names` (all of
  * the first's when not given, all of one kind: `attributeKey`). Indexed when any of them is.
  */
-function mergedGeometry(items, names = Object.keys(items[0].mesh.geometry.attributes)) {
+export function mergedGeometry(items, names = Object.keys(items[0].mesh.geometry.attributes)) {
   let vertices = 0;
   let indices = 0;
   let indexed = false;
@@ -131,7 +131,7 @@ export function shadowMergeable(m) {
 }
 
 const casterMaterials = new Map(); // `side|shadowSide` -> the plain material a shadow mesh is drawn with (only its sides matter to the shadow pass)
-function casterMaterial(side, shadowSide) {
+export function casterMaterial(side, shadowSide) {
   const key = `${side}|${shadowSide}`;
   let m = casterMaterials.get(key);
   if (!m) {
@@ -297,6 +297,11 @@ export class StaticMerge {
     }
     e.mergedAt = now;
     return true;
+  }
+
+  /** Shadow meshes made elsewhere (the compiled cell, cellCompiler.js) drawn in the shadow pass with this merge's own, for as long as the game runs. */
+  addFixed(shadowProxies) {
+    if (shadowProxies.length) this.live.add({ shadowProxies, shadowLone: [] });
   }
 
   /** Puts everything back as it was. */

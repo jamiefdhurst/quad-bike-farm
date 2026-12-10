@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Input } from './core/input.js';
 import { createRandom, startSeed } from './core/random.js';
 import { prepareShaders } from './core/shaderPrep.js';
+import { compiledCell } from './world/cellCompiler.js';
 import { laps } from './core/loadSteps.js';
 import { sampleGroundInWorkers } from './world/groundSampler.js';
 import { randomiseQuadSpawns, randomJerryCanSpots, spawnKeepOut, spawnBlocked, leftKeepOut, clearFixedPlaces } from './world/spawns.js';
@@ -1892,6 +1893,10 @@ export class Game {
     this.settleVehicles();
     this.arriveInCar();
     lap('game · settling');
+    if (compiledCell(location.search) === 'yard') {
+      this.world.compileYard(); // the yard as one compiled cell, behind the flag (world/cellCompiler.js, #1775)
+      lap('game · the yard compiled');
+    }
     await this.loadSounds(report);
     lap('game · sounds');
   }

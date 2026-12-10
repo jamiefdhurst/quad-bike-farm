@@ -462,6 +462,7 @@ export function buildSparesModel() {
   add(new THREE.CylinderGeometry(0.047, 0.047, 0.012, 14), M.steel, 0.4, low + 0.068, 0.07);
   add(new THREE.BoxGeometry(0.15, 0.025, 0.1), mat(0x3a3c3e, { roughness: 1 }), 0.62, low + 0.0285, 0.06).rotation.y = 0.3;
 
+  for (const list of Object.values(shown)) for (const o of list) o.name = 'stock'; // shown as many as are in stock: live parts of the compiled yard (cellCompiler.js LIVE_PARTS)
   // Shows that many of each part.
   let last = '';
   g.userData.setCounts = (counts) => {

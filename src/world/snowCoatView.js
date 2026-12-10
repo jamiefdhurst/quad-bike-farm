@@ -16,6 +16,11 @@ export function coatTree(root, uniforms, { covered = () => false, p = DEFAULT_SN
   root.updateMatrixWorld(true);
   const visit = (o) => {
     if (o.userData?.snowOwn) return;
+    if (o.userData?.compiledSources) {
+      // A compiled cell's mesh (cellCompiler.js) shares its sources' materials: each is judged indoors or out where it stood, as without the cell.
+      for (const s of o.userData.compiledSources) visit(s);
+      return;
+    }
     if (o.isMesh && o.material) {
       let indoors = false;
       const mats = materialsOf(o);

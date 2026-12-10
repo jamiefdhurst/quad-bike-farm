@@ -7,6 +7,7 @@
 //   node tools/perf.mjs --compare before.json after.json the before-and-after table, without measuring
 //   --runs 3 (default 2)  --dwell 2 (seconds held on each view, default 1.5)  --no-build (reuse dist/)  --profile 10 (a CPU profile of
 //   10 s at the spawn, by function; add --dev for readable names: the dev server, not a build, so compare its numbers only with --dev ones)
+//   --profile-at yard (the profile taken stood at the yard spot looking east instead of at the spawn, #1775)
 //
 //   --stages (where each frame's JS time goes at every spot, from the game's own frame breakdown)
 //   --steps (the loading steps' timeline on the first run, to see which step a slow load spends its time in)
@@ -38,6 +39,7 @@ const here = resolve(dirname(new URL(import.meta.url).pathname), '..');
 const runs = Number(arg('--runs', 2));
 const dwell = Number(arg('--dwell', 1.5));
 const profileSeconds = Number(arg('--profile', 0));
+const profileAt = arg('--profile-at', 'spawn'); // 'spawn' or 'yard'
 const dev = args.includes('--dev');
 const query = arg('--query', ''); // more of the URL's query, as `body=flat`, to measure a flag
 const steps = args.includes('--steps');
@@ -137,6 +139,19 @@ async function measureOnce(root, profileFor, showSteps) {
       game.audioHub.params.muted = true;
     });
     await new Promise((ok) => setTimeout(ok, 4000)); // shaders and the first frames' building settle
+    if (profileFor && profileAt === 'yard') {
+      // Stood at the yard spot as the frame budget stands there (on foot, looking east: the view #1041 profiled), and given a few seconds to settle.
+      await page.evaluate(async () => {
+        const g = window.game;
+        if (g.player.isRiding) g.tryDismount();
+        await new Promise((ok) => setTimeout(ok, 500));
+        const { x, z } = g.world.layout.yard;
+        g.player.moveTo({ x, y: g.world.groundHeightAt(x, z), z });
+        g.player.pitch = 0;
+        g.player.yaw = Math.PI / 2;
+      });
+      await new Promise((ok) => setTimeout(ok, 4000));
+    }
     if (profileFor) await profile(page, profileFor);
     const r = refitsOnly ? { spots: {} } : await page.evaluate(measureInPage, { ...MEASURE_ARGS, spots: [...MEASURE_ARGS.spots, ...(args.includes('--barn') ? ['barnLit'] : [])], frames: 10, dwell, movers: false });
     if (r.error) throw new Error(r.error);
@@ -150,7 +165,7 @@ async function measureOnce(root, profileFor, showSteps) {
   }
 }
 
-/** A CPU profile of the spawn view for `seconds`, printed by function: inclusive time in the game's code and self time anywhere. */
+/** A CPU profile of the spawn view (or the yard's, `--profile-at yard`) for `seconds`, printed by function: inclusive time in the game's code and self time anywhere. */
 async function profile(page, seconds) {
   const cdp = await page.createCDPSession();
   await cdp.send('Profiler.enable');
@@ -178,5 +193,5 @@ async function profile(page, seconds) {
   }
   const ms = (t) => `${(t / 1000 / frames).toFixed(2).padStart(6)} ms/f`;
   const top = (m, n) => [...m].sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, t]) => `${ms(t)}  ${k}`).join('\n');
-  console.error(`perf: profile of ${seconds} s at the spawn, ${frames} frames\nINCLUSIVE\n${top(incl, 40)}\n\nSELF\n${top(selfF, 25)}\n`);
+  console.error(`perf: profile of ${seconds} s at the ${profileAt}, ${frames} frames\nINCLUSIVE\n${top(incl, 40)}\n\nSELF\n${top(selfF, 25)}\n`);
 }

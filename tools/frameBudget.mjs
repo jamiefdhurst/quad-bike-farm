@@ -161,13 +161,15 @@ export async function measureInPage({ spots, headings, frames, dwell = 0, viewHe
       // The stutter figures (#373) are missing from a build of main from before they existed, which perf.mjs --main measures too.
       const low = g.frameStats.since?.(from);
       const causes = (g.stutters?.log.items ?? []).filter((x) => x.at >= from).map((x) => `${Math.round(x.ms)} ms, ${x.cause}`);
-      Object.assign(r, { ms: t.ms, worstMs: t.worstMs, ...low, causes, slowest: g.guard.slowest(3), stages: g.frameBreakdown.summary().map((s) => [s.name, Math.round(s.ms * 100) / 100]) });
+      let objects = 0; // every object in the scene, drawn or not: each one's matrix is composed and the scene walked every frame (#1041, #1775)
+      g.scene.traverse(() => objects++);
+      Object.assign(r, { ms: t.ms, worstMs: t.worstMs, ...low, causes, objects, slowest: g.guard.slowest(3), stages: g.frameBreakdown.summary().map((s) => [s.name, Math.round(s.ms * 100) / 100]) });
     }
     return r;
   };
   const worst = (a, b) => {
     const w = { calls: Math.max(a.calls, b.calls), triangles: Math.max(a.triangles, b.triangles) };
-    if (b.ms !== undefined) Object.assign(w, { ms: Math.max(a.ms ?? 0, b.ms), worstMs: Math.max(a.worstMs ?? 0, b.worstMs), ...(b.p99Ms === undefined ? {} : { p99Ms: Math.max(a.p99Ms ?? 0, b.p99Ms), longFrames: (a.longFrames ?? 0) + b.longFrames }), causes: [...(a.causes ?? []), ...(b.causes ?? [])].slice(-3), slowest: (a.ms ?? -1) >= b.ms ? a.slowest : b.slowest, stages: (a.ms ?? -1) >= b.ms ? a.stages : b.stages });
+    if (b.ms !== undefined) Object.assign(w, { ms: Math.max(a.ms ?? 0, b.ms), worstMs: Math.max(a.worstMs ?? 0, b.worstMs), ...(b.p99Ms === undefined ? {} : { p99Ms: Math.max(a.p99Ms ?? 0, b.p99Ms), longFrames: (a.longFrames ?? 0) + b.longFrames }), causes: [...(a.causes ?? []), ...(b.causes ?? [])].slice(-3), objects: Math.max(a.objects ?? 0, b.objects ?? 0), slowest: (a.ms ?? -1) >= b.ms ? a.slowest : b.slowest, stages: (a.ms ?? -1) >= b.ms ? a.stages : b.stages });
     return w;
   };
   g.world.farDetail.viewHeight = viewHeight; // what is too small to see depends on the window, and the check's may be tiny: count as in one this high

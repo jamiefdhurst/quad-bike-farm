@@ -34,6 +34,7 @@ export class HelmetHooks {
       this.group.add(peg);
       const item = id === 'goggles' ? this.hangGoggles() : this.hangHelmet(id);
       item.position.set(x, id === 'goggles' ? h.y - 0.06 : h.y + 0.005, 0.12);
+      item.name = 'hookItem'; // shown only while it hangs here: a live part of the compiled yard (cellCompiler.js LIVE_PARTS)
       this.group.add(item);
       this.items[id] = item;
       // What you look at to take it: a box round the peg and what hangs from it.
