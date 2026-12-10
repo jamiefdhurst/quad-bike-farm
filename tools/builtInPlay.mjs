@@ -3,7 +3,7 @@
 // maker not in KNOWN_MAKERS. It is the check behind the rethink's rule that nothing is built on the main thread in play
 // (docs/decisions/performance.md, "The rethink"), so a freeze is found by a PR's own check, not on a walk.
 //
-// The list is by file, each line with what it makes and the issue that will take it off, and it only shrinks, as `KNOWN_BLOCKS` does: a new
+// The list is by file (by function for game.js), each line with what it makes and the issue that will take it off, and it only shrinks, as `KNOWN_BLOCKS` does: a new
 // line goes in only on Jamie's word (.claude/rules/checking.md). A failure still names the function. Which vehicles the traffic and the visitors
 // build differs from run to run, so a single file can go unseen on a run of the same code: a line is stale, and fails the run until it is taken
 // out, when nothing under its issue built anything (Jamie, 10 December 2026: by file, stale by issue, "as recommended").
@@ -15,8 +15,8 @@
 
 /**
  * Today's makers, by file: what each made in play on `main` (the most of two smoke runs, 10 December 2026) and the issue that will take it off.
- * The vehicle builders no run measured are listed too, under #1801, as any of them can be built in play, and so are the girls' kit (#1641), the
- * items, the workshop's props and the effects (#1806), which play builds as the girls choose.
+ * The vehicle builders no run measured are listed too, under #1801, as a visitor, the traffic or a scene can build any of them in play. `src/game.js`
+ * is listed by function, not as a file, as most new wiring lands there: only what it is seen to build today passes.
  */
 export const KNOWN_MAKERS = {
   'src/vehicle/detail/wear.js': { issue: 1429, makes: 'up to 371 geometries in a smoke run' },
@@ -76,7 +76,8 @@ export const KNOWN_MAKERS = {
   'src/world/sky.js': { issue: 1802, makes: 'up to 2,392 geometries, 736 materials, 736 textures, 552 programs, 368 render targets in a smoke run' },
   'src/world/terrain.js': { issue: 1803, makes: 'up to 2,252 geometries, 335 textures, 301 materials in a smoke run' },
   'src/world/staticMerge.js': { issue: 1804, makes: 'up to 1,513 geometries, 2 materials in a smoke run' },
-  'src/game.js': { issue: 1805, makes: 'up to 77 programs, 1 geometry, 1 material in a smoke run' },
+  'Game.frame src/game.js': { issue: 1805, makes: 'up to 74 shader programs in a smoke run, linked as it draws: the materials that need them are made elsewhere' },
+  'Game.updateCoolantLeak src/game.js': { issue: 1806, makes: 'a coolant puddle, 1 geometry and 1 material, when a leak starts' },
   'src/world/farDetail.js': { issue: 1805, makes: 'up to 21 materials, 9 textures, 6 programs in a smoke run' },
   'src/effects/cabMistView.js': { issue: 1806, makes: 'up to 4 materials, 1 texture, 1 geometry in a smoke run' },
   'src/effects/dustCloud.js': { issue: 1806, makes: 'up to 2 geometries, 2 materials in a smoke run' },
@@ -141,54 +142,7 @@ export const KNOWN_MAKERS = {
   'src/vehicle/utvModel.js': { issue: 1801, makes: 'a vehicle\'s parts whenever one is built in play (not seen on the runs measured)' },
   'src/vehicle/vauclairModel.js': { issue: 1801, makes: 'a vehicle\'s parts whenever one is built in play (not seen on the runs measured)' },
   'src/vehicle/yakDetail.js': { issue: 1801, makes: 'a vehicle\'s parts whenever one is built in play (not seen on the runs measured)' },
-  // The girls' kit, the items, the workshop's props and the effects no run measured: which of them play builds depends on what the girls choose.
-  'src/effects/hazeLayer.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
-  'src/effects/rain.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
-  'src/effects/snow.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
-  'src/items/boosterPack.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
-  'src/items/bottle.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
-  'src/items/bottleModels.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
-  'src/items/bottlesHost.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
-  'src/items/brushwood.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
-  'src/items/feedBucket.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
-  'src/items/fuelTank.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
-  'src/items/generatorModel.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
-  'src/items/hose.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
-  'src/items/jerryCan.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
-  'src/items/jumpLeads.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
-  'src/items/powerHost.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
-  'src/items/rackHost.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
-  'src/items/slungCoat.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
-  'src/items/toolModels.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
-  'src/items/toolbox.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
-  'src/items/towRope.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
-  'src/items/tractorWorkHost.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
-  'src/items/winch.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
-  'src/items/woodOnTrailers.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
-  'src/items/woodPieces.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
-  'src/npc/companion.js': { issue: 1641, makes: 'what a girl wears or carries whenever it is built in play (not seen on the runs measured)' },
-  'src/npc/companionControlHands.js': { issue: 1641, makes: 'what a girl wears or carries whenever it is built in play (not seen on the runs measured)' },
-  'src/npc/eyelids.js': { issue: 1641, makes: 'what a girl wears or carries whenever it is built in play (not seen on the runs measured)' },
-  'src/npc/eyes.js': { issue: 1641, makes: 'what a girl wears or carries whenever it is built in play (not seen on the runs measured)' },
-  'src/npc/face.js': { issue: 1641, makes: 'what a girl wears or carries whenever it is built in play (not seen on the runs measured)' },
-  'src/npc/figure.js': { issue: 1641, makes: 'what a girl wears or carries whenever it is built in play (not seen on the runs measured)' },
-  'src/npc/helmetModel.js': { issue: 1641, makes: 'what a girl wears or carries whenever it is built in play (not seen on the runs measured)' },
-  'src/workshop/bench.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
-  'src/workshop/chargerModel.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
-  'src/workshop/deskModel.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
-  'src/workshop/jackModel.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
-  'src/workshop/manualHost.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
-  'src/workshop/manualModel.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
-  'src/workshop/notebook.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
-  'src/workshop/notebookModel.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
-  'src/workshop/pitHost.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
-  'src/workshop/shedView.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
-  'src/workshop/sparesModel.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
-  'src/workshop/sparesShelf.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
-  'src/workshop/toolBoard.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
-  'src/workshop/toolBoardModel.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
-  'src/workshop/tyreRackModel.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
-  'src/workshop/yardPick.js': { issue: 1806, makes: 'its model or effect whenever it is built in play (not seen on the runs measured)' },
+  'src/npc/helmetModel.js': { issue: 1641, makes: 'up to 14 geometries, 2 materials (her helmet and goggles) in a smoke run, on one run of six' },
 };
 
 /** The kinds counted, by the flag three.js sets in each constructor. */
@@ -209,7 +163,7 @@ export function installBuildCounter(kinds) {
   // The first of the game's own functions on the stack: `name src/dir/file.js`, its line left off so the list holds as the file changes.
   const makerOf = (stack) => {
     for (const line of stack.split('\n').slice(1)) {
-      const m = line.match(/at (?:new |async )?(?:(\S+) \()?\S*?\/(src\/[^?:)]+)/);
+      const m = line.match(/at (?:new |async )?(?:(.+?) \()?[^\s(]*?\/(src\/[^?:)]+)/); // `Foo.bar [as baz] (`, `get mesh (` and `new Foo (` too
       if (m) return `${m[1] ?? '(anon)'} ${m[2]}`;
     }
     return '(not the game)';
@@ -282,11 +236,14 @@ export function readBuilt() {
   return { records: b.records, frames: b.frame - (b.startFrame ?? b.frame), paused: b.paused };
 }
 
-/** The file a maker is in: `fitGirlsBelts src/npc/beltSurface.js` is `src/npc/beltSurface.js`. */
-export const fileOf = (maker) => maker.split(' ')[1] ?? maker;
+/** The file a maker is in: `fitGirlsBelts src/npc/beltSurface.js` is `src/npc/beltSurface.js`; a build with no game function on its stack has none. */
+export const fileOf = (maker) => (maker.includes(' src/') ? maker.slice(maker.indexOf(' src/') + 1) : null);
+
+/** The list's line a maker comes under: its own (`Game.frame src/game.js`) if it has one, else its file's, else none. */
+export const lineFor = (maker, known = KNOWN_MAKERS) => (maker in known ? maker : fileOf(maker) in known ? fileOf(maker) : null);
 
 /**
- * The run's records against the list: a maker in a file not on it fails naming the function, what it made and what the run was doing, and the
+ * The run's records against the list: a maker with no line on it (by its function, or by its file) fails naming the function, what it made and what the run was doing, and the
  * lines of an issue none of whose files built anything fail as stale, so the list only shrinks. Returns { makers, failures, stale, total, frames },
  * `makers` each maker's counts by kind.
  */
@@ -304,14 +261,14 @@ export function checkBuilt({ records, frames = 0 }, known = KNOWN_MAKERS) {
   const kinds = (m) => Object.entries(m.kinds).map(([k, n]) => `${n} ${plural(k, n)}`).join(', ');
   const doing = (m) => [...m.doing].slice(0, 3).join('; ') + (m.doing.size > 3 ? `; and ${m.doing.size - 3} more` : '') || 'between the steps';
   const failures = [...makers.values()]
-    .filter((m) => !(fileOf(m.maker) in known))
+    .filter((m) => !lineFor(m.maker, known))
     .map((m) => `built in play: ${m.maker} made ${kinds(m)} in ${m.frames.size} frames, while ${doing(m)}`);
-  const seenFiles = new Set([...makers.keys()].map(fileOf));
-  const seenIssues = new Set(Object.entries(known).filter(([f]) => seenFiles.has(f)).map(([, v]) => v.issue));
+  const seenLines = new Set([...makers.keys()].map((m) => lineFor(m, known)).filter(Boolean));
+  const seenIssues = new Set(Object.entries(known).filter(([k]) => seenLines.has(k)).map(([, v]) => v.issue));
   const stale = Object.entries(known)
     .filter(([, v]) => !seenIssues.has(v.issue))
     .map(([f, v]) => `built in play: ${f} is in KNOWN_MAKERS (tools/builtInPlay.mjs) under #${v.issue}, and nothing under #${v.issue} built anything: take its lines out`);
-  const list = [...makers.values()].sort((a, b) => b.total - a.total).map((m) => ({ maker: m.maker, total: m.total, kinds: kinds(m), frames: m.frames.size, issue: known[fileOf(m.maker)]?.issue }));
+  const list = [...makers.values()].sort((a, b) => b.total - a.total).map((m) => ({ maker: m.maker, total: m.total, kinds: kinds(m), frames: m.frames.size, issue: known[lineFor(m.maker, known)]?.issue }));
   return { makers: list, failures, stale, total: records.length, frames };
 }
 

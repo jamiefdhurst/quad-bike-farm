@@ -174,17 +174,11 @@ export async function pressPrompts({ wait, leftOut }) {
   const items = [...g.interaction.items];
   for (const item of items) {
     if (skip.has(item.target)) continue;
-    window.smokeDoing = (() => { // the prompt's action, as a player reads it
-      try {
-        const p = item.prompt();
-        return `prompt "${typeof p === 'string' ? p : p?.action ?? '?'}"`;
-      } catch {
-        return 'a prompt';
-      }
-    })();
     try {
       if (item.isAvailable && !item.isAvailable()) continue;
-      if (!offersAction(item.prompt())) continue;
+      const said = item.prompt();
+      if (!offersAction(said)) continue;
+      window.smokeDoing = `prompt "${typeof said === 'string' ? said : said.action}"`; // what is built in play is put down to it (builtInPlay.mjs, #1787)
       const box = new g.camera.position.constructor();
       const t = item.target;
       t.updateWorldMatrix?.(true, false);
