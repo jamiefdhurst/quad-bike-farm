@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
-import { FarDetail, detailLevel, isSmallPart, isSpeck, pointsAcross, pixelsPerRadian, SPECK_LAYER, VEHICLE_NAMES, BARN_PROP_NAMES, SET_PIECE_NAMES } from '../src/world/farDetail.js';
+import { FarDetail, detailLevel, isSmallPart, isSmallThing, isSpeck, pointsAcross, pixelsPerRadian, SPECK_LAYER, VEHICLE_NAMES, BARN_PROP_NAMES, SET_PIECE_NAMES } from '../src/world/farDetail.js';
 import { DEFAULT_GRAPHICS_PARAMS } from '../src/core/graphics.js';
 import { insideBarn } from '../src/world/barn.js';
 import { LAYOUT } from '../src/world/layout.js';
@@ -481,6 +481,42 @@ describe('small things far away', () => {
     const off = new FarDetail(scene, { ...params, smallShadowDistance: 0 });
     off.update(new THREE.Vector3(500, 0, 0), 0, true);
     expect(mug.castShadow).toBe(true);
+  });
+
+  it('stops a thing small as a whole casting past the distance, though each of its parts is bigger than a small part (#1765)', () => {
+    // A toolbox: sides, ends and a tray, each over a small part's size (a 0.3 m box reaches 0.26 m from its middle), the whole of it under 0.5 m.
+    const toolbox = new THREE.Group();
+    toolbox.name = 'toolbox';
+    const sides = [-0.12, 0.12].map((x) => {
+      const m = box(0.3);
+      m.position.x = x;
+      m.castShadow = true;
+      toolbox.add(m);
+      return m;
+    });
+    // A rack of the same parts spread over two metres is not small, so its parts keep their shadows.
+    const rack = new THREE.Group();
+    rack.name = 'rack';
+    const rails = [-0.85, 0.85].map((x) => {
+      const m = box(0.3);
+      m.position.x = x;
+      m.castShadow = true;
+      rack.add(m);
+      return m;
+    });
+    toolbox.position.set(40, 0, 0);
+    rack.position.set(40, 0, 5);
+    const scene = sceneWith(toolbox, rack);
+    scene.updateMatrixWorld(true);
+    expect(isSmallPart(sides[0])).toBe(false);
+    expect(isSmallThing(toolbox)).toBe(true);
+    expect(isSmallThing(rack)).toBe(false);
+    const far = new FarDetail(scene, params);
+    far.update(new THREE.Vector3(0, 0, 0), 0, true);
+    expect(sides.every((m) => !m.castShadow)).toBe(true);
+    expect(rails.every((m) => m.castShadow)).toBe(true);
+    far.update(new THREE.Vector3(35, 0, 0), 0, true);
+    expect(sides.every((m) => m.castShadow)).toBe(true);
   });
 
   it('finds things added later, and gives a shadow back to one taken out while off', () => {
