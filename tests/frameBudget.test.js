@@ -43,8 +43,8 @@ describe('the frame budget', () => {
     expect(check(m).missing).toEqual(['village']);
   });
 
-  it('keeps spawn at the budget it was given once the far strips, oaks and bushes were drawn in big tiles (#1076): about 8% over 355 calls and 1.87M triangles', () => {
-    expect(BUDGETS.spawn).toEqual({ calls: 390, triangles: 2.03e6 });
+  it('keeps spawn at the budget it was given once the ruts and the loose things\' shadows stopped drawing for nothing (#1765): about 8% over 311 calls', () => {
+    expect(BUDGETS.spawn).toEqual({ calls: 340, triangles: 2.03e6 });
   });
 
   it('has a budget for what is left out of the spots, which is not a spot to stand at (#597)', () => {
@@ -99,7 +99,7 @@ describe('counting the draws (#597)', () => {
     return o;
   };
 
-  const standIn = ({ pool = [], stock = 0 } = {}) => {
+  const standIn = ({ pool = [], stock = 0, onFrame = () => {} } = {}) => {
     const scene = node('scene', { isMesh: false });
     const flock = node('flock');
     const wall = node('wall');
@@ -163,6 +163,7 @@ describe('counting the draws (#597)', () => {
     vi.stubGlobal('window', { game: g });
     vi.stubGlobal('performance', { now: () => 0 });
     vi.stubGlobal('requestAnimationFrame', (f) => {
+      onFrame(g, scene);
       dog.visible = true;
       info.render.frame++;
       info.render.calls += all.filter((o) => o.isMesh && attached(o)).length;
@@ -249,6 +250,29 @@ describe('counting the draws (#597)', () => {
     vi.stubGlobal('setTimeout', (f) => { during.push(all.every((o) => o.parent === scene || o.parent === lamp)); f(); });
     await measureInPage({ ...args, dwell: 1 });
     expect(during).toEqual([true]);
+  });
+
+  it('holds off the far detail\'s own look while it counts, so a car idling by the spot is not taken out of its merge mid-count (#1765)', async () => {
+    // The game's world looks at the far detail every frame (every quarter second of the game's time, which on a slow machine is every frame). A look that
+    // is not from scratch takes an idling car's shaking steering wheel out of its merge: one call more, as on CI's spawn (391 against 390).
+    const wheel = node('steeringWheel');
+    const looks = [];
+    const { g, calls, all, scene } = standIn({ onFrame: (g) => g.world.farDetail.update({}, 0.25) });
+    all.push(wheel);
+    const real = g.world.farDetail.update;
+    g.world.farDetail.update = function (p, dt, now = false, fresh = false) {
+      looks.push(fresh);
+      if (fresh) wheel.parent?.remove(wheel); // judged from scratch, everything has held still: the wheel is in the merge
+      else if (!wheel.parent) scene.add(wheel); // it has moved since the last look: out of the merge, a call of its own
+      return real.call(this, p, dt, now, fresh);
+    };
+    const mine = g.world.farDetail.update;
+    const r = await measureInPage(args);
+    expect(r.spots.yard.calls).toBe(2); // the wall and the lamp, the wheel still merged
+    expect(calls.fresh.length).toBeGreaterThan(0);
+    expect(g.world.farDetail.update).toBe(mine); // the game's look is back once it has counted
+    g.world.farDetail.update({}, 0.25);
+    expect(looks.at(-1)).toBe(false);
   });
 
   it('finishes what the page does a little at a time after Ready before it counts, and looks at the far detail from scratch', async () => {

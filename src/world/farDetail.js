@@ -49,6 +49,9 @@ const MERGE_FAR_EVERY = 2; // s between looks at one further off, about
 const MERGES_A_LOOK = 1; // roots merged again in one look at the scene, so a crowd of vehicles that all stop at once is not all done in one frame
 
 const SMALL = 0.15; // m: a part with a bounding sphere smaller than this is a small part
+const SMALL_THING = 0.5; // m: a loose thing no more than this from its middle to its furthest corner (a toolbox, a jerry can, a manual) is small as a whole (#1765)
+// The animals that walk about on their own are never small things: a cat crossing open ground keeps its shadow however far off it is.
+const CREATURES = ['cat', 'dog', 'rabbits', 'pheasants', 'flock', 'farmAnimals', 'farmBirds'];
 const MARGIN = 5; // m: a vehicle crossing a distance has to come this far back before it changes again, so it doesn't flicker on the line
 const FULL_MARGIN = 10; // m: the full version of a set piece holds this far past `fullDistance` once drawn, so the swap doesn't flicker on the line
 const EVERY = 0.25; // s between looks at the scene
@@ -84,6 +87,19 @@ export function isSmallPart(mesh) {
   if (!(geo.boundingSphere.radius < SMALL)) return false;
   for (const m of [].concat(mesh.material)) if (m?.emissive && m.emissive.getHex() !== 0 && m.emissiveIntensity > 0) return false;
   return true;
+}
+
+/** Whether `o` (a scene child) is a small thing as a whole: its meshes all within `SMALL_THING` of the middle of their bounds. */
+export function isSmallThing(o) {
+  if (o.isInstancedMesh || CREATURES.includes(o.name)) return false;
+  o.updateWorldMatrix(true, true);
+  const box = new THREE.Box3();
+  o.traverse((m) => {
+    if (!m.isMesh || !m.geometry) return;
+    if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+    box.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld));
+  });
+  return !box.isEmpty() && box.getSize(new THREE.Vector3()).length() / 2 <= SMALL_THING;
 }
 
 /**
@@ -328,8 +344,11 @@ export class FarDetail {
   findSmall(o) {
     if (this.seen.has(o)) return;
     this.seen.add(o);
+    // A thing small as a whole is small in every part, though a toolbox's sides or a jerry can's panels are each bigger than a small part: 67 of the
+    // spawn's shadow calls were four such things 40 to 55 m off (#1765).
+    const whole = isSmallThing(o);
     o.traverse((m) => {
-      if (m.isMesh && !m.isInstancedMesh && m.castShadow && isSmallPart(m)) this.small.push({ mesh: m, off: false });
+      if (m.isMesh && !m.isInstancedMesh && m.castShadow && (whole ? !m.isSkinnedMesh && !m.userData.keepFar : isSmallPart(m))) this.small.push({ mesh: m, off: false });
     });
   }
 
