@@ -32,15 +32,24 @@ export const BATCH_SIZE = 4;
 // Worked by /perf (measured before and after) and /tidy (checked for drift), each in its own way, so never in a batch.
 export const NOT_BATCHED = ['🚀 performance', '🧩 cohesion'];
 
-// The freeze (#1776). While the issue it waits on is open, nothing that adds to the world or the frame is started: Jamie agreed on 10 December 2026
-// to hold every feature and enhancement until the yard spike (#1775) reports, so the spike measures a farm that holds still and nothing more is
-// built on what it may replace (docs/decisions/performance.md, "The rethink"). Bugs, tasks, documentation, tests and walks carry on, and so does
-// performance work whatever its type. It lifts by itself when the issue is closed; `null` here means no freeze.
-export const HOLD = { until: 1775, types: ['✨ feature', '⚡ enhancement'], unless: ['🚀 performance'], decided: 1776 };
+// The freeze (#1776, #1792). While any of the issues it waits on is open, no feature or enhancement is started. It began on 10 December 2026
+// waiting on the yard spike (#1775); the spike missed its kill line and closed, and Jamie agreed to keep the freeze until the three checks that show
+// what a new feature costs have merged: allocation in the perf tool (#1785), the smoke test failing on anything built in a frame of play (#1787) and
+// the `Cost:` line on issues (#1788). Bugs, tasks, documentation, tests and walks carry on, and so does performance work whatever its type. It
+// lifts by itself when the last of them is closed; `null` here means no freeze. docs/decisions/process.md, "The freeze".
+export const HOLD = { until: [1785, 1787, 1788], types: ['✨ feature', '⚡ enhancement'], unless: ['🚀 performance'], decided: 1776 };
 
-/** Whether the freeze holds an issue: one of the held types, not performance work, while the issue the freeze waits on is among the open numbers. */
+/** The issues the freeze still waits on: those of its list among the open numbers. */
+export function waitingOn(openNumbers, hold = HOLD) {
+  return hold ? hold.until.filter((n) => openNumbers.includes(n)) : [];
+}
+
+/** "#1785, #1787 and #1788 are", or "#1787 is": the issues still waited on, ready for "open". */
+const named = (numbers) => (numbers.length > 1 ? `${numbers.slice(0, -1).map((n) => `#${n}`).join(', ')} and #${numbers.at(-1)} are` : `#${numbers[0]} is`);
+
+/** Whether the freeze holds an issue: one of the held types, not performance work, while any issue the freeze waits on is among the open numbers. */
 export function held(issue, openNumbers, hold = HOLD) {
-  if (!hold || !openNumbers.includes(hold.until)) return false;
+  if (!waitingOn(openNumbers, hold).length) return false;
   return issue.labels.some((l) => hold.types.includes(l)) && !issue.labels.some((l) => hold.unless.includes(l));
 }
 
@@ -48,7 +57,7 @@ export function held(issue, openNumbers, hold = HOLD) {
 export function heldLine(issues, openNumbers, hold = HOLD) {
   const n = issues.filter((i) => held(i, openNumbers, hold)).length;
   if (!n) return '';
-  return `Held while #${hold.until} is open: ${n} feature${n > 1 ? 's and enhancements' : ' or enhancement'} (the freeze, #${hold.decided}). Bugs, tasks, tests, docs and performance work carry on.`;
+  return `Held while ${named(waitingOn(openNumbers, hold))} open: ${n} feature${n > 1 ? 's and enhancements' : ' or enhancement'} (the freeze, #${hold.decided}). Bugs, tasks, tests, docs and performance work carry on.`;
 }
 
 /** Milestones in run order: by the number their title starts with (so 10 comes after 9), then by title; one without a number last. */
@@ -149,7 +158,7 @@ export function checkBatch(numbers, issues, ordered) {
   chosen.forEach((i, k) => {
     const n = [...new Set(numbers)][k];
     if (!i) return problems.push([n, ['not an open issue']]);
-    const why = [...(ordered.includes(i) ? [] : [held(i, issues.map((x) => x.number)) ? `held by the freeze (#${HOLD.decided}) while #${HOLD.until} is open` : 'not eligible']), ...(k ? goesWith(chosen[0] ?? i, i) : unbatchable(i))];
+    const why = [...(ordered.includes(i) ? [] : [held(i, issues.map((x) => x.number)) ? `held by the freeze (#${HOLD.decided}) while ${named(waitingOn(issues.map((x) => x.number)))} open` : 'not eligible']), ...(k ? goesWith(chosen[0] ?? i, i) : unbatchable(i))];
     if (why.length) problems.push([n, why]);
   });
   return problems;
@@ -187,7 +196,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     }
     const is = held(i, openNumbers);
     console.log(is
-      ? `#${i.number} is held while #${HOLD.until} is open (the freeze, #${HOLD.decided}): it is labelled ${i.labels.filter((l) => HOLD.types.includes(l)).join(' and ')} and is not performance work.`
+      ? `#${i.number} is held while ${named(waitingOn(openNumbers))} open (the freeze, #${HOLD.decided}): it is labelled ${i.labels.filter((l) => HOLD.types.includes(l)).join(' and ')} and is not performance work.`
       : `#${i.number} is not held.`);
     process.exit(is ? 1 : 0);
   }
