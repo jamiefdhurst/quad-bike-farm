@@ -4,9 +4,18 @@
 // and the median kept, and a change smaller than NOISE is called "same" rather than a win.
 import { BUDGETS } from './frameBudget.mjs';
 
-/** Budgets that only mean something on a real GPU, checked locally and never in CI. */
+/**
+ * Budgets that only mean something on a real GPU, checked locally and never in CI.
+ *
+ * The frame's numbers are a target, not a description of today (#1779): an ordinary laptop at 30 frames a second at full detail, so 33 ms a
+ * frame with the CPU slowed twice at a laptop's screen (`--laptop`), no frame over 100 ms there, and 14 ms on Jamie's Mac unslowed. Every
+ * spot over is reported as over, however many are, and a number here is changed only on Jamie's word, never to fit what was measured (the
+ * old 18 followed the game up from 8, docs/decisions/performance.md, "The rethink"). Provisional until a real laptop is measured.
+ */
 export const LOCAL_BUDGETS = {
-  ms: 18, // the game's own work a frame at any spot (the simulation and handing the frame over), on Jamie's Mac: the slowest spots hold about 17 ms since the bigger farm, plus the tool's noise (#1041; it was 8, which no spot with anything to see met)
+  ms: 14, // the game's own work a frame at any spot (the simulation and handing the frame over), on Jamie's Mac unslowed: the laptop's 33 ms over the 2.3 times `--laptop` slows a frame (#1779; it was 18, then what the slowest spots held)
+  laptopMs: 33, // the same, measured with `--laptop`: 30 frames a second on an ordinary laptop (#1779)
+  laptopWorstMs: 100, // the longest frame at any spot measured with `--laptop` (#1779)
   readyS: 2.5, // seconds from opening the page to "Ready" (.claude/rules/checking.md)
   allocKb: 1000, // KB the game allocates a frame, sat at the spawn or riding a quad flat out (`--alloc`): October's level (#174, #1785)
 };
@@ -14,6 +23,27 @@ export const LOCAL_BUDGETS = {
 /** How far a measured number has to move to count as a change, not run-to-run noise. Two builds of the same game on Jamie's Mac differed by up
  * to 1 ms a frame at a spot and 3 ms in the worst frame; calls and triangles drift a little with main between a before and an after. */
 export const NOISE = { calls: 25, triangles: 20000, ms: 1.2, worstMs: 4, p99Ms: 4, longFrames: 1, readyS: 0.2, mb: 0.5, allocKb: 150, allocMbS: 10 };
+
+/** What `--laptop` measures with (#1779): Chrome's CPU slowed twice, which slows the game's frame about 2.3 times, for a mid-range laptop
+ * processor's one thread against an M4 Max's (1.9 to 2.4 times in Geekbench 6 single-core; docs/decisions/performance.md), and
+ * a laptop's 1920 by 1080 screen at one pixel a point. The GPU is not slowed: what integrated graphics does with the scene waits for a real one. */
+export const LAPTOP = { throttle: 2, screen: { width: 1920, height: 1080, deviceScaleFactor: 1 } };
+/** The page's size unless `--laptop` says otherwise, and what a result from before #1779, which doesn't say, was measured at. */
+export const MAC_SCREEN = { width: 1600, height: 1000, deviceScaleFactor: 2 };
+
+/** What a result was measured with, as words: an old result with nothing recorded was the Mac's screen unslowed. */
+export function measuredWith(m) {
+  const t = m.throttle ?? 1;
+  const s = m.screen ?? MAC_SCREEN;
+  return `${t === 1 ? 'the CPU unslowed' : `the CPU slowed ${t} times`} at ${s.width} by ${s.height}, ${s.deviceScaleFactor}x`;
+}
+
+/** Why two results can't be compared (measured with different slowing or screens), or '' when they can (#1779). */
+export function incomparable(before, after) {
+  const a = measuredWith(before);
+  const b = measuredWith(after);
+  return a === b ? '' : `the before was measured with ${a} and the after with ${b}; measure both the same way`;
+}
 
 /** Where `--alloc` samples the heap (#1785): sat in the car at the spawn as the game opens, and on a quad ridden flat out. */
 export const ALLOC_PLACES = { spawn: 10, ride: 20 }; // seconds each
@@ -83,14 +113,24 @@ export function combineRuns(runs) {
   return alloc ? { load, spots, alloc } : { load, spots };
 }
 
-/** Each number over its budget, as lines: the frame budget's calls and triangles and the local ms and load time. */
+/**
+ * Each number over its budget, as lines: the frame budget's calls and triangles and the local ms and load time. The ms a frame is held to
+ * the Mac's budget unslowed, to the laptop's (and its longest frame) for a run measured with `--laptop`, and to neither at any other slowing;
+ * the frame budget's calls and triangles only at the screen CI counts them in.
+ */
 export function overBudget(m) {
   const over = [];
+  const throttle = m.throttle ?? 1;
+  const frameMs = m.laptop ? LOCAL_BUDGETS.laptopMs : throttle === 1 ? LOCAL_BUDGETS.ms : undefined;
+  const who = m.laptop ? ' on the laptop' : '';
+  // CI's calls and triangles are counted in its own window, 1000 points high (tools/frameBudget.mjs); a laptop's wider screen sees more.
+  const sameWindow = (m.screen ?? MAC_SCREEN).height === MAC_SCREEN.height;
   for (const [spot, s] of Object.entries(m.spots)) {
-    const b = BUDGETS[spot];
+    const b = sameWindow ? BUDGETS[spot] : undefined;
     if (b && s.calls > b.calls) over.push(`${spot}: ${Math.round(s.calls)} calls > ${b.calls}`);
     if (b && s.triangles > b.triangles) over.push(`${spot}: ${(s.triangles / 1e6).toFixed(2)}M triangles > ${(b.triangles / 1e6).toFixed(1)}M`);
-    if (s.ms > LOCAL_BUDGETS.ms) over.push(`${spot}: ${s.ms.toFixed(1)} ms a frame > ${LOCAL_BUDGETS.ms}`);
+    if (frameMs !== undefined && s.ms > frameMs) over.push(`${spot}: ${s.ms.toFixed(1)} ms a frame${who} > ${frameMs}`);
+    if (m.laptop && s.worstMs > LOCAL_BUDGETS.laptopWorstMs) over.push(`${spot}: ${s.worstMs.toFixed(1)} ms worst frame on the laptop > ${LOCAL_BUDGETS.laptopWorstMs}`);
   }
   if (m.load?.readyS > LOCAL_BUDGETS.readyS) over.push(`load: ${m.load.readyS.toFixed(2)} s to Ready > ${LOCAL_BUDGETS.readyS}`);
   for (const [place, a] of Object.entries(m.alloc ?? {})) {
@@ -159,6 +199,7 @@ export function report(after, before) {
   if (slow.length) lines.push('', `Slowest features (ms): ${slow.join('; ')}.`);
   const stutter = Object.entries(after.spots).filter(([, s]) => s.causes?.length).map(([spot, s]) => `${spot}: ${s.causes.join(' / ')}`);
   if (stutter.length) lines.push('', `Long frames and what caused them: ${stutter.join('; ')}.`);
+  if (after.throttle !== undefined || after.laptop) lines.push('', `Measured with ${measuredWith(after)}${after.laptop ? ' (`--laptop`, held to the laptop\'s frame)' : ''}.`);
   if (before) lines.push('', `Overall: ${verdict(after, before)}.`);
   const over = overBudget(after);
   if (over.length) lines.push('', `Over budget: ${over.join('; ')}.`);
