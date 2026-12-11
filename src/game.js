@@ -10631,7 +10631,7 @@ export class Game {
   onTheGround(item) {
     if (item.held || item.carried || item.model.parent !== this.scene || !item.model.visible) return false;
     const m = item.model.position;
-    return Math.abs(m.y - this.world.groundHeightAt(m.x, m.z)) < 0.12; // the drawn ground, off the 1 m grid: asked of everything lying out each frame (#1782)
+    return Math.abs(m.y - this.world.heightAt(m.x, m.z)) < 0.12;
   }
 
   /** Each frame: note what is lying out, sink it into long grass and hide it from a distance, and Jess gives in after a while. */
