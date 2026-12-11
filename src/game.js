@@ -1103,6 +1103,12 @@ export class Game {
     this.mirrorParams = { ...DEFAULT_MIRROR_PARAMS };
     this.mirrorViews = new Map(); // unit -> its MirrorView, made the first time you drive it
     this.mirrorFrame = 0;
+    this.mirrorMovers = (add) => { // what could move in a mirror, besides the vehicle itself: the girls, other vehicles, the lane's traffic and kids
+      for (const c of this.companions) add(c.root);
+      for (const u of this.units) add(u.quad.model);
+      const tv = this.trafficHost?.view;
+      if (tv) for (const map of [tv.shown, tv.kidBikes]) for (const body of map.values()) add(body.object);
+    };
     registerTuning('Mirrors', this.mirrorParams, MIRROR_PARAM_RANGES);
     // The field sprayer behind a quad with a rack (vehicle/sprayerTrailer.js; the job is world/spraying.js).
     this.sprayer = new SprayerTrailer({ scene: this.scene, world: this.world });
@@ -5301,7 +5307,7 @@ export class Game {
     const model = unit.quad.model;
     const ahead = new THREE.Vector3(0, 0, 1).applyQuaternion(model.getWorldQuaternion(new THREE.Quaternion()));
     if (!lookingForward(this.camera.getWorldDirection(new THREE.Vector3()), ahead, p.lookAngle)) return;
-    const turn = mirrorTurn(this.mirrorFrame++, p.every, view.count);
+    const turn = mirrorTurn(this.mirrorFrame++, view.moving(ahead, this.mirrorMovers) ? p.every : p.stillEvery, view.count);
     if (turn === null) return;
     const hidden = [model];
     for (const c of this.companions) {

@@ -416,8 +416,9 @@ export const FAQ_SECTIONS = [
         q: 'Do the mirrors work?',
         a: `In the Tor and the Crag, the Yak and every car (yours and the girls'), yes: the door or wing mirrors and the rear-view mirror show what is
           behind you, so you can back a trailer up, or see who is following. They are fixed where they are, not adjustable, and only the vehicle you are driving
-          has live ones; you see them when you look forward. You are not in the picture, but the trailer and everyone else are. If a mirror seems to cost you
-          frames, the Tune tab's "Mirrors" folder turns them off or draws them less often.`,
+          has live ones; you see them when you look forward. You are not in the picture, but the trailer and everyone else are. To keep them cheap they
+          leave out what is too small or too far off to see in a mirror, and while you and everything near you stand still they are drawn less often.
+          If a mirror seems to cost you frames, the Tune tab's "Mirrors" folder turns them off or draws them less often.`,
         tip: 'The Tor and the Crag, the Yak and the cars have working mirrors: look at them when you back a trailer.',
       },
       {
