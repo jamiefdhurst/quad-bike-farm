@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { MIRROR_LIFT_FRAGMENT, MIRROR_LIFT_PARS, mirrorLift } from './mirrorLift.js';
 
 // Mud thrown by the tyres: clumps flung up off the back of each tyre when it
 // rolls through mud, a roost of dirt kicked out behind spinning wheels, and
@@ -32,6 +33,7 @@ const fragmentShader = /* glsl */ `
   varying float vSeed;
   uniform vec3 uLight;
   #include <fog_pars_fragment>
+  ${MIRROR_LIFT_PARS}
   void main() {
     vec2 uv = gl_PointCoord - 0.5;
     // Lumpy outline, different for each clump.
@@ -44,6 +46,7 @@ const fragmentShader = /* glsl */ `
     float spec = smoothstep(0.1, 0.0, length(uv - vec2(-0.08, -0.12))) * 0.25;
     gl_FragColor = vec4(uLight * (vColor * shade + spec), 1.0);
     #include <fog_fragment>
+    ${MIRROR_LIFT_FRAGMENT}
   }
 `;
 
@@ -84,6 +87,7 @@ export class MudSpray {
       fragmentShader,
       fog: true,
     });
+    this.material.uniforms.uMirrorLift = mirrorLift; // shared, so a mirror switches them all at once (mirrorLift.js)
     this.points = new THREE.Points(geo, this.material);
     this.points.frustumCulled = false;
     scene.add(this.points);

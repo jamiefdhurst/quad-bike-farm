@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { MIRROR_LIFT_FRAGMENT, MIRROR_LIFT_PARS, mirrorLift } from './mirrorLift.js';
 import { condensation } from '../engine/heat.js';
 
 // Exhaust smoke. One soft puff per firing pulse, so at idle you can see the
@@ -116,6 +117,7 @@ const fragmentShader = /* glsl */ `
   uniform vec3 uLight;
   uniform vec3 uTint;
   #include <fog_pars_fragment>
+  ${MIRROR_LIFT_PARS}
   float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
   float noise(vec2 p) {
     vec2 i = floor(p);
@@ -134,6 +136,7 @@ const fragmentShader = /* glsl */ `
     float shade = 0.82 + 0.18 * (0.5 - uv.y);
     gl_FragColor = vec4(uLight * uTint * vGray * shade, a * vAlpha);
     #include <fog_fragment>
+    ${MIRROR_LIFT_FRAGMENT}
   }
 `;
 
@@ -176,6 +179,7 @@ export class ExhaustSmoke {
       depthWrite: false,
       fog: true,
     });
+    this.material.uniforms.uMirrorLift = mirrorLift; // shared, so a mirror switches them all at once (mirrorLift.js)
     this.points = new THREE.Points(geo, this.material);
     this.points.frustumCulled = false;
     this.points.renderOrder = 2;

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mirrorLift } from '../effects/mirrorLift.js';
 
 // Working mirrors (#61, was TODO 166). A glass is any mesh a vehicle's model names 'mirrorGlass' (its face looking back, along -Z).
 // While you drive that vehicle, and look forward, a camera at each glass renders the world behind it, one mirror a pass, into a small
@@ -159,7 +160,9 @@ export class MirrorView {
     const shadows = renderer.shadowMap.autoUpdate;
     renderer.shadowMap.autoUpdate = false; // the sun's shadows as the last full frame drew them
     renderer.setRenderTarget(g.target);
+    mirrorLift.value = 1; // the smoke, dust and spray lifted as the old picture lifted them
     renderer.render(scene, cam);
+    mirrorLift.value = 0;
     renderer.setRenderTarget(previous);
     renderer.shadowMap.autoUpdate = shadows;
     hidden.forEach((o, i) => (o.visible = was[i]));
