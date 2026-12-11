@@ -209,6 +209,20 @@ describe('a run', () => {
     expect(t.quad.parkBrake).toBe(false);
     expect(t.quad.pto).toEqual({ throttle: 0, load: 0 });
   });
+  it('leaves her exhaust alone while she is set up with her engine off, a quad on the rollers and a run on (#1782)', () => {
+    const t = setup();
+    arrive(t);
+    t.step(100); // her last puffs from driving in are gone
+    expect(t.host.van.engine.state).toBe('off');
+    const simulate = vi.spyOn(t.host.smoke, 'simulate');
+    const ground = vi.spyOn(t.game.world, 'groundHeightAt');
+    t.park();
+    t.item.interact();
+    t.step(30);
+    expect(t.host.run.active).toBe(true);
+    expect(simulate).not.toHaveBeenCalled();
+    expect(ground).not.toHaveBeenCalled();
+  });
   it('writes the result down, hands over the slip and puts it on the sheet', () => {
     const t = setup();
     arrive(t);
