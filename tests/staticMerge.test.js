@@ -481,6 +481,8 @@ describe('a merge built a few milliseconds a frame (#1819)', () => {
     scene.updateMatrixWorld(true);
     const fd = new FarDetail(scene, { ...DEFAULT_GRAPHICS_PARAMS });
     const at = new THREE.Vector3(0, 0, 5);
+    fd.update(at, 0.1); // the game's first frame, before the card shows
+    expect(drawn(root)).toHaveLength(18);
     let frames = 0;
     while (!fd.mergeAhead(at, 0) && frames < 100) frames++; // no time at all a frame: a mesh each
     expect(frames).toBeGreaterThan(1);
@@ -498,6 +500,7 @@ describe('a merge built a few milliseconds a frame (#1819)', () => {
     scene.updateMatrixWorld(true);
     const fd = new FarDetail(scene, { ...DEFAULT_GRAPHICS_PARAMS });
     const at = new THREE.Vector3(0, 0, 5);
+    fd.update(at, 0.1); // the game's first frame
     expect(fd.mergeAhead(at, 0)).toBe(false);
     fd.update(at, 0.01); // the click
     expect(fd.mergeAhead(at, 0)).toBe(true); // does nothing now

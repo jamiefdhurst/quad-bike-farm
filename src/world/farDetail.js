@@ -165,13 +165,13 @@ export class FarDetail {
     this.looks = 0;
     this.merging = new Set(); // the roots it has looked at, so a switch off puts them all back
     this.mergedAhead = false; // whether the merge behind the start card is done, or play began first (`mergeAhead`)
+    this.aheadAt = null; // `elapsed` when the merge behind the start card began: once it has moved on, play has begun
   }
 
   /** Looks at the scene from `position` every quarter second (always when `now`). With `fresh` (the frame budget's count, #597) each decision is made as if
    * for the first time, without the margins that stop a part flickering on a line: what is drawn is then from where you stand and not from the way the
    * game came there, which depends on how long it has had. */
   update(position, dt, now = false, fresh = false) {
-    this.mergedAhead = true; // play has begun: what the start card did not merge is built within the frame's budget
     this.clock -= dt;
     this.elapsed += dt;
     if (!now && this.clock > 0) {
@@ -199,10 +199,12 @@ export class FarDetail {
 
   /**
    * Behind the start card (#1819): what stands still is merged as if it always had, from where you are, `ms` of it a frame, so play does not open by
-   * building it. Returns whether it is done, after which a call does nothing; so does one once play has begun (`update`).
+   * building it. Returns whether it is done, after which a call does nothing; so does one once play has begun, which `update` (time passing) shows:
+   * what is left is built within the frame's budget. The game's first frame, which places everything before the card shows, comes before it.
    */
   mergeAhead(position, ms) {
-    if (this.mergedAhead) return true;
+    this.aheadAt ??= this.elapsed;
+    if (this.mergedAhead || this.elapsed !== this.aheadAt) return (this.mergedAhead = true);
     const deadline = performance.now() + ms;
     this.mergeStill(position, true, false, deadline);
     if (this.merge.building) return false;
