@@ -64,6 +64,19 @@ export function mirrorTurn(frame, every, count) {
   return Math.floor(frame / every) % count;
 }
 
+/**
+ * A target for a mirror's picture that three.js draws into with the screen's settings (#1784). three keeps one program state a material, and
+ * into an ordinary target it draws with no tone mapping and in linear colour: so every material in a mirror's view changed program on the way
+ * in and again on the way out, working its parameters out each time (113 materials a frame sat in the car at the spawn, 20 MB a second).
+ * Marked as an XR target, three draws into it with the renderer's tone mapping and its texture's colour space, sRGB like the screen's; in
+ * three 0.186 nothing else in WebGLRenderer reads the mark outside an XR session. Stored as plain RGBA8, so the GPU doesn't encode it again.
+ */
+export function pictureTarget(width, height) {
+  const target = new THREE.WebGLRenderTarget(width, height, { depthBuffer: true, colorSpace: THREE.SRGBColorSpace, internalFormat: 'RGBA8' });
+  target.isXRRenderTarget = true;
+  return target;
+}
+
 const _pos = new THREE.Vector3();
 const _q = new THREE.Quaternion();
 const _qYaw = new THREE.Quaternion();
@@ -90,7 +103,10 @@ export class MirrorView {
       // The picture is a plane just behind the glass's back face, on the glass mesh itself so it follows a swinging door. Turned to face
       // back, its u runs the way the camera looking back sees it, which is a mirror's picture: what is on your left behind you is on its left.
       const geo = new THREE.PlaneGeometry(w * 0.94, h * 0.9).rotateY(Math.PI);
-      const mat = new THREE.MeshBasicMaterial({ color: 0xdfe6e6, toneMapped: true }); // shows a picture of the lit world, like a screen
+      // The picture is drawn already tone-mapped and in sRGB, as the screen is (see `pictureTarget`), so the glass reads it back to linear
+      // (three's inline sRGB decode, which it otherwise keeps for video) and doesn't tone-map it a second time.
+      const mat = new THREE.MeshBasicMaterial({ color: 0xdfe6e6, toneMapped: false });
+      mat.defines = { DECODE_VIDEO_TEXTURE: '' };
       const plane = new THREE.Mesh(geo, mat);
       plane.name = 'mirrorPicture';
       plane.position.set((b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, b.min.z - 0.0008);
@@ -119,7 +135,7 @@ export class MirrorView {
     const [pw, ph] = mirrorPictureSize(g.w, g.h, p.size);
     if (!g.target || g.target.width !== pw || g.target.height !== ph) {
       g.target?.dispose();
-      g.target = new THREE.WebGLRenderTarget(pw, ph, { depthBuffer: true });
+      g.target = pictureTarget(pw, ph);
       g.mat.map = g.target.texture;
       g.mat.needsUpdate = true;
     }
