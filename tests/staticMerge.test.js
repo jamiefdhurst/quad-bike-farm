@@ -513,6 +513,23 @@ describe('a merge built a few milliseconds a frame (#1819)', () => {
     expect(fd.mergeAhead(at, 0)).toBe(true);
   });
 
+  it('never merges what moves at a pause later in play, when the card was clicked before the wear was baked', () => {
+    const root = many();
+    const scene = new THREE.Scene();
+    scene.add(root);
+    scene.updateMatrixWorld(true);
+    const fd = new FarDetail(scene, { ...DEFAULT_GRAPHICS_PARAMS });
+    const at = new THREE.Vector3(0, 0, 5);
+    fd.update(at, 0.1); // the game's first frame
+    for (let i = 0; i < 20; i++) { // play, every part turning
+      for (const c of root.children) c.rotation.y += 0.3;
+      root.updateMatrixWorld(true);
+      fd.update(at, 0.1);
+    }
+    expect(fd.mergeAhead(at, 50)).toBe(true); // the first call, at a pause: does nothing
+    expect(drawn(root).some((m) => m.userData.mergedProxy)).toBe(false);
+  });
+
   it('stops merging behind the card once play has begun, leaving the rest to the frame\'s budget', () => {
     const root = many();
     const scene = new THREE.Scene();
