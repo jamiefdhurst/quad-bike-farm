@@ -150,4 +150,15 @@ describe('perf report', () => {
     expect(t).toContain('Their causes, every run: a shader was prepared (1 new) 1×');
     expect(t).toContain('Overall: better.');
   });
+
+  it('lists the long frames of the first seconds after the click one by one', () => {
+    const m = combineRuns([{ load: {}, spots: {}, play: play(3, 120, [
+      { ms: 120, cause: 'world, weather and effects (90 ms)', s: 0.4 },
+      { ms: 45, cause: 'memory clean-up', s: 3.25 },
+      { ms: 40, cause: 'drawing (30 ms)', s: 42 },
+    ]) }]);
+    const t = report(m);
+    expect(t).toContain('In the first 10 s, every run: 120.0 ms at 0.4 s, world, weather and effects (90 ms); 45.0 ms at 3.3 s, memory clean-up.');
+    expect(t).not.toContain('at 42.0 s');
+  });
 });

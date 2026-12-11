@@ -129,6 +129,9 @@ export function combinePlays(plays) {
   };
 }
 
+/** The seconds after the click that `--play` lists frame by frame (#1429's first seconds of play). */
+export const FIRST_SECONDS = 10;
+
 /** The long frames' causes as the game names them, grouped with the ms it puts in brackets taken off: [{ cause, count, longestMs }], most first. */
 export function playCauses(causes) {
   const by = new Map();
@@ -151,6 +154,9 @@ export function playReport(after, before) {
   ];
   const causes = playCauses(after.causes ?? []);
   if (causes.length) lines.push(`Their causes, every run: ${causes.map((c) => `${c.cause} ${c.count}×, the longest ${ms1(c.longestMs)} ms`).join('; ')}.`);
+  // The first seconds after the click apart (#1429): a player feels them most, and a minute's count hides them.
+  const first = (after.causes ?? []).filter((c) => c.s !== undefined && c.s < FIRST_SECONDS);
+  if (first.length) lines.push(`In the first ${FIRST_SECONDS} s, every run: ${first.map((c) => `${ms1(c.ms)} ms at ${c.s.toFixed(1)} s, ${c.cause}`).join('; ')}.`);
   return lines;
 }
 
