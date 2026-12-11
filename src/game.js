@@ -4063,7 +4063,9 @@ export class Game {
         say(near, 'cragBong');
       }
     }
-    fitGirlsBelts(q, girlIn); // each girl's worn belt laid over her as she sits and is dressed (#305)
+    // Each girl's worn belt laid over her as she sits and is dressed (#305). Not on the very first frame: it runs before the girls are posed
+    // sat (their update comes later in the frame), and a lay takes her pose when it starts, so the morning's waits for the card (#1818).
+    if (this.firstFrameDone) fitGirlsBelts(q, girlIn);
     if (mount.rearSlots.length) this.updateSeatTips(dt, q, mount, sitting);
 
     const girls = this.companions.map((c) => ({
