@@ -171,9 +171,14 @@ describe('what a picture leaves out of the scene (#1820)', () => {
     speck.layers.set(1); // already on the layer nobody draws
     const hidden = box(0.05, -20, 'hidden');
     hidden.visible = false;
-    scene.add(bolt, quad, farOak, ground, sky, girl, speck, hidden);
+    const stones = new THREE.InstancedMesh(new THREE.SphereGeometry(0.05, 4, 4), new THREE.MeshBasicMaterial(), 2);
+    stones.name = 'stones';
+    stones.setMatrixAt(0, new THREE.Matrix4().makeTranslation(0, 0, -30));
+    stones.setMatrixAt(1, new THREE.Matrix4().makeTranslation(0.1, 0, -30));
+    scene.add(bolt, quad, farOak, ground, sky, girl, speck, hidden, stones);
     scene.updateMatrixWorld(true);
-    for (const o of [bolt, quad, farOak, ground, sky, speck, hidden]) o.geometry.computeBoundingSphere();
+    for (const o of [bolt, quad, farOak, ground, sky, speck, hidden, girl]) o.geometry.computeBoundingSphere(); // the girl small enough to cut, were she not skinned
+    stones.computeBoundingSphere(); // an instanced thing is judged by all its copies' bounds, as three culls it
 
     const model = new THREE.Group();
     const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.1), new THREE.MeshBasicMaterial());
@@ -181,7 +186,7 @@ describe('what a picture leaves out of the scene (#1820)', () => {
     model.add(glass);
     const view = new MirrorView(model);
     view.cut(scene, new THREE.Vector3(), view.pixelsPerRadian());
-    expect(view.cutOut.map((o) => o.name).sort()).toEqual(['bolt', 'farOak']);
+    expect(view.cutOut.map((o) => o.name).sort()).toEqual(['bolt', 'farOak', 'stones']);
 
     const seen = [];
     const renderer = {
@@ -208,5 +213,48 @@ describe('what a picture leaves out of the scene (#1820)', () => {
     const renderer = { getRenderTarget: () => null, setRenderTarget() {}, shadowMap: { autoUpdate: true }, render() {} };
     for (let i = 0; i < 7; i++) view.render(renderer, scene, 0, []);
     expect(cuts).toBe(3);
+  });
+});
+
+describe('what keeps the mirrors at their full rate (#1820)', () => {
+  const setUp = () => {
+    const model = new THREE.Group();
+    const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.1), new THREE.MeshBasicMaterial());
+    glass.name = 'mirrorGlass';
+    model.add(glass);
+    const view = new MirrorView(model);
+    const girl = new THREE.Group();
+    girl.position.set(0, 0, -10);
+    const farCar = new THREE.Group();
+    farCar.position.set(0, 0, -200);
+    const scene = new THREE.Scene();
+    scene.add(model, girl, farCar);
+    const visit = (add) => [girl, farCar, model, null].forEach(add);
+    const ahead = new THREE.Vector3(0, 0, 1);
+    const step = () => {
+      scene.updateMatrixWorld(true);
+      return view.moving(ahead, visit);
+    };
+    step();
+    return { model, girl, farCar, ahead, step };
+  };
+
+  it('is still once nothing moves, however far off something does', () => {
+    const { farCar, step } = setUp();
+    expect(step()).toBe(false);
+    farCar.position.x += 5; // past stillNear
+    expect(step()).toBe(false);
+  });
+
+  it('moves the frame the vehicle drives on or turns on the spot, or something near it moves', () => {
+    const t = setUp();
+    t.model.position.z += 0.5;
+    expect(t.step()).toBe(true);
+    expect(t.step()).toBe(false);
+    t.ahead.set(Math.sin(0.2), 0, Math.cos(0.2)); // turned, not moved
+    expect(t.step()).toBe(true);
+    expect(t.step()).toBe(false);
+    t.girl.position.x += 0.3;
+    expect(t.step()).toBe(true);
   });
 });

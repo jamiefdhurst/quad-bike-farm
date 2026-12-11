@@ -152,6 +152,8 @@ const _qYaw = new THREE.Quaternion();
 const _up = new THREE.Vector3(0, 1, 0);
 const _box = new THREE.Box3();
 const _sphere = new THREE.Sphere();
+const _at = new THREE.Vector3();
+const _thing = new THREE.Vector3();
 
 export class MirrorView {
   /** `model` is the vehicle's model; its meshes named 'mirrorGlass' each get a live picture over their back face. */
@@ -210,6 +212,26 @@ export class MirrorView {
       _sphere.copy(s).applyMatrix4(o.matrixWorld);
       if (leftOutOfMirror(_sphere.radius, _sphere.center.distanceTo(from), ppr, p)) out.push(o);
     });
+  }
+
+  /**
+   * Whether this vehicle or anything near it moved since the last frame (#1820): while all of it stands still the pictures are drawn less
+   * often (`stillEvery`), and as soon as anything moves they are back to `every`, so a mirror never stands still while what it shows moves.
+   * `ahead` is the vehicle's forward, so turning on the spot counts; `visit(add)` calls `add` with each other thing that could move (a root).
+   */
+  moving(ahead, visit) {
+    const s = this.stillness;
+    const near = this.params.stillNear;
+    const at = this.model.getWorldPosition(_at);
+    s.begin();
+    s.add(this.model, at.x, at.y, at.z);
+    s.add(this, at.x + ahead.x * 4, at.y + ahead.y * 4, at.z + ahead.z * 4);
+    visit((o) => {
+      if (!o || o === this.model) return;
+      const w = o.getWorldPosition(_thing);
+      if (w.distanceToSquared(at) <= near * near) s.add(o, w.x, w.y, w.z);
+    });
+    return s.end();
   }
 
   /** The sharpest pixels a radian of any of this vehicle's pictures. */
