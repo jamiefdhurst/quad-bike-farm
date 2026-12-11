@@ -296,6 +296,46 @@ describe('building the tiles as they are needed', () => {
   });
 });
 
+describe('the first view\'s ground before play (#1817)', () => {
+  // The load primes round the spawn, but play starts with the camera in the car some way off (about 55 m on the real farm).
+  const spawn = [0, 0];
+  const view = [250, -120];
+  const make = () => {
+    const { tiles, cols, rows } = cutTiles(groundBounds(BIG));
+    const built = [];
+    let t = 0;
+    const set = new TileSet(tiles, cols, rows, P, { build: (tile, step) => built.push({ tile, step }), now: () => (t += 1) });
+    const painted = new Set();
+    const paint = new PaintSet(tiles, P, { begin: () => ({ step: () => true }), finish: (tile) => painted.add(tile.id), drop: () => {}, now: () => (t += 1) });
+    return { set, built, paint, painted };
+  };
+
+  it('builds every tile the view wants, at its detail, before play, and leaves play nothing to build', async () => {
+    const { set, built } = make();
+    set.prime(...spawn);
+    expect(set.pending(...view).length).toBeGreaterThan(0); // primed round the spawn, the view wants tiles at another detail
+    built.length = 0;
+    let pauses = 0;
+    const n = await set.primeView(...view, { pause: async () => pauses++, sliceMs: 3 });
+    expect(n).toBe(built.length);
+    expect(n).toBeGreaterThan(0);
+    expect(pauses).toBeGreaterThan(0); // a slice at a time, so the start screen stays responsive
+    expect(set.pending(...view)).toEqual([]);
+    expect(set.update(...view)).toBe(0); // the first frame of play builds nothing
+  });
+
+  it('paints the tiles round the view, a slice at a time', async () => {
+    const { paint, painted } = make();
+    paint.prime(...spawn);
+    const before = paint.pending(...view, P.paintPrime).length;
+    expect(before).toBeGreaterThan(0);
+    const n = await paint.primeView(...view, { pause: async () => {}, sliceMs: 3 });
+    expect(n).toBe(before);
+    expect(paint.pending(...view, P.paintPrime)).toEqual([]);
+    expect(painted.size).toBeGreaterThan(n);
+  });
+});
+
 describe('the heightfield for physics', () => {
   it('puts every wheel on the same ground the tiles are drawn from, on a ground that is not square or centred', async () => {
     await RAPIER.init();

@@ -78,6 +78,17 @@ export class PaintSet {
     return n;
   }
 
+  /** Behind the start screen, once the camera is where play starts (#1817): paints every tile within `radius` of (x, z), a slice of `sliceMs`
+   * at a time with `pause()` between. Resolves with how many it finished. */
+  async primeView(x, z, { pause, sliceMs = 8, radius = this.params.paintPrime } = {}) {
+    let n = 0;
+    while (this.job || this.pending(x, z, radius).length) {
+      if (this.update(x, z, sliceMs)) n++;
+      await pause();
+    }
+    return n;
+  }
+
   /** In play: lets go of what is far and paints the nearest tile that needs it for up to `budgetMs`. Returns whether a tile was finished. */
   update(x, z, budgetMs = this.params.paintMs) {
     this.release(x, z);

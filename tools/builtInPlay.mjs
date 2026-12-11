@@ -216,13 +216,14 @@ export function seedRandom(seed) {
 }
 
 /**
- * Once the game is Ready and has finished what it does after Ready (the ground cover and every shader, the barn finds' damage, the vehicles'
+ * Once the game is Ready and has finished what it does after Ready (the ground cover, every shader and the first view's ground, the barn finds' damage, the vehicles'
  * wear), counting starts. Runs in the page.
  */
 export async function startCounting() {
   const g = game;
   await g.world.buildLater?.();
   await (g.shadersReady ?? g.prepareShaders());
+  await g.primeView?.();
   while (g.pendingLooks?.length) g.dressFinds();
   g.bakeWear(1e9);
   window.__built.on = true;

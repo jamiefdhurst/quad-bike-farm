@@ -231,6 +231,8 @@ export function createTerrain({ scene, physics, RAPIER, layout, heights, track, 
       tileSet.prime(x, z);
       paintSet.prime(x, z);
     },
+    /** Builds and paints, a slice at a time, what the view from (x, z) wants: where the camera is when play starts (#1817). */
+    primeView: async (x, z, pause) => ({ built: await tileSet.primeView(x, z, { pause }), painted: await paintSet.primeView(x, z, { pause }) }),
     /** Keeps the tiles as fine as the distance wants, building a few a frame, and painted as you come near them. */
     update: (x, z) => {
       tileSet.update(x, z);
