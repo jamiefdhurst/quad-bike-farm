@@ -34,6 +34,7 @@ export function buildFrameTime(d) {
   show(f, 'Far batches', () => { const b = g.world.farDetail.batchStats(); return `${b.drawn} of ${b.tiles} drawn, worst rebuild ${b.worstMs.toFixed(2)} ms`; });
   // The load (core/loadSteps.js, #1107): its slowest parts, which include the ground cover built behind the start screen, and where the 1 m grid was worked out.
   show(f, 'Slowest parts of the load', () => slowestStepsText());
+  show(f, 'Behind the start card', () => { const s = g.shaderPrep, v = g.groundPrimed; return `${s ? `${s.programs} shaders in ${(s.ms / 1000).toFixed(1)} s` : 'shaders not yet'}; ${v ? `the first view's ground, ${v.built} tiles built and ${v.painted} painted in ${v.ms.toFixed(0)} ms` : 'its ground not yet'}`; }); // #372, #1817
   show(f, 'Ground grid worked out', () => (g.world.groundFromWorkers ? 'in workers, while the models loaded' : 'on the page'));
   show(f, 'Drawn', () => `${info().calls} calls, ${Math.round(info().triangles / 1000)}k triangles`);
   return f;
