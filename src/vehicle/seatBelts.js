@@ -12,6 +12,7 @@ export const DEFAULT_SEAT_BELT_PARAMS = {
   bingEvery: 2, // seconds between bongs (every fourth flash of the lamp, sounding as it lights)
   flashRate: 2, // the dash lamp's flashes a second
   followTolerance: 0.002, // metres a girl's worn belt may be left behind her as she moves before it is drawn again (npc/beltSurface.js, #1781)
+  layMs: 3, // milliseconds a frame, in play, spent laying a girl's worn belt over her as she buckles up (the whole is 30 to 45 ms, #1818)
 };
 
 export const SEAT_BELT_PARAM_RANGES = {
@@ -20,6 +21,7 @@ export const SEAT_BELT_PARAM_RANGES = {
   bingEvery: [1, 20, 0.5],
   flashRate: [0.5, 6, 0.5],
   followTolerance: [0, 0.02, 0.0005],
+  layMs: [0.5, 20, 0.5],
 };
 
 export const SEAT_BELT_PARAMS = { ...DEFAULT_SEAT_BELT_PARAMS }; // shared by the UTV (and anything else that gets belts), registered once
@@ -68,6 +70,14 @@ export class SeatBelts {
     this.sinceBing += dt;
     if (!edge || this.sinceBing < this.p.bingEvery - 0.1) return false;
     this.sinceBing = 0;
+    return true;
+  }
+
+  /** A girl sat in `seat` already buckled, as the morning starts with her sat in the car (#1818): no two seconds, and no bong for it. */
+  buckledIn(seat) {
+    const s = this.seats[seat];
+    if (!s) return false;
+    Object.assign(s, { who: 'girl', sat: this.p.girlSeconds, belted: true });
     return true;
   }
 

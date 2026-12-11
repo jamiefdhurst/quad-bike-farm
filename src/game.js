@@ -137,7 +137,7 @@ import { RackHost } from './items/rackHost.js';
 import { TowHost } from './items/towHost.js';
 import { Tailgate, TAILGATE_PARAM_RANGES } from './vehicle/tailgate.js';
 import { UtvRide, UTV_RIDE_PARAM_RANGES, DEFAULT_UTV_RIDE_PARAMS } from './npc/utvRide.js';
-import { fitGirlsBelts, girlsSeated } from './npc/beltSurface.js';
+import { fitGirlsBelts, girlsSeated, layBeltsAhead } from './npc/beltSurface.js';
 import { GO_KINDS, TractorGo, TRACTORGO_PARAM_RANGES } from './npc/tractorGo.js';
 import { vehicleOptions, wheelChildren } from './npc/vehicleWheel.js';
 import { RadioAudio } from './audio/radioAudio.js';
@@ -440,6 +440,7 @@ const BARN_BULB = 45; // candela of the bulb in the barn (raised from 30 with th
 const FIXED_DT = 1 / 60;
 const SETTLE_SECONDS = 2; // physics run while loading so the vehicles are on their wheels before you can hear them (settleVehicles)
 const MAX_FRAME_DT = 0.1;
+const BELTS_AHEAD_MS = 12; // milliseconds a paused frame spends laying the girls' belts behind the card (layBeltsAhead), as the wear's bake has
 const RACE_STAGE_BACK = 14; // metres behind the start line the girls stage before they come up to the grid
 
 const CAR_KINDS = ['finch', 'griffin']; // the girls' own cars: each goes out only with her owner at the wheel (npc/carGo.js)
@@ -1918,6 +1919,9 @@ export class Game {
       const l = seats[id] ? mine : own;
       const slot = l?.mount.slots[seats[id] ?? 'driver'];
       if (!slot || !c.sitInNow(l.mount, slot)) continue;
+      // Sat and belted from the start, so the belt is laid over her behind the start card (layBeltsAhead), not in a frame of play (#1818).
+      c.rig.settle();
+      l.unit.quad.belts?.buckledIn(slot.name);
       l.ride.ask(id); // she stays sat until the morning lets her out (updateArrival)
       if (l !== mine) l.unit.quad.engine.runWarm();
     }
@@ -2058,6 +2062,17 @@ export class Game {
   prepareShaders() {
     this.shadersReady ??= prepareShaders(this.renderer, this.scene, this.camera).then((r) => (this.shaderPrep = { ...r, programs: this.renderer.info.programs.length }));
     return this.shadersReady;
+  }
+
+  /**
+   * Behind the start or pause card: each girl sat belted in a car has her worn belt laid over her, `ms` a frame, so play starts with it
+   * laid rather than laying it whole in one of its first frames (#1818). In play the cab does the same within the "Seat belts" `layMs`
+   * (updateCab). The card's picture is drawn again once the last is laid.
+   */
+  layBeltsAhead(ms) {
+    const laying = layBeltsAhead(this.bigs.cabs(), this.companions, ms);
+    if (this.beltsLaying && !laying) this.redraw = true;
+    this.beltsLaying = laying;
   }
 
   /** Behind the start screen, once the first frame has put the camera at your eyes: the ground that view wants, built and painted, so none of
@@ -11173,6 +11188,7 @@ export class Game {
     fb.begin(started); // from the frame's start, so what is built ahead below is a stage of its own and never another's (#1783)
     if (this.firstFrameDone) this.bakeWear(this.paused ? 12 : 2);
     if (this.firstFrameDone) this.guard.run('stockTraffic', () => this.trafficHost.stockUp(this.paused)); // the lane's bodies and riders, made ahead, not as they turn in
+    if (this.paused && this.firstFrameDone) this.guard.run('layBeltsAhead', () => this.layBeltsAhead(BELTS_AHEAD_MS)); // the girls' belts, laid before play
     fb.lap('building ahead', performance.now());
     if (this.paused && this.firstFrameDone) {
       this.guard.dropFrame(); // a paused frame is not timed, so its stocking is not added to the next one's
