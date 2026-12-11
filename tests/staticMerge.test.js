@@ -474,6 +474,26 @@ describe('a merge built a few milliseconds a frame (#1819)', () => {
     expect(drawn(root)).toHaveLength(3); // the two merges and the box that moved, until it has held still again
   });
 
+  it('does not draw a part as it was when the wear bake gives it a new geometry while its merge is built', () => {
+    let ms = 0;
+    const sm = new StaticMerge({ hold: 1, shadows: true, clock: () => ++ms });
+    const root = many();
+    sm.update(root, 0);
+    sm.update(root, 2, false, ms + 2);
+    expect(sm.building).toBe(true);
+    const baked = root.children[17]; // the last painted box, not yet read
+    baked.geometry = baked.geometry.toNonIndexed(); // as the bake un-indexes a part with creases: 36 vertices for 24
+    expect(() => { while (!sm.carryOn(ms + 2)); }).not.toThrow();
+    expect(sm.building).toBe(false);
+    expect(drawn(root)).toHaveLength(18); // not put in: it would have drawn the box as it was
+    root.updateMatrixWorld(true);
+    sm.update(root, 3);
+    sm.update(root, 5);
+    expect(drawn(root).every((m) => m.userData.mergedProxy)).toBe(true);
+    const painted = drawn(root).find((m) => m.material === paint);
+    expect(painted.geometry.attributes.position.count).toBe(5 * 24 + 36);
+  });
+
   it('merges what stands at the spawn behind the start card, and play\'s first look keeps it', () => {
     const root = many();
     const scene = new THREE.Scene();

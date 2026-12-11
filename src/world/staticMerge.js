@@ -42,20 +42,43 @@ function whole(gen) {
 }
 
 /**
- * One geometry made of the geometries of `items` ({ mesh, matrix }) moved by their matrices, written straight into new arrays: the attributes `names` (all of
- * the first's when not given, all of one kind: `attributeKey`). Indexed when any of them is. A step a mesh, so a merge can stop between them (#1819).
+ * A mesh's geometry as it stands now, kept for a merge built over several frames (#1819): the wear bake (vehicle/detail/wear.js) gives a vehicle's parts new
+ * attributes a piece at a time behind the card, so a part read later than its group was sized could have other attributes, or more of them.
  */
-function* mergedGeometry(items, names = Object.keys(items[0].mesh.geometry.attributes)) {
+export function geometryNow(mesh) {
+  const g = mesh.geometry;
+  const attributes = {};
+  for (const k in g.attributes) attributes[k] = new THREE.BufferAttribute(g.attributes[k].array, g.attributes[k].itemSize, g.attributes[k].normalized);
+  return { geometry: g, attributes, index: g.index && new THREE.BufferAttribute(g.index.array, 1), sources: { ...g.attributes }, sourceIndex: g.index };
+}
+
+/** Whether `mesh` has the geometry, attributes and arrays it had when `kept` (`geometryNow`) was taken. */
+export function sameGeometry(mesh, kept) {
+  const g = mesh.geometry;
+  if (g !== kept.geometry || g.index !== kept.sourceIndex || (g.index && g.index.array !== kept.index.array)) return false;
+  const names = Object.keys(g.attributes);
+  if (names.length !== Object.keys(kept.attributes).length) return false;
+  return names.every((k) => g.attributes[k] === kept.sources[k] && g.attributes[k].array === kept.attributes[k].array);
+}
+
+/** The geometry an item is merged from: what was kept when its merge began, or its mesh's own. */
+const geo = (item) => item.kept ?? item.mesh.geometry;
+
+/**
+ * One geometry made of the geometries of `items` ({ mesh, matrix, kept? }) moved by their matrices, written straight into new arrays: the attributes `names`
+ * (all of the first's when not given, all of one kind: `attributeKey`). Indexed when any of them is. A step a mesh, so a merge can stop between them (#1819).
+ */
+function* mergedGeometry(items, names = Object.keys(geo(items[0]).attributes)) {
   let vertices = 0;
   let indices = 0;
   let indexed = false;
-  for (const { mesh } of items) {
-    const g = mesh.geometry;
+  for (const item of items) {
+    const g = geo(item);
     vertices += g.attributes.position.count;
     indices += g.index?.count ?? g.attributes.position.count;
     indexed ||= !!g.index;
   }
-  const first = items[0].mesh.geometry;
+  const first = geo(items[0]);
   const out = new THREE.BufferGeometry();
   for (const name of names) {
     const a = first.attributes[name];
@@ -64,8 +87,9 @@ function* mergedGeometry(items, names = Object.keys(items[0].mesh.geometry.attri
   const index = indexed ? (vertices > 65535 ? new Uint32Array(indices) : new Uint16Array(indices)) : null;
   let at = 0;
   let ix = 0;
-  for (const { mesh, matrix } of items) {
-    const g = mesh.geometry;
+  for (const item of items) {
+    const { matrix } = item;
+    const g = geo(item);
     const count = g.attributes.position.count;
     _normal.getNormalMatrix(matrix);
     for (const name of names) {
@@ -109,7 +133,7 @@ function* mergeByMaterialSteps(list) {
   for (const item of list) {
     if (item.matrix.determinant() <= 0) continue;
     const m = item.mesh;
-    const key = `${m.material.uuid}|${m.castShadow ? 1 : 0}${m.receiveShadow ? 1 : 0}|${m.renderOrder}|${attributeKey(m.geometry)}`;
+    const key = `${m.material.uuid}|${m.castShadow ? 1 : 0}${m.receiveShadow ? 1 : 0}|${m.renderOrder}|${attributeKey(geo(item))}`;
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(item);
   }
@@ -167,7 +191,7 @@ function* mergeShadowsSteps(list) {
   for (const item of list) {
     if (item.matrix.determinant() <= 0) continue;
     const mat = item.mesh.material;
-    const pos = item.mesh.geometry.attributes.position;
+    const pos = geo(item).attributes.position;
     const key = `${mat.side}|${mat.shadowSide}|${pos.itemSize}${pos.array.constructor.name}${pos.normalized ? 'n' : ''}`;
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(item);
@@ -313,8 +337,8 @@ export class StaticMerge {
       this.drop(e);
       root.updateWorldMatrix(true, true);
       const inverse = new THREE.Matrix4().copy(root.matrixWorld).invert();
-      const list = want.map((mesh) => ({ mesh, matrix: new THREE.Matrix4().multiplyMatrices(inverse, mesh.matrixWorld) }));
-      e.job = { want: new Set(want), at: now, steps: mergeSteps(list, this.shadows) };
+      const list = want.map((mesh) => ({ mesh, matrix: new THREE.Matrix4().multiplyMatrices(inverse, mesh.matrixWorld), kept: geometryNow(mesh) }));
+      e.job = { want: new Set(want), list, at: now, steps: mergeSteps(list, this.shadows) };
       this.jobs.add(e);
     }
     this.carry(e, deadline);
@@ -335,9 +359,17 @@ export class StaticMerge {
   /** Builds `e`'s merge a mesh at a time until `deadline`, and puts it in once it is whole. Returns whether it is. */
   carry(e, deadline) {
     for (;;) {
-      const step = e.job.steps.next();
+      let step;
+      try {
+        step = e.job.steps.next();
+      } catch (err) {
+        this.drop(e); // nothing half built is left in hand; the next look begins it again
+        throw err;
+      }
       if (step.done) {
-        this.install(e, step.value);
+        // A part given a new geometry while it was built (the wear bake) would be drawn as it was: the merge is begun again at the next look instead.
+        if (e.job.list.every((i) => sameGeometry(i.mesh, i.kept))) this.install(e, step.value);
+        else this.drop(e);
         return true;
       }
       if (deadline !== Infinity && this.clock() >= deadline) return false;
