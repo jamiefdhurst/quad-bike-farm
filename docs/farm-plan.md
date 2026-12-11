@@ -89,6 +89,8 @@ Not a phase of the map: how fast and how smoothly the game runs, taken before th
 - Nothing built in a frame of play: #1429, #1641, #1642, #1761
 - The checks that keep it so: #1785 (allocation in the perf tool), #1786 (a record of each play), #1787 (the smoke test fails on anything built in play), #1788 (a `Cost:` line on issues)
 - The target: #1779 (an ordinary laptop, measured on the Mac with its CPU slowed) and #1780 (a report anyone can run on their own machine)
+- The closing check: #1799 (the game measured against the target, with a minute of play, and go or stop from Jamie on a second round)
+- The second round, from that check (each with a kill line): #1817 (shaders and the spawn's ground tiles before play), #1818 (the girls' belts laid before play), #1819 (the still merge in slices), #1820 (the mirrors), then #1429 (the car whole and its sound steady from the click)
 
 ### 1 · The moved places
 
