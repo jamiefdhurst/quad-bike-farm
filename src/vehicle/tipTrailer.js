@@ -75,7 +75,7 @@ export class TipTrailer {
     this.wood = new WoodLoad(WOOD_FLOORS.tub); // rounds and logs lying in the tub (items/woodLoad.js), children of the tub so they tip with it
   }
 
-  ground = (x, z) => this.world.heightAt(x, z);
+  ground = (x, z) => this.world.groundHeightAt(x, z); // the drawn ground its wheels roll on, off the 1 m grid (#1782)
 
   /** Gives it a box the girls' probes can hit (vehicle/trailerObstacle.js). */
   addObstacle(physics, RAPIER) {

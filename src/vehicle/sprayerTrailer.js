@@ -46,7 +46,7 @@ export class SprayerTrailer {
     this.pose = { boom: 0, tank: 1 };
   }
 
-  ground = (x, z) => this.world.heightAt(x, z);
+  ground = (x, z) => this.world.groundHeightAt(x, z); // the drawn ground its wheels roll on, off the 1 m grid (#1782)
 
   addObstacle(physics, RAPIER) {
     this.obstacle = new TrailerObstacle({ physics, RAPIER, footprint: this.kit.footprint });

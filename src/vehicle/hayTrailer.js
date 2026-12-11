@@ -54,7 +54,7 @@ export class HayTrailer {
     this.wood = new WoodLoad(WOOD_FLOORS.bed); // rounds and logs on the bed (items/woodLoad.js), unloaded by hand
   }
 
-  ground = (x, z) => this.world.heightAt(x, z);
+  ground = (x, z) => this.world.groundHeightAt(x, z); // the drawn ground its wheels roll on, off the 1 m grid (#1782)
 
   /** Gives it a box the girls' probes can hit (vehicle/trailerObstacle.js). */
   addObstacle(physics, RAPIER) {
