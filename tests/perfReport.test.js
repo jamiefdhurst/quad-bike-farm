@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LAPTOP, LOCAL_BUDGETS, allocLists, allocSummary, change, combineRuns, incomparable, overBudget, report, verdict } from '../tools/perfReport.mjs';
+import { LAPTOP, LOCAL_BUDGETS, allocLists, playCauses, allocSummary, change, combineRuns, incomparable, overBudget, report, verdict } from '../tools/perfReport.mjs';
 
 const spot = (calls, ms, extra = {}) => ({ calls, triangles: 3e6, ms, worstMs: ms * 2, ...extra });
 
@@ -119,5 +119,48 @@ describe('perf report', () => {
     expect(incomparable(mac, lap)).toContain('the before was measured with the CPU unslowed at 1600 by 1000, 2x and the after with the CPU slowed 2 times');
     expect(incomparable(lap, { ...lap, throttle: 6, laptop: false })).toContain('slowed 6 times');
     expect(incomparable(macNow, { ...macNow, screen: LAPTOP.screen })).toContain('1920 by 1080');
+  });
+
+  // A minute of play at the spawn (#1799): every long frame's cause as the game names it, kept across runs and tallied without its ms.
+  const play = (long, longest, causes) => ({ seconds: 60, frames: 3000, longFrames: long, longestMs: longest, causes });
+  it('keeps a minute of play, its long frames and their causes, and holds it to no frame over 33 ms', () => {
+    const m = combineRuns([
+      { load: {}, spots: {}, play: play(2, 41, [{ ms: 41, cause: 'memory clean-up' }, { ms: 35, cause: 'drawing (30 ms)' }]) },
+      { load: {}, spots: {}, play: play(4, 60, [{ ms: 60, cause: 'drawing (52 ms)' }]) },
+      { load: {}, spots: {}, play: play(3, 50, []) },
+    ]);
+    expect(m.play).toMatchObject({ seconds: 60, runs: 3, frames: 3000, longFrames: 3, longestMs: 50 });
+    expect(playCauses(m.play.causes)).toEqual([{ cause: 'drawing', count: 2, longestMs: 60 }, { cause: 'memory clean-up', count: 1, longestMs: 41 }]);
+    const t = report(m);
+    expect(m.play.maxMs).toBe(60);
+    expect(t).toContain('Play, 60 s sat at the spawn, the median of 3 runs: 3 of 3,000 frames over 33 ms, the longest 50.0 ms, 60.0 at most in any run.');
+    expect(overBudget({ spots: {}, play: play(1, 40, []) })).toContain('play: 1 frame over 33 ms in 60 s, the longest 40.0 ms');
+    expect(t).toContain('Their causes, every run: drawing 2×, the longest 60.0 ms; memory clean-up 1×, the longest 41.0 ms.');
+    expect(overBudget(m)).toContain('play: 3 frames over 33 ms in 60 s, the longest 50.0 ms');
+    expect(overBudget({ spots: {}, play: play(0, 30, []) }).some((l) => l.startsWith('play'))).toBe(false);
+    // On the laptop the minute is held to its longest frame, not to none over 33.
+    const lap = { throttle: 2, laptop: true, screen: LAPTOP.screen, spots: {} };
+    expect(overBudget({ ...lap, play: play(40, 90, []) }).some((l) => l.startsWith('play'))).toBe(false);
+    expect(overBudget({ ...lap, play: play(40, 130, []) })).toContain('play: the longest frame 130.0 ms on the laptop > 100');
+  });
+
+  it('shows a minute of play before and after', () => {
+    const before = { load: {}, spots: {}, play: { ...play(12, 80, [{ ms: 80, cause: 'memory clean-up' }]), runs: 1 } };
+    const after = { load: {}, spots: {}, play: { ...play(1, 36, [{ ms: 36, cause: 'a shader was prepared (1 new)' }]), runs: 1 } };
+    const t = report(after, before);
+    expect(t).toContain('Play, 60 s sat at the spawn: 12 → 1 (-11, -92%) of 3,000 frames over 33 ms, the longest 80.0 → 36.0 (-44.0, -55%) ms.');
+    expect(t).toContain('Their causes, every run: a shader was prepared (1 new) 1×');
+    expect(t).toContain('Overall: better.');
+  });
+
+  it('lists the long frames of the first seconds after the click one by one', () => {
+    const m = combineRuns([{ load: {}, spots: {}, play: play(3, 120, [
+      { ms: 120, cause: 'world, weather and effects (90 ms)', s: 0.4 },
+      { ms: 45, cause: 'memory clean-up', s: 3.25 },
+      { ms: 40, cause: 'drawing (30 ms)', s: 42 },
+    ]) }]);
+    const t = report(m);
+    expect(t).toContain('In the first 10 s, every run: 120.0 ms at 0.4 s, world, weather and effects (90 ms); 45.0 ms at 3.3 s, memory clean-up.');
+    expect(t).not.toContain('at 42.0 s');
   });
 });

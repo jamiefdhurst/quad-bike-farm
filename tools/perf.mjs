@@ -6,7 +6,8 @@
 //   node tools/perf.mjs --main --out before.json         origin/main, in a throwaway worktree beside this checkout
 //   node tools/perf.mjs --compare before.json after.json the before-and-after table, without measuring
 //   --runs 3 (default 2)  --dwell 2 (seconds held on each view, default 1.5)  --no-build (reuse dist/)  --profile 10 (a CPU profile of
-//   10 s at the spawn, by function; add --dev for readable names: the dev server, not a build, so compare its numbers only with --dev ones)
+//   10 s at the spawn, by function, or of the first 10 s of --play from the click; add --dev for readable names: the dev server, not a build,
+//   so compare its numbers only with --dev ones)
 //
 //   --stages (where each frame's JS time goes at every spot, from the game's own frame breakdown)
 //   --steps (the loading steps' timeline on the first run, to see which step a slow load spends its time in)
@@ -18,6 +19,8 @@
 //   --throttle 3 (Chrome's CPU slowed that many times, as the smoke test's SMOKE_CPU_THROTTLE does; the GPU is not slowed)
 //   --laptop (an ordinary laptop, provisionally: --throttle 2 with the page 1920 by 1080 at one pixel a point, held to the laptop's frame
 //   in `LOCAL_BUDGETS`; #1779). The result records what it was measured with, and --compare refuses two measured differently
+//   --play 60 (that many seconds in play sat at the spawn with everything running, from the click past the start card and before the
+//   spots: how many frames went over 33 ms, the longest, and when each came and the cause the game names for it, src/core/stutters.js; #1799)
 //
 // CI can't do this (software GL makes ms meaningless); it holds draw calls and triangles only, in the smoke test.
 import { execFileSync } from 'node:child_process';
@@ -55,6 +58,8 @@ const steps = args.includes('--steps');
 const refitsOnly = args.includes('--refits-only');
 const refits = refitsOnly || args.includes('--refits');
 const alloc = args.includes('--alloc');
+const playSeconds = Number(arg('--play', 0));
+if (!(playSeconds >= 0)) throw new Error(`--play takes a number of seconds, not ${arg('--play')}`);
 // What it is measured with (#1779): the CPU slowed (`--throttle`) and the page's size, the Mac's own unless `--laptop` stands in for a laptop.
 const laptop = args.includes('--laptop');
 const throttle = Number(arg('--throttle', laptop ? LAPTOP.throttle : 1));
@@ -89,6 +94,7 @@ try {
     all.push(r);
   }
   const result = { commit, dev, at: new Date().toISOString(), machine: `${process.platform} ${process.arch}`, runs, throttle, screen, laptop, ...combineRuns(all) };
+  if (playSeconds && !result.play) console.error('perf: play: nothing measured');
   if (refits) result.refits = combineRefits(all.map((r) => r.refits));
   if (arg('--out')) writeFileSync(arg('--out'), JSON.stringify(result, null, 1));
   console.log((refitsOnly ? '' : report(result)) + refitReport(result.refits));
@@ -154,7 +160,7 @@ async function close({ browser, server }) {
 
 /** Past the start card as a player is: a few seconds on it first, as what the game builds behind it is done by then (shaders #372, the lane's vehicles #532).
  * Each wait is as many times longer as the CPU is slowed, so a slowed run settles as far as an unslowed one. */
-async function clickThrough(page) {
+async function clickThrough(page, settle = true) {
   await new Promise((ok) => setTimeout(ok, 5000 * throttle));
   await page.evaluate(() => {
     const o = document.getElementById('overlay');
@@ -162,7 +168,7 @@ async function clickThrough(page) {
     o.style.display = 'none';
     game.audioHub.params.muted = true;
   });
-  await new Promise((ok) => setTimeout(ok, 4000 * throttle)); // shaders and the first frames' building settle
+  if (settle) await new Promise((ok) => setTimeout(ok, 4000 * throttle)); // shaders and the first frames' building settle
 }
 
 /** One load of the built game in `root`: { load: { readyS, mb, heapMb }, spots }. */
@@ -184,17 +190,50 @@ async function measureOnce(root, profileFor, showSteps) {
       for (const [n, ms] of [...sum].sort((a, b) => b[1] - a[1]).slice(0, 25)) console.error(`perf: ${(ms / 1000).toFixed(2).padStart(6)} s  ${n}`);
     }
     const heapMb = await page.evaluate(() => (performance.memory ? performance.memory.usedJSHeapSize / 1e6 : undefined));
-    await clickThrough(page);
-    if (profileFor) await profile(page, profileFor);
+    // A minute of play starts at the click (#1799): the first seconds are what a player feels most (#1429), and the settling wait hid them.
+    await clickThrough(page, !playSeconds);
+    // With --play, the profile is of the play's first seconds, from the click, so it names what makes them long.
+    const [played] = await Promise.all([playSeconds ? page.evaluate(playInPage, playSeconds) : undefined, playSeconds && profileFor ? profile(page, profileFor, 'from the click') : undefined]);
+    if (profileFor && !playSeconds) await profile(page, profileFor);
     const r = refitsOnly ? { spots: {} } : await page.evaluate(measureInPage, { ...MEASURE_ARGS, spots: [...MEASURE_ARGS.spots, ...(args.includes('--barn') ? ['barnLit'] : [])], frames: 10, dwell, movers: false });
     if (r.error) throw new Error(r.error);
     const refitTimes = refits ? await page.evaluate(refitsInPage, { changes: REFIT_CHANGES }) : undefined;
     for (const n of r.notes ?? []) console.error(`perf: ${n}`);
     if (args.includes('--stages')) for (const [spot, v] of Object.entries(r.spots)) console.error(`perf: ${spot} stages (ms): ${(v.stages ?? []).map(([n, ms]) => `${n} ${ms}`).join(', ')}`);
-    return { load: { readyS, mb: opened.bytes / 1e6, heapMb }, spots: r.spots, refits: refitTimes };
+    return { load: { readyS, mb: opened.bytes / 1e6, heapMb }, spots: r.spots, refits: refitTimes, ...(played ? { play: played } : {}) };
   } finally {
     await close(opened);
   }
+}
+
+/**
+ * `seconds` of play sat at the spawn from the click past the start card, as the game opens, with everything running (#1799): every frame the game records and every long frame's
+ * cause as it names them. Read by wrapping the game's own `frameStats.record` and `stutters.log.note` for the while, so a build of main from
+ * before this measures the same way; `stutters.log` keeps only the last five, and a minute has more.
+ */
+async function playInPage(seconds) {
+  const g = window.game;
+  const out = { seconds, frames: 0, longFrames: 0, longestMs: 0, causes: [] };
+  const t0 = performance.now();
+  const record = g.frameStats.record;
+  const note = g.stutters?.log.note;
+  g.frameStats.record = function (at, ms) {
+    out.frames++;
+    if (ms > 33) out.longFrames++; // LONG_FRAME_MS (src/core/frameStats.js)
+    out.longestMs = Math.max(out.longestMs, ms);
+    return record.call(this, at, ms);
+  };
+  if (note) g.stutters.log.note = function (at, ms, cause) {
+    out.causes.push({ ms: Math.round(ms * 10) / 10, cause, s: Math.round((performance.now() - t0) / 100) / 10 }); // s: seconds after the click
+    return note.call(this, at, ms, cause);
+  };
+  try {
+    await new Promise((ok) => setTimeout(ok, seconds * 1000));
+  } finally {
+    g.frameStats.record = record;
+    if (note) g.stutters.log.note = note;
+  }
+  return out;
 }
 
 /**
@@ -254,7 +293,7 @@ async function allocOnce(root) {
 }
 
 /** A CPU profile of the spawn view for `seconds`, printed by function: inclusive time in the game's code and self time anywhere. */
-async function profile(page, seconds) {
+async function profile(page, seconds, when = 'at the spawn') {
   const cdp = await page.createCDPSession();
   await cdp.send('Profiler.enable');
   await cdp.send('Profiler.setSamplingInterval', { interval: 200 });
@@ -281,5 +320,33 @@ async function profile(page, seconds) {
   }
   const ms = (t) => `${(t / 1000 / frames).toFixed(2).padStart(6)} ms/f`;
   const top = (m, n) => [...m].sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, t]) => `${ms(t)}  ${k}`).join('\n');
-  console.error(`perf: profile of ${seconds} s at the spawn, ${frames} frames\nINCLUSIVE\n${top(incl, 40)}\n\nSELF\n${top(selfF, 25)}\n`);
+  console.error(`perf: profile of ${seconds} s ${when}, ${frames} frames\nINCLUSIVE\n${top(incl, 40)}\n\nSELF\n${top(selfF, 25)}\n`);
+  // An average over every frame hides one long frame (#1799), so each long task is taken apart on its own: every unbroken run of samples
+  // with no idle in it that lasts over 30 ms, with the functions most of its time was under, the game's own and three.js's alike.
+  const idle = new Set(prof.nodes.filter((n) => n.callFrame.functionName === '(idle)').map((n) => n.id));
+  const tasks = [];
+  let task = null;
+  let at = 0;
+  prof.samples.forEach((id, i) => {
+    at += prof.timeDeltas[i] ?? 0;
+    if (idle.has(id)) {
+      if (task && task.us > 30000) tasks.push(task);
+      task = null;
+      return;
+    }
+    task ??= { at, us: 0, under: new Map() };
+    const t = prof.timeDeltas[i + 1] ?? 0;
+    task.us += t;
+    const seen = new Set();
+    for (let cur = id; cur != null; cur = parent.get(cur)) {
+      const n = byId.get(cur);
+      const k = key(n);
+      if (!seen.has(k) && n.callFrame.url) task.under.set(k, (task.under.get(k) ?? 0) + t), seen.add(k);
+    }
+  });
+  if (task && task.us > 30000) tasks.push(task); // one still running when the profile stopped
+  for (const t of tasks) {
+    const rows = [...t.under].filter(([k]) => !/^\(anon\)|^(frame|run|onAnimationFrame) /.test(k)).sort((a, b) => b[1] - a[1]).slice(0, 12);
+    console.error(`perf: long task of ${(t.us / 1000).toFixed(0)} ms at ${(t.at / 1e6).toFixed(1)} s\n${rows.map(([k, us]) => `${(us / 1000).toFixed(1).padStart(7)} ms  ${k}`).join('\n')}\n`);
+  }
 }
