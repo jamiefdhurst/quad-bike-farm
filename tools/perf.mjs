@@ -15,6 +15,9 @@
 //   --alloc (what the game allocates, in a load of its own each run: Chrome's sampling heap profiler, collected objects included, 10 s sat in
 //   the car at the spawn and 20 s on a quad ridden flat out; MB a second, KB a frame against `LOCAL_BUDGETS.allocKb`, and the fifteen
 //   functions that allocate most themselves and the fifteen of the game's own with most under them; #1785. Names need --dev)
+//   --throttle 3 (Chrome's CPU slowed that many times, as the smoke test's SMOKE_CPU_THROTTLE does; the GPU is not slowed)
+//   --laptop (an ordinary laptop, provisionally: --throttle 3 with the page 1920 by 1080 at one pixel a point, held to the laptop's frame
+//   in `LOCAL_BUDGETS`; #1779). The result records what it was measured with, and --compare refuses two measured differently
 //
 // CI can't do this (software GL makes ms meaningless); it holds draw calls and triangles only, in the smoke test.
 import { execFileSync } from 'node:child_process';
@@ -24,7 +27,7 @@ import { createServer, preview } from 'vite';
 import puppeteer from 'puppeteer-core';
 import { MEASURE_ARGS, measureInPage } from './frameBudget.mjs';
 import { LOAD_TIMEOUT_MS, chromePath } from './frameBudgetRun.mjs';
-import { ALLOC_PLACES, allocLists, allocSummary, combineRuns, report } from './perfReport.mjs';
+import { ALLOC_PLACES, LAPTOP, MAC_SCREEN, allocLists, allocSummary, combineRuns, incomparable, report } from './perfReport.mjs';
 import { REFIT_CHANGES, combineRefits, refitReport, refitsInPage } from './perfRefits.mjs';
 
 const args = process.argv.slice(2);
@@ -33,6 +36,11 @@ const read = (p) => JSON.parse(readFileSync(p, 'utf8'));
 
 if (args.includes('--compare')) {
   const [before, after] = args.filter((a) => a.endsWith('.json'));
+  const refused = incomparable(read(before), read(after));
+  if (refused) {
+    console.error(`perf: not compared: ${refused}`);
+    process.exit(1);
+  }
   console.log(report(read(after), read(before)) + refitReport(read(after).refits, read(before).refits));
   process.exit(0);
 }
@@ -47,6 +55,12 @@ const steps = args.includes('--steps');
 const refitsOnly = args.includes('--refits-only');
 const refits = refitsOnly || args.includes('--refits');
 const alloc = args.includes('--alloc');
+// What it is measured with (#1779): the CPU slowed (`--throttle`) and the page's size, the Mac's own unless `--laptop` stands in for a laptop.
+const laptop = args.includes('--laptop');
+const throttle = Number(arg('--throttle', laptop ? LAPTOP.throttle : 1));
+if (!(throttle >= 1)) throw new Error(`--throttle takes a number of times to slow the CPU, 1 or more, not ${arg('--throttle')}`);
+if (laptop && throttle !== LAPTOP.throttle) throw new Error(`--laptop is --throttle ${LAPTOP.throttle}; give one or the other`);
+const screen = laptop ? LAPTOP.screen : MAC_SCREEN;
 const git = (...a) => execFileSync('git', a, { cwd: here, encoding: 'utf8' }).trim();
 
 // --main: origin/main checked out on its own, sharing this checkout's node_modules. Never the main checkout itself, which other sessions edit.
@@ -74,7 +88,7 @@ try {
     if (alloc) r.alloc = await allocOnce(root);
     all.push(r);
   }
-  const result = { commit, dev, at: new Date().toISOString(), machine: `${process.platform} ${process.arch}`, runs, ...combineRuns(all) };
+  const result = { commit, dev, at: new Date().toISOString(), machine: `${process.platform} ${process.arch}`, runs, throttle, screen, laptop, ...combineRuns(all) };
   if (refits) result.refits = combineRefits(all.map((r) => r.refits));
   if (arg('--out')) writeFileSync(arg('--out'), JSON.stringify(result, null, 1));
   console.log((refitsOnly ? '' : report(result)) + refitReport(result.refits));
@@ -100,11 +114,13 @@ async function openGame(root) {
     await server.listen();
   } else server = await preview({ root, build: { outDir: resolve(root, 'dist') }, preview: { port: 0, strictPort: false }, logLevel: 'error' });
   const gpu = process.platform === 'darwin' ? ['--use-angle=metal'] : [];
-  const browser = await puppeteer.launch({ executablePath, headless: 'new', args: [...gpu, '--enable-gpu', '--ignore-gpu-blocklist', '--window-size=1600,1000'] });
+  const browser = await puppeteer.launch({ executablePath, headless: 'new', args: [...gpu, '--enable-gpu', '--ignore-gpu-blocklist', `--window-size=${screen.width},${screen.height}`] });
   const opened = { server, browser, bytes: 0, marks: [] };
   try {
     const page = (opened.page = await browser.newPage());
-    await page.setViewport({ width: 1600, height: 1000, deviceScaleFactor: 2 });
+    await page.setViewport(screen);
+    // Slowed from before the page loads, so "Ready" is the slowed machine's too (tools/smoke.mjs does the same for SMOKE_CPU_THROTTLE).
+    if (throttle > 1) await (await page.createCDPSession()).send('Emulation.setCPUThrottlingRate', { rate: throttle });
     page.on('pageerror', (e) => console.error('perf: page error:', e.message));
     await page.evaluateOnNewDocument(() => {
       speechSynthesis.speak = () => {};
@@ -136,16 +152,17 @@ async function close({ browser, server }) {
   await (server.close?.() ?? server.httpServer.close());
 }
 
-/** Past the start card as a player is: a few seconds on it first, as what the game builds behind it is done by then (shaders #372, the lane's vehicles #532). */
+/** Past the start card as a player is: a few seconds on it first, as what the game builds behind it is done by then (shaders #372, the lane's vehicles #532).
+ * Each wait is as many times longer as the CPU is slowed, so a slowed run settles as far as an unslowed one. */
 async function clickThrough(page) {
-  await new Promise((ok) => setTimeout(ok, 5000));
+  await new Promise((ok) => setTimeout(ok, 5000 * throttle));
   await page.evaluate(() => {
     const o = document.getElementById('overlay');
     o.classList.add('hidden');
     o.style.display = 'none';
     game.audioHub.params.muted = true;
   });
-  await new Promise((ok) => setTimeout(ok, 4000)); // shaders and the first frames' building settle
+  await new Promise((ok) => setTimeout(ok, 4000 * throttle)); // shaders and the first frames' building settle
 }
 
 /** One load of the built game in `root`: { load: { readyS, mb, heapMb }, spots }. */
