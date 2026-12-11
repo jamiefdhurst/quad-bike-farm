@@ -96,4 +96,10 @@ export class StutterWatch {
     this.shaders = shaders;
     if (ms > LONG_FRAME_MS) this.log.note(at, ms, causeOfLongFrame({ stages, features, stageOf, shadersAdded: added, heapFell: this.heap.isCleanUp(fell) }));
   }
+
+  /** A frame behind the start or pause card, not timed: the renderer holds `shaders` programs now. What was prepared behind the card (every
+   * shader, #372) is not blamed on the first frame of play, which it was, as "185 new" (#1817). */
+  paused(shaders) {
+    this.shaders = shaders;
+  }
 }
