@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { buildAllModels } from './helpers/vehicleModels.js';
-import { DEFAULT_MIRROR_PARAMS, MIRROR_PARAM_RANGES, MirrorView, insideFootprint, lookingForward, mirrorKind, mirrorPictureSize, mirrorTurn, mirrorYaw } from '../src/vehicle/mirrorView.js';
+import { mirrorLift } from '../src/effects/mirrorLift.js';
+import { DEFAULT_MIRROR_PARAMS, MIRROR_PARAM_RANGES, MirrorView, pictureTarget, insideFootprint, lookingForward, mirrorKind, mirrorPictureSize, mirrorTurn, mirrorYaw } from '../src/vehicle/mirrorView.js';
 
 describe('mirror maths', () => {
   it('reads a glass in the middle as the rear-view mirror and the others by their side', () => {
@@ -89,5 +90,27 @@ describe('the vehicles with working mirrors', () => {
     }
     v.setLive(true);
     expect(v.glasses.every((g) => !g.plane.visible)).toBe(true); // nothing drawn yet: the dull glass stays
+  });
+  // #1784: drawn with the screen's own settings, so no material changes program on the way in or out, and the smoke lifted as it always was.
+  it('draws a picture into a target three treats as the screen, with the smoke lifted only while it draws', () => {
+    const t = pictureTarget(160, 90);
+    expect(t.isXRRenderTarget).toBe(true);
+    expect(t.texture.colorSpace).toBe(THREE.SRGBColorSpace);
+    expect(t.texture.internalFormat).toBe('RGBA8');
+    const v = new MirrorView(models.find((m) => m.spec.utv).model);
+    const seen = [];
+    const renderer = {
+      target: null,
+      shadowMap: { autoUpdate: true },
+      getRenderTarget() { return this.target; },
+      setRenderTarget(x) { this.target = x; },
+      render() { seen.push({ lift: mirrorLift.value, xr: this.target?.isXRRenderTarget, shadows: this.shadowMap.autoUpdate }); },
+    };
+    v.render(renderer, new THREE.Scene(), 0, []);
+    expect(seen).toEqual([{ lift: 1, xr: true, shadows: false }]);
+    expect(mirrorLift.value).toBe(0);
+    expect(renderer.target).toBe(null);
+    expect(v.glasses[0].mat.toneMapped).toBe(false); // the picture is tone-mapped already
+    expect(v.glasses[0].mat.defines).toHaveProperty('DECODE_VIDEO_TEXTURE');
   });
 });

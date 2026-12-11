@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import './core/singlePass.js'; // first, before any material is made: every material drawn in one pass (#1784)
 import { Input } from './core/input.js';
 import { createRandom, startSeed } from './core/random.js';
 import { prepareShaders } from './core/shaderPrep.js';

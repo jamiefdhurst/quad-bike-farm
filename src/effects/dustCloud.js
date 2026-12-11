@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { MIRROR_LIFT_FRAGMENT, MIRROR_LIFT_PARS, mirrorLift } from './mirrorLift.js';
 
 // The dust a quad throws up on dry stubble (world/dust.js says how much): soft tan puffs lifted off the ground behind it that
 // swell and thin away, so a quad ridden fast leaves a cloud hanging along its track. One point buffer per quad.
@@ -28,6 +29,7 @@ const fragmentShader = /* glsl */ `
   varying float vSeed;
   uniform vec3 uColor;
   #include <fog_pars_fragment>
+  ${MIRROR_LIFT_PARS}
   void main() {
     vec2 uv = gl_PointCoord - 0.5;
     float r = length(uv) * 2.0;
@@ -36,6 +38,7 @@ const fragmentShader = /* glsl */ `
     if (a <= 0.003) discard;
     gl_FragColor = vec4(uColor, a * vAlpha);
     #include <fog_fragment>
+    ${MIRROR_LIFT_FRAGMENT}
   }
 `;
 
@@ -67,6 +70,7 @@ export class DustCloud {
       depthWrite: false,
       fog: true,
     });
+    this.material.uniforms.uMirrorLift = mirrorLift; // shared, so a mirror switches them all at once (mirrorLift.js)
     this.points = new THREE.Points(geo, this.material);
     this.points.frustumCulled = false;
     this.points.renderOrder = 2;
