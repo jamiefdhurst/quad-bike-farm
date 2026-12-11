@@ -18,6 +18,8 @@
 //   --throttle 3 (Chrome's CPU slowed that many times, as the smoke test's SMOKE_CPU_THROTTLE does; the GPU is not slowed)
 //   --laptop (an ordinary laptop, provisionally: --throttle 2 with the page 1920 by 1080 at one pixel a point, held to the laptop's frame
 //   in `LOCAL_BUDGETS`; #1779). The result records what it was measured with, and --compare refuses two measured differently
+//   --play 60 (that many seconds in play sat at the spawn with everything running, before the spots: how many frames went over 33 ms, the
+//   longest, and the cause the game names for each, src/core/stutters.js; #1799)
 //
 // CI can't do this (software GL makes ms meaningless); it holds draw calls and triangles only, in the smoke test.
 import { execFileSync } from 'node:child_process';
@@ -55,6 +57,8 @@ const steps = args.includes('--steps');
 const refitsOnly = args.includes('--refits-only');
 const refits = refitsOnly || args.includes('--refits');
 const alloc = args.includes('--alloc');
+const playSeconds = Number(arg('--play', 0));
+if (!(playSeconds >= 0)) throw new Error(`--play takes a number of seconds, not ${arg('--play')}`);
 // What it is measured with (#1779): the CPU slowed (`--throttle`) and the page's size, the Mac's own unless `--laptop` stands in for a laptop.
 const laptop = args.includes('--laptop');
 const throttle = Number(arg('--throttle', laptop ? LAPTOP.throttle : 1));
@@ -89,6 +93,7 @@ try {
     all.push(r);
   }
   const result = { commit, dev, at: new Date().toISOString(), machine: `${process.platform} ${process.arch}`, runs, throttle, screen, laptop, ...combineRuns(all) };
+  if (playSeconds && !result.play) console.error('perf: play: nothing measured');
   if (refits) result.refits = combineRefits(all.map((r) => r.refits));
   if (arg('--out')) writeFileSync(arg('--out'), JSON.stringify(result, null, 1));
   console.log((refitsOnly ? '' : report(result)) + refitReport(result.refits));
@@ -186,15 +191,45 @@ async function measureOnce(root, profileFor, showSteps) {
     const heapMb = await page.evaluate(() => (performance.memory ? performance.memory.usedJSHeapSize / 1e6 : undefined));
     await clickThrough(page);
     if (profileFor) await profile(page, profileFor);
+    const played = playSeconds ? await page.evaluate(playInPage, playSeconds) : undefined;
     const r = refitsOnly ? { spots: {} } : await page.evaluate(measureInPage, { ...MEASURE_ARGS, spots: [...MEASURE_ARGS.spots, ...(args.includes('--barn') ? ['barnLit'] : [])], frames: 10, dwell, movers: false });
     if (r.error) throw new Error(r.error);
     const refitTimes = refits ? await page.evaluate(refitsInPage, { changes: REFIT_CHANGES }) : undefined;
     for (const n of r.notes ?? []) console.error(`perf: ${n}`);
     if (args.includes('--stages')) for (const [spot, v] of Object.entries(r.spots)) console.error(`perf: ${spot} stages (ms): ${(v.stages ?? []).map(([n, ms]) => `${n} ${ms}`).join(', ')}`);
-    return { load: { readyS, mb: opened.bytes / 1e6, heapMb }, spots: r.spots, refits: refitTimes };
+    return { load: { readyS, mb: opened.bytes / 1e6, heapMb }, spots: r.spots, refits: refitTimes, ...(played ? { play: played } : {}) };
   } finally {
     await close(opened);
   }
+}
+
+/**
+ * `seconds` of play sat at the spawn, as the game opens, with everything running (#1799): every frame the game records and every long frame's
+ * cause as it names them. Read by wrapping the game's own `frameStats.record` and `stutters.log.note` for the while, so a build of main from
+ * before this measures the same way; `stutters.log` keeps only the last five, and a minute has more.
+ */
+async function playInPage(seconds) {
+  const g = window.game;
+  const out = { seconds, frames: 0, longFrames: 0, longestMs: 0, causes: [] };
+  const record = g.frameStats.record;
+  const note = g.stutters?.log.note;
+  g.frameStats.record = function (at, ms) {
+    out.frames++;
+    if (ms > 33) out.longFrames++; // LONG_FRAME_MS (src/core/frameStats.js)
+    out.longestMs = Math.max(out.longestMs, ms);
+    return record.call(this, at, ms);
+  };
+  if (note) g.stutters.log.note = function (at, ms, cause) {
+    out.causes.push({ ms: Math.round(ms * 10) / 10, cause });
+    return note.call(this, at, ms, cause);
+  };
+  try {
+    await new Promise((ok) => setTimeout(ok, seconds * 1000));
+  } finally {
+    g.frameStats.record = record;
+    if (note) g.stutters.log.note = note;
+  }
+  return out;
 }
 
 /**

@@ -22,7 +22,7 @@ export const LOCAL_BUDGETS = {
 
 /** How far a measured number has to move to count as a change, not run-to-run noise. Two builds of the same game on Jamie's Mac differed by up
  * to 1 ms a frame at a spot and 3 ms in the worst frame; calls and triangles drift a little with main between a before and an after. */
-export const NOISE = { calls: 25, triangles: 20000, ms: 1.2, worstMs: 4, p99Ms: 4, longFrames: 1, readyS: 0.2, mb: 0.5, allocKb: 150, allocMbS: 10 };
+export const NOISE = { playLong: 2, calls: 25, triangles: 20000, ms: 1.2, worstMs: 4, p99Ms: 4, longFrames: 1, readyS: 0.2, mb: 0.5, allocKb: 150, allocMbS: 10 };
 
 /** What `--laptop` measures with (#1779): Chrome's CPU slowed twice, which slows the game's frame about 2.3 times, for a mid-range laptop
  * processor's one thread against an M4 Max's (1.9 to 2.4 times in Geekbench 6 single-core; docs/decisions/performance.md), and
@@ -110,7 +110,48 @@ export function combineRuns(runs) {
     if (causes.length) s.causes = causes.slice(-3);
     spots[spot] = s;
   }
-  return alloc ? { load, spots, alloc } : { load, spots };
+  // A minute of play at the spawn (`--play`, #1799): the median count of long frames and the longest of the median run, causes from every run.
+  const plays = runs.map((r) => r.play).filter(Boolean);
+  const play = plays.length ? combinePlays(plays) : undefined;
+  return { load, spots, ...(alloc ? { alloc } : {}), ...(play ? { play } : {}) };
+}
+
+/** Several runs' minutes of play into one: frames and long frames the median, the longest the median of each run's longest, every long frame's
+ * cause kept, tallied by `playCauses`. */
+export function combinePlays(plays) {
+  return {
+    seconds: plays[0].seconds,
+    runs: plays.length,
+    frames: median(plays.map((p) => p.frames)),
+    longFrames: median(plays.map((p) => p.longFrames)),
+    longestMs: median(plays.map((p) => p.longestMs)),
+    causes: plays.flatMap((p) => p.causes ?? []),
+  };
+}
+
+/** The long frames' causes as the game names them, grouped with the ms it puts in brackets taken off: [{ cause, count, longestMs }], most first. */
+export function playCauses(causes) {
+  const by = new Map();
+  for (const { ms, cause } of causes) {
+    const k = cause.replace(/\s*\(\d+ ms\)$/, '');
+    const c = by.get(k) ?? { cause: k, count: 0, longestMs: 0 };
+    c.count++;
+    c.longestMs = Math.max(c.longestMs, ms);
+    by.set(k, c);
+  }
+  return [...by.values()].sort((a, b) => b.count - a.count || b.longestMs - a.longestMs);
+}
+
+/** The minute of play's lines for the report, before and after when there is a before. */
+export function playReport(after, before) {
+  if (!after) return [];
+  const runs = after.runs > 1 ? `, the median of ${after.runs} runs` : '';
+  const lines = [
+    `Play, ${after.seconds} s sat at the spawn${runs}: ${cell(after.longFrames, before?.longFrames, NOISE.playLong, n0)} of ${n0(after.frames)} frames over 33 ms, the longest ${cell(after.longestMs, before?.longestMs, NOISE.worstMs, ms1)} ms.`,
+  ];
+  const causes = playCauses(after.causes ?? []);
+  if (causes.length) lines.push(`Their causes, every run: ${causes.map((c) => `${c.cause} ${c.count}×, the longest ${ms1(c.longestMs)} ms`).join('; ')}.`);
+  return lines;
 }
 
 /**
@@ -132,6 +173,9 @@ export function overBudget(m) {
     if (frameMs !== undefined && s.ms > frameMs) over.push(`${spot}: ${s.ms.toFixed(1)} ms a frame${who} > ${frameMs}`);
     if (m.laptop && s.worstMs > LOCAL_BUDGETS.laptopWorstMs) over.push(`${spot}: ${s.worstMs.toFixed(1)} ms worst frame on the laptop > ${LOCAL_BUDGETS.laptopWorstMs}`);
   }
+  // The minute of play: no frame over 33 ms on the Mac unslowed, and none over the laptop's longest frame with `--laptop` (#1799).
+  if (m.play && throttle === 1 && m.play.longFrames > 0) over.push(`play: ${n0(m.play.longFrames)} frames over 33 ms in ${m.play.seconds} s, the longest ${ms1(m.play.longestMs)} ms`);
+  if (m.play && m.laptop && m.play.longestMs > LOCAL_BUDGETS.laptopWorstMs) over.push(`play: the longest frame ${ms1(m.play.longestMs)} ms on the laptop > ${LOCAL_BUDGETS.laptopWorstMs}`);
   if (m.load?.readyS > LOCAL_BUDGETS.readyS) over.push(`load: ${m.load.readyS.toFixed(2)} s to Ready > ${LOCAL_BUDGETS.readyS}`);
   for (const [place, a] of Object.entries(m.alloc ?? {})) {
     if (a.kbFrame > LOCAL_BUDGETS.allocKb) over.push(`allocated ${place}: ${n0(a.kbFrame)} KB a frame > ${n0(LOCAL_BUDGETS.allocKb)}`);
@@ -164,6 +208,7 @@ export function verdict(after, before) {
   }
   cmp(after.load?.readyS, before.load?.readyS, NOISE.readyS);
   for (const [place, a] of Object.entries(after.alloc ?? {})) cmp(a.kbFrame, before.alloc?.[place]?.kbFrame, NOISE.allocKb);
+  cmp(after.play?.longFrames, before.play?.longFrames, NOISE.playLong);
   return better && worse ? 'mixed' : better ? 'better' : worse ? 'worse' : 'same';
 }
 
@@ -195,6 +240,8 @@ export function report(after, before) {
     return `${place} ${cell(a.mbS, b.mbS, NOISE.allocMbS, ms1)} MB a second, ${cell(a.kbFrame, b.kbFrame, NOISE.allocKb, n0)} KB a frame`;
   });
   if (alloc.length) lines.push('', `Allocated: ${alloc.join('; ')}.`);
+  const play = playReport(after.play, before?.play);
+  if (play.length) lines.push('', ...play);
   const slow = Object.entries(after.spots).filter(([, s]) => s.slowest?.length).map(([spot, s]) => `${spot}: ${s.slowest.map((f) => `${f.name} ${f.ms.toFixed(2)}`).join(', ')}`);
   if (slow.length) lines.push('', `Slowest features (ms): ${slow.join('; ')}.`);
   const stutter = Object.entries(after.spots).filter(([, s]) => s.causes?.length).map(([spot, s]) => `${spot}: ${s.causes.join(' / ')}`);
