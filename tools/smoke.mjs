@@ -166,7 +166,6 @@ async function run() {
   if (bad.length) problems.push('smoke');
 }
 
-// The frame's budget, from fixed spots on the farm while it is still sunny at the start (tools/frameBudget.mjs); the numbers go to a file for the job summary.
 // Sat in the car at the spawn, mirrors on, nothing changing: no material's program worked out again on frame after frame (#1784, programWork.mjs).
 async function checkStill(page, note) {
   await page.evaluate(() => smokeWait(1)); // the first frames after Ready prepare the shaders in view
@@ -182,6 +181,7 @@ async function checkStill(page, note) {
   for (const f of failures) note(f);
 }
 
+// The frame's budget, from fixed spots on the farm while it is still sunny at the start (tools/frameBudget.mjs); the numbers go to a file for the job summary.
 async function measureBudget(page, note) {
   const measured = await page.evaluate(measureInPage, MEASURE_ARGS);
   if (measured.error) note(`budget: ${measured.error}`);

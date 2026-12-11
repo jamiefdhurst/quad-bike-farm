@@ -25,14 +25,15 @@ export const installProgramCounter = () => {
           seen.add(m);
           const own = Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey');
           const original = m.customProgramCacheKey;
-          m.customProgramCacheKey = function () {
+          const wrapper = function () {
             if (state.counts) {
               const key = `${m.type} "${m.name || m.uuid.slice(0, 8)}"${g.renderer.getRenderTarget() ? ' into a target' : ''}`;
               state.counts.set(key, (state.counts.get(key) ?? 0) + 1);
             }
             return original.call(this);
           };
-          state.wrapped.push([m, own, original]);
+          m.customProgramCacheKey = wrapper;
+          state.wrapped.push([m, own, original, wrapper]);
         }
       });
       // The game's own frames, not renderer.info's, which counts every render call (a mirror's picture is one).
@@ -48,7 +49,8 @@ export const installProgramCounter = () => {
       const frames = state.frames;
       const counts = [...state.counts.entries()];
       state.counts = null;
-      for (const [m, own, original] of state.wrapped) {
+      for (const [m, own, original, wrapper] of state.wrapped) {
+        if (m.customProgramCacheKey !== wrapper) continue; // the game wrapped it again while counting (the snow's coat, the girls' mud): keep theirs
         if (own) m.customProgramCacheKey = original;
         else delete m.customProgramCacheKey;
       }
