@@ -8,12 +8,12 @@ import { BUDGETS } from './frameBudget.mjs';
  * Budgets that only mean something on a real GPU, checked locally and never in CI.
  *
  * The frame's numbers are a target, not a description of today (#1779): an ordinary laptop at 30 frames a second at full detail, so 33 ms a
- * frame with the CPU slowed three times at a laptop's screen (`--laptop`), no frame over 100 ms there, and 11 ms on Jamie's Mac unslowed. Every
+ * frame with the CPU slowed twice at a laptop's screen (`--laptop`), no frame over 100 ms there, and 14 ms on Jamie's Mac unslowed. Every
  * spot over is reported as over, however many are, and a number here is changed only on Jamie's word, never to fit what was measured (the
  * old 18 followed the game up from 8, docs/decisions/performance.md, "The rethink"). Provisional until a real laptop is measured.
  */
 export const LOCAL_BUDGETS = {
-  ms: 11, // the game's own work a frame at any spot (the simulation and handing the frame over), on Jamie's Mac unslowed: the laptop's 33 ms over three (#1779; it was 18, then what the slowest spots held)
+  ms: 14, // the game's own work a frame at any spot (the simulation and handing the frame over), on Jamie's Mac unslowed: the laptop's 33 ms over the 2.3 times `--laptop` slows a frame (#1779; it was 18, then what the slowest spots held)
   laptopMs: 33, // the same, measured with `--laptop`: 30 frames a second on an ordinary laptop (#1779)
   laptopWorstMs: 100, // the longest frame at any spot measured with `--laptop` (#1779)
   readyS: 2.5, // seconds from opening the page to "Ready" (.claude/rules/checking.md)
@@ -24,9 +24,10 @@ export const LOCAL_BUDGETS = {
  * to 1 ms a frame at a spot and 3 ms in the worst frame; calls and triangles drift a little with main between a before and an after. */
 export const NOISE = { calls: 25, triangles: 20000, ms: 1.2, worstMs: 4, p99Ms: 4, longFrames: 1, readyS: 0.2, mb: 0.5, allocKb: 150, allocMbS: 10 };
 
-/** What `--laptop` measures with (#1779): Chrome's CPU slowed three times, for a mid-range laptop processor's one thread against an M4 Max's, and
+/** What `--laptop` measures with (#1779): Chrome's CPU slowed twice, which slows the game's frame about 2.3 times, for a mid-range laptop
+ * processor's one thread against an M4 Max's (1.9 to 2.4 times in Geekbench 6 single-core; docs/decisions/performance.md), and
  * a laptop's 1920 by 1080 screen at one pixel a point. The GPU is not slowed: what integrated graphics does with the scene waits for a real one. */
-export const LAPTOP = { throttle: 3, screen: { width: 1920, height: 1080, deviceScaleFactor: 1 } };
+export const LAPTOP = { throttle: 2, screen: { width: 1920, height: 1080, deviceScaleFactor: 1 } };
 /** The page's size unless `--laptop` says otherwise, and what a result from before #1779, which doesn't say, was measured at. */
 export const MAC_SCREEN = { width: 1600, height: 1000, deviceScaleFactor: 2 };
 

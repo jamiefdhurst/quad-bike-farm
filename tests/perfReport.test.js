@@ -87,36 +87,36 @@ describe('perf report', () => {
   });
 
   // The frame's budgets are a target, not a description of today (#1779): changed only on Jamie's word, so a test fails if they move.
-  it('holds the frame to the laptop target, 33 ms and 100 ms with --laptop and 11 ms on the Mac', () => {
-    expect([LOCAL_BUDGETS.ms, LOCAL_BUDGETS.laptopMs, LOCAL_BUDGETS.laptopWorstMs]).toEqual([11, 33, 100]);
-    expect(LAPTOP).toEqual({ throttle: 3, screen: { width: 1920, height: 1080, deviceScaleFactor: 1 } });
+  it('holds the frame to the laptop target, 33 ms and 100 ms with --laptop and 14 ms on the Mac', () => {
+    expect([LOCAL_BUDGETS.ms, LOCAL_BUDGETS.laptopMs, LOCAL_BUDGETS.laptopWorstMs]).toEqual([14, 33, 100]);
+    expect(LAPTOP).toEqual({ throttle: 2, screen: { width: 1920, height: 1080, deviceScaleFactor: 1 } });
   });
 
   it('reports every spot over the target, however many there are', () => {
-    const spots = { spawn: spot(100, 12), yard: spot(100, 20), village: spot(100, 10) };
-    expect(overBudget({ spots }).filter((l) => l.includes('ms a frame'))).toEqual(['spawn: 12.0 ms a frame > 11', 'yard: 20.0 ms a frame > 11']);
+    const spots = { spawn: spot(100, 15), yard: spot(100, 20), village: spot(100, 13) };
+    expect(overBudget({ spots }).filter((l) => l.includes('ms a frame'))).toEqual(['spawn: 15.0 ms a frame > 14', 'yard: 20.0 ms a frame > 14']);
   });
 
   it('holds a --laptop run to the laptop frame and its longest frame', () => {
-    const m = { throttle: 3, laptop: true, screen: LAPTOP.screen, spots: { spawn: spot(100, 30, { worstMs: 90 }), yard: spot(100, 40, { worstMs: 120 }) } };
+    const m = { throttle: 2, laptop: true, screen: LAPTOP.screen, spots: { spawn: spot(100, 30, { worstMs: 90 }), yard: spot(100, 40, { worstMs: 120 }) } };
     const over = overBudget(m);
     expect(over).toContain('yard: 40.0 ms a frame on the laptop > 33');
     expect(over).toContain('yard: 120.0 ms worst frame on the laptop > 100');
-    expect(over.some((l) => l.startsWith('spawn'))).toBe(false); // 30 and 90 are inside, though over the Mac's 11
+    expect(over.some((l) => l.startsWith('spawn'))).toBe(false); // 30 and 90 are inside, though over the Mac's 14
     expect(over.some((l) => l.includes('calls') || l.includes('triangles'))).toBe(false); // CI's counts are for its own window, not a laptop's
     expect(report(m)).toContain('yard: 40.0 ms a frame on the laptop > 33; yard: 120.0 ms worst frame on the laptop > 100');
-    expect(report(m)).toContain('Measured with the CPU slowed 3 times at 1920 by 1080, 1x (`--laptop`');
-    // Slowed some other way, it is held to neither: the Mac's 11 would be wrong and so would the laptop's 33.
+    expect(report(m)).toContain('Measured with the CPU slowed 2 times at 1920 by 1080, 1x (`--laptop`');
+    // Slowed some other way, it is held to neither: the Mac's 14 would be wrong and so would the laptop's 33.
     expect(overBudget({ throttle: 6, spots: { spawn: spot(100, 80) } }).some((l) => l.includes('ms a frame'))).toBe(false);
   });
 
   it('refuses to compare results measured with different slowing or screens', () => {
     const mac = { spots: {} }; // from before #1779: the Mac's screen, unslowed
     const macNow = { throttle: 1, screen: { width: 1600, height: 1000, deviceScaleFactor: 2 }, spots: {} };
-    const lap = { throttle: 3, laptop: true, screen: LAPTOP.screen, spots: {} };
+    const lap = { throttle: 2, laptop: true, screen: LAPTOP.screen, spots: {} };
     expect(incomparable(mac, macNow)).toBe('');
     expect(incomparable(lap, { ...lap })).toBe('');
-    expect(incomparable(mac, lap)).toContain('the before was measured with the CPU unslowed at 1600 by 1000, 2x and the after with the CPU slowed 3 times');
+    expect(incomparable(mac, lap)).toContain('the before was measured with the CPU unslowed at 1600 by 1000, 2x and the after with the CPU slowed 2 times');
     expect(incomparable(lap, { ...lap, throttle: 6, laptop: false })).toContain('slowed 6 times');
     expect(incomparable(macNow, { ...macNow, screen: LAPTOP.screen })).toContain('1920 by 1080');
   });

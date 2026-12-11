@@ -16,7 +16,7 @@
 //   the car at the spawn and 20 s on a quad ridden flat out; MB a second, KB a frame against `LOCAL_BUDGETS.allocKb`, and the fifteen
 //   functions that allocate most themselves and the fifteen of the game's own with most under them; #1785. Names need --dev)
 //   --throttle 3 (Chrome's CPU slowed that many times, as the smoke test's SMOKE_CPU_THROTTLE does; the GPU is not slowed)
-//   --laptop (an ordinary laptop, provisionally: --throttle 3 with the page 1920 by 1080 at one pixel a point, held to the laptop's frame
+//   --laptop (an ordinary laptop, provisionally: --throttle 2 with the page 1920 by 1080 at one pixel a point, held to the laptop's frame
 //   in `LOCAL_BUDGETS`; #1779). The result records what it was measured with, and --compare refuses two measured differently
 //
 // CI can't do this (software GL makes ms meaningless); it holds draw calls and triangles only, in the smoke test.
