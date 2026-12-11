@@ -11161,15 +11161,17 @@ export class Game {
 
   /**
    * The vehicles' wear (vehicle/detail/wear.js) is baked a piece at a time after loading rather than during it (about 150 ms a
-   * vehicle): `budgetMs` of it a frame, more behind the start card where nothing moves. Until a vehicle is baked it shows no edges.
+   * vehicle): `budgetMs` of it a frame, more behind the start card where nothing moves. Until a vehicle is baked it shows no edges. Returns whether
+   * every vehicle is baked.
    */
   bakeWear(budgetMs) {
     const start = performance.now();
     for (const unit of this.units) {
       const coat = unit.mud?.coat;
-      while (coat?.bakeStep()) if (performance.now() - start > budgetMs) return;
+      while (coat?.bakeStep()) if (performance.now() - start > budgetMs) return false;
     }
-    for (const t of [this.trailer, this.tipTrailer, this.sprayer, this.harrows]) while (t?.coat?.bakeStep()) if (performance.now() - start > budgetMs) return; // and the trailers'
+    for (const t of [this.trailer, this.tipTrailer, this.sprayer, this.harrows]) while (t?.coat?.bakeStep()) if (performance.now() - start > budgetMs) return false; // and the trailers'
+    return true;
   }
 
   frame() {
@@ -11189,10 +11191,11 @@ export class Game {
     if (this.photos.modeActive && this.paused) this.photos.exitMode(); // the pause card ends photo mode
     const fb = this.frameBreakdown;
     fb.begin(started); // from the frame's start, so what is built ahead below is a stage of its own and never another's (#1783)
-    if (this.firstFrameDone) this.bakeWear(this.paused ? 12 : 2);
+    const baked = this.firstFrameDone && this.bakeWear(this.paused ? 12 : 2);
     if (this.firstFrameDone) this.guard.run('stockTraffic', () => this.trafficHost.stockUp(this.paused)); // the lane's bodies and riders, made ahead, not as they turn in
     if (this.paused && this.firstFrameDone) this.guard.run('layBeltsAhead', () => this.layBeltsAhead(BELTS_AHEAD_MS)); // the girls' belts, laid before play
-    if (this.paused && this.firstFrameDone) this.guard.run('mergeAhead', () => this.world.farDetail.mergeAhead(this.camera.position, MERGE_AHEAD_MS)); // what stands still, merged before play
+    // What stands still, merged before play once the wear is baked: a bake gives a vehicle's parts new geometry, which a merge of them would have to begin again.
+    if (this.paused && baked) this.guard.run('mergeAhead', () => this.world.farDetail.mergeAhead(this.camera.position, MERGE_AHEAD_MS));
     fb.lap('building ahead', performance.now());
     if (this.paused && this.firstFrameDone) {
       this.guard.dropFrame(); // a paused frame is not timed, so its stocking is not added to the next one's
