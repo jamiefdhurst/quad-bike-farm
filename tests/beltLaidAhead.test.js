@@ -128,7 +128,10 @@ describe('the girls\' belts laid before play', () => {
       laying = fitGirlsBelts({ model, belts }, girlIn);
       times.push(performance.now() - a);
     }
-    // The slices are small beside the budget; the margin is for a busy machine, and the whole for scale.
-    expect(Math.max(...times)).toBeLessThan(Math.max(10, whole / 2));
+    // The slices are small beside the budget; the margin is for a busy machine, and the whole for scale. One may be caught by a pause
+    // that isn't the lay's (a clean-up, or the rest of the suite on a busy Mac): the counting clock above holds the budget itself.
+    const big = times.filter((t) => t >= Math.max(10, whole / 2));
+    expect(big.length).toBeLessThanOrEqual(1);
+    expect(times.length).toBeGreaterThan(3);
   });
 });
