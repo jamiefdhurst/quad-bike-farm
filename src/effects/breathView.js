@@ -23,7 +23,7 @@ export class BreathView {
     this.g = g;
     this.p = { ...DEFAULT_BREATH_PARAMS };
     registerTuning('Breath in the cold', this.p, BREATH_PARAM_RANGES);
-    this.smoke = new ExhaustSmoke(g.scene, (x, z) => g.world.heightAt(x, z), { ...DEFAULT_SMOKE_PARAMS, ...PUFF });
+    this.smoke = new ExhaustSmoke(g.scene, (x, z) => g.world.groundHeightAt(x, z), { ...DEFAULT_SMOKE_PARAMS, ...PUFF });
     this.material = this.smoke.material;
     this.material.uniforms.uLight.value.setScalar(LIGHT);
     this.girls = new Map(); // girl -> Breath

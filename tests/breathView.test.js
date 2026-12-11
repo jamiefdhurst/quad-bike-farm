@@ -13,7 +13,7 @@ function yourPuff(pitch) {
   camera.position.set(3, 1.7, -2);
   camera.rotation.set(pitch, 0.8, 0, 'YXZ');
   camera.updateMatrixWorld(true);
-  const view = new BreathView({ scene: new THREE.Scene(), world: { heightAt: () => -10 }, renderer: { getPixelRatio: () => 1 }, camera });
+  const view = new BreathView({ scene: new THREE.Scene(), world: { heightAt: () => -10, groundHeightAt: () => -10 }, renderer: { getPixelRatio: () => 1 }, camera });
   view.step(1 / 60, { girls: [], camera, you: { speed: 0, onFoot: true }, wind: { x: 0, z: 0 }, temperature: -3 });
   const i = (view.smoke.next + 599) % 600;
   expect(view.smoke.life[i]).toBeGreaterThan(0);

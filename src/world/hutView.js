@@ -8,7 +8,7 @@ import { HUT_INSIDE } from './hut.js';
 
 export class HutView {
   /** @param {object} o.parts the pieces hutBuild.js returns; `shape` is hut.js's frame. */
-  constructor({ scene, shape, parts, heightAt, params }) {
+  constructor({ scene, shape, parts, heightAt, groundAt = heightAt, params }) {
     this.p = params;
     this.shape = shape;
     this.parts = parts;
@@ -21,7 +21,8 @@ export class HutView {
     this.light.castShadow = false;
     scene.add(this.light);
     // Smoke: its own puffs, drawn and dimmed like the bonfire's (game.updateWeather).
-    this.smoke = new ExhaustSmoke(scene, heightAt, { ...DEFAULT_SMOKE_PARAMS, startSize: 0.12, endSize: 1.8, lifeMin: 3, lifeMax: 6, buoyancy: 0.9, opacity: 0.9 });
+    // Its puffs roll on the drawn ground, the 1 m grid's (world.groundHeightAt), not the ground worked out afresh for each (#1782).
+    this.smoke = new ExhaustSmoke(scene, groundAt, { ...DEFAULT_SMOKE_PARAMS, startSize: 0.12, endSize: 1.8, lifeMin: 3, lifeMax: 6, buoyancy: 0.9, opacity: 0.9 });
     const top = shape.chimney;
     this.smokeTop = new THREE.Vector3(top.x, y0 + parts.chimneyY, top.z);
     this.smokeBudget = 0;

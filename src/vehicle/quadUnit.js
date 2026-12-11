@@ -175,17 +175,17 @@ export class QuadUnit {
     this.torqueRock = new TorqueRock();
     this.vibration = new VibrationModel({ ...DEFAULT_VIBRATION_PARAMS, ...spec.vibration });
     this.airbox = new THREE.Vector3(); // scratch: where a spit back puffs from, under the seat
-    this.smoke = new ExhaustSmoke(scene, (x, z) => world.heightAt(x, z), { ...DEFAULT_SMOKE_PARAMS, ...spec.smoke });
+    this.smoke = new ExhaustSmoke(scene, (x, z) => world.groundHeightAt(x, z), { ...DEFAULT_SMOKE_PARAMS, ...spec.smoke });
     // The orange's radiator steams when it's low on coolant (a second smoke system, white, rising from the front).
     if (this.engine.params.waterCooled) {
-      this.steam = new ExhaustSmoke(scene, (x, z) => world.heightAt(x, z), { ...DEFAULT_SMOKE_PARAMS, ...STEAM_SMOKE });
+      this.steam = new ExhaustSmoke(scene, (x, z) => world.groundHeightAt(x, z), { ...DEFAULT_SMOKE_PARAMS, ...STEAM_SMOKE });
       this.radiator = new THREE.Vector3();
     }
     this.scene = scene;
     this.world = world;
     this.engineAt = new THREE.Vector3(); // scratch: where a hot engine's steam leaves
     this.dustAt = new THREE.Vector3(); // scratch: where dust lifts, behind the quad
-    this.dustCloud = new DustCloud(scene, (x, z) => world.heightAt(x, z), world.dustParams);
+    this.dustCloud = new DustCloud(scene, (x, z) => world.groundHeightAt(x, z), world.dustParams);
     this.mud = new QuadMud({ scene, world, quad: this.quad, sport: spec.style?.startsWith('sport'), params: { ...DEFAULT_MUD_PARAMS, ...spec.mud } });
     // The mud coat swaps every body material for a copy, so the seat's frost has to tint that copy.
     const seat = this.quad.model.userData.seatMaterial;
@@ -267,7 +267,7 @@ export class QuadUnit {
     const level = hotSteam({ running: e.isRunning, heat: e.heat, soak: e.soak, rain: w?.rain ?? 0, wet: w?.wet ?? 0, covered: !!this.world.covered?.(this.quad.position.x, this.quad.position.z) }, e.params);
     if (level <= 0.005 && !this.heatSteam) return;
     if (!this.heatSteam) {
-      this.heatSteam = new ExhaustSmoke(this.scene, (x, z) => this.world.heightAt(x, z), { ...DEFAULT_SMOKE_PARAMS, ...STEAM_SMOKE });
+      this.heatSteam = new ExhaustSmoke(this.scene, (x, z) => this.world.groundHeightAt(x, z), { ...DEFAULT_SMOKE_PARAMS, ...STEAM_SMOKE });
       if (this.viewport) this.heatSteam.setViewport(...this.viewport);
     }
     this.steamAt(this.engineAt);

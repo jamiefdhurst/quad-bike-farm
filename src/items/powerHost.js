@@ -281,7 +281,7 @@ export class PowerHost {
     this.g.scene.add(built.group);
     this.g.generatorAt = { x: L.x, y: y + 0.4, z: L.z };
     // A thin grey-blue puff from the stack while it runs: a few a second, thicker for the first seconds after it catches and with the charger on.
-    this.g.generatorSmoke = new ExhaustSmoke(this.g.scene, (x, z) => this.g.world.heightAt(x, z), { ...DEFAULT_SMOKE_PARAMS, startSize: 0.07, endSize: 1.1, lifeMin: 1.4, lifeMax: 3, buoyancy: 0.5, opacity: 1.7, tint: '#d8e0ea' });
+    this.g.generatorSmoke = new ExhaustSmoke(this.g.scene, (x, z) => this.g.world.groundHeightAt(x, z), { ...DEFAULT_SMOKE_PARAMS, startSize: 0.07, endSize: 1.1, lifeMin: 1.4, lifeMax: 3, buoyancy: 0.5, opacity: 1.7, tint: '#d8e0ea' });
     built.group.updateMatrixWorld(true);
     this.generatorSmokeTop = built.group.localToWorld(new THREE.Vector3(GENERATOR_EXHAUST.x, GENERATOR_EXHAUST.y, GENERATOR_EXHAUST.z));
     this.generatorSmokeBudget = 0;
