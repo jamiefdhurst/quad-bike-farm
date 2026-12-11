@@ -14,6 +14,11 @@ export const DEFAULT_MIRROR_PARAMS = {
   interiorFov: 34, // and of the rear-view mirror's
   sideYaw: 9, // degrees a door or wing mirror looks outwards of straight back
   lookAngle: 75, // the mirrors are drawn only while you look within this many degrees of straight ahead
+  drawDistance: 90, // metres: a thing whose nearest point is further from the mirror than this is left out of its picture (#1820)
+  minPixels: 1.5, // a thing that would span under this many pixels (as a radius) in a picture is left out of it
+  cutEvery: 6, // pictures between working out again what the mirrors leave out
+  stillEvery: 8, // a mirror is drawn on every this-many'th frame while the vehicle and everything near it stand still
+  stillNear: 40, // metres round the vehicle in which anything moving (a girl, a vehicle, the lane's traffic) keeps the mirrors at `every`
 };
 
 export const MIRROR_PARAM_RANGES = {
@@ -25,6 +30,11 @@ export const MIRROR_PARAM_RANGES = {
   interiorFov: [15, 70, 1],
   sideYaw: [0, 25, 1],
   lookAngle: [30, 120, 5],
+  drawDistance: [20, 300, 5],
+  minPixels: [0, 8, 0.5],
+  cutEvery: [1, 30, 1],
+  stillEvery: [1, 30, 1],
+  stillNear: [0, 120, 5],
 };
 
 /** The picture's size in pixels for a glass `w` by `h` metres, `size` across: kept in a sensible shape so a tall thin glass isn't huge. */
@@ -65,6 +75,64 @@ export function mirrorTurn(frame, every, count) {
   return Math.floor(frame / every) % count;
 }
 
+/** Pixels to a radian of a picture `height` pixels tall seen through `fov` degrees, top to bottom. */
+export function picturePixelsPerRadian(fov, height) {
+  return height / 2 / Math.tan((fov * Math.PI) / 360);
+}
+
+/**
+ * Whether a mirror's picture leaves out a thing `radius` metres round whose middle is `distance` metres from the mirror (#1820): beyond the
+ * draw distance, or spanning under `minPixels` pixels (as a radius) at `ppr` pixels a radian. 0 for either switches that cut off.
+ */
+export function leftOutOfMirror(radius, distance, ppr, p = DEFAULT_MIRROR_PARAMS) {
+  if (p.drawDistance > 0 && distance - radius > p.drawDistance) return true;
+  return p.minPixels > 0 && distance > radius && (radius / distance) * ppr < p.minPixels;
+}
+
+/**
+ * Whether anything near the vehicle moved since the last frame (#1820): each frame `begin`, `add` every thing that could move in a mirror
+ * (the vehicle itself, a point ahead of it so a turn counts, the girls, other vehicles, the lane's traffic), then `end`. Something that
+ * moved more than `eps` metres, came into the list or left it counts. Keyed by the thing itself; the positions are kept, not made a frame.
+ */
+export class Stillness {
+  constructor() {
+    this.was = new Map(); // key -> { x, y, z, tick }
+    this.tick = 0;
+    this.moved = false;
+  }
+
+  begin() {
+    this.tick++;
+    this.moved = false;
+  }
+
+  add(key, x, y, z, eps = 0.01) {
+    const w = this.was.get(key);
+    if (!w) {
+      this.was.set(key, { x, y, z, tick: this.tick });
+      this.moved = true;
+      return;
+    }
+    if (Math.abs(w.x - x) > eps || Math.abs(w.y - y) > eps || Math.abs(w.z - z) > eps) {
+      this.moved = true;
+      w.x = x;
+      w.y = y;
+      w.z = z;
+    }
+    w.tick = this.tick;
+  }
+
+  /** True if anything moved, came or went this frame. */
+  end() {
+    for (const [key, w] of this.was) {
+      if (w.tick === this.tick) continue;
+      this.was.delete(key);
+      this.moved = true;
+    }
+    return this.moved;
+  }
+}
+
 /**
  * A target for a mirror's picture that three.js draws into with the screen's settings (#1784). three keeps one program state a material, and
  * into an ordinary target it draws with no tone mapping and in linear colour: so every material in a mirror's view changed program on the way
@@ -83,6 +151,7 @@ const _q = new THREE.Quaternion();
 const _qYaw = new THREE.Quaternion();
 const _up = new THREE.Vector3(0, 1, 0);
 const _box = new THREE.Box3();
+const _sphere = new THREE.Sphere();
 
 export class MirrorView {
   /** `model` is the vehicle's model; its meshes named 'mirrorGlass' each get a live picture over their back face. */
@@ -116,6 +185,42 @@ export class MirrorView {
       this.glasses.push({ glass: o, plane, mat, kind, side, w, h, target: null, drawn: false });
     });
     this.camera = new THREE.PerspectiveCamera(40, 1, 0.25, params.range);
+    this.cutOut = []; // what every picture leaves out, as the last `cut` found it
+    this.cutWas = []; // and whether each was visible before a picture hid it
+    this.pictures = 0; // pictures drawn, for `cutEvery`
+    this.stillness = new Stillness();
+  }
+
+  /**
+   * Works out what the pictures leave out (#1820): every drawn thing in `scene` too far from `from` (a world point at the mirrors) or too small
+   * to see in them. The girls (skinned) and anything three never culls are kept. `ppr` is the pictures' sharpest pixels a radian, so nothing
+   * a mirror could show is cut. Done every `cutEvery` pictures, not each, as the scene is walked whole.
+   */
+  cut(scene, from, ppr) {
+    const out = this.cutOut;
+    out.length = 0;
+    const p = this.params;
+    if (!(p.drawDistance > 0) && !(p.minPixels > 0)) return;
+    const layers = this.camera.layers;
+    scene.traverseVisible((o) => {
+      if (!(o.isMesh || o.isPoints || o.isLine) || o.isSkinnedMesh || !o.frustumCulled || o.name === 'mirrorPicture') return;
+      if (!o.layers.test(layers)) return;
+      const s = o.isInstancedMesh ? o.boundingSphere : o.geometry?.boundingSphere;
+      if (!s) return;
+      _sphere.copy(s).applyMatrix4(o.matrixWorld);
+      if (leftOutOfMirror(_sphere.radius, _sphere.center.distanceTo(from), ppr, p)) out.push(o);
+    });
+  }
+
+  /** The sharpest pixels a radian of any of this vehicle's pictures. */
+  pixelsPerRadian() {
+    const p = this.params;
+    let best = 0;
+    for (const g of this.glasses) {
+      const [, ph] = mirrorPictureSize(g.w, g.h, p.size);
+      best = Math.max(best, picturePixelsPerRadian(g.kind === 'interior' ? p.interiorFov : p.sideFov, ph));
+    }
+    return best;
   }
 
   get count() {
@@ -152,7 +257,15 @@ export class MirrorView {
     cam.quaternion.copy(_q).multiply(_qYaw);
     cam.position.copy(_pos);
     cam.updateMatrixWorld(true);
+    if (this.pictures++ % Math.max(1, Math.round(p.cutEvery)) === 0) this.cut(scene, _pos, this.pixelsPerRadian());
 
+    const cut = this.cutOut;
+    const cutWas = this.cutWas;
+    cutWas.length = cut.length;
+    for (let i = 0; i < cut.length; i++) {
+      cutWas[i] = cut[i].visible;
+      cut[i].visible = false;
+    }
     const was = hidden.map((o) => o.visible);
     for (const o of hidden) o.visible = false;
     g.plane.visible = false; // never looks at its own picture
@@ -166,6 +279,7 @@ export class MirrorView {
     renderer.setRenderTarget(previous);
     renderer.shadowMap.autoUpdate = shadows;
     hidden.forEach((o, i) => (o.visible = was[i]));
+    for (let i = 0; i < cut.length; i++) cut[i].visible = cutWas[i];
     g.drawn = true;
     g.plane.visible = this.live;
   }
@@ -178,5 +292,6 @@ export class MirrorView {
       g.plane.removeFromParent();
     }
     this.glasses.length = 0;
+    this.cutOut.length = 0;
   }
 }

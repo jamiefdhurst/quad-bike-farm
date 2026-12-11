@@ -450,6 +450,9 @@ const CAB_KINDS = ['tor', 'crag', ...OWNED_KINDS]; // the Tor, the Crag and the 
 
 const CAB_LOADS = ['petrolCan', 'premixCan', 'dieselCan', 'toolbox', 'leads', 'oilBottle']; // what is kept in a Tor's or Crag's back (the keys on the game)
 
+const _mirrorAt = new THREE.Vector3(); // the ridden vehicle, for what moves near its mirrors (Game.mirrorsMoving)
+const _mirrorThing = new THREE.Vector3();
+
 export class Game {
   constructor(RAPIER, canvas) {
     this.RAPIER = RAPIER;
@@ -5301,13 +5304,35 @@ export class Game {
     const model = unit.quad.model;
     const ahead = new THREE.Vector3(0, 0, 1).applyQuaternion(model.getWorldQuaternion(new THREE.Quaternion()));
     if (!lookingForward(this.camera.getWorldDirection(new THREE.Vector3()), ahead, p.lookAngle)) return;
-    const turn = mirrorTurn(this.mirrorFrame++, p.every, view.count);
+    const turn = mirrorTurn(this.mirrorFrame++, this.mirrorsMoving(view, model, ahead) ? p.every : p.stillEvery, view.count);
     if (turn === null) return;
     const hidden = [model];
     for (const c of this.companions) {
       if (insideFootprint(model.worldToLocal(c.root.getWorldPosition(new THREE.Vector3())), { x: 1.3, z: 2.6 })) hidden.push(c.root);
     }
     view.render(this.renderer, this.scene, turn, hidden);
+  }
+
+  /**
+   * Whether the vehicle or anything near it moved since the last frame (#1820): while all of it stands still the pictures are drawn less
+   * often (`stillEvery`), and as soon as anything moves they are back to `every`, so a mirror never stands still while what it shows moves.
+   */
+  mirrorsMoving(view, model, ahead) {
+    const s = view.stillness;
+    const near = this.mirrorParams.stillNear;
+    const at = model.getWorldPosition(_mirrorAt);
+    s.begin();
+    s.add(model, at.x, at.y, at.z);
+    s.add(view, at.x + ahead.x * 4, at.y + ahead.y * 4, at.z + ahead.z * 4); // a point ahead of it, so turning on the spot counts
+    const nearby = (o) => {
+      const w = o.getWorldPosition(_mirrorThing);
+      if (w.distanceToSquared(at) <= near * near) s.add(o, w.x, w.y, w.z);
+    };
+    for (const c of this.companions) nearby(c.root);
+    for (const u of this.units) if (u.quad.model !== model) nearby(u.quad.model);
+    const shown = this.trafficHost?.view?.shown;
+    if (shown) for (const body of shown.values()) nearby(body.object);
+    return s.end();
   }
 
   // Which quad -------------------------------------------------------------
