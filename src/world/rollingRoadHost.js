@@ -176,6 +176,10 @@ export class RollingRoadHost {
   /** Her Crag's exhaust: puffs from its tailpipe while its engine runs, and the last of them drifting off after it has gone. */
   updateSmoke(dt) {
     if (!this.smoke) return;
+    // Nothing at all while her engine is off (or she has gone) and its last puffs are gone, which is the whole time she is set up and a quad is
+    // on the rollers: it was 19 MB a second, each puff asking the ground worked out afresh, and a walk of her Crag for its tip every frame (#1782).
+    const engine = this.van.engine;
+    if ((!this.van.on || (engine.state === 'off' && !engine.events.length)) && !this.smoke.awake) return;
     const body = this.visit && this.t.view.shown.get(this.visit);
     const tip = body?.object.getObjectByName('exhaustTip');
     if (!tip || !this.van.on) return this.smoke.simulate(dt);
@@ -199,7 +203,7 @@ export class RollingRoadHost {
     this.t.view.dressTuner({ temperature: w?.temperature ?? 12, rain: w?.rain ?? 0 }); // in the softshell if it is cold or wet (tunerLook.js)
     this.van.arrive();
     if (!this.smoke) {
-      this.smoke = new ExhaustSmoke(this.g.scene, (x, z) => this.g.world.heightAt(x, z), this.smokeParams);
+      this.smoke = new ExhaustSmoke(this.g.scene, (x, z) => this.g.world.groundHeightAt(x, z), this.smokeParams);
       this.g.updateSmokeScale?.(); // its puffs sized for the screen, as every other smoke's
     }
     this.ensureModel();

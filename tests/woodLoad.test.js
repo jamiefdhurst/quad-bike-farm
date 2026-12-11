@@ -16,7 +16,7 @@ beforeAll(async () => {
 
 // Rounds and logs carried on the trailers (#342).
 
-const flat = { heightAt: () => 0 };
+const flat = { heightAt: () => 0, groundHeightAt: () => 0 };
 const piece = (scene, kind = 'log') => new WoodPiece({ scene, world: flat, kind, random: () => 0.5 });
 
 describe('where the wood lies on a trailer', () => {

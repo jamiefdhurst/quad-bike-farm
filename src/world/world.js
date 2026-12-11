@@ -269,7 +269,12 @@ export class World {
     return this.heights.puddleAt(x, z) * (1 - this.ice.coverAt(x, z));
   }
 
-  /** Height of the drawn ground: cheaper than heightAt, and exact for things laid on it. */
+  /**
+   * Height of the drawn ground, read off the 1 m grid the terrain already holds (heightAt only off its edge). The read for anything in play that
+   * needs only the surface (smoke, dust, mud, animals): heightAt works the ground out afresh each time and allocates as it does. The two agree to
+   * 5 cm wherever the ground is a plane over its metre; on what is narrower (a ditch's lip, the river's channel, the pit's wall) this is the
+   * ground you see, which heightAt is not (tests/groundGridHeight.test.js, #1782).
+   */
   groundHeightAt(x, z) {
     const h = this.terrain.meshHeightAt(x, z);
     return Number.isNaN(h) ? this.heights.heightAt(x, z) : h;

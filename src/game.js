@@ -847,6 +847,7 @@ export class Game {
     this.conkerMesh = null; // the conker in the air, made when the first one is thrown
     // Smoke hanging over the yard on a still day (world/haze.js, effects/hazeLayer.js).
     this.haze = new Haze(this.world.layout.yard);
+    this.drawnGround = (x, z) => this.world.groundHeightAt(x, z); // one read of the drawn ground for the layers each frame, made once (#1782)
     this.hazeLayer = new HazeLayer(this.scene, this.world.layout.yard, this.world.layout.yard.radius, createRandom(this.seed ^ 0x4a2e));
     // Fumes under the barn roof from engines run indoors (world/barnFumes.js); the same blobs, smaller and higher.
     this.barnFumes = new BarnFumes();
@@ -3619,7 +3620,7 @@ export class Game {
     registerTuning('Sitting by the bonfire', this.fireSit.p, FIRE_SIT_PARAM_RANGES);
     const site = L.bonfire;
     const seats = logSeats(site);
-    this.bonfireView = new BonfireView({ scene: this.scene, site, seats, heightAt: (x, z) => this.world.heightAt(x, z), params: this.bonfireParams });
+    this.bonfireView = new BonfireView({ scene: this.scene, site, seats, heightAt: (x, z) => this.world.heightAt(x, z), groundAt: (x, z) => this.world.groundHeightAt(x, z), params: this.bonfireParams });
     // Rest spots for the logs: stable objects, since a girl's restSpot is compared by identity.
     this.fireSpots = seats.map((s, i) => ({ id: `fire${i}`, kind: 'log', x: s.x, z: s.z, yaw: s.yaw, seat: seatFor('log'), surface: 'log' }));
     this.brushwood = L.brushwood.map(([x, z, yaw], i) => new BrushwoodHeap({ scene: this.scene, world: this.world, x, z, yaw, random: createRandom(this.seed ^ (0xb0f0 + i)) }));
@@ -8558,7 +8559,7 @@ export class Game {
       if (!from || !c.react('turnAway', { from })) c.waveOff(this.haze.p.waveFor);
       c.voice.say('hazeCough', { urgent: true });
     }
-    this.hazeLayer.update(dt, this.haze.level, smoke.windX, smoke.windZ, (x, z) => this.world.heightAt(x, z));
+    this.hazeLayer.update(dt, this.haze.level, smoke.windX, smoke.windZ, this.drawnGround);
   }
 
   /** Mist in the barley hollow on a damp cool morning, and a rainbow after a shower with the sun out (world/mist.js). */
@@ -8567,7 +8568,7 @@ export class Game {
     const sun = this.daylight.sun;
     const smoke = this.girlUnits[0].smoke.params;
     this.mist.update(dt, { hour: this.daylight.hour, sunrise: this.daylight.p.sunrise, temperature: w.temperature, wet: w.wet, wind: w.wind, rain: w.rain, snow: w.snow });
-    this.mistLayer.update(dt, this.mist.level, smoke.windX, smoke.windZ, (x, z) => this.world.heightAt(x, z), this.mist.p.maxOpacity);
+    this.mistLayer.update(dt, this.mist.level, smoke.windX, smoke.windZ, this.drawnGround, this.mist.p.maxOpacity);
     const sunshine = sun.light * Math.min(1, w.baseSky.sunIntensity / 1.25);
     this.rainbow.update(dt, { rain: w.rain, sunElevation: sun.elevation, sunshine });
     this.rainbowView.update(this.rainbow.strength, sun.dir, this.camera, this.rainbow.p, sun.light);
@@ -8607,7 +8608,7 @@ export class Game {
       } else if (e.type === 'tell') c.voice.say('fumesTell', { urgent: true });
     }
     const smoke = this.girlUnits[0].smoke.params;
-    this.barnFumesLayer.update(dt, this.barnFumes.level, Math.max(0, smoke.windX) + 0.3, 0, (x, z) => this.world.heightAt(x, z), 0.3);
+    this.barnFumesLayer.update(dt, this.barnFumes.level, Math.max(0, smoke.windX) + 0.3, 0, this.drawnGround, 0.3);
   }
 
   // Reading the dash out -----------------------------------------------------

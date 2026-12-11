@@ -49,7 +49,7 @@ export class BonfireView {
    * @param {object} o.site  { x, z, seatRadius }
    * @param {{x,z,yaw}[]} o.seats  where the logs lie (bonfire.logSeats)
    */
-  constructor({ scene, site, seats, heightAt, params }) {
+  constructor({ scene, site, seats, heightAt, groundAt = heightAt, params }) {
     this.p = params;
     this.site = site;
     this.heightAt = heightAt;
@@ -126,7 +126,8 @@ export class BonfireView {
     scene.add(this.light);
 
     // Smoke: its own puffs, drawn and dimmed like the vehicles' (game.updateWeather).
-    this.smoke = new ExhaustSmoke(scene, heightAt, { ...DEFAULT_SMOKE_PARAMS, startSize: 0.3, endSize: 3.2, lifeMin: 3, lifeMax: 7, buoyancy: 0.9, opacity: 1.1 });
+    // Its puffs roll on the drawn ground, the 1 m grid's (world.groundHeightAt), not the ground worked out afresh for each (#1782).
+    this.smoke = new ExhaustSmoke(scene, groundAt, { ...DEFAULT_SMOKE_PARAMS, startSize: 0.3, endSize: 3.2, lifeMin: 3, lifeMax: 7, buoyancy: 0.9, opacity: 1.1 });
     this.smokeTop = new THREE.Vector3(site.x, this.y0 + 1.1, site.z);
     this.smokeBudget = 0;
     this.noVel = { x: 0, y: 0, z: 0 };

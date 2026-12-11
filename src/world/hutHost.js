@@ -32,7 +32,7 @@ export class HutHost {
     if (!this.active) return;
     const shape = this.shape;
     const ground = this.props.parts.ground;
-    this.view = new HutView({ scene: game.scene, shape, parts: this.props.parts, heightAt: (x, z) => game.world.heightAt(x, z), params: this.params });
+    this.view = new HutView({ scene: game.scene, shape, parts: this.props.parts, heightAt: (x, z) => game.world.heightAt(x, z), groundAt: (x, z) => game.world.groundHeightAt(x, z), params: this.params });
     this.audio = new HutAudio(game.audioHub);
     this.stovePos = new THREE.Vector3(shape.stove.x, ground + shape.floor + 0.5, shape.stove.z);
     // Rest spots for the bunk's two places: stable objects, since a girl's restSpot is compared by identity. She climbs the steps and goes in the

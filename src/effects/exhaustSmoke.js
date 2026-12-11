@@ -138,9 +138,10 @@ const fragmentShader = /* glsl */ `
 `;
 
 export class ExhaustSmoke {
-  constructor(scene, heightAt, params = { ...DEFAULT_SMOKE_PARAMS }) {
+  /** @param {(x: number, z: number) => number} groundAt the drawn ground's height (world.groundHeightAt), asked once a live puff a frame (#1782). */
+  constructor(scene, groundAt, params = { ...DEFAULT_SMOKE_PARAMS }) {
     this.params = params;
-    this.heightAt = heightAt;
+    this.groundAt = groundAt;
     this.pos = new Float32Array(MAX * 3);
     this.vel = new Float32Array(MAX * 3);
     this.age = new Float32Array(MAX);
@@ -152,6 +153,9 @@ export class ExhaustSmoke {
     this.alpha = new Float32Array(MAX);
     this.seed = new Float32Array(MAX).map(() => Math.random());
     this.next = 0;
+    // Whether any puff or drop may be alive: a pass that finds none puts it to sleep, and the next spawn or drip wakes it, so a smoke with nothing
+    // in the air (a parked quad's, the tuner's Crag long gone) neither walks its 600 slots nor uploads its buffers each frame (#1782).
+    this.awake = false;
 
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
@@ -331,6 +335,7 @@ export class ExhaustSmoke {
     this.pos[j + 2] = this.tipPos.z + (Math.random() - 0.5) * 0.02;
     this.age[i] = 0;
     this.life[i] = 3; // it lands long before this
+    this.awake = true;
     this.alpha0[i] = 0.9;
     this.gray[i] = p.dripGray;
     this.heavy[i] = 1;
@@ -352,14 +357,17 @@ export class ExhaustSmoke {
     this.pos[j + 2] = this.tipPos.z - carrierVel.z * back + this.vel[j + 2] * back * 0.5;
     this.age[i] = back;
     this.life[i] = p.lifeMin + Math.random() * (p.lifeMax - p.lifeMin);
+    this.awake = true;
     this.alpha0[i] = alpha;
     this.heavy[i] = 0;
     this.gray[i] = Math.min(1, Math.max(0, gray + (Math.random() - 0.5) * 0.06));
   }
 
   simulate(dt) {
+    if (!this.awake) return;
     const p = this.params;
     const dragK = Math.exp(-p.drag * dt);
+    let alive = 0;
     for (let i = 0; i < MAX; i++) {
       const life = this.life[i];
       if (life < 0) {
@@ -375,6 +383,7 @@ export class ExhaustSmoke {
         continue;
       }
       const j = i * 3;
+      alive++;
       if (this.heavy[i]) {
         this.vel[j + 1] -= 9.8 * dt;
         this.pos[j] += this.vel[j] * dt;
@@ -382,7 +391,7 @@ export class ExhaustSmoke {
         this.pos[j + 2] += this.vel[j + 2] * dt;
         this.size[i] = p.dripSize;
         this.alpha[i] = this.alpha0[i] * Math.min(1, p.opacity);
-        if (this.pos[j + 1] < this.heightAt(this.pos[j], this.pos[j + 2])) { this.life[i] = -1; this.alpha[i] = 0; this.size[i] = 0; } // it has landed
+        if (this.pos[j + 1] < this.groundAt(this.pos[j], this.pos[j + 2])) { this.life[i] = -1; this.alpha[i] = 0; this.size[i] = 0; } // it has landed
         continue;
       }
       // Relax toward the wind, rise a little.
@@ -396,7 +405,7 @@ export class ExhaustSmoke {
       const t = age / life;
       this.size[i] = p.startSize + (p.endSize - p.startSize) * Math.sqrt(t);
       // Puffs roll along the ground rather than sinking into it.
-      const floor = this.heightAt(this.pos[j], this.pos[j + 2]) + this.size[i] * 0.5;
+      const floor = this.groundAt(this.pos[j], this.pos[j + 2]) + this.size[i] * 0.5;
       if (this.pos[j + 1] < floor) {
         this.pos[j + 1] = floor;
         if (this.vel[j + 1] < 0) this.vel[j + 1] = 0;
@@ -405,6 +414,7 @@ export class ExhaustSmoke {
       const fadeIn = Math.min(1, age / 0.08);
       this.alpha[i] = this.alpha0[i] * p.opacity * fadeIn * (1 - t) ** 1.6;
     }
+    if (!alive) this.awake = false; // this pass cleared the last of them; the buffers go up once more with them all gone
     const g = this.geometry.attributes;
     g.position.needsUpdate = true;
     g.aSize.needsUpdate = true;
