@@ -74,16 +74,36 @@ export function denser(guide, n) {
 }
 
 /**
+ * Runs a lay's steps (the `*Steps` generators below) to the end at once and gives what it returns. A lay in play is run a few
+ * milliseconds a frame instead (npc/beltSurface.js layBelt, #1818): the steps yield every so often so it can stop between any two.
+ */
+export function drain(steps) {
+  for (;;) {
+    const r = steps.next();
+    if (r.done) return r.value;
+  }
+}
+
+/** Triangles sorted into a grid at a time, between yields. */
+export const SOUP_SLICE = 1500;
+
+/**
  * A set of triangles sorted into a grid of `cell` metres for `firstHit`: each is listed in every cell its bounds touch, so a ray finds
  * every triangle it can meet in the cells it passes through.
  */
-export function soup({ positions, tris }, cell = BELT_FIT.cell) {
+export function soup(shape, cell = BELT_FIT.cell) {
+  return drain(soupSteps(shape, cell));
+}
+
+/** soup, yielding every SOUP_SLICE triangles. */
+export function* soupSteps({ positions, tris }, cell = BELT_FIT.cell) {
   const n = tris.length / 3;
   const lo = [Infinity, Infinity, Infinity];
   for (let i = 0; i < positions.length; i += 3) for (let k = 0; k < 3; k++) lo[k] = Math.min(lo[k], positions[i + k]);
   const cells = new Map();
   const key = (x, y, z) => (x * 1024 + y) * 1024 + z;
   for (let t = 0; t < n; t++) {
+    if (t % SOUP_SLICE === SOUP_SLICE - 1) yield;
     const min = [Infinity, Infinity, Infinity];
     const max = [-Infinity, -Infinity, -Infinity];
     for (let c = 0; c < 3; c++) {
@@ -168,6 +188,11 @@ export function acrossLine(at, dir, a, b) {
  * -1 when it is -x. Returns { points, faces }: the faces are the directions, the way the webbing faces at each point.
  */
 export function fitPath(guide, hips, out, s, p = BELT_FIT, from = null, to = null, neck = null) {
+  return drain(fitPathSteps(guide, hips, out, s, p, from, to, neck));
+}
+
+/** fitPath, yielding after each point is dropped onto her and each point of the drawn curve is checked. */
+export function* fitPathSteps(guide, hips, out, s, p = BELT_FIT, from = null, to = null, neck = null) {
   // Moved with her neck as far as it is above her hips: she leans and her shoulders come forward as she sits on, and the guide with them.
   const lean = neck ? [neck[0] - hips[0] - out * p.neck[0], neck[1] - hips[1] - p.neck[1], neck[2] - hips[2] - p.neck[2]] : [0, 0, 0];
   const place = ([x, y, z]) => {
@@ -175,7 +200,10 @@ export function fitPath(guide, hips, out, s, p = BELT_FIT, from = null, to = nul
     return [hips[0] + out * x + lean[0] * k, hips[1] + y + lean[1] * k, hips[2] + z + lean[2] * k];
   };
   const abs = denser(guide, p.between).map((g) => ({ at: place(g.at), dir: unit([out * g.dir[0], g.dir[1], g.dir[2]]) }));
-  const lift = abs.map(({ at, dir }, i) => {
+  const lift = [];
+  for (let i = 0; i < abs.length; i++) {
+    const { at, dir } = abs[i];
+    yield;
     const along = unit(sub(abs[Math.min(i + 1, abs.length - 1)].at, abs[Math.max(i - 1, 0)].at));
     const across = unit(cross(along, dir));
     let best = null; // how far out from the guide point the webbing lies on her, the most of its three lines
@@ -184,8 +212,8 @@ export function fitPath(guide, hips, out, s, p = BELT_FIT, from = null, to = nul
       const hit = firstHit(s, start, scale(dir, -1), p.reach);
       if (hit !== null && (best === null || p.from - hit > best)) best = p.from - hit;
     }
-    return best === null ? 0 : best + p.clear;
-  });
+    lift.push(best === null ? 0 : best + p.clear);
+  }
   const own = [...lift];
   const at = (i) => add(abs[i].at, scale(abs[i].dir, lift[i]));
   for (let pass = 0; pass < p.taut; pass++) {
@@ -206,6 +234,7 @@ export function fitPath(guide, hips, out, s, p = BELT_FIT, from = null, to = nul
     const turned = cablePath(faces, { sag: 0, steps: p.steps });
     const need = abs.map(() => 0);
     for (let j = p.steps; j < path.length - p.steps; j++) { // not the spans to the car's ends: they come off the D-loop, reel and buckle
+      if (j % 4 === 0) yield;
       const face = unit(turned[j]);
       const along = unit(sub(path[j + 1], path[j - 1]));
       const across = unit(cross(along, face));
@@ -233,15 +262,16 @@ export function fitPath(guide, hips, out, s, p = BELT_FIT, from = null, to = nul
  * each with the way it faces at each: `diagonal` from the D-loop `top` over her to the `buckle`, and `lap` from the reel `low` across her
  * to it. `lapOnly` gives no diagonal.
  */
-export function fitWornBelt({ top, low, buckle, lapOnly = false }, hips, out, shape, p = BELT_FIT, neck = null) {
-  const sashSoup = lapOnly ? null : soup(shape.sash, p.cell);
-  const run = (guide, from) => {
-    const f = fitPath(guide, hips, out, sashSoup, p, from, buckle, neck);
-    return { points: [from, ...f.points, buckle], faces: [f.faces[0], ...f.faces, f.faces[f.faces.length - 1]] };
-  };
-  const lap = (() => {
-    const f = fitPath(LAP_GUIDE, hips, out, soup(shape.lap, p.cell), p, low, buckle);
-    return { points: [low, ...f.points, buckle], faces: [f.faces[0], ...f.faces, f.faces[f.faces.length - 1]] };
-  })();
-  return { diagonal: lapOnly ? null : run(SASH_GUIDE, top), lap };
+export function fitWornBelt(belt, hips, out, shape, p = BELT_FIT, neck = null) {
+  return drain(fitWornBeltSteps(belt, hips, out, shape, p, neck));
+}
+
+/** fitWornBelt, yielding between its steps (fitPathSteps, soupSteps) so it can be laid a little at a time. */
+export function* fitWornBeltSteps({ top, low, buckle, lapOnly = false }, hips, out, shape, p = BELT_FIT, neck = null) {
+  const ends = (f, from) => ({ points: [from, ...f.points, buckle], faces: [f.faces[0], ...f.faces, f.faces[f.faces.length - 1]] });
+  const lapSoup = yield* soupSteps(shape.lap, p.cell);
+  const lap = ends(yield* fitPathSteps(LAP_GUIDE, hips, out, lapSoup, p, low, buckle), low);
+  if (lapOnly) return { diagonal: null, lap };
+  const sashSoup = yield* soupSteps(shape.sash, p.cell);
+  return { diagonal: ends(yield* fitPathSteps(SASH_GUIDE, hips, out, sashSoup, p, top, buckle, neck), top), lap };
 }

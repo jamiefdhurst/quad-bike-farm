@@ -416,3 +416,12 @@ export function buildBuckledBelt(name, { top, low, buckle, hip, faceZ = null, st
   mesh(new THREE.ShapeGeometry(arrow), m.chrome, group, 'beltButtonArrow').position.set(sx, buckle[1] - 0.027, buckle[2] + 0.0176);
   return group;
 }
+
+/**
+ * Whether a seat's worn belt is drawn, belted or not (`belted`): not while it is being laid over a girl for the first time, when the
+ * seat's own shape would go through her, so the belt stays stowed the few frames that takes (#1818). A belt laid over her before, being
+ * laid again for a hood or a layer, goes on being drawn and followed as it was until the new lay is done.
+ */
+export function beltShown(belt, belted) {
+  return !!belted && !(belt?.userData.laying && !belt.userData.follow);
+}

@@ -3822,7 +3822,8 @@ export const FAQ_SECTIONS = [
       },
       {
         q: 'Do the girls wear their seat belts in the cars?',
-        a: `Yes, a moment after they sit down, in the Finch, the Griffin, your car, the Tor and the Crag, front or back. Each belt is laid over the girl wearing it as she sits:
+        a: `Yes, a moment after they sit down, in the Finch, the Griffin, your car, the Tor and the Crag, front or back; a girl sat in a car when the morning
+          starts has hers on already. Each belt is laid over the girl wearing it as she sits:
           over her shoulder, across her chest and over her lap, over whatever she has on (a plaid shirt or a wax jacket stands further off her than a polo), and laid again
           if she puts a jumper or coat on. It moves with her as she sits. Her hands rest on the lap belt, and her tie or an open coat's front hangs over it.`
       },

@@ -246,6 +246,12 @@ export class CharacterRig {
     }
   }
 
+  /** Straight into the clip playing now, every other let go, as if its fade had finished: a girl already sat when the morning starts (#1818). */
+  settle() {
+    for (const a of Object.values(this.actions)) if (a !== this.currentAction && a.isRunning()) a.stop();
+    this.currentAction?.stopFading().setEffectiveWeight(1);
+  }
+
   update(dt) {
     this.mixer.update(dt);
     this.applyProcedural(dt);
