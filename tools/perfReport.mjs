@@ -114,15 +114,18 @@ export function combineRuns(runs) {
 
 /**
  * Each number over its budget, as lines: the frame budget's calls and triangles and the local ms and load time. The ms a frame is held to
- * the Mac's budget unslowed, to the laptop's (and its longest frame) for a run measured with `--laptop`, and to neither at any other slowing.
+ * the Mac's budget unslowed, to the laptop's (and its longest frame) for a run measured with `--laptop`, and to neither at any other slowing;
+ * the frame budget's calls and triangles only at the screen CI counts them in.
  */
 export function overBudget(m) {
   const over = [];
   const throttle = m.throttle ?? 1;
   const frameMs = m.laptop ? LOCAL_BUDGETS.laptopMs : throttle === 1 ? LOCAL_BUDGETS.ms : undefined;
   const who = m.laptop ? ' on the laptop' : '';
+  // CI's calls and triangles are counted in its own window, 1000 points high (tools/frameBudget.mjs); a laptop's wider screen sees more.
+  const sameWindow = (m.screen ?? MAC_SCREEN).height === MAC_SCREEN.height;
   for (const [spot, s] of Object.entries(m.spots)) {
-    const b = BUDGETS[spot];
+    const b = sameWindow ? BUDGETS[spot] : undefined;
     if (b && s.calls > b.calls) over.push(`${spot}: ${Math.round(s.calls)} calls > ${b.calls}`);
     if (b && s.triangles > b.triangles) over.push(`${spot}: ${(s.triangles / 1e6).toFixed(2)}M triangles > ${(b.triangles / 1e6).toFixed(1)}M`);
     if (frameMs !== undefined && s.ms > frameMs) over.push(`${spot}: ${s.ms.toFixed(1)} ms a frame${who} > ${frameMs}`);

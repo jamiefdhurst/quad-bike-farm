@@ -102,7 +102,8 @@ describe('perf report', () => {
     const over = overBudget(m);
     expect(over).toContain('yard: 40.0 ms a frame on the laptop > 33');
     expect(over).toContain('yard: 120.0 ms worst frame on the laptop > 100');
-    expect(over.some((l) => l.startsWith('spawn') && l.includes(' ms '))).toBe(false); // 30 and 90 are inside, though over the Mac's 11
+    expect(over.some((l) => l.startsWith('spawn'))).toBe(false); // 30 and 90 are inside, though over the Mac's 11
+    expect(over.some((l) => l.includes('calls') || l.includes('triangles'))).toBe(false); // CI's counts are for its own window, not a laptop's
     expect(report(m)).toContain('yard: 40.0 ms a frame on the laptop > 33; yard: 120.0 ms worst frame on the laptop > 100');
     expect(report(m)).toContain('Measured with the CPU slowed 3 times at 1920 by 1080, 1x (`--laptop`');
     // Slowed some other way, it is held to neither: the Mac's 11 would be wrong and so would the laptop's 33.
