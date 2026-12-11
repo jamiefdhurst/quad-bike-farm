@@ -13,6 +13,8 @@
 // And it counts what is built in a frame of play (tools/builtInPlay.mjs, #1787): every geometry, material, texture, render target and shader
 // program made once the game has finished what it does after Ready, named by the first of the game's own functions that made it, and fails on a
 // maker not on the list there, or one on it that built nothing. Like the coverage, it needs the dev server for names (SMOKE_DEV=1).
+// And sat still in the car at the start, mirrors on, it fails on any material whose program three.js works out again frame after frame
+// (tools/programWork.mjs, #1784): a frame where nothing changes should do none of that.
 // And it measures how much of the code that reached (tools/smokeCoverage.mjs): the share of game.js, of each host file and of all of src, against a floor for each
 // in that file. Chrome's coverage needs a file per module, so this needs the dev server (SMOKE_DEV=1, which CI sets); on the build it says so and skips it.
 // A share under its floor fails the run and says which. To raise a floor, run the Smoke play job a few times, read the shares in its summary and set it 2 points
@@ -35,6 +37,7 @@ import { MEASURE_ARGS, check, measureInPage } from './frameBudget.mjs';
 import { CHROME_ARGS, LOAD_TIMEOUT_MS, chromePath, loadStepLines, recordLoadSteps, stubDraws, waitForReady } from './frameBudgetRun.mjs';
 import { ACTION_WAIT_MS, GIRL_ACTIONS_LEFT_OUT, HUNG_FACTOR, HUNG_FLAT_S, PROMPTS_LEFT_OUT, RIDE_MS, VERB_WAIT_MS, VEHICLE_VERBS_LEFT_OUT, doGirlActions, deliverEach, collectEach, doVehicleVerbs, installGameClock, pressPrompts, rideEach, runEveryScene, postCall } from './smokeActions.mjs';
 import { bytesByFile, checkShares, sharesOf, summaryMarkdown } from './smokeCoverage.mjs';
+import { STILL_FRAMES, checkProgramWork, installProgramCounter } from './programWork.mjs';
 import { KINDS, builtSummary, checkBuilt, installBuildCounter, readBuilt, seedRandom, startCounting } from './builtInPlay.mjs';
 
 const SECONDS = Number(process.env.SMOKE_SECONDS || 20);
@@ -120,6 +123,7 @@ async function run() {
     game.audioHub.unlock();
   });
   await page.evaluate(installGameClock, { factor: HUNG_FACTOR, flat: HUNG_FLAT_S }); // every wait below counts the game's time, not real seconds (#770)
+  if (LOADS) await checkStill(page, note);
   if (LOADS) await measureBudget(page, note);
   else {
     // The first frames after Ready prepare every shader in view, which on a slow runner's software GL took over 45 s (#1182): with both parts the
@@ -163,6 +167,21 @@ async function run() {
 }
 
 // The frame's budget, from fixed spots on the farm while it is still sunny at the start (tools/frameBudget.mjs); the numbers go to a file for the job summary.
+// Sat in the car at the spawn, mirrors on, nothing changing: no material's program worked out again on frame after frame (#1784, programWork.mjs).
+async function checkStill(page, note) {
+  await page.evaluate(() => smokeWait(1)); // the first frames after Ready prepare the shaders in view
+  if (!(await page.evaluate(installProgramCounter))) return note('program work: the counter could not be installed');
+  const r = await page.evaluate(async (frames) => {
+    window.__programWork.start();
+    for (let i = 0; i < frames; i++) await new Promise((ok) => requestAnimationFrame(ok));
+    return { ...window.__programWork.stop(), riding: game.player.isRiding, mirrors: game.mirrorParams.enabled };
+  }, STILL_FRAMES);
+  const { perFrame, failures } = checkProgramWork(r);
+  console.log(`program work sat still in the car (mirrors ${r.mirrors ? 'on' : 'off'}): ${perFrame.toFixed(2)} a frame over ${r.frames} frames`);
+  if (!r.riding) note('program work: not sat in the car at the start, so the still scene was not the one meant');
+  for (const f of failures) note(f);
+}
+
 async function measureBudget(page, note) {
   const measured = await page.evaluate(measureInPage, MEASURE_ARGS);
   if (measured.error) note(`budget: ${measured.error}`);
