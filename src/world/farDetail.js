@@ -164,15 +164,20 @@ export class FarDetail {
     this.nextLook = new WeakMap(); // root -> when it is next looked at (seconds on `elapsed`)
     this.looks = 0;
     this.merging = new Set(); // the roots it has looked at, so a switch off puts them all back
+    this.mergedAhead = false; // whether the merge behind the start card is done, or play began first (`mergeAhead`)
   }
 
   /** Looks at the scene from `position` every quarter second (always when `now`). With `fresh` (the frame budget's count, #597) each decision is made as if
    * for the first time, without the margins that stop a part flickering on a line: what is drawn is then from where you stand and not from the way the
    * game came there, which depends on how long it has had. */
   update(position, dt, now = false, fresh = false) {
+    this.mergedAhead = true; // play has begun: what the start card did not merge is built within the frame's budget
     this.clock -= dt;
     this.elapsed += dt;
-    if (!now && this.clock > 0) return;
+    if (!now && this.clock > 0) {
+      if (this.merge.building) this.mergeStill(position, false, true); // a merge being built carries on between looks, within its budget (#1819)
+      return;
+    }
     this.clock = EVERY;
     for (const o of this.scene.children) {
       if (VEHICLE_NAMES.includes(o.name)) this.vehicle(o, position, fresh);
@@ -190,6 +195,18 @@ export class FarDetail {
     this.smallShadows(position, fresh);
     this.leaveOutSpecks(position, fresh);
     this.mergeStill(position, fresh);
+  }
+
+  /**
+   * Behind the start card (#1819): what stands still is merged as if it always had, from where you are, `ms` of it a frame, so play does not open by
+   * building it. Returns whether it is done, after which a call does nothing; so does one once play has begun (`update`).
+   */
+  mergeAhead(position, ms) {
+    if (this.mergedAhead) return true;
+    const deadline = performance.now() + ms;
+    this.mergeStill(position, true, false, deadline);
+    if (this.merge.building) return false;
+    return (this.mergedAhead = true);
   }
 
   /** Draws the far strips, oaks and bushes of `hedgeSwaps` and `treeSwaps` in big tiles from now on (farBatch.js). The swaps are settled from `position`
@@ -223,9 +240,11 @@ export class FarDetail {
   /**
    * Looks at each root that has meshes to merge, and merges again where its still meshes have changed. A look walks all of a root's objects (about 2 ms for
    * every vehicle and the barn at once), so a root within `MERGE_NEAR` of you is looked at every quarter second and the rest every `MERGE_FAR_EVERY` seconds, each
-   * root's turn staggered. At most `MERGES_A_LOOK` roots are merged again in one look, all of them for the budget's count.
+   * root's turn staggered. At most `MERGES_A_LOOK` roots are merged again in one look, all of them for the budget's count. A merge is built
+   * `mergeBudgetMs` a frame (all at once for the budget's count, `fresh`), the originals drawn until it is whole (#1819); with `between`, only those being
+   * built carry on, without a look.
    */
-  mergeStill(position, fresh = false) {
+  mergeStill(position, fresh = false, between = false, deadline = fresh ? Infinity : performance.now() + this.params.mergeBudgetMs) {
     const shadows = !!this.shadowsWrapped && this.params.mergeShadows > 0;
     if (!(this.params.mergeStill > 0) || shadows !== this.merge.shadows) {
       for (const o of this.merging) this.merge.release(o); // off, or the shadows switched: everything put back, and merged again the new way
@@ -233,6 +252,7 @@ export class FarDetail {
       this.merge.shadows = shadows;
       if (!(this.params.mergeStill > 0)) return;
     }
+    if (!this.merge.carryOn(deadline) || between) return; // the merges in hand first: a new one waits until they are whole
     let again = 0;
     const due = [];
     for (const o of this.scene.children) if (MERGED_NAMES.includes(o.name) && (fresh || this.elapsed >= (this.nextLook.get(o) ?? 0))) due.push(o);
@@ -243,7 +263,7 @@ export class FarDetail {
       if (!fresh && again >= MERGES_A_LOOK) break;
       this.nextLook.set(o, this.elapsed + (near ? 0 : MERGE_FAR_EVERY * (0.75 + 0.5 * ((this.looks++ * 0.618) % 1)))); // the far ones' turns fall at different looks
       this.merging.add(o);
-      if (this.merge.update(o, this.elapsed, fresh)) again++;
+      if (this.merge.update(o, this.elapsed, fresh, deadline)) again++;
     }
   }
 

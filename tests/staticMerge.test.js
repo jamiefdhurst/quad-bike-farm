@@ -412,3 +412,97 @@ describe('the still things\' shadows as one mesh (#1041)', () => {
     expect(shadowCasters(root)).toHaveLength(2);
   });
 });
+
+describe('a merge built a few milliseconds a frame (#1819)', () => {
+  /** A root of twelve steel boxes and six painted ones. */
+  const many = () => {
+    const root = new THREE.Group();
+    root.name = 'quad';
+    for (let i = 0; i < 18; i++) root.add(box(i < 12 ? steel : paint, i, 0, i % 3));
+    root.updateMatrixWorld(true);
+    return root;
+  };
+  /** What a root's merged meshes are: each one's vertex count and positions, by material. */
+  const proxiesOf = (root) => root.children.filter((c) => c.userData.mergedProxy).map((p) => ({ material: p.material.uuid, shadow: !!p.userData.shadowProxy,
+    positions: [...p.geometry.attributes.position.array] })).sort((a, b) => `${a.material}${a.shadow}`.localeCompare(`${b.material}${b.shadow}`));
+
+  it('stops inside a 4 ms budget with the originals drawn, carries on the next frame and ends with the same meshes as a merge done at once', () => {
+    let ms = 0;
+    const sm = new StaticMerge({ hold: 1, shadows: true, clock: () => ++ms }); // each mesh merged costs a millisecond on this clock
+    const root = many();
+    sm.update(root, 0, false, ms + 4);
+    let deadline = ms + 4;
+    expect(sm.update(root, 2, false, deadline)).toBe(true);
+    expect(ms).toBe(deadline); // the clock read last at the deadline: nothing merged after it
+    expect(sm.building).toBe(true);
+    expect(drawn(root)).toHaveLength(18); // the originals, until it is whole
+    let frames = 1;
+    for (; frames < 50; frames++) {
+      deadline = ms + 4;
+      const done = sm.carryOn(deadline);
+      expect(ms).toBeLessThanOrEqual(deadline);
+      if (done) break;
+      expect(drawn(root)).toHaveLength(18);
+    }
+    expect(frames).toBeGreaterThan(2);
+    expect(sm.building).toBe(false);
+    expect(drawn(root).every((m) => m.userData.mergedProxy)).toBe(true);
+
+    const once = many();
+    const at = new StaticMerge({ hold: 1, shadows: true });
+    at.update(once, 0);
+    expect(at.update(once, 2)).toBe(true);
+    expect(sm.counts(root)).toEqual(at.counts(once));
+    expect(proxiesOf(root)).toEqual(proxiesOf(once));
+  });
+
+  it('draws a changed part at once while the new merge is built', () => {
+    let ms = 0;
+    const sm = new StaticMerge({ hold: 1, clock: () => ++ms });
+    const root = many();
+    sm.update(root, 0);
+    sm.update(root, 2);
+    expect(drawn(root)).toHaveLength(2);
+    root.children[0].position.x += 1; // one steel box moves
+    root.updateMatrixWorld(true);
+    sm.update(root, 3, false, ms + 2);
+    expect(drawn(root)).toHaveLength(18); // its merge is taken apart; the new one, without it, is still being built
+    root.children[0].position.x -= 1;
+    root.updateMatrixWorld(true);
+    sm.update(root, 3.5, false, ms + 2);
+    while (!sm.carryOn(ms + 2));
+    expect(drawn(root)).toHaveLength(3); // the two merges and the box that moved, until it has held still again
+  });
+
+  it('merges what stands at the spawn behind the start card, and play\'s first look keeps it', () => {
+    const root = many();
+    const scene = new THREE.Scene();
+    scene.add(root);
+    scene.updateMatrixWorld(true);
+    const fd = new FarDetail(scene, { ...DEFAULT_GRAPHICS_PARAMS });
+    const at = new THREE.Vector3(0, 0, 5);
+    let frames = 0;
+    while (!fd.mergeAhead(at, 0) && frames < 100) frames++; // no time at all a frame: a mesh each
+    expect(frames).toBeGreaterThan(1);
+    expect(drawn(root).every((m) => m.userData.mergedProxy)).toBe(true);
+    const proxies = drawn(root);
+    for (let i = 0; i < 4; i++) fd.update(at, 0.3); // the first second of play
+    expect(drawn(root)).toEqual(proxies);
+    expect(fd.mergeAhead(at, 0)).toBe(true);
+  });
+
+  it('stops merging behind the card once play has begun, leaving the rest to the frame\'s budget', () => {
+    const root = many();
+    const scene = new THREE.Scene();
+    scene.add(root);
+    scene.updateMatrixWorld(true);
+    const fd = new FarDetail(scene, { ...DEFAULT_GRAPHICS_PARAMS });
+    const at = new THREE.Vector3(0, 0, 5);
+    expect(fd.mergeAhead(at, 0)).toBe(false);
+    fd.update(at, 0.01); // the click
+    expect(fd.mergeAhead(at, 0)).toBe(true); // does nothing now
+    for (let i = 0; i < 5 && fd.merge.building; i++) fd.update(at, 0.01); // carried on between looks
+    expect(fd.merge.building).toBe(false);
+    expect(drawn(root).every((m) => m.userData.mergedProxy)).toBe(true);
+  });
+});

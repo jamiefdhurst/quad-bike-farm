@@ -34,11 +34,18 @@ const attributeKey = (geo) => `${Object.keys(geo.attributes).sort().map((k) => `
 const _normal = new THREE.Matrix3();
 const _v = new THREE.Vector3();
 
+/** Runs the steps of `gen` to the end and returns what it returns: a merge done at once. */
+function whole(gen) {
+  let r;
+  while (!(r = gen.next()).done);
+  return r.value;
+}
+
 /**
  * One geometry made of the geometries of `items` ({ mesh, matrix }) moved by their matrices, written straight into new arrays: the attributes `names` (all of
- * the first's when not given, all of one kind: `attributeKey`). Indexed when any of them is.
+ * the first's when not given, all of one kind: `attributeKey`). Indexed when any of them is. A step a mesh, so a merge can stop between them (#1819).
  */
-function mergedGeometry(items, names = Object.keys(items[0].mesh.geometry.attributes)) {
+function* mergedGeometry(items, names = Object.keys(items[0].mesh.geometry.attributes)) {
   let vertices = 0;
   let indices = 0;
   let indexed = false;
@@ -82,6 +89,7 @@ function mergedGeometry(items, names = Object.keys(items[0].mesh.geometry.attrib
       ix += count;
     }
     at += count;
+    yield;
   }
   if (index) out.setIndex(new THREE.BufferAttribute(index, 1));
   return out;
@@ -93,6 +101,10 @@ function mergedGeometry(items, names = Object.keys(items[0].mesh.geometry.attrib
  * inside out by a negative scale (merging would not flip its faces).
  */
 export function mergeByMaterial(list) {
+  return whole(mergeByMaterialSteps(list));
+}
+
+function* mergeByMaterialSteps(list) {
   const groups = new Map();
   for (const item of list) {
     if (item.matrix.determinant() <= 0) continue;
@@ -105,7 +117,7 @@ export function mergeByMaterial(list) {
   const merged = [];
   for (const items of groups.values()) {
     if (items.length < 2) continue;
-    const geometry = mergedGeometry(items);
+    const geometry = yield* mergedGeometry(items);
     const first = items[0].mesh;
     const proxy = new THREE.Mesh(geometry, first.material);
     proxy.castShadow = first.castShadow;
@@ -147,6 +159,10 @@ function casterMaterial(side, shadowSide) {
  * the new meshes and the meshes whose shadows they draw. A mesh turned inside out by a negative scale is left to cast its own.
  */
 export function mergeShadows(list) {
+  return whole(mergeShadowsSteps(list));
+}
+
+function* mergeShadowsSteps(list) {
   const groups = new Map();
   for (const item of list) {
     if (item.matrix.determinant() <= 0) continue;
@@ -161,7 +177,7 @@ export function mergeShadows(list) {
   for (const items of groups.values()) {
     if (items.length < 2) continue;
     const mat = items[0].mesh.material;
-    const proxy = new THREE.Mesh(mergedGeometry(items, ['position']), casterMaterial(mat.side, mat.shadowSide));
+    const proxy = new THREE.Mesh(yield* mergedGeometry(items, ['position']), casterMaterial(mat.side, mat.shadowSide));
     proxy.castShadow = true;
     proxy.receiveShadow = false;
     proxy.visible = false;
@@ -173,6 +189,16 @@ export function mergeShadows(list) {
   }
   return { proxies, casters };
 }
+
+/** The merge of `list` by material and, with `shadows`, its shadows, a step a mesh: what `StaticMerge` builds a few milliseconds a frame (#1819). */
+function* mergeSteps(list, shadows) {
+  const { proxies, merged } = yield* mergeByMaterialSteps(list);
+  const shadow = shadows ? yield* mergeShadowsSteps(list.filter((i) => shadowMergeable(i.mesh))) : null;
+  return { proxies, merged, shadow };
+}
+
+/** Whether `set` holds the meshes of `list` and no others. */
+const holds = (set, list) => set.size === list.length && list.every((m) => set.has(m));
 
 /** Whether the 16 numbers of `m` are within `EPS` of those in `kept`; when they are not, `kept` takes them (and says so). */
 function drifted(kept, m) {
@@ -188,10 +214,13 @@ function drifted(kept, m) {
 export class StaticMerge {
   /** `hold`: how many seconds a mesh has to hold still for before it is merged, so a vehicle that stops at a gate is not merged and taken apart each time. */
   /** `shadows`: whether a root's casters are also merged into one shadow mesh, which only `shadowPass` shows (so only when something calls it: `FarDetail.drawShadowsWith`). */
-  constructor({ hold = 2, shadows = false } = {}) {
+  /** `clock`: milliseconds now, against which a look's `deadline` is held (a stand-in in the tests). */
+  constructor({ hold = 2, shadows = false, clock = () => performance.now() } = {}) {
     this.hold = hold;
     this.shadows = shadows;
-    this.roots = new WeakMap(); // root -> { objects: WeakMap(object -> Float64Array of its local matrix), seen: Map(mesh -> state), merged: Set, left: Set, proxies, shadowProxies, shadowLone, gen, mergedAt, hold }
+    this.clock = clock;
+    this.roots = new WeakMap(); // root -> { root, objects: WeakMap(object -> Float64Array of its local matrix), seen: Map(mesh -> state), merged: Set, left: Set, proxies, shadowProxies, shadowLone, gen, mergedAt, hold, job }
+    this.jobs = new Set(); // the roots' entries with a merge being built: { want: Set of meshes, at: the look's time, steps } (#1819)
     this.live = new Set(); // the roots' entries that have shadow meshes
     this.held = []; // the lone meshes whose shadows were turned off for the shadow pass in progress
   }
@@ -221,14 +250,16 @@ export class StaticMerge {
    * One look at `root` at time `now` (seconds). It walks the root once comparing each object's own matrix with the one it last saw (so a mesh under a group
    * that moves counts as moved, and the root's own movement does not count), and each mesh's visibility, layer, shadow, geometry and material. A mesh that has
    * not changed for `hold` seconds is to be merged. When the set that should be merged is not the set that is, it is merged again. With `fresh` every mesh counts
-   * as having held still (the frame budget's count, which is judged from scratch). Returns whether it merged again. A hidden root is not looked at.
+   * as having held still (the frame budget's count, which is judged from scratch). A new merge is built until `deadline` (on `clock`) and carries on at the
+   * next look or `carryOn`, what was merged before staying drawn until it is whole, unless a part of it has changed (#1819). Returns whether it merged again
+   * or is building a merge. A hidden root is not looked at.
    */
-  update(root, now, fresh = false) {
+  update(root, now, fresh = false, deadline = Infinity) {
     // A hidden root (a barn fixture or a set piece beyond its distance, farDetail.js) is left as it is: nothing of it is drawn, and taken apart it would be
     // drawn unmerged for a while each time it came back into view.
     if (!root.visible) return false;
     let e = this.roots.get(root);
-    if (!e) this.roots.set(root, (e = { objects: new WeakMap(), seen: new Map(), merged: new Set(), left: new Set(), proxies: [], shadowProxies: [], shadowLone: [], gen: 0, mergedAt: -Infinity, hold: this.hold }));
+    if (!e) this.roots.set(root, (e = { root, job: null, objects: new WeakMap(), seen: new Map(), merged: new Set(), left: new Set(), proxies: [], shadowProxies: [], shadowLone: [], gen: 0, mergedAt: -Infinity, hold: this.hold }));
     const gen = ++e.gen;
     const want = [];
     const walk = (o, moved, hidden) => {
@@ -262,21 +293,72 @@ export class StaticMerge {
     };
     for (const c of root.children) if (!c.userData.mergedProxy && !c.userData.rider) walk(c, false, !root.visible);
     for (const [m, s] of e.seen) if (s.gen !== gen) e.seen.delete(m);
-    let same = true;
+    let changed = false;
     for (const m of e.merged) {
       const s = e.seen.get(m);
-      if (!s || s.since > e.mergedAt) same = false;
+      if (!s || s.since > e.mergedAt) changed = true;
     }
-    if (!same) e.hold = Math.min(e.hold * 2, 30); // a root that keeps changing is left alone for longer each time
-    for (const m of want) if (!e.merged.has(m) && !e.left.has(m)) same = false;
-    for (const m of e.left) if (!want.includes(m)) same = false;
-    if (same) return false;
+    if (changed) e.hold = Math.min(e.hold * 2, 30); // a root that keeps changing is left alone for longer each time
+    if (!changed && e.merged.size + e.left.size === want.length && want.every((m) => e.merged.has(m) || e.left.has(m))) {
+      this.drop(e); // as it is merged now: a merge being built of something else is not wanted
+      return false;
+    }
+    if (changed) this.unmerge(e); // a changed part is drawn as it is at once; otherwise what is merged stays drawn until the new merge is whole
+    if (want.length < 2) {
+      this.drop(e);
+      this.unmerge(e);
+      return true;
+    }
+    if (!e.job || !holds(e.job.want, want)) {
+      this.drop(e);
+      root.updateWorldMatrix(true, true);
+      const inverse = new THREE.Matrix4().copy(root.matrixWorld).invert();
+      const list = want.map((mesh) => ({ mesh, matrix: new THREE.Matrix4().multiplyMatrices(inverse, mesh.matrixWorld) }));
+      e.job = { want: new Set(want), at: now, steps: mergeSteps(list, this.shadows) };
+      this.jobs.add(e);
+    }
+    this.carry(e, deadline);
+    return true;
+  }
+
+  /** Builds the merges in hand until `deadline` (on `clock`), each put in whole when it is done. Returns whether none is left (#1819). */
+  carryOn(deadline = Infinity) {
+    for (const e of this.jobs) if (!this.carry(e, deadline)) return false;
+    return true;
+  }
+
+  /** Whether a merge is being built. */
+  get building() {
+    return this.jobs.size > 0;
+  }
+
+  /** Builds `e`'s merge a mesh at a time until `deadline`, and puts it in once it is whole. Returns whether it is. */
+  carry(e, deadline) {
+    for (;;) {
+      const step = e.job.steps.next();
+      if (step.done) {
+        this.install(e, step.value);
+        return true;
+      }
+      if (deadline !== Infinity && this.clock() >= deadline) return false;
+    }
+  }
+
+  /** Stops building `e`'s merge, if it has one: what it built was never drawn. */
+  drop(e) {
+    if (!e.job) return;
+    e.job.steps.return();
+    e.job = null;
+    this.jobs.delete(e);
+  }
+
+  /** Draws `e`'s finished merge in place of what was merged before. */
+  install(e, { proxies, merged, shadow }) {
+    const { want, at } = e.job;
+    e.job = null;
+    this.jobs.delete(e);
     this.unmerge(e);
-    if (want.length < 2) return true;
-    root.updateWorldMatrix(true, true);
-    const inverse = new THREE.Matrix4().copy(root.matrixWorld).invert();
-    const list = want.map((mesh) => ({ mesh, matrix: new THREE.Matrix4().multiplyMatrices(inverse, mesh.matrixWorld) }));
-    const { proxies, merged } = mergeByMaterial(list);
+    const root = e.root;
     for (const p of proxies) root.add(p);
     for (const m of merged) {
       e.merged.add(m);
@@ -285,18 +367,16 @@ export class StaticMerge {
     }
     for (const m of want) if (!e.merged.has(m)) e.left.add(m);
     e.proxies = proxies;
-    if (this.shadows) {
+    if (shadow) {
       // The shadows of all of it in a call or two (#1041): a merged mesh whose sources are all in the shadow mesh stops casting, and a mesh drawn alone has
       // its own shadow turned off during the shadow pass only.
-      const shadow = mergeShadows(list.filter((i) => shadowMergeable(i.mesh)));
       for (const p of shadow.proxies) root.add(p);
       for (const p of proxies) if (p.castShadow && p.userData.sources.every((m) => shadow.casters.has(m))) p.castShadow = false;
       e.shadowProxies = shadow.proxies;
       e.shadowLone = [...shadow.casters].filter((m) => !e.merged.has(m));
       if (shadow.proxies.length) this.live.add(e);
     }
-    e.mergedAt = now;
-    return true;
+    e.mergedAt = at; // a part that changed while it was built counts as changed at the next look
   }
 
   /** Puts everything back as it was. */
@@ -320,7 +400,10 @@ export class StaticMerge {
   /** `root` as it was before any merge (the switch in the Tune tab, or a root taken out of the scene). */
   release(root) {
     const e = this.roots.get(root);
-    if (e) this.unmerge(e);
+    if (e) {
+      this.drop(e);
+      this.unmerge(e);
+    }
     this.roots.delete(root);
   }
 

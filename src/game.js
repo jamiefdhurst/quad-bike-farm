@@ -440,6 +440,7 @@ const BARN_BULB = 45; // candela of the bulb in the barn (raised from 30 with th
 const FIXED_DT = 1 / 60;
 const SETTLE_SECONDS = 2; // physics run while loading so the vehicles are on their wheels before you can hear them (settleVehicles)
 const MAX_FRAME_DT = 0.1;
+const MERGE_AHEAD_MS = 12; // milliseconds a paused frame spends merging what stands still at the spawn behind the card (FarDetail.mergeAhead, #1819)
 const BELTS_AHEAD_MS = 12; // milliseconds a paused frame spends laying the girls' belts behind the card (layBeltsAhead), as the wear's bake has
 const RACE_STAGE_BACK = 14; // metres behind the start line the girls stage before they come up to the grid
 
@@ -11191,6 +11192,7 @@ export class Game {
     if (this.firstFrameDone) this.bakeWear(this.paused ? 12 : 2);
     if (this.firstFrameDone) this.guard.run('stockTraffic', () => this.trafficHost.stockUp(this.paused)); // the lane's bodies and riders, made ahead, not as they turn in
     if (this.paused && this.firstFrameDone) this.guard.run('layBeltsAhead', () => this.layBeltsAhead(BELTS_AHEAD_MS)); // the girls' belts, laid before play
+    if (this.paused && this.firstFrameDone) this.guard.run('mergeAhead', () => this.world.farDetail.mergeAhead(this.camera.position, MERGE_AHEAD_MS)); // what stands still, merged before play
     fb.lap('building ahead', performance.now());
     if (this.paused && this.firstFrameDone) {
       this.guard.dropFrame(); // a paused frame is not timed, so its stocking is not added to the next one's
