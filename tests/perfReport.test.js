@@ -132,7 +132,9 @@ describe('perf report', () => {
     expect(m.play).toMatchObject({ seconds: 60, runs: 3, frames: 3000, longFrames: 3, longestMs: 50 });
     expect(playCauses(m.play.causes)).toEqual([{ cause: 'drawing', count: 2, longestMs: 60 }, { cause: 'memory clean-up', count: 1, longestMs: 41 }]);
     const t = report(m);
-    expect(t).toContain('Play, 60 s sat at the spawn, the median of 3 runs: 3 of 3,000 frames over 33 ms, the longest 50.0 ms.');
+    expect(m.play.maxMs).toBe(60);
+    expect(t).toContain('Play, 60 s sat at the spawn, the median of 3 runs: 3 of 3,000 frames over 33 ms, the longest 50.0 ms, 60.0 at most in any run.');
+    expect(overBudget({ spots: {}, play: play(1, 40, []) })).toContain('play: 1 frame over 33 ms in 60 s, the longest 40.0 ms');
     expect(t).toContain('Their causes, every run: drawing 2×, the longest 60.0 ms; memory clean-up 1×, the longest 41.0 ms.');
     expect(overBudget(m)).toContain('play: 3 frames over 33 ms in 60 s, the longest 50.0 ms');
     expect(overBudget({ spots: {}, play: play(0, 30, []) }).some((l) => l.startsWith('play'))).toBe(false);

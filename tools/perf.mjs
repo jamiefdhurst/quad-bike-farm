@@ -344,6 +344,7 @@ async function profile(page, seconds, when = 'at the spawn') {
       if (!seen.has(k) && n.callFrame.url) task.under.set(k, (task.under.get(k) ?? 0) + t), seen.add(k);
     }
   });
+  if (task && task.us > 30000) tasks.push(task); // one still running when the profile stopped
   for (const t of tasks) {
     const rows = [...t.under].filter(([k]) => !/^\(anon\)|^(frame|run|onAnimationFrame) /.test(k)).sort((a, b) => b[1] - a[1]).slice(0, 12);
     console.error(`perf: long task of ${(t.us / 1000).toFixed(0)} ms at ${(t.at / 1e6).toFixed(1)} s\n${rows.map(([k, us]) => `${(us / 1000).toFixed(1).padStart(7)} ms  ${k}`).join('\n')}\n`);

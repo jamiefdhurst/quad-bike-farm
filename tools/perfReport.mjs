@@ -110,7 +110,7 @@ export function combineRuns(runs) {
     if (causes.length) s.causes = causes.slice(-3);
     spots[spot] = s;
   }
-  // A minute of play at the spawn (`--play`, #1799): the median count of long frames and the longest of the median run, causes from every run.
+  // A minute of play at the spawn (`--play`, #1799): the median count of long frames and of each run's longest, causes from every run.
   const plays = runs.map((r) => r.play).filter(Boolean);
   const play = plays.length ? combinePlays(plays) : undefined;
   return { load, spots, ...(alloc ? { alloc } : {}), ...(play ? { play } : {}) };
@@ -125,6 +125,7 @@ export function combinePlays(plays) {
     frames: median(plays.map((p) => p.frames)),
     longFrames: median(plays.map((p) => p.longFrames)),
     longestMs: median(plays.map((p) => p.longestMs)),
+    maxMs: Math.max(...plays.map((p) => p.longestMs)), // the longest frame of any run, which one bad run's median hides
     causes: plays.flatMap((p) => p.causes ?? []),
   };
 }
@@ -149,8 +150,10 @@ export function playCauses(causes) {
 export function playReport(after, before) {
   if (!after) return [];
   const runs = after.runs > 1 ? `, the median of ${after.runs} runs` : '';
+  // With several runs the longest is the median of each run's longest, as a spot's worst frame is, and the longest of any run is given beside it.
+  const most = after.runs > 1 && after.maxMs !== undefined ? `, ${ms1(after.maxMs)} at most in any run` : '';
   const lines = [
-    `Play, ${after.seconds} s sat at the spawn${runs}: ${cell(after.longFrames, before?.longFrames, NOISE.playLong, n0)} of ${n0(after.frames)} frames over 33 ms, the longest ${cell(after.longestMs, before?.longestMs, NOISE.worstMs, ms1)} ms.`,
+    `Play, ${after.seconds} s sat at the spawn${runs}: ${cell(after.longFrames, before?.longFrames, NOISE.playLong, n0)} of ${n0(after.frames)} frames over 33 ms, the longest ${cell(after.longestMs, before?.longestMs, NOISE.worstMs, ms1)} ms${most}.`,
   ];
   const causes = playCauses(after.causes ?? []);
   if (causes.length) lines.push(`Their causes, every run: ${causes.map((c) => `${c.cause} ${c.count}×, the longest ${ms1(c.longestMs)} ms`).join('; ')}.`);
@@ -180,7 +183,7 @@ export function overBudget(m) {
     if (m.laptop && s.worstMs > LOCAL_BUDGETS.laptopWorstMs) over.push(`${spot}: ${s.worstMs.toFixed(1)} ms worst frame on the laptop > ${LOCAL_BUDGETS.laptopWorstMs}`);
   }
   // The minute of play: no frame over 33 ms on the Mac unslowed, and none over the laptop's longest frame with `--laptop` (#1799).
-  if (m.play && throttle === 1 && m.play.longFrames > 0) over.push(`play: ${n0(m.play.longFrames)} frames over 33 ms in ${m.play.seconds} s, the longest ${ms1(m.play.longestMs)} ms`);
+  if (m.play && throttle === 1 && m.play.longFrames > 0) over.push(`play: ${n0(m.play.longFrames)} ${Math.round(m.play.longFrames) === 1 ? 'frame' : 'frames'} over 33 ms in ${m.play.seconds} s, the longest ${ms1(m.play.longestMs)} ms`);
   if (m.play && m.laptop && m.play.longestMs > LOCAL_BUDGETS.laptopWorstMs) over.push(`play: the longest frame ${ms1(m.play.longestMs)} ms on the laptop > ${LOCAL_BUDGETS.laptopWorstMs}`);
   if (m.load?.readyS > LOCAL_BUDGETS.readyS) over.push(`load: ${m.load.readyS.toFixed(2)} s to Ready > ${LOCAL_BUDGETS.readyS}`);
   for (const [place, a] of Object.entries(m.alloc ?? {})) {
