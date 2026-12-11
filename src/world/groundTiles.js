@@ -322,11 +322,13 @@ export class TileSet {
   /**
    * Behind the start screen, once the camera is where play starts (#1817): builds every tile that view wants, as `prime` would, a slice of
    * `sliceMs` at a time with `pause()` between, so the screen stays responsive. The load primes round the spawn, but you start in the car
-   * some way off, and the tiles whose detail differs there were built in play's first seconds. Resolves with how many it built.
+   * some way off, and the tiles whose detail differs there were built in play's first seconds. It ends early once `stop()` is true (play has
+   * begun: the frame's own `update` carries on from there, within its budget and for where you are now). Resolves with how many it built.
    */
-  async primeView(x, z, { pause, sliceMs = 8 } = {}) {
+  async primeView(x, z, { pause, sliceMs = 8, stop = () => false } = {}) {
     let n = 0;
     for (;;) {
+      if (stop()) return n;
       n += this.update(x, z, sliceMs);
       if (!this.waiting) return n;
       await pause();

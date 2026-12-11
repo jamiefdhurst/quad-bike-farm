@@ -324,6 +324,26 @@ describe('the first view\'s ground before play (#1817)', () => {
     expect(set.update(...view)).toBe(0); // the first frame of play builds nothing
   });
 
+  it('stops as soon as play begins, leaving the rest to the frame\'s own update', async () => {
+    const { set, paint } = make();
+    set.prime(...spawn);
+    paint.prime(...spawn);
+    let slices = 0;
+    const stop = () => slices >= 1;
+    const n = await set.primeView(...view, { pause: async () => slices++, sliceMs: 3, stop });
+    expect(n).toBeGreaterThan(0);
+    expect(set.pending(...view).length).toBeGreaterThan(0);
+    expect(await set.primeView(...view, { pause: async () => {}, stop: () => true })).toBe(0);
+    expect(await paint.primeView(...view, { pause: async () => {}, stop: () => true })).toBe(0);
+  });
+
+  it('paints no wider than it paints in play, so a wide radius still ends', async () => {
+    const { paint } = make();
+    const n = await paint.primeView(...view, { pause: async () => {}, radius: 1e6 });
+    expect(n).toBe(paint.painted.size);
+    expect(paint.pending(...view, P.paintNear)).toEqual([]);
+  });
+
   it('paints the tiles round the view, a slice at a time', async () => {
     const { paint, painted } = make();
     paint.prime(...spawn);
