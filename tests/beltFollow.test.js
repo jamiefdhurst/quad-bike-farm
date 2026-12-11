@@ -76,7 +76,7 @@ describe('a worn belt as she sits', () => {
     frames(1, girlIn);
     expect(belt.userData.fittedTo).toBeNull();
     worn = true;
-    frames(1, girlIn);
+    frames(40, girlIn); // laid a few milliseconds a frame (#1818)
     expect(made).toHaveBeenCalledTimes(2);
     expect(belt.userData.fittedTo.rig).toBe(rig);
     rig.bones.Spine.rotation.x -= 0.081;

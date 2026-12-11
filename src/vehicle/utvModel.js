@@ -6,7 +6,7 @@ import { buildDash } from './dash.js';
 import { addHeadlightBeams, addTailLights, addSignalLamps, addSignalStalk, addHazardSwitch } from './quadModel.js';
 import { bentTube, loftGeometry, mergeStatic, rod, springGeometry } from './quadGeometry.js';
 import { treadTyre } from './detail/tread.js';
-import { buildBuckledBelt, webbingMaterial } from './detail/belts.js';
+import { beltShown, buildBuckledBelt, webbingMaterial } from './detail/belts.js';
 import { decalMesh, MAKER_FOR } from './detail/decals.js';
 import { buildBedBay, buildBedPivots, poseBedStrut, yakBayCleanMaterials } from './yakBay.js';
 import { bayMaterials } from './engineBay.js';
@@ -849,7 +849,7 @@ export function poseUtvBelts(model, belted) {
   for (const seat in parts) {
     const p = parts[seat];
     if (!p) continue;
-    p.worn.visible = !!belted[seat];
-    p.stowed.visible = !belted[seat];
+    p.worn.visible = beltShown(p.worn.parent, belted[seat]); // stowed while it is first laid over a girl (npc/beltSurface.js layBelt)
+    p.stowed.visible = !p.worn.visible;
   }
 }

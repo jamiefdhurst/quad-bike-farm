@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { bodyMesh, hairMask } from './outfit.js';
-import { fitWornBelt } from '../vehicle/detail/beltFit.js';
-import { WornBelt, seatBeltWornGeometry } from '../vehicle/detail/belts.js';
+import { drain, fitWornBeltSteps } from '../vehicle/detail/beltFit.js';
+import { WornBelt, beltShown, seatBeltWornGeometry } from '../vehicle/detail/belts.js';
 import { SEAT_BELT_PARAMS } from '../vehicle/seatBelts.js';
 
 // A girl's shape for her seat belt to lie on (#305, vehicle/detail/beltFit.js): the points of her skin and whatever she has on, posed as
@@ -64,6 +64,14 @@ function meshesOf(rig) {
  * each { positions, tris }: flat [x, y, z, ...] points in `frame`'s coordinates (the vehicle's) and three indices to a triangle.
  */
 export function beltShape(rig, frame) {
+  return drain(beltShapeSteps(rig, frame));
+}
+
+/** Triangles of hers gathered at a time, between yields: a skinned point costs a walk through its bones (three's applyBoneTransform). */
+export const SHAPE_SLICE = 400;
+
+/** beltShape, yielding every SHAPE_SLICE triangles, so a lay in play can stop between any two (#1818). */
+export function* beltShapeSteps(rig, frame) {
   rig.root.updateMatrixWorld(true);
   frame.updateMatrixWorld(true);
   const toFrame = _m.copy(frame.matrixWorld).invert();
@@ -95,6 +103,7 @@ export function beltShape(rig, frame) {
     const index = geo.index?.array;
     const n = index ? index.length : pos.count;
     for (let t = 0; t + 2 < n; t += 3) {
+      if (t % (SHAPE_SLICE * 3) === 0) yield;
       const tri = [0, 1, 2].map((c) => place(index ? index[t + c] : t + c));
       if (tri.some((k) => k < 0)) continue;
       if (!pressed.sash) sash.push(...tri);
@@ -118,36 +127,93 @@ export const ARM_BONES = ['LeftArm', 'RightArm'];
 export const ARM_NEAR = 0.1;
 export const ARM_SHARE = 0.6;
 
+/** Whether a belt is laid over this girl as she is dressed now: nothing to lay. */
+function laidFor(belt, rig, outfit) {
+  const was = belt.userData.fittedTo;
+  return !!was && was.rig === rig && was.outfit === outfit && was.hood === !!rig.hoodIsUp;
+}
+
+/**
+ * The steps of laying a belt over her, as she is posed when it starts: her shape gathered, then the webbing dropped onto it
+ * (beltFit.js). Returns what `finishLay` needs. Her bones' places are kept from the start, so the laid points are tied to the pose
+ * they were laid on even when the steps run over several frames and she has moved a little since (#1818).
+ */
+function* laySteps(belt, rig) {
+  const run = belt.userData.beltRun;
+  const frame = belt; // the webbing is drawn in the belt group's own frame (the vehicle's: the group sits at its origin)
+  rig.root.updateMatrixWorld(true);
+  frame.updateMatrixWorld(true);
+  const neck = rig.bones.Neck ? frame.worldToLocal(rig.bones.Neck.getWorldPosition(new THREE.Vector3())).toArray() : null;
+  const hips = hipsIn(rig, frame);
+  const pose = { frame: frame.matrixWorld.clone(), bones: new Map() };
+  for (const n of [...FOLLOW_BONES, ...ARM_BONES]) if (rig.bones[n]) pose.bones.set(rig.bones[n], rig.bones[n].matrixWorld.clone());
+  const shape = yield* beltShapeSteps(rig, frame);
+  const runs = yield* fitWornBeltSteps(run, hips, run.out, shape, undefined, neck);
+  return { runs, pose };
+}
+
 /**
  * Lays a seat's worn belt (belts.js buildSeatBelt) over the girl sat in it, once for her as she is dressed: again only if someone else
  * sits there, or she puts on or takes off a layer or her hood. Each laid point is tied to the nearest of her FOLLOW_BONES (and partly to
  * the top of her arm, by her shoulder), so the belt moves with her as she sits (followBelt). Returns whether it was laid just now. `outfit`: what she has on (a new object whenever that
- * changes).
+ * changes). All at once: in play a belt is laid a little a frame instead (layBelt).
  */
 export function fitBeltTo(belt, rig, outfit) {
-  const run = belt?.userData.beltRun;
-  if (!run) return false;
-  const was = belt.userData.fittedTo;
-  if (was && was.rig === rig && was.outfit === outfit && was.hood === !!rig.hoodIsUp) return false;
-  const frame = belt; // the webbing is drawn in the belt group's own frame (the vehicle's: the group sits at its origin)
-  const neck = rig.bones.Neck ? frame.worldToLocal(rig.bones.Neck.getWorldPosition(new THREE.Vector3())).toArray() : null;
-  const runs = fitWornBelt(run, hipsIn(rig, frame), run.out, beltShape(rig, frame), undefined, neck);
-  // Each laid point (not the ends, on the car) in the frame of the bone nearest it, with the way it faces.
-  frame.updateMatrixWorld(true);
+  if (!belt?.userData.beltRun || laidFor(belt, rig, outfit)) return false;
+  belt.userData.laying = null;
+  finishLay(belt, rig, outfit, drain(laySteps(belt, rig)));
+  return true;
+}
+
+/**
+ * Lays a seat's worn belt over her as fitBeltTo does, but only until `outOfTime()` says so, carrying on from there the next time it is
+ * asked (#1818): a lay is 30 to 45 ms of work on Jamie's Mac, which whole in a frame is a stutter. Begun again if she, her clothes or her
+ * hood change before it is done. Returns 'laid' when it was finished just now, 'laying' while it is still going, null when it is laid
+ * for her already (or the belt has no seat's run).
+ */
+export function layBelt(belt, rig, outfit, outOfTime) {
+  if (!belt?.userData.beltRun || laidFor(belt, rig, outfit)) return null;
+  const hood = !!rig.hoodIsUp;
+  let job = belt.userData.laying;
+  if (!job || job.rig !== rig || job.outfit !== outfit || job.hood !== hood) job = belt.userData.laying = { rig, outfit, hood, steps: laySteps(belt, rig) };
+  for (;;) {
+    const r = job.steps.next();
+    if (r.done) {
+      belt.userData.laying = null;
+      finishLay(belt, rig, outfit, r.value);
+      return 'laid';
+    }
+    if (outOfTime()) return 'laying';
+  }
+}
+
+/** Ties each laid point to the bone nearest it, as she was posed when the lay began, and draws the belt (followBelt). */
+function finishLay(belt, rig, outfit, { runs, pose }) {
+  const frame = belt;
+  const at = (b) => _v.setFromMatrixPosition(pose.bones.get(b));
   const bones = FOLLOW_BONES.map((n) => rig.bones[n]).filter(Boolean);
   const arms = ARM_BONES.map((n) => rig.bones[n]).filter(Boolean);
   const tie = ({ points, faces }) =>
     points.map((p, i) => {
       if (i === 0 || i === points.length - 1) return { bone: null };
-      const world = frame.localToWorld(new THREE.Vector3(...p));
+      const world = new THREE.Vector3(...p).applyMatrix4(pose.frame);
       let bone = bones[0];
-      for (const b of bones) if (b.getWorldPosition(_v).distanceTo(world) < bone.getWorldPosition(_v).distanceTo(world)) bone = b;
+      let near = Infinity;
+      for (const b of bones) {
+        const d = at(b).distanceTo(world);
+        if (d < near) [bone, near] = [b, d];
+      }
       const local = (b) => {
-        const inv = new THREE.Matrix4().copy(b.matrixWorld).invert();
-        return { at: world.clone().applyMatrix4(inv), face: new THREE.Vector3(...faces[i]).transformDirection(frame.matrixWorld).transformDirection(inv) };
+        const inv = new THREE.Matrix4().copy(pose.bones.get(b)).invert();
+        return { at: world.clone().applyMatrix4(inv), face: new THREE.Vector3(...faces[i]).transformDirection(pose.frame).transformDirection(inv) };
       };
-      const arm = arms.reduce((a, b) => (!a || b.getWorldPosition(_v).distanceTo(world) < a.getWorldPosition(_f).distanceTo(world) ? b : a), null);
-      const share = arm ? ARM_SHARE * Math.max(0, 1 - arm.getWorldPosition(_v).distanceTo(world) / ARM_NEAR) : 0;
+      let arm = null;
+      let armNear = Infinity;
+      for (const b of arms) {
+        const d = at(b).distanceTo(world);
+        if (d < armNear) [arm, armNear] = [b, d];
+      }
+      const share = arm ? ARM_SHARE * Math.max(0, 1 - armNear / ARM_NEAR) : 0;
       return { bone, ...local(bone), arm: share > 0 ? { bone: arm, share, ...local(arm) } : null };
     });
   // The anchors the webbing is smoothed through, as Vector3s moved in place each frame; the ends, on the car, never move.
@@ -160,8 +226,8 @@ export function fitBeltTo(belt, rig, outfit) {
   // `last`: where each tied point was when the webbing was last drawn, against which her moving is measured.
   belt.userData.follow = { diagonal, lap, tied, web: new WornBelt(strips), geometry: null, last: new Float32Array(moving * 3), written: false };
   belt.userData.fittedTo = { rig, outfit, hood: !!rig.hoodIsUp };
+  frame.updateMatrixWorld(true);
   followBelt(belt);
-  return true;
 }
 
 /**
@@ -219,6 +285,7 @@ export function followBelt(belt, tolerance = 0) {
 
 /** Puts a belt a girl wore back to the seat's own shape (yours, or nobody's), as buildSeatBelt made it. */
 export function unlayBelt(belt) {
+  if (belt) belt.userData.laying = null;
   if (!belt?.userData.fittedTo) return;
   const run = belt.userData.beltRun;
   const mesh = belt.getObjectByName('beltWorn');
@@ -243,17 +310,23 @@ export function girlsSeated(q, mount, companions, seats) {
 }
 
 /**
- * Each frame: lays each girl's worn belt in a vehicle over her (fitBeltTo) and moves it with her (followBelt), and puts a belt back to
+ * Each frame: lays each girl's worn belt in a vehicle over her (layBelt) and moves it with her (followBelt), and puts a belt back to
  * the seat's own shape once she has gone from the seat or undone it. `girlIn` is seat -> the girl sat there; the belts are found as
- * poseUtvBelts found them, on the model. A seat with nobody belted in it costs a look at its belt and nothing more.
+ * poseUtvBelts found them, on the model. A seat with nobody belted in it costs a look at its belt and nothing more. A lay takes at most
+ * about `ms` milliseconds between all the seats (the "Seat belts" tuning's `layMs` in play; more behind the start card), carrying on
+ * next time from where it stopped. Returns whether any is still being laid.
  */
-export function fitGirlsBelts(q, girlIn) {
+export function fitGirlsBelts(q, girlIn, ms = q.belts.p?.layMs ?? SEAT_BELT_PARAMS.layMs, now = () => performance.now()) {
   const parts = q.model.userData.belts;
-  if (!parts) return;
+  if (!parts) return false;
   let worn = null;
+  let pending = false;
   const tolerance = q.belts.p?.followTolerance ?? SEAT_BELT_PARAMS.followTolerance;
+  const until = now() + ms;
+  const outOfTime = () => now() >= until;
   for (const seat in parts) {
-    const belt = parts[seat]?.worn?.parent;
+    const part = parts[seat];
+    const belt = part?.worn?.parent;
     if (!belt) continue;
     const c = girlIn[seat];
     if (c) worn ??= q.belts.worn();
@@ -261,6 +334,33 @@ export function fitGirlsBelts(q, girlIn) {
       unlayBelt(belt); // you, nobody, or her belt undone: the seat's own shape again, laid afresh when she does it up
       continue;
     }
-    if (!fitBeltTo(belt, c.rig, c.outfit)) followBelt(belt, tolerance);
+    const was = belt.userData.fittedTo?.rig === c.rig && belt.userData.follow;
+    const done = layBelt(belt, c.rig, c.outfit, outOfTime);
+    if (done === 'laying') {
+      pending = true;
+      if (was) followBelt(belt, tolerance); // her old lay, followed until the new one is done
+    } else if (!done) followBelt(belt, tolerance);
+    if (part.stowed) {
+      part.worn.visible = beltShown(belt, true);
+      part.stowed.visible = !part.worn.visible;
+    }
   }
+  return pending;
+}
+
+/**
+ * Behind the start or pause card (game.js layBeltsAhead): each girl sat belted in a car (`cabs`, as `bigs.cabs()` gives them) has her
+ * worn belt laid over her, about `ms` milliseconds between all of them, so play starts with it laid (#1818). Returns whether any is still
+ * being laid.
+ */
+export function layBeltsAhead(cabs, companions, ms, now = () => performance.now()) {
+  let laying = false;
+  const until = now() + ms;
+  for (const l of cabs) {
+    const q = l.unit?.quad;
+    if (!q?.belts?.seats || !q.model) continue;
+    const girlIn = girlsSeated(q, l.mount, companions, q.belts.seats);
+    if (Object.keys(girlIn).length) laying = fitGirlsBelts(q, girlIn, Math.max(0, until - now()), now) || laying;
+  }
+  return laying;
 }
