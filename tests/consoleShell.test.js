@@ -487,6 +487,12 @@ describe('perf', () => {
     expect(text(shell.run('perf')).split('\n')).toContain('ground: 49 of 49 tiles drawn (29 every 1 m, 20 every 2 m), 0 waiting; the slowest took 3.5 ms to build');
   });
 
+  it('says what was prepared behind the start card: the shaders and the first view\'s ground (#1817)', () => {
+    const { shell, state } = makeWorld();
+    state.perfExtra = { shaderPrep: { programs: 270, ms: 3078.8 }, firstViewGround: { built: 40, painted: 3, ms: 127.2 } };
+    expect(text(shell.run('perf')).split('\n')).toContain("behind the start card: 270 shaders in 3.1 s; the first view's ground, 40 tiles built and 3 painted in 127 ms");
+  });
+
   it('says how the ground\'s painting is getting on (#759)', () => {
     const { shell, state } = makeWorld();
     state.perfExtra = { groundPainting: { painted: 31, waiting: 4, worstFrameMs: 4.93, worstFinishMs: 0.71 } };

@@ -81,6 +81,16 @@ describe('the stutter watch', () => {
     expect(w.log.lines()[0]).toMatch(/2 new/);
   });
 
+  it('does not blame the first frame of play for what was prepared behind the card (#1817)', () => {
+    const w = new StutterWatch();
+    frame(w, { ms: 5, shaders: 85 }); // the first frame, before the card
+    w.paused(270); // every shader prepared behind it
+    frame(w, { shaders: 270 });
+    expect(w.log.lines()[0]).toMatch(/drawing/);
+    frame(w, { shaders: 272 });
+    expect(w.log.lines()[0]).toMatch(/2 new/);
+  });
+
   it('keeps only the last few', () => {
     const w = new StutterWatch();
     for (let i = 0; i < 9; i++) frame(w, { ms: 40 + i });

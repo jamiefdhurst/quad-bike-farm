@@ -2060,6 +2060,21 @@ export class Game {
     return this.shadersReady;
   }
 
+  /** Behind the start screen, once the first frame has put the camera at your eyes: the ground that view wants, built and painted, so none of
+   * it is built in play's first seconds (#1817). Only while the card is up: a click before it is done stops it, and the frame's own ground
+   * update carries on in play, within its budget. Resolves when it is, the same promise every call; `groundPrimed` says what it took. */
+  primeView() {
+    this.viewPrimed ??= (async () => {
+      while (!this.firstFrameDone) await new Promise((r) => setTimeout(r, 16));
+      const { x, z } = this.camera.position;
+      const t0 = performance.now();
+      const stop = () => !this.isPaused();
+      const r = await this.world.terrain.primeView(x, z, () => new Promise((ok) => setTimeout(ok, 0)), stop);
+      return (this.groundPrimed = { ...r, ms: performance.now() - t0, cutShort: stop() });
+    })();
+    return this.viewPrimed;
+  }
+
   start() {
     setTimeout(() => this.dressFinds(), 300); // the barn finds' damage, now the load is done
     const overlay = document.getElementById('overlay');
@@ -11167,6 +11182,7 @@ export class Game {
         this.redraw = false;
         this.pausedDrawAt = started;
       }
+      this.stutters.paused(this.renderer.info.programs?.length ?? 0); // what is prepared or drawn behind the card is not the first played frame's
       input.endFrame();
       return;
     }
