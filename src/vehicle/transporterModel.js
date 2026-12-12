@@ -11,8 +11,8 @@ import { addCable, PART_MAT } from './trailerParts.js';
 
 export const STRAP = { width: 0.045, wrap: 0.95, clear: 0.012 }; // a 45 mm strap; it wraps the tyre `wrap` radians either side of its top, `clear` off the tread
 
-const strapMat = new THREE.MeshStandardMaterial({ color: 0xe0661a, roughness: 0.85, side: THREE.DoubleSide }); // orange polyester webbing
-const ratchetMat = new THREE.MeshStandardMaterial({ color: 0x8a8f93, roughness: 0.35, metalness: 0.8 });
+export const strapMat = new THREE.MeshStandardMaterial({ color: 0xe0661a, roughness: 0.85, side: THREE.DoubleSide }); // orange polyester webbing
+export const ratchetMat = new THREE.MeshStandardMaterial({ color: 0x8a8f93, roughness: 0.35, metalness: 0.8 });
 const hookMat = new THREE.MeshStandardMaterial({ color: 0xb3a13a, roughness: 0.4, metalness: 0.7 }); // the J hooks' yellow passivate
 
 /** Where the trailer's coupling sits on the pickup, in the rig's frame: the pickup's origin. */
@@ -43,60 +43,102 @@ export function strapPath(wheel, rings = tieDownPoints(), { wrap = STRAP.wrap, c
 
 /** A flat strap along `points`, `width` wide, lying across the way it runs as near to sideways (x) as it can. */
 export function ribbonGeometry(points, width = STRAP.width) {
-  const P = points.map((p) => new THREE.Vector3(...p));
-  const pos = [];
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(points.length * 6), 3));
+  g.setIndex(ribbonIndex(points.length));
+  return writeRibbon(g, points, width);
+}
+
+/** The triangles of a ribbon of `n` points, two to a span. */
+export function ribbonIndex(n) {
   const idx = [];
+  for (let i = 1; i < n; i++) idx.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i - 1, 2 * i + 1, 2 * i);
+  return idx;
+}
+
+/** Lays the ribbon `g` (made by `ribbonGeometry` for as many points) along `points` in place: the mover's straps are refitted to each load, never made again (#1801). */
+export function writeRibbon(g, points, width = STRAP.width) {
+  const P = points.map((p) => new THREE.Vector3(...p));
+  const pos = g.attributes.position;
   const X = new THREE.Vector3(1, 0, 0);
   for (let i = 0; i < P.length; i++) {
     const t = P[Math.min(P.length - 1, i + 1)].clone().sub(P[Math.max(0, i - 1)]).normalize();
     const u = X.clone().addScaledVector(t, -X.dot(t));
     if (u.lengthSq() < 1e-4) u.set(0, 1, 0).cross(t);
     u.normalize().multiplyScalar(width / 2);
-    pos.push(...P[i].clone().add(u).toArray(), ...P[i].clone().sub(u).toArray());
-    if (i) idx.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i - 1, 2 * i + 1, 2 * i);
+    const a = P[i].clone().add(u);
+    const b = P[i].clone().sub(u);
+    pos.setXYZ(2 * i, a.x, a.y, a.z);
+    pos.setXYZ(2 * i + 1, b.x, b.y, b.z);
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setIndex(idx);
+  pos.needsUpdate = true;
   g.computeVertexNormals();
+  if (g.attributes.normal) g.attributes.normal.needsUpdate = true;
+  g.computeBoundingSphere();
   return g;
 }
 
-/** The ratchet buckle on a strap's leg, a third of the way from `a` (the ring) to `b`: its body along the leg and its handle folded on it. */
-function ratchet(parent, a, b) {
-  const A = new THREE.Vector3(...a);
-  const B = new THREE.Vector3(...b);
-  const at = A.clone().lerp(B, 0.35);
+// The buckles' and hooks' shapes, made once and shared by every strap: the mover's are refitted to each load rather than made again (#1801).
+let parts = null;
+const strapParts = () =>
+  (parts ??= {
+    body: new THREE.BoxGeometry(0.06, 0.03, 0.1),
+    handle: new THREE.BoxGeometry(0.05, 0.012, 0.13),
+    spool: new THREE.CylinderGeometry(0.014, 0.014, 0.07, 10).rotateZ(Math.PI / 2),
+    shank: new THREE.BoxGeometry(0.05, 0.008, 0.07),
+    bend: new THREE.TorusGeometry(0.016, 0.005, 6, 10, Math.PI),
+  });
+
+/** A ratchet buckle, unplaced: its body along the leg (+z) and its handle folded on it. */
+export function ratchetModel() {
+  const P = strapParts();
   const g = new THREE.Group();
   g.name = 'ratchet';
-  g.position.copy(at);
-  parent.add(g);
-  parent.updateMatrixWorld(true);
-  g.lookAt(parent.localToWorld(B.clone())); // lookAt wants the point in the world's frame
-  g.add(new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.03, 0.1), ratchetMat));
-  const handle = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.012, 0.13), ratchetMat);
+  g.add(new THREE.Mesh(P.body, ratchetMat));
+  const handle = new THREE.Mesh(P.handle, ratchetMat);
   handle.position.set(0, 0.022, 0.02);
   g.add(handle);
-  const spool = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.07, 10).rotateZ(Math.PI / 2), ratchetMat);
+  const spool = new THREE.Mesh(P.spool, ratchetMat);
   spool.position.set(0, 0, -0.035);
   g.add(spool);
   return g;
 }
 
-/** A J hook on a ring at `p`, its mouth over the ring and its shank up the strap toward `toward`. */
-function hook(parent, p, toward) {
+/** A J hook, unplaced: its mouth at the origin and its shank along +z. */
+export function hookModel() {
+  const P = strapParts();
   const g = new THREE.Group();
   g.name = 'strapHook';
-  g.position.set(...p);
-  parent.add(g);
-  parent.updateMatrixWorld(true);
-  g.lookAt(parent.localToWorld(new THREE.Vector3(...toward)));
-  const shank = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.008, 0.07), hookMat);
+  const shank = new THREE.Mesh(P.shank, hookMat);
   shank.position.z = 0.04;
   g.add(shank);
-  const bend = new THREE.Mesh(new THREE.TorusGeometry(0.016, 0.005, 6, 10, Math.PI), hookMat);
+  const bend = new THREE.Mesh(P.bend, hookMat);
   bend.rotation.y = Math.PI / 2;
   g.add(bend);
+  return g;
+}
+
+/** Stands `g` (in `parent`) at `at` facing `toward`, both in `parent`'s frame. */
+export function placeFacing(parent, g, at, toward) {
+  g.position.set(...at);
+  if (g.parent !== parent) parent.add(g);
+  parent.updateMatrixWorld(true);
+  g.lookAt(parent.localToWorld(new THREE.Vector3(...toward))); // lookAt wants the point in the world's frame
+}
+
+/** Where a strap's ratchet sits on its leg from `a` (the ring) to `b`: a third of the way up. */
+export const ratchetAt = (a, b) => new THREE.Vector3(...a).lerp(new THREE.Vector3(...b), 0.35).toArray();
+
+/** The ratchet buckle on a strap's leg, a third of the way from `a` (the ring) to `b`. */
+function ratchet(parent, a, b) {
+  const g = ratchetModel();
+  placeFacing(parent, g, ratchetAt(a, b), b);
+  return g;
+}
+
+/** A J hook on a ring at `p`, its mouth over the ring and its shank up the strap toward `toward`. */
+function hook(parent, p, toward) {
+  placeFacing(parent, hookModel(), p, toward);
 }
 
 /**

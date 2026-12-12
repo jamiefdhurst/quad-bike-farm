@@ -23,7 +23,7 @@ function standIn() {
 
 /** Everything behind the card finished, as the game marks each. */
 function finishAll(h) {
-  Object.assign(h, { shaderPrep: {}, groundPrimed: {}, beltsLaying: false, mergedAhead: true });
+  Object.assign(h, { shaderPrep: {}, groundPrimed: {}, beltsLaying: false, mergedAhead: true, aheadDone: true });
   h.card.coverBuilt = true;
   h.trafficHost.view.done = true;
 }

@@ -11,7 +11,8 @@ export const FINISHING = [
   { key: 'wear', say: 'Wearing in the vehicles…' }, // every vehicle's wear baked (Game.bakeWear)
   { key: 'belts', say: 'Doing up seat belts…' }, // the girls' belts laid (layBeltsAhead, #1818)
   { key: 'merge', say: 'Settling the yard…' }, // what stands still merged (FarDetail.mergeAhead, #1819)
-  { key: 'traffic', say: "Getting the lane's traffic ready…" }, // the lane's vehicles and riders built and copied (TrafficView.stockUp, #532, #1783)
+  { key: 'traffic', say: "Getting the lane's traffic ready…" },
+  { key: 'ahead', say: 'Getting the deliveries ready…' }, // what arrives in play built before it: what the mover may bring today (Game.buildAhead, #1801) // the lane's vehicles and riders built and copied (TrafficView.stockUp, #532, #1783)
   { key: 'mirrors', say: 'Setting the mirrors…' }, // your car's mirrors drawn once each (StartCardHost.drawMirrors)
 ];
 

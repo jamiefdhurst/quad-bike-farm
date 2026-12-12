@@ -31,6 +31,9 @@ const named = (root, name) => {
   return out;
 };
 
+/** The marks shown for a piece: each piece's cracked and tied marks are both made once and kept, the one not wanted hidden (#1801). */
+const shownMark = (marks, name) => marks.group.children.find((c) => c.name === name && c.visible);
+
 describe('the cracked plastic on every quad', () => {
   it('finds all four mudguards and the front plastics on each, with each mudguard looking out to its own side', () => {
     expect(quads.length).toBeGreaterThanOrEqual(7);
@@ -53,7 +56,7 @@ describe('the cracked plastic on every quad', () => {
     for (const { id, model, layout } of quads) {
       const marks = new PlasticMarks(model, layout.wheels);
       marks.sync({ cracked: 0, tied: 0 });
-      const cracked = marks.group.getObjectByName('plastic_frontLeft');
+      const cracked = shownMark(marks, 'plastic_frontLeft');
       expect(named(cracked, 'plasticCrack').length, id).toBe(1);
       expect(named(cracked, 'cableTie').length, id).toBe(0);
       const drop = named(cracked, 'plasticDrop')[0];
@@ -77,13 +80,13 @@ describe('the cracked plastic on every quad', () => {
         expect(lower, id).toBeGreaterThan(tried * 0.8);
       }
       marks.sync({ cracked: -1, tied: 1 << 0 });
-      const tied = marks.group.getObjectByName('plastic_frontLeft');
+      const tied = shownMark(marks, 'plastic_frontLeft');
       expect(named(tied, 'plasticCrack').length, `${id} still cracked under the ties`).toBe(1);
       expect(named(tied, 'cableTie').length, id).toBe(tiePlan(0).length);
       expect(named(tied, 'cableTieHead').length, id).toBe(tiePlan(0).length);
       expect(named(tied, 'cableTieTail').length, `${id} one tail left long`).toBe(1);
       marks.sync({ cracked: -1, tied: 0 });
-      expect(marks.group.children.length, `${id} new plastics`).toBe(0);
+      expect(marks.group.children.filter((c) => c.visible).length, `${id} new plastics`).toBe(0);
     }
   });
 
@@ -99,7 +102,7 @@ describe('the cracked plastic on every quad', () => {
     marks.sync({ cracked: -1, tied: 0b11111 });
     model.updateMatrixWorld(true);
     const site = marks.sites[2];
-    for (const tie of named(marks.group.getObjectByName('plastic_rearLeft'), 'cableTie')) {
+    for (const tie of named(shownMark(marks, 'plastic_rearLeft'), 'cableTie')) {
       const off = tie.position.clone().sub(site.point).dot(site.normal);
       expect(off).toBeGreaterThan(-0.004);
       expect(off).toBeLessThan(0.012);

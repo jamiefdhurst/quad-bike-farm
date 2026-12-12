@@ -202,10 +202,6 @@ export class RollingRoadHost {
     const w = this.g.weather;
     this.t.view.dressTuner({ temperature: w?.temperature ?? 12, rain: w?.rain ?? 0 }); // in the softshell if it is cold or wet (tunerLook.js)
     this.van.arrive();
-    if (!this.smoke) {
-      this.smoke = new ExhaustSmoke(this.g.scene, (x, z) => this.g.world.groundHeightAt(x, z), this.smokeParams);
-      this.g.updateSmokeScale?.(); // its puffs sized for the screen, as every other smoke's
-    }
     this.ensureModel();
     this.t.lastEvent = 'the tuner is coming with the rolling road';
     return true;
@@ -229,12 +225,29 @@ export class RollingRoadHost {
     return onDeck(this.site, p.x, p.z, margin);
   }
 
+  /**
+   * The rolling road and her Crag's smoke, built behind the start card (Game.buildAhead) so the day she comes builds nothing in play (#1801); here as
+   * well for a game that built nothing ahead (a test's stand-in). Does nothing once built.
+   */
+  buildAhead() {
+    if (!this.smoke) {
+      this.smoke = new ExhaustSmoke(this.g.scene, (x, z) => this.g.world.groundHeightAt(x, z), this.smokeParams);
+      this.smoke.points.visible = false; // not drawn until she first comes
+      this.g.updateSmokeScale?.(); // its puffs sized for the screen, as every other smoke's
+    }
+    if (!this.model) {
+      this.model = buildRollingRoadModel(); // kept out of the scene until she brings it, and kept for her next visit
+      // It is towed in and set up wherever she stops, so far detail measures it from where it stands at each look, not from where it was first seen (#823).
+      this.model.userData.moves = true;
+    }
+  }
+
+  /** The rolling road in the scene, out of sight until the first frame of the tow places it. */
   ensureModel() {
-    if (this.model) return;
-    this.model = buildRollingRoadModel();
-    this.model.position.set(0, -100, 0); // out of sight until the first frame of the tow places it
-    // It is towed in and set up wherever she stops, so far detail measures it from where it stands at each look, not from where it was first seen (#823).
-    this.model.userData.moves = true;
+    this.buildAhead();
+    this.smoke.points.visible = true;
+    if (this.model.parent) return;
+    this.model.position.set(0, -100, 0);
     this.g.scene.add(this.model); // whether it is drawn is far detail's call by distance (world/farDetail.js SET_PIECE_NAMES), so `visible` is never touched here
   }
 
@@ -287,11 +300,7 @@ export class RollingRoadHost {
     this.dropColliders();
     this.stopRun(true);
     this.proxy.position.set(0, -100, 0);
-    if (this.model) {
-      this.g.scene.remove(this.model);
-      this.model.traverse((o) => o.geometry?.dispose());
-      this.model = null; // built afresh for the next visit
-    }
+    if (this.model) this.g.scene.remove(this.model); // kept for her next visit, packed as she left
     this.site = null;
     this.rampK = 0;
   }

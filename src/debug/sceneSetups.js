@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 // The parts of the scenes that need the game itself rather than console lines: dressing the girls, putting the mini moto in the paddock
 // with Jess, the flock where you can see it. Each takes the game and a `say(line)` that runs a console line (and throws if it fails),
 // and returns the lines to show. The game methods are the ones the in-game actions use, so a scene shows what play would.
@@ -11,8 +12,12 @@ import { RoleLineup } from './roleLineup.js';
 import { suitColour } from '../npc/overalls.js';
 import { DEFAULT_GRAPHICS_PARAMS } from '../core/graphics.js';
 import { DASH_LAMPS } from '../vehicle/dashState.js';
-import { buildTransporter, strapOn } from '../vehicle/transporterModel.js';
-import { buildVehicleBody } from '../world/trafficView.js';
+import { pickupPlace } from '../vehicle/transporterModel.js';
+import { PLANT_TRAILER } from '../vehicle/plantTrailerModel.js';
+import { MoverRig } from '../world/moverRig.js';
+import { SliceClone } from '../world/sliceClone.js';
+import { VISITOR_KINDS } from '../world/traffic.js';
+import { FARM_QUAD_GROUND_OFFSET, FARM_QUAD_LAYOUT } from '../world/neighbourVehicles.js';
 import { LORRY_PLAN, fromPlan } from '../world/layout.js';
 import { BenchJob } from '../workshop/benchJobs.js';
 import { jobSpec } from '../workshop/handJob.js';
@@ -745,12 +750,20 @@ export function eyes(g, say) {
   return [`${c.name} looks off to her left, then her right, every five seconds, and back at you between: watch her eyes go before her head`];
 }
 
-/** Takes the transporter scene's rig away and frees its geometry (not its materials: the straps' are shared). */
+/** Takes the transporter scene's rig apart: the mover's trailer back to her, the pickup back to the traffic, the quad's copy let go. */
 function dropTransporter(g) {
-  const rig = g.sceneTransporter;
-  if (!rig) return;
-  rig.removeFromParent();
-  rig.traverse((o) => o.geometry?.dispose());
+  const parked = g.sceneTransporter;
+  if (!parked) return;
+  const { rig, pickup, quad } = parked.userData;
+  quad.removeFromParent();
+  rig.group.removeFromParent();
+  rig.group.userData.borrowed = null;
+  rig.cables.visible = false;
+  rig.group.position.set(0, 0, 0);
+  rig.group.rotation.set(0, 0, 0);
+  pickup.object.position.set(0, 0, 0);
+  g.trafficHost.view.release(pickup);
+  parked.removeFromParent();
   g.sceneTransporter = null;
 }
 
@@ -759,21 +772,48 @@ const TRANSPORTER_MIDDLE = 3.3;
 
 /**
  * The vehicle mover's pickup and tilt-bed trailer (#1345) parked across the yard's turning circle facing east for the drive, a quad strapped on its deck, and you
- * stood south-west of it looking at it. Only a model for now: nothing drives it and you can walk through it, and `scene end` takes it away.
+ * stood south-west of it looking at it. Only a model for now: nothing drives it and you can walk through it, and `scene end` takes it away. Built of what is
+ * already made (#1801): the mover's own trailer (world/moverRig.js), a copy of her pickup from the traffic's and a copy of the neighbour's parked quad.
  */
 export function transporter(g, say) {
   dropTransporter(g);
-  const rig = buildTransporter();
-  const quad = buildVehicleBody('quad', 0xa8241c);
-  strapOn(rig.userData.trailer, quad.object, quad.spec.layout, quad.spec.offset);
+  const host = g.trafficHost;
+  if (host.mover.visit || host.collector.visit) return ['the mover is out with her trailer: try again once she has gone'];
+  const parkedQuad = g.world.props.neighbourFarm?.vehicles.find((v) => v.kind === 'quad');
+  if (!parkedQuad) return ['the neighbour has no quad parked to put on it'];
+  const rig = (g.moverRig ??= new MoverRig());
+  const kind = VISITOR_KINDS.mover;
+  const pickup = host.view.take('pickup', kind.colour, false, kind.regs[0]);
+  const parked = new THREE.Group();
+  parked.name = 'transporter';
+  const at = pickupPlace();
+  pickup.object.position.set(at.x, at.y, at.z);
+  pickup.object.rotation.set(0, 0, 0);
+  rig.cables.visible = true; // the breakaway cable and the lights' lead, to the pickup where it stands here
+  parked.add(rig.group, pickup.object);
+  const quad = new SliceClone(parkedQuad.object).finish(); // its meshes share the parked one's, so nothing is built
+  quad.visible = true;
+  const z = -0.25;
+  quad.position.set(0, PLANT_TRAILER.deckY - FARM_QUAD_GROUND_OFFSET, z);
+  quad.rotation.set(0, 0, 0);
+  rig.deck.add(quad);
+  rig.deck.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(rig.deck.matrixWorld).invert();
+  const box = new THREE.Box3();
+  quad.traverse((o) => {
+    if (o.isMesh && o.material?.isMeshStandardMaterial && !o.material.transparent) box.union(new THREE.Box3().setFromObject(o, true).applyMatrix4(inv));
+  });
+  rig.fit(FARM_QUAD_LAYOUT.wheels.map((w) => ({ name: w.name, x: w.x, z: z + w.z, radius: w.radius })), box.max.z, Math.min(0.42, (box.max.y - PLANT_TRAILER.deckY) * 0.4));
+  parked.userData = { rig, pickup, quad };
+  rig.group.userData.borrowed = () => dropTransporter(g); // the mover setting off takes her trailer back
   const [cx, cz] = fromPlan(LORRY_PLAN.circle.at);
-  rig.rotation.y = Math.PI / 2; // its forward (+z) to the east (+x)
-  rig.position.set(cx - TRANSPORTER_MIDDLE, ground(g, cx, cz), cz);
-  g.scene.add(rig);
-  g.sceneTransporter = rig;
+  parked.rotation.y = Math.PI / 2; // its forward (+z) to the east (+x)
+  parked.position.set(cx - TRANSPORTER_MIDDLE, ground(g, cx, cz), cz);
+  g.scene.add(parked);
+  g.sceneTransporter = parked;
   const me = { x: cx - 6, z: cz + 9 };
   say(`tp me ${me.x.toFixed(1)} ${me.z.toFixed(1)} ${Math.round((Math.atan2(cx - me.x, cz - me.z) * 180) / Math.PI)}`);
-  return [`the transporter is parked on the turning circle at ${cx.toFixed(0)}, ${cz.toFixed(0)} with a quad strapped on: walk round it (scene end takes it away)`];
+  return [`the transporter is parked on the turning circle at ${cx.toFixed(0)}, ${cz.toFixed(0)} with the neighbour's quad strapped on: walk round it (scene end takes it away)`];
 }
 
 /** The bench menu (#394): the first free quad that isn't running, parked in the small bay in front of the workbench, and the bench opened on it. */

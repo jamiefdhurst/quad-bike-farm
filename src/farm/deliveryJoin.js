@@ -25,6 +25,7 @@ import { UtvRide, DEFAULT_UTV_RIDE_PARAMS } from '../npc/utvRide.js';
 import { Chain } from '../items/chain.js';
 import { createRandom } from '../core/random.js';
 import { usedSpec } from './classifieds.js';
+import { boughtLookKey } from '../vehicle/looksAhead.js';
 import { dealBoughtCondition } from './boughtCondition.js';
 import { unitStream } from './secondBigs.js';
 
@@ -39,7 +40,8 @@ export function buildDelivery(game, record, spawn) {
   const spec = usedSpec(base, record);
   const id = spec.unitId;
   const kind = kindOf(spec);
-  const unit = kind === 'tractor' ? game.addTractor(spawn, spec, id) : kind === 'utv' ? game.addUtv(spawn, spec, id) : kind ? game.addCab(spawn, spec, id) : addLateQuad(game, spawn, spec, id);
+  const look = game.looksAhead?.take(boughtLookKey(record)) ?? null; // its model, coat and smoke, built behind a card (vehicle/looksAhead.js, #1801)
+  const unit = kind === 'tractor' ? game.addTractor(spawn, spec, id, look) : kind === 'utv' ? game.addUtv(spawn, spec, id, look) : kind ? game.addCab(spawn, spec, id, look) : addLateQuad(game, spawn, spec, id, look);
   unit.delivering = true;
   dealBoughtCondition(unit, game); // bought brand new (#1694) or as a project (#1695)
   unit.quad.parkBrake = true;
@@ -53,9 +55,9 @@ export function buildDelivery(game, record, spawn) {
 }
 
 /** A quad, bike or mower that turns up in the day (#1347): dealt as the load deals the fleet's, on its own stream (the load's are shared by the whole fleet in order). */
-export function addLateQuad(game, spawn, spec, id) {
+export function addLateQuad(game, spawn, spec, id, look = null) {
   const random = createRandom(game.farmSeed ^ (0x1a7e0 + unitStream(id)) ^ [...String(id)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) | 0, 7));
-  const unit = new QuadUnit({ spec, id, spawn, scene: game.scene, physics: game.physics, RAPIER: game.RAPIER, world: game.world, audioHub: game.audioHub });
+  const unit = new QuadUnit({ spec, id, spawn, scene: game.scene, physics: game.physics, RAPIER: game.RAPIER, world: game.world, audioHub: game.audioHub, look });
   const range = spec.idleRange ?? [unit.engine.params.idleRpmWarm, unit.engine.params.idleRpmWarm];
   unit.idleRpm = unit.dealtIdle = applyIdle(unit.engine.params, unit.quad.params, pickIdle(range, random));
   unit.variation = applyVariation(spec, unit.engine.params, unit.quad.fuel, random);

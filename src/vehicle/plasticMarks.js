@@ -261,6 +261,7 @@ export class PlasticMarks {
     this.root?.add(this.group);
     this.key = 64; // nothing cracked or tied (see sync)
     this.textures = {};
+    this.made = {}; // 'piece|tied' -> its marks, made once and shown or hidden by sync
     this.tieMat = TIE_MATERIAL();
   }
 
@@ -273,26 +274,47 @@ export class PlasticMarks {
     return Object.keys(this.sites).map(Number);
   }
 
+  /**
+   * Shows the marks for `cracked` (a piece's index, or -1) and `tied` (a bit for each piece tied up). Each piece's two marks (cracked, and cracked and
+   * tied) are made ahead behind a card (`prepareSteps`, #1801), so a crack in play only shows one; one not yet made is made here (a test, or a crash
+   * before the card was up long enough).
+   */
   sync({ cracked = -1, tied = 0 } = {}) {
     const key = (cracked + 2) * 64 + tied;
     if (key === this.key) return false;
     this.key = key;
-    for (const c of [...this.group.children]) {
-      c.traverse((o) => {
-        if (o.isMesh && o.geometry && o.name !== 'cableTie' && o.name !== 'cableTieHead' && o.name !== 'cableTieTail') o.geometry.dispose();
-      });
-      this.group.remove(c);
-    }
+    for (const g of Object.values(this.made)) g.visible = false;
     if (!this.root || (cracked < 0 && !tied)) return true;
-    atRest(this.model, this.root, () => {
-      const all = bodyMeshes(this.root).filter((m) => !m.userData.plasticMarks);
-      for (const piece of this.pieces) {
-        const isTied = !!(tied & (1 << piece));
-        if (piece !== cracked && !isTied) continue;
-        this.draw(piece, isTied, nearby(this.root, all, this.sites[piece].point, 0.15));
-      }
-    });
+    for (const piece of this.pieces) {
+      const isTied = !!(tied & (1 << piece));
+      if (piece !== cracked && !isTied) continue;
+      this.mark(piece, isTied).visible = true;
+    }
     return true;
+  }
+
+  /** The marks for `piece`, `tied` or not, made the first time they are wanted and kept (hidden) after. */
+  mark(piece, tied) {
+    const k = `${piece}|${tied ? 1 : 0}`;
+    if (!this.made[k]) {
+      atRest(this.model, this.root, () => {
+        const all = bodyMeshes(this.root).filter((m) => !m.userData.plasticMarks);
+        this.made[k] = this.draw(piece, tied, nearby(this.root, all, this.sites[piece].point, 0.15));
+      });
+      this.made[k].visible = false;
+    }
+    return this.made[k];
+  }
+
+  /** Makes every piece's marks ahead, hidden, one a step: behind a card, so a crack in play builds nothing (#1801). */
+  *prepareSteps() {
+    if (!this.root) return;
+    for (const piece of this.pieces) {
+      for (const tied of [false, true]) {
+        this.mark(piece, tied);
+        yield;
+      }
+    }
   }
 
   draw(piece, tied, meshes) {
@@ -320,5 +342,6 @@ export class PlasticMarks {
       cableTies(g, ties, { material: this.tieMat, name: 'plasticTies' });
     }
     this.group.add(g);
+    return g;
   }
 }

@@ -64,6 +64,7 @@ import { chainWear } from './chainShape.js';
 import { Faults, faultKindsFor, clutchSlipping, clutchSlipUnderPower, applyTyreFaults } from './faults.js';
 import { CrashWatch, damageFor, DEFAULT_CRASH_PARAMS, rollImpact } from './crashDamage.js';
 import { PlasticMarks } from './plasticMarks.js';
+import { partsAheadSteps, tyresOf, nextLook } from './partsAhead.js';
 import { toppleLoad } from './topple.js';
 import { BikeLean, DEFAULT_BIKE_PARAMS } from './bikeLean.js';
 import { RiderLean, DEFAULT_RIDER_LEAN_PARAMS } from './riderLean.js';
@@ -115,6 +116,39 @@ export function pedals(w, s, reverse) {
   return [go ? 1 : 0, stop ? 1 : 0];
 }
 
+/**
+ * A vehicle's model and everything fitted to it that the `Quad` built round it would otherwise build: the spotlamps, snorkel, snow blade and chains where
+ * it takes them, a previous owner's bodges where it can have them, the cracked plastics' marks and the invisible box you look at to use it. Takes the
+ * model options `Quad` takes (QuadUnit's `quadOptions`). Built here for a vehicle at the load, or ahead of time behind a card for one that arrives in
+ * play (looksAhead.js, #1801), and handed to `new Quad({ look })`.
+ */
+export function buildQuadLook({ build, dashStyle, bodyColor, style, solo, plateNumber, chokeStyle, tapStyle, drive, decay = null, layout = QUAD_LAYOUT, scale = 1, tractor = false, utv = false, car = false, noHeadlight = false, landRover = false, proxy = null, groundOffset = GROUND_OFFSET }) {
+  const model = build ? build({ dashStyle }) : buildQuadModel({ bodyColor, dashStyle, style, solo, plateNumber, chokeStyle, tapStyle, driveSwitch: drive, decay, wheels: layout.tyre ?? null });
+  model.scale.setScalar(scale);
+  model.getObjectByName('bodyRoot').position.y = groundOffset; // as the Quad sets it, so a coat made on it ahead sees it as one made on the Quad does
+  const fits = {
+    spotlamps: !tractor && !utv && !car && !noHeadlight && !!addSpotlamps(model), // at the bench to the quads and the Tor and the Crag, by their headlamps (spotlamps.js)
+    snorkel: landRover && !!addSnorkel(model), // the Tor and the Crag only (snorkel.js)
+    snowBlade: style === 'rb300' && !!addSnowBlade(model), // the RB300 only, on a push frame under its nose with the lift strap up to its winch (snowBlade.js)
+    snowChains: landRover && !!addSnowChains(model), // for each wheel of the Tor and the Crag, the spare sets in a bag in the back (snowChains.js)
+  };
+  const chainDrive = model.getObjectByName('chainDrive')?.userData.drive; // the chain and sprockets of a chain-driven model (detail/chainDrive.js)
+  if (chainDrive) (model.userData.liveMaterials ??= []).push(...chainDrive.materials);
+  // A previous owner's bodges (bodges.js): only a four-wheeled quad with a front rack can have them; the game deals them to one.
+  fits.bodges = canBodge({ tractor, utv, landRover, car }, { rack: !!model.getObjectByName('rackAnchor'), wheels: layout.wheels.length }) && addBodges(model);
+  // The quads' plastics crack in a crash and are bodged with cable ties (#144); the bikes, the mower, the tractor, the cabs and the cars
+  // (each built from its own model) have none to crack. Where each piece sits is found on the model the first time one is needed.
+  const plasticMarks = build ? null : new PlasticMarks(model, layout.wheels);
+  // Invisible box used for "look at it and press E". Reaches about 1.45 m off the ground so it's easy to target from a few metres away.
+  const box = proxy ?? { w: 1.25, h: 1.45, d: 2.2 };
+  const proxyMesh = new THREE.Mesh(new THREE.BoxGeometry(box.w, box.h, box.d), PROXY_MATERIAL);
+  proxyMesh.position.y = groundOffset + box.h / 2;
+  model.add(proxyMesh);
+  return { model, fits, plasticMarks, proxy: proxyMesh };
+}
+
+const PROXY_MATERIAL = new THREE.MeshBasicMaterial({ visible: false }); // never drawn, so every vehicle's box shares it
+
 export class Quad {
   /**
    * @param {object} opts
@@ -125,7 +159,7 @@ export class Quad {
    * @param {string} [opts.style]      Body style, see buildQuadModel.
    * @param {object} opts.fuelParams   See fuelSystem.js.
    */
-  constructor({ scene, physics, RAPIER, world, engine, params, label = 'quad', spawn, bodyColor, dashStyle, style, scale = 1, solo = false, plateNumber, fuelParams, build, layout = QUAD_LAYOUT, groundOffset = GROUND_OFFSET, gearbox = null, tractor = false, proxy = null, wheelShake = 0.6, noHeadlight = false, steadyLights = false, decay = null, reverseStyle = 'knee', chokeStyle = 'thumb', tapStyle = 'left', controlsParams = DEFAULT_CONTROLS_PARAMS, drive = null, wipers = null, handLever = false, crank = null, landRover = false, utv = false, car = false, lightSwitch = false, barLights = false, driverStand = null, benchStand = null, chainDrive = false, strengthSpec = null, liftSeat = false }) {
+  constructor({ scene, physics, RAPIER, world, engine, params, label = 'quad', spawn, bodyColor, dashStyle, style, scale = 1, solo = false, plateNumber, fuelParams, build, layout = QUAD_LAYOUT, groundOffset = GROUND_OFFSET, gearbox = null, tractor = false, proxy = null, wheelShake = 0.6, noHeadlight = false, steadyLights = false, decay = null, reverseStyle = 'knee', chokeStyle = 'thumb', tapStyle = 'left', controlsParams = DEFAULT_CONTROLS_PARAMS, drive = null, wipers = null, handLever = false, crank = null, landRover = false, utv = false, car = false, lightSwitch = false, barLights = false, driverStand = null, benchStand = null, chainDrive = false, strengthSpec = null, liftSeat = false, look = null }) {
     this.strengthSpec = strengthSpec;
     this.reverseStyle = reverseStyle; // where its reverse is and what it takes (controls.js)
     this.chokeStyle = chokeStyle;
@@ -174,18 +208,15 @@ export class Quad {
 
     this.layout = layout;
     this.groundOffset = groundOffset; // chassis origin to ground, at rest
-    this.model = build ? build({ dashStyle }) : buildQuadModel({ bodyColor, dashStyle, style, solo, plateNumber, chokeStyle, tapStyle, driveSwitch: drive, decay, wheels: layout.tyre ?? null });
-    this.model.scale.setScalar(scale);
+    // Its model with what is fitted to it, built here or ahead of time (vehicle/looksAhead.js: one that arrives in play is never built in a frame of it, #1801).
+    look ??= buildQuadLook({ build, dashStyle, bodyColor, style, solo, plateNumber, chokeStyle, tapStyle, drive, decay, layout, scale, tractor, utv, car, noHeadlight, landRover, proxy, groundOffset });
+    this.model = look.model;
     this.dash = this.model.userData.dash;
-    // Spotlamps are fitted at the bench to the quads and the Tor and the Crag (not the tractor, the UTV or the cars), by their headlamps (spotlamps.js).
-    this.spotlamps = new Spotlamps(!tractor && !utv && !car && !noHeadlight && !!addSpotlamps(this.model));
-    // A snorkel is fitted at the bench to the Tor and the Crag only (snorkel.js).
-    this.snorkel = new Snorkel(landRover && !!addSnorkel(this.model));
-    // A snow blade is fitted at the bench to the RB300 only, on a push frame under its nose with the lift strap up to its winch (snowBlade.js).
-    this.snowBlade = new SnowBlade(style === 'rb300' && !!addSnowBlade(this.model));
+    this.spotlamps = new Spotlamps(look.fits.spotlamps);
+    this.snorkel = new Snorkel(look.fits.snorkel);
+    this.snowBlade = new SnowBlade(look.fits.snowBlade);
     this.bladeClock = 0; // seconds, for a sloppy pin's rattle
-    // Snow chains for each wheel of the Tor and the Crag, fitted at the wheel by holding E, the spare sets in a bag in the back (snowChains.js).
-    this.snowChains = new SnowChains(landRover && !!addSnowChains(this.model), layout.wheels.length);
+    this.snowChains = new SnowChains(look.fits.snowChains, layout.wheels.length);
     // The Tor's and Crag's bulbs, wiper rubbers and horn contacts, which the MOT at Hollis Motors looks at (farm/mot.js).
     this.motWear = landRover ? new MotWear() : null;
     this.fuel = new FuelSystem(fuelParams);
@@ -204,7 +235,7 @@ export class Quad {
     this.faults.steerWheels = layout.wheels.flatMap((w, i) => (!w.outrigger && (w.front ?? i < 2) ? [i] : []));
     // The quads' plastics crack in a crash and are bodged with cable ties (#144); the bikes, the mower, the tractor, the cabs and the cars
     // (each built from its own model) have none to crack. Where each piece sits is found on the model the first time one is needed.
-    this.plasticMarks = build ? null : new PlasticMarks(this.model, layout.wheels);
+    this.plasticMarks = look.plasticMarks;
     this.faults.plasticPieces = build ? [] : [0, 1, 2, 3, 4];
     this.wasTipped = false; // on its side or roof last step, so a roll counts once
     this.sump = hasSump(engine.params) ? new Sump() : null; // every four-stroke's engine oil; the game deals each its level (sump.js)
@@ -233,7 +264,6 @@ export class Quad {
     const part = (name) => this.model.getObjectByName(name);
     this.body = part('body');
     this.chainDrive = part('chainDrive')?.userData.drive ?? null; // the chain and sprockets of a chain-driven model (detail/chainDrive.js)
-    if (this.chainDrive) (this.model.userData.liveMaterials ??= []).push(...this.chainDrive.materials);
     this.bodyRoot = part('bodyRoot');
     this.bodyRoot.position.y = this.groundOffset;
     this.handlebars = part('handlebars');
@@ -285,7 +315,7 @@ export class Quad {
     this.exhaustTip = part('exhaustTip');
     // A previous owner's bodges (bodges.js): only a four-wheeled quad with a front rack can have them; the game deals them to one.
     this.bodges = new Bodges();
-    this.canBodge = canBodge({ tractor, utv, landRover, car }, { rack: !!this.rackAnchor, wheels: layout.wheels.length }) && addBodges(this.model);
+    this.canBodge = look.fits.bodges;
     this.wheels = layout.wheels.map((w) => ({ ...w, topY: w.y ?? layout.topY, object: part(w.name), spin: part(w.name).getObjectByName('spin') }));
     // Wheel centre heights in bodyRoot space, for posing the suspension arms.
     this.wheelHeights = this.wheels.map(() => 0);
@@ -294,15 +324,7 @@ export class Quad {
     this.crankHole = part('crankHole') ?? null; // the starting handle's hole in the front bumper
     this.flap = 0; // how far it's lifted, 0..1
 
-    // Invisible box used for "look at it and press E". Reaches about 1.45 m
-    // off the ground so it's easy to target from a few metres away.
-    const box = proxy ?? { w: 1.25, h: 1.45, d: 2.2 };
-    this.proxy = new THREE.Mesh(
-      new THREE.BoxGeometry(box.w, box.h, box.d),
-      new THREE.MeshBasicMaterial({ visible: false }),
-    );
-    this.proxy.position.y = this.groundOffset + box.h / 2;
-    this.model.add(this.proxy);
+    this.proxy = look.proxy;
 
     const s = spawn;
     this.physics = new QuadPhysics(physics, RAPIER, params, {
@@ -497,6 +519,18 @@ export class Quad {
       const down = new THREE.Vector3(0, -1, 0).applyQuaternion(this.currQuat.clone().invert());
       this.crash(rollImpact(this.speed, down.x, this.crashWatch.params));
     }
+  }
+
+  /**
+   * The steps that make its parts that are wanted only later (what is under the seat, the Yak's bed bay, its tyres' next worn look, its plastics'
+   * marks), hidden, behind a card (partsAhead.js, #1801). Asked again on each paused frame, so a tyre that wore to its next look in play has the one
+   * after made at the next card; a step finds anything made already and skips it.
+   */
+  partsAheadSteps() {
+    this.tyreGeos ??= tyresOf(this.model); // the new ones, before any is swapped for a worn look (each keeps its looks in its userData)
+    const t = this.tyres?.tread;
+    const looks = t ? () => [...new Set([...nextLook(t.front ?? 1), ...nextLook(t.rear ?? 1)])] : undefined;
+    return partsAheadSteps(this.model, { looks, plasticMarks: this.plasticMarks, bedBay: this.utv, tyres: this.tyreGeos });
   }
 
   /** Draws the cracked plastic and the cable ties on the model when they change (plasticMarks.js). */

@@ -205,6 +205,12 @@ export class ExhaustSmoke {
   }
 
   /** Viewport height in pixels, so point sizes are in metres. */
+  /** Puts its drawing in `scene` (one made ahead in a holder of its own, vehicle/looksAhead.js). */
+  moveTo(scene) {
+    scene.add(this.points);
+    scene.add(this.flash);
+  }
+
   setViewport(heightPx, fovDeg) {
     this.material.uniforms.uScale.value = heightPx / (2 * Math.tan((fovDeg * Math.PI) / 360));
   }
