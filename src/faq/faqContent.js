@@ -4214,6 +4214,15 @@ export const FAQ_SECTIONS = [
         tip: 'Add ?report to the address to measure how the game runs on your computer and copy the result.',
       },
       {
+        q: 'Does the game keep a record of how it ran while I played?',
+        a: `Yes, in your browser only. After each whole minute of play it notes where you spent most of it (the map's name for the place), whether you were on foot or
+          which vehicle, how long its frames took and how many were slow, with what made the slowest ones slow. A minute with the pause card, the tuning panel or the
+          console up, or with the game's tab hidden, is left out. It keeps the last 2,000 minutes, about 33 hours, and drops the oldest. Type <code>playlog</code>
+          in the console (<kbd>\\</kbd>) to see the last ten, <code>playlog copy</code> to copy the whole record to send, and <code>playlog clear</code> to forget it.
+          The tuning panel's Tune tab shows the last minute in its "Frame time" folder. Nothing is sent anywhere.`,
+        tip: 'Type playlog in the console to see how the game ran each minute you played, by place.',
+      },
+      {
         q: 'Why has my farm changed?',
         a: `The farm was laid out again as a bigger one, about 870 by 830 m with a natural outline: six arable fields in stubble, meadows, pasture, the wood's and the pit's fields and
           Home Ground, each with its hedges and gateways, the village across the lane, Back Lane round the north and west, the Moor beyond it, and all of it on the map (<kbd>M</kbd>).

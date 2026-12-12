@@ -2,6 +2,7 @@
 // the tab, closed. Read-only: it is for finding what to look at, not for changing anything.
 import { FRAME_STAGES, stageText } from '../core/frameBreakdown.js';
 import { slowestStepsText } from '../core/loadSteps.js';
+import { noteLine } from '../core/playLog.js';
 
 const show = (f, label, get) => f.add({ get v() { return get(); } }, 'v').name(label).listen().disable();
 
@@ -18,6 +19,8 @@ export function buildFrameTime(d) {
   for (let i = 0; i < 3; i++) show(f, `Long frame ${i + 1} (newest first)`, () => g.stutters.log.lines()[i] ?? '-');
   // Chrome only (performance.memory); a drop in the heap beside a long frame is named as a memory clean-up above.
   show(f, 'Memory', () => (performance.memory ? `${(g.stutters.heap.used / 1048576).toFixed(0)} MB, allocating ${g.stutters.heap.allocMbPerSecond.toFixed(1)} MB a second` : 'not reported by this browser'));
+  // The play log (core/playLogWatch.js, #1786): the last whole minute played; `playlog` in the console lists more and copies the record.
+  show(f, 'Last minute played', () => { const n = g.playLog?.record.last(1)[0]; return n ? noteLine(n) : 'none yet'; });
   show(f, 'Biggest part', () => g.frameBreakdown.biggest ?? '-');
   for (const [name] of FRAME_STAGES) show(f, name, () => stageText(g.frameBreakdown.summary().find((s) => s.name === name)));
   // The farm features split out (core/featureGuard.js times each one): the five that take the most.

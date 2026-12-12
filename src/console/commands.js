@@ -4,6 +4,7 @@ import { resolve, walk, show, describe, parseValue, pathCandidates } from './she
 import { DAIRY_SOUNDS, DAIRY_SOUND_NAMES } from '../world/dairySound.js';
 import { PART_READINGS } from '../workshop/heldPart.js';
 import { TOOL_IDS } from '../items/toolKit.js';
+import { noteLine } from '../core/playLog.js';
 
 /*
  * host:
@@ -22,6 +23,7 @@ import { TOOL_IDS } from '../items/toolKit.js';
  *   notebookLearnt(): [{ id, text, learnt }]   learnThing(id): boolean   learnAll(): void   forgetAll(): void   (the notebook's "Things I've learnt")
  *   scenes(): [{ id, label }]   runScene(id, shell): string[]   (a feature set up at once: debug/scenes.js)
  *   errors(): [{ name, count, message }]   clearErrors(): void   (features whose update threw, caught by core/featureGuard.js)
+ *   playLog(): notes (core/playLog.js, oldest first)   playLogText(): string   clearPlayLog(): void   (a note a minute of how play ran, #1786)
  *   perf(): { fps, ms, worstMs, p99Ms, longFrames, longTotal, longFrameCauses, ground, heapMb, allocMbPerSecond, calls, triangles, width, height, pixelRatio, maxFps }   (how hard the game is working)
  */
 
@@ -752,6 +754,28 @@ export function buildCommands(host) {
           ...(p.heapMb ? [`memory ${Math.round(p.heapMb)} MB, allocating ${round(p.allocMbPerSecond, 1)} MB a second`] : []),
           ...(p.stages?.length ? [`where the time goes: ${p.stages.map((x) => `${x.name} ${round(x.ms, 2)}`).join(', ')} (ms)`] : []),
         ];
+      },
+    },
+
+    {
+      name: 'playlog',
+      group: 'World',
+      usage: 'playlog [copy|clear]',
+      help: 'the play log: a note for each minute played (the place, on foot or which vehicle, the median and slowest 1% of frames, the long ones and their causes), the last ten shown. "playlog copy" copies the whole record for node tools/playLog.mjs; "playlog clear" forgets it',
+      examples: ['playlog', 'playlog copy', 'playlog clear'],
+      run: ([what]) => {
+        if (what === 'clear') {
+          host.clearPlayLog();
+          return 'the play log is forgotten';
+        }
+        const notes = host.playLog();
+        if (what === 'copy') {
+          host.dump(host.playLogText());
+          return `copied ${notes.length} minute${notes.length === 1 ? '' : 's'} of play`;
+        }
+        if (what !== undefined) throw new Error(`"${what}" isn't copy or clear`);
+        if (!notes.length) return 'no minutes of play kept yet: a note is made after each whole minute played with the panel, the console and the pause card away';
+        return [`${notes.length} minute${notes.length === 1 ? '' : 's'} kept; the last ${Math.min(10, notes.length)}, newest last:`, ...notes.slice(-10).map(noteLine)];
       },
     },
 

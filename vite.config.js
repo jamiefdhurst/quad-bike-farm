@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import { execSync } from 'node:child_process';
+import { appendFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import wasm from 'vite-plugin-wasm';
 import { faqTips } from './src/faq/faqContent.js';
@@ -29,8 +30,48 @@ function gitLogHashes() {
 // The start screen's tips, taken out of the FAQ here so the game's first page does not load the whole FAQ (1.3 MB) for them.
 const FAQ_TIPS = faqTips();
 
+// The play log on the dev server (#1786): each minute's note the game posts (core/playLogWatch.js) is added to .scratch/play-log.jsonl, so a
+// session can read what Jamie's play recorded (`node tools/playLog.mjs .scratch/play-log.jsonl`). Only the dev server has it; a build has no server.
+function playLogFile() {
+  const file = `${root}.scratch/play-log.jsonl`;
+  return {
+    name: 'play-log',
+    configureServer(server) {
+      // The commit the checkout is on now: the define's history is read once when the server starts, and a pull while it runs would have every
+      // later note named after the old commit.
+      server.middlewares.use('/__play-log/version', (req, res) => {
+        let hash = '';
+        try {
+          hash = execSync('git rev-parse --short HEAD', { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+        } catch {
+          // no git
+        }
+        res.setHeader('Content-Type', 'text/plain');
+        res.end(hash ? `build ${hash}` : '');
+      });
+      server.middlewares.use('/__play-log', (req, res) => {
+        if (req.method !== 'POST') return void (res.statusCode = 405, res.end());
+        let body = '';
+        req.on('data', (c) => (body += c));
+        req.on('end', () => {
+          const line = body.trim();
+          try {
+            if (!line.startsWith('[') || line.includes('\n') || !Array.isArray(JSON.parse(line))) throw new Error('not a note');
+            mkdirSync(`${root}.scratch`, { recursive: true });
+            appendFileSync(file, `${line}\n`);
+            res.statusCode = 204;
+          } catch {
+            res.statusCode = 400;
+          }
+          res.end();
+        });
+      });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [wasm()],
+  plugins: [wasm(), playLogFile()],
   define: {
     __GIT_LOG__: JSON.stringify(gitLog()),
     __GIT_LOG_HASHES__: JSON.stringify(gitLogHashes()),

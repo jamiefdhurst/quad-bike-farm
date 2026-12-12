@@ -90,6 +90,9 @@ function makeWorld() {
     learnThing: (id) => ((state.learnt ??= new Set()).has(id) ? false : (state.learnt.add(id), true)),
     learnAll: () => (state.learnt = new Set(['flood', 'wax'])),
     forgetAll: () => (state.learnt = new Set()),
+    playLog: () => (state.playNotes ?? []),
+    playLogText: () => (state.playNotes ?? []).map((n) => n.place).join('\n'),
+    clearPlayLog: () => (state.playNotes = []),
     errors: () => (state.errors ?? []),
     clearErrors: () => (state.errors = []),
     perf: () => ({ fps: 59.8, ms: 4.234, worstMs: 9.06, calls: 812, triangles: 1234567, width: 2592, height: 1676, pixelRatio: 1.5, maxFps: 60, ...state.perfExtra }),
@@ -461,6 +464,31 @@ describe('errors', () => {
     expect(text(shell.run('errors'))).toBe('12x updateBackNaps: x is not defined');
     shell.run('errors clear');
     expect(text(shell.run('errors'))).toBe('no feature has thrown');
+  });
+});
+
+describe('playlog (#1786)', () => {
+  const note = (i) => ({ at: `2026-12-12T20:${String(i).padStart(2, '0')}`, v: 'v1.0.0', s: 'build', place: `Place ${i}`, on: 'on foot', n: 3600, med: 8, p99: 20, o33: 1, o100: 0, why: { drawing: 1 } });
+
+  it('shows the last ten minutes, newest last, and says when there are none', () => {
+    const { shell, state } = makeWorld();
+    expect(text(shell.run('playlog'))).toMatch(/^no minutes of play kept yet/);
+    state.playNotes = Array.from({ length: 12 }, (_, i) => note(i));
+    const lines = text(shell.run('playlog')).split('\n');
+    expect(lines[0]).toBe('12 minutes kept; the last 10, newest last:');
+    expect(lines).toHaveLength(11);
+    expect(lines[1]).toBe('20:02 Place 2, on foot: 3600 frames, median 8 ms, 1% 20 ms, 1 over 33 ms, 0 over 100 ms (drawing x1)');
+    expect(lines[10]).toMatch(/^20:11 Place 11/);
+  });
+
+  it('copies the whole record and clears it', () => {
+    const { shell, state } = makeWorld();
+    state.playNotes = [note(1), note(2)];
+    expect(text(shell.run('playlog copy'))).toBe('copied 2 minutes of play');
+    expect(state.dumped).toBe('Place 1\nPlace 2');
+    expect(text(shell.run('playlog clear'))).toBe('the play log is forgotten');
+    expect(state.playNotes).toEqual([]);
+    expect(text(shell.run('playlog wipe'))).toMatch(/isn't copy or clear/);
   });
 });
 
