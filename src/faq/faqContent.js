@@ -30,8 +30,9 @@ export const FAQ_SECTIONS = [
         a: `It builds the whole farm before it says "Ready": the shape of the ground for every metre of it, the hedges, the buildings, the village and
           the far hills. The shape of the ground is worked out on several of your computer's cores at once while the models load. Then the start screen
           says what it is finishing: the grass, the stubble and the heather on the Moor, the shaders, the ground in front of you, the wear on every vehicle,
-          the girls' seat belts, the lane's traffic and your car's mirrors. It says "Ready" only when all of that is done, so the first seconds of play
-          don't stutter and nothing comes in late.`,
+          the girls' seat belts, the lane's traffic, whatever the vehicle mover may bring today (each vehicle on the small ads board, built and worn in),
+          her trailer and the rolling road, and your car's mirrors. It says "Ready" only when all of that is done, so the first seconds of play
+          don't stutter, nothing comes in late, and a delivery or a visit later on doesn't stop the game for a moment while it is built.`,
       },
       {
         q: "Why can't I click to play straight away?",
@@ -3387,7 +3388,7 @@ export const FAQ_SECTIONS = [
         q: 'How do I buy another vehicle?',
         a: `Check the cork board of small ads on the barn's back wall, south of the calendar and the records, and press <kbd>E</kbd> for a close look. Most days it is bare, but
           now and then a neighbour has something for sale: a quad, the tractor, the buggy or a Moorland, in a colour that may not be the one you know, worn to some degree (or, now and then, brand new).
-          Each ad has a photo of the vehicle pinned to its corner, in that colour and showing its wear, and the close look shows it beside the ad's words. Press <kbd>1</kbd>, <kbd>2</kbd> or <kbd>3</kbd> to buy that ad. The money comes out of the tin straight away, and the vehicle mover brings it a couple of hours later on
+          Each ad has a photo of the vehicle pinned to its corner, in that colour and showing its wear, and the close look shows it beside the ad's words (the photos are taken while the start or pause card is up, so one wanted in play turns up after your next pause). Press <kbd>1</kbd>, <kbd>2</kbd> or <kbd>3</kbd> to buy that ad. The money comes out of the tin straight away, and the vehicle mover brings it a couple of hours later on
           her tilt-bed trailer (a toast says about when), or the next morning if you buy it late in the afternoon. Any model can be advertised, one your farm already has too, so you can buy a second of a model: it arrives as a machine of its own beside the first, and the girls
           call it the newer one. A second-hand Finch or Griffin is nobody's car: it is parked out with the other bought vehicles rather than in a girl's spot on the pad, and
           you or either girl can take it. A Griffin off the board is in the ad's colour all over, without any of Jess's things: no faded roof, primer wing, stickers or
