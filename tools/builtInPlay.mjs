@@ -20,9 +20,9 @@
  */
 export const KNOWN_MAKERS = {
   'src/vehicle/detail/wear.js': { issue: 1801, makes: 'up to 371 geometries in a smoke run' }, // the wear of vehicles that arrive in play; what stands at the start is baked behind the card (#1429)
-  'src/npc/characterRig.js': { issue: 1642, makes: 'up to 18 geometries, 18 materials in a smoke run' },
-  'src/npc/headwear.js': { issue: 1642, makes: 'up to 7 geometries in a smoke run' },
-  'src/npc/outfit.js': { issue: 1642, makes: 'up to 310 geometries, 166 materials, 32 textures in a smoke run' }, // since #1641 the meshes made from the fitting worker's arrays at the swap
+  'src/npc/characterRig.js': { issue: 1831, makes: 'up to 18 geometries, 18 materials in a smoke run' },
+  'src/npc/headwear.js': { issue: 1831, makes: 'up to 7 geometries in a smoke run' },
+  'src/npc/outfit.js': { issue: 1831, makes: 'up to 310 geometries, 166 materials, 32 textures in a smoke run' }, // a change of clothes' meshes from the fitting worker's arrays, a few a frame since #1642
   'src/vehicle/detail/belts.js': { issue: 1781, makes: 'up to 360 geometries, 3 materials in a smoke run' },
   'src/vehicle/mirrorView.js': { issue: 1784, makes: 'up to 38 programs, 23 textures, 11 render targets, 11 geometries, 11 materials in a smoke run' },
   'src/effects/exhaustSmoke.js': { issue: 1801, makes: 'up to 16 materials, 8 geometries in a smoke run' },
@@ -143,7 +143,7 @@ export const KNOWN_MAKERS = {
   'src/vehicle/utvModel.js': { issue: 1801, makes: 'a vehicle\'s parts whenever one is built in play (not seen on the runs measured)' },
   'src/vehicle/vauclairModel.js': { issue: 1801, makes: 'a vehicle\'s parts whenever one is built in play (not seen on the runs measured)' },
   'src/vehicle/yakDetail.js': { issue: 1801, makes: 'a vehicle\'s parts whenever one is built in play (not seen on the runs measured)' },
-  'src/npc/helmetModel.js': { issue: 1642, makes: 'up to 14 geometries, 2 materials (her helmet and goggles) in a smoke run, on one run of six' },
+  'src/npc/helmetModel.js': { issue: 1831, makes: 'up to 14 geometries, 2 materials (her helmet and goggles) in a smoke run, on one run of six' },
 };
 
 /** The kinds counted, by the flag three.js sets in each constructor. */
