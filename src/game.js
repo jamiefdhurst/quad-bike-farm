@@ -2129,7 +2129,6 @@ export class Game {
   letPlay(why) {
     if (why) console.warn(`The start card let you play before it had finished: ${why}`);
     this.playable = true;
-    this.cardReadyAt = performance.now();
     this.onCardStatus?.((this.cardLine = 'Ready'));
     this.redraw = true;
   }

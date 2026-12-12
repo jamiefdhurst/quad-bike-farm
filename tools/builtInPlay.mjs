@@ -19,7 +19,7 @@
  * is listed by function, not as a file, as most new wiring lands there: only what it is seen to build today passes.
  */
 export const KNOWN_MAKERS = {
-  'src/vehicle/detail/wear.js': { issue: 1429, makes: 'up to 371 geometries in a smoke run' },
+  'src/vehicle/detail/wear.js': { issue: 1801, makes: 'up to 371 geometries in a smoke run' }, // the wear of vehicles that arrive in play; what stands at the start is baked behind the card (#1429)
   'src/npc/characterRig.js': { issue: 1641, makes: 'up to 18 geometries, 18 materials in a smoke run' },
   'src/npc/headwear.js': { issue: 1641, makes: 'up to 7 geometries in a smoke run' },
   'src/npc/outfit.js': { issue: 1641, makes: 'up to 310 geometries, 166 materials, 32 textures in a smoke run' },
