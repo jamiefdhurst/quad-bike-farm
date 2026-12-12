@@ -3381,7 +3381,7 @@ function shapeKey(piece) {
   return piece.shaped?.length ? `${piece.gen}(${piece.shaped.join(';')})` : `${piece.gen}`;
 }
 
-const KEPT_SHAPES = 16; // the most a piece remembers of its tucks and of what it hides under each layer, the oldest let go first (#1761)
+const KEPT_SHAPES = 48; // the most a piece remembers of its tucks and of what it hides under each layer (three kinds each), the oldest let go first (#1761)
 
 function remember(map, key, value) {
   map.set(key, value);
