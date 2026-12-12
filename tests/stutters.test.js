@@ -65,9 +65,9 @@ describe('the stutter watch', () => {
 
   it('logs a long frame with its cause, newest first, and ignores a short one', () => {
     const w = new StutterWatch();
-    frame(w, { ms: 5 });
+    expect(frame(w, { ms: 5 })).toBe(null); // the cause is handed back for the play log (#1786), none for a short frame
     expect(w.log.lines()).toEqual([]);
-    frame(w);
+    expect(frame(w)).toBe('drawing (38 ms)');
     frame(w, { ms: 50, heapBytes: 200 * MB });
     frame(w, { ms: 60, heapBytes: 100 * MB });
     expect(w.log.lines()).toEqual(['60 ms, memory clean-up', '50 ms, drawing (38 ms)', '40 ms, drawing (38 ms)']);

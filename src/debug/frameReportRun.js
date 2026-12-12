@@ -2,24 +2,8 @@
 // spots in turn and times every view with everything moving as in play, as tools/perf.mjs does on Jamie's Mac; then the machine's lines and
 // the text (frameReport.js) go in a card with a button that copies it. Loaded only with `?report` in the address.
 import { measureInPage } from '../../tools/frameBudget.mjs';
-import { currentBuild } from '../start/sinceLast.js';
+import { gameVersion } from '../core/gameVersion.js';
 import { browserName, reportArgs, reportText } from './frameReport.js';
-
-/* global __GIT_LOG_HASHES__ */
-
-/** The game's version: the release's, which the build it was zipped from carries in `VERSION` beside the page (release.yml), else the
- * build's newest commit, else that it is a dev build. */
-async function gameVersion() {
-  try {
-    const r = await fetch('VERSION', { cache: 'no-store' });
-    const t = r.ok ? (await r.text()).trim() : '';
-    if (/^\d+\.\d+\.\d+$/.test(t)) return `v${t}`;
-  } catch {
-    // not served: a build run from the checkout
-  }
-  const hash = currentBuild(typeof __GIT_LOG_HASHES__ === 'string' ? __GIT_LOG_HASHES__ : '');
-  return hash ? `build ${hash}` : 'a dev build';
-}
 
 /** What the machine is, as far as the browser says: the graphics card's name (Chrome and Edge give it, some browsers only a family or
  * nothing), the cores, the screen, the size drawn at, the browser and how long the page took to "Ready". */

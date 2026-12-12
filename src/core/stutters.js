@@ -89,12 +89,16 @@ export class StutterWatch {
    * A frame has ended.
    * @param {{ at: number, ms: number, stages: Map<string, number>, features: Map<string, number>, stageOf?: Map<string, string>, shaders: number, heapBytes?: number }} f
    *   `at` seconds, `ms` the frame's own work, `shaders` the renderer's program count, `heapBytes` where the browser reports it
+   * @returns {string | null} a long frame's cause, for the play log (#1786); null for a frame that was not long
    */
   frame({ at, ms, stages, features, stageOf, shaders, heapBytes }) {
     const fell = heapBytes === undefined ? 0 : this.heap.sample(at, heapBytes);
     const added = this.shaders === null ? 0 : Math.max(0, shaders - this.shaders);
     this.shaders = shaders;
-    if (ms > LONG_FRAME_MS) this.log.note(at, ms, causeOfLongFrame({ stages, features, stageOf, shadersAdded: added, heapFell: this.heap.isCleanUp(fell) }));
+    if (!(ms > LONG_FRAME_MS)) return null;
+    const cause = causeOfLongFrame({ stages, features, stageOf, shadersAdded: added, heapFell: this.heap.isCleanUp(fell) });
+    this.log.note(at, ms, cause);
+    return cause;
   }
 
   /** A frame behind the start or pause card, not timed: the renderer holds `shaders` programs now. What was prepared behind the card (every

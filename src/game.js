@@ -39,6 +39,7 @@ import { DEFAULT_GRAPHICS_PARAMS, GRAPHICS_PARAM_RANGES, pixelRatioFor, nextFram
 import { FrameStats } from './core/frameStats.js';
 import { FrameBreakdown } from './core/frameBreakdown.js';
 import { StutterWatch } from './core/stutters.js';
+import { PlayLogWatch } from './core/playLogWatch.js';
 import { FeatureGuard } from './core/featureGuard.js';
 import { RadialPad } from './hud/radialPad.js';
 import { PAD_RANGES } from './input/gamepad.js';
@@ -1895,6 +1896,7 @@ export class Game {
     lap('game · items, jobs and the village');
     this.debugGui = new DebugGui(this);
     this.console = new GameConsole(this);
+    this.playLog = new PlayLogWatch(this); // a note for each minute of play, of how the frame ran where you were (core/playLogWatch.js, #1786)
 
     this.applyDebugCamera();
     if (import.meta.env.DEV || location.search.includes('smoke')) window.game = this; // ?smoke lets tools/smoke.mjs drive the built game
@@ -11217,6 +11219,7 @@ export class Game {
         this.pausedDrawAt = started;
       }
       this.stutters.paused(this.renderer.info.programs?.length ?? 0); // what is prepared or drawn behind the card is not the first played frame's
+      this.playLog?.paused(); // a minute with the card up is left out of the play log (#1786)
       input.endFrame();
       return;
     }
@@ -11609,7 +11612,7 @@ export class Game {
     fb.lap('drawing', performance.now());
     fb.end();
     const frameMs = performance.now() - started;
-    this.stutters.frame({
+    const cause = this.stutters.frame({
       at: started / 1000, ms: frameMs, stages: fb.latest, features: this.guard.frame, stageOf: this.guard.stageOf, shaders: this.renderer.info.programs?.length ?? 0,
       heapBytes: performance.memory?.usedJSHeapSize,
     });
@@ -11617,6 +11620,7 @@ export class Game {
     input.endFrame();
     this.firstFrameDone = true;
     this.frameStats.record(started / 1000, frameMs);
+    this.playLog?.frame(started / 1000, frameMs, cause); // a note a minute of how play ran where you were (core/playLogWatch.js, #1786)
   }
 
   /** The flocks (world/flock.js): the hill pasture's, grazing on the gentler ground past the stream, out of the gorse, the wood and the water. */
