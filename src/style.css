@@ -894,3 +894,65 @@ body {
   font-size: 14px;
   opacity: 0.6;
 }
+
+/* The frame report (#1780, src/debug/frameReportRun.js): nothing of the HUD while it runs, one card counting through the spots at the top,
+   and at the end the report in the same card to copy. The start card's look, as interface.md asks until #413 lands. */
+body.reporting #hud {
+  display: none;
+}
+
+#report-card {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  padding: 14px 24px;
+}
+
+#report-card p {
+  margin: 0;
+  opacity: 1;
+  font-size: 15px;
+}
+
+#report-card .report-hint {
+  margin-top: 6px;
+  opacity: 0.7;
+  font-size: 13px;
+}
+
+#report-card.done {
+  width: min(760px, calc(100vw - 32px));
+}
+
+#report-card textarea {
+  display: block;
+  width: 100%;
+  height: min(50vh, 420px);
+  margin: 12px 0;
+  padding: 10px;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.35);
+  color: inherit;
+  font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace;
+  white-space: pre;
+  resize: none;
+}
+
+#report-card button {
+  padding: 8px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: #c9a43b;
+  color: #1d1a10;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#report-card button:hover {
+  background: #d8b44c;
+}

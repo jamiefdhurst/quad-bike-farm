@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import './core/singlePass.js'; // first, before any material is made: every material drawn in one pass (#1784)
 import { Input } from './core/input.js';
+import { reportAsked } from './debug/frameReport.js';
 import { createRandom, startSeed } from './core/random.js';
 import { prepareShaders } from './core/shaderPrep.js';
 import { laps } from './core/loadSteps.js';
@@ -1897,7 +1898,8 @@ export class Game {
     this.console = new GameConsole(this);
 
     this.applyDebugCamera();
-    if (import.meta.env.DEV || location.search.includes('smoke')) window.game = this; // ?smoke lets tools/smoke.mjs drive the built game
+    // ?smoke lets tools/smoke.mjs drive the built game, and ?report the frame report its spots (#1780), which it measures as the tools do
+    if (import.meta.env.DEV || location.search.includes('smoke') || reportAsked(location.search)) window.game = this;
     lap('game · panel and console');
     report('Settling…');
     this.restoreDay();
@@ -2107,6 +2109,7 @@ export class Game {
     overlay.addEventListener('click', () => {
       if (!this.card.playable) return; // the card is still finishing (start/startCardHost.js): "Ready" says when it takes the click
       this.audioHub.unlock();
+      if (reportAsked(location.search)) return void this.startFrameReport(overlay);
       this.input.requestPointerLock();
     });
     this.input.on('lockchange', (locked) => {
@@ -2127,6 +2130,16 @@ export class Game {
     addEventListener('pagehide', () => this.saveFarm());
     document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && this.saveFarm());
     this.renderer.setAnimationLoop(() => this.frame());
+  }
+
+  /** The frame report (#1780, debug/frameReportRun.js): the card put away without taking the mouse, as the report moves you itself, and the
+   * report run once. Loaded only when asked for, so a game without `?report` fetches none of it. */
+  async startFrameReport(overlay) {
+    if (this.frameReportStarted) return;
+    this.frameReportStarted = true;
+    overlay.classList.add('hidden');
+    const { runFrameReport } = await import('./debug/frameReportRun.js');
+    await runFrameReport(this);
   }
 
   /** What the pad's buttons mean right now (input/gamepad.js): a menu, the saddle, on foot, or nothing behind the start card. */

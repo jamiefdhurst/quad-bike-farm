@@ -1,3 +1,4 @@
+import './debug/reportAddress.js'; // first, as in startScreen.js: a frame report's farm in the address (#1780)
 // The standard build, whose wasm is a file the browser fetches and caches (the -compat one carries it as base64 inside the bundle).
 import * as RAPIER from '@dimforge/rapier3d';
 import { Game } from './game.js';
