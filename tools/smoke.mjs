@@ -33,7 +33,7 @@ import { existsSync, writeFileSync } from 'node:fs';
 import { cpus, totalmem } from 'node:os';
 import { createServer, preview } from 'vite';
 import puppeteer from 'puppeteer-core';
-import { MEASURE_ARGS, check, measureInPage } from './frameBudget.mjs';
+import { BUDGET_FARM, MEASURE_ARGS, check, measureInPage } from './frameBudget.mjs';
 import { CHROME_ARGS, LOAD_TIMEOUT_MS, chromePath, loadStepLines, recordLoadSteps, stubDraws, waitForReady } from './frameBudgetRun.mjs';
 import { ACTION_WAIT_MS, GIRL_ACTIONS_LEFT_OUT, HUNG_FACTOR, HUNG_FLAT_S, PROMPTS_LEFT_OUT, RIDE_MS, VERB_WAIT_MS, VEHICLE_VERBS_LEFT_OUT, doGirlActions, deliverEach, collectEach, doVehicleVerbs, installGameClock, pressPrompts, rideEach, runEveryScene, postCall } from './smokeActions.mjs';
 import { bytesByFile, checkShares, sharesOf, summaryMarkdown } from './smokeCoverage.mjs';
@@ -43,7 +43,7 @@ import { KINDS, builtSummary, checkBuilt, installBuildCounter, readBuilt, seedRa
 const SECONDS = Number(process.env.SMOKE_SECONDS || 20);
 const MADE_TO_RUN_SECONDS = 60; // how long, in the game's time, the girls have to choose and the radio to be heard; only a failure waits this long (#770)
 // One load (about 20 s here, minutes on a CI runner), then phases: sunny at the real clock, then snow with the clock fast so the evening comes in.
-const QUERY = process.env.SMOKE_QUERY ?? 'seed=3&weather=sunny&time=15.5'; // SMOKE_QUERY tries another set-up, e.g. a season
+const QUERY = process.env.SMOKE_QUERY ?? BUDGET_FARM; // SMOKE_QUERY tries another set-up, e.g. a season
 const PHASES = [
   { name: 'sunny', weather: 'sunny', clockRate: 1, seconds: SECONDS / 2 },
   { name: 'snow, fast clock into dusk', weather: 'snow', clockRate: 600, seconds: SECONDS / 2 },

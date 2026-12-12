@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { preview } from 'vite';
 import puppeteer from 'puppeteer-core';
-import { MEASURE_ARGS, measureInPage } from './frameBudget.mjs';
+import { BUDGET_FARM, MEASURE_ARGS, measureInPage } from './frameBudget.mjs';
 
 const CHROMES = [
   process.env.CHROME_PATH,
@@ -72,7 +72,7 @@ export async function waitForReady(page, { timeout = LOAD_TIMEOUT_MS, polling = 
 }
 
 /** Measure the build in `dist` (the one checked out at `root`, default here): { [spot]: { calls, triangles } }. The farm is the smoke test's. */
-export async function measureBuild({ dist = 'dist', root = '.', query = 'seed=3&weather=sunny&time=15.5' } = {}) {
+export async function measureBuild({ dist = 'dist', root = '.', query = BUDGET_FARM } = {}) {
   const executablePath = chromePath();
   if (!executablePath) throw new Error('no Chrome found. Set CHROME_PATH.');
   const server = await preview({ root: resolve(root), build: { outDir: resolve(root, dist) }, preview: { port: 0, strictPort: false }, logLevel: 'error' });

@@ -30,7 +30,7 @@ import { existsSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'no
 import { dirname, resolve } from 'node:path';
 import { createServer, preview } from 'vite';
 import puppeteer from 'puppeteer-core';
-import { MEASURE_ARGS, measureInPage } from './frameBudget.mjs';
+import { BUDGET_FARM, MEASURE_ARGS, measureInPage } from './frameBudget.mjs';
 import { LOAD_TIMEOUT_MS, chromePath } from './frameBudgetRun.mjs';
 import { ALLOC_PLACES, LAPTOP, MAC_SCREEN, allocLists, allocSummary, combineRuns, incomparable, report } from './perfReport.mjs';
 import { REFIT_CHANGES, combineRefits, refitReport, refitsInPage } from './perfRefits.mjs';
@@ -150,7 +150,7 @@ async function openGame(root) {
         if (s !== last) window.perfStep?.((last = s));
       }).observe(document, { subtree: true, childList: true, characterData: true });
     });
-    await page.goto(`${server.resolvedUrls.local[0]}?smoke&seed=3&weather=sunny&time=15.5${query ? `&${query}` : ''}`, { waitUntil: 'load' });
+    await page.goto(`${server.resolvedUrls.local[0]}?smoke&${BUDGET_FARM}${query ? `&${query}` : ''}`, { waitUntil: 'load' });
     await page.waitForFunction(() => window.game?.companions && document.getElementById('overlay-status')?.textContent === 'Ready', { timeout: LOAD_TIMEOUT_MS, polling: 50 });
     opened.readyS = opened.marks.find(([, s]) => s === 'Ready')?.[0] ?? (Date.now() - t0) / 1000;
     return opened;

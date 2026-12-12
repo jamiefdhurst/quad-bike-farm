@@ -7,6 +7,10 @@
 // table for the job summary, with the change from main. This file is the pure part (and the in-page measuring), tested in tests/frameBudget.test.js.
 //
 // A budget is raised only on purpose, with a line in docs/decisions/performance.md saying why (.claude/rules/checking.md).
+/** The farm every count and timing is made on (#1780 shares it with the frame report): the seed, the weather and the hour, as the page's
+ * address query. A seeded farm never loads or writes the save (src/farm/farmSave.js). */
+export const BUDGET_FARM = 'seed=3&weather=sunny&time=15.5';
+
 /** Per spot: the most draw calls and triangles a frame may take there. */
 export const BUDGETS = {
   // Every spot on the farm everybody plays (#692), measured with tools/budget.mjs on the build (seed 3, sunny, 15.5), the same on every run, and held to about 8% over:
@@ -65,8 +69,10 @@ export const SPOTS = Object.keys(BUDGETS).filter((k) => k !== 'movers');
  * With `dwell` (seconds, on a real GPU: tools/perf.mjs) each view is also held that long and timed: `ms` and `worstMs` from frameStats and the three
  * slowest features, the worst view's kept. The draws are counted with everything that moves held still and out of sight (#597), so the count is the
  * farm's and the same on every run; the timing, if asked for, is with it all moving as in play. */
-export async function measureInPage({ spots, headings, frames, dwell = 0, viewHeight = 0, movers = false, views = {}, viewDistances = [] }) {
+export async function measureInPage({ spots, headings, frames, dwell = 0, viewHeight = 0, movers = false, views = {}, viewDistances = [], onSpot = null }) {
   const g = window.game;
+  // `onSpot(name)` as each spot is begun, for the frame report's card (src/debug/frameReportRun.js, #1780); a puppeteer caller can't pass one.
+  const begin = (name) => onSpot?.(name);
   await g.world.buildLater?.(); // the ground cover built behind the start screen (#1107)
   const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
   const settle = async (n) => { for (let i = 0; i < n; i++) await frame(); };
@@ -215,10 +221,17 @@ export async function measureInPage({ spots, headings, frames, dwell = 0, viewHe
       for (let i = 0; i < 400 && g.trafficHost.view.stockUp(); i++); // the traffic builds its bodies and riders a card at a time and copies them a few ms a frame, so how many are ready depends on how long it has had
       out.movers = moverDraws();
     }
-    if (spots.includes('spawn')) out.spawn = await count(); // the view the game opens on, as it is
-    if (spots.includes('yard')) out.yard = await lookFrom(layout.yard.x, layout.yard.z);
+    if (spots.includes('spawn')) {
+      begin('spawn');
+      out.spawn = await count(); // the view the game opens on, as it is
+    }
+    if (spots.includes('yard')) {
+      begin('yard');
+      out.yard = await lookFrom(layout.yard.x, layout.yard.z);
+    }
     if (spots.includes('village')) {
       if (g.villageHost?.active) {
+        begin('village');
         g.villageHost.debugGoTo('shop'); // the village street
         let w = { calls: 0, triangles: 0 };
         g.player.pitch = 0;
@@ -230,19 +243,20 @@ export async function measureInPage({ spots, headings, frames, dwell = 0, viewHe
       } else notes.push('no village on this farm');
     }
     if (spots.includes('wood')) {
-      if (layout.woods) out.wood = await lookFrom(layout.woods.gate.x, layout.woods.leadIn[1][1]);
+      if (layout.woods) begin('wood'), (out.wood = await lookFrom(layout.woods.gate.x, layout.woods.leadIn[1][1]));
       else notes.push('no wood on this farm');
     }
     // The spots the layout names (`layout.budgetSpots`: { x, z } each, written from the place's anchor), by the name `BUDGETS` has them under.
     for (const name of spots) {
       if (['spawn', 'yard', 'village', 'wood', 'hilltop', 'barnLit'].includes(name) || views[name]) continue; // (this runs in the page, so it cannot use BUILT_IN_SPOTS)
       const at = layout.budgetSpots?.[name];
-      if (at) out[name] = await lookFrom(at.x, at.z);
+      if (at) begin(name), (out[name] = await lookFrom(at.x, at.z));
       else notes.push(`no spot called ${name} in the layout`);
     }
     if (spots.includes('hilltop')) {
       if (layout.hill) {
         const best = hilltopAt();
+        begin('hilltop');
         out.hilltop = await lookFrom(best.x, best.z);
       } else notes.push('no hill on this farm');
     }
@@ -254,6 +268,7 @@ export async function measureInPage({ spots, headings, frames, dwell = 0, viewHe
         notes.push(`no ${v.from} spot on this farm for ${name}`);
         continue;
       }
+      begin(name);
       standAt(at.x, at.z);
       g.player.pitch = 0;
       g.player.yaw = v.yaw;
