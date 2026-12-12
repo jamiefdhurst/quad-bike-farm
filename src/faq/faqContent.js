@@ -2483,10 +2483,11 @@ export const FAQ_SECTIONS = [
         tip: 'The girls dress differently from day to day: a polo, a plaid shirt, two polos, a shirt and tie, or on a hot day a crop-top for Jess.',
       },
       {
-        q: 'Why does the game stop for a moment when one of the girls puts a jumper on?',
+        q: 'Why does her jumper go on a moment after she says she will put it on?',
         a: `Her clothes are cut to fit her, layer by layer, and each change has to be fitted to her again. Only the piece that changed and
-          what lies on it are fitted now: a jumper going on leaves her polo and shorts as they were, and taking it off again is barely a
-          pause. Putting a jumper or a wax jacket on, or doing a button up or down, can still hold the game up for about half a second.`,
+          what lies on it are fitted, and that is done to one side while the game carries on, so a jumper, a wax jacket or a button no
+          longer holds the game up. The new layer goes on all at once when it is ready, usually within half a second, so you never see her
+          half dressed. A new hairstyle is still fitted there and then, and can make the game pause for a moment.`,
       },
       {
         q: 'Why does one of the girls have her hair in a ponytail?',
