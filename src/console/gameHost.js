@@ -509,6 +509,10 @@ export function createHost(g, { copy = () => {} } = {}) {
     scenes: () => SCENES.map(({ id, label }) => ({ id, label })),
     runScene: (id, shell) => runScene(SCENES.find((s) => s.id === id), shell, g),
 
+    playLog: () => g.playLog.record.notes,
+    playLogText: () => g.playLog.record.text(),
+    clearPlayLog: () => g.playLog.record.clear(),
+
     errors: () => g.guard.summary(),
     clearErrors: () => g.guard.clear(),
 
