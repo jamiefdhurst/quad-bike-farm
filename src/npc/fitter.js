@@ -107,11 +107,14 @@ export function workerLink() {
       waiting.get(data.n)?.(data);
       waiting.delete(data.n);
     };
+    let dead = null;
     worker.onerror = (e) => {
-      for (const done of waiting.values()) done({ error: e?.message ?? 'the fitting worker failed' });
+      // Dead from now on: every girl's request answered with the error, so each fits on the page.
+      dead = e?.message ?? 'the fitting worker failed';
+      for (const done of waiting.values()) done({ error: dead });
       waiting.clear();
     };
-    shared = { post: (msg) => new Promise((done) => (waiting.set(++n, done), worker.postMessage({ ...msg, n }))) };
+    shared = { post: (msg) => (dead ? Promise.resolve({ error: dead }) : new Promise((done) => (waiting.set(++n, done), worker.postMessage({ ...msg, n })))) };
   } catch {
     shared = null;
   }
@@ -170,13 +173,21 @@ export class Fitter {
       refitOutfit(this.rig, outfit);
       return this.adopt(outfit);
     }
-    this.wanted = outfit;
+    this.wanted = this.latest = outfit;
     this.repaint ||= repaint;
     return this.run();
   }
 
   run() {
-    this.busy ??= this.pump().finally(() => (this.busy = null));
+    this.busy ??= this.pump()
+      .catch((err) => {
+        // Something on the page failed with a fitting from the worker: she is fitted there as she should be, from now on.
+        this.giveUp(String(err?.stack ?? err));
+        const outfit = this.wanted ?? this.latest;
+        if (outfit) this.fitOnPage(outfit);
+        this.wanted = null;
+      })
+      .finally(() => (this.busy = null));
     return this.busy;
   }
 

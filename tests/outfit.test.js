@@ -320,6 +320,26 @@ describe('a change of clothes fitted in a worker', () => {
     same(snapshot(amy.rig), snapshot(ref.rig), 'coat on');
   }, 60000);
 
+  it('fits her on the page when what the worker sent cannot be made, rather than losing the change', async () => {
+    const outfit = base('polo');
+    lib.refitOutfit(amy.rig, outfit, { fresh: true });
+    const link = pageless();
+    // A reply whose new mesh names a material there is no recipe for: making it on the page throws.
+    const spoilt = { post: (msg) => link.post(msg).then((r) => (msg.type === 'fit' && r.meshes?.length ? { ...r, meshes: r.meshes.map((d) => ({ ...d, recipe: ['nonsense'] })) } : r)) };
+    const fitter = new fit.Fitter(amy.rig, { link: spoilt });
+    await fitter.adopt(outfit);
+    const warn = console.warn;
+    console.warn = () => {};
+    try {
+      await fitter.refit(lib.withJumper(outfit, '#3b5a7a'));
+    } finally {
+      console.warn = warn;
+    }
+    expect(fitter.working).toBe(false);
+    lib.refitOutfit(ref.rig, lib.withJumper(outfit, '#3b5a7a'), { fresh: true });
+    same(snapshot(amy.rig), snapshot(ref.rig), 'jumper on, fitted on the page');
+  }, 60000);
+
   it('leaves her exactly as a fresh fitting on the page would, through a day of changes', async () => {
     const style = { ponytail: true, band: '#151515' };
     const steps = [
