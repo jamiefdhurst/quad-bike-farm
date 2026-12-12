@@ -43,6 +43,13 @@ export function machineInfo(g) {
   };
 }
 
+/** Today as 2026-12-12, built by hand: a locale's short date differs between browsers, and the paste is read back by this form. */
+function today() {
+  const d = new Date();
+  const two = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+}
+
 /** The card at the top of the screen: built once, its lines changed as the report goes. */
 function card() {
   let el = document.getElementById('report-card');
@@ -105,7 +112,7 @@ export async function runFrameReport(g) {
   try {
     const r = await measureInPage({ ...args, onSpot: (name) => counting(el, ++n, total, name) });
     if (r.error) throw new Error(r.error);
-    text = reportText({ version: await gameVersion(), date: new Date().toLocaleDateString('en-CA'), machine: machineInfo(g), spots: r.spots, notes: r.notes });
+    text = reportText({ version: await gameVersion(), date: today(), machine: machineInfo(g), spots: r.spots, notes: r.notes });
   } catch (e) {
     text = `The frame report stopped: ${e.message}`;
     console.error(e);

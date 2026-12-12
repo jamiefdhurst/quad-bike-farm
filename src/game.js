@@ -2135,9 +2135,9 @@ export class Game {
   /** The frame report (#1780, debug/frameReportRun.js): the card put away without taking the mouse, as the report moves you itself, and the
    * report run once. Loaded only when asked for, so a game without `?report` fetches none of it. */
   async startFrameReport(overlay) {
+    overlay.classList.add('hidden'); // before the guard: a click on the card brought back mid-report puts it away again
     if (this.frameReportStarted) return;
     this.frameReportStarted = true;
-    overlay.classList.add('hidden');
     const { runFrameReport } = await import('./debug/frameReportRun.js');
     await runFrameReport(this);
   }
@@ -2181,6 +2181,7 @@ export class Game {
   }
 
   pauseFromPad() {
+    if (this.frameReportStarted) return; // the frame report times every frame: a pad's Start would stand the farm still under it (#1780)
     this.input.padPlaying = false;
     if (this.input.pointerLocked) this.input.exitPointerLock(); // its lockchange shows the card
     else {

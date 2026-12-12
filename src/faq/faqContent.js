@@ -4207,7 +4207,7 @@ export const FAQ_SECTIONS = [
       {
         q: 'How do I measure how the game runs on my computer?',
         a: `Add <code>?report</code> to the game's address (or <code>&amp;report</code> if it already has a <code>?</code>) and load it. It plays a farm of its own, the same every time, and
-          never touches your saved farm. Click once it says Ready, then leave the mouse and keys alone for two or three minutes: a card at the top counts through fifteen
+          never touches your saved farm. Click once it says Ready, then leave the mouse and keys alone for two or three minutes: a card at the top counts through the
           spots round the farm while it stands you at each and times the frames. At the end it shows the report with a button to copy it. Paste it to whoever asked: it says
           how many milliseconds each frame took at each spot, the slowest, what made any long frame long, and what your computer is (its graphics, cores, screen and
           browser), so the game can be made to run well on machines like yours. Load the page again without <code>report</code> to play.`,

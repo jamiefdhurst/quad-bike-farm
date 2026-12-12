@@ -243,15 +243,20 @@ export async function measureInPage({ spots, headings, frames, dwell = 0, viewHe
       } else notes.push('no village on this farm');
     }
     if (spots.includes('wood')) {
-      if (layout.woods) begin('wood'), (out.wood = await lookFrom(layout.woods.gate.x, layout.woods.leadIn[1][1]));
+      if (layout.woods) {
+        begin('wood');
+        out.wood = await lookFrom(layout.woods.gate.x, layout.woods.leadIn[1][1]);
+      }
       else notes.push('no wood on this farm');
     }
     // The spots the layout names (`layout.budgetSpots`: { x, z } each, written from the place's anchor), by the name `BUDGETS` has them under.
     for (const name of spots) {
       if (['spawn', 'yard', 'village', 'wood', 'hilltop', 'barnLit'].includes(name) || views[name]) continue; // (this runs in the page, so it cannot use BUILT_IN_SPOTS)
       const at = layout.budgetSpots?.[name];
-      if (at) begin(name), (out[name] = await lookFrom(at.x, at.z));
-      else notes.push(`no spot called ${name} in the layout`);
+      if (at) {
+        begin(name);
+        out[name] = await lookFrom(at.x, at.z);
+      } else notes.push(`no spot called ${name} in the layout`);
     }
     if (spots.includes('hilltop')) {
       if (layout.hill) {
