@@ -8,10 +8,10 @@ import { PlayLogWatch } from './playLogWatch.js';
 export class FrameWatch {
   /** Gives the game `g` its frameStats, stutters and playLog. */
   constructor(g) {
-    this.g = g;
-    g.frameStats = new FrameStats(); // for the console's `perf`
-    g.stutters = new StutterWatch(); // the cause of each long frame and the heap's growth, for `perf` and the "Frame time" folder
-    g.playLog = new PlayLogWatch(g); // reads the map, the panel and the console only once play has begun
+    this.g = g; // set through `this.g`, which tests/gameNames.test.js reads as giving the game these names
+    this.g.frameStats = new FrameStats(); // for the console's `perf`
+    this.g.stutters = new StutterWatch(); // the cause of each long frame and the heap's growth, for `perf` and the "Frame time" folder
+    this.g.playLog = new PlayLogWatch(g); // reads the map, the panel and the console only once play has begun
   }
 
   /** A played frame that began at `started` (ms, performance.now) has ended, its own work having taken `frameMs`. Run before `guard.endFrame`,
