@@ -6,7 +6,8 @@ import { vehicleStageSteps, VEHICLE_PICTURE_SIZE } from '../vehicle/vehiclePictu
  * your own vehicles on the Wanted page as it is now, shot again when its colour or wear has moved. A shot builds the vehicle's model, bakes its
  * wear and compiles its shaders, 200 to 450 ms on a fast Mac, so each is done a slice at a time in the browser's spare moments: the build, each
  * piece of the bake, the shaders compiled off the main thread where the browser can, then the shot. `onReady` is told after each picture so the
- * board and the card can show it. A browser where the shoot fails gets the ads as text alone.
+ * board and the card can show it. A browser where the shoot fails gets the ads as text alone. It shoots only while a card is up (the start card or the
+ * pause card): a shoot builds the vehicle whole, and nothing is built in a frame of play (#1801). One wanted in play waits for the next card.
  */
 
 const SLICE_MS = 6; // a slice works this long at least, and on into the browser's spare moment if it has more
@@ -28,9 +29,10 @@ export class AdPictures {
    * `shoot(spec, look)` stands in for the real shoot in a test: it returns the picture at once. `schedule(fn)` calls `fn(deadline)` in a spare
    * moment (requestIdleCallback's, or a stand-in).
    */
-  constructor({ onReady = () => {}, schedule = defaultSchedule, shoot = null } = {}) {
+  constructor({ onReady = () => {}, schedule = defaultSchedule, shoot = null, canShoot = () => true } = {}) {
     this.onReady = onReady;
     this.schedule = schedule;
+    this.canShoot = canShoot; // only behind a card: a shoot builds a whole vehicle, which is never done in a frame of play (#1801)
     this.studio = null;
     this.steps = shoot
       ? function* (spec, look) {
@@ -79,6 +81,7 @@ export class AdPictures {
 
   /** Works through the queue until the spare moment is used up, a picture is waiting on its shaders, or there is nothing left. */
   slice(deadline) {
+    if (!this.canShoot()) return this.pump(); // asked again in the next spare moment, until a card is up
     const end = performance.now() + SLICE_MS;
     const timeLeft = () => performance.now() < end || (deadline?.timeRemaining?.() ?? 0) > 1;
     do {

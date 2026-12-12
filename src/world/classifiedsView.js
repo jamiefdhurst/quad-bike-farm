@@ -68,7 +68,7 @@ export class ClassifiedsView {
     game.scene.add(this.proxy);
     this.page = 'buy';
     this.armed = null; // the sell page's row waiting for a second press
-    this.pictures = new AdPictures({ onReady: () => this.refresh() }); // a photo of each ad's vehicle, and of yours on the Wanted page (adPictures.js)
+    this.pictures = new AdPictures({ onReady: () => this.refresh(), canShoot: () => !!game.isPaused?.() }); // a photo of each ad's vehicle, and of yours on the Wanted page (adPictures.js)
     this.buildCard();
     this.draw();
   }
