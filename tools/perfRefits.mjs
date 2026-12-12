@@ -1,12 +1,14 @@
 // A change of clothes timed on a real GPU, for `node tools/perf.mjs --refits` (#872): each girl on the smoke test's farm as dealt, stood
 // in front of, has a jumper put on, taken off, the wax jacket put on, its hood up and one of her polo's buttons done or undone (as the
 // Girls tab's slider does), and each change's longest frame is kept, with the frames held still beside it for comparison.
+// `--day jeans` or `--day dungarees` (#1761) first dresses both in that for the day over the same top (her own if dungarees go over it,
+// else her polo), so a dungarees day's changes can be set beside a jeans day's like for like.
 
 /** The five changes, in the order they are made: [name, what it does to a companion]. Kept as strings to run in the page. */
 export const REFIT_CHANGES = ['jumperOn', 'jumperOff', 'coatOn', 'hoodUp', 'buttons'];
 
 /** Runs in the page (puppeteer's evaluate): { [girl]: { still, [change]: { callMs, worstMs, landedMs, swapMs } } }, ms. */
-export async function refitsInPage({ settle = 1.5, changes }) {
+export async function refitsInPage({ settle = 1.5, changes, day = null }) {
   const g = window.game;
   const frame = () => new Promise((ok) => requestAnimationFrame(ok));
   // The longest gap between frames over `seconds`, from `from` (the frame the change was made in, so its own time counts).
@@ -32,6 +34,13 @@ export async function refitsInPage({ settle = 1.5, changes }) {
   for (const c of g.companions) {
     const id = c.character.id;
     const was = c.outfit.poloOpen ?? 0;
+    const wasStyle = c.outfit.style;
+    if (day) {
+      // DUNGAREE_TOPS in outfits.js: the tops dungarees go over. Both straps up and her sides done, so only the bottoms differ.
+      const kind = ['polo', 'plaid', 'doublePolo', 'rugby'].includes(wasStyle?.kind) ? wasStyle.kind : 'polo';
+      c.setStyle({ ...wasStyle, kind, bottoms: 'jeans', dungarees: day === 'dungarees', strapDown: false, sideOpen: false });
+      await c.fitter?.busy;
+    }
     const face = () => {
       // Stood 2.5 m off, looking at her, so what she has on is drawn (and its shaders made) in the frames measured.
       const m = c.rig.root.matrixWorld.elements;
@@ -66,6 +75,8 @@ export async function refitsInPage({ settle = 1.5, changes }) {
     c.setHood(false);
     c.setCoat(null);
     c.setPoloOpen(was);
+    if (day) c.setStyle(wasStyle);
+    await c.fitter?.busy;
     await worstOver(settle);
     out[id] = r;
   }

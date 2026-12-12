@@ -3338,7 +3338,7 @@ function hideUnder(top, ...layers) {
   if (top.hiddenKey === key) return; // the same layers over the same cloth as at her last fitting (#872)
   const shell = top.built.shell;
   // Dungarees' straps are edges all along (so what is under them stays drawn) but hide under a layer as the rest of them does (#870).
-  const hidden = over.map((l) => hiddenUnder(shell, l.built.shell, top.hideEdges ? { ownEdges: false } : undefined));
+  const hidden = over.map((l) => hiddenOnce(top, 'shell', l, () => hiddenUnder(shell, l.built.shell, top.hideEdges ? { ownEdges: false } : undefined)));
   const covered = (i) => hidden.some((h) => h[i]);
   // In the strip turned in at a sleeve's edge, two of three covered is enough: a point alone in the crease between her arm and her side,
   // where the cloth nearest it is the layer's side rather than its sleeve, was left drawn among hidden ones, a sliver inside the
@@ -3357,18 +3357,49 @@ function hideUnder(top, ...layers) {
   const { placket } = top.built;
   if (placket && top.placketMesh) {
     // Below an open V the split down the layer's middle has its cloth either side, right over the placket.
-    const under = over.map((l) => hiddenUnder(placket, l.built.shell, { ownEdges: false, seams: ['cuffBand', 'middle'] }));
+    const under = over.map((l) => hiddenOnce(top, 'placket', l, () => hiddenUnder(placket, l.built.shell, { ownEdges: false, seams: ['cuffBand', 'middle'] })));
     const gone = (t) => t.every((i) => under.some((h) => h[i])) || t.some((i) => shut(placket.verts[i].rest[1]));
     showOnly(top.placketMesh, placket.tris.filter((t) => !gone(t)).flat(), placket.tris.flat());
   }
   if (top.studs && top.buttonsMesh) {
     const all = top.buttonsMesh.userData.shellIndex ?? [...top.buttonsMesh.geometry.index.array];
-    const under = over.map((l) => hiddenUnder({ verts: top.studs.map((s) => ({ rest: s.centre })), tris: [] }, l.built.shell, { ownEdges: false, seams: ['cuffBand', 'middle'] }));
+    const under = over.map((l) => hiddenOnce(top, 'studs', l, () => hiddenUnder({ verts: top.studs.map((s) => ({ rest: s.centre })), tris: [] }, l.built.shell, { ownEdges: false, seams: ['cuffBand', 'middle'] })));
     const gone = (s, k) => under.some((h) => h[k]) || (!s.cuff && shut(s.centre[1] - (top.spec.buttonRadius ?? 0))); // a cuff's by its sleeve, not her front
     showOnly(top.buttonsMesh, top.studs.filter((s, k) => !gone(s, k)).flatMap((s) => all.slice(s.from, s.to)), all);
   }
   top.mesh.userData.shellIndex = shell.tris.flat(); // the whole of it, drawn or not, for the clothes tests
   top.hiddenKey = key;
+}
+
+/**
+ * The shape a piece's cloth is in, as a key (#1761): which build it is and, in order, the shape of each layer a tuck under it moved any
+ * of its points for (a tuck that moved none left it as it was). Two fittings that give a piece the same key give it the same points to
+ * the bit, so what was worked out from them once can be kept. Null for a piece with no build number, which is never kept.
+ */
+function shapeKey(piece) {
+  if (piece?.gen == null || piece.shaped?.includes(null)) return null;
+  return piece.shaped?.length ? `${piece.gen}(${piece.shaped.join(';')})` : `${piece.gen}`;
+}
+
+const KEPT_SHAPES = 48; // the most a piece remembers of its tucks and of what it hides under each layer (three kinds each), the oldest let go first (#1761)
+
+function remember(map, key, value) {
+  map.set(key, value);
+  if (map.size > KEPT_SHAPES) map.delete(map.keys().next().value);
+}
+
+/**
+ * hiddenUnder for `what` of `top` (its cloth, placket or buttons) under one layer, kept on the top by both their shapes (#1761): over
+ * dungarees a jumper put on or taken off hid her polo and shirt under them again, each time the same, and that was most of the change.
+ */
+function hiddenOnce(top, what, layer, work) {
+  const [mine, theirs] = [shapeKey(top), shapeKey(layer)];
+  if (mine == null || theirs == null) return work();
+  const key = `${what}:${mine}|${theirs}`;
+  top.hideMemo ??= new Map();
+  let flags = top.hideMemo.get(key);
+  if (!flags) remember(top.hideMemo, key, (flags = work()));
+  return flags;
 }
 
 /** A trim drawn with only triangles `index` of `all` (kept for the clothes tests), and not drawn at all with none: all hidden (#1657). */
@@ -3381,6 +3412,8 @@ function showOnly(mesh, index, all) {
 /** Her polo's sleeves pulled back inside the top over it (polo.js, tuckSleeves), and its mesh moved to match. */
 function tuckUnder(polo, outer) {
   if (!polo?.mesh || !outer?.built) return;
+  // The layer as a fresh fitting has it here (#1761): kept from her last fitting it may still be tucked under a jumper since taken off.
+  settle(outer);
   polo.wanted.push(outer);
   settle(polo);
 }
@@ -3394,12 +3427,33 @@ function settle(top) {
   const { wanted, built } = top;
   const same = (n) => top.applied.slice(0, n).every((o, i) => o === wanted[i]);
   if (top.applied.length === wanted.length && same(wanted.length)) return;
+  const verts = built.shell.verts;
+  top.tucked ??= new Map();
   if (top.applied.length > wanted.length || !same(top.applied.length)) {
-    built.shell.verts.forEach((v, i) => ([v.rest, v.bind] = top.pristine[i]));
+    verts.forEach((v, i) => ([v.rest, v.bind] = top.pristine[i]));
     top.applied = [];
+    top.run = [];
+    top.shaped = [];
   }
-  for (const outer of wanted.slice(top.applied.length)) tuckSleeves(built.shell, outer.built.shell, top.data, top.tuck); // dungarees' bib is drawn in further (#870)
-  top.applied = [...wanted];
+  top.run ??= [];
+  top.shaped ??= [];
+  for (const outer of wanted.slice(top.applied.length)) {
+    // Each run of tucks kept by the layers' shapes as it was tucked under them (#1761), as a run made over several fittings may have had
+    // one change since: a jumper taken off over dungarees tucked her polo under her shirt and both under the dungarees again, each time
+    // the same, and a run met again is put back rather than tucked again.
+    const run = [...top.run, shapeKey(outer)];
+    const key = run.includes(null) ? null : run.join('>');
+    const kept = key && top.tucked.get(key);
+    if (kept) {
+      verts.forEach((v, i) => ([v.rest, v.bind] = kept.points[i]));
+      top.shaped = [...kept.shaped];
+    } else {
+      if (tuckSleeves(built.shell, outer.built.shell, top.data, top.tuck)) top.shaped = [...top.shaped, run.at(-1)]; // dungarees' bib is drawn in further (#870)
+      if (key) remember(top.tucked, key, { points: verts.map((v) => [v.rest, v.bind]), shaped: top.shaped });
+    }
+    top.applied = [...top.applied, outer];
+    top.run = run;
+  }
   const attr = top.mesh.geometry.attributes.position;
   const v = new THREE.Vector3();
   built.shell.verts.forEach((q, i) => v.fromArray(q.bind).applyMatrix4(top.data.fromRoot).toArray(attr.array, i * 3));
