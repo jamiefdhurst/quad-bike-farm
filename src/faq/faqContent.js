@@ -4205,6 +4205,15 @@ export const FAQ_SECTIONS = [
           (<code>fly</code>) and switch the girls' autonomy and speech off.`,
       },
       {
+        q: 'How do I measure how the game runs on my computer?',
+        a: `Add <code>?report</code> to the game's address (or <code>&amp;report</code> if it already has a <code>?</code>) and load it. It plays a farm of its own, the same every time, and
+          never touches your saved farm. Click once it says Ready, then leave the mouse and keys alone for two or three minutes: a card at the top counts through fifteen
+          spots round the farm while it stands you at each and times the frames. At the end it shows the report with a button to copy it. Paste it to whoever asked: it says
+          how many milliseconds each frame took at each spot, the slowest, what made any long frame long, and what your computer is (its graphics, cores, screen and
+          browser), so the game can be made to run well on machines like yours. Load the page again without <code>report</code> to play.`,
+        tip: 'Add ?report to the address to measure how the game runs on your computer and copy the result.',
+      },
+      {
         q: 'Why has my farm changed?',
         a: `The farm was laid out again as a bigger one, about 870 by 830 m with a natural outline: six arable fields in stubble, meadows, pasture, the wood's and the pit's fields and
           Home Ground, each with its hedges and gateways, the village across the lane, Back Lane round the north and west, the Moor beyond it, and all of it on the map (<kbd>M</kbd>).
