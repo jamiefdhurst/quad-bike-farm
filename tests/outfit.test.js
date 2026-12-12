@@ -429,6 +429,25 @@ describe('a change of clothes fitted in a worker', () => {
     amy.rig.hoodIsUp = ref.rig.hoodIsUp = false;
   }, 240000);
 
+  // Layers on and off over dungarees (#1761): a top kept from her last fitting was tucked under them while they were still drawn in under a
+  // jumper since taken off, so she ended unlike a fresh fitting; and each tuck and hide is kept by the shapes it was worked out from.
+  it('leaves her exactly as a fresh fitting would, through layers on and off over dungarees', async () => {
+    const plaid = base('plaid', { plaidOpen: true, bottoms: 'jeans', dungarees: true, strapDown: true });
+    const polo = base('polo', { bottoms: 'jeans', dungarees: true });
+    const jumper = (o) => lib.withJumper(o, '#3b5a7a');
+    const coat = (o) => lib.withCoat(o, '#4b4a32');
+    const steps = [plaid, jumper(plaid), plaid, coat(plaid), coat(jumper(plaid)), jumper(plaid), plaid, polo, jumper(polo), polo];
+    lib.refitOutfit(amy.rig, steps[0], { fresh: true });
+    const fitter = fitterFor(amy.rig);
+    await fitter.adopt(steps[0]);
+    for (const [i, outfit] of steps.entries()) {
+      if (i === 0) continue;
+      await fitter.refit(outfit);
+      lib.refitOutfit(ref.rig, outfit, { fresh: true });
+      same(snapshot(amy.rig), snapshot(ref.rig), `${i}`);
+    }
+  }, 240000);
+
   // The hood kept through a change under the coat (#1642): sized to her own head and hair, so a button or a jumper under the coat leaves it
   // as it is, and she is still exactly as a fresh fitting would have her.
   it('keeps her hood through a button and a jumper under her coat', async () => {
@@ -1013,6 +1032,28 @@ describe('dungarees', () => {
   }, 120000);
 
   const made = (girl) => girl.rig.wardrobe.get('dungarees')?.made;
+
+  // A jumper over dungarees no slower than over jeans (#1761): tucking and hiding against their 11,000 to 13,000 triangles took a jumper
+  // put on 2.1 s and taken off 1.2 s over them on Jess, against 1.4 and 0.7 over jeans. The best of three rounds of each, on the same top.
+  it('put a jumper on and take it off no slower than jeans do', async () => {
+    const { completeStyle } = await import('../src/npc/outfits.js');
+    const { CHARACTERS } = await import('../src/npc/characters.js');
+    const jess = girls.find((g) => g.id === 'jess');
+    const base = lib.OUTFITS[CHARACTERS.find((c) => c.id === 'jess').params.outfit];
+    const best = { jeans: { on: Infinity, off: Infinity }, dungarees: { on: Infinity, off: Infinity } };
+    for (let round = 0; round < 3; round++) {
+      for (const day of ['jeans', 'dungarees']) {
+        const style = completeStyle({ kind: 'plaid', plaidOpen: true, bottoms: 'jeans', dungarees: day === 'dungarees', strapDown: true });
+        lib.restyle(jess.rig, base, style);
+        for (const [change, outfit] of [['on', lib.withJumper(base, '#3b5a7a')], ['off', base]]) {
+          const t = performance.now();
+          lib.restyle(jess.rig, outfit, style);
+          best[day][change] = Math.min(best[day][change], performance.now() - t);
+        }
+      }
+    }
+    for (const change of ['on', 'off']) expect(best.dungarees[change], `jumper ${change}: ${JSON.stringify(best)}`).toBeLessThanOrEqual(best.jeans[change]);
+  }, 120000);
 
   it('are the jeans\' legs with a bib to the middle of her chest, two 3.5 cm straps crossing behind her, clasps, buttons and pockets', async () => {
     const { DUNGAREES, JEANS } = await import('../src/npc/shorts.js');

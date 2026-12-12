@@ -655,7 +655,8 @@ export function tuckSleeves(inner, outer, body, { gap = 0.002, most = 0.008 } = 
   let moved = 0;
   for (const side of ['Left', 'Right']) {
     const arm = new RegExp(`^${side}(Arm|ForeArm|Hand)$`);
-    const share = (v) => v.weights.reduce((s, [b, w]) => s + (arm.test(boneNames[b]) ? w : 0), 0);
+    const armBone = boneNames.map((n) => arm.test(n)); // each bone tried once, not for every weight of every point (#1761)
+    const share = (v) => v.weights.reduce((s, [b, w]) => s + (armBone[b] ? w : 0), 0);
     const from = bones[`${side}Arm`];
     const to = bones[`${side}Hand`];
     const axis = sub(to, from);
@@ -663,7 +664,8 @@ export function tuckSleeves(inner, outer, body, { gap = 0.002, most = 0.008 } = 
     const onAxis = (p) => add(from, scale(axis, Math.max(0, Math.min(1, dot(sub(p, from), axis) / len2))));
     // Only the outer top's faces near this arm, so each ray tries a few hundred triangles rather than all of them.
     const near = (p) => Math.hypot(...sub(p, onAxis(p))) < 0.12;
-    const local = { verts: outer.verts, tris: outer.tris.filter((t) => t.some((i) => near(outer.verts[i].rest))) };
+    const local = outer.tris.filter((t) => t.some((i) => near(outer.verts[i].rest)));
+    const boxes = local.map((t) => [0, 1, 2].map((a) => Math.min(...t.map((i) => outer.verts[i].rest[a]))).concat([0, 1, 2].map((a) => Math.max(...t.map((i) => outer.verts[i].rest[a])))));
     for (const v of inner.verts) {
       if (share(v) < 0.3) continue;
       const c = onAxis(v.rest);
@@ -671,7 +673,12 @@ export function tuckSleeves(inner, outer, body, { gap = 0.002, most = 0.008 } = 
       const d = Math.hypot(...out);
       if (d < 1e-6) continue;
       const dir = scale(out, 1 / d);
-      const hit = rayHit(local, c, dir);
+      // Only faces whose box meets the stretch of the ray a hit counts on, up to `gap` past her point (#1761), in the same order.
+      const end = add(c, scale(dir, d + gap));
+      const lo = c.map((x, a) => Math.min(x, end[a]) - 1e-9);
+      const hi = c.map((x, a) => Math.max(x, end[a]) + 1e-9);
+      const tris = local.filter((t, k) => boxes[k].every((x, a) => (a < 3 ? x <= hi[a] : x >= lo[a - 3])));
+      const hit = rayHit({ verts: outer.verts, tris }, c, dir);
       // A point already tucked sits at exactly hit.t - gap, so allow for rounding or it is moved again on another machine.
       if (!hit || hit.t >= d + gap - 1e-9) continue;
       const rest = add(c, scale(dir, Math.max(d - most, hit.t - gap)));
@@ -684,24 +691,24 @@ export function tuckSleeves(inner, outer, body, { gap = 0.002, most = 0.008 } = 
   // same way there. Each point is checked along the line straight out from the middle of her through it, against the outer
   // top's faces near it, found from just outside.
   const [cx, , cz] = bones.Neck;
-  const cell = (q) => q.map((x) => Math.floor(x / 0.04)).join();
-  const grid = new Map();
-  outer.tris.forEach((t, k) => {
-    for (const key of new Set(t.map((i) => cell(outer.verts[i].rest)))) grid.set(key, [...(grid.get(key) ?? []), k]);
-  });
-  const anyArm = /^(Left|Right)(Arm|ForeArm|Hand)$/;
+  const around = faceGrid(outer, 0.04);
+  const anyArm = boneNames.map((n) => /^(Left|Right)(Arm|ForeArm|Hand)$/.test(n));
   for (const v of inner.verts) {
-    if (v.weights.reduce((s, [b, w]) => s + (anyArm.test(boneNames[b]) ? w : 0), 0) >= 0.3) continue;
+    if (v.weights.reduce((s, [b, w]) => s + (anyArm[b] ? w : 0), 0) >= 0.3) continue;
     const c = [cx, v.rest[1], cz];
     const out = sub(v.rest, c);
     const d = Math.hypot(...out);
     if (d < 1e-6) continue;
     const dir = scale(out, 1 / d);
-    const [i0, j0, k0] = v.rest.map((x) => Math.floor(x / 0.04));
-    const near = new Set();
-    for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) for (let k = k0 - 1; k <= k0 + 1; k++) for (const t of grid.get(`${i},${j},${k}`) ?? []) near.add(t);
-    if (!near.size) continue;
     const from = add(v.rest, scale(dir, 0.03));
+    // Only faces whose box meets the stretch of the ray a hit counts on (#1761): one further along is passed over below whatever it is.
+    const end = add(from, scale(dir, -(0.03 + most)));
+    const lo = from.map((x, a) => Math.min(x, end[a]));
+    const hi = from.map((x, a) => Math.max(x, end[a]));
+    if (!around.meetsAny(lo, hi)) continue; // nowhere near the layer: dungarees' legs under a jumper
+    const near = new Set();
+    around(v.rest, (t) => around.meets(t, lo, hi) && near.add(t));
+    if (!near.size) continue;
     const hit = rayHit({ verts: outer.verts, tris: [...near].map((t) => outer.tris[t]) }, from, scale(dir, -1));
     if (!hit || hit.t > 0.03 + most) continue;
     const there = d + 0.03 - hit.t; // how far out from her middle the outer top is
@@ -761,24 +768,22 @@ const SEAMS = ['cuffBand'];
  */
 export function hiddenUnder(inner, outer, { reach = 0.04, through = 0.01, ownEdges = true, seams = SEAMS } = {}) {
   const seam = new Set(seams);
-  const size = 0.04;
-  const cell = (q) => q.map((x) => Math.floor(x / size));
-  const grid = new Map();
-  outer.tris.forEach((t, k) => {
-    for (const key of new Set(t.map((i) => cell(outer.verts[i].rest).join()))) grid.set(key, [...(grid.get(key) ?? []), k]);
-  });
+  const around = faceGrid(outer, 0.04);
+  const reach2 = reach * reach;
   const flags = inner.verts.map((v) => {
     if (ownEdges && v.edge && !/^(sleeve|cuffBand)$/.test(v.edge)) return false; // its neck (under its collar) and hem always drawn; its cuffs hidden as the rest (#1644)
-    const [i0, j0, k0] = cell(v.rest);
+    if (around.further(v.rest, reach)) return false; // further than `reach` from all of the layer: dungarees' legs under a jumper (#1761)
     let best = null;
-    for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) for (let k = k0 - 1; k <= k0 + 1; k++) {
-      for (const t of grid.get(`${i},${j},${k}`) ?? []) {
-        const [a, b, e] = outer.tris[t].map((n) => outer.verts[n].rest);
-        const q = closestOnTriangle(v.rest, a, b, e);
-        const d2 = dot(sub(v.rest, q), sub(v.rest, q));
-        if (!best || d2 < best.d2) best = { q, d2, t, a, b, e };
-      }
-    }
+    const p = v.rest;
+    around(p, (t) => {
+      if (around.beyond(t, p, best ? best.d2 : reach2)) return;
+      const tri = outer.tris[t];
+      const [a, b, e] = [outer.verts[tri[0]].rest, outer.verts[tri[1]].rest, outer.verts[tri[2]].rest];
+      closestInto(p, a, b, e, spot);
+      const [dx, dy, dz] = [p[0] - spot[0], p[1] - spot[1], p[2] - spot[2]];
+      const d2 = dx * dx + dy * dy + dz * dz;
+      if (!best || d2 < best.d2) best = { q: [spot[0], spot[1], spot[2]], d2, t, a, b, e };
+    });
     if (!best || best.d2 > reach * reach) return false;
     const corners = outer.tris[best.t].map((n) => outer.verts[n]);
     // A cuff's line is a seam in the colour with the sleeve either side of it, not an edge (#1644). The neck band's stays one: it runs
@@ -845,30 +850,125 @@ export function clearOf(mesh, under, body, { gap, from, most = 0.015, reach = 0.
  * turned outward (with its corners' facing) and its index; null if none. Built once for the shell's points as they are now.
  */
 function facesNear(shell, reach, keep = () => true) {
-  const size = 0.04;
-  const cell = (q) => q.map((x) => Math.floor(x / size));
-  const grid = new Map();
-  shell.tris.forEach((t, k) => {
-    if (!keep(t)) return;
-    for (const key of new Set(t.map((i) => cell(shell.verts[i].rest).join()))) grid.set(key, [...(grid.get(key) ?? []), k]);
-  });
+  const around = faceGrid(shell, 0.04, keep);
   return (p) => {
-    const [i0, j0, k0] = cell(p);
     let best = null;
-    for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) for (let k = k0 - 1; k <= k0 + 1; k++) {
-      for (const t of grid.get(`${i},${j},${k}`) ?? []) {
-        const [a, b, e] = shell.tris[t].map((n) => shell.verts[n].rest);
-        const q = closestOnTriangle(p, a, b, e);
-        const d2 = dot(sub(p, q), sub(p, q));
-        if (!best || d2 < best.d2) best = { q, d2, t, a, b, e };
-      }
-    }
+    around(p, (t) => {
+      if (around.beyond(t, p, best ? best.d2 : reach * reach)) return;
+      const [a, b, e] = shell.tris[t].map((n) => shell.verts[n].rest);
+      const q = closestOnTriangle(p, a, b, e);
+      const d2 = dot(sub(p, q), sub(p, q));
+      if (!best || d2 < best.d2) best = { q, d2, t, a, b, e };
+    });
     if (!best || best.d2 > reach * reach) return null;
     const corners = shell.tris[best.t].map((n) => shell.verts[n]);
     let n = norm(cross(sub(best.b, best.a), sub(best.e, best.a)));
     if (dot(n, corners.reduce((sum, c) => add(sum, applySkinDir(c.skin, c.normal)), [0, 0, 0])) < 0) n = scale(n, -1);
     return { q: best.q, n, t: best.t };
   };
+}
+
+/**
+ * A shell's faces by the cube of side `size` each of its corners is in, among those `keep` allows: returns `around(p, visit)`, which
+ * visits each face listed in the 27 cubes round p's, cube by cube in the same order every time (a face in several of them once from
+ * each). Keyed by number (#1761): built and looked up with string keys for every point of a garment, the keys were much of what
+ * tucking and hiding one under a layer cost. `around.beyond(t, p, d2)` says face t's box is further than the square root of d2 from p,
+ * so the face can't be nearer: a search for the nearest skips it, and comes to the same face. `around.meets(t, lo, hi)` says face t's
+ * box meets the box from lo to hi (with room for rounding); `meetsAny(lo, hi)` and `further(p, reach)` the same of all its faces at once.
+ */
+function faceGrid(shell, size, keep = () => true) {
+  const key = (i, j, k) => ((i + 32768) * 65536 + (j + 32768)) * 65536 + (k + 32768);
+  const at = (q) => key(Math.floor(q[0] / size), Math.floor(q[1] / size), Math.floor(q[2] / size));
+  const grid = new Map();
+  const box = new Float64Array(shell.tris.length * 6);
+  const all = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]; // every kept face's box in one
+  shell.tris.forEach((t, n) => {
+    if (!keep(t)) return;
+    for (let a = 0; a < 3; a++) {
+      const xs = t.map((v) => shell.verts[v].rest[a]);
+      box[n * 6 + a] = Math.min(...xs);
+      box[n * 6 + 3 + a] = Math.max(...xs);
+      all[a] = Math.min(all[a], box[n * 6 + a]);
+      all[3 + a] = Math.max(all[3 + a], box[n * 6 + 3 + a]);
+    }
+    const seen = [];
+    for (const v of t) {
+      const c = at(shell.verts[v].rest);
+      if (seen.includes(c)) continue;
+      seen.push(c);
+      const list = grid.get(c);
+      if (list) list.push(n);
+      else grid.set(c, [n]);
+    }
+  });
+  const around = (p, visit) => {
+    const [i0, j0, k0] = [Math.floor(p[0] / size), Math.floor(p[1] / size), Math.floor(p[2] / size)];
+    for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) for (let k = k0 - 1; k <= k0 + 1; k++) {
+      const list = grid.get(key(i, j, k));
+      if (list) for (const t of list) visit(t);
+    }
+  };
+  around.meets = (t, lo, hi) => {
+    for (let a = 0; a < 3; a++) if (box[t * 6 + a] > hi[a] + 1e-9 || box[t * 6 + 3 + a] < lo[a] - 1e-9) return false;
+    return true;
+  };
+  around.meetsAny = (lo, hi) => [0, 1, 2].every((a) => all[a] <= hi[a] + 1e-9 && all[3 + a] >= lo[a] - 1e-9);
+  around.further = (p, reach) => {
+    let out = 0;
+    for (let a = 0; a < 3; a++) out += Math.max(all[a] - p[a], 0, p[a] - all[3 + a]) ** 2;
+    return out > reach * reach * (1 + 1e-9) + 1e-15;
+  };
+  around.beyond = (t, p, d2) => {
+    let out = 0;
+    for (let a = 0; a < 3; a++) {
+      const d = Math.max(box[t * 6 + a] - p[a], 0, p[a] - box[t * 6 + 3 + a]);
+      out += d * d;
+    }
+    return out > d2 * (1 + 1e-9) + 1e-15; // with room for rounding, so a face as near as the best is never skipped
+  };
+  return around;
+}
+
+const spot = [0, 0, 0]; // closestInto's answer, reused
+
+/**
+ * closestOnTriangle written out on numbers into `out` (#1761), the same arithmetic in the same order so the point is the same to the bit:
+ * hiding a garment under a layer runs it for hundreds of faces for every one of its points, and the arrays were much of what that cost.
+ */
+function closestInto(p, a, b, c, out) {
+  const set = (x, y, z) => ((out[0] = x), (out[1] = y), (out[2] = z));
+  const [abx, aby, abz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+  const [acx, acy, acz] = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+  const [apx, apy, apz] = [p[0] - a[0], p[1] - a[1], p[2] - a[2]];
+  const d1 = abx * apx + aby * apy + abz * apz;
+  const d2 = acx * apx + acy * apy + acz * apz;
+  if (d1 <= 0 && d2 <= 0) return set(a[0], a[1], a[2]);
+  const [bpx, bpy, bpz] = [p[0] - b[0], p[1] - b[1], p[2] - b[2]];
+  const d3 = abx * bpx + aby * bpy + abz * bpz;
+  const d4 = acx * bpx + acy * bpy + acz * bpz;
+  if (d3 >= 0 && d4 <= d3) return set(b[0], b[1], b[2]);
+  const vc = d1 * d4 - d3 * d2;
+  if (vc <= 0 && d1 >= 0 && d3 <= 0) {
+    const s = d1 / (d1 - d3);
+    return set(a[0] + abx * s, a[1] + aby * s, a[2] + abz * s);
+  }
+  const [cpx, cpy, cpz] = [p[0] - c[0], p[1] - c[1], p[2] - c[2]];
+  const d5 = abx * cpx + aby * cpy + abz * cpz;
+  const d6 = acx * cpx + acy * cpy + acz * cpz;
+  if (d6 >= 0 && d5 <= d6) return set(c[0], c[1], c[2]);
+  const vb = d5 * d2 - d1 * d6;
+  if (vb <= 0 && d2 >= 0 && d6 <= 0) {
+    const s = d2 / (d2 - d6);
+    return set(a[0] + acx * s, a[1] + acy * s, a[2] + acz * s);
+  }
+  const va = d3 * d6 - d5 * d4;
+  if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) {
+    const s = (d4 - d3) / (d4 - d3 + d5 - d6);
+    return set(b[0] + (c[0] - b[0]) * s, b[1] + (c[1] - b[1]) * s, b[2] + (c[2] - b[2]) * s);
+  }
+  const denom = 1 / (va + vb + vc);
+  const [v, w] = [vb * denom, vc * denom];
+  return set(a[0] + (abx * v + acx * w), a[1] + (aby * v + acy * w), a[2] + (abz * v + acz * w));
 }
 
 /** The point of triangle a, b, c nearest p (Ericson, Real-Time Collision Detection, 5.1.5). */
