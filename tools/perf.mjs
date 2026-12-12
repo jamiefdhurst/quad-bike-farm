@@ -21,6 +21,7 @@
 //   in `LOCAL_BUDGETS`; #1779). The result records what it was measured with, and --compare refuses two measured differently
 //   --play 60 (that many seconds in play sat at the spawn with everything running, from the click past the start card and before the
 //   spots: how many frames went over 33 ms, the longest, and when each came and the cause the game names for it, src/core/stutters.js; #1799)
+//   --click 0 (seconds after "Ready" to click past the start card, default 5: 0 is a player clicking the moment it shows, #1429)
 //
 // CI can't do this (software GL makes ms meaningless); it holds draw calls and triangles only, in the smoke test.
 import { execFileSync } from 'node:child_process';
@@ -59,6 +60,8 @@ const refitsOnly = args.includes('--refits-only');
 const refits = refitsOnly || args.includes('--refits');
 const alloc = args.includes('--alloc');
 const playSeconds = Number(arg('--play', 0));
+const clickAfter = Number(arg('--click', 5));
+if (!(clickAfter >= 0)) throw new Error(`--click takes a number of seconds after "Ready", not ${arg('--click')}`);
 if (!(playSeconds >= 0)) throw new Error(`--play takes a number of seconds, not ${arg('--play')}`);
 // What it is measured with (#1779): the CPU slowed (`--throttle`) and the page's size, the Mac's own unless `--laptop` stands in for a laptop.
 const laptop = args.includes('--laptop');
@@ -93,7 +96,7 @@ try {
     if (alloc) r.alloc = await allocOnce(root);
     all.push(r);
   }
-  const result = { commit, dev, at: new Date().toISOString(), machine: `${process.platform} ${process.arch}`, runs, throttle, screen, laptop, ...combineRuns(all) };
+  const result = { commit, dev, at: new Date().toISOString(), machine: `${process.platform} ${process.arch}`, runs, throttle, screen, laptop, click: clickAfter, ...combineRuns(all) };
   if (playSeconds && !result.play) console.error('perf: play: nothing measured');
   if (refits) result.refits = combineRefits(all.map((r) => r.refits));
   if (arg('--out')) writeFileSync(arg('--out'), JSON.stringify(result, null, 1));
@@ -161,7 +164,7 @@ async function close({ browser, server }) {
 /** Past the start card as a player is: a few seconds on it first, as what the game builds behind it is done by then (shaders #372, the lane's vehicles #532).
  * Each wait is as many times longer as the CPU is slowed, so a slowed run settles as far as an unslowed one. */
 async function clickThrough(page, settle = true) {
-  await new Promise((ok) => setTimeout(ok, 5000 * throttle));
+  await new Promise((ok) => setTimeout(ok, clickAfter * 1000 * throttle));
   await page.evaluate(() => {
     const o = document.getElementById('overlay');
     o.classList.add('hidden');
