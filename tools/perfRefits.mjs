@@ -49,7 +49,16 @@ export async function refitsInPage({ settle = 1.5, changes }) {
       const t = performance.now();
       make[name](c);
       const callMs = performance.now() - t;
-      r[name] = { callMs, worstMs: await worstOver(settle, at) };
+      // A change fitted in a worker (#1641) goes on her when it lands: the window runs on until it has, and a little after.
+      const busy = c.fitter?.busy;
+      let landedMs;
+      busy?.then(() => (landedMs = performance.now() - t));
+      let worstMs = await worstOver(settle, at);
+      if (busy) {
+        while (landedMs === undefined) worstMs = Math.max(worstMs, await worstOver(0.25));
+        worstMs = Math.max(worstMs, await worstOver(0.3));
+      }
+      r[name] = { callMs, worstMs, landedMs };
     }
     // Back as she was, unmeasured.
     c.setHood(false);
@@ -74,7 +83,7 @@ export function combineRefits(runs) {
     out[girl] = { still: median(all.map((r) => r.still)) };
     for (const name of REFIT_CHANGES) {
       if (!all.some((r) => r[name])) continue;
-      out[girl][name] = { callMs: median(all.map((r) => r[name]?.callMs)), worstMs: median(all.map((r) => r[name]?.worstMs)) };
+      out[girl][name] = { callMs: median(all.map((r) => r[name]?.callMs)), worstMs: median(all.map((r) => r[name]?.worstMs)), landedMs: median(all.map((r) => r[name]?.landedMs)) };
     }
   }
   return out;
@@ -96,5 +105,8 @@ export function refitReport(after, before) {
     });
     lines.push(`| ${name === 'still' ? 'held still' : name} | ${cells.join(' | ')} |`);
   }
+  // How long each change took to go on her, where it was fitted in a worker (#1641).
+  const landed = REFIT_CHANGES.flatMap((name) => Object.keys(after).filter((g) => Number.isFinite(after[g][name]?.landedMs)).map((g) => `${g} ${name} ${ms(after[g][name].landedMs)}`));
+  if (landed.length) lines.push('', `On her after (ms): ${landed.join(', ')}`);
   return lines.join('\n');
 }

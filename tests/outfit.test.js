@@ -201,6 +201,177 @@ describe('refitOutfit keeps what did not change', () => {
   });
 });
 
+// A change of clothes fitted in a worker (#1641), the worker's handler run in the test's own thread with its messages copied each way as a
+// worker's are, and no page to make anything with while it runs (no `document`): one Amy fitted through it, one on the page to hold it to.
+describe('a change of clothes fitted in a worker', () => {
+  let amy;
+  let ref;
+  let lib;
+  let fit;
+  let base;
+  beforeAll(async () => {
+    [amy] = await buildAllGirls({ paint: true, only: 'amy' });
+    [ref] = await buildAllGirls({ paint: true, only: 'amy' });
+    lib = await import('../src/npc/outfit.js');
+    fit = await import('../src/npc/fitter.js');
+    const { completeStyle } = await import('../src/npc/outfits.js');
+    const { CHARACTERS } = await import('../src/npc/characters.js');
+    base = (kind, more = {}) => ({ ...lib.OUTFITS[CHARACTERS.find((c) => c.id === 'amy').params.outfit], style: completeStyle({ kind, ...more }) });
+  }, 120000);
+
+  // The handler with no document while it runs, so anything in the worker that would need the page fails here.
+  const pageless = () => {
+    const handle = fit.makeFittingHandler();
+    return fit.inThreadLink((msg) => {
+      const page = globalThis.document;
+      delete globalThis.document;
+      try {
+        return handle(msg);
+      } finally {
+        globalThis.document = page;
+      }
+    });
+  };
+  const part = (rig, name) => rig.outfitParts.find((m) => m.name === name);
+  // Every mesh she has on, by name: where its points are, the triangles it draws, whether it shows and whether it is on her; and her own.
+  const snapshot = (rig) => {
+    const seen = {};
+    const out = {};
+    rig.root.updateMatrixWorld(true);
+    for (const p of rig.outfitParts) {
+      p.traverse((o) => {
+        if (!o.isMesh) return;
+        const n = (seen[o.name] = (seen[o.name] ?? 0) + 1);
+        out[`${o.name}#${n}`] = { pos: Array.from(o.geometry.attributes.position.array), index: o.geometry.index ? Array.from(o.geometry.index.array) : null, visible: o.visible, on: !!o.parent };
+      });
+    }
+    rig.model.traverse((o) => {
+      if (o.isSkinnedMesh && !rig.outfitParts.includes(o)) out[`own ${o.name}`] = { pos: Array.from(o.geometry.attributes.position.array), index: null, visible: o.visible };
+    });
+    return out;
+  };
+  const same = (a, b, label) => {
+    expect(Object.keys(a).sort(), label).toEqual(Object.keys(b).sort());
+    const differ = Object.keys(a).filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
+    expect(differ.map((k) => `${k}: ${['pos', 'index', 'visible', 'on'].filter((f) => JSON.stringify(a[k][f]) !== JSON.stringify(b[k][f])).join()}`), label).toEqual([]);
+  };
+  // A fitter whose swaps are looked at just before each happens.
+  const fitterFor = (rig) => {
+    const fitter = new fit.Fitter(rig, { link: pageless() });
+    fitter.swaps = [];
+    const swapIn = fitter.swapIn.bind(fitter);
+    fitter.swapIn = (outfit, r) => {
+      fitter.swaps.push({ outfit, before: snapshot(rig), waiting: [...fitter.meshes.values()].filter((m) => !m.parent) });
+      swapIn(outfit, r);
+    };
+    return fitter;
+  };
+
+  it("puts a jumper on over her polo keeping the polo's mesh, and nothing new shows until the swap", async () => {
+    const outfit = base('polo');
+    lib.refitOutfit(amy.rig, outfit, { fresh: true });
+    const fitter = fitterFor(amy.rig);
+    await fitter.adopt(outfit);
+    const polo = part(amy.rig, 'polo');
+    const was = snapshot(amy.rig);
+    const asked = fitter.refit(lib.withJumper(outfit, '#3b5a7a'));
+    same(snapshot(amy.rig), was, 'as it is asked for');
+    await asked;
+    const [swap] = fitter.swaps;
+    same(swap.before, was, 'just before the swap'); // the jumper made, and the polo's tuck under it held back
+    expect(swap.waiting.map((m) => m.name).sort()).toEqual(['jumper', 'poloCollar']); // made, not on her
+    expect(part(amy.rig, 'polo')).toBe(polo);
+    expect(part(amy.rig, 'jumper').parent).toBe(polo.parent);
+    expect(amy.rig.lastFitting.built).toEqual(['jumper', 'poloCollar']);
+    expect(amy.rig.lastFitting.kept).toEqual(['ponytail', 'polo', 'shorts', 'wellies']);
+    expect(fitter.pending.size).toBe(0);
+    lib.refitOutfit(ref.rig, lib.withJumper(outfit, '#3b5a7a'), { fresh: true });
+    same(snapshot(amy.rig), snapshot(ref.rig), 'after');
+  }, 60000);
+
+  it('fits only her body garments in the worker: her hair, what is on her head and hands, her feet and the hood stay on the page', async () => {
+    const day = base('polo', { ponytail: true, band: '#151515', hat: '#7a2e2e', gloves: '#3a3a3a' });
+    const outfit = { ...lib.withCoat(day, '#4b4a32'), jumperTied: '#3b5a7a' };
+    lib.refitOutfit(amy.rig, day, { fresh: true });
+    const fitter = fitterFor(amy.rig);
+    await fitter.adopt(day);
+    await fitter.refit(outfit);
+    const names = fitter.last.entries.map((e) => e.name);
+    expect(names).toEqual(expect.arrayContaining(['polo', 'coat', 'coatCollar', 'shorts']));
+    for (const own of ['ponytail', 'hat', 'sunglasses', 'hairBand', 'gloves', 'tiedJumper', 'wellies', 'trainers', 'boots', 'kneePockets', 'rulePocket', 'hood']) expect(names).not.toContain(own);
+    expect(amy.rig.hood?.up).toBeTruthy(); // made on the page, with her head as measured there
+    lib.refitOutfit(ref.rig, outfit, { fresh: true });
+    same(snapshot(amy.rig), snapshot(ref.rig), 'coat on');
+  }, 60000);
+
+  it('puts on only the newest of changes asked for while one is building', async () => {
+    const outfit = base('polo');
+    lib.refitOutfit(amy.rig, outfit, { fresh: true });
+    const fitter = fitterFor(amy.rig);
+    await fitter.adopt(outfit);
+    const first = fitter.refit(lib.withJumper(outfit, '#3b5a7a'));
+    const second = fitter.refit(lib.withCoat(outfit, '#4b4a32')); // asked for while the jumper is in the worker
+    await Promise.all([first, second]);
+    expect(fitter.swaps).toHaveLength(1);
+    expect(part(amy.rig, 'jumper')).toBeUndefined();
+    expect(part(amy.rig, 'coat')).toBeTruthy();
+    expect([...fitter.meshes.values()].every((m) => m.parent)).toBe(true); // the jumper made for the first, never on her, let go
+    lib.refitOutfit(ref.rig, lib.withCoat(outfit, '#4b4a32'), { fresh: true });
+    same(snapshot(amy.rig), snapshot(ref.rig), 'coat on');
+  }, 60000);
+
+  it('fits her on the page when what the worker sent cannot be made, rather than losing the change', async () => {
+    const outfit = base('polo');
+    lib.refitOutfit(amy.rig, outfit, { fresh: true });
+    const link = pageless();
+    // A reply whose new mesh names a material there is no recipe for: making it on the page throws.
+    const spoilt = { post: (msg) => link.post(msg).then((r) => (msg.type === 'fit' && r.meshes?.length ? { ...r, meshes: r.meshes.map((d) => ({ ...d, recipe: ['nonsense'] })) } : r)) };
+    const fitter = new fit.Fitter(amy.rig, { link: spoilt });
+    await fitter.adopt(outfit);
+    const warn = console.warn;
+    console.warn = () => {};
+    try {
+      await fitter.refit(lib.withJumper(outfit, '#3b5a7a'));
+    } finally {
+      console.warn = warn;
+    }
+    expect(fitter.working).toBe(false);
+    lib.refitOutfit(ref.rig, lib.withJumper(outfit, '#3b5a7a'), { fresh: true });
+    same(snapshot(amy.rig), snapshot(ref.rig), 'jumper on, fitted on the page');
+  }, 60000);
+
+  it('leaves her exactly as a fresh fitting on the page would, through a day of changes', async () => {
+    const style = { ponytail: true, band: '#151515' };
+    const steps = [
+      base('doublePolo', style),
+      lib.withJumper(base('doublePolo', style), '#3b5a7a'),
+      lib.withCoat(lib.withJumper(base('doublePolo', style), '#3b5a7a'), '#4b4a32'),
+      lib.withCoat(base('doublePolo', style), '#4b4a32'),
+      { ...lib.withCoat(base('doublePolo', style), '#4b4a32'), poloOpen: 3 },
+      { ...base('doublePolo', style), poloOpen: 3 },
+      base('plaid', { ...style, plaidOpen: true }),
+      lib.withJumper(base('plaid', { ...style, plaidOpen: true }), '#3b5a7a'),
+      base('cardigan', style),
+      { ...base('rugby', { ...style, dungarees: true, bottoms: 'jeans' }), jumper: '#3b5a7a' },
+      { ...base('polo', { ...style, gilet: '#556b2f' }), overalls: '#2b3a55' },
+      base('polo', { ...style, gilet: '#556b2f' }),
+      base('shirtTie', { ...style, shirtOverPolo: true }),
+      lib.withCoat(base('shirtTie', { ...style, shirtOverPolo: true }), '#4b4a32'),
+    ];
+    amy.rig.hoodIsUp = ref.rig.hoodIsUp = true;
+    lib.refitOutfit(amy.rig, steps[0], { fresh: true });
+    const fitter = fitterFor(amy.rig);
+    await fitter.adopt(steps[0]);
+    for (const outfit of steps.slice(1)) {
+      await fitter.refit(outfit);
+      lib.refitOutfit(ref.rig, outfit, { fresh: true });
+      same(snapshot(amy.rig), snapshot(ref.rig), `${steps.indexOf(outfit)}`);
+    }
+    expect(fitter.swaps).toHaveLength(steps.length - 1);
+    amy.rig.hoodIsUp = ref.rig.hoodIsUp = false;
+  }, 240000);
+});
+
 // Looking at what she has on with rays as she stands (the cardigan's tests, #868, and the rugby shirt's, #869).
 const shown = (rig, re) =>
   rig.outfitParts.filter((m) => {
