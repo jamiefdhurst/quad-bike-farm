@@ -799,6 +799,7 @@ function dressFor(rig, outfit, { garments = true } = {}) {
   rig.root.updateMatrixWorld(true);
   rig.outfitParts = [];
   rig.wardrobe = null;
+  rig.ownHead = null;
   const body = bodyMesh(rig);
   if (body && outfit.polo) cutNeckline(rig, body, poloNeckPaint(rig, body));
   rig.model.traverse((o) => {
@@ -956,8 +957,13 @@ function whileDressing(fn) {
   }
 }
 
-function freshBodyData(rig, body, cover) {
+/**
+ * Her body data as bodyData has it. `hairOnly`: her points painted hair alone are worked out (the rest left out of `verts`; hairMask, read
+ * once), with nothing that needs all of them (#1642: her hair under a hood, which needs a twentieth of her and took 50 ms worked out whole).
+ */
+function freshBodyData(rig, body, cover, hairOnly = false) {
   rig.root.updateMatrixWorld(true);
+  const only = hairOnly ? hairMask(body) : null;
   body.skeleton.update();
   const g = body.geometry;
   const c = cover ? body.userData.cover : null;
@@ -973,6 +979,10 @@ function freshBodyData(rig, body, cover) {
   const sum = new THREE.Matrix4();
   const verts = [];
   for (let i = 0; i < pos.count; i++) {
+    if (only && !only[i]) {
+      verts.push(null);
+      continue;
+    }
     const bind = v.set(pos.getX(i), pos.getY(i), pos.getZ(i)).applyMatrix4(toRoot).toArray();
     const normal = v.set(nrm.getX(i), nrm.getY(i), nrm.getZ(i)).transformDirection(toRoot).toArray();
     const weights = [];
@@ -992,6 +1002,7 @@ function freshBodyData(rig, body, cover) {
       : body.getVertexPosition(i, v).applyMatrix4(toRoot).toArray();
     verts.push({ bind, rest, normal, weights, skin });
   }
+  if (only) return { verts, paint: (i) => (only[i] ? 'hair' : 'other'), fromRoot };
   const bones = {};
   for (const name of Object.keys(rig.bones)) bones[name] = bonePos(rig, name).toArray();
   // Each bone's own skin, as a point it carries alone has it: a top that leaves her arms bare is carried by her body alone (polo.js, `armless`).
@@ -1710,21 +1721,68 @@ function addCoat(rig, color, under = null, spec = COAT) {
 
 /**
  * The coat's hood (#1641: on the page, after her body garments and feet, however they were fitted). It is sized to her head as measured
- * from everything on her that her head carries (helmetView.js, measureHead: her hair, a collar's top), so it is kept only while all she
- * has on is; kept, it is hers again (setHood).
+ * from her own head and hair (helmetView.js, measureHead), and squashes her hair as it is let out, so it is kept while what it takes of
+ * the coat, that measure and what she has on her head are the same (#1642: keyed on the coat's build and all she had on, a polo collar's
+ * top included, it was built again for any change under the coat, a button among them); kept, it is hers again (setHood).
  */
 function wearHood(rig, hoodFor) {
   if (!hoodFor) {
     rig.hood = null;
     return;
   }
-  const worn = [...rig.fitting.next.values()].map((e) => e.made?.gen ?? e.key);
-  const kept = wear(rig, 'hood', [hoodFor.coat, worn], () => {
-    addHood(rig, hoodFor.frame, new THREE.Color(...hoodFor.tint.rgb));
+  const key = hoodKey(rig, hoodFor, rig.fitting.next);
+  const ahead = rig.hoodAhead;
+  rig.hoodAhead = null;
+  const kept = wear(rig, 'hood', key, () => {
+    if (ahead?.key === JSON.stringify(key)) {
+      // Built before the swap from the same coat, head and hair (hoodAhead): the very same hood, put on her now.
+      for (const part of ahead.parts) bodyMesh(rig).parent.add(part);
+      rig.outfitParts.push(...ahead.parts);
+      rig.hood = ahead.hood;
+    } else addHood(rig, hoodFor.frame, new THREE.Color(...hoodFor.tint.rgb), ownHead(rig).head);
     return { hood: rig.hood };
   });
+  if (ahead && kept?.hood !== ahead.hood) for (const part of ahead.parts) disposePart(part);
   rig.hood = kept?.hood ?? null;
 }
+
+/**
+ * What the hood is made from: the coat by what it takes of it (its neck edge, its back and its colour), not by its build, as one built
+ * again for a button under it has the same neck and back; her own head; and what she has on her head (`worn`, her garments by name).
+ */
+function hoodKey(rig, hoodFor, worn) {
+  return [hoodFor.frame, hoodFor.tint, ownHead(rig).head, HEAD_PIECES.map((name) => worn.get(name)?.key ?? null)];
+}
+
+/**
+ * The coat's hood for a change of clothes fitted in a worker (`hoodFor`, its reply's), built before the swap in a turn of its own and
+ * kept out of sight (#1642: about 12 ms in the swap's frame), so the swap only puts it on her; built as the swap would build it, from what
+ * she has on her head now. Nothing to build if she has no coat, or her hood would be kept. Her hair is let out while it is measured and
+ * settled again after, in the one turn, so nothing shows.
+ */
+export function hoodAhead(rig, hoodFor) {
+  if (rig.hoodAhead) for (const part of rig.hoodAhead.parts) disposePart(part);
+  rig.hoodAhead = null;
+  if (!hoodFor || !rig.wardrobe) return;
+  const key = JSON.stringify(hoodKey(rig, hoodFor, rig.wardrobe));
+  if (rig.wardrobe.get('hood')?.key === key) return;
+  const was = rig.hood;
+  const from = rig.outfitParts.length;
+  rig.withRestPose(() => {
+    relaxHair(rig);
+    try {
+      addHood(rig, hoodFor.frame, new THREE.Color(...hoodFor.tint.rgb), ownHead(rig).head);
+      const parts = rig.outfitParts.splice(from);
+      for (const part of parts) part.removeFromParent();
+      if (rig.hood !== was) rig.hoodAhead = { key, parts, hood: rig.hood };
+    } finally {
+      rig.hood = was;
+      settleHead(rig);
+    }
+  });
+}
+
+const HEAD_PIECES = ['ponytail', 'hat', 'sunglasses', 'hairBand']; // what she has on her head, fitted before the hood (wearHead)
 
 /** A logo of the outfit's own (a firm's name, `{ text, thread }`) over a top's: none leaves the top's as it is. */
 const logoOf = (spec, logo) => (logo && spec.logo ? { logo: { ...spec.logo, ...(spec.wordLogo ?? {}), ...logo } } : {});
@@ -2240,8 +2298,7 @@ function hoodFrame(data, shell) {
   return { neck, y, radius, back: [...back], headAt: pick(headAt), chestAt: pick(chestAt), fromRoot: fromRootOf(data) };
 }
 
-function addHood(rig, frame, tint) {
-  const head = measureHead(rig);
+function addHood(rig, frame, tint, head) {
   if (!head || !frame) return;
   const { neck, y, radius, headAt, chestAt } = frame;
   const data = dataFrom(frame.fromRoot);
@@ -2569,7 +2626,7 @@ function pressHair(rig, into) {
   const v = new THREE.Vector3();
   const q3 = new THREE.Vector3();
   for (const mesh of meshes) {
-    const data = bodyData(rig, mesh);
+    const data = (!rig.bodyData && dressing?.get(mesh)?.own) || hairData(rig, mesh);
     const index = [];
     const loose = [];
     const squashed = [];
@@ -2590,6 +2647,30 @@ function pressHair(rig, into) {
     out.push({ mesh, index, loose, squashed });
   }
   return out;
+}
+
+/**
+ * Her own head and hair as what goes on her head is fitted to them (#1642): her head's measure and each of her meshes' hair points, kept
+ * from one change of clothes to the next, as only a change to her hair or her figure moves them and that fits her afresh (refitOutfit).
+ */
+function ownHead(rig) {
+  return (rig.ownHead ??= { head: measureHead(rig, { own: true }), hair: new Map() });
+}
+
+/** Her own head and hair (ownHead) worked out now, as she is before her hood or hat is settled on her, rather than at a later change's swap. */
+function keepOwnHead(rig) {
+  ownHead(rig);
+  rig.model.traverse((o) => {
+    if (o.isSkinnedMesh && !rig.outfitParts.includes(o)) hairData(rig, o);
+  });
+}
+
+/** Her hair's points of `mesh` alone as bodyData has them (in the worker, all of hers as the page sent them). */
+function hairData(rig, mesh) {
+  if (rig.bodyData) return bodyData(rig, mesh);
+  const { hair } = ownHead(rig);
+  if (!hair.has(mesh)) hair.set(mesh, freshBodyData(rig, mesh, false, true));
+  return hair.get(mesh);
 }
 
 /** Puts a pressHair list's points loose or squashed. */
@@ -3360,6 +3441,7 @@ export function refitOutfit(rig, outfit, { fresh = false } = {}) {
     for (const part of rig.outfitParts ?? []) disposePart(part);
     letHairDown(rig);
     rig.wardrobe = null;
+    rig.ownHead = null; // measured again once her hair is done (ownHead)
   }
   rig.outfitParts = [];
   const t = performance.now();
@@ -3409,6 +3491,7 @@ function fitGarments(rig, outfit) {
   rig.fitting = job;
   try {
     addEachGarment(rig, outfit);
+    keepOwnHead(rig);
     const keep = new Set(job.next.values());
     for (const e of old.values()) if (!keep.has(e)) for (const part of e.parts) disposePart(part);
     rig.wardrobe = job.next;
@@ -3420,6 +3503,7 @@ function fitGarments(rig, outfit) {
     for (const part of parts) disposePart(part);
     rig.outfitParts = [];
     rig.wardrobe = null;
+    rig.ownHead = null;
     rig.hood = null;
     rig.headwear = null;
     throw e;

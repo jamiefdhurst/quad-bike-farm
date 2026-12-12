@@ -6,6 +6,7 @@ import { buildHelmet, placeGoggles, HELMET_LOOKS } from './helmetModel.js';
 // only Three.js.
 
 const _v = new THREE.Vector3();
+const _toRoot = new THREE.Matrix4();
 export const RIM_BELOW_CROWN = 0.105; // metres from the top of her head to the helmet's rim
 
 /** Sorted values' percentile. */
@@ -16,23 +17,31 @@ function pct(values, q) {
 
 /**
  * Where a girl's head is, in her root's frame (metres): the top of her head, its width and its middle, from the vertices her Head bone
- * moves most. Her ponytail or fringe is left out by measuring the band just under the crown and ignoring the outliers.
+ * moves most. Her ponytail or fringe is left out by measuring the band just under the crown and ignoring the outliers. `own`: her own
+ * meshes alone (her head and hair), leaving out what she has on (outfit.js, the hood: a polo collar's top under the coat moved it 2 mm).
  */
-export function measureHead(rig) {
+export function measureHead(rig, { own = false } = {}) {
   rig.model.updateMatrixWorld(true);
+  // Into her root's frame by its inverse worked out once rather than for every point (as worldToLocal does): the very same numbers (#1642).
+  const toRoot = _toRoot.copy(rig.root.matrixWorld).invert();
   const pts = [];
   rig.model.traverse((o) => {
-    if (!o.isSkinnedMesh || !o.skeleton) return;
+    if (!o.isSkinnedMesh || !o.skeleton || (own && rig.outfitParts?.includes(o))) return;
     o.skeleton.update();
     const idx = o.geometry.attributes.skinIndex;
     const wt = o.geometry.attributes.skinWeight;
     if (!idx || !wt) return;
+    // Straight from the arrays where they are plain (the order of a weight's raw numbers is its order normalised).
+    const plain = !idx.isInterleavedBufferAttribute && !wt.isInterleavedBufferAttribute && idx.itemSize === 4 && wt.itemSize === 4;
+    const weight = plain ? (i, k) => wt.array[i * 4 + k] : (i, k) => wt.getComponent(i, k);
+    const bone = plain ? (i, k) => idx.array[i * 4 + k] : (i, k) => idx.getComponent(i, k);
+    const head = o.skeleton.bones.map((b) => b.name === 'Head');
     for (let i = 0; i < idx.count; i++) {
       let best = 0;
-      for (let k = 1; k < 4; k++) if (wt.getComponent(i, k) > wt.getComponent(i, best)) best = k;
-      if (o.skeleton.bones[idx.getComponent(i, best)]?.name !== 'Head') continue;
+      for (let k = 1; k < 4; k++) if (weight(i, k) > weight(i, best)) best = k;
+      if (!head[bone(i, best)]) continue;
       o.getVertexPosition(i, _v);
-      pts.push(rig.root.worldToLocal(o.localToWorld(_v.clone())));
+      pts.push(_v.clone().applyMatrix4(o.matrixWorld).applyMatrix4(toRoot));
     }
   });
   if (!pts.length) return null;
