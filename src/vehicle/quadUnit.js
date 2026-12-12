@@ -43,13 +43,143 @@ import { BodyAge } from './bodyAge.js';
 const STEAM_SMOKE = { opacity: 1.2, maxPerSecond: 40, lifeMin: 0.8, lifeMax: 2.4, startSize: 0.1, endSize: 1.0, exitSpeed: 1.6, drag: 1.4, buoyancy: 1.1 };
 
 /**
+ * A vehicle's smoke systems: its exhaust, its radiator's steam if it is water-cooled and the steam off a hot engine, hidden until it is first wanted.
+ * Built with the vehicle, or ahead of time in a holder of their own for one that arrives in play (looksAhead.js, #1801).
+ */
+export function unitSmokes(spec, scene, world) {
+  const groundAt = (x, z) => world.groundHeightAt(x, z);
+  const waterCooled = { ...DEFAULT_ENGINE_PARAMS, ...spec.engine }.waterCooled;
+  const heatSteam = new ExhaustSmoke(scene, groundAt, { ...DEFAULT_SMOKE_PARAMS, ...STEAM_SMOKE });
+  heatSteam.points.visible = false;
+  return {
+    smoke: new ExhaustSmoke(scene, groundAt, { ...DEFAULT_SMOKE_PARAMS, ...spec.smoke }),
+    steam: waterCooled ? new ExhaustSmoke(scene, groundAt, { ...DEFAULT_SMOKE_PARAMS, ...STEAM_SMOKE }) : null,
+    heatSteam,
+  };
+}
+
+/**
+ * What `Quad` is built with for `spec`, but the scene, the physics, the engine and where it stands: its model's options, layout and controls. The same
+ * options build its look ahead of time (`buildQuadLook`, vehicle/looksAhead.js) for a vehicle that arrives in play (#1801).
+ */
+export function quadOptions(spec) {
+  return {
+    params: { ...DEFAULT_VEHICLE_PARAMS, ...spec.vehicle },
+    label: spec.label,
+    bodyColor: spec.bodyColor,
+    dashStyle: spec.dashStyle,
+    style: spec.style,
+    wipers: spec.wipers ?? null,
+    scale: spec.scale,
+    solo: spec.solo,
+    plateNumber: spec.plateNumber,
+    chainDrive: !!spec.chainDrive,
+    liftSeat: hasLiftSeat(spec), // the four-wheeled quads' seats come off (bonnet.js, #922)
+    strengthSpec: spec, // names its hidden strength, if any (strength.js)
+    ...(spec.wheels && { layout: quadLayout(spec.wheels) }), // a quad on its own real track and tyres (#235): the Hornet, the Adder
+    decay: spec.decay ?? null, // the barn find's damage (rustyDamage.js): rack bars gone or hanging
+    reverseStyle: spec.reverseStyle,
+    chokeStyle: spec.chokeStyle,
+    barLights: spec.barLights || false, // true: the pod's off / dipped / main beam; 'switch': a plain on / off switch
+    tapStyle: spec.tapStyle,
+    drive: spec.driveSwitch ? { lock: !!spec.diffLock } : null,
+    controlsParams: { ...DEFAULT_CONTROLS_PARAMS },
+    fuelParams: { ...DEFAULT_FUEL_PARAMS, ...spec.fuel },
+    ...((spec.tractor || spec.manual) && { gearbox: { ...DEFAULT_GEARBOX_PARAMS, ...spec.gearbox } }),
+    ...(spec.miniMoto && {
+      build: ({ dashStyle }) => buildMiniMotoModel({ bodyColor: spec.bodyColor, dashStyle }),
+      layout: MOTO_LAYOUT,
+      groundOffset: MOTO_GROUND_OFFSET,
+      proxy: MOTO_PROXY,
+      wheelShake: spec.wheelShake,
+    }),
+    ...(spec.classicBike && {
+      build: ({ dashStyle }) => buildPloverModel({ bodyColor: spec.bodyColor, dashStyle }),
+      layout: PLOVER_LAYOUT,
+      groundOffset: PLOVER_GROUND_OFFSET,
+      proxy: PLOVER_PROXY,
+      wheelShake: spec.wheelShake,
+    }),
+    ...(spec.farmBike && {
+      build: ({ dashStyle }) => buildAgModel({ bodyColor: spec.bodyColor, dashStyle }),
+      layout: AG_LAYOUT,
+      groundOffset: AG_GROUND_OFFSET,
+      proxy: AG_PROXY,
+      wheelShake: spec.wheelShake,
+    }),
+    ...(spec.mower && {
+      build: ({ dashStyle }) => buildMowerModel({ bodyColor: spec.bodyColor, dashStyle }),
+      layout: MOWER_LAYOUT,
+      groundOffset: MOWER_GROUND_OFFSET,
+      proxy: MOWER_PROXY,
+      wheelShake: spec.wheelShake,
+    }),
+    ...(spec.threeWheeler && {
+      build: ({ dashStyle }) => buildAtcModel({ bodyColor: spec.bodyColor, dashStyle, chokeStyle: spec.chokeStyle }),
+      layout: T185_LAYOUT,
+      groundOffset: T185_GROUND_OFFSET,
+      proxy: T185_PROXY,
+      wheelShake: spec.wheelShake,
+    }),
+    ...(spec.tractor && {
+      tractor: true,
+      build: ({ dashStyle }) => buildTractorModel({ bodyColor: spec.bodyColor, dashStyle }),
+      layout: TRACTOR_LAYOUT,
+      groundOffset: TRACTOR_GROUND_OFFSET,
+      proxy: TRACTOR_PROXY,
+      wheelShake: spec.wheelShake,
+      steadyLights: spec.steadyLights,
+      noHeadlight: spec.noHeadlight,
+    }),
+    ...(spec.utv && {
+      build: ({ dashStyle }) => buildUtvModel({ bodyColor: spec.bodyColor, dashStyle }),
+      layout: UTV_LAYOUT,
+      groundOffset: UTV_GROUND_OFFSET,
+      proxy: UTV_PROXY,
+      wheelShake: spec.wheelShake,
+      steadyLights: spec.steadyLights,
+      driverStand: UTV_STAND.driver,
+      benchStand: UTV_STAND.left,
+      lightSwitch: true, // P cycles off, dipped and main beam (lightSwitch.js)
+      utv: true,
+    }),
+    ...(spec.landRover && {
+      build: ({ dashStyle }) => buildCabModel({ bodyColor: spec.bodyColor, dashStyle, variant: spec.crag ? 'crag' : 'tor' }),
+      layout: spec.crag ? CRAG_LAYOUT : TOR_LAYOUT,
+      groundOffset: CAB_GROUND_OFFSET,
+      proxy: CAB_PROXY,
+      wheelShake: spec.wheelShake,
+      steadyLights: spec.steadyLights,
+      landRover: true,
+      lightSwitch: true, // P cycles off, dipped and main beam from the seat (lightSwitch.js)
+      driverStand: CAB_STAND.driver,
+      benchStand: CAB_STAND.left,
+      handLever: !spec.crag, // the Tor's hand throttle knob on its dash
+      crank: spec.crag ? null : new CrankHandle({ ...DEFAULT_CRANK_PARAMS }), // and its starting handle
+    }),
+    ...(spec.car && {
+      build: ({ dashStyle }) => buildCarModel({ ...carModelOptions(spec), bodyColor: spec.bodyColor, dashStyle }),
+      layout: carLayout(spec.car),
+      groundOffset: CAR_GROUND_OFFSET,
+      proxy: carProxy(spec.car),
+      wheelShake: spec.wheelShake,
+      steadyLights: spec.steadyLights,
+      car: true,
+      lightSwitch: true, // P cycles off, dipped and main beam from the seat (lightSwitch.js)
+      driverStand: CAR_STAND.driver,
+      benchStand: CAR_STAND.left,
+    }),
+  };
+}
+
+/**
  * Everything one quad needs, built from a spec in quadSpecs.js: the engine
  * model, the bike and its physics, vibration, exhaust smoke and engine sound. The tractor (a spec with `tractor: true`) is built the same
  * way with its own body, wheel layout and a clutch and gearbox in place of the CVT.
  * Each quad has its own copies of every parameter, tunable in its own folder.
  */
 export class QuadUnit {
-  constructor({ spec, id = null, spawn, scene, physics, RAPIER, world, audioHub }) {
+  constructor({ spec, id = null, spawn, scene, physics, RAPIER, world, audioHub, look = null }) {
     this.spec = spec;
     this.model = spec.id; // what it is: its name, its lines, everything kept per model (vehicle/unitIds.js, #1340)
     this.id = id ?? spec.id; // which one it is: its save, its wear, the girls' opinion of it. The first of a model has the model's id
@@ -57,136 +187,25 @@ export class QuadUnit {
     this.label = spec.label;
 
     this.engine = new EngineModel({ ...DEFAULT_ENGINE_PARAMS, ...spec.engine });
-    this.quad = new Quad({
-      scene,
-      physics,
-      RAPIER,
-      world,
-      engine: this.engine,
-      params: { ...DEFAULT_VEHICLE_PARAMS, ...spec.vehicle },
-      label: spec.label,
-      spawn,
-      bodyColor: spec.bodyColor,
-      dashStyle: spec.dashStyle,
-      style: spec.style,
-      wipers: spec.wipers ?? null,
-      scale: spec.scale,
-      solo: spec.solo,
-      plateNumber: spec.plateNumber,
-      chainDrive: !!spec.chainDrive,
-      liftSeat: hasLiftSeat(spec), // the four-wheeled quads' seats come off (bonnet.js, #922)
-      strengthSpec: spec, // names its hidden strength, if any (strength.js)
-      ...(spec.wheels && { layout: quadLayout(spec.wheels) }), // a quad on its own real track and tyres (#235): the Hornet, the Adder
-      decay: spec.decay ?? null, // the barn find's damage (rustyDamage.js): rack bars gone or hanging
-      reverseStyle: spec.reverseStyle,
-      chokeStyle: spec.chokeStyle,
-      barLights: spec.barLights || false, // true: the pod's off / dipped / main beam; 'switch': a plain on / off switch
-      tapStyle: spec.tapStyle,
-      drive: spec.driveSwitch ? { lock: !!spec.diffLock } : null,
-      controlsParams: { ...DEFAULT_CONTROLS_PARAMS },
-      fuelParams: { ...DEFAULT_FUEL_PARAMS, ...spec.fuel },
-      ...((spec.tractor || spec.manual) && { gearbox: { ...DEFAULT_GEARBOX_PARAMS, ...spec.gearbox } }),
-      ...(spec.miniMoto && {
-        build: ({ dashStyle }) => buildMiniMotoModel({ bodyColor: spec.bodyColor, dashStyle }),
-        layout: MOTO_LAYOUT,
-        groundOffset: MOTO_GROUND_OFFSET,
-        proxy: MOTO_PROXY,
-        wheelShake: spec.wheelShake,
-      }),
-      ...(spec.classicBike && {
-        build: ({ dashStyle }) => buildPloverModel({ bodyColor: spec.bodyColor, dashStyle }),
-        layout: PLOVER_LAYOUT,
-        groundOffset: PLOVER_GROUND_OFFSET,
-        proxy: PLOVER_PROXY,
-        wheelShake: spec.wheelShake,
-      }),
-      ...(spec.farmBike && {
-        build: ({ dashStyle }) => buildAgModel({ bodyColor: spec.bodyColor, dashStyle }),
-        layout: AG_LAYOUT,
-        groundOffset: AG_GROUND_OFFSET,
-        proxy: AG_PROXY,
-        wheelShake: spec.wheelShake,
-      }),
-      ...(spec.mower && {
-        build: ({ dashStyle }) => buildMowerModel({ bodyColor: spec.bodyColor, dashStyle }),
-        layout: MOWER_LAYOUT,
-        groundOffset: MOWER_GROUND_OFFSET,
-        proxy: MOWER_PROXY,
-        wheelShake: spec.wheelShake,
-      }),
-      ...(spec.threeWheeler && {
-        build: ({ dashStyle }) => buildAtcModel({ bodyColor: spec.bodyColor, dashStyle, chokeStyle: spec.chokeStyle }),
-        layout: T185_LAYOUT,
-        groundOffset: T185_GROUND_OFFSET,
-        proxy: T185_PROXY,
-        wheelShake: spec.wheelShake,
-      }),
-      ...(spec.tractor && {
-        tractor: true,
-        build: ({ dashStyle }) => buildTractorModel({ bodyColor: spec.bodyColor, dashStyle }),
-        layout: TRACTOR_LAYOUT,
-        groundOffset: TRACTOR_GROUND_OFFSET,
-        proxy: TRACTOR_PROXY,
-        wheelShake: spec.wheelShake,
-        steadyLights: spec.steadyLights,
-        noHeadlight: spec.noHeadlight,
-      }),
-      ...(spec.utv && {
-        build: ({ dashStyle }) => buildUtvModel({ bodyColor: spec.bodyColor, dashStyle }),
-        layout: UTV_LAYOUT,
-        groundOffset: UTV_GROUND_OFFSET,
-        proxy: UTV_PROXY,
-        wheelShake: spec.wheelShake,
-        steadyLights: spec.steadyLights,
-        driverStand: UTV_STAND.driver,
-        benchStand: UTV_STAND.left,
-        lightSwitch: true, // P cycles off, dipped and main beam (lightSwitch.js)
-        utv: true,
-      }),
-      ...(spec.landRover && {
-        build: ({ dashStyle }) => buildCabModel({ bodyColor: spec.bodyColor, dashStyle, variant: spec.crag ? 'crag' : 'tor' }),
-        layout: spec.crag ? CRAG_LAYOUT : TOR_LAYOUT,
-        groundOffset: CAB_GROUND_OFFSET,
-        proxy: CAB_PROXY,
-        wheelShake: spec.wheelShake,
-        steadyLights: spec.steadyLights,
-        landRover: true,
-        lightSwitch: true, // P cycles off, dipped and main beam from the seat (lightSwitch.js)
-        driverStand: CAB_STAND.driver,
-        benchStand: CAB_STAND.left,
-        handLever: !spec.crag, // the Tor's hand throttle knob on its dash
-        crank: spec.crag ? null : new CrankHandle({ ...DEFAULT_CRANK_PARAMS }), // and its starting handle
-      }),
-      ...(spec.car && {
-        build: ({ dashStyle }) => buildCarModel({ ...carModelOptions(spec), bodyColor: spec.bodyColor, dashStyle }),
-        layout: carLayout(spec.car),
-        groundOffset: CAR_GROUND_OFFSET,
-        proxy: carProxy(spec.car),
-        wheelShake: spec.wheelShake,
-        steadyLights: spec.steadyLights,
-        car: true,
-        lightSwitch: true, // P cycles off, dipped and main beam from the seat (lightSwitch.js)
-        driverStand: CAR_STAND.driver,
-        benchStand: CAR_STAND.left,
-      }),
-    });
+    this.quad = new Quad({ scene, physics, RAPIER, world, engine: this.engine, spawn, look: look?.quad ?? null, ...quadOptions(spec) });
     this.quad.unit = this;
     this.quad.radio = hasRadio(spec) ? new Radio(spec.id, RADIO_PARAMS) : null; // the Tor's and Crag's and the girls' cars' (radio.js)
     this.torqueRock = new TorqueRock();
     this.vibration = new VibrationModel({ ...DEFAULT_VIBRATION_PARAMS, ...spec.vibration });
     this.airbox = new THREE.Vector3(); // scratch: where a spit back puffs from, under the seat
-    this.smoke = new ExhaustSmoke(scene, (x, z) => world.groundHeightAt(x, z), { ...DEFAULT_SMOKE_PARAMS, ...spec.smoke });
+    const smokes = look?.smokes ?? unitSmokes(spec, scene, world);
+    if (look) for (const fx of Object.values(smokes)) fx?.moveTo(scene); // made ahead in a holder of their own (looksAhead.js)
+    this.smoke = smokes.smoke;
     // The orange's radiator steams when it's low on coolant (a second smoke system, white, rising from the front).
-    if (this.engine.params.waterCooled) {
-      this.steam = new ExhaustSmoke(scene, (x, z) => world.groundHeightAt(x, z), { ...DEFAULT_SMOKE_PARAMS, ...STEAM_SMOKE });
-      this.radiator = new THREE.Vector3();
-    }
+    this.steam = smokes.steam ?? undefined;
+    if (this.steam) this.radiator = new THREE.Vector3();
+    this.heatSteam = smokes.heatSteam; // and any hot engine's own, hidden until the first time it steams (updateHotSteam)
     this.scene = scene;
     this.world = world;
     this.engineAt = new THREE.Vector3(); // scratch: where a hot engine's steam leaves
     this.dustAt = new THREE.Vector3(); // scratch: where dust lifts, behind the quad
     this.dustCloud = new DustCloud(scene, (x, z) => world.groundHeightAt(x, z), world.dustParams);
-    this.mud = new QuadMud({ scene, world, quad: this.quad, sport: spec.style?.startsWith('sport'), params: { ...DEFAULT_MUD_PARAMS, ...spec.mud } });
+    this.mud = new QuadMud({ scene, world, quad: this.quad, sport: spec.style?.startsWith('sport'), params: { ...DEFAULT_MUD_PARAMS, ...spec.mud }, coat: look?.coat ?? null });
     // The mud coat swaps every body material for a copy, so the seat's frost has to tint that copy.
     const seat = this.quad.model.userData.seatMaterial;
     const seatCopy = seat && this.mud.coat?.bodyCopies?.get(seat);
@@ -259,17 +278,15 @@ export class QuadUnit {
 
   /**
    * Steam off a hot engine (engine/heat.js hotSteam): a wisp when it's cooking, and more when rain falls on a hot one out in the open.
-   * It has its own smoke system, made the first time any is wanted so the quads that never get hot don't carry one.
+   * It has its own smoke system, made with the vehicle and hidden until the first time any is wanted, so the quads that never get hot don't draw one
+   * and one that does builds nothing in play (#1801).
    */
   updateHotSteam(dt) {
     const e = this.engine;
     const w = this.world.weather;
     const level = hotSteam({ running: e.isRunning, heat: e.heat, soak: e.soak, rain: w?.rain ?? 0, wet: w?.wet ?? 0, covered: !!this.world.covered?.(this.quad.position.x, this.quad.position.z) }, e.params);
-    if (level <= 0.005 && !this.heatSteam) return;
-    if (!this.heatSteam) {
-      this.heatSteam = new ExhaustSmoke(this.scene, (x, z) => this.world.groundHeightAt(x, z), { ...DEFAULT_SMOKE_PARAMS, ...STEAM_SMOKE });
-      if (this.viewport) this.heatSteam.setViewport(...this.viewport);
-    }
+    if (level <= 0.005 && !this.heatSteam.points.visible) return;
+    this.heatSteam.points.visible = true;
     this.steamAt(this.engineAt);
     this.heatSteam.steam(dt, this.engineAt, level, this.quad.velocity);
   }

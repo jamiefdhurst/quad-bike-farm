@@ -11,11 +11,12 @@ import { registerTuning } from '../core/tuning.js';
 import { Visit, VISITOR_KINDS } from './traffic.js';
 import { planDelivery, RIG } from './deliveryRoute.js';
 import { LORRY_PLAN, fromPlan } from './layout.js';
-import { buildPlantTrailerModel, PLANT_TRAILER } from '../vehicle/plantTrailerModel.js';
-import { strapWheels, winchRope } from '../vehicle/transporterModel.js';
+import { PLANT_TRAILER } from '../vehicle/plantTrailerModel.js';
+import { MoverRig } from './moverRig.js';
 import { SHARED_WHEELS } from '../vehicle/quadPhysics.js';
 import { colourName, boughtLabel } from '../farm/classifieds.js';
 import { buildDelivery, joinDelivered } from '../farm/deliveryJoin.js';
+import { boughtLookKey } from '../vehicle/looksAhead.js';
 import { DEFAULT_DELIVERY_PARAMS, DELIVERY_PARAM_RANGES, dealDelivery, dueText, towTrailer, bedSurface, tiltToGround, standOn, Unloading, deckPlace } from '../farm/delivery.js';
 
 export const LOOP_RADIUS = 8; // m: the circle she drives round inside the 25 m one kept clear, the pickup's front corner sweeping about 9.4 m from its middle
@@ -107,7 +108,16 @@ export class DeliveryHost {
     const next = this.g.market.onTheWay(day)[0] ?? this.g.market.bought.find((b) => b.boughtDay === day && !Number.isFinite(b.deliveredDay));
     if (!next) return 'nothing bought today is on its way: buy one first (farm.buy <model>)';
     next.due = this.g.daylight?.hour ?? 12;
+    if (!this.loaded(next)) return `the ${colourName(next.colour)} ${this.label(next)} is being got ready behind a card: she sets off with it once the game has been paused (#1801)`;
     return this.call(next) ? `the mover is coming up the lane with the ${colourName(next.colour)} ${this.label(next)}` : 'she could not set off';
+  }
+
+  /**
+   * Whether what she brings is built: its look is made behind a card (vehicle/looksAhead.js, #1801), never in a frame of play, so one bought where no
+   * card has been up since (the console's buy) waits for one. A game without the store (a test's stand-in) is always ready.
+   */
+  loaded(record) {
+    return !this.g.looksAhead || this.g.looksAhead.ready(boughtLookKey(record));
   }
 
   /**
@@ -115,7 +125,7 @@ export class DeliveryHost {
    * if she is already out or there is nothing to bring.
    */
   call(record = this.g.market.onTheWay(this.g.farm?.day ?? 1)[0]) {
-    if (this.visit || !record) return false;
+    if (this.visit || !record || !this.loaded(record)) return false;
     const g = this.g;
     const places = this.t.places;
     const from = this.random() < 0.5 ? 1 : -1;
@@ -140,23 +150,23 @@ export class DeliveryHost {
     return true;
   }
 
-  /** The trailer, with the vehicle's straps over its wheels and the winch's rope on its front. */
+  /**
+   * The trailer, with the vehicle's straps over its wheels and the winch's rope on its front: the one trailer, built behind the start card (start/buildAhead.js)
+   * and refitted to this load, so nothing is built as she sets off (#1801). A test's stand-in game, which builds nothing ahead, has it built here.
+   */
   buildTrailer() {
     const span = wheelSpan(this.unit.quad);
     this.span = span;
     this.deckZ = deckPlace({ rear: BED.rear, front: BED.front, winch: PLANT_TRAILER.winchZ }, span.half, span.radius);
-    const trailer = buildPlantTrailerModel();
-    const group = new THREE.Group();
-    group.name = 'transporter'; // far detail's (world/farDetail.js VEHICLE_NAMES), measured where it is at each look
-    group.userData.moves = true;
-    group.add(trailer);
-    this.model = group;
-    this.bed = trailer.getObjectByName('bed');
+    const rig = (this.g.moverRig ??= new MoverRig());
+    rig.group.userData.borrowed?.(); // the transporter scene's, taken back
     const s = this.unit.quad.scale ?? 1;
     const wheels = this.unit.quad.layout.wheels.map((w) => ({ name: w.name, x: w.x * s, z: this.deckZ + w.z * s - span.mid, radius: tyre(w) * s }));
-    this.straps = strapWheels(trailer, wheels).group;
-    winchRope(trailer, this.deckZ + span.half + span.radius + 0.25, Math.min(0.4, span.radius * 1.1), this.straps);
-    this.g.scene.add(group);
+    rig.fit(wheels, this.deckZ + span.half + span.radius + 0.25, Math.min(0.4, span.radius * 1.1));
+    this.model = rig.group;
+    this.bed = rig.bed;
+    this.straps = rig.straps;
+    this.g.scene.add(rig.group);
   }
 
   /** The trailer behind the pickup, and the vehicle where it stands on the bed or behind it. */
@@ -210,8 +220,7 @@ export class DeliveryHost {
   onUnload(e) {
     const g = this.g;
     if (e === 'unstrapped') {
-      this.straps?.removeFromParent();
-      this.straps?.traverse((o) => o.geometry?.dispose());
+      if (this.straps) this.straps.visible = false; // the trailer's own, off until the next load (world/moverRig.js)
       this.straps = null;
     } else if (e === 'down') this.handOver();
   }
@@ -233,10 +242,7 @@ export class DeliveryHost {
 
   /** She has gone: the trailer goes too, and anything still on it is left for the morning's load (it never is, unless the day ended first). */
   tearDown() {
-    if (this.model) {
-      this.model.removeFromParent();
-      this.model.traverse((o) => o.geometry?.dispose());
-    }
+    this.model?.removeFromParent(); // the one trailer, kept for the next visit (world/moverRig.js)
     this.model = null;
     this.straps = null;
     this.visit = null;

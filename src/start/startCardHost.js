@@ -1,6 +1,9 @@
 import { FINISHING, finishingStatus } from './finishing.js';
 import { mirrorHidden } from '../vehicle/mirrorView.js';
+import { buildAhead } from './buildAhead.js';
 
+const BELTS_AHEAD_MS = 12; // milliseconds a paused frame spends laying the girls' belts behind the card (Game.layBeltsAhead, #1818), as the wear's bake has
+const BUILD_AHEAD_MS = 16; // and building what arrives in play (buildAhead.js, #1801): a vehicle's look is built whole, then baked a piece at a time
 const CAP_MS = 60000; // the longest the start card finishes before "Ready": past it, whatever is left is let go and done in play
 
 /**
@@ -20,6 +23,16 @@ export class StartCardHost {
     this.since = null;
   }
 
+  /**
+   * Behind any card, the start card's or a pause's: the girls' belts laid and what arrives in play built (buildAhead.js), each guarded as a feature.
+   * `baked` is whether every vehicle's wear is baked.
+   */
+  ahead(baked) {
+    const g = this.g;
+    g.guard.run('layBeltsAhead', () => g.layBeltsAhead(BELTS_AHEAD_MS));
+    g.guard.run('buildAhead', () => (g.aheadDone = !buildAhead(g, BUILD_AHEAD_MS, baked)));
+  }
+
   /** One paused frame behind the card; `baked` is whether every vehicle's wear is baked. Returns whether it is still finishing. */
   update(baked) {
     if (this.playable) return false;
@@ -32,6 +45,7 @@ export class StartCardHost {
     if (g.beltsLaying === false) done.add('belts');
     if (g.mergedAhead) done.add('merge');
     if (g.trafficHost.view.done) done.add('traffic');
+    if (g.aheadDone) done.add('ahead');
     // The mirrors last, so their pictures have the ground, the wear and the merge in them.
     if (!done.has('mirrors') && FINISHING.every((f) => f.key === 'mirrors' || done.has(f.key)) && this.drawMirrors()) done.add('mirrors');
     const line = finishingStatus(done);

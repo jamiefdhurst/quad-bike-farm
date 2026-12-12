@@ -441,7 +441,6 @@ const FIXED_DT = 1 / 60;
 const SETTLE_SECONDS = 2; // physics run while loading so the vehicles are on their wheels before you can hear them (settleVehicles)
 const MAX_FRAME_DT = 0.1;
 const MERGE_AHEAD_MS = 12; // milliseconds a paused frame spends merging what stands still at the spawn behind the card (FarDetail.mergeAhead, #1819)
-const BELTS_AHEAD_MS = 12; // milliseconds a paused frame spends laying the girls' belts behind the card (layBeltsAhead), as the wear's bake has
 const RACE_STAGE_BACK = 14; // metres behind the start line the girls stage before they come up to the grid
 
 const CAR_KINDS = ['finch', 'griffin']; // the girls' own cars: each goes out only with her owner at the wheel (npc/carGo.js)
@@ -3448,7 +3447,7 @@ export class Game {
   }
 
   /** Builds the UTV, with its own seeded idle, roughness, fuel and hours, and adds it to `units` (not `girlUnits`). */
-  addUtv(spawn, spec = this.bigSpecs.yak, id = null) { // the spec as it is this game: bought, it has its own colour and hours
+  addUtv(spawn, spec = this.bigSpecs.yak, id = null, look = null) { // the spec as it is this game: bought, it has its own colour and hours
     const random = createRandom(this.farmSeed ^ (0x07c5 + unitStream(id)));
     const unit = new QuadUnit({
       spec,
@@ -3458,7 +3457,7 @@ export class Game {
       physics: this.physics,
       RAPIER: this.RAPIER,
       world: this.world,
-      audioHub: this.audioHub,
+      audioHub: this.audioHub, look,
     });
     unit.idleRpm = applyIdle(unit.engine.params, unit.quad.params, pickIdle(spec.idleRange, random));
     unit.variation = applyVariation(spec, unit.engine.params, unit.quad.fuel, random);
@@ -3973,10 +3972,10 @@ export class Game {
    * Builds a Tor, Crag or one of the girls' cars: a unit like the UTV (not one of the girls' quads), with a quad's wear, faults, quirks and
    * oil. Amy's tidy Finch gets at most one quirk; Jess's thrashed Griffin at least two, and its throttle cable is twice as likely to stick.
    */
-  addCab(spawn, spec, id = null) {
+  addCab(spawn, spec, id = null, look = null) {
     const seed = ({ crag: 0x1a5c, finch: 0x1a6c, griffin: 0x1a7c, vauclair: 0x1a8c }[spec.id] ?? 0x1a4c) + unitStream(id); // each its own stream (the Tor's first)
     const random = createRandom(this.farmSeed ^ seed);
-    const unit = new QuadUnit({ spec, id, spawn, scene: this.scene, physics: this.physics, RAPIER: this.RAPIER, world: this.world, audioHub: this.audioHub });
+    const unit = new QuadUnit({ spec, id, spawn, scene: this.scene, physics: this.physics, RAPIER: this.RAPIER, world: this.world, audioHub: this.audioHub, look });
     unit.idleRpm = applyIdle(unit.engine.params, unit.quad.params, pickIdle(spec.idleRange, random));
     unit.variation = applyVariation(spec, unit.engine.params, unit.quad.fuel, random);
     unit.topRpm = applyTopRpm(spec, unit.engine.params, createRandom(this.farmSeed ^ (seed + 2)));
@@ -5085,7 +5084,7 @@ export class Game {
   }
 
   /** Builds the tractor, with its own seeded idle, roughness, fuel and hours, and adds it to `units` (not `girlUnits`). */
-  addTractor(spawn, spec = this.bigSpecs.hartley, id = null) { // the spec as it is this game: bought, it has its own colour and hours
+  addTractor(spawn, spec = this.bigSpecs.hartley, id = null, look = null) { // the spec as it is this game: bought, it has its own colour and hours
     const random = createRandom(this.farmSeed ^ (0x7ac70 + unitStream(id))); // a second has its own stream (#1343)
     const unit = new QuadUnit({
       spec,
@@ -5095,7 +5094,7 @@ export class Game {
       physics: this.physics,
       RAPIER: this.RAPIER,
       world: this.world,
-      audioHub: this.audioHub,
+      audioHub: this.audioHub, look,
     });
     unit.idleRpm = applyIdle(unit.engine.params, unit.quad.params, pickIdle(spec.idleRange, random));
     unit.variation = applyVariation(spec, unit.engine.params, unit.quad.fuel, random);
@@ -11200,7 +11199,7 @@ export class Game {
     fb.begin(started); // from the frame's start, so what is built ahead below is a stage of its own and never another's (#1783)
     const baked = this.firstFrameDone && this.bakeWear(this.paused ? 24 : 2); // 24 ms behind the card, where nothing moves and "Ready" waits for it (#1429)
     if (this.firstFrameDone) this.guard.run('stockTraffic', () => this.trafficHost.stockUp(this.paused)); // the lane's bodies and riders, made ahead, not as they turn in
-    if (this.paused && this.firstFrameDone) this.guard.run('layBeltsAhead', () => this.layBeltsAhead(BELTS_AHEAD_MS)); // the girls' belts, laid before play
+    if (this.paused && this.firstFrameDone) this.card.ahead(baked); // the girls' belts laid, and what arrives in play built, before play (#1818, #1801)
     // What stands still, merged before play once the wear is baked: a bake gives a vehicle's parts new geometry, which a merge of them would have to begin again.
     if (this.paused && baked) this.guard.run('mergeAhead', () => (this.mergedAhead = this.world.farDetail.mergeAhead(this.camera.position, MERGE_AHEAD_MS)));
     if (this.paused && this.firstFrameDone && !this.card.playable && !this.guard.run('startCard', () => this.card.update(baked))) this.card.letPlay('it threw');

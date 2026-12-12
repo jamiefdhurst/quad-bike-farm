@@ -251,6 +251,22 @@ export async function collectEach({ wait }) {
  */
 export async function deliverEach({ wait }) {
   const g = game;
+  // Holds the pause card up, as Esc does, until `done()`: what is built only behind a card is built (a vehicle bought anywhere but the board, #1801). In
+  // real time, as no game time passes behind the card. Inside this function, as each action is sent to the page on its own.
+  const behindCard = async (done, limitMs = 120000) => {
+    const o = document.getElementById('overlay');
+    const was = { hidden: o.classList.contains('hidden'), display: o.style.display };
+    o.classList.remove('hidden');
+    o.style.display = '';
+    const t0 = Date.now();
+    try {
+      while (!done() && Date.now() - t0 < limitMs) await new Promise((ok) => setTimeout(ok, 50));
+    } finally {
+      if (was.hidden) o.classList.add('hidden');
+      o.style.display = was.display;
+    }
+    if (!done()) throw new Error(`it was still not built after ${limitMs / 1000} s behind the pause card`);
+  };
   const host = g.trafficHost.mover;
   // Why you are still on a vehicle, for the failure: which, where, how fast and whether there was a spot to step off to (game.js tryDismount).
   const stuckWhy = () => {
@@ -272,6 +288,7 @@ export async function deliverEach({ wait }) {
       const spec = g.specsById[model];
       const record = { specId: model, unitId: id, colour: spec.bodyColor, hours: spec.hoursRange?.[0] ?? 0, miles: spec.odoRange?.[0] ?? 0, wear: 0.3, bodyWear: 0.3, price: 100, boughtDay: g.farm.day, due: g.daylight.hour };
       g.market.bought.push(record);
+      await behindCard(() => host.loaded(record)); // bought here rather than on the board, so it is built behind a card as a pause would build it (#1801)
       const said = host.bring();
       if (!host.visit) throw new Error(`the mover did not set off: ${said}`);
       const ctx = { blockers: [] };

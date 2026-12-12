@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, vi } from 'vitest';
 import { cars, sit } from './helpers/beltWorn.js';
 import { buildAllGirls } from './helpers/girlModels.js';
 import { dress } from './helpers/clothesThrough.js';
+import { countBuilt } from './helpers/countBuilt.js';
 
 // A girl's worn belt costs nothing while she sits still (#1781): it is laid once, followed into the buffers it has when she moves
 // against the seat by more than the tolerance, and laid afresh only when the belt is done up again.
@@ -48,6 +49,7 @@ describe('a worn belt as she sits', () => {
     const made = vi.spyOn(WornBelt.prototype, 'geometry');
     const write = vi.spyOn(WornBelt.prototype, 'write');
     const girlIn = { left: { rig, outfit: {} } };
+    const seatShape = web.geometry;
     frames(100, girlIn);
     expect(made).toHaveBeenCalledTimes(1);
     expect(write).toHaveBeenCalledTimes(1); // the one write that made it
@@ -71,10 +73,12 @@ describe('a worn belt as she sits', () => {
     frames(20, girlIn);
     expect(write).toHaveBeenCalledTimes(2); // and still again
 
-    // Undone, the seat's own shape; done up again, laid over her afresh.
+    // Undone, the seat's own shape, the one it had before she was belted in, with nothing built (#1801); done up again, laid over her afresh.
     worn = false;
-    frames(1, girlIn);
+    const built = countBuilt(() => frames(1, girlIn));
     expect(belt.userData.fittedTo).toBeNull();
+    expect(built).toEqual([]);
+    expect(web.geometry).toBe(seatShape);
     worn = true;
     for (let i = 0; i < 1000 && !made.mock.calls[1]; i++) frames(1, girlIn); // laid a few milliseconds a frame (#1818)
     expect(made).toHaveBeenCalledTimes(2);
