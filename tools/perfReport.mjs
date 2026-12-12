@@ -1,8 +1,14 @@
 // The pure part of tools/perf.mjs: combining runs and the before-and-after table /perf puts in a PR. Tested in tests/perfReport.test.js.
+// Run on its own, it reads a frame report pasted from another machine (`?report` in the game's address, #1780) and prints it as that table:
+//
+//   node tools/perfReport.mjs <file>      the report in the file (the lines round it are ignored), held to the laptop's frame in LOCAL_BUDGETS
 //
 // Draw calls and triangles are the same on every run (tools/frameBudget.mjs); ms a frame and the load time are not, so several runs are taken
 // and the median kept, and a change smaller than NOISE is called "same" rather than a win.
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { BUDGETS } from './frameBudget.mjs';
+import { parseReport } from '../src/debug/frameReport.js';
 
 /**
  * Budgets that only mean something on a real GPU, checked locally and never in CI.
@@ -242,7 +248,7 @@ export function report(after, before) {
   }
   const l = after.load ?? {};
   const lb = before?.load ?? {};
-  lines.push('', `Load: ${cell(l.readyS, lb.readyS, NOISE.readyS, s2)} s to Ready, ${cell(l.mb, lb.mb, NOISE.mb, ms1)} MB fetched.`);
+  if (after.load) lines.push('', `Load: ${cell(l.readyS, lb.readyS, NOISE.readyS, s2)} s to Ready, ${cell(l.mb, lb.mb, NOISE.mb, ms1)} MB fetched.`);
   // What the game allocates (`--alloc`, #1785): MB a second and KB a frame at each place, before and after.
   const alloc = Object.entries(after.alloc ?? {}).map(([place, a]) => {
     const b = before?.alloc?.[place] ?? {};
@@ -255,9 +261,49 @@ export function report(after, before) {
   if (slow.length) lines.push('', `Slowest features (ms): ${slow.join('; ')}.`);
   const stutter = Object.entries(after.spots).filter(([, s]) => s.causes?.length).map(([spot, s]) => `${spot}: ${s.causes.join(' / ')}`);
   if (stutter.length) lines.push('', `Long frames and what caused them: ${stutter.join('; ')}.`);
-  if (after.throttle !== undefined || after.laptop) lines.push('', `Measured with ${measuredWith(after)}${after.laptop ? ' (`--laptop`, held to the laptop\'s frame)' : ''}.`);
+  if (after.from) lines.push('', `Measured on ${after.from}.`);
+  else if (after.throttle !== undefined || after.laptop) lines.push('', `Measured with ${measuredWith(after)}${after.laptop ? ' (`--laptop`, held to the laptop\'s frame)' : ''}.`);
   if (before) lines.push('', `Overall: ${verdict(after, before)}.`);
   const over = overBudget(after);
   if (over.length) lines.push('', `Over budget: ${over.join('; ')}.`);
   return lines.join('\n');
+}
+
+/**
+ * A frame report from another machine (src/debug/frameReport.js `parseReport`) as a result `report` prints: its spots, held to the laptop's
+ * frame (`laptop`), as the report is for measuring an ordinary laptop, and measured `from` that machine, said in words. No `load`: its
+ * Ready is a laptop's, which `LOCAL_BUDGETS.readyS` (the Mac's) would only call over, so it is in the lines above the table instead.
+ */
+export function fromReport(r) {
+  const m = r.machine;
+  const ratio = m.screen?.ratio ?? 1;
+  const screen = m.drawn ? { width: Math.round(m.drawn.width / ratio), height: Math.round(m.drawn.height / ratio), deviceScaleFactor: ratio } : undefined;
+  return { spots: r.spots, laptop: !!LOCAL_BUDGETS.laptopMs, ...(screen ? { screen } : {}), from: `${m.graphics || 'a machine'} (${m.browser ?? 'a browser'}), ${r.version} on ${r.date}` };
+}
+
+/** The lines `node tools/perfReport.mjs <file>` prints: the machine, then the table. */
+export function pastedReport(text) {
+  const r = parseReport(text);
+  if (!r) return null;
+  const m = r.machine;
+  const head = [
+    `Frame report from ${m.graphics || 'a machine whose browser does not name its graphics'}, ${m.cores ?? '?'} cores, ${m.browser ?? 'an unknown browser'}`,
+    `Screen ${m.screen ? `${m.screen.width} by ${m.screen.height} at ${m.screen.ratio}x` : 'not given'}, drawn at ${m.drawn ? `${m.drawn.width} by ${m.drawn.height}` : 'a size not given'}; Ready in ${Number.isFinite(m.readyS) ? `${m.readyS.toFixed(1)} s` : 'a time not given'}.`,
+    '',
+  ];
+  return head.join('\n') + report(fromReport(r));
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  const file = process.argv[2];
+  if (!file) {
+    console.error('perfReport: give the file a frame report was pasted into: node tools/perfReport.mjs <file>');
+    process.exit(2);
+  }
+  const out = pastedReport(readFileSync(file, 'utf8'));
+  if (!out) {
+    console.error(`perfReport: no frame report in ${file} (its first line starts "Quad bike farm frame report")`);
+    process.exit(1);
+  }
+  console.log(out);
 }

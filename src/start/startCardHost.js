@@ -45,6 +45,7 @@ export class StartCardHost {
   letPlay(why) {
     if (why) console.warn(`The start card let you play before it had finished: ${why}`);
     this.playable = true;
+    this.readyAt = performance.now(); // ms from opening the page, for the frame report (#1780)
     this.onStatus?.((this.line = 'Ready'));
     this.g.redraw = true;
   }
