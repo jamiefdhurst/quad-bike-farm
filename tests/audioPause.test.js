@@ -25,3 +25,35 @@ describe('AudioHub pausing', () => {
     expect(hub.ctx.state).toBe('running');
   });
 });
+
+describe('AudioHub levels at the start of play (#1429)', () => {
+  const param = () => ({ set: [], eased: [], setValueAtTime(v) { this.set.push(v); }, setTargetAtTime(v) { this.eased.push(v); } });
+  const listener = () => ({
+    position: { x: 0, y: 0, z: 0, clone() { return { ...this }; } },
+    up: { clone: () => ({ applyQuaternion: () => ({ x: 0, y: 1, z: 0 }) }) },
+    quaternion: {},
+    getWorldDirection: (v) => Object.assign(v, { x: 0, y: 0, z: -1 }),
+  });
+
+  it('sets the master and the wind at their level on the first update, then eases them', () => {
+    const hub = new AudioHub();
+    Object.assign(hub, {
+      ready: true,
+      ctx: { state: 'running', currentTime: 0, listener: { setPosition() {}, setOrientation() {} } },
+      master: { gain: param() },
+      windGain: { gain: param() },
+      windFilter: { frequency: param() },
+      windPhase: 0,
+    });
+    hub.params.muted = false;
+    hub.update(0.016, listener());
+    expect(hub.master.gain.set).toHaveLength(1);
+    expect(hub.windGain.gain.set).toHaveLength(1);
+    expect(hub.windGain.gain.set[0]).toBeGreaterThan(0);
+    expect(hub.master.gain.eased).toHaveLength(0);
+    hub.update(0.016, listener());
+    expect(hub.master.gain.eased).toHaveLength(1);
+    expect(hub.windGain.gain.eased).toHaveLength(1);
+    expect(hub.windGain.gain.set).toHaveLength(1);
+  });
+});
