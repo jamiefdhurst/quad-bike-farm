@@ -13,6 +13,7 @@
 //   --steps (the loading steps' timeline on the first run, to see which step a slow load spends its time in)
 //   --barn (adds `barnLit`: inside the barn at 21:00 with the generator running and its lamps lit, measured last; #465)
 //   --refits (each girl's clothes changed five ways and the longest frame each makes, tools/perfRefits.mjs; #872), --refits-only (no spots)
+//   --day jeans or --day dungarees (with --refits: both girls in that for the day first, over the same top, to compare the two; #1761)
 //   --alloc (what the game allocates, in a load of its own each run: Chrome's sampling heap profiler, collected objects included, 10 s sat in
 //   the car at the spawn and 20 s on a quad ridden flat out; MB a second, KB a frame against `LOCAL_BUDGETS.allocKb`, and the fifteen
 //   functions that allocate most themselves and the fifteen of the game's own with most under them; #1785. Names need --dev)
@@ -58,6 +59,8 @@ const query = arg('--query', ''); // more of the URL's query, as `body=flat`, to
 const steps = args.includes('--steps');
 const refitsOnly = args.includes('--refits-only');
 const refits = refitsOnly || args.includes('--refits');
+const refitDay = args.includes('--day') ? args[args.indexOf('--day') + 1] : null;
+if (refitDay && !['jeans', 'dungarees'].includes(refitDay)) throw new Error(`--day is jeans or dungarees, not ${refitDay}`);
 const alloc = args.includes('--alloc');
 const playSeconds = Number(arg('--play', 0));
 const clickAfter = Number(arg('--click', 5));
@@ -99,8 +102,9 @@ try {
   const result = { commit, dev, at: new Date().toISOString(), machine: `${process.platform} ${process.arch}`, runs, throttle, screen, laptop, click: clickAfter, ...combineRuns(all) };
   if (playSeconds && !result.play) console.error('perf: play: nothing measured');
   if (refits) result.refits = combineRefits(all.map((r) => r.refits));
+  if (refits && refitDay) result.refitDay = refitDay;
   if (arg('--out')) writeFileSync(arg('--out'), JSON.stringify(result, null, 1));
-  console.log((refitsOnly ? '' : report(result)) + refitReport(result.refits));
+  console.log((refitsOnly ? '' : report(result)) + (result.refitDay ? `\nRefits on a ${result.refitDay} day` : '') + refitReport(result.refits));
   for (const [place, a] of Object.entries(result.alloc ?? {})) console.log(`\n${allocLists(place, a)}`);
 } finally {
   if (throwaway) {
@@ -200,7 +204,7 @@ async function measureOnce(root, profileFor, showSteps) {
     if (profileFor && !playSeconds) await profile(page, profileFor);
     const r = refitsOnly ? { spots: {} } : await page.evaluate(measureInPage, { ...MEASURE_ARGS, spots: [...MEASURE_ARGS.spots, ...(args.includes('--barn') ? ['barnLit'] : [])], frames: 10, dwell, movers: false });
     if (r.error) throw new Error(r.error);
-    const refitTimes = refits ? await page.evaluate(refitsInPage, { changes: REFIT_CHANGES }) : undefined;
+    const refitTimes = refits ? await page.evaluate(refitsInPage, { changes: REFIT_CHANGES, day: refitDay }) : undefined;
     for (const n of r.notes ?? []) console.error(`perf: ${n}`);
     if (args.includes('--stages')) for (const [spot, v] of Object.entries(r.spots)) console.error(`perf: ${spot} stages (ms): ${(v.stages ?? []).map(([n, ms]) => `${n} ${ms}`).join(', ')}`);
     return { load: { readyS, mb: opened.bytes / 1e6, heapMb }, spots: r.spots, refits: refitTimes, ...(played ? { play: played } : {}) };
