@@ -5,7 +5,8 @@ import { StateMachine } from './stateMachine.js';
 import { CharacterRig } from './characterRig.js';
 import { DEFAULT_COMPANION_PARAMS } from './companionParams.js';
 import { outfitsFor } from './outfits.js';
-import { applyOutfit, refitOutfit, reshapeFigure, reshirt, restyle, withJumper, withCoat, withOveralls, withTiedJumper, withSleevesUp, sitOnTiedJumper, setHood, settleHead, OUTFITS, PALETTE } from './outfit.js';
+import { Fitter } from './fitter.js';
+import { applyOutfit, refitOutfit, reshapeFigure, reshirt, withJumper, withCoat, withOveralls, withTiedJumper, withSleevesUp, sitOnTiedJumper, setHood, settleHead, OUTFITS, PALETTE } from './outfit.js';
 import { shapeFigure } from './figure.js';
 import { BodyShake } from './bodyShakeView.js';
 import { ClothWind } from './clothWindView.js';
@@ -118,6 +119,8 @@ export class Companion {
     this.outfit = OUTFITS[params.outfit] ?? OUTFITS.original;
     // Her clothes are fitted once the game has dealt her shirt colour and buttons (setShirt, or dress), not twice.
     applyOutfit(this.rig, this.outfit, { garments: false });
+    // Her changes of clothes in play fitted in a worker and swapped in whole (fitter.js, #1641); on the page where there is no worker.
+    this.fitter = new Fitter(this.rig);
     // Her eyelids, painted over her painted eyes, and when they close (blink.js). The game points the blink at the shared tuning.
     this.eyelids = addEyelids(this.rig);
     this.blink = new Blink(undefined, { slow: params.blinkSlow, steady: params.blinkSteady });
@@ -338,47 +341,56 @@ export class Companion {
     if (Object.keys(next).every((k) => next[k] === this.figure[k])) return;
     this.figure = next;
     reshapeFigure(this.rig, next, this.outfit);
+    this.fitter.adopt(this.outfit);
   }
 
   /** Her shirt in the colour of her favourite quad, which isn't known until the game has dealt them out. */
   setShirt(color) {
     this.outfit = reshirt(this.rig, this.outfit, color);
+    this.fitter.adopt(this.outfit); // fitted on the page while the game loads, then given to the worker behind the card
   }
 
   /** Fits her clothes as her outfit stands (when nothing else is going to). */
   dress() {
     refitOutfit(this.rig, this.outfit);
+    this.fitter.adopt(this.outfit);
+  }
+
+  /** Her clothes fitted again for her outfit as it now stands: in the worker, swapped in whole once made (`repaint`: her body under them too). */
+  refit(options) {
+    return this.fitter.refit(this.outfit, options);
   }
 
   /** How many of her polo's buttons are undone (0 to 5, all of them), refitting it. */
   setPoloOpen(n) {
     this.outfit = { ...this.outfit, poloOpen: Math.max(0, Math.min(5, Math.round(n))) };
-    refitOutfit(this.rig, this.outfit);
+    this.refit();
   }
 
   /** What she has on top today (npc/outfits.js), repainting and refitting her. */
   setStyle(style) {
     if (style?.kind && !outfitsFor(this.character?.outfitOdds).includes(style.kind)) return; // only Jess wears the crop-top
-    this.outfit = restyle(this.rig, this.outfit, style);
+    this.outfit = { ...this.outfit, style };
+    this.refit({ repaint: true });
   }
 
   /** Puts a jumper on (a colour), or takes it off (null), refitting what's under it. */
   setJumper(color) {
     this.outfit = withTiedJumper(withJumper(this.outfit, color), null); // on, or hung up: either way no longer round her waist
-    refitOutfit(this.rig, this.outfit);
+    this.refit();
   }
 
   /** Ties her jumper round her waist by its sleeves (a colour, #186) rather than wearing it, or unties it (null), refitting her. */
   setJumperTied(color) {
     this.outfit = withTiedJumper(withJumper(this.outfit, null), color);
-    refitOutfit(this.rig, this.outfit);
+    this.refit();
   }
 
   /** Her sleeves pushed or rolled up, or down (#186, sleeves.js). Only acts on a change. */
   setSleevesUp(up) {
     if (!!this.outfit.sleevesUp === !!up) return;
     this.outfit = withSleevesUp(this.outfit, up);
-    refitOutfit(this.rig, this.outfit);
+    this.refit();
   }
 
   /**
@@ -387,7 +399,8 @@ export class Companion {
    */
   setOveralls(color) {
     if ((this.outfit.overalls ?? null) === (color ?? null)) return;
-    this.outfit = restyle(this.rig, withOveralls(this.outfit, color), this.outfit.style);
+    this.outfit = withOveralls(this.outfit, color);
+    this.refit({ repaint: true });
   }
 
   /**
@@ -418,7 +431,7 @@ export class Companion {
   setCoat(color) {
     this.outfit = withCoat(this.outfit, color);
     if (!color) this.rig.hoodIsUp = false;
-    refitOutfit(this.rig, this.outfit);
+    this.refit();
   }
 
   /**

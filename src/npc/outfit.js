@@ -55,6 +55,68 @@ export const OUTFITS = {
   },
 };
 
+// Her body garments can be fitted in a worker (#1641, fitter.js): there, no material, texture or bound mesh can be made, so each garment
+// names its material as a recipe (`['standard', options]`, `['plaid', colours, fromRoot, options, cut]`, ...) that makeMaterial turns into
+// the material on the page, and anything done to a mesh that needs its material, its skeleton or its place under her is a finishing step
+// (`finish`), done straight away on the page and when the mesh is made from its arrays after a fitting in the worker.
+let recording = false; // true while fitBodyRecorded runs: meshes are bare geometry, materials stay recipes
+let fitIds = 0;
+
+/** A colour in a recipe: its numbers as they are (linear), so it comes back the very same colour. */
+const rgb = (c) => ({ rgb: [c.r, c.g, c.b] });
+const fromRootOf = (data) => data.fromRoot.elements.slice();
+const dataFrom = (fromRoot) => ({ fromRoot: new THREE.Matrix4().fromArray(fromRoot) });
+
+function revive(options = {}) {
+  const o = { ...options };
+  if (o.color?.rgb) o.color = new THREE.Color(...o.color.rgb);
+  if (Array.isArray(o.map)) {
+    const [kind, arg] = o.map;
+    o.map = kind === 'stitches' ? placketStitches() : kind === 'hare' ? hareLogo() : kind === 'word' ? wordLogo(arg) : badgeMap(arg);
+  }
+  return o;
+}
+
+const MATERIALS = {
+  standard: (o) => new THREE.MeshStandardMaterial(revive(o)),
+  plaid: (colours, fromRoot, o, cut) => plaidMaterial(colours, dataFrom(fromRoot), revive(o), cut),
+  hoop: (colours, depth, o) => hoopMaterial(colours, depth, revive(o)),
+  gilet: (fromRoot, kind, o) => giletMaterial(dataFrom(fromRoot), kind, revive(o)),
+  suit: (fromRoot, o) => suitMaterial(dataFrom(fromRoot), revive(o)),
+  rib: (fromRoot, o) => ribMaterial(dataFrom(fromRoot), revive(o)),
+};
+
+/** The material a recipe names (or a material as it is). */
+export function makeMaterial(recipe) {
+  if (!Array.isArray(recipe)) return recipe;
+  const [kind, ...args] = recipe;
+  return MATERIALS[kind](...args);
+}
+
+/** A finishing step for `mesh`: done now on the page, or kept with it in the worker for when it is made (runFinish). */
+function finish(rig, mesh, step) {
+  if (recording) (mesh.userData.finish ??= []).push(step);
+  else runFinish(rig, mesh, step);
+}
+
+/** A finishing step (finish), once the mesh has its material and skeleton and stands under her body. */
+export function runFinish(rig, mesh, [kind, ...args]) {
+  if (kind === 'suit') suitFrame(mesh);
+  else if (kind === 'quilt') {
+    const [low, high, x, z] = args;
+    const u = mesh.material.userData.gilet;
+    u.giletLow.value = low;
+    u.giletHigh.value = high;
+    u.giletMiddle.value.set(x, z);
+  } else if (kind === 'bottoms') {
+    const [look, options, hipsX] = args;
+    mesh.updateMatrixWorld(true);
+    const metre = 1 / mesh.matrixWorld.getMaxScaleOnAxis();
+    const uniforms = bottomsMaterial(mesh.material, mesh.geometry, look, { ...options, metre, flyX: hipsX == null ? null : hipsX / metre });
+    trackBend(mesh, rig, uniforms);
+  }
+}
+
 function recolourTexture(texture, colors) {
   const img = texture.image;
   const canvas = document.createElement('canvas');
@@ -872,6 +934,7 @@ export function reshirt(rig, outfit, color) {
  */
 export function bodyData(rig, body, { cover = false } = {}) {
   const key = cover ? 'cover' : 'own';
+  if (rig.bodyData) return rig.bodyData[key]; // in the worker, as the page sent it (fitter.js)
   const kept = dressing?.get(body)?.[key];
   if (kept) return kept;
   const made = freshBodyData(rig, body, cover);
@@ -953,7 +1016,8 @@ function freshBodyData(rig, body, cover) {
   const across = hipsAt && leftAt && rightAt ? leftAt.clone().sub(rightAt).normalize() : null;
   const onMirror = across ? verts.map((v) => Math.abs(new THREE.Vector3(...v.bind).sub(hipsAt).dot(across)) < 0.002) : [];
   const middle = frontMiddle(verts, (i) => onMirror[i], bones.Neck);
-  return { verts, covered: !!c, index: c ? [...c.index] : g.index ? [...g.index.array] : [...Array(pos.count).keys()], boneNames: body.skeleton.bones.map((b) => b.name), bones, boneSkins, paint, waist, fromRoot, split, middle };
+  // `mirror` kept so the worker can draw `middle` again from the same points (#1641, packedBodyData).
+  return { verts, covered: !!c, index: c ? [...c.index] : g.index ? [...g.index.array] : [...Array(pos.count).keys()], boneNames: body.skeleton.bones.map((b) => b.name), bones, boneSkins, paint, waist, fromRoot, split, middle, mirror: onMirror };
 }
 
 /** The body's paint under the polo garment: shirt up to a little below the garment's neckline, skin above, so none shows. */
@@ -1036,16 +1100,31 @@ function skinnedFromArrays(rig, body, data, name, { positions, normals, weights,
   geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4));
   geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(SW, 4));
   geo.setIndex(index);
+  if (recording) {
+    // In the worker: its geometry alone, its material a recipe, made into her mesh on the page (fitter.js).
+    const mesh = new THREE.Mesh(geo);
+    mesh.name = name;
+    mesh.userData.recipe = material;
+    mesh.userData.fitId = ++fitIds;
+    rig.outfitParts.push(mesh);
+    return mesh;
+  }
+  const mesh = skinnedOn(body, geo, makeMaterial(material), name);
+  body.parent.add(mesh);
+  rig.outfitParts.push(mesh);
+  return mesh;
+}
+
+/** A garment's geometry as a mesh bound to her skeleton as her body is, not yet put under her (the caller adds it beside her body). */
+export function skinnedOn(body, geo, material, name) {
   const mesh = new THREE.SkinnedMesh(geo, material);
   mesh.name = name;
   mesh.castShadow = true;
   mesh.frustumCulled = false;
-  body.parent.add(mesh);
   mesh.position.copy(body.position);
   mesh.quaternion.copy(body.quaternion);
   mesh.scale.copy(body.scale);
   mesh.bind(body.skeleton, body.bindMatrix);
-  rig.outfitParts.push(mesh);
   return mesh;
 }
 
@@ -1069,18 +1148,20 @@ function addTop(rig, name, color, spec) {
   const tint = new THREE.Color(spec.plaid || spec.hoops ? '#ffffff' : color);
   const shading = [];
   for (const k of shade) shading.push(tint.r * k, tint.g * k, tint.b * k);
+  // Its material as a recipe (makeMaterial), so it can be fitted in the worker (#1641).
+  const at = fromRootOf(data);
   const fabric = (cut = {}) =>
     spec.plaid
-      ? plaidMaterial(color, data, { vertexColors: true, roughness: spec.roughness, side: THREE.DoubleSide }, cut)
+      ? ['plaid', color, at, { vertexColors: true, roughness: spec.roughness, side: THREE.DoubleSide }, cut]
       : spec.hoops && !cut.along && !cut.plain
-        ? hoopMaterial(color, spec.hoop, { vertexColors: true, roughness: spec.roughness, side: THREE.DoubleSide })
+        ? ['hoop', color, spec.hoop, { vertexColors: true, roughness: spec.roughness, side: THREE.DoubleSide }]
       : spec.quilt && !cut.along
-        ? giletMaterial(data, spec.quiltKind, { vertexColors: true, roughness: spec.roughness, side: THREE.DoubleSide })
+        ? ['gilet', at, spec.quiltKind, { vertexColors: true, roughness: spec.roughness, side: THREE.DoubleSide }]
         : spec.suit && !cut.plain
-          ? suitMaterial(data, { vertexColors: true, roughness: spec.roughness, side: THREE.DoubleSide })
+          ? ['suit', at, { vertexColors: true, roughness: spec.roughness, side: THREE.DoubleSide }]
           : spec.rib
-            ? ribMaterial(data, { vertexColors: true, roughness: spec.roughness, side: THREE.DoubleSide })
-            : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: spec.roughness ?? (spec === JUMPER ? 0.97 : 0.92), side: THREE.DoubleSide });
+            ? ['rib', at, { vertexColors: true, roughness: spec.roughness, side: THREE.DoubleSide }]
+            : ['standard', { vertexColors: true, roughness: spec.roughness ?? (spec === JUMPER ? 0.97 : 0.92), side: THREE.DoubleSide }];
   made.fabric = fabric;
   made.tint = tint;
   made.mesh = skinnedFromArrays(
@@ -1113,7 +1194,7 @@ function addTop(rig, name, color, spec) {
       // painted the polo's colour, flickered through as she shook (#1687). Face on, far short of the 4 mm out to the polo's cloth.
       // Both sides: under the cloth, deep in the crease under her bust where you look down an open neck, a few of its pieces are
       // turned over by the lift, and drawn one side only they left a hole onto her body, painted the polo's colour (#1726).
-      new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }),
+      ['standard', { vertexColors: true, roughness: 0.85, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }],
     );
     // Her body under it is painted the polo's colour: it shakes with her body's own weights, blended across her faces as her body's
     // are, or a few millimetres' difference brought the colour through it (bodyShakeView.js, #1687).
@@ -1149,16 +1230,14 @@ function addTop(rig, name, color, spec) {
   }
   if (spec.rib) setRibAt(made.mesh, shell.verts);
   if (spec.hoops) made.mesh.geometry.setAttribute('hoopAt', new THREE.Float32BufferAttribute(shell.verts.flatMap((v) => v.hoop ?? [0, 0]), 2)); // polo.js hoopCoords (#869)
-  if (spec.suit) suitFrame(made.mesh);
+  if (spec.suit) finish(rig, made.mesh, ['suit']);
   if (spec.quilt) {
-    // Its dirt is measured from its own hem to its top, and its quilting about her middle (giletMaterial).
-    const u = made.mesh.material.userData.gilet;
-    const at = (q) => new THREE.Vector3(...q).applyMatrix4(data.fromRoot).dot(u.giletUp.value) * u.giletMetre.value;
+    // Its dirt is measured from its own hem to its top, and its quilting about her middle (giletMaterial), in its axes as the material has them.
+    const u = giletAxes(data);
+    const at = (q) => new THREE.Vector3(...q).applyMatrix4(data.fromRoot).dot(u.up) * u.metre;
     const heights = shell.verts.map((q) => at(q.bind));
-    u.giletLow.value = Math.min(...heights);
-    u.giletHigh.value = Math.max(...heights);
-    const neck = new THREE.Vector3(...data.bones.Neck).applyMatrix4(data.fromRoot).multiplyScalar(u.giletMetre.value);
-    u.giletMiddle.value.set(neck.dot(u.giletAcross.value), neck.dot(u.giletFront.value));
+    const neck = new THREE.Vector3(...data.bones.Neck).applyMatrix4(data.fromRoot).multiplyScalar(u.metre);
+    finish(rig, made.mesh, ['quilt', Math.min(...heights), Math.max(...heights), neck.dot(u.across), neck.dot(u.front)]);
     // Its pockets (welts in its own cloth, unquilted, their openings dark) and a few bits of straw caught on it (gilet.js), as one mesh, one draw.
     const straw = buildStraw(shell, { seed: [...color].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7) });
     const hay = new THREE.Color(STRAW_COLOUR);
@@ -1177,7 +1256,7 @@ function addTop(rig, name, color, spec) {
     };
     for (const pk of built.pockets ?? []) add(pk, tint);
     add(straw, hay);
-    skinnedFromArrays(rig, body, data, `${name}Pockets`, { positions, normals: smoothArrayNormals(positions, index), weights, colors, index }, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: THREE.DoubleSide }));
+    skinnedFromArrays(rig, body, data, `${name}Pockets`, { positions, normals: smoothArrayNormals(positions, index), weights, colors, index }, ['standard', { vertexColors: true, roughness: 0.7, side: THREE.DoubleSide }]);
   }
   if (!placket) return made;
 
@@ -1190,10 +1269,10 @@ function addTop(rig, name, color, spec) {
     `${name}Placket`,
     { positions: placket.verts.map((q) => q.bind), normals: smoothArrayNormals(placket.verts.map((q) => q.bind), index), weights: placket.verts.map((q) => q.weights), uvs: placket.uv, index },
     spec.plaid
-      ? plaidMaterial(color, data, { roughness: spec.roughness, side: THREE.DoubleSide })
+      ? ['plaid', color, at, { roughness: spec.roughness, side: THREE.DoubleSide }]
       : spec.rib
-        ? ribMaterial(data, { color: tint.clone().multiplyScalar(spec.placketShade ?? 1), roughness: spec.roughness ?? 0.9, side: THREE.DoubleSide }) // a knitted band, no sewn stitches (#868)
-        : new THREE.MeshStandardMaterial({ color: tint.clone().multiplyScalar((spec.placketShade ?? 1) / new THREE.Color().setRGB(STITCH_BASE, 0, 0, THREE.SRGBColorSpace).r), map: placketStitches(), roughness: spec.roughness ?? 0.9, side: THREE.DoubleSide }),
+        ? ['rib', at, { color: rgb(tint.clone().multiplyScalar(spec.placketShade ?? 1)), roughness: spec.roughness ?? 0.9, side: THREE.DoubleSide }] // a knitted band, no sewn stitches (#868)
+        : ['standard', { color: rgb(tint.clone().multiplyScalar((spec.placketShade ?? 1) / new THREE.Color().setRGB(STITCH_BASE, 0, 0, THREE.SRGBColorSpace).r)), map: ['stitches'], roughness: spec.roughness ?? 0.9, side: THREE.DoubleSide }],
   );
   if (spec.rib) setRibAt(made.placketMesh, placket.verts); // a cardigan's bands, ribbed up and down as the rest of it
   const positions = [];
@@ -1235,7 +1314,7 @@ function addTop(rig, name, color, spec) {
     data,
     `${name}Buttons`,
     { positions, normals: smoothArrayNormals(positions, tris), weights, colors, index: tris },
-    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.32, metalness: spec.buttonMetal ?? (spec.buttonColour ? 0.6 : 0), side: THREE.DoubleSide }),
+    ['standard', { vertexColors: true, roughness: 0.32, metalness: spec.buttonMetal ?? (spec.buttonColour ? 0.6 : 0), side: THREE.DoubleSide }],
   );
   return made;
 }
@@ -1363,7 +1442,7 @@ function addLogo(rig, body, data, logo, tint, spec = {}, name = 'poloLogo') {
   const shirt = tint.clone().convertLinearToSRGB();
   // A thread of its own (a firm's colours), or the one that stands out most from the shirt; a badge (#869) is in its own colours.
   const thread = spec.badge ? new THREE.Color('#ffffff') : new THREE.Color(spec.thread ?? logoThread([shirt.r, shirt.g, shirt.b]));
-  const map = spec.badge ? badgeMap(spec.colours) : spec.text ? wordLogo(spec.text) : hareLogo();
+  const map = spec.badge ? ['badge', spec.colours] : spec.text ? ['word', spec.text] : ['hare'];
   const index = logo.tris.flat();
   const positions = logo.verts.map((q) => q.bind);
   skinnedFromArrays(
@@ -1372,7 +1451,7 @@ function addLogo(rig, body, data, logo, tint, spec = {}, name = 'poloLogo') {
     data,
     name,
     { positions, normals: smoothArrayNormals(positions, index), weights: logo.verts.map((q) => q.weights), uvs: logo.uv, index },
-    new THREE.MeshStandardMaterial({ color: thread, map, alphaTest: 0.5, roughness: spec.badge ? 0.85 : 0.75, side: THREE.DoubleSide }),
+    ['standard', { color: rgb(thread), map, alphaTest: 0.5, roughness: spec.badge ? 0.85 : 0.75, side: THREE.DoubleSide }],
   );
 }
 
@@ -1400,7 +1479,7 @@ function makeCollar(rig, top, over, color, collarSpec, name) {
     data,
     name,
     { positions: collar.verts.map((q) => q.bind), normals: smoothNormals(collar), weights: collar.verts.map((q) => q.weights), colors, uvs: collar.uv, index: collar.tris.flat() },
-    top.fabric ? top.fabric({ along: true }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, side: THREE.DoubleSide }),
+    top.fabric ? top.fabric({ along: true }) : ['standard', { vertexColors: true, roughness: 0.92, side: THREE.DoubleSide }],
   );
   return collar;
 }
@@ -1591,7 +1670,7 @@ function addCrop(rig, color) {
     data,
     'cropTop',
     { positions: built.shell.verts.map((q) => q.bind), normals: built.shell.normals, weights: built.shell.verts.map((q) => q.weights), colors, index: built.shell.tris.flat() },
-    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide }),
+    ['standard', { vertexColors: true, roughness: 0.6, side: THREE.DoubleSide }],
   );
   const g = built.groove;
   if (g) {
@@ -1606,7 +1685,7 @@ function addCrop(rig, color) {
       data,
       'cropGroove',
       { positions: g.verts.map((q) => q.bind), normals: g.verts.map((q) => q.normal), weights: g.verts.map((q) => q.weights), colors: shading, index: g.tris.flat() },
-      new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true }),
+      ['standard', { vertexColors: true, roughness: 0.85, flatShading: true }],
     );
   }
 }
@@ -1622,15 +1701,29 @@ function addCoat(rig, color, under = null, spec = COAT) {
   if (under) tuckUnder(under, coat);
   hideUnder(under, coat);
   wear(rig, 'coatCollar', [sig(coat)], () => addCoatCollar(rig, coat));
-  // The hood is sized to her head as measured from everything on her that her head carries (helmetView.js, measureHead: her hair,
-  // a collar's top), so it is kept only while all she has on under it is; kept, it is hers again (setHood).
+  // Its hood is made on the page once she is fitted (wearHood), from where the coat's neck is and her head as measured then: what it needs
+  // of the coat worked out here, once for each coat.
+  coat.hoodFrame ??= hoodFrame(coat.data, coat.built.shell);
+  rig.fitting.hoodFor = { coat: `${fittingTag}${coat.gen}`, frame: coat.hoodFrame, tint: rgb(coat.tint) };
+  return coat;
+}
+
+/**
+ * The coat's hood (#1641: on the page, after her body garments and feet, however they were fitted). It is sized to her head as measured
+ * from everything on her that her head carries (helmetView.js, measureHead: her hair, a collar's top), so it is kept only while all she
+ * has on is; kept, it is hers again (setHood).
+ */
+function wearHood(rig, hoodFor) {
+  if (!hoodFor) {
+    rig.hood = null;
+    return;
+  }
   const worn = [...rig.fitting.next.values()].map((e) => e.made?.gen ?? e.key);
-  const kept = wear(rig, 'hood', [sig(coat), worn], () => {
-    addHood(rig, coat.data, coat.built.shell, coat.tint.clone());
+  const kept = wear(rig, 'hood', [hoodFor.coat, worn], () => {
+    addHood(rig, hoodFor.frame, new THREE.Color(...hoodFor.tint.rgb));
     return { hood: rig.hood };
   });
   rig.hood = kept?.hood ?? null;
-  return coat;
 }
 
 /** A logo of the outfit's own (a firm's name, `{ text, thread }`) over a top's: none leaves the top's as it is. */
@@ -1646,6 +1739,13 @@ function wearGilet(rig, style, jumper) {
   return wearTop(rig, 'gilet', style.gilet, spec);
 }
 
+/** Her up, across and front in a garment mesh's own space, and its units to metres, as a gilet's material has them. */
+function giletAxes(data) {
+  const scale = new THREE.Vector3().setFromMatrixScale(data.fromRoot).x;
+  const dir = (x, y, z) => new THREE.Vector3(x, y, z).transformDirection(data.fromRoot);
+  return { up: dir(0, 1, 0), across: dir(1, 0, 0), front: dir(0, 0, 1), metre: 1 / scale };
+}
+
 /**
  * A quilted gilet's cloth, drawn by its material from the stored shape as the plaid's check is: the stitching (diamonds, or channels
  * across her) a dark line, the cloth puffed up between (shaded and bumped, so the light catches each puff), and the dirt of being worn
@@ -1653,14 +1753,12 @@ function wearGilet(rig, style, jumper) {
  */
 function giletMaterial(data, kind, options = {}) {
   const mat = new THREE.MeshStandardMaterial(options);
-  const scale = new THREE.Vector3().setFromMatrixScale(data.fromRoot).x;
-  // Her up, across and front in the mesh's own space, and its units to metres.
-  const dir = (x, y, z) => new THREE.Vector3(x, y, z).transformDirection(data.fromRoot);
+  const axes = giletAxes(data);
   const uniforms = {
-    giletUp: { value: dir(0, 1, 0) },
-    giletAcross: { value: dir(1, 0, 0) },
-    giletFront: { value: dir(0, 0, 1) },
-    giletMetre: { value: 1 / scale },
+    giletUp: { value: axes.up },
+    giletAcross: { value: axes.across },
+    giletFront: { value: axes.front },
+    giletMetre: { value: axes.metre },
     giletLow: { value: 0 },
     giletHigh: { value: 1 },
     giletDiamond: { value: kind === 'channel' ? 0 : 1 },
@@ -2101,16 +2199,18 @@ function addCoatCollar(rig, coat) {
       data,
       'coatCollar',
       { positions: collar.verts.map((q) => q.bind), normals: smoothNormals(collar), weights: collar.verts.map((q) => q.weights), colors, index: collar.tris.flat() },
-      new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide }),
+      ['standard', { vertexColors: true, roughness: 1, side: THREE.DoubleSide }],
     );
   }
   return collar;
 }
 
-function addHood(rig, data, shell, tint) {
-  const head = measureHead(rig);
+/**
+ * What the hood needs of the coat and her body (#1641, worked out where the coat is fitted): a point her head carries alone and one her
+ * chest does, the coat's neck edge round the back and sides, and its back down her middle. Null if there is no hood to make.
+ */
+function hoodFrame(data, shell) {
   const neck = data.bones.Neck;
-  const body = bodyMesh(rig);
   // A point of her body her head carries (near enough) alone, and one her chest does: the hood is skinned between the two.
   const anchor = (name) => {
     let best = null;
@@ -2123,14 +2223,12 @@ function addHood(rig, data, shell, tint) {
   };
   const headAt = anchor('Head');
   const chestAt = anchor('Spine2') ?? anchor('Spine1');
-  if (!head || !headAt || !chestAt) return;
+  if (!headAt || !chestAt) return null;
   // The coat's neck edge round the back and sides: how high it is and how far out from the middle of her neck.
   const edge = shell.verts.filter((v) => v.edge === 'neck' && !v.apart && v.rest[2] < neck[2] + 0.02);
-  if (edge.length < 4) return;
+  if (edge.length < 4) return null;
   const y = edge.reduce((s, v) => s + v.rest[1], 0) / edge.length;
   const radius = edge.reduce((s, v) => s + Math.hypot(v.rest[0] - neck[0], v.rest[2] - neck[2]), 0) / edge.length;
-  // Up, it comes down over the collar on to her shoulders, just beyond the collar's fall, so it plainly joins the coat.
-  const up = buildHood(head, { y: y - 0.01, radius: radius + COAT_COLLAR.out + 0.008, x: neck[0], z: neck[2] });
   // The coat's back down her middle, 1 cm at a time, for the hood lying on it.
   const back = new Map();
   for (const v of shell.verts) {
@@ -2138,6 +2236,19 @@ function addHood(rig, data, shell, tint) {
     const k = Math.round(v.rest[1] * 100);
     back.set(k, Math.min(back.get(k) ?? Infinity, v.rest[2]));
   }
+  const pick = ({ skin, weights }) => ({ skin, weights });
+  return { neck, y, radius, back: [...back], headAt: pick(headAt), chestAt: pick(chestAt), fromRoot: fromRootOf(data) };
+}
+
+function addHood(rig, frame, tint) {
+  const head = measureHead(rig);
+  if (!head || !frame) return;
+  const { neck, y, radius, headAt, chestAt } = frame;
+  const data = dataFrom(frame.fromRoot);
+  const body = bodyMesh(rig);
+  // Up, it comes down over the collar on to her shoulders, just beyond the collar's fall, so it plainly joins the coat.
+  const up = buildHood(head, { y: y - 0.01, radius: radius + COAT_COLLAR.out + 0.008, x: neck[0], z: neck[2] });
+  const back = new Map(frame.back);
   const backAt = (yy) => {
     const k = Math.round(yy * 100);
     for (let d = 0; d < 6; d++) for (const j of [k - d, k + d]) if (back.has(j)) return back.get(j);
@@ -2800,23 +2911,19 @@ function addBottom(rig, color, coat = false, kind = 'shorts', tucked = true) {
   const tint = new THREE.Color(kind === 'shorts' || kind === 'boiler' ? color : BOTTOM_COLOURS[kind]);
   const colors = [];
   for (const k of shade) colors.push(tint.r * k, tint.g * k, tint.b * k);
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, side: THREE.DoubleSide });
   const mesh = skinnedFromArrays(
     rig,
     body,
     data,
     kind,
     { positions: shell.verts.map((q) => q.bind), normals: shell.normals, weights: shell.verts.map((q) => q.weights), colors, index: shell.tris.flat() },
-    mat,
+    ['standard', { vertexColors: true, roughness: 0.88, side: THREE.DoubleSide }],
   );
   if (kind === 'shorts') return;
-  mesh.updateMatrixWorld(true);
   const hemU = Math.max(...legs.map((l) => l[0]));
-  const metre = 1 / mesh.matrixWorld.getMaxScaleOnAxis();
-  // A boiler suit's fly (#185): down the front middle from its waist seam to the crotch, below the top's studs.
-  const flyX = kind === 'boiler' ? (data.bones.Hips?.[0] ?? 0) / metre : null;
-  const uniforms = bottomsMaterial(mat, mesh.geometry, kind, { legs, metre, uHem: hemU, cuffU: !tucked && cut.cuff ? cut.cuff / shinLength(data) : 0, tuckU: tucked ? cut.tuckFrom : 0, flyX });
-  trackBend(mesh, rig, uniforms);
+  // A boiler suit's fly (#185): down the front middle from its waist seam to the crotch, below the top's studs (runFinish).
+  const hipsX = kind === 'boiler' ? data.bones.Hips?.[0] ?? 0 : null;
+  finish(rig, mesh, ['bottoms', kind, { legs, uHem: hemU, cuffU: !tucked && cut.cuff ? cut.cuff / shinLength(data) : 0, tuckU: tucked ? cut.tuckFrom : 0 }, hipsX]);
 }
 
 const DUNGAREE_CLEAR = 0.005; // a bib stands at least this far out from the top under it (m)
@@ -2852,14 +2959,11 @@ function addDungarees(rig, style, unders) {
     const c = [cloth, metal, thread][built.tone[i]] ?? cloth;
     colors.push(c.r * k, c.g * k, c.b * k);
   });
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide });
   const { shell } = built;
+  const mat = ['standard', { vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }];
   const mesh = skinnedFromArrays(rig, body, data, 'dungarees', { positions: shell.verts.map((q) => q.bind), normals: shell.normals, weights: shell.verts.map((q) => q.weights), colors, index: shell.tris.flat() }, mat);
-  mesh.updateMatrixWorld(true);
-  const metre = 1 / mesh.matrixWorld.getMaxScaleOnAxis();
   const uHem = Math.max(...built.legs.map((l) => l[0]));
-  const uniforms = bottomsMaterial(mat, mesh.geometry, 'dungarees', { legs: built.legs, metre, uHem, tuckU: DUNGAREES.tuckFrom, metal: built.metal });
-  trackBend(mesh, rig, uniforms);
+  finish(rig, mesh, ['bottoms', 'dungarees', { legs: built.legs, uHem, tuckU: DUNGAREES.tuckFrom, metal: built.metal }, null]);
   // Under a jumper or a wax jacket the bib, which hangs off her below her bust, is drawn in under it as far as it needs.
   return { data, built, spec: DUNGAREES, mesh, pristine: shell.verts.map((v) => [v.rest, v.bind]), applied: [], wanted: [], tuck: { most: 0.035, gap: 0.005 }, hideEdges: true };
 }
@@ -2884,18 +2988,19 @@ function addGarments(rig, outfit) {
   withPosedBody(rig, () => fitGarments(rig, outfit));
 }
 
+/**
+ * Everything she has on, in four parts (#1641): what goes on her head and hands and her body garments and feet, then the coat's hood.
+ * The body garments are the part fitted in a worker in play (fitter.js, fitBodyRecorded); the rest needs her posed body or her hair.
+ */
 function addEachGarment(rig, outfit) {
-  // The day's outfit (outfits.js): her polo; a plaid shirt buttoned or open over it; a second polo over hers; or a crop-top. Then
-  // the jumper over whatever she has on, then the collars from the inside out, each lying over everything outside its top and the
-  // collar under it; under a buttoned plaid, her polo's collar is worn out over the plaid's instead.
+  wearHead(rig, outfit);
+  (bodyInstead ?? wearBody)(rig, outfit);
+  wearFeet(rig, outfit);
+  wearHood(rig, rig.fitting.hoodFor);
+}
+
+function wearHead(rig, outfit) {
   const style = outfit.style ?? {};
-  const kind = style.kind ?? 'polo';
-  const open = outfit.poloOpen ?? 0;
-  // Under a jumper an open collar keeps its done-up points: longer, they crumpled over the jumper's ribbed neck.
-  const pop = (spec) => ({ ...spec, ...(style.popped ? { popped: true } : {}), ...(outfit.jumper ? { openPoints: null } : {}) });
-  let polo = null;
-  let outer = null;
-  const shirtTie = kind === 'shirtTie';
   // first: the hood squashes her hair as the ponytail leaves it (a change to it fits her afresh, refitOutfit)
   wear(rig, 'ponytail', ponytailKey(style), () => (style.ponytail ? addPonytail(rig, style) : null));
   // What she has on for the weather (accessories.js): what goes on her head fitted to her hair as the ponytail leaves it, and gloves.
@@ -2908,6 +3013,37 @@ function addEachGarment(rig, outfit) {
     hairBand: head.hairBand ? wear(rig, 'hairBand', [style.hairBand, hair], () => addHairBand(rig, style.hairBand)) : null,
   };
   if (style.gloves) wear(rig, 'gloves', [style.gloves], () => addGloves(rig, style.gloves));
+}
+
+/** What goes round her waist and on her legs and feet that is fitted round her posed body (fittedShell's rays): on the page, always. */
+function wearFeet(rig, outfit) {
+  const style = outfit.style ?? {};
+  const suited = !!outfit.overalls;
+  // Her jumper tied round her waist by its sleeves (#186), over her bottoms and the hem of her top; covered by a wax jacket or a suit.
+  if (outfit.jumperTied && !suited && !outfit.coat) wear(rig, 'tiedJumper', [outfit.jumperTied], () => addTiedJumper(rig, outfit.jumperTied));
+  if (outfit.kneePockets) wear(rig, 'kneePockets', [outfit.kneePockets], () => addKneePockets(rig, outfit.kneePockets));
+  if (outfit.boots) wear(rig, 'boots', [outfit.boots], () => addBoots(rig, outfit.boots));
+  // The boiler suit's rule pocket down the outside of her right thigh.
+  if (suited) wear(rig, 'rulePocket', [outfit.overalls], () => addRulePocket(rig, outfit.overalls));
+  const feet = feetOf(style);
+  if (outfit.wellies && feet.trainers) wear(rig, 'trainers', [TRAINER_COLOUR], () => addTrainers(rig));
+  else if (outfit.wellies) wear(rig, 'wellies', [outfit.wellies, feet.socks], () => addWellies(rig, outfit.wellies, feet.socks)); // socks drawn with the shaft
+}
+
+/** Her body garments (#1641): pure work on her body data and what is fitted on it, so it can be done in a worker (fitBodyRecorded). */
+function wearBody(rig, outfit) {
+  // The day's outfit (outfits.js): her polo; a plaid shirt buttoned or open over it; a second polo over hers; or a crop-top. Then
+  // the jumper over whatever she has on, then the collars from the inside out, each lying over everything outside its top and the
+  // collar under it; under a buttoned plaid, her polo's collar is worn out over the plaid's instead.
+  const style = outfit.style ?? {};
+  const kind = style.kind ?? 'polo';
+  const open = outfit.poloOpen ?? 0;
+  // Under a jumper an open collar keeps its done-up points: longer, they crumpled over the jumper's ribbed neck.
+  const pop = (spec) => ({ ...spec, ...(style.popped ? { popped: true } : {}), ...(outfit.jumper ? { openPoints: null } : {}) });
+  let polo = null;
+  let outer = null;
+  const shirtTie = kind === 'shirtTie';
+  rig.fitting.hoodFor = null;
   // Her sleeves pushed or rolled up when she's working or hot (#186, sleeves.js): not under a wax jacket's sleeves or in a boiler suit.
   const suited = !!outfit.overalls;
   const sleevesUp = !!outfit.sleevesUp && !outfit.coat && !suited;
@@ -2957,8 +3093,6 @@ function addEachGarment(rig, outfit) {
   const jumperCut = cardigan ? (sleevesUp ? JUMPER_PUSHED_OVER_CARDIGAN : JUMPER_OVER_CARDIGAN) : sleevesUp ? JUMPER_PUSHED : JUMPER; // roomier over a cardigan (#868)
   // Over a rugby shirt it stands clear of her shorts at her hips (#869): the heavy cotton stood clear of them there came 6 mm through it.
   const jumper = layers.includes('jumper') ? wearTop(rig, 'jumper', outfit.jumper, rugby ? { ...jumperCut, clearShorts: 0.022 } : jumperCut) : null;
-  // Her jumper tied round her waist by its sleeves (#186), over her bottoms and the hem of her top; covered by a wax jacket or a suit.
-  if (outfit.jumperTied && !suited && !outfit.coat) wear(rig, 'tiedJumper', [outfit.jumperTied], () => addTiedJumper(rig, outfit.jumperTied));
   // The top under a jumper tucked inside it, as a polo is under a shirt: in the hollow under her bust, pushed further out, the
   // jumper crossed back inside it and the top showed through (#1143).
   const top = cardigan ?? outer ?? polo;
@@ -3031,15 +3165,11 @@ function addEachGarment(rig, outfit) {
   // A cardigan's patch pockets lie on it at her hips, wholly under any layer over it: drawn, they came through a jumper and the wax jacket (#868).
   for (const part of rig.outfitParts) if (part.name === 'cardiganPockets') part.visible = layers.length === 0;
   if (outfit.softshell) addSoftshell(rig, outfit.softshell, outfit.logo, jumper ?? top);
-  if (outfit.kneePockets) wear(rig, 'kneePockets', [outfit.kneePockets], () => addKneePockets(rig, outfit.kneePockets));
-  if (outfit.boots) wear(rig, 'boots', [outfit.boots], () => addBoots(rig, outfit.boots));
-  // Her bottoms and what is on her feet for the day (bottoms.js): her shorts, or long ones tucked into her wellies or down over trainers.
+  // Her bottoms for the day (bottoms.js): her shorts, or long ones tucked into her wellies or down over trainers.
   const feet = feetOf(style);
   if (suit) {
-    // The suit's legs in place of her own bottoms, which are inside them, hanging over the tops of her wellies (or her trainers), and the
-    // rule pocket down the outside of her right thigh.
+    // The suit's legs in place of her own bottoms, which are inside them, hanging over the tops of her wellies (or her trainers).
     wear(rig, 'boiler', [outfit.overalls], () => addBottom(rig, outfit.overalls, true, 'boiler', false));
-    wear(rig, 'rulePocket', [outfit.overalls], () => addRulePocket(rig, outfit.overalls));
   } else if (outfit.shorts && !dungarees) {
     // Dungarees set over a crop-top from the panel or console aren't built (no top to lay them on): her jeans instead (#870).
     const kind = bottomsOf(style) === 'dungarees' ? 'jeans' : bottomsOf(style);
@@ -3048,8 +3178,24 @@ function addEachGarment(rig, outfit) {
     const covered = !!outfit.coat || !!outfit.jumperTied;
     wear(rig, 'shorts', [outfit.shorts, covered, kind, tucked], () => addBottom(rig, outfit.shorts, covered, kind, tucked));
   }
-  if (outfit.wellies && feet.trainers) wear(rig, 'trainers', [TRAINER_COLOUR], () => addTrainers(rig));
-  else if (outfit.wellies) wear(rig, 'wellies', [outfit.wellies, feet.socks], () => addWellies(rig, outfit.wellies, feet.socks)); // socks drawn with the shaft
+  settleTops(rig.fitting);
+}
+
+/**
+ * Once every body garment is on: tucks asked of a kept top last time and not this (a jumper taken off) undone, and one with nothing over it
+ * now drawn whole again.
+ */
+function settleTops(job) {
+  for (const { made } of job.next.values()) {
+    if (!made?.pristine) continue;
+    settle(made);
+    if (made.hiddenKey && made.hiddenIn !== job.pass) {
+      made.mesh.geometry.setIndex(made.built.shell.tris.flat());
+      // and its placket and buttons whole again (#1657)
+      for (const m of [made.placketMesh, made.buttonsMesh]) if (m?.userData.shellIndex) showOnly(m, m.userData.shellIndex, m.userData.shellIndex);
+      made.hiddenKey = null;
+    }
+  }
 }
 
 /**
@@ -3074,7 +3220,7 @@ function addTie(rig, shirt, polo, poloCollar, color, style) {
     data,
     'tie',
     { positions: tie.verts.map((q) => q.bind), normals: smoothNormals(tie), weights: tie.verts.map((q) => q.weights), colors, index: tie.tris.flat() },
-    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, side: THREE.DoubleSide }), // woven silk has a little sheen
+    ['standard', { vertexColors: true, roughness: 0.55, side: THREE.DoubleSide }], // woven silk has a little sheen
   );
   return tie;
 }
@@ -3228,7 +3374,8 @@ export function refitOutfit(rig, outfit, { fresh = false } = {}) {
 export function describeFitting(rig) {
   const f = rig.lastFitting;
   if (!f) return 'not fitted yet';
-  const ms = Number.isFinite(f.ms) ? `${Math.round(f.ms)} ms: ` : '';
+  // Fitted in a worker (#1641): its time off the frame as well as the page's for the swap.
+  const ms = Number.isFinite(f.ms) ? `${Math.round(f.ms)} ms${Number.isFinite(f.workerMs) ? ` on the page, ${Math.round(f.workerMs)} in the worker` : ''}: ` : '';
   return `${ms}built ${f.built.join(', ') || 'nothing'}; kept ${f.kept.join(', ') || 'nothing'}`;
 }
 
@@ -3248,6 +3395,8 @@ const ponytailKey = (style = {}) => (style.ponytail ? ['ponytail', style.band ??
 // hood is measured from all she has on), each put back as it's kept; and this one's as they are worn or built (`next`).
 let fittingPass = 0;
 let garmentGen = 0;
+let bodyInstead = null; // her body garments as a worker fitted them, put on in place of wearBody (refitWithBody)
+let fittingTag = ''; // 'w' in the worker, so its garments' numbers can't be taken for the page's in a key (wearHood)
 
 function fitGarments(rig, outfit) {
   const old = rig.wardrobe ?? new Map();
@@ -3260,18 +3409,7 @@ function fitGarments(rig, outfit) {
   rig.fitting = job;
   try {
     addEachGarment(rig, outfit);
-    const now = [...job.next.values()];
-    for (const { made } of now) {
-      if (!made?.pristine) continue;
-      settle(made); // tucks asked of it last time and not this (a jumper taken off) undone
-      if (made.hiddenKey && made.hiddenIn !== job.pass) {
-        made.mesh.geometry.setIndex(made.built.shell.tris.flat());
-        // and its placket and buttons whole again (#1657)
-        for (const m of [made.placketMesh, made.buttonsMesh]) if (m?.userData.shellIndex) showOnly(m, m.userData.shellIndex, m.userData.shellIndex);
-        made.hiddenKey = null;
-      }
-    }
-    const keep = new Set(now);
+    const keep = new Set(job.next.values());
     for (const e of old.values()) if (!keep.has(e)) for (const part of e.parts) disposePart(part);
     rig.wardrobe = job.next;
     rig.lastFitting = { built: job.built, kept: job.kept };
@@ -3339,3 +3477,123 @@ function sig(piece) {
 }
 
 const shellOf = (piece) => (piece.built ? piece.built.shell : piece);
+
+// ---- Fitting her body garments in a worker (#1641; fitter.js runs both ends) ----
+
+/** Whether a refit for `outfit` has to fit her afresh, on the page: nothing fitted yet, or her ponytail changed (refitOutfit). */
+export function needsFreshFit(rig, outfit) {
+  return !rig.wardrobe || rig.wardrobe.get('ponytail')?.key !== JSON.stringify(ponytailKey(outfit.style));
+}
+
+/** Her body painted for `outfit` under her clothes (bodyColours), as restyle and reshirt do before a refit. */
+export function repaintBody(rig, outfit) {
+  repaint(rig, outfit);
+}
+
+/**
+ * Her own and covered body data as the worker takes it: plain arrays, her palette as each point's band and `middle` drawn again there from
+ * `mirror`. In her rest pose, after her hair is done, as a fitting would have it.
+ */
+export function packedBodyData(rig) {
+  const body = bodyMesh(rig);
+  const pack = (d) => ({ ...d, paint: d.verts.map((_, i) => d.paint(i)), middle: null, fromRoot: fromRootOf(d) });
+  let out = null;
+  rig.withRestPose(() => {
+    out = { own: pack(freshBodyData(rig, body, false)), cover: pack(freshBodyData(rig, body, true)), bones: Object.keys(rig.bones) };
+  });
+  return out;
+}
+
+/** Body data from packedBodyData, whole again (in the worker). */
+export function unpackBodyData(d) {
+  const bands = d.paint;
+  return { ...d, paint: (i) => bands[i], fromRoot: new THREE.Matrix4().fromArray(d.fromRoot), middle: frontMiddle(d.verts, (i) => d.mirror[i], d.bones.Neck) };
+}
+
+/**
+ * Fits her body garments in the worker (wearBody) on `rig`, a stand-in holding her body data (`bodyData`), her bones by name and her last
+ * body fitting (`wardrobe`): meshes are bare geometry with their material's recipe and finishing steps, numbered (`userData.fitId`).
+ * Returns the fitting (its `next` garments, `built`, `kept` and `hoodFor`). A fitting that fails leaves her to be fitted afresh.
+ */
+export function fitBodyRecorded(rig, outfit) {
+  const old = rig.wardrobe ?? new Map();
+  const job = { old, next: new Map(), pass: ++fittingPass, built: [], kept: [], hoodFor: null };
+  for (const e of old.values()) {
+    if (e.made?.pristine) e.made.wanted = [];
+    e.homes = [];
+  }
+  rig.fitting = job;
+  rig.outfitParts = [];
+  recording = true;
+  fittingTag = 'w';
+  try {
+    wearBody(rig, outfit);
+    const keep = new Set(job.next.values());
+    for (const e of old.values()) if (!keep.has(e)) for (const part of e.parts) disposePart(part);
+    rig.wardrobe = job.next;
+    return job;
+  } catch (e) {
+    rig.wardrobe = null;
+    throw e;
+  } finally {
+    recording = false;
+    fittingTag = '';
+    rig.fitting = null;
+  }
+}
+
+/** A garment mesh made on the page from the worker's arrays (fitter.js): bound to her skeleton, not yet under her. */
+export function meshFromArrays(rig, { name, attributes, index, recipe, userData, visible }) {
+  const body = bodyMesh(rig);
+  const geo = new THREE.BufferGeometry();
+  for (const [key, [array, itemSize]] of Object.entries(attributes)) geo.setAttribute(key, new THREE.BufferAttribute(array, itemSize));
+  if (index) geo.setIndex(new THREE.BufferAttribute(index, 1));
+  const mesh = skinnedOn(body, geo, makeMaterial(recipe), name);
+  Object.assign(mesh.userData, userData);
+  mesh.visible = visible;
+  return mesh;
+}
+
+/**
+ * Refits her as refitOutfit does, with her body garments put on by `putOn(rig)` in place of fitting them (fitter.js: as the worker fitted
+ * them). `putOn` calls wearFitted for each and sets `rig.fitting.hoodFor`.
+ */
+export function refitWithBody(rig, outfit, putOn) {
+  bodyInstead = putOn;
+  try {
+    refitOutfit(rig, outfit);
+  } finally {
+    bodyInstead = null;
+  }
+}
+
+/**
+ * One of her body garments as the worker fitted it: kept while it is the same build of it (`gen`, the worker's), else its `parts` put on her
+ * beside her body and finished (runFinish). Only inside refitWithBody.
+ */
+export function wearFitted(rig, name, gen, parts) {
+  return wear(rig, name, ['fitted', gen], () => {
+    const body = bodyMesh(rig);
+    for (const part of parts) {
+      body.parent.add(part);
+      for (const step of part.userData.finish ?? []) runFinish(rig, part, step);
+      delete part.userData.finish;
+    }
+    rig.outfitParts.push(...parts);
+    return {};
+  });
+}
+
+/** Her garments as worn now, by name, and the meshes of each (for fitter.js to take up a fitting made on the page). */
+export function wornGarments(rig) {
+  return rig.wardrobe ?? new Map();
+}
+
+/** Marks a garment fitted on the page as the worker's build `gen` of it, so the next refitWithBody keeps it (fitter.js, adopting). */
+export function adoptGarment(rig, name, gen) {
+  const e = rig.wardrobe?.get(name);
+  if (!e) return;
+  e.key = JSON.stringify(['fitted', gen]);
+  // Its cloth is the worker's to tuck from now on: kept on the page as its build alone, so a refit there never settles it back (settle).
+  if (e.made && typeof e.made === 'object') e.made = { gen: e.made.gen };
+}
