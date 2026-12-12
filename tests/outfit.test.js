@@ -348,8 +348,8 @@ describe('a change of clothes fitted in a worker', () => {
     const fitter = fitterFor(amy.rig);
     await fitter.adopt(day);
     let ahead;
-    const hoodFirst = fitter.hoodFirst.bind(fitter);
-    fitter.hoodFirst = (r) => (hoodFirst(r), (ahead = amy.rig.hoodAhead?.hood));
+    const swapIn = fitter.swapIn.bind(fitter);
+    fitter.swapIn = (o, r) => ((ahead = amy.rig.hoodAhead?.hood), swapIn(o, r)); // as the swap finds it, built ahead (#1642)
     await fitter.refit(outfit);
     expect(ahead?.up).toBeTruthy();
     expect(amy.rig.hood).toBe(ahead); // built before the swap (#1642), and the very one she has on
@@ -428,6 +428,24 @@ describe('a change of clothes fitted in a worker', () => {
     expect(fitter.swaps).toHaveLength(steps.length - 1);
     amy.rig.hoodIsUp = ref.rig.hoodIsUp = false;
   }, 240000);
+
+  // The hood kept through a change under the coat (#1642): sized to her own head and hair, so a button or a jumper under the coat leaves it
+  // as it is, and she is still exactly as a fresh fitting would have her.
+  it('keeps her hood through a button and a jumper under her coat', async () => {
+    const outfit = lib.withCoat(base('polo', { ponytail: true, band: '#151515' }), '#4b4a32');
+    lib.refitOutfit(amy.rig, outfit, { fresh: true });
+    const fitter = fitterFor(amy.rig);
+    await fitter.adopt(outfit);
+    const hood = amy.rig.hood;
+    expect(hood?.up).toBeTruthy();
+    for (const next of [{ ...outfit, poloOpen: 3 }, lib.withJumper({ ...outfit, poloOpen: 3 }, '#3b5a7a')]) {
+      await fitter.refit(next);
+      expect(amy.rig.lastFitting.kept).toContain('hood');
+      expect(amy.rig.hood).toBe(hood);
+      lib.refitOutfit(ref.rig, next, { fresh: true });
+      same(snapshot(amy.rig), snapshot(ref.rig), JSON.stringify(next.poloOpen) + (next.jumper ?? ''));
+    }
+  }, 120000);
 
   // A garment readied before the swap (#1642): its mud and its shake's weights on it out of sight, and its shader the very one it would
   // have had put on her at the swap (another one is built in the frame she first shows in it).

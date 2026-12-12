@@ -1726,13 +1726,14 @@ function addCoat(rig, color, under = null, spec = COAT) {
  * top included, it was built again for any change under the coat, a button among them); kept, it is hers again (setHood).
  */
 function wearHood(rig, hoodFor) {
+  const ahead = rig.hoodAhead;
+  rig.hoodAhead = null;
   if (!hoodFor) {
+    if (ahead) for (const part of ahead.parts) disposePart(part); // built for a coat she no longer has on
     rig.hood = null;
     return;
   }
   const key = hoodKey(rig, hoodFor, rig.fitting.next);
-  const ahead = rig.hoodAhead;
-  rig.hoodAhead = null;
   const kept = wear(rig, 'hood', key, () => {
     if (ahead?.key === JSON.stringify(key)) {
       // Built before the swap from the same coat, head and hair (hoodAhead): the very same hood, put on her now.

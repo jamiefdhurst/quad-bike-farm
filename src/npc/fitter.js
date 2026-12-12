@@ -224,8 +224,9 @@ export class Fitter {
       if (epoch !== this.epoch) continue; // fitted on the page while her meshes were being made
       if (this.wanted) continue; // a newer change was asked for while this one was building: that one goes on her
       if (r.hoodFor) {
-        await this.turn(() => (epoch === this.epoch ? this.hoodFirst(r) : null)); // the coat's hood, a turn of its own
+        await this.turn(() => (epoch === this.epoch ? hoodAhead(this.rig, r.hoodFor) : null), true); // the hood, first in its frame
         if (epoch !== this.epoch || this.wanted) continue;
+        await Promise.all((this.rig.hoodAhead?.parts ?? []).map((m) => this.turn(() => this.ready(m)))); // and readied, a turn each
       }
       await this.turn(() => (epoch === this.epoch ? this.swapIn(outfit, r) : null), true);
     }
@@ -303,12 +304,6 @@ export class Fitter {
       this.pending.delete(id);
     }
     this.last = r;
-  }
-
-  /** The coat's hood the swap will put on her, built and readied out of sight (outfit.js hoodAhead, #1642). */
-  hoodFirst(r) {
-    hoodAhead(this.rig, r.hoodFor);
-    for (const m of this.rig.hoodAhead?.parts ?? []) this.ready(m);
   }
 
   /** A mesh readied before it goes on her, as `absorb` readies each (her mud, then her shake's weights). */

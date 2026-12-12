@@ -11194,9 +11194,8 @@ export class Game {
     const dt = Math.min(this.timer.getDelta(), MAX_FRAME_DT);
     const input = this.input;
     this.pollPad(dt);
-    // Paused: the farm as it stands behind the card and nothing else, so no time passes for anything. Nothing moves, so it is drawn when
-    // the pause starts or the window changes, and twice a second in case something finished loading. The very first frame runs
-    // regardless, so the camera is put at your eyes and everything is placed before the start screen shows the farm behind it.
+    // Paused: the farm as it stands behind the card and nothing else, so no time passes. Nothing moves, so it is drawn when the pause
+    // starts, the window changes and twice a second; the first frame runs regardless, to place everything behind the start screen.
     this.setPaused(this.isPaused());
     if (this.photos.modeActive && this.paused) this.photos.exitMode(); // the pause card ends photo mode
     const fb = this.frameBreakdown;
