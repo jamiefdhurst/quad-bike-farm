@@ -1,6 +1,6 @@
-// The frame report in the page (#1780): after the click past the start card, the frame budget's own `measureInPage` stands you at each of its
+// The frame report in the page (#1780): after the click past the start card (frameReportStart.js), the frame budget's own `measureInPage` stands you at each of its
 // spots in turn and times every view with everything moving as in play, as tools/perf.mjs does on Jamie's Mac; then the machine's lines and
-// the text (frameReport.js) go in a card with a button that copies it. Loaded only with `?report` in the address (game.js startFrameReport).
+// the text (frameReport.js) go in a card with a button that copies it. Loaded only with `?report` in the address.
 import { measureInPage } from '../../tools/frameBudget.mjs';
 import { currentBuild } from '../start/sinceLast.js';
 import { browserName, reportArgs, reportText } from './frameReport.js';
