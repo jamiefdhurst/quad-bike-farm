@@ -273,8 +273,10 @@ export function followBelt(belt, tolerance = 0) {
   }
   follow.written = true;
   if (fresh) {
-    // Laid just now (or put back to the seat's shape since): a geometry of this lay's size, made once.
-    mesh.geometry.dispose();
+    // Laid just now (or put back to the seat's shape since): a geometry of this lay's size, made once. The seat's own shape is kept to put back
+    // when she gets out (unlayBelt), not made again then (#1801).
+    if (mesh.userData.laid) mesh.geometry.dispose();
+    else mesh.userData.seatShape = mesh.geometry;
     mesh.geometry = follow.geometry = follow.web.geometry();
     mesh.userData.laid = true;
   } else {
@@ -289,8 +291,9 @@ export function unlayBelt(belt) {
   if (!belt?.userData.fittedTo) return;
   const run = belt.userData.beltRun;
   const mesh = belt.getObjectByName('beltWorn');
-  mesh.geometry.dispose();
-  mesh.geometry = seatBeltWornGeometry(run);
+  const shape = mesh.userData.seatShape; // kept from before she was belted in
+  if (mesh.geometry !== shape) mesh.geometry.dispose();
+  mesh.geometry = shape ?? seatBeltWornGeometry(run);
   mesh.userData.laid = false;
   belt.userData.fittedTo = null;
   belt.userData.follow = null;
