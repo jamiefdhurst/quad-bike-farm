@@ -36,10 +36,8 @@ import { startBanks } from './audio/bankWant.js';
 import { RideWind, rideBuffers } from './audio/rideAudio.js';
 import { overlayPauses } from './core/pause.js';
 import { DEFAULT_GRAPHICS_PARAMS, GRAPHICS_PARAM_RANGES, pixelRatioFor, nextFrameAt } from './core/graphics.js';
-import { FrameStats } from './core/frameStats.js';
+import { FrameWatch } from './core/frameWatch.js';
 import { FrameBreakdown } from './core/frameBreakdown.js';
-import { StutterWatch } from './core/stutters.js';
-import { PlayLogWatch } from './core/playLogWatch.js';
 import { FeatureGuard } from './core/featureGuard.js';
 import { RadialPad } from './hud/radialPad.js';
 import { PAD_RANGES } from './input/gamepad.js';
@@ -460,8 +458,7 @@ export class Game {
     // How often and at what resolution a frame is drawn, and how far the ground cover reaches (core/graphics.js).
     this.graphics = { ...DEFAULT_GRAPHICS_PARAMS };
     registerTuning('Graphics', this.graphics, GRAPHICS_PARAM_RANGES, { onChange: () => this.onResize() });
-    this.frameStats = new FrameStats(); // for the console's `perf`
-    this.stutters = new StutterWatch(); // the cause of each long frame and the heap's growth, for `perf` and the "Frame time" folder (core/stutters.js)
+    this.frameWatch = new FrameWatch(this); // sets this.frameStats (`perf`), this.stutters (each long frame's cause) and this.playLog (a note a minute, #1786)
     this.guard = new FeatureGuard(); // one feature's error is logged and counted, and the rest of the frame runs (core/featureGuard.js)
     this.frameBreakdown = new FrameBreakdown(); // where the time goes, for the Tune tab's "Frame time" and `perf` (core/frameBreakdown.js)
     this.frameBreakdown.onLap = (stage) => this.guard.stageEnded(stage); // which stage each guarded feature ran in, for naming a long frame's cause (#1783)
@@ -1896,7 +1893,6 @@ export class Game {
     lap('game · items, jobs and the village');
     this.debugGui = new DebugGui(this);
     this.console = new GameConsole(this);
-    this.playLog = new PlayLogWatch(this); // a note for each minute of play, of how the frame ran where you were (core/playLogWatch.js, #1786)
 
     this.applyDebugCamera();
     if (import.meta.env.DEV || location.search.includes('smoke')) window.game = this; // ?smoke lets tools/smoke.mjs drive the built game
@@ -11219,7 +11215,6 @@ export class Game {
         this.pausedDrawAt = started;
       }
       this.stutters.paused(this.renderer.info.programs?.length ?? 0); // what is prepared or drawn behind the card is not the first played frame's
-      this.playLog?.paused(); // a minute with the card up is left out of the play log (#1786)
       input.endFrame();
       return;
     }
@@ -11612,15 +11607,10 @@ export class Game {
     fb.lap('drawing', performance.now());
     fb.end();
     const frameMs = performance.now() - started;
-    const cause = this.stutters.frame({
-      at: started / 1000, ms: frameMs, stages: fb.latest, features: this.guard.frame, stageOf: this.guard.stageOf, shaders: this.renderer.info.programs?.length ?? 0,
-      heapBytes: performance.memory?.usedJSHeapSize,
-    });
+    this.frameWatch.end(started, frameMs); // the frame's stats, a long frame's cause and the play log (core/frameWatch.js)
     this.guard.endFrame();
     input.endFrame();
     this.firstFrameDone = true;
-    this.frameStats.record(started / 1000, frameMs);
-    this.guard.run('updatePlayLog', () => this.playLog?.frame(started / 1000, frameMs, cause)); // a note a minute of how play ran where you were (core/playLogWatch.js, #1786)
   }
 
   /** The flocks (world/flock.js): the hill pasture's, grazing on the gentler ground past the stream, out of the gorse, the wood and the water. */

@@ -8,7 +8,7 @@ const KNOWN = {
   'audio/engineWorklet.js': ['sampleRate', 'currentFrame', 'AudioWorkletProcessor', 'registerProcessor'],
   'faq/faq.js': ['__GIT_LOG__'],
   'start/startScreen.js': ['__GIT_LOG_HASHES__', '__FAQ_TIPS__'],
-  'debug/frameReportRun.js': ['__GIT_LOG_HASHES__'],
+  'core/gameVersion.js': ['__GIT_LOG_HASHES__'],
 };
 
 const SRC = `${resolve('src')}/`;

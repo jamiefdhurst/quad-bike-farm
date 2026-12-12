@@ -170,8 +170,7 @@ describe('the page\'s watch, on a stand-in game', async () => {
     minute(w, 200);
     g.console.visible = false;
     for (let i = 0; i < 1800; i++) w.frame(300 + i / 60, 8, null);
-    w.paused(); // the card came up half way
-    for (let i = 0; i < 1800; i++) w.frame(330 + i / 60, 8, null);
+    for (let i = 0; i < 1800; i++) w.frame(335 + i / 60, 8, null); // the card was up for 5 s half way: no played frames came
     expect(w.record.notes).toHaveLength(1);
   });
 

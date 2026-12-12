@@ -45,12 +45,8 @@ export class PlayLogWatch {
     return this.names;
   }
 
-  /** A frame behind the card or otherwise not played: the minute is left out. */
-  paused() {
-    this.minute.spoil();
-  }
-
-  /** A played frame at `at` (s) that took `ms`, with its cause if it was long. */
+  /** A played frame at `at` (s) that took `ms`, with its cause if it was long. Frames behind the card or in photo mode never come here, so the
+   * gap they leave (`GAP_S`) leaves their minute out. */
   frame(at, ms, cause) {
     const g = this.g;
     if ((typeof document !== 'undefined' && document.hidden) || g.debugGui?.visible || g.console?.visible) {
