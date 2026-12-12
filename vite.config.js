@@ -37,6 +37,18 @@ function playLogFile() {
   return {
     name: 'play-log',
     configureServer(server) {
+      // The commit the checkout is on now: the define's history is read once when the server starts, and a pull while it runs would have every
+      // later note named after the old commit.
+      server.middlewares.use('/__play-log/version', (req, res) => {
+        let hash = '';
+        try {
+          hash = execSync('git rev-parse --short HEAD', { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+        } catch {
+          // no git
+        }
+        res.setHeader('Content-Type', 'text/plain');
+        res.end(hash ? `build ${hash}` : '');
+      });
       server.middlewares.use('/__play-log', (req, res) => {
         if (req.method !== 'POST') return void (res.statusCode = 405, res.end());
         let body = '';

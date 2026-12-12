@@ -11620,7 +11620,7 @@ export class Game {
     input.endFrame();
     this.firstFrameDone = true;
     this.frameStats.record(started / 1000, frameMs);
-    this.playLog?.frame(started / 1000, frameMs, cause); // a note a minute of how play ran where you were (core/playLogWatch.js, #1786)
+    this.guard.run('updatePlayLog', () => this.playLog?.frame(started / 1000, frameMs, cause)); // a note a minute of how play ran where you were (core/playLogWatch.js, #1786)
   }
 
   /** The flocks (world/flock.js): the hill pasture's, grazing on the gentler ground past the stream, out of the gorse, the wood and the water. */

@@ -29,6 +29,7 @@ export class PlayLogWatch {
     this.served = import.meta.env?.DEV ? 'dev' : 'build';
     this.version = 'unknown';
     gameVersion().then((v) => (this.version = v), () => {});
+    this.checkVersion();
     this.whereAt = -Infinity;
     this.names = null;
   }
@@ -69,5 +70,12 @@ export class PlayLogWatch {
   keep(note) {
     const line = this.record.add(note);
     if (this.keeping && this.served === 'dev') fetch(PLAY_LOG_POST, { method: 'POST', body: line, keepalive: true }).catch(() => {});
+    this.checkVersion();
+  }
+
+  /** On the dev server, the commit the checkout is on now, asked again each minute (vite.config.js): a pull while it runs is the next note's version. */
+  checkVersion() {
+    if (this.served !== 'dev' || typeof fetch !== 'function' || !globalThis.location) return;
+    fetch(`${PLAY_LOG_POST}/version`, { cache: 'no-store' }).then((r) => (r.ok ? r.text() : '')).then((t) => { if (/^build \w+$/.test(t)) this.version = t; }, () => {});
   }
 }

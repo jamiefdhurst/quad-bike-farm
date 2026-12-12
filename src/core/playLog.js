@@ -79,6 +79,7 @@ export class PlayMinute {
   constructor(minute = MINUTE_S) {
     this.minute = minute;
     this.ms = new Float64Array(8192); // grown if the frame rate is over about 136
+    this.spare = new Float64Array(8192); // the last minute's, swapped in turn: a note is made from it at once, before the next frame
     this.reset();
   }
 
@@ -93,7 +94,7 @@ export class PlayMinute {
 
   /** The minute so far is left out (paused, hidden, a debug screen open): the next frame starts a fresh one. */
   spoil() {
-    this.reset();
+    if (this.startAt !== null) this.reset(); // called every frame behind the card or with the panel open, so it makes nothing when there is nothing to drop
   }
 
   /** Where you are, sampled now and then (the commonest sample is the note's place). */
@@ -112,7 +113,7 @@ export class PlayMinute {
     if (this.lastAt !== null && at - this.lastAt > GAP_S) this.reset();
     if (this.startAt !== null && at - this.startAt >= this.minute) {
       done = { ms: this.ms, n: this.n, places: this.places, ons: this.ons, causes: this.causes };
-      this.ms = new Float64Array(this.ms.length); // the note is made from the old one; a minute's one allocation
+      [this.ms, this.spare] = [this.spare.length >= this.ms.length ? this.spare : new Float64Array(this.ms.length), this.ms];
       this.reset();
     }
     if (this.startAt === null) this.startAt = at;
