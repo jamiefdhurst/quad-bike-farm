@@ -28,8 +28,15 @@ export const FAQ_SECTIONS = [
       {
         q: 'Why does the game take a few seconds to load?',
         a: `It builds the whole farm before it says "Ready": the shape of the ground for every metre of it, the hedges, the buildings, the village and
-          the far hills. The shape of the ground is worked out on several of your computer's cores at once while the models load, and the grass, the
-          stubble and the heather on the Moor are planted while the start screen is up. Click straight in and the nearest stubble may appear a moment later.`,
+          the far hills. The shape of the ground is worked out on several of your computer's cores at once while the models load. Then the start screen
+          says what it is finishing: the grass, the stubble and the heather on the Moor, the shaders, the ground in front of you, the wear on every vehicle,
+          the girls' seat belts, the lane's traffic and your car's mirrors. It says "Ready" only when all of that is done, so the first seconds of play
+          don't stutter and nothing comes in late.`,
+      },
+      {
+        q: "Why can't I click to play straight away?",
+        a: `The start screen takes your click, or Start on a pad, once it says "Ready". Before that it is still finishing the farm behind it, and it says
+          which part it is on. Waiting for it means play starts smoothly, with your car's wear and mirrors whole from the first moment.`,
       },
       {
         q: 'What does the prompt in the middle of the screen mean?',
