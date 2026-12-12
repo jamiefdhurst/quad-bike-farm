@@ -1,0 +1,64 @@
+import { FINISHING, finishingStatus } from './finishing.js';
+import { mirrorHidden } from '../vehicle/mirrorView.js';
+
+const CAP_MS = 60000; // the longest the start card finishes before "Ready": past it, whatever is left is let go and done in play
+
+/**
+ * The start card before "Ready" (#1429): each paused frame, which of its steps (finishing.js) have finished, its line for them (`onStatus`,
+ * set by main.js), and once all have, "Ready" and the click let through (`playable`). Clicking in the moment "Ready" showed used to start play
+ * with the shaders, the first view's ground, the wear, the still merge and the lane's traffic still to do. It is never stuck: past `CAP_MS`, or
+ * if a step throws, it lets you play anyway and says so in the console.
+ */
+export class StartCardHost {
+  constructor(g) {
+    this.g = g;
+    this.done = new Set();
+    this.line = FINISHING[0].say;
+    this.playable = false;
+    this.coverBuilt = false; // the ground cover planted (main.js, after World.buildLater)
+    this.onStatus = null; // (line) => void: the card's line, from main.js
+    this.since = null;
+  }
+
+  /** One paused frame behind the card; `baked` is whether every vehicle's wear is baked. Returns whether it is still finishing. */
+  update(baked) {
+    if (this.playable) return false;
+    const g = this.g;
+    const done = this.done;
+    if (this.coverBuilt) done.add('cover');
+    if (g.shaderPrep) done.add('shaders');
+    if (g.groundPrimed) done.add('ground');
+    if (baked) done.add('wear');
+    if (g.beltsLaying === false) done.add('belts');
+    if (g.mergedAhead) done.add('merge');
+    if (g.trafficHost.view.done) done.add('traffic');
+    // The mirrors last, so their pictures have the ground, the wear and the merge in them.
+    if (!done.has('mirrors') && FINISHING.every((f) => f.key === 'mirrors' || done.has(f.key)) && this.drawMirrors()) done.add('mirrors');
+    const line = finishingStatus(done);
+    if (line === 'Ready') return this.letPlay(), false;
+    if (line !== this.line) this.onStatus?.((this.line = line));
+    if (performance.now() - (this.since ??= performance.now()) > CAP_MS) this.letPlay(`still at "${line}" after ${CAP_MS / 1000} s`);
+    return !this.playable;
+  }
+
+  /** Says "Ready" and takes the click. With `why`, it was let go before it had finished, which is said, so it is never stuck. */
+  letPlay(why) {
+    if (why) console.warn(`The start card let you play before it had finished: ${why}`);
+    this.playable = true;
+    this.onStatus?.((this.line = 'Ready'));
+    this.g.redraw = true;
+  }
+
+  /** Every mirror of the car you sit in drawn once, so play opens with them whole rather than dull glass until each one's turn comes round. */
+  drawMirrors() {
+    const g = this.g;
+    const unit = g.riddenUnit;
+    if (!unit || !g.mirrorParams.enabled) return true;
+    const view = g.mirrorViewOf(unit);
+    const hidden = mirrorHidden(unit.quad.model, g.companions);
+    for (let i = 0; i < view.count; i++) view.render(g.renderer, g.scene, i, hidden);
+    view.setLive(true);
+    g.redraw = true;
+    return true;
+  }
+}

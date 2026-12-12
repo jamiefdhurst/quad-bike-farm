@@ -126,7 +126,7 @@ import { BigFleet, kindOf } from './vehicle/bigFleet.js';
 import { TipTrailer, canTow, TIP_TRAILER_PARAM_RANGES } from './vehicle/tipTrailer.js';
 import { DEFAULT_TOW_PARAMS, TOW_PARAM_RANGES, towEffect, tipTrailerKg, baleTrailerKg } from './vehicle/towing.js';
 import { DEFAULT_WOOD_LOAD_PARAMS, WOOD_LOAD_PARAM_RANGES } from './items/woodLoad.js';
-import { DEFAULT_MIRROR_PARAMS, MIRROR_PARAM_RANGES, MirrorView, insideFootprint, lookingForward, mirrorTurn } from './vehicle/mirrorView.js';
+import { DEFAULT_MIRROR_PARAMS, MIRROR_PARAM_RANGES, MirrorView, lookingForward, mirrorHidden, mirrorTurn } from './vehicle/mirrorView.js';
 import { TrailerRide, TRAILER_RIDE_PARAM_RANGES } from './npc/trailerRide.js';
 import { poseUtvBed, BED_CARGO_SPOTS, BED_CARGO_YAWS, BED_CARGO_YAW } from './vehicle/utvModel.js';
 import { CargoHold, CARGO_PARAM_RANGES, slideLimits } from './vehicle/cargoHold.js';
@@ -138,7 +138,7 @@ import { TowHost } from './items/towHost.js';
 import { Tailgate, TAILGATE_PARAM_RANGES } from './vehicle/tailgate.js';
 import { UtvRide, UTV_RIDE_PARAM_RANGES, DEFAULT_UTV_RIDE_PARAMS } from './npc/utvRide.js';
 import { fitGirlsBelts, girlsSeated, layBeltsAhead } from './npc/beltSurface.js';
-import { FINISHING, finishingStatus } from './start/finishing.js';
+import { StartCardHost } from './start/startCardHost.js';
 import { GO_KINDS, TractorGo, TRACTORGO_PARAM_RANGES } from './npc/tractorGo.js';
 import { vehicleOptions, wheelChildren } from './npc/vehicleWheel.js';
 import { RadioAudio } from './audio/radioAudio.js';
@@ -443,8 +443,6 @@ const SETTLE_SECONDS = 2; // physics run while loading so the vehicles are on th
 const MAX_FRAME_DT = 0.1;
 const MERGE_AHEAD_MS = 12; // milliseconds a paused frame spends merging what stands still at the spawn behind the card (FarDetail.mergeAhead, #1819)
 const BELTS_AHEAD_MS = 12; // milliseconds a paused frame spends laying the girls' belts behind the card (layBeltsAhead), as the wear's bake has
-const CARD_CAP_MS = 60000; // the longest the start card finishes before "Ready" (finishCard): past it, whatever is left is let go and done in play
-const WEAR_AHEAD_MS = 24; // milliseconds a paused frame spends baking the vehicles' wear behind the card: "Ready" waits for it (#1429), nothing moves
 const RACE_STAGE_BACK = 14; // metres behind the start line the girls stage before they come up to the grid
 
 const CAR_KINDS = ['finch', 'griffin']; // the girls' own cars: each goes out only with her owner at the wheel (npc/carGo.js)
@@ -1105,6 +1103,7 @@ export class Game {
     registerTuning('Towing', this.towParams, TOW_PARAM_RANGES);
     this.mirrorParams = { ...DEFAULT_MIRROR_PARAMS };
     this.mirrorViews = new Map(); // unit -> its MirrorView, made the first time you drive it
+    this.card = new StartCardHost(this); // the start card before "Ready": what it finishes behind it, and when it takes the click (#1429)
     this.mirrorFrame = 0;
     this.mirrorMovers = (add) => { // what could move in a mirror, besides the vehicle itself: the girls, other vehicles, the lane's traffic and kids
       for (const c of this.companions) add(c.root);
@@ -2102,42 +2101,11 @@ export class Game {
     return this.viewPrimed;
   }
 
-  /**
-   * Behind the start card, each paused frame until it is done: which of the card's steps (start/finishing.js) have finished, the card's line
-   * for them (`onCardStatus`), and once all have, "Ready" and the click let through (`playable`). Clicking in the moment "Ready" showed used to
-   * start play with the shaders, the first view's ground, the wear, the still merge and the lane's traffic still to do (#1429).
-   */
-  finishCard(baked) {
-    if (this.playable) return;
-    const done = (this.cardDone ??= new Set());
-    if (this.coverBuilt) done.add('cover');
-    if (this.shaderPrep) done.add('shaders');
-    if (this.groundPrimed) done.add('ground');
-    if (baked) done.add('wear');
-    if (this.beltsLaying === false) done.add('belts');
-    if (this.mergedAhead) done.add('merge');
-    if (this.trafficHost.view.done) done.add('traffic');
-    // The mirrors last, so their pictures have the ground, the wear and the merge in them.
-    if (!done.has('mirrors') && FINISHING.every((f) => f.key === 'mirrors' || done.has(f.key)) && this.drawMirrorsAhead()) done.add('mirrors');
-    const line = finishingStatus(done);
-    if (line === 'Ready') return this.letPlay();
-    if (line !== this.cardLine) this.onCardStatus?.((this.cardLine = line));
-    if (performance.now() - (this.cardSince ??= performance.now()) > CARD_CAP_MS) this.letPlay(`still at "${line}" after ${CARD_CAP_MS / 1000} s`);
-  }
-
-  /** The start card says "Ready" and takes the click. With `why`, it was let go before it had finished, which is said, so it is never stuck. */
-  letPlay(why) {
-    if (why) console.warn(`The start card let you play before it had finished: ${why}`);
-    this.playable = true;
-    this.onCardStatus?.((this.cardLine = 'Ready'));
-    this.redraw = true;
-  }
-
   start() {
     setTimeout(() => this.dressFinds(), 300); // the barn finds' damage, now the load is done
     const overlay = document.getElementById('overlay');
     overlay.addEventListener('click', () => {
-      if (!this.playable) return; // the card is still finishing (finishCard): "Ready" says when it takes the click
+      if (!this.card.playable) return; // the card is still finishing (start/startCardHost.js): "Ready" says when it takes the click
       this.audioHub.unlock();
       this.input.requestPointerLock();
     });
@@ -2192,7 +2160,7 @@ export class Game {
   }
 
   startFromPad() {
-    if (!this.playable) return; // as a click: not until the card says "Ready" (finishCard)
+    if (!this.card.playable) return; // as a click: not until the card says "Ready"
     this.audioHub.unlock();
     document.getElementById('overlay').classList.add('hidden');
     this.input.padPlaying = true;
@@ -5343,38 +5311,13 @@ export class Game {
     if (!lookingForward(this.camera.getWorldDirection(new THREE.Vector3()), ahead, p.lookAngle)) return;
     const turn = mirrorTurn(this.mirrorFrame++, view.moving(ahead, this.mirrorMovers) ? p.every : p.stillEvery, view.count);
     if (turn === null) return;
-    view.render(this.renderer, this.scene, turn, this.mirrorHidden(model));
+    view.render(this.renderer, this.scene, turn, mirrorHidden(model, this.companions));
   }
 
   /** The MirrorView of `unit`, made the first time it is wanted. */
   mirrorViewOf(unit) {
-    let view = this.mirrorViews.get(unit);
-    if (!view) this.mirrorViews.set(unit, (view = new MirrorView(unit.quad.model, this.mirrorParams)));
-    return view;
-  }
-
-  /** What a mirror of `model` leaves out of its picture: the vehicle itself and anyone sat in it. */
-  mirrorHidden(model) {
-    const hidden = [model];
-    for (const c of this.companions) {
-      if (insideFootprint(model.worldToLocal(c.root.getWorldPosition(new THREE.Vector3())), { x: 1.3, z: 2.6 })) hidden.push(c.root);
-    }
-    return hidden;
-  }
-
-  /**
-   * Behind the start card (finishCard): every mirror of the car you sit in drawn once, so play opens with them whole rather than dull glass
-   * until each one's turn comes round (#1429). Returns true when done, at once if you are not driving or the mirrors are off.
-   */
-  drawMirrorsAhead() {
-    const unit = this.riddenUnit;
-    if (!unit || !this.mirrorParams.enabled) return true;
-    const view = this.mirrorViewOf(unit);
-    const hidden = this.mirrorHidden(unit.quad.model);
-    for (let i = 0; i < view.count; i++) view.render(this.renderer, this.scene, i, hidden);
-    view.setLive(true);
-    this.redraw = true;
-    return true;
+    if (!this.mirrorViews.has(unit)) this.mirrorViews.set(unit, new MirrorView(unit.quad.model, this.mirrorParams));
+    return this.mirrorViews.get(unit);
   }
 
   // Which quad -------------------------------------------------------------
@@ -11258,12 +11201,12 @@ export class Game {
     if (this.photos.modeActive && this.paused) this.photos.exitMode(); // the pause card ends photo mode
     const fb = this.frameBreakdown;
     fb.begin(started); // from the frame's start, so what is built ahead below is a stage of its own and never another's (#1783)
-    const baked = this.firstFrameDone && this.bakeWear(this.paused ? WEAR_AHEAD_MS : 2);
+    const baked = this.firstFrameDone && this.bakeWear(this.paused ? 24 : 2); // 24 ms behind the card, where nothing moves and "Ready" waits for it (#1429)
     if (this.firstFrameDone) this.guard.run('stockTraffic', () => this.trafficHost.stockUp(this.paused)); // the lane's bodies and riders, made ahead, not as they turn in
     if (this.paused && this.firstFrameDone) this.guard.run('layBeltsAhead', () => this.layBeltsAhead(BELTS_AHEAD_MS)); // the girls' belts, laid before play
     // What stands still, merged before play once the wear is baked: a bake gives a vehicle's parts new geometry, which a merge of them would have to begin again.
     if (this.paused && baked) this.guard.run('mergeAhead', () => (this.mergedAhead = this.world.farDetail.mergeAhead(this.camera.position, MERGE_AHEAD_MS)));
-    if (this.paused && this.firstFrameDone && !this.playable && !this.guard.run('finishCard', () => this.finishCard(baked))) this.letPlay('it threw');
+    if (this.paused && this.firstFrameDone && !this.card.playable && !this.guard.run('startCard', () => this.card.update(baked))) this.card.letPlay('it threw');
     fb.lap('building ahead', performance.now());
     if (this.paused && this.firstFrameDone) {
       this.guard.dropFrame(); // a paused frame is not timed, so its stocking is not added to the next one's

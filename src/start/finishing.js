@@ -12,7 +12,7 @@ export const FINISHING = [
   { key: 'belts', say: 'Doing up seat belts…' }, // the girls' belts laid (layBeltsAhead, #1818)
   { key: 'merge', say: 'Settling the yard…' }, // what stands still merged (FarDetail.mergeAhead, #1819)
   { key: 'traffic', say: "Getting the lane's traffic ready…" }, // the lane's vehicles and riders built and copied (TrafficView.stockUp, #532, #1783)
-  { key: 'mirrors', say: 'Setting the mirrors…' }, // your car's mirrors drawn once each (Game.drawMirrorsAhead)
+  { key: 'mirrors', say: 'Setting the mirrors…' }, // your car's mirrors drawn once each (StartCardHost.drawMirrors)
 ];
 
 /** The card's line for what is `done` (a Set of keys): the first step not done, or "Ready" once all are. */
