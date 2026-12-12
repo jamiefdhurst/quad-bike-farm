@@ -2486,8 +2486,8 @@ export const FAQ_SECTIONS = [
         q: 'Why does her jumper go on a moment after she says she will put it on?',
         a: `Her clothes are cut to fit her, layer by layer, and each change has to be fitted to her again. Only the piece that changed and
           what lies on it are fitted, and that is done to one side while the game carries on, so a jumper, a wax jacket or a button no
-          longer holds the game up. The new layer goes on all at once when it is ready, usually within half a second, so you never see her
-          half dressed. A new hairstyle is still fitted there and then, and can make the game pause for a moment.`,
+          longer holds the game up. The new layer goes on all at once when it is ready, a moment later, so you never see her half
+          dressed. A new hairstyle is still fitted there and then, and can make the game pause for a moment.`,
       },
       {
         q: 'Why does one of the girls have her hair in a ponytail?',
