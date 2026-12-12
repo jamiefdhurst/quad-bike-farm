@@ -6,6 +6,7 @@ import { CharacterRig } from './characterRig.js';
 import { DEFAULT_COMPANION_PARAMS } from './companionParams.js';
 import { outfitsFor } from './outfits.js';
 import { Fitter } from './fitter.js';
+import { sharedSwapQueue } from './swapQueue.js';
 import { applyOutfit, refitOutfit, reshapeFigure, reshirt, withJumper, withCoat, withOveralls, withTiedJumper, withSleevesUp, sitOnTiedJumper, setHood, settleHead, OUTFITS, PALETTE } from './outfit.js';
 import { shapeFigure } from './figure.js';
 import { BodyShake } from './bodyShakeView.js';
@@ -60,6 +61,7 @@ import { climbMethods } from './companionClimbing.js';
 import { GroundGait } from './groundGait.js';
 
 export { makeGirlGround } from './girlGround.js'; // for game.js, which builds it once for both girls
+export { runSwaps } from './swapQueue.js'; // for game.js, once a frame: the girls' changes of clothes a few pieces at a time (#1642)
 import { availabilityOf, JOBS } from './availability.js';
 import { Needs } from './needs.js';
 import { BackNap } from './backNap.js';
@@ -119,8 +121,9 @@ export class Companion {
     this.outfit = OUTFITS[params.outfit] ?? OUTFITS.original;
     // Her clothes are fitted once the game has dealt her shirt colour and buttons (setShirt, or dress), not twice.
     applyOutfit(this.rig, this.outfit, { garments: false });
-    // Her changes of clothes in play fitted in a worker and swapped in whole (fitter.js, #1641); on the page where there is no worker.
-    this.fitter = new Fitter(this.rig);
+    // Her changes of clothes in play fitted in a worker and swapped in whole (fitter.js, #1641); on the page where there is no worker. Its
+    // meshes are made and swapped in a few milliseconds a frame, in a queue both girls share (swapQueue.js, #1642).
+    this.fitter = new Fitter(this.rig, { queue: sharedSwapQueue() });
     // Her eyelids, painted over her painted eyes, and when they close (blink.js). The game points the blink at the shared tuning.
     this.eyelids = addEyelids(this.rig);
     this.blink = new Blink(undefined, { slow: params.blinkSlow, steady: params.blinkSteady });

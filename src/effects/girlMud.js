@@ -335,6 +335,7 @@ export class GirlMud {
     patch(body.material, this.uniforms, 'body');
     body.material.needsUpdate = true;
     rig.onDressed = () => this.dressed();
+    rig.mudAhead = (part) => this.dressPart(part); // a garment made for a change of clothes, before it goes on her (fitter.js, #1642)
   }
 
   /** Her hair's colour (linear): the body's texture at its highest vertex, the crown of her head. Dark if it can't be read. */
@@ -379,32 +380,43 @@ export class GirlMud {
 
   /**
    * Called as her clothes have been fitted, in her rest pose: gives each garment its body-space position per vertex (a skinned one already
-   * has it; a welly hangs from a bone, so its own is carried across) and the mud shader.
+   * has it; a welly hangs from a bone, so its own is carried across) and the mud shader. A garment kept from her last fitting whose points
+   * haven't moved is left as it is (#1642: every piece she had on was done again, its shader asked for afresh, at every change).
    */
   dressed() {
     if (!this.ok) return;
     const toBody = new THREE.Matrix4();
     this.rig.root.updateMatrixWorld(true);
     toBody.copy(this.body.matrixWorld).invert();
-    for (const part of this.rig.outfitParts ?? []) {
-      const kind = mudKindOfPart(part.name, !!part.isSkinnedMesh);
-      if (!kind || !part.isMesh || !part.material.isMeshStandardMaterial) continue;
-      const pos = part.geometry.attributes.position;
-      if (part.isSkinnedMesh) {
-        // A garment kept from her last fitting (outfit.js, #872) has its own already: brought up to date in place, its marks where they were.
-        const had = part.geometry.attributes.girlPos;
-        if (had?.count === pos.count) {
-          had.array.set(pos.array);
-          had.needsUpdate = true;
-        } else part.geometry.setAttribute('girlPos', pos.clone());
-        if (kind === 'glove') markHands(part);
-      } else {
-        const m = toBody.clone().multiply(part.matrixWorld);
-        const out = new THREE.Float32BufferAttribute(pos.count * 3, 3);
-        const v = new THREE.Vector3();
-        for (let i = 0; i < pos.count; i++) out.setXYZ(i, ...v.fromBufferAttribute(pos, i).applyMatrix4(m).toArray());
-        part.geometry.setAttribute('girlPos', out);
-      }
+    for (const part of this.rig.outfitParts ?? []) this.dressPart(part, toBody);
+  }
+
+  /** One garment as dressed() does it: its body-space positions and the mud shader, unless it has them for its points as they are. */
+  dressPart(part, toBody = null) {
+    if (!this.ok) return;
+    const kind = mudKindOfPart(part.name, !!part.isSkinnedMesh);
+    if (!kind || !part.isMesh || !part.material.isMeshStandardMaterial) return;
+    const pos = part.geometry.attributes.position;
+    const stamp = `${part.geometry.uuid} ${pos.version}`;
+    if (part.userData.girlMudFrom === stamp && part.geometry.attributes.girlPos && part.material.userData.girlMud) return;
+    if (!part.isSkinnedMesh && !toBody) return; // hung from a bone: done at the fitting, where she stands at rest
+    part.userData.girlMudFrom = stamp;
+    if (part.isSkinnedMesh) {
+      // A garment kept from her last fitting (outfit.js, #872) has its own already: brought up to date in place, its marks where they were.
+      const had = part.geometry.attributes.girlPos;
+      if (had?.count === pos.count) {
+        had.array.set(pos.array);
+        had.needsUpdate = true;
+      } else part.geometry.setAttribute('girlPos', pos.clone());
+      if (kind === 'glove') markHands(part);
+    } else {
+      const m = toBody.clone().multiply(part.matrixWorld);
+      const out = new THREE.Float32BufferAttribute(pos.count * 3, 3);
+      const v = new THREE.Vector3();
+      for (let i = 0; i < pos.count; i++) out.setXYZ(i, ...v.fromBufferAttribute(pos, i).applyMatrix4(m).toArray());
+      part.geometry.setAttribute('girlPos', out);
+    }
+    if (!part.material.userData.girlMud) {
       patch(part.material, this.uniforms, kind);
       part.material.needsUpdate = true;
     }

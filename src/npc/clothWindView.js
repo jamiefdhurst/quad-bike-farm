@@ -113,14 +113,21 @@ export class ClothWind {
     return this.bodyMesh;
   }
 
-  /** Weights and a patched material for the open shirt's meshes when her clothes change (a refit replaces them all). */
+  /**
+   * Weights and a patched material for the open shirt's meshes when her clothes change: worked out again only when the open shirt is new or
+   * its points have moved (#1642: every change of clothes, the shirt kept or not).
+   */
   dress(body) {
     const parts = this.rig.outfitParts ?? [];
     if (parts === this.parts && parts.length === this.partCount) return;
     this.parts = parts;
     this.partCount = parts.length;
-    this.meshes = [];
-    for (const p of parts) p.traverse((o) => o.isSkinnedMesh && o.userData.openFront && o.skeleton === body.skeleton && this.meshes.push(o));
+    const meshes = [];
+    for (const p of parts) p.traverse((o) => o.isSkinnedMesh && o.userData.openFront && o.skeleton === body.skeleton && meshes.push(o));
+    const stamp = meshes.map((m) => `${m.geometry.uuid} ${m.geometry.attributes.position.version}`).join();
+    if (meshes.length && stamp === this.stamp && this.frame) return (this.meshes = meshes);
+    this.stamp = stamp;
+    this.meshes = meshes;
     if (!this.meshes.length) return;
     this.frame = bodyFrame(body);
     if (!this.frame) return (this.meshes = []);

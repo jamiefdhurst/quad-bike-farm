@@ -199,6 +199,58 @@ describe('refitOutfit keeps what did not change', () => {
     expect(jumper.geometry.attributes.girlPos).toBeTruthy();
     amy.rig.onDressed = null;
   });
+
+  // What the swap does after the fitting (#1642): her mud, her shake's weights and the open shirt's wind, done for every piece at every change.
+  it("does her mud, her shake's weights and the open shirt's wind only for what is new or has moved", async () => {
+    const { GirlMud } = await import('../src/effects/girlMud.js');
+    const { BodyShake } = await import('../src/npc/bodyShakeView.js');
+    const { ClothWind } = await import('../src/npc/clothWindView.js');
+    const rig = amy.rig;
+    new GirlMud(rig);
+    const shake = new BodyShake(rig, { figure: () => ({ bust: 1 }) });
+    const wind = new ClothWind(rig);
+    rig.hairAir = () => ({ wind: { heading: 0, strength: 2 }, sheltered: false });
+    const settle = () => {
+      shake.update(1 / 60);
+      wind.update(1 / 60);
+    };
+    const outfit = base('plaid', { plaidOpen: true });
+    lib.refitOutfit(rig, outfit, { fresh: true });
+    settle();
+    const body = shake.body();
+    const was = (name) => {
+      const m = part(rig, name);
+      return { m, shakeA: m.geometry.attributes.shakeA, flapW: m.geometry.attributes.flapW, version: m.material.version };
+    };
+    const [bodyA, plaid, polo] = [body.geometry.attributes.shakeA, was('plaid'), was('polo')];
+    expect(plaid.flapW).toBeTruthy();
+    // Her wellies changed: nothing she kept is weighed, blown or muddied again, and no shader of hers is asked for afresh.
+    lib.refitOutfit(rig, { ...outfit, wellies: '#2f4f2f' });
+    settle();
+    expect(rig.lastFitting.built).toEqual(['wellies']);
+    expect(body.geometry.attributes.shakeA).toBe(bodyA);
+    for (const k of [plaid, polo]) {
+      expect(part(rig, k.m.name)).toBe(k.m);
+      expect(k.m.geometry.attributes.shakeA, k.m.name).toBe(k.shakeA);
+      expect(k.m.material.version, k.m.name).toBe(k.version);
+    }
+    expect(plaid.m.geometry.attributes.flapW).toBe(plaid.flapW);
+    expect(wind.meshes).toContain(plaid.m);
+    expect(part(rig, 'leftWelly').geometry.attributes.girlPos).toBeTruthy(); // the new ones muddied
+    // Her figure changed: her body and everything on her weighed again.
+    shake.figure = () => ({ bust: 1.1 });
+    lib.refitOutfit(rig, { ...outfit, wellies: '#3a2a1a' });
+    settle();
+    expect(body.geometry.attributes.shakeA).not.toBe(bodyA);
+    expect(plaid.m.geometry.attributes.shakeA).not.toBe(plaid.shakeA);
+    // A jumper over her: what is new is weighed, and the plaid it closes is no longer blown.
+    lib.refitOutfit(rig, lib.withJumper(outfit, '#3b5a7a'));
+    settle();
+    expect(part(rig, 'jumper').geometry.attributes.shakeA).toBeTruthy();
+    expect(wind.meshes).toEqual([]);
+    rig.onDressed = null;
+    rig.hairAir = null;
+  });
 });
 
 // A change of clothes fitted in a worker (#1641), the worker's handler run in the test's own thread with its messages copied each way as a
@@ -295,7 +347,13 @@ describe('a change of clothes fitted in a worker', () => {
     lib.refitOutfit(amy.rig, day, { fresh: true });
     const fitter = fitterFor(amy.rig);
     await fitter.adopt(day);
+    let ahead;
+    const swapIn = fitter.swapIn.bind(fitter);
+    fitter.swapIn = (o, r) => ((ahead = amy.rig.hoodAhead?.hood), swapIn(o, r)); // as the swap finds it, built ahead (#1642)
     await fitter.refit(outfit);
+    expect(ahead?.up).toBeTruthy();
+    expect(amy.rig.hood).toBe(ahead); // built before the swap (#1642), and the very one she has on
+    expect(ahead.up.parent).toBeTruthy();
     const names = fitter.last.entries.map((e) => e.name);
     expect(names).toEqual(expect.arrayContaining(['polo', 'coat', 'coatCollar', 'shorts']));
     for (const own of ['ponytail', 'hat', 'sunglasses', 'hairBand', 'gloves', 'tiedJumper', 'wellies', 'trainers', 'boots', 'kneePockets', 'rulePocket', 'hood']) expect(names).not.toContain(own);
@@ -370,6 +428,94 @@ describe('a change of clothes fitted in a worker', () => {
     expect(fitter.swaps).toHaveLength(steps.length - 1);
     amy.rig.hoodIsUp = ref.rig.hoodIsUp = false;
   }, 240000);
+
+  // The hood kept through a change under the coat (#1642): sized to her own head and hair, so a button or a jumper under the coat leaves it
+  // as it is, and she is still exactly as a fresh fitting would have her.
+  it('keeps her hood through a button and a jumper under her coat', async () => {
+    const outfit = lib.withCoat(base('polo', { ponytail: true, band: '#151515' }), '#4b4a32');
+    lib.refitOutfit(amy.rig, outfit, { fresh: true });
+    const fitter = fitterFor(amy.rig);
+    await fitter.adopt(outfit);
+    const hood = amy.rig.hood;
+    expect(hood?.up).toBeTruthy();
+    for (const next of [{ ...outfit, poloOpen: 3 }, lib.withJumper({ ...outfit, poloOpen: 3 }, '#3b5a7a')]) {
+      await fitter.refit(next);
+      expect(amy.rig.lastFitting.kept).toContain('hood');
+      expect(amy.rig.hood).toBe(hood);
+      lib.refitOutfit(ref.rig, next, { fresh: true });
+      same(snapshot(amy.rig), snapshot(ref.rig), JSON.stringify(next.poloOpen) + (next.jumper ?? ''));
+    }
+  }, 120000);
+
+  // A garment readied before the swap (#1642): its mud and its shake's weights on it out of sight, and its shader the very one it would
+  // have had put on her at the swap (another one is built in the frame she first shows in it).
+  it('readies a new garment before the swap with the same shader it would have had', async () => {
+    const { GirlMud } = await import('../src/effects/girlMud.js');
+    const { BodyShake } = await import('../src/npc/bodyShakeView.js');
+    const outfit = base('polo');
+    const keys = {};
+    for (const [g, ahead] of [[amy, true], [ref, false]]) {
+      new GirlMud(g.rig);
+      g.rig.bodyShake = new BodyShake(g.rig, { figure: () => ({ bust: 1 }) });
+      lib.refitOutfit(g.rig, outfit, { fresh: true });
+      g.rig.bodyShake.update(1 / 60);
+      if (ahead) {
+        const fitter = new fit.Fitter(g.rig, { link: pageless() });
+        await fitter.adopt(outfit);
+        const made = [];
+        const swapIn = fitter.swapIn.bind(fitter);
+        fitter.swapIn = (o, r) => (made.push(...[...fitter.meshes.values()].filter((m) => !m.parent)), swapIn(o, r));
+        await fitter.refit(lib.withJumper(outfit, '#3b5a7a'));
+        expect(made.map((m) => m.name)).toContain('jumper');
+        for (const m of made) expect(m.geometry.attributes.shakeA, m.name).toBeTruthy(); // weighed before she wore it
+      } else lib.refitOutfit(g.rig, lib.withJumper(outfit, '#3b5a7a'));
+      g.rig.bodyShake.update(1 / 60);
+      keys[ahead] = Object.fromEntries(g.rig.outfitParts.map((m) => [m.name, m.material.customProgramCacheKey()]));
+      g.rig.onDressed = g.rig.mudAhead = g.rig.bodyShake = null;
+    }
+    expect(keys.true).toEqual(keys.false);
+  }, 120000);
+
+  // Both girls putting jumpers on in the same second (#1642): one queue, its turns run a frame at a time on a clock each turn moves.
+  it("shares one frame's budget between two girls' changes, a few meshes a frame and never both swaps in one frame", async () => {
+    const { SwapQueue } = await import('../src/npc/swapQueue.js');
+    const outfit = base('polo');
+    let t = 0;
+    const queue = new SwapQueue({ params: { budgetMs: 2.5 }, now: () => t });
+    const log = [];
+    // Each girl's turns through the one queue, named, a mesh taking 1 ms of the clock and a swap 3.
+    const theirs = (who) => ({
+      add: (turn, o) =>
+        queue.add(() => {
+          const r = turn();
+          t += o?.first ? 3 : 1;
+          log.push(`${who} ${o?.first ? 'swap' : 'mesh'}`);
+          return r;
+        }, o),
+    });
+    const fitters = [amy, ref].map((g, i) => {
+      lib.refitOutfit(g.rig, outfit, { fresh: true });
+      return new fit.Fitter(g.rig, { link: pageless(), queue: theirs(['amy', 'jess'][i]) });
+    });
+    await Promise.all(fitters.map((f) => f.adopt(outfit)));
+    let done = false;
+    const asked = Promise.all(fitters.map((f) => f.refit(lib.withJumper(outfit, '#3b5a7a')))).then(() => (done = true));
+    const frames = [];
+    while (!done && frames.length < 500) {
+      await new Promise((r) => setTimeout(r, 0)); // the worker's answers come in between frames
+      const from = log.length;
+      queue.run();
+      if (log.length > from) frames.push(log.slice(from));
+    }
+    await asked;
+    expect(log.filter((x) => x.endsWith('mesh')).sort()).toEqual(['amy mesh', 'amy mesh', 'jess mesh', 'jess mesh']); // the jumper and its collar each
+    expect(frames.every((f) => f.length <= 3)).toBe(true); // the budget and one turn over it at most
+    const swaps = frames.map((f, i) => [f, i]).filter(([f]) => f.some((x) => x.endsWith('swap')));
+    expect(swaps).toHaveLength(2); // in two frames, not one
+    for (const [f] of swaps) expect(f[0]).toMatch(/swap$/); // each the first of its frame
+    for (const g of [amy, ref]) expect(part(g.rig, 'jumper')?.parent).toBeTruthy();
+    same(snapshot(amy.rig), snapshot(ref.rig), 'both in their jumpers');
+  }, 120000);
 });
 
 // Looking at what she has on with rays as she stands (the cardigan's tests, #868, and the rugby shirt's, #869).
