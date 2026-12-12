@@ -5,7 +5,7 @@
 /** The five changes, in the order they are made: [name, what it does to a companion]. Kept as strings to run in the page. */
 export const REFIT_CHANGES = ['jumperOn', 'jumperOff', 'coatOn', 'hoodUp', 'buttons'];
 
-/** Runs in the page (puppeteer's evaluate): { [girl]: { still, [change]: { callMs, worstMs } } }, ms. */
+/** Runs in the page (puppeteer's evaluate): { [girl]: { still, [change]: { callMs, worstMs, landedMs, swapMs } } }, ms. */
 export async function refitsInPage({ settle = 1.5, changes }) {
   const g = window.game;
   const frame = () => new Promise((ok) => requestAnimationFrame(ok));
@@ -58,7 +58,9 @@ export async function refitsInPage({ settle = 1.5, changes }) {
         while (landedMs === undefined) worstMs = Math.max(worstMs, await worstOver(0.25));
         worstMs = Math.max(worstMs, await worstOver(0.3));
       }
-      r[name] = { callMs, worstMs, landedMs };
+      // The swap's own time on the page, in the one frame it can't be split across (#1642): her last fitting's, as the Girls tab shows it.
+      const swapMs = busy ? c.rig.lastFitting?.ms : undefined;
+      r[name] = { callMs, worstMs, landedMs, swapMs };
     }
     // Back as she was, unmeasured.
     c.setHood(false);
@@ -83,7 +85,8 @@ export function combineRefits(runs) {
     out[girl] = { still: median(all.map((r) => r.still)) };
     for (const name of REFIT_CHANGES) {
       if (!all.some((r) => r[name])) continue;
-      out[girl][name] = { callMs: median(all.map((r) => r[name]?.callMs)), worstMs: median(all.map((r) => r[name]?.worstMs)), landedMs: median(all.map((r) => r[name]?.landedMs)) };
+      const mid = (k) => median(all.map((r) => r[name]?.[k]));
+      out[girl][name] = { callMs: mid('callMs'), worstMs: mid('worstMs'), landedMs: mid('landedMs'), swapMs: mid('swapMs') };
     }
   }
   return out;
@@ -108,5 +111,15 @@ export function refitReport(after, before) {
   // How long each change took to go on her, where it was fitted in a worker (#1641).
   const landed = REFIT_CHANGES.flatMap((name) => Object.keys(after).filter((g) => Number.isFinite(after[g][name]?.landedMs)).map((g) => `${g} ${name} ${ms(after[g][name].landedMs)}`));
   if (landed.length) lines.push('', `On her after (ms): ${landed.join(', ')}`);
+  // And the swap's own time in its frame (#1642), against `before` where it has one.
+  const swaps = REFIT_CHANGES.flatMap((name) =>
+    Object.keys(after)
+      .filter((g) => Number.isFinite(after[g][name]?.swapMs))
+      .map((g) => {
+        const b = before?.[g]?.[name]?.swapMs;
+        return `${g} ${name} ${Number.isFinite(b) ? `${ms(b)} → ` : ''}${ms(after[g][name].swapMs)}`;
+      }),
+  );
+  if (swaps.length) lines.push('', `The swap on the page (ms): ${swaps.join(', ')}`);
   return lines.join('\n');
 }
