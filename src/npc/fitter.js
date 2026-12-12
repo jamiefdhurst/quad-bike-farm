@@ -6,6 +6,8 @@
 // never half dressed. A change asked for while one is in the worker replaces it: the newest is the one put on her.
 // Where no worker can be had (a test, an old browser) or her hair changes (a fresh fitting), she is fitted on the page as before, and the
 // worker is given her body again before the next change. docs/decisions/performance.md, "A change of clothes fitted in a worker (#1641)".
+// In play the meshes are made, their shaders readied and the swap made as turns in one queue both girls share, run a few milliseconds a frame
+// (swapQueue.js, #1642), so no change of clothes, nor both girls' at once, is one long frame.
 
 import {
   refitOutfit,
@@ -19,6 +21,7 @@ import {
   packedBodyData,
   unpackBodyData,
   fitBodyRecorded,
+  hoodAhead,
 } from './outfit.js';
 
 // ---- The worker's end ----
@@ -135,9 +138,11 @@ let girlIds = 0;
  * for after it, is on her; `adopt(outfit)` after she is fitted on the page, so the worker has her body and what she has on.
  */
 export class Fitter {
-  constructor(rig, { link = workerLink() } = {}) {
+  /** `queue`: the SwapQueue her meshes are made and swapped in by, a turn at a time (null: all at once, as soon as the worker answers). */
+  constructor(rig, { link = workerLink(), queue = null } = {}) {
     this.rig = rig;
     this.link = link;
+    this.queue = queue; // the game gives both girls' fitters its one queue
     this.girl = `girl${++girlIds}`;
     this.meshes = new Map(); // fitId -> her mesh made from the worker's arrays, on her or waiting to be
     this.pending = new Map(); // fitId -> what changed in it, put right when she is next refitted
@@ -215,9 +220,14 @@ export class Fitter {
         this.fitOnPage(outfit);
         continue;
       }
-      this.absorb(r);
+      await this.absorb(r);
+      if (epoch !== this.epoch) continue; // fitted on the page while her meshes were being made
       if (this.wanted) continue; // a newer change was asked for while this one was building: that one goes on her
-      this.swapIn(outfit, r);
+      if (r.hoodFor) {
+        await this.turn(() => (epoch === this.epoch ? this.hoodFirst(r) : null)); // the coat's hood, a turn of its own
+        if (epoch !== this.epoch || this.wanted) continue;
+      }
+      await this.turn(() => (epoch === this.epoch ? this.swapIn(outfit, r) : null), true);
     }
   }
 
@@ -264,9 +274,26 @@ export class Fitter {
     this.dressedIn = outfit;
   }
 
-  /** A reply's new meshes made, out of sight, and what changed in kept ones held for the swap; meshes no fitting wants any more let go. */
-  absorb(r) {
-    for (const d of r.meshes) this.meshes.set(d.id, meshFromArrays(this.rig, d));
+  /** `fn` run as a turn of the queue (a swap as the first of its frame), or now if there is none. */
+  turn(fn, first = false) {
+    return this.queue ? this.queue.add(fn, { first }) : fn();
+  }
+
+  /**
+   * A reply's new meshes made and readied, out of sight, a turn each, and what changed in kept ones held for the swap; meshes no fitting
+   * wants any more let go.
+   */
+  async absorb(r) {
+    const make = (d) => {
+      const m = meshFromArrays(this.rig, d);
+      this.meshes.set(d.id, m);
+      // Readied out of sight in the same turn (#1642), not in the swap's frame: her mud (girlMud.js), then her shake's weights
+      // (bodyShakeView.js). In that order, as the swap and the frame after it have always patched them: the other way round is another
+      // shader, built in the frame she first shows in.
+      this.ready(m);
+    };
+    if (this.queue) await Promise.all(r.meshes.map((d) => this.queue.add(() => make(d))));
+    else r.meshes.forEach(make);
     for (const u of r.updates) this.pending.set(u.id, { ...this.pending.get(u.id), ...u });
     const wanted = new Set(r.entries.flatMap((e) => e.ids));
     for (const [id, m] of this.meshes) {
@@ -276,6 +303,18 @@ export class Fitter {
       this.pending.delete(id);
     }
     this.last = r;
+  }
+
+  /** The coat's hood the swap will put on her, built and readied out of sight (outfit.js hoodAhead, #1642). */
+  hoodFirst(r) {
+    hoodAhead(this.rig, r.hoodFor);
+    for (const m of this.rig.hoodAhead?.parts ?? []) this.ready(m);
+  }
+
+  /** A mesh readied before it goes on her, as `absorb` readies each (her mud, then her shake's weights). */
+  ready(m) {
+    this.rig.mudAhead?.(m);
+    this.rig.bodyShake?.weighAhead(m);
   }
 
   /** Refits her in one go: her body garments as the reply has them, with everything that needs her posed body or her hair fitted on the page. */

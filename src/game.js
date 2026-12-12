@@ -45,7 +45,7 @@ import { PAD_RANGES } from './input/gamepad.js';
 import { padPrompt } from './input/padLabels.js';
 import { Rumble, DEFAULT_RUMBLE_PARAMS, RUMBLE_RANGES, playRumble } from './input/rumble.js';
 import { DEFAULT_SOUND_PARAMS, SOUND_PARAM_RANGES } from './audio/audioParams.js';
-import { Companion, makeGirlGround } from './npc/companion.js';
+import { Companion, makeGirlGround, runSwaps } from './npc/companion.js';
 import { CompanionVoice } from './npc/companionVoice.js';
 import { Speech, CompanionSounds } from './audio/companionAudio.js';
 import { DEFAULT_COMPANION_PARAMS, COMPANION_PARAM_RANGES } from './npc/companionParams.js';
@@ -11207,6 +11207,7 @@ export class Game {
     // What stands still, merged before play once the wear is baked: a bake gives a vehicle's parts new geometry, which a merge of them would have to begin again.
     if (this.paused && baked) this.guard.run('mergeAhead', () => (this.mergedAhead = this.world.farDetail.mergeAhead(this.camera.position, MERGE_AHEAD_MS)));
     if (this.paused && this.firstFrameDone && !this.card.playable && !this.guard.run('startCard', () => this.card.update(baked))) this.card.letPlay('it threw');
+    if (this.firstFrameDone) this.guard.run('swapClothes', runSwaps); // the girls' changes of clothes, a few milliseconds a frame for both (#1642)
     fb.lap('building ahead', performance.now());
     if (this.paused && this.firstFrameDone) {
       this.guard.dropFrame(); // a paused frame is not timed, so its stocking is not added to the next one's
