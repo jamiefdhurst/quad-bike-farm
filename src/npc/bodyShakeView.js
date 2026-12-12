@@ -27,6 +27,7 @@ export class BodyShake {
     this.offsets = {};
     this.uniform = { value: REGIONS.map(() => new THREE.Vector3()) };
     this.meshes = new Set();
+    this.weighed = new WeakMap(); // mesh -> what it was weighed from (its points and her figure), so it is weighed once
     this.parts = null;
     this.partCount = -1;
     this.prev = null;
@@ -93,24 +94,61 @@ export class BodyShake {
     return this.bodyMesh;
   }
 
-  /** Weights and a patched material for her body and any garment not seen before (a refit replaces them all). */
+  /**
+   * Weights and a patched material for her body and any garment not seen before (a refit replaces them all). Only what is new or has moved
+   * since it was weighed is weighed again (#1642: all of her was, every change of clothes): her body when her figure changes, and with it
+   * everything on her; a garment kept from her last fitting keeps its weights unless the fitting moved its points.
+   */
   dress(body) {
     const parts = this.rig.outfitParts ?? [];
     if (parts === this.parts && parts.length === this.partCount && this.meshes.has(body)) return;
     this.parts = parts;
     this.partCount = parts.length;
-    const frame = bodyFrame(body, this.figure());
-    if (!frame) return;
     const meshes = [body];
     for (const p of parts) p.traverse((o) => o.isSkinnedMesh && o.skeleton === body.skeleton && meshes.push(o));
-    // All weighed again, her body as well: a refit may have come from her figure changing.
-    for (const m of meshes) {
-      this.meshes.add(m);
-      if (m.userData.shakeFrom && m !== body) fromBody(m, body);
-      else weigh(m, frame);
-      for (const mat of Array.isArray(m.material) ? m.material : [m.material]) patch(mat, this.uniform);
-    }
+    for (const m of meshes) if (!this.weighOne(m, body)) return; // her bones aren't all there: tried again next time her clothes change
+    for (const m of meshes) this.meshes.add(m);
     for (const m of this.meshes) if (!m.parent) this.meshes.delete(m);
+  }
+
+  /** A garment made for a change of clothes weighed and patched before it goes on her (fitter.js, #1642), not in the swap's frame. */
+  weighAhead(mesh) {
+    const body = this.body();
+    // Once her body is weighed (a garment cut from her body takes its weights), as the first dress does it.
+    if (body && this.weighed.has(body) && mesh.isSkinnedMesh && mesh.skeleton === body.skeleton) this.weighOne(mesh, body);
+  }
+
+  /**
+   * What `m` is weighed from: her body by her figure (her hair moved under a hood or a hat is nowhere her shake weighs); a garment by its
+   * points and her body's.
+   */
+  stampOf(m, body, figure) {
+    const of = `${body.geometry.uuid} ${JSON.stringify(figure)}`;
+    return m === body ? of : `${m.geometry.uuid} ${m.geometry.attributes.position.version} ${of}`;
+  }
+
+  /** Weighs `m` if it is new or has moved since it was weighed, and patches its material. False if her bones aren't all there. */
+  weighOne(m, body) {
+    const figure = this.figure();
+    const stamp = this.stampOf(m, body, figure);
+    if (this.weighed.get(m) !== stamp || !m.geometry.attributes.shakeA) {
+      if (m.userData.shakeFrom && m !== body) fromBody(m, body);
+      else {
+        const frame = this.frameFor(body, figure);
+        if (!frame) return false;
+        weigh(m, frame);
+      }
+      this.weighed.set(m, stamp);
+    }
+    for (const mat of Array.isArray(m.material) ? m.material : [m.material]) patch(mat, this.uniform);
+    return true;
+  }
+
+  /** Her body frame (bodyFrame), worked out again only when her body or her figure changes. */
+  frameFor(body, figure) {
+    const stamp = this.stampOf(body, body, figure);
+    if (this.kept?.stamp !== stamp) this.kept = { stamp, frame: bodyFrame(body, figure) };
+    return this.kept.frame;
   }
 }
 
