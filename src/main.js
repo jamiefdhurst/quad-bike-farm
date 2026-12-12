@@ -1,17 +1,29 @@
 // The standard build, whose wasm is a file the browser fetches and caches (the -compat one carries it as base64 inside the bundle).
 import * as RAPIER from '@dimforge/rapier3d';
 import { Game } from './game.js';
+import { FINISHING } from './start/finishing.js';
 
 const status = document.getElementById('overlay-status');
 
 try {
   const game = new Game(RAPIER, document.getElementById('game'));
   await game.load((msg) => (status.textContent = msg));
-  status.textContent = 'Ready';
+  // "Ready" waits for what is finished behind the card (start/finishing.js, Game.finishCard, #1429), and the hint to click with it.
+  const hint = document.getElementById('overlay-play');
+  const say = (line) => {
+    status.textContent = line;
+    if (hint) hint.style.visibility = line === 'Ready' ? '' : 'hidden';
+  };
+  game.onCardStatus = say;
+  say(game.cardLine ?? FINISHING[0].say);
   game.start();
-  // Behind the start screen, and nothing waits for them: the ground cover (world.js buildLater, #1107), then every shader, its own among them,
-  // then the ground the first view wants (#1817), whose few tiles' programs are prepared by then. The shaders first, as theirs is the longer hitch.
-  game.world.buildLater().then(() => game.prepareShaders()).then(() => game.primeView());
+  // Behind the start screen: the ground cover (world.js buildLater, #1107), then every shader, its own among them, then the ground the first
+  // view wants (#1817), whose few tiles' programs are prepared by then. The shaders first, as theirs is the longer hitch.
+  game.world
+    .buildLater()
+    .then(() => (game.coverBuilt = true))
+    .then(() => game.prepareShaders())
+    .then(() => game.primeView());
 } catch (err) {
   status.textContent = `Failed to start: ${err.message}`;
   throw err;
