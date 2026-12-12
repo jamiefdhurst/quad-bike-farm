@@ -125,7 +125,6 @@ export function pedals(w, s, reverse) {
 export function buildQuadLook({ build, dashStyle, bodyColor, style, solo, plateNumber, chokeStyle, tapStyle, drive, decay = null, layout = QUAD_LAYOUT, scale = 1, tractor = false, utv = false, car = false, noHeadlight = false, landRover = false, proxy = null, groundOffset = GROUND_OFFSET }) {
   const model = build ? build({ dashStyle }) : buildQuadModel({ bodyColor, dashStyle, style, solo, plateNumber, chokeStyle, tapStyle, driveSwitch: drive, decay, wheels: layout.tyre ?? null });
   model.scale.setScalar(scale);
-  model.getObjectByName('bodyRoot').position.y = groundOffset; // as the Quad sets it, so a coat made on it ahead sees it as one made on the Quad does
   const fits = {
     spotlamps: !tractor && !utv && !car && !noHeadlight && !!addSpotlamps(model), // at the bench to the quads and the Tor and the Crag, by their headlamps (spotlamps.js)
     snorkel: landRover && !!addSnorkel(model), // the Tor and the Crag only (snorkel.js)
@@ -144,6 +143,9 @@ export function buildQuadLook({ build, dashStyle, bodyColor, style, solo, plateN
   const proxyMesh = new THREE.Mesh(new THREE.BoxGeometry(box.w, box.h, box.d), PROXY_MATERIAL);
   proxyMesh.position.y = groundOffset + box.h / 2;
   model.add(proxyMesh);
+  // Down on its wheels as the Quad sets it, after the fittings as before (the spotlamps take their height from the headlamps where they stand now),
+  // so a coat made on it ahead sees it as one made on the Quad does.
+  model.getObjectByName('bodyRoot').position.y = groundOffset;
   return { model, fits, plasticMarks, proxy: proxyMesh };
 }
 

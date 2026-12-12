@@ -67,6 +67,9 @@ describe('a vehicle the mover brings, built from its look made ahead', () => {
     expect(names(ahead)).toEqual(names(now));
     expect(ahead.canBodge).toBe(now.canBodge);
     expect([ahead.snorkel.fitted, ahead.snowBlade.fitted]).toEqual([now.snorkel.fitted, now.snowBlade.fitted]);
+    // and every part where it stands on one built at the load: the spotlamps take their height from the headlamps as they stand when fitted
+    const at = (q) => { q.model.updateMatrixWorld(true); const out = []; q.model.traverse((o) => o.isMesh && out.push(o.getWorldPosition(new THREE.Vector3()).toArray().map((v) => +v.toFixed(4)))); return out; };
+    expect(at(ahead)).toEqual(at(now));
   });
 
   it('keeps its smoke out of the scene until it is used, and the steam off a hot engine hidden', () => {

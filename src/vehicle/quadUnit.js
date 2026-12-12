@@ -43,12 +43,6 @@ import { BodyAge } from './bodyAge.js';
 const STEAM_SMOKE = { opacity: 1.2, maxPerSecond: 40, lifeMin: 0.8, lifeMax: 2.4, startSize: 0.1, endSize: 1.0, exitSpeed: 1.6, drag: 1.4, buoyancy: 1.1 };
 
 /**
- * Everything one quad needs, built from a spec in quadSpecs.js: the engine
- * model, the bike and its physics, vibration, exhaust smoke and engine sound. The tractor (a spec with `tractor: true`) is built the same
- * way with its own body, wheel layout and a clutch and gearbox in place of the CVT.
- * Each quad has its own copies of every parameter, tunable in its own folder.
- */
-/**
  * A vehicle's smoke systems: its exhaust, its radiator's steam if it is water-cooled and the steam off a hot engine, hidden until it is first wanted.
  * Built with the vehicle, or ahead of time in a holder of their own for one that arrives in play (looksAhead.js, #1801).
  */
@@ -178,6 +172,12 @@ export function quadOptions(spec) {
   };
 }
 
+/**
+ * Everything one quad needs, built from a spec in quadSpecs.js: the engine
+ * model, the bike and its physics, vibration, exhaust smoke and engine sound. The tractor (a spec with `tractor: true`) is built the same
+ * way with its own body, wheel layout and a clutch and gearbox in place of the CVT.
+ * Each quad has its own copies of every parameter, tunable in its own folder.
+ */
 export class QuadUnit {
   constructor({ spec, id = null, spawn, scene, physics, RAPIER, world, audioHub, look = null }) {
     this.spec = spec;

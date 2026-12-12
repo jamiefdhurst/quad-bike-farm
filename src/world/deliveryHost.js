@@ -113,10 +113,6 @@ export class DeliveryHost {
   }
 
   /**
-   * Sets her off up the lane now with `record` (the debug panel's and the console's "bring it now" take the next on its way and say it is due now). Returns false
-   * if she is already out or there is nothing to bring.
-   */
-  /**
    * Whether what she brings is built: its look is made behind a card (vehicle/looksAhead.js, #1801), never in a frame of play, so one bought where no
    * card has been up since (the console's buy) waits for one. A game without the store (a test's stand-in) is always ready.
    */
@@ -124,6 +120,10 @@ export class DeliveryHost {
     return !this.g.looksAhead || this.g.looksAhead.ready(boughtLookKey(record));
   }
 
+  /**
+   * Sets her off up the lane now with `record` (the debug panel's and the console's "bring it now" take the next on its way and say it is due now). Returns false
+   * if she is already out or there is nothing to bring.
+   */
   call(record = this.g.market.onTheWay(this.g.farm?.day ?? 1)[0]) {
     if (this.visit || !record || !this.loaded(record)) return false;
     const g = this.g;
@@ -151,7 +151,7 @@ export class DeliveryHost {
   }
 
   /**
-   * The trailer, with the vehicle's straps over its wheels and the winch's rope on its front: the one trailer, built behind the start card (Game.buildAhead)
+   * The trailer, with the vehicle's straps over its wheels and the winch's rope on its front: the one trailer, built behind the start card (start/buildAhead.js)
    * and refitted to this load, so nothing is built as she sets off (#1801). A test's stand-in game, which builds nothing ahead, has it built here.
    */
   buildTrailer() {
