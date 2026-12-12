@@ -1,0 +1,88 @@
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { Game } from '../src/game.js';
+import { FINISHING } from '../src/start/finishing.js';
+import { StartCardHost } from '../src/start/startCardHost.js';
+
+// The start card says "Ready" and takes the click only once everything behind it is finished (#1429): its host over a stand-in game
+// (game.js is never built in a test), and the game's own startFromPad (Game.prototype).
+
+function standIn() {
+  const h = Object.create(Game.prototype);
+  const lines = [];
+  Object.assign(h, {
+    trafficHost: { view: { done: false } },
+    player: { isRiding: false }, // not sat in anything: no mirrors to draw
+    mirrorParams: { enabled: true },
+    audioHub: { unlock: vi.fn() },
+    input: { requestPointerLock: vi.fn(), padPlaying: false },
+  });
+  h.card = new StartCardHost(h);
+  h.card.onStatus = (line) => lines.push(line);
+  return { h, lines };
+}
+
+/** Everything behind the card finished, as the game marks each. */
+function finishAll(h) {
+  Object.assign(h, { shaderPrep: {}, groundPrimed: {}, beltsLaying: false, mergedAhead: true });
+  h.card.coverBuilt = true;
+  h.trafficHost.view.done = true;
+}
+
+afterEach(() => vi.restoreAllMocks());
+
+describe('the start card before "Ready" (#1429)', () => {
+  it('says each step in turn and is not playable until the last is done', () => {
+    const { h, lines } = standIn();
+    h.card.update(false);
+    expect(h.card.line).toBe(FINISHING[0].say);
+    expect(h.card.playable).toBeFalsy();
+    h.card.coverBuilt = true;
+    h.shaderPrep = {};
+    h.card.update(false);
+    expect(lines.at(-1)).toBe(FINISHING.find((f) => f.key === 'ground').say);
+    finishAll(h);
+    h.card.update(false); // the wear not baked yet
+    expect(lines.at(-1)).toBe(FINISHING.find((f) => f.key === 'wear').say);
+    expect(h.card.playable).toBeFalsy();
+    h.card.update(true);
+    expect(lines.at(-1)).toBe('Ready');
+    expect(h.card.playable).toBe(true);
+  });
+
+  it('draws the mirrors last, once the rest is done', () => {
+    const { h } = standIn();
+    const draw = vi.spyOn(h.card, 'drawMirrors').mockReturnValue(true);
+    h.card.coverBuilt = true;
+    Object.assign(h, { shaderPrep: {}, groundPrimed: {} });
+    h.card.update(true);
+    expect(draw).not.toHaveBeenCalled();
+    finishAll(h);
+    h.card.update(true);
+    expect(draw).toHaveBeenCalledOnce();
+    expect(h.card.playable).toBe(true);
+  });
+
+  it('refuses the pad until "Ready", then starts', () => {
+    const { h } = standIn();
+    globalThis.document ??= { getElementById: () => ({ classList: { add: vi.fn() } }) };
+    h.startFromPad();
+    expect(h.audioHub.unlock).not.toHaveBeenCalled();
+    finishAll(h);
+    h.card.update(true);
+    h.startFromPad();
+    expect(h.audioHub.unlock).toHaveBeenCalledOnce();
+  });
+
+  it('is never stuck: past the cap it lets you play and says why', () => {
+    const { h, lines } = standIn();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+    h.card.update(false);
+    expect(h.card.playable).toBeFalsy();
+    now.mockReturnValue(1000 + 61000);
+    h.card.update(false);
+    expect(h.card.playable).toBe(true);
+    expect(lines.at(-1)).toBe('Ready');
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('Growing the grass'));
+  });
+});

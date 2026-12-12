@@ -69,6 +69,13 @@ export function insideFootprint(local, half) {
   return Math.abs(local.x) <= half.x && Math.abs(local.z) <= half.z;
 }
 
+/** What a mirror of `model` leaves out of its picture: the vehicle itself and anyone of `people` (each with a `root`) sat in it. */
+export function mirrorHidden(model, people) {
+  const hidden = [model];
+  for (const c of people) if (insideFootprint(model.worldToLocal(c.root.getWorldPosition(new THREE.Vector3())), { x: 1.3, z: 2.6 })) hidden.push(c.root);
+  return hidden;
+}
+
 /** Whether the mirrors are drawn on this frame, and which one (of `count`, in turn); null when none. */
 export function mirrorTurn(frame, every, count) {
   if (count <= 0 || every < 1 || frame % every !== 0) return null;

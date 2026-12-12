@@ -491,7 +491,12 @@ export class AudioHub {
     }
     const p = this.params;
     const t = ctx.currentTime;
-    this.master.gain.setTargetAtTime(p.muted ? 0 : p.masterVolume, t, 0.05);
+    // The first update of play sets each level outright, so the sound starts once at its level rather than swelling up from nothing over
+    // the first second (#1429); after that each eases to where it is going.
+    const first = !this.levelled;
+    this.levelled = true;
+    const ease = (param, value, tc) => (first ? param.setValueAtTime(value, t) : param.setTargetAtTime(value, t, tc));
+    ease(this.master.gain, p.muted ? 0 : p.masterVolume, 0.05);
 
     const l = ctx.listener;
     const pos = listener.position;
@@ -517,8 +522,8 @@ export class AudioHub {
     this.windPhase += dt;
     const gust = 0.7 + 0.3 * Math.sin(this.windPhase * 0.23) * Math.sin(this.windPhase * 0.071 + 1);
     const open = 1 + p.moorWind * (this.moorWind ?? 0); // the Moor is open ground: more of it, and a higher rush
-    this.windGain.gain.setTargetAtTime(p.ambientVolume * gust * open, t, 0.5);
-    this.windFilter.frequency.setTargetAtTime((300 + 250 * gust) * (1 + 0.5 * (this.moorWind ?? 0)), t, 0.5);
+    ease(this.windGain.gain, p.ambientVolume * gust * open, 0.5);
+    ease(this.windFilter.frequency, (300 + 250 * gust) * (1 + 0.5 * (this.moorWind ?? 0)), 0.5);
   }
 }
 

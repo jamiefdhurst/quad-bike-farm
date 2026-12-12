@@ -22,4 +22,11 @@ describe('which engine banks are fetched', () => {
     ];
     expect(startBanks(units, { x: 0, z: 0 })).toEqual(['a']);
   });
+  it('loads the bank of every running engine at the start, however far away (#1429)', () => {
+    const units = [
+      { audioBank: 'car', at: { x: 200, z: 0 }, running: true },
+      { audioBank: 'quad', at: { x: 200, z: 0 }, running: false },
+    ];
+    expect(startBanks(units, { x: 0, z: 0 })).toEqual(['car']);
+  });
 });

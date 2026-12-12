@@ -19,7 +19,7 @@
  * is listed by function, not as a file, as most new wiring lands there: only what it is seen to build today passes.
  */
 export const KNOWN_MAKERS = {
-  'src/vehicle/detail/wear.js': { issue: 1429, makes: 'up to 371 geometries in a smoke run' },
+  'src/vehicle/detail/wear.js': { issue: 1801, makes: 'up to 371 geometries in a smoke run' }, // the wear of vehicles that arrive in play; what stands at the start is baked behind the card (#1429)
   'src/npc/characterRig.js': { issue: 1641, makes: 'up to 18 geometries, 18 materials in a smoke run' },
   'src/npc/headwear.js': { issue: 1641, makes: 'up to 7 geometries in a smoke run' },
   'src/npc/outfit.js': { issue: 1641, makes: 'up to 310 geometries, 166 materials, 32 textures in a smoke run' },
@@ -27,6 +27,7 @@ export const KNOWN_MAKERS = {
   'src/vehicle/mirrorView.js': { issue: 1784, makes: 'up to 38 programs, 23 textures, 11 render targets, 11 geometries, 11 materials in a smoke run' },
   'src/effects/exhaustSmoke.js': { issue: 1801, makes: 'up to 16 materials, 8 geometries in a smoke run' },
   'src/effects/mudCoat.js': { issue: 1801, makes: 'up to 161 materials in a smoke run' },
+  'src/world/sliceClone.js': { issue: 1827, makes: 'up to 3386 geometries, 3408 materials in a smoke run' }, // the lane's spares copied in play (#1783), first reached once its traffic was built behind the card (#1429; Jamie, 12 December 2026: yes)
   'src/vehicle/bruinControls.js': { issue: 1801, makes: 'up to 36 geometries, 4 materials, on one run of two in a smoke run' },
   'src/vehicle/bruinDetail.js': { issue: 1801, makes: 'up to 42 geometries, 7 materials, on one run of two in a smoke run' },
   'src/vehicle/cabModel.js': { issue: 1801, makes: 'up to 397 geometries, 44 textures, 35 materials in a smoke run' },
