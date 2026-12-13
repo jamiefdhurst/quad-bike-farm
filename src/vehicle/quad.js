@@ -125,6 +125,12 @@ export function pedals(w, s, reverse) {
 export function buildQuadLook({ build, dashStyle, bodyColor, style, solo, plateNumber, chokeStyle, tapStyle, drive, decay = null, layout = QUAD_LAYOUT, scale = 1, tractor = false, utv = false, car = false, noHeadlight = false, landRover = false, proxy = null, groundOffset = GROUND_OFFSET }) {
   const model = build ? build({ dashStyle }) : buildQuadModel({ bodyColor, dashStyle, style, solo, plateNumber, chokeStyle, tapStyle, driveSwitch: drive, decay, wheels: layout.tyre ?? null });
   model.scale.setScalar(scale);
+  // The frost's grain on the seat from the start, at no strength (Quad.updateFrost raises it), so a frosty morning links no program of its own (#1805).
+  const seat = model.userData.seatMaterial;
+  if (seat && !seat.bumpMap && typeof document !== 'undefined') {
+    seat.bumpMap = frostTexture();
+    seat.bumpScale = 0;
+  }
   const fits = {
     spotlamps: !tractor && !utv && !car && !noHeadlight && !!addSpotlamps(model), // at the bench to the quads and the Tor and the Crag, by their headlamps (spotlamps.js)
     snorkel: landRover && !!addSnorkel(model), // the Tor and the Crag only (snorkel.js)
@@ -1535,7 +1541,7 @@ export class Quad {
     this.shownFrost = this.seatFrost;
     this.seatMaterial.color.setHex(frostedColour(this.seatBase.color, this.seatFrost));
     this.seatMaterial.roughness = this.seatBase.roughness + (DEFAULT_FROST_PARAMS.frostRoughness - this.seatBase.roughness) * this.seatFrost;
-    // The grain of the ice: a speckled bump, and a faint cold glow so it still reads in the shade. The map is added once (a recompile).
+    // The grain of the ice: a speckled bump, and a faint cold glow so it still reads in the shade. The map is on from the build (buildQuadLook, #1805).
     if (this.seatFrost > 0 && !this.seatMaterial.bumpMap) {
       this.seatMaterial.bumpMap = frostTexture();
       this.seatMaterial.needsUpdate = true;
