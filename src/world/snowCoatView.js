@@ -14,7 +14,7 @@ const gives = (m) => !!m.emissive && m.emissiveIntensity > 0 && m.emissive.r + m
  */
 export function coatTree(root, uniforms, { covered = () => false, p = DEFAULT_SNOW_COAT_PARAMS, coated: list = null } = {}) {
   let coated = 0;
-  root.updateMatrixWorld(true);
+  if (covered) root.updateMatrixWorld(true); // for the indoors box; with no `covered` nothing is measured, and a holder (readyGarmentShaders) must not move what it holds
   const visit = (o) => {
     if (o.userData?.snowOwn) return;
     if (o.isMesh && o.material) {

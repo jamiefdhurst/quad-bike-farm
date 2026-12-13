@@ -207,7 +207,9 @@ export class WeatherHost {
   async prepareSnowShaders(prepare) {
     if (this.snowCoated) return 0;
     this.coatSnow();
-    this.coatForPrep = true; // laid only for the programs: what is made meanwhile (a girl refitted) is not coated, so coatAhead still asks for its
+    // Laid only for the programs: what is made meanwhile (a girl refitted) is not coated, so coatAhead still asks for its. A material cloned
+    // from a coated one meanwhile would carry `userData.snowCoat` and never be coated: nothing in the game clones one behind the card.
+    this.coatForPrep = true;
     const n = this.snowMaterials.length;
     try {
       await prepare();

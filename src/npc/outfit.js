@@ -3510,7 +3510,11 @@ export function refitOutfit(rig, outfit, { fresh = false } = {}) {
   // shake will patch is asked for once it has (bodyShakeView.js dress), or it would be a program she never draws with.
   const body = bodyMesh(rig);
   const shaken = (o) => rig.bodyShake && o.isSkinnedMesh && o.skeleton === body?.skeleton;
-  if (rig.shadersAhead) rig.model.traverse((o) => o.isMesh && !shaken(o) && rig.shadersAhead(o)); // all of her: her wellies and ponytail hang on her bones
+  if (rig.shadersAhead) {
+    const fresh = []; // all of her: her wellies and ponytail hang on her bones
+    rig.model.traverse((o) => o.isMesh && !shaken(o) && fresh.push(o));
+    rig.shadersAhead(fresh);
+  }
   if (rig.lastFitting) rig.lastFitting.ms = performance.now() - t;
 }
 
@@ -3525,18 +3529,25 @@ export function ownShadowMaterial(mesh) {
 }
 
 /**
- * A garment made for a change of clothes, before it goes on her (fitter.js): its shadow's material made and its program asked for, and the
+ * Garments made for a change of clothes, before she wears them (fitter.js): each one's shadow's material made and its program asked for, and the
  * snow coat's too while the snow could still come (`coatAhead(mesh)` lays it and gives back what takes it off), so the frame she first shows
  * in links none (#1805). Asked for, not waited on: where the browser compiles in parallel, three.js waits for it only when it first draws her.
  */
-export function readyGarmentShaders(mesh, renderer, scene, camera, coatAhead = null) {
-  ownShadowMaterial(mesh);
-  if (Array.isArray(mesh.material) || renderer.properties?.get(mesh.material).programs) return; // a garment kept from her last fitting: asked for then
-  renderer.compile(mesh, camera, scene);
-  const off = coatAhead?.(mesh);
+export function readyGarmentShaders(meshes, renderer, scene, camera, coatAhead = null) {
+  const fresh = [].concat(meshes).filter((m) => {
+    ownShadowMaterial(m);
+    // One kept from her last fitting was asked for then. A garment's material is its own, so a program of it is the one it draws with.
+    return !Array.isArray(m.material) && !renderer.properties?.get(m.material).programs;
+  });
+  if (!fresh.length) return;
+  // All of them in one compile, held by a group that isn't their parent: each compile walks the whole scene for its lights.
+  const held = new THREE.Group();
+  held.children = fresh;
+  renderer.compile(held, camera, scene);
+  const off = coatAhead?.(held);
   if (!off) return;
   try {
-    renderer.compile(mesh, camera, scene);
+    renderer.compile(held, camera, scene);
   } finally {
     off();
   }

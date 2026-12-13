@@ -64,7 +64,7 @@ export function prepareShadowShaders(renderer, scene, camera, { reach = 2500, ex
     undo.push(() => scene.remove(root));
   }
   undo.push(showHidden(scene));
-  const view = camera.clone();
+  const view = new camera.constructor().copy(camera, false); // not its children: what you hold hangs on it
   view.layers.enableAll();
   view.position.set(0, -1e6, 0); // nothing down here: every bound in the scene is outside this view
   view.lookAt(0, -2e6, 0);

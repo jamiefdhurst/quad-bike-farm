@@ -42,7 +42,9 @@ export class StartCardHost {
     const g = this.g;
     if (!g.shaderPrep || this.preparing) return false;
     const p = g.prepareAheadShaders?.();
-    if (!p) return true;
+    // Nothing new waiting is done only once the lane has built its last master (a frame at a time, beside this): one built while an earlier
+    // batch was being prepared would otherwise be left for the first frame it casts a shadow in.
+    if (!p) return !!g.trafficHost.view.done;
     this.preparing = p.then(
       (n) => (g.aheadPrograms = (g.aheadPrograms ?? 0) + n),
       (e) => console.error('preparing what was built ahead', e),

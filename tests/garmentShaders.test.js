@@ -82,6 +82,26 @@ describe("a garment's programs asked for before she wears it (#1805)", () => {
     expect(r.keys[0]).not.toMatch(/snow/);
   });
 
+  it("asks for a refit's garments in one compile (and one coated), leaving each where it hangs", () => {
+    const host = weatherStandIn();
+    const her = new THREE.Group();
+    const meshes = [0, 1].map(() => new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial()));
+    her.add(...meshes);
+    her.position.set(5, 0, 0);
+    her.updateMatrixWorld(true);
+    const r = renderer();
+    let calls = 0;
+    const compile = r.compile;
+    r.compile = (root) => (calls++, compile(root));
+    readyGarmentShaders(meshes, r, host.g.scene, new THREE.PerspectiveCamera(), (root) => host.coatAhead(root));
+    expect(calls).toBe(2);
+    expect(r.keys).toHaveLength(4);
+    for (const m of meshes) {
+      expect(m.parent).toBe(her);
+      expect(m.matrixWorld.elements[12]).toBe(5);
+    }
+  });
+
   it('asks for nothing for a garment kept from her last fitting, whose programs it has', () => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
     const r = renderer();

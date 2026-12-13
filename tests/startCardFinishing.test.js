@@ -102,6 +102,8 @@ describe('what was built ahead, its programs prepared before "Ready" (#1805)', (
     resolve(3);
     await h.card.preparing;
     expect(h.aheadPrograms).toBe(3);
+    expect(h.card.aheadPrepared()).toBe(false); // the lane is still building its masters: one may come after this batch
+    h.trafficHost.view.done = true;
     expect(h.card.aheadPrepared()).toBe(true);
   });
 });
