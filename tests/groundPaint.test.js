@@ -3,8 +3,8 @@ import { LAYOUT } from '../src/world/layout.js';
 import { roadNetwork } from '../src/world/roads.js';
 import { createFields } from '../src/world/fields.js';
 import { tarmacMask } from '../src/world/roadWet.js';
-import { PaintSet, PAINT_PAD, PAINT_PX, paintWindow, overviewScale } from '../src/world/groundPaint.js';
-import { cutTiles, groundBounds, DEFAULT_GROUND_PARAMS } from '../src/world/groundTiles.js';
+import { PaintSet, PAINT_PAD, PAINT_PX, paintWindow, paintPoolSizes, overviewScale } from '../src/world/groundPaint.js';
+import { cutTiles, groundBounds, tileShape, DEFAULT_GROUND_PARAMS } from '../src/world/groundTiles.js';
 
 // The ground #681 grows the map to, not centred on the origin.
 const BIG = { ...LAYOUT, ground: { minX: -590, maxX: 830, minZ: -435, maxZ: 605 } };
@@ -185,5 +185,61 @@ describe('the tarmac map on a full-size ground', () => {
       }
     }
     expect(found).toBeGreaterThan(500);
+  });
+});
+
+describe('the paint slots (#1803)', () => {
+  it('gives back the slot of a tile half painted when you go far from it', () => {
+    const { tiles } = cutTiles({ minX: 0, maxX: 1024, minZ: 0, maxZ: 64 });
+    const c = clock();
+    const given = [];
+    const set = new PaintSet(tiles, { ...DEFAULT_GROUND_PARAMS, paintNear: 50, paintMs: 1 }, {
+      now: c.now,
+      begin: (tile) => ({ tile, step: () => ((c.t += 1), false) }), // never finishes
+      finish() {},
+      drop() {},
+      abandon: (tile, job) => given.push([tile.id, job.tile.id]),
+    });
+    set.update(10, 10);
+    expect(set.job).not.toBeNull();
+    set.update(1000, 10);
+    expect(given).toEqual([[tiles[0].id, tiles[0].id]]);
+  });
+
+  it('is never short of a slot of any shape on a ride round the farm, half-painted tiles given up included', () => {
+    for (const layout of [LAYOUT, BIG]) {
+      const bounds = groundBounds(layout);
+      const { tiles } = cutTiles(bounds);
+      for (const params of [{ ...DEFAULT_GROUND_PARAMS }, { ...DEFAULT_GROUND_PARAMS, paintNear: 300 }]) {
+        const sizes = paintPoolSizes(tiles, bounds, params);
+        const inUse = new Map();
+        const most = new Map();
+        const take = (tile) => {
+          const k = tileShape(tile);
+          inUse.set(k, (inUse.get(k) ?? 0) + 1);
+          most.set(k, Math.max(most.get(k) ?? 0, inUse.get(k)));
+        };
+        const give = (tile) => inUse.set(tileShape(tile), inUse.get(tileShape(tile)) - 1);
+        const c = clock();
+        const set = new PaintSet(tiles, params, {
+          now: c.now,
+          begin(tile) {
+            take(tile);
+            let n = 0;
+            return { step: () => ((c.t += 1), ++n >= 3) };
+          },
+          finish() {},
+          drop: give,
+          abandon: give,
+        });
+        const { minX, maxX, minZ, maxZ } = bounds;
+        const path = [];
+        for (let x = minX; x <= maxX; x += 9) path.push([x, (minZ + maxZ) / 2]);
+        for (const p of [[minX, minZ], [maxX, maxZ], [(minX + maxX) / 2, minZ], [minX, maxZ]]) for (let i = 0; i < 30; i++) path.push(p);
+        for (const [x, z] of path) set.update(x, z, 2);
+        for (const [k, n] of most) expect(n, k).toBeLessThanOrEqual(sizes.get(k));
+        expect(most.get('64x64')).toBeGreaterThan(10);
+      }
+    }
   });
 });

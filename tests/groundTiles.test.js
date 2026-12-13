@@ -4,7 +4,7 @@ import { LAYOUT } from '../src/world/layout.js';
 import { Track } from '../src/world/track.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { PaintSet, paintWindow, overviewScale } from '../src/world/groundPaint.js';
-import { DEFAULT_GROUND_PARAMS, GROUND_PARAM_RANGES, GroundGrid, TileSet, cutTiles, groundBounds, stepFor, tileDistance, tileMeshData } from '../src/world/groundTiles.js';
+import { DEFAULT_GROUND_PARAMS, GROUND_PARAM_RANGES, GroundGrid, TileSet, cutTiles, groundBounds, stepFor, tileDistance, tileMeshData, tilePoolSizes, tileShape } from '../src/world/groundTiles.js';
 
 const P = DEFAULT_GROUND_PARAMS;
 const flat = () => 0.5;
@@ -380,5 +380,64 @@ describe('the heightfield for physics', () => {
     // And nothing under the ground off its edge.
     expect(world.castRay(new RAPIER.Ray({ x: -320, y: 100, z: 100 }, { x: 0, y: -1, z: 0 }), 200, true)).toBeNull();
     expect(world.castRay(new RAPIER.Ray({ x: 100, y: 100, z: 360 }, { x: 0, y: -1, z: 0 }), 200, true)).toBeNull();
+  });
+});
+
+// Where a rider goes in a few minutes of play: across the ground and back, round in a loop, and a jump as `tp` makes, so the tiles change step
+// both ways and many at once.
+function* ridePath(bounds) {
+  const { minX, maxX, minZ, maxZ } = bounds;
+  for (let x = minX; x <= maxX; x += 7) yield [x, (minZ + maxZ) / 2];
+  for (let a = 0; a < Math.PI * 4; a += 0.02) yield [(minX + maxX) / 2 + Math.cos(a) * 300, (minZ + maxZ) / 2 + Math.sin(a) * 250];
+  for (const [x, z] of [[minX, minZ], [maxX, maxZ], [minX, maxZ], [maxX, minZ], [(minX + maxX) / 2, (minZ + maxZ) / 2]]) for (let i = 0; i < 40; i++) yield [x, z];
+  for (let z = maxZ; z >= minZ; z -= 5) yield [maxX - 20, z];
+}
+
+describe('the pool the tiles\' meshes come from (#1803)', () => {
+  it('fills the arrays it is given, the same as fresh ones, and refuses arrays of the wrong size', () => {
+    const t = cutTiles(groundBounds(BIG)).tiles[40];
+    const fresh = tileMeshData(big, t, 2, [2, 4, 2, 2], noTint);
+    const count = (fresh.nx + 1) * (fresh.nz + 1);
+    const out = { positions: new Float32Array(count * 3).fill(9), normals: new Float32Array(count * 3), colors: new Float32Array(count * 3) };
+    const m = tileMeshData(big, t, 2, [2, 4, 2, 2], noTint, null, out);
+    expect(m.positions).toBe(out.positions);
+    expect([...m.positions]).toEqual([...fresh.positions]);
+    expect([...m.normals]).toEqual([...fresh.normals]);
+    expect(() => tileMeshData(big, t, 1, [1, 1, 1, 1], noTint, null, out)).toThrow(/vertices/);
+  });
+
+  it('is never short of a mesh of any shape and step on a ride round the farm with jumps, building a few a frame, at default settings and with near and mid pushed out', () => {
+    for (const layout of [LAYOUT, BIG]) {
+      const bounds = groundBounds(layout);
+      const { tiles, cols, rows } = cutTiles(bounds);
+      for (const params of [{ ...P }, { ...P, near: 220, mid: 520 }]) {
+        const sizes = tilePoolSizes(tiles, bounds, params);
+        const keyOf = new Map();
+        const inUse = new Map();
+        const most = new Map();
+        const c = { t: 0 };
+        const free = (key) => sizes.get(key) - (inUse.get(key) ?? 0);
+        const set = new TileSet(tiles, cols, rows, params, {
+          now: () => c.t,
+          canBuild: (tile, step) => keyOf.get(tile.id) === `${tileShape(tile)}@${step}` || free(`${tileShape(tile)}@${step}`) > 0,
+          build(tile, step) {
+            c.t += 1; // a millisecond a build, so a frame's 2 ms builds a couple, as in play
+            const key = `${tileShape(tile)}@${step}`;
+            const old = keyOf.get(tile.id);
+            if (old === key) return;
+            if (old) inUse.set(old, inUse.get(old) - 1);
+            inUse.set(key, (inUse.get(key) ?? 0) + 1);
+            most.set(key, Math.max(most.get(key) ?? 0, inUse.get(key)));
+            keyOf.set(tile.id, key);
+          },
+        });
+        set.prime(bounds.minX, bounds.minZ); // as the load does, round the spawn
+        for (const [x, z] of ridePath(bounds)) set.update(x, z, 2);
+        for (let i = 0; i < 2000 && set.waiting; i++) set.update(bounds.maxX - 20, bounds.minZ, 2);
+        expect(set.waiting).toBe(0);
+        for (const [key, n] of most) expect(n, key).toBeLessThanOrEqual(sizes.get(key));
+        expect(most.get('64x64@1')).toBeGreaterThan(10); // the ride drew plenty at the finest step
+      }
+    }
   });
 });

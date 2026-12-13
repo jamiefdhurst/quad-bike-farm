@@ -31,6 +31,8 @@ export function buildFrameTime(d) {
   // The worn ground (world/wearTiles.js): tiles exist only where something has worn the ground or thawed its frost.
   show(f, 'Worn ground', () => { const w = g.world.wear.stats(); return `${w.tiles} tiles (${w.far} coarse), ${w.slots} of ${w.of} slots drawn, ${(w.bytes / 1048576).toFixed(2)} MB`; });
   show(f, 'Ground tiles', () => { const t = g.world.terrain.tileSet.stats(); return `${t.built} of ${t.tiles} (${Object.entries(t.bySteps).map(([s, n]) => `${n} at ${s} m`).join(', ')}), ${t.waiting} waiting, slowest build ${t.worstBuildMs.toFixed(1)} ms`; });
+  // The pools the ground's meshes and paintings come from (world/terrain.js, #1803): anything made in play is a pool that ran dry.
+  show(f, 'Ground pools', () => { const p = g.world.terrain.poolStats(); return `${p.made} made at load, ${p.freeGeometries} meshes and ${p.freeSlots} paintings free, ${p.grown} made in play`; });
   // The ground's painting (world/groundPaint.js): the tiles painted at full size, those waiting, and the longest a frame has spent painting one.
   show(f, 'Ground painting', () => { const t = g.world.terrain.paintStats(); return `${t.painted} tiles painted, ${t.waiting} waiting, slowest frame ${t.worstFrameMs.toFixed(1)} ms (hand-over ${t.worstFinishMs.toFixed(1)} ms)`; });
   // The far hedges a 300 m tile at a time and the far oaks and bushes a 240 m one (world/farBatch.js, #1076): how many big tiles are drawn, and the worst rebuild after a swap.
