@@ -174,17 +174,20 @@ export function tileIndices(nx, nz) {
  * `step`, the tile's edge vertices lie on the straight line between the neighbour's, so the two meet exactly. `tint(x, z)` gives a grey to
  * multiply the ground by, and `uvOf(x, z)`, if given, the [u, v] of a texture (the ground's own are worked out in its shader from where it is, so
  * the terrain gives none). Normals are the slope of the grid at this tile's own step, so tiles at the same step shade the same across their seam.
+ * `out`, when given, is { positions, normals, colors } of the right length to write into rather than making new arrays: a pooled geometry's
+ * own, refilled in place so nothing is made in play (#1803).
  * @returns {{ positions: Float32Array, normals: Float32Array, uvs: Float32Array | null, colors: Float32Array, index: Uint16Array, nx: number, nz: number }}
  */
-export function tileMeshData(grid, tile, step, edges, tint, uvOf = null) {
+export function tileMeshData(grid, tile, step, edges, tint, uvOf = null, out = null) {
   const nx = (tile.maxX - tile.minX) / step;
   const nz = (tile.maxZ - tile.minZ) / step;
   const n = nz + 1;
   const count = (nx + 1) * n;
-  const positions = new Float32Array(count * 3);
-  const normals = new Float32Array(count * 3);
+  const positions = out?.positions ?? new Float32Array(count * 3);
+  const normals = out?.normals ?? new Float32Array(count * 3);
   const uvs = uvOf ? new Float32Array(count * 2) : null;
-  const colors = new Float32Array(count * 3);
+  const colors = out?.colors ?? new Float32Array(count * 3);
+  if (positions.length !== count * 3 || normals.length !== count * 3 || colors.length !== count * 3) throw new Error(`tileMeshData: arrays for ${count} vertices wanted`);
   const gx0 = tile.minX - grid.minX;
   const gz0 = tile.minZ - grid.minZ;
   for (let ix = 0; ix <= nx; ix++) {
@@ -225,6 +228,56 @@ export function tileMeshData(grid, tile, step, edges, tint, uvOf = null) {
   return { positions, normals, uvs, colors, index: tileIndices(nx, nz), nx, nz };
 }
 
+/** A tile's shape, `<width>x<depth>` in metres: tiles of one shape at one step have meshes of one size, so they share a pool (#1803). */
+export const tileShape = (tile) => `${tile.maxX - tile.minX}x${tile.maxZ - tile.minZ}`;
+
+/**
+ * The most tiles that can be near you at once, for each of `kinds` ({ key, radius, of(tile) }: the tiles `of` picks within `radius` metres,
+ * every one of them when it is Infinity), found by trying where you could be every `spacing` metres over `bounds` and a tile beyond, with the
+ * radius widened by half a probe's diagonal so a place between probes is covered. How big the ground's pools are made at load (#1803).
+ * @returns {Map<string, number>}
+ */
+export function mostAtOnce(tiles, bounds, kinds, spacing = 32) {
+  const most = new Map(kinds.map((k) => [k.key, 0]));
+  const slack = (spacing * Math.SQRT2) / 2;
+  const finite = [];
+  for (const k of kinds) {
+    if (k.radius === Infinity) most.set(k.key, tiles.filter(k.of).length);
+    else finite.push({ key: k.key, r: k.radius + slack, tiles: tiles.filter(k.of) });
+  }
+  if (!finite.length) return most;
+  for (let x = bounds.minX - TILE_SIZE; x <= bounds.maxX + TILE_SIZE; x += spacing) {
+    for (let z = bounds.minZ - TILE_SIZE; z <= bounds.maxZ + TILE_SIZE; z += spacing) {
+      for (const k of finite) {
+        let n = 0;
+        for (const t of k.tiles) if (tileDistance(t, x, z) <= k.r) n++;
+        if (n > most.get(k.key)) most.set(k.key, n);
+      }
+    }
+  }
+  return most;
+}
+
+/**
+ * How many meshes of each shape and step the ground's geometry pool holds, by `<shape>@<step>`: at its coarsest a tile can be drawn at any
+ * distance, so every tile of the shape; finer, every one that can be within that step's distance and its hysteresis (`stepFor`). One spare each.
+ */
+export function tilePoolSizes(tiles, bounds, params) {
+  const edges = [params.near, params.mid, params.far];
+  const kinds = [];
+  for (const shape of new Set(tiles.map(tileShape))) {
+    const maxStep = tiles.find((t) => tileShape(t) === shape).maxStep;
+    for (const step of LOD_STEPS) {
+      if (step > maxStep) break;
+      const radius = step === maxStep ? Infinity : edges[LOD_STEPS.indexOf(step)] * (1 + params.hysteresis);
+      kinds.push({ key: `${shape}@${step}`, radius, of: (t) => tileShape(t) === shape });
+    }
+  }
+  const most = mostAtOnce(tiles, bounds, kinds);
+  for (const [k, n] of most) most.set(k, n + 1);
+  return most;
+}
+
 /** The height on the line between the grid samples `coarse` metres apart that enclose position `along` (metres from the tile's corner) on an edge. */
 function lerpAlong(grid, gx, gz, axis, along, coarse, origin) {
   const lo = Math.floor(along / coarse) * coarse;
@@ -238,14 +291,18 @@ function lerpAlong(grid, gx, gz, axis, along, coarse, origin) {
 /**
  * Which tiles are drawn, and how finely. Works out each tile's step from where you are, and builds (through `build(tile, step, edges)`) what is
  * not drawn yet or is drawn wrongly, the nearest first, within a time budget a frame. `drop(tile)` is told when a tile is let go.
+ * `canBuild(tile, step)`, if given, says whether a mesh for that step is to be had now (terrain.js's pool, #1803): after a jump the tiles
+ * where you land want fine meshes before those you left have been made coarser and given theirs back, so one that can't be had waits while
+ * the rest are built, and is built anyway only if nothing else could be.
  */
 export class TileSet {
-  constructor(tiles, cols, rows, params, { build, now = () => performance.now() }) {
+  constructor(tiles, cols, rows, params, { build, canBuild = () => true, now = () => performance.now() }) {
     this.tiles = tiles;
     this.cols = cols;
     this.rows = rows;
     this.params = params;
     this.build = build;
+    this.canBuild = canBuild;
     this.now = now;
     this.last = new Map(); // tile id -> the step last chosen for it, for the hysteresis
     this.built = new Map(); // tile id -> { step, edges } as drawn now
@@ -340,10 +397,19 @@ export class TileSet {
     const todo = this.pending(x, z);
     const start = this.now();
     let n = 0;
+    let held = null;
     for (const item of todo) {
+      if (!item.fresh && !this.canBuild(item.tile, item.want.step)) {
+        held ??= item;
+        continue;
+      }
       this.draw(item);
       n++;
       if (this.now() - start >= budgetMs) break;
+    }
+    if (!n && held) {
+      this.draw(held); // nothing else to build that would free one: build it all the same rather than wait for ever
+      n++;
     }
     this.waiting = todo.length - n;
     return n;

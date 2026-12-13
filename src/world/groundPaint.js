@@ -5,7 +5,7 @@
 // the whole ground is painted once at about a pixel a metre (the overview) for whatever is not painted yet or is too far for the detail to show.
 // A tile is painted a little beyond its edge (`PAINT_PAD`), so the texture filter reads the next tile's painting at the seam, not its own edge.
 
-import { tileDistance } from './groundTiles.js';
+import { mostAtOnce, tileDistance, tileShape } from './groundTiles.js';
 
 export const PAINT_PX = 10; // pixels a metre on a painted tile
 export const PAINT_PAD = 0.8; // metres painted beyond a tile's edge each side, eight pixels
@@ -21,18 +21,32 @@ export function overviewScale(bounds, maxPixels = 4096) {
 }
 
 /**
+ * How many paintings of each tile shape can be held at once, by shape: every tile within `paintNear` and its hysteresis (`release` lets go of
+ * the rest before anything new is begun), and one spare. The ground's paint slots are made this many at load (#1803).
+ */
+export function paintPoolSizes(tiles, bounds, params) {
+  const radius = params.paintNear * (1 + params.hysteresis);
+  const kinds = [...new Set(tiles.map(tileShape))].map((shape) => ({ key: shape, radius, of: (t) => tileShape(t) === shape }));
+  const most = mostAtOnce(tiles, bounds, kinds);
+  for (const [k, n] of most) most.set(k, n + 1);
+  return most;
+}
+
+/**
  * Which tiles are painted, and the painting of them in turn. A tile is painted once you are within `paintNear` metres of it and let go when you
  * are `hysteresis` of that further off. `begin(tile)` starts painting one and returns a job (`job.step()` does a little and returns true when it
  * is done); `finish(tile, job)` hands the finished painting over (the upload); `drop(tile)` is told when one is let go. In play it does one tile
  * at a time, nearest first, for `budgetMs` a frame, and never starts the hand-over once the budget is spent, so a frame holds at most one.
+ * `abandon(tile, job)`, if given, is told when a half-painted tile is given up as you have gone far from it, so its canvas can be had back.
  */
 export class PaintSet {
-  constructor(tiles, params, { begin, finish, drop, now = () => performance.now() }) {
+  constructor(tiles, params, { begin, finish, drop, abandon = () => {}, now = () => performance.now() }) {
     this.tiles = tiles;
     this.params = params;
     this.begin = begin;
     this.finish = finish;
     this.drop = drop;
+    this.abandon = abandon;
     this.now = now;
     this.painted = new Set(); // tile ids
     this.job = null; // { tile, job }
@@ -62,7 +76,10 @@ export class PaintSet {
         this.drop(t);
       }
     }
-    if (this.job && tileDistance(this.job.tile, x, z) > limit) this.job = null;
+    if (this.job && tileDistance(this.job.tile, x, z) > limit) {
+      this.abandon(this.job.tile, this.job.job);
+      this.job = null;
+    }
   }
 
   /** Paints every tile within `radius` metres of (x, z) right now: the ones round where you start, behind the start screen. Returns how many. */

@@ -4,8 +4,8 @@ import { createGroundPlan, paintGround, paintContext, createDetailCanvas } from 
 import { patchColor, patchBlend } from './patchwork.js';
 import { tarmacMask, tarmacMaskSteps } from './roadWet.js';
 import { TILE_CELLS, TILE_MARGIN, SLOT } from './wearTiles.js';
-import { DEFAULT_GROUND_PARAMS, GroundGrid, TileSet, tileMeshData, cutTiles, groundBounds } from './groundTiles.js';
-import { PaintSet, PAINT_PX, paintWindow, overviewScale } from './groundPaint.js';
+import { DEFAULT_GROUND_PARAMS, GroundGrid, TileSet, tileMeshData, tileIndices, tileShape, tilePoolSizes, cutTiles, groundBounds } from './groundTiles.js';
+import { PaintSet, PAINT_PX, paintWindow, paintPoolSizes, overviewScale } from './groundPaint.js';
 import { createFarLand } from './farLandView.js';
 import { CLEARED_GROUND_HEAD, clearedGroundBody, CLEARED_GROUND_NORMAL } from './snowCoat.js';
 import { RIDGE_MAX } from './snowClear.js';
@@ -17,7 +17,9 @@ export { patchAt } from './patchwork.js';
 /**
  * Builds the ground: one Rapier heightfield over the whole of `layout.ground` and the visual terrain in tiles that are built as they are needed
  * (groundTiles.js), plus a coarser patchwork ring of neighbouring fields out to the horizon. The ground is painted a tile at a time as you come
- * near it, over a coarse painting of the whole of it (groundPaint.js).
+ * near it, over a coarse painting of the whole of it (groundPaint.js). Nothing of either is made in play (#1803): the tiles' meshes come from
+ * a pool of geometries made at load, enough of each shape and step for the most tiles that can be drawn so at once, refilled in place; each
+ * painted tile takes a slot (its canvas, texture, tarmac map and material) made at load the same way, and gives it back when it is let go.
  */
 export function createTerrain({ scene, physics, RAPIER, layout, heights, track, renderer, wear, fields, roadMud, autumn = false, params = { ...DEFAULT_GROUND_PARAMS }, groundHeights = null }) {
   const bounds = groundBounds(layout);
@@ -105,17 +107,24 @@ export function createTerrain({ scene, physics, RAPIER, layout, heights, track, 
   // and none (a blank texel far away) where there is no road.
   const noTarmac = { map: blank, origin: new THREE.Vector2(1e6, 1e6), size: new THREE.Vector2(1, 1) };
   const tarmacBoxes = fields.tarmacBoxes();
-  const tarmacOf = (mask) => {
-    if (!mask) return { tarmac: noTarmac, texture: null };
-    const texture = new THREE.DataTexture(mask.data, mask.nx, mask.nz, THREE.RedFormat);
+  const tarmacTexture = (data, nx, nz) => {
+    const texture = new THREE.DataTexture(data, nx, nz, THREE.RedFormat);
     texture.magFilter = texture.minFilter = THREE.LinearFilter;
     texture.unpackAlignment = 1;
     texture.needsUpdate = true;
-    return { tarmac: { map: texture, origin: new THREE.Vector2(mask.minX, mask.minZ), size: new THREE.Vector2(mask.sizeX, mask.sizeZ) }, texture };
+    return texture;
   };
-  const makeMaterial = (map, win, tarmac) => {
+  // What one material's painting covers, as uniforms it keeps, so a pooled one can be pointed at another tile by setting them.
+  const ownUniforms = (win) => ({
+    origin: new THREE.Vector2(win.minX, win.minZ),
+    size: new THREE.Vector2(win.maxX - win.minX, win.maxZ - win.minZ),
+    tarmacMap: { value: noTarmac.map },
+    tarmacOrigin: { value: noTarmac.origin },
+    tarmacSize: { value: noTarmac.size },
+  });
+  const makeMaterial = (map, own) => {
     const m = new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.95 });
-    addDetailLayer(m, shared, { origin: new THREE.Vector2(win.minX, win.minZ), size: new THREE.Vector2(win.maxX - win.minX, win.maxZ - win.minZ), tarmac });
+    addDetailLayer(m, shared, own);
     wetten(m);
     materials.add(m);
     return m;
@@ -127,57 +136,123 @@ export function createTerrain({ scene, physics, RAPIER, layout, heights, track, 
   ovCanvas.width = Math.ceil((bounds.maxX - bounds.minX) * ovScale);
   ovCanvas.height = Math.ceil((bounds.maxZ - bounds.minZ) * ovScale);
   timed('terrain · overview painted', () => { for (const _ of paintGround(plan, paintContext(ovCanvas.getContext('2d'), bounds, ovScale))); });
-  const ovTarmac = tarmacOf(tarmacMask(fields.tarmacAt, bounds, 2, tarmacBoxes)); // two metres a texel is as fine as the overview needs
-  const overviewMat = makeMaterial(groundTexture(ovCanvas), bounds, ovTarmac.tarmac);
+  const ovMask = tarmacMask(fields.tarmacAt, bounds, 2, tarmacBoxes); // two metres a texel is as fine as the overview needs
+  const ovOwn = ownUniforms(bounds);
+  if (ovMask) {
+    ovOwn.tarmacMap.value = tarmacTexture(ovMask.data, ovMask.nx, ovMask.nz);
+    ovOwn.tarmacOrigin.value = new THREE.Vector2(ovMask.minX, ovMask.minZ);
+    ovOwn.tarmacSize.value = new THREE.Vector2(ovMask.sizeX, ovMask.sizeZ);
+  }
+  const overviewMat = makeMaterial(groundTexture(ovCanvas), ovOwn);
 
-  // The tiles. A tile's mesh is made the first time it is wanted and its geometry swapped when its detail changes.
+  // The tiles. A tile's mesh is made the first time it is wanted, and its geometry refilled in place when its edges change or swapped for
+  // one of its new step's from the pool when its detail does, the old one going back to the pool.
   const mesh = new THREE.Group();
   mesh.name = 'terrainTiles';
   scene.add(mesh);
   const meshes = new Map();
-  const paintedTiles = new Map(); // tile id -> { material, texture, tarmacTexture, canvas } for the tiles painted at full size
+  const meshKeys = new Map(); // tile id -> the pool its mesh's geometry came from
+  const paintedTiles = new Map(); // tile id -> the paint slot it is painted in
   // Low-frequency tint, a little darker in the hedge shadow.
   const tint = (x, z) => (0.92 + 0.08 * Math.sin(x * 0.05 + 1.3) * Math.cos(z * 0.06)) * (fields.hedgeDistance(x, z) < 4 ? 0.82 : 1);
   const { tiles, cols, rows } = cutTiles(bounds);
+  const pool = { geometries: new Map(), slots: new Map(), made: 0, grown: 0 }; // `grown`: made in play because a pool ran dry, which is a fault
+  const indexes = new Map(); // `<nx>x<nz>` -> the index every tile mesh that size shares
+  const geometryFor = (tile, step) => {
+    const nx = (tile.maxX - tile.minX) / step;
+    const nz = (tile.maxZ - tile.minZ) / step;
+    const count = (nx + 1) * (nz + 1);
+    const geo = new THREE.BufferGeometry();
+    for (const name of ['position', 'normal', 'color']) geo.setAttribute(name, new THREE.BufferAttribute(new Float32Array(count * 3), 3));
+    const ik = `${nx}x${nz}`;
+    if (!indexes.has(ik)) indexes.set(ik, new THREE.BufferAttribute(tileIndices(nx, nz), 1));
+    geo.setIndex(indexes.get(ik));
+    return geo;
+  };
+  const takeGeometry = (key, tile, step) => {
+    const free = pool.geometries.get(key);
+    if (free?.length) return free.pop();
+    pool.grown++;
+    return geometryFor(tile, step);
+  };
+  const giveGeometry = (key, geo) => {
+    if (!pool.geometries.has(key)) pool.geometries.set(key, []);
+    pool.geometries.get(key).push(geo);
+  };
   const tileSet = new TileSet(tiles, cols, rows, params, {
+    // A mesh for the step is to be had when the tile already has one of it (refilled in place) or the pool has one free.
+    canBuild: (tile, step) => {
+      const key = `${tileShape(tile)}@${step}`;
+      return meshKeys.get(tile.id) === key || pool.geometries.get(key)?.length > 0;
+    },
     build(tile, step, edges) {
-      const t = tileMeshData(grid, tile, step, edges, tint);
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.BufferAttribute(t.positions, 3));
-      geo.setAttribute('normal', new THREE.BufferAttribute(t.normals, 3));
-      geo.setAttribute('color', new THREE.BufferAttribute(t.colors, 3));
-      geo.setIndex(new THREE.BufferAttribute(t.index, 1));
+      const key = `${tileShape(tile)}@${step}`;
       let m = meshes.get(tile.id);
+      const geo = m && meshKeys.get(tile.id) === key ? m.geometry : takeGeometry(key, tile, step);
+      const a = geo.attributes;
+      tileMeshData(grid, tile, step, edges, tint, null, { positions: a.position.array, normals: a.normal.array, colors: a.color.array });
+      a.position.needsUpdate = a.normal.needsUpdate = a.color.needsUpdate = true;
+      geo.computeBoundingSphere();
       if (!m) {
         m = new THREE.Mesh(geo, paintedTiles.get(tile.id)?.material ?? overviewMat);
         m.receiveShadow = true;
         m.name = 'terrain';
         meshes.set(tile.id, m);
         mesh.add(m);
-      } else {
-        m.geometry.dispose();
+      } else if (m.geometry !== geo) {
+        giveGeometry(meshKeys.get(tile.id), m.geometry);
         m.geometry = geo;
       }
+      meshKeys.set(tile.id, key);
     },
   });
 
-  // The painting of tiles at full size, a little at a time as you come near (groundPaint.js). The canvases are kept to be painted again.
-  const spare = new Map();
-  const takeCanvas = (w, h) => spare.get(`${w}x${h}`)?.pop() ?? Object.assign(document.createElement('canvas'), { width: w, height: h });
-  const giveCanvas = (c) => {
-    const list = spare.get(`${c.width}x${c.height}`) ?? [];
-    if (list.length < 6) list.push(c);
-    spare.set(`${c.width}x${c.height}`, list);
+  // The painting of tiles at full size, a little at a time as you come near (groundPaint.js), each in a slot from the pool: a canvas, its
+  // texture, a tarmac map and the material that draws them, pointed at the tile through its uniforms.
+  const slotFor = (tile) => {
+    const win = paintWindow(tile);
+    const canvas = Object.assign(document.createElement('canvas'), { width: Math.round((win.maxX - win.minX) * PAINT_PX), height: Math.round((win.maxZ - win.minZ) * PAINT_PX) });
+    const texture = groundTexture(canvas);
+    const tnx = Math.ceil((win.maxX - win.minX) / 0.5); // the tarmac mask's size, as tarmacMaskSteps works it out at 0.5 m a texel
+    const tnz = Math.ceil((win.maxZ - win.minZ) / 0.5);
+    const tarmacData = new Uint8Array(tnx * tnz);
+    const tarmac = { map: tarmacTexture(tarmacData, tnx, tnz), origin: new THREE.Vector2(), size: new THREE.Vector2() };
+    const own = ownUniforms(win);
+    return { shape: tileShape(tile), canvas, texture, tarmac, tarmacData, own, material: makeMaterial(texture, own) };
   };
+  const takeSlot = (tile) => {
+    const free = pool.slots.get(tileShape(tile));
+    if (free?.length) return free.pop();
+    pool.grown++;
+    return slotFor(tile);
+  };
+  const giveSlot = (slot) => {
+    if (!pool.slots.has(slot.shape)) pool.slots.set(slot.shape, []);
+    pool.slots.get(slot.shape).push(slot);
+  };
+  // Made now, at load: enough of each for the most that can be wanted at once (groundTiles.js `tilePoolSizes`, groundPaint.js `paintPoolSizes`).
+  timed('terrain · pools', () => {
+    const byShape = new Map(tiles.map((t) => [tileShape(t), t]));
+    for (const [key, n] of tilePoolSizes(tiles, bounds, params)) {
+      const [shape, step] = key.split('@');
+      for (let i = 0; i < n; i++) giveGeometry(key, geometryFor(byShape.get(shape), Number(step)));
+      pool.made += n;
+    }
+    for (const [shape, n] of paintPoolSizes(tiles, bounds, params)) {
+      for (let i = 0; i < n; i++) giveSlot(slotFor(byShape.get(shape)));
+      pool.made += n;
+    }
+  });
   const paintSet = new PaintSet(tiles, params, {
     begin(tile) {
       const win = paintWindow(tile);
-      const canvas = takeCanvas(Math.round((win.maxX - win.minX) * PAINT_PX), Math.round((win.maxZ - win.minZ) * PAINT_PX));
+      const slot = takeSlot(tile);
+      const canvas = slot.canvas;
       const ctx = canvas.getContext('2d');
       ctx.reset?.();
       const painting = paintGround(plan, paintContext(ctx, win, PAINT_PX));
       const roadMask = tarmacMaskSteps(fields.tarmacAt, win, 0.5, tarmacBoxes);
-      const job = { win, canvas, mask: null, painting, roadMask, step: null };
+      const job = { win, slot, canvas, mask: null, painting, roadMask, step: null };
       let painted = false;
       job.step = () => {
         if (!painted) painted = painting.next().done;
@@ -191,28 +266,44 @@ export function createTerrain({ scene, physics, RAPIER, layout, heights, track, 
       return job;
     },
     finish(tile, job) {
-      const texture = groundTexture(job.canvas);
-      const { tarmac, texture: tarmacTexture } = tarmacOf(job.mask);
-      const material = makeMaterial(texture, job.win, tarmac);
+      const { slot, win, mask } = job;
+      slot.texture.needsUpdate = true;
+      slot.own.origin.set(win.minX, win.minZ);
+      slot.own.size.set(win.maxX - win.minX, win.maxZ - win.minZ);
+      let tarmac = noTarmac;
+      if (mask) {
+        if (mask.data.length === slot.tarmacData.length) slot.tarmacData.set(mask.data);
+        else {
+          // Never expected: the slot's map is sized as the mask is worked out. Made afresh rather than drawn wrong.
+          pool.grown++;
+          slot.tarmacData = mask.data;
+          slot.tarmac.map = tarmacTexture(mask.data, mask.nx, mask.nz);
+        }
+        slot.tarmac.map.needsUpdate = true;
+        slot.tarmac.origin.set(mask.minX, mask.minZ);
+        slot.tarmac.size.set(mask.sizeX, mask.sizeZ);
+        tarmac = slot.tarmac;
+      }
+      slot.own.tarmacMap.value = tarmac.map;
+      slot.own.tarmacOrigin.value = tarmac.origin;
+      slot.own.tarmacSize.value = tarmac.size;
+      wetten(slot.material);
       // Uploaded now, in the frame that painted it and counted in its time, not whenever it is first drawn.
-      renderer.initTexture(texture);
-      if (tarmacTexture) renderer.initTexture(tarmacTexture);
-      paintedTiles.set(tile.id, { material, texture, tarmacTexture, canvas: job.canvas });
+      renderer.initTexture(slot.texture);
+      if (mask) renderer.initTexture(slot.tarmac.map);
+      paintedTiles.set(tile.id, slot);
       const m = meshes.get(tile.id);
-      if (m) m.material = material;
+      if (m) m.material = slot.material;
     },
     drop(tile) {
-      const p = paintedTiles.get(tile.id);
-      if (!p) return;
+      const slot = paintedTiles.get(tile.id);
+      if (!slot) return;
       paintedTiles.delete(tile.id);
       const m = meshes.get(tile.id);
       if (m) m.material = overviewMat;
-      p.texture.dispose();
-      p.tarmacTexture?.dispose();
-      p.material.dispose();
-      materials.delete(p.material);
-      giveCanvas(p.canvas);
+      giveSlot(slot);
     },
+    abandon: (tile, job) => giveSlot(job.slot),
   });
 
   scene.add(timed('terrain · outer ring', () => createOuterRing(layout, bounds, heights, fields, grid)));
@@ -240,6 +331,8 @@ export function createTerrain({ scene, physics, RAPIER, layout, heights, track, 
     },
     /** How the painting is getting on: tiles painted at full size, those waiting, the time it has taken. */
     paintStats: () => paintSet.stats(),
+    /** The pools the tiles and their paintings come from: how many were made at load, and how many in play because one ran dry (a fault). */
+    poolStats: () => ({ made: pool.made, grown: pool.grown, freeGeometries: [...pool.geometries.values()].reduce((n, l) => n + l.length, 0), freeSlots: [...pool.slots.values()].reduce((n, l) => n + l.length, 0) }),
     /** Darkens the ground as it wets (0..1), every material of it. */
     setWet: (w) => {
       if (w === wet) return;
@@ -263,9 +356,10 @@ export function createTerrain({ scene, physics, RAPIER, layout, heights, track, 
 /**
  * Multiplies a tiling greyscale texture over the diffuse colour in world space, and lays the worn ground and the road's mud over it. `shared` is
  * what every ground material reads alike; `own` is what this one's painting covers: the `origin` and `size` of its rectangle of ground (the map is
- * read through them, not through the mesh's uvs, so a tile can be given a painting of its own or the overview's) and the `tarmac` map over it.
+ * read through them, not through the mesh's uvs, so a tile can be given a painting of its own or the overview's) and the tarmac map over it, as
+ * uniforms the material keeps (`tarmacMap`, `tarmacOrigin`, `tarmacSize`), so a pooled one is moved to another tile by setting them (#1803).
  */
-function addDetailLayer(material, { detailTex, quarryRect, pitHole, wear, roadMud, frost, snow, roadWet, skyTint, hayPatch, snowClear }, { origin, size, tarmac }) {
+function addDetailLayer(material, { detailTex, quarryRect, pitHole, wear, roadMud, frost, snow, roadWet, skyTint, hayPatch, snowClear }, { origin, size, tarmacMap, tarmacOrigin, tarmacSize }) {
   const scale = 0.45;
   material.onBeforeCompile = (shader) => {
     shader.uniforms.groundOrigin = { value: origin };
@@ -293,9 +387,9 @@ function addDetailLayer(material, { detailTex, quarryRect, pitHole, wear, roadMu
     shader.uniforms.snowClearOrigin = snowClear.origin;
     shader.uniforms.snowClearSize = snowClear.size;
     shader.uniforms.snowClearCell = snowClear.cell;
-    shader.uniforms.tarmacMap = { value: tarmac.map };
-    shader.uniforms.tarmacOrigin = { value: tarmac.origin };
-    shader.uniforms.tarmacSize = { value: tarmac.size };
+    shader.uniforms.tarmacMap = tarmacMap;
+    shader.uniforms.tarmacOrigin = tarmacOrigin;
+    shader.uniforms.tarmacSize = tarmacSize;
     shader.uniforms.roadMudMap = { value: roadMud.map };
     shader.uniforms.roadMudOrigin = { value: roadMud.origin };
     shader.uniforms.roadMudSize = { value: roadMud.size };
