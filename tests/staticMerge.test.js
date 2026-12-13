@@ -758,4 +758,16 @@ describe('a merge again written into the geometry it had (#1804)', () => {
     expect(made(() => sm.update(b, 4))).toBe(0);
     expect(sm.counts(b)).toEqual({ merged: 18, proxies: 2 });
   });
+
+  it('merges a group that went without in play when it is judged from scratch, so the frame budget\'s count does not depend on the pool', () => {
+    const { root } = many();
+    const sm = new StaticMerge({ hold: 1 });
+    sm.makeNew = false;
+    sm.update(root, 0);
+    sm.update(root, 2);
+    expect(sm.counts(root).merged).toBe(0);
+    sm.update(root, 3, true);
+    expect(sm.counts(root)).toEqual({ merged: 18, proxies: 2 });
+    expect(sm.spares().waiting).toBe(0);
+  });
 });

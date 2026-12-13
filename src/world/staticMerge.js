@@ -389,8 +389,8 @@ export class StaticMerge {
     }
     if (changed) e.hold = Math.min(e.hold * 2, 30); // a root that keeps changing is left alone for longer each time
     // A root that went without a spare is merged again once there is one for each group it went without: made behind a card (`topUp`), or come back to
-    // the pool from another root in play.
-    const retry = this.retry.has(e) && this.spareFor(e);
+    // the pool from another root in play. Judged from scratch (the frame budget's count) it is merged at once, so the count does not depend on the pool.
+    const retry = this.retry.has(e) && (fresh || this.spareFor(e));
     if (!changed && !retry && e.merged.size + e.left.size === want.length && want.every((m) => e.merged.has(m) || e.left.has(m))) {
       this.drop(e); // as it is merged now: a merge being built of something else is not wanted
       return false;
