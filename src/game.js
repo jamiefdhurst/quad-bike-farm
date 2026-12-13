@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import './core/singlePass.js'; // first, before any material is made: every material drawn in one pass (#1784)
 import { Input } from './core/input.js';
 import { createRandom, startSeed } from './core/random.js';
-import { prepareShaders } from './core/shaderPrep.js';
+import { prepareApart, prepareShaders, prepareShadowShaders } from './core/shaderPrep.js';
 import { laps } from './core/loadSteps.js';
 import { sampleGroundInWorkers } from './world/groundSampler.js';
 import { randomiseQuadSpawns, randomJerryCanSpots, spawnKeepOut, spawnBlocked, leftKeepOut, clearFixedPlaces } from './world/spawns.js';
@@ -2066,10 +2066,36 @@ export class Game {
   }
 
   /** Builds every shader now, with the start screen up, rather than on the first frame that shows each (core/shaderPrep.js). Resolves when they are linked;
-   * `shadersReady` is the same promise, and `shaderPrep` says what it cost. */
+   * `shadersReady` is the same promise, and `shaderPrep` says what it cost. Then the variants play would link (#1805): the snow coat's, on a
+   * day without snow, and the shadow pass's for every caster. */
   prepareShaders() {
-    this.shadersReady ??= prepareShaders(this.renderer, this.scene, this.camera).then((r) => (this.shaderPrep = { ...r, programs: this.renderer.info.programs.length }));
+    this.shadersReady ??= (async () => {
+      const started = performance.now();
+      const all = () => prepareShaders(this.renderer, this.scene, this.camera);
+      const r = await all();
+      const snow = await this.weatherHost.prepareSnowShaders(all);
+      const shadows = prepareShadowShaders(this.renderer, this.scene, this.camera);
+      this.shaderPrep = { ...r, ms: performance.now() - started, snow, shadowPrograms: shadows.programs, programs: this.renderer.info.programs.length };
+    })();
     return this.shadersReady;
+  }
+
+  /**
+   * What was built ahead behind a card and is kept out of the scene until play brings it (start/buildAhead.js, #1801), its programs and its
+   * shadows' prepared apart once built (#1805): the mover's trailer, the rolling road and her smoke, and each arriving vehicle's look and smoke.
+   * Returns the promise, or null when nothing new is waiting.
+   */
+  prepareAheadShaders() {
+    this.preparedAhead ??= new WeakSet();
+    const roots = [this.moverRig?.group, this.trafficHost.road.model, this.trafficHost.road.smoke?.points];
+    for (const look of this.looksAhead?.looks.values() ?? []) {
+      roots.push(look.quad.model);
+      for (const fx of Object.values(look.smokes ?? {})) roots.push(fx?.points);
+    }
+    const fresh = roots.filter((r) => r?.isObject3D && !this.preparedAhead.has(r));
+    if (!fresh.length) return null;
+    for (const r of fresh) this.preparedAhead.add(r);
+    return prepareApart(this.renderer, this.scene, this.camera, fresh);
   }
 
   /**

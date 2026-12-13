@@ -21,6 +21,7 @@ export class StartCardHost {
     this.coverBuilt = false; // the ground cover planted (main.js, after World.buildLater)
     this.onStatus = null; // (line) => void: the card's line, from main.js
     this.since = null;
+    this.preparing = null; // what was built ahead, its programs being prepared (aheadPrepared)
   }
 
   /**
@@ -30,7 +31,23 @@ export class StartCardHost {
   ahead(baked) {
     const g = this.g;
     g.guard.run('layBeltsAhead', () => g.layBeltsAhead(BELTS_AHEAD_MS));
-    g.guard.run('buildAhead', () => (g.aheadDone = !buildAhead(g, BUILD_AHEAD_MS, baked)));
+    g.guard.run('buildAhead', () => (g.aheadDone = !buildAhead(g, BUILD_AHEAD_MS, baked) && this.aheadPrepared()));
+  }
+
+  /**
+   * Once what arrives in play is built, and the scene's own programs are ready, its programs and shadows prepared apart (Game.prepareAheadShaders,
+   * #1805), so the first time it shows links nothing. Says whether that is done for everything built so far.
+   */
+  aheadPrepared() {
+    const g = this.g;
+    if (!g.shaderPrep || this.preparing) return false;
+    const p = g.prepareAheadShaders?.();
+    if (!p) return true;
+    this.preparing = p.then(
+      (n) => (g.aheadPrograms = (g.aheadPrograms ?? 0) + n),
+      (e) => console.error('preparing what was built ahead', e),
+    ).finally(() => (this.preparing = null));
+    return false;
   }
 
   /** One paused frame behind the card; `baked` is whether every vehicle's wear is baked. Returns whether it is still finishing. */

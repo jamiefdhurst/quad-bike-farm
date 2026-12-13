@@ -86,3 +86,22 @@ describe('the start card before "Ready" (#1429)', () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('Growing the grass'));
   });
 });
+
+describe('what was built ahead, its programs prepared before "Ready" (#1805)', () => {
+  it('is not done until the scene is prepared and the roots built ahead are, and is done once nothing new is waiting', async () => {
+    const { h } = standIn();
+    let resolve;
+    const calls = [];
+    h.prepareAheadShaders = () => (calls.push(1), calls.length === 1 ? new Promise((r) => (resolve = r)) : null);
+    expect(h.card.aheadPrepared()).toBe(false); // the scene's own programs not ready yet
+    expect(calls.length).toBe(0);
+    h.shaderPrep = {};
+    expect(h.card.aheadPrepared()).toBe(false); // started
+    expect(h.card.aheadPrepared()).toBe(false); // still going: not started again
+    expect(calls.length).toBe(1);
+    resolve(3);
+    await h.card.preparing;
+    expect(h.aheadPrograms).toBe(3);
+    expect(h.card.aheadPrepared()).toBe(true);
+  });
+});
