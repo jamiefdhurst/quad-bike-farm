@@ -173,6 +173,7 @@ export class FarDetail {
    * game came there, which depends on how long it has had. */
   update(position, dt, now = false, fresh = false) {
     this.updates++;
+    if (this.updates > 1) this.merge.makeNew = false; // play has begun: a merge with no spare to write into waits for a card (#1804)
     this.clock -= dt;
     this.elapsed += dt;
     if (!now && this.clock > 0) {
@@ -200,15 +201,19 @@ export class FarDetail {
 
   /**
    * Behind the start card (#1819): what stands still is merged as if it always had, from where you are, `ms` of it a frame, so play does not open by
-   * building it. Returns whether it is done, after which a call does nothing; so does one once play has begun, which a second `update` shows (the
-   * game's first frame, which places everything before the card shows, is the first), however late the first call: what is left is built within the
-   * frame's budget, and a pause later on never merges what moves as if it stood still.
+   * building it, then makes a spare of each size it made for play to write into (#1804). Returns whether it is done, after which a call merges nothing;
+   * nor does one once play has begun, which a second `update` shows (the game's first frame, which places everything before the card shows, is the first),
+   * however late the first call: what is left is built within the frame's budget, and a pause later on never merges what moves as if it stood still. Behind
+   * any card it makes the spares play went without (`StaticMerge.topUp`), as play makes none.
    */
   mergeAhead(position, ms) {
-    if (this.mergedAhead || this.updates > 1) return (this.mergedAhead = true);
     const deadline = performance.now() + ms;
+    if (this.mergedAhead || this.updates > 1) {
+      this.merge.topUp(deadline); // behind any card: the spares play went without are made, a paused frame's share at a time (#1804)
+      return (this.mergedAhead = true);
+    }
     this.mergeStill(position, true, false, deadline);
-    if (this.merge.building) return false;
+    if (this.merge.building || !this.merge.topUp(deadline)) return false; // and a spare of each size it made, for play to write into
     return (this.mergedAhead = true);
   }
 
@@ -252,10 +257,16 @@ export class FarDetail {
     if (!(this.params.mergeStill > 0) || shadows !== this.merge.shadows) {
       for (const o of this.merging) this.merge.release(o); // off, or the shadows switched: everything put back, and merged again the new way
       this.merging.clear();
+      this.merge.dropSpares();
       this.merge.shadows = shadows;
       if (!(this.params.mergeStill > 0)) return;
     }
     if (!this.merge.carryOn(deadline) || between) return; // the merges in hand first: a new one waits until they are whole
+    for (const o of this.merging) {
+      if (o.parent) continue;
+      this.merge.release(o, true); // gone from the scene (a visitor driven off): its merged geometries are spares for the next to arrive (#1804)
+      this.merging.delete(o);
+    }
     let again = 0;
     const due = [];
     for (const o of this.scene.children) if (MERGED_NAMES.includes(o.name) && (fresh || this.elapsed >= (this.nextLook.get(o) ?? 0))) due.push(o);
@@ -294,7 +305,7 @@ export class FarDetail {
 
   /** A vehicle's parts are about to move (you get on it): whatever is merged of it is put back now, rather than at the next look. */
   wake(root) {
-    this.merge.release(root);
+    this.merge.release(root, true); // its merged geometries kept, to write its merge into once it is parked again (#1804)
     this.merging.delete(root);
     this.nextLook.delete(root);
   }
