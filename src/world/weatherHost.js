@@ -8,7 +8,7 @@ import { windUniforms, swayMetres } from '../effects/windSway.js';
 import { vaneHeading } from './weatherVane.js';
 import { yardLightLevel } from './yardLights.js';
 import { lightsWanted } from '../npc/girlControls.js';
-import { snowUniforms, topsCover, vehicleSnowAfter } from './snowCoat.js';
+import { snowUniforms, topsCover, uncoatMaterial, vehicleSnowAfter } from './snowCoat.js';
 import { coatTree } from './snowCoatView.js';
 import { SnowClear, DEFAULT_SNOW_CLEAR_PARAMS, SNOW_CLEAR_PARAM_RANGES } from './snowClear.js';
 import { SnowClearView } from './snowClearView.js';
@@ -19,6 +19,7 @@ export class WeatherHost {
   constructor(game) {
     this.g = game;
     this.snowCoated = false; // the snow shader laid over the world and the vehicles (once, when it first snows)
+    this.snowMaterials = []; // every material coated, to take it off again after the shaders are prepared (#1805)
     // Snow the RB300's blade clears, a metre a cell over the farm, and the strip it leaves on the ground (snowClear.js, #1344). Each wheel's
     // grip reads the snow where it is, thinner on a strip the blade has cleared and deeper on its ridge.
     if (game.world?.terrain) {
@@ -194,9 +195,36 @@ export class WeatherHost {
       unit.snowLevel = covered(unit.quad.position.x, unit.quad.position.z) ? 0 : topsCover(g.weather.cover, p);
       unit.snowUniforms.uSnowTops.value = unit.snowLevel;
       unit.quad.model.userData.snowOwn = true;
-      coatTree(unit.quad.model, unit.snowUniforms, { covered: () => false, p });
+      coatTree(unit.quad.model, unit.snowUniforms, { covered: () => false, p, coated: this.snowMaterials });
     }
-    coatTree(g.scene, g.worldSnow.uniforms, { covered, p });
+    coatTree(g.scene, g.worldSnow.uniforms, { covered, p, coated: this.snowMaterials });
+  }
+
+  /**
+   * The snow's programs prepared behind the start card on a day without snow (#1805): the coat is laid, `prepare` (the shader preparation)
+   * asked for every program, and the coat taken off again, so the first snow in play links none. Snow that came meanwhile keeps its coat.
+   */
+  async prepareSnowShaders(prepare) {
+    if (this.snowCoated) return 0;
+    this.coatSnow();
+    const n = this.snowMaterials.length;
+    try {
+      await prepare();
+    } finally {
+      const w = this.g.weather;
+      if (w.cover <= 0 && w.snow <= 0) this.uncoatSnow();
+    }
+    return n;
+  }
+
+  /** Takes the snow coat off everything `coatSnow` laid it on, as if it had never snowed. */
+  uncoatSnow() {
+    for (const m of this.snowMaterials.splice(0)) uncoatMaterial(m);
+    for (const unit of this.g.units) {
+      delete unit.snowUniforms;
+      delete unit.snowLevel;
+    }
+    this.snowCoated = false;
   }
 
   /** The world's snow follows the ground's cover; a vehicle's settles while it snows, slides off as it moves and thaws indoors (snowCoat.js). */

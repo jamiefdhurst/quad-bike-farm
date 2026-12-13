@@ -1,5 +1,6 @@
+import * as THREE from 'three';
 import { describe, it, expect } from 'vitest';
-import { DEFAULT_SNOW_COAT_PARAMS as P, SNOW_COAT_PARAM_RANGES, SnowLook, topsCover, vehicleSnowAfter, coatable, coatMaterial, snowUniforms } from '../src/world/snowCoat.js';
+import { DEFAULT_SNOW_COAT_PARAMS as P, SNOW_COAT_PARAM_RANGES, SnowLook, topsCover, vehicleSnowAfter, coatable, coatMaterial, snowUniforms, uncoatMaterial } from '../src/world/snowCoat.js';
 
 describe('topsCover', () => {
   it('whitens roofs sooner than the ground and caps at 1', () => {
@@ -89,6 +90,26 @@ describe('coatMaterial', () => {
     expect(s.vertexShader).toContain('vSnowPos');
     expect(s.fragmentShader).toContain('roughnessFactor');
     expect(m.customProgramCacheKey()).toBe('base|snowstandard');
+  });
+  it('comes off again, back to the patch and key the material had, and can be laid again (#1805)', () => {
+    const patched = material();
+    const patch = patched.onBeforeCompile;
+    coatMaterial(patched, snowUniforms(P), P);
+    expect(uncoatMaterial(patched)).toBe(true);
+    expect(patched.onBeforeCompile).toBe(patch);
+    expect(patched.customProgramCacheKey()).toBe('base');
+    expect(patched.userData.snowCoat).toBe(false);
+    expect(uncoatMaterial(patched)).toBe(false); // not coated now
+    expect(coatMaterial(patched, snowUniforms(P), P)).toBe(true);
+    expect(patched.customProgramCacheKey()).toBe('base|snowstandard');
+    // A plain three material has neither of its own: it goes back to the prototype's, and so to the key it was prepared with.
+    const plain = new THREE.MeshStandardMaterial();
+    const key = plain.customProgramCacheKey();
+    coatMaterial(plain, snowUniforms(P), P);
+    uncoatMaterial(plain);
+    expect(plain.onBeforeCompile).toBe(THREE.Material.prototype.onBeforeCompile);
+    expect(plain.customProgramCacheKey).toBe(THREE.Material.prototype.customProgramCacheKey);
+    expect(plain.customProgramCacheKey()).toBe(key);
   });
   it('leaves the shader alone if the includes are not there, and unlit materials alone', () => {
     const m = material();
