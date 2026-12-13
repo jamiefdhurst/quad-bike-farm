@@ -12,14 +12,13 @@ export const MESSAGE =
 /** The command with quoted strings and heredoc bodies blanked out, so only what the shell would run is left. */
 function unquoted(command) {
   return command
-    .replace(/<<-?\s*(['"]?)(\w+)\1[^\n]*\n[\s\S]*?\n\s*\2\s*(?=\n|$)/g, ' ')
-    .replace(/'[^']*'/g, "''")
-    .replace(/"(?:[^"\\]|\\.)*"/g, '""');
+    .replace(/(<<-?\s*(['"]?)(\w+)\2[^\n]*\n)[\s\S]*?\n\s*\3\s*(?=\n|$)/g, '$1') // the body only: the opening line still runs
+    .replace(/'[^']*'|"(?:[^"\\]|\\.)*"/g, (m) => m[0] + m[0]); // one pass, so whichever quote opens first wins
 }
 
-/** Whether a shell command runs `gh issue create` (at the start of the command, or after ; & | ( ` or a newline, maybe with env or a path). */
+/** Whether a shell command runs `gh issue create`: at the start of a command (after ; & | ( { ` or a newline, or a word such as then or xargs), maybe with env or a path. */
 export function runsIssueCreate(command = '') {
-  return /(?:^|[;&|(`\n]|\$\()\s*(?:\w+=\S*\s+)*(?:\S*\/)?gh\s+(?:-\S+\s+(?:\S+\s+)?)*issue\s+(?:create|new)\b/.test(unquoted(command));
+  return /(?:^|[;&|({`\n]|\$\(|\b(?:then|do|else|env|command|time|xargs|sudo)\s)\s*(?:(?:env|command|time|xargs|sudo)\s+)*(?:\w+=\S*\s+)*(?:\S*\/)?gh\s+(?:-\S+\s+(?:\S+\s+)?)*issue\s+(?:create|new)\b/.test(unquoted(command));
 }
 
 /** The hook's answer for one tool call: { refuse: true, message } or { refuse: false }. */

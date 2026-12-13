@@ -33,9 +33,9 @@ export function fileIssue(text, { run = gh, verdict, lookup } = {}) {
   if (!draft.labels.length) problems.push('no Labels: line at the top of the draft: every issue has a type label and its area');
   problems.push(...lint(draft, { verdict, lookup }).map((f) => f.text));
   if (problems.length) return { ok: false, problems };
-  const url = run(createArgs(draft), draft.body).trim().split('\n').pop();
-  const number = Number(/\/issues\/(\d+)/.exec(url)?.[1]) || undefined;
-  return { ok: true, number, url };
+  const out = run(createArgs(draft), draft.body).trim();
+  const url = /https:\S+\/issues\/\d+/.exec(out)?.[0];
+  return { ok: true, number: url ? Number(url.split('/').pop()) : undefined, url: url ?? out };
 }
 
 function main(args) {
@@ -51,7 +51,7 @@ function main(args) {
     console.log('Not filed: fix the draft and run this again.');
     process.exit(1);
   }
-  console.log(`Filed #${result.number}: ${result.url}`);
+  console.log(result.number ? `Filed #${result.number}: ${result.url}` : `Filed, but gh gave no link: ${result.url}`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main(process.argv.slice(2));

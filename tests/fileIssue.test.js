@@ -68,6 +68,12 @@ describe('the hook refusing a bare gh issue create', () => {
       '/opt/homebrew/bin/gh issue create',
       'url=$(gh issue create --title x --body-file b.md)',
       'gh issue new --title x',
+      "cat <<EOF | gh issue create --title x --body-file -\nbody\nEOF",
+      `git commit -m "Don't" && gh issue create --title 'x'`,
+      '{ gh issue create; }',
+      'if true; then gh issue create; fi',
+      'env GH_REPO=a/b gh issue create',
+      'xargs gh issue create',
     ]) {
       expect(check(call(c)), c).toEqual({ refuse: true, message: MESSAGE });
     }
