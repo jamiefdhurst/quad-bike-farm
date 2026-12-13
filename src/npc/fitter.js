@@ -223,10 +223,14 @@ export class Fitter {
       await this.absorb(r);
       if (epoch !== this.epoch) continue; // fitted on the page while her meshes were being made
       if (this.wanted) continue; // a newer change was asked for while this one was building: that one goes on her
+      await this.drawAhead([...this.meshes.values()].filter((m) => !m.parent), epoch);
+      if (epoch !== this.epoch || this.wanted) continue;
       if (r.hoodFor) {
         await this.turn(() => (epoch === this.epoch ? this.hoodAhead(r.hoodFor) : null), true); // the hood, first in its frame
         if (epoch !== this.epoch || this.wanted) continue;
         await Promise.all((this.rig.hoodAhead?.parts ?? []).map((m) => this.turn(() => this.ready(m)))); // and readied, a turn each
+        await this.drawAhead(this.rig.hoodAhead?.parts ?? [], epoch); // and drawn ahead (#1832)
+        if (epoch !== this.epoch || this.wanted) continue;
       }
       await this.turn(() => (epoch === this.epoch ? this.swapIn(outfit, r) : null), true);
     }
@@ -312,8 +316,20 @@ export class Fitter {
   ready(m) {
     this.rig.mudAhead?.(m);
     this.rig.bodyShake?.weighAhead(m);
-    this.rig.shadersAhead?.(m); // its programs asked for (outfit.js readyGarmentShaders, #1805), once nothing else will patch its shader
-    this.rig.drawAhead?.put(m); // last: drawn out of sight until the swap, so its buffers are on the GPU when she first shows in it (#1832)
+    this.rig.shadersAhead?.(m); // last, once nothing else will patch its shader: its programs asked for (outfit.js readyGarmentShaders, #1805)
+  }
+
+  /**
+   * `parts` drawn once before the swap, so the frame she first shows in them neither sends their buffers nor first draws them (#1832): each
+   * put on the stage as the first turn of a frame of its own, as its first draw costs that frame's drawing (about 6 ms for a polo's opening).
+   */
+  async drawAhead(parts, epoch) {
+    const stage = this.rig.drawAhead;
+    if (!stage) return;
+    for (const p of parts) {
+      await this.turn(() => (epoch === this.epoch && !p.parent ? stage.put(p) : null), true);
+      if (epoch !== this.epoch || this.wanted) return;
+    }
   }
 
   /** Her hood built ahead (outfit.js hoodAhead), the one it replaces taken off the stage first, as it is let go. */
@@ -322,7 +338,7 @@ export class Fitter {
     return hoodAhead(this.rig, hoodFor);
   }
 
-  /** Everything drawn ahead for her taken off the stage, each setting as it was: before she is refitted, and before any of it is let go. */
+  /** Everything put on the stage for her taken off, each setting as it was: before she is refitted, and before any of it is let go. */
   offStage() {
     const stage = this.rig.drawAhead;
     if (!stage) return;

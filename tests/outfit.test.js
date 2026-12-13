@@ -495,28 +495,41 @@ describe('a change of clothes fitted in a worker', () => {
     expect(keys.true).toEqual(keys.false);
   }, 120000);
 
-  // Her new meshes drawn ahead out of sight (#1832): on the stage from when each is made until the swap, writing nothing and casting no
-  // shadow, then on her as a fresh fitting has them, and nothing left on the stage.
-  it('draws a new garment ahead writing nothing and casting no shadow until the swap puts it on her', async () => {
+  // Her new meshes drawn ahead out of sight (#1832): each put on the stage as the first turn of a frame of its own, writing no colour or
+  // depth and casting no shadow until the swap puts it on her, as a fresh fitting has her, and nothing left on the stage.
+  it('draws a change ahead a mesh a frame, writing nothing and casting no shadow, until the swap puts it on her', async () => {
     const { DrawAhead } = await import('../src/npc/drawAhead.js');
+    const { SwapQueue } = await import('../src/npc/swapQueue.js');
     const outfit = base('polo');
     lib.refitOutfit(amy.rig, outfit, { fresh: true });
     const stage = new THREE.Group();
     amy.rig.drawAhead = new DrawAhead(stage);
+    const queue = new SwapQueue({ params: { budgetMs: 100 } }); // a budget nothing fills, so only the frames' first turns part them
     try {
-      const fitter = new fit.Fitter(amy.rig, { link: pageless() });
+      const fitter = new fit.Fitter(amy.rig, { link: pageless(), queue });
       await fitter.adopt(outfit);
-      let before = null;
-      const swapIn = fitter.swapIn.bind(fitter);
-      fitter.swapIn = (o, r) => {
-        before = stage.children.map((m) => ({ m, colour: m.material.colorWrite, depth: m.material.depthWrite, shadow: m.castShadow }));
-        swapIn(o, r);
-      };
-      await fitter.refit(lib.withJumper(outfit, '#3b5a7a'));
-      expect(before.map((b) => b.m.name)).toContain('jumper');
-      for (const b of before) expect([b.colour, b.depth, b.shadow], b.m.name).toEqual([false, false, false]);
+      let done = false;
+      const asked = fitter.refit(lib.withJumper(outfit, '#3b5a7a')).then(() => (done = true));
+      const frames = [];
+      let staged = [];
+      while (!done && frames.length < 500) {
+        await new Promise((r) => setTimeout(r, 0));
+        const was = stage.children.length;
+        const wasOn = amy.rig.lastFitting;
+        if (!queue.run()) continue;
+        const swapped = amy.rig.lastFitting !== wasOn;
+        if (!swapped) staged = stage.children.map((m) => ({ m, writes: [m.material.colorWrite, m.material.depthWrite, m.castShadow] }));
+        frames.push({ put: stage.children.length - was, swapped });
+      }
+      await asked;
+      expect(staged.map((x) => x.m.name)).toEqual(expect.arrayContaining(['jumper']));
+      for (const { m, writes } of staged) expect(writes, m.name).toEqual([false, false, false]);
+      const putting = frames.filter((f) => f.put > 0);
+      expect(putting.length).toBe(staged.length); // a frame each: the jumper and its collar
+      for (const f of putting) expect(f.put).toBe(1);
+      expect(frames.findIndex((f) => f.swapped)).toBeGreaterThan(frames.findLastIndex((f) => f.put > 0)); // after each had a frame drawn
       expect(stage.children).toHaveLength(0);
-      for (const { m } of before) {
+      for (const { m } of staged) {
         expect(amy.rig.outfitParts, m.name).toContain(m);
         expect([m.material.colorWrite, m.material.depthWrite, m.castShadow], m.name).toEqual([true, true, true]);
       }

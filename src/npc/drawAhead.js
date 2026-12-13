@@ -1,8 +1,10 @@
-// A change of clothes' new meshes drawn once before the swap, out of sight (#1832). Three.js sends a mesh's buffers to the GPU the first time
-// it draws it and has no call to do it sooner, so the swap's frame, drawing a polo's seven new meshes, took about 9 ms more than the frames
-// round it. Here each new mesh is put in the scene ahead of the swap with its colour and depth writes off and casting no shadow, so a frame's
-// drawing uploads it and shows nothing, and is taken out again as she is refitted, every setting as it was. No Three.js: the stage is any
-// object with add(), the game's being a group in the scene (core/gameShaders.js). docs/decisions/performance.md, "#1832".
+// A change of clothes' new meshes drawn once before the swap, out of sight (#1832). The swap's frame, first drawing a polo's seven new
+// meshes, drew about 9 ms more than the frames round it: sending their buffers, and the browser's own setting up the first time it draws a
+// mesh, which three.js gives no call to do sooner (sending the buffers alone ahead, by a mesh that draws nothing, left the swap's frame as
+// long). So each new mesh is put in the scene ahead of the swap, a mesh a frame (fitter.js), with its colour and depth writes off and
+// casting no shadow, so its frame draws it and shows nothing, and is taken out again as she is refitted, every setting as it was. No
+// Three.js: the stage is any object with add(), the game's being a group in the scene (core/gameShaders.js).
+// docs/decisions/performance.md, "#1832".
 
 /** What a node had before it was put on the stage, so taking it off puts each setting back. */
 function held(node) {

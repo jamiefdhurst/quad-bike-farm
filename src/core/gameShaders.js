@@ -15,7 +15,7 @@ export async function prepareGameShaders(g) {
   // From here a change of clothes' garments have their programs asked for as each is made, before she wears it (outfit.js); what she wore
   // before now is in the scene, so in the passes below.
   for (const c of g.companions) c.rig.shadersAhead = (m) => readyGarmentShaders(m, renderer, scene, camera, (root) => g.weatherHost.coatAhead(root));
-  // And drawn once out of sight before she wears them, writing nothing, so the swap's frame uploads none of their buffers (npc/drawAhead.js, #1832).
+  // And drawn once before she wears them, a mesh a frame, writing nothing, so the swap's frame draws none of them first (npc/drawAhead.js, #1832).
   if (!g.drawAhead) {
     const stage = new Group();
     stage.name = 'drawnAhead';
