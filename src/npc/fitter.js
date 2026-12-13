@@ -223,10 +223,14 @@ export class Fitter {
       await this.absorb(r);
       if (epoch !== this.epoch) continue; // fitted on the page while her meshes were being made
       if (this.wanted) continue; // a newer change was asked for while this one was building: that one goes on her
+      await this.drawAhead([...this.meshes.values()].filter((m) => !m.parent), epoch);
+      if (epoch !== this.epoch || this.wanted) continue;
       if (r.hoodFor) {
         await this.turn(() => (epoch === this.epoch ? hoodAhead(this.rig, r.hoodFor) : null), true); // the hood, first in its frame
         if (epoch !== this.epoch || this.wanted) continue;
         await Promise.all((this.rig.hoodAhead?.parts ?? []).map((m) => this.turn(() => this.ready(m)))); // and readied, a turn each
+        await this.drawAhead(this.rig.hoodAhead?.parts ?? [], epoch); // and drawn ahead (#1832)
+        if (epoch !== this.epoch || this.wanted) continue;
       }
       await this.turn(() => (epoch === this.epoch ? this.swapIn(outfit, r) : null), true);
     }
@@ -242,6 +246,7 @@ export class Fitter {
     const r = await this.link.post({ type: 'fit', girl: this.girl, outfit });
     if (r.error) return this.giveUp(r.error);
     if (epoch !== this.epoch) return false;
+    this.offStage();
     for (const m of this.meshes.values()) if (!m.parent) disposeMesh(m);
     this.meshes.clear();
     this.pending.clear();
@@ -262,6 +267,11 @@ export class Fitter {
   giveUp(error) {
     console.warn('Her clothes fitted on the page from now on:', error);
     this.link = null;
+    // Nothing more is swapped in, so nothing made for a swap is kept: off the stage (#1832) and let go, as resync lets them go.
+    this.offStage();
+    for (const m of this.meshes.values()) if (!m.parent) disposeMesh(m);
+    this.meshes.clear();
+    this.pending.clear();
     return false;
   }
 
@@ -298,7 +308,8 @@ export class Fitter {
     for (const u of r.updates) this.pending.set(u.id, { ...this.pending.get(u.id), ...u });
     const wanted = new Set(r.entries.flatMap((e) => e.ids));
     for (const [id, m] of this.meshes) {
-      if (wanted.has(id) || m.parent) continue; // one on her goes when she is refitted
+      if (wanted.has(id) || (m.parent && !this.rig.drawAhead?.has(m))) continue; // one on her goes when she is refitted
+      this.rig.drawAhead?.take(m);
       disposeMesh(m);
       this.meshes.delete(id);
       this.pending.delete(id);
@@ -313,9 +324,31 @@ export class Fitter {
     this.rig.shadersAhead?.(m); // last, once nothing else will patch its shader: its programs asked for (outfit.js readyGarmentShaders, #1805)
   }
 
+  /**
+   * `parts` drawn once before the swap, so the frame she first shows in them neither sends their buffers nor first draws them (#1832): each
+   * put on the stage as the first turn of a frame of its own, as its first draw costs that frame's drawing (about 6 ms for a polo's opening).
+   */
+  async drawAhead(parts, epoch) {
+    const stage = this.rig.drawAhead;
+    if (!stage) return;
+    for (const p of parts) {
+      await this.turn(() => (epoch === this.epoch && !p.parent ? stage.put(p) : null), true);
+      if (epoch !== this.epoch || this.wanted) return;
+    }
+  }
+
+  /** Everything put on the stage for her taken off, each setting as it was: before she is refitted, and before any of it is let go. */
+  offStage() {
+    const stage = this.rig.drawAhead;
+    if (!stage) return;
+    for (const m of this.meshes.values()) stage.take(m);
+    for (const m of this.rig.hoodAhead?.parts ?? []) stage.take(m);
+  }
+
   /** Refits her in one go: her body garments as the reply has them, with everything that needs her posed body or her hair fitted on the page. */
   swapIn(outfit, r) {
     const { rig } = this;
+    this.offStage();
     if (this.repaint) repaintBody(rig, outfit);
     this.repaint = false;
     for (const [id, u] of this.pending) {

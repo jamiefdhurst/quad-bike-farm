@@ -7,10 +7,14 @@
 /** The five changes, in the order they are made: [name, what it does to a companion]. Kept as strings to run in the page. */
 export const REFIT_CHANGES = ['jumperOn', 'jumperOff', 'coatOn', 'hoodUp', 'buttons'];
 
-/** Runs in the page (puppeteer's evaluate): { [girl]: { still, [change]: { callMs, worstMs, landedMs, swapMs } } }, ms. */
+/** Runs in the page (puppeteer's evaluate): { [girl]: { still, [change]: { callMs, worstMs, landedMs, swapMs, drawExtraMs } } }, ms. */
 export async function refitsInPage({ settle = 1.5, changes, day = null }) {
   const g = window.game;
   const frame = () => new Promise((ok) => requestAnimationFrame(ok));
+  // Each frame's drawing (the frame breakdown's "drawing" stage), so a frame that draws something new for the first time shows on its
+  // own, where the gaps between frames are rounded to the screen's 17 ms (#1832: the swap's frame uploading her new meshes).
+  let drawn = [];
+  const drawing = () => g.frameBreakdown?.latest.get('drawing');
   // The longest gap between frames over `seconds`, from `from` (the frame the change was made in, so its own time counts).
   const worstOver = async (seconds, from = null) => {
     let last = from ?? (await frame());
@@ -20,6 +24,8 @@ export async function refitsInPage({ settle = 1.5, changes, day = null }) {
       const t = await frame();
       worst = Math.max(worst, t - last);
       last = t;
+      const d = drawing();
+      if (Number.isFinite(d)) drawn.push(d);
     }
     return worst;
   };
@@ -55,6 +61,7 @@ export async function refitsInPage({ settle = 1.5, changes, day = null }) {
       face();
       await worstOver(0.3);
       const at = await frame();
+      drawn = [];
       const t = performance.now();
       make[name](c);
       const callMs = performance.now() - t;
@@ -69,7 +76,10 @@ export async function refitsInPage({ settle = 1.5, changes, day = null }) {
       }
       // The swap's own time on the page, in the one frame it can't be split across (#1642): her last fitting's, as the Girls tab shows it.
       const swapMs = busy ? c.rig.lastFitting?.ms : undefined;
-      r[name] = { callMs, worstMs, landedMs, swapMs };
+      // How much more the change's worst frame of drawing took than the middle one of its window.
+      const sorted = [...drawn].sort((a, b) => a - b);
+      const drawExtraMs = sorted.length ? sorted[sorted.length - 1] - sorted[Math.floor((sorted.length - 1) / 2)] : undefined;
+      r[name] = { callMs, worstMs, landedMs, swapMs, drawExtraMs };
     }
     // Back as she was, unmeasured.
     c.setHood(false);
@@ -97,7 +107,7 @@ export function combineRefits(runs) {
     for (const name of REFIT_CHANGES) {
       if (!all.some((r) => r[name])) continue;
       const mid = (k) => median(all.map((r) => r[name]?.[k]));
-      out[girl][name] = { callMs: mid('callMs'), worstMs: mid('worstMs'), landedMs: mid('landedMs'), swapMs: mid('swapMs') };
+      out[girl][name] = { callMs: mid('callMs'), worstMs: mid('worstMs'), landedMs: mid('landedMs'), swapMs: mid('swapMs'), drawExtraMs: mid('drawExtraMs') };
     }
   }
   return out;
@@ -132,5 +142,16 @@ export function refitReport(after, before) {
       }),
   );
   if (swaps.length) lines.push('', `The swap on the page (ms): ${swaps.join(', ')}`);
+  // Its worst frame's drawing over the middle one of its window (#1832), to a tenth of a millisecond.
+  const tenth = (v) => (Number.isFinite(v) ? v.toFixed(1) : '-');
+  const extra = REFIT_CHANGES.flatMap((name) =>
+    Object.keys(after)
+      .filter((g) => Number.isFinite(after[g][name]?.drawExtraMs))
+      .map((g) => {
+        const b = before?.[g]?.[name]?.drawExtraMs;
+        return `${g} ${name} ${Number.isFinite(b) ? `${tenth(b)} → ` : ''}${tenth(after[g][name].drawExtraMs)}`;
+      }),
+  );
+  if (extra.length) lines.push('', `Drawing in its worst frame over the middle one (ms): ${extra.join(', ')}`);
   return lines.join('\n');
 }

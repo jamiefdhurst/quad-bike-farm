@@ -1729,6 +1729,8 @@ function addCoat(rig, color, under = null, spec = COAT) {
 function wearHood(rig, hoodFor) {
   const ahead = rig.hoodAhead;
   rig.hoodAhead = null;
+  // Off the stage it may be drawn ahead on (#1832), every setting as it was, whether it goes on her now or is let go.
+  if (ahead) for (const part of ahead.parts) rig.drawAhead?.take(part);
   if (!hoodFor) {
     if (ahead) for (const part of ahead.parts) disposePart(part); // built for a coat she no longer has on
     rig.hood = null;
@@ -1763,7 +1765,10 @@ function hoodKey(rig, hoodFor, worn) {
  * settled again after, in the one turn, so nothing shows.
  */
 export function hoodAhead(rig, hoodFor) {
-  if (rig.hoodAhead) for (const part of rig.hoodAhead.parts) disposePart(part);
+  for (const part of rig.hoodAhead?.parts ?? []) {
+    rig.drawAhead?.take(part); // off the stage first (#1832)
+    disposePart(part);
+  }
   rig.hoodAhead = null;
   if (!hoodFor || !rig.wardrobe) return;
   const key = JSON.stringify(hoodKey(rig, hoodFor, rig.wardrobe));

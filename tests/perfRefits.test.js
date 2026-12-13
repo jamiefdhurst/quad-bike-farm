@@ -19,4 +19,10 @@ describe('refit timings', () => {
     expect(REFIT_CHANGES).toEqual(['jumperOn', 'jumperOff', 'coatOn', 'hoodUp', 'buttons']);
     expect(refitReport(undefined)).toBe('');
   });
+
+  it("prints how much more a change's worst frame of drawing took than the middle one, to a tenth (#1832)", () => {
+    const drew = (ms) => ({ amy: { still: 17, buttons: { callMs: 0, worstMs: 17, drawExtraMs: ms } } });
+    expect(combineRefits([drew(9), drew(1), drew(2)]).amy.buttons.drawExtraMs).toBe(2);
+    expect(refitReport(drew(0.84), drew(9.26))).toContain('Drawing in its worst frame over the middle one (ms): amy buttons 9.3 → 0.8');
+  });
 });

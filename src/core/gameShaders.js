@@ -6,6 +6,8 @@
 import { prepareApart, prepareShaders, prepareShadowShaders } from './shaderPrep.js';
 import { readyGarmentShaders } from '../npc/outfit.js';
 import { propsAheadRoots } from '../start/propsAhead.js';
+import { Group } from 'three';
+import { DrawAhead } from '../npc/drawAhead.js';
 
 /** Everything the scene draws with, then the snow coat's and the shadows' variants. Resolves once linked, with `g.shaderPrep` set to what it cost. */
 export async function prepareGameShaders(g) {
@@ -13,6 +15,14 @@ export async function prepareGameShaders(g) {
   // From here a change of clothes' garments have their programs asked for as each is made, before she wears it (outfit.js); what she wore
   // before now is in the scene, so in the passes below.
   for (const c of g.companions) c.rig.shadersAhead = (m) => readyGarmentShaders(m, renderer, scene, camera, (root) => g.weatherHost.coatAhead(root));
+  // And drawn once before she wears them, a mesh a frame, writing nothing, so the swap's frame draws none of them first (npc/drawAhead.js, #1832).
+  if (!g.drawAhead) {
+    const stage = new Group();
+    stage.name = 'drawnAhead';
+    scene.add(stage);
+    g.drawAhead = new DrawAhead(stage);
+  }
+  for (const c of g.companions) c.rig.drawAhead = g.drawAhead;
   const started = performance.now();
   const r = await prepareShaders(renderer, scene, camera);
   // The snow coat's, on stand-in copies of the materials, a child of the scene at a time; then the girls' again, as they are refitted behind
