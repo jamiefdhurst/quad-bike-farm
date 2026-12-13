@@ -815,6 +815,7 @@ function dressFor(rig, outfit, { garments = true } = {}) {
     mat.needsUpdate = true;
   });
   if (garments) addGarments(rig, outfit);
+  rig.model.traverse(ownShadowMaterial);
   rig.wardrobe = null; // dressed outside a refit, so the next one fits her afresh, as it always has
 }
 
@@ -3504,7 +3505,41 @@ export function refitOutfit(rig, outfit, { fresh = false } = {}) {
     whileDressing(() => addGarments(rig, outfit));
     rig.onDressed?.(); // mud and dust on what she has on (effects/girlMud.js), while the clothes are at rest
   });
+  rig.model.traverse(ownShadowMaterial);
+  // What was made on the page has its programs asked for now, before it is drawn (#1805), and only what is new (readyGarmentShaders); one her
+  // shake will patch is asked for once it has (bodyShakeView.js dress), or it would be a program she never draws with.
+  const body = bodyMesh(rig);
+  const shaken = (o) => rig.bodyShake && o.isSkinnedMesh && o.skeleton === body?.skeleton;
+  if (rig.shadersAhead) rig.model.traverse((o) => o.isMesh && !shaken(o) && rig.shadersAhead(o)); // all of her: her wellies and ponytail hang on her bones
   if (rig.lastFitting) rig.lastFitting.ms = performance.now() - t;
+}
+
+/**
+ * A mesh whose shadow needs a depth material of its own (one cut out by its map, as her hair's cards are) given it as it is built, where
+ * three.js would make one in the shadow pass of the first frame it casts in (#1805). Three.js copies its map, cut-out and side over each draw.
+ */
+export function ownShadowMaterial(mesh) {
+  const m = mesh.material;
+  if (!mesh.isMesh || !m || Array.isArray(m) || mesh.customDepthMaterial) return;
+  if (((m.map || m.alphaMap) && m.alphaTest > 0) || (m.displacementMap && m.displacementScale !== 0) || m.alphaToCoverage) mesh.customDepthMaterial = new THREE.MeshDepthMaterial();
+}
+
+/**
+ * A garment made for a change of clothes, before it goes on her (fitter.js): its shadow's material made and its program asked for, and the
+ * snow coat's too while the snow could still come (`coatAhead(mesh)` lays it and gives back what takes it off), so the frame she first shows
+ * in links none (#1805). Asked for, not waited on: where the browser compiles in parallel, three.js waits for it only when it first draws her.
+ */
+export function readyGarmentShaders(mesh, renderer, scene, camera, coatAhead = null) {
+  ownShadowMaterial(mesh);
+  if (Array.isArray(mesh.material) || renderer.properties?.get(mesh.material).programs) return; // a garment kept from her last fitting: asked for then
+  renderer.compile(mesh, camera, scene);
+  const off = coatAhead?.(mesh);
+  if (!off) return;
+  try {
+    renderer.compile(mesh, camera, scene);
+  } finally {
+    off();
+  }
 }
 
 /** Her last fitting in words, for the Girls tab and the console: what was built, what kept and how long it took. */
@@ -3522,6 +3557,7 @@ function disposePart(part) {
     if (o.isMesh) {
       o.geometry.dispose();
       o.material.dispose();
+      o.customDepthMaterial?.dispose();
     }
   });
 }

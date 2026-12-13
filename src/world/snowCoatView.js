@@ -9,7 +9,8 @@ const gives = (m) => !!m.emissive && m.emissiveIntensity > 0 && m.emissive.r + m
 
 /**
  * Coats every mesh under `root` that can take snow. A subtree marked `userData.snowOwn` is left (the ground draws its own, a vehicle has
- * its own uniforms); a mesh under a roof and low is indoors, which `covered(x, z)` tells us. Returns how many materials were coated.
+ * its own uniforms); a mesh under a roof and low is indoors, which `covered(x, z)` tells us (null: none is, and nothing is measured). Returns how
+ * many materials were coated.
  */
 export function coatTree(root, uniforms, { covered = () => false, p = DEFAULT_SNOW_COAT_PARAMS, coated: list = null } = {}) {
   let coated = 0;
@@ -19,7 +20,7 @@ export function coatTree(root, uniforms, { covered = () => false, p = DEFAULT_SN
     if (o.isMesh && o.material) {
       let indoors = false;
       const mats = materialsOf(o);
-      if (mats.some((m) => coatable({ kind: materialKind(m), skinned: !!o.isSkinnedMesh, transparent: m.transparent, emissive: gives(m) }))) {
+      if (covered && mats.some((m) => coatable({ kind: materialKind(m), skinned: !!o.isSkinnedMesh, transparent: m.transparent, emissive: gives(m) }))) {
         box.setFromObject(o);
         if (!box.isEmpty()) indoors = box.max.y < p.indoorRoof && covered((box.min.x + box.max.x) / 2, (box.min.z + box.max.z) / 2);
       }

@@ -207,14 +207,28 @@ export class WeatherHost {
   async prepareSnowShaders(prepare) {
     if (this.snowCoated) return 0;
     this.coatSnow();
+    this.coatForPrep = true; // laid only for the programs: what is made meanwhile (a girl refitted) is not coated, so coatAhead still asks for its
     const n = this.snowMaterials.length;
     try {
       await prepare();
     } finally {
+      this.coatForPrep = false;
       const w = this.g.weather;
       if (w.cover <= 0 && w.snow <= 0) this.uncoatSnow();
     }
     return n;
+  }
+
+  /**
+   * The snow coat laid on `root` (made in play, after the coat's programs were prepared) only for its programs to be asked for: gives back what
+   * takes it off again, or null while it is snowing, as nothing made since is coated (#1805). The coat laid behind the card only for its
+   * programs (prepareSnowShaders) doesn't count: what is made meanwhile has no coat, and would have none when it first snows.
+   */
+  coatAhead(root) {
+    if (this.snowCoated && !this.coatForPrep) return null;
+    const list = [];
+    coatTree(root, this.g.worldSnow.uniforms, { covered: null, p: this.g.snowCoatParams, coated: list });
+    return list.length ? () => list.forEach(uncoatMaterial) : null;
   }
 
   /** Takes the snow coat off everything `coatSnow` laid it on, as if it had never snowed. */

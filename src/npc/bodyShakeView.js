@@ -107,6 +107,8 @@ export class BodyShake {
     const meshes = [body];
     for (const p of parts) p.traverse((o) => o.isSkinnedMesh && o.skeleton === body.skeleton && meshes.push(o));
     for (const m of meshes) if (!this.weighOne(m, body)) return; // her bones aren't all there: tried again next time her clothes change
+    // Patched now, so its programs are asked for now (outfit.js readyGarmentShaders, #1805): one readied ahead (weighAhead) already has them.
+    for (const m of meshes) if (!this.meshes.has(m)) this.rig.shadersAhead?.(m);
     for (const m of meshes) this.meshes.add(m);
     for (const m of this.meshes) if (!m.parent) this.meshes.delete(m);
   }

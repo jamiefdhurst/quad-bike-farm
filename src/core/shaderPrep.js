@@ -22,13 +22,13 @@ export function showHidden(root) {
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
 /** Asks the renderer for the shaders of everything in `scene`, hidden things included, a few top-level children at a time, and resolves once they
- * are all linked. Visibility is put back before anything can draw. Returns { children, ms }. */
-export async function prepareShaders(renderer, scene, camera, { pause = tick, now = () => performance.now(), sliceMs = 8 } = {}) {
+ * are all linked. Visibility is put back before anything can draw. Returns { children, ms }. `roots` asks for those alone, as part of `scene`. */
+export async function prepareShaders(renderer, scene, camera, { pause = tick, now = () => performance.now(), sliceMs = 8, roots = null } = {}) {
   const started = now();
   let sliceFrom = started;
   const waiting = [];
   let children = 0;
-  for (const child of scene.children) {
+  for (const child of roots ?? scene.children) { // `roots`: only these, with the scene's lights (#1805)
     if (child.isLight) continue;
     const restore = showHidden(child);
     try {
