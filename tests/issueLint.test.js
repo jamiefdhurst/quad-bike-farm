@@ -18,6 +18,7 @@ import {
   handsOff,
   lint,
   readDraft,
+  QUESTION,
 } from '../tools/issueLint.mjs';
 
 const bullets = (n) => Array.from({ length: n }, (_, i) => `- do thing ${i + 1}`).join('\n');
@@ -241,5 +242,16 @@ describe('a draft file', () => {
   it('takes the title and labels from its top lines and the rest as the body', () => {
     const draft = readDraft('Title: A shed\nLabels: 🌾 world, 🔨 task\n\nThe body.\n');
     expect(draft).toMatchObject({ title: 'A shed', labels: [{ name: '🌾 world' }, { name: '🔨 task' }], body: 'The body.\n' });
+  });
+  it('takes a milestone line too', () => {
+    expect(readDraft('Title: A shed\nMilestone: 13 · Polish\nLabels: 🔨 task\n\nThe body.\n')).toMatchObject({ milestone: '13 · Polish', body: 'The body.\n' });
+  });
+});
+
+describe('a question', () => {
+  const body = '## Questions to settle first\n\n1. Which?\n';
+  it('passes whatever it holds, and is linted once the label comes off', () => {
+    expect(lint({ number: 1, title: 'x', body, labels: [{ name: QUESTION }, { name: '🔨 task' }] })).toEqual([]);
+    expect(lint({ number: 1, title: 'x', body, labels: [{ name: '🔨 task' }] }).map((f) => f.check)).toEqual(['questions', 'done-when']);
   });
 });
