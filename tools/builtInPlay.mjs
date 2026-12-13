@@ -19,15 +19,13 @@
  * `src/game.js` is listed by function, not as a file, as most new wiring lands there: only what it is seen to build today passes.
  */
 export const KNOWN_MAKERS = {
-  'src/npc/characterRig.js': { issue: 1831, makes: 'up to 18 geometries, 18 materials in a smoke run' },
+  'src/npc/characterRig.js': { issue: 1831, makes: 'up to 18 geometries, 18 materials, 7 textures in a smoke run' }, // a rig built in play makes its bones' texture and its shadow's material as it is built, not in its first frame (#1805)
   'src/npc/headwear.js': { issue: 1831, makes: 'up to 7 geometries in a smoke run' },
-  'src/npc/outfit.js': { issue: 1831, makes: 'up to 310 geometries, 166 materials, 32 textures in a smoke run' }, // a change of clothes' meshes from the fitting worker's arrays, a few a frame since #1642
+  'src/npc/outfit.js': { issue: 1831, makes: 'up to 310 geometries, 166 materials, 32 textures, 6 programs in a smoke run' }, // a change of clothes' meshes from the fitting worker's arrays, a few a frame since #1642; their programs asked for as they are made (#1805)
   'src/vehicle/detail/belts.js': { issue: 1781, makes: 'up to 360 geometries, 3 materials in a smoke run' },
   'src/vehicle/mirrorView.js': { issue: 1784, makes: 'up to 38 programs, 23 textures, 11 render targets, 11 geometries, 11 materials in a smoke run' },
   'src/world/sliceClone.js': { issue: 1827, makes: 'up to 3386 geometries, 3408 materials in a smoke run' }, // the lane's spares copied in play (#1783), first reached once its traffic was built behind the card (#1429; Jamie, 12 December 2026: yes)
-  'Game.frame src/game.js': { issue: 1805, makes: 'up to 74 shader programs in a smoke run, linked as it draws: the materials that need them are made elsewhere' },
   'Game.updateCoolantLeak src/game.js': { issue: 1806, makes: 'a coolant puddle, 1 geometry and 1 material, when a leak starts' },
-  'src/world/farDetail.js': { issue: 1805, makes: 'up to 21 materials, 9 textures, 6 programs in a smoke run' },
   'src/effects/cabMistView.js': { issue: 1806, makes: 'up to 4 materials, 1 texture, 1 geometry in a smoke run' },
   'src/effects/dustCloud.js': { issue: 1806, makes: 'up to 2 geometries, 2 materials in a smoke run' },
   'src/effects/mudRuts.js': { issue: 1806, makes: 'up to 2 geometries, 2 materials in a smoke run' },
