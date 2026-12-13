@@ -30,7 +30,7 @@ export function buildFrameTime(d) {
   // The ground's tiles (world/groundTiles.js): how many are drawn at each detail, and the slowest one to build.
   // The worn ground (world/wearTiles.js): tiles exist only where something has worn the ground or thawed its frost.
   show(f, 'Worn ground', () => { const w = g.world.wear.stats(); return `${w.tiles} tiles (${w.far} coarse), ${w.slots} of ${w.of} slots drawn, ${(w.bytes / 1048576).toFixed(2)} MB`; });
-  show(f, 'Ground tiles', () => { const t = g.world.terrain.tileSet.stats(); return `${t.built} of ${t.tiles} (${Object.entries(t.bySteps).map(([s, n]) => `${n} at ${s} m`).join(', ')}), ${t.waiting} waiting, slowest build ${t.worstBuildMs.toFixed(1)} ms`; });
+  show(f, 'Ground tiles', () => { const t = g.world.terrain.tileSet.stats(); return `${t.built} of ${t.tiles} (${Object.entries(t.bySteps).map(([s, n]) => `${n} at ${s} m`).join(', ')}), ${t.merged} far ones drawn as ${t.regions} meshes, ${t.waiting} waiting, slowest build ${t.worstBuildMs.toFixed(1)} ms`; });
   // The pools the ground's meshes and paintings come from (world/terrain.js, #1803): anything made in play is a pool that ran dry.
   show(f, 'Ground pools', () => { const p = g.world.terrain.poolStats(); return `${p.made} made at load, ${p.freeGeometries} meshes and ${p.freeSlots} paintings free, ${p.grown} made in play`; });
   // The ground's painting (world/groundPaint.js): the tiles painted at full size, those waiting, and the longest a frame has spent painting one.

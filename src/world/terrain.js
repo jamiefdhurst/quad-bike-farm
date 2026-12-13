@@ -4,7 +4,7 @@ import { createGroundPlan, paintGround, paintContext, createDetailCanvas } from 
 import { patchColor, patchBlend } from './patchwork.js';
 import { tarmacMask, tarmacMaskSteps } from './roadWet.js';
 import { TILE_CELLS, TILE_MARGIN, SLOT } from './wearTiles.js';
-import { DEFAULT_GROUND_PARAMS, GroundGrid, TileSet, tileMeshData, tileIndices, tileShape, tilePoolSizes, cutTiles, groundBounds } from './groundTiles.js';
+import { DEFAULT_GROUND_PARAMS, GROUND_PARAM_RANGES, GroundGrid, TileSet, mergeTileData, regionCapacity, tileMeshData, tileIndices, tileShape, tilePoolSizes, cutTiles, groundBounds } from './groundTiles.js';
 import { PaintSet, PAINT_PX, paintWindow, paintPoolSizes, overviewScale } from './groundPaint.js';
 import { createFarLand } from './farLandView.js';
 import { CLEARED_GROUND_HEAD, clearedGroundBody, CLEARED_GROUND_NORMAL } from './snowCoat.js';
@@ -205,6 +205,51 @@ export function createTerrain({ scene, physics, RAPIER, layout, heights, track, 
       }
       meshKeys.set(tile.id, key);
     },
+    // The far tiles of a region drawn as one mesh (#753), copied from their own meshes, which are hidden while it draws them.
+    canMerge: (tile) => !paintedTiles.has(tile.id),
+    merge(region, members) {
+      const rm = regionMeshes.get(region.id);
+      if (!rm) return;
+      const inIt = new Set(members.map((t) => t.id));
+      for (const t of region.tiles) {
+        const m = meshes.get(t.id);
+        if (m) m.visible = !inIt.has(t.id);
+      }
+      const geo = rm.geometry;
+      const a = geo.attributes;
+      const parts = members.map((t) => {
+        const g = meshes.get(t.id).geometry;
+        return { positions: g.attributes.position.array, normals: g.attributes.normal.array, colors: g.attributes.color.array, index: g.index.array };
+      });
+      const r = mergeTileData(parts, { positions: a.position.array, normals: a.normal.array, colors: a.color.array, index: geo.index.array });
+      a.position.needsUpdate = a.normal.needsUpdate = a.color.needsUpdate = geo.index.needsUpdate = true;
+      geo.setDrawRange(0, r.indices);
+      // Round what it draws, not the whole of its arrays: what is past the draw range is left from an earlier merge, or nothing.
+      if (r.vertices) {
+        geo.boundingSphere.center.set((r.min[0] + r.max[0]) / 2, (r.min[1] + r.max[1]) / 2, (r.min[2] + r.max[2]) / 2);
+        geo.boundingSphere.radius = Math.hypot(r.max[0] - r.min[0], r.max[1] - r.min[1], r.max[2] - r.min[2]) / 2;
+      }
+      rm.visible = r.indices > 0;
+    },
+  });
+  // A mesh for each region, made now at the most it can hold at the coarsest step it merges from (#753), so a merge in play makes nothing.
+  const regionMeshes = new Map();
+  timed('terrain · regions', () => {
+    for (const region of tileSet.regions) {
+      const { vertices, indices } = regionCapacity(region, GROUND_PARAM_RANGES.mergeStep[0]);
+      if (!vertices) continue;
+      const geo = new THREE.BufferGeometry();
+      for (const name of ['position', 'normal', 'color']) geo.setAttribute(name, new THREE.BufferAttribute(new Float32Array(vertices * 3), 3));
+      geo.setIndex(new THREE.BufferAttribute(vertices > 65535 ? new Uint32Array(indices) : new Uint16Array(indices), 1));
+      geo.setDrawRange(0, 0);
+      geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(region.cx, 0, region.cz), 1);
+      const m = new THREE.Mesh(geo, overviewMat);
+      m.receiveShadow = true;
+      m.name = 'terrain';
+      m.visible = false;
+      regionMeshes.set(region.id, m);
+      mesh.add(m);
+    }
   });
 
   // The painting of tiles at full size, a little at a time as you come near (groundPaint.js), each in a slot from the pool: a canvas, its
@@ -295,6 +340,7 @@ export function createTerrain({ scene, physics, RAPIER, layout, heights, track, 
       paintedTiles.set(tile.id, slot);
       const m = meshes.get(tile.id);
       if (m) m.material = slot.material;
+      tileSet.touch(tile); // drawn by itself now, if it was in its region's mesh
     },
     drop(tile) {
       const slot = paintedTiles.get(tile.id);
@@ -302,6 +348,7 @@ export function createTerrain({ scene, physics, RAPIER, layout, heights, track, 
       paintedTiles.delete(tile.id);
       const m = meshes.get(tile.id);
       if (m) m.material = overviewMat;
+      tileSet.touch(tile); // free to join its region's mesh again
       giveSlot(slot);
     },
     abandon: (tile, job) => giveSlot(job.slot),

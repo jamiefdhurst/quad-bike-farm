@@ -8,6 +8,8 @@
 export const TILE_SIZE = 64;
 /** The metres between a tile's vertices, finest first. Each is a whole number of grid squares, so a coarse vertex is always a grid sample. */
 export const LOD_STEPS = [1, 2, 4, 8];
+/** Tiles a side of a region (#753): the far tiles of each 256 m square are drawn as one mesh, as a draw call costs more than their triangles. */
+export const REGION_TILES = 4;
 
 export const DEFAULT_GROUND_PARAMS = {
   near: 150, // metres out to which the ground is drawn every metre
@@ -19,6 +21,7 @@ export const DEFAULT_GROUND_PARAMS = {
   paintNear: 200, // metres out to which the ground is painted at full size, a tile at a time (groundPaint.js); beyond, the coarse overview shows
   paintPrime: 100, // metres round where you start that are painted behind the start screen
   paintMs: 2, // milliseconds a frame spent painting tiles in play
+  mergeStep: 4, // tiles drawn this coarsely or more are drawn as one mesh a 256 m region (#753); 16, coarser than any, merges none
 };
 
 export const GROUND_PARAM_RANGES = {
@@ -31,6 +34,7 @@ export const GROUND_PARAM_RANGES = {
   paintNear: [60, 600, 10],
   paintPrime: [0, 400, 10],
   paintMs: [0.5, 6, 0.1],
+  mergeStep: [4, 16, 4],
 };
 
 /**
@@ -278,6 +282,74 @@ export function tilePoolSizes(tiles, bounds, params) {
   return most;
 }
 
+/**
+ * The tiles cut into regions of `REGION_TILES` a side (#753), each { id, tiles, cx, cz } with `id` its place in the grid of regions. Every tile
+ * is in one region, and a region has the tiles of its square, fewer at the ground's far edges.
+ */
+export function cutRegions(tiles) {
+  const byId = new Map();
+  for (const t of tiles) {
+    const rx = Math.floor(t.tx / REGION_TILES);
+    const rz = Math.floor(t.tz / REGION_TILES);
+    const id = `${rx},${rz}`;
+    if (!byId.has(id)) byId.set(id, { id, rx, rz, tiles: [] });
+    byId.get(id).tiles.push(t);
+  }
+  for (const r of byId.values()) {
+    r.cx = (Math.min(...r.tiles.map((t) => t.minX)) + Math.max(...r.tiles.map((t) => t.maxX))) / 2;
+    r.cz = (Math.min(...r.tiles.map((t) => t.minZ)) + Math.max(...r.tiles.map((t) => t.maxZ))) / 2;
+  }
+  return [...byId.values()];
+}
+
+/**
+ * The most a region's merged mesh can hold (#753): every one of its tiles that can be drawn at `step` or coarser, at `step`. Its geometry is
+ * made this size at load, so a merge in play makes nothing (#1803).
+ * @returns {{ vertices: number, indices: number }}
+ */
+export function regionCapacity(region, step) {
+  let vertices = 0;
+  let indices = 0;
+  for (const t of region.tiles) {
+    if (t.maxStep < step) continue;
+    const nx = (t.maxX - t.minX) / step;
+    const nz = (t.maxZ - t.minZ) / step;
+    vertices += (nx + 1) * (nz + 1);
+    indices += nx * nz * 6;
+  }
+  return { vertices, indices };
+}
+
+/**
+ * Copies tiles' meshes ({ positions, normals, colors, index } each, as `tileMeshData` makes them) one after another into `out`'s arrays,
+ * each tile's index moved on by the vertices before it, so one draw call draws the same triangles as the tiles did (#753).
+ * @returns {{ vertices: number, indices: number, min: number[], max: number[] }} what was written, and the box round it
+ */
+export function mergeTileData(parts, out) {
+  let v = 0;
+  let k = 0;
+  const min = [Infinity, Infinity, Infinity];
+  const max = [-Infinity, -Infinity, -Infinity];
+  for (const p of parts) {
+    const n = p.positions.length / 3;
+    if ((v + n) * 3 > out.positions.length || k + p.index.length > out.index.length) throw new Error('mergeTileData: more than the region holds');
+    out.positions.set(p.positions, v * 3);
+    out.normals.set(p.normals, v * 3);
+    out.colors.set(p.colors, v * 3);
+    for (let i = 0; i < p.index.length; i++) out.index[k + i] = p.index[i] + v;
+    for (let i = 0; i < p.positions.length; i += 3) {
+      for (let a = 0; a < 3; a++) {
+        const x = p.positions[i + a];
+        if (x < min[a]) min[a] = x;
+        if (x > max[a]) max[a] = x;
+      }
+    }
+    v += n;
+    k += p.index.length;
+  }
+  return { vertices: v, indices: k, min, max };
+}
+
 /** The height on the line between the grid samples `coarse` metres apart that enclose position `along` (metres from the tile's corner) on an edge. */
 function lerpAlong(grid, gx, gz, axis, along, coarse, origin) {
   const lo = Math.floor(along / coarse) * coarse;
@@ -296,7 +368,7 @@ function lerpAlong(grid, gx, gz, axis, along, coarse, origin) {
  * the rest are built, and is built anyway only if nothing else could be.
  */
 export class TileSet {
-  constructor(tiles, cols, rows, params, { build, canBuild = () => true, now = () => performance.now() }) {
+  constructor(tiles, cols, rows, params, { build, canBuild = () => true, merge = null, canMerge = () => true, now = () => performance.now() }) {
     this.tiles = tiles;
     this.cols = cols;
     this.rows = rows;
@@ -310,6 +382,52 @@ export class TileSet {
     this.builds = 0;
     this.buildMs = 0;
     this.worstBuildMs = 0;
+    // The far tiles of each region drawn as one mesh (#753): `merge(region, tiles)` is told which of its tiles to draw as one, and draws the
+    // rest by themselves; a region is merged again once one of those tiles is rebuilt, or one comes or goes. `canMerge(tile)` says whether a
+    // tile can join (terrain.js: not while it has a painting of its own).
+    this.merge = merge;
+    this.canMerge = canMerge;
+    this.regions = cutRegions(tiles);
+    this.regionOf = new Map();
+    for (const r of this.regions) for (const t of r.tiles) this.regionOf.set(t.id, r);
+    this.dirty = new Set(); // regions to merge again
+    this.mergedTiles = new Map(); // region id -> how many of its tiles its mesh draws
+    this.mergedAtStep = params.mergeStep;
+    this.merges = 0;
+  }
+
+  /** Whether a tile drawn at `step` is drawn in its region's mesh. */
+  isMergedStep(step) {
+    return this.merge !== null && step >= this.params.mergeStep;
+  }
+
+  /** Marks the tile's region to be merged again if the tile is drawn in its mesh: its material has changed (a painting come or gone). */
+  touch(tile) {
+    const b = this.built.get(tile.id);
+    if (b && this.isMergedStep(b.step)) this.dirty.add(this.regionOf.get(tile.id));
+  }
+
+  /** Merges the regions marked, at least one and then while under `budgetMs` since `start`. Returns how many. */
+  mergeDirty(start, budgetMs) {
+    if (!this.merge) return 0;
+    if (this.mergedAtStep !== this.params.mergeStep) {
+      this.mergedAtStep = this.params.mergeStep; // tuned in play: every region again
+      for (const r of this.regions) this.dirty.add(r);
+    }
+    let n = 0;
+    for (const r of this.dirty) {
+      if (n && this.now() - start >= budgetMs) break;
+      const tiles = r.tiles.filter((t) => {
+        const b = this.built.get(t.id);
+        return b && this.isMergedStep(b.step) && this.canMerge(t);
+      });
+      this.merge(r, tiles);
+      this.dirty.delete(r);
+      this.mergedTiles.set(r.id, tiles.length);
+      this.merges++;
+      n++;
+    }
+    return n;
   }
 
   neighbour(tile, dx, dz) {
@@ -353,6 +471,8 @@ export class TileSet {
   }
 
   draw(item) {
+    const was = this.built.get(item.tile.id);
+    if (this.isMergedStep(item.want.step) || (was && this.isMergedStep(was.step))) this.dirty.add(this.regionOf.get(item.tile.id));
     const t0 = this.now();
     this.build(item.tile, item.want.step, item.want.edges);
     this.built.set(item.tile.id, { step: item.want.step, edges: [...item.want.edges] });
@@ -373,6 +493,7 @@ export class TileSet {
       this.draw(item);
       n++;
     }
+    this.mergeDirty(this.now(), Infinity);
     return n;
   }
 
@@ -411,13 +532,17 @@ export class TileSet {
       this.draw(held); // nothing else to build that would free one: build it all the same rather than wait for ever
       n++;
     }
-    this.waiting = todo.length - n;
+    this.mergeDirty(start, budgetMs); // the regions whose far tiles changed, one at least however long the building took, so none waits long
+    this.waiting = todo.length - n + this.dirty.size;
     return n;
   }
 
   stats() {
     const bySteps = {};
     for (const b of this.built.values()) bySteps[b.step] = (bySteps[b.step] ?? 0) + 1;
-    return { tiles: this.tiles.length, built: this.built.size, waiting: this.waiting ?? 0, builds: this.builds, buildMs: this.buildMs, worstBuildMs: this.worstBuildMs, bySteps };
+    let merged = 0;
+    let regions = 0;
+    for (const n of this.mergedTiles.values()) if (n) (merged += n), regions++;
+    return { tiles: this.tiles.length, built: this.built.size, waiting: this.waiting ?? 0, builds: this.builds, buildMs: this.buildMs, worstBuildMs: this.worstBuildMs, bySteps, merged, regions, merges: this.merges };
   }
 }
