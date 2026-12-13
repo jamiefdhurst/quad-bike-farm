@@ -611,6 +611,7 @@ export function buildGameTree(g, host) {
   }), 'the spares shelf in the barn');
   const lane = group(() => ({
     now: text(() => g.trafficHost.describe(), 'what is on the lane and who is visiting'),
+    spares: text(() => g.trafficHost.view.describeSpares(), 'the lane\'s spare bodies (#1827): how many of each are made behind the start card, the most of one body out at once, and how many copies were made in play (a pool that ran short, or more asked for in the tuning)'),
     pass: flag(() => false, (v) => v && g.trafficHost.debugPass(), 'set to true: a vehicle goes along the lane now'),
     backLane: flag(() => false, (v) => v && g.trafficHost.debugBackLane(), 'set to true: a vehicle sets off round Back Lane now'),
     aRoad: flag(() => false, (v) => v && g.trafficHost.debugARoad(), 'set to true: a car, van or lorry sets off down the A-road now'),

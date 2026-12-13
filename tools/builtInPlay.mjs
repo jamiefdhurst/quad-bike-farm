@@ -24,7 +24,6 @@ export const KNOWN_MAKERS = {
   'src/npc/outfit.js': { issue: 1831, makes: 'up to 310 geometries, 166 materials, 32 textures, 6 programs in a smoke run' }, // a change of clothes' meshes from the fitting worker's arrays, a few a frame since #1642; their programs asked for as they are made (#1805)
   'src/vehicle/detail/belts.js': { issue: 1781, makes: 'up to 360 geometries, 3 materials in a smoke run' },
   'src/vehicle/mirrorView.js': { issue: 1784, makes: 'up to 38 programs, 23 textures, 11 render targets, 11 geometries, 11 materials in a smoke run' },
-  'src/world/sliceClone.js': { issue: 1827, makes: 'up to 3386 geometries, 3408 materials in a smoke run' }, // the lane's spares copied in play (#1783), first reached once its traffic was built behind the card (#1429; Jamie, 12 December 2026: yes)
   'src/npc/helmetModel.js': { issue: 1831, makes: 'up to 14 geometries, 2 materials (her helmet and goggles) in a smoke run, on one run of six' },
 };
 

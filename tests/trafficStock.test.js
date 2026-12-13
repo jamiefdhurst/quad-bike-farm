@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { SliceClone } from '../src/world/sliceClone.js';
-import { Traffic, visitPlaces, DEFAULT_TRAFFIC_PARAMS } from '../src/world/traffic.js';
+import { Traffic, visitPlaces, DEFAULT_TRAFFIC_PARAMS, TRAFFIC_PARAM_RANGES } from '../src/world/traffic.js';
 import { LAYOUT } from '../src/world/layout.js';
 import { createRandom } from '../src/core/random.js';
 import { Kids, DEFAULT_KIDS_PARAMS } from '../src/world/kids.js';
@@ -18,16 +18,16 @@ beforeAll(async () => {
 afterEach(() => vi.restoreAllMocks());
 
 /**
- * A clock that moves on with the work: 0.05 ms for each node copied (three.js's `clone`) and a little for each reading, so a budget is spent after
+ * A clock that moves on with the work: 0.05 ms for each node copied (three.js's `copy`) and a little for each reading, so a budget is spent after
  * a known amount of work, the same on any machine, and a step that ignored it would show.
  */
 const workClock = () => {
   let reads = 0;
   let copied = 0;
-  const clone = THREE.Object3D.prototype.clone;
-  vi.spyOn(THREE.Object3D.prototype, 'clone').mockImplementation(function (recursive) {
+  const copy = THREE.Object3D.prototype.copy;
+  vi.spyOn(THREE.Object3D.prototype, 'copy').mockImplementation(function (source, recursive) {
     copied++;
-    return clone.call(this, recursive);
+    return copy.call(this, source, recursive);
   });
   const at = () => copied * 0.05 + reads * 0.001;
   return { now: () => (reads++, at()), get t() { return at(); } };
@@ -62,12 +62,12 @@ describe('the traffic stock (#1783)', () => {
       expect(steps).toBeLessThan(2000);
     }
     expect(midBody).toBeGreaterThan(0); // a body's copy was carried over to the next frame
-    for (const b of wantedBodies()) expect(view.pool.get(keyOf(b))?.length, keyOf(b)).toBe(1);
+    for (const b of wantedBodies()) expect(view.pool.get(keyOf(b))?.length, keyOf(b)).toBe(DEFAULT_TRAFFIC_PARAMS.spares);
     expect(view.finished).toBe(true);
-    // A body taken makes the stock copy its spare, again in steps, and the one taken is in the scene.
+    // A pool emptied by takes makes the stock copy another, again in steps, and the ones taken are in the scene.
     const w = wantedBodies()[0];
-    const body = view.take(w.model, w.colour, w.driver, w.reg);
-    expect(scene.children).toContain(body.object);
+    const taken = Array.from({ length: DEFAULT_TRAFFIC_PARAMS.spares }, () => view.take(w.model, w.colour, w.driver, w.reg));
+    for (const body of taken) expect(scene.children).toContain(body.object);
     expect(view.pool.get(keyOf(w)).length).toBe(0);
     while (view.stockUp({ whole: false, budgetMs: 4, now: clock.now }));
     expect(view.pool.get(keyOf(w)).length).toBe(1);
@@ -169,5 +169,107 @@ describe('the traffic waits for its bodies (#1783)', () => {
     k.ready = () => true;
     for (let i = 0; i < 6000 && !k.group; i++) k.update(0.1, { darkness: 0, fine: true, watchers: [], blockers: [] });
     expect(k.group).not.toBeNull();
+  });
+});
+
+describe('the lane\'s spares made behind the card (#1827)', () => {
+  /** A view with every master built and its stock made up as behind the card: paused frames, a whole thing and copies each. */
+  const stocked = (params = { ...DEFAULT_TRAFFIC_PARAMS }) => {
+    const view = new TrafficView(new THREE.Scene(), () => 0, null, null, () => 0, undefined, params);
+    while (view.stockUp({ whole: true, budgetMs: 12 }));
+    return view;
+  };
+
+  it('has a range in the traffic\'s tuning', () => {
+    const [min, max, step] = TRAFFIC_PARAM_RANGES.spares;
+    expect(min).toBeGreaterThanOrEqual(1);
+    expect(DEFAULT_TRAFFIC_PARAMS.spares).toBeGreaterThanOrEqual(min);
+    expect(DEFAULT_TRAFFIC_PARAMS.spares).toBeLessThanOrEqual(max);
+    expect(step).toBe(1);
+  });
+
+  it('stocks every body to `spares` behind the card, and copies none in doing so', () => {
+    for (const spares of [1, 3]) {
+      const view = stocked({ ...DEFAULT_TRAFFIC_PARAMS, spares });
+      expect(view.done).toBe(true);
+      for (const b of wantedBodies()) expect(view.pool.get(keyOf(b))?.length, keyOf(b)).toBe(spares);
+      expect(view.copiedInPlay).toBe(0);
+    }
+  });
+
+  it('takes up to `spares` - 1 of a body at once leaving one idle, and the stock then has no copy to make', () => {
+    const view = stocked();
+    const clone = vi.spyOn(SliceClone.prototype, 'step');
+    const w = wantedBodies().find((b) => b.model === 'tor');
+    const out = [];
+    for (let i = 0; i < DEFAULT_TRAFFIC_PARAMS.spares - 1; i++) out.push(view.take(w.model, w.colour, w.driver, w.reg));
+    expect(view.pool.get(keyOf(w)).length).toBe(1);
+    expect(view.stockUp({ whole: false, budgetMs: 4 })).toBe(false); // nothing to do in play
+    expect(view.copying).toBeNull();
+    expect(clone).not.toHaveBeenCalled();
+    expect(view.copiedInPlay).toBe(0);
+    for (const b of out) view.release(b);
+    expect(view.pool.get(keyOf(w)).length).toBe(DEFAULT_TRAFFIC_PARAMS.spares);
+  });
+
+  it('counts the most of each body out at once, and the copies made in play when a pool runs short', () => {
+    const view = stocked({ ...DEFAULT_TRAFFIC_PARAMS, spares: 1 });
+    const w = wantedBodies().find((b) => b.model === 'tor');
+    const a = view.take(w.model, w.colour, w.driver, w.reg); // the one spare: the pool is short now, as busy as ever seen
+    expect(view.copiedInPlay).toBe(0);
+    while (view.stockUp({ whole: false, budgetMs: 4 })); // so it copies another, a few milliseconds a frame, as before
+    expect(view.copiedInPlay).toBe(1);
+    const b = view.take(w.model, w.colour, w.driver, w.reg);
+    const c = view.take(w.model, w.colour, w.driver, w.reg); // none idle: copied whole in this frame
+    expect(view.copiedInPlay).toBe(2);
+    expect(view.most.get(keyOf(w))).toBe(3);
+    for (const body of [a, b, c]) view.release(body);
+    expect(view.out.get(keyOf(w))).toBe(0);
+    expect(view.most.get(keyOf(w))).toBe(3); // the mark stays
+    expect(view.mostOut()[0]).toEqual([keyOf(w), 3]);
+    expect(view.describeSpares()).toMatch(/1 each of \d+ bodies; most out at once 3 \(tor:.*copied in play 2$/);
+  });
+
+  it('makes more when the tuning asks for more, and throws none away when it asks for fewer', () => {
+    const params = { ...DEFAULT_TRAFFIC_PARAMS, spares: 1 };
+    const view = stocked(params);
+    params.spares = 2;
+    while (view.stockUp({ whole: true, budgetMs: 12 }));
+    for (const b of wantedBodies()) expect(view.pool.get(keyOf(b))?.length).toBe(2);
+    params.spares = 1;
+    expect(view.stockUp({ whole: false, budgetMs: 4 })).toBe(false);
+    for (const b of wantedBodies()) expect(view.pool.get(keyOf(b))?.length).toBe(2);
+  });
+});
+
+describe('a copy that builds nothing (#1827)', () => {
+  /** Counts geometries and materials made while `fn` runs, by the flag three.js sets in each one's constructor, as tools/builtInPlay.mjs does. */
+  const made = (fn) => {
+    const counts = { isBufferGeometry: 0, isMaterial: 0 };
+    for (const k of Object.keys(counts)) {
+      Object.defineProperty(Object.prototype, k, {
+        configurable: true,
+        set(v) {
+          counts[k]++;
+          Object.defineProperty(this, k, { value: v, writable: true, configurable: true, enumerable: true });
+        },
+      });
+    }
+    try {
+      fn();
+    } finally {
+      for (const k of Object.keys(counts)) delete Object.prototype[k];
+    }
+    return counts;
+  };
+
+  it('makes no geometry or material copying a body, a sprite or a line', async () => {
+    const { buildVehicleBody } = await import('../src/world/trafficView.js');
+    const { object } = buildVehicleBody('crag', 0x2f3b45, 'N481 RRD');
+    object.add(new THREE.Sprite(new THREE.SpriteMaterial()), new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial()));
+    let copy;
+    expect(made(() => (copy = new SliceClone(object).finish()))).toEqual({ isBufferGeometry: 0, isMaterial: 0 });
+    const kinds = (root) => { const k = []; root.traverse((o) => k.push(`${o.type}:${o.geometry?.uuid ?? ''}:${o.material?.uuid ?? ''}`)); return k; };
+    expect(kinds(copy)).toEqual(kinds(object));
   });
 });

@@ -148,7 +148,7 @@ describe('counting the draws (#597)', () => {
           rigs: {},
           kidRigs: [],
           parcels: [],
-          pool: new Map([['a', pool]]),
+          pool: new Map(Array.isArray(pool[0]) ? pool.map((p, i) => [`k${i}`, p]) : [['a', pool]]), // one kind, or a list of kinds each with its idle bodies
           stockUp: () => { calls.stocked++; return toStock-- > 0; },
         },
       },
@@ -302,11 +302,11 @@ describe('counting the draws (#597)', () => {
       return root;
     };
 
-    it('adds up what is held out as if all of it were in view, an instanced mesh counting once', async () => {
-      const { girl } = standIn({ pool: [{ object: body() }, { object: body() }] });
+    it('adds up what is held out as if all of it were in view, an instanced mesh counting once, and one of each body, not its spares (#1827)', async () => {
+      const { girl } = standIn({ pool: [[{ object: body() }, { object: body() }, { object: body() }], [{ object: body() }]] });
       girl.root.add(node('shirt'));
       const r = await measureInPage({ ...args, movers: true });
-      // each body: a panel, two for the glass, one instanced mesh = 4 calls; two of them = 8. The flock, the dog, the girl (and her shirt), the lamp's halo: 1, 1, 2, 1.
+      // each body: a panel, two for the glass, one instanced mesh = 4 calls; one of each of two kinds = 8, the first kind's two spares left out. The flock, the dog, the girl (and her shirt), the lamp's halo: 1, 1, 2, 1.
       expect(r.spots.movers.calls).toBe(8 + 1 + 1 + 2 + 1);
       // triangles: a panel 1, the glass 2, the bolts 12 each of 50 = 600; so 603 a body
       expect(r.spots.movers.triangles).toBeGreaterThanOrEqual(2 * 603);

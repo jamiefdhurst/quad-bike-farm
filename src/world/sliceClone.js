@@ -35,7 +35,7 @@ export class SliceClone {
       src.userData = NONE; // three.js's copy sends userData through JSON: left out here and copied below
       let copy;
       try {
-        copy = src.clone(false);
+        copy = shell(src).copy(src, false);
       } finally {
         src.userData = keep;
       }
@@ -60,6 +60,17 @@ export class SliceClone {
 }
 
 const NONE = Object.freeze({});
+
+/**
+ * An empty node of `src`'s class to copy it into. three.js's `clone` makes it with no arguments, and a mesh, line or points made so builds a
+ * geometry and a material of its own (a sprite a material) that the copy then drops for the source's: two thrown away for every mesh, which the smoke test counts as
+ * built in play (#1827). Those are made with the source's own instead. Every such class a body holds today takes (geometry, material); a skinned or instanced mesh takes other arguments, so is cloned as three.js does.
+ */
+function shell(src) {
+  if ((src.isMesh || src.isLine || src.isPoints) && !src.isSkinnedMesh && !src.isInstancedMesh && !src.isBatchedMesh) return new src.constructor(src.geometry, src.material);
+  if (src.isSprite) return new src.constructor(src.material);
+  return new src.constructor();
+}
 
 /**
  * `value` copied for the new node: every node of the source it reaches swapped for its copy, and every plain object, array and maths value

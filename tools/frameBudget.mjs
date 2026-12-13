@@ -143,7 +143,8 @@ export async function measureInPage({ spots, headings, frames, dwell = 0, viewHe
     const view = g.trafficHost.view;
     const roots = g.scene.children.filter((c) => MOVERS.includes(c.name));
     roots.push(...g.companions.map((c) => c.root));
-    roots.push(...[...view.pool.values()].flat().map((b) => b.object), ...Object.values(view.rigs).map((r) => r.rig.root), ...view.kidRigs.filter(Boolean).map((k) => k.rig.root));
+    // One idle body of each kind: the pool keeps `spares` copies of each out of the scene (#1827), and a body's draws are what it adds, not its spares'.
+    roots.push(...[...view.pool.values()].map((p) => p[0]?.object).filter(Boolean), ...Object.values(view.rigs).map((r) => r.rig.root), ...view.kidRigs.filter(Boolean).map((k) => k.rig.root));
     g.scene.traverse((o) => { if (o.isSprite && /Halo$/.test(o.name)) roots.push(o); });
     return drawsOf(roots);
   };
