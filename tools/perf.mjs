@@ -97,6 +97,7 @@ try {
     console.error(`perf: run ${i + 1} of ${runs}...`);
     const r = await measureOnce(root, i === 0 ? profileSeconds : 0, i === 0 && steps);
     if (alloc) r.alloc = await allocOnce(root);
+    if (r.play?.spares) console.error(`perf: run ${i + 1}: the lane's spares: ${r.play.spares}`);
     all.push(r);
   }
   const result = { commit, dev, at: new Date().toISOString(), machine: `${process.platform} ${process.arch}`, runs, throttle, screen, laptop, click: clickAfter, ...combineRuns(all) };
@@ -240,6 +241,7 @@ async function playInPage(seconds) {
     g.frameStats.record = record;
     if (note) g.stutters.log.note = note;
   }
+  out.spares = g.trafficHost?.view.describeSpares(); // the most of each of the lane's bodies out at once, and any copied in play (#1827)
   return out;
 }
 

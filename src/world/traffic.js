@@ -32,6 +32,7 @@ export const DEFAULT_TRAFFIC_PARAMS = {
   aRoadEvery: 12, // s: on average between vehicles on the A-road on the new farm, drawn only (0 turns it off); 5 to 20 s in practice
   aRoadSpeedMin: 22, // m/s: 50 mph
   aRoadSpeedMax: 27, // 60 mph
+  spares: 4, // idle copies of each lane, A-road and visitor body and kids' bike made behind the start card, so one is ready to send out without copying in play (#1827)
 };
 
 export const TRAFFIC_PARAM_RANGES = {
@@ -54,6 +55,7 @@ export const TRAFFIC_PARAM_RANGES = {
   aRoadEvery: [0, 120, 1],
   aRoadSpeedMin: [10, 35, 0.5],
   aRoadSpeedMax: [10, 40, 0.5],
+  spares: [1, 6, 1],
 };
 
 /**

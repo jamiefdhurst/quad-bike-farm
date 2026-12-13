@@ -142,6 +142,11 @@ async function run() {
     console.log(`built in play: ${b.total} things in ${b.frames} frames${b.makers.length ? `\n${b.makers.map((m) => `  ${m.issue ? `#${m.issue}` : 'NEW  '} ${m.maker}: ${m.kinds}, in ${m.frames} frames`).join('\n')}` : ''}`);
     for (const f of [...b.failures, ...b.stale]) note(f);
   } else if (PLAYS) console.log('built in play: not counted (it needs the dev server: SMOKE_DEV=1)');
+  if (PLAYS) {
+    // What the traffic's `spares` is set from (#1827): the most of each body out at once over the run, and any copy made in play.
+    const spares = await page.evaluate(() => { const v = window.game?.trafficHost?.view; return v ? { line: v.describeSpares(), most: v.mostOut() } : null; });
+    console.log(`the lane's spares: ${spares ? `${spares.line}\n  most out at once: ${spares.most.map(([k, n]) => `${k} ${n}`).join(', ') || 'none'}` : 'no traffic'}`);
+  }
   if (LOADS) await runPhases(page, note);
   else {
     // The phases run in the other job, so look once at where everyone is after the rides: a vehicle left under the ground is caught here too.

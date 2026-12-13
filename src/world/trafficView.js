@@ -13,7 +13,7 @@ import { TZ_WHEELS } from '../vehicle/tz65Body.js';
 import { buildCarModel, carLayout, CAR_GROUND_OFFSET, CARS } from '../vehicle/carModel.js';
 import { buildLorryModel, LORRY_LAYOUT, LORRY_GROUND_OFFSET, LORRY_SEAT } from './lorryModel.js';
 import { buildPickupModel, PICKUP_LAYOUT } from '../vehicle/pickupModel.js';
-import { LANE_KINDS, A_ROAD_KINDS, VISITOR_KINDS } from './traffic.js';
+import { LANE_KINDS, A_ROAD_KINDS, VISITOR_KINDS, DEFAULT_TRAFFIC_PARAMS } from './traffic.js';
 import { KIDS_BIKES, KIDS_PARAM_RANGES } from './kids.js';
 import { CharacterRig } from '../npc/characterRig.js';
 import { applyOutfit } from '../npc/outfit.js';
@@ -106,9 +106,13 @@ const WANTED = wantedBodies().map((b) => ({ ...b, key: bodyKey(b.model, b.colour
 const WANTED_KEYS = WANTED.map((b) => b.key);
 
 export class TrafficView {
-  /** `groundAt(x, z)`: the drawn ground. `gltf`: the girls' model, for the visitors. `roles`: the day's clothes for everyone else (npc/roles.js). */
-  constructor(scene, groundAt, gltf, prepare = null, liftAt = () => 0, roles = new RolesToday(0, 0)) {
+  /**
+   * `groundAt(x, z)`: the drawn ground. `gltf`: the girls' model, for the visitors. `roles`: the day's clothes for everyone else (npc/roles.js).
+   * `params`: the traffic's tuning, for `spares`.
+   */
+  constructor(scene, groundAt, gltf, prepare = null, liftAt = () => 0, roles = new RolesToday(0, 0), params = DEFAULT_TRAFFIC_PARAMS) {
     this.scene = scene;
+    this.params = params;
     this.roles = roles;
     this.groundAt = groundAt;
     this.liftAt = liftAt; // how far a surface laid on the ground (the lane's tarmac) is above it at x, z
@@ -119,6 +123,11 @@ export class TrafficView {
     this.short = false; // the pool may be missing an idle copy of a master
     this.done = false; // everything was built at the last look, and nothing has been taken since
     this.pool = new Map(); // key -> idle bodies
+    this.copies = new Map(); // key -> copies made of its master, idle or out
+    this.stockedTo = params.spares; // the spares the stock last made up to: a change in the tuning sets it going again
+    this.out = new Map(); // key -> bodies out on the lane now
+    this.most = new Map(); // key -> the most of them out at once (#1827), which `spares` is set from
+    this.copiedInPlay = 0; // copies made because a pool ran short in play: the lane busier than it has been seen
     this.shown = new Map(); // simulation vehicle -> body
     this.parcels = [];
     this.kidRigs = []; // rider index -> { rig, sitHips, wears }: the kids, on the girls' rig scaled down, each dressed once from her place in the line
@@ -129,12 +138,20 @@ export class TrafficView {
 
   /**
    * A vehicle body for this model and paint: one idle in the pool, or else a copy of its master made whole now (about 1 to 2 ms, #1783), or, only
-   * where its master has not been built (a vehicle sent out from the console before the stock is done), built from nothing.
+   * where its master has not been built (a vehicle sent out from the console before the stock is done), built from nothing. With `spares` idle
+   * copies of each made behind the card, a take leaves its pool empty only when the lane is busier than it has been seen (#1827).
    */
   take(model, colour, driver, reg = null) {
     const key = bodyKey(model, colour, reg);
-    const idle = this.pool.get(key)?.pop() ?? this.copyNow(key);
-    this.short = true; // the stock makes the next spare, a few nodes a frame
+    const out = (this.out.get(key) ?? 0) + 1;
+    this.out.set(key, out);
+    if (out > (this.most.get(key) ?? 0)) this.most.set(key, out);
+    let idle = this.pool.get(key)?.pop();
+    if (!idle) {
+      idle = this.copyNow(key);
+      this.copiedInPlay++; // one copy or build in this frame
+    }
+    if (this.wants(key)) this.short = true; // the stock makes the next spare, a few nodes a frame
     if (idle) {
       idle.object.visible = true;
       this.scene.add(idle.object);
@@ -168,7 +185,13 @@ export class TrafficView {
     const clone = this.copying?.key === key ? this.copying.clone : new SliceClone(master.object);
     if (this.copying?.key === key) this.copying = null;
     clone.finish();
+    this.copies.set(key, (this.copies.get(key) ?? 0) + 1);
     return this.copyOf(master, clone);
+  }
+
+  /** Whether `key`'s pool wants another copy: fewer than `spares` made, or none idle. */
+  wants(key) {
+    return this.masters.has(key) && ((this.copies.get(key) ?? 0) < this.params.spares || !this.pool.get(key)?.length);
   }
 
   /** Whether the traffic can send out this body (and its driver or rider) without building one in the frame: what it sets off itself waits until then. */
@@ -183,16 +206,20 @@ export class TrafficView {
   /**
    * Builds ahead what the lane, the visitors and the kids will want, and says whether there is more to do (#532, #1783). Built whole, and only where
    * `whole` (behind a card, where nothing moves), one a call: a master of each body in `WANTED` (kept out of the scene and never sent out), then
-   * the visitors' rigs and the kids'. Then, `whole` or not, an idle copy of each master in the pool, made a few nodes at a time until `budgetMs`
-   * is spent, so in play it costs a few milliseconds a frame and never a whole body.
+   * the visitors' rigs and the kids'. Then, `whole` or not, `spares` idle copies of each master in the pool (#1827), made a few nodes at a time
+   * until `budgetMs` is spent, so in play it costs a few milliseconds a frame and never a whole body, and only when a pool has run short.
    */
   stockUp({ whole = true, budgetMs = 4, now = clock } = {}) {
+    if (this.stockedTo !== this.params.spares) {
+      this.stockedTo = this.params.spares;
+      this.short = true; // the tuning asked for more (or fewer: none is thrown away)
+    }
     if (this.done && !this.short) return false; // nothing to do: asked every frame, so it does no work and makes nothing
     const deadline = now() + budgetMs;
     if (whole && this.buildNext()) return true;
     while (this.copying || this.short) {
       if (!this.copying) {
-        const key = WANTED_KEYS.find((k) => this.masters.has(k) && !this.pool.get(k)?.length);
+        const key = WANTED_KEYS.find((k) => this.wants(k));
         if (!key) {
           this.short = false;
           break;
@@ -201,15 +228,17 @@ export class TrafficView {
       }
       if (!this.copying.clone.step(deadline, now)) return true;
       const body = this.copyOf(this.masters.get(this.copying.key), this.copying.clone);
+      this.copies.set(body.key, (this.copies.get(body.key) ?? 0) + 1);
+      if (!whole) this.copiedInPlay++;
       this.copying = null;
-      this.release(body);
+      this.shelve(body);
       if (now() >= deadline) return true;
     }
     this.done = this.finished;
     return !this.done;
   }
 
-  /** Whether everything is built: every master, every rig and an idle copy of each. */
+  /** Whether everything is built: every master, every rig and `spares` copies of each. */
   get finished() {
     return this.masters.size === WANTED.length && !this.short && !this.copying && (!this.gltf || (!this.nextVisitorRig() && this.nextKidRig() === undefined));
   }
@@ -242,11 +271,35 @@ export class TrafficView {
     return !!this.kidRig(slot);
   }
 
+  /** A body back from the lane, to its pool. */
   release(body) {
+    const out = this.out.get(body.key) ?? 0;
+    if (out > 0) this.out.set(body.key, out - 1);
+    this.shelve(body);
+  }
+
+  /** Puts a body in its pool, idle. */
+  shelve(body) {
     body.object.visible = false;
     this.scene.remove(body.object); // an idle body is kept out of the scene, so the dozens waiting cost no matrix updates a frame
     if (!this.pool.has(body.key)) this.pool.set(body.key, []);
     this.pool.get(body.key).push(body);
+  }
+
+  /**
+   * The spares line (#1827): the spares stocked of each body, the most of any one body out at once and which, and the copies made in play
+   * (a pool that ran short, or more asked for in the tuning). `mostOut()` gives every body's mark, most first.
+   */
+  describeSpares() {
+    const most = this.mostOut();
+    const top = most.length ? `${most[0][1]} (${most[0][0]})` : 'none yet';
+    const marks = most.slice(0, 4).map(([k, n]) => `${k} ${n}`).join(', ');
+    return `${this.params.spares} each of ${this.masters.size} bodies; most out at once ${top}${marks ? `; ${marks}` : ''}; copied in play ${this.copiedInPlay}`;
+  }
+
+  /** [key, most out at once], most first. */
+  mostOut() {
+    return [...this.most].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   }
 
   /** Puts the body where the simulation's vehicle is. */
