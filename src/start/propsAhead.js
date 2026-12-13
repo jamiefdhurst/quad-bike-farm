@@ -6,14 +6,22 @@
 
 import * as THREE from 'three';
 import { hasBattery } from '../items/battery.js';
+import { buildLunchBag } from '../items/lunchBag.js';
 import { tractorChain } from '../farm/deliveryJoin.js';
 import { buildRackStrap, STRAP_FITS } from '../items/rackStrap.js';
 
-/** A coolant puddle's shape and look: one of each, shared by every puddle (game.js updateCoolantLeak). */
-export const coolantLook = () => ({
-  shape: new THREE.CircleGeometry(0.5, 20).rotateX(-Math.PI / 2),
-  material: new THREE.MeshStandardMaterial({ color: 0x4f7a4a, roughness: 0.1, transparent: true, opacity: 0.4, depthWrite: false }),
-});
+/** A coolant puddle's shape and look, [geometry, material]: one of each, shared by every puddle (game.js updateCoolantLeak). */
+export const coolantLook = () => [
+  new THREE.CircleGeometry(0.5, 20).rotateX(-Math.PI / 2),
+  new THREE.MeshStandardMaterial({ color: 0x4f7a4a, roughness: 0.1, transparent: true, opacity: 0.4, depthWrite: false }),
+];
+
+/** A girl's lunch bag, made once and brought out each lunchtime (game.js handleLunchEvent); `fresh` stands it upright, as it is fetched. */
+export function lunchBag(g, id, fresh = false) {
+  const bag = ((g.lunchBags ??= {})[id] ??= buildLunchBag(id === 'amy' ? 0xd9cfae : 0xb9c6d4));
+  if (fresh) bag.rotation.set(0, 0, 0);
+  return bag;
+}
 
 /**
  * Makes what is not made yet, quickly, each paused frame (start/buildAhead.js), on vehicles whose wear is baked: a cab's glass is copied for its
@@ -23,7 +31,7 @@ export function propsAhead(g) {
   if (!g.scene) return; // a stand-in game in a test, with none of it
   g.coolantLook ??= coolantLook();
   for (const c of g.companions) {
-    g.lunchBag(c.character.id);
+    lunchBag(g, c.character.id);
     c.readyPhone?.();
   }
   g.shedView?.picturesNow();

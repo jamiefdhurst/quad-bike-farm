@@ -14,7 +14,7 @@ export const NECK_VIEW = { at: [0, -0.06, -0.17], rot: [Math.atan2(0.17, 0.06) -
 export class DipView {
   constructor(camera) {
     this.camera = camera;
-    // Built once, with the game, and shown again for each check (#1806): the dipstick and rag, and a petrol and a diesel tank's neck and stick.
+    // Built once, with the game, and shown again for each check (#1806): the dipstick and rag, and the neck and stick of a petrol tank and of a diesel one.
     this.built = {
       stick: buildDipstick(),
       rag: buildDipRag(),
