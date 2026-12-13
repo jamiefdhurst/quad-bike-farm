@@ -19,7 +19,6 @@ Offered alongside #372 to #375. Not wanted yet; raise them again only if the rea
 
 - Reusing the sun's shadows between frames (redrawing the shadow map less often): the shadow under a moving quad or girl would lag, and Three.js has one map, so the static and moving shadows can't be split.
 - Lowering the drawing resolution when a frame is slow: the cost here is sending draws, not pixels, so it would barely help.
-- Low, Medium and High quality settings and a minimum machine: the game only runs on Jamie's Mac for now. If anyone plays it elsewhere, this becomes the machine the budgets are measured on.
 
 ## Bringing the old issues up to date (#422, batch 1, 2026-11-02)
 
