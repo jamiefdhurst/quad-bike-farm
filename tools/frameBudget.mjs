@@ -29,21 +29,24 @@ export const BUDGETS = {
   // that (spawn 357 and 1.88M, yard 1,028 and 1.86M, wood 1,112 and 3.41M, Back Lane's far view 884 and 2.61M; the rest are below with their budgets).
   // Since #1765 (a vehicle's ruts drawn only while they show, and a small loose thing's shadow dropped past 20 m) the spawn is 310 calls (311 in tools/perf.mjs),
   // held to about 8% over; every other spot 9 to 14 calls and 0.12M to 0.13M triangles fewer, the yard 67 calls, and the rest keep their budgets.
+  // Since #753 (the far ground of each 256 m square drawn as one mesh) every spot but the spawn is 70 to 320 calls fewer, held to about 8% over
+  // again (yard 945, village 1,483, wood 946, hilltop 821, hairpins 965, junction 577, pit gate 1,131, Moor's ridge 894 and middle 757, the far
+  // views 675, 977 and 759, the river 935, the lane's approach 991); the triangles moved under 0.05M and keep their budgets.
   spawn: { calls: 340, triangles: 2.03e6 },
-  yard: { calls: 1120, triangles: 2.02e6 },
-  village: { calls: 1800, triangles: 2.45e6 },
-  wood: { calls: 1210, triangles: 3.69e6 },
-  hilltop: { calls: 1090, triangles: 2.30e6 },
-  hairpins: { calls: 1210, triangles: 2.25e6 },
-  junction: { calls: 910, triangles: 2.02e6 },
-  pitGate: { calls: 1420, triangles: 2.31e6 },
-  moorRidge: { calls: 1290, triangles: 2.41e6 },
-  moorMiddle: { calls: 1100, triangles: 2.24e6 },
-  viewHilltop: { calls: 930, triangles: 1.91e6 },
-  viewMoorRidge: { calls: 1400, triangles: 2.54e6 },
-  viewBackLane: { calls: 970, triangles: 2.83e6 },
-  river: { calls: 1120, triangles: 2.33e6 }, // the river's crossing, 6 m back on its north landing (#999): 1,029 calls and 2.16M triangles there since #1076, held to about 8% over
-  laneApproach: { calls: 1215, triangles: 2.35e6 }, // on the lane by the small farm's track, the approach in full and the street 118 m off (#1087): 1,125 calls and 2.18M triangles, held to about 8% over
+  yard: { calls: 1020, triangles: 2.02e6 },
+  village: { calls: 1600, triangles: 2.45e6 },
+  wood: { calls: 1020, triangles: 3.69e6 },
+  hilltop: { calls: 890, triangles: 2.30e6 },
+  hairpins: { calls: 1040, triangles: 2.25e6 },
+  junction: { calls: 620, triangles: 2.02e6 },
+  pitGate: { calls: 1220, triangles: 2.31e6 },
+  moorRidge: { calls: 970, triangles: 2.41e6 },
+  moorMiddle: { calls: 820, triangles: 2.24e6 },
+  viewHilltop: { calls: 730, triangles: 1.91e6 },
+  viewMoorRidge: { calls: 1060, triangles: 2.54e6 },
+  viewBackLane: { calls: 820, triangles: 2.83e6 },
+  river: { calls: 1010, triangles: 2.33e6 }, // the river's crossing, 6 m back on its north landing (#999): 1,029 calls and 2.16M triangles there since #1076, held to about 8% over; 935 calls since #753
+  laneApproach: { calls: 1070, triangles: 2.35e6 }, // on the lane by the small farm's track, the approach in full and the street 118 m off (#1087): 1,125 calls and 2.18M triangles, held to about 8% over; 991 calls since #753
   movers: { calls: 5920, triangles: 1.64e6 }, // 1.52M since every woman's hands are split once more (#1674), held to about 8% over; 5,902 calls since everyone else is dressed from the girls' wardrobe (#867)
 };
 

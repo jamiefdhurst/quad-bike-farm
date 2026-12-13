@@ -4,7 +4,7 @@ import { LAYOUT } from '../src/world/layout.js';
 import { Track } from '../src/world/track.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { PaintSet, paintWindow, overviewScale } from '../src/world/groundPaint.js';
-import { DEFAULT_GROUND_PARAMS, GROUND_PARAM_RANGES, GroundGrid, TileSet, cutTiles, groundBounds, stepFor, tileDistance, tileMeshData, tilePoolSizes, tileShape } from '../src/world/groundTiles.js';
+import { DEFAULT_GROUND_PARAMS, GROUND_PARAM_RANGES, GroundGrid, REGION_TILES, TileSet, cutRegions, cutTiles, groundBounds, mergeTileData, regionCapacity, stepFor, tileDistance, tileMeshData, tilePoolSizes, tileShape } from '../src/world/groundTiles.js';
 
 const P = DEFAULT_GROUND_PARAMS;
 const flat = () => 0.5;
@@ -439,5 +439,166 @@ describe('the pool the tiles\' meshes come from (#1803)', () => {
         expect(most.get('64x64@1')).toBeGreaterThan(10); // the ride drew plenty at the finest step
       }
     }
+  });
+});
+
+describe('the far tiles drawn as one mesh a region (#753)', () => {
+  /** Each triangle as its three corners, rounded to the millimetre, sorted so the same triangle reads the same whichever mesh it is in. */
+  const triangles = (positions, index, count = index.length) => {
+    const out = [];
+    for (let k = 0; k < count; k += 3) {
+      const corners = [0, 1, 2].map((j) => [0, 1, 2].map((a) => Math.round(positions[index[k + j] * 3 + a] * 1000)).join(','));
+      out.push(corners.sort().join(' '));
+    }
+    return out.sort();
+  };
+
+  it('cuts the ground into regions of 4 by 4 tiles, every tile in one', () => {
+    const { tiles } = cutTiles(groundBounds(BIG));
+    const regions = cutRegions(tiles);
+    expect(regions.length).toBe(Math.ceil(Math.ceil(1400 / 64) / REGION_TILES) * Math.ceil(Math.ceil(1000 / 64) / REGION_TILES));
+    expect(regions.reduce((n, r) => n + r.tiles.length, 0)).toBe(tiles.length);
+    for (const r of regions) expect(r.tiles.length).toBeLessThanOrEqual(REGION_TILES * REGION_TILES);
+  });
+
+  it('has the same triangles as the tiles it is made from, with their edges snapped as they were', () => {
+    const { tiles } = cutTiles(groundBounds(BIG));
+    const region = cutRegions(tiles).find((r) => r.tiles.length === 16);
+    // Half the region at 4 m and half at 8 m, so the 4 m ones along the line are snapped to the 8 m ones' edges.
+    const stepOf = (t) => (t.tx % REGION_TILES < 2 ? 4 : 8);
+    const parts = region.tiles.map((t) => {
+      const step = stepOf(t);
+      const side = (o) => Math.max(step, o === undefined ? step : o);
+      const left = region.tiles.find((o) => o.tx === t.tx - 1 && o.tz === t.tz);
+      const right = region.tiles.find((o) => o.tx === t.tx + 1 && o.tz === t.tz);
+      return tileMeshData(big, t, step, [side(left && stepOf(left)), side(right && stepOf(right)), step, step], noTint);
+    });
+    const cap = regionCapacity(region, 4);
+    const out = { positions: new Float32Array(cap.vertices * 3), normals: new Float32Array(cap.vertices * 3), colors: new Float32Array(cap.vertices * 3), index: new Uint16Array(cap.indices) };
+    const r = mergeTileData(parts, out);
+    expect(r.vertices).toBe(parts.reduce((n, p) => n + p.positions.length / 3, 0));
+    expect(r.indices).toBe(parts.reduce((n, p) => n + p.index.length, 0));
+    const own = parts.flatMap((p) => triangles(p.positions, p.index)).sort();
+    expect(triangles(out.positions, out.index, r.indices)).toEqual(own);
+    // Its normals and colours are the tiles' too, vertex for vertex.
+    expect([...out.normals.subarray(0, parts[0].normals.length)]).toEqual([...parts[0].normals]);
+    // The box round it holds every vertex.
+    for (let i = 0; i < r.vertices * 3; i++) {
+      expect(out.positions[i]).toBeGreaterThanOrEqual(r.min[i % 3]);
+      expect(out.positions[i]).toBeLessThanOrEqual(r.max[i % 3]);
+    }
+  });
+
+  it('refuses more than the region was made to hold', () => {
+    const { tiles } = cutTiles(groundBounds(BIG));
+    const region = cutRegions(tiles)[0];
+    const part = tileMeshData(big, region.tiles[0], 2, [2, 2, 2, 2], noTint);
+    const cap = regionCapacity({ tiles: [region.tiles[0]] }, 4);
+    const out = { positions: new Float32Array(cap.vertices * 3), normals: new Float32Array(cap.vertices * 3), colors: new Float32Array(cap.vertices * 3), index: new Uint16Array(cap.indices) };
+    expect(() => mergeTileData([part], out)).toThrow(/more than the region holds/);
+  });
+
+  /** A tile set over the big ground that records each merge: the region and which tiles it was told to draw as one. */
+  const merging = (params = {}, opts = {}) => {
+    const { tiles, cols, rows } = cutTiles(groundBounds(BIG));
+    const merges = [];
+    const c = { t: 0 };
+    const set = new TileSet(tiles, cols, rows, { ...P, ...params }, {
+      build: () => {},
+      merge: (region, members) => {
+        c.t += opts.mergeMs ?? 0;
+        merges.push({ region, members });
+      },
+      now: () => c.t,
+      ...opts,
+    });
+    return { set, merges, c };
+  };
+  const lastMerge = (merges) => {
+    const by = new Map();
+    for (const m of merges) by.set(m.region.id, m.members);
+    return by;
+  };
+
+  it('draws every tile at 4 or 8 m in its region\'s mesh, and no finer one', () => {
+    const { set, merges } = merging();
+    set.prime(-200, -300, 1e6);
+    const by = lastMerge(merges);
+    let merged = 0;
+    for (const r of set.regions) {
+      const members = new Set((by.get(r.id) ?? []).map((t) => t.id));
+      for (const t of r.tiles) {
+        const step = set.built.get(t.id).step;
+        expect(members.has(t.id), `tile ${t.id} at ${step} m`).toBe(step >= 4);
+        if (members.has(t.id)) merged++;
+      }
+    }
+    expect(merged).toBeGreaterThan(100);
+    expect(set.stats().merged).toBe(merged);
+  });
+
+  it('merges a region again when one of its tiles is rebuilt, and leaves the rest', () => {
+    const { set, merges } = merging();
+    set.prime(-200, -300, 1e6);
+    const primed = merges.length;
+    // Come 300 m closer: the tiles that cross 400 or 800 m change detail, and only their regions (and their neighbours' edges') are merged again.
+    for (let i = 0; i < 50 && (i === 0 || set.waiting); i++) set.update(100, -300, Infinity);
+    expect(set.waiting).toBe(0);
+    expect(merges.length - primed).toBeGreaterThan(0);
+    expect(merges.length - primed).toBeLessThan(set.regions.length);
+    // After it, each region's mesh is exactly its tiles drawn at 4 m or coarser now: one rebuilt finer has left it, one rebuilt coarser joined.
+    const by = lastMerge(merges);
+    let left = 0;
+    for (const r of set.regions) {
+      const members = new Set((by.get(r.id) ?? []).map((t) => t.id));
+      for (const t of r.tiles) {
+        const step = set.built.get(t.id).step;
+        expect(members.has(t.id), `tile ${t.id} at ${step} m in region ${r.id}`).toBe(step >= 4);
+        if (step < 4 && merges.slice(0, primed).some((m) => m.region === r && m.members.includes(t))) left++;
+      }
+    }
+    expect(left).toBeGreaterThan(0); // the move did take tiles out of their regions' meshes
+    // Standing still merges nothing more.
+    merges.length = 0;
+    set.update(100, -300, Infinity);
+    expect(merges.length).toBe(0);
+  });
+
+  it('merges a few milliseconds a frame, never all of them in one, and one at least however long the building took', () => {
+    const { set, merges } = merging({}, { mergeMs: 1 });
+    for (const t of set.tiles) set.draw({ tile: t, want: { step: 8, edges: [8, 8, 8, 8] } });
+    const frame = merges.length;
+    set.update(-200, -300, 2);
+    expect(merges.length - frame).toBeGreaterThanOrEqual(1);
+    expect(merges.length - frame).toBeLessThanOrEqual(3);
+    expect(set.waiting).toBeGreaterThan(0);
+    for (let i = 0; i < 400 && set.waiting; i++) set.update(-200, -300, 2);
+    expect(set.waiting).toBe(0);
+  });
+
+  it('leaves out a tile with a painting of its own, and takes it back when the painting goes', () => {
+    const painted = new Set();
+    const { set, merges } = merging({}, { canMerge: (t) => !painted.has(t.id) });
+    set.prime(-200, -300, 1e6);
+    const far = set.tiles.find((t) => set.built.get(t.id).step === 8);
+    painted.add(far.id);
+    set.touch(far);
+    set.update(-200, -300, Infinity);
+    expect(lastMerge(merges).get(set.regionOf.get(far.id).id).some((t) => t.id === far.id)).toBe(false);
+    painted.delete(far.id);
+    set.touch(far);
+    set.update(-200, -300, Infinity);
+    expect(lastMerge(merges).get(set.regionOf.get(far.id).id).some((t) => t.id === far.id)).toBe(true);
+  });
+
+  it('merges none at a merge step coarser than any, and every region again when it is tuned', () => {
+    const { set, merges } = merging();
+    set.prime(-200, -300, 1e6);
+    merges.length = 0;
+    set.params.mergeStep = 16;
+    set.update(-200, -300, Infinity);
+    expect(merges.length).toBe(set.regions.length);
+    expect(merges.every((m) => m.members.length === 0)).toBe(true);
+    expect(set.stats().merged).toBe(0);
   });
 });
