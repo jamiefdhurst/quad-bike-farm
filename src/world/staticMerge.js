@@ -4,7 +4,8 @@
 // are, unchanged and still found by name, but on `MERGED_LAYER`, which the camera and the sun's shadow pass do not draw. A mesh that moves, is hidden, changes
 // its geometry or material or turns its shadow on or off drops out of the merge, and the merge is made again without it: the wheels of a vehicle that is
 // driven, a door that swings. What is drawn is the same triangles with the same materials, so nothing looks different, only the calls are fewer.
-// docs/decisions/performance.md, "Merging what stands still (#816)".
+// docs/decisions/performance.md, "Merging what stands still (#816)". In play a merge makes no geometry: it is written into a spare, one another merge no
+// longer draws or one made behind a card, and a group with no spare to fit is drawn as it is until there is one ("The still merge builds nothing in play (#1804)").
 
 import * as THREE from 'three';
 
@@ -12,6 +13,10 @@ import * as THREE from 'three';
 export const MERGED_LAYER = 2;
 const DRAWN = 1; // the layer mask of a mesh that is drawn
 const EPS = 4e-3; // how far a mesh may drift from where it was merged before it is taken out: a parked vehicle's body jitters by up to 3 parts in 1000 (the suspension at rest), which is a few millimetres at the far end of it and not seen
+const RESTLESS = 4; // how many times longer a part has to hold still after each time it changes while merged: a door or a hatch the girls keep using stays out (#1804)
+const SPARES = 8; // the most spare merged geometries kept of one layout and size (#1804): what play has let go of and what was made ahead for it
+const SPARE_VERTICES = 32768; // as many spares of a size are made behind a card as fit in this many vertices, up to `SPARES`, and one of any size: about 2 MB a layout
+const RESTLESS_MAX = 120; // seconds: the longest a part that keeps changing waits before it is merged back in
 const MESH_BEFORE_RENDER = THREE.Object3D.prototype.onBeforeRender;
 const MATERIAL_BEFORE_RENDER = THREE.Material.prototype.onBeforeRender;
 
@@ -65,26 +70,59 @@ export function sameGeometry(mesh, kept) {
 const geo = (item) => item.kept ?? item.mesh.geometry;
 
 /**
- * One geometry made of the geometries of `items` ({ mesh, matrix, kept? }) moved by their matrices, written straight into new arrays: the attributes `names`
- * (all of the first's when not given, all of one kind: `attributeKey`). Indexed when any of them is. A step a mesh, so a merge can stop between them (#1819).
+ * Whether `g`, a merged geometry no longer drawn, can take a merge of `vertices` vertices of the attributes `names` and, when `indices` is not null, that many
+ * indices (#1804): its arrays are big enough, it has the same attributes and is indexed the same way, with an index type that reaches every vertex.
  */
-function* mergedGeometry(items, names = Object.keys(geo(items[0]).attributes)) {
+export function fits(g, names, vertices, indices) {
+  if (!g || Object.keys(g.attributes).length !== names.length || !names.every((k) => g.attributes[k]?.count >= vertices)) return false;
+  if (indices === null) return !g.index;
+  return !!g.index && g.index.count >= indices && (vertices <= 65536 || g.index.array instanceof Uint32Array);
+}
+
+/** The size a merged geometry's arrays are made at for `n` (#1804): the power of two at or above it, at least 64, so a spare fits many merges, not one. */
+export const capacity = (n) => Math.max(64, 2 ** Math.ceil(Math.log2(Math.max(1, n))));
+
+/** What a merged geometry of `names` taken from `first` is made of: enough to make a blank one later, behind a card (`blank`). */
+function templateOf(first, names, indexed) {
+  const attrs = [...names].sort().map((k) => ({ name: k, itemSize: first.attributes[k].itemSize, Array: first.attributes[k].array.constructor, normalized: first.attributes[k].normalized }));
+  return { layout: `${attrs.map((a) => `${a.name}${a.itemSize}${a.Array.name}${a.normalized ? 'n' : ''}`).join(',')}|${indexed ? 'i' : ''}`, attrs, indexed };
+}
+
+/** A merged geometry of `template` with room for `capacity(vertices)` vertices and `capacity(indices)` indices, nothing drawn of it yet. */
+function blank(template, vertices, indices) {
+  const g = new THREE.BufferGeometry();
+  const room = capacity(vertices);
+  for (const a of template.attrs) g.setAttribute(a.name, new THREE.BufferAttribute(new a.Array(room * a.itemSize), a.itemSize, a.normalized));
+  if (template.indexed) g.setIndex(new THREE.BufferAttribute(room > 65536 ? new Uint32Array(capacity(indices)) : new Uint16Array(capacity(indices)), 1));
+  g.setDrawRange(0, 0);
+  g.userData.layout = template.layout; // the spares it can stand in for once it is no longer drawn
+  return g;
+}
+
+/**
+ * One geometry made of the geometries of `items` ({ mesh, matrix, kept? }) moved by their matrices, written straight into arrays: the attributes `names`
+ * (all of the first's when not given, all of one kind: `attributeKey`), indexed. A step a mesh, so a merge can stop between them (#1819).
+ * Its arrays are bigger than it needs (`capacity`), its draw range what was written, and only that is sent to the card. `spare`, when given, is asked first
+ * for a geometry of the same layout that no merged mesh draws any more and that `fits`, written into rather than a new one made (#1804): it gives one, null
+ * for a new one, or false for none, when null is returned and the group is not merged.
+ */
+function* mergedGeometry(items, names = Object.keys(geo(items[0]).attributes), spare = null) {
   let vertices = 0;
   let indices = 0;
-  let indexed = false;
   for (const item of items) {
     const g = geo(item);
     vertices += g.attributes.position.count;
     indices += g.index?.count ?? g.attributes.position.count;
-    indexed ||= !!g.index;
   }
-  const first = geo(items[0]);
-  const out = new THREE.BufferGeometry();
-  for (const name of names) {
-    const a = first.attributes[name];
-    out.setAttribute(name, new THREE.BufferAttribute(new a.array.constructor(vertices * a.itemSize), a.itemSize, a.normalized));
-  }
-  const index = indexed ? (vertices > 65535 ? new Uint32Array(indices) : new Uint16Array(indices)) : null;
+  // Always indexed, its parts without an index numbered in order, so a merge of the wear bake's un-indexed parts and one of smooth parts can be written into
+  // the same spares (#1804: four in five of play's misses were un-indexed merges with no spare of their own).
+  const indexed = true;
+  const template = templateOf(geo(items[0]), names, indexed);
+  const reused = spare ? spare(template, vertices, indexed ? indices : null) : null;
+  if (reused === false) return null;
+  const out = reused ?? blank(template, vertices, indices);
+  const index = out.index?.array ?? null;
+  const box = (out.boundingBox ??= new THREE.Box3()).makeEmpty();
   let at = 0;
   let ix = 0;
   for (const item of items) {
@@ -98,7 +136,7 @@ function* mergedGeometry(items, names = Object.keys(geo(items[0]).attributes)) {
       if (name === 'position' || name === 'normal') {
         for (let i = 0; i < count; i++) {
           _v.fromBufferAttribute(from, i);
-          if (name === 'position') _v.applyMatrix4(matrix);
+          if (name === 'position') box.expandByPoint(_v.applyMatrix4(matrix));
           else _v.applyMatrix3(_normal).normalize();
           to.setXYZ(at + i, _v.x, _v.y, _v.z);
         }
@@ -115,7 +153,20 @@ function* mergedGeometry(items, names = Object.keys(geo(items[0]).attributes)) {
     at += count;
     yield;
   }
-  if (index) out.setIndex(new THREE.BufferAttribute(index, 1));
+  for (const name of names) {
+    const a = out.attributes[name];
+    a.clearUpdateRanges();
+    a.addUpdateRange(0, vertices * a.itemSize);
+    a.needsUpdate = true;
+  }
+  if (index) {
+    out.index.clearUpdateRanges();
+    out.index.addUpdateRange(0, indices);
+    out.index.needsUpdate = true;
+  }
+  out.setDrawRange(0, index ? indices : vertices);
+  // Bounded by what is drawn, not the stale rest of the arrays, which three's own bounds would take in.
+  box.getBoundingSphere(out.boundingSphere ??= new THREE.Sphere());
   return out;
 }
 
@@ -128,7 +179,8 @@ export function mergeByMaterial(list) {
   return whole(mergeByMaterialSteps(list));
 }
 
-function* mergeByMaterialSteps(list) {
+/** `spare`, when given, is asked for a geometry to write each group into (`mergedGeometry`, #1804). */
+function* mergeByMaterialSteps(list, spare = null) {
   const groups = new Map();
   for (const item of list) {
     if (item.matrix.determinant() <= 0) continue;
@@ -141,7 +193,8 @@ function* mergeByMaterialSteps(list) {
   const merged = [];
   for (const items of groups.values()) {
     if (items.length < 2) continue;
-    const geometry = yield* mergedGeometry(items);
+    const geometry = yield* mergedGeometry(items, undefined, spare);
+    if (!geometry) continue; // no spare to write it into in play: drawn as it is until one is made behind a card (#1804)
     const first = items[0].mesh;
     const proxy = new THREE.Mesh(geometry, first.material);
     proxy.castShadow = first.castShadow;
@@ -167,6 +220,7 @@ export function shadowMergeable(m) {
 }
 
 const casterMaterials = new Map(); // `side|shadowSide` -> the plain material a shadow mesh is drawn with (only its sides matter to the shadow pass)
+/** The plain material for a shadow mesh whose faces are drawn `side` and `shadowSide`; every pair three has is made when this loads, not in play (#1804). */
 function casterMaterial(side, shadowSide) {
   const key = `${side}|${shadowSide}`;
   let m = casterMaterials.get(key);
@@ -176,6 +230,7 @@ function casterMaterial(side, shadowSide) {
   }
   return m;
 }
+for (const side of [THREE.FrontSide, THREE.BackSide, THREE.DoubleSide]) for (const shadowSide of [null, THREE.FrontSide, THREE.BackSide, THREE.DoubleSide]) casterMaterial(side, shadowSide);
 
 /**
  * The shadows of `list` ({ mesh, matrix }, each `shadowMergeable`) as one mesh for each way round its faces are drawn, whatever their materials: only their
@@ -186,7 +241,7 @@ export function mergeShadows(list) {
   return whole(mergeShadowsSteps(list));
 }
 
-function* mergeShadowsSteps(list) {
+function* mergeShadowsSteps(list, spare = null) {
   const groups = new Map();
   for (const item of list) {
     if (item.matrix.determinant() <= 0) continue;
@@ -201,7 +256,9 @@ function* mergeShadowsSteps(list) {
   for (const items of groups.values()) {
     if (items.length < 2) continue;
     const mat = items[0].mesh.material;
-    const proxy = new THREE.Mesh(yield* mergedGeometry(items, ['position']), casterMaterial(mat.side, mat.shadowSide));
+    const geometry = yield* mergedGeometry(items, ['position'], spare);
+    if (!geometry) continue; // each casts its own shadow until a spare is made behind a card (#1804)
+    const proxy = new THREE.Mesh(geometry, casterMaterial(mat.side, mat.shadowSide));
     proxy.castShadow = true;
     proxy.receiveShadow = false;
     proxy.visible = false;
@@ -215,9 +272,9 @@ function* mergeShadowsSteps(list) {
 }
 
 /** The merge of `list` by material and, with `shadows`, its shadows, a step a mesh: what `StaticMerge` builds a few milliseconds a frame (#1819). */
-function* mergeSteps(list, shadows) {
-  const { proxies, merged } = yield* mergeByMaterialSteps(list);
-  const shadow = shadows ? yield* mergeShadowsSteps(list.filter((i) => shadowMergeable(i.mesh))) : null;
+function* mergeSteps(list, shadows, spare) {
+  const { proxies, merged } = yield* mergeByMaterialSteps(list, spare);
+  const shadow = shadows ? yield* mergeShadowsSteps(list.filter((i) => shadowMergeable(i.mesh)), spare) : null;
   return { proxies, merged, shadow };
 }
 
@@ -243,9 +300,13 @@ export class StaticMerge {
     this.hold = hold;
     this.shadows = shadows;
     this.clock = clock;
-    this.roots = new WeakMap(); // root -> { root, objects: WeakMap(object -> Float64Array of its local matrix), seen: Map(mesh -> state), merged: Set, left: Set, proxies, shadowProxies, shadowLone, gen, mergedAt, hold, job }
+    this.roots = new WeakMap(); // root -> { root, objects: WeakMap(object -> Float64Array of its local matrix), seen: Map(mesh -> state), merged: Set, left: Set, proxies, shadowProxies, shadowLone, restless: WeakMap(mesh -> its own hold), gen, mergedAt, hold, job }
     this.jobs = new Set(); // the roots' entries with a merge being built: { want: Set of meshes, at: the look's time, steps } (#1819)
     this.live = new Set(); // the roots' entries that have shadow meshes
+    this.spare = new Map(); // layout -> the merged geometries no merged mesh draws any more, written into by the next merge that fits (#1804)
+    this.makeNew = true; // whether a merge with no spare to write into makes a new geometry: behind the start card; in play (false) it waits for a card (#1804)
+    this.wanted = new Map(); // `layout|vertices|indices` -> { template, vertices, indices }: the spares to make behind the next card (`topUp`)
+    this.retry = new Set(); // the roots' entries with a group left unmerged for want of a spare (`e.missing`), merged again once there is one for each
     this.held = []; // the lone meshes whose shadows were turned off for the shadow pass in progress
   }
 
@@ -275,15 +336,16 @@ export class StaticMerge {
    * that moves counts as moved, and the root's own movement does not count), and each mesh's visibility, layer, shadow, geometry and material. A mesh that has
    * not changed for `hold` seconds is to be merged. When the set that should be merged is not the set that is, it is merged again. With `fresh` every mesh counts
    * as having held still (the frame budget's count, which is judged from scratch). A new merge is built until `deadline` (on `clock`) and carries on at the
-   * next look or `carryOn`, what was merged before staying drawn until it is whole, unless a part of it has changed (#1819). Returns whether it merged again
-   * or is building a merge. A hidden root is not looked at.
+   * next look or `carryOn` (#1819), the originals drawn until it is whole, written into spares (#1804). Returns whether it merged again or is building a
+   * merge. In play a hidden root is not looked at.
    */
   update(root, now, fresh = false, deadline = Infinity) {
     // A hidden root (a barn fixture or a set piece beyond its distance, farDetail.js) is left as it is: nothing of it is drawn, and taken apart it would be
-    // drawn unmerged for a while each time it came back into view.
-    if (!root.visible) return false;
+    // drawn unmerged for a while each time it came back into view. Judged from scratch (behind the start card) it is merged as if it were in view, so its
+    // first merge is not made in play when you come near it (#1804).
+    if (!root.visible && !fresh) return false;
     let e = this.roots.get(root);
-    if (!e) this.roots.set(root, (e = { root, job: null, objects: new WeakMap(), seen: new Map(), merged: new Set(), left: new Set(), proxies: [], shadowProxies: [], shadowLone: [], gen: 0, mergedAt: -Infinity, hold: this.hold }));
+    if (!e) this.roots.set(root, (e = { root, job: null, objects: new WeakMap(), seen: new Map(), merged: new Set(), left: new Set(), proxies: [], shadowProxies: [], shadowLone: [], missing: [], restless: new WeakMap(), gen: 0, mergedAt: -Infinity, hold: this.hold }));
     const gen = ++e.gen;
     const want = [];
     const walk = (o, moved, hidden) => {
@@ -311,23 +373,29 @@ export class StaticMerge {
         s.order = o.renderOrder;
         s.gen = gen;
         if (fresh) s.since = Math.min(s.since, now - e.hold); // judged from scratch: as if it had held still all along, so the look after this one does not take it apart
-        if (s.shown && s.layers === DRAWN && now - s.since >= e.hold) want.push(o);
+        if (s.shown && s.layers === DRAWN && now - s.since >= Math.max(e.hold, e.restless.get(o) ?? 0)) want.push(o);
       }
       for (const c of o.children) if (!c.userData.mergedProxy && !c.userData.rider) walk(c, moved, hidden); // not into a girl riding on it (#1682)
     };
-    for (const c of root.children) if (!c.userData.mergedProxy && !c.userData.rider) walk(c, false, !root.visible);
+    for (const c of root.children) if (!c.userData.mergedProxy && !c.userData.rider) walk(c, false, false);
     for (const [m, s] of e.seen) if (s.gen !== gen) e.seen.delete(m);
     let changed = false;
     for (const m of e.merged) {
       const s = e.seen.get(m);
-      if (!s || s.since > e.mergedAt) changed = true;
+      if (s && s.since <= e.mergedAt) continue;
+      changed = true;
+      // A part that changes while merged waits longer of its own each time, so the rest are merged again without it and not again each time it moves.
+      e.restless.set(m, Math.min(Math.max(e.hold, e.restless.get(m) ?? 0) * RESTLESS, RESTLESS_MAX));
     }
     if (changed) e.hold = Math.min(e.hold * 2, 30); // a root that keeps changing is left alone for longer each time
-    if (!changed && e.merged.size + e.left.size === want.length && want.every((m) => e.merged.has(m) || e.left.has(m))) {
+    // A root that went without a spare is merged again once there is one for each group it went without: made behind a card (`topUp`), or come back to
+    // the pool from another root in play. Judged from scratch (the frame budget's count) it is merged at once, so the count does not depend on the pool.
+    const retry = this.retry.has(e) && (fresh || this.spareFor(e));
+    if (!changed && !retry && e.merged.size + e.left.size === want.length && want.every((m) => e.merged.has(m) || e.left.has(m))) {
       this.drop(e); // as it is merged now: a merge being built of something else is not wanted
       return false;
     }
-    if (changed) this.unmerge(e); // a changed part is drawn as it is at once; otherwise what is merged stays drawn until the new merge is whole
+    if (changed) this.unmerge(e); // a changed part is drawn as it is at once
     if (want.length < 2) {
       this.drop(e);
       this.unmerge(e);
@@ -335,10 +403,17 @@ export class StaticMerge {
     }
     if (!e.job || !holds(e.job.want, want)) {
       this.drop(e);
+      // What is merged now is taken apart as the new merge begins, its originals drawn for the few frames it takes, so the new one is written into its
+      // geometries rather than new ones made beside them (#1804; until then it stayed drawn, #1819).
+      this.unmerge(e);
+      this.retry.delete(e); // a miss in this merge puts it back
+      e.missing = [];
       root.updateWorldMatrix(true, true);
       const inverse = new THREE.Matrix4().copy(root.matrixWorld).invert();
       const list = want.map((mesh) => ({ mesh, matrix: new THREE.Matrix4().multiplyMatrices(inverse, mesh.matrixWorld), kept: geometryNow(mesh) }));
-      e.job = { want: new Set(want), list, at: now, steps: mergeSteps(list, this.shadows) };
+      const job = { want: new Set(want), list, at: now, taken: [], steps: null };
+      job.steps = mergeSteps(list, this.shadows, (template, vertices, indices) => this.take(e, job, template, vertices, indices, fresh));
+      e.job = job;
       this.jobs.add(e);
     }
     this.carry(e, deadline);
@@ -376,12 +451,106 @@ export class StaticMerge {
     }
   }
 
-  /** Stops building `e`'s merge, if it has one: what it built was never drawn. */
+  /** Stops building `e`'s merge, if it has one: what it built was never drawn, and the spare geometries it was writing into are spare again. */
   drop(e) {
     if (!e.job) return;
     e.job.steps.return();
+    for (const g of e.job.taken) this.stash(g);
     e.job = null;
     this.jobs.delete(e);
+  }
+
+  /**
+   * The smallest spare geometry of `template`'s layout that `fits` a merge of that size, taken for `job` to write into (#1804). A spare is one no merged
+   * mesh draws any more (any root's: a vehicle that drives off leaves its spares to one that arrives), so writing into it changes nothing on the screen until
+   * the merge goes in. With none: null (make one) behind the start card or judged from scratch, where another of that size is asked for as well, kept ahead
+   * for play; in play false (leave the group unmerged), and one is asked for behind the next card, after which `e` is merged again.
+   */
+  take(e, job, template, vertices, indices, fresh) {
+    const names = template.attrs.map((a) => a.name);
+    const list = this.spare.get(template.layout);
+    let best = -1;
+    for (let i = 0; i < (list?.length ?? 0); i++) {
+      if (fits(list[i], names, vertices, indices) && (best < 0 || list[i].attributes.position.count < list[best].attributes.position.count)) best = i;
+    }
+    if (best >= 0) {
+      const [g] = list.splice(best, 1);
+      job.taken.push(g);
+      return g;
+    }
+    const room = { template, vertices: capacity(vertices), indices: capacity(indices) }; // a merge is always indexed (`mergedGeometry`)
+    room.count = Math.min(SPARES, Math.max(1, SPARE_VERTICES / room.vertices)); // several merges of a size go in at once: a crowd of vehicles merged together
+    this.wanted.set(`${template.layout}|${room.vertices}|${room.indices}`, room);
+    if (this.makeNew || fresh) return null;
+    this.retry.add(e);
+    e.missing.push({ layout: template.layout, names, vertices, indices });
+    return false;
+  }
+
+  /** Whether there is a spare for each of the groups `e` went without, so merging it again would leave none of them out. */
+  spareFor(e) {
+    const taken = new Set();
+    return e.missing.every(({ layout, names, vertices, indices }) => {
+      const g = (this.spare.get(layout) ?? []).find((h) => !taken.has(h) && fits(h, names, vertices, indices));
+      if (g) taken.add(g);
+      return !!g;
+    });
+  }
+
+  /**
+   * Makes the spares asked for (`take`) until `deadline` (on `clock`), behind a card where nothing is in play (#1804), so the roots that went without
+   * are merged again at their next look (`spareFor`). Returns whether it is done.
+   */
+  topUp(deadline = Infinity) {
+    for (const [key, w] of this.wanted) {
+      while (this.kept(w.template.layout, w.vertices, w.indices) < w.count) {
+        if (deadline !== Infinity && this.clock() >= deadline) return false;
+        this.stash(blank(w.template, w.vertices, w.indices));
+      }
+      this.wanted.delete(key);
+    }
+    return true;
+  }
+
+  /** How many spares of `layout` there are with room for exactly `vertices` vertices and `indices` indices. */
+  kept(layout, vertices, indices) {
+    let n = 0;
+    for (const g of this.spare.get(layout) ?? []) if (g.attributes.position.count === vertices && g.index?.count === indices) n++;
+    return n;
+  }
+
+  /** Keeps `g`, a merged geometry no longer drawn, as a spare: at most `SPARES` of a layout and size, any more let go. */
+  stash(g) {
+    const layout = g.userData.layout;
+    let list = this.spare.get(layout);
+    if (!list) this.spare.set(layout, (list = []));
+    if (list.includes(g)) return;
+    const size = (h) => `${h.attributes.position.count}|${h.index?.count ?? 0}`;
+    if (list.filter((h) => size(h) === size(g)).length >= SPARES) {
+      g.dispose();
+      return;
+    }
+    list.push(g);
+  }
+
+  /** Lets every spare geometry go (the merge switched off in the Tune tab). */
+  dropSpares() {
+    for (const list of this.spare.values()) for (const g of list) g.dispose();
+    this.spare.clear();
+  }
+
+  /** How many spare geometries are kept, their vertices and bytes, and how many roots are waiting for one with a group left unmerged (the panel, `perf`). */
+  spares() {
+    let geometries = 0;
+    let vertices = 0;
+    let bytes = 0;
+    for (const list of this.spare.values()) for (const g of list) {
+      geometries++;
+      vertices += g.attributes.position.count;
+      for (const k in g.attributes) bytes += g.attributes[k].array.byteLength;
+      bytes += g.index?.array.byteLength ?? 0;
+    }
+    return { geometries, vertices, bytes, waiting: this.retry.size };
   }
 
   /** Draws `e`'s finished merge in place of what was merged before. */
@@ -411,8 +580,8 @@ export class StaticMerge {
     e.mergedAt = at; // a part that changed while it was built counts as changed at the next look
   }
 
-  /** Puts everything back as it was. */
-  unmerge(e) {
+  /** Puts everything back as it was: the merged meshes' geometries are kept as spares to write the next merge into (#1804), or with `keep` false let go. */
+  unmerge(e, keep = true) {
     for (const m of e.merged) {
       delete m.userData.mergedAway;
       m.layers.set(0);
@@ -421,7 +590,8 @@ export class StaticMerge {
     e.left.clear();
     for (const p of [...e.proxies, ...e.shadowProxies]) {
       p.parent?.remove(p);
-      p.geometry.dispose();
+      if (keep) this.stash(p.geometry);
+      else p.geometry.dispose();
     }
     e.proxies = [];
     e.shadowProxies = [];
@@ -429,14 +599,26 @@ export class StaticMerge {
     this.live.delete(e);
   }
 
-  /** `root` as it was before any merge (the switch in the Tune tab, or a root taken out of the scene). */
-  release(root) {
+  /**
+   * `root` as it was before any merge (the switch in the Tune tab, or a root taken out of the scene). With `keep` (a vehicle you get on, which is merged
+   * again once it is parked) its merged geometries are kept to write that merge into, rather than made again (#1804).
+   */
+  release(root, keep = false) {
     const e = this.roots.get(root);
-    if (e) {
-      this.drop(e);
-      this.unmerge(e);
+    if (!e) return;
+    this.drop(e);
+    this.unmerge(e, keep);
+    this.retry.delete(e);
+    e.missing = [];
+    if (!keep) {
+      this.roots.delete(root);
+      return;
     }
-    this.roots.delete(root);
+    // Begun again as if never seen, but with its spares: what it was merged of is looked at afresh.
+    e.objects = new WeakMap();
+    e.seen.clear();
+    e.mergedAt = -Infinity;
+    e.hold = this.hold;
   }
 
   /** How many meshes of `root` are merged away, and how many meshes stand in for them; with shadows merged, how many shadow meshes and how many casters they carry. */

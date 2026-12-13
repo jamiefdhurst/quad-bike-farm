@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { readFileSync, readdirSync } from 'node:fs';
-import { StaticMerge, MERGED_LAYER, mergeByMaterial, mergeCandidate, mergeShadows, shadowMergeable } from '../src/world/staticMerge.js';
+import { StaticMerge, MERGED_LAYER, fits, mergeByMaterial, mergeCandidate, mergeShadows, shadowMergeable } from '../src/world/staticMerge.js';
 import { FarDetail, MERGED_NAMES, STILL_FIXTURES, BARN_PROP_NAMES } from '../src/world/farDetail.js';
 import { DEFAULT_GRAPHICS_PARAMS } from '../src/core/graphics.js';
 
@@ -30,6 +30,12 @@ const drawn = (root) => {
   root.traverse((m) => { if (m.isMesh && seen(m) && m.layers.test(new THREE.Layers())) out.push(m); });
   return out;
 };
+/** How many vertices a mesh draws: a merged one may be written into arrays bigger than it needs (#1804). */
+const drawnCount = (m) => {
+  const g = m.geometry ?? m; // a mesh or a geometry
+  const count = Math.min(g.drawRange.count, (g.index ?? g.attributes.position).count);
+  return g.index ? Math.max(-1, ...g.index.array.slice(0, count)) + 1 : count;
+};
 /** A look the way the game's frames make it: matrices current first, as the renderer leaves them. */
 let clock = 0;
 const update = (sm, root, fresh = false) => { root.updateMatrixWorld(true); clock += 1; return sm.update(root, clock, fresh); }; // a look is a second after the last
@@ -47,7 +53,7 @@ describe('merging what stands still (#816)', () => {
     expect(now).toHaveLength(2);
     expect(now.every((m) => m.userData.mergedProxy)).toBe(true);
     expect(sm.counts(root)).toEqual({ merged: 8, proxies: 2 });
-    expect(now.map((m) => m.geometry.attributes.position.count).sort((a, b) => a - b)).toEqual([72, 120]); // 5 and 3 boxes of 24 vertices
+    expect(now.map((m) => drawnCount(m)).sort((a, b) => a - b)).toEqual([72, 120]); // 5 and 3 boxes of 24 vertices
   });
 
   it('puts the originals on a layer nobody draws and leaves them in the root, found by name and in place', () => {
@@ -74,7 +80,7 @@ describe('merging what stands still (#816)', () => {
     for (const p of proxies) after.union(new THREE.Box3().setFromObject(p));
     expect(after.min.distanceTo(before.min)).toBeLessThan(1e-4);
     expect(after.max.distanceTo(before.max)).toBeLessThan(1e-4);
-    expect(proxies.reduce((n, p) => n + p.geometry.attributes.position.count, 0)).toBe(8 * 24);
+    expect(proxies.reduce((n, p) => n + drawnCount(p), 0)).toBe(8 * 24);
   });
 
   it('leaves out a mesh that moves, and puts it back in when it holds still', () => {
@@ -90,7 +96,9 @@ describe('merging what stands still (#816)', () => {
     expect(sm.counts(root).merged).toBe(7); // the others stay merged, without it
     look(sm, root, 1);
     expect(sm.counts(root).merged).toBe(7); // it has held still for one look only
-    look(sm, root, 4); // a root that changed waits twice as long the next time (4 s, not 2)
+    look(sm, root, 4);
+    expect(sm.counts(root).merged).toBe(7); // a part that changed while merged waits four times as long of its own (8 s, not 2: #1804)
+    look(sm, root, 3);
     expect(sm.counts(root).merged).toBe(8);
     expect(drawn(root).every((m) => m.userData.mergedProxy)).toBe(true);
   });
@@ -124,7 +132,7 @@ describe('merging what stands still (#816)', () => {
     wheel.visible = false;
     look(sm, root, 3);
     expect(sm.counts(root).merged).toBe(7);
-    expect(drawn(root).reduce((n, m) => n + m.geometry.attributes.position.count, 0)).toBe(7 * 24);
+    expect(drawn(root).reduce((n, m) => n + drawnCount(m), 0)).toBe(7 * 24);
   });
 
   it('merges at once when it is judged from scratch, and puts everything back on release', () => {
@@ -166,15 +174,15 @@ describe('merging what stands still (#816)', () => {
     const { proxies } = mergeByMaterial([{ mesh: a, matrix: new THREE.Matrix4() }, { mesh: b, matrix: turn }]);
     const geo = proxies[0].geometry;
     const n = a.geometry.attributes.position.count;
-    expect(geo.attributes.position.count).toBe(2 * n);
-    expect(geo.index.count).toBe(2 * a.geometry.index.count);
-    expect(Math.max(...geo.index.array)).toBe(2 * n - 1);
+    expect(drawnCount(geo)).toBe(2 * n);
+    expect(geo.drawRange.count).toBe(2 * a.geometry.index.count);
+    expect(Math.max(...geo.index.array.slice(0, geo.drawRange.count))).toBe(2 * n - 1);
     const expected = new THREE.Vector3().fromBufferAttribute(b.geometry.attributes.position, 3).applyMatrix4(turn);
     expect(new THREE.Vector3().fromBufferAttribute(geo.attributes.position, n + 3).distanceTo(expected)).toBeLessThan(1e-5);
     const normal = new THREE.Vector3().fromBufferAttribute(b.geometry.attributes.normal, 3).transformDirection(turn);
     expect(new THREE.Vector3().fromBufferAttribute(geo.attributes.normal, n + 3).distanceTo(normal)).toBeLessThan(1e-5);
     expect(new THREE.Vector3().fromBufferAttribute(geo.attributes.normal, 3).distanceTo(new THREE.Vector3().fromBufferAttribute(a.geometry.attributes.normal, 3))).toBeLessThan(1e-6);
-    expect(Array.from(geo.attributes.uv.array.slice(2 * n))).toEqual(Array.from(b.geometry.attributes.uv.array));
+    expect(Array.from(geo.attributes.uv.array.slice(2 * n, 4 * n))).toEqual(Array.from(b.geometry.attributes.uv.array));
   });
 
   it('merges a part with creases (un-indexed by the wear bake) with the smooth ones of its material (#1041)', () => {
@@ -188,8 +196,8 @@ describe('merging what stands still (#816)', () => {
     const geo = proxies[0].geometry;
     const n = a.geometry.attributes.position.count;
     const nb = b.geometry.attributes.position.count; // 36: a vertex for each corner of each triangle
-    expect(geo.attributes.position.count).toBe(2 * n + nb);
-    expect(geo.index.count).toBe(2 * a.geometry.index.count + nb);
+    expect(drawnCount(geo)).toBe(2 * n + nb);
+    expect(geo.drawRange.count).toBe(2 * a.geometry.index.count + nb);
     // b's triangles are numbered in order, after a's vertices: the first corner of its first triangle is its own first vertex
     const first = geo.index.array[a.geometry.index.count];
     expect(first).toBe(n);
@@ -306,7 +314,7 @@ describe('the still things\' shadows as one mesh (#1041)', () => {
     expect(casting).toHaveLength(1);
     expect(casting[0].userData.shadowProxy).toBe(true);
     expect(Object.keys(casting[0].geometry.attributes)).toEqual(['position']);
-    expect(casting[0].geometry.attributes.position.count).toBe(9 * 24);
+    expect(drawnCount(casting[0])).toBe(9 * 24);
     sm.shadowPass(false);
     expect(lone.castShadow).toBe(true);
     expect(shadowCasters(root).filter((m) => m.userData.shadowProxy)).toHaveLength(0);
@@ -363,7 +371,7 @@ describe('the still things\' shadows as one mesh (#1041)', () => {
     const casting = shadowCasters(root);
     sm.shadowPass(false);
     expect(casting).toHaveLength(2);
-    expect(casting.filter((m) => m.userData.shadowProxy)[0].geometry.attributes.position.count).toBe(7 * 24);
+    expect(drawnCount(casting.filter((m) => m.userData.shadowProxy)[0])).toBe(7 * 24);
     sm.release(root);
     expect(shadowCasters(root)).toHaveLength(8);
     expect(root.children.some((c) => c.userData.mergedProxy)).toBe(false);
@@ -424,7 +432,7 @@ describe('a merge built a few milliseconds a frame (#1819)', () => {
   };
   /** What a root's merged meshes are: each one's vertex count and positions, by material. */
   const proxiesOf = (root) => root.children.filter((c) => c.userData.mergedProxy).map((p) => ({ material: p.material.uuid, shadow: !!p.userData.shadowProxy,
-    positions: [...p.geometry.attributes.position.array] })).sort((a, b) => `${a.material}${a.shadow}`.localeCompare(`${b.material}${b.shadow}`));
+    positions: [...p.geometry.attributes.position.array.slice(0, drawnCount(p) * 3)] })).sort((a, b) => `${a.material}${a.shadow}`.localeCompare(`${b.material}${b.shadow}`));
 
   it('stops inside a 4 ms budget with the originals drawn, carries on the next frame and ends with the same meshes as a merge done at once', () => {
     let ms = 0;
@@ -491,7 +499,7 @@ describe('a merge built a few milliseconds a frame (#1819)', () => {
     sm.update(root, 5);
     expect(drawn(root).every((m) => m.userData.mergedProxy)).toBe(true);
     const painted = drawn(root).find((m) => m.material === paint);
-    expect(painted.geometry.attributes.position.count).toBe(5 * 24 + 36);
+    expect(drawnCount(painted)).toBe(5 * 24 + 36);
   });
 
   it('merges what stands at the spawn behind the start card, and play\'s first look keeps it', () => {
@@ -544,5 +552,222 @@ describe('a merge built a few milliseconds a frame (#1819)', () => {
     for (let i = 0; i < 5 && fd.merge.building; i++) fd.update(at, 0.01); // carried on between looks
     expect(fd.merge.building).toBe(false);
     expect(drawn(root).every((m) => m.userData.mergedProxy)).toBe(true);
+  });
+});
+
+describe('a merge again written into the geometry it had (#1804)', () => {
+  /** A root of twelve steel boxes and six painted ones, the first steel box on a group of its own that can move. */
+  const many = () => {
+    const root = new THREE.Group();
+    root.name = 'quad';
+    const arm = new THREE.Group();
+    root.add(arm);
+    for (let i = 0; i < 18; i++) (i === 0 ? arm : root).add(box(i < 12 ? steel : paint, i, 0, i % 3));
+    root.updateMatrixWorld(true);
+    return { root, arm };
+  };
+  const proxies = (root) => root.children.filter((c) => c.userData.mergedProxy);
+  /** The vertices a merged mesh draws: its draw range, not its arrays, which may be bigger. */
+  const drawnVertices = (p) => (p.geometry.index ? new Set([...p.geometry.index.array.slice(0, p.geometry.drawRange.count)]).size : Math.min(p.geometry.drawRange.count, p.geometry.attributes.position.count));
+  /** Counts the geometries three makes while `f` runs. */
+  const made = (f) => {
+    let n = 0;
+    Object.defineProperty(Object.prototype, 'isBufferGeometry', { configurable: true, get: () => undefined, set(v) { Object.defineProperty(this, 'isBufferGeometry', { value: v, writable: true, configurable: true }); n++; } });
+    try { f(); } finally { delete Object.prototype.isBufferGeometry; }
+    return n;
+  };
+
+  it('writes the merge without a part that moved into the geometry it drew before, sending only what it wrote', () => {
+    const { root, arm } = many();
+    const sm = new StaticMerge({ hold: 1, shadows: true });
+    sm.update(root, 0);
+    sm.update(root, 2);
+    const before = new Map(proxies(root).map((p) => [p.userData.shadowProxy ? 'shadow' : p.material, p.geometry]));
+    expect(before.size).toBe(3); // steel, paint, and their shadows as one
+    arm.position.y += 1;
+    root.updateMatrixWorld(true);
+    let n = made(() => sm.update(root, 3));
+    expect(n).toBe(0);
+    const steelProxy = proxies(root).find((p) => p.material === steel);
+    expect(steelProxy.geometry).toBe(before.get(steel)); // the smallest spare it fits: its own
+    expect(drawnVertices(steelProxy)).toBe(11 * 24);
+    expect(steelProxy.geometry.attributes.position.updateRanges).toEqual([{ start: 0, count: 11 * 24 * 3 }]);
+    expect(steelProxy.geometry.boundingSphere.radius).toBeGreaterThan(0);
+    // the bounds are those of what is drawn, not of the box left in the stale end of the arrays
+    const want = new THREE.Box3();
+    for (const c of root.children.filter((c) => c.isMesh && c.material === steel && !c.userData.mergedProxy)) want.union(new THREE.Box3().setFromObject(c));
+    expect(steelProxy.geometry.boundingBox.min.distanceTo(want.min)).toBeLessThan(1e-4);
+    expect(steelProxy.geometry.boundingBox.max.distanceTo(want.max)).toBeLessThan(1e-4);
+    n = made(() => { sm.update(root, 5); sm.update(root, 9); }); // the arm held still again: merged back in, into the same geometry
+    expect(n).toBe(0);
+    expect(sm.counts(root).merged).toBe(18);
+    expect(drawnVertices(proxies(root).find((p) => p.material === steel))).toBe(12 * 24);
+  });
+
+  it('makes a new geometry only when the merge has grown past every spare, and keeps the one it outgrew', () => {
+    const { root } = many();
+    const sm = new StaticMerge({ hold: 1 });
+    sm.update(root, 0);
+    sm.update(root, 2);
+    for (let i = 0; i < 10; i++) root.add(box(steel, 30 + i));
+    root.updateMatrixWorld(true);
+    sm.update(root, 3);
+    expect(made(() => sm.update(root, 5))).toBe(1); // 22 steel boxes, 528 vertices, fit nothing kept, so one of 1,024 is made
+    expect(drawnVertices(proxies(root).find((p) => p.material === steel))).toBe(22 * 24);
+    expect(sm.spares().geometries).toBe(1); // the twelve's (512 vertices), for the next merge of that size or smaller
+  });
+
+  it('keeps a vehicle\'s merged geometries when you get on it, and its merge once parked is written into them', () => {
+    const { root } = many();
+    const sm = new StaticMerge({ hold: 1 });
+    sm.update(root, 0);
+    sm.update(root, 2);
+    const had = new Set(proxies(root).map((p) => p.geometry));
+    sm.release(root, true);
+    expect(drawn(root)).toHaveLength(18);
+    expect(made(() => { sm.update(root, 3); sm.update(root, 5); })).toBe(0);
+    expect(proxies(root).every((p) => had.has(p.geometry))).toBe(true);
+    sm.release(root); // switched off: everything let go
+    expect(sm.roots.has(root)).toBe(false);
+  });
+
+  it('gives back the spare it was writing into when a merge is dropped half built', () => {
+    let ms = 0;
+    const sm = new StaticMerge({ hold: 1, clock: () => ++ms });
+    const { root, arm } = many();
+    sm.update(root, 0);
+    sm.update(root, 2);
+    arm.position.y += 1;
+    root.updateMatrixWorld(true);
+    sm.update(root, 3, false, ms + 2); // begun, into the spares
+    expect(sm.building).toBe(true);
+    sm.release(root, true);
+    expect(sm.spares().geometries).toBe(2);
+    expect(made(() => { sm.update(root, 4); sm.update(root, 6); })).toBe(0);
+  });
+
+  it('fits a merge only into a geometry with the same attributes, big enough, indexed the same way', () => {
+    const g = new THREE.BoxGeometry(1, 1, 1); // 24 vertices, 36 indices, uint16
+    const names = Object.keys(g.attributes);
+    expect(fits(g, names, 24, 36)).toBe(true);
+    expect(fits(g, names, 25, 36)).toBe(false);
+    expect(fits(g, names, 24, 37)).toBe(false);
+    expect(fits(g, names, 24, null)).toBe(false);
+    expect(fits(g, ['position'], 24, 36)).toBe(false);
+    expect(fits(g.toNonIndexed(), names, 36, null)).toBe(true);
+    expect(fits(null, names, 1, null)).toBe(false);
+  });
+
+  it('makes the shadow meshes\' plain materials when it loads, not in play', () => {
+    let n = 0;
+    const sm = new StaticMerge({ hold: 1, shadows: true });
+    const { root } = many();
+    const flag = 'isMaterial';
+    Object.defineProperty(Object.prototype, flag, { configurable: true, get: () => undefined, set(v) { Object.defineProperty(this, flag, { value: v, writable: true, configurable: true }); n++; } });
+    try {
+      sm.update(root, 0);
+      sm.update(root, 2);
+    } finally { delete Object.prototype[flag]; }
+    expect(proxies(root).some((p) => p.userData.shadowProxy)).toBe(true);
+    expect(n).toBe(0);
+  });
+
+  it('leaves a part that keeps changing out of the merge, and merges the rest again only a few times in a minute', () => {
+    const { root, arm } = many();
+    const sm = new StaticMerge({ hold: 1 });
+    sm.update(root, 0);
+    sm.update(root, 2);
+    let installs = 0;
+    const install = sm.install.bind(sm);
+    sm.install = (...a) => (installs++, install(...a));
+    for (let t = 3; t < 60; t++) {
+      if (t % 5 === 0) arm.position.y = arm.position.y ? 0 : 0.5; // a door the girls open and shut every five seconds
+      root.updateMatrixWorld(true);
+      sm.update(root, t);
+    }
+    expect(installs).toBe(3); // out, back in once after 4 s, then out for 16 s and more: without the longer wait, twice for every time the door moved
+    expect(sm.counts(root).merged).toBe(17);
+  });
+
+  it('gives a root driven off its merged geometries to the next to arrive', () => {
+    const scene = new THREE.Scene();
+    const far = new FarDetail(scene, { ...DEFAULT_GRAPHICS_PARAMS, mergeStill: 1 });
+    const a = many().root;
+    scene.add(a);
+    far.update(new THREE.Vector3(), 0.3, true, true); // merged as behind the start card
+    const had = new Set(proxies(a).map((p) => p.geometry));
+    expect(had.size).toBe(2);
+    scene.remove(a); // a visitor drives off
+    const b = many().root;
+    scene.add(b);
+    const n = made(() => { for (let i = 0; i < 12; i++) far.update(new THREE.Vector3(), 0.3, true); }); // in play, 3.6 s
+    expect(n).toBe(0);
+    expect(proxies(b).every((p) => had.has(p.geometry))).toBe(true);
+  });
+
+  it('merges a hidden root behind the start card, so its first merge is not made when you come near it', () => {
+    const { root } = many();
+    root.visible = false; // a barn fixture beyond its distance
+    const sm = new StaticMerge({ hold: 1 });
+    expect(sm.update(root, 0)).toBe(false); // in play a hidden root is left alone
+    sm.update(root, 0, true);
+    expect(sm.counts(root).merged).toBe(18);
+    root.visible = true;
+    expect(made(() => { sm.update(root, 1); sm.update(root, 3); })).toBe(0);
+    expect(sm.counts(root).merged).toBe(18);
+  });
+
+  it('in play leaves a group with no spare to write into unmerged, and merges it once a card has made one', () => {
+    const { root } = many();
+    const sm = new StaticMerge({ hold: 1 });
+    sm.makeNew = false; // play has begun
+    sm.update(root, 0);
+    expect(made(() => sm.update(root, 2))).toBe(0);
+    expect(sm.counts(root)).toEqual({ merged: 0, proxies: 0 }); // drawn as it is
+    expect(made(() => sm.update(root, 3))).toBe(0); // and not tried again each look
+    expect(sm.wanted.size).toBe(2);
+    expect(sm.topUp()).toBe(true); // behind a card
+    expect(sm.spares().geometries).toBe(16); // eight of each size it went without
+    expect(made(() => sm.update(root, 4))).toBe(0);
+    expect(sm.counts(root)).toEqual({ merged: 18, proxies: 2 });
+  });
+
+  it('makes spares of each size behind the start card, for play to write into', () => {
+    const proxiesOf = (root) => root.children.filter((c) => c.userData.mergedProxy).map((p) => p.geometry);
+    const { root } = many();
+    const sm = new StaticMerge({ hold: 1 });
+    sm.update(root, 0, true); // merged ahead
+    expect(sm.topUp()).toBe(true);
+    expect(sm.spares()).toMatchObject({ geometries: 16, vertices: 8 * 512 + 8 * 256, waiting: 0 }); // 12 steel boxes in 512 vertices, 6 painted ones in 256: eight of each, as small
+    sm.stash(proxiesOf(root)[0]);
+    expect(sm.spares().geometries).toBe(16); // no more than eight of a size are kept
+  });
+
+  it('in play merges a root that went without again once a spare for each group it missed has come back to the pool', () => {
+    const sm = new StaticMerge({ hold: 1 });
+    const a = many().root;
+    sm.update(a, 0, true); // merged ahead: a has the spares it fits
+    sm.makeNew = false;
+    const b = many().root;
+    sm.update(b, 0);
+    sm.update(b, 2);
+    expect(sm.counts(b).merged).toBe(0); // nothing spare for it
+    sm.update(b, 3);
+    expect(sm.counts(b).merged).toBe(0); // not tried again: still nothing for it
+    sm.release(a, true); // a taken apart: its two come back to the pool
+    expect(made(() => sm.update(b, 4))).toBe(0);
+    expect(sm.counts(b)).toEqual({ merged: 18, proxies: 2 });
+  });
+
+  it('merges a group that went without in play when it is judged from scratch, so the frame budget\'s count does not depend on the pool', () => {
+    const { root } = many();
+    const sm = new StaticMerge({ hold: 1 });
+    sm.makeNew = false;
+    sm.update(root, 0);
+    sm.update(root, 2);
+    expect(sm.counts(root).merged).toBe(0);
+    sm.update(root, 3, true);
+    expect(sm.counts(root)).toEqual({ merged: 18, proxies: 2 });
+    expect(sm.spares().waiting).toBe(0);
   });
 });
