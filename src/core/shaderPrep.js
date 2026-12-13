@@ -22,8 +22,9 @@ export function showHidden(root) {
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
 /** Asks the renderer for the shaders of everything in `scene`, hidden things included, a few top-level children at a time, and resolves once they
- * are all linked. Visibility is put back before anything can draw. Returns { children, ms }. `roots` asks for those alone, as part of `scene`. */
-export async function prepareShaders(renderer, scene, camera, { pause = tick, now = () => performance.now(), sliceMs = 8, roots = null } = {}) {
+ * are all linked. Visibility is put back before anything can draw. Returns { children, ms }. `roots` asks for those alone, as part of `scene`;
+ * `around(child)` swaps stand-ins in for a child's call and returns what puts them back. */
+export async function prepareShaders(renderer, scene, camera, { pause = tick, now = () => performance.now(), sliceMs = 8, roots = null, around = null } = {}) {
   const started = now();
   let sliceFrom = started;
   const waiting = [];
@@ -31,10 +32,12 @@ export async function prepareShaders(renderer, scene, camera, { pause = tick, no
   for (const child of roots ?? scene.children) { // `roots`: only these, with the scene's lights (#1805)
     if (child.isLight) continue;
     const restore = showHidden(child);
+    const back = around?.(child); // `around`: stand-ins swapped in for this call alone, given back as what puts them back (the snow coat's, #1805)
     try {
       // compileAsync gathers the materials before it returns its promise, so what was hidden can be hidden again straight away.
       waiting.push(renderer.compileAsync(child, camera, scene));
     } finally {
+      back?.();
       restore();
     }
     children++;

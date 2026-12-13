@@ -26,29 +26,38 @@ function standIn(weather = { cover: 0, snow: 0 }) {
   return { g, host, roof };
 }
 
-describe("the snow's programs prepared on a day without snow (#1805)", () => {
-  it('lays the coat while the programs are asked for, then takes it off the world and the vehicles', async () => {
+describe("the snow's programs prepared on stand-ins of the materials (#1805)", () => {
+  it("swaps coated copies onto the meshes and puts the game's own back, leaving those exactly as they were", () => {
     const { g, host, roof } = standIn();
-    const keys = () => [roof.material.customProgramCacheKey()];
-    const plain = keys();
-    let during;
-    const n = await host.prepareSnowShaders(async () => (during = keys()));
-    expect(n).toBeGreaterThan(0);
-    expect(during.every((k) => k.endsWith('|snowstandard'))).toBe(true);
-    expect(keys()).toEqual(plain);
-    expect(host.snowCoated).toBe(false);
-    expect(g.units[0].snowUniforms).toBeUndefined();
-    host.coatSnow(); // and the first snow in play lays it again, with the same keys as were prepared
-    expect(keys()).toEqual(during);
+    const mine = roof.material;
+    const key = mine.customProgramCacheKey();
+    const back = host.standInCoat(g.scene);
+    expect(roof.material).not.toBe(mine);
+    expect(roof.material.customProgramCacheKey()).toBe(`${key}|snowstandard`);
+    back();
+    expect(roof.material).toBe(mine);
+    expect(mine.customProgramCacheKey()).toBe(key);
+    expect(Object.hasOwn(mine, 'onBeforeCompile') || Object.hasOwn(mine, 'customProgramCacheKey')).toBe(false); // its shape untouched
+    expect(mine.userData.snowCoat).toBeUndefined();
+    host.coatSnow(); // and the first snow in play gives the material the key its stand-in was prepared with
+    expect(mine.customProgramCacheKey()).toBe(`${key}|snowstandard`);
   });
 
-  it('keeps the coat if snow came while the programs were prepared, and does nothing on a day it is already laid', async () => {
+  it("carries a material's own patch and key over to its stand-in, and leaves the vehicles and the ground out as coatSnow does", () => {
     const { g, host, roof } = standIn();
-    await host.prepareSnowShaders(async () => (g.weather.snow = 0.4));
-    expect(host.snowCoated).toBe(true);
-    expect(roof.material.customProgramCacheKey()).toMatch(/\|snowstandard$/);
-    let asked = false;
-    expect(await host.prepareSnowShaders(async () => (asked = true))).toBe(0);
-    expect(asked).toBe(false);
+    roof.material.onBeforeCompile = () => {};
+    roof.material.customProgramCacheKey = () => 'mud';
+    const tank = g.units[0].quad.model.children[0];
+    const back = host.standInCoat(g.scene);
+    expect(roof.material.customProgramCacheKey()).toBe('mud|snowstandard');
+    expect(tank.material.customProgramCacheKey()).not.toMatch(/snow/);
+    back();
+    expect(g.units[0].quad.model.userData.snowOwn).toBeUndefined(); // its mark put back
+  });
+
+  it('does nothing while it is snowing, as nothing made since is coated', () => {
+    const { g, host } = standIn();
+    host.coatSnow();
+    expect(host.standInCoat(g.scene)).toBe(null);
   });
 });

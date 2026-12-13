@@ -63,15 +63,6 @@ describe("a garment's programs asked for before she wears it (#1805)", () => {
     expect(mesh.material.customProgramCacheKey()).toBe(plain);
   });
 
-  it("asks for the snow coat's too for one made while the coat is laid behind the card only for its programs", async () => {
-    const host = weatherStandIn();
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
-    const r = renderer();
-    await host.prepareSnowShaders(async () => readyGarmentShaders(mesh, r, host.g.scene, new THREE.PerspectiveCamera(), (root) => host.coatAhead(root)));
-    expect(r.keys[1]).toMatch(/\|snowstandard$/);
-    expect(mesh.material.customProgramCacheKey()).not.toMatch(/snow/);
-  });
-
   it('asks for its own alone while the coat is on, as nothing made since is coated', () => {
     const host = weatherStandIn();
     host.coatSnow();

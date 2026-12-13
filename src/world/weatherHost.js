@@ -8,8 +8,8 @@ import { windUniforms, swayMetres } from '../effects/windSway.js';
 import { vaneHeading } from './weatherVane.js';
 import { yardLightLevel } from './yardLights.js';
 import { lightsWanted } from '../npc/girlControls.js';
-import { snowUniforms, topsCover, uncoatMaterial, vehicleSnowAfter } from './snowCoat.js';
-import { coatTree } from './snowCoatView.js';
+import { snowUniforms, topsCover, vehicleSnowAfter } from './snowCoat.js';
+import { coatTree, putBack } from './snowCoatView.js';
 import { SnowClear, DEFAULT_SNOW_CLEAR_PARAMS, SNOW_CLEAR_PARAM_RANGES } from './snowClear.js';
 import { SnowClearView } from './snowClearView.js';
 import { groundBounds } from './groundTiles.js';
@@ -19,7 +19,6 @@ export class WeatherHost {
   constructor(game) {
     this.g = game;
     this.snowCoated = false; // the snow shader laid over the world and the vehicles (once, when it first snows)
-    this.snowMaterials = []; // every material coated, to take it off again after the shaders are prepared (#1805)
     // Snow the RB300's blade clears, a metre a cell over the farm, and the strip it leaves on the ground (snowClear.js, #1344). Each wheel's
     // grip reads the snow where it is, thinner on a strip the blade has cleared and deeper on its ridge.
     if (game.world?.terrain) {
@@ -195,52 +194,37 @@ export class WeatherHost {
       unit.snowLevel = covered(unit.quad.position.x, unit.quad.position.z) ? 0 : topsCover(g.weather.cover, p);
       unit.snowUniforms.uSnowTops.value = unit.snowLevel;
       unit.quad.model.userData.snowOwn = true;
-      coatTree(unit.quad.model, unit.snowUniforms, { covered: () => false, p, coated: this.snowMaterials });
+      coatTree(unit.quad.model, unit.snowUniforms, { covered: () => false, p });
     }
-    coatTree(g.scene, g.worldSnow.uniforms, { covered, p, coated: this.snowMaterials });
+    coatTree(g.scene, g.worldSnow.uniforms, { covered, p });
   }
 
   /**
-   * The snow's programs prepared behind the start card on a day without snow (#1805): the coat is laid, `prepare` (the shader preparation)
-   * asked for every program, and the coat taken off again, so the first snow in play links none. Snow that came meanwhile keeps its coat.
+   * The snow coat on stand-in copies of the materials under `root`, swapped onto its meshes only while their programs are asked for (#1805), as
+   * coatSnow would lay it (`covered`: where it is indoors; null measures nothing), so the first snow in play links nothing. Gives back what puts
+   * the game's own materials back, or null while it is snowing (nothing made since is coated) or when nothing takes the coat. The game's materials
+   * are never touched: taking a coat off again changed their shape, and that slowed every draw of them.
    */
-  async prepareSnowShaders(prepare) {
-    if (this.snowCoated) return 0;
-    this.coatSnow();
-    // Laid only for the programs: what is made meanwhile (a girl refitted) is not coated, so coatAhead still asks for its. A material cloned
-    // from a coated one meanwhile would carry `userData.snowCoat` and never be coated: nothing in the game clones one behind the card.
-    this.coatForPrep = true;
-    const n = this.snowMaterials.length;
+  standInCoat(root, covered = (x, z) => this.g.world.covered(x, z)) {
+    if (this.snowCoated) return null;
+    const g = this.g;
+    const p = g.snowCoatParams;
+    const own = [g.world.terrain?.mesh, ...g.units.map((u) => u.quad.model)].filter(Boolean); // left out of the world's coat, as coatSnow does
+    const marks = own.map((o) => o.userData.snowOwn);
+    const swaps = [];
     try {
-      await prepare();
+      for (const o of own) o.userData.snowOwn = true;
+      for (const unit of g.units) if (under(unit.quad.model, root)) coatTree(unit.quad.model, snowUniforms(p), { covered: () => false, p, standIns: swaps });
+      coatTree(root, g.worldSnow.uniforms, { covered, p, standIns: swaps });
     } finally {
-      this.coatForPrep = false;
-      const w = this.g.weather;
-      if (w.cover <= 0 && w.snow <= 0) this.uncoatSnow();
+      own.forEach((o, i) => (o.userData.snowOwn = marks[i]));
     }
-    return n;
+    return swaps.length ? () => putBack(swaps) : null;
   }
 
-  /**
-   * The snow coat laid on `root` (made in play, after the coat's programs were prepared) only for its programs to be asked for: gives back what
-   * takes it off again, or null while it is snowing, as nothing made since is coated (#1805). The coat laid behind the card only for its
-   * programs (prepareSnowShaders) doesn't count: what is made meanwhile has no coat, and would have none when it first snows.
-   */
+  /** The coat's stand-ins for a garment made in play (outfit.js readyGarmentShaders), with nothing measured. */
   coatAhead(root) {
-    if (this.snowCoated && !this.coatForPrep) return null;
-    const list = [];
-    coatTree(root, this.g.worldSnow.uniforms, { covered: null, p: this.g.snowCoatParams, coated: list });
-    return list.length ? () => list.forEach(uncoatMaterial) : null;
-  }
-
-  /** Takes the snow coat off everything `coatSnow` laid it on, as if it had never snowed. */
-  uncoatSnow() {
-    for (const m of this.snowMaterials.splice(0)) uncoatMaterial(m);
-    for (const unit of this.g.units) {
-      delete unit.snowUniforms;
-      delete unit.snowLevel;
-    }
-    this.snowCoated = false;
+    return this.standInCoat(root, null);
   }
 
   /** The world's snow follows the ground's cover; a vehicle's settles while it snows, slides off as it moves and thaws indoors (snowCoat.js). */
@@ -266,3 +250,8 @@ export class WeatherHost {
     }
   }
 }
+
+const under = (o, root) => {
+  for (; o; o = o.parent) if (o === root) return true;
+  return false;
+};

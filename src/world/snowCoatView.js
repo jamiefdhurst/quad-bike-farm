@@ -10,9 +10,10 @@ const gives = (m) => !!m.emissive && m.emissiveIntensity > 0 && m.emissive.r + m
 /**
  * Coats every mesh under `root` that can take snow. A subtree marked `userData.snowOwn` is left (the ground draws its own, a vehicle has
  * its own uniforms); a mesh under a roof and low is indoors, which `covered(x, z)` tells us (null: none is, and nothing is measured). Returns how
- * many materials were coated.
+ * many materials were coated. With `standIns` (an array), each mesh is given coated copies of its materials in their place and the swap is
+ * pushed there for `putBack`, leaving the game's own materials as they were (#1805).
  */
-export function coatTree(root, uniforms, { covered = () => false, p = DEFAULT_SNOW_COAT_PARAMS, coated: list = null } = {}) {
+export function coatTree(root, uniforms, { covered = () => false, p = DEFAULT_SNOW_COAT_PARAMS, standIns = null } = {}) {
   let coated = 0;
   if (covered) root.updateMatrixWorld(true); // for the indoors box; with no `covered` nothing is measured, and a holder (readyGarmentShaders) must not move what it holds
   const visit = (o) => {
@@ -24,19 +25,50 @@ export function coatTree(root, uniforms, { covered = () => false, p = DEFAULT_SN
         box.setFromObject(o);
         if (!box.isEmpty()) indoors = box.max.y < p.indoorRoof && covered((box.min.x + box.max.x) / 2, (box.min.z + box.max.z) / 2);
       }
-      for (const m of mats) {
-        if (coatable({ kind: materialKind(m), skinned: !!o.isSkinnedMesh, indoors, transparent: m.transparent, emissive: gives(m) })) {
-          if (coatMaterial(m, uniforms, p)) {
-            coated++;
-            list?.push(m); // `coated`: an array that collects them, to take the coat off again (uncoatMaterial)
-          }
+      const worn = mats.slice();
+      mats.forEach((m, i) => {
+        if (!coatable({ kind: materialKind(m), skinned: !!o.isSkinnedMesh, indoors, transparent: m.transparent, emissive: gives(m) })) return;
+        if (!standIns) {
+          if (coatMaterial(m, uniforms, p)) coated++;
+          return;
         }
+        const copy = coatedStandIn(m, uniforms, p);
+        if (copy) (worn[i] = copy), coated++;
+      });
+      if (standIns && worn.some((m, i) => m !== mats[i])) {
+        standIns.push({ mesh: o, was: o.material });
+        o.material = Array.isArray(o.material) ? worn : worn[0];
       }
     }
     for (const c of o.children) visit(c);
   };
   visit(root);
   return coated;
+}
+
+/**
+ * A coated copy of `material` (its own patch and key carried over, its userData copied by hand rather than through JSON, as three's copy does),
+ * or null if it can't take the coat. Its programs are the ones the material itself has once coated, and three keeps them after the copy goes.
+ */
+export function coatedStandIn(material, uniforms, p = DEFAULT_SNOW_COAT_PARAMS) {
+  if (material.userData?.snowCoat) return null;
+  const data = material.userData;
+  material.userData = {};
+  let copy;
+  try {
+    copy = material.clone();
+  } finally {
+    material.userData = data;
+  }
+  copy.userData = { ...data };
+  for (const k of ['onBeforeCompile', 'customProgramCacheKey']) if (Object.hasOwn(material, k)) copy[k] = material[k];
+  return coatMaterial(copy, uniforms, p) ? copy : null;
+}
+
+/** Each mesh's own materials put back, after `coatTree` with `standIns`. */
+export function putBack(standIns) {
+  for (let i = standIns.length - 1; i >= 0; i--) standIns[i].mesh.material = standIns[i].was;
+  standIns.length = 0;
 }
 
 /** The world's snow: one pair of uniforms for everything, fed each frame from the ground's cover. */

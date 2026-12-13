@@ -143,8 +143,6 @@ export function coatMaterial(material, uniforms, p = DEFAULT_SNOW_COAT_PARAMS) {
   if (kind === 'other') return false;
   material.userData = material.userData ?? {};
   material.userData.snowCoat = true;
-  const own = (k) => (Object.hasOwn(material, k) ? { value: material[k] } : null);
-  before.set(material, { patch: own('onBeforeCompile'), key: own('customProgramCacheKey') });
   const prior = material.onBeforeCompile;
   // The cache key stands for every patch before ours (three's own default is the patch function's source, which ours would hide).
   const baseKey = material.customProgramCacheKey ? material.customProgramCacheKey() : '';
@@ -172,28 +170,6 @@ export function coatMaterial(material, uniforms, p = DEFAULT_SNOW_COAT_PARAMS) {
     shader.fragmentShader = fs.replace('#include <common>', `#include <common>${FRAG_HEAD}`).replace('#include <normal_fragment_maps>', fragBlock(kind === 'standard'));
   };
   material.customProgramCacheKey = () => `${baseKey}|snow${kind}`;
-  material.needsUpdate = true;
-  return true;
-}
-
-/** What each coated material had before its coat, so the coat can come off again. */
-const before = new WeakMap();
-
-/**
- * Takes the coat off a material `coatMaterial` laid it on, back to the patch and key it had (#1805). Three keeps every program a material
- * has used, by its key, so a material coated and drawn once behind the start card and then uncoated goes back to its own program, and
- * finds its snow one again when it snows, with nothing linked either time. Returns false if it wasn't coated here.
- */
-export function uncoatMaterial(material) {
-  const was = before.get(material);
-  if (!was) return false;
-  before.delete(material);
-  // Written back, never deleted: a property deleted from an object puts it in V8's slow dictionary mode, and three reads a material's
-  // properties on every draw (deleting them here cost 0.2 to 0.9 ms a frame at every spot). One it had none of its own gets its class's.
-  const proto = Object.getPrototypeOf(material);
-  material.onBeforeCompile = was.patch ? was.patch.value : proto.onBeforeCompile;
-  material.customProgramCacheKey = was.key ? was.key.value : proto.customProgramCacheKey;
-  material.userData.snowCoat = false;
   material.needsUpdate = true;
   return true;
 }

@@ -2075,20 +2075,14 @@ export class Game {
   prepareShaders() {
     this.shadersReady ??= (async () => {
       const started = performance.now();
-      const all = () => prepareShaders(this.renderer, this.scene, this.camera);
-      const r = await all();
-      const snow = await this.weatherHost.prepareSnowShaders(all);
-      // The girls are refitted behind the card (their shirts dealt) while that ran, so what they wear may be new and never coated: their own
-      // snow pass, asked for as the scene's was, so it is drawn with the same lights.
-      for (const c of this.companions) {
-        const off = this.weatherHost.coatAhead(c.rig.root);
-        if (!off) continue;
-        try {
-          await prepareShaders(this.renderer, this.scene, this.camera, { roots: [c.rig.root] });
-        } finally {
-          off();
-        }
-      }
+      const r = await prepareShaders(this.renderer, this.scene, this.camera);
+      // The snow coat's, on stand-in copies of the materials, a child of the scene at a time; then the girls' again, as they are refitted
+      // behind the card (their shirts dealt) while it runs, and what they wear may be new.
+      const before = this.renderer.info.programs.length;
+      const coat = (root) => this.weatherHost.standInCoat(root);
+      await prepareShaders(this.renderer, this.scene, this.camera, { around: coat });
+      await prepareShaders(this.renderer, this.scene, this.camera, { roots: this.companions.map((c) => c.rig.root), around: coat });
+      const snow = this.renderer.info.programs.length - before;
       const shadows = prepareShadowShaders(this.renderer, this.scene, this.camera);
       this.shaderPrep = { ...r, ms: performance.now() - started, snow, shadowPrograms: shadows.programs, programs: this.renderer.info.programs.length };
     })();
