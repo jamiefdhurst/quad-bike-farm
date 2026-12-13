@@ -9,7 +9,7 @@ import { vaneHeading } from './weatherVane.js';
 import { yardLightLevel } from './yardLights.js';
 import { lightsWanted } from '../npc/girlControls.js';
 import { snowUniforms, topsCover, vehicleSnowAfter } from './snowCoat.js';
-import { coatTree } from './snowCoatView.js';
+import { coatTree, putBack } from './snowCoatView.js';
 import { SnowClear, DEFAULT_SNOW_CLEAR_PARAMS, SNOW_CLEAR_PARAM_RANGES } from './snowClear.js';
 import { SnowClearView } from './snowClearView.js';
 import { groundBounds } from './groundTiles.js';
@@ -199,6 +199,34 @@ export class WeatherHost {
     coatTree(g.scene, g.worldSnow.uniforms, { covered, p });
   }
 
+  /**
+   * The snow coat on stand-in copies of the materials under `root`, swapped onto its meshes only while their programs are asked for (#1805), as
+   * coatSnow would lay it (`covered`: where it is indoors; null measures nothing), so the first snow in play links nothing. Gives back what puts
+   * the game's own materials back, or null while it is snowing (nothing made since is coated) or when nothing takes the coat. The game's materials
+   * are never touched: taking a coat off again changed their shape, and that slowed every draw of them.
+   */
+  standInCoat(root, covered = (x, z) => this.g.world.covered(x, z)) {
+    if (this.snowCoated) return null;
+    const g = this.g;
+    const p = g.snowCoatParams;
+    const own = [g.world.terrain?.mesh, ...g.units.map((u) => u.quad.model)].filter(Boolean); // left out of the world's coat, as coatSnow does
+    const marks = own.map((o) => o.userData.snowOwn);
+    const swaps = [];
+    try {
+      for (const o of own) o.userData.snowOwn = true;
+      for (const unit of g.units) if (under(unit.quad.model, root)) coatTree(unit.quad.model, snowUniforms(p), { covered: () => false, p, standIns: swaps });
+      coatTree(root, g.worldSnow.uniforms, { covered, p, standIns: swaps });
+    } finally {
+      own.forEach((o, i) => (o.userData.snowOwn = marks[i]));
+    }
+    return swaps.length ? () => putBack(swaps) : null;
+  }
+
+  /** The coat's stand-ins for a garment made in play (outfit.js readyGarmentShaders), with nothing measured. */
+  coatAhead(root) {
+    return this.standInCoat(root, null);
+  }
+
   /** The world's snow follows the ground's cover; a vehicle's settles while it snows, slides off as it moves and thaws indoors (snowCoat.js). */
   updateSnowCoat(dt) {
     const g = this.g;
@@ -222,3 +250,8 @@ export class WeatherHost {
     }
   }
 }
+
+const under = (o, root) => {
+  for (; o; o = o.parent) if (o === root) return true;
+  return false;
+};

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import './core/singlePass.js'; // first, before any material is made: every material drawn in one pass (#1784)
 import { Input } from './core/input.js';
 import { createRandom, startSeed } from './core/random.js';
-import { prepareShaders } from './core/shaderPrep.js';
+import { prepareGameShaders } from './core/gameShaders.js';
 import { laps } from './core/loadSteps.js';
 import { sampleGroundInWorkers } from './world/groundSampler.js';
 import { randomiseQuadSpawns, randomJerryCanSpots, spawnKeepOut, spawnBlocked, leftKeepOut, clearFixedPlaces } from './world/spawns.js';
@@ -2065,10 +2065,10 @@ export class Game {
     this.camera.rotation.set((pitch * Math.PI) / 180, (yaw * Math.PI) / 180, 0, 'YXZ');
   }
 
-  /** Builds every shader now, with the start screen up, rather than on the first frame that shows each (core/shaderPrep.js). Resolves when they are linked;
-   * `shadersReady` is the same promise, and `shaderPrep` says what it cost. */
+  /** Builds every shader now, with the start screen up, rather than on the first frame that shows each (core/gameShaders.js, #372, #1805). Resolves
+   * when they are linked; `shadersReady` is the same promise, and `shaderPrep` says what it cost. */
   prepareShaders() {
-    this.shadersReady ??= prepareShaders(this.renderer, this.scene, this.camera).then((r) => (this.shaderPrep = { ...r, programs: this.renderer.info.programs.length }));
+    this.shadersReady ??= prepareGameShaders(this);
     return this.shadersReady;
   }
 

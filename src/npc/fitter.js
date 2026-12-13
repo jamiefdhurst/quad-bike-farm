@@ -306,10 +306,11 @@ export class Fitter {
     this.last = r;
   }
 
-  /** A mesh readied before it goes on her, as `absorb` readies each (her mud, then her shake's weights). */
+  /** A mesh readied before it goes on her, as `absorb` readies each (her mud, then her shake's weights, then its shaders). */
   ready(m) {
     this.rig.mudAhead?.(m);
     this.rig.bodyShake?.weighAhead(m);
+    this.rig.shadersAhead?.(m); // last, once nothing else will patch its shader: its programs asked for (outfit.js readyGarmentShaders, #1805)
   }
 
   /** Refits her in one go: her body garments as the reply has them, with everything that needs her posed body or her hair fitted on the page. */

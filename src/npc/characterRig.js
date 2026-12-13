@@ -3,7 +3,7 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import { BONES, EMPTY_POSE } from './poseMoves.js';
 import { rotateBoneWorld, solveTwoBone, orientHand } from './armIK.js';
 import { splitBody, smoothBodyWanted } from './smoothBody.js';
-import { PALETTE } from './outfit.js';
+import { PALETTE, ownShadowMaterial } from './outfit.js';
 
 const AXIS_X = new THREE.Vector3(1, 0, 0);
 const AXIS_Y = new THREE.Vector3(0, 1, 0);
@@ -94,8 +94,14 @@ export class CharacterRig {
         o.receiveShadow = true;
         // Skinned meshes move outside their bind-pose bounds.
         o.frustumCulled = false;
+        ownShadowMaterial(o);
       }
     });
+    // Her bones' texture made now, as she is built, rather than by three.js in the first frame that draws her (#1805): one built in play
+    // (the wardrobe's line-up) made it in that frame's shadow pass.
+    const skeletons = new Set();
+    this.model.traverse((o) => o.isSkinnedMesh && skeletons.add(o.skeleton));
+    for (const sk of skeletons) if (!sk.boneTexture) sk.computeBoneTexture();
 
     // Measured on the original: a fresh clone's skeleton hasn't been posed yet.
     const box = new THREE.Box3().setFromObject(gltf.scene);
