@@ -495,6 +495,38 @@ describe('a change of clothes fitted in a worker', () => {
     expect(keys.true).toEqual(keys.false);
   }, 120000);
 
+  // Her new meshes drawn ahead out of sight (#1832): on the stage from when each is made until the swap, writing nothing and casting no
+  // shadow, then on her as a fresh fitting has them, and nothing left on the stage.
+  it('draws a new garment ahead writing nothing and casting no shadow until the swap puts it on her', async () => {
+    const { DrawAhead } = await import('../src/npc/drawAhead.js');
+    const outfit = base('polo');
+    lib.refitOutfit(amy.rig, outfit, { fresh: true });
+    const stage = new THREE.Group();
+    amy.rig.drawAhead = new DrawAhead(stage);
+    try {
+      const fitter = new fit.Fitter(amy.rig, { link: pageless() });
+      await fitter.adopt(outfit);
+      let before = null;
+      const swapIn = fitter.swapIn.bind(fitter);
+      fitter.swapIn = (o, r) => {
+        before = stage.children.map((m) => ({ m, colour: m.material.colorWrite, depth: m.material.depthWrite, shadow: m.castShadow }));
+        swapIn(o, r);
+      };
+      await fitter.refit(lib.withJumper(outfit, '#3b5a7a'));
+      expect(before.map((b) => b.m.name)).toContain('jumper');
+      for (const b of before) expect([b.colour, b.depth, b.shadow], b.m.name).toEqual([false, false, false]);
+      expect(stage.children).toHaveLength(0);
+      for (const { m } of before) {
+        expect(amy.rig.outfitParts, m.name).toContain(m);
+        expect([m.material.colorWrite, m.material.depthWrite, m.castShadow], m.name).toEqual([true, true, true]);
+      }
+      lib.refitOutfit(ref.rig, lib.withJumper(outfit, '#3b5a7a'), { fresh: true });
+      same(snapshot(amy.rig), snapshot(ref.rig), 'in her jumper');
+    } finally {
+      amy.rig.drawAhead = null;
+    }
+  }, 120000);
+
   // Both girls putting jumpers on in the same second (#1642): one queue, its turns run a frame at a time on a clock each turn moves.
   it("shares one frame's budget between two girls' changes, a few meshes a frame and never both swaps in one frame", async () => {
     const { SwapQueue } = await import('../src/npc/swapQueue.js');

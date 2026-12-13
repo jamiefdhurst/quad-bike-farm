@@ -224,7 +224,7 @@ export class Fitter {
       if (epoch !== this.epoch) continue; // fitted on the page while her meshes were being made
       if (this.wanted) continue; // a newer change was asked for while this one was building: that one goes on her
       if (r.hoodFor) {
-        await this.turn(() => (epoch === this.epoch ? hoodAhead(this.rig, r.hoodFor) : null), true); // the hood, first in its frame
+        await this.turn(() => (epoch === this.epoch ? this.hoodAhead(r.hoodFor) : null), true); // the hood, first in its frame
         if (epoch !== this.epoch || this.wanted) continue;
         await Promise.all((this.rig.hoodAhead?.parts ?? []).map((m) => this.turn(() => this.ready(m)))); // and readied, a turn each
       }
@@ -242,6 +242,7 @@ export class Fitter {
     const r = await this.link.post({ type: 'fit', girl: this.girl, outfit });
     if (r.error) return this.giveUp(r.error);
     if (epoch !== this.epoch) return false;
+    this.offStage();
     for (const m of this.meshes.values()) if (!m.parent) disposeMesh(m);
     this.meshes.clear();
     this.pending.clear();
@@ -298,7 +299,8 @@ export class Fitter {
     for (const u of r.updates) this.pending.set(u.id, { ...this.pending.get(u.id), ...u });
     const wanted = new Set(r.entries.flatMap((e) => e.ids));
     for (const [id, m] of this.meshes) {
-      if (wanted.has(id) || m.parent) continue; // one on her goes when she is refitted
+      if (wanted.has(id) || (m.parent && !this.rig.drawAhead?.has(m))) continue; // one on her goes when she is refitted
+      this.rig.drawAhead?.take(m);
       disposeMesh(m);
       this.meshes.delete(id);
       this.pending.delete(id);
@@ -310,12 +312,28 @@ export class Fitter {
   ready(m) {
     this.rig.mudAhead?.(m);
     this.rig.bodyShake?.weighAhead(m);
-    this.rig.shadersAhead?.(m); // last, once nothing else will patch its shader: its programs asked for (outfit.js readyGarmentShaders, #1805)
+    this.rig.shadersAhead?.(m); // its programs asked for (outfit.js readyGarmentShaders, #1805), once nothing else will patch its shader
+    this.rig.drawAhead?.put(m); // last: drawn out of sight until the swap, so its buffers are on the GPU when she first shows in it (#1832)
+  }
+
+  /** Her hood built ahead (outfit.js hoodAhead), the one it replaces taken off the stage first, as it is let go. */
+  hoodAhead(hoodFor) {
+    for (const m of this.rig.hoodAhead?.parts ?? []) this.rig.drawAhead?.take(m);
+    return hoodAhead(this.rig, hoodFor);
+  }
+
+  /** Everything drawn ahead for her taken off the stage, each setting as it was: before she is refitted, and before any of it is let go. */
+  offStage() {
+    const stage = this.rig.drawAhead;
+    if (!stage) return;
+    for (const m of this.meshes.values()) stage.take(m);
+    for (const m of this.rig.hoodAhead?.parts ?? []) stage.take(m);
   }
 
   /** Refits her in one go: her body garments as the reply has them, with everything that needs her posed body or her hair fitted on the page. */
   swapIn(outfit, r) {
     const { rig } = this;
+    this.offStage();
     if (this.repaint) repaintBody(rig, outfit);
     this.repaint = false;
     for (const [id, u] of this.pending) {
