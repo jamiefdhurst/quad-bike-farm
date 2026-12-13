@@ -21,7 +21,7 @@ export const DEFAULT_GROUND_PARAMS = {
   paintNear: 200, // metres out to which the ground is painted at full size, a tile at a time (groundPaint.js); beyond, the coarse overview shows
   paintPrime: 100, // metres round where you start that are painted behind the start screen
   paintMs: 2, // milliseconds a frame spent painting tiles in play
-  mergeStep: 4, // tiles drawn this coarsely or more are drawn as one mesh a 256 m region (#753); 16, coarser than any, merges none
+  mergeStep: 4, // tiles drawn this coarsely or more are drawn as one mesh a 256 m region (#753); 12 or 16, coarser than any, merges none
 };
 
 export const GROUND_PARAM_RANGES = {

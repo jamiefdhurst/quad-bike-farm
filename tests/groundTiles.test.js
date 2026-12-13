@@ -540,15 +540,24 @@ describe('the far tiles drawn as one mesh a region (#753)', () => {
   it('merges a region again when one of its tiles is rebuilt, and leaves the rest', () => {
     const { set, merges } = merging();
     set.prime(-200, -300, 1e6);
-    merges.length = 0;
+    const primed = merges.length;
     // Come 300 m closer: the tiles that cross 400 or 800 m change detail, and only their regions (and their neighbours' edges') are merged again.
     for (let i = 0; i < 50 && (i === 0 || set.waiting); i++) set.update(100, -300, Infinity);
     expect(set.waiting).toBe(0);
-    expect(merges.length).toBeGreaterThan(0);
-    expect(merges.length).toBeLessThan(set.regions.length);
-    // After it, each region's mesh is its tiles as they are drawn now.
+    expect(merges.length - primed).toBeGreaterThan(0);
+    expect(merges.length - primed).toBeLessThan(set.regions.length);
+    // After it, each region's mesh is exactly its tiles drawn at 4 m or coarser now: one rebuilt finer has left it, one rebuilt coarser joined.
     const by = lastMerge(merges);
-    for (const [id, members] of by) for (const t of members) expect(set.built.get(t.id).step, `region ${id}`).toBeGreaterThanOrEqual(4);
+    let left = 0;
+    for (const r of set.regions) {
+      const members = new Set((by.get(r.id) ?? []).map((t) => t.id));
+      for (const t of r.tiles) {
+        const step = set.built.get(t.id).step;
+        expect(members.has(t.id), `tile ${t.id} at ${step} m in region ${r.id}`).toBe(step >= 4);
+        if (step < 4 && merges.slice(0, primed).some((m) => m.region === r && m.members.includes(t))) left++;
+      }
+    }
+    expect(left).toBeGreaterThan(0); // the move did take tiles out of their regions' meshes
     // Standing still merges nothing more.
     merges.length = 0;
     set.update(100, -300, Infinity);

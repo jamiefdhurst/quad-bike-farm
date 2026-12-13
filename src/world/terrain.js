@@ -4,7 +4,7 @@ import { createGroundPlan, paintGround, paintContext, createDetailCanvas } from 
 import { patchColor, patchBlend } from './patchwork.js';
 import { tarmacMask, tarmacMaskSteps } from './roadWet.js';
 import { TILE_CELLS, TILE_MARGIN, SLOT } from './wearTiles.js';
-import { DEFAULT_GROUND_PARAMS, GROUND_PARAM_RANGES, GroundGrid, TileSet, mergeTileData, regionCapacity, tileMeshData, tileIndices, tileShape, tilePoolSizes, cutTiles, groundBounds } from './groundTiles.js';
+import { DEFAULT_GROUND_PARAMS, GROUND_PARAM_RANGES, GroundGrid, REGION_TILES, TILE_SIZE, TileSet, mergeTileData, regionCapacity, tileMeshData, tileIndices, tileShape, tilePoolSizes, cutTiles, groundBounds } from './groundTiles.js';
 import { PaintSet, PAINT_PX, paintWindow, paintPoolSizes, overviewScale } from './groundPaint.js';
 import { createFarLand } from './farLandView.js';
 import { CLEARED_GROUND_HEAD, clearedGroundBody, CLEARED_GROUND_NORMAL } from './snowCoat.js';
@@ -242,7 +242,7 @@ export function createTerrain({ scene, physics, RAPIER, layout, heights, track, 
       for (const name of ['position', 'normal', 'color']) geo.setAttribute(name, new THREE.BufferAttribute(new Float32Array(vertices * 3), 3));
       geo.setIndex(new THREE.BufferAttribute(vertices > 65535 ? new Uint32Array(indices) : new Uint16Array(indices), 1));
       geo.setDrawRange(0, 0);
-      geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(region.cx, 0, region.cz), 1);
+      geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(region.cx, 0, region.cz), REGION_TILES * TILE_SIZE); // never small enough to be taken for a speck (farDetail.js) before its first merge
       const m = new THREE.Mesh(geo, overviewMat);
       m.receiveShadow = true;
       m.name = 'terrain';
