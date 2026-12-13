@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import './core/singlePass.js'; // first, before any material is made: every material drawn in one pass (#1784)
 import { Input } from './core/input.js';
 import { createRandom, startSeed } from './core/random.js';
-import { prepareApart, prepareShaders, prepareShadowShaders } from './core/shaderPrep.js';
+import { prepareGameShaders } from './core/gameShaders.js';
 import { laps } from './core/loadSteps.js';
 import { sampleGroundInWorkers } from './world/groundSampler.js';
 import { randomiseQuadSpawns, randomJerryCanSpots, spawnKeepOut, spawnBlocked, leftKeepOut, clearFixedPlaces } from './world/spawns.js';
@@ -45,8 +45,6 @@ import { padPrompt } from './input/padLabels.js';
 import { Rumble, DEFAULT_RUMBLE_PARAMS, RUMBLE_RANGES, playRumble } from './input/rumble.js';
 import { DEFAULT_SOUND_PARAMS, SOUND_PARAM_RANGES } from './audio/audioParams.js';
 import { Companion, makeGirlGround, runSwaps } from './npc/companion.js';
-import { readyGarmentShaders } from './npc/outfit.js';
-import { buildDipstick, buildDipRag, buildTankNeck, buildTankStick } from './items/dipModels.js';
 import { CompanionVoice } from './npc/companionVoice.js';
 import { Speech, CompanionSounds } from './audio/companionAudio.js';
 import { DEFAULT_COMPANION_PARAMS, COMPANION_PARAM_RANGES } from './npc/companionParams.js';
@@ -893,8 +891,6 @@ export class Game {
       c.opinion.girl = character.id; // her hunches are her own (npc/quadOpinion.js)
       c.agenda = new Agenda(character.agendaOdds, c.params);
       c.quads = this.girlUnits.map((u) => u.quad);
-      // A change of clothes' garments have their programs asked for as each is made, before she wears it (outfit.js, #1805).
-      c.rig.shadersAhead = (m) => readyGarmentShaders(m, this.renderer, this.scene, this.camera, (root) => this.weatherHost.coatAhead(root));
       c.others = () => this.companions.filter((o) => o !== c);
       c.trailers = () => [this.trailer, this.tipTrailer, this.sprayer, this.harrows]; // obstacles on foot and on wheels (vehicle/trailerObstacle.js)
       c.followTarget = () => this.riddenUnit?.quad ?? null;
@@ -2069,48 +2065,11 @@ export class Game {
     this.camera.rotation.set((pitch * Math.PI) / 180, (yaw * Math.PI) / 180, 0, 'YXZ');
   }
 
-  /** Builds every shader now, with the start screen up, rather than on the first frame that shows each (core/shaderPrep.js). Resolves when they are linked;
-   * `shadersReady` is the same promise, and `shaderPrep` says what it cost. Then the variants play would link (#1805): the snow coat's, on a
-   * day without snow, and the shadow pass's for every caster. */
+  /** Builds every shader now, with the start screen up, rather than on the first frame that shows each (core/gameShaders.js, #372, #1805). Resolves
+   * when they are linked; `shadersReady` is the same promise, and `shaderPrep` says what it cost. */
   prepareShaders() {
-    this.shadersReady ??= (async () => {
-      const started = performance.now();
-      const r = await prepareShaders(this.renderer, this.scene, this.camera);
-      // The snow coat's, on stand-in copies of the materials, a child of the scene at a time; then the girls' again, as they are refitted
-      // behind the card (their shirts dealt) while it runs, and what they wear may be new.
-      const before = this.renderer.info.programs.length;
-      const coat = (root) => this.weatherHost.standInCoat(root);
-      await prepareShaders(this.renderer, this.scene, this.camera, { around: coat });
-      await prepareShaders(this.renderer, this.scene, this.camera, { roots: this.companions.map((c) => c.rig.root), around: coat });
-      const snow = this.renderer.info.programs.length - before;
-      const shadows = prepareShadowShaders(this.renderer, this.scene, this.camera);
-      this.shaderPrep = { ...r, ms: performance.now() - started, snow, shadowPrograms: shadows.programs, programs: this.renderer.info.programs.length };
-    })();
+    this.shadersReady ??= prepareGameShaders(this);
     return this.shadersReady;
-  }
-
-  /**
-   * What was built ahead behind a card and is kept out of the scene until play brings it (start/buildAhead.js, #1801), its programs and its
-   * shadows' prepared apart once built (#1805): the mover's trailer, the rolling road and her smoke, each arriving vehicle's look and smoke, the
-   * lane's masters and the dip's pieces.
-   * Returns the promise, or null when nothing new is waiting.
-   */
-  prepareAheadShaders() {
-    this.preparedAhead ??= new WeakSet();
-    const roots = [this.moverRig?.group, this.trafficHost.road.model, this.trafficHost.road.smoke?.points];
-    // The lane's masters, never in the scene: their copies share their materials, so the shadows' are made here, not in the frame a copy casts.
-    for (const m of this.trafficHost.view.masters.values()) roots.push(m.object);
-    // The dip's pieces (items/dipView.js), built when you look in a tank: one of each kept here so a look links no program of its own.
-    this.dipSamples ??= [buildTankNeck(), buildTankNeck({ diesel: true }), buildTankStick(), buildTankStick({ diesel: true }), buildDipstick(), buildDipRag()];
-    roots.push(...this.dipSamples);
-    for (const look of this.looksAhead?.looks.values() ?? []) {
-      roots.push(look.quad.model);
-      for (const fx of Object.values(look.smokes ?? {})) roots.push(fx?.points);
-    }
-    const fresh = roots.filter((r) => r?.isObject3D && !this.preparedAhead.has(r));
-    if (!fresh.length) return null;
-    for (const r of fresh) this.preparedAhead.add(r);
-    return prepareApart(this.renderer, this.scene, this.camera, fresh);
   }
 
   /**

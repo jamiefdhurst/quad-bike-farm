@@ -92,7 +92,7 @@ describe('what was built ahead, its programs prepared before "Ready" (#1805)', (
     const { h } = standIn();
     let resolve;
     const calls = [];
-    h.prepareAheadShaders = () => (calls.push(1), calls.length === 1 ? new Promise((r) => (resolve = r)) : null);
+    h.card.prepareAhead = () => (calls.push(1), calls.length === 1 ? new Promise((r) => (resolve = r)) : null);
     expect(h.card.aheadPrepared()).toBe(false); // the scene's own programs not ready yet
     expect(calls.length).toBe(0);
     h.shaderPrep = {};
