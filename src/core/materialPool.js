@@ -1,4 +1,4 @@
-// Copies of a material wanted in play, without making one there (#1806): spares of each kind made behind the start card, each made a copy of
+// Copies of a material wanted in play, without making one there (#1806): spares of each kind made at load by their host, each made a copy of
 // the material it stands in for (`Material.copy`, which is all `clone` does after making a new one) and given back when it is done with. The
 // job by hand's glow and see-through bodywork (workshop/handJobHost.js) take one for each mesh they change, a few dozen a job.
 
@@ -10,7 +10,7 @@ export class MaterialPool {
     this.missed = 0; // copies that had to be made new, as there was no spare of their kind: each was a material built in play
   }
 
-  /** Makes up the spares to their number: behind a card (start/buildAhead.js), so none is made in play. */
+  /** Makes up the spares to their number: at load, by the host that owns the pool, so none is made in play. */
   top() {
     for (const [K, n] of this.kinds) {
       const list = this.spare.get(K);

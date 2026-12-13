@@ -30,15 +30,15 @@ export function propsAhead(g) {
   g.spareChain ??= tractorChain(g, null);
   for (const u of g.units) {
     const q = u.quad;
-    if (q.wipers) u.screenRain ??= g.makeScreenRain(q);
-    if (q.model.userData.cabin) u.cabMist ??= g.makeCabMist(q);
+    if (q.wipers && u.screenRain === undefined) u.screenRain = g.makeScreenRain(q); // null for a model with no rain glass, asked once
+    if (q.model.userData.cabin && u.cabMist === undefined) u.cabMist = g.makeCabMist(q);
     if (hasBattery(u)) g.power.batteryOf(u);
   }
   // And for each vehicle the mover may bring today, on its look (vehicle/looksAhead.js), once its wear is baked as the farm's are.
   for (const [key, look] of g.looksAhead?.looks ?? []) {
     if (!g.looksAhead.ready(key)) continue;
-    if (look.screen) look.screenRain ??= g.makeScreenRain(look.quad);
-    if (look.quad.model.userData.cabin) look.cabMist ??= g.makeCabMist(look.quad);
+    if (look.screen && look.screenRain === undefined) look.screenRain = g.makeScreenRain(look.quad);
+    if (look.quad.model.userData.cabin && look.cabMist === undefined) look.cabMist = g.makeCabMist(look.quad);
   }
 }
 
@@ -55,6 +55,7 @@ export function propsAheadRoots(g) {
     ...Object.values(g.tools?.view.built ?? {}).flat(),
     ...(g.bench?.parts.models.values() ?? []),
     g.bench?.hand.plug,
+    ...(g.mugs?.spareWisps ?? []),
     ...straps,
   ];
 }

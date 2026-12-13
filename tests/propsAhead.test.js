@@ -95,8 +95,22 @@ describe('the rack straps, the mugs and the snow blade\'s strip', () => {
   });
 
   it('makes a mug of any of the game\'s colours from pieces made with the Mugs', () => {
+    vi.stubGlobal('document', { createElement: () => fakeCanvas() }); // the steam's dot is drawn on a canvas
     const mugs = new Mugs(new THREE.Scene(), () => 0);
     for (const c of MUG_COLOURS) expect(countBuilt(() => mugs.make(c))).toEqual([]);
+  });
+
+  it('sets out the flask and its cup, and steams a mug, from what the Mugs made', () => {
+    vi.stubGlobal('document', { createElement: () => fakeCanvas() }); // the steam's dot is drawn on a canvas
+    const scene = new THREE.Scene();
+    const mugs = new Mugs(scene, () => 0);
+    expect(countBuilt(() => scene.add(mugs.makeFlask(), mugs.makeFlaskCup()))).toEqual([]);
+    const mug = mugs.make(MUG_COLOURS[0]);
+    expect(countBuilt(() => mugs.setSteam(mug, 0.8))).toEqual([]);
+    scene.remove(mug);
+    mugs.updateSteam(0.1, { x: 0, z: 0 }); // the mug gone, its wisp goes back
+    const again = mugs.make(MUG_COLOURS[1]);
+    for (let i = 0; i < 6; i++) expect(countBuilt(() => mugs.setSteam(i ? mugs.make(MUG_COLOURS[0]) : again, 0.8))).toEqual([]);
   });
 
   it('has the strip\'s texture from the start, and the first clearing gives it the grid\'s bytes without making one', () => {
