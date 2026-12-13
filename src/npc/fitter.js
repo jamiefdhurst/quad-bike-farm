@@ -226,7 +226,7 @@ export class Fitter {
       await this.drawAhead([...this.meshes.values()].filter((m) => !m.parent), epoch);
       if (epoch !== this.epoch || this.wanted) continue;
       if (r.hoodFor) {
-        await this.turn(() => (epoch === this.epoch ? this.hoodAhead(r.hoodFor) : null), true); // the hood, first in its frame
+        await this.turn(() => (epoch === this.epoch ? hoodAhead(this.rig, r.hoodFor) : null), true); // the hood, first in its frame
         if (epoch !== this.epoch || this.wanted) continue;
         await Promise.all((this.rig.hoodAhead?.parts ?? []).map((m) => this.turn(() => this.ready(m)))); // and readied, a turn each
         await this.drawAhead(this.rig.hoodAhead?.parts ?? [], epoch); // and drawn ahead (#1832)
@@ -267,6 +267,11 @@ export class Fitter {
   giveUp(error) {
     console.warn('Her clothes fitted on the page from now on:', error);
     this.link = null;
+    // Nothing more is swapped in, so nothing made for a swap is kept: off the stage (#1832) and let go, as resync lets them go.
+    this.offStage();
+    for (const m of this.meshes.values()) if (!m.parent) disposeMesh(m);
+    this.meshes.clear();
+    this.pending.clear();
     return false;
   }
 
@@ -330,12 +335,6 @@ export class Fitter {
       await this.turn(() => (epoch === this.epoch && !p.parent ? stage.put(p) : null), true);
       if (epoch !== this.epoch || this.wanted) return;
     }
-  }
-
-  /** Her hood built ahead (outfit.js hoodAhead), the one it replaces taken off the stage first, as it is let go. */
-  hoodAhead(hoodFor) {
-    for (const m of this.rig.hoodAhead?.parts ?? []) this.rig.drawAhead?.take(m);
-    return hoodAhead(this.rig, hoodFor);
   }
 
   /** Everything put on the stage for her taken off, each setting as it was: before she is refitted, and before any of it is let go. */

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { OUTFITS, withShirt, cullRays, bodyMesh } from '../src/npc/outfit.js';
 import { QUAD_SPECS } from '../src/vehicle/quadSpecs.js';
@@ -539,6 +539,110 @@ describe('a change of clothes fitted in a worker', () => {
       amy.rig.drawAhead = null;
     }
   }, 120000);
+
+  // What is on the stage is always taken off (#1832), however the change ends: a newer change asked for mid-way, a fitting on the page,
+  // a hood waiting on the stage when she is fitted on the page, or the worker failing. Nothing is left on it drawn every frame, and
+  // nothing goes on her still writing nothing.
+  describe('a change drawn ahead, however it ends (#1832)', () => {
+    let DrawAhead;
+    let SwapQueue;
+    beforeAll(async () => {
+      ({ DrawAhead } = await import('../src/npc/drawAhead.js'));
+      ({ SwapQueue } = await import('../src/npc/swapQueue.js'));
+    });
+    // Amy in her polo with a stage and a queue, and a way to run frames until something holds.
+    const staged = (link = pageless()) => {
+      const outfit = base('polo');
+      lib.refitOutfit(amy.rig, outfit, { fresh: true });
+      const stage = new THREE.Group();
+      amy.rig.drawAhead = new DrawAhead(stage);
+      const queue = new SwapQueue({ params: { budgetMs: 100 } });
+      const fitter = new fit.Fitter(amy.rig, { link, queue });
+      const until = async (done, most = 500) => {
+        for (let i = 0; i < most && !done(); i++) {
+          await new Promise((r) => setTimeout(r, 0));
+          queue.run();
+        }
+        expect(done()).toBe(true);
+      };
+      return { outfit, stage, fitter, until };
+    };
+    // Every mesh she wears draws as it should: none still writing nothing or casting no shadow from the stage.
+    const drawsAll = (rig) => {
+      const off = [];
+      for (const p of rig.outfitParts)
+        p.traverse((o) => o.isMesh && (!o.material.colorWrite || !o.material.depthWrite) && off.push(o.name));
+      return off;
+    };
+    afterEach(() => (amy.rig.drawAhead = null));
+
+    it('takes off what a newer change no longer wants, and puts the coat and its hood on her drawing', async () => {
+      const { outfit, stage, fitter, until } = staged();
+      await fitter.adopt(outfit);
+      const first = fitter.refit(lib.withJumper(outfit, '#3b5a7a'));
+      await until(() => stage.children.length > 0); // the jumper on the stage
+      const dropped = [...stage.children];
+      const letGo = new Set();
+      for (const m of dropped) m.geometry.addEventListener('dispose', () => letGo.add(m));
+      const second = fitter.refit(lib.withCoat(outfit, '#4b4a32'));
+      let done = false;
+      Promise.all([first, second]).then(() => (done = true));
+      let hoodStaged = false;
+      await until(() => ((hoodStaged ||= (amy.rig.hoodAhead?.parts ?? []).some((p) => amy.rig.drawAhead.has(p))), done));
+      expect(hoodStaged).toBe(true); // the coat's hood was drawn ahead too
+      expect(stage.children).toHaveLength(0);
+      expect(part(amy.rig, 'jumper')).toBeUndefined();
+      expect(dropped.filter((m) => !letGo.has(m)).map((m) => m.name)).toEqual([]); // the jumper's pieces let go, not left for good
+      expect(drawsAll(amy.rig)).toEqual([]);
+      lib.refitOutfit(ref.rig, lib.withCoat(outfit, '#4b4a32'), { fresh: true });
+      same(snapshot(amy.rig), snapshot(ref.rig), 'coat on');
+    }, 120000);
+
+    it('takes everything off when she is fitted on the page mid-way, a hood waiting on the stage included', async () => {
+      const { outfit, stage, fitter, until } = staged();
+      await fitter.adopt(outfit);
+      const coat = lib.withCoat(outfit, '#4b4a32');
+      const asked = fitter.refit(coat);
+      await until(() => (amy.rig.hoodAhead?.parts ?? []).some((p) => amy.rig.drawAhead.has(p)));
+      lib.refitOutfit(amy.rig, coat); // fitted on the page while the hood is on the stage (a figure or hair change): it is the hood she gets
+      let done = false;
+      Promise.all([asked, fitter.adopt(coat)]).then(() => (done = true));
+      await until(() => done);
+      expect(stage.children).toHaveLength(0);
+      expect(amy.rig.drawAhead.on.size).toBe(0);
+      expect(drawsAll(amy.rig)).toEqual([]);
+      const hood = amy.rig.outfitParts.filter((p) => /hood/i.test(p.name));
+      expect(hood.length).toBeGreaterThan(0);
+      for (const p of hood) p.traverse((o) => o.isMesh && expect(o.castShadow, o.name).toBe(true));
+      lib.refitOutfit(ref.rig, coat, { fresh: true });
+      same(snapshot(amy.rig), snapshot(ref.rig), 'coat on, fitted on the page');
+    }, 120000);
+
+    it('takes everything off when the worker fails mid-way, and fits her on the page', async () => {
+      const link = pageless();
+      let fits = 0;
+      // The second change's fitting fails in the worker.
+      const failing = { post: (msg) => (msg.type === 'fit' && ++fits === 3 ? Promise.resolve({ type: 'fit', error: 'gone' }) : link.post(msg)) };
+      const { outfit, stage, fitter, until } = staged(failing);
+      await fitter.adopt(outfit);
+      const first = fitter.refit(lib.withJumper(outfit, '#3b5a7a'));
+      await until(() => stage.children.length > 0);
+      const warn = console.warn;
+      console.warn = () => {};
+      try {
+        const second = fitter.refit(lib.withCoat(outfit, '#4b4a32'));
+        await until(() => !fitter.working);
+        await Promise.all([first, second]);
+      } finally {
+        console.warn = warn;
+      }
+      expect(fitter.link).toBe(null);
+      expect(stage.children).toHaveLength(0);
+      expect(amy.rig.drawAhead.on.size).toBe(0);
+      expect(fitter.meshes.size).toBe(0);
+      expect(drawsAll(amy.rig)).toEqual([]);
+    }, 120000);
+  });
 
   // Both girls putting jumpers on in the same second (#1642): one queue, its turns run a frame at a time on a clock each turn moves.
   it("shares one frame's budget between two girls' changes, a few meshes a frame and never both swaps in one frame", async () => {
