@@ -24,6 +24,8 @@ export const SKY_RANGES = {
   exposure: [0.2, 2.5, 0.05],
 };
 
+const ENV_SIZE = 256; // a face of the baked environment map, in pixels: what three's `fromScene` used
+
 const vertexShader = /* glsl */ `
   varying vec3 vDir;
   void main() {
@@ -177,20 +179,30 @@ export class Sky {
     this.buildEnvironment();
   }
 
-  /** Bakes the sky into an environment map for soft reflections on paint and puddles. */
+  /**
+   * Bakes the sky into an environment map for soft reflections on paint and puddles. Everything it uses is made on the first bake (in
+   * the constructor, behind the start card) and kept: the sky is drawn into one cube target and filtered into one target that stays
+   * `scene.environment`, so a change of weather or light re-bakes in place and builds nothing in play (#1802). It was a scene, a
+   * filter, a render target and their programs made and thrown away on every change.
+   */
   buildEnvironment() {
-    const envScene = new THREE.Scene();
-    envScene.add(new THREE.Mesh(this.dome.geometry, this.dome.material));
-    const ground = new THREE.Mesh(
-      new THREE.CircleGeometry(900, 16).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: 0x4a5a30 }),
-    );
-    ground.position.y = -5;
-    envScene.add(ground);
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    this.scene.environment = pmrem.fromScene(envScene, 0.02).texture;
+    if (!this.env) {
+      const scene = new THREE.Scene();
+      scene.add(new THREE.Mesh(this.dome.geometry, this.dome.material));
+      const ground = new THREE.Mesh(new THREE.CircleGeometry(900, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x4a5a30 }));
+      ground.position.y = -5;
+      scene.add(ground);
+      // The sky as three's own filter saw it from `fromScene`: 256 a face, in linear half floats, and nothing beyond 100 m (the ground's
+      // far edge is cut there; the dome is drawn on the far plane whatever its size).
+      const cube = new THREE.WebGLCubeRenderTarget(ENV_SIZE, { type: THREE.HalfFloatType, generateMipmaps: false });
+      this.env = { scene, cube, camera: new THREE.CubeCamera(0.1, 100, cube), pmrem: new THREE.PMREMGenerator(this.renderer), target: null };
+    }
+    const env = this.env;
+    env.camera.update(this.renderer, env.scene);
+    // The first bake makes the filtered target and the filter's own planes and programs; every later one writes into the same target.
+    env.target = env.pmrem.fromCubemap(env.cube.texture, env.target);
+    this.scene.environment = env.target.texture;
     this.scene.environmentIntensity = 0.6;
-    pmrem.dispose();
   }
 
   update(dt, focus, camera) {
