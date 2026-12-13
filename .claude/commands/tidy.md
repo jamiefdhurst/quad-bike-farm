@@ -42,6 +42,6 @@ Follow `/todo` (`.claude/commands/todo.md`) for everything not said here. The ex
    - **the layout against the plan**: compare `src/world/layout.js` with `docs/farm-plan.md`: every place on the plan is where it says (the farmstead's buildings within about 80 m of the yard, each field's landmark, each job on its own field), nothing in the world is on no place in the plan, and the plan's tables still name what is built. List what has drifted; fix the plan or the layout, whichever is wrong, as a small PR, and file the rest;
    - **docs that no longer match**: for each player-facing commit since the last tidy, does the FAQ (`src/faq/faqContent.js`), `docs/game.md` and `src/hud/controls.js` say what the game now does?
 3. **Fix the small drift** (a stray button, a loose colour, a wrong name, a missing FAQ line, a missing prompt) in one PR from a worktree, labelled `🔨 task` and `🧩 cohesion`, as `/todo` does.
-4. **Propose issues for the rest**, as `/idea` does (labels `🧩 cohesion` and the area), and ask Jamie before filing.
+4. **Propose issues for the rest**, as `/idea` does (labels `🧩 cohesion` and the area), and ask Jamie before filing; file each yes with `node tools/fileIssue.mjs <draft>`, which lints it first (#1848).
 5. **Record it.** Add a line to the end of `docs/tidy.md`: the date, the commit you checked up to, and in a few words what was fixed and filed. It goes in the same PR.
 6. Tell Jamie in a few lines: what had drifted, what you fixed, what you propose.
