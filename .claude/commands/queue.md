@@ -61,7 +61,7 @@ Put its question to him as `todo.md` does: a short numbered list with a recommen
 ## When Jamie answers
 
 - **He agrees to a `[~]` line.** In `.scratch/issue-check-<n>.md` (keep a copy in your scratchpad first), put `  → Jamie agreed: "<his words>" (<date>), to <what was done>` as the first line under that `[~]` line, above its `plan:`. Use his words as he typed them. Then `node tools/issueCheck.mjs post <n>`, which must print `Closes #<n>`, and `gh issue close <n> --comment` with his words and what they agreed to.
-- **He wants the rest as its own issue.** Draft it in `/idea`'s shape in `.scratch/`, with a "Settled with Jamie" line carrying his words, `node tools/issueLint.mjs --file <draft>`, file it in the milestone CLAUDE.md's filing rule gives, then close the original with a comment naming the new one.
+- **He wants the rest as its own issue.** Draft it in `/idea`'s shape in `.scratch/`, with a "Settled with Jamie" line carrying his words, and file it with `node tools/fileIssue.mjs <draft>` (which lints it first, #1848) in the milestone CLAUDE.md's filing rule gives, then close the original with a comment naming the new one.
 - **He chooses between ways forward.** Record his words and the way chosen as a comment on the issue, so the next session to take it has them.
 - **He approves something a subagent filed** as needing his yes: a comment on that issue with his words.
 

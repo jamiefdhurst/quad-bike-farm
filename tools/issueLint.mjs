@@ -5,7 +5,10 @@
 //
 //   node tools/issueLint.mjs <n>              one open issue
 //   node tools/issueLint.mjs --all            every open issue not held back, then a count by problem
-//   node tools/issueLint.mjs --file <path>    a draft; Title: and Labels: (comma separated) lines at its top stand for what GitHub would hold
+//   node tools/issueLint.mjs --file <path>    a draft; Title:, Labels: (comma separated) and Milestone: lines at its top stand for what GitHub would hold
+//
+// A `❓ question` passes whatever it holds: it is not ready work and `/todo` never starts one, so it is linted once the label comes off (#1848).
+// Issues are filed through `tools/fileIssue.mjs`, which runs this first.
 //
 // One line per problem, saying what to do; exits 1 if there is any.
 
@@ -17,6 +20,9 @@ import { requirements } from './issueCheck.mjs';
 
 /** More lines of work than this and one session doesn't hold them well (#681 has 49). */
 export const MAX_WORK = 12;
+
+/** A question is not ready work, so the lint passes it until the label comes off (#1848). */
+export const QUESTION = '❓ question';
 
 /** Labels of issues that are kept but not worked, so `--all` leaves them out (the same four `tools/nextTodo.mjs` skips). */
 export const HELD_BACK = ['❓ question', '🧪 testing', '💤 later', '🤦‍♂️ wontfix'];
@@ -227,6 +233,7 @@ export function handsOff(body = '', self, lookup = () => undefined) {
 export function lint(issue, { exists = existsSync, verdict = () => undefined, lookup = () => undefined } = {}) {
   const { number, title = '', body = '' } = issue;
   const labels = (issue.labels ?? []).map((l) => l.name ?? l);
+  if (labels.includes(QUESTION)) return [];
   const tag = (check, list) => list.map((text) => ({ check, text }));
   return [
     ...tag('questions', questionsLeft(body)),
@@ -259,19 +266,37 @@ export function consoleVerdicts(lines, root = resolve(import.meta.dirname, '..')
 
 const gh = (...args) => execFileSync('gh', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 
-/** A draft file: `Title:` and `Labels:` lines at its top are the issue's title and labels, the rest its body. */
+/** A draft file: `Title:`, `Labels:` and `Milestone:` lines at its top are the issue's title, labels and milestone, the rest its body. */
 export function readDraft(text = '') {
   const lines = text.split('\n');
-  const issue = { number: undefined, title: '', labels: [], body: '' };
+  const issue = { number: undefined, title: '', labels: [], milestone: '', body: '' };
   let i = 0;
   for (; i < lines.length; i++) {
-    const m = /^(title|labels):\s*(.*)$/i.exec(lines[i]);
+    const m = /^(title|labels|milestone):\s*(.*)$/i.exec(lines[i]);
     if (!m) break;
-    if (m[1].toLowerCase() === 'title') issue.title = m[2].trim();
+    const key = m[1].toLowerCase();
+    if (key === 'title') issue.title = m[2].trim();
+    else if (key === 'milestone') issue.milestone = m[2].trim();
     else issue.labels = m[2].split(',').map((s) => ({ name: s.trim() })).filter((l) => l.name);
   }
   issue.body = lines.slice(i).join('\n').replace(/^\n+/, '');
   return issue;
+}
+
+/** Looks an issue up on GitHub once, giving it only while open (for the hands-off check). */
+export function ghLookup(run = gh) {
+  const cache = new Map();
+  return (n) => {
+    if (!cache.has(n)) {
+      try {
+        const o = JSON.parse(run('issue', 'view', String(n), '--json', 'state,title,body'));
+        cache.set(n, o.state === 'OPEN' ? o : undefined);
+      } catch {
+        cache.set(n, undefined);
+      }
+    }
+    return cache.get(n);
+  };
 }
 
 function main(args) {
@@ -292,18 +317,7 @@ function main(args) {
     console.error('usage: node tools/issueLint.mjs <issue> | --all | --file <path>');
     process.exit(2);
   }
-  const cache = new Map();
-  const lookup = args[0] === '--all' ? lookupFrom(open) : (n) => {
-    if (!cache.has(n)) {
-      try {
-        const o = JSON.parse(gh('issue', 'view', String(n), '--json', 'state,title,body'));
-        cache.set(n, o.state === 'OPEN' ? o : undefined);
-      } catch {
-        cache.set(n, undefined);
-      }
-    }
-    return cache.get(n);
-  };
+  const lookup = args[0] === '--all' ? lookupFrom(open) : ghLookup();
   const verdict = consoleVerdicts([...new Set(issues.flatMap((i) => consoleLines(i.body)))]);
   const counts = {};
   let bad = 0;
