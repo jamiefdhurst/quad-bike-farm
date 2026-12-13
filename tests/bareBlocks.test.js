@@ -67,6 +67,7 @@ const NOT_MODELS = {
   'world/landmarkProps.js: buildFieldLandmarks': 'calls each field landmark\'s builder in turn; each is built on its own ("loneOak", "oldGateposts", "deadElm", "farPond", "castRoller", "loneAsh", "brookAlders", "bigOaks", "pollardOak")',
   'world/props.js: buildProps': 'calls every world builder above in turn; each of them is built on its own',
   'items/dipView.js: DipView': 'shows the dipstick, the rag, the tank\'s neck and the stick from dipModels.js, which are built on their own',
+  'workshop/partModels.js: PartShelf': 'a store of the held parts at every reading, made with the bench (#1806); each is one of the part models built here already',
   'workshop/heldPart.js: HeldPart': 'logic only: the part you hold up at the bench, between its look step and your choice (its models are partModels.js)',
   'items/baleSpike.js: SpikeLift': 'logic only: where the spike\'s plate is (the spike is part of the tractor\'s model)',
   'items/baleSpike.js: BaleYard': 'logic only: where the bales are',
