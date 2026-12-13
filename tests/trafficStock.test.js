@@ -18,16 +18,16 @@ beforeAll(async () => {
 afterEach(() => vi.restoreAllMocks());
 
 /**
- * A clock that moves on with the work: 0.05 ms for each node copied (three.js's `clone`) and a little for each reading, so a budget is spent after
+ * A clock that moves on with the work: 0.05 ms for each node copied (three.js's `copy`) and a little for each reading, so a budget is spent after
  * a known amount of work, the same on any machine, and a step that ignored it would show.
  */
 const workClock = () => {
   let reads = 0;
   let copied = 0;
-  const clone = THREE.Object3D.prototype.clone;
-  vi.spyOn(THREE.Object3D.prototype, 'clone').mockImplementation(function (recursive) {
+  const copy = THREE.Object3D.prototype.copy;
+  vi.spyOn(THREE.Object3D.prototype, 'copy').mockImplementation(function (source, recursive) {
     copied++;
-    return clone.call(this, recursive);
+    return copy.call(this, source, recursive);
   });
   const at = () => copied * 0.05 + reads * 0.001;
   return { now: () => (reads++, at()), get t() { return at(); } };
@@ -169,5 +169,37 @@ describe('the traffic waits for its bodies (#1783)', () => {
     k.ready = () => true;
     for (let i = 0; i < 6000 && !k.group; i++) k.update(0.1, { darkness: 0, fine: true, watchers: [], blockers: [] });
     expect(k.group).not.toBeNull();
+  });
+});
+
+describe('a copy that builds nothing (#1827)', () => {
+  /** Counts geometries and materials made while `fn` runs, by the flag three.js sets in each one's constructor, as tools/builtInPlay.mjs does. */
+  const made = (fn) => {
+    const counts = { isBufferGeometry: 0, isMaterial: 0 };
+    for (const k of Object.keys(counts)) {
+      Object.defineProperty(Object.prototype, k, {
+        configurable: true,
+        set(v) {
+          counts[k]++;
+          Object.defineProperty(this, k, { value: v, writable: true, configurable: true, enumerable: true });
+        },
+      });
+    }
+    try {
+      fn();
+    } finally {
+      for (const k of Object.keys(counts)) delete Object.prototype[k];
+    }
+    return counts;
+  };
+
+  it('makes no geometry or material copying a body, a sprite or a line', async () => {
+    const { buildVehicleBody } = await import('../src/world/trafficView.js');
+    const { object } = buildVehicleBody('crag', 0x2f3b45, 'N481 RRD');
+    object.add(new THREE.Sprite(new THREE.SpriteMaterial()), new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial()));
+    let copy;
+    expect(made(() => (copy = new SliceClone(object).finish()))).toEqual({ isBufferGeometry: 0, isMaterial: 0 });
+    const kinds = (root) => { const k = []; root.traverse((o) => k.push(`${o.type}:${o.geometry?.uuid ?? ''}:${o.material?.uuid ?? ''}`)); return k; };
+    expect(kinds(copy)).toEqual(kinds(object));
   });
 });
