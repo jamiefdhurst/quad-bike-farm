@@ -25,7 +25,6 @@ export const KNOWN_MAKERS = {
   'src/vehicle/detail/belts.js': { issue: 1781, makes: 'up to 360 geometries, 3 materials in a smoke run' },
   'src/vehicle/mirrorView.js': { issue: 1784, makes: 'up to 38 programs, 23 textures, 11 render targets, 11 geometries, 11 materials in a smoke run' },
   'src/world/sliceClone.js': { issue: 1827, makes: 'up to 3386 geometries, 3408 materials in a smoke run' }, // the lane's spares copied in play (#1783), first reached once its traffic was built behind the card (#1429; Jamie, 12 December 2026: yes)
-  'src/world/staticMerge.js': { issue: 1804, makes: 'up to 1,513 geometries, 2 materials in a smoke run' },
   'Game.frame src/game.js': { issue: 1805, makes: 'up to 74 shader programs in a smoke run, linked as it draws: the materials that need them are made elsewhere' },
   'Game.updateCoolantLeak src/game.js': { issue: 1806, makes: 'a coolant puddle, 1 geometry and 1 material, when a leak starts' },
   'src/world/farDetail.js': { issue: 1805, makes: 'up to 21 materials, 9 textures, 6 programs in a smoke run' },
