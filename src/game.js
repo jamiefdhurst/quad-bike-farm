@@ -243,6 +243,7 @@ import { steamParams, STEAM_PARAM_RANGES, teaTemperature, steamAmount } from './
 import { Flask, FLASK_PARAM_RANGES } from './npc/flask.js';
 import { Lunch, LUNCH_PARAM_RANGES, whereToEat } from './npc/lunch.js';
 import { buildLunchBag } from './items/lunchBag.js';
+import { coolantLook } from './start/propsAhead.js';
 import { BiscuitTinView } from './world/biscuitTinView.js';
 import { carryParams, CARRY_PARAM_RANGES, carryWeight } from './npc/carrying.js';
 import { dealPoloOpen } from './npc/polo.js';
@@ -7516,7 +7517,8 @@ export class Game {
       const size = unit.engine.coolantPuddle;
       let patch = this.coolantPatches.get(unit.id);
       if (!patch && size > 0) {
-        patch = new THREE.Mesh(new THREE.CircleGeometry(0.5, 20).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x4f7a4a, roughness: 0.1, transparent: true, opacity: 0.4, depthWrite: false }));
+        this.coolantLook ??= coolantLook(); // made behind the start card (start/propsAhead.js), shared by every puddle (#1806)
+        patch = new THREE.Mesh(this.coolantLook.shape, this.coolantLook.material);
         patch.renderOrder = 1;
         patch.userData.fresh = true;
         this.scene.add(patch);
@@ -8955,6 +8957,11 @@ export class Game {
     return { where, spot: nearestSpot(where === 'barn' ? barn : outside, [where === 'barn' ? 'shelter' : 'bale'], here, new Set(), 200) ?? barn[0] ?? null };
   }
 
+  /** A girl's lunch bag: made once, behind the start card (start/propsAhead.js), and brought out each lunchtime (#1806). */
+  lunchBag(id) {
+    return ((this.lunchBags ??= {})[id] ??= buildLunchBag(id === 'amy' ? 0xd9cfae : 0xb9c6d4));
+  }
+
   /** Acts on lunch (npc/lunch.js): she goes for her bag or the tin, takes the bag to where she eats, tucks in, shares with you, finishes. */
   handleLunchEvent(e) {
     if (!e) return;
@@ -8966,7 +8973,8 @@ export class Game {
       c.hold('lunch', 'having her lunch');
       c.voice.say('lunchOffer', { force: true });
       const car = this.lunchCar(id);
-      const bag = buildLunchBag(id === 'amy' ? 0xd9cfae : 0xb9c6d4);
+      const bag = this.lunchBag(id);
+      bag.rotation.set(0, 0, 0);
       this.scene.add(bag);
       this.lunchWhere[id] = { bag };
       const rear = car ? car.model.localToWorld(new THREE.Vector3(0, 0, -2.4)) : c.root.position.clone();

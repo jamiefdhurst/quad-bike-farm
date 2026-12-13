@@ -21,8 +21,18 @@ const materials = () =>
     dark: new THREE.MeshStandardMaterial({ color: 0x1b1b1b, roughness: 0.7, metalness: 0.4 }),
   });
 
+// Every strap of a kind is the same, so its pieces' geometries are made once and shared: the first strap of each is made with the rack host, at
+// load (prepareRackStraps), and a strap done up in play only puts meshes together (#1806).
+const geometries = new Map();
+const boxGeometry = (w, h, d) => {
+  const key = `${w},${h},${d}`;
+  let g = geometries.get(key);
+  if (!g) geometries.set(key, (g = new THREE.BoxGeometry(w, h, d)));
+  return g;
+};
+
 const box = (w, h, d, mat, x, y, z) => {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  const m = new THREE.Mesh(boxGeometry(w, h, d), mat);
   m.position.set(x, y, z);
   return m;
 };
@@ -64,4 +74,9 @@ export function buildRackStrap(kind) {
   const m = materials();
   for (const along of fit.at) g.add(band(fit, along, m));
   return g;
+}
+
+/** Makes every kind of strap once, so its geometries and materials are there before play (#1806). */
+export function prepareRackStraps() {
+  for (const kind of Object.keys(STRAP_FITS)) buildRackStrap(kind);
 }

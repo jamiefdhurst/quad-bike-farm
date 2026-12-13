@@ -13,6 +13,8 @@ import { RideAudio } from '../audio/rideAudio.js';
 import { DEFAULT_AUDIO_PARAMS, AUDIO_PARAM_RANGES } from '../audio/audioParams.js';
 import { ExhaustSmoke, DEFAULT_SMOKE_PARAMS, SMOKE_PARAM_RANGES } from '../effects/exhaustSmoke.js';
 import { DustCloud } from '../effects/dustCloud.js';
+import { MudSpray } from '../effects/mudSpray.js';
+import { MudRuts } from '../effects/mudRuts.js';
 import { QuadMud, DEFAULT_MUD_PARAMS, MUD_PARAM_RANGES, MUD_STATE_RANGES } from '../effects/quadMud.js';
 import { WEAR_LOOK_RANGES } from '../effects/mudCoat.js';
 import { Quad } from './quad.js';
@@ -46,6 +48,13 @@ const STEAM_SMOKE = { opacity: 1.2, maxPerSecond: 40, lifeMin: 0.8, lifeMax: 2.4
  * A vehicle's smoke systems: its exhaust, its radiator's steam if it is water-cooled and the steam off a hot engine, hidden until it is first wanted.
  * Built with the vehicle, or ahead of time in a holder of their own for one that arrives in play (looksAhead.js, #1801).
  */
+/** A vehicle's dust and mud (its spray and its ruts), in `scene`: made with it, or ahead of it for one that arrives in play (looksAhead.js, #1806). */
+export function unitEffects(spec, scene, world) {
+  const ground = (x, z) => world.groundHeightAt(x, z);
+  const mudParams = { ...DEFAULT_MUD_PARAMS, ...spec.mud };
+  return { dust: new DustCloud(scene, ground, world.dustParams), mudParams, spray: new MudSpray(scene, ground, mudParams), ruts: new MudRuts(scene, ground, mudParams) };
+}
+
 export function unitSmokes(spec, scene, world) {
   const groundAt = (x, z) => world.groundHeightAt(x, z);
   const waterCooled = { ...DEFAULT_ENGINE_PARAMS, ...spec.engine }.waterCooled;
@@ -204,8 +213,12 @@ export class QuadUnit {
     this.world = world;
     this.engineAt = new THREE.Vector3(); // scratch: where a hot engine's steam leaves
     this.dustAt = new THREE.Vector3(); // scratch: where dust lifts, behind the quad
-    this.dustCloud = new DustCloud(scene, (x, z) => world.groundHeightAt(x, z), world.dustParams);
-    this.mud = new QuadMud({ scene, world, quad: this.quad, sport: spec.style?.startsWith('sport'), params: { ...DEFAULT_MUD_PARAMS, ...spec.mud }, coat: look?.coat ?? null });
+    const fx = look?.effects ?? unitEffects(spec, scene, world);
+    if (look) scene.add(fx.dust.points, fx.spray.points, fx.ruts.mesh); // made ahead in a holder of their own, as its smoke is (#1806)
+    this.dustCloud = fx.dust;
+    if (look?.screenRain) this.screenRain = look.screenRain; // its glass's rain and mist, made with its look (start/propsAhead.js)
+    if (look?.cabMist) this.cabMist = look.cabMist;
+    this.mud = new QuadMud({ scene, world, quad: this.quad, sport: spec.style?.startsWith('sport'), params: fx.mudParams, coat: look?.coat ?? null, spray: fx.spray, ruts: fx.ruts });
     // The mud coat swaps every body material for a copy, so the seat's frost has to tint that copy.
     const seat = this.quad.model.userData.seatMaterial;
     const seatCopy = seat && this.mud.coat?.bodyCopies?.get(seat);

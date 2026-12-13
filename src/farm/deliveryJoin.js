@@ -88,13 +88,19 @@ export function addLateQuad(game, spawn, spec, id, look = null) {
  * a UTV its bed, riders and load; a Tor, Crag or car its benches, riders and load space or hatch; and the snow chains' wheels where they fit. A second of a
  * kind shares the first's tunings, as one bought the day before does.
  */
+/** A tractor's tow chain, on its drawbar's pin. */
+export const tractorChain = (game, tractor) =>
+  new Chain({ scene: game.scene, tractor, anchor: (q) => q.localToWorld(0, TRACTOR_GROUND_OFFSET + 0.52, -1.5), params: game.chainParams });
+
 export function fitOutBig(game, b) {
   const quad = b.unit.quad;
   const ground = (x, z) => game.world.heightAt(x, z);
   const nth = game.bigs.list.filter((x) => x.kind === b.kind).indexOf(b);
   if (b.kind === 'tractor') {
     b.mount = new TractorMount(quad, ground);
-    b.chain = new Chain({ scene: game.scene, tractor: quad, anchor: (q) => q.localToWorld(0, TRACTOR_GROUND_OFFSET + 0.52, -1.5), params: game.chainParams });
+    b.chain = game.spareChain ?? tractorChain(game, quad); // the spare made behind a card (start/propsAhead.js, #1806)
+    b.chain.tractor = quad;
+    game.spareChain = null;
     game.podRack.allow(b.unit.id);
   } else if (b.kind === 'utv') {
     b.bed = new UtvBed(game.utvBedParams);

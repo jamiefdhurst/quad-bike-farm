@@ -30,15 +30,38 @@ function dotTexture() {
 
 const _p = new THREE.Vector3();
 
+// A mug's pieces and each colour's china, made once and shared by every mug made (#1806): a mug is made in play each time a girl brews up.
+// The game's colours are made with the Mugs, at load (MUG_COLOURS).
+export const MUG_COLOURS = [0x3a6ea5, 0xb8322a, 0xe6dfd0];
+let mugKit = null;
+const china = new Map();
+
+function mugParts() {
+  mugKit ??= {
+    body: new THREE.CylinderGeometry(0.038, 0.034, 0.09, 16),
+    tea: new THREE.CircleGeometry(0.033, 16).rotateX(-Math.PI / 2),
+    handle: new THREE.TorusGeometry(0.024, 0.006, 8, 14, Math.PI),
+    teaLook: new THREE.MeshStandardMaterial({ color: 0x6b3d1c, roughness: 0.15 }),
+  };
+  return mugKit;
+}
+
+function chinaFor(colour) {
+  let m = china.get(colour);
+  if (!m) china.set(colour, (m = new THREE.MeshStandardMaterial({ color: colour, roughness: 0.35 })));
+  return m;
+}
+
 function buildMug(colour) {
   const g = new THREE.Group();
   g.name = 'mug';
-  const china = new THREE.MeshStandardMaterial({ color: colour, roughness: 0.35 });
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.034, 0.09, 16), china);
+  const kit = mugParts();
+  const look = chinaFor(colour);
+  const body = new THREE.Mesh(kit.body, look);
   body.position.y = 0.045;
-  const tea = new THREE.Mesh(new THREE.CircleGeometry(0.033, 16).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x6b3d1c, roughness: 0.15 }));
+  const tea = new THREE.Mesh(kit.tea, kit.teaLook);
   tea.position.y = 0.083;
-  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.006, 8, 14, Math.PI), china);
+  const handle = new THREE.Mesh(kit.handle, look);
   handle.rotation.z = -Math.PI / 2;
   handle.position.set(0.04, 0.047, 0);
   for (const m of [body, tea, handle]) {
@@ -93,6 +116,8 @@ export class Mugs {
     this.falling = []; // { mug, vel, spin }
     this.stains = []; // { mesh, left, mug }
     this.stainMat = new THREE.MeshStandardMaterial({ color: 0x4a2b14, roughness: 0.2, transparent: true, opacity: 0.8, depthWrite: false });
+    mugParts();
+    for (const c of MUG_COLOURS) chinaFor(c);
   }
 
   /** A new mug in the scene, for a girl to carry. */
