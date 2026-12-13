@@ -5,7 +5,8 @@ import { boardFont } from '../world/boardFont.js';
 // under it (some crossed out and written again), each key on its own ring with a fob (a plastic tag, a bottle opener, a loop of baler
 // twine), and the spares on a hook of their own at the end under a tie-on paper label. Grimy round the hooks where hands have been.
 // Origin on the floor under the middle of the board, its back against the wall, facing +z. `setKeys` shows which keys are hanging, so a
-// key that is out leaves its hook empty.
+// key that is out leaves its hook empty. Built once with the game and laid out again in place as vehicles come and go (`setNames`), its pieces
+// shared, so neither a new vehicle nor a key dropped in the grass builds anything in play (#1806).
 
 export const HOOK_GAP = 0.14; // metres between hooks along a row: room for a name in marker under each
 export const HOOKS_PER_ROW = 8;
@@ -13,9 +14,15 @@ const ROW_GAP = 0.22; // metres between rows: the key hanging, then its name und
 const SPARES_WIDTH = 0.24; // the end of the board kept for the spares hook
 const BOARD_Y = 1.5; // the middle of the board above the floor: eye height for whoever comes in at the doors
 const PLY = 0.018;
-const PX = 500; // texture pixels a metre
+const PX = 500; // the face is drawn as if at this many pixels a metre, then fitted to its canvas
+const CANVAS = { w: 1024, h: 512 }; // the face's canvas, the same size whatever the board's: two rows of eight is 1.42 by 0.51 m
+const SLOTS = 24; // hooks made with the board: a vehicle bought past these adds one, made in play
 
 const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, ...o });
+// The hooks' and keys' pieces, each made once and shared by every hook, key and key left in the grass.
+const made = new Map();
+const shared = (key, make) => made.get(key) ?? made.set(key, make()).get(key);
+const tagMat = (colour) => shared(`tag${colour}`, () => mat(colour, { roughness: 0.5 }));
 const BRASS = mat(0xb4914a, { roughness: 0.4, metalness: 0.7 });
 const STEEL = mat(0xb9bcbe, { roughness: 0.35, metalness: 0.8 });
 const RUBBER = mat(0x1d1d1f, { roughness: 0.7 });
@@ -44,13 +51,11 @@ export function keyBoardLayout(count) {
 export const fobFor = (i) => FOBS[(i * 7 + 2) % FOBS.length];
 
 /** The board's face: ply with its grain and plies at the edge, marker labels under each hook, the spares written on, and grime where hands go. */
-function boardTexture(names, layout, random) {
+function drawFace(c, names, layout, random) {
   const w = Math.round(layout.width * PX);
   const h = Math.round(layout.height * PX);
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
   const ctx = c.getContext('2d');
+  ctx.setTransform(c.width / w, 0, 0, c.height / h, 0, 0); // drawn at PX a metre and stretched to the canvas; the board's face stretches it back
   ctx.fillStyle = '#c4a173';
   ctx.fillRect(0, 0, w, h);
   for (let i = 0; i < 160; i++) {
@@ -148,26 +153,22 @@ function boardTexture(names, layout, random) {
   ctx.fillRect(0, h - 3, w, 3);
   ctx.fillRect(0, 0, 3, h);
   ctx.fillRect(w - 3, 0, 3, h);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
-  return t;
 }
 
 /** A brass cup hook screwed into the board: a short shank out from the face and a cup turned up at its end. */
 function cupHook(scale = 1) {
   const g = new THREE.Group();
-  const shank = new THREE.Mesh(new THREE.CylinderGeometry(0.0022 * scale, 0.0022 * scale, 0.02 * scale, 6), BRASS);
+  const shank = new THREE.Mesh(shared(`shank${scale}`, () => new THREE.CylinderGeometry(0.0022 * scale, 0.0022 * scale, 0.02 * scale, 6)), BRASS);
   shank.name = 'key-shank';
   shank.rotation.x = Math.PI / 2;
   shank.position.z = 0.01 * scale;
   g.add(shank);
-  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.0045 * scale, 0.0045 * scale, 0.002, 8), BRASS);
+  const collar = new THREE.Mesh(shared(`collar${scale}`, () => new THREE.CylinderGeometry(0.0045 * scale, 0.0045 * scale, 0.002, 8)), BRASS);
   collar.name = 'key-collar';
   collar.rotation.x = Math.PI / 2;
   collar.position.z = 0.003;
   g.add(collar);
-  const cup = new THREE.Mesh(new THREE.TorusGeometry(0.008 * scale, 0.0022 * scale, 5, 10, Math.PI), BRASS);
+  const cup = new THREE.Mesh(shared(`cup${scale}`, () => new THREE.TorusGeometry(0.008 * scale, 0.0022 * scale, 5, 10, Math.PI)), BRASS);
   cup.name = 'key-cup';
   cup.rotation.set(0, Math.PI / 2, Math.PI); // the half ring in the plane out from the board, its open side up
   cup.position.set(0, 0, 0.02 * scale + 0.008 * scale - 0.002);
@@ -178,7 +179,7 @@ function cupHook(scale = 1) {
 /** A key on its split ring with its fob, hanging from a point at the origin (the bottom of a hook's cup), in the board's plane. */
 export function buildHungKey(fob, colour = TAG_COLOURS[0], random = Math.random) {
   const g = new THREE.Group();
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.011, 0.0011, 4, 14), STEEL);
+  const ring = new THREE.Mesh(shared('ring', () => new THREE.TorusGeometry(0.011, 0.0011, 4, 14)), STEEL);
   ring.name = 'key-ring';
   ring.position.y = -0.011;
   g.add(ring);
@@ -186,17 +187,17 @@ export function buildHungKey(fob, colour = TAG_COLOURS[0], random = Math.random)
   const key = new THREE.Group();
   key.position.set(0.003, -0.02, 0.003);
   key.rotation.z = (random() - 0.5) * 0.3;
-  const head = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.005, 10), RUBBER);
+  const head = new THREE.Mesh(shared('head', () => new THREE.CylinderGeometry(0.011, 0.011, 0.005, 10)), RUBBER);
   head.name = 'key-head';
   head.rotation.x = Math.PI / 2;
   head.position.y = -0.008;
   key.add(head);
-  const blade = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.03, 0.0018), STEEL);
+  const blade = new THREE.Mesh(shared('blade', () => new THREE.BoxGeometry(0.006, 0.03, 0.0018)), STEEL);
   blade.name = 'key-blade';
   blade.position.y = -0.032;
   key.add(blade);
   for (let i = 0; i < 3; i++) {
-    const cut = new THREE.Mesh(new THREE.BoxGeometry(0.0025, 0.0035, 0.0012), STEEL); // thinner than the blade, so its faces sit inside the blade's
+    const cut = new THREE.Mesh(shared('cut', () => new THREE.BoxGeometry(0.0025, 0.0035, 0.0012)), STEEL); // thinner than the blade, so its faces sit inside the blade's
     cut.name = 'key-cut';
     cut.position.set(0.0035, -0.024 - i * 0.007, 0);
     key.add(cut);
@@ -207,35 +208,35 @@ export function buildHungKey(fob, colour = TAG_COLOURS[0], random = Math.random)
   f.position.set(-0.003, -0.02, -0.002);
   f.rotation.z = (random() - 0.5) * 0.25;
   if (fob === 'tag') {
-    const tag = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.042, 0.003), mat(colour, { roughness: 0.5 }));
+    const tag = new THREE.Mesh(shared('tag', () => new THREE.BoxGeometry(0.022, 0.042, 0.003)), tagMat(colour));
     tag.name = 'key-tag';
     tag.position.y = -0.026;
     f.add(tag);
-    const eye = new THREE.Mesh(new THREE.TorusGeometry(0.0035, 0.0012, 4, 8), mat(colour, { roughness: 0.5 }));
+    const eye = new THREE.Mesh(shared('eye', () => new THREE.TorusGeometry(0.0035, 0.0012, 4, 8)), tagMat(colour));
     eye.name = 'key-eye';
     eye.position.y = -0.003;
     f.add(eye);
   } else if (fob === 'opener') {
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.05, 0.002), STEEL);
+    const body = new THREE.Mesh(shared('opener', () => new THREE.BoxGeometry(0.018, 0.05, 0.002)), STEEL);
     body.name = 'key-body';
     body.position.y = -0.03;
     f.add(body);
-    const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.007, 0.002, 4, 10, Math.PI * 1.4), STEEL);
+    const mouth = new THREE.Mesh(shared('mouth', () => new THREE.TorusGeometry(0.007, 0.002, 4, 10, Math.PI * 1.4)), STEEL);
     mouth.name = 'key-mouth';
     mouth.position.set(0, -0.058, 0);
     mouth.rotation.z = -Math.PI * 0.2;
     f.add(mouth);
   } else if (fob === 'twine') {
-    const loop = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.0016, 4, 16), TWINE);
+    const loop = new THREE.Mesh(shared('loop', () => new THREE.TorusGeometry(0.03, 0.0016, 4, 16)), TWINE);
     loop.name = 'key-loop';
     loop.scale.set(0.35, 1, 1);
     loop.position.y = -0.03;
     f.add(loop);
-    const knot = new THREE.Mesh(new THREE.SphereGeometry(0.004, 6, 4), TWINE);
+    const knot = new THREE.Mesh(shared('knot', () => new THREE.SphereGeometry(0.004, 6, 4)), TWINE);
     knot.name = 'key-knot';
     knot.position.y = -0.059;
     f.add(knot);
-    const end = new THREE.Mesh(new THREE.CylinderGeometry(0.0013, 0.0013, 0.02, 4), TWINE);
+    const end = new THREE.Mesh(shared('end', () => new THREE.CylinderGeometry(0.0013, 0.0013, 0.02, 4)), TWINE);
     end.name = 'key-end';
     end.position.set(0.004, -0.069, 0);
     end.rotation.z = 0.4;
@@ -247,66 +248,61 @@ export function buildHungKey(fob, colour = TAG_COLOURS[0], random = Math.random)
 
 /**
  * The board, with a hook for each of `names` (the vehicles' names, in order) and the spares hook. `userData.setKeys(on, spares)` shows the
- * keys: `on[i]` whether hook i's key is hanging, `spares` how many spares are on their hook.
+ * keys: `on[i]` whether hook i's key is hanging, `spares` how many spares are on their hook. `userData.setNames(names, random)` lays it out
+ * again for other vehicles, in place: the board is stretched to its new size, its face drawn again on the same canvas, and the hooks moved.
  */
 export function buildKeyBoardModel(names = ['Farm 300', 'Bruin', 'Hornet'], random = Math.random) {
-  const layout = keyBoardLayout(names.length);
   const root = new THREE.Group();
   root.name = 'keyBoard';
-  const face = boardTexture(names, layout, random);
-  const board = new THREE.Mesh(new THREE.BoxGeometry(layout.width, layout.height, PLY), mat(0xffffff, { map: face })); // the sawn edges take the face's dark rim
-  board.position.set(0, BOARD_Y, PLY / 2 + 0.002);
+  const canvas = document.createElement('canvas');
+  canvas.width = CANVAS.w;
+  canvas.height = CANVAS.h;
+  const face = new THREE.CanvasTexture(canvas);
+  face.colorSpace = THREE.SRGBColorSpace;
+  face.anisotropy = 4;
+  const board = new THREE.Mesh(new THREE.BoxGeometry(1, 1, PLY), mat(0xffffff, { map: face })); // stretched to the layout; the sawn edges take the face's dark rim
   board.castShadow = true;
   root.add(board);
   const front = PLY + 0.002;
   // Four screws through the corners into the wall, their heads a little proud of the ply.
-  for (const sx of [-1, 1]) {
-    for (const sy of [-1, 1]) {
-      const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.002, 8), SCREW);
-      screw.name = 'key-screw';
-      screw.rotation.x = Math.PI / 2;
-      screw.position.set(sx * (layout.width / 2 - 0.02), BOARD_Y + sy * (layout.height / 2 - 0.02), front + 0.001);
-      root.add(screw);
-      const slot = new THREE.Mesh(new THREE.BoxGeometry(0.007, 0.0012, 0.0006), RUBBER);
-      slot.name = 'key-slot';
-      slot.position.set(screw.position.x, screw.position.y, front + 0.0022);
-      slot.rotation.z = random() * Math.PI;
-      root.add(slot);
-    }
+  const screws = [];
+  for (let i = 0; i < 4; i++) {
+    const screw = new THREE.Mesh(shared('screw', () => new THREE.CylinderGeometry(0.0045, 0.0045, 0.002, 8)), SCREW);
+    screw.name = 'key-screw';
+    screw.rotation.x = Math.PI / 2;
+    root.add(screw);
+    const slot = new THREE.Mesh(shared('slot', () => new THREE.BoxGeometry(0.007, 0.0012, 0.0006)), RUBBER);
+    slot.name = 'key-slot';
+    slot.rotation.z = random() * Math.PI;
+    root.add(slot);
+    screws.push([screw, slot]);
   }
-  const keys = [];
-  layout.hooks.forEach((hk, i) => {
-    const hook = cupHook();
-    hook.position.set(hk.x, BOARD_Y + hk.y, front);
-    root.add(hook);
-    const key = buildHungKey(fobFor(i), TAG_COLOURS[(i * 3) % TAG_COLOURS.length], random);
-    key.position.set(hk.x, BOARD_Y + hk.y - 0.006, front + 0.024);
-    root.add(key);
-    keys.push(key);
-  });
+  // A hook and its key for each vehicle, made for SLOTS of them; one out of use is off the board.
+  const slots = [];
+  const slotAt = (i) => {
+    while (slots.length <= i) {
+      const k = slots.length;
+      slots.push({ hook: cupHook(), key: buildHungKey(fobFor(k), TAG_COLOURS[(k * 3) % TAG_COLOURS.length], random) });
+    }
+    return slots[i];
+  };
+  slotAt(SLOTS - 1);
   // The spares: a bigger hook with a bunch on one ring, and a manila tag tied on with string.
-  const sp = layout.spares;
   const big = cupHook(1.6);
-  big.position.set(sp.x, BOARD_Y + sp.y, front);
   root.add(big);
   const bunch = new THREE.Group();
-  bunch.position.set(sp.x, BOARD_Y + sp.y - 0.01, front + 0.036);
   const bigRing = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.0015, 4, 16), STEEL);
   bigRing.name = 'key-bigRing';
   bigRing.position.y = -0.02;
   bunch.add(bigRing);
   const spareKeys = [];
-  const most = Math.min(6, names.length);
-  for (let i = 0; i < most; i++) {
+  for (let i = 0; i < 6; i++) {
     const k = buildHungKey(i % 3 === 0 ? 'tag' : 'none', TAG_COLOURS[(i + 1) % TAG_COLOURS.length], random);
-    k.position.set((i - (most - 1) / 2) * 0.004, -0.032, i * 0.0013); // each a little in front of the last, as they lie on the ring
-    k.rotation.z = (i - (most - 1) / 2) * 0.32; // fanned out round the ring, so each one shows
     bunch.add(k);
     spareKeys.push(k);
   }
   root.add(bunch);
   const label = new THREE.Group();
-  label.position.set(sp.x + 0.07, BOARD_Y + sp.y - 0.02, front + 0.003); // tied to the ring, hanging clear of the bunch to its right
   label.rotation.z = 0.15;
   const card = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.07, 0.0008), mat(0xffffff, { map: tagTexture(), roughness: 0.95 }));
   card.name = 'key-card';
@@ -322,12 +318,48 @@ export function buildKeyBoardModel(names = ['Farm 300', 'Bruin', 'Hornet'], rand
   string.rotation.z = 1.35;
   label.add(string);
   root.add(label);
-  root.userData.layout = layout;
+  let most = 0;
+  let keys = [];
+  root.userData.setNames = (list, draw = random) => {
+    const layout = keyBoardLayout(list.length);
+    root.userData.layout = layout;
+    drawFace(canvas, list, layout, draw);
+    face.needsUpdate = true;
+    board.scale.set(layout.width, layout.height, 1);
+    board.position.set(0, BOARD_Y, PLY / 2 + 0.002);
+    screws.forEach(([screw, slot], i) => {
+      const sx = i < 2 ? -1 : 1;
+      const sy = i % 2 ? 1 : -1;
+      screw.position.set(sx * (layout.width / 2 - 0.02), BOARD_Y + sy * (layout.height / 2 - 0.02), front + 0.001);
+      slot.position.set(screw.position.x, screw.position.y, front + 0.0022);
+    });
+    for (const { hook, key } of slots) root.remove(hook, key);
+    keys = layout.hooks.map((hk, i) => {
+      const { hook, key } = slotAt(i);
+      hook.position.set(hk.x, BOARD_Y + hk.y, front);
+      key.position.set(hk.x, BOARD_Y + hk.y - 0.006, front + 0.024);
+      key.visible = true; // hanging until setKeys says otherwise, as a board just built is
+      root.add(hook, key);
+      return key;
+    });
+    const sp = layout.spares;
+    big.position.set(sp.x, BOARD_Y + sp.y, front);
+    bunch.position.set(sp.x, BOARD_Y + sp.y - 0.01, front + 0.036);
+    most = Math.min(6, list.length);
+    spareKeys.forEach((k, i) => {
+      k.position.set((i - (most - 1) / 2) * 0.004, -0.032, i * 0.0013); // each a little in front of the last, as they lie on the ring
+      k.rotation.z = (i - (most - 1) / 2) * 0.32; // fanned out round the ring, so each one shows
+      k.visible = i < most;
+    });
+    bunch.visible = true;
+    label.position.set(sp.x + 0.07, BOARD_Y + sp.y - 0.02, front + 0.003); // tied to the ring, hanging clear of the bunch to its right
+  };
   root.userData.setKeys = (on = [], spares = most) => {
     keys.forEach((k, i) => (k.visible = !!on[i]));
-    spareKeys.forEach((k, i) => (k.visible = i < spares));
+    spareKeys.forEach((k, i) => (k.visible = i < Math.min(spares, most)));
     bunch.visible = spares > 0;
   };
+  root.userData.setNames(names);
   return root;
 }
 

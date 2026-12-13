@@ -37,7 +37,8 @@ export class KeyBoard {
       feedback: 'paper',
       interact: () => this.open(),
     });
-    this.lyingModels = {}; // vehicle id -> { model, proxy } for a key left in the grass, made the first time one is
+    this.lyingModels = {}; // vehicle id -> { model, proxy } for a key left in the grass, made the first time one is, of the board's own pieces
+    this.lyingShape = [new THREE.BoxGeometry(0.4, 0.3, 0.4), new THREE.MeshBasicMaterial({ visible: false })]; // every lying key's proxy (#1806)
     this.seen = {}; // vehicle id -> who was on it when last looked, kept while it is left running
     this.off = {}; // vehicle id -> true once whoever was on it has got off (so Jess's pocket is rolled once a getting off)
     this.look = 0;
@@ -61,17 +62,17 @@ export class KeyBoard {
     return label.replace(/^the /i, '');
   }
 
-  /** The board for the vehicles there are hooks for now, built again when one comes or goes. */
+  /** The board for the vehicles there are hooks for now: built once, and laid out again in place when one comes or goes (#1806). */
   buildModel() {
     const game = this.game;
-    if (this.model) {
-      game.scene.remove(this.model);
-      this.model.traverse((o) => o.geometry?.dispose());
+    const names = this.ids.map((id) => this.nameOf(id));
+    if (this.model) this.model.userData.setNames(names, createRandom(0x4b3d));
+    else {
+      this.model = buildKeyBoardModel(names, createRandom(0x4b3d));
+      this.model.rotation.y = this.spot.yaw ?? 0;
+      placeInBarn(game.world.layout, this.model, this.spot.x, this.floor, this.spot.z);
+      game.scene.add(this.model);
     }
-    this.model = buildKeyBoardModel(this.ids.map((id) => this.nameOf(id)), createRandom(0x4b3d));
-    this.model.rotation.y = this.spot.yaw ?? 0;
-    placeInBarn(game.world.layout, this.model, this.spot.x, this.floor, this.spot.z);
-    game.scene.add(this.model);
     this.paint();
   }
 
@@ -185,7 +186,7 @@ export class KeyBoard {
     model.rotation.set(-Math.PI / 2, 0, (i * 1.7) % (Math.PI * 2)); // flat on the ground
     model.scale.setScalar(1.3); // a little larger than life, so it can be found at all once you are on top of it
     this.game.scene.add(model);
-    const proxy = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.3, 0.4), new THREE.MeshBasicMaterial({ visible: false }));
+    const proxy = new THREE.Mesh(...this.lyingShape);
     this.game.scene.add(proxy);
     this.game.interaction.add({
       target: proxy,
