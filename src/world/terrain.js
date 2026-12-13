@@ -277,6 +277,7 @@ export function createTerrain({ scene, physics, RAPIER, layout, heights, track, 
           // Never expected: the slot's map is sized as the mask is worked out. Made afresh rather than drawn wrong.
           pool.grown++;
           slot.tarmacData = mask.data;
+          slot.tarmac.map.dispose();
           slot.tarmac.map = tarmacTexture(mask.data, mask.nx, mask.nz);
         }
         slot.tarmac.map.needsUpdate = true;
