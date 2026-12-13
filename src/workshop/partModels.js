@@ -3,7 +3,7 @@
 // the place you'd hold it just out of shot. A part that turns to the light turns its `userData.spin` group about its own axis.
 
 import * as THREE from 'three';
-import { CHAIN_HANG } from './heldPart.js';
+import { CHAIN_HANG, PART_READINGS, PLUG_GAP } from './heldPart.js';
 
 const std = (color, roughness = 0.6, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
 
@@ -106,6 +106,8 @@ export function buildFilterPart(reading) {
   const clog = reading.clog ?? 0;
   const paper = std(paperColour(clog), 0.95);
   const fold = std(paperColour(Math.min(1, clog + 0.15)).multiplyScalar(0.8), 1);
+  g.userData.paper = paper;
+  g.userData.fold = fold;
   const n = 22;
   const pitch = (W - 0.024) / n;
   const face = Math.hypot(pitch / 2, D * 0.9);
@@ -239,6 +241,42 @@ export function buildChainPart(reading) {
 }
 
 const BUILDERS = { plug: buildPlugPart, filter: buildFilterPart, piston: buildPistonPart, chain: buildChainPart };
+
+/** The filter's paper coloured for how clogged it is, on a model of its kind (buildFilterPart). */
+function colourFilter(model, clog = 0) {
+  model.userData.paper.color.copy(paperColour(clog));
+  model.userData.fold.color.copy(paperColour(Math.min(1, clog + 0.15)).multiplyScalar(0.8));
+}
+
+const shelfKey = (r) => `${r.part}:${r.kind}${r.part === 'chain' && r.dry ? ':dry' : ''}`;
+
+/**
+ * Every part at every reading, made once at load and handed out again each time one is held up (#1806): it was a part's whole model built in
+ * the frame you took it off. A reading's kind decides its model; the filter's paper, which goes by how clogged it is, is coloured in place.
+ */
+export class PartShelf {
+  constructor() {
+    this.models = new Map();
+    for (const [part, kinds] of Object.entries(PART_READINGS)) {
+      for (const kind of kinds) {
+        for (const dry of part === 'chain' ? [false, true] : [false]) {
+          const r = { part, kind, gap: PLUG_GAP[kind], hang: CHAIN_HANG[kind], dry };
+          this.models.set(shelfKey(r), buildHeldPart(r));
+        }
+      }
+    }
+  }
+
+  /** The model for `reading` (heldPart.js partReading), as built for it, out of wherever it was last left. */
+  take(reading) {
+    const m = this.models.get(shelfKey(reading)) ?? this.models.set(shelfKey(reading), buildHeldPart(reading)).get(shelfKey(reading));
+    m.removeFromParent();
+    m.rotation.order = 'XYZ'; // laid flat on the bench it was turned in another order
+    turnPart(m, 0);
+    if (reading.part === 'filter') colourFilter(m, reading.clog);
+    return m;
+  }
+}
 
 /** The model for a reading from heldPart.js partReading. */
 export const buildHeldPart = (reading) => BUILDERS[reading.part](reading);

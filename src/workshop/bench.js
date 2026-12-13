@@ -6,7 +6,7 @@ import { SHED_JOBS, SHED_JOB_KINDS, shedJobWhyNot, shedLook } from './shedJobs.j
 import { registerTuning } from '../core/tuning.js';
 import { hasCarb } from '../vehicle/faults.js';
 import { CARRY_ON, CHAIN_HANG, HeldPart, PART_NAMES, PART_OF_JOB, PART_READINGS, PLUG_GAP, PUT_CHOICES, partReading, putText } from './heldPart.js';
-import { buildHeldPart, turnPart } from './partModels.js';
+import { PartShelf, turnPart } from './partModels.js';
 import { holdInView } from '../items/heldView.js';
 import { DEFAULT_SERVICE_PARAMS, SERVICE_PARAM_RANGES, ServiceRun, servicePlan, factsOf, stateOf, dueBook, applyServiceReward } from './service.js';
 import { JOB_GROUPS, menuRows, pointAtGroup, shownGroup, stepGroup, stepRow, stepTool } from './benchMenu.js';
@@ -35,6 +35,7 @@ export class Bench {
     this.dt = 1 / 60;
     this.held = null; // the old part in your hands after a look step (heldPart.js), until you put it down on the bench or back in
     this.partModel = null; // its model: in front of the camera while held, then on the bench top until you step away or it goes back in
+    this.parts = new PartShelf(); // every part's model at every reading, made at load (#1806)
     this.laid = null; // the part lying on the bench (heldPart.js CARRY_ON), so it can go when the job puts it back
     this.hidden = []; // what else the camera carried, hidden while you hold the part up
     this.serviceParams = { ...DEFAULT_SERVICE_PARAMS };
@@ -506,7 +507,7 @@ export class Bench {
     const camera = this.game.camera;
     this.hidden = camera.children.filter((o) => o.visible);
     for (const o of this.hidden) o.visible = false; // whatever else you carry is out of the way while you look at it
-    this.partModel = buildHeldPart(reading);
+    this.partModel = (this.parts ??= new PartShelf()).take(reading); // (a stand-in bench in a test has none made)
     camera.add(this.partModel);
     holdInView(this.partModel, `${reading.part}Part`); // what you'd hold it by just out of shot (heldView.js)
     camera.updateMatrixWorld(true);

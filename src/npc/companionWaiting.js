@@ -96,6 +96,12 @@ export const waitingMethods = {
     return null;
   },
 
+  /** Her phone, made behind the start card (start/propsAhead.js) rather than the first time she checks it (#1806). */
+  readyPhone() {
+    if (!this.phone) this.scene.add((this.phone = makePhone()));
+    return this.phone;
+  },
+
   /** Her phone in her right hand while she checks it, screen up to her face. Runs as a rig poser, after the hands are posed. */
   posePhone() {
     const s = this.standingIdles;
@@ -104,7 +110,7 @@ export const waitingMethods = {
       if (this.phone) this.phone.visible = false;
       return;
     }
-    if (!this.phone) this.scene.add((this.phone = makePhone()));
+    this.readyPhone();
     // Into her right hand as the pose has it, the back of it in her palm and her fingers round its edge (grips.js).
     if (!putInHand(this.rig, -1, GRIPS.phone.hands[0], this.phone.position, this.phone.quaternion)) return;
     this.phone.visible = true;

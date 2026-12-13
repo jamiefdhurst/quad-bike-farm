@@ -242,7 +242,7 @@ import { Tea, TEA_PARAM_RANGES } from './npc/tea.js';
 import { steamParams, STEAM_PARAM_RANGES, teaTemperature, steamAmount } from './npc/steam.js';
 import { Flask, FLASK_PARAM_RANGES } from './npc/flask.js';
 import { Lunch, LUNCH_PARAM_RANGES, whereToEat } from './npc/lunch.js';
-import { buildLunchBag } from './items/lunchBag.js';
+import { coolantLook, lunchBag } from './start/propsAhead.js';
 import { BiscuitTinView } from './world/biscuitTinView.js';
 import { carryParams, CARRY_PARAM_RANGES, carryWeight } from './npc/carrying.js';
 import { dealPoloOpen } from './npc/polo.js';
@@ -7516,7 +7516,7 @@ export class Game {
       const size = unit.engine.coolantPuddle;
       let patch = this.coolantPatches.get(unit.id);
       if (!patch && size > 0) {
-        patch = new THREE.Mesh(new THREE.CircleGeometry(0.5, 20).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x4f7a4a, roughness: 0.1, transparent: true, opacity: 0.4, depthWrite: false }));
+        patch = new THREE.Mesh(...(this.coolantLook ??= coolantLook())); // made behind the start card, shared by every puddle (start/propsAhead.js)
         patch.renderOrder = 1;
         patch.userData.fresh = true;
         this.scene.add(patch);
@@ -8966,7 +8966,7 @@ export class Game {
       c.hold('lunch', 'having her lunch');
       c.voice.say('lunchOffer', { force: true });
       const car = this.lunchCar(id);
-      const bag = buildLunchBag(id === 'amy' ? 0xd9cfae : 0xb9c6d4);
+      const bag = lunchBag(this, id, true); // made behind the start card (start/propsAhead.js)
       this.scene.add(bag);
       this.lunchWhere[id] = { bag };
       const rear = car ? car.model.localToWorld(new THREE.Vector3(0, 0, -2.4)) : c.root.position.clone();

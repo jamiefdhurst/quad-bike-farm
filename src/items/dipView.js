@@ -3,7 +3,7 @@
 // look, as at the bench. The torch is a glow on what you're looking at rather than a light of its own: a new light in the scene would
 // make every material in the farm recompile and cost every frame.
 
-import { buildDipstick, buildDipRag, buildTankNeck, buildTankStick } from './dipModels.js';
+import { buildDipstick, buildDipRag, buildTankNeck, buildTankStick, fitTankNeck } from './dipModels.js';
 import { holdInView } from './heldView.js';
 import { STICK, oilTint } from '../vehicle/dipCheck.js';
 
@@ -14,6 +14,13 @@ export const NECK_VIEW = { at: [0, -0.06, -0.17], rot: [Math.atan2(0.17, 0.06) -
 export class DipView {
   constructor(camera) {
     this.camera = camera;
+    // Built once, with the game, and shown again for each check (#1806): the dipstick and rag, and the neck and stick of a petrol tank and of a diesel one.
+    this.built = {
+      stick: buildDipstick(),
+      rag: buildDipRag(),
+      neck: [buildTankNeck(), buildTankNeck({ diesel: true })],
+      tankStick: [buildTankStick(), buildTankStick({ diesel: true })],
+    };
     this.models = [];
     this.hidden = [];
     this.kind = null;
@@ -26,8 +33,8 @@ export class DipView {
   /** Puts the dipstick in front of you, with the rag ready, for `check` (an OilCheck). */
   showOil(check) {
     this.open('oil');
-    this.stick = this.place(buildDipstick(), 'dipstick');
-    this.rag = this.place(buildDipRag(), 'dipRag');
+    this.stick = this.place(this.built.stick, 'dipstick');
+    this.rag = this.place(this.built.rag, 'dipRag');
     this.stick.userData.film.material.color.setRGB(...oilTint(check.age));
     this.lit = [...this.materialsOf(this.stick), ...this.materialsOf(this.rag)];
   }
@@ -35,11 +42,13 @@ export class DipView {
   /** Takes the tank's cap off for `check` (a TankCheck): its neck and the fuel, then the stick once it is dipped. */
   showTank(check, { depth, neck } = {}) {
     this.open('tank');
-    this.neck = buildTankNeck({ diesel: check.diesel, depth, neck });
+    this.neck = this.built.neck[check.diesel ? 1 : 0];
+    fitTankNeck(this.neck, { depth, neck });
+    this.neck.visible = true;
     this.neck.position.set(...NECK_VIEW.at);
     this.neck.rotation.set(...NECK_VIEW.rot);
     this.add(this.neck);
-    this.tankStick = this.place(buildTankStick({ diesel: check.diesel }), 'tankStick');
+    this.tankStick = this.place(this.built.tankStick[check.diesel ? 1 : 0], 'tankStick');
     this.lit = [...this.neck.userData.lit, ...this.tankStick.userData.lit];
   }
 
@@ -120,10 +129,7 @@ export class DipView {
   hide() {
     for (const m of this.models) {
       m.removeFromParent();
-      m.traverse((o) => {
-        o.geometry?.dispose();
-        o.material?.dispose?.();
-      });
+      m.visible = true; // as each was built: the check hides one part or another as it goes
     }
     this.models = [];
     for (const o of this.hidden) o.visible = true;

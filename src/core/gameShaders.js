@@ -5,7 +5,7 @@
 
 import { prepareApart, prepareShaders, prepareShadowShaders } from './shaderPrep.js';
 import { readyGarmentShaders } from '../npc/outfit.js';
-import { buildDipstick, buildDipRag, buildTankNeck, buildTankStick } from '../items/dipModels.js';
+import { propsAheadRoots } from '../start/propsAhead.js';
 
 /** Everything the scene draws with, then the snow coat's and the shadows' variants. Resolves once linked, with `g.shaderPrep` set to what it cost. */
 export async function prepareGameShaders(g) {
@@ -29,19 +29,20 @@ export async function prepareGameShaders(g) {
 /**
  * What was built ahead behind a card and is kept out of the scene until play brings it (start/buildAhead.js, #1801), its programs and its
  * shadows' prepared apart once built: the mover's trailer, the rolling road and her smoke, each arriving vehicle's look and smoke, the lane's
- * masters and the dip's pieces. Returns the promise, or null when nothing new is waiting.
+ * masters and the effects, items and props (start/propsAhead.js). Returns the promise, or null when nothing new is waiting.
  */
 export function prepareAheadShaders(g) {
   g.preparedAhead ??= new WeakSet();
   const roots = [g.moverRig?.group, g.trafficHost.road.model, g.trafficHost.road.smoke?.points];
   // The lane's masters, never in the scene: their copies share their materials, so the shadows' are made here, not in the frame a copy casts.
   for (const m of g.trafficHost.view.masters.values()) roots.push(m.object);
-  // The dip's pieces (items/dipView.js), built when you look in a tank: one of each kept here so a look links no program of its own.
-  g.dipSamples ??= [buildTankNeck(), buildTankNeck({ diesel: true }), buildTankStick(), buildTankStick({ diesel: true }), buildDipstick(), buildDipRag()];
-  roots.push(...g.dipSamples);
+  // The effects, items and props made with the game or behind the card, kept out of the scene or hidden in it (start/propsAhead.js, #1806),
+  // so the first look at one links no program of its own: the dip's pieces, the bench's parts, the batteries, the lunch bags and the rest.
+  roots.push(...propsAheadRoots(g));
   for (const look of g.looksAhead?.looks.values() ?? []) {
     roots.push(look.quad.model);
     for (const fx of Object.values(look.smokes ?? {})) roots.push(fx?.points);
+    if (look.effects) roots.push(look.effects.dust.points, look.effects.spray.points, look.effects.ruts.mesh);
   }
   const fresh = roots.filter((r) => r?.isObject3D && !g.preparedAhead.has(r));
   if (!fresh.length) return null;

@@ -32,6 +32,7 @@ export class ToolsHost {
     registerTuning('Bonnet', BONNET_PARAMS, BONNET_PARAM_RANGES); // the Tor's and the Crag's, shared (vehicle/bonnet.js)
     registerTuning('Quad seat', SEAT_PARAMS, SEAT_PARAM_RANGES); // every four-wheeled quad's, shared (vehicle/bonnet.js, #922)
     this.g = game;
+    this.view = new DipView(game.camera); // the dipstick and the tank's neck in front of you, built with the game (#1806)
     // Getting down to look: by a wheel, under the engine, at the bowl (npc/lookingLow.js, #197), and Amy's walk-round before she gets on.
     this.lowLookParams = { ...DEFAULT_LOW_LOOK_PARAMS };
     registerTuning('Getting down to look', this.lowLookParams, LOW_LOOK_PARAM_RANGES);
@@ -164,7 +165,6 @@ export class ToolsHost {
   openDip(dip) {
     if (this.dip) this.putDipBack(true);
     this.dip = dip;
-    this.view ??= new DipView(this.g.camera);
     if (dip.kind === 'oil') this.view.showOil(dip.check);
     else this.view.showTank(dip.check, { depth: this.g.dipParams.tankDepth, neck: this.g.dipParams.neckDepth });
     this.showDip();
@@ -174,7 +174,7 @@ export class ToolsHost {
   putDipBack(quiet = false) {
     if (!this.dip) return;
     this.dip = null;
-    this.view?.hide();
+    this.view.hide();
     if (!quiet) this.g.audioHub?.useCue('latch');
   }
 

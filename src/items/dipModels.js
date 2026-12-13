@@ -144,19 +144,33 @@ export function buildTankNeck({ diesel = false, depth = DEFAULT_DIP_PARAMS.tankD
   add(g, new THREE.BoxGeometry(0.012, 0.006, 0.02), lip, -0.05, -0.002, 0.01); // the cap's tether boss
   add(g, new THREE.CylinderGeometry(0.004, 0.004, 0.03, 8).rotateZ(Math.PI / 2), lip, 0.07, -0.003, -0.03);
   // The neck, open both ends, its inside bright metal so you see it go down, and the tank under it.
-  add(g, new THREE.CylinderGeometry(0.03, 0.03, neck, 24, 1, true), tube, 0, -neck / 2, 0);
-  add(g, new THREE.BoxGeometry(0.2, depth, 0.16), inside, 0, -neck - depth / 2, 0);
-  add(g, new THREE.BoxGeometry(0.004, depth * 0.6, 0.16), inside, 0.06, -neck - depth * 0.7, 0); // a baffle
+  const neckTube = add(g, new THREE.CylinderGeometry(0.03, 0.03, 1, 24, 1, true), tube); // a unit high, stretched to the neck's depth (fitTankNeck)
+  const tank = add(g, new THREE.BoxGeometry(0.2, 1, 0.16), inside);
+  const baffle = add(g, new THREE.BoxGeometry(0.004, 0.6, 0.16), inside, 0.06); // a baffle
   // The fuel: dark and shining, petrol gold, red diesel pink, with the light from the neck caught on it as a glint that slides as it slops.
-  const fuel = add(g, new THREE.CircleGeometry(0.078, 40).rotateX(-Math.PI / 2), std(diesel ? 0x6e1f2a : 0x6a5422, 0.04, 0.5), 0, -neck - depth / 2, 0);
+  const fuel = add(g, new THREE.CircleGeometry(0.078, 40).rotateX(-Math.PI / 2), std(diesel ? 0x6e1f2a : 0x6a5422, 0.04, 0.5));
   fuel.name = 'fuel';
   const glint = add(fuel, new THREE.CircleGeometry(0.006, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff4d8, transparent: true, opacity: 0.45 }), 0.006, 0.0005, -0.004);
   glint.scale.set(1.6, 1, 0.8);
   g.userData.fuel = fuel;
   g.userData.glint = glint;
-  g.userData.floorY = -neck - depth;
+  g.userData.parts = { neckTube, tank, baffle };
   g.userData.lit = [top, lip, inside, tube, fuel.material];
+  fitTankNeck(g, { depth, neck });
   return g;
+}
+
+/** Sets a tank neck's depth and the tank's under it, in place: the view is built once and the depths are tunings (#1806). */
+export function fitTankNeck(g, { depth = DEFAULT_DIP_PARAMS.tankDepth, neck = DEFAULT_DIP_PARAMS.neckDepth } = {}) {
+  const { neckTube, tank, baffle } = g.userData.parts;
+  neckTube.scale.y = neck;
+  neckTube.position.y = -neck / 2;
+  tank.scale.y = depth;
+  tank.position.y = -neck - depth / 2;
+  baffle.scale.y = depth;
+  baffle.position.y = -neck - depth * 0.7;
+  g.userData.fuel.position.y = -neck - depth / 2;
+  g.userData.floorY = -neck - depth;
 }
 
 /**

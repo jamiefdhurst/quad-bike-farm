@@ -89,14 +89,14 @@ export class QuadMud {
    * @param {boolean} opts.sport  Wider rear tyres.
    * @param {object} opts.params
    */
-  constructor({ scene, world, quad, sport, params, coat = null }) {
+  constructor({ scene, world, quad, sport, params, coat = null, spray = null, ruts = null }) {
     this.params = params;
     this.quad = quad;
     this.world = world;
     this.state = createMudState();
     const ground = (x, z) => world.groundHeightAt(x, z);
-    this.spray = new MudSpray(scene, ground, params);
-    this.ruts = new MudRuts(scene, ground, params);
+    this.spray = spray ?? new MudSpray(scene, ground, params); // made with the vehicle's look, for one that arrives in play (quadUnit.js unitEffects)
+    this.ruts = ruts ?? new MudRuts(scene, ground, params);
     this.coat = coat ?? new MudCoat(quad); // one made ahead, its wear baked, for a vehicle that arrives in play (vehicle/looksAhead.js)
     this.coat.quad = quad;
     this.rutWheels = quad.wheels.map((w) => ({ x: 0, z: 0, contact: false, mud: 0, chain: 0, width: w.front ? 0.22 : sport ? 0.29 : 0.25 }));

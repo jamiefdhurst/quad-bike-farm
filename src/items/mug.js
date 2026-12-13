@@ -29,16 +29,40 @@ function dotTexture() {
 }
 
 const _p = new THREE.Vector3();
+const SPARE_WISPS = 6; // wisps of steam made with the Mugs (#1806): the most mugs steaming at once is the girls' two, the flask set's two and two on racks
+
+// A mug's pieces and each colour's china, made once and shared by every mug made (#1806): a mug is made in play each time a girl brews up.
+// The game's colours are made with the Mugs, at load (MUG_COLOURS).
+export const MUG_COLOURS = [0x3a6ea5, 0xb8322a, 0xe6dfd0];
+let mugKit = null;
+const china = new Map();
+
+function mugParts() {
+  mugKit ??= {
+    body: new THREE.CylinderGeometry(0.038, 0.034, 0.09, 16),
+    tea: new THREE.CircleGeometry(0.033, 16).rotateX(-Math.PI / 2),
+    handle: new THREE.TorusGeometry(0.024, 0.006, 8, 14, Math.PI),
+    teaLook: new THREE.MeshStandardMaterial({ color: 0x6b3d1c, roughness: 0.15 }),
+  };
+  return mugKit;
+}
+
+function chinaFor(colour) {
+  let m = china.get(colour);
+  if (!m) china.set(colour, (m = new THREE.MeshStandardMaterial({ color: colour, roughness: 0.35 })));
+  return m;
+}
 
 function buildMug(colour) {
   const g = new THREE.Group();
   g.name = 'mug';
-  const china = new THREE.MeshStandardMaterial({ color: colour, roughness: 0.35 });
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.034, 0.09, 16), china);
+  const kit = mugParts();
+  const look = chinaFor(colour);
+  const body = new THREE.Mesh(kit.body, look);
   body.position.y = 0.045;
-  const tea = new THREE.Mesh(new THREE.CircleGeometry(0.033, 16).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x6b3d1c, roughness: 0.15 }));
+  const tea = new THREE.Mesh(kit.tea, kit.teaLook);
   tea.position.y = 0.083;
-  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.006, 8, 14, Math.PI), china);
+  const handle = new THREE.Mesh(kit.handle, look);
   handle.rotation.z = -Math.PI / 2;
   handle.position.set(0.04, 0.047, 0);
   for (const m of [body, tea, handle]) {
@@ -49,17 +73,33 @@ function buildMug(colour) {
 }
 
 /** The flask's cup lid, steel, with tea in it, used as a mug. */
+let flaskKit = null;
+function flaskParts() {
+  flaskKit ??= {
+    steel: new THREE.MeshStandardMaterial({ color: 0xc9ccd0, roughness: 0.3, metalness: 0.6 }),
+    cup: new THREE.CylinderGeometry(0.048, 0.044, 0.07, 16, 1, true),
+    rim: new THREE.TorusGeometry(0.048, 0.003, 6, 18).rotateX(Math.PI / 2),
+    floor: new THREE.CircleGeometry(0.044, 16).rotateX(-Math.PI / 2),
+    body: new THREE.CylinderGeometry(0.05, 0.05, 0.22, 16),
+    tartan: new THREE.MeshStandardMaterial({ color: 0x2f6b45, roughness: 0.5 }),
+    neck: new THREE.CylinderGeometry(0.03, 0.03, 0.03, 16),
+    cap: new THREE.MeshStandardMaterial({ color: 0x1c1f22, roughness: 0.6 }),
+  };
+  return flaskKit;
+}
+
 function buildFlaskCup() {
   const g = new THREE.Group();
   g.name = 'flaskCup';
-  const steel = new THREE.MeshStandardMaterial({ color: 0xc9ccd0, roughness: 0.3, metalness: 0.6 });
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.044, 0.07, 16, 1, true), steel);
+  const k = flaskParts();
+  const steel = k.steel;
+  const body = new THREE.Mesh(k.cup, steel);
   body.position.y = 0.035;
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.003, 6, 18).rotateX(Math.PI / 2), steel);
+  const rim = new THREE.Mesh(k.rim, steel);
   rim.position.y = 0.07;
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(0.044, 16).rotateX(-Math.PI / 2), steel);
+  const floor = new THREE.Mesh(k.floor, steel);
   floor.position.y = 0.003;
-  const tea = new THREE.Mesh(new THREE.CircleGeometry(0.044, 16).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x6b3d1c, roughness: 0.15 }));
+  const tea = new THREE.Mesh(k.floor, mugParts().teaLook);
   tea.position.y = 0.06;
   for (const m of [body, rim, floor, tea]) {
     m.castShadow = true;
@@ -73,9 +113,10 @@ function buildFlaskCup() {
 function buildFlask() {
   const g = new THREE.Group();
   g.name = 'flask';
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.22, 16), new THREE.MeshStandardMaterial({ color: 0x2f6b45, roughness: 0.5 }));
+  const k = flaskParts();
+  const body = new THREE.Mesh(k.body, k.tartan);
   body.position.y = 0.11;
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.03, 16), new THREE.MeshStandardMaterial({ color: 0x1c1f22, roughness: 0.6 }));
+  const neck = new THREE.Mesh(k.neck, k.cap);
   neck.position.y = 0.235;
   for (const m of [body, neck]) {
     m.castShadow = true;
@@ -93,6 +134,21 @@ export class Mugs {
     this.falling = []; // { mug, vel, spin }
     this.stains = []; // { mesh, left, mug }
     this.stainMat = new THREE.MeshStandardMaterial({ color: 0x4a2b14, roughness: 0.2, transparent: true, opacity: 0.8, depthWrite: false });
+    mugParts();
+    flaskParts();
+    for (const c of MUG_COLOURS) chinaFor(c);
+    this.spareWisps = Array.from({ length: SPARE_WISPS }, () => this.makeWisp()); // a wisp is handed back when its mug goes, not freed
+  }
+
+  /** A wisp of steam: its puffs' points, out of the scene until a mug steams. */
+  makeWisp() {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(PUFFS * 3), 3));
+    const mat = new THREE.PointsMaterial({ map: dotTexture(), size: 0.05, transparent: true, depthWrite: false, opacity: 0, sizeAttenuation: true });
+    const points = new THREE.Points(geo, mat);
+    points.frustumCulled = false;
+    points.name = 'steam';
+    return points;
   }
 
   /** A new mug in the scene, for a girl to carry. */
@@ -118,12 +174,7 @@ export class Mugs {
     let w = this.wisps.get(mug);
     if (!w) {
       if (amount <= 0.01) return;
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(PUFFS * 3), 3));
-      const mat = new THREE.PointsMaterial({ map: dotTexture(), size: 0.05, transparent: true, depthWrite: false, opacity: 0, sizeAttenuation: true });
-      const points = new THREE.Points(geo, mat);
-      points.frustumCulled = false;
-      points.name = 'steam';
+      const points = this.spareWisps.pop() ?? this.makeWisp();
       this.scene.add(points);
       w = { points, amount: 0, t: Math.random() * 10, phase: Math.random() * 6 };
       this.wisps.set(mug, w);
@@ -137,8 +188,7 @@ export class Mugs {
     for (const [mug, w] of this.wisps) {
       if (!this.inScene(mug)) {
         this.scene.remove(w.points);
-        w.points.geometry.dispose();
-        w.points.material.dispose();
+        this.spareWisps.push(w.points);
         this.wisps.delete(mug);
         continue;
       }

@@ -7,13 +7,14 @@ import { registerTuning } from '../core/tuning.js';
 import { CargoHold } from '../vehicle/cargoHold.js';
 import { DEFAULT_RACK_PARAMS, RACK_PARAM_RANGES, RackLoad, rackEffect, slidePush } from '../vehicle/rackLoad.js';
 import { looseDrive } from '../vehicle/looseThings.js';
-import { buildRackStrap } from './rackStrap.js';
+import { buildRackStrap, prepareRackStraps } from './rackStrap.js';
 
 export class RackHost {
   constructor(game) {
     this.g = game;
     this.params = { ...DEFAULT_RACK_PARAMS };
     this.kits = [];
+    prepareRackStraps(); // the straps' pieces, made once (#1806)
   }
 
   /** A quad with a rear rack that takes a load: the farm quads (not the tractor, the UTV, the Tor, the Crag or the cars). */

@@ -9,6 +9,7 @@ import { fittingSpotlamps } from '../vehicle/spotlampModel.js';
 import { fittingSnowBlade } from '../vehicle/snowBladeModel.js';
 import { TUNE_WAYS, STOCK_KIND, VALVE_WHEELS, isTuneKind, stockKey } from './tuneSteps.js';
 import { bleedTurner } from './fuelAirSteps.js';
+import { MaterialPool } from '../core/materialPool.js';
 import { POD_OF_JOB, showSilencer, isKitYardKind, kitWhyNot } from './kitYardSteps.js';
 
 /**
@@ -45,6 +46,14 @@ const ON_PLUG = {
   spanner13: { at: [0, PLUG_AT - 0.045 + 0.003, 0.02], turn: [-Math.PI / 2, 0, 0] },
 };
 
+/** The new plug as it sits in the head: no feeler gauge in its gap, and its thread and nose down out of sight. Made once, at load. */
+function headPlug() {
+  const plug = buildPlugPart({ part: 'plug', kind: 'healthy', gap: 0.7 });
+  for (const c of plug.children) c.visible = c === plug.userData.spin;
+  for (const c of plug.userData.spin.children) if (c.position.y > 0.057) c.visible = false;
+  return plug;
+}
+
 export class HandJobHost {
   constructor(game, bench) {
     this.game = game;
@@ -55,7 +64,7 @@ export class HandJobHost {
     this.unit = null;
     this.proxies = {}; // part key -> its proxy, made the first time a job needs it and moved to each vehicle's node
     this.off = {}; // parts taken off (the cap): moved aside until the job is done
-    this.plug = null; // the plug model in the head while the cap is off
+    this.plug = headPlug(); // the plug model in the head while the cap is off, in the scene only then
     this.spin = new THREE.Group(); // the tool on the part: turned about the plug's axis while you hold E
     this.pose = new THREE.Group(); // and set on it as that tool sits (ON_PLUG)
     this.holder = new THREE.Group();
@@ -63,6 +72,11 @@ export class HandJobHost {
     this.spin.add(this.pose);
     this.xrayed = new Map(); // mesh -> its own material, for what the job works with while it draws over the bodywork (glow)
     this.faded = new Map(); // mesh -> its own material, while it is see-through between you and the part
+    // The copies the glow and the see-through bodywork draw with, made at load, and what every part's proxy is: none is made in a job (#1806).
+    this.materials = new MaterialPool([[THREE.MeshStandardMaterial, 48], [THREE.MeshBasicMaterial, 8]]);
+    this.materials.top();
+    this.proxyShape = new THREE.SphereGeometry(0.045, 8, 6);
+    this.proxyLook = new THREE.MeshBasicMaterial({ visible: false });
     this.ray = new THREE.Raycaster();
     this.lookIn = 0;
     this.angle = 0;
@@ -263,7 +277,7 @@ export class HandJobHost {
   proxyFor(key) {
     let proxy = this.proxies[key];
     if (!proxy) {
-      proxy = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), new THREE.MeshBasicMaterial({ visible: false }));
+      proxy = new THREE.Mesh(this.proxyShape, this.proxyLook);
       this.proxies[key] = proxy;
       this.game.interaction.add({
         target: proxy,
@@ -590,15 +604,10 @@ export class HandJobHost {
     const showPlug = !!this.hand && !!this.off.plugCap && !this.bench.held; // at the fit step, a ghost of the new one (glow)
     const seat = this.nodes?.plug;
     if (showPlug && seat) {
-      if (!this.plug) {
-        this.plug = buildPlugPart({ part: 'plug', kind: 'healthy', gap: 0.7 });
-        for (const c of this.plug.children) c.visible = c === this.plug.userData.spin; // no feeler gauge in its gap while it is in the head
-        for (const c of this.plug.userData.spin.children) if (c.position.y > 0.057) c.visible = false; // its thread and nose are down in the head
-      }
       seat.add(this.plug);
       this.plug.position.set(0, PLUG_AT, 0);
       this.plug.rotation.set(Math.PI, 0, 0); // its terminal out of the head, its nose in
-    } else this.plug?.removeFromParent();
+    } else this.plug.removeFromParent();
     this.placeTool();
   }
 
@@ -663,7 +672,7 @@ export class HandJobHost {
     for (const node of near) node?.traverse((o) => o.isMesh && o.visible && !proxies.has(o) && !Array.isArray(o.material) && want.add(o));
     for (const [m, mat] of this.xrayed) {
       if (want.has(m)) continue;
-      m.material.dispose();
+      this.materials.give(m.material);
       m.material = mat;
       m.renderOrder = 0;
       this.xrayed.delete(m);
@@ -671,7 +680,7 @@ export class HandJobHost {
     for (const m of want) {
       if (this.xrayed.has(m)) continue;
       this.xrayed.set(m, m.material);
-      m.material = m.material.clone(); // the quad's rubber is shared with every other quad: only this one's cap is changed
+      m.material = this.materials.take(m.material); // the quad's rubber is shared with every other quad: only this one's cap is changed
       if (!this.xray || fixtures.has(m)) continue; // in the open (the old bike, a car's bay, the washer): only the glow, drawn where it is
       m.material.depthTest = false;
       m.material.transparent = true; // drawn with the faded bodywork, which three draws after everything opaque, so renderOrder puts these over it
@@ -716,7 +725,7 @@ export class HandJobHost {
   /** Everything back as the model has it. */
   unglow() {
     for (const [m, mat] of this.xrayed) {
-      m.material.dispose();
+      this.materials.give(m.material);
       m.material = mat;
       m.renderOrder = 0;
     }
@@ -746,14 +755,14 @@ export class HandJobHost {
     }
     for (const [m, mat] of this.faded) {
       if (hits.has(m)) continue;
-      m.material.dispose();
+      this.materials.give(m.material);
       m.material = mat;
       this.faded.delete(m);
     }
     for (const m of hits) {
       if (this.faded.has(m) || Array.isArray(m.material)) continue;
       this.faded.set(m, m.material);
-      m.material = m.material.clone();
+      m.material = this.materials.take(m.material);
       m.material.transparent = true;
       m.material.opacity = 0.18;
       m.material.depthWrite = false;
@@ -762,7 +771,7 @@ export class HandJobHost {
 
   unfade() {
     for (const [m, mat] of this.faded) {
-      m.material.dispose();
+      this.materials.give(m.material);
       m.material = mat;
     }
     this.faded.clear();
