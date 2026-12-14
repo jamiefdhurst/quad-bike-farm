@@ -10,14 +10,6 @@ export const DEFAULT_FILTER_PARAMS = {
   cleanSeconds: 3, // holding the key at the toolbox
 };
 
-export const FILTER_PARAM_RANGES = {
-  mudRate: [0, 0.05, 0.0005],
-  puddleRate: [0, 0.05, 0.0005],
-  dustRate: [0, 0.1, 0.001],
-  minSpeed: [0, 10, 0.5],
-  cleanSeconds: [0.5, 15, 0.5],
-};
-
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
 export class AirFilter {
