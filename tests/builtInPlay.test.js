@@ -38,6 +38,10 @@ describe('what is built in a frame of play (#1787)', () => {
     }
   });
 
+  it('lists no helmet: each girl\'s worn and loose helmets are made at load (#1831)', () => {
+    expect(Object.keys(KNOWN_MAKERS)).not.toContain('src/npc/helmetModel.js');
+  });
+
   it('holds game.js to the functions on the list, not the whole file', () => {
     const known = { 'Game.frame src/game.js': { makes: 'programs as it draws', issue: 1805 } };
     const r = checkBuilt({ records: [rec('Game.frame src/game.js', 'program'), rec('Game.updateThing src/game.js')] }, known);
