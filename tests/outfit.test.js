@@ -1482,7 +1482,7 @@ describe('dungarees', () => {
 });
 
 describe("the skin in an open polo's V", () => {
-  // Only the points it draws are sent to the GPU (#1858): the cuts left about two in five behind, 2 MB on Jess, made at every button.
+  // Only the points it draws are sent to the GPU (#1858): the cuts left two in three to four in five behind, made again at every button.
   it('keeps no point its triangles do not use, and draws the same triangles in the same places', async () => {
     const lib = await import('../src/npc/outfit.js');
     const { insetPatch } = await import('../src/npc/polo.js');

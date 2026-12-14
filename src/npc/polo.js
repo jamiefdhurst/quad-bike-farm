@@ -1994,7 +1994,7 @@ function areaNormalsNear(mesh, reach) {
 /**
  * Her skin inside the V of an open neck, as a patch of her own (flat-shaded) triangles cut to the V and lifted a hair off her,
  * because the body's paint can't follow a V across its coarse triangles. `vee` comes from buildTop.
- * Only the points it draws are kept: the cuts leave about two in five behind, sent to the GPU for nothing (#1858).
+ * Only the points it draws are kept: the cuts leave two in three to four in five behind, sent to the GPU for nothing (#1858).
  */
 export function buildInset(body, vee, p = POLO) {
   return compact(insetPatch(body, vee, p));
