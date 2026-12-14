@@ -1,4 +1,4 @@
-import { addScreenAndRoof, doorGroup, doorWindow, hatchWithGlass, addCarAnchors, addGrips, addStandIns, addSteeringColumn, carShell, finishCar, carWheels, extrudeZY, poseCarHatch, rbox, wheelBack } from './carShell.js';
+import { addScreenAndRoof, leaner, doorGroup, doorPanelShape, doorWindow, hatchWithGlass, addCarAnchors, addGrips, addStandIns, addSteeringColumn, carShell, finishCar, carWheels, extrudeZY, poseCarHatch, rbox, wheelBack } from './carShell.js';
 import * as THREE from 'three';
 import { partMark } from './partMarks.js';
 import { PEDAL_REACH, CAR_FLOOR_TOP } from './footMarks.js';
@@ -261,13 +261,7 @@ export function build309Model({ bodyColor = 0x8f9396, reg = null } = {}) {
     const lz = (z) => z - D.hinge; // a car z to the door's own
     for (const s of [-1, 1]) {
       const d = doorGroup(s, D, FACE);
-      const panel = new THREE.Shape();
-      panel.moveTo(0, D.bottom);
-      panel.lineTo(-len, D.bottom);
-      panel.lineTo(-len, upperAt(D.rear));
-      panel.lineTo(0, upperAt(D.hinge));
-      panel.closePath();
-      extrudeZY(panel, 0.035, 0, paint, d, 'doorPanel');
+      extrudeZY(doorPanelShape(D, upperAt), 0.035, 0, paint, d, 'doorPanel');
       rbox(0.012, 0.02, len - 0.04, 0.006, PAL.black, 0.0235 * s, ys - 0.02, -len / 2, d); // the black strip along the window's sill (beltline)
       rbox(0.016, 0.026, 0.13, 0.007, PAL.black, s * 0.0245, ys - 0.1, lz(D.rear) + 0.15, d, 'doorHandle'); // the black pull handle at the back
       rbox(0.014, 0.02, 0.04, 0.006, PAL.chrome, s * 0.0245, ys - 0.15, lz(D.rear) + 0.04, d); // the lock
@@ -316,13 +310,7 @@ export function build309Model({ bodyColor = 0x8f9396, reg = null } = {}) {
       tube([s * halfAt(yt), yt, zt], [s * halfAt(yr), yr, zr], pr, paint, root, 8); // the rail over the windows
       tube([s * halfAt(yr), yr, zr], [s * halfAt(yh), yh, zh], pr + 0.005, paint, root, 8); // the hatch's edge
       // The rear quarter: the fixed glass between the B pillar and the C pillar, and the C pillar's painted panel behind it (the 309's is broad).
-      const lean = (shape, inset, mat, name) => {
-        const g = new THREE.Group();
-        g.position.set(s * (halfAt(ys) - inset), ys, 0);
-        g.rotation.z = s * Math.atan(c.tumble);
-        add(new THREE.ShapeGeometry(shape).rotateY(-Math.PI / 2).translate(0, -ys, 0), mat, g, name);
-        root.add(g);
-      };
+      const lean = leaner(root, s, c, halfAt);
       const qBack = -1.3; // the glass's back edge at the waist; it slants forward to the roof
       const glass = new THREE.Shape();
       glass.moveTo(c.bPillar - 0.03, ys + 0.04);

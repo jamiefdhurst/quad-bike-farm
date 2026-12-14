@@ -1,4 +1,4 @@
-import {  STOCK_KIND } from './tuneSteps.js';
+import { STOCK_KIND } from './tuneSteps.js';
 
 /**
  * Every job the toolbox panel offered, now started on the vehicle's own parts with the box standing open beside it (#1616). Pure: the game

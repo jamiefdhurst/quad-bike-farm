@@ -1,4 +1,4 @@
-import { addScreenAndRoof, doorGroup, doorWindow, hatchWithGlass, addCarAnchors, addCarFloor, addGrips, addStandIns, addSteeringColumn, carShell, finishCar, carWheels, extrudeZY, poseCarHatch, rbox, wheelBack } from './carShell.js';
+import { addGaiterAndHandbrake, addScreenAndRoof, addScreenFittings, leaner, doorCard, doorGroup, doorWindow, hatchWithGlass, addCarAnchors, addCarFloor, addGrips, addStandIns, addSteeringColumn, carShell, finishCar, carWheels, extrudeZY, poseCarHatch, rbox, wheelBack } from './carShell.js';
 import * as THREE from 'three';
 import { partMark } from './partMarks.js';
 import { PEDAL_REACH, CAR_FLOOR_TOP } from './footMarks.js';
@@ -10,7 +10,7 @@ import { treadTyre } from './detail/tread.js';
 import { buildRoadWheel } from './detail/roadWheels.js';
 import { buildSeatBelt, webbingMaterial } from './detail/belts.js';
 import { buildWiper } from './detail/fittings.js';
-import { markWiper, addRainGlassBetween, markGlass } from './wiperModel.js';
+import { markGlass } from './wiperModel.js';
 import { buildRadio } from './detail/radios.js';
 import { BAY, buildCarBonnet, buildCarBay, bayMaterials } from './engineBay.js';
 import { GRIFFIN_BODY, GRIFFIN_DOOR, GRIFFIN_HATCH, GRIFFIN_TAIL_LAMP, GRIFFIN_BOOT, GRIFFIN_BUMPER, GRIFFIN_TYRE_W, GRIFFIN_RIDE_LIFT, GRIFFIN_ARCH } from './griffinBody.js';
@@ -347,14 +347,7 @@ export function buildGriffinModel({ bodyColor = 0xb8322e, reg = null, own = true
       rbox(0.13, 0.075, 0.004, 0.003, PAL.glass, s * 0.1, 0.04, -0.0575, mirror, 'mirrorGlass'); // and its glass, facing back
       d.add(mirror);
       // The card on the inside: grey, with the arm rest and its pull, a map pocket under, the winder and the lock button.
-      const inside = -s * 0.03;
-      rbox(0.02, upperAt(D.rear) - D.bottom - 0.05, len - 0.1, 0.01, trim.card, inside, (D.bottom + upperAt(D.rear)) / 2 - 0.01, -len / 2, d);
-      rbox(0.05, 0.05, len - 0.3, 0.02, trim.card, inside - s * 0.02, ys - 0.2, -len / 2 - 0.02, d); // the arm rest along the top
-      tube([inside - s * 0.03, ys - 0.28, -0.5], [inside - s * 0.03, ys - 0.28, -0.3], 0.012, PAL.black, d, 6); // the pull handle's bar, set in the arm rest
-      rbox(0.04, 0.12, 0.38, 0.015, PAL.black, inside - s * 0.018, D.bottom + 0.14, -len / 2 - 0.02, d); // the map pocket
-      add(new THREE.CylinderGeometry(0.008, 0.008, 0.05, 6).rotateZ(Math.PI / 2), PAL.chrome, d).position.set(inside - s * 0.04, ys - 0.12, lz(D.rear) + 0.32); // the window winder's shaft...
-      add(new THREE.SphereGeometry(0.018, 8, 6), PAL.black, d).position.set(inside - s * 0.07, ys - 0.12, lz(D.rear) + 0.32); // ...its knob
-      rbox(0.012, 0.03, 0.012, 0.004, PAL.chrome, inside, ys + 0.015, lz(D.rear) + 0.1, d); // the lock button on the sill
+      doorCard(d, s, c, D, upperAt, { card: trim.card, black: PAL.black, chrome: PAL.chrome });
       root.add(d);
     }
   }
@@ -367,13 +360,7 @@ export function buildGriffinModel({ bodyColor = 0xb8322e, reg = null, own = true
       tube([s * halfAt(ys), ys, zs], [s * halfAt(yt), yt, zt], pr, faded, root, 8); // the A pillar
       tube([s * halfAt(ys), ys, c.bPillar], [s * halfAt(yt), yt - 0.01, c.bPillar], 0.04, faded, root, 6); // the B pillar
       tube([s * halfAt(yt), yt, zt], [s * halfAt(yr), yr, zr], pr, faded, root, 8); // the rail over the windows
-      const lean = (shape, inset, mat, name) => {
-        const g = new THREE.Group();
-        g.position.set(s * (halfAt(ys) - inset), ys, 0);
-        g.rotation.z = s * Math.atan(c.tumble);
-        add(new THREE.ShapeGeometry(shape).rotateY(-Math.PI / 2).translate(0, -ys, 0), mat, g, name);
-        root.add(g);
-      };
+      const lean = leaner(root, s, c, halfAt);
       // The rear quarter: the fixed glass between the B pillar and the slanted C pillar, and the C pillar's painted panel behind it.
       const glass = new THREE.Shape();
       const railY = (z) => yr + ((yt - yr) * (z - zr)) / (zt - zr); // the roof rail's height at z: the glass's top edge runs up into the rail (it was 3 cm under it: a slit)
@@ -446,18 +433,7 @@ export function buildGriffinModel({ bodyColor = 0xb8322e, reg = null, own = true
       visor.rotation.copy(roof.rotation);
       visor.position.y += (visor.position.z - roof.position.z) * Math.tan(roof.rotation.x) * -1;
     }
-    // The wipers: the kit's, parked along the foot of the screen, their spindles in the scuttle below the glass.
-    for (const [x, ang] of [[-0.5, 0.06], [0.08, 0.06]]) {
-      const wiper = buildWiper({ len: 0.5, mats: { arm: PAL.black } });
-      wiper.position.set(x, ys + 0.022, zs + 0.03);
-      wiper.rotation.set(-Math.atan2(yt - ys, zs - zt), 0, ang);
-      wiper.rotation.order = 'YXZ';
-      root.add(markWiper(wiper, 1.85)); // sweeping up from the foot of the screen, past upright (#103)
-    }
-    addRainGlassBetween(root, { foot: [zs, ys], top: [zt, yt], halfFoot: halfAt(ys), halfTop: halfAt(yt) }); // where the rain lands on it
-    // The rear-view mirror at the top of the screen, in the middle, on its stem from the header.
-    rbox(0.2, 0.06, 0.02, 0.01, PAL.black, 0, yt - 0.15, zt - 0.06, root, 'mirrorGlass');
-    tube([0, yt - 0.01, zt - 0.03], [0, yt - 0.12, zt - 0.06], 0.008, PAL.black, root, 5);
+    addScreenFittings(root, c, halfAt, { wipers: [[-0.5, 0.06], [0.08, 0.06]], black: PAL.black }); // the wipers, the rain on the glass and the rear-view mirror
   }
 
   // The hatch: a group hinged along the roof's rear edge (the origin is the hinge), the glass in its black rubber, Jess's spoiler over it, the deck below
@@ -790,15 +766,7 @@ export function buildGriffinModel({ bodyColor = 0xb8322e, reg = null, own = true
     add(new THREE.CylinderGeometry(0.022, 0.02, 0.06, 16), PAL.chrome, gear).position.set(0, 0.28, 0);
     add(new THREE.CylinderGeometry(0.022, 0.022, 0.008, 16), PAL.red, gear).position.set(0, 0.314, 0);
     root.add(gear);
-    add(new THREE.CylinderGeometry(0.03, 0.06, 0.06, 12), PAL.rubber, root).position.set(0, 0.38, zs - 0.62);
-    const hb = new THREE.Group();
-    hb.name = 'parkBrakeLever';
-    hb.userData.keep = true;
-    hb.position.set(0, 0.405, c.seats.driver.z - 0.1);
-    rbox(0.035, 0.03, 0.26, 0.012, PAL.black, 0, 0, 0.13, hb);
-    rbox(0.014, 0.014, 0.02, 0.004, PAL.chrome, 0, 0.005, 0.27, hb);
-    hb.rotation.x = 0;
-    root.add(hb);
+    addGaiterAndHandbrake(root, c, { rubber: PAL.rubber, black: PAL.black, chrome: PAL.chrome });
     // The pedals, right-hand drive: Jess's are drilled alloy; each on an arm from the bulkhead.
     addPedals(root, { pivot: [0.62, 0.58], foot: [0.36, c.seats.driver.z + PEDAL_REACH], xs: [c.seats.driver.x + 0.17, c.seats.driver.x, c.seats.driver.x - 0.15], widths: [0.07, 0.07, 0.04], padMat: PAL.chrome });
     const choke = new THREE.Group(); // injected: no choke, but the pose code looks the knob up by name

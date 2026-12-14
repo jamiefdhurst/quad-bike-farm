@@ -4,7 +4,7 @@
 //   node tools/lint.mjs
 
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { KNOWN_CYCLES } from '../eslint.config.js';
 import { compareCycles, cycleEdges, cycleProblems, importsIn, rings } from './lintCycles.mjs';
@@ -31,11 +31,21 @@ if (eslint.status !== 0) {
 
 // ESLint's own parser, so the imports are read as ESLint reads them.
 const espree = (text) => parse(text, { ecmaVersion: 'latest', sourceType: 'module' });
-const cycles = rings(cycleEdges(results, (file) => importsIn(file, readFileSync(file, 'utf8'), espree)));
-const problems = cycleProblems(compareCycles(cycles, KNOWN_CYCLES));
-for (const line of problems) console.log(line);
-if (problems.length) failed = true;
-else console.log(`cycles: ok, ${cycles.length} known`);
+// With no results (ESLint stopped before linting) every listed cycle would read as gone, so they are not compared at all.
+if (!results.length) console.log('cycles: not checked, as ESLint gave no results');
+else {
+  const cycles = rings(cycleEdges(results, (file) => importsIn(file, readFileSync(file, 'utf8'), espree)));
+  const problems = cycleProblems(compareCycles(cycles, KNOWN_CYCLES));
+  for (const line of problems) console.log(line);
+  if (problems.length) failed = true;
+  else console.log(`cycles: ok, ${cycles.length} known`);
+}
+
+// ESLint checks the suppressions only of files it linted, so one for a file deleted or renamed would sit on the list for good, and cover the first
+// hits of a new file of that name. Each entry's file has to exist.
+const gone = Object.keys(JSON.parse(readFileSync('eslint-suppressions.json', 'utf8'))).filter((path) => !existsSync(path));
+for (const path of gone) console.log(`eslint-suppressions.json lists ${path}, which is gone: run npx eslint --prune-suppressions . and commit the file.`);
+if (gone.length) failed = true;
 
 // The copy-paste check: .jscpd.json's threshold is the ceiling, and jscpd exits non-zero over it.
 const jscpd = spawnSync(bin('jscpd'), ['--config', '.jscpd.json'], { encoding: 'utf8' });

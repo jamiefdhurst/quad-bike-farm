@@ -44,7 +44,7 @@ export function layerZones(layers = LAYERS) {
   return layers.slice(0, -1).flatMap((layer, i) => {
     const above = [...layers.slice(i + 1).flat().map((f) => `./src/${f}`), './src/game.js', './src/main.js'];
     return layer.map((folder) => ({ target: `./src/${folder}`, from: above, message: `${folder} sits below these in the layers (eslint.config.js LAYERS)` }));
-  }).concat(LAYERS.at(-1).map((folder) => ({ target: `./src/${folder}`, from: ['./src/game.js', './src/main.js'] })));
+  }).concat(layers.at(-1).map((folder) => ({ target: `./src/${folder}`, from: ['./src/game.js', './src/main.js'] })));
 }
 
 const correctness = {

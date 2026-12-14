@@ -8,7 +8,8 @@ import { part } from './part.js';
 import { add, post, rbox as roundedBox, tube } from './cabModel.js';
 import { addHeadlightBeams, addSignalLamps, addSignalStalk } from './quadModel.js';
 import { mergeStatic } from './quadGeometry.js';
-import { addWiperStalk } from './wiperModel.js';
+import { addRainGlassBetween, addWiperStalk, markWiper } from './wiperModel.js';
+import { buildWiper } from './detail/fittings.js';
 import { addIgnitionKey } from './dash.js';
 import { addFootMarks, CAR_FLOOR_TOP } from './footMarks.js';
 
@@ -378,4 +379,75 @@ export function hatchWithGlass(c, halfAt, { glass, rubber }) {
   edge([-halfAt(yr) + 0.02, 0, 0], [-half, hy(yh), hz(zh)]);
   edge([halfAt(yr) - 0.02, 0, 0], [half, hy(yh), hz(zh)]);
   return { hatch, hz, hy, half };
+}
+
+/** A door's lower panel in its own (z, y): from the hinge back to the rear edge, between the door's bottom and the top of the side line. */
+export function doorPanelShape(door, upperAt) {
+  const len = door.hinge - door.rear;
+  const panel = new THREE.Shape();
+  panel.moveTo(0, door.bottom);
+  panel.lineTo(-len, door.bottom);
+  panel.lineTo(-len, upperAt(door.rear));
+  panel.lineTo(0, upperAt(door.hinge));
+  panel.closePath();
+  return panel;
+}
+
+/** The card inside a door on side `s`: the panel in `card` with the arm rest and its pull, a map pocket under, the winder and the lock button. */
+export function doorCard(d, s, c, door, upperAt, { card, black, chrome }) {
+  const ys = c.screenBase[1];
+  const len = door.hinge - door.rear;
+  const back = door.rear - door.hinge; // the rear edge in the door's own z
+  const inside = -s * 0.03;
+  rbox(0.02, upperAt(door.rear) - door.bottom - 0.05, len - 0.1, 0.01, card, inside, (door.bottom + upperAt(door.rear)) / 2 - 0.01, -len / 2, d);
+  rbox(0.05, 0.05, len - 0.3, 0.02, card, inside - s * 0.02, ys - 0.2, -len / 2 - 0.02, d); // the arm rest along the top
+  tube([inside - s * 0.03, ys - 0.28, -0.5], [inside - s * 0.03, ys - 0.28, -0.3], 0.012, black, d, 6); // the pull handle's bar, set in the arm rest
+  rbox(0.04, 0.12, 0.38, 0.015, black, inside - s * 0.018, door.bottom + 0.14, -len / 2 - 0.02, d); // the map pocket
+  add(new THREE.CylinderGeometry(0.008, 0.008, 0.05, 6).rotateZ(Math.PI / 2), chrome, d).position.set(inside - s * 0.04, ys - 0.12, back + 0.32); // the window winder's shaft...
+  add(new THREE.SphereGeometry(0.018, 8, 6), black, d).position.set(inside - s * 0.07, ys - 0.12, back + 0.32); // ...its knob
+  rbox(0.012, 0.03, 0.012, 0.004, chrome, inside, ys + 0.015, back + 0.1, d); // the lock button on the sill
+}
+
+/**
+ * The screen's fittings: the kit's wipers parked along its foot (`wipers`, each [x, angle], their spindles in the scuttle below the glass), where the
+ * rain lands on it, and the rear-view mirror at its top, in the middle, on its stem from the header.
+ */
+export function addScreenFittings(root, c, halfAt, { wipers, black }) {
+  const [zs, ys] = c.screenBase;
+  const [zt, yt] = c.screenTop;
+  for (const [x, ang] of wipers) {
+    const wiper = buildWiper({ len: 0.5, mats: { arm: black } });
+    wiper.position.set(x, ys + 0.022, zs + 0.03);
+    wiper.rotation.set(-Math.atan2(yt - ys, zs - zt), 0, ang);
+    wiper.rotation.order = 'YXZ';
+    root.add(markWiper(wiper, 1.85)); // sweeping up from the foot of the screen, past upright (#103)
+  }
+  addRainGlassBetween(root, { foot: [zs, ys], top: [zt, yt], halfFoot: halfAt(ys), halfTop: halfAt(yt) });
+  rbox(0.2, 0.06, 0.02, 0.01, black, 0, yt - 0.15, zt - 0.06, root, 'mirrorGlass');
+  tube([0, yt - 0.01, zt - 0.03], [0, yt - 0.12, zt - 0.06], 0.008, black, root, 5);
+}
+
+/** The gear lever's gaiter on the tunnel, and the handbrake behind it (`parkBrakeLever`, which Quad pulls). */
+export function addGaiterAndHandbrake(root, c, { rubber, black, chrome }) {
+  const zs = c.screenBase[0];
+  add(new THREE.CylinderGeometry(0.03, 0.06, 0.06, 12), rubber, root).position.set(0, 0.38, zs - 0.62);
+  const hb = new THREE.Group();
+  hb.name = 'parkBrakeLever';
+  hb.userData.keep = true;
+  hb.position.set(0, 0.405, c.seats.driver.z - 0.1);
+  rbox(0.035, 0.03, 0.26, 0.012, black, 0, 0, 0.13, hb);
+  rbox(0.014, 0.014, 0.02, 0.004, chrome, 0, 0.005, 0.27, hb);
+  root.add(hb);
+}
+
+/** Puts a flat (z, y) shape on side `s` of the glasshouse, leaning in as it does, `inset` in from its foot: the quarter glass and the C pillar. */
+export function leaner(root, s, c, halfAt) {
+  const ys = c.screenBase[1];
+  return (shape, inset, mat, name) => {
+    const g = new THREE.Group();
+    g.position.set(s * (halfAt(ys) - inset), ys, 0);
+    g.rotation.z = s * Math.atan(c.tumble);
+    add(new THREE.ShapeGeometry(shape).rotateY(-Math.PI / 2).translate(0, -ys, 0), mat, g, name);
+    root.add(g);
+  };
 }
