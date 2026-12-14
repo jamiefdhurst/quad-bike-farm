@@ -1,11 +1,12 @@
 // A change of clothes timed on a real GPU, for `node tools/perf.mjs --refits` (#872): each girl on the smoke test's farm as dealt, stood
-// in front of, has a jumper put on, taken off, the wax jacket put on, its hood up and one of her polo's buttons done or undone (as the
+// in front of, has a jumper put on, taken off, put back on (#1835: kept built, so then taken off again unmeasured), the wax jacket put on,
+// its hood up and one of her polo's buttons done or undone (as the
 // Girls tab's slider does), and each change's longest frame is kept, with the frames held still beside it for comparison.
 // `--day jeans` or `--day dungarees` (#1761) first dresses both in that for the day over the same top (her own if dungarees go over it,
 // else her polo), so a dungarees day's changes can be set beside a jeans day's like for like.
 
-/** The five changes, in the order they are made: [name, what it does to a companion]. Kept as strings to run in the page. */
-export const REFIT_CHANGES = ['jumperOn', 'jumperOff', 'coatOn', 'hoodUp', 'buttons'];
+/** The changes, in the order they are made: [name, what it does to a companion]. Kept as strings to run in the page. */
+export const REFIT_CHANGES = ['jumperOn', 'jumperOff', 'jumperBack', 'coatOn', 'hoodUp', 'buttons'];
 
 /** Runs in the page (puppeteer's evaluate): { [girl]: { still, [change]: { callMs, worstMs, landedMs, swapMs, drawExtraMs } } }, ms. */
 export async function refitsInPage({ settle = 1.5, changes, day = null }) {
@@ -32,6 +33,7 @@ export async function refitsInPage({ settle = 1.5, changes, day = null }) {
   const make = {
     jumperOn: (c) => c.setJumper('#3b5a7a'),
     jumperOff: (c) => c.setJumper(null),
+    jumperBack: (c) => c.setJumper('#3b5a7a'), // the same jumper again, after it came off (#1835)
     coatOn: (c) => c.setCoat('#4b4a32'),
     hoodUp: (c) => c.setHood(true),
     buttons: (c) => c.setPoloOpen((c.outfit.poloOpen ?? 0) < 5 ? (c.outfit.poloOpen ?? 0) + 1 : 4),
@@ -80,6 +82,12 @@ export async function refitsInPage({ settle = 1.5, changes, day = null }) {
       const sorted = [...drawn].sort((a, b) => a - b);
       const drawExtraMs = sorted.length ? sorted[sorted.length - 1] - sorted[Math.floor((sorted.length - 1) / 2)] : undefined;
       r[name] = { callMs, worstMs, landedMs, swapMs, drawExtraMs };
+      if (name === 'jumperBack') {
+        // Off again, unmeasured, so the coat goes on over her top as it did before this change was added.
+        c.setJumper(null);
+        await c.fitter?.busy;
+        await worstOver(0.3);
+      }
     }
     // Back as she was, unmeasured.
     c.setHood(false);

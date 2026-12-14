@@ -12,7 +12,7 @@
 //   --stages (where each frame's JS time goes at every spot, from the game's own frame breakdown)
 //   --steps (the loading steps' timeline on the first run, to see which step a slow load spends its time in)
 //   --barn (adds `barnLit`: inside the barn at 21:00 with the generator running and its lamps lit, measured last; #465)
-//   --refits (each girl's clothes changed five ways and the longest frame each makes, tools/perfRefits.mjs; #872), --refits-only (no spots)
+//   --refits (each girl's clothes changed six ways and the longest frame each makes, tools/perfRefits.mjs; #872), --refits-only (no spots)
 //   --day jeans or --day dungarees (with --refits: both girls in that for the day first, over the same top, to compare the two; #1761)
 //   --alloc (what the game allocates, in a load of its own each run: Chrome's sampling heap profiler, collected objects included, 10 s sat in
 //   the car at the spawn and 20 s on a quad ridden flat out; MB a second, KB a frame against `LOCAL_BUDGETS.allocKb`, and the fifteen

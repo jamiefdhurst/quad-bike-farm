@@ -799,6 +799,7 @@ function dressFor(rig, outfit, { garments = true } = {}) {
   rig.root.updateMatrixWorld(true);
   rig.outfitParts = [];
   rig.wardrobe = null;
+  dropKeptOff(rig);
   rig.ownHead = null;
   const body = bodyMesh(rig);
   if (body && outfit.polo) cutNeckline(rig, body, poloNeckPaint(rig, body));
@@ -3531,6 +3532,7 @@ export function refitOutfit(rig, outfit, { fresh = false } = {}) {
   rig.headwear = null;
   if (fresh || !rig.wardrobe || rig.wardrobe.get('ponytail')?.key !== JSON.stringify(ponytailKey(outfit.style))) {
     for (const part of rig.outfitParts ?? []) disposePart(part);
+    dropKeptOff(rig);
     letHairDown(rig);
     rig.wardrobe = null;
     rig.ownHead = null; // measured again once her hair is done (ownHead)
@@ -3630,8 +3632,7 @@ function fitGarments(rig, outfit) {
   try {
     addEachGarment(rig, outfit);
     keepOwnHead(rig);
-    const keep = new Set(job.next.values());
-    for (const e of old.values()) if (!keep.has(e)) for (const part of e.parts) disposePart(part);
+    letGo(rig, job);
     rig.wardrobe = job.next;
     rig.lastFitting = { built: job.built, kept: job.kept };
     settleHead(rig);
@@ -3639,6 +3640,7 @@ function fitGarments(rig, outfit) {
     // Half fitted: everything taken off, old and new, so the next refit fits her afresh rather than keeping pieces left off her.
     const parts = new Set([...rig.outfitParts, ...[...old.values(), ...job.next.values()].flatMap((x) => x.parts)]);
     for (const part of parts) disposePart(part);
+    dropKeptOff(rig);
     rig.outfitParts = [];
     rig.wardrobe = null;
     rig.ownHead = null;
@@ -3651,13 +3653,57 @@ function fitGarments(rig, outfit) {
 }
 
 /**
+ * The layers she puts on and takes off over the day (#1835): the last one of each kind she took off is kept built, off her, so the same one
+ * put back on is kept rather than built again, and what was worked out against it (the tucks and hides of what is under it, kept by its
+ * build, #1761) is met again. One of each kind: a different one built, or another taken off, lets the kept one go.
+ */
+const KEPT_OFF = ['jumper', 'gilet', 'coat'];
+
+/** The end of a fitting: what her last one had and this one hasn't let go, but a layer taken off, which is kept (KEPT_OFF). */
+function letGo(rig, job) {
+  const keep = new Set(job.next.values());
+  rig.keptOff ??= new Map();
+  for (const [name, e] of job.old) {
+    if (keep.has(e)) continue;
+    if (KEPT_OFF.includes(name) && !job.next.has(name)) {
+      const was = rig.keptOff.get(name);
+      if (was && was !== e) for (const part of was.parts) disposePart(part);
+      rig.keptOff.set(name, e);
+    } else for (const part of e.parts) disposePart(part);
+  }
+  // One of each kind: a different one on her now lets the kept one go.
+  for (const [name, e] of rig.keptOff) {
+    if (!job.next.has(name)) continue;
+    if (job.next.get(name) !== e) for (const part of e.parts) disposePart(part);
+    rig.keptOff.delete(name);
+  }
+}
+
+/** Every layer kept off her let go (a fresh fitting, one that failed, or the worker given her again). */
+export function dropKeptOff(rig) {
+  for (const e of rig.keptOff?.values() ?? []) for (const part of e.parts) disposePart(part);
+  rig.keptOff = null;
+}
+
+/** The meshes of the layers kept off her, so the page neither lets them go nor draws them ahead while they wait (fitter.js). */
+export function keptOffParts(rig) {
+  return new Set([...(rig.keptOff?.values() ?? [])].flatMap((e) => e.parts));
+}
+
+/**
  * One piece of her clothes by `name`: kept from her last fitting if `key` (what it's made from: colours, cut, and `sig` of what it
  * lies on) is the same, else built (`build` adds its meshes to rig.outfitParts and returns what later pieces need of it).
  */
 function wear(rig, name, key, build) {
   const job = rig.fitting;
   const k = JSON.stringify(key);
-  const old = job?.old.get(name);
+  let old = job?.old.get(name);
+  if (job && old?.key !== k && rig.keptOff?.get(name)?.key === k) {
+    // The same one she took off at an earlier fitting, put back on as it was kept (#1835).
+    old = rig.keptOff.get(name);
+    rig.keptOff.delete(name);
+    if (old.made?.pristine) old.made.wanted = [];
+  }
   if (old && old.key === k) {
     old.parts.forEach((p, i) => old.homes[i]?.add(p));
     rig.outfitParts.push(...old.parts);
@@ -3750,11 +3796,11 @@ export function fitBodyRecorded(rig, outfit) {
   fittingTag = 'w';
   try {
     wearBody(rig, outfit);
-    const keep = new Set(job.next.values());
-    for (const e of old.values()) if (!keep.has(e)) for (const part of e.parts) disposePart(part);
+    letGo(rig, job);
     rig.wardrobe = job.next;
     return job;
   } catch (e) {
+    dropKeptOff(rig);
     rig.wardrobe = null;
     throw e;
   } finally {

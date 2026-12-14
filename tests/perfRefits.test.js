@@ -16,7 +16,7 @@ describe('refit timings', () => {
     const out = refitReport(run(1), run(10));
     expect(out).toContain('| jumperOn | 1000 → 100 | 1200 → 120 |');
     expect(out).toContain('| held still |  | 170 → 17 |');
-    expect(REFIT_CHANGES).toEqual(['jumperOn', 'jumperOff', 'coatOn', 'hoodUp', 'buttons']);
+    expect(REFIT_CHANGES).toEqual(['jumperOn', 'jumperOff', 'jumperBack', 'coatOn', 'hoodUp', 'buttons']);
     expect(refitReport(undefined)).toBe('');
   });
 

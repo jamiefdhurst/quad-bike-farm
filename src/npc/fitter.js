@@ -22,6 +22,8 @@ import {
   unpackBodyData,
   fitBodyRecorded,
   hoodAhead,
+  dropKeptOff,
+  keptOffParts,
 } from './outfit.js';
 
 // ---- The worker's end ----
@@ -223,7 +225,9 @@ export class Fitter {
       await this.absorb(r);
       if (epoch !== this.epoch) continue; // fitted on the page while her meshes were being made
       if (this.wanted) continue; // a newer change was asked for while this one was building: that one goes on her
-      await this.drawAhead([...this.meshes.values()].filter((m) => !m.parent), epoch);
+      // Only what is new: a layer put back on (#1835) was drawn before, and its buffers and programs are still there.
+      const kept = keptOffParts(this.rig);
+      await this.drawAhead([...this.meshes.values()].filter((m) => !m.parent && !kept.has(m)), epoch);
       if (epoch !== this.epoch || this.wanted) continue;
       if (r.hoodFor) {
         await this.turn(() => (epoch === this.epoch ? hoodAhead(this.rig, r.hoodFor) : null), true); // the hood, first in its frame
@@ -247,6 +251,7 @@ export class Fitter {
     if (r.error) return this.giveUp(r.error);
     if (epoch !== this.epoch) return false;
     this.offStage();
+    dropKeptOff(this.rig); // kept by the worker's builds, which it has let go with her old body
     for (const m of this.meshes.values()) if (!m.parent) disposeMesh(m);
     this.meshes.clear();
     this.pending.clear();
@@ -269,6 +274,7 @@ export class Fitter {
     this.link = null;
     // Nothing more is swapped in, so nothing made for a swap is kept: off the stage (#1832) and let go, as resync lets them go.
     this.offStage();
+    dropKeptOff(this.rig); // kept as the worker's builds, which no fitting on the page will ask for
     for (const m of this.meshes.values()) if (!m.parent) disposeMesh(m);
     this.meshes.clear();
     this.pending.clear();
@@ -307,8 +313,9 @@ export class Fitter {
     else r.meshes.forEach(make);
     for (const u of r.updates) this.pending.set(u.id, { ...this.pending.get(u.id), ...u });
     const wanted = new Set(r.entries.flatMap((e) => e.ids));
+    const kept = keptOffParts(this.rig);
     for (const [id, m] of this.meshes) {
-      if (wanted.has(id) || (m.parent && !this.rig.drawAhead?.has(m))) continue; // one on her goes when she is refitted
+      if (wanted.has(id) || kept.has(m) || (m.parent && !this.rig.drawAhead?.has(m))) continue; // one on her goes when she is refitted, one kept off her when it is let go
       this.rig.drawAhead?.take(m);
       disposeMesh(m);
       this.meshes.delete(id);
@@ -367,7 +374,8 @@ export class Fitter {
     });
     if (rig.lastFitting) rig.lastFitting.workerMs = r.ms;
     const wanted = new Set(r.entries.flatMap((e) => e.ids));
-    for (const id of this.meshes.keys()) if (!wanted.has(id)) this.meshes.delete(id); // taken off her (disposed by the refit)
+    const kept = keptOffParts(rig); // a layer taken off and kept (#1835): its meshes kept too, to take the worker's updates when it goes back on
+    for (const [id, m] of this.meshes) if (!wanted.has(id) && !kept.has(m)) this.meshes.delete(id); // taken off her (disposed by the refit)
   }
 }
 

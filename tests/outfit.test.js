@@ -467,6 +467,47 @@ describe('a change of clothes fitted in a worker', () => {
     }
   }, 240000);
 
+  // A layer taken off kept built (#1835): the same jumper put back on is the same build, its mesh and all, and she is still exactly as a
+  // fresh fitting would have her; a different jumper lets the kept one go, and is kept in its place when it comes off.
+  it('puts a jumper back on as it was kept, and lets it go for a different one', async () => {
+    const day = base('polo', { bottoms: 'jeans', dungarees: true });
+    const [blue, green] = [lib.withJumper(day, '#3b5a7a'), lib.withJumper(day, '#3f5a2e')];
+    lib.refitOutfit(amy.rig, day, { fresh: true });
+    const fitter = fitterFor(amy.rig);
+    await fitter.adopt(day);
+    const check = (outfit, label) => {
+      lib.refitOutfit(ref.rig, outfit, { fresh: true });
+      same(snapshot(amy.rig), snapshot(ref.rig), label);
+    };
+    await fitter.refit(blue);
+    const first = part(amy.rig, 'jumper');
+    await fitter.refit(day);
+    expect(first.parent, 'off her').toBeNull();
+    expect(amy.rig.keptOff.get('jumper').parts).toEqual([first]);
+    check(day, 'taken off');
+    await fitter.refit(blue);
+    expect(part(amy.rig, 'jumper'), 'the same mesh').toBe(first);
+    expect(amy.rig.lastFitting.kept).toContain('jumper');
+    expect(amy.rig.lastFitting.built).not.toContain('jumper');
+    expect(amy.rig.keptOff.has('jumper')).toBe(false);
+    expect(fitter.last.meshes.map((d) => d.name), 'no new mesh sent for it').not.toContain('jumper');
+    check(blue, 'put back on');
+    await fitter.refit(day);
+    let gone = 0;
+    first.geometry.addEventListener('dispose', () => gone++);
+    await fitter.refit(green);
+    const second = part(amy.rig, 'jumper');
+    expect(second).not.toBe(first);
+    expect(amy.rig.lastFitting.built).toContain('jumper');
+    expect(gone, 'the kept one let go').toBe(1);
+    expect(amy.rig.keptOff.has('jumper')).toBe(false);
+    expect([...fitter.meshes.values()]).not.toContain(first);
+    check(green, 'a different one');
+    await fitter.refit(day);
+    expect(amy.rig.keptOff.get('jumper').parts).toEqual([second]);
+    check(day, 'that one off');
+  }, 240000);
+
   // The hood kept through a change under the coat (#1642): sized to her own head and hair, so a button or a jumper under the coat leaves it
   // as it is, and she is still exactly as a fresh fitting would have her.
   it('keeps her hood through a button and a jumper under her coat', async () => {
