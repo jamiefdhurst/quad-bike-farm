@@ -42,6 +42,3 @@ export function blockWidth(T, r, reach, wobble, scale = 1) {
 export function bushHeight(r, reach, across) {
   return Math.min(2.3 + r * 1.6, (HEDGE_SOLID_HALF + HEDGE_LEAF_SLACK - Math.abs(across)) / reach);
 }
-
-/** Whether a leaf `along` m from a gap's middle is in the open way: leaves are kept off `half` less a hand. */
-export const inOpenWay = (along, half) => Math.abs(along) < half - HEDGE_LEAF_SLACK;

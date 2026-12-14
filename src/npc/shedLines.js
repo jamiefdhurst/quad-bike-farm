@@ -5,8 +5,6 @@
 
 const line = (cooldown, lines) => ({ cooldown, lines });
 
-export const SHED_SITUATIONS = ['shedBought', 'shedArrived'];
-
 export const AMY_SHED_LINES = {
   shedBought: line(30, ['That is a proper bit of kit. It will earn its keep.', 'Good. We have been making do for long enough.', 'It will be here in the morning. Clear a space for it.']),
   shedArrived: line(60, ['Oh, the new kit has turned up. That is smart.', 'It came in the night. Right, what shall we mend first?', 'Look at that, in the barn already. I like it.']),

@@ -11,7 +11,7 @@ import { buildGlovebox } from './detail/switchgear.js';
 import { buildRadio } from './detail/radios.js';
 import { buildBonnet, buildEngineBay, bayMaterials } from './engineBay.js';
 import {
-  MAT, add, rbox as roundedBox, archPanel, archFlare, post, tube, axleCyl, plate, label, fitText, badge, trimMaterials, buildWheel, addPedals,
+  MAT, add, rbox as roundedBox, archPanel, post, tube, axleCyl, plate, label, fitText, badge, trimMaterials, buildWheel, addPedals,
   CAB_SEATS, CRAG_REAR_SEATS, SEAT_BACK, HANDBRAKE_OFF, TIPPING_SEATS, CRAG_LAYOUT, R,
 } from './cabModel.js';
 import {

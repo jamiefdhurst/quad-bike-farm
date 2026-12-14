@@ -8,7 +8,7 @@ import { Stove, DEFAULT_HUT_PARAMS, HUT_PARAM_RANGES, HUT_INSIDE } from './hut.j
 import { HutView } from './hutView.js';
 import { HutDoor, wantsShut } from './hutDoor.js';
 import { HutAudio } from '../audio/hutAudio.js';
-import { HutStay, DEFAULT_HUT_STAY_PARAMS, HUT_STAY_PARAM_RANGES, coldness } from '../npc/hutStay.js';
+import { HutStay, HUT_STAY_PARAM_RANGES, coldness } from '../npc/hutStay.js';
 import { seatFor } from '../npc/sitSpots.js';
 
 const POUR_SOUND_EVERY = 0.4; // seconds between slices of the pouring sound

@@ -17,7 +17,7 @@ export function armFrameReport(g) {
       if (started) return;
       started = true;
       g.pauseFromPad = () => {}; // every frame is timed: a pad's Start would stand the farm still under it
-      import('./frameReportRun.js').then(({ runFrameReport }) => runFrameReport(g));
+      import('./frameReportRun.js').then(({ runFrameReport }) => runFrameReport(g)).catch((err) => console.error('The frame report failed to start', err));
     },
     { capture: true },
   );

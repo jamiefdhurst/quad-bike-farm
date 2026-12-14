@@ -2,7 +2,6 @@
 // vehicles parked about, and the neighbour who lives there. Pure: the shapes (for the props, the terrain, the map and the walls), the
 // invisible walls that make a stretch of the lane ridable, and `Neighbour`, who stands about, turns to face whoever comes and greets them.
 
-import { villageShape } from './village.js';
 import { createRandom } from '../core/random.js';
 import { yardFootprints, yardPiece } from './neighbourYard.js';
 

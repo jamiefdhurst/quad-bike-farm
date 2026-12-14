@@ -26,7 +26,8 @@ try {
     .buildLater()
     .then(() => (game.card.coverBuilt = true))
     .then(() => game.prepareShaders())
-    .then(() => game.primeView());
+    .then(() => game.primeView())
+    .catch((err) => console.error('Building behind the start screen failed', err));
 } catch (err) {
   status.textContent = `Failed to start: ${err.message}`;
   throw err;

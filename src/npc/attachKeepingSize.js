@@ -1,4 +1,3 @@
-import * as THREE from 'three';
 
 /**
  * `parent.attach(object)` keeps the world transform, so any stretch in the parent's chain (a quaternion that has drifted off unit length

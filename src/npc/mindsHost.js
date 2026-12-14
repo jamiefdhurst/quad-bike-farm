@@ -15,7 +15,7 @@ import { nearestNamedSpot } from './spotNames.js';
 import { underCover } from './soaking.js';
 import { MoverWatchHost } from './moverWatchHost.js';
 import { GirlShedHost } from './girlShedHost.js';
-import { DEFAULT_FAR_WALK_PARAMS, FAR_WALK_PARAM_RANGES, splitFar, liftOffer, howShePlans, liftDrop, onTheWay, wayLength } from './farWalk.js';
+import { DEFAULT_FAR_WALK_PARAMS, FAR_WALK_PARAM_RANGES, splitFar, liftOffer, howShePlans, liftDrop, onTheWay } from './farWalk.js';
 
 /** Where each kind of offer takes her, by the name of the place (`farPlaces`); a kind not listed has no place to walk to, or one near her by its own range. */
 export const FAR_PLACE_OF_KIND = {

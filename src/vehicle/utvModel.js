@@ -5,13 +5,12 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { buildDash } from './dash.js';
 import { addHeadlightBeams, addTailLights, addSignalLamps, addSignalStalk, addHazardSwitch } from './quadModel.js';
 import { bentTube, loftGeometry, mergeStatic, rod, springGeometry } from './quadGeometry.js';
-import { treadTyre } from './detail/tread.js';
 import { beltShown, buildBuckledBelt, webbingMaterial } from './detail/belts.js';
 import { decalMesh, MAKER_FOR } from './detail/decals.js';
 import { buildBedBay, buildBedPivots, poseBedStrut, yakBayCleanMaterials } from './yakBay.js';
 import { bayMaterials } from './engineBay.js';
-import { buildYakSpin, addYakFront, addYakCab, addYakDoors, addYakBed, addYakGate, addYakHitch, addYakCover, addYakSplashes } from './yakDetail.js';
-import { YAK_WHEELS, YAK_BED, YAK_DOOR, YAK_HITCH, YAK_DASH, loftTop } from './yakBody.js';
+import { buildYakSpin, addYakFront, addYakCab, addYakDoors, addYakBed, addYakGate, addYakHitch, addYakSplashes } from './yakDetail.js';
+import { YAK_WHEELS, YAK_BED, YAK_DOOR, YAK_DASH, loftTop } from './yakBody.js';
 import { buildHandbrake } from './detail/cabControls.js';
 
 // The farm UTV (TODO 99): the Ridgeback Yak 4010, a side-by-side (yakBody.js has the numbers, yakDetail.js the parts),
