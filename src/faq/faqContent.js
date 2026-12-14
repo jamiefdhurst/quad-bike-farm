@@ -118,8 +118,10 @@ export const FAQ_SECTIONS = [
       {
         q: 'Does the game pause?',
         a: `Yes. Press Esc and the mouse is let go and the card comes back: the whole farm stops where it is, sound and all, until you click
-          to carry on. Nothing happens behind the start screen either, so you can open this page from it without missing anything. The tuning
-          panel and the console are the exceptions: the game keeps running under those, so you can watch it.`,
+          to carry on. That includes what was about to happen: a girl's reply, her friend taking on something she turned down and another
+          pull of the generator's cord all wait for you, and anything still to come when the day ends is dropped. Nothing happens behind the
+          start screen either, so you can open this page from it without missing anything. The tuning panel and the console are the
+          exceptions: the game keeps running under those, so you can watch it.`,
         tip: 'Esc pauses the game. Click to carry on.',
       },
       {
