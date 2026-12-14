@@ -15,6 +15,8 @@ Why things are the way they are, kept by area in `docs/decisions/`. Each file op
 | How work is done | [process.md](docs/decisions/process.md) | Stack, issues and PRs, releases, CI, instructions, loading |
 | Ideas turned down | [ideas-turned-down.md](docs/decisions/ideas-turned-down.md) | What Jamie said no to, so it isn't offered again |
 
+**Lessons.** What worked and what did not across the whole game, each with its reason, its numbers and the rule for the next game, is in [docs/lessons.md](docs/lessons.md).
+
 **Finding a section.** Code and docs name a section by its heading. `grep -rn '^## <its name>' docs/decisions` finds it.
 
 **Adding one.** At the end of the area's file, headed with the issue number (and its old TODO number if it has one): what was decided, why, and any numbers measured, in about ten lines. What wasn't checked goes on a `🧪 testing` issue, not here. If the item changes how something stands, fix that line in the file's summary as well. Something that spans areas goes in the one it mostly changes, with a line in the other's summary if it matters there.
