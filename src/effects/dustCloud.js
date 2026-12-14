@@ -73,6 +73,7 @@ export class DustCloud {
     this.material.uniforms.uMirrorLift = mirrorLift; // shared, so a mirror switches them all at once (mirrorLift.js)
     this.points = new THREE.Points(geo, this.material);
     this.points.frustumCulled = false;
+    this.points.visible = false; // until something is in the air (#1811)
     this.points.renderOrder = 2;
     scene.add(this.points);
   }
@@ -103,12 +104,14 @@ export class DustCloud {
       this.age[i] = 0;
       this.life[i] = p.puffLife * (0.7 + Math.random() * 0.6);
     }
+    let alive = 0;
     for (let i = 0; i < MAX; i++) {
       if (this.life[i] < 0) {
         this.alpha[i] = 0;
         this.size[i] = 0;
         continue;
       }
+      alive++;
       this.age[i] += dt;
       const k = this.age[i] / this.life[i];
       if (k >= 1) {
@@ -127,6 +130,7 @@ export class DustCloud {
       this.size[i] = p.puffSize * (1 + 2.2 * k);
       this.alpha[i] = p.puffAlpha * (1 - k) * Math.min(1, k * 8);
     }
+    this.points.visible = alive > 0; // with no dust in the air it isn't drawn at all, by the view or a mirror (#1811)
     const g = this.points.geometry;
     g.attributes.position.needsUpdate = true;
     g.attributes.aSize.needsUpdate = true;

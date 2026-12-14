@@ -22,6 +22,8 @@
 //   in `LOCAL_BUDGETS`; #1779). The result records what it was measured with, and --compare refuses two measured differently
 //   --play 60 (that many seconds in play sat at the spawn with everything running, from the click past the start card and before the
 //   spots: how many frames went over 33 ms, the longest, and when each came and the cause the game names for it, src/core/stutters.js; #1799)
+//   --drive (with --play: the play is spent driving the lane rather than sat at the spawn: the car you sit in is put on it and carried along it
+//   at `DRIVE.speed`, turning back at each end, and `updateMirrors` is averaged over every frame; #1811)
 //   --click 0 (seconds after "Ready" to click past the start card, default 5: 0 is a player clicking the moment it shows, #1429)
 //
 // CI can't do this (software GL makes ms meaningless); it holds draw calls and triangles only, in the smoke test.
@@ -64,6 +66,10 @@ if (refitDay && !['jeans', 'dungarees'].includes(refitDay)) throw new Error(`--d
 const alloc = args.includes('--alloc');
 const playSeconds = Number(arg('--play', 0));
 const clickAfter = Number(arg('--click', 5));
+const drive = args.includes('--drive');
+// Where and how fast --drive goes: from 30 m along the lane, about 30 mph.
+const DRIVE = { from: 30, speed: 13 };
+if (drive && !playSeconds) throw new Error('--drive drives the lane during --play: give --play <seconds> too');
 if (!(clickAfter >= 0)) throw new Error(`--click takes a number of seconds after "Ready", not ${arg('--click')}`);
 if (!(playSeconds >= 0)) throw new Error(`--play takes a number of seconds, not ${arg('--play')}`);
 // What it is measured with (#1779): the CPU slowed (`--throttle`) and the page's size, the Mac's own unless `--laptop` stands in for a laptop.
@@ -201,7 +207,7 @@ async function measureOnce(root, profileFor, showSteps) {
     // A minute of play starts at the click (#1799): the first seconds are what a player feels most (#1429), and the settling wait hid them.
     await clickThrough(page, !playSeconds);
     // With --play, the profile is of the play's first seconds, from the click, so it names what makes them long.
-    const [played] = await Promise.all([playSeconds ? page.evaluate(playInPage, playSeconds) : undefined, playSeconds && profileFor ? profile(page, profileFor, 'from the click') : undefined]);
+    const [played] = await Promise.all([playSeconds ? page.evaluate(playInPage, playSeconds, drive ? DRIVE : null) : undefined, playSeconds && profileFor ? profile(page, profileFor, 'from the click') : undefined]);
     if (profileFor && !playSeconds) await profile(page, profileFor);
     const r = refitsOnly ? { spots: {} } : await page.evaluate(measureInPage, { ...MEASURE_ARGS, spots: [...MEASURE_ARGS.spots, ...(args.includes('--barn') ? ['barnLit'] : [])], frames: 10, dwell, movers: false });
     if (r.error) throw new Error(r.error);
@@ -219,10 +225,56 @@ async function measureOnce(root, profileFor, showSteps) {
  * cause as it names them. Read by wrapping the game's own `frameStats.record` and `stutters.log.note` for the while, so a build of main from
  * before this measures the same way; `stutters.log` keeps only the last five, and a minute has more.
  */
-async function playInPage(seconds) {
+async function playInPage(seconds, drive) {
   const g = window.game;
   const out = { seconds, frames: 0, longFrames: 0, longestMs: 0, causes: [] };
   const t0 = performance.now();
+  // The mirrors' own time each frame, from the frame guard before it folds the frame in (#1811): their average and their longest.
+  const endFrame = g.guard.endFrame;
+  const mirrors = { ms: 0, frames: 0, maxMs: 0, all: 0 };
+  g.guard.endFrame = function () {
+    mirrors.all++;
+    const ms = this.frame.get('updateMirrors');
+    if (ms !== undefined) {
+      mirrors.ms += ms;
+      mirrors.frames++;
+      mirrors.maxMs = Math.max(mirrors.maxMs, ms);
+    }
+    return endFrame.call(this);
+  };
+  // --drive: the car you sit in carried along the lane, each frame, at a steady speed (a manual car's pedals and gears are not worth
+  // scripting for this: what the mirrors cost turns on the view moving, not on how). It turns back at either end.
+  let driving = null;
+  let driven = null;
+  if (drive) {
+    const unit = g.riddenUnit;
+    const lane = g.world.roads?.road('lane');
+    if (!unit || !lane) out.drive = { error: !unit ? 'not sat at the wheel of anything' : 'no lane' };
+    else {
+      driven = unit;
+      out.drive = { vehicle: unit.id, mirrors: g.mirrorViewOf(unit).count, speed: drive.speed, metres: 0, pictures: -g.mirrorViewOf(unit).pictures };
+      let s = drive.from;
+      let dir = 1;
+      let last = performance.now();
+      const step = () => {
+        if (!driving) return;
+        const now = performance.now();
+        const dt = Math.min(0.1, (now - last) / 1000);
+        last = now;
+        s += dir * drive.speed * dt;
+        out.drive.metres += drive.speed * dt;
+        if (s > lane.length - drive.from) dir = -1;
+        if (s < drive.from) dir = 1;
+        const p = g.world.roads.pointAt('lane', s);
+        const tx = p.tx * dir;
+        const tz = p.tz * dir;
+        unit.quad.placeAt(p.x, p.z, Math.atan2(tx, tz));
+        unit.quad.physics.body.setLinvel({ x: tx * drive.speed, y: 0, z: tz * drive.speed }, true);
+        driving = requestAnimationFrame(step);
+      };
+      driving = requestAnimationFrame(step);
+    }
+  }
   const record = g.frameStats.record;
   const note = g.stutters?.log.note;
   g.frameStats.record = function (at, ms) {
@@ -240,7 +292,13 @@ async function playInPage(seconds) {
   } finally {
     g.frameStats.record = record;
     if (note) g.stutters.log.note = note;
+    g.guard.endFrame = endFrame;
+    if (driving) cancelAnimationFrame(driving);
+    if (driven) out.drive.pictures += g.mirrorViewOf(driven).pictures; // pictures drawn while it drove
+    driving = null;
   }
+  out.mirrorsMs = mirrors.all ? mirrors.ms / mirrors.all : 0; // over every frame played, a mirror drawn or not
+  out.mirrorsMaxMs = mirrors.maxMs;
   out.spares = g.trafficHost?.view.describeSpares(); // the most of each of the lane's bodies out at once, and any copied in play (#1827)
   return out;
 }

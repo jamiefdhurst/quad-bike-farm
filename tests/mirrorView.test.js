@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { buildAllModels } from './helpers/vehicleModels.js';
 import { mirrorLift } from '../src/effects/mirrorLift.js';
-import { DEFAULT_MIRROR_PARAMS, MIRROR_PARAM_RANGES, MirrorView, Stillness, leftOutOfMirror, picturePixelsPerRadian, pictureTarget, insideFootprint, lookingForward, mirrorKind, mirrorPictureSize, mirrorTurn, mirrorYaw } from '../src/vehicle/mirrorView.js';
+import { DEFAULT_MIRROR_PARAMS, MIRROR_PARAM_RANGES, MirrorView, Stillness, leftOutOfMirror, picturePixelsPerRadian, pictureTarget, insideFootprint, lookingForward, mirrorKind, mirrorPictureSize, mirrorYaw, MirrorPace, BUDGET_SAVED, mirrorHidden, keepCounts, putCountsBack } from '../src/vehicle/mirrorView.js';
 
 describe('mirror maths', () => {
   it('reads a glass in the middle as the rear-view mirror and the others by their side', () => {
@@ -19,9 +19,76 @@ describe('mirror maths', () => {
   });
 
   it('draws mirrors one at a time, in turn, every few frames', () => {
-    expect([0, 1, 2, 3, 4, 5, 6].map((f) => mirrorTurn(f, 2, 3))).toEqual([0, null, 1, null, 2, null, 0]);
-    expect(mirrorTurn(0, 1, 0)).toBeNull();
-    expect(mirrorTurn(5, 1, 2)).toBe(1);
+    const pace = new MirrorPace();
+    expect([0, 1, 2, 3, 4, 5, 6].map(() => pace.next(3, 2, 0))).toEqual([0, null, 1, null, 2, null, 0]);
+    expect(new MirrorPace().next(0, 1, 0)).toBeNull();
+  });
+
+  it('holds the pictures to their time a frame on any machine (#1811)', () => {
+    // A picture of 2 ms against 0.5 ms a frame: one every fourth frame, however often `every` would allow, and 0.5 ms a frame over the run.
+    const slow = new MirrorPace();
+    let spent = 0;
+    const drawn = [];
+    for (let f = 0; f < 400; f++) {
+      const turn = slow.next(3, 2, 0.5);
+      if (turn === null) continue;
+      drawn.push(turn);
+      slow.spent(2);
+      spent += 2;
+    }
+    expect(spent / 400).toBeLessThanOrEqual(0.5);
+    expect(spent / 400).toBeGreaterThan(0.45);
+    expect(drawn.slice(0, 6)).toEqual([0, 1, 2, 0, 1, 2]);
+    // A quick one at 0.4 ms a picture is held by `every`, not the budget.
+    const quick = new MirrorPace();
+    let pictures = 0;
+    for (let f = 0; f < 400; f++) if (quick.next(3, 2, 0.5) !== null) quick.spent(0.4), pictures++;
+    expect(pictures).toBe(200);
+  });
+
+  it('saves up only a few frames of time, so a still spell is not followed by a burst', () => {
+    const pace = new MirrorPace();
+    for (let f = 0; f < 100; f++) pace.next(3, 1000, 0.5); // still: pictures held off by a long `every`
+    expect(pace.saved).toBeCloseTo(0.5 * BUDGET_SAVED);
+  });
+
+  it('owes only a few frames for one slow picture', () => {
+    const pace = new MirrorPace();
+    expect(pace.next(3, 2, 0.5)).toBe(0);
+    pace.spent(40, 0.5); // a clean-up in the middle of it
+    let waited = 0;
+    while (pace.next(3, 2, 0.5) === null) waited++;
+    expect(waited).toBeLessThanOrEqual(2 * BUDGET_SAVED + 1);
+  });
+
+  it('leaves out a girl too far off to see in a mirror, and one sat in the vehicle', () => {
+    const model = new THREE.Group();
+    const girl = (x, z) => {
+      const root = new THREE.Group();
+      root.position.set(x, 0, z);
+      root.updateMatrixWorld();
+      return { root };
+    };
+    const near = girl(0, -8);
+    const far = girl(0, -200);
+    const sat = girl(0.3, 0.5);
+    model.updateMatrixWorld();
+    const hidden = mirrorHidden(model, [near, far, sat], 90);
+    expect(hidden).toContain(far.root);
+    expect(hidden).toContain(sat.root);
+    expect(hidden).not.toContain(near.root);
+    expect(mirrorHidden(model, [far])).not.toContain(far.root); // with no draw distance she is kept wherever she is
+  });
+
+  it("keeps the frame's own counts across a picture, so perf and the panel read the frame's", () => {
+    const info = { autoReset: true, render: { calls: 700, triangles: 1e6, points: 0, lines: 0, frame: 12 } };
+    const kept = keepCounts(info);
+    expect(info.autoReset).toBe(false);
+    Object.assign(info.render, { calls: 900, triangles: 2e6, frame: 13 }); // the picture's draws added on
+    putCountsBack(info, kept);
+    // The frame number stays as the picture moved it on: three uploads what changed once a frame by it, and the next frame must be a new one.
+    expect(info).toEqual({ autoReset: true, render: { calls: 700, triangles: 1e6, points: 0, lines: 0, frame: 13 } });
+    expect(keepCounts({ autoReset: false, render: {} })).toBeNull(); // counting across renders on purpose (the frame budget): left alone
   });
 
   it('draws only while you look ahead', () => {
@@ -138,10 +205,13 @@ describe('the vehicles with working mirrors', () => {
       shadowMap: { autoUpdate: true },
       getRenderTarget() { return this.target; },
       setRenderTarget(x) { this.target = x; },
-      render() { seen.push({ lift: mirrorLift.value, xr: this.target?.isXRRenderTarget, shadows: this.shadowMap.autoUpdate }); },
+      render(scene) { seen.push({ lift: mirrorLift.value, xr: this.target?.isXRRenderTarget, shadows: this.shadowMap.autoUpdate, matrices: scene.matrixWorldAutoUpdate }); },
     };
-    v.render(renderer, new THREE.Scene(), 0, []);
-    expect(seen).toEqual([{ lift: 1, xr: true, shadows: false }]);
+    const scene = new THREE.Scene();
+    v.render(renderer, scene, 0, []);
+    // Drawn after the frame, on the matrices it worked out, not working every one in the scene out again (#1811).
+    expect(seen).toEqual([{ lift: 1, xr: true, shadows: false, matrices: false }]);
+    expect(scene.matrixWorldAutoUpdate).toBe(true);
     expect(mirrorLift.value).toBe(0);
     expect(renderer.target).toBe(null);
     expect(v.glasses[0].mat.toneMapped).toBe(false); // the picture is tone-mapped already

@@ -91,7 +91,9 @@ export class StartCardHost {
     const unit = g.riddenUnit;
     if (!unit || !g.mirrorParams.enabled) return true;
     const view = g.mirrorViewOf(unit);
-    const hidden = mirrorHidden(unit.quad.model, g.companions);
+    const far = g.mirrorParams.drawDistance;
+    const hidden = mirrorHidden(unit.quad.model, g.companions, far > 0 ? far : Infinity);
+    g.scene.updateMatrixWorld(); // a picture draws on the matrices the frame worked out (#1811), and behind the card this comes before the frame's own drawing
     for (let i = 0; i < view.count; i++) view.render(g.renderer, g.scene, i, hidden);
     view.setLive(true);
     g.redraw = true;
