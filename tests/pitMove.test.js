@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, vi } from 'vitest';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { LAYOUT } from '../src/world/layout.js';
-import { fromPlan, quarryLayout, PIT_PLAN, GATEWAYS_PLAN } from '../src/world/layout.js';
+import { fromPlan, PIT_PLAN, GATEWAYS_PLAN } from '../src/world/layout.js';
 import { createFields } from '../src/world/fields.js';
 import { createQuarry, dealtLayout, quarryPlants, descentPath } from '../src/world/quarry.js';
 import { createRandom } from '../src/core/random.js';

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { partMark } from './partMarks.js';
 import { buildDash } from './dash.js';
 import { addHeadlightBeams, addSignalLamps, addSignalStalk, addHazardSwitch, faceAlong } from './quadModel.js';
-import { bentTube, loftGeometry, mergeStatic } from './quadGeometry.js';
+import { bentTube, mergeStatic } from './quadGeometry.js';
 import { buildSeatBelt, webbingMaterial } from './detail/belts.js';
 import { buildWiper } from './detail/fittings.js';
 import { markWiper, addRainGlass } from './wiperModel.js';

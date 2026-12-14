@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { registerTuning } from '../core/tuning.js';
 import { finishJob } from '../workshop/benchJobs.js';
 import { DEFAULT_SHED_PARAMS } from '../farm/shed.js';
-import { GirlShed, GIRL_SHED_PARAM_RANGES, SHED_OFFER, pickShedJob } from './girlShed.js';
+import { GirlShed, GIRL_SHED_PARAM_RANGES, pickShedJob } from './girlShed.js';
 
 const HOLD = 'shedWork';
 export const PIECE_NAME = { compressor: 'compressor', washer: 'parts washer' };

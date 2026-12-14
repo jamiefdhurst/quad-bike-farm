@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { bentTube, loftGeometry, rod } from './quadGeometry.js';
 import { cableGeometry, hoseGeometry } from './detail/cables.js';
-import { markBelow, partMark } from './partMarks.js';
+import { partMark } from './partMarks.js';
 import { decalMesh, MAKER_FOR } from './detail/decals.js';
 import { HORNET_NOSE, HORNET_TAIL, HORNET_FACE, HORNET_LAMP, HORNET_VBARS, barAt, hornetCross, HORNET_FOOTREST, HORNET_BUMPER, HORNET_CARB, HORNET_TAP, HORNET_THROTTLE } from './hornetBody.js';
 

@@ -20,14 +20,14 @@ import {
 } from './quadGeometry.js';
 import { treadTyre } from './detail/tread.js';
 import { buildWinchUnit, addWinchHook } from './detail/winches.js';
-import { buildLeftPod, buildBrakeLever, buildDriveSwitch, buildThumbThrottle, poseBarPod } from './farm300Controls.js';
+import { buildLeftPod, buildBrakeLever, buildDriveSwitch, buildThumbThrottle } from './farm300Controls.js';
 import { addRackDetail, addGrille, addTreadPlates, addShiftLever, addBarCables, addDrumBrake, seatTape, addDecals } from './farm300Detail.js';
 import { DECK, deckGeometry, flareGeometry, bulkheadGeometry, topCoverGeometry, bodyTopY } from './farm300Deck.js';
 import { BRUIN_DECK, BRUIN_RACKS, bruinLampOutline } from './bruinBody.js';
 import { URSA_DECK, URSA_LAMP, URSA_FACE, ursaLampOutline } from './ursaBody.js';
 import { addUrsaDecals } from './ursaDetail.js';
 import { buildBruinPod, buildRangeLever } from './bruinControls.js';
-import { RB300_DECK, RB300_RACKS, RB300_FACE } from './rb300Body.js';
+import { RB300_DECK, RB300_RACKS } from './rb300Body.js';
 import { buildRb300Pod } from './rb300Controls.js';
 import { addRb300Front, addRb300Rear, addRb300Decals, addRb300Wear, addRb300RackBlocks, addRb300BarParts, addWinchHousing, cageMaterial } from './rb300Detail.js';
 import { HORNET_FENDERS, HORNET_SECTION, HORNET_CARB, HORNET_TAP, HORNET_VBARS, HORNET_EXHAUST, barAt, hornetBarHalf, hornetCross } from './hornetBody.js';

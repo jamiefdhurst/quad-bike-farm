@@ -1,4 +1,4 @@
-import { TUNE_WAYS, STOCK_KIND } from './tuneSteps.js';
+import {  STOCK_KIND } from './tuneSteps.js';
 
 /**
  * Every job the toolbox panel offered, now started on the vehicle's own parts with the box standing open beside it (#1616). Pure: the game
@@ -62,11 +62,6 @@ export const YARD_JOBS = [
 ];
 
 export const YARD_JOB_BY_ID = Object.fromEntries(YARD_JOBS.map((j) => [j.id, j]));
-
-/** The tuning way (tuneSteps.js TUNE_WAYS) a row entry's job by hand is, for the kinds it lists. */
-export function rowWay(job) {
-  return job.row ? TUNE_WAYS[job.kinds[0]] : null;
-}
 
 /** The first of `names` that `has(name)` says the model names, or null. */
 export function firstNode(names, has) {

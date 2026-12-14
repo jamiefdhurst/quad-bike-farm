@@ -5,8 +5,6 @@ import { createFields } from '../src/world/fields.js';
 import { createRiver } from '../src/world/river.js';
 import { Track } from '../src/world/track.js';
 import { DEFAULT_ENGINE_PARAMS as P } from '../src/engine/engineParams.js';
-import { deepWaterGulp, stepWater } from '../src/engine/water.js';
-import { farmMapFeatures, mapBounds } from '../src/hud/farmMap.js';
 
 const heights = createTerrainHeight(LAYOUT, new Track(LAYOUT.trackPoints));
 const brook = heights.brook;

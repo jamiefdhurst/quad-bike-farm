@@ -5,7 +5,7 @@ import { SHED_KINDS } from '../src/vehicle/shedFaults.js';
 import { JOBS, finishJob, jobAvailable } from '../src/workshop/benchJobs.js';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.js';
 import { TyreSet } from '../src/vehicle/tyres.js';
-import { makeProject, isProject, dealBoughtCondition, wontStart, faultsLeft, needsWork, sellCondition } from '../src/farm/boughtCondition.js';
+import { makeProject, isProject, dealBoughtCondition, wontStart, faultsLeft, needsWork } from '../src/farm/boughtCondition.js';
 import { EngineModel, EngineState } from '../src/engine/engineModel.js';
 import { usedSpec } from '../src/farm/classifieds.js';
 import { createRandom } from '../src/core/random.js';

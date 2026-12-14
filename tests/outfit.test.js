@@ -646,9 +646,10 @@ describe('a change of clothes fitted in a worker', () => {
       for (const m of dropped) m.geometry.addEventListener('dispose', () => letGo.add(m));
       const second = fitter.refit(lib.withCoat(outfit, '#4b4a32'));
       let done = false;
-      Promise.all([first, second]).then(() => (done = true));
+      const both = Promise.all([first, second]).then(() => (done = true));
       let hoodStaged = false;
       await until(() => ((hoodStaged ||= (amy.rig.hoodAhead?.parts ?? []).some((p) => amy.rig.drawAhead.has(p))), done));
+      await both;
       expect(hoodStaged).toBe(true); // the coat's hood was drawn ahead too
       expect(stage.children).toHaveLength(0);
       expect(part(amy.rig, 'jumper')).toBeUndefined();
@@ -666,8 +667,9 @@ describe('a change of clothes fitted in a worker', () => {
       await until(() => (amy.rig.hoodAhead?.parts ?? []).some((p) => amy.rig.drawAhead.has(p)));
       lib.refitOutfit(amy.rig, coat); // fitted on the page while the hood is on the stage (a figure or hair change): it is the hood she gets
       let done = false;
-      Promise.all([asked, fitter.adopt(coat)]).then(() => (done = true));
+      const both = Promise.all([asked, fitter.adopt(coat)]).then(() => (done = true));
       await until(() => done);
+      await both;
       expect(stage.children).toHaveLength(0);
       expect(amy.rig.drawAhead.on.size).toBe(0);
       expect(drawsAll(amy.rig)).toEqual([]);

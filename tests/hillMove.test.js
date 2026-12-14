@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.js';
-import { fromPlan, HILL_PLAN, clippedFields, boundariesOf, placeGateways, FIELD_LANDMARKS_PLAN } from '../src/world/layout.js';
+import { fromPlan, clippedFields, FIELD_LANDMARKS_PLAN } from '../src/world/layout.js';
 import { createHill } from '../src/world/hill.js';
 import { createFields } from '../src/world/fields.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';

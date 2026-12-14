@@ -10,7 +10,7 @@ import { merge } from './detail/parts.js';
 import { markWiper, addRainGlassBetween } from './wiperModel.js';
 import { mesh, rbox, tube } from './tz65Detail.js';
 import {
-  YAK_WHEELS, YAK_BONNET, YAK_BODY, YAK_HOOD_E, YAK_FLARES, YAK_NOSE, YAK_CAB, YAK_ROOF, YAK_DOOR, YAK_BED, YAK_TAIL, YAK_HITCH, loftTop, YAK_DASH,
+  YAK_WHEELS, YAK_BONNET, YAK_BODY, YAK_HOOD_E, YAK_FLARES, YAK_NOSE, YAK_CAB, YAK_ROOF, YAK_DOOR, YAK_BED, YAK_TAIL, YAK_HITCH, loftTop,
 } from './yakBody.js';
 
 // The UTV's parts (TODO 99), : a ribbed green hood over a mesh grille, black flares round the wheels, rectangular lamps in
@@ -308,31 +308,6 @@ export function addYakHitch(root, MAT) {
 }
 
 // Bed cover and splashes ------------------------------------------------------------
-
-/**
- * The bed's canvas cover, as in the photo of the Yak with its hood on: three steel hoops stood on the bed's sides carrying a taut grey canvas
- * sheet that falls over the sides to the rim, open at the back (the tailgate end) so the tailgate still opens and a girl can sit on it. In the
- * bed's own frame (it tips with the bed).
- */
-export function addYakCover(bed, MAT, yc, zc) {
-  const B = YAK_BED;
-  const rim = B.floorY + 0.33;
-  const top = rim + 0.5;
-  const front = B.front + 0.02;
-  const back = B.gate + 0.12;
-  const hoopAt = (z) => [[-B.half + 0.02, yc(rim), zc(z)], [-B.half + 0.06, yc(rim + 0.32), zc(z)], [-0.3, yc(top - 0.04), zc(z)], [0.3, yc(top - 0.04), zc(z)], [B.half - 0.06, yc(rim + 0.32), zc(z)], [B.half - 0.02, yc(rim), zc(z)]];
-  const hoops = [front, (front + back) / 2, back].map((z) => sweepGeometry(new THREE.CatmullRomCurve3(hoopAt(z).map((p) => new THREE.Vector3(...p))).getPoints(8).map((p) => [p.x, p.y, p.z]), 0.012, { radial: 5 }));
-  mesh(merge(hoops), MAT.steel, bed, 'coverHoops');
-  // The sheet: a lofted arch over the hoops, a little proud of them, drooping at its back edge.
-  const sheet = loftGeometry([
-    { z: zc(front), w: B.half * 2 + 0.04, y0: yc(rim - 0.02), y1: yc(top), e: 2.6 },
-    { z: zc((front + back) / 2), w: B.half * 2 + 0.05, y0: yc(rim - 0.02), y1: yc(top + 0.015), e: 2.6 },
-    { z: zc(back), w: B.half * 2 + 0.04, y0: yc(rim - 0.02), y1: yc(top - 0.01), e: 2.6 },
-  ].sort((a, b) => a.z - b.z), { exponent: 2.6, bottom: 8 });
-  mesh(sheet, MAT.canvas, bed, 'bedCover');
-  // The straps over it, two across and their buckles, and the tie ropes down each side.
-  for (const z of [front * 0.72 + back * 0.28, front * 0.28 + back * 0.72]) rbox(B.half * 2 + 0.06, 0.012, 0.05, 0.004, MAT.strap, 0, yc(top + 0.014), zc(z), bed, 'coverStrap');
-}
 
 let splash = null;
 /** A dried mud splash texture: a band of brown splats thickest at its foot and thinning up, on a clear ground. */

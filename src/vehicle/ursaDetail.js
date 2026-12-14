@@ -1,4 +1,3 @@
-import * as THREE from 'three';
 import { decalMesh } from './detail/decals.js';
 import { URSA_DECK } from './ursaBody.js';
 

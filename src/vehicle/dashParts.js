@@ -11,7 +11,6 @@ export const blackMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughn
 export const gloss = new THREE.MeshStandardMaterial({ color: 0x1b1c1e, roughness: 0.25, metalness: 0.1 });
 export const chromeMat = new THREE.MeshStandardMaterial({ color: 0xd8dadc, roughness: 0.15, metalness: 1.0 });
 export const agedSteel = new THREE.MeshStandardMaterial({ color: 0x77715f, roughness: 0.8, metalness: 0.45 }); // a bezel gone dull and pitted
-export const agedBlack = new THREE.MeshStandardMaterial({ color: 0x24201a, roughness: 0.85 }); // old pressed steel, its paint worn
 export const steel = new THREE.MeshStandardMaterial({ color: 0x555a5e, roughness: 0.5, metalness: 0.7 });
 
 /** Redraws only when what's shown has changed. */

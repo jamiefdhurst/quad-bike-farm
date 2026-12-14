@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { HORNET_FENDERS, HORNET_NOSE, HORNET_TAIL, HORNET_FOOTREST, HORNET_BUMPER, HORNET_CARB, HORNET_TAP, HORNET_THROTTLE, HORNET_SECTION, HORNET_EXHAUST, HORNET_VBARS, HORNET_LAMP, barAt, hornetCross, TYRE_OUTER, HORNET_WHEELS } from '../src/vehicle/hornetBody.js';
 import { WHEELS } from '../src/vehicle/quadPhysics.js';
 import { shellGeometry } from '../src/vehicle/quadGeometry.js';
-import { QUAD_SPECS, EXTRA_SPECS } from '../src/vehicle/quadSpecs.js';
+import { QUAD_SPECS } from '../src/vehicle/quadSpecs.js';
 import { BODY_STYLES } from '../src/vehicle/quadModel.js';
 import { CHOKE_STYLES, TAP_STYLES, chokeReach } from '../src/vehicle/controls.js';
 import { MAKER_FOR } from '../src/vehicle/detail/decals.js';

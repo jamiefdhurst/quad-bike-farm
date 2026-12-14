@@ -2,8 +2,6 @@ import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.js';
 import { createOutbuildings, muckHeapHeight, BALE } from '../src/world/outbuildings.js';
 import { createFields } from '../src/world/fields.js';
-import { createTerrainHeight } from '../src/world/terrainHeight.js';
-import { Track } from '../src/world/track.js';
 import { randomiseQuadSpawns } from '../src/world/spawns.js';
 import { createRandom } from '../src/core/random.js';
 

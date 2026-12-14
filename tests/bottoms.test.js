@@ -6,7 +6,7 @@ import { mudKindOfPart } from '../src/effects/girlMud.js';
 import { completeStyle, describeOutfit } from '../src/npc/outfits.js';
 import { BOTTOM_LOOKS, wardrobeLook, styleFor, LOOK_COUNT } from '../src/debug/wardrobe.js';
 import { CompanionVoice } from '../src/npc/companionVoice.js';
-import { weatherWear, dealAccessories, accessoryDay, DEFAULT_ACCESSORY_PARAMS } from '../src/npc/accessories.js';
+import { weatherWear, dealAccessories, accessoryDay } from '../src/npc/accessories.js';
 import { dealGilet, giletDay } from '../src/npc/gilet.js';
 import { VOICE_LINES } from '../src/npc/voiceLines.js';
 import { JESS_LINES } from '../src/npc/jessLines.js';

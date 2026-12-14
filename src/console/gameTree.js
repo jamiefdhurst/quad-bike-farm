@@ -394,7 +394,7 @@ export function buildGameTree(g, host) {
       quadCare: num(() => g.quadCare.care[id], (v) => (g.quadCare.care[id] = v), 0, 1, '', 'how much she cares about her quad'),
       favour: num(() => g.favour.scores[id], (v) => (g.favour.scores[id] = v), -30, 30, '', 'how she rates you'),
       standing: ro(() => g.favour.standing(id)),
-      mood: text(() => g.favour.mood(id)),
+      favoured: text(() => g.favour.mood(id), 'favoured, neglected or even, from how you have treated her beside the other'),
       autonomy: flag(() => c().params.ownMind, (v) => (c().params.ownMind = v), 'does things on her own when left standing about'),
       speech: flag(() => c().params.voice, (v) => (c().params.voice = v), 'talks at all'),
       tripsRoundTheBack: num(() => g.romance.girls[id].visits, (v) => (g.romance.girls[id].visits = Math.round(v)), 0, 6),

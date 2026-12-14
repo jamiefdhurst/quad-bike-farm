@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { partMark } from './partMarks.js';
 import { addFootMarks, PEDAL_REACH, CAR_FLOOR_TOP } from './footMarks.js';
 import { buildDash } from './dash.js';
-import { addHeadlightBeams, addSignalLamps, addSignalStalk, addHazardSwitch, faceAlong } from './quadModel.js';
+import { addHeadlightBeams, addSignalLamps, addSignalStalk, addHazardSwitch } from './quadModel.js';
 import { mergeStatic } from './quadGeometry.js';
 import { add, post, rbox as roundedBox, label, plate, fitText, canvasTexture, seeded, tube, axleCyl, addPedals } from './cabModel.js';
 import { buildLPlate } from './lPlateModel.js';
@@ -15,7 +15,7 @@ import { markWiper, addRainGlassBetween, addWiperStalk, markGlass } from './wipe
 import { buildRadio } from './detail/radios.js';
 import { addIgnitionKey } from './dash.js';
 import { BAY, buildCarBonnet, buildCarBay, bayMaterials } from './engineBay.js';
-import { FINCH_BODY, FINCH_DOOR, FINCH_HATCH, FINCH_TAIL_LAMP, FINCH_BOOT, FINCH_R, FINCH_TYRE_W, FINCH_RIDE_LIFT, FINCH_ARCH } from './finchBody.js';
+import { FINCH_BODY, FINCH_DOOR, FINCH_HATCH, FINCH_TAIL_LAMP, FINCH_BOOT, FINCH_TYRE_W, FINCH_RIDE_LIFT, FINCH_ARCH } from './finchBody.js';
 
 // The Finch at its real size (TODO 102), built from finchBody.js's numbers after the photos. Driven by Quad through the same named parts as the
 // the Tor's and Crag's (carModel.js: steeringColumn > handlebars, dash, gearLever, parkBrakeLever, chokeKnob, seatBack_driver and seatBack_left that tip,

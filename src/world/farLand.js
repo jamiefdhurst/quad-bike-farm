@@ -3,7 +3,7 @@
 // (patchwork.js) as fields with hedge lines, woods, farms and the road and river running on. Pure: no Three.js. farLandView.js builds the meshes.
 
 import { createLandform } from './landform.js';
-import { PATCH_COLORS, NEAR_GRASS, patchAt, hash2 } from './patchwork.js';
+import { PATCH_COLORS, patchAt, hash2 } from './patchwork.js';
 import { PLAN_ORIGIN } from './layout.js';
 
 export const FAR_PARAMS = {

@@ -13,7 +13,7 @@ import { VanDriver } from '../src/world/vanEngine.js';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { QuadPhysics } from '../src/vehicle/quadPhysics.js';
 import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.js';
-import { RIG, rigSite } from '../src/world/rollingRoadSite.js';
+import { RIG } from '../src/world/rollingRoadSite.js';
 import { findStepOff } from '../src/vehicle/dismount.js';
 
 // The rolling road as the player meets it: when the tuner turns up, what the screen's prompt says (an E action, or a plain reason), what a run
