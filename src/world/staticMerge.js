@@ -126,6 +126,7 @@ function* mergedGeometry(items, names = Object.keys(geo(items[0]).attributes), s
   let at = 0;
   let ix = 0;
   const spans = (out.userData.spans = new WeakMap()); // mesh -> [first index, how many]: where each part is, so one that changes can be blanked out (#1824)
+  out.userData.parts = items.length; // how many of them are not blanked out
   for (const item of items) {
     const from = ix;
     const { matrix } = item;
@@ -580,6 +581,13 @@ export class StaticMerge {
       index.addUpdateRange(from, count);
       index.needsUpdate = true;
       p.geometry.userData.spans.delete(m);
+      if (--p.geometry.userData.parts > 0) continue;
+      // Every part of it blanked out (a group of wheels' tyres, all turning): it would cost a call for nothing, and its geometry is a spare again.
+      p.parent?.remove(p);
+      this.stash(p.geometry);
+      e.proxies = e.proxies.filter((q) => q !== p);
+      e.shadowProxies = e.shadowProxies.filter((q) => q !== p);
+      if (!e.shadowProxies.length) this.live.delete(e);
     }
     e.merged.delete(m);
     e.left.delete(m);

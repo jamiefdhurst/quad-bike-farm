@@ -827,6 +827,73 @@ describe('a part that changes blanked out of its merge (#1824)', () => {
     expect(shadow.reduce((v, m) => v + drawnCount(m), 0)).toBe(17 * 24);
   });
 
+  it('takes away a merged mesh once every part of it is blanked out, its geometry a spare again', () => {
+    const root = new THREE.Group();
+    root.name = 'quad';
+    const rubber = new THREE.MeshStandardMaterial();
+    const wheels = [0, 1, 2, 3].map((i) => {
+      const w = new THREE.Group();
+      w.add(box(rubber, i * 2, 0, 5));
+      root.add(w);
+      return w;
+    });
+    for (let i = 0; i < 4; i++) root.add(box(paint, i * 2));
+    root.updateMatrixWorld(true);
+    const sm = new StaticMerge({ hold: 1, shadows: true });
+    sm.update(root, 0);
+    sm.update(root, 2);
+    expect(sm.counts(root).proxies).toBe(2);
+    for (const w of wheels) w.rotation.x += 0.01; // all four tyres turn as the car settles
+    root.updateMatrixWorld(true);
+    sm.update(root, 3);
+    expect(proxies(root).filter((p) => !p.userData.shadowProxy).map((p) => p.material)).toEqual([paint]);
+    expect(sm.spares().geometries).toBe(1); // the tyres' merge, for the next merge that fits
+    sm.shadowPass(true);
+    const casting = shadowCasters(root);
+    sm.shadowPass(false);
+    for (const w of wheels) expect(casting).toContain(w.children[0]);
+  });
+
+  it('gives a lone part blanked out of the shadow mesh its own shadow back', () => {
+    const { root, parts } = parked();
+    const handle = box(new THREE.MeshStandardMaterial(), 40); // a material of its own, so drawn alone, its shadow in the shadow mesh
+    const handleGroup = new THREE.Group();
+    handleGroup.add(handle);
+    root.add(handleGroup);
+    root.updateMatrixWorld(true);
+    const sm = new StaticMerge({ hold: 1, shadows: true });
+    sm.update(root, 0);
+    sm.update(root, 2);
+    sm.shadowPass(true);
+    expect(shadowCasters(root)).not.toContain(handle); // drawn by the shadow mesh
+    sm.shadowPass(false);
+    handleGroup.rotation.y += 0.2; // the handle turns
+    root.updateMatrixWorld(true);
+    sm.update(root, 3);
+    sm.shadowPass(true);
+    expect(shadowCasters(root)).toContain(handle);
+    sm.shadowPass(false);
+    expect(parts.length).toBe(18);
+  });
+
+  it('in play merges a root again at most once in its hold, however soon a part held still again', () => {
+    const { root, parts } = parked();
+    const sm = new StaticMerge({ hold: 1 });
+    sm.update(root, 0);
+    sm.update(root, 2); // merged, and not again before 2 + its hold
+    const n = counting(sm);
+    parts[0].rotation.x += 0.01;
+    root.updateMatrixWorld(true);
+    sm.update(root, 2.5); // blanked out; the root's hold is now 2
+    sm.roots.get(root).restless = new WeakMap(); // as if it had never changed before, so it may come back after the root's hold alone
+    sm.roots.get(root).settled = 6; // as a merge at 4 with a hold of 2 would leave it (a spare coming back is the gate's usual case, #1804)
+    for (const t of [4.6, 5, 5.5]) sm.update(root, t);
+    expect(n.installs).toBe(0); // held still long enough at 4.5, but not merged in before 6
+    sm.update(root, 6);
+    expect(n.installs).toBe(1);
+    expect(sm.counts(root).merged).toBe(18);
+  });
+
   it('merges a parked car whose parts settle one at a time no more than once in 10 s', () => {
     const { root, parts } = parked();
     const mirrored = box(steel, 40);
