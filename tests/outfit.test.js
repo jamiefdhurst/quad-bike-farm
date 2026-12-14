@@ -448,6 +448,25 @@ describe('a change of clothes fitted in a worker', () => {
     }
   }, 240000);
 
+  // A button over dungarees (#1834): they are laid over her polo as it would be done up, so they are kept through its buttons, and she ends
+  // exactly as a fresh fitting would. Her own polo, under a plaid shirt, and the second polo over hers, its buttons the ones done and undone.
+  it('keeps her dungarees through a button done and undone, as a fresh fitting would have her', async () => {
+    for (const kind of ['polo', 'plaid', 'doublePolo']) {
+      const day = base(kind, { bottoms: 'jeans', dungarees: true, plaidOpen: false });
+      const steps = [0, 2, 3, 1, 0].map((poloOpen) => ({ ...day, poloOpen }));
+      lib.refitOutfit(amy.rig, steps[0], { fresh: true });
+      const fitter = fitterFor(amy.rig);
+      await fitter.adopt(steps[0]);
+      for (const [i, outfit] of steps.entries()) {
+        if (i === 0) continue;
+        await fitter.refit(outfit);
+        expect(amy.rig.lastFitting.kept, `${kind} ${outfit.poloOpen}`).toContain('dungarees');
+        lib.refitOutfit(ref.rig, outfit, { fresh: true });
+        same(snapshot(amy.rig), snapshot(ref.rig), `${kind} ${outfit.poloOpen}`);
+      }
+    }
+  }, 240000);
+
   // The hood kept through a change under the coat (#1642): sized to her own head and hair, so a button or a jumper under the coat leaves it
   // as it is, and she is still exactly as a fresh fitting would have her.
   it('keeps her hood through a button and a jumper under her coat', async () => {
