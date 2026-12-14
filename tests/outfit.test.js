@@ -450,8 +450,9 @@ describe('a change of clothes fitted in a worker', () => {
 
   // A button over dungarees (#1834): they are laid over her polo as it would be done up, so they are kept through its buttons, and she ends
   // exactly as a fresh fitting would. Her own polo, under a plaid shirt, and the second polo over hers, its buttons the ones done and undone.
-  it('keeps her dungarees through a button done and undone, as a fresh fitting would have her', async () => {
-    for (const kind of ['polo', 'plaid', 'doublePolo']) {
+  // One test for each top, so each has its own time: the three in one ran past 240 s on a CI runner (#1883).
+  for (const kind of ['polo', 'plaid', 'doublePolo']) {
+    it(`keeps her dungarees through a button done and undone, as a fresh fitting would have her (${kind})`, async () => {
       const day = base(kind, { bottoms: 'jeans', dungarees: true, plaidOpen: false });
       const steps = [0, 2, 3, 1, 0].map((poloOpen) => ({ ...day, poloOpen }));
       lib.refitOutfit(amy.rig, steps[0], { fresh: true });
@@ -464,8 +465,8 @@ describe('a change of clothes fitted in a worker', () => {
         lib.refitOutfit(ref.rig, outfit, { fresh: true });
         same(snapshot(amy.rig), snapshot(ref.rig), `${kind} ${outfit.poloOpen}`);
       }
-    }
-  }, 240000);
+    }, 240000);
+  }
 
   // A layer taken off kept built (#1835): the same jumper put back on is the same build, its mesh and all, and she is still exactly as a
   // fresh fitting would have her; a different jumper lets the kept one go, and is kept in its place when it comes off.
