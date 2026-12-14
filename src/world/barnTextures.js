@@ -1,4 +1,4 @@
-// The textures the barn's boards, tin and floor are drawn with (barnBuild.js, barnWide.js). Canvas, so no files.
+// The textures the barn's boards and tin are drawn with (barnBuild.js, barnWide.js); its floor is kits/concrete.js. Canvas, so no files.
 
 import * as THREE from 'three';
 
@@ -61,36 +61,6 @@ export function tinTexture(random, repeat) {
         ctx.fillStyle = `rgba(120,70,40,${0.05 + random() * 0.1})`;
         ctx.fillRect(random() * w, random() * h, 2 + random() * 6, 6 + random() * 30);
       }
-    },
-    repeat,
-  );
-}
-
-export function concreteTexture(random, repeat) {
-  return canvasTexture(
-    256,
-    256,
-    (ctx, w, h) => {
-      ctx.fillStyle = '#8b8a85';
-      ctx.fillRect(0, 0, w, h);
-      for (let i = 0; i < 2600; i++) {
-        const v = 100 + random() * 60;
-        ctx.fillStyle = `rgba(${v},${v - 2},${v - 6},${0.18 + random() * 0.25})`;
-        ctx.fillRect(random() * w, random() * h, 1 + random() * 3, 1 + random() * 3);
-      }
-      // A few oil stains and an expansion joint.
-      for (let i = 0; i < 5; i++) {
-        const g = ctx.createRadialGradient(0, 0, 1, 0, 0, 8 + random() * 20);
-        g.addColorStop(0, 'rgba(40,36,30,0.45)');
-        g.addColorStop(1, 'rgba(40,36,30,0)');
-        ctx.save();
-        ctx.translate(random() * w, random() * h);
-        ctx.fillStyle = g;
-        ctx.fillRect(-30, -30, 60, 60);
-        ctx.restore();
-      }
-      ctx.fillStyle = 'rgba(30,30,30,0.5)';
-      ctx.fillRect(0, h / 2 - 1, w, 2);
     },
     repeat,
   );

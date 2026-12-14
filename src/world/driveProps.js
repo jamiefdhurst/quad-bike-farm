@@ -8,7 +8,9 @@ import { enableShadows } from './assets.js';
 import { tiledInstances } from './tiledInstances.js';
 import { worldBox } from './outbuildingProps.js';
 import { woodTexture } from './neighbourTextures.js';
-import { concreteTexture, galvanisedTexture, cattleGridSignTexture, reflectorPostTexture } from './villageTextures.js';
+import { cattleGridSignTexture, reflectorPostTexture } from './villageTextures.js';
+import { concreteTexture } from './kits/concrete.js';
+import { galvanisedTexture } from './kits/metal.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -16,8 +18,8 @@ const std = (map, extra = {}) => new THREE.MeshStandardMaterial({ map, roughness
 
 /** The textures the drive's pieces share, drawn the first time and kept on the context. */
 const texturesOf = (c) => (c.driveTextures ??= {
-  concrete: concreteTexture(c.random),
-  steel: galvanisedTexture(c.random),
+  concrete: concreteTexture(c.random, 'poured'),
+  steel: galvanisedTexture(c.random, 'bright'),
   sign: cattleGridSignTexture(),
   post: reflectorPostTexture(c.random),
   timber: woodTexture(c.random, [94, 76, 56]),

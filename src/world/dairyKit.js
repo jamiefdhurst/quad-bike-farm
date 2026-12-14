@@ -8,7 +8,9 @@
 import * as THREE from 'three';
 import { corrugatedTexture, blockTexture, worldBox } from './outbuildingProps.js';
 import { paintedTexture, doorTexture, barrelTexture, woodTexture } from './neighbourTextures.js';
-import { galvanisedTexture, stainlessTexture, scrapedConcreteTexture, slurryWallTexture, slurryCrustTexture, rollerShutterTexture, lettered } from './dairyTextures.js';
+import { stainlessTexture, slurryCrustTexture, rollerShutterTexture, lettered } from './dairyTextures.js';
+import { galvanisedTexture } from './kits/metal.js';
+import { concreteTexture } from './kits/concrete.js';
 
 /** The materials every piece shares, so the yard merges them to one mesh each. `concrete` is the yard's own slab, for the slab under the tank room. */
 export function dairyMaterials(random, concrete) {
@@ -18,9 +20,9 @@ export function dairyMaterials(random, concrete) {
     concrete,
     block: std({ map: blockTexture(random), roughness: 0.9 }),
     cement: cementTop,
-    galv: std({ map: galvanisedTexture(random), metalness: 0.55, roughness: 0.45 }),
+    galv: std({ map: galvanisedTexture(random, 'spangle'), metalness: 0.55, roughness: 0.45 }),
     stainless: std({ map: stainlessTexture(random), metalness: 0.85, roughness: 0.28 }),
-    scraped: std({ map: scrapedConcreteTexture(random), roughness: 0.95 }),
+    scraped: std({ map: concreteTexture(random, 'scraped'), roughness: 0.95 }),
     white: std({ map: paintedTexture(random, '#e6e4da'), roughness: 0.6 }),
     green: std({ map: paintedTexture(random, '#2f5a3e'), roughness: 0.55 }),
     door: std({ map: doorTexture(random, '#365c44'), roughness: 0.5 }),
@@ -33,7 +35,7 @@ export function dairyMaterials(random, concrete) {
     muck: std({ color: 0x2b2216, roughness: 0.35 }),
     timber: std({ map: woodTexture(random, [128, 120, 108]), roughness: 0.95 }),
     shutter: std({ map: rollerShutterTexture(random), metalness: 0.4, roughness: 0.5 }),
-    slurryWall: std({ map: slurryWallTexture(random), roughness: 0.95, side: THREE.DoubleSide }),
+    slurryWall: std({ map: concreteTexture(random, 'panel'), roughness: 0.95, side: THREE.DoubleSide }),
     slurryCrust: std({ map: slurryCrustTexture(random), roughness: 0.6 }),
     danger: std({ map: lettered(['DANGER', 'SLURRY', 'Gas. Deep. Keep out'], { sizes: [46, 40, 17] }), roughness: 0.6 }),
     collect: std({ map: lettered(['MILK', 'COLLECTION', 'POINT'], { ground: '#e9e6dc', sizes: [36, 30, 30], w: 256, h: 160 }), roughness: 0.6 }),

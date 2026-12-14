@@ -1,6 +1,7 @@
 import { part } from './part.js';
 import * as THREE from 'three';
-import { PART_MAT, box, buildWheel, addMudguard, addJockeyWheel, addRearLights, addChain, addCable, addLeafSpring, addUBolts, beam, galvanised, addGusset, addEye } from './trailerParts.js';
+import { PART_MAT, box, buildWheel, addMudguard, addJockeyWheel, addRearLights, addChain, addCable, addLeafSpring, addUBolts, beam, addGusset, addEye } from './trailerParts.js';
+import { galvanised } from '../world/kits/metal.js';
 import { boltsMesh } from './detail/fixings.js';
 import { decalMesh } from './detail/decals.js';
 import { mergeStatic, rod } from './quadGeometry.js';

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { paintConcrete, paintSlabWear } from '../src/world/concretePaint.js';
+import { paintConcrete, paintSlabWear } from '../src/world/kits/concretePaint.js';
 import { slabTileAt } from '../src/world/neighbourFarmProps.js';
 import { createRandom } from '../src/core/random.js';
 
@@ -43,9 +43,9 @@ describe('the concrete texture (#912)', () => {
   });
   it('calls no ellipse or arc: its stains are ragged paths', () => {
     expect(draw(5)).not.toMatch(/ellipse|arc\(/);
-    for (const f of ['src/world/concretePaint.js']) expect(readFileSync(f, 'utf8').replace(/\/\/.*$/gm, '')).not.toMatch(/\.(ellipse|arc)\(|createRadialGradient/);
-    const props = readFileSync('src/world/neighbourFarmProps.js', 'utf8');
-    const fn = props.slice(props.indexOf('export function concreteTexture'), props.indexOf('/** Barn straw bales'));
+    for (const f of ['src/world/kits/concretePaint.js']) expect(readFileSync(f, 'utf8').replace(/\/\/.*$/gm, '')).not.toMatch(/\.(ellipse|arc)\(|createRadialGradient/);
+    const props = readFileSync('src/world/kits/concrete.js', 'utf8');
+    const fn = props.slice(props.indexOf('function slab('), props.indexOf('function poured('));
     expect(fn).not.toMatch(/ellipse|arc\(/);
   });
   it('paints the polished path and the rough rim deterministically', () => {

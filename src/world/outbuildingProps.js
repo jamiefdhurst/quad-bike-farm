@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createOutbuildings, muckHeapHeight, BALE } from './outbuildings.js';
 import { enableShadows } from './assets.js';
+import { stoneTexture } from './kits/stone.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -68,54 +69,6 @@ export function corrugatedTexture(random, base, rust) {
       ctx.fillStyle = g;
       ctx.fillRect(x0, 0, w / n, h);
     }
-  });
-}
-
-/**
- * Rough stone walling, one tile 2 m square: courses of irregular grey-buff stones in pale lime mortar, darker and greener low down (`damp`).
- * The damp is in the tile, so a wall taller than the tile gets a second dark band part way up: leave it out (`damp: false`) for one that is.
- */
-export function stoneTexture(random, { damp = true } = {}) {
-  return canvasTexture(512, 512, (ctx, w, h) => {
-    ctx.fillStyle = '#9a9384';
-    ctx.fillRect(0, 0, w, h);
-    let y = 0;
-    while (y < h) {
-      const ch = 22 + random() * 26;
-      let x = -random() * 40;
-      while (x < w) {
-        const sw = 30 + random() * 70;
-        const shade = 95 + random() * 60;
-        const warm = random() * 18;
-        ctx.fillStyle = `rgb(${shade + warm},${shade + warm * 0.6},${shade - 6})`;
-        ctx.beginPath();
-        const inset = 2.5;
-        ctx.moveTo(x + inset + random() * 3, y + inset + random() * 3);
-        ctx.lineTo(x + sw - inset - random() * 3, y + inset + random() * 3);
-        ctx.lineTo(x + sw - inset - random() * 3, y + ch - inset - random() * 3);
-        ctx.lineTo(x + inset + random() * 3, y + ch - inset - random() * 3);
-        ctx.closePath();
-        ctx.fill();
-        x += sw;
-      }
-      y += ch;
-    }
-    // Lichen and grime.
-    for (let i = 0; i < 160; i++) {
-      const x = random() * w;
-      const yy = random() * h;
-      const r = 3 + random() * 14;
-      ctx.fillStyle = random() < 0.4 ? `rgba(160,170,110,${0.2 + random() * 0.25})` : `rgba(40,40,30,${0.08 + random() * 0.12})`;
-      ctx.beginPath();
-      ctx.arc(x, yy, r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    if (!damp) return;
-    const rise = ctx.createLinearGradient(0, h * 0.6, 0, h);
-    rise.addColorStop(0, 'rgba(50,60,35,0)');
-    rise.addColorStop(1, 'rgba(50,60,35,0.35)');
-    ctx.fillStyle = rise;
-    ctx.fillRect(0, 0, w, h);
   });
 }
 
@@ -356,7 +309,7 @@ function buildFieldShed({ scene, layout, heights, fixedBox, random }, s) {
   const f = layout.fieldShed;
   const y0 = heights.heightAt(f.x, f.z);
   const { outer, door } = s;
-  const stone = new THREE.MeshStandardMaterial({ map: stoneTexture(random, { damp: false }), roughness: 0.95 }); // its walls are taller than a tile
+  const stone = new THREE.MeshStandardMaterial({ map: stoneTexture(random, 'rubble', { damp: false }), roughness: 0.95 }); // its walls are taller than a tile
   const timber = new THREE.MeshStandardMaterial({ color: 0x4a3c2c, roughness: 0.95 });
   const group = new THREE.Group();
   const sink = 0.4; // the walls go this far into the ground, so no gap shows where it isn't quite level

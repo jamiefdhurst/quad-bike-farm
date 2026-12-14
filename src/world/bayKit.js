@@ -4,7 +4,9 @@
 
 import * as THREE from 'three';
 import { canvasTexture, worldBox } from './outbuildingProps.js';
-import { bag, put, concreteTexture, galvanisedTexture } from './yardKit.js';
+import { bag, put } from './yardKit.js';
+import { concreteTexture } from './kits/concrete.js';
+import { galvanisedTexture } from './kits/metal.js';
 
 export const KERB = { h: 0.07, w: 0.12, arm: 0.75 }; // a corner kerb's height, width and the length of each arm of its L
 export const STOP = { h: 0.1, w: 0.16, share: 0.72 }; // a wheel stop's height, width and its share of the bay's width
@@ -71,9 +73,9 @@ export function bayPlaces(bay) {
 
 /** The kit for each bay of `bays` (layout.bay, layout.bay2), on a floor at `floorY`. Returns a group in the barn's frame. */
 export function buildBayKit({ bays, floorY, random }) {
-  const concrete = new THREE.MeshStandardMaterial({ map: concreteTexture(random), roughness: 0.95 });
+  const concrete = new THREE.MeshStandardMaterial({ map: concreteTexture(random, 'precast'), roughness: 0.95 });
   const hazard = new THREE.MeshStandardMaterial({ map: hazardTexture(random), roughness: 0.9 });
-  const steel = new THREE.MeshStandardMaterial({ map: galvanisedTexture(random), roughness: 0.5, metalness: 0.5 });
+  const steel = new THREE.MeshStandardMaterial({ map: galvanisedTexture(random, 'dull'), roughness: 0.5, metalness: 0.5 });
   const oil = new THREE.MeshStandardMaterial({ color: 0x0c0b0a, roughness: 0.25, metalness: 0.1 });
   const stain = new THREE.MeshStandardMaterial({
     map: oilStainTexture(random), transparent: true, depthWrite: false, roughness: 0.4, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6,

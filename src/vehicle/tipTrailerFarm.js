@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { PART_MAT, box, rustedGalvanised, strawStained, addChain } from './trailerParts.js';
+import { PART_MAT, box, strawStained, addChain } from './trailerParts.js';
+import { rustedGalvanised } from '../world/kits/metal.js';
 import { rod } from './quadGeometry.js';
 
 // The neighbour's tipping trailer (#925): the farm's own tipper left out in her yard, the same model with what a working dairy farm does to one. Rusting

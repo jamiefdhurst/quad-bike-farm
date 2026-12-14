@@ -9,7 +9,8 @@ import { makeVillageMaterials } from './villageMaterials.js';
 import { buildCottage } from './villageBuildings.js';
 import { gateLeaf } from './neighbourFarmProps.js';
 import { woodTexture } from './neighbourTextures.js';
-import { stoneTexture, worldBox } from './outbuildingProps.js';
+import { worldBox } from './outbuildingProps.js';
+import { stoneTexture } from './kits/stone.js';
 import * as furniture from './roadFurniture.js';
 
 export const COTTAGE_FRONT = -Math.PI / 2; // yaw: the village's buildings face +z, so this one looks west, to the lane

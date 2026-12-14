@@ -4,7 +4,8 @@
 
 import * as THREE from 'three';
 import { localWallBoxes } from './barn.js';
-import { concreteTexture, tinTexture } from './barnTextures.js';
+import { tinTexture } from './barnTextures.js';
+import { concreteTexture } from './kits/concrete.js';
 import { buildWideTrim } from './barnTrim.js';
 
 /** Where the portal frames stand along the barn, every 3.25 m from its west end (barn coordinates): the strip lights hang between them (barnBuild.js). */
@@ -97,7 +98,7 @@ export function buildWideShell(c) {
   for (const w of localWallBoxes(layout)) fixedBox(w.x, floorY + wallHeight / 2, w.z, w.hx, wallHeight / 2, w.hz);
 
   // A concrete plinth round the foot of the boards, standing 3 cm proud, and white corner posts.
-  const plinthMat = new THREE.MeshStandardMaterial({ map: concreteTexture(random, [sizeZ / 3, 1]), roughness: 0.95 });
+  const plinthMat = new THREE.MeshStandardMaterial({ map: concreteTexture(random, 'floor', { repeat: [sizeZ / 3, 1] }), roughness: 0.95 });
   const plinthH = 0.35;
   for (const side of [-1, 1]) {
     const len = (sizeZ - 0.4) / 2 - dw;

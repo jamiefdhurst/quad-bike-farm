@@ -6,19 +6,20 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createNeighbourFarm } from './neighbourFarm.js';
-import { canvasTexture, corrugatedTexture, stoneTexture, blockTexture, worldBox } from './outbuildingProps.js';
+import { canvasTexture, corrugatedTexture, blockTexture, worldBox } from './outbuildingProps.js';
 import { buildVehicleBody } from './trafficView.js';
 import { enableShadows } from './assets.js';
 import { buildFarVersion } from './farVersion.js';
 import { createRandom } from '../core/random.js';
-import { paintConcrete } from './concretePaint.js';
+import { stoneTexture } from './kits/stone.js';
+import { concreteTexture } from './kits/concrete.js';
 import { buildYardFurniture, buildYardMarks } from './neighbourYardProps.js';
 import { dairyMaterials, buildParlour, buildCollectingYard, buildTankRoom, buildSlurryStore } from './dairyKit.js';
 import { Gate } from './gates.js';
 import { poseBaleSpike } from '../vehicle/tractorModel.js';
 import {
-  woodTexture, paintedTexture, doorTexture, sashTexture, binTexture, barrelTexture, barkTexture, logEndTexture, postboxTexture, dressedStoneTexture, oldStoneTexture, newStoneTexture,
-  stoneSlateTexture, limewashTexture, castIronTexture, lawnTexture, flowersTexture, logStackTexture,
+  woodTexture, paintedTexture, doorTexture, sashTexture, binTexture, barrelTexture, barkTexture, logEndTexture, postboxTexture,
+  limewashTexture, castIronTexture, lawnTexture, flowersTexture, logStackTexture,
 } from './neighbourTextures.js';
 
 const SLAB_TILE = 16; // m across one tile of the yard's concrete
@@ -45,15 +46,6 @@ export function slateTexture(random) {
       ctx.fillRect(0, r * th + th - 2, w, 2);
     }
   });
-}
-
-/**
- * Worn concrete (concretePaint.js): joints every 4 m, ragged oil and diesel stains, damp, slime, tread and blade marks, cracks and a patched square.
- * One tile is `metres` square, 4 to begin with; the yard's slab takes four of 16 m so no mark repeats within sight.
- */
-export function concreteTexture(random, metres = 4) {
-  const px = metres > 8 ? 1024 : 512;
-  return canvasTexture(px, px, (ctx) => paintConcrete(ctx, px, metres, random));
 }
 
 /** Barn straw bales: pale gold with the baler's two strings. One tile is a bale's long face. */
@@ -217,11 +209,11 @@ export function buildFarmhouse(s, y0, { fixedBox, random }) {
   const group = new THREE.Group();
   group.name = 'farmhouse';
   const std = (map, extra = {}) => new THREE.MeshStandardMaterial({ map, roughness: 0.95, ...extra });
-  const oldStone = std(oldStoneTexture(random));
-  const newStone = std(newStoneTexture(random));
-  const dressed = std(dressedStoneTexture(random));
+  const oldStone = std(stoneTexture(random, 'old'));
+  const newStone = std(stoneTexture(random, 'new'));
+  const dressed = std(stoneTexture(random, 'dressed'));
   const lime = std(limewashTexture(random), { roughness: 1 });
-  const slate = std(stoneSlateTexture(random), { roughness: 0.85, side: THREE.DoubleSide });
+  const slate = std(stoneTexture(random, 'slate'), { roughness: 0.85, side: THREE.DoubleSide });
   const castIron = std(castIronTexture(random), { roughness: 0.5, metalness: 0.5, side: THREE.DoubleSide });
   const timber = std(woodTexture(random), { roughness: 0.9 });
   const paint = std(paintedTexture(random), { roughness: 0.55 });
@@ -550,7 +542,7 @@ export function buildFarmhouse(s, y0, { fixedBox, random }) {
   const lawnD = g.maxZ - g.minZ - 0.4;
   const lawnTop = y0 + 0.045;
   dropFaces(box(lawnW, 0.06, lawnD, lawn, (g.minX + g.maxX) / 2, lawnTop - 0.03, (g.minZ + 0.4 + g.maxZ) / 2, 2).geometry, [0, 1, 3, 4, 5]); // its top only
-  const flag = std(dressedStoneTexture(random));
+  const flag = std(stoneTexture(random, 'dressed'));
   dropFaces(box(1.1, 0.06, g.maxZ - g.minZ - 0.2, flag, g.gate.x, y0 + 0.04, (g.minZ + 0.2 + g.maxZ) / 2, 1.2).geometry, [3]); // out through the gate
   const trough = onWall('z', -1, northZ);
   trough(1.1, 0.26, 0.28, timber, h.x - 5.2, 0.2 + 0.13, 0.2, 0.6);
@@ -596,10 +588,10 @@ export function buildNeighbourFarm(c) {
   // The ramp's and the dairy's concrete draws from a stream of its own; 390 numbers are taken from `random` as the old texture took them, so what is dealt after
   // it (the trees) stands where it did (#969).
   for (let i = 0; i < 390; i++) random();
-  const yardConcrete = new THREE.MeshStandardMaterial({ map: concreteTexture(createRandom(9121)), roughness: 0.95 });
+  const yardConcrete = new THREE.MeshStandardMaterial({ map: concreteTexture(createRandom(9121), 'slab'), roughness: 0.95 });
   // The slab is laid in 16 m cells, each taking one of four different tiles by its place, so the same mark never shows twice in sight (#912).
   const slabRandom = createRandom(912);
-  const slabMats = Array.from({ length: SLAB_TILES }, () => new THREE.MeshStandardMaterial({ map: concreteTexture(slabRandom, SLAB_TILE), roughness: 0.95 }));
+  const slabMats = Array.from({ length: SLAB_TILES }, () => new THREE.MeshStandardMaterial({ map: concreteTexture(slabRandom, 'slab', { metres: SLAB_TILE }), roughness: 0.95 }));
   const slabParts = slabMats.map(() => []);
   const cx = Math.ceil((slab.maxX - slab.minX) / SLAB_TILE);
   const cz = Math.ceil((slab.maxZ - slab.minZ) / SLAB_TILE);

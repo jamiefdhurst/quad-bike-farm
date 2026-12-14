@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { PART_MAT, box, buildWheel, addMudguard, addRearLights, addJockeyWheel, addChain, addCable, beam, galvanised, chequerPlate } from '../vehicle/trailerParts.js';
+import { PART_MAT, box, buildWheel, addMudguard, addRearLights, addJockeyWheel, addChain, addCable, beam, chequerPlate } from '../vehicle/trailerParts.js';
+import { galvanised } from './kits/metal.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mergeStatic } from '../vehicle/quadGeometry.js';
 import { RIG } from './rollingRoadSite.js';

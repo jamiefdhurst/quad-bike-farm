@@ -1,9 +1,11 @@
 // The village's materials, made once (world/villageProps.js): walls, roofs, paint, metal, glass that glows after dark, and the painted doors.
 
 import * as THREE from 'three';
-import { stoneTexture, corrugatedTexture } from './outbuildingProps.js';
+import { corrugatedTexture } from './outbuildingProps.js';
+import { stoneTexture } from './kits/stone.js';
+import { concreteTexture } from './kits/concrete.js';
 import { woodTexture, paintedTexture, doorTexture, sashTexture } from './neighbourTextures.js';
-import { slateTexture, concreteTexture } from './neighbourFarmProps.js';
+import { slateTexture } from './neighbourFarmProps.js';
 import { brickTexture, clayTileTexture, thatchTexture, pavingTexture, hedgeTexture, phoneGlassTexture } from './villageTextures.js';
 
 const std = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...extra });
@@ -33,7 +35,7 @@ export function makeVillageMaterials(random, { doorColours = [], renders = [] } 
     gutter: std(0x2b3033, { roughness: 0.55, metalness: 0.5, side: THREE.DoubleSide }),
     brass: std(0xb8a24a, { roughness: 0.4, metalness: 0.7 }),
     pot: std(0x9a5a38),
-    concrete: new THREE.MeshStandardMaterial({ map: concreteTexture(random), roughness: 0.95 }),
+    concrete: new THREE.MeshStandardMaterial({ map: concreteTexture(random, 'slab'), roughness: 0.95 }),
     paving: new THREE.MeshStandardMaterial({ map: pavingTexture(random), roughness: 0.95 }),
     kerb: std(0x9b9a92, { roughness: 0.95 }),
     hedge: new THREE.MeshStandardMaterial({ map: hedgeTexture(random), roughness: 1 }),

@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { createRandom } from '../core/random.js';
 import { canvasTexture, worldBox } from '../world/outbuildingProps.js';
-import { concreteTexture, rubberTexture, galvanisedTexture } from '../world/yardKit.js';
+import { rubberTexture } from '../world/yardKit.js';
+import { concreteTexture } from '../world/kits/concrete.js';
+import { galvanisedTexture } from '../world/kits/metal.js';
 import { hoseGeometry } from '../vehicle/detail/cables.js';
 
 function label(text, paper = '#e8e2c8', ink = '#1e1e1e') {
@@ -78,10 +80,10 @@ export class FuelTank {
     g.name = 'fuelTank';
     const random = createRandom(0x0fe1 + Math.round(position.x * 7 + position.z * 13));
     const green = new THREE.MeshStandardMaterial({ map: paintTexture(colour, random), roughness: 0.55, metalness: 0.15 });
-    const steel = new THREE.MeshStandardMaterial({ map: galvanisedTexture(random), color: 0x9a9da0, roughness: 0.5, metalness: 0.6 });
+    const steel = new THREE.MeshStandardMaterial({ map: galvanisedTexture(random, 'dull'), color: 0x9a9da0, roughness: 0.5, metalness: 0.6 });
     const rubber = new THREE.MeshStandardMaterial({ map: rubberTexture(random), roughness: 0.9 });
     const brass = new THREE.MeshStandardMaterial({ color: 0xb08d3c, roughness: 0.4, metalness: 0.7 });
-    const concrete = new THREE.MeshStandardMaterial({ map: concreteTexture(random), roughness: 0.95 });
+    const concrete = new THREE.MeshStandardMaterial({ map: concreteTexture(random, 'precast'), roughness: 0.95 });
     const add = (mesh) => {
       g.add(mesh);
       return mesh;

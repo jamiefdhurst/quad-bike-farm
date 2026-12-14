@@ -4,7 +4,8 @@
 import * as THREE from 'three';
 import { worldBox } from './outbuildingProps.js';
 import { paintedTexture } from './neighbourTextures.js';
-import { bag, put, galvanisedTexture, ironTexture } from './yardKit.js';
+import { bag, put, ironTexture } from './yardKit.js';
+import { galvanisedTexture } from './kits/metal.js';
 
 const GUTTER = { depth: 0.075, width: 0.12, bracketEvery: 0.9 };
 const PIPE = { r: 0.04, wallGap: 0.06 };
@@ -18,7 +19,7 @@ export function buildWideTrim({ shape, floorY, roof, random }) {
   const sizeZ = outer.maxZ - outer.minZ;
   const roofLen = sizeZ + 0.8;
   const white = new THREE.MeshStandardMaterial({ map: paintedTexture(random, '#e4e1d6'), roughness: 0.8 });
-  const steel = new THREE.MeshStandardMaterial({ map: galvanisedTexture(random), roughness: 0.5, metalness: 0.5 });
+  const steel = new THREE.MeshStandardMaterial({ map: galvanisedTexture(random, 'dull'), roughness: 0.5, metalness: 0.5 });
   const pipeMat = new THREE.MeshStandardMaterial({ map: ironTexture(random), roughness: 0.55, metalness: 0.4 });
   const b = bag();
   for (const side of [-1, 1]) {

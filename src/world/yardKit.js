@@ -5,62 +5,15 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { worldBox, canvasTexture, stoneTexture } from './outbuildingProps.js';
+import { worldBox, canvasTexture } from './outbuildingProps.js';
+import { stoneTexture } from './kits/stone.js';
+import { galvanisedTexture } from './kits/metal.js';
 import { woodTexture } from './neighbourTextures.js';
 import { tiledInstances } from './tiledInstances.js';
 import { hoseGeometry } from '../vehicle/detail/cables.js';
 import { mergedGroup } from './farmsteadProps.js';
 
 const rgb = (r, g, b) => `rgb(${r},${g},${b})`;
-
-/** Galvanised steel gone dull: streaked along its length, with orange rust where it has been knocked. */
-export function galvanisedTexture(random) {
-  return canvasTexture(128, 128, (ctx, w, h) => {
-    ctx.fillStyle = rgb(148, 152, 154);
-    ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 160; i++) {
-      const shade = (random() - 0.5) * 70;
-      ctx.fillStyle = `rgba(${shade > 0 ? '235,238,240' : '40,42,44'},${Math.abs(shade) / 200})`;
-      ctx.fillRect(random() * w, random() * h, 8 + random() * 40, 1 + random() * 2);
-    }
-    for (let i = 0; i < 14; i++) {
-      ctx.fillStyle = `rgba(${150 + random() * 40},${70 + random() * 30},30,${0.25 + random() * 0.35})`;
-      ctx.beginPath();
-      ctx.ellipse(random() * w, random() * h, 1 + random() * 4, 1 + random() * 3, random() * 3, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  });
-}
-
-/** Weathered precast concrete: mid grey with fine grit, a few air holes, damp streaks down it and green at the foot, a shuttering seam across the middle. */
-export function concreteTexture(random) {
-  return canvasTexture(128, 128, (ctx, w, h) => {
-    ctx.fillStyle = rgb(136, 135, 130);
-    ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 700; i++) {
-      ctx.fillStyle = `rgba(${random() > 0.5 ? '190,188,180' : '70,70,68'},${0.08 + random() * 0.2})`;
-      ctx.fillRect(random() * w, random() * h, 1 + random() * 2, 1 + random() * 2);
-    }
-    for (let i = 0; i < 9; i++) {
-      ctx.fillStyle = 'rgba(40,40,38,0.45)';
-      ctx.beginPath();
-      ctx.arc(random() * w, random() * h, 0.6 + random() * 1.2, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    for (let i = 0; i < 6; i++) {
-      const x = random() * w;
-      const g = ctx.createLinearGradient(0, 0, 0, h);
-      g.addColorStop(0, 'rgba(60,60,56,0)');
-      g.addColorStop(1, 'rgba(60,64,52,0.35)');
-      ctx.fillStyle = g;
-      ctx.fillRect(x, 0, 2 + random() * 5, h);
-    }
-    ctx.fillStyle = 'rgba(70,92,56,0.3)'; // algae at the foot
-    ctx.fillRect(0, h - 14, w, 14);
-    ctx.fillStyle = 'rgba(30,30,28,0.35)'; // the seam where the shutter was
-    ctx.fillRect(0, h / 2, w, 1);
-  });
-}
 
 /** Black wrought iron, hammered and pitted, with a brown rust bloom where the paint has gone. */
 export function ironTexture(random) {
@@ -207,8 +160,8 @@ export function leafParts(len) {
 export function buildYardGates({ scene, layout, heights, fixedBox, random }) {
   const gates = layout.farmstead?.yard?.gates;
   if (!gates?.length) return null;
-  const steel = new THREE.MeshStandardMaterial({ map: galvanisedTexture(random), roughness: 0.5, metalness: 0.55 });
-  const stone = new THREE.MeshStandardMaterial({ map: stoneTexture(random, { damp: false }), roughness: 0.95 });
+  const steel = new THREE.MeshStandardMaterial({ map: galvanisedTexture(random, 'dull'), roughness: 0.5, metalness: 0.55 });
+  const stone = new THREE.MeshStandardMaterial({ map: stoneTexture(random, 'rubble', { damp: false }), roughness: 0.95 });
   const timber = new THREE.MeshStandardMaterial({ map: woodTexture(random, [92, 72, 50]), roughness: 0.95 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x4a4640, roughness: 0.6, metalness: 0.5 });
   const b = bag();
@@ -240,7 +193,7 @@ export function buildYardGates({ scene, layout, heights, fixedBox, random }) {
 export function buildYardFurniture({ scene, layout, heights, fixedBox, random, drawDistance }) {
   const k = layout.farmstead?.yard;
   if (!k) return null;
-  const steel = new THREE.MeshStandardMaterial({ map: galvanisedTexture(random), roughness: 0.5, metalness: 0.5 });
+  const steel = new THREE.MeshStandardMaterial({ map: galvanisedTexture(random, 'dull'), roughness: 0.5, metalness: 0.5 });
   const iron = new THREE.MeshStandardMaterial({ color: 0x2c2d2f, roughness: 0.6, metalness: 0.6 });
   const timber = new THREE.MeshStandardMaterial({ map: woodTexture(random, [118, 98, 72]), roughness: 0.95 });
   const oldTimber = new THREE.MeshStandardMaterial({ map: woodTexture(random, [96, 82, 62]), roughness: 0.97 });
@@ -409,7 +362,7 @@ export function buildStackyardKit({ scene, layout, heights, fixedBox, random }) 
   if (!k) return null;
   const straw = new THREE.MeshStandardMaterial({ map: strawTexture(random), roughness: 1 });
   const twine = new THREE.MeshStandardMaterial({ color: 0x8b6a2c, roughness: 0.9 });
-  const steel = new THREE.MeshStandardMaterial({ map: galvanisedTexture(random), roughness: 0.5, metalness: 0.5 });
+  const steel = new THREE.MeshStandardMaterial({ map: galvanisedTexture(random, 'dull'), roughness: 0.5, metalness: 0.5 });
   const looseStraw = new THREE.MeshStandardMaterial({ map: strawTexture(random), roughness: 1, side: THREE.DoubleSide });
   const b = bag();
   const ground = (x, z) => heights.heightAt(x, z);

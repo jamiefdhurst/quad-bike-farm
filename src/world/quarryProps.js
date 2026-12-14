@@ -17,7 +17,9 @@ import { woodTexture, barkTexture } from './neighbourTextures.js';
 import { tiledInstances, MODEL_TILE } from './tiledInstances.js';
 import { quarryPlants } from './quarry.js';
 import { Parts } from './parts.js';
-import { rustTexture, signTexture, bellmouthTexture, bellmouthUv, tarmacTexture, hardstandingTexture, pitStoneTexture } from './quarryTextures.js';
+import { rustTexture, signTexture, bellmouthTexture, bellmouthUv, tarmacTexture } from './quarryTextures.js';
+import { concreteTexture } from './kits/concrete.js';
+import { stoneTexture } from './kits/stone.js';
 import { pitCover, pitLip, pitTreeLine, relicScrub, scrubOk } from './pitScrub.js';
 import { hawthornModel, ashStandardModel, deadTreeGeometry } from './landmarkProps.js';
 import { farKitTree, farTree, farSprayTree } from './treeFar.js';
@@ -356,7 +358,7 @@ export const PIT_STONES = { shapes: 2, bigShapes: 2, detail: 2, bigDetail: 3 };
 
 /** The pit's stone material (#1004): the stone texture under each rock's own tint, lit like the world. One for every stone in the pit. */
 export function pitStoneMaterial(random = streamFor('pitStoneTexture')) {
-  return new THREE.MeshStandardMaterial({ map: pitStoneTexture(random), vertexColors: true, roughness: 0.95, metalness: 0 });
+  return new THREE.MeshStandardMaterial({ map: stoneTexture(random, 'pit'), vertexColors: true, roughness: 0.95, metalness: 0 });
 }
 
 /**
@@ -655,7 +657,7 @@ function buildPitGrowth(c, quarry, site, relics) {
         return { u: Math.cos(turn) * dx - Math.sin(turn) * dz, v: Math.sin(turn) * dx + Math.cos(turn) * dz };
       },
     };
-    const slabMaterial = new THREE.MeshStandardMaterial({ map: hardstandingTexture(grow, grow), roughness: 0.95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+    const slabMaterial = new THREE.MeshStandardMaterial({ map: concreteTexture(grow, 'hardstanding', { wear: grow }), roughness: 0.95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
     const slab = new THREE.Mesh(drapeGeometry(d.rows, { frame, groundY: ground, lift: 0.04, cols: 10, uvOf: (u, v) => [u / 4, v / 4], skirt: 0.1, endSkirt: true }), slabMaterial);
     slab.name = 'hardstanding';
     slab.receiveShadow = true;

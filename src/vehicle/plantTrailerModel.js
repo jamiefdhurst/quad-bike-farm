@@ -5,7 +5,8 @@ import { buildRoadWheel } from './detail/roadWheels.js';
 import { buildWinchUnit } from './detail/winches.js';
 import { boltsMesh, boltRow } from './detail/fixings.js';
 import { decalMesh } from './detail/decals.js';
-import { galvanised, chequerPlate, addRearLights, addJockeyWheel, beam, PART_MAT } from './trailerParts.js';
+import { chequerPlate, addRearLights, addJockeyWheel, beam, PART_MAT } from './trailerParts.js';
+import { galvanised } from '../world/kits/metal.js';
 import { plate } from './cabModel.js';
 
 // After a 14 ft by 6 ft 6 in twin-axle tilt-bed plant trailer (no real make: the TB3 is Fenwick's, the farm's trailer maker).

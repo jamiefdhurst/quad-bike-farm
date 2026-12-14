@@ -4,7 +4,8 @@ import { buildJack, buildAxleStand } from '../workshop/jackModel.js';
 import { buildDesk, DESK } from '../workshop/deskModel.js';
 import { buildBayKit } from './bayKit.js';
 import { buildWideShell, barnFrameZs } from './barnWide.js';
-import { boardTexture, concreteTexture } from './barnTextures.js';
+import { boardTexture } from './barnTextures.js';
+import { concreteTexture } from './kits/concrete.js';
 
 // Draws the barn (the shape and numbers are in barn.js): the one building's walls, roof and doors (barnWide.js), a concrete floor with the
 // inspection pit cut through it, the workbench, the bays, the desk and the bulbs. All procedural, so there are no model files for it.
@@ -56,7 +57,7 @@ export function buildBarnShed({ scene, layout: worldLayout, heights, fixedBox: f
 
   // Floor: a slab just proud of the flattened ground (its top SLAB_TOP over it).
   // The inspection pit's opening is cut through it (workshop/shedModels.js builds the trench below); `pitPlug` fills the hole while the pit isn't bought.
-  const floorMat = new THREE.MeshStandardMaterial({ map: concreteTexture(random, [4 / sizeX, 4 / sizeZ]), roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2 });
+  const floorMat = new THREE.MeshStandardMaterial({ map: concreteTexture(random, 'floor', { repeat: [4 / sizeX, 4 / sizeZ] }), roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2 });
   const slabMesh = (path) => {
     const geometry = new THREE.ExtrudeGeometry(path, { depth: SLAB_DEPTH, bevelEnabled: false });
     geometry.rotateX(-Math.PI / 2); // drawn in (x, -z), then laid down: the picture runs in metres, so the concrete is the same size on every piece

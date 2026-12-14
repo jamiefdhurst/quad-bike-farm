@@ -15,7 +15,8 @@ import { tiledInstances } from './tiledInstances.js';
 import { worldBox } from './outbuildingProps.js';
 import { frondGeometry, matrixAt } from './hillProps.js';
 import { willowGeometry } from './riverProps.js';
-import { gritstoneTexture, wornEarthTexture } from './landmarkTextures.js';
+import { wornEarthTexture } from './landmarkTextures.js';
+import { stoneTexture } from './kits/stone.js';
 import { barkTexture } from './neighbourTextures.js';
 import { rustTexture } from './quarryTextures.js';
 import { boltsMesh, boltCircle } from '../vehicle/detail/fixings.js';
@@ -852,7 +853,7 @@ const BUILDERS = {
 /** The textures the landmarks share, drawn once. */
 export function landmarkTextures(random) {
   return {
-    stone: gritstoneTexture(random),
+    stone: stoneTexture(random, 'gritstone'),
     iron: rustTexture(random, '#4a443e'),
     earth: wornEarthTexture(random),
     bark: { oak: barkTexture(random, 'oak'), ash: barkTexture(random, 'ash'), elm: barkTexture(random, 'elm'), alder: barkTexture(random, 'alder'), willow: barkTexture(random, 'willow') },

@@ -5,7 +5,9 @@
 import * as THREE from 'three';
 import { worldBox } from './outbuildingProps.js';
 import { woodTexture } from './neighbourTextures.js';
-import { bag, put, galvanisedTexture, concreteTexture, restingHeight } from './yardKit.js';
+import { bag, put, restingHeight } from './yardKit.js';
+import { galvanisedTexture } from './kits/metal.js';
+import { concreteTexture } from './kits/concrete.js';
 import { barnFrame, barnShape } from './barn.js';
 
 export const FLOOD_CANDELA = 120; // candela of each floodlight at full, the cone's brightness on the yard
@@ -89,7 +91,7 @@ export function buildYardLights({ scene, layout, heights, fixedBox, random }) {
   const ground = (x, z) => heights.heightAt(x, z);
   const mats = {
     black: new THREE.MeshStandardMaterial({ color: 0x1b1c1e, roughness: 0.5, metalness: 0.55 }),
-    grey: new THREE.MeshStandardMaterial({ map: galvanisedTexture(random), roughness: 0.5, metalness: 0.5 }),
+    grey: new THREE.MeshStandardMaterial({ map: galvanisedTexture(random, 'dull'), roughness: 0.5, metalness: 0.5 }),
     pir: new THREE.MeshStandardMaterial({ color: 0xe9e6dc, roughness: 0.35, transparent: true, opacity: 0.9 }),
     lens: new THREE.MeshStandardMaterial({ color: 0xcfd6d8, roughness: 0.08, metalness: 0.1, emissive: 0xfff0c8, emissiveIntensity: 0 }),
   };
@@ -107,7 +109,7 @@ export function buildYardLights({ scene, layout, heights, fixedBox, random }) {
   const pole = poleSpot(layout);
   const y0 = restingHeight(ground, pole.x, pole.z, 0.3, 0.3);
   const timber = new THREE.MeshStandardMaterial({ map: woodTexture(random, [66, 52, 38]), roughness: 0.95 }); // creosoted
-  const concrete = new THREE.MeshStandardMaterial({ map: concreteTexture(random), roughness: 0.95 });
+  const concrete = new THREE.MeshStandardMaterial({ map: concreteTexture(random, 'precast'), roughness: 0.95 });
   const b = bag();
   b.add(timber, put(new THREE.CylinderGeometry(POLE.r * 0.85, POLE.r, POLE.h, 10), pole.x, y0 + POLE.h / 2 - 0.4, pole.z));
   b.add(timber, put(new THREE.CylinderGeometry(POLE.r * 0.7, POLE.r * 0.85, 0.05, 10), pole.x, y0 + POLE.h - 0.4, pole.z)); // the cut top, bevelled
