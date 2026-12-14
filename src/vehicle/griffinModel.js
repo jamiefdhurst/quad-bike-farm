@@ -1,16 +1,16 @@
-import { part } from './part.js';
+import { addScreenAndRoof, doorGroup, doorWindow, hatchWithGlass, addCarAnchors, addCarFloor, addGrips, addStandIns, addSteeringColumn, carShell, finishCar, carWheels, extrudeZY, poseCarHatch, rbox, wheelBack } from './carShell.js';
 import * as THREE from 'three';
 import { partMark } from './partMarks.js';
-import { addFootMarks, PEDAL_REACH, CAR_FLOOR_TOP } from './footMarks.js';
-import { buildDash, addIgnitionKey } from './dash.js';
-import { addHeadlightBeams, addSignalLamps, addSignalStalk, addHazardSwitch } from './quadModel.js';
+import { PEDAL_REACH, CAR_FLOOR_TOP } from './footMarks.js';
+import { buildDash } from './dash.js';
+import { addHazardSwitch } from './quadModel.js';
 import { mergeStatic } from './quadGeometry.js';
-import { add, post, rbox as roundedBox, label, plate, fitText, canvasTexture, seeded, tube, axleCyl, addPedals } from './cabModel.js';
+import { add, label, plate, fitText, canvasTexture, seeded, tube, axleCyl, addPedals } from './cabModel.js';
 import { treadTyre } from './detail/tread.js';
 import { buildRoadWheel } from './detail/roadWheels.js';
 import { buildSeatBelt, webbingMaterial } from './detail/belts.js';
 import { buildWiper } from './detail/fittings.js';
-import { markWiper, addRainGlassBetween, addWiperStalk, markGlass } from './wiperModel.js';
+import { markWiper, addRainGlassBetween, markGlass } from './wiperModel.js';
 import { buildRadio } from './detail/radios.js';
 import { BAY, buildCarBonnet, buildCarBay, bayMaterials } from './engineBay.js';
 import { GRIFFIN_BODY, GRIFFIN_DOOR, GRIFFIN_HATCH, GRIFFIN_TAIL_LAMP, GRIFFIN_BOOT, GRIFFIN_BUMPER, GRIFFIN_TYRE_W, GRIFFIN_RIDE_LIFT, GRIFFIN_ARCH } from './griffinBody.js';
@@ -42,92 +42,10 @@ const INNER_WING = c.track / 2 - GRIFFIN_TYRE_W / 2 - 0.065; // the inner wings'
 // The front seats' frames stand on the floor's top (0.275), a few mm into it: they reached 9 cm through it and showed under the car (#612).
 const SEAT_FOOT = 0.265;
 
-/** A box with its edges rounded, or, up to a 12 mm radius, a plain one: watertight where boxes butt (rounded ones leave pinholes at the corners, see cragModel.js). */
-function rbox(w, h, d, r, mat, x, y, z, parent, name) {
-  if (r > 0.012) return roundedBox(w, h, d, r, mat, x, y, z, parent, name);
-  const m = add(new THREE.BoxGeometry(w, h, d), mat, parent, name);
-  m.position.set(x, y, z);
-  return m;
-}
-
 /** The upper line sampled smoothly from the nose back (the Griffin is all curves): [[z, y], ...]. */
 const LINE = new THREE.SplineCurve(c.upper.map(([z, y]) => new THREE.Vector2(z, y))).getPoints(64).map((v) => [v.x, v.y]);
 
-/** The top of the body's side at z. */
-function upperAt(z) {
-  if (z >= LINE[0][0]) return LINE[0][1];
-  for (let i = 1; i < LINE.length; i++) {
-    const [z0, y0] = LINE[i - 1];
-    const [z1, y1] = LINE[i];
-    if (z >= z1) return y0 + ((y1 - y0) * (z0 - z)) / (z0 - z1 || 1);
-  }
-  return LINE[LINE.length - 1][1];
-}
-
-/** The glasshouse's half width at height y: the body's at the waist, drawn in (tumblehome) towards the roof. */
-export const halfAt = (y) => W / 2 - 0.05 - (y - ys) * c.tumble;
-
-const archDz = () => Math.sqrt(Math.max(0, ARCH.r * ARCH.r - (c.sill - ARCH.y) ** 2));
-
-/** A body side piece: the front wing (from the nose back to the door's front edge) or the rear quarter (from the door's rear edge to the tail), arches cut in. */
-export function sidePiece(part) {
-  const dz = archDz();
-  const start = Math.atan2(c.sill - ARCH.y, dz);
-  const s = new THREE.Shape();
-  if (part === 'front') {
-    s.moveTo(WING_END, NOSE_LOW);
-    s.lineTo(zF + dz + 0.0, c.sill);
-    s.absarc(zF, ARCH.y, ARCH.r, start, Math.PI - start, false);
-    s.lineTo(zF - dz, c.sill);
-    s.lineTo(GRIFFIN_DOOR.hinge, c.sill);
-    s.lineTo(GRIFFIN_DOOR.hinge, upperAt(GRIFFIN_DOOR.hinge));
-    for (const [z, y] of LINE.filter(([z]) => z > GRIFFIN_DOOR.hinge && z < WING_END).reverse()) s.lineTo(z, y);
-    s.lineTo(WING_END, upperAt(WING_END)); // the wing stops at the corner; the front apron carries on round it
-  } else {
-    s.moveTo(GRIFFIN_DOOR.rear, c.sill);
-    s.lineTo(-zF + dz, c.sill);
-    s.absarc(-zF, ARCH.y, ARCH.r, start, Math.PI - start, false);
-    s.lineTo(-zF - dz, c.sill);
-    s.lineTo(c.tail, NOSE_LOW);
-    for (let i = LINE.length - 1; i >= 0; i--) if (LINE[i][0] < GRIFFIN_DOOR.rear) s.lineTo(LINE[i][0], LINE[i][1]);
-    s.lineTo(GRIFFIN_DOOR.rear, upperAt(GRIFFIN_DOOR.rear));
-  }
-  s.closePath();
-  return s;
-}
-
-/** A shape in (z, y) extruded `depth` along x, centred on `x`. */
-function extrudeZY(shape, depth, x, mat, parent, name) {
-  const geo = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 14 });
-  geo.rotateY(-Math.PI / 2);
-  geo.translate(x + depth / 2, 0, 0);
-  return add(geo, mat, parent, name);
-}
-
-/** A strip of skin `t` thick under the upper line from z0 back to z1, `width` across, for the bonnet. */
-function skin(z0, z1, t, width, mat, parent) {
-  const s = new THREE.Shape();
-  const n = 12;
-  for (let i = 0; i <= n; i++) {
-    const z = z0 + ((z1 - z0) * i) / n;
-    if (i === 0) s.moveTo(z, upperAt(z));
-    else s.lineTo(z, upperAt(z));
-  }
-  for (let i = n; i >= 0; i--) {
-    const z = z0 + ((z1 - z0) * i) / n;
-    s.lineTo(z, upperAt(z) - t);
-  }
-  s.closePath();
-  return extrudeZY(s, width, 0, mat, parent);
-}
-
-/** A flat quad through four points, its two triangles facing whichever way the corners wind. */
-function quadMesh(a, b, c2, d, mat, parent) {
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c2, ...a, ...c2, ...d], 3));
-  g.computeVertexNormals();
-  return add(g, mat, parent);
-}
+const { upperAt, halfAt, archDz, sidePiece } = carShell({ body: c, arch: ARCH, door: GRIFFIN_DOOR, noseLow: NOSE_LOW, line: LINE, wingEnd: WING_END });
 
 
 /** The body sides lean in towards the roof (the Griffin B is barrel-shaped, not slab-sided): panels hang in a group turned about the sill's line. */
@@ -304,9 +222,7 @@ function buildWheel(w, bareWheel) {
     : buildRoadWheel('trim', { rimR: rimR - 0.004, width: GRIFFIN_TYRE_W - 0.02, side: 1, nuts: 4, mats: { rim: PAL.wheelTrim, cap: PAL.wheelTrim } });
   if (side < 0) kit.rotation.y = Math.PI;
   spin.add(kit);
-  // The inside of the wheel: a pressed steel disc across the barrel on the inner side with the hub standing out of it, so it is not hollow from behind.
-  axleCyl(rimR - 0.006, 0.012, PAL.steel, -side * (GRIFFIN_TYRE_W / 2 - 0.045), 0, 0, spin);
-  axleCyl(0.05, 0.05, PAL.steel, -side * (GRIFFIN_TYRE_W / 2 - 0.06), 0, 0, spin);
+  wheelBack(axleCyl, PAL.steel, rimR, GRIFFIN_TYRE_W, side, spin);
   wheel.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   mergeStatic(wheel);
   return wheel;
@@ -327,7 +243,7 @@ export function buildGriffinModel({ bodyColor = 0xb8322e, reg = null, own = true
   const tailMat = new THREE.MeshStandardMaterial({ color: 0x9a1812, roughness: 0.25, emissive: 0x000000 });
   const trim = trimMaterials();
   const webbing = webbingMaterial();
-  const layoutWheels = griffinWheels();
+  const layoutWheels = carWheels(c);
   const reg_ = reg ?? c.plate;
 
   const quad = new THREE.Group();
@@ -396,11 +312,7 @@ export function buildGriffinModel({ bodyColor = 0xb8322e, reg = null, own = true
     const len = D.hinge - D.rear;
     const lz = (z) => z - D.hinge; // a car z to the door's own
     for (const s of [-1, 1]) {
-      const d = new THREE.Group();
-      d.name = s > 0 ? 'doorLeft' : 'doorRight';
-      d.userData.keep = true;
-      d.position.set(s * FACE, 0, D.hinge);
-      d.userData.mudRest = [s * FACE, 0, D.hinge]; // the dirt on it goes with it
+      const d = doorGroup(s, D, FACE);
       // The lower panel: from the hinge to the rear edge, between the door's bottom and the top of the side line.
       const panel = new THREE.Shape();
       panel.moveTo(0, D.bottom);
@@ -423,25 +335,8 @@ export function buildGriffinModel({ bodyColor = 0xb8322e, reg = null, own = true
       dl(rbox(0.014, 0.026, 0.12, 0.007, PAL.plastic, s * 0.0245, ys - 0.1, lz(D.rear) + 0.14, dt, 'doorHandle'));
       dl(rbox(0.01, 0.022, len - 0.06, 0.006, PAL.black, s * 0.0225, 0.62, -len / 2, dt)); // the thin black moulding along the door, on the door so it swings with it
       for (const z of [-0.003, -len + 0.003]) dl(rbox(0.006, upperAt(D.rear) - D.bottom - 0.01, 0.005, 0.002, PAL.black, s * 0.0205, (D.bottom + upperAt(D.rear)) / 2, z, dt)); // the shut lines at the door's two edges
-      // The window: a glass leaning in as the glasshouse does, between the A pillar's line and the door's rear edge.
-      const win = new THREE.Group();
-      const x0 = s * (halfAt(ys) - 0.01) - s * FACE; // the glass's foot, relative to the door's middle
-      win.position.set(x0, ys, 0);
-      win.rotation.z = s * Math.atan(c.tumble);
-      const glass = new THREE.Shape();
-      glass.moveTo(0, 0);
-      glass.lineTo(zt - D.hinge, yt - ys);
-      glass.lineTo(-len, yt - ys);
-      glass.lineTo(-len, 0);
-      glass.closePath();
-      add(new THREE.ShapeGeometry(glass).rotateY(-Math.PI / 2), PAL.glass, win);
-      d.add(win);
-      // The frame, in the window's own (leaning) frame: a body-colour upright up the raked front edge, the top rail and the rear upright, round the whole glass.
-      const fr = (a, b) => post([0, ...a], [0, ...b], 0.034, 0.034, paint, win);
-      fr([0, 0], [yt - ys, zt - D.hinge]);
-      fr([yt - ys + 0.005, zt - D.hinge], [yt - ys + 0.005, -len]);
-      fr([0, -len + 0.015], [yt - ys, -len + 0.015]);
-      rbox(0.026, 0.026, len - 0.02, 0.01, PAL.black, x0 + s * 0.003, ys + 0.008, -len / 2, d); // the black seal along the glass's foot
+      // The window, in a body-colour frame round the whole glass.
+      doorWindow(d, s, { c, halfAt, face: FACE, door: D, frame: { size: [0.034, 0.034], mat: paint }, glass: PAL.glass, seal: PAL.black });
       // The mirror: a big rounded black housing on a short arm at the front top corner of the door, on the door (so it swings with it).
       const mirror = new THREE.Group();
       mirror.name = 'mirror';
@@ -505,21 +400,8 @@ export function buildGriffinModel({ bodyColor = 0xb8322e, reg = null, own = true
       for (const [z, y] of [[zr, yr], [zt, yt]]) add(new THREE.SphereGeometry(pr + 0.003, 10, 8), faded, root).position.set(s * halfAt(y), y, z);
     }
     // The windscreen in its black rubber, the roof, the headlining and the sun visors.
-    quadMesh([-halfAt(ys), ys, zs], [halfAt(ys), ys, zs], [halfAt(yt), yt, zt], [-halfAt(yt), yt, zt], PAL.glass, root);
-    tube([-halfAt(ys), ys, zs], [halfAt(ys), ys, zs], 0.03, PAL.black, root, 6); // the screen's bottom seal
-    tube([-halfAt(yt), yt, zt], [halfAt(yt), yt, zt], 0.03, faded, root, 6); // and its top rail
-    const roofW = 2 * halfAt(yt) + 0.06;
-    const roofLen = Math.hypot(zt - zr, yt - yr);
-    const arc = new THREE.Shape();
-    arc.moveTo(-roofW / 2, 0);
-    arc.quadraticCurveTo(0, 0.11, roofW / 2, 0);
-    arc.lineTo(roofW / 2, -0.03);
-    arc.quadraticCurveTo(0, 0.08, -roofW / 2, -0.03);
-    arc.closePath();
-    const roofGeo = new THREE.ExtrudeGeometry(arc, { depth: roofLen + 0.06, bevelEnabled: false, curveSegments: 10 }).translate(0, 0, -(roofLen + 0.06) / 2); // ends 3 cm past the header and the hatch's rail, not over them
-    const roof = add(roofGeo, faded, root, 'roof');
-    roof.position.set(0, (yt + yr) / 2 + 0.035, (zt + zr) / 2);
-    roof.rotation.x = Math.atan2(yt - yr, zt - zr) * -1;
+    // The roof ends 3 cm past the header and the hatch's rail, not over them
+    const { roof, roofW, roofLen } = addScreenAndRoof(root, c, halfAt, { glass: PAL.glass, seal: PAL.black, paint: faded, crown: [0.11, 0.08], lift: 0.035 });
     // The headlining: a crowned sheet hard against the roof's underside (the same curve, 3 mm under it), so it is joined to the roof from outside too.
     const ln = new THREE.Shape();
     ln.moveTo(-roofW / 2 + 0.03, -0.033);
@@ -582,20 +464,7 @@ export function buildGriffinModel({ bodyColor = 0xb8322e, reg = null, own = true
   // and the tail panel down to the bumper, the big tail lamps in its lower corners, the black handle and the plate; two gas struts join it to the body.
   function addHatch() {
     const H = GRIFFIN_HATCH;
-    const hatch = new THREE.Group();
-    hatch.name = 'hatch';
-    hatch.userData.keep = true;
-    hatch.position.set(0, yr, zr);
-    hatch.userData.mudRest = [0, yr, zr];
-    const hz = (z) => z - zr; // car z to the hatch's own
-    const hy = (y) => y - yr;
-    const half = halfAt(yh) - 0.02;
-    quadMesh([-halfAt(yr) + 0.02, 0, 0], [halfAt(yr) - 0.02, 0, 0], [half, hy(yh), hz(zh)], [-half, hy(yh), hz(zh)], PAL.glass, hatch);
-    const edge = (a, b, r = 0.016) => tube(a, b, r, PAL.black, hatch, 6);
-    edge([-halfAt(yr) + 0.02, 0, 0], [halfAt(yr) - 0.02, 0, 0]);
-    edge([-half, hy(yh), hz(zh)], [half, hy(yh), hz(zh)]);
-    edge([-halfAt(yr) + 0.02, 0, 0], [-half, hy(yh), hz(zh)]);
-    edge([halfAt(yr) - 0.02, 0, 0], [half, hy(yh), hz(zh)]);
+    const { hatch, hz, hy, half } = hatchWithGlass(c, halfAt, { glass: PAL.glass, rubber: PAL.black }); // the glass from the roof's edge down to hatchBottom, in a black rubber frame
     // The deck below the glass and the tail panel down to the bumper.
     const deckW = 2 * INNER - 0.005; // spans to the quarters' inner faces
     const deck = new THREE.Shape();
@@ -780,15 +649,7 @@ export function buildGriffinModel({ bodyColor = 0xb8322e, reg = null, own = true
 
   // The floor, the bulkhead, the dash with its cluster, the console with the stereo, the seats and the boot (the bass box in it).
   function addInterior() {
-    // The floor: the full width under the seats and the pedals (to z -0.75, in front of the rear wheels), then only 1.1 m between the rear tyres.
-    rbox(W - 0.1, 0.03, zs - 0.1 + 0.75, 0.01, trim.floor, 0, CAR_FLOOR_TOP - 0.015, (zs - 0.1 - 0.75) / 2, root);
-    rbox(1.12, 0.03, -0.75 - c.tail - 0.1, 0.01, trim.floor, 0, CAR_FLOOR_TOP - 0.015, (-0.75 + c.tail + 0.1) / 2, root);
-    rbox(W - 0.1, 0.5, 0.04, 0.01, PAL.under, 0, 0.5, zs - 0.06, root); // the bulkhead
-    rbox(0.16, 0.12, zs - 0.1 - (c.seats.driver.z - 0.2), 0.04, trim.floor, 0, 0.32, (zs - 0.1 + c.seats.driver.z - 0.2) / 2, root); // the low tunnel
-    for (const s of [-1, 1]) {
-      rbox(0.08, 0.3, 0.7, 0.03, trim.trim, s * 0.5, 0.42, -zF, root); // the rear arch inside, beside the back seat
-      rbox(0.03, 0.17, c.bPillar - zh - 0.2, 0.01, trim.card, s * (W / 2 - 0.06), 0.785, (c.bPillar + zh) / 2 - 0.05, root); // the rear quarter trim, above the arch
-    }
+    addCarFloor(root, c, { floor: trim.floor, under: PAL.under, arch: trim.trim, quarter: trim.card });
     // The dash: the rounded moulding across under the screen, the binnacle's deep hood in front of the driver, vents at each end, the centre stack.
     const dashTop = ys - 0.02;
     const face = zs - 0.32;
@@ -912,53 +773,14 @@ export function buildGriffinModel({ bodyColor = 0xb8322e, reg = null, own = true
   // The steering wheel and its column, the gear lever, the handbrake, the pedals (the choke is only a hidden stand-in: it is injected).
   function addControls() {
     const face = zs - 0.32;
-    const column = new THREE.Group();
-    column.name = 'steeringColumn';
-    column.userData.keep = true;
-    column.position.set(c.seats.driver.x, c.columnY, face);
-    column.rotation.x = -1.12;
-    tube([0, -0.02, 0], [0, c.wheelOut - 0.02, 0], 0.03, PAL.black, column);
-    rbox(0.1, 0.07, 0.11, 0.025, PAL.plastic, 0, 0.05, 0, column); // the shroud by the dash
-    root.add(column);
-    addSignalStalk(column, c.wheelOut - 0.06, PAL.black, { modern: true });
-    addWiperStalk(column, c.wheelOut - 0.06, PAL.black, { modern: true }); // and the wipers' on the right
-    // The key in the column's right side, a real one (as the UTV's): on the shroud, facing the driver, turned by the dash's update.
-    const keyHolder = new THREE.Group();
-    keyHolder.position.set(0.05, 0.045, 0.03); // on the column's centre side, as the photo of the real one's dash shows its barrel
-    keyHolder.rotation.y = -Math.PI / 2;
-    column.add(keyHolder);
-    const ignitionKey = addIgnitionKey(keyHolder, { ox: 0, oy: 0 }, { x: 0, y: 0 }, 0.6);
-    const podUpdate2 = quad.userData.dash.update;
-    let keyAngle = 0;
-    quad.userData.dash.update = (state) => {
-      podUpdate2(state);
-      const to = state.cranking ? 1.45 : state.keyOn ? 0.72 : 0;
-      keyAngle += (to - keyAngle) * 0.5;
-      ignitionKey.rotation.z = keyAngle;
-    };
-    const wheel = new THREE.Group();
-    wheel.name = 'handlebars';
-    wheel.userData.keep = true;
-    wheel.position.set(0, c.wheelOut, 0);
-    column.add(wheel);
+    const wheel = addSteeringColumn({ quad, root, c, face, black: PAL.black, shroud: { size: [0.1, 0.07, 0.11], mat: PAL.plastic }, modern: true, key: { at: [0.05, 0.045, 0.03], turn: -Math.PI / 2 } }); // on the column's centre side, as the photo of the real one's dash shows its barrel
     // Jess's small sports wheel: a thick rim on three spokes (left, right and down, the top open so you see the dials) with a red mark at the top.
     const rimR = 0.17;
     add(new THREE.TorusGeometry(rimR, 0.02, 8, 32).rotateX(Math.PI / 2), PAL.black, wheel);
     rbox(0.03, 0.044, 0.044, 0.01, PAL.red, 0, 0, rimR, wheel);
     rbox(0.09, 0.04, 0.07, 0.02, PAL.black, 0, 0, 0, wheel); // the boss
     for (const a of [Math.PI / 2, -Math.PI / 2, Math.PI]) tube([0, 0, 0], [Math.sin(a) * rimR, 0, Math.cos(a) * rimR], 0.012, PAL.black, wheel, 5);
-    for (const side of [1, -1]) {
-      const grip = new THREE.Object3D();
-      grip.name = side > 0 ? 'gripLeft' : 'gripRight';
-      grip.userData.keep = true;
-      grip.position.set(side * rimR, 0, 0);
-      wheel.add(grip);
-    }
-    const hands = new THREE.Group();
-    hands.name = 'riderHands';
-    hands.userData.keep = true;
-    hands.visible = false;
-    wheel.add(hands);
+    addGrips(wheel, rimR);
     // The gear lever on the floor between the seats, with its gaiter: Jess's billet knob, a polished alloy barrel with a red top.
     const gear = new THREE.Group();
     gear.name = 'gearLever';
@@ -985,13 +807,7 @@ export function buildGriffinModel({ bodyColor = 0xb8322e, reg = null, own = true
     choke.userData.baseZ = 0;
     choke.visible = false;
     root.add(choke);
-    for (const name of ['fuelTap', 'chokeLever']) { // Quad poses these on a quad; a car has neither
-      const g = new THREE.Group();
-      g.name = name;
-      g.userData.keep = true;
-      g.visible = false;
-      root.add(g);
-    }
+    addStandIns(root, ['fuelTap', 'chokeLever']); // Quad poses these on a quad; a car has neither
   }
 
   // Jess's additions that are not on the car's shell: fluffy dice and an air freshener off the mirror, a sun strip with her name across the top of the
@@ -1029,71 +845,20 @@ export function buildGriffinModel({ bodyColor = 0xb8322e, reg = null, own = true
   }
 
   function addAnchors() {
-    const tip = new THREE.Object3D();
-    tip.name = 'exhaustTip';
-    tip.position.set(-0.5, 0.22, c.tail - 0.14);
-    root.add(tip);
-    const cap = (n) => n[0].toUpperCase() + n.slice(1);
-    for (const [name, seat] of [['riderAnchor', c.seats.driver], ['seatLeft', c.seats.left], ...Object.entries(c.rear).map(([n, s]) => [`seat${cap(n)}`, s])]) {
-      const a = new THREE.Object3D();
-      a.name = name;
-      a.position.set(seat.x, seat.y, seat.z);
-      root.add(a);
-    }
-    for (const [name, seat] of [['cameraAnchor', c.seats.driver], ['cameraLeft', c.seats.left], ...Object.entries(c.rear).map(([n, s]) => [`camera${cap(n)}`, s])]) {
-      const a = new THREE.Object3D();
-      a.name = name;
-      a.position.set(seat.x, seat.y + 0.66, seat.z + 0.02);
-      root.add(a);
-    }
-    addFootMarks(root, { seats: c.seats, rear: c.rear, matTop: CAR_FLOOR_TOP }); // where the girls' feet go (#610, the back seats #1608): the floor and the pedals
+    addCarAnchors(root, c, [-0.5, 0.22, c.tail - 0.14], CAR_FLOOR_TOP); // where the girls' feet go (#610, the back seats #1608): the floor and the pedals
   }
 
-  for (const w of layoutWheels) {
-    const wheelModel = buildWheel(w, w.name === 'wheel_rr');
-    wheelModel.name = w.name;
-    quad.add(wheelModel);
-  }
-  addHeadlightBeams(quad);
-  addSignalLamps(quad, PAL.amber, PAL.smoke);
-  quad.userData.tailMaterial = tailMat;
-  quad.userData.tailHaloMaterial = new THREE.SpriteMaterial({ transparent: true, opacity: 0 });
-  quad.userData.tailHalos = [];
-  mergeStatic(root);
-  quad.userData.cleanMaterials = [trim.bucket, trim.bolster, trim.seat, trim.band, trim.floor, trim.dash, trim.card, trim.lining, trim.trim, ...bayMaterials()]; // the cab's inside and the engine bay never get muddy (effects/mudCoat.js)
-  quad.userData.cabin = { min: [-c.width / 2, c.sill + c.lift, c.hatchBottom[0]], max: [c.width / 2, c.screenTop[1] + c.lift + 0.05, c.screenBase[0]] }; // as the body stands on its wheels
-  const casts = new Set([paint, faded, PAL.rubber, PAL.black, PAL.plastic, PAL.primer, PAL.under, PAL.chrome]);
-  quad.traverse((o) => {
-    if (!o.isMesh || o.material === PAL.glass) return;
-    o.castShadow = casts.has(o.material);
-    o.receiveShadow = true;
+  return finishCar(quad, root, c, {
+    wheels: layoutWheels,
+    wheelFor: (w) => buildWheel(w, w.name === 'wheel_rr'),
+    amber: PAL.amber,
+    smoke: PAL.smoke,
+    tailMat,
+    clean: [trim.bucket, trim.bolster, trim.seat, trim.band, trim.floor, trim.dash, trim.card, trim.lining, trim.trim, ...bayMaterials()],
+    casts: [paint, faded, PAL.rubber, PAL.black, PAL.plastic, PAL.primer, PAL.under, PAL.chrome],
+    glass: PAL.glass,
   });
-  return quad;
-}
-
-/** The wheels' places (the layout's, without importing it, so carModel.js can import this file): the front two steer. */
-function griffinWheels() {
-  const wheelY = c.R + 0.16 - 0.45; // radius plus the suspension's rest length plus the chassis-to-ground offset
-  return [
-    { name: 'wheel_fl', x: c.track / 2, z: zF, front: true, radius: c.R, y: wheelY },
-    { name: 'wheel_fr', x: -c.track / 2, z: zF, front: true, radius: c.R, y: wheelY },
-    { name: 'wheel_rl', x: c.track / 2, z: -zF, front: false, radius: c.R, y: wheelY, driven: false },
-    { name: 'wheel_rr', x: -c.track / 2, z: -zF, front: false, radius: c.R, y: wheelY, driven: false },
-  ];
 }
 
 /** Lifts the hatch, 0 (shut) to 1 (swung up and back on its hinge), and stretches the two gas struts between the body and it. */
-export function poseGriffinHatch(model, open) {
-  const hatch = part(model, 'hatch');
-  if (!hatch || !hatch.userData.keep) return;
-  hatch.rotation.x = GRIFFIN_HATCH.open * open;
-  hatch.updateMatrix();
-  for (const name of ['hatchStrutLeft', 'hatchStrutRight']) {
-    const strut = part(model, name);
-    if (!strut) continue;
-    const end = new THREE.Vector3(...strut.userData.hatchEnd).applyMatrix4(hatch.matrix);
-    const way = end.sub(strut.position);
-    strut.scale.z = Math.max(0.001, way.length());
-    strut.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), way.normalize());
-  }
-}
+export const poseGriffinHatch = (model, open) => poseCarHatch(model, open, GRIFFIN_HATCH.open);

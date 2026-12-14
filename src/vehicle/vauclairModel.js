@@ -1,16 +1,16 @@
-import { part } from './part.js';
+import { addScreenAndRoof, doorGroup, doorWindow, hatchWithGlass, addCarAnchors, addGrips, addStandIns, addSteeringColumn, carShell, finishCar, carWheels, extrudeZY, poseCarHatch, rbox, wheelBack } from './carShell.js';
 import * as THREE from 'three';
 import { partMark } from './partMarks.js';
-import { addFootMarks, PEDAL_REACH, CAR_FLOOR_TOP } from './footMarks.js';
-import { buildDash, addIgnitionKey } from './dash.js';
-import { addHeadlightBeams, addSignalLamps, addSignalStalk, addHazardSwitch } from './quadModel.js';
+import { PEDAL_REACH, CAR_FLOOR_TOP } from './footMarks.js';
+import { buildDash } from './dash.js';
+import { addHazardSwitch } from './quadModel.js';
 import { mergeStatic } from './quadGeometry.js';
-import { add, post, rbox as roundedBox, label, plate, fitText, canvasTexture, seeded, tube, axleCyl, addPedals } from './cabModel.js';
+import { add, label, plate, fitText, canvasTexture, seeded, tube, axleCyl, addPedals } from './cabModel.js';
 import { treadTyre } from './detail/tread.js';
 import { buildRoadWheel } from './detail/roadWheels.js';
 import { buildSeatBelt, webbingMaterial } from './detail/belts.js';
 import { buildWiper } from './detail/fittings.js';
-import { markWiper, addRainGlassBetween, addWiperStalk, markGlass } from './wiperModel.js';
+import { markWiper, addRainGlassBetween, markGlass } from './wiperModel.js';
 import { buildRadio } from './detail/radios.js';
 import { BAY, buildCarBonnet, buildCarBay, bayMaterials } from './engineBay.js';
 import { VAUCLAIR_BODY, VAUCLAIR_DOOR, VAUCLAIR_HATCH, VAUCLAIR_TAIL_LAMP, VAUCLAIR_BOOT, VAUCLAIR_TYRE_W, VAUCLAIR_RIDE_LIFT, VAUCLAIR_ARCH, VAUCLAIR_RUB, VAUCLAIR_DENTS, VAUCLAIR_SHELF, VAUCLAIR_STRUT } from './vauclairBody.js';
@@ -45,94 +45,11 @@ const BUMPER = { y0: 0.26, y1: 0.48 }; // the grey plastic bumpers' bottom and t
 // The front seats' frames stand on the floor's top (0.275), a few mm into it: they reached 9 cm through it and showed under the car (#612).
 const SEAT_FOOT = 0.265;
 
-/** A box with its edges rounded, or, up to a 12 mm radius, a plain one: watertight where boxes butt (rounded ones leave pinholes at the corners, see cragModel.js). */
-function rbox(w, h, d, r, mat, x, y, z, parent, name) {
-  if (r > 0.012) return roundedBox(w, h, d, r, mat, x, y, z, parent, name);
-  const m = add(new THREE.BoxGeometry(w, h, d), mat, parent, name);
-  m.position.set(x, y, z);
-  return m;
-}
-
-/** The top of the body's side at z (the line runs from the nose back). */
-function upperAt(z) {
-  const u = c.upper;
-  if (z >= u[0][0]) return u[0][1];
-  for (let i = 1; i < u.length; i++) {
-    const [z0, y0] = u[i - 1];
-    const [z1, y1] = u[i];
-    if (z >= z1) return y0 + ((y1 - y0) * (z0 - z)) / (z0 - z1 || 1);
-  }
-  return u[u.length - 1][1];
-}
-
-/** The glasshouse's half width at height y: the body's at the waist, drawn in (tumblehome) towards the roof. */
-export const halfAt = (y) => W / 2 - 0.05 - (y - ys) * c.tumble;
+const { upperAt, halfAt, archDz, sidePiece, skin } = carShell({ body: c, arch: ARCH, door: VAUCLAIR_DOOR, noseLow: NOSE_LOW, valance: { dz: 0.12, rise: 0.06 } });
+export { halfAt }; // the glasshouse's half width at a height, for tests/vauclairModel.test.js
 
 /** Whether a dent is on a door's panel (between its edges) rather than the wing or the quarter. */
 export const onDoor = (d) => d.z < VAUCLAIR_DOOR.hinge && d.z > VAUCLAIR_DOOR.rear;
-
-const archDz = () => Math.sqrt(Math.max(0, ARCH.r * ARCH.r - (c.sill - ARCH.y) ** 2));
-
-/** A body side piece: the front wing (from the nose back to the door's front edge) or the rear quarter (from the door's rear edge to the tail), arches cut in. */
-export function sidePiece(which) {
-  const dz = archDz();
-  const start = Math.atan2(c.sill - ARCH.y, dz);
-  const s = new THREE.Shape();
-  if (which === 'front') {
-    s.moveTo(c.nose, NOSE_LOW);
-    s.lineTo(zF + dz + 0.12, c.sill + 0.06); // the valance's lower edge slopes down to the sill along the wing, under the bumper's end
-    s.lineTo(zF + dz, c.sill);
-    s.absarc(zF, ARCH.y, ARCH.r, start, Math.PI - start, false);
-    s.lineTo(zF - dz, c.sill);
-    s.lineTo(VAUCLAIR_DOOR.hinge, c.sill);
-    s.lineTo(VAUCLAIR_DOOR.hinge, upperAt(VAUCLAIR_DOOR.hinge));
-    for (const [z, y] of c.upper.filter(([z]) => z > VAUCLAIR_DOOR.hinge).reverse()) s.lineTo(z, y);
-  } else {
-    s.moveTo(VAUCLAIR_DOOR.rear, c.sill);
-    s.lineTo(-zF + dz, c.sill);
-    s.absarc(-zF, ARCH.y, ARCH.r, start, Math.PI - start, false);
-    s.lineTo(-zF - dz, c.sill);
-    s.lineTo(-zF - dz - 0.12, c.sill + 0.06);
-    s.lineTo(c.tail, NOSE_LOW);
-    for (let i = c.upper.length - 1; i >= 0; i--) if (c.upper[i][0] < VAUCLAIR_DOOR.rear) s.lineTo(c.upper[i][0], c.upper[i][1]);
-    s.lineTo(VAUCLAIR_DOOR.rear, upperAt(VAUCLAIR_DOOR.rear));
-  }
-  s.closePath();
-  return s;
-}
-
-/** A shape in (z, y) extruded `depth` along x, centred on `x`. */
-function extrudeZY(shape, depth, x, mat, parent, name) {
-  const geo = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 14 });
-  geo.rotateY(-Math.PI / 2);
-  geo.translate(x + depth / 2, 0, 0);
-  return add(geo, mat, parent, name);
-}
-
-/** A strip of skin `t` thick under the upper line from z0 back to z1, `width` across, for the bonnet. */
-function skin(z0, z1, t, width, mat, parent) {
-  const s = new THREE.Shape();
-  const n = 12;
-  for (let i = 0; i <= n; i++) {
-    const z = z0 + ((z1 - z0) * i) / n;
-    if (i === 0) s.moveTo(z, upperAt(z));
-    else s.lineTo(z, upperAt(z));
-  }
-  for (let i = n; i >= 0; i--) {
-    const z = z0 + ((z1 - z0) * i) / n;
-    s.lineTo(z, upperAt(z) - t);
-  }
-  s.closePath();
-  return extrudeZY(s, width, 0, mat, parent);
-}
-
-/** A flat quad through four points, its two triangles facing whichever way the corners wind. */
-function quadMesh(a, b, c2, d, mat, parent) {
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c2, ...a, ...c2, ...d], 3));
-  g.computeVertexNormals();
-  return add(g, mat, parent);
-}
 
 /**
  * A dent: a disc of paint lying on the panel whose normals bow in as a pushed-in bowl's would, so the light catches it as a dent without cutting the
@@ -255,9 +172,7 @@ function buildWheel(w) {
   const face = buildRoadWheel('trim', { rimR: rimR - 0.004, width: VAUCLAIR_TYRE_W - 0.02, side: 1, nuts: 4, mats: { cap: PAL.trimCap } });
   if (side < 0) face.rotation.y = Math.PI;
   spin.add(face);
-  // The inside of the wheel: a pressed steel disc across the barrel on the inner side with the hub standing out of it, so it is not hollow from behind.
-  axleCyl(rimR - 0.006, 0.012, PAL.steel, -side * (VAUCLAIR_TYRE_W / 2 - 0.045), 0, 0, spin);
-  axleCyl(0.05, 0.05, PAL.steel, -side * (VAUCLAIR_TYRE_W / 2 - 0.06), 0, 0, spin);
+  wheelBack(axleCyl, PAL.steel, rimR, VAUCLAIR_TYRE_W, side, spin);
   wheel.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   mergeStatic(wheel);
   return wheel;
@@ -271,7 +186,7 @@ export function build309Model({ bodyColor = 0x8f9396, reg = null } = {}) {
   const tailMat = new THREE.MeshStandardMaterial({ color: 0x3a0a07, roughness: 0.25, emissive: 0x000000 });
   const trim = trimMaterials();
   const webbing = webbingMaterial();
-  const layoutWheels = wheels309();
+  const layoutWheels = carWheels(c);
 
   const quad = new THREE.Group();
   quad.name = 'quad';
@@ -345,11 +260,7 @@ export function build309Model({ bodyColor = 0x8f9396, reg = null } = {}) {
     const len = D.hinge - D.rear;
     const lz = (z) => z - D.hinge; // a car z to the door's own
     for (const s of [-1, 1]) {
-      const d = new THREE.Group();
-      d.name = s > 0 ? 'doorLeft' : 'doorRight';
-      d.userData.keep = true;
-      d.position.set(s * FACE, 0, D.hinge);
-      d.userData.mudRest = [s * FACE, 0, D.hinge];
+      const d = doorGroup(s, D, FACE);
       const panel = new THREE.Shape();
       panel.moveTo(0, D.bottom);
       panel.lineTo(-len, D.bottom);
@@ -363,23 +274,7 @@ export function build309Model({ bodyColor = 0x8f9396, reg = null } = {}) {
       rbox(0.016, VAUCLAIR_RUB.h, len - 0.04, 0.006, PAL.black, s * 0.0195, VAUCLAIR_RUB.y, -len / 2, d); // the rubbing strip, on the door so it swings with it
       for (const z of [-0.003, -len + 0.003]) rbox(0.006, upperAt(D.rear) - D.bottom - 0.01, 0.005, 0.002, PAL.black, s * 0.0205, (D.bottom + upperAt(D.rear)) / 2, z, d); // the shut lines
       // The window: the glass leaning in as the glasshouse does, between the A pillar's line and the door's rear edge, in a black frame.
-      const win = new THREE.Group();
-      const x0 = s * (halfAt(ys) - 0.01) - s * FACE;
-      win.position.set(x0, ys, 0);
-      win.rotation.z = s * Math.atan(c.tumble);
-      const glass = new THREE.Shape();
-      glass.moveTo(0, 0);
-      glass.lineTo(zt - D.hinge, yt - ys);
-      glass.lineTo(-len, yt - ys);
-      glass.lineTo(-len, 0);
-      glass.closePath();
-      add(new THREE.ShapeGeometry(glass).rotateY(-Math.PI / 2), PAL.glass, win);
-      d.add(win);
-      const fr = (a, b) => post([0, ...a], [0, ...b], 0.032, 0.03, PAL.black, win);
-      fr([0, 0], [yt - ys, zt - D.hinge]); // the front upright, up the A pillar's line
-      fr([yt - ys + 0.005, zt - D.hinge], [yt - ys + 0.005, -len]); // the top rail
-      fr([0, -len + 0.015], [yt - ys, -len + 0.015]); // the rear upright
-      rbox(0.026, 0.026, len - 0.02, 0.01, PAL.black, x0 + s * 0.003, ys + 0.008, -len / 2, d); // the seal along the glass's foot
+      doorWindow(d, s, { c, halfAt, face: FACE, door: D, frame: { size: [0.032, 0.03], mat: PAL.black }, glass: PAL.glass, seal: PAL.black });
       // The mirror: a black housing on a triangular foot in the window's front corner, on the door (so it swings with it).
       const mirror = new THREE.Group();
       mirror.name = 'mirror';
@@ -450,21 +345,7 @@ export function build309Model({ bodyColor = 0x8f9396, reg = null } = {}) {
       rbox(0.03, 0.025, c.bPillar - zh, 0.01, PAL.black, s * (halfAt(ys) + 0.005), ys + 0.05, (c.bPillar + zh) / 2, root); // the quarter glass's seal along its foot
     }
     // The windscreen in its black rubber, the roof, the headlining and the sun visors.
-    quadMesh([-halfAt(ys), ys, zs], [halfAt(ys), ys, zs], [halfAt(yt), yt, zt], [-halfAt(yt), yt, zt], PAL.glass, root);
-    tube([-halfAt(ys), ys, zs], [halfAt(ys), ys, zs], 0.03, PAL.black, root, 6);
-    tube([-halfAt(yt), yt, zt], [halfAt(yt), yt, zt], 0.03, paint, root, 6);
-    const roofW = 2 * halfAt(yt) + 0.06;
-    const roofLen = Math.hypot(zt - zr, yt - yr);
-    const arc = new THREE.Shape();
-    arc.moveTo(-roofW / 2, 0);
-    arc.quadraticCurveTo(0, 0.05, roofW / 2, 0);
-    arc.lineTo(roofW / 2, -0.03);
-    arc.quadraticCurveTo(0, 0.02, -roofW / 2, -0.03);
-    arc.closePath();
-    const roofGeo = new THREE.ExtrudeGeometry(arc, { depth: roofLen + 0.06, bevelEnabled: false, curveSegments: 10 }).translate(0, 0, -(roofLen + 0.06) / 2);
-    const roof = add(roofGeo, paint, root, 'roof');
-    roof.position.set(0, (yt + yr) / 2 + 0.015, (zt + zr) / 2);
-    roof.rotation.x = Math.atan2(yt - yr, zt - zr) * -1;
+    const { roof, roofW, roofLen } = addScreenAndRoof(root, c, halfAt, { glass: PAL.glass, seal: PAL.black, paint: paint });
     const lining = rbox(roofW - 0.12, 0.012, roofLen - 0.1, 0.005, trim.lining, 0, (yt + yr) / 2 - 0.012, (zt + zr) / 2, root);
     lining.rotation.x = roof.rotation.x;
     for (const x of [-0.42, 0.42]) rbox(0.36, 0.015, 0.2, 0.006, trim.lining, x, yt - 0.045, zt - 0.14, root); // the sun visors, under the lining
@@ -492,20 +373,7 @@ export function build309Model({ bodyColor = 0x8f9396, reg = null } = {}) {
   // cargo sill with the lamps, the badges, the lock and the plate; two gas struts joining it to the body.
   function addHatch() {
     const H = VAUCLAIR_HATCH;
-    const hatch = new THREE.Group();
-    hatch.name = 'hatch';
-    hatch.userData.keep = true;
-    hatch.position.set(0, yr, zr);
-    hatch.userData.mudRest = [0, yr, zr];
-    const hz = (z) => z - zr;
-    const hy = (y) => y - yr;
-    const half = halfAt(yh) - 0.02;
-    quadMesh([-halfAt(yr) + 0.02, 0, 0], [halfAt(yr) - 0.02, 0, 0], [half, hy(yh), hz(zh)], [-half, hy(yh), hz(zh)], PAL.glass, hatch);
-    const edge = (a, b, r = 0.016) => tube(a, b, r, PAL.black, hatch, 6);
-    edge([-halfAt(yr) + 0.02, 0, 0], [halfAt(yr) - 0.02, 0, 0]);
-    edge([-half, hy(yh), hz(zh)], [half, hy(yh), hz(zh)]);
-    edge([-halfAt(yr) + 0.02, 0, 0], [-half, hy(yh), hz(zh)]);
-    edge([halfAt(yr) - 0.02, 0, 0], [half, hy(yh), hz(zh)]);
+    const { hatch, hz, hy } = hatchWithGlass(c, halfAt, { glass: PAL.glass, rubber: PAL.black }); // the glass from the roof's edge down to hatchBottom, in a black rubber frame
     // The deck: from the glass's foot back over the bustle to the tail, falling as the upper line does.
     const deckW = W - 2 * H.inset - 0.02 + 0.04;
     const deck = new THREE.Shape();
@@ -788,34 +656,7 @@ export function build309Model({ bodyColor = 0x8f9396, reg = null } = {}) {
   // The steering wheel and its column, the gear lever, the handbrake and the pedals. No choke: the 309's is a diesel, with glow plugs on the key.
   function addControls() {
     const face = zs - 0.32;
-    const column = new THREE.Group();
-    column.name = 'steeringColumn';
-    column.userData.keep = true;
-    column.position.set(c.seats.driver.x, c.columnY, face);
-    column.rotation.x = -1.12;
-    tube([0, -0.02, 0], [0, c.wheelOut - 0.02, 0], 0.03, IN.black, column);
-    rbox(0.1, 0.07, 0.12, 0.025, trim.dash, 0, 0.05, 0, column); // the shroud by the dash, grey
-    root.add(column);
-    addSignalStalk(column, c.wheelOut - 0.06, IN.black, { modern: true });
-    addWiperStalk(column, c.wheelOut - 0.06, IN.black, { modern: true }); // and the wipers' on the right
-    const keyHolder = new THREE.Group();
-    keyHolder.position.set(-0.052, 0.05, 0.03); // the key on the shroud's right side, the door's
-    keyHolder.rotation.y = Math.PI / 2;
-    column.add(keyHolder);
-    const ignitionKey = addIgnitionKey(keyHolder, { ox: 0, oy: 0 }, { x: 0, y: 0 }, 0.6);
-    const podUpdate2 = quad.userData.dash.update;
-    let keyAngle = 0;
-    quad.userData.dash.update = (state) => {
-      podUpdate2(state);
-      const to = state.cranking ? 1.45 : state.keyOn ? 0.72 : 0;
-      keyAngle += (to - keyAngle) * 0.5;
-      ignitionKey.rotation.z = keyAngle;
-    };
-    const wheel = new THREE.Group();
-    wheel.name = 'handlebars';
-    wheel.userData.keep = true;
-    wheel.position.set(0, c.wheelOut, 0);
-    column.add(wheel);
+    const wheel = addSteeringColumn({ quad, root, c, face, black: IN.black, shroud: { size: [0.1, 0.07, 0.12], mat: trim.dash }, modern: true, key: { at: [-0.052, 0.05, 0.03], turn: Math.PI / 2 } }); // a grey shroud, the key on its right side, the door's
     // The 309's big wheel: a thick black rim on two wide spokes that sweep down to a broad horn pad with the maker's shield.
     const rimR = c.rim;
     add(new THREE.TorusGeometry(rimR, 0.017, 8, 32).rotateX(Math.PI / 2), IN.black, wheel);
@@ -829,18 +670,7 @@ export function build309Model({ bodyColor = 0x8f9396, reg = null } = {}) {
     }, wheel);
     hub.position.set(0, 0.0235, -0.02);
     hub.rotation.set(-Math.PI / 2, 0, Math.PI);
-    for (const side of [1, -1]) {
-      const grip = new THREE.Object3D();
-      grip.name = side > 0 ? 'gripLeft' : 'gripRight';
-      grip.userData.keep = true;
-      grip.position.set(side * rimR, 0, 0);
-      wheel.add(grip);
-    }
-    const hands = new THREE.Group();
-    hands.name = 'riderHands';
-    hands.userData.keep = true;
-    hands.visible = false;
-    wheel.add(hands);
+    addGrips(wheel, rimR);
     // The gear lever on the floor between the seats, with its gaiter in a tray; the handbrake behind it.
     const gear = new THREE.Group();
     gear.name = 'gearLever';
@@ -859,14 +689,7 @@ export function build309Model({ bodyColor = 0x8f9396, reg = null } = {}) {
     rbox(0.014, 0.014, 0.02, 0.004, IN.chrome, 0, 0.005, 0.27, hb);
     root.add(hb);
     addPedals(root, { pivot: [0.62, 0.58], foot: [0.36, c.seats.driver.z + PEDAL_REACH], xs: [c.seats.driver.x + 0.17, c.seats.driver.x, c.seats.driver.x - 0.15], widths: [0.07, 0.07, 0.04], padMat: IN.rubber, armMat: IN.steel, ribMat: IN.black });
-    for (const name of ['fuelTap', 'chokeLever', 'chokeKnob']) { // Quad poses these on a quad; a diesel car has none
-      const g = new THREE.Group();
-      g.name = name;
-      g.userData.keep = true;
-      g.userData.baseZ = 0;
-      g.visible = false;
-      root.add(g);
-    }
+    addStandIns(root, ['fuelTap', 'chokeLever', 'chokeKnob'], { baseZ: 0 }); // Quad poses these on a quad; a diesel car has none
   }
 
   // What lives in it (Jamie): two bottles of pop in the driver's door pocket and a few CD cases in the dash tray.
@@ -912,71 +735,20 @@ export function build309Model({ bodyColor = 0x8f9396, reg = null } = {}) {
   }
 
   function addAnchors() {
-    const tip = new THREE.Object3D();
-    tip.name = 'exhaustTip';
-    tip.position.set(-0.42, 0.2, c.tail - 0.05);
-    root.add(tip);
-    const cap = (n) => n[0].toUpperCase() + n.slice(1);
-    for (const [name, seat] of [['riderAnchor', c.seats.driver], ['seatLeft', c.seats.left], ...Object.entries(c.rear).map(([n, s]) => [`seat${cap(n)}`, s])]) {
-      const a = new THREE.Object3D();
-      a.name = name;
-      a.position.set(seat.x, seat.y, seat.z);
-      root.add(a);
-    }
-    for (const [name, seat] of [['cameraAnchor', c.seats.driver], ['cameraLeft', c.seats.left], ...Object.entries(c.rear).map(([n, s]) => [`camera${cap(n)}`, s])]) {
-      const a = new THREE.Object3D();
-      a.name = name;
-      a.position.set(seat.x, seat.y + 0.66, seat.z + 0.02);
-      root.add(a);
-    }
-    addFootMarks(root, { seats: c.seats, rear: c.rear, matTop: 0.2785 + 0.004 }); // where the girls' feet go (#610, the back seats #1608): the floor, its mat and the pedals
+    addCarAnchors(root, c, [-0.42, 0.2, c.tail - 0.05], 0.2785 + 0.004); // where the girls' feet go (#610, the back seats #1608): the floor, its mat and the pedals
   }
 
-  for (const w of layoutWheels) {
-    const wheelModel = buildWheel(w);
-    wheelModel.name = w.name;
-    quad.add(wheelModel);
-  }
-  addHeadlightBeams(quad);
-  addSignalLamps(quad, PAL.amber, PAL.smoke);
-  quad.userData.tailMaterial = tailMat;
-  quad.userData.tailHaloMaterial = new THREE.SpriteMaterial({ transparent: true, opacity: 0 });
-  quad.userData.tailHalos = [];
-  mergeStatic(root);
-  quad.userData.cleanMaterials = [trim.vinyl, trim.cloth, trim.floor, trim.dash, trim.card, trim.lining, trim.trim, trim.mat, PAL.strap, ...Object.values(IN), ...bayMaterials()]; // the cab's inside and the engine bay never get muddy (effects/mudCoat.js)
-  quad.userData.cabin = { min: [-c.width / 2, c.sill + c.lift, c.hatchBottom[0]], max: [c.width / 2, c.screenTop[1] + c.lift + 0.05, c.screenBase[0]] }; // as the body stands on its wheels
-  const casts = new Set([paint, PAL.rubber, PAL.black, PAL.under, PAL.chrome, PAL.bumper]);
-  quad.traverse((o) => {
-    if (!o.isMesh || o.material === PAL.glass) return;
-    o.castShadow = casts.has(o.material);
-    o.receiveShadow = true;
+  return finishCar(quad, root, c, {
+    wheels: layoutWheels,
+    wheelFor: (w) => buildWheel(w),
+    amber: PAL.amber,
+    smoke: PAL.smoke,
+    tailMat,
+    clean: [trim.vinyl, trim.cloth, trim.floor, trim.dash, trim.card, trim.lining, trim.trim, trim.mat, PAL.strap, ...Object.values(IN), ...bayMaterials()],
+    casts: [paint, PAL.rubber, PAL.black, PAL.under, PAL.chrome, PAL.bumper],
+    glass: PAL.glass,
   });
-  return quad;
-}
-
-/** The wheels' places (the layout's, without importing it, so carModel.js can import this file): the front two steer. */
-function wheels309() {
-  const wheelY = c.R + 0.16 - 0.45;
-  return [
-    { name: 'wheel_fl', x: c.track / 2, z: zF, front: true, radius: c.R, y: wheelY },
-    { name: 'wheel_fr', x: -c.track / 2, z: zF, front: true, radius: c.R, y: wheelY },
-    { name: 'wheel_rl', x: c.track / 2, z: -zF, front: false, radius: c.R, y: wheelY, driven: false },
-    { name: 'wheel_rr', x: -c.track / 2, z: -zF, front: false, radius: c.R, y: wheelY, driven: false },
-  ];
 }
 
 /** Lifts the hatch, 0 (shut) to 1 (swung up and back on its hinge), and stretches the two gas struts between the body and it. */
-export function pose309Hatch(model, open) {
-  const hatch = part(model, 'hatch');
-  if (!hatch || !hatch.userData.keep) return;
-  hatch.rotation.x = VAUCLAIR_HATCH.open * open;
-  hatch.updateMatrix();
-  for (const name of ['hatchStrutLeft', 'hatchStrutRight']) {
-    const strut = part(model, name);
-    if (!strut) continue;
-    const end = new THREE.Vector3(...strut.userData.hatchEnd).applyMatrix4(hatch.matrix);
-    const way = end.sub(strut.position);
-    strut.scale.z = Math.max(0.001, way.length());
-    strut.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), way.normalize());
-  }
-}
+export const pose309Hatch = (model, open) => poseCarHatch(model, open, VAUCLAIR_HATCH.open);
