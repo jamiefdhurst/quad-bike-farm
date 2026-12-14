@@ -14,17 +14,19 @@
 // `linkProgram`. It needs the dev server (SMOKE_DEV=1, as CI's play job has): in a build the game is one bundle and its names are minified.
 
 /**
- * Today's makers, by file: what each made in play on `main` (the most of two smoke runs, 10 December 2026) and the issue that will take it off.
+ * Today's makers, by file: what each made in play on `main` (the most of two smoke runs, 10 December 2026) and the issue that will take it off, or for
+ * the three kept on purpose (Jamie, 14 December 2026, #1831), the issue that settled them.
  * No vehicle builder is listed: since #1801 everything a vehicle arriving in play needs is built behind a card, so one built in play is a failure.
  * `src/game.js` is listed by function, not as a file, as most new wiring lands there: only what it is seen to build today passes.
  */
 export const KNOWN_MAKERS = {
-  'src/npc/characterRig.js': { issue: 1831, makes: 'up to 18 geometries, 18 materials, 7 textures in a smoke run' }, // a rig built in play makes its bones' texture and its shadow's material as it is built, not in its first frame (#1805)
-  'src/npc/headwear.js': { issue: 1831, makes: 'up to 7 geometries in a smoke run' },
-  'src/npc/outfit.js': { issue: 1831, makes: 'up to 310 geometries, 166 materials, 32 textures, 6 programs in a smoke run' }, // a change of clothes' meshes from the fitting worker's arrays, a few a frame since #1642; their programs asked for as they are made (#1805)
+  // Kept on purpose (#1831): what play is asked to build, which can't be known before it is asked for. Each is filed under the issue that settled it.
+  'src/npc/outfit.js': { issue: 1642, makes: 'up to 310 geometries, 166 materials, 32 textures, 6 programs in a smoke run' }, // a change of clothes' meshes from the fitting worker's arrays, a few a frame (#1642's budget); their programs asked for as they are made (#1805)
+  'src/npc/headwear.js': { issue: 1642, makes: 'up to 7 geometries in a smoke run' }, // her hat fitted again when the console, the panel or a scene changes her style or her hair (the hairwind scene); never in an ordinary game, where the day's is fitted at load and kept
+  'src/npc/characterRig.js': { issue: 867, makes: 'up to 18 geometries, 18 materials, 7 textures in a smoke run' }, // the wardrobe scene's line-up of everyone else, built when that debug scene is first run; every rig play uses is built behind the card
+  // To be taken off by their issues.
   'src/vehicle/detail/belts.js': { issue: 1781, makes: 'up to 360 geometries, 3 materials in a smoke run' },
   'src/vehicle/mirrorView.js': { issue: 1784, makes: 'up to 38 programs, 23 textures, 11 render targets, 11 geometries, 11 materials in a smoke run' },
-  'src/npc/helmetModel.js': { issue: 1831, makes: 'up to 14 geometries, 2 materials (her helmet and goggles) in a smoke run, on one run of six' },
 };
 
 /** The kinds counted, by the flag three.js sets in each constructor. */

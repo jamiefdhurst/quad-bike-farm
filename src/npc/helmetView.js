@@ -91,6 +91,7 @@ export class HelmetView {
     holder.visible = false;
     this.worn[id] = { holder, inner, helmet, s, size, rig, fit: 1, lift: 0, goggles: HELMET_LOOKS[id]?.goggles ?? null };
     c.helmetAnchor = inner; // her hands go to it as she puts it on (companionDonning.js)
+    this.looseFor(id);
     return true;
   }
 
@@ -118,6 +119,21 @@ export class HelmetView {
     w.inner.position.z = THREE.MathUtils.lerp(w.inner.position.z, -0.015 * target, 0.2);
   }
 
+  /**
+   * Her loose helmet, made with her worn one at load (#1831) rather than the first time she puts it down, which built it in a frame of play.
+   * Kept in the scene, hidden, so its programs are prepared with everything else behind the card.
+   */
+  looseFor(id) {
+    let m = this.loose[id];
+    if (!m) {
+      m = this.loose[id] = buildHelmet(id);
+      m.userData.where = null;
+      m.visible = false;
+      this.scene.add(m);
+    }
+    return m;
+  }
+
   /** The loose helmet for a girl: on the ground at (x, z), on a vehicle's seat (a Three.js group and a local position) or not there (null). */
   setLoose(id, where) {
     let m = this.loose[id];
@@ -125,10 +141,7 @@ export class HelmetView {
       if (m) m.visible = false;
       return;
     }
-    if (!m) {
-      m = this.loose[id] = buildHelmet(id);
-      m.userData.where = null;
-    }
+    m ??= this.looseFor(id);
     const key = where.parent ? `seat:${where.parent.uuid}` : `ground:${where.x.toFixed(2)},${where.z.toFixed(2)}`;
     if (m.userData.where !== key) {
       m.userData.where = key;
