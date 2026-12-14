@@ -809,7 +809,7 @@ export function girlActions(g) {
         const c = girl(id);
         if (!free(id)) return;
         c.selfEvents.push('jumps');
-        if (!g.sendToRamp(c)) toast(`${c.name} cannot find a free quad, or the line to the ramp is blocked`);
+        if (!g.sendToRamp(c, null, { asked: true })) toast(`${c.name} cannot find a free quad, or the line to the ramp is blocked`);
       },
     },
     {

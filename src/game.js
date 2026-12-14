@@ -6095,7 +6095,7 @@ export class Game {
           this.fallingOut.end();
           if (e.how === 'quad') {
             const unit = this.girlUnits.find((u) => u.id === e.quad);
-            if (unit && friend.fsm.is('idle') && friend.canDrive(unit.quad)) friend.requestDrive(unit.quad);
+            if (unit && friend.availability().free && friend.canDrive(unit.quad) && !this.herOn(unit.quad) && unit !== this.riddenUnit) friend.requestDrive(unit.quad);
           }
         } else this.later.add(2.5, () => c.voice.say('makeUpTurnedDown', { force: true }));
       });
@@ -9500,15 +9500,15 @@ export class Game {
     }
   }
 
-  /** Sends a girl (who is stood about) to take a quad to the ramp. Returns whether she went. */
-  sendToRamp(c, line) {
+  /** Sends a girl (who is stood about) to take a quad to the ramp; `asked` for the debug panel's, where soft jobs give way. Returns whether she went. */
+  sendToRamp(c, line, { asked = false } = {}) {
     if (!c.fsm.is('idle')) return false;
     const units = this.girlUnits.filter((u) => !u.quad.tractor && this.freeToTake(c, u));
     units.sort((a, b) => (c.ownsQuad(b.quad) ? 1 : 0) - (c.ownsQuad(a.quad) ? 1 : 0) || a.quad.position.distanceTo(c.root.position) - b.quad.position.distanceTo(c.root.position));
     const plan = c.jumpPlan();
     if (!units.length || !plan) return false;
     if (line) c.voice.say(line, { force: true });
-    this.later.add(2, () => c.availability().free && this.freeToTake(c, units[0]) && c.requestDrive(units[0].quad, { jump: plan })); // still free, and so is the quad
+    this.later.add(2, () => c.availability({ asked }).free && this.freeToTake(c, units[0]) && c.requestDrive(units[0].quad, { jump: plan })); // still free, and so is the quad
     return true;
   }
 
