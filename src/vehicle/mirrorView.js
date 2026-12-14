@@ -8,7 +8,7 @@ import { mirrorLift } from '../effects/mirrorLift.js';
 export const DEFAULT_MIRROR_PARAMS = {
   enabled: 1, // 1 draws the mirrors, 0 leaves the glass dull
   size: 160, // pixels across a glass's picture; the height follows the glass's shape
-  every: 2, // a mirror is drawn on every this-many'th frame (one mirror a time, in turn); more is cheaper and choppier
+  every: 2, // at least this many frames between pictures (one mirror a time, in turn), however much of `budgetMs` is saved up
   range: 120, // how far behind a mirror sees, in metres
   sideFov: 42, // degrees, top to bottom, of a door or wing mirror's picture
   interiorFov: 34, // and of the rear-view mirror's
@@ -19,6 +19,7 @@ export const DEFAULT_MIRROR_PARAMS = {
   cutEvery: 6, // pictures between working out again what the mirrors leave out
   stillEvery: 8, // a mirror is drawn on every this-many'th frame while the vehicle and everything near it stand still
   stillNear: 40, // metres round the vehicle in which anything moving (a girl, a vehicle, the lane's traffic) keeps the mirrors at `every`
+  budgetMs: 0.45, // ms a frame the pictures take on average (#1811): a quick machine draws one every `every` frames, a slow one less often; 0 no limit
 };
 
 export const MIRROR_PARAM_RANGES = {
@@ -35,6 +36,7 @@ export const MIRROR_PARAM_RANGES = {
   cutEvery: [1, 30, 1],
   stillEvery: [1, 30, 1],
   stillNear: [0, 120, 5],
+  budgetMs: [0, 4, 0.05],
 };
 
 /** The picture's size in pixels for a glass `w` by `h` metres, `size` across: kept in a sensible shape so a tall thin glass isn't huge. */
@@ -69,17 +71,50 @@ export function insideFootprint(local, half) {
   return Math.abs(local.x) <= half.x && Math.abs(local.z) <= half.z;
 }
 
-/** What a mirror of `model` leaves out of its picture: the vehicle itself and anyone of `people` (each with a `root`) sat in it. */
-export function mirrorHidden(model, people) {
+/**
+ * What a mirror of `model` leaves out of its picture: the vehicle itself, anyone of `people` (each with a `root`) sat in it, and anyone further
+ * than `far` metres from it (#1811): the cut keeps the girls whatever their distance, as their skins' bounds don't follow them.
+ */
+export function mirrorHidden(model, people, far = Infinity) {
   const hidden = [model];
-  for (const c of people) if (insideFootprint(model.worldToLocal(c.root.getWorldPosition(new THREE.Vector3())), { x: 1.3, z: 2.6 })) hidden.push(c.root);
+  const at = model.getWorldPosition(new THREE.Vector3());
+  for (const c of people) {
+    const w = c.root.getWorldPosition(new THREE.Vector3());
+    if (w.distanceTo(at) > far || insideFootprint(model.worldToLocal(w), { x: 1.3, z: 2.6 })) hidden.push(c.root);
+  }
   return hidden;
 }
 
-/** Whether the mirrors are drawn on this frame, and which one (of `count`, in turn); null when none. */
-export function mirrorTurn(frame, every, count) {
-  if (count <= 0 || every < 1 || frame % every !== 0) return null;
-  return Math.floor(frame / every) % count;
+/** The most a picture's budget saves up, in frames of it: after a still spell the pictures go back to their pace, not a burst (#1811). */
+export const BUDGET_SAVED = 4;
+
+/**
+ * When the mirrors are drawn, and which (#1811): one picture at a time, the mirrors in turn, at least `every` frames apart, and only while the time
+ * saved up from `budgetMs` a frame is in hand, each picture paying what it took. So the pictures cost `budgetMs` a frame on average on any machine:
+ * a quick one draws them every `every` frames, a slow one as often as it can afford. Pure: the caller times the picture.
+ */
+export class MirrorPace {
+  constructor() {
+    this.since = Infinity; // frames since the last picture
+    this.turn = 0; // the next mirror's
+    this.saved = 0; // ms in hand
+  }
+
+  /** Called once a frame the mirrors could be drawn: which of `count` to draw now, or null for none. */
+  next(count, every, budgetMs) {
+    this.since++;
+    if (budgetMs > 0) this.saved = Math.min(this.saved + budgetMs, budgetMs * BUDGET_SAVED);
+    if (count <= 0 || this.since < every || (budgetMs > 0 && this.saved <= 0)) return null;
+    this.since = 0;
+    const turn = this.turn % count;
+    this.turn = turn + 1;
+    return turn;
+  }
+
+  /** A picture took `ms`. */
+  spent(ms) {
+    this.saved -= ms;
+  }
 }
 
 /** Pixels to a radian of a picture `height` pixels tall seen through `fov` degrees, top to bottom. */
@@ -151,6 +186,22 @@ export function pictureTarget(width, height) {
   const target = new THREE.WebGLRenderTarget(width, height, { depthBuffer: true, colorSpace: THREE.SRGBColorSpace, internalFormat: 'RGBA8' });
   target.isXRRenderTarget = true;
   return target;
+}
+
+/** What `renderer.info` says of the frame drawn last, kept across a picture (#1811); null when it adds up across renders anyway. */
+const _counts = { calls: 0, triangles: 0, points: 0, lines: 0, frame: 0 };
+export function keepCounts(info) {
+  if (!info?.autoReset) return null;
+  for (const k in _counts) _counts[k] = info.render[k];
+  info.autoReset = false;
+  return _counts;
+}
+
+/** Puts back what `keepCounts` kept. */
+export function putCountsBack(info, counts) {
+  if (!counts) return;
+  for (const k in counts) info.render[k] = counts[k];
+  info.autoReset = true;
 }
 
 const _pos = new THREE.Vector3();
@@ -301,11 +352,19 @@ export class MirrorView {
     const previous = renderer.getRenderTarget();
     const shadows = renderer.shadowMap.autoUpdate;
     renderer.shadowMap.autoUpdate = false; // the sun's shadows as the last full frame drew them
+    // The scene's matrices as the frame's own drawing left them (#1811): a picture is drawn after it, and working every matrix in the scene out
+    // again was about half of a picture's time. The frame's counts in `renderer.info` are kept, so `perf` and the panel read the frame's, not a picture's.
+    const matrices = scene.matrixWorldAutoUpdate;
+    scene.matrixWorldAutoUpdate = false;
+    const info = renderer.info;
+    const counts = keepCounts(info);
     renderer.setRenderTarget(g.target);
     mirrorLift.value = 1; // the smoke, dust and spray lifted as the old picture lifted them
     renderer.render(scene, cam);
     mirrorLift.value = 0;
     renderer.setRenderTarget(previous);
+    putCountsBack(info, counts);
+    scene.matrixWorldAutoUpdate = matrices;
     renderer.shadowMap.autoUpdate = shadows;
     hidden.forEach((o, i) => (o.visible = was[i]));
     for (let i = 0; i < cut.length; i++) cut[i].visible = cutWas[i];

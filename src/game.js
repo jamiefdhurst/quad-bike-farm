@@ -125,7 +125,7 @@ import { BigFleet, kindOf } from './vehicle/bigFleet.js';
 import { TipTrailer, canTow, TIP_TRAILER_PARAM_RANGES } from './vehicle/tipTrailer.js';
 import { DEFAULT_TOW_PARAMS, TOW_PARAM_RANGES, towEffect, tipTrailerKg, baleTrailerKg } from './vehicle/towing.js';
 import { DEFAULT_WOOD_LOAD_PARAMS, WOOD_LOAD_PARAM_RANGES } from './items/woodLoad.js';
-import { DEFAULT_MIRROR_PARAMS, MIRROR_PARAM_RANGES, MirrorView, lookingForward, mirrorHidden, mirrorTurn } from './vehicle/mirrorView.js';
+import { DEFAULT_MIRROR_PARAMS, MIRROR_PARAM_RANGES, MirrorPace, MirrorView, lookingForward, mirrorHidden } from './vehicle/mirrorView.js';
 import { TrailerRide, TRAILER_RIDE_PARAM_RANGES } from './npc/trailerRide.js';
 import { poseUtvBed, BED_CARGO_SPOTS, BED_CARGO_YAWS, BED_CARGO_YAW } from './vehicle/utvModel.js';
 import { CargoHold, CARGO_PARAM_RANGES, slideLimits } from './vehicle/cargoHold.js';
@@ -1101,7 +1101,7 @@ export class Game {
     this.mirrorParams = { ...DEFAULT_MIRROR_PARAMS };
     this.mirrorViews = new Map(); // unit -> its MirrorView, made the first time you drive it
     this.card = new StartCardHost(this); // the start card before "Ready": what it finishes behind it, and when it takes the click (#1429)
-    this.mirrorFrame = 0;
+    this.mirrorPace = new MirrorPace(); // when a picture is drawn, and which, within the mirrors' time a frame (#1811)
     this.mirrorMovers = (add) => { // what could move in a mirror, besides the vehicle itself: the girls, other vehicles, the lane's traffic and kids
       for (const c of this.companions) add(c.root);
       for (const u of this.units) add(u.quad.model);
@@ -5292,8 +5292,9 @@ export class Game {
   // Mirrors ----------------------------------------------------------------
 
   /**
-   * The mirrors of the vehicle you drive show the world behind it (vehicle/mirrorView.js): one mirror is drawn per turn, every few frames,
-   * and only while you look ahead; every other vehicle keeps its dull glass. The vehicle itself and anyone sat in it are left out of the picture.
+   * The mirrors of the vehicle you drive show the world behind it (vehicle/mirrorView.js): one mirror is drawn per turn, after the frame, every few
+   * frames as `budgetMs` allows (`MirrorPace`, #1811), and only while you look ahead; every other vehicle keeps its dull glass. The vehicle itself,
+   * anyone sat in it and anyone too far off to see are left out of the picture.
    */
   updateMirrors() {
     const unit = this.riddenUnit;
@@ -5306,9 +5307,11 @@ export class Game {
     const model = unit.quad.model;
     const ahead = new THREE.Vector3(0, 0, 1).applyQuaternion(model.getWorldQuaternion(new THREE.Quaternion()));
     if (!lookingForward(this.camera.getWorldDirection(new THREE.Vector3()), ahead, p.lookAngle)) return;
-    const turn = mirrorTurn(this.mirrorFrame++, view.moving(ahead, this.mirrorMovers) ? p.every : p.stillEvery, view.count);
+    const turn = this.mirrorPace.next(view.count, view.moving(ahead, this.mirrorMovers) ? p.every : p.stillEvery, p.budgetMs);
     if (turn === null) return;
-    view.render(this.renderer, this.scene, turn, mirrorHidden(model, this.companions));
+    const t0 = performance.now();
+    view.render(this.renderer, this.scene, turn, mirrorHidden(model, this.companions, p.drawDistance > 0 ? p.drawDistance : Infinity));
+    this.mirrorPace.spent(performance.now() - t0);
   }
 
   /** The MirrorView of `unit`, made the first time it is wanted. */
@@ -11599,10 +11602,11 @@ export class Game {
     this.guard.run('updateHud', () => this.updateHud(dt));
     this.photos.update(dt);
     fb.lap('hud', performance.now());
-    this.guard.run('updateMirrors', () => this.updateMirrors());
 
     this.renderer.render(this.scene, this.camera);
     this.photos.afterRender();
+    // After the frame is drawn, on the matrices it worked out (#1811): the picture shows from the next frame, which in a mirror no one can tell.
+    this.guard.run('updateMirrors', () => this.updateMirrors());
     fb.lap('drawing', performance.now());
     fb.end();
     const frameMs = performance.now() - started;
