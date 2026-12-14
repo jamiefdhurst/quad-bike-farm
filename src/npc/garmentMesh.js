@@ -108,6 +108,28 @@ export function weld(verts, index, keepTri) {
 }
 
 /**
+ * The mesh with only the points its triangles use, in the order first used, the triangles renumbered to match: the same
+ * triangles in the same places. A cut leaves the points on its far side behind, and every point is sent to the GPU whether
+ * drawn or not (#1858). A per-point `shade` is kept in step.
+ */
+export function compact(mesh) {
+  const ids = new Map();
+  const order = [];
+  const tris = mesh.tris.map((t) =>
+    t.map((i) => {
+      if (!ids.has(i)) {
+        ids.set(i, order.length);
+        order.push(i);
+      }
+      return ids.get(i);
+    }),
+  );
+  const out = { ...mesh, verts: order.map((i) => mesh.verts[i]), tris };
+  if (mesh.shade) out.shade = order.map((i) => mesh.shade[i]);
+  return out;
+}
+
+/**
  * Each triangle into four, the new points on each edge pushed out on to a curved surface through the corners' normals
  * (Phong tessellation), so the garment comes out rounder than the low-poly body under it. `round` is how far (0 flat, 1 full),
  * or a function of the edge's two vertices giving it.

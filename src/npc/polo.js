@@ -11,6 +11,7 @@ import { buildShorts, SHORTS } from './shorts.js';
 import {
   weld,
   subdivide,
+  compact,
   smoothSkinning,
   cut,
   openEdges,
@@ -1993,8 +1994,14 @@ function areaNormalsNear(mesh, reach) {
 /**
  * Her skin inside the V of an open neck, as a patch of her own (flat-shaded) triangles cut to the V and lifted a hair off her,
  * because the body's paint can't follow a V across its coarse triangles. `vee` comes from buildTop.
+ * Only the points it draws are kept: the cuts leave two in three to four in five behind, sent to the GPU for nothing (#1858).
  */
 export function buildInset(body, vee, p = POLO) {
+  return compact(insetPatch(body, vee, p));
+}
+
+/** buildInset before it is compacted, with the points its cuts left behind, to test that compacting moves nothing. */
+export function insetPatch(body, vee, p = POLO) {
   const { verts, index } = body;
   const X = middleOf(body); // her front's middle, which the V is cut either side of
   // Where her skin goes: the V, carried on under the cloth past its edges and down her middle below its point (#1726).
