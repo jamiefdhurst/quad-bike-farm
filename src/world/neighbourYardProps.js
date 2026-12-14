@@ -10,7 +10,7 @@ import { canvasTexture, worldBox } from './outbuildingProps.js';
 import { piece } from './dairyKit.js';
 import { lettered } from './dairyTextures.js';
 import { yardMarks } from './neighbourYard.js';
-import { paintSlabWear } from './concretePaint.js';
+import { paintSlabWear } from './kits/concretePaint.js';
 import { createRandom } from '../core/random.js';
 
 const TAU = Math.PI * 2;

@@ -17,8 +17,8 @@ import { woodTexture } from './neighbourTextures.js';
 import { instanceModel, modelBounds } from './assets.js';
 import { roadStrip, washTexture } from './roadMesh.js';
 import { buildVerge } from './laneVerge.js';
-import { concreteTexture } from './villageTextures.js';
-import { stoneTexture } from './outbuildingProps.js';
+import { concreteTexture } from './kits/concrete.js';
+import { stoneTexture } from './kits/stone.js';
 
 export const LANE_HEDGE_HEIGHT = 2.5; // m: a tall hedge on a single-track lane, taller than the farm's
 export { GATE_HALF, FORD_OPEN, STILE_HALF, MOOR_SIDE, BRIDLE_GATE_OFFSET, BRIDLE_HALF, laneGates, moorStretch, laneGaps } from './laneHedges.js'; // where the hedge breaks: pure, so the farm's list of placed things can read it (farmPlacement.js, #1187)
@@ -146,7 +146,7 @@ function buildFord(road, c, groupAt, points) {
   if (!road.ford) return;
   const s = sAlong(road, road.ford.at[0], road.ford.at[1]);
   const group = groupAt(s);
-  const mat = new THREE.MeshStandardMaterial({ map: concreteTexture(random), roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+  const mat = new THREE.MeshStandardMaterial({ map: concreteTexture(random, 'poured'), roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
   const ctx = { samples: points, heights };
   for (const m of roadStrip(ctx, -road.halfWidth - 0.3, road.halfWidth + 0.3, 0.08, mat, { from: Math.floor(s - 6), to: Math.ceil(s + 6), uv: 1, cols: 3 })) group.add(m);
   // The kerb: blocks 0.5 by 0.3 m and 0.22 m high, on each side, each a little different in length, partly sunk.

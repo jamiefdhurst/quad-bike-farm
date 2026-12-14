@@ -4,7 +4,8 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { worldBox, stoneTexture } from './outbuildingProps.js';
+import { worldBox } from './outbuildingProps.js';
+import { stoneTexture } from './kits/stone.js';
 import { woodTexture } from './neighbourTextures.js';
 
 const WALL = { height: 1.1, thickness: 0.45, piece: 2.6, sink: 0.45, coping: 0.08 };
@@ -36,7 +37,7 @@ export function placedBox(geo, x, y, z, yaw) {
 export function buildGardenWall({ scene, layout, heights, fixedBox, random }) {
   const garden = layout.farmstead?.garden;
   if (!garden) return null;
-  const stone = new THREE.MeshStandardMaterial({ map: stoneTexture(random, { damp: false }), roughness: 0.95 });
+  const stone = new THREE.MeshStandardMaterial({ map: stoneTexture(random, 'rubble', { damp: false }), roughness: 0.95 });
   const cap = new THREE.MeshStandardMaterial({ color: 0x7d7a70, roughness: 0.9 });
   const stones = [];
   const caps = [];

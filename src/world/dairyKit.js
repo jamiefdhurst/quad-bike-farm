@@ -8,7 +8,9 @@
 import * as THREE from 'three';
 import { corrugatedTexture, blockTexture, worldBox } from './outbuildingProps.js';
 import { paintedTexture, doorTexture, barrelTexture, woodTexture } from './neighbourTextures.js';
-import { galvanisedTexture, stainlessTexture, scrapedConcreteTexture, slurryWallTexture, slurryCrustTexture, rollerShutterTexture, lettered } from './dairyTextures.js';
+import { stainlessTexture, slurryWallTexture, slurryCrustTexture, rollerShutterTexture, lettered } from './dairyTextures.js';
+import { galvanisedTexture } from './kits/metal.js';
+import { concreteTexture } from './kits/concrete.js';
 
 /** The materials every piece shares, so the yard merges them to one mesh each. `concrete` is the yard's own slab, for the slab under the tank room. */
 export function dairyMaterials(random, concrete) {
@@ -18,9 +20,9 @@ export function dairyMaterials(random, concrete) {
     concrete,
     block: std({ map: blockTexture(random), roughness: 0.9 }),
     cement: cementTop,
-    galv: std({ map: galvanisedTexture(random), metalness: 0.55, roughness: 0.45 }),
+    galv: std({ map: galvanisedTexture(random, 'spangle'), metalness: 0.55, roughness: 0.45 }),
     stainless: std({ map: stainlessTexture(random), metalness: 0.85, roughness: 0.28 }),
-    scraped: std({ map: scrapedConcreteTexture(random), roughness: 0.95 }),
+    scraped: std({ map: concreteTexture(random, 'scraped'), roughness: 0.95 }),
     white: std({ map: paintedTexture(random, '#e6e4da'), roughness: 0.6 }),
     green: std({ map: paintedTexture(random, '#2f5a3e'), roughness: 0.55 }),
     door: std({ map: doorTexture(random, '#365c44'), roughness: 0.5 }),

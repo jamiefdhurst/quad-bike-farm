@@ -817,58 +817,6 @@ export function noticeTexture(random, heading, lines = 9) {
   });
 }
 
-/** Poured concrete, one tile 1 m square: pale grey, mottled, with a few pits, a hairline crack and a green-black stain of damp along the bottom edge. */
-export function concreteTexture(random) {
-  return canvasTexture(256, 256, (ctx, w, h) => {
-    ctx.fillStyle = '#9b9a93';
-    ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 90; i++) {
-      ctx.fillStyle = `rgba(${random() < 0.5 ? '70,70,64' : '200,198,188'},${0.05 + random() * 0.1})`;
-      ctx.beginPath();
-      ctx.ellipse(random() * w, random() * h, 8 + random() * 26, 6 + random() * 18, random() * 3, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    grain(ctx, w, h, random, 700, 0.14);
-    ctx.fillStyle = 'rgba(40,40,36,0.6)';
-    for (let i = 0; i < 18; i++) ctx.fillRect(random() * w, random() * h, 1 + random() * 2, 1 + random() * 2); // pits
-    ctx.strokeStyle = 'rgba(50,50,46,0.5)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    let x = random() * w;
-    let y = 0;
-    ctx.moveTo(x, y);
-    while (y < h * 0.7) {
-      x += (random() - 0.5) * 18;
-      y += 8 + random() * 14;
-      ctx.lineTo(x, y);
-    }
-    ctx.stroke();
-    const damp = ctx.createLinearGradient(0, h * 0.72, 0, h);
-    damp.addColorStop(0, 'rgba(48,58,40,0)');
-    damp.addColorStop(1, 'rgba(48,58,40,0.55)');
-    ctx.fillStyle = damp;
-    ctx.fillRect(0, h * 0.72, w, h * 0.28);
-  });
-}
-
-/** Hot-dip galvanised steel, one tile 1 m square: spangled silver-grey with darker streaks and a little white and red rust at the edges. */
-export function galvanisedTexture(random) {
-  return canvasTexture(128, 128, (ctx, w, h) => {
-    ctx.fillStyle = '#a9aeb0';
-    ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 60; i++) {
-      ctx.fillStyle = `rgba(${random() < 0.5 ? '230,234,235' : '110,116,120'},${0.1 + random() * 0.25})`;
-      ctx.beginPath();
-      ctx.ellipse(random() * w, random() * h, 3 + random() * 11, 2 + random() * 8, random() * 3, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    for (let i = 0; i < 14; i++) {
-      ctx.fillStyle = `rgba(${random() < 0.7 ? '150,104,64' : '236,236,230'},${0.2 + random() * 0.3})`;
-      ctx.fillRect(random() * w, random() * h, 1 + random() * 3, 3 + random() * 14);
-    }
-  });
-}
-
 /** The warning sign for a cattle grid: a red-bordered white triangle with a black cow in it, and a plate under it that says so. One texture is the sign, triangle over plate. */
 export function cattleGridSignTexture() {
   return canvasTexture(256, 320, (ctx, w, h) => {

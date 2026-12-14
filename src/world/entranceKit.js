@@ -6,7 +6,8 @@
 
 import * as THREE from 'three';
 import { worldBox, canvasTexture } from './outbuildingProps.js';
-import { galvanisedTexture, concreteTexture } from './yardKit.js';
+import { galvanisedTexture } from './kits/metal.js';
+import { concreteTexture } from './kits/concrete.js';
 import { reflectiveTapeTexture, heightPlateTexture } from './villageTextures.js';
 import { vergeLeafTexture } from './laneVerge.js';
 import { boltGeometry } from '../vehicle/detail/fixings.js';
@@ -26,10 +27,10 @@ export function lockMaterials() {
 
 /** The kit's materials, all lit: dull galvanising, weathered precast concrete, old yellow paint gone to rust, reflective tape, chain and lock steel, earth. */
 export function entranceMaterials(random) {
-  const concreteMap = concreteTexture(random);
+  const concreteMap = concreteTexture(random, 'precast');
   return {
     concrete: new THREE.MeshStandardMaterial({ map: concreteMap, roughness: 0.95 }),
-    galv: new THREE.MeshStandardMaterial({ map: galvanisedTexture(random), color: 0xe4e4df, roughness: 0.72, metalness: 0.15 }), // galvanising gone dull and chalky: pale, not shiny
+    galv: new THREE.MeshStandardMaterial({ map: galvanisedTexture(random, 'dull'), color: 0xe4e4df, roughness: 0.72, metalness: 0.15 }), // galvanising gone dull and chalky: pale, not shiny
     paint: new THREE.MeshStandardMaterial({ map: rustyPaintTexture(random, '#a88a3e'), roughness: 0.85, metalness: 0.15 }), // a barrier's yellow, mostly rust now
     // Reflective tape gives back far more of a lamp than paint does: lit like everything else (dark with no light on it), but its colour taken past
     // white, so a headlamp's light comes back off it brighter than off the board or the paint round it.

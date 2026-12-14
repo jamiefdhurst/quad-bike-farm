@@ -14,8 +14,9 @@ import { sidePoint, hedgeOffset } from './laneHedges.js';
 import { moorStretch, MOOR_SIDE, BRIDLE_GATE_OFFSET } from './backLaneProps.js';
 import { gridPlace, wallPieces } from './moor.js';
 import { moorColours } from './moorCover.js';
-import { gritstoneTexture } from './landmarkTextures.js';
-import { concreteTexture, galvanisedTexture } from './villageTextures.js';
+import { stoneTexture } from './kits/stone.js';
+import { concreteTexture } from './kits/concrete.js';
+import { galvanisedTexture } from './kits/metal.js';
 import { woodTexture } from './neighbourTextures.js';
 import { worldBox } from './outbuildingProps.js';
 import { gateLeaf } from './neighbourFarmProps.js';
@@ -116,7 +117,7 @@ function wallFar(c, M) {
 export function buildTrigPillar(random) {
   const g = new THREE.Group();
   g.name = 'trigPillar';
-  const concrete = new THREE.MeshStandardMaterial({ map: concreteTexture(random), color: 0xe8e6de, roughness: 0.9 });
+  const concrete = new THREE.MeshStandardMaterial({ map: concreteTexture(random, 'poured'), color: 0xe8e6de, roughness: 0.9 });
   const brass = new THREE.MeshStandardMaterial({ color: 0xb08d3e, metalness: 0.75, roughness: 0.38 });
   const plinth = new THREE.Mesh(worldBox(0.72, 0.14, 0.72, 0.5), concrete);
   plinth.position.y = 0.05;
@@ -151,7 +152,7 @@ export function buildCairn(random, radius = 1.5, height = 1.6) {
   const g = new THREE.Group();
   g.name = 'cairn';
   const geo = stoneGeometry(random, 0);
-  const mat = new THREE.MeshStandardMaterial({ map: gritstoneTexture(random), roughness: 0.95, flatShading: true });
+  const mat = new THREE.MeshStandardMaterial({ map: stoneTexture(random, 'gritstone'), roughness: 0.95, flatShading: true });
   const rings = 7;
   for (let ring = 0; ring < rings; ring++) {
     const t = ring / (rings - 1);
@@ -183,9 +184,9 @@ export function buildMoorGrid(c, halfRoad) {
   const length = MOOR_GRID_LENGTH;
   const width = 2 * halfRoad + 0.5;
   const pitch = MOOR_GRID_PITCH;
-  const concrete = std(concreteTexture(random));
-  const steel = std(galvanisedTexture(random), { metalness: 0.65, roughness: 0.42 });
-  const pitMat = std(concreteTexture(random), { color: 0x2a2926, roughness: 1 });
+  const concrete = std(concreteTexture(random, 'poured'));
+  const steel = std(galvanisedTexture(random, 'bright'), { metalness: 0.65, roughness: 0.42 });
+  const pitMat = std(concreteTexture(random, 'poured'), { color: 0x2a2926, roughness: 1 });
   const paint = new THREE.MeshStandardMaterial({ color: 0xe8e6de, roughness: 0.85 });
   const add = (geo, mat, x, y, z) => {
     const m = new THREE.Mesh(geo, mat);
@@ -232,7 +233,7 @@ function buildSpring(c, M, group) {
   const { heights, random } = c;
   const [sx, sz] = M.spring.at;
   const geo = stoneGeometry(random, 0);
-  const mat = new THREE.MeshStandardMaterial({ map: gritstoneTexture(random), roughness: 0.95, flatShading: true });
+  const mat = new THREE.MeshStandardMaterial({ map: stoneTexture(random, 'gritstone'), roughness: 0.95, flatShading: true });
   const water = new THREE.MeshStandardMaterial({ color: 0x1c2a22, roughness: 0.15, metalness: 0.2, transparent: true, opacity: 0.85 });
   const y = heights.heightAt(sx, sz);
   const pool = new THREE.Mesh(new THREE.CircleGeometry(0.7, 16).rotateX(-Math.PI / 2), water);
@@ -467,7 +468,7 @@ export function buildMoorProps(c) {
     lump(b.x, b.z, b.size * 0.8, b.size * 0.6, b.size * 0.7, b.yaw);
     if (b.size > 0.6) physics.createCollider(RAPIER.ColliderDesc.cylinder(b.size * 0.25, b.size * 0.45).setTranslation(b.x, heights.heightAt(b.x, b.z) + b.size * 0.25, b.z));
   }
-  const rockMat = new THREE.MeshStandardMaterial({ map: gritstoneTexture(random), color: 0xffffff, roughness: 0.96, flatShading: true });
+  const rockMat = new THREE.MeshStandardMaterial({ map: stoneTexture(random, 'gritstone'), color: 0xffffff, roughness: 0.96, flatShading: true });
   scene.add(c.drawDistance.add(tiledInstances(lumpGeo, rockMat, lumps, { colors: lumpColors, tileSize: MODEL_TILE, castShadow: true, name: 'moor rocks' }), 'roughDistance')); // cut off with the plants (#821)
 
   // The peat banks: dark turves cut and left to dry on the lip of each, a few stacked on end.

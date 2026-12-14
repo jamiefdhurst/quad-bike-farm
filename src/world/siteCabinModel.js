@@ -5,7 +5,8 @@
 
 import * as THREE from 'three';
 import { Parts, placement } from './parts.js';
-import { cladding, galvanisedTexture, paintedSteelTexture, rustTexture, plateTexture } from './quarryTextures.js';
+import { cladding, rustTexture, plateTexture } from './quarryTextures.js';
+import { galvanisedTexture, paintedSteelTexture } from './kits/metal.js';
 import { woodTexture } from './neighbourTextures.js';
 import { relicMaterials, boardedWindow, addBoards, addFoldingTable, addPlasticChair } from './relicKit.js';
 import { addPadlock } from './entranceKit.js';
@@ -21,7 +22,7 @@ export function cabinMaterials(random, wear = random) {
     trim: lit({ map: paintedSteelTexture(random, '#5d6a5e', 0.8, { wear, chalk: 0.4, grime: 0.6 }), roughness: 0.75, metalness: 0.2 }),
     rust: lit({ map: rustTexture(random, '#6b4a38'), roughness: 0.9 }),
     dark: lit({ color: 0x242422, roughness: 0.9 }),
-    bar: lit({ map: galvanisedTexture(random), roughness: 0.5, metalness: 0.6 }),
+    bar: lit({ map: galvanisedTexture(random, 'plain'), roughness: 0.5, metalness: 0.6 }),
     concrete: lit({ color: 0x8c8b84, roughness: 1 }),
     wood: lit({ map: woodTexture(random, [118, 98, 74]), roughness: 0.95 }),
     plastic: lit({ color: 0xd2d2cc, roughness: 0.6 }),

@@ -1,0 +1,268 @@
+// The farm's sheet metal (#1414): galvanised steel by kind, painted steel gone to rust, and the trailers' galvanised materials, so no place draws its own
+// copy (the rule of two, .claude/rules/looks.md). Each kind is the texture its first place drew, unchanged.
+//
+//   galvanisedTexture(random, kind):
+//     spangle   hot-dipped, the crystal spangle in patches and a few scuffs (the dairy)
+//     plain     a dull grey with a few water stains (the Old Pit's cabin)
+//     bright    spangled silver-grey with darker streaks and a little white and red rust (the village, the drive, the Moor)
+//     dull      gone dull, streaked along its length, rust where it has been knocked (the yard's kit, the barn's trim, the bays, the yard's lights, the fuel tank)
+//   paintedSteelTexture   painted steel rusting from the foot (the Old Pit's container, cabin and screening plant)
+//   galvanised(), rustedGalvanised()   the trailers' galvanised materials, clean and left out (the trailers, the sprayer, the rolling road)
+
+import * as THREE from 'three';
+import { canvasTexture } from '../outbuildingProps.js';
+import { weatherPaint } from '../quarryTextures.js';
+
+const rgb = (r, g, b) => `rgb(${r},${g},${b})`;
+
+/** Hot-dipped galvanised steel: pale grey with the crystal spangle in patches a little lighter and darker, and a few scuffs. One tile is a metre. */
+function spangle(random) {
+  return canvasTexture(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#aeb3b5';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 260; i++) {
+      const x = random() * w;
+      const y = random() * h;
+      const r = 6 + random() * 22;
+      ctx.fillStyle = `rgba(${random() < 0.5 ? '255,255,255' : '60,70,75'},${0.04 + random() * 0.07})`;
+      ctx.beginPath();
+      ctx.moveTo(x, y - r);
+      ctx.lineTo(x + r * 0.9, y - r * 0.2);
+      ctx.lineTo(x + r * 0.5, y + r * 0.8);
+      ctx.lineTo(x - r * 0.7, y + r * 0.6);
+      ctx.lineTo(x - r, y - r * 0.3);
+      ctx.fill();
+    }
+    for (let i = 0; i < 40; i++) {
+      ctx.strokeStyle = `rgba(${random() < 0.6 ? '90,95,95' : '235,238,238'},${0.2 + random() * 0.3})`;
+      ctx.lineWidth = 1;
+      const x = random() * w;
+      const y = random() * h;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + (random() - 0.5) * 30, y + (random() - 0.5) * 10);
+      ctx.stroke();
+    }
+  });
+}
+
+/** Plain galvanised steel, one tile 1 m square: a dull grey with a few water stains. */
+function plain(random) {
+  return canvasTexture(128, 128, (ctx, w, h) => {
+    ctx.fillStyle = '#8b9093';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 16; i++) {
+      const x = random() * w;
+      const y = random() * h;
+      const r = 8 + random() * 30;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, `rgba(${random() < 0.5 ? '60,60,56' : '200,204,206'},0.18)`);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    for (let i = 0; i < 8; i++) {
+      ctx.fillStyle = 'rgba(110,70,40,0.2)';
+      ctx.fillRect(random() * w, random() * h * 0.5, 1 + random() * 2, 14 + random() * 50);
+    }
+  });
+}
+
+/** Hot-dip galvanised steel, one tile 1 m square: spangled silver-grey with darker streaks and a little white and red rust at the edges. */
+function bright(random) {
+  return canvasTexture(128, 128, (ctx, w, h) => {
+    ctx.fillStyle = '#a9aeb0';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 60; i++) {
+      ctx.fillStyle = `rgba(${random() < 0.5 ? '230,234,235' : '110,116,120'},${0.1 + random() * 0.25})`;
+      ctx.beginPath();
+      ctx.ellipse(random() * w, random() * h, 3 + random() * 11, 2 + random() * 8, random() * 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    for (let i = 0; i < 14; i++) {
+      ctx.fillStyle = `rgba(${random() < 0.7 ? '150,104,64' : '236,236,230'},${0.2 + random() * 0.3})`;
+      ctx.fillRect(random() * w, random() * h, 1 + random() * 3, 3 + random() * 14);
+    }
+  });
+}
+
+/** Galvanised steel gone dull: streaked along its length, with orange rust where it has been knocked. */
+function dull(random) {
+  return canvasTexture(128, 128, (ctx, w, h) => {
+    ctx.fillStyle = rgb(148, 152, 154);
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 160; i++) {
+      const shade = (random() - 0.5) * 70;
+      ctx.fillStyle = `rgba(${shade > 0 ? '235,238,240' : '40,42,44'},${Math.abs(shade) / 200})`;
+      ctx.fillRect(random() * w, random() * h, 8 + random() * 40, 1 + random() * 2);
+    }
+    for (let i = 0; i < 14; i++) {
+      ctx.fillStyle = `rgba(${150 + random() * 40},${70 + random() * 30},30,${0.25 + random() * 0.35})`;
+      ctx.beginPath();
+      ctx.ellipse(random() * w, random() * h, 1 + random() * 4, 1 + random() * 3, random() * 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+}
+
+const GALVANISED = { spangle, plain, bright, dull };
+export const GALVANISED_KINDS = Object.keys(GALVANISED);
+
+/** A galvanised steel texture of `kind` (one of `GALVANISED_KINDS`), drawn from `random`. */
+export function galvanisedTexture(random, kind) {
+  const make = GALVANISED[kind];
+  if (!make) throw new Error(`no galvanised steel of kind "${kind}": ${GALVANISED_KINDS.join(', ')}`);
+  return make(random);
+}
+
+/**
+ * Painted steel gone to rust from the bottom: one tile (v up; the container's walls stretch it to their own height). `base` is the paint; the rust creeps up from the foot and the edges,
+ * with a few streaks running down from higher up.
+ */
+export function paintedSteelTexture(random, base, rustAmount = 0.5, { wear = null, chalk = 0, rust = 0, grime = 0 } = {}) {
+  return canvasTexture(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = base;
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 40; i++) {
+      const x = random() * w;
+      const y = random() * h;
+      const r = 14 + random() * 50;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      const c = random() < 0.5 ? '0,0,0' : '255,255,255';
+      g.addColorStop(0, `rgba(${c},0.07)`);
+      g.addColorStop(1, `rgba(${c},0)`);
+      ctx.fillStyle = g;
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    // The foot of the sheet (canvas y grows downwards, and v up means the bottom of the tile is the foot of a wall).
+    const foot = ctx.createLinearGradient(0, h * 0.78, 0, h);
+    foot.addColorStop(0, 'rgba(126,64,28,0)');
+    foot.addColorStop(1, `rgba(126,64,28,${0.55 * rustAmount + 0.15})`);
+    ctx.fillStyle = foot;
+    ctx.fillRect(0, h * 0.78, w, h * 0.22);
+    for (let i = 0; i < 26; i++) {
+      const x = random() * w;
+      const y = random() * h * 0.7;
+      const len = 20 + random() * 110;
+      const g = ctx.createLinearGradient(0, y, 0, y + len);
+      g.addColorStop(0, `rgba(120,58,24,${0.35 * rustAmount + 0.1})`);
+      g.addColorStop(1, 'rgba(120,58,24,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x, y, 1 + random() * 4, len);
+    }
+    for (let i = 0; i < 14; i++) {
+      ctx.fillStyle = `rgba(150,76,30,${0.25 + random() * 0.3})`;
+      ctx.beginPath();
+      ctx.arc(random() * w, h * (0.7 + random() * 0.3), 2 + random() * 9, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (wear) weatherPaint(ctx, w, h, wear, { chalk, rust, grime });
+  });
+}
+
+/** Plain galvanised steel with no texture: the trailers' parts that merge into one mesh, and `galvanised()` where there is no canvas. */
+export const PLAIN_GALVANISED = new THREE.MeshStandardMaterial({ color: 0x9aa3a6, roughness: 0.45, metalness: 0.6 });
+
+let galvTex = null;
+
+/**
+ * Hot-dip galvanised steel for a trailer's front metalwork: a pale zinc grey with the crystal "spangle" of the coating (lighter and darker flakes
+ * in patches), a few scratches and the odd dull patch, on a canvas. Falls back to the plain steel where there is no canvas (a test without one).
+ */
+export function galvanised() {
+  if (galvTex) return galvTex;
+  if (typeof document === 'undefined') return (galvTex = PLAIN_GALVANISED);
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  let seed = 41;
+  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  g.fillStyle = '#8f979a';
+  g.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 260; i++) { // the spangle: little angular flakes of slightly different brightness
+    const x = rand() * 128;
+    const y = rand() * 128;
+    const r = 3 + rand() * 9;
+    g.fillStyle = rand() > 0.5 ? `rgba(255,255,255,${0.05 + rand() * 0.13})` : `rgba(40,48,52,${0.06 + rand() * 0.14})`;
+    g.beginPath();
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * Math.PI * 2 + rand() * 0.5;
+      g.lineTo(x + Math.cos(a) * r * (0.6 + rand() * 0.6), y + Math.sin(a) * r * (0.6 + rand() * 0.6));
+    }
+    g.fill();
+  }
+  g.strokeStyle = 'rgba(30,34,36,0.25)'; // scratches
+  g.lineWidth = 0.7;
+  for (let i = 0; i < 14; i++) {
+    g.beginPath();
+    const x = rand() * 128;
+    const y = rand() * 128;
+    g.moveTo(x, y);
+    g.lineTo(x + (rand() - 0.5) * 40, y + (rand() - 0.5) * 12);
+    g.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  galvTex = new THREE.MeshStandardMaterial({ map: tex, color: 0xffffff, roughness: 0.5, metalness: 0.55 });
+  return galvTex;
+}
+
+/**
+ * Galvanised steel that has been left out: the same spangle as `galvanised()` with rust blooming from the low edges, the seams and a few chips (`rust` 0 to 1, `seed`
+ * picks where), and the dull white of zinc salts between. A material of its own, so the player's trailer keeps its clean one. Plain steel colour where there is no canvas.
+ */
+export function rustedGalvanised(rust = 0.5, seed = 7) {
+  if (typeof document === 'undefined') return new THREE.MeshStandardMaterial({ color: 0x8a6a52, roughness: 0.75, metalness: 0.4 });
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  let n = (seed * 2654435761) % 2147483647 || 1;
+  const rand = () => ((n = (n * 16807) % 2147483647) / 2147483647);
+  g.fillStyle = '#868d8f';
+  g.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 200; i++) { // the spangle, dulled
+    const x = rand() * 128;
+    const y = rand() * 128;
+    const r = 3 + rand() * 9;
+    g.fillStyle = rand() > 0.5 ? `rgba(255,255,255,${0.04 + rand() * 0.1})` : `rgba(40,48,52,${0.08 + rand() * 0.16})`;
+    g.beginPath();
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * Math.PI * 2 + rand() * 0.5;
+      g.lineTo(x + Math.cos(a) * r * (0.6 + rand() * 0.6), y + Math.sin(a) * r * (0.6 + rand() * 0.6));
+    }
+    g.fill();
+  }
+  for (let i = 0; i < 30 * rust + 4; i++) { // white zinc bloom
+    g.fillStyle = `rgba(215,220,214,${0.1 + rand() * 0.14})`;
+    g.beginPath();
+    g.ellipse(rand() * 128, rand() * 128, 3 + rand() * 9, 2 + rand() * 6, rand() * 3, 0, 7);
+    g.fill();
+  }
+  // Rust comes up from the bottom edge (the texture's bottom is the panel's foot) and runs in streaks, then in freckles over the rest.
+  const rusts = ['#7a3b1c', '#9b4d22', '#b8652d', '#5e2e17'];
+  for (let i = 0; i < 70 * rust; i++) {
+    const x = rand() * 128;
+    const reach = (0.15 + rand() * 0.55) * rust * 128;
+    const y0 = 128 - rand() * 6;
+    g.strokeStyle = rusts[(rand() * rusts.length) | 0];
+    g.globalAlpha = 0.25 + rand() * 0.4;
+    g.lineWidth = 0.8 + rand() * 3;
+    g.beginPath();
+    g.moveTo(x, y0);
+    g.lineTo(x + (rand() - 0.5) * 6, y0 - reach);
+    g.stroke();
+  }
+  for (let i = 0; i < 160 * rust; i++) {
+    g.fillStyle = rusts[(rand() * rusts.length) | 0];
+    g.globalAlpha = 0.2 + rand() * 0.5;
+    g.beginPath();
+    g.arc(rand() * 128, rand() * 128, 0.6 + rand() * 2.6, 0, 7);
+    g.fill();
+  }
+  g.globalAlpha = 1;
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return new THREE.MeshStandardMaterial({ map: tex, color: 0xffffff, roughness: 0.78, metalness: 0.35 });
+}

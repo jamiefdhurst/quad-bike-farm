@@ -8,7 +8,8 @@
 import * as THREE from 'three';
 import { Parts } from './parts.js';
 import { PLANT, secondLegs, plantFootings } from './plantSite.js';
-import { hardcoreTexture, paintedSteelTexture, rustTexture, beltTexture } from './quarryTextures.js';
+import { hardcoreTexture, rustTexture, beltTexture } from './quarryTextures.js';
+import { paintedSteelTexture } from './kits/metal.js';
 
 /** The plant's materials, made once; `wear` draws the years of standing (#1003), `random` what it drew before. */
 export function plantMaterials(random, wear = random) {

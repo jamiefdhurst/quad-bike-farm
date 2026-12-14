@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { PLAIN_GALVANISED } from '../world/kits/metal.js';
 import { treadTyre } from './detail/tread.js';
 import { boltsMesh, boltCircle } from './detail/fixings.js';
 import { cableGeometry } from './detail/cables.js';
@@ -12,7 +13,7 @@ import { bentTube, rod } from './quadGeometry.js';
 export const PART_MAT = {
   steel: new THREE.MeshStandardMaterial({ color: 0x4a4c4e, roughness: 0.55, metalness: 0.5 }),
   paint: new THREE.MeshStandardMaterial({ color: 0x2f4a3a, roughness: 0.6, metalness: 0.3 }), // chassis green, a bit chipped looking
-  galv: new THREE.MeshStandardMaterial({ color: 0x9aa3a6, roughness: 0.45, metalness: 0.6 }),
+  galv: PLAIN_GALVANISED,
   rubber: new THREE.MeshStandardMaterial({ color: 0x1a1917, roughness: 0.95 }),
   tread: new THREE.MeshStandardMaterial({ color: 0x141312, roughness: 1 }),
   rim: new THREE.MeshStandardMaterial({ color: 0x8a2f24, roughness: 0.6 }),
@@ -241,110 +242,6 @@ export function addUBolts(parent, x, y, z, spacing = 0.12, r = 0.016) {
     for (const dx of [-0.032, 0.032]) parent.add(Object.assign(new THREE.Mesh(rod([x + dx, y + 0.07, z + dz], [x + dx, y - r - 0.04, z + dz], 0.005, 5), PART_MAT.nut)));
     box(0.08, 0.012, 0.016, PART_MAT.nut, x, y - r - 0.04, z + dz, parent);
   }
-}
-
-let galvTex = null;
-
-/**
- * Hot-dip galvanised steel for a trailer's front metalwork: a pale zinc grey with the crystal "spangle" of the coating (lighter and darker flakes
- * in patches), a few scratches and the odd dull patch, on a canvas. Falls back to the plain steel where there is no canvas (a test without one).
- */
-export function galvanised() {
-  if (galvTex) return galvTex;
-  if (typeof document === 'undefined') return (galvTex = PART_MAT.galv);
-  const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  const g = c.getContext('2d');
-  let seed = 41;
-  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  g.fillStyle = '#8f979a';
-  g.fillRect(0, 0, 128, 128);
-  for (let i = 0; i < 260; i++) { // the spangle: little angular flakes of slightly different brightness
-    const x = rand() * 128;
-    const y = rand() * 128;
-    const r = 3 + rand() * 9;
-    g.fillStyle = rand() > 0.5 ? `rgba(255,255,255,${0.05 + rand() * 0.13})` : `rgba(40,48,52,${0.06 + rand() * 0.14})`;
-    g.beginPath();
-    for (let k = 0; k < 6; k++) {
-      const a = (k / 6) * Math.PI * 2 + rand() * 0.5;
-      g.lineTo(x + Math.cos(a) * r * (0.6 + rand() * 0.6), y + Math.sin(a) * r * (0.6 + rand() * 0.6));
-    }
-    g.fill();
-  }
-  g.strokeStyle = 'rgba(30,34,36,0.25)'; // scratches
-  g.lineWidth = 0.7;
-  for (let i = 0; i < 14; i++) {
-    g.beginPath();
-    const x = rand() * 128;
-    const y = rand() * 128;
-    g.moveTo(x, y);
-    g.lineTo(x + (rand() - 0.5) * 40, y + (rand() - 0.5) * 12);
-    g.stroke();
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  galvTex = new THREE.MeshStandardMaterial({ map: tex, color: 0xffffff, roughness: 0.5, metalness: 0.55 });
-  return galvTex;
-}
-
-/**
- * Galvanised steel that has been left out: the same spangle as `galvanised()` with rust blooming from the low edges, the seams and a few chips (`rust` 0 to 1, `seed`
- * picks where), and the dull white of zinc salts between. A material of its own, so the player's trailer keeps its clean one. Plain steel colour where there is no canvas.
- */
-export function rustedGalvanised(rust = 0.5, seed = 7) {
-  if (typeof document === 'undefined') return new THREE.MeshStandardMaterial({ color: 0x8a6a52, roughness: 0.75, metalness: 0.4 });
-  const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  const g = c.getContext('2d');
-  let n = (seed * 2654435761) % 2147483647 || 1;
-  const rand = () => ((n = (n * 16807) % 2147483647) / 2147483647);
-  g.fillStyle = '#868d8f';
-  g.fillRect(0, 0, 128, 128);
-  for (let i = 0; i < 200; i++) { // the spangle, dulled
-    const x = rand() * 128;
-    const y = rand() * 128;
-    const r = 3 + rand() * 9;
-    g.fillStyle = rand() > 0.5 ? `rgba(255,255,255,${0.04 + rand() * 0.1})` : `rgba(40,48,52,${0.08 + rand() * 0.16})`;
-    g.beginPath();
-    for (let k = 0; k < 6; k++) {
-      const a = (k / 6) * Math.PI * 2 + rand() * 0.5;
-      g.lineTo(x + Math.cos(a) * r * (0.6 + rand() * 0.6), y + Math.sin(a) * r * (0.6 + rand() * 0.6));
-    }
-    g.fill();
-  }
-  for (let i = 0; i < 30 * rust + 4; i++) { // white zinc bloom
-    g.fillStyle = `rgba(215,220,214,${0.1 + rand() * 0.14})`;
-    g.beginPath();
-    g.ellipse(rand() * 128, rand() * 128, 3 + rand() * 9, 2 + rand() * 6, rand() * 3, 0, 7);
-    g.fill();
-  }
-  // Rust comes up from the bottom edge (the texture's bottom is the panel's foot) and runs in streaks, then in freckles over the rest.
-  const rusts = ['#7a3b1c', '#9b4d22', '#b8652d', '#5e2e17'];
-  for (let i = 0; i < 70 * rust; i++) {
-    const x = rand() * 128;
-    const reach = (0.15 + rand() * 0.55) * rust * 128;
-    const y0 = 128 - rand() * 6;
-    g.strokeStyle = rusts[(rand() * rusts.length) | 0];
-    g.globalAlpha = 0.25 + rand() * 0.4;
-    g.lineWidth = 0.8 + rand() * 3;
-    g.beginPath();
-    g.moveTo(x, y0);
-    g.lineTo(x + (rand() - 0.5) * 6, y0 - reach);
-    g.stroke();
-  }
-  for (let i = 0; i < 160 * rust; i++) {
-    g.fillStyle = rusts[(rand() * rusts.length) | 0];
-    g.globalAlpha = 0.2 + rand() * 0.5;
-    g.beginPath();
-    g.arc(rand() * 128, rand() * 128, 0.6 + rand() * 2.6, 0, 7);
-    g.fill();
-  }
-  g.globalAlpha = 1;
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  return new THREE.MeshStandardMaterial({ map: tex, color: 0xffffff, roughness: 0.78, metalness: 0.35 });
 }
 
 /** Straw on a trailer's floor: golden stalks across it, with the brown-green of silage juice in streaks. A material of its own; plain straw colour with no canvas. */

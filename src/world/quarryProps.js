@@ -17,7 +17,8 @@ import { woodTexture, barkTexture } from './neighbourTextures.js';
 import { tiledInstances, MODEL_TILE } from './tiledInstances.js';
 import { quarryPlants } from './quarry.js';
 import { Parts } from './parts.js';
-import { rustTexture, signTexture, bellmouthTexture, bellmouthUv, tarmacTexture, hardstandingTexture, pitStoneTexture } from './quarryTextures.js';
+import { rustTexture, signTexture, bellmouthTexture, bellmouthUv, tarmacTexture, hardstandingTexture } from './quarryTextures.js';
+import { stoneTexture } from './kits/stone.js';
 import { pitCover, pitLip, pitTreeLine, relicScrub, scrubOk } from './pitScrub.js';
 import { hawthornModel, ashStandardModel, deadTreeGeometry } from './landmarkProps.js';
 import { farKitTree, farTree, farSprayTree } from './treeFar.js';
@@ -356,7 +357,7 @@ export const PIT_STONES = { shapes: 2, bigShapes: 2, detail: 2, bigDetail: 3 };
 
 /** The pit's stone material (#1004): the stone texture under each rock's own tint, lit like the world. One for every stone in the pit. */
 export function pitStoneMaterial(random = streamFor('pitStoneTexture')) {
-  return new THREE.MeshStandardMaterial({ map: pitStoneTexture(random), vertexColors: true, roughness: 0.95, metalness: 0 });
+  return new THREE.MeshStandardMaterial({ map: stoneTexture(random, 'pit'), vertexColors: true, roughness: 0.95, metalness: 0 });
 }
 
 /**

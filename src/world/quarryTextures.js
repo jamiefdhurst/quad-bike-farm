@@ -1,4 +1,4 @@
-// The canvas textures of the pit's props: the plant's hardcore pad, rusty plate, faded digger paint, the container's and the cabin's steel, the hazard signs and the drums,
+// The canvas textures of the pit's props: the plant's hardcore pad, rusty plate, faded digger paint, the cabin's cladding, the hazard signs and the drums,
 // and the lane entrance's bellmouth and its loose tarmac (#1002); and the relics' years of standing (#1003): chalked paint, cracks and moss, rusted
 // drums, rust streaks, cracked glass, a worn belt, weathered plastic and the container's hardstanding.
 
@@ -371,51 +371,6 @@ export function diggerTexture(random, colour, { wear = null, chalk = 0, rust = 0
   });
 }
 
-/**
- * Painted steel gone to rust from the bottom: one tile (v up; the container's walls stretch it to their own height). `base` is the paint; the rust creeps up from the foot and the edges,
- * with a few streaks running down from higher up.
- */
-export function paintedSteelTexture(random, base, rustAmount = 0.5, { wear = null, chalk = 0, rust = 0, grime = 0 } = {}) {
-  return canvasTexture(256, 256, (ctx, w, h) => {
-    ctx.fillStyle = base;
-    ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 40; i++) {
-      const x = random() * w;
-      const y = random() * h;
-      const r = 14 + random() * 50;
-      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-      const c = random() < 0.5 ? '0,0,0' : '255,255,255';
-      g.addColorStop(0, `rgba(${c},0.07)`);
-      g.addColorStop(1, `rgba(${c},0)`);
-      ctx.fillStyle = g;
-      ctx.fillRect(x - r, y - r, r * 2, r * 2);
-    }
-    // The foot of the sheet (canvas y grows downwards, and v up means the bottom of the tile is the foot of a wall).
-    const foot = ctx.createLinearGradient(0, h * 0.78, 0, h);
-    foot.addColorStop(0, 'rgba(126,64,28,0)');
-    foot.addColorStop(1, `rgba(126,64,28,${0.55 * rustAmount + 0.15})`);
-    ctx.fillStyle = foot;
-    ctx.fillRect(0, h * 0.78, w, h * 0.22);
-    for (let i = 0; i < 26; i++) {
-      const x = random() * w;
-      const y = random() * h * 0.7;
-      const len = 20 + random() * 110;
-      const g = ctx.createLinearGradient(0, y, 0, y + len);
-      g.addColorStop(0, `rgba(120,58,24,${0.35 * rustAmount + 0.1})`);
-      g.addColorStop(1, 'rgba(120,58,24,0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(x, y, 1 + random() * 4, len);
-    }
-    for (let i = 0; i < 14; i++) {
-      ctx.fillStyle = `rgba(150,76,30,${0.25 + random() * 0.3})`;
-      ctx.beginPath();
-      ctx.arc(random() * w, h * (0.7 + random() * 0.3), 2 + random() * 9, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    if (wear) weatherPaint(ctx, w, h, wear, { chalk, rust, grime });
-  });
-}
-
 /** A site cabin's ribbed steel cladding: one tile 0.6 m wide and as tall as the cabin (2.65 m), four ribs across it, v up, rusty at the foot. */
 export function cladding(random, base = '#c9c3a8', { wear = null, chalk = 0, rust = 0, grime = 0 } = {}) {
   return canvasTexture(256, 256, (ctx, w, h) => {
@@ -457,28 +412,6 @@ export function cladding(random, base = '#c9c3a8', { wear = null, chalk = 0, rus
       ctx.fillRect(x, y, 1 + random() * 3, len);
     }
     if (wear) weatherPaint(ctx, w, h, wear, { chalk, rust, grime });
-  });
-}
-
-/** Plain galvanised steel, one tile 1 m square: a dull grey with a few water stains. */
-export function galvanisedTexture(random) {
-  return canvasTexture(128, 128, (ctx, w, h) => {
-    ctx.fillStyle = '#8b9093';
-    ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 16; i++) {
-      const x = random() * w;
-      const y = random() * h;
-      const r = 8 + random() * 30;
-      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-      g.addColorStop(0, `rgba(${random() < 0.5 ? '60,60,56' : '200,204,206'},0.18)`);
-      g.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(x - r, y - r, r * 2, r * 2);
-    }
-    for (let i = 0; i < 8; i++) {
-      ctx.fillStyle = 'rgba(110,70,40,0.2)';
-      ctx.fillRect(random() * w, random() * h * 0.5, 1 + random() * 2, 14 + random() * 50);
-    }
   });
 }
 
@@ -812,81 +745,6 @@ export function pitWallColour(x, z, depth, u, a, v = 0.5) {
   col = mixRgb(col, W.screeColour.map((c) => c * (0.86 + v * 0.28)), scree * 0.7); // loose stone, each speck its own tone
   const grain = 0.94 + v * 0.1;
   return col.map((c) => c * grain);
-}
-
-/**
- * A stone's surface for the pit's stones and boulders (#1004), one tile about a metre across: flint and gravel in a sandy matrix, grey-brown with
- * pebbles set in it, dark cracks, and lichen in pale grey-green and orange patches. The stone's own tint goes over it (its vertex colours).
- */
-export function pitStoneTexture(random) {
-  return canvasTexture(256, 256, (ctx, w, h) => {
-    ctx.fillStyle = '#8a8274';
-    ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 60; i++) {
-      const x = random() * w;
-      const y = random() * h;
-      const r = 10 + random() * 46;
-      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-      const col = random() < 0.4 ? '104,98,88' : random() < 0.5 ? '150,140,120' : '120,104,84';
-      g.addColorStop(0, `rgba(${col},0.45)`);
-      g.addColorStop(1, `rgba(${col},0)`);
-      ctx.fillStyle = g;
-      ctx.fillRect(x - r, y - r, r * 2, r * 2);
-    }
-    // Pebbles and flints set in the matrix: rounded, each with a lit edge and a shadowed one.
-    for (let i = 0; i < 160; i++) {
-      const x = random() * w;
-      const y = random() * h;
-      const rx = 2 + random() * random() * 12;
-      const ry = rx * (0.5 + random() * 0.5);
-      const t = random() * Math.PI;
-      const tone = random() < 0.3 ? [68, 64, 62] : random() < 0.5 ? [176, 168, 150] : [138, 116, 90];
-      ctx.fillStyle = `rgba(${tone.join(',')},0.8)`;
-      ctx.beginPath();
-      ctx.ellipse(x, y, rx, ry, t, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = 'rgba(30,28,26,0.35)';
-      ctx.beginPath();
-      ctx.ellipse(x + 1, y + 1.2, rx, ry * 0.5, t, 0, Math.PI);
-      ctx.fill();
-    }
-    for (let i = 0; i < 2400; i++) {
-      ctx.fillStyle = `rgba(${random() > 0.5 ? '200,192,172' : '60,56,50'},${0.1 + random() * 0.25})`;
-      ctx.fillRect(random() * w, random() * h, 1 + random() * 1.5, 1 + random() * 1.5);
-    }
-    // Cracks, wandering and forking.
-    ctx.strokeStyle = 'rgba(40,36,32,0.55)';
-    for (let i = 0; i < 6; i++) {
-      let x = random() * w;
-      let y = random() * h;
-      let d = random() * Math.PI * 2;
-      ctx.lineWidth = 0.8 + random() * 1.2;
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      for (let s = 0; s < 14; s++) {
-        d += (random() - 0.5) * 0.9;
-        x += Math.cos(d) * 6;
-        y += Math.sin(d) * 6;
-        ctx.lineTo(x, y);
-      }
-      ctx.stroke();
-    }
-    // Lichen: crusty pale grey-green rosettes and a few orange ones.
-    for (let i = 0; i < 26; i++) {
-      const x = random() * w;
-      const y = random() * h;
-      const r = 4 + random() * 14;
-      const col = random() < 0.75 ? '176,184,150' : '196,140,60';
-      for (let k = 0; k < 14; k++) {
-        const a = random() * Math.PI * 2;
-        const d = random() * r;
-        ctx.fillStyle = `rgba(${col},${0.35 + random() * 0.35})`;
-        ctx.beginPath();
-        ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, 1 + random() * 2.6, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-  });
 }
 
 /** Where a tyre's texture lies along its section (#1004): the outside from bead to bead takes `outer`, the inner liner `inner`, of the texture's height. */

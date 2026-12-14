@@ -4,9 +4,10 @@
 // Built along the track (the z axis, the track runs north to south here) over the stream's line, with a collider for the deck and for each rail.
 
 import * as THREE from 'three';
-import { stoneTexture, worldBox, canvasTexture } from './outbuildingProps.js';
+import { worldBox, canvasTexture } from './outbuildingProps.js';
+import { stoneTexture } from './kits/stone.js';
 import { woodTexture } from './neighbourTextures.js';
-import { concreteTexture } from './villageTextures.js';
+import { concreteTexture } from './kits/concrete.js';
 import { enableShadows } from './assets.js';
 import { mergeInto } from './villageProps.js';
 
@@ -102,7 +103,7 @@ export function buildFarmBridge(c) {
   const group = new THREE.Group();
   group.name = 'farmBridge';
   const stone = new THREE.MeshStandardMaterial({ map: stoneTexture(random), roughness: 0.95 });
-  const concrete = new THREE.MeshStandardMaterial({ map: concreteTexture(random), roughness: 0.9 });
+  const concrete = new THREE.MeshStandardMaterial({ map: concreteTexture(random, 'poured'), roughness: 0.9 });
   const timber = new THREE.MeshStandardMaterial({ map: woodTexture(random, [92, 74, 54]), roughness: 0.92 });
   const steel = new THREE.MeshStandardMaterial({ map: paintedSteelTexture(random), roughness: 0.7, metalness: 0.3 });
   const iron = new THREE.MeshStandardMaterial({ color: 0x4a4540, roughness: 0.8, metalness: 0.4 });
