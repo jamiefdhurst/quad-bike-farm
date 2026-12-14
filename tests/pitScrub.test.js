@@ -323,9 +323,9 @@ describe('the rebuilt small things (#1004)', () => {
   });
 
   it('the stones: textured and lit, in a tint over the texture, not pale', async () => {
-    const { rockGeometry, pitStoneMaterial } = await import('../src/world/quarryProps.js');
+    const { rockGeometry, rockMaterial } = await import('../src/world/kits/nature.js');
     const { seeded } = await import('../src/world/propStreams.js');
-    const m = pitStoneMaterial(seeded(1));
+    const m = rockMaterial(seeded(1));
     expect(m.isMeshStandardMaterial).toBe(true);
     expect(m.map).toBeTruthy();
     const geo = rockGeometry(seeded(4), 2);

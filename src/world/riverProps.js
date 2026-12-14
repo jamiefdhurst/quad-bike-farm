@@ -1,7 +1,7 @@
 // What stands in the riverside meadow (world/river.js): the white posts that mark the crossing, the sheep hurdle that shuts the river in at the
 // meadow's east end, reeds along both banks, willows leaning over the water and the farm's oaks in the corners. All procedural but the oaks.
 // On the new farm (#999) also the crossing's gravel up its landings, its ruts and loose stones, rushes and sedge at the wet edges, the meadow's tussocks,
-// thistles, docks and cowpats, and the brook's reeds and stock fence to the lane's verge, placed by riverPlaces.js and drawn from riverPlants.js.
+// thistles, docks and cowpats, and the brook's reeds and stock fence to the lane's verge, placed by riverPlaces.js and drawn from the nature kit (kits/nature.js).
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -12,7 +12,7 @@ import { createRiver } from './river.js';
 import { gateLeaf, gatePost } from './kits/gates.js';
 import { swayMaterials } from '../effects/windSway.js';
 import { riversidePlaces } from './riverPlaces.js';
-import { plantMaterial, reedModel, rushModel, sedgeModel, tussockModel, thistleModel, dockModel, cowpatModel, stoneModel } from './riverPlants.js';
+import { plantMaterial, reedModel, rushModel, sedgeModel, tussockModel, thistleModel, dockModel, cowpatModel, stoneModel } from './kits/nature.js';
 import { wireFenceMaterials, wireFenceRun } from './kits/fencing.js';
 import { Parts } from './parts.js';
 import { streamFor } from './propStreams.js';
@@ -350,7 +350,7 @@ export function buildRiverside(c) {
   scene.add(group);
 
   // Reeds and rushes, built once for every wet edge: three heights of clump, tall in the shallows and shorter up the bank. The new farm's (#999) are
-  // the textured reed (riverPlants.js), placed from their own stream so the farm's list of placed things has the same ones.
+  // the textured reed (kits/nature.js), placed from their own stream so the farm's list of placed things has the same ones.
   const plants = places ? plantMaterial() : null;
   const kinds = layout.hill.riverside.gates
     ? { tall: { height: 1.9, blades: 16, seeds: 0.6, dead: 3 }, mid: { height: 1.45, blades: 14, seeds: 0.45, dead: 2 }, rush: { height: 0.95, blades: 12, seeds: 0.25, dead: 1 } }

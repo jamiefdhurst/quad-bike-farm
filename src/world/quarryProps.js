@@ -10,7 +10,6 @@
 // walls' foot, textured stones, dead trees with real limbs, tyres with their liners and a pallet built as one is. Each new thing from a stream of its own.
 
 import * as THREE from 'three';
-import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { instanceModel, modelBounds, enableShadows } from './assets.js';
 import { matrixAt, buildPond } from './hillProps.js';
 import { barkTexture } from './neighbourTextures.js';
@@ -20,7 +19,6 @@ import { quarryPlants } from './quarry.js';
 import { Parts } from './parts.js';
 import { rustTexture, signTexture, bellmouthTexture, bellmouthUv, tarmacTexture } from './quarryTextures.js';
 import { concreteTexture } from './kits/concrete.js';
-import { stoneTexture } from './kits/stone.js';
 import { pitCover, pitLip, pitTreeLine, relicScrub, scrubOk } from './pitScrub.js';
 import { hawthornModel, ashStandardModel, deadTreeGeometry } from './landmarkProps.js';
 import { farKitTree, farTree, farSprayTree } from './treeFar.js';
@@ -47,7 +45,7 @@ import { buildSign, debrisMaterials, drumGeometry, scatterClear, tyreGeometry, a
 import { wireFenceMaterials, wireFenceRun, addPost, addSpan } from './kits/fencing.js';
 import { streamFor } from './propStreams.js';
 import { pitGrowth, excavatorGrowth, drumWeeds, containerDressing, framePoint } from './pitGrowth.js';
-import { plantMaterial, reedModel, rushModel, sedgeModel, tussockModel, birchModel, thistleModel, rootTangleModel } from './riverPlants.js';
+import { plantMaterial, reedModel, rushModel, sedgeModel, tussockModel, birchModel, thistleModel, rootTangleModel, rockGeometry, rockMaterial, chippingGeometry } from './kits/nature.js';
 
 const TAU = Math.PI * 2;
 
@@ -88,7 +86,7 @@ function pitKit() {
   };
 }
 
-/** A birch of the scrub (#1004): the plant kit's young birch (riverPlants.js `birchModel`), a metre tall to be scaled up, in the atlas's material, as a model the scatter places. */
+/** A birch of the scrub (#1004): the plant kit's young birch (kits/nature.js `birchModel`), a metre tall to be scaled up, in the atlas's material, as a model the scatter places. */
 function birchScrubModel(random) {
   const mesh = new THREE.Mesh(birchModel(random, { height: 1, branches: 5 }), plantMaterial());
   mesh.name = 'birchScrub';
@@ -298,70 +296,8 @@ function buildScrub(c, quarry, plants, site, kit) {
   site.add(scrub);
 }
 
-/** A smooth value-noise-ish wobble of a direction, 0..1: a few sines of the unit vector, so two vertices at one place always agree. */
-const lump = (x, y, z, k) => 0.5 + 0.25 * Math.sin(x * 3.1 * k + y * 1.7 + z * 2.3) + 0.15 * Math.sin(y * 5.3 * k - x * 2.9 + z * 4.1) + 0.1 * Math.sin(z * 8.7 * k + x * 6.3 - y * 3.7);
-
-/**
- * A rock: a closed, welded icosphere (its vertices shared, so no cracks) pushed about by a smooth lump, a few flat faces cut into it where a
- * quarried stone has split, its underside flattened, smooth normals and a tint that drifts across it. About 1 m across, base near y = 0. Its uvs
- * (#1004) lay the stone texture on it a tile a metre from the side each part faces; the tint goes over the texture.
- */
-export function rockGeometry(random, detail = 3) {
-  let geo = new THREE.IcosahedronGeometry(0.5, detail);
-  geo.deleteAttribute('normal');
-  geo.deleteAttribute('uv');
-  geo = mergeVertices(geo, 1e-4);
-  const p = geo.attributes.position;
-  const seed = random() * 20;
-  const planes = [];
-  for (let i = 0; i < 3 + Math.floor(random() * 3); i++) {
-    const t = random() * TAU;
-    const u = random() * 2 - 1;
-    const r = Math.sqrt(1 - u * u);
-    planes.push({ n: [r * Math.cos(t), u * 0.8, r * Math.sin(t)], d: 0.27 + random() * 0.1 });
-  }
-  // A tint over the texture: grey, darker grey, iron-stained and pale. (They were the stone's whole colour, in linear terms, which lit pale as chalk.)
-  const tint = [[0.98, 0.94, 0.88], [0.8, 0.8, 0.82], [1.0, 0.84, 0.68], [1.06, 1.02, 0.94]][Math.floor(random() * 4)];
-  const squash = 0.7 + random() * 0.3;
-  const colors = new Float32Array(p.count * 3);
-  const uvs = new Float32Array(p.count * 2);
-  for (let i = 0; i < p.count; i++) {
-    const nx = p.getX(i) * 2;
-    const ny = p.getY(i) * 2;
-    const nz = p.getZ(i) * 2;
-    const k = 0.78 + 0.5 * lump(nx + seed, ny, nz - seed, 1);
-    let x = nx * 0.5 * k;
-    let y = ny * 0.5 * k * squash;
-    let z = nz * 0.5 * k;
-    for (const { n, d } of planes) {
-      const over = x * n[0] + y * n[1] + z * n[2] - d;
-      if (over > 0) {
-        x -= n[0] * over;
-        y -= n[1] * over;
-        z -= n[2] * over;
-      }
-    }
-    y = Math.max(y, -0.2);
-    p.setXYZ(i, x, y + 0.2, z);
-    const v = 0.88 + 0.24 * lump(x * 2.3 + seed, y * 2.3, z * 2.3, 2.2);
-    colors.set([tint[0] * v, tint[1] * v, tint[2] * v], i * 3);
-    // Laid from whichever side it faces, as a box is mapped: no seam, and only the faces between two sides take it a little askew.
-    const [ax, ay, az] = [Math.abs(nx), Math.abs(ny), Math.abs(nz)];
-    uvs.set(ay >= ax && ay >= az ? [x + seed, z] : ax >= az ? [z + 0.37, y + seed] : [x + 0.71, y - seed], i * 2);
-  }
-  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
-  geo.computeVertexNormals();
-  return geo;
-}
-
 /** How the stones are drawn (#1004): shapes for the wall's stones and the field's flints, for the big boulders, and their icospheres' detail. */
 export const PIT_STONES = { shapes: 2, bigShapes: 2, detail: 2, bigDetail: 3 };
-
-/** The pit's stone material (#1004): the stone texture under each rock's own tint, lit like the world. One for every stone in the pit. */
-export function pitStoneMaterial(random = streamFor('pitStoneTexture')) {
-  return new THREE.MeshStandardMaterial({ map: stoneTexture(random, 'pit'), vertexColors: true, roughness: 0.95, metalness: 0 });
-}
 
 /**
  * Boulders and stones fallen to the foot of the walls and strewn down the chutes, flints turned up in the rough, and a few big ones on the floor you
@@ -371,7 +307,7 @@ export function pitStoneMaterial(random = streamFor('pitStoneTexture')) {
 function buildBoulders(c, quarry, plants, site) {
   const { heights, fixedBox } = c;
   const random = streamFor('pitStones');
-  const material = pitStoneMaterial();
+  const material = rockMaterial();
   // A stone sits in the ground, not on it: its middle at the ground's height, lower again on a slope, so the scree comes up round it.
   const sunk = (x, z, h) => {
     const y = heights.heightAt(x, z);
@@ -606,7 +542,7 @@ function buildSite(c, quarry, site) {
  * What has grown over the pit since it was left (#1003), into the set piece: from the pit's own deal (pitGrowth.js `pitGrowth`, listed in
  * farmPlacement.js) the grass, birch seedlings and buddleia on the heaps, the reeds, rushes and sedge round the pond and the weeds and broken lumps
  * at the plant; from where buildSite stood each relic, the grass and weeds through the excavator's tracks and the drums, and the container's
- * hardstanding with the birch through its sleepers. The plants are the river's (riverPlants.js) and the verge's, drawn in tiles with the draw distance.
+ * hardstanding with the birch through its sleepers. The plants are the nature kit's (kits/nature.js) and the verge's, drawn in tiles with the draw distance.
  */
 function buildPitGrowth(c, quarry, site, relics) {
   const { heights, drawDistance } = c;
@@ -771,7 +707,7 @@ function buildLip(c, quarry, plants, site) {
   // The scree's loose stones, and with them the flints turned up in the rough (quarryPlants' `stones`): small, so a light shape and the rough's draw distance.
   const stones = scree.map((p) => matrixAt(p.x, ground(p.x, p.z) - p.s * 0.25, p.z, p.yaw, p.s * (1.1 + p.shape * 0.5), p.s * (0.6 + p.shape * 0.3), p.s));
   for (const [x, z, size] of plants.stones) stones.push(matrixAt(x, ground(x, z) - size * 0.3, z, random() * TAU, size * (1.1 + random() * 0.4), size * (0.55 + random() * 0.3), size));
-  if (stones.length) group.add(drawDistance.add(tiledInstances(rockGeometry(random, 0), pitStoneMaterial(), stones, { tileSize: MODEL_TILE, name: 'pit-scree' }), 'roughDistance'));
+  if (stones.length) group.add(drawDistance.add(tiledInstances(rockGeometry(random, 0), rockMaterial(), stones, { tileSize: MODEL_TILE, name: 'pit-scree' }), 'roughDistance'));
   site.add(group);
   return group;
 }
@@ -1006,7 +942,7 @@ export function buildPitEntrance(c) {
       const y = g.onLane ? ground(g.x, g.z) + (lane?.lift ?? 0.076) + (crown ? crownAt(crown, lane.halfWidth - (g.u - reach)) : 0) : surface(g.u, g.v);
       return matrixAt(g.x, y + g.size * 0.2, g.z, g.yaw, g.size, g.size * 0.45, g.size * 0.8);
     });
-    const chips = tiledInstances(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: 0xa79f8c, roughness: 0.9 }), matrices, { name: 'pitEntranceChippings' });
+    const chips = tiledInstances(chippingGeometry(), new THREE.MeshStandardMaterial({ color: 0xa79f8c, roughness: 0.9 }), matrices, { name: 'pitEntranceChippings' });
     group.add(chips);
   }
 
