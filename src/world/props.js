@@ -32,6 +32,7 @@ import { SLUNG_COAT } from '../items/slungCoat.js';
 import { leafReach } from './hedgeSolid.js';
 import { buildFarHedges, HedgeSwap, leafTint, FAR_HEDGE_TOP, FAR_HEDGE_WIDTH, FAR_HEDGE_END } from './hedgeFar.js';
 import { Gate, DEFAULT_GATE_PARAMS } from './gates.js';
+import { gatePost, gateLeaf } from './kits/gates.js';
 import { roadNetwork } from './roads.js';
 import { junctionBreaks, layByOf } from './aRoadFittings.js';
 import { buildARoadProps } from './aRoadProps.js';
@@ -216,28 +217,16 @@ function buildFiveBarGate({ scene, heights, fixedBox, gateParams }, { id, gate, 
   const w = gate.width;
 
   for (const sx of [-1, 1]) {
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.9, 0.24), postMat);
-    post.position.set((sx * w) / 2, 0.75, 0);
+    const post = gatePost('square', { post: postMat });
+    post.position.x = (sx * w) / 2;
     g.add(post);
   }
-  // Five-bar gate leaf, hung on the west post. Open (layout.gate.open), it's swung back into the field and tied to a stake.
+  // The field leaf (kits/gates.js), hung on the west post. Open (layout.gate.open), it's swung back into the field and tied to a stake.
   const leafW = w - 0.3;
-  const leaf = new THREE.Group();
+  const leaf = gateLeaf('field', leafW, { wood });
   leaf.position.set(-w / 2 + 0.15, 0, 0);
   const swing = dir * (Math.PI / 2 + 0.08); // swung right open
   leaf.rotation.y = gate.open ? swing : 0;
-  const box = (bw, bh, bd, x, yy, rotZ = 0) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), wood);
-    m.position.set(x, yy, 0);
-    m.rotation.z = rotZ;
-    leaf.add(m);
-  };
-  for (let i = 0; i < 5; i++) box(leafW, 0.09, 0.05, leafW / 2, 0.22 + i * 0.235);
-  box(0.12, 1.2, 0.07, 0.06, 0.68);
-  box(0.12, 1.2, 0.07, leafW - 0.06, 0.68);
-  box(0.09, 1.0, 0.05, leafW * 0.5, 0.68);
-  const diag = Math.hypot(leafW - 0.2, 0.94);
-  box(diag, 0.09, 0.05, leafW / 2, 0.68, Math.atan2(0.94, leafW - 0.2));
   g.add(leaf);
   const hang = coatHook(leaf, leafW * 0.3, 0.22 + 4 * 0.235 + 0.045); // over the top bar near the hinge, swinging with the leaf (#186)
   const tie = new THREE.Group(); // the stake it's tied to, shown when it is swung right open
@@ -314,41 +303,21 @@ function buildSteelGate({ scene, heights, fixedBox, gateParams, id, x, z, w, swi
   g.rotation.y = Math.PI / 2 + turn; // the gate's length (its local x) along the hedge, or along `turn` (a yaw, 0 north to south) where the wall runs aslant
 
   for (const sx of [-1, 1]) {
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.3, 2.1, 0.3), timber);
-    post.position.set((sx * (w / 2 + 0.15)), 0.75, 0);
+    const post = gatePost('square', { post: timber }, { w: 0.3, h: 2.1 });
+    post.position.x = sx * (w / 2 + 0.15);
     g.add(post);
   }
-  const tube = (len, r, x0, y0, x1, y1) => {
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 8), steel);
-    m.position.set((x0 + x1) / 2, (y0 + y1) / 2, 0);
-    m.rotation.z = Math.atan2(x0 - x1, y1 - y0);
-    return m;
-  };
+  // The steel leaves (kits/gates.js), each hung from its post and running towards the middle.
   const leafW = w / 2 - 0.05;
   const leaves = [];
-  const rails = [0.12, 0.26, 0.41, 0.57, 0.75, 0.95, 1.18];
   for (const side of [-1, 1]) {
-    const leaf = new THREE.Group();
+    const leaf = gateLeaf('steel', leafW, { steel }, { dir: -side });
     leaf.position.set(side * (w / 2), 0, 0); // hung from its post
-    const along = (d) => -side * d; // from the hinge towards the middle
-    for (const ry of rails) {
-      const r = ry === rails[rails.length - 1] ? 0.03 : 0.018; // a heavier top rail
-      leaf.add(tube(leafW, r, along(0), ry, along(leafW), ry));
-    }
-    leaf.add(tube(1.12, 0.025, along(0.03), 0.1, along(0.03), 1.2)); // hinge stile
-    leaf.add(tube(1.12, 0.022, along(leafW - 0.03), 0.1, along(leafW - 0.03), 1.2)); // closing stile
-    leaf.add(tube(Math.hypot(leafW * 0.55, 1.05), 0.018, along(0.05), 0.14, along(leafW * 0.55), 1.17)); // brace
-    // Hinges: two straps round the post.
-    for (const hy of [0.26, 1.1]) {
-      const strap = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.05, 0.08), steel);
-      strap.position.set(along(-0.02), hy, 0);
-      leaf.add(strap);
-    }
     g.add(leaf);
     leaves.push({ leaf, side });
   }
-  // Over the first leaf's top rail, a third of the way out from its hinge (#186).
-  const hang = coatHook(leaves[0].leaf, leafW * 0.35, rails[rails.length - 1] + 0.03);
+  // Over the first leaf's top rail (1.18 m up, 3 cm thick), a third of the way out from its hinge (#186).
+  const hang = coatHook(leaves[0].leaf, leafW * 0.35, 1.18 + 0.03);
   // The chain round the two closing stiles.
   const chain = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.012, 6, 12), new THREE.MeshStandardMaterial({ color: 0x55504a, metalness: 0.5, roughness: 0.6 }));
   chain.position.set(0, 0.95, 0);

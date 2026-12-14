@@ -187,7 +187,7 @@ function buildFence(rect, { boards, groundAt, physics, RAPIER }) {
         m.rotation.x = -tilt;
         g.add(m);
       };
-      for (const y of rails) piece(fenceRailGeometry(span, { boards }), wood, y, 0.07);
+      for (const y of rails) piece(fenceRailGeometry(span, boards ? 'board' : 'sawn'), wood, y, 0.07);
       // Wire: thin upright strands between the posts, as the hens' run is wired in.
       if (!boards) piece(new THREE.BoxGeometry(0.012, 0.7, span), wireMat, 0.52, 0);
     }

@@ -7,7 +7,7 @@ import { roadNetwork } from './roads.js';
 import { bendBins } from './aRoadFittings.js';
 import { makeVillageMaterials } from './villageMaterials.js';
 import { buildCottage } from './villageBuildings.js';
-import { gateLeaf } from './kits/gates.js';
+import { gateLeaf, gatePost } from './kits/gates.js';
 import { woodTexture } from './neighbourTextures.js';
 import { worldBox } from './outbuildingProps.js';
 import { stoneTexture } from './kits/stone.js';
@@ -89,12 +89,9 @@ export function buildLaneFittings(c) {
     const y = heights.heightAt(g.x, g.z);
     const half = g.width / 2;
     for (const dz of [-half, half]) {
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.9, 0.24), postWood);
-      post.position.set(g.x, y + 0.7, g.z + dz);
+      const post = gatePost('capped', { post: postWood, cap: iron });
+      post.position.set(g.x, y, g.z + dz);
       group.add(post);
-      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.06, 0.3), iron);
-      cap.position.set(g.x, y + 1.68, g.z + dz);
-      group.add(cap);
       fixedBox(g.x, y + 0.7, g.z + dz, 0.12, 0.95, 0.12);
     }
     const leaf = gateLeaf('five-bar', g.width - 0.34, { wood, iron });

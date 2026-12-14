@@ -31,6 +31,16 @@ describe('the gates kit', () => {
     for (const kind of GATE_LEAF_KINDS) expect(bounds(gateLeafPieces(kind, 2)).max.y, kind).toBeCloseTo(1.2, 0);
   });
 
+  it('braces a five-bar leaf up from the hinge end\'s foot to the latch end\'s top, and runs a steel leaf the way it is told', () => {
+    const brace = gateLeafPieces('five-bar', 3)[7].geo; // after the five bars and the two stiles
+    const pos = brace.getAttribute('position');
+    let low = 0;
+    for (let i = 1; i < pos.count; i++) if (pos.getY(i) < pos.getY(low)) low = i;
+    expect(pos.getZ(low)).toBeLessThan(0.5); // its foot at the hinge end, z = 0, so it holds the latch end up
+    expect(bounds(gateLeafPieces('steel', 2, { dir: -1 })).max.x).toBeLessThan(0.1);
+    expect(bounds(gateLeafPieces('steel', 2, { dir: 1 })).min.x).toBeGreaterThan(-0.1);
+  });
+
   it('refuses a kind it has not got, and a piece with no material to take', () => {
     expect(() => gatePostPieces('marble')).toThrow(/marble/);
     expect(() => gateLeafPieces('kissing', 1)).toThrow(/kissing/);
@@ -80,7 +90,7 @@ describe('the fencing kit', () => {
     const box = new THREE.Box3().setFromObject(parts.build());
     expect(box.max.y).toBeLessThan(WIRE_FENCE.postHeight);
     fenceRailGeometry(1.6).computeBoundingBox();
-    const rail = fenceRailGeometry(1.6, { boards: true });
+    const rail = fenceRailGeometry(1.6, 'board');
     rail.computeBoundingBox();
     expect(rail.boundingBox.max.z - rail.boundingBox.min.z).toBeCloseTo(1.6, 5);
     expect(rail.boundingBox.max.y - rail.boundingBox.min.y).toBeCloseTo(0.2, 5);

@@ -6,8 +6,13 @@
 //           timber     the same in timber (the yard's gates at the hay field's hedge)
 //           gritstone  an octagonal gritstone shaft with a collar and a domed top, hinge pins or a catch on its inner face (Top Field's old gateposts)
 //           bridle     a plain timber post with an iron cap (the Moor's bridle gates)
+//           square     a plain square post, its sizes and any cap given (the farm's own field gates, the bypass and moor gates, the river gateway, the village's road end)
+//           capped     a timber hedge-gate post with an iron cap (the neighbour's north field gate, Back Lane's gateway, the lane cottages' field)
+//           pier       a stone pier sunk below the ground with a wider cap (the neighbour's yard gateway and garden gate)
 //   leaves  five-bar   a timber field gate, top bar, four rails, stiles, a brace, strap hinges and a latch (the neighbour's, the lanes', the village's)
+//           field      the farm's own five-bar gate in plain timber, five bars, two stiles, a mid stile and a brace (the south gate, the pit's farm gate)
 //           yard       a galvanised steel gate in tube, seven rails, two stiles and a brace (the yard's gates, the Old Pit's lane gate)
+//           steel      the farm's own steel gate, the yard's rails with its brace from the hinge's foot and strap hinges (the bypass and moor gates)
 //
 // A post or leaf is a list of pieces, `{ role, geo }` in its own frame (a post's axis at x = z = 0 with the ground at y = 0; a leaf's hinge end at
 // its origin), each `role` naming the material it takes from the place's own (`mats[role]`). `addPieces` puts them into a `Parts` (parts.js) or a
@@ -18,8 +23,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { worldBox } from '../outbuildingProps.js';
 import { woodTexture } from '../neighbourTextures.js';
 
-export const GATE_POST_KINDS = ['precast', 'stone', 'timber', 'gritstone', 'bridle'];
-export const GATE_LEAF_KINDS = ['five-bar', 'yard'];
+export const GATE_POST_KINDS = ['precast', 'stone', 'timber', 'gritstone', 'bridle', 'square', 'capped', 'pier'];
+export const GATE_LEAF_KINDS = ['five-bar', 'field', 'yard', 'steel'];
 
 const TAU = Math.PI * 2;
 const piece = (role, geo, name) => (name ? { role, geo, name } : { role, geo });
@@ -113,16 +118,38 @@ function bridlePost() {
   return [piece('post', new THREE.BoxGeometry(0.16, 1.5, 0.16).translate(0, 0.7, 0)), piece('cap', new THREE.BoxGeometry(0.2, 0.05, 0.2).translate(0, 1.47, 0))];
 }
 
+/**
+ * A plain square post `w` across and `h` long, its middle `mid` m up, and a cap (`cap`: { w, h, y }) or none. A box with its texture laid in metres over
+ * `tile` (worldBox), or a plain box where `tile` is null. Roles post, cap.
+ */
+function squarePost({ w = 0.24, h = 1.9, mid = 0.75, tile = null, cap = null } = {}) {
+  const box = (bw, bh) => (tile ? worldBox(bw, bh, bw, tile) : new THREE.BoxGeometry(bw, bh, bw));
+  const out = [piece('post', box(w, h).translate(0, mid, 0))];
+  if (cap) out.push(piece('cap', box(cap.w, cap.h).translate(0, cap.y, 0)));
+  return out;
+}
+
+/** A stone pier `w` across standing `h` out of the ground and `sink` into it, its cap (`cap`: { w, h }) sitting on its top. Textures in metres over `tile` and `cap.tile`. Roles post, cap. */
+function pierPost({ w = 0.8, h = 2, sink = 0.45, tile = 2, cap = { w: 0.95, h: 0.12, tile: 1 } } = {}) {
+  return [
+    piece('post', worldBox(w, h + sink, w, tile).translate(0, (h - sink) / 2, 0)),
+    piece('cap', worldBox(cap.w, cap.h, cap.w, cap.tile ?? 1).translate(0, h + cap.h / 2, 0)),
+  ];
+}
+
 /** A gate post of `kind` (GATE_POST_KINDS) as pieces in its own frame. `opts` are the kind's sizes, or a gritstone post's `side`. */
 export function gatePostPieces(kind, opts = {}) {
   if (kind === 'precast') return precastPost(opts);
   if (kind === 'stone' || kind === 'timber') return squaredPost(opts);
   if (kind === 'gritstone') return gritstonePost(opts);
   if (kind === 'bridle') return bridlePost(opts);
+  if (kind === 'square') return squarePost(opts);
+  if (kind === 'capped') return squarePost({ mid: 0.7, cap: { w: 0.3, h: 0.06, y: 1.68 }, ...opts }); // a metal cap, so the post's end is not bare
+  if (kind === 'pier') return pierPost(opts);
   return refuse('gate post', kind, GATE_POST_KINDS);
 }
 
-/** A five-bar timber leaf `len` long and 1.2 m high along z: the stiles run down past the bottom rail, the brace up from the latch end's foot to the hinge end's top. Roles wood, iron. */
+/** A five-bar timber leaf `len` long and 1.2 m high along z: the stiles run down past the bottom rail, the brace up from the hinge end's foot to the latch end's top (in compression, holding the latch end up). Roles wood, iron. */
 function fiveBarLeaf(len) {
   const out = [];
   for (const [y, h] of [[0.22, 0.09], [0.46, 0.09], [0.7, 0.09], [0.94, 0.09], [1.2, 0.11]]) out.push(piece('wood', worldBox(0.06, h, len, 1).translate(0, y, len / 2)));
@@ -148,10 +175,45 @@ function yardLeaf(len) {
   return out;
 }
 
-/** A gate leaf of `kind` (GATE_LEAF_KINDS), `len` m long from its hinge, as pieces: a five-bar leaf lies along z, a yard gate's along x. */
-export function gateLeafPieces(kind, len) {
+/** The farm's own five-bar leaf `len` long along +x from its hinge: five bars, a stile at each end and one in the middle, and a brace. Role wood. */
+function fieldLeaf(len) {
+  const out = [];
+  const box = (bw, bh, bd, x, y, rz = 0) => {
+    const geo = new THREE.BoxGeometry(bw, bh, bd);
+    if (rz) geo.rotateZ(rz);
+    out.push(piece('wood', geo.translate(x, y, 0)));
+  };
+  for (let i = 0; i < 5; i++) box(len, 0.09, 0.05, len / 2, 0.22 + i * 0.235);
+  box(0.12, 1.2, 0.07, 0.06, 0.68);
+  box(0.12, 1.2, 0.07, len - 0.06, 0.68);
+  box(0.09, 1.0, 0.05, len * 0.5, 0.68);
+  box(Math.hypot(len - 0.2, 0.94), 0.09, 0.05, len / 2, 0.68, Math.atan2(0.94, len - 0.2));
+  return out;
+}
+
+/** The farm's own steel leaf `len` long from its hinge along x, the way `dir` points (+1 or -1): the yard leaf's rails and stiles, a brace up from the hinge's foot, and two strap hinges round its post. Role steel. */
+function steelLeaf(len, { dir = 1 } = {}) {
+  const out = [];
+  const along = (d) => dir * d;
+  const tube = (l, r, x0, y0, x1, y1) => {
+    const geo = new THREE.CylinderGeometry(r, r, l, 8).rotateZ(Math.atan2(x0 - x1, y1 - y0));
+    out.push(piece('steel', geo.translate((x0 + x1) / 2, (y0 + y1) / 2, 0)));
+  };
+  const rails = [0.12, 0.26, 0.41, 0.57, 0.75, 0.95, 1.18];
+  for (const ry of rails) tube(len, ry === rails[rails.length - 1] ? 0.03 : 0.018, along(0), ry, along(len), ry); // a heavier top rail
+  tube(1.12, 0.025, along(0.03), 0.1, along(0.03), 1.2); // the hinge stile
+  tube(1.12, 0.022, along(len - 0.03), 0.1, along(len - 0.03), 1.2); // the closing stile
+  tube(Math.hypot(len * 0.55, 1.05), 0.018, along(0.05), 0.14, along(len * 0.55), 1.17); // the brace
+  for (const hy of [0.26, 1.1]) out.push(piece('steel', new THREE.BoxGeometry(0.12, 0.05, 0.08).translate(along(-0.02), hy, 0)));
+  return out;
+}
+
+/** A gate leaf of `kind` (GATE_LEAF_KINDS), `len` m long from its hinge, as pieces: a five-bar leaf lies along z, the others along x (a steel one the way `opts.dir` points). */
+export function gateLeafPieces(kind, len, opts = {}) {
   if (kind === 'five-bar') return fiveBarLeaf(len);
+  if (kind === 'field') return fieldLeaf(len);
   if (kind === 'yard') return yardLeaf(len);
+  if (kind === 'steel') return steelLeaf(len, opts);
   return refuse('gate leaf', kind, GATE_LEAF_KINDS);
 }
 
@@ -182,7 +244,7 @@ function piecesGroup(pieces, mats, name) {
 export const gatePost = (kind, mats, opts = {}) => piecesGroup(gatePostPieces(kind, opts), mats, 'gatepost');
 
 /** A gate leaf of `kind`, `len` m, as a group of meshes in `mats` (by role), its hinge end at the group's origin. */
-export const gateLeaf = (kind, len, mats) => piecesGroup(gateLeafPieces(kind, len), mats);
+export const gateLeaf = (kind, len, mats, opts = {}) => piecesGroup(gateLeafPieces(kind, len, opts), mats);
 
 /** A bridle gate, 1.4 m between its iron-capped timber posts, swung shut: a five-bar leaf between them. Its length along local z. */
 export function buildBridleGate(random) {

@@ -3,7 +3,12 @@
 //
 //   posts   line    a plain timber post of a post-and-wire fence, leant a little, or down at a slant with the wire slack (the Old Pit, the brook)
 //           capped  a creosoted post with a cap wider than it, to throw the wet off (the hens' run and the pig's sty)
-//   rails   a sawn rail, or a wider board, nailed post to post (the run and the sty)
+//           rail    a stouter post with a cap and a short brace against the rails' pull (Home Ground's post-and-rail fence)
+//           short   a 1.25 m post with a thin cap to shed the rain (the drive's wings either side of the cattle grid)
+//   rails   sawn    a light rail nailed post to post (the run)
+//           board   a wider board (the sty)
+//           heavy   a stout rail laid along x (Home Ground's post-and-rail fence)
+//           stout   a 6 by 10 cm rail along z (the drive's wings)
 //   runs    post-and-wire (#685): timber posts every 3 m, a strainer post with a strut at every corner and each side of a gate, three strands of
 //           barbed wire (a ribbon with the barbs drawn on it, rust and all), a post or two down, and a low collider along each span (the Old Pit's
 //           boundary and lip, the brook's stock fence)
@@ -16,7 +21,8 @@ import { canvasTexture, worldBox } from '../outbuildingProps.js';
 import { woodTexture } from '../neighbourTextures.js';
 import { addPieces } from './gates.js';
 
-export const FENCE_POST_KINDS = ['line', 'capped'];
+export const FENCE_POST_KINDS = ['line', 'capped', 'rail', 'short'];
+export const FENCE_RAIL_KINDS = ['sawn', 'board', 'heavy', 'stout'];
 
 /** The fence's sizes, metres. */
 export const WIRE_FENCE = {
@@ -119,16 +125,39 @@ function cappedPost({ height = 1.05, yaw = 0 } = {}) {
   ];
 }
 
+/** Home Ground's post, `size` [w, h, d] with 12 cm of it in the ground, a cap 10 cm down from its top, and a brace 14 cm along the fence (`ux`, `uz`). Roles post, cap. */
+function railPost({ size = [0.14, 1.3, 0.14], ux = 1, uz = 0 } = {}) {
+  return [
+    { role: 'post', geo: worldBox(...size, 1).translate(0, size[1] / 2 - 0.12, 0) },
+    { role: 'cap', geo: worldBox(0.2, 0.04, 0.2, 1).translate(0, size[1] - 0.1, 0) }, // wider than the post, to keep the wet out
+    { role: 'post', geo: worldBox(0.07, 0.5, 0.07, 1).translate(ux * 0.14, 0.4, uz * 0.14) }, // a short brace against the rails' pull
+  ];
+}
+
+/** A short post, 1.25 m with 7 cm of it in the ground, and a thin cap a little wider than it to shed the rain. Roles post, cap. */
+function shortPost() {
+  return [
+    { role: 'post', geo: new THREE.BoxGeometry(0.14, 1.25, 0.14).translate(0, 0.55, 0) },
+    { role: 'cap', geo: new THREE.BoxGeometry(0.16, 0.03, 0.16).translate(0, 1.19, 0) },
+  ];
+}
+
 /** A fence post of `kind` (FENCE_POST_KINDS) as pieces standing at its own origin. */
 export function fencePostPieces(kind, opts = {}) {
   if (kind === 'line') return linePost(opts);
   if (kind === 'capped') return cappedPost(opts);
+  if (kind === 'rail') return railPost(opts);
+  if (kind === 'short') return shortPost(opts);
   throw new Error(`no fence post of kind "${kind}": the kinds are ${FENCE_POST_KINDS.join(', ')}`);
 }
 
-/** A rail `span` long along z, 4 cm thick: a sawn rail 7 cm deep, or a board 20 cm (`boards`), centred on its middle. */
-export function fenceRailGeometry(span, { boards = false } = {}) {
-  return worldBox(0.04, boards ? 0.2 : 0.07, span, 1);
+/** A rail of `kind` (FENCE_RAIL_KINDS) `span` long, centred on its middle: a sawn rail 4 by 7 cm, a board 4 by 20 cm or a stout rail 6 by 10 cm along z, a heavy rail 5 by 12 cm along x. */
+export function fenceRailGeometry(span, kind = 'sawn') {
+  if (kind === 'sawn') return worldBox(0.04, 0.07, span, 1);
+  if (kind === 'board') return worldBox(0.04, 0.2, span, 1);
+  if (kind === 'heavy') return worldBox(span, 0.12, 0.05, 1);
+  if (kind === 'stout') return new THREE.BoxGeometry(0.06, 0.1, span);
+  throw new Error(`no fence rail of kind "${kind}": the kinds are ${FENCE_RAIL_KINDS.join(', ')}`);
 }
 
 /** A line post (`linePost`) into `parts` at (x, z) on the ground at `y`. */

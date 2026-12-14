@@ -16,7 +16,7 @@ import { concreteTexture } from './kits/concrete.js';
 import { buildYardFurniture, buildYardMarks } from './neighbourYardProps.js';
 import { dairyMaterials, buildParlour, buildCollectingYard, buildTankRoom, buildSlurryStore } from './dairyKit.js';
 import { Gate } from './gates.js';
-import { gateLeaf } from './kits/gates.js';
+import { gateLeaf, gatePostPieces } from './kits/gates.js';
 import { poseBaleSpike } from '../vehicle/tractorModel.js';
 import {
   woodTexture, paintedTexture, doorTexture, sashTexture, binTexture, barrelTexture, barkTexture, logEndTexture, postboxTexture,
@@ -494,8 +494,7 @@ export function buildFarmhouse(s, y0, { fixedBox, random }) {
   for (const x of [g.minX + 0.2, g.maxX - 0.2]) wallBox(x, (g.minZ + 0.4 + g.maxZ) / 2, 0.2, (g.maxZ - g.minZ - 0.4) / 2, 0.006);
   for (const sx of [-1, 1]) {
     const px = g.gate.x + sx * (g.gate.halfWidth + 0.15);
-    box(0.3, 1.2 + sink + 0.05, 0.3, dressed, px, y0 - sink - 0.05 + (1.2 + sink + 0.05) / 2, gz, 1); // a little deeper than the wall it stands in
-    box(0.4, 0.08, 0.4, dressed, px, y0 + 1.24, gz, 1);
+    for (const p of gatePostPieces('pier', { w: 0.3, h: 1.2, sink: sink + 0.05, tile: 1, cap: { w: 0.4, h: 0.08 } })) add(p.geo, dressed, px, y0, gz); // a little deeper than the wall it stands in
     fixedBox(px, y0 + 0.6, gz, 0.15, 0.7, 0.15);
   }
   const leaf = gateLeaf('five-bar', 1.0, { wood: timber, iron });
@@ -597,8 +596,8 @@ export function buildNeighbourFarm(c) {
   const gx = s.gateway.x;
   const out = s.gateway.side === 'west' ? -1 : 1; // which way the lane is from the gateway: west
   for (const z of [s.gateway.minZ - 0.3, s.gateway.maxZ + 0.3]) {
-    box(0.8, 2 + sink + 0.05, 0.8, stone, gx, y0 - sink - 0.05 + (2 + sink + 0.05) / 2, z); // a little deeper than the wall it stands in
-    box(0.95, 0.12, 0.95, cap, gx, y0 + 2.06, z, 1);
+    const mats = { post: stone, cap };
+    for (const p of gatePostPieces('pier', { w: 0.8, h: 2, sink: sink + 0.05 })) add(p.geo, mats[p.role], gx, y0, z); // a little deeper than the wall it stands in
     fixedBox(gx, y0 + 1, z, 0.4, 1, 0.4);
   }
   // The gate: two five-bar leaves hung from the gateposts' inner faces that meet in the middle when shut and swing in to the yard, opened

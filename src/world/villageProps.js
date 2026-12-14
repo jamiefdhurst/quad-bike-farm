@@ -14,7 +14,7 @@ import { buildFarm } from './villageFarm.js';
 import { lampPost, signPost, limitPost, villageSignAt, phoneBox, streetBench, approachSigns } from './villageFurniture.js';
 import { limitSignTexture, roadClosedTexture, noticeTexture } from './villageTextures.js';
 import { worldBox } from './outbuildingProps.js';
-import { gateLeaf } from './kits/gates.js';
+import { gateLeaf, gatePost } from './kits/gates.js';
 import { enableShadows } from './assets.js';
 import { cone } from './startLine.js';
 import { buildFarVersion } from './farVersion.js';
@@ -361,7 +361,11 @@ function roadEnd(ctx) {
     g.add(o);
     return o;
   };
-  for (const s of [-1, 1]) add(worldBox(0.3, 1.7, 0.3, 0.6), M.timber, 0, 0.85, s * (half + 0.2));
+  for (const s of [-1, 1]) {
+    const post = gatePost('square', { post: M.timber }, { w: 0.3, h: 1.7, mid: 0.85, tile: 0.6 });
+    post.position.z = s * (half + 0.2);
+    g.add(post);
+  }
   for (const s of [-1, 1]) {
     const leaf = gateLeaf('five-bar', half, { wood: M.weathered, iron: M.iron });
     const pivot = new THREE.Group();
