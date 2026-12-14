@@ -5,8 +5,8 @@
 import * as THREE from 'three';
 import { buildHenHouse, buildPigArk } from './orchardKit.js';
 import { createRandom } from '../core/random.js';
-import { worldBox } from './outbuildingProps.js';
 import { woodTexture } from './neighbourTextures.js';
+import { fencePostPieces, fenceRailGeometry } from './kits/fencing.js';
 
 const HEN_COLOURS = [
   { body: 0x9a5a2c, wing: 0x7e4520 }, // brown
@@ -133,7 +133,7 @@ function buildPig() {
   return { group: g, body, head, legs };
 }
 
-/** A fence of posts and rails (or boards) along a rectangle's four sides, solid in the physics world. Returns the group. */
+/** A fence of the fencing kit's capped posts and rails (or boards) along a rectangle's four sides, solid in the physics world. Returns the group. */
 function buildFence(rect, { boards, groundAt, physics, RAPIER }) {
   const g = new THREE.Group();
   const random = createRandom(0xfe4ce + Math.round(rect.minX * 3 + rect.minZ * 5));
@@ -161,13 +161,7 @@ function buildFence(rect, { boards, groundAt, physics, RAPIER }) {
       const px = s.x1 + (s.x2 - s.x1) * t;
       const pz = s.z1 + (s.z2 - s.z1) * t;
       at.push({ x: px, z: pz, y: groundAt(px, pz) });
-      const p = new THREE.Mesh(worldBox(0.1, FENCE_H + 0.1, 0.1, 1), post);
-      p.position.set(px, at[i].y + (FENCE_H + 0.1) / 2 - 0.05, pz);
-      g.add(p);
-      const cap = new THREE.Mesh(worldBox(0.14, 0.035, 0.14, 1), post); // a cap wider than the post, to throw the wet off, square to the fence
-      cap.position.set(px, at[i].y + FENCE_H + 0.0675, pz);
-      cap.rotation.y = yaw;
-      g.add(cap);
+      for (const piece of fencePostPieces('capped', { height: FENCE_H, yaw })) g.add(new THREE.Mesh(piece.geo.translate(px, at[i].y, pz), post));
     }
     const out = { x: s.x1 === s.x2 ? Math.sign(mx - cx) : 0, z: s.z1 === s.z2 ? Math.sign(mz - cz) : 0 }; // the rails are nailed on the outer face of the posts
     const rails = boards ? [0.18, 0.42, 0.66, 0.9] : [0.35, 0.7, 1.02];
@@ -193,7 +187,7 @@ function buildFence(rect, { boards, groundAt, physics, RAPIER }) {
         m.rotation.x = -tilt;
         g.add(m);
       };
-      for (const y of rails) piece(worldBox(0.04, boards ? 0.2 : 0.07, span, 1), wood, y, 0.07);
+      for (const y of rails) piece(fenceRailGeometry(span, { boards }), wood, y, 0.07);
       // Wire: thin upright strands between the posts, as the hens' run is wired in.
       if (!boards) piece(new THREE.BoxGeometry(0.012, 0.7, span), wireMat, 0.52, 0);
     }

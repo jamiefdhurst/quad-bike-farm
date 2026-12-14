@@ -21,11 +21,13 @@ const HALF_HEIGHT = 0.55;
 const WALK = DEFAULT_PLAYER_PARAMS.walkSpeed;
 let moor;
 let kit;
+let gates;
 
 beforeAll(async () => {
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
   moor = await import('../src/world/moorProps.js');
   kit = await import('../src/world/roadSigns.js');
+  gates = await import('../src/world/kits/gates.js');
 });
 
 describe('the Moor\'s models', () => {
@@ -34,7 +36,7 @@ describe('the Moor\'s models', () => {
     ['the trig pillar', () => moor.buildTrigPillar(random)],
     ['the cairn', () => moor.buildCairn(random)],
     ['a cattle grid', () => moor.buildMoorGrid({ random }, 1.6)],
-    ['a bridle gate', () => moor.buildBridleGate(random)],
+    ['a bridle gate', () => gates.buildBridleGate(random)],
     ['the ladder stile', () => kit.buildLadderStile(random)],
   ])('%s has no two faces on one plane', (_, make) => {
     const group = make();

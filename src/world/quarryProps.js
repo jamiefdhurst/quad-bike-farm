@@ -27,13 +27,14 @@ import { gorseTexture, gorseBushGeometry, brambleLeafTexture, brambleGeometry, s
 import { roadNetwork } from './roads.js';
 import { crownAt } from './roadMesh.js';
 import { leafReach } from './hedgeSolid.js';
-import { leafParts, standingWater } from './yardKit.js';
+import { standingWater } from './yardKit.js';
+import { gatePostPieces, gateLeafPieces, addPieces } from './kits/gates.js';
 import { vergeMakers } from './laneVerge.js';
 import { buildFarHedges, HedgeSwap, leafTint, FAR_HEDGE_TOP, FAR_HEDGE_WIDTH, FAR_HEDGE_END } from './hedgeFar.js';
 import { worksSignTexture, privatePlateTexture } from './villageTextures.js';
 import { laneGateOf, laneReach, entrancePlan, entranceHedges, rutDip, tarmacAt, ENTRANCE, SIGN_WORDS } from './pitEntrance.js';
 import {
-  entranceMaterials, addGatePost, addHinges, addChainAndLock, addConcreteBlock, addHeightBarrier, addSignBoard, buddleiaMaterials, addBuddleia,
+  entranceMaterials, addHinges, addChainAndLock, addConcreteBlock, addHeightBarrier, addSignBoard, buddleiaMaterials, addBuddleia,
   litterMaterials, addLitter, drapeGeometry, tarmacChunkGeometry,
 } from './entranceKit.js';
 import { buildExcavator, excavatorMaterials } from './excavatorModel.js';
@@ -42,7 +43,7 @@ import { buildCabin, cabinMaterials } from './siteCabinModel.js';
 import { buildScreeningPlant, plantMaterials } from './screeningPlantModel.js';
 import { plantSite, plantPoint, inPlantsWay, PLANT } from './plantSite.js';
 import { buildSign, debrisMaterials, drumGeometry, scatterClear, tyreGeometry, addPallet, DRUM, TYRE } from './quarryDebris.js';
-import { wireFenceMaterials, wireFenceRun, addPost, addSpan } from './wireFence.js';
+import { wireFenceMaterials, wireFenceRun, addPost, addSpan } from './kits/fencing.js';
 import { streamFor } from './propStreams.js';
 import { pitGrowth, excavatorGrowth, drumWeeds, containerDressing, framePoint } from './pitGrowth.js';
 import { plantMaterial, reedModel, rushModel, sedgeModel, tussockModel, birchModel, thistleModel, rootTangleModel } from './riverPlants.js';
@@ -806,7 +807,7 @@ function buildPitTreeLine(c, quarry, kit) {
 
 /**
  * Posts every few metres round the lip, leaning, some gone, with three strands of barbed wire between those that are left (some sagging to the ground), and
- * the signs. Made from the same posts and wire as the field's boundary (wireFence.js), and solid along every span that has its wire: a low collider, open
+ * the signs. Made from the same posts and wire as the field's boundary (kits/fencing.js), and solid along every span that has its wire: a low collider, open
  * where the road comes in and the climb goes over the lip, as the fence is.
  */
 function buildFence(site, quarry, { mats, wood, groundY, random, fixedBox }) {
@@ -886,7 +887,7 @@ export function buildPitEntrance(c) {
   const gp = new Parts();
   const postFace = plan.postV - ENTRANCE.postW / 2;
   for (const lf of plan.leaves) {
-    for (const geo of leafParts(lf.length)) gp.add(mats.galv, geo, lf.hinge, 0, 0, 0, lf.side > 0 ? Math.PI : 0, 0);
+    addPieces(gp, { steel: mats.galv }, gateLeafPieces('yard', lf.length), lf.hinge, 0, 0, lf.side > 0 ? Math.PI : 0);
     addHinges(gp, mats, lf.side * postFace, lf.side * (plan.gateW / 2 - 0.03), [0.26, 1.1]);
   }
   addChainAndLock(gp, mats, 0.92, 2 * (plan.gateW / 2 - plan.leaves[0].length + 0.03));
@@ -901,7 +902,7 @@ export function buildPitEntrance(c) {
     }
   }
   parts.merge(gp, frameAt(gate.x, gy, gate.z));
-  for (const p of plan.posts) addGatePost(parts, mats, p.x, ground(p.x, p.z), p.z, f.yaw, { w: ENTRANCE.postW, h: ENTRANCE.postH, sink: ENTRANCE.postSink });
+  for (const p of plan.posts) addPieces(parts, mats, gatePostPieces('precast', { w: ENTRANCE.postW, h: ENTRANCE.postH, sink: ENTRANCE.postSink }), p.x, ground(p.x, p.z), p.z, f.yaw);
   // #685's collider, as it was: the gate shut and solid for good.
   fixedBox(gate.x, gy + 0.8, gate.z, 0.2, 0.9, plan.gateW / 2 + 0.3, f.yaw - Math.PI / 2);
 

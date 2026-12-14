@@ -1,0 +1,203 @@
+// The farm's gate posts and gate leaves, by kind (#1415): one maker for each, so no place builds its own copy (the rule of two, .claude/rules/looks.md).
+// Each kind is the post or leaf its first place built, unchanged: its sizes, its parts and its ironwork.
+//
+//   posts   precast    a chamfered concrete post with a weathered cap and trodden earth at its foot (the Old Pit's lane gate)
+//           stone      a squared post with a wider cap on a plank footing, in rubble stone (the yard's gates at the Home Ground rail)
+//           timber     the same in timber (the yard's gates at the hay field's hedge)
+//           gritstone  an octagonal gritstone shaft with a collar and a domed top, hinge pins or a catch on its inner face (Top Field's old gateposts)
+//           bridle     a plain timber post with an iron cap (the Moor's bridle gates)
+//   leaves  five-bar   a timber field gate, top bar, four rails, stiles, a brace, strap hinges and a latch (the neighbour's, the lanes', the village's)
+//           yard       a galvanised steel gate in tube, seven rails, two stiles and a brace (the yard's gates, the Old Pit's lane gate)
+//
+// A post or leaf is a list of pieces, `{ role, geo }` in its own frame (a post's axis at x = z = 0 with the ground at y = 0; a leaf's hinge end at
+// its origin), each `role` naming the material it takes from the place's own (`mats[role]`). `addPieces` puts them into a `Parts` (parts.js) or a
+// merging bag, placed and turned; `gatePost` and `gateLeaf` make them a group of meshes instead.
+
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { worldBox } from '../outbuildingProps.js';
+import { woodTexture } from '../neighbourTextures.js';
+
+export const GATE_POST_KINDS = ['precast', 'stone', 'timber', 'gritstone', 'bridle'];
+export const GATE_LEAF_KINDS = ['five-bar', 'yard'];
+
+const TAU = Math.PI * 2;
+const piece = (role, geo, name) => (name ? { role, geo, name } : { role, geo });
+const refuse = (what, kind, kinds) => {
+  throw new Error(`no ${what} of kind "${kind}": the kinds are ${kinds.join(', ')}`);
+};
+
+/** A square post `w` across with its four arrises chamfered `c`, standing from y = 0 to `h`, its texture in metres over `tile`. */
+export function chamferedPostGeometry(w, h, c = 0.025, tile = 0.5) {
+  const s = w / 2;
+  const pts = [[-s + c, -s], [s - c, -s], [s, -s + c], [s, s - c], [s - c, s], [-s + c, s], [-s, s - c], [-s, -s + c]];
+  const geo = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y))), { depth: h, bevelEnabled: false, steps: 1 });
+  geo.rotateX(-Math.PI / 2); // the extrusion's length, along +z, stands up the post
+  const uv = geo.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / tile, uv.getY(i) / tile);
+  return geo;
+}
+
+/** A tapering round bar from `a` to `b` (Vector3s), radius `r0` to `r1`, its texture in metres along it and round it. */
+function bar(a, b, r0, r1, radial = 6) {
+  const d = new THREE.Vector3().subVectors(b, a);
+  const geo = new THREE.CylinderGeometry(r1, r0, d.length(), radial, 1);
+  const uv = geo.getAttribute('uv');
+  const round = Math.max(0.3, Math.PI * (r0 + r1));
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * round, uv.getY(i) * d.length());
+  geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()));
+  return geo.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+}
+
+/** The precast post: `h` out of the ground and `sink` into it, one tile of its texture up the post (its seam once, the green at its foot). Roles concrete, earth. */
+function precastPost({ w = 0.3, h = 1.8, sink = 0.45 } = {}) {
+  return [
+    piece('concrete', chamferedPostGeometry(w, h + sink, 0.025, h + sink).translate(0, -sink, 0)),
+    piece('concrete', new THREE.ConeGeometry(w * 0.72, 0.06, 4, 1).rotateY(Math.PI / 4).translate(0, h + 0.028, 0)), // the cap, weathered to shed the wet
+    piece('earth', new THREE.CylinderGeometry(w * 0.9, w * 1.25, 0.08, 10).translate(0, 0.005, 0)),
+  ];
+}
+
+/** The yard's post, stone or timber by its material: a cap wider than the post to throw the wet off, and a plank footing for its foot out of the mud. Roles post, footing. */
+function squaredPost({ w = 0.34, h = 1.75, sink = 0.4, cap = 0.42 } = {}) {
+  return [
+    piece('post', worldBox(w, h + sink, w, 1).translate(0, (h - sink) / 2, 0)),
+    piece('post', worldBox(cap, 0.07, cap, 1).translate(0, h + 0.025, 0)),
+    piece('footing', worldBox(0.9, 0.05, 0.9, 1).translate(0, 0.002, 0)),
+  ];
+}
+
+/** The old gritstone gatepost's half-width, axis to flat face, and its shaft's height out of the ground. */
+export const GRITSTONE_POST = { half: 0.17, shaft: 1.62 };
+
+/**
+ * The gritstone gatepost, set a quarter-metre into the ground, with iron on its inner face (`side` +1 where the gate swung to the other post): the hinge
+ * post has two pins and a strap's stub rusted through where the gate was taken off, the other a catch and the dark slot where a rail once went in.
+ * Roles stone, iron, mortise.
+ */
+function gritstonePost({ side = 1 } = {}) {
+  const { half, shaft } = GRITSTONE_POST;
+  const r = half / Math.cos(Math.PI / 8);
+  const shaftGeo = new THREE.CylinderGeometry(r, r, shaft + 0.25, 8, 1);
+  shaftGeo.rotateY(Math.PI / 8);
+  const uv = shaftGeo.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 1.1, uv.getY(i)); // one tile up its height, so the damp band at the foot is not repeated halfway up
+  const dome = new THREE.SphereGeometry(r * 1.05, 8, 3, 0, TAU, 0, Math.PI / 2).rotateY(Math.PI / 8);
+  dome.scale(1, 0.75, 1);
+  const out = [
+    piece('stone', shaftGeo.translate(0, (shaft - 0.25) / 2, 0), 'postShaft'),
+    piece('stone', new THREE.CylinderGeometry(r * 1.22, r * 1.22, 0.08, 8, 1).rotateY(Math.PI / 8).translate(0, shaft + 0.04, 0), 'postCollar'),
+    piece('stone', dome.translate(0, shaft + 0.08, 0), 'postDome'),
+  ];
+  const face = half * side;
+  if (side > 0) {
+    const pins = [];
+    for (const y of [0.42, 1.38]) {
+      pins.push(bar(new THREE.Vector3(face - 0.01, y, 0), new THREE.Vector3(face + 0.17, y, 0), 0.02, 0.016));
+      pins.push(new THREE.SphereGeometry(0.026, 8, 6).translate(face + 0.17, y, 0));
+      pins.push(new THREE.TorusGeometry(0.045, 0.009, 6, 12).translate(face + 0.1, y - 0.07, 0));
+    }
+    out.push(piece('iron', mergeGeometries(pins), 'hinges'));
+    out.push(piece('iron', worldBox(0.34, 0.035, 0.07, 0.4).translate(face + 0.15, 1.41, 0), 'hingeStrap'));
+  } else {
+    const catchParts = [worldBox(0.09, 0.16, 0.07, 0.3).translate(face - 0.035, 1.12, 0), bar(new THREE.Vector3(face, 1.12, 0), new THREE.Vector3(face - 0.15, 1.12, 0), 0.016, 0.014)];
+    out.push(piece('iron', mergeGeometries(catchParts), 'catch'));
+    // Standing 9 mm proud of the face, so it is not on its plane.
+    out.push(piece('mortise', worldBox(0.02, 0.11, 0.045, 0.2).translate(face - 0.001, 0.7, 0), 'mortise'));
+  }
+  return out;
+}
+
+/** The bridle gate's timber post, 1.5 m with its foot 5 cm in the ground, and its iron cap. Roles post, cap. */
+function bridlePost() {
+  return [piece('post', new THREE.BoxGeometry(0.16, 1.5, 0.16).translate(0, 0.7, 0)), piece('cap', new THREE.BoxGeometry(0.2, 0.05, 0.2).translate(0, 1.47, 0))];
+}
+
+/** A gate post of `kind` (GATE_POST_KINDS) as pieces in its own frame. `opts` are the kind's sizes, or a gritstone post's `side`. */
+export function gatePostPieces(kind, opts = {}) {
+  if (kind === 'precast') return precastPost(opts);
+  if (kind === 'stone' || kind === 'timber') return squaredPost(opts);
+  if (kind === 'gritstone') return gritstonePost(opts);
+  if (kind === 'bridle') return bridlePost(opts);
+  return refuse('gate post', kind, GATE_POST_KINDS);
+}
+
+/** A five-bar timber leaf `len` long and 1.2 m high along z: the stiles run down past the bottom rail, the brace up from the latch end's foot to the hinge end's top. Roles wood, iron. */
+function fiveBarLeaf(len) {
+  const out = [];
+  for (const [y, h] of [[0.22, 0.09], [0.46, 0.09], [0.7, 0.09], [0.94, 0.09], [1.2, 0.11]]) out.push(piece('wood', worldBox(0.06, h, len, 1).translate(0, y, len / 2)));
+  for (const z of [0.06, len - 0.06]) out.push(piece('wood', worldBox(0.09, 1.34, 0.11, 1).translate(0, 0.65, z)));
+  out.push(piece('wood', worldBox(0.05, 0.09, Math.hypot(len - 0.2, 0.9), 1).rotateX(-Math.atan2(0.9, len - 0.2)).translate(0, 0.7, len / 2)));
+  for (const y of [0.3, 1.0]) out.push(piece('iron', new THREE.BoxGeometry(0.1, 0.05, 0.6).translate(0, y, 0.31))); // 1 cm in from the bars' ends, so the two don't share a plane
+  out.push(piece('iron', new THREE.BoxGeometry(0.1, 0.08, 0.16).translate(0, 0.95, len - 0.1))); // the latch plate
+  return out;
+}
+
+/** A steel leaf in tube `len` long along local +x from its hinge, 1.2 m high: seven rails with a heavier top one, two stiles and a brace. Role steel. */
+function yardLeaf(len) {
+  const out = [];
+  const tube = (l, r, x, y, rz = 0) => {
+    const geo = new THREE.CylinderGeometry(r, r, l, 8);
+    if (rz) geo.rotateZ(rz);
+    out.push(piece('steel', geo.translate(x, y, 0)));
+  };
+  for (const y of [0.12, 0.26, 0.41, 0.57, 0.75, 0.95, 1.18]) tube(len, y === 1.18 ? 0.03 : 0.018, len / 2, y, Math.PI / 2);
+  tube(1.12, 0.025, 0.03, 0.65);
+  tube(1.12, 0.022, len - 0.03, 0.65);
+  tube(Math.hypot(len * 0.55, 1.03), 0.018, len * 0.275, 0.66, -Math.atan2(len * 0.55, 1.03));
+  return out;
+}
+
+/** A gate leaf of `kind` (GATE_LEAF_KINDS), `len` m long from its hinge, as pieces: a five-bar leaf lies along z, a yard gate's along x. */
+export function gateLeafPieces(kind, len) {
+  if (kind === 'five-bar') return fiveBarLeaf(len);
+  if (kind === 'yard') return yardLeaf(len);
+  return refuse('gate leaf', kind, GATE_LEAF_KINDS);
+}
+
+/** Puts `pieces` into `target` (a `Parts` or a bag: anything with `add(material, geo)`), each in `mats[role]`, turned `yaw` about y and set at (x, y, z). */
+export function addPieces(target, mats, pieces, x = 0, y = 0, z = 0, yaw = 0) {
+  for (const p of pieces) {
+    if (!mats[p.role]) throw new Error(`no material for a ${p.role}`);
+    if (yaw) p.geo.rotateY(yaw);
+    target.add(mats[p.role], p.geo.translate(x, y, z));
+  }
+  return target;
+}
+
+/** `pieces` as a group of meshes, one a piece, each in `mats[role]` and named for its piece where it has a name. */
+function piecesGroup(pieces, mats, name) {
+  const g = new THREE.Group();
+  if (name) g.name = name;
+  for (const p of pieces) {
+    if (!mats[p.role]) throw new Error(`no material for a ${p.role}`);
+    const m = new THREE.Mesh(p.geo, mats[p.role]);
+    if (p.name) m.name = p.name;
+    g.add(m);
+  }
+  return g;
+}
+
+/** A gate post of `kind` as a group of meshes in `mats` (by role), standing at the group's origin. */
+export const gatePost = (kind, mats, opts = {}) => piecesGroup(gatePostPieces(kind, opts), mats, 'gatepost');
+
+/** A gate leaf of `kind`, `len` m, as a group of meshes in `mats` (by role), its hinge end at the group's origin. */
+export const gateLeaf = (kind, len, mats) => piecesGroup(gateLeafPieces(kind, len), mats);
+
+/** A bridle gate, 1.4 m between its iron-capped timber posts, swung shut: a five-bar leaf between them. Its length along local z. */
+export function buildBridleGate(random) {
+  const g = new THREE.Group();
+  g.name = 'bridleGate';
+  const wood = new THREE.MeshStandardMaterial({ map: woodTexture(random, [92, 74, 54]), roughness: 0.95 });
+  const iron = new THREE.MeshStandardMaterial({ color: 0x24282a, metalness: 0.6, roughness: 0.5 });
+  const w = 1.4;
+  for (const sz of [-1, 1]) {
+    const post = gatePost('bridle', { post: wood, cap: iron });
+    post.position.z = sz * (w / 2 + 0.08);
+    g.add(post);
+  }
+  const leaf = gateLeaf('five-bar', w - 0.1, { wood, iron });
+  leaf.position.z = -(w - 0.1) / 2; // the leaf's hinge end is at its origin: slide it between the posts
+  g.add(leaf);
+  return g;
+}

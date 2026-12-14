@@ -9,7 +9,7 @@ import { blockWidth, leafReach } from './hedgeSolid.js';
 import { buildFarHedges, HedgeSwap, leafTint, FAR_HEDGE_TOP, FAR_HEDGE_WIDTH, FAR_HEDGE_END } from './hedgeFar.js';
 import { matrixAt } from './hillProps.js';
 import { buildHerd } from './cattleModel.js';
-import { gateLeaf } from './neighbourFarmProps.js';
+import { gateLeaf } from './kits/gates.js';
 import { woodTexture } from './neighbourTextures.js';
 import { enableShadows, instanceModel, modelBounds } from './assets.js';
 import { Gate } from './gates.js';
@@ -50,7 +50,7 @@ function buildNorthFieldGate({ land, group, heights, fixedBox, gateParams, rando
   }
   const pivot = new THREE.Group();
   pivot.position.set(g.x, y + 0.02, hinge);
-  pivot.add(gateLeaf(wood, iron, latch - hinge - 0.04));
+  pivot.add(gateLeaf('five-bar', latch - hinge - 0.04, { wood, iron }));
   group.add(pivot);
   const chain = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.012, 6, 12), iron); // round the closing stile and the latch post
   chain.position.set(g.x, y + 0.98, latch - 0.1);

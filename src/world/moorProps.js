@@ -17,9 +17,8 @@ import { moorColours } from './moorCover.js';
 import { stoneTexture } from './kits/stone.js';
 import { concreteTexture } from './kits/concrete.js';
 import { galvanisedTexture } from './kits/metal.js';
-import { woodTexture } from './neighbourTextures.js';
 import { worldBox } from './outbuildingProps.js';
-import { gateLeaf } from './neighbourFarmProps.js';
+import { buildBridleGate } from './kits/gates.js';
 import * as kit from './roadSigns.js';
 import { enableShadows } from './assets.js';
 
@@ -205,27 +204,6 @@ export function buildMoorGrid(c, halfRoad) {
   const kerb = [paint, paint, paint, concrete, concrete, concrete];
   for (const sz of [-1, 1]) add(worldBox(length + 0.76, 0.21, 0.28, 1), kerb, 0, 0.15, sz * (width / 2 + 0.14));
   return group;
-}
-
-/** A steel bridle gate, 1.4 m between its stone-capped timber posts, swung shut: a leaf of rails, a hanging stile, a latch. Its length along local z; shut. */
-export function buildBridleGate(random) {
-  const g = new THREE.Group();
-  g.name = 'bridleGate';
-  const wood = new THREE.MeshStandardMaterial({ map: woodTexture(random, [92, 74, 54]), roughness: 0.95 });
-  const iron = new THREE.MeshStandardMaterial({ color: 0x24282a, metalness: 0.6, roughness: 0.5 });
-  const w = 1.4;
-  for (const sz of [-1, 1]) {
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.5, 0.16), wood);
-    post.position.set(0, 0.7, sz * (w / 2 + 0.08));
-    g.add(post);
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.05, 0.2), iron);
-    cap.position.set(0, 1.47, sz * (w / 2 + 0.08));
-    g.add(cap);
-  }
-  const leaf = gateLeaf(wood, iron, w - 0.1);
-  leaf.position.z = -(w - 0.1) / 2; // the leaf's hinge end is at its origin: slide it between the posts
-  g.add(leaf);
-  return g;
 }
 
 /** A ring of dressed stones round the spring, with a dark wet hollow in the middle. */

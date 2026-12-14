@@ -177,7 +177,7 @@ export async function buildWorldModels() {
   add('world', 'trigPillar', moor.buildTrigPillar, (b) => b(c.random));
   add('world', 'cairn', moor.buildCairn, (b) => b(c.random));
   add('world', 'moorGrid', moor.buildMoorGrid, (b) => b(c2, 1.6));
-  add('world', 'bridleGate', moor.buildBridleGate, (b) => b(c.random));
+  add('world', 'bridleGate', (await import('../../src/world/kits/gates.js')).buildBridleGate, (b) => b(c.random));
   const signKit = await import('../../src/world/roadSigns.js');
   add('world', 'ladderStile', signKit.buildLadderStile, (b) => b(c.random));
   // Hollow Wood's veteran oak and the woodpile's scenery (#683), on the new farm.

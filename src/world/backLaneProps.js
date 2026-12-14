@@ -12,7 +12,7 @@ import { leafReach } from './hedgeSolid.js';
 import { layLaneHedge } from './hedgeLay.js';
 import { buildFarHedges, HedgeSwap, leafTint, FAR_HEDGE_TOP, FAR_HEDGE_WIDTH, FAR_HEDGE_END } from './hedgeFar.js';
 import { matrixAt } from './hillProps.js';
-import { gateLeaf } from './neighbourFarmProps.js';
+import { gateLeaf } from './kits/gates.js';
 import { woodTexture } from './neighbourTextures.js';
 import { instanceModel, modelBounds } from './assets.js';
 import { roadStrip, washTexture } from './roadMesh.js';
@@ -66,7 +66,7 @@ function buildGate(road, g, c, group, points) {
   const pivot = new THREE.Group();
   pivot.position.set(hinge.x - mid.tz * g.side * 0.0, heights.heightAt(hinge.x, hinge.z) + 0.02, hinge.z);
   pivot.rotation.y = yaw;
-  const leaf = gateLeaf(wood, iron, 2 * GATE_HALF - 0.5);
+  const leaf = gateLeaf('five-bar', 2 * GATE_HALF - 0.5, { wood, iron });
   const swing = new THREE.Group();
   swing.add(leaf);
   swing.rotation.y = g.side * 1.35;

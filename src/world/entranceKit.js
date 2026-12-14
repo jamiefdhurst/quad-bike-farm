@@ -1,5 +1,5 @@
-// A kit for the way into a yard or a works off a lane (#1002), first used at the Old Pit's lane gate: precast concrete gate posts with their weathered
-// caps, a chain of real links wrapped round two gate stiles with a laminated padlock, the hinges that hang a leaf on a post, interlocking concrete
+// A kit for the way into a yard or a works off a lane (#1002), first used at the Old Pit's lane gate (its precast posts are the gates kit's,
+// kits/gates.js): a chain of real links wrapped round two gate stiles with a laminated padlock, the hinges that hang a leaf on a post, interlocking concrete
 // blocks, a height barrier with reflective bands and its limit plate, a works sign on two posts with a reflective edge, buddleia, litter, a ground
 // drape (the bellmouth's broken surface) and loose lumps of tarmac. Pieces go into a `Parts` (parts.js), so a whole entrance is a few draw calls;
 // everything is lit, with an edge to every part, and built to real sizes. The tape is drawn bright and its material glossy, so a headlamp catches it.
@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { worldBox, canvasTexture } from './outbuildingProps.js';
 import { galvanisedTexture } from './kits/metal.js';
 import { concreteTexture } from './kits/concrete.js';
+import { chamferedPostGeometry } from './kits/gates.js';
 import { reflectiveTapeTexture, heightPlateTexture } from './villageTextures.js';
 import { vergeLeafTexture } from './laneVerge.js';
 import { boltGeometry } from '../vehicle/detail/fixings.js';
@@ -73,24 +74,6 @@ export function rustyPaintTexture(random, base) {
       ctx.fillRect(x, random() * h * 0.5, 1 + random() * 2, h * 0.5);
     }
   });
-}
-
-/** A square post `w` across with its four arrises chamfered `c`, standing from y = 0 to `h`, its texture in metres over `tile`. */
-export function chamferedPostGeometry(w, h, c = 0.025, tile = 0.5) {
-  const s = w / 2;
-  const pts = [[-s + c, -s], [s - c, -s], [s, -s + c], [s, s - c], [s - c, s], [-s + c, s], [-s, s - c], [-s, -s + c]];
-  const geo = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y))), { depth: h, bevelEnabled: false, steps: 1 });
-  geo.rotateX(-Math.PI / 2); // the extrusion's length, along +z, stands up the post
-  const uv = geo.getAttribute('uv');
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / tile, uv.getY(i) / tile);
-  return geo;
-}
-
-/** A precast concrete gate post at (x, y, z) turned `yaw`: chamfered, `h` out of the ground and `sink` into it, a weathered cap and a ring of trodden earth at its foot. */
-export function addGatePost(parts, mats, x, y, z, yaw, { w = 0.3, h = 1.8, sink = 0.45 } = {}) {
-  parts.add(mats.concrete, chamferedPostGeometry(w, h + sink, 0.025, h + sink), x, y - sink, z, 0, yaw, 0); // one tile up the post: its seam once, the green at its foot
-  parts.add(mats.concrete, new THREE.ConeGeometry(w * 0.72, 0.06, 4, 1).rotateY(Math.PI / 4), x, y + h + 0.028, z, 0, yaw, 0); // the cap, weathered to shed the wet
-  parts.add(mats.earth, new THREE.CylinderGeometry(w * 0.9, w * 1.25, 0.08, 10), x, y + 0.005, z, 0, yaw, 0);
 }
 
 /** Bolt heads (the detail kit's) at `points` ([x, y, z] in the parts' frame), each facing along `normal`. */

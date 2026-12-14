@@ -16,6 +16,7 @@ import { concreteTexture } from './kits/concrete.js';
 import { buildYardFurniture, buildYardMarks } from './neighbourYardProps.js';
 import { dairyMaterials, buildParlour, buildCollectingYard, buildTankRoom, buildSlurryStore } from './dairyKit.js';
 import { Gate } from './gates.js';
+import { gateLeaf } from './kits/gates.js';
 import { poseBaleSpike } from '../vehicle/tractorModel.js';
 import {
   woodTexture, paintedTexture, doorTexture, sashTexture, binTexture, barrelTexture, barkTexture, logEndTexture, postboxTexture,
@@ -71,39 +72,6 @@ const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, rough
  */
 export function pairLeafLength(gap) {
   return gap / 2 - 0.065;
-}
-
-/**
- * A five-bar gate leaf `len` long and 1.2 m high, lying along z with its hinge end at z = 0: a top bar, four rails, a stile at each end, a
- * diagonal brace from the hinge up to the latch end, two strap hinges and a latch plate. The stiles run down past the bottom rail.
- */
-export function gateLeaf(wood, iron, len) {
-  const g = new THREE.Group();
-  const bar = (y, h = 0.09) => {
-    const m = new THREE.Mesh(worldBox(0.06, h, len, 1), wood);
-    m.position.set(0, y, len / 2);
-    g.add(m);
-  };
-  for (const y of [0.22, 0.46, 0.7, 0.94]) bar(y);
-  bar(1.2, 0.11);
-  for (const z of [0.06, len - 0.06]) {
-    const m = new THREE.Mesh(worldBox(0.09, 1.34, 0.11, 1), wood);
-    m.position.set(0, 0.65, z);
-    g.add(m);
-  }
-  const brace = new THREE.Mesh(worldBox(0.05, 0.09, Math.hypot(len - 0.2, 0.9), 1), wood);
-  brace.position.set(0, 0.7, len / 2);
-  brace.rotation.x = -Math.atan2(0.9, len - 0.2); // up from the latch end's foot to the hinge end's top
-  g.add(brace);
-  for (const y of [0.3, 1.0]) {
-    const strap = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.05, 0.6), iron);
-    strap.position.set(0, y, 0.31); // 1 cm in from the bars' ends, so the two don't share a plane
-    g.add(strap);
-  }
-  const latch = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.08, 0.16), iron);
-  latch.position.set(0, 0.95, len - 0.1);
-  g.add(latch);
-  return g;
 }
 
 /**
@@ -530,7 +498,7 @@ export function buildFarmhouse(s, y0, { fixedBox, random }) {
     box(0.4, 0.08, 0.4, dressed, px, y0 + 1.24, gz, 1);
     fixedBox(px, y0 + 0.6, gz, 0.15, 0.7, 0.15);
   }
-  const leaf = gateLeaf(timber, iron, 1.0);
+  const leaf = gateLeaf('five-bar', 1.0, { wood: timber, iron });
   leaf.scale.y = 0.75;
   leaf.position.set(g.gate.x - g.gate.halfWidth - 0.02, y0 + 0.02, gz + 0.22); // swung in to lie along +z, clear of the path
   leaf.updateMatrix();
@@ -641,7 +609,7 @@ export function buildNeighbourFarm(c) {
   for (const side of [-1, 1]) {
     const pivot = new THREE.Group(); // at the hinge, turned to swing the leaf
     pivot.position.set(gx, y0 + 0.02, side < 0 ? s.gateway.minZ + 0.16 : s.gateway.maxZ - 0.16);
-    const leaf = gateLeaf(weathered, iron, leafLen);
+    const leaf = gateLeaf('five-bar', leafLen, { wood: weathered, iron });
     if (side > 0) leaf.rotation.y = Math.PI; // runs the other way, back towards the middle
     else {
       // The hasp over the meeting stiles that holds the pair shut, on the north leaf's lane face (#1200: the two read as not joined).

@@ -244,12 +244,13 @@ describe('the lane entrance as a model', () => {
   it('has none in the kit\'s pieces built square, the sign and the blocks too (the entrance turns them off the axes)', async () => {
     const { Parts } = await import('../src/world/parts.js');
     const kit = await import('../src/world/entranceKit.js');
+    const gates = await import('../src/world/kits/gates.js');
     const mats = kit.entranceMaterials(() => 0.5);
     const p = new Parts();
     kit.addSignBoard(p, mats, new THREE.MeshStandardMaterial({ map: new THREE.Texture() }), ENTRANCE.sign, 0, 0.1);
     kit.addConcreteBlock(p, mats, 4, 0, 0, 0, 0);
     kit.addHeightBarrier(p, mats, 3, 0, 0.2);
-    kit.addGatePost(p, mats, -4, 0, 0, 0);
+    gates.addPieces(p, mats, gates.gatePostPieces('precast'), -4, 0, 0, 0);
     kit.addChainAndLock(p, mats, 0.92, 0.1);
     const fights = coplanarOverlaps(p.build(), { gap: 0.003, minArea: 2e-5, textured: true });
     expect(fights.map((x) => `${x.a}/${x.b} at ${x.at.map((n) => n.toFixed(2))} axis ${x.axis}`)).toEqual([]);
@@ -341,6 +342,7 @@ describe('the entrance signs say what they are', () => {
   it('builds nothing of the height barrier over the way lower than the clearance its plate gives', async () => {
     const { Parts } = await import('../src/world/parts.js');
     const kit = await import('../src/world/entranceKit.js');
+    const gates = await import('../src/world/kits/gates.js');
     const mats = kit.entranceMaterials(() => 0.5);
     const p = new Parts();
     const span = 3;

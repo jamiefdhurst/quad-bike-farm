@@ -7,7 +7,7 @@ import { roadNetwork } from './roads.js';
 import { bendBins } from './aRoadFittings.js';
 import { makeVillageMaterials } from './villageMaterials.js';
 import { buildCottage } from './villageBuildings.js';
-import { gateLeaf } from './neighbourFarmProps.js';
+import { gateLeaf } from './kits/gates.js';
 import { woodTexture } from './neighbourTextures.js';
 import { worldBox } from './outbuildingProps.js';
 import { stoneTexture } from './kits/stone.js';
@@ -97,7 +97,7 @@ export function buildLaneFittings(c) {
       group.add(cap);
       fixedBox(g.x, y + 0.7, g.z + dz, 0.12, 0.95, 0.12);
     }
-    const leaf = gateLeaf(wood, iron, g.width - 0.34);
+    const leaf = gateLeaf('five-bar', g.width - 0.34, { wood, iron });
     leaf.position.set(g.x, y + 0.02, g.z - half + 0.15);
     group.add(leaf);
     fixedBox(g.x, y + 0.9, g.z, 0.1, 0.9, half - 0.1);

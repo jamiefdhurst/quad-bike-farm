@@ -12,6 +12,7 @@ import { woodTexture } from './neighbourTextures.js';
 import { tiledInstances } from './tiledInstances.js';
 import { hoseGeometry } from '../vehicle/detail/cables.js';
 import { mergedGroup } from './farmsteadProps.js';
+import { gatePostPieces, gateLeafPieces, addPieces } from './kits/gates.js';
 
 const rgb = (r, g, b) => `rgb(${r},${g},${b})`;
 
@@ -141,21 +142,10 @@ export function gatePosts(gates) {
   return gates.flatMap((g) => [-1, 1].map((side) => ({ x: g.along === 'z' ? g.x : g.x + side * GATE_HALF, z: g.along === 'z' ? g.z + side * GATE_HALF : g.z, side, gate: g })));
 }
 
-/** A steel gate's leaf lying along local +x from its hinge: seven rails with a heavier top one, two stiles and a brace, 1.2 m high, in tube. The pit's lane gate's too (#1002). */
-export function leafParts(len) {
-  const parts = [];
-  const tube = (l, r, x, y, rz = 0) => parts.push(put(new THREE.CylinderGeometry(r, r, l, 8), x, y, 0, 0, 0, rz));
-  for (const y of [0.12, 0.26, 0.41, 0.57, 0.75, 0.95, 1.18]) tube(len, y === 1.18 ? 0.03 : 0.018, len / 2, y, Math.PI / 2);
-  tube(1.12, 0.025, 0.03, 0.65);
-  tube(1.12, 0.022, len - 0.03, 0.65);
-  const brace = Math.hypot(len * 0.55, 1.03);
-  parts.push(put(new THREE.CylinderGeometry(0.018, 0.018, brace, 8), len * 0.275, 0.66, 0, 0, 0, -Math.atan2(len * 0.55, 1.03)));
-  return parts;
-}
-
 /**
- * A steel field gate at each way out of the yard that is a gateway (`layout.farmstead.yard.gates`), hung open: two leaves laid back along the fence, each hinged on a
- * post (stone at the Home Ground rail, timber at the hay field's hedge) with a cap and hanging straps. Posts are solid, leaves are not.
+ * A steel field gate at each way out of the yard that is a gateway (`layout.farmstead.yard.gates`), hung open: two yard leaves laid back along the fence, each hinged
+ * on a post (stone at the Home Ground rail, timber at the hay field's hedge) with hanging straps, posts and leaves from the gates kit (kits/gates.js). Posts are
+ * solid, leaves are not.
  */
 export function buildYardGates({ scene, layout, heights, fixedBox, random }) {
   const gates = layout.farmstead?.yard?.gates;
@@ -168,16 +158,14 @@ export function buildYardGates({ scene, layout, heights, fixedBox, random }) {
   for (const { x, z, side, gate } of gatePosts(gates)) {
     const alongZ = gate.along === 'z';
     const y = restingHeight((px, pz) => heights.heightAt(px, pz), x, z, POST.cap / 2, POST.cap / 2);
-    const post = alongZ ? stone : timber; // the rail's end is stone, the hedge's timber
-    b.add(post, put(worldBox(POST.w, POST.h + POST.sink, POST.w, 1), x, y + (POST.h - POST.sink) / 2, z));
-    b.add(post, put(worldBox(POST.cap, 0.07, POST.cap, 1), x, y + POST.h + 0.025, z)); // a cap wider than the post, to throw the wet off
-    b.add(timber, put(worldBox(0.9, 0.05, 0.9, 1), x, y + 0.002, z)); // a plank footing for the post's foot out of the mud
+    // The rail's end is stone, the hedge's timber.
+    addPieces(b, { post: alongZ ? stone : timber, footing: timber }, gatePostPieces(alongZ ? 'stone' : 'timber', POST), x, y, z);
     // The leaf lies back along the fence on the yard side of its line (0.45 m off a rail, 1.2 m off a hedge's face), its hinge straps on the post.
     const off = alongZ ? 0.45 : 1.2 * gate.inward; // towards the yard side of the line
     const lx = alongZ ? x + off : x + side * (POST.w / 2 + 0.02);
     const lz = alongZ ? z + side * (POST.w / 2 + 0.02) : z + off;
     const yaw = alongZ ? (side > 0 ? -Math.PI / 2 : Math.PI / 2) : side > 0 ? 0 : Math.PI;
-    for (const p of leafParts(GATE_LEAF)) b.add(steel, put(p, lx, y, lz, yaw));
+    addPieces(b, { steel }, gateLeafPieces('yard', GATE_LEAF), lx, y, lz, yaw);
     for (const hy of [0.26, 1.1]) b.add(dark, put(worldBox(0.1, 0.05, 0.1, 1), lx, y + hy, lz));
     fixedBox(x, y + POST.h / 2, z, POST.w / 2, POST.h / 2, POST.w / 2, 0);
   }

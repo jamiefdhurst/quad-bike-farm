@@ -17,6 +17,7 @@ import { frondGeometry, matrixAt } from './hillProps.js';
 import { willowGeometry } from './riverProps.js';
 import { wornEarthTexture } from './landmarkTextures.js';
 import { stoneTexture } from './kits/stone.js';
+import { gatePost, GRITSTONE_POST } from './kits/gates.js';
 import { barkTexture } from './neighbourTextures.js';
 import { rustTexture } from './quarryTextures.js';
 import { boltsMesh, boltCircle } from '../vehicle/detail/fixings.js';
@@ -586,50 +587,7 @@ export function buildAlders(c, spot) {
 
 // ---- The old gateposts ----
 
-const POST_HALF = 0.17; // m from a gatepost's axis to its flat faces
-const POST_SHAFT = 1.62;
-
-/** One gatepost: a chamfered gritstone shaft with a collar and a domed top, set a quarter-metre into the ground. */
-function post(stone, iron, side, random) {
-  const g = new THREE.Group();
-  g.name = 'gatepost';
-  const r = POST_HALF / Math.cos(Math.PI / 8);
-  const shaftGeo = new THREE.CylinderGeometry(r, r, POST_SHAFT + 0.25, 8, 1);
-  shaftGeo.rotateY(Math.PI / 8);
-  const uv = shaftGeo.getAttribute('uv');
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 1.1, uv.getY(i)); // one tile up its height, so the damp band at the foot is not repeated halfway up
-  g.add(mesh(shaftGeo.translate(0, (POST_SHAFT - 0.25) / 2, 0), stone, 'postShaft'));
-  const collar = new THREE.CylinderGeometry(r * 1.22, r * 1.22, 0.08, 8, 1).rotateY(Math.PI / 8);
-  g.add(mesh(collar.translate(0, POST_SHAFT + 0.04, 0), stone, 'postCollar'));
-  const dome = new THREE.SphereGeometry(r * 1.05, 8, 3, 0, TAU, 0, Math.PI / 2).rotateY(Math.PI / 8);
-  dome.scale(1, 0.75, 1);
-  g.add(mesh(dome.translate(0, POST_SHAFT + 0.08, 0), stone, 'postDome'));
-  // Iron on the inner face (`side` is +1 where the gate would have swung to the other post): the hinge post has two pins and a strap, the other a catch.
-  const face = POST_HALF * side;
-  if (side > 0) {
-    const pins = [];
-    for (const y of [0.42, 1.38]) {
-      pins.push(limb(new THREE.Vector3(face - 0.01, y, 0), new THREE.Vector3(face + 0.17, y, 0), 0.02, 0.016, 6));
-      const knob = new THREE.SphereGeometry(0.026, 8, 6);
-      pins.push(knob.translate(face + 0.17, y, 0));
-      const eye = new THREE.TorusGeometry(0.045, 0.009, 6, 12);
-      pins.push(eye.translate(face + 0.1, y - 0.07, 0));
-    }
-    g.add(mesh(mergeGeometries(pins), iron, 'hinges'));
-    // A strap hinge's stub, rusted through where the gate was taken off.
-    g.add(mesh(worldBox(0.34, 0.035, 0.07, 0.4).translate(face + 0.15, 1.41, 0), iron, 'hingeStrap'));
-  } else {
-    const catchParts = [worldBox(0.09, 0.16, 0.07, 0.3).translate(face - 0.035, 1.12, 0), limb(new THREE.Vector3(face, 1.12, 0), new THREE.Vector3(face - 0.15, 1.12, 0), 0.016, 0.014, 6)];
-    g.add(mesh(mergeGeometries(catchParts), iron, 'catch'));
-    // The slot where a rail once went in, a dark mortise, standing 9 mm proud of the face so it is not on its plane.
-    g.add(mesh(worldBox(0.02, 0.11, 0.045, 0.2).translate(face - 0.001, 0.7, 0), new THREE.MeshStandardMaterial({ color: 0x1a1612, roughness: 1 }), 'mortise'));
-  }
-  // The latch post has leant a little (3 degrees, one way or the other); the hinge post still stands true.
-  g.rotation.z = side < 0 ? (random() < 0.5 ? -1 : 1) * 0.05 : 0;
-  return g;
-}
-
-/** Top Field's old gateposts: two gritstone posts 3 m apart where a hedge was grubbed out, with no gate, stumps of the old hedge and nettles at their feet. */
+/** Top Field's old gateposts: two of the gates kit's gritstone posts 3 m apart where a hedge was grubbed out, with no gate, stumps of the old hedge and nettles at their feet. */
 export function buildGateposts(c, spot) {
   const { random, heights } = c;
   const group = new THREE.Group();
@@ -638,14 +596,16 @@ export function buildGateposts(c, spot) {
   const local = standing(group, c, x, z, spot.yaw ?? 0);
   const stone = std(texturesOf(c).stone);
   const iron = std(texturesOf(c).iron, { roughness: 0.7, metalness: 0.25 });
+  const mortise = new THREE.MeshStandardMaterial({ color: 0x1a1612, roughness: 1 });
   const half = (spot.gap ?? 3) / 2;
   for (const side of [1, -1]) {
-    const p = post(stone, iron, side, random);
+    const p = gatePost('gritstone', { stone, iron, mortise }, { side });
+    p.rotation.z = side < 0 ? (random() < 0.5 ? -1 : 1) * 0.05 : 0; // the latch post has leant a little, one way or the other; the hinge post still stands true
     p.position.set(-side * half, 0, 0);
     local.add(p);
     const px = x - side * half * Math.cos(spot.yaw ?? 0);
     const pz = z + side * half * Math.sin(spot.yaw ?? 0);
-    c.fixedBox(px, heights.heightAt(px, pz) + 0.95, pz, POST_HALF, 0.95, POST_HALF, spot.yaw ?? 0);
+    c.fixedBox(px, heights.heightAt(px, pz) + 0.95, pz, GRITSTONE_POST.half, 0.95, GRITSTONE_POST.half, spot.yaw ?? 0);
   }
   // The old hedge line: a few stumps of hawthorn either side, and the worn ground between the posts where the gate stood open.
   const stumps = [];

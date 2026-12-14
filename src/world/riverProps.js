@@ -9,11 +9,11 @@ import { tiledInstances, MODEL_TILE } from './tiledInstances.js';
 import { worldBox, canvasTexture } from './outbuildingProps.js';
 import { matrixAt } from './hillProps.js';
 import { createRiver } from './river.js';
-import { gateLeaf } from './neighbourFarmProps.js';
+import { gateLeaf } from './kits/gates.js';
 import { swayMaterials } from '../effects/windSway.js';
 import { riversidePlaces } from './riverPlaces.js';
 import { plantMaterial, reedModel, rushModel, sedgeModel, tussockModel, thistleModel, dockModel, cowpatModel, stoneModel } from './riverPlants.js';
-import { wireFenceMaterials, wireFenceRun } from './wireFence.js';
+import { wireFenceMaterials, wireFenceRun } from './kits/fencing.js';
 import { Parts } from './parts.js';
 import { streamFor } from './propStreams.js';
 
@@ -184,7 +184,7 @@ function rutMesh(ruts, heights) {
 
 /**
  * The new farm's wet edges, meadow and brook (#999), from `riverPlaces.js`: rushes and sedge, loose stones at the crossing, the meadow's tussocks,
- * thistles, docks and cowpats through `tiledInstances` with the draw distance, and the stock fence along the brook (wireFence.js), a set piece of its own.
+ * thistles, docks and cowpats through `tiledInstances` with the draw distance, and the stock fence along the brook (kits/fencing.js), a set piece of its own.
  */
 function buildRiversideCover({ scene, heights, drawDistance, fixedBox }, places, material) {
   const random = streamFor('riversideModels');
@@ -299,7 +299,7 @@ export function buildRiverside(c) {
     }
     const pivot = new THREE.Group();
     pivot.position.set(cx0 + tx * (half - 0.14), heights.heightAt(cx0 + tx * half, cz0 + tz * half) + 0.02, cz0 + tz * (half - 0.14));
-    const leaf = gateLeaf(wood, iron, half * 1.8);
+    const leaf = gateLeaf('five-bar', half * 1.8, { wood, iron });
     pivot.rotation.y = Math.atan2(nx, nz) - 0.12; // hung open, lying along the way through's line, on the side of the post
     pivot.add(leaf);
     group.add(pivot);
