@@ -21,7 +21,8 @@
 //   --laptop (an ordinary laptop, provisionally: --throttle 2 with the page 1920 by 1080 at one pixel a point, held to the laptop's frame
 //   in `LOCAL_BUDGETS`; #1779). The result records what it was measured with, and --compare refuses two measured differently
 //   --play 60 (that many seconds in play sat at the spawn with everything running, from the click past the start card and before the
-//   spots: how many frames went over 33 ms, the longest, and when each came and the cause the game names for it, src/core/stutters.js; #1799)
+//   spots: how many frames went over 33 ms, the longest, and when each came and the cause the game names for it, src/core/stutters.js; #1799,
+//   and each still-merged root merged again in play, when, why, and which of its parts took it apart, src/world/staticMerge.js; #1824)
 //   --drive (with --play: the play is spent driving the lane rather than sat at the spawn: the car you sit in is put on it and carried along it
 //   at `DRIVE.speed`, turning back at each end, and `updateMirrors` is averaged over every frame; #1811)
 //   --click 0 (seconds after "Ready" to click past the start card, default 5: 0 is a player clicking the moment it shows, #1429)
@@ -104,6 +105,11 @@ try {
     const r = await measureOnce(root, i === 0 ? profileSeconds : 0, i === 0 && steps);
     if (alloc) r.alloc = await allocOnce(root);
     if (r.play?.spares) console.error(`perf: run ${i + 1}: the lane's spares: ${r.play.spares}`);
+    for (const m of r.play?.merges ?? []) {
+      const parts = Object.entries(m.parts).map(([p, n]) => `${p} ${n}×`).join(', ');
+      const at = m.at?.length ? ` (at ${m.at.map((s, j) => `${s} s ${m.why[j]}`).join(', ')})` : '';
+      console.error(`perf: run ${i + 1}: ${m.root} merged again ${m.merges}× in play${at}${parts ? `, taken apart by ${parts}` : ''}`);
+    }
     all.push(r);
   }
   const result = { commit, dev, at: new Date().toISOString(), machine: `${process.platform} ${process.arch}`, runs, throttle, screen, laptop, click: clickAfter, ...combineRuns(all) };
@@ -287,9 +293,68 @@ async function playInPage(seconds, drive) {
     out.causes.push({ ms: Math.round(ms * 10) / 10, cause, s: Math.round((performance.now() - t0) / 100) / 10 }); // s: seconds after the click
     return note.call(this, at, ms, cause);
   };
+  // Each still-merge root merged again in play, and each merged part whose change took its root apart, with what changed (#1824). Watched from
+  // outside the merge, so it measures origin/main the same way.
+  const merge = g.world?.farDetail?.merge;
+  const merges = new Map(); // label -> { merges, at: [seconds after the click], why: [], parts: Map(part -> count) }
+  const labelOf = (root) => {
+    const unit = g.units?.find((u) => u.quad?.model === root);
+    return unit ? `${root.name} ${unit.id}` : root.name;
+  };
+  const tally = (root) => {
+    const label = labelOf(root);
+    if (!merges.has(label)) merges.set(label, { merges: 0, at: [], why: [], parts: new Map() });
+    return merges.get(label);
+  };
+  const partOf = (m, root) => {
+    const names = [];
+    for (let o = m; o && o !== root; o = o.parent) if (o.name) names.unshift(o.name);
+    return names.join('/') || m.geometry?.type || 'mesh';
+  };
+  const update = merge?.update;
+  const install = merge?.install;
+  if (merge) {
+    merge.update = function (root, ...rest) {
+      const e = this.roots.get(root);
+      const before = e && new Map([...e.merged].map((m) => [m, { ...e.seen.get(m) }]));
+      const mergedAt = e?.mergedAt;
+      const was = e && new Set([...e.merged, ...e.left]);
+      const job = e?.job;
+      const retry = e && this.retry.has(e);
+      const result = update.call(this, root, ...rest);
+      const now = this.roots.get(root);
+      if (now?.job && now.job !== job) {
+        // why it is merged again: a group that had gone without a spare, or how many meshes came in and went out against what was merged
+        const came = [...now.job.want].filter((m) => !was?.has(m)).length;
+        const went = [...(was ?? [])].filter((m) => !now.job.want.has(m) && !(e.seen.get(m)?.since > mergedAt)); // not those that changed
+        now.job.why = `${retry ? 'spare, ' : ''}+${came} -${went.length}${went.length ? ` ${went.slice(0, 3).map((m) => partOf(m, root) + (e.seen.has(m) ? '' : ' unseen')).join(' ')}` : ''}`;
+      }
+      for (const [m, was] of before ?? []) {
+        const s = e.seen.get(m);
+        if (s && s.since <= mergedAt) continue;
+        const how = !s ? 'gone' : s.shown !== was.shown ? 'shown' : s.layers !== was.layers ? 'layers' : s.geometry !== was.geometry ? 'geometry'
+          : s.versions !== was.versions ? 'vertices' : s.material !== was.material ? 'material' : s.cast !== was.cast || s.receive !== was.receive ? 'shadow' : 'moved';
+        const parts = tally(root).parts;
+        const key = `${partOf(m, root)} (${how})`;
+        parts.set(key, (parts.get(key) ?? 0) + 1);
+      }
+      return result;
+    };
+    merge.install = function (e, ...rest) {
+      const t = tally(e.root);
+      t.merges++;
+      t.at.push(Math.round((performance.now() - t0) / 100) / 10);
+      t.why.push(e.job.why ?? '?');
+      return install.call(this, e, ...rest);
+    };
+  }
   try {
     await new Promise((ok) => setTimeout(ok, seconds * 1000));
   } finally {
+    if (merge) {
+      merge.update = update;
+      merge.install = install;
+    }
     g.frameStats.record = record;
     if (note) g.stutters.log.note = note;
     g.guard.endFrame = endFrame;
@@ -300,6 +365,9 @@ async function playInPage(seconds, drive) {
   out.mirrorsMs = mirrors.all ? mirrors.ms / mirrors.all : 0; // over every frame played, a mirror drawn or not
   out.mirrorsMaxMs = mirrors.maxMs;
   out.spares = g.trafficHost?.view.describeSpares(); // the most of each of the lane's bodies out at once, and any copied in play (#1827)
+  out.merges = [...merges].filter(([, t]) => t.merges || t.parts.size)
+    .map(([root, t]) => ({ root, merges: t.merges, at: t.at, why: t.why, parts: Object.fromEntries([...t.parts].sort((a, b) => b[1] - a[1])) }))
+    .sort((a, b) => b.merges - a.merges);
   return out;
 }
 
