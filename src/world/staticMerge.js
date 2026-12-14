@@ -125,7 +125,9 @@ function* mergedGeometry(items, names = Object.keys(geo(items[0]).attributes), s
   const box = (out.boundingBox ??= new THREE.Box3()).makeEmpty();
   let at = 0;
   let ix = 0;
+  const spans = (out.userData.spans = new WeakMap()); // mesh -> [first index, how many]: where each part is, so one that changes can be blanked out (#1824)
   for (const item of items) {
+    const from = ix;
     const { matrix } = item;
     const g = geo(item);
     const count = g.attributes.position.count;
@@ -150,6 +152,7 @@ function* mergedGeometry(items, names = Object.keys(geo(items[0]).attributes), s
       for (let i = 0; i < count; i++) index[ix + i] = at + i;
       ix += count;
     }
+    spans.set(item.mesh, [from, ix - from]);
     at += count;
     yield;
   }
@@ -300,7 +303,7 @@ export class StaticMerge {
     this.hold = hold;
     this.shadows = shadows;
     this.clock = clock;
-    this.roots = new WeakMap(); // root -> { root, objects: WeakMap(object -> Float64Array of its local matrix), seen: Map(mesh -> state), merged: Set, left: Set, proxies, shadowProxies, shadowLone, restless: WeakMap(mesh -> its own hold), gen, mergedAt, hold, job }
+    this.roots = new WeakMap(); // root -> { root, objects: WeakMap(object -> Float64Array of its local matrix), seen: Map(mesh -> state), merged: Set, left: Set, proxies, shadowProxies, shadowLone, restless: WeakMap(mesh -> its own hold), gen, mergedAt, hold, settled, job }
     this.jobs = new Set(); // the roots' entries with a merge being built: { want: Set of meshes, at: the look's time, steps } (#1819)
     this.live = new Set(); // the roots' entries that have shadow meshes
     this.spare = new Map(); // layout -> the merged geometries no merged mesh draws any more, written into by the next merge that fits (#1804)
@@ -345,7 +348,7 @@ export class StaticMerge {
     // first merge is not made in play when you come near it (#1804).
     if (!root.visible && !fresh) return false;
     let e = this.roots.get(root);
-    if (!e) this.roots.set(root, (e = { root, job: null, objects: new WeakMap(), seen: new Map(), merged: new Set(), left: new Set(), proxies: [], shadowProxies: [], shadowLone: [], missing: [], restless: new WeakMap(), gen: 0, mergedAt: -Infinity, hold: this.hold }));
+    if (!e) this.roots.set(root, (e = { root, job: null, objects: new WeakMap(), seen: new Map(), merged: new Set(), left: new Set(), proxies: [], shadowProxies: [], shadowLone: [], missing: [], restless: new WeakMap(), gen: 0, mergedAt: -Infinity, hold: this.hold, settled: -Infinity }));
     const gen = ++e.gen;
     const want = [];
     const walk = (o, moved, hidden) => {
@@ -373,35 +376,44 @@ export class StaticMerge {
         s.order = o.renderOrder;
         s.gen = gen;
         if (fresh) s.since = Math.min(s.since, now - e.hold); // judged from scratch: as if it had held still all along, so the look after this one does not take it apart
-        if (s.shown && s.layers === DRAWN && now - s.since >= Math.max(e.hold, e.restless.get(o) ?? 0)) want.push(o);
+        // In the merge (or left out of it by it) and unchanged since, it stays wanted however long the root's hold has grown, or each change elsewhere
+        // took the rest apart (#1824).
+        const kept = (e.merged.has(o) || e.left.has(o)) && s.since <= e.mergedAt;
+        if (s.shown && s.layers === DRAWN && (kept || now - s.since >= Math.max(e.hold, e.restless.get(o) ?? 0))) want.push(o);
       }
       for (const c of o.children) if (!c.userData.mergedProxy && !c.userData.rider) walk(c, moved, hidden); // not into a girl riding on it (#1682)
     };
     for (const c of root.children) if (!c.userData.mergedProxy && !c.userData.rider) walk(c, false, false);
     for (const [m, s] of e.seen) if (s.gen !== gen) e.seen.delete(m);
     let changed = false;
-    for (const m of e.merged) {
+    for (const m of [...e.merged, ...e.left]) {
       const s = e.seen.get(m);
       if (s && s.since <= e.mergedAt) continue;
       changed = true;
       // A part that changes while merged waits longer of its own each time, so the rest are merged again without it and not again each time it moves.
       e.restless.set(m, Math.min(Math.max(e.hold, e.restless.get(m) ?? 0) * RESTLESS, RESTLESS_MAX));
+      this.punch(e, m);
     }
     if (changed) e.hold = Math.min(e.hold * 2, 30); // a root that keeps changing is left alone for longer each time
     // A root that went without a spare is merged again once there is one for each group it went without: made behind a card (`topUp`), or come back to
     // the pool from another root in play. Judged from scratch (the frame budget's count) it is merged at once, so the count does not depend on the pool.
     const retry = this.retry.has(e) && (fresh || this.spareFor(e));
-    if (!changed && !retry && e.merged.size + e.left.size === want.length && want.every((m) => e.merged.has(m) || e.left.has(m))) {
+    if (!retry && e.merged.size + e.left.size === want.length && want.every((m) => e.merged.has(m) || e.left.has(m))) {
       this.drop(e); // as it is merged now: a merge being built of something else is not wanted
       return false;
     }
-    if (changed) this.unmerge(e); // a changed part is drawn as it is at once
     if (want.length < 2) {
       this.drop(e);
       this.unmerge(e);
       return true;
     }
     if (!e.job || !holds(e.job.want, want)) {
+      // In play a root is merged again at most once in its `hold` (#1824): a group's spare coming back or a part held still again had each rebuilt
+      // its 230 meshes. Until then what is merged stays drawn, without what has changed (`punch`).
+      if (!fresh && now < e.settled) {
+        this.drop(e);
+        return false;
+      }
       this.drop(e);
       // What is merged now is taken apart as the new merge begins, its originals drawn for the few frames it takes, so the new one is written into its
       // geometries rather than new ones made beside them (#1804; until then it stayed drawn, #1819).
@@ -553,6 +565,32 @@ export class StaticMerge {
     return { geometries, vertices, bytes, waiting: this.retry.size };
   }
 
+  /**
+   * Takes `m` out of `e`'s merge without building it again (#1824): its triangles in each merged mesh and shadow mesh are blanked (every corner the same
+   * point, which draws nothing), only those indices sent to the card, and the part is drawn and casts as itself. Each part's first change had rebuilt all
+   * the rest: a parked car's wheels settling one at a time, and its bars, key and brake lever shaking at idle, rebuilt its 230 meshes five times in 12 s.
+   */
+  punch(e, m) {
+    for (const p of [...e.proxies, ...e.shadowProxies]) {
+      const span = p.geometry.userData.spans?.get(m);
+      if (!span) continue;
+      const [from, count] = span;
+      const index = p.geometry.index;
+      index.array.fill(index.array[from], from, from + count);
+      index.addUpdateRange(from, count);
+      index.needsUpdate = true;
+      p.geometry.userData.spans.delete(m);
+    }
+    e.merged.delete(m);
+    e.left.delete(m);
+    const lone = e.shadowLone.indexOf(m);
+    if (lone >= 0) e.shadowLone.splice(lone, 1); // its shadow was drawn by the shadow mesh: now its own
+    if (m.userData.mergedAway) {
+      delete m.userData.mergedAway;
+      m.layers.set(0);
+    }
+  }
+
   /** Draws `e`'s finished merge in place of what was merged before. */
   install(e, { proxies, merged, shadow }) {
     const { want, at } = e.job;
@@ -578,6 +616,7 @@ export class StaticMerge {
       if (shadow.proxies.length) this.live.add(e);
     }
     e.mergedAt = at; // a part that changed while it was built counts as changed at the next look
+    e.settled = Math.max(e.settled, at + e.hold); // and not merged again for a while, whatever comes back or comes still (#1824)
   }
 
   /** Puts everything back as it was: the merged meshes' geometries are kept as spares to write the next merge into (#1804), or with `keep` false let go. */
@@ -618,6 +657,7 @@ export class StaticMerge {
     e.objects = new WeakMap();
     e.seen.clear();
     e.mergedAt = -Infinity;
+    e.settled = -Infinity;
     e.hold = this.hold;
   }
 

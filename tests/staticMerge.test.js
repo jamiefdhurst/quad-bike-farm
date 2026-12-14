@@ -30,11 +30,15 @@ const drawn = (root) => {
   root.traverse((m) => { if (m.isMesh && seen(m) && m.layers.test(new THREE.Layers())) out.push(m); });
   return out;
 };
-/** How many vertices a mesh draws: a merged one may be written into arrays bigger than it needs (#1804). */
+/** How many vertices a mesh draws: a merged one may be written into arrays bigger than it needs (#1804), and a part blanked out of it draws none (#1824). */
 const drawnCount = (m) => {
   const g = m.geometry ?? m; // a mesh or a geometry
   const count = Math.min(g.drawRange.count, (g.index ?? g.attributes.position).count);
-  return g.index ? Math.max(-1, ...g.index.array.slice(0, count)) + 1 : count;
+  if (!g.index) return count;
+  const ix = g.index.array;
+  const used = new Set();
+  for (let i = 0; i + 2 < count; i += 3) if (ix[i] !== ix[i + 1] || ix[i] !== ix[i + 2]) used.add(ix[i]).add(ix[i + 1]).add(ix[i + 2]);
+  return used.size;
 };
 /** A look the way the game's frames make it: matrices current first, as the renderer leaves them. */
 let clock = 0;
@@ -464,7 +468,7 @@ describe('a merge built a few milliseconds a frame (#1819)', () => {
     expect(proxiesOf(root)).toEqual(proxiesOf(once));
   });
 
-  it('draws a changed part at once while the new merge is built', () => {
+  it('draws a changed part at once, the rest of the merge left drawn and nothing built (#1824)', () => {
     let ms = 0;
     const sm = new StaticMerge({ hold: 1, clock: () => ++ms });
     const root = many();
@@ -474,7 +478,8 @@ describe('a merge built a few milliseconds a frame (#1819)', () => {
     root.children[0].position.x += 1; // one steel box moves
     root.updateMatrixWorld(true);
     sm.update(root, 3, false, ms + 2);
-    expect(drawn(root)).toHaveLength(18); // its merge is taken apart; the new one, without it, is still being built
+    expect(drawn(root)).toHaveLength(3); // the two merges, the box blanked out of its own, and the box that moved (until #1824 all 18 while the merge was built again)
+    expect(sm.building).toBe(false);
     root.children[0].position.x -= 1;
     root.updateMatrixWorld(true);
     sm.update(root, 3.5, false, ms + 2);
@@ -577,7 +582,7 @@ describe('a merge again written into the geometry it had (#1804)', () => {
     return n;
   };
 
-  it('writes the merge without a part that moved into the geometry it drew before, sending only what it wrote', () => {
+  it('blanks a part that moved out of the geometry it drew, and writes it back into the same geometry once it holds still', () => {
     const { root, arm } = many();
     const sm = new StaticMerge({ hold: 1, shadows: true });
     sm.update(root, 0);
@@ -589,16 +594,17 @@ describe('a merge again written into the geometry it had (#1804)', () => {
     let n = made(() => sm.update(root, 3));
     expect(n).toBe(0);
     const steelProxy = proxies(root).find((p) => p.material === steel);
-    expect(steelProxy.geometry).toBe(before.get(steel)); // the smallest spare it fits: its own
-    expect(drawnVertices(steelProxy)).toBe(11 * 24);
-    expect(steelProxy.geometry.attributes.position.updateRanges).toEqual([{ start: 0, count: 11 * 24 * 3 }]);
-    expect(steelProxy.geometry.boundingSphere.radius).toBeGreaterThan(0);
-    // the bounds are those of what is drawn, not of the box left in the stale end of the arrays
+    expect(steelProxy.geometry).toBe(before.get(steel)); // the same geometry, the arm's box blanked out of it (#1824)
+    expect(drawnCount(steelProxy)).toBe(11 * 24);
+    expect(sm.building).toBe(false);
+    n = made(() => { sm.update(root, 5); sm.update(root, 9); }); // the arm held still again: merged back in, into the same geometry
+    expect(steelProxy.geometry.attributes.position.updateRanges.at(-1)).toEqual({ start: 0, count: 12 * 24 * 3 });
+    // the bounds are those of what is drawn, not of the stale end of the arrays
     const want = new THREE.Box3();
-    for (const c of root.children.filter((c) => c.isMesh && c.material === steel && !c.userData.mergedProxy)) want.union(new THREE.Box3().setFromObject(c));
+    for (const c of root.children.filter((c) => c.isMesh && c.material === steel)) want.union(new THREE.Box3().setFromObject(c));
+    for (const c of root.children[0].children) want.union(new THREE.Box3().setFromObject(c)); // the arm's box
     expect(steelProxy.geometry.boundingBox.min.distanceTo(want.min)).toBeLessThan(1e-4);
     expect(steelProxy.geometry.boundingBox.max.distanceTo(want.max)).toBeLessThan(1e-4);
-    n = made(() => { sm.update(root, 5); sm.update(root, 9); }); // the arm held still again: merged back in, into the same geometry
     expect(n).toBe(0);
     expect(sm.counts(root).merged).toBe(18);
     expect(drawnVertices(proxies(root).find((p) => p.material === steel))).toBe(12 * 24);
@@ -634,12 +640,12 @@ describe('a merge again written into the geometry it had (#1804)', () => {
   it('gives back the spare it was writing into when a merge is dropped half built', () => {
     let ms = 0;
     const sm = new StaticMerge({ hold: 1, clock: () => ++ms });
-    const { root, arm } = many();
+    const { root } = many();
     sm.update(root, 0);
     sm.update(root, 2);
-    arm.position.y += 1;
-    root.updateMatrixWorld(true);
-    sm.update(root, 3, false, ms + 2); // begun, into the spares
+    sm.release(root, true); // got on and parked again: its two geometries are spares
+    sm.update(root, 3);
+    sm.update(root, 5, false, ms + 2); // begun, into the spares
     expect(sm.building).toBe(true);
     sm.release(root, true);
     expect(sm.spares().geometries).toBe(2);
@@ -685,7 +691,7 @@ describe('a merge again written into the geometry it had (#1804)', () => {
       root.updateMatrixWorld(true);
       sm.update(root, t);
     }
-    expect(installs).toBe(3); // out, back in once after 4 s, then out for 16 s and more: without the longer wait, twice for every time the door moved
+    expect(installs).toBe(1); // blanked out of the merge each time it moves (#1824), and merged back in once after 4 s: without the longer wait, twice for every time the door moved
     expect(sm.counts(root).merged).toBe(17);
   });
 
@@ -769,5 +775,75 @@ describe('a merge again written into the geometry it had (#1804)', () => {
     sm.update(root, 3, true);
     expect(sm.counts(root)).toEqual({ merged: 18, proxies: 2 });
     expect(sm.spares().waiting).toBe(0);
+  });
+});
+
+describe('a part that changes blanked out of its merge (#1824)', () => {
+  /** Eighteen boxes, twelve steel and six painted, each on its own group like a car's wheels and levers. */
+  const parked = () => {
+    const root = new THREE.Group();
+    root.name = 'quad';
+    const parts = [];
+    for (let i = 0; i < 18; i++) {
+      const part = new THREE.Group();
+      part.add(box(i < 12 ? steel : paint, i, 0, i % 3));
+      root.add(part);
+      parts.push(part);
+    }
+    root.updateMatrixWorld(true);
+    return { root, parts };
+  };
+  const proxies = (root) => root.children.filter((c) => c.userData.mergedProxy);
+  const counting = (sm) => {
+    const n = { installs: 0 };
+    const install = sm.install.bind(sm);
+    sm.install = (...a) => (n.installs++, install(...a));
+    return n;
+  };
+
+  it('draws a changed part as itself and the rest of the merge as it was, sending only that part\'s indices, with its own shadow', () => {
+    const { root, parts } = parked();
+    const sm = new StaticMerge({ hold: 1, shadows: true });
+    sm.update(root, 0);
+    sm.update(root, 2);
+    const had = proxies(root).map((p) => p.geometry);
+    const n = counting(sm);
+    parts[0].rotation.x += 0.01; // a wheel settles
+    root.updateMatrixWorld(true);
+    sm.update(root, 3);
+    expect(n.installs).toBe(0);
+    expect(sm.building).toBe(false);
+    expect(proxies(root).map((p) => p.geometry)).toEqual(had); // nothing built
+    const alone = drawn(root).filter((m) => !m.userData.mergedProxy);
+    expect(alone).toEqual([parts[0].children[0]]);
+    const steelProxy = proxies(root).find((p) => p.material === steel);
+    expect(drawnCount(steelProxy)).toBe(11 * 24);
+    expect(steelProxy.geometry.index.updateRanges.at(-1)).toEqual({ start: 0, count: 36 }); // the first box's 36 indices and no more, after the merge's own
+    sm.shadowPass(true);
+    const casting = shadowCasters(root);
+    const shadow = casting.filter((m) => m.userData.shadowProxy);
+    sm.shadowPass(false);
+    expect(casting).toContain(parts[0].children[0]);
+    expect(shadow.reduce((v, m) => v + drawnCount(m), 0)).toBe(17 * 24);
+  });
+
+  it('merges a parked car whose parts settle one at a time no more than once in 10 s', () => {
+    const { root, parts } = parked();
+    const mirrored = box(steel, 40);
+    mirrored.scale.x = -1; // a door mirrored from the other side: wanted, but left out of the merge by it (`e.left`), as the cars' doors were
+    root.add(mirrored);
+    root.updateMatrixWorld(true);
+    const sm = new StaticMerge(); // the game's 2 s hold
+    sm.update(root, 0, true); // merged behind the start card
+    const n = counting(sm);
+    for (let t = 0.25; t <= 12; t += 0.25) {
+      // a wheel, then the bars, the key and the brake lever, each moving once, as the cars by the spawn did five times in 12 s before
+      if ([0.5, 1.5, 3, 5, 7, 9.5].includes(t)) parts[[0.5, 1.5, 3, 5, 7, 9.5].indexOf(t)].rotation.x += 0.01;
+      root.updateMatrixWorld(true);
+      sm.update(root, t);
+      while (!sm.carryOn());
+    }
+    expect(n.installs).toBe(0); // each part blanked out as it moves, and none of them still for long enough yet to be merged back in
+    expect(drawn(root).filter((m) => !m.userData.mergedProxy).length).toBeLessThanOrEqual(7); // the parts that moved, drawn as themselves, and the mirrored door
   });
 });
