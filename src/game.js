@@ -35,6 +35,8 @@ import { AudioHub } from './audio/engineAudio.js';
 import { startBanks } from './audio/bankWant.js';
 import { RideWind, rideBuffers } from './audio/rideAudio.js';
 import { overlayPauses } from './core/pause.js';
+import { Later } from './core/later.js';
+import { handOverAction } from './npc/handOver.js';
 import { DEFAULT_GRAPHICS_PARAMS, GRAPHICS_PARAM_RANGES, pixelRatioFor, nextFrameAt } from './core/graphics.js';
 import { FrameWatch } from './core/frameWatch.js';
 import { FrameBreakdown } from './core/frameBreakdown.js';
@@ -459,6 +461,7 @@ export class Game {
     registerTuning('Graphics', this.graphics, GRAPHICS_PARAM_RANGES, { onChange: () => this.onResize() });
     this.frameWatch = new FrameWatch(this); // sets this.frameStats (`perf`), this.stutters (each long frame's cause) and this.playLog (a note a minute, #1786)
     this.guard = new FeatureGuard(); // one feature's error is logged and counted, and the rest of the frame runs (core/featureGuard.js)
+    this.later = new Later(); // what happens a moment later, on the game's clock: it waits through a pause and is dropped at the day's end (#256)
     this.frameBreakdown = new FrameBreakdown(); // where the time goes, for the Tune tab's "Frame time" and `perf` (core/frameBreakdown.js)
     this.frameBreakdown.onLap = (stage) => this.guard.stageEnded(stage); // which stage each guarded feature ran in, for naming a long frame's cause (#1783)
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -4938,6 +4941,7 @@ export class Game {
       `${r.facts.length ? `<p class="facts">${esc(r.facts.join(', '))}</p>` : ''}${r.money ? `<p class="facts">${esc(r.money)}</p>` : ''}<p class="go">Press E to carry on</p>`;
     this.dayRecapEl.classList.add('shown');
     this.dayRecap.open();
+    this.later.clear(); // the day is over: nothing still to come from it
     this.recapSpeech = (this.lastShow ? showSpeech(this.lastShow, this.farmParams.recapJessDelay) : [{ girl: 'amy', situation: 'dayDone', at: 0 }, { girl: 'jess', situation: 'dayDone', at: this.farmParams.recapJessDelay }]).map((x) => ({ ...x }));
     this.recapClock = 0;
   }
@@ -6084,7 +6088,7 @@ export class Game {
       if (gone) return giveUp();
       c.voice.say(e.how === 'tea' ? 'makeUpTea' : 'makeUpQuad', { force: true });
       const accepted = this.makeUp.offered(e.girl);
-      setTimeout(() => {
+      this.later.add(2.8, () => {
         if (!this.fallingOut.active) return;
         friend.voice.say(accepted ? 'makeUpTaken' : 'makeUpRefused', { force: true });
         if (accepted) {
@@ -6093,8 +6097,8 @@ export class Game {
             const unit = this.girlUnits.find((u) => u.id === e.quad);
             if (unit && friend.fsm.is('idle') && friend.canDrive(unit.quad)) friend.requestDrive(unit.quad);
           }
-        } else setTimeout(() => c.voice.say('makeUpTurnedDown', { force: true }), 2500);
-      }, 2800);
+        } else this.later.add(2.5, () => c.voice.say('makeUpTurnedDown', { force: true }));
+      });
       if (!mug) return;
       const side = c.root.localToWorld(new THREE.Vector3(-0.35, 0, 0.3));
       if (accepted && friend.startCarry('mug', mug, carryWeight('mug'), { sip: true, onSipped: () => friend.putDownCarry(side, 0, () => this.mugs.remove(mug)) })) {
@@ -6305,8 +6309,8 @@ export class Game {
     this.favour.add(id, 2);
     if (result.type === 'lockedIn') {
       this.favour.lock(id, this.romance.p.lockScore);
-      if (friend) setTimeout(() => friend.voice.say('sulkLockedOut', { force: true }), 6000);
-    } else if (friend && Math.random() < 0.6) setTimeout(() => friend.voice.say('teaseRomance', { force: true }), 8000);
+      if (friend) this.later.add(6, () => friend.voice.say('sulkLockedOut', { force: true }));
+    } else if (friend && Math.random() < 0.6) this.later.add(8, () => friend.voice.say('teaseRomance', { force: true }));
     if (kind === 'quad') c.requestStandBeside();
   }
 
@@ -6859,7 +6863,6 @@ export class Game {
     const back = () => new THREE.Vector3(0, 0, -1).transformDirection(q.model.matrixWorld).setY(0).normalize();
     const stand = q.model.localToWorld(new THREE.Vector3(0, 0, hold.room.z0 - 1.4));
     const wasOpen = q.tailgate.want;
-    const sec = (s) => s * 1000;
     const finish = () => {
       if (!wasOpen) q.tailgate.want = false;
       m.finished();
@@ -6868,13 +6871,13 @@ export class Game {
       const near = Math.hypot(c.root.position.x - stand.x, c.root.position.z - stand.z) < 3;
       if (!near || Math.abs(q.speed) > 0.3) return m.finished();
       q.tailgate.want = true;
-      setTimeout(() => {
+      this.later.add(m.p.gateWait + m.p.carrySeconds, () => {
         const item = e.mode === 'load' ? this.looseLoadsNear(l)[0] : hold.items[hold.items.length - 1];
         if (!item || q.tailgate.open < 0.6 || (e.mode === 'load' && hold.freeSpot() === null)) return finish();
         if (e.mode === 'load') hold.load(item);
         else hold.dropOut(item, back(), 0.7);
-        setTimeout(finish, sec(m.p.closeWait + m.p.carrySeconds * 0));
-      }, sec(m.p.gateWait + m.p.carrySeconds));
+        this.later.add(m.p.closeWait, finish);
+      });
     };
     if (!c.sneakTo(stand, act, m.p.jobTimeout - 5)) m.finished();
   }
@@ -6933,7 +6936,7 @@ export class Game {
       }
       if (result === 'dry' || n >= tries || this.generator.running || Math.hypot(c.root.position.x - stand.x, c.root.position.z - stand.z) > 3) return m.finished();
       c.voice.say('generatorCough', { urgent: true, chance: 0.7 });
-      setTimeout(() => pullAgain(n + 1), m.p.tryGap * 1000);
+      this.later.add(m.p.tryGap, () => (this.generator.running || Math.hypot(c.root.position.x - stand.x, c.root.position.z - stand.z) > 3 ? m.finished() : pullAgain(n + 1)));
     };
     const set = c.sneakTo(stand, () => {
       if (this.generator.running) return m.finished();
@@ -7271,7 +7274,7 @@ export class Game {
     const id = c.character.id;
     const fitting = !!c.drive?.isMoment(skill);
     const result = this.skills.coach(id, skill, fitting);
-    const say = (situation) => (byYou ? c.voice.say(situation, { force: true }) : setTimeout(() => c.voice.say(situation, { force: true }), 2500));
+    const say = (situation) => (byYou ? c.voice.say(situation, { force: true }) : this.later.add(2.5, () => c.voice.say(situation, { force: true })));
     if (result === 'taught') {
       if (byYou) this.favour.add(id, this.skills.p.taughtFavour);
       // She does it right away where she can.
@@ -7653,7 +7656,7 @@ export class Game {
       girl?.voice.say(`thanks${kind}`, { force: true });
       // The favoured one crows if her friend's close enough to hear.
       const friend = girl?.others().find((o) => o.root.position.distanceTo(girl.root.position) < 12);
-      if (friend && this.favour.mood(r.girl) === 'favoured' && Math.random() < 0.6) setTimeout(() => girl.voice.say('gloatFavour', { force: true }), 4000);
+      if (friend && this.favour.mood(r.girl) === 'favoured' && Math.random() < 0.6) this.later.add(4, () => girl.voice.say('gloatFavour', { force: true }));
     } else if (e.type === 'lapsed') this.favour.add(r.girl, this.requests.p.ignoredFavour);
   }
 
@@ -7820,7 +7823,6 @@ export class Game {
       fuel: u.quad.fuel.litres / u.quad.fuel.params.tankCapacity,
     }));
     const byId = Object.fromEntries(this.companions.map((c) => [c.character.id, c]));
-    const later = (ms, fn) => setTimeout(fn, ms);
 
     // Jess names a quad, and Amy won't use it.
     const jess = girls.find((g) => g.id === 'jess');
@@ -7830,13 +7832,13 @@ export class Game {
       if (named) {
         byId.jess.voice.say(quadKey('nameQuad', named.specId, named.nick), { force: true });
         const amy = girls.find((g) => g.id === 'amy');
-        if (amy && Math.hypot(amy.x - jess.x, amy.z - jess.z) < 15) later(3500, () => byId.amy.voice.say('nameAmy', { force: true }));
+        if (amy && Math.hypot(amy.x - jess.x, amy.z - jess.z) < 15) this.later.add(3.5, () => byId.amy.voice.say('nameAmy', { force: true }));
       }
     }
     // Amy slips: Jess pounces.
     if (byId.amy?.voice.slipped) {
       byId.amy.voice.slipped = false;
-      later(2500, () => byId.jess?.voice.say('nameCaved', { force: true }));
+      this.later.add(2.5, () => byId.jess?.voice.say('nameCaved', { force: true }));
     }
 
     // Whose is whose.
@@ -7844,7 +7846,7 @@ export class Game {
       if (e.type === 'upset') this.noteFriction('borrow', e.by);
       if (e.type === 'claim') byId[e.girl].voice.sayQuad('claim', e.spec, { urgent: true });
       else if (byId[e.girl].voice.say(`ownerUpset_${e.by}`, { force: true }) && e.by === 'jess' && Math.random() < this.ownership.p.teaseChance) {
-        later(3500, () => byId.jess?.voice.say('borrowTease', { force: true }));
+        this.later.add(3.5, () => byId.jess?.voice.say('borrowTease', { force: true }));
       }
     }
 
@@ -8993,10 +8995,10 @@ export class Game {
           const wasOpen = q.tailgate.want;
           q.tailgate.want = true;
           w.shut = !wasOpen;
-          setTimeout(() => {
+          this.later.add(0.9, () => {
             const back = new THREE.Vector3(0, 0, -1).transformDirection(q.model.matrixWorld);
             if (!c.putDownCarry({ x: onGate.x, y: onGate.y, z: onGate.z }, Math.atan2(back.x, back.z), () => this.handleLunchEvent({ type: 'sat', girl: id }))) fail();
-          }, 900);
+          });
         };
         if (!c.carryTo(stand, arrive)) fail();
       } else {
@@ -9371,10 +9373,8 @@ export class Game {
       c.voice.say('dieselPour', { urgent: true, chance: 0.9 });
       const amy = byId.amy;
       if (amy && amy !== c && amy.root.position.distanceTo(quad.position) < m.p.amyRange && Math.random() < m.p.amyChance) {
-        setTimeout(() => {
-          if (!this.dieselJob) return;
-          if (amy.voice.say('dieselCaught', { force: true })) setTimeout(() => c.voice.say('dieselCaughtReply', { force: true }), 3500);
-        }, 2500);
+        const reply = () => this.later.add(3.5, () => c.voice.say('dieselCaughtReply', { force: true }));
+        this.later.add(2.5, () => this.dieselJob && amy.voice.say('dieselCaught', { force: true }) && reply());
       }
     }, stay);
     if (!set) m.finished();
@@ -9405,10 +9405,8 @@ export class Game {
   /** She takes this quad off for a while; Amy, if she sees it go, objects. */
   startNick(c, quad) {
     c.nickQuad(quad, { seconds: this.nicking.awayFor(), returnSpeed: this.nicking.p.returnSpeed });
-    setTimeout(() => {
-      const amy = this.companions.find((o) => o !== c && o.fsm.is('idle') && o.root.position.distanceTo(quad.position) < 60);
-      amy?.voice.say('nickWatch', { urgent: true });
-    }, 3000);
+    const watching = () => this.companions.find((o) => o !== c && o.availability().canRemark && o.root.position.distanceTo(quad.position) < 60);
+    this.later.add(3, () => watching()?.voice.say('nickWatch', { urgent: true }));
   }
 
   /** What nicking your quad needs to know (npc/nicking.js): what you're riding, where you are, the quads and the girls. */
@@ -9505,16 +9503,17 @@ export class Game {
   /** Sends a girl (who is stood about) to take a quad to the ramp. Returns whether she went. */
   sendToRamp(c, line) {
     if (!c.fsm.is('idle')) return false;
-    const quads = this.girlUnits.filter((u) => c.mayRide(u.quad) && c.canDrive(u.quad) && !u.quad.tractor && !c.takenByOther(u.quad) && !this.herOn(u.quad) && u !== this.riddenUnit).map((u) => u.quad);
-    quads.sort((a, b) => (c.ownsQuad(b) ? 1 : 0) - (c.ownsQuad(a) ? 1 : 0) || a.position.distanceTo(c.root.position) - b.position.distanceTo(c.root.position));
+    const units = this.girlUnits.filter((u) => !u.quad.tractor && this.freeToTake(c, u));
+    units.sort((a, b) => (c.ownsQuad(b.quad) ? 1 : 0) - (c.ownsQuad(a.quad) ? 1 : 0) || a.quad.position.distanceTo(c.root.position) - b.quad.position.distanceTo(c.root.position));
     const plan = c.jumpPlan();
-    if (!quads.length || !plan) return false;
+    if (!units.length || !plan) return false;
     if (line) c.voice.say(line, { force: true });
-    setTimeout(() => {
-      if (c.fsm.is('idle')) c.requestDrive(quads[0], { jump: plan });
-    }, 2000);
+    this.later.add(2, () => c.availability().free && this.freeToTake(c, units[0]) && c.requestDrive(units[0].quad, { jump: plan })); // still free, and so is the quad
     return true;
   }
+
+  /** Whether she could take this quad off for a doughnut or the ramp: hers to ride, nobody on it or claiming it, and not yours. */
+  freeToTake(c, u) { return c.mayRide(u.quad) && c.canDrive(u.quad) && !c.takenByOther(u.quad) && !this.herOn(u.quad) && u !== this.riddenUnit; }
 
   // The tarmac -----------------------------------------------------------------
 
@@ -9558,13 +9557,12 @@ export class Game {
       if (e.type === 'watch') c.voice.say('doughnutWatch', { urgent: true });
       else if (e.type === 'join') {
         c.voice.say('doughnutJoin', { force: true });
-        setTimeout(() => {
-          if (!c.fsm.is('idle')) return;
-          const quads = this.girlUnits.filter((u) => c.mayRide(u.quad) && c.canDrive(u.quad) && !c.takenByOther(u.quad) && !this.herOn(u.quad) && u !== this.riddenUnit).map((u) => u.quad);
+        this.later.add(2.5, () => {
+          const quads = this.girlUnits.filter((u) => this.freeToTake(c, u)).map((u) => u.quad);
           const quad = quads.find((q) => c.ownsQuad(q)) ?? quads[0];
-          const plan = c.doughnutPlan(1.3);
+          const plan = c.availability().free && c.doughnutPlan(1.3); // still free when she goes
           if (quad && plan) c.requestDrive(quad, { doughnut: plan });
-        }, 2500);
+        });
       }
     }
     // The ground a quad has been torn up with stays marked for a good while, not the usual forty seconds.
@@ -9595,7 +9593,7 @@ export class Game {
     const cv = this.convoy;
     if (e.type === 'invite') {
       byId[e.leader].voice.say('convoyInvite', { force: true });
-      setTimeout(() => byId[e.follower]?.voice.say('convoyAccept', { force: true }), 3500);
+      this.later.add(3.5, () => byId[e.follower]?.voice.say('convoyAccept', { force: true }));
       const quadOf = (id) => this.girlUnits.find((u) => u.id === e.picks[id]).quad;
       byId[e.leader].requestDrive(quadOf(e.leader), { convoyLead: true });
       byId[e.follower].requestDrive(quadOf(e.follower), { follow: true, followWho: () => quadOf(e.leader) });
@@ -9863,10 +9861,9 @@ export class Game {
   handleRaceEvent(e) {
     const p = this.race.p;
     const byId = Object.fromEntries(this.companions.map((c) => [c.character.id, c]));
-    const later = (ms, fn) => setTimeout(fn, ms);
     if (e.type === 'invite') {
       byId[e.challenger].voice.say(e.youIn ? 'raceInviteYou' : 'raceInvite', { force: true });
-      later(3500, () => byId[e.other]?.voice.say(e.youIn ? 'raceJoinYou' : 'raceAccept', { force: true }));
+      this.later.add(3.5, () => byId[e.other]?.voice.say(e.youIn ? 'raceJoinYou' : 'raceAccept', { force: true }));
       if (e.youIn) this.hud.toast('Race: line up on the start line by the yard, pointing along the track', 4);
       let side = 1;
       for (const [id, spec] of Object.entries(e.picks)) {
@@ -9903,7 +9900,7 @@ export class Game {
       }
       if (e.girl === 'you') this.hud.toast(['', 'You won!', 'You came second', 'You came third'][e.place] ?? `You finished`, 3);
       else if (e.place === 1) byId[e.girl].voice.say(e.youIn ? 'raceBeatYou' : 'raceWin', { force: true });
-      else later(2500, () => byId[e.girl]?.voice.say(e.ahead.includes('you') ? 'raceLoseToYou' : 'raceLose', { force: true }));
+      else this.later.add(2.5, () => byId[e.girl]?.voice.say(e.ahead.includes('you') ? 'raceLoseToYou' : 'raceLose', { force: true }));
     } else if (e.type === 'out') {
       if (e.girl === 'you') this.hud.toast('You are out of the race', 2.5);
       else byId[e.girl]?.voice.say('raceOut', { force: true });
@@ -10014,7 +10011,6 @@ export class Game {
     const drag = this.drag;
     const s = this.world.layout.dragStrip;
     const byId = Object.fromEntries(this.companions.map((c) => [c.character.id, c]));
-    const later = (ms, fn) => setTimeout(fn, ms);
     const asked = this.asking?.kind === 'drag';
     const girls = this.askedGirls(asked);
     const options = this.askedOptions(ridden, asked);
@@ -10076,7 +10072,7 @@ export class Game {
         }
         if (e.id === 'you') this.hud.toast(e.place === 1 ? 'You won!' : 'She won', 3);
         else if (e.place === 1) byId[e.id]?.voice.say('dragWin', { force: true });
-        else later(2000, () => byId[e.id]?.voice.say('dragLose', { force: true }));
+        else this.later.add(2, () => byId[e.id]?.voice.say('dragLose', { force: true }));
         this.noteOutcome(e.id, e.place === 1 ? 'dragWon' : 'dragLost');
       } else if (e.type === 'out') {
         if (e.id === 'you') this.hud.toast('You are out of the race', 2.5);
@@ -10339,7 +10335,7 @@ export class Game {
     if (timer) timer.voice.say(r.record ? 'climbYouRecord' : 'climbYou', { force: true });
     if (r.record && r.previous && r.previous.who !== 'you') {
       const loser = byId[r.previous.who];
-      if (loser && loser !== timer) setTimeout(() => loser.voice.say('climbYouRecord', { force: true }), 2500);
+      if (loser && loser !== timer) this.later.add(2.5, () => loser.voice.say('climbYouRecord', { force: true }));
     }
   }
 
@@ -10470,7 +10466,7 @@ export class Game {
     if (timer) timer.voice.say(r.record ? 'coneYouRecord' : 'coneYou', { force: true });
     if (r.record && r.previous && r.previous.who !== 'you') {
       const loser = byId[r.previous.who];
-      if (loser && loser !== timer) setTimeout(() => loser.voice.say('coneYouRecord', { force: true }), 2500);
+      if (loser && loser !== timer) this.later.add(2.5, () => loser.voice.say('coneYouRecord', { force: true }));
     }
   }
 
@@ -10813,16 +10809,18 @@ export class Game {
    * does it, and often gloats.
    */
   askHer(c, action) {
-    const friend = c.others().find((o) => o.fsm.is('idle') && o.getActions(this.girlUnits.map((u) => u.quad)).find((x) => x.kind === action.kind && x.quad === action.quad));
+    const handOver = (o) => handOverAction(o, action, this.girlUnits.map((u) => u.quad), this.riddenUnit?.quad);
+    const friend = c.others().find(handOver);
     const refusable = ['giveRide', 'follow', 'drive', 'start', 'mount', 'mountRack'].includes(action.kind);
     if (friend && refusable && Math.random() < Math.max(this.favour.refuseChance(c.character.id), this.requests.refuseChance(c.character.id))) {
       c.voice.say('refuseRequest', { force: true });
-      const take = friend.getActions(this.girlUnits.map((u) => u.quad)).find((x) => x.kind === action.kind && x.quad === action.quad);
-      setTimeout(() => {
+      this.later.add(2.2, () => {
+        const take = handOver(friend); // checked again: she may have been asked or chosen something else, or you've got on it
+        if (!take) return;
         take.run();
         if (Math.random() < this.favour.p.gloatChance) friend.voice.say('gloatTakeOver', { force: true });
         else friend.voice.onRequest(action.kind);
-      }, 2200);
+      });
       return;
     }
     action.run();
@@ -11228,6 +11226,7 @@ export class Game {
     }
     this.updateFarmSave(dt);
     this.updateEndOfDay(dt);
+    this.guard.run('updateLater', () => this.later.update(dt));
 
     if (input.wasPressed('KeyH')) this.hud.toggleHelp();
     if (input.wasPressed('Backquote')) this.debugGui.toggle();
