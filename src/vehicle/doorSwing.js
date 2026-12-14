@@ -8,6 +8,8 @@ export const DEFAULT_DOOR_PARAMS = {
   rate: 4, // how fast it swings, a fraction of the way a second
 };
 
+export const DOOR_PARAM_RANGES = { seconds: [0, 10, 0.1], stopSpeed: [0, 3, 0.1], rate: [1, 12, 0.5] };
+
 // How far open (0 to 1) a door must be before a girl steps in through it or climbs out, and how long she waits for it at most, in seconds
 // (#309: utvMount.js doorReady, companionHayRide.js doorOpenFor).
 export const DOOR_READY = 0.85;

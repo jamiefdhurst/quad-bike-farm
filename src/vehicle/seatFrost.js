@@ -12,6 +12,12 @@ export const DEFAULT_FROST_PARAMS = {
   glow: 0x1c2428, // the faint cold light of frost, so it reads in the shade (scaled by the frost)
 };
 
+export const FROST_PARAM_RANGES = {
+  clearSeconds: [0.5, 20, 0.5],
+  formSeconds: [10, 1200, 10],
+  thawSeconds: [10, 1200, 10],
+};
+
 /**
  * The frost left after dt seconds: it clears while the seat is sat on; otherwise it creeps towards the day's frost now (`day`,
  * Weather.frost), forming as the night cools and thawing as the day warms. With `day` left out it stays.

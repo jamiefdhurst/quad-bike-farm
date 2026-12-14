@@ -26,6 +26,24 @@ export const DEFAULT_BOG_PARAMS = {
   pushLimit: 0.6, // sunk further than this a shove does nothing: it wants the winch or the chain
 };
 
+export const BOG_PARAM_RANGES = {
+  gripLoss: [0, 1, 0.01],
+  digRate: [0, 1, 0.005],
+  settleRate: [0, 0.2, 0.001],
+  climbRate: [0, 1, 0.005],
+  outRate: [0, 3, 0.05],
+  suction: [0, 3, 0.05],
+  stuckAt: [0.1, 1, 0.01],
+  rockRelief: [0, 0.3, 0.005],
+  rockLimit: [0.1, 1, 0.01],
+  sinkDepth: [0, 0.5, 0.01],
+  drag: [0, 3, 0.05],
+  deepAt: [0.5, 1, 0.01],
+  deepSuction: [0, 6, 0.1],
+  pushRelief: [0, 0.5, 0.01],
+  pushLimit: [0.3, 1, 0.01],
+};
+
 /** Grip multiplier for a wheel in a bog this deep (0 none, 1 the middle). */
 export function bogGrip(bog, p = DEFAULT_BOG_PARAMS) {
   return 1 - p.gripLoss * clamp(bog, 0, 1);
