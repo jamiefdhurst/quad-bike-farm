@@ -1,6 +1,6 @@
 // The canvas textures of the pit's props: the plant's hardcore pad, rusty plate, faded digger paint, the cabin's cladding, the hazard signs and the drums,
 // and the lane entrance's bellmouth and its loose tarmac (#1002); and the relics' years of standing (#1003): chalked paint, cracks and moss, rusted
-// drums, rust streaks, cracked glass, a worn belt, weathered plastic and the container's hardstanding.
+// drums, rust streaks, cracked glass, a worn belt, weathered plastic (the container's hardstanding is kits/concrete.js).
 
 import { canvasTexture } from './outbuildingProps.js';
 import { tarmacAt, rutDip, bellmouthHalf, raggedEdge, ENTRANCE } from './pitEntrance.js';
@@ -659,44 +659,6 @@ export function weatheredPlasticTexture(wear, base = '#b4b2a5') {
       ctx.fillRect(wear() * w, wear() * h, 2 + wear() * 6, 4 + wear() * 22);
     }
     weatherPaint(ctx, w, h, wear, { grime: 0.8 });
-  });
-}
-
-/**
- * The container's hardstanding (#1003), one tile 4 m square: an old concrete slab gone grey-green, cracked and mossed, weeds in the cracks, a broken
- * corner showing the hardcore under it and rust stains where something stood.
- */
-export function hardstandingTexture(random, wear) {
-  return canvasTexture(256, 256, (ctx, w, h) => {
-    ctx.fillStyle = '#817f74';
-    ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 9; i++) {
-      const x = random() * w;
-      const y = random() * h;
-      const r = 20 + random() * 40;
-      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-      g.addColorStop(0, `rgba(${random() < 0.5 ? '84,96,60' : '62,60,52'},0.35)`); // green and dark weathering in broad patches
-      g.addColorStop(1, 'rgba(70,80,56,0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(x - r, y - r, r * 2, r * 2);
-    }
-    for (let i = 0; i < 1600; i++) {
-      ctx.fillStyle = `rgba(${random() > 0.5 ? '178,176,166' : '82,82,76'},${0.08 + random() * 0.2})`;
-      ctx.fillRect(random() * w, random() * h, 1 + random() * 2, 1 + random() * 2);
-    }
-    for (let i = 0; i < 4; i++) {
-      const x = random() * w;
-      const y = random() * h;
-      const r = 14 + random() * 22;
-      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-      g.addColorStop(0, 'rgba(118,62,30,0.35)'); // rust stains
-      g.addColorStop(1, 'rgba(118,62,30,0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(x - r, y - r, r * 2, r * 2);
-    }
-    ctx.fillStyle = 'rgba(60,58,52,0.5)'; // the bay joint
-    ctx.fillRect(w / 2 - 1, 0, 2, h);
-    crackAndMoss(ctx, w, h, wear, { cracks: 9, moss: 1.4 });
   });
 }
 

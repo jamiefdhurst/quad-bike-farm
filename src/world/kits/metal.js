@@ -161,7 +161,7 @@ export function paintedSteelTexture(random, base, rustAmount = 0.5, { wear = nul
 }
 
 /** Plain galvanised steel with no texture: the trailers' parts that merge into one mesh, and `galvanised()` where there is no canvas. */
-export const PLAIN_GALVANISED = new THREE.MeshStandardMaterial({ color: 0x9aa3a6, roughness: 0.45, metalness: 0.6 });
+export const GALVANISED_FALLBACK = new THREE.MeshStandardMaterial({ color: 0x9aa3a6, roughness: 0.45, metalness: 0.6 });
 
 let galvTex = null;
 
@@ -171,7 +171,7 @@ let galvTex = null;
  */
 export function galvanised() {
   if (galvTex) return galvTex;
-  if (typeof document === 'undefined') return (galvTex = PLAIN_GALVANISED);
+  if (typeof document === 'undefined') return (galvTex = GALVANISED_FALLBACK);
   const c = document.createElement('canvas');
   c.width = c.height = 128;
   const g = c.getContext('2d');

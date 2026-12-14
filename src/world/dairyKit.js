@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { corrugatedTexture, blockTexture, worldBox } from './outbuildingProps.js';
 import { paintedTexture, doorTexture, barrelTexture, woodTexture } from './neighbourTextures.js';
-import { stainlessTexture, slurryWallTexture, slurryCrustTexture, rollerShutterTexture, lettered } from './dairyTextures.js';
+import { stainlessTexture, slurryCrustTexture, rollerShutterTexture, lettered } from './dairyTextures.js';
 import { galvanisedTexture } from './kits/metal.js';
 import { concreteTexture } from './kits/concrete.js';
 
@@ -35,7 +35,7 @@ export function dairyMaterials(random, concrete) {
     muck: std({ color: 0x2b2216, roughness: 0.35 }),
     timber: std({ map: woodTexture(random, [128, 120, 108]), roughness: 0.95 }),
     shutter: std({ map: rollerShutterTexture(random), metalness: 0.4, roughness: 0.5 }),
-    slurryWall: std({ map: slurryWallTexture(random), roughness: 0.95, side: THREE.DoubleSide }),
+    slurryWall: std({ map: concreteTexture(random, 'panel'), roughness: 0.95, side: THREE.DoubleSide }),
     slurryCrust: std({ map: slurryCrustTexture(random), roughness: 0.6 }),
     danger: std({ map: lettered(['DANGER', 'SLURRY', 'Gas. Deep. Keep out'], { sizes: [46, 40, 17] }), roughness: 0.6 }),
     collect: std({ map: lettered(['MILK', 'COLLECTION', 'POINT'], { ground: '#e9e6dc', sizes: [36, 30, 30], w: 256, h: 160 }), roughness: 0.6 }),

@@ -1,5 +1,5 @@
-// Painted canvases for a dairy yard (dairyKit.js, #569): brushed stainless, the slurry store's panel wall and its crust, a roller shutter, a warning
-// board and a lettered label (its galvanised steel and scraped concrete are kinds in kits/metal.js and kits/concrete.js). Nothing is loaded: each is
+// Painted canvases for a dairy yard (dairyKit.js, #569): brushed stainless, the slurry store's crust, a roller shutter, a warning board and a
+// lettered label (its galvanised steel, scraped concrete and the slurry store's panels are kinds in kits/metal.js and kits/concrete.js). Nothing is loaded: each is
 // drawn once at build time from the props' seeded random, one tile being the size its comment gives so worldBox can lay it over any shape. Lettering
 // is made up and sits on flat faces.
 
@@ -24,36 +24,6 @@ export function stainlessTexture(random) {
       ctx.fillStyle = 'rgba(245,244,236,0.2)';
       ctx.fillRect(random() * w * 0.8, random() * h, 20 + random() * 80, 2 + random() * 5);
     }
-  });
-}
-
-/** A slurry store's wall of precast panels: 2.4 m wide, joints and two rows of bolts, a dark stain down from the top and green at the foot. One tile is 2.4 m across by 3.6 m. */
-export function slurryWallTexture(random) {
-  return canvasTexture(256, 384, (ctx, w, h) => {
-    ctx.fillStyle = '#9b9890';
-    ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 120; i++) {
-      ctx.fillStyle = `rgba(${random() < 0.5 ? '255,255,250' : '50,48,40'},${0.03 + random() * 0.06})`;
-      ctx.fillRect(random() * w, random() * h, 3 + random() * 30, 1 + random() * 8);
-    }
-    for (let i = 0; i < 16; i++) {
-      const x = random() * w;
-      const g = ctx.createLinearGradient(0, 0, 0, h * (0.3 + random() * 0.5));
-      g.addColorStop(0, 'rgba(58,46,30,0.42)');
-      g.addColorStop(1, 'rgba(58,46,30,0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(x, 0, 2 + random() * 9, h);
-    }
-    const foot = ctx.createLinearGradient(0, h * 0.78, 0, h);
-    foot.addColorStop(0, 'rgba(70,92,48,0)');
-    foot.addColorStop(1, 'rgba(70,92,48,0.5)');
-    ctx.fillStyle = foot;
-    ctx.fillRect(0, h * 0.78, w, h * 0.22);
-    ctx.fillStyle = 'rgba(30,28,24,0.7)';
-    ctx.fillRect(0, 0, 4, h);
-    ctx.fillRect(w - 2, 0, 2, h);
-    ctx.fillStyle = 'rgba(40,38,34,0.6)';
-    for (const y of [h * 0.18, h * 0.82]) for (let x = 24; x < w; x += 52) ctx.fillRect(x, y, 5, 5);
   });
 }
 

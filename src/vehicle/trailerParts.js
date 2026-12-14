@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { PLAIN_GALVANISED } from '../world/kits/metal.js';
+import { GALVANISED_FALLBACK } from '../world/kits/metal.js';
 import { treadTyre } from './detail/tread.js';
 import { boltsMesh, boltCircle } from './detail/fixings.js';
 import { cableGeometry } from './detail/cables.js';
@@ -13,7 +13,7 @@ import { bentTube, rod } from './quadGeometry.js';
 export const PART_MAT = {
   steel: new THREE.MeshStandardMaterial({ color: 0x4a4c4e, roughness: 0.55, metalness: 0.5 }),
   paint: new THREE.MeshStandardMaterial({ color: 0x2f4a3a, roughness: 0.6, metalness: 0.3 }), // chassis green, a bit chipped looking
-  galv: PLAIN_GALVANISED,
+  galv: GALVANISED_FALLBACK,
   rubber: new THREE.MeshStandardMaterial({ color: 0x1a1917, roughness: 0.95 }),
   tread: new THREE.MeshStandardMaterial({ color: 0x141312, roughness: 1 }),
   rim: new THREE.MeshStandardMaterial({ color: 0x8a2f24, roughness: 0.6 }),

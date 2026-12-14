@@ -90,7 +90,7 @@ describe('the kits by thing (#1414)', () => {
       for (const [make, kinds] of [[stoneTexture, STONE_KINDS], [concreteTexture, CONCRETE_KINDS], [galvanisedTexture, GALVANISED_KINDS]]) {
         for (const kind of kinds) {
           calls.length = 0;
-          expect(make(createRandom(1), kind).image, kind).toBeTruthy();
+          expect(make(createRandom(1), kind, { wear: createRandom(2) }).image, kind).toBeTruthy(); // the hardstanding weathers from a stream of its own
           expect(calls.length, kind).toBeGreaterThan(20);
         }
         expect(() => make(createRandom(1), 'marble')).toThrow(/marble/);
@@ -99,7 +99,7 @@ describe('the kits by thing (#1414)', () => {
       globalThis.document = was;
     }
     expect(STONE_KINDS).toEqual(['rubble', 'dressed', 'old', 'new', 'slate', 'gritstone', 'pit']);
-    expect(CONCRETE_KINDS).toEqual(['floor', 'slab', 'poured', 'precast', 'scraped']);
+    expect(CONCRETE_KINDS).toEqual(['floor', 'slab', 'poured', 'precast', 'scraped', 'panel', 'hardstanding']);
     expect(GALVANISED_KINDS).toEqual(['spangle', 'plain', 'bright', 'dull']);
   });
 });

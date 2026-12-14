@@ -120,11 +120,6 @@
       "why": "the lettering font for boards and signs"
     },
     {
-      "file": "src/world/dairyTextures.js",
-      "name": "slurryWallTexture",
-      "why": "the slurry store's precast panels: the dairy's one"
-    },
-    {
       "file": "src/world/driveProps.js",
       "name": "buildReflectorPosts",
       "why": "the drive's reflector posts, roadside markers and the only ones"

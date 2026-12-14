@@ -6,9 +6,12 @@
 //   poured    pale poured concrete with pits, a hairline crack and damp at the foot (the village, the lane, the bridges, the Moor)
 //   precast   weathered precast with air holes, damp streaks, algae at the foot and a shutter seam (the yard's kit, the entrance, the bays, the fuel tank)
 //   scraped   scraped and hosed every day, the blade's ridges and long damp streaks (the dairy)
+//   panel     a slurry store's precast panels with joints, bolts, a stain from the top and green at the foot (the dairy)
+//   hardstanding  an old slab gone grey-green, cracked and mossed, a broken corner (`wear` its weathering stream; the Old Pit's container)
 
 import { canvasTexture } from '../outbuildingProps.js';
 import { paintConcrete } from './concretePaint.js';
+import { crackAndMoss } from '../quarryTextures.js';
 
 const rgb = (r, g, b) => `rgb(${r},${g},${b})`;
 const grain = (ctx, w, h, random, n, alpha = 0.08) => {
@@ -151,10 +154,78 @@ function scraped(random) {
   });
 }
 
-const KINDS = { floor, slab, poured, precast, scraped };
+/** A slurry store's wall of precast panels: 2.4 m wide, joints and two rows of bolts, a dark stain down from the top and green at the foot. One tile is 2.4 m across by 3.6 m. */
+function panel(random) {
+  return canvasTexture(256, 384, (ctx, w, h) => {
+    ctx.fillStyle = '#9b9890';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 120; i++) {
+      ctx.fillStyle = `rgba(${random() < 0.5 ? '255,255,250' : '50,48,40'},${0.03 + random() * 0.06})`;
+      ctx.fillRect(random() * w, random() * h, 3 + random() * 30, 1 + random() * 8);
+    }
+    for (let i = 0; i < 16; i++) {
+      const x = random() * w;
+      const g = ctx.createLinearGradient(0, 0, 0, h * (0.3 + random() * 0.5));
+      g.addColorStop(0, 'rgba(58,46,30,0.42)');
+      g.addColorStop(1, 'rgba(58,46,30,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x, 0, 2 + random() * 9, h);
+    }
+    const foot = ctx.createLinearGradient(0, h * 0.78, 0, h);
+    foot.addColorStop(0, 'rgba(70,92,48,0)');
+    foot.addColorStop(1, 'rgba(70,92,48,0.5)');
+    ctx.fillStyle = foot;
+    ctx.fillRect(0, h * 0.78, w, h * 0.22);
+    ctx.fillStyle = 'rgba(30,28,24,0.7)';
+    ctx.fillRect(0, 0, 4, h);
+    ctx.fillRect(w - 2, 0, 2, h);
+    ctx.fillStyle = 'rgba(40,38,34,0.6)';
+    for (const y of [h * 0.18, h * 0.82]) for (let x = 24; x < w; x += 52) ctx.fillRect(x, y, 5, 5);
+  });
+}
+
+/**
+ * The container's hardstanding (#1003), one tile 4 m square: an old concrete slab gone grey-green, cracked and mossed, weeds in the cracks, a broken
+ * corner showing the hardcore under it and rust stains where something stood.
+ */
+function hardstanding(random, { wear } = {}) {
+  return canvasTexture(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#817f74';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 9; i++) {
+      const x = random() * w;
+      const y = random() * h;
+      const r = 20 + random() * 40;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, `rgba(${random() < 0.5 ? '84,96,60' : '62,60,52'},0.35)`); // green and dark weathering in broad patches
+      g.addColorStop(1, 'rgba(70,80,56,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    for (let i = 0; i < 1600; i++) {
+      ctx.fillStyle = `rgba(${random() > 0.5 ? '178,176,166' : '82,82,76'},${0.08 + random() * 0.2})`;
+      ctx.fillRect(random() * w, random() * h, 1 + random() * 2, 1 + random() * 2);
+    }
+    for (let i = 0; i < 4; i++) {
+      const x = random() * w;
+      const y = random() * h;
+      const r = 14 + random() * 22;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, 'rgba(118,62,30,0.35)'); // rust stains
+      g.addColorStop(1, 'rgba(118,62,30,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    ctx.fillStyle = 'rgba(60,58,52,0.5)'; // the bay joint
+    ctx.fillRect(w / 2 - 1, 0, 2, h);
+    crackAndMoss(ctx, w, h, wear, { cracks: 9, moss: 1.4 });
+  });
+}
+
+const KINDS = { floor, slab, poured, precast, scraped, panel, hardstanding };
 export const CONCRETE_KINDS = Object.keys(KINDS);
 
-/** A concrete texture of `kind` (one of `CONCRETE_KINDS`), drawn from `random`; `options` go to the kind (floor's `repeat`, slab's `metres`). */
+/** A concrete texture of `kind` (one of `CONCRETE_KINDS`), drawn from `random`; `options` go to the kind (floor's `repeat`, slab's `metres`, hardstanding's `wear`). */
 export function concreteTexture(random, kind, options) {
   const make = KINDS[kind];
   if (!make) throw new Error(`no concrete of kind "${kind}": ${CONCRETE_KINDS.join(', ')}`);

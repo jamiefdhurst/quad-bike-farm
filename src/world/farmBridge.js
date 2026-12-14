@@ -18,7 +18,7 @@ export const FARM_BRIDGE_SIZE = {
 };
 
 /** Steel tube rails, painted once and rusting: a faded green-grey paint, bare and rusty where it has worn through at the joints and along the tops. */
-function paintedSteelTexture(random) {
+function railSteelTexture(random) {
   return canvasTexture(128, 128, (ctx, w, h) => {
     ctx.fillStyle = '#5f736b';
     ctx.fillRect(0, 0, w, h);
@@ -105,7 +105,7 @@ export function buildFarmBridge(c) {
   const stone = new THREE.MeshStandardMaterial({ map: stoneTexture(random), roughness: 0.95 });
   const concrete = new THREE.MeshStandardMaterial({ map: concreteTexture(random, 'poured'), roughness: 0.9 });
   const timber = new THREE.MeshStandardMaterial({ map: woodTexture(random, [92, 74, 54]), roughness: 0.92 });
-  const steel = new THREE.MeshStandardMaterial({ map: paintedSteelTexture(random), roughness: 0.7, metalness: 0.3 });
+  const steel = new THREE.MeshStandardMaterial({ map: railSteelTexture(random), roughness: 0.7, metalness: 0.3 });
   const iron = new THREE.MeshStandardMaterial({ color: 0x4a4540, roughness: 0.8, metalness: 0.4 });
     const plate = new THREE.MeshStandardMaterial({ map: plateTexture(), roughness: 0.5 });
   const litterMat = new THREE.MeshStandardMaterial({ map: litterTexture(random), roughness: 1, alphaTest: 0.4, polygonOffset: true, polygonOffsetFactor: -2 });
