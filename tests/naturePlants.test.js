@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { LAYOUT } from '../src/world/layout.js';
 import { pointInPolygon } from '../src/world/polygons.js';
 import { riversidePlaces, RIVERSIDE_COUNTS } from '../src/world/riverPlaces.js';
-import { ATLAS, drawPlantAtlas, reedModel, rushModel, sedgeModel, tussockModel, thistleModel, dockModel, cowpatModel } from '../src/world/riverPlants.js';
+import { ATLAS, drawPlantAtlas, reedModel, rushModel, sedgeModel, tussockModel, thistleModel, dockModel, cowpatModel } from '../src/world/kits/nature.js';
 import { frondGeometry } from '../src/world/hillProps.js';
 import { seeded } from '../src/world/propStreams.js';
 import { fakeCanvas } from './helpers/vehicleModels.js';

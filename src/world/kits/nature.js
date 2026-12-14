@@ -1,3 +1,6 @@
+// The nature kit (#1688): rocks, stones and plants, which every place takes from here rather than building its own (the rule of two, looks.md).
+// The rocks came from the Old Pit (#1004) and the plants from the river's wet edge (#999).
+//
 // The wet edge's and the grazed meadow's plants (#999), built once for every wet edge: a reed with flat streaked blades and a buff plume, a soft rush,
 // a sedge, a meadow tussock, a spear thistle, a broad-leaved dock, a cowpat and a loose stone. They share one texture (`plantAtlas`): a reed blade
 // greening to straw at its tip, a plume, a rush stem, a sedge blade, a thistle's spiny leaf, a dock's leaf and a white patch, which a part with only a
@@ -5,8 +8,12 @@
 // added a young birch (`birchModel`), with a bark column and a spray of birch leaves in the atlas, and use the reeds, rushes, sedge and tussocks too.
 
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { canvasTexture } from './outbuildingProps.js';
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { canvasTexture } from '../outbuildingProps.js';
+import { streamFor } from '../propStreams.js';
+import { stoneTexture } from './stone.js';
+
+const TAU = Math.PI * 2;
 
 /** The atlas's columns, as [u0, u1] across it; v runs 0 at a blade's foot to 1 at its tip. `white` is a patch of plain white for coloured parts. */
 export const ATLAS = { blade: [0, 0.125], plume: [0.125, 0.25], rush: [0.25, 0.375], sedge: [0.375, 0.5], thistle: [0.5, 0.625], dock: [0.625, 0.75], bark: [0.75, 0.8], white: [0.8, 0.9], birch: [0.9, 1] };
@@ -388,6 +395,73 @@ export function cowpatModel(random) {
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.computeVertexNormals();
   return g;
+}
+
+/** A smooth value-noise-ish wobble of a direction, 0..1: a few sines of the unit vector, so two vertices at one place always agree. */
+const lump = (x, y, z, k) => 0.5 + 0.25 * Math.sin(x * 3.1 * k + y * 1.7 + z * 2.3) + 0.15 * Math.sin(y * 5.3 * k - x * 2.9 + z * 4.1) + 0.1 * Math.sin(z * 8.7 * k + x * 6.3 - y * 3.7);
+
+/**
+ * A rock: a closed, welded icosphere (its vertices shared, so no cracks) pushed about by a smooth lump, a few flat faces cut into it where a
+ * quarried stone has split, its underside flattened, smooth normals and a tint that drifts across it. About 1 m across, base near y = 0. Its uvs
+ * (#1004) lay the stone texture on it a tile a metre from the side each part faces; the tint goes over the texture.
+ */
+export function rockGeometry(random, detail = 3) {
+  let geo = new THREE.IcosahedronGeometry(0.5, detail);
+  geo.deleteAttribute('normal');
+  geo.deleteAttribute('uv');
+  geo = mergeVertices(geo, 1e-4);
+  const p = geo.attributes.position;
+  const seed = random() * 20;
+  const planes = [];
+  for (let i = 0; i < 3 + Math.floor(random() * 3); i++) {
+    const t = random() * TAU;
+    const u = random() * 2 - 1;
+    const r = Math.sqrt(1 - u * u);
+    planes.push({ n: [r * Math.cos(t), u * 0.8, r * Math.sin(t)], d: 0.27 + random() * 0.1 });
+  }
+  // A tint over the texture: grey, darker grey, iron-stained and pale. (They were the stone's whole colour, in linear terms, which lit pale as chalk.)
+  const tint = [[0.98, 0.94, 0.88], [0.8, 0.8, 0.82], [1.0, 0.84, 0.68], [1.06, 1.02, 0.94]][Math.floor(random() * 4)];
+  const squash = 0.7 + random() * 0.3;
+  const colors = new Float32Array(p.count * 3);
+  const uvs = new Float32Array(p.count * 2);
+  for (let i = 0; i < p.count; i++) {
+    const nx = p.getX(i) * 2;
+    const ny = p.getY(i) * 2;
+    const nz = p.getZ(i) * 2;
+    const k = 0.78 + 0.5 * lump(nx + seed, ny, nz - seed, 1);
+    let x = nx * 0.5 * k;
+    let y = ny * 0.5 * k * squash;
+    let z = nz * 0.5 * k;
+    for (const { n, d } of planes) {
+      const over = x * n[0] + y * n[1] + z * n[2] - d;
+      if (over > 0) {
+        x -= n[0] * over;
+        y -= n[1] * over;
+        z -= n[2] * over;
+      }
+    }
+    y = Math.max(y, -0.2);
+    p.setXYZ(i, x, y + 0.2, z);
+    const v = 0.88 + 0.24 * lump(x * 2.3 + seed, y * 2.3, z * 2.3, 2.2);
+    colors.set([tint[0] * v, tint[1] * v, tint[2] * v], i * 3);
+    // Laid from whichever side it faces, as a box is mapped: no seam, and only the faces between two sides take it a little askew.
+    const [ax, ay, az] = [Math.abs(nx), Math.abs(ny), Math.abs(nz)];
+    uvs.set(ay >= ax && ay >= az ? [x + seed, z] : ax >= az ? [z + 0.37, y + seed] : [x + 0.71, y - seed], i * 2);
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/** The rocks' material (#1004): the stone texture of `kind` (kits/stone.js) under each rock's own tint, lit like the world. One for every stone in a place. */
+export function rockMaterial(random = streamFor('pitStoneTexture'), kind = 'pit') {
+  return new THREE.MeshStandardMaterial({ map: stoneTexture(random, kind), vertexColors: true, roughness: 0.95, metalness: 0 });
+}
+
+/** A chip of stone or gravel: a 20-faced lump a metre across, to be scaled down and flattened by its instance (the Old Pit's lane entrance's chippings). */
+export function chippingGeometry() {
+  return new THREE.IcosahedronGeometry(1, 0);
 }
 
 /** A loose stone or cobble: a rounded lump, flattened, grey-brown. */

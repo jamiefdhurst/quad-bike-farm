@@ -325,16 +325,5 @@
       "why": "where Back Lane's drains go, as numbers; builds nothing (backLaneProps lays the ground kit's road grate there)"
     }
   ],
-  "toGo": [
-    {
-      "file": "src/world/quarryProps.js",
-      "name": "pitStoneMaterial",
-      "issue": 1688
-    },
-    {
-      "file": "src/world/riverPlants.js",
-      "name": "stoneModel",
-      "issue": 1688
-    }
-  ]
+  "toGo": []
 }

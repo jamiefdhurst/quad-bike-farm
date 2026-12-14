@@ -3,7 +3,7 @@ import { fakeCanvas } from './helpers/vehicleModels.js';
 import { createRandom } from '../src/core/random.js';
 
 vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-const { rockGeometry } = await import('../src/world/quarryProps.js');
+const { rockGeometry } = await import('../src/world/kits/nature.js');
 
 describe("the gravel pit's rocks", () => {
   const rocks = [1, 2, 3, 4, 5, 6].map((seed) => rockGeometry(createRandom(seed)));
