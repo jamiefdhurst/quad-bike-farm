@@ -3031,7 +3031,7 @@ function addDungarees(rig, style, unders) {
   // From her covered body, as the tops are: bridged across her cleavage, so the bib is too.
   const data = bodyData(rig, body, { cover: true });
   // Clear of all she has on under it: her polo shows between an open plaid's fronts, over the bib's top.
-  const shells = unders.filter((u) => u?.built).map((u) => u.built.shell);
+  const shells = unders.filter(Boolean).map((u) => u.shell());
   const top = shells.length ? { verts: shells.flatMap((s) => s.verts), tris: [] } : null;
   let base = 0;
   for (const s of shells) {
@@ -3054,6 +3054,36 @@ function addDungarees(rig, style, unders) {
   finish(rig, mesh, ['bottoms', 'dungarees', { legs: built.legs, uHem, tuckU: DUNGAREES.tuckFrom, metal: built.metal }, null]);
   // Under a jumper or a wax jacket the bib, which hangs off her below her bust, is drawn in under it as far as it needs.
   return { data, built, spec: DUNGAREES, mesh, pristine: shell.verts.map((v) => [v.rest, v.bind]), applied: [], wanted: [], tuck: { most: 0.035, gap: 0.005 }, hideEdges: true };
+}
+
+/**
+ * The tops under dungarees as their bib and straps are laid over them (#1834): `outer` (a second polo if `outerButtoned`) and her `polo`,
+ * each { key, shell() } or null. A polo with buttons undone is taken as done up, tucked as it is under the top over it. A button done or
+ * undone cut its V again and moved its points all down her by a hair, so the dungarees laid over it were built again: 3.6 to 5.1 s over
+ * them against 0.7 s over jeans. Laid over it done up, they are kept through its buttons, the same to the bit as a fresh fitting's. Its
+ * V is above the bib, and what of it comes under the bib is tucked in behind it as before (tuckUnder).
+ */
+function bibUnders(outer, outerButtoned, polo) {
+  const over = laidAs(outer, outerButtoned, null);
+  return [over, laidAs(polo, true, polo?.wanted.length ? over : null)];
+}
+
+/** One top under dungarees (bibUnders): as it is, or done up if `buttoned` and undone, and tucked again under `over` if that is done up. */
+function laidAs(top, buttoned, over) {
+  if (!top?.built) return null;
+  const undone = buttoned && top.spec.open > 0;
+  // Before the dungarees a top is tucked under the top over it at most (wearBody): her polo under a plaid or a second polo. A buttoned one
+  // by its cut done up, which is all of it they are laid on: done up already, built as that cut is.
+  const key = `${buttoned ? JSON.stringify({ ...top.spec, open: 0 }) : top.gen}${over ? `<${over.key}` : ''}`;
+  if (!undone && !over?.redone) return { key, shell: () => top.built.shell };
+  let shell = null;
+  const make = () => {
+    const from = undone ? buildTop(top.data, { ...top.spec, open: 0 }).shell : top.built.shell;
+    const out = { ...from, verts: from.verts.map((v, i) => (undone ? { ...v } : { ...v, rest: top.pristine[i][0], bind: top.pristine[i][1] })) };
+    if (over) tuckSleeves(out, over.shell(), top.data, top.tuck);
+    return out;
+  };
+  return { key, redone: true, shell: () => (shell ??= make()) };
 }
 
 /** Per-vertex normals for plain arrays (each vertex the sum of its faces). */
@@ -3168,7 +3198,8 @@ function wearBody(rig, outfit) {
   if (polo && outer) tuckUnder(polo, outer);
   // The dungarees over it, before anything goes over them: their bib stood clear of it and their straps laid on it, it tucked in behind them.
   const under = outer ?? polo;
-  const dungarees = dung ? wear(rig, 'dungarees', [style.dungareesColour ?? null, !!style.strapDown, !!style.sideOpen, sig(outer), sig(polo)], () => addDungarees(rig, style, [outer, polo])) : null;
+  const laid = dung ? bibUnders(outer, kind === 'doublePolo', polo) : null;
+  const dungarees = dung ? wear(rig, 'dungarees', [style.dungareesColour ?? null, !!style.strapDown, !!style.sideOpen, ...laid.map((u) => u?.key ?? '-')], () => addDungarees(rig, style, laid)) : null;
   if (dungarees && under) tuckUnder(under, dungarees);
   if (dungarees && polo && outer) tuckUnder(polo, dungarees);
   const cardigan = cardiganOn ? wearTop(rig, 'cardigan', style.cardigan, cardiganCut(style, sleevesUp)) : null;
