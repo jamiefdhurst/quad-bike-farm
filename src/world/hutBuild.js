@@ -5,7 +5,7 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { worldBox, corrugatedTexture, canvasTexture } from './outbuildingProps.js';
+import { corrugatedTexture, canvasTexture } from './outbuildingProps.js';
 import { timberTexture, plank } from './kits/timber.js';
 import { HUT_INSIDE, hutShape } from './hut.js';
 import { createRandom } from '../core/random.js';

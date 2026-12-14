@@ -4,7 +4,6 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { worldBox } from './outbuildingProps.js';
 import { drystoneWall } from './kits/walls.js';
 import { timberTexture } from './kits/timber.js';
 import { addPieces } from './kits/gates.js';
