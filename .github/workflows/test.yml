@@ -96,6 +96,11 @@ jobs:
       # A runner is two or three times slower than a laptop, so the heavy model tests need longer than the 5 s default.
       - name: Test
         run: npm test -- --testTimeout=30000 --shard=${{ matrix.shard }}/3
+      # ESLint, the import cycles and the copy-paste check (tools/lint.mjs, #1883): about 5 s, so one shard runs it. A certified PR skips it with
+      # the shards, as tools/certify.mjs runs it with the unit tests.
+      - name: Lint
+        if: matrix.shard == 1
+        run: npm run lint
 
   # Two jobs side by side, each loading the game once (tools/smoke.mjs, SMOKE_PART): load plays the build and holds the frame to its budget, then
   # runs the weather phases; play runs on the dev server, makes the girls and sound run, does every action, verb, prompt, ride and scene, and
