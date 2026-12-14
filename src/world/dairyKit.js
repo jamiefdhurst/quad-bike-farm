@@ -6,8 +6,10 @@
 // `fixedBox(x, y, z, hx, hy, hz, yaw)` makes each collider.
 
 import * as THREE from 'three';
-import { corrugatedTexture, blockTexture, worldBox } from './outbuildingProps.js';
-import { paintedTexture, doorTexture, barrelTexture, woodTexture } from './neighbourTextures.js';
+import { corrugatedTexture, worldBox } from './outbuildingProps.js';
+import { blockTexture } from './kits/walls.js';
+import { doorTexture, barrelTexture } from './neighbourTextures.js';
+import { timberTexture } from './kits/timber.js';
 import { stainlessTexture, slurryCrustTexture, rollerShutterTexture, lettered } from './dairyTextures.js';
 import { galvanisedTexture } from './kits/metal.js';
 import { concreteTexture } from './kits/concrete.js';
@@ -23,8 +25,8 @@ export function dairyMaterials(random, concrete) {
     galv: std({ map: galvanisedTexture(random, 'spangle'), metalness: 0.55, roughness: 0.45 }),
     stainless: std({ map: stainlessTexture(random), metalness: 0.85, roughness: 0.28 }),
     scraped: std({ map: concreteTexture(random, 'scraped'), roughness: 0.95 }),
-    white: std({ map: paintedTexture(random, '#e6e4da'), roughness: 0.6 }),
-    green: std({ map: paintedTexture(random, '#2f5a3e'), roughness: 0.55 }),
+    white: std({ map: timberTexture(random, 'painted', '#e6e4da'), roughness: 0.6 }),
+    green: std({ map: timberTexture(random, 'painted', '#2f5a3e'), roughness: 0.55 }),
     door: std({ map: doorTexture(random, '#365c44'), roughness: 0.5 }),
     glass: std({ color: 0x1b2429, roughness: 0.15, metalness: 0.3 }),
     dark: std({ color: 0x151412, roughness: 0.95 }),
@@ -33,7 +35,7 @@ export function dairyMaterials(random, concrete) {
     drum: std({ map: barrelTexture(), color: 0x2a5aa0, roughness: 0.5 }),
     washer: std({ color: 0xc8312c, roughness: 0.5 }),
     muck: std({ color: 0x2b2216, roughness: 0.35 }),
-    timber: std({ map: woodTexture(random, [128, 120, 108]), roughness: 0.95 }),
+    timber: std({ map: timberTexture(random, 'bare', [128, 120, 108]), roughness: 0.95 }),
     shutter: std({ map: rollerShutterTexture(random), metalness: 0.4, roughness: 0.5 }),
     slurryWall: std({ map: concreteTexture(random, 'panel'), roughness: 0.95, side: THREE.DoubleSide }),
     slurryCrust: std({ map: slurryCrustTexture(random), roughness: 0.6 }),

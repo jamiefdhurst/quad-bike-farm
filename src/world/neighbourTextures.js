@@ -1,56 +1,10 @@
-// Painted canvases for the neighbour's yard (neighbourFarmProps.js): grained and painted timber, the front door, sash windows, ribbed
+// Painted canvases for the neighbour's yard (neighbourFarmProps.js): the front door, sash windows, ribbed
 // plastic bins and a barrel, bark and sawn log ends, and the postbox's face. Nothing is loaded: each is drawn once at build time from the
 // props' seeded random, one tile being a metre (or the size named) so worldBox can lay it over any shape.
 
 import { canvasTexture } from './outbuildingProps.js';
 
 const rgb = (r, g, b) => `rgb(${Math.round(r)},${Math.round(g)},${Math.round(b)})`;
-
-/** Bare timber: long grain streaks, a few knots and a darker weathered cast. `base` is [r, g, b]. One tile is a metre across. */
-export function woodTexture(random, base = [112, 86, 58]) {
-  return canvasTexture(256, 256, (ctx, w, h) => {
-    ctx.fillStyle = rgb(...base);
-    ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 220; i++) {
-      const x = random() * w;
-      const shade = (random() - 0.5) * 46;
-      ctx.fillStyle = `rgba(${shade > 0 ? '255,240,215' : '30,20,10'},${Math.abs(shade) / 160})`;
-      ctx.fillRect(x, 0, 1 + random() * 2, h);
-    }
-    for (let i = 0; i < 4; i++) {
-      const x = random() * w;
-      const y = random() * h;
-      ctx.strokeStyle = 'rgba(40,26,14,0.5)';
-      ctx.lineWidth = 1;
-      for (let r = 2; r < 9; r += 2) {
-        ctx.beginPath();
-        ctx.ellipse(x, y, r * 0.7, r * 1.6, 0, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-    }
-    ctx.fillStyle = 'rgba(30,22,14,0.35)'; // plank joints every quarter metre across
-    for (let x = 0; x < w; x += w / 4) ctx.fillRect(x, 0, 2, h);
-  });
-}
-
-/** Gloss paint on wood: the colour with brush streaks along the grain, the wood showing through where it has flaked and at the edges. */
-export function paintedTexture(random, colour = '#e9e6dc') {
-  return canvasTexture(256, 256, (ctx, w, h) => {
-    ctx.fillStyle = colour;
-    ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 160; i++) {
-      ctx.fillStyle = `rgba(${random() < 0.5 ? '255,255,255' : '0,0,0'},${0.03 + random() * 0.06})`;
-      ctx.fillRect(random() * w, 0, 1 + random() * 2, h);
-    }
-    for (let i = 0; i < 14; i++) {
-      ctx.fillStyle = `rgba(${96 + random() * 30},${78 + random() * 24},${56},${0.35 + random() * 0.3})`;
-      ctx.fillRect(random() * w, random() * h, 2 + random() * 5, 3 + random() * 14);
-    }
-    ctx.fillStyle = 'rgba(70,60,45,0.4)';
-    ctx.fillRect(0, 0, 3, h);
-    ctx.fillRect(w - 3, 0, 3, h);
-  });
-}
 
 /** The front door, one tile being the whole door (0.9 by 2.05 m): four raised panels, a brass letterbox and a lock plate, in `colour`. */
 export function doorTexture(random, colour = '#2d4a3a') {

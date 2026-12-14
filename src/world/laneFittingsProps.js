@@ -8,7 +8,7 @@ import { bendBins } from './aRoadFittings.js';
 import { makeVillageMaterials } from './villageMaterials.js';
 import { buildCottage } from './villageBuildings.js';
 import { gateLeaf, gatePost } from './kits/gates.js';
-import { woodTexture } from './neighbourTextures.js';
+import { timberTexture } from './kits/timber.js';
 import { worldBox } from './outbuildingProps.js';
 import { stoneTexture } from './kits/stone.js';
 import * as furniture from './roadFurniture.js';
@@ -82,8 +82,8 @@ export function buildLaneFittings(c) {
   }
 
   // One more field gateway in her hedge (none at the small farm's track, which is open, #1082): a timber post each side and a shut five-bar leaf between, the leaf hung from the south post.
-  const wood = new THREE.MeshStandardMaterial({ map: woodTexture(random, [128, 120, 108]), roughness: 0.95 });
-  const postWood = new THREE.MeshStandardMaterial({ map: woodTexture(random), roughness: 0.9 });
+  const wood = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [128, 120, 108]), roughness: 0.95 });
+  const postWood = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare'), roughness: 0.9 });
   const iron = new THREE.MeshStandardMaterial({ color: 0x24282a, metalness: 0.6, roughness: 0.5 });
   for (const g of F.gateways) {
     const y = heights.heightAt(g.x, g.z);

@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { worldBox } from './outbuildingProps.js';
-import { woodTexture } from './neighbourTextures.js';
+import { timberTexture } from './kits/timber.js';
 import { bag, put, restingHeight } from './yardKit.js';
 import { galvanisedTexture } from './kits/metal.js';
 import { concreteTexture } from './kits/concrete.js';
@@ -108,7 +108,7 @@ export function buildYardLights({ scene, layout, heights, fixedBox, random }) {
   // On the pole behind the tanks, its head out on an arm over the yard (south, the way the tanks' labels face).
   const pole = poleSpot(layout);
   const y0 = restingHeight(ground, pole.x, pole.z, 0.3, 0.3);
-  const timber = new THREE.MeshStandardMaterial({ map: woodTexture(random, [66, 52, 38]), roughness: 0.95 }); // creosoted
+  const timber = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [66, 52, 38]), roughness: 0.95 }); // creosoted
   const concrete = new THREE.MeshStandardMaterial({ map: concreteTexture(random, 'precast'), roughness: 0.95 });
   const b = bag();
   b.add(timber, put(new THREE.CylinderGeometry(POLE.r * 0.85, POLE.r, POLE.h, 10), pole.x, y0 + POLE.h / 2 - 0.4, pole.z));

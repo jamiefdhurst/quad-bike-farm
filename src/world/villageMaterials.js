@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { corrugatedTexture } from './outbuildingProps.js';
 import { stoneTexture } from './kits/stone.js';
 import { concreteTexture } from './kits/concrete.js';
-import { woodTexture, paintedTexture, doorTexture, sashTexture } from './neighbourTextures.js';
+import { doorTexture, sashTexture } from './neighbourTextures.js';
+import { timberTexture } from './kits/timber.js';
 import { slateTexture } from './neighbourFarmProps.js';
 import { brickTexture, clayTileTexture, thatchTexture, pavingTexture, hedgeTexture, phoneGlassTexture } from './villageTextures.js';
 
@@ -18,14 +19,14 @@ export function makeVillageMaterials(random, { doorColours = [], renders = [] } 
     stone: new THREE.MeshStandardMaterial({ map: stoneTexture(random), roughness: 0.95 }),
     brick: new THREE.MeshStandardMaterial({ map: brickTexture(random), roughness: 0.92 }),
     brickDark: std(0x6b3a2c),
-    render: new THREE.MeshStandardMaterial({ map: paintedTexture(random, '#e4dcc4'), roughness: 0.9 }),
+    render: new THREE.MeshStandardMaterial({ map: timberTexture(random, 'painted', '#e4dcc4'), roughness: 0.9 }),
     renders: {},
     slate: new THREE.MeshStandardMaterial({ map: slateTexture(random), roughness: 0.8, side: THREE.DoubleSide }),
     clay: new THREE.MeshStandardMaterial({ map: clayTileTexture(random), roughness: 0.85, side: THREE.DoubleSide }),
     thatch: new THREE.MeshStandardMaterial({ map: thatchTexture(random), roughness: 1, side: THREE.DoubleSide }),
     tin: new THREE.MeshStandardMaterial({ map: corrugatedTexture(random, '#8d9294', 0.3), roughness: 0.7, metalness: 0.3, side: THREE.DoubleSide }),
-    timber: new THREE.MeshStandardMaterial({ map: woodTexture(random), roughness: 0.9 }),
-    weathered: new THREE.MeshStandardMaterial({ map: woodTexture(random, [128, 120, 108]), roughness: 0.95 }),
+    timber: new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare'), roughness: 0.9 }),
+    weathered: new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [128, 120, 108]), roughness: 0.95 }),
     paint: std(0xeeece4, { roughness: 0.5 }),
     paintDark: std(0x2b3a34, { roughness: 0.55 }),
     fascia: std(0xe8e5da, { roughness: 0.6 }),
@@ -58,7 +59,7 @@ export function makeVillageMaterials(random, { doorColours = [], renders = [] } 
     doors: {},
   };
   for (const c of doorColours) m.doors[c] = new THREE.MeshStandardMaterial({ map: doorTexture(random, c), roughness: 0.5 });
-  for (const c of renders) m.renders[c] = new THREE.MeshStandardMaterial({ map: paintedTexture(random, c), roughness: 0.9 });
+  for (const c of renders) m.renders[c] = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'painted', c), roughness: 0.9 });
   m.setNight = (darkness) => {
     const k = Math.max(0, Math.min(1, (darkness - 0.3) / 0.5));
     m.glow.emissiveIntensity = k * 0.9;

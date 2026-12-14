@@ -7,8 +7,9 @@ import * as THREE from 'three';
 import { Parts, placement } from './parts.js';
 import { cladding, rustTexture, plateTexture } from './quarryTextures.js';
 import { galvanisedTexture, paintedSteelTexture } from './kits/metal.js';
-import { woodTexture } from './neighbourTextures.js';
-import { relicMaterials, boardedWindow, addBoards, addFoldingTable, addPlasticChair } from './relicKit.js';
+import { timberTexture } from './kits/timber.js';
+import { relicMaterials, addFoldingTable, addPlasticChair } from './relicKit.js';
+import { boardedWindow, addBoards } from './kits/timber.js';
 import { addPadlock } from './entranceKit.js';
 import { seeded } from './propStreams.js';
 
@@ -24,7 +25,7 @@ export function cabinMaterials(random, wear = random) {
     dark: lit({ color: 0x242422, roughness: 0.9 }),
     bar: lit({ map: galvanisedTexture(random, 'plain'), roughness: 0.5, metalness: 0.6 }),
     concrete: lit({ color: 0x8c8b84, roughness: 1 }),
-    wood: lit({ map: woodTexture(random, [118, 98, 74]), roughness: 0.95 }),
+    wood: lit({ map: timberTexture(random, 'bare', [118, 98, 74]), roughness: 0.95 }),
     plastic: lit({ color: 0xd2d2cc, roughness: 0.6 }),
     bucket: lit({ color: 0x4f6c84, roughness: 0.8 }), // the blue faded
     glass: new THREE.MeshStandardMaterial({ color: 0x4a5c60, roughness: 0.15, metalness: 0.2, transparent: true, opacity: 0.35, depthWrite: false }),

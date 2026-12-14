@@ -4,13 +4,11 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { worldBox } from './outbuildingProps.js';
-import { stoneTexture } from './kits/stone.js';
-import { woodTexture } from './neighbourTextures.js';
+import { drystoneWall } from './kits/walls.js';
+import { timberTexture } from './kits/timber.js';
 import { addPieces } from './kits/gates.js';
 import { fencePostPieces, fenceRailGeometry } from './kits/fencing.js';
 
-const WALL = { height: 1.1, thickness: 0.45, piece: 2.6, sink: 0.45, coping: 0.08 };
 const RAIL = { piece: 3, post: [0.14, 1.3, 0.14], rails: [0.42, 0.78, 1.14] }; // the fencing kit's rail posts and heavy rails
 
 /** Meshes from lists of geometries by material: one merged mesh each. */
@@ -33,59 +31,19 @@ export function placedBox(geo, x, y, z, yaw) {
 }
 
 /**
- * The garden plot's wall: round `layout.farmstead.garden`, 1.1 m high and 45 cm thick, in pieces that follow the ground, with a coping on the top and a gap
- * in the yard side for the gate. Returns the group (named for farDetail.js `SET_PIECE_NAMES`).
+ * The garden plot's wall: the walls kit's drystone wall round `layout.farmstead.garden`, with a gap in the yard side for the gate. Returns the group
+ * (named for farDetail.js `SET_PIECE_NAMES`).
  */
 export function buildGardenWall({ scene, layout, heights, fixedBox, random }) {
   const garden = layout.farmstead?.garden;
   if (!garden) return null;
-  const stone = new THREE.MeshStandardMaterial({ map: stoneTexture(random, 'rubble', { damp: false }), roughness: 0.95 });
-  const cap = new THREE.MeshStandardMaterial({ color: 0x7d7a70, roughness: 0.9 });
-  const stones = [];
-  const caps = [];
   const sides = [
     { from: [garden.minX, garden.minZ], to: [garden.maxX, garden.minZ] },
     { from: [garden.maxX, garden.minZ], to: [garden.maxX, garden.maxZ] },
     { from: [garden.maxX, garden.maxZ], to: [garden.minX, garden.maxZ], gate: garden.gate },
     { from: [garden.minX, garden.maxZ], to: [garden.minX, garden.minZ] },
   ];
-  const T = WALL.thickness;
-  for (const side of sides) {
-    const [x0, z0] = side.from;
-    const [x1, z1] = side.to;
-    const len = Math.hypot(x1 - x0, z1 - z0);
-    const yaw = Math.atan2(x1 - x0, z1 - z0) - Math.PI / 2; // a box's length is along its x
-    const n = Math.ceil(len / WALL.piece);
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * len;
-      const b = ((i + 1) / n) * len;
-      const mid = (a + b) / 2;
-      const ux = (x1 - x0) / len;
-      const uz = (z1 - z0) / len;
-      const mx = x0 + ux * mid;
-      const mz = z0 + uz * mid;
-      if (side.gate && Math.abs(mx - side.gate.x) < side.gate.width / 2 + (b - a) / 2) continue; // the gap for the gate (a piece it would clip is left out)
-      const ga = heights.heightAt(x0 + ux * a, z0 + uz * a);
-      const gb = heights.heightAt(x0 + ux * b, z0 + uz * b);
-      const bottom = Math.min(ga, gb) - WALL.sink;
-      const top = Math.max(ga, gb) + WALL.height;
-      const l = b - a + 0.02;
-      stones.push(placedBox(worldBox(l, top - bottom, T, 2), mx, (top + bottom) / 2, mz, yaw));
-      caps.push(placedBox(worldBox(l, WALL.coping, T + 0.12, 1), mx, top + WALL.coping / 2 - 0.01, mz, yaw));
-      // Through-stones standing out of each face, two a piece, at their own heights and set along it, so the wall has a rough surface and not a flat one.
-      for (const face of [-1, 1]) {
-        for (let k = 0; k < 2; k++) {
-          const along = (random() - 0.5) * (l - 0.5);
-          const nx = (z1 - z0) / len;
-          const nz = -(x1 - x0) / len; // a normal to the side: out of one face and the other
-          const h = Math.min(ga, gb) + 0.25 + random() * (WALL.height - 0.45);
-          stones.push(placedBox(worldBox(0.34 + random() * 0.2, 0.16 + random() * 0.08, 0.12, 1), mx + ux * along + nx * face * (T / 2 + 0.03), h, mz + uz * along + nz * face * (T / 2 + 0.03), yaw));
-        }
-      }
-      fixedBox(mx, (top + bottom) / 2, mz, l / 2, (top - bottom) / 2, T / 2, yaw);
-    }
-  }
-  const group = mergedGroup(new Map([[stone, stones], [cap, caps]]));
+  const group = drystoneWall({ sides, heights, fixedBox, random });
   group.name = 'gardenWall';
   scene.add(group);
   return group;
@@ -97,9 +55,9 @@ export function buildGardenWall({ scene, layout, heights, fixedBox, random }) {
 export function buildHomeRails({ scene, layout, heights, fixedBox, random }) {
   const lines = layout.boundaries.map((b, index) => ({ b, index })).filter(({ b }) => b.kind === 'rail');
   if (!lines.length) return null;
-  const timber = new THREE.MeshStandardMaterial({ map: woodTexture(random, [118, 98, 72]), roughness: 0.95 });
-  const post = new THREE.MeshStandardMaterial({ map: woodTexture(random, [84, 62, 40]), roughness: 0.95 });
-  const capMat = new THREE.MeshStandardMaterial({ map: woodTexture(random, [64, 48, 32]), roughness: 0.95 });
+  const timber = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [118, 98, 72]), roughness: 0.95 });
+  const post = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [84, 62, 40]), roughness: 0.95 });
+  const capMat = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [64, 48, 32]), roughness: 0.95 });
   const posts = [];
   const rails = [];
   const caps = [];

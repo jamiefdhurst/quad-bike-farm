@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { buildHenHouse, buildPigArk } from './orchardKit.js';
 import { createRandom } from '../core/random.js';
-import { woodTexture } from './neighbourTextures.js';
+import { timberTexture } from './kits/timber.js';
 import { fencePostPieces, fenceRailGeometry } from './kits/fencing.js';
 
 const HEN_COLOURS = [
@@ -137,8 +137,8 @@ function buildPig() {
 function buildFence(rect, { boards, groundAt, physics, RAPIER }) {
   const g = new THREE.Group();
   const random = createRandom(0xfe4ce + Math.round(rect.minX * 3 + rect.minZ * 5));
-  const wood = mat(0xffffff, { map: woodTexture(random, [128, 98, 66]) }); // weathered boards, the grain along them
-  const post = mat(0xffffff, { map: woodTexture(random, [84, 62, 40]) }); // creosoted posts
+  const wood = mat(0xffffff, { map: timberTexture(random, 'bare', [128, 98, 66]) }); // weathered boards, the grain along them
+  const post = mat(0xffffff, { map: timberTexture(random, 'bare', [84, 62, 40]) }); // creosoted posts
   const wireMat = mat(0x9a9ea3, { transparent: true, opacity: 0.35 });
   const cx = (rect.minX + rect.maxX) / 2;
   const cz = (rect.minZ + rect.maxZ) / 2;

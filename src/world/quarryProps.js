@@ -13,7 +13,8 @@ import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { instanceModel, modelBounds, enableShadows } from './assets.js';
 import { matrixAt, buildPond } from './hillProps.js';
-import { woodTexture, barkTexture } from './neighbourTextures.js';
+import { barkTexture } from './neighbourTextures.js';
+import { timberTexture } from './kits/timber.js';
 import { tiledInstances, MODEL_TILE } from './tiledInstances.js';
 import { quarryPlants } from './quarry.js';
 import { Parts } from './parts.js';
@@ -411,7 +412,7 @@ function buildSite(c, quarry, site) {
   const relics = { container: null, plant: null, excavator: null, drums: [], pallet: null, deadTrees: [] };
   const things = new THREE.Group();
   const lit = (o) => new THREE.MeshStandardMaterial({ roughness: 0.85, ...o });
-  const wood = new THREE.MeshStandardMaterial({ map: woodTexture(random, [118, 98, 74]), roughness: 0.95 });
+  const wood = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [118, 98, 74]), roughness: 0.95 });
   const wire = lit({ color: 0x7d8286, metalness: 0.5, roughness: 0.5 });
   const rust = lit({ map: rustTexture(random), roughness: 0.9 });
   const rustDark = lit({ map: rustTexture(random, '#5b3a2a'), roughness: 0.9 });

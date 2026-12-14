@@ -18,7 +18,7 @@
 
 import * as THREE from 'three';
 import { canvasTexture, worldBox } from '../outbuildingProps.js';
-import { woodTexture } from '../neighbourTextures.js';
+import { timberTexture } from './timber.js';
 import { addPieces } from './gates.js';
 
 export const FENCE_POST_KINDS = ['line', 'capped', 'rail', 'short'];
@@ -73,8 +73,8 @@ export function barbedWireTexture() {
 /** The three materials: line posts, strainers and struts (darker, creosoted), and the wire. */
 export function wireFenceMaterials(random) {
   return {
-    post: new THREE.MeshStandardMaterial({ map: woodTexture(random, [118, 98, 74]), roughness: 0.95 }),
-    strainer: new THREE.MeshStandardMaterial({ map: woodTexture(random, [84, 62, 40]), roughness: 0.95 }),
+    post: new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [118, 98, 74]), roughness: 0.95 }),
+    strainer: new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [84, 62, 40]), roughness: 0.95 }),
     wire: new THREE.MeshStandardMaterial({ map: barbedWireTexture(), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.55, metalness: 0.4 }),
   };
 }

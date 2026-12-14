@@ -21,7 +21,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { worldBox } from '../outbuildingProps.js';
-import { woodTexture } from '../neighbourTextures.js';
+import { timberTexture } from './timber.js';
 
 export const GATE_POST_KINDS = ['precast', 'stone', 'timber', 'gritstone', 'bridle', 'square', 'capped', 'pier'];
 export const GATE_LEAF_KINDS = ['five-bar', 'field', 'yard', 'steel'];
@@ -250,7 +250,7 @@ export const gateLeaf = (kind, len, mats, opts = {}) => piecesGroup(gateLeafPiec
 export function buildBridleGate(random) {
   const g = new THREE.Group();
   g.name = 'bridleGate';
-  const wood = new THREE.MeshStandardMaterial({ map: woodTexture(random, [92, 74, 54]), roughness: 0.95 });
+  const wood = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [92, 74, 54]), roughness: 0.95 });
   const iron = new THREE.MeshStandardMaterial({ color: 0x24282a, metalness: 0.6, roughness: 0.5 });
   const w = 1.4;
   for (const sz of [-1, 1]) {

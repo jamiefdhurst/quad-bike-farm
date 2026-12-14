@@ -313,39 +313,19 @@
       "file": "src/world/riverPlaces.js",
       "name": "brookFence",
       "why": "where the brook's stock fence runs, as numbers; builds nothing (riverProps draws it with the fencing kit's wire run)"
-    }
-  ],
-  "toGo": [
-    {
-      "file": "src/world/barnTextures.js",
-      "name": "boardTexture",
-      "issue": 1416
-    },
-    {
-      "file": "src/world/relicKit.js",
-      "name": "addBoards",
-      "issue": 1416
     },
     {
       "file": "src/world/farmsteadProps.js",
       "name": "buildGardenWall",
-      "issue": 1416
-    },
-    {
-      "file": "src/world/bayKit.js",
-      "name": "oilStainTexture",
-      "issue": 1416
-    },
-    {
-      "file": "src/world/roadSigns.js",
-      "name": "buildDrainGrate",
-      "issue": 1416
+      "why": "the garden's wall, a place: its wall is the walls kit's drystoneWall along the garden's sides"
     },
     {
       "file": "src/world/laneSigns.js",
       "name": "laneGrates",
-      "issue": 1416
-    },
+      "why": "where Back Lane's drains go, as numbers; builds nothing (backLaneProps lays the ground kit's road grate there)"
+    }
+  ],
+  "toGo": [
     {
       "file": "src/world/quarryProps.js",
       "name": "pitStoneMaterial",

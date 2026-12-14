@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { PART_MAT, box, buildWheel, addMudguard, addRearLights, addJockeyWheel, addChain, addCable, beam, chequerPlate } from '../vehicle/trailerParts.js';
 import { galvanised } from './kits/metal.js';
+import { oilStainTexture } from './kits/ground.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mergeStatic } from '../vehicle/quadGeometry.js';
 import { RIG } from './rollingRoadSite.js';
@@ -98,18 +99,10 @@ function signMaterial() {
   return new THREE.MeshStandardMaterial({ map: texture, roughness: 0.8 });
 }
 
-/** The oil stains on the deck: a soft dark blot. */
+/** The oil stains on the deck: the ground kit's soft dark blot. */
 function stainMaterial() {
   if (typeof document === 'undefined') return MAT.pit;
-  const { texture } = canvasOf(64, 64, (g) => {
-    const grad = g.createRadialGradient(32, 32, 2, 32, 32, 30);
-    grad.addColorStop(0, 'rgba(12,10,8,0.8)');
-    grad.addColorStop(0.6, 'rgba(12,10,8,0.35)');
-    grad.addColorStop(1, 'rgba(12,10,8,0)');
-    g.fillStyle = grad;
-    g.fillRect(0, 0, 64, 64);
-  });
-  return new THREE.MeshStandardMaterial({ map: texture, transparent: true, depthWrite: false, roughness: 0.4, polygonOffset: true, polygonOffsetFactor: -2 });
+  return new THREE.MeshStandardMaterial({ map: oilStainTexture(null, 'blot'), transparent: true, depthWrite: false, roughness: 0.4, polygonOffset: true, polygonOffsetFactor: -2 });
 }
 
 /** The screen on the post: a canvas drawn by `show`. */

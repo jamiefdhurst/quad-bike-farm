@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { worldBox, canvasTexture } from './outbuildingProps.js';
 import { stoneTexture } from './kits/stone.js';
-import { woodTexture } from './neighbourTextures.js';
+import { timberTexture } from './kits/timber.js';
 import { concreteTexture } from './kits/concrete.js';
 import { enableShadows } from './assets.js';
 import { mergeInto } from './villageProps.js';
@@ -104,7 +104,7 @@ export function buildFarmBridge(c) {
   group.name = 'farmBridge';
   const stone = new THREE.MeshStandardMaterial({ map: stoneTexture(random), roughness: 0.95 });
   const concrete = new THREE.MeshStandardMaterial({ map: concreteTexture(random, 'poured'), roughness: 0.9 });
-  const timber = new THREE.MeshStandardMaterial({ map: woodTexture(random, [92, 74, 54]), roughness: 0.92 });
+  const timber = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [92, 74, 54]), roughness: 0.92 });
   const steel = new THREE.MeshStandardMaterial({ map: railSteelTexture(random), roughness: 0.7, metalness: 0.3 });
   const iron = new THREE.MeshStandardMaterial({ color: 0x4a4540, roughness: 0.8, metalness: 0.4 });
     const plate = new THREE.MeshStandardMaterial({ map: plateTexture(), roughness: 0.5 });

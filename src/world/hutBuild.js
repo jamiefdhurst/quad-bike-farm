@@ -5,8 +5,8 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { worldBox, corrugatedTexture, canvasTexture } from './outbuildingProps.js';
-import { woodTexture, paintedTexture } from './neighbourTextures.js';
+import { corrugatedTexture, canvasTexture } from './outbuildingProps.js';
+import { timberTexture, plank } from './kits/timber.js';
 import { HUT_INSIDE, hutShape } from './hut.js';
 import { createRandom } from '../core/random.js';
 
@@ -99,10 +99,6 @@ function endWall(floor, door) {
   }
   const geo = new THREE.ExtrudeGeometry(shape, { depth: WALL, bevelEnabled: false });
   return geo;
-}
-
-function plank(w, h, d, tile = 0.5) {
-  return worldBox(w, h, d, tile, tile);
 }
 
 /** A cylinder lying along the x axis (a tube/bar) between two points in the hut's frame. */
@@ -203,11 +199,11 @@ export function buildHut(c) {
   scene.add(group);
 
   // Materials: sage green paint on the boards, red-oxide tin gone rusty, bare timber for the floor and steps, black iron.
-  const paint = mat(paintedTexture(random, '#7f9477'));
-  const paintCream = mat(paintedTexture(random, '#e4dcc4'));
+  const paint = mat(timberTexture(random, 'painted', '#7f9477'));
+  const paintCream = mat(timberTexture(random, 'painted', '#e4dcc4'));
   const tin = mat(corrugatedTexture(random, '#80553f', 0.9), { roughness: 0.75, metalness: 0.2, side: THREE.DoubleSide });
-  const timber = mat(woodTexture(random, [118, 92, 62]));
-  const darkTimber = mat(woodTexture(random, [78, 60, 42]));
+  const timber = mat(timberTexture(random, 'bare', [118, 92, 62]));
+  const darkTimber = mat(timberTexture(random, 'bare', [78, 60, 42]));
   const iron = plain(0x25241f, 0.55, 0.7);
   const rustyIron = plain(0x4a2f22, 0.9, 0.4);
   const stoneMat = plain(0x8a867b, 0.95);
@@ -306,7 +302,7 @@ export function buildHut(c) {
   lowerLeaf.position.set(-DOOR_W / 2, F + 0.03 + leafH / 2, hl + 0.012);
   lowerLeaf.rotation.y = -1.75;
   lowerLeaf.name = 'hutLeaf';
-  const lower = new THREE.Mesh(plank(DOOR_W - 0.02, leafH, 0.045, 0.4), mat(paintedTexture(random, '#4f6a4c')));
+  const lower = new THREE.Mesh(plank(DOOR_W - 0.02, leafH, 0.045, 0.4), mat(timberTexture(random, 'painted', '#4f6a4c')));
   lower.position.set((DOOR_W - 0.02) / 2, 0, 0);
   lower.castShadow = true;
   lowerLeaf.add(lower);
@@ -317,7 +313,7 @@ export function buildHut(c) {
   topLeaf.position.set(-DOOR_W / 2, F + 0.03 + leafH + (DOOR_H - leafH - 0.03) / 2, hl + 0.01);
   topLeaf.rotation.y = -1.75;
   topLeaf.name = 'hutLeaf';
-  const leaf = new THREE.Mesh(plank(DOOR_W - 0.02, DOOR_H - leafH - 0.05, 0.045, 0.4), mat(paintedTexture(random, '#4f6a4c')));
+  const leaf = new THREE.Mesh(plank(DOOR_W - 0.02, DOOR_H - leafH - 0.05, 0.045, 0.4), mat(timberTexture(random, 'painted', '#4f6a4c')));
   leaf.position.set((DOOR_W - 0.02) / 2, 0, 0);
   leaf.castShadow = true;
   topLeaf.add(leaf);
@@ -447,7 +443,7 @@ export function buildHut(c) {
   for (const a of [0, 1, 2]) add(new THREE.CylinderGeometry(0.014, 0.014, 0.4, 5), timber, 0.45 + Math.cos(a * 2.09) * 0.11, rise(0.2), 0.3 + Math.sin(a * 2.09) * 0.11);
   const logs = new THREE.Group();
   logs.position.set(0.8, F, 0.65);
-  const logMat = mat(woodTexture(random, [96, 70, 46]));
+  const logMat = mat(timberTexture(random, 'bare', [96, 70, 46]));
   for (let i = 0; i < 6; i++) {
     const l = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.3, 7).rotateZ(Math.PI / 2), logMat);
     l.position.set(0, 0.06 + Math.floor(i / 3) * 0.08, -0.1 + (i % 3) * 0.1);

@@ -7,6 +7,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { createOutbuildings, muckHeapHeight, BALE } from './outbuildings.js';
 import { enableShadows } from './assets.js';
 import { stoneTexture } from './kits/stone.js';
+import { blockTexture, blockWallGeometry } from './kits/walls.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -68,27 +69,6 @@ export function corrugatedTexture(random, base, rust) {
       g.addColorStop(1, 'rgba(0,0,0,0.28)');
       ctx.fillStyle = g;
       ctx.fillRect(x0, 0, w / n, h);
-    }
-  });
-}
-
-/** Concrete blocks, one tile 1.8 m across and 1.2 m up: 440 by 215 mm blocks, stretcher bond, weathered. */
-export function blockTexture(random) {
-  return canvasTexture(512, 256, (ctx, w, h) => {
-    ctx.fillStyle = '#8d8b85';
-    ctx.fillRect(0, 0, w, h);
-    const bw = (w * 0.44) / 1.8;
-    const bh = (h * 0.215) / 1.2;
-    for (let r = 0; r * bh < h; r++) {
-      for (let x = (r % 2) * -bw * 0.5; x < w; x += bw) {
-        const s = 130 + random() * 25;
-        ctx.fillStyle = `rgb(${s},${s - 2},${s - 7})`;
-        ctx.fillRect(x + 1.5, r * bh + 1.5, bw - 3, bh - 3);
-      }
-    }
-    for (let i = 0; i < 40; i++) {
-      ctx.fillStyle = `rgba(60,55,45,${0.05 + random() * 0.1})`;
-      ctx.fillRect(random() * w, random() * h, 4 + random() * 40, 2 + random() * 20);
     }
   });
 }
@@ -245,9 +225,9 @@ function buildDutchBarn({ scene, layout, heights, physics, RAPIER, fixedBox, ran
   const sheet = new THREE.MeshStandardMaterial({ map: corrugatedTexture(random, '#7f8a84', 0.55), roughness: 0.7, metalness: 0.3, side: THREE.DoubleSide });
   const len = outer.maxX - outer.minX;
   const depth = outer.maxZ - outer.minZ;
-  const back = new THREE.Mesh(worldBox(len, blockH + 0.3, 0.2, 1.8, 1.2), blocks);
+  const back = new THREE.Mesh(blockWallGeometry(len, blockH + 0.3, 0.2), blocks);
   back.position.set(b.x, y0 + blockH / 2 - 0.15, outer.minZ - 0.18);
-  const end = new THREE.Mesh(worldBox(0.2, blockH + 0.3, depth, 1.8, 1.2), blocks);
+  const end = new THREE.Mesh(blockWallGeometry(0.2, blockH + 0.3, depth), blocks);
   end.position.set(outer.maxX + 0.18, y0 + blockH / 2 - 0.15, b.z);
   group.add(back, end);
   // One tile of the sheet runs up each wall, rust band at the foot and streaks from the top: a 3 m tile on a wall of 4.5 m showed the band again
