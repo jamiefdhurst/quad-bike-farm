@@ -1,0 +1,400 @@
+{
+  "note": "Things the farm builds more than once go into a kit by thing in src/world/kits/ (the rule of two, #1413). tests/kitsByThing.test.js fails on any exported function outside the kits whose name has one of these words (a part of its camelCase name that is the word or ends with it, or its plural: gateposts, gritstone), unless it is on `allowed` (a real one-off, or the word in another sense, with why) or `toGo` (still to move, with the issue that moves it). A move takes its names off `toGo`.",
+  "words": [
+    "stone",
+    "concrete",
+    "galvanised",
+    "post",
+    "gate",
+    "fence",
+    "wall",
+    "timber",
+    "board",
+    "grate",
+    "stain"
+  ],
+  "allowed": [
+    {
+      "file": "src/debug/sceneSetups.js",
+      "name": "gateClimb",
+      "why": "sets up the girls climbing a gate for a scene; builds nothing"
+    },
+    {
+      "file": "src/npc/bustShape.js",
+      "name": "chestWall",
+      "why": "the chest wall of a girl's figure, not a wall"
+    },
+    {
+      "file": "src/npc/coneCourse.js",
+      "name": "coneGates",
+      "why": "a cone course's gates are pairs of cones the girls ride through"
+    },
+    {
+      "file": "src/npc/gateClimb.js",
+      "name": "gateAhead",
+      "why": "the girls deciding to climb a gate; builds nothing"
+    },
+    {
+      "file": "src/npc/gateClimb.js",
+      "name": "overGate",
+      "why": "the girls climbing a gate; builds nothing"
+    },
+    {
+      "file": "src/npc/hillClimb.js",
+      "name": "climbGates",
+      "why": "the hill climb's timing gates, places on the course"
+    },
+    {
+      "file": "src/npc/hillClimb.js",
+      "name": "crossesGate",
+      "why": "whether a girl has crossed a timing gate"
+    },
+    {
+      "file": "src/npc/sights.js",
+      "name": "gatesFoundOpen",
+      "why": "what the girls notice; builds nothing"
+    },
+    {
+      "file": "src/farm/farmSave.js",
+      "name": "migrateSave",
+      "why": "migrate, not a grate"
+    },
+    {
+      "file": "src/vehicle/cabModel.js",
+      "name": "post",
+      "why": "a cab's window pillar, part of the vehicle detail kit's world"
+    },
+    {
+      "file": "src/vehicle/dashParts.js",
+      "name": "changeGate",
+      "why": "a gear lever's gate on a dashboard"
+    },
+    {
+      "file": "src/vehicle/yakDetail.js",
+      "name": "addYakGate",
+      "why": "a vehicle's tailgate"
+    },
+    {
+      "file": "src/vehicle/torModel.js",
+      "name": "poseTorTailgate",
+      "why": "a vehicle's tailgate opening"
+    },
+    {
+      "file": "src/workshop/keyBoardModel.js",
+      "name": "keyBoardLayout",
+      "why": "the workshop's key board, a fixture of its own"
+    },
+    {
+      "file": "src/workshop/keyBoardModel.js",
+      "name": "buildKeyBoardModel",
+      "why": "the workshop's key board, a fixture of its own"
+    },
+    {
+      "file": "src/workshop/manualDrawing.js",
+      "name": "drawStains",
+      "why": "stains on a workshop manual's pages, not on the ground"
+    },
+    {
+      "file": "src/workshop/toolBoardModel.js",
+      "name": "buildToolBoardModel",
+      "why": "the workshop's tool board, a fixture of its own"
+    },
+    {
+      "file": "src/world/barn.js",
+      "name": "inBarnWalls",
+      "why": "the barn's walls as a shape for the girls and the camera; builds nothing"
+    },
+    {
+      "file": "src/world/barn.js",
+      "name": "wallBoxes",
+      "why": "the barn's wall colliders"
+    },
+    {
+      "file": "src/world/barn.js",
+      "name": "localWallBoxes",
+      "why": "the barn's wall colliders"
+    },
+    {
+      "file": "src/world/boardFont.js",
+      "name": "boardFont",
+      "why": "the lettering font for boards and signs"
+    },
+    {
+      "file": "src/world/dairyTextures.js",
+      "name": "slurryWallTexture",
+      "why": "the slurry store's precast panels: the dairy's one"
+    },
+    {
+      "file": "src/world/driveProps.js",
+      "name": "buildReflectorPosts",
+      "why": "the drive's reflector posts, roadside markers and the only ones"
+    },
+    {
+      "file": "src/world/electricFence.js",
+      "name": "createElectricFence",
+      "why": "the electric fence's shock and state; builds nothing"
+    },
+    {
+      "file": "src/world/electricFenceBuild.js",
+      "name": "buildElectricFence",
+      "why": "the one electric fence, its tape on plastic stakes"
+    },
+    {
+      "file": "src/world/entranceKit.js",
+      "name": "addConcreteBlock",
+      "why": "an interlocking block, a thing in itself and not a surface; the concrete kit is surfaces"
+    },
+    {
+      "file": "src/world/entranceKit.js",
+      "name": "addSignBoard",
+      "why": "a works sign on its posts, built with its sign"
+    },
+    {
+      "file": "src/world/hedgeFar.js",
+      "name": "wallFarPieces",
+      "why": "where the far version of a wall is drawn; builds no wall"
+    },
+    {
+      "file": "src/world/laneHedges.js",
+      "name": "laneGates",
+      "why": "where the lane hedge's gateways are; builds nothing"
+    },
+    {
+      "file": "src/world/layout.js",
+      "name": "moorGateLayout",
+      "why": "where the Moor's gates are; builds nothing"
+    },
+    {
+      "file": "src/world/moor.js",
+      "name": "wallPieces",
+      "why": "the Moor wall's line as numbers; builds nothing"
+    },
+    {
+      "file": "src/world/neighbourFarm.js",
+      "name": "neighbourGate",
+      "why": "where the neighbour's gate is; builds nothing"
+    },
+    {
+      "file": "src/world/neighbourTextures.js",
+      "name": "routedPostTexture",
+      "why": "the lettering routed into the neighbour's name post, a sign"
+    },
+    {
+      "file": "src/world/pitEntrance.js",
+      "name": "laneGateOf",
+      "why": "where the Old Pit's lane gate is; builds nothing"
+    },
+    {
+      "file": "src/world/postLivery.js",
+      "name": "addPostLivery",
+      "why": "the post, as in letters: the post van's livery"
+    },
+    {
+      "file": "src/world/postRound.js",
+      "name": "postRoutes",
+      "why": "the post, as in letters"
+    },
+    {
+      "file": "src/world/postRound.js",
+      "name": "postSteps",
+      "why": "the post, as in letters"
+    },
+    {
+      "file": "src/world/postRound.js",
+      "name": "postDueToday",
+      "why": "the post, as in letters"
+    },
+    {
+      "file": "src/world/quarry.js",
+      "name": "gatesOf",
+      "why": "where the Old Pit's gates are; builds nothing"
+    },
+    {
+      "file": "src/world/quarryTextures.js",
+      "name": "pitWallColour",
+      "why": "the colour of the pit's dug walls, the ground and not a built wall"
+    },
+    {
+      "file": "src/world/riverPlaces.js",
+      "name": "fenceStretches",
+      "why": "where the brook's fence runs; builds nothing"
+    },
+    {
+      "file": "src/world/roadSigns.js",
+      "name": "buildSignPost",
+      "why": "a road sign's post, built with its sign"
+    },
+    {
+      "file": "src/world/roadSigns.js",
+      "name": "buildChevronBoard",
+      "why": "a road sign, the chevrons at a bend"
+    },
+    {
+      "file": "src/world/roadSigns.js",
+      "name": "fingerpostTexture",
+      "why": "the fingerpost's painted arms, a sign"
+    },
+    {
+      "file": "src/world/roadSigns.js",
+      "name": "buildFingerpost",
+      "why": "the fingerpost, a sign"
+    },
+    {
+      "file": "src/world/roadSigns.js",
+      "name": "buildFingerpostArms",
+      "why": "the fingerpost's arms, a sign"
+    },
+    {
+      "file": "src/world/rollingRoadModel.js",
+      "name": "packPost",
+      "why": "where the rolling road's post stands, packed or set up"
+    },
+    {
+      "file": "src/world/siteCabinModel.js",
+      "name": "cutWall",
+      "why": "the cabin's wall cut for its door and window, the cabin's own"
+    },
+    {
+      "file": "src/world/villageBuildings.js",
+      "name": "signBoard",
+      "why": "a shop's painted fascia board, a sign"
+    },
+    {
+      "file": "src/world/villageFurniture.js",
+      "name": "lampPost",
+      "why": "a street lamp, street furniture"
+    },
+    {
+      "file": "src/world/villageFurniture.js",
+      "name": "signPost",
+      "why": "a street sign's post, built with its sign"
+    },
+    {
+      "file": "src/world/villageFurniture.js",
+      "name": "limitPost",
+      "why": "a speed limit sign's post, built with its sign"
+    },
+    {
+      "file": "src/world/villageTextures.js",
+      "name": "priceBoardTexture",
+      "why": "the garage's price board, lettering"
+    },
+    {
+      "file": "src/world/villageTextures.js",
+      "name": "chalkBoardTexture",
+      "why": "the pub's chalkboard, lettering"
+    },
+    {
+      "file": "src/world/villageTextures.js",
+      "name": "reflectorPostTexture",
+      "why": "the drive's reflector posts' face"
+    },
+    {
+      "file": "src/world/weatherStation.js",
+      "name": "hangBarnBoards",
+      "why": "hangs the barn's chalkboards, fixtures with lettering"
+    },
+    {
+      "file": "src/world/yardGround.js",
+      "name": "paintYardConcrete",
+      "why": "the yard's slab painted into the terrain's own canvas at the yard's marks, not a tiled texture"
+    }
+  ],
+  "toGo": [
+    {
+      "file": "src/world/entranceKit.js",
+      "name": "addGatePost",
+      "issue": 1415
+    },
+    {
+      "file": "src/world/entranceKit.js",
+      "name": "chamferedPostGeometry",
+      "issue": 1415
+    },
+    {
+      "file": "src/world/yardKit.js",
+      "name": "gatePosts",
+      "issue": 1415
+    },
+    {
+      "file": "src/world/yardKit.js",
+      "name": "buildYardGates",
+      "issue": 1415
+    },
+    {
+      "file": "src/world/landmarkProps.js",
+      "name": "buildGateposts",
+      "issue": 1415
+    },
+    {
+      "file": "src/world/neighbourFarmProps.js",
+      "name": "gateLeaf",
+      "issue": 1415
+    },
+    {
+      "file": "src/world/moorProps.js",
+      "name": "buildBridleGate",
+      "issue": 1415
+    },
+    {
+      "file": "src/world/wireFence.js",
+      "name": "addPost",
+      "issue": 1415
+    },
+    {
+      "file": "src/world/wireFence.js",
+      "name": "wireFenceRun",
+      "issue": 1415
+    },
+    {
+      "file": "src/world/wireFence.js",
+      "name": "wireFenceMaterials",
+      "issue": 1415
+    },
+    {
+      "file": "src/world/riverPlaces.js",
+      "name": "brookFence",
+      "issue": 1415
+    },
+    {
+      "file": "src/world/barnTextures.js",
+      "name": "boardTexture",
+      "issue": 1416
+    },
+    {
+      "file": "src/world/relicKit.js",
+      "name": "addBoards",
+      "issue": 1416
+    },
+    {
+      "file": "src/world/farmsteadProps.js",
+      "name": "buildGardenWall",
+      "issue": 1416
+    },
+    {
+      "file": "src/world/bayKit.js",
+      "name": "oilStainTexture",
+      "issue": 1416
+    },
+    {
+      "file": "src/world/roadSigns.js",
+      "name": "buildDrainGrate",
+      "issue": 1416
+    },
+    {
+      "file": "src/world/laneSigns.js",
+      "name": "laneGrates",
+      "issue": 1416
+    },
+    {
+      "file": "src/world/quarryProps.js",
+      "name": "pitStoneMaterial",
+      "issue": 1688
+    },
+    {
+      "file": "src/world/riverPlants.js",
+      "name": "stoneModel",
+      "issue": 1688
+    }
+  ]
+}
