@@ -19,7 +19,7 @@ export const DEFAULT_MIRROR_PARAMS = {
   cutEvery: 6, // pictures between working out again what the mirrors leave out
   stillEvery: 8, // a mirror is drawn on every this-many'th frame while the vehicle and everything near it stand still
   stillNear: 40, // metres round the vehicle in which anything moving (a girl, a vehicle, the lane's traffic) keeps the mirrors at `every`
-  budgetMs: 0.45, // ms a frame the pictures take on average (#1811): a quick machine draws one every `every` frames, a slow one less often; 0 no limit
+  budgetMs: 0.4, // ms a frame the pictures take on average (#1811): a quick machine draws one every `every` frames, a slow one less often; 0 no limit
 };
 
 export const MIRROR_PARAM_RANGES = {
