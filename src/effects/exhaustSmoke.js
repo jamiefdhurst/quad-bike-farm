@@ -183,6 +183,7 @@ export class ExhaustSmoke {
     this.points = new THREE.Points(geo, this.material);
     this.points.frustumCulled = false;
     this.points.renderOrder = 2;
+    this.points.visible = false; // until a puff or a drip wakes it (#1811)
     scene.add(this.points);
 
     // The flash of an overrun pop: a small additive glow at the tip, only visible when the light is poor.
@@ -425,6 +426,7 @@ export class ExhaustSmoke {
       this.alpha[i] = this.alpha0[i] * p.opacity * fadeIn * (1 - t) ** 1.6;
     }
     if (!alive) this.awake = false; // this pass cleared the last of them; the buffers go up once more with them all gone
+    this.points.visible = alive > 0; // with nothing in the air it isn't drawn at all, by the view or a mirror (#1811)
     const g = this.geometry.attributes;
     g.position.needsUpdate = true;
     g.aSize.needsUpdate = true;

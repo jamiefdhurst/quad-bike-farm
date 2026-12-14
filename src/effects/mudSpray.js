@@ -90,6 +90,7 @@ export class MudSpray {
     this.material.uniforms.uMirrorLift = mirrorLift; // shared, so a mirror switches them all at once (mirrorLift.js)
     this.points = new THREE.Points(geo, this.material);
     this.points.frustumCulled = false;
+    this.points.visible = false; // until something is in the air (#1811)
     scene.add(this.points);
 
     this.budget = 0;
@@ -296,6 +297,7 @@ export class MudSpray {
       }
     }
     this.live = live;
+    this.points.visible = live > 0; // with nothing in the air or on the ground it isn't drawn at all, by the view or a mirror (#1811)
     const g = this.geometry.attributes;
     g.position.needsUpdate = true;
     g.aSize.needsUpdate = true;
