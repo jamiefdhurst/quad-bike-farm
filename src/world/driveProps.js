@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { enableShadows } from './assets.js';
 import { tiledInstances } from './tiledInstances.js';
 import { worldBox } from './outbuildingProps.js';
-import { woodTexture } from './neighbourTextures.js';
+import { timberTexture } from './kits/timber.js';
 import { cattleGridSignTexture, reflectorPostTexture } from './villageTextures.js';
 import { concreteTexture } from './kits/concrete.js';
 import { galvanisedTexture } from './kits/metal.js';
@@ -23,7 +23,7 @@ const texturesOf = (c) => (c.driveTextures ??= {
   steel: galvanisedTexture(c.random, 'bright'),
   sign: cattleGridSignTexture(),
   post: reflectorPostTexture(c.random),
-  timber: woodTexture(c.random, [94, 76, 56]),
+  timber: timberTexture(c.random, 'bare', [94, 76, 56]),
 });
 
 /** How tall the verge's grass stands `along` m in from the lane end of the drive: cut short by the grid, longer by the yard. Pure, for the tests. */

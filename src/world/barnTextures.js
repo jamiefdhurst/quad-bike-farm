@@ -1,4 +1,4 @@
-// The textures the barn's boards and tin are drawn with (barnBuild.js, barnWide.js); its floor is kits/concrete.js. Canvas, so no files.
+// The texture the barn's tin is drawn with (barnWide.js); its boards are kits/timber.js and its floor kits/concrete.js. Canvas, so no files.
 
 import * as THREE from 'three';
 
@@ -13,34 +13,6 @@ export function canvasTexture(w, h, draw, repeat = [1, 1]) {
   tex.repeat.set(...repeat);
   tex.anisotropy = 4;
   return tex;
-}
-
-/** Vertical boards, with a few darker gaps and the odd grain line. */
-export function boardTexture(random, base) {
-  return (repeat) =>
-    canvasTexture(
-      256,
-      64,
-      (ctx, w, h) => {
-        ctx.fillStyle = base;
-        ctx.fillRect(0, 0, w, h);
-        for (let x = 0; x < w; x += 32) {
-          ctx.fillStyle = 'rgba(0,0,0,0.35)';
-          ctx.fillRect(x, 0, 2, h);
-          ctx.fillStyle = `rgba(${random() < 0.5 ? '255,255,255' : '0,0,0'},${0.03 + random() * 0.06})`;
-          ctx.fillRect(x + 2, 0, 30, h);
-        }
-        for (let i = 0; i < 90; i++) {
-          ctx.strokeStyle = 'rgba(0,0,0,0.09)';
-          const x = random() * w;
-          ctx.beginPath();
-          ctx.moveTo(x, 0);
-          ctx.lineTo(x + (random() - 0.5) * 3, h);
-          ctx.stroke();
-        }
-      },
-      repeat,
-    );
 }
 
 /** Corrugated tin: light and dark ribs across the sheet, a little rust. */

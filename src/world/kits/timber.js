@@ -1,0 +1,147 @@
+// The farm's timber (#1416): one maker for its boards, planks and painted wood by kind, and the builders for boarding, so no place draws or builds
+// its own copy (the rule of two, .claude/rules/looks.md). Each kind is the texture its first place drew, unchanged.
+//
+//   timberTexture(random, kind, colour):
+//     bare      sawn timber, long grain streaks, a few knots and a plank joint every quarter metre, `colour` [r, g, b] (posts, rails, cladding, sheds,
+//               benches, the neighbour's, the village's, the lanes', the Old Pit's, the workshop's desk)
+//     painted   gloss paint on wood, brush streaks along the grain and the wood through where it has flaked, `colour` a CSS colour (doors, trims,
+//               the village's render, the dairy, the shepherd's hut)
+//     boards    vertical boards with dark gaps and the odd grain line, `colour` a CSS colour and `repeat` how often it tiles (the barn's walls)
+//   plank(w, h, d, tile)                    a plank or board as a box, its grain in metres over `tile` (the shepherd's hut, the biscuit shelf)
+//   boardedWindow(mats, w, h, random, opts)  a window boarded with a ply sheet or nailed planks, and addBoards to put it in place (the Old Pit's cabin)
+
+import * as THREE from 'three';
+import { canvasTexture, worldBox } from '../outbuildingProps.js';
+import { addBolts } from '../entranceKit.js';
+
+export const TIMBER_KINDS = ['bare', 'painted', 'boards'];
+
+const rgb = (r, g, b) => `rgb(${Math.round(r)},${Math.round(g)},${Math.round(b)})`;
+
+/** Bare timber: long grain streaks, a few knots and a darker weathered cast. `base` is [r, g, b]. One tile is a metre across. */
+function bare(random, base = [112, 86, 58]) {
+  return canvasTexture(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = rgb(...base);
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 220; i++) {
+      const x = random() * w;
+      const shade = (random() - 0.5) * 46;
+      ctx.fillStyle = `rgba(${shade > 0 ? '255,240,215' : '30,20,10'},${Math.abs(shade) / 160})`;
+      ctx.fillRect(x, 0, 1 + random() * 2, h);
+    }
+    for (let i = 0; i < 4; i++) {
+      const x = random() * w;
+      const y = random() * h;
+      ctx.strokeStyle = 'rgba(40,26,14,0.5)';
+      ctx.lineWidth = 1;
+      for (let r = 2; r < 9; r += 2) {
+        ctx.beginPath();
+        ctx.ellipse(x, y, r * 0.7, r * 1.6, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+    ctx.fillStyle = 'rgba(30,22,14,0.35)'; // plank joints every quarter metre across
+    for (let x = 0; x < w; x += w / 4) ctx.fillRect(x, 0, 2, h);
+  });
+}
+
+/** Gloss paint on wood: the colour with brush streaks along the grain, the wood showing through where it has flaked and at the edges. */
+function painted(random, colour = '#e9e6dc') {
+  return canvasTexture(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = colour;
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 160; i++) {
+      ctx.fillStyle = `rgba(${random() < 0.5 ? '255,255,255' : '0,0,0'},${0.03 + random() * 0.06})`;
+      ctx.fillRect(random() * w, 0, 1 + random() * 2, h);
+    }
+    for (let i = 0; i < 14; i++) {
+      ctx.fillStyle = `rgba(${96 + random() * 30},${78 + random() * 24},${56},${0.35 + random() * 0.3})`;
+      ctx.fillRect(random() * w, random() * h, 2 + random() * 5, 3 + random() * 14);
+    }
+    ctx.fillStyle = 'rgba(70,60,45,0.4)';
+    ctx.fillRect(0, 0, 3, h);
+    ctx.fillRect(w - 3, 0, 3, h);
+  });
+}
+
+/** Vertical boards, with a few darker gaps and the odd grain line, `repeat` times across and up. */
+function boards(random, base, repeat = [1, 1]) {
+  const tex = canvasTexture(256, 64, (ctx, w, h) => {
+    ctx.fillStyle = base;
+    ctx.fillRect(0, 0, w, h);
+    for (let x = 0; x < w; x += 32) {
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.fillRect(x, 0, 2, h);
+      ctx.fillStyle = `rgba(${random() < 0.5 ? '255,255,255' : '0,0,0'},${0.03 + random() * 0.06})`;
+      ctx.fillRect(x + 2, 0, 30, h);
+    }
+    for (let i = 0; i < 90; i++) {
+      ctx.strokeStyle = 'rgba(0,0,0,0.09)';
+      const x = random() * w;
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x + (random() - 0.5) * 3, h);
+      ctx.stroke();
+    }
+  });
+  tex.repeat.set(...repeat);
+  return tex;
+}
+
+/** The farm's timber of `kind` (TIMBER_KINDS), drawn from `random`, in `colour` (each kind's own default if left out); `repeat` for boards. */
+export function timberTexture(random, kind, colour, { repeat } = {}) {
+  if (kind === 'bare') return bare(random, colour);
+  if (kind === 'painted') return painted(random, colour);
+  if (kind === 'boards') return boards(random, colour, repeat);
+  throw new Error(`no timber of kind "${kind}": the kinds are ${TIMBER_KINDS.join(', ')}`);
+}
+
+/** A plank or board `w` by `h` by `d`, its texture in metres over `tile` each way. */
+export function plank(w, h, d, tile = 0.5) {
+  return worldBox(w, h, d, tile, tile);
+}
+
+/**
+ * Boards over a window opening `w` by `h` centred on the origin in a wall plane at z = 0 (outside +z), standing `out` m off it: `kind` 'ply', one
+ * 18 mm sheet a little bigger than the opening screwed round its edge, or 'planks', three or four rough planks nailed across at a slant. `mats` has
+ * `ply`, `plank` and `fixing` (relicKit.js `relicMaterials`' do). Returns `{ list, screws, normal }` in the window's own frame (`list` [material,
+ * geometry, x, y, z, rx, ry, rz] each), for `addBoards` to place.
+ */
+export function boardedWindow(mats, w, h, random, { kind = 'ply', out = 0.06 } = {}) {
+  const list = [];
+  const add = (m, g, x, y, z, rx = 0, ry = 0, rz = 0) => list.push([m, g, x, y, z, rx, ry, rz]);
+  if (kind === 'ply') {
+    const bw = w + 0.14;
+    const bh = h + 0.12;
+    add(mats.ply, worldBox(bw, bh, 0.018, 1.2), 0, 0, out + 0.009);
+    const screws = [];
+    const head = out + 0.014; // the screw heads sunk 4 mm into the sheet, so neither end of one is within 3 mm of its face
+    for (const sy of [-1, 1]) for (let i = 0; i <= 3; i++) screws.push([-bw / 2 + 0.05 + (i * (bw - 0.1)) / 3, sy * (bh / 2 - 0.04), head]);
+    for (const sx of [-1, 1]) screws.push([sx * (bw / 2 - 0.04), 0, head]);
+    return { list, screws, normal: [0, 0, 1] };
+  }
+  const n = 3 + (random() < 0.5 ? 1 : 0);
+  const nails = [];
+  for (let i = 0; i < n; i++) {
+    const y = -h / 2 + 0.08 + (i * (h - 0.16)) / (n - 1);
+    const tilt = (random() - 0.5) * 0.14;
+    const len = w + 0.22 + random() * 0.08;
+    const z = out + 0.011 + i * 0.022; // each over the last where they cross the jambs, so none shares a plane with another
+    const dx = (random() - 0.5) * 0.05;
+    add(mats.plank, worldBox(len, 0.15 + random() * 0.03, 0.022, 1), dx, y, z, 0, 0, tilt);
+    for (const sx of [-1, 1]) nails.push([dx + sx * (len / 2 - 0.05) * Math.cos(tilt), y + sx * (len / 2 - 0.05) * Math.sin(tilt), z + 0.007]);
+  }
+  return { list, screws: nails, normal: [0, 0, 1] };
+}
+
+/** Puts `boardedWindow`'s boards into `parts` through `matrix` (the window's place), with their screws or nails (the detail kit's bolt heads). */
+export function addBoards(parts, mats, boards, matrix) {
+  for (const [m, g, x, y, z, rx, ry, rz] of boards.list) {
+    g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), new THREE.Vector3(1, 1, 1)));
+    parts.add(m, g.applyMatrix4(matrix));
+  }
+  const local = new THREE.Vector3();
+  const pts = boards.screws.map((s) => local.set(...s).applyMatrix4(matrix).toArray());
+  const normal = new THREE.Vector3(...boards.normal).transformDirection(matrix).toArray();
+  addBolts(parts, mats.fixing, pts, normal, 0.012, { washer: false }); // a 12 mm head, 8 mm proud of where it goes in, sunk 4 mm
+}

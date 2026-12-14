@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { boardFont } from './boardFont.js';
+import { plank as plankGeometry } from './kits/timber.js';
 
 // The snack tin on the barn's back wall: a round cream-and-blue tin with a lid that comes up, a few biscuits inside, on a plank shelf of its
 // own. The girls help themselves (npc/lunch.js). Procedural, no assets. Metres; the origin is the middle of the tin's base.
@@ -120,7 +121,7 @@ export function buildBiscuitTin() {
 export function buildPlankShelf(long = 0.36, deep = 0.22, thick = 0.03) {
   const g = new THREE.Group();
   g.name = 'biscuit-shelf';
-  const plank = new THREE.Mesh(new THREE.BoxGeometry(deep, thick, long), MATS.wood);
+  const plank = new THREE.Mesh(plankGeometry(deep, thick, long), MATS.wood);
   plank.position.set(deep / 2, -thick / 2, 0);
   g.add(plank);
   for (const dz of [-long * 0.35, long * 0.35]) {

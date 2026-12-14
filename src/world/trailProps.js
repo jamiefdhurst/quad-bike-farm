@@ -8,7 +8,8 @@ import { tiledInstances } from './tiledInstances.js';
 import { matrixAt } from './hillProps.js';
 import { plantMaterial, fernTexture, brambleLeafTexture, fernGeometry, brambleGeometry } from './woodPlants.js';
 import { worldBox, canvasTexture } from './outbuildingProps.js';
-import { woodTexture, barkTexture, logEndTexture, routedPostTexture, platedTexture } from './neighbourTextures.js';
+import { barkTexture, logEndTexture, routedPostTexture, platedTexture } from './neighbourTextures.js';
+import { timberTexture } from './kits/timber.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 export const POST_BAND = 0.114; // m: the blue band round a way-marker post
@@ -160,7 +161,7 @@ function arrowTexture() {
 function buildPosts(c, trail, group) {
   const { heights, random, fixedBox } = c;
   const mats = {
-    wood: new THREE.MeshStandardMaterial({ map: woodTexture(random, [108, 84, 58]), roughness: 0.95 }),
+    wood: new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [108, 84, 58]), roughness: 0.95 }),
     band: new THREE.MeshStandardMaterial({ color: BLUE, roughness: 0.7 }),
     disc: new THREE.MeshStandardMaterial({ map: arrowTexture(), roughness: 0.6 }),
   };
@@ -231,7 +232,7 @@ export function buildTrailSign(c, woods, group) {
   lean.position.y = -below;
   lean.rotation.set(-0.025, 0, 0.03);
   root.add(lean);
-  const wood = new THREE.MeshStandardMaterial({ map: woodTexture(random, [122, 116, 104]), roughness: 0.95 });
+  const wood = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [122, 116, 104]), roughness: 0.95 });
   const face = new THREE.MeshStandardMaterial({ map: routedPostTexture(random, { faceW: w, faceH: h + below, lines: MARKER.name.lines, box: MARKER.name.box.map((f) => f * h / (h + below)) }), roughness: 0.95 });
   const part = (geo, mat, px, py, pz) => {
     const m = new THREE.Mesh(geo, mat);

@@ -1,13 +1,12 @@
 // A kit for things left to go to ruin (#1003), first used on the Old Pit's relics: rust streaks that run down from a pin or a bolt, a pane broken
-// through with a jagged hole and its shards, a window boarded with a ply sheet or nailed planks, a weathered folding table and a moulded plastic
-// chair. Pieces go into a `Parts` (parts.js), so a whole machine or cabin stays a few draw calls; everything is lit and built to real sizes. Its
-// textures are quarryTextures.js's (`rustStreakTexture`, `crackedGlassTexture`, `weatheredPlasticTexture`) and the wood is neighbourTextures.js's.
+// through with a jagged hole and its shards, a weathered folding table and a moulded plastic chair (a boarded window is the timber kit's,
+// kits/timber.js). Pieces go into a `Parts` (parts.js), so a whole machine or cabin stays a few draw calls; everything is lit and built to real sizes. Its
+// textures are quarryTextures.js's (`rustStreakTexture`, `crackedGlassTexture`, `weatheredPlasticTexture`) and the wood is kits/timber.js's.
 
 import * as THREE from 'three';
 import { worldBox } from './outbuildingProps.js';
-import { woodTexture } from './neighbourTextures.js';
+import { timberTexture } from './kits/timber.js';
 import { rustStreakTexture, rustTexture, weatheredPlasticTexture } from './quarryTextures.js';
-import { addBolts } from './entranceKit.js';
 
 /** How far a decal stands off the face it is on: clear of the coplanar test's 3 mm, near enough not to show a gap. */
 export const DECAL_OFF = 0.005;
@@ -23,8 +22,8 @@ export function streakMaterial(wear) {
 export function relicMaterials(wear) {
   const m = {
     streak: streakMaterial(wear),
-    ply: new THREE.MeshStandardMaterial({ map: woodTexture(wear, [128, 118, 100]), roughness: 0.95 }), // ply gone silver-grey in the weather
-    plank: new THREE.MeshStandardMaterial({ map: woodTexture(wear, [104, 92, 76]), roughness: 0.95 }),
+    ply: new THREE.MeshStandardMaterial({ map: timberTexture(wear, 'bare', [128, 118, 100]), roughness: 0.95 }), // ply gone silver-grey in the weather
+    plank: new THREE.MeshStandardMaterial({ map: timberTexture(wear, 'bare', [104, 92, 76]), roughness: 0.95 }),
     rust: new THREE.MeshStandardMaterial({ map: rustTexture(wear, '#6e4430'), roughness: 0.9, metalness: 0.2 }),
     fixing: new THREE.MeshStandardMaterial({ color: 0x3a3029, roughness: 0.7, metalness: 0.4 }),
     plastic: new THREE.MeshStandardMaterial({ map: weatheredPlasticTexture(wear), roughness: 0.85 }),
@@ -96,51 +95,6 @@ export function shardsGeometry(random, count = 8, spread = 0.3) {
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2).fill(0.5), 2));
   geo.computeVertexNormals();
   return geo;
-}
-
-/**
- * Boards over a window opening `w` by `h` centred on the origin in a wall plane at z = 0 (outside +z), standing `out` m off it: `kind` 'ply', one
- * 18 mm sheet a little bigger than the opening screwed round its edge, or 'planks', three or four rough planks nailed across at a slant. `mats` is
- * `relicMaterials`'. Returns `{ list, screws, normal }` in the window's own frame (`list` [material, geometry, x, y, z, rx, ry, rz] each), for
- * `addBoards` to place.
- */
-export function boardedWindow(mats, w, h, random, { kind = 'ply', out = 0.06 } = {}) {
-  const list = [];
-  const add = (m, g, x, y, z, rx = 0, ry = 0, rz = 0) => list.push([m, g, x, y, z, rx, ry, rz]);
-  if (kind === 'ply') {
-    const bw = w + 0.14;
-    const bh = h + 0.12;
-    add(mats.ply, worldBox(bw, bh, 0.018, 1.2), 0, 0, out + 0.009);
-    const screws = [];
-    const head = out + 0.014; // the screw heads sunk 4 mm into the sheet, so neither end of one is within 3 mm of its face
-    for (const sy of [-1, 1]) for (let i = 0; i <= 3; i++) screws.push([-bw / 2 + 0.05 + (i * (bw - 0.1)) / 3, sy * (bh / 2 - 0.04), head]);
-    for (const sx of [-1, 1]) screws.push([sx * (bw / 2 - 0.04), 0, head]);
-    return { list, screws, normal: [0, 0, 1] };
-  }
-  const n = 3 + (random() < 0.5 ? 1 : 0);
-  const nails = [];
-  for (let i = 0; i < n; i++) {
-    const y = -h / 2 + 0.08 + (i * (h - 0.16)) / (n - 1);
-    const tilt = (random() - 0.5) * 0.14;
-    const len = w + 0.22 + random() * 0.08;
-    const z = out + 0.011 + i * 0.022; // each over the last where they cross the jambs, so none shares a plane with another
-    const dx = (random() - 0.5) * 0.05;
-    add(mats.plank, worldBox(len, 0.15 + random() * 0.03, 0.022, 1), dx, y, z, 0, 0, tilt);
-    for (const sx of [-1, 1]) nails.push([dx + sx * (len / 2 - 0.05) * Math.cos(tilt), y + sx * (len / 2 - 0.05) * Math.sin(tilt), z + 0.007]);
-  }
-  return { list, screws: nails, normal: [0, 0, 1] };
-}
-
-/** Puts `boardedWindow`'s boards into `parts` through `matrix` (the window's place), with their screws or nails (the detail kit's bolt heads). */
-export function addBoards(parts, mats, boards, matrix) {
-  for (const [m, g, x, y, z, rx, ry, rz] of boards.list) {
-    g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), new THREE.Vector3(1, 1, 1)));
-    parts.add(m, g.applyMatrix4(matrix));
-  }
-  const local = new THREE.Vector3();
-  const pts = boards.screws.map((s) => local.set(...s).applyMatrix4(matrix).toArray());
-  const normal = new THREE.Vector3(...boards.normal).transformDirection(matrix).toArray();
-  addBolts(parts, mats.fixing, pts, normal, 0.012, { washer: false }); // a 12 mm head, 8 mm proud of where it goes in, sunk 4 mm
 }
 
 /**

@@ -8,11 +8,12 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { worldBox, canvasTexture } from './outbuildingProps.js';
 import { stoneTexture } from './kits/stone.js';
 import { galvanisedTexture } from './kits/metal.js';
-import { woodTexture } from './neighbourTextures.js';
+import { timberTexture } from './kits/timber.js';
 import { tiledInstances } from './tiledInstances.js';
 import { hoseGeometry } from '../vehicle/detail/cables.js';
 import { mergedGroup } from './farmsteadProps.js';
 import { gatePostPieces, gateLeafPieces, addPieces } from './kits/gates.js';
+import { gratePieces } from './kits/ground.js';
 
 const rgb = (r, g, b) => `rgb(${r},${g},${b})`;
 
@@ -152,7 +153,7 @@ export function buildYardGates({ scene, layout, heights, fixedBox, random }) {
   if (!gates?.length) return null;
   const steel = new THREE.MeshStandardMaterial({ map: galvanisedTexture(random, 'dull'), roughness: 0.5, metalness: 0.55 });
   const stone = new THREE.MeshStandardMaterial({ map: stoneTexture(random, 'rubble', { damp: false }), roughness: 0.95 });
-  const timber = new THREE.MeshStandardMaterial({ map: woodTexture(random, [92, 72, 50]), roughness: 0.95 });
+  const timber = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [92, 72, 50]), roughness: 0.95 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x4a4640, roughness: 0.6, metalness: 0.5 });
   const b = bag();
   for (const { x, z, side, gate } of gatePosts(gates)) {
@@ -183,8 +184,8 @@ export function buildYardFurniture({ scene, layout, heights, fixedBox, random, d
   if (!k) return null;
   const steel = new THREE.MeshStandardMaterial({ map: galvanisedTexture(random, 'dull'), roughness: 0.5, metalness: 0.5 });
   const iron = new THREE.MeshStandardMaterial({ color: 0x2c2d2f, roughness: 0.6, metalness: 0.6 });
-  const timber = new THREE.MeshStandardMaterial({ map: woodTexture(random, [118, 98, 72]), roughness: 0.95 });
-  const oldTimber = new THREE.MeshStandardMaterial({ map: woodTexture(random, [96, 82, 62]), roughness: 0.97 });
+  const timber = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [118, 98, 72]), roughness: 0.95 });
+  const oldTimber = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [96, 82, 62]), roughness: 0.97 });
   const rubber = new THREE.MeshStandardMaterial({ map: rubberTexture(random), roughness: 0.95 });
   const hoseGreen = new THREE.MeshStandardMaterial({ color: 0x2f6b3a, roughness: 0.55 });
   const brass = new THREE.MeshStandardMaterial({ color: 0xb08d3c, roughness: 0.4, metalness: 0.7 });
@@ -269,13 +270,11 @@ export function buildYardFurniture({ scene, layout, heights, fixedBox, random, d
     b.add(rubber, put(new THREE.TorusGeometry(0.3, 0.1, 10, 20), x + 1.5, leanY + 0.4, z + 0.1, 0.4, 0.05));
     fixedBox(x, restingHeight(ground, x, z, 1.2, 0.42) + 0.25, z, 1.2, 0.27, 0.42, 0);
   }
-  // The gully grate: a kerbed frame flush with the concrete, a dark sump, slots across it.
+  // The gully grate (the ground kit's): a kerbed frame flush with the concrete, a dark sump, slots across it.
   {
     const { x, z } = k.gully;
     const y = restingHeight(ground, x, z, 0.4, 0.4);
-    b.add(iron, put(worldBox(0.64, 0.012, 0.64, 1), x, y + 0.001, z));
-    for (const [dx, dz, sx, sz] of [[0, -0.33, 0.7, 0.05], [0, 0.33, 0.7, 0.05], [-0.33, 0, 0.05, 0.6], [0.33, 0, 0.05, 0.6]]) b.add(steel, put(worldBox(sx, 0.03, sz, 0.5), x + dx, y + 0.014, z + dz));
-    for (let i = 0; i < 6; i++) b.add(steel, put(worldBox(0.04, 0.022, 0.62, 0.5), x - 0.25 + i * 0.1, y + 0.012, z));
+    addPieces(b, { sump: iron, bars: steel }, gratePieces('gully'), x, y, z);
   }
   const group = b.group();
   group.name = 'yardFurniture';

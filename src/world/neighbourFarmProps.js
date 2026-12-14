@@ -6,7 +6,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createNeighbourFarm } from './neighbourFarm.js';
-import { canvasTexture, corrugatedTexture, blockTexture, worldBox } from './outbuildingProps.js';
+import { canvasTexture, corrugatedTexture, worldBox } from './outbuildingProps.js';
+import { blockTexture } from './kits/walls.js';
 import { buildVehicleBody } from './trafficView.js';
 import { enableShadows } from './assets.js';
 import { buildFarVersion } from './farVersion.js';
@@ -19,9 +20,10 @@ import { Gate } from './gates.js';
 import { gateLeaf, gatePostPieces } from './kits/gates.js';
 import { poseBaleSpike } from '../vehicle/tractorModel.js';
 import {
-  woodTexture, paintedTexture, doorTexture, sashTexture, binTexture, barrelTexture, barkTexture, logEndTexture, postboxTexture,
+  doorTexture, sashTexture, binTexture, barrelTexture, barkTexture, logEndTexture, postboxTexture,
   limewashTexture, castIronTexture, lawnTexture, flowersTexture, logStackTexture,
 } from './neighbourTextures.js';
+import { timberTexture } from './kits/timber.js';
 
 const SLAB_TILE = 16; // m across one tile of the yard's concrete
 const SLAB_TILES = 4; // how many different ones
@@ -183,8 +185,8 @@ export function buildFarmhouse(s, y0, { fixedBox, random }) {
   const lime = std(limewashTexture(random), { roughness: 1 });
   const slate = std(stoneTexture(random, 'slate'), { roughness: 0.85, side: THREE.DoubleSide });
   const castIron = std(castIronTexture(random), { roughness: 0.5, metalness: 0.5, side: THREE.DoubleSide });
-  const timber = std(woodTexture(random), { roughness: 0.9 });
-  const paint = std(paintedTexture(random), { roughness: 0.55 });
+  const timber = std(timberTexture(random, 'bare'), { roughness: 0.9 });
+  const paint = std(timberTexture(random, 'painted'), { roughness: 0.55 });
   const doorMat = std(doorTexture(random), { roughness: 0.5 });
   const lawn = std(lawnTexture(random), { roughness: 1 });
   const flowers = std(flowersTexture(random), { roughness: 1 });
@@ -515,7 +517,7 @@ export function buildFarmhouse(s, y0, { fixedBox, random }) {
   trough(1.1, 0.26, 0.28, timber, h.x - 5.2, 0.2 + 0.13, 0.2, 0.6);
   trough(1.0, 0.04, 0.2, flowers, h.x - 5.2, 0.2 + 0.28, 0.2, 1);
   const benchX = h.x - 0.3;
-  const weathered = std(woodTexture(random, [128, 120, 108]), { roughness: 0.95 });
+  const weathered = std(timberTexture(random, 'bare', [128, 120, 108]), { roughness: 0.95 });
   for (const dz of [-0.14, 0, 0.14]) box(1.5, 0.04, 0.12, weathered, benchX, y0 + 0.47, northZ - 0.45 + dz, 0.6);
   for (const dy of [0.72, 0.86]) box(1.5, 0.1, 0.03, weathered, benchX, y0 + dy, northZ - 0.26, 0.6);
   for (const dx2 of [-0.66, 0.66]) {
@@ -538,7 +540,7 @@ export function buildNeighbourFarm(c) {
   const sink = 0.4; // walls go this far into the ground, so no gap shows where it isn't quite level
   const stone = new THREE.MeshStandardMaterial({ map: stoneTexture(random), roughness: 0.95 });
   const slate = new THREE.MeshStandardMaterial({ map: slateTexture(random), roughness: 0.8, side: THREE.DoubleSide });
-  const weathered = new THREE.MeshStandardMaterial({ map: woodTexture(random, [128, 120, 108]), roughness: 0.95 });
+  const weathered = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [128, 120, 108]), roughness: 0.95 });
   const iron = mat(0x24282a, { metalness: 0.6, roughness: 0.5 });
   const add = (geo, m, x, y, z, ry = 0) => {
     const o = new THREE.Mesh(geo, m);

@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { woodTexture } from './neighbourTextures.js';
+import { timberTexture } from './kits/timber.js';
 import { corrugatedTexture } from './outbuildingProps.js';
 
 const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.9, ...extra });
@@ -58,9 +58,9 @@ function mergedByMaterial(group) {
 export function buildHenHouse(random = Math.random, merge = true) {
   const g = new THREE.Group();
   g.name = 'henHouse';
-  const paint = textured(woodTexture(random, [185, 87, 58]), [1, 1]); // red-oxide boards
-  const trim = textured(woodTexture(random, [228, 223, 210]), [1, 1]); // white corner trims and door frames
-  const timber = textured(woodTexture(random, [79, 58, 36]), [1, 1]);
+  const paint = textured(timberTexture(random, 'bare', [185, 87, 58]), [1, 1]); // red-oxide boards
+  const trim = textured(timberTexture(random, 'bare', [228, 223, 210]), [1, 1]); // white corner trims and door frames
+  const timber = textured(timberTexture(random, 'bare', [79, 58, 36]), [1, 1]);
   const tin = textured(corrugatedTexture(random, '#6c747c', 0.5), [1, 0.3], { metalness: 0.4, roughness: 0.6 });
   const dark = mat(0x1a1410);
   const W = 1.4; // along z (the front is +x)
@@ -124,8 +124,8 @@ export function buildHenHouse(random = Math.random, merge = true) {
 export function buildPigArk(random = Math.random, merge = true) {
   const g = new THREE.Group();
   g.name = 'pigArk';
-  const wood = textured(woodTexture(random, [122, 90, 58]), [1, 1]);
-  const timber = textured(woodTexture(random, [79, 58, 36]), [1, 1]);
+  const wood = textured(timberTexture(random, 'bare', [122, 90, 58]), [1, 1]);
+  const timber = textured(timberTexture(random, 'bare', [79, 58, 36]), [1, 1]);
   const tin = textured(corrugatedTexture(random, '#7c858c', 0.4), [3, 1], { metalness: 0.4, roughness: 0.55, side: THREE.DoubleSide });
   const rib = mat(0x5d656b, { metalness: 0.5, roughness: 0.55 });
   const L = 2.4;

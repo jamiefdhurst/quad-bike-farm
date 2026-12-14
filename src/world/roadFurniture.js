@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { canvasTexture, worldBox } from './outbuildingProps.js';
-import { woodTexture } from './neighbourTextures.js';
+import { timberTexture } from './kits/timber.js';
 
 const steel = new THREE.MeshStandardMaterial({ color: 0x8a8f92, roughness: 0.55, metalness: 0.5 });
 const rubber = new THREE.MeshStandardMaterial({ color: 0x1d1e20, roughness: 0.9 });
@@ -101,7 +101,7 @@ export function buildGritHeap() {
  */
 export function buildPostbox(random) {
   const g = new THREE.Group();
-  const wood = new THREE.MeshStandardMaterial({ map: woodTexture(random, [112, 96, 74]), roughness: 0.95 });
+  const wood = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [112, 96, 74]), roughness: 0.95 });
   const red = new THREE.MeshStandardMaterial({ color: 0xb2121b, roughness: 0.45, metalness: 0.2 });
   const post = new THREE.Mesh(worldBox(0.14, 1.9, 0.14, 1), wood);
   post.position.y = 0.75;
@@ -141,7 +141,7 @@ export function buildPostbox(random) {
  */
 export function buildBinStand(random) {
   const g = new THREE.Group();
-  const wood = new THREE.MeshStandardMaterial({ map: woodTexture(random, [118, 100, 78]), roughness: 0.95 });
+  const wood = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [118, 100, 78]), roughness: 0.95 });
   const add = (geo, mat, x, y, z) => {
     const m = new THREE.Mesh(geo, mat);
     m.position.set(x, y, z);

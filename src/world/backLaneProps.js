@@ -13,12 +13,13 @@ import { layLaneHedge } from './hedgeLay.js';
 import { buildFarHedges, HedgeSwap, leafTint, FAR_HEDGE_TOP, FAR_HEDGE_WIDTH, FAR_HEDGE_END } from './hedgeFar.js';
 import { matrixAt } from './hillProps.js';
 import { gateLeaf, gatePost } from './kits/gates.js';
-import { woodTexture } from './neighbourTextures.js';
+import { timberTexture } from './kits/timber.js';
 import { instanceModel, modelBounds } from './assets.js';
 import { roadStrip, washTexture } from './roadMesh.js';
 import { buildVerge } from './laneVerge.js';
 import { concreteTexture } from './kits/concrete.js';
 import { stoneTexture } from './kits/stone.js';
+import { buildDrainGrate } from './kits/ground.js';
 
 export const LANE_HEDGE_HEIGHT = 2.5; // m: a tall hedge on a single-track lane, taller than the farm's
 export { GATE_HALF, FORD_OPEN, STILE_HALF, MOOR_SIDE, BRIDLE_GATE_OFFSET, BRIDLE_HALF, laneGates, moorStretch, laneGaps } from './laneHedges.js'; // where the hedge breaks: pure, so the farm's list of placed things can read it (farmPlacement.js, #1187)
@@ -29,8 +30,8 @@ function buildGate(road, g, c, group, points) {
   const mid = sidePoint(road, g.s, g.side, off);
   const y = heights.heightAt(mid.x, mid.z);
   const yaw = Math.atan2(mid.tx, mid.tz); // the leaf lies along +z: turn it to lie along the road
-  const wood = new THREE.MeshStandardMaterial({ map: woodTexture(random, [128, 120, 108]), roughness: 0.95 });
-  const post = new THREE.MeshStandardMaterial({ map: woodTexture(random), roughness: 0.9 });
+  const wood = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [128, 120, 108]), roughness: 0.95 });
+  const post = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare'), roughness: 0.9 });
   const iron = new THREE.MeshStandardMaterial({ color: 0x24282a, metalness: 0.6, roughness: 0.5 });
   const along = (d) => ({ x: mid.x + mid.tx * d, z: mid.z + mid.tz * d });
   for (const d of [-GATE_HALF + 0.1, GATE_HALF - 0.1]) {
@@ -103,7 +104,7 @@ function buildFurniture(road, c, groupAt) {
     const p = place(obj, sg.s, sg.side, sg.kind === 'gauge' ? road.halfWidth + 0.9 : off, yaw);
     fixedBox(p.x, heights.heightAt(p.x, p.z) + 1, p.z, 0.07, 1.1, 0.07);
   }
-  const grate = kit.buildDrainGrate();
+  const grate = buildDrainGrate();
   for (const g of laneGrates(road)) {
     const p = sidePoint(road, g.s, g.side, road.halfWidth - 0.3);
     const m = grate.clone();

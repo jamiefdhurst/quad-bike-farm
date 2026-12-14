@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { SPLITTER } from '../vehicle/tractorModel.js';
 import { STACK_SHAPE, stackSlot } from './logSplitter.js';
-import { barkTexture, logEndTexture, woodTexture } from '../world/neighbourTextures.js';
+import { barkTexture, logEndTexture } from '../world/neighbourTextures.js';
+import { timberTexture } from '../world/kits/timber.js';
 import { createRandom } from '../core/random.js';
 import { ROUND, LOG } from './woodLoad.js';
 import { holdInView } from './heldView.js';
@@ -22,8 +23,8 @@ function materials() {
     bark: new THREE.MeshStandardMaterial(painted ? { map: barkMap, color: 0xb0a08a, roughness: 0.95 } : { color: 0x4d3a28, roughness: 0.95 }),
     barkPale: new THREE.MeshStandardMaterial(painted ? { map: barkMap, roughness: 0.95 } : { color: 0x6a5238, roughness: 0.95 }),
     heart: new THREE.MeshStandardMaterial(painted ? { map: logEndTexture(random), roughness: 0.85 } : { color: 0xc9a46a, roughness: 0.85 }), // the cut face, fresh wood
-    split: new THREE.MeshStandardMaterial(painted ? { map: woodTexture(random, [196, 164, 112]), roughness: 0.85 } : { color: 0xc9a46a, roughness: 0.85 }), // the face a log is split along: bare grain
-    post: new THREE.MeshStandardMaterial(painted ? { map: woodTexture(random, [92, 72, 50]), roughness: 0.9 } : { color: 0x5a5148, roughness: 0.9 }),
+    split: new THREE.MeshStandardMaterial(painted ? { map: timberTexture(random, 'bare', [196, 164, 112]), roughness: 0.85 } : { color: 0xc9a46a, roughness: 0.85 }), // the face a log is split along: bare grain
+    post: new THREE.MeshStandardMaterial(painted ? { map: timberTexture(random, 'bare', [92, 72, 50]), roughness: 0.9 } : { color: 0x5a5148, roughness: 0.9 }),
   };
   return made;
 }

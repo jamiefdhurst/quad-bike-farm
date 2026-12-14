@@ -7,6 +7,7 @@ import { canvasTexture, worldBox } from './outbuildingProps.js';
 import { bag, put } from './yardKit.js';
 import { concreteTexture } from './kits/concrete.js';
 import { galvanisedTexture } from './kits/metal.js';
+import { oilStainTexture } from './kits/ground.js';
 
 export const KERB = { h: 0.07, w: 0.12, arm: 0.75 }; // a corner kerb's height, width and the length of each arm of its L
 export const STOP = { h: 0.1, w: 0.16, share: 0.72 }; // a wheel stop's height, width and its share of the bay's width
@@ -31,26 +32,6 @@ export function hazardTexture(random) {
     }
     ctx.fillStyle = 'rgba(138,136,130,0.5)'; // and the top edge scuffed back to concrete
     ctx.fillRect(0, 0, w, 6);
-  });
-}
-
-/** A dark oil stain with a ragged edge: a soft pool with a few drips running off it, on a transparent ground. */
-export function oilStainTexture(random) {
-  return canvasTexture(128, 128, (ctx, w, h) => {
-    ctx.clearRect(0, 0, w, h);
-    const pool = (x, y, r, a) => {
-      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-      g.addColorStop(0, `rgba(14,12,10,${a})`);
-      g.addColorStop(0.65, `rgba(20,16,12,${a * 0.7})`);
-      g.addColorStop(1, 'rgba(20,16,12,0)');
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
-    };
-    pool(w / 2, h / 2, 34, 0.75);
-    for (let i = 0; i < 7; i++) pool(w / 2 + (random() - 0.5) * 60, h / 2 + (random() - 0.5) * 60, 6 + random() * 14, 0.45 + random() * 0.3);
-    for (let i = 0; i < 18; i++) pool(random() * w, random() * h, 1.5 + random() * 3, 0.5); // the drips
   });
 }
 

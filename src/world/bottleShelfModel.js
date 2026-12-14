@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { BOTTLE_SHELF, SHELF_PLACES, PLACE_OUT } from './bottleShelf.js';
-import { woodTexture } from './neighbourTextures.js';
+import { timberTexture } from './kits/timber.js';
 import { canvasTexture } from './outbuildingProps.js';
 
 // The bottle shelf's model (#246): a sturdy homemade shelf of sawn timber against the barn's bench wall. Five 75 by 50 posts (none at the front in the middle, where it would stand in front of a can), a bearer across under
@@ -15,7 +15,7 @@ const LIP = { d: 0.02, h: 0.04 };
 
 /** Bare timber, oil-stained and darker where the cans and bottles have stood. */
 function shelfWood(random) {
-  const tex = woodTexture(random, [128, 98, 64]);
+  const tex = timberTexture(random, 'bare', [128, 98, 64]);
   const ctx = tex.image?.getContext?.('2d');
   if (ctx) {
     for (let i = 0; i < 16; i++) {

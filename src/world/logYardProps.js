@@ -7,7 +7,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { enableShadows } from './assets.js';
 import { corrugatedTexture, worldBox } from './outbuildingProps.js';
-import { barkTexture, logEndTexture, woodTexture } from './neighbourTextures.js';
+import { barkTexture, logEndTexture } from './neighbourTextures.js';
+import { timberTexture } from './kits/timber.js';
 
 const BACK_HEIGHT = 2.55; // m: the lean-to's back plate, against the hedge
 const FRONT_HEIGHT = 2.0; // m: its front plate, on the open side
@@ -181,8 +182,8 @@ export function buildLogYardScenery(c) {
   group.name = 'logYardScenery';
   const bark = new THREE.MeshStandardMaterial({ map: barkTexture(random), roughness: 1, vertexColors: true });
   const end = new THREE.MeshStandardMaterial({ map: logEndTexture(random), roughness: 0.95, vertexColors: true });
-  const dark = new THREE.MeshStandardMaterial({ map: woodTexture(random, [58, 42, 30]), roughness: 1, vertexColors: false });
-  const plain = new THREE.MeshStandardMaterial({ map: woodTexture(random, [118, 92, 64]), roughness: 1 });
+  const dark = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [58, 42, 30]), roughness: 1, vertexColors: false });
+  const plain = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [118, 92, 64]), roughness: 1 });
   const sheet = new THREE.MeshStandardMaterial({ map: corrugatedTexture(random, '#8d8c86', 0.7), roughness: 0.75, metalness: 0.35 });
   const { leanTo, block } = spot;
   const L = leanTo.length;

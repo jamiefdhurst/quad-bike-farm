@@ -10,7 +10,7 @@ import { buildFarHedges, HedgeSwap, leafTint, FAR_HEDGE_TOP, FAR_HEDGE_WIDTH, FA
 import { matrixAt } from './hillProps.js';
 import { buildHerd } from './cattleModel.js';
 import { gateLeaf, gatePost } from './kits/gates.js';
-import { woodTexture } from './neighbourTextures.js';
+import { timberTexture } from './kits/timber.js';
 import { enableShadows, instanceModel, modelBounds } from './assets.js';
 import { Gate } from './gates.js';
 
@@ -33,8 +33,8 @@ function groundRange(s, groundAt) {
 function buildNorthFieldGate({ land, group, heights, fixedBox, gateParams, random }) {
   const g = land.gate;
   const y = heights.heightAt(g.x, g.z);
-  const wood = new THREE.MeshStandardMaterial({ map: woodTexture(random, [128, 120, 108]), roughness: 0.95 });
-  const post = new THREE.MeshStandardMaterial({ map: woodTexture(random), roughness: 0.9 });
+  const wood = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [128, 120, 108]), roughness: 0.95 });
+  const post = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare'), roughness: 0.9 });
   const iron = new THREE.MeshStandardMaterial({ color: 0x24282a, metalness: 0.6, roughness: 0.5 });
   const half = g.width / 2;
   const hinge = g.z - half + 0.15;

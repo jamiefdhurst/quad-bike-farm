@@ -4,7 +4,7 @@ import { buildJack, buildAxleStand } from '../workshop/jackModel.js';
 import { buildDesk, DESK } from '../workshop/deskModel.js';
 import { buildBayKit } from './bayKit.js';
 import { buildWideShell, barnFrameZs } from './barnWide.js';
-import { boardTexture } from './barnTextures.js';
+import { timberTexture } from './kits/timber.js';
 import { concreteTexture } from './kits/concrete.js';
 
 // Draws the barn (the shape and numbers are in barn.js): the one building's walls, roof and doors (barnWide.js), a concrete floor with the
@@ -42,7 +42,7 @@ export function buildBarnShed({ scene, layout: worldLayout, heights, fixedBox: f
   const sizeX = outer.maxX - outer.minX;
   const sizeZ = outer.maxZ - outer.minZ;
 
-  const boards = boardTexture(random, '#7d2a22');
+  const boards = (repeat) => timberTexture(random, 'boards', '#7d2a22', { repeat });
   const white = new THREE.MeshStandardMaterial({ color: 0xe9e6dd, roughness: 0.8 });
   const timber = new THREE.MeshStandardMaterial({ color: 0x4a3524, roughness: 0.9 });
   const steel = new THREE.MeshStandardMaterial({ color: 0x55595c, roughness: 0.5, metalness: 0.7 });

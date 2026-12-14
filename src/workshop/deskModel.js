@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { woodTexture, paintedTexture } from '../world/neighbourTextures.js';
+import { timberTexture } from '../world/kits/timber.js';
 
 // The farm desk and the stool at it, in the barn (layout.desk, #818): where the farm's paperwork is done, an old painted desk with two drawers, a pen pot, a mug, a
 // ledger and a clip lamp, and a round-seated stool with rungs. Props only, built from a few dozen primitives. Local axes: +x is the front of the desk (where you
@@ -13,9 +13,9 @@ export const STOOL_AT = { x: 0.75, z: 0.1 }; // the stool's middle from the desk
 export function buildDesk(random = Math.random) {
   const g = new THREE.Group();
   g.name = 'barn-desk';
-  const paint = new THREE.MeshStandardMaterial({ map: paintedTexture(random, '#4d6a56'), roughness: 0.75 }); // a tired green
-  const top = new THREE.MeshStandardMaterial({ map: woodTexture(random, [118, 88, 58]), roughness: 0.8 });
-  const timber = new THREE.MeshStandardMaterial({ map: woodTexture(random, [96, 70, 46]), roughness: 0.9 });
+  const paint = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'painted', '#4d6a56'), roughness: 0.75 }); // a tired green
+  const top = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [118, 88, 58]), roughness: 0.8 });
+  const timber = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [96, 70, 46]), roughness: 0.9 });
   const iron = new THREE.MeshStandardMaterial({ color: 0x2c2d2e, roughness: 0.5, metalness: 0.7 });
   const brass = new THREE.MeshStandardMaterial({ color: 0xb08a3a, roughness: 0.4, metalness: 0.8 });
   const part = (geo, mat, x, y, z, ry = 0) => {

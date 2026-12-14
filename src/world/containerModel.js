@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { Parts, placement } from './parts.js';
 import { rustTexture, plateTexture, stencilTexture } from './quarryTextures.js';
 import { paintedSteelTexture } from './kits/metal.js';
-import { woodTexture } from './neighbourTextures.js';
+import { timberTexture } from './kits/timber.js';
 import { addChainAndLock, lockMaterials } from './entranceKit.js';
 
 export const CONTAINER = { length: 6.06, width: 2.44, height: 2.59, lift: 0.2 };
@@ -67,7 +67,7 @@ export function containerMaterials(random, wear = random) {
     rust: lit({ map: rustTexture(random), roughness: 0.9 }),
     dark: lit({ color: 0x1f1f1d, roughness: 0.9 }),
     bar: lit({ color: 0x7d7a72, metalness: 0.5, roughness: 0.6 }), // the locking bars' galvanising gone dull
-    wood: lit({ map: woodTexture(random, [92, 76, 58]), roughness: 0.95 }),
+    wood: lit({ map: timberTexture(random, 'bare', [92, 76, 58]), roughness: 0.95 }),
     stencil: lit({ map: stencilTexture(['GRVL 204118 6', '22G1']), roughness: 0.8, transparent: true, opacity: 0.55, depthWrite: false }), // half worn off
     plate: lit({ map: plateTexture(['CSC SAFETY', 'APPROVAL', 'GB/6047']), roughness: 0.6, metalness: 0.3 }),
     ...(({ chain, lock }) => ({ chain, lock }))(lockMaterials()),
