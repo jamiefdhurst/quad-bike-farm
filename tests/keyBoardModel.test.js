@@ -1,5 +1,4 @@
 import { describe, it, expect, vi } from 'vitest';
-import * as THREE from 'three';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { coplanarOverlaps } from './helpers/coplanar.js';
 import { forLayout } from '../src/farm/farmSave.js';

@@ -1,10 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.js';
 import * as THREE from 'three';
-import { villageShape, smoothRoad, frontOf, roadMarks, roadLeadIn, OAK_CROWN } from '../src/world/village.js';
+import { villageShape, smoothRoad, frontOf, roadMarks, OAK_CROWN } from '../src/world/village.js';
 import { Frame, bayWindow } from '../src/world/villageKit.js';
-import { laneBarriers, neighbourFarmShape } from '../src/world/neighbourFarm.js';
-import { createBrook } from '../src/world/brook.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
 

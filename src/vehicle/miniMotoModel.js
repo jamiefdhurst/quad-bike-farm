@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { MAT, add, addHeadlightBeams, addTailLights } from './quadModel.js';
+import { MAT, addHeadlightBeams, addTailLights } from './quadModel.js';
 import { mergeStatic } from './quadGeometry.js';
 import { buildDash } from './dash.js';
 import { DASH_PLACE } from './dash.js';

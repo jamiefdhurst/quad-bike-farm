@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { headlessContext } from './helpers/worldModels.js';
 import { LAYOUT } from '../src/world/layout.js';
-import { fromPlan, VILLAGE_PLAN, NEIGHBOUR_LAND_PLAN } from '../src/world/layout.js';
+import { fromPlan, NEIGHBOUR_LAND_PLAN } from '../src/world/layout.js';
 import { villageShape, streetLimitSigns, approachSignSpecs, gardenHedges, hedgeCorners } from '../src/world/village.js';
 import { distantTreeSpots } from '../src/world/treeSpots.js';
 import { createFields } from '../src/world/fields.js';

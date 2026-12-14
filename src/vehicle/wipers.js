@@ -28,9 +28,6 @@ export const WIPER_PARAM_RANGES = {
 
 export const WIPER_PARAMS = { ...DEFAULT_WIPER_PARAMS }; // shared by every vehicle that has them, registered once
 
-/** What a speed is called, for the panel, the console and the FAQ. */
-export const SPEED_NAMES = { off: 'off', int: 'intermittent', slow: 'slow', fast: 'fast' };
-
 export class Wipers {
   /** @param {string[]} speeds  the stalk's positions after off, from WIPER_SPEEDS */
   constructor(speeds = ['slow']) {

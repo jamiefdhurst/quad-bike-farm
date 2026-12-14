@@ -13,7 +13,7 @@ import { buildWiper } from './detail/fittings.js';
 import { markWiper, addRainGlassBetween, addWiperStalk, markGlass } from './wiperModel.js';
 import { buildRadio } from './detail/radios.js';
 import { BAY, buildCarBonnet, buildCarBay, bayMaterials } from './engineBay.js';
-import { VAUCLAIR_BODY, VAUCLAIR_DOOR, VAUCLAIR_HATCH, VAUCLAIR_TAIL_LAMP, VAUCLAIR_BOOT, VAUCLAIR_R, VAUCLAIR_TYRE_W, VAUCLAIR_RIDE_LIFT, VAUCLAIR_ARCH, VAUCLAIR_RUB, VAUCLAIR_DENTS, VAUCLAIR_SHELF, VAUCLAIR_STRUT } from './vauclairBody.js';
+import { VAUCLAIR_BODY, VAUCLAIR_DOOR, VAUCLAIR_HATCH, VAUCLAIR_TAIL_LAMP, VAUCLAIR_BOOT, VAUCLAIR_TYRE_W, VAUCLAIR_RIDE_LIFT, VAUCLAIR_ARCH, VAUCLAIR_RUB, VAUCLAIR_DENTS, VAUCLAIR_SHELF, VAUCLAIR_STRUT } from './vauclairBody.js';
 
 // Your car (#229): a 1987-style three-door diesel at its real size, the Vauclair 39D, built from vauclairBody.js's numbers after the photos. Built as the
 // Finch is (finchModel.js, whose fixes it keeps: watertight panels, the doors' frames, the hatch spanning the quarters, the boot closed underneath),

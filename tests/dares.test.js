@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Dares, DARE_KINDS, DEFAULT_DARE_PARAMS, DARE_PARAM_RANGES, steepestBank } from '../src/npc/dares.js';
-import { LAYOUT } from '../src/world/layout.js';
+import { Dares, DARE_KINDS, DEFAULT_DARE_PARAMS, DARE_PARAM_RANGES } from '../src/npc/dares.js';
 import { OFFER_KINDS } from '../src/npc/chooser.js';
 import { AMY_DARE_LINES, JESS_DARE_LINES } from '../src/npc/dareLines.js';
 import { ACHIEVEMENTS } from '../src/achievements/achievements.js';

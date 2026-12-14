@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.js';
 
 import { createTerrainHeight } from '../src/world/terrainHeight.js';

@@ -2,9 +2,6 @@
 // to you has her point at you, and the rest she may talk with her hands, more or less as she is (Jess more than Amy). Pure: the voice
 // asks `gestureFor` as she starts a line, and the companion poses the answer (companionWaving.js).
 
-/** What a gesture is: `point` holds an arm out at `at` (the one on its side) and she looks at it; `talk` moves her hands in front of her with her voice. */
-export const GESTURE_KINDS = ['point', 'talk'];
-
 /**
  * What a situation's lines point at: 'quad' (the quad the line is about) or 'you'. A lines table can tag its own situation instead, with
  * `gesture` on its entry (as `shout`), which wins over these.

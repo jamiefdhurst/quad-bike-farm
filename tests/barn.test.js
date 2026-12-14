@@ -5,13 +5,9 @@ import {
   barnShape,
   insideBarn,
   underRoof,
-  indoorLevel,
   reverbSend,
   boomFor,
   rainHeard,
-  wallBoxes,
-  barnDoors,
-  floorBlend,
   offTemperature,
 } from '../src/world/barn.js';
 
