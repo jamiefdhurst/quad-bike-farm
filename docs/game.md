@@ -526,7 +526,7 @@ Every day starts with you sat in your own car, the Vauclair 39D, just parked in 
 
 ## Mirrors
 
-The Tor and the Crag, the Yak and all the cars have working mirrors: the door or wing mirrors on each side and the rear-view mirror show what is behind, for backing a trailer and seeing who is following. They are fixed (no adjusting) and live only on the vehicle you are driving, when you look forward; a parked vehicle's glass is dull. Your own vehicle isn't in them, but the trailer, the girls and everything else is, apart from what is too small or too far off to see in a mirror. While you and everything near you stand still they are drawn less often. Tune tab, "Mirrors": switch them off, or change how big, how often and how far they draw, what they leave out and how often they draw while all is still.
+The Tor and the Crag, the Yak and all the cars have working mirrors: the door or wing mirrors on each side and the rear-view mirror show what is behind, for backing a trailer and seeing who is following. They are fixed (no adjusting) and live only on the vehicle you are driving, when you look forward; a parked vehicle's glass is dull. Your own vehicle isn't in them, but the trailer, the girls and everything else is, apart from what is too small or too far off to see in a mirror. One mirror is drawn at a time, in turn, within a fixed slice of each frame, so a slower computer updates them less often rather than running slower. While you and everything near you stand still they are drawn less often. Tune tab, "Mirrors": switch them off, or change how big, how often and how far they draw, what they leave out, their time a frame (`budgetMs`) and how often they draw while all is still.
 
 ## The girls' cars
 
