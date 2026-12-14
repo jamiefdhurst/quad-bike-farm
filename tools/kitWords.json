@@ -293,64 +293,29 @@
       "file": "src/world/yardGround.js",
       "name": "paintYardConcrete",
       "why": "the yard's slab painted into the terrain's own canvas at the yard's marks, not a tiled texture"
-    }
-  ],
-  "toGo": [
-    {
-      "file": "src/world/entranceKit.js",
-      "name": "addGatePost",
-      "issue": 1415
-    },
-    {
-      "file": "src/world/entranceKit.js",
-      "name": "chamferedPostGeometry",
-      "issue": 1415
     },
     {
       "file": "src/world/yardKit.js",
       "name": "gatePosts",
-      "issue": 1415
+      "why": "where the yard's gate posts stand, as numbers; builds nothing"
     },
     {
       "file": "src/world/yardKit.js",
       "name": "buildYardGates",
-      "issue": 1415
+      "why": "the yard's gates, a place: its posts and leaves are the gates kit's"
     },
     {
       "file": "src/world/landmarkProps.js",
       "name": "buildGateposts",
-      "issue": 1415
-    },
-    {
-      "file": "src/world/neighbourFarmProps.js",
-      "name": "gateLeaf",
-      "issue": 1415
-    },
-    {
-      "file": "src/world/moorProps.js",
-      "name": "buildBridleGate",
-      "issue": 1415
-    },
-    {
-      "file": "src/world/wireFence.js",
-      "name": "addPost",
-      "issue": 1415
-    },
-    {
-      "file": "src/world/wireFence.js",
-      "name": "wireFenceRun",
-      "issue": 1415
-    },
-    {
-      "file": "src/world/wireFence.js",
-      "name": "wireFenceMaterials",
-      "issue": 1415
+      "why": "Top Field's old gateposts, a field landmark: its posts are the gates kit's gritstone posts"
     },
     {
       "file": "src/world/riverPlaces.js",
       "name": "brookFence",
-      "issue": 1415
-    },
+      "why": "where the brook's stock fence runs, as numbers; builds nothing (riverProps draws it with the fencing kit's wire run)"
+    }
+  ],
+  "toGo": [
     {
       "file": "src/world/barnTextures.js",
       "name": "boardTexture",

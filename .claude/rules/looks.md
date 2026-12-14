@@ -31,8 +31,9 @@ New areas and items used to land as plain blocks, and Jamie had to ask for detai
   - **Concrete** (`kits/concrete.js`, #1414): `concreteTexture(random, kind)`, by kind (floor, slab, poured, precast, scraped, panel, hardstanding), the worn slab's marks painted by `kits/concretePaint.js`.
   - **Metal** (`kits/metal.js`, #1414): `galvanisedTexture(random, kind)` (spangle, plain, bright, dull), `paintedSteelTexture`, and the trailers' `galvanised()` and `rustedGalvanised()` materials; rust is still `rustTexture` in `quarryTextures.js`.
   - A new look of stone, concrete or galvanised steel is a new kind in its kit, never a texture of its own beside the place. `tests/kitsByThing.test.js` fails an exported function outside the kits whose name has a kit word, unless `tools/kitWords.json` lists it as a one-off (`allowed`, with why) or still to move (`toGo`, with its issue).
-  - **Gates and posts** (`kits/gates.js`, #1415): gate posts and leaves, five-bar, bridle and yard; now `addGatePost` in `entranceKit.js`.
-  - **Fencing** (`kits/fencing.js`, #1415): fence posts, rails and wire runs; now `addPost` in `wireFence.js`.
+  - **Gates** (`kits/gates.js`, #1415): `gatePostPieces(kind)` (precast, stone, timber, gritstone, bridle, square, capped, pier) and `gateLeafPieces(kind, len)` (five-bar, field, yard, steel) as pieces that `addPieces` puts into a `Parts` or a bag, or `gatePost` and `gateLeaf` as a group; `buildBridleGate` whole.
+  - **Fencing** (`kits/fencing.js`, #1415): `fencePostPieces(kind)` (line, capped, rail, short), `fenceRailGeometry(span, kind)` (sawn, board, heavy, stout), and the post-and-wire run (`wireFenceRun`, `wireFenceMaterials`, `addPost`).
+  - A new gate, post or fence is a new kind in its kit, as a new stone is.
   - **Timber** (`kits/timber.js`, #1416): boards, planks, painted wood; now `woodTexture` and `paintedTexture` in `neighbourTextures.js`.
   - **Walls** (`kits/walls.js`, #1416): drystone and block walls; now `buildGardenWall` in `farmsteadProps.js`.
   - **Ground marks** (`kits/ground.js`, #1416): oil stains, grates, drains; now `oilStainTexture` in `bayKit.js`, `buildDrainGrate` in `roadSigns.js`.

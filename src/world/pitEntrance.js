@@ -138,7 +138,7 @@ export function entrancePlan(gate, reach) {
   const f = frameOf(gate);
   const E = ENTRANCE;
   const gateW = gate.width - 0.4; // the leaves' length together, as #685's gate (props.js)
-  const postV = gate.width / 2 + 0.05; // on the fence's strainers at the gap's edges (wireFence.js), so each stands inside its post
+  const postV = gate.width / 2 + 0.05; // on the fence's strainers at the gap's edges (kits/fencing.js), so each stands inside its post
   const half = (u) => bellmouthHalf(u, reach);
   const posts = [-1, 1].map((side) => ({ side, ...f.at(0, side * postV), v: side * postV }));
   const leaves = [-1, 1].map((side) => ({ side, hinge: side * (gateW / 2), length: gateW / 2 - 0.02 }));

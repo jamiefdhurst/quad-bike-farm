@@ -9,7 +9,7 @@ import { blockWidth, leafReach } from './hedgeSolid.js';
 import { buildFarHedges, HedgeSwap, leafTint, FAR_HEDGE_TOP, FAR_HEDGE_WIDTH, FAR_HEDGE_END } from './hedgeFar.js';
 import { matrixAt } from './hillProps.js';
 import { buildHerd } from './cattleModel.js';
-import { gateLeaf } from './neighbourFarmProps.js';
+import { gateLeaf, gatePost } from './kits/gates.js';
 import { woodTexture } from './neighbourTextures.js';
 import { enableShadows, instanceModel, modelBounds } from './assets.js';
 import { Gate } from './gates.js';
@@ -40,17 +40,14 @@ function buildNorthFieldGate({ land, group, heights, fixedBox, gateParams, rando
   const hinge = g.z - half + 0.15;
   const latch = g.z + half - 0.15;
   for (const z of [g.z - half, g.z + half]) {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.9, 0.24), post);
-    m.position.set(g.x, y + 0.7, z);
-    group.add(m);
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.06, 0.3), iron); // a metal cap, so the post's end is not bare
-    cap.position.set(g.x, y + 1.68, z);
-    group.add(cap);
+    const p = gatePost('capped', { post, cap: iron });
+    p.position.set(g.x, y, z);
+    group.add(p);
     fixedBox(g.x, y + 0.7, z, 0.12, 0.95, 0.12);
   }
   const pivot = new THREE.Group();
   pivot.position.set(g.x, y + 0.02, hinge);
-  pivot.add(gateLeaf(wood, iron, latch - hinge - 0.04));
+  pivot.add(gateLeaf('five-bar', latch - hinge - 0.04, { wood, iron }));
   group.add(pivot);
   const chain = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.012, 6, 12), iron); // round the closing stile and the latch post
   chain.position.set(g.x, y + 0.98, latch - 0.1);

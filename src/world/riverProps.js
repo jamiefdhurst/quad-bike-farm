@@ -6,14 +6,14 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { tiledInstances, MODEL_TILE } from './tiledInstances.js';
-import { worldBox, canvasTexture } from './outbuildingProps.js';
+import { canvasTexture } from './outbuildingProps.js';
 import { matrixAt } from './hillProps.js';
 import { createRiver } from './river.js';
-import { gateLeaf } from './neighbourFarmProps.js';
+import { gateLeaf, gatePost } from './kits/gates.js';
 import { swayMaterials } from '../effects/windSway.js';
 import { riversidePlaces } from './riverPlaces.js';
 import { plantMaterial, reedModel, rushModel, sedgeModel, tussockModel, thistleModel, dockModel, cowpatModel, stoneModel } from './riverPlants.js';
-import { wireFenceMaterials, wireFenceRun } from './wireFence.js';
+import { wireFenceMaterials, wireFenceRun } from './kits/fencing.js';
 import { Parts } from './parts.js';
 import { streamFor } from './propStreams.js';
 
@@ -184,7 +184,7 @@ function rutMesh(ruts, heights) {
 
 /**
  * The new farm's wet edges, meadow and brook (#999), from `riverPlaces.js`: rushes and sedge, loose stones at the crossing, the meadow's tussocks,
- * thistles, docks and cowpats through `tiledInstances` with the draw distance, and the stock fence along the brook (wireFence.js), a set piece of its own.
+ * thistles, docks and cowpats through `tiledInstances` with the draw distance, and the stock fence along the brook (kits/fencing.js), a set piece of its own.
  */
 function buildRiversideCover({ scene, heights, drawDistance, fixedBox }, places, material) {
   const random = streamFor('riversideModels');
@@ -290,16 +290,14 @@ export function buildRiverside(c) {
       const px = cx0 + tx * half * sgn;
       const pz = cz0 + tz * half * sgn;
       const foot = heights.heightAt(px, pz) - 0.4;
-      const post = new THREE.Mesh(worldBox(0.28, 2.1, 0.28, 1), wood);
-      post.position.set(px, foot + 1.05, pz);
-      const cap = new THREE.Mesh(worldBox(0.34, 0.06, 0.34, 1), wood);
-      cap.position.set(px, foot + 2.13, pz);
-      group.add(post, cap);
+      const post = gatePost('square', { post: wood, cap: wood }, { w: 0.28, h: 2.1, mid: 1.05, tile: 1, cap: { w: 0.34, h: 0.06, y: 2.13 } }); // 40 cm of it in the ground
+      post.position.set(px, foot, pz);
+      group.add(post);
       fixedBox(px, foot + 1.05, pz, 0.14, 1.05, 0.14);
     }
     const pivot = new THREE.Group();
     pivot.position.set(cx0 + tx * (half - 0.14), heights.heightAt(cx0 + tx * half, cz0 + tz * half) + 0.02, cz0 + tz * (half - 0.14));
-    const leaf = gateLeaf(wood, iron, half * 1.8);
+    const leaf = gateLeaf('five-bar', half * 1.8, { wood, iron });
     pivot.rotation.y = Math.atan2(nx, nz) - 0.12; // hung open, lying along the way through's line, on the side of the post
     pivot.add(leaf);
     group.add(pivot);

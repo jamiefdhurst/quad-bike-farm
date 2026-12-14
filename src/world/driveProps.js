@@ -11,6 +11,7 @@ import { woodTexture } from './neighbourTextures.js';
 import { cattleGridSignTexture, reflectorPostTexture } from './villageTextures.js';
 import { concreteTexture } from './kits/concrete.js';
 import { galvanisedTexture } from './kits/metal.js';
+import { fencePostPieces, fenceRailGeometry } from './kits/fencing.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -131,16 +132,9 @@ export function buildCattleGrid(c) {
     const fy = heights.heightAt(wingX, mid);
     const w = new THREE.Group();
     w.position.set(wingX, fy, mid);
-    for (const pz of [-len / 2, len / 2]) {
-      const p = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.25, 0.14), timber);
-      p.position.set(0, 0.55, pz);
-      w.add(p);
-      const top = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.03, 0.16), timber); // a cap to shed the rain
-      top.position.set(0, 1.19, pz);
-      w.add(top);
-    }
+    for (const pz of [-len / 2, len / 2]) for (const p of fencePostPieces('short')) w.add(new THREE.Mesh(p.geo.translate(0, 0, pz), timber));
     for (const ry of [0.45, 0.8, 1.1]) {
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.1, len), timber);
+      const rail = new THREE.Mesh(fenceRailGeometry(len, 'stout'), timber);
       rail.position.set(0, ry, 0);
       w.add(rail);
     }

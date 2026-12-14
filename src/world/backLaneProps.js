@@ -12,7 +12,7 @@ import { leafReach } from './hedgeSolid.js';
 import { layLaneHedge } from './hedgeLay.js';
 import { buildFarHedges, HedgeSwap, leafTint, FAR_HEDGE_TOP, FAR_HEDGE_WIDTH, FAR_HEDGE_END } from './hedgeFar.js';
 import { matrixAt } from './hillProps.js';
-import { gateLeaf } from './neighbourFarmProps.js';
+import { gateLeaf, gatePost } from './kits/gates.js';
 import { woodTexture } from './neighbourTextures.js';
 import { instanceModel, modelBounds } from './assets.js';
 import { roadStrip, washTexture } from './roadMesh.js';
@@ -36,14 +36,10 @@ function buildGate(road, g, c, group, points) {
   for (const d of [-GATE_HALF + 0.1, GATE_HALF - 0.1]) {
     const q = along(d);
     const py = heights.heightAt(q.x, q.z);
-    const m = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.9, 0.24), post);
-    m.position.set(q.x, py + 0.7, q.z);
-    m.rotation.y = yaw;
-    group.add(m);
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.06, 0.3), iron);
-    cap.position.set(q.x, py + 1.68, q.z);
-    cap.rotation.y = yaw;
-    group.add(cap);
+    const p = gatePost('capped', { post, cap: iron });
+    p.position.set(q.x, py, q.z);
+    p.rotation.y = yaw;
+    group.add(p);
     fixedBox(q.x, py + 0.7, q.z, 0.12, 0.95, 0.12, yaw);
   }
   // Mud and gravel washed out across the gateway onto the road, from the tarmac to a metre past the gate.
@@ -66,7 +62,7 @@ function buildGate(road, g, c, group, points) {
   const pivot = new THREE.Group();
   pivot.position.set(hinge.x - mid.tz * g.side * 0.0, heights.heightAt(hinge.x, hinge.z) + 0.02, hinge.z);
   pivot.rotation.y = yaw;
-  const leaf = gateLeaf(wood, iron, 2 * GATE_HALF - 0.5);
+  const leaf = gateLeaf('five-bar', 2 * GATE_HALF - 0.5, { wood, iron });
   const swing = new THREE.Group();
   swing.add(leaf);
   swing.rotation.y = g.side * 1.35;

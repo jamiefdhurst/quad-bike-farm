@@ -7,9 +7,11 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { worldBox } from './outbuildingProps.js';
 import { stoneTexture } from './kits/stone.js';
 import { woodTexture } from './neighbourTextures.js';
+import { addPieces } from './kits/gates.js';
+import { fencePostPieces, fenceRailGeometry } from './kits/fencing.js';
 
 const WALL = { height: 1.1, thickness: 0.45, piece: 2.6, sink: 0.45, coping: 0.08 };
-const RAIL = { piece: 3, post: [0.14, 1.3, 0.14], rails: [0.42, 0.78, 1.14], section: [0.05, 0.12] };
+const RAIL = { piece: 3, post: [0.14, 1.3, 0.14], rails: [0.42, 0.78, 1.14] }; // the fencing kit's rail posts and heavy rails
 
 /** Meshes from lists of geometries by material: one merged mesh each. */
 export function mergedGroup(byMaterial) {
@@ -101,6 +103,8 @@ export function buildHomeRails({ scene, layout, heights, fixedBox, random }) {
   const posts = [];
   const rails = [];
   const caps = [];
+  const mats = { post, cap: capMat };
+  const bins = { add: (m, geo) => (m === post ? posts : caps).push(geo) }; // the kit's pieces into their material's list
   for (const { b, index } of lines) {
     const gaps = layout.gateways.filter((g) => g.boundary === index).map((g) => [g.at - g.half, g.at + g.half]);
     let s0 = 0;
@@ -127,13 +131,9 @@ export function buildHomeRails({ scene, layout, heights, fixedBox, random }) {
         const mx = (ax + ex) / 2;
         const mz = (az + ez) / 2;
         const pieceLen = e - a;
-        for (const [px, pz, g] of [[ax, az, ga], [ex, ez, ge]]) {
-          posts.push(placedBox(worldBox(...RAIL.post, 1), px, g + RAIL.post[1] / 2 - 0.12, pz, 0));
-          caps.push(placedBox(worldBox(0.2, 0.04, 0.2, 1), px, g + RAIL.post[1] - 0.1, pz, 0)); // a cap on each post, wider than it, to keep the wet out
-          posts.push(placedBox(worldBox(0.07, 0.5, 0.07, 1), px + ux * 0.14, g + 0.4, pz + uz * 0.14, 0)); // and a short brace against the rails' pull
-        }
+        for (const [px, pz, g] of [[ax, az, ga], [ex, ez, ge]]) addPieces(bins, mats, fencePostPieces('rail', { size: RAIL.post, ux, uz }), px, g, pz);
         for (const y of RAIL.rails) {
-          const geo = worldBox(pieceLen, RAIL.section[1], RAIL.section[0], 1);
+          const geo = fenceRailGeometry(pieceLen, 'heavy');
           geo.rotateZ(Math.atan2(ge - ga, pieceLen)); // follows the ground along the piece
           rails.push(placedBox(geo, mx, (ga + ge) / 2 + y, mz, yaw));
         }

@@ -47,7 +47,7 @@ export function riffleFoam(brook, heightAt) {
 
 /**
  * The stock fence along the brook's north bank (#999): from Brook Meadow's river gate to the lane's verge, `BROOK_FENCE.off` m back from the water, as a
- * few straight stretches (a strainer at each corner, wireFence.js), open where the boundary track crosses the brook, where the farm's east hedge
+ * few straight stretches (a strainer at each corner, the fencing kit's wire run, kits/fencing.js), open where the boundary track crosses the brook, where the farm's east hedge
  * stands and at one gap half-way, so the strip of Low Ley south of the brook can still be reached. `points` [[x, z]], `gaps` [from, to] m along them.
  */
 export function brookFence(layout, brook, roads = roadNetwork(layout)) {

@@ -1,10 +1,28 @@
-// Post-and-wire fencing, the kit the gravel pit's boundary and its lip fence are both built from (#685): timber posts every 3 m, a strainer post with
-// a strut at every corner and each side of a gate, three strands of barbed wire (a ribbon with the barbs drawn on it, rust and all), a post or two down
-// with the wire slack, and a low collider along each span. Pieces are collected into a `Parts` (a mesh per material), so a whole side is a few draw calls.
+// The farm's fencing, by kind (#1415): one maker for a fence post, a rail and a wire run, so no place builds its own copy (the rule of two,
+// .claude/rules/looks.md). Each is what its first place built, unchanged.
+//
+//   posts   line    a plain timber post of a post-and-wire fence, leant a little, or down at a slant with the wire slack (the Old Pit, the brook)
+//           capped  a creosoted post with a cap wider than it, to throw the wet off (the hens' run and the pig's sty)
+//           rail    a stouter post with a cap and a short brace against the rails' pull (Home Ground's post-and-rail fence)
+//           short   a 1.25 m post with a thin cap to shed the rain (the drive's wings either side of the cattle grid)
+//   rails   sawn    a light rail nailed post to post (the run)
+//           board   a wider board (the sty)
+//           heavy   a stout rail laid along x (Home Ground's post-and-rail fence)
+//           stout   a 6 by 10 cm rail along z (the drive's wings)
+//   runs    post-and-wire (#685): timber posts every 3 m, a strainer post with a strut at every corner and each side of a gate, three strands of
+//           barbed wire (a ribbon with the barbs drawn on it, rust and all), a post or two down, and a low collider along each span (the Old Pit's
+//           boundary and lip, the brook's stock fence)
+//
+// A post is a list of pieces, `{ role, geo }`, standing on the ground at its own origin, as the gates kit's are (`addPieces`, kits/gates.js). A run's
+// pieces are collected into a `Parts` (a mesh per material), so a whole side is a few draw calls.
 
 import * as THREE from 'three';
-import { canvasTexture } from './outbuildingProps.js';
-import { woodTexture } from './neighbourTextures.js';
+import { canvasTexture, worldBox } from '../outbuildingProps.js';
+import { woodTexture } from '../neighbourTextures.js';
+import { addPieces } from './gates.js';
+
+export const FENCE_POST_KINDS = ['line', 'capped', 'rail', 'short'];
+export const FENCE_RAIL_KINDS = ['sawn', 'board', 'heavy', 'stout'];
 
 /** The fence's sizes, metres. */
 export const WIRE_FENCE = {
@@ -87,13 +105,64 @@ export function barbedStrand(a, b, sag = 0.04) {
   return geo;
 }
 
-/** A line post at (x, z) on the ground at `y`, `lean` radians over (about x) and `lean2` about z, in `height`. A down post lies at a slant, half in the ground. */
-export function addPost(parts, mats, x, y, z, { height = WIRE_FENCE.postHeight, lean = 0, lean2 = 0, yaw = 0, down = false } = {}) {
+/**
+ * A line post, `height` out of the ground: upright, `lean` radians over (about x) and `lean2` about z, turned `yaw`; or `down`, lying at a slant half in
+ * the ground. Role post.
+ */
+function linePost({ height = WIRE_FENCE.postHeight, lean = 0, lean2 = 0, yaw = 0, down = false } = {}) {
   const t = WIRE_FENCE.post;
-  const total = height + WIRE_FENCE.sink;
-  const geo = new THREE.BoxGeometry(t, total, t);
-  if (down) parts.add(mats.post, geo, x, y + 0.22, z, 1.1 + lean * 0.5, yaw, lean2);
-  else parts.add(mats.post, geo, x, y + height / 2 - WIRE_FENCE.sink / 2, z, lean2, yaw, lean);
+  const geo = new THREE.BoxGeometry(t, height + WIRE_FENCE.sink, t);
+  const [rx, rz, y] = down ? [1.1 + lean * 0.5, lean2, 0.22] : [lean2, lean, height / 2 - WIRE_FENCE.sink / 2];
+  geo.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(0, y, 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, yaw, rz, 'YXZ')), new THREE.Vector3(1, 1, 1)));
+  return [{ role: 'post', geo }];
+}
+
+/** A capped post `height` high, 5 cm in the ground, its cap square to a fence turned `yaw` (the post itself stands square to the world). Role post. */
+function cappedPost({ height = 1.05, yaw = 0 } = {}) {
+  return [
+    { role: 'post', geo: worldBox(0.1, height + 0.1, 0.1, 1).translate(0, (height + 0.1) / 2 - 0.05, 0) },
+    { role: 'post', geo: worldBox(0.14, 0.035, 0.14, 1).rotateY(yaw).translate(0, height + 0.0675, 0) },
+  ];
+}
+
+/** Home Ground's post, `size` [w, h, d] with 12 cm of it in the ground, a cap 10 cm down from its top, and a brace 14 cm along the fence (`ux`, `uz`). Roles post, cap. */
+function railPost({ size = [0.14, 1.3, 0.14], ux = 1, uz = 0 } = {}) {
+  return [
+    { role: 'post', geo: worldBox(...size, 1).translate(0, size[1] / 2 - 0.12, 0) },
+    { role: 'cap', geo: worldBox(0.2, 0.04, 0.2, 1).translate(0, size[1] - 0.1, 0) }, // wider than the post, to keep the wet out
+    { role: 'post', geo: worldBox(0.07, 0.5, 0.07, 1).translate(ux * 0.14, 0.4, uz * 0.14) }, // a short brace against the rails' pull
+  ];
+}
+
+/** A short post, 1.25 m with 7 cm of it in the ground, and a thin cap a little wider than it to shed the rain. Roles post, cap. */
+function shortPost() {
+  return [
+    { role: 'post', geo: new THREE.BoxGeometry(0.14, 1.25, 0.14).translate(0, 0.55, 0) },
+    { role: 'cap', geo: new THREE.BoxGeometry(0.16, 0.03, 0.16).translate(0, 1.19, 0) },
+  ];
+}
+
+/** A fence post of `kind` (FENCE_POST_KINDS) as pieces standing at its own origin. */
+export function fencePostPieces(kind, opts = {}) {
+  if (kind === 'line') return linePost(opts);
+  if (kind === 'capped') return cappedPost(opts);
+  if (kind === 'rail') return railPost(opts);
+  if (kind === 'short') return shortPost(opts);
+  throw new Error(`no fence post of kind "${kind}": the kinds are ${FENCE_POST_KINDS.join(', ')}`);
+}
+
+/** A rail of `kind` (FENCE_RAIL_KINDS) `span` long, centred on its middle: a sawn rail 4 by 7 cm, a board 4 by 20 cm or a stout rail 6 by 10 cm along z, a heavy rail 5 by 12 cm along x. */
+export function fenceRailGeometry(span, kind = 'sawn') {
+  if (kind === 'sawn') return worldBox(0.04, 0.07, span, 1);
+  if (kind === 'board') return worldBox(0.04, 0.2, span, 1);
+  if (kind === 'heavy') return worldBox(span, 0.12, 0.05, 1);
+  if (kind === 'stout') return new THREE.BoxGeometry(0.06, 0.1, span);
+  throw new Error(`no fence rail of kind "${kind}": the kinds are ${FENCE_RAIL_KINDS.join(', ')}`);
+}
+
+/** A line post (`linePost`) into `parts` at (x, z) on the ground at `y`. */
+export function addPost(parts, mats, x, y, z, opts = {}) {
+  return addPieces(parts, mats, fencePostPieces('line', opts), x, y, z);
 }
 
 /**
