@@ -111,6 +111,13 @@ export class MirrorPace {
     return turn;
   }
 
+  /** Draws a picture with `draw` and pays what it took. */
+  timed(budgetMs, draw) {
+    const t0 = performance.now();
+    draw();
+    this.spent(performance.now() - t0, budgetMs);
+  }
+
   /** A picture took `ms`, owed from the time saved up: never more than a few frames' worth, so one slow picture (a clean-up in it) doesn't stop them for long. */
   spent(ms, budgetMs = 0) {
     this.saved -= ms;

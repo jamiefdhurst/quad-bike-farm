@@ -5292,9 +5292,8 @@ export class Game {
   // Mirrors ----------------------------------------------------------------
 
   /**
-   * The mirrors of the vehicle you drive show the world behind it (vehicle/mirrorView.js): one mirror is drawn per turn, after the frame, every few
-   * frames as `budgetMs` allows (`MirrorPace`, #1811), and only while you look ahead; every other vehicle keeps its dull glass. The vehicle itself,
-   * anyone sat in it and anyone too far off to see are left out of the picture.
+   * The mirrors of the vehicle you drive show the world behind it (vehicle/mirrorView.js): one a turn, after the frame, as `budgetMs` allows (#1811),
+   * while you look ahead; every other vehicle keeps its dull glass. The vehicle, anyone sat in it and anyone too far off to see are left out.
    */
   updateMirrors() {
     const unit = this.riddenUnit;
@@ -5309,9 +5308,7 @@ export class Game {
     if (!lookingForward(this.camera.getWorldDirection(new THREE.Vector3()), ahead, p.lookAngle)) return;
     const turn = this.mirrorPace.next(view.count, view.moving(ahead, this.mirrorMovers) ? p.every : p.stillEvery, p.budgetMs);
     if (turn === null) return;
-    const t0 = performance.now();
-    view.render(this.renderer, this.scene, turn, mirrorHidden(model, this.companions, p.drawDistance > 0 ? p.drawDistance : Infinity));
-    this.mirrorPace.spent(performance.now() - t0, p.budgetMs);
+    this.mirrorPace.timed(p.budgetMs, () => view.render(this.renderer, this.scene, turn, mirrorHidden(model, this.companions, p.drawDistance > 0 ? p.drawDistance : Infinity)));
   }
 
   /** The MirrorView of `unit`, made the first time it is wanted. */
@@ -11605,8 +11602,7 @@ export class Game {
 
     this.renderer.render(this.scene, this.camera);
     this.photos.afterRender();
-    // After the frame is drawn, on the matrices it worked out (#1811): the picture shows from the next frame, which in a mirror no one can tell.
-    this.guard.run('updateMirrors', () => this.updateMirrors());
+    this.guard.run('updateMirrors', () => this.updateMirrors()); // after the frame, on its matrices (#1811): shown from the next, which no one can tell
     fb.lap('drawing', performance.now());
     fb.end();
     const frameMs = performance.now() - started;
