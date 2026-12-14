@@ -1,3 +1,4 @@
+// Diagnostic only, not to merge: measures main in the Test workflow's Smoke load (#1883).
 // The frame budget's command line (tools/frameBudget.mjs says what it is for):
 //   node tools/budget.mjs --dist dist [--root <checkout>] [--query <more of the address>] --out numbers.json     measure a build on its own (`--query` is the page's address query
 //                                                    after `?smoke&`, its default `seed=3&weather=sunny&time=15.5`)
