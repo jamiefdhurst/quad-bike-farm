@@ -1,0 +1,104 @@
+// ESLint for correctness only (#1883): what a tool can see and a reviewer misses. No formatting rule, and no Prettier, so no existing file is
+// restyled. `npm run lint` (tools/lint.mjs) runs this, compares the import cycles with KNOWN_CYCLES and runs the copy-paste check.
+//
+// Three rules hold what was already there on a list that only shrinks, ESLint's own suppressions file (eslint-suppressions.json): the import
+// directions between folders, and chance and time taken from anywhere but the game's seed and clock. A new one fails, and one that has gone fails
+// until the file is pruned (`npx eslint --prune-suppressions`).
+
+import js from '@eslint/js';
+import globals from 'globals';
+import importX from 'eslint-plugin-import-x';
+import promise from 'eslint-plugin-promise';
+
+/**
+ * The folders of src, lowest first, as settled with Jamie on #1883. A folder imports only from its own layer or one below it; folders in one layer
+ * may import each other. src/game.js and src/main.js sit above them all.
+ */
+export const LAYERS = [
+  ['core'],
+  ['engine', 'vibration', 'input'],
+  ['audio', 'effects'],
+  ['world'],
+  ['vehicle', 'items'],
+  ['npc', 'player'],
+  ['farm', 'workshop', 'interaction', 'hud', 'photos', 'achievements'],
+  ['console', 'debug', 'faq', 'start'],
+];
+
+/**
+ * The import cycles in src, each the files of one ring, sorted. This list only shrinks: tools/lint.mjs fails a cycle that isn't on it, and one on
+ * it that has gone until it is taken off.
+ */
+export const KNOWN_CYCLES = [
+  ['src/vehicle/cabModel.js', 'src/vehicle/cragModel.js', 'src/vehicle/torModel.js'],
+  [
+    'src/world/entranceKit.js', 'src/world/hillProps.js', 'src/world/hutBuild.js', 'src/world/kits/fencing.js', 'src/world/kits/gates.js',
+    'src/world/kits/timber.js', 'src/world/laneVerge.js', 'src/world/riverProps.js',
+  ],
+  ['src/world/farmPlacement.js', 'src/world/treeSpots.js'],
+  ['src/world/kits/stone.js', 'src/world/kits/walls.js', 'src/world/outbuildingProps.js'],
+];
+
+/** no-restricted-paths zones: each layer's folders may not import from any folder of a layer above, nor from game.js or main.js. */
+export function layerZones(layers = LAYERS) {
+  return layers.slice(0, -1).flatMap((layer, i) => {
+    const above = [...layers.slice(i + 1).flat().map((f) => `./src/${f}`), './src/game.js', './src/main.js'];
+    return layer.map((folder) => ({ target: `./src/${folder}`, from: above, message: `${folder} sits below these in the layers (eslint.config.js LAYERS)` }));
+  }).concat(LAYERS.at(-1).map((folder) => ({ target: `./src/${folder}`, from: ['./src/game.js', './src/main.js'] })));
+}
+
+const correctness = {
+  // Unused imports, variables and arguments. Arguments before the last used one are kept (a handler's signature), and `_` marks one left on purpose.
+  'no-unused-vars': ['error', { args: 'after-used', argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrors: 'none', ignoreRestSiblings: true }],
+  'no-undef': 'error',
+  'no-dupe-keys': 'error',
+  'no-duplicate-case': 'error',
+  'no-dupe-class-members': 'error',
+  'no-dupe-else-if': 'error',
+  'no-unreachable': 'error',
+  'no-self-assign': 'error',
+  'no-import-assign': 'error',
+  'no-const-assign': 'error',
+  'no-func-assign': 'error',
+  'no-async-promise-executor': 'error',
+  // A promise chain nobody returns or ends with a catch. The typed rule that also sees a bare async call needs TypeScript over all of src.
+  'promise/catch-or-return': ['error', { allowThen: true, allowFinally: true }],
+  'import-x/no-self-import': 'error',
+};
+
+export default [
+  // tests/fixtures holds files made to fail tests/undefinedNames.test.js, and the engine review's prototype is a copy kept as it was.
+  { ignores: ['dist/**', 'node_modules/**', '.scratch/**', 'public/**', 'source/**', 'coverage/**', 'tests/fixtures/**', 'tools/engine-review/prototype/**'] },
+  {
+    files: ['**/*.js', '**/*.mjs'],
+    languageOptions: { ecmaVersion: 'latest', sourceType: 'module' },
+    linterOptions: { reportUnusedDisableDirectives: 'off' },
+    plugins: { 'import-x': importX, promise },
+    rules: correctness,
+  },
+  { files: ['src/**'], languageOptions: { globals: { ...globals.browser } } },
+  // The engine's sound runs in an AudioWorklet, which has globals of its own.
+  { files: ['src/audio/engineWorklet.js'], languageOptions: { globals: { ...globals.audioWorklet } } },
+  { files: ['tools/**', 'tests/**', '*.js', '*.mjs'], languageOptions: { globals: { ...globals.node, ...globals.browser } } },
+  // The tools that drive the game in Chrome pass functions to page.evaluate, which run in the page, where these are set.
+  { files: ['tools/**'], languageOptions: { globals: { game: 'readonly', smokeWait: 'readonly', smokeGameTime: 'readonly' } } },
+  {
+    files: ['src/**'],
+    rules: {
+      // A warning, so ESLint itself passes: tools/lint.mjs reads the cycles from it and holds them to KNOWN_CYCLES.
+      'import-x/no-cycle': ['warn', { ignoreExternal: true }],
+      'import-x/no-restricted-paths': ['error', { zones: layerZones() }],
+      // Chance and time come from the game's seed and clock, so a run can be played again the same.
+      'no-restricted-properties': ['error',
+        { object: 'Math', property: 'random', message: 'Take chance from the game\'s seed (a seeded stream), not Math.random' },
+        { object: 'Date', property: 'now', message: 'Take time from the game\'s clock, not Date.now' },
+        { object: 'window', property: 'setTimeout', message: 'Time things on the game\'s clock, not a wall-clock timer' },
+        { object: 'window', property: 'setInterval', message: 'Time things on the game\'s clock, not a wall-clock timer' },
+      ],
+      'no-restricted-globals': ['error',
+        { name: 'setTimeout', message: 'Time things on the game\'s clock, not a wall-clock timer' },
+        { name: 'setInterval', message: 'Time things on the game\'s clock, not a wall-clock timer' },
+      ],
+    },
+  },
+];
