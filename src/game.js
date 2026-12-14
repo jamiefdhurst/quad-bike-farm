@@ -5311,7 +5311,7 @@ export class Game {
     if (turn === null) return;
     const t0 = performance.now();
     view.render(this.renderer, this.scene, turn, mirrorHidden(model, this.companions, p.drawDistance > 0 ? p.drawDistance : Infinity));
-    this.mirrorPace.spent(performance.now() - t0);
+    this.mirrorPace.spent(performance.now() - t0, p.budgetMs);
   }
 
   /** The MirrorView of `unit`, made the first time it is wanted. */

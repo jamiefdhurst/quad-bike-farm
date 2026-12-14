@@ -111,9 +111,10 @@ export class MirrorPace {
     return turn;
   }
 
-  /** A picture took `ms`. */
-  spent(ms) {
+  /** A picture took `ms`, owed from the time saved up: never more than a few frames' worth, so one slow picture (a clean-up in it) doesn't stop them for long. */
+  spent(ms, budgetMs = 0) {
     this.saved -= ms;
+    if (budgetMs > 0) this.saved = Math.max(this.saved, -budgetMs * BUDGET_SAVED * 2);
   }
 }
 
@@ -188,8 +189,11 @@ export function pictureTarget(width, height) {
   return target;
 }
 
-/** What `renderer.info` says of the frame drawn last, kept across a picture (#1811); null when it adds up across renders anyway. */
-const _counts = { calls: 0, triangles: 0, points: 0, lines: 0, frame: 0 };
+/**
+ * What `renderer.info` says of the frame drawn last, kept across a picture (#1811); null when it adds up across renders anyway. Not `frame`: three
+ * uploads each geometry, instance matrix and skeleton once a frame by it, so put back it would skip them on the next frame for all the picture drew.
+ */
+const _counts = { calls: 0, triangles: 0, points: 0, lines: 0 };
 export function keepCounts(info) {
   if (!info?.autoReset) return null;
   for (const k in _counts) _counts[k] = info.render[k];

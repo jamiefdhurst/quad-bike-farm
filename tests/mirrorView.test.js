@@ -52,6 +52,15 @@ describe('mirror maths', () => {
     expect(pace.saved).toBeCloseTo(0.5 * BUDGET_SAVED);
   });
 
+  it('owes only a few frames for one slow picture', () => {
+    const pace = new MirrorPace();
+    expect(pace.next(3, 2, 0.5)).toBe(0);
+    pace.spent(40, 0.5); // a clean-up in the middle of it
+    let waited = 0;
+    while (pace.next(3, 2, 0.5) === null) waited++;
+    expect(waited).toBeLessThanOrEqual(2 * BUDGET_SAVED + 1);
+  });
+
   it('leaves out a girl too far off to see in a mirror, and one sat in the vehicle', () => {
     const model = new THREE.Group();
     const girl = (x, z) => {
@@ -77,7 +86,8 @@ describe('mirror maths', () => {
     expect(info.autoReset).toBe(false);
     Object.assign(info.render, { calls: 900, triangles: 2e6, frame: 13 }); // the picture's draws added on
     putCountsBack(info, kept);
-    expect(info).toEqual({ autoReset: true, render: { calls: 700, triangles: 1e6, points: 0, lines: 0, frame: 12 } });
+    // The frame number stays as the picture moved it on: three uploads what changed once a frame by it, and the next frame must be a new one.
+    expect(info).toEqual({ autoReset: true, render: { calls: 700, triangles: 1e6, points: 0, lines: 0, frame: 13 } });
     expect(keepCounts({ autoReset: false, render: {} })).toBeNull(); // counting across renders on purpose (the frame budget): left alone
   });
 
