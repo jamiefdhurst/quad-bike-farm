@@ -20,6 +20,21 @@ export const DEFAULT_HISTORY_PARAMS = {
   riderJess: 0.5, // of the rest, the chance it was Jess (she gets about)
 };
 
+export const HISTORY_PARAM_RANGES = {
+  wearFromHours: [0, 1, 0.05],
+  faultChanceLow: [0, 1, 0.05],
+  faultChanceHigh: [0, 1, 0.05],
+  secondFault: [0, 1, 0.05],
+  faultLevelLow: [0.15, 1, 0.05],
+  faultLevelHigh: [0.15, 1, 0.05],
+  tinkerChance: [0, 1, 0.05],
+  tinkerBoth: [0, 1, 0.05],
+  stopTurnsMax: [1, 6, 1],
+  richClicksMax: [1, 5, 1],
+  riderNobody: [0, 1, 0.05],
+  riderJess: [0, 1, 0.05],
+};
+
 const lerp = (a, b, t) => a + (b - a) * t;
 
 /** This game's chance of a starting fault, shared by every quad: one roll for the fleet. */
