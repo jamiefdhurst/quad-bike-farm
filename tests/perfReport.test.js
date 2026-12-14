@@ -163,4 +163,18 @@ describe('perf report', () => {
     expect(t).toContain('In the first 10 s, every run: 120.0 ms at 0.4 s, world, weather and effects (90 ms); 45.0 ms at 3.3 s, memory clean-up.');
     expect(t).not.toContain('at 42.0 s');
   });
+
+  it('reports the mirrors a frame while driving the lane, and refuses a drive against a sit (#1811)', () => {
+    const drive = { vehicle: 'vauclair', mirrors: 3, speed: 13, metres: 780, pictures: 270 };
+    const driven = (ms) => ({ seconds: 30, frames: 1000, longFrames: 0, longestMs: 20, causes: [], mirrorsMs: ms, mirrorsMaxMs: 5, drive });
+    const before = combineRuns([{ load: {}, spots: {}, play: driven(3.45) }]);
+    const after = combineRuns([{ load: {}, spots: {}, play: driven(0.4) }, { load: {}, spots: {}, play: driven(0.5) }, { load: {}, spots: {}, play: driven(0.47) }]);
+    expect(after.play.mirrorsMs).toBe(0.47);
+    const t = report(after, before);
+    expect(t).toContain('Play, 30 s driving the lane in the vauclair (3 mirrors) at 13 m/s');
+    expect(t).toMatch(/updateMirrors: .*0\.47.* ms a frame on average, 5\.0 ms at most in a frame, 3\.0 pictures a second in each mirror\./);
+    const sat = { spots: {}, play: { seconds: 30, frames: 1000, longFrames: 0, longestMs: 20, causes: [] } };
+    expect(incomparable(sat, after)).toContain('driving the lane (--drive)');
+    expect(incomparable(after, before)).toBe('');
+  });
 });

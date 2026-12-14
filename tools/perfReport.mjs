@@ -28,7 +28,7 @@ export const LOCAL_BUDGETS = {
 
 /** How far a measured number has to move to count as a change, not run-to-run noise. Two builds of the same game on Jamie's Mac differed by up
  * to 1 ms a frame at a spot and 3 ms in the worst frame; calls and triangles drift a little with main between a before and an after. */
-export const NOISE = { playLong: 2, calls: 25, triangles: 20000, ms: 1.2, worstMs: 4, p99Ms: 4, longFrames: 1, readyS: 0.2, mb: 0.5, allocKb: 150, allocMbS: 10 };
+export const NOISE = { playLong: 2, calls: 25, triangles: 20000, ms: 1.2, worstMs: 4, p99Ms: 4, longFrames: 1, mirrorsMs: 0.05, readyS: 0.2, mb: 0.5, allocKb: 150, allocMbS: 10 };
 
 /** What `--laptop` measures with (#1779): Chrome's CPU slowed twice, which slows the game's frame about 2.3 times, for a mid-range laptop
  * processor's one thread against an M4 Max's (1.9 to 2.4 times in Geekbench 6 single-core; docs/decisions/performance.md), and
@@ -48,7 +48,9 @@ export function measuredWith(m) {
 export function incomparable(before, after) {
   const a = measuredWith(before);
   const b = measuredWith(after);
-  return a === b ? '' : `the before was measured with ${a} and the after with ${b}; measure both the same way`;
+  if (a !== b) return `the before was measured with ${a} and the after with ${b}; measure both the same way`;
+  if (!!before.play?.drive !== !!after.play?.drive) return `one minute of play was spent driving the lane (--drive) and the other sat at the spawn; measure both the same way`;
+  return '';
 }
 
 /** Where `--alloc` samples the heap (#1785): sat in the car at the spawn as the game opens, and on a quad ridden flat out. */
@@ -133,6 +135,8 @@ export function combinePlays(plays) {
     longestMs: median(plays.map((p) => p.longestMs)),
     maxMs: Math.max(...plays.map((p) => p.longestMs)), // the longest frame of any run, which one bad run's median hides
     causes: plays.flatMap((p) => p.causes ?? []),
+    ...(plays[0].mirrorsMs === undefined ? {} : { mirrorsMs: median(plays.map((p) => p.mirrorsMs)), mirrorsMaxMs: Math.max(...plays.map((p) => p.mirrorsMaxMs ?? 0)) }),
+    ...(plays[0].drive ? { drive: plays[0].drive } : {}),
   };
 }
 
@@ -158,9 +162,14 @@ export function playReport(after, before) {
   const runs = after.runs > 1 ? `, the median of ${after.runs} runs` : '';
   // With several runs the longest is the median of each run's longest, as a spot's worst frame is, and the longest of any run is given beside it.
   const most = after.runs > 1 && after.maxMs !== undefined ? `, ${ms1(after.maxMs)} at most in any run` : '';
+  const where = after.drive && !after.drive.error ? `driving the lane in the ${after.drive.vehicle} (${after.drive.mirrors} mirrors) at ${after.drive.speed} m/s` : 'sat at the spawn';
   const lines = [
-    `Play, ${after.seconds} s sat at the spawn${runs}: ${cell(after.longFrames, before?.longFrames, NOISE.playLong, n0)} of ${n0(after.frames)} frames over 33 ms, the longest ${cell(after.longestMs, before?.longestMs, NOISE.worstMs, ms1)} ms${most}.`,
+    `Play, ${after.seconds} s ${where}${runs}: ${cell(after.longFrames, before?.longFrames, NOISE.playLong, n0)} of ${n0(after.frames)} frames over 33 ms, the longest ${cell(after.longestMs, before?.longestMs, NOISE.worstMs, ms1)} ms${most}.`,
   ];
+  if (after.drive?.error) lines.push(`The drive did not happen: ${after.drive.error}.`);
+  // The mirrors' own time a frame (#1811), averaged over every frame played and the longest any frame gave them.
+  const rate = after.drive?.pictures > 0 ? `, ${(after.drive.pictures / after.seconds / (after.drive.mirrors || 1)).toFixed(1)} pictures a second in each mirror` : '';
+  if (after.mirrorsMs !== undefined) lines.push(`updateMirrors: ${cell(after.mirrorsMs, before?.mirrorsMs, NOISE.mirrorsMs, (v) => v.toFixed(2))} ms a frame on average, ${ms1(after.mirrorsMaxMs)} ms at most in a frame${rate}.`);
   const causes = playCauses(after.causes ?? []);
   if (causes.length) lines.push(`Their causes, every run: ${causes.map((c) => `${c.cause} ${c.count}×, the longest ${ms1(c.longestMs)} ms`).join('; ')}.`);
   // The first seconds after the click apart (#1429): a player feels them most, and a minute's count hides them.
