@@ -29,7 +29,7 @@ export const lunchFeature = defineFeature({
   stage: 'farm features: practising',
   needs: ['biscuitTin', 'camera', 'companions', 'daylight', 'eatLunch', 'farm', 'handleLunchEvent', 'lunch', 'lunchWhere'],
   setup: (game) => {
-    if (!isLunchGame(game)) throw new Error('updateLunch needs lunch, the biscuit tin and the girls');
+    if (!isLunchGame(game)) throw new Error('updateLunch needs lunch, the tin of biscuits and the girls');
     return game;
   },
   tuning: (game) => [tuningGroup(TUNE.girlsMoving, 'Lunch and biscuits', game.lunch.p, LUNCH_PARAM_RANGES)],
