@@ -61,12 +61,15 @@ const nameOf = (node) => (node?.type === 'Identifier' ? node.name : node?.type =
 export function moduleInfo(file, text, ast = parseModule(text)) {
   const imports = [];
   const exports = [];
-  const target = (source) => toRepo(relative('.', join(dirname(file), source)));
+  // A Vite suffix (`./engineWorklet.js?url`) still names the module.
+  const target = (source) => toRepo(relative('.', join(dirname(file), source.replace(/\?.*$/, ''))));
+  // `?url` and new URL(...) only load the module (into a worker or worklet, a copy of its own), so they mark it used but make no ring.
+  const loadsOnly = (source) => /\?(url|worker)/.test(source);
   for (const node of ast.body) {
     if (node.type === 'ImportDeclaration' && node.source.value.startsWith('.')) {
       const names = node.specifiers.some((s) => s.type === 'ImportNamespaceSpecifier') ? '*'
         : node.specifiers.map((s) => (s.type === 'ImportDefaultSpecifier' ? 'default' : nameOf(s.imported)));
-      imports.push({ to: target(node.source.value), names });
+      imports.push({ to: target(node.source.value), names, ...(loadsOnly(node.source.value) ? { loads: true } : {}) });
     } else if (node.type === 'ExportAllDeclaration') {
       if (node.source.value.startsWith('.')) imports.push({ to: target(node.source.value), names: '*' });
       if (node.exported) exports.push(nameOf(node.exported));
@@ -78,11 +81,13 @@ export function moduleInfo(file, text, ast = parseModule(text)) {
       for (const s of node.specifiers) exports.push(nameOf(s.exported));
     } else if (node.type === 'ExportDefaultDeclaration') exports.push('default');
   }
-  // import('./x.js') anywhere in the file, with a plain string: it may use any of the module's names.
+  // import('./x.js') anywhere in the file, with a plain string, and new URL('./x.js', import.meta.url), which loads a worker: either may use any
+  // of the module's names.
+  const plain = (a) => a?.type === 'Literal' && typeof a.value === 'string' && a.value.startsWith('.') && /\.m?js(\?|$)/.test(a.value);
   walk(ast, (n) => {
-    if (n.type === 'ImportExpression' && n.source.type === 'Literal' && typeof n.source.value === 'string' && n.source.value.startsWith('.')) {
-      imports.push({ to: target(n.source.value), names: '*' });
-    }
+    if (n.type === 'ImportExpression' && plain(n.source)) imports.push({ to: target(n.source.value), names: '*' });
+    if (n.type === 'NewExpression' && n.callee.name === 'URL' && plain(n.arguments[0]) && n.arguments[1]?.type === 'MemberExpression'
+      && n.arguments[1].object.type === 'MetaProperty') imports.push({ to: target(n.arguments[0].value), names: '*', loads: true });
   });
   return { imports, exports };
 }
@@ -123,12 +128,12 @@ export function importGraph(modules, { inGraph = (p) => p.startsWith('src/'), en
   const importedBy = new Map();
   const taken = new Map();
   for (const [from, info] of Object.entries(modules)) {
-    for (const { to, names } of info.imports) {
+    for (const { to, names, loads } of info.imports) {
       if (!taken.has(to)) taken.set(to, new Set());
       if (names === '*') taken.get(to).add('*');
       else for (const n of names) taken.get(to).add(n);
       if (!inGraph(from) || !inGraph(to) || from === to) continue;
-      edges.push([from, to]);
+      if (!loads) edges.push([from, to]);
       if (!importedBy.has(to)) importedBy.set(to, new Set());
       importedBy.get(to).add(from);
     }
@@ -182,8 +187,8 @@ export function folderImports(edges, layers = LAYERS) {
 
 /**
  * Each class of at least `minLines` in a module: its lines, methods (getters, setters and static ones too), fields, its longest method,
- * and `fewReaders`, how many fields are named by at most two methods besides the `wiring` ones: a field only one or two methods touch could go
- * out with them.
+ * and `fewReaders`, how many fields are named (read or set) by at most two methods besides the `wiring` ones: a field only one or two methods
+ * touch could go out with them.
  */
 export function classStats(ast, { minLines = BIG_CLASS_LINES, wiring = WIRING_METHODS } = {}) {
   const out = [];
@@ -301,7 +306,7 @@ export function compare(before, after) {
   const a = headline(before), b = headline(after);
   return Object.keys(b).flatMap((key) => {
     const was = a[key]?.value, now = b[key].value;
-    if (was === undefined || was === now) return [];
+    if (typeof was !== 'number' || typeof now !== 'number' || was === now) return [];
     const by = now - was;
     return [{ key, was, now, by, worse: (by > 0) === (b[key].worse === 'up') }];
   }).sort((x, y) => Number(y.worse) - Number(x.worse) || Math.abs(y.by / (y.was || 1)) - Math.abs(x.by / (x.was || 1)));
@@ -319,7 +324,7 @@ export function formatReport(report) {
   const out = [`Code health at ${report.commit} (${report.date})`, ''];
   out.push(pad([['headline', 'now', 'ceiling'], ...Object.entries(h).map(([k, v]) => [k, n(v.value), CEILINGS[k] === undefined ? '' : n(CEILINGS[k])])]));
   out.push('', pad([['folder', 'files', 'lines'], ...report.folderSizes.slice(0, 12).map((r) => [`src/${r.folder}`, n(r.files), n(r.lines)])]));
-  out.push('', pad([['class over 1,000 lines', 'lines', 'methods', 'fields', 'read by <=2', 'longest method'],
+  out.push('', pad([['class over 1,000 lines', 'lines', 'methods', 'fields', 'named by <=2', 'longest method'],
     ...report.classes.map((c) => [`${c.file} ${c.name}`, n(c.lines), n(c.methods), n(c.fields), n(c.fewReaders),
       c.longest ? `${c.longest.name} ${n(c.longest.lines)}` : '-'])]));
   out.push('', `Import cycles: ${report.graph.cycles.length}`, ...report.graph.cycles.map((r) => `  ${r.join(', ')}`));
@@ -373,6 +378,11 @@ export function readGit(root, { days = 30, merges = 60 } = {}) {
   return { since, churn: churn(log), ...mergeStats(lists) };
 }
 
+/** The modules the html pages load themselves, which nothing imports: `<script type="module" src="/src/...">`. */
+export function htmlEntries(html) {
+  return [...html.matchAll(/<script[^>]*type="module"[^>]*src="\/?(src\/[^"]+)"/g)].map((m) => m[1]);
+}
+
 /** The whole report for a checkout. Without `others` the tests and tools aren't read, so unused exports count only src's own imports. */
 export function measure(root, { withGit = true, others: withOthers = true } = {}) {
   const src = jsFiles(root, 'src');
@@ -395,7 +405,9 @@ export function measure(root, { withGit = true, others: withOthers = true } = {}
     for (const c of classStats(ast)) classes.push({ file, ...c });
     if (file === 'src/game.js') game = { lines: lineCount(text), ...gameWiring(text, ast) };
   }
-  const graph = importGraph(modules, { entries: ['src/main.js'] });
+  const pages = readdirSync(root).filter((f) => f.endsWith('.html'));
+  const entries = pages.flatMap((f) => htmlEntries(readFileSync(join(root, f), 'utf8')));
+  const graph = importGraph(modules, { entries });
   const folders = folderImports(graph.edges);
   const commit = git(root, ['rev-parse', '--short=8', 'HEAD']).trim();
   const date = git(root, ['log', '-1', '--format=%cs']).trim();

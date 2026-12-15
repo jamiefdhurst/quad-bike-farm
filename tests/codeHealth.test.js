@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { fileURLToPath } from 'node:url';
 import {
-  CEILINGS, churn, classStats, compare, folderImports, formatCompare, gameWiring, importGraph, measure, median, mergeStats, moduleInfo,
+  CEILINGS, churn, classStats, compare, folderImports, formatCompare, gameWiring, htmlEntries, importGraph, measure, median, mergeStats, moduleInfo,
   namesUsedInside, parseModule, sizeByFolder,
 } from '../tools/codeHealth.mjs';
 import { KNOWN_CYCLES } from '../eslint.config.js';
@@ -34,6 +34,15 @@ describe('the import graph', () => {
 
   it('finds a file nothing in src imports, even one a test does', () => {
     expect(graph.orphans).toEqual(['src/b/alone.js']);
+  });
+
+  it('counts a worker, a worklet and a page as loading their modules', () => {
+    const [, info] = mod('src/c/host.js', "import url from './worklet.js?url';\nnew Worker(new URL('./worker.js', import.meta.url));");
+    expect(info.imports).toEqual([{ to: 'src/c/worklet.js', names: ['default'], loads: true }, { to: 'src/c/worker.js', names: '*', loads: true }]);
+    // Loaded, so not an orphan, but a copy of its own, so no ring with the host.
+    const g = importGraph(Object.fromEntries([['src/c/host.js', info], mod('src/c/worker.js', "import './host.js';")]), { entries: ['src/c/host.js'] });
+    expect(g).toMatchObject({ orphans: [], cycles: [] });
+    expect(htmlEntries('<script type="module" src="/src/main.js"></script>\n<script src="other.js"></script>')).toEqual(['src/main.js']);
   });
 
   it('reads re-exports and default exports', () => {
@@ -117,6 +126,10 @@ describe('comparing runs', () => {
   it('shows nothing moved against itself', () => {
     expect(compare(report, report)).toEqual([]);
     expect(formatCompare([], 'abc')).toBe('Nothing moved since abc.');
+  });
+
+  it('skips a number one run has and the other lacks', () => {
+    expect(compare(report, { ...report, classes: [{ name: 'Other' }] })).toEqual([]);
   });
 
   it('puts what moved the wrong way first', () => {
