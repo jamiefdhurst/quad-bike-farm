@@ -386,7 +386,7 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null } = {}) {
     lp.visible = true;
     lp.position.set(-0.42, 0.37, c.nose + 0.1);
     lp.userData.keep = true;
-    lp.name = 'finchLPlate'; // hidden once Amy has passed her test (game.js updateDrivingTest)
+    lp.name = 'finchLPlate'; // hidden once Amy has passed her test (npc/drivingTestFeature.ts)
     root.add(lp);
   }
 
@@ -402,7 +402,7 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null } = {}) {
     lp.position.set(0.42, 0.37, c.tail - 0.1);
     lp.rotation.y = Math.PI;
     lp.userData.keep = true;
-    lp.name = 'finchLPlate'; // hidden once Amy has passed her test (game.js updateDrivingTest)
+    lp.name = 'finchLPlate'; // hidden once Amy has passed her test (npc/drivingTestFeature.ts)
     root.add(lp);
     tube([-0.4, 0.22, -0.6], [-0.45, 0.22, c.tail - 0.06], 0.022, PAL.rust, root, 6); // the exhaust, a plain pipe under the back
     // The exhaust jobs by hand (#1463): the joint where it comes out from under the floor, and the back box's place along it.

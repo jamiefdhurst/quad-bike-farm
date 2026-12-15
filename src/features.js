@@ -9,6 +9,9 @@ import { swapClothesFeature } from './npc/swapClothesFeature.ts';
 import { laterFeature } from './core/laterFeature.ts';
 import { dipFeature } from './items/dipFeature.ts';
 import { oilChecksFeature } from './items/oilChecksFeature.ts';
+import { passengerFeature } from './npc/passengerFeature.ts';
+import { rideOfferFeature } from './npc/rideOfferFeature.ts';
+import { askAlongFeature } from './npc/askAlongFeature.ts';
 import { wearLedgerFeature } from './npc/wearLedgerFeature.ts';
 import { bodgeWatchFeature } from './npc/bodgeWatchFeature.ts';
 import { carbDripFeature } from './vehicle/carbDripFeature.ts';
@@ -18,6 +21,8 @@ import { stickyStarterFeature } from './vehicle/stickyStarterFeature.ts';
 import { handbrakeFeature } from './vehicle/handbrakeFeature.ts';
 import { fourWdFeature } from './vehicle/fourWdFeature.ts';
 import { girlControlsFeature } from './npc/girlControlsHost.js';
+import { pillionCoachFeature } from './npc/pillionCoachFeature.ts';
+import { lessonsFeature } from './npc/lessonsFeature.ts';
 import { requestsFeature } from './npc/requestsFeature.ts';
 import { placesFeature } from './npc/placesFeature.ts';
 import { conkersFeature } from './npc/conkersFeature.ts';
@@ -43,6 +48,13 @@ import { baleSpikeFeature } from './items/baleSpikeFeature.ts';
 import { logSplitterFeature } from './items/logSplitterFeature.ts';
 import { tractorGoFeature } from './npc/tractorGoFeature.ts';
 import { radiosFeature } from './npc/radiosFeature.ts';
+import { arrivalFeature } from './farm/arrivalFeature.ts';
+import { goingHomeFeature } from './npc/goingHomeFeature.ts';
+import { yourCarFeature } from './npc/yourCarFeature.ts';
+import { carsFeature } from './npc/carsFeature.ts';
+import { lPlatesFeature } from './npc/lPlatesFeature.ts';
+import { drivingTestFeature } from './npc/drivingTestFeature.ts';
+import { pushStartFeature } from './npc/pushStartFeature.ts';
 import { discoveriesFeature } from './achievements/discoveriesFeature.ts';
 import { watchingFeature } from './npc/watchingFeature.ts';
 import { quadTalkFeature } from './npc/quadTalkFeature.ts';
@@ -169,8 +181,9 @@ export const FRAME_POINTS = [
   'building ahead: card', // after the start card's work ahead
   'input and prompts: later', // after the end of the day
   'input and prompts: dip', // after the keys
+  'vehicles: passenger', // after the physics
   'farm features: faults', // after the talk floor's clock
-  'farm features: remarks and rides', // after the lessons
+  'farm features: remarks and rides', // after the girls' skills
   'farm features: practising', // after the push start
   'farm features: lane', // after the bell
   'farm features: air', // after the help on the grid
@@ -193,6 +206,9 @@ export const FEATURES = [
   swapClothesFeature,
   laterFeature,
   dipFeature,
+  passengerFeature,
+  rideOfferFeature,
+  askAlongFeature,
   favourFeature,
   wearLedgerFeature,
   bodgeWatchFeature,
@@ -204,6 +220,8 @@ export const FEATURES = [
   handbrakeFeature,
   fourWdFeature,
   girlControlsFeature,
+  pillionCoachFeature,
+  lessonsFeature,
   requestsFeature,
   placesFeature,
   pranksFeature,
@@ -230,6 +248,13 @@ export const FEATURES = [
   logSplitterFeature,
   tractorGoFeature,
   radiosFeature,
+  arrivalFeature,
+  goingHomeFeature,
+  yourCarFeature,
+  carsFeature,
+  lPlatesFeature,
+  drivingTestFeature,
+  pushStartFeature,
   discoveriesFeature,
   watchingFeature,
   quadTalkFeature,

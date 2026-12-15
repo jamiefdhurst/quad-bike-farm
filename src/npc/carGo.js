@@ -3,6 +3,9 @@
 // borrow either, and its owner minds (borrowing, below). Pure logic: the game says who is free and whether her car is, and acts on the
 // events; a go is an offer the chooser weighs (chooser.js). Tested in tests/carGo.test.js.
 
+/** The girls' own cars: each goes out only with her owner at the wheel. */
+export const CAR_KINDS = ['finch', 'griffin'];
+
 export const DEFAULT_CAR_GO_PARAMS = {
   firstAfter: 200, // seconds into the game before either takes her car out
   every: 480, // seconds between one girl's goes in her car
