@@ -1,5 +1,5 @@
-// The FAQ page (faq.html): the hand-written answers in faqContent.js, plus sections generated from the game's own data, so the
-// controls, the vehicles, the girls, the bucket list and what's changed are always what the game really has.
+// The FAQ page (faq.html): the hand-written answers (src/faq/sections/, gathered by faqContent.js), plus sections generated from the
+// game's own data, so the controls, the vehicles, the girls, the bucket list and what's changed are always what the game really has.
 
 import { logoSvg } from '../start/logo.js';
 import { CONTROLS } from '../hud/controls.js';
