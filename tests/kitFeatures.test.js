@@ -99,6 +99,7 @@ describe('building ahead, paused or not', () => {
     card.playable = true;
     expect(startCardFeature.when(game, frame())).toBe(false);
     expect(startCardFeature.when(standInGame(startCardFeature, { card: { playable: false }, paused: false, firstFrameDone: true }), frame())).toBe(false);
+    expect(startCardFeature.when(standInGame(startCardFeature, { card: { playable: false }, paused: true, firstFrameDone: undefined }), frame())).toBe(false);
   });
 
   it('runs the girls\' changes of clothes once the first frame is done (swapClothes)', () => {
