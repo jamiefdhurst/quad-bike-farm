@@ -22,9 +22,9 @@ import { rings } from './lintCycles.mjs';
  * instead. tests/codeHealth.test.js holds each, beside tests/gameSize.test.js's ceiling on game.js's lines.
  */
 export const CEILINGS = {
-  loadLines: 1417, // the lines of Game.load()
-  frameGuardRuns: 167, // the lines in Game.frame() that call guard.run
-  gameFields: 542, // the fields on Game: each `this.x` it names that isn't one of its methods
+  loadLines: 1393, // the lines of Game.load()
+  frameGuardRuns: 155, // the lines in Game.frame() that call guard.run
+  gameFields: 539, // the fields on Game: each `this.x` it names that isn't one of its methods
   importCycles: 4, // rings of imports in src (KNOWN_CYCLES in eslint.config.js names them)
   againstLayers: 139, // imports between folders of src that go up the layers (LAYERS in eslint.config.js)
 };
