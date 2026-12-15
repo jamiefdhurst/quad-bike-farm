@@ -4,6 +4,7 @@ import { Game } from '../src/game.js';
 import { HARTLEY_SPEC, TOR_SPEC } from '../src/vehicle/quadSpecs.js';
 import { unitIdFor, whichOfTwo } from '../src/vehicle/unitIds.js';
 import { BigFleet } from '../src/vehicle/bigFleet.js';
+import { mudguardFeature } from '../src/npc/mudguardFeature.ts';
 import { TractorGo, DEFAULT_TRACTORGO_PARAMS } from '../src/npc/tractorGo.js';
 import { QuadOpinion } from '../src/npc/quadOpinion.js';
 import { captureGirls, restoreGirls } from '../src/farm/farmState.js';
@@ -121,8 +122,10 @@ describe('a cab of two the same', () => {
     const second = h.bigs.of(tractors[1]);
     Object.assign(jess, { onHayRide: true, trailer: second.mount });
     let seen = null;
-    Object.assign(h, { requests: { openFor: () => null }, mudguard: { update: (dt, ctx) => ((seen = ctx), []) } });
-    h.updateMudguard(0.1, tractors[0]);
+    Object.assign(h, { requests: { openFor: () => null }, seed: 1 });
+    const arch = mudguardFeature.setup(h);
+    arch.ride.update = (dt, ctx) => ((seen = ctx), []);
+    mudguardFeature.update(arch, { dt: 0.1, ridden: tractors[0], input: {}, auto: true });
     expect(seen.girls[0].aboard).toBe(true);
     expect(seen.riding).toBe(false); // you are on the other one
   });
