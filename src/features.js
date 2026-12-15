@@ -57,6 +57,23 @@ import { marketTalkFeature } from './farm/marketTalkFeature.ts';
 import { showDayFeature } from './farm/showDayFeature.ts';
 import { briefingFeature } from './npc/briefingFeature.ts';
 import { shedTalkFeature } from './farm/shedTalkFeature.ts';
+import { smokeSenseFeature } from './npc/smokeSenseFeature.ts';
+import { dustCloudsFeature } from './world/dustCloudsFeature.ts';
+import { hazeFeature } from './world/hazeFeature.ts';
+import { mistFeature } from './world/mistFeature.ts';
+import { barnFumesFeature } from './world/barnFumesFeature.ts';
+import { muddinessFeature } from './npc/muddinessFeature.ts';
+import { soakingFeature } from './npc/soakingFeature.ts';
+import { complexionFeature } from './npc/complexionFeature.ts';
+import { breathFeature } from './effects/breathView.js';
+import { lensFeature } from './effects/lensFeature.ts';
+import { screenRainFeature } from './effects/screenRainFeature.ts';
+import { cabMistFeature } from './effects/cabMistFeature.ts';
+import { daylightFeature } from './world/daylightFeature.ts';
+import { weatherFeature } from './npc/weatherFeature.ts';
+import { riverSoundFeature } from './world/riverSoundFeature.ts';
+import { pitSoundFeature } from './world/pitSoundFeature.ts';
+import { woodsSoundFeature } from './world/woodsSoundFeature.ts';
 
 /**
  * The points in Game.frame where the list runs, in the order the frame reaches them, each `'<breakdown stage>: <point>'` (core/frameBreakdown.ts).
@@ -74,11 +91,11 @@ export const FRAME_POINTS = [
   'farm features: doughnuts', // after the strength opinions
   'farm features: hut', // after the bonfire
   'farm features: lane', // after the fence
-  'farm features: fault shout', // after the dust clouds
-  'girls: village', // after the breath
+  'farm features: air', // after the help on the grid
+  'girls: village', // after the girls' minds
   'world, weather and effects: tidy-up', // after the tidy load on the racks
   'world, weather and effects: boards', // after the lost things
-  'world, weather and effects: body wear', // after the weather
+  'world, weather and effects: weather', // after the world's own update
 ];
 
 export const FEATURES = [
@@ -125,16 +142,33 @@ export const FEATURES = [
   conesFeature,
   jumpRecordsFeature,
   challengesFeature,
+  smokeSenseFeature,
+  dustCloudsFeature,
   faultShoutFeature,
+  hazeFeature,
+  mistFeature,
+  barnFumesFeature,
+  muddinessFeature,
+  soakingFeature,
+  complexionFeature,
+  breathFeature,
   moneyTinFeature,
   villageFeature,
   marketTalkFeature,
   showDayFeature,
   briefingFeature,
   shedTalkFeature,
+  lensFeature,
+  screenRainFeature,
+  cabMistFeature,
   tidyUpFeature,
   keyBoardFeature,
   toolBoardFeature,
   yardPickFeature,
+  daylightFeature,
+  weatherFeature,
   bodyWearFeature,
+  riverSoundFeature,
+  pitSoundFeature,
+  woodsSoundFeature,
 ];

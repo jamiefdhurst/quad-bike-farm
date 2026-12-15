@@ -54,7 +54,7 @@ export class FaultShouts {
 // On the feature list (src/features.js): every frame.
 export const faultShoutFeature = defineFeature({
   name: 'updateFaultShout',
-  stage: 'farm features: fault shout',
+  stage: 'farm features: air',
   needs: ['companions', 'menu', 'riddenUnit'],
   setup: (game) => {
     if (!isShoutGame(game)) throw new Error('updateFaultShout needs the girls and the menu');

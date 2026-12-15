@@ -45,10 +45,10 @@ export function weatherBranches({ g }) {
     forecast: text(() => g.forecast.describe(g.daylight.hour), 'what the barn board says and what the day will do'),
     turn: flag(() => !!g.weather.from, (v) => v && g.weatherHost.turnNow(), 'on: the weather turns now (to what the forecast has, else something believable)'),
     darkness: ro(() => g.daylight.darkness),
-    mist: num(() => g.mist.level, (v) => g.setMist(v), 0, 1, '', 'mist in the barley hollow (setting it holds it there; mistAuto lets the day decide)'),
-    mistAuto: flag(() => g.mist.forced === null, (v) => v && g.setMist(null), 'on: the day decides the mist again'),
-    rainbow: num(() => g.rainbow.strength, (v) => g.setRainbow(v), 0, 1, '', 'a rainbow opposite the sun, which has to be up (setting it holds it there; rainbowAuto lets the weather decide)'),
-    rainbowAuto: flag(() => g.rainbow.forced === null, (v) => v && g.setRainbow(null), 'on: a shower with the sun out decides the rainbow again'),
+    mist: num(() => g.mistHost.mist.level, (v) => g.mistHost.setMist(v), 0, 1, '', 'mist in the barley hollow (setting it holds it there; mistAuto lets the day decide)'),
+    mistAuto: flag(() => g.mistHost.mist.forced === null, (v) => v && g.mistHost.setMist(null), 'on: the day decides the mist again'),
+    rainbow: num(() => g.mistHost.rainbow.strength, (v) => g.mistHost.setRainbow(v), 0, 1, '', 'a rainbow opposite the sun, which has to be up (setting it holds it there; rainbowAuto lets the weather decide)'),
+    rainbowAuto: flag(() => g.mistHost.rainbow.forced === null, (v) => v && g.mistHost.setRainbow(null), 'on: a shower with the sun out decides the rainbow again'),
   }), 'the day');
 
   return { weather };

@@ -20,7 +20,7 @@ export class HutView {
     this.light.position.set(at.x, y0 + shape.floor + 1.0, at.z);
     this.light.castShadow = false;
     scene.add(this.light);
-    // Smoke: its own puffs, drawn and dimmed like the bonfire's (game.updateWeather).
+    // Smoke: its own puffs, drawn and dimmed like the bonfire's (updateWeather, npc/weatherFeature.ts).
     // Its puffs roll on the drawn ground, the 1 m grid's (world.groundHeightAt), not the ground worked out afresh for each (#1782).
     this.smoke = new ExhaustSmoke(scene, groundAt, { ...DEFAULT_SMOKE_PARAMS, startSize: 0.12, endSize: 1.8, lifeMin: 3, lifeMax: 6, buoyancy: 0.9, opacity: 0.9 });
     const top = shape.chimney;

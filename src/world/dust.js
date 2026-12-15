@@ -49,7 +49,10 @@ export function inCloud(point, q, p) {
   return inPlume(point, q, { x: 0, z: 0 }, { plumeLength: p.cloudLength, plumeWidth: p.cloudWidth, plumeSpread: p.cloudSpread, calmWind: 1, pipeBehind: 0.5 });
 }
 
-/** The thickest dust a point is in from other quads' clouds, 0..1. Each of `quads` is { x, z, yaw, dust }; `self` is skipped. */
+/**
+ * The thickest dust a point is in from other quads' clouds, 0..1. Each of `quads` is { x, z, yaw, dust }; `self` is skipped.
+ * @param {object|null} [self]
+ */
 export function dustExposure(point, quads, p, self = null) {
   let worst = 0;
   for (const q of quads) {

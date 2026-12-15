@@ -8,6 +8,7 @@ import { REACTIONS } from '../src/npc/reactions.js';
 import { ToolsHost } from '../src/items/toolsHost.js';
 import { DEFAULT_WALK_PARAMS } from '../src/npc/walkRound.js';
 import { Game } from '../src/game.js';
+import { muddyGirls } from '../src/npc/muddinessFeature.ts';
 import { Companion } from '../src/npc/companion.js';
 
 // Grease on her hands (#187): after the bench or the dipstick her hands are black; she wipes them on her shorts and leaves a smear,
@@ -112,16 +113,16 @@ describe('Wiping them on her shorts', () => {
     const jess = girl('jess');
     jess.mucky.hands = 0.8;
     const host = { muddyParams: MP, companions: [jess], units: [] };
-    Game.prototype.updateMuddiness.call(host, 0.1);
+    muddyGirls(host, 0.1);
     expect(jess.react).toHaveBeenCalledWith('wipeHands');
     expect(jess.mucky.smear).toBeGreaterThan(0);
     expect(jess.mucky.hands).toBeLessThan(0.8);
     expect(jess.mucky.hands).toBeGreaterThan(0.3);
     // Not again straight away, and never clean however long she goes on wiping.
     jess.react.mockClear();
-    Game.prototype.updateMuddiness.call(host, 0.1);
+    muddyGirls(host, 0.1);
     expect(jess.react).not.toHaveBeenCalled();
-    for (let i = 0; i < 40; i++) Game.prototype.updateMuddiness.call(host, MP.wipeGap / 4);
+    for (let i = 0; i < 40; i++) muddyGirls(host, MP.wipeGap / 4);
     expect(jess.mucky.hands).toBeGreaterThan(0.05);
   });
 
