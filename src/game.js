@@ -83,7 +83,6 @@ import { TyreSet, dealTyres, DEFAULT_TYRE_PARAMS, TYRE_PARAM_RANGES } from './ve
 import { pushDirection, localAlong, hasChoke } from './vehicle/controls.js';
 import { BrakeState, DEFAULT_BRAKE_PARAMS, BRAKE_PARAM_RANGES } from './vehicle/brakeState.js';
 import { DEFAULT_CARB_ICE_PARAMS, CARB_ICE_PARAM_RANGES } from './vehicle/carbIcing.js';
-import { waterRemark, POND_REMARK_REACH } from './npc/waterRemarks.js';
 import { FrozenCable, DEFAULT_FROZEN_CABLE_PARAMS, FROZEN_CABLE_PARAM_RANGES } from './vehicle/frozenCable.js';
 import { HEADLIGHT_PARAMS, HEADLIGHT_PARAM_RANGES } from './vehicle/headlight.js';
 import { LIGHT_SWITCH_PARAMS, LIGHT_SWITCH_PARAM_RANGES } from './vehicle/lightSwitch.js';
@@ -180,14 +179,7 @@ import { DEFAULT_BLINK_PARAMS, BLINK_PARAM_RANGES } from './npc/blink.js';
 import { DEFAULT_FACE_PARAMS, FACE_PARAM_RANGES } from './npc/faceExpression.js';
 import { PillionCoach, PILLION_COACH_PARAM_RANGES } from './npc/pillionCoach.js';
 import { Lessons, LESSON_PARAM_RANGES, DRILLS } from './npc/lessons.js';
-import { dustExposure } from './world/dust.js';
-import { SmokeSense, SMOKE_PARAM_RANGES } from './npc/smokeSense.js';
-import { Haze, HAZE_PARAM_RANGES } from './world/haze.js';
-import { HazeLayer } from './effects/hazeLayer.js';
-import { Mist, Rainbow, MIST_PARAM_RANGES, RAINBOW_PARAM_RANGES } from './world/mist.js';
-import { RainbowView } from './effects/rainbowView.js';
-import { BarnFumes, FUMES_PARAM_RANGES } from './world/barnFumes.js';
-import { barnShape, barnFrame, inBarnWalls, inDoorway, outsideDoor, barnLampShare, lightBarn } from './world/barn.js';
+import { barnFrame, inBarnWalls, inDoorway, outsideDoor } from './world/barn.js';
 import { Race, RACE_PARAM_RANGES, planLap, pickQuads, racesIn } from './npc/race.js';
 import { DEFAULT_SIGHT_PARAMS, SIGHT_PARAM_RANGES, gatesFoundOpen } from './npc/sights.js';
 import { DEFAULT_OUTING_PARAMS, OUTING_PARAM_RANGES, outingSpots } from './npc/outings.js';
@@ -234,7 +226,7 @@ import { dealPoloOpen } from './npc/polo.js';
 import { dealOutfit, outfitsFor, outfitRemark, cardiganDay, DUNGAREES_DEALT, DEFAULT_OUTFIT_PARAMS, OUTFIT_PARAM_RANGES } from './npc/outfits.js';
 import { RolesToday } from './npc/roles.js';
 import { dealPonytail, DEFAULT_PONYTAIL_PARAMS, PONYTAIL_PARAM_RANGES } from './npc/ponytail.js';
-import { weatherWear, mudRemark, DEFAULT_WEATHER_WEAR_PARAMS, WEATHER_WEAR_PARAM_RANGES } from './npc/accessories.js';
+import { weatherWear, DEFAULT_WEATHER_WEAR_PARAMS, WEATHER_WEAR_PARAM_RANGES } from './npc/accessories.js';
 import { DEFAULT_BODY_SHAKE_PARAMS, BODY_SHAKE_PARAM_RANGES } from './npc/bodyShake.js';
 import { Jumpers, JUMPER_PARAM_RANGES, dealJumperColours } from './npc/jumpers.js';
 import { JumperRail } from './world/jumperRail.js';
@@ -343,16 +335,15 @@ import { ThunderAudio } from './audio/thunderAudio.js';
 import { washMud } from './effects/mudBuildUp.js';
 import { WIPER_PARAMS, WIPER_PARAM_RANGES } from './vehicle/wipers.js';
 import { wiperGeometry } from './vehicle/wiperModel.js';
-import { DEFAULT_SCREEN_RAIN_PARAMS, SCREEN_RAIN_PARAM_RANGES, createScreenRain, updateScreenRain, wipeSector } from './effects/screenRain.js';
+import { DEFAULT_SCREEN_RAIN_PARAMS, SCREEN_RAIN_PARAM_RANGES, createScreenRain, updateScreenRain } from './effects/screenRain.js';
 import { ScreenRainView } from './effects/screenRainView.js';
-import { DEFAULT_CAB_MIST_PARAMS, CAB_MIST_PARAM_RANGES, createCabMist, cabMistRates, updateCabMist, wipeCabMistSector, wipeSwipe, drawLine, smileyStrokes, sideX, CabMistTalk, cabMistCover } from './effects/cabMist.js';
+import { DEFAULT_CAB_MIST_PARAMS, CAB_MIST_PARAM_RANGES, createCabMist, CabMistTalk } from './effects/cabMist.js';
 import { CabMistView } from './effects/cabMistView.js';
-import { DEFAULT_LENS_PARAMS, LENS_PARAM_RANGES, createLens, updateLens, wipeLens, leaderAhead, isOpenVehicle, addSplat } from './effects/lensMud.js';
+import { DEFAULT_LENS_PARAMS, LENS_PARAM_RANGES, createLens, wipeLens, isOpenVehicle, addSplat } from './effects/lensMud.js';
 import { LensMudView } from './effects/lensMudView.js';
-import { DEFAULT_SOAK_PARAMS, SOAK_PARAM_RANGES, updateSoak, soakNoticing, soakRemarked } from './npc/soaking.js';
-import { DEFAULT_MUDDY_PARAMS, MUDDY_PARAM_RANGES, updateMuddiness, noticing, markRemarked } from './npc/muddiness.js';
-import { DEFAULT_COMPLEXION_PARAMS, COMPLEXION_PARAM_RANGES, updateComplexion } from './npc/complexion.js';
-import { BreathView } from './effects/breathView.js';
+import { DEFAULT_SOAK_PARAMS, SOAK_PARAM_RANGES } from './npc/soaking.js';
+import { DEFAULT_MUDDY_PARAMS, MUDDY_PARAM_RANGES } from './npc/muddiness.js';
+import { DEFAULT_COMPLEXION_PARAMS, COMPLEXION_PARAM_RANGES } from './npc/complexion.js';
 import { Workshop } from './workshop/workshop.js';
 import { PodRack } from './vehicle/pods.js';
 import { buildPod } from './vehicle/dashPod.js';
@@ -409,7 +400,6 @@ import { GameConsole } from './console/gameConsole.js';
 
 /** Stands in a bench slot's `girl` while you are in that seat, so the girls' seat picking leaves it alone. */
 
-const BARN_BULB = 45; // candela of the bulb in the barn (raised from 30 with the strip lights in every bay), scaled by how far in you are and how gloomy the day is
 
 const FIXED_DT = 1 / 60;
 const SETTLE_SECONDS = 2; // physics run while loading so the vehicles are on their wheels before you can hear them (settleVehicles)
@@ -811,22 +801,6 @@ export class Game {
     this.conkerAudio = new ConkerAudio(this.audioHub);
     this.splitAudio = new SplitAudio(this.audioHub);
     this.conkerMesh = null; // the conker in the air, made when the first one is thrown
-    // Smoke hanging over the yard on a still day (world/haze.js, effects/hazeLayer.js).
-    this.haze = new Haze(this.world.layout.yard);
-    this.drawnGround = (x, z) => this.world.groundHeightAt(x, z); // one read of the drawn ground for the layers each frame, made once (#1782)
-    this.hazeLayer = new HazeLayer(this.scene, this.world.layout.yard, this.world.layout.yard.radius, createRandom(this.seed ^ 0x4a2e));
-    // Fumes under the barn roof from engines run indoors (world/barnFumes.js); the same blobs, smaller and higher.
-    this.barnFumes = new BarnFumes();
-    const bs = barnShape(this.world.layout);
-    this.barnFumesLayer = new HazeLayer(this.scene, { x: bs.x, z: bs.z }, 2.8, createRandom(this.seed ^ 0x51c3), { size: [3.5, 3], height: [2.6, 2.2], wander: 0.8 });
-    // Mist lying in the north field's hollow on a cool morning, and a rainbow after a shower with the sun out (world/mist.js).
-    const hollow = this.world.layout.stubbleFields.north.hollow;
-    this.mist = new Mist(Mist.drawDew(createRandom(this.seed ^ 0x3d1e7)));
-    this.mistLayer = new HazeLayer(this.scene, hollow, Math.min(hollow.rx, hollow.rz) * 1.1, createRandom(this.seed ^ 0x6b2c), {
-      size: [10, 9], height: [0.2, 1.3], wander: 3, count: 26, spread: [hollow.rx / (hollow.rz * 1.1), 1],
-    });
-    this.rainbow = new Rainbow();
-    this.rainbowView = new RainbowView(this.scene);
     console.info(`Date: ${this.date.dom} ${this.date.monthName}, ${this.season}. Time: ${this.daylight.text()}, falling ${this.daylight.drop.toFixed(1)} °C into the night. Weather: ${this.weather.name}, ${this.weather.temperature} °C (${this.weather.band}), chill ${this.weather.chill.toFixed(2)}, frost ${this.weather.frost.toFixed(2)} (add ?temp=<degrees> to the URL to force it)`);
     // She starts beside a random quad in the yard; the player starts facing it.
     this.homeUnit = this.units[home];
@@ -1125,7 +1099,6 @@ export class Game {
     this.lessons = new Lessons(); // a girl on the back teaching you to drive a manual (npc/lessons.js)
     this.pillionCoach = new PillionCoach(); // the girl on the back coaching the girl driving (npc/pillionCoach.js)
     this.throttleGrab = new ThrottleGrab(); // a girl on the back opening it over your hand (npc/throttleGrab.js)
-    this.smokeSense = new SmokeSense(); // Amy coughs at two-stroke smoke, Jess loves it (npc/smokeSense.js)
     // Racing: the girls race a lap of the track from a start line by the yard (npc/race.js).
     this.doughnutWatch = new DoughnutWatch(); // Amy watches Jess's doughnuts and has a go (npc/doughnuts.js)
     for (const c of this.companions) c.doughnutParams = this.doughnutWatch.p;
@@ -1656,7 +1629,6 @@ export class Game {
     registerTuning(TUNE.girlsDo, 'Muddy girls', this.muddyParams, MUDDY_PARAM_RANGES);
     this.complexionParams = { ...DEFAULT_COMPLEXION_PARAMS };
     registerTuning(TUNE.girlsDo, 'Colour in their faces', this.complexionParams, COMPLEXION_PARAM_RANGES);
-    this.breathView = new BreathView(this); // breath in the cold (#181)
     this.soakParams = { ...DEFAULT_SOAK_PARAMS };
     registerTuning(TUNE.girlsDo, 'Soaked girls', this.soakParams, SOAK_PARAM_RANGES);
     for (const c of this.companions) c.soakParams = this.soakParams; // the same tuning shakes them on the move (companionShiver.js, #608)
@@ -1673,7 +1645,6 @@ export class Game {
     // Mist on the inside of a cab's glass from breath and wet clothes, cleared by the heater, the wipers and the girls' sleeves (effects/cabMist.js).
     this.cabMistParams = { ...DEFAULT_CAB_MIST_PARAMS };
     registerTuning(TUNE.driving, 'Mist inside the cab', this.cabMistParams, CAB_MIST_PARAM_RANGES);
-    this.cabMistRandom = createRandom(this.seed ^ 0x3157);
     registerTuning(TUNE.items, 'Bell', this.bell.params, BELL_PARAM_RANGES);
     registerTuning(TUNE.girlsAndYou, 'Favour', this.favour.p, FAVOUR_PARAM_RANGES);
     registerTuning(TUNE.girlsAndYou, 'Achievements', this.achievements.p, ACHIEVEMENT_PARAM_RANGES);
@@ -1744,11 +1715,6 @@ export class Game {
     registerTuning(TUNE.girlsAndYou, 'Asleep on the back', this.napParams, NAP_PARAM_RANGES);
     registerTuning(TUNE.girlsThemselves, 'Blinking', this.blinkParams, BLINK_PARAM_RANGES);
     registerTuning(TUNE.girlsThemselves, 'Faces', this.faceParams, FACE_PARAM_RANGES);
-    registerTuning(TUNE.engines, 'Two-stroke smoke', this.smokeSense.p, SMOKE_PARAM_RANGES);
-    registerTuning(TUNE.world, 'Yard haze', this.haze.p, HAZE_PARAM_RANGES);
-    registerTuning(TUNE.world, 'Mist', this.mist.p, MIST_PARAM_RANGES);
-    registerTuning(TUNE.world, 'Rainbows', this.rainbow.p, RAINBOW_PARAM_RANGES);
-    registerTuning(TUNE.world, 'Fumes in the barn', this.barnFumes.p, FUMES_PARAM_RANGES);
     registerTuning(TUNE.girlsDo, 'Racing', this.race.p, RACE_PARAM_RANGES);
     registerTuning(TUNE.girlsDo, 'Drag race', this.drag.p, DRAG_PARAM_RANGES);
     registerTuning(TUNE.girlsDo, 'Follow the leader', this.convoy.p, CONVOY_PARAM_RANGES);
@@ -1931,18 +1897,6 @@ export class Game {
   setStreamLevel(level) {
     this.world.streamLevel.set(level);
     this.world.setStreamLevel();
-  }
-
-  /** Holds the mist in the barley hollow at a level now (the console), or null to let the morning decide. */
-  setMist(level) {
-    this.mist.forced = level === null ? null : Math.max(0, Math.min(1, level));
-    if (this.mist.forced !== null) this.mist.level = this.mist.forced;
-  }
-
-  /** Holds a rainbow at a strength now (the console), or null to let the weather decide. */
-  setRainbow(strength) {
-    this.rainbow.forced = strength === null ? null : Math.max(0, Math.min(1, strength));
-    if (this.rainbow.forced !== null) this.rainbow.strength = this.rainbow.forced;
   }
 
   /** On: the girls start things on their own as usual. Off: nothing new starts; they follow, ride and answer you. */
@@ -4944,177 +4898,6 @@ export class Game {
     this.herAtTheFront(unit.quad)?.voice.onRequest('passengerOn');
   }
 
-  /** How muddy and dusty each girl is: what her quad throws at her, the stubble dust, drying, brushing off and the hose; and her remark when she sees it. */
-  updateMuddiness(dt) {
-    const p = this.muddyParams;
-    for (const c of this.companions) {
-      const unit = c.quad && (c.isSeated || c.fsm.is('driving')) ? this.units.find((u) => u.quad === c.quad) : null;
-      const mud = unit?.mud?.state;
-      const ride = mud
-        ? {
-            pillion: c.fsm.is('seated') && c.seatKind === 'pillion',
-            wheels: mud.wheels,
-            body: mud.body,
-            speed: unit.quad.speed,
-            puddle: Math.max(0, ...unit.quad.physics.wheelInfo.map((w) => w.puddle ?? 0)),
-            dust: Math.max(unit.quad.dust, unit.quad.dustIn),
-          }
-        : null;
-      updateMuddiness(c.mucky, dt, { ride, walking: c.fsm.is('walking'), hosed: c.hosedNow ? 1 : 0 }, p);
-      c.wipeIfGreasy(p); // black hands wiped down her shorts (#187)
-      c.girlMud.update(c.mucky, p, c.soaked);
-      const kind = noticing(c.mucky, p);
-      if (kind && c.voice.onMuddy(mudRemark(kind, c.outfit?.style))) markRemarked(c.mucky, kind, p); // in trainers, she notices them
-    }
-  }
-
-  /** The colour the cold, the heat, the wind and a fast ride on an open vehicle bring to each girl's face (npc/complexion.js), and her freckles. */
-  updateComplexion(dt) {
-    for (const c of this.companions) {
-      const unit = c.quad && (c.isSeated || c.fsm.is('driving')) ? this.units.find((u) => u.quad === c.quad) : null;
-      const speed = unit && isOpenVehicle(unit.model) ? unit.quad.speed : 0;
-      updateComplexion(c.complexion, dt, { temperature: this.weather.temperature, wind: this.weather.wind, speed }, this.complexionParams, this.season);
-      c.girlMud.complexion(c.complexion);
-    }
-  }
-
-  /** How soaked and cold the rain, the hose and the weather make each girl (npc/soaking.js), and what she says about it. */
-  updateSoaking(dt) {
-    const p = this.soakParams;
-    for (const c of this.companions) {
-      const id = c.character.id;
-      const covered = !!c.coveredNow;
-      updateSoak(c.soaked, dt, {
-        rain: covered ? 0 : this.weather.rain,
-        coat: !!this.coats.worn[id],
-        jumper: !!this.jumpers.worn[id],
-        covered,
-        warmed: !!c.warmedNow,
-        chill: c.chillNow ?? 0,
-        hosed: c.hosedNow ? 1 : 0,
-      }, p);
-      const kind = soakNoticing(c.soaked, p);
-      if (kind && c.voice.onSoaked(kind)) soakRemarked(c.soaked, kind);
-    }
-  }
-
-  /** Mud and drops on your view: what a puddle, the quad ahead or hard rain throws up, drying, and X to wipe it (effects/lensMud.js). */
-  updateLens(dt, ridden) {
-    const p = this.headgear.you.goggles ? { ...this.lensParams, guard: Math.max(this.lensParams.guard, this.headgear.guard()) } : this.lensParams; // goggles keep the mud off
-    const open = !!ridden && isOpenVehicle(ridden.model);
-    let situation = null;
-    if (open) {
-      const q = ridden.quad;
-      const others = this.units
-        .filter((u) => u !== ridden && u.quad.speed > 0)
-        .map((u) => {
-          const m = u.quad.physics.wheelMud;
-          return { x: u.quad.position.x, z: u.quad.position.z, speed: u.quad.speed, mud: m.length ? m.reduce((a, b) => a + b, 0) / m.length : 0 };
-        });
-      situation = {
-        speed: q.forwardSpeed,
-        puddle: Math.max(0, ...q.physics.wheelInfo.map((w) => w.puddle ?? 0)),
-        leader: leaderAhead({ x: q.position.x, z: q.position.z, yaw: q.yaw }, others, p),
-        rain: this.weather.rain,
-        covered: this.world.covered(q.position.x, q.position.z),
-      };
-      if (!this.menu.isOpen && this.input.wasPressed('KeyX')) {
-        const had = this.lens.splats.length;
-        wipeLens(this.lens, p);
-        if (had) this.hud.toast(this.lens.splats.length ? 'Smeared it about' : 'Wiped it clear', 1.2);
-      }
-    }
-    updateLens(this.lens, dt, situation, this.lensRandom, p);
-    this.lensView.setLight(1 - (this.daylight?.darkness ?? 0)); // drawn with its own colours, so dimmed with the day like the other fixed-colour effects
-    this.lensView.update(dt, this.lens, open);
-  }
-
-  /**
-   * Rain on the windscreens of the vehicles near you, beading and running and blown up the glass, and the wipers clearing it where they
-   * sweep (effects/screenRain.js, drawn by screenRainView.js). A girl driving sets the wipers herself (npc/girlControlsHost.js).
-   */
-  updateScreenRain(dt, ridden) {
-    const p = this.screenRainParams;
-    const cam = this.camera.position;
-    for (const u of this.units) {
-      const q = u.quad;
-      if (!q.wipers) continue;
-      if (q.position.distanceTo(cam) > 40 && u !== ridden) continue; // too far to see the glass
-      const sr = (u.screenRain ??= this.makeScreenRain(q));
-      if (!sr) continue;
-      const rain = this.world.covered(q.position.x, q.position.z) ? 0 : this.weather.rain;
-      let changed = updateScreenRain(sr.glass, dt, { rain, speed: q.forwardSpeed }, this.screenRainRandom, p);
-      const blade = q.wipers.blade;
-      if (blade !== sr.blade) {
-        for (const w of sr.wipers) wipeSector(sr.glass, w, sr.blade, blade);
-        sr.blade = blade;
-        changed = true;
-      }
-      if (changed) sr.view.update(sr.glass);
-    }
-  }
-
-  /**
-   * Mist on the inside of the glass of the cabs near you (effects/cabMist.js, drawn by cabMistView.js): people aboard fog it on a cold wet day,
-   * the heater clears it once the engine is warm (from the demister slots up), the wipers clear what they sweep, and a girl who has said
-   * so wipes her side or draws on it.
-   */
-  updateCabMist(dt, ridden) {
-    const p = this.cabMistParams;
-    const cam = this.camera.position;
-    for (const u of this.units) {
-      const q = u.quad;
-      if (!q.model.userData.cabin) continue;
-      if (q.position.distanceTo(cam) > 40 && u !== ridden) continue; // too far to see the glass
-      const ms = (u.cabMist ??= this.makeCabMist(q));
-      if (!ms) continue;
-      const blade = q.wipers?.blade ?? 0;
-      if (blade !== ms.blade) {
-        for (const w of ms.wipers) wipeCabMistSector(ms.grid, w, ms.blade, blade);
-        ms.blade = blade;
-        ms.dirty = true;
-      }
-      ms.acc += dt;
-      if (ms.acc < 0.1) {
-        if (ms.dirty) {
-          ms.dirty = false;
-          ms.view.update();
-        }
-        continue;
-      }
-      const step = ms.acc;
-      ms.acc = 0;
-      const aboard = this.companions.filter((c) => c.quad === q && (c.fsm.is('seated') || c.fsm.is('driving')));
-      const driving = u === ridden || aboard.some((c) => c.fsm.is('driving'));
-      const people = (u === ridden ? 1 : 0) + aboard.length;
-      const covered = !!this.world.covered?.(q.position.x, q.position.z);
-      const wet = Math.max(this.weather.rain, covered ? 0 : this.weather.wet ?? 0);
-      const rates = cabMistRates({ people, wet, air: this.weather.temperature, warmth: u.engine.temperature, running: u.engine.isRunning }, p);
-      const changed = updateCabMist(ms.grid, step, { ...rates, slots: ms.slots, people }, this.cabMistRandom, p);
-      for (const ev of ms.talk.update(step, { cover: cabMistCover(ms.grid), driving: driving && q.speed > 0.5, girls: aboard.map((c) => c.character.id) }, this.cabMistRandom, p)) {
-        const girl = this.companions.find((c) => c.character.id === ev.girl);
-        if (ev.type === 'say') girl?.voice.say('screenMisty', { urgent: true });
-        else if (this.cabMistAct(ms, ev.girl, q, aboard.find((c) => c === girl)?.fsm.is('driving'))) girl?.voice.say('screenWipe', { urgent: true });
-      }
-      ms.view.setLight(1 - (this.daylight?.darkness ?? 0));
-      if (changed || ms.dirty) ms.view.update();
-      ms.dirty = false;
-    }
-  }
-
-  /** Amy wipes her side of the screen with her sleeve, Jess draws a face on it; the driver's side if she's driving, else the other. */
-  cabMistAct(ms, girlId, q, driving) {
-    const side = driving ? -1 : 1;
-    const x = sideX(ms.grid, side);
-    const [, y0, , y1] = ms.grid.box;
-    const yMid = (y0 + y1) / 2;
-    if (girlId === 'jess') {
-      for (const stroke of smileyStrokes(x, yMid + (y1 - y0) * 0.05, Math.min(0.3, (y1 - y0) * 0.55))) drawLine(ms.grid, stroke);
-    } else wipeSwipe(ms.grid, [x - 0.18, yMid - (y1 - y0) * 0.18], [x + 0.18, yMid + (y1 - y0) * 0.25], 0.09);
-    ms.dirty = true;
-    return true;
-  }
-
   /** A cab's mist: its grid over the rain glass, its drawing, its wipers as the grid sees them and the girls' talk. Null for a model with no rain glass. */
   makeCabMist(q) {
     const glass = q.model.getObjectByName('rainGlass');
@@ -6260,79 +6043,6 @@ export class Game {
     const mine = new Set([...this.units.map((u) => u.quad.physics.collider.handle), ...[this.trailer, this.tipTrailer, this.sprayer, this.harrows].map((t) => t?.obstacle?.collider.handle)]);
     const hit = this.physics.castRay(new this.RAPIER.Ray(a, { x: dx / len, y: dy / len, z: dz / len }), len, true, undefined, undefined, undefined, undefined, (c) => mine.has(c.handle));
     return !!hit;
-  }
-
-  updateWeather(dt) {
-    const w = this.weather;
-    this.weatherHost.updateSnowCoat(dt);
-    // The stream came up or went back down, or you have come by a pond frozen over (waterRemarks.js, #248): whoever is stood about near you
-    // says so. At a frozen pond the stream's lines aren't said.
-    const remark = waterRemark(this.world.streamEvent, this.world.pondIce?.frozenNear(this.camera.position.x, this.camera.position.z, POND_REMARK_REACH) ?? null);
-    if (remark) {
-      const near = this.companions.filter((c) => c.availability().canRemark && c.root.position.distanceTo(this.camera.position) < 40);
-      near[Math.floor(Math.random() * near.length)]?.voice.say(remark, { chance: 0.85 });
-    }
-    const cam = this.camera.position;
-    const world = this.world;
-    // The barn: no rain under its roof, the drumming of it on the tin, a dimmer light inside with the bulb on, and a room's echo.
-    const indoor = world.indoor(cam.x, cam.z);
-    this.weatherHost.updateWind(dt);
-    const wind = this.wind;
-    this.rain.wind = { x: wind.x, z: wind.z };
-    this.snow.wind = { x: wind.x, z: wind.z };
-    this.rain.update(dt, this.camera, w.rain, 1, (x, z) => world.covered(x, z));
-    this.snow.update(dt, this.camera, w.snow, 1, (x, z) => world.covered(x, z));
-    this.updateLeafFall(dt);
-    this.audioHub.setRain(w.rain, indoor, world.barnParams, world.yardHeard(cam.x, cam.z, indoor), w.wind, world.moorHeard(cam.x, cam.z, this.date, this.daylight.darkness), world.tapHeard(cam.x, cam.z, indoor)); // the yard's tin and tap (#817), the Moor's wind and birds (#821)
-    this.updateStorm(dt, indoor);
-    this.audioHub.room ??= { inside: (x, z) => world.inBarn(x, z), params: world.barnParams, listenerIn: false };
-    this.audioHub.room.listenerIn = world.inBarn(cam.x, cam.z);
-    const barn = world.props?.barn;
-    if (barn) {
-      world.sky.hemi.intensity *= 1 - 0.55 * indoor;
-      const gloom = Math.min(1, 1.3 - w.warmth * 0.9);
-      // After dark the bulb is left on, so the barn glows from outside too.
-      const dark = this.daylight?.darkness ?? 0;
-      // The bulb and the light work off the generator (items/generator.js): with it off the barn is as dark as the day makes it.
-      const lit = this.generator.powered;
-      const lamps = barn.lights ?? [barn.light, barn.light2].filter(Boolean); // however many hang in it, they share what two bulbs gave
-      const level = lit ? barnLampShare(BARN_BULB, lamps.length) * Math.max(indoor * gloom, dark > 0.5 ? 0.8 : 0) : 0;
-      lightBarn(barn, lamps, level, Math.hypot(cam.x - world.layout.barn.x, cam.z - world.layout.barn.z), world.barnParams); // and its lamp's shadows near (#465)
-      if (this.bulbLit !== lit) {
-        this.bulbLit = lit;
-        for (const b of barn.bulbs ?? [barn.bulb, barn.bulb2]) b?.material.color.setHex(lit ? (b.userData.lit ?? 0xfff1c9) : 0x5d5c55); this.shedView?.setLamps(lit); // (and the inspection pit's lamps)
-      }
-    }
-    // Smoke, steam, dust and mud are drawn with their own fixed light, so they're dimmed with the daylight or they'd glow at night.
-    const light = this.daylight ? this.daylight.p.nightLight + (1 - this.daylight.p.nightLight) * this.daylight.sun.light : 1;
-    const dim = (m, name) => {
-      const u = m?.uniforms?.[name];
-      if (!u) return;
-      m.userData.baseLight ??= u.value.clone();
-      u.value.copy(m.userData.baseLight).multiplyScalar(light);
-    };
-    dim(this.bonfireView?.smoke.material, 'uLight');
-    dim(this.hutHost?.view?.smoke.material, 'uLight');
-    dim(this.generatorSmoke?.material, 'uLight');
-    dim(this.breathView?.material, 'uLight');
-    const tunerSmoke = this.trafficHost?.road?.smoke; // the rolling road tuner's Crag (#1507)
-    dim(tunerSmoke?.material, 'uLight');
-    if (tunerSmoke) Object.assign(tunerSmoke.params, { windX: wind.x, windZ: wind.z });
-    for (const unit of this.units) {
-      for (const fx of [unit.smoke, unit.steam, unit.heatSteam]) dim(fx?.material, 'uLight');
-      dim(unit.dustCloud?.material, 'uColor');
-      dim(unit.mud?.spray?.material, 'uLight');
-      const s = unit.smoke.params;
-      s.windX = wind.x;
-      s.windZ = wind.z;
-      if (unit.dustCloud) unit.dustCloud.wind = { x: wind.x, z: wind.z };
-      // A pop's flash from the pipe shows in poor light: none on a sunny day, plenty under heavy cloud.
-      unit.smoke.darkness = Math.max(0, Math.min(1, 1 - w.warmth * 1.3));
-    }
-    const tint = (m, hex) => m?.color.setHex(hex).multiplyScalar(light);
-    for (const layer of [this.hazeLayer, this.barnFumesLayer, this.mistLayer]) for (const b of layer?.blobs ?? []) tint(b.sprite.material, 0xaeb9c8);
-    tint(this.rain.lines?.material, 0xc4ccd2);
-    tint(this.snow.points?.material, 0xf2f5f8);
   }
 
   /**
@@ -7562,108 +7272,6 @@ export class Game {
   napWoke(c, how) {
     const start = how === 'jolt' || how === 'brake' || how === 'rough';
     c.voice.say(start ? 'napStart' : 'napGentle', { force: true });
-  }
-
-  // Two-stroke smoke ---------------------------------------------------------
-
-  /** A quad in another's dust cloud breathes it (world/dust.js): sets how thick, for its air filter. */
-  updateDustClouds() {
-    const clouds = this.units.map((u) => ({ x: u.quad.position.x, z: u.quad.position.z, yaw: u.quad.yaw, dust: u.quad.dust }));
-    if (!clouds.some((c) => c.dust > 0)) {
-      for (const u of this.units) u.quad.dustIn = 0;
-      return;
-    }
-    this.units.forEach((u, i) => {
-      u.quad.dustIn = dustExposure(u.quad.position, clouds, this.world.dustParams, clouds[i]);
-    });
-  }
-
-  updateSmokeSense(dt) {
-    const smoke = this.girlUnits[0].smoke.params;
-    const girls = this.companions.map((c) => ({ id: c.character.id, x: c.root.position.x, z: c.root.position.z, free: c.availability().canRemark }));
-    const quads = this.girlUnits.map((u) => {
-      const q = u.quad;
-      return { id: u.id, x: q.position.x, z: q.position.z, yaw: q.yaw, twoStroke: q.engine.params.strokes === 2, running: q.engine.isRunning, throttle: q.throttle || q.helperThrottle, temperature: q.engine.temperature };
-    });
-    for (const e of this.smokeSense.update(dt, { wind: { x: smoke.windX, z: smoke.windZ }, girls, quads })) {
-      const c = this.companions.find((o) => o.character.id === e.girl);
-      if (e.type === 'cough') {
-        // She turns away from it and waves it off (npc/reactions.js); if she can't turn, she just waves.
-        const from = this.girlUnits.find((u) => u.id === e.spec)?.quad.position;
-        if (!from || !c.react('turnAway', { from })) c.waveOff(this.smokeSense.p.waveFor);
-        c.voice.say('smokeCough', { urgent: true });
-      } else c.voice.say('smokeLove', { urgent: true, chance: 0.8 });
-    }
-  }
-
-  /** Idling in the yard builds a haze that still air keeps; the girls stood in it cough and wave it away. */
-  updateHaze(dt) {
-    const w = this.weather;
-    const smoke = this.girlUnits[0].smoke.params;
-    const engines = this.units.map((u) => {
-      const e = u.quad.engine;
-      return { x: u.quad.position.x, z: u.quad.position.z, running: e.isRunning, throttle: e.throttle, twoStroke: e.params.strokes === 2, diesel: !!e.params.runsOnDiesel };
-    });
-    const girls = this.companions.map((c) => ({ id: c.character.id, x: c.root.position.x, z: c.root.position.z, free: c.availability().canRemark }));
-    for (const e of this.haze.update(dt, { wind: w.wind, rain: w.rain, engines, girls })) {
-      const c = this.companions.find((o) => o.character.id === e.girl);
-      // Turned away from where the wind brings it, if there is a wind to speak of; otherwise she just waves it off.
-      const wind = Math.hypot(smoke.windX, smoke.windZ);
-      const at = c.root.position;
-      const from = wind > 0.3 ? { x: at.x - (smoke.windX / wind) * 5, z: at.z - (smoke.windZ / wind) * 5 } : null;
-      if (!from || !c.react('turnAway', { from })) c.waveOff(this.haze.p.waveFor);
-      c.voice.say('hazeCough', { urgent: true });
-    }
-    this.hazeLayer.update(dt, this.haze.level, smoke.windX, smoke.windZ, this.drawnGround);
-  }
-
-  /** Mist in the barley hollow on a damp cool morning, and a rainbow after a shower with the sun out (world/mist.js). */
-  updateMist(dt) {
-    const w = this.weather;
-    const sun = this.daylight.sun;
-    const smoke = this.girlUnits[0].smoke.params;
-    this.mist.update(dt, { hour: this.daylight.hour, sunrise: this.daylight.p.sunrise, temperature: w.temperature, wet: w.wet, wind: w.wind, rain: w.rain, snow: w.snow });
-    this.mistLayer.update(dt, this.mist.level, smoke.windX, smoke.windZ, this.drawnGround, this.mist.p.maxOpacity);
-    const sunshine = sun.light * Math.min(1, w.baseSky.sunIntensity / 1.25);
-    this.rainbow.update(dt, { rain: w.rain, sunElevation: sun.elevation, sunshine });
-    this.rainbowView.update(this.rainbow.strength, sun.dir, this.camera, this.rainbow.p, sun.light);
-  }
-
-  /** An engine run in the barn fills it with fumes; free girls inside cough and walk out, and Amy switches it off from the doorway (world/barnFumes.js). */
-  updateBarnFumes(dt) {
-    const w = this.weather;
-    const engines = this.units.map((u) => {
-      const q = u.quad;
-      const e = q.engine;
-      const starter = this.companions.some((c) => c.fsm.is('starting') && c.quad === q);
-      return {
-        id: u.id, running: e.isRunning, throttle: e.throttle, twoStroke: e.params.strokes === 2, diesel: !!e.params.runsOnDiesel,
-        inside: this.world.inBarn(q.position.x, q.position.z), attended: !!(q.rider || q.driver || q.passenger || starter),
-      };
-    });
-    const amy = this.companions.find((c) => c.character.id === 'amy');
-    const girls = this.companions.map((c) => ({
-      id: c.character.id, free: c.availability().canRemark, inside: this.world.inBarn(c.root.position.x, c.root.position.z),
-    }));
-    const events = this.barnFumes.update(dt, { wind: w.wind, engines, girls, amyFree: !!amy && amy.availability().free });
-    const outAt = outsideDoor(this.world.layout, 1.4);
-    const out = new THREE.Vector3(outAt.x, 0, outAt.z);
-    const outStep = barnFrame(this.world.layout).vecToWorld(2, 0); // two metres further out of the door
-    for (const e of events) {
-      const c = this.companions.find((o) => o.character.id === (e.girl ?? 'amy'));
-      if (e.type === 'cough') {
-        // Out of the barn doors and into the yard, coughing; a girl on her way to switch it off stays put.
-        if (!(e.girl === 'amy' && this.barnFumes.going)) c.recall(new THREE.Vector3(out.x + outStep.x, this.world.heightAt(out.x + outStep.x, out.z + outStep.z), out.z + outStep.z), outAt.facing);
-        c.voice.say('fumesCough', { urgent: true });
-      } else if (e.type === 'amyGoes') {
-        c.recall(new THREE.Vector3(out.x, this.world.heightAt(out.x, out.z), out.z), outAt.facing + Math.PI);
-        c.voice.say('fumesSwitchOff', { urgent: true });
-      } else if (e.type === 'switchOff') {
-        this.units.find((u) => u.id === e.engine)?.quad.engine.setIgnition(false);
-      } else if (e.type === 'tell') c.voice.say('fumesTell', { urgent: true });
-    }
-    const smoke = this.girlUnits[0].smoke.params;
-    this.barnFumesLayer.update(dt, this.barnFumes.level, Math.max(0, smoke.windX) + 0.3, 0, this.drawnGround, 0.3);
   }
 
   // Calling them back ------------------------------------------------------
@@ -9941,12 +9549,7 @@ export class Game {
     this.guard.run('updateFence', () => this.updateFence(dt));
     this.features.run('farm features: lane', fs, this.guard, this);
     this.helpOnGrid(dt);
-    this.guard.run('updateSmokeSense', () => this.updateSmokeSense(dt));
-    this.guard.run('updateDustClouds', () => this.updateDustClouds());
-    this.features.run('farm features: fault shout', fs, this.guard, this);
-    this.guard.run('updateHaze', () => this.updateHaze(dt));
-    this.guard.run('updateMist', () => this.updateMist(dt));
-    this.guard.run('updateBarnFumes', () => this.updateBarnFumes(dt));
+    this.features.run('farm features: air', fs, this.guard, this);
     this.guard.run('updateThrottleGrab', () => this.updateThrottleGrab(dt, ridden));
     this.guard.run('updateBackNaps', () => this.updateBackNaps(dt, ridden));
     if (auto) this.guard.run('updateRockPrank', () => this.updateRockPrank(dt));
@@ -9956,14 +9559,7 @@ export class Game {
     this.guard.run('updateBanter', () => this.updateBanter(dt, ridden));
     fb.lap('farm features', performance.now());
     this.guard.run('updateMinds', () => this.mindsHost.updateMinds(dt, ridden));
-    this.guard.run('updateMuddiness', () => this.updateMuddiness(dt));
-    this.guard.run('updateSoaking', () => this.updateSoaking(dt));
-    this.guard.run('updateComplexion', () => this.updateComplexion(dt));
-    this.guard.run('updateBreath', () => this.breathView.update(dt));
     this.features.run('girls: village', fs, this.guard, this);
-    this.guard.run('updateLens', () => this.updateLens(dt, ridden));
-    this.guard.run('updateScreenRain', () => this.updateScreenRain(dt, ridden));
-    this.guard.run('updateCabMist', () => this.updateCabMist(dt, ridden));
     this.guard.run('updatePair', () => this.updatePair(dt));
     this.watchNotices(dt);
     for (const c of this.companions) {
@@ -10026,13 +9622,8 @@ export class Game {
     this.features.run('world, weather and effects: tidy-up', fs, this.guard, this);
     this.guard.run('updateLostThings', () => this.updateLostThings(dt));
     this.features.run('world, weather and effects: boards', fs, this.guard, this);
-    this.guard.run('updateDaylight', () => this.weatherHost.updateDaylight(dt));
     this.world.update(dt, board ? board.quad.position : this.player.position, this.camera, this.guard);
-    this.guard.run('updateWeather', () => this.updateWeather(dt));
-    this.features.run('world, weather and effects: body wear', fs, this.guard, this);
-    this.guard.run('updateRiverSound', () => this.audioHub.setRiver(this.world.riverHeardFrom(this.camera.position, this.daylight?.darkness ?? 0, this.weather.wind))); // the river's water, willows and birds (#999)
-    this.guard.run('updatePitSound', () => this.audioHub.setPit(this.world.pitHeardFrom(this.camera.position, this.date, this.daylight?.darkness ?? 0, this.weather.wind))); // the gravel pit's wind, birds, tin, door, pond and lane (#1005)
-    this.guard.run('updateWoodsSound', () => this.audioHub.setWoods(this.world.woodsHeardFrom(this.camera.position, dt, this.date, this.daylight?.darkness ?? 0, this.weather.wind))); // Hollow Wood's birds, canopy, leaves, pond and owl (#980)
+    this.features.run('world, weather and effects: weather', fs, this.guard, this);
     fb.lap('world, weather and effects', performance.now());
     this.guard.run('updateAchievements', () => this.updateAchievements(dt, ridden));
     this.guard.run('updateDayStory', () => this.updateDayStory());

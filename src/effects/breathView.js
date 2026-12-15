@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { ExhaustSmoke, DEFAULT_SMOKE_PARAMS } from './exhaustSmoke.js';
 import { Breath, DEFAULT_BREATH_PARAMS, BREATH_PARAM_RANGES } from './coldBreath.js';
-import { registerTuning, TUNE } from '../core/tuning.ts';
+import { TUNE } from '../core/tuning.ts';
+import { defineFeature, tuningGroup } from '../core/feature.ts';
 
 // Draws breath in the cold (#181): coldBreath.js says when a puff is due, and the exhaust's cold vapour (exhaustSmoke.js),
 // small, white and short-lived, carries it from her mouth into the wind. One set of points for both girls and you, hidden
@@ -22,7 +23,6 @@ export class BreathView {
   constructor(g) {
     this.g = g;
     this.p = { ...DEFAULT_BREATH_PARAMS };
-    registerTuning(TUNE.girlsDo, 'Breath in the cold', this.p, BREATH_PARAM_RANGES);
     this.smoke = new ExhaustSmoke(g.scene, (x, z) => g.world.groundHeightAt(x, z), { ...DEFAULT_SMOKE_PARAMS, ...PUFF });
     this.material = this.smoke.material;
     this.material.uniforms.uLight.value.setScalar(LIGHT);
@@ -86,3 +86,15 @@ export class BreathView {
     this.quiet = 0;
   }
 }
+
+// On the feature list (src/features.js, #1890): every frame, after the colour in the girls' faces. It is `game.breathView`, which the weather
+// dims with the daylight and a resize fits to the window.
+export const breathFeature = defineFeature({
+  name: 'updateBreath',
+  stage: 'girls: village',
+  needs: ['camera', 'companions', 'player', 'renderer', 'scene', 'weather', 'wind', 'world'],
+  field: 'breathView',
+  tuning: (view) => [tuningGroup(TUNE.girlsDo, 'Breath in the cold', view.p, BREATH_PARAM_RANGES)],
+  setup: (game) => new BreathView(game),
+  update: (view, frame) => view.update(frame.dt),
+});
