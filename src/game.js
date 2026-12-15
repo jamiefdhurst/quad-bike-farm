@@ -85,8 +85,6 @@ import { BrakeState, DEFAULT_BRAKE_PARAMS, BRAKE_PARAM_RANGES } from './vehicle/
 import { DEFAULT_CARB_ICE_PARAMS, CARB_ICE_PARAM_RANGES } from './vehicle/carbIcing.js';
 import { waterRemark, POND_REMARK_REACH } from './npc/waterRemarks.js';
 import { FrozenCable, DEFAULT_FROZEN_CABLE_PARAMS, FROZEN_CABLE_PARAM_RANGES } from './vehicle/frozenCable.js';
-import { RollWatch, rollReactions, DEFAULT_HANDBRAKE_PARAMS, HANDBRAKE_PARAM_RANGES } from './vehicle/handbrake.js';
-import { DEFAULT_DRIVE_PARAMS, DRIVE_PARAM_RANGES, StuckWatch, forgotReaction } from './vehicle/driveMode.js';
 import { HEADLIGHT_PARAMS, HEADLIGHT_PARAM_RANGES } from './vehicle/headlight.js';
 import { LIGHT_SWITCH_PARAMS, LIGHT_SWITCH_PARAM_RANGES } from './vehicle/lightSwitch.js';
 import { SPOTLAMP_PARAMS, SPOTLAMP_PARAM_RANGES } from './vehicle/spotlamps.js';
@@ -100,9 +98,8 @@ import { QuirkSet, DEFAULT_QUIRK_PARAMS, QUIRK_PARAM_RANGES, featuresOf, pickQui
 import { BODGE_KINDS, BODGE_PARAMS, BODGE_PARAM_RANGES as OWNER_BODGE_RANGES, dealBodges } from './vehicle/bodges.js';
 import { captureStock, tuneTarget, stockSettings, clampSettings, applyTune } from './vehicle/tuneUp.js';
 import { startRunningIn } from './engine/runningIn.js';
-import { WearLedger, LEDGER_PARAM_RANGES } from './engine/wearLedger.js';
-import { LeftRunning, LEFT_PARAM_RANGES, leftRunningSituation } from './npc/leftRunning.js';
-import { CarbDrip, DRIP_PARAM_RANGES } from './vehicle/carbDrip.js';
+import { leftRunningSituation } from './npc/leftRunning.js';
+import { CarbDrip } from './vehicle/carbDrip.js';
 import { pickLeak, pickThermostat, levelText } from './engine/coolant.js';
 import { Pranks, PRANK_PARAM_RANGES } from './npc/pranks.js';
 import { RevOff, REVOFF_PARAM_RANGES } from './npc/revOff.js';
@@ -165,7 +162,6 @@ import { LOAD_PARAM_RANGES, mayLoad } from './vehicle/quadLoad.js';
 import { QuadNames, NAME_PARAM_RANGES, quadKey } from './npc/quadNames.js';
 import { Ownership, OWNERSHIP_PARAM_RANGES } from './npc/ownership.js';
 import { QuadCare, CARE_PARAM_RANGES } from './npc/quadCare.js';
-import { BodgeWatch, BODGE_PARAM_RANGES } from './npc/bodgeWatch.js';
 import { Hearing, EAR_PARAM_RANGES } from './npc/earing.js';
 import { Warming, WARMING_PARAM_RANGES, isChilly } from './npc/warming.js';
 import { CabShelter, CAB_SHELTER_PARAM_RANGES } from './npc/cabShelter.js';
@@ -240,7 +236,7 @@ import { Tea, TEA_PARAM_RANGES } from './npc/tea.js';
 import { steamParams, STEAM_PARAM_RANGES, teaTemperature, steamAmount } from './npc/steam.js';
 import { Flask, FLASK_PARAM_RANGES } from './npc/flask.js';
 import { Lunch, LUNCH_PARAM_RANGES, whereToEat } from './npc/lunch.js';
-import { coolantLook, lunchBag } from './start/propsAhead.js';
+import { lunchBag } from './start/propsAhead.js';
 import { BiscuitTinView } from './world/biscuitTinView.js';
 import { carryParams, CARRY_PARAM_RANGES, carryWeight } from './npc/carrying.js';
 import { dealPoloOpen } from './npc/polo.js';
@@ -286,7 +282,7 @@ import { CarriedBottle, BOTTLE_NAMES } from './items/bottle.js';
 import { COOLANT_BOTTLE_PARAM_RANGES } from './items/coolantBottle.js';
 import { ANTI_GEL_BOTTLE_PARAM_RANGES } from './items/antiGelBottle.js';
 import { DEFAULT_BLEED_PARAMS, BLEED_PARAM_RANGES } from './vehicle/bleeding.js';
-import { DEFAULT_STICKY_PARAMS, STICKY_PARAM_RANGES, StuckHelp, TrickLearner, canStick, dealSticky } from './vehicle/stickyStarter.js';
+import { DEFAULT_STICKY_PARAMS, STICKY_PARAM_RANGES, TrickLearner, canStick, dealSticky } from './vehicle/stickyStarter.js';
 import { DEFAULT_DIESEL_WAX_PARAMS, DIESEL_WAX_PARAM_RANGES, dealWax } from './vehicle/dieselWax.js';
 import { BatteryItem } from './items/battery.js';
 import { BOOSTER_ID } from './items/boosterPack.js';
@@ -657,13 +653,7 @@ export class Game {
     for (const unit of this.units) unit.quad.bleedParams = this.bleedParams;
     this.frozenCableRandom = createRandom(this.seed ^ 0xf205);
     for (const unit of this.units) unit.quad.iceCable = new FrozenCable(this.frozenCableParams, this.frozenCableRandom);
-    this.handbrakeParams = { ...DEFAULT_HANDBRAKE_PARAMS };
     this.pushing = null; // the unit you're shoving along on foot (pushOnFoot)
-    registerTuning(TUNE.driving, 'Handbrake', this.handbrakeParams, HANDBRAKE_PARAM_RANGES);
-    this.rollWatch = new RollWatch(this.handbrakeParams);
-    // The red and blue's 2WD / 4WD switch (vehicle/driveMode.js): they start in 2WD, and the girls forget it.
-    registerTuning(TUNE.driving, '2WD and 4WD', DEFAULT_DRIVE_PARAMS, DRIVE_PARAM_RANGES);
-    this.fourWdState = new Map(); // companion -> { quad: the switched quad she's driving or null, watch }
     registerTuning(TUNE.driving, 'Headlights', HEADLIGHT_PARAMS, HEADLIGHT_PARAM_RANGES);
     registerTuning(TUNE.driving, 'Yak lights', LIGHT_SWITCH_PARAMS, LIGHT_SWITCH_PARAM_RANGES);
     registerTuning(TUNE.driving, 'Spotlamps', SPOTLAMP_PARAMS, SPOTLAMP_PARAM_RANGES);
@@ -763,10 +753,7 @@ export class Game {
     if (this.ploverUnit) this.podRack.allow(this.ploverUnit.id);
     // A sticky float on some of the quads (vehicle/carbDrip.js): a parked one with the tap on drips petrol and floods. Own random stream.
     this.carbDrip = new CarbDrip(this.units.filter((u) => !u.quad.fuel.params.noTap && !u.quad.engine.params.compressionIgnition && !isBrandNew(u)).map((u) => u.id), createRandom(this.farmSeed ^ 0x5d1f));
-    registerTuning(TUNE.engines, 'Dripping carb', this.carbDrip.p, DRIP_PARAM_RANGES);
-    this.dripPatches = new Map(); // quad id -> the dark patch on the ground where it dripped
     // The water-cooled ones' coolant leaks, and some have a thermostat stuck shut (engine/coolant.js): how fast and how full it starts are picked from the seed, on their own stream.
-    this.coolantPatches = new Map(); // quad id -> the damp patch under a leaking radiator
     const coolantRandom = createRandom(this.farmSeed ^ 0x2b6d);
     const gainedRandom = createRandom(this.farmSeed ^ 0x2b6e); // the ones that gained a radiator later (the Bruin, #861) draw on their own, so the rest keep what a seed gave them
     for (const u of this.units) {
@@ -1155,7 +1142,6 @@ export class Game {
     this.quadNames = new QuadNames(this.girlUnits.map((u) => u.id), { random: createRandom(this.farmSeed ^ 0x6a3e) });
     this.ownership = new Ownership(undefined, createRandom(this.farmSeed ^ 0x0c1a));
     this.quadCare = new QuadCare(this.companions.map((c) => c.character.id)); // how much each girl cares about her quad (npc/quadCare.js)
-    this.bodges = new BodgeWatch(); // Amy seeing a plastic held with cable ties (npc/bodgeWatch.js, #144)
     this.hearing = new Hearing();
     this.lessons = new Lessons(); // a girl on the back teaching you to drive a manual (npc/lessons.js)
     this.pillionCoach = new PillionCoach(); // the girl on the back coaching the girl driving (npc/pillionCoach.js)
@@ -1729,10 +1715,6 @@ export class Game {
     registerTuning(TUNE.girlsAndYou, 'Falling out', this.fallingOut.p, FALLING_OUT_PARAM_RANGES);
     registerTuning(TUNE.girlsAndYou, 'Making up', this.makeUp.p, MAKE_UP_PARAM_RANGES);
     registerTuning(TUNE.girlsAndYou, 'Romance', this.romance.p, ROMANCE_PARAM_RANGES);
-    this.wearLedger ??= new WearLedger();
-    registerTuning(TUNE.girlsAndYou, 'Who wore it out', this.wearLedger.p, LEDGER_PARAM_RANGES);
-    this.leftRunning ??= new LeftRunning();
-    registerTuning(TUNE.girlsAndYou, 'Left running', this.leftRunning.p, LEFT_PARAM_RANGES);
     registerTuning(TUNE.girlsAndYou, 'Pranks', this.pranks.p, PRANK_PARAM_RANGES);
     registerTuning(TUNE.world, 'Autumn', this.autumnParams, AUTUMN_PARAM_RANGES);
     registerTuning(TUNE.girlsAndYou, 'Rev-offs', this.revOff.p, REVOFF_PARAM_RANGES);
@@ -1773,7 +1755,6 @@ export class Game {
     registerTuning(TUNE.girlsMoving, 'Quad names', this.quadNames.p, NAME_PARAM_RANGES);
     registerTuning(TUNE.girlsMoving, 'Whose quad', this.ownership.p, OWNERSHIP_PARAM_RANGES);
     registerTuning(TUNE.girlsMoving, 'Caring for her quad', this.quadCare.p, CARE_PARAM_RANGES);
-    registerTuning(TUNE.girlsMoving, 'Bodged plastics', this.bodges.p, BODGE_PARAM_RANGES);
     registerTuning(TUNE.girlsMoving, 'Hearing a quad', this.hearing.p, EAR_PARAM_RANGES);
     registerTuning(TUNE.girlsMoving, 'Warming hands', this.warming.p, WARMING_PARAM_RANGES);
     registerTuning(TUNE.girlsDo, 'Practising the clutch', this.practising.p, PRACTISING_PARAM_RANGES);
@@ -4186,108 +4167,6 @@ export class Game {
     } else if (e.type === 'gaveUp') {
       if (e.favour) this.favour.add(id, e.favour);
       c.voice.say('calloutGiveUp', { urgent: true });
-    }
-  }
-
-  /** An empty quad that's rolling off with its brake off: the girls near it say whose fault it was (a real tally, vehicle/handbrake.js). */
-  updateHandbrake(dt) {
-    const quads = this.units
-      .filter((u) => !u.spec.tractor)
-      .map((u) => {
-        const q = u.quad;
-        return { id: u.id, attended: !!(q.input || q.ghost || q.driver || q.creeping || q.towed || q.passenger || q.pushLeft > 0), braked: q.parkBrake, speed: Math.hypot(q.velocity.x, q.velocity.z), left: q.lastLeft };
-      });
-    for (const e of this.rollWatch.update(dt, quads)) {
-      const at = this.units.find((u) => u.id === e.id).quad.position;
-      const girls = this.companions.map((c) => ({ id: c.character.id, near: c.root.position.distanceTo(at) < this.handbrakeParams.hearRange && !c.fsm.is('driving') }));
-      for (const r of rollReactions(e, girls)) this.companions.find((c) => c.character.id === r.girl)?.voice.say(r.situation, { force: true });
-    }
-  }
-
-  /**
-   * A girl taking the wheel of a quad with a 2WD / 4WD switch may remember to put it in 4WD (a per-girl chance); if she doesn't and it
-   * bogs her down in 2WD, she works out why, flips it, and her friend (if near) says so (vehicle/driveMode.js).
-   */
-  updateFourWd(dt) {
-    for (const c of this.companions) {
-      const st = this.fourWdState.get(c) ?? { quad: null, watch: new StuckWatch(DEFAULT_DRIVE_PARAMS) };
-      this.fourWdState.set(c, st);
-      const q = c.fsm.is('driving') && c.quad.drive ? c.quad : null;
-      if (q !== st.quad) {
-        // Getting off a quad she put in 4WD (or left there), she puts it back to 2WD as she'd want to find it; not in low range, which needs 4WD (#918).
-        if (st.quad && st.quad.drive.mode === '4wd' && st.quad.drivetrain?.range !== 'low' && !st.quad.driver && Math.random() < c.params.puts2wdBack) st.quad.drive.toggle();
-        st.quad = q;
-        st.watch.reset();
-        if (q && Math.random() < c.params.remembers4wd) q.drive.engage4wd();
-      }
-      if (!q) continue;
-      const mud = Math.max(this.world.mudAt(q.position.x, q.position.z), this.world.bogAt?.(q.position.x, q.position.z) ?? 0);
-      const speed = Math.hypot(q.velocity.x, q.velocity.z);
-      if (!st.watch.update(dt, { is2wd: !q.drive.frontDriven, throttle: q.throttle, mud, speed })) continue;
-      q.drive.engage4wd();
-      const near = this.companions.filter((o) => o === c || o.root.position.distanceTo(q.position) < DEFAULT_HANDBRAKE_PARAMS.hearRange).map((o) => o.character.id);
-      for (const r of forgotReaction(c.character.id, near)) this.companions.find((o) => o.character.id === r.girl)?.voice.say(r.situation, { force: true });
-    }
-  }
-
-  /** A split seat soaks up the rain, and soaks you if you sit on it wet; the nearest girl has something to say. */
-  /**
-   * Tapping a vehicle's sticky starter with the spanner (vehicle/stickyStarter.js), from the toolbox or by a girl who has learnt how.
-   * Returns whether it was stuck. A girl watching you do it, near enough, learns it (twice, and Jess has it).
-   */
-  tapStarter(unit, by = 'you') {
-    const q = unit.quad;
-    this.audioHub.useCue('tap');
-    const was = !!q.sticky?.tap();
-    if (by !== 'you') return was;
-    for (const c of this.companions) {
-      if (!this.trick.watch(c.character.id, c.root.position.distanceTo(q.position), c.availability().canRemark || c.fsm.is('idle', 'walking'))) continue;
-      c.voice.say('learnedTap', { urgent: true, force: true });
-    }
-    return was;
-  }
-
-  /** A girl starting a vehicle whose starter is stuck: Jess, once she has learnt it, taps it free after a moment; the others say what is wrong. */
-  updateStickyStarter(dt) {
-    for (const u of this.units) {
-      const q = u.quad;
-      if (!q.sticky) continue;
-      const c = this.companions.find((o) => {
-        const a = o.attempt ?? o.drive?.attempt;
-        return a && !a.done && a.quad === q && (o.fsm.is('starting') || o.fsm.is('driving'));
-      });
-      q.stuckHelp ??= new StuckHelp(this.stickyParams);
-      const act = q.stuckHelp.step(dt, q.sticky.stuck, c ? this.trick.knows(c.character.id) : null);
-      if (act === 'tap') {
-        this.tapStarter(u, c.character.id);
-        c.startEvents.push('tapStarter');
-      } else if (act === 'stuck') c.startEvents.push('stuckStarter');
-    }
-  }
-
-  updateQuirks(dt, ridden) {
-    const raining = this.weather.rain > 0.25;
-    for (const u of this.units) {
-      const q = u.quad;
-      const covered = !!this.world.covered?.(q.position.x, q.position.z);
-      q.quirks.seatStep(dt, { raining, covered });
-      // The weather as it is now: the frost and the temperature move over the day.
-      q.iceCable.update(dt, { running: u.engine.isRunning, engineTemp: u.engine.temperature, covered, frost: this.weather.frost, temperature: this.weather.temperature, sun: this.weather.warmth });
-    }
-    if (ridden === this.lastRiddenForSeat) return;
-    this.lastRiddenForSeat = ridden;
-    if (!ridden) return;
-    const remark = (situation) => {
-      const near = this.companions.filter((c) => c.quad.position.distanceTo(ridden.quad.position) < 10);
-      near[Math.floor(Math.random() * near.length)]?.voice.say(situation, { force: true });
-    };
-    if (ridden.quad.seatFrost > 0.3) {
-      this.hud.toast('The seat is frosted over', 2.5);
-      remark('seatFrosty');
-    }
-    if (ridden.quad.quirks.sitOn()) {
-      this.hud.toast('The seat is split and soaked: your trousers are wet through', 3);
-      remark('seatSoaked');
     }
   }
 
@@ -6986,25 +6865,6 @@ export class Game {
     return !!hit;
   }
 
-  /**
-   * Every vehicle's body ages (vehicle/bodyAge.js, #123): with the hours its engine runs, and rain and sun on it out in the open; the
-   * wear layer draws what it has come to. Barn finds keep the look their restoration gives them. Once a second is plenty for a
-   * change that takes days.
-   */
-  updateBodyWear(dt) {
-    this.bodyWearDt = (this.bodyWearDt ?? 0) + dt;
-    if (this.bodyWearDt < 1) return;
-    const w = this.weather;
-    const gameHours = (this.bodyWearDt * dashClock().rate()) / 3600;
-    this.bodyWearDt = 0;
-    for (const unit of this.units) {
-      if (!unit.bodyAge || unit.barnFind) continue;
-      const q = unit.quad;
-      unit.bodyAge.update({ hours: q.usage.hours, gameHours, rain: w.rain, sun: w.warmth, covered: !!this.world.covered(q.position.x, q.position.z) }, this.bodyAgeParams);
-      if (unit.mud?.coat) unit.mud.coat.look.wear = unit.bodyAge.wear;
-    }
-  }
-
   updateWeather(dt) {
     const w = this.weather;
     this.weatherHost.updateSnowCoat(dt);
@@ -7374,44 +7234,15 @@ export class Game {
     const running = [];
     for (const unit of this.girlUnits) {
       const q = unit.quad;
-      const who = this.leftRunning?.culprit(unit.id);
+      const who = this.wearWatch?.left.culprit(unit.id);
       if (!who || q === girl.quad || q.rider || q.driver || q.passenger || !unit.engine.isRunning) continue;
-      running.push({ x: q.position.x, z: q.position.z, line: leftRunningSituation(who, this.leftRunning.times(who), this.leftRunning.p) });
+      running.push({ x: q.position.x, z: q.position.z, line: leftRunningSituation(who, this.wearWatch.left.times(who), this.wearWatch.left.p) });
     }
     return {
       gates: gatesFoundOpen(this.world.props?.gates ?? []),
       view: hill?.waitSpot ? { x: hill.waitSpot.x, z: hill.waitSpot.z, look: { x: hill.waitSpot.x, z: hill.waitSpot.z + 50 } } : null,
       running,
     };
-  }
-
-  /** A plastic held with cable ties (#144): Amy says what she thinks of it each time she comes up to the quad (npc/bodgeWatch.js). */
-  updateBodges(dt) {
-    for (const u of this.units) u.quad.syncPlastics?.(); // drawn on the model when they change, parked or not (a key compare; plasticMarks.js)
-    const quads = this.units.filter((u) => u.quad.faults.kept.tied).map((u) => ({ id: u.id, x: u.quad.position.x, z: u.quad.position.z }));
-    const girls = this.companions.map((c) => ({ id: c.character.id, x: c.root.position.x, z: c.root.position.z, free: c.availability().canRemark || !!this.girlRide(c), keen: c.params.bodgeKeen }));
-    for (const e of this.bodges.update(dt, girls, quads)) this.companions.find((c) => c.character.id === e.girl)?.voice.say('bodgeSeen');
-  }
-
-  /** Each frame: who's at the controls of each quad (you, or a girl's id), and the wear that lands on them. */
-  updateWearLedger(dt) {
-    this.wearLedger ??= new WearLedger();
-    this.leftRunning ??= new LeftRunning();
-    this.drivers = new Map();
-    for (const unit of this.girlUnits) {
-      const girl = this.companions.find((c) => c.fsm.is('driving') && c.quad === unit.quad);
-      const who = unit === this.riddenUnit ? 'you' : girl ? girl.character.id : null;
-      if (who) this.drivers.set(unit, who);
-      this.wearLedger.record(unit.id, unit.engine.wear, who);
-      // A girl having a go at starting it has it too, so when she wanders off the blame is hers.
-      const starter = this.companions.find((c) => c.fsm.is('starting') && c.quad === unit.quad);
-      const q = unit.quad;
-      this.leftRunning.record(unit.id, dt, {
-        running: unit.engine.isRunning,
-        attended: !!(q.rider || q.driver || q.passenger || starter),
-        who: who ?? starter?.character.id ?? null,
-      });
-    }
   }
 
   /**
@@ -7438,66 +7269,13 @@ export class Game {
     for (const c of this.companions) {
       c.keepAlive.cool(dt);
       if (!c.fsm.is('idle') || Math.random() >= this.keepParams.goChance * dt) continue;
-      const unit = this.girlUnits.find((u) => this.leftRunning.lastWho.get(u.id) === c.character.id);
+      const unit = this.girlUnits.find((u) => this.wearWatch.left.lastWho.get(u.id) === c.character.id);
       if (unit) this.sendToKeepAlive(c, unit);
       else if (Math.random() < (c.character.id === 'jess' ? this.keepParams.chargeGoJess : 1)) {
         // A running quad with a weak battery and nobody on it wants its revs kept up by whoever is free: Amy mostly.
         const weak = this.girlUnits.find((u) => u.engine.isRunning && u.engine.battery < this.keepParams.weakBatteryBelow && c.root.position.distanceTo(u.quad.position) <= this.keepParams.goRange);
         if (weak) this.sendToKeepAlive(c, weak);
       }
-    }
-  }
-
-  /** Each frame: a parked quad with a sticky float and the tap on drips petrol (vehicle/carbDrip.js), leaving a damp patch and a flooded carb. */
-  updateCarbDrip(dt) {
-    for (const unit of this.units) {
-      if (!this.carbDrip.state.has(unit.id)) continue;
-      const q = unit.quad;
-      const starter = this.companions.some((c) => c.fsm.is('starting') && c.quad === q);
-      const parked = !unit.engine.isRunning && !(q.rider || q.driver || q.passenger || starter);
-      const res = this.carbDrip.update(unit.id, dt, { parked, tapOpen: q.fuel.tap !== 'off', litres: q.fuel.litres });
-      q.fuel.litres -= res.lost;
-      if (parked) unit.engine.fouling = Math.max(unit.engine.fouling, this.carbDrip.floodFouling(unit.id));
-      let patch = this.dripPatches.get(unit.id);
-      if (res.stuck && q.position.distanceTo(this.player.position) < 12) this.discoveries.learn('carbDrip');
-      if (!patch && (res.stuck || this.carbDrip.puddle(unit.id) > 0)) {
-        patch = new THREE.Mesh(new THREE.CircleGeometry(0.5, 20).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x2a2418, roughness: 0.15, transparent: true, opacity: 0.65, depthWrite: false }));
-        patch.renderOrder = 1;
-        this.scene.add(patch);
-        this.dripPatches.set(unit.id, patch);
-      }
-      if (!patch) continue;
-      if (res.stuck) patch.position.set(q.position.x, this.world.heightAt(q.position.x, q.position.z) + 0.03, q.position.z); // where it started to drip
-      const size = this.carbDrip.puddle(unit.id);
-      patch.visible = size > 0.01;
-      patch.scale.setScalar(0.15 + 0.85 * size);
-    }
-  }
-
-  /** Each frame: a leaking radiator leaves a damp patch under a parked water-cooled quad (engine/coolant.js), where it first showed. */
-  updateCoolantLeak(dt) {
-    for (const unit of this.units) {
-      if (!unit.engine.params.waterCooled) continue;
-      const q = unit.quad;
-      const size = unit.engine.coolantPuddle;
-      let patch = this.coolantPatches.get(unit.id);
-      if (!patch && size > 0) {
-        patch = new THREE.Mesh(...(this.coolantLook ??= coolantLook())); // made behind the start card, shared by every puddle (start/propsAhead.js)
-        patch.renderOrder = 1;
-        patch.userData.fresh = true;
-        this.scene.add(patch);
-        this.coolantPatches.set(unit.id, patch);
-      }
-      if (!patch) continue;
-      // It drips where it stands, so the patch follows a parked quad while it's small and stays put once it's grown. A new patch, and the
-      // spill from a boil-over (running, and at once full size, #1292), land where the vehicle is now.
-      const boiled = unit.engine.events.some((ev) => ev.type === 'boilOver');
-      if (patch.userData.fresh || boiled || (size < 0.1 && !unit.engine.isRunning)) {
-        patch.position.set(q.position.x, this.world.heightAt(q.position.x, q.position.z) + 0.03, q.position.z);
-        patch.userData.fresh = false;
-      }
-      patch.visible = size > 0.01;
-      patch.scale.setScalar(0.12 + 0.7 * size);
     }
   }
 
@@ -11353,15 +11131,8 @@ export class Game {
     fs.ridden = ridden;
     this.talkFloor.left = Math.max(0, this.talkFloor.left - dt);
     this.guard.run('updateFavour', () => this.updateFavour(dt, ridden));
-    this.guard.run('updateWearLedger', () => this.updateWearLedger(dt));
-    this.guard.run('updateBodges', () => this.updateBodges(dt));
-    this.guard.run('updateCarbDrip', () => this.updateCarbDrip(dt));
-    this.guard.run('updateCoolantLeak', () => this.updateCoolantLeak(dt));
-    this.guard.run('updateQuirks', () => this.updateQuirks(dt, ridden));
-    this.guard.run('updateStickyStarter', () => this.updateStickyStarter(dt));
+    this.features.run('farm features: faults', fs, this.guard, this);
     this.guard.run('updateOilChecks', () => this.tools.updateOilChecks(dt));
-    this.guard.run('updateHandbrake', () => this.updateHandbrake(dt));
-    this.guard.run('updateFourWd', () => this.updateFourWd(dt));
     this.features.run('farm features: controls', fs, this.guard, this);
     this.skills.update(dt);
     this.guard.run('updatePillionCoach', () => this.updatePillionCoach(dt));
@@ -11502,11 +11273,11 @@ export class Game {
         listener: this.camera.position,
         ridden,
         units: this.girlUnits,
-        drivers: this.drivers,
-        ledger: this.wearLedger,
-        left: this.leftRunning,
+        drivers: this.wearWatch.drivers,
+        ledger: this.wearWatch.ledger,
+        left: this.wearWatch.left,
         drip: this.carbDrip,
-        coolantPatches: this.coolantPatches,
+        coolantPatches: this.coolantLeak.patches,
         history: this.history,
         menuOpen: this.menu.isOpen, helmet: this.headgear.wearing(c.character.id), room: this.audioHub.room, // her helmet on, and the barn's (voiceRoom.js)
         talkingToHer: this.menu.isOpen && this.talkingTo === c,
@@ -11552,7 +11323,7 @@ export class Game {
     this.guard.run('updateDaylight', () => this.weatherHost.updateDaylight(dt));
     this.world.update(dt, board ? board.quad.position : this.player.position, this.camera, this.guard);
     this.guard.run('updateWeather', () => this.updateWeather(dt));
-    this.guard.run('updateBodyWear', () => this.updateBodyWear(dt));
+    this.features.run('world, weather and effects: body wear', fs, this.guard, this);
     this.guard.run('updateRiverSound', () => this.audioHub.setRiver(this.world.riverHeardFrom(this.camera.position, this.daylight?.darkness ?? 0, this.weather.wind))); // the river's water, willows and birds (#999)
     this.guard.run('updatePitSound', () => this.audioHub.setPit(this.world.pitHeardFrom(this.camera.position, this.date, this.daylight?.darkness ?? 0, this.weather.wind))); // the gravel pit's wind, birds, tin, door, pond and lane (#1005)
     this.guard.run('updateWoodsSound', () => this.audioHub.setWoods(this.world.woodsHeardFrom(this.camera.position, dt, this.date, this.daylight?.darkness ?? 0, this.weather.wind))); // Hollow Wood's birds, canopy, leaves, pond and owl (#980)

@@ -1,22 +1,22 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
-import { Game } from '../src/game.js';
+import { coolantLeakFeature } from '../src/vehicle/coolantLeakFeature.ts';
+import { standInGame } from './helpers/standInGame.js';
 import { CompanionVoice } from '../src/npc/companionVoice.js';
 
-// A stand-in host: just what `updateCoolantLeak` reads.
-const host = (engine, at = { x: 12, z: -30 }) => ({
+// The coolant leak's feature on a stand-in game (#1890): just what it reads.
+const host = (engine, at = { x: 12, z: -30 }) => coolantLeakFeature.setup(standInGame(coolantLeakFeature, {
   units: [{ id: 'adder', quad: { position: new THREE.Vector3(at.x, 0, at.z) }, engine: { params: { waterCooled: true }, isRunning: true, events: [], coolantPuddle: 0, ...engine } }],
-  coolantPatches: new Map(),
   scene: { add: () => {} },
   world: { heightAt: () => 2 },
-});
-const step = (h) => Game.prototype.updateCoolantLeak.call(h, 0.1);
+}));
+const step = (h) => coolantLeakFeature.update(h, { dt: 0.1 });
 
 describe('the damp patch from a boil-over (#1292)', () => {
   it('lands under a running vehicle that boils over, not at the origin', () => {
     const h = host({ coolantPuddle: 0.5, events: [{ type: 'boilOver' }] });
     step(h);
-    const patch = h.coolantPatches.get('adder');
+    const patch = h.patches.get('adder');
     expect(patch.position.x).toBe(12);
     expect(patch.position.z).toBe(-30);
     expect(patch.visible).toBe(true);
@@ -25,14 +25,14 @@ describe('the damp patch from a boil-over (#1292)', () => {
   it('moves an old dried patch to where it boils over now', () => {
     const h = host({ coolantPuddle: 0.5 });
     step(h); // made where it stands
-    const unit = h.units[0];
+    const unit = h.game.units[0];
     unit.quad.position.set(40, 0, 5);
     unit.engine.coolantPuddle = 0.6;
     step(h);
-    expect(h.coolantPatches.get('adder').position.x).toBe(12); // a grown patch stays put while it runs
+    expect(h.patches.get('adder').position.x).toBe(12); // a grown patch stays put while it runs
     unit.engine.events = [{ type: 'boilOver' }];
     step(h);
-    expect(h.coolantPatches.get('adder').position.x).toBe(40);
+    expect(h.patches.get('adder').position.x).toBe(40);
   });
 });
 

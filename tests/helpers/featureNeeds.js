@@ -23,6 +23,6 @@ export function featureFiles(file, seen = new Set()) {
 /** The names read off the game in `file` and the hosts it makes, sorted. */
 export function namesFeatureReads(file) {
   const names = new Set();
-  for (const f of featureFiles(resolve(file))) for (const a of readGameNames(readFileSync(f, 'utf8'), { unaryReads: true }).asks) names.add(a.name);
+  for (const f of featureFiles(resolve(file))) for (const a of readGameNames(readFileSync(f, 'utf8'), { unaryReads: true, typescript: f.endsWith('.ts') }).asks) names.add(a.name);
   return [...names].sort();
 }

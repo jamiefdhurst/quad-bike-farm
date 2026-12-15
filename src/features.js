@@ -2,6 +2,14 @@
 // that says its name, where in the frame it runs, what it reads from the game, its tuning, its setup and its update (core/feature.ts); Game.load
 // sets each up in turn and Game.frame runs them through the frame guard. A new per-frame feature goes here, never as a `guard.run` line in
 // game.js. docs/architecture/README.md, "Features and hosts".
+import { wearLedgerFeature } from './npc/wearLedgerFeature.ts';
+import { bodgeWatchFeature } from './npc/bodgeWatchFeature.ts';
+import { carbDripFeature } from './vehicle/carbDripFeature.ts';
+import { coolantLeakFeature } from './vehicle/coolantLeakFeature.ts';
+import { quirksFeature } from './vehicle/quirksFeature.ts';
+import { stickyStarterFeature } from './vehicle/stickyStarterFeature.ts';
+import { handbrakeFeature } from './vehicle/handbrakeFeature.ts';
+import { fourWdFeature } from './vehicle/fourWdFeature.ts';
 import { girlControlsFeature } from './npc/girlControlsHost.js';
 import { snowBladeFeature } from './vehicle/snowBladeHost.js';
 import { seatMoveFeature } from './vehicle/seatMoveHost.js';
@@ -14,6 +22,7 @@ import { tidyUpFeature } from './npc/tidyUpHost.js';
 import { keyBoardFeature } from './workshop/keyBoard.js';
 import { toolBoardFeature } from './workshop/toolBoard.js';
 import { yardPickFeature } from './workshop/yardPick.js';
+import { bodyWearFeature } from './vehicle/bodyWearFeature.ts';
 
 /**
  * The points in Game.frame where the list runs, in the order the frame reaches them, each `'<breakdown stage>: <point>'` (core/frameBreakdown.ts).
@@ -21,16 +30,26 @@ import { yardPickFeature } from './workshop/yardPick.js';
  * between two points move onto the list, the points merge, until each stage of the frame is one.
  */
 export const FRAME_POINTS = [
-  'farm features: controls', // after the four-wheel drive
+  'farm features: faults', // after the girls' favour
+  'farm features: controls', // after the oil checks
   'farm features: attachments', // after the mowing
   'farm features: hut', // after the bonfire
   'farm features: lane', // after the fence
   'girls: village', // after the money tin
   'world, weather and effects: tidy-up', // after the tidy load on the racks
   'world, weather and effects: boards', // after the lost things
+  'world, weather and effects: body wear', // after the weather
 ];
 
 export const FEATURES = [
+  wearLedgerFeature,
+  bodgeWatchFeature,
+  carbDripFeature,
+  coolantLeakFeature,
+  quirksFeature,
+  stickyStarterFeature,
+  handbrakeFeature,
+  fourWdFeature,
   girlControlsFeature,
   snowBladeFeature,
   seatMoveFeature,
@@ -43,4 +62,5 @@ export const FEATURES = [
   keyBoardFeature,
   toolBoardFeature,
   yardPickFeature,
+  bodyWearFeature,
 ];
