@@ -33,7 +33,8 @@ Follow `/todo` (`.claude/commands/todo.md`) for everything not said here. The ex
 ## The check-up
 
 1. **Since when.** The last tidy is the last line of `docs/tidy.md` (a date and a commit). Read `git log --oneline <commit>..origin/main` and the diff's file list.
-2. **Look for drift** in what changed, against each rule:
+2. **Measure the code's shape** (#1884), in the worktree on `origin/main`: `node tools/codeHealth.mjs --compare docs/code-health.json` says what moved since the last check, worst first, and `node tools/codeHealth.mjs` prints the whole table (the folders, the classes over 1,000 lines, the cycles and loose ends, the folders' imports of each other, and what git says changes most). Its headline numbers go in this check's line (step 6): `src` lines, `game.js` lines, `load()` lines, the `guard.run` lines in `frame()`, the fields on `Game`, the import cycles, the imports up the layers and the median files a pull request changes. Draft an issue (step 5, `🧩 cohesion` and the area it is in) for whatever moved the wrong way most, by its share of what it was: what grew, where, and what would take it back. Anything that fell below its ceiling (`CEILINGS` in `tools/codeHealth.mjs`) has its ceiling lowered to match in this check's PR (step 4).
+3. **Look for drift** in what changed, against each rule:
    - new or changed key bindings (`src/core/input.js`, `game.js`'s key handling) against `controls.md`; an interactable with no prompt, or no sound or visible change;
    - new top-level folders or loose buttons in the debug panel or console, buttons in the wrong tab, actions written as flags;
    - colours, fonts or sizes written loose in a stylesheet; a close-up screen not using the frame; new toasts against the message rule;
@@ -41,7 +42,7 @@ Follow `/todo` (`.claude/commands/todo.md`) for everything not said here. The ex
    - new visible things against `looks.md` (bare blocks, unlit materials, wrong sizes);
    - **the layout against the plan**: compare `src/world/layout.js` with `docs/farm-plan.md`: every place on the plan is where it says (the farmstead's buildings within about 80 m of the yard, each field's landmark, each job on its own field), nothing in the world is on no place in the plan, and the plan's tables still name what is built. List what has drifted; fix the plan or the layout, whichever is wrong, as a small PR, and file the rest;
    - **docs that no longer match**: for each player-facing commit since the last tidy, does the FAQ (`src/faq/faqContent.js`), `docs/game.md` and `src/hud/controls.js` say what the game now does?
-3. **Fix the small drift** (a stray button, a loose colour, a wrong name, a missing FAQ line, a missing prompt) in one PR from a worktree, labelled `🔨 task` and `🧩 cohesion`, as `/todo` does.
-4. **Propose issues for the rest**, as `/idea` does (labels `🧩 cohesion` and the area), and ask Jamie before filing; file each yes with `node tools/fileIssue.mjs <draft>`, which lints it first (#1848).
-5. **Record it.** Add a line to the end of `docs/tidy.md`: the date, the commit you checked up to, and in a few words what was fixed and filed. It goes in the same PR.
-6. Tell Jamie in a few lines: what had drifted, what you fixed, what you propose.
+4. **Fix the small drift** (a stray button, a loose colour, a wrong name, a missing FAQ line, a missing prompt) in one PR from a worktree, labelled `🔨 task` and `🧩 cohesion`, as `/todo` does.
+5. **Propose issues for the rest**, as `/idea` does (labels `🧩 cohesion` and the area), with the one from step 2 for the code's shape, and ask Jamie before filing; file each yes with `node tools/fileIssue.mjs <draft>`, which lints it first (#1848).
+6. **Record it.** Add a line to the end of `docs/tidy.md`: the date, the commit you checked up to, in a few words what was fixed and filed, and the code's headline numbers from step 2. Write `node tools/codeHealth.mjs --json > docs/code-health.json`, so the next check compares with this one. Both go in the same PR.
+7. Tell Jamie in a few lines: what had drifted, what the code's numbers did, what you fixed, what you propose.
