@@ -152,7 +152,7 @@ import { QuadCare, CARE_PARAM_RANGES } from './npc/quadCare.js';
 import { Warming, WARMING_PARAM_RANGES, isChilly } from './npc/warming.js';
 import { CabShelter, CAB_SHELTER_PARAM_RANGES } from './npc/cabShelter.js';
 import { Sulking, SULK_PARAM_RANGES } from './npc/sulking.js';
-import { ReadyWaiting, READY_PARAM_RANGES, mindColdEngine } from './npc/readyWaiting.js';
+import { ReadyWaiting, READY_PARAM_RANGES } from './npc/readyWaiting.js';
 import { answerWave, DEFAULT_WAVE_PARAMS, WAVE_RANGES } from './npc/playerWave.js';
 import { WarmSit, WARMSIT_PARAM_RANGES } from './npc/warmSit.js';
 import { Practising } from './npc/practising.js';
