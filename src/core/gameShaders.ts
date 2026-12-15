@@ -3,18 +3,47 @@
 // out of the scene, and the girls' changes of clothes as each garment is made. docs/decisions/performance.md, "No shader linked in a frame of
 // play (#1805)".
 
-import { prepareApart, prepareShaders, prepareShadowShaders } from './shaderPrep.js';
+import { prepareApart, prepareShaders, prepareShadowShaders } from './shaderPrep.ts';
 import { readyGarmentShaders } from '../npc/outfit.js';
 import { propsAheadRoots } from '../start/propsAhead.js';
 import { Group } from 'three';
+import type { Camera, Object3D, Scene, WebGLRenderer } from 'three';
 import { DrawAhead } from '../npc/drawAhead.js';
 
+/** What a girl's rig is given for her changes of clothes. */
+interface GarmentRig {
+  root: Object3D;
+  shadersAhead: ((meshes: Object3D[]) => void) | null;
+  drawAhead: DrawAhead | null;
+}
+
+/** Something drawn as points or a mesh, made ahead (smoke, dust, spray, ruts). */
+interface Drawn {
+  points?: Object3D;
+  mesh?: Object3D;
+}
+
+/** The game as its shaders are prepared from it. `drawAhead`, `shaderPrep` and `preparedAhead` are the ones this gives it. */
+export interface ShaderGame {
+  renderer: WebGLRenderer;
+  scene: Scene;
+  camera: Camera;
+  companions: { rig: GarmentRig }[];
+  weatherHost: { coatAhead(root: object): (() => void) | null, standInCoat(root: Object3D): (() => void) | void };
+  drawAhead?: DrawAhead | null;
+  shaderPrep?: { children: number, ms: number, snow: number, shadowPrograms: number, programs: number };
+  preparedAhead?: WeakSet<Object3D>;
+  moverRig?: { group: Object3D } | null;
+  trafficHost: { road: { model: Object3D, smoke?: Drawn | null }, view: { masters: Map<string, { object: Object3D }> } };
+  looksAhead?: { looks: Map<string, { quad: { model: Object3D }, smokes?: Record<string, Drawn | null>, effects?: { dust: Drawn, spray: Drawn, ruts: Drawn } }> } | null;
+}
+
 /** Everything the scene draws with, then the snow coat's and the shadows' variants. Resolves once linked, with `g.shaderPrep` set to what it cost. */
-export async function prepareGameShaders(g) {
+export async function prepareGameShaders(g: ShaderGame): Promise<void> {
   const { renderer, scene, camera } = g;
   // From here a change of clothes' garments have their programs asked for as each is made, before she wears it (outfit.js); what she wore
   // before now is in the scene, so in the passes below.
-  for (const c of g.companions) c.rig.shadersAhead = (m) => readyGarmentShaders(m, renderer, scene, camera, (root) => g.weatherHost.coatAhead(root));
+  for (const c of g.companions) c.rig.shadersAhead = (m: Object3D[]) => readyGarmentShaders(m, renderer, scene, camera, (root) => g.weatherHost.coatAhead(root));
   // And drawn once before she wears them, a mesh a frame, writing nothing, so the swap's frame draws none of them first (npc/drawAhead.js, #1832).
   if (!g.drawAhead) {
     const stage = new Group();
@@ -27,13 +56,13 @@ export async function prepareGameShaders(g) {
   const r = await prepareShaders(renderer, scene, camera);
   // The snow coat's, on stand-in copies of the materials, a child of the scene at a time; then the girls' again, as they are refitted behind
   // the card (their shirts dealt) while it runs, and what they wear may be new.
-  const before = renderer.info.programs.length;
-  const coat = (root) => g.weatherHost.standInCoat(root);
+  const before = (renderer.info.programs?.length ?? 0);
+  const coat = (root: Object3D): (() => void) | void => g.weatherHost.standInCoat(root);
   await prepareShaders(renderer, scene, camera, { around: coat });
   await prepareShaders(renderer, scene, camera, { roots: g.companions.map((c) => c.rig.root), around: coat });
-  const snow = renderer.info.programs.length - before;
+  const snow = (renderer.info.programs?.length ?? 0) - before;
   const shadows = prepareShadowShaders(renderer, scene, camera);
-  g.shaderPrep = { ...r, ms: performance.now() - started, snow, shadowPrograms: shadows.programs, programs: renderer.info.programs.length };
+  g.shaderPrep = { ...r, ms: performance.now() - started, snow, shadowPrograms: shadows.programs, programs: (renderer.info.programs?.length ?? 0) };
 }
 
 /**
@@ -41,9 +70,9 @@ export async function prepareGameShaders(g) {
  * shadows' prepared apart once built: the mover's trailer, the rolling road and her smoke, each arriving vehicle's look and smoke, the lane's
  * masters and the effects, items and props (start/propsAhead.js). Returns the promise, or null when nothing new is waiting.
  */
-export function prepareAheadShaders(g) {
-  g.preparedAhead ??= new WeakSet();
-  const roots = [g.moverRig?.group, g.trafficHost.road.model, g.trafficHost.road.smoke?.points];
+export function prepareAheadShaders(g: ShaderGame): Promise<number> | null {
+  const prepared = (g.preparedAhead ??= new WeakSet());
+  const roots: unknown[] = [g.moverRig?.group, g.trafficHost.road.model, g.trafficHost.road.smoke?.points];
   // The lane's masters, never in the scene: their copies share their materials, so the shadows' are made here, not in the frame a copy casts.
   for (const m of g.trafficHost.view.masters.values()) roots.push(m.object);
   // The effects, items and props made with the game or behind the card, kept out of the scene or hidden in it (start/propsAhead.js, #1806),
@@ -54,8 +83,13 @@ export function prepareAheadShaders(g) {
     for (const fx of Object.values(look.smokes ?? {})) roots.push(fx?.points);
     if (look.effects) roots.push(look.effects.dust.points, look.effects.spray.points, look.effects.ruts.mesh);
   }
-  const fresh = roots.filter((r) => r?.isObject3D && !g.preparedAhead.has(r));
+  const fresh = roots.filter((r): r is Object3D => isObject3D(r) && !prepared.has(r));
   if (!fresh.length) return null;
-  for (const r of fresh) g.preparedAhead.add(r);
+  for (const r of fresh) prepared.add(r);
   return prepareApart(g.renderer, g.scene, g.camera, fresh);
+}
+
+/** Whether a root is one of three's objects (a stand-in's `isObject3D` counts, as three's own checks do). */
+function isObject3D(r: unknown): r is Object3D {
+  return typeof r === 'object' && r !== null && 'isObject3D' in r && r.isObject3D === true;
 }

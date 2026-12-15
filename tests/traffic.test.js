@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 import { Drive, Traffic, Visit, DEFAULT_TRAFFIC_PARAMS, TRAFFIC_PARAM_RANGES, visitPlaces, planVisit, laneX, LANE_KINDS, VISITOR_KINDS } from '../src/world/traffic.js';
 import { wantedBodies } from '../src/world/trafficView.js';
 

@@ -21,7 +21,7 @@ import { placeOnShelf } from '../world/bottleShelf.js';
 import { barnFrame, barnLocal } from '../world/barn.js';
 import { BOTTLE_NAMES } from './bottle.js';
 import { BONNET_PARAMS, BONNET_PARAM_RANGES, HELD_ACTS, atFront, bonnetPress, bonnetPrompt, engineAccess, whoShouts, SEAT_PARAMS, SEAT_PARAM_RANGES, atBack, seatAccess, seatPress, seatPrompt, seatRideBlock, bedAccess, bedPrompt, bedPress } from '../vehicle/bonnet.js';
-import { registerTuning, TUNE } from '../core/tuning.js';
+import { registerTuning, TUNE } from '../core/tuning.ts';
 import { BAY, bayKind } from '../vehicle/engineBay.js';
 
 /** Jess's rocks of a quad, as shares of rockImpulse: a start, two full swings, and a check that leaves it still. */

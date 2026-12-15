@@ -3,7 +3,7 @@
 // mesh, which three.js gives no call to do sooner (sending the buffers alone ahead, by a mesh that draws nothing, left the swap's frame as
 // long). So each new mesh is put in the scene ahead of the swap, a mesh a frame (fitter.js), with its colour and depth writes off and
 // casting no shadow, so its frame draws it and shows nothing, and is taken out again as she is refitted, every setting as it was. No
-// Three.js: the stage is any object with add(), the game's being a group in the scene (core/gameShaders.js).
+// Three.js: the stage is any object with add(), the game's being a group in the scene (core/gameShaders.ts).
 // docs/decisions/performance.md, "#1832".
 
 /** What a node had before it was put on the stage, so taking it off puts each setting back. */

@@ -7,7 +7,7 @@ flowchart LR
   game[the game's state and methods] --> panel[debug panel<br/>debug/debugGui.js]
   game --> tree[console tree<br/>console/gameTree.js, tree/]
   game --> host[console host<br/>console/gameHost.js]
-  tuning[core/tuning.js<br/>every tuning group] --> panel
+  tuning[core/tuning.ts<br/>every tuning group] --> panel
   tuning --> tree
   tree --> shell[console/shell.js<br/>paths and values]
   host --> cmds[console/commands.js<br/>tp, scene, perf, save...]
@@ -21,7 +21,7 @@ A lil-gui panel with three tabs (`this.tabs`), each with one job:
 
 - **Vehicles** (`src/debug/vehicleDebug.js`): the vehicle picked, or whichever you are on or looking at: actions, what it is doing, what can go wrong with it (each settable and clearable), its quirks and tyres, and every vehicle's own tuning.
 - **Girls** (`src/debug/girlsTab.js`): one folder for each girl, saying what she is doing and why, with a "Make her do" folder of actions (`src/debug/girlActions.js`), her favour, romance and skills, and a "Both girls and the farm" folder for what they do together and, until the panel has a Farm tab, for everything that is neither a vehicle nor a girl: the day and weather, jobs (`src/debug/jobActions.js`), animals, the barn and shop, places. The Wardrobe (`src/debug/wardrobe.js`) puts any outfit on her, and the Scenes folder runs a scene.
-- **Tune**: every tuning group, under its category (`src/debug/tuneCategories.js`), with a search. A group is registered once, where its numbers live, with `registerTuning(TUNE.world, 'Dust', params, ranges)` or a feature's `tuningGroup`, and appears here and in the console's `tune` folder with no more wiring (`src/core/tuning.js`). Its "Frame time" folder (`src/debug/frameTimeFolder.js`) shows where the frame's time goes.
+- **Tune**: every tuning group, under its category (`src/debug/tuneCategories.js`), with a search. A group is registered once, where its numbers live, with `registerTuning(TUNE.world, 'Dust', params, ranges)` or a feature's `tuningGroup`, and appears here and in the console's `tune` folder with no more wiring (`src/core/tuning.ts`). Its "Frame time" folder (`src/debug/frameTimeFolder.js`) shows where the frame's time goes.
 
 Nothing in the panel is saved: a reload puts every value back.
 

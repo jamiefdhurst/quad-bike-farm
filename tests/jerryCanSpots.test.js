@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.js';
 import { randomJerryCanSpot, randomJerryCanSpots } from '../src/world/spawns.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 
 describe('where the jerry cans start', () => {
   it('puts the three cans at three different spots, each within the jitter of its spot', () => {

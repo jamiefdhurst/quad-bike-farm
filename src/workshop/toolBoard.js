@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { TUNE } from '../core/tuning.js';
-import { defineFeature, tuningGroup } from '../core/feature.js';
+import { TUNE } from '../core/tuning.ts';
+import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { barnFrame, barnLocal, placeInBarn } from '../world/barn.js';
 import { seen } from '../items/lostThings.js';
 import { holdInView } from '../items/heldView.js';

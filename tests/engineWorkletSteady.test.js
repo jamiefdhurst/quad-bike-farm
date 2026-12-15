@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { DEFAULT_AUDIO_PARAMS } from '../src/audio/audioParams.js';
 import { QUAD_SPECS, EXTRA_SPECS, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC, PLOVER_SPEC } from '../src/vehicle/quadSpecs.js';
+import { readSource } from '../tools/sourceFiles.mjs';
 
 // The pulse sound's steadiness and each cylinder's own character (#854), in the worklet run in a sandbox as
 // tests/engineWorkletNaN.test.js runs it, with its random choices seeded so every run plays the same firings.
@@ -11,7 +11,7 @@ function loadWorklet(seed = 1) {
   const sandbox = { sampleRate: SR, currentFrame: 0, registerProcessor: () => {}, AudioWorkletProcessor: class {} };
   vm.createContext(sandbox);
   vm.runInContext(`{ let s = ${seed * 7919}; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647; }`, sandbox);
-  vm.runInContext(`${readFileSync('src/audio/engineWorklet.js', 'utf8')}\n;this.RecordedEngine = RecordedEngine;`, sandbox);
+  vm.runInContext(`${readSource('src/audio/engineWorklet.js')}\n;this.RecordedEngine = RecordedEngine;`, sandbox);
   return sandbox;
 }
 

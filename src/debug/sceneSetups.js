@@ -10,7 +10,7 @@ import { completeStyle, outfitsFor } from '../npc/outfits.js';
 import { wardrobeLook, styleFor, describeLook, OUTFIT_LOOKS, LAYERS } from './wardrobe.js';
 import { RoleLineup } from './roleLineup.js';
 import { suitColour } from '../npc/overalls.js';
-import { DEFAULT_GRAPHICS_PARAMS } from '../core/graphics.js';
+import { DEFAULT_GRAPHICS_PARAMS } from '../core/graphics.ts';
 import { DASH_LAMPS } from '../vehicle/dashState.js';
 import { pickupPlace } from '../vehicle/transporterModel.js';
 import { PLANT_TRAILER } from '../vehicle/plantTrailerModel.js';

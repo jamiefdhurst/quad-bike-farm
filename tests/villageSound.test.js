@@ -6,7 +6,7 @@ import { VillageAudio } from '../src/audio/villageAudio.js';
 import { villageSoundPlaces } from '../src/console/gameHost.js';
 import { DEFAULT_SOUND_PARAMS, SOUND_PARAM_RANGES } from '../src/audio/audioParams.js';
 import { categoryInSource } from './helpers/tuneSource.js';
-import { registerTuning, TUNE } from '../src/core/tuning.js';
+import { registerTuning, TUNE } from '../src/core/tuning.ts';
 import { buildGameTree } from '../src/console/gameTree.js';
 import { resolve } from '../src/console/shell.js';
 

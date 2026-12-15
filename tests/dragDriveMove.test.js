@@ -12,7 +12,7 @@ import { spotsFor } from '../src/npc/spotNames.js';
 import { spawnKeepOut } from '../src/world/spawns.js';
 import { farmMapFeatures } from '../src/hud/farmMap.js';
 import { createFields } from '../src/world/fields.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
 

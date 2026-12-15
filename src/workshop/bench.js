@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { PARTS } from './spares.js';
 import { canPull, engineName, fitEngine, fitIndex, pullEngine, unitFamily } from '../vehicle/engineSwap.js';
 import { SHED_JOBS, SHED_JOB_KINDS, shedJobWhyNot, shedLook } from './shedJobs.js';
-import { registerTuning, TUNE } from '../core/tuning.js';
+import { registerTuning, TUNE } from '../core/tuning.ts';
 import { hasCarb } from '../vehicle/faults.js';
 import { CARRY_ON, CHAIN_HANG, HeldPart, PART_NAMES, PART_OF_JOB, PART_READINGS, PLUG_GAP, PUT_CHOICES, partReading, putText } from './heldPart.js';
 import { PartShelf, turnPart } from './partModels.js';
@@ -296,7 +296,7 @@ export class Bench {
   reveal() {
     this.el.style.display = 'block';
     document.body.classList.add('bench-open');
-    document.getElementById('overlay')?.classList.add('bench'); // the "click to play" card stays away while the pointer is free (core/pause.js)
+    document.getElementById('overlay')?.classList.add('bench'); // the "click to play" card stays away while the pointer is free (core/pause.ts)
     this.game.player.moveEnabled = false;
     this.game.player.lookEnabled = false;
     this.game.input?.exitPointerLock?.();

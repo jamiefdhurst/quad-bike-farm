@@ -29,7 +29,7 @@ A vehicle's or a girl's lasting condition (wear, a fault, a level she has learnt
 
 ## The seeds, and what each deals
 
-Every random number in the game comes from a seeded stream (`createRandom` in `src/core/random.js`), never `Math.random`, which the lint refuses in `src`. There are three kinds of seed:
+Every random number in the game comes from a seeded stream (`createRandom` in `src/core/random.ts`), never `Math.random`, which the lint refuses in `src`. There are three kinds of seed:
 
 ```mermaid
 flowchart LR

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { FrameStats } from '../src/core/frameStats.js';
+import { FrameStats } from '../src/core/frameStats.ts';
 
 describe('frame stats', () => {
   it('counts the frames of the last second and averages their work', () => {

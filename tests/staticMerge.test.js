@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { StaticMerge, MERGED_LAYER, fits, mergeByMaterial, mergeCandidate, mergeShadows, shadowMergeable } from '../src/world/staticMerge.js';
 import { FarDetail, MERGED_NAMES, STILL_FIXTURES, BARN_PROP_NAMES } from '../src/world/farDetail.js';
-import { DEFAULT_GRAPHICS_PARAMS } from '../src/core/graphics.js';
+import { DEFAULT_GRAPHICS_PARAMS } from '../src/core/graphics.ts';
+import { sourceFiles } from '../tools/sourceFiles.mjs';
 
 const steel = new THREE.MeshStandardMaterial({ color: 0x888888 });
 const paint = new THREE.MeshStandardMaterial({ color: 0xaa2222 });
@@ -286,8 +287,7 @@ describe('merging what stands still (#816)', () => {
     expect(MERGED_NAMES).toEqual(expect.arrayContaining(STILL_FIXTURES));
     expect(STILL_FIXTURES).toEqual(expect.arrayContaining(BARN_PROP_NAMES));
     for (const carried of ['jerryCan', 'notebook', 'toolbox']) expect(STILL_FIXTURES).not.toContain(carried);
-    const files = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? files(`${dir}/${d.name}`) : d.name.endsWith('.js') ? [`${dir}/${d.name}`] : []));
-    const source = files('src').map((f) => readFileSync(f, 'utf8')).join('\n');
+    const source = sourceFiles('src').map((f) => readFileSync(f, 'utf8')).join('\n');
     for (const name of STILL_FIXTURES) expect(source, name).toMatch(new RegExp(`name\\s*[=:]\\s*'${name}'`));
   });
 });

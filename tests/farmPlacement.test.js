@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import fs from 'node:fs';
 import { LAYOUT } from '../src/world/layout.js';
 import { fromPlan } from '../src/world/layout.js';
+import { readSource } from '../tools/sourceFiles.mjs';
 import {
   farmPlacements, placementContext, placementBreaks, PLACEMENT_RULES, PLACEMENT_SOURCES, toPlan, boxCorners, circleCorners, overlapDepth,
   gatewayBreak, waterBreak, trackBreak, plotBreak, reservedBreak, buildingBreak,
@@ -47,7 +47,7 @@ describe('everything placed on the new farm (#1187)', () => {
   });
 
   it('reads every builder the props run, or names it as placing nothing that stands or as not listed yet', () => {
-    const src = fs.readFileSync(new URL('../src/world/props.js', import.meta.url), 'utf8');
+    const src = readSource('src/world/props.js');
     const ran = [...src.matchAll(/run\('(\w+)'/g)].map((m) => m[1]).filter((n) => n !== 'scatter'); // the scatter only draws what the builders above it placed
     const named = [...PLACEMENT_SOURCES.read, ...Object.keys(PLACEMENT_SOURCES.flat), ...Object.keys(PLACEMENT_SOURCES.notYet)];
     expect(Object.keys(PLACEMENT_SOURCES.partly).filter((n) => !PLACEMENT_SOURCES.read.includes(n))).toEqual([]);

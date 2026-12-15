@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { sampleMove } from './poseMoves.js';
 import { gateAhead, climbStyle, climbPlan, GATE_MOVES, GateClimb, DEFAULT_CLIMB_PARAMS, CLIMB_PARAM_RANGES } from './gateClimb.js';
-import { registerTuning, TUNE } from '../core/tuning.js';
+import { registerTuning, TUNE } from '../core/tuning.ts';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const _h = new THREE.Vector3();

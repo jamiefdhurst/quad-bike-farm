@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { handOverAction } from '../src/npc/handOver.js';
-import { Later } from '../src/core/later.js';
+import { Later } from '../src/core/later.ts';
 
 const quad = { id: 'q1' };
 const friend = ({ free = true, actions = [] } = {}) => ({

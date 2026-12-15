@@ -6,8 +6,8 @@
 import * as THREE from 'three';
 
 /** Makes every hidden object under `root` visible (three.js only prepares what it would draw), and returns the function that hides them again. */
-export function showHidden(root) {
-  const hidden = [];
+export function showHidden(root: THREE.Object3D): () => void {
+  const hidden: THREE.Object3D[] = [];
   root.traverse((o) => {
     if (!o.visible) {
       hidden.push(o);
@@ -19,18 +19,37 @@ export function showHidden(root) {
   };
 }
 
-const tick = () => new Promise((r) => setTimeout(r, 0));
+/** A new camera of the same kind as `camera`, a copy of it without its children. */
+function copyWithoutChildren(camera: THREE.Camera): THREE.Camera {
+  const view: unknown = Reflect.construct(camera.constructor, []);
+  if (!(view instanceof THREE.Camera)) throw new Error('A camera made a new one that is not a camera');
+  return view.copy(camera, false);
+}
+
+const tick = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
+
+/** How `prepareShaders` goes about it: see below. */
+export interface PrepareOptions {
+  pause?: () => Promise<void>;
+  now?: () => number;
+  sliceMs?: number;
+  roots?: Iterable<THREE.Object3D> | null;
+  around?: ((child: THREE.Object3D) => (() => void) | void) | null;
+}
 
 /** Asks the renderer for the shaders of everything in `scene`, hidden things included, a few top-level children at a time, and resolves once they
  * are all linked. Visibility is put back before anything can draw. Returns { children, ms }. `roots` asks for those alone, as part of `scene`;
  * `around(child)` swaps stand-ins in for a child's call and returns what puts them back. */
-export async function prepareShaders(renderer, scene, camera, { pause = tick, now = () => performance.now(), sliceMs = 8, roots = null, around = null } = {}) {
+export async function prepareShaders(
+  renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera,
+  { pause = tick, now = () => performance.now(), sliceMs = 8, roots = null, around = null }: PrepareOptions = {},
+): Promise<{ children: number, ms: number }> {
   const started = now();
   let sliceFrom = started;
-  const waiting = [];
+  const waiting: Promise<unknown>[] = [];
   let children = 0;
   for (const child of roots ?? scene.children) { // `roots`: only these, with the scene's lights (#1805)
-    if (child.isLight) continue;
+    if (child instanceof THREE.Light) continue;
     const restore = showHidden(child);
     const back = around?.(child); // `around`: stand-ins swapped in for this call alone, given back as what puts them back (the snow coat's, #1805)
     try {
@@ -59,44 +78,50 @@ export async function prepareShaders(renderer, scene, camera, { pause = tick, no
  * space far below the farm, everything culled from it (what never is culled is, for this draw), into a target of one pixel with no
  * background: the view itself draws nothing and wants no program. Then all of it is put back and each shadow drawn again on the next frame.
  */
-export function prepareShadowShaders(renderer, scene, camera, { reach = 2500, extra = [], target = null } = {}) {
-  const undo = [];
+export function prepareShadowShaders(
+  renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera,
+  { reach = 2500, extra = [], target = null }: { reach?: number, extra?: THREE.Object3D[], target?: THREE.WebGLRenderTarget | null } = {},
+): { programs: number } {
+  const undo: (() => void)[] = [];
   for (const root of extra) {
     if (root.parent) continue;
     scene.add(root);
     undo.push(() => scene.remove(root));
   }
   undo.push(showHidden(scene));
-  const view = new camera.constructor().copy(camera, false); // not its children: what you hold hangs on it
+  const view = copyWithoutChildren(camera); // not its children: what you hold hangs on it
   view.layers.enableAll();
   view.position.set(0, -1e6, 0); // nothing down here: every bound in the scene is outside this view
   view.lookAt(0, -2e6, 0);
-  if (view.isPerspectiveCamera) Object.assign(view, { near: 0.1, far: 1 });
-  view.updateProjectionMatrix?.();
+  if (view instanceof THREE.PerspectiveCamera) Object.assign(view, { near: 0.1, far: 1 });
+  if (view instanceof THREE.PerspectiveCamera || view instanceof THREE.OrthographicCamera) view.updateProjectionMatrix();
   view.updateMatrixWorld(true);
   scene.traverse((o) => {
-    if (o.isLight && o.castShadow && o.shadow) {
-      const s = o.shadow;
+    const shadow = o instanceof THREE.Light && o.castShadow && 'shadow' in o ? o.shadow : null;
+    if (shadow instanceof THREE.LightShadow) {
+      const s = shadow;
       const c = s.camera;
-      const was = { mask: c.layers.mask, left: c.left, right: c.right, top: c.top, bottom: c.bottom, near: c.near, far: c.far };
+      const mask = c.layers.mask;
+      const ortho = c instanceof THREE.OrthographicCamera ? c : null;
+      const was = ortho && { left: ortho.left, right: ortho.right, top: ortho.top, bottom: ortho.bottom, near: ortho.near, far: ortho.far };
       c.layers.enableAll();
-      if (c.isOrthographicCamera) {
-        Object.assign(c, { left: -reach, right: reach, top: reach, bottom: -reach, near: -reach, far: reach });
-        c.updateProjectionMatrix();
+      if (ortho) {
+        Object.assign(ortho, { left: -reach, right: reach, top: reach, bottom: -reach, near: -reach, far: reach });
+        ortho.updateProjectionMatrix();
       }
       s.needsUpdate = true;
       undo.push(() => {
-        c.layers.mask = was.mask;
-        if (c.isOrthographicCamera) {
-          Object.assign(c, { left: was.left, right: was.right, top: was.top, bottom: was.bottom, near: was.near, far: was.far });
-          c.updateProjectionMatrix();
+        c.layers.mask = mask;
+        if (ortho && was) {
+          Object.assign(ortho, was);
+          ortho.updateProjectionMatrix();
         }
         s.needsUpdate = true; // drawn again, as it should be, on the next frame
       });
       return;
     }
-    if (!(o.isMesh || o.isLine || o.isPoints || o.isSprite)) return;
-    if (o.isMesh && !o.castShadow) {
+    if (!(o instanceof THREE.Mesh || o instanceof THREE.Line || o instanceof THREE.Points || o instanceof THREE.Sprite)) return;
+    if (o instanceof THREE.Mesh && !o.castShadow) {
       o.castShadow = true;
       undo.push(() => (o.castShadow = false));
     }
@@ -124,17 +149,17 @@ export function prepareShadowShaders(renderer, scene, camera, { reach = 2500, ex
   return { programs: (renderer.info.programs?.length ?? 0) - before };
 }
 
-let pixel = null; // the one-pixel target the view draws nothing into, made at the first preparation behind the card and kept
+let pixel: THREE.WebGLRenderTarget | null = null; // the one-pixel target the view draws nothing into, made at the first preparation behind the card and kept
 
 /**
  * Roots built ahead and kept out of the scene until play brings them (the mover's trailer, the rolling road, an arriving vehicle's look, #1801):
  * their shadow pass's programs, then each one's own asked for with the scene's lights, hidden parts included (#1805). Resolves with how many programs
  * were linked.
  */
-export async function prepareApart(renderer, scene, camera, roots) {
+export async function prepareApart(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, roots: THREE.Object3D[]): Promise<number> {
   const before = renderer.info.programs?.length ?? 0;
   prepareShadowShaders(renderer, scene, camera, { extra: roots }); // first, at once, while the card is still up: the rest only waits on the driver
-  const waiting = [];
+  const waiting: Promise<unknown>[] = [];
   for (const root of roots) {
     const restore = showHidden(root);
     try {

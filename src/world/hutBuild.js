@@ -8,7 +8,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { corrugatedTexture, canvasTexture } from './outbuildingProps.js';
 import { timberTexture, plank } from './kits/timber.js';
 import { HUT_INSIDE, hutShape } from './hut.js';
-import { createRandom } from '../core/random.js';
+import { createRandom } from '../core/random.ts';
 
 const WALL = 0.07; // board thickness, with the framing behind it
 const ROOF_RISE = 0.6; // how high the curved roof's middle stands above its eaves

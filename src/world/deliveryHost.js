@@ -6,8 +6,8 @@
 // debug panel and the console call bring().
 
 import * as THREE from 'three';
-import { createRandom } from '../core/random.js';
-import { registerTuning, TUNE } from '../core/tuning.js';
+import { createRandom } from '../core/random.ts';
+import { registerTuning, TUNE } from '../core/tuning.ts';
 import { Visit, VISITOR_KINDS } from './traffic.js';
 import { planDelivery, RIG } from './deliveryRoute.js';
 import { LORRY_PLAN, fromPlan } from './layout.js';

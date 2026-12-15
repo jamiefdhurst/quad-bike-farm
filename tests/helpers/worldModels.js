@@ -7,6 +7,7 @@ import { LAYOUT } from '../../src/world/layout.js';
 import { createTerrainHeight } from '../../src/world/terrainHeight.js';
 import { createFields } from '../../src/world/fields.js';
 import { Track } from '../../src/world/track.js';
+import { isSource } from '../../tools/sourceFiles.mjs';
 
 // Every named set piece (SET_PIECE_NAMES, BARN_PROP_NAMES in world/farDetail.js) and every carried item's and fixture's model, built in node
 // the way the game builds them, for the tests that look at them as a whole (bareBlocks.test.js). The textures draw on canvases, so a canvas that
@@ -669,7 +670,7 @@ export function exportedMakers() {
   const functions = [];
   const classes = [];
   for (const dir of ['items', 'workshop', 'world']) {
-    for (const f of fs.readdirSync(new URL(`../../src/${dir}/`, import.meta.url)).filter((n) => n.endsWith('.js'))) {
+    for (const f of fs.readdirSync(new URL(`../../src/${dir}/`, import.meta.url)).filter(isSource)) {
       const src = fs.readFileSync(new URL(`../../src/${dir}/${f}`, import.meta.url), 'utf8');
       for (const m of src.matchAll(/^export function (build[A-Z]\w*)/gm)) functions.push(`${dir}/${f}: ${m[1]}`);
       if (dir !== 'world') for (const m of src.matchAll(/^export class (\w+)/gm)) classes.push(`${dir}/${f}: ${m[1]}`);

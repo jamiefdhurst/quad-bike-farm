@@ -3,8 +3,8 @@
 // update() inside the frame guard. The debug panel and the console use the debug* methods.
 
 import * as THREE from 'three';
-import { TUNE } from '../core/tuning.js';
-import { defineFeature, tuningGroup } from '../core/feature.js';
+import { TUNE } from '../core/tuning.ts';
+import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { Stove, DEFAULT_HUT_PARAMS, HUT_PARAM_RANGES, HUT_INSIDE } from './hut.js';
 import { HutView } from './hutView.js';
 import { HutDoor, wantsShut } from './hutDoor.js';

@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { readFileSync } from 'node:fs';
 import { describe, it, expect, beforeAll } from 'vitest';
 import { buildAllGirls } from './helpers/girlModels.js';
 import { buildAllModels } from './helpers/vehicleModels.js';
@@ -10,6 +9,7 @@ import { DEFAULT_SOAK_PARAMS } from '../src/npc/soaking.js';
 import { SEAT_POSES, EMPTY_POSE } from '../src/npc/poseMoves.js';
 import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.js';
 import { CHARACTERS } from '../src/npc/characters.js';
+import { readSource } from '../tools/sourceFiles.mjs';
 
 // A soaked girl shivers on the move (#608): a tremor, her shoulders up and hunched over, layered over her walk, how she sits and how she
 // drives, scaled by how cold the rain has made her (`soaked.cold`), and her hands left on the bars. The rig tests run the real posers,
@@ -76,7 +76,7 @@ describe('how much she shivers (#608)', () => {
   });
 
   it('runs in companion.js after her gait and before the pillion pose and the bars', () => {
-    const src = readFileSync(new URL('../src/npc/companion.js', import.meta.url), 'utf8');
+    const src = readSource('src/npc/companion.js');
     const at = (call) => src.indexOf(`this.rig.posers.push((dt) => ${call}(dt))`);
     const [gait, shiver, pillion, bars] = ['this.poseGait', 'this.poseShiver', 'this.pillion.apply', 'this.poseDriving'].map(at);
     for (const i of [gait, shiver, pillion, bars]) expect(i).toBeGreaterThan(0);

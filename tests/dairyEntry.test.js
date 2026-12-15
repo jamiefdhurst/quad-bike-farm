@@ -5,7 +5,7 @@ import { fakeCanvas } from './helpers/vehicleModels.js';
 import { LAYOUT } from '../src/world/layout.js';
 
 import { neighbourFarmShape } from '../src/world/neighbourFarm.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 import { CAPSULE_RADIUS } from '../src/player/player.js';
 import { DEFAULT_PLAYER_PARAMS } from '../src/player/playerParams.js';
 

@@ -3,7 +3,7 @@ import { Weather, WEATHER_KINDS, TEMPERATURE_BANDS, pickTemperature, chillOf, ba
 import { EngineModel, EngineState } from '../src/engine/engineModel.js';
 import { DEFAULT_ENGINE_PARAMS as P } from '../src/engine/engineParams.js';
 import { frostAfter, frostedColour } from '../src/vehicle/seatFrost.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 import { AMY_TEMPERATURE_LINES, JESS_TEMPERATURE_LINES } from '../src/npc/temperatureLines.js';
 
 const many = (n, f) => Array.from({ length: n }, (_, i) => f(createRandom(i + 1)));

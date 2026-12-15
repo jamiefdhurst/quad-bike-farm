@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 import { LAYOUT } from '../src/world/layout.js';
 import { Track } from '../src/world/track.js';
 import { randomiseQuadSpawns, spawnKeepOut, spawnBlocked, leftKeepOut, clearFixedPlaces, fixedPlaces } from '../src/world/spawns.js';

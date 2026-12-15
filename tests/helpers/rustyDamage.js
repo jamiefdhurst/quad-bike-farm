@@ -1,5 +1,5 @@
 import { vi, expect } from 'vitest';
-import { createRandom } from '../../src/core/random.js';
+import { createRandom } from '../../src/core/random.ts';
 import { planDamage, applyDamage } from '../../src/vehicle/rustyDamage.js';
 import { fakeCanvas } from './vehicleModels.js';
 import { quickRays } from './rays.js';

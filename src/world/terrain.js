@@ -1,4 +1,4 @@
-import { timed } from '../core/loadSteps.js';
+import { timed } from '../core/loadSteps.ts';
 import * as THREE from 'three';
 import { createGroundPlan, paintGround, paintContext, createDetailCanvas } from './groundTexture.js';
 import { patchColor, patchBlend } from './patchwork.js';

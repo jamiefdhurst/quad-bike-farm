@@ -1,7 +1,7 @@
 // What is left out far away: whole set pieces beyond a distance from their nearest edge, the barn's loose props beyond a short one, and for
 // each vehicle its small parts (bolts, cables, decals, brake bits) and then its shadow. Close up nothing changes. See docs/decisions/performance.md,
 // "Draw less far away (#365)", and any small mesh whose size on the screen has shrunk to a speck ("Parts too small to see (#451)"). The distances
-// are in the graphics params (src/core/graphics.js).
+// are in the graphics params (src/core/graphics.ts).
 
 import * as THREE from 'three';
 import { distanceToTile } from './tiles.js';

@@ -26,7 +26,7 @@ describe('the review pack', () => {
     expect(matches('tests/*.test.js', 'tests/gate.test.js')).toBe(true);
     expect(matches('tests/*.test.js', 'tests/helpers/x.test.js')).toBe(false);
     expect(matches('**/glossary.md', 'docs/glossary.md')).toBe(true);
-    expect(matches('src/core/featureGuard.js', 'src/core/featureGuardXjs')).toBe(false);
+    expect(matches('src/core/featureGuard.ts', 'src/core/featureGuardXjs')).toBe(false);
   });
 
   it('picks the rules files whose paths a change touches', () => {

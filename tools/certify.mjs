@@ -52,7 +52,7 @@ export function envFor(step, base = {}) {
 }
 
 /**
- * The commands for the parts, in order, as CI's jobs run them: the unit tests and the lint, then the build, the smoke test's load part on that build and its
+ * The commands for the parts, in order, as CI's jobs run them: the unit tests, the lint and the type check, then the build, the smoke test's load part on that build and its
  * play part on the dev server (which the coverage floors need). `unitJson` is where Vitest also writes its results, for the count of tests.
  */
 export function steps(parts, unitJson = '') {
@@ -61,6 +61,8 @@ export function steps(parts, unitJson = '') {
   if (parts.unit) list.push({ part: 'unit', name: 'unit', cmd: 'npm', args: ['test', ...report], env: {} });
   // The lint (#1883) goes with the unit tests: CI runs it in the Unit job, so a certified unit part has to have passed it too.
   if (parts.unit) list.push({ part: 'unit', name: 'lint', cmd: 'npm', args: ['run', 'lint'], env: {} });
+  // The type check (#1889) goes with them too, as the Unit job's first shard runs it.
+  if (parts.unit) list.push({ part: 'unit', name: 'typecheck', cmd: 'npm', args: ['run', 'typecheck'], env: {} });
   if (parts.smoke) {
     list.push(
       { part: 'smoke', name: 'build', cmd: 'npm', args: ['run', 'build'], env: {} },

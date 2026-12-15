@@ -3,9 +3,9 @@
 // game.js builds this and calls update() inside the frame guard. The debug panel and the console use the debug* methods.
 
 import * as THREE from 'three';
-import { TUNE } from '../core/tuning.js';
-import { createRandom } from '../core/random.js';
-import { defineFeature, tuningGroup } from '../core/feature.js';
+import { TUNE } from '../core/tuning.ts';
+import { createRandom } from '../core/random.ts';
+import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { Neighbour, DEFAULT_NEIGHBOUR_PARAMS, NEIGHBOUR_PARAM_RANGES, neighbourGate } from './neighbourFarm.js';
 import { NEIGHBOUR_VOICE } from '../npc/neighbourLines.js';
 import { CharacterRig } from '../npc/characterRig.js';

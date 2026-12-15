@@ -11,7 +11,7 @@ import { blockTexture } from './kits/walls.js';
 import { buildVehicleBody } from './trafficView.js';
 import { enableShadows } from './assets.js';
 import { buildFarVersion } from './farVersion.js';
-import { createRandom } from '../core/random.js';
+import { createRandom } from '../core/random.ts';
 import { stoneTexture } from './kits/stone.js';
 import { concreteTexture } from './kits/concrete.js';
 import { buildYardFurniture, buildYardMarks } from './neighbourYardProps.js';

@@ -3,7 +3,7 @@ import { FarmAnimals, DEFAULT_ANIMAL_PARAMS, ANIMAL_PARAM_RANGES, HEN_COUNT, dis
 import { FARM_JOBS, JobBoard, availableJobs, feedWanted, DEFAULT_JOB_BOARD_PARAMS, JOB_BOARD_PARAM_RANGES } from '../src/world/farmJobs.js';
 import { LAYOUT } from '../src/world/layout.js';
 import { spawnKeepOut } from '../src/world/spawns.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 import { AMY_FARM_JOB_LINES, JESS_FARM_JOB_LINES } from '../src/npc/farmJobLines.js';
 
 const pen = { minX: 0, maxX: 7, minZ: 0, maxZ: 7 };

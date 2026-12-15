@@ -7,7 +7,7 @@ import { choose, mainNeed, needsMetBy, nextThink, OFFER_KINDS, DRY_SCORES, DRY_S
 import { agendaKey } from './agenda.js';
 import { GO_KINDS } from './tractorGo.js';
 import { showOffBoost } from '../world/kids.js';
-import { registerTuning, TUNE } from '../core/tuning.js';
+import { registerTuning, TUNE } from '../core/tuning.ts';
 import { TALK_PARAMS, MOUTH_TALK_PARAM_RANGES } from './mouthTalk.js';
 import { GAZE_PARAMS, EYE_GAZE_PARAM_RANGES } from './eyeGaze.js';
 import { DEFAULT_CALL_PARAMS, CALL_PARAM_RANGES, callThem, callSummary } from './callThem.js';

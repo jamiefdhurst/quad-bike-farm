@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { hasLiftSeat } from './bonnet.js';
 import { quadLayout } from './quadPhysics.js';
-import { registerTuning, TUNE } from '../core/tuning.js';
+import { registerTuning, TUNE } from '../core/tuning.ts';
 import { EngineModel } from '../engine/engineModel.js';
 import { DEFAULT_ENGINE_PARAMS, ENGINE_PARAM_RANGES } from '../engine/engineParams.js';
 import { SEAT_PARAM_RANGES } from './seatRide.js';

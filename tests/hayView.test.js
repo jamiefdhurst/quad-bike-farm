@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { HayView, tuftSpots } from '../src/world/hayView.js';
 import { Haymaking, CUT, BALED } from '../src/world/haymaking.js';
 import { maskLayout, fillMask } from '../src/world/hayMask.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 
 const scales = (rect) => tuftSpots(rect, () => 0, createRandom(7)).map((m) => new THREE.Vector3().setFromMatrixScale(m));
 

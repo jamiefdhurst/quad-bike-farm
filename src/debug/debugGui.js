@@ -2,7 +2,7 @@ import { lensCoverage } from '../effects/lensMud.js';
 import { screenCover } from '../effects/screenRain.js';
 import { cabMistCover } from '../effects/cabMist.js';
 import GUI from 'lil-gui';
-import { getTuningGroups, exportTuning } from '../core/tuning.js';
+import { getTuningGroups, exportTuning } from '../core/tuning.ts';
 import { FAULT_KINDS, PLASTIC_PIECES, PLASTIC_WORDS } from '../vehicle/faults.js';
 import { applicableQuirks, featuresOf, bulbLamps } from '../vehicle/quirks.js';
 import { categoryOf, sortTuneGroups } from './tuneCategories.js';

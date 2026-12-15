@@ -1,0 +1,24 @@
+{
+  // The compiler checks the TypeScript in src, strictly (#1889). It writes nothing: Vite, Vitest and Node run the .ts files by stripping their
+  // types, so only syntax that can be stripped is allowed (no enums, parameter properties or namespaces), and imports name the real file
+  // (`./random.ts`). JavaScript files are read for what they export but not checked, until their folder is converted (tools/sourceFiles.mjs).
+  "compilerOptions": {
+    "target": "es2022",
+    "lib": ["es2023", "dom", "dom.iterable"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "types": ["vite/client"],
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "allowJs": true,
+    "checkJs": false,
+    "strict": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "skipLibCheck": true
+  },
+  "include": ["src/**/*.ts"]
+}

@@ -5,10 +5,54 @@
 import { KEYS_EVENT, keyStorage, loadBindings, makeKeyMap, translate } from '../input/keyMap.js';
 import { PadController, padStatus, DEFAULT_PAD_PARAMS } from '../input/gamepad.js';
 
-const NO_PAD = { start: false, select: false, radial: null };
+/** What the pad asks the game to do this frame. */
+export interface PadState {
+  start: boolean;
+  select: boolean;
+  radial: unknown;
+}
+
+const NO_PAD: PadState = { start: false, select: false, radial: null };
+
+/** What the game is doing, which decides what the pad's buttons mean (input/gamepad.js). */
+export interface PadContext {
+  mode: 'foot' | 'ride' | 'menu' | 'paused';
+  menu?: unknown;
+  seat?: unknown;
+  gear?: unknown;
+  gears?: unknown;
+  bucketOpen?: boolean;
+}
+
+type InputEvent = 'lockchange' | 'firstinteraction' | 'padchange';
+type Listener = (value?: unknown) => void;
 
 export class Input {
-  constructor(element) {
+  element: HTMLElement;
+  down: Set<string>;
+  pressed: Set<string>;
+  released: Set<string>;
+  mouseDX: number;
+  mouseDY: number;
+  wheelSteps: number;
+  mouseButtonsPressed: Set<number>;
+  mouseButtonsDown: Set<number>;
+  pointerLocked: boolean;
+  listeners: Record<InputEvent, Listener[]>;
+  hadInteraction: boolean;
+  padParams: typeof DEFAULT_PAD_PARAMS;
+  pad: PadController;
+  padDown: Set<string>;
+  padTaps: Set<string>;
+  padMove: { x: number, y: number, mag: number };
+  padSteer: number;
+  padTrigger: { throttle: number, brake: number };
+  padState: PadState;
+  usingPad: boolean;
+  padPlaying: boolean;
+  keyMap: ReturnType<typeof makeKeyMap>;
+
+  constructor(element: HTMLElement) {
     this.element = element;
     this.down = new Set();
     this.pressed = new Set();
@@ -39,8 +83,8 @@ export class Input {
     // Remapped keys (input/keyMap.js): the player's own keys stand in for the game's codes, read from the browser's storage and
     // changed from the key editor on the pause card, which says so with an event.
     this.keyMap = makeKeyMap(loadBindings(keyStorage()));
-    window.addEventListener?.(KEYS_EVENT, (e) => {
-      this.keyMap = makeKeyMap(e.detail ?? {});
+    window.addEventListener?.(KEYS_EVENT, (e: Event) => {
+      this.keyMap = makeKeyMap(('detail' in e ? e.detail : null) ?? {});
       this.down.clear();
     });
     window.addEventListener('keydown', (e) => this.onKeyDown(e));
@@ -82,12 +126,12 @@ export class Input {
   }
 
   /** The ids of the gamepads the browser can see (it only lists one once a button has been pressed on it). */
-  padNames() {
+  padNames(): string[] {
     const list = (typeof navigator !== 'undefined' && navigator.getGamepads?.()) || [];
-    return [...list].filter((g) => g && g.connected).map((g) => g.id);
+    return [...list].filter((g): g is Gamepad => !!g && g.connected).map((g) => g.id);
   }
 
-  padStatus() {
+  padStatus(): ReturnType<typeof padStatus> {
     return padStatus(this.padNames());
   }
 
@@ -95,7 +139,7 @@ export class Input {
    * Reads the pad once a frame, before anything asks for a key. ctx = { mode: 'foot' | 'ride' | 'menu' | 'paused', menu, seat, gear, gears, bucketOpen }.
    * Returns { start, select, radial } for the game to act on.
    */
-  poll(dt, ctx) {
+  poll(dt: number, ctx: PadContext): PadState {
     const list = (typeof navigator !== 'undefined' && navigator.getGamepads?.()) || [];
     const raw = [...list].find((g) => g && g.connected && g.buttons?.length >= 12) ?? null;
     const s = this.pad.update(raw, dt, ctx);
@@ -136,7 +180,7 @@ export class Input {
   }
 
   /** How far a pedal key is in: a trigger's amount if the pad is holding it, otherwise all the way or not at all. */
-  amount(code) {
+  amount(code: string): number {
     if (this.padDown.has(code)) {
       if (code === 'KeyW') return this.padTrigger.throttle;
       if (code === 'KeyS') return this.padTrigger.brake;
@@ -145,27 +189,27 @@ export class Input {
   }
 
   /** Whether the pad, not the keyboard, is holding this key. */
-  fromPad(code) {
+  fromPad(code: string): boolean {
     return this.padDown.has(code);
   }
 
   /** -1 to 1, left positive: the stick if it is leaned, otherwise A and D. */
-  steerAxis() {
+  steerAxis(): number {
     if (this.padSteer) return this.padSteer;
     return (this.down.has('KeyA') ? 1 : 0) - (this.down.has('KeyD') ? 1 : 0);
   }
 
-  on(event, fn) {
+  on(event: InputEvent, fn: Listener): void {
     this.listeners[event].push(fn);
   }
 
-  noteInteraction() {
+  noteInteraction(): void {
     if (this.hadInteraction) return;
     this.hadInteraction = true;
     this.listeners.firstinteraction.forEach((fn) => fn());
   }
 
-  onKeyDown(e) {
+  onKeyDown(e: KeyboardEvent): void {
     this.noteInteraction();
     this.usingPad = false;
     if (e.code === 'Tab' || e.code === 'Space') e.preventDefault();
@@ -176,40 +220,40 @@ export class Input {
     this.pressed.add(code);
   }
 
-  onKeyUp(e) {
+  onKeyUp(e: KeyboardEvent): void {
     const code = translate(this.keyMap, e.code);
     if (!code) return;
     this.down.delete(code);
     this.released.add(code);
   }
 
-  requestPointerLock() {
+  requestPointerLock(): void {
     // From the pad there is no click to allow it, so it may well be refused; the game plays on without it.
     if (!this.pointerLocked) this.element.requestPointerLock?.()?.catch?.(() => {});
   }
 
-  exitPointerLock() {
+  exitPointerLock(): void {
     if (this.pointerLocked) document.exitPointerLock();
   }
 
-  isDown(code) {
+  isDown(code: string): boolean {
     return this.down.has(code);
   }
 
-  wasPressed(code) {
+  wasPressed(code: string): boolean {
     return this.pressed.has(code);
   }
 
-  isMouseDown(button) {
+  isMouseDown(button: number): boolean {
     return this.mouseButtonsDown.has(button);
   }
 
-  wasClicked(button = 0) {
+  wasClicked(button = 0): boolean {
     return this.mouseButtonsPressed.has(button);
   }
 
   /** Returns and clears the accumulated mouse movement. */
-  takeMouseDelta() {
+  takeMouseDelta(): { x: number, y: number } {
     const d = { x: this.mouseDX, y: this.mouseDY };
     this.mouseDX = 0;
     this.mouseDY = 0;
@@ -217,13 +261,13 @@ export class Input {
   }
 
   /** Returns and clears the accumulated wheel notches (positive = scrolled down). */
-  takeWheelSteps() {
+  takeWheelSteps(): number {
     const s = this.wheelSteps;
     this.wheelSteps = 0;
     return s;
   }
 
-  endFrame() {
+  endFrame(): void {
     this.pressed.clear();
     this.released.clear();
     this.mouseButtonsPressed.clear();

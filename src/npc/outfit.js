@@ -3570,6 +3570,7 @@ export function ownShadowMaterial(mesh) {
  * Garments made for a change of clothes, before she wears them (fitter.js): each one's shadow's material made and its program asked for, and the
  * snow coat's too while the snow could still come (`coatAhead(mesh)` lays it and gives back what takes it off), so the frame she first shows
  * in links none (#1805). Asked for, not waited on: where the browser compiles in parallel, three.js waits for it only when it first draws her.
+ * @param {((root: object) => (() => void) | null | undefined) | null} [coatAhead]
  */
 export function readyGarmentShaders(meshes, renderer, scene, camera, coatAhead = null) {
   const fresh = [].concat(meshes).filter((m) => {

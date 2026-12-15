@@ -4,7 +4,7 @@ import { pickFleet, DEFAULT_FLEET_PARAMS } from '../src/vehicle/fleet.js';
 import { QUAD_SPECS, EXTRA_SPECS, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC } from '../src/vehicle/quadSpecs.js';
 import { BODY_STYLES } from '../src/vehicle/quadModel.js';
 import { DASH_STYLES } from '../src/vehicle/dash.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 import { randomiseQuadSpawns, spawnKeepOut, spawnBlocked } from '../src/world/spawns.js';
 import { LAYOUT } from '../src/world/layout.js';
 import { Track } from '../src/world/track.js';

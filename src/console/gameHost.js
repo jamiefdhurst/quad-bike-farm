@@ -1,6 +1,6 @@
 // What the console's commands need from the game: where things are, putting them somewhere else, the vehicle verbs, the girls' actions
 // and the weather. Everything calls the same methods the debug panel and the game itself use.
-import { loadSteps } from '../core/loadSteps.js';
+import { loadSteps } from '../core/loadSteps.ts';
 import { LORRY_PLAN, fromPlan } from '../world/layout.js';
 import { girlActions } from '../debug/girlActions.js';
 import { jobActions } from '../debug/jobActions.js';

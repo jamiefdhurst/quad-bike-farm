@@ -8,7 +8,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { KNOWN_CYCLES } from '../eslint.config.js';
 import { compareCycles, cycleEdges, cycleProblems, importsIn, rings } from './lintCycles.mjs';
-import { parse } from 'espree';
+import { parseSource } from './sourceFiles.mjs';
 
 const bin = (name) => join('node_modules', '.bin', name);
 let failed = false;
@@ -29,12 +29,11 @@ if (eslint.status !== 0) {
   console.log(errors.length ? `eslint: ${errors.length} error${errors.length > 1 ? 's' : ''}` : `eslint: exit ${eslint.status}`);
 } else console.log(`eslint: ok, ${results.length} files`);
 
-// ESLint's own parser, so the imports are read as ESLint reads them.
-const espree = (text) => parse(text, { ecmaVersion: 'latest', sourceType: 'module' });
 // With no results (ESLint stopped before linting) every listed cycle would read as gone, so they are not compared at all.
 if (!results.length) console.log('cycles: not checked, as ESLint gave no results');
 else {
-  const cycles = rings(cycleEdges(results, (file) => importsIn(file, readFileSync(file, 'utf8'), espree)));
+  // The parsers ESLint uses, so the imports are read as ESLint reads them: espree, and typescript-eslint's for TypeScript.
+  const cycles = rings(cycleEdges(results, (file) => importsIn(file, readFileSync(file, 'utf8'), (text) => parseSource(file, text))));
   const problems = cycleProblems(compareCycles(cycles, KNOWN_CYCLES));
   for (const line of problems) console.log(line);
   if (problems.length) failed = true;

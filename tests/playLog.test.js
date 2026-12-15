@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { PlayMinute, PlayRecord, PLAY_LOG_KEY, causeKind, lineToNote, makeNote, noteLine, noteToLine, parseNotes, placeNameAt, summarise, summaryText } from '../src/core/playLog.js';
+import { PlayMinute, PlayRecord, PLAY_LOG_KEY, causeKind, lineToNote, makeNote, noteLine, noteToLine, parseNotes, placeNameAt, summarise, summaryText } from '../src/core/playLog.ts';
 
 const META = { at: '2026-12-12T20:31', version: 'v2.87.18', served: 'build' };
 
@@ -146,7 +146,7 @@ describe('the summary by place and version', () => {
 });
 
 describe('the page\'s watch, on a stand-in game', async () => {
-  const { PlayLogWatch, localMinute } = await import('../src/core/playLogWatch.js');
+  const { PlayLogWatch, localMinute } = await import('../src/core/playLogWatch.ts');
   const game = () => ({
     camera: { position: { x: 0, z: 0 } },
     player: { isRiding: true, vehicle: { unit: { id: 'farm300' } } },

@@ -2,7 +2,7 @@
 // is dealt its own from its seed (so the same farm has the same names every day, and `?seed=N` repeats them), no name twice on one farm, and a
 // name only goes to a field it makes sense for: no "Brook Meadow" without water, no "Hill Pasture" on the flat. Pure: no Three.js, no DOM.
 
-import { createRandom } from '../core/random.js';
+import { createRandom } from '../core/random.ts';
 import { keptFieldNames } from '../farm/farmSave.js';
 
 /**

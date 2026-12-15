@@ -1,18 +1,18 @@
 import { describe, it, expect } from 'vitest';
-import { readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { undefinedNames } from './helpers/undefinedNames.js';
+import { sourceFiles as srcFiles } from '../tools/sourceFiles.mjs';
 
 // The few names the game's code gets from outside the page: what an audio worklet is given, and what Vite writes in at build time.
 const KNOWN = {
   'audio/engineWorklet.js': ['sampleRate', 'currentFrame', 'AudioWorkletProcessor', 'registerProcessor'],
   'faq/faq.js': ['__GIT_LOG__'],
   'start/startScreen.js': ['__GIT_LOG_HASHES__', '__FAQ_TIPS__'],
-  'core/gameVersion.js': ['__GIT_LOG_HASHES__'],
+  'core/gameVersion.ts': ['__GIT_LOG_HASHES__'],
 };
 
 const SRC = `${resolve('src')}/`;
-const sourceFiles = () => readdirSync(SRC, { recursive: true }).filter((f) => f.endsWith('.js')).map((f) => join(SRC, f));
+const sourceFiles = () => srcFiles('src').map((f) => join(SRC, f.slice('src/'.length)));
 
 describe('undefined names', () => {
   it('finds a name nothing declares, and leaves out comments and what it is told is known', () => {

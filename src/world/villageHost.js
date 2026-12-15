@@ -3,9 +3,9 @@
 // console use the debug* methods.
 
 import * as THREE from 'three';
-import { TUNE } from '../core/tuning.js';
+import { TUNE } from '../core/tuning.ts';
 import { CoinAudio } from '../audio/coinAudio.js';
-import { defineFeature, tuningGroup } from '../core/feature.js';
+import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { PARTS } from '../workshop/spares.js';
 import { MotHost } from './motHost.js';
 import { villageSpots, villageHeard, describeVillageSound, DEFAULT_VILLAGE_SOUND_PARAMS, VILLAGE_SOUND_RANGES } from './villageBed.js';

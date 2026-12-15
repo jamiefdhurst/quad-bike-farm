@@ -3,7 +3,7 @@
 // girls share, run once a frame within a budget of milliseconds, so a change of several garments, or both girls putting jumpers on in the same
 // second, is spread over frames rather than added up in one. No Three.js; the clock is given. docs/decisions/performance.md, "#1642".
 
-import { registerTuning, TUNE } from '../core/tuning.js';
+import { registerTuning, TUNE } from '../core/tuning.ts';
 
 export const DEFAULT_SWAP_PARAMS = {
   budgetMs: 4, // milliseconds a frame for making the meshes of the girls' changes of clothes and swapping them in, both girls together

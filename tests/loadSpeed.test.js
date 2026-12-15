@@ -6,7 +6,7 @@ import { GroundGrid, sampleColumns } from '../src/world/groundTiles.js';
 import { columnBands, workerCount, sampleGroundInWorkers, MAX_GROUND_WORKERS } from '../src/world/groundSampler.js';
 import { distanceToEdges, nearestOnEdge, outsidePolygon, pointInPolygon, polygonEdges, polygonBounds, outsideBounds } from '../src/world/polygons.js';
 import { streamFor } from '../src/world/props.js';
-import { timed, laps, loadSteps, slowestStepsText } from '../src/core/loadSteps.js';
+import { timed, laps, loadSteps, slowestStepsText } from '../src/core/loadSteps.ts';
 import { World } from '../src/world/world.js';
 
 // Getting the farm to "Ready" sooner (#1107): the ground's grid in workers, quicker asks of the ground that give the same numbers, each props
@@ -150,7 +150,7 @@ describe('the Moor\'s plants wait for the later list', () => {
     const { fakeCanvas } = await import('./helpers/vehicleModels.js');
     const { headlessContext } = await import('./helpers/worldModels.js');
     const { DrawDistance } = await import('../src/world/tiledInstances.js');
-    const { DEFAULT_GRAPHICS_PARAMS } = await import('../src/core/graphics.js');
+    const { DEFAULT_GRAPHICS_PARAMS } = await import('../src/core/graphics.ts');
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
     const { buildMoorProps } = await import('../src/world/moorProps.js');
     const draw = new DrawDistance({ ...DEFAULT_GRAPHICS_PARAMS });

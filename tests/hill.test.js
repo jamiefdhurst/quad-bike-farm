@@ -5,7 +5,7 @@ import { createFields } from '../src/world/fields.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
 import { Flock, findFlockSpot, DEFAULT_FLOCK_PARAMS } from '../src/world/flock.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 
 const track = new Track(LAYOUT.trackPoints);
 const heights = createTerrainHeight(LAYOUT, track);

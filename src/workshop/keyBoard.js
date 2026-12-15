@@ -1,9 +1,9 @@
 import './sparesShelf.css';
-import { TUNE } from '../core/tuning.js';
+import { TUNE } from '../core/tuning.ts';
 import './keyBoard.css';
 import * as THREE from 'three';
-import { createRandom } from '../core/random.js';
-import { defineFeature, tuningGroup } from '../core/feature.js';
+import { createRandom } from '../core/random.ts';
+import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { barnLocal, placeInBarn } from '../world/barn.js';
 import { seen } from '../items/lostThings.js';
 import { Keys, DEFAULT_KEY_PARAMS, KEY_PARAM_RANGES, placeWords } from '../items/keys.js';

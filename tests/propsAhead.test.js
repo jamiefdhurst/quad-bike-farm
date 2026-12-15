@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { countBuilt } from './helpers/countBuilt.js';
 import { fakeCanvas } from './helpers/vehicleModels.js';
-import { MaterialPool } from '../src/core/materialPool.js';
+import { MaterialPool } from '../src/core/materialPool.ts';
 import { PartShelf } from '../src/workshop/partModels.js';
 import { PART_READINGS, PLUG_GAP, CHAIN_HANG } from '../src/workshop/heldPart.js';
 import { DipView } from '../src/items/dipView.js';
@@ -12,7 +12,7 @@ import { SnowClearView } from '../src/world/snowClearView.js';
 
 // Effects, items and props made once, not in a frame of play (#1806): each is made with its host or behind the card, and using it builds nothing.
 
-describe('copies of a material from a pool (core/materialPool.js)', () => {
+describe('copies of a material from a pool (core/materialPool.ts)', () => {
   it('hands out a spare made into a copy, takes it back, and clones only when there is none', () => {
     const pool = new MaterialPool([[THREE.MeshStandardMaterial, 2]]);
     pool.top();

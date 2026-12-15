@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Jumpers, DEFAULT_JUMPER_PARAMS, isJumperWeather, JUMPERS, JUMPER_PALETTE, dealJumperColours } from '../src/npc/jumpers.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 
 const P = { ...DEFAULT_JUMPER_PARAMS, startAfter: 0, coldFor: 5, warmFor: 10 };
 const rail = { x: 0, z: 0 };

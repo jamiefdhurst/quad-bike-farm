@@ -4,7 +4,7 @@
 // this puts them together in the order the console lists them, and builds the tune folder from the registered tuning groups.
 
 import { group, slug } from './shell.js';
-import { getTuningGroups } from '../core/tuning.js';
+import { getTuningGroups } from '../core/tuning.ts';
 import { num, flag, choice, ro } from './tree/values.js';
 import { vehiclesBranches } from './tree/vehicles.js';
 import { girlsBranches } from './tree/girls.js';

@@ -11,7 +11,7 @@ import { piece } from './dairyKit.js';
 import { lettered } from './dairyTextures.js';
 import { yardMarks } from './neighbourYard.js';
 import { paintSlabWear } from './kits/concretePaint.js';
-import { createRandom } from '../core/random.js';
+import { createRandom } from '../core/random.ts';
 
 const TAU = Math.PI * 2;
 const std = (o) => new THREE.MeshStandardMaterial(o);

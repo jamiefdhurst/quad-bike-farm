@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createRandom } from '../core/random.js';
+import { createRandom } from '../core/random.ts';
 import { canvasTexture, worldBox } from '../world/outbuildingProps.js';
 import { rubberTexture } from '../world/yardKit.js';
 import { concreteTexture } from '../world/kits/concrete.js';

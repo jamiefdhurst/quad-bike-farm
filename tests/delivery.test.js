@@ -11,7 +11,7 @@ import { visitPlaces, DEFAULT_TRAFFIC_PARAMS } from '../src/world/traffic.js';
 import { LAYOUT, LORRY_PLAN, fromPlan } from '../src/world/layout.js';
 import { PLANT_TRAILER } from '../src/vehicle/plantTrailerModel.js';
 import { QUAD_SPECS } from '../src/vehicle/quadSpecs.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 
 const BED = { deckY: PLANT_TRAILER.deckY, rear: PLANT_TRAILER.deckRear, front: PLANT_TRAILER.deckFront, pivot: PLANT_TRAILER.pivot };
 const bruin = QUAD_SPECS.find((s) => s.id === 'bruin');

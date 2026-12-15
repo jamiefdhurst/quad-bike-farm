@@ -4,7 +4,7 @@ import { FIELDS_PLAN, FIXED_NAMES } from '../src/world/layout.js';
 import {
   FIELD_NAMES, FIELD_TRAITS, DEALT_KINDS, dealFieldNames, usableFieldNames, namedLayout, fieldLabel, fieldPhrase, describeFieldNames,
 } from '../src/world/fieldNames.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 import { FIELD_KINDS } from '../src/world/fieldPlan.js';
 import { createFields } from '../src/world/fields.js';
 import { farmMapFeatures } from '../src/hud/farmMap.js';

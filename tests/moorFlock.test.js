@@ -5,7 +5,7 @@ import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
 import { Flock, DEFAULT_FLOCK_PARAMS, FLOCK_PARAM_RANGES } from '../src/world/flock.js';
 import { moorFlockOn, moorFlockAllowed, moorFlockCentre, LANE_FLOCK_REACH } from '../src/world/moorFlock.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 
 const two = LAYOUT;
 const heights = createTerrainHeight(two, new Track(two.trackPoints));

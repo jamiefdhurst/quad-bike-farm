@@ -3,7 +3,7 @@
 // on and the way they walk in and out by the steps (world.standAt, world.detour). ShedView builds it with the pit and shows it with it.
 
 import * as THREE from 'three';
-import { registerTuning, TUNE } from '../core/tuning.js';
+import { registerTuning, TUNE } from '../core/tuning.ts';
 import { buildPitCover } from './shedModels.js';
 import { PitBody } from './pitBody.js';
 import { PitCover, DEFAULT_PIT_COVER_PARAMS, PIT_COVER_PARAM_RANGES } from './pitCover.js';

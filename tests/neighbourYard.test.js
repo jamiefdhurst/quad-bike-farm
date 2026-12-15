@@ -6,7 +6,7 @@ import { LAYOUT } from '../src/world/layout.js';
 import { NEIGHBOUR_PLAN, neighbourLayout } from '../src/world/layout.js';
 import { neighbourFarmShape, createNeighbourFarm } from '../src/world/neighbourFarm.js';
 import { YARD_KINDS, yardPiece, yardFootprints, yardMarks } from '../src/world/neighbourYard.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 
 const S = neighbourFarmShape(LAYOUT);
 const overlap = (a, b) => a.minX < b.maxX && a.maxX > b.minX && a.minZ < b.maxZ && a.maxZ > b.minZ;

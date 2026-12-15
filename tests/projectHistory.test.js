@@ -8,7 +8,7 @@ import { TyreSet } from '../src/vehicle/tyres.js';
 import { makeProject, isProject, dealBoughtCondition, wontStart, faultsLeft, needsWork } from '../src/farm/boughtCondition.js';
 import { EngineModel, EngineState } from '../src/engine/engineModel.js';
 import { usedSpec } from '../src/farm/classifieds.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 import * as specModule from '../src/vehicle/quadSpecs.js';
 
 const allSpecs = Object.values(specModule).flatMap((v) => (Array.isArray(v) ? v : [v])).filter((s) => s && typeof s === 'object' && typeof s.id === 'string' && 'bodyColor' in s);

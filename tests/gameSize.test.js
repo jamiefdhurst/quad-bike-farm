@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
 import { CEILINGS } from '../tools/codeHealth.mjs';
+import { readSource } from '../tools/sourceFiles.mjs';
 
 // game.js only gets smaller (#126): a part of the game goes out to a host of its own, and this number is lowered to match. Raising it
 // means a new feature belongs in a module instead.
@@ -11,7 +11,7 @@ const MAX_LINES = 12359;
 const MAX_FRAME_GUARD_RUNS = CEILINGS.frameGuardRuns;
 const MAX_LOAD_LINES = CEILINGS.loadLines;
 
-const lines = readFileSync(new URL('../src/game.js', import.meta.url), 'utf8').split('\n');
+const lines = readSource('src/game.js').split('\n');
 /** A method's lines, from its first to its closing brace at the class's indent. */
 const method = (head) => {
   const start = lines.findIndex((l) => l.startsWith(head));

@@ -1,10 +1,10 @@
 import './notebook.css';
 import * as THREE from 'three';
-import { registerTuning, TUNE } from '../core/tuning.js';
+import { registerTuning, TUNE } from '../core/tuning.ts';
 import { FINDING_OF_FAULT } from '../npc/wontRide.js';
 import { Logbook, DEFAULT_LOGBOOK_PARAMS, LOGBOOK_PARAM_RANGES, shortName, startingCandidates, startingEntries } from './logbook.js';
 import { buildNotebookModel } from './notebookModel.js';
-import { createRandom } from '../core/random.js';
+import { createRandom } from '../core/random.ts';
 import { barnLocal, placeInBarn } from '../world/barn.js';
 
 const FAULT_OF_FINDING = Object.fromEntries(Object.entries(FINDING_OF_FAULT).map(([fault, finding]) => [finding, fault]));

@@ -5,7 +5,7 @@ import { Track } from '../src/world/track.js';
 import { riverHeard, nearestRiver, dayBirds, DEFAULT_RIVER_SOUND_PARAMS as P, RIVER_SOUND_RANGES } from '../src/world/riverBed.js';
 import { RiverAudio } from '../src/audio/riverAudio.js';
 import { DEFAULT_SOUND_PARAMS, SOUND_PARAM_RANGES } from '../src/audio/audioParams.js';
-import { TUNE } from '../src/core/tuning.js';
+import { TUNE } from '../src/core/tuning.ts';
 import { categoryInSource } from './helpers/tuneSource.js';
 
 // The river's sound (#999): from its nearest point, loudest at the crossing, louder when the stream is up and in rain, nothing from 40 m; and by day the

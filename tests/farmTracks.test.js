@@ -6,7 +6,7 @@ import { roadNetwork } from '../src/world/roads.js';
 import { STONE_TRACKS_PLAN, BOUNDARY_TRACK_PLAN, HEADLAND_WIDTH, boundaryTrackPoints, trackGateways, runLength } from '../src/world/farmTracks.js';
 import { planTrack, drawTrack, paintContext, paintStubble } from '../src/world/groundTexture.js';
 import { trackPlaces } from '../src/console/gameHost.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 import { createFieldMap } from '../src/world/fieldMap.js';
 import { boundary, gap, field, gatewayAcross } from '../src/world/fieldPlan.js';
 import { surfaceFeel, DEFAULT_SURFACE_PARAMS } from '../src/world/surfaces.js';

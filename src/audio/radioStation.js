@@ -4,7 +4,7 @@
 // Nothing here plays a sound: radioAudio.js asks `between(from, to)` what should be on, and radioLibrary.js loads the files. Pure, so
 // it is tested without Web Audio.
 
-import { createRandom } from '../core/random.js';
+import { createRandom } from '../core/random.ts';
 
 /**
  * The stations, in the order a press of the radio key steps through them. `talkOrder` is the kinds of talk item that come round, with a

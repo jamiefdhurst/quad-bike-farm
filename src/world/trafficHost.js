@@ -2,15 +2,15 @@
 // them), and what the girls make of it all. game.js builds it and calls update(); the debug panel and the console use the debug* methods.
 
 import * as THREE from 'three';
-import { TUNE } from '../core/tuning.js';
-import { createRandom } from '../core/random.js';
-import { defineFeature, tuningGroup } from '../core/feature.js';
+import { TUNE } from '../core/tuning.ts';
+import { createRandom } from '../core/random.ts';
+import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { stripPoint } from './layout.js';
 import { TurnRoundHost } from './turnRoundHost.js';
 import { Traffic, DEFAULT_TRAFFIC_PARAMS, TRAFFIC_PARAM_RANGES, visitPlaces, LANE_KINDS, VISITOR_KINDS } from './traffic.js';
 import { Kids, DEFAULT_KIDS_PARAMS, KIDS_PARAM_RANGES, SHOWY_OFFERS } from './kids.js';
 import { TrafficView } from './trafficView.js';
-import { showHidden } from '../core/shaderPrep.js';
+import { showHidden } from '../core/shaderPrep.ts';
 import { GATE_PARAM_RANGES } from './gates.js';
 import { GateMinder, DEFAULT_GATE_MIND_PARAMS, GATE_MIND_RANGES } from './gateMinding.js';
 import { TrafficAudio } from '../audio/trafficAudio.js';

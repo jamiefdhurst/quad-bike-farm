@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buttonText } from '../src/debug/buttonText.js';
+import { isSource } from '../tools/sourceFiles.mjs';
 
 describe('buttonText', () => {
   it('keeps the action and moves the explanation to the tooltip', () => {
@@ -33,7 +34,7 @@ describe('button labels in the debug panel', () => {
   it('never carry a colon before their meaning, as buttonText would cut the label there', () => {
     const dir = new URL('../src/debug/', import.meta.url);
     const bad = [];
-    for (const file of readdirSync(dir).filter((f) => f.endsWith('.js'))) {
+    for (const file of readdirSync(dir).filter(isSource)) {
       for (const m of readFileSync(new URL(file, dir), 'utf8').matchAll(/\bbutton\(\s*\w+\s*,\s*(['"`])((?:(?!\1).)*)\1/g)) {
         if (m[2].includes(': ')) bad.push(`${file}: ${m[2]}`);
       }

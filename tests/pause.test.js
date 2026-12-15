@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { overlayPauses } from '../src/core/pause.js';
+import { overlayPauses } from '../src/core/pause.ts';
 
 describe('pausing behind the start card', () => {
   it('pauses while the card is up', () => {

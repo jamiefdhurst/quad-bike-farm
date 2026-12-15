@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { Later } from '../src/core/later.js';
+import { Later } from '../src/core/later.ts';
+import { readSource } from '../tools/sourceFiles.mjs';
 
 describe('Later (#256)', () => {
   it('runs a job once its seconds of play have passed, and only once', () => {
@@ -73,8 +73,8 @@ describe('game.js waits on the game clock, not the browser timer', () => {
     // Waiting a frame while loading, and dressing the barn finds behind the start card, are load work, not something that happens a
     // moment later in play: anything else goes through this.later.add, so it waits through a pause and is dropped at the day's end.
     const loadTime = [/new Promise\(\((r|ok)\) => setTimeout\(\1, \d+\)\)/, /setTimeout\(\(\) => this\.dressFinds\(\), \d+\)/];
-    const src = readFileSync('src/game.js', 'utf8');
+    const src = readSource('src/game.js');
     const lines = src.split('\n').filter((l) => /\bsetTimeout\(/.test(l) && !loadTime.some((re) => re.test(l)));
-    expect(lines.map((l) => l.trim()), 'use this.later.add(seconds, fn) (core/later.js)').toEqual([]);
+    expect(lines.map((l) => l.trim()), 'use this.later.add(seconds, fn) (core/later.ts)').toEqual([]);
   });
 });

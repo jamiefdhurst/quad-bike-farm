@@ -52,7 +52,7 @@ export class SprayView {
     this.ground = new THREE.Group();
     this.ground.name = 'sprayedField';
     this.parts = new Array(this.grid.chunks.length).fill(null); // each chunk's mesh, once something in it is sprayed
-    // The shaders are built behind the start screen from what is in the scene (core/shaderPrep.js), and a fresh field has no chunk in it: one
+    // The shaders are built behind the start screen from what is in the scene (core/shaderPrep.ts), and a fresh field has no chunk in it: one
     // cell that is never shown stands in, so the first pass of the boom doesn't stop the game to build one.
     this.primer = new THREE.Mesh(this.chunkGeometry([0]), this.material);
     this.primer.name = 'sprayedFieldPrimer';

@@ -500,7 +500,7 @@ describe('its furniture far away (#1018)', () => {
 
   it('is in groups of a stretch of road each, none with a bounding box longer than 300 m', async () => {
     const { FarDetail } = await import('../src/world/farDetail.js');
-    const { DEFAULT_GRAPHICS_PARAMS } = await import('../src/core/graphics.js');
+    const { DEFAULT_GRAPHICS_PARAMS } = await import('../src/core/graphics.ts');
     const far = new FarDetail(scene, { ...DEFAULT_GRAPHICS_PARAMS });
     for (const g of groups) {
       expect(g.children.length).toBeGreaterThan(0);
@@ -513,7 +513,7 @@ describe('its furniture far away (#1018)', () => {
   it('hides each group more than setPieceDistance from you and draws the ones within it, wherever you are on the lane', async () => {
     const { FarDetail } = await import('../src/world/farDetail.js');
     const { distanceToTile } = await import('../src/world/tiles.js');
-    const { DEFAULT_GRAPHICS_PARAMS } = await import('../src/core/graphics.js');
+    const { DEFAULT_GRAPHICS_PARAMS } = await import('../src/core/graphics.ts');
     const params = { ...DEFAULT_GRAPHICS_PARAMS };
     const far = new FarDetail(scene, params);
     for (const s of [40, road.length / 3, road.length / 2, road.length - 40]) {

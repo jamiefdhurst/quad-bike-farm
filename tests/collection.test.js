@@ -10,7 +10,7 @@ import { QUAD_LAYOUT } from '../src/vehicle/quadPhysics.js';
 import { visitPlaces, DEFAULT_TRAFFIC_PARAMS } from '../src/world/traffic.js';
 import { LAYOUT, LORRY_PLAN, fromPlan } from '../src/world/layout.js';
 import { QUAD_SPECS } from '../src/vehicle/quadSpecs.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 
 const regulars = QUAD_SPECS.map((s) => s.id);
 const [cx, cz] = fromPlan(LORRY_PLAN.circle.at);

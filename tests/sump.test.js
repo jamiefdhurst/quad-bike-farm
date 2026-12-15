@@ -3,7 +3,7 @@ import { EngineModel } from '../src/engine/engineModel.js';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.js';
 import { sumpLube } from '../src/engine/lubrication.js';
 import { Sump, DEFAULT_SUMP_PARAMS as P, hasSump, pickBurner, startLevel, oilPressureLamp, readStick } from '../src/vehicle/sump.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 
 const seeded = (seed) => () => {
   seed = (seed * 16807) % 2147483647;

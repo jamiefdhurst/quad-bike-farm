@@ -7,7 +7,7 @@ import { gateAhead, climbStyle, climbPlan, overGate, GATE_MOVES, DEFAULT_CLIMB_P
 import { Gate } from '../src/world/gates.js';
 import { LAYOUT } from '../src/world/layout.js';
 import { createFields } from '../src/world/fields.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 
 // Over a shut gate on foot (#191): her way goes over it rather than round, she climbs it (Jess sometimes vaults it), and it stays shut.
 

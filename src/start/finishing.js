@@ -6,7 +6,7 @@
 /** In the order they finish: each `say` is the card's line while it is the one being done. */
 export const FINISHING = [
   { key: 'cover', say: 'Growing the grass…' }, // the ground cover (World.buildLater, #1107)
-  { key: 'shaders', say: 'Preparing shaders…' }, // every program linked (core/shaderPrep.js, #372)
+  { key: 'shaders', say: 'Preparing shaders…' }, // every program linked (core/shaderPrep.ts, #372)
   { key: 'ground', say: 'Laying the ground in view…' }, // the first view's ground tiles and painting (Game.primeView, #1817)
   { key: 'wear', say: 'Wearing in the vehicles…' }, // every vehicle's wear baked (Game.bakeWear)
   { key: 'belts', say: 'Doing up seat belts…' }, // the girls' belts laid (layBeltsAhead, #1818)

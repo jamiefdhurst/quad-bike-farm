@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { CrankHandle, DEFAULT_CRANK_PARAMS } from '../src/vehicle/crankHandle.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 
 describe('the starting handle', () => {
   it('starts held the natural, wrong way, with the thumb round the handle', () => {

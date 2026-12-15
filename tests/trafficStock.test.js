@@ -4,7 +4,7 @@ import { fakeCanvas } from './helpers/vehicleModels.js';
 import { SliceClone } from '../src/world/sliceClone.js';
 import { Traffic, visitPlaces, DEFAULT_TRAFFIC_PARAMS, TRAFFIC_PARAM_RANGES } from '../src/world/traffic.js';
 import { LAYOUT } from '../src/world/layout.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 import { Kids, DEFAULT_KIDS_PARAMS } from '../src/world/kids.js';
 
 // #1783: the lane's bodies are built whole only behind a card; in play the stock makes copies of them a few milliseconds a frame.

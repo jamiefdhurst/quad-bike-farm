@@ -1,11 +1,11 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { QuadPhysics, QUAD_LAYOUT, settledWheels } from '../src/vehicle/quadPhysics.js';
 import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.js';
 import { PLOVER_SPEC, QUAD_SPECS } from '../src/vehicle/quadSpecs.js';
 import { PLOVER_LAYOUT, PLOVER_GROUND_OFFSET } from '../src/vehicle/ploverModel.js';
+import { readSource } from '../tools/sourceFiles.mjs';
 
 // Where the wheels stand settled on their springs, worked out without the physics (#1618), for the barn finds' tarps, which are draped before the
 // physics has posed a wheel: checked against the physics itself, the vehicle stood a second and a half on flat ground with its brakes on.
@@ -54,7 +54,7 @@ describe('the barn finds drape their tarps over their wheels where they stand', 
   });
 
   it('poses them in game.js before each find’s tarp is built', () => {
-    const src = readFileSync(new URL('../src/game.js', import.meta.url), 'utf8');
+    const src = readSource('src/game.js');
     expect(src.match(/unit\.tarp = buildTarp\(/g)).toHaveLength(2); // the rusty quad's and the old bike's
     expect(src.match(/unit\.tarp = buildTarp\(unit\.quad\.poseWheelsSettled\(\)\)/g)).toHaveLength(2);
   });

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { isSource } from '../tools/sourceFiles.mjs';
 
 // docs/glossary.md: a table of | Name | What it is | Not |. The variants in "Not" must not appear in what a player reads.
 const root = join(import.meta.dirname, '..');
@@ -15,7 +16,7 @@ const walk = (dir) => {
   for (const f of readdirSync(dir)) {
     const p = join(dir, f);
     if (statSync(p).isDirectory()) walk(p);
-    else if (p.endsWith('.js') || p.endsWith('.css')) files.push(p);
+    else if (isSource(p) || p.endsWith('.css')) files.push(p);
   }
 };
 walk(join(root, 'src'));

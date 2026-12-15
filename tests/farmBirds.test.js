@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { farSoundsDue, FarSounds, tractorCurve, planeLoud, farmBox, DEFAULT_FAR_SOUND_PARAMS, FAR_SOUND_PARAM_RANGES, TRACTOR_FROM, TRACTOR_SPELL, TRACTOR_SIDES, TRACTOR_EAST_FROM, PLANE_CROSS } from '../src/world/farmBirds.js';
 import { birdsDue, chorusSeason, ODD_SONG, ODD_SONG_UNTIL, songSpots, FarmBirds, SINGERS, DEFAULT_FARM_BIRD_PARAMS, FARM_BIRD_PARAM_RANGES, barnBirdsDue, BarnBirds, BARN_HEARD, MAX_SWALLOWS, MAX_BATS } from '../src/world/farmBirds.js';
 import { barnShape, barnFrame } from '../src/world/barn.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 import { boundary, gap } from '../src/world/fieldPlan.js';
 
 // The farm's birds by day (#124): the dawn chorus and the rooks at dusk. Nothing here makes a sound.
@@ -543,7 +543,7 @@ describe('the night\'s owls and fox: where', () => {
 
 describe('the night\'s tunables', () => {
   it('has a volume and how often for the owls and the fox, each with a range, on the console under tune.farm-birds', async () => {
-    const { registerTuning, TUNE } = await import('../src/core/tuning.js');
+    const { registerTuning, TUNE } = await import('../src/core/tuning.ts');
     const { buildGameTree } = await import('../src/console/gameTree.js');
     const { resolve } = await import('../src/console/shell.js');
     const params = { ...DEFAULT_FARM_BIRD_PARAMS };

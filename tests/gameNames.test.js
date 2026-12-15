@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { namesAskedOfGame, readGameNames } from './helpers/gameNames.js';
+import { sourceFiles as srcFiles } from '../tools/sourceFiles.mjs';
 
 // Files where `g` is not the game, with why. The game's own `g` is a parameter or `this.g` in a host, and the debug and console code is handed it.
 const LEFT_OUT = {
@@ -10,9 +11,9 @@ const LEFT_OUT = {
 };
 
 const SRC = `${resolve('src')}/`;
-const sourceFiles = () => readdirSync(SRC, { recursive: true }).filter((f) => f.endsWith('.js')).map((f) => join(SRC, f));
+const sourceFiles = () => srcFiles('src').map((f) => join(SRC, f.slice('src/'.length)));
 // Where a parameter called `g` or `game` is the game: the hosts, and the debug and console code that is handed it. Elsewhere `g` is a colour, a context, a geometry.
-const paramsAreGame = (f) => /Host\.js$/.test(f) || /^(debug|console)\//.test(f);
+const paramsAreGame = (f) => /Host\.(js|ts)$/.test(f) || /^(debug|console)\//.test(f);
 
 describe('names asked of the game', () => {
   const fixture = resolve('tests/fixtures/gameNames.js');

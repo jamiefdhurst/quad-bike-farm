@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { squareBaleGeometry, squareBaleMaterials } from './squareBale.js';
 import { STACK_CAPACITY, stackSpots } from './haymaking.js';
-import { createRandom } from '../core/random.js';
+import { createRandom } from '../core/random.ts';
 import { maskLayout, fillMask, fillState, paintCells, presence } from './hayMask.js';
 import { tiledInstances } from './tiledInstances.js';
 

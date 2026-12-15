@@ -10,6 +10,7 @@ import { Workshop } from '../src/workshop/workshop.js';
 import { ToolBoard } from '../src/workshop/toolBoard.js';
 import { OFFER_KINDS } from '../src/npc/chooser.js';
 import { CHARACTERS } from '../src/npc/characters.js';
+import { readSource } from '../tools/sourceFiles.mjs';
 
 // A real tool kit (#517): each tool lives in the toolbox or on the board over the bench, a job needs its tools to hand, out in the field
 // only what is in the box you carried, a tool taken out and not put back is missing, and the farm keeps where every tool is.
@@ -151,7 +152,7 @@ describe('the tool kit', () => {
   });
 
   it('is saved and loaded with the farm by the game', () => {
-    const game = fs.readFileSync(new URL('../src/game.js', import.meta.url), 'utf8');
+    const game = readSource('src/game.js');
     expect(game).toMatch(/tools: this\.toolBoard\.toJSON\(\)/);
     expect(game).toMatch(/this\.toolBoard\.restore\(save\.tools\)/);
   });

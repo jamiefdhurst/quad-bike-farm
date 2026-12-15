@@ -31,7 +31,7 @@ describe('what is built in a frame of play (#1787)', () => {
 
   it('names what each maker on the list makes and the issue that will take it off', () => {
     for (const [maker, v] of Object.entries(KNOWN_MAKERS)) {
-      expect(maker, maker).toMatch(/^(\S+ )?src\/\S+\.js$/); // a file, or a function in game.js
+      expect(maker, maker).toMatch(/^(\S+ )?src\/\S+\.(js|ts)$/); // a file, or a function in game.js
       expect(typeof v.makes, maker).toBe('string');
       expect(v.makes.length, maker).toBeGreaterThan(5);
       expect(Number.isInteger(v.issue), maker).toBe(true);

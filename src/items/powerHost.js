@@ -4,7 +4,7 @@
 // itself for the other features to read, and calls updateCharger() and updateGenerator() inside the frame guard.
 
 import * as THREE from 'three';
-import { registerTuning, TUNE } from '../core/tuning.js';
+import { registerTuning, TUNE } from '../core/tuning.ts';
 import { BatteryItem, hasBattery } from './battery.js';
 import { BoosterPack, BOOSTER_ID, DEFAULT_BOOSTER_PARAMS, BOOSTER_PARAM_RANGES, boostStep, packOvernight } from './boosterPack.js';
 import { Charger, CHARGER_PARAM_RANGES } from '../workshop/charger.js';

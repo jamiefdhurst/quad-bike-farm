@@ -7,8 +7,8 @@ import { FarSounds, farSoundsDue, farmBox, DEFAULT_FAR_SOUND_PARAMS, FAR_SOUND_P
 import { OUTLINE_PLAN, fromPlan } from './layout.js';
 import { FarmBirdsAudio } from '../audio/farmBirdsAudio.js';
 import { FarSoundsAudio } from '../audio/farSoundsAudio.js';
-import { registerTuning, TUNE } from '../core/tuning.js';
-import { createRandom } from '../core/random.js';
+import { registerTuning, TUNE } from '../core/tuning.ts';
+import { createRandom } from '../core/random.ts';
 
 export class FarmBirdsHost {
   /** After `setUpWildlife` has made `game.wildlifeAudio`. */

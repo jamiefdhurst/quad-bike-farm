@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 import { visitPlaces } from '../src/world/traffic.js';
 import { Kids, KidsGroup, DEFAULT_KIDS_PARAMS, KIDS_PARAM_RANGES, SHOWY_OFFERS, showOffBoost } from '../src/world/kids.js';
 import { OFFER_KINDS } from '../src/npc/chooser.js';

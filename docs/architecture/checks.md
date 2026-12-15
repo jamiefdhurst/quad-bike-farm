@@ -5,7 +5,7 @@ What tells you a change hasn't broken anything, from the quickest to the slowest
 ```mermaid
 flowchart LR
   edit[a change] --> related[npx vitest related<br/>while building]
-  related --> certify[tools/certify.mjs<br/>lint, npm test, build, smoke]
+  related --> certify[tools/certify.mjs<br/>lint, type check, npm test, build, smoke]
   certify --> push[push and post the certificate]
   push --> ci[CI: Changes, then Unit and Smoke<br/>where not certified]
   ci --> merge[merge, and a release]
@@ -22,6 +22,10 @@ Some tests hold the whole game to a rule rather than test one module: no undefin
 ## The lint: `npm run lint`
 
 `tools/lint.mjs` runs ESLint for correctness only (unused names, undefined names, unreachable code, a promise left unhandled), the import layers and cycles (`LAYERS` and `KNOWN_CYCLES` in `eslint.config.js`), `Math.random`, `Date.now` and timers refused in `src`, and a ceiling on repeated code (`.jscpd.json`). What was there before is on lists that only shrink. About 5 s.
+
+## The type check: `npm run typecheck`
+
+The TypeScript compiler over every `.ts` file in `src` (`tsconfig.json`), strictly and writing nothing; the JavaScript not yet converted is read for what it exports but not checked. In a converted folder (`CONVERTED` in `tools/sourceFiles.mjs`) the lint also fails `any`, a type assertion and an exported function without its types, and `tests/typescriptFolders.test.js` keeps every new source file TypeScript. About a second.
 
 ## The smoke test: `npm run smoke`
 
@@ -41,7 +45,7 @@ Because the frame guard hides an error from the player, the smoke test is the on
 
 ## The certified run: `node tools/certify.mjs`
 
-Before a push, with everything committed, `node tools/certify.mjs` runs what CI would for the branch's changes, in CI's order, stopping at the first failure: `npm test` and the lint, and where the change can reach the game the build and both smoke parts. Only one runs on the Mac at a time; the rest wait their turn. After the push, `node tools/certify.mjs post` puts the result on the commit, so CI skips the jobs it covers.
+Before a push, with everything committed, `node tools/certify.mjs` runs what CI would for the branch's changes, in CI's order, stopping at the first failure: `npm test`, the lint and the type check, and where the change can reach the game the build and both smoke parts. Only one runs on the Mac at a time; the rest wait their turn. After the push, `node tools/certify.mjs post` puts the result on the commit, so CI skips the jobs it covers.
 
 ## CI: `.github/workflows/`
 

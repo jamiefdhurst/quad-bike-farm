@@ -5,8 +5,8 @@
 // the one rig of bales moves to the one you drive; the one log splitter is fitted to whichever tractor you fit it to (the first, from a save).
 
 import * as THREE from 'three';
-import { createRandom } from '../core/random.js';
-import { registerTuning, TUNE } from '../core/tuning.js';
+import { createRandom } from '../core/random.ts';
+import { registerTuning, TUNE } from '../core/tuning.ts';
 import { towEffect, towLoad } from '../vehicle/towing.js';
 import { TRACTOR_GROUND_OFFSET, SPLITTER, poseLogSplitter } from '../vehicle/tractorModel.js';
 import { DEFAULT_SPLITTER_PARAMS, SPLITTER_PARAM_RANGES, LogSplitter, LogStack, splitterPowered } from './logSplitter.js';

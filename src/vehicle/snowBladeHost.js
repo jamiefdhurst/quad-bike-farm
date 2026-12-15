@@ -1,6 +1,6 @@
 import { angleName, BLADE_REACH, BLADE_WIDTH } from './snowBlade.js';
 import { pushLoad, packAfter, DEFAULT_SNOW_CLEAR_PARAMS } from '../world/snowClear.js';
-import { defineFeature } from '../core/feature.js';
+import { defineFeature } from '../core/feature.ts';
 import { snowBladeTarget } from './snowBladeModel.js';
 
 // The snow blade as the game meets it (#141): T from the RB300's seat lets it down or winds it up on the winch, with the winch heard while it

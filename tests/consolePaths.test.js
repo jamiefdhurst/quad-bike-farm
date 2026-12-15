@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync, writeSync } from 'fs';
+import { writeSync } from 'fs';
 import { buildGameTree } from '../src/console/gameTree.js';
 import { buildCommands } from '../src/console/commands.js';
 import { Shell, resolve, parseValue } from '../src/console/shell.js';
@@ -10,6 +10,7 @@ import { jobActions } from '../src/debug/jobActions.js';
 import { SCENES } from '../src/debug/scenes.js';
 import { FIELDS_PLAN } from '../src/world/layout.js';
 import { BUILT_KINDS } from '../src/world/fieldLandmarks.js';
+import { readSource } from '../tools/sourceFiles.mjs';
 
 // `tools/consolePath.sh 'lane.kids on' 'tp me 105 -17' 'mist vauclair'` runs each line through the real command table and tree, so nothing
 // reaches Jamie unrun. The game is a stand-in: it has no vehicles of its own (the stand-in knows every vehicle by its model name:
@@ -18,7 +19,7 @@ const root = () => buildGameTree({ units: [], companions: [], weather: {} }, {})
 const asked = (process.env.CONSOLE_LINES ?? '').split('\n').filter((l) => l.trim());
 
 const placeNames = () => {
-  const src = readFileSync(new URL('../src/console/gameHost.js', import.meta.url), 'utf8');
+  const src = readSource('src/console/gameHost.js');
   const spots = src.slice(src.indexOf('const spots = {'), src.indexOf('return Object.fromEntries'));
   // and, on the new farm, one for each of its fields by its key (gameHost.js `inFields`) and one for each landmark the game builds, by its kind in lower case (`landmarks`)
   return [...new Set([...spots.matchAll(/^ {6}(\w+):/gm)].map((m) => m[1]).concat(FIELDS_PLAN.map((f) => f.name), BUILT_KINDS.map((k) => k.toLowerCase())))];

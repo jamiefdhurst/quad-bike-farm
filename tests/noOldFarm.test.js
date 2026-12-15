@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
+import { isSource } from '../tools/sourceFiles.mjs';
 
 // The first farm is gone (#692), so nothing in the code or the guides should still describe it as if it were there: five issues each took
 // some of it out with a grep of their own, and each left some behind (#1321). The words are in tools/oldFarmWords.json, with the lines that
@@ -11,7 +12,7 @@ const GUIDES = ['docs/game.md', 'docs/console-and-panel.md', ...ARCHITECTURE];
 
 const walk = (dir) => readdirSync(dir).flatMap((f) => {
   const p = path.join(dir, f);
-  return statSync(p).isDirectory() ? walk(p) : p.endsWith('.js') ? [p] : [];
+  return statSync(p).isDirectory() ? walk(p) : isSource(p) ? [p] : [];
 });
 
 /** Every line naming an old-farm word, as { file, line, word }, less the lines `allowed` names on purpose. */

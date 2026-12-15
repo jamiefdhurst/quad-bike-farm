@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { registerTuning, TUNE } from '../core/tuning.js';
+import { registerTuning, TUNE } from '../core/tuning.ts';
 import { HandJob, HAND, DEFAULT_HAND_JOB_PARAMS, HAND_JOB_PARAM_RANGES, WHEEL_JOB_KINDS, BRAKE_JOB_KINDS, jobSpec, jobWheel, wheelWords, handedTool, isSpanner, yardFilter } from './handJob.js';
 import { BenchJob, JOBS } from './benchJobs.js';
 import { TOOL_BY_ID } from '../items/toolKit.js';
@@ -9,7 +9,7 @@ import { fittingSpotlamps } from '../vehicle/spotlampModel.js';
 import { fittingSnowBlade } from '../vehicle/snowBladeModel.js';
 import { TUNE_WAYS, STOCK_KIND, VALVE_WHEELS, isTuneKind, stockKey } from './tuneSteps.js';
 import { bleedTurner } from './fuelAirSteps.js';
-import { MaterialPool } from '../core/materialPool.js';
+import { MaterialPool } from '../core/materialPool.ts';
 import { POD_OF_JOB, showSilencer, isKitYardKind, kitWhyNot } from './kitYardSteps.js';
 
 /**

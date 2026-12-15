@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { FarDetail, detailLevel, isSmallPart, isSmallThing, isSpeck, pointsAcross, pixelsPerRadian, SPECK_LAYER, VEHICLE_NAMES, BARN_PROP_NAMES, SET_PIECE_NAMES } from '../src/world/farDetail.js';
-import { DEFAULT_GRAPHICS_PARAMS } from '../src/core/graphics.js';
+import { DEFAULT_GRAPHICS_PARAMS } from '../src/core/graphics.ts';
 import { insideBarn } from '../src/world/barn.js';
 import { LAYOUT } from '../src/world/layout.js';
 import { BrushwoodHeap } from '../src/items/brushwood.js';
@@ -309,7 +309,7 @@ describe('FarDetail set pieces and props', () => {
     expect(neighbour.visible).toBe(true); // 0: always full
   });
   it('has her yard on the longer distance: neighbourFarm names its own key', async () => {
-    const { DEFAULT_GRAPHICS_PARAMS: g, GRAPHICS_PARAM_RANGES: r } = await import('../src/core/graphics.js');
+    const { DEFAULT_GRAPHICS_PARAMS: g, GRAPHICS_PARAM_RANGES: r } = await import('../src/core/graphics.ts');
     expect(g.neighbourFullDistance).toBe(90);
     expect(g.neighbourFullDistance).toBeGreaterThan(g.fullDistance);
     expect(r.neighbourFullDistance).toEqual([0, 400, 5]);

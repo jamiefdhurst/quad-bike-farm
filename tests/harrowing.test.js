@@ -5,7 +5,7 @@ import { createFields } from '../src/world/fields.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
 import { inPlace } from '../src/world/jobFields.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 import { Harrowing, DEFAULT_HARROW_PARAMS, HARROW_PARAM_RANGES, UNTOUCHED, COMBED_ALONG_Z, COMBED_ALONG_X, harrowRuns, harrowWanted, dealMolehills } from '../src/world/harrowing.js';
 import { FARM_JOBS, availableJobs } from '../src/world/farmJobs.js';
 import { HarrowView } from '../src/world/harrowView.js';

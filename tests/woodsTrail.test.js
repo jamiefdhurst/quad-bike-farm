@@ -4,7 +4,7 @@ import { createWoods, woodsPlants } from '../src/world/woods.js';
 import { createFields } from '../src/world/fields.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 import { farmMapFeatures } from '../src/hud/farmMap.js';
 
 const woods = createWoods(LAYOUT);

@@ -15,6 +15,7 @@ import { DEFAULT_PLAYER_PARAMS } from '../src/player/playerParams.js';
 import { DEFAULT_GATE_PARAMS } from '../src/world/gates.js';
 import { headlessContext } from './helpers/worldModels.js';
 import { coplanarOverlaps } from './helpers/coplanar.js';
+import { isSource } from '../tools/sourceFiles.mjs';
 
 // The Old Pit's lane entrance (#1002): the shut lane gate dressed, its bellmouth, blocks, barrier, signs, weeds, buddleia, hedge and litter, and the
 // spoil bank inside the fence you see from the lane. Where each stands (pitEntrance.js), the bank in the ground (quarry.js), the model, and the gate
@@ -86,7 +87,7 @@ describe('where the lane entrance stands', () => {
     expect(SIGN_WORDS.plate).toEqual(['PRIVATE LAND', 'NO ACCESS']);
     const src = path.resolve(__dirname, '../src');
     const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
-    const hits = walk(src).filter((p) => /\.js$/.test(p) && /TRESPASS/i.test(fs.readFileSync(p, 'utf8')));
+    const hits = walk(src).filter((p) => isSource(p) && /TRESPASS/i.test(fs.readFileSync(p, 'utf8')));
     expect(hits).toEqual([]);
   });
 });

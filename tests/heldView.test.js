@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import fs from 'node:fs';
 import { TOOL_IDS } from '../src/items/toolKit.js';
 import { HELD, VIEW, framing, posesOf, toCamera, turn, tipped, holdInView } from '../src/items/heldView.js';
+import { readSource } from '../tools/sourceFiles.mjs';
 
 // #201: your hands are never drawn, so each thing you carry is framed with its grip just out of shot and its working end in view.
 
@@ -59,7 +59,7 @@ describe('what you hold, framed with your hand out of shot', () => {
   });
 
   it('is checked against the game\'s own camera: its field of view and near plane', () => {
-    const src = fs.readFileSync(new URL('../src/game.js', import.meta.url), 'utf8');
+    const src = readSource('src/game.js');
     const m = src.match(/new THREE\.PerspectiveCamera\(([\d.]+), [^,]+, ([\d.]+),/);
     expect(m, 'the camera in game.js').toBeTruthy();
     expect([Number(m[1]), Number(m[2])]).toEqual([VIEW.fov, VIEW.near]);

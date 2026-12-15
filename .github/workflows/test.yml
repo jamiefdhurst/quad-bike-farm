@@ -101,6 +101,11 @@ jobs:
       - name: Lint
         if: matrix.shard == 1
         run: npm run lint
+      # The compiler over the TypeScript in src (tsconfig.json, #1889): what has been converted is checked strictly. Run with the lint, and skipped
+      # with it on a certified PR.
+      - name: Type check
+        if: matrix.shard == 1
+        run: npm run typecheck
 
   # Two jobs side by side, each loading the game once (tools/smoke.mjs, SMOKE_PART): load plays the build and holds the frame to its budget, then
   # runs the weather phases; play runs on the dev server, makes the girls and sound run, does every action, verb, prompt, ride and scene, and

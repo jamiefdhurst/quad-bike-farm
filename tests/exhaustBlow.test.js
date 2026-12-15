@@ -1,5 +1,4 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { DEFAULT_AUDIO_PARAMS } from '../src/audio/audioParams.js';
 import { Faults, FAULT_KINDS, BENCH_ONLY_KINDS, DEFAULT_FAULT_PARAMS } from '../src/vehicle/faults.js';
@@ -17,6 +16,7 @@ import { QuirkSet } from '../src/vehicle/quirks.js';
 import { AMY_SHED_LINES, JESS_SHED_LINES } from '../src/npc/shedLines.js';
 import { VOICE_LINES } from '../src/npc/voiceLines.js';
 import { JESS_LINES } from '../src/npc/jessLines.js';
+import { readSource } from '../tools/sourceFiles.mjs';
 
 const seeded = (seed) => () => {
   seed = (seed * 16807) % 2147483647;
@@ -187,7 +187,7 @@ describe('the blow in the worklet', () => {
     const sr = 44100;
     const sandbox = { sampleRate: sr, currentFrame: 0, registerProcessor: () => {}, AudioWorkletProcessor: class { constructor() { this.port = { postMessage: () => {} }; } } };
     vm.createContext(sandbox);
-    vm.runInContext(`${readFileSync('src/audio/engineWorklet.js', 'utf8')}\n;this.EngineProcessor = EngineProcessor;`, sandbox);
+    vm.runInContext(`${readSource('src/audio/engineWorklet.js')}\n;this.EngineProcessor = EngineProcessor;`, sandbox);
     const proc = new sandbox.EngineProcessor();
     const events = Array.from({ length: 12 }, (_, i) => ({ time: i * 0.08, type: 'blow', strength }));
     proc.onMessage({ params: { ...DEFAULT_AUDIO_PARAMS, blowVolume }, state: { rpm: 1000, throttle: 0, running: true }, events });

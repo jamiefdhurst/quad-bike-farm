@@ -21,7 +21,7 @@
 //   --laptop (an ordinary laptop, provisionally: --throttle 2 with the page 1920 by 1080 at one pixel a point, held to the laptop's frame
 //   in `LOCAL_BUDGETS`; #1779). The result records what it was measured with, and --compare refuses two measured differently
 //   --play 60 (that many seconds in play sat at the spawn with everything running, from the click past the start card and before the
-//   spots: how many frames went over 33 ms, the longest, and when each came and the cause the game names for it, src/core/stutters.js; #1799,
+//   spots: how many frames went over 33 ms, the longest, and when each came and the cause the game names for it, src/core/stutters.ts; #1799,
 //   and each still-merged root merged again in play, when, why, and which of its parts took it apart, src/world/staticMerge.js; #1824)
 //   --drive (with --play: the play is spent driving the lane rather than sat at the spawn: the car you sit in is put on it and carried along it
 //   at `DRIVE.speed`, turning back at each end, and `updateMirrors` is averaged over every frame; #1811)
@@ -202,7 +202,7 @@ async function measureOnce(root, profileFor, showSteps) {
       const step = s.replace(/\s*\d+\/\d+$/, '');
       if (!seen.has(step)) seen.add(step), console.error(`perf: ${t.toFixed(2).padStart(6)} s  ${s}`);
     }
-    // And inside "Building world…", which is one step on the screen: each part the game timed (core/loadSteps.js, #1107), slowest first.
+    // And inside "Building world…", which is one step on the screen: each part the game timed (core/loadSteps.ts, #1107), slowest first.
     if (showSteps) {
       const parts = await page.evaluate(() => performance.getEntriesByType('measure').filter((e) => e.name.startsWith('load · ')).map((e) => [e.name.slice(7), e.duration]));
       const sum = new Map();
@@ -285,7 +285,7 @@ async function playInPage(seconds, drive) {
   const note = g.stutters?.log.note;
   g.frameStats.record = function (at, ms) {
     out.frames++;
-    if (ms > 33) out.longFrames++; // LONG_FRAME_MS (src/core/frameStats.js)
+    if (ms > 33) out.longFrames++; // LONG_FRAME_MS (src/core/frameStats.ts)
     out.longestMs = Math.max(out.longestMs, ms);
     return record.call(this, at, ms);
   };

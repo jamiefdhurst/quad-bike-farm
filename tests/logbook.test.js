@@ -3,7 +3,7 @@ import { Logbook, entryText, startingCandidates, startingEntries, shortName, for
 import { WALK_FINDINGS } from '../src/npc/walkRound.js';
 import { PLUG_KINDS, JOB_KINDS } from '../src/workshop/benchJobs.js';
 import { QUIRK_KINDS } from '../src/vehicle/quirks.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 
 describe('entryText', () => {
   it('has words for every walk-round finding, plug reading and bench job', () => {

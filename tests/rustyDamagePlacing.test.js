@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 import { planDamage, applyDamage } from '../src/vehicle/rustyDamage.js';
 import { loadDonors, buildDonor } from './helpers/rustyDamage.js';
 

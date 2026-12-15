@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { PadController, PAD, shapeStick, shapeTrigger, readPad, padStatus, radialItems, radialPositions, sliceAt, DEFAULT_PAD_PARAMS as P, PAD_RANGES } from '../src/input/gamepad.js';
-import { Input } from '../src/core/input.js';
+import { Input } from '../src/core/input.ts';
 
 // A browser Gamepad stand-in: pressed buttons by index, trigger amounts, stick axes.
 function raw({ down = [], lt = 0, rt = 0, axes = [0, 0, 0, 0] } = {}) {

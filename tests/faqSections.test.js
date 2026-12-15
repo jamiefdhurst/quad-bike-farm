@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { FAQ_SECTIONS } from '../src/faq/faqContent.js';
+import { isSource, readSource } from '../tools/sourceFiles.mjs';
 
 // The FAQ's answers are in src/faq/sections/, a file for each section, and faqContent.js gathers them in the page's order (#1886).
-const files = readdirSync('src/faq/sections').filter((f) => f.endsWith('.js'));
-const gather = readFileSync('src/faq/faqContent.js', 'utf8');
+const files = readdirSync('src/faq/sections').filter(isSource);
+const gather = readSource('src/faq/faqContent.js');
 
 describe('the FAQ, a file for each section', () => {
   it('gathers every section file once, and each file holds the section its name says', async () => {
@@ -13,7 +14,7 @@ describe('the FAQ, a file for each section', () => {
     for (const f of files) {
       const own = Object.values(await import(`../src/faq/sections/${f}`));
       expect(own, f).toHaveLength(1);
-      expect(own[0].id, f).toBe(f.replace(/\.js$/, ''));
+      expect(own[0].id, f).toBe(f.replace(/\.(js|ts)$/, ''));
       expect(FAQ_SECTIONS, f).toContain(own[0]);
     }
   });

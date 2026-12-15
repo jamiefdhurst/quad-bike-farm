@@ -31,8 +31,10 @@ const OBJECT_NAMES = new Set(['constructor', 'hasOwnProperty', 'toString', 'valu
  * the game here (in most files `g` is a green channel, a canvas context or a geometry); and `unaryReads`, whether `!game.x` is a read of `x` (a
  * feature's needs, #1885) rather than, as the test of names nothing gives still takes it, something that gives the game `x`
  */
-export function readGameNames(text, { gameClass = 'Game', paramsAreGame = true, unaryReads = false } = {}) {
-  const file = ts.createSourceFile('x.js', text, ts.ScriptTarget.ESNext, true, ts.ScriptKind.JS);
+export function readGameNames(text, { gameClass = 'Game', paramsAreGame = true, unaryReads = false, typescript = false } = {}) {
+  const file = typescript
+    ? ts.createSourceFile('x.ts', text, ts.ScriptTarget.ESNext, true, ts.ScriptKind.TS)
+    : ts.createSourceFile('x.js', text, ts.ScriptTarget.ESNext, true, ts.ScriptKind.JS);
   const provides = new Set();
   const asks = [];
   const lineOf = (node) => file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1;
@@ -105,7 +107,7 @@ export function readGameNames(text, { gameClass = 'Game', paramsAreGame = true, 
     } else if ((ts.isPostfixUnaryExpression(node) || ts.isPrefixUnaryExpression(node)) && node.operand && (!unaryReads || STEPS.has(node.operator))) {
       providedBy(node.operand, ctx, seen); // with `unaryReads`, only `game.n++` gives it `n`, and `!game.x` reads `x`
     } else if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'defineFeature' && ts.isObjectLiteralExpression(node.arguments[0])) {
-      // A feature on the list (core/feature.js, #1885) keeps what its setup made in the game's field it names: Game.load puts it there.
+      // A feature on the list (core/feature.ts, #1885) keeps what its setup made in the game's field it names: Game.load puts it there.
       for (const p of node.arguments[0].properties) if (ts.isPropertyAssignment(p) && p.name.getText(file) === 'field' && ts.isStringLiteral(p.initializer)) provides.add(p.initializer.text);
     } else if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && node.arguments.length >= 2) {
       const callee = node.expression;
@@ -133,7 +135,7 @@ export function namesAskedOfGame(paths, { leftOut = {}, root = '', paramsAreGame
   const asked = [];
   for (const path of paths) {
     const rel = path.slice(root.length);
-    const r = readGameNames(readFileSync(path, 'utf8'), { gameClass: rel === gameFile ? 'Game' : '', paramsAreGame: paramsAreGame(rel) });
+    const r = readGameNames(readFileSync(path, 'utf8'), { gameClass: rel === gameFile ? 'Game' : '', paramsAreGame: paramsAreGame(rel), typescript: path.endsWith('.ts') });
     r.provides.forEach((n) => provides.add(n));
     if (!(rel in leftOut)) for (const a of r.asks) asked.push({ file: rel, ...a });
   }

@@ -6,7 +6,7 @@
 
 import { WEATHER_KINDS } from '../world/weather.js';
 
-import { createRandom } from '../core/random.js';
+import { createRandom } from '../core/random.ts';
 import { dealBottoms, bottomsDay } from './bottoms.js';
 
 // Her bottoms are dealt for the weather beside these (#183): game.js takes all she wears for the weather from here (weatherWear).
