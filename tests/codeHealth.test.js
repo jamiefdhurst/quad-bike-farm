@@ -5,6 +5,7 @@ import {
   namesUsedInside, parseModule, sizeByFolder,
 } from '../tools/codeHealth.mjs';
 import { KNOWN_CYCLES } from '../eslint.config.js';
+import { parseSource } from '../tools/sourceFiles.mjs';
 
 // The code health check (#1884): its parts on small made-up sources, then the ceilings that only fall, on the real src.
 
@@ -49,6 +50,16 @@ describe('the import graph', () => {
     const [, info] = mod('src/c/index.js', "export { x as y } from './x.js';\nexport * from './z.js';\nexport default 3;");
     expect(info.imports).toEqual([{ to: 'src/c/x.js', names: ['x'] }, { to: 'src/c/z.js', names: '*' }]);
     expect(info.exports).toEqual(['y', 'default']);
+  });
+
+  it('reads TypeScript: an annotation is not an export or a declaration, and a .ts file loaded by import() or new URL is an import (#1889)', () => {
+    const text = "import type { T } from './t.ts';\nexport const RANGES: Record<string, T> = {};\nconst local: Map<string, T> = new Map();\n"
+      + "console.log(local);\nimport('./lazy.ts');\nnew Worker(new URL('./work.ts', import.meta.url));";
+    const ast = parseSource('src/c/x.ts', text, { loc: true, range: true });
+    const info = moduleInfo('src/c/x.ts', text, ast);
+    expect(info.exports).toEqual(['RANGES']);
+    expect(info.imports.map((i) => i.to)).toEqual(['src/c/t.ts', 'src/c/lazy.ts', 'src/c/work.ts']);
+    expect([...namesUsedInside(ast).keys()]).toEqual(expect.arrayContaining(['Record', 'T', 'Map', 'local']));
   });
 });
 

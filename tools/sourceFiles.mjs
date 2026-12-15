@@ -10,12 +10,14 @@
 // in src past JS_FILES_AT_MOST, so a new source file anywhere is TypeScript.
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse as parseJs } from 'espree';
-import tseslint from 'typescript-eslint';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
+// typescript-eslint loads the whole compiler (half a second), so it is loaded the first time a TypeScript file is parsed, not by every test that lists files.
+const require = createRequire(import.meta.url);
 
 /** The folders of src converted to TypeScript, checked strictly by the compiler and the stricter lint rules. Only grows (#1891 adds the rest). */
 export const CONVERTED = ['core'];
@@ -59,6 +61,6 @@ export function readSource(path, root = ROOT) {
 
 /** A module's ESTree tree: TypeScript's through typescript-eslint's parser, which gives the same tree with its types added. */
 export function parseSource(path, text, { loc = false, range = false } = {}) {
-  if (isTypeScript(path)) return tseslint.parser.parseForESLint(text, { sourceType: 'module', ecmaVersion: 'latest', loc, range, filePath: path }).ast;
+  if (isTypeScript(path)) return require('typescript-eslint').parser.parseForESLint(text, { sourceType: 'module', ecmaVersion: 'latest', loc, range, filePath: path }).ast;
   return parseJs(text, { ecmaVersion: 'latest', sourceType: 'module', loc, range });
 }

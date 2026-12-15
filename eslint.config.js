@@ -80,12 +80,16 @@ export default [
     settings: { 'import-x/extensions': ['.js', '.mjs', '.ts'], 'import-x/parsers': { '@typescript-eslint/parser': ['.ts'] } },
     rules: correctness,
   },
-  // TypeScript (#1889), read by typescript-eslint's parser. The compiler finds an undefined name and checks overloads, and the base rules for those
-  // and for unused names misread a type as a value, so typescript-eslint's own rule for unused names stands in for them.
+  // TypeScript (#1889), read by typescript-eslint's parser.
   {
     files: ['**/*.ts'],
     languageOptions: { parser: tseslint.parser },
     plugins: { '@typescript-eslint': tseslint.plugin },
+  },
+  // In src, the compiler finds an undefined name and checks overloads, and the base rules for those and for unused names misread a type as a
+  // value, so typescript-eslint's own rule for unused names stands in for them. The compiler checks src alone (tsconfig.json), so not elsewhere.
+  {
+    files: ['src/**/*.ts'],
     rules: {
       'no-undef': 'off',
       'no-dupe-class-members': 'off',

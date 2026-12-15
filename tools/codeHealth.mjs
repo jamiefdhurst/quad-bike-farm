@@ -52,6 +52,14 @@ function walk(node, visit, parent = null) {
   }
 }
 
+/** The names a declaration's pattern binds (`a`, `{ a, b: [c] }`), leaving out a TypeScript annotation's names (`a: Record<...>`), which bind nothing. */
+function boundNames(pattern, visit) {
+  walk(pattern, (n) => {
+    if (n.type === 'TSTypeAnnotation') return false;
+    if (n.type === 'Identifier') visit(n);
+  });
+}
+
 const nameOf = (node) => (node?.type === 'Identifier' ? node.name : node?.type === 'Literal' ? String(node.value) : null);
 
 /**
@@ -77,14 +85,14 @@ export function moduleInfo(file, text, ast = parseModule(text)) {
     } else if (node.type === 'ExportNamedDeclaration') {
       if (node.source?.value?.startsWith('.')) imports.push({ to: target(node.source.value), names: node.specifiers.map((s) => nameOf(s.local)) });
       if (node.declaration?.type === 'VariableDeclaration') {
-        for (const d of node.declaration.declarations) walk(d.id, (n) => { if (n.type === 'Identifier') exports.push(n.name); });
+        for (const d of node.declaration.declarations) boundNames(d.id, (n) => exports.push(n.name));
       } else if (node.declaration) exports.push(node.declaration.id.name);
       for (const s of node.specifiers) exports.push(nameOf(s.exported));
     } else if (node.type === 'ExportDefaultDeclaration') exports.push('default');
   }
   // import('./x.js') anywhere in the file, with a plain string, and new URL('./x.js', import.meta.url), which loads a worker: either may use any
   // of the module's names.
-  const plain = (a) => a?.type === 'Literal' && typeof a.value === 'string' && a.value.startsWith('.') && /\.m?js(\?|$)/.test(a.value);
+  const plain = (a) => a?.type === 'Literal' && typeof a.value === 'string' && a.value.startsWith('.') && /\.(m?js|ts)(\?|$)/.test(a.value);
   walk(ast, (n) => {
     if (n.type === 'ImportExpression' && plain(n.source)) imports.push({ to: target(n.source.value), names: '*' });
     if (n.type === 'NewExpression' && n.callee.name === 'URL' && plain(n.arguments[0]) && n.arguments[1]?.type === 'MemberExpression'
@@ -102,10 +110,10 @@ export function namesUsedInside(ast) {
       for (const s of node.specifiers) { skip.add(s.local); skip.add(s.exported); }
       const d = node.declaration;
       if (d?.id) skip.add(d.id);
-      if (d?.type === 'VariableDeclaration') for (const v of d.declarations) walk(v.id, (n) => { if (n.type === 'Identifier') skip.add(n); });
+      if (d?.type === 'VariableDeclaration') for (const v of d.declarations) boundNames(v.id, (n) => skip.add(n));
     }
     if (node.type === 'FunctionDeclaration' || node.type === 'ClassDeclaration') skip.add(node.id);
-    if (node.type === 'VariableDeclaration') for (const v of node.declarations) walk(v.id, (n) => { if (n.type === 'Identifier') skip.add(n); });
+    if (node.type === 'VariableDeclaration') for (const v of node.declarations) boundNames(v.id, (n) => skip.add(n));
   }
   walk(ast, (n, parent) => {
     if (n.type !== 'Identifier' || skip.has(n)) return;
