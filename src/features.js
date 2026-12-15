@@ -74,6 +74,23 @@ import { weatherFeature } from './npc/weatherFeature.ts';
 import { riverSoundFeature } from './world/riverSoundFeature.ts';
 import { pitSoundFeature } from './world/pitSoundFeature.ts';
 import { woodsSoundFeature } from './world/woodsSoundFeature.ts';
+import { favourFeature } from './npc/favourFeature.ts';
+import { pranksFeature } from './npc/pranksFeature.ts';
+import { cabShelterFeature } from './npc/cabShelterFeature.ts';
+import { sulkingFeature } from './npc/sulkingFeature.ts';
+import { comparingFeature } from './npc/comparingFeature.ts';
+import { strengthOpinionsFeature } from './npc/strengthOpinionsFeature.ts';
+import { nickingFeature } from './npc/nickingFeature.ts';
+import { daresFeature } from './npc/daresFeature.ts';
+import { throttleGrabFeature } from './npc/throttleGrabFeature.ts';
+import { backNapsFeature } from './npc/backNapsFeature.ts';
+import { rockPrankFeature } from './npc/rockPrankFeature.ts';
+import { drownOutFeature } from './npc/drownOutFeature.ts';
+import { fallingOutFeature } from './npc/fallingOutFeature.ts';
+import { romanceFeature } from './npc/romanceFeature.ts';
+import { banterFeature } from './npc/banterFeature.ts';
+import { mindsFeature } from './npc/mindsHost.js';
+import { pairFeature } from './npc/pairFeature.ts';
 
 /**
  * The points in Game.frame where the list runs, in the order the frame reaches them, each `'<breakdown stage>: <point>'` (core/frameBreakdown.ts).
@@ -81,24 +98,27 @@ import { woodsSoundFeature } from './world/woodsSoundFeature.ts';
  * between two points move onto the list, the points merge, until each stage of the frame is one.
  */
 export const FRAME_POINTS = [
-  'farm features: faults', // after the girls' favour
+  'farm features: faults', // after the talk floor's clock
   'farm features: controls', // after the oil checks
+  'farm features: pranks', // after places to be
   'farm features: tractor remarks', // after the horns
   'farm features: big vehicles', // after the gravel pit's remarks
   'farm features: attachments', // after the mowing
   'farm features: goes', // after the log splitter
+  'farm features: sulking', // after the warming
   'farm features: practising', // after the warm sit
-  'farm features: doughnuts', // after the strength opinions
   'farm features: hut', // after the bonfire
+  'farm features: dares', // after the phone call
   'farm features: lane', // after the fence
   'farm features: air', // after the help on the grid
-  'girls: village', // after the girls' minds
+  'girls: village', // the first of the girls
   'world, weather and effects: tidy-up', // after the tidy load on the racks
   'world, weather and effects: boards', // after the lost things
   'world, weather and effects: weather', // after the world's own update
 ];
 
 export const FEATURES = [
+  favourFeature,
   wearLedgerFeature,
   bodgeWatchFeature,
   carbDripFeature,
@@ -108,6 +128,7 @@ export const FEATURES = [
   handbrakeFeature,
   fourWdFeature,
   girlControlsFeature,
+  pranksFeature,
   tractorWatchFeature,
   tractorRunawayFeature,
   hayRideFeature,
@@ -119,15 +140,21 @@ export const FEATURES = [
   seatMoveFeature,
   snowChainsFeature,
   tractorGoFeature,
+  cabShelterFeature,
+  sulkingFeature,
   practisingFeature,
   dontFixFeature,
+  comparingFeature,
+  strengthOpinionsFeature,
   seatSlamsFeature,
   keepAliveFeature,
   headStartFeature,
   doughnutsFeature,
   tarmacFeature,
   jumpsFeature,
+  nickingFeature,
   hutFeature,
+  daresFeature,
   trafficFeature,
   neighbourFeature,
   recallFeature,
@@ -148,6 +175,14 @@ export const FEATURES = [
   hazeFeature,
   mistFeature,
   barnFumesFeature,
+  throttleGrabFeature,
+  backNapsFeature,
+  rockPrankFeature,
+  drownOutFeature,
+  fallingOutFeature,
+  romanceFeature,
+  banterFeature,
+  mindsFeature,
   muddinessFeature,
   soakingFeature,
   complexionFeature,
@@ -161,6 +196,7 @@ export const FEATURES = [
   lensFeature,
   screenRainFeature,
   cabMistFeature,
+  pairFeature,
   tidyUpFeature,
   keyBoardFeature,
   toolBoardFeature,

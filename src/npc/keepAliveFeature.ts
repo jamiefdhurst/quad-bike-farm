@@ -64,7 +64,7 @@ export class KeepAliveWatch {
 // On the feature list (src/features.js): while the girls act on their own.
 export const keepAliveFeature = defineFeature({
   name: 'updateKeepAlive',
-  stage: 'farm features: doughnuts',
+  stage: 'farm features: practising',
   when: (_game, frame) => frame.auto,
   needs: ['companions', 'girlUnits', 'keepParams', 'menu', 'seed', 'sendToKeepAlive', 'wearWatch'],
   setup: (game) => {

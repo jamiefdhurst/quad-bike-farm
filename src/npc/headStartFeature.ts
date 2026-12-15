@@ -30,7 +30,7 @@ export class HeadStartWatch {
 // On the feature list (src/features.js): while the girls act on their own.
 export const headStartFeature = defineFeature({
   name: 'updateHeadStart',
-  stage: 'farm features: doughnuts',
+  stage: 'farm features: practising',
   when: (_game, frame) => frame.auto,
   needs: ['headStart', 'headStartContext'],
   setup: (game) => {

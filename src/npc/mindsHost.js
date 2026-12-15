@@ -1,6 +1,7 @@
 // The girls' minds in the running game: each girl's needs and mood moving with her day, and every couple of seconds weighing what she could
 // do against them and taking the best (needs.js, chooser.js). The offers come from the features that have moved out of game.js and are asked
-// here. game.js builds this and calls updateMinds() inside the frame guard; .claude/rules/girls-minds.md has the rules.
+// here. It is a feature on the list (src/features.js), which builds it as game.mindsHost and runs updateMinds() each frame; .claude/rules/girls-minds.md
+// has the rules.
 
 import * as THREE from 'three';
 import { choose, mainNeed, needsMetBy, nextThink, OFFER_KINDS, DRY_SCORES, DRY_SCORE_RANGES } from './chooser.js';
@@ -8,6 +9,7 @@ import { agendaKey } from './agenda.js';
 import { GO_KINDS } from './tractorGo.js';
 import { showOffBoost } from '../world/kids.js';
 import { registerTuning, TUNE } from '../core/tuning.ts';
+import { defineFeature } from '../core/feature.ts';
 import { TALK_PARAMS, MOUTH_TALK_PARAM_RANGES } from './mouthTalk.js';
 import { GAZE_PARAMS, EYE_GAZE_PARAM_RANGES } from './eyeGaze.js';
 import { DEFAULT_CALL_PARAMS, CALL_PARAM_RANGES, callThem, callSummary } from './callThem.js';
@@ -415,3 +417,32 @@ export class MindsHost {
     };
   }
 }
+
+// On the feature list (src/features.js, #1890): every frame, first of the girls' stage. It registers its own tuning as it is made, as the
+// tests that make one alone expect.
+export const mindsFeature = defineFeature({
+  name: 'updateMinds',
+  stage: 'girls: village',
+  needs: [
+    'askBeforeGoing', 'bench', 'bigs', 'bonfire', 'cabShelter', 'cabShelterContext', 'camera', 'carGo', 'carGoContext', 'climbContext',
+    'coats', 'companions', 'comparing', 'comparingContext', 'coneCourse', 'conkerOffers', 'convoy', 'convoyContext', 'dares',
+    'daresContext', 'daylight', 'dieselContext', 'dieselMistake', 'drag', 'dragApproach', 'dragContext', 'farm', 'favour', 'fieldWork',
+    'fireSit', 'fireSitContext', 'fireSpots', 'flask', 'flaskContext', 'flaskSpot', 'generatorStart', 'generatorStartContext', 'girlBench',
+    'girlBenchContext', 'guard', 'handleCabEvent', 'handleCarGoEvent', 'handleConvoyEvent', 'handleDare', 'handleDieselEvent',
+    'handleFireEvent', 'handleFlaskEvent', 'handleGeneratorStart', 'handleGirlBench', 'handleGoEvent', 'handleHeadStartEvent',
+    'handleHeadgearEvent', 'handleLPlateEvent', 'handleLunchEvent', 'handleMakeUp', 'handleNickEvent', 'handlePairEvent', 'handlePhoneCall',
+    'handlePlaceAction', 'handlePractiseGo', 'handlePrankEvent', 'handleRaceEvent', 'handleRequestEvent', 'handleRomanceEvent',
+    'handleTeaEvent', 'handleTidyLoad', 'handleTrailerGuide', 'handleWarmingEvent', 'handleWorkLight', 'hayLoading', 'headStart',
+    'headStartContext', 'headgear', 'headgearContext', 'herOn', 'hillClimb', 'hud', 'hutHost', 'jumpers', 'lPlates', 'lPlatesContext',
+    'layers', 'leaveRides', 'lessonGirls', 'lessonOffers', 'lostOffers', 'lunch', 'lunchContext', 'makeUp', 'makeUpContext', 'marketTalk',
+    'nickContext', 'nicking', 'notebook', 'ownership', 'pair', 'pairContext', 'phoneAudio', 'phoneCalls', 'phoneContext', 'places',
+    'placesContext', 'player', 'practiseContext', 'practising', 'prankContext', 'pranks', 'race', 'raceContext', 'recalling',
+    'requestContext', 'requests', 'riddenUnit', 'rockPrankOffers', 'romance', 'romanceContext', 'runComparing', 'scene', 'shed',
+    'shedParams', 'startConeCourse', 'startHillClimb', 'tea', 'teaContext', 'tidyLoad', 'tidyLoadContext', 'tidyUp', 'tidyUpHost',
+    'toolBoard', 'tractorGo', 'tractorGoContext', 'trafficHost', 'trailerGuide', 'trailerGuideContext', 'tryst', 'units', 'warming',
+    'warmingContext', 'weather', 'workLight', 'workLightContext', 'world',
+  ],
+  field: 'mindsHost',
+  setup: (game) => new MindsHost(game),
+  update: (host, frame) => host.updateMinds(frame.dt, frame.ridden),
+});

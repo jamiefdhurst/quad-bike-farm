@@ -1,6 +1,8 @@
 // What the bucket list needs to know about the game this frame, read off the running game (achievements.js says what each field means).
 // Kept apart from achievements.js so that stays pure; the places are plain boxes in the farm's layout.
 
+import { atFord } from '../world/hill.js';
+
 const NOT_QUADS = ['hartley', 'yak', 'tor', 'crag', 'rusty'];
 
 const inBox = (p, minX, maxX, minZ, maxZ) => p.x >= minX && p.x <= maxX && p.z >= minZ && p.z <= maxZ;
@@ -9,8 +11,7 @@ const inBox = (p, minX, maxX, minZ, maxZ) => p.x >= minX && p.x <= maxX && p.z >
 export function placesAt(p, layout) {
   const out = [];
   const h = layout.hill;
-  const ford = h.stream.ford;
-  if (Math.abs(p.x - h.lane.x) < ford.halfWidth + 1 && Math.abs(p.z - h.stream.z) < h.stream.halfWidth + 1.5) out.push('ford');
+  if (atFord(p, layout)) out.push('ford');
   if (inBox(p, h.pasture.minX, h.pasture.maxX, h.pasture.minZ, h.pasture.maxZ)) out.push('pasture');
   if (inBox(p, h.wood.minX, h.wood.maxX, h.wood.minZ, h.wood.maxZ)) out.push('wood');
   const db = layout.dutchBarn;

@@ -16,6 +16,12 @@ import { pointInPolygon, outsidePolygon, polygonEdges } from './polygons.js';
 /** How many tries the hill wood's oak loop gets: 60 for each oak a layout asks for, and today's own 2000 where it asks for none (so today's draws are as they were). */
 export const woodTries = (wood) => (wood.trees ? wood.trees * 60 : 2000);
 
+/** Whether a point is at the hill's ford, with a little to spare either side: the bucket list's place and where Jess dares you through. */
+export function atFord(p, layout) {
+  const h = layout.hill;
+  return Math.abs(p.x - h.lane.x) < h.stream.ford.halfWidth + 1 && Math.abs(p.z - h.stream.z) < h.stream.halfWidth + 1.5;
+}
+
 /** Null when the layout has no hill. */
 export function createHill(layout) {
   const hill = layout.hill;
