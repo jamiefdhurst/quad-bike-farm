@@ -1,5 +1,5 @@
 {
-  "commit": "076d516f",
+  "commit": "ae6ef1e1",
   "date": "2026-12-15",
   "src": {
     "files": 1191,
@@ -232,16 +232,11 @@
       ]
     ],
     "orphans": [
-      "src/audio/engineWorklet.js",
       "src/audio/voiceCoverage.js",
-      "src/faq/faq.js",
       "src/input/controlMap.js",
       "src/npc/facing.js",
-      "src/npc/fittingWorker.js",
-      "src/start/startScreen.js",
       "src/vehicle/detail/budgets.js",
       "src/vehicle/detail/trim.js",
-      "src/world/groundWorker.js",
       "src/world/lorryPath.js"
     ],
     "unusedExports": [
