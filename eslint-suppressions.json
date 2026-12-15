@@ -330,10 +330,10 @@
       "count": 6
     },
     "no-restricted-properties": {
-      "count": 32
+      "count": 31
     },
     "no-unused-vars": {
-      "count": 5
+      "count": 2
     }
   },
   "src/items/brushwood.js": {
