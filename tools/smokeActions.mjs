@@ -171,13 +171,14 @@ export async function pressPrompts({ wait, leftOut }) {
       return '?';
     }
   };
-  const items = [...g.interaction.items];
-  for (const item of items) {
-    if (skip.has(item.target)) continue;
+  // One prompt pressed, if it offers an action now; returns whether it did. What each offers hangs on what came before (a can in your hands, the
+  // tin's money, being on foot), so the list's order matters: one that offered nothing gets a second try after the rest, so a target that moves
+  // earlier in the list (a feature set up sooner in the load, #1885) is still pressed with the farm as the walk leaves it.
+  const press = async (item) => {
     try {
-      if (item.isAvailable && !item.isAvailable()) continue;
+      if (item.isAvailable && !item.isAvailable()) return false;
       const said = item.prompt();
-      if (!offersAction(said)) continue;
+      if (!offersAction(said)) return false;
       window.smokeDoing = `prompt "${typeof said === 'string' ? said : said.action}"`; // what is built in play is put down to it (builtInPlay.mjs, #1787)
       const box = new g.camera.position.constructor();
       const t = item.target;
@@ -195,6 +196,32 @@ export async function pressPrompts({ wait, leftOut }) {
     await sleep(wait);
     closeAll();
     await getOff();
+    return true;
+  };
+  const items = [...g.interaction.items].filter((item) => !skip.has(item.target));
+  const notYet = [];
+  for (const item of items) if (!(await press(item))) notYet.push(item);
+  // The second try starts each with empty hands, as G puts things down in game.js's frame: what the first pass left you holding (a can picked up
+  // late in it) would otherwise turn away everything that wants your hands free.
+  const emptyHands = () => {
+    if (g.hose.held) g.hose.putBack();
+    else if (g.can.held) g.tools.putCanDown();
+    else if (g.toolbox.held) g.tools.putToolboxDown();
+    else if (g.leads.held) g.tools.putLeadsDown();
+    else if (g.bottles.some((b) => b.held)) g.tools.putInFront(g.bottles.find((b) => b.held));
+    else if (g.feedBucket.held) g.tools.putFeedBucketDown();
+    else if (g.heldBrushwood) g.putBrushwoodDown();
+    else if (g.heldWood) g.tractorWork.putWoodDown();
+    else if (g.power.heldBattery()) g.power.putBatteryDown();
+    else if (g.toolBoard?.held) g.toolBoard.putDown();
+  };
+  for (const item of notYet) {
+    try {
+      for (let i = 0; i < 4 && g.handsFull; i++) emptyHands();
+    } catch (e) {
+      problems.push(`putting down what the walk left in your hands threw: ${e.message}`);
+    }
+    await press(item);
   }
   closeAll();
   return { ran, listed: items.length, problems };

@@ -6,7 +6,7 @@ import { TUNE_CATEGORIES, categoryOf, sortTuneGroups, OTHER_CATEGORY } from '../
 const walk = (dir) => readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? walk(join(dir, f)) : [join(dir, f)]));
 const registered = new Set();
 for (const file of walk('src').filter((f) => f.endsWith('.js'))) {
-  for (const m of readFileSync(file, 'utf8').matchAll(/registerTuning\('((?:[^'\\]|\\.)*)'/g)) registered.add(m[1].replace(/\\'/g, "'"));
+  for (const m of readFileSync(file, 'utf8').matchAll(/(?:registerTuning|tuningGroup)\('((?:[^'\\]|\\.)*)'/g)) registered.add(m[1].replace(/\\'/g, "'"));
 }
 
 describe('tune tab categories', () => {

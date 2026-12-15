@@ -1,8 +1,8 @@
 import './sparesShelf.css';
 import './keyBoard.css';
 import * as THREE from 'three';
-import { registerTuning } from '../core/tuning.js';
 import { createRandom } from '../core/random.js';
+import { defineFeature, tuningGroup } from '../core/feature.js';
 import { barnLocal, placeInBarn } from '../world/barn.js';
 import { seen } from '../items/lostThings.js';
 import { Keys, DEFAULT_KEY_PARAMS, KEY_PARAM_RANGES, placeWords } from '../items/keys.js';
@@ -18,7 +18,6 @@ export class KeyBoard {
     this.game = game;
     this.params = { ...DEFAULT_KEY_PARAMS };
     this.keys = new Keys(this.params, createRandom(game.farmSeed ^ 0x6b3e));
-    registerTuning('Keys', this.params, KEY_PARAM_RANGES);
     const L = game.world.layout;
     this.spot = barnLocal(L).keyBoard;
     this.floor = game.world.heightAt(L.barn.x, L.barn.z);
@@ -334,3 +333,16 @@ export class KeyBoard {
     return 'every key on its hook';
   }
 }
+
+// On the feature list (src/features.js, #1885): the key board by the barn doors, where every farm vehicle's key is.
+export const keyBoardFeature = defineFeature({
+  name: 'updateKeyBoard',
+  stage: 'world, weather and effects: boards',
+  needs: [
+    'audioHub', 'companions', 'farmSeed', 'grassCoverAt', 'hud', 'interaction', 'lost', 'player', 'riddenUnit', 'scene', 'units', 'world',
+  ],
+  field: 'keyBoard',
+  tuning: (host) => [tuningGroup('Keys', host.params, KEY_PARAM_RANGES)],
+  setup: (game) => new KeyBoard(game),
+  update: (host, frame) => host.update(frame.dt),
+});

@@ -4,8 +4,8 @@
 
 import * as THREE from 'three';
 import { CoinAudio } from '../audio/coinAudio.js';
+import { defineFeature, tuningGroup } from '../core/feature.js';
 import { PARTS } from '../workshop/spares.js';
-import { registerTuning } from '../core/tuning.js';
 import { MotHost } from './motHost.js';
 import { villageSpots, villageHeard, describeVillageSound, DEFAULT_VILLAGE_SOUND_PARAMS, VILLAGE_SOUND_RANGES } from './villageBed.js';
 import { DEFAULT_VILLAGE_PARAMS, VILLAGE_PARAM_RANGES, SHOP_STOCK, PUMP_FUELS, GARAGE_PARTS, partWhyNot, buyPart, Till, PumpBill, pounds } from './villageShop.js';
@@ -17,7 +17,6 @@ export class VillageHost {
     this.active = !!this.props;
     this.params = { ...DEFAULT_VILLAGE_PARAMS };
     if (!this.active) return;
-    registerTuning('Village', this.params, VILLAGE_PARAM_RANGES);
     this.till = new Till();
     this.bill = new PumpBill();
     this.filling = null; // the pump being filled from, while E is held
@@ -26,7 +25,6 @@ export class VillageHost {
     this.addTargets();
     this.mot = this.props.motProxy ? new MotHost(game, this.props) : null; // the MOT bay and clipboard (world/motHost.js)
     this.soundParams = { ...DEFAULT_VILLAGE_SOUND_PARAMS }; // how Nether Thornby sounds (villageBed.js, #1027)
-    registerTuning('Village sound', this.soundParams, VILLAGE_SOUND_RANGES);
     this.spots = villageSpots(game.world.layout, game.world.heights?.brook ?? null); // where each of its sounds comes from: null on a farm without the new village
   }
 
@@ -185,3 +183,17 @@ export class VillageHost {
     return `${s.name}: ${s.limit} mph, last bought ${this.lastBought}; petrol ${pounds(this.params.petrolPrice)}/L, diesel ${pounds(this.params.dieselPrice)}/L`;
   }
 }
+
+// On the feature list (src/features.js, #1885): the village down the lane, its pumps, its shop, its draw distance and its glow after dark.
+export const villageFeature = defineFeature({
+  name: 'updateVillage',
+  stage: 'girls: village',
+  needs: [
+    'audioHub', 'camera', 'can', 'companions', 'daylight', 'farm', 'favour', 'handsFull', 'hud', 'interaction', 'market', 'notebook',
+    'player', 'saveFarm', 'spares', 'sparesShelf', 'units', 'villageHost', 'weather', 'world',
+  ],
+  field: 'villageHost',
+  tuning: (host) => (host.active ? [tuningGroup('Village', host.params, VILLAGE_PARAM_RANGES), tuningGroup('Village sound', host.soundParams, VILLAGE_SOUND_RANGES)] : []),
+  setup: (game) => new VillageHost(game),
+  update: (host, frame) => host.update(frame.dt),
+});

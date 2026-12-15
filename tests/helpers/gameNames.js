@@ -1,8 +1,8 @@
 // Finds a name asked of the game that nothing gives it: `this.g.someMethod()` in a host, after the method was renamed or moved, throws only when that line
-// runs, and the frame guard catches it (#764, #767). The game gives names three ways: a member of `class Game`, `this.x = ...` in it, and an assignment from
-// outside (`g.showForced = ...` in the debug tab, `Object.assign(game, ...)`). A name asked of it is a property read off something that is the game:
-// `this` inside `Game`, `this.g` or `this.game` in another class, a parameter called `g` or `game`, and a `const g = this.g` or `const { a, b } = this.g` of
-// those. Names are read from the code by TypeScript's parser (nothing is type-checked), one file at a time.
+// runs, and the frame guard catches it (#764, #767). The game gives names four ways: a member of `class Game`, `this.x = ...` in it, an assignment from
+// outside (`g.showForced = ...` in the debug tab, `Object.assign(game, ...)`), and a feature's `field` (`defineFeature`, #1885). A name asked of it is a
+// property read off something that is the game: `this` inside `Game`, `this.g` or `this.game` in another class, a parameter called `g` or `game`, and a
+// `const g = this.g` or `const { a, b } = this.g` of those. Names are read from the code by TypeScript's parser (nothing is type-checked), one file at a time.
 import ts from 'typescript';
 import { readFileSync } from 'node:fs';
 
@@ -19,6 +19,8 @@ const ASSIGN = new Set([
   ts.SyntaxKind.BarEqualsToken,
 ]);
 
+const STEPS = new Set([ts.SyntaxKind.PlusPlusToken, ts.SyntaxKind.MinusMinusToken]);
+
 /** Names every object has, so asking the game for one is never a mistake. */
 const OBJECT_NAMES = new Set(['constructor', 'hasOwnProperty', 'toString', 'valueOf', 'toJSON']);
 
@@ -26,9 +28,10 @@ const OBJECT_NAMES = new Set(['constructor', 'hasOwnProperty', 'toString', 'valu
  * What one file gives the game and asks of it: { provides: Set<string>, asks: { name, line }[] }.
  * @param {string} text the file's source
  * @param {{ gameClass?: string, paramsAreGame?: boolean }} [o] the class that is the game, when this file has it; and whether a parameter called `g` or `game` is
- * the game here (in most files `g` is a green channel, a canvas context or a geometry)
+ * the game here (in most files `g` is a green channel, a canvas context or a geometry); and `unaryReads`, whether `!game.x` is a read of `x` (a
+ * feature's needs, #1885) rather than, as the test of names nothing gives still takes it, something that gives the game `x`
  */
-export function readGameNames(text, { gameClass = 'Game', paramsAreGame = true } = {}) {
+export function readGameNames(text, { gameClass = 'Game', paramsAreGame = true, unaryReads = false } = {}) {
   const file = ts.createSourceFile('x.js', text, ts.ScriptTarget.ESNext, true, ts.ScriptKind.JS);
   const provides = new Set();
   const asks = [];
@@ -99,8 +102,11 @@ export function readGameNames(text, { gameClass = 'Game', paramsAreGame = true }
       }
     } else if (ts.isBinaryExpression(node) && ASSIGN.has(node.operatorToken.kind)) {
       providedBy(node.left, ctx, seen);
-    } else if ((ts.isPostfixUnaryExpression(node) || ts.isPrefixUnaryExpression(node)) && node.operand) {
-      providedBy(node.operand, ctx, seen);
+    } else if ((ts.isPostfixUnaryExpression(node) || ts.isPrefixUnaryExpression(node)) && node.operand && (!unaryReads || STEPS.has(node.operator))) {
+      providedBy(node.operand, ctx, seen); // with `unaryReads`, only `game.n++` gives it `n`, and `!game.x` reads `x`
+    } else if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'defineFeature' && ts.isObjectLiteralExpression(node.arguments[0])) {
+      // A feature on the list (core/feature.js, #1885) keeps what its setup made in the game's field it names: Game.load puts it there.
+      for (const p of node.arguments[0].properties) if (ts.isPropertyAssignment(p) && p.name.getText(file) === 'field' && ts.isStringLiteral(p.initializer)) provides.add(p.initializer.text);
     } else if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && node.arguments.length >= 2) {
       const callee = node.expression;
       if (ts.isIdentifier(callee.expression) && callee.expression.text === 'Object' && isGame(node.arguments[0], ctx)) {

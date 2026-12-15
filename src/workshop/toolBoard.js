@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { registerTuning } from '../core/tuning.js';
+import { defineFeature, tuningGroup } from '../core/feature.js';
 import { barnFrame, barnLocal, placeInBarn } from '../world/barn.js';
 import { seen } from '../items/lostThings.js';
 import { holdInView } from '../items/heldView.js';
@@ -22,7 +22,6 @@ export class ToolBoard {
     this.game = game;
     this.params = { ...DEFAULT_TOOL_KIT_PARAMS };
     this.kit = new ToolKit(this.params);
-    registerTuning('Tool kit', this.params, TOOL_KIT_PARAM_RANGES);
     const L = game.world.layout;
     this.spot = barnLocal(L).toolBoard;
     this.floor = game.world.heightAt(L.barn.x, L.barn.z);
@@ -462,3 +461,17 @@ export class ToolBoard {
     return `${this.name(id)}: ${where}`;
   }
 }
+
+// On the feature list (src/features.js, #1885): the tool kit, the board over the bench, the tools in the toolbox and in your hands.
+export const toolBoardFeature = defineFeature({
+  name: 'updateToolBoard',
+  stage: 'world, weather and effects: boards',
+  needs: [
+    'audioHub', 'bench', 'camera', 'companions', 'grassCoverAt', 'handsFull', 'interaction', 'lost', 'openWheel', 'player', 'scene',
+    'toolbox', 'world',
+  ],
+  field: 'toolBoard',
+  tuning: (host) => [tuningGroup('Tool kit', host.params, TOOL_KIT_PARAM_RANGES)],
+  setup: (game) => new ToolBoard(game),
+  update: (host, frame) => host.update(frame.dt),
+});

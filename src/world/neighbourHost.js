@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { createRandom } from '../core/random.js';
-import { registerTuning } from '../core/tuning.js';
+import { defineFeature, tuningGroup } from '../core/feature.js';
 import { Neighbour, DEFAULT_NEIGHBOUR_PARAMS, NEIGHBOUR_PARAM_RANGES, neighbourGate } from './neighbourFarm.js';
 import { NEIGHBOUR_VOICE } from '../npc/neighbourLines.js';
 import { CharacterRig } from '../npc/characterRig.js';
@@ -23,7 +23,6 @@ export class NeighbourHost {
     this.props = game.world.props.neighbourFarm;
     this.shape = game.world.outbuildings.neighbour?.shape ?? null;
     this.params = { ...DEFAULT_NEIGHBOUR_PARAMS };
-    registerTuning('Neighbour', this.params, NEIGHBOUR_PARAM_RANGES);
     this.active = !!this.shape && !!this.props;
     if (!this.active) return;
     this.random = createRandom(game.seed ^ 0x4e1b);
@@ -40,7 +39,6 @@ export class NeighbourHost {
     this.groundY = game.world.groundHeightAt(this.neighbour.x, this.neighbour.z);
     // Her dairy yard's sounds (#965): the milking machine, the tank's compressor, the radio, the barn's sheeting, the herd, the dog, the trough, the tractor.
     this.dairyParams = { ...DEFAULT_DAIRY_SOUND_PARAMS };
-    registerTuning('Neighbour dairy', this.dairyParams, DAIRY_SOUND_PARAM_RANGES);
     this.dairySpots = dairySpots(this.shape);
     this.dairyGround = game.world.groundHeightAt((this.shape.outline.minX + this.shape.outline.maxX) / 2, (this.shape.outline.minZ + this.shape.outline.maxZ) / 2);
     this.dairy = new DairyAudio(game.audioHub, this.dairyParams);
@@ -234,3 +232,20 @@ export class NeighbourHost {
     return `${n.indoors ? 'indoors' : `in the yard, ${n.watching ? `watching ${n.watching.kind}` : 'looking about'}`}; last: ${this.lastEvent}`;
   }
 }
+
+// On the feature list (src/features.js, #1885): the neighbour in her yard over the lane, and her dairy's sounds when her farm is there.
+export const neighbourFeature = defineFeature({
+  name: 'updateNeighbour',
+  stage: 'farm features: lane',
+  needs: [
+    'audioHub', 'camera', 'companions', 'daylight', 'hud', 'models', 'notice', 'player', 'roles', 'scene', 'seed', 'trafficHost', 'weather',
+    'world',
+  ],
+  field: 'neighbourHost',
+  tuning: (host) => [
+    tuningGroup('Neighbour', host.params, NEIGHBOUR_PARAM_RANGES),
+    ...(host.active ? [tuningGroup('Neighbour dairy', host.dairyParams, DAIRY_SOUND_PARAM_RANGES)] : []),
+  ],
+  setup: (game) => new NeighbourHost(game),
+  update: (host, frame) => host.update(frame.dt),
+});

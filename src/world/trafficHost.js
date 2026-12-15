@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { createRandom } from '../core/random.js';
-import { registerTuning } from '../core/tuning.js';
+import { defineFeature, tuningGroup } from '../core/feature.js';
 import { stripPoint } from './layout.js';
 import { TurnRoundHost } from './turnRoundHost.js';
 import { Traffic, DEFAULT_TRAFFIC_PARAMS, TRAFFIC_PARAM_RANGES, visitPlaces, LANE_KINDS, VISITOR_KINDS } from './traffic.js';
@@ -36,17 +36,12 @@ export class TrafficHost {
     const world = game.world;
     this.gates = world.props.gates;
     this.params = { ...DEFAULT_TRAFFIC_PARAMS };
-    registerTuning('Traffic', this.params, TRAFFIC_PARAM_RANGES);
-    registerTuning('Gates', world.props.gateParams, GATE_PARAM_RANGES);
     this.mindParams = { ...DEFAULT_GATE_MIND_PARAMS };
-    registerTuning('Girls and the grid gate', this.mindParams, GATE_MIND_RANGES);
     this.minder = new GateMinder(this.mindParams);
     this.places = visitPlaces(world.layout);
     // The post (#122): Bev, her round and the van's sound, and the running joke with Jess the farm keeps (postRound.js).
     this.postParams = { ...DEFAULT_POST_PARAMS };
-    registerTuning('Post', this.postParams, POST_PARAM_RANGES);
     this.vanSoundParams = { ...DEFAULT_VAN_SOUND };
-    registerTuning('Van sound', this.vanSoundParams, VAN_SOUND_RANGES);
     this.traffic = new Traffic({ places: this.places, params: this.params, random: createRandom(game.seed ^ 0x7a11c), postParams: this.postParams });
     this.van = new VanAudio(game.audioHub, this.vanSoundParams);
     this.postSounds = new CompanionSounds(game.audioHub, { voiceBank: POSTIE_VOICE.voiceBank });
@@ -57,7 +52,6 @@ export class TrafficHost {
     this.bevLast = new Map(); // line kind -> the text, so it isn't said twice running
     this.gridAlong = null; // the van's distance to the cattle grid last frame, for its axles' rattle
     this.kidsParams = { ...DEFAULT_KIDS_PARAMS };
-    registerTuning('Kids on the lane', this.kidsParams, KIDS_PARAM_RANGES);
     this.kids = new Kids({ places: this.places, params: this.kidsParams, random: createRandom(game.seed ^ 0x61d5) });
     this.view = new TrafficView(game.scene, (x, z) => world.groundHeightAt(x, z), game.models.companion, (object) => {
       const restore = showHidden(object); // three.js prepares only what it would draw
@@ -516,3 +510,25 @@ export class TrafficHost {
 }
 
 export { LANE_KINDS, VISITOR_KINDS };
+
+// On the feature list (src/features.js, #1885): the lane's traffic, the visitors and the two gates.
+export const trafficFeature = defineFeature({
+  name: 'updateTraffic',
+  stage: 'farm features: lane',
+  needs: [
+    'RAPIER', 'audioHub', 'camera', 'companions', 'daylight', 'drag', 'farm', 'farmSeed', 'hud', 'interaction', 'looksAhead', 'market',
+    'models', 'notice', 'physics', 'player', 'refreshMarketViews', 'renderer', 'roles', 'scene', 'seed', 'spares', 'specsById', 'units',
+    'updateSmokeScale', 'weather', 'world',
+  ],
+  field: 'trafficHost',
+  tuning: (host) => [
+    tuningGroup('Traffic', host.params, TRAFFIC_PARAM_RANGES),
+    tuningGroup('Gates', host.g.world.props.gateParams, GATE_PARAM_RANGES),
+    tuningGroup('Girls and the grid gate', host.mindParams, GATE_MIND_RANGES),
+    tuningGroup('Post', host.postParams, POST_PARAM_RANGES),
+    tuningGroup('Van sound', host.vanSoundParams, VAN_SOUND_RANGES),
+    tuningGroup('Kids on the lane', host.kidsParams, KIDS_PARAM_RANGES),
+  ],
+  setup: (game) => new TrafficHost(game),
+  update: (host, frame) => host.update(frame.dt),
+});
