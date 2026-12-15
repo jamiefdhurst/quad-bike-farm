@@ -2,6 +2,7 @@
 // them), and what the girls make of it all. game.js builds it and calls update(); the debug panel and the console use the debug* methods.
 
 import * as THREE from 'three';
+import { TUNE } from '../core/tuning.js';
 import { createRandom } from '../core/random.js';
 import { defineFeature, tuningGroup } from '../core/feature.js';
 import { stripPoint } from './layout.js';
@@ -522,12 +523,12 @@ export const trafficFeature = defineFeature({
   ],
   field: 'trafficHost',
   tuning: (host) => [
-    tuningGroup('Traffic', host.params, TRAFFIC_PARAM_RANGES),
-    tuningGroup('Gates', host.g.world.props.gateParams, GATE_PARAM_RANGES),
-    tuningGroup('Girls and the grid gate', host.mindParams, GATE_MIND_RANGES),
-    tuningGroup('Post', host.postParams, POST_PARAM_RANGES),
-    tuningGroup('Van sound', host.vanSoundParams, VAN_SOUND_RANGES),
-    tuningGroup('Kids on the lane', host.kidsParams, KIDS_PARAM_RANGES),
+    tuningGroup(TUNE.world, 'Traffic', host.params, TRAFFIC_PARAM_RANGES),
+    tuningGroup(TUNE.world, 'Gates', host.g.world.props.gateParams, GATE_PARAM_RANGES),
+    tuningGroup(TUNE.world, 'Girls and the grid gate', host.mindParams, GATE_MIND_RANGES),
+    tuningGroup(TUNE.world, 'Post', host.postParams, POST_PARAM_RANGES),
+    tuningGroup(TUNE.world, 'Van sound', host.vanSoundParams, VAN_SOUND_RANGES),
+    tuningGroup(TUNE.world, 'Kids on the lane', host.kidsParams, KIDS_PARAM_RANGES),
   ],
   setup: (game) => new TrafficHost(game),
   update: (host, frame) => host.update(frame.dt),

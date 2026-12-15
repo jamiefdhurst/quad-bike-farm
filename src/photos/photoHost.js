@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createRandom } from '../core/random.js';
-import { registerTuning } from '../core/tuning.js';
+import { registerTuning, TUNE } from '../core/tuning.js';
 import { DEFAULT_PHOTO_PARAMS, PHOTO_PARAM_RANGES, PhotoWall, inFrame, photoReaction, isBlank, clockText } from './photos.js';
 import { PhotoBoardView } from './photoBoard.js';
 import { DEFAULT_PHOTO_MODE_PARAMS, PHOTO_MODE_RANGES, PhotoCam, pngSize, pngName } from './photoMode.js';
@@ -30,10 +30,10 @@ export class PhotoHost {
     this.flashEl = document.createElement('div');
     this.flashEl.id = 'photo-flash';
     document.body.appendChild(this.flashEl);
-    registerTuning('Photos', this.params, PHOTO_PARAM_RANGES);
+    registerTuning(TUNE.items, 'Photos', this.params, PHOTO_PARAM_RANGES);
     this.modeParams = { ...DEFAULT_PHOTO_MODE_PARAMS };
     this.cam = new PhotoCam(this.modeParams);
-    registerTuning('Photo mode', this.modeParams, PHOTO_MODE_RANGES);
+    registerTuning(TUNE.items, 'Photo mode', this.modeParams, PHOTO_MODE_RANGES);
     this.modeActive = false; // photo mode: the world stands still and the camera flies free (8)
     this.hudHidden = false;
     this.girlsPosing = false;

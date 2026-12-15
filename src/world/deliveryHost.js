@@ -7,7 +7,7 @@
 
 import * as THREE from 'three';
 import { createRandom } from '../core/random.js';
-import { registerTuning } from '../core/tuning.js';
+import { registerTuning, TUNE } from '../core/tuning.js';
 import { Visit, VISITOR_KINDS } from './traffic.js';
 import { planDelivery, RIG } from './deliveryRoute.js';
 import { LORRY_PLAN, fromPlan } from './layout.js';
@@ -43,7 +43,7 @@ export class DeliveryHost {
     this.build = build;
     this.join = join;
     this.params = params ?? { ...DEFAULT_DELIVERY_PARAMS }; // a collection (collectionHost.js) shares the delivery's, tuned once
-    if (!params) registerTuning('Vehicle mover', this.params, DELIVERY_PARAM_RANGES);
+    if (!params) registerTuning(TUNE.world, 'Vehicle mover', this.params, DELIVERY_PARAM_RANGES);
     this.random = createRandom(game.seed ^ 0xde11);
     this.visit = null;
     this.record = null; // the bought record she is bringing

@@ -6,7 +6,7 @@
 
 import * as THREE from 'three';
 import { createRandom } from '../core/random.js';
-import { registerTuning } from '../core/tuning.js';
+import { registerTuning, TUNE } from '../core/tuning.js';
 import { Visit, VISITOR_KINDS } from './traffic.js';
 import { rigSite, RIG, toWorld, onDeck } from './rollingRoadSite.js';
 import { buildRollingRoadModel, poseRamp, spinRollers, setRunning, packPost } from './rollingRoadModel.js';
@@ -28,7 +28,7 @@ export class RollingRoadHost {
     this.g = game;
     this.t = traffic;
     this.params = { ...DEFAULT_ROAD_PARAMS };
-    registerTuning('Rolling road', this.params, ROAD_PARAM_RANGES);
+    registerTuning(TUNE.world, 'Rolling road', this.params, ROAD_PARAM_RANGES);
     this.log = new RoadLog(this.params);
     this.random = createRandom(game.seed ^ 0x2d0a);
     this.visit = null;
@@ -37,7 +37,7 @@ export class RollingRoadHost {
     this.van = new VanAudio(game.audioHub, traffic.vanSoundParams);
     this.grid = { gridAlong: null };
     this.smokeParams = { ...TUNER_SMOKE };
-    registerTuning('Tuner smoke', this.smokeParams, SMOKE_PARAM_RANGES);
+    registerTuning(TUNE.world, 'Tuner smoke', this.smokeParams, SMOKE_PARAM_RANGES);
     this.smoke = null;
     this.tailVel = new THREE.Vector3();
     this.state = 'away'; // away, coming, set, closing, leaving

@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineFeature, FeatureList, tuningGroup, breakdownStage } from '../src/core/feature.js';
+import { TUNE } from '../src/core/tuning.js';
 import { FeatureGuard } from '../src/core/featureGuard.js';
 import { FEATURES, FRAME_POINTS } from '../src/features.js';
 import { standInGame } from './helpers/standInGame.js';
@@ -93,13 +94,13 @@ describe('the feature list', () => {
     const game = {};
     const params = { speed: 1 };
     const list = new FeatureList([
-      feature('a', 'farm features: a', { field: 'aHost', setup: () => (order.push('a'), { params }), tuning: (h) => [tuningGroup('A', h.params, { speed: [0, 2, 0.1] })] }),
+      feature('a', 'farm features: a', { field: 'aHost', setup: () => (order.push('a'), { params }), tuning: (h) => [tuningGroup(TUNE.world, 'A', h.params, { speed: [0, 2, 0.1] })] }),
       feature('b', 'girls: c', { setup: (g) => (order.push(`b saw ${!!g.aHost}`), 'b host') }),
     ], POINTS);
-    list.setUp(game, (name, p, ranges) => registered.push([name, p, ranges]));
+    list.setUp(game, (category, name, p, ranges) => registered.push([category, name, p, ranges]));
     expect(order).toEqual(['a', 'b saw true']);
     expect(game.aHost).toEqual({ params });
-    expect(registered).toEqual([['A', params, { speed: [0, 2, 0.1] }]]);
+    expect(registered).toEqual([[TUNE.world, 'A', params, { speed: [0, 2, 0.1] }]]);
   });
 
   it('hands each update what its setup made and the one frame object, and makes no function for it each frame', () => {

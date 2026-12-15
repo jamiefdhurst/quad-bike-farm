@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { registerTuning } from '../core/tuning.js';
+import { registerTuning, TUNE } from '../core/tuning.js';
 import { DEFAULT_CLOTH_WIND_PARAMS, CLOTH_WIND_PARAM_RANGES, stillCloth, clothStep, flapAngles, flapWeights, flapPivots, SIDES } from './clothWind.js';
 import { airPast } from './ponytail.js';
 
@@ -23,7 +23,7 @@ let shared = null;
 export function clothWindParams() {
   if (shared) return shared;
   shared = { ...DEFAULT_CLOTH_WIND_PARAMS };
-  registerTuning('Cloth in the wind', shared, CLOTH_WIND_PARAM_RANGES);
+  registerTuning(TUNE.girlsThemselves, 'Cloth in the wind', shared, CLOTH_WIND_PARAM_RANGES);
   return shared;
 }
 

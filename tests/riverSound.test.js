@@ -5,7 +5,8 @@ import { Track } from '../src/world/track.js';
 import { riverHeard, nearestRiver, dayBirds, DEFAULT_RIVER_SOUND_PARAMS as P, RIVER_SOUND_RANGES } from '../src/world/riverBed.js';
 import { RiverAudio } from '../src/audio/riverAudio.js';
 import { DEFAULT_SOUND_PARAMS, SOUND_PARAM_RANGES } from '../src/audio/audioParams.js';
-import { TUNE_CATEGORIES } from '../src/debug/tuneCategories.js';
+import { TUNE } from '../src/core/tuning.js';
+import { categoryInSource } from './helpers/tuneSource.js';
 
 // The river's sound (#999): from its nearest point, loudest at the crossing, louder when the stream is up and in rain, nothing from 40 m; and by day the
 // rooks, the wagtail, the moorhen and the willows. Nothing here makes a sound: the audio is a stand-in that only counts what it was asked to start.
@@ -92,7 +93,7 @@ describe('where the river is heard from (#999)', () => {
 
   it('has its tunables with ranges, in the Tune tab, and its volumes in the sound\'s', () => {
     for (const k of Object.keys(P)) expect(RIVER_SOUND_RANGES[k], k).toHaveLength(3);
-    expect(Object.values(TUNE_CATEGORIES).flat()).toContain('River sound');
+    expect(categoryInSource('River sound')).toBe(TUNE.world);
     for (const k of ['riverVolume', 'riverBirdVolume']) {
       expect(DEFAULT_SOUND_PARAMS[k]).toBeGreaterThan(0);
       expect(SOUND_PARAM_RANGES[k]).toHaveLength(3);

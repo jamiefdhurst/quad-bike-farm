@@ -21,7 +21,7 @@ import { placeOnShelf } from '../world/bottleShelf.js';
 import { barnFrame, barnLocal } from '../world/barn.js';
 import { BOTTLE_NAMES } from './bottle.js';
 import { BONNET_PARAMS, BONNET_PARAM_RANGES, HELD_ACTS, atFront, bonnetPress, bonnetPrompt, engineAccess, whoShouts, SEAT_PARAMS, SEAT_PARAM_RANGES, atBack, seatAccess, seatPress, seatPrompt, seatRideBlock, bedAccess, bedPrompt, bedPress } from '../vehicle/bonnet.js';
-import { registerTuning } from '../core/tuning.js';
+import { registerTuning, TUNE } from '../core/tuning.js';
 import { BAY, bayKind } from '../vehicle/engineBay.js';
 
 /** Jess's rocks of a quad, as shares of rockImpulse: a start, two full swings, and a check that leaves it still. */
@@ -29,13 +29,13 @@ const ROCKS = [0.5, -1, 1, -0.5];
 
 export class ToolsHost {
   constructor(game) {
-    registerTuning('Bonnet', BONNET_PARAMS, BONNET_PARAM_RANGES); // the Tor's and the Crag's, shared (vehicle/bonnet.js)
-    registerTuning('Quad seat', SEAT_PARAMS, SEAT_PARAM_RANGES); // every four-wheeled quad's, shared (vehicle/bonnet.js, #922)
+    registerTuning(TUNE.driving, 'Bonnet', BONNET_PARAMS, BONNET_PARAM_RANGES); // the Tor's and the Crag's, shared (vehicle/bonnet.js)
+    registerTuning(TUNE.driving, 'Quad seat', SEAT_PARAMS, SEAT_PARAM_RANGES); // every four-wheeled quad's, shared (vehicle/bonnet.js, #922)
     this.g = game;
     this.view = new DipView(game.camera); // the dipstick and the tank's neck in front of you, built with the game (#1806)
     // Getting down to look: by a wheel, under the engine, at the bowl (npc/lookingLow.js, #197), and Amy's walk-round before she gets on.
     this.lowLookParams = { ...DEFAULT_LOW_LOOK_PARAMS };
-    registerTuning('Getting down to look', this.lowLookParams, LOW_LOOK_PARAM_RANGES);
+    registerTuning(TUNE.girlsMoving, 'Getting down to look', this.lowLookParams, LOW_LOOK_PARAM_RANGES);
     for (const c of game.companions ?? []) Object.assign(c, { lowLookParams: this.lowLookParams, walkRoundLook: () => this.walkRoundAhead(c) });
   }
 

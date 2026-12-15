@@ -32,7 +32,7 @@ import { leafCover, WINTER_TINTS } from './autumn.js';
 import { applyAutumnTint } from './autumnView.js';
 import { surfaceFeel, DEFAULT_SURFACE_PARAMS, SURFACE_PARAM_RANGES } from './surfaces.js';
 import { DEFAULT_SQUEAL_PARAMS, SQUEAL_PARAM_RANGES } from '../vehicle/tyreSqueal.js';
-import { registerTuning } from '../core/tuning.js';
+import { registerTuning, TUNE } from '../core/tuning.js';
 import { skyAt } from './daylight.js';
 import { StreamLevel, STREAM_PARAM_RANGES } from './streamLevel.js';
 import { riverHeard, DEFAULT_RIVER_SOUND_PARAMS, RIVER_SOUND_RANGES } from './riverBed.js';
@@ -67,29 +67,29 @@ export class World {
     this.hutShape = hutShape(layout); // the shepherd's hut on the hill (hut.js), or null
 
     this.streamLevel = new StreamLevel(); // how high the stream stands after rain (streamLevel.js)
-    registerTuning('Stream', this.streamLevel.params, STREAM_PARAM_RANGES);
+    registerTuning(TUNE.world, 'Stream', this.streamLevel.params, STREAM_PARAM_RANGES);
     this.riverSoundParams = { ...DEFAULT_RIVER_SOUND_PARAMS }; // how the river sounds (riverBed.js, #999)
-    registerTuning('River sound', this.riverSoundParams, RIVER_SOUND_RANGES);
+    registerTuning(TUNE.world, 'River sound', this.riverSoundParams, RIVER_SOUND_RANGES);
     this.woodsSoundParams = { ...DEFAULT_WOODS_SOUND_PARAMS }; // how Hollow Wood sounds (woodsBed.js, #980)
-    registerTuning('Woods sound', this.woodsSoundParams, WOODS_SOUND_RANGES);
+    registerTuning(TUNE.world, 'Woods sound', this.woodsSoundParams, WOODS_SOUND_RANGES);
     this.pitSoundParams = { ...DEFAULT_PIT_SOUND_PARAMS }; // how the gravel pit sounds (pitBed.js, #1005)
-    registerTuning('Pit sound', this.pitSoundParams, PIT_SOUND_RANGES);
+    registerTuning(TUNE.world, 'Pit sound', this.pitSoundParams, PIT_SOUND_RANGES);
     this.streamStarted = false;
     this.streamEvent = null; // 'up' or 'down' on the frame the stream crossed the line, for the girls
 
     this.surfaceParams = { ...DEFAULT_SURFACE_PARAMS };
-    registerTuning('Surfaces', this.surfaceParams, SURFACE_PARAM_RANGES);
+    registerTuning(TUNE.world, 'Surfaces', this.surfaceParams, SURFACE_PARAM_RANGES);
     this.dustParams = { ...DEFAULT_DUST_PARAMS }; // the cloud a quad throws up on dry stubble (dust.js)
-    registerTuning('Dust', this.dustParams, DUST_PARAM_RANGES);
+    registerTuning(TUNE.world, 'Dust', this.dustParams, DUST_PARAM_RANGES);
     this.squealParams = { ...DEFAULT_SQUEAL_PARAMS }; // tyres squealing on the tarmac (vehicle/tyreSqueal.js), for the ride sounds
-    registerTuning('Tyre squeal', this.squealParams, SQUEAL_PARAM_RANGES);
+    registerTuning(TUNE.driving, 'Tyre squeal', this.squealParams, SQUEAL_PARAM_RANGES);
 
     this.barnParams = { ...DEFAULT_BARN_PARAMS };
-    registerTuning('Barn', this.barnParams, BARN_PARAM_RANGES);
+    registerTuning(TUNE.world, 'Barn', this.barnParams, BARN_PARAM_RANGES);
 
     // The buildings she walks round rather than into (npc/detour.js): the barn, with its doorway, and the field shed.
     this.detourParams = { ...DEFAULT_DETOUR_PARAMS };
-    registerTuning('Walking round buildings', this.detourParams, DETOUR_PARAM_RANGES);
+    registerTuning(TUNE.girlsMoving, 'Walking round buildings', this.detourParams, DETOUR_PARAM_RANGES);
     const sh = layout.fieldShed;
     this.detourBuildings = [
       ...detourBoxes(layout),
@@ -112,7 +112,7 @@ export class World {
 
     this.sky = new Sky(scene, renderer, { ...SKY_PARAMS });
     this.sky.graphics = graphics;
-    registerTuning('Sky', this.sky.params, SKY_RANGES);
+    registerTuning(TUNE.world, 'Sky', this.sky.params, SKY_RANGES);
 
     // Tyres wear the fields (groundWear.js); the yard, the barn floors, the roads and the stone tracks are hard and never do.
     const exempt = (x, z) => {
@@ -121,12 +121,12 @@ export class World {
       return this.inBarn(x, z, 1) || this.outbuildings.builtAt(x, z, 0.5);
     };
     this.wearParams = { ...DEFAULT_WEAR_PARAMS };
-    registerTuning('Ground wear', this.wearParams, WEAR_PARAM_RANGES);
+    registerTuning(TUNE.world, 'Ground wear', this.wearParams, WEAR_PARAM_RANGES);
     this.wear = timed('world · wear', () => new WearTiles({ bounds: this.fields.wearBounds, ground: groundBounds(layout), exempt, soak: this.fields.soakAt, lane: this.fields.laneAt, params: this.wearParams }));
 
     // Mud the tyres carry onto the road (roadMud.js), on a fine grid over the tarmac.
     this.roadMudParams = { ...DEFAULT_ROAD_MUD_PARAMS };
-    registerTuning('Road mud', this.roadMudParams, ROAD_MUD_PARAM_RANGES);
+    registerTuning(TUNE.world, 'Road mud', this.roadMudParams, ROAD_MUD_PARAM_RANGES);
     const grid = (bounds) => new RoadMud({ bounds, tarmacAt: this.fields.tarmacAt, params: this.roadMudParams });
     // One grid for each stretch of road you can ride: the farm road with its hardstanding, the lane you can ride (its `open` stretch), and the
     // village's ground (the lane's grid takes the mouth of its street). The first is `main`, the grid the ground shader shows.
@@ -143,7 +143,7 @@ export class World {
     this.roadMud = grids.length ? new RoadMudSet(grids) : null;
     // How wet the tarmac is, for the shine (roadWet.js): rain wets it at once and it dries over many minutes, in patches.
     this.roadWetParams = { ...DEFAULT_ROAD_WET_PARAMS };
-    registerTuning('Wet road', this.roadWetParams, ROAD_WET_PARAM_RANGES);
+    registerTuning(TUNE.world, 'Wet road', this.roadWetParams, ROAD_WET_PARAM_RANGES);
     this.roadWet = new RoadWet({ params: this.roadWetParams });
     this.roadWetStarted = false;
 
@@ -151,7 +151,7 @@ export class World {
     else if (winter) applyAutumnTint(models, WINTER_TINTS); // the leaves dull and dark in winter (seasons.js) // before anything is built from the models
     // The ground is drawn in tiles (groundTiles.js): those round where you start are built now, behind the start screen, and the rest as you move.
     this.groundParams = { ...DEFAULT_GROUND_PARAMS };
-    registerTuning('Ground tiles', this.groundParams, GROUND_PARAM_RANGES);
+    registerTuning(TUNE.world, 'Ground tiles', this.groundParams, GROUND_PARAM_RANGES);
     const ctx = { scene, physics, RAPIER, renderer, models, layout, grid: this.cattleGrid, heights: this.heights, track: this.track, wear: this.wear, fields: this.fields, roads: this.roads, roadMud: this.roadMud?.main, drawDistance: this.drawDistance, autumn, params: this.groundParams, groundHeights }; // groundHeights: the 1 m grid, if the workers worked it out (groundSampler.js)
     this.terrain = timed('world · terrain', () => createTerrain(ctx));
     this.groundFromWorkers = !!groundHeights; // the 1 m grid came from the workers (groundSampler.js), for the panel and `perf`
@@ -163,16 +163,16 @@ export class World {
 
     // A skin of ice on the track's puddles on a frosty day (puddleIce.js): wheels crack it and break it.
     this.puddleIceParams = { ...DEFAULT_PUDDLE_ICE_PARAMS };
-    registerTuning('Puddle ice', this.puddleIceParams, PUDDLE_ICE_PARAM_RANGES);
+    registerTuning(TUNE.world, 'Puddle ice', this.puddleIceParams, PUDDLE_ICE_PARAM_RANGES);
     this.puddleIce = new PuddleIce(this.heights.puddles, layout.puddleRadius, this.puddleIceParams);
     this.puddleIceView = new PuddleIceView(this.props.puddles ?? [], this.puddleIce);
     this.puddleIceStarted = false;
     // And on the ponds, and along the edges of the river and the stream in a hard frost, never their middles (pondIce.js, #248).
     this.pondIceParams = { ...DEFAULT_POND_ICE_PARAMS };
-    registerTuning('Pond ice', this.pondIceParams, POND_ICE_PARAM_RANGES);
+    registerTuning(TUNE.world, 'Pond ice', this.pondIceParams, POND_ICE_PARAM_RANGES);
     this.pondIce = new PondIce(farmPonds(layout, this.heights), this.pondIceParams);
     this.riverIceParams = { ...DEFAULT_RIVER_ICE_PARAMS };
-    registerTuning('River ice', this.riverIceParams, RIVER_ICE_PARAM_RANGES);
+    registerTuning(TUNE.world, 'River ice', this.riverIceParams, RIVER_ICE_PARAM_RANGES);
     this.riverIce = new RiverIce(farmRivers(this.heights), this.riverIceParams);
     this.ice = new IceSet([this.puddleIce, this.pondIce, this.riverIce]); // what a wheel reads (vehicle/quad.js)
     this.pondIceView = new PondIceView(scene, this.pondIce, this.heights);

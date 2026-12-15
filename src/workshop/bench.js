@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { PARTS } from './spares.js';
 import { canPull, engineName, fitEngine, fitIndex, pullEngine, unitFamily } from '../vehicle/engineSwap.js';
 import { SHED_JOBS, SHED_JOB_KINDS, shedJobWhyNot, shedLook } from './shedJobs.js';
-import { registerTuning } from '../core/tuning.js';
+import { registerTuning, TUNE } from '../core/tuning.js';
 import { hasCarb } from '../vehicle/faults.js';
 import { CARRY_ON, CHAIN_HANG, HeldPart, PART_NAMES, PART_OF_JOB, PART_READINGS, PLUG_GAP, PUT_CHOICES, partReading, putText } from './heldPart.js';
 import { PartShelf, turnPart } from './partModels.js';
@@ -40,8 +40,8 @@ export class Bench {
     this.hidden = []; // what else the camera carried, hidden while you hold the part up
     this.serviceParams = { ...DEFAULT_SERVICE_PARAMS };
     this.services = new Map(); // unit id -> the full service under way on it (it carries on if you step away and come back)
-    registerTuning('Workshop bench', this.params, BENCH_PARAM_RANGES);
-    registerTuning('Service', this.serviceParams, SERVICE_PARAM_RANGES);
+    registerTuning(TUNE.items, 'Workshop bench', this.params, BENCH_PARAM_RANGES);
+    registerTuning(TUNE.items, 'Service', this.serviceParams, SERVICE_PARAM_RANGES);
     // Something to look at to start work: a box over the bench top.
     const b = game.world.layout.bench;
     this.proxy = new THREE.Mesh(new THREE.BoxGeometry(b.length, 0.5, b.depth + 0.4), new THREE.MeshBasicMaterial({ visible: false }));

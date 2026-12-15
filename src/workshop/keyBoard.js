@@ -1,4 +1,5 @@
 import './sparesShelf.css';
+import { TUNE } from '../core/tuning.js';
 import './keyBoard.css';
 import * as THREE from 'three';
 import { createRandom } from '../core/random.js';
@@ -342,7 +343,7 @@ export const keyBoardFeature = defineFeature({
     'audioHub', 'companions', 'farmSeed', 'grassCoverAt', 'hud', 'interaction', 'lost', 'player', 'riddenUnit', 'scene', 'units', 'world',
   ],
   field: 'keyBoard',
-  tuning: (host) => [tuningGroup('Keys', host.params, KEY_PARAM_RANGES)],
+  tuning: (host) => [tuningGroup(TUNE.items, 'Keys', host.params, KEY_PARAM_RANGES)],
   setup: (game) => new KeyBoard(game),
   update: (host, frame) => host.update(frame.dt),
 });

@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { sampleMove } from './poseMoves.js';
 import { gateAhead, climbStyle, climbPlan, GATE_MOVES, GateClimb, DEFAULT_CLIMB_PARAMS, CLIMB_PARAM_RANGES } from './gateClimb.js';
-import { registerTuning } from '../core/tuning.js';
+import { registerTuning, TUNE } from '../core/tuning.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const _h = new THREE.Vector3();
@@ -14,7 +14,7 @@ const STOOD = new THREE.Vector3(0, 0.9, 0); // her hips stood, for a stand-in gi
 /** The climb's tuning both girls share, registered once (girlGround.js makes it with her walk's). */
 export function makeClimbParams() {
   const params = { ...DEFAULT_CLIMB_PARAMS };
-  registerTuning('Over a gate', params, CLIMB_PARAM_RANGES);
+  registerTuning(TUNE.girlsMoving, 'Over a gate', params, CLIMB_PARAM_RANGES);
   return params;
 }
 

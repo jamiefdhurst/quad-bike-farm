@@ -4,7 +4,7 @@
 // drawn where it is (items/slungCoat.js) and kept by the save (farm/farmState.js captureGirls).
 
 import * as THREE from 'three';
-import { registerTuning } from '../core/tuning.js';
+import { registerTuning, TUNE } from '../core/tuning.js';
 import { Sleeves, SLEEVE_PARAM_RANGES, isHot, isWorking, rollsUp } from './sleeves.js';
 import { buildSlungCoat } from '../items/slungCoat.js';
 
@@ -16,7 +16,7 @@ export class LayersHost {
     this.sleeves = new Sleeves();
     this.slungModels = {}; // coat id -> { key, model }: the coat drawn where it was left
     this.rackTops = new WeakMap(); // unit -> its front rack's empty (or null), found once rather than walking its model each frame
-    registerTuning('Sleeves up', this.sleeves.p, SLEEVE_PARAM_RANGES);
+    registerTuning(TUNE.girlsMoving, 'Sleeves up', this.sleeves.p, SLEEVE_PARAM_RANGES);
   }
 
   girl(id) {

@@ -3,7 +3,7 @@
 // back up the road you came along facing home, and fades back in. The girl with you says why; alone, you get one toast. The rules are world/turnRound.js.
 
 import { TurnRound, turnRoundLines, DEFAULT_TURN_ROUND_PARAMS, TURN_ROUND_PARAM_RANGES } from './turnRound.js';
-import { registerTuning } from '../core/tuning.js';
+import { registerTuning, TUNE } from '../core/tuning.js';
 import { TURN_ROUND_TOAST, TURN_ROUND_MOOR_TOAST } from '../npc/turnRoundLines.js';
 
 const WITH_YOU = 25; // m: a girl on foot this close is with you
@@ -14,7 +14,7 @@ export class TurnRoundHost {
     this.game = game;
     const layout = game.world.layout;
     this.params = { ...DEFAULT_TURN_ROUND_PARAMS };
-    registerTuning('Turn round', this.params, TURN_ROUND_PARAM_RANGES);
+    registerTuning(TUNE.world, 'Turn round', this.params, TURN_ROUND_PARAM_RANGES);
     this.state = null;
     if (layout.turnRound) {
       const net = game.world.roads;

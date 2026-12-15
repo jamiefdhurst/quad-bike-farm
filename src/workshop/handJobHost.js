@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { registerTuning } from '../core/tuning.js';
+import { registerTuning, TUNE } from '../core/tuning.js';
 import { HandJob, HAND, DEFAULT_HAND_JOB_PARAMS, HAND_JOB_PARAM_RANGES, WHEEL_JOB_KINDS, BRAKE_JOB_KINDS, jobSpec, jobWheel, wheelWords, handedTool, isSpanner, yardFilter } from './handJob.js';
 import { BenchJob, JOBS } from './benchJobs.js';
 import { TOOL_BY_ID } from '../items/toolKit.js';
@@ -59,7 +59,7 @@ export class HandJobHost {
     this.game = game;
     this.bench = bench;
     this.params = { ...DEFAULT_HAND_JOB_PARAMS };
-    registerTuning('Jobs by hand', this.params, HAND_JOB_PARAM_RANGES);
+    registerTuning(TUNE.items, 'Jobs by hand', this.params, HAND_JOB_PARAM_RANGES);
     this.hand = null; // the HandJob under way
     this.unit = null;
     this.proxies = {}; // part key -> its proxy, made the first time a job needs it and moved to each vehicle's node

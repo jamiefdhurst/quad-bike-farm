@@ -4,7 +4,7 @@
 // the debug panel and the console use the debug* methods.
 
 import * as THREE from 'three';
-import { registerTuning } from '../core/tuning.js';
+import { registerTuning, TUNE } from '../core/tuning.js';
 import { thePhrase } from '../vehicle/names.js';
 import { MOT_PARAMS, MOT_PARAM_RANGES, MotLog, canMot, inBay, inspect, readCondition, sheetLines, whyNotTest, ITEM_NAMES } from '../farm/mot.js';
 import { MotSheet } from './motView.js';
@@ -15,7 +15,7 @@ export class MotHost {
     this.g = game;
     this.props = props;
     this.params = MOT_PARAMS;
-    registerTuning('MOT', this.params, MOT_PARAM_RANGES);
+    registerTuning(TUNE.world, 'MOT', this.params, MOT_PARAM_RANGES);
     this.log = new MotLog(this.params);
     this.sheet = new MotSheet();
     this.run = null; // { unit, left, paid }

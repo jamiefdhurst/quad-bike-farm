@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { TUNE } from '../core/tuning.js';
 import { defineFeature, tuningGroup } from '../core/feature.js';
 import { barnFrame, barnLocal, placeInBarn } from '../world/barn.js';
 import { seen } from '../items/lostThings.js';
@@ -471,7 +472,7 @@ export const toolBoardFeature = defineFeature({
     'toolbox', 'world',
   ],
   field: 'toolBoard',
-  tuning: (host) => [tuningGroup('Tool kit', host.params, TOOL_KIT_PARAM_RANGES)],
+  tuning: (host) => [tuningGroup(TUNE.items, 'Tool kit', host.params, TOOL_KIT_PARAM_RANGES)],
   setup: (game) => new ToolBoard(game),
   update: (host, frame) => host.update(frame.dt),
 });

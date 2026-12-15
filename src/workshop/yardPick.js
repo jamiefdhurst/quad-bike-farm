@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { TUNE } from '../core/tuning.js';
 import { defineFeature, tuningGroup } from '../core/feature.js';
 import { JOBS } from './benchJobs.js';
 import { jobSpec, yardFilter } from './handJob.js';
@@ -208,7 +209,7 @@ export const yardPickFeature = defineFeature({
   stage: 'world, weather and effects: boards',
   needs: ['bench', 'handsFull', 'interaction', 'openWheel', 'player', 'toolBoard', 'toolbox', 'units', 'workshop'],
   field: 'yardPick',
-  tuning: (host) => [tuningGroup('Toolbox in the yard', host.params, YARD_PICK_PARAM_RANGES)],
+  tuning: (host) => [tuningGroup(TUNE.items, 'Toolbox in the yard', host.params, YARD_PICK_PARAM_RANGES)],
   setup: (game) => new YardPick(game),
   update: (host, frame) => host.update(frame.dt),
 });

@@ -6,7 +6,7 @@
 
 import * as THREE from 'three';
 import { createRandom } from '../core/random.js';
-import { registerTuning } from '../core/tuning.js';
+import { registerTuning, TUNE } from '../core/tuning.js';
 import { carryWeight } from '../npc/carrying.js';
 import { towEffect, towLoad } from '../vehicle/towing.js';
 import { Spraying, DEFAULT_SPRAY_PARAMS, SPRAY_PARAM_RANGES, SPRAY_PHASE_TEXT } from './spraying.js';
@@ -40,7 +40,7 @@ export class FieldWorkHost {
     this.sprayNoticeIn = 0; // seconds to the next time the girls notice the mist
     this.sprayStarted = false; // the girls have been told the job has begun
     this.sprayEmptied = false;
-    registerTuning('Spraying', this.sprayParams, SPRAY_PARAM_RANGES);
+    registerTuning(TUNE.items, 'Spraying', this.sprayParams, SPRAY_PARAM_RANGES);
     g.farmMap.spray = g.spray; // the map draws your lines
     g.farmMap.sprayWanted = () => g.jobBoard.has('spray') && !g.spray.done;
     // The hose fills the tank: hold E at the sprayer with the hose in your hand.
@@ -167,7 +167,7 @@ export class FieldWorkHost {
     const hills = dealMolehills(rect, this.harrowParams.moleHills, createRandom((g.farmSeed ^ 0x401e) >>> 0));
     g.harrowView = new HarrowView({ scene: g.scene, harrowing: g.harrow, heightAt: (x, z) => g.world.heightAt(x, z), molehills: hills });
     this.harrowStarted = false; // the girls have been told the job has begun
-    registerTuning('Harrowing', this.harrowParams, HARROW_PARAM_RANGES);
+    registerTuning(TUNE.items, 'Harrowing', this.harrowParams, HARROW_PARAM_RANGES);
     g.farmMap.harrow = g.harrow; // the map draws your lines
     g.farmMap.harrowWanted = () => g.jobBoard.has('harrow') && !g.harrow.done;
   }
@@ -266,9 +266,9 @@ export class FieldWorkHost {
     if (g.jobBoard.has('hay')) g.hay.start();
     g.hayView.refresh();
     this.hayPhase = g.hay.phase;
-    registerTuning('Haymaking', this.hayParams, HAY_PARAM_RANGES);
-    registerTuning('Grass tracks', this.trackParams, TRACKS_PARAM_RANGES);
-    registerTuning('Loading the hay', g.hayLoading.p, HAY_LOADING_PARAM_RANGES);
+    registerTuning(TUNE.items, 'Haymaking', this.hayParams, HAY_PARAM_RANGES);
+    registerTuning(TUNE.world, 'Grass tracks', this.trackParams, TRACKS_PARAM_RANGES);
+    registerTuning(TUNE.girlsDo, 'Loading the hay', g.hayLoading.p, HAY_LOADING_PARAM_RANGES);
     g.interaction.add({
       target: g.hayView.loose,
       isAvailable: () => g.hay.phase === 'load' && !g.handsFull && !g.player.isRiding,
