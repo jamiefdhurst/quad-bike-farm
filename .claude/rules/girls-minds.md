@@ -27,7 +27,7 @@ Settled with Jamie on 4 December 2026 (#1626). Every line, outfit, scene and mec
 
 ## What she decides to do (needs and the chooser)
 
-What a girl does on her own follows from what she wants (`src/npc/needs.js`: warmth, company, excitement, rest, something to do) and is chosen in one place (`src/npc/chooser.js`, run by `updateMinds` in game.js every couple of seconds while she's free). Never give a new thing she does on her own its own timer and `random() < chance`.
+What a girl does on her own follows from what she wants (`src/npc/needs.js`: warmth, company, excitement, rest, something to do) and is chosen in one place (`src/npc/chooser.js`, run by `updateMinds` in `src/npc/mindsHost.js`, a feature on the list, every couple of seconds while she's free). Never give a new thing she does on her own its own timer and `random() < chance`.
 
 **Something a moment later** (a reply line, a hand-over, another go at something) goes through `this.later.add(seconds, fn)` (`src/core/later.ts`), never `setTimeout`: it runs on the game's clock, so it waits through a pause and is dropped at the end of the day, and a test fails on a new `setTimeout` in game.js (#256). Anything that acts when it fires checks again then: she is still `availability().free` (or `{ asked: true }` for your request), the quad is still free, and what she was to do still exists.
 
