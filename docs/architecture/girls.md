@@ -1,0 +1,53 @@
+# The girls
+
+Amy and Jess are the same code with different settings: one model, one set of behaviours and one voice system, each girl with her own name, look, personality, lines and recorded voice (`src/npc/characters.js`). Everything about them is in `src/npc/`, which sits above the vehicles and the world in the layers, so a girl can ask about a quad and the world, and neither asks about her. `.claude/rules/girls-minds.md` has the rules for changing what they do.
+
+A girl is four layers, from the bottom up:
+
+```mermaid
+flowchart TD
+  mind[her mind<br/>needs.js, chooser.js, mindsHost.js<br/>what she wants and chooses] --> body[her body and states<br/>companion.js, stateMachine.js<br/>walking, seated, driving...]
+  body --> rig[her rig<br/>characterRig.js, the pose and IK]
+  mind --> voice[her voice<br/>companionVoice.js, chatter.js<br/>what she says]
+  clothes[her clothes<br/>outfits.js, outfit.js, fitter.js] --> rig
+```
+
+## The companion and her states: `src/npc/companion.js`
+
+`Companion` is one girl in the world: her model and rig, where she is, what she is doing and the requests you can make of her. What she is doing is a small state machine (`src/npc/stateMachine.js`, `this.fsm`): `idle`, `walking`, `pranking`, `starting` (a quad), `mounting`, `seated` and `dismounting`, plus the states for driving, the hay ride, being thrown off and resting, each set brought in from its own module (`src/npc/companionDriving.js`, `src/npc/companionHayRide.js`, `src/npc/companionThrown.js`, `src/npc/companionResting.js`). The other `companion*.js` files are her moves, each a mixin on the class: carrying, climbing, waving, warming her hands, shivering.
+
+- **Requests are methods.** You asking her to do something (ride on the back, drive, come here) is a method on `Companion`, and `getActions()` says which ones your wheel shows now. To add one, add a method and an entry in `getActions()`, plus a state if it needs one.
+- **Whether she is free** (`src/npc/availability.js`). One answer every feature asks, `companion.availability()`, rather than each checking her state and its own flags.
+- **What she looks at** (`src/npc/attention.js`). Each frame she is handed who and what is about, scores each by how much it would catch a real person's eye, and holds her look on one for a moment. What she can see is `src/npc/sight.js`.
+- **Her rig** (`src/npc/characterRig.js`). The skinned model, its bones posed from her state and moves, arms reached with IK (`src/npc/armIK.js`).
+
+Each frame, in the "girls" stage, `Game.frame` calls `Companion.update` with what is around her, and then her voice's update.
+
+## Her mind and needs
+
+- **Needs** (`src/npc/needs.js`). Nine, each 0 (met) to 1 (pressing): `warmth`, `company`, `excitement`, `rest`, `sleep`, `purpose`, `attention`, `hunger` and `dry`. Each builds and is met as she goes about the farm: warmth rises with the chill and is met by an engine, a cab or the barn's roof; company rises with nobody near and is met by you or her friend.
+- **Choosing** (`src/npc/chooser.js`). Features offer what she could do now; each kind of offer says which needs it meets and by how much (`OFFER_KINDS`). Every couple of seconds while she is free she weighs them, the needs each meets times its weight (her taste for it) times a whim, and takes the best if it clears the bar. A new thing a girl decides to do on her own is an offer with an `OFFER_KINDS` entry, never a timer and a random number in its own module.
+- **The host** (`src/npc/mindsHost.js`). `MindsHost.updateMinds` runs in the frame guard: it moves each girl's needs and mood with her day, gathers every feature's offers, and hands the one she takes back to its feature. [The worked example](worked-example-tea.md) follows one offer through.
+- **Her day.** Each girl starts a game with a loose plan (`src/npc/agenda.js`), and what she feels about you and the other girl carries over days: favour (`src/npc/favour.js`), friction and falling out, and what she remembers (`src/npc/memory.js`).
+
+## What she says, and how a line is chosen
+
+- **The lines** (`src/npc/voiceLines.js`, gathering every `*Lines.js` file in `src/npc/`). By situation: each situation (`teaPlace`, `liftThanks`) has a list of lines and a `cooldown`, the least time before the same situation can make her speak again. A line is a string to speak, or `{ sound }` for one of her recorded sounds (a sigh, a laugh). Jess's own lines are in `src/npc/jessLines.js`.
+- **Choosing one** (`src/npc/chatter.js`, `Chatter.pick`). Whether she says anything and what, so she talks now and then but doesn't babble or repeat herself: a quiet gap after she speaks, each situation's cooldown, her chattiness and a chance, and then a line picked at random from those she hasn't said lately (the last half of the list is kept back). `urgent` skips the quiet gap and `force` skips everything.
+- **Saying it** (`src/npc/companionVoice.js`, `CompanionVoice.say`). Waits its turn if someone else is talking or the girls are bickering, says nothing while she naps, then plays the recorded line from her head in 3D, louder the further off you are, with a caption. A line not yet recorded falls back to the browser's voice.
+- **The recordings.** Made by `tools/generate_companion_voice.py` into banks of about a minute each in `public/audio/` (`companion-voice-*.mp3` for Amy, `companion-voice-jess-*.mp3` for Jess, each with a JSON index), fetched and decoded only when a line in one is wanted. `.claude/rules/voice-lines.md` says how to record and commit them.
+- **Banter** (`src/npc/banter.js`, lines in `src/npc/banterLines.js`). The two girls' exchanges: when one can start, which one, played a line at a time with a beat between speakers.
+
+## Her clothes, and how a change is fitted
+
+- **What she wears** (`src/npc/outfits.js`). What each girl has on today, dealt from the day: a polo most days, some days a plaid shirt, a second polo, a shirt and tie, a cardigan or a rugby shirt, and the shorts, boots, coat and the rest.
+- **Making them** (`src/npc/outfit.js`, on the pure builders `src/npc/polo.js`, `src/npc/collar.js`, `src/npc/shorts.js`, `src/npc/tie.js` and `src/npc/garmentMesh.js`). Each piece is cut from her own body data and skinned to her skeleton, and a refit builds only what changed. A fitting is in four parts: her head and hands (`wearHead`), her body garments (`wearBody`), what goes round her waist, legs and feet (`wearFeet`) and the coat's hood (`wearHood`).
+- **A change in play** (`src/npc/fitter.js`). Putting a coat on mid-game must not stall a frame, so the body garments are fitted in a Web Worker: `src/npc/fittingWorker.js` holds her body data and fits them there (`fitBodyRecorded`, each material a recipe and each step needing the page kept for later), and sends back each new mesh's arrays and what changed in the kept ones. The page makes the meshes out of sight and refits her in one go (`refitWithBody`), fitting the parts that need her posed body or her hair as before. The new meshes are made, their mud and shake weights put on, the coat's hood built (`hoodAhead`) and the swap made as turns in one queue both girls share, a few milliseconds a frame in the frame's "building ahead" stage (`src/npc/swapQueue.js`), each swap the first of its frame. Loading, a change of hairstyle and everyone else are fitted on the page (`refitOutfit`), and the worker is given her again (`Fitter.adopt`). Tests in `tests/outfit.test.js`.
+
+## Where to start reading
+
+- **To make a girl do something new on her own:** `OFFER_KINDS` in `src/npc/chooser.js`, a pure module with `offers` and `take` like `src/npc/tea.js`, and `.claude/rules/girls-minds.md`.
+- **To add something you can ask her:** a method and an entry in `getActions()` in `src/npc/companion.js`.
+- **To change what she says:** the `*Lines.js` file for the situation, then re-record (`.claude/rules/voice-lines.md`).
+- **To change why she talks more or less:** `src/npc/chatter.js` and her `chattiness`.
+- **To change what she wears:** `src/npc/outfits.js` for what is dealt, `src/npc/outfit.js` for how it is made; the Wardrobe in the panel (`src/debug/wardrobe.js`) puts any of it on her.

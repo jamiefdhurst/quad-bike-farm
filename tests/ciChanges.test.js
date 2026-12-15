@@ -20,6 +20,8 @@ describe('which pull requests need the tests', () => {
   it('runs them for prose a test reads, and when the list of files is empty', () => {
     expect(needsChecks(['docs/glossary.md'])).toBe(true);
     expect(needsChecks(['docs/game.md', 'docs/tidy.md'])).toBe(true);
+    expect(needsChecks(['docs/architecture/girls.md'])).toBe(true); // a folder the tests list (READ_BY_TESTS_FOLDERS)
+    expect(needsSmoke(['docs/architecture/girls.md'])).toBe(false);
     expect(needsChecks([])).toBe(true);
     expect(needsChecks(['', '  '])).toBe(true);
   });

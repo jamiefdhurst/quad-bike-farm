@@ -6,7 +6,8 @@ import path from 'node:path';
 // some of it out with a grep of their own, and each left some behind (#1321). The words are in tools/oldFarmWords.json, with the lines that
 // name an old place on purpose (`allowed`) and what is still to go (`toGo`, which #1322 empties).
 const LIST = JSON.parse(readFileSync('tools/oldFarmWords.json', 'utf8'));
-const GUIDES = ['docs/game.md', 'docs/how-its-built.md', 'docs/console-and-panel.md'];
+const ARCHITECTURE = readdirSync('docs/architecture').filter((f) => f.endsWith('.md')).map((f) => `docs/architecture/${f}`);
+const GUIDES = ['docs/game.md', 'docs/console-and-panel.md', ...ARCHITECTURE];
 
 const walk = (dir) => readdirSync(dir).flatMap((f) => {
   const p = path.join(dir, f);

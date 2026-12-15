@@ -1,0 +1,72 @@
+# The checks
+
+What tells you a change hasn't broken anything, from the quickest to the slowest, and the tools that run the to-do list. `.claude/rules/checking.md` has the detail and the rules for each.
+
+```mermaid
+flowchart LR
+  edit[a change] --> related[npx vitest related<br/>while building]
+  related --> certify[tools/certify.mjs<br/>lint, npm test, build, smoke]
+  certify --> push[push and post the certificate]
+  push --> ci[CI: Changes, then Unit and Smoke<br/>where not certified]
+  ci --> merge[merge, and a release]
+```
+
+## The unit tests: `tests/`
+
+Vitest, about 900 files, `npm test`. Each file runs in its own worker on every core, about 25 s in all. While building, `npx vitest related --run <changed files>` runs only the tests that import what you changed.
+
+They test the pure modules directly: most of the game's logic is in modules with no Three.js and no DOM (`src/npc/tea.js`, `src/engine/engineModel.js`, `src/world/roads.js`), so a test builds one and asks it questions. Where code lives on a host or the game, a stand-in game stands for it: `tests/helpers/standInGame.js` makes one from a feature's `needs` and throws on anything else it reads, and `tests/villageHost.test.js` shows the pattern. Other helpers build the models in node (`tests/helpers/worldModels.js`, `tests/helpers/vehicleModels.js`), so a test can check a model has no bare blocks (`tests/bareBlocks.test.js`).
+
+Some tests hold the whole game to a rule rather than test one module: no undefined names in `src` (`tests/undefinedNames.test.js`), no name a host asks of the game that it doesn't have (`tests/gameNames.test.js`), every feature's `needs` matching what it reads (`tests/featureList.test.js`), `src/game.js` not growing (`tests/gameSize.test.js`), the layout not moving unannounced (`tests/layoutSame.test.js`), every tuning group having a category (`tests/tuneCategories.test.js`), no real make named outside its line (`tests/noRealMakes.test.js`), and these pages matching the code (`tests/architectureDocs.test.js`). No test makes a sound: `speechSynthesis.speak` is stubbed and the audio muted.
+
+## The lint: `npm run lint`
+
+`tools/lint.mjs` runs ESLint for correctness only (unused names, undefined names, unreachable code, a promise left unhandled), the import layers and cycles (`LAYERS` and `KNOWN_CYCLES` in `eslint.config.js`), `Math.random`, `Date.now` and timers refused in `src`, and a ceiling on repeated code (`.jscpd.json`). What was there before is on lists that only shrink. About 5 s.
+
+## The smoke test: `npm run smoke`
+
+`tools/smoke.mjs` builds the game, opens it in headless Chrome with software GL, clears the start card and plays it, in two parts:
+
+- **Load**: a farm loaded, the weather and time changed, and the **frame budget** measured: you stood at fixed spots, looking each way, and the draw calls and triangles counted (`tools/frameBudget.mjs`), compared with the newest merge's numbers.
+- **Play**: on the dev server, the girls made to choose, the sound run silently, and every girl action, vehicle verb, prompt, ride and scene done (`tools/smokeActions.mjs`). It fails on any `console.error`, page error, NaN, error caught by the frame guard, or anything built in a frame of play that should have been built ahead (`tools/builtInPlay.mjs`), and on the share of the code it reaches falling (`tools/smokeCoverage.mjs`).
+
+Because the frame guard hides an error from the player, the smoke test is the only alarm for one: a smoke failure is never a flake.
+
+## Measuring
+
+- `node tools/perf.mjs` builds the checkout and loads it in Chrome on the Mac's own GPU: frame time, load time, each load step (`--steps`) and what the game allocates (`--alloc`). The console's `perf` gives the same in a running game.
+- `node tools/cost.mjs <name>` builds one piece of the world or one vehicle in node and counts its draw calls, triangles and materials, to measure a new thing against its issue's `Cost:` line.
+- `node tools/shot.mjs` photographs something new in the running game from four sides and close up, for judging a look (`.claude/rules/looks.md`).
+- `node tools/codeHealth.mjs` measures the code's shape (folder sizes, cycles, the biggest classes, imports against the layers), kept in `docs/code-health.json` between checks.
+
+## The certified run: `node tools/certify.mjs`
+
+Before a push, with everything committed, `node tools/certify.mjs` runs what CI would for the branch's changes, in CI's order, stopping at the first failure: `npm test` and the lint, and where the change can reach the game the build and both smoke parts. Only one runs on the Mac at a time; the rest wait their turn. After the push, `node tools/certify.mjs post` puts the result on the commit, so CI skips the jobs it covers.
+
+## CI: `.github/workflows/`
+
+`test.yml` runs on every pull request. Its `Changes` job decides what is needed (`tools/ciChanges.mjs`: prose alone needs nothing, prose a test reads or tests alone need no smoke) and runs the issue check; then `Unit 1/3` to `3/3`, `Smoke load` and `Smoke play` run side by side unless a certificate covers them, and the `Test` gate waits for them all. `version-label.yml` checks the PR has one type label, and `release.yml` releases each merge that changes what ships as `vX.Y.Z`, the bump from the labels (`tools/nextVersion.mjs`).
+
+## The issue tools: `tools/`
+
+The to-do list is the GitHub issues, and these tools run it:
+
+- `tools/nextTodo.mjs`: the next eligible issue, by milestone, leaving out what is held, taken or waiting on another.
+- `tools/issueLint.mjs`: fails an issue that isn't ready (questions left, too big, no **Done when**, a wrong path or console line).
+- `tools/fileIssue.mjs`: files a new issue, linting it first.
+- `tools/issueCheck.mjs`: lists every line of an issue, posts the answers, and says whether a PR may close it; CI fails one that would close it with a line unanswered.
+- `tools/worktree.sh`: a worktree for each issue, so sessions don't work in each other's checkout.
+- `tools/waitMerged.mjs`: waits for a PR to merge, or says why it didn't.
+- `tools/walkIssue.mjs`: adds what only eyes and ears can judge to the walk for its place.
+- `tools/consolePath.sh`: runs a console line against the real tree, so no line is given out untried.
+- `tools/reviewPack.mjs`, `tools/recheckRate.mjs` and `tools/issueCount.mjs`: a review's reading, the rechecks' rate, and what is left in each milestone.
+
+`.claude/commands/todo.md` is how they fit together for one issue.
+
+## Where to start reading
+
+- **To test a pure module:** a test beside one like it, such as `tests/tea.test.js`.
+- **To test code on a host or the game:** `tests/helpers/standInGame.js` and `tests/villageHost.test.js`.
+- **To find why the smoke test failed:** its output names the error and the feature; `tools/smoke.mjs` and `tools/smokeActions.mjs` say what it did.
+- **To find why a frame is slow:** `perf` in the console, then `node tools/perf.mjs`.
+- **To see what CI will run for a change:** `tools/ciChanges.mjs`, or `node tools/certify.mjs`.
