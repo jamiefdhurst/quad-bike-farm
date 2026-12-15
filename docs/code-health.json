@@ -1,0 +1,485 @@
+{
+  "commit": "076d516f",
+  "date": "2026-12-15",
+  "src": {
+    "files": 1191,
+    "lines": 238619
+  },
+  "folderSizes": [
+    {
+      "folder": "world",
+      "files": 274,
+      "lines": 65230
+    },
+    {
+      "folder": "npc",
+      "files": 413,
+      "lines": 55926
+    },
+    {
+      "folder": "vehicle",
+      "files": 209,
+      "lines": 45038
+    },
+    {
+      "folder": "workshop",
+      "files": 43,
+      "lines": 13842
+    },
+    {
+      "folder": ".",
+      "files": 2,
+      "lines": 12426
+    },
+    {
+      "folder": "audio",
+      "files": 47,
+      "lines": 8629
+    },
+    {
+      "folder": "items",
+      "files": 46,
+      "lines": 8197
+    },
+    {
+      "folder": "debug",
+      "files": 18,
+      "lines": 5130
+    },
+    {
+      "folder": "faq",
+      "files": 4,
+      "lines": 4697
+    },
+    {
+      "folder": "effects",
+      "files": 27,
+      "lines": 4001
+    },
+    {
+      "folder": "engine",
+      "files": 23,
+      "lines": 2960
+    },
+    {
+      "folder": "farm",
+      "files": 19,
+      "lines": 2924
+    },
+    {
+      "folder": "console",
+      "files": 5,
+      "lines": 2598
+    },
+    {
+      "folder": "core",
+      "files": 19,
+      "lines": 1467
+    },
+    {
+      "folder": "hud",
+      "files": 6,
+      "lines": 1341
+    },
+    {
+      "folder": "input",
+      "files": 5,
+      "lines": 720
+    },
+    {
+      "folder": "photos",
+      "files": 4,
+      "lines": 706
+    },
+    {
+      "folder": "player",
+      "files": 5,
+      "lines": 681
+    },
+    {
+      "folder": "achievements",
+      "files": 4,
+      "lines": 615
+    },
+    {
+      "folder": "start",
+      "files": 8,
+      "lines": 566
+    },
+    {
+      "folder": "vibration",
+      "files": 4,
+      "lines": 512
+    },
+    {
+      "folder": "interaction",
+      "files": 6,
+      "lines": 413
+    }
+  ],
+  "game": {
+    "lines": 12392,
+    "loadLines": 1417,
+    "loadTunings": 228,
+    "frameGuardRuns": 167,
+    "imports": 429
+  },
+  "classes": [
+    {
+      "file": "src/game.js",
+      "name": "Game",
+      "line": 452,
+      "lines": 11941,
+      "methods": 603,
+      "fields": 542,
+      "longest": {
+        "name": "load",
+        "lines": 1417
+      },
+      "fewReaders": 352
+    },
+    {
+      "file": "src/vehicle/quad.js",
+      "name": "Quad",
+      "line": 160,
+      "lines": 1655,
+      "methods": 73,
+      "fields": 211,
+      "longest": {
+        "name": "fixedUpdate",
+        "lines": 319
+      },
+      "fewReaders": 165
+    },
+    {
+      "file": "src/npc/companion.js",
+      "name": "Companion",
+      "line": 107,
+      "lines": 1509,
+      "methods": 99,
+      "fields": 238,
+      "longest": {
+        "name": "constructor",
+        "lines": 227
+      },
+      "fewReaders": 202
+    },
+    {
+      "file": "src/npc/herDriving.js",
+      "name": "HerDrive",
+      "line": 169,
+      "lines": 1215,
+      "methods": 41,
+      "fields": 96,
+      "longest": {
+        "name": "drive",
+        "lines": 217
+      },
+      "fewReaders": 64
+    },
+    {
+      "file": "src/engine/engineModel.js",
+      "name": "EngineModel",
+      "line": 50,
+      "lines": 1098,
+      "methods": 54,
+      "fields": 132,
+      "longest": {
+        "name": "stepRunning",
+        "lines": 163
+      },
+      "fewReaders": 88
+    },
+    {
+      "file": "src/npc/companionVoice.js",
+      "name": "CompanionVoice",
+      "line": 45,
+      "lines": 1053,
+      "methods": 49,
+      "fields": 69,
+      "longest": {
+        "name": "update",
+        "lines": 165
+      },
+      "fewReaders": 61
+    }
+  ],
+  "graph": {
+    "cycles": [
+      [
+        "src/vehicle/cabModel.js",
+        "src/vehicle/cragModel.js",
+        "src/vehicle/torModel.js"
+      ],
+      [
+        "src/world/entranceKit.js",
+        "src/world/hillProps.js",
+        "src/world/hutBuild.js",
+        "src/world/kits/fencing.js",
+        "src/world/kits/gates.js",
+        "src/world/kits/timber.js",
+        "src/world/laneVerge.js",
+        "src/world/riverProps.js"
+      ],
+      [
+        "src/world/farmPlacement.js",
+        "src/world/treeSpots.js"
+      ],
+      [
+        "src/world/kits/stone.js",
+        "src/world/kits/walls.js",
+        "src/world/outbuildingProps.js"
+      ]
+    ],
+    "orphans": [
+      "src/audio/engineWorklet.js",
+      "src/audio/voiceCoverage.js",
+      "src/faq/faq.js",
+      "src/input/controlMap.js",
+      "src/npc/facing.js",
+      "src/npc/fittingWorker.js",
+      "src/start/startScreen.js",
+      "src/vehicle/detail/budgets.js",
+      "src/vehicle/detail/trim.js",
+      "src/world/groundWorker.js",
+      "src/world/lorryPath.js"
+    ],
+    "unusedExports": [
+      "src/npc/headgear.js#PLACES",
+      "src/vehicle/airFilter.js#FILTER_PARAM_RANGES",
+      "src/vehicle/bog.js#BOG_PARAM_RANGES",
+      "src/vehicle/doorSwing.js#DOOR_PARAM_RANGES",
+      "src/vehicle/history.js#HISTORY_PARAM_RANGES",
+      "src/vehicle/ploverDetail.js#CREAM",
+      "src/vehicle/seatFrost.js#FROST_PARAM_RANGES",
+      "src/world/neighbourLand.js#gapAt",
+      "src/world/terrain.js#patchAt",
+      "src/world/wildlifeView.js#blob"
+    ]
+  },
+  "folders": {
+    "table": {
+      "achievements>vehicle": 2,
+      "audio>world": 9,
+      "audio>vehicle": 3,
+      "audio>core": 1,
+      "audio>npc": 2,
+      "audio>engine": 2,
+      "console>world": 17,
+      "console>workshop": 2,
+      "console>items": 2,
+      "console>core": 3,
+      "console>input": 1,
+      "console>debug": 5,
+      "console>hud": 1,
+      "console>npc": 19,
+      "console>vehicle": 13,
+      "console>farm": 2,
+      "console>engine": 1,
+      "console>audio": 1,
+      "console>effects": 3,
+      "core>npc": 2,
+      "core>start": 2,
+      "core>input": 2,
+      "core>farm": 1,
+      "core>debug": 1,
+      "debug>effects": 3,
+      "debug>core": 6,
+      "debug>vehicle": 16,
+      "debug>engine": 3,
+      "debug>npc": 43,
+      "debug>audio": 1,
+      "debug>farm": 1,
+      "debug>world": 11,
+      "debug>items": 1,
+      "debug>workshop": 4,
+      "effects>core": 1,
+      "effects>engine": 1,
+      "effects>npc": 1,
+      "effects>vehicle": 5,
+      "effects>world": 1,
+      "engine>world": 1,
+      "faq>vehicle": 3,
+      "faq>start": 1,
+      "faq>hud": 1,
+      "faq>npc": 1,
+      "faq>achievements": 1,
+      "farm>vehicle": 30,
+      "farm>debug": 1,
+      "farm>core": 4,
+      "farm>npc": 1,
+      "farm>items": 2,
+      "farm>world": 4,
+      "farm>workshop": 1,
+      "(top)>core": 12,
+      "(top)>world": 69,
+      "(top)>player": 2,
+      "(top)>vehicle": 82,
+      "(top)>interaction": 6,
+      "(top)>farm": 14,
+      "(top)>workshop": 10,
+      "(top)>audio": 23,
+      "(top)>npc": 147,
+      "(top)>hud": 5,
+      "(top)>input": 3,
+      "(top)>effects": 15,
+      "(top)>debug": 5,
+      "(top)>engine": 4,
+      "(top)>items": 27,
+      "(top)>start": 2,
+      "(top)>achievements": 4,
+      "(top)>photos": 1,
+      "(top)>console": 1,
+      "hud>world": 12,
+      "hud>achievements": 1,
+      "hud>interaction": 1,
+      "hud>input": 2,
+      "interaction>audio": 1,
+      "items>vehicle": 18,
+      "items>engine": 4,
+      "items>world": 14,
+      "items>core": 8,
+      "items>npc": 7,
+      "items>workshop": 2,
+      "items>audio": 1,
+      "items>effects": 1,
+      "npc>world": 15,
+      "npc>core": 10,
+      "npc>vehicle": 23,
+      "npc>effects": 2,
+      "npc>audio": 2,
+      "npc>workshop": 5,
+      "npc>engine": 2,
+      "npc>farm": 1,
+      "npc>items": 1,
+      "photos>world": 2,
+      "photos>core": 2,
+      "photos>player": 1,
+      "start>world": 1,
+      "start>vehicle": 3,
+      "start>input": 1,
+      "start>items": 3,
+      "start>farm": 2,
+      "start>faq": 1,
+      "start>core": 1,
+      "start>debug": 2,
+      "vehicle>npc": 1,
+      "vehicle>engine": 8,
+      "vehicle>effects": 13,
+      "vehicle>items": 3,
+      "vehicle>farm": 2,
+      "vehicle>world": 9,
+      "vehicle>debug": 1,
+      "vehicle>audio": 6,
+      "vehicle>core": 2,
+      "vehicle>vibration": 3,
+      "vibration>world": 1,
+      "workshop>vehicle": 23,
+      "workshop>core": 14,
+      "workshop>items": 16,
+      "workshop>engine": 4,
+      "workshop>world": 13,
+      "workshop>npc": 1,
+      "workshop>effects": 1,
+      "workshop>farm": 2,
+      "world>effects": 7,
+      "world>vehicle": 42,
+      "world>workshop": 6,
+      "world>audio": 12,
+      "world>core": 36,
+      "world>farm": 12,
+      "world>npc": 27,
+      "world>items": 1
+    },
+    "between": 1096,
+    "against": 139
+  },
+  "git": {
+    "since": "2026-11-15",
+    "churn": [
+      {
+        "file": "src/faq/faqContent.js",
+        "commits": 306
+      },
+      {
+        "file": "src/game.js",
+        "commits": 193
+      },
+      {
+        "file": "src/debug/scenes.js",
+        "commits": 185
+      },
+      {
+        "file": "src/debug/sceneSetups.js",
+        "commits": 95
+      },
+      {
+        "file": "src/world/layoutNew.js",
+        "commits": 86
+      },
+      {
+        "file": "src/debug/girlsTab.js",
+        "commits": 83
+      },
+      {
+        "file": "src/console/gameTree.js",
+        "commits": 75
+      },
+      {
+        "file": "src/console/gameHost.js",
+        "commits": 64
+      },
+      {
+        "file": "src/npc/outfit.js",
+        "commits": 61
+      },
+      {
+        "file": "src/debug/tuneCategories.js",
+        "commits": 51
+      },
+      {
+        "file": "tests/helpers/worldModels.js",
+        "commits": 49
+      },
+      {
+        "file": "src/console/commands.js",
+        "commits": 43
+      },
+      {
+        "file": "src/npc/companion.js",
+        "commits": 43
+      },
+      {
+        "file": "src/world/farDetail.js",
+        "commits": 43
+      },
+      {
+        "file": "src/world/world.js",
+        "commits": 41
+      },
+      {
+        "file": "src/npc/polo.js",
+        "commits": 40
+      },
+      {
+        "file": "src/world/props.js",
+        "commits": 38
+      },
+      {
+        "file": "src/workshop/bench.js",
+        "commits": 33
+      },
+      {
+        "file": "tools/frameBudget.mjs",
+        "commits": 33
+      },
+      {
+        "file": "src/workshop/benchJobs.js",
+        "commits": 32
+      }
+    ],
+    "merges": 60,
+    "medianFiles": 9.5,
+    "changedGame": 21
+  }
+}
