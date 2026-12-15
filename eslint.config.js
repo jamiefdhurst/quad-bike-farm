@@ -9,6 +9,8 @@ import js from '@eslint/js';
 import globals from 'globals';
 import importX from 'eslint-plugin-import-x';
 import promise from 'eslint-plugin-promise';
+import tseslint from 'typescript-eslint';
+import { CONVERTED } from './tools/sourceFiles.mjs';
 
 /**
  * The folders of src, lowest first, as settled with Jamie on #1883. A folder imports only from its own layer or one below it; folders in one layer
@@ -70,11 +72,38 @@ export default [
   // tests/fixtures holds files made to fail tests/undefinedNames.test.js, and the engine review's prototype is a copy kept as it was.
   { ignores: ['dist/**', 'node_modules/**', '.scratch/**', 'public/**', 'source/**', 'coverage/**', 'tests/fixtures/**', 'tools/engine-review/prototype/**'] },
   {
-    files: ['**/*.js', '**/*.mjs'],
+    files: ['**/*.js', '**/*.mjs', '**/*.ts'],
     languageOptions: { ecmaVersion: 'latest', sourceType: 'module' },
     linterOptions: { reportUnusedDisableDirectives: 'off' },
     plugins: { 'import-x': importX, promise },
+    // import-x follows an import into a .ts file (from either kind of file) only when told it reads them, and with which parser.
+    settings: { 'import-x/extensions': ['.js', '.mjs', '.ts'], 'import-x/parsers': { '@typescript-eslint/parser': ['.ts'] } },
     rules: correctness,
+  },
+  // TypeScript (#1889), read by typescript-eslint's parser. The compiler finds an undefined name and checks overloads, and the base rules for those
+  // and for unused names misread a type as a value, so typescript-eslint's own rule for unused names stands in for them.
+  {
+    files: ['**/*.ts'],
+    languageOptions: { parser: tseslint.parser },
+    plugins: { '@typescript-eslint': tseslint.plugin },
+    rules: {
+      'no-undef': 'off',
+      'no-dupe-class-members': 'off',
+      'no-unused-vars': 'off',
+      '@typescript-eslint/no-unused-vars': correctness['no-unused-vars'],
+    },
+  },
+  // The folders converted to TypeScript (tools/sourceFiles.mjs CONVERTED) are held to more: no `any` written by hand, no type assertion (`x as T`,
+  // `<T>x` or `x!`), which tells the compiler to trust what it could not check, and every exported function's parameters and result typed, so a
+  // module's edge says what it takes and gives. `as const` is allowed: it only narrows. A type guard (`x is T`) checks what an assertion would trust.
+  {
+    files: CONVERTED.map((folder) => `src/${folder}/**/*.ts`),
+    rules: {
+      '@typescript-eslint/no-explicit-any': 'error',
+      '@typescript-eslint/consistent-type-assertions': ['error', { assertionStyle: 'never' }],
+      '@typescript-eslint/no-non-null-assertion': 'error',
+      '@typescript-eslint/explicit-module-boundary-types': 'error',
+    },
   },
   { files: ['src/**'], languageOptions: { globals: { ...globals.browser } } },
   // The engine's sound runs in an AudioWorklet, which has globals of its own.
