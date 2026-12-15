@@ -454,7 +454,7 @@ describe('the girls bickering (updateBanter)', () => {
 
 describe('the girls\' minds (updateMinds)', () => {
   it('is made as game.mindsHost and runs her needs and choices with the frame\'s step and the quad you ride', () => {
-    expect([mindsFeature.field, mindsFeature.stage]).toEqual(['mindsHost', 'girls: minds']);
+    expect([mindsFeature.field, mindsFeature.stage]).toEqual(['mindsHost', 'girls: village']);
     const guard = { run: vi.fn() };
     const game = standInGame(mindsFeature, { companions: [], guard });
     const host = mindsFeature.setup(game);
