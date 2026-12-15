@@ -38,6 +38,10 @@ export class YardPick {
     this.unit = null; // the vehicle by the open box
     this.groups = []; // [{ part, jobs, name, node, spot, wheel }] on its parts
     this.proxies = []; // one per group, in the same order
+    // Every target is the same invisible ball, so they share one geometry and material, made here before play: a vehicle with many parts
+    // in sight then adds only meshes, never a geometry or material mid-play (#1787's check found 21 of each made in three frames).
+    this.proxyGeometry = new THREE.SphereGeometry(0.06, 8, 6);
+    this.proxyMaterial = new THREE.MeshBasicMaterial({ visible: false });
     this.sig = '';
     this.look = 0;
   }
@@ -154,7 +158,7 @@ export class YardPick {
   }
 
   makeProxy(i) {
-    const proxy = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ visible: false }));
+    const proxy = new THREE.Mesh(this.proxyGeometry, this.proxyMaterial);
     this.proxies[i] = proxy;
     this.game.interaction.add({
       target: proxy,
