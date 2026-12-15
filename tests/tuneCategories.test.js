@@ -13,10 +13,18 @@ describe('tune tab categories', () => {
   });
 
   it('fails a group registered without a category, or with one that does not exist', () => {
-    const planted = { 'a.js': "registerTuning('Dust', p, R);\nregisterTuning(TUNE.world, 'Mist', p, R);\ntuningGroup(TUNE.weather, 'Rain', p, R)" };
+    const planted = {
+      'a.js': [
+        "registerTuning('Dust', p, R);", "registerTuning(TUNE.world, 'Mist', p, R);", "tuningGroup(TUNE.weather, 'Rain', p, R)",
+        'registerTuning(c.name, p, R);', "registerTuning(cat, 'Hail', p, R);", 'registerTuning(NAME, p, R);', "tuningGroup(\n  TUNE.world,\n  'Fog', p, R)",
+        '// registerTuning(nothing, here)', 'export function registerTuning(category, name) {}',
+      ].join('\n'),
+    };
     const found = tuningCalls(Object.keys(planted), (f) => planted[f]);
-    expect(found.map((c) => [c.name, c.category])).toEqual([['Dust', null], ['Mist', TUNE.world], ['Rain', 'TUNE.weather']]);
-    expect(found.filter((c) => !Object.values(TUNE).includes(c.category)).map((c) => c.name)).toEqual(['Dust', 'Rain']);
+    expect(found.map((c) => [c.name, c.category])).toEqual([
+      ['Dust', null], ['Mist', TUNE.world], ['Rain', 'TUNE.weather'], [null, null], [null, null], [null, null], ['Fog', TUNE.world],
+    ]);
+    expect(found.filter((c) => !Object.values(TUNE).includes(c.category)).map((c) => c.name)).toEqual(['Dust', 'Rain', null, null, null]);
   });
 
   it('registers no name twice', () => {
