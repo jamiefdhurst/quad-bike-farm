@@ -1,5 +1,7 @@
 import { angleName, BLADE_REACH, BLADE_WIDTH } from './snowBlade.js';
 import { pushLoad, packAfter, DEFAULT_SNOW_CLEAR_PARAMS } from '../world/snowClear.js';
+import { defineFeature } from '../core/feature.js';
+import { snowBladeTarget } from './snowBladeModel.js';
 
 // The snow blade as the game meets it (#141): T from the RB300's seat lets it down or winds it up on the winch, with the winch heard while it
 // moves; on foot, E at the blade moves its angle pin; and the prompt from the seat says which way T will take it. It takes the game as
@@ -127,3 +129,26 @@ export class SnowBladeHost {
     }
   }
 }
+
+// On the feature list (src/features.js, #1885): T from the seat, and E on foot at the blade moves its angle pin.
+export const snowBladeFeature = defineFeature({
+  name: 'updateSnowBlade',
+  stage: 'farm features: attachments',
+  needs: ['audioHub', 'handsFull', 'interaction', 'player', 'snowClear', 'snowClearParams', 'trailerOf', 'units', 'weather', 'winchAudio'],
+  field: 'snowBladeHost',
+  setup: (game) => {
+    const host = new SnowBladeHost(game);
+    const bladeUnit = host.unit;
+    if (bladeUnit) {
+      game.interaction.add({
+        target: snowBladeTarget(bladeUnit.quad.model),
+        isAvailable: () => bladeUnit.quad.snowBlade.fitted && !game.player.isRiding && !game.handsFull,
+        prompt: () => host.footPrompt(bladeUnit),
+        feedback: 'latch',
+        interact: () => host.nextAngle(bladeUnit),
+      });
+    }
+    return host;
+  },
+  update: (host, frame) => host.update(frame.dt, frame.ridden, frame.input),
+});

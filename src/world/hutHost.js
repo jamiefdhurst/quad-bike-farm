@@ -3,7 +3,7 @@
 // update() inside the frame guard. The debug panel and the console use the debug* methods.
 
 import * as THREE from 'three';
-import { registerTuning } from '../core/tuning.js';
+import { defineFeature, tuningGroup } from '../core/feature.js';
 import { Stove, DEFAULT_HUT_PARAMS, HUT_PARAM_RANGES, HUT_INSIDE } from './hut.js';
 import { HutView } from './hutView.js';
 import { HutDoor, wantsShut } from './hutDoor.js';
@@ -24,8 +24,6 @@ export class HutHost {
     this.stay = new HutStay();
     this.door = new HutDoor(this.params);
     this.shutWhenEmpty = false; // a girl has left: she shuts the door behind her once she is clear of it, if it is wet or dark
-    registerTuning('Hut stove', this.params, HUT_PARAM_RANGES);
-    registerTuning('Staying in the hut', this.stay.p, HUT_STAY_PARAM_RANGES);
     this.spots = [];
     this.pouring = false; // E was held at the kettle this frame
     this.pourSound = 0;
@@ -331,3 +329,17 @@ export class HutHost {
     return `${s.burning ? `burning, ${Math.round(s.fuel)} s of fuel` : s.glowing ? 'glowing' : 'cold'}, ${Math.round(s.heat * 100)}% hot, kettle ${s.boiled ? 'boiled' : `${Math.round(s.kettle * 100)}%`}, door ${this.door.isOpen ? 'open' : 'shut'}`;
   }
 }
+
+// On the feature list (src/features.js, #1885): the shepherd's hut on the hill, its stove, its kettle and the girls' stays.
+export const hutFeature = defineFeature({
+  name: 'updateHut',
+  stage: 'farm features: hut',
+  needs: [
+    'achievements', 'audioHub', 'companions', 'daylight', 'favour', 'handsFull', 'hud', 'interaction', 'mindsHost', 'player', 'scene',
+    'weather', 'wind', 'world',
+  ],
+  field: 'hutHost',
+  tuning: (host) => [tuningGroup('Hut stove', host.params, HUT_PARAM_RANGES), tuningGroup('Staying in the hut', host.stay.p, HUT_STAY_PARAM_RANGES)],
+  setup: (game) => new HutHost(game),
+  update: (host, frame) => host.update(frame.dt),
+});

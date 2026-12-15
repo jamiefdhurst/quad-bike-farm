@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { registerTuning } from '../core/tuning.js';
+import { defineFeature, tuningGroup } from '../core/feature.js';
 import { JOBS } from './benchJobs.js';
 import { jobSpec, yardFilter } from './handJob.js';
 import { isTuneKind } from './tuneSteps.js';
@@ -34,7 +34,6 @@ export class YardPick {
   constructor(game) {
     this.game = game;
     this.params = { ...DEFAULT_YARD_PICK_PARAMS };
-    registerTuning('Toolbox in the yard', this.params, YARD_PICK_PARAM_RANGES);
     this.unit = null; // the vehicle by the open box
     this.groups = []; // [{ part, jobs, name, node, spot, wheel }] on its parts
     this.proxies = []; // one per group, in the same order
@@ -202,3 +201,14 @@ export class YardPick {
     return `${this.unit.label}: ${this.groups.map((g) => `the ${g.name}: ${g.jobs.map((j) => ws.yardLabel(this.unit, j)).join(', ')}`).join('; ')}`;
   }
 }
+
+// On the feature list (src/features.js, #1885): the toolbox's jobs on a vehicle's own parts, with the box open by it.
+export const yardPickFeature = defineFeature({
+  name: 'updateYardPick',
+  stage: 'world, weather and effects: boards',
+  needs: ['bench', 'handsFull', 'interaction', 'openWheel', 'player', 'toolBoard', 'toolbox', 'units', 'workshop'],
+  field: 'yardPick',
+  tuning: (host) => [tuningGroup('Toolbox in the yard', host.params, YARD_PICK_PARAM_RANGES)],
+  setup: (game) => new YardPick(game),
+  update: (host, frame) => host.update(frame.dt),
+});

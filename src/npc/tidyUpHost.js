@@ -2,6 +2,8 @@
 // walking her there to shut the gate, carry the can home, hang the helmet on its hooks or put a tool back (npc/tidyUp.js decides; this does it).
 // game.js builds this as `this.tidyUpHost` and calls update() inside the frame guard.
 
+import { defineFeature } from '../core/feature.js';
+
 export class TidyUpHost {
   constructor(game) {
     this.g = game;
@@ -98,3 +100,16 @@ export class TidyUpHost {
     }
   }
 }
+
+// On the feature list (src/features.js, #1885): Amy going to shut a gate, put a can back, hang up a helmet or put a tool back.
+export const tidyUpFeature = defineFeature({
+  name: 'updateTidyUp',
+  stage: 'world, weather and effects: tidy-up',
+  needs: [
+    'canHomes', 'carryThing', 'companions', 'headgear', 'helmetCarried', 'helmetHooks', 'helmetSeen', 'helmetView', 'rackLoads', 'scene',
+    'tidyUp', 'toolBoard', 'trafficHost', 'world',
+  ],
+  field: 'tidyUpHost',
+  setup: (game) => new TidyUpHost(game),
+  update: (host, frame) => host.update(frame.dt),
+});

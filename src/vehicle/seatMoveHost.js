@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { YOU_ABOARD, seatLookedAt, seatMoveLabel, seatYouCanMoveTo } from './benchSeat.js';
+import { defineFeature } from '../core/feature.js';
 
 // Moving to another seat without getting out (#917). In the Yak, a car, the Tor or the Crag, E from a seat moves you to the free seat
 // you're looking at (the passenger's, the middle, the back, or the empty wheel), and anywhere else gets you out as before. On a quad with
@@ -160,3 +161,13 @@ export class SeatMoveHost {
     g.audioHub.useCue('putDown');
   }
 }
+
+// On the feature list (src/features.js, #1885): E at a free seat from yours, and "You drive" on her wheel.
+export const seatMoveFeature = defineFeature({
+  name: 'updateSeatMove',
+  stage: 'farm features: attachments',
+  needs: ['audioHub', 'benchMountOf', 'boardUnit', 'camera', 'hintHandbrake', 'input', 'lastUnit', 'player', 'riddenUnit'],
+  field: 'seatMoveHost',
+  setup: (game) => new SeatMoveHost(game),
+  update: (host) => host.update(),
+});

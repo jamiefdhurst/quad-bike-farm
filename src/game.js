@@ -7,6 +7,8 @@ import { laps } from './core/loadSteps.js';
 import { sampleGroundInWorkers } from './world/groundSampler.js';
 import { randomiseQuadSpawns, randomJerryCanSpots, spawnKeepOut, spawnBlocked, leftKeepOut, clearFixedPlaces } from './world/spawns.js';
 import { registerTuning } from './core/tuning.js';
+import { FeatureList } from './core/feature.js';
+import { FEATURES, FRAME_POINTS } from './features.js';
 import { loadModels } from './world/assets.js';
 import { World } from './world/world.js';
 import { Player, PLAYER_CAPSULE } from './player/player.js';
@@ -90,11 +92,7 @@ import { LIGHT_SWITCH_PARAMS, LIGHT_SWITCH_PARAM_RANGES } from './vehicle/lightS
 import { SPOTLAMP_PARAMS, SPOTLAMP_PARAM_RANGES } from './vehicle/spotlamps.js';
 import { SNORKEL_PARAMS, SNORKEL_PARAM_RANGES } from './vehicle/snorkel.js';
 import { SNOW_BLADE_PARAMS, SNOW_BLADE_PARAM_RANGES } from './vehicle/snowBlade.js';
-import { snowBladeTarget } from './vehicle/snowBladeModel.js';
-import { SnowBladeHost } from './vehicle/snowBladeHost.js';
 import { SNOW_CHAIN_PARAMS, SNOW_CHAIN_PARAM_RANGES } from './vehicle/snowChains.js';
-import { snowChainTarget } from './vehicle/snowChainsModel.js';
-import { SnowChainsHost } from './vehicle/snowChainsHost.js';
 import { INDICATOR_PARAMS, INDICATOR_PARAM_RANGES } from './vehicle/indicators.js';
 import { SEAT_BELT_PARAMS, SEAT_BELT_PARAM_RANGES } from './vehicle/seatBelts.js';
 import { describeVehicle } from './debug/startReport.js';
@@ -120,7 +118,6 @@ import { farmRestSpots, seatFor, viewpointSpot } from './npc/sitSpots.js';
 import { TractorMount } from './vehicle/tractorMount.js';
 import { UtvMount } from './vehicle/utvMount.js';
 import { BENCH_SEATS, YOU_ABOARD, benchDismountSpots, pickBenchSeat } from './vehicle/benchSeat.js';
-import { SeatMoveHost } from './vehicle/seatMoveHost.js';
 import { UtvBed, UTV_BED_PARAM_RANGES, DEFAULT_UTV_BED_PARAMS } from './vehicle/utvBed.js';
 import { BigFleet, kindOf } from './vehicle/bigFleet.js';
 import { TipTrailer, canTow, TIP_TRAILER_PARAM_RANGES } from './vehicle/tipTrailer.js';
@@ -294,8 +291,6 @@ import { DEFAULT_DIESEL_WAX_PARAMS, DIESEL_WAX_PARAM_RANGES, dealWax } from './v
 import { BatteryItem } from './items/battery.js';
 import { BOOSTER_ID } from './items/boosterPack.js';
 import { PLUG_ADDITIVE_PARAM_RANGES } from './items/plugAdditive.js';
-import { GIRL_CONTROLS_PARAMS, GIRL_CONTROLS_PARAM_RANGES } from './npc/girlControls.js';
-import { GirlControlsHost } from './npc/girlControlsHost.js';
 import { DEFAULT_WALK_PARAMS, WALK_PARAM_RANGES } from './npc/walkRound.js';
 import { DEFAULT_MOTO_PARAMS, MOTO_PARAM_RANGES } from './npc/motoGo.js';
 import { DEFAULT_THROWN_PARAMS, THROWN_PARAM_RANGES } from './npc/companionThrown.js';
@@ -346,10 +341,7 @@ import { Weather, pickWeatherKind, pickTemperature } from './world/weather.js';
 import { dateToday, daylightParams, weatherWeights, temperatureBandWeights, groundFor, isAutumn, isWinter } from './world/seasons.js';
 import { Wind, pickHeading, DEFAULT_WIND_PARAMS, WIND_PARAM_RANGES } from './world/wind.js';
 import { FootstepWalkers } from './audio/footstepWalkers.js';
-import { TrafficHost } from './world/trafficHost.js';
-import { NeighbourHost } from './world/neighbourHost.js';
 import { MOT_PARAMS, withCertificate, girlMinds } from './farm/mot.js';
-import { VillageHost } from './world/villageHost.js';
 import { Snow } from './effects/snow.js';
 import { DEFAULT_SNOW_COAT_PARAMS, SNOW_COAT_PARAM_RANGES } from './world/snowCoat.js';
 import { WorldSnow } from './world/snowCoatView.js';
@@ -375,7 +367,6 @@ import { DEFAULT_MUDDY_PARAMS, MUDDY_PARAM_RANGES, updateMuddiness, noticing, ma
 import { DEFAULT_COMPLEXION_PARAMS, COMPLEXION_PARAM_RANGES, updateComplexion } from './npc/complexion.js';
 import { BreathView } from './effects/breathView.js';
 import { Workshop } from './workshop/workshop.js';
-import { YardPick } from './workshop/yardPick.js';
 import { PodRack } from './vehicle/pods.js';
 import { buildPod } from './vehicle/dashPod.js';
 import { pickWornGearbox } from './vehicle/manualDrivetrain.js';
@@ -387,9 +378,6 @@ import { weatherModel, buildTarp } from './vehicle/rustyLook.js';
 import { planDamage, applyDamage } from './vehicle/rustyDamage.js';
 import { Notebook } from './workshop/notebook.js';
 import { SparesShelf } from './workshop/sparesShelf.js';
-import { KeyBoard } from './workshop/keyBoard.js';
-import { TidyUpHost } from './npc/tidyUpHost.js';
-import { ToolBoard } from './workshop/toolBoard.js';
 import { canPull, fitIndex } from './vehicle/engineSwap.js';
 import { jobsFor, MuckLoad, DEFAULT_MUCK_PARAMS, MUCK_PARAM_RANGES, JobBoard, DEFAULT_JOB_BOARD_PARAMS, JOB_BOARD_PARAM_RANGES, availableJobs, feedWanted } from './world/farmJobs.js';
 import { JobBoardView } from './world/jobBoard.js';
@@ -404,7 +392,6 @@ import { Market, DEFAULT_MARKET_PARAMS, MARKET_PARAM_RANGES, FOR_SALE, dealAds, 
 import { addSecondBigs, unitStream, ALWAYS_TAKEN } from './farm/secondBigs.js';
 import { Bonfire, DEFAULT_BONFIRE_PARAMS, BONFIRE_PARAM_RANGES, logSeats } from './world/bonfire.js';
 import { BonfireView } from './world/bonfireView.js';
-import { HutHost } from './world/hutHost.js';
 import { BrushwoodHeap } from './items/brushwood.js';
 import { FireSit, FIRE_SIT_PARAM_RANGES } from './npc/fireSit.js';
 import { PhotoHost } from './photos/photoHost.js';
@@ -458,6 +445,8 @@ export class Game {
     this.graphics = { ...DEFAULT_GRAPHICS_PARAMS };
     registerTuning('Graphics', this.graphics, GRAPHICS_PARAM_RANGES, { onChange: () => this.onResize() });
     this.frameWatch = new FrameWatch(this); // sets this.frameStats (`perf`), this.stutters (each long frame's cause) and this.playLog (a note a minute, #1786)
+    this.features = new FeatureList(FEATURES, FRAME_POINTS); // the features the frame loops over, set up in load (src/features.js, #1885)
+    this.frameState = { dt: 0, ridden: null, input: null, auto: false }; // handed to each of them, filled in again each frame
     this.guard = new FeatureGuard(); // one feature's error is logged and counted, and the rest of the frame runs (core/featureGuard.js)
     this.later = new Later(); // what happens a moment later, on the game's clock: it waits through a pause and is dropped at the day's end (#256)
     this.frameBreakdown = new FrameBreakdown(); // where the time goes, for the Tune tab's "Frame time" and `perf` (core/frameBreakdown.js)
@@ -721,7 +710,6 @@ export class Game {
     registerTuning('Tank dip', this.dipParams, DIP_PARAM_RANGES);
     this.walkParams = { ...DEFAULT_WALK_PARAMS };
     registerTuning('Amy walk-round', this.walkParams, WALK_PARAM_RANGES);
-    registerTuning('Girls at the controls', GIRL_CONTROLS_PARAMS, GIRL_CONTROLS_PARAM_RANGES); // indicators, wet brakes, the lights, the bowl's drain, wipers, fuel tap, hazards (npc/girlControls.js)
     this.wontParams = { ...DEFAULT_WONT_PARAMS }; // Amy refusing a quad she knows is faulty (npc/wontRide.js)
     registerTuning('Amy won\'t ride', this.wontParams, WONT_PARAM_RANGES);
     this.motoParams = { ...DEFAULT_MOTO_PARAMS }; // the girls on the mini moto: Amy won't, Jess has a go (npc/motoGo.js)
@@ -837,7 +825,6 @@ export class Game {
     this.worldSnow = new WorldSnow(this.snowCoatParams);
     lap('game · the other vehicles and the day');
     this.mindsHost = new MindsHost(this); // the girls' needs, moods and choosing (npc/mindsHost.js)
-    this.girlControls = new GirlControlsHost(this); // the wipers, the fuel tap and the hazards on what the girls drive (npc/girlControlsHost.js)
     this.weatherHost = new WeatherHost(this); // the weather's switches, the time of day, the wind, the snow coat and the snow the blade clears (world/weatherHost.js)
     if (this.weather.cover > 0 || this.weather.snow > 0) this.weatherHost.coatSnow();
     // Leaves coming down under the trees, and Jess's conkers (world/autumn.js, npc/conkers.js): only on an autumn day.
@@ -1298,7 +1285,6 @@ export class Game {
     this.askGo = {}; // girl id -> { together, alone }: how to carry out what she asked about
     this.pair = new Pair(); // the two as a pair: going over to each other, tagging along, letting you in (npc/pair.js)
     this.tidyUp = new TidyUp(); // Amy shutting a gate you left open, putting a can back, hanging up a helmet, putting a tool back (npc/tidyUp.js)
-    this.tidyUpHost = new TidyUpHost(this); // and going to do it (npc/tidyUpHost.js)
     this.helmetCarried = null; // { owner, by }: a helmet a girl has picked up off the ground to hang on the hooks
     this.tidyLoad = new TidyLoad(); // a girl loading or unloading a Tor's or Crag's back (npc/tidyLoad.js)
     this.generatorStart = new GeneratorStart(); // a girl pulling the generator's cord (npc/generatorStart.js)
@@ -1462,8 +1448,6 @@ export class Game {
     this.setUpFence();
     this.setUpRadios();
     lap('game · what the girls do');
-    this.trafficHost = new TrafficHost(this); // the lane's traffic, the visitors and the two gates (world/trafficHost.js)
-    this.neighbourHost = new NeighbourHost(this); // the neighbour in her yard over the lane (world/neighbourHost.js)
 
     // The bell beside the barn doors: ring it and the girls come back to the barn, wherever they are.
     this.bell = new Bell({ scene: this.scene, physics: this.physics, RAPIER: this.RAPIER, world: this.world, audioHub: this.audioHub, position: L.bell, yaw: L.bell.yaw });
@@ -1485,13 +1469,13 @@ export class Game {
     }
     this.dares = new Dares(steepestBank(this.world.layout.hill), undefined, createRandom(this.seed ^ 0x6d17)); // Jess's dares (npc/dares.js)
     registerTuning('Dares', this.dares.p, DARE_PARAM_RANGES);
+    // The features on the list (src/features.js, #1885), each set up in turn with its tuning: here, where all they read is built and before
+    // anything that reads them while loading (the parts rack reads the lane's parcel spot).
+    this.features.setUp(this, registerTuning);
     this.bench = new Bench(this);
     this.notebook = new Notebook(this); // Amy's logbook, on the bench
     this.sparesShelf = new SparesShelf(this); // the parts rack on the barn wall: plugs, tubes, belts, jets and pistons, which run out (workshop/spares.js)
     this.spares = this.sparesShelf.spares;
-    this.keyBoard = new KeyBoard(this); // the key board by the barn doors: where every farm vehicle's key is, and K refused without one (workshop/keyBoard.js)
-    this.toolBoard = new ToolBoard(this); // the tool kit: the board over the bench, the tools in the toolbox and in your hands (workshop/toolBoard.js, #517)
-    this.yardPick = new YardPick(this); // the toolbox's jobs on a vehicle's own parts, with the box open by it (workshop/yardPick.js, #1616)
     this.girlBench = new GirlBench(undefined, this.bench.params, createRandom(this.seed ^ 0x2b3c)); // a girl working on a quad at the bench (npc/girlBench.js)
     registerTuning('Girl at the bench', this.girlBench.p, GIRL_BENCH_PARAM_RANGES);
     this.girlBench.spares = this.spares;
@@ -1509,23 +1493,6 @@ export class Game {
       this.winchAudio = new WinchAudio(this.audioHub);
       this.winch.onCreak = (strength) => this.winchAudio.creak(strength, this.winch.leadPosition(new THREE.Vector3()));
     }
-    // The RB300's snow blade (vehicle/snowBladeHost.js): T from the seat, and E on foot at the blade moves its angle pin.
-    this.snowBladeHost = new SnowBladeHost(this);
-    // Moving to another seat without getting out (vehicle/seatMoveHost.js): E at a free seat from yours, and "You drive" on her wheel.
-    this.seatMoveHost = new SeatMoveHost(this);
-    const bladeUnit = this.snowBladeHost.unit;
-    if (bladeUnit) {
-      this.interaction.add({
-        target: snowBladeTarget(bladeUnit.quad.model),
-        isAvailable: () => bladeUnit.quad.snowBlade.fitted && !this.player.isRiding && !this.handsFull,
-        prompt: () => this.snowBladeHost.footPrompt(bladeUnit),
-        feedback: 'latch',
-        interact: () => this.snowBladeHost.nextAngle(bladeUnit),
-      });
-    }
-    // Snow chains on the Tor's and Crag's wheels (vehicle/snowChainsHost.js): hold E at a wheel on foot to fit or take one off.
-    this.snowChainsHost = new SnowChainsHost(this);
-    this.snowChainsHost.setUp(snowChainTarget);
     // The tractor's tow chain (items/chain.js), for a quad sunk too deep for the winch or a dead one to tow home.
     // Each tractor has its own, sharing one set of tunings; no tractor, no chain.
     this.chainParams = { ...DEFAULT_CHAIN_PARAMS };
@@ -1605,7 +1572,6 @@ export class Game {
     this.tractorWork.setUpBaleSpike();
     this.tractorWork.setUpLogSplitter();
     this.setUpBonfire();
-    this.hutHost = new HutHost(this); // the shepherd's hut on the hill: its stove, its kettle and the girls' stays (world/hutHost.js)
     this.fieldWork = new FieldWorkHost(this); // spraying, harrowing and making hay (world/fieldWorkHost.js)
     this.farmJobs = new FarmJobsHost(this); // ticking jobs off the board, the muck, logs, silage and service jobs (world/farmJobsHost.js)
     this.jobBoardParams = { ...DEFAULT_JOB_BOARD_PARAMS };
@@ -1642,7 +1608,6 @@ export class Game {
     // The money tin on its shelf in the barn's corner, its coin chink, and when the girls remark on the money (farm/marketTalk.js).
     this.moneyTin = new MoneyTinView({ game: this, market: this.market });
     this.coinAudio = new CoinAudio(this.audioHub, this.moneyTin.position);
-    this.villageHost = new VillageHost(this); // the village down the lane: its pumps, its shop, its draw distance and its glow after dark (world/villageHost.js)
     this.shedView = new ShedView({ game: this, shed: this.shed, market: this.market }); // the catalogue under the board, and what it has bought
     this.marketTalkParams = { ...DEFAULT_MARKET_TALK_PARAMS };
     registerTuning('Money talk', this.marketTalkParams, MARKET_TALK_RANGES);
@@ -11186,6 +11151,9 @@ export class Game {
     this.timer.update();
     const dt = Math.min(this.timer.getDelta(), MAX_FRAME_DT);
     const input = this.input;
+    const fs = this.frameState; // what the features on the list are handed (core/feature.js): filled in as the frame works each out
+    fs.dt = dt;
+    fs.input = input;
     this.pollPad(dt);
     // Paused: the farm as it stands behind the card and nothing else, so no time passes. Nothing moves, so it is drawn when the pause
     // starts, the window changes and twice a second; the first frame runs regardless, to place everything behind the start screen.
@@ -11381,6 +11349,7 @@ export class Game {
     for (const unit of this.units) unit.update(dt, alpha);
     fb.lap('vehicles', performance.now());
     const ridden = this.riddenUnit;
+    fs.ridden = ridden;
     this.talkFloor.left = Math.max(0, this.talkFloor.left - dt);
     this.guard.run('updateFavour', () => this.updateFavour(dt, ridden));
     this.guard.run('updateWearLedger', () => this.updateWearLedger(dt));
@@ -11392,12 +11361,13 @@ export class Game {
     this.guard.run('updateOilChecks', () => this.tools.updateOilChecks(dt));
     this.guard.run('updateHandbrake', () => this.updateHandbrake(dt));
     this.guard.run('updateFourWd', () => this.updateFourWd(dt));
-    this.guard.run('updateGirlControls', () => this.girlControls.update(dt));
+    this.features.run('farm features: controls', fs, this.guard, this);
     this.skills.update(dt);
     this.guard.run('updatePillionCoach', () => this.updatePillionCoach(dt));
     this.guard.run('updateLessons', () => this.updateLessons(dt, ridden));
     // With the girls' autonomy off (console: girls.autonomy) nothing new starts on their own; what is under way carries on.
     const auto = this.girlsAuto;
+    fs.auto = auto; // the points before this see the last frame's
     if (auto) {
       this.guard.run('updateRequests', () => this.updateRequests(dt, ridden));
       this.guard.run('updatePlaces', () => this.updatePlaces(dt));
@@ -11419,9 +11389,7 @@ export class Game {
     if (this.harrow) this.guard.run('updateHarrows', () => this.fieldWork.updateHarrows(dt, ridden, input));
     if (this.hay) this.guard.run('updateHay', () => this.fieldWork.updateHay(dt));
     if (this.mowGrid) this.guard.run('updateMowing', () => this.updateMowing(dt, ridden, input));
-    this.guard.run('updateSnowBlade', () => this.snowBladeHost.update(dt, ridden, input));
-    this.guard.run('updateSeatMove', () => this.seatMoveHost.update());
-    this.guard.run('updateSnowChains', () => this.snowChainsHost.update(dt));
+    this.features.run('farm features: attachments', fs, this.guard, this);
     if (this.bigs.unitOf('tractor')) this.guard.run('updateBaleSpike', () => this.tractorWork.updateBaleSpike(dt, ridden, input));
     if (this.logStack) this.guard.run('updateLogSplitter', () => this.tractorWork.updateLogSplitter(dt));
     if (GO_KINDS.some((k) => this.bigs.unitOf(k)) && auto) this.guard.run('updateTractorGo', () => this.updateTractorGo(dt, ridden));
@@ -11459,7 +11427,7 @@ export class Game {
     if (auto || this.flask.active) this.guard.run('updateFlask', () => this.updateFlask(dt));
     this.guard.run('updateLunch', () => this.updateLunch(dt));
     this.guard.run('updateBonfire', () => this.updateBonfire(dt, ridden));
-    this.guard.run('updateHut', () => this.hutHost.update(dt));
+    this.features.run('farm features: hut', fs, this.guard, this);
     if (auto || this.girlBench.active || this.girlBench.pending) this.guard.run('updateGirlBench', () => this.updateGirlBench(dt));
     if (auto || this.phoneCalls.active) this.guard.run('updatePhoneCall', () => this.updatePhoneCall(dt));
     this.guard.run('updateDares', () => this.updateDares(dt));
@@ -11477,8 +11445,7 @@ export class Game {
     this.guard.run('updateFarmAnimals', () => this.updateFarmAnimals(dt));
     if (this.snowJob) this.guard.run('updateSnowJob', () => this.farmJobs.updateSnowJob(dt));
     this.guard.run('updateFence', () => this.updateFence(dt));
-    this.guard.run('updateTraffic', () => this.trafficHost.update(dt));
-    this.guard.run('updateNeighbour', () => this.neighbourHost.update(dt));
+    this.features.run('farm features: lane', fs, this.guard, this);
     this.guard.run('updateRecall', () => this.updateRecall(dt));
     if (!this.recalling && (auto || this.convoy.active || this.convoy.forced)) this.guard.run('updateConvoy', () => this.updateConvoy(dt, ridden));
     this.guard.run('updateDashReading', () => this.updateDashReading(dt, ridden));
@@ -11511,7 +11478,7 @@ export class Game {
     this.guard.run('updateComplexion', () => this.updateComplexion(dt));
     this.guard.run('updateBreath', () => this.breathView.update(dt));
     this.guard.run('updateMoneyTin', () => this.moneyTin.update(dt));
-    this.guard.run('updateVillage', () => this.villageHost.update(dt));
+    this.features.run('girls: village', fs, this.guard, this);
     this.guard.run('updateMarketTalk', () => this.updateMarketTalk(dt));
     this.guard.run('updateShowDay', () => this.updateShowDay(dt));
     this.guard.run('updateBriefing', () => this.updateBriefing(dt));
@@ -11578,11 +11545,9 @@ export class Game {
     this.guard.run('updateTrailerGuide', () => this.updateTrailerGuide(dt, this.riddenUnit));
     this.generatorStart.update(dt);
     this.tidyLoad.update(dt);
-    this.guard.run('updateTidyUp', () => this.tidyUpHost.update(dt));
+    this.features.run('world, weather and effects: tidy-up', fs, this.guard, this);
     this.guard.run('updateLostThings', () => this.updateLostThings(dt));
-    this.guard.run('updateKeyBoard', () => this.keyBoard.update(dt));
-    this.guard.run('updateToolBoard', () => this.toolBoard.update(dt));
-    this.guard.run('updateYardPick', () => this.yardPick.update(dt));
+    this.features.run('world, weather and effects: boards', fs, this.guard, this);
     this.guard.run('updateDaylight', () => this.weatherHost.updateDaylight(dt));
     this.world.update(dt, board ? board.quad.position : this.player.position, this.camera, this.guard);
     this.guard.run('updateWeather', () => this.updateWeather(dt));

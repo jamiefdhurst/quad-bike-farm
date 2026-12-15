@@ -22,11 +22,14 @@ export class FeatureGuard {
     this.failures = new Map();
   }
 
-  /** Run `fn`; if it throws, record it under `name` and carry on. Returns whether it ran clean. */
-  run(name, fn) {
+  /**
+   * Run `fn`; if it throws, record it under `name` and carry on. Returns whether it ran clean. `a` and `b` are passed to it, so a feature on the
+   * list (core/feature.js) runs its own update with what it needs and no function is made for it each frame.
+   */
+  run(name, fn, a, b) {
     const t0 = this.clock();
     try {
-      fn();
+      fn(a, b);
       return true;
     } catch (e) {
       this.record(name, e);

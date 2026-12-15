@@ -1,5 +1,7 @@
 import { WHEEL_NAMES, coldFactor } from './snowChains.js';
 import { ChainAudio } from '../audio/chainAudio.js';
+import { defineFeature } from '../core/feature.js';
+import { snowChainTarget } from './snowChainsModel.js';
 
 // The snow chains as the game meets them (#142): on foot by a Tor's or Crag's wheel, hold E to fit a chain from the bag in the back or take
 // one off, while snow is lying or falling (or that wheel has one on), with the links clinking as you work and a click as the tensioner
@@ -141,3 +143,17 @@ function wheelAt(q, i) {
   const w = q.physics?.wheelInfo?.[i];
   return w?.point ?? q.position ?? { x: 0, y: 0, z: 0 };
 }
+
+// On the feature list (src/features.js, #1885): hold E at a Tor's or Crag's wheel on foot to fit a chain or take one off.
+export const snowChainsFeature = defineFeature({
+  name: 'updateSnowChains',
+  stage: 'farm features: attachments',
+  needs: ['audioHub', 'handsFull', 'interaction', 'player', 'units', 'world'],
+  field: 'snowChainsHost',
+  setup: (game) => {
+    const host = new SnowChainsHost(game);
+    host.setUp(snowChainTarget);
+    return host;
+  },
+  update: (host, frame) => host.update(frame.dt),
+});

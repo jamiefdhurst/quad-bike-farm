@@ -2,7 +2,8 @@
 // its `GirlHands` (girlControls.js, pure and tested), and what that says to press and say is done here. game.js builds this and calls
 // update() inside the frame guard.
 
-import { GirlHands } from './girlControls.js';
+import { GirlHands, GIRL_CONTROLS_PARAMS, GIRL_CONTROLS_PARAM_RANGES } from './girlControls.js';
+import { defineFeature, tuningGroup } from '../core/feature.js';
 import { onTarmac } from './tarmac.js';
 
 /**
@@ -65,3 +66,14 @@ export class GirlControlsHost {
     }
   }
 }
+
+// On the feature list (src/features.js, #1885): run straight after the four-wheel drive's line in Game.frame.
+export const girlControlsFeature = defineFeature({
+  name: 'updateGirlControls',
+  stage: 'farm features: controls',
+  needs: ['companions', 'player', 'riddenUnit', 'units', 'weather', 'workLight', 'world'],
+  field: 'girlControls',
+  tuning: () => [tuningGroup('Girls at the controls', GIRL_CONTROLS_PARAMS, GIRL_CONTROLS_PARAM_RANGES)], // indicators, wet brakes, the lights, the bowl's drain, wipers, fuel tap, hazards
+  setup: (game) => new GirlControlsHost(game),
+  update: (host, frame) => host.update(frame.dt),
+});
