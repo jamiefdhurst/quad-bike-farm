@@ -4,7 +4,7 @@ import { readSource } from '../tools/sourceFiles.mjs';
 
 // game.js only gets smaller (#126): a part of the game goes out to a host of its own, and this number is lowered to match. Raising it
 // means a new feature belongs in a module instead.
-const MAX_LINES = 8772;
+const MAX_LINES = 8483;
 // The frame's own lines and the load's only fall too (#1885): a per-frame feature is a module on the list in src/features.js, which Game.load
 // sets up and Game.frame runs, never a `guard.run` line in frame() or lines in load(). 167 and 1,417 at 5c2d02c7, before the first twelve moved.
 // The numbers are the code health check's (tools/codeHealth.mjs CEILINGS), so each is lowered in one place.
