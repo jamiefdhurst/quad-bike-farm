@@ -271,24 +271,24 @@ import { DEFAULT_DIP_PARAMS, DIP_PARAM_RANGES } from './vehicle/tankDip.js';
 import { fuelText } from './engine/diesel.js';
 import { FuelTank } from './items/fuelTank.js';
 import { Bell } from './world/bellBuild.js';
-import { Flock, findFlockSpot, hillHalfFor, hillFlockAllowed, DEFAULT_FLOCK_PARAMS, FLOCK_PARAM_RANGES } from './world/flock.js';
+import { Flock, findFlockSpot, hillHalfFor, hillFlockAllowed, DEFAULT_FLOCK_PARAMS } from './world/flock.js';
 import { FlockView, setUpMoorFlock } from './world/flockView.js';
 import { SheepAudio } from './audio/sheepAudio.js';
-import { Rabbits, Pheasants, hedgeSpots, DEFAULT_WILDLIFE_PARAMS, WILDLIFE_PARAM_RANGES } from './world/wildlife.js';
+import { Rabbits, Pheasants, hedgeSpots, DEFAULT_WILDLIFE_PARAMS } from './world/wildlife.js';
 import { WildlifeView } from './world/wildlifeView.js';
 import { WildlifeAudio } from './audio/wildlifeAudio.js';
-import { FarmBirdsHost } from './world/farmBirdsHost.js';
-import { Cat, perchWarmth, catShelter, DEFAULT_CAT_PARAMS, CAT_PARAM_RANGES } from './world/cat.js';
+import { Cat, DEFAULT_CAT_PARAMS } from './world/cat.js';
+import { animalSay } from './world/animalGame.ts';
 import { CatView } from './world/catView.js';
 import { CatAudio } from './audio/catAudio.js';
-import { Dog, DEFAULT_DOG_PARAMS, DOG_PARAM_RANGES } from './world/dog.js';
+import { Dog, DEFAULT_DOG_PARAMS } from './world/dog.js';
 import { DogView } from './world/dogView.js';
 import { DogAudio } from './audio/dogAudio.js';
 import { AnimalAudio } from './audio/animalAudio.js';
-import { FarmAnimals, DEFAULT_ANIMAL_PARAMS, ANIMAL_PARAM_RANGES } from './world/farmAnimals.js';
+import { FarmAnimals, DEFAULT_ANIMAL_PARAMS } from './world/farmAnimals.js';
 import { FarmAnimalsView } from './world/farmAnimalsView.js';
 import { FeedBucket, FeedBin, FEED_BUCKET_PARAM_RANGES } from './items/feedBucket.js';
-import { ElectricFence, createElectricFence, DEFAULT_FENCE_PARAMS, FENCE_PARAM_RANGES } from './world/electricFence.js';
+import { ElectricFence, createElectricFence, DEFAULT_FENCE_PARAMS } from './world/electricFence.js';
 import { FenceAudio } from './audio/fenceAudio.js';
 import { BELL_PARAM_RANGES } from './world/bell.js';
 import { Toolbox } from './items/toolbox.js';
@@ -1519,7 +1519,6 @@ export class Game {
     this.setUpEndOfDay();
     registerTuning(TUNE.items, 'Muck job', this.muckParams, MUCK_PARAM_RANGES);
     registerTuning(TUNE.items, 'Job board', this.jobBoardParams, JOB_BOARD_PARAM_RANGES);
-    registerTuning(TUNE.world, 'Farm animals', this.animalParams, ANIMAL_PARAM_RANGES);
     registerTuning(TUNE.items, 'Feed bucket', this.feedBucket.params, FEED_BUCKET_PARAM_RANGES);
     this.interaction.add({
       target: this.jobBoardView.proxy,
@@ -5461,10 +5460,6 @@ export class Game {
     return this.mow.toggleBlade(unit);
   }
 
-  updateMowing(dt, ridden, input) {
-    this.mow.update(dt, ridden, input);
-  }
-
   debugCutLawns() {
     this.mow.cutAll();
   }
@@ -8860,14 +8855,6 @@ export class Game {
     this.guard.run('updateRiverWatch', () => this.updateRiverWatch(dt));
     this.guard.run('updateQuarryWatch', () => this.updateQuarryWatch(dt));
     this.features.run('farm features: big vehicles', fs, this.guard, this);
-    if (this.spray) this.guard.run('updateSprayer', () => this.fieldWork.updateSprayer(dt, ridden, input));
-    if (this.harrow) this.guard.run('updateHarrows', () => this.fieldWork.updateHarrows(dt, ridden, input));
-    if (this.hay) this.guard.run('updateHay', () => this.fieldWork.updateHay(dt));
-    if (this.mowGrid) this.guard.run('updateMowing', () => this.updateMowing(dt, ridden, input));
-    this.features.run('farm features: attachments', fs, this.guard, this);
-    if (this.bigs.unitOf('tractor')) this.guard.run('updateBaleSpike', () => this.tractorWork.updateBaleSpike(dt, ridden, input));
-    if (this.logStack) this.guard.run('updateLogSplitter', () => this.tractorWork.updateLogSplitter(dt));
-    this.features.run('farm features: goes', fs, this.guard, this);
     this.guard.run('updateRadios', () => this.updateRadios(dt));
     this.guard.run('updateArrival', () => this.updateArrival(dt));
     this.guard.run('updateGoingHome', () => this.updateGoingHome(dt));
@@ -8901,14 +8888,6 @@ export class Game {
     this.guard.run('updateHeadgear', () => this.updateHeadgear(dt, ridden));
     if (auto || this.dieselMistake.forced) this.guard.run('updateDieselMistake', () => this.updateDieselMistake(dt, ridden));
     this.bell.update(dt);
-    this.guard.run('updateFlock', () => this.updateFlock(dt));
-    this.guard.run('updateWildlife', () => this.updateWildlife(dt));
-    this.guard.run('updateFarmBirds', () => this.farmBirdsHost?.update(dt));
-    this.guard.run('updateCat', () => this.updateCat(dt));
-    this.guard.run('updateDog', () => this.updateDog(dt, ridden));
-    this.guard.run('updateFarmAnimals', () => this.updateFarmAnimals(dt));
-    if (this.snowJob) this.guard.run('updateSnowJob', () => this.farmJobs.updateSnowJob(dt));
-    this.guard.run('updateFence', () => this.updateFence(dt));
     this.features.run('farm features: lane', fs, this.guard, this);
     this.helpOnGrid(dt);
     this.features.run('farm features: air', fs, this.guard, this);
@@ -8990,8 +8969,7 @@ export class Game {
     this.flock = null;
     this.flocks = [];
     if (!hill) return;
-    this.flockParams = { ...DEFAULT_FLOCK_PARAMS };
-    registerTuning(TUNE.world, 'Sheep', this.flockParams, FLOCK_PARAM_RANGES);
+    this.flockParams = { ...DEFAULT_FLOCK_PARAMS }; // tuned and moved by its feature (world/flockFeature.ts)
     // The electric fence splits the pasture: the flock grazes one half (`hillHalf`) and never steps across the wire.
     const fence = createElectricFence(this.world.layout);
     const half = hillHalfFor(this.flockParams.hillHalf, this.farm?.day ?? 1);
@@ -9029,8 +9007,7 @@ export class Game {
     const f = this.world.fields;
     const L = this.world.layout;
     const random = createRandom(this.seed ^ 0xb1ed5);
-    this.wildlifeParams = { ...DEFAULT_WILDLIFE_PARAMS };
-    registerTuning(TUNE.world, 'Wildlife', this.wildlifeParams, WILDLIFE_PARAM_RANGES);
+    this.wildlifeParams = { ...DEFAULT_WILDLIFE_PARAMS }; // tuned and moved by its feature (world/wildlifeFeature.ts)
     const clear = (x, z) =>
       f.tarmacAt(x, z) < 0.05 && f.hedgeDistance(x, z) > 1.2 && !this.world.outbuildings.builtAt(x, z, 2) && !this.world.inBarn(x, z, 3) &&
       Math.hypot(x - L.yard.x, z - L.yard.z) > L.yard.radius;
@@ -9042,35 +9019,6 @@ export class Game {
     this.pheasants.place();
     this.wildlifeView = new WildlifeView(this.scene, this.rabbits, this.pheasants, (x, z) => this.world.groundHeightAt(x, z));
     this.wildlifeAudio = new WildlifeAudio(this.audioHub);
-    this.farmBirdsHost = new FarmBirdsHost(this); // the dawn chorus and the rooks (#124)
-  }
-
-  /** What the wildlife shies from: every vehicle (with its headlights' bearing and brightness), you and the girls. */
-  wildlifeThreats() {
-    const threats = [{ x: this.player.position.x, z: this.player.position.z, speed: 0, yaw: 0, beam: 0 }];
-    for (const u of this.units) threats.push({ x: u.quad.position.x, z: u.quad.position.z, speed: u.quad.speed, yaw: u.quad.yaw, beam: u.quad.headlightLevel ?? 0 });
-    for (const c of this.companions) threats.push({ x: c.root.position.x, z: c.root.position.z, speed: 0, yaw: 0, beam: 0 });
-    return threats;
-  }
-
-  updateWildlife(dt) {
-    if (!this.rabbits) return;
-    const threats = this.wildlifeThreats();
-    const at = (e) => ({ x: e.x, y: this.world.groundHeightAt(e.x, e.z) + 0.3, z: e.z });
-    for (const e of this.rabbits.update(dt, threats, this.daylight?.darkness ?? 0)) {
-      if (e.thump) this.wildlifeAudio.thump(at(e));
-    }
-    for (const e of this.pheasants.update(dt, threats, threats[0])) {
-      this.firePheasantEvent(e);
-    }
-    this.wildlifeView.update(dt, this.daylight?.darkness ?? 0);
-  }
-
-  firePheasantEvent(e) {
-    if (e.kind === 'call') return this.wildlifeAudio.call({ x: e.x, y: this.world.groundHeightAt(e.x, e.z) + 0.5, z: e.z });
-    const where = { x: e.x, y: this.world.groundHeightAt(e.x, e.z) + 0.5, z: e.z };
-    this.wildlifeAudio.burst({ ...where, strength: e.strength });
-    this.notice('pheasant', where, { key: 'pheasant', strength: e.strength });
   }
 
   /**
@@ -9080,8 +9028,7 @@ export class Game {
   setUpCat() {
     const L = this.world.layout;
     const b = L.barn;
-    this.catParams = { ...DEFAULT_CAT_PARAMS };
-    registerTuning(TUNE.world, 'Cat', this.catParams, CAT_PARAM_RANGES);
+    this.catParams = { ...DEFAULT_CAT_PARAMS }; // tuned and moved by its feature (world/catFeature.ts)
     const world = this.world;
     const f = world.fields;
     const inside = (x, z, m = 0.5) => inBarnWalls(L, x, z, m);
@@ -9109,7 +9056,6 @@ export class Game {
     }
     this.catView = new CatView(this.scene, this.cat, (x, z) => world.groundHeightAt(x, z));
     this.catAudio = new CatAudio(this.audioHub);
-    this.catPerchTop = new WeakMap(); // unit -> how high its seat or engine is for the cat to lie on, from its model
     this.catForceShelter = false;
     this.interaction.add({
       target: this.catView.proxy,
@@ -9121,94 +9067,13 @@ export class Game {
     });
   }
 
-  /** Whose seat or engine the cat can lie on and how high: open vehicles only (a cab's roof is no place for a nap). */
-  catPerchHeight(unit) {
-    let h = this.catPerchTop.get(unit);
-    if (h === undefined) {
-      const box = new THREE.Box3().setFromObject(unit.quad.model);
-      const top = box.max.y - unit.quad.position.y;
-      h = top > 1.35 ? 0 : Math.min(1.0, Math.max(0.5, top * 0.62));
-      this.catPerchTop.set(unit, h);
-    }
-    return h;
-  }
-
-  /** What the cat might lie on now, and what it keeps clear of: see world/cat.js for the shape of it. */
-  catContext() {
-    const w = this.weather;
-    const idleOf = (u) => u.idleRpm ?? u.engine.params.idleRpmWarm ?? 1000;
-    const perches = [];
-    const threats = [{ x: this.player.position.x, z: this.player.position.z, speed: 0, loud: 0 }];
-    for (const u of this.units) {
-      const q = u.quad;
-      const running = u.engine.isRunning;
-      const idle = idleOf(u);
-      const span = Math.max(1, (u.topRpm ?? u.engine.params.maxRpm ?? idle + 4000) - idle);
-      const loud = running ? Math.min(1, Math.max(0, (u.engine.rpm - idle) / (0.5 * span))) : 0;
-      threats.push({ x: q.position.x, z: q.position.z, speed: Math.abs(q.speed ?? 0), loud });
-      const h = this.catPerchHeight(u);
-      if (!h) continue;
-      const occupied = this.boardUnit === u || this.companions.some((c) => c.quad === u.quad && !c.fsm.is('idle'));
-      const sheltered = this.world.inBarn(q.position.x, q.position.z, 0);
-      perches.push({
-        id: u.id,
-        x: q.position.x,
-        z: q.position.z,
-        y: q.position.y + h,
-        warm: perchWarmth({ soak: u.engine.soak, sun: sheltered ? 0 : w.warmth, wet: w.rain, snow: w.snow }),
-        taken: running || occupied || Math.abs(q.speed ?? 0) > 0.3,
-      });
-    }
-    const friends = this.companions.map((c) => ({ id: c.character.id, x: c.root.position.x, z: c.root.position.z, free: c.availability().canRemark && c.fsm.is('idle') }));
-    const shelter = this.catForceShelter || catShelter({ rain: w.rain, snow: w.snow, temperature: w.temperature, darkness: this.daylight?.darkness ?? 0 }, this.catParams);
-    return { threats, perches, friends, shelter };
-  }
-
-  updateCat(dt) {
-    if (!this.cat) return;
-    const on = !!this.catParams.enabled;
-    this.catView.root.visible = on;
-    if (!on) return;
-    for (const e of this.cat.update(dt, this.catContext())) this.fireCatEvent(e);
-    this.catView.update(dt);
-    this.catAudio.update(dt, this.cat.at(), this.cat.purring);
-  }
-
-  /** What the cat did, sounded and told to the girls. */
-  fireCatEvent(e) {
-    if (e.kind === 'mew') this.catAudio.mew(e);
-    else if (e.kind === 'fled' || (e.kind === 'woke' && e.scared)) {
-      this.catAudio.mew(e, 'cry');
-      this.catSay('catFled');
-    } else if (e.kind === 'settled') this.catSay('catPerched');
-    else if (e.kind === 'greeted') {
-      this.catAudio.mew(e);
-      this.catSay('catGreeted', e.id);
-    } else if (e.kind === 'fussed') this.catSay('catFussed', e.id);
-  }
-
-  /** A girl who is free to remark (the one the cat went to, if `id`; otherwise the nearest to you) says a line about the cat. */
-  catSay(key, id = null) {
-    this.animalSay(key, id);
-  }
-
-  /** The same for any of the farm's animals: `key` is the line set's key (catLines.js, dogLines.js). */
-  animalSay(key, id = null) {
-    const p = this.player.position;
-    const c = id
-      ? this.companions.find((o) => o.character.id === id)
-      : this.companions.filter((o) => o.availability().canRemark).sort((a, b) => a.root.position.distanceTo(p) - b.root.position.distanceTo(p))[0];
-    if (!c || !c.availability().canRemark || c.root.position.distanceTo(p) > 40) return;
-    c.voice.say(key);
-  }
-
   /** E at the cat: off the seat or out of your way; it hisses, goes, and keeps off that perch for a while. */
   shooCat() {
     const p = this.player.position;
     const how = this.cat.shoo(p.x, p.z);
     if (!how) return false;
     this.catAudio.hiss(this.cat.at());
-    this.catSay('catShooed');
+    animalSay(this, 'catShooed');
     return true;
   }
 
@@ -9222,13 +9087,13 @@ export class Game {
       cat.place(p.x + (d.x / n) * 2.5, p.z + (d.z / n) * 2.5);
     } else if (action === 'shoo') return !!cat.shoo(p.x, p.z);
     else if (action === 'perch') {
-      const unit = [...this.units].filter((u) => this.catPerchHeight(u)).sort((a, b) => a.quad.position.distanceTo(p) - b.quad.position.distanceTo(p))[0];
+      const unit = [...this.units].filter((u) => this.catWatch.perchHeight(u)).sort((a, b) => a.quad.position.distanceTo(p) - b.quad.position.distanceTo(p))[0];
       if (!unit) return false;
       unit.engine.soak = Math.max(unit.engine.soak, 0.7);
       const q = unit.quad.position;
       cat.place(q.x, q.z);
       cat.perchId = unit.id;
-      cat.y = q.y + this.catPerchHeight(unit);
+      cat.y = q.y + this.catWatch.perchHeight(unit);
       cat.mode = 'sleep';
       cat.t = cat.p.sleepMax;
     } else if (action === 'visit') return cat.visit(arg);
@@ -9244,8 +9109,7 @@ export class Game {
     const L = this.world.layout;
     const world = this.world;
     const f = world.fields;
-    this.dogParams = { ...DEFAULT_DOG_PARAMS };
-    registerTuning(TUNE.world, 'Dog', this.dogParams, DOG_PARAM_RANGES);
+    this.dogParams = { ...DEFAULT_DOG_PARAMS }; // tuned and moved by its feature (world/dogFeature.ts)
     const inside = (x, z, m = 0.5) => inBarnWalls(L, x, z, m);
     const inDoor = (x, z) => inDoorway(L, x, z);
     // A hedge stops her except through a gap with its gate open.
@@ -9258,8 +9122,6 @@ export class Game {
     this.dogView = new DogView(this.scene, this.dog, (x, z) => world.groundHeightAt(x, z));
     this.dogAudio = new DogAudio(this.audioHub);
     this.snoreAudio = new SnoreAudio(this.audioHub);
-    this.dogPlaced = false;
-    this.dogGirlPrev = new Map(); // girl id -> where she was last frame, for how fast she is walking
   }
 
   // The hens and the pig ------------------------------------------------------------
@@ -9355,26 +9217,6 @@ export class Game {
     this.farmJobs.say('feedDone', false, this.feedBin.model.position);
   }
 
-  /** The animals' step: what is running near the hens, where you are, and what they did. */
-  updateFarmAnimals(dt) {
-    const a = this.farmAnimals;
-    if (!a) return;
-    const boarded = this.boardUnit?.quad;
-    const p = boarded ? boarded.position : this.player.position;
-    const threats = this.units.map((u) => ({ x: u.quad.position.x, z: u.quad.position.z, running: !!u.engine?.isRunning, speed: Math.abs(u.quad.speed ?? 0) }));
-    const pig = a.pig;
-    const events = a.update(dt, { threats, you: { x: p.x, z: p.z }, near: Math.hypot(p.x - pig.x, p.z - pig.z) < 60 });
-    this.farmAnimalsView.update(dt);
-    for (const e of events) {
-      if (e.type === 'cluck') this.animalAudio.cluck(e);
-      else if (e.type === 'scatter') {
-        this.animalAudio.squawk(e);
-        this.farmJobs.say('hensScatter', false, new THREE.Vector3(e.x, 0, e.z));
-      } else if (e.type === 'squeal') this.animalAudio.squeal(e);
-      else if (e.type === 'grunt') this.animalAudio.grunt(e);
-    }
-  }
-
   /** The debug panel's and console's animal buttons. */
   debugAnimals(action) {
     const a = this.farmAnimals;
@@ -9399,69 +9241,11 @@ export class Game {
     return true;
   }
 
-  /** What the dog needs to know about you, the quad you are on, the other vehicles and the girls on foot: see world/dog.js for the shape. */
-  dogContext(dt, ridden) {
-    const boarded = this.boardUnit;
-    const q = boarded?.quad;
-    const p = q ? q.position : this.player.position;
-    const owner = q
-      ? { x: p.x, z: p.z, speed: Math.abs(q.speed ?? 0), yaw: q.yaw, riding: true }
-      : { x: p.x, z: p.z, speed: Math.hypot(this.player.velocity.x, this.player.velocity.z), yaw: this.player.yaw, riding: false };
-    let rack = null;
-    if (ridden && q.mugAnchor) {
-      const at = q.mugAnchor.getWorldPosition(this._dogRackAt ??= new THREE.Vector3());
-      rack = { id: ridden.id, x: at.x, y: at.y, z: at.z, yaw: q.yaw, ok: !this.herOnBack(q) && !q.isTipped };
-    }
-    const vehicles = this.units
-      .filter((u) => u !== boarded)
-      .map((u) => ({ id: u.id, x: u.quad.position.x, z: u.quad.position.z, speed: Math.abs(u.quad.speed ?? 0), yaw: u.quad.yaw, driver: this.quadUser(u, ridden) }));
-    const girls = [];
-    for (const c of this.companions) {
-      const id = c.character.id;
-      const at = c.root.position;
-      const prev = this.dogGirlPrev.get(id);
-      const speed = prev && dt > 0 ? Math.hypot(at.x - prev.x, at.z - prev.z) / dt : 0;
-      this.dogGirlPrev.set(id, { x: at.x, z: at.z });
-      if (c.fsm.is('walking')) girls.push({ id, x: at.x, z: at.z, yaw: c.root.rotation.y, speed });
-    }
-    return { owner, rack, vehicles, girls };
-  }
-
-  updateDog(dt, ridden) {
-    if (!this.dog) return;
-    const on = !!this.dogParams.enabled;
-    this.dogView.root.visible = on;
-    if (!on) return;
-    const ctx = this.dogContext(dt, ridden);
-    if (!this.dogPlaced) {
-      this.dogPlaced = true;
-      if (!this.dog.catchUp(ctx.owner)) this.dog.place(ctx.owner.x + 3, ctx.owner.z + 3);
-    }
-    this.dogCtx = ctx;
-    for (const e of this.dog.update(dt, ctx)) this.fireDogEvent(e);
-    this.dogView.update(dt);
-    this.dogAudio.update(dt, this.dog.at(), this.dog.panting);
-    for (const c of this.companions) this.snoreAudio.update(dt, c.character.id, c.root.position, c.isAsleep || c.nap.asleep, this.places.p.dozeSnoreRange, c.character.id === 'jess' ? 1.15 : 1);
-  }
-
-  /** What the dog did, sounded and told to the girls. */
-  fireDogEvent(e) {
-    if (e.kind === 'bark') {
-      this.dogAudio.bark(e, e.excited);
-      this.dogView.bark();
-    } else if (e.kind === 'yelp') {
-      this.dogAudio.yelp(e);
-      this.animalSay('dogYelp');
-    } else if (e.kind === 'mounted') this.animalSay('dogMounted');
-    else if (e.kind === 'chase') this.animalSay('dogChasing', e.girl);
-    else if (e.kind === 'nip') this.animalSay('dogBoots', e.id);
-  }
-
   /** The debug panel's and console's dog buttons. */
   debugDog(action, arg) {
     const dog = this.dog;
     const p = this.player.position;
-    const ctx = this.dogCtx;
+    const ctx = this.dogWatch.ctx;
     if (action === 'call') {
       const d = this.camera.getWorldDirection(new THREE.Vector3());
       const n = Math.hypot(d.x, d.z) || 1;
@@ -9475,22 +9259,22 @@ export class Game {
       dog.lastRack = ctx?.rack ?? dog.lastRack;
       const events = [];
       dog.getDown(events);
-      for (const e of events) this.fireDogEvent(e);
+      for (const e of events) this.dogWatch.fire(e);
     } else if (action === 'chase') {
       const v = ctx?.vehicles.filter((q) => q.speed > 0.5).sort((a, b) => Math.hypot(a.x - dog.x, a.z - dog.z) - Math.hypot(b.x - dog.x, b.z - dog.z))[0];
       if (!v) return false;
       dog.chaseCool = 0;
       const e = dog.start('chase', v.id, ctx);
-      if (e) this.fireDogEvent(e);
+      if (e) this.dogWatch.fire(e);
       return !!e;
     } else if (action === 'boots') {
       const g = ctx?.girls.find((o) => o.id === arg) ?? ctx?.girls[0];
       if (!g) return false;
       const e = dog.start('nip', g.id, ctx);
-      if (e) this.fireDogEvent(e);
+      if (e) this.dogWatch.fire(e);
       return !!e;
     } else if (action === 'bark') {
-      this.fireDogEvent({ kind: 'bark', ...dog.at(), excited: true });
+      this.dogWatch.fire({ kind: 'bark', ...dog.at(), excited: true });
     }
     return true;
   }
@@ -9498,76 +9282,11 @@ export class Game {
   /** The electric fence across the hill pasture (world/electricFence.js): it ticks, and a quad's nose or tail or your feet on the wire get a jolt. */
   setUpFence() {
     const fence = createElectricFence(this.world.layout);
-    this.fenceParams = { ...DEFAULT_FENCE_PARAMS };
-    registerTuning(TUNE.world, 'Electric fence', this.fenceParams, FENCE_PARAM_RANGES);
+    this.fenceParams = { ...DEFAULT_FENCE_PARAMS }; // tuned and ticked by its feature (world/fenceFeature.ts)
     this.fence = new ElectricFence(fence, this.fenceParams);
     this.fenceAudio = new FenceAudio(this.audioHub);
     this.thunderAudio = new ThunderAudio(this.audioHub);
     this.phoneAudio = new PhoneAudio(this.audioHub);
-    this.fenceLed = this.scene.getObjectByName('fence led') ?? null;
-    this.fenceLedOn = 0;
-  }
-
-  /** Where the energiser stands, for the tick's sound. */
-  fenceEnergiser() {
-    const f = this.fence.fence;
-    return { x: f.to[0], y: this.world.groundHeightAt(f.to[0], f.to[1]) + 1.1, z: f.to[1] };
-  }
-
-  /** Who could be touching the wire: every moving quad (its nose, middle and tail) and you on foot. */
-  fenceTouchers() {
-    const out = [];
-    for (const u of this.units) {
-      const q = u.quad;
-      if (q.speed < 0.2) continue;
-      const sx = Math.sin(q.yaw);
-      const cz = Math.cos(q.yaw);
-      const x = q.position.x;
-      const z = q.position.z;
-      out.push({ id: u.id, kind: 'vehicle', unit: u, points: [{ x: x + sx, z: z + cz }, { x, z }, { x: x - sx, z: z - cz }] });
-    }
-    if (!this.player.isRiding) out.push({ id: 'you', kind: 'foot', points: [{ x: this.player.position.x, z: this.player.position.z }] });
-    return out;
-  }
-
-  updateFence(dt) {
-    if (!this.fence?.fence) return;
-    const touchers = this.fenceTouchers();
-    for (const e of this.fence.update(dt, touchers)) {
-      if (e.type === 'tick') {
-        this.fenceAudio.tick(this.fenceEnergiser(), this.fenceParams.hearWithin);
-        this.fenceLedOn = 0.12;
-      } else this.fireFenceZap(e, touchers.find((t) => t.id === e.id)?.unit ?? null);
-    }
-    this.fenceLedOn = Math.max(0, this.fenceLedOn - dt);
-    this.fenceLed?.material.color.setHex(this.fenceLedOn > 0 ? 0xff2a1a : 0x400000);
-  }
-
-  /** Something caught the wire: the jolt, the snap, a yelp from whoever is on the quad, a word from a girl who saw, and every girl hears it. */
-  fireFenceZap(e, unit) {
-    const p = this.fenceParams;
-    const where = { x: e.x, y: this.world.groundHeightAt(e.x, e.z) + 0.8, z: e.z };
-    this.fenceAudio.zap(where);
-    this.notice('zap', where, { key: 'fence', strength: 1 });
-    if (unit ? unit === this.boardUnit : e.kind === 'foot') this.dares.zap(); // it got you: Jess's dare
-    const hit = [];
-    if (unit) {
-      unit.vibration.zap(p.zapKick);
-      const body = unit.quad.physics.body;
-      const v = body.linvel();
-      body.setLinvel({ x: v.x * p.zapSlow, y: v.y, z: v.z * p.zapSlow }, true);
-      if (unit.quad.rider || (this.player.isRiding && unit.quad.passenger)) this.hud.toast('Ow! That fence is live.', 2);
-      for (const c of [this.herAtTheFront(unit.quad), this.herOnBack(unit.quad)]) {
-        if (!c) continue;
-        hit.push(c);
-        c.voice.say('fenceZap', { urgent: true, chance: 1 });
-        c.react('flinch', { from: where, strength: 1.2, force: true });
-      }
-    } else if (e.kind === 'foot') this.hud.toast('Ow! That fence is live.', 2);
-    // A girl who is free and nearby (not one of those hit) says something about it.
-    const watcher = this.companions.filter((c) => !hit.includes(c) && c.availability().canRemark)
-      .sort((a, b) => Math.hypot(a.root.position.x - e.x, a.root.position.z - e.z) - Math.hypot(b.root.position.x - e.x, b.root.position.z - e.z))[0];
-    if (watcher && Math.hypot(watcher.root.position.x - e.x, watcher.root.position.z - e.z) < 40) watcher.voice.say('fenceZapSeen', { chance: 0.7 });
   }
 
   /** The debug panel's and console's zap: you (or the quad you are on) catch the wire where you are, whether or not you are near it. */
@@ -9578,22 +9297,8 @@ export class Game {
     const unit = this.units.find((u) => u.quad.rider || (this.player.isRiding && u.quad.passenger)) ?? null;
     const at = f.pointAt(Math.max(0, Math.min(f.length, f.along(pos.x, pos.z).s))); // the nearest point on the wire
     const e = this.fence.zapNow(unit ? unit.id : 'you', unit ? 'vehicle' : 'foot', at.x, at.z);
-    this.fireFenceZap(e, unit);
+    this.fenceWatch.zap(e, unit);
     return true;
-  }
-
-  /** Moves the flock: it keeps clear of every vehicle that comes close (faster ones from further off), the girls and you. */
-  updateFlock(dt) {
-    if (!this.flocks?.length) return;
-    const threats = this.units.map((u) => ({ x: u.quad.position.x, z: u.quad.position.z, speed: u.quad.speed }));
-    threats.push({ x: this.player.position.x, z: this.player.position.z, speed: 0 });
-    for (const c of this.companions) threats.push({ x: c.root.position.x, z: c.root.position.z, speed: 0 });
-    for (const { flock, view } of this.flocks) {
-      for (const b of flock.update(dt, threats)) {
-        this.sheepAudio.bleat({ ...b, y: this.world.groundHeightAt(b.x, b.z) + 0.7 });
-      }
-      view.update();
-    }
   }
 
   fixedUpdate(dt) {

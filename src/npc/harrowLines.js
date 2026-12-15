@@ -1,4 +1,4 @@
-// What the girls say about harrowing the field (world/harrowing.js, the game's updateHarrows):
+// What the girls say about harrowing the field (world/harrowing.js, world/fieldWorkHost.js's updateHarrows):
 //   harrowStart   the tines are down and the first of the field has been combed
 //   harrowDone    enough of the field is harrowed and the job is ticked off the board
 // Merged into the main line sets (voiceLines.js, jessLines.js), so they're recorded with the rest.
