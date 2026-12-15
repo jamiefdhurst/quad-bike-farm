@@ -45,7 +45,7 @@ export class SeatSlams {
 // On the feature list (src/features.js): every frame.
 export const seatSlamsFeature = defineFeature({
   name: 'updateSeatSlams',
-  stage: 'farm features: doughnuts',
+  stage: 'farm features: practising',
   needs: ['companions', 'units'],
   setup: (game) => {
     if (!isSlamGame(game)) throw new Error('updateSeatSlams needs the girls and the vehicles');

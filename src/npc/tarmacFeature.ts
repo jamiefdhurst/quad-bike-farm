@@ -62,7 +62,7 @@ export class TarmacTalk {
 // On the feature list (src/features.js): every frame.
 export const tarmacFeature = defineFeature({
   name: 'updateTarmac',
-  stage: 'farm features: doughnuts',
+  stage: 'farm features: practising',
   needs: ['companions', 'riddenUnit', 'world'],
   setup: (game) => {
     if (!isTarmacGame(game)) throw new Error('updateTarmac needs the girls and the farm road');

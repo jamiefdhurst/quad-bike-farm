@@ -68,7 +68,7 @@ export class DoughnutJoin {
 // On the feature list (src/features.js): every frame.
 export const doughnutsFeature = defineFeature({
   name: 'updateDoughnuts',
-  stage: 'farm features: doughnuts',
+  stage: 'farm features: practising',
   needs: ['companions', 'doughnutWatch', 'freeToTake', 'girlUnits', 'later'],
   setup: (game) => {
     if (!isDoughnutGame(game)) throw new Error('updateDoughnuts needs the girls, their quads and the doughnut watch');
