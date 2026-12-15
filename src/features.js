@@ -25,11 +25,25 @@ import { mudguardFeature } from './npc/mudguardFeature.ts';
 import { utvFeature } from './npc/utvFeature.ts';
 import { cabFeature } from './npc/cabFeature.ts';
 import { tipTrailerFeature } from './npc/tipTrailerFeature.ts';
+import { sprayerFeature } from './world/sprayerFeature.ts';
+import { harrowsFeature } from './world/harrowsFeature.ts';
+import { hayFeature } from './world/hayFeature.ts';
+import { mowingFeature } from './world/mowingFeature.ts';
 import { snowBladeFeature } from './vehicle/snowBladeHost.js';
 import { seatMoveFeature } from './vehicle/seatMoveHost.js';
 import { snowChainsFeature } from './vehicle/snowChainsHost.js';
+import { baleSpikeFeature } from './items/baleSpikeFeature.ts';
+import { logSplitterFeature } from './items/logSplitterFeature.ts';
 import { tractorGoFeature } from './npc/tractorGoFeature.ts';
 import { hutFeature } from './world/hutHost.js';
+import { flockFeature } from './world/flockFeature.ts';
+import { wildlifeFeature } from './world/wildlifeFeature.ts';
+import { farmBirdsFeature } from './world/farmBirdsHost.js';
+import { catFeature } from './world/catFeature.ts';
+import { dogFeature } from './world/dogFeature.ts';
+import { farmAnimalsFeature } from './world/farmAnimalsFeature.ts';
+import { snowJobFeature } from './world/snowJobFeature.ts';
+import { fenceFeature } from './world/fenceFeature.ts';
 import { trafficFeature } from './world/trafficHost.js';
 import { neighbourFeature } from './world/neighbourHost.js';
 import { villageFeature } from './world/villageHost.js';
@@ -131,13 +145,11 @@ export const FRAME_POINTS = [
   'farm features: pranks', // after places to be
   'farm features: tractor remarks', // after the horns
   'farm features: big vehicles', // after the gravel pit's remarks
-  'farm features: attachments', // after the mowing
-  'farm features: goes', // after the log splitter
   'farm features: sulking', // after the warming
   'farm features: practising', // after the warm sit
   'farm features: hut', // after the bonfire
   'farm features: dares', // after the phone call
-  'farm features: lane', // after the fence
+  'farm features: lane', // after the bell
   'farm features: air', // after the help on the grid
   'girls: village', // the first of the girls
   'player and items: rumble', // after you move
@@ -177,9 +189,15 @@ export const FEATURES = [
   utvFeature,
   cabFeature,
   tipTrailerFeature,
+  sprayerFeature,
+  harrowsFeature,
+  hayFeature,
+  mowingFeature,
   snowBladeFeature,
   seatMoveFeature,
   snowChainsFeature,
+  baleSpikeFeature,
+  logSplitterFeature,
   tractorGoFeature,
   cabShelterFeature,
   sulkingFeature,
@@ -196,6 +214,14 @@ export const FEATURES = [
   nickingFeature,
   hutFeature,
   daresFeature,
+  flockFeature,
+  wildlifeFeature,
+  farmBirdsFeature,
+  catFeature,
+  dogFeature,
+  farmAnimalsFeature,
+  snowJobFeature,
+  fenceFeature,
   trafficFeature,
   neighbourFeature,
   recallFeature,

@@ -1,14 +1,15 @@
 // The farm's birds in the running game (#124): the dawn chorus from the hedges and their trees round you, rooks going over at dusk, and the
 // barn's swallows on a warm day and bats as the light goes (#1246), the owls and a vixen's scream at night (#1248), someone else's tractor working a far field and an aeroplane over (#1247), from the schedule in world/farmBirds.js, played through the wildlife's panner (audio/farmBirdsAudio.js); and the debug side's pheasant flush, the
-// pheasant being a farm bird too (world/wildlife.js has its rules, game.js its notice for the girls).
+// pheasant being a farm bird too (world/wildlife.js has its rules, world/wildlifeFeature.ts its notice for the girls).
 
 import { FarmBirds, BarnBirds, NightBirds, birdsDue, barnBirdsDue, nightDue, nightNotice, songSpots, DEFAULT_FARM_BIRD_PARAMS, FARM_BIRD_PARAM_RANGES } from './farmBirds.js';
 import { FarSounds, farSoundsDue, farmBox, DEFAULT_FAR_SOUND_PARAMS, FAR_SOUND_PARAM_RANGES } from './farmBirds.js';
 import { OUTLINE_PLAN, fromPlan } from './layout.js';
 import { FarmBirdsAudio } from '../audio/farmBirdsAudio.js';
 import { FarSoundsAudio } from '../audio/farSoundsAudio.js';
-import { registerTuning, TUNE } from '../core/tuning.ts';
+import { TUNE } from '../core/tuning.ts';
 import { createRandom } from '../core/random.ts';
+import { defineFeature, tuningGroup } from '../core/feature.ts';
 
 export class FarmBirdsHost {
   /** After `setUpWildlife` has made `game.wildlifeAudio`. */
@@ -17,7 +18,6 @@ export class FarmBirdsHost {
     const f = game.world.fields;
     const L = game.world.layout;
     this.params = { ...DEFAULT_FARM_BIRD_PARAMS };
-    registerTuning(TUNE.world, 'Farm birds', this.params, FARM_BIRD_PARAM_RANGES);
     const trees = [...(L.hill?.hedgeOaks ?? []), ...L.fieldLandmarks.flatMap((l) => l.trees ?? [])];
     this.birds = new FarmBirds({ spots: songSpots(f.hedges, f.inGap, trees), params: this.params, random: createRandom(game.seed ^ 0xb12d5) });
     this.barn = new BarnBirds({ layout: L, params: this.params, random: createRandom(game.seed ^ 0xba7b1) });
@@ -29,7 +29,6 @@ export class FarmBirdsHost {
     });
     this.audio = new FarmBirdsAudio(game.wildlifeAudio, this.params);
     this.farParams = { ...DEFAULT_FAR_SOUND_PARAMS };
-    registerTuning(TUNE.world, 'Far sounds', this.farParams, FAR_SOUND_PARAM_RANGES);
     this.far = new FarSounds({ box: farmBox(OUTLINE_PLAN.map(fromPlan)), params: this.farParams, random: createRandom(game.seed ^ 0xfa70f) });
     this.farAudio = new FarSoundsAudio(game.audioHub, this.farParams);
   }
@@ -85,7 +84,18 @@ export class FarmBirdsHost {
     const g = this.game;
     const p = g.player.position;
     const e = g.pheasants?.flush(p.x, p.z);
-    if (e) g.firePheasantEvent(e);
+    if (e) g.wildlifeWatch.firePheasant(e);
     return !!e;
   }
 }
+
+// On the feature list (src/features.js, #1890): every frame, after the wildlife.
+export const farmBirdsFeature = defineFeature({
+  name: 'updateFarmBirds',
+  stage: 'farm features: lane',
+  needs: ['audioHub', 'camera', 'date', 'daylight', 'notice', 'pheasants', 'player', 'seed', 'weather', 'wildlifeAudio', 'wildlifeWatch', 'world'],
+  field: 'farmBirdsHost',
+  tuning: (host) => [tuningGroup(TUNE.world, 'Farm birds', host.params, FARM_BIRD_PARAM_RANGES), tuningGroup(TUNE.world, 'Far sounds', host.farParams, FAR_SOUND_PARAM_RANGES)],
+  setup: (game) => new FarmBirdsHost(game),
+  update: (host, frame) => host.update(frame.dt),
+});
