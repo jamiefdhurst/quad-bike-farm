@@ -74,7 +74,7 @@ const TERMINALS_CLEAN = 'Scrubbed the battery posts with the wire brush: they we
 
 /**
  * What a finished job left (benchJobs.js finishJob), on `target` ({ engine, faults, sump, best, tapStarter }), in words. `best` is the
- * vehicle's own best roughness, which a service brings it back to; `tapStarter` taps its starter as the game does (game.js), the girls
+ * vehicle's own best roughness, which a service brings it back to; `tapStarter` taps its starter as the game does (game.stickyStarter.tap), the girls
  * watching to learn it, and says whether it was stuck. A stripped thread is said in its own words as it goes (handJob.js `strip`), and
  * leaves the job's fault: a plug not seated, a drain plug weeping the new oil, the mounts and the crust as they were.
  */

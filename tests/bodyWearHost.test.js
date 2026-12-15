@@ -1,11 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { Game } from '../src/game.js';
+import { bodyWearFeature } from '../src/vehicle/bodyWearFeature.ts';
+import { standInGame } from './helpers/standInGame.js';
 import { BodyAge } from '../src/vehicle/bodyAge.js';
 import { DEFAULT_MARKET_PARAMS } from '../src/farm/classifieds.js';
 import { DEFAULT_BODY_AGE_PARAMS as P } from '../src/vehicle/bodyAge.js';
 
-// A stand-in vehicle and host: just what `updateBodyWear`, `sellable` and `showCondition` read (#123).
+// A stand-in vehicle and host: just what `sellable` and `showCondition` read (#123), and the body wear's feature on a stand-in game (#1890).
 const vehicle = (id, base, extra = {}) => ({
   id,
   model: id,
@@ -33,11 +35,12 @@ describe('the game reading a body worn with use (#123)', () => {
     const out = vehicle('farm300', 0.3);
     const under = vehicle('tz65', 0.3);
     const find = vehicle('rb300', 0.3, { barnFind: {} });
-    const h = host([out, under, find]);
+    const { units, weather, world, bodyAgeParams } = host([out, under, find]);
+    const h = bodyWearFeature.setup(standInGame(bodyWearFeature, { units, weather, world, bodyAgeParams }));
     find.mud.coat.look.wear = 0.95;
-    Game.prototype.updateBodyWear.call(h, 0.5); // under a second: nothing yet
+    bodyWearFeature.update(h, { dt: 0.5 }); // under a second: nothing yet
     expect(out.mud.coat.look.wear).toBe(0.3);
-    Game.prototype.updateBodyWear.call(h, 0.6);
+    bodyWearFeature.update(h, { dt: 0.6 });
     expect(out.bodyAge.wear).toBeGreaterThan(0.3);
     expect(out.mud.coat.look.wear).toBe(out.bodyAge.wear);
     expect(under.bodyAge.wear).toBe(0.3);

@@ -4,17 +4,11 @@
 // at load with its host instead: the job by hand's plug, proxies and copies (workshop/handJobHost.js), the bench's parts (workshop/partModels.js
 // PartShelf), the dipstick's view (items/dipView.js), the key board's hooks (workshop/keyBoardModel.js), the rack straps' and the mugs' pieces.
 
-import * as THREE from 'three';
 import { hasBattery } from '../items/battery.js';
 import { buildLunchBag } from '../items/lunchBag.js';
 import { tractorChain } from '../farm/deliveryJoin.js';
 import { buildRackStrap, STRAP_FITS } from '../items/rackStrap.js';
-
-/** A coolant puddle's shape and look, [geometry, material]: one of each, shared by every puddle (game.js updateCoolantLeak). */
-export const coolantLook = () => [
-  new THREE.CircleGeometry(0.5, 20).rotateX(-Math.PI / 2),
-  new THREE.MeshStandardMaterial({ color: 0x4f7a4a, roughness: 0.1, transparent: true, opacity: 0.4, depthWrite: false }),
-];
+import { coolantLook } from '../vehicle/coolantLeakFeature.ts';
 
 /** A girl's lunch bag, made once and brought out each lunchtime (game.js handleLunchEvent); `fresh` stands it upright, as it is fetched. */
 export function lunchBag(g, id, fresh = false) {

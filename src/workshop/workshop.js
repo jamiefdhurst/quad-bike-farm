@@ -437,7 +437,7 @@ export class Workshop {
 
   /** A rap on the starter motor with the spanner: frees worn brushes if they are stuck, and says so either way (it doesn't give the fault away). */
   tapStarter(unit) {
-    const was = this.game.tapStarter(unit);
+    const was = this.game.stickyStarter.tap(unit);
     this.game.hud.toast(was ? 'Gave the starter a tap with the spanner: it turns over now' : 'Tapped the starter with the spanner: nothing was stuck');
     for (const c of this.game.companions) c.voice.onTinker?.('service');
   }
