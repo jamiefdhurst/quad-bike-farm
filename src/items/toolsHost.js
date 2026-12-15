@@ -1,7 +1,7 @@
 // The hand tools and bottles in the running game: putting each down in front of you, the jump leads, the bench's places for what you
 // carry, the oil dipstick and the tank dip by eye (dipCheck.js, dipView.js), and pouring coolant or anti-gel (items/jerryCan.js, toolbox.js, jumpLeads.js, oilBottle.js,
-// coolantBottle.js, antiGelBottle.js, feedBucket.js). game.js builds this as `this.tools`, keeps the items themselves on itself, and
-// calls updateOilChecks() inside the frame guard.
+// coolantBottle.js, antiGelBottle.js, feedBucket.js). game.js builds this as `this.tools` and keeps the items themselves on itself;
+// updateDip() and updateOilChecks() are run each frame by their features (items/dipFeature.ts, items/oilChecksFeature.ts).
 
 import * as THREE from 'three';
 import { BOOSTER_ID } from './boosterPack.js';

@@ -2,6 +2,13 @@
 // that says its name, where in the frame it runs, what it reads from the game, its tuning, its setup and its update (core/feature.ts); Game.load
 // sets each up in turn and Game.frame runs them through the frame guard. A new per-frame feature goes here, never as a `guard.run` line in
 // game.js. docs/architecture/README.md, "Features and hosts".
+import { stockTrafficFeature } from './world/stockTrafficFeature.ts';
+import { mergeAheadFeature } from './world/mergeAheadFeature.ts';
+import { startCardFeature } from './start/startCardFeature.ts';
+import { swapClothesFeature } from './npc/swapClothesFeature.ts';
+import { laterFeature } from './core/laterFeature.ts';
+import { dipFeature } from './items/dipFeature.ts';
+import { oilChecksFeature } from './items/oilChecksFeature.ts';
 import { wearLedgerFeature } from './npc/wearLedgerFeature.ts';
 import { bodgeWatchFeature } from './npc/bodgeWatchFeature.ts';
 import { carbDripFeature } from './vehicle/carbDripFeature.ts';
@@ -26,7 +33,21 @@ import { hutFeature } from './world/hutHost.js';
 import { trafficFeature } from './world/trafficHost.js';
 import { neighbourFeature } from './world/neighbourHost.js';
 import { villageFeature } from './world/villageHost.js';
+import { rumbleFeature } from './input/rumbleFeature.ts';
+import { canWaterFeature } from './items/canWaterFeature.ts';
+import { hoseFeature } from './items/hoseFeature.ts';
+import { winchFeature } from './items/winchFeature.ts';
+import { chainFeature } from './items/chainFeature.ts';
+import { towRopeFeature } from './items/towRopeFeature.ts';
+import { chargerFeature } from './items/chargerFeature.ts';
+import { generatorFeature } from './items/generatorFeature.ts';
+import { barnFindFeature } from './vehicle/barnFindFeature.ts';
+import { kickBackFeature } from './npc/kickBackFeature.ts';
+import { audioFeature } from './audio/audioFeature.ts';
+import { workLightFeature } from './npc/workLightFeature.ts';
+import { trailerGuideFeature } from './npc/trailerGuideFeature.ts';
 import { tidyUpFeature } from './npc/tidyUpHost.js';
+import { lostThingsFeature } from './items/lostThingsFeature.ts';
 import { keyBoardFeature } from './workshop/keyBoard.js';
 import { toolBoardFeature } from './workshop/toolBoard.js';
 import { yardPickFeature } from './workshop/yardPick.js';
@@ -91,6 +112,10 @@ import { romanceFeature } from './npc/romanceFeature.ts';
 import { banterFeature } from './npc/banterFeature.ts';
 import { mindsFeature } from './npc/mindsHost.js';
 import { pairFeature } from './npc/pairFeature.ts';
+import { achievementsFeature } from './achievements/achievementsFeature.ts';
+import { dayStoryFeature } from './farm/dayStoryFeature.ts';
+import { hudFeature } from './hud/hudFeature.ts';
+import { mirrorsFeature } from './vehicle/mirrorsFeature.ts';
 
 /**
  * The points in Game.frame where the list runs, in the order the frame reaches them, each `'<breakdown stage>: <point>'` (core/frameBreakdown.ts).
@@ -98,8 +123,11 @@ import { pairFeature } from './npc/pairFeature.ts';
  * between two points move onto the list, the points merge, until each stage of the frame is one.
  */
 export const FRAME_POINTS = [
+  'building ahead: traffic', // after the wear bake, paused or not
+  'building ahead: card', // after the start card's work ahead
+  'input and prompts: later', // after the end of the day
+  'input and prompts: dip', // after the keys
   'farm features: faults', // after the talk floor's clock
-  'farm features: controls', // after the oil checks
   'farm features: pranks', // after places to be
   'farm features: tractor remarks', // after the horns
   'farm features: big vehicles', // after the gravel pit's remarks
@@ -112,12 +140,24 @@ export const FRAME_POINTS = [
   'farm features: lane', // after the fence
   'farm features: air', // after the help on the grid
   'girls: village', // the first of the girls
-  'world, weather and effects: tidy-up', // after the tidy load on the racks
-  'world, weather and effects: boards', // after the lost things
+  'player and items: rumble', // after you move
+  'player and items: tow', // after the cans
+  'player and items: power', // after the bench
+  'audio: hub', // after the pouring
+  'world, weather and effects: lights', // after the ride's wind
+  'world, weather and effects: boards', // after the tidy load on the racks
   'world, weather and effects: weather', // after the world's own update
+  'hud: bucket list', // first of the HUD's
+  'drawing: mirrors', // after the frame is drawn
 ];
 
 export const FEATURES = [
+  stockTrafficFeature,
+  mergeAheadFeature,
+  startCardFeature,
+  swapClothesFeature,
+  laterFeature,
+  dipFeature,
   favourFeature,
   wearLedgerFeature,
   bodgeWatchFeature,
@@ -125,6 +165,7 @@ export const FEATURES = [
   coolantLeakFeature,
   quirksFeature,
   stickyStarterFeature,
+  oilChecksFeature,
   handbrakeFeature,
   fourWdFeature,
   girlControlsFeature,
@@ -197,7 +238,21 @@ export const FEATURES = [
   screenRainFeature,
   cabMistFeature,
   pairFeature,
+  rumbleFeature,
+  canWaterFeature,
+  hoseFeature,
+  winchFeature,
+  chainFeature,
+  towRopeFeature,
+  chargerFeature,
+  generatorFeature,
+  barnFindFeature,
+  kickBackFeature,
+  audioFeature,
+  workLightFeature,
+  trailerGuideFeature,
   tidyUpFeature,
+  lostThingsFeature,
   keyBoardFeature,
   toolBoardFeature,
   yardPickFeature,
@@ -207,4 +262,8 @@ export const FEATURES = [
   riverSoundFeature,
   pitSoundFeature,
   woodsSoundFeature,
+  achievementsFeature,
+  dayStoryFeature,
+  hudFeature,
+  mirrorsFeature,
 ];

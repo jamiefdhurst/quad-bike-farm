@@ -71,7 +71,7 @@ export class FourWdHabit {
 // On the feature list (src/features.js): the girls and the 2WD / 4WD switch.
 export const fourWdFeature = defineFeature({
   name: 'updateFourWd',
-  stage: 'farm features: controls',
+  stage: 'farm features: faults',
   needs: ['companions', 'seed', 'world'],
   setup: (game) => {
     if (!isFourWdGame(game)) throw new Error('updateFourWd needs the girls, the world and the seed');

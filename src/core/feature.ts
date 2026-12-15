@@ -16,6 +16,8 @@ export interface FrameState {
   input: object;
   /** whether the girls act on their own */
   auto: boolean;
+  /** whether the wear bake ran this frame (behind the card, what is built ahead waits for it) */
+  baked: boolean;
 }
 
 /** One group in the Tune tab, as registerTuning takes it (core/tuning.ts). */
