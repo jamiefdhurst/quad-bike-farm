@@ -1,4 +1,5 @@
-// The console tree's branches for the places: the hill fence, the lane and its visitors, the rolling road, the neighbour, the river, the pit, the village and its MOT (#1886: a file for each area; gameTree.js puts them together).
+// The console tree's branches for the places: the hill fence, the lane and its visitors, the rolling road, the neighbour, the river, the
+// pit, the village and its MOT. A file for each area (#1886); gameTree.js puts them together.
 
 import { group } from '../shell.js';
 import { num, flag, text } from './values.js';

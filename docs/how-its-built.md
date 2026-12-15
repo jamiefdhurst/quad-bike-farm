@@ -17,7 +17,7 @@ src/
   interaction/         look-at interaction and the context menu
   hud/                 crosshair, prompts, notes for carried items, help (controls.js is the controls list)
   start/               the start screen and the logo
-  faq/                 the FAQ page: hand-written answers (faqContent.js) and the parts generated from the game
+  faq/                 the FAQ page: hand-written answers (a file for each section in sections/, gathered by faqContent.js) and the parts generated from the game
   world/               terrain, track, sky, props, layout
   debug/               lil-gui tuning panel
 tests/                 engine state machine and fuel tests

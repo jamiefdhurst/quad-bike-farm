@@ -1,4 +1,5 @@
-// The console tree's branches for the farm jobs, the animals' feed, the bonfire and asking the girls for a race (#1886: a file for each area; gameTree.js puts them together).
+// The console tree's branches for the farm jobs, the animals' feed, the bonfire and asking the girls for a race. A file for each area
+// (#1886); gameTree.js puts them together.
 
 import { tinLevel, ledgerText, FOR_SALE } from '../../farm/classifieds.js';
 import { debugBuy } from '../../farm/secondBigs.js';

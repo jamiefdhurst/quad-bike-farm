@@ -1,4 +1,5 @@
-// The console tree's branches for you: where you are, waving, your helmet and goggles, the mud on your view and the sound (#1886: a file for each area; gameTree.js puts them together).
+// The console tree's branches for you: where you are, waving, your helmet and goggles, the mud on your view and the sound. A file for each
+// area (#1886); gameTree.js puts them together.
 
 import { group } from '../shell.js';
 import { lensCoverage } from '../../effects/lensMud.js';

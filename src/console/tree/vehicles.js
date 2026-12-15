@@ -1,4 +1,5 @@
-// The console tree's branches for every vehicle: its state, its faults and quirks, its own tuning (#1886: a file for each area; gameTree.js puts them together).
+// The console tree's branches for every vehicle: its state, its faults and quirks, its own tuning. A file for each area (#1886);
+// gameTree.js puts them together.
 
 import { tempGaugeFraction, WARM_AT, HOT_FROM } from '../../vehicle/tempGauge.js';
 import { netCharge } from '../../engine/charging.js';

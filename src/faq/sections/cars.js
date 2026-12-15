@@ -1,5 +1,4 @@
-// The FAQ's "The cars" answers (#1886: a file for each section, gathered in order by faqContent.js). Keep it for a player, as
-// faqContent.js says at its top.
+// The FAQ's "The cars" section (#1886). faqContent.js gathers the sections in the page's order, and its top says how to write an answer.
 
 export const CARS = {
   id: 'cars',

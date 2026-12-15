@@ -1,4 +1,5 @@
-// The console tree's branches for the day: the weather, the time, the season, ice, wind and mist (#1886: a file for each area; gameTree.js puts them together).
+// The console tree's branches for the day: the weather, the time, the season, ice, wind and mist. A file for each area (#1886);
+// gameTree.js puts them together.
 
 import { SEASONS } from '../../world/seasons.js';
 import { group } from '../shell.js';

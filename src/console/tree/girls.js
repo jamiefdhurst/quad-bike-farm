@@ -1,4 +1,5 @@
-// The console tree's branches for Amy and Jess, each by name, and what the two do together (#1886: a file for each area; gameTree.js puts them together).
+// The console tree's branches for Amy and Jess, each by name, and what the two do together. A file for each area (#1886); gameTree.js puts
+// them together.
 
 import { describeGait } from '../../npc/groundGait.js';
 import { NEEDS, NEED_LABELS } from '../../npc/needs.js';
