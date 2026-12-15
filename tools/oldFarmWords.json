@@ -40,13 +40,19 @@
   ],
   "allowed": [
     {
-      "file": "src/faq/faqContent.js",
+      "file": "src/faq/sections/farm.js",
       "word": "grass field",
       "text": "the old grass field",
       "why": "tells a player who knew the first farm where its middle field went"
     },
     {
-      "file": "src/faq/faqContent.js",
+      "file": "src/faq/sections/tinkerers.js",
+      "word": "grass field",
+      "text": "the old grass field",
+      "why": "tells a player who knew the first farm where its middle field went"
+    },
+    {
+      "file": "src/faq/sections/big.js",
       "word": "today's farm",
       "text": "today's farm jobs",
       "why": "the day's jobs on the chalkboard, not the first farm"
