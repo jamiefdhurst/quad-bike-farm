@@ -211,6 +211,8 @@ describe('a girl at the bench (updateGirlBench)', () => {
     expect(amy.benchAt).toEqual(spot);
     expect(amy.workAtBench).toHaveBeenCalledWith(girlBench.session, unit.quad);
     expect(girlBenchFeature.when(game, frame(0.1, null, false))).toBe(true);
+    Object.assign(girlBench, { active: false, pending: { unit: 'red' } });
+    expect(girlBenchFeature.when(game, frame(0.1, null, false))).toBe(true);
     Object.assign(girlBench, { active: false, pending: null });
     expect(girlBenchFeature.when(game, frame(0.1, null, false))).toBe(false);
   });
@@ -227,6 +229,7 @@ describe('a phone call (updatePhoneCall)', () => {
     expect(idles.force).toHaveBeenCalledWith('phoneCall');
     expect(idles.left).toBe(2);
     expect(seen).toEqual({ girl: { free: true, there: true, youDistance: 3 } });
+    expect(phoneCallFeature.when(game, frame(0.1, null, false))).toBe(true);
     phoneCalls.active = false;
     expect(phoneCallFeature.when(game, frame(0.1, null, false))).toBe(false);
   });

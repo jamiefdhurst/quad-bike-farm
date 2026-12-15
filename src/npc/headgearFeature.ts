@@ -61,11 +61,11 @@ export const headgearFeature = defineFeature({
         dist: Math.hypot(c.root.position.x - here.x, c.root.position.z - here.z),
       })),
     });
-    if (e) {
-      const c = girlById(game.companions, e.girl);
-      if (e.type === 'nag') c?.voice.say('helmetNag', { urgent: true, force: true });
+    const c = e && girlById(game.companions, e.girl);
+    if (e && c) {
+      if (e.type === 'nag') c.voice.say('helmetNag', { urgent: true, force: true });
       else {
-        c?.voice.say('helmetPraise', { urgent: true, chance: 0.9 });
+        c.voice.say('helmetPraise', { urgent: true, chance: 0.9 });
         game.favour.add(e.girl, game.headgear.p.praiseFavour);
       }
     }
