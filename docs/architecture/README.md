@@ -19,9 +19,9 @@ A test, `tests/architectureDocs.test.js`, keeps these pages true: every folder o
 
 The page is `index.html`: a canvas for the game, a `div` for the HUD and the start card (the logo, "Continue" and "New farm", the tips). It loads two modules. `src/start/startScreen.js` draws the card straight away, so there is something to look at while the rest loads. `src/main.js` makes the game:
 
-1. `new Game(RAPIER, canvas)` (`src/game.js`) makes the renderer, the scene, the camera, the input, the physics world, and the parts that watch the frame: the frame guard (`src/core/featureGuard.js`), the frame's breakdown into stages (`src/core/frameBreakdown.js`) and the list of features (`src/features.js`).
+1. `new Game(RAPIER, canvas)` (`src/game.js`) makes the renderer, the scene, the camera, the input, the physics world, the HUD (`src/hud/hud.js`), and the parts that watch the frame: the frame guard (`src/core/featureGuard.js`), the frame's breakdown into stages (`src/core/frameBreakdown.js`) and the list of features (`src/features.js`).
 2. `game.load(report)` builds the farm, writing each step on the card ("Loading models…", "Building world…", "Settling…").
-3. `game.start()` waits for the click on the card, which takes the pointer and starts the sound, and hands `Game.frame` to the renderer's animation loop.
+3. `game.start()` hands `Game.frame` to the renderer's animation loop at once, so the farm is drawn behind the card, and listens for the click on the card, which takes the pointer and starts the sound.
 4. Behind the card, while you read it, `World.buildLater` builds the ground cover, `Game.prepareShaders` compiles every shader and `Game.primeView` builds the ground the first view wants, so play's first seconds build nothing.
 
 ## What `Game.load` builds, in order
@@ -35,9 +35,9 @@ The page is `index.html`: a canvas for the game, a `div` for the HUD and the sta
 5. **The farm's own state**, opened from the save: the purse and the classifieds (`src/farm/classifieds.js`), the shed kit (`src/farm/shed.js`), which vehicles the farm has, and each vehicle built as a `QuadUnit` (`src/vehicle/quadUnit.js`) and given back what the save kept (`restoreVehicles`). See [The vehicles](vehicles.md) and [What the farm remembers](farm-memory.md).
 6. **The girls** (`src/npc/companion.js`), their minds (`src/npc/mindsHost.js`) and every feature they take part in.
 7. **The features on the list** (`this.features.setUp`), each set up in turn and its tuning registered, then the barn's bench, notebook and parts rack, which read them.
-8. **The HUD, the debug panel and the console** (`src/hud/hud.js`, `src/debug/debugGui.js`, `src/console/gameConsole.js`).
+8. **The debug panel and the console** (`src/debug/debugGui.js`, `src/console/gameConsole.js`).
 9. **Settling.** `restoreDay` puts back what the save kept of the day, `settleVehicles` runs the physics for a couple of seconds so every vehicle lands on its wheels behind the card, and `arriveInCar` sits you in your car with the girls.
-10. **The sounds** (`loadSounds`): the engine worklet and its recordings, the ride sounds and the girls' voices, so the game never starts silent.
+10. **The sounds** (`loadSounds`): the engine worklet and the banks of the engines running or near where you start (the rest load when they are wanted, `src/audio/bankWant.js`), the ride sounds and the girls' voices, so the game never starts silent.
 
 Every step is timed (`src/core/loadSteps.js`), and the console's `perf` and `node tools/perf.mjs --steps` show the times.
 
@@ -82,7 +82,7 @@ flowchart TD
 - **HUD.** The bucket list, the HUD's lines and the photos.
 - **Drawing.** `renderer.render`, then the mirrors from the frame's own matrices.
 
-Each update in the frame runs inside the frame guard, `guard.run(name, fn)`: an error in one is logged and counted and the rest of the frame carries on, and the guard times each by name, which is how `perf` names the slowest.
+Most updates in the frame run inside the frame guard, `guard.run(name, fn)`: an error in one is logged and counted and the rest of the frame carries on, and the guard times each by name, which is how `perf` names the slowest. Three things are not guarded: the fixed physics steps (`Game.fixedUpdate`, with each vehicle's `fixedUpdate` and `physics.step()`), each vehicle's `QuadUnit.update`, and the draw. An error in one of those stops the frame.
 
 ### Features and hosts
 
@@ -100,7 +100,7 @@ The lint (`npm run lint`, `LAYERS` in `eslint.config.js`) puts each folder in a 
 
 | Folder | Layer | What it holds |
 | --- | --- | --- |
-| `src/core/` | 1 | What everything else stands on: input, tuning, seeded random numbers, the frame guard, the frame's breakdown and stats, the features' definition, the game's clock (`later.js`), pause, load timing and shader preparation. |
+| `src/core/` | 1 | What everything else stands on: input, tuning, seeded random numbers, the frame guard, the frame's breakdown and stats, the features' definition, the game's clock (`src/core/later.js`), pause, load timing and shader preparation. |
 | `src/engine/` | 2 | The engine model, pure logic with no Three.js: the state machine, mixture, temperatures, wear and each fault an engine can have. |
 | `src/vibration/` | 2 | The vibration model: damped oscillators kicked by each firing, and the engine mounts. |
 | `src/input/` | 2 | The control map for each context, remappable keys, the gamepad and its rumble. |
@@ -116,10 +116,10 @@ The lint (`npm run lint`, `LAYERS` in `eslint.config.js`) puts each folder in a 
 | `src/farm/` | 7 | The farm over days: the save, the market and classifieds, the shed kit, the day's end and its story, the MOT, the rolling road's rules. |
 | `src/workshop/` | 7 | The barn's bench and its jobs, the notebook, the manual, the parts rack, the key board, the tool board, the pit and the shed kit's models. |
 | `src/interaction/` | 7 | Looking at things and using them: the interaction list, the prompt's shape, feedback, and the radial wheel. |
-| `src/hud/` | 7 | The crosshair, prompts, toasts, help, the farm map and the controls list (`controls.js`). |
+| `src/hud/` | 7 | The crosshair, prompts, toasts, help, the farm map and the controls list (`src/hud/controls.js`). |
 | `src/photos/` | 7 | The camera, photo mode and the photo wall. |
 | `src/achievements/` | 7 | The bucket list, what you have found out, and the snapshot both read. |
-| `src/console/` | 8 | The console: its shell and commands, the game as a tree of values, and `gameHost.js`, which knows the places `tp` goes. |
+| `src/console/` | 8 | The console: its shell and commands, the game as a tree of values, and `src/console/gameHost.js`, which knows the places `tp` goes. |
 | `src/console/tree/` | 8 | The console tree by area: vehicles, girls, farm, animals, the barn, places, weather, you. |
 | `src/debug/` | 8 | The debug panel's tabs, the girls' and jobs' action buttons, the frame report and the scenes' setups. |
 | `src/debug/scenes/` | 8 | The scenes by area: vehicles, workshop, world, girls. |

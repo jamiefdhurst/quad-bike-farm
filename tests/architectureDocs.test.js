@@ -14,10 +14,6 @@ const dirsUnder = (dir) => readdirSync(dir).flatMap((f) => {
   const p = `${dir}/${f}`;
   return statSync(p).isDirectory() ? [`${p}/`, ...dirsUnder(p)] : [];
 });
-const filesUnder = (dir) => readdirSync(dir).flatMap((f) => {
-  const p = `${dir}/${f}`;
-  return statSync(p).isDirectory() ? filesUnder(p) : [p];
-});
 
 /** The map's folder rows: `| \`src/core/\` | 1 | ... |` as { folder, layer }. */
 export function mapRows(text) {
@@ -52,15 +48,13 @@ export function namedFiles(text) {
 
 /**
  * Whether a named file is there. A link is from the page's folder. A backticked path is from the checkout or from src (`npc/tea.js`); a bare
- * file name (`tea.js`, under a heading that says where) has to be somewhere in the checkout's own files.
+ * file name only from the checkout's root (`index.html`), so a page names every other file by its path and a move is caught even where
+ * another file has the same name.
  */
-export function fileThere({ name, link }, page, exists = existsSync, files = []) {
+export function fileThere({ name, link }, page, exists = existsSync) {
   if (link) return exists(path.join(path.dirname(page), name));
-  if (name.includes('/')) return exists(name) || exists(`src/${name}`);
-  return files.some((f) => path.basename(f) === name);
+  return exists(name) || (name.includes('/') && exists(`src/${name}`));
 }
-
-const OWN_FILES = ['src', 'tests', 'tools', 'docs', '.claude'].flatMap(filesUnder).concat(readdirSync('.').filter((f) => statSync(f).isFile()));
 
 describe('the architecture pages', () => {
   it('finds a folder left out of the map, a row with the wrong layer, and one for a folder that has gone', () => {
@@ -81,8 +75,8 @@ describe('the architecture pages', () => {
     const named = namedFiles(text);
     expect(named.map((n) => n.name)).toEqual(['src/npc/tea.js', 'npc/old.js', 'tea.js', 'gone.js', path.basename(MAP)]);
     const there = new Set(['src/npc/tea.js', MAP]);
-    const missing = named.filter((n) => !fileThere(n, 'docs/architecture/x.md', (p) => there.has(p), ['src/npc/tea.js'])).map((n) => n.name);
-    expect(missing).toEqual(['npc/old.js', 'gone.js']);
+    const missing = named.filter((n) => !fileThere(n, 'docs/architecture/x.md', (p) => there.has(p))).map((n) => n.name);
+    expect(missing).toEqual(['npc/old.js', 'tea.js', 'gone.js']); // a bare name is from the root only, so src/npc/tea.js doesn't answer for it
   });
 
   it('has a row in the map for every folder of src, with its layer as the lint holds it', () => {
@@ -92,7 +86,7 @@ describe('the architecture pages', () => {
   });
 
   it('names only files that exist', () => {
-    const missing = PAGES.flatMap((page) => namedFiles(readFileSync(page, 'utf8')).filter((n) => !fileThere(n, page, existsSync, OWN_FILES)).map((n) => `${page}: ${n.name}`));
+    const missing = PAGES.flatMap((page) => namedFiles(readFileSync(page, 'utf8')).filter((n) => !fileThere(n, page)).map((n) => `${page}: ${n.name}`));
     expect(missing, 'a file a page names has moved or gone: fix the page').toEqual([]);
   });
 

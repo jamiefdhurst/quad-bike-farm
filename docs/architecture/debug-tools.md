@@ -36,7 +36,7 @@ A line at the bottom of the screen. It has two halves:
 
 ## Scenes: `src/debug/scenes/`
 
-A scene sets a feature up in one go, so it can be judged by eye or ear in half a minute: a list of console `lines` (the weather, the time, where you are) and, where it has to place or dress a girl or move a flock, a `setup` from `src/debug/sceneSetups.js` that uses the game's own methods. Each area has its file (`src/debug/scenes/vehicles.js`, `workshop.js`, `world.js` and `girls.js`), which `src/debug/scenes.js` gathers into `SCENES`. The console's `scene <name>` and the Girls tab's Scenes folder run the same list, and the smoke test runs every one of them (see [The checks](checks.md)).
+A scene sets a feature up in one go, so it can be judged by eye or ear in half a minute: a list of console `lines` (the weather, the time, where you are) and, where it has to place or dress a girl or move a flock, a `setup` from `src/debug/sceneSetups.js` that uses the game's own methods. Each area has its file (`src/debug/scenes/vehicles.js`, `src/debug/scenes/workshop.js`, `src/debug/scenes/world.js` and `src/debug/scenes/girls.js`), which `src/debug/scenes.js` gathers into `SCENES`. The console's `scene <name>` and the Girls tab's Scenes folder run the same list, and the smoke test runs every one of them (see [The checks](checks.md)).
 
 ## The frame report
 
