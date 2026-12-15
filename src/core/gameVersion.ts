@@ -5,7 +5,7 @@ import { currentBuild } from '../start/sinceLast.js';
 
 /** The game's version: the release's, which the build it was zipped from carries in `VERSION` beside the page (release.yml), else the
  * build's newest commit, else that it is a dev build. */
-export async function gameVersion() {
+export async function gameVersion(): Promise<string> {
   try {
     const r = await fetch('VERSION', { cache: 'no-store' });
     const t = r.ok ? (await r.text()).trim() : '';

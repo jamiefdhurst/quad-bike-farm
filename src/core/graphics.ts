@@ -24,7 +24,9 @@ export const DEFAULT_GRAPHICS_PARAMS = {
   smallShadowDistance: 20, // metres beyond which a small thing (a mug, a bottle, a tool, a bolt) casts no shadow (0: always)
 };
 
-export const GRAPHICS_PARAM_RANGES = {
+export type GraphicsParams = typeof DEFAULT_GRAPHICS_PARAMS;
+
+export const GRAPHICS_PARAM_RANGES: Record<keyof GraphicsParams, [number, number, number]> = {
   maxFps: [0, 240, 10],
   renderScale: [0.5, 3, 0.25],
   coverDistance: [0, 400, 5],
@@ -48,7 +50,7 @@ export const GRAPHICS_PARAM_RANGES = {
 };
 
 /** The renderer's pixel ratio: the screen's, but no more than the render scale. */
-export function pixelRatioFor(devicePixelRatio, params) {
+export function pixelRatioFor(devicePixelRatio: number, params: Pick<GraphicsParams, 'renderScale'>): number {
   return Math.min(devicePixelRatio || 1, params.renderScale);
 }
 
@@ -60,7 +62,7 @@ const EARLY = 0.004;
  * when the one after is due if it does. Kept as a schedule rather than a gap since the last frame, so the cap holds on average whatever
  * the screen's rate (a 144 Hz or unthrottled screen would otherwise draw at every tick past the early allowance).
  */
-export function nextFrameAt(now, due, maxFps) {
+export function nextFrameAt(now: number, due: number | null | undefined, maxFps: number): number | null {
   if (!(maxFps > 0)) return now;
   if (due != null && now < due - EARLY) return null;
   const step = 1 / maxFps;

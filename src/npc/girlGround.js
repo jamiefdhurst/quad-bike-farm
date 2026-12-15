@@ -4,7 +4,7 @@
 // the wind are made after it.
 import { createSurfaceSampler } from '../audio/rideEvents.js';
 import { puddleSpots } from '../world/yardGround.js';
-import { registerTuning, TUNE } from '../core/tuning.js';
+import { registerTuning, TUNE } from '../core/tuning.ts';
 import { DEFAULT_GAIT_PARAMS, GAIT_PARAM_RANGES } from './groundGait.js';
 import { makeClimbParams } from './companionClimbing.js';
 import { DEFAULT_CONTROL_HANDS_PARAMS, CONTROL_HANDS_PARAM_RANGES } from './controlHands.js';

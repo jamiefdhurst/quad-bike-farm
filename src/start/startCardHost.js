@@ -1,7 +1,7 @@
 import { FINISHING, finishingStatus } from './finishing.js';
 import { mirrorHidden } from '../vehicle/mirrorView.js';
 import { buildAhead } from './buildAhead.js';
-import { prepareAheadShaders } from '../core/gameShaders.js';
+import { prepareAheadShaders } from '../core/gameShaders.ts';
 
 const BELTS_AHEAD_MS = 12; // milliseconds a paused frame spends laying the girls' belts behind the card (Game.layBeltsAhead, #1818), as the wear's bake has
 const BUILD_AHEAD_MS = 16; // and building what arrives in play (buildAhead.js, #1801): a vehicle's look is built whole, then baked a piece at a time

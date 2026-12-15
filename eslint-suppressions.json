@@ -196,22 +196,22 @@
       "count": 1
     }
   },
-  "src/core/gameShaders.js": {
+  "src/core/gameShaders.ts": {
     "import-x/no-restricted-paths": {
       "count": 3
     }
   },
-  "src/core/gameVersion.js": {
+  "src/core/gameVersion.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
     }
   },
-  "src/core/input.js": {
+  "src/core/input.ts": {
     "import-x/no-restricted-paths": {
       "count": 2
     }
   },
-  "src/core/playLogWatch.js": {
+  "src/core/playLogWatch.ts": {
     "import-x/no-restricted-paths": {
       "count": 2
     },
@@ -219,12 +219,12 @@
       "count": 1
     }
   },
-  "src/core/random.js": {
+  "src/core/random.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/core/shaderPrep.js": {
+  "src/core/shaderPrep.ts": {
     "no-restricted-globals": {
       "count": 1
     }

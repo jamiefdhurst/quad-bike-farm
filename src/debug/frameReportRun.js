@@ -2,7 +2,7 @@
 // spots in turn and times every view with everything moving as in play, as tools/perf.mjs does on Jamie's Mac; then the machine's lines and
 // the text (frameReport.js) go in a card with a button that copies it. Loaded only with `?report` in the address.
 import { measureInPage } from '../../tools/frameBudget.mjs';
-import { gameVersion } from '../core/gameVersion.js';
+import { gameVersion } from '../core/gameVersion.ts';
 import { browserName, reportArgs, reportText } from './frameReport.js';
 
 /** What the machine is, as far as the browser says: the graphics card's name (Chrome and Edge give it, some browsers only a family or

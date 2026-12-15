@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Flock, findFlockSpot, DEFAULT_FLOCK_PARAMS as P, FLOCK_PARAM_RANGES } from '../src/world/flock.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 
 const open = () => true;
 const make = (allowed = open, seed = 4, params = {}) => {

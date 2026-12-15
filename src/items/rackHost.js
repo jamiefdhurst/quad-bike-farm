@@ -3,7 +3,7 @@
 // keeps the cans and the toolbox themselves on itself, and calls updateRackLoads() inside the frame guard.
 
 import * as THREE from 'three';
-import { registerTuning, TUNE } from '../core/tuning.js';
+import { registerTuning, TUNE } from '../core/tuning.ts';
 import { CargoHold } from '../vehicle/cargoHold.js';
 import { DEFAULT_RACK_PARAMS, RACK_PARAM_RANGES, RackLoad, rackEffect, slidePush } from '../vehicle/rackLoad.js';
 import { looseDrive } from '../vehicle/looseThings.js';

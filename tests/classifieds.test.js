@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as specModule from '../src/vehicle/quadSpecs.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 import {
   DEFAULT_MARKET_PARAMS as P,
   FOR_SALE,

@@ -4,7 +4,7 @@
 // the debug panel and the console use the debug* methods.
 
 import * as THREE from 'three';
-import { registerTuning, TUNE } from '../core/tuning.js';
+import { registerTuning, TUNE } from '../core/tuning.ts';
 import { thePhrase } from '../vehicle/names.js';
 import { MOT_PARAMS, MOT_PARAM_RANGES, MotLog, canMot, inBay, inspect, readCondition, sheetLines, whyNotTest, ITEM_NAMES } from '../farm/mot.js';
 import { MotSheet } from './motView.js';

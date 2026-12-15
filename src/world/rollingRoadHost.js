@@ -5,8 +5,8 @@
 // the results go up on the barn wall. TrafficHost builds it and calls update(); the debug panel and the console use the debug* methods.
 
 import * as THREE from 'three';
-import { createRandom } from '../core/random.js';
-import { registerTuning, TUNE } from '../core/tuning.js';
+import { createRandom } from '../core/random.ts';
+import { registerTuning, TUNE } from '../core/tuning.ts';
 import { Visit, VISITOR_KINDS } from './traffic.js';
 import { rigSite, RIG, toWorld, onDeck } from './rollingRoadSite.js';
 import { buildRollingRoadModel, poseRamp, spinRollers, setRunning, packPost } from './rollingRoadModel.js';

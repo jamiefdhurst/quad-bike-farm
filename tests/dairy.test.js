@@ -5,7 +5,7 @@ import { coplanarOverlaps } from './helpers/coplanar.js';
 import { LAYOUT } from '../src/world/layout.js';
 import { fromPlan } from '../src/world/layout.js';
 import { neighbourFarmShape, createNeighbourFarm } from '../src/world/neighbourFarm.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 
 const two = LAYOUT;
 const S = neighbourFarmShape(two);

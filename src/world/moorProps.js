@@ -1,4 +1,4 @@
-import { timed } from '../core/loadSteps.js';
+import { timed } from '../core/loadSteps.ts';
 // The Moor drawn (#713): the drystone ridge wall with its ladder stile, the trig pillar and the cairn on the ridge, the two cattle grids on Back Lane with
 // their bridle gates and signs, the gritstone outcrops and boulders, the peat banks' cut stones, the spring's stone ring, and the plants: heather in older and younger
 // stands, bracken on the lower slopes and cotton grass, rushes and tussocks in the wet flushes. The ground under it is painted by moorPaint.js and shaped by moor.js.

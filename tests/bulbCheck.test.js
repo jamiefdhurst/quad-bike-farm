@@ -4,7 +4,7 @@ import { dealBlownBulb, bulbLamps, QuirkSet } from '../src/vehicle/quirks.js';
 import { DASH_STYLES } from '../src/vehicle/dash.js';
 import { setBlownBulb } from '../src/debug/vehicleDebug.js';
 import { buildGameTree } from '../src/console/gameTree.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 
 const dark = (order) => Object.fromEntries(order.map((k) => [k, false]));
 // Which lamps are lit at each moment after the key goes on, sampled every 0.05 s.

@@ -33,7 +33,7 @@ export class HarrowView {
     this.skin = new THREE.Group();
     this.skin.name = 'harrowedField';
     this.parts = new Array(this.grid.chunks.length).fill(null); // each chunk's { mesh, texture, data, w, chunk }, once something in it is combed
-    // The shaders are built behind the start screen from what is in the scene (core/shaderPrep.js), and a fresh field has no chunk in it: one
+    // The shaders are built behind the start screen from what is in the scene (core/shaderPrep.ts), and a fresh field has no chunk in it: one
     // cell that is never shown stands in, so the first pull of the harrows doesn't stop the game to build one.
     this.primer = this.buildChunk({ k: -1, c0: 0, r0: 0, cols: 1, rows: 1 });
     this.primer.mesh.name = 'harrowedFieldPrimer';

@@ -4,29 +4,52 @@
 // It also times each feature (#364), so the "farm features" stage of the frame can be split by feature: `endFrame` folds a frame's times into
 // smoothed figures, and `slowest` lists them.
 
+/** A field of something thrown, which may be an Error, from another realm or not an object at all. */
+function fieldOf(e: unknown, key: string): unknown {
+  return typeof e === 'object' && e !== null ? Reflect.get(e, key) : undefined;
+}
+
+/** A feature's failures: how many, and the first and last message. */
+export interface Failure {
+  count: number;
+  first: string;
+  last: string;
+}
+
 export class FeatureGuard {
+  log: (line: string) => void;
+  clock: () => number;
+  smoothing: number;
+  frame: Map<string, number>;
+  ms: Map<string, number>;
+  stageOf: Map<string, string>;
+  unstaged: Set<string>;
+  failures: Map<string, Failure>;
+
   /**
    * @param {(line: string) => void} [log] where the first error from each feature is written
    * @param {() => number} [clock] milliseconds, `performance.now` by default (a test passes its own)
    * @param {number} [smoothing] how much of the old figure is kept each frame, as in FrameBreakdown
    */
-  constructor(log = (line) => console.error(line), clock = () => performance.now(), smoothing = 0.9) {
+  constructor(log = (line: string) => console.error(line), clock = () => performance.now(), smoothing = 0.9) {
     this.log = log;
     this.clock = clock;
     this.smoothing = smoothing;
     this.frame = new Map(); // feature -> ms so far this frame (a feature run twice in a frame, like each Tor's or Crag's, adds up)
     this.ms = new Map(); // feature -> smoothed ms a frame
-    this.stageOf = new Map(); // feature -> the frame stage it last ran in (core/frameBreakdown.js), so a long frame can name it in any stage (#1783)
+    this.stageOf = new Map(); // feature -> the frame stage it last ran in (core/frameBreakdown.ts), so a long frame can name it in any stage (#1783)
     this.unstaged = new Set(); // features run since the last stage ended
-    /** @type {Map<string, { count: number, first: string, last: string }>} */
     this.failures = new Map();
   }
 
   /**
    * Run `fn`; if it throws, record it under `name` and carry on. Returns whether it ran clean. `a` and `b` are passed to it, so a feature on the
-   * list (core/feature.js) runs its own update with what it needs and no function is made for it each frame.
+   * list (core/feature.ts) runs its own update with what it needs and no function is made for it each frame.
    */
-  run(name, fn, a, b) {
+  run<A, B>(name: string, fn: (a: A, b: B) => void, a: A, b: B): boolean;
+  run<A>(name: string, fn: (a: A) => void, a: A): boolean;
+  run(name: string, fn: () => void): boolean;
+  run(name: string, fn: (a?: unknown, b?: unknown) => void, a?: unknown, b?: unknown): boolean {
     const t0 = this.clock();
     try {
       fn(a, b);
@@ -41,39 +64,43 @@ export class FeatureGuard {
   }
 
   /** The frame stage `stage` has ended: every feature run since the last one ran in it. */
-  stageEnded(stage) {
+  stageEnded(stage: string): void {
     for (const name of this.unstaged) this.stageOf.set(name, stage);
     this.unstaged.clear();
   }
 
   /** Forgets this frame's times without folding them in: a paused frame, which the breakdown does not time either. */
-  dropFrame() {
+  dropFrame(): void {
     this.frame.clear();
     this.unstaged.clear();
   }
 
   /** The frame is over: fold this frame's times into the smoothed figures. A feature that did not run this frame decays towards nothing. */
-  endFrame() {
+  endFrame(): void {
     const k = this.smoothing;
-    for (const [name, v] of this.frame) this.ms.set(name, this.ms.has(name) ? this.ms.get(name) * k + v * (1 - k) : v);
+    for (const [name, v] of this.frame) {
+      const old = this.ms.get(name);
+      this.ms.set(name, old !== undefined ? old * k + v * (1 - k) : v);
+    }
     for (const [name, v] of this.ms) if (!this.frame.has(name)) this.ms.set(name, v * k);
     this.frame.clear();
   }
 
   /** The `n` features that take the most: [{ name, ms }], slowest first. */
-  slowest(n = 5) {
+  slowest(n = 5): { name: string, ms: number }[] {
     return [...this.ms].map(([name, ms]) => ({ name, ms })).sort((a, b) => b.ms - a.ms).slice(0, n);
   }
 
   /** The time all the guarded features take together, in smoothed ms. */
-  get totalMs() {
+  get totalMs(): number {
     let t = 0;
     for (const v of this.ms.values()) t += v;
     return t;
   }
 
-  record(name, e) {
-    const text = e?.message ?? String(e);
+  record(name: string, e: unknown): void {
+    const message = fieldOf(e, 'message');
+    const text = message != null ? String(message) : String(e);
     const f = this.failures.get(name);
     if (f) {
       f.count++;
@@ -81,21 +108,21 @@ export class FeatureGuard {
       return;
     }
     this.failures.set(name, { count: 1, first: text, last: text });
-    this.log(`${name} threw (logged once, counted after): ${e?.stack ?? text}`);
+    this.log(`${name} threw (logged once, counted after): ${fieldOf(e, 'stack') ?? text}`);
   }
 
-  get total() {
+  get total(): number {
     let n = 0;
     for (const f of this.failures.values()) n += f.count;
     return n;
   }
 
   /** Worst first: [{ name, count, message }] */
-  summary() {
+  summary(): { name: string, count: number, message: string }[] {
     return [...this.failures].map(([name, f]) => ({ name, count: f.count, message: f.last })).sort((a, b) => b.count - a.count);
   }
 
-  clear() {
+  clear(): void {
     this.failures.clear();
   }
 }

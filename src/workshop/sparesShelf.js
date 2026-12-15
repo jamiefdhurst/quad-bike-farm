@@ -1,7 +1,7 @@
 import './sparesShelf.css';
 import * as THREE from 'three';
-import { registerTuning, TUNE } from '../core/tuning.js';
-import { createRandom } from '../core/random.js';
+import { registerTuning, TUNE } from '../core/tuning.ts';
+import { createRandom } from '../core/random.ts';
 import { buildSparesModel } from './sparesModel.js';
 import { buildTyreRackModel } from './tyreRackModel.js';
 import { barnShape, barnLocal, placeInBarn } from '../world/barn.js';

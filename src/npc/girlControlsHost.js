@@ -3,8 +3,8 @@
 // update() inside the frame guard.
 
 import { GirlHands, GIRL_CONTROLS_PARAMS, GIRL_CONTROLS_PARAM_RANGES } from './girlControls.js';
-import { TUNE } from '../core/tuning.js';
-import { defineFeature, tuningGroup } from '../core/feature.js';
+import { TUNE } from '../core/tuning.ts';
+import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { onTarmac } from './tarmac.js';
 
 /**

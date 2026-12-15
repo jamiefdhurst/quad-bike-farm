@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Bag, Programme, STATIONS, shares, nextStationId, stationById } from '../src/audio/radioStation.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 
 const lib = () => ({
   music: Array.from({ length: 6 }, (_, i) => ({ id: `m${i}`, seconds: 100 + i * 10 })),

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { prepareApart, prepareShaders, prepareShadowShaders, showHidden } from '../src/core/shaderPrep.js';
+import { prepareApart, prepareShaders, prepareShadowShaders, showHidden } from '../src/core/shaderPrep.ts';
 
 /** A renderer that, like three's, only sees what is visible when it is asked, and links each program a moment later. */
 function fakeRenderer() {

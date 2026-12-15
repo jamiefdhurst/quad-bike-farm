@@ -4,7 +4,7 @@ import { resolve, walk, show, describe, parseValue, pathCandidates } from './she
 import { DAIRY_SOUNDS, DAIRY_SOUND_NAMES } from '../world/dairySound.js';
 import { PART_READINGS } from '../workshop/heldPart.js';
 import { TOOL_IDS } from '../items/toolKit.js';
-import { noteLine } from '../core/playLog.js';
+import { noteLine } from '../core/playLog.ts';
 
 /*
  * host:
@@ -22,8 +22,8 @@ import { noteLine } from '../core/playLog.js';
  *   farmText(): string   farmSave(): boolean   farmJson(): string   farmLoad(json): string   farmWipe(): void   farmEndDay(): string   farmSendHome(): string   (the farm that remembers)
  *   notebookLearnt(): [{ id, text, learnt }]   learnThing(id): boolean   learnAll(): void   forgetAll(): void   (the notebook's "Things I've learnt")
  *   scenes(): [{ id, label }]   runScene(id, shell): string[]   (a feature set up at once: debug/scenes.js)
- *   errors(): [{ name, count, message }]   clearErrors(): void   (features whose update threw, caught by core/featureGuard.js)
- *   playLog(): notes (core/playLog.js, oldest first)   playLogText(): string   clearPlayLog(): void   (a note a minute of how play ran, #1786)
+ *   errors(): [{ name, count, message }]   clearErrors(): void   (features whose update threw, caught by core/featureGuard.ts)
+ *   playLog(): notes (core/playLog.ts, oldest first)   playLogText(): string   clearPlayLog(): void   (a note a minute of how play ran, #1786)
  *   perf(): { fps, ms, worstMs, p99Ms, longFrames, longTotal, longFrameCauses, ground, heapMb, allocMbPerSecond, calls, triangles, width, height, pixelRatio, maxFps }   (how hard the game is working)
  */
 

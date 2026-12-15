@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { TyreSet, dealTyres, newTyres, BRANDS, WHEEL_NAMES, DEFAULT_TYRE_PARAMS as P } from '../src/vehicle/tyres.js';
 import { DEFAULT_TUNE_PARAMS as T } from '../src/vehicle/tuneUp.js';
 import { describeVehicle } from '../src/debug/startReport.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 
 const many = (n, f) => Array.from({ length: n }, (_, i) => f(createRandom(i + 1)));
 const fresh = (set = newTyres(T.stockPsi)) => new TyreSet(set, P, T);

@@ -30,7 +30,7 @@ function gitLogHashes() {
 // The start screen's tips, taken out of the FAQ here so the game's first page does not load the whole FAQ (1.3 MB) for them.
 const FAQ_TIPS = faqTips();
 
-// The play log on the dev server (#1786): each minute's note the game posts (core/playLogWatch.js) is added to .scratch/play-log.jsonl, so a
+// The play log on the dev server (#1786): each minute's note the game posts (core/playLogWatch.ts) is added to .scratch/play-log.jsonl, so a
 // session can read what Jamie's play recorded (`node tools/playLog.mjs .scratch/play-log.jsonl`). Only the dev server has it; a build has no server.
 function playLogFile() {
   const file = `${root}.scratch/play-log.jsonl`;

@@ -5,7 +5,7 @@ import { DEFAULT_BENCH_PARAMS } from '../src/workshop/benchJobs.js';
 import { SHED_JOB_FAULT } from '../src/workshop/shedJobs.js';
 import { Faults, DEFAULT_FAULT_PARAMS } from '../src/vehicle/faults.js';
 import { CHARACTERS } from '../src/npc/characters.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 
 const faultsWith = (kind, level = 0.6) => {
   const f = new Faults({ ...DEFAULT_FAULT_PARAMS }, () => 0.3);

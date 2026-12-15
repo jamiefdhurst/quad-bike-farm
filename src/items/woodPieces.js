@@ -3,7 +3,7 @@ import { SPLITTER } from '../vehicle/tractorModel.js';
 import { STACK_SHAPE, stackSlot } from './logSplitter.js';
 import { barkTexture, logEndTexture } from '../world/neighbourTextures.js';
 import { timberTexture } from '../world/kits/timber.js';
-import { createRandom } from '../core/random.js';
+import { createRandom } from '../core/random.ts';
 import { ROUND, LOG } from './woodLoad.js';
 import { holdInView } from './heldView.js';
 

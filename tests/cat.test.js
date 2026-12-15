@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Cat, DEFAULT_CAT_PARAMS, CAT_PARAM_RANGES, perchWarmth, catShelter } from '../src/world/cat.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 
 const make = (over = {}) =>
   new Cat({ allowed: (x, z) => Math.hypot(x, z) < 40, home: { x: 0, z: 0 }, random: createRandom(7), params: { ...DEFAULT_CAT_PARAMS, ...over } });

@@ -8,7 +8,7 @@ import { BrakeState } from '../src/vehicle/brakeState.js';
 import { CarbIcing } from '../src/vehicle/carbIcing.js';
 import { FrozenCable } from '../src/vehicle/frozenCable.js';
 import { FuelSystem, DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 import { usedSpec } from '../src/farm/classifieds.js';
 import * as specModule from '../src/vehicle/quadSpecs.js';
 

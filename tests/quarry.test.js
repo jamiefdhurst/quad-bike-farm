@@ -4,7 +4,7 @@ import { Track } from '../src/world/track.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { createFields } from '../src/world/fields.js';
 import { createQuarry, dealPit, dealtLayout, quarryPlants, quarryOf } from '../src/world/quarry.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 import { climbGates } from '../src/npc/hillClimb.js';
 
 const deg = (slope) => (Math.atan(slope) * 180) / Math.PI;

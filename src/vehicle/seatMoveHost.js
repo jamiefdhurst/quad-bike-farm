@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { YOU_ABOARD, seatLookedAt, seatMoveLabel, seatYouCanMoveTo } from './benchSeat.js';
-import { defineFeature } from '../core/feature.js';
+import { defineFeature } from '../core/feature.ts';
 
 // Moving to another seat without getting out (#917). In the Yak, a car, the Tor or the Crag, E from a seat moves you to the free seat
 // you're looking at (the passenger's, the middle, the back, or the empty wheel), and anywhere else gets you out as before. On a quad with

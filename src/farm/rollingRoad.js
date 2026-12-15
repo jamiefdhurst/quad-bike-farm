@@ -3,7 +3,7 @@
 // quad's stock one. Pure: no Three.js or DOM, the game feeds it the engine and draws what it says. Tested in tests/rollingRoad.test.js.
 // docs/decisions/vehicles.md, "A rolling road day (#62, was TODO 167)".
 
-import { createRandom } from '../core/random.js';
+import { createRandom } from '../core/random.ts';
 
 export const DEFAULT_ROAD_PARAMS = {
   everyDays: 7, // a rolling road day comes about once in this many farm days (0 turns it off); the first day of a new farm is one

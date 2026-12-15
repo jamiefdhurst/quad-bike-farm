@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { PodRack, TOOLBOX, POD_KINDS } from '../src/vehicle/pods.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 
 const IDS = ['farm300', 'bruin', 'rb300', 'hornet'];
 

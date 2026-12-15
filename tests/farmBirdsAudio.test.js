@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { blackbirdSong, robinSong, wrenSong, rookCaw, swallowTwitter, batFlit, FarmBirdsAudio } from '../src/audio/farmBirdsAudio.js';
 import { WildlifeAudio } from '../src/audio/wildlifeAudio.js';
 import { DEFAULT_FARM_BIRD_PARAMS } from '../src/world/farmBirds.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 
 // The farm's birds' voices (#124), through a stand-in audio context that makes nothing: it keeps each oscillator's pitches and each ramp's target.
 

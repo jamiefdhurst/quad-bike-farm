@@ -1,5 +1,5 @@
 // The gamepad, pure (no DOM): a snapshot of the pad goes in, and out come the keys it counts as holding, the keys it taps, the analogue
-// amounts (stick, triggers) and the radial menu. `Input` (core/input.js) feeds the keys into the same sets the keyboard uses, so
+// amounts (stick, triggers) and the radial menu. `Input` (core/input.ts) feeds the keys into the same sets the keyboard uses, so
 // everything that asks `isDown('KeyE')` works on a pad without knowing. Standard mapping only (Xbox, PlayStation, Switch Pro and most
 // others report it).
 

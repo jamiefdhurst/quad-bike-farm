@@ -14,7 +14,7 @@ import { AGENDA_IDS } from '../../npc/agenda.js';
 import { FACE_PICKS, pickFace } from '../../npc/faceExpression.js';
 import { GAZE_HOLDS, describeGaze } from '../../npc/eyeGaze.js';
 import { group } from '../shell.js';
-import { getTuningGroups } from '../../core/tuning.js';
+import { getTuningGroups } from '../../core/tuning.ts';
 import { completeStyle, outfitsFor, shirtButtonsUndone, withShirtButtons, CARDIGAN_COLOURS, CARDIGAN_UNDER, RUGBY_PICKS, rugbyPick } from '../../npc/outfits.js';
 import { describeFitting } from '../../npc/outfit.js';
 import { HAT_COLOURS, GLOVE_COLOURS, HAIR_BAND_COLOURS, picks, pickName } from '../../npc/accessories.js';

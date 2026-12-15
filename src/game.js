@@ -1,13 +1,13 @@
 import * as THREE from 'three';
-import './core/singlePass.js'; // first, before any material is made: every material drawn in one pass (#1784)
-import { Input } from './core/input.js';
-import { createRandom, startSeed } from './core/random.js';
-import { prepareGameShaders } from './core/gameShaders.js';
-import { laps } from './core/loadSteps.js';
+import './core/singlePass.ts'; // first, before any material is made: every material drawn in one pass (#1784)
+import { Input } from './core/input.ts';
+import { createRandom, startSeed } from './core/random.ts';
+import { prepareGameShaders } from './core/gameShaders.ts';
+import { laps } from './core/loadSteps.ts';
 import { sampleGroundInWorkers } from './world/groundSampler.js';
 import { randomiseQuadSpawns, randomJerryCanSpots, spawnKeepOut, spawnBlocked, leftKeepOut, clearFixedPlaces } from './world/spawns.js';
-import { registerTuning, TUNE } from './core/tuning.js';
-import { FeatureList } from './core/feature.js';
+import { registerTuning, TUNE } from './core/tuning.ts';
+import { FeatureList } from './core/feature.ts';
 import { FEATURES, FRAME_POINTS } from './features.js';
 import { loadModels } from './world/assets.js';
 import { World } from './world/world.js';
@@ -36,13 +36,13 @@ import { applyIdle, applyTopRpm, applyVariation, pickIdle } from './vehicle/quad
 import { AudioHub } from './audio/engineAudio.js';
 import { startBanks } from './audio/bankWant.js';
 import { RideWind, rideBuffers } from './audio/rideAudio.js';
-import { overlayPauses } from './core/pause.js';
-import { Later } from './core/later.js';
+import { overlayPauses } from './core/pause.ts';
+import { Later } from './core/later.ts';
 import { handOverAction } from './npc/handOver.js';
-import { DEFAULT_GRAPHICS_PARAMS, GRAPHICS_PARAM_RANGES, pixelRatioFor, nextFrameAt } from './core/graphics.js';
-import { FrameWatch } from './core/frameWatch.js';
-import { FrameBreakdown } from './core/frameBreakdown.js';
-import { FeatureGuard } from './core/featureGuard.js';
+import { DEFAULT_GRAPHICS_PARAMS, GRAPHICS_PARAM_RANGES, pixelRatioFor, nextFrameAt } from './core/graphics.ts';
+import { FrameWatch } from './core/frameWatch.ts';
+import { FrameBreakdown } from './core/frameBreakdown.ts';
+import { FeatureGuard } from './core/featureGuard.ts';
 import { RadialPad } from './hud/radialPad.js';
 import { PAD_RANGES } from './input/gamepad.js';
 import { padPrompt } from './input/padLabels.js';
@@ -441,15 +441,15 @@ export class Game {
     this.RAPIER = RAPIER;
     this.canvas = canvas;
 
-    // How often and at what resolution a frame is drawn, and how far the ground cover reaches (core/graphics.js).
+    // How often and at what resolution a frame is drawn, and how far the ground cover reaches (core/graphics.ts).
     this.graphics = { ...DEFAULT_GRAPHICS_PARAMS };
     registerTuning(TUNE.world, 'Graphics', this.graphics, GRAPHICS_PARAM_RANGES, { onChange: () => this.onResize() });
     this.frameWatch = new FrameWatch(this); // sets this.frameStats (`perf`), this.stutters (each long frame's cause) and this.playLog (a note a minute, #1786)
     this.features = new FeatureList(FEATURES, FRAME_POINTS); // the features the frame loops over, set up in load (src/features.js, #1885)
     this.frameState = { dt: 0, ridden: null, input: null, auto: false }; // handed to each of them, filled in again each frame
-    this.guard = new FeatureGuard(); // one feature's error is logged and counted, and the rest of the frame runs (core/featureGuard.js)
+    this.guard = new FeatureGuard(); // one feature's error is logged and counted, and the rest of the frame runs (core/featureGuard.ts)
     this.later = new Later(); // what happens a moment later, on the game's clock: it waits through a pause and is dropped at the day's end (#256)
-    this.frameBreakdown = new FrameBreakdown(); // where the time goes, for the Tune tab's "Frame time" and `perf` (core/frameBreakdown.js)
+    this.frameBreakdown = new FrameBreakdown(); // where the time goes, for the Tune tab's "Frame time" and `perf` (core/frameBreakdown.ts)
     this.frameBreakdown.onLap = (stage) => this.guard.stageEnded(stage); // which stage each guarded feature ran in, for naming a long frame's cause (#1783)
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
     this.renderer.setPixelRatio(pixelRatioFor(window.devicePixelRatio, this.graphics));
@@ -493,7 +493,7 @@ export class Game {
     this.models = await loadModels((done, total) => report(`Loading models… ${done}/${total}`));
     report('Building world…');
     await new Promise((r) => setTimeout(r, 0));
-    const lap = laps(); // each part's time, for `perf.mjs --steps` and the console's `perf` (core/loadSteps.js, #1107)
+    const lap = laps(); // each part's time, for `perf.mjs --steps` and the console's `perf` (core/loadSteps.ts, #1107)
     const heightsWorkedOut = await groundHeights;
     lap('game · waiting for the ground');
     const { scene, physics, RAPIER, renderer, models, graphics, camera, input } = this;
@@ -2031,7 +2031,7 @@ export class Game {
     this.camera.rotation.set((pitch * Math.PI) / 180, (yaw * Math.PI) / 180, 0, 'YXZ');
   }
 
-  /** Builds every shader now, with the start screen up, rather than on the first frame that shows each (core/gameShaders.js, #372, #1805). Resolves
+  /** Builds every shader now, with the start screen up, rather than on the first frame that shows each (core/gameShaders.ts, #372, #1805). Resolves
    * when they are linked; `shadersReady` is the same promise, and `shaderPrep` says what it cost. */
   prepareShaders() {
     this.shadersReady ??= prepareGameShaders(this);
@@ -11151,7 +11151,7 @@ export class Game {
     this.timer.update();
     const dt = Math.min(this.timer.getDelta(), MAX_FRAME_DT);
     const input = this.input;
-    const fs = this.frameState; // what the features on the list are handed (core/feature.js): filled in as the frame works each out
+    const fs = this.frameState; // what the features on the list are handed (core/feature.ts): filled in as the frame works each out
     fs.dt = dt;
     fs.input = input;
     fs.auto = this.girlsAuto; // and again below, where the frame reads it: a console command can change it in between
@@ -11569,7 +11569,7 @@ export class Game {
     fb.lap('drawing', performance.now());
     fb.end();
     const frameMs = performance.now() - started;
-    this.frameWatch.end(started, frameMs); // the frame's stats, a long frame's cause and the play log (core/frameWatch.js)
+    this.frameWatch.end(started, frameMs); // the frame's stats, a long frame's cause and the play log (core/frameWatch.ts)
     this.guard.endFrame();
     input.endFrame();
     this.firstFrameDone = true;

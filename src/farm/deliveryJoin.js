@@ -23,7 +23,7 @@ import { TRACTOR_GROUND_OFFSET } from '../vehicle/tractorModel.js';
 import { snowChainTarget } from '../vehicle/snowChainsModel.js';
 import { UtvRide, DEFAULT_UTV_RIDE_PARAMS } from '../npc/utvRide.js';
 import { Chain } from '../items/chain.js';
-import { createRandom } from '../core/random.js';
+import { createRandom } from '../core/random.ts';
 import { usedSpec } from './classifieds.js';
 import { boughtLookKey } from '../vehicle/looksAhead.js';
 import { dealBoughtCondition } from './boughtCondition.js';

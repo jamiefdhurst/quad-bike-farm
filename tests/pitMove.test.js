@@ -5,7 +5,7 @@ import { LAYOUT } from '../src/world/layout.js';
 import { fromPlan, PIT_PLAN, GATEWAYS_PLAN } from '../src/world/layout.js';
 import { createFields } from '../src/world/fields.js';
 import { createQuarry, dealtLayout, quarryPlants, descentPath } from '../src/world/quarry.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 import { PitClimb } from '../src/world/pitClimb.js';
 import { climbGates } from '../src/npc/hillClimb.js';
 import { DEFAULT_GATE_PARAMS } from '../src/world/gates.js';

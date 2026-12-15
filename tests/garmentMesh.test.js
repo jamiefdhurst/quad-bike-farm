@@ -15,7 +15,7 @@ import {
 } from '../src/npc/garmentMesh.js';
 import { buildTop, buildInset, topFields, dealPoloOpen, layOnCloth, buttonShape, POLO, JUMPER } from '../src/npc/polo.js';
 import { CHARACTERS } from '../src/npc/characters.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 import { buildShorts, SHORTS } from '../src/npc/shorts.js';
 import { buildCollar, COLLAR } from '../src/npc/collar.js';
 

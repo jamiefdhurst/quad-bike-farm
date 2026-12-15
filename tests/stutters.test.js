@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { HeapWatch, StutterLog, StutterWatch, causeOfLongFrame } from '../src/core/stutters.js';
-import { FrameStats, LONG_FRAME_MS } from '../src/core/frameStats.js';
+import { HeapWatch, StutterLog, StutterWatch, causeOfLongFrame } from '../src/core/stutters.ts';
+import { FrameStats, LONG_FRAME_MS } from '../src/core/frameStats.ts';
 
 const MB = 1024 * 1024;
 const stages = (o) => new Map(Object.entries(o));

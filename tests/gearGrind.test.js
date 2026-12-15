@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { grindSound } from '../src/audio/rideAudio.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 import { DEFAULT_SOUND_PARAMS, SOUND_PARAM_RANGES } from '../src/audio/audioParams.js';
 
 // The sound a crunched gear or range makes (#918): only the samples are checked, nothing is played.

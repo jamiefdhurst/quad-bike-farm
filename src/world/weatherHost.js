@@ -13,7 +13,7 @@ import { coatTree, putBack } from './snowCoatView.js';
 import { SnowClear, DEFAULT_SNOW_CLEAR_PARAMS, SNOW_CLEAR_PARAM_RANGES } from './snowClear.js';
 import { SnowClearView } from './snowClearView.js';
 import { groundBounds } from './groundTiles.js';
-import { registerTuning, TUNE } from '../core/tuning.js';
+import { registerTuning, TUNE } from '../core/tuning.ts';
 
 export class WeatherHost {
   constructor(game) {

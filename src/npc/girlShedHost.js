@@ -4,7 +4,7 @@
 // it, asks it for offers and calls update() each frame inside its own frame guard (game.js is at its ceiling).
 
 import * as THREE from 'three';
-import { registerTuning, TUNE } from '../core/tuning.js';
+import { registerTuning, TUNE } from '../core/tuning.ts';
 import { finishJob } from '../workshop/benchJobs.js';
 import { DEFAULT_SHED_PARAMS } from '../farm/shed.js';
 import { GirlShed, GIRL_SHED_PARAM_RANGES, pickShedJob } from './girlShed.js';

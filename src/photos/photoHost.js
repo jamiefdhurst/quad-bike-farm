@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { createRandom } from '../core/random.js';
-import { registerTuning, TUNE } from '../core/tuning.js';
+import { createRandom } from '../core/random.ts';
+import { registerTuning, TUNE } from '../core/tuning.ts';
 import { DEFAULT_PHOTO_PARAMS, PHOTO_PARAM_RANGES, PhotoWall, inFrame, photoReaction, isBlank, clockText } from './photos.js';
 import { PhotoBoardView } from './photoBoard.js';
 import { DEFAULT_PHOTO_MODE_PARAMS, PHOTO_MODE_RANGES, PhotoCam, pngSize, pngName } from './photoMode.js';

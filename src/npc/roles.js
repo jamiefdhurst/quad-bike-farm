@@ -6,7 +6,7 @@
 // line here. Pure: the dressing is outfit.js's, in the hosts that hold each rig.
 
 import { dealOutfit, OUTFIT_KINDS, PLAID_PALETTE, OVER_POLO_COLOURS, SHIRT_COLOURS } from './outfits.js';
-import { createRandom } from '../core/random.js';
+import { createRandom } from '../core/random.ts';
 import { KIDS_TOPS } from '../world/kids.js';
 import { postieOutfit, POSTIE } from '../world/postRound.js';
 import { tunerOutfit, TUNER } from '../world/tunerLook.js';

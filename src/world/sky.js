@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { ShadowFit } from './shadowFit.js';
-import { DEFAULT_GRAPHICS_PARAMS } from '../core/graphics.js';
+import { DEFAULT_GRAPHICS_PARAMS } from '../core/graphics.ts';
 
 export const SKY_PARAMS = {
   horizonColor: '#cfd3d4',

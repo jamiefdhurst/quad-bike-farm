@@ -3,7 +3,7 @@
 // job (world/farmJobs.js, workshop/service.js, npc/farmJobLines.js). game.js builds this as `this.farmJobs`; the board, the muck and the
 // service job themselves stay on the game for the rest of the code to read.
 
-import { createRandom } from '../core/random.js';
+import { createRandom } from '../core/random.ts';
 import { jobFieldLabel } from './jobFields.js';
 import { shortName } from '../workshop/logbook.js';
 import { ServiceJob, pickServiceJob, serviceChalk, servicePlan, factsOf, stateOf } from '../workshop/service.js';

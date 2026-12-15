@@ -5,8 +5,8 @@
 // on the game for the rest of the code to read.
 
 import * as THREE from 'three';
-import { createRandom } from '../core/random.js';
-import { registerTuning, TUNE } from '../core/tuning.js';
+import { createRandom } from '../core/random.ts';
+import { registerTuning, TUNE } from '../core/tuning.ts';
 import { carryWeight } from '../npc/carrying.js';
 import { towEffect, towLoad } from '../vehicle/towing.js';
 import { Spraying, DEFAULT_SPRAY_PARAMS, SPRAY_PARAM_RANGES, SPRAY_PHASE_TEXT } from './spraying.js';

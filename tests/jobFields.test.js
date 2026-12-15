@@ -15,7 +15,7 @@ import { FieldWorkHost } from '../src/world/fieldWorkHost.js';
 import { presence } from '../src/world/hayMask.js';
 import { inHayMeadow } from '../src/world/props.js';
 import { polygonArea, insetPolygon } from '../src/world/polygons.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 
 // The jobs on the new farm's fields (#691): which field each is on, the field's polygon as its area, and the chalkboard naming it.
 const two = LAYOUT;

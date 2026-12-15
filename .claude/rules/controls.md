@@ -1,6 +1,6 @@
 ---
 paths:
-  - "src/core/input.js"
+  - "src/core/input.ts"
   - "src/hud/**"
   - "src/items/**"
   - "src/workshop/**"

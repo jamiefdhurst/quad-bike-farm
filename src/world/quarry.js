@@ -7,7 +7,7 @@
 // its rim is, which wall is the climb wall (the long, gentle one you can ride straight up) and where the buttresses (the spurs you can't) are,
 // which way the haul road winds, where the pond and the heaps are.
 
-import { createRandom } from '../core/random.js';
+import { createRandom } from '../core/random.ts';
 import { dealPlant, inPlantsWay, plantPadWeight } from './plantSite.js';
 import { polygonEdges, pointInPolygon, outsidePolygon, polygonBounds, outsideBounds } from './polygons.js';
 import { laneGateOf, spoilBankOf, bankRise } from './pitEntrance.js';

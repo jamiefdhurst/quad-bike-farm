@@ -2,7 +2,7 @@
 // clean, tidy and running sweet, against a few other entries, and the girls ride the slow race between themselves. Pure (the game says
 // what the quad is like), tested in tests/showDay.test.js. docs/decisions/world.md, "A show day (#34, was TODO 139)".
 
-import { createRandom } from '../core/random.js';
+import { createRandom } from '../core/random.ts';
 import { MONTH_DAYS } from '../world/seasons.js';
 
 export const DEFAULT_SHOW_PARAMS = {

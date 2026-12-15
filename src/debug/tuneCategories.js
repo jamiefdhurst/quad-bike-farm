@@ -1,9 +1,9 @@
 // Where each registered tuning group goes on the debug panel's Tune tab. Each group names its category where it is registered
-// (`registerTuning(TUNE.world, 'Dust', ...)`, core/tuning.js), so only the categories' order is written here (#1886); a group with a
+// (`registerTuning(TUNE.world, 'Dust', ...)`, core/tuning.ts), so only the categories' order is written here (#1886); a group with a
 // category not in the order lands in "Other" at the bottom, and tests/tuneCategories.test.js fails a group registered without one.
 // Vehicles' own groups ("Red quad/Engine", TUNE.vehicle) are not here: they live under the Vehicles tab.
 
-import { TUNE, getTuningGroups } from '../core/tuning.js';
+import { TUNE, getTuningGroups } from '../core/tuning.ts';
 
 export const OTHER_CATEGORY = 'Other';
 

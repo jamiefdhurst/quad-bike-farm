@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { FeatureGuard } from '../src/core/featureGuard.js';
+import { FeatureGuard } from '../src/core/featureGuard.ts';
 
 describe('FeatureGuard', () => {
   it('runs a clean feature and reports it', () => {
@@ -91,7 +91,7 @@ describe('FeatureGuard timing (#364)', () => {
 
 describe('FeatureGuard stages (#1783)', () => {
   it('gives each feature the stage that ended after it ran, and drops a paused frame', async () => {
-    const { FrameBreakdown } = await import('../src/core/frameBreakdown.js');
+    const { FrameBreakdown } = await import('../src/core/frameBreakdown.ts');
     let t = 0;
     const guard = new FeatureGuard(() => {}, () => t);
     const fb = new FrameBreakdown();

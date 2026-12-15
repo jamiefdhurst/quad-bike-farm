@@ -45,7 +45,7 @@ describe('no real make or model is named', () => {
 
   it('is not in src, tests or the two pages a player reads, apart from "After a ..." lines', () => {
     // The rest of docs/ and .claude/ is held by the grep in #801, not here: a test that read it would run on every PR that only changes prose (#636).
-    const files = [...walk('src', ['.js']), ...walk('tests', ['.js']), 'docs/glossary.md', 'docs/game.md'].filter((f) => !SELF.has(f));
+    const files = [...walk('src', ['.js', '.ts']), ...walk('tests', ['.js']), 'docs/glossary.md', 'docs/game.md'].filter((f) => !SELF.has(f));
     expect(namedLines(files)).toEqual([]);
   });
 });

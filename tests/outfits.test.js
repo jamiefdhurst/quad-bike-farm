@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { dealOutfit, describeOutfit, outfitsFor, OVER_POLO_COLOURS, PLAID_PALETTE } from '../src/npc/outfits.js';
 import { CHARACTERS } from '../src/npc/characters.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 
 const ODDS = { polo: 0.5, plaid: 0.3, doublePolo: 0.15, cropTop: 0.05 };
 

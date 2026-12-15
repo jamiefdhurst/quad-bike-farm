@@ -4,7 +4,7 @@ import { QUAD_SPECS } from '../src/vehicle/quadSpecs.js';
 import { EngineModel } from '../src/engine/engineModel.js';
 import { BenchJob, JOBS, finishJob, jobAvailable } from '../src/workshop/benchJobs.js';
 import { FuelSystem, DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 
 const plan = { donor: QUAD_SPECS[0], jobs: ['fuel', 'plug', 'battery'] };
 

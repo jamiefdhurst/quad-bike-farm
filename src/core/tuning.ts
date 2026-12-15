@@ -19,7 +19,22 @@ export const TUNE = Object.freeze({
   vehicle: 'A vehicle\'s own',
 });
 
-const groups = [];
+/** A range for a numeric key, `[min, max, step]`, or the choices for one, `['a', 'b']`. */
+export type TuningRange = readonly number[] | readonly string[];
+
+/** A group's live values: any of a module's params, read and written by name. */
+export type TuningParams = object;
+
+/** One group in the panel, as registered. */
+export interface TuningEntry {
+  category: string;
+  name: string;
+  params: TuningParams;
+  ranges: Record<string, TuningRange>;
+  onChange: (() => void) | undefined;
+}
+
+const groups: TuningEntry[] = [];
 
 /**
  * @param {string} category  Where it goes: one of TUNE.
@@ -30,20 +45,23 @@ const groups = [];
  * @param {object} [options]
  * @param {() => void} [options.onChange]  Called after any value in the group changes.
  */
-export function registerTuning(category, name, params, ranges, { onChange } = {}) {
+export function registerTuning(
+  category: string, name: string, params: TuningParams, ranges: Record<string, TuningRange>, { onChange }: { onChange?: () => void } = {},
+): void {
   groups.push({ category, name, params, ranges, onChange });
 }
 
-export function getTuningGroups() {
+export function getTuningGroups(): TuningEntry[] {
   return groups;
 }
 
 /** Snapshot of every group's current values, for copying out a tuning session. */
-export function exportTuning() {
-  const out = {};
+export function exportTuning(): Record<string, Record<string, unknown>> {
+  const out: Record<string, Record<string, unknown>> = {};
   for (const g of groups) {
-    out[g.name] = {};
-    for (const key of Object.keys(g.ranges)) out[g.name][key] = g.params[key];
+    const values: Record<string, unknown> = {};
+    for (const key of Object.keys(g.ranges)) values[key] = Reflect.get(g.params, key);
+    out[g.name] = values;
   }
   return out;
 }

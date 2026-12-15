@@ -5,7 +5,7 @@
 // comes level, it is strapped down, and she drives away with it. TrafficHost builds it beside the delivery's host; she does one job at a time.
 
 import * as THREE from 'three';
-import { createRandom } from '../core/random.js';
+import { createRandom } from '../core/random.ts';
 import { Visit, VISITOR_KINDS } from './traffic.js';
 import { planDelivery, RIG, deliveryStop } from './deliveryRoute.js';
 import { DeliveryHost, BED, FAR } from './deliveryHost.js';

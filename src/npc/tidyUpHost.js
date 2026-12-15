@@ -2,7 +2,7 @@
 // walking her there to shut the gate, carry the can home, hang the helmet on its hooks or put a tool back (npc/tidyUp.js decides; this does it).
 // game.js builds this as `this.tidyUpHost` and calls update() inside the frame guard.
 
-import { defineFeature } from '../core/feature.js';
+import { defineFeature } from '../core/feature.ts';
 
 export class TidyUpHost {
   constructor(game) {

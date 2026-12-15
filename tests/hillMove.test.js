@@ -10,7 +10,7 @@ import { createElectricFence } from '../src/world/electricFence.js';
 import { climbGates } from '../src/npc/hillClimb.js';
 import { steepestBank } from '../src/npc/dares.js';
 import { DEFAULT_FLOCK_PARAMS, Flock, findFlockSpot, hillHalfFor, hillFlockAllowed } from '../src/world/flock.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 import { pointInPolygon, polygonBounds } from '../src/world/polygons.js';
 
 // The hill side on the new farm (#684): the green lane, the stream and the ford, Hill Pasture, the Sheep Field and the Wet Meadow, as today's hill

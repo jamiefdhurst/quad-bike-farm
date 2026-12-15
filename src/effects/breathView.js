@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { ExhaustSmoke, DEFAULT_SMOKE_PARAMS } from './exhaustSmoke.js';
 import { Breath, DEFAULT_BREATH_PARAMS, BREATH_PARAM_RANGES } from './coldBreath.js';
-import { registerTuning, TUNE } from '../core/tuning.js';
+import { registerTuning, TUNE } from '../core/tuning.ts';
 
 // Draws breath in the cold (#181): coldBreath.js says when a puff is due, and the exhaust's cold vapour (exhaustSmoke.js),
 // small, white and short-lived, carries it from her mouth into the wind. One set of points for both girls and you, hidden

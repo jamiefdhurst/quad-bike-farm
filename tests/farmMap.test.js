@@ -6,7 +6,7 @@ import { boundary, gap } from '../src/world/fieldPlan.js';
 import { mapBounds, mapTransform, hedgeRuns, farmMapFeatures, placeMarkers, mapAngle, boxCorners, labelSpot, nameBox, countedName, keyStripHeight, DEFAULT_MAP_PARAMS, MAP_PARAM_RANGES, MAP_KEY_STRIP } from '../src/hud/farmMap.js';
 import { pointInPolygon } from '../src/world/polygons.js';
 import { createWoods, woodsPlants } from '../src/world/woods.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 
 const fields = createFields(LAYOUT);
 const track = new Track(LAYOUT.trackPoints);

@@ -4,7 +4,7 @@
 // drawn where it is (items/slungCoat.js) and kept by the save (farm/farmState.js captureGirls).
 
 import * as THREE from 'three';
-import { registerTuning, TUNE } from '../core/tuning.js';
+import { registerTuning, TUNE } from '../core/tuning.ts';
 import { Sleeves, SLEEVE_PARAM_RANGES, isHot, isWorking, rollsUp } from './sleeves.js';
 import { buildSlungCoat } from '../items/slungCoat.js';
 

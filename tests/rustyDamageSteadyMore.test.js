@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 import { planDamage, applyDamage } from '../src/vehicle/rustyDamage.js';
 import { loadDonors, buildDonor, landsTheSame } from './helpers/rustyDamage.js';
 

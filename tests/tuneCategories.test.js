@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { TUNE } from '../src/core/tuning.js';
+import { TUNE } from '../src/core/tuning.ts';
 import { tuneCategories, categoryOf, sortTuneGroups, OTHER_CATEGORY, CATEGORY_ORDER } from '../src/debug/tuneCategories.js';
 import { tuningCalls, categoryInSource } from './helpers/tuneSource.js';
 
@@ -9,7 +9,7 @@ describe('tune tab categories', () => {
   it('gives every group the game registers a category the tab knows (#1886)', () => {
     expect(calls.filter((c) => c.name).length).toBeGreaterThan(50);
     const without = calls.filter((c) => !Object.values(TUNE).includes(c.category)).map((c) => `${c.file} ${c.name ?? '(a name built in the call)'}`);
-    expect(without, 'give these a category as registerTuning(TUNE.<category>, ...) (src/core/tuning.js)').toEqual([]);
+    expect(without, 'give these a category as registerTuning(TUNE.<category>, ...) (src/core/tuning.ts)').toEqual([]);
   });
 
   it('fails a group registered without a category, or with one that does not exist', () => {

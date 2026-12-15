@@ -1,6 +1,6 @@
 // A stand-in game for a feature's tests (#1885), built from the feature's `needs`: reading a name the feature named gives what the test put
 // there (undefined if it put nothing), and reading any other name throws, so a feature that comes to depend on something new fails its test
-// until it says so in `needs` (core/feature.js). Writing to it is allowed, as a host keeps things on the game the way the real one does.
+// until it says so in `needs` (core/feature.ts). Writing to it is allowed, as a host keeps things on the game the way the real one does.
 
 /**
  * @param {{ name: string, needs: readonly string[] }} feature

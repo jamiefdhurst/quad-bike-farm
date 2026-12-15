@@ -11,7 +11,7 @@ import { fuelText } from '../engine/diesel.js';
 import { buildBottleShelfModel } from '../world/bottleShelfModel.js';
 import { BOTTLE_SHELF } from '../world/bottleShelf.js';
 import { barnLocal, placeInBarn } from '../world/barn.js';
-import { createRandom } from '../core/random.js';
+import { createRandom } from '../core/random.ts';
 
 export class BottlesHost {
   constructor(game) {

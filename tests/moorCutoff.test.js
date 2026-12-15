@@ -7,7 +7,7 @@ import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
 import { DrawDistance } from '../src/world/tiledInstances.js';
 import { distanceToTile } from '../src/world/tiles.js';
-import { DEFAULT_GRAPHICS_PARAMS } from '../src/core/graphics.js';
+import { DEFAULT_GRAPHICS_PARAMS } from '../src/core/graphics.ts';
 
 // The Moor's heather, bracken, tussocks and rocks are tiled instances drawn out to `roughDistance` only (#821): the biggest open area on the map.
 const two = LAYOUT;

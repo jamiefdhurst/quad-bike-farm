@@ -1,6 +1,6 @@
 import { WHEEL_NAMES, coldFactor } from './snowChains.js';
 import { ChainAudio } from '../audio/chainAudio.js';
-import { defineFeature } from '../core/feature.js';
+import { defineFeature } from '../core/feature.ts';
 import { snowChainTarget } from './snowChainsModel.js';
 
 // The snow chains as the game meets them (#142): on foot by a Tor's or Crag's wheel, hold E to fit a chain from the bag in the back or take

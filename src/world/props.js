@@ -1,4 +1,4 @@
-import { timed } from '../core/loadSteps.js';
+import { timed } from '../core/loadSteps.ts';
 import * as THREE from 'three';
 import { swayMaterials } from '../effects/windSway.js';
 import { inPlace } from './jobFields.js';

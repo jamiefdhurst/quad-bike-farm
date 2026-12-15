@@ -6,7 +6,7 @@
 import { makePristine, isBrandNew } from '../vehicle/pristine.js';
 import { pickProjectHistory, DEFAULT_PROJECT_PARAMS } from '../vehicle/history.js';
 import { clearFaults } from '../debug/vehicleDebug.js';
-import { createRandom } from '../core/random.js';
+import { createRandom } from '../core/random.ts';
 import { bodyWearOf } from '../vehicle/bodyAge.js';
 
 /** Whether a unit was bought as a project (#1695). */

@@ -5,7 +5,7 @@
 const RUNS_UNDER = ['hidden', 'tuning', 'bench'];
 
 /** `classes`: the overlay's class list (any iterable of names); `display`: its inline style's display, if set. */
-export function overlayPauses(classes, display = '') {
+export function overlayPauses(classes: Iterable<string>, display = ''): boolean {
   if (display === 'none') return false;
   const list = [...classes];
   return !RUNS_UNDER.some((c) => list.includes(c));

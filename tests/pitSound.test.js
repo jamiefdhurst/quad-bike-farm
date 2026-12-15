@@ -5,7 +5,7 @@ import { pitHeard, MARTIN_MONTHS, DEFAULT_PIT_SOUND_PARAMS as P, PIT_SOUND_RANGE
 import { PitAudio } from '../src/audio/pitAudio.js';
 import { DEFAULT_SOUND_PARAMS, SOUND_PARAM_RANGES } from '../src/audio/audioParams.js';
 import { categoryInSource } from './helpers/tuneSource.js';
-import { registerTuning, TUNE } from '../src/core/tuning.js';
+import { registerTuning, TUNE } from '../src/core/tuning.ts';
 import { buildGameTree } from '../src/console/gameTree.js';
 import { resolve } from '../src/console/shell.js';
 

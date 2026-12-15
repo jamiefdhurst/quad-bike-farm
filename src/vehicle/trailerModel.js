@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { squareBaleGeometry, squareBaleMaterials } from '../world/squareBale.js';
-import { createRandom } from '../core/random.js';
+import { createRandom } from '../core/random.ts';
 import { PART_MAT, box, buildWheel, addMudguard, addRearLights, addJockeyWheel, addChain, addCable, addLeafSpring, addUBolts, beam, addGusset, addEye, chequerPlate, walkingFace } from './trailerParts.js';
 import { galvanised } from '../world/kits/metal.js';
 import { boltsMesh } from './detail/fixings.js';

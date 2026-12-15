@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { buildHenHouse, buildPigArk } from './orchardKit.js';
-import { createRandom } from '../core/random.js';
+import { createRandom } from '../core/random.ts';
 import { timberTexture } from './kits/timber.js';
 import { fencePostPieces, fenceRailGeometry } from './kits/fencing.js';
 

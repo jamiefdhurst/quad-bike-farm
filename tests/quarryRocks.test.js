@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { fakeCanvas } from './helpers/vehicleModels.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 
 vi.stubGlobal('document', { createElement: () => fakeCanvas() });
 const { rockGeometry } = await import('../src/world/kits/nature.js');

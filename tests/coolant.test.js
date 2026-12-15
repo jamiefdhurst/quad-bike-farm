@@ -6,7 +6,7 @@ import { gaugeReading } from '../src/engine/thermal.js';
 import { tempGaugeFraction } from '../src/vehicle/tempGauge.js';
 import { stepThermal } from '../src/engine/thermal.js';
 import { QUAD_SPECS } from '../src/vehicle/quadSpecs.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 import { AMY_COOLANT_LINES, JESS_COOLANT_LINES } from '../src/npc/coolantLines.js';
 
 const P = { ...DEFAULT_ENGINE_PARAMS, waterCooled: true };

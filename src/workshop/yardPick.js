@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { TUNE } from '../core/tuning.js';
-import { defineFeature, tuningGroup } from '../core/feature.js';
+import { TUNE } from '../core/tuning.ts';
+import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { JOBS } from './benchJobs.js';
 import { jobSpec, yardFilter } from './handJob.js';
 import { isTuneKind } from './tuneSteps.js';

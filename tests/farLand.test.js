@@ -7,7 +7,7 @@ import { groundBounds } from '../src/world/groundTiles.js';
 import { World } from '../src/world/world.js';
 import { roadNetwork, describeRoad } from '../src/world/roads.js';
 import { WEATHER_KINDS } from '../src/world/weather.js';
-import { DEFAULT_GRAPHICS_PARAMS, GRAPHICS_PARAM_RANGES } from '../src/core/graphics.js';
+import { DEFAULT_GRAPHICS_PARAMS, GRAPHICS_PARAM_RANGES } from '../src/core/graphics.ts';
 import { farFog, FOG_VIEW, FAR_PARAMS, FAR_ROADS, FAR_RIVER, farRects, outsideBy, axisLines, createFarHeight, farRingData, farFieldPlan, farClusters, smoothPath, ribbon, bankTrees } from '../src/world/farLand.js';
 
 // The far landscape (#708): a ring from the skirt's edge out to 3.5 km that meets the ground with no gap and carries the land's lie on.

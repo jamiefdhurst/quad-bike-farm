@@ -3,7 +3,7 @@ import { GILET_COLOURS, QUILTS, TOP_LAYERS, DEFAULT_GILET_PARAMS, giletDay, deal
 import { weatherWear, DEFAULT_WEATHER_WEAR_PARAMS, WEATHER_WEAR_PARAM_RANGES } from '../src/npc/accessories.js';
 import { completeStyle, describeOutfit } from '../src/npc/outfits.js';
 import { CHARACTERS } from '../src/npc/characters.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 import { wardrobeLook, styleFor, LAYERS, LOOK_COUNT } from '../src/debug/wardrobe.js';
 import { buildAllGirls } from './helpers/girlModels.js';
 

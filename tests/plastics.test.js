@@ -7,7 +7,7 @@ import { BodgeWatch, DEFAULT_BODGE_PARAMS } from '../src/npc/bodgeWatch.js';
 import { AMY_BODGE_LINES } from '../src/npc/bodgeLines.js';
 import { pickHistory } from '../src/vehicle/history.js';
 import { QUAD_SPECS } from '../src/vehicle/quadSpecs.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 import { CHARACTERS } from '../src/npc/characters.js';
 
 // Plastics that crack (#144): a hard knock cracks a mudguard or the front plastics, the bench ties it with cable ties, and Amy minds.

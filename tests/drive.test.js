@@ -12,7 +12,7 @@ import { Track } from '../src/world/track.js';
 import { visitPlaces, planVisit, Traffic, Visit, DEFAULT_TRAFFIC_PARAMS } from '../src/world/traffic.js';
 import { leaveRoute, hasGone, goneBeyond } from '../src/npc/goingHome.js';
 import { vergeGrassHeight } from '../src/world/driveProps.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 import { planRoad, paintRoadOnGround } from '../src/world/groundTexture.js';
 
 const two = LAYOUT;
