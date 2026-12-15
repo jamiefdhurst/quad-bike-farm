@@ -15,6 +15,7 @@ import { AMY_POND_ICE_LINES, JESS_POND_ICE_LINES } from '../src/npc/pondIceLines
 import { AMY_WHICH_LINES, JESS_WHICH_LINES } from '../src/npc/whichLines.js';
 import { VOICE_LINES as COMPANION_LINES } from '../src/npc/voiceLines.js';
 import { JESS_LINES } from '../src/npc/jessLines.js';
+import { readSource } from '../tools/sourceFiles.mjs';
 
 // A girl who goes a long way to do something (#1066): on a quad of her own she drives there one way, parks, gets off and does it;
 // on the back of yours she says where she wants to go and gets off when you stop near it.
@@ -201,7 +202,7 @@ describe('the need she meets on a lift (#1066)', () => {
   });
 
   it('is what the minds meet when she takes one', async () => {
-    const src = (await import('node:fs')).readFileSync(new URL('../src/npc/mindsHost.js', import.meta.url), 'utf8');
+    const src = readSource('src/npc/mindsHost.js');
     expect(src).toContain('c.needs.met(needsMetBy(pick))');
     expect(src).not.toContain('c.needs.met(OFFER_KINDS[pick.key].satisfies)');
   });

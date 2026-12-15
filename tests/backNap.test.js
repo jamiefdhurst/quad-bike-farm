@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { BackNap, DEFAULT_NAP_PARAMS as P } from '../src/npc/backNap.js';
 import { AMY_NAP_LINES, JESS_NAP_LINES } from '../src/npc/napLines.js';
+import { readSource } from '../tools/sourceFiles.mjs';
 
 const smooth = (o = {}) => ({ onBack: true, riding: true, speed: 7, accel: 0, jolt: 0.5, shake: 0.3, sleepy: 0, prone: 1, ...o });
 const run = (n, c, seconds, dt = 0.1) => {
@@ -104,8 +105,7 @@ describe('how the game wires the nap', () => {
   });
 
   it('game.js makes napParams before it hands them to the companions', async () => {
-    const { readFileSync } = await import('node:fs');
-    const src = readFileSync(new URL('../src/game.js', import.meta.url), 'utf8');
+    const src = readSource('src/game.js');
     const made = src.indexOf('this.napParams = ');
     const used = src.indexOf('c.nap.p = this.napParams');
     expect(made).toBeGreaterThan(-1);

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
+import { isSource } from '../tools/sourceFiles.mjs';
 
 // Rocks, stones and plants come from the nature kit (src/world/kits/nature.js, #1688), as built things come from the other kits by thing
 // (.claude/rules/looks.md, the rule of two). This holds it: every IcosahedronGeometry under src/world outside the kit is listed here, file by file, as
@@ -34,7 +35,7 @@ const TO_GO = [
 
 const walk = (dir) => readdirSync(dir).flatMap((f) => {
   const p = path.join(dir, f);
-  return statSync(p).isDirectory() ? walk(p) : p.endsWith('.js') ? [p] : [];
+  return statSync(p).isDirectory() ? walk(p) : isSource(p) ? [p] : [];
 });
 const files = walk('src/world').filter((f) => f !== KIT);
 

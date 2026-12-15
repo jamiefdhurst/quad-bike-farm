@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { readSource } from '../tools/sourceFiles.mjs';
 
 // .claude/rules/controls.md: a close-up screen is closed by B and Esc only. E acts on it and G does nothing there.
 const SCREENS = [
@@ -31,14 +32,14 @@ describe('close-up screens', () => {
   });
 
   it('closes the girls\' wheel on B and Esc, not on E or Q', () => {
-    const src = readFileSync('src/interaction/wheel.js', 'utf8');
+    const src = readSource('src/interaction/wheel.js');
     expect(src).toContain("wasPressed('KeyB')");
     expect(src).not.toContain("wasPressed('KeyE')");
     expect(src).not.toContain("wasPressed('KeyQ')");
   });
 
   it('flies photo mode up on Space and down on C, poses on E and leaves on B', () => {
-    const src = readFileSync('src/photos/photoHost.js', 'utf8');
+    const src = readSource('src/photos/photoHost.js');
     expect(src).toContain("up: key('Space', 'KeyC')");
     expect(src).toContain("wasPressed('KeyE')) this.setGirlsPosing");
     expect(src).toContain("wasPressed('KeyB')");

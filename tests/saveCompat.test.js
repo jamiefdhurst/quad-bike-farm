@@ -32,6 +32,7 @@ import { PhotoWall } from '../src/photos/photos.js';
 import { ShowKeeper } from '../src/farm/showDay.js';
 import { RoadLog } from '../src/farm/rollingRoad.js';
 import { MotLog } from '../src/farm/mot.js';
+import { readSource } from '../tools/sourceFiles.mjs';
 
 const DIR = new URL('./fixtures/saves/', import.meta.url);
 const fixtures = readdirSync(DIR)
@@ -63,7 +64,7 @@ function unit() {
 
 /** The top-level keys game.js's captureFarm writes, read from the source so a new one can't be added without a fixture to show it. */
 function capturedKeys() {
-  const src = readFileSync(new URL('../src/game.js', import.meta.url), 'utf8');
+  const src = readSource('src/game.js');
   const body = src.slice(src.indexOf('  captureFarm() {'));
   const ret = body.slice(body.indexOf('    return {'), body.indexOf('\n    };'));
   return [...ret.matchAll(/^ {6}(\w+):/gm)].map((m) => m[1]);

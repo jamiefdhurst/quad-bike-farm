@@ -16,6 +16,7 @@ import { Sump } from '../src/vehicle/sump.js';
 import { TyreSet, newTyres } from '../src/vehicle/tyres.js';
 import { AirFilter } from '../src/vehicle/airFilter.js';
 import { QuirkSet } from '../src/vehicle/quirks.js';
+import { isSource, readSource } from '../tools/sourceFiles.mjs';
 
 /** A stand-in unit of a model, with the parts the farm save reads (as tests/saveCompat.test.js builds one). */
 function unit(model, id = model) {
@@ -72,7 +73,7 @@ describe('unit ids', () => {
   });
 
   it('carries its model beside its id on the unit itself', () => {
-    const src = readFileSync(new URL('../src/vehicle/quadUnit.js', import.meta.url), 'utf8');
+    const src = readSource('src/vehicle/quadUnit.js');
     expect(src).toMatch(/this\.model = spec\.id;/);
     expect(src).toMatch(/this\.id = id \?\? spec\.id;/);
   });
@@ -89,7 +90,7 @@ describe('unit ids', () => {
       for (const e of readdirSync(dir, { withFileTypes: true })) {
         const p = `${dir}/${e.name}`;
         if (e.isDirectory()) walk(p);
-        else if (p.endsWith('.js')) readFileSync(p, 'utf8').split('\n').forEach((l, i) => (byId.test(l) || bySpec.test(l) || specVsId.test(l)) && bad.push(`${p}:${i + 1}`));
+        else if (isSource(p)) readFileSync(p, 'utf8').split('\n').forEach((l, i) => (byId.test(l) || bySpec.test(l) || specVsId.test(l)) && bad.push(`${p}:${i + 1}`));
       }
     };
     walk(new URL('../src', import.meta.url).pathname);

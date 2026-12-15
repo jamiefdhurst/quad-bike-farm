@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { FrameBreakdown } from '../src/core/frameBreakdown.js';
+import { FrameBreakdown } from '../src/core/frameBreakdown.ts';
+import { readSource } from '../tools/sourceFiles.mjs';
 
 const frame = (b, t0, laps) => {
   b.begin(t0);
@@ -41,9 +42,8 @@ describe('the frame breakdown', () => {
 
 describe('the stage list', () => {
   it('has a name for every stage the game laps, and a readable line', async () => {
-    const { FRAME_STAGES, stageText } = await import('../src/core/frameBreakdown.js');
-    const fs = await import('node:fs');
-    const game = fs.readFileSync(new URL('../src/game.js', import.meta.url), 'utf8');
+    const { FRAME_STAGES, stageText } = await import('../src/core/frameBreakdown.ts');
+    const game = readSource('src/game.js');
     const lapped = [...game.matchAll(/fb\.lap\('([^']+)'/g)].map((m) => m[1]);
     expect(FRAME_STAGES.map((s) => s[0])).toEqual(lapped);
     expect(stageText({ ms: 2.314, share: 0.236, worst: 6.12 })).toBe('2.31 ms (24%), worst 6.1');

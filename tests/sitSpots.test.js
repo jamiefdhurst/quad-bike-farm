@@ -4,6 +4,7 @@ import { oneGirl, dress, OUTFITS_TRIED } from './helpers/clothesThrough.js';
 import { buildAllModels } from './helpers/vehicleModels.js';
 import { legPieces, sitPose, solids, legsInto, bonesThrough } from './helpers/sitSpots.js';
 import { sitOnTiedJumper } from '../src/npc/outfit.js';
+import { isSource } from '../tools/sourceFiles.mjs';
 
 // The girls' legs where they sit on something that isn't a seat (#611): every rest spot on the farm, the bonfire's logs and the hut's bunk,
 // measured against their surfaces (src/npc/sitSpots.js); and every vehicle's pillion (astride and side-saddle both ways), front rack and
@@ -103,7 +104,7 @@ describe('the places she sits', () => {
   it('names a surface for every spot the game makes with a seat', async () => {
     const fs = await import('node:fs');
     const { execSync } = await import('node:child_process');
-    const files = execSync('git ls-files src', { encoding: 'utf8' }).split('\n').filter((f) => f.endsWith('.js'));
+    const files = execSync('git ls-files src', { encoding: 'utf8' }).split('\n').filter(isSource);
     const bare = [];
     for (const f of files) {
       fs.readFileSync(f, 'utf8').split('\n').forEach((line, i) => {

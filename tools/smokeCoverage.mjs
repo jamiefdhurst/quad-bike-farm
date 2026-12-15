@@ -65,7 +65,7 @@ export function sourcePath(url) {
   } catch {
     return null;
   }
-  return /^src\/.*\.js$/.test(path) ? path : null;
+  return /^src\/.*\.(js|ts)$/.test(path) ? path : null;
 }
 
 /** { 'src/game.js': { covered, total } } from Chrome's coverage entries ({ url, text, ranges: [{ start, end }] }), source maps stripped. */
@@ -88,7 +88,7 @@ const pct = (v) => (v.total ? (100 * v.covered) / v.total : 0);
 /** Every share as { name, share } in a fixed order: all of src, game.js, then each host file the floors list (or that was loaded). */
 export function sharesOf(bytes, floors = FLOORS) {
   const sum = Object.values(bytes).reduce((a, v) => ({ covered: a.covered + v.covered, total: a.total + v.total }), { covered: 0, total: 0 });
-  const hostNames = [...new Set([...Object.keys(floors.hosts), ...Object.keys(bytes).filter((p) => /Host\.js$/.test(p))])].sort();
+  const hostNames = [...new Set([...Object.keys(floors.hosts), ...Object.keys(bytes).filter((p) => /Host\.(js|ts)$/.test(p))])].sort();
   return [
     { name: 'all', label: 'all of src', share: pct(sum) },
     { name: 'src/game.js', label: 'src/game.js', share: pct(bytes['src/game.js'] ?? { covered: 0, total: 0 }) },

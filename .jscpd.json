@@ -1,6 +1,6 @@
 {
   "path": ["src"],
-  "format": ["javascript"],
+  "format": ["javascript", "typescript"],
   "threshold": 2.4,
   "reporters": ["console"],
   "silent": true,

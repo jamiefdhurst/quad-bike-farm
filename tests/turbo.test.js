@@ -1,14 +1,14 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { DEFAULT_AUDIO_PARAMS } from '../src/audio/audioParams.js';
 import { CRAG_SPEC } from '../src/vehicle/quadSpecs.js';
+import { readSource } from '../tools/sourceFiles.mjs';
 
 // The worklet runs on the audio thread with its own globals, so load it in a sandbox that provides them (as engineWorkletNaN does).
 function processor(params) {
   const sandbox = { sampleRate: 48000, currentFrame: 0, registerProcessor: () => {}, AudioWorkletProcessor: class { constructor() { this.port = { postMessage: () => {} }; } } };
   vm.createContext(sandbox);
-  vm.runInContext(`${readFileSync('src/audio/engineWorklet.js', 'utf8')}\n;this.EngineProcessor = EngineProcessor;`, sandbox);
+  vm.runInContext(`${readSource('src/audio/engineWorklet.js')}\n;this.EngineProcessor = EngineProcessor;`, sandbox);
   const proc = new sandbox.EngineProcessor();
   proc.p = { ...DEFAULT_AUDIO_PARAMS, ...params };
   return proc;

@@ -8,6 +8,7 @@ import { STATES } from '../src/npc/companion.js';
 import { NOTICE_KINDS } from '../src/npc/attention.js';
 import { STATE_WHY } from '../src/npc/availability.js';
 import { OFFER_KINDS } from '../src/npc/chooser.js';
+import { isSource, readSource } from '../tools/sourceFiles.mjs';
 
 describe("the girls' minds pattern", () => {
   it('every state says what she looks at', () => {
@@ -22,7 +23,7 @@ describe("the girls' minds pattern", () => {
   });
 
   it("no feature in game.js decides she's free from her state and flags rather than availability()", () => {
-    const src = readFileSync('src/game.js', 'utf8');
+    const src = readSource('src/game.js');
     const own = [...src.matchAll(/\b\w+\.fsm\.is\('idle'\)\s*&&\s*!(this\.menu\.isOpen|this\.dieselJob|\w+\.(warmingAt|pendingSpot|nickJob|hayFell|carrying|numbPlan|lineUpJob))/g)];
     expect(own.map((m) => m[0]), 'use c.availability() (npc/availability.js)').toEqual([]);
   });
@@ -32,7 +33,7 @@ describe("the girls' minds pattern", () => {
     const walk = (dir) => {
       for (const e of readdirSync(dir, { withFileTypes: true })) {
         if (e.isDirectory()) walk(join(dir, e.name));
-        else if (e.name.endsWith('.js')) files.push(join(dir, e.name));
+        else if (isSource(e.name)) files.push(join(dir, e.name));
       }
     };
     walk('src');
@@ -48,7 +49,7 @@ describe("the girls' minds pattern", () => {
     const walk = (dir) => {
       for (const e of readdirSync(dir, { withFileTypes: true })) {
         if (e.isDirectory()) walk(join(dir, e.name));
-        else if (e.name.endsWith('.js')) files.push(join(dir, e.name));
+        else if (isSource(e.name)) files.push(join(dir, e.name));
       }
     };
     walk('src');

@@ -18,6 +18,7 @@ import { EngineModel } from '../src/engine/engineModel.js';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.js';
 import { DEFAULT_AUDIO_PARAMS } from '../src/audio/audioParams.js';
 import { QUAD_SPECS, EXTRA_SPECS, PLOVER_SPEC, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } from '../src/vehicle/quadSpecs.js';
+import { readSource } from './sourceFiles.mjs';
 
 const SR = 48000;
 const DT = 1 / 60;
@@ -92,7 +93,7 @@ const sandbox = {
   },
 };
 vm.createContext(sandbox);
-vm.runInContext(`${readFileSync('src/audio/engineWorklet.js', 'utf8')}\n;this.EngineProcessor = EngineProcessor;`, sandbox);
+vm.runInContext(`${readSource('src/audio/engineWorklet.js')}\n;this.EngineProcessor = EngineProcessor;`, sandbox);
 const proc = new sandbox.EngineProcessor();
 const bank = JSON.parse(readFileSync(bankPath, 'utf8'));
 proc.onMessage({ bank: { ...bank, data: readWav(wavFor(bankPath)) } });

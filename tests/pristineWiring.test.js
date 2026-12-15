@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readSource } from '../tools/sourceFiles.mjs';
 
 // The game's side of a brand-new vehicle (#1694), read from the source as the game can't be built in a test: the load makes each one pristine
 // after everything it deals and before the farm puts back what it remembers, the mover's build does the same, and the farm's one-offs pass it by.
-const game = readFileSync(new URL('../src/game.js', import.meta.url), 'utf8');
-const delivery = readFileSync(new URL('../src/farm/deliveryJoin.js', import.meta.url), 'utf8');
+const game = readSource('src/game.js');
+const delivery = readSource('src/farm/deliveryJoin.js');
 
 describe('a brand-new vehicle in the game (#1694)', () => {
   it('is made pristine, or a project wrecked (#1695), at the load after the last deal and before restoreVehicles', () => {

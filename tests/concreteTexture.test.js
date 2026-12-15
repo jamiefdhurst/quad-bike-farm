@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { paintConcrete, paintSlabWear } from '../src/world/kits/concretePaint.js';
 import { slabTileAt } from '../src/world/neighbourFarmProps.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
+import { readSource } from '../tools/sourceFiles.mjs';
 
 // No canvas in node, so a recording context stands in: the drawing is the list of calls with their arguments (and the fill and stroke styles set), which two
 // draws agree on only if they would paint the same pixels.
@@ -44,7 +45,7 @@ describe('the concrete texture (#912)', () => {
   it('calls no ellipse or arc: its stains are ragged paths', () => {
     expect(draw(5)).not.toMatch(/ellipse|arc\(/);
     for (const f of ['src/world/kits/concretePaint.js']) expect(readFileSync(f, 'utf8').replace(/\/\/.*$/gm, '')).not.toMatch(/\.(ellipse|arc)\(|createRadialGradient/);
-    const props = readFileSync('src/world/kits/concrete.js', 'utf8');
+    const props = readSource('src/world/kits/concrete.js');
     const fn = props.slice(props.indexOf('function slab('), props.indexOf('function poured('));
     expect(fn).not.toMatch(/ellipse|arc\(/);
   });

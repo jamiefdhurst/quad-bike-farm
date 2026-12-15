@@ -15,6 +15,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'espree';
 import { LAYERS } from '../eslint.config.js';
+import { isSource, parseSource } from './sourceFiles.mjs';
 import { rings } from './lintCycles.mjs';
 
 /**
@@ -359,7 +360,7 @@ function jsFiles(root, dir) {
       if (SKIP.has(name) || name.startsWith('.')) continue;
       const p = join(d, name);
       if (statSync(join(root, p)).isDirectory()) go(p);
-      else if (/\.(m?js)$/.test(name)) out.push(toRepo(p));
+      else if (/\.mjs$/.test(name) || isSource(name)) out.push(toRepo(p)); // TypeScript too, as src is converted (#1889)
     }
   };
   go(dir);
@@ -395,7 +396,7 @@ export function measure(root, { withGit = true, others: withOthers = true } = {}
     const text = readFileSync(join(root, file), 'utf8');
     let ast;
     try {
-      ast = parseModule(text);
+      ast = file.endsWith('.ts') ? parseSource(file, text, { loc: true, range: true }) : parseModule(text);
     } catch {
       continue; // a tool or test that isn't a module (none in src): it imports nothing the graph needs
     }

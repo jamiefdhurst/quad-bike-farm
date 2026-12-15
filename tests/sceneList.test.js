@@ -1,11 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { SCENES } from '../src/debug/scenes.js';
+import { readSource } from '../tools/sourceFiles.mjs';
 
 // The scenes are in src/debug/scenes/, a file for each area, and scenes.js gathers them (#1886).
 const before = JSON.parse(readFileSync('tests/fixtures/sceneIdsBeforeSplit.json', 'utf8'));
 const files = readdirSync('src/debug/scenes').filter((f) => f.endsWith('.js'));
-const gather = readFileSync('src/debug/scenes.js', 'utf8');
+const gather = readSource('src/debug/scenes.js');
 
 describe('the scenes, a file for each area', () => {
   it('gives every scene an id of its own', () => {

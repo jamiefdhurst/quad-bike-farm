@@ -4,13 +4,14 @@ import { join } from 'node:path';
 import { ROLES, dressFor, dealRole, roleOutfit, roleLayers, roleRandom, RolesToday, topsFor, dayWeather, COAT_IN_RAIN } from '../src/npc/roles.js';
 import { dealOutfit, cardiganDay, OUTFIT_KINDS } from '../src/npc/outfits.js';
 import { CHARACTERS } from '../src/npc/characters.js';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 import { dealPonytail } from '../src/npc/ponytail.js';
 import { weatherWear } from '../src/npc/accessories.js';
 import { KIDS_TOPS } from '../src/world/kids.js';
 import { postieOutfit } from '../src/world/postRound.js';
 import { tunerOutfit } from '../src/world/tunerLook.js';
 import { neighbourOutfit } from '../src/world/neighbourLook.js';
+import { isSource } from '../tools/sourceFiles.mjs';
 
 // Everyone else dressed from the girls' wardrobe (#867): each role's clothes dealt each day as the girls' are, from a farm-seed stream of its own.
 
@@ -137,7 +138,7 @@ describe('nobody else\'s deal moves', () => {
       for (const f of readdirSync(dir)) {
         const p = join(dir, f);
         if (statSync(p).isDirectory()) walk(p);
-        else if (p.endsWith('.js')) files.push(p);
+        else if (isSource(p)) files.push(p);
       }
     };
     walk(new URL('../src', import.meta.url).pathname);

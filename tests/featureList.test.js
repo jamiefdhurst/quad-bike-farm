@@ -1,14 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { defineFeature, FeatureList, tuningGroup, breakdownStage } from '../src/core/feature.js';
-import { TUNE } from '../src/core/tuning.js';
-import { FeatureGuard } from '../src/core/featureGuard.js';
+import { defineFeature, FeatureList, tuningGroup, breakdownStage } from '../src/core/feature.ts';
+import { TUNE } from '../src/core/tuning.ts';
+import { FeatureGuard } from '../src/core/featureGuard.ts';
 import { FEATURES, FRAME_POINTS } from '../src/features.js';
 import { standInGame } from './helpers/standInGame.js';
 import { namesFeatureReads } from './helpers/featureNeeds.js';
+import { readSource } from '../tools/sourceFiles.mjs';
 
-// The features the game loops over (#1885): core/feature.js runs them, src/features.js lists them in frame order.
+// The features the game loops over (#1885): core/feature.ts runs them, src/features.js lists them in frame order.
 
 const POINTS = ['farm features: a', 'farm features: b', 'girls: c'];
 const quietGuard = () => new FeatureGuard(() => {}, () => 0);
@@ -145,9 +146,9 @@ describe('the stand-in game', () => {
 });
 
 describe('the game\'s list (src/features.js)', () => {
-  const game = readFileSync('src/game.js', 'utf8');
+  const game = readSource('src/game.js');
   const frameBody = game.slice(game.indexOf('\n  frame() {'), game.indexOf('\n  }\n', game.indexOf('\n  frame() {')));
-  const listFile = readFileSync('src/features.js', 'utf8');
+  const listFile = readSource('src/features.js');
 
   it('is a valid list: one name each, every stage a point of the frame, in frame order', () => {
     expect(() => new FeatureList(FEATURES, FRAME_POINTS)).not.toThrow();

@@ -7,6 +7,7 @@ import { POSTIE, postieOutfit } from '../src/world/postRound.js';
 import { neighbourOutfit, NEIGHBOUR_HEIGHT } from '../src/world/neighbourLook.js';
 import { VISITOR_KINDS, Visit, visitPlaces, DEFAULT_TRAFFIC_PARAMS } from '../src/world/traffic.js';
 import { fakeCanvas } from './helpers/vehicleModels.js';
+import { readSource } from '../tools/sourceFiles.mjs';
 
 // The rolling road's tuner (#1507): a look of her own in the Hargreave uniform, nobody's hair but hers, her Crag always, and stepping out and in by its door.
 
@@ -57,7 +58,7 @@ describe('her look', () => {
     expect(tunerOutfit({ temperature: 5 }).outfit.logo.text).toBe('HARGREAVE'); // on the softshell's chest too (outfit.js `addSoftshell`)
   });
   it('takes the firm\'s colours from the trailer\'s signboard', async () => {
-    const src = await import('node:fs').then((fs) => fs.readFileSync(new URL('../src/world/rollingRoadModel.js', import.meta.url), 'utf8'));
+    const src = readSource('src/world/rollingRoadModel.js');
     expect(src).toContain(HARGREAVE.slate);
     expect(src).toContain(HARGREAVE.cream);
   });

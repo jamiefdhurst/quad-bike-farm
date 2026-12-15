@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.js';
-import { readFileSync } from 'node:fs';
 import { setQuirk, setFault, clearFaults, fixEverything, putRight, problemSummary, quirkLabel, engineReadouts } from '../src/debug/vehicleDebug.js';
 import { FAULT_KINDS } from '../src/vehicle/faults.js';
 import { TyreSet } from '../src/vehicle/tyres.js';
@@ -16,6 +15,7 @@ import { SnowChains } from '../src/vehicle/snowChains.js';
 import { SnowBlade } from '../src/vehicle/snowBlade.js';
 import { Faults } from '../src/vehicle/faults.js';
 import { FuelSystem, DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.js';
+import { readSource } from '../tools/sourceFiles.mjs';
 
 const unitWith = () => ({
   engine: { fouling: 0.5, clog: 0.6, wear: 0.4, scuff: 0.3, overheat: 0.2, seized: true, water: 0.4, dieselSoak: 0.4, silencerBlown: 0.5, boiled: true, coolant: 0.2, coolantLeak: 2, battery: 1 },
@@ -118,7 +118,7 @@ describe('vehicle debug helpers', () => {
       'thermostat stuck': () => (e.thermostat = 0.7),
       overheated: () => (e.heatLocked = true),
     };
-    const source = readFileSync(new URL('../src/debug/vehicleDebug.js', import.meta.url), 'utf8');
+    const source = readSource('src/debug/vehicleDebug.js');
     const body = source.slice(source.indexOf('export function problemSummary'), source.indexOf('export function engineReadouts'));
     expect(Object.keys(problems).length).toBe(body.split('bits.push(').length - 1);
     Object.values(problems).forEach((give) => give());

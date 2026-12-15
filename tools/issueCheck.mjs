@@ -25,7 +25,7 @@ const NOT_WORK = /^(where it fits|questions?( to settle first)?|what is there no
 const NOT_PROSE = /^(depends on:|builds on:|was todo\b|\||>|<!--|---)/i;
 
 // Evidence names something that can be looked at: a file, an issue or PR, or anything in backticks (a test's name, a command).
-const EVIDENCE = /^context:\s*\S|[\w./-]+\.(js|mjs|md|sh|ya?ml|json|html|svg|glsl|py)\b|#\d+|`[^`]+`/i;
+const EVIDENCE = /^context:\s*\S|[\w./-]+\.(js|mjs|ts|md|sh|ya?ml|json|html|svg|glsl|py)\b|#\d+|`[^`]+`/i;
 
 const PLAN = /^plan:\s*\S/i;
 

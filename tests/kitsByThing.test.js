@@ -1,13 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { createRandom } from '../src/core/random.js';
+import { createRandom } from '../src/core/random.ts';
 import { stoneTexture, STONE_KINDS } from '../src/world/kits/stone.js';
 import { concreteTexture, CONCRETE_KINDS } from '../src/world/kits/concrete.js';
 import { galvanisedTexture, GALVANISED_KINDS } from '../src/world/kits/metal.js';
 import { timberTexture, TIMBER_KINDS } from '../src/world/kits/timber.js';
 import { drystoneWall, DRYSTONE } from '../src/world/kits/walls.js';
 import { oilStainTexture, STAIN_KINDS, gratePieces, GRATE_KINDS } from '../src/world/kits/ground.js';
+import { isSource } from '../tools/sourceFiles.mjs';
 
 // The second of anything goes into a kit by thing in src/world/kits/ (the rule of two, #1413), and this holds it (#1414): an exported function whose
 // name has a kit word, outside the kits, fails unless tools/kitWords.json lists it as a one-off (`allowed`, with why) or still to move (`toGo`, with
@@ -17,7 +18,7 @@ const KITS = 'src/world/kits/';
 
 const walk = (dir) => readdirSync(dir).flatMap((f) => {
   const p = path.join(dir, f);
-  return statSync(p).isDirectory() ? walk(p) : p.endsWith('.js') ? [p] : [];
+  return statSync(p).isDirectory() ? walk(p) : isSource(p) ? [p] : [];
 });
 
 /** The kit word in a name, if it has one: a part of its camelCase name that is the word or ends with it, or with its plural (gateposts, gritstone). */

@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { readSource } from '../tools/sourceFiles.mjs';
 
 // The worklet runs on the audio thread with its own globals, so load it in a sandbox that provides them.
 function loadWorklet(sampleRate) {
   const sandbox = { sampleRate, currentFrame: 0, registerProcessor: () => {}, AudioWorkletProcessor: class {} };
   vm.createContext(sandbox);
-  const src = readFileSync('src/audio/engineWorklet.js', 'utf8');
+  const src = readSource('src/audio/engineWorklet.js');
   vm.runInContext(`${src}\n;this.RecordedEngine = RecordedEngine;`, sandbox);
   return sandbox;
 }

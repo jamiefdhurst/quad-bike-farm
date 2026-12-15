@@ -1,14 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { readdirSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { FLOORS, bytesByFile, checkShares, sharesOf, sourcePath, summaryMarkdown } from '../tools/smokeCoverage.mjs';
 import { GIRL_ACTIONS_LEFT_OUT, PROMPTS_LEFT_OUT, VEHICLE_VERBS_LEFT_OUT } from '../tools/smokeActions.mjs';
 import { VEHICLE_VERBS } from '../src/console/gameHost.js';
 import { girlActions } from '../src/debug/girlActions.js';
 import { SCENES } from '../src/debug/scenes.js';
+import { sourceFiles } from '../tools/sourceFiles.mjs';
 
-const SRC = resolve('src');
-const hostFiles = () => readdirSync(SRC, { recursive: true }).filter((f) => f.endsWith('Host.js')).map((f) => `src/${f}`).sort();
+const hostFiles = () => sourceFiles('src').filter((f) => /Host\.(js|ts)$/.test(f));
 
 describe('what the smoke run reaches', () => {
   const MAP = '\n//# sourceMappingURL=data:application/json;base64,AAAA';

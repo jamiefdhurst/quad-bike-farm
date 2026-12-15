@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
+import { isSource, sourcePath } from '../tools/sourceFiles.mjs';
 
 // tests/noRealMakes.test.js looks for a make as it is written or printed, in its own case or in capitals, which misses one run into an id in
 // lower case or camelCase ('landrover', tyreLandrover). This looks in the ids and strings instead, in any case (#1166). It covers the
@@ -10,10 +11,10 @@ const MAKES = makes.map((m) => ({ word: m.word, joined: m.word.toLowerCase().rep
 
 const walk = (dir) => readdirSync(dir).flatMap((f) => {
   const p = path.join(dir, f);
-  return statSync(p).isDirectory() ? walk(p) : p.endsWith('.js') ? [p] : [];
+  return statSync(p).isDirectory() ? walk(p) : isSource(p) ? [p] : [];
 });
 
-const FILES = [...walk('src/workshop'), 'src/vehicle/tyres.js'];
+const FILES = [...walk('src/workshop'), sourcePath('src/vehicle/tyres.js')];
 
 /** The code without its comments: a comment may say what a part copies, an id may not. */
 const code = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1');
