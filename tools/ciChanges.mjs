@@ -6,19 +6,25 @@
 
 /** Markdown files the unit tests read, so a change to one still runs them. */
 export const READ_BY_TESTS = [
-  'docs/glossary.md', 'docs/game.md', 'docs/farm-plan.md', 'docs/how-its-built.md', 'docs/console-and-panel.md', // the last two by tests/noOldFarm.test.js
+  'docs/glossary.md', 'docs/game.md', 'docs/farm-plan.md', 'docs/console-and-panel.md', // the last by tests/noOldFarm.test.js
+  'docs/architecture/README.md', // and the folder's every page, below, by tests/architectureDocs.test.js and tests/noOldFarm.test.js
   '.claude/commands/todo.md', '.claude/commands/tidy.md', '.claude/commands/perf.md', '.claude/commands/recheck.md', '.claude/commands/test.md', 'CLAUDE.md',
 ];
 
+/** Folders whose every Markdown file the unit tests read, found by listing the folder rather than by name. */
+export const READ_BY_TESTS_FOLDERS = ['docs/architecture/'];
+
+const readByTests = (path) => READ_BY_TESTS.includes(path) || READ_BY_TESTS_FOLDERS.some((f) => path.startsWith(f));
+
 /** Whether a path is prose nothing in CI reads. */
 export function isProse(path) {
-  if (READ_BY_TESTS.includes(path)) return false;
+  if (readByTests(path)) return false;
   return path.endsWith('.md') || path.startsWith('.claude/');
 }
 
 /** Whether a path can't change the running game: prose, prose a test reads, or a test. */
 export function cantReachGame(path) {
-  return isProse(path) || READ_BY_TESTS.includes(path) || path.startsWith('tests/');
+  return isProse(path) || readByTests(path) || path.startsWith('tests/');
 }
 
 const listOf = (paths) => paths.map((p) => p.trim()).filter(Boolean);

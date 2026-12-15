@@ -27,7 +27,7 @@ Other scripts:
 
 - [Playing the game](docs/game.md): the controls, the vehicles, cold starts, mud, fuel, the day, the girls, the gamepad.
 - [The console and the debug panel](docs/console-and-panel.md): for tinkering while it runs.
-- [How it is put together](docs/how-its-built.md): a tour of the code.
+- [How the game is wired together](docs/architecture/README.md): the architecture, for someone who hasn't read the code: the load, the frame, every folder, and a page for each part.
 - [DECISIONS.md](DECISIONS.md): why things are the way they are. [ASSETS.md](ASSETS.md): where every recording and model came from, and its licence. [CLAUDE.md](CLAUDE.md): how work is done here.
 
 ## What's next, and how it gets done
