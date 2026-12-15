@@ -52,7 +52,7 @@ export class DareWatch {
 // On the feature list (src/features.js): every frame.
 export const daresFeature = defineFeature({
   name: 'updateDares',
-  stage: 'farm features: dares',
+  stage: 'farm features: practising',
   needs: ['boardUnit', 'dares', 'handleDare', 'player', 'world'],
   setup: (game) => {
     if (!isDaresGame(game)) throw new Error('updateDares needs the dares, you and the jump');
