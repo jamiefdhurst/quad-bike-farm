@@ -19,7 +19,8 @@ interface TractorWatchGame {
   riddenUnit: WatchedUnit | null;
   seed: number;
 }
-const isTractorWatchGame = (g: object): g is TractorWatchGame => ['bigs', 'companions', 'riddenUnit', 'seed'].every((n) => n in g);
+const ASKS = ['bigs', 'companions', 'riddenUnit', 'seed']; // one list, as `when` asks it every frame
+const isTractorWatchGame = (g: object): g is TractorWatchGame => ASKS.every((n) => n in g);
 
 export class TractorRemarks {
   game: TractorWatchGame;

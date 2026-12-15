@@ -29,7 +29,8 @@ interface RunawayGame {
   hayLater: LaterLine[];
   seed: number;
 }
-const isRunawayGame = (g: object): g is RunawayGame => ['bigs', 'companions', 'world', 'trailer', 'hayLater', 'seed'].every((n) => n in g);
+const ASKS = ['bigs', 'companions', 'world', 'trailer', 'hayLater', 'seed']; // one list, as `when` asks it every frame
+const isRunawayGame = (g: object): g is RunawayGame => ASKS.every((n) => n in g);
 
 export class RunawayWatch {
   game: RunawayGame;

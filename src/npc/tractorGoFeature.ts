@@ -29,7 +29,8 @@ interface GoGame {
   tractorGoContext(ridden: object | null): object;
   handleGoEvent(ev: object): void;
 }
-const isGoGame = (g: object): g is GoGame => ['bigs', 'companions', 'tractorGo', 'tractorSeen', 'hayLater', 'tractorGoContext', 'handleGoEvent'].every((n) => n in g);
+const ASKS = ['bigs', 'companions', 'tractorGo', 'tractorSeen', 'hayLater', 'tractorGoContext', 'handleGoEvent']; // one list, as `when` asks it every frame
+const isGoGame = (g: object): g is GoGame => ASKS.every((n) => n in g);
 
 /** The start of each kind's lines on a go: a bought Vauclair is anyone's (#1438). */
 const LINES: Record<string, string> = { tractor: 'tractorGo', utv: 'utvGo', tor: 'torGo', crag: 'cragGo', finch: 'carGo', griffin: 'carGo', vauclair: 'carGo' };

@@ -21,7 +21,8 @@ interface MudguardGame {
   trailer: { tractor: unknown };
   seed: number;
 }
-const isMudguardGame = (g: object): g is MudguardGame => ['bigs', 'companions', 'requests', 'trailer', 'seed'].every((n) => n in g);
+const ASKS = ['bigs', 'companions', 'requests', 'trailer', 'seed']; // one list, as `when` asks it every frame
+const isMudguardGame = (g: object): g is MudguardGame => ASKS.every((n) => n in g);
 
 export class MudguardWatch {
   game: MudguardGame;

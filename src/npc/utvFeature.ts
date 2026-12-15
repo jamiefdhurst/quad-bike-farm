@@ -41,7 +41,7 @@ interface UtvGame {
   hayLater: LaterLine[];
   updateLooseBed(hold: object, quad: object, dt: number): void;
 }
-// The seat move's host is set up on the list ahead of this one, so it isn't asked for here.
+// The seat move's host is set up on the list after this one (it is read only in update), so it isn't asked for here.
 const isUtvGame = (g: object): g is UtvGame => ['bigs', 'companions', 'player', 'handsFull', 'achievements', 'hud', 'audioHub', 'hayLater', 'updateLooseBed'].every((n) => n in g);
 
 const BACK = new THREE.Vector3(0, 0, -1);

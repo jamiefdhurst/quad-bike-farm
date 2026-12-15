@@ -53,7 +53,7 @@ interface CabGame {
   firstFrameDone?: boolean;
   updateLooseBed(hold: object, quad: object, dt: number): void;
 }
-// The seat move's host is set up on the list ahead of this one, and the first frame isn't done until the first frame, so neither is asked for.
+// The seat move's host is set up on the list after this one (it is read only in update), and the first frame isn't done until the first frame, so neither is asked for.
 const isCabGame = (g: object): g is CabGame => ['bigs', 'companions', 'player', 'handsFull', 'hud', 'audioHub', 'hayLater', 'rearAccess', 'updateLooseBed'].every((n) => n in g);
 
 export class CabWatch {
