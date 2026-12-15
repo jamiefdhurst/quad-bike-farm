@@ -46,7 +46,7 @@ export class HandbrakeWatch {
 // On the feature list (src/features.js): the quads rolling away with nobody on them and the brake off.
 export const handbrakeFeature = defineFeature({
   name: 'updateHandbrake',
-  stage: 'farm features: controls',
+  stage: 'farm features: faults',
   needs: ['companions', 'units'],
   setup: (game) => {
     if (!isHandbrakeGame(game)) throw new Error('updateHandbrake needs the units and the girls');

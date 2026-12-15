@@ -71,7 +71,7 @@ export class GirlControlsHost {
 // On the feature list (src/features.js, #1885): run straight after the four-wheel drive's line in Game.frame.
 export const girlControlsFeature = defineFeature({
   name: 'updateGirlControls',
-  stage: 'farm features: controls',
+  stage: 'farm features: faults',
   needs: ['companions', 'player', 'riddenUnit', 'units', 'weather', 'workLight', 'world'],
   field: 'girlControls',
   tuning: () => [tuningGroup(TUNE.girlsMoving, 'Girls at the controls', GIRL_CONTROLS_PARAMS, GIRL_CONTROLS_PARAM_RANGES)], // indicators, wet brakes, the lights, the bowl's drain, wipers, fuel tap, hazards

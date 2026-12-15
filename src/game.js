@@ -45,10 +45,8 @@ import { FrameBreakdown } from './core/frameBreakdown.ts';
 import { FeatureGuard } from './core/featureGuard.ts';
 import { RadialPad } from './hud/radialPad.js';
 import { PAD_RANGES } from './input/gamepad.js';
-import { padPrompt } from './input/padLabels.js';
-import { Rumble, DEFAULT_RUMBLE_PARAMS, RUMBLE_RANGES, playRumble } from './input/rumble.js';
 import { DEFAULT_SOUND_PARAMS, SOUND_PARAM_RANGES } from './audio/audioParams.js';
-import { Companion, makeGirlGround, runSwaps } from './npc/companion.js';
+import { Companion, makeGirlGround } from './npc/companion.js';
 import { CompanionVoice } from './npc/companionVoice.js';
 import { Speech, CompanionSounds } from './audio/companionAudio.js';
 import { DEFAULT_COMPANION_PARAMS, COMPANION_PARAM_RANGES } from './npc/companionParams.js';
@@ -96,7 +94,6 @@ import { describeVehicle } from './debug/startReport.js';
 import { QuirkSet, DEFAULT_QUIRK_PARAMS, QUIRK_PARAM_RANGES, featuresOf, pickQuirks, dealBlownBulb } from './vehicle/quirks.js';
 import { BODGE_KINDS, BODGE_PARAMS, BODGE_PARAM_RANGES as OWNER_BODGE_RANGES, dealBodges } from './vehicle/bodges.js';
 import { captureStock, tuneTarget, stockSettings, clampSettings, applyTune } from './vehicle/tuneUp.js';
-import { startRunningIn } from './engine/runningIn.js';
 import { leftRunningSituation } from './npc/leftRunning.js';
 import { CarbDrip } from './vehicle/carbDrip.js';
 import { pickLeak, pickThermostat, levelText } from './engine/coolant.js';
@@ -115,7 +112,7 @@ import { BigFleet, kindOf } from './vehicle/bigFleet.js';
 import { TipTrailer, canTow, TIP_TRAILER_PARAM_RANGES } from './vehicle/tipTrailer.js';
 import { DEFAULT_TOW_PARAMS, TOW_PARAM_RANGES, towEffect, baleTrailerKg } from './vehicle/towing.js';
 import { DEFAULT_WOOD_LOAD_PARAMS, WOOD_LOAD_PARAM_RANGES } from './items/woodLoad.js';
-import { DEFAULT_MIRROR_PARAMS, MIRROR_PARAM_RANGES, MirrorPace, MirrorView, lookingForward, mirrorHidden } from './vehicle/mirrorView.js';
+import { DEFAULT_MIRROR_PARAMS, MIRROR_PARAM_RANGES, MirrorView } from './vehicle/mirrorView.js';
 import { BED_CARGO_YAWS, BED_CARGO_YAW } from './vehicle/utvModel.js';
 import { CargoHold, CARGO_PARAM_RANGES, slideLimits } from './vehicle/cargoHold.js';
 import { DEFAULT_LOOSE_PARAMS, LOOSE_PARAM_RANGES, newLoose, creepStep, offRack, shuffleStep, tipStep, floorPush, slideStep, slideTip, fallsOut } from './vehicle/looseThings.js';
@@ -187,7 +184,7 @@ import { Drag, DRAG_PARAM_RANGES, dragRoute } from './npc/drag.js';
 import { buildDragStrip } from './world/dragStrip.js';
 import { HillClimb, CLIMB_PARAM_RANGES, climbGates, climbRoute } from './npc/hillClimb.js';
 import { ConeCourse, ConeField, DEFAULT_CONE_PARAMS, CONE_PARAM_RANGES, coneGates, coneSpots, knockRoute } from './npc/coneCourse.js';
-import { yourAsks, startPrompt } from './npc/yourAsks.js';
+import { yourAsks } from './npc/yourAsks.js';
 import { Challenges, ColdStartRun, CleanWatch, DEFAULT_CHALLENGE_PARAMS, CHALLENGE_PARAM_RANGES, CHALLENGE_KINDS, judgeLineUp, formatChallenge } from './world/challenges.js';
 import { buildLineUpBays } from './world/lineUpBays.js';
 import { Records, DEFAULT_RECORD_PARAMS, RECORD_PARAM_RANGES, RECORD_KINDS, formatValue } from './world/records.js';
@@ -207,7 +204,7 @@ import { WorkLight, WORK_LIGHT_PARAM_RANGES } from './npc/workLight.js';
 import { GeneratorStart, GENERATOR_START_PARAM_RANGES } from './npc/generatorStart.js';
 import { TidyLoad, TIDY_LOAD_PARAM_RANGES } from './npc/tidyLoad.js';
 import { TidyUp, TIDY_UP_PARAM_RANGES } from './npc/tidyUp.js';
-import { LostThings, LOST_PARAM_RANGES, LOSABLE, coverAt, seen, sinkFor } from './items/lostThings.js';
+import { LostThings, LOST_PARAM_RANGES, LOSABLE, coverAt } from './items/lostThings.js';
 import { finishJob } from './workshop/benchJobs.js';
 import { Dares, DARE_PARAM_RANGES, DARE_KINDS, steepestBank } from './npc/dares.js';
 import { GirlBench, GIRL_BENCH_PARAM_RANGES, ASK_PROMPT, FINDER_JOBS, pickJob, workSpot } from './npc/girlBench.js';
@@ -240,7 +237,7 @@ import { Mugs } from './items/mug.js';
 import { Achievements, DEFAULT_ACHIEVEMENT_PARAMS, ACHIEVEMENT_PARAM_RANGES } from './achievements/achievements.js';
 import { paginate } from './achievements/pages.js';
 import { Discoveries, stallDiscovery, prankDiscovery } from './achievements/discoveries.js';
-import { achievementSnapshot, placesAt } from './achievements/snapshot.js';
+import { placesAt } from './achievements/snapshot.js';
 import { buildStartLine, buildClimbCones, buildClimbFlags, buildConeCourse, nearestTrackFraction } from './world/startLine.js';
 import { Places, PLACE_PARAM_RANGES, isFine, nearestSpot, restStay } from './npc/places.js';
 import { dozeStay } from './npc/dozing.js';
@@ -344,7 +341,7 @@ import { buildPod } from './vehicle/dashPod.js';
 import { pickWornGearbox } from './vehicle/manualDrivetrain.js';
 import { DashClock, pickReading, pickRelatedReading, setDashClock, DEFAULT_BULB_CHECK_PARAMS, BULB_CHECK_PARAM_RANGES } from './vehicle/dashState.js';
 import { Bench } from './workshop/bench.js';
-import { DEFAULT_FUEL_WATER_PARAMS, FUEL_WATER_RANGES, stepCanWater } from './vehicle/fuelWater.js';
+import { DEFAULT_FUEL_WATER_PARAMS, FUEL_WATER_RANGES } from './vehicle/fuelWater.js';
 import { pickBarnFind, pickClassicFind, BarnFind, DEFAULT_BARN_FIND_PARAMS, BARN_FIND_RANGES, RUSTY_ID } from './vehicle/barnFind.js';
 import { weatherModel, buildTarp } from './vehicle/rustyLook.js';
 import { planDamage, applyDamage } from './vehicle/rustyDamage.js';
@@ -398,7 +395,6 @@ import { GameConsole } from './console/gameConsole.js';
 const FIXED_DT = 1 / 60;
 const SETTLE_SECONDS = 2; // physics run while loading so the vehicles are on their wheels before you can hear them (settleVehicles)
 const MAX_FRAME_DT = 0.1;
-const MERGE_AHEAD_MS = 12; // milliseconds a paused frame spends merging what stands still at the spawn behind the card (FarDetail.mergeAhead, #1819)
 const RACE_STAGE_BACK = 14; // metres behind the start line the girls stage before they come up to the grid
 
 const CAR_KINDS = ['finch', 'griffin']; // the girls' own cars: each goes out only with her owner at the wheel (npc/carGo.js)
@@ -417,7 +413,7 @@ export class Game {
     registerTuning(TUNE.world, 'Graphics', this.graphics, GRAPHICS_PARAM_RANGES, { onChange: () => this.onResize() });
     this.frameWatch = new FrameWatch(this); // sets this.frameStats (`perf`), this.stutters (each long frame's cause) and this.playLog (a note a minute, #1786)
     this.features = new FeatureList(FEATURES, FRAME_POINTS); // the features the frame loops over, set up in load (src/features.js, #1885)
-    this.frameState = { dt: 0, ridden: null, input: null, auto: false }; // handed to each of them, filled in again each frame
+    this.frameState = { dt: 0, ridden: null, input: null, auto: false, baked: false }; // handed to each of them, filled in again each frame
     this.guard = new FeatureGuard(); // one feature's error is logged and counted, and the rest of the frame runs (core/featureGuard.ts)
     this.later = new Later(); // what happens a moment later, on the game's clock: it waits through a pause and is dropped at the day's end (#256)
     this.frameBreakdown = new FrameBreakdown(); // where the time goes, for the Tune tab's "Frame time" and `perf` (core/frameBreakdown.ts)
@@ -592,8 +588,6 @@ export class Game {
     this.tyreParams = { ...DEFAULT_TYRE_PARAMS };
     registerTuning(TUNE.driving, 'Tyres', this.tyreParams, TYRE_PARAM_RANGES);
     registerTuning(TUNE.driving, 'Gamepad', this.input.padParams, PAD_RANGES);
-    this.rumble = new Rumble({ ...DEFAULT_RUMBLE_PARAMS });
-    registerTuning(TUNE.driving, 'Gamepad rumble', this.rumble.params, RUMBLE_RANGES);
     const tyreRandom = createRandom(this.seed ^ 0x7e55);
     for (const unit of this.units) {
       unit.quad.tyres = new TyreSet(dealTyres(tyreRandom, 4, this.tyreParams), this.tyreParams);
@@ -1017,13 +1011,6 @@ export class Game {
     this.mirrorParams = { ...DEFAULT_MIRROR_PARAMS };
     this.mirrorViews = new Map(); // unit -> its MirrorView, made the first time you drive it
     this.card = new StartCardHost(this); // the start card before "Ready": what it finishes behind it, and when it takes the click (#1429)
-    this.mirrorPace = new MirrorPace(); // when a picture is drawn, and which, within the mirrors' time a frame (#1811)
-    this.mirrorMovers = (add) => { // what could move in a mirror, besides the vehicle itself: the girls, other vehicles, the lane's traffic and kids
-      for (const c of this.companions) add(c.root);
-      for (const u of this.units) add(u.quad.model);
-      const tv = this.trafficHost?.view;
-      if (tv) for (const map of [tv.shown, tv.kidBikes]) for (const body of map.values()) add(body.object);
-    };
     registerTuning(TUNE.driving, 'Mirrors', this.mirrorParams, MIRROR_PARAM_RANGES);
     // The field sprayer behind a quad with a rack (vehicle/sprayerTrailer.js; the job is world/spraying.js).
     this.sprayer = new SprayerTrailer({ scene: this.scene, world: this.world });
@@ -1991,12 +1978,6 @@ export class Game {
       if (this.isPaused()) this.startFromPad();
       else this.pauseFromPad();
     }
-  }
-
-  /** Drives the pad's motors from the seat's vibration: the low one from the engine and the ground, the high one from the bars. */
-  updateRumble(dt, board) {
-    const effect = this.rumble.update(dt, board ? board.vibration : null, { rider: this.player.seat === 'rider' });
-    if (effect) playRumble(effect, navigator.getGamepads?.());
   }
 
   startFromPad() {
@@ -3833,7 +3814,6 @@ export class Game {
     this.dayEvents = new DayEvents(); // what happened today, for the story on the card (farm/dayStory.js)
     this.stories = validStories(this.farm.save?.stories); // the last few days' stories, read on the calendar
     this.storiesView = new StoriesView({ game: this });
-    this.sawSeized = new Set(); // quads already seen seized, so the story tells each once
     this.dayRecapEl = document.createElement('div');
     this.dayRecapEl.id = 'day-recap';
     this.dayRecapEl.addEventListener('click', () => this.dismissRecap());
@@ -4075,18 +4055,6 @@ export class Game {
     const lines = this.jobBoard.lines();
     const totals = { metres: a.n('metres'), bogs: a.n('bogged'), jobs: lines.filter((l) => l.done).length, jobsCleared: this.jobBoard.cleared };
     return writeStory(this.dayEvents.list, totals, this.farmParams, createRandom((this.farmSeed ^ (this.farm.day * 104729)) >>> 0));
-  }
-
-  /** A quad seizing is the story's breakdown: seen once a quad, on the way in (the strip-down clears it, and it can seize again another day). */
-  updateDayStory() {
-    const primed = this.storyPrimed; // the first look only notes what was already seized when the day loaded (a kept farm's engines are restored by then)
-    this.storyPrimed = true;
-    for (const u of this.units) {
-      const seized = !!u.engine?.seized;
-      if (primed && seized && !this.sawSeized.has(u)) this.dayEvents.add('seized', { quad: shortName(u.name) });
-      if (seized) this.sawSeized.add(u);
-      else this.sawSeized.delete(u);
-    }
   }
 
   /** The card over the dark: Amy's logbook for today, what was ticked off, and each girl's sign-off. */
@@ -4415,84 +4383,7 @@ export class Game {
       ?.voice.say('plugSaver', { force: true });
   }
 
-  /** A can left out in the rain, not held and not under cover, collects water (the barn's roof and the lean-to keep it off). */
-  updateCanWater(dt) {
-    for (const can of [this.petrolCan, this.premixCan, this.dieselCan]) {
-      const at = can.model.position;
-      const exposed = !can.held && !can.carried && !this.world.covered?.(at.x, at.z);
-      can.water = stepCanWater(can.water, dt, { rain: this.weather.rain, exposed }, this.fuelWaterParams);
-    }
-  }
-
-  /** The barn finds' slow jobs: the charger going, the seized brake holding it, the seized kickstart, and the first start. */
-  updateBarnFind(dt) {
-    for (const unit of [this.rustyUnit, this.ploverUnit]) if (unit?.barnFind) this.updateFind(unit, dt);
-  }
-
-  /** The old bike's kick-back on you: the nearest girl within 15 m says something (oldBikeLines.js). A girl's own is hers to say (startingAttempt.js). */
-  updateKickBack() {
-    for (const u of this.units) {
-      const q = u.quad;
-      if (!q.engine.params.kickStart) continue;
-      if (q.kickBack > 0 && !q.kickBackSaid) {
-        q.kickBackSaid = true;
-        if (q.helperPull || q.driver) continue; // she kicked it herself
-        const near = this.companions.filter((c) => c.root.position.distanceTo(q.position) < 15).sort((a, b) => a.root.position.distanceTo(q.position) - b.root.position.distanceTo(q.position))[0];
-        near?.voice.say('oldKick', { urgent: true });
-      } else if (q.kickBack <= 0) q.kickBackSaid = false;
-    }
-  }
-
-  updateFind(unit, dt) {
-    const find = unit.barnFind;
-    const e = unit.engine;
-    unit.rustyLook?.sync(find); // the tarp slides off when it is taken off, the tyres and the nest follow their jobs
-    unit.rustyLook?.step(dt);
-    if (find.brakeSeized) unit.quad.parkBrake = true;
-    unit.quad.kickLocked = find.kickSeized;
-    if (!e.params.noStarter && find.setBattery(e.battery, !e.batteryOut)) this.notebook.note(unit, { kind: 'job', job: 'battery' }, { by: 'you' });
-    e.startBlocked = find.startBlocked || !!unit.engineOut; // (its engine is out on the floor, once pulled)
-    // Cranking it before it's ready: it tells you why.
-    const cranking = e.state === 'cranking';
-    if (cranking && !unit.findWasCranking && find.startBlocked && find.tarpOff) this.hud.toast(find.blockedReason(), 3.2);
-    else if (cranking && !unit.findWasCranking && unit.engineOut) this.hud.toast('There is no engine in it', 3.2);
-    unit.findWasCranking = cranking;
-    // The first start: smoke everywhere, and both girls cheer.
-    if (e.isRunning && find.ready && !find.started) {
-      find.started = true;
-      startRunningIn(e); // not run for years, and now it wants running in
-      find.smokeLeft = find.params.smokeSeconds;
-      this.hud.toast(unit.model === 'plover' ? 'It runs! The old bike fires up for the first time in years' : 'It runs! The first start in years');
-      this.achievements.note(unit.model === 'plover' ? 'oldBike' : 'barnFind');
-      for (const c of this.companions) c.voice.onBench('runs');
-    }
-    if (find.smokeLeft > 0) {
-      find.smokeLeft -= dt;
-      unit.smoke.burst = 1;
-    }
-  }
-
-  // Mirrors ----------------------------------------------------------------
-
-  /**
-   * The mirrors of the vehicle you drive show the world behind it (vehicle/mirrorView.js): one a turn, after the frame, as `budgetMs` allows (#1811),
-   * while you look ahead; every other vehicle keeps its dull glass. The vehicle, anyone sat in it and anyone too far off to see are left out.
-   */
-  updateMirrors() {
-    const unit = this.riddenUnit;
-    const p = this.mirrorParams;
-    for (const [u, v] of this.mirrorViews) if (v.live && (u !== unit || !p.enabled)) v.setLive(false);
-    if (!unit || !p.enabled) return;
-    const view = this.mirrorViewOf(unit);
-    if (!view.count) return;
-    if (!view.live) view.setLive(true);
-    const model = unit.quad.model;
-    const ahead = new THREE.Vector3(0, 0, 1).applyQuaternion(model.getWorldQuaternion(new THREE.Quaternion()));
-    if (!lookingForward(this.camera.getWorldDirection(new THREE.Vector3()), ahead, p.lookAngle)) return;
-    const turn = this.mirrorPace.next(view.count, view.moving(ahead, this.mirrorMovers) ? p.every : p.stillEvery, p.budgetMs);
-    if (turn === null) return;
-    this.mirrorPace.timed(p.budgetMs, () => view.render(this.renderer, this.scene, turn, mirrorHidden(model, this.companions, p.drawDistance > 0 ? p.drawDistance : Infinity)));
-  }
+  // Mirrors (vehicle/mirrorsFeature.ts draws them) -----------------------
 
   /** The MirrorView of `unit`, made the first time it is wanted. */
   mirrorViewOf(unit) {
@@ -4907,33 +4798,6 @@ export class Game {
     if (what === 'splat') for (let i = 0; i < 3; i++) addSplat(this.lens, this.lensRandom, this.lensParams, 'mud');
     else if (what === 'clear') this.lens.splats.length = 0;
     else wipeLens(this.lens, this.lensParams);
-  }
-
-  /** Spraying, the hose's reach, the hiss, and her reaction if you get her wet. */
-  updateHose(dt) {
-    const hose = this.hose;
-    if (hose.held && this.player.isRiding) hose.putBack();
-    if (hose.held && hose.distanceFrom(this.player.position) > hose.params.reach) {
-      hose.putBack();
-      this.hud.toast('The hose won\'t reach any further: it pulled out of your hand');
-    }
-    hose.spraying = hose.held && !this.menu.isOpen && this.input.isDown('KeyE');
-    hose.update(dt);
-    this.audioHub.setSpraying(hose.spraying, !!this.washing);
-    for (const c of this.companions) {
-      if (this.washing) c.voice.onWash?.('quad');
-      // Spraying her: she's in front of you and close.
-      c.hosedNow = false;
-      if (hose.spraying) {
-        const to = c.voice.head.clone().sub(this.camera.position);
-        const dist = to.length();
-        const ahead = this.camera.getWorldDirection(to.clone()).dot(to.normalize());
-        if (dist < 7 && ahead > 0.96) {
-          c.voice.onWash?.('her');
-          c.hosedNow = true; // it takes the mud off her (muddiness.js)
-        }
-      }
-    }
   }
 
   /** Something between the girls adds friction (fallingOut.js); `fault` is the girl most to blame, if she is one of them. */
@@ -5467,12 +5331,6 @@ export class Game {
     if (Math.hypot(c.root.position.x - s.point.x, c.root.position.z - s.point.z) > 3.5) c.walkTo(s.point, s.facing);
   }
 
-  updateTrailerGuide(dt, ridden) {
-    if (!this.companions.length) return;
-    const ctx = this.trailerGuideContext(ridden);
-    for (const e of this.trailerGuide.update(dt, ctx)) this.handleTrailerGuide(e);
-  }
-
   // Lights to work by -------------------------------------------------------
 
   /**
@@ -5737,15 +5595,6 @@ export class Game {
       pullAgain(1);
     }, tries * m.p.tryGap + 2);
     if (!set) m.finished();
-  }
-
-  /** Each frame: whether it's over, and which vehicle the light pool should favour. */
-  updateWorkLight(dt) {
-    if (!this.companions.length) return; // a game without the girls has nobody to bring a light
-    const ctx = { dark: this.daylight?.darkness ?? 0, ...this.workLightContext(this.companions[0]) };
-    for (const e of this.workLight.update(dt, ctx)) this.handleWorkLight(e);
-    const job = this.workLight.job;
-    this.lightingUnit = job ? this.units.find((u) => u.id === job.vehicle) ?? null : null;
   }
 
   fallingOutWheelOptions(c) {
@@ -8303,33 +8152,6 @@ export class Game {
     return Math.abs(m.y - this.world.heightAt(m.x, m.z)) < 0.12;
   }
 
-  /** Each frame: note what is lying out, sink it into long grass and hide it from a distance, and Jess gives in after a while. */
-  updateLostThings(dt) {
-    for (const e of this.lost.update(dt)) this.giveLostBack(e.kind, null);
-    this.lostLook = (this.lostLook ?? 0) - dt;
-    if (this.lostLook > 0) return;
-    this.lostLook = 0.4;
-    const me = this.player.position;
-    const things = [];
-    for (const [kind, { item, home }] of Object.entries(this.lostItems())) {
-      if (this.lost.kept[kind]) continue;
-      const m = item.model.position;
-      const ground = this.onTheGround(item);
-      const cover = ground ? this.grassCoverAt(m.x, m.z) : 0;
-      const out = ground && cover > 0 && Math.hypot(m.x - home.x, m.z - home.z) > 3;
-      things.push({ kind, x: m.x, z: m.z, yaw: item.model.rotation.y, out });
-      if (out) {
-        item.model.position.y = this.world.heightAt(m.x, m.z) + 0.005 - sinkFor(kind, cover, this.lost.p);
-        item.model.visible = seen(cover, Math.hypot(m.x - me.x, m.z - me.z), this.lost.p);
-        item.lostHidden = !item.model.visible;
-      } else if (item.lostHidden) {
-        item.model.visible = true;
-        item.lostHidden = false;
-      }
-    }
-    this.lost.sync(things);
-  }
-
   /** Back from the save: each thing that was lying out is where it was left. */
   restoreLostThings(data) {
     this.lost.restore(data);
@@ -8383,7 +8205,7 @@ export class Game {
     const p = this.player.position;
     const yaw = this.player.yaw;
     entry.item.putDown(new THREE.Vector3(p.x - Math.sin(yaw) * 6, 0, p.z - Math.cos(yaw) * 6), yaw);
-    this.lostLook = 0;
+    this.lostLook.wait = 0; // looked at on the next frame (items/lostThingsFeature.ts)
   }
 
   /** You asked Jess for it: it's at your feet. */
@@ -8790,10 +8612,6 @@ export class Game {
     else this.showBucketList();
   }
 
-  updateAchievements(dt, ridden) {
-    this.achievements.update(dt, achievementSnapshot(this, ridden));
-  }
-
   // Loop -----------------------------------------------------------------
 
   /**
@@ -8832,12 +8650,12 @@ export class Game {
     const fb = this.frameBreakdown;
     fb.begin(started); // from the frame's start, so what is built ahead below is a stage of its own and never another's (#1783)
     const baked = this.firstFrameDone && this.bakeWear(this.paused ? 24 : 2); // 24 ms behind the card, where nothing moves and "Ready" waits for it (#1429)
-    if (this.firstFrameDone) this.guard.run('stockTraffic', () => this.trafficHost.stockUp(this.paused)); // the lane's bodies and riders, made ahead, not as they turn in
+    fs.baked = !!baked;
+    // The features here run behind the card as well as in play (src/features.js): the lane's traffic made ahead, then what stands still merged,
+    // the start card's finishing and the girls' changes of clothes.
+    this.features.run('building ahead: traffic', fs, this.guard, this);
     if (this.paused && this.firstFrameDone) this.card.ahead(baked); // the girls' belts laid, and what arrives in play built, before play (#1818, #1801)
-    // What stands still, merged before play once the wear is baked: a bake gives a vehicle's parts new geometry, which a merge of them would have to begin again.
-    if (this.paused && baked) this.guard.run('mergeAhead', () => (this.mergedAhead = this.world.farDetail.mergeAhead(this.camera.position, MERGE_AHEAD_MS)));
-    if (this.paused && this.firstFrameDone && !this.card.playable && !this.guard.run('startCard', () => this.card.update(baked))) this.card.letPlay('it threw');
-    if (this.firstFrameDone) this.guard.run('swapClothes', runSwaps); // the girls' changes of clothes, a few milliseconds a frame for both (#1642)
+    this.features.run('building ahead: card', fs, this.guard, this);
     fb.lap('building ahead', performance.now());
     if (this.paused && this.firstFrameDone) {
       this.guard.dropFrame(); // a paused frame is not timed, so its stocking is not added to the next one's
@@ -8862,7 +8680,7 @@ export class Game {
     }
     this.updateFarmSave(dt);
     this.updateEndOfDay(dt);
-    this.guard.run('updateLater', () => this.later.update(dt));
+    this.features.run('input and prompts: later', fs, this.guard, this);
 
     if (input.wasPressed('KeyH')) this.hud.toggleHelp();
     if (input.wasPressed('Backquote')) this.debugGui.toggle();
@@ -9002,7 +8820,7 @@ export class Game {
       else if (this.toolBoard.held && input.wasPressed('KeyG')) this.toolBoard.putDown();
       if (putting && !this.handsFull) this.audioHub.useCue('putDown');
     }
-    this.guard.run('updateDip', () => this.tools.updateDip(dt)); // the dipstick or tank check you have going (#224): riding or a screen puts it back
+    this.features.run('input and prompts: dip', fs, this.guard, this);
     fb.lap('input and prompts', performance.now());
     this.accumulator += dt;
     while (this.accumulator >= FIXED_DT) {
@@ -9022,8 +8840,6 @@ export class Game {
     fs.ridden = ridden;
     this.talkFloor.left = Math.max(0, this.talkFloor.left - dt);
     this.features.run('farm features: faults', fs, this.guard, this);
-    this.guard.run('updateOilChecks', () => this.tools.updateOilChecks(dt));
-    this.features.run('farm features: controls', fs, this.guard, this);
     this.skills.update(dt);
     this.guard.run('updatePillionCoach', () => this.updatePillionCoach(dt));
     this.guard.run('updateLessons', () => this.updateLessons(dt, ridden));
@@ -9129,48 +8945,36 @@ export class Game {
     fb.lap('girls', performance.now());
     const board = this.boardUnit;
     if (!this.debugCamera) this.player.update(dt, alpha, board ? board.vibration : null);
-    this.guard.run('updateRumble', () => this.updateRumble(dt, board));
+    this.features.run('player and items: rumble', fs, this.guard, this);
     this.can.pouring = pouring;
     this.petrolCan.update(dt);
     this.premixCan.update(dt);
     this.dieselCan.update(dt);
-    this.guard.run('updateCanWater', () => this.updateCanWater(dt));
-    this.guard.run('updateHose', () => this.updateHose(dt));
-    this.guard.run('updateWinch', () => this.towing.updateWinch(dt));
-    this.guard.run('updateChain', () => this.towing.updateChain());
-    this.guard.run('updateTowRope', () => this.towing.updateTowRope());
+    this.features.run('player and items: tow', fs, this.guard, this);
     this.workshop.update(dt);
     this.bench.update(dt);
-    this.guard.run('updateCharger', () => this.power.updateCharger(dt));
-    this.guard.run('updateGenerator', () => this.power.updateGenerator(dt));
-    this.guard.run('updateBarnFind', () => this.updateBarnFind(dt));
-    this.guard.run('updateKickBack', () => this.updateKickBack());
+    this.features.run('player and items: power', fs, this.guard, this);
     this.notebook.update(dt);
     this.sparesShelf.update(dt);
     fb.lap('player and items', performance.now());
     this.audioHub.setPouring(pouring, dt);
-    this.guard.run('updateAudio', () => { this.audioHub.update(dt, this.camera); this.footsteps.update(dt); }); // the hub first: it sets the listener the steps are heard from
+    this.features.run('audio: hub', fs, this.guard, this);
     this.rideWind.update(dt, board ? board.quad.speed : 0);
     fb.lap('audio', performance.now());
-    this.guard.run('updateWorkLight', () => this.updateWorkLight(dt));
-    this.guard.run('updateTrailerGuide', () => this.updateTrailerGuide(dt, this.riddenUnit));
+    this.features.run('world, weather and effects: lights', fs, this.guard, this);
     this.generatorStart.update(dt);
     this.tidyLoad.update(dt);
-    this.features.run('world, weather and effects: tidy-up', fs, this.guard, this);
-    this.guard.run('updateLostThings', () => this.updateLostThings(dt));
     this.features.run('world, weather and effects: boards', fs, this.guard, this);
     this.world.update(dt, board ? board.quad.position : this.player.position, this.camera, this.guard);
     this.features.run('world, weather and effects: weather', fs, this.guard, this);
     fb.lap('world, weather and effects', performance.now());
-    this.guard.run('updateAchievements', () => this.updateAchievements(dt, ridden));
-    this.guard.run('updateDayStory', () => this.updateDayStory());
-    this.guard.run('updateHud', () => this.updateHud(dt));
+    this.features.run('hud: bucket list', fs, this.guard, this);
     this.photos.update(dt);
     fb.lap('hud', performance.now());
 
     this.renderer.render(this.scene, this.camera);
     this.photos.afterRender();
-    this.guard.run('updateMirrors', () => this.updateMirrors()); // after the frame, on its matrices (#1811): shown from the next, which no one can tell
+    this.features.run('drawing: mirrors', fs, this.guard, this); // after the frame, on its matrices (#1811)
     fb.lap('drawing', performance.now());
     fb.end();
     const frameMs = performance.now() - started;
@@ -9804,91 +9608,6 @@ export class Game {
     }
     this.physics.step();
     for (const unit of this.units) unit.recordTransform();
-  }
-
-  updateHud(dt) {
-    const f = this.interaction.focused;
-    // A prompt is either an E action (a string) or plain text ({ text }).
-    let p = f ? f.prompt() : '';
-    const seatMove = this.player.isRiding && !this.menu.isOpen ? this.seatMoveHost.prompt() : null; // looking at a free seat from yours
-    if (this.player.isRiding && this.player.seat === 'pillion' && !this.menu.isOpen) {
-      const her = this.herOn(this.boardUnit.quad);
-      p = { action: 'Get off', keys: [['C', 'Look back']].concat(her ? [['Enter', `Talk to ${her.name}`]] : []) };
-    }
-    if (seatMove && !p) p = seatMove;
-    // Riding up to a climb's start, looking at nobody: Enter opens your wheel, which has the climb on it.
-    if (!p && this.player.isRiding && this.player.seat !== 'pillion' && this.riddenUnit && !this.menu.isOpen && !this.pitClimb?.run && !this.hillClimb.active) {
-      p = startPrompt(this.askNear(this.riddenUnit)) || '';
-    }
-    // Riding the RB300 slowly with its snow blade on, looking at nothing: which way T takes the blade.
-    if (!p && this.player.isRiding && this.player.seat !== 'pillion' && !this.menu.isOpen) p = this.snowBladeHost?.seatPrompt(this.riddenUnit) ?? '';
-    // On the back you're a passenger: no crosshair or prompt, just the view (the help panel says E and C).
-    const onBack = this.player.isRiding && this.player.seat === 'pillion' && !this.menu.isOpen;
-    this.hud.setCrosshairVisible(!onBack || !!seatMove);
-    if (onBack) p = seatMove ?? ''; // except looking at a free seat, which E moves you to
-    const padMode = this.input.usingPad ? (this.player.isRiding ? 'ride' : 'foot') : null;
-    this.hud.setPrompt(p, padMode && ((q) => padPrompt(q, padMode)));
-    // No readout for the quad: its dash is all you get.
-    if (this.bigs.carriedChain()) {
-      this.hud.setStatus('Tow chain\nE on a quad to hook it on, G to put it back\nThen drive the tractor off, forwards');
-    } else if (this.towRope?.state === 'carried') {
-      this.hud.setStatus('Tow rope\nE on a dead quad to hook it on, G to put it back\nThen ride off gently: it stretches and can snatch');
-    } else if (this.winch?.state === 'carried') {
-      this.hud.setStatus(`Winch hook\n${this.towing.winchTreeLooked() ? 'E to hook the tree: the RB300 will pull itself up to it' : 'E on a tree or a vehicle to hook it on, G to put it back'}`);
-    } else if (this.winch?.state === 'hooked' && this.winch.anchor) {
-      this.hud.setStatus(`Winch on a tree\n${this.towing.winchTreeLooked() === this.winch.anchor ? 'E to unhook it, ' : ''}hold X by the RB300 or on it to wind in`);
-    } else if (this.hose.held) {
-      this.hud.setStatus('Hose\nHold E to spray, G to put it back');
-    } else if (this.leads.held) {
-      this.hud.setStatus('Jump leads\nE on a quad to clamp one end, then another quad for the other\nG to put them down');
-    } else if (this.power.heldBattery()) {
-      const b = this.power.heldBattery();
-      this.hud.setStatus(b.unitId === BOOSTER_ID ? `Booster pack  ${Math.round(b.engine.battery * 100)}%\nHold E on a switched-off vehicle to boost its battery, at the bench charger to charge it\nG to put it down` : `${b.name}\nE on its vehicle to fit it, at the bench charger to charge it\nG to put it down`);
-    } else if (this.heldWood) {
-      this.hud.setStatus(this.heldWood.kind === 'round' ? 'Round\nE at the log splitter on the tractor to put it on the beam, or at a trailer to load it\nG to put it down' : `Log\nE at the stack to add it (${this.logStack.count} of ${this.splitterParams.capacity}), or at a trailer to load it\nG to put it down`);
-    } else if (this.heldBrushwood) {
-      this.hud.setStatus(`Brushwood\nE at the ring of stones to put it on the pile (${this.bonfire.piled} of ${this.bonfireParams.heapsNeeded})\nG to put it down`);
-    } else if (this.coolantBottle.held) {
-      this.hud.setStatus('Coolant bottle\nHold E at a water-cooled engine that is off and cool to top it up; keep holding when it is full to flush a stuck thermostat\nG to put it down');
-    } else if (this.antiGelBottle.held) {
-      this.hud.setStatus('Diesel anti-gel\nHold E at a diesel (tractor, Yak, Moorland) to treat its tank, so it will not wax in a hard frost; it thaws what has waxed\nG to put it down');
-    } else if (this.feedBucket.held) {
-      this.hud.setStatus(`Feed bucket (${Math.round(this.feedBucket.feed * 100)}% full)\n${this.feedBucket.empty ? 'Hold E at the feed bin by the barn to fill it' : 'Hold E at the hens\' run or the pig\'s sty to feed them'}\nG to put it down`);
-    } else if (this.oilBottle.held) {
-      this.hud.setStatus('Oil bottle\nY at a four-stroke to top up its oil, near it\nG to put it down');
-    } else if (this.plugAdditive.held) {
-      this.hud.setStatus('Plug-saver\nHold E at the pre-mix can to treat it, so a two-stroke plug stays cleaner at idle\nG to put it down');
-    } else if (this.toolbox.held) {
-      this.hud.setStatus('Toolbox\nTake it to a quad that is switched off\nG to put it down');
-    } else if (this.can.held) {
-      this.hud.setStatus(`Jerry can  ${this.can.litres.toFixed(1)} / ${this.can.params.capacity} L, ${fuelText(this.can.oil, this.can.diesel, this.can.water, this.can.additive)}\nG to put it down`);
-    } else if (!this.player.isRiding && this.trailer.load && this.player.position.distanceTo(this.trailer.model.position) < 7) {
-      const l = this.trailer.load;
-      this.hud.setStatus(l.mode === 'aboard' ? `Quad on the bale trailer${l.strapped ? ', strapped' : ''}\nE on it to ${l.strapped ? 'undo the strap' : 'strap it down'}${l.strapped ? '' : ', Shift X to lower it'}` : 'Quad on the ramps\nHold X to wind it up, V to push it');
-    } else if (!this.player.isRiding && this.trailer.rampWant && this.player.position.distanceTo(this.trailer.model.position) < 7) {
-      this.hud.setStatus('Ramps down\nHold X to winch a switched-off quad on, or push it up with V\nT to fold them up');
-    } else if (this.riddenUnit && this.bigs.isTractor(this.riddenUnit.quad) && this.trailer.canHitch(this.riddenUnit.quad)) {
-      this.hud.setStatus('The drawbar is at the trailer\'s ring\nJ to hitch it on');
-    } else if (this.riddenUnit && this.sprayer.canHitch(this.riddenUnit.quad)) {
-      this.hud.setStatus('The hitch is at the sprayer\'s ring\nJ to hitch it on');
-    } else if (this.riddenUnit && this.sprayer.puller === this.riddenUnit.quad && this.spray) {
-      this.hud.setStatus(this.fieldWork.sprayStatus());
-    } else if (this.riddenUnit && this.harrows.canHitch(this.riddenUnit.quad)) {
-      this.hud.setStatus('The hitch is at the harrows\' ring\nJ to hitch them on');
-    } else if (this.riddenUnit && this.harrows.puller === this.riddenUnit.quad && this.harrow) {
-      this.hud.setStatus(this.fieldWork.harrowStatus());
-    } else if (this.riddenUnit && this.tipTrailer.canHitch(this.riddenUnit.quad)) {
-      this.hud.setStatus('The hitch is at the trailer\'s ring\nJ to hitch it on');
-    } else if (this.riddenUnit && this.tipTrailer.puller === this.riddenUnit.quad && this.riddenUnit.quad.speed < 0.8) {
-      this.hud.setStatus('Trailer hitched\nT to tip it, J to unhitch');
-    } else this.hud.setStatus(this.bench.hand.status() ?? ''); // a job by hand: its guide (workshop/handJobHost.js, #220)
-    // Anything the tractor has to say (the starter in gear, a gear change without the clutch) to whoever's at it.
-    for (const u of this.units) {
-      const note = u.quad.takeNote();
-      if (note && (u === this.riddenUnit || u.quad.position.distanceTo(this.player.position) < 6)) this.hud.toast(note, 2.2);
-    }
-    this.hud.update(dt);
-    if (this.farmMap.isOpen) this.farmMap.draw(this.mapMarkers());
   }
 
   /** You, the girls, the vehicles, the trailers and the things you carry about, for the farm map. */

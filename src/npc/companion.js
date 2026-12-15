@@ -61,7 +61,6 @@ import { climbMethods } from './companionClimbing.js';
 import { GroundGait } from './groundGait.js';
 
 export { makeGirlGround } from './girlGround.js'; // for game.js, which builds it once for both girls
-export { runSwaps } from './swapQueue.js'; // for game.js, once a frame: the girls' changes of clothes a few pieces at a time (#1642)
 import { availabilityOf, JOBS } from './availability.js';
 import { Needs } from './needs.js';
 import { BackNap } from './backNap.js';

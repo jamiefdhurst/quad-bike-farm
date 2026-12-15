@@ -1,7 +1,8 @@
 // The batteries, the booster pack, the bench charger and the generator in the running game: lifting a battery out, carrying it, putting it
 // on the charger or back in its vehicle, and the diesel set that powers the charger and the barn bulb (items/battery.js, items/boosterPack.js,
 // workshop/charger.js, items/generator.js). game.js builds this, keeps the things it makes (batteries, charger, boosterPack, generator) on
-// itself for the other features to read, and calls updateCharger() and updateGenerator() inside the frame guard.
+// itself for the other features to read. updateCharger() and updateGenerator() are run each frame by their features
+// (items/chargerFeature.ts, items/generatorFeature.ts).
 
 import * as THREE from 'three';
 import { registerTuning, TUNE } from '../core/tuning.ts';

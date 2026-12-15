@@ -1,6 +1,7 @@
 // The winch, the tow rope and the tow chain in the running game: the debug buttons that hook them on, what takes them out of your hand,
 // and the trunk you look at with the winch hook (items/winch.js, towRope.js, chain.js, winchAnchor.js). game.js builds this as `this.towing`,
-// keeps the three items themselves on itself, and calls updateWinch(), updateChain() and updateTowRope() inside the frame guard.
+// keeps the three items themselves on itself. updateWinch(), updateChain() and updateTowRope() are run each frame by their features
+// (items/winchFeature.ts, chainFeature.ts, towRopeFeature.ts).
 
 import * as THREE from 'three';
 import { pickTree } from './winchAnchor.js';

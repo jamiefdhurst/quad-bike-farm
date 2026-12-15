@@ -104,7 +104,7 @@ export class TidyUpHost {
 // On the feature list (src/features.js, #1885): Amy going to shut a gate, put a can back, hang up a helmet or put a tool back.
 export const tidyUpFeature = defineFeature({
   name: 'updateTidyUp',
-  stage: 'world, weather and effects: tidy-up',
+  stage: 'world, weather and effects: boards',
   needs: [
     'canHomes', 'carryThing', 'companions', 'headgear', 'helmetCarried', 'helmetHooks', 'helmetSeen', 'helmetView', 'rackLoads', 'scene',
     'tidyUp', 'toolBoard', 'trafficHost', 'world',
