@@ -11,9 +11,17 @@ import { stickyStarterFeature } from './vehicle/stickyStarterFeature.ts';
 import { handbrakeFeature } from './vehicle/handbrakeFeature.ts';
 import { fourWdFeature } from './vehicle/fourWdFeature.ts';
 import { girlControlsFeature } from './npc/girlControlsHost.js';
+import { tractorWatchFeature } from './npc/tractorWatchFeature.ts';
+import { tractorRunawayFeature } from './npc/tractorRunawayFeature.ts';
+import { hayRideFeature } from './npc/hayRideFeature.ts';
+import { mudguardFeature } from './npc/mudguardFeature.ts';
+import { utvFeature } from './npc/utvFeature.ts';
+import { cabFeature } from './npc/cabFeature.ts';
+import { tipTrailerFeature } from './npc/tipTrailerFeature.ts';
 import { snowBladeFeature } from './vehicle/snowBladeHost.js';
 import { seatMoveFeature } from './vehicle/seatMoveHost.js';
 import { snowChainsFeature } from './vehicle/snowChainsHost.js';
+import { tractorGoFeature } from './npc/tractorGoFeature.ts';
 import { hutFeature } from './world/hutHost.js';
 import { trafficFeature } from './world/trafficHost.js';
 import { neighbourFeature } from './world/neighbourHost.js';
@@ -32,7 +40,10 @@ import { bodyWearFeature } from './vehicle/bodyWearFeature.ts';
 export const FRAME_POINTS = [
   'farm features: faults', // after the girls' favour
   'farm features: controls', // after the oil checks
+  'farm features: tractor remarks', // after the horns
+  'farm features: big vehicles', // after the gravel pit's remarks
   'farm features: attachments', // after the mowing
+  'farm features: goes', // after the log splitter
   'farm features: hut', // after the bonfire
   'farm features: lane', // after the fence
   'girls: village', // after the money tin
@@ -51,9 +62,17 @@ export const FEATURES = [
   handbrakeFeature,
   fourWdFeature,
   girlControlsFeature,
+  tractorWatchFeature,
+  tractorRunawayFeature,
+  hayRideFeature,
+  mudguardFeature,
+  utvFeature,
+  cabFeature,
+  tipTrailerFeature,
   snowBladeFeature,
   seatMoveFeature,
   snowChainsFeature,
+  tractorGoFeature,
   hutFeature,
   trafficFeature,
   neighbourFeature,
