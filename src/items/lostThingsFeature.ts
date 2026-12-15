@@ -26,7 +26,7 @@ interface LostGame {
 const NEEDS = ['giveLostBack', 'grassCoverAt', 'lost', 'lostItems', 'onTheGround', 'player', 'world'];
 const isLostGame = (g: object): g is LostGame => NEEDS.every((n) => n in g);
 
-export class LostLook {
+class LostLook {
   game: LostGame;
   /** seconds to the next look at what is lying out: set to 0 to look on the next frame */
   wait: number;
