@@ -4,7 +4,7 @@
 // itself for the other features to read, and calls updateCharger() and updateGenerator() inside the frame guard.
 
 import * as THREE from 'three';
-import { registerTuning } from '../core/tuning.js';
+import { registerTuning, TUNE } from '../core/tuning.js';
 import { BatteryItem, hasBattery } from './battery.js';
 import { BoosterPack, BOOSTER_ID, DEFAULT_BOOSTER_PARAMS, BOOSTER_PARAM_RANGES, boostStep, packOvernight } from './boosterPack.js';
 import { Charger, CHARGER_PARAM_RANGES } from '../workshop/charger.js';
@@ -26,9 +26,9 @@ export class PowerHost {
     this.g.batteries = new Map(); // by vehicle id, made when the battery first comes out
     this.g.charger = new Charger();
     this.boosterParams = { ...DEFAULT_BOOSTER_PARAMS };
-    registerTuning('Booster pack', this.boosterParams, BOOSTER_PARAM_RANGES);
+    registerTuning(TUNE.items, 'Booster pack', this.boosterParams, BOOSTER_PARAM_RANGES);
     this.setUpBoosterPack();
-    registerTuning('Battery charger', this.g.charger.params, CHARGER_PARAM_RANGES);
+    registerTuning(TUNE.items, 'Battery charger', this.g.charger.params, CHARGER_PARAM_RANGES);
     const built = buildChargerModel();
     this.chargerModel = built;
     const top = this.g.world.heightAt(L.benchCharger.x, L.benchCharger.z) + L.bench.height;
@@ -271,7 +271,7 @@ export class PowerHost {
   setUpGenerator() {
     const L = this.g.world.layout.generator;
     this.g.generator = new Generator();
-    registerTuning('Generator', this.g.generator.params, GENERATOR_PARAM_RANGES);
+    registerTuning(TUNE.items, 'Generator', this.g.generator.params, GENERATOR_PARAM_RANGES);
     this.generatorAudio = new GeneratorAudio(this.g.audioHub);
     const built = buildGeneratorModel();
     this.generatorModel = built;

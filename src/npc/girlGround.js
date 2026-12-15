@@ -4,7 +4,7 @@
 // the wind are made after it.
 import { createSurfaceSampler } from '../audio/rideEvents.js';
 import { puddleSpots } from '../world/yardGround.js';
-import { registerTuning } from '../core/tuning.js';
+import { registerTuning, TUNE } from '../core/tuning.js';
 import { DEFAULT_GAIT_PARAMS, GAIT_PARAM_RANGES } from './groundGait.js';
 import { makeClimbParams } from './companionClimbing.js';
 import { DEFAULT_CONTROL_HANDS_PARAMS, CONTROL_HANDS_PARAM_RANGES } from './controlHands.js';
@@ -13,14 +13,14 @@ const AHEAD = 0.5; // metres ahead she reads the slope over
 
 export function makeGirlGround(game) {
   const params = { ...DEFAULT_GAIT_PARAMS };
-  registerTuning('Her walk on the ground', params, GAIT_PARAM_RANGES);
+  registerTuning(TUNE.girlsMoving, 'Her walk on the ground', params, GAIT_PARAM_RANGES);
   let surfaceAt = null;
   let yardPuddles = null;
   let wetList = null; // the track's and the yard's together, made once
   const height = (x, z) => game.world.heightAt(x, z);
   const climb = makeClimbParams(); // going over a shut gate on foot, shared the same way (companionClimbing.js, #191)
   const controls = { ...DEFAULT_CONTROL_HANDS_PARAMS }; // her hands and feet on a quad's controls, kept here so game.js needn't grow (#193)
-  registerTuning('Hands on the controls', controls, CONTROL_HANDS_PARAM_RANGES);
+  registerTuning(TUNE.girlsMoving, 'Hands on the controls', controls, CONTROL_HANDS_PARAM_RANGES);
   return {
     params,
     climb,

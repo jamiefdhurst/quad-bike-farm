@@ -79,17 +79,17 @@ export class DebugGui {
       return this.tuneCategories[name];
     };
     // "Red quad/Engine" becomes an Engine folder inside a Red quad folder.
-    const folderFor = (path) => {
+    const folderFor = (path, group) => {
       if (folders[path]) return folders[path];
       const cut = path.lastIndexOf('/');
-      const parent = cut < 0 ? (unitNames.has(path) ? this.tuningParent : categoryFolder(categoryOf(path))) : folderFor(path.slice(0, cut));
+      const parent = cut < 0 ? (unitNames.has(path) ? this.tuningParent : categoryFolder(categoryOf(group))) : folderFor(path.slice(0, cut), group);
       const f = parent.addFolder(path.slice(cut + 1));
       f.close();
       folders[path] = f;
       return f;
     };
     for (const group of sortTuneGroups(getTuningGroups())) {
-      const folder = folderFor(group.name);
+      const folder = folderFor(group.name, group);
       for (const [key, range] of Object.entries(group.ranges)) {
         let c;
         if (typeof range[0] === 'string') {

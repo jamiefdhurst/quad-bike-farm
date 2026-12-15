@@ -1,6 +1,6 @@
 import './sparesShelf.css';
 import * as THREE from 'three';
-import { registerTuning } from '../core/tuning.js';
+import { registerTuning, TUNE } from '../core/tuning.js';
 import { createRandom } from '../core/random.js';
 import { buildSparesModel } from './sparesModel.js';
 import { buildTyreRackModel } from './tyreRackModel.js';
@@ -18,7 +18,7 @@ export class SparesShelf {
     this.game = game;
     this.params = { ...DEFAULT_SPARES_PARAMS };
     this.spares = new Spares(this.params, createRandom(game.seed ^ 0x5b3a));
-    registerTuning('Spares shelf', this.params, SPARES_PARAM_RANGES);
+    registerTuning(TUNE.items, 'Spares shelf', this.params, SPARES_PARAM_RANGES);
     const L = game.world.layout;
     const own = barnLocal(L); // the racks are placed in the barn's own frame and put in the world turned with it
     const x = own.bench.x - own.bench.length / 2 - 1.2;

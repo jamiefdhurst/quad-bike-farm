@@ -7,7 +7,7 @@ import { choose, mainNeed, needsMetBy, nextThink, OFFER_KINDS, DRY_SCORES, DRY_S
 import { agendaKey } from './agenda.js';
 import { GO_KINDS } from './tractorGo.js';
 import { showOffBoost } from '../world/kids.js';
-import { registerTuning } from '../core/tuning.js';
+import { registerTuning, TUNE } from '../core/tuning.js';
 import { TALK_PARAMS, MOUTH_TALK_PARAM_RANGES } from './mouthTalk.js';
 import { GAZE_PARAMS, EYE_GAZE_PARAM_RANGES } from './eyeGaze.js';
 import { DEFAULT_CALL_PARAMS, CALL_PARAM_RANGES, callThem, callSummary } from './callThem.js';
@@ -28,12 +28,12 @@ export class MindsHost {
     this.g = game;
     this.needsAt = null;
     this.farParams = { ...DEFAULT_FAR_WALK_PARAMS }; // how far she walks on her own choice (npc/farWalk.js)
-    registerTuning('Far is far', this.farParams, FAR_WALK_PARAM_RANGES);
+    registerTuning(TUNE.girlsDo, 'Far is far', this.farParams, FAR_WALK_PARAM_RANGES);
     this.callParams = { ...DEFAULT_CALL_PARAMS }; // calling them from your wheel (npc/callThem.js)
-    registerTuning('Calling them', this.callParams, CALL_PARAM_RANGES);
-    registerTuning('Getting dry', DRY_SCORES, DRY_SCORE_RANGES); // what a soaked girl goes for first, both girls (npc/chooser.js, #609)
-    registerTuning('Talking mouth', TALK_PARAMS, MOUTH_TALK_PARAM_RANGES); // both girls' mouths as they talk (npc/mouthTalk.js, #178), shared by every MouthTalk
-    registerTuning('Eyes', GAZE_PARAMS, EYE_GAZE_PARAM_RANGES); // where both girls' eyes look, ahead of their heads (npc/eyeGaze.js, #179), shared by every EyeGaze
+    registerTuning(TUNE.girlsDo, 'Calling them', this.callParams, CALL_PARAM_RANGES);
+    registerTuning(TUNE.girlsDo, 'Getting dry', DRY_SCORES, DRY_SCORE_RANGES); // what a soaked girl goes for first, both girls (npc/chooser.js, #609)
+    registerTuning(TUNE.girlsThemselves, 'Talking mouth', TALK_PARAMS, MOUTH_TALK_PARAM_RANGES); // both girls' mouths as they talk (npc/mouthTalk.js, #178), shared by every MouthTalk
+    registerTuning(TUNE.girlsThemselves, 'Eyes', GAZE_PARAMS, EYE_GAZE_PARAM_RANGES); // where both girls' eyes look, ahead of their heads (npc/eyeGaze.js, #179), shared by every EyeGaze
     this.moverWatch = new MoverWatchHost(game); // coming over to watch the vehicle mover (npc/moverWatchHost.js, #1349)
     this.girlShed = new GirlShedHost(game); // a girl at the compressor or the parts washer (npc/girlShedHost.js, #328)
   }

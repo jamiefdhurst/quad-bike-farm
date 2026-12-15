@@ -3,6 +3,7 @@
 // console use the debug* methods.
 
 import * as THREE from 'three';
+import { TUNE } from '../core/tuning.js';
 import { CoinAudio } from '../audio/coinAudio.js';
 import { defineFeature, tuningGroup } from '../core/feature.js';
 import { PARTS } from '../workshop/spares.js';
@@ -193,7 +194,7 @@ export const villageFeature = defineFeature({
     'player', 'saveFarm', 'spares', 'sparesShelf', 'units', 'villageHost', 'weather', 'world',
   ],
   field: 'villageHost',
-  tuning: (host) => (host.active ? [tuningGroup('Village', host.params, VILLAGE_PARAM_RANGES), tuningGroup('Village sound', host.soundParams, VILLAGE_SOUND_RANGES)] : []),
+  tuning: (host) => (host.active ? [tuningGroup(TUNE.world, 'Village', host.params, VILLAGE_PARAM_RANGES), tuningGroup(TUNE.world, 'Village sound', host.soundParams, VILLAGE_SOUND_RANGES)] : []),
   setup: (game) => new VillageHost(game),
   update: (host, frame) => host.update(frame.dt),
 });

@@ -3,7 +3,7 @@
 // keeps the cans and the toolbox themselves on itself, and calls updateRackLoads() inside the frame guard.
 
 import * as THREE from 'three';
-import { registerTuning } from '../core/tuning.js';
+import { registerTuning, TUNE } from '../core/tuning.js';
 import { CargoHold } from '../vehicle/cargoHold.js';
 import { DEFAULT_RACK_PARAMS, RACK_PARAM_RANGES, RackLoad, rackEffect, slidePush } from '../vehicle/rackLoad.js';
 import { looseDrive } from '../vehicle/looseThings.js';
@@ -51,7 +51,7 @@ export class RackHost {
    * undoes the strap and takes it).
    */
   setUpRackLoads() {
-    registerTuning('Rack loads', this.params, RACK_PARAM_RANGES);
+    registerTuning(TUNE.items, 'Rack loads', this.params, RACK_PARAM_RANGES);
     for (const unit of this.g.units) {
       if (!this.hasRackForLoad(unit)) continue;
       const quad = unit.quad;

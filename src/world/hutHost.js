@@ -3,6 +3,7 @@
 // update() inside the frame guard. The debug panel and the console use the debug* methods.
 
 import * as THREE from 'three';
+import { TUNE } from '../core/tuning.js';
 import { defineFeature, tuningGroup } from '../core/feature.js';
 import { Stove, DEFAULT_HUT_PARAMS, HUT_PARAM_RANGES, HUT_INSIDE } from './hut.js';
 import { HutView } from './hutView.js';
@@ -339,7 +340,7 @@ export const hutFeature = defineFeature({
     'weather', 'wind', 'world',
   ],
   field: 'hutHost',
-  tuning: (host) => [tuningGroup('Hut stove', host.params, HUT_PARAM_RANGES), tuningGroup('Staying in the hut', host.stay.p, HUT_STAY_PARAM_RANGES)],
+  tuning: (host) => [tuningGroup(TUNE.world, 'Hut stove', host.params, HUT_PARAM_RANGES), tuningGroup(TUNE.girlsMoving, 'Staying in the hut', host.stay.p, HUT_STAY_PARAM_RANGES)],
   setup: (game) => new HutHost(game),
   update: (host, frame) => host.update(frame.dt),
 });

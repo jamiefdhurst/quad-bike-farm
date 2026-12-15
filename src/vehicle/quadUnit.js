@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { hasLiftSeat } from './bonnet.js';
 import { quadLayout } from './quadPhysics.js';
-import { registerTuning } from '../core/tuning.js';
+import { registerTuning, TUNE } from '../core/tuning.js';
 import { EngineModel } from '../engine/engineModel.js';
 import { DEFAULT_ENGINE_PARAMS, ENGINE_PARAM_RANGES } from '../engine/engineParams.js';
 import { SEAT_PARAM_RANGES } from './seatRide.js';
@@ -230,24 +230,24 @@ export class QuadUnit {
     this.listenerOnBoard = false; // set by the game while you're riding this one
 
     const folder = this.name;
-    registerTuning(`${folder}/Engine`, this.engine.params, ENGINE_PARAM_RANGES);
-    registerTuning(`${folder}/Controls`, this.quad.controlsParams, CONTROLS_PARAM_RANGES);
-    registerTuning(`${folder}/Vibration`, this.vibration.params, VIBRATION_PARAM_RANGES);
-    registerTuning(`${folder}/Seats`, this.quad.seatParams, SEAT_PARAM_RANGES);
-    registerTuning(`${folder}/Audio`, this.audio.params, AUDIO_PARAM_RANGES);
-    registerTuning(`${folder}/Smoke`, this.smoke.params, SMOKE_PARAM_RANGES);
-    registerTuning(`${folder}/Mud`, this.mud.params, MUD_PARAM_RANGES);
-    registerTuning(`${folder}/Mud on it`, this.mud.state, MUD_STATE_RANGES);
-    registerTuning(`${folder}/Wear`, this.mud.coat.look, WEAR_LOOK_RANGES);
-    registerTuning(`${folder}/Fuel`, this.quad.fuel.params, FUEL_PARAM_RANGES);
-    registerTuning(`${folder}/Faults`, this.quad.faults.params, FAULT_PARAM_RANGES);
-    registerTuning(`${folder}/Crash damage`, this.quad.crashWatch.params, CRASH_PARAM_RANGES);
-    if (this.quad.crank) registerTuning(`${folder}/Starting handle`, this.quad.crank.p, CRANK_PARAM_RANGES);
+    registerTuning(TUNE.vehicle, `${folder}/Engine`, this.engine.params, ENGINE_PARAM_RANGES);
+    registerTuning(TUNE.vehicle, `${folder}/Controls`, this.quad.controlsParams, CONTROLS_PARAM_RANGES);
+    registerTuning(TUNE.vehicle, `${folder}/Vibration`, this.vibration.params, VIBRATION_PARAM_RANGES);
+    registerTuning(TUNE.vehicle, `${folder}/Seats`, this.quad.seatParams, SEAT_PARAM_RANGES);
+    registerTuning(TUNE.vehicle, `${folder}/Audio`, this.audio.params, AUDIO_PARAM_RANGES);
+    registerTuning(TUNE.vehicle, `${folder}/Smoke`, this.smoke.params, SMOKE_PARAM_RANGES);
+    registerTuning(TUNE.vehicle, `${folder}/Mud`, this.mud.params, MUD_PARAM_RANGES);
+    registerTuning(TUNE.vehicle, `${folder}/Mud on it`, this.mud.state, MUD_STATE_RANGES);
+    registerTuning(TUNE.vehicle, `${folder}/Wear`, this.mud.coat.look, WEAR_LOOK_RANGES);
+    registerTuning(TUNE.vehicle, `${folder}/Fuel`, this.quad.fuel.params, FUEL_PARAM_RANGES);
+    registerTuning(TUNE.vehicle, `${folder}/Faults`, this.quad.faults.params, FAULT_PARAM_RANGES);
+    registerTuning(TUNE.vehicle, `${folder}/Crash damage`, this.quad.crashWatch.params, CRASH_PARAM_RANGES);
+    if (this.quad.crank) registerTuning(TUNE.vehicle, `${folder}/Starting handle`, this.quad.crank.p, CRANK_PARAM_RANGES);
     if (this.quad.manual) {
-      registerTuning(`${folder}/Gearbox`, this.quad.gearbox, GEARBOX_PARAM_RANGES);
-      if (!this.quad.tractor) registerTuning(`${folder}/Her gear changes`, this.quad.shifter.params, SHIFTER_PARAM_RANGES);
+      registerTuning(TUNE.vehicle, `${folder}/Gearbox`, this.quad.gearbox, GEARBOX_PARAM_RANGES);
+      if (!this.quad.tractor) registerTuning(TUNE.vehicle, `${folder}/Her gear changes`, this.quad.shifter.params, SHIFTER_PARAM_RANGES);
     }
-    registerTuning(`${folder}/Vehicle`, this.quad.params, VEHICLE_PARAM_RANGES, {
+    registerTuning(TUNE.vehicle, `${folder}/Vehicle`, this.quad.params, VEHICLE_PARAM_RANGES, {
       onChange: () => this.quad.physics.applyParams(),
     });
   }

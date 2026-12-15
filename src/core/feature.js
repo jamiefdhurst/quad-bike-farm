@@ -13,6 +13,7 @@
 
 /**
  * @typedef {object} TuningGroup  One group in the Tune tab, as registerTuning takes it (core/tuning.js).
+ * @property {string} category  one of TUNE
  * @property {string} name
  * @property {object} params
  * @property {object} ranges
@@ -33,8 +34,8 @@
  */
 
 /** A tuning group for a feature's `tuning`: the same arguments as registerTuning, so tests/tuneCategories.test.js finds its name. */
-export function tuningGroup(name, params, ranges, options) {
-  return { name, params, ranges, options };
+export function tuningGroup(category, name, params, ranges, options) {
+  return { category, name, params, ranges, options };
 }
 
 const NO_TUNING = () => [];
@@ -87,13 +88,13 @@ export class FeatureList {
   /**
    * Sets each feature up in turn: its setup, its field on the game, and its tuning.
    * @param {object} game
-   * @param {(name: string, params: object, ranges: object, options?: object) => void} register  registerTuning
+   * @param {(category: string, name: string, params: object, ranges: object, options?: object) => void} register  registerTuning
    */
   setUp(game, register) {
     for (const feature of this.features) {
       const host = feature.setup(game);
       if (feature.field) game[feature.field] = host;
-      for (const t of feature.tuning(host)) register(t.name, t.params, t.ranges, t.options);
+      for (const t of feature.tuning(host)) register(t.category, t.name, t.params, t.ranges, t.options);
       this.byPoint.get(feature.stage).push({ feature, host });
     }
     this.ready = true;

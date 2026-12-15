@@ -303,3 +303,17 @@ describe('every job the toolbox offers on a part starts by hand on the vehicle, 
     expect(p.game.bench.hand.hand?.job.kind).toBe('podOff');
   });
 });
+
+describe('the targets on a vehicle\'s parts', () => {
+  it('share one geometry and material made before play, so a vehicle with many parts in sight builds nothing new (#1787)', () => {
+    const game = { scene: new THREE.Scene(), interaction: { add: (i) => i }, shed: null, workshop: { offStock: () => [] } };
+    game.bench = { hand: null };
+    const pick = new YardPick(game);
+    pick.unit = { quad: { model: new THREE.Group() } };
+    const groups = Array.from({ length: 21 }, () => ({ node: new THREE.Group(), jobs: [] }));
+    pick.place(groups);
+    expect(pick.proxies).toHaveLength(21);
+    expect(new Set(pick.proxies.map((p) => p.geometry))).toEqual(new Set([pick.proxyGeometry]));
+    expect(new Set(pick.proxies.map((p) => p.material))).toEqual(new Set([pick.proxyMaterial]));
+  });
+});

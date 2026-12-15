@@ -6,7 +6,7 @@
 
 import * as THREE from 'three';
 import { createRandom } from '../core/random.js';
-import { registerTuning } from '../core/tuning.js';
+import { registerTuning, TUNE } from '../core/tuning.js';
 import { towEffect, towLoad } from '../vehicle/towing.js';
 import { TRACTOR_GROUND_OFFSET, SPLITTER, poseLogSplitter } from '../vehicle/tractorModel.js';
 import { DEFAULT_SPLITTER_PARAMS, SPLITTER_PARAM_RANGES, LogSplitter, LogStack, splitterPowered } from './logSplitter.js';
@@ -55,7 +55,7 @@ export class TractorWorkHost {
     });
     g.baleRig.restore(keepOutside(g.farm.save?.bales, (x, z) => underRoof(g.world.layout, x, z))); // not one left where the barn now stands
     g.siloRect = dutchBarnShape(g.world.layout)?.open ?? null;
-    registerTuning('Bale spike', g.spikeParams, SPIKE_PARAM_RANGES);
+    registerTuning(TUNE.items, 'Bale spike', g.spikeParams, SPIKE_PARAM_RANGES);
   }
 
   /**
@@ -108,7 +108,7 @@ export class TractorWorkHost {
     const yard = g.world.layout.logYard;
     if (!yard || !this.tractors().length) return;
     const p = (g.splitterParams = { ...DEFAULT_SPLITTER_PARAMS });
-    registerTuning('Log splitter', p, SPLITTER_PARAM_RANGES);
+    registerTuning(TUNE.items, 'Log splitter', p, SPLITTER_PARAM_RANGES);
     g.splitter = new LogSplitter(p);
     g.logStack = new LogStack(p);
     g.logStack.restore(g.farm.save?.logs, g.farm.day);

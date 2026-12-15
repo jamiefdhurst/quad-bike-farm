@@ -6,7 +6,7 @@ import { prepareGameShaders } from './core/gameShaders.js';
 import { laps } from './core/loadSteps.js';
 import { sampleGroundInWorkers } from './world/groundSampler.js';
 import { randomiseQuadSpawns, randomJerryCanSpots, spawnKeepOut, spawnBlocked, leftKeepOut, clearFixedPlaces } from './world/spawns.js';
-import { registerTuning } from './core/tuning.js';
+import { registerTuning, TUNE } from './core/tuning.js';
 import { FeatureList } from './core/feature.js';
 import { FEATURES, FRAME_POINTS } from './features.js';
 import { loadModels } from './world/assets.js';
@@ -443,7 +443,7 @@ export class Game {
 
     // How often and at what resolution a frame is drawn, and how far the ground cover reaches (core/graphics.js).
     this.graphics = { ...DEFAULT_GRAPHICS_PARAMS };
-    registerTuning('Graphics', this.graphics, GRAPHICS_PARAM_RANGES, { onChange: () => this.onResize() });
+    registerTuning(TUNE.world, 'Graphics', this.graphics, GRAPHICS_PARAM_RANGES, { onChange: () => this.onResize() });
     this.frameWatch = new FrameWatch(this); // sets this.frameStats (`perf`), this.stutters (each long frame's cause) and this.playLog (a note a minute, #1786)
     this.features = new FeatureList(FEATURES, FRAME_POINTS); // the features the frame loops over, set up in load (src/features.js, #1885)
     this.frameState = { dt: 0, ridden: null, input: null, auto: false }; // handed to each of them, filled in again each frame
@@ -513,12 +513,12 @@ export class Game {
     // varies each day (where things are parked, the weather) from today's. On a new farm the two are the same, so a seed deals as before.
     this.farmParams = { ...DEFAULT_FARM_PARAMS };
     this.bodyAgeParams = { ...DEFAULT_BODY_AGE_PARAMS }; // how fast a body wears with riding, rain, sun and nights out (vehicle/bodyAge.js)
-    registerTuning('Body wear', this.bodyAgeParams, BODY_AGE_PARAM_RANGES);
-    registerTuning('Farm that remembers', this.farmParams, FARM_PARAM_RANGES);
+    registerTuning(TUNE.driving, 'Body wear', this.bodyAgeParams, BODY_AGE_PARAM_RANGES);
+    registerTuning(TUNE.world, 'Farm that remembers', this.farmParams, FARM_PARAM_RANGES);
     this.showParams = { ...DEFAULT_SHOW_PARAMS };
-    registerTuning('Show day', this.showParams, SHOW_PARAM_RANGES);
+    registerTuning(TUNE.world, 'Show day', this.showParams, SHOW_PARAM_RANGES);
     this.briefingParams = { ...DEFAULT_BRIEFING_PARAMS };
-    registerTuning('Briefing', this.briefingParams, BRIEFING_PARAM_RANGES);
+    registerTuning(TUNE.girlsAndYou, 'Briefing', this.briefingParams, BRIEFING_PARAM_RANGES);
     this.briefing = new Briefing(this.briefingParams);
     this.showKeeper = new ShowKeeper(this.showParams); // the rosettes the farm has won (farm/showDay.js)
     this.farmStorage = browserStorage();
@@ -531,12 +531,12 @@ export class Game {
     const pool = [...EXTRA_SPECS, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC];
     // The purse and what you bought and sold (farm/classifieds.js). A new farm's purse is dealt from the farm seed; a saved one is put back over it.
     this.marketParams = { ...DEFAULT_MARKET_PARAMS };
-    registerTuning('Second-hand market', this.marketParams, MARKET_PARAM_RANGES);
-    registerTuning('Projects off the cork board', DEFAULT_PROJECT_PARAMS, PROJECT_PARAM_RANGES); // what a project comes with (farm/boughtCondition.js, #1695)
+    registerTuning(TUNE.items, 'Second-hand market', this.marketParams, MARKET_PARAM_RANGES);
+    registerTuning(TUNE.items, 'Projects off the cork board', DEFAULT_PROJECT_PARAMS, PROJECT_PARAM_RANGES); // what a project comes with (farm/boughtCondition.js, #1695)
     this.market = new Market(this.marketParams, createRandom(this.farmSeed ^ 0x7ea5));
     this.market.restore(this.farm.save?.market);
     this.shedParams = { ...DEFAULT_SHED_PARAMS }; // the barn's compressor, parts washer and pit, bought from the catalogue (farm/shed.js)
-    registerTuning('Shed kit', this.shedParams, SHED_PARAM_RANGES);
+    registerTuning(TUNE.items, 'Shed kit', this.shedParams, SHED_PARAM_RANGES);
     this.shed = new Shed(this.shedParams);
     this.shed.restore(this.farm.save?.shed);
     // What you sold yesterday has gone this morning (its saved condition goes with it: it isn't in the next save).
@@ -620,10 +620,10 @@ export class Game {
     }
     // Tyres: pressures a bit off, mismatched brands, a worn rear (the toolbox's psi tunables are given to them once it exists, below).
     this.tyreParams = { ...DEFAULT_TYRE_PARAMS };
-    registerTuning('Tyres', this.tyreParams, TYRE_PARAM_RANGES);
-    registerTuning('Gamepad', this.input.padParams, PAD_RANGES);
+    registerTuning(TUNE.driving, 'Tyres', this.tyreParams, TYRE_PARAM_RANGES);
+    registerTuning(TUNE.driving, 'Gamepad', this.input.padParams, PAD_RANGES);
     this.rumble = new Rumble({ ...DEFAULT_RUMBLE_PARAMS });
-    registerTuning('Gamepad rumble', this.rumble.params, RUMBLE_RANGES);
+    registerTuning(TUNE.driving, 'Gamepad rumble', this.rumble.params, RUMBLE_RANGES);
     const tyreRandom = createRandom(this.seed ^ 0x7e55);
     for (const unit of this.units) {
       unit.quad.tyres = new TyreSet(dealTyres(tyreRandom, 4, this.tyreParams), this.tyreParams);
@@ -634,50 +634,50 @@ export class Game {
     // Wet brakes after the ford, and the odd quad that has stood so long its brake binds until a few metres free it (vehicle/brakeState.js).
     // Water in the fuel: cans left out in the rain collect it, and the sediment bowl on each tap catches it (vehicle/fuelWater.js).
     this.fuelWaterParams = { ...DEFAULT_FUEL_WATER_PARAMS };
-    registerTuning('Water in the fuel', this.fuelWaterParams, FUEL_WATER_RANGES);
+    registerTuning(TUNE.engines, 'Water in the fuel', this.fuelWaterParams, FUEL_WATER_RANGES);
     for (const unit of this.units) unit.quad.fuel.waterParams = this.fuelWaterParams;
     this.brakeParams = { ...DEFAULT_BRAKE_PARAMS };
-    registerTuning('Brakes', this.brakeParams, BRAKE_PARAM_RANGES);
+    registerTuning(TUNE.driving, 'Brakes', this.brakeParams, BRAKE_PARAM_RANGES);
     const brakeRandom = createRandom(this.seed ^ 0xb4a7);
     for (const unit of this.units) {
       unit.quad.brakes = new BrakeState(this.brakeParams, brakeRandom);
       unit.quad.brakes.setBinding(brakeRandom() < this.brakeParams.bindChance);
     }
     // A throttle cable frozen on a frosty morning (vehicle/frozenCable.js); dealt once the day's weather is known, just below.
-    registerTuning('Carb icing', DEFAULT_CARB_ICE_PARAMS, CARB_ICE_PARAM_RANGES); // the quads share this object (vehicle/carbIcing.js)
+    registerTuning(TUNE.engines, 'Carb icing', DEFAULT_CARB_ICE_PARAMS, CARB_ICE_PARAM_RANGES); // the quads share this object (vehicle/carbIcing.js)
     this.frozenCableParams = { ...DEFAULT_FROZEN_CABLE_PARAMS };
-    registerTuning('Frozen throttle cable', this.frozenCableParams, FROZEN_CABLE_PARAM_RANGES);
+    registerTuning(TUNE.driving, 'Frozen throttle cable', this.frozenCableParams, FROZEN_CABLE_PARAM_RANGES);
     // Diesel waxing in a hard frost (vehicle/dieselWax.js): one set of tuning for every diesel; dealt with the weather, just below.
     this.dieselWaxParams = { ...DEFAULT_DIESEL_WAX_PARAMS };
-    registerTuning('Diesel waxing', this.dieselWaxParams, DIESEL_WAX_PARAM_RANGES);
+    registerTuning(TUNE.driving, 'Diesel waxing', this.dieselWaxParams, DIESEL_WAX_PARAM_RANGES);
     this.dieselWaxRandom = createRandom(this.seed ^ 0x3a9e);
     for (const unit of this.units) unit.quad.waxParams = this.dieselWaxParams;
     this.bleedParams = { ...DEFAULT_BLEED_PARAMS };
-    registerTuning('Bleeding a diesel', this.bleedParams, BLEED_PARAM_RANGES);
+    registerTuning(TUNE.driving, 'Bleeding a diesel', this.bleedParams, BLEED_PARAM_RANGES);
     for (const unit of this.units) unit.quad.bleedParams = this.bleedParams;
     this.frozenCableRandom = createRandom(this.seed ^ 0xf205);
     for (const unit of this.units) unit.quad.iceCable = new FrozenCable(this.frozenCableParams, this.frozenCableRandom);
     this.handbrakeParams = { ...DEFAULT_HANDBRAKE_PARAMS };
     this.pushing = null; // the unit you're shoving along on foot (pushOnFoot)
-    registerTuning('Handbrake', this.handbrakeParams, HANDBRAKE_PARAM_RANGES);
+    registerTuning(TUNE.driving, 'Handbrake', this.handbrakeParams, HANDBRAKE_PARAM_RANGES);
     this.rollWatch = new RollWatch(this.handbrakeParams);
     // The red and blue's 2WD / 4WD switch (vehicle/driveMode.js): they start in 2WD, and the girls forget it.
-    registerTuning('2WD and 4WD', DEFAULT_DRIVE_PARAMS, DRIVE_PARAM_RANGES);
+    registerTuning(TUNE.driving, '2WD and 4WD', DEFAULT_DRIVE_PARAMS, DRIVE_PARAM_RANGES);
     this.fourWdState = new Map(); // companion -> { quad: the switched quad she's driving or null, watch }
-    registerTuning('Headlights', HEADLIGHT_PARAMS, HEADLIGHT_PARAM_RANGES);
-    registerTuning('Yak lights', LIGHT_SWITCH_PARAMS, LIGHT_SWITCH_PARAM_RANGES);
-    registerTuning('Spotlamps', SPOTLAMP_PARAMS, SPOTLAMP_PARAM_RANGES);
-    registerTuning('Snorkel', SNORKEL_PARAMS, SNORKEL_PARAM_RANGES);
-    registerTuning('Snow blade', SNOW_BLADE_PARAMS, SNOW_BLADE_PARAM_RANGES);
-    registerTuning('Snow chains', SNOW_CHAIN_PARAMS, SNOW_CHAIN_PARAM_RANGES);
-    registerTuning('Indicators', INDICATOR_PARAMS, INDICATOR_PARAM_RANGES);
-    registerTuning('Wipers', WIPER_PARAMS, WIPER_PARAM_RANGES);
-    registerTuning('Seat belts', SEAT_BELT_PARAMS, SEAT_BELT_PARAM_RANGES);
-    registerTuning('Two-wheeler lean', DEFAULT_BIKE_PARAMS, BIKE_PARAM_RANGES);
-    registerTuning('Three-wheeler rider lean', DEFAULT_RIDER_LEAN_PARAMS, RIDER_LEAN_RANGES);
+    registerTuning(TUNE.driving, 'Headlights', HEADLIGHT_PARAMS, HEADLIGHT_PARAM_RANGES);
+    registerTuning(TUNE.driving, 'Yak lights', LIGHT_SWITCH_PARAMS, LIGHT_SWITCH_PARAM_RANGES);
+    registerTuning(TUNE.driving, 'Spotlamps', SPOTLAMP_PARAMS, SPOTLAMP_PARAM_RANGES);
+    registerTuning(TUNE.driving, 'Snorkel', SNORKEL_PARAMS, SNORKEL_PARAM_RANGES);
+    registerTuning(TUNE.driving, 'Snow blade', SNOW_BLADE_PARAMS, SNOW_BLADE_PARAM_RANGES);
+    registerTuning(TUNE.driving, 'Snow chains', SNOW_CHAIN_PARAMS, SNOW_CHAIN_PARAM_RANGES);
+    registerTuning(TUNE.driving, 'Indicators', INDICATOR_PARAMS, INDICATOR_PARAM_RANGES);
+    registerTuning(TUNE.driving, 'Wipers', WIPER_PARAMS, WIPER_PARAM_RANGES);
+    registerTuning(TUNE.driving, 'Seat belts', SEAT_BELT_PARAMS, SEAT_BELT_PARAM_RANGES);
+    registerTuning(TUNE.driving, 'Two-wheeler lean', DEFAULT_BIKE_PARAMS, BIKE_PARAM_RANGES);
+    registerTuning(TUNE.driving, 'Three-wheeler rider lean', DEFAULT_RIDER_LEAN_PARAMS, RIDER_LEAN_RANGES);
     // One to three quirks each, from the parts the quad has (a gauge quirk needs a dash or pod that shows it, so this comes after the pods).
     this.quirkParams = { ...DEFAULT_QUIRK_PARAMS };
-    registerTuning('Quirks', this.quirkParams, QUIRK_PARAM_RANGES);
+    registerTuning(TUNE.engines, 'Quirks', this.quirkParams, QUIRK_PARAM_RANGES);
     const quirkRandom = createRandom(this.farmSeed ^ 0x9a1c);
     for (const unit of this.units) {
       const kinds = pickQuirks(featuresOf(unit.spec, !!this.podRack.podOn(unit.id)), quirkRandom, this.quirkParams);
@@ -688,15 +688,15 @@ export class Game {
     const blownCandidates = this.units.filter((u) => !this.podRack.podOn(u.id) && !isBrandNew(u)).map((u) => ({ id: u.id, dashStyle: u.spec.dashStyle }));
     const blown = dealBlownBulb(blownCandidates, createRandom(this.farmSeed ^ 0xb01b));
     if (blown) this.units.find((u) => u.id === blown.id).quad.quirks.blownLamp = blown.lamp;
-    registerTuning('Bulb check', DEFAULT_BULB_CHECK_PARAMS, BULB_CHECK_PARAM_RANGES);
+    registerTuning(TUNE.engines, 'Bulb check', DEFAULT_BULB_CHECK_PARAMS, BULB_CHECK_PARAM_RANGES);
     // And one quad a previous owner bodged (vehicle/bodges.js): a loud can, a light bar wired past the key and an odd tyre, from its own
     // stream so the other deals stay as they were. Dealt each load, like the blown bulb, so the save keeps nothing of it.
-    registerTuning('A previous owner\'s bodges', BODGE_PARAMS, OWNER_BODGE_RANGES);
+    registerTuning(TUNE.engines, 'A previous owner\'s bodges', BODGE_PARAMS, OWNER_BODGE_RANGES);
     const bodged = dealBodges(this.units.filter((u) => u.quad.canBodge && !isBrandNew(u)).map((u) => u.id), createRandom(this.farmSeed ^ 0xb0d6));
     if (bodged) this.units.find((u) => u.id === bodged.id).quad.giveBodges(BODGE_KINDS, bodged.tyre);
     // Some games one electric-start petrol vehicle has worn starter brushes (vehicle/stickyStarter.js); Jess learns to tap it free.
     this.stickyParams = { ...DEFAULT_STICKY_PARAMS };
-    registerTuning('Sticky starter', this.stickyParams, STICKY_PARAM_RANGES);
+    registerTuning(TUNE.driving, 'Sticky starter', this.stickyParams, STICKY_PARAM_RANGES);
     this.trick = new TrickLearner(['jess'], this.stickyParams) // Amy never learns it;
     const stickyId = dealSticky(this.units.filter((u) => canStick(u.engine.params) && !isBrandNew(u)).map((u) => u.id), createRandom(this.farmSeed ^ 0x57c4), this.stickyParams);
     for (const unit of this.units) {
@@ -705,17 +705,17 @@ export class Game {
     }
     // Engine oil: each four-stroke's sump starts at its own level, and one of them burns oil this game (vehicle/sump.js).
     this.sumpParams = { ...DEFAULT_SUMP_PARAMS };
-    registerTuning('Engine oil', this.sumpParams, SUMP_PARAM_RANGES);
+    registerTuning(TUNE.engines, 'Engine oil', this.sumpParams, SUMP_PARAM_RANGES);
     this.dipParams = { ...DEFAULT_DIP_PARAMS };
-    registerTuning('Tank dip', this.dipParams, DIP_PARAM_RANGES);
+    registerTuning(TUNE.engines, 'Tank dip', this.dipParams, DIP_PARAM_RANGES);
     this.walkParams = { ...DEFAULT_WALK_PARAMS };
-    registerTuning('Amy walk-round', this.walkParams, WALK_PARAM_RANGES);
+    registerTuning(TUNE.girlsMoving, 'Amy walk-round', this.walkParams, WALK_PARAM_RANGES);
     this.wontParams = { ...DEFAULT_WONT_PARAMS }; // Amy refusing a quad she knows is faulty (npc/wontRide.js)
-    registerTuning('Amy won\'t ride', this.wontParams, WONT_PARAM_RANGES);
+    registerTuning(TUNE.girlsMoving, 'Amy won\'t ride', this.wontParams, WONT_PARAM_RANGES);
     this.motoParams = { ...DEFAULT_MOTO_PARAMS }; // the girls on the mini moto: Amy won't, Jess has a go (npc/motoGo.js)
     this.thrownParams = { ...DEFAULT_THROWN_PARAMS }; // and coming off it (npc/companionThrown.js)
-    registerTuning('Mini moto nerve', this.motoParams, MOTO_PARAM_RANGES);
-    registerTuning('Thrown off the moto', this.thrownParams, THROWN_PARAM_RANGES);
+    registerTuning(TUNE.girlsDo, 'Mini moto nerve', this.motoParams, MOTO_PARAM_RANGES);
+    registerTuning(TUNE.girlsDo, 'Thrown off the moto', this.thrownParams, THROWN_PARAM_RANGES);
     const sumpRandom = createRandom(this.farmSeed ^ 0x0115);
     const sumpUnits = this.units.filter((u) => u.quad.sump);
     const burnerId = pickBurner(sumpUnits.map((u) => u.id), sumpRandom);
@@ -737,7 +737,7 @@ export class Game {
     }
     // How you arrive this morning (farm/arrival.js): which girls you gave a lift, dealt from today's stream. A girl who came with you left her car at home.
     this.arrivalParams = { ...DEFAULT_ARRIVAL_PARAMS };
-    registerTuning('Arriving in your car', this.arrivalParams, ARRIVAL_PARAM_RANGES);
+    registerTuning(TUNE.girlsDo, 'Arriving in your car', this.arrivalParams, ARRIVAL_PARAM_RANGES);
     this.arrivalDeal = dealArrival(createRandom(this.seed ^ 0x2291), girlsLeftOut(location.search) ? [] : CHARACTERS.map((ch) => ch.id), this.arrivalParams);
     const carSpecs = { finch: FINCH_SPEC, griffin: GRIFFIN_SPEC };
     this.carsAway = carsAway(this.arrivalDeal, (g) => CAR_KINDS.find((k) => carSpecs[k].owner === g));
@@ -752,7 +752,7 @@ export class Game {
     addSecondBigs(this, seconds, bigSpawn); // a second big one of a model, and a bought car (nobody's), each its own entry after the farm's own (#1343)
     // Perhaps an old quad under a tarp at the back of the barn (vehicle/barnFind.js): a unit like the tractor, not one of the girls' quads.
     this.barnFindParams = { ...DEFAULT_BARN_FIND_PARAMS };
-    registerTuning('Barn find', this.barnFindParams, BARN_FIND_RANGES);
+    registerTuning(TUNE.engines, 'Barn find', this.barnFindParams, BARN_FIND_RANGES);
     this.pendingLooks = []; // the barn finds' rust, cracks and webs, put on once the game is ready (dressFinds)
     this.rustyUnit = this.addRusty();
     this.ploverUnit = this.addPlover(); // and always the old bike, under its own tarp (vehicle/ploverModel.js)
@@ -763,7 +763,7 @@ export class Game {
     if (this.ploverUnit) this.podRack.allow(this.ploverUnit.id);
     // A sticky float on some of the quads (vehicle/carbDrip.js): a parked one with the tap on drips petrol and floods. Own random stream.
     this.carbDrip = new CarbDrip(this.units.filter((u) => !u.quad.fuel.params.noTap && !u.quad.engine.params.compressionIgnition && !isBrandNew(u)).map((u) => u.id), createRandom(this.farmSeed ^ 0x5d1f));
-    registerTuning('Dripping carb', this.carbDrip.p, DRIP_PARAM_RANGES);
+    registerTuning(TUNE.engines, 'Dripping carb', this.carbDrip.p, DRIP_PARAM_RANGES);
     this.dripPatches = new Map(); // quad id -> the dark patch on the ground where it dripped
     // The water-cooled ones' coolant leaks, and some have a thermostat stuck shut (engine/coolant.js): how fast and how full it starts are picked from the seed, on their own stream.
     this.coolantPatches = new Map(); // quad id -> the damp patch under a leaking radiator
@@ -821,7 +821,7 @@ export class Game {
     // Snow on roofs, hedges, trees, props and parked vehicles, not only the ground (world/snowCoat.js). A snowy game is coated as it loads; any
     // other is left plain, so its shaders cost nothing, until the console or the panel brings snow in.
     this.snowCoatParams = { ...DEFAULT_SNOW_COAT_PARAMS };
-    registerTuning('Snow coat', this.snowCoatParams, SNOW_COAT_PARAM_RANGES);
+    registerTuning(TUNE.world, 'Snow coat', this.snowCoatParams, SNOW_COAT_PARAM_RANGES);
     this.worldSnow = new WorldSnow(this.snowCoatParams);
     lap('game · the other vehicles and the day');
     this.mindsHost = new MindsHost(this); // the girls' needs, moods and choosing (npc/mindsHost.js)
@@ -1027,9 +1027,9 @@ export class Game {
     for (const b of this.bigs.all('tractor')) b.mount = new TractorMount(b.unit.quad, (x, z) => this.world.heightAt(x, z));
     // Each UTV's tipping bed, and the girls in its seats and bed (vehicle/utvBed.js, npc/utvRide.js, vehicle/utvMount.js), tuned as one.
     this.utvBedParams = { ...DEFAULT_UTV_BED_PARAMS };
-    registerTuning('Yak bed', this.utvBedParams, UTV_BED_PARAM_RANGES);
+    registerTuning(TUNE.driving, 'Yak bed', this.utvBedParams, UTV_BED_PARAM_RANGES);
     this.utvRideParams = { ...DEFAULT_UTV_RIDE_PARAMS };
-    registerTuning('Yak riders', this.utvRideParams, UTV_RIDE_PARAM_RANGES);
+    registerTuning(TUNE.driving, 'Yak riders', this.utvRideParams, UTV_RIDE_PARAM_RANGES);
     this.bigs.all('utv').forEach((b, i) => {
       b.bed = b.unit.quad.tipBed = new UtvBed(this.utvBedParams); // the quad holds it too: its engine is under the bed (bonnet.js bedAccess, #924)
       b.ride = new UtvRide(this.utvRideParams, createRandom(this.seed ^ (0x07c9 + i * 0x100))); // the first on the stream it always had
@@ -1048,11 +1048,11 @@ export class Game {
       const first = nth > 0 ? this.bigs.first(l.kind).ride : null;
       l.ride = new UtvRide(first?.p ?? { ...DEFAULT_UTV_RIDE_PARAMS, jessBedChance: 0, amyBedChance: 0, jessBedLoseChance: 0, amyBedLoseChance: 0 }, createRandom(this.seed ^ seed), { rear: Object.keys(rear), front: l.car ? ['left'] : undefined });
       if (!first) { // the first of a kind is the one the panel tunes; a second shares its numbers
-        if (l.kind === 'tor') registerTuning('Tor riders', l.ride.p, UTV_RIDE_PARAM_RANGES);
-        else if (l.kind === 'crag') registerTuning('Crag riders', l.ride.p, UTV_RIDE_PARAM_RANGES);
-        else if (l.kind === 'finch') registerTuning('Finch riders', l.ride.p, UTV_RIDE_PARAM_RANGES);
-        else if (l.kind === 'vauclair') registerTuning('Vauclair riders', l.ride.p, UTV_RIDE_PARAM_RANGES);
-        else registerTuning('Griffin riders', l.ride.p, UTV_RIDE_PARAM_RANGES);
+        if (l.kind === 'tor') registerTuning(TUNE.driving, 'Tor riders', l.ride.p, UTV_RIDE_PARAM_RANGES);
+        else if (l.kind === 'crag') registerTuning(TUNE.driving, 'Crag riders', l.ride.p, UTV_RIDE_PARAM_RANGES);
+        else if (l.kind === 'finch') registerTuning(TUNE.driving, 'Finch riders', l.ride.p, UTV_RIDE_PARAM_RANGES);
+        else if (l.kind === 'vauclair') registerTuning(TUNE.driving, 'Vauclair riders', l.ride.p, UTV_RIDE_PARAM_RANGES);
+        else registerTuning(TUNE.driving, 'Griffin riders', l.ride.p, UTV_RIDE_PARAM_RANGES);
       }
       l.mount = l.unit ? new UtvMount(l.unit.quad, (x, z) => this.world.heightAt(x, z), l.car ? CAR_STAND : { ...CAB_STAND, ...CRAG_REAR_STAND }, rear, { driver: !!l.car }) : null;
       if (l.unit) l.unit.quad.tipHold = { left: 0, driver: 0 }; // seconds a backrest stays tipped after you climb past it
@@ -1060,20 +1060,20 @@ export class Game {
       else if (l.unit) {
         const hatch = (l.unit.quad.tailgate ??= new Tailgate()).p; // T lifts a car's hatch
         if (first) continue; // the panel tunes the first of a kind
-        if (l.kind === 'griffin') registerTuning('Griffin hatch', hatch, TAILGATE_PARAM_RANGES);
-        else if (l.kind === 'finch') registerTuning('Finch hatch', hatch, TAILGATE_PARAM_RANGES);
-        else registerTuning('Vauclair hatch', hatch, TAILGATE_PARAM_RANGES);
+        if (l.kind === 'griffin') registerTuning(TUNE.driving, 'Griffin hatch', hatch, TAILGATE_PARAM_RANGES);
+        else if (l.kind === 'finch') registerTuning(TUNE.driving, 'Finch hatch', hatch, TAILGATE_PARAM_RANGES);
+        else registerTuning(TUNE.driving, 'Vauclair hatch', hatch, TAILGATE_PARAM_RANGES);
       }
     }
     this.rearAccess = { ...DEFAULT_REAR_ACCESS_PARAMS };
-    registerTuning('Crag back seats', this.rearAccess, REAR_ACCESS_PARAM_RANGES);
+    registerTuning(TUNE.driving, 'Crag back seats', this.rearAccess, REAR_ACCESS_PARAM_RANGES);
     // The little tipping trailer behind any quad with a rack (or the tractor), and the girl who rides in it (vehicle/tipTrailer.js, npc/trailerRide.js).
     this.tipTrailer = new TipTrailer({ scene: this.scene, world: this.world });
     // The trailers' wear and the mud on them, settable like a vehicle's.
-    registerTuning('Bale trailer wear', this.trailer.coat.coat.look, WEAR_LOOK_RANGES);
-    registerTuning('Bale trailer mud', this.trailer.coat.state, MUD_STATE_RANGES);
-    registerTuning('Tipping trailer wear', this.tipTrailer.coat.coat.look, WEAR_LOOK_RANGES);
-    registerTuning('Tipping trailer mud', this.tipTrailer.coat.state, MUD_STATE_RANGES);
+    registerTuning(TUNE.driving, 'Bale trailer wear', this.trailer.coat.coat.look, WEAR_LOOK_RANGES);
+    registerTuning(TUNE.driving, 'Bale trailer mud', this.trailer.coat.state, MUD_STATE_RANGES);
+    registerTuning(TUNE.driving, 'Tipping trailer wear', this.tipTrailer.coat.coat.look, WEAR_LOOK_RANGES);
+    registerTuning(TUNE.driving, 'Tipping trailer mud', this.tipTrailer.coat.state, MUD_STATE_RANGES);
     const tt = this.world.layout.tipTrailer;
     this.tipTrailer.addObstacle(this.physics, this.RAPIER);
     this.tipTrailer.place(tt.x, tt.z, tt.yaw);
@@ -1081,11 +1081,11 @@ export class Game {
     this.towParams = { ...DEFAULT_TOW_PARAMS };
     this.woodLoadParams = { ...DEFAULT_WOOD_LOAD_PARAMS }; // rounds and logs on the trailers: how many fit and what they weigh (items/woodLoad.js)
     this.tipPuller = null; // the Quad whose drive and brakes the trailer is taking from
-    registerTuning('Tipping trailer', this.tipTrailer.p, TIP_TRAILER_PARAM_RANGES);
-    registerTuning('Trailer tub', this.tipTrailer.bed.p, UTV_BED_PARAM_RANGES);
-    registerTuning('Trailer riders', this.tipRide.p, TRAILER_RIDE_PARAM_RANGES);
-    registerTuning('Wood on a trailer', this.woodLoadParams, WOOD_LOAD_PARAM_RANGES);
-    registerTuning('Towing', this.towParams, TOW_PARAM_RANGES);
+    registerTuning(TUNE.driving, 'Tipping trailer', this.tipTrailer.p, TIP_TRAILER_PARAM_RANGES);
+    registerTuning(TUNE.driving, 'Trailer tub', this.tipTrailer.bed.p, UTV_BED_PARAM_RANGES);
+    registerTuning(TUNE.driving, 'Trailer riders', this.tipRide.p, TRAILER_RIDE_PARAM_RANGES);
+    registerTuning(TUNE.items, 'Wood on a trailer', this.woodLoadParams, WOOD_LOAD_PARAM_RANGES);
+    registerTuning(TUNE.driving, 'Towing', this.towParams, TOW_PARAM_RANGES);
     this.mirrorParams = { ...DEFAULT_MIRROR_PARAMS };
     this.mirrorViews = new Map(); // unit -> its MirrorView, made the first time you drive it
     this.card = new StartCardHost(this); // the start card before "Ready": what it finishes behind it, and when it takes the click (#1429)
@@ -1096,23 +1096,23 @@ export class Game {
       const tv = this.trafficHost?.view;
       if (tv) for (const map of [tv.shown, tv.kidBikes]) for (const body of map.values()) add(body.object);
     };
-    registerTuning('Mirrors', this.mirrorParams, MIRROR_PARAM_RANGES);
+    registerTuning(TUNE.driving, 'Mirrors', this.mirrorParams, MIRROR_PARAM_RANGES);
     // The field sprayer behind a quad with a rack (vehicle/sprayerTrailer.js; the job is world/spraying.js).
     this.sprayer = new SprayerTrailer({ scene: this.scene, world: this.world });
-    registerTuning('Sprayer trailer wear', this.sprayer.coat.coat.look, WEAR_LOOK_RANGES);
-    registerTuning('Sprayer trailer mud', this.sprayer.coat.state, MUD_STATE_RANGES);
+    registerTuning(TUNE.driving, 'Sprayer trailer wear', this.sprayer.coat.coat.look, WEAR_LOOK_RANGES);
+    registerTuning(TUNE.driving, 'Sprayer trailer mud', this.sprayer.coat.state, MUD_STATE_RANGES);
     const sprayerAt = this.world.layout.sprayer;
     this.sprayer.addObstacle(this.physics, this.RAPIER);
     this.sprayer.place(sprayerAt.x, sprayerAt.z, sprayerAt.yaw);
-    registerTuning('Sprayer trailer', this.sprayer.p, SPRAYER_PARAM_RANGES);
+    registerTuning(TUNE.driving, 'Sprayer trailer', this.sprayer.p, SPRAYER_PARAM_RANGES);
     // The chain harrows behind a tractor or a quad with a rack (vehicle/harrowTrailer.js; the job is world/harrowing.js).
     this.harrows = new HarrowTrailer({ scene: this.scene, world: this.world, params: { ...DEFAULT_HARROW_TRAILER_PARAMS } });
-    registerTuning('Harrows wear', this.harrows.coat.coat.look, WEAR_LOOK_RANGES);
-    registerTuning('Harrows mud', this.harrows.coat.state, MUD_STATE_RANGES);
+    registerTuning(TUNE.driving, 'Harrows wear', this.harrows.coat.coat.look, WEAR_LOOK_RANGES);
+    registerTuning(TUNE.driving, 'Harrows mud', this.harrows.coat.state, MUD_STATE_RANGES);
     const harrowsAt = this.world.layout.harrows;
     this.harrows.addObstacle(this.physics, this.RAPIER);
     this.harrows.place(harrowsAt.x, harrowsAt.z, harrowsAt.yaw);
-    registerTuning('Harrows carrier', this.harrows.p, HARROW_TRAILER_PARAM_RANGES);
+    registerTuning(TUNE.driving, 'Harrows carrier', this.harrows.p, HARROW_TRAILER_PARAM_RANGES);
     this.interaction.add({
       target: this.tipTrailer.proxy,
       priority: -1, // a can or the toolbox standing in the tub wins when you look at it
@@ -1243,14 +1243,14 @@ export class Game {
     this.hillClimb = new HillClimb(this.climbGates, undefined, createRandom(this.seed ^ 0x5c1b)); // timed runs up the hill pasture (npc/hillClimb.js)
     this.climbIdle = 0; // seconds the girl climbing has been doing nothing about it
     buildClimbCones(this.scene, (x, z) => this.world.heightAt(x, z), this.climbGates);
-    registerTuning('Hill climb', this.hillClimb.p, CLIMB_PARAM_RANGES);
+    registerTuning(TUNE.girlsDo, 'Hill climb', this.hillClimb.p, CLIMB_PARAM_RANGES);
     // The pit climb: your timed run up the gravel pit's climb wall (world/pitClimb.js), on the board beside the hill climb.
     const quarry = this.world.fields.quarry;
     this.pitGates = quarry ? climbGates(quarry.climb) : null;
     this.pitClimb = quarry ? new PitClimb(this.pitGates) : null;
     if (quarry) {
       buildClimbFlags(this.scene, (x, z) => this.world.heightAt(x, z), this.pitGates); // flags planted in the wall, not cones standing plumb against it
-      registerTuning('Pit climb', this.pitClimb.p, PIT_PARAM_RANGES);
+      registerTuning(TUNE.world, 'Pit climb', this.pitClimb.p, PIT_PARAM_RANGES);
     }
     // Amy's cone course (npc/coneCourse.js): the same kind of timed run on the grass, with cones that fall over and penalties for them.
     this.coneGates = coneGates(this.world.layout.coneCourse);
@@ -1262,11 +1262,11 @@ export class Game {
     this.coneProxy = new THREE.Mesh(new THREE.BoxGeometry(3, 1.4, 3), new THREE.MeshBasicMaterial({ visible: false })); // look at it and press E to stand them up
     this.coneProxy.position.set(this.coneGates[0].x, this.world.heightAt(this.coneGates[0].x, this.coneGates[0].z) + 0.7, this.coneGates[0].z);
     this.scene.add(this.coneProxy);
-    registerTuning('Cone course', this.coneCourse.p, CONE_PARAM_RANGES);
-    registerTuning('Records', this.recordParams, RECORD_PARAM_RANGES);
+    registerTuning(TUNE.girlsDo, 'Cone course', this.coneCourse.p, CONE_PARAM_RANGES);
+    registerTuning(TUNE.items, 'Records', this.recordParams, RECORD_PARAM_RANGES);
     // The challenges on the barn's chalkboard (world/challenges.js): the cold start, the line-up in the yard's painted bays and the clean climb.
     this.challengeParams = { ...DEFAULT_CHALLENGE_PARAMS };
-    registerTuning('Challenges', this.challengeParams, CHALLENGE_PARAM_RANGES);
+    registerTuning(TUNE.items, 'Challenges', this.challengeParams, CHALLENGE_PARAM_RANGES);
     this.challenges = new Challenges(this.farm.day);
     this.coldRun = new ColdStartRun(this.challengeParams);
     this.cleanWatch = new CleanWatch();
@@ -1468,7 +1468,7 @@ export class Game {
       unit.quad.physics.applyParams();
     }
     this.dares = new Dares(steepestBank(this.world.layout.hill), undefined, createRandom(this.seed ^ 0x6d17)); // Jess's dares (npc/dares.js)
-    registerTuning('Dares', this.dares.p, DARE_PARAM_RANGES);
+    registerTuning(TUNE.girlsDo, 'Dares', this.dares.p, DARE_PARAM_RANGES);
     // The features on the list (src/features.js, #1885), each set up in turn with its tuning: here, where all they read is built and before
     // anything that reads them while loading (the parts rack reads the lane's parcel spot).
     this.features.setUp(this, registerTuning);
@@ -1477,10 +1477,10 @@ export class Game {
     this.sparesShelf = new SparesShelf(this); // the parts rack on the barn wall: plugs, tubes, belts, jets and pistons, which run out (workshop/spares.js)
     this.spares = this.sparesShelf.spares;
     this.girlBench = new GirlBench(undefined, this.bench.params, createRandom(this.seed ^ 0x2b3c)); // a girl working on a quad at the bench (npc/girlBench.js)
-    registerTuning('Girl at the bench', this.girlBench.p, GIRL_BENCH_PARAM_RANGES);
+    registerTuning(TUNE.items, 'Girl at the bench', this.girlBench.p, GIRL_BENCH_PARAM_RANGES);
     this.girlBench.spares = this.spares;
     this.phoneCalls = new PhoneCalls(undefined, createRandom(this.seed ^ 0x7e1f)); // a girl's phone ringing (npc/phoneCalls.js)
-    registerTuning('Phone calls', this.phoneCalls.p, PHONE_PARAM_RANGES);
+    registerTuning(TUNE.items, 'Phone calls', this.phoneCalls.p, PHONE_PARAM_RANGES);
     // A hosepipe for washing the mud off.
     this.hose = new Hose({ scene: this.scene, world: this.world, position: L.hose, yaw: L.hose.yaw });
     this.towing = new TowHost(this); // the winch, the tow rope and the chain (items/towHost.js)
@@ -1517,7 +1517,7 @@ export class Game {
     this.power.setUpGenerator();
     // The farm map on M (hud/farmMap.js, mapView.js).
     this.mapParams = { ...DEFAULT_MAP_PARAMS };
-    registerTuning('Map', this.mapParams, MAP_PARAM_RANGES);
+    registerTuning(TUNE.world, 'Map', this.mapParams, MAP_PARAM_RANGES);
     this.farmMap = new MapView(document.getElementById('hud'), farmMapFeatures(L, this.world.fields, this.world.track), this.mapParams, { woodpile: () => this.logStack?.count });
     this.interaction.add({
       target: this.leads.proxy,
@@ -1610,16 +1610,16 @@ export class Game {
     this.coinAudio = new CoinAudio(this.audioHub, this.moneyTin.position);
     this.shedView = new ShedView({ game: this, shed: this.shed, market: this.market }); // the catalogue under the board, and what it has bought
     this.marketTalkParams = { ...DEFAULT_MARKET_TALK_PARAMS };
-    registerTuning('Money talk', this.marketTalkParams, MARKET_TALK_RANGES);
+    registerTuning(TUNE.items, 'Money talk', this.marketTalkParams, MARKET_TALK_RANGES);
     this.marketTalk = new MarketTalk(this.marketTalkParams);
     this.trophyShelf = new TrophyShelf({ game: this }); // under it: a rosette for each show placed at (farm/showDay.js)
     this.wallCalendar = new WallCalendar({ game: this, date: this.date }); // between the two boards: the days crossed off
     this.photos = new PhotoHost(this); // the camera key and the cork board beside the chalkboards (photos/)
     this.setUpEndOfDay();
-    registerTuning('Muck job', this.muckParams, MUCK_PARAM_RANGES);
-    registerTuning('Job board', this.jobBoardParams, JOB_BOARD_PARAM_RANGES);
-    registerTuning('Farm animals', this.animalParams, ANIMAL_PARAM_RANGES);
-    registerTuning('Feed bucket', this.feedBucket.params, FEED_BUCKET_PARAM_RANGES);
+    registerTuning(TUNE.items, 'Muck job', this.muckParams, MUCK_PARAM_RANGES);
+    registerTuning(TUNE.items, 'Job board', this.jobBoardParams, JOB_BOARD_PARAM_RANGES);
+    registerTuning(TUNE.world, 'Farm animals', this.animalParams, ANIMAL_PARAM_RANGES);
+    registerTuning(TUNE.items, 'Feed bucket', this.feedBucket.params, FEED_BUCKET_PARAM_RANGES);
     this.interaction.add({
       target: this.jobBoardView.proxy,
       isAvailable: () => !this.handsFull && !this.player.isRiding,
@@ -1689,171 +1689,171 @@ export class Game {
     const p = this.player.position;
     this.player.yaw = Math.atan2(-(q.x - p.x), -(q.z - p.z));
 
-    registerTuning('Sound', this.audioHub.params, SOUND_PARAM_RANGES);
-    registerTuning('Jerry can', this.petrolCan.params, JERRY_CAN_PARAM_RANGES);
-    registerTuning('Pre-mix can', this.premixCan.params, JERRY_CAN_PARAM_RANGES);
-    registerTuning('Diesel can', this.dieselCan.params, JERRY_CAN_PARAM_RANGES);
-    registerTuning('Oil bottle', this.oilBottle.params, OIL_BOTTLE_PARAM_RANGES);
-    registerTuning('Coolant bottle', this.coolantBottle.params, COOLANT_BOTTLE_PARAM_RANGES);
-    registerTuning('Anti-gel bottle', this.antiGelBottle.params, ANTI_GEL_BOTTLE_PARAM_RANGES);
-    registerTuning('Plug-saver', this.plugAdditive.params, PLUG_ADDITIVE_PARAM_RANGES);
-    registerTuning('Hose', this.hose.params, HOSE_PARAM_RANGES);
+    registerTuning(TUNE.world, 'Sound', this.audioHub.params, SOUND_PARAM_RANGES);
+    registerTuning(TUNE.items, 'Jerry can', this.petrolCan.params, JERRY_CAN_PARAM_RANGES);
+    registerTuning(TUNE.items, 'Pre-mix can', this.premixCan.params, JERRY_CAN_PARAM_RANGES);
+    registerTuning(TUNE.items, 'Diesel can', this.dieselCan.params, JERRY_CAN_PARAM_RANGES);
+    registerTuning(TUNE.items, 'Oil bottle', this.oilBottle.params, OIL_BOTTLE_PARAM_RANGES);
+    registerTuning(TUNE.items, 'Coolant bottle', this.coolantBottle.params, COOLANT_BOTTLE_PARAM_RANGES);
+    registerTuning(TUNE.items, 'Anti-gel bottle', this.antiGelBottle.params, ANTI_GEL_BOTTLE_PARAM_RANGES);
+    registerTuning(TUNE.items, 'Plug-saver', this.plugAdditive.params, PLUG_ADDITIVE_PARAM_RANGES);
+    registerTuning(TUNE.items, 'Hose', this.hose.params, HOSE_PARAM_RANGES);
     this.muddyParams = { ...DEFAULT_MUDDY_PARAMS };
-    registerTuning('Muddy girls', this.muddyParams, MUDDY_PARAM_RANGES);
+    registerTuning(TUNE.girlsDo, 'Muddy girls', this.muddyParams, MUDDY_PARAM_RANGES);
     this.complexionParams = { ...DEFAULT_COMPLEXION_PARAMS };
-    registerTuning('Colour in their faces', this.complexionParams, COMPLEXION_PARAM_RANGES);
+    registerTuning(TUNE.girlsDo, 'Colour in their faces', this.complexionParams, COMPLEXION_PARAM_RANGES);
     this.breathView = new BreathView(this); // breath in the cold (#181)
     this.soakParams = { ...DEFAULT_SOAK_PARAMS };
-    registerTuning('Soaked girls', this.soakParams, SOAK_PARAM_RANGES);
+    registerTuning(TUNE.girlsDo, 'Soaked girls', this.soakParams, SOAK_PARAM_RANGES);
     for (const c of this.companions) c.soakParams = this.soakParams; // the same tuning shakes them on the move (companionShiver.js, #608)
     // What is stuck on your view riding an open vehicle (effects/lensMud.js), and the canvas that draws it.
     this.lensParams = { ...DEFAULT_LENS_PARAMS };
-    registerTuning('Mud on the lens', this.lensParams, LENS_PARAM_RANGES);
+    registerTuning(TUNE.driving, 'Mud on the lens', this.lensParams, LENS_PARAM_RANGES);
     this.lens = createLens();
     this.lensRandom = createRandom(this.seed ^ 0x1e45);
     this.lensView = new LensMudView();
     // Rain on the windscreens and the wipers clearing it (effects/screenRain.js), for the vehicles with a screen near you.
     this.screenRainParams = { ...DEFAULT_SCREEN_RAIN_PARAMS };
-    registerTuning('Rain on the windscreen', this.screenRainParams, SCREEN_RAIN_PARAM_RANGES);
+    registerTuning(TUNE.driving, 'Rain on the windscreen', this.screenRainParams, SCREEN_RAIN_PARAM_RANGES);
     this.screenRainRandom = createRandom(this.seed ^ 0x5c4e);
     // Mist on the inside of a cab's glass from breath and wet clothes, cleared by the heater, the wipers and the girls' sleeves (effects/cabMist.js).
     this.cabMistParams = { ...DEFAULT_CAB_MIST_PARAMS };
-    registerTuning('Mist inside the cab', this.cabMistParams, CAB_MIST_PARAM_RANGES);
+    registerTuning(TUNE.driving, 'Mist inside the cab', this.cabMistParams, CAB_MIST_PARAM_RANGES);
     this.cabMistRandom = createRandom(this.seed ^ 0x3157);
-    registerTuning('Bell', this.bell.params, BELL_PARAM_RANGES);
-    registerTuning('Favour', this.favour.p, FAVOUR_PARAM_RANGES);
-    registerTuning('Achievements', this.achievements.p, ACHIEVEMENT_PARAM_RANGES);
+    registerTuning(TUNE.items, 'Bell', this.bell.params, BELL_PARAM_RANGES);
+    registerTuning(TUNE.girlsAndYou, 'Favour', this.favour.p, FAVOUR_PARAM_RANGES);
+    registerTuning(TUNE.girlsAndYou, 'Achievements', this.achievements.p, ACHIEVEMENT_PARAM_RANGES);
     this.achievements.fleet = [...new Set(this.units.map((u) => u.model)), ...(this.rustyUnit ? ['rusty'] : [])];
     this.achievements.onUnlock((a) => this.achievementUnlocked(a));
     this.discoveries.onLearn(() => this.discoveryLearnt());
-    registerTuning('Falling out', this.fallingOut.p, FALLING_OUT_PARAM_RANGES);
-    registerTuning('Making up', this.makeUp.p, MAKE_UP_PARAM_RANGES);
-    registerTuning('Romance', this.romance.p, ROMANCE_PARAM_RANGES);
+    registerTuning(TUNE.girlsAndYou, 'Falling out', this.fallingOut.p, FALLING_OUT_PARAM_RANGES);
+    registerTuning(TUNE.girlsAndYou, 'Making up', this.makeUp.p, MAKE_UP_PARAM_RANGES);
+    registerTuning(TUNE.girlsAndYou, 'Romance', this.romance.p, ROMANCE_PARAM_RANGES);
     this.wearLedger ??= new WearLedger();
-    registerTuning('Who wore it out', this.wearLedger.p, LEDGER_PARAM_RANGES);
+    registerTuning(TUNE.girlsAndYou, 'Who wore it out', this.wearLedger.p, LEDGER_PARAM_RANGES);
     this.leftRunning ??= new LeftRunning();
-    registerTuning('Left running', this.leftRunning.p, LEFT_PARAM_RANGES);
-    registerTuning('Pranks', this.pranks.p, PRANK_PARAM_RANGES);
-    registerTuning('Autumn', this.autumnParams, AUTUMN_PARAM_RANGES);
-    registerTuning('Rev-offs', this.revOff.p, REVOFF_PARAM_RANGES);
-    registerTuning('Drowning out', this.drownOut.p, DROWNOUT_PARAM_RANGES);
-    registerTuning('Horns', this.horns.p, HORN_PARAM_RANGES);
-    registerTuning('Tractor remarks', this.tractorWatch.p, TRACTOR_WATCH_PARAM_RANGES);
-    registerTuning('River remarks', this.riverWatch.p, RIVER_WATCH_PARAM_RANGES);
-    registerTuning('Pit remarks', this.quarryWatch.p, QUARRY_WATCH_PARAM_RANGES);
-    registerTuning('Tractor creep', DEFAULT_CREEP_PARAMS, CREEP_PARAM_RANGES);
-    registerTuning('Throttle key', DEFAULT_THROTTLE_KEY_PARAMS, PEDAL_KEY_PARAM_RANGES);
-    registerTuning('Brake key', DEFAULT_BRAKE_KEY_PARAMS, PEDAL_KEY_PARAM_RANGES);
-    registerTuning('What catches the eye', DEFAULT_NOTICE_PARAMS, NOTICE_PARAM_RANGES); // shared by both girls (npc/attention.js)
-    registerTuning('Tractor runaway', this.tractorRunaway.p, TRACTOR_RUNAWAY_PARAM_RANGES);
-    registerTuning('Hay ride', this.hayRide.p, HAYRIDE_PARAM_RANGES);
-    registerTuning('Mudguard ride', this.mudguard.p, MUDGUARD_PARAM_RANGES);
-    registerTuning('Tractor go', this.tractorGo.p, TRACTORGO_PARAM_RANGES);
-    registerTuning('L plates', this.lPlates.p, LPLATE_PARAM_RANGES);
-    registerTuning('Amy driving test', this.drivingTest.p, DRIVING_TEST_PARAM_RANGES);
-    registerTuning('Tractor go drive', this.tractorDrive, TRACTOR_GO_DRIVE_RANGES);
-    registerTuning('Yak go drive', this.utvDrive, TRACTOR_GO_DRIVE_RANGES);
-    registerTuning('Tor go drive', this.cabDrive, TRACTOR_GO_DRIVE_RANGES);
-    registerTuning('Their cars', this.carGo.p, CAR_GO_PARAM_RANGES);
-    registerTuning('Going home', this.goingHome.p, GOING_HOME_PARAM_RANGES);
-    registerTuning('Tor go handle', this.crankParams, CRANK_ATTEMPT_PARAM_RANGES);
-    registerTuning('Girl pushing a start', this.pushParams, PUSH_PARAM_RANGES);
-    registerTuning('Keeping it alive', this.keepParams, KEEPALIVE_PARAM_RANGES);
-    registerTuning('Tractor go start', this.tractorStartParams, TRACTOR_START_PARAM_RANGES);
-    registerTuning('Tractor go novice', this.noviceParams, NOVICE_PARAM_RANGES);
-    registerTuning('Hay ride seat', this.haySeat, HAYSEAT_PARAM_RANGES);
-    registerTuning('Getting on and off', this.moveParams, MOVE_PARAM_RANGES);
-    registerTuning('Standing about', this.idlePoseParams, IDLE_POSE_PARAM_RANGES);
-    registerTuning('Waiting about', this.waitingParams, WAITING_PARAM_RANGES);
-    registerTuning('Time of day', this.daylight.p, DAYLIGHT_PARAM_RANGES);
-    registerTuning('Forecast', this.forecastParams, FORECAST_PARAM_RANGES);
-    registerTuning('Vehicle lights', this.vehicleLights.p, VEHICLE_LIGHT_PARAM_RANGES);
-    registerTuning('Trailer', this.trailer.p, TRAILER_PARAM_RANGES);
-    registerTuning('Loading ramps', this.trailer.lp, LOAD_PARAM_RANGES, { onChange: () => this.trailer.refreshRamps() });
-    registerTuning('Quad names', this.quadNames.p, NAME_PARAM_RANGES);
-    registerTuning('Whose quad', this.ownership.p, OWNERSHIP_PARAM_RANGES);
-    registerTuning('Caring for her quad', this.quadCare.p, CARE_PARAM_RANGES);
-    registerTuning('Bodged plastics', this.bodges.p, BODGE_PARAM_RANGES);
-    registerTuning('Hearing a quad', this.hearing.p, EAR_PARAM_RANGES);
-    registerTuning('Warming hands', this.warming.p, WARMING_PARAM_RANGES);
-    registerTuning('Practising the clutch', this.practising.p, PRACTISING_PARAM_RANGES);
-    registerTuning('Comparing notes', this.comparing.p, COMPARE_PARAM_RANGES);
-    registerTuning('Quad strengths', STRENGTH_PARAMS, STRENGTH_PARAM_RANGES);
-    registerTuning('Learning the quads', OPINION_PARAMS, OPINION_PARAM_RANGES);
-    registerTuning('The two as a pair', this.pair.p, PAIR_PARAM_RANGES);
-    registerTuning('Asking you along', this.askAlong.p, ASK_ALONG_PARAM_RANGES);
-    registerTuning('Guiding a trailer back', this.trailerGuide.p, TRAILER_GUIDE_PARAM_RANGES);
-    registerTuning('Lights to work by', this.workLight.p, WORK_LIGHT_PARAM_RANGES);
-    registerTuning('Starting the generator', this.generatorStart.p, GENERATOR_START_PARAM_RANGES);
-    registerTuning('Loading a Tor or Crag', this.tidyLoad.p, TIDY_LOAD_PARAM_RANGES);
-    registerTuning('Tidying up after you', this.tidyUp.p, TIDY_UP_PARAM_RANGES);
-    registerTuning('Things left lying', this.lost.p, LOST_PARAM_RANGES);
-    registerTuning('Numb bum', this.numbParams, NUMB_PARAM_RANGES);
-    registerTuning('Minding a fix', this.dontFix.p, DONTFIX_PARAM_RANGES);
-    registerTuning('Sitting while it warms', this.warmSit.p, WARMSIT_PARAM_RANGES);
-    registerTuning('Ready and waiting', this.readyWaiting.p, READY_PARAM_RANGES);
-    registerTuning('Waving', this.waveParams, WAVE_RANGES);
-    registerTuning('Sulking in the cab', this.sulking.p, SULK_PARAM_RANGES);
-    registerTuning('Shelter in a cab', this.cabShelter.p, CAB_SHELTER_PARAM_RANGES);
-    registerTuning('Thunderstorm', this.thunderParams, THUNDER_PARAM_RANGES);
-    registerTuning('Head start', this.headStart.p, HEADSTART_PARAM_RANGES);
-    registerTuning('Talking about you', this.gossip.p, GOSSIP_PARAM_RANGES);
-    registerTuning('Girls coaching each other', this.pillionCoach.p, PILLION_COACH_PARAM_RANGES);
-    registerTuning('Driving lessons', this.lessons.p, LESSON_PARAM_RANGES);
-    registerTuning('Hand on the throttle', this.throttleGrab.p, GRAB_PARAM_RANGES);
-    registerTuning('Asleep on the back', this.napParams, NAP_PARAM_RANGES);
-    registerTuning('Blinking', this.blinkParams, BLINK_PARAM_RANGES);
-    registerTuning('Faces', this.faceParams, FACE_PARAM_RANGES);
-    registerTuning('Two-stroke smoke', this.smokeSense.p, SMOKE_PARAM_RANGES);
-    registerTuning('Shouting a fault', this.faultShout.p, SHOUT_PARAM_RANGES);
-    registerTuning('Yard haze', this.haze.p, HAZE_PARAM_RANGES);
-    registerTuning('Mist', this.mist.p, MIST_PARAM_RANGES);
-    registerTuning('Rainbows', this.rainbow.p, RAINBOW_PARAM_RANGES);
-    registerTuning('Fumes in the barn', this.barnFumes.p, FUMES_PARAM_RANGES);
-    registerTuning('Racing', this.race.p, RACE_PARAM_RANGES);
-    registerTuning('Drag race', this.drag.p, DRAG_PARAM_RANGES);
-    registerTuning('Follow the leader', this.convoy.p, CONVOY_PARAM_RANGES);
-    registerTuning('Doughnuts', this.doughnutWatch.p, DOUGHNUT_PARAM_RANGES);
-    registerTuning('Tarmac', this.tarmacWatch.p, TARMAC_PARAM_RANGES);
-    registerTuning('Drives that go somewhere', this.outingParams, OUTING_PARAM_RANGES);
-    registerTuning('Taking you to see something', this.sightParams, SIGHT_PARAM_RANGES);
-    registerTuning('Showing off', this.showOffParams, SHOWOFF_PARAM_RANGES);
-    registerTuning('The jump', this.jumpWatch.p, JUMP_PARAM_RANGES);
-    registerTuning('Nicking your quad', this.nicking.p, NICK_PARAM_RANGES);
-    registerTuning('Lining them up', this.lineUpParams, LINEUP_PARAM_RANGES);
-    registerTuning('Home and jogging', this.homeParams, HOME_PARAM_RANGES);
-    registerTuning('Tea on the rack', this.tea.p, TEA_PARAM_RANGES);
-    registerTuning('Things walk off', this.loose.p, LOOSE_PARAM_RANGES);
-    registerTuning('Flask at the top of the hill', this.flask.p, FLASK_PARAM_RANGES);
-    registerTuning('Lunch and biscuits', this.lunch.p, LUNCH_PARAM_RANGES);
-    registerTuning('Steam and mugs in the hand', steamParams, STEAM_PARAM_RANGES);
-    registerTuning('Girls carrying things', carryParams, CARRY_PARAM_RANGES);
-    registerTuning('Jumpers', this.jumpers.p, JUMPER_PARAM_RANGES);
-    registerTuning('Wax jackets', this.coats.p, COAT_PARAM_RANGES);
-    registerTuning('Outfits', this.outfitParams, OUTFIT_PARAM_RANGES);
-    registerTuning('Ponytail', this.ponytailParams, PONYTAIL_PARAM_RANGES);
-    registerTuning('Dressing for the weather', this.weatherWearParams, WEATHER_WEAR_PARAM_RANGES);
-    registerTuning('Body shake', this.bodyShakeParams, BODY_SHAKE_PARAM_RANGES);
-    registerTuning('Helmets and goggles', this.headgear.p, HEADGEAR_PARAM_RANGES);
-    registerTuning('Red diesel mistake', this.dieselMistake.p, DIESEL_MISTAKE_PARAM_RANGES);
-    registerTuning('Reading the dash', this.dashReader.p, READING_PARAM_RANGES);
-    registerTuning('Jump leads', this.leads.params, JUMP_LEAD_PARAM_RANGES);
-    registerTuning('Skills', this.skills.p, SKILL_PARAM_RANGES);
-    registerTuning('Watching you', this.watching.p, WATCH_PARAM_RANGES);
-    registerTuning('Places', this.places.p, PLACE_PARAM_RANGES);
-    registerTuning('Wind', this.wind.p, WIND_PARAM_RANGES);
-    registerTuning('Favours asked', this.requests.p, REQUEST_PARAM_RANGES);
-    registerTuning('Girls at the pub', this.pubParams, PUB_PARAM_RANGES);
-    registerTuning('Girls calling back', this.earlierParams, EARLIER_PARAM_RANGES);
-    if (this.winch) registerTuning('Winch', this.winch.params, WINCH_PARAM_RANGES);
-    if (this.bigs.chains().length) registerTuning('Tow chain', this.chainParams, CHAIN_PARAM_RANGES);
-    registerTuning('Tow rope', this.towRope.params, TOW_ROPE_PARAM_RANGES);
-    registerTuning('Girl steering a tow', this.towSteerParams, TOW_STEER_RANGES);
-    registerTuning('Girl calling for help', this.strandedParams, STRANDED_RANGES);
-    registerTuning('Player', this.player.params, PLAYER_PARAM_RANGES);
+    registerTuning(TUNE.girlsAndYou, 'Left running', this.leftRunning.p, LEFT_PARAM_RANGES);
+    registerTuning(TUNE.girlsAndYou, 'Pranks', this.pranks.p, PRANK_PARAM_RANGES);
+    registerTuning(TUNE.world, 'Autumn', this.autumnParams, AUTUMN_PARAM_RANGES);
+    registerTuning(TUNE.girlsAndYou, 'Rev-offs', this.revOff.p, REVOFF_PARAM_RANGES);
+    registerTuning(TUNE.girlsAndYou, 'Drowning out', this.drownOut.p, DROWNOUT_PARAM_RANGES);
+    registerTuning(TUNE.girlsAndYou, 'Horns', this.horns.p, HORN_PARAM_RANGES);
+    registerTuning(TUNE.girlsDo, 'Tractor remarks', this.tractorWatch.p, TRACTOR_WATCH_PARAM_RANGES);
+    registerTuning(TUNE.girlsDo, 'River remarks', this.riverWatch.p, RIVER_WATCH_PARAM_RANGES);
+    registerTuning(TUNE.world, 'Pit remarks', this.quarryWatch.p, QUARRY_WATCH_PARAM_RANGES);
+    registerTuning(TUNE.driving, 'Tractor creep', DEFAULT_CREEP_PARAMS, CREEP_PARAM_RANGES);
+    registerTuning(TUNE.driving, 'Throttle key', DEFAULT_THROTTLE_KEY_PARAMS, PEDAL_KEY_PARAM_RANGES);
+    registerTuning(TUNE.driving, 'Brake key', DEFAULT_BRAKE_KEY_PARAMS, PEDAL_KEY_PARAM_RANGES);
+    registerTuning(TUNE.girlsMoving, 'What catches the eye', DEFAULT_NOTICE_PARAMS, NOTICE_PARAM_RANGES); // shared by both girls (npc/attention.js)
+    registerTuning(TUNE.driving, 'Tractor runaway', this.tractorRunaway.p, TRACTOR_RUNAWAY_PARAM_RANGES);
+    registerTuning(TUNE.girlsDo, 'Hay ride', this.hayRide.p, HAYRIDE_PARAM_RANGES);
+    registerTuning(TUNE.girlsDo, 'Mudguard ride', this.mudguard.p, MUDGUARD_PARAM_RANGES);
+    registerTuning(TUNE.girlsDo, 'Tractor go', this.tractorGo.p, TRACTORGO_PARAM_RANGES);
+    registerTuning(TUNE.girlsMoving, 'L plates', this.lPlates.p, LPLATE_PARAM_RANGES);
+    registerTuning(TUNE.girlsMoving, 'Amy driving test', this.drivingTest.p, DRIVING_TEST_PARAM_RANGES);
+    registerTuning(TUNE.girlsDo, 'Tractor go drive', this.tractorDrive, TRACTOR_GO_DRIVE_RANGES);
+    registerTuning(TUNE.girlsDo, 'Yak go drive', this.utvDrive, TRACTOR_GO_DRIVE_RANGES);
+    registerTuning(TUNE.girlsDo, 'Tor go drive', this.cabDrive, TRACTOR_GO_DRIVE_RANGES);
+    registerTuning(TUNE.girlsDo, 'Their cars', this.carGo.p, CAR_GO_PARAM_RANGES);
+    registerTuning(TUNE.girlsDo, 'Going home', this.goingHome.p, GOING_HOME_PARAM_RANGES);
+    registerTuning(TUNE.girlsDo, 'Tor go handle', this.crankParams, CRANK_ATTEMPT_PARAM_RANGES);
+    registerTuning(TUNE.girlsDo, 'Girl pushing a start', this.pushParams, PUSH_PARAM_RANGES);
+    registerTuning(TUNE.girlsDo, 'Keeping it alive', this.keepParams, KEEPALIVE_PARAM_RANGES);
+    registerTuning(TUNE.girlsDo, 'Tractor go start', this.tractorStartParams, TRACTOR_START_PARAM_RANGES);
+    registerTuning(TUNE.girlsDo, 'Tractor go novice', this.noviceParams, NOVICE_PARAM_RANGES);
+    registerTuning(TUNE.girlsDo, 'Hay ride seat', this.haySeat, HAYSEAT_PARAM_RANGES);
+    registerTuning(TUNE.girlsMoving, 'Getting on and off', this.moveParams, MOVE_PARAM_RANGES);
+    registerTuning(TUNE.girlsMoving, 'Standing about', this.idlePoseParams, IDLE_POSE_PARAM_RANGES);
+    registerTuning(TUNE.girlsMoving, 'Waiting about', this.waitingParams, WAITING_PARAM_RANGES);
+    registerTuning(TUNE.world, 'Time of day', this.daylight.p, DAYLIGHT_PARAM_RANGES);
+    registerTuning(TUNE.world, 'Forecast', this.forecastParams, FORECAST_PARAM_RANGES);
+    registerTuning(TUNE.driving, 'Vehicle lights', this.vehicleLights.p, VEHICLE_LIGHT_PARAM_RANGES);
+    registerTuning(TUNE.driving, 'Trailer', this.trailer.p, TRAILER_PARAM_RANGES);
+    registerTuning(TUNE.items, 'Loading ramps', this.trailer.lp, LOAD_PARAM_RANGES, { onChange: () => this.trailer.refreshRamps() });
+    registerTuning(TUNE.girlsMoving, 'Quad names', this.quadNames.p, NAME_PARAM_RANGES);
+    registerTuning(TUNE.girlsMoving, 'Whose quad', this.ownership.p, OWNERSHIP_PARAM_RANGES);
+    registerTuning(TUNE.girlsMoving, 'Caring for her quad', this.quadCare.p, CARE_PARAM_RANGES);
+    registerTuning(TUNE.girlsMoving, 'Bodged plastics', this.bodges.p, BODGE_PARAM_RANGES);
+    registerTuning(TUNE.girlsMoving, 'Hearing a quad', this.hearing.p, EAR_PARAM_RANGES);
+    registerTuning(TUNE.girlsMoving, 'Warming hands', this.warming.p, WARMING_PARAM_RANGES);
+    registerTuning(TUNE.girlsDo, 'Practising the clutch', this.practising.p, PRACTISING_PARAM_RANGES);
+    registerTuning(TUNE.girlsAndYou, 'Comparing notes', this.comparing.p, COMPARE_PARAM_RANGES);
+    registerTuning(TUNE.driving, 'Quad strengths', STRENGTH_PARAMS, STRENGTH_PARAM_RANGES);
+    registerTuning(TUNE.girlsMoving, 'Learning the quads', OPINION_PARAMS, OPINION_PARAM_RANGES);
+    registerTuning(TUNE.girlsMoving, 'The two as a pair', this.pair.p, PAIR_PARAM_RANGES);
+    registerTuning(TUNE.girlsMoving, 'Asking you along', this.askAlong.p, ASK_ALONG_PARAM_RANGES);
+    registerTuning(TUNE.girlsDo, 'Guiding a trailer back', this.trailerGuide.p, TRAILER_GUIDE_PARAM_RANGES);
+    registerTuning(TUNE.girlsDo, 'Lights to work by', this.workLight.p, WORK_LIGHT_PARAM_RANGES);
+    registerTuning(TUNE.girlsDo, 'Starting the generator', this.generatorStart.p, GENERATOR_START_PARAM_RANGES);
+    registerTuning(TUNE.girlsDo, 'Loading a Tor or Crag', this.tidyLoad.p, TIDY_LOAD_PARAM_RANGES);
+    registerTuning(TUNE.girlsDo, 'Tidying up after you', this.tidyUp.p, TIDY_UP_PARAM_RANGES);
+    registerTuning(TUNE.items, 'Things left lying', this.lost.p, LOST_PARAM_RANGES);
+    registerTuning(TUNE.girlsAndYou, 'Numb bum', this.numbParams, NUMB_PARAM_RANGES);
+    registerTuning(TUNE.girlsAndYou, 'Minding a fix', this.dontFix.p, DONTFIX_PARAM_RANGES);
+    registerTuning(TUNE.girlsAndYou, 'Sitting while it warms', this.warmSit.p, WARMSIT_PARAM_RANGES);
+    registerTuning(TUNE.girlsAndYou, 'Ready and waiting', this.readyWaiting.p, READY_PARAM_RANGES);
+    registerTuning(TUNE.girlsAndYou, 'Waving', this.waveParams, WAVE_RANGES);
+    registerTuning(TUNE.girlsAndYou, 'Sulking in the cab', this.sulking.p, SULK_PARAM_RANGES);
+    registerTuning(TUNE.girlsMoving, 'Shelter in a cab', this.cabShelter.p, CAB_SHELTER_PARAM_RANGES);
+    registerTuning(TUNE.world, 'Thunderstorm', this.thunderParams, THUNDER_PARAM_RANGES);
+    registerTuning(TUNE.girlsAndYou, 'Head start', this.headStart.p, HEADSTART_PARAM_RANGES);
+    registerTuning(TUNE.girlsAndYou, 'Talking about you', this.gossip.p, GOSSIP_PARAM_RANGES);
+    registerTuning(TUNE.girlsAndYou, 'Girls coaching each other', this.pillionCoach.p, PILLION_COACH_PARAM_RANGES);
+    registerTuning(TUNE.girlsAndYou, 'Driving lessons', this.lessons.p, LESSON_PARAM_RANGES);
+    registerTuning(TUNE.girlsAndYou, 'Hand on the throttle', this.throttleGrab.p, GRAB_PARAM_RANGES);
+    registerTuning(TUNE.girlsAndYou, 'Asleep on the back', this.napParams, NAP_PARAM_RANGES);
+    registerTuning(TUNE.girlsThemselves, 'Blinking', this.blinkParams, BLINK_PARAM_RANGES);
+    registerTuning(TUNE.girlsThemselves, 'Faces', this.faceParams, FACE_PARAM_RANGES);
+    registerTuning(TUNE.engines, 'Two-stroke smoke', this.smokeSense.p, SMOKE_PARAM_RANGES);
+    registerTuning(TUNE.girlsAndYou, 'Shouting a fault', this.faultShout.p, SHOUT_PARAM_RANGES);
+    registerTuning(TUNE.world, 'Yard haze', this.haze.p, HAZE_PARAM_RANGES);
+    registerTuning(TUNE.world, 'Mist', this.mist.p, MIST_PARAM_RANGES);
+    registerTuning(TUNE.world, 'Rainbows', this.rainbow.p, RAINBOW_PARAM_RANGES);
+    registerTuning(TUNE.world, 'Fumes in the barn', this.barnFumes.p, FUMES_PARAM_RANGES);
+    registerTuning(TUNE.girlsDo, 'Racing', this.race.p, RACE_PARAM_RANGES);
+    registerTuning(TUNE.girlsDo, 'Drag race', this.drag.p, DRAG_PARAM_RANGES);
+    registerTuning(TUNE.girlsDo, 'Follow the leader', this.convoy.p, CONVOY_PARAM_RANGES);
+    registerTuning(TUNE.girlsDo, 'Doughnuts', this.doughnutWatch.p, DOUGHNUT_PARAM_RANGES);
+    registerTuning(TUNE.girlsDo, 'Tarmac', this.tarmacWatch.p, TARMAC_PARAM_RANGES);
+    registerTuning(TUNE.girlsDo, 'Drives that go somewhere', this.outingParams, OUTING_PARAM_RANGES);
+    registerTuning(TUNE.girlsDo, 'Taking you to see something', this.sightParams, SIGHT_PARAM_RANGES);
+    registerTuning(TUNE.girlsDo, 'Showing off', this.showOffParams, SHOWOFF_PARAM_RANGES);
+    registerTuning(TUNE.girlsDo, 'The jump', this.jumpWatch.p, JUMP_PARAM_RANGES);
+    registerTuning(TUNE.girlsAndYou, 'Nicking your quad', this.nicking.p, NICK_PARAM_RANGES);
+    registerTuning(TUNE.girlsMoving, 'Lining them up', this.lineUpParams, LINEUP_PARAM_RANGES);
+    registerTuning(TUNE.girlsMoving, 'Home and jogging', this.homeParams, HOME_PARAM_RANGES);
+    registerTuning(TUNE.girlsMoving, 'Tea on the rack', this.tea.p, TEA_PARAM_RANGES);
+    registerTuning(TUNE.items, 'Things walk off', this.loose.p, LOOSE_PARAM_RANGES);
+    registerTuning(TUNE.girlsMoving, 'Flask at the top of the hill', this.flask.p, FLASK_PARAM_RANGES);
+    registerTuning(TUNE.girlsMoving, 'Lunch and biscuits', this.lunch.p, LUNCH_PARAM_RANGES);
+    registerTuning(TUNE.girlsMoving, 'Steam and mugs in the hand', steamParams, STEAM_PARAM_RANGES);
+    registerTuning(TUNE.girlsMoving, 'Girls carrying things', carryParams, CARRY_PARAM_RANGES);
+    registerTuning(TUNE.girlsMoving, 'Jumpers', this.jumpers.p, JUMPER_PARAM_RANGES);
+    registerTuning(TUNE.girlsMoving, 'Wax jackets', this.coats.p, COAT_PARAM_RANGES);
+    registerTuning(TUNE.girlsThemselves, 'Outfits', this.outfitParams, OUTFIT_PARAM_RANGES);
+    registerTuning(TUNE.girlsThemselves, 'Ponytail', this.ponytailParams, PONYTAIL_PARAM_RANGES);
+    registerTuning(TUNE.girlsThemselves, 'Dressing for the weather', this.weatherWearParams, WEATHER_WEAR_PARAM_RANGES);
+    registerTuning(TUNE.girlsThemselves, 'Body shake', this.bodyShakeParams, BODY_SHAKE_PARAM_RANGES);
+    registerTuning(TUNE.girlsMoving, 'Helmets and goggles', this.headgear.p, HEADGEAR_PARAM_RANGES);
+    registerTuning(TUNE.engines, 'Red diesel mistake', this.dieselMistake.p, DIESEL_MISTAKE_PARAM_RANGES);
+    registerTuning(TUNE.girlsAndYou, 'Reading the dash', this.dashReader.p, READING_PARAM_RANGES);
+    registerTuning(TUNE.items, 'Jump leads', this.leads.params, JUMP_LEAD_PARAM_RANGES);
+    registerTuning(TUNE.girlsAndYou, 'Skills', this.skills.p, SKILL_PARAM_RANGES);
+    registerTuning(TUNE.girlsAndYou, 'Watching you', this.watching.p, WATCH_PARAM_RANGES);
+    registerTuning(TUNE.girlsMoving, 'Places', this.places.p, PLACE_PARAM_RANGES);
+    registerTuning(TUNE.world, 'Wind', this.wind.p, WIND_PARAM_RANGES);
+    registerTuning(TUNE.girlsAndYou, 'Favours asked', this.requests.p, REQUEST_PARAM_RANGES);
+    registerTuning(TUNE.girlsAndYou, 'Girls at the pub', this.pubParams, PUB_PARAM_RANGES);
+    registerTuning(TUNE.girlsAndYou, 'Girls calling back', this.earlierParams, EARLIER_PARAM_RANGES);
+    if (this.winch) registerTuning(TUNE.items, 'Winch', this.winch.params, WINCH_PARAM_RANGES);
+    if (this.bigs.chains().length) registerTuning(TUNE.driving, 'Tow chain', this.chainParams, CHAIN_PARAM_RANGES);
+    registerTuning(TUNE.driving, 'Tow rope', this.towRope.params, TOW_ROPE_PARAM_RANGES);
+    registerTuning(TUNE.girlsDo, 'Girl steering a tow', this.towSteerParams, TOW_STEER_RANGES);
+    registerTuning(TUNE.girlsDo, 'Girl calling for help', this.strandedParams, STRANDED_RANGES);
+    registerTuning(TUNE.world, 'Player', this.player.params, PLAYER_PARAM_RANGES);
     for (const c of this.companions) {
-      registerTuning(c.name, c.params, COMPANION_PARAM_RANGES, { onChange: () => c.refreshFigure() });
-      registerTuning(`${c.name} pillion`, c.pillion.params, PILLION_PARAM_RANGES);
+      registerTuning(TUNE.girlsThemselves, c.name, c.params, COMPANION_PARAM_RANGES, { onChange: () => c.refreshFigure() });
+      registerTuning(TUNE.girlsThemselves, `${c.name} pillion`, c.pillion.params, PILLION_PARAM_RANGES);
     }
     lap('game · items, jobs and the village');
     this.debugGui = new DebugGui(this);
@@ -3023,10 +3023,10 @@ export class Game {
   setUpRadios() {
     this.radioAudio = new RadioAudio(this.audioHub);
     this.radioTaste = {}; // per girl and vehicle, made when she first sits in one
-    registerTuning('Radio', RADIO_PARAMS, RADIO_PARAM_RANGES);
-    registerTuning('Radio: the girls', RADIO_TASTE_PARAMS, RADIO_TASTE_PARAM_RANGES);
-    registerTuning('Radio: stations', STATION_PARAMS, STATION_PARAM_RANGES);
-    registerTuning('Radio: sound', this.radioAudio.p, { volume: [0, 1.5, 0.01], crackleRate: [0, 30, 0.5] });
+    registerTuning(TUNE.world, 'Radio', RADIO_PARAMS, RADIO_PARAM_RANGES);
+    registerTuning(TUNE.girlsDo, 'Radio: the girls', RADIO_TASTE_PARAMS, RADIO_TASTE_PARAM_RANGES);
+    registerTuning(TUNE.world, 'Radio: stations', STATION_PARAMS, STATION_PARAM_RANGES);
+    registerTuning(TUNE.world, 'Radio: sound', this.radioAudio.p, { volume: [0, 1.5, 0.01], crackleRate: [0, 30, 0.5] });
   }
 
   /** Every unit that has a radio. */
@@ -3541,7 +3541,7 @@ export class Game {
   /** The UTV's bed as somewhere to stand a can, the toolbox, the leads or a bottle (vehicle/cargoHold.js). They tip out with the bed. */
   addUtvCargo(b) {
     b.cargo = this.addBedCargo(b.unit.quad, { name: "Yak's bed", blocked: () => (b.bed.tip > 0.02 ? 'The bed is up' : null), yawFor: (item) => BED_CARGO_YAWS[item.model.name] ?? BED_CARGO_YAW });
-    if (this.bigs.first('utv') === b) registerTuning('Yak load', b.cargo.p, CARGO_PARAM_RANGES); // the panel tunes the first; a second keeps the defaults
+    if (this.bigs.first('utv') === b) registerTuning(TUNE.driving, 'Yak load', b.cargo.p, CARGO_PARAM_RANGES); // the panel tunes the first; a second keeps the defaults
   }
 
   /**
@@ -3563,11 +3563,11 @@ export class Game {
     l.cargo.backOpen = open;
     if (this.bigs.first(l.kind) !== l) return; // the panel tunes the first of a kind
     if (crag) {
-      registerTuning('Crag load', l.cargo.p, CARGO_PARAM_RANGES);
-      registerTuning('Crag back door', tail.p, TAILGATE_PARAM_RANGES);
+      registerTuning(TUNE.driving, 'Crag load', l.cargo.p, CARGO_PARAM_RANGES);
+      registerTuning(TUNE.driving, 'Crag back door', tail.p, TAILGATE_PARAM_RANGES);
     } else {
-      registerTuning('Tor load', l.cargo.p, CARGO_PARAM_RANGES);
-      registerTuning('Tor tailgate', tail.p, TAILGATE_PARAM_RANGES);
+      registerTuning(TUNE.driving, 'Tor load', l.cargo.p, CARGO_PARAM_RANGES);
+      registerTuning(TUNE.driving, 'Tor tailgate', tail.p, TAILGATE_PARAM_RANGES);
     }
   }
 
@@ -3623,8 +3623,8 @@ export class Game {
     this.bonfireParams = { ...DEFAULT_BONFIRE_PARAMS };
     this.bonfire = new Bonfire(this.bonfireParams);
     this.fireSit = new FireSit();
-    registerTuning('Bonfire', this.bonfireParams, BONFIRE_PARAM_RANGES);
-    registerTuning('Sitting by the bonfire', this.fireSit.p, FIRE_SIT_PARAM_RANGES);
+    registerTuning(TUNE.world, 'Bonfire', this.bonfireParams, BONFIRE_PARAM_RANGES);
+    registerTuning(TUNE.girlsMoving, 'Sitting by the bonfire', this.fireSit.p, FIRE_SIT_PARAM_RANGES);
     const site = L.bonfire;
     const seats = logSeats(site);
     this.bonfireView = new BonfireView({ scene: this.scene, site, seats, heightAt: (x, z) => this.world.heightAt(x, z), groundAt: (x, z) => this.world.groundHeightAt(x, z), params: this.bonfireParams });
@@ -6757,7 +6757,7 @@ export class Game {
     this.mowView = new MowView({ scene: this.scene, grid: this.mowGrid, heightAt: (x, z) => this.world.heightAt(x, z), params: this.mowParams });
     this.mowView.refresh(this.farm.day);
     this.mow = new MowHost(this, { grid: this.mowGrid, params: this.mowParams, surfaceAt: createSurfaceSampler(this.world), view: this.mowView });
-    registerTuning('Mowing', this.mowParams, MOW_PARAM_RANGES);
+    registerTuning(TUNE.world, 'Mowing', this.mowParams, MOW_PARAM_RANGES);
   }
 
   /** The ride-on mower (a spec with `mower: true`), if this farm has one. */
@@ -11582,7 +11582,7 @@ export class Game {
     this.flocks = [];
     if (!hill) return;
     this.flockParams = { ...DEFAULT_FLOCK_PARAMS };
-    registerTuning('Sheep', this.flockParams, FLOCK_PARAM_RANGES);
+    registerTuning(TUNE.world, 'Sheep', this.flockParams, FLOCK_PARAM_RANGES);
     // The electric fence splits the pasture: the flock grazes one half (`hillHalf`) and never steps across the wire.
     const fence = createElectricFence(this.world.layout);
     const half = hillHalfFor(this.flockParams.hillHalf, this.farm?.day ?? 1);
@@ -11621,7 +11621,7 @@ export class Game {
     const L = this.world.layout;
     const random = createRandom(this.seed ^ 0xb1ed5);
     this.wildlifeParams = { ...DEFAULT_WILDLIFE_PARAMS };
-    registerTuning('Wildlife', this.wildlifeParams, WILDLIFE_PARAM_RANGES);
+    registerTuning(TUNE.world, 'Wildlife', this.wildlifeParams, WILDLIFE_PARAM_RANGES);
     const clear = (x, z) =>
       f.tarmacAt(x, z) < 0.05 && f.hedgeDistance(x, z) > 1.2 && !this.world.outbuildings.builtAt(x, z, 2) && !this.world.inBarn(x, z, 3) &&
       Math.hypot(x - L.yard.x, z - L.yard.z) > L.yard.radius;
@@ -11672,7 +11672,7 @@ export class Game {
     const L = this.world.layout;
     const b = L.barn;
     this.catParams = { ...DEFAULT_CAT_PARAMS };
-    registerTuning('Cat', this.catParams, CAT_PARAM_RANGES);
+    registerTuning(TUNE.world, 'Cat', this.catParams, CAT_PARAM_RANGES);
     const world = this.world;
     const f = world.fields;
     const inside = (x, z, m = 0.5) => inBarnWalls(L, x, z, m);
@@ -11836,7 +11836,7 @@ export class Game {
     const world = this.world;
     const f = world.fields;
     this.dogParams = { ...DEFAULT_DOG_PARAMS };
-    registerTuning('Dog', this.dogParams, DOG_PARAM_RANGES);
+    registerTuning(TUNE.world, 'Dog', this.dogParams, DOG_PARAM_RANGES);
     const inside = (x, z, m = 0.5) => inBarnWalls(L, x, z, m);
     const inDoor = (x, z) => inDoorway(L, x, z);
     // A hedge stops her except through a gap with its gate open.
@@ -12090,7 +12090,7 @@ export class Game {
   setUpFence() {
     const fence = createElectricFence(this.world.layout);
     this.fenceParams = { ...DEFAULT_FENCE_PARAMS };
-    registerTuning('Electric fence', this.fenceParams, FENCE_PARAM_RANGES);
+    registerTuning(TUNE.world, 'Electric fence', this.fenceParams, FENCE_PARAM_RANGES);
     this.fence = new ElectricFence(fence, this.fenceParams);
     this.fenceAudio = new FenceAudio(this.audioHub);
     this.thunderAudio = new ThunderAudio(this.audioHub);

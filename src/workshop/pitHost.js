@@ -3,7 +3,7 @@
 // on and the way they walk in and out by the steps (world.standAt, world.detour). ShedView builds it with the pit and shows it with it.
 
 import * as THREE from 'three';
-import { registerTuning } from '../core/tuning.js';
+import { registerTuning, TUNE } from '../core/tuning.js';
 import { buildPitCover } from './shedModels.js';
 import { PitBody } from './pitBody.js';
 import { PitCover, DEFAULT_PIT_COVER_PARAMS, PIT_COVER_PARAM_RANGES } from './pitCover.js';
@@ -42,7 +42,7 @@ export class PitHost {
     const world = game.world;
     this.floorY = world.heightAt(pit.x, pit.z);
     this.cover = new PitCover(coverLength(pit), { ...DEFAULT_PIT_COVER_PARAMS });
-    registerTuning('Inspection pit cover', this.cover.p, PIT_COVER_PARAM_RANGES);
+    registerTuning(TUNE.items, 'Inspection pit cover', this.cover.p, PIT_COVER_PARAM_RANGES);
     this.body = game.RAPIER && game.physics?.createCollider ? new PitBody(game.physics, game.RAPIER, pit, this.floorY) : null;
     // The cover, its own object beside the pit's merged group, in the same frame.
     this.model = buildPitCover(pit);

@@ -3,6 +3,7 @@
 // update() inside the frame guard.
 
 import { GirlHands, GIRL_CONTROLS_PARAMS, GIRL_CONTROLS_PARAM_RANGES } from './girlControls.js';
+import { TUNE } from '../core/tuning.js';
 import { defineFeature, tuningGroup } from '../core/feature.js';
 import { onTarmac } from './tarmac.js';
 
@@ -73,7 +74,7 @@ export const girlControlsFeature = defineFeature({
   stage: 'farm features: controls',
   needs: ['companions', 'player', 'riddenUnit', 'units', 'weather', 'workLight', 'world'],
   field: 'girlControls',
-  tuning: () => [tuningGroup('Girls at the controls', GIRL_CONTROLS_PARAMS, GIRL_CONTROLS_PARAM_RANGES)], // indicators, wet brakes, the lights, the bowl's drain, wipers, fuel tap, hazards
+  tuning: () => [tuningGroup(TUNE.girlsMoving, 'Girls at the controls', GIRL_CONTROLS_PARAMS, GIRL_CONTROLS_PARAM_RANGES)], // indicators, wet brakes, the lights, the bowl's drain, wipers, fuel tap, hazards
   setup: (game) => new GirlControlsHost(game),
   update: (host, frame) => host.update(frame.dt),
 });

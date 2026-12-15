@@ -1,6 +1,6 @@
 import './manual.css';
 import * as THREE from 'three';
-import { registerTuning } from '../core/tuning.js';
+import { registerTuning, TUNE } from '../core/tuning.js';
 import { barnLocal, placeInBarn } from '../world/barn.js';
 import { QUAD_SPECS, EXTRA_SPECS, PLOVER_SPEC, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } from '../vehicle/quadSpecs.js';
 import { DEFAULT_MANUAL_PARAMS, MANUAL_PARAM_RANGES, ManualBook, bookChapters, readGuide, whoTurnsTo, writeGuide, yearsText } from './manual.js';
@@ -30,7 +30,7 @@ export class WorkshopManual {
   constructor(game) {
     this.game = game;
     this.params = { ...DEFAULT_MANUAL_PARAMS };
-    registerTuning('Workshop manual', this.params, MANUAL_PARAM_RANGES);
+    registerTuning(TUNE.items, 'Workshop manual', this.params, MANUAL_PARAM_RANGES);
     this.guide = readGuide(storage()); // the steps on the bench's card and in a job by hand's guide; off, the manual is the only place they are
     this.book = new ManualBook(bookChapters(SPECS, game.rustyUnit?.spec ?? null, this.params)); // the rusty quad's chapter first, when there is one
     this.turnedBy = null; // who last turned it to a job: 'amy', or null when you did

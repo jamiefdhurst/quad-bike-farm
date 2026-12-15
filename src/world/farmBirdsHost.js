@@ -7,7 +7,7 @@ import { FarSounds, farSoundsDue, farmBox, DEFAULT_FAR_SOUND_PARAMS, FAR_SOUND_P
 import { OUTLINE_PLAN, fromPlan } from './layout.js';
 import { FarmBirdsAudio } from '../audio/farmBirdsAudio.js';
 import { FarSoundsAudio } from '../audio/farSoundsAudio.js';
-import { registerTuning } from '../core/tuning.js';
+import { registerTuning, TUNE } from '../core/tuning.js';
 import { createRandom } from '../core/random.js';
 
 export class FarmBirdsHost {
@@ -17,7 +17,7 @@ export class FarmBirdsHost {
     const f = game.world.fields;
     const L = game.world.layout;
     this.params = { ...DEFAULT_FARM_BIRD_PARAMS };
-    registerTuning('Farm birds', this.params, FARM_BIRD_PARAM_RANGES);
+    registerTuning(TUNE.world, 'Farm birds', this.params, FARM_BIRD_PARAM_RANGES);
     const trees = [...(L.hill?.hedgeOaks ?? []), ...L.fieldLandmarks.flatMap((l) => l.trees ?? [])];
     this.birds = new FarmBirds({ spots: songSpots(f.hedges, f.inGap, trees), params: this.params, random: createRandom(game.seed ^ 0xb12d5) });
     this.barn = new BarnBirds({ layout: L, params: this.params, random: createRandom(game.seed ^ 0xba7b1) });
@@ -29,7 +29,7 @@ export class FarmBirdsHost {
     });
     this.audio = new FarmBirdsAudio(game.wildlifeAudio, this.params);
     this.farParams = { ...DEFAULT_FAR_SOUND_PARAMS };
-    registerTuning('Far sounds', this.farParams, FAR_SOUND_PARAM_RANGES);
+    registerTuning(TUNE.world, 'Far sounds', this.farParams, FAR_SOUND_PARAM_RANGES);
     this.far = new FarSounds({ box: farmBox(OUTLINE_PLAN.map(fromPlan)), params: this.farParams, random: createRandom(game.seed ^ 0xfa70f) });
     this.farAudio = new FarSoundsAudio(game.audioHub, this.farParams);
   }

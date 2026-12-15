@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { ExhaustSmoke, DEFAULT_SMOKE_PARAMS } from './exhaustSmoke.js';
 import { Breath, DEFAULT_BREATH_PARAMS, BREATH_PARAM_RANGES } from './coldBreath.js';
-import { registerTuning } from '../core/tuning.js';
+import { registerTuning, TUNE } from '../core/tuning.js';
 
 // Draws breath in the cold (#181): coldBreath.js says when a puff is due, and the exhaust's cold vapour (exhaustSmoke.js),
 // small, white and short-lived, carries it from her mouth into the wind. One set of points for both girls and you, hidden
@@ -22,7 +22,7 @@ export class BreathView {
   constructor(g) {
     this.g = g;
     this.p = { ...DEFAULT_BREATH_PARAMS };
-    registerTuning('Breath in the cold', this.p, BREATH_PARAM_RANGES);
+    registerTuning(TUNE.girlsDo, 'Breath in the cold', this.p, BREATH_PARAM_RANGES);
     this.smoke = new ExhaustSmoke(g.scene, (x, z) => g.world.groundHeightAt(x, z), { ...DEFAULT_SMOKE_PARAMS, ...PUFF });
     this.material = this.smoke.material;
     this.material.uniforms.uLight.value.setScalar(LIGHT);

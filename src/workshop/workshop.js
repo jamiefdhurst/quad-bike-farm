@@ -1,5 +1,5 @@
 import { jetError, leanStarve, jetTrue, jetText, adviceText } from '../engine/jetting.js';
-import { registerTuning } from '../core/tuning.js';
+import { registerTuning, TUNE } from '../core/tuning.js';
 import { FIX_PARTS, PARTS, jetShelfChange } from './spares.js';
 import { hasBattery } from '../items/battery.js';
 import { airText } from '../vehicle/bleeding.js';
@@ -165,7 +165,7 @@ export class Workshop {
     this.unit = null; // the vehicle a job from its parts is being started on (yardRun), only while it starts
     this.fastTime = 0;
     this.fastSaid = false;
-    registerTuning('Toolbox', this.params, TUNE_PARAM_RANGES);
+    registerTuning(TUNE.items, 'Toolbox', this.params, TUNE_PARAM_RANGES);
   }
 
   /** The prompt when you look at a vehicle with the toolbox in your hands: it goes down open by it, and the jobs are on its parts (#1616). */

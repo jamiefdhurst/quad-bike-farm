@@ -13,7 +13,7 @@ import { coatTree, putBack } from './snowCoatView.js';
 import { SnowClear, DEFAULT_SNOW_CLEAR_PARAMS, SNOW_CLEAR_PARAM_RANGES } from './snowClear.js';
 import { SnowClearView } from './snowClearView.js';
 import { groundBounds } from './groundTiles.js';
-import { registerTuning } from '../core/tuning.js';
+import { registerTuning, TUNE } from '../core/tuning.js';
 
 export class WeatherHost {
   constructor(game) {
@@ -23,7 +23,7 @@ export class WeatherHost {
     // grip reads the snow where it is, thinner on a strip the blade has cleared and deeper on its ridge.
     if (game.world?.terrain) {
       game.snowClearParams = { ...DEFAULT_SNOW_CLEAR_PARAMS };
-      registerTuning('Snow clearing', game.snowClearParams, SNOW_CLEAR_PARAM_RANGES);
+      registerTuning(TUNE.world, 'Snow clearing', game.snowClearParams, SNOW_CLEAR_PARAM_RANGES);
       game.snowClear = new SnowClear({ bounds: groundBounds(game.world.layout), params: game.snowClearParams });
       game.snowClearView = new SnowClearView({ grid: game.snowClear, uniforms: game.world.terrain.snowClear });
       game.world.snowCoverAt = (x, z) => this.snowCoverAt(x, z);

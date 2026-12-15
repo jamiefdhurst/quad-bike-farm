@@ -4,7 +4,7 @@
 // (npc/mindsHost.js) builds it, asks it for offers and calls update() each frame inside its own frame guard (game.js is at its ceiling).
 
 import * as THREE from 'three';
-import { registerTuning } from '../core/tuning.js';
+import { registerTuning, TUNE } from '../core/tuning.js';
 import { STRENGTH_KINDS } from '../vehicle/strength.js';
 import { deliveryStop } from '../world/deliveryRoute.js';
 import { MoverWatch, MOVER_WATCH_PARAM_RANGES, watchSpot } from './moverWatch.js';
@@ -15,7 +15,7 @@ export class MoverWatchHost {
   constructor(game, watch = new MoverWatch()) {
     this.g = game;
     this.watch = watch;
-    registerTuning('Watching the mover', watch.p, MOVER_WATCH_PARAM_RANGES);
+    registerTuning(TUNE.girlsDo, 'Watching the mover', watch.p, MOVER_WATCH_PARAM_RANGES);
   }
 
   /**

@@ -5,8 +5,8 @@ import { villageSpots, villageHeard, pubLevel, garageLevel, loudestPart, describ
 import { VillageAudio } from '../src/audio/villageAudio.js';
 import { villageSoundPlaces } from '../src/console/gameHost.js';
 import { DEFAULT_SOUND_PARAMS, SOUND_PARAM_RANGES } from '../src/audio/audioParams.js';
-import { TUNE_CATEGORIES } from '../src/debug/tuneCategories.js';
-import { registerTuning } from '../src/core/tuning.js';
+import { categoryInSource } from './helpers/tuneSource.js';
+import { registerTuning, TUNE } from '../src/core/tuning.js';
 import { buildGameTree } from '../src/console/gameTree.js';
 import { resolve } from '../src/console/shell.js';
 
@@ -111,7 +111,7 @@ describe('Nether Thornby\'s sound (#1027)', () => {
 
   it('has its tunables with ranges in the Tune tab, and its level in the sound\'s', () => {
     for (const k of Object.keys(P)) expect(VILLAGE_SOUND_RANGES[k], k).toHaveLength(3);
-    expect(Object.values(TUNE_CATEGORIES).flat()).toContain('Village sound');
+    expect(categoryInSource('Village sound')).toBe(TUNE.world);
     expect(DEFAULT_SOUND_PARAMS.villageVolume).toBeGreaterThan(0);
     expect(SOUND_PARAM_RANGES.villageVolume).toEqual([0, 0.4, 0.005]);
   });
@@ -119,8 +119,8 @@ describe('Nether Thornby\'s sound (#1027)', () => {
   it('is on the console: its level as tune.sound.villageVolume, the rest under tune.village-sound, and village.sound', () => {
     const sound = { ...DEFAULT_SOUND_PARAMS };
     const bed = { ...P };
-    registerTuning('Sound', sound, SOUND_PARAM_RANGES);
-    registerTuning('Village sound', bed, VILLAGE_SOUND_RANGES);
+    registerTuning(TUNE.world, 'Sound', sound, SOUND_PARAM_RANGES);
+    registerTuning(TUNE.world, 'Village sound', bed, VILLAGE_SOUND_RANGES);
     const host = { units: [], companions: [], weather: {}, villageHost: { describe: () => 'x', describeSound: () => 'the brook 80%' } };
     const tree = buildGameTree(host, {});
     const level = resolve(tree, 'tune.sound.villageVolume');

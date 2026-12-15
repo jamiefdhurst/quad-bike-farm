@@ -4,8 +4,8 @@ import { createWoods } from '../src/world/woods.js';
 import { woodsHeard, owlCalls, pondEdge, travelSpeed, DEFAULT_WOODS_SOUND_PARAMS as P, WOODS_SOUND_RANGES } from '../src/world/woodsBed.js';
 import { WoodsAudio } from '../src/audio/woodsAudio.js';
 import { DEFAULT_SOUND_PARAMS, SOUND_PARAM_RANGES } from '../src/audio/audioParams.js';
-import { TUNE_CATEGORIES } from '../src/debug/tuneCategories.js';
-import { registerTuning } from '../src/core/tuning.js';
+import { categoryInSource } from './helpers/tuneSource.js';
+import { registerTuning, TUNE } from '../src/core/tuning.js';
 import { buildGameTree } from '../src/console/gameTree.js';
 import { resolve } from '../src/console/shell.js';
 
@@ -92,7 +92,7 @@ describe('Hollow Wood\'s sound (#980)', () => {
 
   it('has its tunables with ranges in the Tune tab, and its level in the sound\'s', () => {
     for (const k of Object.keys(P)) expect(WOODS_SOUND_RANGES[k], k).toHaveLength(3);
-    expect(Object.values(TUNE_CATEGORIES).flat()).toContain('Woods sound');
+    expect(categoryInSource('Woods sound')).toBe(TUNE.world);
     expect(DEFAULT_SOUND_PARAMS.woodsVolume).toBeGreaterThan(0);
     expect(SOUND_PARAM_RANGES.woodsVolume).toEqual([0, 0.4, 0.005]);
   });
@@ -100,8 +100,8 @@ describe('Hollow Wood\'s sound (#980)', () => {
   it('is on the console: its level as tune.sound.woodsVolume and the rest under tune.woods-sound', () => {
     const sound = { ...DEFAULT_SOUND_PARAMS };
     const bed = { ...P };
-    registerTuning('Sound', sound, SOUND_PARAM_RANGES);
-    registerTuning('Woods sound', bed, WOODS_SOUND_RANGES);
+    registerTuning(TUNE.world, 'Sound', sound, SOUND_PARAM_RANGES);
+    registerTuning(TUNE.world, 'Woods sound', bed, WOODS_SOUND_RANGES);
     const tree = buildGameTree({ units: [], companions: [], weather: {} }, {});
     const level = resolve(tree, 'tune.sound.woodsVolume');
     expect(level.error).toBeUndefined();

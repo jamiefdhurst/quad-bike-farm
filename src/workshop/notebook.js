@@ -1,6 +1,6 @@
 import './notebook.css';
 import * as THREE from 'three';
-import { registerTuning } from '../core/tuning.js';
+import { registerTuning, TUNE } from '../core/tuning.js';
 import { FINDING_OF_FAULT } from '../npc/wontRide.js';
 import { Logbook, DEFAULT_LOGBOOK_PARAMS, LOGBOOK_PARAM_RANGES, shortName, startingCandidates, startingEntries } from './logbook.js';
 import { buildNotebookModel } from './notebookModel.js';
@@ -19,7 +19,7 @@ export class Notebook {
     this.params = { ...DEFAULT_LOGBOOK_PARAMS };
     this.book = new Logbook(this.params);
     this.told = false; // the one-off toast saying where her notes go
-    registerTuning('Logbook', this.params, LOGBOOK_PARAM_RANGES);
+    registerTuning(TUNE.items, 'Logbook', this.params, LOGBOOK_PARAM_RANGES);
     this.book.day = game.farm?.day ?? 1;
     const amy = game.companions.find((c) => c.character.id === 'amy');
     if (game.farm?.continuing) {

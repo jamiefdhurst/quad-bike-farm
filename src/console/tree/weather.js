@@ -1,0 +1,55 @@
+// The console tree's branches for the day: the weather, the time, the season, ice, wind and mist. A file for each area (#1886);
+// gameTree.js puts them together.
+
+import { SEASONS } from '../../world/seasons.js';
+import { group } from '../shell.js';
+import { WEATHER_KINDS } from '../../world/weather.js';
+import { num, ro, flag, text, choice } from './values.js';
+
+/** @param {import('../gameTree.js').TreeContext} ctx */
+export function weatherBranches({ g }) {
+  const w = () => g.weather;
+  const weather = group(() => ({
+    kind: choice(Object.keys(WEATHER_KINDS), () => w().kind, (v) => g.weatherHost.setKind(v)),
+    rain: num(() => w().rain, (v) => g.weatherHost.setRain(v), 0, 1, '', 'falling now'),
+    snow: num(() => w().snow, (v) => g.weatherHost.setSnow(v), 0, 1, '', 'snowing now'),
+    snowCover: num(() => w().cover, (v) => g.weatherHost.setSnowCover(v), 0, 1, '', 'how far the ground and seats are under snow'),
+    snowTops: ro(() => g.worldSnow?.look.tops ?? 0, '', 'how far roofs, hedge tops, branches and props are under snow (the ground\'s cover times a little more; it shows once a snowy game or snowCover has coated them)'),
+    yardCleared: ro(() => g.weatherHost.yardCleared(), '', 'how much of the yard the RB300\'s snow blade has cleared, 0 to 1 (`plough yard` clears it, `plough fill` fills it in again)'),
+    snowMelt: ro(() => g.worldSnow?.look.wet ?? 0, '', 'how damp the bare roofs and walls look from a melt, 0 to 1'),
+    stream: num(() => g.world.streamLevel.level, (v) => g.setStreamLevel(v), 0, 1, '', 'how high the stream stands, low to full (the ford deepens and runs faster)'),
+    wet: num(() => w().wet, (v) => (w().wet = v), 0, 1, '', 'how wet the ground is'),
+    temperature: num(() => w().temperature, (v) => g.weatherHost.setTemperature(v), -15, 35, '°C'),
+    season: choice(SEASONS, () => g.season, (v) => g.reloadAsSeason(v), 'the season of the farm\'s date (spring, summer, autumn, winter); setting it loads the game again with ?season= (it shapes the weather, the daylight, the ground and the trees)'),
+    date: text(() => g.seasonText(), 'the farm\'s date, its season and the length of the daylight'),
+    autumn: text(() => (g.autumn ? 'an autumn day: turned leaves, conkers, a slippery wood' : 'not an autumn day (set season)'), 'whether it is autumn (decided as the farm loads)'),
+    frost: ro(() => w().frost),
+    roadWet: num(() => g.world.roadWet.value, (v) => g.world.roadWet.set(v), 0, 1, '', 'how wet and shiny the tarmac is (it takes rain at once and dries in the sun and wind, in patches)'),
+    lane: num(() => g.world.wear.laneMean(), (v) => g.world.wear.setLane(v), 0, 1, '', 'how rutted the green lane and the boundary track are, 0 sound to 1 a bog (the lane wears and recovers on its own as well)'),
+    puddleIce: num(() => g.world.puddleIce.thickness[0] ?? 0, (v) => g.world.puddleIce.setAll(v), 0, 1, '', 'how thick the ice is on every puddle (0 open water; it then follows the temperature again)'),
+    breakIce: flag(() => !g.world.puddleIce.thickness.some((_, i) => g.world.puddleIce.isIce(i)), (v) => v && g.world.puddleIce.breakAll(), 'on: every puddle\'s ice breaks now'),
+    pondIce: num(() => Math.max(0, ...g.world.pondIce.thickness), (v) => g.world.pondIce.setAll(v), 0, 1, '', 'how thick the ice is on the ponds (0 open water; it then follows the temperature again)'),
+    breakPondIce: flag(() => !g.world.pondIce.thickness.some((_, i) => g.world.pondIce.isIce(i)), (v) => v && g.world.pondIce.breakAll(), 'on: the ice on every pond breaks now'),
+    riverIce: num(() => Math.max(0, ...g.world.riverIce.thickness), (v) => g.world.riverIce.setAll(v), 0, 1, '', 'how far the ice has grown out from the river\'s and the stream\'s banks (0 none; never the middle; it then follows the temperature again)'),
+    chill: ro(() => w().chill),
+    damp: ro(() => w().damp),
+    band: text(() => w().band),
+    wind: ro(() => w().wind),
+    windNow: ro(() => g.wind.strength),
+    windHeading: num(() => Math.round(((g.wind.heading * 180) / Math.PI + 360) % 360), (v) => g.wind.setHeading((v * Math.PI) / 180), 0, 360, '°', 'the way the wind blows towards, in degrees from south (z) round towards east (x)'),
+    strike: flag(() => g.thunder.flash > 0.05, (v) => v && g.strikeNow(), 'on: a flash of lightning now, somewhere in the hills (thunder follows)'),
+    storm: ro(() => w().storm),
+    gust: flag(() => g.wind.gust > 0.05, (v) => v && g.wind.blowGust(), 'on: a gust now'),
+    time: num(() => g.daylight.hour, (v) => g.weatherHost.setTime(v), 0, 30, 'h', 'time of day, hours after midnight (past 24 is the same night going on)'),
+    clock: text(() => g.daylight.text()),
+    forecast: text(() => g.forecast.describe(g.daylight.hour), 'what the barn board says and what the day will do'),
+    turn: flag(() => !!g.weather.from, (v) => v && g.weatherHost.turnNow(), 'on: the weather turns now (to what the forecast has, else something believable)'),
+    darkness: ro(() => g.daylight.darkness),
+    mist: num(() => g.mist.level, (v) => g.setMist(v), 0, 1, '', 'mist in the barley hollow (setting it holds it there; mistAuto lets the day decide)'),
+    mistAuto: flag(() => g.mist.forced === null, (v) => v && g.setMist(null), 'on: the day decides the mist again'),
+    rainbow: num(() => g.rainbow.strength, (v) => g.setRainbow(v), 0, 1, '', 'a rainbow opposite the sun, which has to be up (setting it holds it there; rainbowAuto lets the weather decide)'),
+    rainbowAuto: flag(() => g.rainbow.forced === null, (v) => v && g.setRainbow(null), 'on: a shower with the sun out decides the rainbow again'),
+  }), 'the day');
+
+  return { weather };
+}
