@@ -107,7 +107,7 @@ import { DrownOut, DROWNOUT_PARAM_RANGES } from './npc/drownOut.js';
 import { Horns, HORN_PARAM_RANGES } from './npc/horns.js';
 import { RiverWatch, RIVER_WATCH_PARAM_RANGES, riverListeners } from './npc/riverWatch.js';
 import { QuarryWatch, QUARRY_WATCH_PARAM_RANGES } from './npc/quarryWatch.js';
-import { PitClimb, PIT_PARAM_RANGES, pitMessage, PIT_ASK_MESSAGE } from './world/pitClimb.js';
+import { PitClimb, PIT_PARAM_RANGES, PIT_ASK_MESSAGE } from './world/pitClimb.js';
 import { farmRestSpots, seatFor, viewpointSpot } from './npc/sitSpots.js';
 import { TractorMount } from './vehicle/tractorMount.js';
 import { UtvMount } from './vehicle/utvMount.js';
@@ -189,18 +189,18 @@ import { Mist, Rainbow, MIST_PARAM_RANGES, RAINBOW_PARAM_RANGES } from './world/
 import { RainbowView } from './effects/rainbowView.js';
 import { BarnFumes, FUMES_PARAM_RANGES } from './world/barnFumes.js';
 import { barnShape, barnFrame, inBarnWalls, inDoorway, outsideDoor, barnLampShare, lightBarn } from './world/barn.js';
-import { Race, RACE_PARAM_RANGES, planLap, YouRun, youOnGrid, pickQuads, racesIn } from './npc/race.js';
+import { Race, RACE_PARAM_RANGES, planLap, pickQuads, racesIn } from './npc/race.js';
 import { DEFAULT_SIGHT_PARAMS, SIGHT_PARAM_RANGES, gatesFoundOpen } from './npc/sights.js';
 import { DEFAULT_OUTING_PARAMS, OUTING_PARAM_RANGES, outingSpots } from './npc/outings.js';
 import { ASK_PATIENCE, askProblems, askLine } from './npc/asking.js';
-import { Drag, DRAG_PARAM_RANGES, onDragGrid, dragRoute } from './npc/drag.js';
+import { Drag, DRAG_PARAM_RANGES, dragRoute } from './npc/drag.js';
 import { buildDragStrip } from './world/dragStrip.js';
 import { HillClimb, CLIMB_PARAM_RANGES, climbGates, climbRoute } from './npc/hillClimb.js';
 import { ConeCourse, ConeField, DEFAULT_CONE_PARAMS, CONE_PARAM_RANGES, coneGates, coneSpots, knockRoute } from './npc/coneCourse.js';
 import { yourAsks, startPrompt } from './npc/yourAsks.js';
 import { Challenges, ColdStartRun, CleanWatch, DEFAULT_CHALLENGE_PARAMS, CHALLENGE_PARAM_RANGES, CHALLENGE_KINDS, judgeLineUp, formatChallenge } from './world/challenges.js';
 import { buildLineUpBays } from './world/lineUpBays.js';
-import { Records, JumpMeasure, DEFAULT_RECORD_PARAMS, RECORD_PARAM_RANGES, RECORD_KINDS, formatValue } from './world/records.js';
+import { Records, DEFAULT_RECORD_PARAMS, RECORD_PARAM_RANGES, RECORD_KINDS, formatValue } from './world/records.js';
 import { LAYOUT, stripFrame, stripPoint } from './world/layout.js';
 import { dealtLayout } from './world/quarry.js';
 import { dealNeighbourVehicles } from './world/neighbourFarm.js';
@@ -254,7 +254,7 @@ import { Achievements, DEFAULT_ACHIEVEMENT_PARAMS, ACHIEVEMENT_PARAM_RANGES } fr
 import { paginate } from './achievements/pages.js';
 import { Discoveries, stallDiscovery, prankDiscovery } from './achievements/discoveries.js';
 import { achievementSnapshot, placesAt } from './achievements/snapshot.js';
-import { buildStartLine, buildClimbCones, buildClimbFlags, buildConeCourse, layCone, nearestTrackFraction } from './world/startLine.js';
+import { buildStartLine, buildClimbCones, buildClimbFlags, buildConeCourse, nearestTrackFraction } from './world/startLine.js';
 import { Places, PLACE_PARAM_RANGES, isFine, nearestSpot, restStay } from './npc/places.js';
 import { dozeStay } from './npc/dozing.js';
 import { SnoreAudio } from './audio/snoreAudio.js';
@@ -1195,23 +1195,17 @@ export class Game {
     this.helmetSeen = {}; // girl id -> where her loose helmet was last drawn, so it is only moved when it changes
     this.gogglesOverlay = new GogglesOverlay();
     this.convoy = new Convoy(); // follow the leader, swapping places (npc/convoy.js)
-    this.convoyIdle = {};
     this.race = new Race();
-    this.raceIdle = {}; // seconds each racer has been doing nothing about it
     this.asking = null; // you asking for a race, drag run or climb, until they set off or run out of time (askGirls, npc/asking.js)
     this.lastAsk = null; // why the last ask came to nothing, in words, for the panel
     this.raceStart = nearestTrackFraction(this.world.track, this.world.layout.yard.x, this.world.layout.yard.z);
     buildStartLine(this.scene, (x, z) => this.world.heightAt(x, z), this.world.track, this.raceStart, this.world.layout.trackHalfWidth);
     this.drag = new Drag(); // a drag race down the straight, against one girl (npc/drag.js)
-    this.dragIdle = 0; // seconds the girl racing you has been doing nothing about it
-    this.dragBlipSaid = false;
     buildDragStrip(this.scene, (x, z) => this.world.heightAt(x, z), this.world.layout.dragStrip);
     this.records = new Records(this.farm.day); // the bests, kept from day to day, on the barn's chalkboard (world/records.js)
     this.recordParams = { ...DEFAULT_RECORD_PARAMS };
-    this.jumpMeasures = new Map(); // quad -> JumpMeasure, for whoever is on it
     this.climbGates = climbGates(this.world.layout.hill.climb);
     this.hillClimb = new HillClimb(this.climbGates, undefined, createRandom(this.seed ^ 0x5c1b)); // timed runs up the hill pasture (npc/hillClimb.js)
-    this.climbIdle = 0; // seconds the girl climbing has been doing nothing about it
     buildClimbCones(this.scene, (x, z) => this.world.heightAt(x, z), this.climbGates);
     registerTuning(TUNE.girlsDo, 'Hill climb', this.hillClimb.p, CLIMB_PARAM_RANGES);
     // The pit climb: your timed run up the gravel pit's climb wall (world/pitClimb.js), on the board beside the hill climb.
@@ -1227,7 +1221,6 @@ export class Game {
     this.coneCourse = new ConeCourse(this.coneGates, { ...DEFAULT_CONE_PARAMS }, createRandom(this.seed ^ 0x3c0e));
     this.coneField = new ConeField(coneSpots(this.coneGates), this.coneCourse.p);
     this.coneView = buildConeCourse(this.scene, (x, z) => this.world.heightAt(x, z), this.coneField.cones);
-    this.coneIdle = 0; // seconds the girl on the course has been doing nothing about it
     this.coneKnocking = false; // the girl running it means to knock the cones (Jess, now and then)
     this.coneProxy = new THREE.Mesh(new THREE.BoxGeometry(3, 1.4, 3), new THREE.MeshBasicMaterial({ visible: false })); // look at it and press E to stand them up
     this.coneProxy.position.set(this.coneGates[0].x, this.world.heightAt(this.coneGates[0].x, this.coneGates[0].z) + 0.7, this.coneGates[0].z);
@@ -8698,37 +8691,6 @@ export class Game {
     return true;
   }
 
-  updateJumps(dt) {
-    const ramp = this.world.layout.jumpRamp;
-    if (!ramp) return;
-    const byId = Object.fromEntries(this.companions.map((c) => [c.character.id, c]));
-    const jumper = this.companions.find((c) => c.fsm.is('driving') && c.drive?.jump);
-    // New landings: the jumper has her own thing to say, the other girl rates it a moment later.
-    for (const c of this.companions) {
-      const run = c.fsm.is('driving') ? c.drive?.jump?.run : null;
-      if (!run) {
-        c.jumpSeen = 0;
-        continue;
-      }
-      for (; (c.jumpSeen ?? 0) < run.results.length; c.jumpSeen = (c.jumpSeen ?? 0) + 1) {
-        const r = run.results[c.jumpSeen];
-        this.jumpWatch.landed(c.character.id, r.rating);
-        this.lastJump = { girl: c.character.id, ...r };
-        c.voice.say(`jumpLand_${r.rating}`, { urgent: true, force: r.rating === 'bail' });
-      }
-    }
-    const girls = this.companions.map((c) => ({
-      id: c.character.id,
-      free: c.availability().free,
-      distance: Math.hypot(c.root.position.x - ramp.x, c.root.position.z - ramp.z),
-    }));
-    for (const e of this.jumpWatch.update(dt, { jumper: jumper?.character.id ?? null, girls })) {
-      const c = byId[e.girl];
-      if (e.type === 'rate') c.voice.say(`jumpRate_${e.rating}`, { urgent: true });
-      else if (e.type === 'turn') this.sendToRamp(c, 'jumpTurn');
-    }
-  }
-
   /** Sends a girl (who is stood about) to take a quad to the ramp; `asked` for the debug panel's, where soft jobs give way. Returns whether she went. */
   sendToRamp(c, line, { asked = false } = {}) {
     if (!c.fsm.is('idle')) return false;
@@ -8771,39 +8733,6 @@ export class Game {
     for (const e of this.tarmacWatch.update(dt, { you, girls })) byId[e.girl].voice.say(e.type === 'egg' ? 'roadEgg' : 'roadScold', { urgent: true });
   }
 
-  // Doughnuts ----------------------------------------------------------------
-
-  updateDoughnuts(dt) {
-    const spinner = this.companions.find((c) => c.fsm.is('driving') && c.drive?.doughnut?.spinning);
-    const girls = this.companions.map((c) => ({
-      id: c.character.id,
-      free: c.availability().free,
-      distance: spinner ? c.root.position.distanceTo(spinner.root.position) : Infinity,
-    }));
-    const byId = Object.fromEntries(this.companions.map((c) => [c.character.id, c]));
-    for (const e of this.doughnutWatch.update(dt, { spinner: spinner?.character.id ?? null, girls })) {
-      const c = byId[e.girl];
-      if (e.type === 'watch') c.voice.say('doughnutWatch', { urgent: true });
-      else if (e.type === 'join') {
-        c.voice.say('doughnutJoin', { force: true });
-        this.later.add(2.5, () => {
-          const quads = this.girlUnits.filter((u) => this.freeToTake(c, u)).map((u) => u.quad);
-          const quad = quads.find((q) => c.ownsQuad(q)) ?? quads[0];
-          const plan = c.availability().free && c.doughnutPlan(1.3); // still free when she goes
-          if (quad && plan) c.requestDrive(quad, { doughnut: plan });
-        });
-      }
-    }
-    // The ground a quad has been torn up with stays marked for a good while, not the usual forty seconds.
-    for (const u of this.girlUnits) {
-      if (u.quad.churn > 0 && !u.torn) {
-        u.torn = true;
-        u.mud.ruts.uniforms.uGrassLife.value = 240;
-        u.mud.ruts.uniforms.uGrassAlpha.value = 0.5;
-      }
-    }
-  }
-
   // Follow the leader --------------------------------------------------------
 
   /** What follow the leader needs to know (npc/convoy.js): who is free, which quads each could take, and whether anything else is on. */
@@ -8833,50 +8762,6 @@ export class Game {
     } else if (e.type === 'end') {
       for (const c of this.companions) if (c.fsm.is('driving') && c.drive && !c.drive.done) c.drive.endActivity();
     }
-  }
-
-  updateConvoy(dt, ridden) {
-    const byId = Object.fromEntries(this.companions.map((c) => [c.character.id, c]));
-    this.updateRaceYou(dt, ridden);
-    const cv = this.convoy;
-    // A girl who has stopped or finished driving ends it for both: nobody is left leading nobody.
-    if (cv.active) {
-      for (const id of Object.keys(cv.picks ?? {})) {
-        const c = byId[id];
-        const busy = c.fsm.is('walking', 'mounting', 'driving', 'shuffling') || (cv.phase === 'forming' && c.fsm.is('dismounting'));
-        this.convoyIdle[id] = busy ? 0 : (this.convoyIdle[id] ?? 0) + dt;
-        const lost = c.drive?.done || this.convoyIdle[id] > 4 || (c.fsm.is('driving') && c.quad.rider);
-        if (lost) {
-          cv.stand();
-          for (const o of this.companions) if (o.fsm.is('driving') && o.drive && !o.drive.done) o.drive.stop('bored');
-          break;
-        }
-        if (cv.phase === 'forming') {
-          const driving = c.fsm.is('driving') && c.drive && ['drive', 'settle'].includes(c.drive.phase) && (id !== cv.leader || c.drive.phase === 'drive');
-          if (driving) cv.ready(id);
-        }
-      }
-      // The follower has got ahead: they swap.
-      const f = byId[cv.follower];
-      if (cv.phase === 'running' && cv.passing && f?.drive?.pass?.phase === 'waiting') {
-        const order = cv.passed();
-        const nl = byId[order.leader];
-        const ol = byId[order.follower];
-        // The old leader follows the new one, who carries on in her own loops.
-        ol.drive.follow = () => nl.quad;
-        ol.drive.pass = null;
-        ol.drive.waypoints = [];
-        nl.drive.follow = null;
-        nl.drive.pass = null;
-        nl.drive.waypoints = [];
-        nl.drive.index = 0;
-        nl.drive.driveFor = 1e6;
-        this.convoySwapped = { front: order.leader, back: order.follower };
-      } else if (cv.phase === 'running' && cv.passing && f?.drive && !f.drive.pass) {
-        cv.passFailed();
-      }
-    } else this.convoyIdle = {};
-    for (const e of cv.update(dt, this.convoyContext(ridden))) this.handleConvoyEvent(e);
   }
 
   // Racing ------------------------------------------------------------------
@@ -8927,34 +8812,6 @@ export class Game {
       cones: within(this.coneGates[0], this.coneCourse.p.nearStart),
       drag: this.dragYou(ridden).near,
     };
-  }
-
-  /** Your part in a race: lined up on the grid, then your lap judged (npc/race.js). */
-  updateRaceYou(dt, ridden) {
-    const race = this.race;
-    if (!race.active || !race.picks?.you) return void (this.youRun = null);
-    const q = ridden?.quad;
-    const line = this.world.track.sample(this.raceStart);
-    const dist = q ? Math.hypot(q.position.x - line.x, q.position.z - line.z) : Infinity;
-    if (race.phase === 'gather' || race.phase === 'countdown') {
-      // Once lined up you may roll a little on a slope; the count-down only drops you if you really move off.
-      const speed = q ? (race.ready.has('you') && Math.abs(q.forwardSpeed) < 2 ? 0 : q.forwardSpeed) : 9;
-      const on = !!q && ridden.id === race.picks.you && youOnGrid({ dist, speed, yaw: q.yaw }, Math.atan2(line.tx, line.tz), race.p);
-      if (on && !race.ready.has('you')) {
-        race.grid('you');
-        this.hud.toast('On the line. Waiting for the girls', 2);
-      } else if (!on) race.ungrid('you');
-    } else if (race.phase === 'race') {
-      this.youRun ??= new YouRun(this.raceStart, race.p);
-      this.youClock = (this.youClock ?? 0) + dt;
-      if (this.youClock < 0.2) return;
-      const step = this.youClock;
-      this.youClock = 0;
-      const u = q ? nearestTrackFraction(this.world.track, q.position.x, q.position.z) : this.raceStart;
-      const verdict = this.youRun.update(step, { riding: !!q && ridden.id === race.picks.you, running: !!q && q.engine.isRunning, u, distToLine: dist });
-      if (verdict === 'finish') race.finish('you');
-      else if (verdict === 'out') race.abort('you');
-    }
   }
 
   /**
@@ -9142,22 +8999,6 @@ export class Game {
     }
   }
 
-  updateRace(dt, ridden) {
-    if (this.drag.active && !this.race.active) return; // one race at a time
-    const byId = Object.fromEntries(this.companions.map((c) => [c.character.id, c]));
-    // A racer who has stopped doing anything about it (told to do something else, say) is out, rather than holding it up.
-    if (this.race.active && this.race.phase !== 'over') {
-      for (const id of Object.keys(this.race.picks ?? {})) {
-        const c = byId[id];
-        if (!c) continue; // you
-        const busy = c.fsm.is('walking', 'mounting', 'driving', 'shuffling', 'dismounting', 'resting', 'seated', 'starting', 'cranking') || !!c.drive?.race;
-        this.raceIdle[id] = busy ? 0 : (this.raceIdle[id] ?? 0) + dt;
-        if (this.raceIdle[id] > 4) this.race.abort(id);
-      }
-    } else this.raceIdle = {};
-    for (const e of this.race.update(dt, this.raceContext(ridden))) this.handleRaceEvent(e);
-  }
-
   // Drag racing --------------------------------------------------------------
 
   /** Where you are for the drag race: on a quad or not, how near the start line, how still, your throttle and which side of the strip's middle. */
@@ -9186,23 +9027,6 @@ export class Game {
   /** The route for a girl in the drag race: the staging point behind the line, her grid point, then down the strip and past the finish. */
   dragRoute(lane) {
     return dragRoute(this.world.layout.dragStrip, lane, this.drag.p.gridBack);
-  }
-
-  /** Your part in the drag race: lined up on your side of the grid, then how far down the strip you are. */
-  updateDragYou(ridden) {
-    const drag = this.drag;
-    if (drag.phase !== 'gather' && drag.phase !== 'countdown') return;
-    const q = ridden?.quad;
-    const s = this.world.layout.dragStrip;
-    const point = stripPoint(s, -drag.p.gridBack, -drag.lane * drag.p.laneOffset);
-    const dist = q ? Math.hypot(q.position.x - point.x, q.position.z - point.z) : Infinity;
-    // Once lined up you may roll a little on a slope; the count-down only drops you if you really move off.
-    const speed = q ? (drag.ready.has('you') && Math.abs(q.forwardSpeed) < 2 ? 0 : q.forwardSpeed) : 9;
-    const on = !!q && ridden.id === drag.picks.you && onDragGrid({ dist, speed, yaw: q.yaw }, s.yaw, drag.p);
-    if (on && !drag.ready.has('you')) {
-      drag.grid('you');
-      this.hud.toast('On the line. Waiting for her', 2);
-    } else if (!on) drag.ungrid('you');
   }
 
   /** What the drag challenge needs to know to offer it (npc/drag.js): who is free, which quads each could take, and you. */
@@ -9236,80 +9060,6 @@ export class Game {
     });
   }
 
-  updateDrag(dt, ridden) {
-    const drag = this.drag;
-    const s = this.world.layout.dragStrip;
-    const byId = Object.fromEntries(this.companions.map((c) => [c.character.id, c]));
-    const asked = this.asking?.kind === 'drag';
-    const girls = this.askedGirls(asked);
-    const options = this.askedOptions(ridden, asked);
-    // The girl racing you has stopped doing anything about it (told to do something else, say): she's out.
-    if (drag.active && drag.phase !== 'over' && drag.girl) {
-      const c = byId[drag.girl];
-      const busy = c.fsm.is('walking', 'mounting', 'driving', 'shuffling', 'dismounting', 'resting', 'seated', 'starting', 'cranking') || !!c.drive?.race;
-      this.dragIdle = busy ? 0 : this.dragIdle + dt;
-      if (this.dragIdle > 4) drag.abort(drag.girl);
-    } else this.dragIdle = 0;
-    if (!drag.active) this.dragBlipSaid = false;
-    else if (drag.phase === 'blip' && !this.dragBlipSaid) {
-      this.dragBlipSaid = true;
-      byId[drag.girl]?.voice.say('dragBlip', { force: true });
-    }
-    this.updateDragYou(ridden);
-    const along = {};
-    if (drag.phase === 'countdown' || drag.phase === 'race') {
-      const mine = ridden?.quad;
-      if (mine) along.you = stripFrame(s, mine.position.x, mine.position.z).along;
-      const spec = drag.picks?.[drag.girl];
-      const hers = this.girlUnits.find((u) => u.id === spec)?.quad;
-      if (hers) along[drag.girl] = stripFrame(s, hers.position.x, hers.position.z).along;
-    }
-    const race = (id, lane, spec) => ({
-      route: this.dragRoute(lane),
-      gridIndex: 1,
-      assistYaw: s.yaw,
-      cruise: 30, // flat out: the quad's power decides
-      throttle: 1,
-      keepDriving: Math.random() < this.race.p.keepRidingChance,
-      go: () => drag.go(),
-      alive: () => drag.active,
-      onGrid: () => drag.grid(id),
-      onFinish: () => drag.finish(id),
-      onAbort: () => drag.abort(id),
-    });
-    for (const e of drag.update(dt, { girls, options, claims: this.ownership.claims, busy: this.race.active, you: this.dragYou(ridden), along, length: s.length })) {
-      if (e.type === 'approach') this.dragApproach(e, ridden);
-      else if (e.type === 'chicken') byId[e.girl]?.voice.say('dragChicken', { force: true });
-      else if (e.type === 'invite') {
-        const c = byId[e.girl];
-        c.voice.say(e.blipped ? 'dragAccepted' : 'dragAsked', { force: true });
-        this.hud.toast('Drag race: line up on your side of the start line, pointing along the strip', 4);
-        const r = race(e.girl, e.lane * drag.p.laneOffset);
-        const quad = this.girlUnits.find((u) => u.id === e.picks[e.girl]).quad;
-        if (c.fsm.is('driving') && c.drive && c.quad === quad) c.drive.reroute(r);
-        else this.sendToDrive(c, quad, { race: r });
-      } else if (e.type === 'countdown') byId[drag.girl]?.voice.say('dragCount', { force: true });
-      else if (e.type === 'falseStart') {
-        byId[e.girl]?.voice.say('dragFalseStart', { force: true });
-        this.hud.toast('False start. Back on the line', 2.5);
-      } else if (e.type === 'go') this.hud.toast('Go!', 1.2);
-      else if (e.type === 'finish') {
-        this.noteRecord('drag', e.id, e.time, drag.picks?.[e.id]);
-        if (e.id === 'you') {
-          this.achievements.note('drags');
-          if (e.place === 1) this.achievements.note('dragWins');
-        }
-        if (e.id === 'you') this.hud.toast(e.place === 1 ? 'You won!' : 'She won', 3);
-        else if (e.place === 1) byId[e.id]?.voice.say('dragWin', { force: true });
-        else this.later.add(2, () => byId[e.id]?.voice.say('dragLose', { force: true }));
-        this.noteOutcome(e.id, e.place === 1 ? 'dragWon' : 'dragLost');
-      } else if (e.type === 'out') {
-        if (e.id === 'you') this.hud.toast('You are out of the race', 2.5);
-        else byId[e.id]?.voice.say('dragOut', { force: true });
-      } else if (e.type === 'cancel') this.hud.toast('Drag race called off', 2);
-    }
-  }
-
 
   // Records and the hill climb --------------------------------------------------
 
@@ -9326,42 +9076,7 @@ export class Game {
     return r;
   }
 
-  /** Longest jump: whoever is on a quad is measured from take-off to landing, and a good one goes to the board. */
-  updateJumpRecords(dt, ridden) {
-    const units = new Set([...this.girlUnits, ridden].filter(Boolean));
-    for (const u of units) {
-      const q = u.quad;
-      const driver = this.companions.find((c) => c.quad === q && c.fsm.is('driving'));
-      const who = ridden === u ? 'you' : driver?.character.id;
-      let m = this.jumpMeasures.get(q);
-      if (!who) {
-        m?.reset();
-        continue;
-      }
-      if (!m) this.jumpMeasures.set(q, (m = new JumpMeasure(this.recordParams)));
-      const j = m.update(dt, { airborne: !!q.airborne, x: q.position.x, z: q.position.z });
-      if (!j) continue;
-      if (who === 'you') this.hud.toast(`Jump: ${j.distance.toFixed(1)} m`, 2);
-      this.noteRecord('jump', who, j.distance, u.id);
-    }
-  }
-
   // The challenges on the chalkboard --------------------------------------------
-
-  /** Each frame: which quads have run today, the cold-start clock, and whether your climb is staying clean. */
-  updateChallenges(dt, ridden) {
-    for (const u of this.girlUnits) if (u.engine.isRunning) this.ranToday.add(u.id);
-    if (this.coldRun.active) {
-      const verdict = this.coldRun.update(dt, this.girlUnits.filter((u) => u.engine.isRunning).map((u) => u.id));
-      if (verdict === 'done') this.finishChallenge('coldStart', this.coldRun.time);
-      else if (verdict === 'out') this.hud.toast(`Cold start: out of time, ${this.coldRun.left.size} still to start`, 4);
-    }
-    const run = this.hillClimb.runs.you;
-    if (run?.state === 'running') {
-      const q = ridden?.quad;
-      this.cleanWatch.update({ running: !!q?.engine.isRunning, tipped: !!q?.isTipped });
-    }
-  }
 
   /** The quads that are cold: not run since the day began. */
   coldQuadIds() {
@@ -9476,96 +9191,10 @@ export class Game {
     });
   }
 
-  updateClimb(dt, ridden) {
-    const hc = this.hillClimb;
-    const byId = Object.fromEntries(this.companions.map((c) => [c.character.id, c]));
-    const at = {};
-    const q = ridden?.quad;
-    if (q) at.you = { x: q.position.x, z: q.position.z, riding: true, running: q.engine.isRunning };
-    else if (hc.runs.you) at.you = { x: this.player.position.x, z: this.player.position.z, riding: false, running: false };
-    if (hc.active) {
-      const c = byId[hc.girl];
-      const quad = this.girlUnits.find((u) => u.id === hc.pick)?.quad;
-      if (c && quad) {
-        const mine = c.quad === quad && c.fsm.is('driving');
-        at[hc.girl] = { x: quad.position.x, z: quad.position.z, riding: mine, running: quad.engine.isRunning };
-        // She has stopped doing anything about it (told to do something else): out.
-        const busy = c.fsm.is('walking', 'mounting', 'driving', 'shuffling', 'dismounting', 'resting', 'seated', 'starting', 'cranking') || !!c.drive?.race;
-        this.climbIdle = busy ? 0 : this.climbIdle + dt;
-        if (this.climbIdle > 4) hc.abort(hc.girl);
-      } else hc.abort(hc.girl);
-    } else this.climbIdle = 0;
-    const girl = hc.girl;
-    const pick = hc.pick;
-    for (const e of hc.update(dt, { at })) {
-      const quadId = e.id === 'you' ? ridden?.id : pick;
-      if (e.type === 'start' && e.id === 'you') {
-        this.cleanWatch.reset();
-        this.hud.toast('Go!', 1.2);
-      }
-      else if (e.type === 'gate' && e.id === 'you') this.hud.toast(e.gatesLeft > 1 ? 'Gate' : 'Gate. The finish cones are next', 1.2);
-      else if (e.type === 'out') {
-        if (e.id === 'you') this.hud.toast('Hill climb: you are out', 2.5);
-        else byId[e.id]?.voice.say('climbOut', { force: true });
-      } else if (e.type === 'finish') this.finishClimb(e, quadId, byId, girl);
-    }
-  }
-
   /** You ask to be timed up the gravel pit's wall (Enter by the cones on its floor): the clock runs when you ride through them. */
   askForPit() {
     this.pitClimb.arm();
     this.hud.toast(PIT_ASK_MESSAGE, 5);
-  }
-
-  /** Your pit climb: the clock, the gate, the finish and the time to the board (world/pitClimb.js). */
-  updatePitClimb(dt, ridden) {
-    const pc = this.pitClimb;
-    if (!pc) return;
-    const q = ridden?.quad;
-    let at = null;
-    if (q) at = { x: q.position.x, z: q.position.z, riding: true, running: q.engine.isRunning };
-    else if (pc.run) at = { x: this.player.position.x, z: this.player.position.z, riding: false, running: false };
-    for (const e of pc.update(dt, at)) {
-      if (e.type === 'finish') this.finishPitClimb(e, ridden);
-      else this.hud.toast(pitMessage(e), e.type === 'out' ? 2.5 : 1.2);
-    }
-  }
-
-  /** You have been through the finish cones over the lip: the time to the board, and whoever is near the top says something. */
-  finishPitClimb(e, ridden) {
-    const r = this.noteRecord('pit', 'you', e.time, ridden?.id);
-    this.achievements.note('pitClimbs');
-    this.hud.toast(pitMessage(e, r), 4);
-    const top = this.pitGates[this.pitGates.length - 1];
-    const timer = this.companions
-      .filter((c) => c.availability().canRemark && Math.hypot(c.root.position.x - top.x, c.root.position.z - top.z) < 45)
-      .sort((a, b) => Math.hypot(a.root.position.x - top.x, a.root.position.z - top.z) - Math.hypot(b.root.position.x - top.x, b.root.position.z - top.z))[0];
-    timer?.voice.say(r.record ? 'pitRecord' : 'pitYou', { force: true });
-  }
-
-  /** Someone has been through the finish cones: the time to the board, and what is said. */
-  finishClimb(e, quadId, byId, girl) {
-    const r = this.noteRecord('climb', e.id, e.time, quadId);
-    const time = formatValue('climb', e.time);
-    if (e.id !== 'you') {
-      this.noteOutcome(e.id, r.record ? 'climbRecord' : 'climbDone');
-      byId[e.id]?.voice.say(r.record ? 'climbRecord' : 'climbDone', { force: true });
-      return;
-    }
-    this.achievements.note('climbs');
-    const clean = this.cleanWatch.clean ? this.noteChallenge('cleanClimb', e.time) : null;
-    this.hud.toast(`Hill climb: ${time}${r.record ? '. A record!' : r.quadBest ? '. Your best on this quad' : ''}${clean ? `. A clean run${clean.best ? ', your best' : ''}` : ''}`, 4);
-    // Whoever is near the top has timed you.
-    const top = this.climbGates[this.climbGates.length - 1];
-    const near = this.companions
-      .filter((c) => c.availability().canRemark && Math.hypot(c.root.position.x - top.x, c.root.position.z - top.z) < 40)
-      .sort((a, b) => Math.hypot(a.root.position.x - top.x, a.root.position.z - top.z) - Math.hypot(b.root.position.x - top.x, b.root.position.z - top.z))[0];
-    const timer = near ?? null;
-    if (timer) timer.voice.say(r.record ? 'climbYouRecord' : 'climbYou', { force: true });
-    if (r.record && r.previous && r.previous.who !== 'you') {
-      const loser = byId[r.previous.who];
-      if (loser && loser !== timer) this.later.add(2.5, () => loser.voice.say('climbYouRecord', { force: true }));
-    }
   }
 
   // Amy's cone course -----------------------------------------------------------
@@ -9613,90 +9242,6 @@ export class Game {
         onAbort: () => cc.abort(e.girl),
       },
     });
-  }
-
-  updateCones(dt, ridden) {
-    const cc = this.coneCourse;
-    const byId = Object.fromEntries(this.companions.map((c) => [c.character.id, c]));
-    const at = {};
-    const q = ridden?.quad;
-    if (q) at.you = { x: q.position.x, z: q.position.z, riding: true, running: q.engine.isRunning };
-    else if (cc.runs.you) at.you = { x: this.player.position.x, z: this.player.position.z, riding: false, running: false };
-    if (cc.active) {
-      const c = byId[cc.girl];
-      const quad = this.girlUnits.find((u) => u.id === cc.pick)?.quad;
-      if (c && quad) {
-        const mine = c.quad === quad && c.fsm.is('driving');
-        at[cc.girl] = { x: quad.position.x, z: quad.position.z, riding: mine, running: quad.engine.isRunning };
-        const busy = c.fsm.is('walking', 'mounting', 'driving', 'shuffling', 'dismounting', 'resting', 'seated', 'starting', 'cranking') || !!c.drive?.race;
-        this.coneIdle = busy ? 0 : this.coneIdle + dt;
-        if (this.coneIdle > 4) cc.abort(cc.girl);
-      } else cc.abort(cc.girl);
-    } else this.coneIdle = 0;
-
-    // The cones go over under whoever is moving through them.
-    const things = [];
-    const seen = new Set();
-    const add = (quad, id) => {
-      if (!quad || seen.has(quad)) return;
-      seen.add(quad);
-      things.push({ id, x: quad.position.x, z: quad.position.z, speed: Math.abs(quad.forwardSpeed) });
-    };
-    add(q, 'you');
-    for (const u of this.girlUnits) add(u.quad, this.companions.find((c) => c.quad === u.quad && c.fsm.is('driving'))?.character.id ?? null);
-    for (const c of this.companions) if (c.fsm.is('walking')) things.push({ id: c.character.id, x: c.root.position.x, z: c.root.position.z, speed: 1.4, foot: true });
-    for (const h of this.coneField.hit(things)) {
-      if (h.id) cc.hit(h.id);
-      if (h.id === 'you' && cc.runs.you?.state === 'running') this.hud.toast('Cone down', 0.8);
-    }
-    const tidied = this.coneField.update(dt);
-    this.coneField.cones.forEach((c, i) => layCone(this.coneView.cones[i], c.fall, c.dx, c.dz));
-    if (tidied) this.sayConeTidy(byId);
-
-    const girl = cc.girl;
-    const pick = cc.pick;
-    const knocking = this.coneKnocking;
-    for (const e of cc.update(dt, { at })) {
-      const quadId = e.id === 'you' ? ridden?.id : pick;
-      if (e.type === 'start' && e.id === 'you') this.hud.toast('Go!', 1.2);
-      else if (e.type === 'gate' && e.id === 'you') this.hud.toast(e.gatesLeft > 1 ? 'Gate' : 'Gate. The finish cones are next', 1);
-      else if (e.type === 'out') {
-        if (e.id === 'you') this.hud.toast('Cone course: you are out', 2.5);
-        else byId[e.id]?.voice.say('coneOut', { force: true });
-        this.coneField.tidySoon();
-      } else if (e.type === 'finish') this.finishCones(e, quadId, byId, knocking);
-    }
-  }
-
-  /** Amy stands the cones up, saying so if she is about. */
-  sayConeTidy(byId) {
-    const amy = byId.amy;
-    if (amy?.availability().canRemark) amy.voice.say('coneTidy', { force: true });
-  }
-
-  /** Someone has been through the finish cones: the score to the board, and what is said. */
-  finishCones(e, quadId, byId, knocking) {
-    const r = this.noteRecord('cones', e.id, e.time, quadId);
-    const clean = e.cones === 0 && e.misses === 0;
-    this.coneField.tidySoon();
-    if (e.id !== 'you') {
-      this.noteOutcome(e.id, clean && !knocking ? 'conesClean' : 'conesMessy');
-      byId[e.id]?.voice.say(r.record ? 'coneRecord' : clean && !knocking ? 'coneClean' : 'coneDone', { force: true });
-      return;
-    }
-    this.achievements.note('coneRuns');
-    if (clean) this.achievements.note('coneClean');
-    const extra = [e.cones ? `${e.cones} cone${e.cones > 1 ? 's' : ''} down` : '', e.misses ? `${e.misses} gate${e.misses > 1 ? 's' : ''} missed` : ''].filter(Boolean).join(', ');
-    this.hud.toast(`Cone course: ${formatValue('cones', e.time)}${extra ? ` (${extra})` : ', a clean round'}${r.record ? '. A record!' : r.quadBest ? '. Your best on this vehicle' : ''}`, 5);
-    const end = this.coneGates[this.coneGates.length - 1];
-    const timer = this.companions
-      .filter((c) => c.availability().canRemark && Math.hypot(c.root.position.x - end.x, c.root.position.z - end.z) < 40)
-      .sort((a, b) => Math.hypot(a.root.position.x - end.x, a.root.position.z - end.z) - Math.hypot(b.root.position.x - end.x, b.root.position.z - end.z))[0];
-    if (timer) timer.voice.say(r.record ? 'coneYouRecord' : 'coneYou', { force: true });
-    if (r.record && r.previous && r.previous.who !== 'you') {
-      const loser = byId[r.previous.who];
-      if (loser && loser !== timer) this.later.add(2.5, () => loser.voice.say('coneYouRecord', { force: true }));
-    }
   }
 
   // Pranks -----------------------------------------------------------------
@@ -10671,9 +10216,9 @@ export class Game {
     this.guard.run('updateSeatSlams', () => this.updateSeatSlams());
     if (auto) this.guard.run('updateKeepAlive', () => this.updateKeepAlive(dt));
     if (auto) this.guard.run('updateHeadStart', () => this.updateHeadStart(dt, ridden));
-    this.guard.run('updateDoughnuts', () => this.updateDoughnuts(dt));
+    this.features.run('farm features: doughnuts', fs, this.guard, this);
     this.guard.run('updateTarmac', () => this.updateTarmac(dt));
-    this.guard.run('updateJumps', () => this.updateJumps(dt));
+    this.features.run('farm features: jumps', fs, this.guard, this);
     if (auto) this.guard.run('updateNicking', () => this.updateNicking(dt, ridden));
     if (auto || this.tea.forced) this.guard.run('updateTea', () => this.updateTea(dt, ridden));
     this.guard.run('updateLooseMugs', () => this.updateLooseMugs(dt));
@@ -10702,16 +10247,10 @@ export class Game {
     this.guard.run('updateFence', () => this.updateFence(dt));
     this.features.run('farm features: lane', fs, this.guard, this);
     this.guard.run('updateRecall', () => this.updateRecall(dt));
-    if (!this.recalling && (auto || this.convoy.active || this.convoy.forced)) this.guard.run('updateConvoy', () => this.updateConvoy(dt, ridden));
+    this.features.run('farm features: convoy', fs, this.guard, this);
     this.guard.run('updateDashReading', () => this.updateDashReading(dt, ridden));
     this.guard.run('updateAsk', () => this.updateAsk(dt, ridden));
-    if (!this.recalling && (auto || this.race.active || this.race.forced)) this.guard.run('updateRace', () => this.updateRace(dt, ridden));
-    if (!this.recalling && (auto || this.drag.active || this.drag.forced)) this.guard.run('updateDrag', () => this.updateDrag(dt, ridden));
-    this.guard.run('updateClimb', () => this.updateClimb(dt, ridden));
-    this.guard.run('updatePitClimb', () => this.updatePitClimb(dt, ridden));
-    this.guard.run('updateCones', () => this.updateCones(dt, ridden));
-    this.guard.run('updateJumpRecords', () => this.updateJumpRecords(dt, ridden));
-    this.guard.run('updateChallenges', () => this.updateChallenges(dt, ridden));
+    this.features.run('farm features: contests', fs, this.guard, this);
     this.helpOnGrid(dt);
     this.guard.run('updateSmokeSense', () => this.updateSmokeSense(dt));
     this.guard.run('updateDustClouds', () => this.updateDustClouds());

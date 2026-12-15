@@ -31,6 +31,17 @@ import { keyBoardFeature } from './workshop/keyBoard.js';
 import { toolBoardFeature } from './workshop/toolBoard.js';
 import { yardPickFeature } from './workshop/yardPick.js';
 import { bodyWearFeature } from './vehicle/bodyWearFeature.ts';
+import { doughnutsFeature } from './npc/doughnutsFeature.ts';
+import { jumpsFeature } from './npc/jumpsFeature.ts';
+import { raceYouFeature } from './npc/raceYouFeature.ts';
+import { convoyFeature } from './npc/convoyFeature.ts';
+import { raceFeature } from './npc/raceFeature.ts';
+import { dragFeature } from './npc/dragFeature.ts';
+import { climbFeature } from './npc/climbFeature.ts';
+import { pitClimbFeature } from './world/pitClimbFeature.ts';
+import { conesFeature } from './npc/conesFeature.ts';
+import { jumpRecordsFeature } from './world/jumpRecordsFeature.ts';
+import { challengesFeature } from './world/challengesFeature.ts';
 
 /**
  * The points in Game.frame where the list runs, in the order the frame reaches them, each `'<breakdown stage>: <point>'` (core/frameBreakdown.ts).
@@ -44,8 +55,12 @@ export const FRAME_POINTS = [
   'farm features: big vehicles', // after the gravel pit's remarks
   'farm features: attachments', // after the mowing
   'farm features: goes', // after the log splitter
+  'farm features: doughnuts', // after the head start
+  'farm features: jumps', // after the tarmac
   'farm features: hut', // after the bonfire
   'farm features: lane', // after the fence
+  'farm features: convoy', // after the bell's recall
+  'farm features: contests', // after your asking
   'girls: village', // after the money tin
   'world, weather and effects: tidy-up', // after the tidy load on the racks
   'world, weather and effects: boards', // after the lost things
@@ -73,9 +88,20 @@ export const FEATURES = [
   seatMoveFeature,
   snowChainsFeature,
   tractorGoFeature,
+  doughnutsFeature,
+  jumpsFeature,
   hutFeature,
   trafficFeature,
   neighbourFeature,
+  raceYouFeature,
+  convoyFeature,
+  raceFeature,
+  dragFeature,
+  climbFeature,
+  pitClimbFeature,
+  conesFeature,
+  jumpRecordsFeature,
+  challengesFeature,
   villageFeature,
   tidyUpFeature,
   keyBoardFeature,
