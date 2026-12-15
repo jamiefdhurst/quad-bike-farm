@@ -14,6 +14,8 @@ import { askAlongFeature } from '../src/npc/askAlongFeature.ts';
 import { pillionCoachFeature } from '../src/npc/pillionCoachFeature.ts';
 import { lessonsFeature } from '../src/npc/lessonsFeature.ts';
 import { DEFAULT_CAR_GO_PARAMS } from '../src/npc/carGo.js';
+import { DEFAULT_GOING_HOME_PARAMS, goneBeyond } from '../src/npc/goingHome.js';
+import { LAYOUT } from '../src/world/layout.js';
 
 // The plate is drawn on a canvas, which these tests haven't got: where it is shown is what is checked.
 vi.mock('../src/vehicle/lPlateModel.js', () => ({ LPlateSet: class { showOn = vi.fn(); } }));
@@ -120,6 +122,24 @@ describe('going home (updateGoingHome)', () => {
     goingHome.active = false;
     goingHomeFeature.update(h, frame());
     expect(goingHome.update).toHaveBeenCalledTimes(1);
+  });
+
+  it('sees a girl driving home set off, and counts her gone once her car is past the end of the lane', () => {
+    const p = { ...DEFAULT_GOING_HOME_PARAMS };
+    const finch = entry('amy', car(0, { speed: 2 }));
+    const goingHome = { active: true, p, girls: { amy: { how: 'drive', state: 'going' } }, gone: vi.fn(), setOff: vi.fn(), update: () => [] };
+    const game = standInGame(goingHomeFeature, {
+      goingHome, companions: [girl('amy')], bigs: bigsOf({ finch }), homeKinds: { amy: 'finch' }, homeVia: { amy: 'lane' }, world: { layout: LAYOUT },
+      driveHome: vi.fn(), girlGone: vi.fn(), finishCallingIt: vi.fn(),
+    });
+    const h = goingHomeFeature.setup(game);
+    goingHomeFeature.update(h, frame());
+    expect(goingHome.setOff).toHaveBeenCalledWith('amy');
+    expect(game.girlGone).not.toHaveBeenCalled();
+    const away = goneBeyond(LAYOUT, p, 'lane');
+    finch.unit.quad.position = at(away.x + 5, away.z);
+    goingHomeFeature.update(h, frame());
+    expect(game.girlGone).toHaveBeenCalledWith('amy');
   });
 
   it('puts its numbers in the Tune tab', () => {
