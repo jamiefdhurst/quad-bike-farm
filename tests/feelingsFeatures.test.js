@@ -253,6 +253,21 @@ describe('asleep on the back (updateBackNaps)', () => {
     backNapsFeature.update(host, frame(0.1, { quad }));
     expect(napWoke).toHaveBeenCalledWith(amy, 'jolt');
   });
+
+  it('leans her either way as she drops off, from the game\'s seed', () => {
+    const sides = new Set();
+    for (let seed = 1; seed <= 12; seed++) {
+      const nap = { side: 0, depth: 0.5, update: () => [{ type: 'asleep' }] };
+      const amy = girl('amy', {
+        nap, voice: { say: vi.fn(), level: 0 }, needs: { sleep: 1 }, params: { napProne: 1 },
+        pillion: { dynamics: { accel: { forward: 0, up: 0 } }, nap: 0, napSide: 0 },
+      });
+      const game = standInGame(backNapsFeature, { companions: [amy], menu: { isOpen: false }, napWoke: vi.fn(), seed });
+      backNapsFeature.update(backNapsFeature.setup(game), frame());
+      sides.add(nap.side);
+    }
+    expect([...sides].sort()).toEqual([-1, 1]);
+  });
 });
 
 describe('the rock prank (updateRockPrank)', () => {
