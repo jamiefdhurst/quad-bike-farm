@@ -80,7 +80,7 @@ flowchart TD
 - **Girls.** Their minds (`MindsHost.updateMinds`), then each girl's body (`Companion.update`) and voice (`CompanionVoice.update`).
 - **Player and items.** You, the cans, the hose, the winch, the bench and the shelves.
 - **Audio.** The mixer's listener and the wind.
-- **World, weather and effects.** Daylight, the weather, then `World.update`: the ground's tiles nearest first, the draw distance and the far detail.
+- **World, weather and effects.** Daylight, then `World.update` (the ground's tiles nearest first, the draw distance and the far detail), then the weather (`src/npc/weatherFeature.ts`) and the places' sounds.
 - **HUD.** The bucket list, the HUD's lines and the photos.
 - **Drawing.** `renderer.render`, then the mirrors from the frame's own matrices.
 
