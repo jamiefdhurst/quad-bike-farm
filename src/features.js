@@ -31,10 +31,19 @@ import { keyBoardFeature } from './workshop/keyBoard.js';
 import { toolBoardFeature } from './workshop/toolBoard.js';
 import { yardPickFeature } from './workshop/yardPick.js';
 import { bodyWearFeature } from './vehicle/bodyWearFeature.ts';
+import { practisingFeature } from './npc/practisingFeature.ts';
+import { dontFixFeature } from './npc/dontFixFeature.ts';
+import { seatSlamsFeature } from './npc/seatSlamsFeature.ts';
+import { keepAliveFeature } from './npc/keepAliveFeature.ts';
+import { headStartFeature } from './npc/headStartFeature.ts';
 import { doughnutsFeature } from './npc/doughnutsFeature.ts';
+import { tarmacFeature } from './npc/tarmacFeature.ts';
 import { jumpsFeature } from './npc/jumpsFeature.ts';
+import { recallFeature } from './npc/recallFeature.ts';
 import { raceYouFeature } from './npc/raceYouFeature.ts';
 import { convoyFeature } from './npc/convoyFeature.ts';
+import { dashReadingFeature } from './npc/dashReadingFeature.ts';
+import { askFeature } from './npc/askFeature.ts';
 import { raceFeature } from './npc/raceFeature.ts';
 import { dragFeature } from './npc/dragFeature.ts';
 import { climbFeature } from './npc/climbFeature.ts';
@@ -42,6 +51,12 @@ import { pitClimbFeature } from './world/pitClimbFeature.ts';
 import { conesFeature } from './npc/conesFeature.ts';
 import { jumpRecordsFeature } from './world/jumpRecordsFeature.ts';
 import { challengesFeature } from './world/challengesFeature.ts';
+import { faultShoutFeature } from './npc/faultShoutFeature.ts';
+import { moneyTinFeature } from './world/moneyTinFeature.ts';
+import { marketTalkFeature } from './farm/marketTalkFeature.ts';
+import { showDayFeature } from './farm/showDayFeature.ts';
+import { briefingFeature } from './npc/briefingFeature.ts';
+import { shedTalkFeature } from './farm/shedTalkFeature.ts';
 
 /**
  * The points in Game.frame where the list runs, in the order the frame reaches them, each `'<breakdown stage>: <point>'` (core/frameBreakdown.ts).
@@ -55,13 +70,12 @@ export const FRAME_POINTS = [
   'farm features: big vehicles', // after the gravel pit's remarks
   'farm features: attachments', // after the mowing
   'farm features: goes', // after the log splitter
-  'farm features: doughnuts', // after the head start
-  'farm features: jumps', // after the tarmac
+  'farm features: practising', // after the warm sit
+  'farm features: doughnuts', // after the strength opinions
   'farm features: hut', // after the bonfire
   'farm features: lane', // after the fence
-  'farm features: convoy', // after the bell's recall
-  'farm features: contests', // after your asking
-  'girls: village', // after the money tin
+  'farm features: fault shout', // after the dust clouds
+  'girls: village', // after the breath
   'world, weather and effects: tidy-up', // after the tidy load on the racks
   'world, weather and effects: boards', // after the lost things
   'world, weather and effects: body wear', // after the weather
@@ -88,13 +102,22 @@ export const FEATURES = [
   seatMoveFeature,
   snowChainsFeature,
   tractorGoFeature,
+  practisingFeature,
+  dontFixFeature,
+  seatSlamsFeature,
+  keepAliveFeature,
+  headStartFeature,
   doughnutsFeature,
+  tarmacFeature,
   jumpsFeature,
   hutFeature,
   trafficFeature,
   neighbourFeature,
+  recallFeature,
   raceYouFeature,
   convoyFeature,
+  dashReadingFeature,
+  askFeature,
   raceFeature,
   dragFeature,
   climbFeature,
@@ -102,7 +125,13 @@ export const FEATURES = [
   conesFeature,
   jumpRecordsFeature,
   challengesFeature,
+  faultShoutFeature,
+  moneyTinFeature,
   villageFeature,
+  marketTalkFeature,
+  showDayFeature,
+  briefingFeature,
+  shedTalkFeature,
   tidyUpFeature,
   keyBoardFeature,
   toolBoardFeature,

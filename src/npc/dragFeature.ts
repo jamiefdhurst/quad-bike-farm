@@ -172,7 +172,7 @@ export class DragWatch {
 // On the feature list (src/features.js): while the girls act on their own, or a drag race is on or asked for, and the bell has not been rung.
 export const dragFeature = defineFeature({
   name: 'updateDrag',
-  stage: 'farm features: contests',
+  stage: 'farm features: lane',
   when: (game, frame) => isDragOn(game) && !game.recalling && (frame.auto || game.drag.active || game.drag.forced),
   needs: [
     'achievements', 'askedGirls', 'askedOptions', 'asking', 'companions', 'drag', 'dragApproach', 'dragRoute', 'dragYou', 'girlUnits', 'hud', 'later',

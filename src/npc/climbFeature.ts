@@ -103,7 +103,7 @@ export class ClimbWatch {
 // On the feature list (src/features.js): every frame.
 export const climbFeature = defineFeature({
   name: 'updateClimb',
-  stage: 'farm features: contests',
+  stage: 'farm features: lane',
   needs: ['achievements', 'cleanWatch', 'climbGates', 'companions', 'girlUnits', 'hillClimb', 'hud', 'later', 'noteChallenge', 'noteOutcome', 'noteRecord', 'player'],
   setup: (game) => {
     if (!isClimbGame(game)) throw new Error('updateClimb needs the girls, the hill climb and its gates');

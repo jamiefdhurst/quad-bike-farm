@@ -140,7 +140,7 @@ export class ConeWatch {
 // On the feature list (src/features.js): every frame.
 export const conesFeature = defineFeature({
   name: 'updateCones',
-  stage: 'farm features: contests',
+  stage: 'farm features: lane',
   needs: [
     'achievements', 'coneCourse', 'coneField', 'coneGates', 'coneKnocking', 'coneView', 'companions', 'girlUnits', 'hud', 'later', 'noteOutcome',
     'noteRecord', 'player',

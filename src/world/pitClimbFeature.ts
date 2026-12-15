@@ -66,7 +66,7 @@ export class PitClimbWatch {
 // On the feature list (src/features.js): every frame, on a farm with a gravel pit.
 export const pitClimbFeature = defineFeature({
   name: 'updatePitClimb',
-  stage: 'farm features: contests',
+  stage: 'farm features: lane',
   needs: ['achievements', 'companions', 'hud', 'noteRecord', 'pitClimb', 'pitGates', 'player'],
   setup: (game) => {
     if (!isPitGame(game)) throw new Error('updatePitClimb needs the pit climb, its gates and the girls');
