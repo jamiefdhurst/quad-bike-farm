@@ -204,6 +204,23 @@ describe('the dog (updateDog)', () => {
     expect(game.dogView.bark).toHaveBeenCalled();
     expect(said(amy)).toEqual(['dogMounted']);
   });
+
+  it('keeps her off a rack with a girl on the back or on a tipped quad', () => {
+    const red = unitAt('red', 0, 0, { mugAnchor: new THREE.Object3D() });
+    const { game } = dogGame({ boardUnit: red, companions: [] });
+    let onBack = girl('jess');
+    const g = new Proxy(game, { get: (t, n) => (n === 'herOnBack' ? () => onBack : t[n]), has: (t, n) => n in t });
+    const h = dogFeature.setup(g);
+    dogFeature.update(h, frame(0.1, red));
+    expect(h.ctx.rack.ok).toBe(false);
+    onBack = null;
+    red.quad.isTipped = true;
+    dogFeature.update(h, frame(0.1, red));
+    expect(h.ctx.rack.ok).toBe(false);
+    red.quad.isTipped = false;
+    dogFeature.update(h, frame(0.1, red));
+    expect(h.ctx.rack.ok).toBe(true);
+  });
 });
 
 describe('the hens and the pig (updateFarmAnimals)', () => {
