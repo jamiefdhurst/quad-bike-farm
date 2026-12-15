@@ -52,7 +52,7 @@ export class RaceWatch {
 // On the feature list (src/features.js): while the girls act on their own, or a race is on or asked for, and the bell has not been rung.
 export const raceFeature = defineFeature({
   name: 'updateRace',
-  stage: 'farm features: contests',
+  stage: 'farm features: lane',
   when: (game, frame) => isRaceGame(game) && !game.recalling && (frame.auto || game.race.active || game.race.forced),
   needs: ['companions', 'drag', 'handleRaceEvent', 'race', 'raceContext', 'recalling'],
   setup: (game) => {

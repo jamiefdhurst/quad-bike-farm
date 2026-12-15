@@ -99,7 +99,7 @@ export class ConvoyWatch {
 // On the feature list (src/features.js): while the girls act on their own, or a convoy is on or asked for, and the bell has not been rung.
 export const convoyFeature = defineFeature({
   name: 'updateConvoy',
-  stage: 'farm features: convoy',
+  stage: 'farm features: lane',
   when: (game, frame) => isConvoyGame(game) && !game.recalling && (frame.auto || game.convoy.active || game.convoy.forced),
   needs: ['companions', 'convoy', 'convoyContext', 'handleConvoyEvent', 'recalling'],
   setup: (game) => {

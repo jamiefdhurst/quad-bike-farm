@@ -49,7 +49,7 @@ export class JumpRecords {
 // On the feature list (src/features.js): every frame.
 export const jumpRecordsFeature = defineFeature({
   name: 'updateJumpRecords',
-  stage: 'farm features: contests',
+  stage: 'farm features: lane',
   needs: ['companions', 'girlUnits', 'hud', 'noteRecord', 'recordParams'],
   setup: (game) => {
     if (!isJumpGame(game)) throw new Error('updateJumpRecords needs the quads, the girls and the records');

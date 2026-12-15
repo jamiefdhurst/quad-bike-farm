@@ -73,7 +73,7 @@ export class RaceYou {
 // On the feature list (src/features.js): when follow the leader runs.
 export const raceYouFeature = defineFeature({
   name: 'updateRaceYou',
-  stage: 'farm features: convoy',
+  stage: 'farm features: lane',
   when: (game, frame) => isConvoyOn(game) && !game.recalling && (frame.auto || game.convoy.active || game.convoy.forced),
   needs: ['convoy', 'hud', 'race', 'raceStart', 'recalling', 'world'],
   setup: (game) => {

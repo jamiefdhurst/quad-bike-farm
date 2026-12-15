@@ -62,7 +62,7 @@ export class JumpTurns {
 // On the feature list (src/features.js): every frame, while the farm has a jump.
 export const jumpsFeature = defineFeature({
   name: 'updateJumps',
-  stage: 'farm features: jumps',
+  stage: 'farm features: doughnuts',
   needs: ['companions', 'jumpWatch', 'sendToRamp', 'world'],
   setup: (game) => {
     if (!isJumpGame(game)) throw new Error('updateJumps needs the girls, the jump watch and the ramp');

@@ -70,7 +70,7 @@ import { Forecast, DEFAULT_FORECAST_PARAMS, FORECAST_PARAM_RANGES } from './worl
 import { OFFER_KINDS } from './npc/chooser.js';
 import { Agenda } from './npc/agenda.js';
 import { FAULT_KINDS } from './vehicle/faults.js';
-import { Briefing, planBriefing, worstTrouble, yesterdayOf, DEFAULT_BRIEFING_PARAMS, BRIEFING_PARAM_RANGES } from './npc/briefing.js';
+import { Briefing, planBriefing, worstTrouble, yesterdayOf, DEFAULT_BRIEFING_PARAMS } from './npc/briefing.js';
 import { girlsLeftOut } from './npc/leftOut.js';
 import { DEFAULT_ARRIVAL_PARAMS, ARRIVAL_PARAM_RANGES, dealArrival, liftSeats, carsAway, keepAway, Arrival } from './farm/arrival.js';
 import { Favour, FAVOUR_PARAM_RANGES } from './npc/favour.js';
@@ -78,7 +78,7 @@ import { FallingOut, FALLING_OUT_PARAM_RANGES } from './npc/fallingOut.js';
 import { Romance, Tryst, ROMANCE_PARAM_RANGES } from './npc/romance.js';
 import { pickHistory, pickFaultChance, DEFAULT_PROJECT_PARAMS, PROJECT_PARAM_RANGES } from './vehicle/history.js';
 import { isBrandNew } from './vehicle/pristine.js';
-import { dealBoughtCondition, isProject, sellCondition } from './farm/boughtCondition.js';
+import { dealBoughtCondition, sellCondition } from './farm/boughtCondition.js';
 import { TyreSet, dealTyres, DEFAULT_TYRE_PARAMS, TYRE_PARAM_RANGES } from './vehicle/tyres.js';
 import { pushDirection, localAlong, hasChoke } from './vehicle/controls.js';
 import { BrakeState, DEFAULT_BRAKE_PARAMS, BRAKE_PARAM_RANGES } from './vehicle/brakeState.js';
@@ -164,14 +164,14 @@ import { Sulking, SULK_PARAM_RANGES } from './npc/sulking.js';
 import { ReadyWaiting, READY_PARAM_RANGES, mindColdEngine } from './npc/readyWaiting.js';
 import { answerWave, DEFAULT_WAVE_PARAMS, WAVE_RANGES } from './npc/playerWave.js';
 import { WarmSit, WARMSIT_PARAM_RANGES } from './npc/warmSit.js';
-import { Practising, PRACTISING_PARAM_RANGES } from './npc/practising.js';
-import { DontFixIt, DONTFIX_PARAM_RANGES } from './npc/dontFixIt.js';
+import { Practising } from './npc/practising.js';
+import { DontFixIt } from './npc/dontFixIt.js';
 import { ComparingNotes, COMPARE_PARAM_RANGES } from './npc/comparingNotes.js';
 import { OPINION_PARAMS, OPINION_PARAM_RANGES, disagreements, agreements } from './npc/quadOpinion.js';
 import { STRENGTH_PARAMS, STRENGTH_PARAM_RANGES, strengthOf, bonusFor, groundKind } from './vehicle/strength.js';
 import { DEFAULT_NUMB_PARAMS, NUMB_PARAM_RANGES } from './npc/numbness.js';
-import { DEFAULT_KEEPALIVE_PARAMS, KEEPALIVE_PARAM_RANGES } from './npc/keepAlive.js';
-import { HeadStart, HEADSTART_PARAM_RANGES } from './npc/headStart.js';
+import { DEFAULT_KEEPALIVE_PARAMS } from './npc/keepAlive.js';
+import { HeadStart } from './npc/headStart.js';
 import { Gossip, GOSSIP_PARAM_RANGES } from './npc/gossip.js';
 import { canSee } from './npc/sight.js';
 import { ThrottleGrab, GRAB_PARAM_RANGES } from './npc/throttleGrab.js';
@@ -182,7 +182,6 @@ import { PillionCoach, PILLION_COACH_PARAM_RANGES } from './npc/pillionCoach.js'
 import { Lessons, LESSON_PARAM_RANGES, DRILLS } from './npc/lessons.js';
 import { dustExposure } from './world/dust.js';
 import { SmokeSense, SMOKE_PARAM_RANGES } from './npc/smokeSense.js';
-import { FaultShout, SHOUT_PARAM_RANGES } from './npc/shoutFault.js';
 import { Haze, HAZE_PARAM_RANGES } from './world/haze.js';
 import { HazeLayer } from './effects/hazeLayer.js';
 import { Mist, Rainbow, MIST_PARAM_RANGES, RAINBOW_PARAM_RANGES } from './world/mist.js';
@@ -192,7 +191,7 @@ import { barnShape, barnFrame, inBarnWalls, inDoorway, outsideDoor, barnLampShar
 import { Race, RACE_PARAM_RANGES, planLap, pickQuads, racesIn } from './npc/race.js';
 import { DEFAULT_SIGHT_PARAMS, SIGHT_PARAM_RANGES, gatesFoundOpen } from './npc/sights.js';
 import { DEFAULT_OUTING_PARAMS, OUTING_PARAM_RANGES, outingSpots } from './npc/outings.js';
-import { ASK_PATIENCE, askProblems, askLine } from './npc/asking.js';
+import { askProblems } from './npc/asking.js';
 import { Drag, DRAG_PARAM_RANGES, dragRoute } from './npc/drag.js';
 import { buildDragStrip } from './world/dragStrip.js';
 import { HillClimb, CLIMB_PARAM_RANGES, climbGates, climbRoute } from './npc/hillClimb.js';
@@ -205,11 +204,8 @@ import { LAYOUT, stripFrame, stripPoint } from './world/layout.js';
 import { dealtLayout } from './world/quarry.js';
 import { dealNeighbourVehicles } from './world/neighbourFarm.js';
 import { namedLayout } from './world/fieldNames.js';
-import { DashReader, READING_PARAM_RANGES } from './npc/dashReading.js';
 import { Convoy, CONVOY_PARAM_RANGES } from './npc/convoy.js';
 import { DoughnutWatch, DOUGHNUT_PARAM_RANGES } from './npc/doughnuts.js';
-import { TarmacWatch, TARMAC_PARAM_RANGES, onTarmac } from './npc/tarmac.js';
-import { squealLevel, slipAngle } from './vehicle/tyreSqueal.js';
 import { DEFAULT_SHOWOFF_PARAMS, SHOWOFF_PARAM_RANGES } from './npc/showOff.js';
 import { JumpWatch, JUMP_PARAM_RANGES, rampPoint } from './npc/jumps.js';
 import { Nicking, NICK_PARAM_RANGES } from './npc/nicking.js';
@@ -378,7 +374,7 @@ import { MoneyTinView } from './world/moneyTinView.js';
 import { Shed, DEFAULT_SHED_PARAMS, SHED_PARAM_RANGES, SHED_PIECES } from './farm/shed.js';
 import { ShedView } from './workshop/shedView.js';
 import { CoinAudio } from './audio/coinAudio.js';
-import { MarketTalk, DEFAULT_MARKET_TALK_PARAMS, MARKET_TALK_RANGES, arrivalSpoken } from './farm/marketTalk.js';
+import { MarketTalk, DEFAULT_MARKET_TALK_PARAMS, MARKET_TALK_RANGES } from './farm/marketTalk.js';
 import { Market, DEFAULT_MARKET_PARAMS, MARKET_PARAM_RANGES, FOR_SALE, dealAds, withBought, withoutSold, sellOffer, moneyFacts, colourName, fleetShape, unitIdOf, boughtLabel } from './farm/classifieds.js';
 import { addSecondBigs, unitStream, ALWAYS_TAKEN } from './farm/secondBigs.js';
 import { Bonfire, DEFAULT_BONFIRE_PARAMS, BONFIRE_PARAM_RANGES, logSeats } from './world/bonfire.js';
@@ -509,7 +505,6 @@ export class Game {
     this.showParams = { ...DEFAULT_SHOW_PARAMS };
     registerTuning(TUNE.world, 'Show day', this.showParams, SHOW_PARAM_RANGES);
     this.briefingParams = { ...DEFAULT_BRIEFING_PARAMS };
-    registerTuning(TUNE.girlsAndYou, 'Briefing', this.briefingParams, BRIEFING_PARAM_RANGES);
     this.briefing = new Briefing(this.briefingParams);
     this.showKeeper = new ShowKeeper(this.showParams); // the rosettes the farm has won (farm/showDay.js)
     this.farmStorage = browserStorage();
@@ -1132,12 +1127,8 @@ export class Game {
     this.throttleGrab = new ThrottleGrab(); // a girl on the back opening it over your hand (npc/throttleGrab.js)
     this.smokeSense = new SmokeSense(); // Amy coughs at two-stroke smoke, Jess loves it (npc/smokeSense.js)
     // Racing: the girls race a lap of the track from a start line by the yard (npc/race.js).
-    this.faultShout = new FaultShout(); // a girl behind or beside you shouts what she can see wrong with your quad (npc/shoutFault.js)
-    this.dashReader = new DashReader(); // the girl on the back reads the dash out (npc/dashReading.js)
     this.doughnutWatch = new DoughnutWatch(); // Amy watches Jess's doughnuts and has a go (npc/doughnuts.js)
     for (const c of this.companions) c.doughnutParams = this.doughnutWatch.p;
-    this.tarmacWatch = new TarmacWatch(); // the girls ride faster on the farm road; Jess eggs you on, Amy scolds the squealing (npc/tarmac.js)
-    for (const c of this.companions) c.tarmacParams = this.tarmacWatch.p;
     this.outingParams = { ...DEFAULT_OUTING_PARAMS }; // her drives that go somewhere (npc/outings.js)
     for (const c of this.companions) c.outingParams = this.outingParams;
     for (const c of this.companions) c.outingSpots = () => outingSpots(this.world.layout, this.world.fields.hill?.waitSpot, stripPoint);
@@ -1712,7 +1703,6 @@ export class Game {
     registerTuning(TUNE.girlsDo, 'Going home', this.goingHome.p, GOING_HOME_PARAM_RANGES);
     registerTuning(TUNE.girlsDo, 'Tor go handle', this.crankParams, CRANK_ATTEMPT_PARAM_RANGES);
     registerTuning(TUNE.girlsDo, 'Girl pushing a start', this.pushParams, PUSH_PARAM_RANGES);
-    registerTuning(TUNE.girlsDo, 'Keeping it alive', this.keepParams, KEEPALIVE_PARAM_RANGES);
     registerTuning(TUNE.girlsDo, 'Tractor go start', this.tractorStartParams, TRACTOR_START_PARAM_RANGES);
     registerTuning(TUNE.girlsDo, 'Tractor go novice', this.noviceParams, NOVICE_PARAM_RANGES);
     registerTuning(TUNE.girlsDo, 'Hay ride seat', this.haySeat, HAYSEAT_PARAM_RANGES);
@@ -1729,7 +1719,6 @@ export class Game {
     registerTuning(TUNE.girlsMoving, 'Caring for her quad', this.quadCare.p, CARE_PARAM_RANGES);
     registerTuning(TUNE.girlsMoving, 'Hearing a quad', this.hearing.p, EAR_PARAM_RANGES);
     registerTuning(TUNE.girlsMoving, 'Warming hands', this.warming.p, WARMING_PARAM_RANGES);
-    registerTuning(TUNE.girlsDo, 'Practising the clutch', this.practising.p, PRACTISING_PARAM_RANGES);
     registerTuning(TUNE.girlsAndYou, 'Comparing notes', this.comparing.p, COMPARE_PARAM_RANGES);
     registerTuning(TUNE.driving, 'Quad strengths', STRENGTH_PARAMS, STRENGTH_PARAM_RANGES);
     registerTuning(TUNE.girlsMoving, 'Learning the quads', OPINION_PARAMS, OPINION_PARAM_RANGES);
@@ -1742,14 +1731,12 @@ export class Game {
     registerTuning(TUNE.girlsDo, 'Tidying up after you', this.tidyUp.p, TIDY_UP_PARAM_RANGES);
     registerTuning(TUNE.items, 'Things left lying', this.lost.p, LOST_PARAM_RANGES);
     registerTuning(TUNE.girlsAndYou, 'Numb bum', this.numbParams, NUMB_PARAM_RANGES);
-    registerTuning(TUNE.girlsAndYou, 'Minding a fix', this.dontFix.p, DONTFIX_PARAM_RANGES);
     registerTuning(TUNE.girlsAndYou, 'Sitting while it warms', this.warmSit.p, WARMSIT_PARAM_RANGES);
     registerTuning(TUNE.girlsAndYou, 'Ready and waiting', this.readyWaiting.p, READY_PARAM_RANGES);
     registerTuning(TUNE.girlsAndYou, 'Waving', this.waveParams, WAVE_RANGES);
     registerTuning(TUNE.girlsAndYou, 'Sulking in the cab', this.sulking.p, SULK_PARAM_RANGES);
     registerTuning(TUNE.girlsMoving, 'Shelter in a cab', this.cabShelter.p, CAB_SHELTER_PARAM_RANGES);
     registerTuning(TUNE.world, 'Thunderstorm', this.thunderParams, THUNDER_PARAM_RANGES);
-    registerTuning(TUNE.girlsAndYou, 'Head start', this.headStart.p, HEADSTART_PARAM_RANGES);
     registerTuning(TUNE.girlsAndYou, 'Talking about you', this.gossip.p, GOSSIP_PARAM_RANGES);
     registerTuning(TUNE.girlsAndYou, 'Girls coaching each other', this.pillionCoach.p, PILLION_COACH_PARAM_RANGES);
     registerTuning(TUNE.girlsAndYou, 'Driving lessons', this.lessons.p, LESSON_PARAM_RANGES);
@@ -1758,7 +1745,6 @@ export class Game {
     registerTuning(TUNE.girlsThemselves, 'Blinking', this.blinkParams, BLINK_PARAM_RANGES);
     registerTuning(TUNE.girlsThemselves, 'Faces', this.faceParams, FACE_PARAM_RANGES);
     registerTuning(TUNE.engines, 'Two-stroke smoke', this.smokeSense.p, SMOKE_PARAM_RANGES);
-    registerTuning(TUNE.girlsAndYou, 'Shouting a fault', this.faultShout.p, SHOUT_PARAM_RANGES);
     registerTuning(TUNE.world, 'Yard haze', this.haze.p, HAZE_PARAM_RANGES);
     registerTuning(TUNE.world, 'Mist', this.mist.p, MIST_PARAM_RANGES);
     registerTuning(TUNE.world, 'Rainbows', this.rainbow.p, RAINBOW_PARAM_RANGES);
@@ -1767,7 +1753,6 @@ export class Game {
     registerTuning(TUNE.girlsDo, 'Drag race', this.drag.p, DRAG_PARAM_RANGES);
     registerTuning(TUNE.girlsDo, 'Follow the leader', this.convoy.p, CONVOY_PARAM_RANGES);
     registerTuning(TUNE.girlsDo, 'Doughnuts', this.doughnutWatch.p, DOUGHNUT_PARAM_RANGES);
-    registerTuning(TUNE.girlsDo, 'Tarmac', this.tarmacWatch.p, TARMAC_PARAM_RANGES);
     registerTuning(TUNE.girlsDo, 'Drives that go somewhere', this.outingParams, OUTING_PARAM_RANGES);
     registerTuning(TUNE.girlsDo, 'Taking you to see something', this.sightParams, SIGHT_PARAM_RANGES);
     registerTuning(TUNE.girlsDo, 'Showing off', this.showOffParams, SHOWOFF_PARAM_RANGES);
@@ -1789,7 +1774,6 @@ export class Game {
     registerTuning(TUNE.girlsThemselves, 'Body shake', this.bodyShakeParams, BODY_SHAKE_PARAM_RANGES);
     registerTuning(TUNE.girlsMoving, 'Helmets and goggles', this.headgear.p, HEADGEAR_PARAM_RANGES);
     registerTuning(TUNE.engines, 'Red diesel mistake', this.dieselMistake.p, DIESEL_MISTAKE_PARAM_RANGES);
-    registerTuning(TUNE.girlsAndYou, 'Reading the dash', this.dashReader.p, READING_PARAM_RANGES);
     registerTuning(TUNE.items, 'Jump leads', this.leads.params, JUMP_LEAD_PARAM_RANGES);
     registerTuning(TUNE.girlsAndYou, 'Skills', this.skills.p, SKILL_PARAM_RANGES);
     registerTuning(TUNE.girlsAndYou, 'Watching you', this.watching.p, WATCH_PARAM_RANGES);
@@ -3776,17 +3760,6 @@ export class Game {
     this.saySomethingAboutShed('shedBought', { piece: id });
   }
 
-  /** Ten seconds into a morning when a piece of the shed kit has turned up overnight, a girl nearby remarks on it, once. */
-  updateShedTalk(dt) {
-    this.shedTalkClock = (this.shedTalkClock ?? 0) + dt;
-    if (this.shedArrivedSaid || this.shedTalkClock < 10) return;
-    if (!this.shed.arrivals(this.farm.day).length) {
-      this.shedArrivedSaid = true;
-      return;
-    }
-    if (this.saySomethingAboutShed('shedArrived', { within: 25, chance: 0.5 })) this.shedArrivedSaid = true;
-  }
-
   /** A girl remarks on the shed kit (npc/shedLines.js): the nearest who is free to, as for the money. */
   saySomethingAboutShed(situation, { chance = 1, ...rest } = {}) {
     return this.saySomethingAboutMoney(situation, { chance: situation === 'shedBought' ? 1 : chance, ...rest });
@@ -3812,28 +3785,6 @@ export class Game {
     if (!c) return null;
     const said = c.voice.say(situation, force ? { force: true } : { chance });
     return said ? c : null;
-  }
-
-  /** The remarks that come from the state of things, not a moment: an ad on the board, the tin low or full, a bought vehicle turned up (farm/marketTalk.js). */
-  updateMarketTalk(dt) {
-    const free = this.companions.filter((c) => c.availability().canRemark);
-    const you = this.player.position;
-    const arrivals = this.market.arrivals(this.farm.day);
-    const arrived = arrivals.map((b) => this.units.find((u) => u.id === unitIdOf(b))).filter(Boolean);
-    const p = this.marketTalkParams;
-    const near = arrived.filter((u) => free.some((c) => c.root.position.distanceTo(u.quad.position) < p.arrivedRange)); // a girl by it
-    const kind = this.marketTalk.update(dt, {
-      atTin: you.distanceTo(this.moneyTin.position), girlNear: free.some((c) => c.root.position.distanceTo(you) < 15),
-      purse: this.market.purse, ads: this.market.ads,
-      arrivals: arrived.length, arrivalGirlNear: near.length > 0,
-      brandNewGirlNear: near.some(isBrandNew), projectGirlNear: near.some(isProject), // a brand-new one (#1694) or a project (#1695)
-    });
-    if (!kind) return;
-    const at = arrivalSpoken(kind, near, isBrandNew, isProject)?.quad.position ?? you;
-    const girl = this.saySomethingAboutMoney(kind, { at, within: at === you ? 15 : p.arrivedRange });
-    if (!girl) return;
-    if (kind === 'moneyAd') this.marketTalk.saidAds(this.market.ads);
-    else this.marketTalk.said(kind);
   }
 
   /** The vehicles on the farm a buyer would take, each with its offer and why not if it can't go: [{ unit, specId, offer, why }]. */
@@ -4045,21 +3996,6 @@ export class Game {
     return `${isShowDay(d) ? 'the show is today' : isShowEve(d) ? 'the show is tomorrow' : this.showForced ? 'made show day' : 'no show today'}; ${k.results.length} rosette${k.results.length === 1 ? '' : 's'}, ${k.wins()} first${k.wins() === 1 ? '' : 's'}${k.results.length ? `; latest: ${k.results[k.results.length - 1].month} ${['', '1st', '2nd', '3rd', '4th'][k.results[k.results.length - 1].place] ?? 'commended'}` : ''}`;
   }
 
-  /** Each frame: which quad you rode last (the show judges it), and the girls saying the show is coming. */
-  updateShowDay(dt) {
-    if (this.riddenUnit) this.lastRiddenUnit = this.riddenUnit;
-    if (this.showSaid || this.paused || (this.farm.seeded && !this.showForced)) return;
-    const today = this.isShowToday();
-    if (!today && !isShowEve(this.date)) return;
-    this.showClock = (this.showClock ?? 0) + dt;
-    if (this.showClock < this.showParams.showEveAfter) return;
-    const girl = this.companions.find((c) => c.availability().canRemark);
-    if (!girl) return;
-    this.showSaid = true;
-    girl.voice.say(today ? 'showToday' : 'showEve', { force: true });
-    this.hud.toast(today ? 'It is the show today: the quad you last ride will be judged this evening' : 'The show is tomorrow: wash a quad, tidy it up and get it running sweet', 4);
-  }
-
   /** The day as the briefing will read it (npc/briefing.js): the weather and board, the quad most playing up, what each girl has in mind. */
   briefingPlan() {
     const faults = Object.fromEntries(this.girlUnits.map((u) => [u.id, u.quad.faults]));
@@ -4070,26 +4006,6 @@ export class Game {
   /** Starts the briefing now, whatever the clock (the debug panel and the console). */
   startBriefing() {
     this.briefing.begin(this.briefingPlan());
-  }
-
-  /** Soon after the game loads, Amy reads out the day, a part at a time as the girls are free (npc/briefing.js). What they say here they don't say again unprompted. */
-  updateBriefing(dt) {
-    const b = this.briefing;
-    if (this.paused || (!b.steps && !this.firstFrameDone)) return;
-    if (b.due(dt)) this.startBriefing();
-    const girlOf = (id) => this.companions.find((c) => c.character.id === id);
-    const quiet = this.companions.every((c) => c.voice.floor.left <= 0);
-    const step = b.next(dt, quiet, (id) => !!girlOf(id)?.availability().canRemark);
-    if (!step) return;
-    const c = girlOf(step.girl);
-    const said = step.quad ? c.voice.sayQuad(step.key, step.quad, { force: true }) : c.voice.say(step.key, { force: true, chance: 1 });
-    if (step.agenda) c.agenda.mention();
-    for (const o of this.companions) {
-      o.voice.weatherAt ??= 0;
-      o.voice.weatherSaid = true; // the briefing covered the weather, the board and the season's remark waits its turn
-      o.voice.forecastSaid = true;
-    }
-    return said;
   }
 
   /** Crosses the day off: the recap card comes up over the dark while the farm saves, and a press on it starts the fade (updateEndOfDay). */
@@ -6739,27 +6655,6 @@ export class Game {
     return true;
   }
 
-  /** Each frame: the girl who last had a sick, running quad with nobody on it may go and sit on it to keep it going. */
-  updateKeepAlive(dt) {
-    for (const unit of this.girlUnits) {
-      const q = unit.quad;
-      const starting = this.companions.some((c) => c.fsm.is('starting') && c.quad === q);
-      if (!unit.engine.isRunning && !starting) q.startTrouble = 0; // a hard start only counts while it is still running from it
-    }
-    if (this.menu.isOpen) return;
-    for (const c of this.companions) {
-      c.keepAlive.cool(dt);
-      if (!c.fsm.is('idle') || Math.random() >= this.keepParams.goChance * dt) continue;
-      const unit = this.girlUnits.find((u) => this.wearWatch.left.lastWho.get(u.id) === c.character.id);
-      if (unit) this.sendToKeepAlive(c, unit);
-      else if (Math.random() < (c.character.id === 'jess' ? this.keepParams.chargeGoJess : 1)) {
-        // A running quad with a weak battery and nobody on it wants its revs kept up by whoever is free: Amy mostly.
-        const weak = this.girlUnits.find((u) => u.engine.isRunning && u.engine.battery < this.keepParams.weakBatteryBelow && c.root.position.distanceTo(u.quad.position) <= this.keepParams.goRange);
-        if (weak) this.sendToKeepAlive(c, weak);
-      }
-    }
-  }
-
   /** Each frame: scores fade, and the girl giving you a ride earns it while her friend, left on foot, notices. */
   updateFavour(dt, ridden) {
     this.favour.update(dt);
@@ -7170,25 +7065,6 @@ export class Game {
     for (const e of this.cabShelter.update(dt, ctx)) this.handleCabEvent(e);
   }
 
-  // Seats that ride differently -----------------------------------------------
-
-  /** A seat slams (its spring bottomed out, or the bed threw her up): whoever is sat there reacts, now and then. */
-  updateSeatSlams() {
-    for (const unit of this.units) {
-      const q = unit.quad;
-      for (const slam of q.seatSlams) {
-        for (const c of this.companions) {
-          if (c.quad !== q) continue;
-          const slot = c.fsm.is('onTrailer') && c.trailer?.quad === q ? c.traSlot : null;
-          const kind = slot ? (slot.name === 'bed' ? 'bed' : slot.rear ? 'rear' : 'front') : c.fsm.is('seated') ? (c.seatKind === 'rack' ? 'rack' : 'pillion') : null;
-          if (kind !== slam.kind || (kind === 'front' && !slot)) continue;
-          const key = kind === 'bed' && slam.up ? 'seatBedAir' : { pillion: 'seatPillion', rack: 'seatRack', rear: 'seatRear', bed: 'seatBed' }[kind];
-          if (key && slam.strength > 0.3) c.voice.say(key, { chance: 0.6 });
-        }
-      }
-    }
-  }
-
   // Ready and waiting -----------------------------------------------------
 
   /** The quad she'll sit on for you: your usual one, then her favourite, then the nearest, anywhere she can get on the back of. */
@@ -7418,11 +7294,6 @@ export class Game {
     return { cold: isChilly(this.weather, this.warming.p), you: { x: this.player.position.x, z: this.player.position.z, onFoot: !this.player.isRiding }, girls, quads };
   }
 
-  updateHeadStart(dt, ridden) {
-    if (ridden) this.headStart.ride(ridden.id, dt);
-    this.headStart.update(dt, this.headStartContext());
-  }
-
   /** Acts on the head start (npc/headStart.js): the favoured girl starting yours, or the neglected one starting her own (her choice). */
   handleHeadStartEvent(e) {
     const c = this.companions.find((o) => o.character.id === e.girl);
@@ -7578,67 +7449,6 @@ export class Game {
     return true;
   }
 
-  /** Each frame: a girl sat on a parked manual working at the clutch, and what her hands do to it. */
-  updatePractising(dt, ridden) {
-    const w = this.practising;
-    const girls = this.companions.filter((c) => w.has(c.character.id)).map((c) => {
-      const id = c.character.id;
-      const q = this.practiseQuads.get(id);
-      return {
-        id,
-        sat: !!q && c.fsm.is('seated') && c.quad === q && c.seatKind === 'pillion',
-        running: !!q && q.engine.isRunning,
-        cold: !!q && q.engine.temperature < q.engine.params.warmLightThreshold,
-        level: { starting: this.skills.level(id, 'starting'), choke: this.skills.level(id, 'choke') },
-        youDistance: c.root.position.distanceTo(this.player.position),
-        youOn: !!ridden && ridden.quad === q,
-      };
-    });
-    const events = w.update(dt, { girls });
-    for (const e of events) {
-      const c = this.companions.find((o) => o.character.id === e.girl);
-      const q = this.practiseQuads.get(e.girl);
-      const say = (key, chance = 1) => c.voice.say(key, { force: chance >= 1, urgent: true, chance });
-      if (e.type === 'stall') q.engine.stall('practice');
-      else if (e.type === 'bite' || e.type === 'caught') this.skills.practice(e.girl, 'starting', w.p.gainScale);
-      else if (e.type === 'chokeOff') this.skills.practice(e.girl, 'choke', w.p.gainScale);
-      const line = { stall: 'practiseStall', bite: 'practiseBite', chokeOff: 'practiseChoke', chokeLate: 'practiseChokeLate', gaveUp: 'practiseGiveUp', slow: 'practiseSlow' }[e.type];
-      if (line) say(line, e.type === 'bite' || e.type === 'chokeOff' ? 0.5 : 1);
-      if (e.type === 'off') {
-        if (e.keyOff) q.engine.setIgnition(false);
-        c.fsm.transition('dismounting');
-      }
-      if (e.type === 'off' || e.type === 'lost') {
-        if (q) {
-          q.helperThrottle = 0;
-          q.choke = 0;
-          q.helperStarter = false;
-          q.practising = false;
-        }
-        this.practiseQuads.delete(e.girl);
-      }
-    }
-    // Her hands on it while she is at it.
-    for (const [id, q] of this.practiseQuads) {
-      const sitting = w.sitting(id);
-      q.practising = sitting; // (the girls don't mind a stall they caused: companionVoice.watchEngines)
-      if (!sitting) continue;
-      const h = w.controls(id);
-      q.helperThrottle = h.throttle;
-      q.helperStarter = h.starter;
-      q.choke = h.choke;
-    }
-  }
-
-  // Don't fix it ------------------------------------------------------------
-
-  /** Each frame: a service or repair that takes the wear off a girl's favourite makes her mind. */
-  updateDontFix(dt) {
-    const units = this.girlUnits.map((u) => ({ id: u.id, wear: u.engine.wear }));
-    const girls = this.companions.map((c) => ({ id: c.character.id, favourite: c.voice.favourite, distance: c.root.position.distanceTo(this.player.position) }));
-    for (const e of this.dontFix.update(dt, { units, girls })) this.companions.find((c) => c.character.id === e.girl)?.voice.onFixedFavourite();
-  }
-
   // What the girls make of the quads ------------------------------------------
 
   /** The spec ids of the quads that have a hidden strength (vehicle/strength.js): the only ones the girls have views about. */
@@ -7786,26 +7596,6 @@ export class Game {
     }
   }
 
-  /** A girl behind or beside you sees smoke, steam, a soft tyre or a loose silencer on your quad and shouts it (npc/shoutFault.js). */
-  updateFaultShout(dt) {
-    const unit = this.riddenUnit;
-    const q = unit?.quad;
-    const e = q?.engine;
-    const girls = this.companions.map((c) => ({
-      id: c.character.id,
-      x: c.root.position.x,
-      z: c.root.position.z,
-      // Not on your quad, and not busy at the menu or climbing on or off something.
-      watching: !this.menu.isOpen && !(c.quad === q && (c.isSeated || c.fsm.is('mounting'))) && c.fsm.is('idle', 'walking', 'driving', 'seated', 'resting'),
-    }));
-    const signs = q && e.isRunning ? { oil: e.oilRich, steam: e.steam, diesel: e.dieselSoak, tyre: q.faults.levels.puncture, hanging: e.silencerBlown } : {};
-    const ctx = { quad: q && e.isRunning ? { x: q.position.x, z: q.position.z, yaw: q.yaw, speed: q.forwardSpeed } : null, signs, girls };
-    for (const ev of this.faultShout.update(dt, ctx)) {
-      const c = this.companions.find((o) => o.character.id === ev.girl);
-      c?.voice.say(`shout${ev.what[0].toUpperCase()}${ev.what.slice(1)}`, { urgent: true });
-    }
-  }
-
   /** Idling in the yard builds a haze that still air keeps; the girls stood in it cough and wave it away. */
   updateHaze(dt) {
     const w = this.weather;
@@ -7876,16 +7666,6 @@ export class Game {
     this.barnFumesLayer.update(dt, this.barnFumes.level, Math.max(0, smoke.windX) + 0.3, 0, this.drawnGround, 0.3);
   }
 
-  // Reading the dash out -----------------------------------------------------
-
-  updateDashReading(dt, ridden) {
-    const q = ridden?.quad;
-    const girls = this.companions.map((c) => ({ id: c.character.id, onBack: !!q && c.quad === q && c.fsm.is('seated') && c.seatKind === 'pillion' }));
-    const dash = q ? { fuelLamp: !!q.lamps?.fuel, tempLamp: !!q.lamps?.temp, fuelLevel: q.fuel.level, temperature: q.engine.temperature } : {};
-    const events = this.dashReader.update(dt, { riding: !!q && q.engine.isRunning && !this.menu.isOpen, girls, dash, speed: Math.abs(q?.forwardSpeed ?? 0), throttle: q?.throttle ?? 0 });
-    for (const e of events) this.companions.find((c) => c.character.id === e.girl)?.voice.say(`read${e.what[0].toUpperCase()}${e.what.slice(1)}`, { force: true });
-  }
-
   // Calling them back ------------------------------------------------------
 
   /** Where each girl stands when called back: in front of the barn doors, side by side. */
@@ -7945,31 +7725,6 @@ export class Game {
     for (const b of this.bigs.allOf(['utv', ...CAB_KINDS])) if (b.mount === t) b.ride.dismiss(id); // whichever of two she is in (#1342)
     if (this.bigs.of(t)?.kind === 'tractor') this.mudguard.dismiss(id);
     if (t === this.tipTrailer) this.tipRide.dismiss(id);
-  }
-
-  /** Keeps at it until each is there (a girl mid-change gets another nudge), or two minutes have gone. */
-  updateRecall(dt) {
-    const r = this.recalling;
-    if (!r) return;
-    r.left -= dt;
-    r.nudge = (r.nudge ?? 0) - dt;
-    let waiting = false;
-    this.companions.forEach((c, i) => {
-      if (this.recallArrived(c, r.spots[i])) return;
-      waiting = true;
-      if (r.nudge <= 0) {
-        this.leaveRides(c);
-        c.recall(r.spots[i].point, r.spots[i].facing);
-      }
-    });
-    if (r.nudge <= 0) {
-      r.nudge = 0.7;
-      if (!r.said) {
-        r.said = true;
-        for (const c of this.companions) c.voice.say('recalled', { force: true });
-      }
-    }
-    if (!waiting || r.left <= 0) this.recalling = null;
   }
 
   // Tea on the rack ----------------------------------------------------------
@@ -8706,33 +8461,6 @@ export class Game {
   /** Whether she could take this quad off for a doughnut or the ramp: hers to ride, nobody on it or claiming it, and not yours. */
   freeToTake(c, u) { return c.mayRide(u.quad) && c.canDrive(u.quad) && !c.takenByOther(u.quad) && !this.herOn(u.quad) && u !== this.riddenUnit; }
 
-  // The tarmac -----------------------------------------------------------------
-
-  /** Jess egging you on and Amy telling you off for squealing the tyres, while you ride the farm road. */
-  updateTarmac(dt) {
-    const road = this.world.roads.road('farm') ? this.world.roads : null;
-    const unit = this.riddenUnit;
-    const q = unit?.quad;
-    let you = null;
-    if (q && road) {
-      const v = q.physics.body.linvel();
-      const forward = v.x * Math.sin(q.yaw) + v.z * Math.cos(q.yaw);
-      const sideways = v.x * Math.cos(q.yaw) - v.z * Math.sin(q.yaw);
-      const on = onTarmac(road, q.position.x, q.position.z);
-      const speed = Math.abs(q.speed);
-      you = { onRoad: on, speed, squeal: on ? squealLevel(this.world.squealParams, { tarmac: 1, slip: slipAngle(forward, sideways), speed, brake: q.brake ?? 0, spin: q.physics.traction?.spin ?? 0 }) : 0 };
-    }
-    const girls = this.companions.map((c) => ({
-      id: c.character.id,
-      free: c.availability().free,
-      role: c.fsm.is('driving') ? 'driving' : q && c.fsm.is('seated') && c.seatKind === 'pillion' && c.quad === q ? 'pillion' : null,
-      onRoad: onTarmac(road, c.root.position.x, c.root.position.z),
-      distance: q ? Math.hypot(c.root.position.x - q.position.x, c.root.position.z - q.position.z) : Infinity,
-    }));
-    const byId = Object.fromEntries(this.companions.map((c) => [c.character.id, c]));
-    for (const e of this.tarmacWatch.update(dt, { you, girls })) byId[e.girl].voice.say(e.type === 'egg' ? 'roadEgg' : 'roadScold', { urgent: true });
-  }
-
   // Follow the leader --------------------------------------------------------
 
   /** What follow the leader needs to know (npc/convoy.js): who is free, which quads each could take, and whether anything else is on. */
@@ -8904,34 +8632,6 @@ export class Game {
     else if (kind === 'cones') this.coneCourse.forced = true;
     else this.hillClimb.forced = true;
     this.hud.toast(kind === 'race' ? 'Asking the girls for a race' : kind === 'drag' ? 'Asking for a drag race' : kind === 'cones' ? 'Asking for someone to run the cones against you' : 'Asking for someone to race you up the hill', 2);
-  }
-
-  /** Each frame while an ask is open: for the climb, tries to send a girl; for all, ends it when it has started or run out of time. */
-  updateAsk(dt, ridden) {
-    const a = this.asking;
-    if (!a) return;
-    a.age += dt;
-    const module = a.kind === 'race' ? this.race : a.kind === 'drag' ? this.drag : a.kind === 'cones' ? this.coneCourse : this.hillClimb;
-    if ((a.kind === 'climb' || a.kind === 'cones') && module.forced && (a.tried -= dt) <= 0) {
-      a.tried = 0.5;
-      const offers = module.offers(this.climbContext(ridden, a.kind));
-      if (offers.length) {
-        const o = module.take(offers[Math.floor(Math.random() * offers.length)]);
-        if (a.kind === 'cones') this.startConeCourse(o);
-        else this.startHillClimb(o);
-      }
-    }
-    if (module.active) {
-      this.asking = null; // they are off
-      return;
-    }
-    if (!module.forced) return void (this.asking = null); // the module let it go (you got off, say)
-    if (a.age < ASK_PATIENCE) return;
-    module.forced = false;
-    this.asking = null;
-    const problems = this.askNow(a.kind, ridden);
-    this.lastAsk = askLine(a.kind, problems.length ? problems : ['they could not get going']);
-    this.hud.toast(this.lastAsk, 5);
   }
 
   /** Takes her from whatever she was doing to drive `quad` with these options (requestDrive's), stopping a drive or getting her up first. */
@@ -10209,16 +9909,10 @@ export class Game {
     if (auto || this.sulking.who) this.guard.run('updateSulking', () => this.updateSulking(dt));
     this.guard.run('updateReady', () => this.updateReady(dt));
     this.guard.run('updateWarmSit', () => this.updateWarmSit(dt, ridden));
-    this.guard.run('updatePractising', () => this.updatePractising(dt, ridden));
-    this.guard.run('updateDontFix', () => this.updateDontFix(dt));
+    this.features.run('farm features: practising', fs, this.guard, this);
     if (auto) this.guard.run('updateComparing', () => this.updateComparing(dt));
     this.guard.run('updateStrengthOpinions', () => this.updateStrengthOpinions(dt));
-    this.guard.run('updateSeatSlams', () => this.updateSeatSlams());
-    if (auto) this.guard.run('updateKeepAlive', () => this.updateKeepAlive(dt));
-    if (auto) this.guard.run('updateHeadStart', () => this.updateHeadStart(dt, ridden));
     this.features.run('farm features: doughnuts', fs, this.guard, this);
-    this.guard.run('updateTarmac', () => this.updateTarmac(dt));
-    this.features.run('farm features: jumps', fs, this.guard, this);
     if (auto) this.guard.run('updateNicking', () => this.updateNicking(dt, ridden));
     if (auto || this.tea.forced) this.guard.run('updateTea', () => this.updateTea(dt, ridden));
     this.guard.run('updateLooseMugs', () => this.updateLooseMugs(dt));
@@ -10246,15 +9940,10 @@ export class Game {
     if (this.snowJob) this.guard.run('updateSnowJob', () => this.farmJobs.updateSnowJob(dt));
     this.guard.run('updateFence', () => this.updateFence(dt));
     this.features.run('farm features: lane', fs, this.guard, this);
-    this.guard.run('updateRecall', () => this.updateRecall(dt));
-    this.features.run('farm features: convoy', fs, this.guard, this);
-    this.guard.run('updateDashReading', () => this.updateDashReading(dt, ridden));
-    this.guard.run('updateAsk', () => this.updateAsk(dt, ridden));
-    this.features.run('farm features: contests', fs, this.guard, this);
     this.helpOnGrid(dt);
     this.guard.run('updateSmokeSense', () => this.updateSmokeSense(dt));
     this.guard.run('updateDustClouds', () => this.updateDustClouds());
-    this.guard.run('updateFaultShout', () => this.updateFaultShout(dt));
+    this.features.run('farm features: fault shout', fs, this.guard, this);
     this.guard.run('updateHaze', () => this.updateHaze(dt));
     this.guard.run('updateMist', () => this.updateMist(dt));
     this.guard.run('updateBarnFumes', () => this.updateBarnFumes(dt));
@@ -10271,12 +9960,7 @@ export class Game {
     this.guard.run('updateSoaking', () => this.updateSoaking(dt));
     this.guard.run('updateComplexion', () => this.updateComplexion(dt));
     this.guard.run('updateBreath', () => this.breathView.update(dt));
-    this.guard.run('updateMoneyTin', () => this.moneyTin.update(dt));
     this.features.run('girls: village', fs, this.guard, this);
-    this.guard.run('updateMarketTalk', () => this.updateMarketTalk(dt));
-    this.guard.run('updateShowDay', () => this.updateShowDay(dt));
-    this.guard.run('updateBriefing', () => this.updateBriefing(dt));
-    this.guard.run('updateShedTalk', () => this.updateShedTalk(dt));
     this.guard.run('updateLens', () => this.updateLens(dt, ridden));
     this.guard.run('updateScreenRain', () => this.updateScreenRain(dt, ridden));
     this.guard.run('updateCabMist', () => this.updateCabMist(dt, ridden));
