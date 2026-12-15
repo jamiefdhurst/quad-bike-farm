@@ -135,8 +135,9 @@ describe('the stand-in game', () => {
   });
 
   it('holds a real feature to its needs when it is set up', () => {
-    const blade = FEATURES.find((x) => x.name === 'updateSeatMove');
-    expect(() => blade.setup(standInGame(blade))).not.toThrow();
+    const chains = FEATURES.find((x) => x.name === 'updateSnowChains');
+    const fake = { audioHub: { ctx: null }, units: [], interaction: { add: () => {} } };
+    expect(() => chains.setup(standInGame(chains, fake))).not.toThrow();
     const reader = feature('reader', 'girls: c', { needs: ['weather'], setup: (g) => g.hud.toast });
     expect(() => reader.setup(standInGame(reader))).toThrow('reader read game.hud');
   });

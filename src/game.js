@@ -11154,6 +11154,7 @@ export class Game {
     const fs = this.frameState; // what the features on the list are handed (core/feature.js): filled in as the frame works each out
     fs.dt = dt;
     fs.input = input;
+    fs.auto = this.girlsAuto; // and again below, where the frame reads it: a console command can change it in between
     this.pollPad(dt);
     // Paused: the farm as it stands behind the card and nothing else, so no time passes. Nothing moves, so it is drawn when the pause
     // starts, the window changes and twice a second; the first frame runs regardless, to place everything behind the start screen.
@@ -11367,7 +11368,7 @@ export class Game {
     this.guard.run('updateLessons', () => this.updateLessons(dt, ridden));
     // With the girls' autonomy off (console: girls.autonomy) nothing new starts on their own; what is under way carries on.
     const auto = this.girlsAuto;
-    fs.auto = auto; // the points before this see the last frame's
+    fs.auto = auto;
     if (auto) {
       this.guard.run('updateRequests', () => this.updateRequests(dt, ridden));
       this.guard.run('updatePlaces', () => this.updatePlaces(dt));
