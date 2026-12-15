@@ -213,8 +213,12 @@ describe('your asking (updateAsk)', () => {
 
   it('gives up after its patience, saying why', () => {
     const race = contest({ forced: true });
-    const game = stand({ kind: 'race', age: ASK_PATIENCE - 0.05, tried: 0 }, { race });
-    askFeature.update(askFeature.setup(game), frame());
+    const game = stand({ kind: 'race', age: 0, tried: 0 }, { race });
+    const h = askFeature.setup(game);
+    askFeature.update(h, frame());
+    expect(game.asking).not.toBeNull();
+    expect(game.hud.toast).not.toHaveBeenCalled();
+    askFeature.update(h, frame(ASK_PATIENCE));
     expect(race.forced).toBe(false);
     expect(game.asking).toBeNull();
     expect(game.lastAsk).toContain('nobody is free');
@@ -286,6 +290,22 @@ describe('the show (updateShowDay)', () => {
     showDayFeature.update(h, frame(0.6));
     expect(said(amy)).toEqual(['showToday']);
     expect(h0.toast).toHaveBeenCalledTimes(1);
+  });
+
+  it('says nothing while paused, or on a farm already under way unless the show is made', () => {
+    const run = (more) => {
+      const amy = girl('amy');
+      const game = standInGame(showDayFeature, {
+        companions: [amy], date: new Date(2026, 6, 1), farm: { seeded: false }, hud: hud(), isShowToday: () => true, paused: false, riddenUnit: null,
+        showForced: false, showParams: { showEveAfter: 1 }, ...more,
+      });
+      const h = showDayFeature.setup(game);
+      for (let i = 0; i < 5; i++) showDayFeature.update(h, frame(0.6));
+      return said(amy);
+    };
+    expect(run({ paused: true })).toEqual([]);
+    expect(run({ farm: { seeded: true } })).toEqual([]);
+    expect(run({ farm: { seeded: true }, showForced: true })).toEqual(['showToday']);
   });
 });
 
