@@ -1,0 +1,1916 @@
+{
+  "eslint.config.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/achievements/snapshot.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/audio/animalAudio.js": {
+    "no-restricted-properties": {
+      "count": 8
+    }
+  },
+  "src/audio/bellAudio.js": {
+    "import-x/no-restricted-paths": {
+      "count": 1
+    },
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/audio/catAudio.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/audio/chainAudio.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/audio/coinAudio.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/audio/companionAudio.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/audio/conkerAudio.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/audio/dairyAudio.js": {
+    "import-x/no-restricted-paths": {
+      "count": 1
+    },
+    "no-restricted-globals": {
+      "count": 1
+    },
+    "no-restricted-properties": {
+      "count": 8
+    }
+  },
+  "src/audio/dogAudio.js": {
+    "no-restricted-properties": {
+      "count": 3
+    }
+  },
+  "src/audio/engineAudio.js": {
+    "import-x/no-restricted-paths": {
+      "count": 3
+    },
+    "no-restricted-properties": {
+      "count": 18
+    }
+  },
+  "src/audio/engineWorklet.js": {
+    "no-restricted-properties": {
+      "count": 44
+    }
+  },
+  "src/audio/farSoundsAudio.js": {
+    "import-x/no-restricted-paths": {
+      "count": 1
+    },
+    "no-restricted-properties": {
+      "count": 2
+    }
+  },
+  "src/audio/farmBirdsAudio.js": {
+    "no-restricted-properties": {
+      "count": 7
+    }
+  },
+  "src/audio/hutAudio.js": {
+    "no-restricted-properties": {
+      "count": 4
+    }
+  },
+  "src/audio/moorAudio.js": {
+    "no-restricted-properties": {
+      "count": 6
+    }
+  },
+  "src/audio/pitAudio.js": {
+    "no-restricted-properties": {
+      "count": 30
+    }
+  },
+  "src/audio/propagation.js": {
+    "import-x/no-restricted-paths": {
+      "count": 1
+    }
+  },
+  "src/audio/radioAudio.js": {
+    "import-x/no-restricted-paths": {
+      "count": 1
+    },
+    "no-restricted-globals": {
+      "count": 1
+    },
+    "no-restricted-properties": {
+      "count": 4
+    }
+  },
+  "src/audio/rideAudio.js": {
+    "import-x/no-restricted-paths": {
+      "count": 3
+    },
+    "no-restricted-properties": {
+      "count": 64
+    }
+  },
+  "src/audio/rideEvents.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/audio/riverAudio.js": {
+    "no-restricted-properties": {
+      "count": 8
+    }
+  },
+  "src/audio/sheepAudio.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/audio/snoreAudio.js": {
+    "import-x/no-restricted-paths": {
+      "count": 1
+    }
+  },
+  "src/audio/splitAudio.js": {
+    "no-restricted-properties": {
+      "count": 2
+    }
+  },
+  "src/audio/thunderAudio.js": {
+    "no-restricted-properties": {
+      "count": 4
+    }
+  },
+  "src/audio/vanAudio.js": {
+    "import-x/no-restricted-paths": {
+      "count": 2
+    },
+    "no-restricted-properties": {
+      "count": 5
+    }
+  },
+  "src/audio/villageAudio.js": {
+    "no-restricted-properties": {
+      "count": 15
+    }
+  },
+  "src/audio/wildlifeAudio.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/audio/winchAudio.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/audio/woodsAudio.js": {
+    "no-restricted-properties": {
+      "count": 17
+    }
+  },
+  "src/console/gameConsole.js": {
+    "no-restricted-globals": {
+      "count": 2
+    }
+  },
+  "src/console/shell.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/core/gameShaders.js": {
+    "import-x/no-restricted-paths": {
+      "count": 3
+    }
+  },
+  "src/core/gameVersion.js": {
+    "import-x/no-restricted-paths": {
+      "count": 1
+    }
+  },
+  "src/core/input.js": {
+    "import-x/no-restricted-paths": {
+      "count": 2
+    }
+  },
+  "src/core/playLogWatch.js": {
+    "import-x/no-restricted-paths": {
+      "count": 2
+    },
+    "no-restricted-globals": {
+      "count": 1
+    }
+  },
+  "src/core/random.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/core/shaderPrep.js": {
+    "no-restricted-globals": {
+      "count": 1
+    }
+  },
+  "src/debug/sceneSetups.js": {
+    "no-restricted-globals": {
+      "count": 21
+    },
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/effects/coldBreath.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/effects/dustCloud.js": {
+    "no-restricted-properties": {
+      "count": 7
+    }
+  },
+  "src/effects/exhaustSmoke.js": {
+    "no-restricted-properties": {
+      "count": 10
+    }
+  },
+  "src/effects/girlMud.js": {
+    "import-x/no-restricted-paths": {
+      "count": 1
+    }
+  },
+  "src/effects/hazeLayer.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/effects/lensMud.js": {
+    "import-x/no-restricted-paths": {
+      "count": 1
+    }
+  },
+  "src/effects/mudCoat.js": {
+    "import-x/no-restricted-paths": {
+      "count": 2
+    }
+  },
+  "src/effects/mudSpray.js": {
+    "no-restricted-properties": {
+      "count": 34
+    },
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/effects/rain.js": {
+    "no-restricted-properties": {
+      "count": 3
+    }
+  },
+  "src/effects/rainbowView.js": {
+    "import-x/no-restricted-paths": {
+      "count": 1
+    }
+  },
+  "src/effects/snow.js": {
+    "no-restricted-properties": {
+      "count": 4
+    }
+  },
+  "src/effects/wearLayer.js": {
+    "import-x/no-restricted-paths": {
+      "count": 2
+    }
+  },
+  "src/engine/engineModel.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/engine/thermal.js": {
+    "import-x/no-restricted-paths": {
+      "count": 1
+    }
+  },
+  "src/farm/boughtCondition.js": {
+    "import-x/no-restricted-paths": {
+      "count": 1
+    }
+  },
+  "src/farm/dayStory.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/farm/secondBigs.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/game.js": {
+    "no-restricted-globals": {
+      "count": 6
+    },
+    "no-restricted-properties": {
+      "count": 35
+    },
+    "no-unused-vars": {
+      "count": 6
+    }
+  },
+  "src/items/brushwood.js": {
+    "no-restricted-properties": {
+      "count": 2
+    }
+  },
+  "src/items/generator.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/items/hose.js": {
+    "no-restricted-properties": {
+      "count": 5
+    }
+  },
+  "src/items/keys.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/items/lostThings.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/items/mug.js": {
+    "import-x/no-restricted-paths": {
+      "count": 1
+    },
+    "no-restricted-properties": {
+      "count": 7
+    }
+  },
+  "src/items/powerHost.js": {
+    "import-x/no-restricted-paths": {
+      "count": 2
+    },
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/items/slungCoat.js": {
+    "import-x/no-restricted-paths": {
+      "count": 1
+    }
+  },
+  "src/items/toolKit.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/items/toolModels.js": {
+    "no-unused-vars": {
+      "count": 2
+    }
+  },
+  "src/items/toolsHost.js": {
+    "import-x/no-restricted-paths": {
+      "count": 5
+    },
+    "no-restricted-properties": {
+      "count": 7
+    }
+  },
+  "src/items/tractorWorkHost.js": {
+    "no-restricted-properties": {
+      "count": 2
+    },
+    "no-unused-vars": {
+      "count": 2
+    }
+  },
+  "src/items/winch.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/items/woodPieces.js": {
+    "no-restricted-properties": {
+      "count": 2
+    }
+  },
+  "src/npc/agenda.js": {
+    "no-restricted-properties": {
+      "count": 2
+    }
+  },
+  "src/npc/askAlong.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/attention.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/banter.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/blink.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/bodgeWatch.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/boredom.js": {
+    "no-restricted-properties": {
+      "count": 3
+    }
+  },
+  "src/npc/bustPatch.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/npc/cabShelter.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/carGo.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/chatter.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/chooser.js": {
+    "no-restricted-properties": {
+      "count": 3
+    }
+  },
+  "src/npc/clothWindView.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/coats.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/companion.js": {
+    "no-restricted-properties": {
+      "count": 25
+    },
+    "no-unused-vars": {
+      "count": 3
+    }
+  },
+  "src/npc/companionCarrying.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/npc/companionClimbing.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/companionDriving.js": {
+    "no-restricted-properties": {
+      "count": 6
+    }
+  },
+  "src/npc/companionHayRide.js": {
+    "no-restricted-properties": {
+      "count": 1
+    },
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/npc/companionKeepAlive.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/companionMoves.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/companionNumb.js": {
+    "no-restricted-properties": {
+      "count": 2
+    }
+  },
+  "src/npc/companionThrown.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/companionVoice.js": {
+    "import-x/no-restricted-paths": {
+      "count": 1
+    },
+    "no-restricted-properties": {
+      "count": 9
+    }
+  },
+  "src/npc/companionWaving.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/comparingNotes.js": {
+    "no-restricted-properties": {
+      "count": 1
+    },
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/npc/coneCourse.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/conkers.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/contentment.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/controlHands.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/convoy.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/crankAttempt.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/crop.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/npc/dares.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/diagnosis.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/dieselMistake.js": {
+    "no-restricted-properties": {
+      "count": 1
+    },
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/npc/doughnuts.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/dozing.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/drag.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/driveMood.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/drivingTest.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/drownOut.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/earing.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/exhaustBurn.js": {
+    "no-restricted-properties": {
+      "count": 2
+    }
+  },
+  "src/npc/fallingOut.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/flask.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/gateClimb.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/girlBench.js": {
+    "import-x/no-restricted-paths": {
+      "count": 1
+    },
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/girlControls.js": {
+    "no-restricted-properties": {
+      "count": 2
+    }
+  },
+  "src/npc/girlShed.js": {
+    "import-x/no-restricted-paths": {
+      "count": 2
+    },
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/girlShedHost.js": {
+    "import-x/no-restricted-paths": {
+      "count": 2
+    }
+  },
+  "src/npc/gossip.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/groundGait.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/hayRide.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/headStart.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/headgear.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/herDriving.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/hillClimb.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/homeParking.js": {
+    "no-restricted-properties": {
+      "count": 2
+    }
+  },
+  "src/npc/horns.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/jumpers.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/jumps.js": {
+    "no-restricted-properties": {
+      "count": 2
+    }
+  },
+  "src/npc/keepAlive.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/lPlates.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/lineUp.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/makeUp.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/motoGo.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/moverWatch.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/muddiness.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/npc/mudguardRide.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/nicking.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/outings.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/overalls.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/ownership.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/phoneCalls.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/pillionCoach.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/pillionPose.js": {
+    "no-restricted-properties": {
+      "count": 4
+    }
+  },
+  "src/npc/places.js": {
+    "no-restricted-properties": {
+      "count": 2
+    }
+  },
+  "src/npc/plans.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/playerWave.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/polo.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/ponytailView.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/poseMoves.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/practising.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/pranks.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/pushStart.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/quadNames.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/quarryWatch.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/race.js": {
+    "no-restricted-properties": {
+      "count": 2
+    }
+  },
+  "src/npc/radioTaste.js": {
+    "no-restricted-properties": {
+      "count": 2
+    }
+  },
+  "src/npc/reactions.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/readyWaiting.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/requests.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/revOff.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/rideOffer.js": {
+    "no-restricted-properties": {
+      "count": 2
+    }
+  },
+  "src/npc/ridingStance.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/riverWatch.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/romance.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/npc/showOff.js": {
+    "no-restricted-properties": {
+      "count": 2
+    }
+  },
+  "src/npc/sideSaddle.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/sights.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/startingAttempt.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/sulking.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/tea.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/throttleGrab.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/tidyUpHost.js": {
+    "no-restricted-globals": {
+      "count": 2
+    }
+  },
+  "src/npc/towSteer.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/tractorGo.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/tractorRunaway.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/tractorStart.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/tractorWatch.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/trailerRide.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/utvRide.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/walkRound.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/warmSit.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/warming.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/wontRide.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/npc/workLight.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/photos/photoHost.js": {
+    "no-restricted-globals": {
+      "count": 1
+    }
+  },
+  "src/photos/photos.js": {
+    "no-restricted-properties": {
+      "count": 2
+    }
+  },
+  "src/start/startScreen.js": {
+    "no-restricted-globals": {
+      "count": 1
+    },
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/vehicle/autoShifter.js": {
+    "import-x/no-restricted-paths": {
+      "count": 1
+    },
+    "no-restricted-properties": {
+      "count": 2
+    }
+  },
+  "src/vehicle/brakeState.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/vehicle/cabModel.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/vehicle/carModel.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/vehicle/carbDrip.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/vehicle/cargoHold.js": {
+    "no-restricted-properties": {
+      "count": 3
+    }
+  },
+  "src/vehicle/cragModel.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/vehicle/crankHandle.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/vehicle/crashDamage.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/vehicle/dash.js": {
+    "no-unused-vars": {
+      "count": 2
+    }
+  },
+  "src/vehicle/dashState.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/vehicle/faults.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/vehicle/finchModel.js": {
+    "no-unused-vars": {
+      "count": 2
+    }
+  },
+  "src/vehicle/frozenCable.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/vehicle/griffinModel.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/vehicle/looksAhead.js": {
+    "import-x/no-restricted-paths": {
+      "count": 1
+    }
+  },
+  "src/vehicle/looseThings.js": {
+    "no-restricted-properties": {
+      "count": 3
+    }
+  },
+  "src/vehicle/manualDrivetrain.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/vehicle/mowerDetail.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/vehicle/ploverDetail.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/vehicle/pristine.js": {
+    "import-x/no-restricted-paths": {
+      "count": 1
+    }
+  },
+  "src/vehicle/quad.js": {
+    "import-x/no-restricted-paths": {
+      "count": 1
+    },
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/vehicle/quadPhysics.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/vehicle/quirks.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/vehicle/rb300Detail.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/vehicle/snowChainsHost.js": {
+    "no-restricted-properties": {
+      "count": 3
+    }
+  },
+  "src/vehicle/stickyStarter.js": {
+    "no-restricted-properties": {
+      "count": 2
+    }
+  },
+  "src/vehicle/tipTrailer.js": {
+    "no-restricted-properties": {
+      "count": 3
+    }
+  },
+  "src/vehicle/tipTrailerFarm.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/vehicle/tz65Detail.js": {
+    "no-unused-vars": {
+      "count": 2
+    }
+  },
+  "src/vehicle/utvModel.js": {
+    "no-unused-vars": {
+      "count": 2
+    }
+  },
+  "src/vehicle/vauclairModel.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/vehicle/yakDetail.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/vibration/vibrationModel.js": {
+    "import-x/no-restricted-paths": {
+      "count": 1
+    },
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/workshop/deskModel.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/workshop/handJob.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/workshop/handJobHost.js": {
+    "no-restricted-properties": {
+      "count": 1
+    },
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/workshop/heldPart.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/workshop/keyBoardModel.js": {
+    "no-restricted-properties": {
+      "count": 2
+    }
+  },
+  "src/workshop/manual.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/workshop/manualHost.js": {
+    "no-restricted-properties": {
+      "count": 1
+    },
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/workshop/spares.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/world/adPictures.js": {
+    "import-x/no-restricted-paths": {
+      "count": 1
+    },
+    "no-restricted-globals": {
+      "count": 1
+    }
+  },
+  "src/world/autumnView.js": {
+    "no-restricted-properties": {
+      "count": 4
+    }
+  },
+  "src/world/backLaneProps.js": {
+    "no-unused-vars": {
+      "count": 2
+    }
+  },
+  "src/world/barnBuild.js": {
+    "import-x/no-restricted-paths": {
+      "count": 2
+    },
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/world/bell.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/world/bonfireView.js": {
+    "no-restricted-properties": {
+      "count": 7
+    }
+  },
+  "src/world/bottleShelfModel.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/world/brookProps.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/world/cat.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/world/catView.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/world/classifiedsView.js": {
+    "import-x/no-restricted-paths": {
+      "count": 2
+    }
+  },
+  "src/world/collectionHost.js": {
+    "import-x/no-restricted-paths": {
+      "count": 4
+    }
+  },
+  "src/world/containerModel.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/world/daylight.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/world/deliveryHost.js": {
+    "import-x/no-restricted-paths": {
+      "count": 6
+    },
+    "no-unused-vars": {
+      "count": 2
+    }
+  },
+  "src/world/dog.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/world/dust.js": {
+    "import-x/no-restricted-paths": {
+      "count": 1
+    }
+  },
+  "src/world/entranceKit.js": {
+    "import-x/no-restricted-paths": {
+      "count": 1
+    }
+  },
+  "src/world/excavatorModel.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/world/farLand.js": {
+    "no-unused-vars": {
+      "count": 2
+    }
+  },
+  "src/world/farmBirds.js": {
+    "no-restricted-properties": {
+      "count": 4
+    },
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/world/farmJobsHost.js": {
+    "import-x/no-restricted-paths": {
+      "count": 2
+    },
+    "no-restricted-globals": {
+      "count": 1
+    }
+  },
+  "src/world/fieldNames.js": {
+    "import-x/no-restricted-paths": {
+      "count": 1
+    }
+  },
+  "src/world/fieldWorkHost.js": {
+    "import-x/no-restricted-paths": {
+      "count": 3
+    },
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/world/flock.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/world/forecast.js": {
+    "no-restricted-properties": {
+      "count": 2
+    },
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/world/groundTexture.js": {
+    "no-unused-vars": {
+      "count": 2
+    }
+  },
+  "src/world/helmetHooks.js": {
+    "import-x/no-restricted-paths": {
+      "count": 1
+    }
+  },
+  "src/world/hutHost.js": {
+    "import-x/no-restricted-paths": {
+      "count": 2
+    }
+  },
+  "src/world/hutView.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/world/jumperRail.js": {
+    "import-x/no-restricted-paths": {
+      "count": 2
+    }
+  },
+  "src/world/kids.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/world/landmarkProps.js": {
+    "import-x/no-restricted-paths": {
+      "count": 1
+    }
+  },
+  "src/world/layout.js": {
+    "no-unused-vars": {
+      "count": 2
+    }
+  },
+  "src/world/moneyTinView.js": {
+    "import-x/no-restricted-paths": {
+      "count": 2
+    }
+  },
+  "src/world/motHost.js": {
+    "import-x/no-restricted-paths": {
+      "count": 2
+    }
+  },
+  "src/world/moverRig.js": {
+    "import-x/no-restricted-paths": {
+      "count": 4
+    }
+  },
+  "src/world/muckView.js": {
+    "import-x/no-restricted-paths": {
+      "count": 1
+    },
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/world/neighbourFarm.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/world/neighbourFarmProps.js": {
+    "import-x/no-restricted-paths": {
+      "count": 1
+    },
+    "no-unused-vars": {
+      "count": 3
+    }
+  },
+  "src/world/neighbourHost.js": {
+    "import-x/no-restricted-paths": {
+      "count": 3
+    }
+  },
+  "src/world/neighbourLandProps.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/world/neighbourVehicles.js": {
+    "import-x/no-restricted-paths": {
+      "count": 4
+    }
+  },
+  "src/world/neighbourYardProps.js": {
+    "no-unused-vars": {
+      "count": 3
+    }
+  },
+  "src/world/orchardKit.js": {
+    "no-restricted-properties": {
+      "count": 2
+    }
+  },
+  "src/world/pitClimb.js": {
+    "import-x/no-restricted-paths": {
+      "count": 1
+    }
+  },
+  "src/world/postLivery.js": {
+    "import-x/no-restricted-paths": {
+      "count": 1
+    }
+  },
+  "src/world/postieView.js": {
+    "import-x/no-restricted-paths": {
+      "count": 7
+    }
+  },
+  "src/world/props.js": {
+    "import-x/no-restricted-paths": {
+      "count": 1
+    },
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/world/puddleIceView.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/world/quarryProps.js": {
+    "no-unused-vars": {
+      "count": 4
+    }
+  },
+  "src/world/quarryTextures.js": {
+    "no-restricted-properties": {
+      "count": 11
+    }
+  },
+  "src/world/roadMesh.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/world/rollingRoadHost.js": {
+    "import-x/no-restricted-paths": {
+      "count": 2
+    }
+  },
+  "src/world/rollingRoadModel.js": {
+    "import-x/no-restricted-paths": {
+      "count": 2
+    },
+    "no-restricted-properties": {
+      "count": 9
+    }
+  },
+  "src/world/rollingRoadView.js": {
+    "import-x/no-restricted-paths": {
+      "count": 1
+    }
+  },
+  "src/world/snowCoat.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/world/sprayView.js": {
+    "import-x/no-restricted-paths": {
+      "count": 1
+    },
+    "no-restricted-properties": {
+      "count": 5
+    }
+  },
+  "src/world/terrain.js": {
+    "import-x/no-restricted-paths": {
+      "count": 1
+    }
+  },
+  "src/world/thunder.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/world/traffic.js": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/world/trafficHost.js": {
+    "import-x/no-restricted-paths": {
+      "count": 1
+    },
+    "no-restricted-properties": {
+      "count": 1
+    },
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/world/trafficView.js": {
+    "import-x/no-restricted-paths": {
+      "count": 11
+    }
+  },
+  "src/world/tunerView.js": {
+    "import-x/no-restricted-paths": {
+      "count": 5
+    }
+  },
+  "src/world/turnRoundHost.js": {
+    "import-x/no-restricted-paths": {
+      "count": 1
+    }
+  },
+  "src/world/villageBuildings.js": {
+    "import-x/no-restricted-paths": {
+      "count": 1
+    },
+    "no-unused-vars": {
+      "count": 2
+    }
+  },
+  "src/world/villageHost.js": {
+    "import-x/no-restricted-paths": {
+      "count": 1
+    }
+  },
+  "src/world/villageProps.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/world/villageTextures.js": {
+    "import-x/no-restricted-paths": {
+      "count": 1
+    },
+    "no-restricted-properties": {
+      "count": 5
+    }
+  },
+  "src/world/weather.js": {
+    "no-restricted-properties": {
+      "count": 3
+    }
+  },
+  "src/world/weatherHost.js": {
+    "import-x/no-restricted-paths": {
+      "count": 1
+    }
+  },
+  "src/world/wildlife.js": {
+    "no-restricted-properties": {
+      "count": 2
+    }
+  },
+  "src/world/wind.js": {
+    "no-restricted-properties": {
+      "count": 2
+    }
+  },
+  "src/world/world.js": {
+    "import-x/no-restricted-paths": {
+      "count": 2
+    },
+    "no-restricted-globals": {
+      "count": 1
+    }
+  },
+  "src/world/yardKit.js": {
+    "import-x/no-restricted-paths": {
+      "count": 1
+    }
+  },
+  "tests/airFilter.test.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "tests/autumn.test.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "tests/bareBlocks.test.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "tests/barn.test.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "tests/benchHand.test.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "tests/bowserStand.test.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "tests/brook.test.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "tests/cabModel.test.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "tests/carsParking.test.js": {
+    "no-unused-vars": {
+      "count": 3
+    }
+  },
+  "tests/coneCourse.test.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "tests/dairy.test.js": {
+    "no-unused-vars": {
+      "count": 3
+    }
+  },
+  "tests/decals.test.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "tests/drag.test.js": {
+    "no-unused-vars": {
+      "count": 3
+    }
+  },
+  "tests/farmAnimals.test.js": {
+    "no-unused-vars": {
+      "count": 3
+    }
+  },
+  "tests/fieldWorkHost.test.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "tests/finchModel.test.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "tests/garmentMesh.test.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "tests/griffinModel.test.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "tests/groundRoad.test.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "tests/handJob.test.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "tests/hedgeColliders.test.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "tests/helpers/coplanar.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "tests/herDriving.test.js": {
+    "no-unused-vars": {
+      "count": 2
+    }
+  },
+  "tests/kitsByThing.test.js": {
+    "no-unused-vars": {
+      "count": 3
+    }
+  },
+  "tests/landform.test.js": {
+    "no-unused-vars": {
+      "count": 3
+    }
+  },
+  "tests/mirrorView.test.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "tests/moverWatchHost.test.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "tests/naturePlants.test.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "tests/neighbourLand.test.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "tests/pitEntrance.test.js": {
+    "no-unused-vars": {
+      "count": 2
+    }
+  },
+  "tests/pitRelics.test.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "tests/quarry.test.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "tests/river.test.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "tests/riverMove.test.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "tests/roads.test.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "tests/runOn.test.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "tests/sight.test.js": {
+    "no-unused-vars": {
+      "count": 2
+    }
+  },
+  "tests/toolKit.test.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "tests/tuneJobs.test.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "tests/village.test.js": {
+    "no-unused-vars": {
+      "count": 2
+    }
+  },
+  "tools/engine-review/render.mjs": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "tools/engine-review/whine.mjs": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "tools/smokeActions.mjs": {
+    "no-unused-vars": {
+      "count": 6
+    }
+  }
+}

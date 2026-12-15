@@ -178,9 +178,3 @@ export function buildBottleModel(name) {
   });
   return g;
 }
-
-/** The height of a bottle to the top of its cap, for the held view and the lost-things table. */
-export function bottleHeight(name) {
-  const look = BOTTLE_LOOKS[name];
-  return look.h + 0.008 + look.capH;
-}

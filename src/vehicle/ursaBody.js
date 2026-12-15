@@ -1,5 +1,5 @@
 // After a Yamaha YFM450 Kodiak.
-import { BRUIN_DECK, BRUIN_RACKS } from './bruinBody.js';
+import { BRUIN_DECK } from './bruinBody.js';
 
 // The loan quad's body numbers (TODO 96): the Tamura Ursa 450, after the photos in `.scratch/quads/tamura-loan/`
 // (a side-on 450, the 2003 Ursa's front, the engine bay, the switchgear and the LCD). It is the Bruin's cousin, so it takes the same deck
@@ -19,8 +19,6 @@ export const URSA_DECK = {
   blackWalls: true, // the inner wings and the decks' end walls are black plastic
   paintedSkirt: true, // and the wall below it is painted: only the strip and the arch's trim are black
 };
-
-export const URSA_RACKS = BRUIN_RACKS;
 
 /**
  * The face's own numbers: the leaning face is further forward at the height of the grille (0.545) and the lamps (0.6) than at its top, by

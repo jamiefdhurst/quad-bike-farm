@@ -9,8 +9,6 @@
 //   idle      nobody's driving and a girl who's stood about wanders over and gets in to sit, as she does on the back of a quad
 //   leave     you got off, or she's been in long enough: she climbs out
 
-export const UTV_SEAT_NAMES = ['mid', 'left', 'bed'];
-
 export const DEFAULT_UTV_RIDE_PARAMS = {
   boardRange: 30, // metres a girl who's stood about will walk over from
   stopSpeed: 0.6, // m/s: the UTV has to be slower than this for her to climb in

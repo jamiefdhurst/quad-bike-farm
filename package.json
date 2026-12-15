@@ -8,7 +8,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "smoke": "node tools/smoke.mjs"
+    "smoke": "node tools/smoke.mjs",
+    "lint": "node tools/lint.mjs"
   },
   "license": "UNLICENSED",
   "type": "module",
@@ -19,6 +20,13 @@
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "eslint-plugin-import-x": "^4.20.2",
+    "eslint-plugin-promise": "^7.3.0",
+    "espree": "^11.2.0",
+    "globals": "^17.15.0",
+    "jscpd": "^5.4.3",
     "puppeteer-core": "^25.19.0",
     "typescript": "5.6.3",
     "vite": "^8.4.0",

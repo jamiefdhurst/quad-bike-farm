@@ -3,7 +3,6 @@ import { LAYOUT } from '../src/world/layout.js';
 import { createRandom } from '../src/core/random.js';
 import { Drive, Traffic, Visit, DEFAULT_TRAFFIC_PARAMS, TRAFFIC_PARAM_RANGES, visitPlaces, planVisit, laneX, LANE_KINDS, VISITOR_KINDS } from '../src/world/traffic.js';
 import { wantedBodies } from '../src/world/trafficView.js';
-import { createFields } from '../src/world/fields.js';
 
 const places = visitPlaces(LAYOUT);
 const P = { ...DEFAULT_TRAFFIC_PARAMS, backEvery: 0, aRoadEvery: 0 }; // Back Lane's and the A-road's traffic have their own tests (backLane, aRoadTraffic)

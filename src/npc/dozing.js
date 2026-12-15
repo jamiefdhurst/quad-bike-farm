@@ -73,6 +73,5 @@ export function dozePose(t, k, drop) {
   return { headDown, spinePitch: (0.06 * asleep + 0.1 * nod * 0.3 + breath * 0.5) * k };
 }
 
-/** Her breathing: seconds per breath, and where in it she is (0..1: in for the first 40%, out for the rest) at `t`. */
+/** Her breathing: seconds per breath. */
 export const BREATH_SECONDS = 3.6;
-export const breathPhase = (t) => (t / BREATH_SECONDS) % 1;

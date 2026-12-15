@@ -86,17 +86,18 @@ suite('which parts a change needs', () => {
   });
   it('runs what CI runs, in the order its jobs do, with the smoke test on the build and then on the dev server', () => {
     const list = steps({ unit: true, smoke: true }, '/tmp/unit.json');
-    expect(list.map((s) => s.name)).toEqual(['unit', 'build', 'load', 'play']);
+    expect(list.map((s) => s.name)).toEqual(['unit', 'lint', 'build', 'load', 'play']);
     expect(list[0].args).toEqual(['test', '--', '--reporter=default', '--reporter=json', '--outputFile.json=/tmp/unit.json']);
-    expect(list[1].args).toEqual(['run', 'build']);
-    expect(envFor(list[2])).toStrictEqual({ SMOKE_PART: 'load' });
-    expect(envFor(list[3])).toStrictEqual({ SMOKE_PART: 'play', SMOKE_DEV: '1' });
-    expect(steps({ unit: true, smoke: false }).map((s) => s.name)).toEqual(['unit']);
+    expect(list[1].args).toEqual(['run', 'lint']);
+    expect(list[2].args).toEqual(['run', 'build']);
+    expect(envFor(list[3])).toStrictEqual({ SMOKE_PART: 'load' });
+    expect(envFor(list[4])).toStrictEqual({ SMOKE_PART: 'play', SMOKE_DEV: '1' });
+    expect(steps({ unit: true, smoke: false }).map((s) => s.name)).toEqual(['unit', 'lint']);
     expect(steps({ unit: false, smoke: false })).toEqual([]);
   });
   it('runs the smoke test as CI does whatever is set in the shell: no shorter phases, other set-up, slowed CPU or dev server for the load', () => {
     const shell = { PATH: '/bin', CHROME_PATH: '/chrome', SMOKE_SECONDS: '10', SMOKE_QUERY: 'seed=1', SMOKE_CPU_THROTTLE: '6', SMOKE_DEV: '1', SMOKE_PART: 'play' };
-    const [, build, load, play] = steps({ unit: true, smoke: true });
+    const [, , build, load, play] = steps({ unit: true, smoke: true });
     expect(envFor(load, shell)).toStrictEqual({ PATH: '/bin', CHROME_PATH: '/chrome', SMOKE_PART: 'load' });
     expect(envFor(play, shell)).toStrictEqual({ PATH: '/bin', CHROME_PATH: '/chrome', SMOKE_PART: 'play', SMOKE_DEV: '1' });
     expect(envFor(build, shell)).toStrictEqual(shell);
@@ -129,7 +130,7 @@ suite('the run', () => {
     const io = standIn();
     const result = certify(io);
     expect(result.ok).toBe(true);
-    expect(io.ran).toEqual(['unit', 'build', 'load', 'play']);
+    expect(io.ran).toEqual(['unit', 'lint', 'build', 'load', 'play']);
     expect(io.saved).toMatchObject({
       tree: TREE,
       head: HEAD,
@@ -140,7 +141,7 @@ suite('the run', () => {
   it('runs the unit tests alone, and records no smoke part, for a change that cannot reach the game', () => {
     const io = standIn({ changed: ['tests/certify.test.js'] });
     expect(certify(io).ok).toBe(true);
-    expect(io.ran).toEqual(['unit']);
+    expect(io.ran).toEqual(['unit', 'lint']);
     expect(io.saved.smoke).toBeUndefined();
   });
   it('runs and records nothing for prose alone', () => {
@@ -149,7 +150,7 @@ suite('the run', () => {
     expect(io.ran).toEqual([]);
     expect(io.saved).toBe(null);
   });
-  it.each(['unit', 'build', 'load', 'play'])('stops at %s if it fails, and records nothing', (fail) => {
+  it.each(['unit', 'lint', 'build', 'load', 'play'])('stops at %s if it fails, and records nothing', (fail) => {
     const io = standIn({ fail });
     const result = certify(io);
     expect(result.ok).toBe(false);
@@ -178,7 +179,7 @@ suite('one run at a time', () => {
   it('starts at once with nobody ahead, says nothing, and gives its ticket back', () => {
     const io = standIn();
     expect(certify(io).ok).toBe(true);
-    expect(io.ran).toEqual(['unit', 'build', 'load', 'play']);
+    expect(io.ran).toEqual(['unit', 'lint', 'build', 'load', 'play']);
     expect(io.turn.wrote).toHaveLength(1);
     expect(io.turn.slept).toEqual([TURN.settle]); // only the pause before its first look
     expect(io.said).toEqual([]);
@@ -197,7 +198,7 @@ suite('one run at a time', () => {
     expect(steps).toEqual([0, 0, 0, 0]);
     expect(io.turn.slept).toEqual([TURN.settle, TURN.every, TURN.every, TURN.every]);
     expect(io.said).toEqual(['certify: waiting for its turn, 1 run ahead. Running now: /work/other']);
-    expect(io.ran).toEqual(['unit', 'build', 'load', 'play']);
+    expect(io.ran).toEqual(['unit', 'lint', 'build', 'load', 'play']);
     expect(io.turn.list()).toEqual([]);
   });
   it('says so again when the run ahead changes', () => {

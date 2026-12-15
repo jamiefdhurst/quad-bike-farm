@@ -4,7 +4,7 @@ import { fromPlan, MOOR_PLAN, BACK_LANE_PLAN, RESERVED_PLAN, LANDMARKS_PLAN } fr
 import { roadNetwork } from '../src/world/roads.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
-import { MOOR_FEATURES_PLAN, createMoor, wallPieces, distToLine, gridPlace } from '../src/world/moor.js';
+import { MOOR_FEATURES_PLAN, wallPieces, distToLine, gridPlace } from '../src/world/moor.js';
 import { laneGaps, moorStretch, MOOR_SIDE } from '../src/world/backLaneProps.js';
 import { laneHedgeRuns } from '../src/world/laneHedges.js';
 import { turnRoundLines, TurnRound, crossed } from '../src/world/turnRound.js';

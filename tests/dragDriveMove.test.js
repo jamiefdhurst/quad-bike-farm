@@ -1,5 +1,4 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { fakeCanvas } from './helpers/vehicleModels.js';
 import * as THREE from 'three';
 import { LAYOUT, stripFrame, stripPoint } from '../src/world/layout.js';
 import { fromPlan, DRIVE_PLAN, GATEWAYS_PLAN } from '../src/world/layout.js';

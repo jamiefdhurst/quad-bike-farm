@@ -1120,7 +1120,6 @@ export const HARTLEY_SPEC = {
     chokeIdleRpm: 0,
     catchChance: 0.85,
     catchColdFactor: 0.9,
-    coldRoughness: 0.5,
     coldPowerLoss: 0.4,
     lugDepth: 0.35, // a lot of torque: it hardly sags under load
     popProne: 0,

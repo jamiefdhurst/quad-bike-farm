@@ -4,7 +4,7 @@ import { AMY_FLASK_LINES, JESS_FLASK_LINES } from '../src/npc/flaskLines.js';
 import { OFFER_KINDS } from '../src/npc/chooser.js';
 
 const fine = { rain: 0, darkness: 0, cold: false, sunny: true };
-const girlCtx = (o = {}) => ({ girl: { free: true, seated: false, x: 0, z: 0, ...o.girl }, youDistance: 3, favoured: false, weather: fine, ...o, girl: { free: true, seated: false, x: 0, z: 0, ...o.girl } });
+const girlCtx = (o = {}) => ({ youDistance: 3, favoured: false, weather: fine, ...o, girl: { free: true, seated: false, x: 0, z: 0, ...o.girl } });
 const offerCtx = (o = {}) => ({ girls: [{ id: 'amy', free: true, distance: 10 }], youDistance: 5, youSlow: true, weather: fine, ...o });
 
 describe('flask offers', () => {

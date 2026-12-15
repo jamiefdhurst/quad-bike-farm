@@ -7,7 +7,7 @@ const SMALL = { hayMeadow: { minX: 44, maxX: 76, minZ: 52, maxZ: 70 }, sprayFiel
 import { namedLayout } from '../src/world/fieldNames.js';
 import { JOB_FIELDS, FIELD_WORK, FIELD_EDGE, BROOK_CLEAR, jobPlace, clearOfBrook, placeOutline, inPlace, outsideBy, liveCells, countLive, liveMiddleFirst, jobFieldLabel } from '../src/world/jobFields.js';
 import { createBrook } from '../src/world/brook.js';
-import { FARM_JOBS, JobBoard, jobsFor } from '../src/world/farmJobs.js';
+import { JobBoard, jobsFor } from '../src/world/farmJobs.js';
 import { Spraying, DEFAULT_SPRAY_PARAMS, SPRAYED, UNSPRAYED } from '../src/world/spraying.js';
 import { Harrowing, DEFAULT_HARROW_PARAMS, UNTOUCHED, dealMolehills } from '../src/world/harrowing.js';
 import { Haymaking, DEFAULT_HAY_PARAMS, STANDING, CUT } from '../src/world/haymaking.js';

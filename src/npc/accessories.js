@@ -94,9 +94,6 @@ export function dealAccessories(random, day, odds = {}) {
   };
 }
 
-/** None of them: what a style dealt before accessories existed has. */
-export const NO_ACCESSORIES = { hat: null, bobble: false, gloves: null, sunglasses: false, hairBand: null };
-
 /** What she has on her head, one thing at a time whatever the style says (the panel can set them all): a hat, else sunglasses, else a band. */
 export function onHead(style = {}) {
   return { hat: !!style.hat, sunglasses: !style.hat && !!style.sunglasses, hairBand: !style.hat && !style.sunglasses && !!style.hairBand };

@@ -49,7 +49,8 @@ The detailed rules for each part of the game are in `.claude/rules/`. They load 
 - A new per-frame feature update in `game.js` goes through `this.guard.run('updateX', () => this.updateX(dt))`.
 - The farm remembers between loads (`src/farm`). A vehicle's or a girl's lasting condition (wear, a fault, a level she has learnt) goes in `captureVehicle`/`restoreVehicle` (or `ENGINE_KEPT`) or `captureGirls`/`restoreGirls`, with a test; something about the farm's character dealt at random comes from a `this.farmSeed` stream, not `this.seed`. docs/decisions/world.md, "A farm that remembers (TODO 15)".
 - A quad spec must name a `style` and `dashStyle` that exist, and a vehicle's id, style, files and every name in the code are its in-game model name: the real make is named only on the "After a ..." line at the top of its body file (`tests/noRealMakes.test.js`, `tools/realMakes.json`). A new vehicle goes in `FOR_SALE` or `NOT_FOR_SALE` in `src/farm/classifieds.js`. Tests check both.
-- Style: single quotes, about 140-column lines, comments that say why. No prettier or eslint; don't run either over existing files.
+- Style: single quotes, about 140-column lines, comments that say why. No Prettier, and nothing restyles existing files.
+- **ESLint runs for correctness only** (#1883): `npm run lint` (in the certified run and CI) fails unused imports, variables and arguments, undefined names, duplicate keys, unreachable code, an unhandled promise chain, a new import cycle, an import from a higher layer (`LAYERS` in `eslint.config.js`), `Math.random`, `Date.now`, `setTimeout` or `setInterval` in `src`, and repeated code over its ceiling (`.jscpd.json`). What was there before is on lists that only shrink. `.claude/rules/checking.md`, "Lint".
 
 ## Testing (keep it cheap)
 

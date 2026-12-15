@@ -1,0 +1,8 @@
+{
+  "path": ["src"],
+  "format": ["javascript"],
+  "threshold": 2.4,
+  "reporters": ["console"],
+  "silent": true,
+  "gitignore": true
+}

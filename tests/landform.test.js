@@ -4,7 +4,6 @@ import { fromPlan, LANDFORM_PLAN, landformPoints, PLAN_ORIGIN } from '../src/wor
 import { createLandform } from '../src/world/landform.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
-import { stripFrame } from '../src/world/layout.js';
 import { createHill } from '../src/world/hill.js';
 import { createWoods } from '../src/world/woods.js';
 

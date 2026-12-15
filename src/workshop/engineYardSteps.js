@@ -66,11 +66,6 @@ export const ENGINE_YARD_JOBS = {
   },
 };
 
-/** Whether `kind` is one of these jobs. */
-export function isEngineYardKind(kind) {
-  return ENGINE_YARD_KINDS.includes(kind);
-}
-
 /** The words the toolbox always said for the mounts and terminals, done or with nothing to do (they don't give a fault away). */
 const MOUNTS_DONE = 'Nipped up the engine mount bolts and packed a washer under the worst: it shakes less, but the rubber is still perished';
 const MOUNTS_SOUND = 'Engine mounts look sound';
