@@ -90,7 +90,7 @@ export class MudguardWatch {
 // On the feature list (src/features.js): while there is a tractor on the farm.
 export const mudguardFeature = defineFeature({
   name: 'updateMudguard',
-  stage: 'farm features: big vehicles',
+  stage: 'farm features: remarks and rides',
   when: (game) => isMudguardGame(game) && !!game.bigs.unitOf('tractor'),
   needs: ['bigs', 'companions', 'requests', 'seed', 'trailer'],
   field: 'mudguard',

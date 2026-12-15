@@ -54,7 +54,7 @@ export class TractorRemarks {
 // On the feature list (src/features.js): while there is a tractor on the farm.
 export const tractorWatchFeature = defineFeature({
   name: 'updateTractorWatch',
-  stage: 'farm features: tractor remarks',
+  stage: 'farm features: remarks and rides',
   when: (game) => isTractorWatchGame(game) && !!game.bigs.unitOf('tractor'),
   needs: ['bigs', 'companions', 'riddenUnit', 'seed'],
   setup: (game) => {

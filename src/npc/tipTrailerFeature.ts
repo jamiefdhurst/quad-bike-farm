@@ -120,7 +120,7 @@ export class TipTrailerWatch {
 // On the feature list (src/features.js): every frame.
 export const tipTrailerFeature = defineFeature({
   name: 'updateTipTrailer',
-  stage: 'farm features: big vehicles',
+  stage: 'farm features: remarks and rides',
   needs: ['achievements', 'companions', 'farmJobs', 'handsFull', 'hud', 'muck', 'muckParams', 'noteFolded', 'player', 'seed', 'tipTrailer', 'towParams', 'woodLoadParams'],
   field: 'tipRide',
   setup: (game) => {

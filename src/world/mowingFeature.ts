@@ -10,7 +10,7 @@ const isMow = (x: unknown): x is Mow => typeof x === 'object' && x !== null && '
 // On the feature list (src/features.js): while there are lawns to cut.
 export const mowingFeature = defineFeature({
   name: 'updateMowing',
-  stage: 'farm features: big vehicles',
+  stage: 'farm features: remarks and rides',
   when: (g) => 'mowGrid' in g && !!g.mowGrid,
   needs: ['mow', 'mowGrid'],
   setup: (game) => game,

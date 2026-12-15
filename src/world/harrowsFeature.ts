@@ -10,7 +10,7 @@ const isHarrowWork = (x: unknown): x is HarrowWork => typeof x === 'object' && x
 // On the feature list (src/features.js): while there are harrows.
 export const harrowsFeature = defineFeature({
   name: 'updateHarrows',
-  stage: 'farm features: big vehicles',
+  stage: 'farm features: remarks and rides',
   when: (g) => 'harrow' in g && !!g.harrow,
   needs: ['fieldWork', 'harrow'],
   setup: (game) => game,

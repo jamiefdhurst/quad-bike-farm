@@ -46,6 +46,7 @@ const capital = (s) => s[0].toUpperCase() + s.slice(1);
 
 /** Key of the line for a situation about this quad, said with this nickname (or none: the model's name). */
 // The lines are per model, so a unit's id (`bruin-2`) finds its model's (#1340).
+/** @type {(kind: string, id: string, nick?: string | null) => string} */
 export const quadKey = (kind, id, nick = null) => (nick ? `${kind}:${modelOf(id)}:${nick}` : `${kind}:${modelOf(id)}`);
 
 /**

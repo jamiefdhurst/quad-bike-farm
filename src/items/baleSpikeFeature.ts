@@ -12,7 +12,7 @@ const isBigs = (x: unknown): x is Bigs => typeof x === 'object' && x !== null &&
 // On the feature list (src/features.js): while there is a tractor.
 export const baleSpikeFeature = defineFeature({
   name: 'updateBaleSpike',
-  stage: 'farm features: big vehicles',
+  stage: 'farm features: remarks and rides',
   when: (g) => 'bigs' in g && isBigs(g.bigs) && !!g.bigs.unitOf('tractor'),
   needs: ['bigs', 'tractorWork'],
   setup: (game) => game,

@@ -10,7 +10,7 @@ const isSplitWork = (x: unknown): x is SplitWork => typeof x === 'object' && x !
 // On the feature list (src/features.js): while there is a log stack.
 export const logSplitterFeature = defineFeature({
   name: 'updateLogSplitter',
-  stage: 'farm features: big vehicles',
+  stage: 'farm features: remarks and rides',
   when: (g) => 'logStack' in g && !!g.logStack,
   needs: ['logStack', 'tractorWork'],
   setup: (game) => game,

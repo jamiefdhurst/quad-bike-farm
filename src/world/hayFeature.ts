@@ -10,7 +10,7 @@ const isHayWork = (x: unknown): x is HayWork => typeof x === 'object' && x !== n
 // On the feature list (src/features.js): while there is hay.
 export const hayFeature = defineFeature({
   name: 'updateHay',
-  stage: 'farm features: big vehicles',
+  stage: 'farm features: remarks and rides',
   when: (g) => 'hay' in g && !!g.hay,
   needs: ['fieldWork', 'hay'],
   setup: (game) => game,

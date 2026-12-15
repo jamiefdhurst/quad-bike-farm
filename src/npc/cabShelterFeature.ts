@@ -33,7 +33,7 @@ export class CabShelterWatch {
 // On the feature list (src/features.js): while the girls act on their own, or one is sulking.
 export const cabShelterFeature = defineFeature({
   name: 'updateCabShelter',
-  stage: 'farm features: sulking',
+  stage: 'farm features: practising',
   when: (game, frame) => frame.auto || (isCabShelterGame(game) && !!game.sulking.who),
   needs: ['cabShelter', 'cabShelterContext', 'handleCabEvent', 'sulking'],
   setup: (game) => {

@@ -28,7 +28,7 @@ export class PrankWatch {
 // On the feature list (src/features.js): while the girls act on their own.
 export const pranksFeature = defineFeature({
   name: 'updatePranks',
-  stage: 'farm features: pranks',
+  stage: 'farm features: remarks and rides',
   when: (game, frame) => frame.auto,
   needs: ['handlePrankEvent', 'prankContext', 'pranks'],
   setup: (game) => {
