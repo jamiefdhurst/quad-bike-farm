@@ -129,6 +129,20 @@ describe('follow the leader (updateConvoy)', () => {
     expect(handleConvoyEvent).toHaveBeenCalledWith({ type: 'end' });
   });
 
+  it('runs while the girls act on their own or a convoy is on or asked for, and never once the bell has been rung', () => {
+    const convoy = { active: false, forced: false };
+    const values = { companions: [], convoy, convoyContext: () => ({}), handleConvoyEvent: vi.fn(), recalling: null };
+    const game = standInGame(convoyFeature, values);
+    expect(convoyFeature.when(game, frame(0.1, null, true))).toBe(true);
+    expect(convoyFeature.when(game, frame(0.1, null, false))).toBe(false);
+    convoy.forced = true;
+    expect(convoyFeature.when(game, frame(0.1, null, false))).toBe(true);
+    convoy.forced = false;
+    convoy.active = true;
+    expect(convoyFeature.when(game, frame(0.1, null, false))).toBe(true);
+    expect(convoyFeature.when(standInGame(convoyFeature, { ...values, recalling: { left: 10 } }), frame())).toBe(false);
+  });
+
   it('swaps them round when the follower has got past, and says so for the girls\' lines', () => {
     const amy = girl('amy', { state: 'driving', quad: { rider: null } });
     const jess = girl('jess', { state: 'driving', quad: { rider: null } });
@@ -210,6 +224,18 @@ describe('the drag race (updateDrag)', () => {
     for (let i = 0; i < 5; i++) dragFeature.update(h, frame(1));
     expect(said(jess)).toEqual(['dragBlip']);
     expect(drag.abort).toHaveBeenCalledWith('jess');
+  });
+  it('runs while the girls act on their own or a drag race is on or asked for, and never once the bell has been rung', () => {
+    const { drag, values, game } = dragGame([]);
+    drag.active = false;
+    expect(dragFeature.when(game, frame(0.1, null, true))).toBe(true);
+    expect(dragFeature.when(game, frame(0.1, null, false))).toBe(false);
+    drag.forced = true;
+    expect(dragFeature.when(game, frame(0.1, null, false))).toBe(true);
+    drag.forced = false;
+    drag.active = true;
+    expect(dragFeature.when(game, frame(0.1, null, false))).toBe(true);
+    expect(dragFeature.when(standInGame(dragFeature, { ...values, recalling: { left: 10 } }), frame())).toBe(false);
   });
 });
 
