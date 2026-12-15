@@ -1,6 +1,6 @@
 // The loads on the rear racks in the running game: a jerry can or the toolbox set on a farm quad's rack, the strap that holds it, what it
 // takes off the quad, and the slide-off when it is loose (vehicle/rackLoad.js, items/rackStrap.js). game.js builds this as `this.rackLoads`,
-// keeps the cans and the toolbox themselves on itself, and calls updateRackLoads() inside the frame guard.
+// keeps the cans and the toolbox themselves on itself; updateRackLoads() runs each frame as a feature on the list (items/rackLoadsFeature.ts).
 
 import * as THREE from 'three';
 import { registerTuning, TUNE } from '../core/tuning.ts';

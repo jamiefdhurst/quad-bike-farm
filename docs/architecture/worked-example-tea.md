@@ -40,10 +40,9 @@ The game holds the tea's state and acts on its events:
 
 - In `Game.load`: `this.tea = new Tea()`, and `this.mugs = new Mugs(...)` (`src/items/mug.js`), the mugs you see.
 - `handleTeaEvent(e)` does what each event means in the world. For `place`, she takes a mug in her hand (`startCarry`), says a `teaGo` line, walks to the back of the quad (`sneakTo`), puts it on the rack (`putDownCarry`, `Mugs.putMug`) and tells the rules it is there (`tea.placed`). For `collect`, she walks back, lifts it, sips and puts it down. For `fall`, the mug drops with the quad's speed and she says `teaFell` or `teaShaken`.
-- In `Game.frame`, in the "farm features" stage, each inside the frame guard: `updateTea` (the rules' own events, and the mugs), `updateLooseMugs` (a mug creeping on a shaking quad, `src/vehicle/looseThings.js`, until it goes over and `tea.shaken` says so) and `updateSteam` (steam by how hot the tea still is, `src/npc/steam.js`). `updateTea` runs only while the girls act on their own, or when the panel has forced a mug.
 - Elsewhere it touches other features: the rack can't take a load while a mug is on it (`src/items/rackHost.js`).
 
-The feature is wired the older way, as methods on the game. A new feature would be a module on the list in `src/features.js` instead (see [the map](README.md#features-and-hosts)), but the parts are the same.
+Each frame is three features on the list in `src/features.js` (see [the map](README.md#features-and-hosts)), run in the "farm features" stage inside the frame guard: `updateTea` (`src/npc/teaFeature.ts`: the rules' own events, and the mugs), `updateLooseMugs` (`src/npc/looseMugsFeature.ts`: a mug creeping on a shaking quad, `src/vehicle/looseThings.js`, until it goes over and `tea.shaken` says so) and `updateSteam` (`src/npc/steamFeature.ts`: steam by how hot the tea still is, `src/npc/steam.js`). `updateTea` runs only while the girls act on their own, or when the panel has forced a mug. What the chooser asks (`teaContext`, `handleTeaEvent`) stays on the game, and the features call it.
 
 ## What she says: `src/npc/teaLines.js`
 

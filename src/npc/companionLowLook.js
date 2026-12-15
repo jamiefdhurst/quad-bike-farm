@@ -73,7 +73,7 @@ export const lowLookMethods = {
     return { x: w.x, y: this.root.position.y + y, z: w.z }; // its height from the ground she's on: a quad's own origin sits up at its axles
   },
 
-  /** At the bench (girlBench.js `session`, game.js updateGirlBench, each frame): watching the quad, and down for a step at the wheel, the carb or the plug. */
+  /** At the bench (girlBench.js `session`, npc/girlBenchFeature.ts, each frame): watching the quad, and down for a step at the wheel, the carb or the plug. */
   workAtBench(session, quad) {
     const q = quad.position;
     this.attend({ x: q.x, y: q.y + 0.7, z: q.z }, { weight: 4 });
