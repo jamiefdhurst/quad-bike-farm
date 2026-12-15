@@ -13,7 +13,7 @@ flowchart LR
   game --> girl[npc/companion.js<br/>walk, carry, put down]
   game --> mug[items/mug.js<br/>the mug, steam, stain]
   game --> voice[npc/teaLines.js<br/>what she says]
-  tune[core/tuning.js<br/>Tea on the rack] -.-> rules
+  tune[core/tuning.ts<br/>Tea on the rack] -.-> rules
 ```
 
 ## The rules: `src/npc/tea.js`

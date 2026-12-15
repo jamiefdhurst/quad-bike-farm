@@ -25,7 +25,7 @@ What belongs to a building (the barn's bench, the yard's tank) is written as an 
 
 ## How `World` builds the farm: `src/world/world.js`
 
-`new World({ layout, ... })` in `Game.load` builds the farm in this order, each part timed (`timed` in `src/core/loadSteps.js`):
+`new World({ layout, ... })` in `Game.load` builds the farm in this order, each part timed (`timed` in `src/core/loadSteps.ts`):
 
 1. **Heights** (`createTerrainHeight`, `src/world/terrainHeight.js`): the ground's height anywhere, from the layout's hills, banks, cuttings and the road levels.
 2. **Fields** (`createFields`, `src/world/fields.js`): each field is a clockwise polygon with a kind, each hedge a line with gaps given as metres along it, and a gateway the two points either side of a gap. `src/world/fieldPlan.js` builds the plan from the layout, `src/world/fieldMap.js` answers where a point is and how far the hedge is, and `src/world/fields.js` adds the tarmac, stubble and the rest.
@@ -65,7 +65,7 @@ What is only drawn near you and not needed for the first view (the grass, the st
 The farm is too big to draw all of it every frame, so five things decide what is drawn, each run in `World.update`:
 
 - **Ground cover by tile** (`src/world/tiledInstances.js`, `DrawDistance`): anything scattered in numbers is an instanced mesh per tile of 30 m (hedges and trees 60 m), so the renderer leaves out a tile out of view, and the draw distance hides far tiles of grass, stubble, tussocks and bracken. `.claude/rules/world.md` says anything new scattered over the farm goes through it.
-- **Far detail** (`src/world/farDetail.js`, `FarDetail`): whole set pieces beyond a distance from their nearest edge (`SET_PIECE_NAMES`), the barn's loose props beyond a short one (`BARN_PROP_NAMES`), and for each vehicle its small parts and then its shadow. The village and the neighbour's farm have a cheap far version (`src/world/farVersion.js`) swapped for the full one close up. The distances are in the graphics params (`src/core/graphics.js`).
+- **Far detail** (`src/world/farDetail.js`, `FarDetail`): whole set pieces beyond a distance from their nearest edge (`SET_PIECE_NAMES`), the barn's loose props beyond a short one (`BARN_PROP_NAMES`), and for each vehicle its small parts and then its shadow. The village and the neighbour's farm have a cheap far version (`src/world/farVersion.js`) swapped for the full one close up. The distances are in the graphics params (`src/core/graphics.ts`).
 - **Merging what stands still** (`src/world/staticMerge.js`): a parked vehicle, the barn or the animals' pens is hundreds of small meshes, so the ones that have held still for a couple of seconds are merged by material into one mesh each, and one that moves (a wheel, a door) drops out of the merge. The first merges are made behind the start card (`mergeAhead`).
 - **Far hedges and trees in big tiles** (`src/world/farBatch.js`): the far hedge strips, oaks and bushes of many 60 m tiles are drawn as one mesh a big tile, rebuilt only where a tile has swapped between near and far.
 - **The ground's tiles**, coarser with distance, above.
@@ -83,4 +83,4 @@ The farm is too big to draw all of it every frame, so five things decide what is
 - **To move something:** its anchor or `*_PLAN` in `src/world/layout.js`; `tests/layoutSame.test.js` will say what moved, and `tests/farmPlacement.test.js` whether it now stands somewhere it shouldn't.
 - **To change how the ground looks:** `src/world/groundTexture.js`; how it is built, `src/world/groundTiles.js`.
 - **To change what a tyre feels:** `surfaceFeelAt` in `src/world/world.js` and `src/world/surfaces.js`.
-- **To find why something far off is missing:** `src/world/farDetail.js` and the distances in `src/core/graphics.js`.
+- **To find why something far off is missing:** `src/world/farDetail.js` and the distances in `src/core/graphics.ts`.

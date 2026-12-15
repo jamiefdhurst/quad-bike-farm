@@ -2,6 +2,8 @@
 
 This folder says how the game is put together: what happens from the page loading to a frame being drawn, where each kind of thing lives, and where to start reading for each kind of change. It is written for someone who hasn't read the code. Why things are the way they are is in [DECISIONS.md](../../DECISIONS.md); the rules for working on the code are in [CLAUDE.md](../../CLAUDE.md) and `.claude/rules/`.
 
+The code is moving from JavaScript to TypeScript a folder at a time (#1889): `src/core/` is TypeScript, checked by `npm run typecheck`, and the folders converted so far are `CONVERTED` in `tools/sourceFiles.mjs`.
+
 The pages:
 
 - This one, the map: the start, the load, the frame and every folder of `src`.
@@ -19,7 +21,7 @@ A test, `tests/architectureDocs.test.js`, keeps these pages true: every folder o
 
 The page is `index.html`: a canvas for the game, a `div` for the HUD and the start card (the logo, "Continue" and "New farm", the tips). It loads two modules. `src/start/startScreen.js` draws the card straight away, so there is something to look at while the rest loads. `src/main.js` makes the game:
 
-1. `new Game(RAPIER, canvas)` (`src/game.js`) makes the renderer, the scene, the camera, the input, the physics world, the HUD (`src/hud/hud.js`), and the parts that watch the frame: the frame guard (`src/core/featureGuard.js`), the frame's breakdown into stages (`src/core/frameBreakdown.js`) and the list of features (`src/features.js`).
+1. `new Game(RAPIER, canvas)` (`src/game.js`) makes the renderer, the scene, the camera, the input, the physics world, the HUD (`src/hud/hud.js`), and the parts that watch the frame: the frame guard (`src/core/featureGuard.ts`), the frame's breakdown into stages (`src/core/frameBreakdown.ts`) and the list of features (`src/features.js`).
 2. `game.load(report)` builds the farm, writing each step on the card ("Loading models…", "Building world…", "Settling…").
 3. `game.start()` hands `Game.frame` to the renderer's animation loop at once, so the farm is drawn behind the card, and listens for the click on the card, which takes the pointer and starts the sound.
 4. Behind the card, while you read it, `World.buildLater` builds the ground cover, `Game.prepareShaders` compiles every shader and `Game.primeView` builds the ground the first view wants, so play's first seconds build nothing.
@@ -39,7 +41,7 @@ The page is `index.html`: a canvas for the game, a `div` for the HUD and the sta
 9. **Settling.** `restoreDay` puts back what the save kept of the day, `settleVehicles` runs the physics for a couple of seconds so every vehicle lands on its wheels behind the card, and `arriveInCar` sits you in your car with the girls.
 10. **The sounds** (`loadSounds`): the engine worklet and the banks of the engines running or near where you start (the rest load when they are wanted, `src/audio/bankWant.js`), the ride sounds and the girls' voices, so the game never starts silent.
 
-Every step is timed (`src/core/loadSteps.js`), and the console's `perf` and `node tools/perf.mjs --steps` show the times.
+Every step is timed (`src/core/loadSteps.ts`), and the console's `perf` and `node tools/perf.mjs --steps` show the times.
 
 ```mermaid
 flowchart LR
@@ -54,7 +56,7 @@ flowchart LR
 
 ## A frame
 
-`Game.frame` runs once a screen tick (fewer under the graphics' frame cap). When the card is up nothing moves: the frame builds ahead and draws now and then. In play it laps these stages in order, each timed by `FrameBreakdown` (`FRAME_STAGES` in `src/core/frameBreakdown.js`):
+`Game.frame` runs once a screen tick (fewer under the graphics' frame cap). When the card is up nothing moves: the frame builds ahead and draws now and then. In play it laps these stages in order, each timed by `FrameBreakdown` (`FRAME_STAGES` in `src/core/frameBreakdown.ts`):
 
 ```mermaid
 flowchart TD
@@ -71,7 +73,7 @@ flowchart TD
 ```
 
 - **Building ahead.** What would otherwise be built in a frame of play is built a little at a time here: the vehicles' wear baked into their textures, the lane's traffic, the girls' changes of clothes (`src/npc/swapQueue.js`).
-- **Input and prompts.** Keys and the pad (`src/core/input.js`, `src/input/gamepad.js`), then whichever screen is open takes them, or you riding, or you on foot, where `Interaction.update` (`src/interaction/interaction.js`) finds what you are looking at and shows its prompt.
+- **Input and prompts.** Keys and the pad (`src/core/input.ts`, `src/input/gamepad.js`), then whichever screen is open takes them, or you riding, or you on foot, where `Interaction.update` (`src/interaction/interaction.js`) finds what you are looking at and shows its prompt.
 - **Physics.** The time since the last frame is spent in fixed steps of 1/60 s (`fixedUpdate`): you, the winch and tow ropes, and every vehicle's physics. What is drawn is interpolated between the last two steps.
 - **Vehicles.** Each `QuadUnit.update`: fuel, engine, vibration, the model posed, smoke, mud and sound.
 - **Farm features.** Each job, trailer and farm feature that updates every frame, and the first points of the features list.
@@ -86,13 +88,13 @@ Most updates in the frame run inside the frame guard, `guard.run(name, fn)`: an 
 
 ### Features and hosts
 
-A part of the game that runs each frame is a **feature**: one module made with `defineFeature` (`src/core/feature.js`) that says its `name`, its `stage` (where in the frame it runs), its `needs` (what it reads from the game), its tuning, `setup` and `update`. `src/features.js` lists them in the order the frame runs them; `Game.load` sets each up and `Game.frame` runs them at their stage through the guard. A new per-frame feature goes there, never as a line in `src/game.js`; `tests/featureList.test.js` holds each feature's `needs` to what it reads, and `tests/gameSize.test.js` stops `src/game.js` growing. The rest of `Game.frame` is moving onto the list a group at a time.
+A part of the game that runs each frame is a **feature**: one module made with `defineFeature` (`src/core/feature.ts`) that says its `name`, its `stage` (where in the frame it runs), its `needs` (what it reads from the game), its tuning, `setup` and `update`. `src/features.js` lists them in the order the frame runs them; `Game.load` sets each up and `Game.frame` runs them at their stage through the guard. A new per-frame feature goes there, never as a line in `src/game.js`; `tests/featureList.test.js` holds each feature's `needs` to what it reads, and `tests/gameSize.test.js` stops `src/game.js` growing. The rest of `Game.frame` is moving onto the list a group at a time.
 
 Before the list there were **hosts**: a module that `src/game.js` builds and calls in the frame guard, holding one part of the game while its state stays on the game. They are still how much of it is organised: `src/world/weatherHost.js` (the weather, the time of day, the wind and the snow), `src/npc/mindsHost.js` (each girl's needs and choices), `src/items/powerHost.js` (batteries, the booster pack, the charger and the generator), `src/items/toolsHost.js` (hand tools and bottles, the dipstick), `src/npc/girlControlsHost.js` (wipers, fuel tap and hazards on what the girls drive), `src/npc/tidyUpHost.js` (the girls tidying up after you), `src/workshop/toolBoard.js` (the tool board and toolbox), `src/workshop/yardPick.js` (the toolbox's jobs on a vehicle), `src/workshop/manualHost.js` (the workshop manual), `src/workshop/handJobHost.js` (a job done by hand on the vehicle) and `src/world/farmBirdsHost.js` (the birds, the far tractor and the aeroplane). The rolling road is one too: `src/farm/rollingRoad.js` is its pure part, `src/world/rollingRoadHost.js` the visit and the run.
 
 ### Tuning
 
-Every number worth tweaking is in a `DEFAULT_*_PARAMS` object next to the code that uses it, with a `[min, max, step]` range, registered with `registerTuning` (`src/core/tuning.js`) under a Tune tab category, or as a `tuningGroup` in a feature. The panel's Tune tab and the console's `tune` folder both read the same list. See [The debug tools](debug-tools.md).
+Every number worth tweaking is in a `DEFAULT_*_PARAMS` object next to the code that uses it, with a `[min, max, step]` range, registered with `registerTuning` (`src/core/tuning.ts`) under a Tune tab category, or as a `tuningGroup` in a feature. The panel's Tune tab and the console's `tune` folder both read the same list. See [The debug tools](debug-tools.md).
 
 ## The folders of `src`
 
@@ -100,7 +102,7 @@ The lint (`npm run lint`, `LAYERS` in `eslint.config.js`) puts each folder in a 
 
 | Folder | Layer | What it holds |
 | --- | --- | --- |
-| `src/core/` | 1 | What everything else stands on: input, tuning, seeded random numbers, the frame guard, the frame's breakdown and stats, the features' definition, the game's clock (`src/core/later.js`), pause, load timing and shader preparation. |
+| `src/core/` | 1 | In TypeScript. What everything else stands on: input, tuning, seeded random numbers, the frame guard, the frame's breakdown and stats, the features' definition, the game's clock (`src/core/later.ts`), pause, load timing and shader preparation. |
 | `src/engine/` | 2 | The engine model, pure logic with no Three.js: the state machine, mixture, temperatures, wear and each fault an engine can have. |
 | `src/vibration/` | 2 | The vibration model: damped oscillators kicked by each firing, and the engine mounts. |
 | `src/input/` | 2 | The control map for each context, remappable keys, the gamepad and its rumble. |
@@ -131,7 +133,7 @@ Outside `src`: `tests/` holds the unit tests (Vitest, about 900 files) and their
 
 ## Where to start reading
 
-- **To add something that runs each frame:** `src/core/feature.js`, then a feature already on the list, such as `src/world/hutHost.js`, and `src/features.js`.
+- **To add something that runs each frame:** `src/core/feature.ts`, then a feature already on the list, such as `src/world/hutHost.js`, and `src/features.js`.
 - **To find where something happens in play:** search `src/game.js` for its name, then follow the module it calls; the stage it runs in is in `Game.frame`.
 - **To change something the girls do:** [The girls](girls.md) and [the worked example](worked-example-tea.md).
 - **To change the farm itself:** [The world](world.md), and `docs/farm-plan.md` for where things go.
