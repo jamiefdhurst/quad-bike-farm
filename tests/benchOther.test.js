@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { Bench } from '../src/workshop/bench.js';
-import { DEFAULT_BENCH_PARAMS } from '../src/workshop/benchJobs.js';
+import { Bench } from '../src/workshop/bench.ts';
+import { DEFAULT_BENCH_PARAMS } from '../src/workshop/benchJobs.ts';
 import { LAYOUT } from '../src/world/layout.js';
 
 // The bench's choice of vehicle, with a stand-in game (game.js is never built in tests): what it opens on, and the row that swaps to the other one.

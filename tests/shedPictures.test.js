@@ -8,7 +8,7 @@ import { SHED_PIECE_IDS } from '../src/farm/shed.ts';
 let pics;
 beforeAll(async () => {
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-  pics = await import('../src/workshop/shedPictures.js');
+  pics = await import('../src/workshop/shedPictures.ts');
 });
 afterAll(() => vi.unstubAllGlobals());
 

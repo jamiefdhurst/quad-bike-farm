@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { GirlBench, DEFAULT_GIRL_BENCH_PARAMS as P } from '../src/npc/girlBench.js';
-import { DEFAULT_BENCH_PARAMS } from '../src/workshop/benchJobs.js';
+import { DEFAULT_BENCH_PARAMS } from '../src/workshop/benchJobs.ts';
 import { CHARACTERS } from '../src/npc/characters.js';
 import { suitColour, suitsUp, SUIT_COLOURS } from '../src/npc/overalls.js';
 import { createMuddiness, updateMuddiness, addGrease, cleanUp, DEFAULT_MUDDY_PARAMS as MP } from '../src/npc/muddiness.js';

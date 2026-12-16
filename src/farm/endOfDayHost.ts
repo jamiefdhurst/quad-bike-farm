@@ -14,7 +14,7 @@ import {
 } from './showDay.ts';
 import { moneyFacts } from './classifieds.ts';
 import type { FarmParams } from './farmSave.ts';
-import { formatEntry } from '../workshop/logbook.js';
+import { formatEntry, type LogEntry } from '../workshop/logbook.ts';
 import { QUAD_SPECS } from '../vehicle/quadSpecs.js';
 
 interface Point { x: number; z: number }
@@ -67,7 +67,7 @@ interface DayGame {
   jobBoard: { lines(): { done: boolean }[], cleared: number };
   favour: { add(id: string, n: number): void };
   achievements: Achievements;
-  notebook: { book: { entries: unknown[], day: number } };
+  notebook: { book: { entries: LogEntry[], day: number } };
   market: { today: Parameters<typeof moneyFacts>[0], purse: number };
   farmSeed: number;
   hud: { toast(text: string, seconds?: number): void };

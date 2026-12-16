@@ -1,12 +1,12 @@
 // The farm jobs on the barn door's board in the running game: ticking one off (and the toast, the board's redraw and the achievement that go
 // with it), the muck job's fork, spread and debug buttons, the log and silage jobs' finishes, the service job and the girls' remarks about a
-// job (world/farmJobs.js, workshop/service.js, npc/farmJobLines.js). game.js builds this as `this.farmJobs`; the board, the muck and the
+// job (world/farmJobs.js, workshop/service.ts, npc/farmJobLines.js). game.js builds this as `this.farmJobs`; the board, the muck and the
 // service job themselves stay on the game for the rest of the code to read.
 
 import { createRandom } from '../core/random.ts';
 import { jobFieldLabel } from './jobFields.js';
-import { shortName } from '../workshop/logbook.js';
-import { ServiceJob, pickServiceJob, serviceChalk, servicePlan, factsOf, stateOf } from '../workshop/service.js';
+import { shortName } from '../workshop/logbook.ts';
+import { ServiceJob, pickServiceJob, serviceChalk, servicePlan, factsOf, stateOf } from '../workshop/service.ts';
 import { SnowJob, snowJobCells, snowJobWanted } from './farmJobs.js';
 
 const SNOW_DONE_REACH = 40; // metres from you a girl may be to say her line when the snow job is done
@@ -218,7 +218,7 @@ export class FarmJobsHost {
 
   // The service ------------------------------------------------------------------
 
-  /** A quad in a bad way: a full or partial service goes on the board for the day, on top of the other jobs (workshop/service.js). */
+  /** A quad in a bad way: a full or partial service goes on the board for the day, on top of the other jobs (workshop/service.ts). */
   setUpServiceJob() {
     const g = this.g;
     g.serviceJob = null;

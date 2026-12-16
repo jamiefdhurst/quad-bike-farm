@@ -63,7 +63,7 @@ export function buildChainDrive(parent, { x, front, rear, width = 0.006, sprocke
   chain.name = 'chain';
   chain.position.x = x;
   group.add(frontMesh, rearMesh, chain);
-  // Where the jobs by hand on the chain are worked (#1466, workshop/handJob.js PARTS), on every chain-driven model: the chainguard over the
+  // Where the jobs by hand on the chain are worked (#1466, workshop/handJob.ts PARTS), on every chain-driven model: the chainguard over the
   // top run's middle, the rear axle's nut on the rear sprocket's centre out from the chain, and the adjuster just behind it.
   const out = Math.sign(x) || 1;
   const back = Math.sign(rear.z - front.z) || -1;

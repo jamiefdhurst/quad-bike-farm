@@ -20,8 +20,8 @@ beforeAll(async () => {
     ...(await import('../src/vehicle/controls.js')),
     ...(await import('../src/engine/engineParams.ts')),
     ...(await import('../src/vehicle/manualDrivetrain.js')),
-    ...(await import('../src/workshop/benchJobs.js')),
-    ...(await import('../src/workshop/manual.js')),
+    ...(await import('../src/workshop/benchJobs.ts')),
+    ...(await import('../src/workshop/manual.ts')),
   };
 }, 60000);
 

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { damageFor, plasticFor, rollImpact, DEFAULT_CRASH_PARAMS as C } from '../src/vehicle/crashDamage.js';
 import { Faults, PLASTIC_PIECES, CRASH_KINDS } from '../src/vehicle/faults.js';
-import { BenchJob, JOBS, JOB_KINDS, finishJob, plasticLook, DEFAULT_BENCH_PARAMS as B } from '../src/workshop/benchJobs.js';
+import { BenchJob, JOBS, JOB_KINDS, finishJob, plasticLook, DEFAULT_BENCH_PARAMS as B } from '../src/workshop/benchJobs.ts';
 import { setCrackedPlastic, setTiedPlastic, tiedWords } from '../src/debug/vehicleDebug.js';
 import { BodgeWatch, DEFAULT_BODGE_PARAMS } from '../src/npc/bodgeWatch.js';
 import { AMY_BODGE_LINES } from '../src/npc/bodgeLines.js';

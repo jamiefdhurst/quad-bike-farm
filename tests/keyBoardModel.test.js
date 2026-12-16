@@ -7,7 +7,7 @@ const NAMES = ['Farm 300', 'Bruin', 'RB300', 'Hornet', 'Adder', 'Shepherd', 'Asp
 
 const build = async (names = NAMES) => {
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-  const { buildKeyBoardModel, keyBoardLayout, HOOKS_PER_ROW } = await import('../src/workshop/keyBoardModel.js');
+  const { buildKeyBoardModel, keyBoardLayout, HOOKS_PER_ROW } = await import('../src/workshop/keyBoardModel.ts');
   return { board: buildKeyBoardModel(names, () => 0.5), keyBoardLayout, HOOKS_PER_ROW };
 };
 

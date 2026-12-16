@@ -17,10 +17,10 @@ import { PhoneCalls, PHONE_PARAM_RANGES } from '../npc/phoneCalls.js';
 import { MapView } from '../hud/mapView.ts';
 import { farmMapFeatures, DEFAULT_MAP_PARAMS, MAP_PARAM_RANGES } from '../hud/farmMap.ts';
 import type { MapFields, MapLayout, MapTrack } from '../hud/farmMap.ts';
-import { Workshop } from './workshop.js';
-import { Bench } from './bench.js';
-import { Notebook } from './notebook.js';
-import { SparesShelf } from './sparesShelf.js';
+import { Workshop, type WorkshopGame } from './workshop.ts';
+import { Bench, type BenchGame as BenchAtGame } from './bench.ts';
+import { Notebook, type NotebookGame } from './notebook.ts';
+import { SparesShelf, type SparesGame } from './sparesShelf.ts';
 
 interface Spot { x: number; z: number; yaw: number; lift?: number }
 
@@ -75,11 +75,11 @@ function assertBenchGame(game: object): asserts game is BenchGame {
   if (!isBenchGame(game)) throw new Error('the bench needs the scene, the world, the quads and the interaction');
 }
 /**
- * The game as the tools and the power read it (items/toolsHost.ts, items/powerHost.ts). The real game has all of it by the time the bench's
- * kit is set up (game.js makes the cans, the bottles and the HUD first); the stand-in game in tests/jobsLoadParts.test.js stubs both hosts,
- * so this checks only what the bench itself asks for.
+ * The game as everything set up here reads it: the bench's own reads above, and each host's interface (the toolbox's workshop, the bench, the
+ * logbook, the parts rack, the tools and the power). game.js hands over the whole game; the stand-in in tests/jobsLoadParts.test.js stubs the
+ * hosts, so it has only what the bench itself reads, which is all `assertBenchGame` checks.
  */
-const readsAsKit = (g: BenchGame): g is BenchGame & ToolsGame & PowerGame => isBenchGame(g);
+export type BenchKitGame = BenchGame & WorkshopGame & BenchAtGame & NotebookGame & SparesGame & ToolsGame & PowerGame;
 /** What a later call reads that an earlier one made: there, or the load is out of order. */
 const made = <T>(x: T | undefined, what: string): T => {
   if (x === undefined) throw new Error(`the bench's kit needs ${what} made first`);
@@ -87,14 +87,14 @@ const made = <T>(x: T | undefined, what: string): T => {
 };
 
 /** A toolbox up on the barn workbench, for tinkering with the quads (workshop.js), with the workshop's psi tuning handed to every quad's tyres. */
-export function setUpToolbox(game: object): void {
+export function setUpToolbox(game: BenchKitGame): void {
   assertBenchGame(game);
   const g = game;
   const L = g.world.layout;
-  const toolbox: ToolboxLike = new Toolbox({ scene: g.scene, world: g.world, position: L.toolbox, yaw: L.toolbox.yaw });
+  const toolbox = new Toolbox({ scene: g.scene, world: g.world, position: L.toolbox, yaw: L.toolbox.yaw });
   g.toolbox = toolbox;
   toolbox.model.position.y += L.toolbox.lift ?? 0; // up on the barn workbench
-  const workshop: { params: object } = new Workshop(g);
+  const workshop = new Workshop(g);
   g.workshop = workshop;
   for (const unit of g.units) {
     unit.quad.tyres.tune = workshop.params; // the psi effects stay tunable under Toolbox in the Tune tab
@@ -104,16 +104,16 @@ export function setUpToolbox(game: object): void {
 }
 
 /** The bench and Amy's logbook on it, the parts rack, a girl working on a quad at the bench and the girls' phones ringing (npc/girlBench.js, npc/phoneCalls.js). */
-export function setUpBench(game: object): void {
+export function setUpBench(game: BenchKitGame): void {
   assertBenchGame(game);
   const g = game;
-  const bench: Proxied & { params: object, prompt(): unknown, open(): void } = new Bench(g);
+  const bench = new Bench(g);
   g.bench = bench;
   g.notebook = new Notebook(g); // Amy's logbook, on the bench
-  const shelf: { spares: unknown } = new SparesShelf(g); // the parts rack on the barn wall: plugs, tubes, belts, jets and pistons, which run out (workshop/spares.js)
+  const shelf = new SparesShelf(g); // the parts rack on the barn wall: plugs, tubes, belts, jets and pistons, which run out (workshop/spares.ts)
   g.sparesShelf = shelf;
   g.spares = shelf.spares;
-  const girlBench: GirlAtBench = new GirlBench(undefined, bench.params, createRandom(g.seed ^ 0x2b3c)); // a girl working on a quad at the bench
+  const girlBench = new GirlBench(undefined, bench.params, createRandom(g.seed ^ 0x2b3c)); // a girl working on a quad at the bench
   g.girlBench = girlBench;
   registerTuning(TUNE.items, 'Girl at the bench', girlBench.p, GIRL_BENCH_PARAM_RANGES);
   girlBench.spares = g.spares;
@@ -123,7 +123,7 @@ export function setUpBench(game: object): void {
 }
 
 /** The jump leads on the bench, the tools and the power, the farm map on M, and E to pick up the hose, the leads and the toolbox. */
-export function setUpBenchKit(game: object): void {
+export function setUpBenchKit(game: BenchKitGame): void {
   assertBenchGame(game);
   const g = game;
   const L = g.world.layout;
@@ -137,10 +137,9 @@ export function setUpBenchKit(game: object): void {
     interact: () => hose.pickUp(g.camera),
   });
   // Jump leads, for a flat battery: a running quad charges it.
-  const leads: Held & { model: { position: { y: number } } } = new JumpLeads({ scene: g.scene, world: g.world, position: L.benchLeads, yaw: L.benchLeads.yaw });
+  const leads = new JumpLeads({ scene: g.scene, world: g.world, position: L.benchLeads, yaw: L.benchLeads.yaw });
   g.leads = leads;
   leads.model.position.y += L.bench.height; // they start on the workbench
-  if (!readsAsKit(g)) throw new Error('the tools and the power need the whole game');
   g.tools = new ToolsHost(g); // putting the bottles and tools down, the dipstick, the bench's places (items/toolsHost.ts)
   const power = new PowerHost(g); // the batteries, the charger, the booster pack and the generator
   g.power = power;
@@ -169,8 +168,8 @@ export function setUpBenchKit(game: object): void {
   });
 }
 
-/** E at the workbench (jobs on a quad parked in the painted bay, workshop/bench.js), at her asking for a hand there, and at the logbook. */
-export function addBenchPrompts(game: object): void {
+/** E at the workbench (jobs on a quad parked in the painted bay, workshop/bench.ts), at her asking for a hand there, and at the logbook. */
+export function addBenchPrompts(game: BenchKitGame): void {
   assertBenchGame(game);
   const g = game;
   const bench = made(g.bench, 'the bench');

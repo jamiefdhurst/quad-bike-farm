@@ -1,12 +1,12 @@
 // A girl at the bench. With a quad parked in the painted bay and the toolbox on the bench, a girl may decide to work on it herself (an
-// offer, chooser.js). She does one of the bench's own jobs (workshop/benchJobs.js) a step at a time. Amy asks you for things on the way
+// offer, chooser.js). She does one of the bench's own jobs (workshop/benchJobs.ts) a step at a time. Amy asks you for things on the way
 // ("Pass me the 10 mm", "Hold the torch": go to the bench and press E); help quick and she's glad, ignore her and she fetches it herself,
 // slower and likelier to slip. Jess has a go, botches a step and asks you to finish: the half-done job waits at the bench for you to pick
 // up from the step she got to, and is left if you don't come. Pure: the game says who and what is where and does the walking and the
 // finishing of the job on the quad. Before a messy job a girl who bothers (Amy: characters.js overallsOdds) pulls her boiler suit on, and
 // takes it off once it is done (#185); one who doesn't (Jess) gets grease on her clothes with each step.
 
-import { BenchJob, JOBS } from '../workshop/benchJobs.js';
+import { BenchJob, JOBS } from '../workshop/benchJobs.ts';
 import { suitsUp, overallsOddsOf } from './overalls.js';
 
 export const DEFAULT_GIRL_BENCH_PARAMS = {
@@ -113,7 +113,7 @@ export class GirlBench {
     this.cooldownUntil = 0;
     this.session = null; // { girl, how, unit, kind, job, slips (she will make a hash of it), suit (she puts her boiler suit on), suited (it is on), phase: 'going' | 'suitingUp' | 'working' | 'asking' | 'suitingOff', t, extra, asks, askedAt, ask, missed, said }
     this.pending = null; // Jess's half-done job: { girl, unit, kind, job, since, nagged }
-    this.spares = null; // the spares shelf (workshop/spares.js), set by the game: the plug, tube or piston she fits comes off it
+    this.spares = null; // the spares shelf (workshop/spares.ts), set by the game: the plug, tube or piston she fits comes off it
   }
 
   get girl() {

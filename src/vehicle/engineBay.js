@@ -192,7 +192,7 @@ export function poseBonnet(model, lift) {
 
 /** The engine bay for `kind` ('tor' or 'crag'), into `root`, as one group (named 'engineBay') hidden while the bonnet is shut. */
 /**
- * A car's spark plug under its cap (#1458), for the plug job by hand (workshop/handJob.js carSpec): an empty `plugSeat<n>` on the head's
+ * A car's spark plug under its cap (#1458), for the plug job by hand (workshop/handJob.ts carSpec): an empty `plugSeat<n>` on the head's
  * face, +y out along the plug, and the rubber cap over the plug's top named `plugCap<n>`, with the last few centimetres of its lead. The
  * cap's origin is where that lead joins the rest (returned, for the lead from the distributor or coil to end at), so pulling it off swings
  * it about there and the lead stays joined. `at` is the plug's centre on the head's face and `axis` the way it points out.

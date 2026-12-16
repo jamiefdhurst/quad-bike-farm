@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.js';
 import { barnShape, barnFrame } from '../src/world/barn.js';
-import { RACK_WIDTH } from '../src/workshop/sparesModel.js';
+import { RACK_WIDTH } from '../src/workshop/sparesModel.ts';
 
 // The barn stands turned a quarter on the new farm, so everything is read in its own frame, where the bench runs along x.
 const frame = barnFrame(LAYOUT);
@@ -10,7 +10,7 @@ const inBarn = (p) => ({ ...p, ...frame.toLocal(p.x, p.z), yaw: p.yaw === undefi
 describe('the workbench', () => {
   const b = inBarn(LAYOUT.bench);
   const spots = { toolbox: inBarn(LAYOUT.toolbox), leads: inBarn(LAYOUT.benchLeads), oil: inBarn(LAYOUT.benchOil), pack: inBarn(LAYOUT.benchPack) };
-  const notebook = { x: b.x + b.length / 2 - 0.7, z: b.z + 0.05 }; // where Amy's logbook lies (workshop/notebook.js)
+  const notebook = { x: b.x + b.length / 2 - 0.7, z: b.z + 0.05 }; // where Amy's logbook lies (workshop/notebook.ts)
 
   it('has a place on top for the toolbox, one for the jump leads and one for the oil bottle', () => {
     for (const s of Object.values(spots)) {
@@ -61,7 +61,7 @@ describe('the money tin', () => {
     const inner = barnShape(LAYOUT).inner;
     expect(t.z).toBeCloseTo(inner.minZ, 5); // against the north wall's inner face
     expect(t.x).toBeGreaterThan(inner.minX + 0.6); // a plank 0.5 m long, clear of the west wall
-    expect(t.x + 0.25).toBeLessThan(b.x - LAYOUT.bench.length / 2 - 1.2 - RACK_WIDTH / 2); // the spares rack (workshop/sparesShelf.js) is centred there, so this is its left edge
+    expect(t.x + 0.25).toBeLessThan(b.x - LAYOUT.bench.length / 2 - 1.2 - RACK_WIDTH / 2); // the spares rack (workshop/sparesShelf.ts) is centred there, so this is its left edge
     expect(t.y).toBeGreaterThan(0.9); // above the bench and the bales, at hand height
     expect(t.y).toBeLessThan(1.4);
   });

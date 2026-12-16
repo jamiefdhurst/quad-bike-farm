@@ -341,7 +341,7 @@ export function addMowerEngine(root, MAT) {
   rbox(0.01, 0.006, 0.03, 0.002, CHOKE_KNOB, 0.014, 0, 0.012, tap);
   // The engine's cylinder under the bonnet (#1458): a vertical-shaft single lying on its side, its barrel along the bonnet and its finned
   // head at the back, by your feet, with the plug in its face pointing up and back and the cap on it. Out of sight until a job by hand
-  // draws it through the bonnet (workshop/handJobHost.js), as the Farm 300's is through its tank.
+  // draws it through the bonnet (workshop/handJobHost.ts), as the Farm 300's is through its tank.
   const cyl = new THREE.Group();
   cyl.userData.keep = true; // its parts keep their names, unmerged (mowerModel.js)
   cyl.position.set(0.02, 0.52, 0.2);
@@ -352,7 +352,7 @@ export function addMowerEngine(root, MAT) {
   head.userData.named = true;
   for (let i = 0; i < 4; i++) rbox(0.005, 0.11, 0.045, 0.002, MAT.engine, -0.045 + i * 0.03, 0, 0, head, `cylinderHeadFin${i}`);
   const along = new THREE.Vector3(0, 0.5, -1).normalize();
-  const seat = new THREE.Object3D(); // where the plug sits on the head's face, +y out along it (workshop/handJob.js)
+  const seat = new THREE.Object3D(); // where the plug sits on the head's face, +y out along it (workshop/handJob.ts)
   seat.name = 'plugSeat';
   seat.position.set(0, 0.02, 0);
   seat.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), along);

@@ -1,4 +1,4 @@
-// A snorkel: fitted at the barn bench (the `snorkel` job in workshop/benchJobs.js) to the Tor and the Crag, which carry the intake up the
+// A snorkel: fitted at the barn bench (the `snorkel` job in workshop/benchJobs.ts) to the Tor and the Crag, which carry the intake up the
 // wing and the screen's side to the roofline. The engine only gulps water once the puddle is much deeper (the ford and a quiet stream
 // are nothing), and takes in far less when it does; a flat-out hit on the deepest water in a stream in spate can still drown it.
 // A badly sealed one (joints not bedded in) leaks some of that gulp back. Pure logic, no Three.js; the model is snorkelModel.js.

@@ -1,6 +1,6 @@
 // The batteries, the booster pack, the bench charger and the generator in the running game: lifting a battery out, carrying it, putting it
 // on the charger or back in its vehicle, and the diesel set that powers the charger and the barn bulb (items/battery.ts, items/boosterPack.ts,
-// workshop/charger.js, items/generator.ts). game.js builds this, keeps the things it makes (batteries, charger, boosterPack, generator) on
+// workshop/charger.ts, items/generator.ts). game.js builds this, keeps the things it makes (batteries, charger, boosterPack, generator) on
 // itself for the other features to read. updateCharger() and updateGenerator() are run each frame by their features
 // (items/chargerFeature.ts, items/generatorFeature.ts).
 
@@ -8,8 +8,8 @@ import * as THREE from 'three';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { BatteryItem, hasBattery, type BatteryUnit } from './battery.ts';
 import { BoosterPack, BOOSTER_ID, DEFAULT_BOOSTER_PARAMS, BOOSTER_PARAM_RANGES, boostStep, packOvernight, type BoostedEngine } from './boosterPack.ts';
-import { Charger, CHARGER_PARAM_RANGES } from '../workshop/charger.js';
-import { buildChargerModel, CHARGER_SLOT } from '../workshop/chargerModel.js';
+import { Charger, CHARGER_PARAM_RANGES } from '../workshop/charger.ts';
+import { buildChargerModel, CHARGER_SLOT } from '../workshop/chargerModel.ts';
 import { GeneratorAudio } from '../audio/generatorAudio.js';
 import { Generator, GENERATOR_PARAM_RANGES } from './generator.ts';
 import { buildGeneratorModel, GENERATOR_SIZE, GENERATOR_EXHAUST, type GeneratorModel } from './generatorModel.ts';
@@ -237,7 +237,7 @@ export class PowerHost {
   /** The battery on the charger, or null. */
   chargedBattery(): Pack | null {
     const charger = this.charger();
-    return charger.busy ? this.batteries().get(charger.unitId) ?? null : null;
+    return charger.busy && charger.unitId !== null ? this.batteries().get(charger.unitId) ?? null : null;
   }
 
   /** The battery on the charger, which the charger's prompt reads only when there is one. */

@@ -4,7 +4,7 @@
 
 import { defineFeature } from '../core/feature.ts';
 import { LateGame } from '../core/lateGame.ts';
-import { shortName } from '../workshop/logbook.js';
+import { shortName } from '../workshop/logbook.ts';
 
 interface StoryUnit {
   name: string;

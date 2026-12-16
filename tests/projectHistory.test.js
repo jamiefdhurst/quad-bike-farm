@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { pickProjectHistory, PROJECT_FIX_JOB, DEFAULT_PROJECT_PARAMS as P } from '../src/vehicle/history.js';
 import { faultKindsFor, Faults, FAULT_KINDS } from '../src/vehicle/faults.js';
 import { SHED_KINDS } from '../src/vehicle/shedFaults.js';
-import { JOBS, finishJob, jobAvailable } from '../src/workshop/benchJobs.js';
+import { JOBS, finishJob, jobAvailable } from '../src/workshop/benchJobs.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
 import { TyreSet } from '../src/vehicle/tyres.js';
 import { makeProject, isProject, dealBoughtCondition, wontStart, faultsLeft, needsWork } from '../src/farm/boughtCondition.ts';

@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
-import { Bench } from '../src/workshop/bench.js';
-import { HandJobHost } from '../src/workshop/handJobHost.js';
-import { BenchJob, DEFAULT_BENCH_PARAMS } from '../src/workshop/benchJobs.js';
-import { jobSpec } from '../src/workshop/handJob.js';
-import { silencerParts } from '../src/workshop/kitYardSteps.js';
+import { Bench } from '../src/workshop/bench.ts';
+import { HandJobHost } from '../src/workshop/handJobHost.ts';
+import { BenchJob, DEFAULT_BENCH_PARAMS } from '../src/workshop/benchJobs.ts';
+import { jobSpec } from '../src/workshop/handJob.ts';
+import { silencerParts } from '../src/workshop/kitYardSteps.ts';
 import { PodRack } from '../src/vehicle/pods.js';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 

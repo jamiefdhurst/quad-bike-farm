@@ -2,7 +2,7 @@
 // so they are tested here against a stand-in host. Keep every command in `GROUPS` order: `help` prints them like that.
 import { resolve, walk, show, describe, parseValue, pathCandidates, type Command, type Found, type Shell } from './shell.ts';
 import { DAIRY_SOUNDS, DAIRY_SOUND_NAMES } from '../world/dairySound.js';
-import { PART_READINGS } from '../workshop/heldPart.js';
+import { PART_READINGS } from '../workshop/heldPart.ts';
 import { TOOL_IDS } from '../items/toolKit.ts';
 import { noteLine, type PlayNote } from '../core/playLog.ts';
 import type { Spot, TreeHost } from './tree/context.ts';

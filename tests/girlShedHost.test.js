@@ -3,11 +3,11 @@
 import { describe, it, expect } from 'vitest';
 import { GirlShedHost, shedSpot } from '../src/npc/girlShedHost.js';
 import { GirlShed, DEFAULT_GIRL_SHED_PARAMS, GIRL_SHED_JOBS } from '../src/npc/girlShed.js';
-import { DEFAULT_BENCH_PARAMS } from '../src/workshop/benchJobs.js';
-import { SHED_JOB_FAULT, SHED_JOBS } from '../src/workshop/shedJobs.js';
+import { DEFAULT_BENCH_PARAMS } from '../src/workshop/benchJobs.ts';
+import { SHED_JOB_FAULT, SHED_JOBS } from '../src/workshop/shedJobs.ts';
 import { Faults, DEFAULT_FAULT_PARAMS } from '../src/vehicle/faults.js';
 import { TyreSet, newTyres } from '../src/vehicle/tyres.js';
-import { Logbook } from '../src/workshop/logbook.js';
+import { Logbook } from '../src/workshop/logbook.ts';
 import { Shed } from '../src/farm/shed.ts';
 
 const FAULT_OF = { pressures: 'tyreCold', ...SHED_JOB_FAULT };

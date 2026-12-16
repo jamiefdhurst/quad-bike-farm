@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 // A vehicle's battery as a thing you can carry. It starts in the vehicle (the engine's `battery` number is its charge); lifted out at the
 // bench, or with the toolbox in the yard, it becomes a lump you pick up with E, stand in the UTV's bed, put on the bench charger
-// (workshop/charger.js) or fit back. While it is out the engine has `batteryOut` set: no dash, no starter, nothing to drain or charge.
+// (workshop/charger.ts) or fit back. While it is out the engine has `batteryOut` set: no dash, no starter, nothing to drain or charge.
 // Every vehicle with a starter has one, so the size follows the vehicle (a quad's, or a big car-sized one for the cars, tractor and UTV).
 
 import { BATTERY_SIZES } from './batterySizes.ts';

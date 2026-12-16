@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Faults, DEFAULT_FAULT_PARAMS } from '../src/vehicle/faults.js';
-import { BenchJob, JOBS, finishJob, jobAvailable, chainLook } from '../src/workshop/benchJobs.js';
+import { BenchJob, JOBS, finishJob, jobAvailable, chainLook } from '../src/workshop/benchJobs.ts';
 import { pickHistory } from '../src/vehicle/history.js';
 import { QUAD_SPECS, EXTRA_SPECS } from '../src/vehicle/quadSpecs.js';
 

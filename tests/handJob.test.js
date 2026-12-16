@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { HandJob, HAND, JOB_SPECS, PARTS, PLUG_HEXES, WHEEL_NUT_SIZES, jobSpec, jobWheel, wheelWords, handedTool, specProblems, DEFAULT_HAND_JOB_PARAMS } from '../src/workshop/handJob.js';
-import { BenchJob, DEFAULT_BENCH_PARAMS, finishJob } from '../src/workshop/benchJobs.js';
+import { HandJob, HAND, JOB_SPECS, PARTS, PLUG_HEXES, WHEEL_NUT_SIZES, jobSpec, jobWheel, wheelWords, handedTool, specProblems, DEFAULT_HAND_JOB_PARAMS } from '../src/workshop/handJob.ts';
+import { BenchJob, DEFAULT_BENCH_PARAMS, finishJob } from '../src/workshop/benchJobs.ts';
 import { TOOL_BY_ID, TOOL_IDS, KIT_SLOTS } from '../src/items/toolKit.ts';
 
 // A job done by hand (#220): the Farm 300's plug, with the plug spanner on its plug.
@@ -377,7 +377,7 @@ describe("the old bike's points, cleaned and gapped by hand (#1458)", () => {
 describe('every vehicle with these jobs has them in its job spec (#1458)', () => {
   it('a spec for the plug on every vehicle the bench offers it on, and for the points on the old bike', async () => {
     const { ALL_SPECS } = await import('./helpers/vehicleModels.js');
-    const { jobAvailable } = await import('../src/workshop/benchJobs.js');
+    const { jobAvailable } = await import('../src/workshop/benchJobs.ts');
     const { PLOVER_ID, CLASSIC_JOBS } = await import('../src/vehicle/barnFind.js');
     for (const spec of ALL_SPECS) {
       const engine = { params: { ...spec.engine }, batteryOut: false };
@@ -390,8 +390,8 @@ describe('every vehicle with these jobs has them in its job spec (#1458)', () =>
   });
 
   it("each step is done with a tool that fills the slot the bench's step names", async () => {
-    const { stepTool } = await import('../src/workshop/benchMenu.js');
-    const { JOBS } = await import('../src/workshop/benchJobs.js');
+    const { stepTool } = await import('../src/workshop/benchMenu.ts');
+    const { JOBS } = await import('../src/workshop/benchJobs.ts');
     for (const [id, v] of Object.entries(JOB_SPECS)) {
       for (const [kind, steps] of Object.entries(v.jobs)) {
         for (const s of JOBS[kind].steps) {
@@ -431,7 +431,7 @@ describe('tyres by hand on every vehicle (#1459)', () => {
 
   it('every vehicle with the jobs has them in its spec, and each is done to the end and clean', async () => {
     const { ALL_SPECS } = await import('./helpers/vehicleModels.js');
-    const { jobAvailable } = await import('../src/workshop/benchJobs.js');
+    const { jobAvailable } = await import('../src/workshop/benchJobs.ts');
     for (const spec of ALL_SPECS) {
       const engine = { params: { ...spec.engine }, batteryOut: false };
       for (const kind of KINDS) {
@@ -749,7 +749,7 @@ describe('topping up by hand: two-stroke oil, engine oil and coolant (#1461)', (
 
   it('every vehicle the bench offers each job on has it in its spec, and no other', async () => {
     const { ALL_SPECS } = await import('./helpers/vehicleModels.js');
-    const { jobAvailable } = await import('../src/workshop/benchJobs.js');
+    const { jobAvailable } = await import('../src/workshop/benchJobs.ts');
     for (const spec of ALL_SPECS) {
       const engine = { params: { ...spec.engine } };
       for (const kind of TOP_KINDS) expect(!!jobSpec(spec.id, kind), `${spec.id} ${kind}`).toBe(jobAvailable(kind, engine));
@@ -903,7 +903,7 @@ describe('air in by hand: the filter, the intake boot and the snorkel (#1462)', 
 
   it('every vehicle the bench offers each job on has it in its spec, and no other', async () => {
     const { ALL_SPECS } = await import('./helpers/vehicleModels.js');
-    const { jobAvailable } = await import('../src/workshop/benchJobs.js');
+    const { jobAvailable } = await import('../src/workshop/benchJobs.ts');
     for (const spec of ALL_SPECS) {
       const engine = { params: { ...spec.engine } };
       const snorkel = { canFit: !!spec.landRover, fitted: false }; // quad.js: only the Tor and the Crag can have one
@@ -1058,8 +1058,8 @@ describe('the exhaust by hand: packing, the patch and the joint (#1463)', () => 
 
   it('every vehicle the bench offers each job on has it in its spec, and no other', async () => {
     const { ALL_SPECS } = await import('./helpers/vehicleModels.js');
-    const { jobAvailable } = await import('../src/workshop/benchJobs.js');
-    const { shedJobWhyNot } = await import('../src/workshop/shedJobs.js');
+    const { jobAvailable } = await import('../src/workshop/benchJobs.ts');
+    const { shedJobWhyNot } = await import('../src/workshop/shedJobs.ts');
     for (const spec of ALL_SPECS) {
       const engine = { params: { ...spec.engine } };
       expect(!!jobSpec(spec.id, 'packing'), `${spec.id} packing`).toBe(jobAvailable('packing', engine));
@@ -1224,7 +1224,7 @@ describe('inside the engine by hand: the top end, the big-bore kit and the valve
 
   it('every vehicle the bench offers each job on has it in its spec, and no other', async () => {
     const { ALL_SPECS } = await import('./helpers/vehicleModels.js');
-    const { jobAvailable } = await import('../src/workshop/benchJobs.js');
+    const { jobAvailable } = await import('../src/workshop/benchJobs.ts');
     for (const spec of ALL_SPECS) {
       const engine = { params: { ...spec.engine }, scuff: 1 }; // scuffed, so a two-stroke's top end is worth pulling down
       for (const kind of INSIDE_KINDS) expect(!!jobSpec(spec.id, kind), `${spec.id} ${kind}`).toBe(jobAvailable(kind, engine));
@@ -1420,7 +1420,7 @@ describe('the engine out and in by hand: the mounts, the sump gasket and the spa
 
   it('every vehicle the bench offers each job on has it in its spec, and no other', async () => {
     const { ALL_SPECS } = await import('./helpers/vehicleModels.js');
-    const { jobAvailable } = await import('../src/workshop/benchJobs.js');
+    const { jobAvailable } = await import('../src/workshop/benchJobs.ts');
     const { hasSump } = await import('../src/vehicle/sump.js');
     const { engineFamily } = await import('../src/vehicle/engineSwap.js');
     for (const spec of ALL_SPECS) {
@@ -1625,10 +1625,10 @@ describe('the drive by hand: the chain, the belt, the throttle cable and the clu
 
   it('every vehicle the bench offers each job on has it in its spec, and no other', async () => {
     const { ALL_SPECS } = await import('./helpers/vehicleModels.js');
-    const { jobAvailable } = await import('../src/workshop/benchJobs.js');
+    const { jobAvailable } = await import('../src/workshop/benchJobs.ts');
     const { faultKindsFor } = await import('../src/vehicle/faults.js');
-    const { shedJobWhyNot } = await import('../src/workshop/shedJobs.js');
-    const { servicePlan } = await import('../src/workshop/service.js');
+    const { shedJobWhyNot } = await import('../src/workshop/shedJobs.ts');
+    const { servicePlan } = await import('../src/workshop/service.ts');
     for (const spec of ALL_SPECS) {
       const kinds = faultKindsFor({ ...spec, fuel: spec.fuel ?? {} });
       const engine = { params: { ...spec.engine } };
@@ -1886,7 +1886,7 @@ describe('brakes and wheels by hand: the seized brake, the caked brakes, the cal
 
   it('every vehicle the bench offers each job on has it in its spec, and no other', async () => {
     const { RUSTY_JOBS, CLASSIC_JOBS, PLOVER_ID } = await import('../src/vehicle/barnFind.js');
-    const { SHED_JOB_KINDS, shedJobWhyNot } = await import('../src/workshop/shedJobs.js');
+    const { SHED_JOB_KINDS, shedJobWhyNot } = await import('../src/workshop/shedJobs.ts');
     // The seized brake is a barn find's: the rusty quad's and the old bike's, as their jobs list it.
     expect(RUSTY_JOBS).toContain('brake');
     expect(CLASSIC_JOBS).toContain('brake');
@@ -2119,7 +2119,7 @@ describe('the electrics by hand: bulbs, blades and horn, the battery and spotlam
 
   it('every vehicle the bench offers each job on has it in its spec, and no other', async () => {
     const { ALL_SPECS, buildAllModels } = await import('./helpers/vehicleModels.js');
-    const { jobAvailable } = await import('../src/workshop/benchJobs.js');
+    const { jobAvailable } = await import('../src/workshop/benchJobs.ts');
     const { addSpotlamps } = await import('../src/vehicle/spotlampModel.js');
     for (const { id, spec, model } of await buildAllModels()) {
       const engine = (out) => ({ params: { ...spec.engine }, batteryOut: out });

@@ -7,3 +7,10 @@ export function pageElement(id: string): HTMLElement {
   if (!el) throw new TypeError(`The page has no #${id}`);
   return el;
 }
+
+/** The element matching `selector` in `parent`, a card the code built itself with that element in it (the bench's, the rack's). */
+export function elementIn(parent: ParentNode, selector: string): HTMLElement {
+  const el = parent.querySelector<HTMLElement>(selector);
+  if (!el) throw new TypeError(`No ${selector} in the card`);
+  return el;
+}

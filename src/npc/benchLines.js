@@ -1,6 +1,6 @@
-// What the girls say while you work at the barn bench (workshop/bench.js): benchStart (you begin a job),
+// What the girls say while you work at the barn bench (workshop/bench.ts): benchStart (you begin a job),
 // benchStep (a step done), benchFlaw (a slip), benchDone (a job done right) and benchBotched (done, but
-// not well), and what she makes of a part you hold up to look at (workshop/heldPart.js): plugHealthy / plugRich / plugLean / plugOily /
+// not well), and what she makes of a part you hold up to look at (workshop/heldPart.ts): plugHealthy / plugRich / plugLean / plugOily /
 // plugWorn, filterClean / filterDusty / filterCaked, pistonLight / pistonDeep / pistonSeized and chainSnug / chainLoose / chainSlack /
 // chainDrooping (Amy is mostly right, Jess often isn't). Amy helps and corrects; Jess heckles. Merged into the main line sets (voiceLines.js,
 // jessLines.js), so they're recorded with the rest.

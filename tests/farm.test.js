@@ -24,7 +24,7 @@ import { Romance } from '../src/npc/romance.js';
 import { Lessons } from '../src/npc/lessons.js';
 import { Coats } from '../src/npc/coats.js';
 import { Records } from '../src/world/records.js';
-import { Logbook, formatWhen } from '../src/workshop/logbook.js';
+import { Logbook, formatWhen } from '../src/workshop/logbook.ts';
 import { Achievements, ACHIEVEMENTS } from '../src/achievements/achievements.ts';
 
 /** A stand-in for localStorage. */

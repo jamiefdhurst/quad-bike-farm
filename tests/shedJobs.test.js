@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { BenchJob, JOBS, finishJob, DEFAULT_BENCH_PARAMS as P } from '../src/workshop/benchJobs.js';
-import { SHED_JOBS, SHED_JOB_KINDS, SHED_JOB_FAULT, shedJobWhyNot, shedJobPart, shedLook } from '../src/workshop/shedJobs.js';
-import { Spares, DEFAULT_SPARES_PARAMS, PART_IDS } from '../src/workshop/spares.js';
+import { BenchJob, JOBS, finishJob, DEFAULT_BENCH_PARAMS as P } from '../src/workshop/benchJobs.ts';
+import { SHED_JOBS, SHED_JOB_KINDS, SHED_JOB_FAULT, shedJobWhyNot, shedJobPart, shedLook } from '../src/workshop/shedJobs.ts';
+import { Spares, DEFAULT_SPARES_PARAMS, PART_IDS } from '../src/workshop/spares.ts';
 import { SHED_KINDS, SHED_PIECE_OF } from '../src/vehicle/shedFaults.js';
 import { Faults, DEFAULT_FAULT_PARAMS } from '../src/vehicle/faults.js';
 import { TyreSet, newTyres } from '../src/vehicle/tyres.js';

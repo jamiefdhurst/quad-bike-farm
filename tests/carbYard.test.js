@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { Faults, DEFAULT_FAULT_PARAMS as FP } from '../src/vehicle/faults.js';
-import { Workshop } from '../src/workshop/workshop.js';
-import { HandJob, HAND, jobSpec } from '../src/workshop/handJob.js';
-import { DEFAULT_BENCH_PARAMS, finishJob } from '../src/workshop/benchJobs.js';
+import { Workshop } from '../src/workshop/workshop.ts';
+import { HandJob, HAND, jobSpec } from '../src/workshop/handJob.ts';
+import { DEFAULT_BENCH_PARAMS, finishJob } from '../src/workshop/benchJobs.ts';
 import { ToolKit } from '../src/items/toolKit.ts';
 
 // The toolbox's carb clean in the yard (#1460): the same steps by hand as at the bench, left rough until the bench, as it always was.

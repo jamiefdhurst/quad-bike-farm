@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-// Empty markers named for the parts a job by hand works on (workshop/handJob.js PARTS, #222), for the models that build their own carb,
+// Empty markers named for the parts a job by hand works on (workshop/handJob.ts PARTS, #222), for the models that build their own carb,
 // tap or air cleaner rather than through quadModel.js's partMark. Nothing is drawn: you point at the part, and it glows where it is.
 
 /** An empty marker named `name` at (x, y, z) in `parent`'s frame. */

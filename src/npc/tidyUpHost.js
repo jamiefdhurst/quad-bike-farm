@@ -76,7 +76,7 @@ export class TidyUpHost {
       };
       if (!c.sneakTo(stand(0.9), act, m.p.jobTimeout - 5)) m.cancel();
     } else if (e.kind === 'tool') {
-      this.g.toolBoard.tidy(c, e.thing, (ok) => (ok ? m.finished() : m.cancel())); // back on its outline, or in the toolbox (workshop/toolBoard.js)
+      this.g.toolBoard.tidy(c, e.thing, (ok) => (ok ? m.finished() : m.cancel())); // back on its outline, or in the toolbox (workshop/toolBoard.ts)
     } else {
       const owner = e.thing.slice(7);
       const hooks = this.g.world.layout.helmetHooks;

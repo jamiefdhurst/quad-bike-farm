@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { EngineModel } from '../src/engine/engineModel.ts';
-import { Charger, chargeStep, DEFAULT_CHARGER_PARAMS as P } from '../src/workshop/charger.js';
+import { Charger, chargeStep, DEFAULT_CHARGER_PARAMS as P } from '../src/workshop/charger.ts';
 import { jumpTarget, DEFAULT_JUMP_LEAD_PARAMS } from '../src/items/jumpLeads.ts';
-import { BenchJob, JOBS, finishJob, jobAvailable } from '../src/workshop/benchJobs.js';
+import { BenchJob, JOBS, finishJob, jobAvailable } from '../src/workshop/benchJobs.ts';
 import { overnight } from '../src/farm/farmState.ts';
 
 const run = (e, seconds, controls = {}) => {

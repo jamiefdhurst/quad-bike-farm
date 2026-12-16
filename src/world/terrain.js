@@ -9,7 +9,7 @@ import { PaintSet, PAINT_PX, paintWindow, paintPoolSizes, overviewScale } from '
 import { createFarLand } from './farLandView.js';
 import { CLEARED_GROUND_HEAD, clearedGroundBody, CLEARED_GROUND_NORMAL } from './snowCoat.js';
 import { RIDGE_MAX } from './snowClear.js';
-import { lowerUnderPit } from '../workshop/pitShape.js';
+import { lowerUnderPit } from '../workshop/pitShape.ts';
 import { createHardLift, raiseUnderHard, addPavementColliders } from './hardLift.js';
 
 export { patchAt } from './patchwork.js';
@@ -28,7 +28,7 @@ export function createTerrain({ scene, physics, RAPIER, layout, heights, track, 
   const grid = timed('terrain · height grid', () => new GroundGrid(bounds, heights.heightAt, groundHeights));
 
   // Physics. Rapier's heightfield is column-major with rows along z, and centred on the collider's translation. Under the barn's inspection pit
-  // it is lowered, so the pit's own boxes are what a wheel or a foot meets there (workshop/pitBody.js, #329); the drawn ground keeps its heights.
+  // it is lowered, so the pit's own boxes are what a wheel or a foot meets there (workshop/pitBody.ts, #329); the drawn ground keeps its heights.
   // Under the roads, pavements, car park and forecourt drawn over the ground it is raised to where they are drawn, so a tyre stands on the tarmac
   // you see rather than in it (world/hardLift.js, #392).
   const pit = layout.shed?.pit;

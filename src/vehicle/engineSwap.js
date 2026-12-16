@@ -1,6 +1,6 @@
 // Engine swaps. A quad's engine can come out at the bench (the barn find's, once it runs) and go into another quad of the same sort. The engine
 // takes its character with it: every engine number (idle, top revs, roughness, power, heat), its sound, and the wear it has. The quad keeps its
-// body, drivetrain, tank and dash. The engine it replaces goes back on the spares shelf (workshop/spares.js), so a swap trades two engines.
+// body, drivetrain, tank and dash. The engine it replaces goes back on the spares shelf (workshop/spares.ts), so a swap trades two engines.
 // Pure logic, no Three.js. A "unit" here is anything with { spec, label, engine, audio: { params }, quad: { params, faults } }.
 
 import { applyIdle } from './quadVariation.js';

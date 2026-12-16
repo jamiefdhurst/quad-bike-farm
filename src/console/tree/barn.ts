@@ -3,7 +3,7 @@
 
 import { LOSABLE } from '../../items/lostThings.ts';
 import { group, type GroupNode } from '../shell.ts';
-import { PARTS, ALL_PART_IDS } from '../../workshop/spares.js';
+import { PARTS, ALL_PART_IDS } from '../../workshop/spares.ts';
 import { num, ro, flag, text } from './values.ts';
 import type { TreeContext } from './context.ts';
 

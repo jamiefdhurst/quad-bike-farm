@@ -1205,48 +1205,42 @@
       "count": 1
     }
   },
-  "src/workshop/deskModel.js": {
+  "src/workshop/deskModel.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/workshop/handJob.js": {
+  "src/workshop/handJob.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/workshop/handJobHost.js": {
-    "no-restricted-properties": {
-      "count": 1
-    },
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
-  "src/workshop/heldPart.js": {
+  "src/workshop/handJobHost.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/workshop/keyBoardModel.js": {
+  "src/workshop/heldPart.ts": {
+    "no-restricted-properties": {
+      "count": 1
+    }
+  },
+  "src/workshop/keyBoardModel.ts": {
     "no-restricted-properties": {
       "count": 2
     }
   },
-  "src/workshop/manual.js": {
+  "src/workshop/manual.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/workshop/manualHost.js": {
+  "src/workshop/manualHost.ts": {
     "no-restricted-properties": {
-      "count": 1
-    },
-    "no-unused-vars": {
       "count": 1
     }
   },
-  "src/workshop/spares.js": {
+  "src/workshop/spares.ts": {
     "no-restricted-properties": {
       "count": 1
     }

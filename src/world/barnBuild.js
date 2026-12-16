@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { barnShape, barnFrame } from './barn.js';
-import { buildJack, buildAxleStand } from '../workshop/jackModel.js';
-import { buildDesk, DESK } from '../workshop/deskModel.js';
+import { buildJack, buildAxleStand } from '../workshop/jackModel.ts';
+import { buildDesk, DESK } from '../workshop/deskModel.ts';
 import { buildBayKit } from './bayKit.js';
 import { buildWideShell, barnFrameZs } from './barnWide.js';
 import { timberTexture } from './kits/timber.js';
@@ -56,7 +56,7 @@ export function buildBarnShed({ scene, layout: worldLayout, heights, fixedBox: f
   const box = (sx, sy, sz, mat) => new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat);
 
   // Floor: a slab just proud of the flattened ground (its top SLAB_TOP over it).
-  // The inspection pit's opening is cut through it (workshop/shedModels.js builds the trench below); `pitPlug` fills the hole while the pit isn't bought.
+  // The inspection pit's opening is cut through it (workshop/shedModels.ts builds the trench below); `pitPlug` fills the hole while the pit isn't bought.
   const floorMat = new THREE.MeshStandardMaterial({ map: concreteTexture(random, 'floor', { repeat: [4 / sizeX, 4 / sizeZ] }), roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2 });
   const slabMesh = (path) => {
     const geometry = new THREE.ExtrudeGeometry(path, { depth: SLAB_DEPTH, bevelEnabled: false });
@@ -160,7 +160,7 @@ export function buildBarnShed({ scene, layout: worldLayout, heights, fixedBox: f
   const rag = box(0.22, 0.015, 0.16, new THREE.MeshStandardMaterial({ color: 0x3a3c3e, roughness: 1 }));
   rag.rotation.y = 0.4;
   add(rag, b.x + b.length / 2 - 1.1, benchTop + 0.008, b.z + 0.05, { cast: false });
-  // The tool board over it is its own (workshop/toolBoardModel.js, #517).
+  // The tool board over it is its own (workshop/toolBoardModel.ts, #517).
   fixedBox(b.x, floorY + b.height / 2, b.z, b.length / 2, b.height / 2, b.depth / 2);
   // The bays for working on a quad: a wheel stop, corner kerbs, an oil stain and a drip tray each, with no paint on the floor (bayKit.js, #404).
   group.add(buildBayKit({ bays: [layout.bay, layout.bay2].filter(Boolean), floorY, random }));

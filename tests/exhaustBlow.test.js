@@ -4,7 +4,7 @@ import { DEFAULT_AUDIO_PARAMS } from '../src/audio/audioParams.js';
 import { Faults, FAULT_KINDS, BENCH_ONLY_KINDS, DEFAULT_FAULT_PARAMS } from '../src/vehicle/faults.js';
 import { blowLevel, blowCarry, DEFAULT_BLOW_PARAMS as BL } from '../src/engine/exhaustBlow.ts';
 import { EngineModel } from '../src/engine/engineModel.ts';
-import { BenchJob, JOBS, JOB_KINDS, finishJob, jobAvailable, exhaustJointLook, DEFAULT_BENCH_PARAMS as P } from '../src/workshop/benchJobs.js';
+import { BenchJob, JOBS, JOB_KINDS, finishJob, jobAvailable, exhaustJointLook, DEFAULT_BENCH_PARAMS as P } from '../src/workshop/benchJobs.ts';
 import { pickHistory } from '../src/vehicle/history.js';
 import { captureVehicle, restoreVehicle } from '../src/farm/farmState.ts';
 import { MotWear } from '../src/farm/mot.ts';

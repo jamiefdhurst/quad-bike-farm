@@ -10,7 +10,7 @@ import { TAP_POSITIONS } from '../vehicle/fuelSystem.js';
 import { captureSwap, restoreSwap } from '../vehicle/engineSwap.js';
 import { DEFAULT_BODY_AGE_PARAMS, grow } from '../vehicle/bodyAge.js';
 import { captureBonnet, restoreBonnet, captureSeat, restoreSeat } from '../vehicle/bonnet.js';
-import { showSilencer } from '../workshop/kitYardSteps.js';
+import { showSilencer, type SilencerModel } from '../workshop/kitYardSteps.ts';
 import { isFiniteNumber, isObjectLike, prop } from '../core/saveData.ts';
 
 // Engine values that are its condition rather than its running state (rpm, heat, choke). Restored only when the save has them.
@@ -67,7 +67,7 @@ interface KeptQuad {
   motWear?: Keeps | null;
   liftSeat?: unknown;
   bonnet?: unknown;
-  model?: unknown;
+  model?: SilencerModel | null;
 }
 /** A vehicle, as the save reads and puts back its condition. */
 export interface KeptUnit {

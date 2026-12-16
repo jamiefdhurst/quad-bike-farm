@@ -1,9 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
-import { HandJob, HAND, JOB_SPECS, jobSpec, specProblems, DEFAULT_HAND_JOB_PARAMS } from '../src/workshop/handJob.js';
-import { BenchJob, DEFAULT_BENCH_PARAMS, finishJob } from '../src/workshop/benchJobs.js';
-import { ENGINE_YARD_KINDS } from '../src/workshop/engineYardSteps.js';
+import { HandJob, HAND, JOB_SPECS, jobSpec, specProblems, DEFAULT_HAND_JOB_PARAMS } from '../src/workshop/handJob.ts';
+import { BenchJob, DEFAULT_BENCH_PARAMS, finishJob } from '../src/workshop/benchJobs.ts';
+import { ENGINE_YARD_KINDS } from '../src/workshop/engineYardSteps.ts';
 import { canStick } from '../src/vehicle/stickyStarter.js';
-import { Workshop } from '../src/workshop/workshop.js';
+import { Workshop } from '../src/workshop/workshop.ts';
 import { ToolKit } from '../src/items/toolKit.ts';
 
 // The toolbox's engine jobs by hand (#1614): a service (the plug, the oil and the checks, a diesel's oil change), the engine mounts nipped

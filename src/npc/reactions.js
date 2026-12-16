@@ -45,7 +45,7 @@ export const NOTICE_REACTIONS = {
   jump: { reaction: 'cheer', within: 45, chance: 'reactCheerChance', notOwn: true },
   traffic: { reaction: 'wave', within: 45, chance: 'reactWaveChance' },
   kids: { reaction: 'wave', within: 45, chance: 'reactWaveChance' },
-  part: { reaction: 'leanIn', within: 4 }, // a part you hold up at the bench (workshop/heldPart.js)
+  part: { reaction: 'leanIn', within: 4 }, // a part you hold up at the bench (workshop/heldPart.ts)
 };
 
 /** The reactions that are a start at something sudden (the ones the dark makes more likely). */

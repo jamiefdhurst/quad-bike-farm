@@ -1,11 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
-import { HandJob, HAND, JOB_SPECS, PARTS, jobSpec, yardFilter, specProblems, DEFAULT_HAND_JOB_PARAMS } from '../src/workshop/handJob.js';
-import { BenchJob, DEFAULT_BENCH_PARAMS, finishJob, jobAvailable } from '../src/workshop/benchJobs.js';
-import { FUEL_AIR_KINDS, bleedTurner } from '../src/workshop/fuelAirSteps.js';
+import { HandJob, HAND, JOB_SPECS, PARTS, jobSpec, yardFilter, specProblems, DEFAULT_HAND_JOB_PARAMS } from '../src/workshop/handJob.ts';
+import { BenchJob, DEFAULT_BENCH_PARAMS, finishJob, jobAvailable } from '../src/workshop/benchJobs.ts';
+import { FUEL_AIR_KINDS, bleedTurner } from '../src/workshop/fuelAirSteps.ts';
 import { stepBleed, DEFAULT_BLEED_PARAMS } from '../src/vehicle/bleeding.js';
-import { Workshop } from '../src/workshop/workshop.js';
-import { YARD_JOB_BY_ID } from '../src/workshop/yardJobs.js';
-import { Bench } from '../src/workshop/bench.js';
+import { Workshop } from '../src/workshop/workshop.ts';
+import { YARD_JOB_BY_ID } from '../src/workshop/yardJobs.ts';
+import { Bench } from '../src/workshop/bench.ts';
 import { ToolKit } from '../src/items/toolKit.ts';
 
 // The toolbox's fuel and air jobs by hand (#1613): a diesel bled at its lift pump, the air filter knocked out in the yard, the wrong fuel
@@ -110,7 +110,7 @@ describe('every vehicle with these jobs has them in its job spec (#1613)', () =>
 
   it("the bench's manual has a page for each job on every vehicle the bench offers it on", async () => {
     const { ALL_SPECS } = await import('./helpers/vehicleModels.js');
-    const { factsOf, hasPage, VEHICLE_BOOKS } = await import('../src/workshop/manual.js');
+    const { factsOf, hasPage, VEHICLE_BOOKS } = await import('../src/workshop/manual.ts');
     for (const spec of ALL_SPECS) {
       if (!VEHICLE_BOOKS[spec.id]) continue;
       const f = factsOf(spec);
