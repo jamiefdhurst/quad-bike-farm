@@ -587,11 +587,11 @@ export function buildGirlsTab(d) {
   // The farm's memory and the end of the day.
   const mem = sub('The farm that remembers');
   show(mem, 'the farm that remembers', () => g.farmText());
-  show(mem, 'the calendar says', () => g.endOfDayNow().text);
+  show(mem, 'the calendar says', () => g.dayEnd.now().text);
   show(mem, 'going home', () => g.describeGoingHome());
-  show(mem, "the day's story so far", () => g.storyNow().join(' '));
+  show(mem, "the day's story so far", () => g.dayEnd.storyNow().join(' '));
   show(mem, 'the date', () => seasonText(g));
-  show(mem, 'the show', () => g.describeShow());
+  show(mem, 'the show', () => g.dayEnd.describeShow());
   button(mem, 'Make today show day (judge the last quad ridden)', () => {
     g.showForced = true;
     toast('Today is show day: call it a day at the calendar');
@@ -609,7 +609,7 @@ export function buildGirlsTab(d) {
   button(mem, 'Rub out the notebook\'s learnt page', () => (g.discoveries.forget(), g.hud.bucketOpen && g.showBucketList()));
   button(mem, 'Save the farm now', () => toast(g.saveFarm() ? 'Farm saved' : 'Not saved (a seeded game, wiped, or not started)'));
   button(mem, 'Send the girls home in their cars (then the card)', () => toast(g.sendGirlsHome() ? 'The girls are going home' : 'Nobody has a car here to go home in'));
-  button(mem, 'Call it a day now (fade, save)', () => g.callItADay({ force: true }));
+  button(mem, 'Call it a day now (fade, save)', () => g.dayEnd.callItADay({ force: true }));
   button(mem, 'Rut the green lane and the boundary track to a bog', () => g.world.wear.setLane(1));
   button(mem, 'Dry the green lane and the boundary track out', () => g.world.wear.setLane(0));
   button(mem, 'Wipe the farm (new one next load)', () => {

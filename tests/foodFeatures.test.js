@@ -173,7 +173,7 @@ describe('the bonfire (updateBonfire)', () => {
     const { values, hud } = fireGame();
     const game = standInGame(bonfireFeature);
     const h = bonfireFeature.setup(game);
-    Object.assign(game, values); // built after the list is set up, as setUpBonfire does
+    Object.assign(game, values); // built after the list is set up, as the fire's host does
     const ridden = { quad: { position: at(1) } };
     bonfireFeature.update(h, frame(1, ridden));
     bonfireFeature.update(h, frame(1, ridden));

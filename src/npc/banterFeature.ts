@@ -64,7 +64,7 @@ interface BanterGame {
   girlSees(c: BanterGirl, at: Point): boolean;
   notice(kind: string, at: { x: number, y: number, z: number }, o: { key: string }): void;
 }
-// game.dayEvents is made after the features are set up (setUpEndOfDay), so it is not asked for here; banter reads it once play starts.
+// game.dayEvents is made after the features are set up (farm/endOfDayHost.ts), so it is not asked for here; banter reads it once play starts.
 const isBanterGame = (g: object): g is BanterGame =>
   ['companions', 'camera', 'menu', 'player', 'world', 'units', 'favour', 'pubVisit', 'race', 'strengthTruth', 'earlier', 'fallingOut',
     'fallingOutEvents', 'talkFloor', 'gossip', 'comparing', 'strengthIds', 'noteFriction', 'girlSees', 'notice'].every((n) => n in g);

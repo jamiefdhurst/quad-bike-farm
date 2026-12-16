@@ -43,9 +43,9 @@ export function jobActions(g) {
 
   if (g.mowGrid) {
     add('mow', 'Mow the lawns', () => g.mowGrid.describe(g.farm.day), [
-      a('cut', 'Cut both lawns now', () => g.debugCutLawns()),
-      a('regrow', 'Let the lawns grow back', () => g.debugGrowLawns()),
-      a('done', 'Mowing job done now', () => g.debugFinishMowing()),
+      a('cut', 'Cut both lawns now', () => g.mow.cutAll()),
+      a('regrow', 'Let the lawns grow back', () => g.mow.growBack()),
+      a('done', 'Mowing job done now', () => g.mow.finishNow()),
     ]);
   }
 
@@ -90,9 +90,9 @@ export function jobActions(g) {
   }
 
   add('bonfire', 'The bonfire', () => `${g.bonfire.state}, ${g.bonfire.piled} of ${g.bonfireParams.heapsNeeded} on the pile, ${Math.round(g.bonfire.intensity * 100)}% blaze${g.bonfire.damp ? ', smoky' : ''}`, [
-    a('light', 'Build and light the bonfire', () => g.debugLightFire()),
+    a('light', 'Build and light the bonfire', () => g.fireHost.debugLight()),
     a('out', 'Put the bonfire out', () => (g.bonfire.putOut() ? undefined : 'It is not lit')),
-    a('reset', 'Clear the bonfire (brushwood restored)', () => g.debugResetFire()),
+    a('reset', 'Clear the bonfire (brushwood restored)', () => g.fireHost.debugReset()),
   ]);
 
   if (g.hutHost) {

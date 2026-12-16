@@ -470,7 +470,7 @@ export function girlActions(g) {
       run: (id) => {
         if (!free(id)) return;
         if (!g.bonfire.blazing) return toast('The bonfire is not blazing yet');
-        toast(g.askForFire(girl(id)) ? `${nameOf(id)} is off to sit by the fire` : `${nameOf(id)} can't just now`);
+        toast(g.fireHost.ask(girl(id)) ? `${nameOf(id)} is off to sit by the fire` : `${nameOf(id)} can't just now`);
       },
     },
     {
