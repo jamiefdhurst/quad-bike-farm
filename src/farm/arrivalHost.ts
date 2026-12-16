@@ -1,15 +1,15 @@
 // You arriving in your car (#229; #1890, from game.js): today's arrival dealt and the cars built in the load (`addCars`), and once everything
 // is on its wheels, you and the girls sat in them with the engines running (`arriveInCar`). What follows is the arrival's feature
-// (arrivalFeature.ts), and the dealing and the morning itself are arrival.js. Tested on a stand-in game in tests/contestsLoadParts.test.js.
+// (arrivalFeature.ts), and the dealing and the morning itself are arrival.ts. Tested on a stand-in game in tests/contestsLoadParts.test.js.
 
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { createRandom } from '../core/random.ts';
-import { DEFAULT_ARRIVAL_PARAMS, ARRIVAL_PARAM_RANGES, dealArrival, liftSeats, carsAway, Arrival } from './arrival.js';
+import { DEFAULT_ARRIVAL_PARAMS, ARRIVAL_PARAM_RANGES, dealArrival, liftSeats, carsAway, Arrival } from './arrival.ts';
 import { girlsLeftOut } from '../npc/leftOut.js';
 import { CHARACTERS } from '../npc/characters.js';
 import { CAR_KINDS } from '../npc/carGo.js';
 import { FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } from '../vehicle/quadSpecs.js';
-import { placesAt } from '../achievements/snapshot.js';
+import { placesAt, type PlacesLayout } from '../achievements/snapshot.ts';
 
 interface Spot { x: number; z: number }
 type Deal = ReturnType<typeof dealArrival>;
@@ -33,7 +33,7 @@ interface CarsGame {
 const isCarsGame = (g: object): g is CarsGame => ['seed', 'world', 'bigs', 'addCab'].every((n) => n in g);
 
 /**
- * How you arrive this morning (farm/arrival.js): which girls you gave a lift, dealt from today's stream. A girl who came with you left her car
+ * How you arrive this morning (farm/arrival.ts): which girls you gave a lift, dealt from today's stream. A girl who came with you left her car
  * at home. The girls' own cars (vehicle/carModel.js) are by the Dutch barn unless she came with you: built and ridden like the Tor and the
  * Crag, so they are in `bigs` too (`car` set, no unit while at home), but each is driven only by its owner (spec.owner) and minds if you take
  * it. Your own car (#229) is always here, pulled up on the pad.
@@ -65,7 +65,7 @@ interface SeatedGirl {
 
 /** What the morning reads and writes. */
 interface ArrivalGame {
-  world: { layout: object };
+  world: { layout: PlacesLayout };
   bigs: { first(kind: string): CarEntry | undefined, cabs(): CarEntry[] };
   companions: SeatedGirl[];
   arrivalDeal: Deal;
@@ -78,7 +78,7 @@ interface ArrivalGame {
 const isArrivalGame = (g: object): g is ArrivalGame => ['world', 'bigs', 'companions', 'arrivalDeal', 'drivingTest', 'carsHost', 'mount'].every((n) => n in g);
 
 /**
- * The morning (#229, farm/arrival.js): you are sat in your car on the pad by the Dutch barn, engine running and warm. A girl you gave a lift is
+ * The morning (#229, farm/arrival.ts): you are sat in your car on the pad by the Dutch barn, engine running and warm. A girl you gave a lift is
  * sat in it with you; each of the others is at the wheel of her own car beside it, engine running too. Done once the cars are on their wheels.
  */
 export function arriveInCar(game: object): void {
@@ -87,7 +87,7 @@ export function arriveInCar(game: object): void {
   if (!mine?.unit) return;
   mine.unit.quad.engine.runWarm();
   game.mount(mine.unit);
-  game.startPlaces = placesAt(mine.unit.quad.position, game.world.layout); // the end of the road doesn't count until you've left it (achievements/snapshot.js)
+  game.startPlaces = placesAt(mine.unit.quad.position, game.world.layout); // the end of the road doesn't count until you've left it (achievements/snapshot.ts)
   const seats: Record<string, string | undefined> = liftSeats(game.arrivalDeal.lift);
   game.carsHost.startTestMorning();
   for (const c of game.companions) {
@@ -107,7 +107,7 @@ export function arriveInCar(game: object): void {
   if (game.drivingTest.away) game.arrival.out.add('amy');
 }
 
-/** This morning in a line, for the Girls tab and the console (farm/arrival.js). */
+/** This morning in a line, for the Girls tab and the console (farm/arrival.ts). */
 export function describeArrival(game: { arrival?: Arrival | null, companions: SeatedGirl[] }): string {
   return game.arrival ? game.arrival.describe(Object.fromEntries(game.companions.map((c) => [c.character.id, c.name]))) : 'you did not arrive in your car today';
 }

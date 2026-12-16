@@ -1,4 +1,4 @@
-// The girls calling back to earlier in the day (#115): once something from today's log (farm/dayStory.js) is old enough, they bring it up
+// The girls calling back to earlier in the day (#115): once something from today's log (farm/dayStory.ts) is old enough, they bring it up
 // while stood about together, each thing once. What the game says to the banter (banter.js) is `{ when: 'earlier' }` with roles saying
 // which event it is; the lines are earlierLines.js. Pure: game.js hands in the log and whether they are stood about.
 

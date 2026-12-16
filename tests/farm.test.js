@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { SAVE_KEY, SAVE_VERSION, DEFAULT_FARM_PARAMS as P, readSave, writeSave, wipeSave, openFarm, continueInfo, fleetFromSave, validSave, describeFarm } from '../src/farm/farmSave.js';
-import { MotWear } from '../src/farm/mot.js';
+import { SAVE_KEY, SAVE_VERSION, DEFAULT_FARM_PARAMS as P, readSave, writeSave, wipeSave, openFarm, continueInfo, fleetFromSave, validSave, describeFarm } from '../src/farm/farmSave.ts';
+import { MotWear } from '../src/farm/mot.ts';
 import { BodyAge, DEFAULT_BODY_AGE_PARAMS } from '../src/vehicle/bodyAge.js';
 import { Bonnet, Seat } from '../src/vehicle/bonnet.js';
-import { captureVehicle, restoreVehicle, overnight, savedFaults, captureGirls, restoreGirls, GAINED_A_RADIATOR } from '../src/farm/farmState.js';
+import { captureVehicle, restoreVehicle, overnight, savedFaults, captureGirls, restoreGirls, GAINED_A_RADIATOR } from '../src/farm/farmState.ts';
 import { EngineModel } from '../src/engine/engineModel.ts';
 import { Spotlamps } from '../src/vehicle/spotlamps.js';
 import { Snorkel } from '../src/vehicle/snorkel.js';
@@ -25,7 +25,7 @@ import { Lessons } from '../src/npc/lessons.js';
 import { Coats } from '../src/npc/coats.js';
 import { Records } from '../src/world/records.js';
 import { Logbook, formatWhen } from '../src/workshop/logbook.js';
-import { Achievements, ACHIEVEMENTS } from '../src/achievements/achievements.js';
+import { Achievements, ACHIEVEMENTS } from '../src/achievements/achievements.ts';
 
 /** A stand-in for localStorage. */
 function memoryStorage() {

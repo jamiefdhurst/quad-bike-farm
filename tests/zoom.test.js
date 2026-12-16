@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { zoomHeld, zoomKind, stepZoom, zoomFov } from '../src/player/zoom.js';
-import { Player } from '../src/player/player.js';
-import { DEFAULT_PLAYER_PARAMS as P, PLAYER_PARAM_RANGES } from '../src/player/playerParams.js';
+import { zoomHeld, zoomKind, stepZoom, zoomFov } from '../src/player/zoom.ts';
+import { Player } from '../src/player/player.ts';
+import { DEFAULT_PLAYER_PARAMS as P, PLAYER_PARAM_RANGES } from '../src/player/playerParams.ts';
 import { Game } from '../src/game.js';
 import { DEFAULT_CONTROLS_PARAMS } from '../src/vehicle/controls.js';
 

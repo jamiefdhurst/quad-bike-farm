@@ -7,10 +7,10 @@ import { LAYOUT } from '../src/world/layout.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
 import { hutShape } from '../src/world/hut.js';
-import { CAPSULE_RADIUS } from '../src/player/player.js';
-import { DEFAULT_PLAYER_PARAMS } from '../src/player/playerParams.js';
+import { CAPSULE_RADIUS } from '../src/player/player.ts';
+import { DEFAULT_PLAYER_PARAMS } from '../src/player/playerParams.ts';
 
-// The hut's colliders in a real Rapier world with the player's capsule and character controller set up as player.js does, and the capsule
+// The hut's colliders in a real Rapier world with the player's capsule and character controller set up as player.ts does, and the capsule
 // walked from the foot of the steps in at the door: the steps and the doorway must be something a walking player can actually climb and pass.
 const HALF_HEIGHT = 0.55;
 const WALK = DEFAULT_PLAYER_PARAMS.walkSpeed;
@@ -54,7 +54,7 @@ function walkIn(startLocalX) {
   let grounded = false;
   let local = null;
   for (let i = 0; i < 600; i++) {
-    vy = grounded ? -1 : vy - GRAVITY / 60; // as player.js: pressed into the ground at 1 m/s while grounded
+    vy = grounded ? -1 : vy - GRAVITY / 60; // as player.ts: pressed into the ground at 1 m/s while grounded
     ctl.computeColliderMovement(collider, { x: (dirx / len) * (WALK / 60), y: vy / 60, z: (dirz / len) * (WALK / 60) });
     const m = ctl.computedMovement();
     const t = body.translation();

@@ -1,4 +1,4 @@
-// The vehicle mover collecting something you sold (#1348; farm/collection.js has the rules, farm/collectionJoin.js takes it off the farm). At the hour dealt when
+// The vehicle mover collecting something you sold (#1348; farm/collection.ts has the rules, farm/collectionJoin.ts takes it off the farm). At the hour dealt when
 // you sold it she comes up the drive with her empty tilt-bed trailer, turns on the yard's turning circle as she does to deliver (world/deliveryHost.js, which
 // this extends for the trailer and its drawing) and gets out. While you sit on it she waits by the trailer and says so; once nobody is on it she walks over,
 // drives it back (a tractor, UTV or car, her in the cab) or wheels it back walking beside it (a quad, bike or mower), the bed tips, it is winched up, the bed
@@ -9,15 +9,15 @@ import { createRandom } from '../core/random.ts';
 import { Visit, VISITOR_KINDS } from './traffic.js';
 import { planDelivery, RIG, deliveryStop } from './deliveryRoute.js';
 import { DeliveryHost, BED, FAR } from './deliveryHost.js';
-import { tiltToGround, dueText } from '../farm/delivery.js';
-import { dealCollection, bringPath, alongPath, Loading, WAIT_LINES } from '../farm/collection.js';
-import { holdOn, askOff, releaseCollected, dropCollected, stillHeld } from '../farm/collectionJoin.js';
+import { tiltToGround, dueText } from '../farm/delivery.ts';
+import { dealCollection, bringPath, alongPath, Loading, WAIT_LINES } from '../farm/collection.ts';
+import { holdOn, askOff, releaseCollected, dropCollected, stillHeld } from '../farm/collectionJoin.ts';
 import { kindOf } from '../vehicle/bigFleet.js';
 
 const PUMP_REACH = 0.3; // m: she is at the tilt pump once this close
 
 export class CollectionHost extends DeliveryHost {
-  /** `hold`, `ask`, `release`, `drop` and `find` reach into the game (farm/collectionJoin.js); a test gives stand-ins. */
+  /** `hold`, `ask`, `release`, `drop` and `find` reach into the game (farm/collectionJoin.ts); a test gives stand-ins. */
   constructor(game, traffic, { params, hold = (u) => holdOn(game, u), ask = (u) => askOff(game, u), release = (u) => releaseCollected(game, u), drop = (u) => dropCollected(game, u), find = (id) => game.units.find((u) => u.id === id) } = {}) {
     super(game, traffic, { params, build: () => null, join: () => {} });
     Object.assign(this, { hold, ask, release, drop, find });

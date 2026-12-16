@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { MotHost } from '../src/world/motHost.js';
-import { MotWear, MOT_PARAMS } from '../src/farm/mot.js';
-import { Market } from '../src/farm/classifieds.js';
+import { MotWear, MOT_PARAMS } from '../src/farm/mot.ts';
+import { Market } from '../src/farm/classifieds.ts';
 
 // The garage's clipboard as the player meets it: what the prompt says, what the money does, what the sheet and the girls say when the test is
 // done, and what is refused and why. A stand-in game and a stand-in page, since game.js and the DOM are never built in tests.

@@ -4,7 +4,7 @@ import { FONT_STACKS, boardFont, applyFontVariables } from '../src/world/boardFo
 
 // Everything written in the barn uses the two fonts of boardFont.js (#818, #807): a canvas asks for a role, the stylesheets for a variable, and none names a font.
 const SCRIPTS = [
-  'src/world/jobBoard.js', 'src/photos/photoBoard.js', 'src/world/classifiedsView.js', 'src/world/wallCalendar.js', 'src/world/weatherStation.js',
+  'src/world/jobBoard.js', 'src/photos/photoBoard.ts', 'src/world/classifiedsView.js', 'src/world/wallCalendar.js', 'src/world/weatherStation.js',
   'src/world/moneyTin.js', 'src/world/biscuitTin.js', 'src/workshop/notebookModel.js', 'src/workshop/tyreRackModel.js', 'src/workshop/sparesModel.js',
   'src/workshop/shedModels.js', 'src/workshop/chargerModel.js',
 ];

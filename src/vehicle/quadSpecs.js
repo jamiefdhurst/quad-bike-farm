@@ -30,7 +30,7 @@ export const QUAD_SPECS = [
   {
     // Kestrel-style farm quad: soft, steady, low warm idle. The original tuning.
     id: 'farm300',
-    stockBhp: 18, // what a sound stock one makes on the rolling road (farm/rollingRoad.js), at about three quarters of its full revs
+    stockBhp: 18, // what a sound stock one makes on the rolling road (farm/rollingRoad.ts), at about three quarters of its full revs
     strength: 'hill', // its hidden strength (strength.js): the girls work it out over games
     tyreSize: 'quad', // which tyres the barn stocks for it (tyres.js TYRE_SIZES)
     bodyWear: 0.5, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.js)
@@ -82,7 +82,7 @@ export const QUAD_SPECS = [
     // pulls slightly harder. Its idle comes from the other recorded machine.
     id: 'bruin',
     radiatorAt: { x: 0, y: 0.6, z: 0.86 }, // where its steam leaves, in the model's own space: the radiator just behind the grille, under the front rack (#916)
-    stockBhp: 26, // what a sound stock one makes on the rolling road (farm/rollingRoad.js), at about three quarters of its full revs
+    stockBhp: 26, // what a sound stock one makes on the rolling road (farm/rollingRoad.ts), at about three quarters of its full revs
     strength: 'mud', // its hidden strength (strength.js): the girls work it out over games
     tyreSize: 'quad', // which tyres the barn stocks for it (tyres.js TYRE_SIZES)
     bodyWear: 0.3, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.js)
@@ -156,7 +156,7 @@ export const QUAD_SPECS = [
     // engine braking, and trails blue-white oil smoke. Sounds like a two-stroke
     // dirt bike. Automatic like the others.
     id: 'hornet',
-    stockBhp: 24, // what a sound stock one makes on the rolling road (farm/rollingRoad.js), at about three quarters of its full revs
+    stockBhp: 24, // what a sound stock one makes on the rolling road (farm/rollingRoad.ts), at about three quarters of its full revs
     strength: 'tarmac', // its hidden strength (strength.js): the girls work it out over games
     tyreSize: 'sport', // which tyres the barn stocks for it (tyres.js TYRE_SIZES)
     bodyWear: 0.4, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.js)
@@ -268,7 +268,7 @@ export const QUAD_SPECS = [
     // takes an age to warm up and wants plenty of choke. Rougher than the others,
     // and strong engine braking. It idles on a different recorded machine.
     id: 'rb300',
-    stockBhp: 21, // what a sound stock one makes on the rolling road (farm/rollingRoad.js), at about three quarters of its full revs
+    stockBhp: 21, // what a sound stock one makes on the rolling road (farm/rollingRoad.ts), at about three quarters of its full revs
     strength: 'mud', // its hidden strength (strength.js): the girls work it out over games
     tyreSize: 'quad', // which tyres the barn stocks for it (tyres.js TYRE_SIZES)
     bodyWear: 0.6, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.js)
@@ -360,7 +360,7 @@ export const QUAD_SPECS = [
     // different two-stroke from the yellow's.
     id: 'adder',
     radiatorAt: { x: 0, y: 0.68, z: 0.86 }, // where its steam leaves, in the model's own space: the radiator in the shroud's nose, under the louvres (#916)
-    stockBhp: 38, // what a sound stock one makes on the rolling road (farm/rollingRoad.js), at about three quarters of its full revs
+    stockBhp: 38, // what a sound stock one makes on the rolling road (farm/rollingRoad.ts), at about three quarters of its full revs
     strength: 'tarmac', // its hidden strength (strength.js): the girls work it out over games
     tyreSize: 'sport', // which tyres the barn stocks for it (tyres.js TYRE_SIZES)
     bodyWear: 0.35, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.js)
@@ -465,7 +465,7 @@ export const EXTRA_SPECS = [
     // physics together), light and slow, one seat, and it revs very high and sounds like an angry wasp. Pull-start as well as the
     // starter; it runs on the same pre-mix as the yellow.
     id: 'asp',
-    stockBhp: 4, // what a sound stock one makes on the rolling road (farm/rollingRoad.js), at about three quarters of its full revs
+    stockBhp: 4, // what a sound stock one makes on the rolling road (farm/rollingRoad.ts), at about three quarters of its full revs
     tyreSize: 'kid', // which tyres the barn stocks for it (tyres.js TYRE_SIZES)
     bodyWear: 0.65, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.js)
     label: sayName('asp'), // what the girls and the toasts call it (vehicle/names.js)
@@ -574,7 +574,7 @@ export const EXTRA_SPECS = [
     // sound for now. Built by miniMotoModel.js: it rides on the quad physics with two wheels and the lean model (bikeLean.js) holding it up, and
     // leaning into corners. Anyone can ride it (it's nobody's), but there's no room on the back.
     id: 'tz65',
-    stockBhp: 6, // what a sound stock one makes on the rolling road (farm/rollingRoad.js), at about three quarters of its full revs
+    stockBhp: 6, // what a sound stock one makes on the rolling road (farm/rollingRoad.ts), at about three quarters of its full revs
     tyreSize: 'kid', // which tyres the barn stocks for it (tyres.js TYRE_SIZES)
     bodyWear: 0.35, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.js)
     chainDrive: true, // a drive chain that stretches, wants oil and can jump the sprocket (faults.js)
@@ -686,7 +686,7 @@ export const EXTRA_SPECS = [
     // pull-start only (no starter motor), a clutch (Shift) and a four-speed box, and a tall, narrow stance that tips if you throw it round
     // a corner. Worn out, hard to start and rough. Built by t185Model.js, with the yellow's sound until it gets its own. Solo.
     id: 't185',
-    stockBhp: 17, // what a sound stock one makes on the rolling road (farm/rollingRoad.js), at about three quarters of its full revs
+    stockBhp: 17, // what a sound stock one makes on the rolling road (farm/rollingRoad.ts), at about three quarters of its full revs
     tyreSize: 'trike', // which tyres the barn stocks for it (tyres.js TYRE_SIZES)
     bodyWear: 0.8, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.js)
     chainDrive: true, // a drive chain that stretches, wants oil and can jump the sprocket (faults.js)
@@ -800,7 +800,7 @@ export const EXTRA_SPECS = [
     // A smart new quad on loan for the day: the blue quad's body in neutral silver, fuel injected so it hardly wants any choke, starts on
     // the button, idles smooth and quiet and has almost no wear. Full tank, and a bit more power than the old farm quads.
     id: 'ursa',
-    stockBhp: 29, // what a sound stock one makes on the rolling road (farm/rollingRoad.js), at about three quarters of its full revs
+    stockBhp: 29, // what a sound stock one makes on the rolling road (farm/rollingRoad.ts), at about three quarters of its full revs
     tyreSize: 'quad', // which tyres the barn stocks for it (tyres.js TYRE_SIZES)
     bodyWear: 0, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.js)
     steadyLights: true, // a battery runs its headlight, so it doesn't follow the revs like the old quads' (headlight.js)
@@ -872,7 +872,7 @@ export const EXTRA_SPECS = [
     // and a four-speed box, a button start and a kickstart, and a long dual seat with a rack front and back: the first two-wheeler with room for a girl on
     // the back. Built by shepherdModel.js, on the quad physics with two wheels and the lean model (bikeLean.js) holding it up. Anyone can ride it.
     id: 'shepherd',
-    stockBhp: 13, // what a sound stock one makes on the rolling road (farm/rollingRoad.js), at about three quarters of its full revs
+    stockBhp: 13, // what a sound stock one makes on the rolling road (farm/rollingRoad.ts), at about three quarters of its full revs
     tyreSize: 'kid', // which tyres the barn stocks for it (tyres.js TYRE_SIZES): the nearest it has; a 21 inch tyre of its own is a later idea
     bodyWear: 0.45, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.js)
     chainDrive: true, // a drive chain that stretches, wants oil and can jump the sprocket (faults.js)
@@ -975,7 +975,7 @@ export const EXTRA_SPECS = [
     // start with a pull cord for when the battery is flat, a choke, an automatic drive, and a blade you engage with a lever (T; mowing.js).
     // Built by mowerModel.js on the quad physics with small front wheels and big rear ones. One seat. Anyone can drive it; the girls don't yet.
     id: 'clipper',
-    stockBhp: 8, // what a sound stock one makes on the rolling road (farm/rollingRoad.js), at about three quarters of its full revs
+    stockBhp: 8, // what a sound stock one makes on the rolling road (farm/rollingRoad.ts), at about three quarters of its full revs
     tyreSize: 'kid', // which tyres the barn stocks for it (tyres.js TYRE_SIZES): the nearest it has
     bodyWear: 0.55, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.js)
     mower: true,
@@ -1887,7 +1887,7 @@ export const GRIFFIN_SPEC = {
 // Your own car (#229, was TODO 338): a 1987 three-door 309 GLD, the 1.9 diesel (no turbo), a five-speed, in silver-grey with grey cloth inside, a
 // few dents. A car like the girls' (a unit with a clutch and gears, two seats in front and two in the back past a tipped seat, belts), but a diesel:
 // glow plugs on the key, the key stops it, it waxes in a hard frost and needs bleeding if run dry. Only you drive it (`owner: 'you'`); the girls sit in
-// its other seats, and one will start it for you. You arrive in it each morning (farm/arrival.js).
+// its other seats, and one will start it for you. You arrive in it each morning (farm/arrival.ts).
 export const VAUCLAIR_SPEC = {
   id: 'vauclair',
   wipers: ['int', 'slow', 'fast'], // the windscreen wipers' speeds after off (wipers.js): a stalk: intermittent, slow and fast

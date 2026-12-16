@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { paginate, spreads } from '../src/achievements/pages.js';
-import { Achievements } from '../src/achievements/achievements.js';
+import { paginate, spreads } from '../src/achievements/pages.ts';
+import { Achievements } from '../src/achievements/achievements.ts';
 
 const item = (group, i, available = true) => ({ id: `${group}${i}`, group, name: `n${i}`, hint: 'h', points: 1, done: false, available });
 

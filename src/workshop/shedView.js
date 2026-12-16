@@ -1,6 +1,6 @@
 import '../world/classifieds.css';
 import * as THREE from 'three';
-import { SHED_PIECES, SHED_PIECE_IDS } from '../farm/shed.js';
+import { SHED_PIECES, SHED_PIECE_IDS } from '../farm/shed.ts';
 import { SHED_KINDS, SHED_PIECE_OF } from '../vehicle/shedFaults.js';
 import { buildCatalogue, buildCompressor, buildWasher, buildPit } from './shedModels.js';
 import { pitHoleRect, NO_HOLE } from './pitHole.js';
@@ -11,7 +11,7 @@ const FLOOR_TOP = 0.011;
 const PIT_LAMP_GLOW = 0.7; // the pit lamps' emissive intensity while the generator runs
 
 /**
- * The barn's shed kit (farm/shed.js): the catalogue lying on the workbench, and the compressor, the parts washer and the pit that
+ * The barn's shed kit (farm/shed.ts): the catalogue lying on the workbench, and the compressor, the parts washer and the pit that
  * stand in the barn the morning after they are paid for. Look at the catalogue and press E for the card: 1 to 3 buy a piece from the tin.
  * What stands in the barn is decided when the day loads, since a piece turns up overnight.
  */

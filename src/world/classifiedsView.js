@@ -30,7 +30,7 @@ const TEXT_X = PRINT_X + PRINT / 2 + 14;
 const TEXT_W = PX_W / 2 - 60 - TEXT_X;
 
 /**
- * The cork board of classified ads at the back of the barn (farm/classifieds.js Market): a card for sale from the neighbours, pinned up on the
+ * The cork board of classified ads at the back of the barn (farm/classifieds.ts Market): a card for sale from the neighbours, pinned up on the
  * odd day. Most days it is bare. Look at it and press E for a close view, where 1 to 3 buy the ad (it turns up tomorrow); → turns to the page for
  * selling what is on the farm (a number, then the same number again, and a buyer collects it in the morning), ← back to the ads. Drawn on a canvas,
  * redrawn when an ad goes or the purse changes.

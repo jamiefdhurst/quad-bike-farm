@@ -6,10 +6,10 @@ import { LAYOUT } from '../src/world/layout.js';
 
 import { neighbourFarmShape } from '../src/world/neighbourFarm.js';
 import { createRandom } from '../src/core/random.ts';
-import { CAPSULE_RADIUS } from '../src/player/player.js';
-import { DEFAULT_PLAYER_PARAMS } from '../src/player/playerParams.js';
+import { CAPSULE_RADIUS } from '../src/player/player.ts';
+import { DEFAULT_PLAYER_PARAMS } from '../src/player/playerParams.ts';
 
-// The dairy's colliders in a real Rapier world with the player's capsule and character controller set up as player.js does (the pattern of hutEntry.test.js):
+// The dairy's colliders in a real Rapier world with the player's capsule and character controller set up as player.ts does (the pattern of hutEntry.test.js):
 // the capsule is walked in at the bulk tank room's door and the collecting yard's gap in its rails, and at the walls and rails where it must be stopped.
 const HALF_HEIGHT = 0.55;
 const WALK = DEFAULT_PLAYER_PARAMS.walkSpeed;

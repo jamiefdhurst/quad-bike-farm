@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { holdOn, askOff, releaseCollected, dropCollected, stillHeld } from '../src/farm/collectionJoin.js';
+import { holdOn, askOff, releaseCollected, dropCollected, stillHeld } from '../src/farm/collectionJoin.ts';
 import { BigFleet } from '../src/vehicle/bigFleet.js';
 
 /**

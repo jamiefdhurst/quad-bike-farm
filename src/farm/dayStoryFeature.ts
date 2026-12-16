@@ -1,5 +1,5 @@
 // What the day's story is told from, as a feature (#1890, from game.js): each quad seen seizing today goes in the story on the card, once
-// (farm/dayStory.js). The day's events are made after the list is set up, so the game is checked on the first frame. Tested on a stand-in
+// (farm/dayStory.ts). The day's events are made after the list is set up, so the game is checked on the first frame. Tested on a stand-in
 // game in tests/kitFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';

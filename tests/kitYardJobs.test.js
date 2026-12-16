@@ -6,7 +6,7 @@ import { groupOf } from '../src/workshop/benchMenu.js';
 import { PodRack } from '../src/vehicle/pods.js';
 import { Workshop } from '../src/workshop/workshop.js';
 import { ToolKit } from '../src/items/toolKit.js';
-import { captureVehicle, restoreVehicle } from '../src/farm/farmState.js';
+import { captureVehicle, restoreVehicle } from '../src/farm/farmState.ts';
 import { EngineModel } from '../src/engine/engineModel.ts';
 import { Faults } from '../src/vehicle/faults.js';
 import { FuelSystem } from '../src/vehicle/fuelSystem.js';
@@ -14,7 +14,7 @@ import { Sump } from '../src/vehicle/sump.js';
 import { TyreSet, newTyres } from '../src/vehicle/tyres.js';
 import { AirFilter } from '../src/vehicle/airFilter.js';
 import { QuirkSet } from '../src/vehicle/quirks.js';
-import { MotWear } from '../src/farm/mot.js';
+import { MotWear } from '../src/farm/mot.ts';
 import { FarDetail } from '../src/world/farDetail.js';
 
 // The toolbox's kit jobs by hand (#1615): the silencer taken off and put back, and an analogue or digital pod fitted or taken off.

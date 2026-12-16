@@ -1,6 +1,6 @@
 // The girls bringing up something from earlier in the day (#115), while stood about together. Each is raised once, a few minutes after it
 // happened (earlier.js). They talk to you as "you" and never about you as he, she or they. Merged at the end of the banter (banterLines.js),
-// so adding them leaves the recorded banks before them as they were. The roles name the event (`event`, as in farm/dayStory.js) and who:
+// so adding them leaves the recorded banks before them as they were. The roles name the event (`event`, as in farm/dayStory.ts) and who:
 // `winner`, `loser`, `girl`, `how` ('tip' or 'stuck') and `result` ('won' or 'lost' for a race you were in).
 
 export const EARLIER_BANTER = [

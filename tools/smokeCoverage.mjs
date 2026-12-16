@@ -51,7 +51,7 @@ export const FLOORS = {
     'src/items/fuelHost.ts': 91, // 91.6 (the prompts' functions run when you look at each); set from one run, so 5 under, until five CI runs set them
     'src/items/towKitHost.ts': 81,
     'src/workshop/benchHost.ts': 86,
-    'src/photos/photoHost.js': 44,
+    'src/photos/photoHost.ts': 44,
     'src/start/startCardHost.js': 98, // one local smoke run read 100.0 (the start card before Ready, #1429)
     'src/vehicle/seatMoveHost.js': 62, // one local smoke run read 73.9 (the scenes take you to the wheel of a car); set from one run, so 12 under rather than 2
     'src/vehicle/snowChainsHost.js': 66, // one local smoke run read 78.5 (the smoke's fleet has the Tor); set from one run, so 12 under rather than 2

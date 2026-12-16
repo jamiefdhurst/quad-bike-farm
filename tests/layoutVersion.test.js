@@ -1,7 +1,7 @@
 // A new map resets where things were and keeps everything else (#663): the farm save carries the layout version it was made on.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { SAVE_KEY, LAYOUT_RESET_TOAST, openFarm, forLayout, validSave, writeSave, migrateSave } from '../src/farm/farmSave.js';
+import { SAVE_KEY, LAYOUT_RESET_TOAST, openFarm, forLayout, validSave, writeSave, migrateSave } from '../src/farm/farmSave.ts';
 import { LAYOUT_VERSION } from '../src/world/layout.js';
 
 // A save from today's game (layout 1) with every kind of kept position filled in. Today's game writes no layoutVersion.

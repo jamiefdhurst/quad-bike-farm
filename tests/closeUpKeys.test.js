@@ -4,13 +4,13 @@ import { readSource } from '../tools/sourceFiles.mjs';
 
 // .claude/rules/controls.md: a close-up screen is closed by B and Esc only. E acts on it and G does nothing there.
 const SCREENS = [
-  'src/world/classifiedsView.js', 'src/world/jobBoard.js', 'src/world/moneyTinView.js', 'src/photos/photoBoard.js',
+  'src/world/classifiedsView.js', 'src/world/jobBoard.js', 'src/world/moneyTinView.js', 'src/photos/photoBoard.ts',
   'src/workshop/notebook.js', 'src/workshop/shedView.js', 'src/workshop/sparesShelf.js', 'src/workshop/bench.js',
 ];
 
 const handleInput = (path) => {
   const src = readFileSync(path, 'utf8');
-  const at = src.indexOf('handleInput(input)');
+  const at = src.indexOf('handleInput(input'); // (and its type, in a TypeScript file)
   expect(at).toBeGreaterThan(-1);
   return src.slice(at, src.indexOf('\n  }\n', at));
 };
@@ -39,7 +39,7 @@ describe('close-up screens', () => {
   });
 
   it('flies photo mode up on Space and down on C, poses on E and leaves on B', () => {
-    const src = readSource('src/photos/photoHost.js');
+    const src = readSource('src/photos/photoHost.ts');
     expect(src).toContain("up: key('Space', 'KeyC')");
     expect(src).toContain("wasPressed('KeyE')) this.setGirlsPosing");
     expect(src).toContain("wasPressed('KeyB')");

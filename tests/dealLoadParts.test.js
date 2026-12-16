@@ -2,8 +2,8 @@ import { describe, it, expect, vi } from 'vitest';
 import { VehicleDeal } from '../src/farm/vehicleDeal.ts';
 import { FarmKeeper } from '../src/farm/farmKeeper.ts';
 import { FarmMarket } from '../src/farm/farmMarket.ts';
-import { Market, DEFAULT_MARKET_PARAMS } from '../src/farm/classifieds.js';
-import { Shed, DEFAULT_SHED_PARAMS } from '../src/farm/shed.js';
+import { Market, DEFAULT_MARKET_PARAMS } from '../src/farm/classifieds.ts';
+import { Shed, DEFAULT_SHED_PARAMS } from '../src/farm/shed.ts';
 import { createRandom } from '../src/core/random.ts';
 import { pickBurner, startLevel, DEFAULT_SUMP_PARAMS } from '../src/vehicle/sump.js';
 import { pickWornGearbox } from '../src/vehicle/manualDrivetrain.js';
@@ -17,8 +17,8 @@ import { pickLeak, pickThermostat } from '../src/engine/coolant.ts';
 import { dealBlownBulb } from '../src/vehicle/quirks.js';
 import { dealBodges } from '../src/vehicle/bodges.js';
 import { dealSticky, DEFAULT_STICKY_PARAMS } from '../src/vehicle/stickyStarter.js';
-import { dealAds } from '../src/farm/classifieds.js';
-import { dealBoughtCondition } from '../src/farm/boughtCondition.js';
+import { dealAds } from '../src/farm/classifieds.ts';
+import { dealBoughtCondition } from '../src/farm/boughtCondition.ts';
 
 // The deal builds its big vehicles as QuadUnits, which need a scene and physics: a stand-in with only what the deal reads stands in for one.
 function bigEngine() {
@@ -28,8 +28,8 @@ function bigEngine() {
     fuel: { litres: 0, params: {}, setLitres(l) { this.litres = l; } },
   };
 }
-// What a bought one is made into (farm/boughtCondition.js) has tests of its own: here only that the wear step asks for it.
-vi.mock('../src/farm/boughtCondition.js', async (importOriginal) => ({ ...(await importOriginal()), dealBoughtCondition: vi.fn() }));
+// What a bought one is made into (farm/boughtCondition.ts) has tests of its own: here only that the wear step asks for it.
+vi.mock('../src/farm/boughtCondition.ts', async (importOriginal) => ({ ...(await importOriginal()), dealBoughtCondition: vi.fn() }));
 vi.mock('../src/vehicle/quadUnit.js', () => ({
   QuadUnit: class {
     constructor({ spec, id }) {

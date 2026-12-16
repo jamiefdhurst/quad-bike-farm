@@ -5,7 +5,7 @@ import { FarmMarket } from '../src/farm/farmMarket.ts'; // the game's sellable i
 import { bodyWearFeature } from '../src/vehicle/bodyWearFeature.ts';
 import { standInGame } from './helpers/standInGame.js';
 import { BodyAge } from '../src/vehicle/bodyAge.js';
-import { DEFAULT_MARKET_PARAMS } from '../src/farm/classifieds.js';
+import { DEFAULT_MARKET_PARAMS } from '../src/farm/classifieds.ts';
 import { DEFAULT_BODY_AGE_PARAMS as P } from '../src/vehicle/bodyAge.js';
 
 // A stand-in vehicle and host: just what `sellable` and `showCondition` read (#123), and the body wear's feature on a stand-in game (#1890).

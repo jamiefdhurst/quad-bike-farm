@@ -777,7 +777,7 @@ body {
   font-size: 0.9em;
 }
 
-/* Calling it a day: the screen goes black, says the day is done, then the page loads the next one (farm/endOfDay.js). */
+/* Calling it a day: the screen goes black, says the day is done, then the page loads the next one (farm/endOfDay.ts). */
 #day-fade {
   position: fixed;
   inset: 0;
@@ -816,7 +816,7 @@ body {
   }
 }
 
-/* The recap card shown when you call it a day, over a dark screen, before the fade (farm/dayRecap.js). */
+/* The recap card shown when you call it a day, over a dark screen, before the fade (farm/dayRecap.ts). */
 #day-recap {
   position: fixed;
   inset: 0;

@@ -109,7 +109,7 @@ export function historyTopics(knows, history, { faultsNow, settingsNow }, said) 
 
 export const HISTORY_FAULT_KINDS = { puncture: 'histPuncture', belt: 'histBelt', cable: 'histCable', carb: 'histCarb', mounts: 'histMounts', chain: 'histChain', valves: 'histValves', rod: 'histRod', rim: 'histRim', leak: 'histLeak', clutch: 'histClutch' };
 
-// A project off the cork board (#1695, farm/classifieds.js): very broken when it comes, and every bit of it fixable. Each fault it can be dealt
+// A project off the cork board (#1695, farm/classifieds.ts): very broken when it comes, and every bit of it fixable. Each fault it can be dealt
 // is named with the bench or toolbox job that puts it right (workshop/benchJobs.js JOBS; tests/projectHistory.test.js runs each), and the shed's
 // faults are left out, as those need kit bought from the catalogue first.
 export const PROJECT_FIX_JOB = {
@@ -127,7 +127,7 @@ export const DEFAULT_PROJECT_PARAMS = {
   leakMax: 0.4, // a split intake boot no worse than this, or a carb engine stalls at idle and it doesn't run at all (#1702)
   chainMax: 0.75, // and a chain no slacker than this, under where it can jump the sprocket (faults.js chainJumpFrom)
   startsWithLeft: 2, // a non-runner project won't start while more than this many of the faults it came with are left (#1705)
-  mendedWithLeft: 2, // a buyer counts it mended once no more than this many of the faults it came with are left (farm/boughtCondition.js)
+  mendedWithLeft: 2, // a buyer counts it mended once no more than this many of the faults it came with are left (farm/boughtCondition.ts)
 };
 
 export const PROJECT_PARAM_RANGES = {

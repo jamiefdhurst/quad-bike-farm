@@ -5,7 +5,7 @@ import '../debug/reportAddress.js'; // first: a frame report's farm is in the ad
 import './keyEditor.js';
 import { logoSvg } from './logo.js';
 import { currentBuild, newSince } from './sinceLast.js';
-import { browserStorage, continueInfo, wipeSave } from '../farm/farmSave.js';
+import { browserStorage, continueInfo, wipeSave } from '../farm/farmSave.ts';
 import { reportAsked } from '../debug/frameReport.js';
 
 /* global __GIT_LOG_HASHES__ */
@@ -34,7 +34,7 @@ setInterval(() => {
 // Opening the FAQ mustn't count as clicking to play.
 document.getElementById('start-faq').addEventListener('click', (e) => e.stopPropagation());
 
-// The farm that remembers (farm/farmSave.js). The game behind the card is already the saved farm's next day, so Continue just plays
+// The farm that remembers (farm/farmSave.ts). The game behind the card is already the saved farm's next day, so Continue just plays
 // (its click reaches the card like any other); New farm forgets the save and loads the page again, which deals a new farm.
 const storage = browserStorage();
 const saved = continueInfo({ search: location.search, storage });

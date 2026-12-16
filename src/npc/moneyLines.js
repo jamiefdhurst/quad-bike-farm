@@ -1,4 +1,4 @@
-// What the girls say about the farm's money and the second-hand market (farm/classifieds.js, farm/marketTalk.js). Amy is careful with the tin;
+// What the girls say about the farm's money and the second-hand market (farm/classifieds.ts, farm/marketTalk.ts). Amy is careful with the tin;
 // Jess wants to spend it. Neither names the vehicle (the lines are recorded, so they cannot carry a name). They never call you he, she or they.
 //   moneyBought   you have just bought a vehicle from the small ads
 //   moneySold     you have just sold one

@@ -9,8 +9,8 @@ import { createRandom } from '../src/core/random.ts';
 import { PitClimb } from '../src/world/pitClimb.js';
 import { climbGates } from '../src/npc/hillClimb.js';
 import { DEFAULT_GATE_PARAMS } from '../src/world/gates.js';
-import { CAPSULE_RADIUS } from '../src/player/player.js';
-import { DEFAULT_PLAYER_PARAMS } from '../src/player/playerParams.js';
+import { CAPSULE_RADIUS } from '../src/player/player.ts';
+import { DEFAULT_PLAYER_PARAMS } from '../src/player/playerParams.ts';
 import { headlessContext } from './helpers/worldModels.js';
 import { coplanarOverlaps } from './helpers/coplanar.js';
 import { buildClimbFlags, buildClimbCones, FLAG, CONE_KINDS } from '../src/world/startLine.js';
@@ -162,7 +162,7 @@ function walk(from, to, seconds = 14) {
   let vy = 0;
   let grounded = false;
   for (let i = 0; i < seconds * 60; i++) {
-    vy = grounded ? 0 : vy - DEFAULT_PLAYER_PARAMS.gravity / 60; // (player.js presses at 1 m/s; on a flat stand-in ground that sinks the capsule)
+    vy = grounded ? 0 : vy - DEFAULT_PLAYER_PARAMS.gravity / 60; // (player.ts presses at 1 m/s; on a flat stand-in ground that sinks the capsule)
     ctl.computeColliderMovement(collider, { x: ((to.x - from.x) / len) * (WALK / 60), y: vy / 60, z: ((to.z - from.z) / len) * (WALK / 60) });
     const m = ctl.computedMovement();
     const t = body.translation();

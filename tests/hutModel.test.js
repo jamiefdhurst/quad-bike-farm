@@ -6,7 +6,7 @@ import { LAYOUT } from '../src/world/layout.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
 import { HUT_INSIDE } from '../src/world/hut.js';
-import { CAPSULE_RADIUS } from '../src/player/player.js';
+import { CAPSULE_RADIUS } from '../src/player/player.ts';
 
 const build = async () => {
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });

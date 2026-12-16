@@ -26,7 +26,7 @@ import { LeafFall } from './autumnView.js';
 type FarmDate = ReturnType<typeof dateToday>;
 type DayWeather = Weather & { season: string };
 
-/** What the farm remembers of itself before it is loaded (farm/farmSave.js openFarm): its seed and which day it is, if it has them. */
+/** What the farm remembers of itself before it is loaded (farm/farmSave.ts openFarm): its seed and which day it is, if it has them. */
 export interface FarmPeek {
   farmSeed?: number | null;
   day?: number;

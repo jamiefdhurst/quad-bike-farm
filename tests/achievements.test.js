@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Achievements, ACHIEVEMENTS, PLACES } from '../src/achievements/achievements.js';
+import { Achievements, ACHIEVEMENTS, PLACES } from '../src/achievements/achievements.ts';
 
 const FLEET = ['farm300', 'bruin', 'hartley', 'yak'];
 const ride = (over = {}) => ({ id: 'farm300', seat: 'rider', speed: 5, airborne: false, tipped: false, yaw: 0, nearRamp: 100, running: true, girlsOnBoard: 0, driver: null, ...over });
@@ -150,7 +150,7 @@ describe('achievements', () => {
 
 describe('places', () => {
   it('finds the places from where you stand', async () => {
-    const { placesAt } = await import('../src/achievements/snapshot.js');
+    const { placesAt } = await import('../src/achievements/snapshot.ts');
     const { LAYOUT } = await import('../src/world/layout.js');
     const h = LAYOUT.hill;
     expect(placesAt({ x: h.lane.x, z: h.stream.z }, LAYOUT)).toContain('ford');
@@ -167,7 +167,7 @@ describe('places', () => {
 
 describe('places you start the day in (#229)', () => {
   it('do not count until you have left them once', async () => {
-    const { earnedPlaces } = await import('../src/achievements/snapshot.js');
+    const { earnedPlaces } = await import('../src/achievements/snapshot.ts');
     let started = ['farEnd'];
     let e = earnedPlaces(['farEnd'], started);
     expect(e.places).toEqual([]);

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   DEFAULT_MOT_PARAMS as P, MOT_PARAM_RANGES, MOT_ITEMS, MotWear, MotLog, canMot, inspect, itemFails, readCondition, whyNotTest, inBay, withCertificate, girlMinds, sheetLines,
-} from '../src/farm/mot.js';
+} from '../src/farm/mot.ts';
 import { BenchJob, JOBS, JOB_KINDS, finishJob, jobAvailable, DEFAULT_BENCH_PARAMS as B } from '../src/workshop/benchJobs.js';
 import { entryText } from '../src/workshop/logbook.js';
 import { AMY_MOT_LINES, JESS_MOT_LINES } from '../src/npc/motLines.js';

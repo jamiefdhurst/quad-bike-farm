@@ -4,7 +4,7 @@ Every vehicle, from the quads to the tractor and the girls' cars, is the same th
 
 ## A spec: `src/vehicle/quadSpecs.js`
 
-A spec is a plain object: its `id` (its in-game model name), its name and label, a `style` and `dashStyle` for its model and dash, and overrides for each part's defaults: `engine` (over `DEFAULT_ENGINE_PARAMS` in `src/engine/engineParams.ts`), `vehicle` (`src/vehicle/vehicleParams.js`), `vibration`, `audio` and `smoke`. `QUAD_SPECS` holds the quads; the bigger vehicles each have their own (`HARTLEY_SPEC`, `YAK_SPEC`, `TOR_SPEC`, `CRAG_SPEC` and the rest). Every vehicle is for sale in the classifieds (`FOR_SALE` in `src/farm/classifieds.js`), and a real make is named only on the "After a ..." line at the top of its file (`tests/noRealMakes.test.js`).
+A spec is a plain object: its `id` (its in-game model name), its name and label, a `style` and `dashStyle` for its model and dash, and overrides for each part's defaults: `engine` (over `DEFAULT_ENGINE_PARAMS` in `src/engine/engineParams.ts`), `vehicle` (`src/vehicle/vehicleParams.js`), `vibration`, `audio` and `smoke`. `QUAD_SPECS` holds the quads; the bigger vehicles each have their own (`HARTLEY_SPEC`, `YAK_SPEC`, `TOR_SPEC`, `CRAG_SPEC` and the rest). Every vehicle is for sale in the classifieds (`FOR_SALE` in `src/farm/classifieds.ts`), and a real make is named only on the "After a ..." line at the top of its file (`tests/noRealMakes.test.js`).
 
 ## The unit: `src/vehicle/quadUnit.js`
 
@@ -69,13 +69,13 @@ Every vehicle model is procedural, built in code from the detail kit, never a do
 
 ## Where the vehicles are kept
 
-`Game.load` deals which vehicles the farm has from its seed and its save, builds a `QuadUnit` for each, and puts back what the save kept, a step at a time through `VehicleDeal` (`src/farm/vehicleDeal.ts`: its idles, meters, history, tyres, quirks, the big vehicles, the barn find, the wear and the frost, each on its own stream; `restoreVehicles`, with `captureVehicle` and `restoreVehicle` in `src/farm/farmState.js`). The bigger vehicles, the trailers and what goes with them are handled together in `src/vehicle/bigFleet.js`. Each frame, every unit's `fixedUpdate` runs in the physics stage and its `update` in the vehicles stage.
+`Game.load` deals which vehicles the farm has from its seed and its save, builds a `QuadUnit` for each, and puts back what the save kept, a step at a time through `VehicleDeal` (`src/farm/vehicleDeal.ts`: its idles, meters, history, tyres, quirks, the big vehicles, the barn find, the wear and the frost, each on its own stream; `restoreVehicles`, with `captureVehicle` and `restoreVehicle` in `src/farm/farmState.ts`). The bigger vehicles, the trailers and what goes with them are handled together in `src/vehicle/bigFleet.js`. Each frame, every unit's `fixedUpdate` runs in the physics stage and its `update` in the vehicles stage.
 
 Riding them is in modules of its own, which `Game` calls or keeps a one-line delegate to: the load builds the trailers, beds and benches in `src/npc/ridingKit.ts`; E on a vehicle is `src/interaction/unitPrompt.ts`; getting on and off is `src/player/getOnOff.ts`; hooking on, the bale trailer's load and what shakes about in a bed are `src/vehicle/trailerLoads.ts`; the beds' cargo and what the save keeps of it is `src/vehicle/bedCargo.ts`; and the girls' cab shelter, loading a Tor's back and guiding a trailer back are `src/npc/ridingJobs.ts`.
 
 ## The rolling road
 
-A tuner who visits with a rolling road on a trailer, to measure a vehicle's power. `src/farm/rollingRoad.js` is the pure part: the power curve, a run as a small state machine that returns the throttle and load to hold, the road days, what the farm keeps and the slip. `src/world/rollingRoadSite.js` is where the trailer stands, `src/world/rollingRoadModel.js` the trailer, `src/world/rollingRoadHost.js` the visit, the run and the girls, and `src/world/rollingRoadView.js` the slip and the wall sheet. The tuner is a visit of her own in the lane's traffic (`src/world/traffic.js`). A run reads the engine model's own `power` and `rpm` and feeds `quad.pto` back, the same hook the tractor's log splitter uses. Tested in `tests/rollingRoad.test.js` and the other `rollingRoad*` tests.
+A tuner who visits with a rolling road on a trailer, to measure a vehicle's power. `src/farm/rollingRoad.ts` is the pure part: the power curve, a run as a small state machine that returns the throttle and load to hold, the road days, what the farm keeps and the slip. `src/world/rollingRoadSite.js` is where the trailer stands, `src/world/rollingRoadModel.js` the trailer, `src/world/rollingRoadHost.js` the visit, the run and the girls, and `src/world/rollingRoadView.js` the slip and the wall sheet. The tuner is a visit of her own in the lane's traffic (`src/world/traffic.js`). A run reads the engine model's own `power` and `rpm` and feeds `quad.pto` back, the same hook the tractor's log splitter uses. Tested in `tests/rollingRoad.test.js` and the other `rollingRoad*` tests.
 
 ## Where to start reading
 
@@ -83,4 +83,4 @@ A tuner who visits with a rolling road on a trailer, to measure a vehicle's powe
 - **To change how every engine behaves:** `src/engine/engineModel.ts` and its params in `src/engine/engineParams.ts`, with `tests/engine.test.js`.
 - **To change grip, suspension or handling:** `src/vehicle/quadPhysics.js` and `src/vehicle/traction.js`.
 - **To change the engine's sound:** `src/audio/engineWorklet.js`, and render it with `tools/render_engine_sound.mjs` to hear it.
-- **To add a vehicle:** a spec, a model built from the detail kit (`.claude/rules/vehicle-detail.md`), an entry in `FOR_SALE` in `src/farm/classifieds.js`, and a phrase and nicknames in `src/npc/quadNames.js` for the girls' lines.
+- **To add a vehicle:** a spec, a model built from the detail kit (`.claude/rules/vehicle-detail.md`), an entry in `FOR_SALE` in `src/farm/classifieds.ts`, and a phrase and nicknames in `src/npc/quadNames.js` for the girls' lines.

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
 import * as THREE from 'three';
 import { fakeCanvas, ALL_SPECS, buildAllModels, triangles } from './helpers/vehicleModels.js';
-import { FOR_SALE } from '../src/farm/classifieds.js';
+import { FOR_SALE } from '../src/farm/classifieds.ts';
 
 // The small ads' pictures (#1392): every vehicle for sale has a model to shoot, built in the ad's colour and framed whole in its camera, and a
 // vehicle with no model fails before anything is drawn. The shoot itself needs WebGL; the stage and its camera are built for real.
@@ -168,7 +168,7 @@ describe('the small ads pictures, kept and shot one at a time (#1392)', () => {
 
 describe("a car in an ad is nobody's (#1574)", () => {
   it("shoots a Griffin from an ad, or one bought, without Jess's things, and hers with them", async () => {
-    const { usedSpec } = await import('../src/farm/classifieds.js');
+    const { usedSpec } = await import('../src/farm/classifieds.ts');
     const griffin = specOf('griffin');
     expect(griffin.owner).toBe('jess');
     const has = (spec, n) => !!pics.pictureModel(spec, 0x2f5fa8).model.getObjectByName(n);

@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { recordRowYs, jobRowYs } from '../src/world/jobBoard.js';
 import { tagText, tagLayout, BAYS } from '../src/workshop/tyreRackModel.js';
 import { HEADING as ADS_HEADING, slipRect } from '../src/world/classifiedsView.js';
-import { HEADING as PHOTOS_HEADING } from '../src/photos/photoBoard.js';
-import { PhotoWall } from '../src/photos/photos.js';
+import { HEADING as PHOTOS_HEADING } from '../src/photos/photoBoard.ts';
+import { PhotoWall } from '../src/photos/photos.ts';
 
 // The barn's boards (#811): the records as a table with no lines overlapping, the tyre rack's tags with no number, a heading on each cork board and
 // a slip's shadow where the slip is.

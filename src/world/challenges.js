@@ -1,6 +1,6 @@
 // The challenges on the barn's chalkboard (#44, was TODO 149): start every quad from cold inside five minutes, the tidiest line-up in the yard's
 // painted bays, and a clean run up the hill. Only you attempt them; the girls say something when you finish. Pure, tested.
-// Each keeps its best, carried from day to day with the farm (farm/farmState.js); one set today is marked so.
+// Each keeps its best, carried from day to day with the farm (farm/farmState.ts); one set today is marked so.
 
 import { formatTime } from './records.js';
 

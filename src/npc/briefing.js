@@ -47,7 +47,7 @@ export function worstTrouble(faults, kinds, from) {
 }
 
 /**
- * What the last day left behind, from the farm's save (farm/farmState.js), most telling first and at most `max`: the girls still not
+ * What the last day left behind, from the farm's save (farm/farmState.ts), most telling first and at most `max`: the girls still not
  * speaking, then a key left on with the engine stopped (so a flat battery this morning). `save` is the raw save, from before the night;
  * returns steps like planBriefing's, [] on a new farm.
  */

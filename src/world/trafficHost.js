@@ -47,7 +47,7 @@ export class TrafficHost {
     this.van = new VanAudio(game.audioHub, this.vanSoundParams);
     this.postSounds = new CompanionSounds(game.audioHub, { voiceBank: POSTIE_VOICE.voiceBank });
     this.surfaceAt = createSurfaceSampler(world);
-    this.restorePost(game.farm?.save?.post); // where the joke had got to, kept by the farm (farm/farmSave.js); a fresh one on a new farm
+    this.restorePost(game.farm?.save?.post); // where the joke had got to, kept by the farm (farm/farmSave.ts); a fresh one on a new farm
     this.chatting = false; // a word at the barn door is going on: she stays for it
     this.bevSaid = new Map(); // line kind -> game seconds when she last said it
     this.bevLast = new Map(); // line kind -> the text, so it isn't said twice running
@@ -319,7 +319,7 @@ export class TrafficHost {
     }
   }
 
-  /** What the farm keeps of the post: the running joke with Jess (farm/farmSave.js). */
+  /** What the farm keeps of the post: the running joke with Jess (farm/farmSave.ts). */
   postSave() {
     return { joke: { ...this.joke } };
   }

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { dayRecap, todaysLog, DayRecap } from '../src/farm/dayRecap.js';
-import { DEFAULT_FARM_PARAMS } from '../src/farm/farmSave.js';
+import { dayRecap, todaysLog, DayRecap } from '../src/farm/dayRecap.ts';
+import { DEFAULT_FARM_PARAMS } from '../src/farm/farmSave.ts';
 import { formatEntry } from '../src/workshop/logbook.js';
 
 const p = DEFAULT_FARM_PARAMS;

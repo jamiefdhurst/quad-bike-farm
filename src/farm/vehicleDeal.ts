@@ -52,16 +52,17 @@ import { weatherModel, buildTarp } from '../vehicle/rustyLook.js';
 import { CarbDrip } from '../vehicle/carbDrip.js';
 import { pickWornGearbox } from '../vehicle/manualDrivetrain.js';
 import { captureStock, tuneTarget, applyTune, clampSettings, stockSettings } from '../vehicle/tuneUp.js';
-import { openFarm, browserStorage, fleetFromSave, type DEFAULT_FARM_PARAMS } from './farmSave.js';
-import { DEFAULT_MARKET_PARAMS, MARKET_PARAM_RANGES, Market, withoutSold, withBought, fleetShape } from './classifieds.js';
-import { DEFAULT_SHED_PARAMS, SHED_PARAM_RANGES, Shed } from './shed.js';
-import { GAINED_A_RADIATOR, savedFor, restoreVehicle, overnight, savedFaults } from './farmState.js';
-import { dealBoughtCondition } from './boughtCondition.js';
-import { unitStream } from './secondBigs.js';
+import { openFarm, browserStorage, fleetFromSave, type DEFAULT_FARM_PARAMS, type FarmOpen, type SaveStorage } from './farmSave.ts';
+import { isFiniteNumber, isObjectLike, prop } from './saveData.ts';
+import type { MotWear } from './mot.ts';
+import { DEFAULT_MARKET_PARAMS, MARKET_PARAM_RANGES, Market, withoutSold, withBought, fleetShape } from './classifieds.ts';
+import { DEFAULT_SHED_PARAMS, SHED_PARAM_RANGES, Shed } from './shed.ts';
+import { GAINED_A_RADIATOR, savedFor, restoreVehicle, overnight, savedFaults, type KeptFaults, type KeptUnit } from './farmState.ts';
+import { dealBoughtCondition } from './boughtCondition.ts';
+import { unitStream } from './secondBigs.ts';
 
 type Random = () => number;
 type Params = Record<string, number>;
-type Kept = Record<string, { idle?: number } | undefined>;
 
 /** A spec, as the deal reads it (vehicle/quadSpecs.js). */
 interface Spec {
@@ -75,10 +76,14 @@ interface Spec {
   handStartRange?: number[];
   dashStyle?: string;
   car?: unknown;
+  project?: unknown;
+  projectNonRunner?: unknown;
 }
 
 /** Where a vehicle starts (world/spawns.js). */
 interface Spawn { where?: string }
+
+export type { Spec as DealSpec, Spawn as DealSpawn };
 
 /** A vehicle as the deal sets it up: its engine and quad, and what is dealt onto it. */
 export interface DealUnit {
@@ -88,6 +93,7 @@ export interface DealUnit {
   spec: Spec;
   idleRpm?: number;
   dealtIdle?: number;
+  delivering?: boolean;
   topRpm?: number;
   variation?: unknown;
   where?: string;
@@ -97,11 +103,13 @@ export interface DealUnit {
   rustyLook?: { sync(b: unknown, o: { instant: boolean }): void } | null;
   engine: DealEngine;
   quad: DealQuad;
-  mud: { coat: { look: { wear: number } } };
+  mud: { coat: { look: { wear: number } }, state?: { body: number, wheels: number } | null };
+  engineOut?: boolean;
+  bodyAge?: KeptUnit['bodyAge'];
 }
 
 interface DealEngine {
-  params: { idleRpmWarm: number, waterCooled?: boolean, strokes?: number, compressionIgnition?: boolean } & Pick<EngineParams, 'coolantLeakChance' |
+  params: { idleRpmWarm: number, baseRoughness: number, waterCooled?: boolean, strokes?: number, compressionIgnition?: boolean } & Pick<EngineParams, 'coolantLeakChance' |
     'coolantLeakMin' | 'coolantLeakMax' | 'coolantStartMin' | 'coolantStartMax' | 'thermostatChance' | 'thermostatMin'>;
   wear: number;
   silencerBlown?: number;
@@ -119,27 +127,34 @@ interface DealQuad {
   model: { userData: { podMount?: unknown } };
   bodyRoot: { add(o: unknown): void };
   poseWheelsSettled(): unknown;
-  fuel: { waterParams?: unknown, wax?: unknown, params: { noTap?: boolean }, water?: number, bowlWater?: number };
+  fuel: { waterParams?: unknown, wax?: unknown, params: { noTap?: boolean }, water?: number, bowlWater?: number, litres: number, tap: string, setLitres(l: number): void };
   usage: { hours: number, odoMiles: number };
   layout: { wheels: unknown };
   position: { x: number, z: number };
   manual?: boolean;
   gearbox: { gears: number };
   drivetrain: object;
-  faults: { leave(kind: string, level: number): void, begin(kind: string): void, levels: Record<string, number>, canHave(kind: string): boolean };
-  tyres?: unknown;
+  faults: {
+    leave(kind: string, level: number): void, begin(kind: string): void, levels: Record<string, number>, canHave(kind: string): boolean,
+    kinds: Iterable<string>, has(kind: string): boolean, roll(r: Random): void, plasticPieces?: unknown[],
+  } & Pick<KeptFaults, 'started' | 'caps' | 'kept' | 'wheelOf'>;
+  tyres: TyreSet;
+  physics: { tyres?: unknown, applyParams(): void };
   parkBrake?: boolean;
-  brakes?: unknown;
+  brakes: BrakeState;
+  tipHold?: unknown;
+  tailgate?: unknown;
+  snowChains?: { canFit?: boolean, capture(): unknown, restore(s: unknown): void } | null;
   iceCable?: { deal(r: Random, frost: number, covered: boolean): void };
   waxParams?: unknown;
   bleedParams?: unknown;
-  quirks?: { blownLamp?: unknown };
+  quirks?: QuirkSet;
   canBodge?: boolean;
   stickyParams?: unknown;
-  sump?: unknown;
+  sump?: Sump | null;
   seatFrost?: number;
   handSetting?: number;
-  motWear?: { deal(r: Random): void } | null;
+  motWear?: MotWear | null;
   fitPod(pod: unknown): void;
   removePod(): void;
   giveBodges(kinds: unknown, tyre: unknown): void;
@@ -149,22 +164,12 @@ interface DealQuad {
 /** One vehicle's past, as `pickHistory` deals it (vehicle/history.js). */
 interface History { wear: number, faults: { kind: string, level: number }[], tinker: Params | null }
 
-/** The farm's save, as the deal reads it (farm/farmSave.js). */
-interface FarmSave {
-  vehicles?: Kept;
-  market?: unknown;
-  shed?: unknown;
-  fleet?: unknown;
-  lane?: unknown;
-  pods?: Record<string, string>;
-}
-
 /** What the load's deal reads and sets on the game. */
 export interface DealGame {
   seed: number;
   farmSeed: number;
-  farm: { save?: FarmSave | null, farmSeed?: number | null, continuing?: boolean, day: number };
-  farmStorage: unknown;
+  farm: FarmOpen; // the save's parts are read as it kept them (farm/farmSave.ts)
+  farmStorage: SaveStorage | null;
   farmParams: typeof DEFAULT_FARM_PARAMS;
   bodyAgeParams: typeof DEFAULT_BODY_AGE_PARAMS;
   units: DealUnit[];
@@ -191,7 +196,7 @@ export interface DealGame {
   pods?: Record<string, unknown>;
   rustyUnit?: DealUnit | null;
   ploverUnit?: DealUnit | null;
-  addCab(spawn: unknown, spec: Spec, id?: string | null): DealUnit;
+  addCab(spawn: unknown, spec: Spec, id?: string | null, look?: unknown): DealUnit;
   // Set by the deal, and read by the rest of the game.
   marketParams?: object;
   market?: unknown;
@@ -202,13 +207,13 @@ export interface DealGame {
   specsById?: Record<string, Spec>;
   tyreParams?: typeof DEFAULT_TYRE_PARAMS;
   fuelWaterParams?: object;
-  brakeParams?: object;
-  frozenCableParams?: object;
+  brakeParams?: typeof DEFAULT_BRAKE_PARAMS;
+  frozenCableParams?: typeof DEFAULT_FROZEN_CABLE_PARAMS;
   frozenCableRandom?: Random;
   dieselWaxParams?: typeof DEFAULT_DIESEL_WAX_PARAMS;
   dieselWaxRandom?: Random;
   bleedParams?: object;
-  quirkParams?: object;
+  quirkParams?: typeof DEFAULT_QUIRK_PARAMS;
   stickyParams?: object;
   trick?: unknown;
   sumpParams?: typeof DEFAULT_SUMP_PARAMS;
@@ -232,24 +237,24 @@ export class VehicleDeal {
    * The farm, its purse, its shed and which vehicles are here, where each starts and what each idles at, its roughness, top revs, meters and
    * past. Draws `random`, the day's, for the spawns, the idles and the roughness, as the load did. Returns what the later steps need.
    */
-  fleet(random: Random) {
+  fleet(random: Random): { spawns: Spawn[], home: number, bigSpawn: (spec: Spec) => Spawn, seconds: Spec[] } {
     const g = this.game;
     g.farmStorage = browserStorage();
     g.farm = openFarm({ search: location.search, storage: g.farmStorage });
     g.farmSeed = g.farm.farmSeed ?? g.seed;
-    const kept: Kept = g.farm.save?.vehicles ?? {}; // vehicle id -> what it was like when the last day was saved
+    const kept = g.farm.save?.vehicles ?? {}; // vehicle id -> what it was like when the last day was saved
     if (g.farm.continuing) console.info(`Day ${g.farm.day} on the farm (farm seed ${g.farmSeed})`);
     // Which vehicles are here (its own random stream, so the rest of a seed's layout doesn't depend on it).
     // The tractor, UTV, Tor and Crag are in the same pool as the quads and are dealt a place the same way, but they aren't the girls' quads (`girlUnits`).
     const pool = [...EXTRA_SPECS, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC];
-    // The purse and what you bought and sold (farm/classifieds.js). A new farm's purse is dealt from the farm seed; a saved one is put back over it.
+    // The purse and what you bought and sold (farm/classifieds.ts). A new farm's purse is dealt from the farm seed; a saved one is put back over it.
     const marketParams = (g.marketParams = { ...DEFAULT_MARKET_PARAMS });
     registerTuning(TUNE.items, 'Second-hand market', marketParams, MARKET_PARAM_RANGES);
-    registerTuning(TUNE.items, 'Projects off the cork board', DEFAULT_PROJECT_PARAMS, PROJECT_PARAM_RANGES); // what a project comes with (farm/boughtCondition.js, #1695)
+    registerTuning(TUNE.items, 'Projects off the cork board', DEFAULT_PROJECT_PARAMS, PROJECT_PARAM_RANGES); // what a project comes with (farm/boughtCondition.ts, #1695)
     const market = new Market(marketParams, createRandom(g.farmSeed ^ 0x7ea5));
     g.market = market;
     market.restore(g.farm.save?.market);
-    const shedParams = (g.shedParams = { ...DEFAULT_SHED_PARAMS }); // the barn's compressor, parts washer and pit, bought from the catalogue (farm/shed.js)
+    const shedParams = (g.shedParams = { ...DEFAULT_SHED_PARAMS }); // the barn's compressor, parts washer and pit, bought from the catalogue (farm/shed.ts)
     registerTuning(TUNE.items, 'Shed kit', shedParams, SHED_PARAM_RANGES);
     const shed = new Shed(shedParams);
     g.shed = shed;
@@ -292,8 +297,8 @@ export class VehicleDeal {
     for (const unit of g.units) {
       const range = unit.spec.idleRange ?? [unit.engine.params.idleRpmWarm, unit.engine.params.idleRpmWarm];
       const idle = pickIdle(range, random);
-      const keptIdle = kept[unit.id]?.idle;
-      unit.idleRpm = unit.dealtIdle = applyIdle(unit.engine.params, unit.quad.params, keptIdle !== undefined && Number.isFinite(keptIdle) ? keptIdle : idle);
+      const keptIdle = prop(prop(kept, unit.id), 'idle');
+      unit.idleRpm = unit.dealtIdle = applyIdle(unit.engine.params, unit.quad.params, isFiniteNumber(keptIdle) ? keptIdle : idle);
     }
     // Then roughness and starting fuel, after the idles so a seed keeps its idles.
     for (const unit of g.units) {
@@ -314,7 +319,7 @@ export class VehicleDeal {
     g.history = { quads: {}, settingsFor: (unit) => g.workshop?.settingsFor(unit) ?? unit.leftovers?.settings ?? null };
     const historyRandom = createRandom(g.seed ^ 0x4157);
     const faultChance = pickFaultChance(historyRandom);
-    for (const unit of g.units) this.applyHistory(unit, historyRandom, faultChance, kept[unit.id]);
+    for (const unit of g.units) this.applyHistory(unit, historyRandom, faultChance, prop(kept, unit.id));
     return { spawns, home, bigSpawn, seconds };
   }
 
@@ -325,7 +330,7 @@ export class VehicleDeal {
     const h: History = pickHistory(unit.spec, random, { faultChance, hoursT: hi > lo ? (unit.quad.usage.hours - lo) / (hi - lo) : 0.5 });
     const history = g.history;
     if (!history) throw new Error('applyHistory comes after the history is set up (fleet)');
-    // A Tor's or Crag's bulbs, rubbers and horn start a little worn, dealt from the farm's seed on a stream of their own (the MOT, farm/mot.js).
+    // A Tor's or Crag's bulbs, rubbers and horn start a little worn, dealt from the farm's seed on a stream of their own (the MOT, farm/mot.ts).
     unit.quad.motWear?.deal(createRandom(g.farmSeed ^ 0x307 ^ [...String(unit.id)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) | 0, 7)));
     if (kept) {
       // The farm remembers this one: its wear, faults and tuning are put back by restoreVehicles, and nobody else has tinkered with it.
@@ -485,7 +490,7 @@ export class VehicleDeal {
   }
 
   /**
-   * A second big vehicle of a model, and a bought car (#1343, farm/secondBigs.js): each spec in `seconds` (`fleetShape` in farm/classifieds.js)
+   * A second big vehicle of a model, and a bought car (#1343, farm/secondBigs.ts): each spec in `seconds` (`fleetShape` in farm/classifieds.ts)
    * built as its own unit and `bigs` entry after the farm's own, on the spawn `spawnOf` gives it.
    */
   secondBigs(seconds: Spec[], spawnOf: (spec: Spec) => Spawn): void {
@@ -620,7 +625,7 @@ export class VehicleDeal {
     if (g.ploverUnit) podRack.allow(g.ploverUnit.id);
     // A sticky float on some of the quads (vehicle/carbDrip.js): a parked one with the tap on drips petrol and floods. Own random stream.
     g.carbDrip = new CarbDrip(g.units.filter((u) => !u.quad.fuel.params.noTap && !u.quad.engine.params.compressionIgnition && !isBrandNew(u)).map((u) => u.id), createRandom(g.farmSeed ^ 0x5d1f));
-    // The water-cooled ones' coolant leaks, and some have a thermostat stuck shut (engine/coolant.js): how fast and how full it starts are picked from the seed, on their own stream.
+    // The water-cooled ones' coolant leaks, and some have a thermostat stuck shut (engine/coolant.ts): how fast and how full it starts are picked from the seed, on their own stream.
     const coolantRandom = createRandom(g.farmSeed ^ 0x2b6d);
     const gainedRandom = createRandom(g.farmSeed ^ 0x2b6e); // the ones that gained a radiator later (the Bruin, #861) draw on their own, so the rest keep what a seed gave them
     for (const u of g.units) {
@@ -648,7 +653,7 @@ export class VehicleDeal {
   }
 
   /**
-   * The farm remembers (farm/farmState.js): each vehicle's condition from the last day, after the night, over what was dealt this
+   * The farm remembers (farm/farmState.ts): each vehicle's condition from the last day, after the night, over what was dealt this
    * morning; its tuning; the barn find's progress; and where the pods are. Nothing on a new farm or a seeded game.
    */
   restoreVehicles(): void {
@@ -677,7 +682,8 @@ export class VehicleDeal {
     const podRack = g.podRack;
     if (!podRack) return;
     const isPod = (kind: string): kind is keyof typeof podRack.at => kind in podRack.at;
-    for (const [kind, at] of Object.entries(save.pods ?? {})) {
+    const pods = save.pods ?? {};
+    for (const [kind, at] of Object.entries(isObjectLike(pods) ? pods : {})) { // a string's letters, the one other thing it could list, are no pod's kind
       if (!isPod(kind) || podRack.at[kind] === at) continue;
       const from = g.units.find((u) => u.id === podRack.at[kind]);
       if (from && podRack.takeOff(from.id)) from.quad.removePod();

@@ -378,7 +378,7 @@ export function girlActions(g) {
       label: '% takes a call that goes badly (stands lower with you for a few minutes)',
       run: (id) => g.startPhoneCall(id, true),
     },
-    // What she says about the farm's money (npc/moneyLines.js, farm/marketTalk.js): each as the game says it, forced so it does not wait for the moment.
+    // What she says about the farm's money (npc/moneyLines.js, farm/marketTalk.ts): each as the game says it, forced so it does not wait for the moment.
     ...[
       ['money-bought', 'moneyBought', 'on you buying a vehicle'],
       ['money-sold', 'moneySold', 'on you selling one'],

@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { Shed, SHED_PIECES, SHED_PIECE_IDS, DEFAULT_SHED_PARAMS, inHoseReach } from '../src/farm/shed.js';
+import { Shed, SHED_PIECES, SHED_PIECE_IDS, DEFAULT_SHED_PARAMS, inHoseReach } from '../src/farm/shed.ts';
 import { LAYOUT } from '../src/world/layout.js';
 import { barnShape, insideBarn } from '../src/world/barn.js';
-import { captureVehicle, restoreVehicle } from '../src/farm/farmState.js';
+import { captureVehicle, restoreVehicle } from '../src/farm/farmState.ts';
 import { EngineModel } from '../src/engine/engineModel.ts';
 import { Faults } from '../src/vehicle/faults.js';
 import { FuelSystem } from '../src/vehicle/fuelSystem.js';
@@ -164,7 +164,7 @@ describe('the toolbox pump', () => {
   const c = LAYOUT.shed.compressor;
   const bay = LAYOUT.bay;
   it('is gone until there is a compressor in the barn, and says where to get one', async () => {
-    const { pressureWhyNot } = await import('../src/farm/shed.js');
+    const { pressureWhyNot } = await import('../src/farm/shed.ts');
     const s = new Shed();
     expect(pressureWhyNot(s, 1, c, bay.x, bay.z)).toMatch(/catalogue/);
     s.buy('compressor', { purse: 500, today: { spent: 0 } }, 1);
@@ -172,7 +172,7 @@ describe('the toolbox pump', () => {
     expect(pressureWhyNot(s, 2, c, bay.x, bay.z)).toBeNull();
   });
   it('only reaches as far as the hose', async () => {
-    const { pressureWhyNot } = await import('../src/farm/shed.js');
+    const { pressureWhyNot } = await import('../src/farm/shed.ts');
     const s = new Shed();
     s.give('compressor');
     expect(pressureWhyNot(s, 2, c, LAYOUT.yard.x, LAYOUT.yard.z)).toMatch(/hose/);

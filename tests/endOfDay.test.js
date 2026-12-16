@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { endOfDay, DayFade } from '../src/farm/endOfDay.js';
-import { DEFAULT_FARM_PARAMS } from '../src/farm/farmSave.js';
+import { endOfDay, DayFade } from '../src/farm/endOfDay.ts';
+import { DEFAULT_FARM_PARAMS } from '../src/farm/farmSave.ts';
 
 const p = DEFAULT_FARM_PARAMS;
 const home = [{ name: 'Amy', home: true }, { name: 'Jess', home: true }];

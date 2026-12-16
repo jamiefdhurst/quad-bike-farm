@@ -256,7 +256,7 @@ export class Headgear {
     return null;
   }
 
-  // The farm remembers (farm/farmState.js) -------------------------------------
+  // The farm remembers (farm/farmState.ts) -------------------------------------
 
   capture() {
     return { helmet: this.you.helmet, goggles: this.you.goggles };

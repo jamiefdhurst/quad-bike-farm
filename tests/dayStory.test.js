@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { DayEvents, writeStory, keepStory, validStories } from '../src/farm/dayStory.js';
-import { dayRecap } from '../src/farm/dayRecap.js';
-import { DEFAULT_FARM_PARAMS } from '../src/farm/farmSave.js';
+import { DayEvents, writeStory, keepStory, validStories } from '../src/farm/dayStory.ts';
+import { dayRecap } from '../src/farm/dayRecap.ts';
+import { DEFAULT_FARM_PARAMS } from '../src/farm/farmSave.ts';
 
 const p = DEFAULT_FARM_PARAMS;
 const first = () => 0;
@@ -73,7 +73,7 @@ describe("the day's story", () => {
 
 describe('the stories in the save', () => {
   it('rides along in a save that still validates', async () => {
-    const { validSave } = await import('../src/farm/farmSave.js');
+    const { validSave } = await import('../src/farm/farmSave.ts');
     expect(validSave({ version: 1, day: 3, farmSeed: 7, stories: [{ day: 2, text: 'x' }] })).toBe(true);
     expect(validSave({ version: 1, day: 3, farmSeed: 7 })).toBe(true);
   });

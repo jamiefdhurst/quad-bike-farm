@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { BENCH_SEATS, YOU_ABOARD, benchDismountSpots, pickBenchSeat } from '../vehicle/benchSeat.js';
 import { STEP_OFF_SPOTS, findStepOff } from '../vehicle/dismount.js';
 import { pickRearSeat, rearDoor } from '../vehicle/rearAccess.js';
-import { PLAYER_CAPSULE } from './player.js';
+import { PLAYER_CAPSULE } from './player.ts';
 
 /** A seat on a bench, with who is in it. */
 interface BenchSlot { name: string; girl?: unknown }

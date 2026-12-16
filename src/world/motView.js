@@ -1,6 +1,6 @@
 import './mot.css';
 
-// The MOT sheet the garage hands you after a test (farm/mot.js `sheetLines`): a paper card low on the screen, like the rolling road's slip, that
+// The MOT sheet the garage hands you after a test (farm/mot.ts `sheetLines`): a paper card low on the screen, like the rolling road's slip, that
 // fades by itself. A fail is red and a pass green, and it is how you read what to put right at the bench.
 
 export class MotSheet {

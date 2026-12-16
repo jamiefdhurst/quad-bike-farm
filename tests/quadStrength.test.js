@@ -139,7 +139,7 @@ describe('the lines they argue in', () => {
 
 describe('in the farm save', () => {
   it('round-trips through captureGirls and restoreGirls at half strength', async () => {
-    const { captureGirls, restoreGirls } = await import('../src/farm/farmState.js');
+    const { captureGirls, restoreGirls } = await import('../src/farm/farmState.ts');
     const mk = (id) => ({ character: { id }, memory: { capture: () => ({}), restore() {} }, opinion: new QuadOpinion(id), params: {} });
     const girls = [mk('jess'), mk('amy')];
     girls[0].opinion.ride(300, 'farm300', 'hill');

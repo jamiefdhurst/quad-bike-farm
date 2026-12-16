@@ -1,4 +1,4 @@
-// The bench jobs that need the barn's shed kit (farm/shed.js): three for the compressor, four for the parts washer and four for the pit. They are
+// The bench jobs that need the barn's shed kit (farm/shed.ts): three for the compressor, four for the parts washer and four for the pit. They are
 // listed on the bench menu under their groups (benchMenu.js). Each puts right a fault nothing else can (vehicle/shedFaults.js). Same step format as benchJobs.js; pure.
 // The three that fit something new (the valve core, the sump gasket, the wheel bearing) take it off the parts rack on the step marked `part`.
 

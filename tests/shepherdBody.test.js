@@ -6,7 +6,7 @@ import { CHOKE_STYLES, TAP_STYLES } from '../src/vehicle/controls.js';
 import { DASH_STYLES } from '../src/vehicle/dash.js';
 import { MAKER_FOR } from '../src/vehicle/detail/decals.js';
 import { AG_LAYOUT } from '../src/vehicle/shepherdModel.js';
-import { FOR_SALE } from '../src/farm/classifieds.js';
+import { FOR_SALE } from '../src/farm/classifieds.ts';
 import { measureModel, proportionErrors, REAL_SIZES, IN_PROPORTION, PROPORTION_TOLERANCE } from '../src/vehicle/detail/realSizes.js';
 import { buildAllModels } from './helpers/vehicleModels.js';
 

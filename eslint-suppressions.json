@@ -4,11 +4,6 @@
       "count": 1
     }
   },
-  "src/achievements/snapshot.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
   "src/audio/animalAudio.js": {
     "no-restricted-properties": {
       "count": 8
@@ -310,17 +305,17 @@
       "count": 1
     }
   },
-  "src/farm/boughtCondition.js": {
+  "src/farm/boughtCondition.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
     }
   },
-  "src/farm/dayStory.js": {
+  "src/farm/dayStory.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "src/farm/secondBigs.js": {
+  "src/farm/secondBigs.ts": {
     "no-restricted-properties": {
       "count": 1
     }
@@ -1026,12 +1021,12 @@
       "count": 1
     }
   },
-  "src/photos/photoHost.js": {
+  "src/photos/photoHost.ts": {
     "no-restricted-globals": {
       "count": 1
     }
   },
-  "src/photos/photos.js": {
+  "src/photos/photos.ts": {
     "no-restricted-properties": {
       "count": 2
     }

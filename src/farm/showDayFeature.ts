@@ -1,9 +1,9 @@
 // The show (#1890, from game.js): which quad you rode last, which the show judges (game.lastRiddenUnit), and a girl saying the show is today or
-// tomorrow, once (showDay.js). Judging it and the rosettes stay on the game, as calling it a day, the panel and the console reach them. Tested on
+// tomorrow, once (showDay.ts). Judging it and the rosettes stay on the game, as calling it a day, the panel and the console reach them. Tested on
 // a stand-in game in tests/habitFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
-import { isShowEve } from './showDay.js';
+import { isShowEve, type FarmDate } from './showDay.ts';
 import type { HabitGirl } from '../npc/habitGame.ts';
 
 interface ShowGame {
@@ -15,7 +15,7 @@ interface ShowGame {
   farm: { seeded: boolean };
   /** set only by the panel and the console */
   showForced?: boolean;
-  date: Date;
+  date: FarmDate;
   showParams: { showEveAfter: number };
   companions: HabitGirl[];
   hud: { toast(text: string, seconds?: number): void };

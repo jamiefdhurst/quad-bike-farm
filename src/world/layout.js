@@ -1871,7 +1871,7 @@ const SOURCE = {
 
 /**
  * Which map the farm is on. Saved with the farm: a save from another layout version keeps its vehicles, money and girls but not where
- * things were (farm/farmSave.js `forLayout`). Raised by the PR that moves the farm onto a new plan (#692), never by anything else.
+ * things were (farm/farmSave.ts `forLayout`). Raised by the PR that moves the farm onto a new plan (#692), never by anything else.
  */
 export const LAYOUT_VERSION = 2;
 

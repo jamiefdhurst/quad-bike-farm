@@ -1,9 +1,9 @@
 // What stalling the vehicle you're on has taught you (#1890, from game.js's updateDiscoveries): each stall that is a lesson goes in the
-// notebook's "Things I've learnt" (discoveries.js); one that isn't, like the key coming off, teaches nothing. Tested on a stand-in game in
+// notebook's "Things I've learnt" (discoveries.ts); one that isn't, like the key coming off, teaches nothing. Tested on a stand-in game in
 // tests/talkFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
-import { stallDiscovery } from './discoveries.js';
+import { stallDiscovery } from './discoveries.ts';
 
 interface StallingUnit {
   quad: { choke?: number, engine: { events: { type: string, reason?: string }[] } };

@@ -1,8 +1,8 @@
-// The vehicle mover in the running game (#1347; farm/delivery.js has the rules, world/deliveryRoute.js the way she comes). At the hour dealt when you bought
+// The vehicle mover in the running game (#1347; farm/delivery.ts has the rules, world/deliveryRoute.js the way she comes). At the hour dealt when you bought
 // something, she sets off up the lane in her pickup (drawn by the traffic view, as every visitor's vehicle is) towing the tilt-bed trailer drawn here, with the
-// vehicle itself strapped on it: built from the bought record then (farm/deliveryJoin.js) and held on the deck (`quad.pinned`, as the bale trailer holds a quad).
+// vehicle itself strapped on it: built from the bought record then (farm/deliveryJoin.ts) and held on the deck (`quad.pinned`, as the bale trailer holds a quad).
 // She turns on the yard's turning circle, gets out to the tilt pump, the straps come off, the bed tips back and the vehicle rolls down onto the yard, where it
-// is let go and joins the farm (farm/deliveryJoin.js). The bed comes level and she drives away the way she came. TrafficHost builds it and calls update(); the
+// is let go and joins the farm (farm/deliveryJoin.ts). The bed comes level and she drives away the way she came. TrafficHost builds it and calls update(); the
 // debug panel and the console call bring().
 
 import * as THREE from 'three';
@@ -14,10 +14,10 @@ import { LORRY_PLAN, fromPlan } from './layout.js';
 import { PLANT_TRAILER } from '../vehicle/plantTrailerModel.js';
 import { MoverRig } from './moverRig.js';
 import { SHARED_WHEELS } from '../vehicle/quadPhysics.js';
-import { colourName, boughtLabel } from '../farm/classifieds.js';
-import { buildDelivery, joinDelivered } from '../farm/deliveryJoin.js';
+import { colourName, boughtLabel } from '../farm/classifieds.ts';
+import { buildDelivery, joinDelivered } from '../farm/deliveryJoin.ts';
 import { boughtLookKey } from '../vehicle/looksAhead.js';
-import { DEFAULT_DELIVERY_PARAMS, DELIVERY_PARAM_RANGES, dealDelivery, dueText, towTrailer, bedSurface, tiltToGround, standOn, Unloading, deckPlace } from '../farm/delivery.js';
+import { DEFAULT_DELIVERY_PARAMS, DELIVERY_PARAM_RANGES, dealDelivery, dueText, towTrailer, bedSurface, tiltToGround, standOn, Unloading, deckPlace } from '../farm/delivery.ts';
 
 export const LOOP_RADIUS = 8; // m: the circle she drives round inside the 25 m one kept clear, the pickup's front corner sweeping about 9.4 m from its middle
 export const FAR = 40; // m: you further than this from the yard are told by a toast that it has come
@@ -36,7 +36,7 @@ export function wheelSpan(quad) {
 }
 
 export class DeliveryHost {
-  /** `build` and `join` make the vehicle and hand it to the farm (farm/deliveryJoin.js); a test gives stand-ins. */
+  /** `build` and `join` make the vehicle and hand it to the farm (farm/deliveryJoin.ts); a test gives stand-ins. */
   constructor(game, traffic, { build = (record, spawn) => buildDelivery(game, record, spawn), join = (unit, record) => joinDelivered(game, unit, record), params = null } = {}) {
     this.g = game;
     this.t = traffic;
@@ -58,7 +58,7 @@ export class DeliveryHost {
     this.circle = { x, z, r: LOOP_RADIUS };
   }
 
-  /** The hour the mover brings something bought now: later today, or null for tomorrow morning (farm/delivery.js). */
+  /** The hour the mover brings something bought now: later today, or null for tomorrow morning (farm/delivery.ts). */
   dealDue() {
     return dealDelivery(this.random, this.g.daylight?.hour ?? 12, this.params);
   }

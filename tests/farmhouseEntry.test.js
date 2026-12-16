@@ -4,10 +4,10 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { LAYOUT } from '../src/world/layout.js';
 import { neighbourFarmShape } from '../src/world/neighbourFarm.js';
-import { CAPSULE_RADIUS } from '../src/player/player.js';
-import { DEFAULT_PLAYER_PARAMS } from '../src/player/playerParams.js';
+import { CAPSULE_RADIUS } from '../src/player/player.ts';
+import { DEFAULT_PLAYER_PARAMS } from '../src/player/playerParams.ts';
 
-// Her farmhouse's colliders (#910) in a real Rapier world with the player's capsule and character controller set up as player.js does: walked in from the yard through the
+// Her farmhouse's colliders (#910) in a real Rapier world with the player's capsule and character controller set up as player.ts does: walked in from the yard through the
 // garden's gate to the front door's step, and round the back to the scullery door's step. A capsule does not autostep a tall riser, so the steps must be low enough to climb.
 const HALF_HEIGHT = 0.55;
 const WALK = DEFAULT_PLAYER_PARAMS.walkSpeed;

@@ -7,7 +7,7 @@ import {
 } from '../src/world/postRound.js';
 import { POSTIE_VOICE, JESS_POST_JOKE, JESS_POST_LINES } from '../src/npc/postieLines.js';
 import { OUTFITS } from '../src/npc/outfit.js';
-import { writeSave, readSave } from '../src/farm/farmSave.js';
+import { writeSave, readSave } from '../src/farm/farmSave.ts';
 import { TrafficHost } from '../src/world/trafficHost.js';
 import { VanAudio } from '../src/audio/vanAudio.js';
 

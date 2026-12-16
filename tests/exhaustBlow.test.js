@@ -6,8 +6,8 @@ import { blowLevel, blowCarry, DEFAULT_BLOW_PARAMS as BL } from '../src/engine/e
 import { EngineModel } from '../src/engine/engineModel.ts';
 import { BenchJob, JOBS, JOB_KINDS, finishJob, jobAvailable, exhaustJointLook, DEFAULT_BENCH_PARAMS as P } from '../src/workshop/benchJobs.js';
 import { pickHistory } from '../src/vehicle/history.js';
-import { captureVehicle, restoreVehicle } from '../src/farm/farmState.js';
-import { MotWear } from '../src/farm/mot.js';
+import { captureVehicle, restoreVehicle } from '../src/farm/farmState.ts';
+import { MotWear } from '../src/farm/mot.ts';
 import { FuelSystem } from '../src/vehicle/fuelSystem.js';
 import { Sump } from '../src/vehicle/sump.js';
 import { TyreSet, newTyres } from '../src/vehicle/tyres.js';

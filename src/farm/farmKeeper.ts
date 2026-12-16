@@ -1,13 +1,13 @@
 // What the farm keeps between loads, and when (#1890, from game.js): the save written as you play and when you leave, a save from the console put
 // in for the next load, the farm forgotten, and the rest of the day put back once everything is built (the vehicles are put back as they are
-// dealt, farm/vehicleDeal.ts). farm/farmSave.js reads and writes the browser's storage, and farm/farmState.js each vehicle and the girls.
+// dealt, farm/vehicleDeal.ts). farm/farmSave.ts reads and writes the browser's storage, and farm/farmState.ts each vehicle and the girls.
 // The game makes one (`game.farmKeeper`); what it sets on the game (when the farm started, was saved or was wiped) the panel and console read.
 // Tested on a stand-in game in tests/dealLoadParts.test.js, and its keys against the old saves in tests/saveCompat.test.js.
 
 import { Vector3 } from 'three';
-import { LAYOUT_RESET_TOAST, writeSave, wipeSave, validSave, type DEFAULT_FARM_PARAMS } from './farmSave.js';
-import { captureFleet, captureGirls, restoreGirls } from './farmState.js';
-import { keepAway } from './arrival.js';
+import { LAYOUT_RESET_TOAST, writeSave, wipeSave, validSave, type DEFAULT_FARM_PARAMS, type SaveStorage } from './farmSave.ts';
+import { captureFleet, captureGirls, restoreGirls, type GirlsGame, type KeptUnit } from './farmState.ts';
+import { keepAway } from './arrival.ts';
 import { BOOSTER_ID } from '../items/boosterPack.js';
 
 /** Something the farm keeps: it writes itself out as plain data. */
@@ -16,7 +16,7 @@ interface Keeps { toJSON(): unknown }
 interface Restores { restore(data: unknown): void }
 type KeptThing = Keeps & Restores;
 
-/** A vehicle, as the save reads it (farm/farmState.js captureFleet). */
+/** A vehicle, as the save reads it (farm/farmState.ts captureFleet). */
 interface SavedUnit { barnFind?: Keeps | null }
 
 /** A thing that can be left lying in a field (items/lostThings.js), as the save puts it back. */
@@ -25,7 +25,7 @@ interface LyingThing { putDown(at: Vector3, yaw: number): void }
 /** A battery, as the save keeps it: one that is out of its vehicle, and where it is. */
 interface Battery { out?: boolean, where?: string }
 
-/** The save as the rest of the day is put back from it (farm/farmSave.js). */
+/** The save as the rest of the day is put back from it (farm/farmSave.ts). */
 interface Saved {
   vehicles?: unknown;
   girls?: unknown;
@@ -48,21 +48,11 @@ interface Saved {
 }
 
 /** What the keeper reads and sets on the game. */
-export interface KeeperGame {
+export interface KeeperGame extends GirlsGame { // the girls' part of the save reads and puts back what GirlsGame names (farm/farmState.ts)
   farm: { day: number, seeded?: boolean, save?: Saved | null, layoutReset?: boolean };
   farmSeed: number;
-  farmStorage: unknown;
+  farmStorage: SaveStorage | null;
   farmParams: typeof DEFAULT_FARM_PARAMS;
-  // What the girls' part of the save reads and puts back (captureGirls, restoreGirls in farm/farmState.js).
-  favour: unknown;
-  fallingOut: unknown;
-  skills: unknown;
-  romance: unknown;
-  lessons: unknown;
-  quadCare: unknown;
-  trick: unknown;
-  drivingTest: unknown;
-  coats: unknown;
   farmStarted?: boolean;
   farmClock?: number;
   farmSavedAt?: number;
@@ -70,7 +60,7 @@ export interface KeeperGame {
   paused: boolean;
   hud: { toast(text: string, seconds: number): void };
   fleetIds: string[];
-  units: SavedUnit[];
+  units: (SavedUnit & KeptUnit)[];
   history: { settingsFor(unit: SavedUnit): unknown };
   rackLoads: { rackSave(unit: SavedUnit): unknown };
   cabCargoSave(unit: SavedUnit): unknown;
@@ -78,7 +68,7 @@ export interface KeeperGame {
   market: Keeps;
   shed: Keeps;
   carsAway: string[];
-  bigs: { first(kind: string): { spec: { id: string } } }; // a car away today is always on the list (farm/arrival.js)
+  bigs: { first(kind: string): { spec: { id: string } } }; // a car away today is always on the list (farm/arrival.ts)
   podRack: { at: Record<string, string> };
   achievements: KeptThing;
   discoveries: KeptThing;
@@ -174,8 +164,8 @@ export class FarmKeeper {
     g.farmWiped = true;
   }
 
-  /** Everything the farm keeps, as plain data (farm/farmSave.js writes it). */
-  captureFarm() {
+  /** Everything the farm keeps, as plain data (farm/farmSave.ts writes it). */
+  captureFarm(): Record<string, unknown> & { day: number, farmSeed: number } {
     const g = this.game;
     const vehicles = captureFleet(g.units, (unit: SavedUnit) => ({ settings: g.history.settingsFor(unit), barnFind: unit.barnFind?.toJSON(), rack: g.rackLoads.rackSave(unit), cargo: g.cabCargoSave(unit) }));
     return {
@@ -186,7 +176,7 @@ export class FarmKeeper {
       fieldNames: g.world.layout.dealtFieldNames, // what the farm's fields are called, kept so a change to the list never renames them (world/fieldNames.js)
       market: g.market.toJSON(),
       shed: g.shed.toJSON(),
-      vehicles: keepAway(vehicles, g.farm.save?.vehicles, g.carsAway.map((k) => g.bigs.first(k).spec.id)), // its unit isn't built, and a car is the first of its model, so its id is the model's (#1340). A girl's car that stayed at home today keeps what it had (farm/arrival.js)
+      vehicles: keepAway(vehicles, g.farm.save?.vehicles, g.carsAway.map((k) => g.bigs.first(k).spec.id)), // its unit isn't built, and a car is the first of its model, so its id is the model's (#1340). A girl's car that stayed at home today keeps what it had (farm/arrival.ts)
       pods: { ...g.podRack.at },
       girls: captureGirls(g),
       bucket: g.achievements.toJSON(),

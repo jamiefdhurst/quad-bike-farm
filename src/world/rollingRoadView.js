@@ -1,7 +1,7 @@
 import './rollingRoad.css';
 import * as THREE from 'three';
 import { barnShape, placeInBarn } from './barn.js';
-import { stockRpm, slipLines } from '../farm/rollingRoad.js';
+import { stockRpm, slipLines } from '../farm/rollingRoad.ts';
 
 // What the rolling road leaves behind: the slip she hands you after a run (a small card that fades by itself, because it is not a screen to
 // work in) and the results sheet pinned to the barn's back wall, a graph for each quad that has had a run, to check back on later.

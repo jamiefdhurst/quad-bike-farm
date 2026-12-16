@@ -366,7 +366,7 @@ export class Lessons {
     return { amy: [...this.passed.amy], jess: [...this.passed.jess] };
   }
 
-  /** Puts it back (farmState.js). Unknown drills are ignored, so a renamed one doesn't break an old save. */
+  /** Puts it back (farm/farmState.ts). Unknown drills are ignored, so a renamed one doesn't break an old save. */
   restore(s) {
     if (!s) return;
     for (const id of Object.keys(this.passed)) {

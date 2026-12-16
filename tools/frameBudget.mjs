@@ -8,7 +8,7 @@
 //
 // A budget is raised only on purpose, with a line in docs/decisions/performance.md saying why (.claude/rules/checking.md).
 /** The farm every count and timing is made on (#1780 shares it with the frame report): the seed, the weather and the hour, as the page's
- * address query. A seeded farm never loads or writes the save (src/farm/farmSave.js). */
+ * address query. A seeded farm never loads or writes the save (src/farm/farmSave.ts). */
 export const BUDGET_FARM = 'seed=3&weather=sunny&time=15.5';
 
 /** Per spot: the most draw calls and triangles a frame may take there. */
@@ -57,7 +57,7 @@ export const KNOWN_OVER = [];
 /** The spots `measureInPage` knows how to find by itself; any other name in `BUDGETS` has to be in `layout.budgetSpots` (a test checks). */
 export const BUILT_IN_SPOTS = ['spawn', 'yard', 'village', 'wood', 'hilltop'];
 
-/** East and south as a player's yaw (0 looks north, down -z: player.js), and the far view's spots (#820): where each stands (`from`: 'hilltop', or a name in the layout's
+/** East and south as a player's yaw (0 looks north, down -z: player.ts), and the far view's spots (#820): where each stands (`from`: 'hilltop', or a name in the layout's
  * `budgetSpots`), the way it looks and the view distances it is counted at, the worst kept. 3,000 m is the most the setting allows. */
 export const VIEW_DISTANCES = [1500, 3000];
 export const VIEW_SPOTS = {

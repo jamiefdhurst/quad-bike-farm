@@ -17,10 +17,10 @@ import {
   withBought,
   fleetShape,
   unitIdOf,
-} from '../src/farm/classifieds.js';
+} from '../src/farm/classifieds.ts';
 import { mayDriveCar } from '../src/npc/carGo.js';
 import { BigFleet } from '../src/vehicle/bigFleet.js';
-import { unitStream } from '../src/farm/secondBigs.js';
+import { unitStream } from '../src/farm/secondBigs.ts';
 
 // Every vehicle spec the game exports, found rather than listed, so a new one is caught here.
 const allSpecs = Object.values(specModule).flatMap((v) => (Array.isArray(v) ? v : [v])).filter((s) => s && typeof s === 'object' && typeof s.id === 'string' && 'bodyColor' in s);
@@ -31,7 +31,7 @@ describe('every vehicle is on the market or says why not', () => {
     expect(allSpecs.length).toBeGreaterThanOrEqual(15);
   });
 
-  it('has each spec in FOR_SALE or NOT_FOR_SALE (add a new vehicle to one of them in src/farm/classifieds.js)', () => {
+  it('has each spec in FOR_SALE or NOT_FOR_SALE (add a new vehicle to one of them in src/farm/classifieds.ts)', () => {
     expect(unlistedSpecs(allSpecs)).toEqual([]);
   });
 

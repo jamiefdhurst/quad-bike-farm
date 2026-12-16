@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { standing, STILL_BELOW } from '../src/player/standing.js';
+import { standing, STILL_BELOW } from '../src/player/standing.ts';
 
 describe('standing', () => {
   it('holds you where you are when grounded, no key down and all but stopped, and does not press you into the ground', () => {

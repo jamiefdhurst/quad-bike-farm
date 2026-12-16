@@ -5,7 +5,7 @@ import { FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } from '../src/vehicle/quadSpec
 import { BigFleet } from '../src/vehicle/bigFleet.js';
 import { TractorGo, DEFAULT_TRACTORGO_PARAMS } from '../src/npc/tractorGo.js';
 import { CarsHost } from '../src/npc/carsHost.ts';
-import { usedSpec } from '../src/farm/classifieds.js';
+import { usedSpec } from '../src/farm/classifieds.ts';
 
 // A car bought from the cork board belongs to nobody (#1343): a stand-in game (game.js is never built in a test) with the girls' own cars,
 // yours and a bought Finch as `bigs` entries, run through the game's own code (Game.prototype).
@@ -104,8 +104,8 @@ describe('a car you bought', () => {
 
 describe('buying one from the console or the panel (#1343)', () => {
   it('orders a second of a model the farm has, for the next morning, topping the tin up to its price', async () => {
-    const { debugBuy } = await import('../src/farm/secondBigs.js');
-    const { Market, DEFAULT_MARKET_PARAMS } = await import('../src/farm/classifieds.js');
+    const { debugBuy } = await import('../src/farm/secondBigs.ts');
+    const { Market, DEFAULT_MARKET_PARAMS } = await import('../src/farm/classifieds.ts');
     const { BRUIN_SPEC } = await import('../src/vehicle/quadSpecs.js');
     const spec = BRUIN_SPEC ?? Object.values(await import('../src/vehicle/quadSpecs.js')).flat().find((s) => s?.id === 'bruin');
     const g = { specsById: { bruin: spec }, marketParams: { ...DEFAULT_MARKET_PARAMS }, market: new Market(), farm: { day: 3 }, units: [{ id: 'bruin' }], saveFarm: vi.fn(), refreshMarketViews: vi.fn() };

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { flightVelocity, DEFAULT_FLIGHT_PARAMS } from '../src/player/flight.js';
+import { flightVelocity, DEFAULT_FLIGHT_PARAMS } from '../src/player/flight.ts';
 import { Weather } from '../src/world/weather.js';
 
 const none = { forward: 0, right: 0, up: 0 };

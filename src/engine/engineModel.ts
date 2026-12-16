@@ -474,7 +474,7 @@ export class EngineModel {
     }
   }
 
-  /** Already running, warm, at its idle: a car that has just been driven here (you arriving in yours each morning, farm/arrival.js). No start, no catch. */
+  /** Already running, warm, at its idle: a car that has just been driven here (you arriving in yours each morning, farm/arrival.ts). No start, no catch. */
   runWarm(temperature = 0.9): void {
     this.keyOff = false;
     this.keyPulled = false;

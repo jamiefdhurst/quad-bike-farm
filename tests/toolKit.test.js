@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { ToolKit, TOOLS, TOOL_IDS, TOOL_BY_ID, PANEL_TOOLS, KIT_SLOTS, toolsFor, missingText, DEFAULT_TOOL_KIT_PARAMS, TOOL_KIT_PARAM_RANGES } from '../src/items/toolKit.js';
 import { JOBS } from '../src/workshop/benchJobs.js';
 import { stepTool, benchTools } from '../src/workshop/benchMenu.js';
-import { forLayout, validSave, writeSave, readSave } from '../src/farm/farmSave.js';
+import { forLayout, validSave, writeSave, readSave } from '../src/farm/farmSave.ts';
 import { Bench } from '../src/workshop/bench.js';
 import { Workshop } from '../src/workshop/workshop.js';
 import { ToolBoard } from '../src/workshop/toolBoard.js';

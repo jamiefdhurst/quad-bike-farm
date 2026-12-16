@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { Discoveries, DISCOVERIES, stallDiscovery, prankDiscovery } from '../src/achievements/discoveries.js';
-import { paginate } from '../src/achievements/pages.js';
+import { Discoveries, DISCOVERIES, stallDiscovery, prankDiscovery } from '../src/achievements/discoveries.ts';
+import { paginate } from '../src/achievements/pages.ts';
 import { PRANKSTERS } from '../src/npc/pranks.js';
 
 describe('things I\'ve learnt', () => {

@@ -1,7 +1,7 @@
 // A spares part renamed off a real make (#1166): a save written before it, at either version, keeps its count of that part under the new id.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { SAVE_KEY, readSave, migrateSave, OLD_PART_IDS } from '../src/farm/farmSave.js';
+import { SAVE_KEY, readSave, migrateSave, OLD_PART_IDS } from '../src/farm/farmSave.ts';
 import { Spares, ALL_PART_IDS } from '../src/workshop/spares.js';
 
 const fixture = () => JSON.parse(readFileSync(new URL('./fixtures/saves/v2.json', import.meta.url), 'utf8'));

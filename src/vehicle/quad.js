@@ -79,7 +79,7 @@ import { StickyStarter, DEFAULT_STICKY_PARAMS } from './stickyStarter.js';
 import { DEFAULT_BLEED_PARAMS, runsDry, stepBleed } from './bleeding.js';
 import { strengthEffects, bonusFor } from './strength.js';
 import { reverseAllowed, chokeReach, hasChoke, DEFAULT_CONTROLS_PARAMS } from './controls.js';
-import { MotWear } from '../farm/mot.js';
+import { MotWear } from '../farm/mot.ts';
 import { advanceUsage, isNeutral, dashClock, lampStates, keyOnClock } from './dashState.js';
 
 const REAR_SEATS = Object.keys(CRAG_REAR_SEATS); // a back bench's seats, where a model has one (the 200TDi)
@@ -225,7 +225,7 @@ export class Quad {
     this.snowBlade = new SnowBlade(look.fits.snowBlade);
     this.bladeClock = 0; // seconds, for a sloppy pin's rattle
     this.snowChains = new SnowChains(look.fits.snowChains, layout.wheels.length);
-    // The Tor's and Crag's bulbs, wiper rubbers and horn contacts, which the MOT at Hollis Motors looks at (farm/mot.js).
+    // The Tor's and Crag's bulbs, wiper rubbers and horn contacts, which the MOT at Hollis Motors looks at (farm/mot.ts).
     this.motWear = landRover ? new MotWear() : null;
     this.fuel = new FuelSystem(fuelParams);
     this.faults = new Faults();

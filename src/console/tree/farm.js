@@ -1,8 +1,8 @@
 // The console tree's branches for the farm jobs, the animals' feed, the bonfire and asking the girls for a race. A file for each area
 // (#1886); gameTree.js puts them together.
 
-import { tinLevel, ledgerText, FOR_SALE } from '../../farm/classifieds.js';
-import { debugBuy } from '../../farm/secondBigs.js';
+import { tinLevel, ledgerText, FOR_SALE } from '../../farm/classifieds.ts';
+import { debugBuy } from '../../farm/secondBigs.ts';
 import { setAllRadios } from '../../vehicle/radiosHost.ts';
 import { debugAnimals } from '../../items/feedingHost.ts';
 import { group } from '../shell.js';
@@ -55,13 +55,13 @@ export function farmBranches({ g }) {
     service: text(() => (g.serviceJob ? `${g.serviceJob.name}: ${g.serviceJob.kinds.join(', ')} (${g.serviceJob.left.size} left)` : 'no service job on the board'), 'the service job on the barn board'),
     purse: num(() => g.market.purse, (v) => g.farmMarket.debugSetPurse(v), 0, 100000, '£', 'money in the tin, for second-hand buying'),
     tin: text(() => `£${g.market.purse} in the tin (${['a coin or two', 'change', 'stacks of coins', 'bundles of notes', 'notes over the rim'][tinLevel(g.market.purse)]}); ${g.market.ledger.length ? g.market.ledger.map(ledgerText).join('; ') : 'no deals yet'}`, 'what is in the money tin and the last few deals'),
-    market: text(() => g.farmMarket.describeMarket(), 'the ads on the barn board and what you have bought (farm/classifieds.js)'),
+    market: text(() => g.farmMarket.describeMarket(), 'the ads on the barn board and what you have bought (farm/classifieds.ts)'),
     ads: flag(() => g.market.ads.length > 0, (v) => (v ? g.farmMarket.debugDealAds() : g.farmMarket.debugClearAds()), 'there are ads on the barn board (setting it puts some up, or takes them down)'),
     buy: choice(Object.keys(FOR_SALE), () => g.market.bought.at(-1)?.specId ?? 'none', (v) => debugBuy(g, v), 'buy one of a model now, as from the board, a second if the farm has one (#1343); the mover brings it later today, or it is here when the next day loads (mover bring sets her off now)'),
     delivery: text(() => g.trafficHost.mover.status, 'the vehicle mover (#1347): what she is bringing and where she is, or when the next is due (mover bring sets her off now)'),
     sell: choice(Object.keys(FOR_SALE), () => g.market.collections.at(-1)?.id ?? 'none', (v) => { const item = g.sellable().find((x) => x.unit.model === v && !x.why); if (item) g.sellUnit(item); }, 'sell one of a model on the farm now, as from the board (#1348): the mover collects it later today (mover collect sets her off now), or it goes in the morning'),
     collection: text(() => g.trafficHost.collector.status, 'the vehicle mover collecting what you sold (#1348): what she has come for, where she is with it and what she is waiting for, or when she is due (mover collect sets her off now)'),
-    shed: text(() => g.farmMarket.describeShed(), 'the shed kit in the barn: what is standing, what is on the way (farm/shed.js)'),
+    shed: text(() => g.farmMarket.describeShed(), 'the shed kit in the barn: what is standing, what is on the way (farm/shed.ts)'),
     compressor: flag(() => g.shed.has('compressor', g.farm.day), (v) => g.farmMarket.giveShedPiece('compressor', v), 'the compressor is in the barn (setting it stands it there at once, or takes it away)'),
     washer: flag(() => g.shed.has('washer', g.farm.day), (v) => g.farmMarket.giveShedPiece('washer', v), 'the parts washer is in the barn (setting it stands it there at once, or takes it away)'),
     pit: flag(() => g.shed.has('pit', g.farm.day), (v) => g.farmMarket.giveShedPiece('pit', v), 'the inspection pit is in the big bay (setting it opens it at once, or fills it in)'),
@@ -74,11 +74,11 @@ export function farmBranches({ g }) {
     lineUp: text(() => { const r = g.lineUpNow(); return `${r.score} / 100 with ${r.inBays} in the bays${r.ok ? '' : ` (${r.why})`}`; }, 'how the quads stand in the yard bays now, without putting it on the board'),
     judgeLineUp: flag(() => false, (v) => v && g.judgeLineUp(), 'judge the line-up now and put it on the board'),
     day: text(() => g.farmText(), 'the farm that remembers: which day it is and when it last saved (the save command does the rest)'),
-    show: text(() => g.dayEnd.describeShow(), 'the farm show on the last Sunday of a month (farm/showDay.js): today, and the rosettes won'),
+    show: text(() => g.dayEnd.describeShow(), 'the farm show on the last Sunday of a month (farm/showDay.ts): today, and the rosettes won'),
     showday: flag(() => g.isShowToday(), (v) => (g.showForced = v), 'make today show day (call it a day at the calendar to be judged; the last quad you rode is the entry)'),
     briefing: flag(() => g.briefing.active, (v) => (v ? g.startBriefing() : g.briefing.skip()), "Amy's briefing of the day (npc/briefing.js): setting it on starts it at once, off cuts it short"),
     earlier: text(() => g.earlier.describe(g.dayEvents.list), 'what the girls would bring up from earlier in the day, and when (npc/earlier.js)'),
-    story: text(() => g.dayEnd.storyNow().join(' '), "the day's story as it would read on the end-of-day card now (farm/dayStory.js)"),
+    story: text(() => g.dayEnd.storyNow().join(' '), "the day's story as it would read on the end-of-day card now (farm/dayStory.ts)"),
     goinghome: text(() => g.describeGoingHome(), 'the girls going home when you call it a day (npc/goingHome.js): who is walking to her car, driving off or gone (save home sends them now)'),
     calendar: text(() => g.dayEnd.now().text, 'what the barn calendar says about calling it a day (save day does it at once)'),
     ask: group(() => ({

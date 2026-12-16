@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { BodyAge, grow, bodyWearOf, DEFAULT_BODY_AGE_PARAMS as P } from '../src/vehicle/bodyAge.js';
-import { sellOffer } from '../src/farm/classifieds.js';
-import { judgeQuad } from '../src/farm/showDay.js';
+import { sellOffer } from '../src/farm/classifieds.ts';
+import { judgeQuad } from '../src/farm/showDay.ts';
 
 describe('a body wearing with use (#123)', () => {
   it('grows with the hours the engine runs', () => {

@@ -1,19 +1,19 @@
 // The money talk (#1890, from game.js): the remarks that come from the state of things, not a moment: an ad on the board, the tin low or full,
-// a bought vehicle turned up (marketTalk.js). The talk, its numbers and the tin are made in Game.load after the feature list is set up, as a job
+// a bought vehicle turned up (marketTalk.ts). The talk, its numbers and the tin are made in Game.load after the feature list is set up, as a job
 // paid and a deal remark on them too, so they are read from the game each frame. Tested on a stand-in game in tests/habitFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
-import { arrivalSpoken } from './marketTalk.js';
-import { unitIdOf } from './classifieds.js';
-import { isProject } from './boughtCondition.js';
+import { arrivalSpoken } from './marketTalk.ts';
+import { unitIdOf, type Bought } from './classifieds.ts';
+import { isProject } from './boughtCondition.ts';
 import { isBrandNew } from '../vehicle/pristine.js';
 import type { HabitGirl, Point } from '../npc/habitGame.ts';
 
-interface TalkUnit { id: string; quad: { position: Point } }
+interface TalkUnit { id: string; quad: { position: Point }; spec?: { project?: unknown } }
 interface MarketTalkGame {
   companions: HabitGirl[];
   player: { position: Point };
-  market: { purse: number; ads: unknown[]; arrivals(day: number): object[] };
+  market: { purse: number; ads: unknown[]; arrivals(day: number): Bought[] };
   farm: { day: number };
   units: TalkUnit[];
   /** these three are made later in the load than the list is set up */
