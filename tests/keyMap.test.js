@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  ACTIONS, ACTION_CODES, KEYS_STORAGE_KEY, canBind, cleanBindings, keyLabel, loadBindings, makeKeyMap, rebind, relabelKbd, resetBindings,
+  ACTIONS, ACTION_CODES, KEYS_STORAGE_KEY, canBind, cleanBindings, isBindings, keyLabel, loadBindings, makeKeyMap, rebind, relabelKbd, resetBindings,
   saveBindings, translate,
 } from '../src/input/keyMap.ts';
 import { CONTROLS } from '../src/hud/controls.js';
@@ -107,5 +107,16 @@ describe('remappable keys', () => {
       for (const line of s.lines) for (const m of line.matchAll(/<kbd>([^<]+)<\/kbd>/g)) if (!named.has(m[1]) && !fixed.has(m[1])) missing.add(m[1]);
     }
     expect([...missing]).toEqual([]);
+  });
+});
+
+describe("the key editor's event", () => {
+  it('takes what rebind and reset hand it, and nothing that is not all text', () => {
+    expect(isBindings({})).toBe(true);
+    expect(isBindings(rebind({}, ACTION_CODES[0], 'KeyJ'))).toBe(true);
+    expect(isBindings(resetBindings())).toBe(true);
+    expect(isBindings({ [ACTION_CODES[0]]: 3 })).toBe(false);
+    expect(isBindings(null)).toBe(false);
+    expect(isBindings('KeyJ')).toBe(false);
   });
 });
