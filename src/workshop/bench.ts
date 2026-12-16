@@ -1,7 +1,6 @@
 import './bench.css';
 import * as THREE from 'three';
-import { PARTS, type SpareEngine, type Spares } from './spares.ts';
-import { isObjectLike } from '../core/saveData.ts';
+import { PARTS, isSpareEngine, type SpareEngine, type Spares } from './spares.ts';
 import { canPull, engineName, fitEngine, fitIndex, pullEngine, unitFamily } from '../vehicle/engineSwap.js';
 import { SHED_JOBS, SHED_JOB_KINDS, shedJobWhyNot, shedLook } from './shedJobs.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
@@ -111,10 +110,6 @@ const isMenuTarget = (t: unknown): t is MenuTarget => typeof t === 'object' && t
 function spareEngine(pack: unknown): SpareEngine {
   if (!isSpareEngine(pack)) throw new TypeError('An engine out of a vehicle has no family');
   return pack;
-}
-
-function isSpareEngine(x: unknown): x is SpareEngine {
-  return isObjectLike(x) && typeof x.family === 'string' && isObjectLike(x.params);
 }
 
 /** The barn finds there are that are not yet running (a barn find's unit always has its barnFind: reading it off one without would throw). */

@@ -125,7 +125,7 @@ export function partCount(id: string, n: number): string {
 }
 
 /** An engine kept in the save as JavaScript checked one: a family named, and its numbers. */
-const isSpareEngine = (e: unknown): e is SpareEngine => isObjectLike(e) && typeof e.family === 'string' && isObjectLike(e.params);
+export const isSpareEngine = (e: unknown): e is SpareEngine => isObjectLike(e) && typeof e.family === 'string' && isObjectLike(e.params);
 
 export class Spares {
   declare p: SparesParams;

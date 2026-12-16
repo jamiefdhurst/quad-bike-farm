@@ -328,12 +328,12 @@ export class Workshop {
     registerTuning(TUNE.items, 'Toolbox', this.params, TUNE_PARAM_RANGES);
   }
 
-  /** The prompt when you look at a vehicle with the toolbox in your hands: it goes down open by it, and the jobs are on its parts (#1616). */
   /** The vehicle a job is being started on, where the code here takes one as there (a job's run is only ever called by yardRun). */
   get unitNow(): WorkshopUnit {
     return needs(this.unit, 'the vehicle the toolbox is open by');
   }
 
+  /** The prompt when you look at a vehicle with the toolbox in your hands: it goes down open by it, and the jobs are on its parts (#1616). */
   prompt(unit: WorkshopUnit): { text: string } | { action: string, keys: [string, string][] } {
     const e = unit.engine;
     if (e.isRunning || e.state === 'cranking') return { text: `Switch the ${unit.label} off first   ·   K ignition   ·   G put the toolbox down` };
