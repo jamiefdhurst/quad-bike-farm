@@ -6,7 +6,7 @@ Settled with Jamie on 2026-10-06. Build to this; if something here turns out not
 
 Each quad's own dash becomes close to the real machine it's modelled on, which for most of them means much less than today: the red keeps a speedo, the blue and the loan quad keep an LCD, and the green, the two-strokes and the kids' quad have almost nothing. To make up for it there are **two accessory pods**, one analogue and one digital. Each shows everything (speed, revs, fuel, temperature, odometer, trip, hours and warning lamps) for whichever quad it's fitted to. There's only one of each, so you swap them between quads with the toolbox to see what's going on. That's not realistic (real meters don't carry their mileage with them) and that's fine.
 
-Mockups for every dash and both pods are in `docs/briefs/dashes/` (open `index.html`). They're drawn in millimetres from the rider's seat and fix the layout, proportions, colours and lettering. They aren't artwork to trace: draw them in the game's own way (canvas faces on moulded pods, as `src/vehicle/dash.js` does now). `make_mockups.py` regenerates them.
+Mockups for every dash and both pods are in `docs/briefs/dashes/` (open `index.html`). They're drawn in millimetres from the rider's seat and fix the layout, proportions, colours and lettering. They aren't artwork to trace: draw them in the game's own way (canvas faces on moulded pods, as `src/vehicle/dash.ts` does now). `make_mockups.py` regenerates them.
 
 Liberties are fine where the real thing would leave you blind in a way that isn't fun, but don't add instruments back to the stock dashes: that's what the pods are for.
 
@@ -24,7 +24,7 @@ The starting hours and odometer are the first bit of TODO 66 ("A history"); the 
 
 ## The stock dashes
 
-Style ids replace today's `classic`, `modern`, `sport`, `vintage` and `race`. Update `DASH_STYLES`, each spec's `dashStyle`, and the comment at the top of `dash.js`. The tests that check every spec names a known style must still pass.
+Style ids replace today's `classic`, `modern`, `sport`, `vintage` and `race`. Update `DASH_STYLES`, each spec's `dashStyle`, and the comment at the top of `dash.ts`. The tests that check every spec names a known style must still pass.
 
 ### Red: `foreman` (after a Honda TRX400FW Foreman, about 1995 to 2000). Mockup `red.svg`
 
@@ -120,7 +120,7 @@ It must not block the stock dash from the seated camera: check from the rider's 
 - Pods are fitted and taken off with the toolbox, at a quad that's switched off, from the toolbox panel (`src/workshop/workshop.js`): a short Pods section saying what's on this quad and what's in the toolbox, with keys to fit the analogue, fit the digital, or take off the one that's there (pick free keys; the panel's existing keys are T, R, L, C and the tuning keys). Each takes about 3 seconds, with a ratchet or clunk if there's one in the audio already; otherwise silent is fine.
 - A pod taken off goes into the toolbox. To move a pod from one quad to another you take it off the first and fit it to the second.
 - **At the start of each game** each pod is placed independently, at random, either in the toolbox or on one of the quads present that doesn't already have one, every option equally likely. Use the layout's seeded random so `?seed=` repeats it. The console says where each pod started.
-- Keep where the pods are as pure logic in a new module (for example `src/vehicle/pods.ts`: start placement from a random source, fit, take off, which pod is where) with a test in `tests/`, like `boredom.js` and `bog.ts`. The pods' drawing goes in its own module (for example `src/vehicle/dashPod.js`, `buildPod('analogue' | 'digital')` returning `{ group, update(state) }` like `buildDash`).
+- Keep where the pods are as pure logic in a new module (for example `src/vehicle/pods.ts`: start placement from a random source, fit, take off, which pod is where) with a test in `tests/`, like `boredom.js` and `bog.ts`. The pods' drawing goes in its own module (for example `src/vehicle/dashPod.ts`, `buildPod('analogue' | 'digital')` returning `{ group, update(state) }` like `buildDash`).
 - A fitted pod is fed the same state as the stock dash, every frame, from `Quad.updateDash()`.
 
 ### Clock

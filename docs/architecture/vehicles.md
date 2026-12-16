@@ -65,7 +65,7 @@ flowchart TD
 
 ## The model
 
-Every vehicle model is procedural, built in code from the detail kit, never a downloaded model. A quad's (`src/vehicle/quadModel.js`, `src/vehicle/quadGeometry.js`) has fender shells swept round each wheel, lofted seats, tanks and hoods, bent-tube racks and frames, lathed tyres with lugs, and suspension arms and shocks posed from the physics' wheel heights every frame. The bigger vehicles each have a model file (`src/vehicle/tractorModel.js`, `src/vehicle/utvModel.js` and the rest), and every one is dressed from `src/vehicle/detail/`: fixings, cables, decals, lamps, seats, tread and wear, at real sizes (`src/vehicle/detail/realSizes.js`). `.claude/rules/vehicle-detail.md` is the bar a model has to meet. Parts that stand still are merged by material (`src/world/staticMerge.js`), and small parts are left out far away (`src/world/farDetail.js`).
+Every vehicle model is procedural, built in code from the detail kit, never a downloaded model. A quad's (`src/vehicle/quadModel.js`, `src/vehicle/quadGeometry.js`) has fender shells swept round each wheel, lofted seats, tanks and hoods, bent-tube racks and frames, lathed tyres with lugs, and suspension arms and shocks posed from the physics' wheel heights every frame. The bigger vehicles each have a model file (`src/vehicle/tractorModel.js`, `src/vehicle/utvModel.js` and the rest), and every one is dressed from `src/vehicle/detail/`: fixings, cables, decals, lamps, seats, tread and wear, at real sizes (`src/vehicle/detail/realSizes.ts`). `.claude/rules/vehicle-detail.md` is the bar a model has to meet. Parts that stand still are merged by material (`src/world/staticMerge.js`), and small parts are left out far away (`src/world/farDetail.js`).
 
 ## Where the vehicles are kept
 
