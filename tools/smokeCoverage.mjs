@@ -17,7 +17,7 @@ export const FLOORS = {
   all: 85,
   'src/game.js': 79,
   hosts: {
-    'src/console/gameHost.js': 88,
+    'src/console/gameHost.ts': 88,
     'src/items/feedingHost.ts': 64, // these three (#1890) from one local run, 5 under it, until five CI runs set them
     'src/vehicle/radiosHost.ts': 75,
     'src/world/animalsHost.ts': 87,
@@ -52,7 +52,7 @@ export const FLOORS = {
     'src/items/towKitHost.ts': 81,
     'src/workshop/benchHost.ts': 86,
     'src/photos/photoHost.ts': 44,
-    'src/start/startCardHost.js': 98, // one local smoke run read 100.0 (the start card before Ready, #1429)
+    'src/start/startCardHost.ts': 98, // one local smoke run read 100.0 (the start card before Ready, #1429)
     'src/vehicle/seatMoveHost.js': 62, // one local smoke run read 73.9 (the scenes take you to the wheel of a car); set from one run, so 12 under rather than 2
     'src/vehicle/snowChainsHost.js': 66, // one local smoke run read 78.5 (the smoke's fleet has the Tor); set from one run, so 12 under rather than 2
     'src/vehicle/snowBladeHost.js': 70, // one local smoke run read 82.6 (the smoke's fleet has the RB300); set from one run, so 12 under rather than 2

@@ -18,7 +18,7 @@ import { debugAnimals } from '../items/feedingHost.ts';
  * @property {JobAction[]} actions
  */
 
-/** @param {import('../game.js').Game} g @returns {{ jobs: Job[], find: (id: string) => Job | undefined }} */
+/** @param {object} g  the game (the console's host hands it its own type of it) @returns {{ jobs: Job[], find: (id: string) => Job | undefined }} */
 export function jobActions(g) {
   const a = (verb, label, run) => ({ verb, label, run });
   /** @type {Job[]} */

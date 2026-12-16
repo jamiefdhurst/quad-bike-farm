@@ -73,8 +73,8 @@ vi.mock('../src/items/toolbox.js', withStubs(['Toolbox']));
 vi.mock('../src/items/jumpLeads.js', withStubs(['JumpLeads']));
 vi.mock('../src/items/toolsHost.js', withStubs(['ToolsHost']));
 vi.mock('../src/items/powerHost.js', withStubs(['PowerHost']));
-vi.mock('../src/hud/mapView.js', withStubs(['MapView']));
-vi.mock('../src/hud/farmMap.js', async (original) => ({ ...(await original()), farmMapFeatures: () => ({}) })); // the map's own tests draw it
+vi.mock('../src/hud/mapView.ts', withStubs(['MapView']));
+vi.mock('../src/hud/farmMap.ts', async (original) => ({ ...(await original()), farmMapFeatures: () => ({}) })); // the map's own tests draw it
 vi.mock('../src/workshop/workshop.js', withStubs(['Workshop']));
 vi.mock('../src/workshop/bench.js', withStubs(['Bench']));
 vi.mock('../src/workshop/notebook.js', withStubs(['Notebook']));

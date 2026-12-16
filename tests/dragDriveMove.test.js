@@ -10,7 +10,7 @@ import { buildDragStrip, conePlaces } from '../src/world/dragStrip.js';
 import { outingSpots } from '../src/npc/outings.js';
 import { spotsFor } from '../src/npc/spotNames.js';
 import { spawnKeepOut } from '../src/world/spawns.js';
-import { farmMapFeatures } from '../src/hud/farmMap.js';
+import { farmMapFeatures } from '../src/hud/farmMap.ts';
 import { createFields } from '../src/world/fields.js';
 import { createRandom } from '../src/core/random.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';

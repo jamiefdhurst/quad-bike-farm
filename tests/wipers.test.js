@@ -135,7 +135,7 @@ describe('every vehicle with a windscreen has wipers that clear it', () => {
 
 describe('the console soaks and dries a windscreen', () => {
   it('calls the game\'s soak and dry, and says when the vehicle has no windscreen', async () => {
-    const { createHost, VEHICLE_VERBS } = await import('../src/console/gameHost.js');
+    const { createHost, VEHICLE_VERBS } = await import('../src/console/gameHost.ts');
     const calls = [];
     const units = [{ id: 'finch' }, { id: 'farm300' }];
     const g = { units, companions: [], world: { layout: {} }, debugScreenRain: (u, what) => (calls.push([u.id, what]), u.id === 'finch') };

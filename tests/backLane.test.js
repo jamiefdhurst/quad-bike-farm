@@ -424,7 +424,7 @@ describe('a passing place on Back Lane', () => {
 
 describe('the places you can go to', () => {
   it('has Back Lane\'s on the tarmac, and none on today\'s farm', async () => {
-    const { backLanePlaces } = await import('../src/console/gameHost.js');
+    const { backLanePlaces } = await import('../src/console/gameHost.ts');
     const places = backLanePlaces(two, net);
     for (const k of ['backlane', 'backlaneford', 'hairpins', 'footpath']) {
       expect(places[k], k).toBeTruthy();

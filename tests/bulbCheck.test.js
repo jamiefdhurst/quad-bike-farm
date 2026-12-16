@@ -3,7 +3,7 @@ import { bulbCheck, lampStates, keyOnClock, DASH_LAMPS, POD_LAMPS, WARNING_LAMPS
 import { dealBlownBulb, bulbLamps, QuirkSet } from '../src/vehicle/quirks.js';
 import { DASH_STYLES } from '../src/vehicle/dash.js';
 import { setBlownBulb } from '../src/debug/vehicleDebug.js';
-import { buildGameTree } from '../src/console/gameTree.js';
+import { buildGameTree } from '../src/console/gameTree.ts';
 import { createRandom } from '../src/core/random.ts';
 
 const dark = (order) => Object.fromEntries(order.map((k) => [k, false]));

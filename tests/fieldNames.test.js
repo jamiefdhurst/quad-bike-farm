@@ -7,7 +7,7 @@ import {
 import { createRandom } from '../src/core/random.ts';
 import { FIELD_KINDS } from '../src/world/fieldPlan.js';
 import { createFields } from '../src/world/fields.js';
-import { farmMapFeatures } from '../src/hud/farmMap.js';
+import { farmMapFeatures } from '../src/hud/farmMap.ts';
 import { Track } from '../src/world/track.js';
 import { openFarm, writeSave, readSave, SAVE_KEY } from '../src/farm/farmSave.ts';
 

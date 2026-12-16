@@ -10,7 +10,7 @@ import { BOOSTER_ID } from '../items/boosterPack.js';
 import { fuelText } from '../engine/diesel.ts';
 import type { NormalPrompt } from '../interaction/prompt.ts';
 
-/** A prompt: an E action as a string, or { action, keys } or { text } (hud/hud.js). */
+/** A prompt: an E action as a string, or { action, keys } or { text } (hud/hud.ts). */
 type Prompt = string | object | null | undefined;
 interface At { distanceTo(o: At): number }
 interface HudQuad { speed: number, position: At, takeNote(): string | null }

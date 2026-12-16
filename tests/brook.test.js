@@ -6,7 +6,7 @@ import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
 import { neighbourFarmShape } from '../src/world/neighbourFarm.js';
 import { createFields } from '../src/world/fields.js';
-import { farmMapFeatures } from '../src/hud/farmMap.js';
+import { farmMapFeatures } from '../src/hud/farmMap.ts';
 
 const brook = createBrook(LAYOUT);
 const hill = createHill(LAYOUT);

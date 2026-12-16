@@ -1,6 +1,6 @@
 // Every path of the console's tree, built on a stand-in game that answers anything it is asked, so every folder can be opened without a
 // running game. Used to hold the tree's paths when it was split into a file for each area (#1886).
-import { buildGameTree } from '../../src/console/gameTree.js';
+import { buildGameTree } from '../../src/console/gameTree.ts';
 
 const anything = () =>
   new Proxy(() => {}, {

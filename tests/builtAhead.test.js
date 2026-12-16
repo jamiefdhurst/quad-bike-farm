@@ -197,9 +197,9 @@ describe('the mover\'s one trailer (world/moverRig.js)', () => {
   });
 });
 
-describe('the card\'s share of building ahead (start/buildAhead.js)', () => {
+describe('the card\'s share of building ahead (start/buildAhead.ts)', () => {
   it('is not done until the wear is baked and every vehicle\'s parts are made, and builds only what is not built yet', async () => {
-    const { buildAhead } = await import('../src/start/buildAhead.js');
+    const { buildAhead } = await import('../src/start/buildAhead.ts');
     const made = [];
     const unit = (id) => ({ quad: { *partsAheadSteps() { if (!made.includes(id)) { made.push(id); yield; } } } });
     const rig = {};

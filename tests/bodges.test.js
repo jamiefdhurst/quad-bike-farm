@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { Bodges, BODGE_KINDS, DEFAULT_BODGE_PARAMS as P, canBodge, dealBodges, ODD_TYRE_WHEELS } from '../src/vehicle/bodges.js';
 import { setBodge, setOddTyre, oddTyreName } from '../src/debug/vehicleDebug.js';
-import { buildGameTree } from '../src/console/gameTree.js';
+import { buildGameTree } from '../src/console/gameTree.ts';
 import { createRandom } from '../src/core/random.ts';
 import { AMY_SILENCER_LINES, JESS_SILENCER_LINES } from '../src/npc/silencerLines.js';
 import { buildAllModels } from './helpers/vehicleModels.js';

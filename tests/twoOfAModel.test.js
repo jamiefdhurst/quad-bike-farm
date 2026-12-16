@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { Game } from '../src/game.js';
-import { createHost } from '../src/console/gameHost.js';
+import { createHost } from '../src/console/gameHost.ts';
 import { EngineModel } from '../src/engine/engineModel.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
 import { DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.js';

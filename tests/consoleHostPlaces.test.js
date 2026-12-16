@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createHost } from '../src/console/gameHost.js';
+import { createHost } from '../src/console/gameHost.ts';
 
 // `tp me to <place>` on the new farm (#949): one place per field by its key, but the wood and the pit go to the wood and the pit, not to the plan's empty
 // fields of the same names (the wood is moved by #683, the pit is still where it was until #685).

@@ -21,7 +21,7 @@ import { debugCat, debugDog } from '../world/animalsHost.ts';
  * @property {(id: string, unit?: object) => void} run
  */
 
-/** @param {import('../game.js').Game} g */
+/** @param {object} g  the game (the console's host hands it its own type of it) */
 export function girlActions(g) {
   const girl = (id) => g.companions.find((c) => c.character.id === id);
   const toast = (t) => g.hud.toast(t);

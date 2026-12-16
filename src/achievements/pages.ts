@@ -38,8 +38,8 @@ export function paginate(entries: Entry[], rows: number = NOTEBOOK_ROWS): Page[]
 }
 
 /** Pages into spreads of two: [[left, right], ...]. */
-export function spreads(pages: Page[]): [Page, Page | null][] {
-  const out: [Page, Page | null][] = [];
+export function spreads<P extends Page>(pages: P[]): [P, P | null][] {
+  const out: [P, P | null][] = [];
   for (let i = 0; i < pages.length; i += 2) out.push([pages[i], pages[i + 1] ?? null]);
   return out;
 }

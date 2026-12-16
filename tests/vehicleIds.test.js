@@ -5,10 +5,10 @@ import * as specModule from '../src/vehicle/quadSpecs.js';
 import { VEHICLE_NAMES } from '../src/vehicle/names.js';
 import { RUSTY_ID } from '../src/vehicle/barnFind.js';
 import { migrateSave, readSave, openFarm, SAVE_KEY, SAVE_VERSION, OLD_VEHICLE_IDS } from '../src/farm/farmSave.ts';
-import { buildCommands } from '../src/console/commands.js';
-import { Shell, group, value, resolve } from '../src/console/shell.js';
-import { buildGameTree } from '../src/console/gameTree.js';
-import { VEHICLE_VERBS } from '../src/console/gameHost.js';
+import { buildCommands } from '../src/console/commands.ts';
+import { Shell, group, value, resolve } from '../src/console/shell.ts';
+import { buildGameTree } from '../src/console/gameTree.ts';
+import { VEHICLE_VERBS } from '../src/console/gameHost.ts';
 
 const allSpecs = Object.values(specModule).flatMap((v) => (Array.isArray(v) ? v : [v])).filter((s) => s && typeof s === 'object' && typeof s.id === 'string' && 'bodyColor' in s);
 const KEPT = ['plover', RUSTY_ID]; // the two ids that were already model names

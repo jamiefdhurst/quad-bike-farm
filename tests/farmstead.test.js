@@ -5,7 +5,7 @@ import { barnFrame, barnShape, insideBarn, wallBoxes, outsideDoor } from '../src
 import { pointInPolygon, polygonEdges } from '../src/world/polygons.js';
 import { spawnKeepOut } from '../src/world/spawns.js';
 import { leaveRoute } from '../src/npc/goingHome.js';
-import { farmsteadPlaces, benchSpot } from '../src/console/gameHost.js';
+import { farmsteadPlaces, benchSpot } from '../src/console/gameHost.ts';
 
 // The farmstead on the new farm (#682): where everything stands, in the plan's own metres (docs/farm-plan.md).
 const two = LAYOUT;

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { registerTuning, TUNE } from '../src/core/tuning.ts';
-import { buildGameTree } from '../src/console/gameTree.js';
-import { resolve } from '../src/console/shell.js';
+import { buildGameTree } from '../src/console/gameTree.ts';
+import { resolve } from '../src/console/shell.ts';
 import { categoryInSource } from './helpers/tuneSource.js';
 import { DEFAULT_GRAPHICS_PARAMS, GRAPHICS_PARAM_RANGES, pixelRatioFor, nextFrameAt } from '../src/core/graphics.ts';
 

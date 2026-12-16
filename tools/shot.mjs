@@ -2,7 +2,7 @@
 // with the "Click to play" overlay cleared (and checked to be gone) and the HUD hidden, into .scratch/shots/<name>/, plus a contact sheet.
 //
 //   node tools/shot.mjs --name village            a named group in the scene (its `.name`, as in world/farDetail.js)
-//   node tools/shot.mjs --at yard                 a console place (`tp me <place>`, src/console/gameHost.js), or "x z" in metres
+//   node tools/shot.mjs --at yard                 a console place (`tp me <place>`, src/console/gameHost.ts), or "x z" in metres
 //   node tools/shot.mjs --name sparesRack --fov 18 --out spares
 //
 //   --name <group.name>   the first group in the scene with this name that is drawn; the shots frame its bounding box

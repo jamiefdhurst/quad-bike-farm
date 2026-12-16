@@ -4,7 +4,7 @@ import { fromPlan, clippedFields, boundariesOf, placeGateways, areasOf, OUTLINE_
 import { createFields } from '../src/world/fields.js';
 import { pointInPolygon, polygonArea, polygonBounds, polygonEdges, distanceToEdges } from '../src/world/polygons.js';
 import { openFarm, describeFarm } from '../src/farm/farmSave.ts';
-import { farmMapFeatures } from '../src/hud/farmMap.js';
+import { farmMapFeatures } from '../src/hud/farmMap.ts';
 import { Track } from '../src/world/track.js';
 
 // The new farm (#681, the farm everyone plays since #692): its ground, outline and seventeen fields with the farmstead and the drive, their boundaries and

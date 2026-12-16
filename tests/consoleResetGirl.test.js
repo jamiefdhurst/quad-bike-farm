@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createHost } from '../src/console/gameHost.js';
+import { createHost } from '../src/console/gameHost.ts';
 
 // A stand-in game with one girl, enough for createHost to build and for `reset` to reach her.
 const standIn = () => {

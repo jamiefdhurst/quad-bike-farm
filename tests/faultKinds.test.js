@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { Faults, FAULT_KINDS, faultKindsFor } from '../src/vehicle/faults.js';
 import { pickHistory } from '../src/vehicle/history.js';
-import { ALL_VEHICLE_SPECS } from '../src/faq/facts.js';
+import { ALL_VEHICLE_SPECS } from '../src/faq/facts.ts';
 import { jobAvailable } from '../src/workshop/benchJobs.js';
 import { SHED_JOB_FAULT, shedJobWhyNot } from '../src/workshop/shedJobs.js';
 import { Workshop } from '../src/workshop/workshop.js';

@@ -5,7 +5,7 @@
 
 import { prepareApart, prepareShaders, prepareShadowShaders } from './shaderPrep.ts';
 import { readyGarmentShaders } from '../npc/outfit.js';
-import { propsAheadRoots } from '../start/propsAhead.js';
+import { propsAheadRoots, type GlassAhead, type RootsGame } from '../start/propsAhead.ts';
 import { Group } from 'three';
 import type { Camera, Object3D, Scene, WebGLRenderer } from 'three';
 import { DrawAhead } from '../npc/drawAhead.js';
@@ -24,18 +24,18 @@ interface Drawn {
 }
 
 /** The game as its shaders are prepared from it. `drawAhead`, `shaderPrep` and `preparedAhead` are the ones this gives it. */
-export interface ShaderGame {
+export interface ShaderGame extends RootsGame {
   renderer: WebGLRenderer;
   scene: Scene;
   camera: Camera;
-  companions: { rig: GarmentRig }[];
+  companions: { rig: GarmentRig, phone?: unknown }[];
   weatherHost: { coatAhead(root: object): (() => void) | null, standInCoat(root: Object3D): (() => void) | void };
   drawAhead?: DrawAhead | null;
   shaderPrep?: { children: number, ms: number, snow: number, shadowPrograms: number, programs: number };
   preparedAhead?: WeakSet<Object3D>;
   moverRig?: { group: Object3D } | null;
   trafficHost: { road: { model: Object3D, smoke?: Drawn | null }, view: { masters: Map<string, { object: Object3D }> } };
-  looksAhead?: { looks: Map<string, { quad: { model: Object3D }, smokes?: Record<string, Drawn | null>, effects?: { dust: Drawn, spray: Drawn, ruts: Drawn } }> } | null;
+  looksAhead?: { looks: Map<string, GlassAhead & { quad: { model: Object3D }, smokes?: Record<string, Drawn | null>, effects?: { dust: Drawn, spray: Drawn, ruts: Drawn } }> } | null;
 }
 
 /** Everything the scene draws with, then the snow coat's and the shadows' variants. Resolves once linked, with `g.shaderPrep` set to what it cost. */
@@ -66,16 +66,16 @@ export async function prepareGameShaders(g: ShaderGame): Promise<void> {
 }
 
 /**
- * What was built ahead behind a card and is kept out of the scene until play brings it (start/buildAhead.js, #1801), its programs and its
+ * What was built ahead behind a card and is kept out of the scene until play brings it (start/buildAhead.ts, #1801), its programs and its
  * shadows' prepared apart once built: the mover's trailer, the rolling road and her smoke, each arriving vehicle's look and smoke, the lane's
- * masters and the effects, items and props (start/propsAhead.js). Returns the promise, or null when nothing new is waiting.
+ * masters and the effects, items and props (start/propsAhead.ts). Returns the promise, or null when nothing new is waiting.
  */
 export function prepareAheadShaders(g: ShaderGame): Promise<number> | null {
   const prepared = (g.preparedAhead ??= new WeakSet());
   const roots: unknown[] = [g.moverRig?.group, g.trafficHost.road.model, g.trafficHost.road.smoke?.points];
   // The lane's masters, never in the scene: their copies share their materials, so the shadows' are made here, not in the frame a copy casts.
   for (const m of g.trafficHost.view.masters.values()) roots.push(m.object);
-  // The effects, items and props made with the game or behind the card, kept out of the scene or hidden in it (start/propsAhead.js, #1806),
+  // The effects, items and props made with the game or behind the card, kept out of the scene or hidden in it (start/propsAhead.ts, #1806),
   // so the first look at one links no program of its own: the dip's pieces, the bench's parts, the batteries, the lunch bags and the rest.
   roots.push(...propsAheadRoots(g));
   for (const look of g.looksAhead?.looks.values() ?? []) {

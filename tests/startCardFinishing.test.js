@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { Game } from '../src/game.js';
-import { FINISHING } from '../src/start/finishing.js';
-import { StartCardHost } from '../src/start/startCardHost.js';
+import { FINISHING } from '../src/start/finishing.ts';
+import { StartCardHost } from '../src/start/startCardHost.ts';
 import { PadHost } from '../src/input/padHost.ts';
 
 // The start card says "Ready" and takes the click only once everything behind it is finished (#1429): its host over a stand-in game

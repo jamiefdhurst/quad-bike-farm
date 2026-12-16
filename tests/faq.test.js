@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { FAQ_SECTIONS, VEHICLE_NOTES, GIRL_NOTES, faqTips } from '../src/faq/faqContent.js';
-import { ALL_VEHICLE_SPECS, vehicleFacts } from '../src/faq/facts.js';
-import { parseGitLog, longDate, isHousekeeping } from '../src/faq/changes.js';
+import { FAQ_SECTIONS, VEHICLE_NOTES, GIRL_NOTES, faqTips } from '../src/faq/faqContent.ts';
+import { ALL_VEHICLE_SPECS, vehicleFacts } from '../src/faq/facts.ts';
+import { parseGitLog, longDate, isHousekeeping } from '../src/faq/changes.ts';
 import { CHARACTERS } from '../src/npc/characters.js';
-import { CONTROLS, controlsHtml } from '../src/hud/controls.js';
-import { logoSvg } from '../src/start/logo.js';
+import { CONTROLS, controlsHtml } from '../src/hud/controls.ts';
+import { logoSvg } from '../src/start/logo.ts';
 
 const allProse = () => [
   ...FAQ_SECTIONS.flatMap((s) => [s.title, s.intro ?? '', ...s.entries.flatMap((e) => [e.q, e.a, e.tip ?? ''])]),
@@ -15,13 +15,13 @@ const allProse = () => [
 describe('FAQ content keeps up with the game', () => {
   it('has a note for every vehicle that can be on the farm, and none for one that is gone', () => {
     const ids = ALL_VEHICLE_SPECS.map((s) => s.id);
-    for (const id of ids) expect(VEHICLE_NOTES[id]?.blurb, `VEHICLE_NOTES.${id} in src/faq/faqContent.js`).toBeTruthy();
+    for (const id of ids) expect(VEHICLE_NOTES[id]?.blurb, `VEHICLE_NOTES.${id} in src/faq/faqContent.ts`).toBeTruthy();
     for (const id of Object.keys(VEHICLE_NOTES)) expect(ids, `VEHICLE_NOTES.${id} has no spec`).toContain(id);
   });
 
   it('has a note for every girl, and none for one that is gone', () => {
     const ids = CHARACTERS.map((c) => c.id);
-    for (const id of ids) expect(GIRL_NOTES[id]?.blurb, `GIRL_NOTES.${id} in src/faq/faqContent.js`).toBeTruthy();
+    for (const id of ids) expect(GIRL_NOTES[id]?.blurb, `GIRL_NOTES.${id} in src/faq/faqContent.ts`).toBeTruthy();
     for (const id of Object.keys(GIRL_NOTES)) expect(ids, `GIRL_NOTES.${id} has no character`).toContain(id);
   });
 
@@ -151,18 +151,18 @@ describe('the logo', () => {
 describe('new since last time', () => {
   const log = ['d4\tLet the girls wave', 'c3\tTick off TODO 85', 'b2\tMake the sheep bolder', 'a1\tAdd a barn cat'].join('\n');
   it('lists what came after the build you played, minus housekeeping', async () => {
-    const { newSince } = await import('../src/start/sinceLast.js');
+    const { newSince } = await import('../src/start/sinceLast.ts');
     expect(newSince(log, 'b2')).toEqual({ items: ['Let the girls wave'], more: 0 });
     expect(newSince(log, 'a1').items).toEqual(['Let the girls wave', 'Make the sheep bolder']);
   });
   it('says nothing on a first visit, the same build or only housekeeping', async () => {
-    const { newSince } = await import('../src/start/sinceLast.js');
+    const { newSince } = await import('../src/start/sinceLast.ts');
     expect(newSince(log, null)).toBeNull();
     expect(newSince(log, 'd4')).toBeNull();
     expect(newSince('c3\tTick off TODO 85\nb2\tx', 'b2')).toBeNull();
   });
   it('counts the lot as new when the remembered build has gone from the log, and caps it', async () => {
-    const { newSince, currentBuild } = await import('../src/start/sinceLast.js');
+    const { newSince, currentBuild } = await import('../src/start/sinceLast.ts');
     expect(newSince(log, 'zzz', { limit: 2 })).toEqual({ items: ['Let the girls wave', 'Make the sheep bolder'], more: 1 });
     expect(currentBuild(log)).toBe('d4');
     expect(currentBuild('')).toBeNull();

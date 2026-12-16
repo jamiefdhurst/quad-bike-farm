@@ -217,7 +217,7 @@ describe('the five cabs', () => {
 
 describe('the console mists and clears a cab', () => {
   it('calls the game\'s mist and clear, and says when the vehicle has no cab', async () => {
-    const { createHost, VEHICLE_VERBS } = await import('../src/console/gameHost.js');
+    const { createHost, VEHICLE_VERBS } = await import('../src/console/gameHost.ts');
     const calls = [];
     const g = { units: [{ id: 'finch' }, { id: 'farm300' }], companions: [], world: { layout: {} }, debugCabMist: (u, what) => (calls.push([u.id, what]), u.id === 'finch') };
     const host = createHost(g);
