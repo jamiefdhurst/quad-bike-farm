@@ -50,6 +50,11 @@
       "why": "whether a girl has crossed a timing gate"
     },
     {
+      "file": "src/npc/ridingJobs.ts",
+      "name": "boardCab",
+      "why": "a girl getting into a cab to shelter; to board is to get on, not a plank"
+    },
+    {
       "file": "src/npc/sights.js",
       "name": "gatesFoundOpen",
       "why": "what the girls notice; builds nothing"

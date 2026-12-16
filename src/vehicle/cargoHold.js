@@ -20,6 +20,7 @@ const smooth = (t) => t * t * (3 - 2 * t);
  * be told. `anchors` are Object3Ds on the bed; `yawFor(item)` is the turn each stands at.
  */
 export class CargoHold {
+  /** @param {{ scene: object, ground: (x: number, z: number) => number, anchors: object[], yawFor?: (item: { model: { name: string } }) => number, params?: typeof DEFAULT_CARGO_PARAMS }} o */
   constructor({ scene, ground, anchors, yawFor = () => 0, params = { ...DEFAULT_CARGO_PARAMS } }) {
     this.scene = scene;
     this.ground = ground;
