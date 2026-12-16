@@ -4,7 +4,7 @@ import { zoomHeld, zoomKind, stepZoom, zoomFov } from '../src/player/zoom.ts';
 import { Player } from '../src/player/player.ts';
 import { DEFAULT_PLAYER_PARAMS as P, PLAYER_PARAM_RANGES } from '../src/player/playerParams.ts';
 import { Game } from '../src/game.js';
-import { DEFAULT_CONTROLS_PARAMS } from '../src/vehicle/controls.js';
+import { DEFAULT_CONTROLS_PARAMS } from '../src/vehicle/controls.ts';
 
 // Holding V brings what you're looking at closer, from any seat (#620).
 

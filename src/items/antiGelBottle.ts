@@ -1,9 +1,9 @@
-import { pourAntiGel } from '../vehicle/dieselWax.js';
+import { pourAntiGel } from '../vehicle/dieselWax.ts';
 import { CarriedBottle } from './bottle.ts';
 import type { OwnBottleOptions } from './bottle.ts';
 
 // A bottle of diesel anti-gel, which starts on the bottle shelf in the barn. Pick it up with E, carry it to a diesel (the tractor, the UTV, a Tor or Crag) and
-// hold Y beside it to dose the tank. Treated fuel stops waxing in a hard frost and dissolves what has already waxed (vehicle/dieselWax.js);
+// hold Y beside it to dose the tank. Treated fuel stops waxing in a hard frost and dissolves what has already waxed (vehicle/dieselWax.ts);
 // topping up with untreated diesel thins it out. G puts it down.
 
 export const DEFAULT_ANTI_GEL_BOTTLE_PARAMS = {

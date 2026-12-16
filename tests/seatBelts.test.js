@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { SeatBelts, BELT_SEATS, beltLampMode, beltLampLit, DEFAULT_SEAT_BELT_PARAMS as P } from '../src/vehicle/seatBelts.js';
+import { SeatBelts, BELT_SEATS, beltLampMode, beltLampLit, DEFAULT_SEAT_BELT_PARAMS as P } from '../src/vehicle/seatBelts.ts';
 import { BELTS } from '../src/vehicle/utvModel.js';
 
 const nobody = { driver: null, mid: null, left: null };

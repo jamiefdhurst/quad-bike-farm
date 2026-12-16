@@ -47,14 +47,14 @@ const _fwd = new THREE.Vector3();
 
 export type VehicleLightParams = typeof DEFAULT_VEHICLE_LIGHT_PARAMS;
 
-/** A fitted pair of spotlamps (vehicle/spotlamps.js): how bright, their tuning and where they were aimed. */
+/** A fitted pair of spotlamps (vehicle/spotlamps.ts): how bright, their tuning and where they were aimed. */
 interface LitSpotlamps {
   level: number;
   p: { candela: number, reach: number, angle: number, penumbra: number, decay: number };
   aimAngles(): { yaw: number, pitch: number };
 }
 
-/** A vehicle's bodges (vehicle/bodges.js): how bright a light bar is and its tuning. */
+/** A vehicle's bodges (vehicle/bodges.ts): how bright a light bar is and its tuning. */
 interface LitBodges { barLevel: number; P: { barDip: number, barCandela: number, barReach: number, barAngle: number, barPenumbra: number } }
 
 /** What the lights read of a vehicle: its model, where it is, its lamps' brightness, colour and reach, and any spotlamps or light bar. */
@@ -118,7 +118,7 @@ export class VehicleLights {
       if (spot && spot.level > 0.02 && model.userData.spotLamps?.length) {
         cands.push({ id: `${u.id}:spot`, unit: u, model, spot, level: spot.level, distance: q.position.distanceTo(from), mine: u === mine, lighting: u === lighting });
       }
-      // A bodged light bar (vehicle/bodges.js) is another, a wide flood off the front rack.
+      // A bodged light bar (vehicle/bodges.ts) is another, a wide flood off the front rack.
       const bar = q.bodges;
       if (bar && bar.barLevel > 0.02 && model.userData.barLamps?.length) {
         cands.push({ id: `${u.id}:bar`, unit: u, model, bar, level: bar.barLevel, distance: q.position.distanceTo(from), mine: u === mine, lighting: u === lighting });

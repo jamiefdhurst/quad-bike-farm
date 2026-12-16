@@ -1,4 +1,4 @@
-// What the girls say when a diesel has run dry and has air in its fuel line (vehicle/bleeding.js): dieselAir, once there is fuel in the
+// What the girls say when a diesel has run dry and has air in its fuel line (vehicle/bleeding.ts): dieselAir, once there is fuel in the
 // tank again and it still won't catch. Amy knows it wants bleeding at the lift pump; Jess blames the engine, or you. dieselBled is Amy
 // when it has been done. Merged into the main line sets (voiceLines.js, jessLines.js), so they're recorded with the rest.
 

@@ -270,7 +270,7 @@ function makeGirl(game: GirlsLoadGame, character: Character, quad: LoadQuad, flo
     agenda: new Agenda(character.agendaOdds, c.params),
     quads: game.girlUnits.map((u) => u.quad),
     others: () => game.companions.filter((o) => o !== girl),
-    trailers: () => [game.trailer, game.tipTrailer, game.sprayer, game.harrows], // obstacles on foot and on wheels (vehicle/trailerObstacle.js)
+    trailers: () => [game.trailer, game.tipTrailer, game.sprayer, game.harrows], // obstacles on foot and on wheels (vehicle/trailerObstacle.ts)
     followTarget: () => game.riddenUnit?.quad ?? null,
     sounds: new CompanionSounds(game.audioHub, { voiceBank: character.voiceBank, rate: character.soundRate }),
   });

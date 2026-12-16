@@ -31,7 +31,7 @@ import { DEFAULT_DUST_PARAMS, DUST_PARAM_RANGES } from './dust.js';
 import { leafCover, WINTER_TINTS } from './autumn.js';
 import { applyAutumnTint } from './autumnView.js';
 import { surfaceFeel, DEFAULT_SURFACE_PARAMS, SURFACE_PARAM_RANGES } from './surfaces.js';
-import { DEFAULT_SQUEAL_PARAMS, SQUEAL_PARAM_RANGES } from '../vehicle/tyreSqueal.js';
+import { DEFAULT_SQUEAL_PARAMS, SQUEAL_PARAM_RANGES } from '../vehicle/tyreSqueal.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { skyAt } from './daylight.js';
 import { StreamLevel, STREAM_PARAM_RANGES } from './streamLevel.js';
@@ -81,7 +81,7 @@ export class World {
     registerTuning(TUNE.world, 'Surfaces', this.surfaceParams, SURFACE_PARAM_RANGES);
     this.dustParams = { ...DEFAULT_DUST_PARAMS }; // the cloud a quad throws up on dry stubble (dust.js)
     registerTuning(TUNE.world, 'Dust', this.dustParams, DUST_PARAM_RANGES);
-    this.squealParams = { ...DEFAULT_SQUEAL_PARAMS }; // tyres squealing on the tarmac (vehicle/tyreSqueal.js), for the ride sounds
+    this.squealParams = { ...DEFAULT_SQUEAL_PARAMS }; // tyres squealing on the tarmac (vehicle/tyreSqueal.ts), for the ride sounds
     registerTuning(TUNE.driving, 'Tyre squeal', this.squealParams, SQUEAL_PARAM_RANGES);
 
     this.barnParams = { ...DEFAULT_BARN_PARAMS };

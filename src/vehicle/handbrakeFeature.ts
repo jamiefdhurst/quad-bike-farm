@@ -3,7 +3,7 @@
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
-import { RollWatch, rollReactions, DEFAULT_HANDBRAKE_PARAMS, HANDBRAKE_PARAM_RANGES } from './handbrake.js';
+import { RollWatch, rollReactions, DEFAULT_HANDBRAKE_PARAMS, HANDBRAKE_PARAM_RANGES } from './handbrake.ts';
 
 interface Point { x: number; z: number; distanceTo(p: Point): number }
 interface RollingQuad {

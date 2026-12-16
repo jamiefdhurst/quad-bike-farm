@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { EngineModel } from '../src/engine/engineModel.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
-import { FuelSystem, DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.js';
+import { FuelSystem, DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.ts';
 import { mixOil, ratioText, lubeFactor, oilExcess, nipping } from '../src/engine/lubrication.ts';
-import { tempGaugeFraction, WARM_AT } from '../src/vehicle/tempGauge.js';
+import { tempGaugeFraction, WARM_AT } from '../src/vehicle/tempGauge.ts';
 
 const seeded = (seed) => () => {
   seed = (seed * 16807) % 2147483647;

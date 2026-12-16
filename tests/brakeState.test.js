@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { BrakeState, DEFAULT_BRAKE_PARAMS } from '../src/vehicle/brakeState.js';
+import { BrakeState, DEFAULT_BRAKE_PARAMS } from '../src/vehicle/brakeState.ts';
 
 const mid = () => 0.5;
 

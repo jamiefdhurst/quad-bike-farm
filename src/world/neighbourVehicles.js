@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { buildQuadModel } from '../vehicle/quadModel.js';
 import { buildTipTrailerModel, TIP_TRAILER_SPEC } from '../vehicle/tipTrailerModel.js';
-import { WHEELS } from '../vehicle/quadPhysics.js';
+import { WHEELS } from '../vehicle/quadPhysics.ts';
 import { rod } from '../vehicle/quadGeometry.js';
 
 // The neighbour's two working vehicles (#925), parked in her yard as scenery: the farm quad she moves the herd with, and the tipping trailer she carries feed and

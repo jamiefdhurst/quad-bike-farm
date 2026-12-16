@@ -13,12 +13,12 @@ import { World } from './world/world.js';
 import { Player } from './player/player.ts';
 import { DEFAULT_PLAYER_PARAMS } from './player/playerParams.ts';
 import { QuadUnit } from './vehicle/quadUnit.js';
-import { QUAD_SPECS, PLOVER_SPEC } from './vehicle/quadSpecs.js';
+import { QUAD_SPECS, PLOVER_SPEC } from './vehicle/quadSpecs.ts';
 import { DEFAULT_SHOW_PARAMS, SHOW_PARAM_RANGES, ShowKeeper, judgeQuad, previewText } from './farm/showDay.ts';
 import { shortName } from './workshop/logbook.ts';
 import { DEFAULT_FARM_PARAMS, FARM_PARAM_RANGES, browserStorage, openFarm, describeFarm } from './farm/farmSave.ts';
-import { DEFAULT_BODY_AGE_PARAMS, BODY_AGE_PARAM_RANGES, bodyWearOf } from './vehicle/bodyAge.js';
-import { applyIdle, applyTopRpm, applyVariation, pickIdle } from './vehicle/quadVariation.js';
+import { DEFAULT_BODY_AGE_PARAMS, BODY_AGE_PARAM_RANGES, bodyWearOf } from './vehicle/bodyAge.ts';
+import { applyIdle, applyTopRpm, applyVariation, pickIdle } from './vehicle/quadVariation.ts';
 import { AudioHub } from './audio/engineAudio.ts';
 import { RideWind } from './audio/rideAudio.ts';
 import { overlayPauses } from './core/pause.ts';
@@ -42,21 +42,21 @@ import { CHARACTERS } from './npc/characters.js';
 import { Pair } from './npc/pair.js';
 import { AskAlong } from './npc/askAlong.js';
 import { hangBarnBoards } from './world/weatherStation.js';
-import { FAULT_KINDS } from './vehicle/faults.js';
+import { FAULT_KINDS } from './vehicle/faults.ts';
 import { Briefing, planBriefing, worstTrouble, yesterdayOf, DEFAULT_BRIEFING_PARAMS } from './npc/briefing.js';
 import { addCars, arriveInCar, describeArrival } from './farm/arrivalHost.ts';
 import { CAB_KINDS, setUpCarsDay } from './npc/carsHost.ts';
 import { setUpJumps, setUpContests, tuneContests, addRecordsReading, addConeTidy } from './npc/contestsHost.ts';
 import { PadHost } from './input/padHost.ts';
-import { TyreSet, dealTyres } from './vehicle/tyres.js';
-import { pushDirection, localAlong } from './vehicle/controls.js';
-import { BrakeState } from './vehicle/brakeState.js';
-import { FrozenCable } from './vehicle/frozenCable.js';
-import { QuirkSet, featuresOf, pickQuirks } from './vehicle/quirks.js';
+import { TyreSet, dealTyres } from './vehicle/tyres.ts';
+import { pushDirection, localAlong } from './vehicle/controls.ts';
+import { BrakeState } from './vehicle/brakeState.ts';
+import { FrozenCable } from './vehicle/frozenCable.ts';
+import { QuirkSet, featuresOf, pickQuirks } from './vehicle/quirks.ts';
 import { viewpointSpot } from './npc/sitSpots.js';
 import { DEFAULT_MIRROR_PARAMS, MIRROR_PARAM_RANGES, MirrorView } from './vehicle/mirrorView.js';
-import { DEFAULT_LOOSE_PARAMS } from './vehicle/looseThings.js';
-import { TOR_END, TOR_GATE } from './vehicle/torBody.js';
+import { DEFAULT_LOOSE_PARAMS } from './vehicle/looseThings.ts';
+import { TOR_END, TOR_GATE } from './vehicle/torBody.ts';
 import { RackHost } from './items/rackHost.ts';
 import { StartCardHost } from './start/startCardHost.ts';
 import { DEFAULT_CRANK_ATTEMPT_PARAMS } from './npc/crankAttempt.js';
@@ -80,7 +80,7 @@ import { WarmSit } from './npc/warmSit.js';
 import { Practising } from './npc/practising.js';
 import { DontFixIt } from './npc/dontFixIt.js';
 import { ComparingNotes } from './npc/comparingNotes.js';
-import { bonusFor } from './vehicle/strength.js';
+import { bonusFor } from './vehicle/strength.ts';
 import { DEFAULT_NUMB_PARAMS } from './npc/numbness.js';
 import { DEFAULT_KEEPALIVE_PARAMS } from './npc/keepAlive.js';
 import { HeadStart } from './npc/headStart.js';
@@ -125,7 +125,7 @@ import { DEFAULT_WALK_PARAMS, WALK_PARAM_RANGES } from './npc/walkRound.js';
 import { DEFAULT_MOTO_PARAMS, MOTO_PARAM_RANGES } from './npc/motoGo.js';
 import { DEFAULT_THROWN_PARAMS, THROWN_PARAM_RANGES } from './npc/companionThrown.js';
 import { FaultKnowledge, DEFAULT_WONT_PARAMS, WONT_PARAM_RANGES } from './npc/wontRide.js';
-import { Sump, startLevel } from './vehicle/sump.js';
+import { Sump, startLevel } from './vehicle/sump.ts';
 import { setUpAnimals, setUpFence } from './world/animalsHost.ts';
 import { setUpFarmAnimals } from './items/feedingHost.ts';
 import { setUpRadios } from './vehicle/radiosHost.ts';
@@ -156,11 +156,11 @@ import { isOpenVehicle } from './effects/lensMud.ts';
 import { DEFAULT_SOAK_PARAMS } from './npc/soaking.js';
 import { DEFAULT_MUDDY_PARAMS } from './npc/muddiness.js';
 import { DEFAULT_COMPLEXION_PARAMS } from './npc/complexion.js';
-import { setDashClockToDay, pickReading } from './vehicle/dashState.js';
-import { pickClassicFind, BarnFind } from './vehicle/barnFind.js';
+import { setDashClockToDay, pickReading } from './vehicle/dashState.ts';
+import { pickClassicFind, BarnFind } from './vehicle/barnFind.ts';
 import { weatherModel, buildTarp } from './vehicle/rustyLook.js';
 import { planDamage, applyDamage } from './vehicle/rustyDamage.js';
-import { canPull, fitIndex } from './vehicle/engineSwap.js';
+import { canPull, fitIndex } from './vehicle/engineSwap.ts';
 import { unitStream } from './farm/secondBigs.ts';
 import { VehicleDeal } from './farm/vehicleDeal.ts';
 import { FarmKeeper } from './farm/farmKeeper.ts';
@@ -264,7 +264,7 @@ export class Game {
     // is (which vehicles, their plates, quirks and luck, the girls' quads) is dealt from the farm's seed, which is the first day's; what
     // varies each day (where things are parked, the weather) from today's. On a new farm the two are the same, so a seed deals as before.
     this.farmParams = { ...DEFAULT_FARM_PARAMS };
-    this.bodyAgeParams = { ...DEFAULT_BODY_AGE_PARAMS }; // how fast a body wears with riding, rain, sun and nights out (vehicle/bodyAge.js)
+    this.bodyAgeParams = { ...DEFAULT_BODY_AGE_PARAMS }; // how fast a body wears with riding, rain, sun and nights out (vehicle/bodyAge.ts)
     registerTuning(TUNE.driving, 'Body wear', this.bodyAgeParams, BODY_AGE_PARAM_RANGES);
     registerTuning(TUNE.world, 'Farm that remembers', this.farmParams, FARM_PARAM_RANGES);
     this.showParams = { ...DEFAULT_SHOW_PARAMS };
@@ -361,7 +361,7 @@ export class Game {
     this.dieselJob = null; // her pouring: { spec, left }
     this.mugs = new Mugs(this.scene, (x, z) => this.world.heightAt(x, z), this.tea.p.stainFor);
     this.teaMugs = {}; // girl id -> the mug on a rack
-    this.loose = { p: { ...DEFAULT_LOOSE_PARAMS } }; // how a shaking vehicle walks its loose things about (vehicle/looseThings.js)
+    this.loose = { p: { ...DEFAULT_LOOSE_PARAMS } }; // how a shaking vehicle walks its loose things about (vehicle/looseThings.ts)
     this.flask = new Flask(undefined, createRandom(this.seed ^ 0x6f1a)); // tea from a flask on the rock at the top of the hill (npc/flask.js)
     this.flaskSet = null; // the flask and two mugs out on the ground by the rock: a Group
     this.setupFlask();
@@ -400,7 +400,7 @@ export class Game {
     this.gossip = new Gossip(BANTER.filter((e) => e.when === 'gossip'), undefined, createRandom(this.seed ^ 0x6055)); // talking about you (npc/gossip.js)
     dressGirls(this, location.search); // whose quad is whose, and what each has on today, dealt from the farm's seed (npc/girlsHost.ts)
 
-    // Each quad is dealt its own luck with faults this game, from the seed (vehicle/faults.js).
+    // Each quad is dealt its own luck with faults this game, from the seed (vehicle/faults.ts).
     this.girlUnits.forEach((u, i) => u.quad.faults.roll(createRandom(this.farmSeed ^ (0xfa17 + i * 7919))));
 
     for (const unit of this.units) this.addUnitPrompt(unit); // riding, hooking on, filling, washing: E on the vehicle
@@ -986,7 +986,7 @@ export class Game {
     setTimeout(() => this.dressFinds(), 50);
   }
 
-  /** The old bike (#38): the Plover, always under its tarp at the back of the barn, a restoration with its own jobs (vehicle/barnFind.js CLASSIC_JOBS). Returns its unit. */
+  /** The old bike (#38): the Plover, always under its tarp at the back of the barn, a restoration with its own jobs (vehicle/barnFind.ts CLASSIC_JOBS). Returns its unit. */
   addPlover() {
     const P = this.barnFindParams;
     const spec = PLOVER_SPEC;

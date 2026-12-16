@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
-import { STICK, SMEAR, OilCheck, TankCheck, filmLength, filmAgainstMarks, oilAge, oilTint, tankWetLine, fuelBelowNeck, jessHears, torchOn, OIL_KEY, TANK_KEY } from '../src/vehicle/dipCheck.js';
-import { DEFAULT_SUMP_PARAMS as S, readStick } from '../src/vehicle/sump.js';
-import { DEFAULT_DIP_PARAMS as D } from '../src/vehicle/tankDip.js';
+import { STICK, SMEAR, OilCheck, TankCheck, filmLength, filmAgainstMarks, oilAge, oilTint, tankWetLine, fuelBelowNeck, jessHears, torchOn, OIL_KEY, TANK_KEY } from '../src/vehicle/dipCheck.ts';
+import { DEFAULT_SUMP_PARAMS as S, readStick } from '../src/vehicle/sump.ts';
+import { DEFAULT_DIP_PARAMS as D } from '../src/vehicle/tankDip.ts';
 import { ToolsHost } from '../src/items/toolsHost.ts';
 import { JESS_TANK_SLOSH_LINES } from '../src/npc/tankDipLines.js';
 import { JESS_LINES } from '../src/npc/jessLines.js';

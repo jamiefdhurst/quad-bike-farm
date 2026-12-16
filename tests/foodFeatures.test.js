@@ -15,7 +15,7 @@ import { coatsFeature } from '../src/npc/coatsFeature.ts';
 import { sleevesFeature } from '../src/npc/sleevesFeature.ts';
 import { headgearFeature } from '../src/npc/headgearFeature.ts';
 import { dieselMistakeFeature } from '../src/npc/dieselMistakeFeature.ts';
-import { DEFAULT_LOOSE_PARAMS } from '../src/vehicle/looseThings.js';
+import { DEFAULT_LOOSE_PARAMS } from '../src/vehicle/looseThings.ts';
 import { workSpot } from '../src/npc/girlBench.js';
 
 // Food, drink, the fire and what the girls wear as features on the list (#1890), each on a stand-in game that holds it to its needs. The logic

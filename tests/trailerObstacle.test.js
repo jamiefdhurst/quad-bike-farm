@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { obstacleBox, towedBy, TrailerObstacle, BALE_TRAILER_FOOTPRINT } from '../src/vehicle/trailerObstacle.js';
+import { obstacleBox, towedBy, TrailerObstacle, BALE_TRAILER_FOOTPRINT } from '../src/vehicle/trailerObstacle.ts';
 
 describe('obstacleBox', () => {
   it('sits over the bed, ahead of the axle when the trailer points along +z', () => {

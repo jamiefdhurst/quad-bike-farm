@@ -1,11 +1,11 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
-import { juniorRearFenderY, JUNIOR_FENDERS, JUNIOR_SECTION, JUNIOR_FRONT, JUNIOR_SEAT, JUNIOR_TAIL, JUNIOR_FLAP, JUNIOR_SIDE_PLATE, JUNIOR_EXHAUST, JUNIOR_TYRES, JUNIOR_TYRE_OUTER, JUNIOR_WHEELS, juniorTop, juniorHalf } from '../src/vehicle/juniorBody.js';
-import { HORNET_VBARS } from '../src/vehicle/hornetBody.js';
+import { juniorRearFenderY, JUNIOR_FENDERS, JUNIOR_SECTION, JUNIOR_FRONT, JUNIOR_SEAT, JUNIOR_TAIL, JUNIOR_FLAP, JUNIOR_SIDE_PLATE, JUNIOR_EXHAUST, JUNIOR_TYRES, JUNIOR_TYRE_OUTER, JUNIOR_WHEELS, juniorTop, juniorHalf } from '../src/vehicle/juniorBody.ts';
+import { HORNET_VBARS } from '../src/vehicle/hornetBody.ts';
 import { shellGeometry } from '../src/vehicle/quadGeometry.js';
-import { EXTRA_SPECS } from '../src/vehicle/quadSpecs.js';
+import { EXTRA_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { BODY_STYLES } from '../src/vehicle/quadModel.js';
-import { CHOKE_STYLES, TAP_STYLES } from '../src/vehicle/controls.js';
+import { CHOKE_STYLES, TAP_STYLES } from '../src/vehicle/controls.ts';
 import { DASH_STYLES } from '../src/vehicle/dash.js';
 import { MAKER_FOR } from '../src/vehicle/detail/decals.js';
 import { buildAllModels } from './helpers/vehicleModels.js';

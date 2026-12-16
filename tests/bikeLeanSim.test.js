@@ -1,10 +1,10 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { QuadPhysics } from '../src/vehicle/quadPhysics.js';
+import { QuadPhysics } from '../src/vehicle/quadPhysics.ts';
 import { MOTO_LAYOUT } from '../src/vehicle/miniMotoModel.js';
-import { BikeLean, DEFAULT_BIKE_PARAMS } from '../src/vehicle/bikeLean.js';
-import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.js';
-import { EXTRA_SPECS } from '../src/vehicle/quadSpecs.js';
+import { BikeLean, DEFAULT_BIKE_PARAMS } from '../src/vehicle/bikeLean.ts';
+import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.ts';
+import { EXTRA_SPECS } from '../src/vehicle/quadSpecs.ts';
 
 // The mini moto's real physics on flat ground with the lean model driving it, the way quad.js does, without Three.js.
 const moto = EXTRA_SPECS.find((s) => s.id === 'tz65');

@@ -1,11 +1,11 @@
 // Each UTV (#1890, from game.js): its tip lever and tailgate, what stands in its bed, the seat belts, the girls in its seats and bed and what
-// they say, and petrol in its diesel (utvRide.js, vehicle/utvBed.js, vehicle/seatBelts.js). Tested on a stand-in game in
+// they say, and petrol in its diesel (utvRide.js, vehicle/utvBed.ts, vehicle/seatBelts.ts). Tested on a stand-in game in
 // tests/bigVehicleFeatures.test.js.
 
 import * as THREE from 'three';
 import { defineFeature } from '../core/feature.ts';
 import { poseUtvBed } from '../vehicle/utvModel.js';
-import { dashClock } from '../vehicle/dashState.js';
+import { dashClock } from '../vehicle/dashState.ts';
 import { girlOf, getOff, isKeys, nearestGirl, sayNow, type Keys, type LaterLine, type Point, type RideGirl, type Slot } from './rideGame.ts';
 
 /** A UTV's bigs entry: the unit, its seats, its bed, the girls' ride in it and what stands in the bed. */
@@ -81,7 +81,7 @@ export class UtvWatch {
     cargo.update(dt);
     g.updateLooseBed(cargo, q, dt);
 
-    // The seat belts: who is in which seat, `;` for yours, and the girls do their own (vehicle/seatBelts.js).
+    // The seat belts: who is in which seat, `;` for yours, and the girls do their own (vehicle/seatBelts.ts).
     const youSeat = riding ? 'driver' : g.player.isRiding && q.passenger ? g.player.benchSeat : null;
     const sitting: Record<string, string | null> = { driver: null, mid: null, left: null };
     if (youSeat) sitting[youSeat] = 'you';

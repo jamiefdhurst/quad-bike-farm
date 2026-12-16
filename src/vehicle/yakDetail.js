@@ -11,7 +11,7 @@ import { markWiper, addRainGlassBetween } from './wiperModel.js';
 import { mesh, rbox, tube } from './tz65Detail.js';
 import {
   YAK_WHEELS, YAK_BONNET, YAK_BODY, YAK_HOOD_E, YAK_FLARES, YAK_NOSE, YAK_CAB, YAK_ROOF, YAK_DOOR, YAK_BED, YAK_TAIL, YAK_HITCH, loftTop,
-} from './yakBody.js';
+} from './yakBody.ts';
 
 // The UTV's parts (TODO 99), : a ribbed green hood over a mesh grille, black flares round the wheels, rectangular lamps in
 // black housings at the nose's corners, a flat grey roof on a black cage with the windscreen between its front posts, a mesh behind the

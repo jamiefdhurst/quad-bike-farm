@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { benchDismountSpots, pickBenchSeat, seatLookedAt, seatMoveLabel, seatYouCanMoveTo } from '../src/vehicle/benchSeat.js';
+import { benchDismountSpots, pickBenchSeat, seatLookedAt, seatMoveLabel, seatYouCanMoveTo } from '../src/vehicle/benchSeat.ts';
 import { planSeats } from '../src/npc/utvRide.js';
 import { UtvRide } from '../src/npc/utvRide.js';
 import { UTV_STAND } from '../src/vehicle/utvModel.js';

@@ -62,7 +62,7 @@ export class Tea {
     this.cooldownUntil[girl] = this.clock + this.p.cooldown;
   }
 
-  /** The shake walked it off the edge of the rack (vehicle/looseThings.js): the same as it falling, but nobody drove off with it. */
+  /** The shake walked it off the edge of the rack (vehicle/looseThings.ts): the same as it falling, but nobody drove off with it. */
   shaken(girl) {
     const m = this.mugOf(girl);
     if (!m) return null;

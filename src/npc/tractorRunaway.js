@@ -1,4 +1,4 @@
-// The girls and a tractor creeping off on its own (vehicle/creep.js). They notice it, and one of them runs after it and stops it before
+// The girls and a tractor creeping off on its own (vehicle/creep.ts). They notice it, and one of them runs after it and stops it before
 // it reaches the hedge; now and then nobody's looking and it noses into the hedge and stalls, and they blame each other.
 // Pure logic: the game says what the tractor is doing and who is near, and acts on the events. Tested in tests/tractorRunaway.test.js.
 //

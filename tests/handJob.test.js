@@ -378,7 +378,7 @@ describe('every vehicle with these jobs has them in its job spec (#1458)', () =>
   it('a spec for the plug on every vehicle the bench offers it on, and for the points on the old bike', async () => {
     const { ALL_SPECS } = await import('./helpers/vehicleModels.js');
     const { jobAvailable } = await import('../src/workshop/benchJobs.ts');
-    const { PLOVER_ID, CLASSIC_JOBS } = await import('../src/vehicle/barnFind.js');
+    const { PLOVER_ID, CLASSIC_JOBS } = await import('../src/vehicle/barnFind.ts');
     for (const spec of ALL_SPECS) {
       const engine = { params: { ...spec.engine }, batteryOut: false };
       const offered = jobAvailable('plug', engine);
@@ -587,8 +587,8 @@ describe('the carb and the fuel by hand (#1460)', () => {
 
   it('every vehicle with a carb has both carb jobs, every one with a fuel tap the tap job, and the two barn finds the fuel job', async () => {
     const { ALL_SPECS } = await import('./helpers/vehicleModels.js');
-    const { hasCarb } = await import('../src/vehicle/faults.js');
-    const { RUSTY_ID, PLOVER_ID, RUSTY_JOBS, CLASSIC_JOBS } = await import('../src/vehicle/barnFind.js');
+    const { hasCarb } = await import('../src/vehicle/faults.ts');
+    const { RUSTY_ID, PLOVER_ID, RUSTY_JOBS, CLASSIC_JOBS } = await import('../src/vehicle/barnFind.ts');
     for (const spec of ALL_SPECS) {
       expect(!!jobSpec(spec.id, 'carb'), `${spec.id} carb`).toBe(hasCarb(spec.engine));
       expect(!!jobSpec(spec.id, 'degum'), `${spec.id} degum`).toBe(hasCarb(spec.engine));
@@ -603,7 +603,7 @@ describe('the carb and the fuel by hand (#1460)', () => {
 
   it('every part the jobs name is on the vehicle\'s model, the rusty quad\'s on whichever quad it was', async () => {
     const { buildAllModels } = await import('./helpers/vehicleModels.js');
-    const { QUAD_SPECS } = await import('../src/vehicle/quadSpecs.js');
+    const { QUAD_SPECS } = await import('../src/vehicle/quadSpecs.ts');
     const models = Object.fromEntries((await buildAllModels()).map((m) => [m.id, m.model]));
     const check = (id, model) => {
       for (const kind of FUEL_KINDS) {
@@ -1421,8 +1421,8 @@ describe('the engine out and in by hand: the mounts, the sump gasket and the spa
   it('every vehicle the bench offers each job on has it in its spec, and no other', async () => {
     const { ALL_SPECS } = await import('./helpers/vehicleModels.js');
     const { jobAvailable } = await import('../src/workshop/benchJobs.ts');
-    const { hasSump } = await import('../src/vehicle/sump.js');
-    const { engineFamily } = await import('../src/vehicle/engineSwap.js');
+    const { hasSump } = await import('../src/vehicle/sump.ts');
+    const { engineFamily } = await import('../src/vehicle/engineSwap.ts');
     for (const spec of ALL_SPECS) {
       const engine = { params: { ...spec.engine } };
       expect(!!jobSpec(spec.id, 'mounts'), `${spec.id} mounts`).toBe(jobAvailable('mounts', engine));
@@ -1439,7 +1439,7 @@ describe('the engine out and in by hand: the mounts, the sump gasket and the spa
   it("every part the jobs name is on the vehicle's model, and on every regular quad for the barn find", async () => {
     const { buildAllModels } = await import('./helpers/vehicleModels.js');
     const { buildBedBay } = await import('../src/vehicle/yakBay.js');
-    const { QUAD_SPECS } = await import('../src/vehicle/quadSpecs.js');
+    const { QUAD_SPECS } = await import('../src/vehicle/quadSpecs.ts');
     const rustyParts = new Set(KINDS.flatMap((k) => Object.values(jobSpec('rusty', k)?.steps ?? {}).map((a) => JOB_SPECS.rusty.parts[a.on].node)));
     for (const { id, model } of await buildAllModels()) {
       if (id === 'yak') buildBedBay(model.getObjectByName('bodyRoot'));
@@ -1626,7 +1626,7 @@ describe('the drive by hand: the chain, the belt, the throttle cable and the clu
   it('every vehicle the bench offers each job on has it in its spec, and no other', async () => {
     const { ALL_SPECS } = await import('./helpers/vehicleModels.js');
     const { jobAvailable } = await import('../src/workshop/benchJobs.ts');
-    const { faultKindsFor } = await import('../src/vehicle/faults.js');
+    const { faultKindsFor } = await import('../src/vehicle/faults.ts');
     const { shedJobWhyNot } = await import('../src/workshop/shedJobs.ts');
     const { servicePlan } = await import('../src/workshop/service.ts');
     for (const spec of ALL_SPECS) {
@@ -1885,7 +1885,7 @@ describe('brakes and wheels by hand: the seized brake, the caked brakes, the cal
   const BIKES = ['plover', 'shepherd', 'tz65'];
 
   it('every vehicle the bench offers each job on has it in its spec, and no other', async () => {
-    const { RUSTY_JOBS, CLASSIC_JOBS, PLOVER_ID } = await import('../src/vehicle/barnFind.js');
+    const { RUSTY_JOBS, CLASSIC_JOBS, PLOVER_ID } = await import('../src/vehicle/barnFind.ts');
     const { SHED_JOB_KINDS, shedJobWhyNot } = await import('../src/workshop/shedJobs.ts');
     // The seized brake is a barn find's: the rusty quad's and the old bike's, as their jobs list it.
     expect(RUSTY_JOBS).toContain('brake');
@@ -1902,7 +1902,7 @@ describe('brakes and wheels by hand: the seized brake, the caked brakes, the cal
 
   it("every part the jobs name is on the vehicle's model: its wheel, its handlebars, the parts washer", async () => {
     const { buildAllModels } = await import('./helpers/vehicleModels.js');
-    const { QUAD_SPECS } = await import('../src/vehicle/quadSpecs.js');
+    const { QUAD_SPECS } = await import('../src/vehicle/quadSpecs.ts');
     const models = await buildAllModels();
     for (const { id, model } of models) {
       const wheels = [];
@@ -2316,7 +2316,7 @@ describe('the body and kit by hand: crash damage, cracked plastic, the tarp, the
     const { buildAllModels } = await import('./helpers/vehicleModels.js');
     // As the bench offers them: plastics on what quad.js gives pieces to crack (the quad model's, not one built from its own), the blade where
     // snowBlade.js can fit it, the kickstart and the tarp on the barn finds (barnFind.js CLASSIC_JOBS and the tarp first on both).
-    const { CLASSIC_JOBS } = await import('../src/vehicle/barnFind.js');
+    const { CLASSIC_JOBS } = await import('../src/vehicle/barnFind.ts');
     // The quads built on the quad model (quadUnit.js gives the rest a model of their own, which quad.js gives no plastics to crack).
     const OWN_MODEL = ['miniMoto', 'classicBike', 'farmBike', 'mower', 'threeWheeler', 'tractor', 'utv', 'landRover', 'car'];
     const plastics = (await buildAllModels()).filter((b) => !OWN_MODEL.some((k) => b.spec[k])).map((b) => b.id);

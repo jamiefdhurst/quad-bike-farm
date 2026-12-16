@@ -3,7 +3,7 @@ import { MAT, addHeadlightBeams, addTailLights } from './quadModel.js';
 import { mergeStatic } from './quadGeometry.js';
 import { buildDash } from './dash.js';
 import { DASH_PLACE } from './dash.js';
-import { TZ_WHEELS, TZ_BARS_AT } from './tz65Body.js';
+import { TZ_WHEELS, TZ_BARS_AT } from './tz65Body.ts';
 import { buildTzSpin, buildTzFork, buildTzRearBrake, addTzFrame, addTzBody, addTzPegs, addTzEngine, addTzExhaust, addTzBars, addTzDecals, silverMaterial } from './tz65Detail.js';
 
 // The mini moto (TODO 94): the Tamura TZ 65, a small motocross bike (tz65Body.js has the numbers, tz65Detail.js the

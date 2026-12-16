@@ -5,11 +5,11 @@
 
 import * as THREE from 'three';
 import { buildQuadLook } from './quad.js';
-import { QUAD_LAYOUT } from './quadPhysics.js';
+import { QUAD_LAYOUT } from './quadPhysics.ts';
 import { quadOptions, unitSmokes, unitEffects } from './quadUnit.js';
 import { MudCoat } from '../effects/mudCoat.ts';
 import { usedSpec } from '../farm/classifieds.ts';
-import { partsAheadSteps } from './partsAhead.js';
+import { partsAheadSteps } from './partsAhead.ts';
 
 /**
  * What a look is kept by: the vehicle as the ad describes it, which its bought record copies (farm/classifieds.ts `buy`), so the look built for an ad is

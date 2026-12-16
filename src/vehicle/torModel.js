@@ -1,4 +1,4 @@
-import { part } from './part.js';
+import { part } from './part.ts';
 import * as THREE from 'three';
 import { partMark } from './partMarks.js';
 import { buildDash } from './dash.js';
@@ -17,7 +17,7 @@ import {
 import {
   TOR_END, TOR_FRONT, TOR_WING, TOR_BONNET, TOR_BONNET_E, TOR_SCUTTLE, TOR_SPARE, TOR_SCREEN, TOR_SCREEN_H, TOR_SCREEN_TOP_Z,
   screenZ, TOR_DOOR, TOR_CAB, TOR_ROOF, TOR_TUB, TOR_GATE, TOR_TUB_SPOTS, TOR_TUB_PROXY, TOR_HITCH, TOR_DASH,
-} from './torBody.js';
+} from './torBody.ts';
 
 // The Tor pick-up at its real size (TODO 100), built from torBody.js's numbers after the photos. It is driven by Quad through the
 // same named parts as the 200TDi's model (cabModel.js: steeringColumn > handlebars, dash, gearLever, transferKnob, diffLockKnob,

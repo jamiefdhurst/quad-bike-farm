@@ -4,7 +4,7 @@ import { buildGameTree } from '../src/console/gameTree.ts';
 import { buildCommands } from '../src/console/commands.ts';
 import { Shell, resolve, parseValue } from '../src/console/shell.ts';
 import { VEHICLE_VERBS } from '../src/console/gameHost.ts';
-import { VEHICLE_NAMES } from '../src/vehicle/names.js';
+import { VEHICLE_NAMES } from '../src/vehicle/names.ts';
 import { girlActions } from '../src/debug/girlActions.js';
 import { jobActions } from '../src/debug/jobActions.js';
 import { SCENES } from '../src/debug/scenes.js';

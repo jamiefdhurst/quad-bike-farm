@@ -1,4 +1,4 @@
-// What the girls say when a quad's carb ices up on a cold, damp day (vehicle/carbIcing.js): carbIcing. Amy knows what it is and
+// What the girls say when a quad's carb ices up on a cold, damp day (vehicle/carbIcing.ts): carbIcing. Amy knows what it is and
 // what clears it (a blip of the throttle, or stopping for a minute); Jess thinks it's broken. Merged into the main line sets
 // (voiceLines.js, jessLines.js), so they're recorded with the rest.
 

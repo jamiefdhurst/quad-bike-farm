@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { hasLiftSeat } from './bonnet.js';
-import { quadLayout } from './quadPhysics.js';
+import { hasLiftSeat } from './bonnet.ts';
+import { quadLayout } from './quadPhysics.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { EngineModel } from '../engine/engineModel.ts';
 import { DEFAULT_ENGINE_PARAMS, ENGINE_PARAM_RANGES } from '../engine/engineParams.ts';
-import { SEAT_PARAM_RANGES } from './seatRide.js';
+import { SEAT_PARAM_RANGES } from './seatRide.ts';
 import { TorqueRock } from '../vibration/torqueRock.ts';
 import { VibrationModel } from '../vibration/vibrationModel.ts';
 import { DEFAULT_VIBRATION_PARAMS, VIBRATION_PARAM_RANGES } from '../vibration/vibrationParams.ts';
@@ -18,13 +18,13 @@ import { MudRuts } from '../effects/mudRuts.ts';
 import { QuadMud, DEFAULT_MUD_PARAMS, MUD_PARAM_RANGES, MUD_STATE_RANGES } from '../effects/quadMud.ts';
 import { WEAR_LOOK_RANGES } from '../effects/mudCoat.ts';
 import { Quad } from './quad.js';
-import { DEFAULT_VEHICLE_PARAMS, VEHICLE_PARAM_RANGES } from './vehicleParams.js';
-import { FAULT_PARAM_RANGES } from './faults.js';
-import { CRASH_PARAM_RANGES } from './crashDamage.js';
-import { DEFAULT_FUEL_PARAMS, FUEL_PARAM_RANGES } from './fuelSystem.js';
-import { DEFAULT_CONTROLS_PARAMS, CONTROLS_PARAM_RANGES } from './controls.js';
-import { DEFAULT_GEARBOX_PARAMS, GEARBOX_PARAM_RANGES } from './manualDrivetrain.js';
-import { SHIFTER_PARAM_RANGES } from './autoShifter.js';
+import { DEFAULT_VEHICLE_PARAMS, VEHICLE_PARAM_RANGES } from './vehicleParams.ts';
+import { FAULT_PARAM_RANGES } from './faults.ts';
+import { CRASH_PARAM_RANGES } from './crashDamage.ts';
+import { DEFAULT_FUEL_PARAMS, FUEL_PARAM_RANGES } from './fuelSystem.ts';
+import { DEFAULT_CONTROLS_PARAMS, CONTROLS_PARAM_RANGES } from './controls.ts';
+import { DEFAULT_GEARBOX_PARAMS, GEARBOX_PARAM_RANGES } from './manualDrivetrain.ts';
+import { SHIFTER_PARAM_RANGES } from './autoShifter.ts';
 import { buildAtcModel, T185_LAYOUT, T185_GROUND_OFFSET, T185_PROXY } from './t185Model.js';
 import { buildMiniMotoModel, MOTO_LAYOUT, MOTO_GROUND_OFFSET, MOTO_PROXY } from './miniMotoModel.js';
 import { buildPloverModel, PLOVER_LAYOUT, PLOVER_GROUND_OFFSET, PLOVER_PROXY } from './ploverModel.js';
@@ -34,12 +34,12 @@ import { buildTractorModel, TRACTOR_LAYOUT, TRACTOR_GROUND_OFFSET, TRACTOR_PROXY
 import { buildUtvModel, UTV_LAYOUT, UTV_GROUND_OFFSET, UTV_PROXY, UTV_STAND } from './utvModel.js';
 import { buildCabModel, TOR_LAYOUT, CRAG_LAYOUT, CAB_GROUND_OFFSET, CAB_PROXY, CAB_STAND } from './cabModel.js';
 import { buildCarModel, carModelOptions, carLayout, carProxy, CAR_GROUND_OFFSET, CAR_STAND } from './carModel.js';
-import { CrankHandle, DEFAULT_CRANK_PARAMS, CRANK_PARAM_RANGES } from './crankHandle.js';
+import { CrankHandle, DEFAULT_CRANK_PARAMS, CRANK_PARAM_RANGES } from './crankHandle.ts';
 
 import { hotSteam } from '../engine/heat.ts';
-import { steamSource } from './steamSource.js';
-import { Radio, RADIO_PARAMS, hasRadio } from './radio.js';
-import { BodyAge } from './bodyAge.js';
+import { steamSource } from './steamSource.ts';
+import { Radio, RADIO_PARAMS, hasRadio } from './radio.ts';
+import { BodyAge } from './bodyAge.ts';
 
 // What steam looks like: pale, quick and rising. Where it leaves is steamSource.js's (each water-cooled spec's `radiatorAt`).
 const STEAM_SMOKE = { opacity: 1.2, maxPerSecond: 40, lifeMin: 0.8, lifeMax: 2.4, startSize: 0.1, endSize: 1.0, exitSpeed: 1.6, drag: 1.4, buoyancy: 1.1 };
@@ -191,7 +191,7 @@ export class QuadUnit {
   /** @param {{ spec: *, id?: string | null, spawn: *, scene: *, physics: *, RAPIER: *, world: *, audioHub: *, look?: * }} o (typed for farm/vehicleDeal.ts) */
   constructor({ spec, id = null, spawn, scene, physics, RAPIER, world, audioHub, look = null }) {
     this.spec = spec;
-    this.model = spec.id; // what it is: its name, its lines, everything kept per model (vehicle/unitIds.js, #1340)
+    this.model = spec.id; // what it is: its name, its lines, everything kept per model (vehicle/unitIds.ts, #1340)
     this.id = id ?? spec.id; // which one it is: its save, its wear, the girls' opinion of it. The first of a model has the model's id
     this.name = spec.name;
     this.label = spec.label;
@@ -224,7 +224,7 @@ export class QuadUnit {
     const seat = this.quad.model.userData.seatMaterial;
     const seatCopy = seat && this.mud.coat?.bodyCopies?.get(seat);
     if (seatCopy) this.quad.seatMaterial = seatCopy;
-    this.bodyAge = new BodyAge(spec.bodyWear ?? 0); // the body's wear, grown with use from what the spec dealt (vehicle/bodyAge.js)
+    this.bodyAge = new BodyAge(spec.bodyWear ?? 0); // the body's wear, grown with use from what the spec dealt (vehicle/bodyAge.ts)
     this.mud.coat.look.wear = this.bodyAge.wear;
     this.audio = new EngineAudio(audioHub, { ...DEFAULT_AUDIO_PARAMS, ...spec.audio });
     this.ride = new RideAudio(audioHub, this, world);

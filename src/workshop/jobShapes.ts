@@ -124,7 +124,7 @@ export interface WheelSide {
   side: number;
 }
 
-/** A vehicle's faults (vehicle/faults.js), as the bench's jobs read and put them right. */
+/** A vehicle's faults (vehicle/faults.ts), as the bench's jobs read and put them right. */
 export interface JobFaults {
   started: Record<string, boolean>;
   levels: Record<string, number>;

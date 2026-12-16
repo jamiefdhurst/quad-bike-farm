@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
-import { PLOVER_WHEELS } from '../src/vehicle/ploverBody.js';
+import { PLOVER_WHEELS } from '../src/vehicle/ploverBody.ts';
 import { buildAllModels } from './helpers/vehicleModels.js';
 
 // Nothing on the old bike floats (#345): every visible part is within 6 mm of another part, and all of them join up into one

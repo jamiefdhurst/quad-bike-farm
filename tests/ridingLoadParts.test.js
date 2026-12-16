@@ -3,14 +3,14 @@ import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { createRandom } from '../src/core/random.ts';
 import { getTuningGroups } from '../src/core/tuning.ts';
-import { BigFleet } from '../src/vehicle/bigFleet.js';
+import { BigFleet } from '../src/vehicle/bigFleet.ts';
 import { CRAG_REAR_SEATS } from '../src/vehicle/cabModel.js';
-import { YOU_ABOARD } from '../src/vehicle/benchSeat.js';
+import { YOU_ABOARD } from '../src/vehicle/benchSeat.ts';
 import { addBedCargo, cabCargoSave, restoreCabCargo, CAB_LOADS } from '../src/vehicle/bedCargo.ts';
 import {
   trailerOf, hitchBlock, loadBlock, handleLoadEvents, loadedPrompt, strapDown, updateLooseBed, looseOf, updateTrailerLoad,
 } from '../src/vehicle/trailerLoads.ts';
-import { DEFAULT_LOOSE_PARAMS } from '../src/vehicle/looseThings.js';
+import { DEFAULT_LOOSE_PARAMS } from '../src/vehicle/looseThings.ts';
 import {
   benchSeatFor, canRideBench, canSitOnBack, getOffBack, hintHandbrake, mount, mountBench, mountPillion, throwOff, toggleParkBrake, tryDismount,
 } from '../src/player/getOnOff.ts';

@@ -11,7 +11,7 @@ import { wardrobeLook, styleFor, describeLook, OUTFIT_LOOKS, LAYERS } from './wa
 import { RoleLineup } from './roleLineup.js';
 import { suitColour } from '../npc/overalls.js';
 import { DEFAULT_GRAPHICS_PARAMS } from '../core/graphics.ts';
-import { DASH_LAMPS } from '../vehicle/dashState.js';
+import { DASH_LAMPS } from '../vehicle/dashState.ts';
 import { pickupPlace } from '../vehicle/transporterModel.js';
 import { PLANT_TRAILER } from '../vehicle/plantTrailerModel.js';
 import { MoverRig } from '../world/moverRig.js';
@@ -542,7 +542,7 @@ export function hotdash(g, say) {
   return [`you are on the ${u.label}, hot and on reserve: look at the dash for the thermometer flashing and the fuel pump lit; let it idle and the thermometer goes out as it cools`];
 }
 
-/** You beside this farm's bodged quad (#165, vehicle/bodges.js), or the Bruin given the bodges on a farm without one, with its key off. */
+/** You beside this farm's bodged quad (#165, vehicle/bodges.ts), or the Bruin given the bodges on a farm without one, with its key off. */
 export function bodges(g, say) {
   const u = g.units.find((x) => x.quad.bodges?.kinds.length && !x.quad.rider && !x.quad.driver) ?? g.units.find((x) => x.quad.canBodge && !x.quad.rider && !x.quad.driver);
   if (!u) return ['this farm has no free quad that could be bodged'];

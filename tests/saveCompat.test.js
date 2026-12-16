@@ -6,12 +6,12 @@ import { SAVE_KEY, SAVE_VERSION, readSave, openFarm, validSave, fleetFromSave, m
 import { captureVehicle, restoreVehicle, overnight, captureGirls, restoreGirls } from '../src/farm/farmState.ts';
 import { MotWear } from '../src/farm/mot.ts';
 import { EngineModel } from '../src/engine/engineModel.ts';
-import { Faults } from '../src/vehicle/faults.js';
-import { FuelSystem } from '../src/vehicle/fuelSystem.js';
-import { Sump } from '../src/vehicle/sump.js';
-import { TyreSet, newTyres } from '../src/vehicle/tyres.js';
-import { AirFilter } from '../src/vehicle/airFilter.js';
-import { QuirkSet } from '../src/vehicle/quirks.js';
+import { Faults } from '../src/vehicle/faults.ts';
+import { FuelSystem } from '../src/vehicle/fuelSystem.ts';
+import { Sump } from '../src/vehicle/sump.ts';
+import { TyreSet, newTyres } from '../src/vehicle/tyres.ts';
+import { AirFilter } from '../src/vehicle/airFilter.ts';
+import { QuirkSet } from '../src/vehicle/quirks.ts';
 import { Favour } from '../src/npc/favour.js';
 import { QuadCare } from '../src/npc/quadCare.js';
 import { FallingOut } from '../src/npc/fallingOut.js';

@@ -12,7 +12,7 @@
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { bankFor } from './engine-review/render.mjs';
-import * as ALL_SPECS from '../src/vehicle/quadSpecs.js';
+import * as ALL_SPECS from '../src/vehicle/quadSpecs.ts';
 import { DEFAULT_AUDIO_PARAMS } from '../src/audio/audioParams.ts';
 import { firingSpectrum, toGridDb, smooth, fitPeaks, runPeaks, burstSeconds } from './engine-review/model.mjs';
 

@@ -1,4 +1,4 @@
-import { part } from './part.js';
+import { part } from './part.ts';
 import * as THREE from 'three';
 import { PART_MAT, box, buildWheel, addMudguard, addJockeyWheel, addRearLights, addChain, addCable, addLeafSpring, addUBolts, beam, addGusset, addEye } from './trailerParts.js';
 import { galvanised } from '../world/kits/metal.js';

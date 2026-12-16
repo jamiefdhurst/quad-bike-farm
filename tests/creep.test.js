@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { Creep, creepSpeed, mayCreep, distanceToHedge, DEFAULT_CREEP_PARAMS as P } from '../src/vehicle/creep.js';
-import { ManualDrivetrain, DEFAULT_GEARBOX_PARAMS } from '../src/vehicle/manualDrivetrain.js';
+import { Creep, creepSpeed, mayCreep, distanceToHedge, DEFAULT_CREEP_PARAMS as P } from '../src/vehicle/creep.ts';
+import { ManualDrivetrain, DEFAULT_GEARBOX_PARAMS } from '../src/vehicle/manualDrivetrain.ts';
 
 const base = { attended: false, running: true, gear: 1, hand: 0.15 };
 

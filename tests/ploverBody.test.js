@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
-import { PLOVER_WHEELS, PLOVER_RAKE, forkZ, PLOVER_BARS_AT, PLOVER_FORK, PLOVER_FRAME, PLOVER_SEAT, PLOVER_BARS, PLOVER_EXHAUST, PLOVER_CARB, PLOVER_RIDER } from '../src/vehicle/ploverBody.js';
-import { PLOVER_SPEC } from '../src/vehicle/quadSpecs.js';
-import { CHOKE_STYLES, TAP_STYLES } from '../src/vehicle/controls.js';
+import { PLOVER_WHEELS, PLOVER_RAKE, forkZ, PLOVER_BARS_AT, PLOVER_FORK, PLOVER_FRAME, PLOVER_SEAT, PLOVER_BARS, PLOVER_EXHAUST, PLOVER_CARB, PLOVER_RIDER } from '../src/vehicle/ploverBody.ts';
+import { PLOVER_SPEC } from '../src/vehicle/quadSpecs.ts';
+import { CHOKE_STYLES, TAP_STYLES } from '../src/vehicle/controls.ts';
 import { DASH_STYLES } from '../src/vehicle/dash.js';
 import { MAKER_FOR } from '../src/vehicle/detail/decals.js';
 import { PLOVER_LAYOUT } from '../src/vehicle/ploverModel.js';

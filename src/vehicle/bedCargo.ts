@@ -5,9 +5,9 @@
 import type * as THREE from 'three';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { CargoHold, CARGO_PARAM_RANGES } from './cargoHold.js';
-import { DEF_LOAD_ROOM, DEF_LOAD_YAWS, DEF_LOAD_YAW } from './cragBody.js';
-import { TOR_TUB_ROOM } from './torBody.js';
-import { Tailgate, TAILGATE_PARAM_RANGES } from './tailgate.js';
+import { DEF_LOAD_ROOM, DEF_LOAD_YAWS, DEF_LOAD_YAW } from './cragBody.ts';
+import { TOR_TUB_ROOM } from './torBody.ts';
+import { Tailgate, TAILGATE_PARAM_RANGES } from './tailgate.ts';
 import { BED_CARGO_YAWS, BED_CARGO_YAW } from './utvModel.js';
 
 /** What is kept in a Tor's or Crag's back: the keys on the game. */
@@ -93,7 +93,7 @@ export function addUtvCargo(game: CargoGame, b: CargoEntry): void {
 
 /**
  * The Tor's tub and the 200TDi's load space: the same standing and loading as the UTV's bed, a tailgate dropped or a back door swung
- * out (vehicle/tailgate.js). What stands there slides on the corners and the brakes (updateLooseBed) and goes over the open edge.
+ * out (vehicle/tailgate.ts). What stands there slides on the corners and the brakes (updateLooseBed) and goes over the open edge.
  */
 export function addCabCargo(game: CargoGame, l: CargoEntry): void {
   if (!l.unit) return;

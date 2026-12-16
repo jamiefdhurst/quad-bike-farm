@@ -3,9 +3,10 @@
 // games in tests/ridingLoadParts.test.js.
 
 import * as THREE from 'three';
-import { BENCH_SEATS, YOU_ABOARD, benchDismountSpots, pickBenchSeat } from '../vehicle/benchSeat.js';
-import { STEP_OFF_SPOTS, findStepOff } from '../vehicle/dismount.js';
-import { pickRearSeat, rearDoor } from '../vehicle/rearAccess.js';
+import type * as R from '@dimforge/rapier3d';
+import { BENCH_SEATS, YOU_ABOARD, benchDismountSpots, pickBenchSeat } from '../vehicle/benchSeat.ts';
+import { STEP_OFF_SPOTS, findStepOff, type ChassisBox } from '../vehicle/dismount.ts';
+import { pickRearSeat, rearDoor } from '../vehicle/rearAccess.ts';
 import { PLAYER_CAPSULE } from './player.ts';
 
 /** A seat on a bench, with who is in it. */
@@ -38,7 +39,7 @@ export interface RideQuad {
   driverStand?: { x: number, z: number };
   benchStand?: { x: number, z: number };
   bike?: { fallSide: number } | null;
-  physics: { layout?: { chassis?: unknown }, body: { translation(): { y: number } }, collider: unknown };
+  physics: { layout?: { chassis?: ChassisBox | null }, body: R.RigidBody, collider: unknown }; // (the body, left out of the step-off's ray)
   localToWorld(x: number, y: number, z: number): THREE.Vector3;
   setRider(rider: unknown, input: unknown): void;
   holdRev(throttle: number): void;
@@ -66,8 +67,8 @@ export interface GetOnOffGame {
   input: { takeWheelSteps(): void };
   hud: { toast(text: string, seconds?: number): void };
   camera: THREE.Camera;
-  physics: unknown;
-  RAPIER: unknown;
+  physics: R.World;
+  RAPIER: typeof R;
   world: { heightAt(x: number, z: number): number, terrain: { collider: { handle: number } } };
   interaction: { focusPoint?: THREE.Vector3 | null, focused?: { unit?: { quad?: unknown } } | null };
   companions: Girl[];

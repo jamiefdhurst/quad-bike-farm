@@ -1,4 +1,4 @@
-// What the girls say about a sticky starter (vehicle/stickyStarter.js): startStuck (she's starting a vehicle whose starter only clicks
+// What the girls say about a sticky starter (vehicle/stickyStarter.ts): startStuck (she's starting a vehicle whose starter only clicks
 // and doesn't know the fix), startTapStarter (Jess, who has learnt it, rapping it free with relish) and learnedTap (Jess, the moment she
 // has seen you do it enough times). Amy knows what is wrong but never taps it herself. Merged into the main line sets (voiceLines.js,
 // jessLines.js), so they're recorded with the rest.

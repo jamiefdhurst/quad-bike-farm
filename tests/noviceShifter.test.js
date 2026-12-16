@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { NoviceShifter, AutoShifter, grindsGear, DEFAULT_SHIFTER_PARAMS, DEFAULT_NOVICE_PARAMS as N } from '../src/vehicle/autoShifter.js';
+import { NoviceShifter, AutoShifter, grindsGear, DEFAULT_SHIFTER_PARAMS, DEFAULT_NOVICE_PARAMS as N } from '../src/vehicle/autoShifter.ts';
 
 const tops = { 1: 2.4, 2: 4.8, 3: 8.5 };
 const state = (over = {}) => ({ gear: 0, gears: 3, topSpeed: (g) => tops[g], speed: 0, throttle: 0.5, brake: 0, reverse: false, ...over });

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { readTank, gaugeLies, DEFAULT_DIP_PARAMS as P } from '../src/vehicle/tankDip.js';
-import { QuirkSet, DEFAULT_QUIRK_PARAMS } from '../src/vehicle/quirks.js';
+import { readTank, gaugeLies, DEFAULT_DIP_PARAMS as P } from '../src/vehicle/tankDip.ts';
+import { QuirkSet, DEFAULT_QUIRK_PARAMS } from '../src/vehicle/quirks.ts';
 import { AMY_TANK_DIP_LINES } from '../src/npc/tankDipLines.js';
 import { VOICE_LINES as AMY_LINES } from '../src/npc/voiceLines.js';
 import { CONTEXTS } from '../src/input/controlMap.ts';

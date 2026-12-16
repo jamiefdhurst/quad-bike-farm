@@ -8,7 +8,7 @@ import * as THREE from 'three';
 //   unit.userData.setPower(true);       // the display lights (and goes dark again): call it from the dash's update with the radio's state
 //   unit.userData.faceMaterial          // add to the model's cleanMaterials: a cab's inside never gets muddy
 //
-// The sound is the radio's own (vehicle/radio.js); this is only what you see.
+// The sound is the radio's own (vehicle/radio.ts); this is only what you see.
 
 /** The styles there are. `draw(g, W, H, on)` paints the face on a canvas `W` by `H`; `on` is whether the display is lit. */
 export const RADIO_STYLES = {

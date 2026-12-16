@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { LightSwitch, LIGHT_MODES, SIMPLE_LIGHT_MODES, lightLook, lightLamps, DEFAULT_LIGHT_SWITCH_PARAMS as P } from '../src/vehicle/lightSwitch.js';
-import { YAK_SPEC } from '../src/vehicle/quadSpecs.js';
-import { forwardGearShown } from '../src/vehicle/dashState.js';
+import { LightSwitch, LIGHT_MODES, SIMPLE_LIGHT_MODES, lightLook, lightLamps, DEFAULT_LIGHT_SWITCH_PARAMS as P } from '../src/vehicle/lightSwitch.ts';
+import { YAK_SPEC } from '../src/vehicle/quadSpecs.ts';
+import { forwardGearShown } from '../src/vehicle/dashState.ts';
 
 describe('LightSwitch', () => {
   it('starts off and cycles off, dipped, main beam, off', () => {

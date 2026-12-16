@@ -5,7 +5,7 @@
 
 import * as THREE from 'three';
 import { registerTuning, TUNE } from '../core/tuning.ts';
-import { STRENGTH_KINDS } from '../vehicle/strength.js';
+import { STRENGTH_KINDS } from '../vehicle/strength.ts';
 import { deliveryStop } from '../world/deliveryRoute.js';
 import { MoverWatch, MOVER_WATCH_PARAM_RANGES, watchSpot } from './moverWatch.js';
 

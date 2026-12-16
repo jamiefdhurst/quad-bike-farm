@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { OUTFITS, withShirt, cullRays, bodyMesh } from '../src/npc/outfit.js';
-import { QUAD_SPECS } from '../src/vehicle/quadSpecs.js';
+import { QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { buildAllGirls } from './helpers/girlModels.js';
 import { posedPoints } from './helpers/clothesThrough.js';
 import { quickRays } from './helpers/rays.js';

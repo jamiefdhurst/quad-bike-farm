@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { chainLoop, linkPlaces, shownWear, sprocketOutline, teethFor } from '../chainShape.js';
+import { chainLoop, linkPlaces, shownWear, sprocketOutline, teethFor } from '../chainShape.ts';
 import { partMark } from '../partMarks.js';
 
 // A drive chain and its two sprockets for the chain-driven vehicles (#48): toothed sprockets and a chain of plates and rollers that follows

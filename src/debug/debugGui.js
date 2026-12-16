@@ -4,24 +4,24 @@ import { cabMistCover } from '../effects/cabMist.ts';
 import { debugLens } from '../vehicle/glass.ts';
 import GUI from 'lil-gui';
 import { getTuningGroups, exportTuning } from '../core/tuning.ts';
-import { FAULT_KINDS, PLASTIC_PIECES, PLASTIC_WORDS } from '../vehicle/faults.js';
-import { applicableQuirks, featuresOf, bulbLamps } from '../vehicle/quirks.js';
+import { FAULT_KINDS, PLASTIC_PIECES, PLASTIC_WORDS } from '../vehicle/faults.ts';
+import { applicableQuirks, featuresOf, bulbLamps } from '../vehicle/quirks.ts';
 import { categoryOf, sortTuneGroups } from './tuneCategories.js';
 import { buildGirlsTab } from './girlsTab.js';
 import { buildFrameTime } from './frameTimeFolder.js';
 import { setQuirk, setBlownBulb, setBodge, setOddTyre, oddTyreName, setFault, clearFaults, putRight, setCrackedPlastic, setTiedPlastic, problemSummary, quirkLabel, startWarm, switchOff, engineReadouts, setStarterStuck } from './vehicleDebug.js';
 import { netCharge } from '../engine/charging.ts';
 import { sickness, sickEvidence } from '../npc/keepAlive.js';
-import { BRANDS, WHEEL_NAMES } from '../vehicle/tyres.js';
-import { LIGHT_MODES } from '../vehicle/lightSwitch.js';
+import { BRANDS, WHEEL_NAMES } from '../vehicle/tyres.ts';
+import { LIGHT_MODES } from '../vehicle/lightSwitch.ts';
 import { STATIONS } from '../audio/radioStation.ts';
-import { SIGNAL_MODES } from '../vehicle/indicators.js';
-import { DRIVE_MODES } from '../vehicle/driveMode.js';
-import { RANGES, setRange } from '../vehicle/manualDrivetrain.js';
-import { canStick } from '../vehicle/stickyStarter.js';
+import { SIGNAL_MODES } from '../vehicle/indicators.ts';
+import { DRIVE_MODES } from '../vehicle/driveMode.ts';
+import { RANGES, setRange } from '../vehicle/manualDrivetrain.ts';
+import { canStick } from '../vehicle/stickyStarter.ts';
 import { Trace, TRACE_LINES } from './trace.js';
-import { angleName, BLADE_ANGLE_OF } from '../vehicle/snowBlade.js';
-import { chainWheels } from '../vehicle/snowChains.js';
+import { angleName, BLADE_ANGLE_OF } from '../vehicle/snowBlade.ts';
+import { chainWheels } from '../vehicle/snowChains.ts';
 import { addRadioMusic, describeRadioStation, setAllRadios } from '../vehicle/radiosHost.ts';
 import { debugBack, debugLoad, debugUnload } from './loadDebug.ts';
 
@@ -454,7 +454,7 @@ export class DebugGui {
     const bulbs = bulbLamps(u.spec.dashStyle);
     if (bulbs.length) qf.add({ get v() { return unit().quad.quirks.blownLamp ?? 'none'; }, set v(x) { setBlownBulb(unit().quad.quirks, x); } }, 'v', ['none', ...bulbs]).name('blown bulb (which lamp)').listen();
     if (u.quad.canBodge) {
-      // A previous owner's bodges (vehicle/bodges.js): one quad a farm has them all.
+      // A previous owner's bodges (vehicle/bodges.ts): one quad a farm has them all.
       tick(qf, 'bodge: loud exhaust', () => unit().quad.bodges.has('exhaust'), (v) => setBodge(unit().quad, 'exhaust', v));
       tick(qf, 'bodge: light bar (key off only)', () => unit().quad.bodges.has('lightBar'), (v) => setBodge(unit().quad, 'lightBar', v));
       tick(qf, 'light bar switched on', () => unit().quad.bodges.barOn, (v) => { if (unit().quad.bodges.has('lightBar')) unit().quad.bodges.barOn = !!v; });

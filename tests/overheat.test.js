@@ -3,10 +3,10 @@ import { EngineModel } from '../src/engine/engineModel.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
 import { radiatorEffect, pickThermostat, thermostatSticks, hotLevel, flushThermostat, boilingC, boilsOver } from '../src/engine/coolant.ts';
 import { gaugeReading } from '../src/engine/thermal.ts';
-import { lampStates } from '../src/vehicle/dashState.js';
+import { lampStates } from '../src/vehicle/dashState.ts';
 import { pourStep, DEFAULT_COOLANT_BOTTLE_PARAMS } from '../src/items/coolantBottle.ts';
-import { QUAD_SPECS, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } from '../src/vehicle/quadSpecs.js';
-import { tempGaugeFraction, WARM_AT, HOT_FROM } from '../src/vehicle/tempGauge.js';
+import { QUAD_SPECS, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } from '../src/vehicle/quadSpecs.ts';
+import { tempGaugeFraction, WARM_AT, HOT_FROM } from '../src/vehicle/tempGauge.ts';
 import { hotLine, AMY_HEAT_LINES, JESS_HEAT_LINES } from '../src/npc/heatLines.js';
 
 const P = { ...DEFAULT_ENGINE_PARAMS, waterCooled: true };

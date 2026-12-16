@@ -1,5 +1,5 @@
 // Which of two the same she means (#1342). A recorded line names a model ("the Bruin", "the tractor"), so when the farm has two of it she says
-// a few words straight after it to say which: whichOld for the first, whichNew for the one that came after (vehicle/unitIds.js, whichOfTwo;
+// a few words straight after it to say which: whichOld for the first, whichNew for the one that came after (vehicle/unitIds.ts, whichOfTwo;
 // said by companionVoice.whichOf). Merged into the main line sets last (voiceLines.js, jessLines.js), so the banks before them stay as they are.
 
 const line = (cooldown, lines) => ({ cooldown, lines });

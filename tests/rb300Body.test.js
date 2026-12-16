@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { RB300_DECK, RB300_RACKS, RB300_FACE, RB300_CAGE, cagePieces, rearFaceAt, RB300_TAIL_X } from '../src/vehicle/rb300Body.js';
+import { RB300_DECK, RB300_RACKS, RB300_FACE, RB300_CAGE, cagePieces, rearFaceAt, RB300_TAIL_X } from '../src/vehicle/rb300Body.ts';
 import { deckRows, deckY } from '../src/vehicle/farm300Deck.js';
-import { WHEELS } from '../src/vehicle/quadPhysics.js';
-import { QUAD_SPECS } from '../src/vehicle/quadSpecs.js';
+import { WHEELS } from '../src/vehicle/quadPhysics.ts';
+import { QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { BODY_STYLES } from '../src/vehicle/quadModel.js';
 import { rb300NeedleAngle, RB300_DIAL } from '../src/vehicle/dash.js';
 import { buildAllModels } from './helpers/vehicleModels.js';

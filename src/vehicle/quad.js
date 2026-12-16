@@ -1,37 +1,37 @@
 import * as THREE from 'three';
-import { RadioKey } from './radio.js';
+import { RadioKey } from './radio.ts';
 import { stationById } from '../audio/radioStation.ts';
 import { idealAdvance } from '../engine/ignitionTiming.ts';
 import { lampSupply } from '../engine/charging.ts';
 import { buildQuadModel, poseSuspension, setHeadlights, setTaillights, setSignalLamps, poseSignalControls, poseParkBrake } from './quadModel.js';
-import { FuelSystem } from './fuelSystem.js';
-import { QuadPhysics, QUAD_LAYOUT, settledWheels } from './quadPhysics.js';
-import { unscaleAnchors } from './unscaleAnchors.js';
-import { Drivetrain } from './drivetrain.js';
-import { QuirkSet } from './quirks.js';
-import { headlightLook, taillightLevel } from './headlight.js';
-import { Spotlamps } from './spotlamps.js';
+import { FuelSystem } from './fuelSystem.ts';
+import { QuadPhysics, QUAD_LAYOUT, settledWheels } from './quadPhysics.ts';
+import { unscaleAnchors } from './unscaleAnchors.ts';
+import { Drivetrain } from './drivetrain.ts';
+import { QuirkSet } from './quirks.ts';
+import { headlightLook, taillightLevel } from './headlight.ts';
+import { Spotlamps } from './spotlamps.ts';
 import { addSpotlamps, setSpotlamps } from './spotlampModel.js';
-import { Bodges, canBodge } from './bodges.js';
+import { Bodges, canBodge } from './bodges.ts';
 import { addBodges, setBodges } from './bodgeModel.js';
-import { Snorkel } from './snorkel.js';
+import { Snorkel } from './snorkel.ts';
 import { addSnorkel, setSnorkel } from './snorkelModel.js';
-import { SnowBlade } from './snowBlade.js';
+import { SnowBlade } from './snowBlade.ts';
 import { addSnowBlade, setSnowBlade } from './snowBladeModel.js';
-import { SnowChains } from './snowChains.js';
+import { SnowChains } from './snowChains.ts';
 import { addSnowChains, setSnowChains } from './snowChainsModel.js';
-import { LightSwitch, LIGHT_MODES, SIMPLE_LIGHT_MODES, lightLook, lightLamps } from './lightSwitch.js';
+import { LightSwitch, LIGHT_MODES, SIMPLE_LIGHT_MODES, lightLook, lightLamps } from './lightSwitch.ts';
 import { poseBarPod, poseThumbThrottle, POD } from './farm300Controls.js';
-import { Indicators, INDICATOR_PARAMS } from './indicators.js';
-import { Wipers } from './wipers.js';
+import { Indicators, INDICATOR_PARAMS } from './indicators.ts';
+import { Wipers } from './wipers.ts';
 import { poseWipers, poseWiperStalk } from './wiperModel.js';
-import { SeatBelts, BELT_SEATS, beltLampMode, beltLampLit } from './seatBelts.js';
-import { TyreSet } from './tyres.js';
+import { SeatBelts, BELT_SEATS, beltLampMode, beltLampLit } from './seatBelts.ts';
+import { TyreSet } from './tyres.ts';
 import { wearLook, wornTyre } from './detail/tread.js';
 import { frostTexture } from './frostTexture.js';
-import { frostAfter, frostedColour, DEFAULT_FROST_PARAMS } from './seatFrost.js';
-import { ManualDrivetrain, gearLabel } from './manualDrivetrain.js';
-import { AutoShifter, grindsGear } from './autoShifter.js';
+import { frostAfter, frostedColour, DEFAULT_FROST_PARAMS } from './seatFrost.ts';
+import { ManualDrivetrain, gearLabel } from './manualDrivetrain.ts';
+import { AutoShifter, grindsGear } from './autoShifter.ts';
 import { poseTractorControls } from './tractorModel.js';
 import { poseCabControls, poseSeatTips, CRAG_REAR_SEATS } from './cabModel.js';
 import { poseTorDoors, poseTorTailgate } from './torModel.js';
@@ -39,48 +39,48 @@ import { poseCragBackDoor } from './cragModel.js';
 import { poseFinchHatch } from './finchModel.js';
 import { pose309Hatch } from './vauclairModel.js';
 import { poseGriffinHatch } from './griffinModel.js';
-import { Tailgate } from './tailgate.js';
-import { Bonnet, hasBonnet, bonnetActs, Seat } from './bonnet.js';
+import { Tailgate } from './tailgate.ts';
+import { Bonnet, hasBonnet, bonnetActs, Seat } from './bonnet.ts';
 import { poseSeat } from './underSeat.js';
 import { poseBonnet } from './engineBay.js';
-import { DoorSounds } from './doorSounds.js';
+import { DoorSounds } from './doorSounds.ts';
 import { poseCarControls, poseCarSeats } from './carModel.js';
 
 import { poseUtvControls, poseUtvBelts, poseUtvDoors } from './utvModel.js';
 import { poseRangeLever } from './bruinControls.js';
-import { DoorSwing } from './doorSwing.js';
-import { EngineLoad } from './engineLoad.js';
+import { DoorSwing } from './doorSwing.ts';
+import { EngineLoad } from './engineLoad.ts';
 import { waterGulp, deepWaterGulp } from '../engine/water.ts';
-import { AirFilter } from './airFilter.js';
-import { CarbIcing } from './carbIcing.js';
+import { AirFilter } from './airFilter.ts';
+import { CarbIcing } from './carbIcing.ts';
 import { dustLevel } from '../world/dust.js';
-import { CruiseControl } from './cruise.js';
-import { Creep, mayCreep, DEFAULT_CREEP_PARAMS } from './creep.js';
-import { stepPedalKey, DEFAULT_BRAKE_KEY_PARAMS, DEFAULT_THROTTLE_KEY_PARAMS } from './pedalKeys.js';
-import { Bog } from './bog.js';
-import { Sump, hasSump, oilPressureLamp } from './sump.js';
-import { stepHand } from './handLever.js';
-import { chainWear } from './chainShape.js';
-import { Faults, faultKindsFor, clutchSlipping, clutchSlipUnderPower, applyTyreFaults } from './faults.js';
-import { CrashWatch, damageFor, DEFAULT_CRASH_PARAMS, rollImpact } from './crashDamage.js';
+import { CruiseControl } from './cruise.ts';
+import { Creep, mayCreep, DEFAULT_CREEP_PARAMS } from './creep.ts';
+import { stepPedalKey, DEFAULT_BRAKE_KEY_PARAMS, DEFAULT_THROTTLE_KEY_PARAMS } from './pedalKeys.ts';
+import { Bog } from './bog.ts';
+import { Sump, hasSump, oilPressureLamp } from './sump.ts';
+import { stepHand } from './handLever.ts';
+import { chainWear } from './chainShape.ts';
+import { Faults, faultKindsFor, clutchSlipping, clutchSlipUnderPower, applyTyreFaults } from './faults.ts';
+import { CrashWatch, damageFor, DEFAULT_CRASH_PARAMS, rollImpact } from './crashDamage.ts';
 import { PlasticMarks } from './plasticMarks.js';
-import { partsAheadSteps, tyresOf, nextLook } from './partsAhead.js';
-import { toppleLoad } from './topple.js';
-import { BikeLean, DEFAULT_BIKE_PARAMS } from './bikeLean.js';
-import { RiderLean, DEFAULT_RIDER_LEAN_PARAMS } from './riderLean.js';
-import { holdsItself } from './handbrake.js';
-import { BrakeState } from './brakeState.js';
-import { FrozenCable } from './frozenCable.js';
-import { SeatSpring, UpAccel, DEFAULT_SEAT_PARAMS } from './seatRide.js';
-import { DriveSwitch, driveEffects, DEFAULT_DRIVE_PARAMS, stepTransfer } from './driveMode.js';
-import { fuelWaterLevel } from './fuelWater.js';
-import { DEFAULT_DIESEL_WAX_PARAMS, stepWax } from './dieselWax.js';
-import { StickyStarter, DEFAULT_STICKY_PARAMS } from './stickyStarter.js';
-import { DEFAULT_BLEED_PARAMS, runsDry, stepBleed } from './bleeding.js';
-import { strengthEffects, bonusFor } from './strength.js';
-import { reverseAllowed, chokeReach, hasChoke, DEFAULT_CONTROLS_PARAMS } from './controls.js';
+import { partsAheadSteps, tyresOf, nextLook } from './partsAhead.ts';
+import { toppleLoad } from './topple.ts';
+import { BikeLean, DEFAULT_BIKE_PARAMS } from './bikeLean.ts';
+import { RiderLean, DEFAULT_RIDER_LEAN_PARAMS } from './riderLean.ts';
+import { holdsItself } from './handbrake.ts';
+import { BrakeState } from './brakeState.ts';
+import { FrozenCable } from './frozenCable.ts';
+import { SeatSpring, UpAccel, DEFAULT_SEAT_PARAMS } from './seatRide.ts';
+import { DriveSwitch, driveEffects, DEFAULT_DRIVE_PARAMS, stepTransfer } from './driveMode.ts';
+import { fuelWaterLevel } from './fuelWater.ts';
+import { DEFAULT_DIESEL_WAX_PARAMS, stepWax } from './dieselWax.ts';
+import { StickyStarter, DEFAULT_STICKY_PARAMS } from './stickyStarter.ts';
+import { DEFAULT_BLEED_PARAMS, runsDry, stepBleed } from './bleeding.ts';
+import { strengthEffects, bonusFor } from './strength.ts';
+import { reverseAllowed, chokeReach, hasChoke, DEFAULT_CONTROLS_PARAMS } from './controls.ts';
 import { MotWear } from '../farm/mot.ts';
-import { advanceUsage, isNeutral, dashClock, lampStates, keyOnClock } from './dashState.js';
+import { advanceUsage, isNeutral, dashClock, lampStates, keyOnClock } from './dashState.ts';
 
 const REAR_SEATS = Object.keys(CRAG_REAR_SEATS); // a back bench's seats, where a model has one (the 200TDi)
 
@@ -203,9 +203,9 @@ export class Quad {
     this.pushLeft = 0; // seconds since it was last pushed, counting down: the roll watch doesn't blame anyone for a quad being pushed
     this.noHeadlight = noHeadlight; // the lamp is only for show (the yellow and orange): it never lights
     this.steadyLights = steadyLights; // a battery runs the headlight, so it doesn't follow the engine (headlight.js)
-    this.towJam = false; // a trailer on the hook is folded against it: no more reversing into it (vehicle/trailer.js)
-    this.rackLoad = { kg: 0, driveFactor: 1, brakeFactor: 1 }; // what a load on the rear rack takes off the drive and brakes (vehicle/rackLoad.js)
-    this.tow = { driveFactor: 1, brakeFactor: 1 }; // what a trailer on the hook takes off its drive and brakes (vehicle/towing.js)
+    this.towJam = false; // a trailer on the hook is folded against it: no more reversing into it (vehicle/trailer.ts)
+    this.rackLoad = { kg: 0, driveFactor: 1, brakeFactor: 1 }; // what a load on the rear rack takes off the drive and brakes (vehicle/rackLoad.ts)
+    this.tow = { driveFactor: 1, brakeFactor: 1 }; // what a trailer on the hook takes off its drive and brakes (vehicle/towing.ts)
     this.wheelShake = wheelShake; // how much of the body's vibration the wheels share (the tractor's shake more than the quads', which share about 0.6 of it)
     this.scale = scale; // 1, or smaller for the kids' quad: the model and the physics chassis both shrink by this
     this.world = world;
@@ -1109,7 +1109,7 @@ export class Quad {
     let brake = this.brake * p.maxBrake * this.tow.brakeFactor * this.rackLoad.brakeFactor * this.brakes.grip * this.faults.brakeFactor; // wet brakes barely bite until they dry
     // Someone at the controls with nothing pressed and stopped: it holds itself, unless it's an automatic on a steep slope, which rolls back.
     // With nobody on it (and not carrying on by itself) it only holds if the parking brake was set, or it rolls off down a slope; the tractor
-    // still holds itself. Not while it's being winched (vehicle/handbrake.js).
+    // still holds itself. Not while it's being winched (vehicle/handbrake.ts).
     const attended = !!(this.input || this.ghost || this.driver || this.creeping);
     const idle = holdsItself({ towed: this.towed, attended, throttle: throttleInput, speed: fwd, parkBrake: this.parkBrake, tractor: this.tractor, manual: this.manual, climb: this.climb }, p.selfHoldSlope);
     if (this.driver) this.parkBrake = false; // she takes it off before she sets off
@@ -1210,7 +1210,7 @@ export class Quad {
       this.bog.shove(dt);
       if (!this.bog.stuck) this.physics.pushAlong(this.pushDir * this.controlsParams.pushSpeed, dt);
     }
-    // Whoever's aboard, sat up on it, leans it further over on a slope (vehicle/topple.js).
+    // Whoever's aboard, sat up on it, leans it further over on a slope (vehicle/topple.ts).
     const load = toppleLoad(p, { front: !!(this.rider || this.driver), back: !!(this.passenger || this.backRider) });
     if (load > 0) this.physics.topple(load, dt);
     if (this.bike) this.physics.rollTorque(this.bike.out.rollTorque, dt);

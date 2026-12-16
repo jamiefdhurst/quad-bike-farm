@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { holdOn, askOff, releaseCollected, dropCollected, stillHeld } from '../src/farm/collectionJoin.ts';
-import { BigFleet } from '../src/vehicle/bigFleet.js';
+import { BigFleet } from '../src/vehicle/bigFleet.ts';
 
 /**
  * A stand-in game holding a sold Bruin (or a Hartley, `big`) in every list the real one does: units, the girls' list or `bigs`, its prompt and a prompt on one of

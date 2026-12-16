@@ -8,7 +8,7 @@ import { EngineAudio, type AudioHub } from './engineAudio.ts';
 import { DEFAULT_AUDIO_PARAMS } from './audioParams.ts';
 import { doorSamples, DOOR_PROFILES } from './doorSamples.ts';
 import { rideBuffers, type RideBuffers } from './rideAudio.ts';
-import { CRAG_SPEC } from '../vehicle/quadSpecs.js';
+import { CRAG_SPEC } from '../vehicle/quadSpecs.ts';
 import { VanDriver } from '../world/vanEngine.js';
 import { built, liveContext, type Where } from './soundHub.ts';
 

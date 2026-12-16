@@ -18,7 +18,7 @@ export const DEFAULT_DRAG_PARAMS = {
   blipPause: 1.2, // seconds she waits before the first, so you have noticed her
   blipWait: 8, // seconds after the last blip you have to blip back
   blipFrom: 0.15, // your throttle has to be below this and then go above `blipSnap` within `blipRise` seconds to count as a blip
-  blipSnap: 0.3, // (the throttle key opens gradually, vehicle/pedalKeys.js, so a blip is a rise, not a jump in one frame)
+  blipSnap: 0.3, // (the throttle key opens gradually, vehicle/pedalKeys.ts, so a blip is a rise, not a jump in one frame)
   blipRise: 0.6,
   jessChooses: 0.6, // chance it's Jess, not Amy, when you ask from the line
   nearStrip: 12, // metres from the start line you count as there to ask

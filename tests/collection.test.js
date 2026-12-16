@@ -6,10 +6,10 @@ import { dealCollection, collectHold, bringPath, alongPath, Loading, WAIT_LINES 
 import { Market, DEFAULT_MARKET_PARAMS, withoutSold, withBought, unitIdOf } from '../src/farm/classifieds.ts';
 import { CollectionHost } from '../src/world/collectionHost.js';
 import { wheelSpan } from '../src/world/deliveryHost.js';
-import { QUAD_LAYOUT } from '../src/vehicle/quadPhysics.js';
+import { QUAD_LAYOUT } from '../src/vehicle/quadPhysics.ts';
 import { visitPlaces, DEFAULT_TRAFFIC_PARAMS } from '../src/world/traffic.js';
 import { LAYOUT, LORRY_PLAN, fromPlan } from '../src/world/layout.js';
-import { QUAD_SPECS } from '../src/vehicle/quadSpecs.js';
+import { QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { createRandom } from '../src/core/random.ts';
 
 const regulars = QUAD_SPECS.map((s) => s.id);

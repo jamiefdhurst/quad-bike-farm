@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { towLoad, towEffect, DEFAULT_TOW_PARAMS as P } from '../src/vehicle/towing.js';
+import { towLoad, towEffect, DEFAULT_TOW_PARAMS as P } from '../src/vehicle/towing.ts';
 
 describe('towing', () => {
   it('weighs the trailer, the girl and what is loaded', () => {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { CrankHandle, DEFAULT_CRANK_PARAMS } from '../src/vehicle/crankHandle.js';
+import { CrankHandle, DEFAULT_CRANK_PARAMS } from '../src/vehicle/crankHandle.ts';
 import { createRandom } from '../src/core/random.ts';
 
 describe('the starting handle', () => {

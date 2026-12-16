@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { EngineModel, EngineState } from '../src/engine/engineModel.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
-import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.js';
-import { ManualDrivetrain, DEFAULT_GEARBOX_PARAMS } from '../src/vehicle/manualDrivetrain.js';
-import { HARTLEY_SPEC } from '../src/vehicle/quadSpecs.js';
-import { FuelSystem, DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.js';
+import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.ts';
+import { ManualDrivetrain, DEFAULT_GEARBOX_PARAMS } from '../src/vehicle/manualDrivetrain.ts';
+import { HARTLEY_SPEC } from '../src/vehicle/quadSpecs.ts';
+import { FuelSystem, DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.ts';
 import { DASH_STYLES } from '../src/vehicle/dash.js';
 import { existsSync } from 'node:fs';
 import { AUDIO_PARAM_RANGES } from '../src/audio/audioParams.ts';

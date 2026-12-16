@@ -13,15 +13,16 @@ import { walkRound, type DEFAULT_WALK_PARAMS } from '../npc/walkRound.js';
 import { greaseHands, DEFAULT_MUDDY_PARAMS } from '../npc/muddiness.js';
 import { walkRoundLow, DEFAULT_LOW_LOOK_PARAMS, LOW_LOOK_PARAM_RANGES } from '../npc/lookingLow.js';
 import { WONT_LINE } from '../npc/wontRide.js';
-import { readTank, gaugeLies, type DEFAULT_DIP_PARAMS } from '../vehicle/tankDip.js';
-import type { DEFAULT_SUMP_PARAMS } from '../vehicle/sump.js';
-import { OilCheck, TankCheck, OIL_KEY, TANK_KEY, torchOn, jessHears } from '../vehicle/dipCheck.js';
+import { readTank, gaugeLies, type DEFAULT_DIP_PARAMS } from '../vehicle/tankDip.ts';
+import type { DEFAULT_SUMP_PARAMS } from '../vehicle/sump.ts';
+import { OilCheck, TankCheck, OIL_KEY, TANK_KEY, torchOn, jessHears } from '../vehicle/dipCheck.ts';
 import { DipView } from './dipView.ts';
-import { featuresOf } from '../vehicle/quirks.js';
+import { featuresOf } from '../vehicle/quirks.ts';
 import { placeOnShelf } from '../world/bottleShelf.js';
 import { barnFrame, barnLocal } from '../world/barn.js';
 import { BOTTLE_NAMES } from './bottle.ts';
-import { BONNET_PARAMS, BONNET_PARAM_RANGES, HELD_ACTS, atFront, bonnetPress, bonnetPrompt, engineAccess, whoShouts, SEAT_PARAMS, SEAT_PARAM_RANGES, atBack, seatAccess, seatPress, seatPrompt, seatRideBlock, bedAccess, bedPrompt, bedPress } from '../vehicle/bonnet.js';
+import { BONNET_PARAMS, BONNET_PARAM_RANGES, HELD_ACTS, atFront, bonnetPress, bonnetPrompt, engineAccess, whoShouts, SEAT_PARAMS, SEAT_PARAM_RANGES, atBack, seatAccess, seatPress, seatPrompt, seatRideBlock, bedAccess, bedPrompt, bedPress, type Bonnet, type Seat } from '../vehicle/bonnet.ts';
+import type { UtvBed } from '../vehicle/utvBed.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { BAY, bayKind } from '../vehicle/engineBay.js';
 import type { GroundSpot, PlacedItem } from './itemShapes.ts';
@@ -44,7 +45,7 @@ const ACTS_HELD: Record<string, string | undefined> = HELD_ACTS;
 const WONT_LINES: Record<string, string> = WONT_LINE;
 const BAYS: Record<string, { face: number }> = BAY;
 
-/** A four-stroke's sump, as the dipstick and Amy read it (vehicle/sump.js). */
+/** A four-stroke's sump, as the dipstick and Amy read it (vehicle/sump.ts). */
 interface Sump {
   level: number;
   tooMuch: boolean;
@@ -52,15 +53,6 @@ interface Sump {
   drain(dt: number): unknown;
   pour(dt: number): number;
   fill(): unknown;
-}
-
-/** A bonnet, a lifting seat or a tipping bed (vehicle/bonnet.js): open or shut, what is under it, and its tunings. */
-interface Lid<P = object> {
-  open: boolean;
-  up?: boolean;
-  acts: string[];
-  p: P;
-  toggle(): void;
 }
 
 /** A quad, as the tools read it. */
@@ -75,9 +67,9 @@ export interface ToolQuad {
   quirks: Set<string>;
   tyres: object;
   faults: object;
-  bonnet?: Lid<typeof BONNET_PARAMS> | null;
-  liftSeat?: Lid<typeof SEAT_PARAMS> | null;
-  tipBed?: Lid | null;
+  bonnet?: Bonnet | null; // a bonnet, a lifting seat or a tipping bed (vehicle/bonnet.ts, vehicle/utvBed.ts)
+  liftSeat?: Seat | null;
+  tipBed?: UtvBed | null;
   physics?: { rollTorque?: (torque: number, seconds: number) => void };
   tractor?: unknown;
   bike?: unknown;
@@ -179,7 +171,7 @@ type Dip =
 
 /** Where you stand at a bonnet: the bonnet, whether at its front, and what is in your hands. */
 interface AtBonnet {
-  bonnet: Lid<typeof BONNET_PARAMS> | null;
+  bonnet: Bonnet | null;
   front: boolean;
   held: string | null;
 }
@@ -197,8 +189,8 @@ export class ToolsHost {
   declare satIn: ToolUnit | null | undefined;
 
   constructor(game: ToolsGame) {
-    registerTuning(TUNE.driving, 'Bonnet', BONNET_PARAMS, BONNET_PARAM_RANGES); // the Tor's and the Crag's, shared (vehicle/bonnet.js)
-    registerTuning(TUNE.driving, 'Quad seat', SEAT_PARAMS, SEAT_PARAM_RANGES); // every four-wheeled quad's, shared (vehicle/bonnet.js, #922)
+    registerTuning(TUNE.driving, 'Bonnet', BONNET_PARAMS, BONNET_PARAM_RANGES); // the Tor's and the Crag's, shared (vehicle/bonnet.ts)
+    registerTuning(TUNE.driving, 'Quad seat', SEAT_PARAMS, SEAT_PARAM_RANGES); // every four-wheeled quad's, shared (vehicle/bonnet.ts, #922)
     this.g = game;
     this.view = new DipView(game.camera); // the dipstick and the tank's neck in front of you, built with the game (#1806)
     // Getting down to look: by a wheel, under the engine, at the bowl (npc/lookingLow.js, #197), and Amy's walk-round before she gets on.
@@ -660,7 +652,7 @@ export class ToolsHost {
   }
 
   /** At the Yak with the toolbox in your hands (#924): { bed, held }, its bed (null on anything else, or riding) and what you hold. */
-  atBed(unit: ToolUnit): { bed: Lid | null, held: 'toolbox' | null } {
+  atBed(unit: ToolUnit): { bed: UtvBed | null, held: 'toolbox' | null } {
     const quad = unit.quad;
     if (!quad.tipBed || this.g.player.isRiding || quad.isTipped || quad.driver || quad.rider) return { bed: null, held: null }; // (as atBonnet: someone at the wheel comes first)
     return { bed: quad.tipBed, held: this.g.toolbox.held ? 'toolbox' : null };
@@ -680,7 +672,7 @@ export class ToolsHost {
    * Stood by a quad's seat (#922): { seat, back, held }, the seat (null on anything without one, while riding, or with it tipped or someone
    * on it), whether you stand at its back, and what is in your hands ('battery', 'booster', 'other' or null).
    */
-  atSeat(unit: ToolUnit): { seat: Lid<typeof SEAT_PARAMS> | null, back: boolean, held: string | null } {
+  atSeat(unit: ToolUnit): { seat: Seat | null, back: boolean, held: string | null } {
     const quad = unit.quad;
     const L = quad.model.userData.seatLift;
     if (!quad.liftSeat || !L || this.g.player.isRiding || quad.isTipped || quad.driver || quad.rider || quad.passenger) return { seat: null, back: false, held: null };

@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { walkRound, DEFAULT_WALK_PARAMS as P, WALK_FINDINGS } from '../src/npc/walkRound.js';
 import { AMY_WALK_LINES } from '../src/npc/walkLines.js';
 import { VOICE_LINES as AMY_LINES } from '../src/npc/voiceLines.js';
-import { Faults } from '../src/vehicle/faults.js';
-import { TyreSet } from '../src/vehicle/tyres.js';
+import { Faults } from '../src/vehicle/faults.ts';
+import { TyreSet } from '../src/vehicle/tyres.ts';
 
 const always = () => 0;
 const never = () => 0.99;

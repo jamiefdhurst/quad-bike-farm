@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { EngineModel } from '../src/engine/engineModel.ts';
-import { FuelSystem, DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.js';
+import { FuelSystem, DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.ts';
 import { doseStep } from '../src/items/antiGelBottle.ts';
-import { DEFAULT_DIESEL_WAX_PARAMS as P, DIESEL_WAX_PARAM_RANGES, waxWeather, dealWax, stepWax, pourAntiGel, waxText } from '../src/vehicle/dieselWax.js';
+import { DEFAULT_DIESEL_WAX_PARAMS as P, DIESEL_WAX_PARAM_RANGES, waxWeather, dealWax, stepWax, pourAntiGel, waxText } from '../src/vehicle/dieselWax.ts';
 
 const run = (wax, seconds, ctx) => {
   for (let i = 0; i < seconds; i++) wax = stepWax(wax, 1, ctx, P);

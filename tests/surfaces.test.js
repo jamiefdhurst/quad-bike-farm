@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { surfaceFeel, DEFAULT_SURFACE_PARAMS as S } from '../src/world/surfaces.js';
-import { squealLevel, slipAngle, DEFAULT_SQUEAL_PARAMS as Q } from '../src/vehicle/tyreSqueal.js';
+import { squealLevel, slipAngle, DEFAULT_SQUEAL_PARAMS as Q } from '../src/vehicle/tyreSqueal.ts';
 
 describe('how the ground feels', () => {
   it('leaves grass as it was', () => {

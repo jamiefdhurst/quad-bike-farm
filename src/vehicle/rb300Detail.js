@@ -6,7 +6,7 @@ import { boltsMesh } from './detail/fixings.js';
 import { cableGeometry } from './detail/cables.js';
 import { cableTies } from './detail/cableTies.js';
 import { decalMesh, MAKER_FOR } from './detail/decals.js';
-import { RB300_DECK, RB300_FACE, RB300_CAGE, RB300_RACKS, RB300_TAIL_X, cagePieces, rearFaceAt } from './rb300Body.js';
+import { RB300_DECK, RB300_FACE, RB300_CAGE, RB300_RACKS, RB300_TAIL_X, cagePieces, rearFaceAt } from './rb300Body.ts';
 
 // The green quad's finer detail (TODO 90), from the shared kit and the photos in `.scratch/quads/ridgeback-quad/`: the grey nose cage
 // round two square headlights, the slatted grille and its badge, the winch's housing and roller fairlead, the tail lamp panel, the tow

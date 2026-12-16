@@ -3,7 +3,7 @@
 // than Amy. When you come back she says so; if you take too long she gives up and gets off. Pure logic: the game says whether she is
 // sat on the running quad and where you are; this says when she revs, toots, speaks and gives up.
 
-import { hasChoke } from '../vehicle/controls.js';
+import { hasChoke } from '../vehicle/controls.ts';
 
 /**
  * Sets the little choke and throttle she keeps on a cold engine she's sat in, or it dies on her. An injected engine has no choke to pull and

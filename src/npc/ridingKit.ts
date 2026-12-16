@@ -14,13 +14,13 @@ import { CAB_STAND, CRAG_REAR_STAND, CRAG_REAR_SEATS } from '../vehicle/cabModel
 import { CARS, CAR_STAND } from '../vehicle/carModel.js';
 import { HarrowTrailer, DEFAULT_HARROW_TRAILER_PARAMS, HARROW_TRAILER_PARAM_RANGES } from '../vehicle/harrowTrailer.js';
 import { HayTrailer } from '../vehicle/hayTrailer.js';
-import { DEFAULT_REAR_ACCESS_PARAMS, REAR_ACCESS_PARAM_RANGES } from '../vehicle/rearAccess.js';
+import { DEFAULT_REAR_ACCESS_PARAMS, REAR_ACCESS_PARAM_RANGES } from '../vehicle/rearAccess.ts';
 import { SprayerTrailer, SPRAYER_PARAM_RANGES } from '../vehicle/sprayerTrailer.js';
-import { Tailgate, TAILGATE_PARAM_RANGES } from '../vehicle/tailgate.js';
+import { Tailgate, TAILGATE_PARAM_RANGES } from '../vehicle/tailgate.ts';
 import { TipTrailer, TIP_TRAILER_PARAM_RANGES } from '../vehicle/tipTrailer.js';
-import { DEFAULT_TOW_PARAMS, TOW_PARAM_RANGES } from '../vehicle/towing.js';
+import { DEFAULT_TOW_PARAMS, TOW_PARAM_RANGES } from '../vehicle/towing.ts';
 import { TractorMount } from '../vehicle/tractorMount.js';
-import { UtvBed, UTV_BED_PARAM_RANGES, DEFAULT_UTV_BED_PARAMS } from '../vehicle/utvBed.js';
+import { UtvBed, UTV_BED_PARAM_RANGES, DEFAULT_UTV_BED_PARAMS } from '../vehicle/utvBed.ts';
 import { UtvMount } from '../vehicle/utvMount.js';
 import { DEFAULT_HAYSEAT_PARAMS } from './companionHayRide.js';
 import { DEFAULT_MOVE_PARAMS } from './companionMoves.js';
@@ -125,7 +125,7 @@ export function buildRides(game: RidingKitGame): Rides {
   for (const c of game.companions) Object.assign(c, moves);
   // The tractor's wheel arch a girl sits up on (vehicle/tractorMount.js); the tractor is built above, and her ride is a feature (npc/mudguardFeature.ts).
   for (const b of game.bigs.all('tractor')) if (b.unit) b.mount = new TractorMount(b.unit.quad, ground);
-  // Each UTV's tipping bed, and the girls in its seats and bed (vehicle/utvBed.js, npc/utvRide.js, vehicle/utvMount.js), tuned as one.
+  // Each UTV's tipping bed, and the girls in its seats and bed (vehicle/utvBed.ts, npc/utvRide.js, vehicle/utvMount.js), tuned as one.
   const utvBedParams = { ...DEFAULT_UTV_BED_PARAMS };
   registerTuning(TUNE.driving, 'Yak bed', utvBedParams, UTV_BED_PARAM_RANGES);
   const utvRideParams = { ...DEFAULT_UTV_RIDE_PARAMS };

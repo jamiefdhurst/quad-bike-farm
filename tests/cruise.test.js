@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { CruiseControl } from '../src/vehicle/cruise.js';
-import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.js';
+import { CruiseControl } from '../src/vehicle/cruise.ts';
+import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.ts';
 
 // A crude bike: throttle pushes, drag and rolling resistance hold it back, so
 // some steady part throttle is needed to hold a speed.

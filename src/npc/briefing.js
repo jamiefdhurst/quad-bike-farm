@@ -30,7 +30,7 @@ export function weatherSituation(weather) {
 
 /**
  * The quad most worth a warning: the one whose worst started fault is highest, if it is at least `from`. `faults` is { specId: faults } where
- * each has `started[kind]` and `levels[kind]` (vehicle/faults.js); returns the spec id or null.
+ * each has `started[kind]` and `levels[kind]` (vehicle/faults.ts); returns the spec id or null.
  */
 export function worstTrouble(faults, kinds, from) {
   let best = null;

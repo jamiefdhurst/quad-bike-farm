@@ -5,11 +5,11 @@ import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
 import { PondIce, RiverIce, IceSet, farmPonds, farmRivers, DEFAULT_POND_ICE_PARAMS, DEFAULT_RIVER_ICE_PARAMS, RIVER_MIDDLE } from '../src/world/pondIce.js';
 import { PuddleIce, DEFAULT_PUDDLE_ICE_PARAMS } from '../src/world/puddleIce.js';
-import { QuadPhysics, QUAD_LAYOUT } from '../src/vehicle/quadPhysics.js';
-import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.js';
+import { QuadPhysics, QUAD_LAYOUT } from '../src/vehicle/quadPhysics.ts';
+import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
 import { waterGulp } from '../src/engine/water.ts';
-import { BrakeState } from '../src/vehicle/brakeState.js';
+import { BrakeState } from '../src/vehicle/brakeState.ts';
 
 // Ice on the farm's ponds and on the edges of its river and stream (#248), on the real farm's water.
 

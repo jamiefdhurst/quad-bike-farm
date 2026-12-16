@@ -3,7 +3,7 @@ import { LAYOUT } from '../src/world/layout.js';
 
 import { createTerrainHeight } from '../src/world/terrainHeight.js';
 import { Track } from '../src/world/track.js';
-import { bogGrip, DEFAULT_BOG_PARAMS } from '../src/vehicle/bog.js';
+import { bogGrip, DEFAULT_BOG_PARAMS } from '../src/vehicle/bog.ts';
 
 const two = LAYOUT;
 const heights = createTerrainHeight(two, new Track(two.trackPoints));

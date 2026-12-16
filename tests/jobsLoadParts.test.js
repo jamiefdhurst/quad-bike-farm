@@ -5,7 +5,7 @@ import { LAYOUT } from '../src/world/layout.js';
 import { DEFAULT_FARM_PARAMS } from '../src/farm/farmSave.ts';
 import { DEFAULT_SHOW_PARAMS } from '../src/farm/showDay.ts';
 import { DEFAULT_MARKET_PARAMS } from '../src/farm/classifieds.ts';
-import { QUAD_SPECS } from '../src/vehicle/quadSpecs.js';
+import { QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { setUpFuel } from '../src/items/fuelHost.ts';
 import { setUpTowKit } from '../src/items/towKitHost.ts';
 import { setUpToolbox, setUpBench, setUpBenchKit, addBenchPrompts } from '../src/workshop/benchHost.ts';

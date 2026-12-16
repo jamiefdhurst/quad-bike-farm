@@ -6,7 +6,7 @@ import { sourceFiles as srcFiles } from '../tools/sourceFiles.mjs';
 
 // Files where `g` is not the game, with why. The game's own `g` is a parameter or `this.g` in a host, and the debug and console code is handed it.
 const LEFT_OUT = {
-  'vehicle/quadLoad.js': '`g` is the ramp\'s geometry (footZ, rearZ, bedY)',
+  'vehicle/quadLoad.ts':'`g` is the ramp\'s geometry (footZ, rearZ, bedY)',
   'debug/tuneCategories.js': '`g` is a group of tuning values',
 };
 

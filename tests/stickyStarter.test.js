@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { StickyStarter, StuckHelp, TrickLearner, dealSticky, canStick, DEFAULT_STICKY_PARAMS } from '../src/vehicle/stickyStarter.js';
+import { StickyStarter, StuckHelp, TrickLearner, dealSticky, canStick, DEFAULT_STICKY_PARAMS } from '../src/vehicle/stickyStarter.ts';
 import { EngineModel } from '../src/engine/engineModel.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
 

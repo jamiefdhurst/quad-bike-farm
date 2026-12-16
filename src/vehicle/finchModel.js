@@ -14,7 +14,7 @@ import { buildWiper } from './detail/fittings.js';
 import { markGlass } from './wiperModel.js';
 import { buildRadio } from './detail/radios.js';
 import { BAY, buildCarBonnet, buildCarBay, bayMaterials } from './engineBay.js';
-import { FINCH_BODY, FINCH_DOOR, FINCH_HATCH, FINCH_TAIL_LAMP, FINCH_BOOT, FINCH_TYRE_W, FINCH_RIDE_LIFT, FINCH_ARCH } from './finchBody.js';
+import { FINCH_BODY, FINCH_DOOR, FINCH_HATCH, FINCH_TAIL_LAMP, FINCH_BOOT, FINCH_TYRE_W, FINCH_RIDE_LIFT, FINCH_ARCH } from './finchBody.ts';
 
 // The Finch at its real size (TODO 102), built from finchBody.js's numbers after the photos. Driven by Quad through the same named parts as the
 // the Tor's and Crag's (carModel.js: steeringColumn > handlebars, dash, gearLever, parkBrakeLever, chokeKnob, seatBack_driver and seatBack_left that tip,

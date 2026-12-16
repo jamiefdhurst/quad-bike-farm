@@ -44,7 +44,7 @@ export const ROAD_PARAM_RANGES = {
   sheetRuns: [1, 6, 1],
 };
 
-/** A quad's spec, as the rolling road reads it (vehicle/quadSpecs.js): its stock figure and the range its full revs are dealt from. */
+/** A quad's spec, as the rolling road reads it (vehicle/quadSpecs.ts): its stock figure and the range its full revs are dealt from. */
 export interface RoadSpec { stockBhp: number, topRpmRange?: number[] }
 /** One point on the curve. */
 export interface RoadPoint { rpm: number, bhp: number }

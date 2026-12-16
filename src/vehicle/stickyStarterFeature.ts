@@ -4,7 +4,7 @@
 // Tested on a stand-in game in tests/faultFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
-import { StuckHelp, DEFAULT_STICKY_PARAMS } from './stickyStarter.js';
+import { StuckHelp, DEFAULT_STICKY_PARAMS } from './stickyStarter.ts';
 
 interface Point { x: number; z: number; distanceTo(p: Point): number }
 interface StickyQuad {

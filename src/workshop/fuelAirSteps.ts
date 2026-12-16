@@ -3,8 +3,8 @@
 // steps done by hand on the vehicle (handJob.js), from the bench menu or the toolbox in the yard. The air filter's is #1462's own job.
 // Kept apart from benchJobs.js, which takes the definitions and what each leaves.
 
-import { airText } from '../vehicle/bleeding.js';
-import { hasCarb } from '../vehicle/faults.js';
+import { airText } from '../vehicle/bleeding.ts';
+import { hasCarb } from '../vehicle/faults.ts';
 import type { FinishedJob, JobDef, JobTarget, Turner } from './jobShapes.ts';
 
 /** The jobs, in the order the bench menu lists them. */

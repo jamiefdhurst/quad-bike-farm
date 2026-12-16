@@ -6,7 +6,7 @@ import { coplanarOverlaps } from './helpers/coplanar.js';
 import { quickRays } from './helpers/rays.js';
 import { measureModel, proportionErrors, REAL_SIZES, TRAILER_SIZES, PROPORTION_TOLERANCE } from '../src/vehicle/detail/realSizes.js';
 import { REAL_NAMES } from '../src/vehicle/detail/decals.js';
-import { SCENERY_NAMES } from '../src/vehicle/names.js';
+import { SCENERY_NAMES } from '../src/vehicle/names.ts';
 
 // The vehicle mover's pickup and tilt-bed trailer (#1345): every feature of the issue's Looks like list is there by name, both are the size of the real kinds, the
 // trailer sits on the pickup's ball, every tyre is on the ground, a vehicle strapped on stands on the deck held by a strap over each tyre, and nothing is see-through.

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { buildFinchModel, poseFinchHatch } from '../src/vehicle/finchModel.js';
 import { poseTorDoors } from '../src/vehicle/torModel.js';
 import { poseCarControls } from '../src/vehicle/carModel.js';
-import { FINCH_BODY, FINCH_RIDE_LIFT, FINCH_DOOR, FINCH_HATCH } from '../src/vehicle/finchBody.js';
+import { FINCH_BODY, FINCH_RIDE_LIFT, FINCH_DOOR, FINCH_HATCH } from '../src/vehicle/finchBody.ts';
 
 const LIFT = FINCH_RIDE_LIFT; // the body stands this far up on its wheels: world y is the numbers' y plus this
 import { carLayout } from '../src/vehicle/carModel.js';

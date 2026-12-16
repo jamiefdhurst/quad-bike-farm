@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { TrailerMotion } from './trailer.js';
+import { TrailerMotion } from './trailer.ts';
 import { TrailerCoat } from '../effects/trailerCoat.ts';
-import { UtvBed, DEFAULT_UTV_BED_PARAMS } from './utvBed.js';
+import { UtvBed, DEFAULT_UTV_BED_PARAMS } from './utvBed.ts';
 import { TRACTOR_GROUND_OFFSET } from './tractorModel.js';
 import { GROUND_OFFSET } from './quad.js';
-import { TrailerObstacle, TIP_TRAILER_FOOTPRINT } from './trailerObstacle.js';
+import { TrailerObstacle, TIP_TRAILER_FOOTPRINT } from './trailerObstacle.ts';
 import { WoodLoad, WOOD_FLOORS } from '../items/woodLoad.ts';
 import { buildTipTrailerModel, poseTipTrailer, TIP_TRAILER_SPEC, TIP_STAND, CARGO_SPOTS, CARGO_YAWS, CARGO_YAW } from './tipTrailerModel.js';
 
@@ -45,7 +45,7 @@ export function canTow(quad) {
 }
 
 /**
- * The little tipping trailer in the yard: its model, its motion (vehicle/trailer.js), its tub (the UTV's tipping logic in utvBed.js) and
+ * The little tipping trailer in the yard: its model, its motion (vehicle/trailer.ts), its tub (the UTV's tipping logic in utvBed.js) and
  * what's in it. Not a physics body: it follows the hitch, so it can't flip a quad or be driven into. The same face as the bale trailer
  * and the UTV's seats (`model`, `motion`, `slots`, `standPoint`, `freeSlot`) so a girl can climb in and sit (npc/companionHayRide.js).
  */
@@ -77,7 +77,7 @@ export class TipTrailer {
 
   ground = (x, z) => this.world.groundHeightAt(x, z); // the drawn ground its wheels roll on, off the 1 m grid (#1782)
 
-  /** Gives it a box the girls' probes can hit (vehicle/trailerObstacle.js). */
+  /** Gives it a box the girls' probes can hit (vehicle/trailerObstacle.ts). */
   addObstacle(physics, RAPIER) {
     this.obstacle = new TrailerObstacle({ physics, RAPIER, footprint: TIP_TRAILER_FOOTPRINT });
     this.obstacle.sync(this.motion);

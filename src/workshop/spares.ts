@@ -1,7 +1,7 @@
 // The spares shelf in the barn: plugs, inner tubes, drive belts, jets, pistons and rings, and the shed jobs' gaskets, bearings and valve cores are counted, a job that fits one uses it up, and
 // when the shelf is bare you order more, which the post van brings (the parcel is left at the barn door, as any other). Pure, tested.
 
-import { TYRE_SIZES, TYRE_SIZE_IDS, tyrePart } from '../vehicle/tyres.js';
+import { TYRE_SIZES, TYRE_SIZE_IDS, tyrePart } from '../vehicle/tyres.ts';
 import { isFiniteNumber, isObjectLike, prop } from '../core/saveData.ts';
 
 /** A part as the shelf and the toasts say it, one and many; a tyre's names its size. */
@@ -11,7 +11,7 @@ export interface PartWords {
   tyre?: string;
 }
 
-/** An engine out of its vehicle, standing by the shelf (vehicle/engineSwap.js): its family and its numbers, and whatever else it was. */
+/** An engine out of its vehicle, standing by the shelf (vehicle/engineSwap.ts): its family and its numbers, and whatever else it was. */
 export interface SpareEngine {
   family: string;
   params: object;
@@ -143,7 +143,7 @@ export class Spares {
     this.ordered = {}; // part -> how many are on order
     this.waiting = {}; // part -> how many are in the parcel at the barn door
     this.due = null; // seconds until the van sets off for the order, or null when none is waiting to go
-    this.engines = []; // engines out of their quads, standing on the floor by the shelf (vehicle/engineSwap.js): not parts you can order
+    this.engines = []; // engines out of their quads, standing on the floor by the shelf (vehicle/engineSwap.ts): not parts you can order
   }
 
   count(id: string): number {

@@ -4,8 +4,8 @@
 // runtime: every line that names a quad is written out once for the model's name and once for each possible nickname
 // (`expandQuadLines`), and the game picks the version for this game's names. Pure logic.
 
-import { thePhrase } from '../vehicle/names.js';
-import { modelOf } from '../vehicle/unitIds.js';
+import { thePhrase } from '../vehicle/names.ts';
+import { modelOf } from '../vehicle/unitIds.ts';
 
 // The quads that had their lines recorded first, and the ones added since: a new quad's lines are written out after all the others (`expandQuadLines`
 // with `LATE_QUAD_IDS`) and merged last in voiceLines.js and jessLines.js, so the banks before them keep their packing.

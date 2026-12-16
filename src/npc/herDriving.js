@@ -9,7 +9,7 @@
 // use in place of a rider's keys. Obstacles come from a probe callback, so the
 // game can answer with raycasts and tests with anything.
 
-import { hasChoke } from '../vehicle/controls.js';
+import { hasChoke } from '../vehicle/controls.ts';
 import { settleBoost, boostFactor } from './tarmac.js';
 import { StartingAttempt, DEFAULT_STARTING_PARAMS } from './startingAttempt.js';
 import { TractorStartAttempt } from './tractorStart.js';

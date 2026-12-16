@@ -1,8 +1,8 @@
 // Water in the fuel cans as a feature (#1890, from game.js): a can left out in the rain, not in your hand or on a rack and not under cover,
-// collects water (vehicle/fuelWater.js). Tested on a stand-in game in tests/kitFeatures.test.js.
+// collects water (vehicle/fuelWater.ts). Tested on a stand-in game in tests/kitFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
-import { stepCanWater, type DEFAULT_FUEL_WATER_PARAMS } from '../vehicle/fuelWater.js';
+import { stepCanWater, type DEFAULT_FUEL_WATER_PARAMS } from '../vehicle/fuelWater.ts';
 
 interface FuelCan {
   model: { position: { x: number, z: number } };

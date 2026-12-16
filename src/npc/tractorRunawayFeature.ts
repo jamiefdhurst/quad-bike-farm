@@ -1,5 +1,5 @@
 // The tractor walking off on its own (#1890, from game.js): the girls remark on it, one runs after it and stops it, or it reaches the hedge
-// (tractorRunaway.js, vehicle/creep.js). Tested on a stand-in game in tests/bigVehicleFeatures.test.js.
+// (tractorRunaway.js, vehicle/creep.ts). Tested on a stand-in game in tests/bigVehicleFeatures.test.js.
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';

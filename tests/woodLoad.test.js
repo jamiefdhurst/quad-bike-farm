@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { WoodLoad, WOOD_FLOORS, DEFAULT_WOOD_LOAD_PARAMS, woodSpots, floorColumns, woodLoadPrompt } from '../src/items/woodLoad.ts';
-import { towEffect, DEFAULT_TOW_PARAMS, tipTrailerKg, baleTrailerKg } from '../src/vehicle/towing.js';
+import { towEffect, DEFAULT_TOW_PARAMS, tipTrailerKg, baleTrailerKg } from '../src/vehicle/towing.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 
 // The trailers' models paint decals on a canvas, so a stand-in page comes first.

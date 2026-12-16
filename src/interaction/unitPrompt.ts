@@ -13,7 +13,7 @@ import {
   benchSeatFor, canRideBench, canSitOnBack, lookingAtBack, mount, mountBench, mountPillion, sitOnBack, type GetOnOffGame, type RideQuad,
   type RideUnit,
 } from '../player/getOnOff.ts';
-import { hasChoke } from '../vehicle/controls.js';
+import { hasChoke } from '../vehicle/controls.ts';
 import { loadedPrompt, strapDown, type LoadingGame, type LoadQuad } from '../vehicle/trailerLoads.ts';
 import { nearerPassenger } from './seatLook.ts';
 

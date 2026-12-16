@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { cars, sit } from './helpers/beltWorn.js';
 import { buildAllGirls } from './helpers/girlModels.js';
-import { SeatBelts } from '../src/vehicle/seatBelts.js';
+import { SeatBelts } from '../src/vehicle/seatBelts.ts';
 
 // The girls' belts laid before play (#1818): a girl sat in the car when the morning starts is belted from the start, and her belt is laid
 // over her behind the start card, a little a paused frame, so no frame of play lays one whole (it was 72 ms in one frame 2 s in). A belt

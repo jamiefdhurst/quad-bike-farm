@@ -5,8 +5,8 @@
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
 import { createRandom } from '../core/random.ts';
-import { DEFAULT_DRIVE_PARAMS, DRIVE_PARAM_RANGES, StuckWatch, forgotReaction } from './driveMode.js';
-import { DEFAULT_HANDBRAKE_PARAMS } from './handbrake.js';
+import { DEFAULT_DRIVE_PARAMS, DRIVE_PARAM_RANGES, StuckWatch, forgotReaction } from './driveMode.ts';
+import { DEFAULT_HANDBRAKE_PARAMS } from './handbrake.ts';
 
 interface Point { x: number; z: number; distanceTo(p: Point): number }
 interface SwitchedQuad {

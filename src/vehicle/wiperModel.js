@@ -6,7 +6,7 @@ import { rod } from './quadGeometry.js';
 //
 // A model marks each front wiper with `markWiper` (the kit's `buildWiper` group, or any group whose local z is the glass's normal and whose
 // rotation.z turns the arm across it) and its windscreen with `addRainGlass`: an empty group in the glass's frame (x across, y up the glass,
-// z out of it) carrying the panes as corners in metres, which effects/screenRainView.ts hangs the drops on. vehicle/wipers.js moves them.
+// z out of it) carrying the panes as corners in metres, which effects/screenRainView.ts hangs the drops on. vehicle/wipers.ts moves them.
 
 /** Marks a cab's glass material so the mist can find it (effects/cabMistView.ts): the side windows and the back fog as one. */
 export function markGlass(material) {

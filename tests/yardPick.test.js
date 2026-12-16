@@ -9,12 +9,12 @@ import { Workshop } from '../src/workshop/workshop.ts';
 import { YardPick } from '../src/workshop/yardPick.ts';
 import { YARD_JOBS, YARD_JOB_BY_ID, groupByPart, firstNode } from '../src/workshop/yardJobs.ts';
 import { ToolKit } from '../src/items/toolKit.ts';
-import { applyIdle } from '../src/vehicle/quadVariation.js';
+import { applyIdle } from '../src/vehicle/quadVariation.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
-import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.js';
-import { DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.js';
-import { TyreSet } from '../src/vehicle/tyres.js';
-import { faultKindsFor } from '../src/vehicle/faults.js';
+import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.ts';
+import { DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.ts';
+import { TyreSet } from '../src/vehicle/tyres.ts';
+import { faultKindsFor } from '../src/vehicle/faults.ts';
 
 // The toolbox panel is gone (#1616): the box goes down open by a vehicle, and every job it offered starts on the vehicle's own part.
 

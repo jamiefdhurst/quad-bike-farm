@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { DoorSwing, DEFAULT_DOOR_PARAMS as P } from '../src/vehicle/doorSwing.js';
+import { DoorSwing, DEFAULT_DOOR_PARAMS as P } from '../src/vehicle/doorSwing.ts';
 
 const run = (d, seconds, ctx, dt = 0.1) => {
   let out;

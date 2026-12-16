@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { CarbIcing, icingWeather, DEFAULT_CARB_ICE_PARAMS, CARB_ICE_PARAM_RANGES } from '../src/vehicle/carbIcing.js';
+import { CarbIcing, icingWeather, DEFAULT_CARB_ICE_PARAMS, CARB_ICE_PARAM_RANGES } from '../src/vehicle/carbIcing.ts';
 import { EngineModel } from '../src/engine/engineModel.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
 

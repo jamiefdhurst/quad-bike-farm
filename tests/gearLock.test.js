@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { EngineModel } from '../src/engine/engineModel.ts';
-import { ManualDrivetrain, DEFAULT_GEARBOX_PARAMS } from '../src/vehicle/manualDrivetrain.js';
-import { TOR_SPEC } from '../src/vehicle/quadSpecs.js';
+import { ManualDrivetrain, DEFAULT_GEARBOX_PARAMS } from '../src/vehicle/manualDrivetrain.ts';
+import { TOR_SPEC } from '../src/vehicle/quadSpecs.ts';
 
 // A manual with the clutch up turns at the road's pace in the gear it is in, whatever the throttle does (the CVT quads' revs jump to the throttle's).
 

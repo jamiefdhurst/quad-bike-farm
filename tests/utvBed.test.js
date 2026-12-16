@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { UtvBed, DEFAULT_UTV_BED_PARAMS as P } from '../src/vehicle/utvBed.js';
+import { UtvBed, DEFAULT_UTV_BED_PARAMS as P } from '../src/vehicle/utvBed.ts';
 
 const run = (bed, seconds, ctx = { speed: 0, gateDown: false }, dt = 0.1) => {
   for (let t = 0; t < seconds; t += dt) bed.update(dt, ctx);
@@ -77,7 +77,7 @@ describe('the UTV bed', () => {
 
 describe('a part-way lift', () => {
   it('holds at its cap until lowered', async () => {
-    const { UtvBed } = await import('../src/vehicle/utvBed.js');
+    const { UtvBed } = await import('../src/vehicle/utvBed.ts');
     const bed = new UtvBed();
     bed.toggle(0);
     bed.cap = 0.4;

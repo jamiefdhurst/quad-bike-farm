@@ -4,7 +4,7 @@
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
-import { RADIO_PARAMS } from '../vehicle/radio.js';
+import { RADIO_PARAMS } from '../vehicle/radio.ts';
 import { RadioTaste, applyRadioMove, RADIO_TASTE_PARAMS, RADIO_TASTE_PARAM_RANGES } from './radioTaste.js';
 import type { Point, TalkGirl, TalkQuad } from './talkGame.ts';
 

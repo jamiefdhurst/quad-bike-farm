@@ -1,16 +1,16 @@
 import { describe, it, expect } from 'vitest';
-import { makePristine, isBrandNew } from '../src/vehicle/pristine.js';
-import { Faults } from '../src/vehicle/faults.js';
-import { QuirkSet } from '../src/vehicle/quirks.js';
-import { TyreSet, dealTyres } from '../src/vehicle/tyres.js';
+import { makePristine, isBrandNew } from '../src/vehicle/pristine.ts';
+import { Faults } from '../src/vehicle/faults.ts';
+import { QuirkSet } from '../src/vehicle/quirks.ts';
+import { TyreSet, dealTyres } from '../src/vehicle/tyres.ts';
 import { MotWear } from '../src/farm/mot.ts';
-import { BrakeState } from '../src/vehicle/brakeState.js';
-import { CarbIcing } from '../src/vehicle/carbIcing.js';
-import { FrozenCable } from '../src/vehicle/frozenCable.js';
-import { FuelSystem, DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.js';
+import { BrakeState } from '../src/vehicle/brakeState.ts';
+import { CarbIcing } from '../src/vehicle/carbIcing.ts';
+import { FrozenCable } from '../src/vehicle/frozenCable.ts';
+import { FuelSystem, DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.ts';
 import { createRandom } from '../src/core/random.ts';
 import { usedSpec } from '../src/farm/classifieds.ts';
-import * as specModule from '../src/vehicle/quadSpecs.js';
+import * as specModule from '../src/vehicle/quadSpecs.ts';
 
 const allSpecs = Object.values(specModule).flatMap((v) => (Array.isArray(v) ? v : [v])).filter((s) => s && typeof s === 'object' && typeof s.id === 'string' && 'bodyColor' in s);
 const byId = Object.fromEntries(allSpecs.map((s) => [s.id, s]));

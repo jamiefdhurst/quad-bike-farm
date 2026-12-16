@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { SeatSpring, UpAccel, SEAT_KINDS, DEFAULT_SEAT_PARAMS as P, SEAT_PARAM_RANGES } from '../src/vehicle/seatRide.js';
+import { SeatSpring, UpAccel, SEAT_KINDS, DEFAULT_SEAT_PARAMS as P, SEAT_PARAM_RANGES } from '../src/vehicle/seatRide.ts';
 import { AMY_SEAT_LINES, JESS_SEAT_LINES } from '../src/npc/seatLines.js';
 
 /** Feeds a seat a vertical acceleration for a while; returns its biggest travel up and down, and the slams. */

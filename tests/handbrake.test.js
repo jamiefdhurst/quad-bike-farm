@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { RollWatch, rollReactions, holdsItself, DEFAULT_HANDBRAKE_PARAMS as P } from '../src/vehicle/handbrake.js';
-import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.js';
+import { RollWatch, rollReactions, holdsItself, DEFAULT_HANDBRAKE_PARAMS as P } from '../src/vehicle/handbrake.ts';
+import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.ts';
 import { AMY_HANDBRAKE_LINES, JESS_HANDBRAKE_LINES } from '../src/npc/handbrakeLines.js';
 import { describeVehicle } from '../src/debug/startReport.js';
 

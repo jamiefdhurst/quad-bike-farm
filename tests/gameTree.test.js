@@ -1,14 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import { buildGameTree } from '../src/console/gameTree.ts';
-import { BodyAge } from '../src/vehicle/bodyAge.js';
-import { SnowBlade } from '../src/vehicle/snowBlade.js';
-import { SnowChains } from '../src/vehicle/snowChains.js';
-import { Faults } from '../src/vehicle/faults.js';
-import { ManualDrivetrain, DEFAULT_GEARBOX_PARAMS as G } from '../src/vehicle/manualDrivetrain.js';
-import { DriveSwitch } from '../src/vehicle/driveMode.js';
-import { TOR_SPEC, QUAD_SPECS } from '../src/vehicle/quadSpecs.js';
-import { Drivetrain } from '../src/vehicle/drivetrain.js';
-import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.js';
+import { BodyAge } from '../src/vehicle/bodyAge.ts';
+import { SnowBlade } from '../src/vehicle/snowBlade.ts';
+import { SnowChains } from '../src/vehicle/snowChains.ts';
+import { Faults } from '../src/vehicle/faults.ts';
+import { ManualDrivetrain, DEFAULT_GEARBOX_PARAMS as G } from '../src/vehicle/manualDrivetrain.ts';
+import { DriveSwitch } from '../src/vehicle/driveMode.ts';
+import { TOR_SPEC, QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';
+import { Drivetrain } from '../src/vehicle/drivetrain.ts';
+import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.ts';
 
 // The tree is built from thunks, so a bare stand-in game is enough to see where each path lives.
 const rootOf = () => buildGameTree({ units: [], companions: [], weather: { snow: 0.2, cover: 0.4 } }, {}).children();

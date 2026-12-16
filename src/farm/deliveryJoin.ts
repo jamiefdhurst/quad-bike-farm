@@ -4,21 +4,21 @@
 // through them (tools/smokeActions.mjs deliverEach).
 
 import { QuadUnit } from '../vehicle/quadUnit.js';
-import { applyIdle, applyTopRpm, applyVariation, pickIdle } from '../vehicle/quadVariation.js';
-import { pickReading } from '../vehicle/dashState.js';
-import { TyreSet, dealTyres } from '../vehicle/tyres.js';
-import { BrakeState } from '../vehicle/brakeState.js';
-import { FrozenCable } from '../vehicle/frozenCable.js';
-import { QuirkSet, featuresOf, pickQuirks } from '../vehicle/quirks.js';
-import { Sump, startLevel } from '../vehicle/sump.js';
-import { pickFaultChance } from '../vehicle/history.js';
-import { kindOf, type BigFleet } from '../vehicle/bigFleet.js';
+import { applyIdle, applyTopRpm, applyVariation, pickIdle } from '../vehicle/quadVariation.ts';
+import { pickReading } from '../vehicle/dashState.ts';
+import { TyreSet, dealTyres } from '../vehicle/tyres.ts';
+import { BrakeState } from '../vehicle/brakeState.ts';
+import { FrozenCable } from '../vehicle/frozenCable.ts';
+import { QuirkSet, featuresOf, pickQuirks } from '../vehicle/quirks.ts';
+import { Sump, startLevel } from '../vehicle/sump.ts';
+import { pickFaultChance } from '../vehicle/history.ts';
+import { kindOf, type BigFleet } from '../vehicle/bigFleet.ts';
 import { TractorMount } from '../vehicle/tractorMount.js';
-import { UtvBed, type DEFAULT_UTV_BED_PARAMS } from '../vehicle/utvBed.js';
+import { UtvBed, type DEFAULT_UTV_BED_PARAMS } from '../vehicle/utvBed.ts';
 import { UtvMount } from '../vehicle/utvMount.js';
 import { CARS, CAR_STAND } from '../vehicle/carModel.js';
 import { CAB_STAND, CRAG_REAR_STAND, CRAG_REAR_SEATS } from '../vehicle/cabModel.js';
-import { Tailgate } from '../vehicle/tailgate.js';
+import { Tailgate } from '../vehicle/tailgate.ts';
 import { TRACTOR_GROUND_OFFSET } from '../vehicle/tractorModel.js';
 import { snowChainTarget } from '../vehicle/snowChainsModel.js';
 import { UtvRide, DEFAULT_UTV_RIDE_PARAMS } from '../npc/utvRide.js';
@@ -30,9 +30,9 @@ import { usedSpec, type Bought } from './classifieds.ts';
 import { boughtLookKey } from '../vehicle/looksAhead.js';
 import { dealBoughtCondition } from './boughtCondition.ts';
 import { unitStream } from './secondBigs.ts';
-import { VehicleDeal, type DealGame, type DealUnit, type DealSpec, type DealSpawn } from './vehicleDeal.ts';
+import { VehicleDeal, type DealGame, type DealUnit, type DealSpec, type DealSpawn, type DealBig } from './vehicleDeal.ts';
 
-/** A big vehicle's entry in `bigs` (vehicle/bigFleet.js), as the delivery fits it out. */
+/** A big vehicle's entry in `bigs` (vehicle/bigFleet.ts), as the delivery fits it out. */
 export interface Big {
   kind: string;
   spec: DealSpec;
@@ -57,7 +57,7 @@ export interface DeliveryGame extends DealGame {
   tyreParams: NonNullable<DealGame['tyreParams']>;
   brakeParams: NonNullable<DealGame['brakeParams']>;
   sumpParams: NonNullable<DealGame['sumpParams']>;
-  bigs: BigFleet;
+  bigs: BigFleet<DealBig>;
   podRack: NonNullable<DealGame['podRack']>;
   world: DealGame['world'] & { heightAt(x: number, z: number): number };
   spareChain?: Chain | null;
@@ -149,7 +149,7 @@ export const tractorChain = (game: { scene: Object3D, chainParams?: ChainParams 
 export function fitOutBig(game: DeliveryGame, b: Big): void {
   const quad = b.unit.quad;
   const ground = (x: number, z: number): number => game.world.heightAt(x, z);
-  const nth = game.bigs.list.filter((x: Big) => x.kind === b.kind).indexOf(b);
+  const nth = game.bigs.list.filter((x) => x.kind === b.kind).indexOf(b);
   if (b.kind === 'tractor') {
     b.mount = new TractorMount(quad, ground);
     const chain = game.spareChain ?? tractorChain(game, quad); // the spare made behind a card (start/propsAhead.ts, #1806)
@@ -167,7 +167,7 @@ export function fitOutBig(game: DeliveryGame, b: Big): void {
     const rear = b.car ? CAR_REARS[b.kind].rear : b.kind === 'tor' ? {} : CRAG_REAR_SEATS;
     const seed = CAB_SEEDS[b.kind] + nth * 0x100;
     const first = game.bigs.first(b.kind) !== b ? game.bigs.first(b.kind)?.ride : null;
-    b.ride = new UtvRide(first?.p ?? { ...DEFAULT_UTV_RIDE_PARAMS, jessBedChance: 0, amyBedChance: 0, jessBedLoseChance: 0, amyBedLoseChance: 0 }, createRandom(game.seed ^ seed), { rear: Object.keys(rear), front: b.car ? ['left'] : undefined });
+    b.ride = new UtvRide((first instanceof UtvRide ? first.p : null) ?? { ...DEFAULT_UTV_RIDE_PARAMS, jessBedChance: 0, amyBedChance: 0, jessBedLoseChance: 0, amyBedLoseChance: 0 }, createRandom(game.seed ^ seed), { rear: Object.keys(rear), front: b.car ? ['left'] : undefined });
     b.mount = new UtvMount(quad, ground, b.car ? CAR_STAND : { ...CAB_STAND, ...CRAG_REAR_STAND }, rear, { driver: !!b.car });
     quad.tipHold = { left: 0, driver: 0 };
     if (b.kind === 'tor' || b.kind === 'crag') game.addCabCargo(b);

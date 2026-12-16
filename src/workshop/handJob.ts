@@ -905,7 +905,7 @@ export const SWAP_STEPS = {
 /**
  * Where each vehicle's sump and engine mounts are, in words, for `withMounting` (#1465), whether it has a sump gasket (a four-stroke's) and
  * whether its engine can come out (`pull`, the barn find's only, as the bench says) or a spare go in (`swap`, every vehicle with an engine
- * family: vehicle/engineSwap.js).
+ * family: vehicle/engineSwap.ts).
  */
 interface MountingSpec {
   sumpAt?: string | null;
@@ -1197,7 +1197,7 @@ export function bearingJob(nut: string): HandSteps {
 /** The brake and bearing jobs (#1467): on one wheel, like the wheel jobs, with the parts behind it as well. */
 export const BRAKE_JOB_KINDS = ['brake', 'brakeWash', 'caliper', 'bearing'];
 
-/** The barn finds with a seized brake to free (#1467, vehicle/barnFind.js RUSTY_JOBS and CLASSIC_JOBS): the old bike's is a drum. */
+/** The barn finds with a seized brake to free (#1467, vehicle/barnFind.ts RUSTY_JOBS and CLASSIC_JOBS): the old bike's is a drum. */
 const SEIZED_BRAKES: Record<string, { where: string, drum?: boolean } | undefined> = { rusty: { where: 'on the front of the handlebars' }, plover: { where: 'on the right of the handlebars', drum: true } };
 
 /** `spec` with the brake and bearing jobs for a vehicle `id` of `kind` (#1467): the wash, the caliper and the bearing on every one. */
@@ -1433,7 +1433,7 @@ export const KICK_STEPS = {
 
 /** The quads with plastics to crack (#144): every quad built on the quad model, not the T185, which is built from its own (quad.js). */
 const PLASTIC_QUADS = ['farm300', 'bruin', 'hornet', 'rb300', 'adder', 'asp', 'ursa', 'rusty'];
-/** The barn finds, under their tarps (vehicle/barnFind.js). */
+/** The barn finds, under their tarps (vehicle/barnFind.ts). */
 const TARPED = ['rusty', 'plover'];
 
 /**

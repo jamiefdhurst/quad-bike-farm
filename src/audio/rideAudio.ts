@@ -11,7 +11,7 @@
 // through the same path as its engine (propagation.ts), so they pass by with
 // the same Doppler shift.
 
-import { squealLevel, slipAngle, DEFAULT_SQUEAL_PARAMS } from '../vehicle/tyreSqueal.js';
+import { squealLevel, slipAngle, DEFAULT_SQUEAL_PARAMS } from '../vehicle/tyreSqueal.ts';
 import { hornVoice } from '../npc/horns.js';
 import { RideEvents, createSurfaceSampler, type RideEvent, type SurfaceWorld } from './rideEvents.ts';
 import { gridRumble } from '../world/cattleGrid.js';
@@ -600,7 +600,7 @@ export class RideAudio {
     this.squealGain.gain.setTargetAtTime(this.hub.params.rideVolume * 0.12 * level, now, level > 0 ? 0.03 : 0.08);
   }
 
-  /** 0..1 how hard the tyres are squealing on the tarmac (vehicle/tyreSqueal.js): sliding, braking hard or spinning up. */
+  /** 0..1 how hard the tyres are squealing on the tarmac (vehicle/tyreSqueal.ts): sliding, braking hard or spinning up. */
   tyreSquealLevel(quad: RideQuad, speed: number, contact: number): number {
     const tarmac = (this.surface.tarmac ?? 0) * contact;
     if (tarmac <= 0) return 0;

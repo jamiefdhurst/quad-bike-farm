@@ -1,20 +1,20 @@
 import { describe, it, expect } from 'vitest';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
 import { setQuirk, setFault, clearFaults, fixEverything, putRight, problemSummary, quirkLabel, engineReadouts } from '../src/debug/vehicleDebug.js';
-import { FAULT_KINDS } from '../src/vehicle/faults.js';
-import { TyreSet } from '../src/vehicle/tyres.js';
-import { StickyStarter } from '../src/vehicle/stickyStarter.js';
+import { FAULT_KINDS } from '../src/vehicle/faults.ts';
+import { TyreSet } from '../src/vehicle/tyres.ts';
+import { StickyStarter } from '../src/vehicle/stickyStarter.ts';
 import { MotWear } from '../src/farm/mot.ts';
-import { QuirkSet } from '../src/vehicle/quirks.js';
-import { BrakeState } from '../src/vehicle/brakeState.js';
-import { CarbIcing } from '../src/vehicle/carbIcing.js';
-import { FrozenCable } from '../src/vehicle/frozenCable.js';
-import { Spotlamps } from '../src/vehicle/spotlamps.js';
-import { Snorkel } from '../src/vehicle/snorkel.js';
-import { SnowChains } from '../src/vehicle/snowChains.js';
-import { SnowBlade } from '../src/vehicle/snowBlade.js';
-import { Faults } from '../src/vehicle/faults.js';
-import { FuelSystem, DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.js';
+import { QuirkSet } from '../src/vehicle/quirks.ts';
+import { BrakeState } from '../src/vehicle/brakeState.ts';
+import { CarbIcing } from '../src/vehicle/carbIcing.ts';
+import { FrozenCable } from '../src/vehicle/frozenCable.ts';
+import { Spotlamps } from '../src/vehicle/spotlamps.ts';
+import { Snorkel } from '../src/vehicle/snorkel.ts';
+import { SnowChains } from '../src/vehicle/snowChains.ts';
+import { SnowBlade } from '../src/vehicle/snowBlade.ts';
+import { Faults } from '../src/vehicle/faults.ts';
+import { FuelSystem, DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.ts';
 import { readSource } from '../tools/sourceFiles.mjs';
 
 const unitWith = () => ({

@@ -6,7 +6,7 @@ import { defineFeature } from '../core/feature.ts';
 import { arrivalSpoken } from './marketTalk.ts';
 import { unitIdOf, type Bought } from './classifieds.ts';
 import { isProject } from './boughtCondition.ts';
-import { isBrandNew } from '../vehicle/pristine.js';
+import { isBrandNew } from '../vehicle/pristine.ts';
 import type { HabitGirl, Point } from '../npc/habitGame.ts';
 
 interface TalkUnit { id: string; quad: { position: Point }; spec?: { project?: unknown } }

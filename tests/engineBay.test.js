@@ -2,8 +2,8 @@ import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { poseBonnet, BAY } from '../src/vehicle/engineBay.js';
-import { TOR_SCREEN } from '../src/vehicle/torBody.js';
-import { DEF_SCREEN } from '../src/vehicle/cragBody.js';
+import { TOR_SCREEN } from '../src/vehicle/torBody.ts';
+import { DEF_SCREEN } from '../src/vehicle/cragBody.ts';
 import { coplanarOverlaps } from './helpers/coplanar.js';
 
 // The Tor's and the Crag's bonnet up on its stay and the bay under it (#920).

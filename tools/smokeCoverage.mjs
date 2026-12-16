@@ -54,8 +54,8 @@ export const FLOORS = {
     'src/photos/photoHost.ts': 44,
     'src/start/startCardHost.ts': 98, // one local smoke run read 100.0 (the start card before Ready, #1429)
     'src/vehicle/seatMoveHost.js': 62, // one local smoke run read 73.9 (the scenes take you to the wheel of a car); set from one run, so 12 under rather than 2
-    'src/vehicle/snowChainsHost.js': 66, // one local smoke run read 78.5 (the smoke's fleet has the Tor); set from one run, so 12 under rather than 2
-    'src/vehicle/snowBladeHost.js': 70, // one local smoke run read 82.6 (the smoke's fleet has the RB300); set from one run, so 12 under rather than 2
+    'src/vehicle/snowChainsHost.ts': 66, // one local smoke run read 78.5 (the smoke's fleet has the Tor); set from one run, so 12 under rather than 2
+    'src/vehicle/snowBladeHost.ts': 70, // one local smoke run read 82.6 (the smoke's fleet has the RB300); set from one run, so 12 under rather than 2
     'src/world/collectionHost.js': 83, // one local smoke run read 95.4 (the smoke collects the Hornet the deliveries brought, #1348); set from one run, so 12 under rather than 2
     'src/world/deliveryHost.js': 87, // one local smoke run read 99.2 (the smoke delivers a Hornet and a tractor, #1347); set from one run, so 12 under rather than 2
     'src/world/farmBirdsHost.js': 90,

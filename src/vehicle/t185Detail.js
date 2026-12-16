@@ -12,7 +12,7 @@ import { mesh, rbox, tube, pipe, CHOKE_KNOB, CHOKE_MARK } from './tz65Detail.js'
 import {
   T185_WHEELS, T185_BARS_AT, T185_FORK, T185_FRONT_FENDER, T185_FRONT_FLAP, T185_LAMP, T185_BARS, T185_TANK, T185_SEAT, T185_REAR_BODY, T185_FLARE, T185_FLARE_LIP, T185_RACK,
   T185_BUMPER, T185_TAIL, T185_ENGINE, T185_CARB, T185_TAP, T185_EXHAUST, T185_FRAME, T185_CHAIN, T185_PEGS, forkZ,
-} from './t185Body.js';
+} from './t185Body.ts';
 
 // The old three-wheeler's parts (TODO 95), : fat balloon tyres on plain silver steel rims, a front end of chrome
 // legs in black boots under two red steering columns, a rectangular headlamp between them, a wide flat front fender with a black flap, swept

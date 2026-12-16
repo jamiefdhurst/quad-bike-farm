@@ -1,4 +1,4 @@
-// What the girls say when the seat they are on slams (vehicle/seatRide.js): seatPillion, seatRack, seatRear (the 200TDi's back bench on its
+// What the girls say when the seat they are on slams (vehicle/seatRide.ts): seatPillion, seatRack, seatRear (the 200TDi's back bench on its
 // leaf springs), seatBed and seatBedAir (the UTV's bed throwing her up). Merged into the main line sets (voiceLines.js, jessLines.js), so they're
 // recorded with the rest. The girls call you "you", never he, she or they.
 

@@ -2,10 +2,10 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import {
   T185_WHEELS, T185_BARS_AT, T185_RAKE, forkZ, T185_FORK, T185_FRONT_FENDER, T185_REAR_BODY, T185_FLARE, T185_FLARE_LIP, T185_FRAME, T185_SEAT, T185_EXHAUST, T185_ENGINE, T185_CARB, T185_BARS, T185_TANK, T185_LAMP,
-} from '../src/vehicle/t185Body.js';
+} from '../src/vehicle/t185Body.ts';
 import { T185_LAYOUT } from '../src/vehicle/t185Model.js';
-import { EXTRA_SPECS } from '../src/vehicle/quadSpecs.js';
-import { CHOKE_STYLES, TAP_STYLES } from '../src/vehicle/controls.js';
+import { EXTRA_SPECS } from '../src/vehicle/quadSpecs.ts';
+import { CHOKE_STYLES, TAP_STYLES } from '../src/vehicle/controls.ts';
 import { DASH_STYLES } from '../src/vehicle/dash.js';
 import { MAKER_FOR } from '../src/vehicle/detail/decals.js';
 import { measureModel, proportionErrors, REAL_SIZES, IN_PROPORTION } from '../src/vehicle/detail/realSizes.js';

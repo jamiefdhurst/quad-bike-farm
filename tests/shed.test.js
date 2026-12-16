@@ -4,13 +4,13 @@ import { LAYOUT } from '../src/world/layout.js';
 import { barnShape, insideBarn } from '../src/world/barn.js';
 import { captureVehicle, restoreVehicle } from '../src/farm/farmState.ts';
 import { EngineModel } from '../src/engine/engineModel.ts';
-import { Faults } from '../src/vehicle/faults.js';
-import { FuelSystem } from '../src/vehicle/fuelSystem.js';
-import { Sump } from '../src/vehicle/sump.js';
-import { TyreSet, newTyres } from '../src/vehicle/tyres.js';
-import { AirFilter } from '../src/vehicle/airFilter.js';
-import { QuirkSet } from '../src/vehicle/quirks.js';
-import { SHED_KINDS } from '../src/vehicle/shedFaults.js';
+import { Faults } from '../src/vehicle/faults.ts';
+import { FuelSystem } from '../src/vehicle/fuelSystem.ts';
+import { Sump } from '../src/vehicle/sump.ts';
+import { TyreSet, newTyres } from '../src/vehicle/tyres.ts';
+import { AirFilter } from '../src/vehicle/airFilter.ts';
+import { QuirkSet } from '../src/vehicle/quirks.ts';
+import { SHED_KINDS } from '../src/vehicle/shedFaults.ts';
 
 const tin = (purse) => ({ purse, today: { earned: 0, spent: 0, sold: 0 } });
 

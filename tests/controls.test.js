@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { reverseAllowed, chokeReach, pushDirection, localAlong, REVERSE_STYLES, CHOKE_STYLES, TAP_STYLES, DEFAULT_CONTROLS_PARAMS as P } from '../src/vehicle/controls.js';
-import { QUAD_SPECS, EXTRA_SPECS } from '../src/vehicle/quadSpecs.js';
+import { reverseAllowed, chokeReach, pushDirection, localAlong, REVERSE_STYLES, CHOKE_STYLES, TAP_STYLES, DEFAULT_CONTROLS_PARAMS as P } from '../src/vehicle/controls.ts';
+import { QUAD_SPECS, EXTRA_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { buildQuadModel, poseParkBrake } from '../src/vehicle/quadModel.js';
 
 const still = { speed: 0, steering: false, braking: false };
@@ -123,9 +123,9 @@ describe('the quads\' parking brake', () => {
 
 describe('which engines have a choke', () => {
   it('has none on an injected engine or a diesel (glow plugs warm it instead), and one on a carburettor', async () => {
-    const { hasChoke } = await import('../src/vehicle/controls.js');
-    const { VAUCLAIR_SPEC, GRIFFIN_SPEC, FINCH_SPEC, CRAG_SPEC } = await import('../src/vehicle/quadSpecs.js');
-    const { featuresOf } = await import('../src/vehicle/quirks.js');
+    const { hasChoke } = await import('../src/vehicle/controls.ts');
+    const { VAUCLAIR_SPEC, GRIFFIN_SPEC, FINCH_SPEC, CRAG_SPEC } = await import('../src/vehicle/quadSpecs.ts');
+    const { featuresOf } = await import('../src/vehicle/quirks.ts');
     expect(hasChoke(FINCH_SPEC.engine)).toBe(true);
     expect(hasChoke(GRIFFIN_SPEC.engine)).toBe(false);
     expect(hasChoke(VAUCLAIR_SPEC.engine)).toBe(false);

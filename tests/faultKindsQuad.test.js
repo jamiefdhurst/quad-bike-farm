@@ -12,12 +12,12 @@ beforeAll(async () => {
   mods = {
     ...(await import('../src/vehicle/quad.js')),
     ...(await import('../src/engine/engineModel.ts')),
-    ...(await import('../src/vehicle/vehicleParams.js')),
-    ...(await import('../src/vehicle/quadSpecs.js')),
-    ...(await import('../src/vehicle/fuelSystem.js')),
-    ...(await import('../src/vehicle/controls.js')),
+    ...(await import('../src/vehicle/vehicleParams.ts')),
+    ...(await import('../src/vehicle/quadSpecs.ts')),
+    ...(await import('../src/vehicle/fuelSystem.ts')),
+    ...(await import('../src/vehicle/controls.ts')),
     ...(await import('../src/engine/engineParams.ts')),
-    ...(await import('../src/vehicle/manualDrivetrain.js')),
+    ...(await import('../src/vehicle/manualDrivetrain.ts')),
   };
 }, 60000);
 

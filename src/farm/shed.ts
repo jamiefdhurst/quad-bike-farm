@@ -1,6 +1,6 @@
 // The barn's shed kit, built up over games (docs/decisions/items.md, #32): a compressor, a parts washer and a pit, bought from the
 // catalogue that lies on the workbench with money from the tin. A piece paid for today stands in the barn tomorrow morning, like a second-hand vehicle. Each puts
-// right faults that nothing else can (vehicle/shedFaults.js, workshop/shedJobs.ts). Pure, tested.
+// right faults that nothing else can (vehicle/shedFaults.ts, workshop/shedJobs.ts). Pure, tested.
 
 import { isFiniteNumber, isObjectLike, prop } from '../core/saveData.ts';
 

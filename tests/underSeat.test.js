@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { buildAllModels, triangles } from './helpers/vehicleModels.js';
 import { coplanarOverlaps } from './helpers/coplanar.js';
 import { budgetFor } from '../src/vehicle/detail/budgets.js';
-import { hasLiftSeat } from '../src/vehicle/bonnet.js';
+import { hasLiftSeat } from '../src/vehicle/bonnet.ts';
 import { poseSeat } from '../src/vehicle/underSeat.js';
 
 // A quad's seat coming off, and what is under it (#922), on every four-wheeled quad.

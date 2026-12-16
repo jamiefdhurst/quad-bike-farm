@@ -1,12 +1,12 @@
 // What the FAQ page says about each vehicle that can be read straight off its spec, so it changes when the spec does: the engine,
 // the gearbox, the tank and how it reverses. Pure.
 
-import * as SPECS from '../vehicle/quadSpecs.js';
-import { DEFAULT_FUEL_PARAMS } from '../vehicle/fuelSystem.js';
-import { DEFAULT_GEARBOX_PARAMS } from '../vehicle/manualDrivetrain.js';
+import * as SPECS from '../vehicle/quadSpecs.ts';
+import { DEFAULT_FUEL_PARAMS } from '../vehicle/fuelSystem.ts';
+import { DEFAULT_GEARBOX_PARAMS } from '../vehicle/manualDrivetrain.ts';
 import { isObjectLike } from '../core/saveData.ts';
 
-/** What the page reads off a vehicle's spec (vehicle/quadSpecs.js). */
+/** What the page reads off a vehicle's spec (vehicle/quadSpecs.ts). */
 export interface FaqSpec {
   id: string;
   name: string;

@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { CAB_LOADS, type Carried } from '../vehicle/bedCargo.ts';
 import { trailerOf, type HitchGame } from '../vehicle/trailerLoads.ts';
-import { BALE_TRAILER_FOOTPRINT, TIP_TRAILER_FOOTPRINT } from '../vehicle/trailerObstacle.js';
+import { BALE_TRAILER_FOOTPRINT, TIP_TRAILER_FOOTPRINT } from '../vehicle/trailerObstacle.ts';
 import { CAR_KINDS } from './carGo.js';
 import { needsStartingHandle } from './crankAttempt.js';
 import { type DEFAULT_TRAILER_GUIDE_PARAMS, guideSpot } from './trailerGuide.js';

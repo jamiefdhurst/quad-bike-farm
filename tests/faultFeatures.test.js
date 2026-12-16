@@ -7,8 +7,8 @@ import { carbDripFeature } from '../src/vehicle/carbDripFeature.ts';
 import { quirksFeature } from '../src/vehicle/quirksFeature.ts';
 import { stickyStarterFeature } from '../src/vehicle/stickyStarterFeature.ts';
 import { handbrakeFeature } from '../src/vehicle/handbrakeFeature.ts';
-import { TrickLearner, DEFAULT_STICKY_PARAMS } from '../src/vehicle/stickyStarter.js';
-import { CarbDrip } from '../src/vehicle/carbDrip.js';
+import { TrickLearner, DEFAULT_STICKY_PARAMS } from '../src/vehicle/stickyStarter.ts';
+import { CarbDrip } from '../src/vehicle/carbDrip.ts';
 
 // The faults and wear as features on the list (#1890), each on a stand-in game that holds it to its needs. The 4WD habit, the coolant leak and
 // the body wear have theirs in tests/girlLowRange.test.js, tests/coolantPatch.test.js and tests/bodyWearHost.test.js.

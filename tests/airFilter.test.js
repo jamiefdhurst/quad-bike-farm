@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { AirFilter, DEFAULT_FILTER_PARAMS as FP } from '../src/vehicle/airFilter.js';
+import { AirFilter, DEFAULT_FILTER_PARAMS as FP } from '../src/vehicle/airFilter.ts';
 import { EngineModel } from '../src/engine/engineModel.ts';
 import { DEFAULT_ENGINE_PARAMS as P } from '../src/engine/engineParams.ts';
 

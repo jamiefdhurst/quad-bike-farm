@@ -3,7 +3,7 @@
 // parks and to reserve when it runs low, and the hazards when she is stuck or stopped in the road. Pure logic, no Three.js: herDriving.js
 // and game.js ask, and do the pressing.
 
-import { girlWiperSetting } from '../vehicle/wipers.js';
+import { girlWiperSetting } from '../vehicle/wipers.ts';
 
 export const DEFAULT_GIRL_CONTROLS_PARAMS = {
   signalTurn: 0.6, // radians: a turn at least this sharp coming up and she signals it (about 35 degrees)

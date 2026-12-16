@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { MAT, addHeadlightBeams, addTailLights } from './quadModel.js';
 import { mergeStatic } from './quadGeometry.js';
 import { buildDash, DASH_PLACE } from './dash.js';
-import { AG_WHEELS, AG_BARS_AT, AG_RIDER, AG_PILLION, AG_PILLION_PEGS } from './shepherdBody.js';
+import { AG_WHEELS, AG_BARS_AT, AG_RIDER, AG_PILLION, AG_PILLION_PEGS } from './shepherdBody.ts';
 import { addPillionFootMarks } from './footMarks.js';
 import { buildAgSpin, buildAgFork, buildAgRearBrake, addAgFrame, addAgBody, addAgEngine, addAgPegs, addAgBars, addAgDecals, rackMaterial } from './shepherdDetail.js';
 

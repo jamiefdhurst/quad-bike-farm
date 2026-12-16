@@ -3,7 +3,7 @@ import { GirlShed, DEFAULT_GIRL_SHED_PARAMS, GIRL_SHED_JOBS, SHED_OFFER, pickShe
 import { OFFER_KINDS } from '../src/npc/chooser.js';
 import { DEFAULT_BENCH_PARAMS } from '../src/workshop/benchJobs.ts';
 import { SHED_JOB_FAULT } from '../src/workshop/shedJobs.ts';
-import { Faults, DEFAULT_FAULT_PARAMS } from '../src/vehicle/faults.js';
+import { Faults, DEFAULT_FAULT_PARAMS } from '../src/vehicle/faults.ts';
 import { CHARACTERS } from '../src/npc/characters.js';
 import { createRandom } from '../src/core/random.ts';
 

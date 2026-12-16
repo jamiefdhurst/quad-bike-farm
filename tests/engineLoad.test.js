@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { EngineLoad, tractionFraction } from '../src/vehicle/engineLoad.js';
-import { Drivetrain } from '../src/vehicle/drivetrain.js';
-import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.js';
+import { EngineLoad, tractionFraction } from '../src/vehicle/engineLoad.ts';
+import { Drivetrain } from '../src/vehicle/drivetrain.ts';
+import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.ts';
 
 const DT = 1 / 60;
 const P = DEFAULT_VEHICLE_PARAMS;

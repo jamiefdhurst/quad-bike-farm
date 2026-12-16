@@ -6,7 +6,7 @@ import { rounded, merge, mesh, keepGroup } from './detail/parts.js';
 import { paintSurface } from './detail/paintSurface.js';
 import { bayMats, boxUv } from './engineBay.js';
 import { partMark } from './partMarks.js';
-import { YAK_BODY, YAK_BED, loftTop } from './yakBody.js';
+import { YAK_BODY, YAK_BED, loftTop } from './yakBody.ts';
 
 // The Yak's two bays (#924), as on the real one: its engine is mid-mounted under the bed, so the bed is tipped to get at it, and its
 // bonnet covers only the cooling. Built from the detail kit in the body's frame (+z forward, +x the passenger's side, the left).

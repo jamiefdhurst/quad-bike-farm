@@ -13,45 +13,46 @@ import { pickLeak, pickThermostat, levelText } from '../engine/coolant.ts';
 import type { EngineParams } from '../engine/engineParams.ts';
 import { leftKeepOut, clearFixedPlaces, spawnKeepOut, randomiseQuadSpawns, spawnBlocked } from '../world/spawns.js';
 import { QuadUnit } from '../vehicle/quadUnit.js';
-import { EXTRA_SPECS, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, QUAD_SPECS, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC, PLOVER_SPEC } from '../vehicle/quadSpecs.js';
-import { pickFleet } from '../vehicle/fleet.js';
-import { pickIdle, applyIdle, applyVariation, applyTopRpm } from '../vehicle/quadVariation.js';
-import { pickReading, pickRelatedReading, DEFAULT_BULB_CHECK_PARAMS, BULB_CHECK_PARAM_RANGES } from '../vehicle/dashState.js';
-import { pickHistory, pickFaultChance, DEFAULT_PROJECT_PARAMS, PROJECT_PARAM_RANGES } from '../vehicle/history.js';
-import { PodRack } from '../vehicle/pods.js';
+import { EXTRA_SPECS, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, QUAD_SPECS, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC, PLOVER_SPEC } from '../vehicle/quadSpecs.ts';
+import { pickFleet } from '../vehicle/fleet.ts';
+import { pickIdle, applyIdle, applyVariation, applyTopRpm } from '../vehicle/quadVariation.ts';
+import { pickReading, pickRelatedReading, DEFAULT_BULB_CHECK_PARAMS, BULB_CHECK_PARAM_RANGES } from '../vehicle/dashState.ts';
+import { pickHistory, pickFaultChance, DEFAULT_PROJECT_PARAMS, PROJECT_PARAM_RANGES } from '../vehicle/history.ts';
+import { PodRack } from '../vehicle/pods.ts';
 import { buildPod } from '../vehicle/dashPod.js';
-import { DEFAULT_TYRE_PARAMS, TYRE_PARAM_RANGES, dealTyres, TyreSet } from '../vehicle/tyres.js';
-import { DEFAULT_FUEL_WATER_PARAMS, FUEL_WATER_RANGES } from '../vehicle/fuelWater.js';
-import { DEFAULT_BRAKE_PARAMS, BRAKE_PARAM_RANGES, BrakeState } from '../vehicle/brakeState.js';
-import { DEFAULT_CARB_ICE_PARAMS, CARB_ICE_PARAM_RANGES } from '../vehicle/carbIcing.js';
-import { DEFAULT_FROZEN_CABLE_PARAMS, FROZEN_CABLE_PARAM_RANGES, FrozenCable } from '../vehicle/frozenCable.js';
-import { DEFAULT_DIESEL_WAX_PARAMS, DIESEL_WAX_PARAM_RANGES, dealWax } from '../vehicle/dieselWax.js';
-import { DEFAULT_BLEED_PARAMS, BLEED_PARAM_RANGES } from '../vehicle/bleeding.js';
-import { HEADLIGHT_PARAMS, HEADLIGHT_PARAM_RANGES } from '../vehicle/headlight.js';
-import { LIGHT_SWITCH_PARAMS, LIGHT_SWITCH_PARAM_RANGES } from '../vehicle/lightSwitch.js';
-import { SPOTLAMP_PARAMS, SPOTLAMP_PARAM_RANGES } from '../vehicle/spotlamps.js';
-import { SNORKEL_PARAMS, SNORKEL_PARAM_RANGES } from '../vehicle/snorkel.js';
-import { SNOW_BLADE_PARAMS, SNOW_BLADE_PARAM_RANGES } from '../vehicle/snowBlade.js';
-import { SNOW_CHAIN_PARAMS, SNOW_CHAIN_PARAM_RANGES } from '../vehicle/snowChains.js';
-import { INDICATOR_PARAMS, INDICATOR_PARAM_RANGES } from '../vehicle/indicators.js';
-import { WIPER_PARAMS, WIPER_PARAM_RANGES } from '../vehicle/wipers.js';
-import { SEAT_BELT_PARAMS, SEAT_BELT_PARAM_RANGES } from '../vehicle/seatBelts.js';
-import { DEFAULT_BIKE_PARAMS, BIKE_PARAM_RANGES } from '../vehicle/bikeLean.js';
-import { DEFAULT_RIDER_LEAN_PARAMS, RIDER_LEAN_RANGES } from '../vehicle/riderLean.js';
-import { DEFAULT_QUIRK_PARAMS, QUIRK_PARAM_RANGES, pickQuirks, featuresOf, QuirkSet, dealBlownBulb } from '../vehicle/quirks.js';
-import { isBrandNew } from '../vehicle/pristine.js';
-import { BODGE_PARAMS, BODGE_PARAM_RANGES, dealBodges, BODGE_KINDS } from '../vehicle/bodges.js';
-import { DEFAULT_STICKY_PARAMS, STICKY_PARAM_RANGES, TrickLearner, dealSticky, canStick } from '../vehicle/stickyStarter.js';
-import { DEFAULT_SUMP_PARAMS, SUMP_PARAM_RANGES, pickBurner, Sump, startLevel } from '../vehicle/sump.js';
-import { DEFAULT_DIP_PARAMS, DIP_PARAM_RANGES } from '../vehicle/tankDip.js';
-import { BigFleet, kindOf } from '../vehicle/bigFleet.js';
-import { type DEFAULT_BODY_AGE_PARAMS } from '../vehicle/bodyAge.js';
-import { DEFAULT_BARN_FIND_PARAMS, BARN_FIND_RANGES, pickBarnFind, RUSTY_ID, BarnFind } from '../vehicle/barnFind.js';
+import { DEFAULT_TYRE_PARAMS, TYRE_PARAM_RANGES, dealTyres, TyreSet } from '../vehicle/tyres.ts';
+import { DEFAULT_FUEL_WATER_PARAMS, FUEL_WATER_RANGES } from '../vehicle/fuelWater.ts';
+import { DEFAULT_BRAKE_PARAMS, BRAKE_PARAM_RANGES, BrakeState } from '../vehicle/brakeState.ts';
+import { DEFAULT_CARB_ICE_PARAMS, CARB_ICE_PARAM_RANGES } from '../vehicle/carbIcing.ts';
+import { DEFAULT_FROZEN_CABLE_PARAMS, FROZEN_CABLE_PARAM_RANGES, FrozenCable } from '../vehicle/frozenCable.ts';
+import { DEFAULT_DIESEL_WAX_PARAMS, DIESEL_WAX_PARAM_RANGES, dealWax } from '../vehicle/dieselWax.ts';
+import { DEFAULT_BLEED_PARAMS, BLEED_PARAM_RANGES } from '../vehicle/bleeding.ts';
+import { HEADLIGHT_PARAMS, HEADLIGHT_PARAM_RANGES } from '../vehicle/headlight.ts';
+import { LIGHT_SWITCH_PARAMS, LIGHT_SWITCH_PARAM_RANGES } from '../vehicle/lightSwitch.ts';
+import { SPOTLAMP_PARAMS, SPOTLAMP_PARAM_RANGES } from '../vehicle/spotlamps.ts';
+import { SNORKEL_PARAMS, SNORKEL_PARAM_RANGES } from '../vehicle/snorkel.ts';
+import { SNOW_BLADE_PARAMS, SNOW_BLADE_PARAM_RANGES } from '../vehicle/snowBlade.ts';
+import { SNOW_CHAIN_PARAMS, SNOW_CHAIN_PARAM_RANGES } from '../vehicle/snowChains.ts';
+import { INDICATOR_PARAMS, INDICATOR_PARAM_RANGES } from '../vehicle/indicators.ts';
+import { WIPER_PARAMS, WIPER_PARAM_RANGES } from '../vehicle/wipers.ts';
+import { SEAT_BELT_PARAMS, SEAT_BELT_PARAM_RANGES } from '../vehicle/seatBelts.ts';
+import { DEFAULT_BIKE_PARAMS, BIKE_PARAM_RANGES } from '../vehicle/bikeLean.ts';
+import { DEFAULT_RIDER_LEAN_PARAMS, RIDER_LEAN_RANGES } from '../vehicle/riderLean.ts';
+import { DEFAULT_QUIRK_PARAMS, QUIRK_PARAM_RANGES, pickQuirks, featuresOf, QuirkSet, dealBlownBulb } from '../vehicle/quirks.ts';
+import { isBrandNew } from '../vehicle/pristine.ts';
+import { BODGE_PARAMS, BODGE_PARAM_RANGES, dealBodges, BODGE_KINDS } from '../vehicle/bodges.ts';
+import { DEFAULT_STICKY_PARAMS, STICKY_PARAM_RANGES, TrickLearner, dealSticky, canStick } from '../vehicle/stickyStarter.ts';
+import { DEFAULT_SUMP_PARAMS, SUMP_PARAM_RANGES, pickBurner, Sump, startLevel } from '../vehicle/sump.ts';
+import { DEFAULT_DIP_PARAMS, DIP_PARAM_RANGES } from '../vehicle/tankDip.ts';
+import { BigFleet, kindOf, type BigEntry } from '../vehicle/bigFleet.ts';
+import { type DEFAULT_BODY_AGE_PARAMS } from '../vehicle/bodyAge.ts';
+import { DEFAULT_BARN_FIND_PARAMS, BARN_FIND_RANGES, pickBarnFind, RUSTY_ID, BarnFind } from '../vehicle/barnFind.ts';
 import { planDamage } from '../vehicle/rustyDamage.js';
 import { weatherModel, buildTarp } from '../vehicle/rustyLook.js';
-import { CarbDrip } from '../vehicle/carbDrip.js';
-import { pickWornGearbox } from '../vehicle/manualDrivetrain.js';
-import { captureStock, tuneTarget, applyTune, clampSettings, stockSettings } from '../vehicle/tuneUp.js';
+import { CarbDrip } from '../vehicle/carbDrip.ts';
+import { pickWornGearbox } from '../vehicle/manualDrivetrain.ts';
+import { captureStock, tuneTarget, applyTune, clampSettings, stockSettings, type TuneSettings } from '../vehicle/tuneUp.ts';
+import type { DEFAULT_VEHICLE_PARAMS } from '../vehicle/vehicleParams.ts';
 import { openFarm, browserStorage, fleetFromSave, type DEFAULT_FARM_PARAMS, type FarmOpen, type SaveStorage } from './farmSave.ts';
 import { isFiniteNumber, isObjectLike, prop } from '../core/saveData.ts';
 import type { MotWear } from './mot.ts';
@@ -65,13 +66,16 @@ import { unitStream } from './secondBigs.ts';
 type Random = () => number;
 type Params = Record<string, number>;
 
-/** A spec, as the deal reads it (vehicle/quadSpecs.js). */
+/** A spec, as the deal reads it (vehicle/quadSpecs.ts). */
 interface Spec {
   id: string;
   unitId?: string;
   name?: string;
   plateNumbers?: string[];
   idleRange?: number[];
+  roughnessRange?: number[];
+  fuelRange?: number[];
+  topRpmRange?: number[];
   hoursRange?: number[];
   odoRange?: number[];
   handStartRange?: number[];
@@ -83,6 +87,23 @@ interface Spec {
 
 /** Where a vehicle starts (world/spawns.js). */
 interface Spawn { where?: string }
+
+/** A range a big vehicle's spec always has: the deal stops on one without, as the JavaScript did reading it. */
+function rangeOf(range: number[] | undefined, what: string): number[] {
+  if (!range) throw new TypeError(`a big vehicle's spec has no ${what}`);
+  return range;
+}
+
+/** A big vehicle's entry in `bigs` (vehicle/bigFleet.ts), as the deal and a delivery (farm/deliveryJoin.ts) make it. */
+export interface DealBig extends BigEntry {
+  kind: string | null;
+  spec: Spec;
+  unit: DealUnit | null;
+  car?: boolean;
+  bed?: unknown;
+  cargo?: unknown;
+  petrolSaid?: boolean;
+}
 
 export type { Spec as DealSpec, Spawn as DealSpawn };
 
@@ -98,7 +119,7 @@ export interface DealUnit {
   topRpm?: number;
   variation?: unknown;
   where?: string;
-  leftovers?: { stock: unknown, settings: { idle: number } } | null;
+  leftovers?: { stock: unknown, settings: TuneSettings } | null;
   barnFind?: { restore(s: unknown): void, startBlocked: boolean, tarpOff?: boolean } | null;
   tarp?: { visible: boolean } | null;
   rustyLook?: { sync(b: unknown, o: { instant: boolean }): void } | null;
@@ -107,11 +128,12 @@ export interface DealUnit {
   mud: { coat: { look: { wear: number } }, state?: { body: number, wheels: number } | null };
   engineOut?: boolean;
   bodyAge?: KeptUnit['bodyAge'];
+  smoke: { params: { warmDensity: number } }; // what someone's tinkering left in reaches (vehicle/tuneUp.ts)
+  audio: { params: object }; // a swapped engine's sound, put back from the save (vehicle/engineSwap.ts)
 }
 
 interface DealEngine {
-  params: { idleRpmWarm: number, baseRoughness: number, waterCooled?: boolean, strokes?: number, compressionIgnition?: boolean } & Pick<EngineParams, 'coolantLeakChance' |
-    'coolantLeakMin' | 'coolantLeakMax' | 'coolantStartMin' | 'coolantStartMax' | 'thermostatChance' | 'thermostatMin'>;
+  params: EngineParams; // its idle, top revs and tuning are dealt on it (vehicle/quadVariation.ts, vehicle/tuneUp.ts)
   wear: number;
   silencerBlown?: number;
   coolantLeak?: number;
@@ -124,14 +146,14 @@ interface DealEngine {
 
 /** A quad as the deal reads it, and as a tractor's tow chain pulls it (items/chain.ts). */
 interface DealQuad extends TowedQuad {
-  params: object;
+  params: typeof DEFAULT_VEHICLE_PARAMS;
   engine: DealEngine;
   model: { userData: { podMount?: unknown } };
   bodyRoot: { add(o: unknown): void };
   poseWheelsSettled(): unknown;
-  fuel: { waterParams?: unknown, wax?: unknown, params: { noTap?: boolean }, water?: number, bowlWater?: number, litres: number, tap: string, setLitres(l: number): void };
+  fuel: { waterParams?: unknown, wax?: unknown, params: { noTap?: boolean, burnPerRev: number }, water?: number, bowlWater?: number, litres: number, tap: string, setLitres(l: number): void };
   usage: { hours: number, odoMiles: number };
-  layout: { wheels: unknown };
+  layout: { wheels: Parameters<TyreSet['useLayout']>[0] };
   position: { x: number, z: number };
   manual?: boolean;
   gearbox: { gears: number };
@@ -163,7 +185,7 @@ interface DealQuad extends TowedQuad {
   giveSticky(on: boolean, r: Random): void;
 }
 
-/** One vehicle's past, as `pickHistory` deals it (vehicle/history.js). */
+/** One vehicle's past, as `pickHistory` deals it (vehicle/history.ts). */
 interface History { wear: number, faults: { kind: string, level: number }[], tinker: Params | null }
 
 /** What the load's deal reads and sets on the game. */
@@ -191,7 +213,7 @@ export interface DealGame {
   weather?: { frost: number, seatFrost: number, temperature: number };
   workshop?: { settingsFor(unit: DealUnit): unknown } | null;
   history?: { quads: Record<string, History>, settingsFor(unit: DealUnit): unknown };
-  bigs?: BigFleet;
+  bigs?: BigFleet<DealBig>;
   bigSpecs?: Record<string, Spec>;
   pendingLooks?: { unit: DealUnit, damage: unknown }[];
   podRack?: PodRack;
@@ -224,7 +246,7 @@ export interface DealGame {
   carbDrip?: unknown;
 }
 
-/** Whether a drivetrain is a manual's, which can have a worn gear (vehicle/manualDrivetrain.js). */
+/** Whether a drivetrain is a manual's, which can have a worn gear (vehicle/manualDrivetrain.ts). */
 const wears = (d: object): d is { wear(gear: number, wear: number): void } => 'wear' in d && typeof d.wear === 'function';
 
 /** The load's deal, a step at a time, on the game it is handed. */
@@ -248,7 +270,7 @@ export class VehicleDeal {
     if (g.farm.continuing) console.info(`Day ${g.farm.day} on the farm (farm seed ${g.farmSeed})`);
     // Which vehicles are here (its own random stream, so the rest of a seed's layout doesn't depend on it).
     // The tractor, UTV, Tor and Crag are in the same pool as the quads and are dealt a place the same way, but they aren't the girls' quads (`girlUnits`).
-    const pool = [...EXTRA_SPECS, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC];
+    const pool: Spec[] = [...EXTRA_SPECS, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC];
     // The purse and what you bought and sold (farm/classifieds.ts). A new farm's purse is dealt from the farm seed; a saved one is put back over it.
     const marketParams = (g.marketParams = { ...DEFAULT_MARKET_PARAMS });
     registerTuning(TUNE.items, 'Second-hand market', marketParams, MARKET_PARAM_RANGES);
@@ -262,7 +284,7 @@ export class VehicleDeal {
     g.shed = shed;
     shed.restore(g.farm.save?.shed);
     // What you sold yesterday has gone this morning (its saved condition goes with it: it isn't in the next save).
-    const dealt = fleetFromSave(g.farm.save?.fleet, [...QUAD_SPECS, ...pool]) ?? pickFleet(QUAD_SPECS, pool, createRandom(g.farmSeed ^ 0x51ee7));
+    const dealt = fleetFromSave(g.farm.save?.fleet, [...QUAD_SPECS, ...pool]) ?? pickFleet<Spec>(QUAD_SPECS, pool, createRandom(g.farmSeed ^ 0x51ee7));
     const chosen = withoutSold(dealt, market.sold);
     market.sold = [];
     g.fleetIds = chosen.map((s: Spec) => s.id); // as dealt: what you bought is added to it each morning
@@ -374,10 +396,10 @@ export class VehicleDeal {
       tyres.useLayout(unit.quad.layout.wheels);
       unit.quad.tyres = tyres;
     }
-    // Every quad starts parked properly, with its brake on; after that it's down to whoever gets off one (vehicle/handbrake.js).
+    // Every quad starts parked properly, with its brake on; after that it's down to whoever gets off one (vehicle/handbrake.ts).
     for (const unit of g.units) unit.quad.parkBrake = true;
-    // Wet brakes after the ford, and the odd quad that has stood so long its brake binds until a few metres free it (vehicle/brakeState.js).
-    // Water in the fuel: cans left out in the rain collect it, and the sediment bowl on each tap catches it (vehicle/fuelWater.js).
+    // Wet brakes after the ford, and the odd quad that has stood so long its brake binds until a few metres free it (vehicle/brakeState.ts).
+    // Water in the fuel: cans left out in the rain collect it, and the sediment bowl on each tap catches it (vehicle/fuelWater.ts).
     const fuelWaterParams = (g.fuelWaterParams = { ...DEFAULT_FUEL_WATER_PARAMS });
     registerTuning(TUNE.engines, 'Water in the fuel', fuelWaterParams, FUEL_WATER_RANGES);
     for (const unit of g.units) unit.quad.fuel.waterParams = fuelWaterParams;
@@ -389,11 +411,11 @@ export class VehicleDeal {
       unit.quad.brakes = brakes;
       brakes.setBinding(brakeRandom() < brakeParams.bindChance);
     }
-    // A throttle cable frozen on a frosty morning (vehicle/frozenCable.js); dealt once the day's weather is known (frost).
-    registerTuning(TUNE.engines, 'Carb icing', DEFAULT_CARB_ICE_PARAMS, CARB_ICE_PARAM_RANGES); // the quads share this object (vehicle/carbIcing.js)
+    // A throttle cable frozen on a frosty morning (vehicle/frozenCable.ts); dealt once the day's weather is known (frost).
+    registerTuning(TUNE.engines, 'Carb icing', DEFAULT_CARB_ICE_PARAMS, CARB_ICE_PARAM_RANGES); // the quads share this object (vehicle/carbIcing.ts)
     const frozenCableParams = (g.frozenCableParams = { ...DEFAULT_FROZEN_CABLE_PARAMS });
     registerTuning(TUNE.driving, 'Frozen throttle cable', frozenCableParams, FROZEN_CABLE_PARAM_RANGES);
-    // Diesel waxing in a hard frost (vehicle/dieselWax.js): one set of tuning for every diesel; dealt with the weather (frost).
+    // Diesel waxing in a hard frost (vehicle/dieselWax.ts): one set of tuning for every diesel; dealt with the weather (frost).
     const dieselWaxParams = (g.dieselWaxParams = { ...DEFAULT_DIESEL_WAX_PARAMS });
     registerTuning(TUNE.driving, 'Diesel waxing', dieselWaxParams, DIESEL_WAX_PARAM_RANGES);
     g.dieselWaxRandom = createRandom(g.seed ^ 0x3a9e);
@@ -437,12 +459,12 @@ export class VehicleDeal {
     const blownQuirks = blown ? g.units.find((u) => u.id === blown.id)?.quad.quirks : null;
     if (blown && blownQuirks) blownQuirks.blownLamp = blown.lamp;
     registerTuning(TUNE.engines, 'Bulb check', DEFAULT_BULB_CHECK_PARAMS, BULB_CHECK_PARAM_RANGES);
-    // And one quad a previous owner bodged (vehicle/bodges.js): a loud can, a light bar wired past the key and an odd tyre, from its own
+    // And one quad a previous owner bodged (vehicle/bodges.ts): a loud can, a light bar wired past the key and an odd tyre, from its own
     // stream so the other deals stay as they were. Dealt each load, like the blown bulb, so the save keeps nothing of it.
     registerTuning(TUNE.engines, 'A previous owner\'s bodges', BODGE_PARAMS, BODGE_PARAM_RANGES);
     const bodged = dealBodges(g.units.filter((u) => u.quad.canBodge && !isBrandNew(u)).map((u) => u.id), createRandom(g.farmSeed ^ 0xb0d6));
     if (bodged) g.units.find((u) => u.id === bodged.id)?.quad.giveBodges(BODGE_KINDS, bodged.tyre);
-    // Some games one electric-start petrol vehicle has worn starter brushes (vehicle/stickyStarter.js); Jess learns to tap it free.
+    // Some games one electric-start petrol vehicle has worn starter brushes (vehicle/stickyStarter.ts); Jess learns to tap it free.
     const stickyParams = (g.stickyParams = { ...DEFAULT_STICKY_PARAMS });
     registerTuning(TUNE.driving, 'Sticky starter', stickyParams, STICKY_PARAM_RANGES);
     g.trick = new TrickLearner(['jess'], stickyParams); // Amy never learns it
@@ -451,7 +473,7 @@ export class VehicleDeal {
       unit.quad.stickyParams = stickyParams;
       unit.quad.giveSticky(unit.id === stickyId, createRandom(g.seed ^ 0x57c5));
     }
-    // Engine oil: each four-stroke's sump starts at its own level, and one of them burns oil this game (sumps, vehicle/sump.js).
+    // Engine oil: each four-stroke's sump starts at its own level, and one of them burns oil this game (sumps, vehicle/sump.ts).
     g.sumpParams = { ...DEFAULT_SUMP_PARAMS };
     registerTuning(TUNE.engines, 'Engine oil', g.sumpParams, SUMP_PARAM_RANGES);
     g.dipParams = { ...DEFAULT_DIP_PARAMS };
@@ -468,7 +490,7 @@ export class VehicleDeal {
   }
 
   /**
-   * The big vehicles are a list, not a slot each (vehicle/bigFleet.js, #1341): an entry { kind, spec, unit, mount, ride, ... } for each tractor,
+   * The big vehicles are a list, not a slot each (vehicle/bigFleet.ts, #1341): an entry { kind, spec, unit, mount, ride, ... } for each tractor,
    * UTV, Tor, Crag and car, with what belongs to that one vehicle, so a second of a kind is another entry with its own. This adds the farm's
    * tractor, UTV, Tor and Crag; the cars come after (the arrival). Each is null when it isn't on the farm, and everything that uses it checks.
    */
@@ -477,10 +499,10 @@ export class VehicleDeal {
     const specs = g.bigSpecs ?? {};
     // The tractor is a unit like the quads (you ride it, fuel it, hear it), but `girlUnits` is what the girls know about: they leave it alone.
     g.girlUnits = g.units;
-    const bigs = new BigFleet();
+    const bigs = new BigFleet<DealBig>();
     g.bigs = bigs;
     if (specs.hartley) bigs.push({ kind: kindOf(HARTLEY_SPEC), spec: HARTLEY_SPEC, unit: this.addTractor(bigSpawn(specs.hartley)), mount: null, chain: null });
-    // The diesel UTV (vehicle/quadSpecs.js YAK_SPEC): another unit that isn't one of the girls' quads, which they ride in but don't drive.
+    // The diesel UTV (vehicle/quadSpecs.ts YAK_SPEC): another unit that isn't one of the girls' quads, which they ride in but don't drive.
     if (specs.yak) bigs.push({ kind: kindOf(YAK_SPEC), spec: YAK_SPEC, unit: this.addUtv(bigSpawn(specs.yak)), mount: null, ride: null, bed: null, cargo: null });
     // The Tor and the Crag, the old pick-up and the station wagon (TOR_SPEC, CRAG_SPEC), either, both or neither: units like the UTV with a
     // petrol or diesel quad's quirks, that the girls ride in and take for a go.
@@ -511,13 +533,13 @@ export class VehicleDeal {
     const g = this.game;
     const random = createRandom(g.farmSeed ^ (streams.own + unitStream(id))); // a second has its own stream (#1343)
     const unit: DealUnit = new QuadUnit({ spec, id, spawn, scene: g.scene, physics: g.physics, RAPIER: g.RAPIER, world: g.world, audioHub: g.audioHub, look });
-    unit.idleRpm = applyIdle(unit.engine.params, unit.quad.params, pickIdle(spec.idleRange, random));
+    unit.idleRpm = applyIdle(unit.engine.params, unit.quad.params, pickIdle(rangeOf(spec.idleRange, 'idle range'), random));
     unit.variation = applyVariation(spec, unit.engine.params, unit.quad.fuel, random);
     unit.topRpm = applyTopRpm(spec, unit.engine.params, createRandom(g.farmSeed ^ (streams.top + unitStream(id))));
-    unit.quad.usage.hours = pickReading(spec.hoursRange, random);
+    unit.quad.usage.hours = pickReading(rangeOf(spec.hoursRange, 'hours range'), random);
     // Its odometer isn't on the dash, but it counts from a start that goes with its hours (more hours, more miles).
     const [hoursLo, hoursHi] = spec.hoursRange ?? [0, 1];
-    unit.quad.usage.odoMiles = pickRelatedReading(spec.odoRange, (unit.quad.usage.hours - hoursLo) / (hoursHi - hoursLo), random);
+    unit.quad.usage.odoMiles = pickRelatedReading(rangeOf(spec.odoRange, 'odometer range'), (unit.quad.usage.hours - hoursLo) / (hoursHi - hoursLo), random);
     return { unit, random };
   }
 
@@ -526,7 +548,7 @@ export class VehicleDeal {
     const g = this.game;
     if (!spec) throw new Error('no tractor this game');
     const { unit, random } = this.bigUnit(spawn, spec, id, look, { own: 0x7ac70, top: 0x70b6 }); // the spec as it is this game: bought, it has its own colour and hours
-    unit.quad.handSetting = pickReading(spec.handStartRange, random); // the last driver left the hand throttle wherever
+    unit.quad.handSetting = pickReading(rangeOf(spec.handStartRange, 'hand throttle range'), random); // the last driver left the hand throttle wherever
     g.units = [...g.units, unit];
     unit.where = spawn.where;
     return unit;
@@ -543,7 +565,7 @@ export class VehicleDeal {
     return unit;
   }
 
-  /** Perhaps an old quad under a tarp at the back of the barn (vehicle/barnFind.js): a unit like the tractor, not one of the girls' quads. */
+  /** Perhaps an old quad under a tarp at the back of the barn (vehicle/barnFind.ts): a unit like the tractor, not one of the girls' quads. */
   barnFind(): void {
     const g = this.game;
     g.barnFindParams = { ...DEFAULT_BARN_FIND_PARAMS };
@@ -575,9 +597,10 @@ export class VehicleDeal {
       plateNumber: undefined,
     };
     const unit: DealUnit = new QuadUnit({ spec, spawn: g.world.layout.rusty, scene: g.scene, physics: g.physics, RAPIER: g.RAPIER, world: g.world, audioHub: g.audioHub });
-    unit.idleRpm = applyIdle(unit.engine.params, unit.quad.params, pickIdle(spec.idleRange ?? [unit.engine.params.idleRpmWarm, unit.engine.params.idleRpmWarm], random));
-    unit.variation = applyVariation(spec, unit.engine.params, unit.quad.fuel, random);
-    unit.topRpm = applyTopRpm(spec, unit.engine.params, random);
+    const ranges: Spec = spec; // its donor's idle, roughness, fuel and top revs
+    unit.idleRpm = applyIdle(unit.engine.params, unit.quad.params, pickIdle(ranges.idleRange ?? [unit.engine.params.idleRpmWarm, unit.engine.params.idleRpmWarm], random));
+    unit.variation = applyVariation(ranges, unit.engine.params, unit.quad.fuel, random);
+    unit.topRpm = applyTopRpm(ranges, unit.engine.params, random);
     unit.quad.usage.hours = pickReading(P.hours, random);
     unit.quad.usage.odoMiles = pickReading(P.odoMiles, random);
     unit.engine.wear = P.wear[0] + (P.wear[1] - P.wear[0]) * random();
@@ -625,7 +648,7 @@ export class VehicleDeal {
     for (const b of g.bigs?.all('tractor') ?? []) podRack.allow(b.unit.id); // the tractor is added after the pods are dealt
     if (g.rustyUnit) podRack.allow(g.rustyUnit.id); // placed after the pods were dealt, but you can fit one at the bench
     if (g.ploverUnit) podRack.allow(g.ploverUnit.id);
-    // A sticky float on some of the quads (vehicle/carbDrip.js): a parked one with the tap on drips petrol and floods. Own random stream.
+    // A sticky float on some of the quads (vehicle/carbDrip.ts): a parked one with the tap on drips petrol and floods. Own random stream.
     g.carbDrip = new CarbDrip(g.units.filter((u) => !u.quad.fuel.params.noTap && !u.quad.engine.params.compressionIgnition && !isBrandNew(u)).map((u) => u.id), createRandom(g.farmSeed ^ 0x5d1f));
     // The water-cooled ones' coolant leaks, and some have a thermostat stuck shut (engine/coolant.ts): how fast and how full it starts are picked from the seed, on their own stream.
     const coolantRandom = createRandom(g.farmSeed ^ 0x2b6d);
@@ -645,7 +668,7 @@ export class VehicleDeal {
     g.world.wear.fromJSON(g.farm.save?.lane, g.farmParams.laneKept); // the green lane's ruts, half dried out overnight
   }
 
-  /** One manual gearbox on the farm with a worn gear (vehicle/manualDrivetrain.js), from its own stream. */
+  /** One manual gearbox on the farm with a worn gear (vehicle/manualDrivetrain.ts), from its own stream. */
   wearGearbox(): void {
     const g = this.game;
     const manual = g.units.filter((u) => u.quad.manual && !isBrandNew(u)); // a brand-new one has no worn gear (#1694)
@@ -697,12 +720,12 @@ export class VehicleDeal {
   /** The seats' frost, the diesels' wax and the frozen cables, dealt once the day's weather is known, on the streams `parts` made. */
   frost(): void {
     const g = this.game;
-    const { weather, world, frozenCableRandom } = g;
-    if (!weather || !frozenCableRandom) throw new Error('the frost comes after the parts and the weather');
+    const { weather, world, frozenCableRandom, dieselWaxRandom } = g;
+    if (!weather || !frozenCableRandom || !dieselWaxRandom) throw new Error('the frost comes after the parts and the weather'); // (parts makes both streams)
     for (const unit of g.units) unit.quad.seatFrost = weather.seatFrost;
     for (const unit of g.units) {
       const q = unit.quad;
-      if (q.engine.params.compressionIgnition) q.fuel.wax = dealWax(g.dieselWaxRandom, weather.temperature, !!world.covered?.(q.position.x, q.position.z), g.dieselWaxParams);
+      if (q.engine.params.compressionIgnition) q.fuel.wax = dealWax(dieselWaxRandom, weather.temperature, !!world.covered?.(q.position.x, q.position.z), g.dieselWaxParams);
     }
     for (const unit of g.units) unit.quad.iceCable?.deal(frozenCableRandom, weather.frost, !!world.covered?.(unit.quad.position.x, unit.quad.position.z));
   }

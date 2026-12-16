@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { RackHost } from '../src/items/rackHost.ts';
 import { normalisePrompt } from '../src/interaction/prompt.ts';
-import { RackLoad } from '../src/vehicle/rackLoad.js';
+import { RackLoad } from '../src/vehicle/rackLoad.ts';
 
 // A stand-in game with just what the rack's prompts and acts read: E on a rack with a can or the toolbox in your hands, then the tap and
 // the hold that follow. The models and the quad are stubs; the wording, the keys and what the strap does to the quad are what is held here.

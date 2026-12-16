@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { loftGeometry } from './quadGeometry.js';
 import { decalMesh, MAKER_FOR } from './detail/decals.js';
-import { JUNIOR_FRONT, JUNIOR_TAIL, JUNIOR_SIDE_PLATE, JUNIOR_FLAP, JUNIOR_SEAT, juniorHalf, juniorRearFenderY } from './juniorBody.js';
+import { JUNIOR_FRONT, JUNIOR_TAIL, JUNIOR_SIDE_PLATE, JUNIOR_FLAP, JUNIOR_SEAT, juniorHalf, juniorRearFenderY } from './juniorBody.ts';
 
 // The kids' quad's finer parts (TODO 93): the bulky front body, the tail, the plates under the fenders, the mud flaps and the stickers. The
 // bars, the footrests and the engine bay are the yellow's (hornetDetail.js); the fenders are made by hornetFenders with juniorBody.js's

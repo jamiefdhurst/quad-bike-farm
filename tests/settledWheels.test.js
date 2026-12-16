@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { QuadPhysics, QUAD_LAYOUT, settledWheels } from '../src/vehicle/quadPhysics.js';
-import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.js';
-import { PLOVER_SPEC, QUAD_SPECS } from '../src/vehicle/quadSpecs.js';
+import { QuadPhysics, QUAD_LAYOUT, settledWheels } from '../src/vehicle/quadPhysics.ts';
+import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.ts';
+import { PLOVER_SPEC, QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { PLOVER_LAYOUT, PLOVER_GROUND_OFFSET } from '../src/vehicle/ploverModel.js';
 import { readSource } from '../tools/sourceFiles.mjs';
 

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { tempGaugeFraction, HOT_FROM } from './tempGauge.js';
+import { tempGaugeFraction, HOT_FROM } from './tempGauge.ts';
 import { MAKERS } from './detail/decals.js';
-import { lampStates, bulbCheck, flashLit, DASH_LAMPS, counterDigits, counterText, cycleIndex, voltsFraction } from './dashState.js';
+import { lampStates, bulbCheck, flashLit, DASH_LAMPS, counterDigits, counterText, cycleIndex, voltsFraction } from './dashState.ts';
 import {
   plastic, charcoal, blackMat, agedSteel, gloss, chromeMat, changeGate, mmPanel, housing, chromeRing, text, ticks, labels, arc, needle, drum, lamp, glyphLetter, keySwitch,
   segText, speedText, warnSymbol, LAMP, pol,

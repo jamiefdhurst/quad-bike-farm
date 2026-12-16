@@ -1,17 +1,17 @@
 import { describe, it, expect } from 'vitest';
-import { Faults, FAULT_KINDS, faultKindsFor } from '../src/vehicle/faults.js';
-import { pickHistory } from '../src/vehicle/history.js';
+import { Faults, FAULT_KINDS, faultKindsFor } from '../src/vehicle/faults.ts';
+import { pickHistory } from '../src/vehicle/history.ts';
 import { ALL_VEHICLE_SPECS } from '../src/faq/facts.ts';
 import { jobAvailable } from '../src/workshop/benchJobs.ts';
 import { SHED_JOB_FAULT, shedJobWhyNot } from '../src/workshop/shedJobs.ts';
 import { Workshop } from '../src/workshop/workshop.ts';
 import { captureVehicle, restoreVehicle, savedFaults } from '../src/farm/farmState.ts';
 import { EngineModel } from '../src/engine/engineModel.ts';
-import { FuelSystem } from '../src/vehicle/fuelSystem.js';
-import { Sump } from '../src/vehicle/sump.js';
-import { TyreSet, newTyres } from '../src/vehicle/tyres.js';
-import { AirFilter } from '../src/vehicle/airFilter.js';
-import { QuirkSet } from '../src/vehicle/quirks.js';
+import { FuelSystem } from '../src/vehicle/fuelSystem.ts';
+import { Sump } from '../src/vehicle/sump.ts';
+import { TyreSet, newTyres } from '../src/vehicle/tyres.ts';
+import { AirFilter } from '../src/vehicle/airFilter.ts';
+import { QuirkSet } from '../src/vehicle/quirks.ts';
 import { MotWear } from '../src/farm/mot.ts';
 import { setFault } from '../src/debug/vehicleDebug.js';
 

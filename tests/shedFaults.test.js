@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { Faults, faultKindsFor, FAULT_KINDS, BENCH_ONLY_KINDS, DEFAULT_FAULT_PARAMS, FAULT_PARAM_RANGES, applyTyreFaults } from '../src/vehicle/faults.js';
-import { TyreSet, newTyres } from '../src/vehicle/tyres.js';
-import { SHED_KINDS, SHED_PIECE_OF, SHED_WHEEL_KINDS, DEFAULT_SHED_FAULT_PARAMS, SHED_FAULT_RANGES } from '../src/vehicle/shedFaults.js';
+import { Faults, faultKindsFor, FAULT_KINDS, BENCH_ONLY_KINDS, DEFAULT_FAULT_PARAMS, FAULT_PARAM_RANGES, applyTyreFaults } from '../src/vehicle/faults.ts';
+import { TyreSet, newTyres } from '../src/vehicle/tyres.ts';
+import { SHED_KINDS, SHED_PIECE_OF, SHED_WHEEL_KINDS, DEFAULT_SHED_FAULT_PARAMS, SHED_FAULT_RANGES } from '../src/vehicle/shedFaults.ts';
 
 const seeded = (seed = 1) => () => {
   seed = (seed * 16807) % 2147483647;

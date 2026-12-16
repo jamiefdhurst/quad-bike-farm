@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { TOR_SPEC as L } from '../src/vehicle/quadSpecs.js';
+import { TOR_SPEC as L } from '../src/vehicle/quadSpecs.ts';
 import { DASH_STYLES } from '../src/vehicle/dash.js';
 import { canTow } from '../src/vehicle/tipTrailer.js';
-import { featuresOf } from '../src/vehicle/quirks.js';
+import { featuresOf } from '../src/vehicle/quirks.ts';
 import { EngineModel } from '../src/engine/engineModel.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
 import { AUDIO_PARAM_RANGES, DEFAULT_AUDIO_PARAMS } from '../src/audio/audioParams.ts';

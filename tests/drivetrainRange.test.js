@@ -1,11 +1,11 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { buildAllModels } from './helpers/vehicleModels.js';
-import { Drivetrain } from '../src/vehicle/drivetrain.js';
-import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.js';
-import { DriveSwitch } from '../src/vehicle/driveMode.js';
+import { Drivetrain } from '../src/vehicle/drivetrain.ts';
+import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.ts';
+import { DriveSwitch } from '../src/vehicle/driveMode.ts';
 import { Quad } from '../src/vehicle/quad.js';
-import { QUAD_SPECS, EXTRA_SPECS, YAK_SPEC } from '../src/vehicle/quadSpecs.js';
-import { EngineLoad } from '../src/vehicle/engineLoad.js';
+import { QUAD_SPECS, EXTRA_SPECS, YAK_SPEC } from '../src/vehicle/quadSpecs.ts';
+import { EngineLoad } from '../src/vehicle/engineLoad.ts';
 
 // Low range on the automatics, the Bruin, the Ursa and the Yak (#919): slower, stronger and holding back harder, and the lever only moves
 // stopped with the brake held.

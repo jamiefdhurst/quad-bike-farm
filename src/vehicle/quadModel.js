@@ -1,9 +1,9 @@
-import { part } from './part.js';
+import { part } from './part.ts';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { prepareSeat } from './underSeat.js';
-import { WHEELS, quadLayout } from './quadPhysics.js';
+import { WHEELS, quadLayout } from './quadPhysics.ts';
 import { buildDash, DASH_PLACE } from './dash.js';
 import {
   bentTube,
@@ -23,18 +23,18 @@ import { buildWinchUnit, addWinchHook } from './detail/winches.js';
 import { buildLeftPod, buildBrakeLever, buildDriveSwitch, buildThumbThrottle } from './farm300Controls.js';
 import { addRackDetail, addGrille, addTreadPlates, addShiftLever, addBarCables, addDrumBrake, seatTape, addDecals } from './farm300Detail.js';
 import { DECK, deckGeometry, flareGeometry, bulkheadGeometry, topCoverGeometry, bodyTopY } from './farm300Deck.js';
-import { BRUIN_DECK, BRUIN_RACKS, bruinLampOutline } from './bruinBody.js';
-import { URSA_DECK, URSA_LAMP, URSA_FACE, ursaLampOutline } from './ursaBody.js';
-import { addUrsaDecals } from './ursaDetail.js';
+import { BRUIN_DECK, BRUIN_RACKS, bruinLampOutline } from './bruinBody.ts';
+import { URSA_DECK, URSA_LAMP, URSA_FACE, ursaLampOutline } from './ursaBody.ts';
+import { addUrsaDecals } from './ursaDetail.ts';
 import { buildBruinPod, buildRangeLever } from './bruinControls.js';
-import { RB300_DECK, RB300_RACKS } from './rb300Body.js';
+import { RB300_DECK, RB300_RACKS } from './rb300Body.ts';
 import { buildRb300Pod } from './rb300Controls.js';
 import { addRb300Front, addRb300Rear, addRb300Decals, addRb300Wear, addRb300RackBlocks, addRb300BarParts, addWinchHousing, cageMaterial } from './rb300Detail.js';
-import { HORNET_FENDERS, HORNET_SECTION, HORNET_CARB, HORNET_TAP, HORNET_VBARS, HORNET_EXHAUST, barAt, hornetBarHalf, hornetCross } from './hornetBody.js';
+import { HORNET_FENDERS, HORNET_SECTION, HORNET_CARB, HORNET_TAP, HORNET_VBARS, HORNET_EXHAUST, barAt, hornetBarHalf, hornetCross } from './hornetBody.ts';
 import { addHornetNose, addHornetTail, addHornetFootrests, addHornetBumper, addHornetEngine, addHornetBars, addHornetDecals, chokeSymbol, silverMaterial } from './hornetDetail.js';
-import { RACER_FENDERS, RACER_SECTION, RACER_SEAT, RACER_EXHAUST, RACER_BUMPER_BACK, shroudTop } from './racerBody.js';
+import { RACER_FENDERS, RACER_SECTION, RACER_SEAT, RACER_EXHAUST, RACER_BUMPER_BACK, shroudTop } from './racerBody.ts';
 import { addRacerBody, addRacerBars, addRacerDecals, racerChokeAt, racerBlue, racerSeatBlue } from './racerDetail.js';
-import { JUNIOR_FENDERS, JUNIOR_SECTION, JUNIOR_SEAT, JUNIOR_EXHAUST, JUNIOR_TYRES, juniorTop } from './juniorBody.js';
+import { JUNIOR_FENDERS, JUNIOR_SECTION, JUNIOR_SEAT, JUNIOR_EXHAUST, JUNIOR_TYRES, juniorTop } from './juniorBody.ts';
 import { addJuniorBody, addJuniorDecals, juniorSeatMaterial } from './juniorDetail.js';
 import { buildChainDrive } from './detail/chainDrive.js';
 import { addBruinFront, addBruinRear, addBruinDecals, addFrontBrake, addBruinRackBlocks, BRUIN_FACE } from './bruinDetail.js';

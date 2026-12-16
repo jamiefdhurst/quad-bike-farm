@@ -29,7 +29,7 @@ interface CollectGirl {
   trailer?: unknown;
   requestStandBeside(quad: CollectQuad): void;
 }
-/** A big vehicle's entry in `bigs` (vehicle/bigFleet.js). */
+/** A big vehicle's entry in `bigs` (vehicle/bigFleet.ts). */
 interface CollectBig {
   unit: CollectUnit;
   mount?: unknown;

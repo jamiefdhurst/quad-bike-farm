@@ -3,8 +3,8 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { bentTube, loftGeometry, rod } from './quadGeometry.js';
 import { cableGeometry } from './detail/cables.js';
 import { decalMesh, MAKER_FOR } from './detail/decals.js';
-import { HORNET_VBARS, HORNET_LAMP, barAt, hornetCross } from './hornetBody.js';
-import { RACER_SHROUD, RACER_LOUVRES, RACER_GRILLE, RACER_TAIL, RACER_FLANK, RACER_SIDE_PLATE, RACER_POD, shroudTop } from './racerBody.js';
+import { HORNET_VBARS, HORNET_LAMP, barAt, hornetCross } from './hornetBody.ts';
+import { RACER_SHROUD, RACER_LOUVRES, RACER_GRILLE, RACER_TAIL, RACER_FLANK, RACER_SIDE_PLATE, RACER_POD, shroudTop } from './racerBody.ts';
 
 // The orange quad's finer parts (TODO 92): the shroud with its louvres and radiator grille, the flanks, the tail, the bars with a pad
 // and a square lamp in a guard, and the pod on the left bar (lights rocker, choke lever, the kill switch's panel on it). Each takes the

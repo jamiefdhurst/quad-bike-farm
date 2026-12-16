@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { treadTyre } from '../vehicle/detail/tread.js';
-import { TYRE_SIZES, tyrePart } from '../vehicle/tyres.js';
+import { TYRE_SIZES, tyrePart } from '../vehicle/tyres.ts';
 import { boardFont } from '../world/boardFont.js';
 
 // The tyre rack along a wall of the barn (sparesShelf.js places it): a timber and steel frame with two decks, a bay for each size of tyre (tyres.js TYRE_SIZES) with the

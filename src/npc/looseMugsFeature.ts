@@ -1,9 +1,9 @@
-// A mug on a rack creeps with the shake of the quad under it, and goes over the edge in the end (#1890, from game.js; vehicle/looseThings.js).
+// A mug on a rack creeps with the shake of the quad under it, and goes over the edge in the end (#1890, from game.js; vehicle/looseThings.ts).
 // How far a shaking vehicle walks its loose things (game.loose, its "Things walk off" tuning and game.looseOf) stays on the game, as a load in a bed
 // walks the same way. Tested on a stand-in game in tests/foodFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';
-import { creepStep, offRack, type DEFAULT_LOOSE_PARAMS } from '../vehicle/looseThings.js';
+import { creepStep, offRack, type DEFAULT_LOOSE_PARAMS, type Loose } from '../vehicle/looseThings.ts';
 import { hasAll } from './foodGame.ts';
 
 interface MugModel { parent: unknown; position: { set(x: number, y: number, z: number): unknown } }
@@ -13,7 +13,7 @@ interface LooseMugsGame {
   tea: { mugOf(girl: string): { spec?: string } | null | undefined, shaken(girl: string): object | null | undefined };
   units: MugUnit[];
   loose: { p: typeof DEFAULT_LOOSE_PARAMS };
-  looseOf(model: MugModel): object;
+  looseOf(model: MugModel): Loose;
   handleTeaEvent(e: object): void;
 }
 const isLooseMugsGame = (g: object): g is LooseMugsGame => hasAll(g, ['teaMugs', 'tea', 'units', 'loose', 'looseOf', 'handleTeaEvent']);

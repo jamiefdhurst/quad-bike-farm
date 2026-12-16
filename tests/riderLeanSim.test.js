@@ -1,10 +1,10 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { QuadPhysics } from '../src/vehicle/quadPhysics.js';
+import { QuadPhysics } from '../src/vehicle/quadPhysics.ts';
 import { T185_LAYOUT } from '../src/vehicle/t185Model.js';
-import { RiderLean, DEFAULT_RIDER_LEAN_PARAMS } from '../src/vehicle/riderLean.js';
-import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.js';
-import { EXTRA_SPECS } from '../src/vehicle/quadSpecs.js';
+import { RiderLean, DEFAULT_RIDER_LEAN_PARAMS } from '../src/vehicle/riderLean.ts';
+import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.ts';
+import { EXTRA_SPECS } from '../src/vehicle/quadSpecs.ts';
 
 // The old three-wheeler's real physics on flat ground, with the rider's weight shift applied the way quad.js does, without Three.js.
 const t185 = EXTRA_SPECS.find((s) => s.id === 't185');

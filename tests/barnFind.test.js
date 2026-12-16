@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { pickBarnFind, BarnFind, jobsFor, RUSTY_JOBS, DEFAULT_BARN_FIND_PARAMS as P } from '../src/vehicle/barnFind.js';
-import { QUAD_SPECS } from '../src/vehicle/quadSpecs.js';
+import { pickBarnFind, BarnFind, jobsFor, RUSTY_JOBS, DEFAULT_BARN_FIND_PARAMS as P } from '../src/vehicle/barnFind.ts';
+import { QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { EngineModel } from '../src/engine/engineModel.ts';
 import { BenchJob, JOBS, finishJob, jobAvailable } from '../src/workshop/benchJobs.ts';
-import { FuelSystem, DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.js';
+import { FuelSystem, DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.ts';
 import { createRandom } from '../src/core/random.ts';
 
 const plan = { donor: QUAD_SPECS[0], jobs: ['fuel', 'plug', 'battery'] };
@@ -170,7 +170,7 @@ describe('the engine and a barn find that is not ready', () => {
 describe('the old bike\'s restoration', () => {
   const spec = { id: 'plover', classicBike: true, engine: { noStarter: true } };
   it('is always there, with four or five of its own jobs, never the battery', async () => {
-    const { pickClassicFind, CLASSIC_JOBS, DEFAULT_BARN_FIND_PARAMS: P } = await import('../src/vehicle/barnFind.js');
+    const { pickClassicFind, CLASSIC_JOBS, DEFAULT_BARN_FIND_PARAMS: P } = await import('../src/vehicle/barnFind.ts');
     for (let i = 0; i < 40; i++) {
       let n = i + 1;
       const random = () => ((n = (n * 16807) % 2147483647) / 2147483647);
@@ -184,7 +184,7 @@ describe('the old bike\'s restoration', () => {
     }
   });
   it('holds the kickstart seized until its job is done, and says what is wrong', async () => {
-    const { BarnFind, DEFAULT_BARN_FIND_PARAMS: P } = await import('../src/vehicle/barnFind.js');
+    const { BarnFind, DEFAULT_BARN_FIND_PARAMS: P } = await import('../src/vehicle/barnFind.ts');
     const find = new BarnFind({ donor: spec, jobs: ['points', 'kick'] }, P);
     find.finish('tarp');
     expect(find.kickSeized).toBe(true);

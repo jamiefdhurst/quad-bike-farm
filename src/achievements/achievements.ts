@@ -4,8 +4,8 @@
 // An achievement is a test over the stats, so adding one is one line in ACHIEVEMENTS. A `needs` vehicle that isn't on the farm this game
 // (the line-up changes every game) leaves the achievement out of the list and the total.
 
-import { thePhrase } from '../vehicle/names.js';
-import { modelOf } from '../vehicle/unitIds.js';
+import { thePhrase } from '../vehicle/names.ts';
+import { modelOf } from '../vehicle/unitIds.ts';
 
 export const DEFAULT_ACHIEVEMENT_PARAMS = {
   topSpeed: 14, // m/s you reach to count as up to speed

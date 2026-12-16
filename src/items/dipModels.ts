@@ -3,8 +3,8 @@
 // rag and the stick in front of the camera with the place you'd hold them just out of shot, and dipView.ts shows and moves them.
 
 import * as THREE from 'three';
-import { STICK, TANK_STICK } from '../vehicle/dipCheck.js';
-import { DEFAULT_DIP_PARAMS } from '../vehicle/tankDip.js';
+import { STICK, TANK_STICK } from '../vehicle/dipCheck.ts';
+import { DEFAULT_DIP_PARAMS } from '../vehicle/tankDip.ts';
 
 const std = (color: number, roughness = 0.6, metalness = 0, extra: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial =>
   new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });

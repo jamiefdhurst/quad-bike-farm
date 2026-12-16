@@ -4,7 +4,7 @@
 // off as it warms until someone takes over. Pure logic: it reads the engine and
 // fuel state and sets the controls a person beside the bike would.
 
-import { hasChoke } from '../vehicle/controls.js';
+import { hasChoke } from '../vehicle/controls.ts';
 
 export const DEFAULT_STARTING_PARAMS = {
   tapCheckChance: 0.75, // she checks the fuel tap before cranking

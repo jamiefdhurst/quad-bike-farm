@@ -7,13 +7,14 @@ import * as THREE from 'three';
 import { createRandom } from '../core/random.ts';
 import { slideLimits } from './cargoHold.js';
 import { type DEFAULT_WOOD_LOAD_PARAMS } from '../items/woodLoad.ts';
-import { type DEFAULT_LOOSE_PARAMS, fallsOut, floorPush, newLoose, shuffleStep, slideStep, slideTip, tipStep } from './looseThings.js';
-import { mayLoad } from './quadLoad.js';
+import { type DEFAULT_LOOSE_PARAMS, fallsOut, floorPush, newLoose, shuffleStep, slideStep, slideTip, tipStep } from './looseThings.ts';
+import { mayLoad } from './quadLoad.ts';
 import { canTow } from './tipTrailer.js';
-import { type DEFAULT_TOW_PARAMS, baleTrailerKg, towEffect } from './towing.js';
+import { type DEFAULT_TOW_PARAMS, baleTrailerKg, towEffect } from './towing.ts';
 
 /** A vehicle, as hooking on and loading read it. */
 export interface LoadQuad {
+  params: { mass?: number }; // what it weighs on the bale trailer (towing.ts baleTrailerKg)
   position: THREE.Vector3;
   model: THREE.Object3D;
   speed: number;
@@ -44,7 +45,7 @@ export interface Hitchable {
   unhitch(): void;
   gap(q: LoadQuad): number;
 }
-/** A quad on the bale trailer's ramps or bed (vehicle/quadLoad.js). */
+/** A quad on the bale trailer's ramps or bed (vehicle/quadLoad.ts). */
 interface Load { mode: string; held: boolean; facing: number; strapped: boolean; toggleStrap(): string | null }
 /** The bale trailer, as its ramps, winch and strap read it. */
 export interface BaleTrailer extends Hitchable {
@@ -197,7 +198,7 @@ export interface LoadingGame {
   loadRandom?: () => number;
 }
 
-/** Why this quad can't go on the trailer now, or null if it can (vehicle/quadLoad.js mayLoad). */
+/** Why this quad can't go on the trailer now, or null if it can (vehicle/quadLoad.ts mayLoad). */
 export function loadBlock(game: LoadingGame, unit: LoadUnit): string | null {
   const q = unit.quad;
   const busy = game.companions.some((c) => c.quad === q && !c.fsm.is('idle'));
@@ -319,7 +320,7 @@ export function strapDown(game: LoadingGame, quad: LoadQuad): void {
   if (l.strapped) loadVoice(game, 'loadStrap', quad.position);
 }
 
-/** The loose state of this model on its vehicle (vehicle/looseThings.js), made when first asked for; loading a bed clears it (CargoHold.load). */
+/** The loose state of this model on its vehicle (vehicle/looseThings.ts), made when first asked for; loading a bed clears it (CargoHold.load). */
 export function looseOf(model: THREE.Object3D): ReturnType<typeof newLoose> {
   const data: { loose?: ReturnType<typeof newLoose> } = model.userData;
   return (data.loose ??= newLoose());
@@ -341,7 +342,7 @@ export interface LooseHold {
 
 /**
  * What the vehicle is doing to a load in a tub or load space, in the model's own frame: how it is accelerating (a corner, the brakes,
- * a pull away) turned round, and the slope's share of gravity (vehicle/looseThings.js floorPush). Smoothed, since the physics steps.
+ * a pull away) turned round, and the slope's share of gravity (vehicle/looseThings.ts floorPush). Smoothed, since the physics steps.
  */
 function loadPush(hold: LooseHold, quad: LoadQuad, dt: number): { x: number, z: number } {
   const m = (hold.motion ??= { pos: new THREE.Vector3(), vel: new THREE.Vector3(), accel: new THREE.Vector3(), seen: false });

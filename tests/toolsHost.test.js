@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { ToolsHost } from '../src/items/toolsHost.ts';
-import { Bonnet } from '../src/vehicle/bonnet.js';
+import { Bonnet } from '../src/vehicle/bonnet.ts';
 
 const host = () => ({
   player: { position: { x: 10, z: 20 }, yaw: 0 },

@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
-import { AG_WHEELS, AG_RAKE, forkZ, AG_BARS_AT, AG_FRAME, AG_SEAT, AG_BARS, AG_EXHAUST, AG_RIDER, AG_PILLION, AG_PEGS, AG_PILLION_PEGS } from '../src/vehicle/shepherdBody.js';
-import { EXTRA_SPECS } from '../src/vehicle/quadSpecs.js';
-import { CHOKE_STYLES, TAP_STYLES } from '../src/vehicle/controls.js';
+import { AG_WHEELS, AG_RAKE, forkZ, AG_BARS_AT, AG_FRAME, AG_SEAT, AG_BARS, AG_EXHAUST, AG_RIDER, AG_PILLION, AG_PEGS, AG_PILLION_PEGS } from '../src/vehicle/shepherdBody.ts';
+import { EXTRA_SPECS } from '../src/vehicle/quadSpecs.ts';
+import { CHOKE_STYLES, TAP_STYLES } from '../src/vehicle/controls.ts';
 import { DASH_STYLES } from '../src/vehicle/dash.js';
 import { MAKER_FOR } from '../src/vehicle/detail/decals.js';
 import { AG_LAYOUT } from '../src/vehicle/shepherdModel.js';

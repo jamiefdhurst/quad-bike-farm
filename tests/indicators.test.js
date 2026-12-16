@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Indicators, SIGNAL_MODES, DEFAULT_INDICATOR_PARAMS as P } from '../src/vehicle/indicators.js';
+import { Indicators, SIGNAL_MODES, DEFAULT_INDICATOR_PARAMS as P } from '../src/vehicle/indicators.ts';
 
 const run = (ind, seconds, steer = 0, powered = true) => {
   let last;

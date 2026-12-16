@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { atRest, bodyMeshes, rayHit } from './rustyDamage.js';
 import { cableTies, TIE_MATERIAL } from './detail/cableTies.js';
-import { PLASTIC_PIECES } from './faults.js';
-import { WHEELS } from './quadPhysics.js';
+import { PLASTIC_PIECES } from './faults.ts';
+import { WHEELS } from './quadPhysics.ts';
 
 // A cracked plastic drawn on any quad (#144): a jagged dark crack down the flare of the mudguard (or across the front plastics), pale stress
 // whitening along it and mud packed in, the piece past the crack sitting a few millimetres lower than the rest, and once it has been bodged

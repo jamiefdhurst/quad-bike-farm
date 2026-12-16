@@ -1,4 +1,4 @@
-// What the girls say when a diesel's fuel waxes up in a hard frost (vehicle/dieselWax.js): dieselWaxed. Amy knows what it is and what
+// What the girls say when a diesel's fuel waxes up in a hard frost (vehicle/dieselWax.ts): dieselWaxed. Amy knows what it is and what
 // clears it (warmth, or anti-gel from the shelf); Jess thinks the engine has given up. Merged into the main line sets (voiceLines.js,
 // jessLines.js), so they're recorded with the rest.
 

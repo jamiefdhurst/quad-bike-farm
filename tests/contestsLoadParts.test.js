@@ -8,7 +8,7 @@ import { TimedRunsHost } from '../src/npc/timedRunsHost.ts';
 import { PadHost } from '../src/input/padHost.ts';
 import { getTuningGroups } from '../src/core/tuning.ts';
 import { CAR_KINDS } from '../src/npc/carGo.js';
-import { VAUCLAIR_SPEC } from '../src/vehicle/quadSpecs.js';
+import { VAUCLAIR_SPEC } from '../src/vehicle/quadSpecs.ts';
 import { LAYOUT } from '../src/world/layout.js';
 import { Track } from '../src/world/track.js';
 import { fakeCanvas } from './helpers/vehicleModels.js';

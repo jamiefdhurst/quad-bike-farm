@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { SnowBladeHost } from '../src/vehicle/snowBladeHost.js';
-import { SnowBlade, DEFAULT_SNOW_BLADE_PARAMS as S } from '../src/vehicle/snowBlade.js';
+import { SnowBladeHost } from '../src/vehicle/snowBladeHost.ts';
+import { SnowBlade, DEFAULT_SNOW_BLADE_PARAMS as S } from '../src/vehicle/snowBlade.ts';
 import { normalisePrompt } from '../src/interaction/prompt.ts';
 import { SnowClear } from '../src/world/snowClear.js';
 

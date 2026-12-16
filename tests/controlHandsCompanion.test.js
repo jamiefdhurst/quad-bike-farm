@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { pullCordAt, lowEdge, controlHandsMethods } from '../src/npc/companionControlHands.js';
 import { ridesAstride } from '../src/npc/ridingPose.js';
 import { footMarkName } from '../src/vehicle/footMarks.js';
-import * as MOWER from '../src/vehicle/mowerBody.js';
+import * as MOWER from '../src/vehicle/mowerBody.ts';
 import { Companion } from '../src/npc/companion.js';
 
 /** A stand-in quad: a model with a cord handle at `x` (its left is +x), and an engine as the cord needs it. */

@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { Faults, DEFAULT_FAULT_PARAMS } from '../src/vehicle/faults.js';
+import { Faults, DEFAULT_FAULT_PARAMS } from '../src/vehicle/faults.ts';
 import { EngineModel } from '../src/engine/engineModel.ts';
 import { BenchJob, JOBS, finishJob, jobAvailable, valvesLook, DEFAULT_BENCH_PARAMS as P } from '../src/workshop/benchJobs.ts';
-import { pickHistory } from '../src/vehicle/history.js';
+import { pickHistory } from '../src/vehicle/history.ts';
 
 const seeded = (seed) => () => {
   seed = (seed * 16807) % 2147483647;

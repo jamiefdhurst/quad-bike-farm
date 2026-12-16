@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import * as specModule from '../src/vehicle/quadSpecs.js';
+import * as specModule from '../src/vehicle/quadSpecs.ts';
 import { createRandom } from '../src/core/random.ts';
 import {
   DEFAULT_MARKET_PARAMS as P,
@@ -19,7 +19,7 @@ import {
   unitIdOf,
 } from '../src/farm/classifieds.ts';
 import { mayDriveCar } from '../src/npc/carGo.js';
-import { BigFleet } from '../src/vehicle/bigFleet.js';
+import { BigFleet } from '../src/vehicle/bigFleet.ts';
 import { unitStream } from '../src/farm/secondBigs.ts';
 
 // Every vehicle spec the game exports, found rather than listed, so a new one is caught here.

@@ -1,4 +1,4 @@
-// What the girls say when one of them gets bogged in 2WD and works out she never put the quad in four-wheel drive (vehicle/driveMode.js):
+// What the girls say when one of them gets bogged in 2WD and works out she never put the quad in four-wheel drive (vehicle/driveMode.ts):
 // fourWdOwn (she flips the switch and admits it), fourWdToldJess (Amy, to Jess who forgot) and fourWdToldAmy (Jess, to Amy who forgot).
 // Amy is exasperated and then sorry; Jess is gleeful and then not sorry at all. They say "it", so the same lines do for the red and blue.
 // Merged into the main line sets (voiceLines.js, jessLines.js), so they're recorded with the rest.

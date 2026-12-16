@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { VibrationModel } from '../src/vibration/vibrationModel.ts';
 import { DEFAULT_VIBRATION_PARAMS } from '../src/vibration/vibrationParams.ts';
-import { HARTLEY_SPEC } from '../src/vehicle/quadSpecs.js';
+import { HARTLEY_SPEC } from '../src/vehicle/quadSpecs.ts';
 
 // Feeds the model one pulse per engine cycle, as the engine model does, and records when the body is kicked.
 function kicksAt(params, rpm, seconds) {
@@ -76,7 +76,7 @@ describe('steadiness', () => {
   });
 
   it('is on for the Tor or Crag and off for the quads', async () => {
-    const { TOR_SPEC, YAK_SPEC } = await import('../src/vehicle/quadSpecs.js');
+    const { TOR_SPEC, YAK_SPEC } = await import('../src/vehicle/quadSpecs.ts');
     expect(TOR_SPEC.vibration.steadiness).toBeGreaterThan(0.5);
     expect(YAK_SPEC.vibration.steadiness).toBeGreaterThan(0.3);
     expect(YAK_SPEC.vibration.steadiness).toBeLessThan(TOR_SPEC.vibration.steadiness);

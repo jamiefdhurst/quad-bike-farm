@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { BenchJob, JOBS, JOB_KINDS, finishJob, jobAvailable, inBay, plugCondition, readPlug, PLUG_KINDS, DEFAULT_BENCH_PARAMS as P } from '../src/workshop/benchJobs.ts';
-import { Faults, DEFAULT_FAULT_PARAMS } from '../src/vehicle/faults.js';
-import { Sump } from '../src/vehicle/sump.js';
+import { Faults, DEFAULT_FAULT_PARAMS } from '../src/vehicle/faults.ts';
+import { Sump } from '../src/vehicle/sump.ts';
 
 /** Does every step of a job right: taps for presses, holds for the middle of any window. */
 function doJob(job, { flawAt } = {}) {

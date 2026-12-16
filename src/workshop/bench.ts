@@ -1,10 +1,10 @@
 import './bench.css';
 import * as THREE from 'three';
 import { PARTS, isSpareEngine, type SpareEngine, type Spares } from './spares.ts';
-import { canPull, engineName, fitEngine, fitIndex, pullEngine, unitFamily } from '../vehicle/engineSwap.js';
+import { canPull, engineName, fitEngine, fitIndex, pullEngine, unitFamily } from '../vehicle/engineSwap.ts';
 import { SHED_JOBS, SHED_JOB_KINDS, shedJobWhyNot, shedLook } from './shedJobs.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
-import { hasCarb } from '../vehicle/faults.js';
+import { hasCarb } from '../vehicle/faults.ts';
 import { CARRY_ON, CHAIN_HANG, HeldPart, PART_NAMES, PART_OF_JOB, PART_READINGS, PLUG_GAP, PUT_CHOICES, partReading, putText, type PartReading } from './heldPart.ts';
 import { PartShelf, turnPart } from './partModels.ts';
 import { holdInView } from '../items/heldView.ts';
@@ -24,7 +24,7 @@ import type { Input } from '../core/input.ts';
 import { elementIn } from '../core/pageElement.ts';
 import type { ItemPrompt } from '../items/itemShapes.ts';
 
-/** A barn find, as the bench works through its own jobs (vehicle/barnFind.js). */
+/** A barn find, as the bench works through its own jobs (vehicle/barnFind.ts). */
 interface BarnFind {
   ready: boolean;
   tarpOff: boolean;
@@ -106,7 +106,7 @@ interface MenuTarget {
 }
 const isMenuTarget = (t: unknown): t is MenuTarget => typeof t === 'object' && t !== null && 'closest' in t && typeof t.closest === 'function';
 
-/** An engine out of a vehicle (vehicle/engineSwap.js), as the parts rack keeps it: only one with a family comes out, as only one that has one swaps. */
+/** An engine out of a vehicle (vehicle/engineSwap.ts), as the parts rack keeps it: only one with a family comes out, as only one that has one swaps. */
 function spareEngine(pack: unknown): SpareEngine {
   if (!isSpareEngine(pack)) throw new TypeError('An engine out of a vehicle has no family');
   return pack;
@@ -338,7 +338,7 @@ export class Bench {
 
   /** The engine job is done: the engine is out on the floor by the parts rack. */
   pullEngine(unit: BenchUnit): string {
-    const pack: unknown = pullEngine(unit);
+    const pack = pullEngine(unit);
     this.game.spares.engines.push(spareEngine(pack));
     unit.engine.startBlocked = true;
     this.forgetTuning(unit);

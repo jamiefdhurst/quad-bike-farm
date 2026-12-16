@@ -6,11 +6,11 @@ import { Market, makeAd, withBought, DEFAULT_MARKET_PARAMS } from '../src/farm/c
 import { planDelivery, deliveryStop } from '../src/world/deliveryRoute.js';
 import { DeliveryHost } from '../src/world/deliveryHost.js';
 import { joinDelivered } from '../src/farm/deliveryJoin.ts';
-import { BigFleet } from '../src/vehicle/bigFleet.js';
+import { BigFleet } from '../src/vehicle/bigFleet.ts';
 import { visitPlaces, DEFAULT_TRAFFIC_PARAMS } from '../src/world/traffic.js';
 import { LAYOUT, LORRY_PLAN, fromPlan } from '../src/world/layout.js';
 import { PLANT_TRAILER } from '../src/vehicle/plantTrailerModel.js';
-import { QUAD_SPECS } from '../src/vehicle/quadSpecs.js';
+import { QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { createRandom } from '../src/core/random.ts';
 
 const BED = { deckY: PLANT_TRAILER.deckY, rear: PLANT_TRAILER.deckRear, front: PLANT_TRAILER.deckFront, pivot: PLANT_TRAILER.pivot };

@@ -1,12 +1,12 @@
-import { part } from './part.js';
+import { part } from './part.ts';
 import * as THREE from 'three';
 import { gearLeverPose, SEAT_TIP, posePedals } from './cabModel.js';
 import { buildFinchModel } from './finchModel.js';
-import { FINCH_BODY } from './finchBody.js';
+import { FINCH_BODY } from './finchBody.ts';
 import { buildGriffinModel } from './griffinModel.js';
-import { GRIFFIN_BODY } from './griffinBody.js';
+import { GRIFFIN_BODY } from './griffinBody.ts';
 import { build309Model } from './vauclairModel.js';
-import { VAUCLAIR_BODY } from './vauclairBody.js';
+import { VAUCLAIR_BODY } from './vauclairBody.ts';
 
 // The girls' cars, procedural like the Tor and the Crag: Amy's Finch (1976 to 1983, boxy, a sloping hatch, square lamps, black
 // bumpers) and Jess's Griffin B (1993, rounded, oval lamps, body-coloured bumpers, a big-bore exhaust). One builder, a table each

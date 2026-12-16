@@ -2,11 +2,11 @@
 // one later the same day, or the next morning if it is bought too late: farm/delivery.ts, #1347). Pure logic, no Three.js; the board is drawn in world/classifiedsView.js. Tested in tests/classifieds.test.js.
 //
 // Any model for sale is advertised, one the farm already has too (#1343): a bought one arrives as its own unit, `bruin-2` beside the `bruin`
-// (vehicle/unitIds.js), and a bought car belongs to nobody. Every vehicle spec has to be in FOR_SALE or NOT_FOR_SALE (a test fails for one that
+// (vehicle/unitIds.ts), and a bought car belongs to nobody. Every vehicle spec has to be in FOR_SALE or NOT_FOR_SALE (a test fails for one that
 // is in neither), so a vehicle added later joins the market or says why it stays out.
 
-import { fullName } from '../vehicle/names.js';
-import { modelOf, nextUnitId } from '../vehicle/unitIds.js';
+import { fullName } from '../vehicle/names.ts';
+import { modelOf, nextUnitId } from '../vehicle/unitIds.ts';
 import { isFiniteNumber, type Random } from '../core/saveData.ts';
 
 /** A vehicle's spec, as the market reads it (vehicle/specs). */
@@ -111,7 +111,7 @@ export const MARKET_PARAM_RANGES = {
 };
 
 // What can be advertised: `price` is the going rate in pounds for one in fair nick; `colours` are body colours the seller might have it in
-// (the spec's own is always one of them). The ad names it from vehicle/names.js.
+// (the spec's own is always one of them). The ad names it from vehicle/names.ts.
 export const FOR_SALE: Record<string, Sale> = {
   farm300: { price: 520, colours: [0xa8271f, 0x1f5fb0, 0x2e2e30, 0xd8d4c8] },
   bruin: { price: 560, colours: [0x1d4fa3, 0xa8271f, 0x2e2e30, 0x7f8a45] },
@@ -315,7 +315,7 @@ export function usedSpec<S extends MarketSpec>(spec: S, record: Bought): S & Use
     wearRange: record.brandNew ? [0, 0] : [Math.max(spec.wearRange?.[0] ?? 0, record.wear * 0.5), Math.max(spec.wearRange?.[1] ?? 0, record.wear * 0.7)],
     ...(record.project ? { project: true } : {}), // arrives wrecked, every fault of it fixable (farm/boughtCondition.ts, #1695)
     ...(record.project && record.nonRunner ? { projectNonRunner: true } : {}), // and won't start until it is mostly mended (#1705)
-    ...(record.brandNew ? { brandNew: true } : {}), // arrives pristine, and stays free of what a previous owner leaves (vehicle/pristine.js, #1694)
+    ...(record.brandNew ? { brandNew: true } : {}), // arrives pristine, and stays free of what a previous owner leaves (vehicle/pristine.ts, #1694)
   };
 }
 

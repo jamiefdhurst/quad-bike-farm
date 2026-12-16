@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { fitCamera, addStudio } from '../effects/studioShot.ts';
 import { MudCoat } from '../effects/mudCoat.ts';
 import { buildQuadModel, BODY_STYLES, poseSuspension } from './quadModel.js';
-import { QUAD_LAYOUT, quadLayout } from './quadPhysics.js';
+import { QUAD_LAYOUT, quadLayout } from './quadPhysics.ts';
 import { buildAtcModel, T185_LAYOUT } from './t185Model.js';
 import { buildMiniMotoModel, MOTO_LAYOUT } from './miniMotoModel.js';
 import { buildPloverModel, PLOVER_LAYOUT } from './ploverModel.js';

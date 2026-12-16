@@ -1,19 +1,19 @@
 import type * as THREE from 'three';
 import { jetError, leanStarve, jetTrue, jetText, adviceText } from '../engine/jetting.ts';
 import type { EngineParams } from '../engine/engineParams.ts';
+import type { DEFAULT_VEHICLE_PARAMS } from '../vehicle/vehicleParams.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { FIX_PARTS, PARTS, jetShelfChange, type Spares } from './spares.ts';
 import { hasBattery } from '../items/battery.ts';
 import type { PowerUnit } from '../items/powerHost.ts';
-import { airText } from '../vehicle/bleeding.js';
-import { canStick } from '../vehicle/stickyStarter.js';
-import { seatAccess, bedAccess } from '../vehicle/bonnet.js';
+import { airText } from '../vehicle/bleeding.ts';
+import { canStick } from '../vehicle/stickyStarter.ts';
+import { seatAccess, bedAccess } from '../vehicle/bonnet.ts';
 import { pressureWhyNot, type Shed } from '../farm/shed.ts';
 import { TOOL_BY_ID, type ToolKit } from '../items/toolKit.ts';
 import { jobSpec, yardFilter, HAND, type HandJobSpec } from './handJob.ts';
 import { BenchJob, type BenchParams } from './benchJobs.ts';
 import { needs, type FinishedJob, type TurnClick, type Turner } from './jobShapes.ts';
-import { isRecord, prop } from '../core/saveData.ts';
 import { TUNE_WAYS, STOCK_KIND, STOCK_ORDER, type TuneWay } from './tuneSteps.ts';
 import { YARD_REPAIR_JOBS } from './engineYardSteps.ts';
 import { POD_NAMES, isKitYardKind, kitWhyNot, showSilencer, type PodRackLike } from './kitYardSteps.ts';
@@ -27,21 +27,12 @@ import {
   stockSettings,
   nudge,
   applyTune,
-} from '../vehicle/tuneUp.js';
+  type TuneSettings,
+  type TuneStock,
+} from '../vehicle/tuneUp.ts';
 
-/** A vehicle's settings as the toolbox has them (tuneUp.js stockSettings): idle, mixture, jet, limiter, revs, clutch, tyres. */
-export type TuneSettings = Record<string, number>;
-
-/** What a vehicle came with, as tuneUp.js captureStock snapshots it: its engine's and its vehicle's params as they were. */
-export interface TuneStock {
-  engine: Record<string, unknown>;
-  vehicle: Record<string, unknown>;
-}
-
-/** Whether `x` is a snapshot tuneUp.js captureStock made: it always has both groups, whatever is in them. */
-function isTuneStock(x: unknown): x is TuneStock {
-  return isRecord(prop(x, 'engine')) && isRecord(prop(x, 'vehicle'));
-}
+// A vehicle's settings as the toolbox has them, and what it came with as captureStock snapshots it (vehicle/tuneUp.ts).
+export type { TuneSettings, TuneStock };
 
 /** A vehicle's stock and settings, as the toolbox keeps them. */
 export interface TuneEntry {
@@ -52,7 +43,7 @@ export interface TuneEntry {
 
 export type TuneParams = typeof DEFAULT_TUNE_PARAMS;
 
-/** The tyres, as the toolbox reads and pumps them (vehicle/tyres.js). */
+/** The tyres, as the toolbox reads and pumps them (vehicle/tyres.ts). */
 interface WorkshopTyres {
   psi: number[];
   meanPsi: number;
@@ -65,7 +56,7 @@ interface WorkshopTyres {
   pump(i: number, by: number): void;
 }
 
-/** The faults, as the toolbox's quick jobs read and fix them (vehicle/faults.js). */
+/** The faults, as the toolbox's quick jobs read and fix them (vehicle/faults.ts). */
 interface WorkshopFaults {
   started: Record<string, boolean | undefined>;
   caps: Record<string, number>;
@@ -79,7 +70,8 @@ export type WorkshopUnit = HandUnit & PowerUnit & {
   spec: { roughnessRange?: number[] };
   leftovers?: TuneEntry | null;
   idleRpm: number;
-  smoke: { params: object };
+  smoke: { params: { warmDensity: number } };
+  audio: { params: object }; // an engine's sound goes with it to the shelf (vehicle/engineSwap.ts)
   engine: {
     params: EngineParams;
     state: string;
@@ -97,14 +89,14 @@ export type WorkshopUnit = HandUnit & PowerUnit & {
     freeSeized(): boolean;
   };
   quad: {
-    params: { drivePowerFloor: number, clutchEngageRpm: number };
+    params: typeof DEFAULT_VEHICLE_PARAMS;
     tyres: WorkshopTyres;
     faults: WorkshopFaults & { tyre?: number };
-    fuel: { params: { noTap?: boolean }, hasWater: boolean, diesel: number, bowlDiesel: number, drainSediment(): number };
+    fuel: { params: { noTap?: boolean, burnPerRev: number }, hasWater: boolean, diesel: number, bowlDiesel: number, drainSediment(): number };
     canAirLock?: boolean;
     sump?: { level: number, fill(): void } | null;
     filter?: { isClean: boolean, state: string, clean(): void } | null;
-    tipBed?: unknown;
+    tipBed?: { tip: number, p: { engineAt: number } } | null;
     physics: { applyParams(): void };
     forwardSpeed: number;
     drainFuel(): number;
@@ -363,8 +355,7 @@ export class Workshop {
     if (!entry) {
       // A quad that came with someone's tinkering left in (history.js) opens as it is, with stock the factory settings.
       entry = unit.leftovers ?? (() => {
-        const stock: unknown = captureStock(tuneTarget(unit));
-        if (!isTuneStock(stock)) throw new TypeError('The stock snapshot has no engine or vehicle');
+        const stock = captureStock(tuneTarget(unit));
         return { stock, settings: stockSettings(stock, this.params) };
       })();
       this.quads.set(unit, entry);

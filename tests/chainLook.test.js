@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { Faults, DEFAULT_FAULT_PARAMS } from '../src/vehicle/faults.js';
-import { CHAIN_LOOK, chainLoop, chainWear, hookFor, linkPlaces, loopLength, sagOf, shownWear, sprocketOutline, teethFor, tangents } from '../src/vehicle/chainShape.js';
+import { Faults, DEFAULT_FAULT_PARAMS } from '../src/vehicle/faults.ts';
+import { CHAIN_LOOK, chainLoop, chainWear, hookFor, linkPlaces, loopLength, sagOf, shownWear, sprocketOutline, teethFor, tangents } from '../src/vehicle/chainShape.ts';
 import { buildAllModels } from './helpers/vehicleModels.js';
 
 // The chain and sprockets you can see wear (#48): the shapes (pure), what a quad's faults say about them, and that the four chain-driven

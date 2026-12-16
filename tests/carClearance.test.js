@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { QuadPhysics } from '../src/vehicle/quadPhysics.js';
-import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.js';
+import { QuadPhysics } from '../src/vehicle/quadPhysics.ts';
+import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.ts';
 import { CARS, CAR_GROUND_OFFSET, CAR_REST_SAG } from '../src/vehicle/carModel.js';
 import { BARN_NEW } from '../src/world/barnPlan.js';
 import { buildAllModels } from './helpers/vehicleModels.js';
