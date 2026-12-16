@@ -27,7 +27,7 @@ import { DEFAULT_GRAPHICS_PARAMS, GRAPHICS_PARAM_RANGES, pixelRatioFor, nextFram
 import { FrameWatch } from './core/frameWatch.ts';
 import { FrameBreakdown } from './core/frameBreakdown.ts';
 import { FeatureGuard } from './core/featureGuard.ts';
-import { RadialPad } from './hud/radialPad.js';
+import { RadialPad } from './hud/radialPad.ts';
 import { DEFAULT_SOUND_PARAMS } from './audio/audioParams.js';
 import { makeGirlGround } from './npc/companion.js';
 import { buildGirls, settleGirls, girlsWays, hangGirlsKit, dressGirls } from './npc/girlsHost.ts';
@@ -58,7 +58,7 @@ import { DEFAULT_MIRROR_PARAMS, MIRROR_PARAM_RANGES, MirrorView } from './vehicl
 import { DEFAULT_LOOSE_PARAMS } from './vehicle/looseThings.js';
 import { TOR_END, TOR_GATE } from './vehicle/torBody.js';
 import { RackHost } from './items/rackHost.js';
-import { StartCardHost } from './start/startCardHost.js';
+import { StartCardHost } from './start/startCardHost.ts';
 import { DEFAULT_CRANK_ATTEMPT_PARAMS } from './npc/crankAttempt.js';
 import { DEFAULT_PUSH_PARAMS } from './npc/pushStart.js';
 import { addCabCargo, addUtvCargo, cabCargoSave, restoreCabCargo } from './vehicle/bedCargo.ts';
@@ -104,10 +104,10 @@ import { callSpot } from './npc/phoneCalls.js';
 import { Tea } from './npc/tea.js';
 import { Flask } from './npc/flask.js';
 import { Lunch, whereToEat } from './npc/lunch.js';
-import { lunchBag } from './start/propsAhead.js';
+import { lunchBag } from './start/propsAhead.ts';
 import { BiscuitTinView } from './world/biscuitTinView.js';
 import { carryWeight } from './npc/carrying.js';
-import { GogglesOverlay } from './hud/gogglesOverlay.js';
+import { GogglesOverlay } from './hud/gogglesOverlay.ts';
 import { DieselMistake } from './npc/dieselMistake.js';
 import { Mugs } from './items/mug.js';
 import { Achievements, DEFAULT_ACHIEVEMENT_PARAMS } from './achievements/achievements.ts';
@@ -173,9 +173,9 @@ import { Wheel } from './interaction/wheel.ts';
 import * as wheel from './interaction/girlWheel.ts';
 import * as asking from './npc/askingHer.ts';
 import * as calling from './npc/callingBack.ts';
-import { Hud } from './hud/hud.js';
+import { Hud } from './hud/hud.ts';
 import { DebugGui } from './debug/debugGui.js';
-import { GameConsole } from './console/gameConsole.js';
+import { GameConsole } from './console/gameConsole.ts';
 import { tuneTheFarm } from './debug/farmTuning.ts';
 
 /** Stands in a bench slot's `girl` while you are in that seat, so the girls' seat picking leaves it alone. */
@@ -562,7 +562,7 @@ export class Game {
     setTimeout(() => this.dressFinds(), 300); // the barn finds' damage, now the load is done
     const overlay = document.getElementById('overlay');
     overlay.addEventListener('click', () => {
-      if (!this.card.playable) return; // the card is still finishing (start/startCardHost.js): "Ready" says when it takes the click
+      if (!this.card.playable) return; // the card is still finishing (start/startCardHost.ts): "Ready" says when it takes the click
       this.audioHub.unlock();
       this.input.requestPointerLock();
     });
@@ -1848,7 +1848,7 @@ export class Game {
       c.hold('lunch', 'having her lunch');
       c.voice.say('lunchOffer', { force: true });
       const car = this.lunchCar(id);
-      const bag = lunchBag(this, id, true); // made behind the start card (start/propsAhead.js)
+      const bag = lunchBag(this, id, true); // made behind the start card (start/propsAhead.ts)
       this.scene.add(bag);
       this.lunchWhere[id] = { bag };
       const rear = car ? car.model.localToWorld(new THREE.Vector3(0, 0, -2.4)) : c.root.position.clone();

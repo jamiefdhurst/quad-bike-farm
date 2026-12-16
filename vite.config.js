@@ -3,11 +3,11 @@ import { execSync } from 'node:child_process';
 import { appendFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import wasm from 'vite-plugin-wasm';
-import { faqTips } from './src/faq/faqContent.js';
+import { faqTips } from './src/faq/faqContent.ts';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 
-// The commit history (date and subject), for the FAQ page's "Recently changed" (src/faq/changes.js). Read when the dev server
+// The commit history (date and subject), for the FAQ page's "Recently changed" (src/faq/changes.ts). Read when the dev server
 // starts or the build runs; empty if there's no git.
 function gitLog() {
   try {
@@ -17,7 +17,7 @@ function gitLog() {
   }
 }
 
-// The same history with each commit's short hash, for the start screen's "New since last time" (src/start/sinceLast.js): the build you
+// The same history with each commit's short hash, for the start screen's "New since last time" (src/start/sinceLast.ts): the build you
 // last played is remembered by its newest hash.
 function gitLogHashes() {
   try {

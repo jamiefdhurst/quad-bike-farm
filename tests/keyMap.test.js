@@ -3,8 +3,8 @@ import {
   ACTIONS, ACTION_CODES, KEYS_STORAGE_KEY, canBind, cleanBindings, isBindings, keyLabel, loadBindings, makeKeyMap, rebind, relabelKbd, resetBindings,
   saveBindings, translate,
 } from '../src/input/keyMap.ts';
-import { CONTROLS } from '../src/hud/controls.js';
-import { helpHtml } from '../src/hud/hud.js';
+import { CONTROLS } from '../src/hud/controls.ts';
+import { helpHtml } from '../src/hud/hud.ts';
 
 const fakeStorage = () => {
   const m = new Map();

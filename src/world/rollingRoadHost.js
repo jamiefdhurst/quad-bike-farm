@@ -226,7 +226,7 @@ export class RollingRoadHost {
   }
 
   /**
-   * The rolling road and her Crag's smoke, built behind the start card (start/buildAhead.js) so the day she comes builds nothing in play (#1801); here as
+   * The rolling road and her Crag's smoke, built behind the start card (start/buildAhead.ts) so the day she comes builds nothing in play (#1801); here as
    * well for a game that built nothing ahead (a test's stand-in). Does nothing once built.
    */
   buildAhead() {

@@ -6,8 +6,8 @@ import { PitAudio } from '../src/audio/pitAudio.js';
 import { DEFAULT_SOUND_PARAMS, SOUND_PARAM_RANGES } from '../src/audio/audioParams.js';
 import { categoryInSource } from './helpers/tuneSource.js';
 import { registerTuning, TUNE } from '../src/core/tuning.ts';
-import { buildGameTree } from '../src/console/gameTree.js';
-import { resolve } from '../src/console/shell.js';
+import { buildGameTree } from '../src/console/gameTree.ts';
+import { resolve } from '../src/console/shell.ts';
 
 // The gravel pit's own sound (#1005): pitHeard (world/pitBed.js) says how much of each part to play where you stand, PitAudio plays it.
 const quarry = [1, 3, 77, 1234, 9001].map((seed) => createQuarry(dealtLayout(LAYOUT, seed))).find((q) => q.pit.plant);

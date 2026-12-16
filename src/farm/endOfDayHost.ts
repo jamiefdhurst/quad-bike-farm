@@ -305,7 +305,7 @@ export class DayEndHost {
     if (!f.done) return;
     g.saveFarm();
     try {
-      sessionStorage.setItem('quadBikeFarmNextDay', '1'); // the start screen fades in from black (startScreen.js)
+      sessionStorage.setItem('quadBikeFarmNextDay', '1'); // the start screen fades in from black (startScreen.ts)
     } catch {
       // it just comes up without the fade
     }

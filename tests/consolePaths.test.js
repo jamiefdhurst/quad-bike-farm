@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { writeSync } from 'fs';
-import { buildGameTree } from '../src/console/gameTree.js';
-import { buildCommands } from '../src/console/commands.js';
-import { Shell, resolve, parseValue } from '../src/console/shell.js';
-import { VEHICLE_VERBS } from '../src/console/gameHost.js';
+import { buildGameTree } from '../src/console/gameTree.ts';
+import { buildCommands } from '../src/console/commands.ts';
+import { Shell, resolve, parseValue } from '../src/console/shell.ts';
+import { VEHICLE_VERBS } from '../src/console/gameHost.ts';
 import { VEHICLE_NAMES } from '../src/vehicle/names.js';
 import { girlActions } from '../src/debug/girlActions.js';
 import { jobActions } from '../src/debug/jobActions.js';
@@ -14,14 +14,14 @@ import { readSource } from '../tools/sourceFiles.mjs';
 
 // `tools/consolePath.sh 'lane.kids on' 'tp me 105 -17' 'mist vauclair'` runs each line through the real command table and tree, so nothing
 // reaches Jamie unrun. The game is a stand-in: it has no vehicles of its own (the stand-in knows every vehicle by its model name:
-// farm300, tor, crag, vauclair ...), `tp` places are read from gameHost.js, and a value is parsed but never set. A NO about a vehicle id may be the stand-in, not the line.
+// farm300, tor, crag, vauclair ...), `tp` places are read from gameHost.ts, and a value is parsed but never set. A NO about a vehicle id may be the stand-in, not the line.
 const root = () => buildGameTree({ units: [], companions: [], weather: {} }, {});
 const asked = (process.env.CONSOLE_LINES ?? '').split('\n').filter((l) => l.trim());
 
 const placeNames = () => {
-  const src = readSource('src/console/gameHost.js');
+  const src = readSource('src/console/gameHost.ts');
   const spots = src.slice(src.indexOf('const spots = {'), src.indexOf('return Object.fromEntries'));
-  // and, on the new farm, one for each of its fields by its key (gameHost.js `inFields`) and one for each landmark the game builds, by its kind in lower case (`landmarks`)
+  // and, on the new farm, one for each of its fields by its key (gameHost.ts `inFields`) and one for each landmark the game builds, by its kind in lower case (`landmarks`)
   return [...new Set([...spots.matchAll(/^ {6}(\w+):/gm)].map((m) => m[1]).concat(FIELDS_PLAN.map((f) => f.name), BUILT_KINDS.map((k) => k.toLowerCase())))];
 };
 

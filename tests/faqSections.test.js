@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { readdirSync } from 'node:fs';
-import { FAQ_SECTIONS } from '../src/faq/faqContent.js';
+import { FAQ_SECTIONS } from '../src/faq/faqContent.ts';
 import { isSource, readSource } from '../tools/sourceFiles.mjs';
 
-// The FAQ's answers are in src/faq/sections/, a file for each section, and faqContent.js gathers them in the page's order (#1886).
+// The FAQ's answers are in src/faq/sections/, a file for each section, and faqContent.ts gathers them in the page's order (#1886).
 const files = readdirSync('src/faq/sections').filter(isSource);
-const gather = readSource('src/faq/faqContent.js');
+const gather = readSource('src/faq/faqContent.ts');
 
 describe('the FAQ, a file for each section', () => {
   it('gathers every section file once, and each file holds the section its name says', async () => {

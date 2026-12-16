@@ -1,5 +1,5 @@
 // The start card finishing what it waits for, as a feature (#1890, from game.js): a paused frame at a time behind the card until "Ready"
-// (start/startCardHost.js, #1429). If it throws, the card lets you play rather than stick, and the frame guard still counts the error.
+// (start/startCardHost.ts, #1429). If it throws, the card lets you play rather than stick, and the frame guard still counts the error.
 // Tested on a stand-in game in tests/kitFeatures.test.js.
 
 import { defineFeature } from '../core/feature.ts';

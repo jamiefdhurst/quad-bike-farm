@@ -10,7 +10,7 @@ import { updateStorm } from '../src/npc/storm.ts';
 import { vehicleBlocksSight, girlSees, sightsFor } from '../src/npc/girlSight.ts';
 import { grassCoverAt } from '../src/items/grassCover.ts';
 import { applyDebugCamera, resizeView, updateSmokeScale } from '../src/core/view.ts';
-import { layGirlsBelts } from '../src/start/startCardHost.js';
+import { layGirlsBelts } from '../src/start/startCardHost.ts';
 import { DEFAULT_AUTUMN_PARAMS } from '../src/world/autumn.js';
 import { DEFAULT_LOST_PARAMS } from '../src/items/lostThings.js';
 

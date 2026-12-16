@@ -5,8 +5,8 @@ import { createFields } from '../src/world/fields.js';
 import { createRiver } from '../src/world/river.js';
 import { riversidePlaces } from '../src/world/riverPlaces.js';
 import { Track } from '../src/world/track.js';
-import { farmMapFeatures } from '../src/hud/farmMap.js';
-import { createHost } from '../src/console/gameHost.js';
+import { farmMapFeatures } from '../src/hud/farmMap.ts';
+import { createHost } from '../src/console/gameHost.ts';
 
 // The river's crossing on the new farm (#999): one anchor (brook.js `crossing`), its x `layout.hill.river.crossing.x`, that everything at the crossing
 // stands from, and the crossing itself: gravel up both landings, ruts, loose stones and a muddy landing either side.

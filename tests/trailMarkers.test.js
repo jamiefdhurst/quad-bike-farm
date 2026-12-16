@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { POST_BAND, DISC_RADIUS, MARKER, buildTrailSign } from '../src/world/trailProps.js';
-import { fernMarkerSpot } from '../src/console/gameHost.js';
+import { fernMarkerSpot } from '../src/console/gameHost.ts';
 import { createWoods } from '../src/world/woods.js';
 import { LAYOUT } from '../src/world/layout.js';
 import { buildWorldModels, headlessContext } from './helpers/worldModels.js';

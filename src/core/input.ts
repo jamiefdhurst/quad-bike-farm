@@ -84,7 +84,7 @@ export class Input {
     // changed from the key editor on the pause card, which says so with an event.
     this.keyMap = makeKeyMap(loadBindings(keyStorage()));
     window.addEventListener?.(KEYS_EVENT, (e: Event) => {
-      const detail = 'detail' in e ? e.detail : null; // the editor's bindings (start/keyEditor.js), always from rebind
+      const detail = 'detail' in e ? e.detail : null; // the editor's bindings (start/keyEditor.ts), always from rebind
       this.keyMap = makeKeyMap(isBindings(detail) ? detail : {});
       this.down.clear();
     });

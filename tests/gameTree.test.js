@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildGameTree } from '../src/console/gameTree.js';
+import { buildGameTree } from '../src/console/gameTree.ts';
 import { BodyAge } from '../src/vehicle/bodyAge.js';
 import { SnowBlade } from '../src/vehicle/snowBlade.js';
 import { SnowChains } from '../src/vehicle/snowChains.js';

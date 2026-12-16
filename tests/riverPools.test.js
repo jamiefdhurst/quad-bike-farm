@@ -192,7 +192,7 @@ describe('where you are at the river, in words (#1000)', () => {
   });
 
   it('has `tp me to riffle`: on the gravel bar beside the first riffle below the crossing, out of the water', async () => {
-    const { riffleSpot } = await import('../src/console/gameHost.js');
+    const { riffleSpot } = await import('../src/console/gameHost.ts');
     const p = riffleSpot(brook);
     expect(p.x).toBe(riffles[1].x);
     expect(brook.waterAt(p.x, p.z)).toBe(0);

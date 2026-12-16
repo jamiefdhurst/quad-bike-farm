@@ -181,14 +181,9 @@
       "count": 17
     }
   },
-  "src/console/gameConsole.js": {
+  "src/console/gameConsole.ts": {
     "no-restricted-globals": {
       "count": 2
-    }
-  },
-  "src/console/shell.js": {
-    "no-unused-vars": {
-      "count": 1
     }
   },
   "src/core/gameShaders.ts": {
@@ -1031,7 +1026,7 @@
       "count": 2
     }
   },
-  "src/start/startScreen.js": {
+  "src/start/startScreen.ts": {
     "no-restricted-globals": {
       "count": 1
     },

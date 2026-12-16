@@ -544,8 +544,8 @@ describe('the night\'s owls and fox: where', () => {
 describe('the night\'s tunables', () => {
   it('has a volume and how often for the owls and the fox, each with a range, on the console under tune.farm-birds', async () => {
     const { registerTuning, TUNE } = await import('../src/core/tuning.ts');
-    const { buildGameTree } = await import('../src/console/gameTree.js');
-    const { resolve } = await import('../src/console/shell.js');
+    const { buildGameTree } = await import('../src/console/gameTree.ts');
+    const { resolve } = await import('../src/console/shell.ts');
     const params = { ...DEFAULT_FARM_BIRD_PARAMS };
     registerTuning(TUNE.world, 'Farm birds', params, FARM_BIRD_PARAM_RANGES);
     const tree = buildGameTree({ units: [], companions: [], weather: {} }, {});

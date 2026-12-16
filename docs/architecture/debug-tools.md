@@ -5,12 +5,12 @@ Three tools look inside the running game: the **debug panel** (backtick), the **
 ```mermaid
 flowchart LR
   game[the game's state and methods] --> panel[debug panel<br/>debug/debugGui.js]
-  game --> tree[console tree<br/>console/gameTree.js, tree/]
-  game --> host[console host<br/>console/gameHost.js]
+  game --> tree[console tree<br/>console/gameTree.ts, tree/]
+  game --> host[console host<br/>console/gameHost.ts]
   tuning[core/tuning.ts<br/>every tuning group] --> panel
   tuning --> tree
-  tree --> shell[console/shell.js<br/>paths and values]
-  host --> cmds[console/commands.js<br/>tp, scene, perf, save...]
+  tree --> shell[console/shell.ts<br/>paths and values]
+  host --> cmds[console/commands.ts<br/>tp, scene, perf, save...]
   scenes[debug/scenes/<br/>console lines and a setup] --> cmds
   scenes --> panel
 ```
@@ -29,10 +29,10 @@ Nothing in the panel is saved: a reload puts every value back.
 
 A line at the bottom of the screen. It has two halves:
 
-- **The tree** (`src/console/gameTree.js`, with each area's branch in `src/console/tree/`): the game as a tree of values you read and set by path. Its top level is meant to mirror the panel's tabs (`vehicle`, `girl`, `farm`, `you` and `tune`); until #412 moves them it also has older folders beside those (`player`, `girls`, `weather`, `lane`, `pit` and the rest), and `tests/consoleTopLevel.test.js` fails a new one. Each value is made with the small makers in `src/console/tree/values.js` (`num`, `flag`, `text`, `choice`), each with a getter and a setter onto the game. `tune` is built from the registered tuning groups, each by its name made into a slug: `tune.tea-on-the-rack.weight`.
-- **The commands** (`src/console/commands.js`): what acts rather than holds a value, listed by `help`: `tp` to move you or anything to a place, `scene` to set one up, `perf` for the frame's time, `save` to save, copy or wipe the farm, and the rest. They reach the game through `src/console/gameHost.js`, a small set of calls, which also holds the named places `tp` knows. Because they go through the host, they are tested against a stand-in host in `tests/consoleShell.test.js`.
+- **The tree** (`src/console/gameTree.ts`, with each area's branch in `src/console/tree/`): the game as a tree of values you read and set by path. Its top level is meant to mirror the panel's tabs (`vehicle`, `girl`, `farm`, `you` and `tune`); until #412 moves them it also has older folders beside those (`player`, `girls`, `weather`, `lane`, `pit` and the rest), and `tests/consoleTopLevel.test.js` fails a new one. Each value is made with the small makers in `src/console/tree/values.ts` (`num`, `flag`, `text`, `choice`), each with a getter and a setter onto the game. `tune` is built from the registered tuning groups, each by its name made into a slug: `tune.tea-on-the-rack.weight`.
+- **The commands** (`src/console/commands.ts`): what acts rather than holds a value, listed by `help`: `tp` to move you or anything to a place, `scene` to set one up, `perf` for the frame's time, `save` to save, copy or wipe the farm, and the rest. They reach the game through `src/console/gameHost.ts`, a small set of calls, which also holds the named places `tp` knows. Because they go through the host, they are tested against a stand-in host in `tests/consoleShell.test.js`.
 
-`src/console/shell.js` is the language both use: parsing a line, resolving a path, completing with Tab. `src/console/gameConsole.js` is the line on screen. `tools/consolePath.sh '<line>'` runs a console line against the real tree and commands without opening the game, which is how a line in a doc or an issue is checked before anyone is given it.
+`src/console/shell.ts` is the language both use: parsing a line, resolving a path, completing with Tab. `src/console/gameConsole.ts` is the line on screen. `tools/consolePath.sh '<line>'` runs a console line against the real tree and commands without opening the game, which is how a line in a doc or an issue is checked before anyone is given it.
 
 ## Scenes: `src/debug/scenes/`
 
@@ -46,6 +46,6 @@ A scene sets a feature up in one go, so it can be judged by eye or ear in half a
 
 - **To make something new tunable:** its `DEFAULT_*_PARAMS` and ranges, and one `registerTuning` with its category; it then shows in the Tune tab and under `tune` in the console.
 - **To add a value to watch or set:** its area's file in `src/console/tree/`, and the matching tab of the panel.
-- **To add a button that starts something:** `src/debug/girlActions.js` for a girl's, `src/debug/jobActions.js` for a job's, `src/debug/vehicleDebug.js` for a vehicle's, and a console command in `src/console/commands.js` that calls the same method.
-- **To add a place `tp` can go:** one entry in `places` in `src/console/gameHost.js`.
+- **To add a button that starts something:** `src/debug/girlActions.js` for a girl's, `src/debug/jobActions.js` for a job's, `src/debug/vehicleDebug.js` for a vehicle's, and a console command in `src/console/commands.ts` that calls the same method.
+- **To add a place `tp` can go:** one entry in `places` in `src/console/gameHost.ts`.
 - **To add a scene:** an entry in its area's file in `src/debug/scenes/`, with a `setup` in `src/debug/sceneSetups.js` only if console lines can't do it.

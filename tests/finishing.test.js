@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FINISHING, finishingStatus } from '../src/start/finishing.js';
+import { FINISHING, finishingStatus } from '../src/start/finishing.ts';
 
 describe('what the start card finishes before Ready (#1429)', () => {
   it('says the first step not done, in order', () => {

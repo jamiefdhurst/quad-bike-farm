@@ -1,5 +1,5 @@
 // The game's version, for the frame report (#1780) and the play log (#1786).
-import { currentBuild } from '../start/sinceLast.js';
+import { currentBuild } from '../start/sinceLast.ts';
 
 /* global __GIT_LOG_HASHES__ */
 

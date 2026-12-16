@@ -213,7 +213,7 @@ describe('where the common is painted and where you are taken', () => {
     expect(laneEdgeAt(pts, first[1] - 50)).toBeCloseTo(first[0], 3);
   });
   it('has a place for the moor and one for the ridge, stile and first grid, each on the common or the lane', async () => {
-    const { moorPlaces } = await import('../src/console/gameHost.js');
+    const { moorPlaces } = await import('../src/console/gameHost.ts');
     const p = moorPlaces(two, net);
     expect(Object.keys(p).sort()).toEqual(['flush', 'moor', 'moorgrid', 'moorsheep', 'ridge', 'stile']);
     expect(p.moor.x).toBeLessThan(M.gate.x - 60); // out on the common, west of the gate

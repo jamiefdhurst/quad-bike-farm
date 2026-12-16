@@ -12,8 +12,9 @@ import { ToolsHost } from '../items/toolsHost.js';
 import { PowerHost } from '../items/powerHost.js';
 import { GirlBench, GIRL_BENCH_PARAM_RANGES, ASK_PROMPT } from '../npc/girlBench.js';
 import { PhoneCalls, PHONE_PARAM_RANGES } from '../npc/phoneCalls.js';
-import { MapView } from '../hud/mapView.js';
-import { farmMapFeatures, DEFAULT_MAP_PARAMS, MAP_PARAM_RANGES } from '../hud/farmMap.js';
+import { MapView } from '../hud/mapView.ts';
+import { farmMapFeatures, DEFAULT_MAP_PARAMS, MAP_PARAM_RANGES } from '../hud/farmMap.ts';
+import type { MapFields, MapLayout, MapTrack } from '../hud/farmMap.ts';
 import { Workshop } from './workshop.js';
 import { Bench } from './bench.js';
 import { Notebook } from './notebook.js';
@@ -40,7 +41,7 @@ interface GirlAtBench {
 /** The game, as the bench and its kit read it. The fields they make are optional, as they are not there until they have made them. */
 interface BenchGame {
   scene: object;
-  world: { layout: { toolbox: Spot, benchLeads: Spot, bench: { height: number } }, fields: unknown, track: unknown };
+  world: { layout: MapLayout & { toolbox: Spot, benchLeads: Spot, bench: { height: number } }, fields: MapFields, track: MapTrack };
   seed: number;
   units: TunedUnit[];
   interaction: { add(o: object): void };
@@ -136,7 +137,7 @@ export function setUpBenchKit(game: object): void {
   g.power = power;
   power.setUpBatteries();
   power.setUpGenerator();
-  // The farm map on M (hud/farmMap.js, mapView.js).
+  // The farm map on M (hud/farmMap.ts, mapView.ts).
   const mapParams = { ...DEFAULT_MAP_PARAMS };
   g.mapParams = mapParams;
   registerTuning(TUNE.world, 'Map', mapParams, MAP_PARAM_RANGES);

@@ -19,9 +19,9 @@ A test, `tests/architectureDocs.test.js`, keeps these pages true: every folder o
 
 ## The start
 
-The page is `index.html`: a canvas for the game, a `div` for the HUD and the start card (the logo, "Continue" and "New farm", the tips). It loads two modules. `src/start/startScreen.js` draws the card straight away, so there is something to look at while the rest loads. `src/main.js` makes the game:
+The page is `index.html`: a canvas for the game, a `div` for the HUD and the start card (the logo, "Continue" and "New farm", the tips). It loads two modules. `src/start/startScreen.ts` draws the card straight away, so there is something to look at while the rest loads. `src/main.js` makes the game:
 
-1. `new Game(RAPIER, canvas)` (`src/game.js`) makes the renderer, the scene, the camera, the input, the physics world, the HUD (`src/hud/hud.js`), and the parts that watch the frame: the frame guard (`src/core/featureGuard.ts`), the frame's breakdown into stages (`src/core/frameBreakdown.ts`) and the list of features (`src/features.js`).
+1. `new Game(RAPIER, canvas)` (`src/game.js`) makes the renderer, the scene, the camera, the input, the physics world, the HUD (`src/hud/hud.ts`), and the parts that watch the frame: the frame guard (`src/core/featureGuard.ts`), the frame's breakdown into stages (`src/core/frameBreakdown.ts`) and the list of features (`src/features.js`).
 2. `game.load(report)` builds the farm, writing each step on the card ("Loading models…", "Building world…", "Settling…").
 3. `game.start()` hands `Game.frame` to the renderer's animation loop at once, so the farm is drawn behind the card, and listens for the click on the card, which takes the pointer and starts the sound.
 4. Behind the card, while you read it, `World.buildLater` builds the ground cover, `Game.prepareShaders` compiles every shader and `Game.primeView` builds the ground the first view wants, so play's first seconds build nothing.
@@ -37,7 +37,7 @@ The page is `index.html`: a canvas for the game, a `div` for the HUD and the sta
 5. **The farm's own state**, opened from the save: the purse and the classifieds (`src/farm/classifieds.ts`), the shed kit (`src/farm/shed.ts`), which vehicles the farm has, and each vehicle built as a `QuadUnit` (`src/vehicle/quadUnit.js`) and given back what the save kept (`restoreVehicles`), dealt a step at a time by `VehicleDeal` (`src/farm/vehicleDeal.ts`). See [The vehicles](vehicles.md) and [What the farm remembers](farm-memory.md).
 6. **The girls** (`src/npc/companion.js`), their minds (`src/npc/mindsHost.js`) and every feature they take part in.
 7. **The features on the list** (`this.features.setUp`), each set up in turn and its tuning registered, then the barn's bench, notebook and parts rack, which read them (`src/workshop/benchHost.ts`). The day's kit and jobs are built around it, each a call where its block was: the cans and tanks (`src/items/fuelHost.ts`), the hose and the tow kit (`src/items/towKitHost.ts`), the bonfire (`src/npc/fireHost.ts`), the board's jobs, the money tin and the other boards (`src/farm/jobsHost.ts`), and calling it a day (`src/farm/endOfDayHost.ts`).
-8. **The debug panel and the console** (`src/debug/debugGui.js`, `src/console/gameConsole.js`).
+8. **The debug panel and the console** (`src/debug/debugGui.js`, `src/console/gameConsole.ts`).
 9. **Settling.** `restoreDay` (`src/farm/farmKeeper.ts`) puts back what the save kept of the day, `settleVehicles` runs the physics for a couple of seconds so every vehicle lands on its wheels behind the card, and `arriveInCar` (`src/farm/arrivalHost.ts`) sits you in your car with the girls.
 10. **The sounds** (`loadSounds`, `src/audio/loadSounds.ts`): the engine worklet and the banks of the engines running or near where you start (the rest load when they are wanted, `src/audio/bankWant.js`), the ride sounds and the girls' voices, so the game never starts silent.
 
@@ -45,7 +45,7 @@ Every step is timed (`src/core/loadSteps.ts`), and the console's `perf` and `nod
 
 ```mermaid
 flowchart LR
-  page[index.html] --> card[start/startScreen.js<br/>the card]
+  page[index.html] --> card[start/startScreen.ts<br/>the card]
   page --> main[main.js]
   main --> ctor[new Game]
   ctor --> load[Game.load<br/>date, models, world, you,<br/>farm, vehicles, girls,<br/>features, panel, settle, sounds]
@@ -118,11 +118,11 @@ The lint (`npm run lint`, `LAYERS` in `eslint.config.js`) puts each folder in a 
 | `src/farm/` | 7 | The farm over days: the save, the market and classifieds, the shed kit, the day's end and its story, the MOT, the rolling road's rules. |
 | `src/workshop/` | 7 | The barn's bench and its jobs, the notebook, the manual, the parts rack, the key board, the tool board, the pit and the shed kit's models. |
 | `src/interaction/` | 7 | Looking at things and using them: the interaction list, the prompt's shape, feedback, the radial wheel, and what the girls' wheels offer (`src/interaction/girlWheel.ts`). |
-| `src/hud/` | 7 | The crosshair, prompts, toasts, help, the farm map and the controls list (`src/hud/controls.js`). |
+| `src/hud/` | 7 | The crosshair, prompts, toasts, help, the farm map and the controls list (`src/hud/controls.ts`). |
 | `src/photos/` | 7 | The camera, photo mode and the photo wall. |
 | `src/achievements/` | 7 | The bucket list, what you have found out, and the snapshot both read. |
-| `src/console/` | 8 | The console: its shell and commands, the game as a tree of values, and `src/console/gameHost.js`, which knows the places `tp` goes. |
-| `src/console/tree/` | 8 | The console tree by area: vehicles, girls, farm, animals, the barn, places, weather, you. |
+| `src/console/` | 8 | The console: its shell and commands, the game as a tree of values, and `src/console/gameHost.ts`, which knows the places `tp` goes. |
+| `src/console/tree/` | 8 | The console tree by area: vehicles, girls, farm, animals, the barn, places, weather, you, and what each is built from (`src/console/tree/context.ts`). |
 | `src/debug/` | 8 | The debug panel's tabs, the girls' and jobs' action buttons, the frame report and the scenes' setups. |
 | `src/debug/scenes/` | 8 | The scenes by area: vehicles, workshop, world, girls. |
 | `src/faq/` | 8 | The FAQ page: what is generated from the game and the hand-written answers. |

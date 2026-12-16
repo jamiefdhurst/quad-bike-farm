@@ -178,7 +178,7 @@ describe('the bottle shelf', () => {
 
 describe('the console knows the bottles and the shelf', () => {
   it('lists all four bottles as things to tp, moves one, and has a place in front of the shelf', async () => {
-    const { createHost } = await import('../src/console/gameHost.js');
+    const { createHost } = await import('../src/console/gameHost.ts');
     const scene = new THREE.Scene();
     const g = { units: [], companions: [], world: { heightAt: () => 0, layout: LAYOUT, fields: { polygons: {} } }, trafficHost: { places: { rig: { stand: { x: 0, z: 0 } } } }, villageHost: { spots: {} }, roads: null };
     g.world.roads = null;
@@ -187,7 +187,7 @@ describe('the console knows the bottles and the shelf', () => {
     expect(host.things()).toEqual(expect.arrayContaining(['oil-bottle', 'coolant-bottle', 'anti-gel', 'plug-saver']));
     host.put('plug-saver', { x: 7, z: 8 });
     expect([g.plugAdditive.model.position.x, g.plugAdditive.model.position.z]).toEqual([7, 8]);
-    const { shelfSpot } = await import('../src/console/gameHost.js');
+    const { shelfSpot } = await import('../src/console/gameHost.ts');
     const spot = shelfSpot(LAYOUT);
     expect(Math.hypot(spot.x - LAYOUT.bottleShelf.x, spot.z - LAYOUT.bottleShelf.z)).toBeCloseTo(1.3, 3);
   });

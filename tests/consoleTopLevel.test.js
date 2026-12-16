@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildGameTree } from '../src/console/gameTree.js';
+import { buildGameTree } from '../src/console/gameTree.ts';
 
 // The console's top level is meant to be `vehicle`, `girl`, `farm`, `you` and `tune` and nothing else (.claude/rules/debug-panel.md).
 // Until #412 moves the rest under `farm` and `you`, this holds it where it is, so a new folder goes inside one rather than beside them.

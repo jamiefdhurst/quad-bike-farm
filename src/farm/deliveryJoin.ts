@@ -149,7 +149,7 @@ export function fitOutBig(game: DeliveryGame, b: Big): void {
   const nth = game.bigs.list.filter((x: Big) => x.kind === b.kind).indexOf(b);
   if (b.kind === 'tractor') {
     b.mount = new TractorMount(quad, ground);
-    const chain = game.spareChain ?? tractorChain(game, quad); // the spare made behind a card (start/propsAhead.js, #1806)
+    const chain = game.spareChain ?? tractorChain(game, quad); // the spare made behind a card (start/propsAhead.ts, #1806)
     b.chain = chain;
     chain.tractor = quad;
     game.spareChain = null;

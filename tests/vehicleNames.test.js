@@ -5,8 +5,8 @@ import { VEHICLE_NAMES, MAKER_NAMES, fullName, sayName, thePhrase, modelOnly } f
 import { MAKER_FOR } from '../src/vehicle/detail/decals.js';
 import { CHARACTERS } from '../src/npc/characters.js';
 import { BANTER } from '../src/npc/banterLines.js';
-import { FAQ_SECTIONS, VEHICLE_NOTES } from '../src/faq/faqContent.js';
-import { CONTROLS } from '../src/hud/controls.js';
+import { FAQ_SECTIONS, VEHICLE_NOTES } from '../src/faq/faqContent.ts';
+import { CONTROLS } from '../src/hud/controls.ts';
 import { QUAD_PHRASES } from '../src/npc/quadNames.js';
 
 const specs = Object.values(specModule).flatMap((v) => (Array.isArray(v) ? v : [v])).filter((s) => s && typeof s.id === 'string' && 'bodyColor' in s);

@@ -3,12 +3,12 @@ import { LAYOUT } from '../src/world/layout.js';
 import { createBrook } from '../src/world/brook.js';
 import { villageSpots, villageHeard, pubLevel, garageLevel, loudestPart, describeVillageSound, DEFAULT_VILLAGE_SOUND_PARAMS as P, VILLAGE_SOUND_RANGES } from '../src/world/villageBed.js';
 import { VillageAudio } from '../src/audio/villageAudio.js';
-import { villageSoundPlaces } from '../src/console/gameHost.js';
+import { villageSoundPlaces } from '../src/console/gameHost.ts';
 import { DEFAULT_SOUND_PARAMS, SOUND_PARAM_RANGES } from '../src/audio/audioParams.js';
 import { categoryInSource } from './helpers/tuneSource.js';
 import { registerTuning, TUNE } from '../src/core/tuning.ts';
-import { buildGameTree } from '../src/console/gameTree.js';
-import { resolve } from '../src/console/shell.js';
+import { buildGameTree } from '../src/console/gameTree.ts';
+import { resolve } from '../src/console/shell.ts';
 
 // Nether Thornby's own sound (#1027): villageHeard (world/villageBed.js) says how much of each part to play where you stand, VillageAudio plays it.
 const brook = createBrook(LAYOUT);
