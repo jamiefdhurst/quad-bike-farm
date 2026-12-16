@@ -18,6 +18,9 @@ export const FLOORS = {
   'src/game.js': 79,
   hosts: {
     'src/console/gameHost.js': 88,
+    'src/items/feedingHost.ts': 64, // these three (#1890) from one local run, 5 under it, until five CI runs set them
+    'src/vehicle/radiosHost.ts': 75,
+    'src/world/animalsHost.ts': 87,
     'src/items/powerHost.js': 64,
     'src/items/rackHost.js': 90,
     'src/items/toolsHost.js': 64,

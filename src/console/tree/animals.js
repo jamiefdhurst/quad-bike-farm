@@ -3,7 +3,7 @@
 
 import { group } from '../shell.js';
 import { ro, flag, text } from './values.js';
-import { debugCat, debugDog } from '../../world/animalsSetUp.ts';
+import { debugCat, debugDog } from '../../world/animalsHost.ts';
 
 /** @param {import('../gameTree.js').TreeContext} ctx */
 export function animalsBranches({ g }) {

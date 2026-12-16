@@ -3,7 +3,7 @@
 
 import { group } from '../shell.js';
 import { num, flag, text } from './values.js';
-import { debugZapFence } from '../../world/animalsSetUp.ts';
+import { debugZapFence } from '../../world/animalsHost.ts';
 
 /** @param {import('../gameTree.js').TreeContext} ctx */
 export function placesBranches({ g }) {

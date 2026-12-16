@@ -10,7 +10,7 @@ import { meanSkill } from '../npc/lPlates.js';
 import { ridingNow } from '../npc/ridingPose.js';
 import { overGate } from '../npc/gateClimb.js';
 import { offFacing } from '../npc/talkGestures.js';
-import { debugCat, debugDog } from '../world/animalsSetUp.ts';
+import { debugCat, debugDog } from '../world/animalsHost.ts';
 
 /**
  * @typedef {object} GirlAction

@@ -20,7 +20,7 @@ import { screenCover } from '../../effects/screenRain.js';
 import { cabMistCover } from '../../effects/cabMist.js';
 import { angleName, BLADE_ANGLE_OF } from '../../vehicle/snowBlade.js';
 import { chainWheels } from '../../vehicle/snowChains.js';
-import { describeRadioStation } from '../../vehicle/radios.ts';
+import { describeRadioStation } from '../../vehicle/radiosHost.ts';
 import { backSummary } from '../../debug/loadDebug.ts';
 import { num, ro, flag, text, choice } from './values.js';
 

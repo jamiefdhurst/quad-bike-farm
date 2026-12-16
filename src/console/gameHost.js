@@ -19,7 +19,7 @@ import { layByOf } from '../world/aRoadFittings.js';
 import { gridPlace } from '../world/moor.js';
 import { faceYaw } from '../world/trailProps.js';
 import { waterEdge } from '../world/riverPlaces.js';
-import { addRadioMusic } from '../vehicle/radios.ts';
+import { addRadioMusic } from '../vehicle/radiosHost.ts';
 import { debugBack, debugLoad, debugUnload } from '../debug/loadDebug.ts';
 
 /** In front of the Fern Trail's marker post, which stands on the trail's entrance and faces the lead-in: `tp me fern` must not drop you inside it. */

@@ -2,9 +2,9 @@ import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { LAYOUT } from '../src/world/layout.js';
 import { createFields } from '../src/world/fields.js';
-import { setUpAnimals, setUpFence, shooCat, debugCat, debugDog, debugZapFence } from '../src/world/animalsSetUp.ts';
-import { setUpFarmAnimals, feedPrompt, feedAnimals, debugAnimals } from '../src/items/feeding.ts';
-import { setAllRadios, describeRadioStation, addRadioMusic } from '../src/vehicle/radios.ts';
+import { setUpAnimals, setUpFence, shooCat, debugCat, debugDog, debugZapFence } from '../src/world/animalsHost.ts';
+import { setUpFarmAnimals, feedPrompt, feedAnimals, debugAnimals } from '../src/items/feedingHost.ts';
+import { setAllRadios, describeRadioStation, addRadioMusic } from '../src/vehicle/radiosHost.ts';
 import { loadSounds } from '../src/audio/loadSounds.ts';
 import { logStart } from '../src/debug/startLog.ts';
 import { debugLoad, debugUnload, debugJackknife, debugBack, backSummary } from '../src/debug/loadDebug.ts';
@@ -51,7 +51,7 @@ function animalGame(seed = 7, farmSeed = 11) {
   };
 }
 
-describe('the animals made in the load (world/animalsSetUp.ts)', () => {
+describe('the animals made in the load (world/animalsHost.ts)', () => {
   it('deals the flocks, the pheasants and the cat where main dealt them for a seed', () => {
     const deal = (seed, farmSeed) => {
       const g = animalGame(seed, farmSeed);
@@ -131,7 +131,7 @@ describe('the animals made in the load (world/animalsSetUp.ts)', () => {
   });
 });
 
-describe('the hens and the pig, and feeding them (items/feeding.ts)', () => {
+describe('the hens and the pig, and feeding them (items/feedingHost.ts)', () => {
   /** A game with the feeding set up and the job on the board. */
   function feedGame() {
     const g = {
@@ -189,7 +189,7 @@ describe('the hens and the pig, and feeding them (items/feeding.ts)', () => {
   });
 });
 
-describe('the radios (vehicle/radios.ts)', () => {
+describe('the radios (vehicle/radiosHost.ts)', () => {
   const set = (station) => ({ quad: { radio: { station, on: false, set(on) { this.on = on; } } } });
   it('switches every set together, says what one is playing and adds music to its station', async () => {
     const units = [set('farm'), set('talk')];

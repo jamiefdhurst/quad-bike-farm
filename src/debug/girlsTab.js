@@ -32,8 +32,8 @@ import { BOTTOM_KINDS, SOCK_COLOURS, DUNGAREE_COLOURS, bottomsOf, withDungarees 
 import { GILET_COLOURS, QUILTS } from '../npc/gilet.js';
 import { suitColour } from '../npc/overalls.js';
 import { clothWindText } from '../npc/clothWind.js';
-import { debugCat, debugDog, debugZapFence } from '../world/animalsSetUp.ts';
-import { debugAnimals } from '../items/feeding.ts';
+import { debugCat, debugDog, debugZapFence } from '../world/animalsHost.ts';
+import { debugAnimals } from '../items/feedingHost.ts';
 
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 const round = (v, n = 2) => Math.round(v * 10 ** n) / 10 ** n;

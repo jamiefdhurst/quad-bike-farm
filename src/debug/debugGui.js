@@ -21,7 +21,7 @@ import { canStick } from '../vehicle/stickyStarter.js';
 import { Trace, TRACE_LINES } from './trace.js';
 import { angleName, BLADE_ANGLE_OF } from '../vehicle/snowBlade.js';
 import { chainWheels } from '../vehicle/snowChains.js';
-import { addRadioMusic, describeRadioStation, setAllRadios } from '../vehicle/radios.ts';
+import { addRadioMusic, describeRadioStation, setAllRadios } from '../vehicle/radiosHost.ts';
 import { debugBack, debugLoad, debugUnload } from './loadDebug.ts';
 
 /**

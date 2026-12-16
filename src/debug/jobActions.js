@@ -2,7 +2,7 @@
 // so both call the same game methods. A job is listed only when this farm has it. A label is a plain action: no ": " in it, because
 // the panel cuts a button's text there (buttonText.js) and the rest would be left as a tooltip.
 
-import { debugAnimals } from '../items/feeding.ts';
+import { debugAnimals } from '../items/feedingHost.ts';
 
 /**
  * @typedef {object} JobAction

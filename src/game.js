@@ -236,10 +236,10 @@ import { Sump, DEFAULT_SUMP_PARAMS, SUMP_PARAM_RANGES, pickBurner, startLevel } 
 import { DEFAULT_DIP_PARAMS, DIP_PARAM_RANGES } from './vehicle/tankDip.js';
 import { fuelText } from './engine/diesel.js';
 import { FuelTank } from './items/fuelTank.js';
-import { setUpAnimals, setUpFence } from './world/animalsSetUp.ts';
-import { setUpFarmAnimals } from './items/feeding.ts';
+import { setUpAnimals, setUpFence } from './world/animalsHost.ts';
+import { setUpFarmAnimals } from './items/feedingHost.ts';
 import { FEED_BUCKET_PARAM_RANGES } from './items/feedBucket.js';
-import { setUpRadios } from './vehicle/radios.ts';
+import { setUpRadios } from './vehicle/radiosHost.ts';
 import { loadSounds } from './audio/loadSounds.ts';
 import { logStart } from './debug/startLog.ts';
 import { debugJackknife as jackknifeTrailer } from './debug/loadDebug.ts';
@@ -1194,7 +1194,7 @@ export class Game {
       hold: (dt) => this.can.held && this.can.fill(this.can.params.fillRate * dt, 0, 1) > 0,
     });
 
-    setUpAnimals(this); // the flocks, the rabbits and pheasants, the cat and the dog (world/animalsSetUp.ts)
+    setUpAnimals(this); // the flocks, the rabbits and pheasants, the cat and the dog (world/animalsHost.ts)
     setUpFarmAnimals(this);
     setUpFence(this);
     setUpRadios(this);
@@ -1990,7 +1990,7 @@ export class Game {
     this.startGo(c, ev.vehicle);
   }
 
-  /** Every unit that has a radio (the radios' feature, the console and the panel; vehicle/radios.ts switches them). */
+  /** Every unit that has a radio (the radios' feature, the console and the panel; vehicle/radiosHost.ts switches them). */
   radioUnits() {
     return this.units.filter((u) => u.quad.radio);
   }

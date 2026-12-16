@@ -3,8 +3,8 @@
 
 import { tinLevel, ledgerText, FOR_SALE } from '../../farm/classifieds.js';
 import { debugBuy } from '../../farm/secondBigs.js';
-import { setAllRadios } from '../../vehicle/radios.ts';
-import { debugAnimals } from '../../items/feeding.ts';
+import { setAllRadios } from '../../vehicle/radiosHost.ts';
+import { debugAnimals } from '../../items/feedingHost.ts';
 import { group } from '../shell.js';
 import { num, ro, flag, text, choice } from './values.js';
 
