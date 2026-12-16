@@ -1,6 +1,6 @@
 // The farm dog, Meg (#1890, from game.js's updateDog; world/dog.js has her rules): she follows you, sits when you stop, hops up on the rear rack of
 // the quad you pull up on, chases the girls' quads and goes after their heels, and jumps out of the way of a vehicle coming at her; and a girl
-// asleep snores. The dog, her look and her sound are made in Game.load (setUpDog), as the console and the panel reach her. Nothing about her is
+// asleep snores. The dog, her look and her sound are made in Game.load (animalsSetUp.ts), as the console and the panel reach her. Nothing about her is
 // saved. Tested on a stand-in game in tests/animalFeatures.test.js.
 
 import * as THREE from 'three';

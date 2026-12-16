@@ -15,7 +15,9 @@ const n = (v, digits = 1) => Number(v).toFixed(digits);
  * @param {number} v.roughness
  * @param {number} v.litres
  * @param {string} v.tap           starting fuel tap position
- * @param {number} v.hours, v.odo, v.trip  the meters
+ * @param {number} v.hours       the meters: hours,
+ * @param {number} v.odo         miles
+ * @param {number} v.trip        and the trip
  * @param {string|null} v.pod      'analogue' | 'digital' | null
  * @param {number} v.wear
  * @param {{kind: string, level: number}[]} v.faults

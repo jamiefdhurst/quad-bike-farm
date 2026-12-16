@@ -88,7 +88,10 @@ const pick = (random, lo, hi) => lo + random() * Math.max(0, hi - lo);
 const COMMITTED = ['hop', 'ride', 'down', 'dodge'];
 
 export class Dog {
-  /** `allowed(x, z)` where she may go; `groundAt(x, z)` the ground's height. */
+  /**
+   * `allowed(x, z)` where she may go; `groundAt(x, z)` the ground's height.
+   * @param {{ allowed: (x: number, z: number) => boolean, groundAt?: (x: number, z: number) => number, random?: () => number, params?: typeof DEFAULT_DOG_PARAMS }} o
+   */
   constructor({ allowed, groundAt = () => 0, random = Math.random, params = { ...DEFAULT_DOG_PARAMS } }) {
     this.allowed = allowed;
     this.groundAt = groundAt;

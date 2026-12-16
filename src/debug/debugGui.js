@@ -21,6 +21,8 @@ import { canStick } from '../vehicle/stickyStarter.js';
 import { Trace, TRACE_LINES } from './trace.js';
 import { angleName, BLADE_ANGLE_OF } from '../vehicle/snowBlade.js';
 import { chainWheels } from '../vehicle/snowChains.js';
+import { addRadioMusic, describeRadioStation, setAllRadios } from '../vehicle/radios.ts';
+import { debugBack, debugLoad, debugUnload } from './loadDebug.ts';
 
 /**
  * lil-gui panel built from the tuning registry, plus live engine readouts and
@@ -113,9 +115,10 @@ export class DebugGui {
     this.settleListening();
   }
 
-  /** The vehicle the Vehicles tab is about: the one picked, or else whichever you're on or looking at. */
+  /** The vehicle the Vehicles tab is about: the one picked, or else whichever you're on, else looking at on foot, else the last one. */
   unit() {
-    return this.game.units.find((u) => u.id === this.pickedId) ?? this.game.inspectedUnit();
+    const g = this.game;
+    return g.units.find((u) => u.id === this.pickedId) ?? g.riddenUnit ?? g.interaction.focused?.unit ?? g.lastUnit;
   }
 
   /** A folder on a tab. Tabs show and hide their folders; the Tune tab's folders can also be searched. */
@@ -354,7 +357,7 @@ export class DebugGui {
       tick(r, 'radio on', () => unit().quad.radio?.on ?? false, (v) => unit().quad.radio?.set(v));
       set(r, 'radio volume', () => round(unit().quad.radio?.volume ?? 0), (v) => unit().quad.radio?.setVolume(v), 0, 1);
       r.add({ get v() { return unit().quad.radio?.station; }, set v(x) { unit().quad.radio?.setStation(x); } }, 'v', STATIONS.map((s) => s.id)).name('radio station').listen();
-      show(r, 'radio station (what is on)', () => (unit().quad.radio ? this.game.describeRadioStation(unit()) : 'none'));
+      show(r, 'radio station (what is on)', () => (unit().quad.radio ? describeRadioStation(this.game, unit()) : 'none'));
       show(r, 'radio (what you hear, signal)', () => (unit().quad.radio ? `${unit().quad.radio.describe()}, signal ${round(unit().quad.radio.signal)}, ${unit().quad.radio.profile.name}` : 'none'));
     }
     if (u.quad.signals) r.add({ get v() { return unit().quad.signals?.mode; }, set v(x) { unit().quad.signals?.set(x); } }, 'v', SIGNAL_MODES).name('indicators').listen();
@@ -510,9 +513,9 @@ export class DebugGui {
     row(one, 'Switch it off (fuel off)', () => stopOne(this.unit()));
     row(one, 'Warm it up', () => this.unit().engine.setTemperature(1));
     row(one, 'Cool it right down', () => this.unit().engine.setTemperature(0));
-    row(one, 'Add music to its radio from a folder', () => this.unit().quad.radio && g.addRadioMusic(this.unit()));
-    row(one, 'Turn every radio on', () => g.setAllRadios(true));
-    row(one, 'Turn every radio off', () => g.setAllRadios(false));
+    row(one, 'Add music to its radio from a folder', () => this.unit().quad.radio && addRadioMusic(g, this.unit()));
+    row(one, 'Turn every radio on', () => setAllRadios(g, true));
+    row(one, 'Turn every radio off', () => setAllRadios(g, false));
     row(one, 'Tickle its carb (the old bike)', () => {
       const q = this.unit().quad;
       if (q.engine.params.tickler) q.tickle();
@@ -523,15 +526,15 @@ export class DebugGui {
       g.hud.toast(!e.params.kickStart ? 'It has no kickstart' : e.pull(0.6) === 0 ? 'It kicked back' : 'Kicked');
     });
     row(one, 'Fill the tank', () => (this.unit().quad.fuel.litres = this.unit().quad.fuel.params.tankCapacity));
-    row(one, 'Winch it onto the bale trailer', () => g.hud.toast(g.debugLoad(this.unit())));
-    row(one, 'Pay it back off the trailer', () => g.hud.toast(g.debugUnload(this.unit())));
+    row(one, 'Winch it onto the bale trailer', () => g.hud.toast(debugLoad(g, this.unit())));
+    row(one, 'Pay it back off the trailer', () => g.hud.toast(debugUnload(g, this.unit())));
     row(one, 'Stand the red jerry can on its rack, loose', () => g.hud.toast(g.rackLoads.debugRack(this.unit(), 'can')));
     row(one, 'Stand the toolbox on its rack, loose', () => g.hud.toast(g.rackLoads.debugRack(this.unit(), 'toolbox')));
     row(one, 'Strap down what is on its rack / undo the strap', () => g.hud.toast(g.rackLoads.debugRack(this.unit(), 'strap')));
     row(one, 'Clear its rack', () => g.hud.toast(g.rackLoads.debugRack(this.unit(), 'clear')));
-    row(one, 'Stand the red jerry can in its back (the Tor and the Crag), loose', () => g.hud.toast(g.debugBack(this.unit(), 'can')));
-    row(one, 'Stand the toolbox in its back, loose', () => g.hud.toast(g.debugBack(this.unit(), 'toolbox')));
-    row(one, 'Tip out whatever is in its back', () => g.hud.toast(g.debugBack(this.unit(), 'clear')));
+    row(one, 'Stand the red jerry can in its back (the Tor and the Crag), loose', () => g.hud.toast(debugBack(g, this.unit(), 'can')));
+    row(one, 'Stand the toolbox in its back, loose', () => g.hud.toast(debugBack(g, this.unit(), 'toolbox')));
+    row(one, 'Tip out whatever is in its back', () => g.hud.toast(debugBack(g, this.unit(), 'clear')));
     row(one, 'Hook the green\'s winch on it (the green: on the nearest tree) / take it off', () => g.hud.toast(g.towing.debugWinch(this.unit())));
     row(one, 'Hook the tow rope on it / take it off', () => g.hud.toast(g.towing.debugTowRope(this.unit())));
     row(one, 'Jack-knife the trailer on it', () => g.hud.toast(g.debugJackknife(this.unit())));

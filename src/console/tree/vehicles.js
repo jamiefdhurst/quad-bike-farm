@@ -20,6 +20,8 @@ import { screenCover } from '../../effects/screenRain.js';
 import { cabMistCover } from '../../effects/cabMist.js';
 import { angleName, BLADE_ANGLE_OF } from '../../vehicle/snowBlade.js';
 import { chainWheels } from '../../vehicle/snowChains.js';
+import { describeRadioStation } from '../../vehicle/radios.ts';
+import { backSummary } from '../../debug/loadDebug.ts';
 import { num, ro, flag, text, choice } from './values.js';
 
 /** @param {import('../gameTree.js').TreeContext} ctx */
@@ -45,7 +47,7 @@ export function vehiclesBranches({ g, where, tuningTree }) {
         gauge: ro(() => tempGaugeFraction(e().gauge), '', `where the temperature needle is: 0 C, ${WARM_AT} warm, ${HOT_FROM} the red, 1 H (the coolant's °C with a radiator, the metal's without)`),
         trailer: text(() => (q().loadedOn ? (g.trailer.load.mode === 'aboard' ? (g.trailer.load.strapped ? 'strapped on' : 'on, loose') : 'on the ramps') : 'off'), 'on the bale trailer?'),
         rack: text(() => g.rackLoads.rackSummary(u()), 'what is on its rack, and whether it is strapped (the verbs rackcan, racktoolbox, strap and clearrack change it)'),
-        back: text(() => g.backSummary(u()), 'what is in the back of a Tor or Crag (the verbs backcan, backtoolbox and clearback change it)'),
+        back: text(() => backSummary(g, u()), 'what is in the back of a Tor or Crag (the verbs backcan, backtoolbox and clearback change it)'),
         hitchAngle: ro(() => (g.trailerOf(q()) ? (g.trailerOf(q()).motion.hitchAngle * 180) / Math.PI : 0), 'deg', 'how far the trailer on its hook is off straight behind it, left positive'),
         folded: flag(() => !!g.trailerOf(q())?.motion.jammed, (v) => g.debugJackknife(u(), !!v), 'is the trailer on its hook folded against it? Set true to fold it, false to straighten it'),
         winch: flag(() => { const w = g.winch; return !!w && w.state === 'hooked' && (u() === w.unit ? !!w.anchor : w.target === q()); }, (v) => { const w = g.winch; const on = !!w && w.state === 'hooked' && (u() === w.unit ? !!w.anchor : w.target === q()); if (!!v !== on) g.hud.toast(g.towing.debugWinch(u())); }, 'is the green\'s winch hooked on it? Set true to hook it (on the green itself, the nearest tree), false to take it off'),
@@ -103,7 +105,7 @@ export function vehiclesBranches({ g, where, tuningTree }) {
       if (q().radio) {
         out.radio = flag(() => q().radio.on, (v) => q().radio.set(v), 'the radio is on (it also needs the key on to make a sound)');
         out.radioStation = choice(STATIONS.map((s) => s.id), () => q().radio.station, (v) => q().radio.setStation(v), 'the station it is tuned to: dale (Dale FM, easy listening and pop) or quarry (Quarry Rock)');
-        out.radioNow = text(() => g.describeRadioStation(u()), 'what is on the station it is tuned to');
+        out.radioNow = text(() => describeRadioStation(g, u()), 'what is on the station it is tuned to');
         out.radioVolume = num(() => q().radio.volume, (v) => q().radio.setVolume(v), 0, 1);
         out.radioState = text(() => `${q().radio.describe()}, signal ${q().radio.signal.toFixed(2)}`, 'what the radio is doing');
       }

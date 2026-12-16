@@ -10,6 +10,7 @@ import { meanSkill } from '../npc/lPlates.js';
 import { ridingNow } from '../npc/ridingPose.js';
 import { overGate } from '../npc/gateClimb.js';
 import { offFacing } from '../npc/talkGestures.js';
+import { debugCat, debugDog } from '../world/animalsSetUp.ts';
 
 /**
  * @typedef {object} GirlAction
@@ -173,14 +174,14 @@ export function girlActions(g) {
       verb: 'cat',
       label: 'The cat goes over to %',
       run: (id) => {
-        if (!g.debugCat('visit', id)) toast('The cat is asleep on something: shoo it first');
+        if (!debugCat(g, 'visit', id)) toast('The cat is asleep on something: shoo it first');
       },
     },
     {
       verb: 'dog',
       label: 'The dog goes after %\'s boots',
       run: (id) => {
-        if (!g.debugDog('boots', id)) toast('She has to be walking: send her somewhere first');
+        if (!debugDog(g, 'boots', id)) toast('She has to be walking: send her somewhere first');
       },
     },
     {

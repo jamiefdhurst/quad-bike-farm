@@ -1,6 +1,6 @@
 // Rabbits on Home Ground and pheasants lying in the hedge feet (#1890, from game.js's updateWildlife; world/wildlife.js has their rules). Both go
 // from what comes near: the rabbits bolt for the hedge and freeze in a headlight after dark, the pheasants burst out and the girls hear it (the
-// 'pheasant' notice). They are made in Game.load (setUpWildlife), as the farm's birds and the debug side read them. Tested on a stand-in game in
+// 'pheasant' notice). They are made in Game.load (animalsSetUp.ts), as the farm's birds and the debug side read them. Tested on a stand-in game in
 // tests/animalFeatures.test.js.
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';

@@ -19,6 +19,8 @@ import { layByOf } from '../world/aRoadFittings.js';
 import { gridPlace } from '../world/moor.js';
 import { faceYaw } from '../world/trailProps.js';
 import { waterEdge } from '../world/riverPlaces.js';
+import { addRadioMusic } from '../vehicle/radios.ts';
+import { debugBack, debugLoad, debugUnload } from '../debug/loadDebug.ts';
 
 /** In front of the Fern Trail's marker post, which stands on the trail's entrance and faces the lead-in: `tp me fern` must not drop you inside it. */
 export function fernMarkerSpot(woods) {
@@ -398,20 +400,20 @@ export function createHost(g, { copy = () => {} } = {}) {
         case 'fix': putRight(u, g); break;
         case 'radiomusic':
           if (!u.quad.radio) return `${id} has no radio`;
-          g.addRadioMusic(u);
+          addRadioMusic(g, u);
           return `${id}: choose the music in the dialog`;
         case 'soak': if (!g.debugScreenRain(u, 'soak')) return `${id} has no windscreen`; break;
         case 'dry': if (!g.debugScreenRain(u, 'clear')) return `${id} has no windscreen`; break;
         case 'mist': if (!g.debugCabMist(u, 'mist')) return `${id} has no cab to mist`; break;
         case 'demist': if (!g.debugCabMist(u, 'clear')) return `${id} has no cab to mist`; break;
-        case 'load': return `${id}: ${g.debugLoad(u)}`;
-        case 'unload': return `${id}: ${g.debugUnload(u)}`;
+        case 'load': return `${id}: ${debugLoad(g, u)}`;
+        case 'unload': return `${id}: ${debugUnload(g, u)}`;
         case 'rackcan': return `${id}: ${g.rackLoads.debugRack(u, 'can')}`;
         case 'racktoolbox': return `${id}: ${g.rackLoads.debugRack(u, 'toolbox')}`;
         case 'strap': return `${id}: ${g.rackLoads.debugRack(u, 'strap')}`;
-        case 'backcan': return `${id}: ${g.debugBack(u, 'can')}`;
-        case 'backtoolbox': return `${id}: ${g.debugBack(u, 'toolbox')}`;
-        case 'clearback': return `${id}: ${g.debugBack(u, 'clear')}`;
+        case 'backcan': return `${id}: ${debugBack(g, u, 'can')}`;
+        case 'backtoolbox': return `${id}: ${debugBack(g, u, 'toolbox')}`;
+        case 'clearback': return `${id}: ${debugBack(g, u, 'clear')}`;
         case 'clearrack': return `${id}: ${g.rackLoads.debugRack(u, 'clear')}`;
         default: throw new Error(`no such thing as ${verb}`);
       }

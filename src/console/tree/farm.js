@@ -3,6 +3,7 @@
 
 import { tinLevel, ledgerText, FOR_SALE } from '../../farm/classifieds.js';
 import { debugBuy } from '../../farm/secondBigs.js';
+import { setAllRadios } from '../../vehicle/radios.ts';
 import { group } from '../shell.js';
 import { num, ro, flag, text, choice } from './values.js';
 
@@ -18,7 +19,7 @@ export function farmBranches({ g }) {
     hensScatter: flag(() => false, (v) => v && g.debugAnimals('scatter'), 'set to true: the hens scatter'),
     muckDone: flag(() => g.muck.done, (v) => v && g.farmJobs.debugFinishMuck(), 'the muck job is done (ticks the board)'),
     bonfire: text(() => `${g.bonfire.state}, ${g.bonfire.piled} on the pile, ${Math.round(g.bonfire.intensity * 100)}% blaze`, 'the bonfire (world/bonfire.js)'),
-    radios: flag(() => g.radioUnits().some((u) => u.quad.radio.on), (v) => g.setAllRadios(v), 'every radio in the Tor, the Crag and the cars: set on or off together'),
+    radios: flag(() => g.radioUnits().some((u) => u.quad.radio.on), (v) => setAllRadios(g, v), 'every radio in the Tor, the Crag and the cars: set on or off together'),
     keys: text(() => g.keyBoard.describe(), 'where each farm vehicle\'s key and spare is (workshop/keyBoard.js); the key command moves them'),
     tools: text(() => g.toolBoard.describe(), 'where each tool in the kit is: the toolbox, the board over the bench, your hands, lying, or with Jess (workshop/toolBoard.js, #517); the tool command moves them'),
     manual: text(() => g.bench.manual.describe(), 'the workshop manual on the bench: the page it is open at, who turned it there, and the steps on the card (workshop/manualHost.js, #221); the manual command turns it'),
