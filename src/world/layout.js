@@ -1810,7 +1810,7 @@ const SOURCE = {
   outerSize: 1000, // the size the distant trees scatter over
   hedgeThickness: 1.8,
   hedgeHeight: 2.4,
-  // The woodpile beside Hollow Wood's gate (items/logSplitter.js): `piles` are where the rounds lie, as [x, z, yaw], `park` where the tractor stands to
+  // The woodpile beside Hollow Wood's gate (items/logSplitter.ts): `piles` are where the rounds lie, as [x, z, yaw], `park` where the tractor stands to
   // split them with the stack close by, and `stack` the log stack against the Wet Meadow's north hedge (`yaw` along it).
   logYard: at('logYard', { piles: [[-4.5, -4.5, 0.3], [4, -3.5, 1.1]], park: { x: 0, z: 0, yaw: Math.PI / 2 }, stack: { x: 11.5, z: -9.2, yaw: 0 } }),
   // The bonfire site (world/bonfire.js) in Home Ground's south-east corner: the logs the girls sit on stand round it, `seatRadius` out.

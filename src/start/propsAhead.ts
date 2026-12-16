@@ -2,17 +2,17 @@
 // shed catalogue's pictures, the girls' lunch bags and phones, the coolant puddles' look, a tractor's tow chain for one delivered, every vehicle's
 // battery, and the rain and the mist on each cab's glass. Each was a few things built in a frame of play; together, many frames. What is made
 // at load with its host instead: the job by hand's plug, proxies and copies (workshop/handJobHost.js), the bench's parts (workshop/partModels.js
-// PartShelf), the dipstick's view (items/dipView.js), the key board's hooks (workshop/keyBoardModel.js), the rack straps' and the mugs' pieces.
+// PartShelf), the dipstick's view (items/dipView.ts), the key board's hooks (workshop/keyBoardModel.js), the rack straps' and the mugs' pieces.
 
-import { hasBattery } from '../items/battery.js';
-import { buildLunchBag } from '../items/lunchBag.js';
+import { hasBattery } from '../items/battery.ts';
+import { buildLunchBag } from '../items/lunchBag.ts';
 import { tractorChain } from '../farm/deliveryJoin.ts';
-import { buildRackStrap, STRAP_FITS } from '../items/rackStrap.js';
+import { buildRackStrap, STRAP_FITS } from '../items/rackStrap.ts';
 import { coolantLook } from '../vehicle/coolantLeakFeature.ts';
-import type { Chain } from '../items/chain.js';
+import type { Chain, ChainParams } from '../items/chain.ts';
 import type { Object3D } from 'three';
 
-/** A lunch bag (items/lunchBag.js). */
+/** A lunch bag (items/lunchBag.ts). */
 type LunchBag = ReturnType<typeof buildLunchBag>;
 
 /** A cab's mist and a windscreen's rain (effects/cabMist.js, effects/screenRain.js): what each made ahead, on a unit or a look. */
@@ -44,13 +44,13 @@ export interface LunchGame { lunchBags?: Record<string, LunchBag> }
 
 /** The game as `propsAhead` makes things on it. */
 export interface PropsGame extends LunchGame {
-  scene: unknown;
-  chainParams: unknown;
+  scene: Object3D;
+  chainParams?: ChainParams;
   coolantLook?: ReturnType<typeof coolantLook>;
   companions: { character: { id: string }, readyPhone?: () => void }[];
   shedView?: { picturesNow(): void } | null;
   spareChain?: Chain | null;
-  units: (GlassAhead & { quad: AheadQuad })[];
+  units: (GlassAhead & { quad: AheadQuad, engine: { params: { noStarter?: boolean } } })[];
   makeScreenRain(q: AheadQuad): GlassAhead['screenRain'];
   makeCabMist(q: AheadQuad): GlassAhead['cabMist'];
   power: { batteryOf(u: object): unknown };

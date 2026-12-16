@@ -1,4 +1,4 @@
-// What the girls say when you treat the pre-mix with plug-saver (items/plugAdditive.js). Amy knows what it is for; Jess thinks it is a
+// What the girls say when you treat the pre-mix with plug-saver (items/plugAdditive.ts). Amy knows what it is for; Jess thinks it is a
 // waste of money. Merged into the main line sets (voiceLines.js, jessLines.js), so they're recorded with the rest.
 
 const line = (cooldown, lines) => ({ cooldown, lines });

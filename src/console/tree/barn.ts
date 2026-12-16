@@ -1,7 +1,7 @@
 // The console tree's branches for the barn and its kit: the generator, things left lying, the booster pack, the spares, the photos and the
 // tow rope. A file for each area (#1886); gameTree.ts puts them together.
 
-import { LOSABLE } from '../../items/lostThings.js';
+import { LOSABLE } from '../../items/lostThings.ts';
 import { group, type GroupNode } from '../shell.ts';
 import { PARTS, ALL_PART_IDS } from '../../workshop/spares.js';
 import { num, ro, flag, text } from './values.ts';

@@ -6,10 +6,12 @@
 
 import { createRandom } from '../core/random.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
-import { Toolbox } from '../items/toolbox.js';
-import { JumpLeads } from '../items/jumpLeads.js';
-import { ToolsHost } from '../items/toolsHost.js';
-import { PowerHost } from '../items/powerHost.js';
+import type { Object3D } from 'three';
+import { Toolbox } from '../items/toolbox.ts';
+import { JumpLeads } from '../items/jumpLeads.ts';
+import { ToolsHost, type ToolsGame } from '../items/toolsHost.ts';
+import { PowerHost, type PowerGame } from '../items/powerHost.ts';
+import type { ItemWorld } from '../items/itemShapes.ts';
 import { GirlBench, GIRL_BENCH_PARAM_RANGES, ASK_PROMPT } from '../npc/girlBench.js';
 import { PhoneCalls, PHONE_PARAM_RANGES } from '../npc/phoneCalls.js';
 import { MapView } from '../hud/mapView.ts';
@@ -40,8 +42,8 @@ interface GirlAtBench {
 
 /** The game, as the bench and its kit read it. The fields they make are optional, as they are not there until they have made them. */
 interface BenchGame {
-  scene: object;
-  world: { layout: MapLayout & { toolbox: Spot, benchLeads: Spot, bench: { height: number } }, fields: MapFields, track: MapTrack };
+  scene: Object3D;
+  world: ItemWorld & { layout: MapLayout & { toolbox: Spot, benchLeads: Spot, bench: { height: number } }, fields: MapFields, track: MapTrack };
   seed: number;
   units: TunedUnit[];
   interaction: { add(o: object): void };
@@ -72,6 +74,12 @@ const isBenchGame = (g: object): g is BenchGame => ASKS.every((n) => n in g);
 function assertBenchGame(game: object): asserts game is BenchGame {
   if (!isBenchGame(game)) throw new Error('the bench needs the scene, the world, the quads and the interaction');
 }
+/**
+ * The game as the tools and the power read it (items/toolsHost.ts, items/powerHost.ts). The real game has all of it by the time the bench's
+ * kit is set up (game.js makes the cans, the bottles and the HUD first); the stand-in game in tests/jobsLoadParts.test.js stubs both hosts,
+ * so this checks only what the bench itself asks for.
+ */
+const readsAsKit = (g: BenchGame): g is BenchGame & ToolsGame & PowerGame => isBenchGame(g);
 /** What a later call reads that an earlier one made: there, or the load is out of order. */
 const made = <T>(x: T | undefined, what: string): T => {
   if (x === undefined) throw new Error(`the bench's kit needs ${what} made first`);
@@ -132,8 +140,9 @@ export function setUpBenchKit(game: object): void {
   const leads: Held & { model: { position: { y: number } } } = new JumpLeads({ scene: g.scene, world: g.world, position: L.benchLeads, yaw: L.benchLeads.yaw });
   g.leads = leads;
   leads.model.position.y += L.bench.height; // they start on the workbench
-  g.tools = new ToolsHost(g); // putting the bottles and tools down, the dipstick, the bench's places (items/toolsHost.js)
-  const power: { setUpBatteries(): void, setUpGenerator(): void, heldBattery(): unknown } = new PowerHost(g); // the batteries, the charger, the booster pack and the generator
+  if (!readsAsKit(g)) throw new Error('the tools and the power need the whole game');
+  g.tools = new ToolsHost(g); // putting the bottles and tools down, the dipstick, the bench's places (items/toolsHost.ts)
+  const power = new PowerHost(g); // the batteries, the charger, the booster pack and the generator
   g.power = power;
   power.setUpBatteries();
   power.setUpGenerator();

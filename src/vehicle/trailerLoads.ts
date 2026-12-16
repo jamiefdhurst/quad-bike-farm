@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { createRandom } from '../core/random.ts';
 import { slideLimits } from './cargoHold.js';
-import { type DEFAULT_WOOD_LOAD_PARAMS } from '../items/woodLoad.js';
+import { type DEFAULT_WOOD_LOAD_PARAMS } from '../items/woodLoad.ts';
 import { type DEFAULT_LOOSE_PARAMS, fallsOut, floorPush, newLoose, shuffleStep, slideStep, slideTip, tipStep } from './looseThings.js';
 import { mayLoad } from './quadLoad.js';
 import { canTow } from './tipTrailer.js';

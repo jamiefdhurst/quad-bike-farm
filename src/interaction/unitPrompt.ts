@@ -7,8 +7,8 @@
 import * as THREE from 'three';
 import { washMud } from '../effects/mudBuildUp.js';
 import { fuelText } from '../engine/diesel.ts';
-import { BOOSTER_ID } from '../items/boosterPack.js';
-import { isHeavy } from '../items/winchAnchor.js';
+import { BOOSTER_ID } from '../items/boosterPack.ts';
+import { isHeavy } from '../items/winchAnchor.ts';
 import {
   benchSeatFor, canRideBench, canSitOnBack, lookingAtBack, mount, mountBench, mountPillion, sitOnBack, type GetOnOffGame, type RideQuad,
   type RideUnit,

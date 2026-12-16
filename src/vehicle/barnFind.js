@@ -1,6 +1,6 @@
 // The barn find: in some games an old brown quad stands under a tarp at the back of the barn, a copy of one of the regular quads, not run for
 // years. It comes back to life at the bench: the tarp off first, then whichever of fuel, carb, plug, brake, tyres and battery this one needs
-// (picked from the seed). It won't catch until every one is done. The battery is the ordinary one (items/battery.js): lift it out at the bench,
+// (picked from the seed). It won't catch until every one is done. The battery is the ordinary one (items/battery.ts): lift it out at the bench,
 // charge it on the bench charger (which needs the generator), fit it back; the find only checks it is in and charged enough. Pure logic, no Three.js; the look is in rustyLook.js.
 
 export const DEFAULT_BARN_FIND_PARAMS = {

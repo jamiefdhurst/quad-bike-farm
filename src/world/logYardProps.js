@@ -1,6 +1,6 @@
 // The woodpile's scenery at Hollow Wood's gate (#683): an old stack of split logs under a timber lean-to against the south hedge, and the chopping block
 // with its axe and the chips round it. It stands on every farm that has the wood, tractor or not; the working stack, the rounds and the splitter
-// (items/logSplitter.js) are the tractor's and are added to the same yard when it is there. Placed from `layout.logYard.scenery`, which is the lean-to
+// (items/logSplitter.ts) are the tractor's and are added to the same yard when it is there. Placed from `layout.logYard.scenery`, which is the lean-to
 // (`x`, `z` its middle against the hedge, `length` along the hedge, `depth` out from it) and the block, as offsets from the yard's anchor.
 
 import * as THREE from 'three';
@@ -13,7 +13,7 @@ import { timberTexture } from './kits/timber.js';
 const BACK_HEIGHT = 2.55; // m: the lean-to's back plate, against the hedge
 const FRONT_HEIGHT = 2.0; // m: its front plate, on the open side
 const POST_R = 0.07;
-const LOG_LENGTH = 0.33; // m, the same as the working stack's logs (items/logSplitter.js `STACK_SHAPE`)
+const LOG_LENGTH = 0.33; // m, the same as the working stack's logs (items/logSplitter.ts `STACK_SHAPE`)
 
 /** The roof plane's height at `z` (the plates' line: the back plate is at -z, against the hedge) in a lean-to `depth` m deep. */
 const roofY = (z, depth) => (BACK_HEIGHT + FRONT_HEIGHT) / 2 - (z * (BACK_HEIGHT - FRONT_HEIGHT)) / depth;

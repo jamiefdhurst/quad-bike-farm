@@ -4,7 +4,7 @@
 // next morning as before; the collection hour itself is not saved, since the next load is always the next day.
 
 import { DEFAULT_DELIVERY_PARAMS, dealDelivery, type DeliveryParams } from './delivery.ts';
-import type { Random } from './saveData.ts';
+import type { Random } from '../core/saveData.ts';
 
 type Point = { x: number, z: number };
 

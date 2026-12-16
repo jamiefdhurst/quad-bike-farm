@@ -11,7 +11,7 @@ import { describeFieldNames } from '../world/fieldNames.js';
 import { girlActions } from './girlActions.js';
 import { jobActions } from './jobActions.js';
 import { SCENES, runScene } from './scenes.js';
-import { LOSABLE } from '../items/lostThings.js';
+import { LOSABLE } from '../items/lostThings.ts';
 import { NEEDS, NEED_LABELS } from '../npc/needs.js';
 import { describeMind, OFFER_KINDS } from '../npc/chooser.js';
 import { describeLift } from '../npc/farWalk.js';

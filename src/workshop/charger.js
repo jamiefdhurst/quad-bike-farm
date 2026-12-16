@@ -1,4 +1,4 @@
-// The trickle charger on the bench: one battery at a time, stood on its mat (items/battery.js), charged slowly over a few
+// The trickle charger on the bench: one battery at a time, stood on its mat (items/battery.ts), charged slowly over a few
 // minutes while you get on with other things. The battery's charge is still the engine's `battery` number; the charger only
 // raises it while that battery is on the mat, wherever the quad is.
 // Pure logic, no Three.js or DOM.

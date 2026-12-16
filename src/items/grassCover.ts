@@ -1,9 +1,9 @@
-// How much long grass is over a spot on the farm (#1890, from game.js), for a thing lying in it (items/lostThings.js): none on the yard's
+// How much long grass is over a spot on the farm (#1890, from game.js), for a thing lying in it (items/lostThings.ts): none on the yard's
 // hard ground, in the barn or in an outbuilding, as the wear leaves them, otherwise what the ground there is. The game keeps `grassCoverAt`,
 // as the lost things, the tool board and the key board ask it. Tested on a stand-in world in tests/worldLoadParts.test.js.
 
 import { hasAll } from '../core/lateGame.ts';
-import { coverAt, DEFAULT_LOST_PARAMS } from './lostThings.js';
+import { coverAt, DEFAULT_LOST_PARAMS } from './lostThings.ts';
 
 interface CoverGame {
   world: {

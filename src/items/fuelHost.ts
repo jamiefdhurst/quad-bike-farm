@@ -5,46 +5,31 @@
 
 import { randomJerryCanSpots } from '../world/spawns.js';
 import { fuelText } from '../engine/diesel.ts';
-import { FuelTank } from './fuelTank.js';
-import { JerryCan, DEFAULT_JERRY_CAN_PARAMS, PREMIX_CAN_COLOURS, DIESEL_CAN_COLOURS } from './jerryCan.js';
-import { BottlesHost } from './bottlesHost.js';
-
-/** The jerry can in your hands, or the petrol can when you hold none (game.can). */
-interface HeldCan {
-  held: boolean;
-  space: number;
-  litres: number;
-  oil: number;
-  diesel: number;
-  water: number;
-  additive: number;
-  params: { capacity: number, fillRate: number };
-  fill(litres: number, oil?: number, diesel?: number): number;
-}
+import { FuelTank } from './fuelTank.ts';
+import { JerryCan, DEFAULT_JERRY_CAN_PARAMS, PREMIX_CAN_COLOURS, DIESEL_CAN_COLOURS } from './jerryCan.ts';
+import { BottlesHost, type BottlesGame } from './bottlesHost.ts';
+import type { ItemPhysics, ItemRapier } from './itemShapes.ts';
 
 /** A spot a can starts at (world/spawns.js). */
 interface CanSpot { x: number; y?: number; z: number; yaw: number }
 
-/** The game, as refuelling reads it. The fields it makes are optional, as they are not there until it has made them. */
-interface FuelGame {
-  scene: object;
-  physics: object;
-  RAPIER: object;
-  world: { layout: { fuelTank: CanSpot, dieselBowser: CanSpot } };
-  interaction: { add(o: object): void };
-  can: HeldCan;
-  fuelTank?: { proxy: object };
-  dieselBowser?: { proxy: object };
+/**
+ * The game, as refuelling reads it: what the bottles' host reads too, as it is made here. The fields it makes are optional, as they are not
+ * there until it has made them; the cans are made before anything reads them.
+ */
+interface FuelGame extends BottlesGame {
+  physics: ItemPhysics;
+  RAPIER: ItemRapier;
+  world: BottlesGame['world'] & { layout: { fuelTank: CanSpot, dieselBowser: CanSpot } };
+  fuelTank?: FuelTank;
+  dieselBowser?: FuelTank;
   canHomes?: Record<string, CanSpot>;
-  petrolCan?: object;
-  premixCan?: object;
-  dieselCan?: object;
-  bottlesHost?: object;
+  bottlesHost?: BottlesHost;
 }
 const isFuelGame = (g: object): g is FuelGame => ['scene', 'physics', 'RAPIER', 'world', 'interaction', 'can'].every((n) => n in g);
 
 /** The words on a tank as you look at it with the can you hold. */
-function tankPrompt(can: HeldCan, empty: string, filling: string): { text: string } {
+function tankPrompt(can: JerryCan, empty: string, filling: string): { text: string } {
   if (!can.held) return { text: empty };
   if (can.space < 0.01) return { text: 'The jerry can is full' };
   return { text: `${filling} (${can.litres.toFixed(1)} / ${can.params.capacity} L, ${fuelText(can.oil, can.diesel, can.water, can.additive)})` };
@@ -56,7 +41,7 @@ export function setUpFuel(game: object, random: () => number): void {
   const g = game;
   const L = g.world.layout;
   // The petrol tank keeps its own label colours: `paper` and `ink` unset, as they always were.
-  const fuelTank: { proxy: object } = new FuelTank({ scene: g.scene, physics: g.physics, RAPIER: g.RAPIER, world: g.world, position: L.fuelTank, yaw: L.fuelTank.yaw, paper: undefined, ink: undefined });
+  const fuelTank = new FuelTank({ scene: g.scene, physics: g.physics, RAPIER: g.RAPIER, world: g.world, position: L.fuelTank, yaw: L.fuelTank.yaw, paper: undefined, ink: undefined });
   g.fuelTank = fuelTank;
   const [canSpot, premixSpot, dieselSpot]: CanSpot[] = randomJerryCanSpots(L, random, 3); // the three cans start in different places
   g.canHomes = { petrolCan: canSpot, premixCan: premixSpot, dieselCan: dieselSpot }; // where each lives, for putting it back (npc/tidyUp.js)
@@ -72,7 +57,7 @@ export function setUpFuel(game: object, random: () => number): void {
     name: 'premixCan',
   });
   // Red diesel for the tractor: a bowser south of the petrol tank, and a dark green can beside it. Petrol engines hate it.
-  const bowser: { proxy: object } = new FuelTank({
+  const bowser = new FuelTank({
     scene: g.scene,
     physics: g.physics,
     RAPIER: g.RAPIER,

@@ -53,8 +53,9 @@ import { CarbDrip } from '../vehicle/carbDrip.js';
 import { pickWornGearbox } from '../vehicle/manualDrivetrain.js';
 import { captureStock, tuneTarget, applyTune, clampSettings, stockSettings } from '../vehicle/tuneUp.js';
 import { openFarm, browserStorage, fleetFromSave, type DEFAULT_FARM_PARAMS, type FarmOpen, type SaveStorage } from './farmSave.ts';
-import { isFiniteNumber, isObjectLike, prop } from './saveData.ts';
+import { isFiniteNumber, isObjectLike, prop } from '../core/saveData.ts';
 import type { MotWear } from './mot.ts';
+import type { TowedQuad, PulledBody } from '../items/towShapes.ts';
 import { DEFAULT_MARKET_PARAMS, MARKET_PARAM_RANGES, Market, withoutSold, withBought, fleetShape } from './classifieds.ts';
 import { DEFAULT_SHED_PARAMS, SHED_PARAM_RANGES, Shed } from './shed.ts';
 import { GAINED_A_RADIATOR, savedFor, restoreVehicle, overnight, savedFaults, type KeptFaults, type KeptUnit } from './farmState.ts';
@@ -121,7 +122,8 @@ interface DealEngine {
   fouling?: number;
 }
 
-interface DealQuad {
+/** A quad as the deal reads it, and as a tractor's tow chain pulls it (items/chain.ts). */
+interface DealQuad extends TowedQuad {
   params: object;
   engine: DealEngine;
   model: { userData: { podMount?: unknown } };
@@ -139,7 +141,7 @@ interface DealQuad {
     kinds: Iterable<string>, has(kind: string): boolean, roll(r: Random): void, plasticPieces?: unknown[],
   } & Pick<KeptFaults, 'started' | 'caps' | 'kept' | 'wheelOf'>;
   tyres: TyreSet;
-  physics: { tyres?: unknown, applyParams(): void };
+  physics: { tyres?: unknown, applyParams(): void, body: PulledBody };
   parkBrake?: boolean;
   brakes: BrakeState;
   tipHold?: unknown;

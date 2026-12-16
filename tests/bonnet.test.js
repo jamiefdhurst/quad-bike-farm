@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
-import { ToolsHost } from '../src/items/toolsHost.js';
+import { ToolsHost } from '../src/items/toolsHost.ts';
 import { FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC, TOR_SPEC, YAK_SPEC } from '../src/vehicle/quadSpecs.js';
 import { UtvBed, DEFAULT_UTV_BED_PARAMS } from '../src/vehicle/utvBed.js';
 import { ALL_SPECS } from './helpers/vehicleModels.js';

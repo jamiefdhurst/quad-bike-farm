@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { HandJob, HAND, DEFAULT_HAND_JOB_PARAMS, HAND_JOB_PARAM_RANGES, WHEEL_JOB_KINDS, BRAKE_JOB_KINDS, jobSpec, jobWheel, wheelWords, handedTool, isSpanner, yardFilter } from './handJob.js';
 import { BenchJob, JOBS } from './benchJobs.js';
-import { TOOL_BY_ID } from '../items/toolKit.js';
+import { TOOL_BY_ID } from '../items/toolKit.ts';
 import { buildPlugPart } from './partModels.js';
-import { DEFAULT_COOLANT_BOTTLE_PARAMS } from '../items/coolantBottle.js';
+import { DEFAULT_COOLANT_BOTTLE_PARAMS } from '../items/coolantBottle.ts';
 import { fittingSpotlamps } from '../vehicle/spotlampModel.js';
 import { fittingSnowBlade } from '../vehicle/snowBladeModel.js';
 import { TUNE_WAYS, STOCK_KIND, VALVE_WHEELS, isTuneKind, stockKey } from './tuneSteps.js';
@@ -32,12 +32,12 @@ export function slipText(tool, part) {
 }
 const REACH = 1.6; // m from the part: you have to be stood at it
 
-// The plug spanner's hex end over the plug's hex (partModels.js plug: hex 16 mm, its washer 56.5 mm up from the terminal; toolModels.js
+// The plug spanner's hex end over the plug's hex (partModels.js plug: hex 16 mm, its washer 56.5 mm up from the terminal; toolModels.ts
 // plugSpanner: its hex from 105 to 135 mm up the tube), in the plug seat's frame, whose +y is out of the head along the plug.
 const PLUG_AT = 0.0565; // the plug's terminal end, so its washer sits on the head's face at the seat
 /**
  * How each tool sits on the plug, in the seat's frame: the plug spanner's tube down over it, its hex over the plug's; a ring spanner flat
- * across the top of the hex it's too small to go round (toolModels.js: the ring's middle `size / 1000 + 0.007` up the tool, round its z). Anything else
+ * across the top of the hex it's too small to go round (toolModels.ts: the ring's middle `size / 1000 + 0.007` up the tool, round its z). Anything else
  * that slips (the socket set's case) isn't put on the plug at all.
  */
 const ON_PLUG = {

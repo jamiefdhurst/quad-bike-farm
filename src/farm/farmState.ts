@@ -11,7 +11,7 @@ import { captureSwap, restoreSwap } from '../vehicle/engineSwap.js';
 import { DEFAULT_BODY_AGE_PARAMS, grow } from '../vehicle/bodyAge.js';
 import { captureBonnet, restoreBonnet, captureSeat, restoreSeat } from '../vehicle/bonnet.js';
 import { showSilencer } from '../workshop/kitYardSteps.js';
-import { isFiniteNumber, isObjectLike, prop } from './saveData.ts';
+import { isFiniteNumber, isObjectLike, prop } from '../core/saveData.ts';
 
 // Engine values that are its condition rather than its running state (rpm, heat, choke). Restored only when the save has them.
 export const ENGINE_KEPT = ['wear', 'pistonWear', 'fouling', 'scuff', 'seized', 'silencerBlown', 'silencerOff', 'runIn', 'scar', 'coolant', 'coolantLeak', 'thermostat', 'boiled', 'dieselSoak', 'bore', 'boreFit', 'battery', 'batteryOut'];
@@ -159,7 +159,7 @@ export function captureVehicle(unit: KeptUnit, extra: UnitExtra = {}): SavedVehi
   };
   if (extra.settings) out.settings = { ...extra.settings };
   if (extra.barnFind) out.barnFind = extra.barnFind;
-  if (extra.rack) out.rack = extra.rack; // the strapped load on its rear rack (items/rackHost.js setUpRackLoads puts it back)
+  if (extra.rack) out.rack = extra.rack; // the strapped load on its rear rack (items/rackHost.ts setUpRackLoads puts it back)
   if (prop(extra.cargo, 'length')) out.cargo = extra.cargo; // what stands in the tub or load space, by spot (game.js cabCargoSave)
   return out;
 }

@@ -22,7 +22,9 @@ import { Tailgate } from '../vehicle/tailgate.js';
 import { TRACTOR_GROUND_OFFSET } from '../vehicle/tractorModel.js';
 import { snowChainTarget } from '../vehicle/snowChainsModel.js';
 import { UtvRide, DEFAULT_UTV_RIDE_PARAMS } from '../npc/utvRide.js';
-import { Chain } from '../items/chain.js';
+import { Chain, type ChainParams } from '../items/chain.ts';
+import type { TowedQuad } from '../items/towShapes.ts';
+import type { Object3D } from 'three';
 import { createRandom } from '../core/random.ts';
 import { usedSpec, type Bought } from './classifieds.ts';
 import { boughtLookKey } from '../vehicle/looksAhead.js';
@@ -59,7 +61,8 @@ export interface DeliveryGame extends DealGame {
   podRack: NonNullable<DealGame['podRack']>;
   world: DealGame['world'] & { heightAt(x: number, z: number): number };
   spareChain?: Chain | null;
-  chainParams: unknown;
+  scene: Object3D;
+  chainParams: ChainParams;
   utvBedParams: typeof DEFAULT_UTV_BED_PARAMS;
   utvRideParams: typeof DEFAULT_UTV_RIDE_PARAMS;
   snowChainsHost: { addWheels(unit: DealUnit, target: unknown): void };
@@ -140,8 +143,8 @@ export function addLateQuad(game: DeliveryGame, spawn: DealSpawn, spec: DealSpec
  * kind shares the first's tunings, as one bought the day before does.
  */
 /** A tractor's tow chain, on its drawbar's pin. */
-export const tractorChain = (game: { scene: unknown, chainParams: unknown }, tractor: unknown): Chain =>
-  new Chain({ scene: game.scene, tractor, anchor: (q: { localToWorld(x: number, y: number, z: number): unknown }) => q.localToWorld(0, TRACTOR_GROUND_OFFSET + 0.52, -1.5), params: game.chainParams });
+export const tractorChain = (game: { scene: Object3D, chainParams?: ChainParams }, tractor: TowedQuad | null): Chain =>
+  new Chain({ scene: game.scene, tractor, anchor: (q) => q.localToWorld(0, TRACTOR_GROUND_OFFSET + 0.52, -1.5), params: game.chainParams });
 
 export function fitOutBig(game: DeliveryGame, b: Big): void {
   const quad = b.unit.quad;

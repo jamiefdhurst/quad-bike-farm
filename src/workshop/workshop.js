@@ -1,12 +1,12 @@
 import { jetError, leanStarve, jetTrue, jetText, adviceText } from '../engine/jetting.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { FIX_PARTS, PARTS, jetShelfChange } from './spares.js';
-import { hasBattery } from '../items/battery.js';
+import { hasBattery } from '../items/battery.ts';
 import { airText } from '../vehicle/bleeding.js';
 import { canStick } from '../vehicle/stickyStarter.js';
 import { seatAccess, bedAccess } from '../vehicle/bonnet.js';
 import { pressureWhyNot } from '../farm/shed.ts';
-import { TOOL_BY_ID } from '../items/toolKit.js';
+import { TOOL_BY_ID } from '../items/toolKit.ts';
 import { jobSpec, yardFilter } from './handJob.js';
 import { BenchJob } from './benchJobs.js';
 import { HAND } from './handJob.js';
@@ -904,7 +904,7 @@ export class Workshop {
 
   // The tools in the box (#517) ---------------------------------------------------------------------------------
 
-  /** Says which tool a job wants that isn't in the box, and true, or false when they are all there (#517, items/toolKit.js PANEL_TOOLS). */
+  /** Says which tool a job wants that isn't in the box, and true, or false when they are all there (#517, items/toolKit.ts PANEL_TOOLS). */
   lacks(job) {
     const why = this.game.toolBoard?.panelWhyNot(job);
     if (why) this.game.hud.toast(why, 3);

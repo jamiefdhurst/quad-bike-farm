@@ -1,6 +1,6 @@
 // What Amy says when she dips the tank of a quad whose fuel gauge she knows is wrong, before she rides it (game.js amyDipsTank).
 // tankDipLow: the stick is down in the reserve, tankDipLies: the gauge is well off but there is enough, tankDipFine: the gauge was right
-// after all. Jess never dips a tank: she rocks the quad on its wheels and listens to the fuel slosh (#224, toolsHost.js jessRocks), and
+// after all. Jess never dips a tank: she rocks the quad on its wheels and listens to the fuel slosh (#224, items/toolsHost.ts jessRocks), and
 // can only tell plenty from next to nothing. Merged into the main line sets (voiceLines.js, jessLines.js), so they're recorded with the rest.
 
 const line = (cooldown, lines) => ({ cooldown, lines });

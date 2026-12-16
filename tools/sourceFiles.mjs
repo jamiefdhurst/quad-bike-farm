@@ -20,10 +20,10 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const require = createRequire(import.meta.url);
 
 /** The folders of src converted to TypeScript, checked strictly by the compiler and the stricter lint rules. Only grows (#1891 adds the rest). */
-export const CONVERTED = ['core', 'engine', 'vibration', 'input', 'interaction', 'farm', 'achievements', 'photos', 'player', 'hud', 'start', 'faq', 'console'];
+export const CONVERTED = ['core', 'engine', 'vibration', 'input', 'interaction', 'farm', 'achievements', 'photos', 'player', 'hud', 'start', 'faq', 'console', 'items'];
 
 /** The JavaScript files left in src. Only shrinks: a new one fails, and one converted fails until this is lowered to the count. */
-export const JS_FILES_AT_MOST = 1084;
+export const JS_FILES_AT_MOST = 1038;
 
 /** Whether a path is a source file: JavaScript or TypeScript, not a declarations file. */
 export const isSource = (path) => /\.(js|ts)$/.test(path) && !path.endsWith('.d.ts');

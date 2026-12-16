@@ -151,7 +151,7 @@ export function spawnKeepOut(layout, left = []) {
 
 /**
  * What the farm puts back where you left it yesterday that no vehicle may be dealt on, as keep-out circles { x, z, r, what }: the silage
- * bales (`save.bales`, rows of [id, x, z, ...]), but not one left where the barn stands, which goes back to its start (baleSpike.js
+ * bales (`save.bales`, rows of [id, x, z, ...]), but not one left where the barn stands, which goes back to its start (items/baleSpike.ts
  * keepOutside). Each stays where you left it, even in a gateway or on the track; only the vehicles keep off it. Anything else the save
  * comes to put back loose about the farm joins it here.
  */

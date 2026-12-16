@@ -706,7 +706,7 @@ export function girlActions(g) {
         if (!free(id)) return;
         const q = freeQuads(c, c.root.position)[0];
         if (!q) return toast(`No quad ${c.name} could take now`);
-        c.forceWalkRound = true; // items/toolsHost.js walkRoundAhead: this once, whatever the dice say
+        c.forceWalkRound = true; // items/toolsHost.ts walkRoundAhead: this once, whatever the dice say
         c.requestDrive(q);
       },
     },

@@ -4,7 +4,7 @@ import { BenchJob, DEFAULT_BENCH_PARAMS, JOBS, finishJob } from '../src/workshop
 import { TUNE_KINDS, TUNE_WAYS, TUNE_JOBS, STOCK_KIND, STOCK_ORDER } from '../src/workshop/tuneSteps.js';
 import { Workshop } from '../src/workshop/workshop.js';
 import { HandJobHost } from '../src/workshop/handJobHost.js';
-import { ToolKit } from '../src/items/toolKit.js';
+import { ToolKit } from '../src/items/toolKit.ts';
 import { TyreSet } from '../src/vehicle/tyres.js';
 import { QUAD_SPECS } from '../src/vehicle/quadSpecs.js';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';

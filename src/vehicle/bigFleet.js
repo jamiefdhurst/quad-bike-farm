@@ -91,7 +91,7 @@ export class BigFleet {
 
   isTractor(quad) { return this.of(quad)?.kind === 'tractor'; }
 
-  /** Each tractor's tow chain (items/chain.js); the one in your hand; the one hooked on this quad. */
+  /** Each tractor's tow chain (items/chain.ts); the one in your hand; the one hooked on this quad. */
   chains() { return this.all('tractor').map((b) => b.chain).filter(Boolean); }
   carriedChain() { return this.chains().find((c) => c.state === 'carried') ?? null; }
   chainOn(quad) { return this.chains().find((c) => c.state === 'hooked' && c.target === quad) ?? null; }

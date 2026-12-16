@@ -6,7 +6,7 @@ import { stepBleed, DEFAULT_BLEED_PARAMS } from '../src/vehicle/bleeding.js';
 import { Workshop } from '../src/workshop/workshop.js';
 import { YARD_JOB_BY_ID } from '../src/workshop/yardJobs.js';
 import { Bench } from '../src/workshop/bench.js';
-import { ToolKit } from '../src/items/toolKit.js';
+import { ToolKit } from '../src/items/toolKit.ts';
 
 // The toolbox's fuel and air jobs by hand (#1613): a diesel bled at its lift pump, the air filter knocked out in the yard, the wrong fuel
 // pumped out at the tank cap and the bowl drained, and the water let out of the sediment bowl under the fuel tap.

@@ -1,4 +1,4 @@
-// The bench charger as a feature (#1890, from game.js): its needle and lamps follow the battery on it, off the generator (items/powerHost.js).
+// The bench charger as a feature (#1890, from game.js): its needle and lamps follow the battery on it, off the generator (items/powerHost.ts).
 // The power host is built after the list is set up, so the game is checked on the first frame. Tested on a stand-in game in
 // tests/kitFeatures.test.js.
 

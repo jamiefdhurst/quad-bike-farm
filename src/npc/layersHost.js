@@ -1,12 +1,12 @@
 // The girls' layers in the game (moved out of game.js with #186): jumpers and wax jackets fetched from the barn's rack and hung back up
 // (npc/jumpers.js, npc/coats.js), a jumper tied round her waist and put back on where she stands, her sleeves pushed or rolled up when
 // she's working or hot (npc/sleeves.js), and a coat slung over a quad's front rack or a gate and left there until she wants it again,
-// drawn where it is (items/slungCoat.js) and kept by the save (farm/farmState.ts captureGirls).
+// drawn where it is (items/slungCoat.ts) and kept by the save (farm/farmState.ts captureGirls).
 
 import * as THREE from 'three';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { Sleeves, SLEEVE_PARAM_RANGES, isHot, isWorking, rollsUp } from './sleeves.js';
-import { buildSlungCoat } from '../items/slungCoat.js';
+import { buildSlungCoat } from '../items/slungCoat.ts';
 
 const _v = new THREE.Vector3();
 

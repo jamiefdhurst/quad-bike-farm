@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
-import { WoodLoad, WOOD_FLOORS, DEFAULT_WOOD_LOAD_PARAMS, woodSpots, floorColumns, woodLoadPrompt } from '../src/items/woodLoad.js';
+import { WoodLoad, WOOD_FLOORS, DEFAULT_WOOD_LOAD_PARAMS, woodSpots, floorColumns, woodLoadPrompt } from '../src/items/woodLoad.ts';
 import { towEffect, DEFAULT_TOW_PARAMS, tipTrailerKg, baleTrailerKg } from '../src/vehicle/towing.js';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 
@@ -10,8 +10,8 @@ beforeAll(async () => {
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
   ({ TipTrailer } = await import('../src/vehicle/tipTrailer.js'));
   ({ HayTrailer } = await import('../src/vehicle/hayTrailer.js'));
-  ({ WoodPiece } = await import('../src/items/woodPieces.js'));
-  ({ WoodOnTrailers } = await import('../src/items/woodOnTrailers.js'));
+  ({ WoodPiece } = await import('../src/items/woodPieces.ts'));
+  ({ WoodOnTrailers } = await import('../src/items/woodOnTrailers.ts'));
 });
 
 // Rounds and logs carried on the trailers (#342).

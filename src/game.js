@@ -57,7 +57,7 @@ import { viewpointSpot } from './npc/sitSpots.js';
 import { DEFAULT_MIRROR_PARAMS, MIRROR_PARAM_RANGES, MirrorView } from './vehicle/mirrorView.js';
 import { DEFAULT_LOOSE_PARAMS } from './vehicle/looseThings.js';
 import { TOR_END, TOR_GATE } from './vehicle/torBody.js';
-import { RackHost } from './items/rackHost.js';
+import { RackHost } from './items/rackHost.ts';
 import { StartCardHost } from './start/startCardHost.ts';
 import { DEFAULT_CRANK_ATTEMPT_PARAMS } from './npc/crankAttempt.js';
 import { DEFAULT_PUSH_PARAMS } from './npc/pushStart.js';
@@ -96,7 +96,7 @@ import { WorkLight } from './npc/workLight.js';
 import { GeneratorStart } from './npc/generatorStart.js';
 import { TidyLoad } from './npc/tidyLoad.js';
 import { TidyUp } from './npc/tidyUp.js';
-import { LostThings } from './items/lostThings.js';
+import { LostThings } from './items/lostThings.ts';
 import { finishJob } from './workshop/benchJobs.js';
 import { Dares, DARE_PARAM_RANGES, steepestBank } from './npc/dares.js';
 import { FINDER_JOBS, pickJob, workSpot } from './npc/girlBench.js';
@@ -109,18 +109,18 @@ import { BiscuitTinView } from './world/biscuitTinView.js';
 import { carryWeight } from './npc/carrying.js';
 import { GogglesOverlay } from './hud/gogglesOverlay.ts';
 import { DieselMistake } from './npc/dieselMistake.js';
-import { Mugs } from './items/mug.js';
+import { Mugs } from './items/mug.ts';
 import { Achievements, DEFAULT_ACHIEVEMENT_PARAMS } from './achievements/achievements.ts';
 import { paginate } from './achievements/pages.ts';
 import { Discoveries, prankDiscovery } from './achievements/discoveries.ts';
 import { nearestSpot } from './npc/places.js';
 import { BANTER } from './npc/banterLines.js';
 
-import { PREMIX_CAN_COLOURS, DIESEL_CAN_COLOURS } from './items/jerryCan.js';
+import { PREMIX_CAN_COLOURS, DIESEL_CAN_COLOURS } from './items/jerryCan.ts';
 import { setUpFuel } from './items/fuelHost.ts';
-import { CarriedBottle, BOTTLE_NAMES } from './items/bottle.js';
-import { BatteryItem } from './items/battery.js';
-import { BOOSTER_ID } from './items/boosterPack.js';
+import { CarriedBottle, BOTTLE_NAMES } from './items/bottle.ts';
+import { BatteryItem } from './items/battery.ts';
+import { BOOSTER_ID } from './items/boosterPack.ts';
 import { DEFAULT_WALK_PARAMS, WALK_PARAM_RANGES } from './npc/walkRound.js';
 import { DEFAULT_MOTO_PARAMS, MOTO_PARAM_RANGES } from './npc/motoGo.js';
 import { DEFAULT_THROWN_PARAMS, THROWN_PARAM_RANGES } from './npc/companionThrown.js';
@@ -387,7 +387,7 @@ export class Game {
     this.helmetCarried = null; // { owner, by }: a helmet a girl has picked up off the ground to hang on the hooks
     this.tidyLoad = new TidyLoad(); // a girl loading or unloading a Tor's or Crag's back (npc/tidyLoad.js)
     this.generatorStart = new GeneratorStart(); // a girl pulling the generator's cord (npc/generatorStart.js)
-    this.lost = new LostThings(); // jump leads and bottles left lying in the field, and a girl bringing them back (items/lostThings.js)
+    this.lost = new LostThings(); // jump leads and bottles left lying in the field, and a girl bringing them back (items/lostThings.ts)
     this.workLight = new WorkLight(undefined, createRandom(this.seed ^ 0x11e7)); // bringing a vehicle round to light what you're at, after dark (npc/workLight.js)
     this.trailerGuide = new TrailerGuide(); // Amy walking round behind the trailer and calling the lock when you reverse it (npc/trailerGuide.js)
     this.dontFix = new DontFixIt(); // a girl minding when her favourite is fixed up (npc/dontFixIt.js)
@@ -426,7 +426,7 @@ export class Game {
     setUpTowKit(this); // the hose, the winch, the chains and the tow rope, and where each is kept (items/towKitHost.ts)
     setUpDrawbars(this);
     setUpBenchKit(this); // the jump leads, the tools, the power and the map, and E at the hose, the leads and the toolbox
-    this.rackLoads = new RackHost(this); // the cans and toolbox on the rear racks (items/rackHost.js)
+    this.rackLoads = new RackHost(this); // the cans and toolbox on the rear racks (items/rackHost.ts)
     this.rackLoads.setUpRackLoads();
     restoreCabCargo(this);
     addBenchPrompts(this); // E at the workbench, at her asking for a hand there, and at the logbook
@@ -749,7 +749,7 @@ export class Game {
     this.fireHost.handle(e);
   }
 
-  /** The log or round in your hands (items/woodPieces.js), if any. */
+  /** The log or round in your hands (items/woodPieces.ts), if any. */
   get heldWood() {
     return this.woodPieces?.find((w) => w.held) ?? null;
   }
@@ -2232,7 +2232,7 @@ export class Game {
   /** She sets off to do it; it only happens if it's still fair game when she gets there. */
   startPrank(a, girl) { prankActs.startPrank(this, a, girl); }
 
-  // Things left lying about (items/lostThings.js) ---------------------------------
+  // Things left lying about (items/lostThings.ts) ---------------------------------
 
   /** What can be left in the field: the thing, where it belongs and what a girl carries it as. */
   lostItems() {

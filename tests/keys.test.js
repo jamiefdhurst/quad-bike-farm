@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Keys, DEFAULT_KEY_PARAMS, KEY_PARAM_RANGES } from '../src/items/keys.js';
+import { Keys, DEFAULT_KEY_PARAMS, KEY_PARAM_RANGES } from '../src/items/keys.ts';
 
 const keys = (o = {}, rolls = [0.99]) => {
   let i = 0;

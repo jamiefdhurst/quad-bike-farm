@@ -8,7 +8,7 @@ import { JOB_SPECS } from '../src/workshop/handJob.js';
 import { Workshop } from '../src/workshop/workshop.js';
 import { YardPick } from '../src/workshop/yardPick.js';
 import { YARD_JOBS, YARD_JOB_BY_ID, groupByPart, firstNode } from '../src/workshop/yardJobs.js';
-import { ToolKit } from '../src/items/toolKit.js';
+import { ToolKit } from '../src/items/toolKit.ts';
 import { applyIdle } from '../src/vehicle/quadVariation.js';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
 import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.js';

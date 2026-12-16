@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { BaleYard, SpikeLift, DEFAULT_SPIKE_PARAMS as P, SPIKE_PARAM_RANGES, BALE_SHAPE as S, silageDone, keepOutside } from '../src/items/baleSpike.js';
+import { BaleYard, SpikeLift, DEFAULT_SPIKE_PARAMS as P, SPIKE_PARAM_RANGES, BALE_SHAPE as S, silageDone, keepOutside } from '../src/items/baleSpike.ts';
 
 const flat = () => 0;
 const mid = S.height / 2 - S.sink;

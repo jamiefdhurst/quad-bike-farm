@@ -3,7 +3,7 @@
 import { resolve, walk, show, describe, parseValue, pathCandidates, type Command, type Found, type Shell } from './shell.ts';
 import { DAIRY_SOUNDS, DAIRY_SOUND_NAMES } from '../world/dairySound.js';
 import { PART_READINGS } from '../workshop/heldPart.js';
-import { TOOL_IDS } from '../items/toolKit.js';
+import { TOOL_IDS } from '../items/toolKit.ts';
 import { noteLine, type PlayNote } from '../core/playLog.ts';
 import type { Spot, TreeHost } from './tree/context.ts';
 

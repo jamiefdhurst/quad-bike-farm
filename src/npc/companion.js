@@ -1897,7 +1897,7 @@ export const STATES = {
       if (this.lookLeadLeft <= 0) this.rig.play('Walking', { fade: 0.25 });
     },
     exit() {
-      this.forceWalkRound = false; // the debug panel's, for this walk only (items/toolsHost.js walkRoundAhead)
+      this.forceWalkRound = false; // the debug panel's, for this walk only (items/toolsHost.ts walkRoundAhead)
       this.endClimb(); // over on the far side if she was part-way over a gate
       this.endGait(); // stood up straight if a slip had her down
       this.mayJog = false;

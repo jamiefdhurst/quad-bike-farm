@@ -7,7 +7,7 @@ import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
 import { createRandom } from '../core/random.ts';
 import { DEFAULT_TOW_PARAMS, towEffect, tipTrailerKg } from '../vehicle/towing.js';
-import { DEFAULT_WOOD_LOAD_PARAMS } from '../items/woodLoad.js';
+import { DEFAULT_WOOD_LOAD_PARAMS } from '../items/woodLoad.ts';
 import { TrailerRide, TRAILER_RIDE_PARAM_RANGES } from './trailerRide.js';
 import { girlOf, getOff, isKeys, sayNow, type Keys, type Point, type RideGirl, type Slot } from './rideGame.ts';
 

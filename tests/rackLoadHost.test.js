@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { RackHost } from '../src/items/rackHost.js';
+import { RackHost } from '../src/items/rackHost.ts';
 import { normalisePrompt } from '../src/interaction/prompt.ts';
 import { RackLoad } from '../src/vehicle/rackLoad.js';
 

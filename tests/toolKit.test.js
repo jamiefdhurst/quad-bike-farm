@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import fs from 'node:fs';
 import { join } from 'node:path';
-import { ToolKit, TOOLS, TOOL_IDS, TOOL_BY_ID, PANEL_TOOLS, KIT_SLOTS, toolsFor, missingText, DEFAULT_TOOL_KIT_PARAMS, TOOL_KIT_PARAM_RANGES } from '../src/items/toolKit.js';
+import { ToolKit, TOOLS, TOOL_IDS, TOOL_BY_ID, PANEL_TOOLS, KIT_SLOTS, toolsFor, missingText, DEFAULT_TOOL_KIT_PARAMS, TOOL_KIT_PARAM_RANGES } from '../src/items/toolKit.ts';
 import { JOBS } from '../src/workshop/benchJobs.js';
 import { stepTool, benchTools } from '../src/workshop/benchMenu.js';
 import { forLayout, validSave, writeSave, readSave } from '../src/farm/farmSave.ts';
@@ -200,8 +200,8 @@ describe('the tool board in a stand-in game', async () => {
   const { fakeCanvas } = await import('./helpers/vehicleModels.js');
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
   const { LAYOUT } = await import('../src/world/layout.js');
-  const { Toolbox } = await import('../src/items/toolbox.js');
-  const { DEFAULT_LOST_PARAMS } = await import('../src/items/lostThings.js');
+  const { Toolbox } = await import('../src/items/toolbox.ts');
+  const { DEFAULT_LOST_PARAMS } = await import('../src/items/lostThings.ts');
 
   const standIn = () => {
     const acts = [];

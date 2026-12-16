@@ -3,7 +3,7 @@
 // open (the girls mind, see girlMinds). Pure: no Three.js or DOM, the host reads the unit through `readCondition` and draws what this says.
 // Tested in tests/mot.test.js. docs/decisions/vehicles.md, "An MOT for the Tor and the Crag (#73, was TODO 178)".
 
-import { isFiniteNumber, prop, type Random } from './saveData.ts';
+import { isFiniteNumber, prop, type Random } from '../core/saveData.ts';
 
 export const DEFAULT_MOT_PARAMS = {
   price: 20, // pounds from the tin for a test

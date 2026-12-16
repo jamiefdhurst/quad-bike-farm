@@ -8,7 +8,7 @@ import { createRandom } from '../core/random.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { MUD_STATE_RANGES } from '../effects/quadMud.js';
 import { WEAR_LOOK_RANGES } from '../effects/mudCoat.js';
-import { DEFAULT_WOOD_LOAD_PARAMS, WOOD_LOAD_PARAM_RANGES } from '../items/woodLoad.js';
+import { DEFAULT_WOOD_LOAD_PARAMS, WOOD_LOAD_PARAM_RANGES } from '../items/woodLoad.ts';
 import { addCabCargo, addUtvCargo, type CargoEntry, type CargoGame, type Carried } from '../vehicle/bedCargo.ts';
 import { CAB_STAND, CRAG_REAR_STAND, CRAG_REAR_SEATS } from '../vehicle/cabModel.js';
 import { CARS, CAR_STAND } from '../vehicle/carModel.js';
@@ -151,7 +151,7 @@ export function buildRides(game: RidingKitGame): Rides {
   registerTuning(TUNE.driving, 'Tipping trailer mud', tipTrailer.coat.state, MUD_STATE_RANGES);
   set(tipTrailer, game, game.world.layout.tipTrailer);
   const towParams = { ...DEFAULT_TOW_PARAMS };
-  const woodLoadParams = { ...DEFAULT_WOOD_LOAD_PARAMS }; // rounds and logs on the trailers: how many fit and what they weigh (items/woodLoad.js)
+  const woodLoadParams = { ...DEFAULT_WOOD_LOAD_PARAMS }; // rounds and logs on the trailers: how many fit and what they weigh (items/woodLoad.ts)
   registerTuning(TUNE.driving, 'Tipping trailer', tipTrailer.p, TIP_TRAILER_PARAM_RANGES);
   registerTuning(TUNE.driving, 'Trailer tub', tipTrailer.bed.p, UTV_BED_PARAM_RANGES);
   registerTuning(TUNE.items, 'Wood on a trailer', woodLoadParams, WOOD_LOAD_PARAM_RANGES);

@@ -5,7 +5,7 @@ import { fakeCanvas } from './helpers/vehicleModels.js';
 describe('a round\'s bark', () => {
   it('has a pale kind that is lighter than the dark kind', async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-    const { buildRound } = await import('../src/items/woodPieces.js');
+    const { buildRound } = await import('../src/items/woodPieces.ts');
     const dark = buildRound(() => 0.1).children[0].material;
     const pale = buildRound(() => 0.9).children[0].material;
     expect(dark).not.toBe(pale);

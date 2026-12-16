@@ -2,8 +2,8 @@
 // day. `?seed=N` ignores the save and never writes it, so a seeded game repeats exactly. Pure (the storage is passed in), tested.
 
 import { LAYOUT_VERSION } from '../world/layout.js';
-import { TOOL_BY_ID } from '../items/toolKit.js';
-import { isFiniteNumber, isInteger, isRecord, prop } from './saveData.ts';
+import { TOOL_BY_ID } from '../items/toolKit.ts';
+import { isFiniteNumber, isInteger, isRecord, prop } from '../core/saveData.ts';
 
 /**
  * A farm save as JSON.parse gave it, once `validSave` has passed it: a version, a day and a farm seed, and the rest of what it keeps unchecked

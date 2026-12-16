@@ -4,7 +4,7 @@ import { FarDetail, detailLevel, isSmallPart, isSmallThing, isSpeck, pointsAcros
 import { DEFAULT_GRAPHICS_PARAMS } from '../src/core/graphics.ts';
 import { insideBarn } from '../src/world/barn.js';
 import { LAYOUT } from '../src/world/layout.js';
-import { BrushwoodHeap } from '../src/items/brushwood.js';
+import { BrushwoodHeap } from '../src/items/brushwood.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { headlessContext } from './helpers/worldModels.js';
 import { createTerrainHeight } from '../src/world/terrainHeight.js';

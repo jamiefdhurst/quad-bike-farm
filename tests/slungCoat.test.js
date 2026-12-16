@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { buildSlungCoat, coatProfile, SLUNG_COAT } from '../src/items/slungCoat.js';
+import { buildSlungCoat, coatProfile, SLUNG_COAT } from '../src/items/slungCoat.ts';
 import { coplanarOverlaps } from './helpers/coplanar.js';
 
 // A wax jacket left over a gate's top bar or across a quad's front rack (#186).

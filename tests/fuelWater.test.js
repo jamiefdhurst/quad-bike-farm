@@ -142,7 +142,7 @@ describe('what the fuel is called', () => {
 
 describe('plug-saver', () => {
   it('is mixed by share through a can and into a tank, and thins out with untreated fuel', async () => {
-    const { JerryCan, DEFAULT_JERRY_CAN_PARAMS } = await import('../src/items/jerryCan.js');
+    const { JerryCan, DEFAULT_JERRY_CAN_PARAMS } = await import('../src/items/jerryCan.ts');
     const can = Object.create(JerryCan.prototype);
     Object.assign(can, { params: { ...DEFAULT_JERRY_CAN_PARAMS, capacity: 20 }, litres: 10, oil: 0.02, diesel: 0, water: 0, additive: 0 });
     expect(can.treat(4)).toBeCloseTo(4);

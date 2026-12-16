@@ -8,7 +8,7 @@ import { createRandom } from '../core/random.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { Bonfire, DEFAULT_BONFIRE_PARAMS, BONFIRE_PARAM_RANGES, logSeats } from '../world/bonfire.js';
 import { BonfireView } from '../world/bonfireView.js';
-import { BrushwoodHeap } from '../items/brushwood.js';
+import { BrushwoodHeap } from '../items/brushwood.ts';
 import { FireSit, FIRE_SIT_PARAM_RANGES } from './fireSit.js';
 import { seatFor } from './sitSpots.js';
 import { hasAll, type FoodGirl, type Point } from './foodGame.ts';
@@ -22,7 +22,7 @@ interface FireGirl extends FoodGirl {
   leaveRest(): void;
 }
 
-/** A bundle of hedge cuttings (items/brushwood.js). */
+/** A bundle of hedge cuttings (items/brushwood.ts). */
 interface Heap {
   proxy: object;
   held: boolean;

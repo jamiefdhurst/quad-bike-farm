@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { TractorWorkHost } from '../src/items/tractorWorkHost.js';
-import { LogSplitter, DEFAULT_SPLITTER_PARAMS } from '../src/items/logSplitter.js';
+import { TractorWorkHost } from '../src/items/tractorWorkHost.ts';
+import { LogSplitter, DEFAULT_SPLITTER_PARAMS } from '../src/items/logSplitter.ts';
 import { SPLITTER } from '../src/vehicle/tractorModel.js';
 
 // A stand-in game: a tractor with a brake and a gear, a splitter with a round on its beam, a stack to add logs to and a hud to toast on.

@@ -276,7 +276,7 @@ export const QUAD_SPECS = [
     name: fullName('rb300'),
     bodyColor: 0x33692c, // a deep green, a shade towards olive
     style: 'rb300',
-    winch: true, // its front winch works (src/items/winch.js)
+    winch: true, // its front winch works (src/items/winch.ts)
     dashStyle: 'rb300',
     reverseStyle: 'knee', // where the reverse is and what it takes to use it (controls.js)
     chokeStyle: 'slide', // a slider on the left switch housing, as on the real one and the red

@@ -666,7 +666,7 @@ function squareLamp(parent, x, y, z, w, h, lensMat, name) {
  * `raised` adds a second hoop above, joined by uprights.
  */
 /**
- * On a front rack, where a girl can leave her wax jacket (#186, items/slungCoat.js): an empty on the middle of its front rail's top, with the
+ * On a front rack, where a girl can leave her wax jacket (#186, items/slungCoat.ts): an empty on the middle of its front rail's top, with the
  * rack's depth and how high the rail stands over the slats it lies on.
  */
 function markFrontRack(root, z0, z1, top, lip) {
@@ -965,7 +965,7 @@ function winch(root, x, y, z, fairleadZ) {
   const unit = buildWinchUnit({ mats: { steel: MAT.steel, dark: MAT.frame, plate: MAT.frame, rubber: MAT.plastic, brass: MAT.chrome } });
   unit.position.set(x, y, z);
   root.add(unit);
-  const lead = [x, y - 0.01, fairleadZ + 0.03]; // where the rope comes out, for the working winch (src/items/winch.js)
+  const lead = [x, y - 0.01, fairleadZ + 0.03]; // where the rope comes out, for the working winch (src/items/winch.ts)
   addWinchHook(root, [x, y - 0.02 + 0.0, z + 0.04], [x, y - 0.01, fairleadZ + 0.03], { steel: MAT.steel }, 'winchHook'); // the rope from the drum's front, down and out to the hook
   const hook = root.getObjectByName('winchHook');
   hook.position.set(x, y - 0.035, fairleadZ + 0.03);
@@ -2164,7 +2164,7 @@ export function buildQuadModel({ bodyColor = 0xa8271f, dashStyle = 'farm300', st
     root.add(rackAnchor);
   }
   if (!solo) addQuadRackMarks(root); // and on the front rack (#611)
-  // Somewhere to leave a mug of tea: the middle of the rear rack, on the deck (items/mug.js).
+  // Somewhere to leave a mug of tea: the middle of the rear rack, on the deck (items/mug.ts).
   if (!solo && (style === 'utility' || style === 'utility2' || gz || rb300 || farm)) {
     const mugAnchor = new THREE.Object3D();
     mugAnchor.name = 'mugAnchor';

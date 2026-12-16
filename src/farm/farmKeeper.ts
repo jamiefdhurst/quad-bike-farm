@@ -8,7 +8,7 @@ import { Vector3 } from 'three';
 import { LAYOUT_RESET_TOAST, writeSave, wipeSave, validSave, type DEFAULT_FARM_PARAMS, type SaveStorage } from './farmSave.ts';
 import { captureFleet, captureGirls, restoreGirls, type GirlsGame, type KeptUnit } from './farmState.ts';
 import { keepAway } from './arrival.ts';
-import { BOOSTER_ID } from '../items/boosterPack.js';
+import { BOOSTER_ID } from '../items/boosterPack.ts';
 
 /** Something the farm keeps: it writes itself out as plain data. */
 interface Keeps { toJSON(): unknown }
@@ -19,7 +19,7 @@ type KeptThing = Keeps & Restores;
 /** A vehicle, as the save reads it (farm/farmState.ts captureFleet). */
 interface SavedUnit { barnFind?: Keeps | null }
 
-/** A thing that can be left lying in a field (items/lostThings.js), as the save puts it back. */
+/** A thing that can be left lying in a field (items/lostThings.ts), as the save puts it back. */
 interface LyingThing { putDown(at: Vector3, yaw: number): void }
 
 /** A battery, as the save keeps it: one that is out of its vehicle, and where it is. */

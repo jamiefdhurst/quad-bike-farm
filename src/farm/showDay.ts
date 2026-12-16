@@ -4,7 +4,7 @@
 
 import { createRandom } from '../core/random.ts';
 import { MONTH_DAYS } from '../world/seasons.js';
-import { isFiniteNumber, isObjectLike, prop } from './saveData.ts';
+import { isFiniteNumber, isObjectLike, prop } from '../core/saveData.ts';
 
 export const DEFAULT_SHOW_PARAMS = {
   cleanMudAt: 0.5, // mud coat (0..1) at which the clean mark is nothing

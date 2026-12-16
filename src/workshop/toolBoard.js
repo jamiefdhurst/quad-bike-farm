@@ -2,17 +2,17 @@ import * as THREE from 'three';
 import { TUNE } from '../core/tuning.ts';
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { barnFrame, barnLocal, placeInBarn } from '../world/barn.js';
-import { seen } from '../items/lostThings.js';
-import { holdInView } from '../items/heldView.js';
-import { ToolKit, TOOL_BY_ID, TOOL_IDS, DEFAULT_TOOL_KIT_PARAMS, TOOL_KIT_PARAM_RANGES, PANEL_TOOLS } from '../items/toolKit.js';
-import { buildToolModels } from '../items/toolModels.js';
-import { TOOL_SHAPES } from '../items/toolShapes.js';
-import { BOX_SLOTS, layFlat } from '../items/toolbox.js';
+import { seen } from '../items/lostThings.ts';
+import { holdInView } from '../items/heldView.ts';
+import { ToolKit, TOOL_BY_ID, TOOL_IDS, DEFAULT_TOOL_KIT_PARAMS, TOOL_KIT_PARAM_RANGES, PANEL_TOOLS } from '../items/toolKit.ts';
+import { buildToolModels } from '../items/toolModels.ts';
+import { TOOL_SHAPES } from '../items/toolShapes.ts';
+import { BOX_SLOTS, layFlat } from '../items/toolbox.ts';
 import { BOARD, BOARD_SLOTS, buildToolBoardModel, hangTool } from './toolBoardModel.js';
 
 /**
  * The tool kit in the running game (#517): the board over the bench with the tools that hang on it, the tools in the toolbox's trays, the one in
- * your hands, and any left lying about. `kit` (items/toolKit.js) says where every tool is; this puts each model there, offers taking one down
+ * your hands, and any left lying about. `kit` (items/toolKit.ts) says where every tool is; this puts each model there, offers taking one down
  * or out, hanging it back and putting it in the box, and answers the bench and the toolbox when they ask what is to hand. Jess
  * borrowing one and Amy putting one back are offers to the girls' chooser; the game walks them there.
  */
@@ -271,7 +271,7 @@ export class ToolBoard {
       if (a.place === 'board') hangTool(this.board, m, id);
       else if (a.place === 'held') {
         g.camera.add(m);
-        holdInView(m, `tool:${id}`); // its handle, and your hand, just out of shot (heldView.js)
+        holdInView(m, `tool:${id}`); // its handle, and your hand, just out of shot (heldView.ts)
       } else if (a.place === 'jess' || this.carrying?.id === id) {
         m.visible = false;
         g.scene.add(m);

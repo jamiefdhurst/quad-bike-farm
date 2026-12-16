@@ -7,7 +7,7 @@
 
 import { fullName } from '../vehicle/names.js';
 import { modelOf, nextUnitId } from '../vehicle/unitIds.js';
-import { isFiniteNumber, type Random } from './saveData.ts';
+import { isFiniteNumber, type Random } from '../core/saveData.ts';
 
 /** A vehicle's spec, as the market reads it (vehicle/specs). */
 export interface MarketSpec {

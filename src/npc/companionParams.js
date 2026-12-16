@@ -113,7 +113,7 @@ export const DEFAULT_COMPANION_PARAMS = {
   phoneMoodChance: 0.3, // the chance a call she takes is bad news and leaves her in a mood
   phoneMoodSeconds: 240, // how long that mood takes to lift
   tidyUpWeight: 0, // how keen she is to shut a gate you left open, put a can back, hang up a helmet or put a tool back (tidyUp.js)
-  borrowToolWeight: 0, // how keen she is to borrow a tool off the board and keep it (items/toolKit.js, #517)
+  borrowToolWeight: 0, // how keen she is to borrow a tool off the board and keep it (items/toolKit.ts, #517)
   tidyLoadWeight: 0, // how keen she is to load a Tor's or Crag's back with what is lying about, or unload it (tidyLoad.js)
   generatorWeight: 0, // how keen she is to go and pull the generator's cord when the barn is dark or the charger is waiting on it (generatorStart.js)
   trailerGuideWeight: 0, // how keen she is to walk round behind the trailer and guide you back when you reverse it

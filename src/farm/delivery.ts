@@ -3,7 +3,7 @@
 // to the farm (farm/deliveryJoin.ts) once it is down. One bought too late in the day for the mover is there the next morning, as before: the bought record
 // is kept by the farm save either way (farm/classifieds.ts), so whatever has not been unloaded by the end of the day is built with the fleet at the next load.
 
-import type { Random } from './saveData.ts';
+import type { Random } from '../core/saveData.ts';
 
 export const DEFAULT_DELIVERY_PARAMS = {
   soonest: 1.5, // game hours after you buy before the mover can come

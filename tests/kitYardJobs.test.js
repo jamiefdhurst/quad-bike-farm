@@ -5,7 +5,7 @@ import { KIT_YARD_KINDS, kitWhyNot, showSilencer, silencerParts } from '../src/w
 import { groupOf } from '../src/workshop/benchMenu.js';
 import { PodRack } from '../src/vehicle/pods.js';
 import { Workshop } from '../src/workshop/workshop.js';
-import { ToolKit } from '../src/items/toolKit.js';
+import { ToolKit } from '../src/items/toolKit.ts';
 import { captureVehicle, restoreVehicle } from '../src/farm/farmState.ts';
 import { EngineModel } from '../src/engine/engineModel.ts';
 import { Faults } from '../src/vehicle/faults.js';

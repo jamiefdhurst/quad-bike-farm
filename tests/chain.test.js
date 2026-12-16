@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { chainPull, DEFAULT_CHAIN_PARAMS as P } from '../src/items/chain.js';
+import { chainPull, DEFAULT_CHAIN_PARAMS as P } from '../src/items/chain.ts';
 
 describe('the tractor tow chain', () => {
   it('pulls nothing while slack and never pushes', () => {

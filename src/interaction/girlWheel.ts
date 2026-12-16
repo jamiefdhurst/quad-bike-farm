@@ -7,7 +7,7 @@
 import { groupWheelOptions } from './wheelGroups.ts';
 import { handOverAction } from '../npc/handOver.js';
 import { generalRequests } from '../npc/generalRequests.js';
-import { LOSABLE } from '../items/lostThings.js';
+import { LOSABLE } from '../items/lostThings.ts';
 import { WATCH_THINGS } from '../npc/watching.js';
 import { vehicleOptions, wheelChildren } from '../npc/vehicleWheel.js';
 import { mayDriveCar } from '../npc/carGo.js';

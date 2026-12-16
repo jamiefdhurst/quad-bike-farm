@@ -8,11 +8,11 @@ import { DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.js';
 import { HARTLEY_SPEC, TOR_SPEC } from '../src/vehicle/quadSpecs.js';
 import { unitIdFor } from '../src/vehicle/unitIds.js';
 import { BigFleet } from '../src/vehicle/bigFleet.js';
-import { TractorWorkHost } from '../src/items/tractorWorkHost.js';
-import { BaleSpikeRig } from '../src/items/baleSpikeRig.js';
-import { DEFAULT_SPIKE_PARAMS } from '../src/items/baleSpike.js';
+import { TractorWorkHost } from '../src/items/tractorWorkHost.ts';
+import { BaleSpikeRig } from '../src/items/baleSpikeRig.ts';
+import { DEFAULT_SPIKE_PARAMS } from '../src/items/baleSpike.ts';
 import { DEFAULT_TOW_PARAMS } from '../src/vehicle/towing.js';
-import { DEFAULT_WOOD_LOAD_PARAMS } from '../src/items/woodLoad.js';
+import { DEFAULT_WOOD_LOAD_PARAMS } from '../src/items/woodLoad.ts';
 
 // Two of one model on one farm (#1341): a stand-in game, since game.js is never built in a test, holding two tractors and two Tors as
 // `bigs` entries, with the game's own code run on it (Game.prototype). Each starts from the console by its own id, is driven with its

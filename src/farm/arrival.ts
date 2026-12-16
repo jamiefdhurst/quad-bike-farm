@@ -4,7 +4,7 @@
 // warm, and get out within a minute, usually switching off as they go (Jess often doesn't). Pure: the game deals the day, seats everyone, and acts on the events
 // (farm/arrivalHost.ts, farm/arrivalFeature.ts). Driving their cars in down the lane is #99's; parking yours where you left it needs the save to keep places.
 
-import { prop, type Random } from './saveData.ts';
+import { prop, type Random } from '../core/saveData.ts';
 
 export const DEFAULT_ARRIVAL_PARAMS = {
   oneLiftChance: 0.25, // a day in four you've given one of them a lift

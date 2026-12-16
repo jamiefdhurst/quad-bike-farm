@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Generator, DEFAULT_GENERATOR_PARAMS, GENERATOR_PARAM_RANGES } from '../src/items/generator.js';
+import { Generator, DEFAULT_GENERATOR_PARAMS, GENERATOR_PARAM_RANGES } from '../src/items/generator.ts';
 
 const make = (over = {}, rolls = [0]) => {
   let i = 0;

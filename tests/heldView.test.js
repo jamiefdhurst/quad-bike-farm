@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { TOOL_IDS } from '../src/items/toolKit.js';
-import { HELD, VIEW, framing, posesOf, toCamera, turn, tipped, holdInView } from '../src/items/heldView.js';
+import { TOOL_IDS } from '../src/items/toolKit.ts';
+import { HELD, VIEW, framing, posesOf, toCamera, turn, tipped, holdInView } from '../src/items/heldView.ts';
 import { readSource } from '../tools/sourceFiles.mjs';
 
 // #201: your hands are never drawn, so each thing you carry is framed with its grip just out of shot and its working end in view.

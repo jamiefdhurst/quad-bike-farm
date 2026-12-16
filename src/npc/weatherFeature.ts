@@ -129,7 +129,7 @@ export class WeatherFrame {
       const gloom = Math.min(1, 1.3 - w.warmth * 0.9);
       // After dark the bulb is left on, so the barn glows from outside too.
       const dark = game.daylight?.darkness ?? 0;
-      // The bulb and the light work off the generator (items/generator.js): with it off the barn is as dark as the day makes it.
+      // The bulb and the light work off the generator (items/generator.ts): with it off the barn is as dark as the day makes it.
       const lit = game.generator.powered;
       const lamps = barn.lights ?? [barn.light, barn.light2].filter(Boolean); // however many hang in it, they share what two bulbs gave
       const level = lit ? barnLampShare(BARN_BULB, lamps.length) * Math.max(indoor * gloom, dark > 0.5 ? 0.8 : 0) : 0;

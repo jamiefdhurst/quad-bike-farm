@@ -32,7 +32,7 @@ describe('what each thing is held by', () => {
   });
 
   it('holds the jerry can by its handle on top and a mug by its handle', () => {
-    expect(GRIPS.can.hands[0].at[1]).toBeGreaterThan(0.42); // above the can's body (jerryCan.js: 0.42 m)
+    expect(GRIPS.can.hands[0].at[1]).toBeGreaterThan(0.42); // above the can's body (jerryCan.ts: 0.42 m)
     expect(GRIPS.can.hands[0].at[1]).toBeLessThan(0.48); // on the bar, not over it
     expect(GRIPS.mug.hands[0].at[0]).toBeGreaterThan(0.038); // out past the mug's side, in its handle
     expect(CARRY_ITEMS.mug.yaw).toBeCloseTo(Math.PI); // the handle turned to her right hand

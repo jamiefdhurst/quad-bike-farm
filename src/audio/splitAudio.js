@@ -1,7 +1,7 @@
 // The log splitter's sounds. A round giving way on the wedge: a sharp crack of wood (a burst of filtered noise) over a low thump as the
 // halves drop, made once and played where it happens (same shape as conkerAudio.js). And the ram itself (#338): the pump's whine while oil
 // moves, a deeper strain while the ram's face is in the round, and a hiss of oil as it starts back. All procedural, made once as samples;
-// ramSound() is the pure part that says which plays from the splitter's state (items/logSplitter.js).
+// ramSound() is the pure part that says which plays from the splitter's state (items/logSplitter.ts).
 
 import { DEFAULT_SOUND_PARAMS } from './audioParams.js';
 

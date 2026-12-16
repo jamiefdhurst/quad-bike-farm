@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { EngineModel } from '../src/engine/engineModel.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
-import { jumpTarget } from '../src/items/jumpLeads.js';
+import { jumpTarget } from '../src/items/jumpLeads.ts';
 
 const run = (e, seconds, controls = {}) => {
   for (let t = 0; t < seconds; t += 1 / 60) e.update(1 / 60, controls);

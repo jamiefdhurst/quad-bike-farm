@@ -4,7 +4,7 @@
 import * as SPECS from '../vehicle/quadSpecs.js';
 import { DEFAULT_FUEL_PARAMS } from '../vehicle/fuelSystem.js';
 import { DEFAULT_GEARBOX_PARAMS } from '../vehicle/manualDrivetrain.js';
-import { isObjectLike } from '../farm/saveData.ts';
+import { isObjectLike } from '../core/saveData.ts';
 
 /** What the page reads off a vehicle's spec (vehicle/quadSpecs.js). */
 export interface FaqSpec {
