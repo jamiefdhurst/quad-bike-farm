@@ -113,7 +113,16 @@ describe('the girl\'s wheel (interaction/girlWheel.ts)', () => {
 
   it('offers what it always did, in the same order: her ride, asking along, the rest, the vehicles folded into two slices, then the last three', () => {
     const c = girl('amy', { x: 6 }); // far enough off for "Come here"
-    const { game, red } = wheelGame(c);
+    const tractor = quadUnit('tractor', 'Tractor', 9);
+    const big = { kind: 'tractor', unit: tractor, mount: { freeSlot: () => ({}) } };
+    const { game, red } = wheelGame(c, {
+      bigs: { of: () => null, unitOf: (k) => (k === 'tractor' ? tractor : null), cabs: () => [], nearest: () => big, get: () => big },
+      tipTrailer: { freeSlot: () => ({}) },
+      tractorFree: () => true,
+      goFree: () => true,
+      askOntoTractor: vi.fn(),
+      askIntoTipTrailer: vi.fn(),
+    });
     c.getActions = () => [
       { kind: 'follow', label: 'Follow me', run: vi.fn() },
       { kind: 'drive', label: 'Drive the red quad', short: 'Drive it', quad: red.quad, run: vi.fn() },
@@ -125,6 +134,7 @@ describe('the girl\'s wheel (interaction/girlWheel.ts)', () => {
       'You drive', 'Sit on the bales with her', 'Not now',
       'Follow me', 'Push start', 'Watch me bump-start it', 'Steer the towed quad',
       'Give me the jump leads back', 'Give me the key back', 'Give me the spanner back', 'Come here', 'I\'ll be a minute',
+      'Other vehicles [Tractor [Climb up on the mudguard, Drive it, Start it], Trailer [Get in the trailer]]',
       'Quads [Red quad [Drive it], Blue quad [Not just now]]',
       'Light this', 'Make up', 'Round the back',
     ]);
