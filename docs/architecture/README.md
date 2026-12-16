@@ -30,7 +30,7 @@ The page is `index.html`: a canvas for the game, a `div` for the HUD and the sta
 
 `Game.load` is long, but its order matters, as each part reads what came before it:
 
-1. **The farm's date and layout.** `openFarm` (`src/farm/farmSave.js`) peeks at the save for the farm's seed and day; the season follows from them (`setUpDate`, `src/world/daySetUp.ts`, which deals the time of day and the weather later in the load too), and the layout (`src/world/layout.js`) is dealt its field names and the neighbour's vehicles. The ground's 1 m grid starts being worked out in Web Workers (`src/world/groundSampler.js`).
+1. **The farm's date and layout.** `openFarm` (`src/farm/farmSave.js`) peeks at the save for the farm's seed and day; the season follows from them (`setUpDate`, `src/world/dayHost.ts`, which deals the time of day and the weather later in the load too), and the layout (`src/world/layout.js`) is dealt its field names and the neighbour's vehicles. The ground's 1 m grid starts being worked out in Web Workers (`src/world/groundSampler.js`).
 2. **The models** (`loadModels`), each counted on the card.
 3. **The world** (`new World`, `src/world/world.js`): heights, fields, roads, the ground's tiles, the sky and every prop. See [The world](world.md).
 4. **You** (`src/player/player.js`) and the sound's mixer (`src/audio/engineAudio.js` and the `AudioHub` it plays through).

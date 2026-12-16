@@ -253,9 +253,9 @@ import { TRACTOR_GROUND_OFFSET } from './vehicle/tractorModel.js';
 import { SplitAudio } from './audio/splitAudio.js';
 import { PowerHost } from './items/powerHost.js';
 import { ToolsHost } from './items/toolsHost.js';
-import { setUpDate, setUpTimeOfDay, dealWeather, setUpSky, setUpWeatherHost } from './world/daySetUp.ts';
+import { setUpDate, setUpTimeOfDay, dealWeather, setUpSky, setUpWeatherHost } from './world/dayHost.ts';
 import { sunWarmth, updateLeafFall } from './world/dayReads.ts';
-import { setUpGlass } from './effects/glassSetUp.ts';
+import { setUpGlass } from './effects/glassHost.ts';
 import { makeScreenRain, makeCabMist, debugScreenRain, debugCabMist } from './vehicle/glass.ts';
 import { updateStorm } from './npc/storm.ts';
 import { girlSees, sightsFor } from './npc/girlSight.ts';
@@ -386,7 +386,7 @@ export class Game {
     // The farm's date and season have to be known before the world is built: autumn turns the trees and the wood's floor, and winter dulls them.
     const farmPeek = openFarm({ search: location.search, storage: browserStorage() });
     this.seed = startSeed(); // a new farm's seed (the farm's own, once it has one, deals its date and its gravel pit)
-    setUpDate(this, farmPeek, location.search); // world/daySetUp.ts
+    setUpDate(this, farmPeek, location.search); // world/dayHost.ts
     const layout = dealNeighbourVehicles(namedLayout(dealtLayout(LAYOUT, farmPeek.farmSeed ?? this.seed), farmPeek.farmSeed ?? this.seed, farmPeek.save?.fieldNames), farmPeek.farmSeed ?? this.seed); // the farm's field names: kept, or dealt from its seed (world/fieldNames.js); the neighbour's quad and trailer dealt their wear from it too (#925)
     // The ground's 1 m grid, worked out in workers while the models load (world/groundSampler.js, #1107): null if they can't, and the World does it.
     const groundHeights = sampleGroundInWorkers(layout);
@@ -502,7 +502,7 @@ export class Game {
     const historyRandom = createRandom(this.seed ^ 0x4157);
     const faultChance = pickFaultChance(historyRandom);
     for (const unit of this.units) this.applyHistory(unit, historyRandom, faultChance, kept[unit.id]);
-    setUpTimeOfDay(this, location.search); // the time of day and the vehicles' lamps (world/daySetUp.ts)
+    setUpTimeOfDay(this, location.search); // the time of day and the vehicles' lamps (world/dayHost.ts)
     setDashClockToDay(this);
     this.podRack = new PodRack(this.units.map((u) => u.id));
     this.podRack.place(createRandom(this.farmSeed ^ 0x90d5));
@@ -666,16 +666,16 @@ export class Game {
     this.world.wear.fromJSON(this.farm.save?.lane, this.farmParams.laneKept); // the green lane's ruts, half dried out overnight
     logStart(this);
     this.updateSmokeScale();
-    dealWeather(this, random, location.search); // the weather, the temperature, the forecast and the wind, after everything else so a seed keeps its layout (world/daySetUp.ts)
+    dealWeather(this, random, location.search); // the weather, the temperature, the forecast and the wind, after everything else so a seed keeps its layout (world/dayHost.ts)
     for (const unit of this.units) unit.quad.seatFrost = this.weather.seatFrost;
     for (const unit of this.units) {
       const q = unit.quad;
       if (q.engine.params.compressionIgnition) q.fuel.wax = dealWax(this.dieselWaxRandom, this.weather.temperature, !!this.world.covered?.(q.position.x, q.position.z), this.dieselWaxParams);
     }
     for (const unit of this.units) unit.quad.iceCable.deal(this.frozenCableRandom, this.weather.frost, !!this.world.covered?.(unit.quad.position.x, unit.quad.position.z));
-    setUpSky(this); // the rain, the thunder, the snow and the snow coat (world/daySetUp.ts)
+    setUpSky(this); // the rain, the thunder, the snow and the snow coat (world/dayHost.ts)
     lap('game · the other vehicles and the day');
-    setUpWeatherHost(this); // the weather's host and the leaves coming down (world/daySetUp.ts)
+    setUpWeatherHost(this); // the weather's host and the leaves coming down (world/dayHost.ts)
     // Jess's conkers (npc/conkers.js): only on an autumn day.
     this.conkers = new Conkers(this.autumnParams, createRandom(this.farmSeed ^ 0xc0c4));
     this.conkerAudio = new ConkerAudio(this.audioHub);
@@ -1391,7 +1391,7 @@ export class Game {
     this.soakParams = { ...DEFAULT_SOAK_PARAMS };
     registerTuning(TUNE.girlsDo, 'Soaked girls', this.soakParams, SOAK_PARAM_RANGES);
     for (const c of this.companions) c.soakParams = this.soakParams; // the same tuning shakes them on the move (companionShiver.js, #608)
-    setUpGlass(this); // mud on the lens, rain on the windscreens and mist in the cabs (effects/glassSetUp.ts)
+    setUpGlass(this); // mud on the lens, rain on the windscreens and mist in the cabs (effects/glassHost.ts)
     registerTuning(TUNE.items, 'Bell', this.bell.params, BELL_PARAM_RANGES);
     registerTuning(TUNE.girlsAndYou, 'Favour', this.favour.p, FAVOUR_PARAM_RANGES);
     registerTuning(TUNE.girlsAndYou, 'Achievements', this.achievements.p, ACHIEVEMENT_PARAM_RANGES);
