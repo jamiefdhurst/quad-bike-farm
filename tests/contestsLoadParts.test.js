@@ -12,6 +12,8 @@ import { VAUCLAIR_SPEC } from '../src/vehicle/quadSpecs.js';
 import { LAYOUT } from '../src/world/layout.js';
 import { Track } from '../src/world/track.js';
 import { fakeCanvas } from './helpers/vehicleModels.js';
+import { formatValue } from '../src/world/records.js';
+import { formatChallenge } from '../src/world/challenges.js';
 
 // The contests', the cars' and the pad's parts of game.js's load and the methods that served them (#1890, the last line): each on a stand-in
 // game. What a seed deals is pinned to what main's own code dealt before the move (seed 99 gives both girls a lift, 4242 neither).
@@ -386,7 +388,7 @@ describe('the timed runs and the board (npc/timedRunsHost.ts)', () => {
     host.noteRecord('lap', 'you', 61.2, 'q1');
     expect(g.jobBoardView.refresh).toHaveBeenCalledOnce();
     expect(g.achievements.note).toHaveBeenCalledWith('records');
-    expect(g.hud.toast.mock.calls[0][0]).toMatch(/^New record on the board: /);
+    expect(g.hud.toast).toHaveBeenCalledWith(`New record on the board: Lap of the track, ${formatValue('lap', 61.2)}`, 4);
   });
 
   it('has the girl remember how it went for her', () => {
@@ -409,7 +411,7 @@ describe('the timed runs and the board (npc/timedRunsHost.ts)', () => {
     host.finishChallenge('lineUp', 80);
     expect(g.challenges.submit).toHaveBeenCalledWith('lineUp', 80);
     expect(g.jobBoardView.refresh).toHaveBeenCalledOnce();
-    expect(g.hud.toast.mock.calls[0][0]).toMatch(/Your best!$/);
+    expect(g.hud.toast).toHaveBeenCalledWith(`Line-up: ${formatChallenge('lineUp', 80)}. Your best!`, 4);
     expect(amy.voice.say).toHaveBeenCalledWith('challengeBest', { force: true });
   });
 

@@ -104,7 +104,7 @@ export class TimedRunsHost {
       g.jobBoardView.refresh();
       if (who === 'you') {
         g.achievements.note('records');
-        g.hud.toast(`New record on the board: ${labelOf(RECORD_KINDS, kind)},${formatValue(kind, value)}`, 4);
+        g.hud.toast(`New record on the board: ${labelOf(RECORD_KINDS, kind)}, ${formatValue(kind, value)}`, 4);
       }
     }
     return r;
@@ -172,7 +172,7 @@ export class TimedRunsHost {
     const g = this.game;
     const r = this.noteChallenge(kind, value);
     const text = formatChallenge(kind, value);
-    g.hud.toast(`${labelOf(CHALLENGE_KINDS, kind)}:${text}${r.best ? '. Your best!' : ''}`, 4);
+    g.hud.toast(`${labelOf(CHALLENGE_KINDS, kind)}: ${text}${r.best ? '. Your best!' : ''}`, 4);
     g.companions.find((c) => c.availability().canRemark)?.voice.say(r.best ? 'challengeBest' : 'challengeDone', { force: true });
     return r;
   }
