@@ -27,6 +27,8 @@ export const FLOORS = {
     'src/npc/carsHost.ts': 70, // panel's goes, races and timed runs); set from one run, so 12 under rather than 2
     'src/npc/racesHost.ts': 42,
     'src/npc/timedRunsHost.ts': 62,
+    'src/farm/arrivalHost.ts': 80, // these two (#1890) set up what the load made at every load, so read near whole; set by reckoning until five
+    'src/npc/contestsHost.ts': 80, // CI runs set them
     'src/items/powerHost.js': 64,
     'src/items/rackHost.js': 90,
     'src/items/toolsHost.js': 64,

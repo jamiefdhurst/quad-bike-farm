@@ -57,9 +57,9 @@ import { FAULT_KINDS } from './vehicle/faults.js';
 import { Briefing, planBriefing, worstTrouble, yesterdayOf, DEFAULT_BRIEFING_PARAMS } from './npc/briefing.js';
 import { girlsLeftOut } from './npc/leftOut.js';
 import { keepAway } from './farm/arrival.js';
-import { addCars, arriveInCar, describeArrival } from './farm/arrivalSetUp.ts';
+import { addCars, arriveInCar, describeArrival } from './farm/arrivalHost.ts';
 import { CAB_KINDS, setUpCarsDay } from './npc/carsHost.ts';
-import { setUpJumps, setUpContests, tuneContests, addRecordsReading, addConeTidy } from './npc/contestsSetUp.ts';
+import { setUpJumps, setUpContests, tuneContests, addRecordsReading, addConeTidy } from './npc/contestsHost.ts';
 import { PadHost } from './input/padHost.ts';
 import { Favour, FAVOUR_PARAM_RANGES } from './npc/favour.js';
 import { FallingOut, FALLING_OUT_PARAM_RANGES } from './npc/fallingOut.js';
@@ -603,7 +603,7 @@ export class Game {
     for (const [kind, spec] of [['tor', TOR_SPEC], ['crag', CRAG_SPEC]]) {
       this.bigs.push({ kind, spec, unit: this.bigSpecs[spec.id] ? this.addCab(bigSpawn(this.bigSpecs[spec.id]), this.bigSpecs[spec.id]) : null, mount: null, ride: null });
     }
-    addCars(this); // how you arrive this morning, the girls' cars (one left at home if she came with you) and yours (farm/arrivalSetUp.ts)
+    addCars(this); // how you arrive this morning, the girls' cars (one left at home if she came with you) and yours (farm/arrivalHost.ts)
     addSecondBigs(this, seconds, bigSpawn); // a second big one of a model, and a bought car (nobody's), each its own entry after the farm's own (#1343)
     // Perhaps an old quad under a tarp at the back of the barn (vehicle/barnFind.js): a unit like the tractor, not one of the girls' quads.
     this.barnFindParams = { ...DEFAULT_BARN_FIND_PARAMS };
@@ -836,7 +836,7 @@ export class Game {
     this.viewForward = new THREE.Vector3(); // which way your eyes point, for the girls showing off (npc/showOff.js)
     this.showOffParams = { ...DEFAULT_SHOWOFF_PARAMS };
     for (const c of this.companions) c.showOffParams = this.showOffParams;
-    setUpJumps(this); // Amy watching Jess's doughnuts, and the girls taking turns at the ramp (npc/contestsSetUp.ts)
+    setUpJumps(this); // Amy watching Jess's doughnuts, and the girls taking turns at the ramp (npc/contestsHost.ts)
     this.lineUpParams = { ...DEFAULT_LINEUP_PARAMS }; // the row in front of the barn (npc/lineUp.js)
     for (const c of this.companions) c.lineUpParams = this.lineUpParams;
     for (const c of this.companions) {
@@ -879,7 +879,7 @@ export class Game {
     this.gogglesOverlay = new GogglesOverlay();
     this.asking = null; // you asking for a race, drag run or climb, until they set off or run out of time (askGirls, npc/asking.js)
     this.lastAsk = null; // why the last ask came to nothing, in words, for the panel
-    setUpContests(this); // racing, follow the leader, the timed runs, the records and the chalkboard's challenges (npc/contestsSetUp.ts)
+    setUpContests(this); // racing, follow the leader, the timed runs, the records and the chalkboard's challenges (npc/contestsHost.ts)
     this.warming = new Warming(); // hands over an idling engine on a cold day (npc/warming.js)
     this.readyWaiting = new ReadyWaiting(undefined, createRandom(this.seed ^ 0x2ead)); // sat on a running quad, revving and tooting, while you are a minute (npc/readyWaiting.js)
     this.warmSit = new WarmSit(undefined, createRandom(this.seed ^ 0x3a2f)); // sat on your quad while it warms, for the shake (npc/warmSit.js)
@@ -1244,7 +1244,7 @@ export class Game {
       feedback: 'paper',
       interact: () => this.classifiedsView.open(),
     });
-    addRecordsReading(this); // the records on the chalkboard, read up close (npc/contestsSetUp.ts)
+    addRecordsReading(this); // the records on the chalkboard, read up close (npc/contestsHost.ts)
 
     for (const what of ['you', 'goggles']) {
       this.interaction.add({
@@ -1264,7 +1264,7 @@ export class Game {
       interact: () => this.photos.openBoard(),
     });
 
-    addConeTidy(this); // the cone course: stand the knocked cones up (npc/contestsSetUp.ts)
+    addConeTidy(this); // the cone course: stand the knocked cones up (npc/contestsHost.ts)
 
     // Start facing the quad she's standing by, wherever it ended up.
     const q = this.homeUnit.quad.position;
@@ -1343,7 +1343,7 @@ export class Game {
     registerTuning(TUNE.girlsAndYou, 'Asleep on the back', this.napParams, NAP_PARAM_RANGES);
     registerTuning(TUNE.girlsThemselves, 'Blinking', this.blinkParams, BLINK_PARAM_RANGES);
     registerTuning(TUNE.girlsThemselves, 'Faces', this.faceParams, FACE_PARAM_RANGES);
-    tuneContests(this); // racing, the drag race, follow the leader and the doughnuts, in the Tune tab's order (npc/contestsSetUp.ts)
+    tuneContests(this); // racing, the drag race, follow the leader and the doughnuts, in the Tune tab's order (npc/contestsHost.ts)
     registerTuning(TUNE.girlsDo, 'Drives that go somewhere', this.outingParams, OUTING_PARAM_RANGES);
     registerTuning(TUNE.girlsDo, 'Taking you to see something', this.sightParams, SIGHT_PARAM_RANGES);
     registerTuning(TUNE.girlsDo, 'Showing off', this.showOffParams, SHOWOFF_PARAM_RANGES);
@@ -1391,7 +1391,7 @@ export class Game {
     lap('game · sounds');
   }
 
-  /** This morning in a line, for the Girls tab and the console (farm/arrivalSetUp.ts). */
+  /** This morning in a line, for the Girls tab and the console (farm/arrivalHost.ts). */
   describeArrival() { return describeArrival(this); }
 
   /**

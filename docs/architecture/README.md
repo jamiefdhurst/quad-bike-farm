@@ -38,7 +38,7 @@ The page is `index.html`: a canvas for the game, a `div` for the HUD and the sta
 6. **The girls** (`src/npc/companion.js`), their minds (`src/npc/mindsHost.js`) and every feature they take part in.
 7. **The features on the list** (`this.features.setUp`), each set up in turn and its tuning registered, then the barn's bench, notebook and parts rack, which read them.
 8. **The debug panel and the console** (`src/debug/debugGui.js`, `src/console/gameConsole.js`).
-9. **Settling.** `restoreDay` puts back what the save kept of the day, `settleVehicles` runs the physics for a couple of seconds so every vehicle lands on its wheels behind the card, and `arriveInCar` (`src/farm/arrivalSetUp.ts`) sits you in your car with the girls.
+9. **Settling.** `restoreDay` puts back what the save kept of the day, `settleVehicles` runs the physics for a couple of seconds so every vehicle lands on its wheels behind the card, and `arriveInCar` (`src/farm/arrivalHost.ts`) sits you in your car with the girls.
 10. **The sounds** (`loadSounds`, `src/audio/loadSounds.ts`): the engine worklet and the banks of the engines running or near where you start (the rest load when they are wanted, `src/audio/bankWant.js`), the ride sounds and the girls' voices, so the game never starts silent.
 
 Every step is timed (`src/core/loadSteps.ts`), and the console's `perf` and `node tools/perf.mjs --steps` show the times.

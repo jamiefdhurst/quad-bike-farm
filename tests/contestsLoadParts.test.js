@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
-import { addCars, arriveInCar, describeArrival } from '../src/farm/arrivalSetUp.ts';
+import { addCars, arriveInCar, describeArrival } from '../src/farm/arrivalHost.ts';
 import { setUpCarsDay, CarsHost, CAB_KINDS } from '../src/npc/carsHost.ts';
-import { setUpJumps, setUpContests, tuneContests, addRecordsReading, addConeTidy } from '../src/npc/contestsSetUp.ts';
+import { setUpJumps, setUpContests, tuneContests, addRecordsReading, addConeTidy } from '../src/npc/contestsHost.ts';
 import { RacesHost } from '../src/npc/racesHost.ts';
 import { TimedRunsHost } from '../src/npc/timedRunsHost.ts';
 import { PadHost } from '../src/input/padHost.ts';
@@ -46,7 +46,7 @@ function girl(id, extra = {}) {
   };
 }
 
-describe('the cars in the load (farm/arrivalSetUp.ts)', () => {
+describe('the cars in the load (farm/arrivalHost.ts)', () => {
   const standIn = (seed) => {
     const list = [];
     return { seed, world: { layout: LAYOUT }, bigs: { list, push: (e) => list.push(e) }, addCab: vi.fn((at, spec) => ({ at, spec, quad: {} })) };
@@ -195,7 +195,7 @@ describe('the goes, the cars, the L plates and the test in the load (npc/carsHos
   });
 });
 
-describe('the contests in the load (npc/contestsSetUp.ts)', () => {
+describe('the contests in the load (npc/contestsHost.ts)', () => {
   const standIn = (quarry = null) => ({
     scene: new THREE.Scene(), seed: 4242, farm: { day: 3 },
     world: { track: new Track(LAYOUT.trackPoints), layout: LAYOUT, fields: { quarry }, heightAt: () => 0 },
