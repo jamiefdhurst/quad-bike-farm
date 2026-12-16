@@ -76,5 +76,13 @@ export interface WheelOption { label: string, run: () => void }
 /** The game's clock for a moment later (core/later.ts). */
 export interface Later { add(seconds: number, fn: () => void): void }
 
+/** A text field of an entry in a table keyed by name (COACHING's skill, DRILLS' and DARE_KINDS' label), checked rather than assumed. */
+export function fieldOf(table: object, key: string, field: string): string | undefined {
+  const entry: unknown = Reflect.get(table, key);
+  if (typeof entry !== 'object' || entry === null) return undefined;
+  const value: unknown = Reflect.get(entry, field);
+  return typeof value === 'string' ? value : undefined;
+}
+
 /** The girl of `girls` with this id. */
 export const girlOf = <G extends ActGirl>(girls: G[], id: string): G | undefined => girls.find((c) => c.character.id === id);

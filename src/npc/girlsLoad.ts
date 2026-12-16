@@ -36,13 +36,10 @@ import { QuadCare } from './quadCare.js';
 import { Lessons } from './lessons.js';
 import { PillionCoach } from './pillionCoach.js';
 import { ThrottleGrab } from './throttleGrab.js';
-import { DoughnutWatch } from './doughnuts.js';
 import { DEFAULT_OUTING_PARAMS, outingSpots } from './outings.js';
 import { stripPoint } from '../world/layout.js';
 import { DEFAULT_SIGHT_PARAMS } from './sights.js';
 import { DEFAULT_SHOWOFF_PARAMS } from './showOff.js';
-import { JumpWatch } from './jumps.js';
-import { DEFAULT_LINEUP_PARAMS } from './lineUp.js';
 import { DEFAULT_HOME_PARAMS } from './homeParking.js';
 import { Jumpers, dealJumperColours } from './jumpers.js';
 import { Coats, dealCoatColours } from './coats.js';
@@ -128,7 +125,6 @@ export interface GirlsLoadGame {
   sunWarmth(): number;
   openCompanionMenu(c: Girl): void;
   sightsFor(c: Girl): unknown;
-  jumpLineClear(c: Girl, ramp: unknown, jp: unknown): boolean;
   // Put on the game here.
   talkFloor: { left: number, banter: boolean };
   companions: Girl[];
@@ -160,13 +156,10 @@ export interface GirlsLoadGame {
   lessons: InstanceType<typeof Lessons>;
   pillionCoach: InstanceType<typeof PillionCoach>;
   throttleGrab: InstanceType<typeof ThrottleGrab>;
-  doughnutWatch: InstanceType<typeof DoughnutWatch>;
   outingParams: typeof DEFAULT_OUTING_PARAMS;
   sightParams: typeof DEFAULT_SIGHT_PARAMS;
   viewForward: THREE.Vector3;
   showOffParams: typeof DEFAULT_SHOWOFF_PARAMS;
-  jumpWatch: InstanceType<typeof JumpWatch>;
-  lineUpParams: typeof DEFAULT_LINEUP_PARAMS;
   homeParams: typeof DEFAULT_HOME_PARAMS;
   jumpers: InstanceType<typeof Jumpers>;
   coats: InstanceType<typeof Coats>;
@@ -390,9 +383,13 @@ export function girlsWays(game: GirlsLoadGame): void {
  */
 export function hangGirlsKit(game: GirlsLoadGame, random: () => number): void {
   // Jumpers from the barn rail on cold or wet days (npc/jumpers.js), in colours this farm dealt.
-  game.jumpers = Reflect.construct(Jumpers, [undefined, random, dealJumperColours(createRandom(game.farmSeed ^ 0x1e57))]);
+  const jumpers: unknown = Reflect.construct(Jumpers, [undefined, random, dealJumperColours(createRandom(game.farmSeed ^ 0x1e57))]);
+  if (!(jumpers instanceof Jumpers)) throw new Error('The jumpers were not made');
+  game.jumpers = jumpers;
   // Wax jackets at the far end of the same rack, for the rain (npc/coats.js), in this farm's colours too.
-  game.coats = Reflect.construct(Coats, [undefined, random, dealCoatColours(createRandom(game.farmSeed ^ 0xc0a7))]);
+  const coats: unknown = Reflect.construct(Coats, [undefined, random, dealCoatColours(createRandom(game.farmSeed ^ 0xc0a7))]);
+  if (!(coats instanceof Coats)) throw new Error('The coats were not made');
+  game.coats = coats;
   const heightAt = (x: number, z: number): number => game.world.heightAt(x, z);
   game.jumperRail = new JumperRail(game.scene, game.world.layout, heightAt, game.jumpers.list, game.coats.list);
   game.layers = new LayersHost(game); // the two, tied round her waist, sleeves up, a coat left on a rack or gate (npc/layersHost.js, #186)
@@ -408,15 +405,22 @@ export function hangGirlsKit(game: GirlsLoadGame, random: () => number): void {
   game.helmetSeen = {}; // girl id -> where her loose helmet was last drawn, so it is only moved when it changes
 }
 
+/** An outfit as dealOutfit (outfits.js) deals it: at least its kind, which ?outfit= can set. */
+const isStyle = (o: unknown): o is { kind: string } => typeof o === 'object' && o !== null && 'kind' in o && typeof o.kind === 'string';
+
 /**
  * Whose quad is whose, and what each girl has on today: her top, her hair, what she wears for the weather and her polo's buttons, all
  * dealt from the farm's seed, and her shirt in her own quad's colour. Everyone else's clothes today are dealt too (npc/roles.js).
  * `search` is the page's query, where ?outfit= puts both girls in one to look at.
  */
 export function dressGirls(game: GirlsLoadGame, search: string): void {
+  const hasLine = (lines: object, key: string): boolean => {
+    const line: unknown = Reflect.get(lines, key);
+    return !!line;
+  };
   const capital = (id: string): string => id[0].toUpperCase() + id.slice(1);
   game.ownership.assign(
-    Object.fromEntries(game.companions.map((c) => [c.character.id, game.girlUnits.filter((u) => c.mayRide(u.quad) && Reflect.get(c.voice.chatter.lines, `like${capital(u.model)}`)).map((u) => u.id)])),
+    Object.fromEntries(game.companions.map((c) => [c.character.id, game.girlUnits.filter((u) => c.mayRide(u.quad) && hasLine(c.voice.chatter.lines, `like${capital(u.model)}`)).map((u) => u.id)])),
   );
   // How many of her polo's buttons she has undone, dealt for this farm (so it's the same every day) between her own limits.
   const buttonsRandom = createRandom(game.farmSeed ^ 0x9b07);
@@ -440,7 +444,7 @@ export function dressGirls(game: GirlsLoadGame, search: string): void {
   const forcedOutfit = new URLSearchParams(search).get('outfit');
   for (const c of game.companions) {
     const ch = c.character;
-    const style: { kind: string } = Reflect.apply(dealOutfit, undefined, [outfitRandom, ch.outfitOdds ?? { polo: 1 }, {
+    const style: unknown = Reflect.apply(dealOutfit, undefined, [outfitRandom, ch.outfitOdds ?? { polo: 1 }, {
       warm,
       popped: ch.poppedChance ?? 0,
       underOpen: ch.underOpen,
@@ -460,12 +464,14 @@ export function dressGirls(game: GirlsLoadGame, search: string): void {
       sideOpen: ch.sideOpenChance ?? 0,
       p: game.outfitParams,
     }]);
+    if (!isStyle(style)) throw new Error('An outfit was dealt without a kind');
     if (forcedOutfit !== null && outfitsFor(ch.outfitOdds).includes(forcedOutfit)) style.kind = forcedOutfit; // ?outfit=plaid puts both girls in it, to look at
     Object.assign(style, dealPonytail(ponytailRandom, ch.ponytailChance ?? 0));
     Object.assign(style, dealWeatherWear(ch));
     Object.assign(c.rig, { ponytailParams: game.ponytailParams, hairAir: () => ({ wind: game.wind, soaked: c.soaked, sheltered: !!c.coveredNow }) }); // the swing's tuning, shared, and the wind and rain on her hair (#129)
     c.rig.bodyShake.params = game.bodyShakeParams; // and her body's give (npc/bodyShake.js)
-    const poloOpen: number = Reflect.apply(dealPoloOpen, undefined, [ch.poloOpen, buttonsRandom]);
+    const poloOpen: unknown = Reflect.apply(dealPoloOpen, undefined, [ch.poloOpen, buttonsRandom]);
+    if (typeof poloOpen !== 'number') throw new Error('Her polo\'s buttons were not dealt');
     c.outfit = { ...c.outfit, poloOpen, style }; // fitted with her shirt just below
   }
   const claims: Record<string, string | undefined> = game.ownership.claims;

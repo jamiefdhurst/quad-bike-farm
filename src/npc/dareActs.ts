@@ -5,7 +5,7 @@
 
 import { createRandom } from '../core/random.ts';
 import { DARE_KINDS } from './dares.js';
-import { girlOf, type ActGirl } from './actsGame.ts';
+import { fieldOf, girlOf, type ActGirl } from './actsGame.ts';
 
 /** A step of a dare (dares.js). */
 export interface DareEvent { type: string, girl: string, kind?: string, fell?: boolean }
@@ -39,7 +39,7 @@ const pickRandom = (game: DareGame): (() => number) => {
 };
 
 /** The words for a dare of this kind ("jump the ramp"), or its name if it has none. */
-const dareLabel = (kind: string): string => (kind in DARE_KINDS ? Reflect.get(DARE_KINDS, kind).label : kind);
+const dareLabel = (kind: string): string => fieldOf(DARE_KINDS, kind, 'label') ?? kind;
 
 /** The dares that could be done now on this farm: the ramp, the ford and (if there is one) the fence, and the bank if there is a mini moto. */
 export function dareKinds(game: DareGame): string[] {
@@ -73,7 +73,7 @@ export function startDare(game: DareGame, id: string, kind?: string): void {
   const kinds = dareKinds(game);
   const k = kind ?? kinds[Math.floor(pickRandom(game)() * kinds.length)];
   if (!kinds.includes(k)) return game.hud.toast(`There is nothing to ${dareLabel(k)} on this farm`);
-  if (!c) return;
+  if (!c) return game.hud.toast(`There is no girl called ${id}`);
   const a = c.availability({ asked: true });
   if (!a.free) return game.hud.toast(`${c.name} is busy (${a.why})`);
   c.interrupt();

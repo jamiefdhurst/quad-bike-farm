@@ -10,7 +10,7 @@ import { dozeStay } from './dozing.js';
 import { COACHING } from './skills.js';
 import { DRILLS } from './lessons.js';
 import { strengthOf } from '../vehicle/strength.js';
-import { girlOf, type ActGirl, type ActUnit, type Later } from './actsGame.ts';
+import { fieldOf, girlOf, type ActGirl, type ActUnit, type Later } from './actsGame.ts';
 
 /** A sitting spot (sitSpots.js). */
 interface Spot { id: string, kind: string }
@@ -153,7 +153,8 @@ export function favourQuad(game: TalkActGame, unit: { id: string }, amount: numb
  * coaches her there's no favour, and the driver answers after the coach has finished speaking.
  */
 export function applyCoaching(game: TalkActGame, c: ActGirl, key: string, byYou: boolean): void {
-  const { skill } = Reflect.get(COACHING, key);
+  const skill = fieldOf(COACHING, key, 'skill');
+  if (!skill) return;
   const id = c.character.id;
   const fitting = !!c.drive?.isMoment(skill);
   const result = game.skills.coach(id, skill, fitting);
@@ -200,7 +201,7 @@ export function handleLessonEvent(game: TalkActGame, e: LessonEvent): void {
   else if (e.type === 'bad') say(`lessonBad_${e.why}`);
   else if (e.type === 'passed') {
     game.favour.add(e.girl, p.passFavour);
-    game.hud.toast(`${c.name}: ${Reflect.get(DRILLS, e.drill ?? '')?.label}, passed`);
+    game.hud.toast(`${c.name}: ${fieldOf(DRILLS, e.drill ?? '', 'label')}, passed`);
     if (!game.lessons.graduated[e.girl]) say(`lessonPassed_${e.drill}`);
   } else if (e.type === 'graduated') {
     game.favour.add(e.girl, p.graduateFavour);
