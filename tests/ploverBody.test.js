@@ -5,9 +5,9 @@ import { PLOVER_SPEC } from '../src/vehicle/quadSpecs.ts';
 import { CHOKE_STYLES, TAP_STYLES } from '../src/vehicle/controls.ts';
 import { DASH_STYLES } from '../src/vehicle/dash.ts';
 import { MAKER_FOR } from '../src/vehicle/detail/decals.ts';
-import { PLOVER_LAYOUT } from '../src/vehicle/ploverModel.js';
+import { PLOVER_LAYOUT } from '../src/vehicle/ploverModel.ts';
 import { measureModel, proportionErrors, REAL_SIZES, IN_PROPORTION, PROPORTION_TOLERANCE } from '../src/vehicle/detail/realSizes.ts';
-import { fenderGeometry } from '../src/vehicle/ploverDetail.js';
+import { fenderGeometry } from '../src/vehicle/ploverDetail.ts';
 import { buildAllModels } from './helpers/vehicleModels.js';
 
 // The old bike (#38) as an Ashby Plover 125 after a 1949 Plover: the numbers read off the photos, the parts it must have by name, the

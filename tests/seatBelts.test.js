@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { SeatBelts, BELT_SEATS, beltLampMode, beltLampLit, DEFAULT_SEAT_BELT_PARAMS as P } from '../src/vehicle/seatBelts.ts';
-import { BELTS } from '../src/vehicle/utvModel.js';
+import { BELTS } from '../src/vehicle/utvModel.ts';
 
 const nobody = { driver: null, mid: null, left: null };
 let clock = 0; // the dash clock the lamp flashes by, running on across calls

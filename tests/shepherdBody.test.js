@@ -5,7 +5,7 @@ import { EXTRA_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { CHOKE_STYLES, TAP_STYLES } from '../src/vehicle/controls.ts';
 import { DASH_STYLES } from '../src/vehicle/dash.ts';
 import { MAKER_FOR } from '../src/vehicle/detail/decals.ts';
-import { AG_LAYOUT } from '../src/vehicle/shepherdModel.js';
+import { AG_LAYOUT } from '../src/vehicle/shepherdModel.ts';
 import { FOR_SALE } from '../src/farm/classifieds.ts';
 import { measureModel, proportionErrors, REAL_SIZES, IN_PROPORTION, PROPORTION_TOLERANCE } from '../src/vehicle/detail/realSizes.ts';
 import { buildAllModels } from './helpers/vehicleModels.js';

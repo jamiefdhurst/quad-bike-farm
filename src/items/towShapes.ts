@@ -15,7 +15,7 @@ export interface PulledBody {
   applyImpulseAtPoint(impulse: XYZ, point: XYZ, wake: boolean): void;
 }
 
-/** A quad on the end of a chain, rope or winch cable (vehicle/quad.js). */
+/** A quad on the end of a chain, rope or winch cable (vehicle/quad.ts). */
 export interface TowedQuad {
   localToWorld(x: number, y: number, z: number): THREE.Vector3;
   towed?: boolean;

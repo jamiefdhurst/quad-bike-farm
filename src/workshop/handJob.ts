@@ -150,7 +150,7 @@ export const PARTS: HandParts = {
   tyre: { node: '@wheel', name: 'tyre', at: 'tread', loose: true }, // `loose`: worked on the wheel lying on the floor once it is off
   valve: { node: '@wheel', name: 'tyre valve', at: 'rim', loose: true },
   // The carb and the fuel (#1460): the carb and its float bowl, the air box or the cars' air cleaner, the fuel tap, the sediment bowl under
-  // it and the old bike's fuel line, named on the models (quadModel.js, vehicle/partMarks.js); and the parts washer, a `fixture` standing
+  // it and the old bike's fuel line, named on the models (quadModel.js, vehicle/partMarks.ts); and the parts washer, a `fixture` standing
   // in the barn rather than on the vehicle (handJobHost.js finds it in the scene), pointed at `offset` up from its foot, at its sink.
   carb: { node: 'carb', name: 'carb' },
   floatBowl: { node: 'floatBowl', name: 'float bowl' },

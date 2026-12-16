@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
-import { buildTractorModel, TRACTOR_LAYOUT, SPLITTER, poseBaleSpike, poseLogSplitter, poseTractorControls } from '../src/vehicle/tractorModel.js';
+import { buildTractorModel, TRACTOR_LAYOUT, SPLITTER, poseBaleSpike, poseLogSplitter, poseTractorControls } from '../src/vehicle/tractorModel.ts';
 import { HARTLEY_SPEC } from '../src/vehicle/quadSpecs.ts';
 import { MF_PANEL, MF_COWL, MF_BONNET, panelY } from '../src/vehicle/hartleyBody.ts';
 

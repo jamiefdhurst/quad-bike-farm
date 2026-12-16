@@ -73,7 +73,7 @@ describe('unit ids', () => {
   });
 
   it('carries its model beside its id on the unit itself', () => {
-    const src = readSource('src/vehicle/quadUnit.js');
+    const src = readSource('src/vehicle/quadUnit.ts');
     expect(src).toMatch(/this\.model = spec\.id;/);
     expect(src).toMatch(/this\.id = id \?\? spec\.id;/);
   });

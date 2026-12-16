@@ -12,16 +12,16 @@ import { DEFAULT_WOOD_LOAD_PARAMS, WOOD_LOAD_PARAM_RANGES } from '../items/woodL
 import { addCabCargo, addUtvCargo, type CargoEntry, type CargoGame, type Carried } from '../vehicle/bedCargo.ts';
 import { CAB_STAND, CRAG_REAR_STAND, CRAG_REAR_SEATS } from '../vehicle/cabModel.ts';
 import { CARS, CAR_STAND } from '../vehicle/carModel.ts';
-import { HarrowTrailer, DEFAULT_HARROW_TRAILER_PARAMS, HARROW_TRAILER_PARAM_RANGES } from '../vehicle/harrowTrailer.js';
+import { HarrowTrailer, DEFAULT_HARROW_TRAILER_PARAMS, HARROW_TRAILER_PARAM_RANGES } from '../vehicle/harrowTrailer.ts';
 import { HayTrailer } from '../vehicle/hayTrailer.ts';
 import { DEFAULT_REAR_ACCESS_PARAMS, REAR_ACCESS_PARAM_RANGES } from '../vehicle/rearAccess.ts';
-import { SprayerTrailer, SPRAYER_PARAM_RANGES } from '../vehicle/sprayerTrailer.js';
+import { SprayerTrailer, SPRAYER_PARAM_RANGES } from '../vehicle/sprayerTrailer.ts';
 import { Tailgate, TAILGATE_PARAM_RANGES } from '../vehicle/tailgate.ts';
-import { TipTrailer, TIP_TRAILER_PARAM_RANGES } from '../vehicle/tipTrailer.js';
+import { TipTrailer, TIP_TRAILER_PARAM_RANGES } from '../vehicle/tipTrailer.ts';
 import { DEFAULT_TOW_PARAMS, TOW_PARAM_RANGES } from '../vehicle/towing.ts';
-import { TractorMount } from '../vehicle/tractorMount.js';
+import { TractorMount } from '../vehicle/tractorMount.ts';
 import { UtvBed, UTV_BED_PARAM_RANGES, DEFAULT_UTV_BED_PARAMS } from '../vehicle/utvBed.ts';
-import { UtvMount } from '../vehicle/utvMount.js';
+import { UtvMount } from '../vehicle/utvMount.ts';
 import { DEFAULT_HAYSEAT_PARAMS } from './companionHayRide.js';
 import { DEFAULT_MOVE_PARAMS } from './companionMoves.js';
 import { DEFAULT_IDLE_POSE_PARAMS } from './poseMoves.js';
@@ -33,6 +33,10 @@ interface Spot { x: number; z: number; yaw: number }
 interface Trailer { addObstacle(physics: unknown, RAPIER: unknown): void; place(x: number, z: number, yaw: number): void; coat: { coat: { look: object }, state: object }; p: object }
 interface KitQuad {
   model: THREE.Object3D;
+  // Where its seats are and which way they face, for the girls' mounts (vehicle/tractorMount.ts, vehicle/utvMount.ts).
+  yaw: number;
+  speed: number;
+  position: THREE.Vector3;
   tipBed?: unknown;
   tipHold?: Record<string, number>;
   tailgate?: { open: number, p: object };
@@ -77,15 +81,15 @@ const set = (t: Trailer, game: RidingKitGame, at: Spot) => {
   t.place(at.x, at.z, at.yaw);
 };
 
-/** Each Tor's, Crag's and car's seats as somewhere to ride, and the tub, load space or hatch behind them (vehicle/utvMount.js, npc/utvRide.js). */
+/** Each Tor's, Crag's and car's seats as somewhere to ride, and the tub, load space or hatch behind them (vehicle/utvMount.ts, npc/utvRide.js). */
 function buildBenches(game: RidingKitGame): void {
   const ground = (x: number, z: number) => game.world.heightAt(x, z);
-  const cars: Record<string, { rear: object }> = CARS;
+  const cars: Record<string, { rear: Record<string, { door: string }> }> = CARS;
   for (const l of game.bigs.cabs()) {
     const tor = l.kind === 'tor';
     // The 200TDi has a back bench too (CRAG_REAR_SEATS): the girls take it when the front's full, or now and then by choice. The cars
     // have two seats in front and two behind (CARS), reached past a tipped front seat as the 200TDi's are.
-    const rear: object = l.car ? cars[l.kind].rear : tor ? {} : CRAG_REAR_SEATS;
+    const rear: Record<string, { door: string }> = l.car ? cars[l.kind].rear : tor ? {} : CRAG_REAR_SEATS;
     const nth = game.bigs.list.filter((b) => b.kind === l.kind).indexOf(l); // a second of a kind has its own stream and shares the first's tunings
     const seeds: Record<string, number> = { tor: 0x1a4d, crag: 0x1a5d, finch: 0x1a6d, griffin: 0x1a7d, vauclair: 0x1a8d };
     const seed = seeds[l.kind] + nth * 0x100;
@@ -123,9 +127,9 @@ export function buildRides(game: RidingKitGame): Rides {
   // How they get on and off things, and stand about (npc/companionMoves.js, npc/poseMoves.js): one set for both.
   const moves = { moveParams: { ...DEFAULT_MOVE_PARAMS }, idlePoseParams: { ...DEFAULT_IDLE_POSE_PARAMS }, waitingParams: { ...DEFAULT_WAITING_PARAMS } };
   for (const c of game.companions) Object.assign(c, moves);
-  // The tractor's wheel arch a girl sits up on (vehicle/tractorMount.js); the tractor is built above, and her ride is a feature (npc/mudguardFeature.ts).
+  // The tractor's wheel arch a girl sits up on (vehicle/tractorMount.ts); the tractor is built above, and her ride is a feature (npc/mudguardFeature.ts).
   for (const b of game.bigs.all('tractor')) if (b.unit) b.mount = new TractorMount(b.unit.quad, ground);
-  // Each UTV's tipping bed, and the girls in its seats and bed (vehicle/utvBed.ts, npc/utvRide.js, vehicle/utvMount.js), tuned as one.
+  // Each UTV's tipping bed, and the girls in its seats and bed (vehicle/utvBed.ts, npc/utvRide.js, vehicle/utvMount.ts), tuned as one.
   const utvBedParams = { ...DEFAULT_UTV_BED_PARAMS };
   registerTuning(TUNE.driving, 'Yak bed', utvBedParams, UTV_BED_PARAM_RANGES);
   const utvRideParams = { ...DEFAULT_UTV_RIDE_PARAMS };
@@ -142,7 +146,7 @@ export function buildRides(game: RidingKitGame): Rides {
   buildBenches(game);
   const rearAccess = { ...DEFAULT_REAR_ACCESS_PARAMS };
   registerTuning(TUNE.driving, 'Crag back seats', rearAccess, REAR_ACCESS_PARAM_RANGES);
-  // The little tipping trailer behind any quad with a rack (or the tractor), and the girl who rides in it (vehicle/tipTrailer.js, npc/trailerRide.js).
+  // The little tipping trailer behind any quad with a rack (or the tractor), and the girl who rides in it (vehicle/tipTrailer.ts, npc/trailerRide.js).
   const tipTrailer: Trailer & { bed: { p: object } } = new TipTrailer({ scene: game.scene, world: game.world });
   // The trailers' wear and the mud on them, settable like a vehicle's.
   registerTuning(TUNE.driving, 'Bale trailer wear', trailer.coat.coat.look, WEAR_LOOK_RANGES);
@@ -184,10 +188,10 @@ export function tipTrailerPrompt(game: TipTrailerGame, t: TipTub): string | { te
 
 /** What the field trailers and the tipping trailer's E read of the game, and what they put on it. */
 export interface FieldTrailersGame extends TipTrailerGame {
-  scene: unknown;
+  scene: THREE.Object3D;
   physics: unknown;
   RAPIER: unknown;
-  world: { layout: { sprayer: Spot, harrows: Spot } };
+  world: { groundHeightAt(x: number, z: number): number; layout: { sprayer: Spot, harrows: Spot } };
   interaction: { add(thing: object): unknown };
   player: { isRiding: boolean };
   handsFull: boolean;
@@ -200,13 +204,13 @@ export function buildFieldTrailers(game: FieldTrailersGame): { sprayer: Trailer,
     t.addObstacle(game.physics, game.RAPIER);
     t.place(at.x, at.z, at.yaw);
   };
-  // The field sprayer behind a quad with a rack (vehicle/sprayerTrailer.js; the job is world/spraying.js).
+  // The field sprayer behind a quad with a rack (vehicle/sprayerTrailer.ts; the job is world/spraying.js).
   const sprayer: Trailer = new SprayerTrailer({ scene: game.scene, world: game.world });
   registerTuning(TUNE.driving, 'Sprayer trailer wear', sprayer.coat.coat.look, WEAR_LOOK_RANGES);
   registerTuning(TUNE.driving, 'Sprayer trailer mud', sprayer.coat.state, MUD_STATE_RANGES);
   place(sprayer, game.world.layout.sprayer);
   registerTuning(TUNE.driving, 'Sprayer trailer', sprayer.p, SPRAYER_PARAM_RANGES);
-  // The chain harrows behind a tractor or a quad with a rack (vehicle/harrowTrailer.js; the job is world/harrowing.js).
+  // The chain harrows behind a tractor or a quad with a rack (vehicle/harrowTrailer.ts; the job is world/harrowing.js).
   const harrows: Trailer = new HarrowTrailer({ scene: game.scene, world: game.world, params: { ...DEFAULT_HARROW_TRAILER_PARAMS } });
   registerTuning(TUNE.driving, 'Harrows wear', harrows.coat.coat.look, WEAR_LOOK_RANGES);
   registerTuning(TUNE.driving, 'Harrows mud', harrows.coat.state, MUD_STATE_RANGES);

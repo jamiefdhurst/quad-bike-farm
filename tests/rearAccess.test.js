@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import * as THREE from 'three';
 import { seatTipTargets, easeSeatTips, pickRearSeat, rearDoor } from '../src/vehicle/rearAccess.ts';
-import { UtvMount } from '../src/vehicle/utvMount.js';
+import { UtvMount } from '../src/vehicle/utvMount.ts';
 import { unscaleAnchors } from '../src/vehicle/unscaleAnchors.ts';
 import { buildCabModel, poseSeatTips, CAB_STAND, CRAG_REAR_STAND, CRAG_REAR_SEATS, CAB_SEATS, SEAT_TIP } from '../src/vehicle/cabModel.ts';
 import { SeatBelts, BELT_SEATS } from '../src/vehicle/seatBelts.ts';

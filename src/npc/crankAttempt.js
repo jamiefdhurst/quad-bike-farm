@@ -2,7 +2,7 @@
 // (hold the handle, let go to turn it over) until it catches or she has had enough. Jess holds it with her thumb round the handle and
 // now and then gets kicked back, which stops her for a few seconds; Amy keeps her thumb alongside her fingers and never does. Pure
 // logic with the same face as the other start attempts (update, abandon, done, result, events); it drives `quad.helperPull`, which the
-// Tor or Crag turns into the engine's pull (vehicle/quad.js, crankHandle.js). Tested in tests/crankAttempt.test.js.
+// Tor or Crag turns into the engine's pull (vehicle/quad.ts, crankHandle.js). Tested in tests/crankAttempt.test.js.
 
 export const DEFAULT_CRANK_ATTEMPT_PARAMS = {
   keyDelay: 0.8, // seconds before she turns the key

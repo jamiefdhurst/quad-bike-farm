@@ -11,7 +11,7 @@ import { PLAYER_CAPSULE } from './player.ts';
 
 /** A seat on a bench, with who is in it. */
 interface BenchSlot { name: string; girl?: unknown }
-/** The seats of a UTV, Tor, Crag or car (vehicle/utvMount.js), as you take one. */
+/** The seats of a UTV, Tor, Crag or car (vehicle/utvMount.ts), as you take one. */
 export interface BenchMount { slots: Record<string, BenchSlot | undefined>; rearSlots: BenchSlot[] }
 
 /** A vehicle, as getting on and off it reads it. */
@@ -202,7 +202,7 @@ export function throwOff(game: GetOnOffGame, unit: RideUnit): void {
   near?.voice.say('youCameOff', { urgent: true });
 }
 
-/** The UTV's, Tor's or Crag's seats as somewhere to ride (vehicle/utvMount.js), or null for anything else. */
+/** The UTV's, Tor's or Crag's seats as somewhere to ride (vehicle/utvMount.ts), or null for anything else. */
 export function benchMountOf(game: GetOnOffGame, quad: unknown): BenchMount | null {
   const b = game.bigs.of(quad);
   return b && b.kind !== 'tractor' ? b.mount ?? null : null;

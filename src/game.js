@@ -12,7 +12,7 @@ import { loadModels } from './world/assets.js';
 import { World } from './world/world.js';
 import { Player } from './player/player.ts';
 import { DEFAULT_PLAYER_PARAMS } from './player/playerParams.ts';
-import { QuadUnit } from './vehicle/quadUnit.js';
+import { QuadUnit } from './vehicle/quadUnit.ts';
 import { QUAD_SPECS, PLOVER_SPEC } from './vehicle/quadSpecs.ts';
 import { DEFAULT_SHOW_PARAMS, SHOW_PARAM_RANGES, ShowKeeper, judgeQuad, previewText } from './farm/showDay.ts';
 import { shortName } from './workshop/logbook.ts';
@@ -158,8 +158,8 @@ import { DEFAULT_MUDDY_PARAMS } from './npc/muddiness.js';
 import { DEFAULT_COMPLEXION_PARAMS } from './npc/complexion.js';
 import { setDashClockToDay, pickReading } from './vehicle/dashState.ts';
 import { pickClassicFind, BarnFind } from './vehicle/barnFind.ts';
-import { weatherModel, buildTarp } from './vehicle/rustyLook.js';
-import { planDamage, applyDamage } from './vehicle/rustyDamage.js';
+import { weatherModel, buildTarp } from './vehicle/rustyLook.ts';
+import { planDamage, applyDamage } from './vehicle/rustyDamage.ts';
 import { canPull, fitIndex } from './vehicle/engineSwap.ts';
 import { unitStream } from './farm/secondBigs.ts';
 import { VehicleDeal } from './farm/vehicleDeal.ts';
@@ -294,7 +294,7 @@ export class Game {
     addCars(this); // how you arrive this morning, the girls' cars (one left at home if she came with you) and yours (farm/arrivalHost.ts)
     deal.secondBigs(seconds, bigSpawn); // a second big one of a model, and a bought car (nobody's), each its own entry after the farm's own (#1343)
     deal.barnFind(); // perhaps an old quad under a tarp at the back of the barn
-    this.ploverUnit = this.addPlover(); // and always the old bike, under its own tarp (vehicle/ploverModel.js)
+    this.ploverUnit = this.addPlover(); // and always the old bike, under its own tarp (vehicle/ploverModel.ts)
     this.discoveries = new Discoveries(); // the notebook's "Things I've learnt", written down the first time each shows itself
     this.achievements = new Achievements({ params: { ...DEFAULT_ACHIEVEMENT_PARAMS } }); // the bucket list; its fleet is set once every vehicle is added
     deal.wear(); // the pods the late ones may take, a dripping carb, the coolant, a worn gear, what was bought, then what the farm remembers
@@ -2541,7 +2541,7 @@ export class Game {
     } else if (this.player.isRiding && this.player.seat === 'pillion') {
       // On the back: Enter to talk to her about the ride, E to get off once she has stopped.
       this.interaction.clear();
-      // E at a free seat moves you to it (vehicle/seatMoveHost.js).
+      // E at a free seat moves you to it (vehicle/seatMoveHost.ts).
       if (wheel.talkPressed(this, input)) wheel.openPassengerMenu(this);
       else if (input.wasPressed('KeyE') && !this.seatMoveHost.tryMove()) this.getOffBack();
     } else if (this.player.isRiding) {

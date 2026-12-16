@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { ScreenRain } from './screenRain.ts';
 
 // Draws the rain on a windscreen (screenRain.ts) on the glass itself: one instanced quad per drop and one per streak, hung on the model's
-// `rainGlass` group (vehicle/wiperModel.js), so the drops stay on the glass as your head moves and the blades pass over them. Instances
+// `rainGlass` group (vehicle/wiperModel.ts), so the drops stay on the glass as your head moves and the blades pass over them. Instances
 // rather than a canvas texture, so nothing is uploaded each frame and a drop stays sharp up close. Lit like the world (a drop is water,
 // not a light), so they dim with the day. Both sides, as you see them from the seat and from outside.
 

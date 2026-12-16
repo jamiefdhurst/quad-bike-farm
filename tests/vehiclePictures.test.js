@@ -9,7 +9,7 @@ let pics;
 let models;
 beforeAll(async () => {
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-  pics = await import('../src/vehicle/vehiclePictures.js');
+  pics = await import('../src/vehicle/vehiclePictures.ts');
   models = await buildAllModels();
 });
 afterAll(() => vi.unstubAllGlobals());

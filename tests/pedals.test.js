@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pedals } from '../src/vehicle/quad.js';
+import { pedals } from '../src/vehicle/quad.ts';
 
 describe('pedals', () => {
   it('goes on W and brakes on S in a forward gear', () => {

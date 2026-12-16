@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { archPanel, buildCabModel, poseCabControls, gearLeverPose, TOR_LAYOUT, CAB_BELTS, TUB_FLOOR } from '../src/vehicle/cabModel.ts';
-import { poseUtvBelts } from '../src/vehicle/utvModel.js';
+import { poseUtvBelts } from '../src/vehicle/utvModel.ts';
 import { TOR_SPEC, CRAG_SPEC } from '../src/vehicle/quadSpecs.ts';
 import { ManualDrivetrain, DEFAULT_GEARBOX_PARAMS } from '../src/vehicle/manualDrivetrain.ts';
 import { DASH_STYLES } from '../src/vehicle/dash.ts';

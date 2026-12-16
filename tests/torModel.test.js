@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
-import { buildTorModel, poseTorDoors, poseTorTailgate } from '../src/vehicle/torModel.js';
+import { buildTorModel, poseTorDoors, poseTorTailgate } from '../src/vehicle/torModel.ts';
 import { TOR_DASH, TOR_END, TOR_TUB, TOR_TUB_SPOTS, TOR_DOOR, TOR_HITCH, TOR_GATE, TOR_SCREEN, TOR_ROOF, screenZ, TOR_SCREEN_TOP_Z } from '../src/vehicle/torBody.ts';
-import { setHeadlights } from '../src/vehicle/quadModel.js';
+import { setHeadlights } from '../src/vehicle/quadModel.ts';
 import { TOR_LAYOUT, CAB_SEATS } from '../src/vehicle/cabModel.ts';
 import { buildAllModels } from './helpers/vehicleModels.js';
 import { coplanarOverlaps } from './helpers/coplanar.js';

@@ -3,7 +3,7 @@ import { buildAllModels } from './helpers/vehicleModels.js';
 import { poseBarPod, POD } from '../src/vehicle/farm300Controls.ts';
 import { LightSwitch, LIGHT_MODES } from '../src/vehicle/lightSwitch.ts';
 import { CHOKE_STYLES, chokeReach } from '../src/vehicle/controls.ts';
-import { poseParkBrake } from '../src/vehicle/quadModel.js';
+import { poseParkBrake } from '../src/vehicle/quadModel.ts';
 
 // The red quad's bar controls (TODO 88): the switch pod, the levers, the 2WD / 4WD rocker.
 let red;

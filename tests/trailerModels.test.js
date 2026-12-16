@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
-import { buildTrailerModel, TRAILER_SPEC, poseRamps, rampOpenAngle } from '../src/vehicle/trailerModel.js';
-import { buildTipTrailerModel, TIP_TRAILER_SPEC, CARGO_SPOTS, SEAT_AT } from '../src/vehicle/tipTrailerModel.js';
+import { buildTrailerModel, TRAILER_SPEC, poseRamps, rampOpenAngle } from '../src/vehicle/trailerModel.ts';
+import { buildTipTrailerModel, TIP_TRAILER_SPEC, CARGO_SPOTS, SEAT_AT } from '../src/vehicle/tipTrailerModel.ts';
 import { TRAILER_SIZES } from '../src/vehicle/detail/realSizes.ts';
 import { treadBlocks } from '../src/vehicle/detail/tread.ts';
 import { TrailerCoat } from '../src/effects/trailerCoat.ts';

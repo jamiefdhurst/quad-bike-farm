@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import { buildCarModel, carLayout, sideShape, poseCarControls, poseCarSeats, carEyeToGlass, carDashThroughWheel, CARS, CAR_GROUND_OFFSET } from '../src/vehicle/carModel.ts';
 import { cabEyeToGlass } from '../src/vehicle/cabModel.ts';
-import { poseUtvBelts } from '../src/vehicle/utvModel.js';
+import { poseUtvBelts } from '../src/vehicle/utvModel.ts';
 import { FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } from '../src/vehicle/quadSpecs.ts';
 import { EngineModel } from '../src/engine/engineModel.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';

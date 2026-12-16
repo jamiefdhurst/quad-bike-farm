@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
 import { pickFleet, DEFAULT_FLEET_PARAMS } from '../src/vehicle/fleet.ts';
 import { QUAD_SPECS, EXTRA_SPECS, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC } from '../src/vehicle/quadSpecs.ts';
-import { BODY_STYLES } from '../src/vehicle/quadModel.js';
+import { BODY_STYLES } from '../src/vehicle/quadModel.ts';
 import { DASH_STYLES } from '../src/vehicle/dash.ts';
 import { createRandom } from '../src/core/random.ts';
 import { randomiseQuadSpawns, spawnKeepOut, spawnBlocked } from '../src/world/spawns.js';
@@ -119,7 +119,7 @@ describe('extra vehicles', () => {
     expect(t185.audio.recBank).toBe('engine-bank-atc'); // its own sound, a Piaggio Ape's tickover
     expect(t185.idleRange[0]).toBeGreaterThanOrEqual(1300); // a realistic two-stroke tickover
     expect(t185.idleRange[1]).toBeLessThanOrEqual(1800);
-    const { T185_LAYOUT } = await import('../src/vehicle/t185Model.js');
+    const { T185_LAYOUT } = await import('../src/vehicle/t185Model.ts');
     expect(T185_LAYOUT.wheels).toHaveLength(3);
     expect(T185_LAYOUT.wheels.filter((w) => w.front)).toHaveLength(1);
     expect(t185.vehicle.centreOfMassY).toBeGreaterThan(-0.08); // higher than a quad's default, so it can tip

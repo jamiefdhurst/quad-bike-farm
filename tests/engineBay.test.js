@@ -10,7 +10,7 @@ import { coplanarOverlaps } from './helpers/coplanar.js';
 let models;
 beforeAll(async () => {
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-  const { buildTorModel } = await import('../src/vehicle/torModel.js');
+  const { buildTorModel } = await import('../src/vehicle/torModel.ts');
   const { buildCragModel } = await import('../src/vehicle/cragModel.ts');
   models = { tor: buildTorModel({}), crag: buildCragModel({}) };
 });

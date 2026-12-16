@@ -18,7 +18,7 @@ import { buildYardFurniture, buildYardMarks } from './neighbourYardProps.js';
 import { dairyMaterials, buildParlour, buildCollectingYard, buildTankRoom, buildSlurryStore } from './dairyKit.js';
 import { Gate } from './gates.js';
 import { gateLeaf, gatePostPieces } from './kits/gates.js';
-import { poseBaleSpike } from '../vehicle/tractorModel.js';
+import { poseBaleSpike } from '../vehicle/tractorModel.ts';
 import {
   doorTexture, sashTexture, binTexture, barrelTexture, barkTexture, logEndTexture, postboxTexture,
   limewashTexture, castIronTexture, lawnTexture, flowersTexture, logStackTexture,

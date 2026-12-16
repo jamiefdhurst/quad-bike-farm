@@ -14,7 +14,7 @@ import { fakeCanvas } from './helpers/vehicleModels.js';
 let farm300Model;
 beforeAll(async () => {
   vi.stubGlobal('document', { createElement: () => fakeCanvas(), getElementById: () => null, body: { classList: { add() {}, remove() {} } } });
-  const { buildQuadModel } = await import('../src/vehicle/quadModel.js');
+  const { buildQuadModel } = await import('../src/vehicle/quadModel.ts');
   const { QUAD_SPECS } = await import('../src/vehicle/quadSpecs.ts');
   const spec = QUAD_SPECS.find((s) => s.id === 'farm300');
   farm300Model = () => buildQuadModel({ bodyColor: spec.bodyColor, dashStyle: spec.dashStyle, style: spec.style, chokeStyle: spec.chokeStyle });

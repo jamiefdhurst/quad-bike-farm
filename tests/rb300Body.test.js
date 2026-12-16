@@ -3,7 +3,7 @@ import { RB300_DECK, RB300_RACKS, RB300_FACE, RB300_CAGE, cagePieces, rearFaceAt
 import { deckRows, deckY } from '../src/vehicle/farm300Deck.ts';
 import { WHEELS } from '../src/vehicle/quadPhysics.ts';
 import { QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';
-import { BODY_STYLES } from '../src/vehicle/quadModel.js';
+import { BODY_STYLES } from '../src/vehicle/quadModel.ts';
 import { rb300NeedleAngle, RB300_DIAL } from '../src/vehicle/dash.ts';
 import { buildAllModels } from './helpers/vehicleModels.js';
 import { POD } from '../src/vehicle/farm300Controls.ts';

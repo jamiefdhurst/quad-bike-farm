@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { CharacterRig } from '../npc/characterRig.js';
 import { applyOutfit, refitOutfit } from '../npc/outfit.js';
 import { EMPTY_POSE } from '../npc/poseMoves.js';
-import { poseTorDoors } from '../vehicle/torModel.js';
+import { poseTorDoors } from '../vehicle/torModel.ts';
 import { climbPose } from './postieView.js';
 import { TUNER } from './tunerLook.js';
 import { RolesToday } from '../npc/roles.js';

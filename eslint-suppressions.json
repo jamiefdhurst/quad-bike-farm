@@ -1086,17 +1086,12 @@
       "count": 1
     }
   },
-  "src/vehicle/ploverDetail.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
   "src/vehicle/pristine.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
     }
   },
-  "src/vehicle/quad.js": {
+  "src/vehicle/quad.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
     },
@@ -1106,11 +1101,6 @@
   },
   "src/vehicle/quirks.ts": {
     "no-restricted-properties": {
-      "count": 1
-    }
-  },
-  "src/vehicle/rb300Detail.js": {
-    "no-unused-vars": {
       "count": 1
     }
   },
@@ -1124,34 +1114,9 @@
       "count": 2
     }
   },
-  "src/vehicle/tipTrailer.js": {
+  "src/vehicle/tipTrailer.ts": {
     "no-restricted-properties": {
       "count": 3
-    }
-  },
-  "src/vehicle/tipTrailerFarm.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
-  "src/vehicle/tz65Detail.js": {
-    "no-unused-vars": {
-      "count": 2
-    }
-  },
-  "src/vehicle/utvModel.js": {
-    "no-unused-vars": {
-      "count": 2
-    }
-  },
-  "src/vehicle/vauclairModel.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
-  "src/vehicle/yakDetail.js": {
-    "no-unused-vars": {
-      "count": 1
     }
   },
   "src/vibration/vibrationModel.ts": {

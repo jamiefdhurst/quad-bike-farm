@@ -174,7 +174,7 @@ export class World {
     this.riverIceParams = { ...DEFAULT_RIVER_ICE_PARAMS };
     registerTuning(TUNE.world, 'River ice', this.riverIceParams, RIVER_ICE_PARAM_RANGES);
     this.riverIce = new RiverIce(farmRivers(this.heights), this.riverIceParams);
-    this.ice = new IceSet([this.puddleIce, this.pondIce, this.riverIce]); // what a wheel reads (vehicle/quad.js)
+    this.ice = new IceSet([this.puddleIce, this.pondIce, this.riverIce]); // what a wheel reads (vehicle/quad.ts)
     this.pondIceView = new PondIceView(scene, this.pondIce, this.heights);
     this.riverIceView = new RiverIceView(scene, this.riverIce, this.heights, this.props.stream);
   }

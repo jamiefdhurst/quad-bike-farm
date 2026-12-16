@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { defineFeature } from '../core/feature.ts';
-import { poseUtvBed } from '../vehicle/utvModel.js';
+import { poseUtvBed } from '../vehicle/utvModel.ts';
 import { dashClock } from '../vehicle/dashState.ts';
 import { girlOf, getOff, isKeys, nearestGirl, sayNow, type Keys, type LaterLine, type Point, type RideGirl, type Slot } from './rideGame.ts';
 
@@ -15,7 +15,7 @@ export interface UtvEntry {
       position: Point;
       speed: number;
       isTipped: boolean;
-      model: { matrixWorld: THREE.Matrix4, updateMatrixWorld(force: boolean): void };
+      model: THREE.Object3D; // (its bed is posed on it: vehicle/utvModel.ts)
       rider?: unknown;
       driver?: unknown;
       passenger?: unknown;

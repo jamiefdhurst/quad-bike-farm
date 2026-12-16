@@ -127,7 +127,7 @@ describe('the snorkel models', () => {
   let addSnorkel;
   beforeAll(async () => {
     models = await buildAllModels();
-    ({ addSnorkel } = await import('../src/vehicle/snorkelModel.js'));
+    ({ addSnorkel } = await import('../src/vehicle/snorkelModel.ts'));
   });
 
   it('is only built on the Tor and the Crag, hidden until fitted', () => {

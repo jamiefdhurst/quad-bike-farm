@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { poseBonnet, BAY, bayKind } from '../src/vehicle/engineBay.ts';
 import { YAK_BONNET, YAK_BED, YAK_CAB, YAK_HOOD_E, loftTop } from '../src/vehicle/yakBody.ts';
-import { YAK_ENGINE, STRUT_BODY } from '../src/vehicle/yakBay.js';
+import { YAK_ENGINE, STRUT_BODY } from '../src/vehicle/yakBay.ts';
 import { YAK_SPEC } from '../src/vehicle/quadSpecs.ts';
 import { coplanarOverlaps } from './helpers/coplanar.js';
 
@@ -12,7 +12,7 @@ let model;
 let poseUtvBed;
 beforeAll(async () => {
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-  const utv = await import('../src/vehicle/utvModel.js');
+  const utv = await import('../src/vehicle/utvModel.ts');
   poseUtvBed = utv.poseUtvBed;
   model = utv.buildUtvModel({});
 });

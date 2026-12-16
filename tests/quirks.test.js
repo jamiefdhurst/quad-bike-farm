@@ -3,7 +3,7 @@ import { QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { QuirkSet, QUIRK_KINDS, DEFAULT_QUIRK_PARAMS as P, featuresOf, applicableQuirks, pickQuirks, girlKnowsQuirks } from '../src/vehicle/quirks.ts';
 import { createRandom } from '../src/core/random.ts';
 import { AMY_QUIRK_LINES, JESS_QUIRK_LINES } from '../src/npc/quirkLines.js';
-import { setHeadlights, LENS_GLOW } from '../src/vehicle/quadModel.js';
+import { setHeadlights, LENS_GLOW } from '../src/vehicle/quadModel.ts';
 
 const all = featuresOf({ dashStyle: 'bruin' });
 const many = (n, f) => Array.from({ length: n }, (_, i) => f(createRandom(i + 1)));

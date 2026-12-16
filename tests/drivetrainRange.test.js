@@ -3,7 +3,7 @@ import { buildAllModels } from './helpers/vehicleModels.js';
 import { Drivetrain } from '../src/vehicle/drivetrain.ts';
 import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.ts';
 import { DriveSwitch } from '../src/vehicle/driveMode.ts';
-import { Quad } from '../src/vehicle/quad.js';
+import { Quad } from '../src/vehicle/quad.ts';
 import { QUAD_SPECS, EXTRA_SPECS, YAK_SPEC } from '../src/vehicle/quadSpecs.ts';
 import { EngineLoad } from '../src/vehicle/engineLoad.ts';
 
@@ -175,7 +175,7 @@ describe('the range lever on the models', () => {
   });
 
   it('puts the Yak\'s up in H and down in L', async () => {
-    const { poseUtvControls } = await import('../src/vehicle/utvModel.js');
+    const { poseUtvControls } = await import('../src/vehicle/utvModel.ts');
     const model = models.find((m) => m.id === 'yak').model;
     const pose = (low) => poseUtvControls(model, { reverse: false, neutral: false, low, lights: 'off', horn: false, fourWd: false, locked: false, park: false });
     pose(false);

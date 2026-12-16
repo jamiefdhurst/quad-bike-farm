@@ -4,7 +4,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { QuadPhysics, QUAD_LAYOUT, settledWheels } from '../src/vehicle/quadPhysics.ts';
 import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.ts';
 import { PLOVER_SPEC, QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';
-import { PLOVER_LAYOUT, PLOVER_GROUND_OFFSET } from '../src/vehicle/ploverModel.js';
+import { PLOVER_LAYOUT, PLOVER_GROUND_OFFSET } from '../src/vehicle/ploverModel.ts';
 import { readSource } from '../tools/sourceFiles.mjs';
 
 // Where the wheels stand settled on their springs, worked out without the physics (#1618), for the barn finds' tarps, which are draped before the
@@ -45,7 +45,7 @@ describe('wheels settled on their springs', () => {
 
 describe('the barn finds drape their tarps over their wheels where they stand', () => {
   it('poses each wheel where settledWheels says, not at the model’s origin', async () => {
-    const { Quad } = await import('../src/vehicle/quad.js');
+    const { Quad } = await import('../src/vehicle/quad.ts');
     const model = new THREE.Group();
     for (const w of PLOVER_LAYOUT.wheels) model.add(Object.assign(new THREE.Group(), { name: w.name }));
     const params = { ...DEFAULT_VEHICLE_PARAMS, ...PLOVER_SPEC.vehicle };

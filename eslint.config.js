@@ -32,7 +32,7 @@ export const LAYERS = [
  * it that has gone until it is taken off.
  */
 export const KNOWN_CYCLES = [
-  ['src/vehicle/cabModel.ts', 'src/vehicle/cragModel.ts', 'src/vehicle/torModel.js'],
+  ['src/vehicle/cabModel.ts', 'src/vehicle/cragModel.ts', 'src/vehicle/torModel.ts'],
   [
     'src/world/entranceKit.js', 'src/world/hillProps.js', 'src/world/hutBuild.js', 'src/world/kits/fencing.js', 'src/world/kits/gates.js',
     'src/world/kits/timber.js', 'src/world/laneVerge.js', 'src/world/riverProps.js',

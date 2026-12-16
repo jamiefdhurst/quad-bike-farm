@@ -151,7 +151,7 @@ export class KeyBoard {
     this.model.userData.setKeys(this.ids.map((id) => this.keys.keys[id]?.at === 'board'), this.ids.filter((id) => this.keys.spares[id] === 'board').length);
   }
 
-  /** K on this vehicle asks first whether there is a key to turn (vehicle/quad.js `keyCheck`). */
+  /** K on this vehicle asks first whether there is a key to turn (vehicle/quad.ts `keyCheck`). */
   gate(unit: BoardUnit): void {
     unit.quad.keyCheck = () => this.switchOn(unit);
   }

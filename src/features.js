@@ -42,7 +42,7 @@ import { harrowsFeature } from './world/harrowsFeature.ts';
 import { hayFeature } from './world/hayFeature.ts';
 import { mowingFeature } from './world/mowingFeature.ts';
 import { snowBladeFeature } from './vehicle/snowBladeHost.ts';
-import { seatMoveFeature } from './vehicle/seatMoveHost.js';
+import { seatMoveFeature } from './vehicle/seatMoveHost.ts';
 import { snowChainsFeature } from './vehicle/snowChainsHost.ts';
 import { baleSpikeFeature } from './items/baleSpikeFeature.ts';
 import { logSplitterFeature } from './items/logSplitterFeature.ts';

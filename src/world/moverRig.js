@@ -5,9 +5,9 @@
 // transporter scene borrows it when neither is.
 
 import * as THREE from 'three';
-import { buildPlantTrailerModel, PLANT_TRAILER, tieDownPoints } from '../vehicle/plantTrailerModel.js';
-import { STRAP, strapPath, ribbonGeometry, writeRibbon, ratchetModel, hookModel, placeFacing, ratchetAt, strapMat, ratchetMat, pickupPlace } from '../vehicle/transporterModel.js';
-import { addCable, PART_MAT } from '../vehicle/trailerParts.js';
+import { buildPlantTrailerModel, PLANT_TRAILER, tieDownPoints } from '../vehicle/plantTrailerModel.ts';
+import { STRAP, strapPath, ribbonGeometry, writeRibbon, ratchetModel, hookModel, placeFacing, ratchetAt, strapMat, ratchetMat, pickupPlace } from '../vehicle/transporterModel.ts';
+import { addCable, PART_MAT } from '../vehicle/trailerParts.ts';
 import { addWinchHook } from '../vehicle/detail/winches.ts';
 
 const STRAP_SETS = 6; // straps it carries: one over each tyre, and no vehicle the mover brings stands on more than six

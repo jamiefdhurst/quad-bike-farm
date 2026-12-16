@@ -11,7 +11,7 @@ import { registerTuning, TUNE } from '../core/tuning.ts';
 import { Visit, VISITOR_KINDS } from './traffic.js';
 import { planDelivery, RIG } from './deliveryRoute.js';
 import { LORRY_PLAN, fromPlan } from './layout.js';
-import { PLANT_TRAILER } from '../vehicle/plantTrailerModel.js';
+import { PLANT_TRAILER } from '../vehicle/plantTrailerModel.ts';
 import { MoverRig } from './moverRig.js';
 import { SHARED_WHEELS } from '../vehicle/quadPhysics.ts';
 import { colourName, boughtLabel } from '../farm/classifieds.ts';

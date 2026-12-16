@@ -14,7 +14,7 @@ let buildTipTrailerModel;
 beforeAll(async () => {
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
   ({ buildVehicleBody } = await import('../src/world/trafficView.js'));
-  ({ buildTipTrailerModel } = await import('../src/vehicle/tipTrailerModel.js'));
+  ({ buildTipTrailerModel } = await import('../src/vehicle/tipTrailerModel.ts'));
 });
 
 const named = (root, name) => {
@@ -131,7 +131,7 @@ describe('what the neighbour\'s dressing adds does not fight with what it lies o
   const faces = (root) => coplanarOverlaps(root, { textured: true }).map((f) => `${f.axis}${f.dir > 0 ? '+' : '-'} ${f.at.map((v) => v.toFixed(2)).join(',')}`);
 
   it('puts no coplanar overlap on the quad that the plain Farm 300 body does not have', async () => {
-    const { buildQuadModel } = await import('../src/vehicle/quadModel.js');
+    const { buildQuadModel } = await import('../src/vehicle/quadModel.ts');
     const plain = faces(buildQuadModel({ bodyColor: 0x4c6a3c, dashStyle: 'farm300', style: 'utility' }));
     const { buildFarmQuad } = await import('../src/world/neighbourVehicles.js');
     const hers = faces(buildFarmQuad(0x4c6a3c));

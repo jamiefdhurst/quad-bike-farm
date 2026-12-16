@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { createRandom } from '../src/core/random.ts';
-import { planDamage, applyDamage } from '../src/vehicle/rustyDamage.js';
+import { planDamage, applyDamage } from '../src/vehicle/rustyDamage.ts';
 import { loadDonors, buildDonor, landsTheSame } from './helpers/rustyDamage.js';
 
 // The rusty quad's damage lands the same wherever and however the vehicle stands (#597), for the blue, the green and the orange, and

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
-import { buildSprayerModel, poseSprayer, nozzlePositions, SPRAYER_SPEC } from '../src/vehicle/sprayerModel.js';
+import { buildSprayerModel, poseSprayer, nozzlePositions, SPRAYER_SPEC } from '../src/vehicle/sprayerModel.ts';
 import { DEFAULT_SPRAY_PARAMS } from '../src/world/spraying.js';
 import { buildAllModels } from './helpers/vehicleModels.js';
 

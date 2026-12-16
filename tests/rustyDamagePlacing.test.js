@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { createRandom } from '../src/core/random.ts';
-import { planDamage, applyDamage } from '../src/vehicle/rustyDamage.js';
+import { planDamage, applyDamage } from '../src/vehicle/rustyDamage.ts';
 import { loadDonors, buildDonor } from './helpers/rustyDamage.js';
 
 // Where the rusty quad's webs, patches and cracks sit on it: split from rustyDamage.test.js, which has the rest of the look (#1183).

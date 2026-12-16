@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { UtvMount } from '../src/vehicle/utvMount.js';
-import { UTV_SEATS } from '../src/vehicle/utvModel.js';
+import { UtvMount } from '../src/vehicle/utvMount.ts';
+import { UTV_SEATS } from '../src/vehicle/utvModel.ts';
 
 // A model with just the anchors the mount looks for, standing at the origin facing +Z.
 function fakeQuad(yaw = 0) {

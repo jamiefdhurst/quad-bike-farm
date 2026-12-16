@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
-import { SeatMoveHost } from '../src/vehicle/seatMoveHost.js';
+import { SeatMoveHost } from '../src/vehicle/seatMoveHost.ts';
 import { YOU_ABOARD } from '../src/vehicle/benchSeat.ts';
 import { DEFAULT_PLAYER_PARAMS } from '../src/player/playerParams.ts';
 

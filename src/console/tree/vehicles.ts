@@ -1,7 +1,7 @@
 // The console tree's branches for every vehicle: its state, its faults and quirks, its own tuning. A file for each area (#1886);
 // gameTree.ts puts them together.
 
-import type { QuadUnit } from '../../vehicle/quadUnit.js';
+import type { QuadUnit } from '../../vehicle/quadUnit.ts';
 import { tempGaugeFraction, WARM_AT, HOT_FROM } from '../../vehicle/tempGauge.ts';
 import { netCharge } from '../../engine/charging.ts';
 import { strengthOf } from '../../vehicle/strength.ts';
@@ -83,6 +83,8 @@ export function vehiclesBranches({ g, where, tuningTree }: Pick<TreeContext<Vehi
     const motWear = (): NonNullable<TreeQuad['motWear']> => fitted(q().motWear, 'an MOT');
     const signals = (): NonNullable<TreeQuad['signals']> => fitted(q().signals, 'indicators');
     const wipers = (): NonNullable<TreeQuad['wipers']> => fitted(q().wipers, 'wipers');
+    const radio = (): NonNullable<TreeQuad['radio']> => fitted(q().radio, 'a radio');
+    const tipBed = (): NonNullable<TreeQuad['tipBed']> => fitted(q().tipBed, 'a tipping bed');
     const drive = (): NonNullable<TreeQuad['drive']> => fitted(q().drive, 'a 2WD / 4WD switch');
     const sump = (): NonNullable<TreeQuad['sump']> => fitted(q().sump, 'an oil sump');
     return group(() => {
@@ -138,7 +140,7 @@ export function vehiclesBranches({ g, where, tuningTree }: Pick<TreeContext<Vehi
       }
       if (q().liftSeat) out.seatOff = flag(() => liftSeat().off, (v) => liftSeat().set(!!v), 'is its seat off, on the ground beside it? (E at the back takes it off or puts it back; `seat off` and `seat on` too)');
       if (q().bonnet) out.bonnet = flag(() => bonnet().open, (v) => bonnet().set(!!v), 'is its bonnet up? (E at the front lifts it or drops it; `bonnet open` and `bonnet close` too)');
-      if (q().tipBed) out.bedUp = flag(() => q().tipBed.want, (v) => q().tipBed.set(!!v), 'is the Yak\'s bed going up or up? Set true and it is all the way up at once (T beside it or from the seat works the ram; its engine is under it, #924)');
+      if (q().tipBed) out.bedUp = flag(() => tipBed().want, (v) => tipBed().set(!!v), 'is the Yak\'s bed going up or up? Set true and it is all the way up at once (T beside it or from the seat works the ram; its engine is under it, #924)');
       if (q().snowChains?.canFit) {
         const chains = () => q().snowChains;
         out.snowChains = flag(() => chains().count === chains().fitted.length, (v) => chains().setAll(!!v), 'are snow chains on all four wheels? (hold E at a wheel on foot to fit or take off one; set true or false here for all four)');
@@ -156,11 +158,11 @@ export function vehiclesBranches({ g, where, tuningTree }: Pick<TreeContext<Vehi
         out.spotlampAim = num(() => q().spotlamps.aim, (v) => (q().spotlamps.aim = v), 0, 1, '', '1 is aimed true, lower points low and off to one side; "Put it right" sets it to 1');
       }
       if (q().radio) {
-        out.radio = flag(() => q().radio.on, (v) => q().radio.set(v), 'the radio is on (it also needs the key on to make a sound)');
-        out.radioStation = choice(STATIONS.map((s) => s.id), () => q().radio.station, (v) => q().radio.setStation(v), 'the station it is tuned to: dale (Dale FM, easy listening and pop) or quarry (Quarry Rock)');
+        out.radio = flag(() => radio().on, (v) => radio().set(v), 'the radio is on (it also needs the key on to make a sound)');
+        out.radioStation = choice(STATIONS.map((s) => s.id), () => radio().station, (v) => radio().setStation(v), 'the station it is tuned to: dale (Dale FM, easy listening and pop) or quarry (Quarry Rock)');
         out.radioNow = text(() => describeRadioStation(g, u()), 'what is on the station it is tuned to');
-        out.radioVolume = num(() => q().radio.volume, (v) => q().radio.setVolume(v), 0, 1);
-        out.radioState = text(() => `${q().radio.describe()}, signal ${q().radio.signal.toFixed(2)}`, 'what the radio is doing');
+        out.radioVolume = num(() => radio().volume, (v) => radio().setVolume(v), 0, 1);
+        out.radioState = text(() => `${radio().describe()}, signal ${radio().signal.toFixed(2)}`, 'what the radio is doing');
       }
       if (u().spec.mower) {
         out.blade = flag(() => q().bladeOn, (v) => q().bladeOn !== !!v && g.toggleBlade(u()), 'the blade lever is forward (T in the game; the engine must be running)');
@@ -169,11 +171,11 @@ export function vehiclesBranches({ g, where, tuningTree }: Pick<TreeContext<Vehi
       if (q().signals) out.indicators = choice(SIGNAL_MODES, () => signals().mode, (v) => signals().set(v), 'the indicators and hazards');
       if (q().wipers) {
         out.wipers = choice(wipers().positions(), () => wipers().setting, (v) => wipers().set(v), 'the windscreen wipers\' stalk (X from the seat steps it on)');
-        out.screenRain = ro(() => (u().screenRain ? screenCover(u().screenRain.glass) : 0), '', 'how much of the windscreen has rain on it, 0 to 1');
-        if (q().model.userData.cabin) out.screenMist = ro(() => (u().cabMist ? cabMistCover(u().cabMist.grid) : 0), '', 'how much of the windscreen is misted on the inside, 0 to 1');
+        out.screenRain = ro(() => { const sr = u().screenRain; return sr ? screenCover(sr.glass) : 0; }, '', 'how much of the windscreen has rain on it, 0 to 1');
+        if (q().model.userData.cabin) out.screenMist = ro(() => { const ms = u().cabMist; return ms ? cabMistCover(ms.grid) : 0; }, '', 'how much of the windscreen is misted on the inside, 0 to 1');
       }
       if (q().drive) out.drive = choice(drive().hasLock ? DRIVE_MODES : ['2wd', '4wd'], () => drive().mode, (v) => (drive().mode = q().drivetrain.range === 'low' && v === '2wd' ? '4wd' : v), 'the 2WD / 4WD switch (low range keeps it in 4WD)');
-      if (q().drivetrain.hasLow) out.range = choice(RANGES, () => q().drivetrain.range, (v) => setRange(q(), v), q().manual ? `the range lever: low takes every gear to ${q().gearbox.lowRatio} of its speed (Tune, Gearbox, lowRatio)` : `the range lever: low takes it to ${q().params.lowRatio} of its speed (its tuning, lowRatio)`);
+      if (q().drivetrain.hasLow) out.range = choice(RANGES, () => q().drivetrain.range, (v) => setRange(q(), v), q().manual ? `the range lever: low takes every gear to ${fitted(q().gearbox, 'a gearbox').lowRatio} of its speed (Tune, Gearbox, lowRatio)` : `the range lever: low takes it to ${q().params.lowRatio} of its speed (its tuning, lowRatio)`);
       if (!q().engine.params.injected && (!q().fuel.params.noTap || (q().landRover && !q().engine.params.compressionIgnition))) out.choke = num(() => q().choke, (v) => (q().choke = v), 0, 1); // the Tor or Crag has a choke but no tap
       for (const m of engineReadouts(e(), { manual: !!q().manual })) out[m.key] = typeof m.get(e()) === 'number' ? ro(() => Number(m.get(e())), '', m.label) : text(() => String(m.get(e())), m.label);
       if (e().params.manualTiming) out.sparkLever = num(() => e().advance, (v) => (e().advance = v), 0, 1, '', 'the advance-retard lever on the left bar: 0 retarded (easy and safe to kick, no power), 1 advanced (kicks back when kicked, wants the revs up)');

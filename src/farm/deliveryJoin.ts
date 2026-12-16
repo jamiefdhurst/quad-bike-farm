@@ -3,7 +3,7 @@
 // `addUtv` of farm/vehicleDeal.ts, the game's `addCab`) as its `secondBigs` does, so a delivered vehicle is the same machine as one bought the day before. Smoke delivers a quad and a tractor
 // through them (tools/smokeActions.mjs deliverEach).
 
-import { QuadUnit } from '../vehicle/quadUnit.js';
+import { QuadUnit, type UnitLook } from '../vehicle/quadUnit.ts';
 import { applyIdle, applyTopRpm, applyVariation, pickIdle } from '../vehicle/quadVariation.ts';
 import { pickReading } from '../vehicle/dashState.ts';
 import { TyreSet, dealTyres } from '../vehicle/tyres.ts';
@@ -13,14 +13,14 @@ import { QuirkSet, featuresOf, pickQuirks } from '../vehicle/quirks.ts';
 import { Sump, startLevel } from '../vehicle/sump.ts';
 import { pickFaultChance } from '../vehicle/history.ts';
 import { kindOf, type BigFleet } from '../vehicle/bigFleet.ts';
-import { TractorMount } from '../vehicle/tractorMount.js';
+import { TractorMount } from '../vehicle/tractorMount.ts';
 import { UtvBed, type DEFAULT_UTV_BED_PARAMS } from '../vehicle/utvBed.ts';
-import { UtvMount } from '../vehicle/utvMount.js';
+import { UtvMount } from '../vehicle/utvMount.ts';
 import { CARS, CAR_STAND } from '../vehicle/carModel.ts';
 import { CAB_STAND, CRAG_REAR_STAND, CRAG_REAR_SEATS } from '../vehicle/cabModel.ts';
 import { Tailgate } from '../vehicle/tailgate.ts';
-import { TRACTOR_GROUND_OFFSET } from '../vehicle/tractorModel.js';
-import { snowChainTarget } from '../vehicle/snowChainsModel.js';
+import { TRACTOR_GROUND_OFFSET } from '../vehicle/tractorModel.ts';
+import { snowChainTarget } from '../vehicle/snowChainsModel.ts';
 import { UtvRide, DEFAULT_UTV_RIDE_PARAMS } from '../npc/utvRide.js';
 import { Chain, type ChainParams } from '../items/chain.ts';
 import type { TowedQuad } from '../items/towShapes.ts';
@@ -49,7 +49,7 @@ export interface Big {
 /** What the delivery reads and sets on the game, beyond what the load's deal does. */
 export interface DeliveryGame extends DealGame {
   specsById: Record<string, DealSpec>;
-  looksAhead?: { take(key: string): unknown } | null;
+  looksAhead?: { take(key: string): UnitLook | null } | null; // (vehicle/looksAhead.ts's buildLookAhead makes each)
   workshop: { params: TyreSet['tune'], settingsFor(unit: DealUnit): unknown };
   weather: { frost: number, seatFrost: number, temperature: number };
   history: NonNullable<DealGame['history']>;
@@ -78,7 +78,7 @@ export interface DeliveryGame extends DealGame {
 }
 
 /** The cars' rear seats, by kind (vehicle/carModel.ts). */
-const CAR_REARS: Record<string, { rear: object }> = CARS;
+const CAR_REARS: Record<string, { rear: Record<string, { door: string }> }> = CARS;
 /** Each cab's own stream for its riders. */
 const CAB_SEEDS: Record<string, number> = { tor: 0x1a4d, crag: 0x1a5d, finch: 0x1a6d, griffin: 0x1a7d, vauclair: 0x1a8d };
 
@@ -109,7 +109,7 @@ export function buildDelivery(game: DeliveryGame, record: Bought, spawn: DealSpa
 }
 
 /** A quad, bike or mower that turns up in the day (#1347): dealt as the load deals the fleet's, on its own stream (the load's are shared by the whole fleet in order). */
-export function addLateQuad(game: DeliveryGame, spawn: DealSpawn, spec: DealSpec, id: string, look: unknown = null): DealUnit {
+export function addLateQuad(game: DeliveryGame, spawn: DealSpawn, spec: DealSpec, id: string, look: UnitLook | null = null): DealUnit {
   const random = createRandom(game.farmSeed ^ (0x1a7e0 + unitStream(id)) ^ [...String(id)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) | 0, 7));
   const unit: DealUnit = new QuadUnit({ spec, id, spawn, scene: game.scene, physics: game.physics, RAPIER: game.RAPIER, world: game.world, audioHub: game.audioHub, look });
   const range = spec.idleRange ?? [unit.engine.params.idleRpmWarm, unit.engine.params.idleRpmWarm];

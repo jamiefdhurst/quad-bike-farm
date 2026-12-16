@@ -4,7 +4,7 @@ import { SETUPS } from '../src/debug/sceneSetups.js';
 import { SCENES } from '../src/debug/scenes.js';
 import { TractorWorkHost } from '../src/items/tractorWorkHost.ts';
 import { LogSplitter, DEFAULT_SPLITTER_PARAMS } from '../src/items/logSplitter.ts';
-import { SPLITTER } from '../src/vehicle/tractorModel.js';
+import { SPLITTER } from '../src/vehicle/tractorModel.ts';
 
 // A stand-in game with a tractor at the farm, the log yard and a pile of rounds, for `scene splitter` (#338).
 function standIn({ tractor = true, rider = null } = {}) {

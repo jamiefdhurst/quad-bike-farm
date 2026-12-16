@@ -80,7 +80,7 @@ describe('every vehicle with these jobs has them in its job spec (#1470)', () =>
 
   it('every part they work on is on its model, or by a part that is (the rev limiter by the plug lead)', async () => {
     const { buildAllModels } = await import('./helpers/vehicleModels.js');
-    const { buildBedBay } = await import('../src/vehicle/yakBay.js');
+    const { buildBedBay } = await import('../src/vehicle/yakBay.ts');
     for (const { id, model } of await buildAllModels()) {
       if (id === 'yak') buildBedBay(model.getObjectByName('bodyRoot')); // built the first time its bed tips, as the drive's test does
       for (const kind of TUNE_KINDS) {

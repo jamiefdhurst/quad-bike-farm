@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { reverseAllowed, chokeReach, pushDirection, localAlong, REVERSE_STYLES, CHOKE_STYLES, TAP_STYLES, DEFAULT_CONTROLS_PARAMS as P } from '../src/vehicle/controls.ts';
 import { QUAD_SPECS, EXTRA_SPECS } from '../src/vehicle/quadSpecs.ts';
-import { buildQuadModel, poseParkBrake } from '../src/vehicle/quadModel.js';
+import { buildQuadModel, poseParkBrake } from '../src/vehicle/quadModel.ts';
 
 const still = { speed: 0, steering: false, braking: false };
 

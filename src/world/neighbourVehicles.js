@@ -1,14 +1,14 @@
 import * as THREE from 'three';
-import { buildQuadModel } from '../vehicle/quadModel.js';
-import { buildTipTrailerModel, TIP_TRAILER_SPEC } from '../vehicle/tipTrailerModel.js';
+import { buildQuadModel } from '../vehicle/quadModel.ts';
+import { buildTipTrailerModel, TIP_TRAILER_SPEC } from '../vehicle/tipTrailerModel.ts';
 import { WHEELS } from '../vehicle/quadPhysics.ts';
-import { rod } from '../vehicle/quadGeometry.js';
+import { rod } from '../vehicle/quadGeometry.ts';
 
 // The neighbour's two working vehicles (#925), parked in her yard as scenery: the farm quad she moves the herd with, and the tipping trailer she carries feed and
 // bedding in. Both are the farm's own models (the Farm 300's body and the tipper) with what use does to them; trafficView.js `MODELS` builds them like any other,
 // and `look` is what the farm's seed dealt (neighbourFarm.js `dealNeighbourVehicles`), so no two farms' are alike.
 
-export const FARM_QUAD_GROUND_OFFSET = -0.36; // chassis origin to the ground at rest, as vehicle/quad.js has it
+export const FARM_QUAD_GROUND_OFFSET = -0.36; // chassis origin to the ground at rest, as vehicle/quad.ts has it
 export const FARM_QUAD_LAYOUT = { wheels: WHEELS.map((w) => ({ ...w, radius: 0.3 })) };
 export const TIP_TRAILER_LAYOUT = { wheels: [{ name: 'wheelLeft', x: TIP_TRAILER_SPEC.halfWidth + 0.11, z: 0, radius: TIP_TRAILER_SPEC.wheelRadius }, { name: 'wheelRight', x: -(TIP_TRAILER_SPEC.halfWidth + 0.11), z: 0, radius: TIP_TRAILER_SPEC.wheelRadius }] };
 

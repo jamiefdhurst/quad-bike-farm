@@ -7,8 +7,8 @@ import { needs, type JobEvent, type JobFaults, type JobTyres, type StepDef, type
 import { TOOL_BY_ID, type ToolKit } from '../items/toolKit.ts';
 import { buildPlugPart } from './partModels.ts';
 import { DEFAULT_COOLANT_BOTTLE_PARAMS } from '../items/coolantBottle.ts';
-import { fittingSpotlamps } from '../vehicle/spotlampModel.js';
-import { fittingSnowBlade } from '../vehicle/snowBladeModel.js';
+import { fittingSpotlamps } from '../vehicle/spotlampModel.ts';
+import { fittingSnowBlade } from '../vehicle/snowBladeModel.ts';
 import { TUNE_WAYS, STOCK_KIND, VALVE_WHEELS, isTuneKind, stockKey } from './tuneSteps.ts';
 import { bleedTurner, type BleedQuad } from './fuelAirSteps.ts';
 import { MaterialPool } from '../core/materialPool.ts';

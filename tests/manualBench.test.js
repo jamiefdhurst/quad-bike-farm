@@ -12,7 +12,7 @@ beforeAll(async () => {
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
   await RAPIER.init();
   mods = {
-    ...(await import('../src/vehicle/quad.js')),
+    ...(await import('../src/vehicle/quad.ts')),
     ...(await import('../src/engine/engineModel.ts')),
     ...(await import('../src/vehicle/vehicleParams.ts')),
     ...(await import('../src/vehicle/quadSpecs.ts')),

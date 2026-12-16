@@ -4,7 +4,7 @@ import { URSA_DECK, URSA_LAMP, URSA_FACE, ursaLampOutline } from '../src/vehicle
 import { BRUIN_DECK } from '../src/vehicle/bruinBody.ts';
 import { flareGeometry } from '../src/vehicle/farm300Deck.ts';
 import { QUAD_SPECS, EXTRA_SPECS } from '../src/vehicle/quadSpecs.ts';
-import { BODY_STYLES } from '../src/vehicle/quadModel.js';
+import { BODY_STYLES } from '../src/vehicle/quadModel.ts';
 import { CHOKE_STYLES, TAP_STYLES } from '../src/vehicle/controls.ts';
 import { DASH_STYLES } from '../src/vehicle/dash.ts';
 import { MAKER_FOR } from '../src/vehicle/detail/decals.ts';
