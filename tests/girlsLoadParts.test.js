@@ -4,7 +4,6 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
-import { createRandom } from '../src/core/random.ts';
 import { CHARACTERS } from '../src/npc/characters.js';
 import { QUAD_SPECS } from '../src/vehicle/quadSpecs.js';
 import { LAYOUT } from '../src/world/layout.js';
