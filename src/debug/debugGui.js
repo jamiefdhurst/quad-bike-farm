@@ -1,6 +1,7 @@
 import { lensCoverage } from '../effects/lensMud.js';
 import { screenCover } from '../effects/screenRain.js';
 import { cabMistCover } from '../effects/cabMist.js';
+import { debugLens } from '../vehicle/glass.ts';
 import GUI from 'lil-gui';
 import { getTuningGroups, exportTuning } from '../core/tuning.ts';
 import { FAULT_KINDS, PLASTIC_PIECES, PLASTIC_WORDS } from '../vehicle/faults.js';
@@ -544,8 +545,8 @@ export class DebugGui {
     row(one, 'Dip its tank and hold the stick up', () => g.hud.toast(g.tools.debugDip(this.unit(), 'tank')));
     row(one, 'Put the dipstick or the tank cap back', () => g.hud.toast(g.tools.debugDip(this.unit(), 'down')));
     row(one, 'Put it right (faults, plug, filter, wear; not quirks)', () => putRight(this.unit(), g));
-    row(one, 'Splat mud on the lens', () => g.debugLens('splat'));
-    row(one, 'Wipe the lens (once smears, twice clears)', () => g.debugLens('wipe'));
+    row(one, 'Splat mud on the lens', () => debugLens(g, 'splat'));
+    row(one, 'Wipe the lens (once smears, twice clears)', () => debugLens(g, 'wipe'));
     row(one, 'Soak its windscreen, as in a downpour', () => g.debugScreenRain(this.unit(), 'soak') || g.hud.toast('It has no windscreen'));
     row(one, 'Dry its windscreen', () => g.debugScreenRain(this.unit(), 'clear') || g.hud.toast('It has no windscreen'));
     row(one, 'Lift its bonnet onto the stay', () => (this.unit().quad.bonnet ? this.unit().quad.bonnet.set(true) : g.hud.toast('Only the Tor, the Crag, the cars and the Yak have a bonnet to lift')));

@@ -2,10 +2,22 @@ import { FINISHING, finishingStatus } from './finishing.js';
 import { mirrorHidden } from '../vehicle/mirrorView.js';
 import { buildAhead } from './buildAhead.js';
 import { prepareAheadShaders } from '../core/gameShaders.ts';
+import { layBeltsAhead } from '../npc/beltSurface.js';
 
-const BELTS_AHEAD_MS = 12; // milliseconds a paused frame spends laying the girls' belts behind the card (Game.layBeltsAhead, #1818), as the wear's bake has
+const BELTS_AHEAD_MS = 12; // milliseconds a paused frame spends laying the girls' belts behind the card (layGirlsBelts, #1818), as the wear's bake has
 const BUILD_AHEAD_MS = 16; // and building what arrives in play (buildAhead.js, #1801): a vehicle's look is built whole, then baked a piece at a time
 const CAP_MS = 60000; // the longest the start card finishes before "Ready": past it, whatever is left is let go and done in play
+
+/**
+ * Behind the start or pause card: each girl sat belted in a car has her worn belt laid over her, `ms` a frame, so play starts with it laid
+ * rather than laying it whole in one of its first frames (#1818). In play the cab does the same within the "Seat belts" `layMs` (updateCab).
+ * The card's picture is drawn again once the last is laid.
+ */
+export function layGirlsBelts(g, ms) {
+  const laying = layBeltsAhead(g.bigs.cabs(), g.companions, ms);
+  if (g.beltsLaying && !laying) g.redraw = true;
+  g.beltsLaying = laying;
+}
 
 /**
  * The start card before "Ready" (#1429): each paused frame, which of its steps (finishing.js) have finished, its line for them (`onStatus`,
@@ -32,7 +44,7 @@ export class StartCardHost {
    */
   ahead(baked) {
     const g = this.g;
-    g.guard.run('layBeltsAhead', () => g.layBeltsAhead(BELTS_AHEAD_MS));
+    g.guard.run('layBeltsAhead', () => layGirlsBelts(g, BELTS_AHEAD_MS));
     g.guard.run('buildAhead', () => (g.aheadDone = !buildAhead(g, BUILD_AHEAD_MS, baked) && this.aheadPrepared()));
   }
 

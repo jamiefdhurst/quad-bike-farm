@@ -2,6 +2,7 @@
 // gameTree.js puts them together.
 
 import { SEASONS } from '../../world/seasons.js';
+import { reloadAsSeason, seasonText } from '../../world/dayReads.ts';
 import { group } from '../shell.js';
 import { WEATHER_KINDS } from '../../world/weather.js';
 import { num, ro, flag, text, choice } from './values.js';
@@ -20,8 +21,8 @@ export function weatherBranches({ g }) {
     stream: num(() => g.world.streamLevel.level, (v) => g.setStreamLevel(v), 0, 1, '', 'how high the stream stands, low to full (the ford deepens and runs faster)'),
     wet: num(() => w().wet, (v) => (w().wet = v), 0, 1, '', 'how wet the ground is'),
     temperature: num(() => w().temperature, (v) => g.weatherHost.setTemperature(v), -15, 35, '°C'),
-    season: choice(SEASONS, () => g.season, (v) => g.reloadAsSeason(v), 'the season of the farm\'s date (spring, summer, autumn, winter); setting it loads the game again with ?season= (it shapes the weather, the daylight, the ground and the trees)'),
-    date: text(() => g.seasonText(), 'the farm\'s date, its season and the length of the daylight'),
+    season: choice(SEASONS, () => g.season, (v) => reloadAsSeason(v), 'the season of the farm\'s date (spring, summer, autumn, winter); setting it loads the game again with ?season= (it shapes the weather, the daylight, the ground and the trees)'),
+    date: text(() => seasonText(g), 'the farm\'s date, its season and the length of the daylight'),
     autumn: text(() => (g.autumn ? 'an autumn day: turned leaves, conkers, a slippery wood' : 'not an autumn day (set season)'), 'whether it is autumn (decided as the farm loads)'),
     frost: ro(() => w().frost),
     roadWet: num(() => g.world.roadWet.value, (v) => g.world.roadWet.set(v), 0, 1, '', 'how wet and shiny the tarmac is (it takes rain at once and dries in the sun and wind, in patches)'),
@@ -37,7 +38,7 @@ export function weatherBranches({ g }) {
     wind: ro(() => w().wind),
     windNow: ro(() => g.wind.strength),
     windHeading: num(() => Math.round(((g.wind.heading * 180) / Math.PI + 360) % 360), (v) => g.wind.setHeading((v * Math.PI) / 180), 0, 360, '°', 'the way the wind blows towards, in degrees from south (z) round towards east (x)'),
-    strike: flag(() => g.thunder.flash > 0.05, (v) => v && g.strikeNow(), 'on: a flash of lightning now, somewhere in the hills (thunder follows)'),
+    strike: flag(() => g.thunder.flash > 0.05, (v) => v && g.thunder.strike(), 'on: a flash of lightning now, somewhere in the hills (thunder follows)'),
     storm: ro(() => w().storm),
     gust: flag(() => g.wind.gust > 0.05, (v) => v && g.wind.blowGust(), 'on: a gust now'),
     time: num(() => g.daylight.hour, (v) => g.weatherHost.setTime(v), 0, 30, 'h', 'time of day, hours after midnight (past 24 is the same night going on)'),

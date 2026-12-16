@@ -170,6 +170,14 @@ export const setDashClock = (clock) => {
 };
 export const dashClock = () => shared;
 
+/** The dashboards' clocks read the game's time of day (world/daylight.js); their flashing and cycling keep to real seconds. */
+export function setDashClockToDay(game) {
+  const dash = new DashClock(game.daylight.seconds());
+  dash.text = () => game.daylight.text();
+  dash.rate = () => game.daylight.p.clockRate; // the hour meters count game hours
+  setDashClock(dash);
+}
+
 /** The gear a digital dash shows: the gear number on a manual quad (R, N, 1..4), otherwise R, N or D for an automatic's drive. */
 export function gearShown(s) {
   return s.gear ?? (s.reverse ? 'R' : s.neutral ? 'N' : 'D');

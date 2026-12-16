@@ -3,6 +3,7 @@
 
 import { group } from '../shell.js';
 import { lensCoverage } from '../../effects/lensMud.js';
+import { debugLens } from '../../vehicle/glass.ts';
 import { describeRoadUnder } from '../../world/roads.js';
 import { DEG, num, ro, flag, text } from './values.js';
 
@@ -26,9 +27,9 @@ export function youBranches({ g, where }) {
   const lens = group(() => ({
     covered: ro(() => lensCoverage(g.lens), '', 'how much of your view has mud or drops on it, 0 to 1'),
     guard: num(() => g.lensParams.guard, (v) => (g.lensParams.guard = v), 0, 1, '', 'how much is kept off the lens (your goggles raise it while they are on)'),
-    splat: flag(() => false, (v) => v && g.debugLens('splat'), 'set to true: three splats of mud on the lens'),
-    wipe: flag(() => false, (v) => v && g.debugLens('wipe'), 'set to true: wipe it (the first smears, the second clears)'),
-    clear: flag(() => false, (v) => v && g.debugLens('clear'), 'set to true: clean it off'),
+    splat: flag(() => false, (v) => v && debugLens(g, 'splat'), 'set to true: three splats of mud on the lens'),
+    wipe: flag(() => false, (v) => v && debugLens(g, 'wipe'), 'set to true: wipe it (the first smears, the second clears)'),
+    clear: flag(() => false, (v) => v && debugLens(g, 'clear'), 'set to true: clean it off'),
   }), 'the mud on your view on an open vehicle');
   const audio = group(() => ({ sound: flag(() => !g.audioHub.params.muted, (v) => (g.audioHub.params.muted = !v), 'all game sound') }));
 
