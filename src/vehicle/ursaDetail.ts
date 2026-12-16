@@ -1,5 +1,5 @@
 import type { Object3D } from 'three';
-import { decalMesh } from './detail/decals.js';
+import { decalMesh } from './detail/decals.ts';
 import { URSA_DECK } from './ursaBody.ts';
 
 // The loan quad's own parts (TODO 96) on top of what it shares with the blue's body (bruinDetail.js): the stickers, the dealer's among them.

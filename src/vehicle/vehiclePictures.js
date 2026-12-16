@@ -4,14 +4,14 @@ import { MudCoat } from '../effects/mudCoat.ts';
 import { buildQuadModel, BODY_STYLES, poseSuspension } from './quadModel.js';
 import { QUAD_LAYOUT, quadLayout } from './quadPhysics.ts';
 import { buildAtcModel, T185_LAYOUT } from './t185Model.js';
-import { buildMiniMotoModel, MOTO_LAYOUT } from './miniMotoModel.js';
+import { buildMiniMotoModel, MOTO_LAYOUT } from './miniMotoModel.ts';
 import { buildPloverModel, PLOVER_LAYOUT } from './ploverModel.js';
 import { buildAgModel, AG_LAYOUT } from './shepherdModel.js';
-import { buildMowerModel, MOWER_LAYOUT } from './mowerModel.js';
+import { buildMowerModel, MOWER_LAYOUT } from './mowerModel.ts';
 import { buildTractorModel, TRACTOR_LAYOUT } from './tractorModel.js';
 import { buildUtvModel, UTV_LAYOUT } from './utvModel.js';
-import { buildCabModel, TOR_LAYOUT, CRAG_LAYOUT } from './cabModel.js';
-import { buildCarModel, carLayout, carModelOptions } from './carModel.js';
+import { buildCabModel, TOR_LAYOUT, CRAG_LAYOUT } from './cabModel.ts';
+import { buildCarModel, carLayout, carModelOptions } from './carModel.ts';
 
 /**
  * A photo of a vehicle for a small ad (#1392): its own model, built fresh in the colour the ad gives and wearing the wear the ad says (the

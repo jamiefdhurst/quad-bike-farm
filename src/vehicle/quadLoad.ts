@@ -1,5 +1,5 @@
 // A quad going up the bale trailer's ramps, riding on it and coming off again. Pure logic, no Three.js: the game poses the quad from
-// `z`, `lat` and `heading` (vehicle/hayTrailer.js) and it is tested in tests/quadLoad.test.js.
+// `z`, `lat` and `heading` (vehicle/hayTrailer.ts) and it is tested in tests/quadLoad.test.js.
 //
 // Everything is in the trailer's own frame: z along it (positive toward the tractor), x across it, in metres. The trailer's back end is
 // at `rearZ`; the ramps reach from there down to the ground at `footZ`. The quad is not a physics body while it is in here: it is moved

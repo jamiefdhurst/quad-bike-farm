@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { mergeStatic } from './quadGeometry.js';
-import { cableGeometry, hoseGeometry } from './detail/cables.js';
-import { boltsMesh, boltRow } from './detail/fixings.js';
-import { rounded, merge, mesh, keepGroup } from './detail/parts.js';
-import { paintSurface } from './detail/paintSurface.js';
-import { bayMats, boxUv } from './engineBay.js';
+import { cableGeometry, hoseGeometry } from './detail/cables.ts';
+import { boltsMesh, boltRow } from './detail/fixings.ts';
+import { rounded, merge, mesh, keepGroup } from './detail/parts.ts';
+import { paintSurface } from './detail/paintSurface.ts';
+import { bayMats, boxUv } from './engineBay.ts';
 import { partMark } from './partMarks.js';
 import { YAK_BODY, YAK_BED, loftTop } from './yakBody.ts';
 

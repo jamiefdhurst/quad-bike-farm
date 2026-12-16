@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { bentTube, loftGeometry, rod } from './quadGeometry.js';
-import { cableGeometry } from './detail/cables.js';
-import { decalMesh, MAKER_FOR } from './detail/decals.js';
+import { cableGeometry } from './detail/cables.ts';
+import { decalMesh, MAKER_FOR } from './detail/decals.ts';
 import { HORNET_VBARS, HORNET_LAMP, barAt, hornetCross } from './hornetBody.ts';
 import { RACER_SHROUD, RACER_LOUVRES, RACER_GRILLE, RACER_TAIL, RACER_FLANK, RACER_SIDE_PLATE, RACER_POD, shroudTop } from './racerBody.ts';
 

@@ -1,6 +1,6 @@
 // The shape of a drive chain and its sprockets (#48), pure so a test can check it: where the chain runs between two sprockets, how it hangs
 // as it stretches, where its links sit, what a worn sprocket's teeth look like and what a chain's fault level says about all of it.
-// detail/chainDrive.js turns these into meshes. Points are { z, y } in the plane of the chain (z forward, y up), in metres.
+// detail/chainDrive.ts turns these into meshes. Points are { z, y } in the plane of the chain (z forward, y up), in metres.
 
 /** A 428 motorcycle chain, which is what the small bikes and quads run, and how far the picture of a worn one is pushed. */
 export const CHAIN_LOOK = {

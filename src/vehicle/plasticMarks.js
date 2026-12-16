@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { atRest, bodyMeshes, rayHit } from './rustyDamage.js';
-import { cableTies, TIE_MATERIAL } from './detail/cableTies.js';
+import { cableTies, TIE_MATERIAL } from './detail/cableTies.ts';
 import { PLASTIC_PIECES } from './faults.ts';
 import { WHEELS } from './quadPhysics.ts';
 

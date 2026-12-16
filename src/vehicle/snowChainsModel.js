@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { linkChainGeometry } from './detail/linkChain.js';
+import { linkChainGeometry } from './detail/linkChain.ts';
 import { TOR_TUB } from './torBody.ts';
-import { R } from './cabModel.js';
+import { R } from './cabModel.ts';
 
 // The snow chains' look (#142), a ladder pattern set for the Tor's and Crag's 7.50 x 16 tyres: on each wheel a side chain round each sidewall
 // and cross chains straight over the tread between them like the rungs of a ladder, a little slack so they lift off the tread between

@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { loftGeometry, rod, sweepGeometry, gripGeometry } from './quadGeometry.js';
-import { cableGeometry } from './detail/cables.js';
+import { cableGeometry } from './detail/cables.ts';
 import { markBelow, partMark } from './partMarks.js';
-import { treadTyre } from './detail/tread.js';
-import { buildChainDrive } from './detail/chainDrive.js';
-import { decalMesh, MAKER_FOR } from './detail/decals.js';
-import { chokeSymbol } from './hornetDetail.js';
-import { buildThumbThrottle } from './farm300Controls.js';
+import { treadTyre } from './detail/tread.ts';
+import { buildChainDrive } from './detail/chainDrive.ts';
+import { decalMesh, MAKER_FOR } from './detail/decals.ts';
+import { chokeSymbol } from './hornetDetail.ts';
+import { buildThumbThrottle } from './farm300Controls.ts';
 import { mesh, rbox, tube, pipe, CHOKE_KNOB, CHOKE_MARK } from './tz65Detail.js';
 import {
   T185_WHEELS, T185_BARS_AT, T185_FORK, T185_FRONT_FENDER, T185_FRONT_FLAP, T185_LAMP, T185_BARS, T185_TANK, T185_SEAT, T185_REAR_BODY, T185_FLARE, T185_FLARE_LIP, T185_RACK,

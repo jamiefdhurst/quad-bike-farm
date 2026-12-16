@@ -2,13 +2,13 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { bentTube, loftGeometry, rod, sweepGeometry, springGeometry, gripGeometry, mergeStatic } from './quadGeometry.js';
-import { cableGeometry, hoseGeometry } from './detail/cables.js';
+import { cableGeometry, hoseGeometry } from './detail/cables.ts';
 import { markBelow, partMark } from './partMarks.js';
-import { discGeometry, caliperGeometry } from './detail/brakes.js';
-import { treadTyre } from './detail/tread.js';
-import { buildChainDrive } from './detail/chainDrive.js';
-import { decalMesh, MAKER_FOR } from './detail/decals.js';
-import { chokeSymbol, silverMaterial } from './hornetDetail.js';
+import { discGeometry, caliperGeometry } from './detail/brakes.ts';
+import { treadTyre } from './detail/tread.ts';
+import { buildChainDrive } from './detail/chainDrive.ts';
+import { decalMesh, MAKER_FOR } from './detail/decals.ts';
+import { chokeSymbol, silverMaterial } from './hornetDetail.ts';
 import {
   TZ_WHEELS, TZ_RAKE, forkZ, TZ_BARS_AT, TZ_FORK, TZ_FRONT_FENDER, TZ_PLATE, TZ_BARS, TZ_SEAT, TZ_TAIL, TZ_SHROUD, TZ_TANK, TZ_SIDE_BOARD,
   TZ_RADIATOR, TZ_ENGINE, TZ_CARB, TZ_TAP, TZ_EXHAUST, TZ_SWINGARM, TZ_SHOCK, TZ_FRAME, TZ_CHAIN, TZ_PEGS,

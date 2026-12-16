@@ -15,6 +15,8 @@ export function partMark(parent, name, x, y, z) {
 /**
  * The markers for a battery a job by hand works on (#1468): `battery` its middle (lifted out and lowered in), `red` and `black` its two
  * terminals, and `holdDown` the bar bolted across it (none for a quad's, held by a rubber strap). Each [x, y, z] in `parent`'s frame.
+ * @param {import('three').Object3D} parent
+ * @param {{ battery: number[], red: number[], black: number[], holdDown?: number[] | null }} marks
  */
 export function markBattery(parent, { battery, red, black, holdDown = null }) {
   partMark(parent, 'battery', ...battery);

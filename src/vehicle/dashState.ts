@@ -89,15 +89,16 @@ export const WARNING_LAMPS = ['temp', 'hot', 'fuel', 'oil', 'charge', 'glow', 'p
  * go out one by one, `step` apart, each showing its real state once its turn has passed. A blown bulb (`blownLamp`) never lights at all.
  * `lit` is each lamp's real state by name; a new object is returned.
  */
-export function bulbCheck(
-  lit: Record<string, boolean>, order: readonly string[], { ignition, sinceKeyOn = Infinity, blownLamp = null }: { ignition?: unknown; sinceKeyOn?: number; blownLamp?: string | null },
+export function bulbCheck<T extends object>(
+  lit: T, order: readonly string[], { ignition, sinceKeyOn = Infinity, blownLamp = null }: { ignition?: unknown; sinceKeyOn?: number; blownLamp?: string | null },
   P: typeof DEFAULT_BULB_CHECK_PARAMS = DEFAULT_BULB_CHECK_PARAMS,
-): Record<string, boolean> {
+): T {
+  // `lit` may carry readings beside the lamps (a dash's needles); only the lamps in `order` are set, each to a boolean as before.
   const out = { ...lit };
   order.forEach((key, i) => {
-    if (ignition && sinceKeyOn < P.hold + i * P.step) out[key] = true;
+    if (ignition && sinceKeyOn < P.hold + i * P.step) Reflect.set(out, key, true);
   });
-  if (blownLamp && blownLamp in out) out[blownLamp] = false;
+  if (blownLamp && blownLamp in out) Reflect.set(out, blownLamp, false);
   return out;
 }
 

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { buildPickupModel, PICKUP_TOWBALL } from './pickupModel.js';
 import { buildPlantTrailerModel, PLANT_TRAILER, tieDownPoints } from './plantTrailerModel.js';
-import { addWinchHook } from './detail/winches.js';
+import { addWinchHook } from './detail/winches.ts';
 import { addCable, PART_MAT } from './trailerParts.js';
 
 // The vehicle mover's rig (#1345): the pickup (pickupModel.js) with the tilt-bed trailer (plantTrailerModel.js) on its tow ball, the breakaway cable and the

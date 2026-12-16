@@ -5,7 +5,7 @@
 
 import * as THREE from 'three';
 import { createRandom } from '../core/random.ts';
-import { slideLimits } from './cargoHold.js';
+import { slideLimits } from './cargoHold.ts';
 import { type DEFAULT_WOOD_LOAD_PARAMS } from '../items/woodLoad.ts';
 import { type DEFAULT_LOOSE_PARAMS, fallsOut, floorPush, newLoose, shuffleStep, slideStep, slideTip, tipStep } from './looseThings.ts';
 import { mayLoad } from './quadLoad.ts';
@@ -328,11 +328,11 @@ export function looseOf(model: THREE.Object3D): ReturnType<typeof newLoose> {
 
 /** How a tub's load has been moving, kept on the hold between steps. */
 interface LoadMotion { pos: THREE.Vector3; vel: THREE.Vector3; accel: THREE.Vector3; seen: boolean }
-/** A bed, tub or load space and what stands in it (vehicle/cargoHold.js), as the shaking reads it. */
+/** A bed, tub or load space and what stands in it (vehicle/cargoHold.ts), as the shaking reads it. */
 export interface LooseHold {
   items: { model: THREE.Object3D }[];
   anchors: THREE.Object3D[];
-  room?: { z0: number };
+  room?: { x0: number; x1: number; z0: number; z1: number } | null;
   motion?: LoadMotion;
   backOpen?: () => boolean;
   holds(item: { model: THREE.Object3D }): boolean;

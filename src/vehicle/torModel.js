@@ -1,19 +1,19 @@
 import { part } from './part.ts';
 import * as THREE from 'three';
 import { partMark } from './partMarks.js';
-import { buildDash } from './dash.js';
+import { buildDash } from './dash.ts';
 import { addHeadlightBeams, addSignalLamps, addSignalStalk, addHazardSwitch, faceAlong } from './quadModel.js';
 import { bentTube, mergeStatic } from './quadGeometry.js';
-import { buildSeatBelt, webbingMaterial } from './detail/belts.js';
-import { buildWiper } from './detail/fittings.js';
+import { buildSeatBelt, webbingMaterial } from './detail/belts.ts';
+import { buildWiper } from './detail/fittings.ts';
 import { markWiper, addRainGlass } from './wiperModel.js';
-import { buildToggle, buildPullKnob, buildLampLens } from './detail/switchgear.js';
-import { buildRadio } from './detail/radios.js';
-import { buildBonnet, buildEngineBay, bayMaterials } from './engineBay.js';
+import { buildToggle, buildPullKnob, buildLampLens } from './detail/switchgear.ts';
+import { buildRadio } from './detail/radios.ts';
+import { buildBonnet, buildEngineBay, bayMaterials } from './engineBay.ts';
 import {
   MAT, add, rbox as roundedBox, archPanel, archFlare, post, tube, axleCyl, plate, label, fitText, badge, trimMaterials, seatRip, buildWheel, addWheelFace, tyre, cached, addPedals,
   CAB_SEATS, TOR_LAYOUT, SEAT_BACK, HANDBRAKE_OFF, CRANK_HOLE, R, WHEELBASE, PLATE,
-} from './cabModel.js';
+} from './cabModel.ts';
 import {
   TOR_END, TOR_FRONT, TOR_WING, TOR_BONNET, TOR_BONNET_E, TOR_SCUTTLE, TOR_SPARE, TOR_SCREEN, TOR_SCREEN_H, TOR_SCREEN_TOP_Z,
   screenZ, TOR_DOOR, TOR_CAB, TOR_ROOF, TOR_TUB, TOR_GATE, TOR_TUB_SPOTS, TOR_TUB_PROXY, TOR_HITCH, TOR_DASH,
@@ -39,7 +39,10 @@ function rbox(w, h, d, r, mat, x, y, z, parent, name) {
   return m;
 }
 
-/** The Tor hard-top pick-up. `reg` is the number plate (a visiting one has its own). */
+/**
+ * The Tor hard-top pick-up. `reg` is the number plate (a visiting one has its own).
+ * @param {{ bodyColor?: import('three').ColorRepresentation, dashStyle?: string, reg?: string | null }} [opts]
+ */
 export function buildTorModel({ bodyColor = 0x3b4a36, dashStyle = 'tor', reg = null } = {}) {
   const regText = reg ?? PLATE;
   const paint = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.55, side: THREE.DoubleSide });
@@ -352,7 +355,7 @@ export function buildTorModel({ bodyColor = 0x3b4a36, dashStyle = 'tor', reg = n
     rip.position.set(CAB_SEATS.driver.x - 0.03, 0.9505, CAB_SEATS.driver.z - SEAT_BACK + 0.06);
     rip.rotation.x = -Math.PI / 2;
     rip.rotation.z = 0.25;
-    // The seat belts (detail/belts.js buildSeatBelt, the kit's old cab pattern): a diagonal and lap belt for the driver's and the left
+    // The seat belts (detail/belts.ts buildSeatBelt, the kit's old cab pattern): a diagonal and lap belt for the driver's and the left
     // seat, hanging on the B pillar's quarter panel from the loop at the top to the reel at the bottom, and a lap belt for the middle. Stowed
     // they hang there; worn they run across whoever sits (poseUtvBelts poses the same names).
     for (const [seat, belt] of Object.entries({ driver: { anchor: -0.785, buckle: -0.23 }, mid: { anchor: -0.19, buckle: 0.19 }, left: { anchor: 0.785, buckle: 0.23 } })) {
@@ -464,7 +467,7 @@ export function buildTorModel({ bodyColor = 0x3b4a36, dashStyle = 'tor', reg = n
     radio.position.set(R_.x, R_.y, R_.z0);
     root.add(radio);
     rbox(R_.w + 0.04, R_.h + 0.03, R_.z1 - R_.z0, 0.01, dashMetal2, 0, 0, (R_.z1 - R_.z0) / 2, radio);
-    radioUnit = buildRadio('dab', { w: R_.w, h: R_.h * 0.7 }); // the shared head unit (detail/radios.js), the same as the 200TDi's
+    radioUnit = buildRadio('dab', { w: R_.w, h: R_.h * 0.7 }); // the shared head unit (detail/radios.ts), the same as the 200TDi's
     radioUnit.position.set(0, 0, -0.0005);
     radioUnit.rotation.y = Math.PI; // facing you
     radio.add(radioUnit);

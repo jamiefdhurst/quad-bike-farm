@@ -1,5 +1,5 @@
 import { SprayerTrailer, DEFAULT_SPRAYER_PARAMS, SPRAYER_PARAM_RANGES } from './sprayerTrailer.js';
-import { buildHarrowModel, poseHarrow, HARROW_SPEC, HARROW_FOOTPRINT } from './harrowModel.js';
+import { buildHarrowModel, poseHarrow, HARROW_SPEC, HARROW_FOOTPRINT } from './harrowModel.ts';
 
 export const DEFAULT_HARROW_TRAILER_PARAMS = {
   ...DEFAULT_SPRAYER_PARAMS,

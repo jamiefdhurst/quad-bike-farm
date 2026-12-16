@@ -1,5 +1,5 @@
 // After a Kawasaki KLF300 Bayou 4x4.
-import { DECK, deckRows, deckY } from './farm300Deck.js';
+import { DECK, deckRows, deckY } from './farm300Deck.ts';
 
 // The green quad's body (TODO 90), after photos in `.scratch/quads/ridgeback-quad/`. It takes the red's
 // deck machinery (farm300Deck.js) with the RB300's own numbers: a flatter, squarer front fender whose face is black plastic carrying a

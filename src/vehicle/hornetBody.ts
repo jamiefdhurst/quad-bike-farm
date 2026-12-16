@@ -5,7 +5,7 @@
 // in plain view. So these numbers keep every panel narrower than the tyre beside it, and give the engine bay its own parts: the carb
 // with the choke plunger on its left side and the fuel tap beside it. Pure numbers, no materials, so a test can check them.
 
-import { REAL_SIZES, realWheels } from './detail/realSizes.js';
+import { REAL_SIZES, realWheels } from './detail/realSizes.ts';
 
 /**
  * The wheel centres and the tyres, as the model builds them, for what must stay inside what. Its own track and tyres, the real one's
