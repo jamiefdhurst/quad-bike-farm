@@ -96,7 +96,7 @@ export const waitingMethods = {
     return null;
   },
 
-  /** Her phone, made behind the start card (start/propsAhead.js) rather than the first time she checks it (#1806). */
+  /** Her phone, made behind the start card (start/propsAhead.ts) rather than the first time she checks it (#1806). */
   readyPhone() {
     if (!this.phone) this.scene.add((this.phone = makePhone()));
     return this.phone;

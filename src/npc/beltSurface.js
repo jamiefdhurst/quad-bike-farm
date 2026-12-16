@@ -352,7 +352,7 @@ export function fitGirlsBelts(q, girlIn, ms = q.belts.p?.layMs ?? SEAT_BELT_PARA
 }
 
 /**
- * Behind the start or pause card (start/startCardHost.js layGirlsBelts): each girl sat belted in a car (`cabs`, as `bigs.cabs()` gives them) has her
+ * Behind the start or pause card (start/startCardHost.ts layGirlsBelts): each girl sat belted in a car (`cabs`, as `bigs.cabs()` gives them) has her
  * worn belt laid over her, about `ms` milliseconds between all of them, so play starts with it laid (#1818). Returns whether any is still
  * being laid.
  */

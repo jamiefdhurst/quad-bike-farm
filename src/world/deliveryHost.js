@@ -151,7 +151,7 @@ export class DeliveryHost {
   }
 
   /**
-   * The trailer, with the vehicle's straps over its wheels and the winch's rope on its front: the one trailer, built behind the start card (start/buildAhead.js)
+   * The trailer, with the vehicle's straps over its wheels and the winch's rope on its front: the one trailer, built behind the start card (start/buildAhead.ts)
    * and refitted to this load, so nothing is built as she sets off (#1801). A test's stand-in game, which builds nothing ahead, has it built here.
    */
   buildTrailer() {

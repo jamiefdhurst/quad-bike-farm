@@ -1,6 +1,6 @@
 # Playing the game
 
-Everything the game does, for a player, in more detail than the FAQ. The [FAQ page](../faq.html) (linked from the start screen) is the place to start: it answers the questions a player asks and folds the secrets away. The controls here are also in the game (`H`) and the FAQ, both read from `src/hud/controls.js`.
+Everything the game does, for a player, in more detail than the FAQ. The [FAQ page](../faq.html) (linked from the start screen) is the place to start: it answers the questions a player asks and folds the secrets away. The controls here are also in the game (`H`) and the FAQ, both read from `src/hud/controls.ts`.
 
 ## Controls
 

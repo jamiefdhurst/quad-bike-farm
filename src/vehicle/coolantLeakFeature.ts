@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { defineFeature } from '../core/feature.ts';
 
-/** A coolant puddle's shape and look, [geometry, material]: one of each, shared by every puddle, made behind the start card (start/propsAhead.js). */
+/** A coolant puddle's shape and look, [geometry, material]: one of each, shared by every puddle, made behind the start card (start/propsAhead.ts). */
 export const coolantLook = (): [THREE.BufferGeometry, THREE.Material] => [
   new THREE.CircleGeometry(0.5, 20).rotateX(-Math.PI / 2),
   new THREE.MeshStandardMaterial({ color: 0x4f7a4a, roughness: 0.1, transparent: true, opacity: 0.4, depthWrite: false }),

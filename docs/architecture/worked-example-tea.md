@@ -56,7 +56,7 @@ Each girl's lines for each moment: `teaGo`, `teaPlace`, `teaCollect`, `teaFell`,
 
 The panel's Girls tab has "A girl leaves her tea on a rack" (`src/debug/girlsTab.js`), which sets `tea.forced`, so a free girl puts one down at her next chance whether or not she would have chosen to.
 
-Tea has no scene of its own. A scene is a list of console lines that sets something up to be judged by eye, in its area's file (`src/debug/scenes/girls.js` for a girl's), and the console has no line that sends a girl for tea, so the button stands in. The nearest scene is `grips` in that file, which has Jess holding a mug of tea. To give tea one, add a console command that sets `tea.forced` (in `src/console/tree/girls.js`), then a scene that puts a quad in the yard and runs it. See [The debug tools](debug-tools.md).
+Tea has no scene of its own. A scene is a list of console lines that sets something up to be judged by eye, in its area's file (`src/debug/scenes/girls.js` for a girl's), and the console has no line that sends a girl for tea, so the button stands in. The nearest scene is `grips` in that file, which has Jess holding a mug of tea. To give tea one, add a console command that sets `tea.forced` (in `src/console/tree/girls.ts`), then a scene that puts a quad in the yard and runs it. See [The debug tools](debug-tools.md).
 
 ## What the farm keeps
 
@@ -64,7 +64,7 @@ Nothing: a mug of tea lasts a few minutes and is gone by the next day, so the sa
 
 ## Its FAQ answers
 
-The player's FAQ mentions it where a player would look: the girls' section lists leaving a mug of tea on a rack among what they do on their own (`src/faq/sections/girls.js`), the fixing section says a mug creeps off a rough engine's rack (`src/faq/sections/fixing.js`), and the fuel section that a rack takes no load while a mug is on it (`src/faq/sections/fuel.js`). `.claude/rules/faq.md` says when an answer is needed.
+The player's FAQ mentions it where a player would look: the girls' section lists leaving a mug of tea on a rack among what they do on their own (`src/faq/sections/girls.ts`), the fixing section says a mug creeps off a rough engine's rack (`src/faq/sections/fixing.ts`), and the fuel section that a rack takes no load while a mug is on it (`src/faq/sections/fuel.ts`). `.claude/rules/faq.md` says when an answer is needed.
 
 ## Its tests
 

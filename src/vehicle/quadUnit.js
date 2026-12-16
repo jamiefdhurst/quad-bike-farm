@@ -217,7 +217,7 @@ export class QuadUnit {
     const fx = look?.effects ?? unitEffects(spec, scene, world);
     if (look) scene.add(fx.dust.points, fx.spray.points, fx.ruts.mesh); // made ahead in a holder of their own, as its smoke is (#1806)
     this.dustCloud = fx.dust;
-    if (look?.screenRain) this.screenRain = look.screenRain; // its glass's rain and mist, made with its look (start/propsAhead.js)
+    if (look?.screenRain) this.screenRain = look.screenRain; // its glass's rain and mist, made with its look (start/propsAhead.ts)
     if (look?.cabMist) this.cabMist = look.cabMist;
     this.mud = new QuadMud({ scene, world, quad: this.quad, sport: spec.style?.startsWith('sport'), params: fx.mudParams, coat: look?.coat ?? null, spray: fx.spray, ruts: fx.ruts });
     // The mud coat swaps every body material for a copy, so the seat's frost has to tint that copy.

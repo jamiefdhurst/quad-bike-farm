@@ -41,7 +41,7 @@ export function buildLookAhead(spec, world) {
   const coat = new MudCoat({ model: quad.model, wheels });
   // After its wear is baked, what it makes on first use: every worn look of its tyres, as its tread is dealt only when it comes (partsAhead.js).
   const parts = partsAheadSteps(quad.model, { plasticMarks: quad.plasticMarks, bedBay: !!spec.utv });
-  // `screen`: it has a windscreen with wipers, so its rain's view is made with the look too (start/propsAhead.js, #1806), as is a cab's mist.
+  // `screen`: it has a windscreen with wipers, so its rain's view is made with the look too (start/propsAhead.ts, #1806), as is a cab's mist.
   return { quad, coat, parts, smokes: unitSmokes(spec, new THREE.Group(), world), effects: unitEffects(spec, new THREE.Group(), world), screen: !!options.wipers };
 }
 

@@ -69,7 +69,7 @@ body {
   width: min(560px, calc(100vw - 32px));
 }
 
-/* The start screen: the painted sign (src/start/logo.js), a tip from the FAQ and the link to it. */
+/* The start screen: the painted sign (src/start/logo.ts), a tip from the FAQ and the link to it. */
 .start-logo svg {
   display: block;
   width: 100%;
@@ -593,7 +593,7 @@ body {
   padding-bottom: 3px;
 }
 
-/* The farm map on M (hud/mapView.js), over the middle of the screen. */
+/* The farm map on M (hud/mapView.ts), over the middle of the screen. */
 .farm-map {
   position: absolute;
   left: 50%;

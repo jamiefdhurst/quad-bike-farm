@@ -9,7 +9,7 @@ const MERGE_AHEAD_MS = 12; // milliseconds a paused frame spends merging what st
 interface MergeGame {
   world: { farDetail: { mergeAhead(position: object, ms: number): boolean } };
   camera: { position: object };
-  /** whether the merge is done, read by the start card (start/startCardHost.js) */
+  /** whether the merge is done, read by the start card (start/startCardHost.ts) */
   mergedAhead?: boolean;
 }
 const isMergeGame = (g: object): g is MergeGame => 'world' in g && 'camera' in g;

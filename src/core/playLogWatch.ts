@@ -13,7 +13,7 @@ export const PLAY_LOG_POST = '/__play-log';
 /** Seconds between samples of where you are. */
 const WHERE_EVERY_S = 1;
 
-/** A name on the farm map (world/farmMap.js). */
+/** A name on the farm map (hud/farmMap.ts). */
 interface MapLabel {
   kind: string;
   text: string;

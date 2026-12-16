@@ -50,4 +50,4 @@ flowchart LR
 - **To keep something new between days:** `captureFarm` and `restoreDay` in `src/farm/farmKeeper.ts`, or `src/farm/farmState.ts` for a vehicle's or a girl's, with a test in `tests/farm.test.js`.
 - **To deal something new at random:** a new stream, `createRandom(this.farmSeed ^ 0x...)` for the farm's character or `this.seed` for the day's.
 - **To look at a farm someone else has:** `save copy` in the console copies the save as JSON; `src/farm/farmSave.ts` is how it is read.
-- **To start a farm again:** "New farm" on the start card (`src/start/startScreen.js`), which wipes the save (`wipeSave`), or `save wipe` in the console.
+- **To start a farm again:** "New farm" on the start card (`src/start/startScreen.ts`), which wipes the save (`wipeSave`), or `save wipe` in the console.

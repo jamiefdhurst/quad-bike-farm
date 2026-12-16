@@ -1,4 +1,4 @@
-import './debug/reportAddress.js'; // first, as in startScreen.js: a frame report's farm in the address (#1780)
+import './debug/reportAddress.js'; // first, as in startScreen.ts: a frame report's farm in the address (#1780)
 // The standard build, whose wasm is a file the browser fetches and caches (the -compat one carries it as base64 inside the bundle).
 import * as RAPIER from '@dimforge/rapier3d';
 import { Game } from './game.js';
@@ -11,7 +11,7 @@ try {
   const game = new Game(RAPIER, document.getElementById('game'));
   if (reportAsked(location.search)) armFrameReport(game); // the frame report (#1780) takes the click past the card
   await game.load((msg) => (status.textContent = msg));
-  // "Ready" waits for what is finished behind the card (start/startCardHost.js, #1429), and the hint to click with it.
+  // "Ready" waits for what is finished behind the card (start/startCardHost.ts, #1429), and the hint to click with it.
   const hint = document.getElementById('overlay-play');
   const say = (line) => {
     status.textContent = line;
