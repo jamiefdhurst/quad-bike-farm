@@ -13,7 +13,7 @@ import { fenderGeometry } from './ploverDetail.js';
 import {
   AG_WHEELS, forkZ, AG_BARS_AT, AG_FORK, AG_BARS, AG_SEAT, AG_STRAP, AG_TANK, AG_PANEL, AG_LAMP, AG_FRONT_FENDER, AG_REAR_FENDER, AG_FRAME,
   AG_SWINGARM, AG_SHOCK, AG_ENGINE, AG_CARB, AG_TAP, AG_EXHAUST, AG_KICK, AG_PEGS, AG_PILLION_PEGS, AG_STAND, AG_REAR_RACK, AG_FRONT_RACK, AG_TAIL,
-} from './shepherdBody.js';
+} from './shepherdBody.ts';
 
 // The farm bike's parts (#75), : spoked wheels with knobbly tyres and drum brakes, long-travel forks with a high front
 // mudguard, a steel cradle frame with a swingarm and a single shock, a small air-cooled single with an upswept exhaust and a heat shield, a

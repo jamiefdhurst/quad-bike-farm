@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { MAT, addHeadlightBeams, addTailLights } from './quadModel.js';
 import { mergeStatic } from './quadGeometry.js';
 import { buildDash, DASH_PLACE } from './dash.js';
-import { PLOVER_WHEELS, PLOVER_BARS_AT, PLOVER_RIDER } from './ploverBody.js';
+import { PLOVER_WHEELS, PLOVER_BARS_AT, PLOVER_RIDER } from './ploverBody.ts';
 import { buildPloverSpin, buildPloverFork, buildPloverRearBrake, addPloverFrame, addPloverBody, addPloverEngine, addPloverPegs, addPloverBars, addPloverDecals } from './ploverDetail.js';
 
 // The old bike (#38, TODO 143): the Ashby Plover 125, a rigid-frame 1949 single (ploverBody.js has the numbers, ploverDetail.js the

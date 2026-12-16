@@ -1,12 +1,12 @@
 // The radios in the Tor and the Crag and the girls' cars (#1890, from game.js): their sound and tuning made in Game.load, and what the panel and
 // the console do with them (every set on or off, what a set is playing, music added from a folder). What the girls do about the one they are
-// sat by is npc/radiosFeature.ts; the set itself is vehicle/radio.js. Tested on a stand-in game in tests/animalsLoadParts.test.js.
+// sat by is npc/radiosFeature.ts; the set itself is vehicle/radio.ts. Tested on a stand-in game in tests/animalsLoadParts.test.js.
 
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { RadioAudio, type RadioHub } from '../audio/radioAudio.ts';
 import { STATION_PARAMS, STATION_PARAM_RANGES, stationById } from '../audio/radioStation.ts';
 import { pickMusicFiles } from '../audio/pickMusic.ts';
-import { RADIO_PARAMS, RADIO_PARAM_RANGES } from './radio.js';
+import { RADIO_PARAMS, RADIO_PARAM_RANGES } from './radio.ts';
 
 /** A vehicle with a radio, as these read it. */
 interface RadioUnit { quad: { radio: { station: string, set(on: boolean): void } } }

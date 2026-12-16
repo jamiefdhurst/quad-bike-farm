@@ -5,7 +5,7 @@ import { buildDash } from './dash.js';
 import { loftGeometry, mergeStatic, rod, springGeometry, sweepGeometry } from './quadGeometry.js';
 import { treadTyre } from './detail/tread.js';
 import { decalMesh, MAKER_FOR } from './detail/decals.js';
-import { MF_WHEELS, MF_BONNET, MF_NOSE, MF_GRILLE, MF_NOSE_FACE, MF_LAMP, MF_PANEL, MF_COWL, MF_STEERING, MF_SEAT, MF_GUARD, MF_FOOT, MF_PEDALS, MF_LEVERS, MF_EXHAUST, MF_AIR, MF_ACCEL, MF_HANDBRAKE, cowlTop } from './hartleyBody.js';
+import { MF_WHEELS, MF_BONNET, MF_NOSE, MF_GRILLE, MF_NOSE_FACE, MF_LAMP, MF_PANEL, MF_COWL, MF_STEERING, MF_SEAT, MF_GUARD, MF_FOOT, MF_PEDALS, MF_LEVERS, MF_EXHAUST, MF_AIR, MF_ACCEL, MF_HANDBRAKE, cowlTop } from './hartleyBody.ts';
 import { addHeadlightBeams, addTailLights } from './quadModel.js';
 
 // The old farm tractor (TODO 98): a three-cylinder diesel in red and grey (the Hartley 35; hartleyBody.js has the

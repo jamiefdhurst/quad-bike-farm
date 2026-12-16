@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { HOT_FROM, tempGaugeFraction, coldZoneEnd } from './tempGauge.js';
-import { lampStates, flashLit, POD_LAMPS, counterDigits, counterText, cycleIndex, gearShown } from './dashState.js';
+import { HOT_FROM, tempGaugeFraction, coldZoneEnd } from './tempGauge.ts';
+import { lampStates, flashLit, POD_LAMPS, counterDigits, counterText, cycleIndex, gearShown } from './dashState.ts';
 import {
   blackMat, steel, changeGate, mmPanel, housing, chromeRing, text, ticks, labels, arc, needle, drum, glyphLetter, warnSymbol, segText, speedText, LAMP,
 } from './dashParts.js';

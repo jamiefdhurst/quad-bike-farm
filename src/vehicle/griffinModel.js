@@ -13,7 +13,7 @@ import { buildWiper } from './detail/fittings.js';
 import { markGlass } from './wiperModel.js';
 import { buildRadio } from './detail/radios.js';
 import { BAY, buildCarBonnet, buildCarBay, bayMaterials } from './engineBay.js';
-import { GRIFFIN_BODY, GRIFFIN_DOOR, GRIFFIN_HATCH, GRIFFIN_TAIL_LAMP, GRIFFIN_BOOT, GRIFFIN_BUMPER, GRIFFIN_TYRE_W, GRIFFIN_RIDE_LIFT, GRIFFIN_ARCH } from './griffinBody.js';
+import { GRIFFIN_BODY, GRIFFIN_DOOR, GRIFFIN_HATCH, GRIFFIN_TAIL_LAMP, GRIFFIN_BOOT, GRIFFIN_BUMPER, GRIFFIN_TYRE_W, GRIFFIN_RIDE_LIFT, GRIFFIN_ARCH } from './griffinBody.ts';
 
 // The Griffin B at its real size (TODO 103), built from griffinBody.js's numbers after the photos. Driven by Quad through the same named parts as the
 // the Tor's and Crag's and the Finch's (carModel.js: steeringColumn > handlebars, dash, gearLever, parkBrakeLever, chokeKnob (hidden: it is injected),

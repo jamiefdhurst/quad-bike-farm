@@ -5,7 +5,7 @@ import { boltsMesh } from './detail/fixings.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { decalMesh, MAKER_FOR } from './detail/decals.js';
 import { discGeometry, caliperGeometry } from './detail/brakes.js';
-import { BRUIN_DECK, BRUIN_RACKS, BRUIN_BUMPER, bumperPoints } from './bruinBody.js';
+import { BRUIN_DECK, BRUIN_RACKS, BRUIN_BUMPER, bumperPoints } from './bruinBody.ts';
 
 // The blue quad's finer detail (TODO 89), from the shared kit: the steel front bumper in its black end blocks, the black mounts on the
 // front rack, the grille with vertical bars and mesh either side, the tail lamp panel and the rear cross beam, the stickers, and the

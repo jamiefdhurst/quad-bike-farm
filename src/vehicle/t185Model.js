@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { MAT, addHeadlightBeams, addTailLights } from './quadModel.js';
 import { mergeStatic } from './quadGeometry.js';
 import { buildDash, DASH_PLACE } from './dash.js';
-import { T185_WHEELS, T185_BARS_AT } from './t185Body.js';
+import { T185_WHEELS, T185_BARS_AT } from './t185Body.ts';
 import { buildAtcSpin, buildAtcFork, addAtcFrame, addAtcBody, addAtcPegs, addAtcEngine, addAtcExhaust, addAtcBars, addAtcDecals } from './t185Detail.js';
 
 // The neighbour's old three-wheeler (TODO 95): the Kestrel T185, (t185Body.js has the numbers, t185Detail.js the parts):

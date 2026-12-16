@@ -1,4 +1,4 @@
-import { part } from './part.js';
+import { part } from './part.ts';
 import * as THREE from 'three';
 import { markBattery, partMark } from './partMarks.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -10,7 +10,7 @@ import { decalMesh, MAKER_FOR } from './detail/decals.js';
 import { buildBedBay, buildBedPivots, poseBedStrut, yakBayCleanMaterials } from './yakBay.js';
 import { bayMaterials } from './engineBay.js';
 import { buildYakSpin, addYakFront, addYakCab, addYakDoors, addYakBed, addYakGate, addYakHitch, addYakSplashes } from './yakDetail.js';
-import { YAK_WHEELS, YAK_BED, YAK_DOOR, YAK_DASH, loftTop } from './yakBody.js';
+import { YAK_WHEELS, YAK_BED, YAK_DOOR, YAK_DASH, loftTop } from './yakBody.ts';
 import { buildHandbrake } from './detail/cabControls.js';
 
 // The farm UTV (TODO 99): the Ridgeback Yak 4010, a side-by-side (yakBody.js has the numbers, yakDetail.js the parts),

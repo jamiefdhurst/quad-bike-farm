@@ -13,7 +13,7 @@ import {
   PLOVER_WHEELS, PLOVER_RAKE, forkZ, PLOVER_BARS_AT, PLOVER_FORK, PLOVER_BARS, PLOVER_SEAT, PLOVER_SADDLE_SPRING, PLOVER_TANK, PLOVER_LAMP,
   PLOVER_FRONT_FENDER, PLOVER_REAR_FENDER, PLOVER_FRAME, PLOVER_ENGINE, PLOVER_CARB, PLOVER_TAP, PLOVER_EXHAUST, PLOVER_KICK, PLOVER_PEGS,
   PLOVER_STAND, PLOVER_CARRIER, PLOVER_TAIL, PLOVER_SWITCH,
-} from './ploverBody.js';
+} from './ploverBody.ts';
 
 // The old bike's parts (#38), after a 1949 rigid-frame single: spoked 19 inch wheels with drum brakes, telescopic forks in rubber gaiters, deep
 // valanced fenders, a sprung saddle, a loop of single tube round a naked alloy-and-iron two-stroke, a tapering silencer, a kickstart on the

@@ -14,7 +14,7 @@ import { mesh, rbox, tube, pipe, CHOKE_KNOB, CHOKE_MARK } from './tz65Detail.js'
 import {
   MOWER_WHEELS as W, MOWER_FRAME, MOWER_BONNET, MOWER_GRILLE, MOWER_LAMP, MOWER_FRONT_WING, MOWER_TUB, MOWER_REAR_WING, MOWER_SEAT, MOWER_FOOT, MOWER_DASH,
   MOWER_STEER, MOWER_DECK, MOWER_BOX, MOWER_LEVERS, MOWER_ENGINE,
-} from './mowerBody.js';
+} from './mowerBody.ts';
 
 // The ride-on mower's parts (#76), after an old British garden tractor: ribbed little front tyres and fat turf-tread rears on plain pressed
 // steel rims, a faded bonnet with a grille and a round lamp, a moulded seat with a back, a cutting deck slung underneath with grass caked

@@ -1,4 +1,4 @@
-import { part } from './part.js';
+import { part } from './part.ts';
 import * as THREE from 'three';
 import { markGlass } from './wiperModel.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -6,7 +6,7 @@ import { mergeStatic, rod } from './quadGeometry.js';
 import { treadTyre } from './detail/tread.js';
 import { buildTorModel } from './torModel.js';
 import { buildCragModel } from './cragModel.js';
-import { DEF_WHEELBASE, DEF_TRACK } from './cragBody.js';
+import { DEF_WHEELBASE, DEF_TRACK } from './cragBody.ts';
 
 // The Tor: an old 88-inch pick-up, procedural like the UTV. Ladder chassis on leaf springs and live axles, flat-topped
 // front wings with the headlamps in them, a black grille, the spare wheel on the bonnet, a bumper with the hole for the starting

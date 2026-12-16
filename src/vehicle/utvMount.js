@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { UTV_STAND } from './utvModel.js';
-import { DOOR_READY, DRIVER } from './doorSwing.js';
+import { DOOR_READY, DRIVER } from './doorSwing.ts';
 
 const CLIMB_LIFT = 0.55; // over the sill and onto the bench
 const BED_LIFT = 0.45; // up onto the tailgate from behind

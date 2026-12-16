@@ -1,19 +1,19 @@
 import * as THREE from 'three';
-import { TrailerMotion, DEFAULT_TRAILER_PARAMS } from './trailer.js';
+import { TrailerMotion, DEFAULT_TRAILER_PARAMS } from './trailer.ts';
 import { TRACTOR_GROUND_OFFSET } from './tractorModel.js';
-import { TrailerObstacle, BALE_TRAILER_FOOTPRINT } from './trailerObstacle.js';
+import { TrailerObstacle, BALE_TRAILER_FOOTPRINT } from './trailerObstacle.ts';
 import { TrailerCoat } from '../effects/trailerCoat.ts';
 import { buildTrailerModel, TRAILER_SPEC, trailerStandLocal, poseRamps, rampOpenAngle } from './trailerModel.js';
 import { WoodLoad, WOOD_FLOORS } from '../items/woodLoad.ts';
-import { DEFAULT_LOAD_PARAMS, QuadLoad, rampGeometry, loadPose, canCapture, inWinchReach } from './quadLoad.js';
+import { DEFAULT_LOAD_PARAMS, QuadLoad, rampGeometry, loadPose, canCapture, inWinchReach } from './quadLoad.ts';
 
 const PIN_BACK = 1.5; // the tractor's drawbar pin, metres behind its origin
 
 /**
- * The bale trailer in the yard: its model, its motion (vehicle/trailer.js) and whether it's on the tractor's drawbar. It isn't a
+ * The bale trailer in the yard: its model, its motion (vehicle/trailer.ts) and whether it's on the tractor's drawbar. It isn't a
  * physics body, so it can't flip the tractor or be driven into; it just follows the pin.
  *
- * It also has two ramps (`ramp` 0 stowed to 1 down) and carries one dead quad at a time (`load`, vehicle/quadLoad.js): the quad's body is
+ * It also has two ramps (`ramp` 0 stowed to 1 down) and carries one dead quad at a time (`load`, vehicle/quadLoad.ts): the quad's body is
  * pinned to a pose this works out every frame (`quad.pinned`) and let go again when it comes off.
  */
 export class HayTrailer {
@@ -56,7 +56,7 @@ export class HayTrailer {
 
   ground = (x, z) => this.world.groundHeightAt(x, z); // the drawn ground its wheels roll on, off the 1 m grid (#1782)
 
-  /** Gives it a box the girls' probes can hit (vehicle/trailerObstacle.js). */
+  /** Gives it a box the girls' probes can hit (vehicle/trailerObstacle.ts). */
   addObstacle(physics, RAPIER) {
     this.obstacle = new TrailerObstacle({ physics, RAPIER, footprint: BALE_TRAILER_FOOTPRINT });
     this.obstacle.sync(this.motion);

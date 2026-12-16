@@ -3,7 +3,7 @@
 // that takes days. The tuning, game.bodyAgeParams, stays where the load makes it, as the farm's overnight wear reads it before this is set up.
 
 import { defineFeature } from '../core/feature.ts';
-import { dashClock } from './dashState.js';
+import { dashClock } from './dashState.ts';
 
 interface AgeingUnit {
   bodyAge?: { update(o: object, p: object): void, wear: number };

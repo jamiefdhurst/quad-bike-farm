@@ -1,4 +1,4 @@
-import { part } from './part.js';
+import { part } from './part.ts';
 import * as THREE from 'three';
 import { PART_MAT, box, buildWheel, addJockeyWheel, addChain, addLeafSpring, addUBolts, beam, addGusset, addEye } from './trailerParts.js';
 import { rod } from './quadGeometry.js';

@@ -4,7 +4,7 @@
 // and the end of the build from here.
 
 import * as THREE from 'three';
-import { part } from './part.js';
+import { part } from './part.ts';
 import { add, post, rbox as roundedBox, tube } from './cabModel.js';
 import { addHeadlightBeams, addSignalLamps, addSignalStalk } from './quadModel.js';
 import { mergeStatic } from './quadGeometry.js';

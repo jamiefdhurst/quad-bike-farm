@@ -1,4 +1,4 @@
-// The barn finds as a feature (#1890, from game.js): the rusty quad and the old bike as you bring them back (vehicle/barnFind.js). Their
+// The barn finds as a feature (#1890, from game.js): the rusty quad and the old bike as you bring them back (vehicle/barnFind.ts). Their
 // look follows the jobs, a seized brake or kickstart holds, cranking one before it is ready says why, and the first start smokes and the
 // girls cheer. The logbook is built after the list is set up, so the game is checked on the first frame. Tested on a stand-in game in
 // tests/kitFeatures.test.js.

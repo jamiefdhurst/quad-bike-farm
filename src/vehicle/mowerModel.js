@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { MAT, addHeadlightBeams, addTailLights } from './quadModel.js';
 import { mergeStatic } from './quadGeometry.js';
 import { buildDash, DASH_PLACE } from './dash.js';
-import { MOWER_WHEELS, MOWER_RIDER, MOWER_DASH, MOWER_STEER, MOWER_FOOT } from './mowerBody.js';
+import { MOWER_WHEELS, MOWER_RIDER, MOWER_DASH, MOWER_STEER, MOWER_FOOT } from './mowerBody.ts';
 import { footMarkName } from './footMarks.js';
 import {
   buildMowerSpin, buildMowerHub, addMowerFrame, addMowerBody, addMowerDeck, addMowerBox, addMowerSteering, addMowerLevers, addMowerEngine, addMowerDecals,

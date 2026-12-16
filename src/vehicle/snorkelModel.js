@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { TOR_WING, TOR_SCREEN } from './torBody.js';
+import { TOR_WING, TOR_SCREEN } from './torBody.ts';
 import { partMark } from './partMarks.js';
-import { DEF_WING, DEF_SCREEN } from './cragBody.js';
+import { DEF_WING, DEF_SCREEN } from './cragBody.ts';
 
 // The snorkel's look: a black pipe up the nearside wing, in front of the screen's side, with a bend at the roofline and a scoop facing
 // forward. Hidden until fitted at the bench. The pipe's foot is sunk into the wing's flat top, so it never floats.

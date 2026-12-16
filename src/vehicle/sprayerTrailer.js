@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { TrailerMotion } from './trailer.js';
+import { TrailerMotion } from './trailer.ts';
 import { TrailerCoat } from '../effects/trailerCoat.ts';
 import { TRACTOR_GROUND_OFFSET } from './tractorModel.js';
 import { GROUND_OFFSET } from './quad.js';
-import { TrailerObstacle } from './trailerObstacle.js';
+import { TrailerObstacle } from './trailerObstacle.ts';
 import { canTow, DEFAULT_TIP_TRAILER_PARAMS, TIP_TRAILER_PARAM_RANGES } from './tipTrailer.js';
 import { buildSprayerModel, poseSprayer, SPRAYER_SPEC, SPRAYER_FOOTPRINT } from './sprayerModel.js';
 
@@ -20,7 +20,7 @@ export const SPRAYER_PARAM_RANGES = { ...TIP_TRAILER_PARAM_RANGES, towWeight: [0
 export const SPRAYER_KIT = { build: buildSprayerModel, spec: SPRAYER_SPEC, footprint: SPRAYER_FOOTPRINT, pose: poseSprayer, hitchProxyY: SPRAYER_SPEC.floorY + 0.4 };
 
 /**
- * The sprayer trailer: its model (a tank and a folding boom), its motion (vehicle/trailer.js) and a hitch like the tipping trailer's. Not a
+ * The sprayer trailer: its model (a tank and a folding boom), its motion (vehicle/trailer.ts) and a hitch like the tipping trailer's. Not a
  * physics body: it follows the hitch. The spraying rules are in world/spraying.js; this only moves, poses and hitches. The chain harrows
  * (vehicle/harrowTrailer.js) are the same carrier with another `kit`.
  */

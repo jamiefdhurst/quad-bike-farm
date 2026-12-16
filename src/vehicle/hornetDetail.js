@@ -4,7 +4,7 @@ import { bentTube, loftGeometry, rod } from './quadGeometry.js';
 import { cableGeometry, hoseGeometry } from './detail/cables.js';
 import { partMark } from './partMarks.js';
 import { decalMesh, MAKER_FOR } from './detail/decals.js';
-import { HORNET_NOSE, HORNET_TAIL, HORNET_FACE, HORNET_LAMP, HORNET_VBARS, barAt, hornetCross, HORNET_FOOTREST, HORNET_BUMPER, HORNET_CARB, HORNET_TAP, HORNET_THROTTLE } from './hornetBody.js';
+import { HORNET_NOSE, HORNET_TAIL, HORNET_FACE, HORNET_LAMP, HORNET_VBARS, barAt, hornetCross, HORNET_FOOTREST, HORNET_BUMPER, HORNET_CARB, HORNET_TAP, HORNET_THROTTLE } from './hornetBody.ts';
 
 // The yellow quad's finer parts (TODO 91): the small nose with its lamp and mesh vent, the tail, the footrests, the bumper, and the
 // engine bay that shows (carb, intake, airbox, the choke plunger's housing, the fuel hose, the throttle cable). Each takes the quad's

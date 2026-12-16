@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
-import { DRIP_PARAM_RANGES, CarbDrip } from './carbDrip.js';
+import { DRIP_PARAM_RANGES, CarbDrip } from './carbDrip.ts';
 
 interface Point { x: number; z: number; distanceTo(p: Point): number }
 interface DripUnit {

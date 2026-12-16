@@ -1,4 +1,4 @@
-import { part } from './part.js';
+import { part } from './part.ts';
 import * as THREE from 'three';
 import { partMark } from './partMarks.js';
 import { buildDash } from './dash.js';
@@ -18,7 +18,7 @@ import {
   DEF_WHEELBASE, DEF_TRACK, DEF_END, DEF_SPARE, DEF_FRONT, DEF_WING, DEF_BONNET, DEF_BONNET_E, DEF_SCUTTLE, DEF_SCREEN, DEF_SCREEN_H,
   DEF_SCREEN_TOP_Z, defScreenZ, DEF_DOOR, DEF_CAB, DEF_ROOF, DEF_SIDE_WINDOW, DEF_BACK_DOOR, DEF_HITCH, DEF_DASH, DEF_ARCH, DEF_PLATE,
   DEF_LOAD_FLOOR, DEF_LOAD_SPOTS, DEF_LOAD_PROXY,
-} from './cragBody.js';
+} from './cragBody.ts';
 
 // The 200TDi: a 90 station wagon at its real size (TODO 100), built from cragBody.js's numbers after the photos. Driven by Quad
 // through the same named parts as the Tor's (torModel.js: steeringColumn > handlebars, dash, gearLever, transferKnob, diffLockKnob,
