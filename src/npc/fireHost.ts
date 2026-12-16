@@ -100,9 +100,9 @@ export class FireHost {
   hinted = false;
 
   /** Makes the fire, its view, its log seats and the brushwood, puts them on the game, and adds E at each heap and at the ring. */
-  constructor(target: object) {
-    if (!isFireGame(target)) throw new Error('the bonfire needs the world, the girls and the interaction');
-    const g = target;
+  constructor(game: object) {
+    if (!isFireGame(game)) throw new Error('the bonfire needs the world, the girls and the interaction');
+    const g = game;
     this.game = g;
     const L = g.world.layout;
     const params = { ...DEFAULT_BONFIRE_PARAMS };
@@ -197,9 +197,9 @@ export class FireHost {
   /** One of the girls nearest the fire says something about it (npc/fireLines.js). */
   say(key: string): void {
     const s = this.game.world.layout.bonfire;
-    const d = (g: FireGirl): number => Math.hypot(g.root.position.x - s.x, g.root.position.z - s.z);
-    const c = this.game.companions.filter((g) => g.availability().canRemark && d(g) < 40).sort((a, b) => d(a) - d(b))[0];
-    c?.voice.say(key);
+    const d = (girl: FireGirl): number => Math.hypot(girl.root.position.x - s.x, girl.root.position.z - s.z);
+    const nearest = this.game.companions.filter((girl) => girl.availability().canRemark && d(girl) < 40).sort((a, b) => d(a) - d(b))[0];
+    nearest?.voice.say(key);
   }
 
   /** The girl you'd sit by the fire with: the nearest free one close enough, with the fire blazing and a log free. */

@@ -55,9 +55,9 @@ const ASKS = ['scene', 'world', 'units', 'bigs', 'audioHub', 'interaction', 'cam
 const isKitGame = (g: object): g is KitGame => ASKS.every((n) => n in g);
 
 /** Builds the hose, the winch, the chains and the rope onto the game, then the places each is kept. */
-export function setUpTowKit(target: object): void {
-  if (!isKitGame(target)) throw new Error('the tow kit needs the quads, the tractors and the interaction');
-  const g = target;
+export function setUpTowKit(game: object): void {
+  if (!isKitGame(game)) throw new Error('the tow kit needs the quads, the tractors and the interaction');
+  const g = game;
   const L = g.world.layout;
   // A hosepipe for washing the mud off.
   g.hose = new Hose({ scene: g.scene, world: g.world, position: L.hose, yaw: L.hose.yaw });

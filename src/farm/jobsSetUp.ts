@@ -101,10 +101,9 @@ const ASKS = [
   'specsById', 'shed', 'date', 'audioHub', 'hud', 'feedBucket', 'interaction', 'handsFull', 'player', 'refreshMarketViews', 'saySomethingAboutMoney',
 ];
 const isJobsGame = (g: object): g is JobsGame => ASKS.every((n) => n in g);
-const jobsGame = (target: object): JobsGame => {
-  if (!isJobsGame(target)) throw new Error('the farm jobs need the farm, the tractor, the market and the interaction');
-  return target;
-};
+function assertJobsGame(game: object): asserts game is JobsGame {
+  if (!isJobsGame(game)) throw new Error('the farm jobs need the farm, the tractor, the market and the interaction');
+}
 /** What the boards read that the jobs made: there, or the load is out of order. */
 const made = <T>(x: T | undefined, what: string): T => {
   if (x === undefined) throw new Error(`the boards need ${what} made first`);
@@ -112,8 +111,9 @@ const made = <T>(x: T | undefined, what: string): T => {
 };
 
 /** The farm jobs: the chalkboard on the barn door lists today's, and the muck job is forked into the tipping trailer (world/farmJobs.js). */
-export function setUpFarmJobs(target: object): void {
-  const g = jobsGame(target);
+export function setUpFarmJobs(game: object): void {
+  assertJobsGame(game);
+  const g = game;
   const muckParams = { ...DEFAULT_MUCK_PARAMS };
   g.muckParams = muckParams;
   g.muck = new MuckLoad(muckParams);
@@ -172,8 +172,9 @@ function setUpMowing(g: JobsGame): void {
 }
 
 /** Pay for each job ticked off, the neighbours' ads, the money tin, the catalogue, the rosettes, the calendar and the cork board, and E at each board. */
-export function setUpBoards(target: object): void {
-  const g = jobsGame(target);
+export function setUpPayAndNotices(game: object): void {
+  assertJobsGame(game);
+  const g = game;
   const board = made(g.jobBoard, 'the job board');
   const jobBoardView = made(g.jobBoardView, "the job board's view");
   // Each farm job ticked off pays (farm/classifieds.js); the neighbours' ads for vehicles are pinned up on the odd day, on the board beside the chalkboards.

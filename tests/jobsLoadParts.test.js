@@ -11,7 +11,7 @@ import { setUpTowKit } from '../src/items/towKit.ts';
 import { setUpToolbox, setUpBench, setUpBenchKit, addBenchPrompts } from '../src/workshop/benchKit.ts';
 import { FireHost } from '../src/npc/fireHost.ts';
 import { DayEndHost } from '../src/farm/endOfDayHost.ts';
-import { setUpFarmJobs, setUpBoards } from '../src/farm/jobsSetUp.ts';
+import { setUpFarmJobs, setUpPayAndNotices } from '../src/farm/jobsSetUp.ts';
 
 // The jobs' blocks of Game.load and the methods that served them (#1890, last line: jobs), each on a stand-in game: refuelling, the tow kit,
 // the bench and its kit, the bonfire, the end of the day, the farm's jobs and the boards. What each builds from its models is stubbed (the
@@ -388,14 +388,14 @@ describe('the farm jobs and the boards (jobsSetUp.ts)', () => {
     expect(g.jobBoard.lines().map((l) => l.id)).toEqual(['harrow', 'spray', 'feed']);
     expect(g.fireHost).toBeInstanceOf(FireHost);
     expect(names().slice(0, 3)).toEqual(['MuckView', 'TractorWorkHost', 'BonfireView']); // the muck, the tractor's tools, then the fire, as the load had them
-    setUpBoards(g);
+    setUpPayAndNotices(g);
     expect(g.market.ads.map((a) => [a.specId, a.price])).toEqual([['hornet', 390]]);
   });
 
   it('pays for a job ticked off, and puts E on each board', () => {
     const g = jobsGame();
     setUpFarmJobs(g);
-    setUpBoards(g);
+    setUpPayAndNotices(g);
     g.jobBoard.onComplete('harrow');
     expect(g.market.earn).toHaveBeenCalledWith(DEFAULT_MARKET_PARAMS.jobPay);
     expect(g.hud.toasts.at(-1)).toMatch(new RegExp(`^\\+£${DEFAULT_MARKET_PARAMS.jobPay} for the job: `));

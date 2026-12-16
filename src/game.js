@@ -227,7 +227,10 @@ import { unitStream } from './farm/secondBigs.js';
 import { VehicleDeal } from './farm/vehicleDeal.ts';
 import { FarmKeeper } from './farm/farmKeeper.ts';
 import { FarmMarket } from './farm/farmMarket.ts';
-import { setUpFarmJobs, setUpBoards } from './farm/jobsSetUp.ts';
+import { setUpFarmJobs, setUpPayAndNotices } from './farm/jobsSetUp.ts';
+import { SprayerTrailer, SPRAYER_PARAM_RANGES } from './vehicle/sprayerTrailer.js';
+import { HarrowTrailer, DEFAULT_HARROW_TRAILER_PARAMS, HARROW_TRAILER_PARAM_RANGES } from './vehicle/harrowTrailer.js';
+>>>>>>> 3c46f6c3 (Let the names check read the moved load blocks as handed the game, and name the boards' set-up for what it does)
 import { Interaction } from './interaction/interaction.js';
 import { cueFor } from './interaction/feedback.js';
 import { normalisePrompt } from './interaction/prompt.js';
@@ -717,7 +720,7 @@ export class Game {
     addBenchPrompts(this); // E at the workbench, at her asking for a hand there, and at the logbook
 
     setUpFarmJobs(this); // the muck, the tractor's tools, the bonfire, the field work, the board and its jobs, and the lawns (farm/jobsSetUp.ts)
-    setUpBoards(this); // the pay, the ads, the money tin, the catalogue, the rosettes, the calendar and the cork board, and E at each
+    setUpPayAndNotices(this); // the pay, the ads, the money tin, the catalogue, the rosettes, the calendar and the cork board, and E at each
     addRecordsReading(this); // the records on the chalkboard, read up close (npc/contestsHost.ts)
 
     for (const what of ['you', 'goggles']) {

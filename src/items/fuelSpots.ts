@@ -51,9 +51,9 @@ function tankPrompt(can: HeldCan, empty: string, filling: string): { text: strin
 }
 
 /** Builds the tanks and the cans onto the game. `random` is the day's own stream, which the cans' spots draw from where the load always drew them. */
-export function setUpFuel(target: object, random: () => number): void {
-  if (!isFuelGame(target)) throw new Error('refuelling needs the scene, the physics, the world and the interaction');
-  const g = target;
+export function setUpFuel(game: object, random: () => number): void {
+  if (!isFuelGame(game)) throw new Error('refuelling needs the scene, the physics, the world and the interaction');
+  const g = game;
   const L = g.world.layout;
   // The petrol tank keeps its own label colours: `paper` and `ink` unset, as they always were.
   const fuelTank: { proxy: object } = new FuelTank({ scene: g.scene, physics: g.physics, RAPIER: g.RAPIER, world: g.world, position: L.fuelTank, yaw: L.fuelTank.yaw, paper: undefined, ink: undefined });

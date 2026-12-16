@@ -68,10 +68,9 @@ interface BenchGame {
 }
 const ASKS = ['scene', 'world', 'seed', 'units', 'interaction', 'camera', 'handsFull', 'companions', 'achievements', 'nearBench'];
 const isBenchGame = (g: object): g is BenchGame => ASKS.every((n) => n in g);
-const benchGame = (target: object): BenchGame => {
-  if (!isBenchGame(target)) throw new Error('the bench needs the scene, the world, the quads and the interaction');
-  return target;
-};
+function assertBenchGame(game: object): asserts game is BenchGame {
+  if (!isBenchGame(game)) throw new Error('the bench needs the scene, the world, the quads and the interaction');
+}
 /** What a later call reads that an earlier one made: there, or the load is out of order. */
 const made = <T>(x: T | undefined, what: string): T => {
   if (x === undefined) throw new Error(`the bench's kit needs ${what} made first`);
@@ -79,8 +78,9 @@ const made = <T>(x: T | undefined, what: string): T => {
 };
 
 /** A toolbox up on the barn workbench, for tinkering with the quads (workshop.js), with the workshop's psi tuning handed to every quad's tyres. */
-export function setUpToolbox(target: object): void {
-  const g = benchGame(target);
+export function setUpToolbox(game: object): void {
+  assertBenchGame(game);
+  const g = game;
   const L = g.world.layout;
   const toolbox: ToolboxLike = new Toolbox({ scene: g.scene, world: g.world, position: L.toolbox, yaw: L.toolbox.yaw });
   g.toolbox = toolbox;
@@ -95,8 +95,9 @@ export function setUpToolbox(target: object): void {
 }
 
 /** The bench and Amy's logbook on it, the parts rack, a girl working on a quad at the bench and the girls' phones ringing (npc/girlBench.js, npc/phoneCalls.js). */
-export function setUpBench(target: object): void {
-  const g = benchGame(target);
+export function setUpBench(game: object): void {
+  assertBenchGame(game);
+  const g = game;
   const bench: Proxied & { params: object, prompt(): unknown, open(): void } = new Bench(g);
   g.bench = bench;
   g.notebook = new Notebook(g); // Amy's logbook, on the bench
@@ -113,8 +114,9 @@ export function setUpBench(target: object): void {
 }
 
 /** The jump leads on the bench, the tools and the power, the farm map on M, and E to pick up the hose, the leads and the toolbox. */
-export function setUpBenchKit(target: object): void {
-  const g = benchGame(target);
+export function setUpBenchKit(game: object): void {
+  assertBenchGame(game);
+  const g = game;
   const L = g.world.layout;
   const hose = made(g.hose, 'the hose');
   const toolbox = made(g.toolbox, 'the toolbox');
@@ -158,8 +160,9 @@ export function setUpBenchKit(target: object): void {
 }
 
 /** E at the workbench (jobs on a quad parked in the painted bay, workshop/bench.js), at her asking for a hand there, and at the logbook. */
-export function addBenchPrompts(target: object): void {
-  const g = benchGame(target);
+export function addBenchPrompts(game: object): void {
+  assertBenchGame(game);
+  const g = game;
   const bench = made(g.bench, 'the bench');
   const tools = made(g.tools, 'the tools');
   const power = made(g.power, 'the power');

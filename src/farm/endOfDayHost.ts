@@ -122,9 +122,9 @@ export class DayEndHost {
   recapClock = 0;
 
   /** Makes the fade, the card, the day's events and the kept stories, puts them on the game, and adds E at the calendar. */
-  constructor(target: object) {
-    if (!isDayGame(target)) throw new Error('the end of the day needs the farm, the calendar and the girls');
-    const g = target;
+  constructor(game: object) {
+    if (!isDayGame(game)) throw new Error('the end of the day needs the farm, the calendar and the girls');
+    const g = game;
     this.game = g;
     g.dayFade = this.fade = new DayFade();
     g.dayRecap = this.card = new DayRecap();
