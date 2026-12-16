@@ -210,7 +210,7 @@ export async function pressPrompts({ wait, leftOut }) {
     else if (g.leads.held) g.tools.putLeadsDown();
     else if (g.bottles.some((b) => b.held)) g.tools.putInFront(g.bottles.find((b) => b.held));
     else if (g.feedBucket.held) g.tools.putFeedBucketDown();
-    else if (g.heldBrushwood) g.putBrushwoodDown();
+    else if (g.heldBrushwood) g.fireHost.putDown();
     else if (g.heldWood) g.tractorWork.putWoodDown();
     else if (g.power.heldBattery()) g.power.putBatteryDown();
     else if (g.toolBoard?.held) g.toolBoard.putDown();

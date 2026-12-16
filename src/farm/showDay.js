@@ -137,6 +137,7 @@ export function slowRace(rnd, p = DEFAULT_SHOW_PARAMS) {
 /**
  * The whole show. `entries` are the farm's own: [{ id ('you', 'amy' or 'jess'), name, label, quad (the condition judgeQuad reads) }], with
  * yours first. The ranking puts every entry and the rivals in order of marks; a tie goes to you, then the girls, then the rivals.
+ * @param {{ entries?: { id: string, name: string, label: string, quad: object }[], farmSeed: number, date: Date, rnd: number, p?: typeof DEFAULT_SHOW_PARAMS }} show
  */
 export function runShow({ entries = [], farmSeed, date, rnd, p = DEFAULT_SHOW_PARAMS }) {
   const rivals = rivalEntries(farmSeed, date, p);

@@ -1,0 +1,206 @@
+// The barn's workbench and the kit on and around it (#1890, from Game.load): the toolbox and the workshop, the bench with Amy's logbook, the
+// parts rack, a girl working at the bench and the girls' phones, the jump leads, the tools and the power, the farm map, and E at each. Four
+// calls, each where its block was in the load, as what comes between them (the feature list, the tow kit, the drawbars and the racks) must
+// still run between them. What each builds goes on the game, where the frame, the chooser, the panel and the save read it. Tested on a
+// stand-in game in tests/jobsLoadParts.test.js.
+
+import { createRandom } from '../core/random.ts';
+import { registerTuning, TUNE } from '../core/tuning.ts';
+import { Toolbox } from '../items/toolbox.js';
+import { JumpLeads } from '../items/jumpLeads.js';
+import { ToolsHost } from '../items/toolsHost.js';
+import { PowerHost } from '../items/powerHost.js';
+import { GirlBench, GIRL_BENCH_PARAM_RANGES, ASK_PROMPT } from '../npc/girlBench.js';
+import { PhoneCalls, PHONE_PARAM_RANGES } from '../npc/phoneCalls.js';
+import { MapView } from '../hud/mapView.js';
+import { farmMapFeatures, DEFAULT_MAP_PARAMS, MAP_PARAM_RANGES } from '../hud/farmMap.js';
+import { Workshop } from './workshop.js';
+import { Bench } from './bench.js';
+import { Notebook } from './notebook.js';
+import { SparesShelf } from './sparesShelf.js';
+
+interface Spot { x: number; z: number; yaw: number; lift?: number }
+
+/** Something on the bench or about the yard you look at and press E on. */
+interface Proxied { proxy: object }
+interface Held extends Proxied { held: boolean; pickUp(camera: object): void }
+/** The toolbox: `carried` is set while a girl carries it off (a prank, or tidying up). */
+interface ToolboxLike extends Held { carried?: boolean; model: { position: { y: number } } }
+
+/** A quad's tyres and physics, which the workshop's psi tuning is handed to. */
+interface TunedUnit { quad: { tyres: { tune?: object }, physics: { tyres?: object, applyParams(): void } } }
+
+interface GirlAtBench {
+  p: { helpRange: number };
+  asking: { type: 'spanner' | 'torch', girl: string } | null;
+  spares?: unknown;
+  help(): void;
+}
+
+/** The game, as the bench and its kit read it. The fields they make are optional, as they are not there until they have made them. */
+interface BenchGame {
+  scene: object;
+  world: { layout: { toolbox: Spot, benchLeads: Spot, bench: { height: number } }, fields: unknown, track: unknown };
+  seed: number;
+  units: TunedUnit[];
+  interaction: { add(o: object): void };
+  camera: object;
+  handsFull: boolean;
+  companions: { character: { id: string }, name: string }[];
+  achievements: { note(id: string): void };
+  logStack?: { count: number } | null;
+  hose?: Held;
+  rackLoads?: { onRack(item: object): boolean };
+  nearBench(range: number): boolean;
+  toolbox?: ToolboxLike;
+  workshop?: { params: object };
+  bench?: Proxied & { params: object, prompt(): unknown, open(): void };
+  notebook?: Proxied & { prompt(): unknown, open(): void };
+  sparesShelf?: { spares: unknown };
+  spares?: unknown;
+  girlBench?: GirlAtBench;
+  phoneCalls?: object;
+  leads?: Held & { model: { position: { y: number } } };
+  tools?: { benchItem(): { name: string } | null, putOnBench(item: object): void };
+  power?: { setUpBatteries(): void, setUpGenerator(): void, heldBattery(): unknown };
+  mapParams?: object;
+  farmMap?: object;
+}
+const ASKS = ['scene', 'world', 'seed', 'units', 'interaction', 'camera', 'handsFull', 'companions', 'achievements', 'nearBench'];
+const isBenchGame = (g: object): g is BenchGame => ASKS.every((n) => n in g);
+function assertBenchGame(game: object): asserts game is BenchGame {
+  if (!isBenchGame(game)) throw new Error('the bench needs the scene, the world, the quads and the interaction');
+}
+/** What a later call reads that an earlier one made: there, or the load is out of order. */
+const made = <T>(x: T | undefined, what: string): T => {
+  if (x === undefined) throw new Error(`the bench's kit needs ${what} made first`);
+  return x;
+};
+
+/** A toolbox up on the barn workbench, for tinkering with the quads (workshop.js), with the workshop's psi tuning handed to every quad's tyres. */
+export function setUpToolbox(game: object): void {
+  assertBenchGame(game);
+  const g = game;
+  const L = g.world.layout;
+  const toolbox: ToolboxLike = new Toolbox({ scene: g.scene, world: g.world, position: L.toolbox, yaw: L.toolbox.yaw });
+  g.toolbox = toolbox;
+  toolbox.model.position.y += L.toolbox.lift ?? 0; // up on the barn workbench
+  const workshop: { params: object } = new Workshop(g);
+  g.workshop = workshop;
+  for (const unit of g.units) {
+    unit.quad.tyres.tune = workshop.params; // the psi effects stay tunable under Toolbox in the Tune tab
+    unit.quad.physics.tyres = unit.quad.tyres;
+    unit.quad.physics.applyParams();
+  }
+}
+
+/** The bench and Amy's logbook on it, the parts rack, a girl working on a quad at the bench and the girls' phones ringing (npc/girlBench.js, npc/phoneCalls.js). */
+export function setUpBench(game: object): void {
+  assertBenchGame(game);
+  const g = game;
+  const bench: Proxied & { params: object, prompt(): unknown, open(): void } = new Bench(g);
+  g.bench = bench;
+  g.notebook = new Notebook(g); // Amy's logbook, on the bench
+  const shelf: { spares: unknown } = new SparesShelf(g); // the parts rack on the barn wall: plugs, tubes, belts, jets and pistons, which run out (workshop/spares.js)
+  g.sparesShelf = shelf;
+  g.spares = shelf.spares;
+  const girlBench: GirlAtBench = new GirlBench(undefined, bench.params, createRandom(g.seed ^ 0x2b3c)); // a girl working on a quad at the bench
+  g.girlBench = girlBench;
+  registerTuning(TUNE.items, 'Girl at the bench', girlBench.p, GIRL_BENCH_PARAM_RANGES);
+  girlBench.spares = g.spares;
+  const phones: { p: object } = new PhoneCalls(undefined, createRandom(g.seed ^ 0x7e1f)); // a girl's phone ringing
+  g.phoneCalls = phones;
+  registerTuning(TUNE.items, 'Phone calls', phones.p, PHONE_PARAM_RANGES);
+}
+
+/** The jump leads on the bench, the tools and the power, the farm map on M, and E to pick up the hose, the leads and the toolbox. */
+export function setUpBenchKit(game: object): void {
+  assertBenchGame(game);
+  const g = game;
+  const L = g.world.layout;
+  const hose = made(g.hose, 'the hose');
+  const toolbox = made(g.toolbox, 'the toolbox');
+  g.interaction.add({
+    target: hose.proxy,
+    isAvailable: () => !g.handsFull,
+    prompt: () => 'Pick up the hose',
+    feedback: 'pickUp',
+    interact: () => hose.pickUp(g.camera),
+  });
+  // Jump leads, for a flat battery: a running quad charges it.
+  const leads: Held & { model: { position: { y: number } } } = new JumpLeads({ scene: g.scene, world: g.world, position: L.benchLeads, yaw: L.benchLeads.yaw });
+  g.leads = leads;
+  leads.model.position.y += L.bench.height; // they start on the workbench
+  g.tools = new ToolsHost(g); // putting the bottles and tools down, the dipstick, the bench's places (items/toolsHost.js)
+  const power: { setUpBatteries(): void, setUpGenerator(): void, heldBattery(): unknown } = new PowerHost(g); // the batteries, the charger, the booster pack and the generator
+  g.power = power;
+  power.setUpBatteries();
+  power.setUpGenerator();
+  // The farm map on M (hud/farmMap.js, mapView.js).
+  const mapParams = { ...DEFAULT_MAP_PARAMS };
+  g.mapParams = mapParams;
+  registerTuning(TUNE.world, 'Map', mapParams, MAP_PARAM_RANGES);
+  g.farmMap = new MapView(document.getElementById('hud'), farmMapFeatures(L, g.world.fields, g.world.track), mapParams, { woodpile: () => g.logStack?.count });
+  g.interaction.add({
+    target: leads.proxy,
+    priority: 1, // they lie on the bench, whose box would otherwise be hit first
+    isAvailable: () => !g.handsFull && !leads.held,
+    prompt: () => 'Pick up the jump leads',
+    feedback: 'pickUp',
+    interact: () => leads.pickUp(g.camera),
+  });
+  g.interaction.add({
+    target: toolbox.proxy,
+    priority: 1, // it sits on the bench, whose box would otherwise be hit first
+    isAvailable: () => !g.handsFull && !toolbox.carried && !made(g.rackLoads, 'the racks').onRack(toolbox),
+    prompt: () => 'Pick up the toolbox',
+    feedback: 'pickUp',
+    interact: () => toolbox.pickUp(g.camera),
+  });
+}
+
+/** E at the workbench (jobs on a quad parked in the painted bay, workshop/bench.js), at her asking for a hand there, and at the logbook. */
+export function addBenchPrompts(game: object): void {
+  assertBenchGame(game);
+  const g = game;
+  const bench = made(g.bench, 'the bench');
+  const tools = made(g.tools, 'the tools');
+  const power = made(g.power, 'the power');
+  const girlBench = made(g.girlBench, 'the girl at the bench');
+  const notebook = made(g.notebook, 'the logbook');
+  g.interaction.add({
+    target: bench.proxy,
+    isAvailable: () => !g.handsFull || !!tools.benchItem() || !!power.heldBattery(), // a battery in your hands is fitted from the bench's job list
+    prompt: () => {
+      const item = tools.benchItem();
+      return item ? `Put the ${item.name} back on the bench` : bench.prompt();
+    },
+    feedback: () => (tools.benchItem() ? 'putDown' : 'paper'),
+    interact: () => {
+      const item = tools.benchItem();
+      if (item) return tools.putOnBench(item);
+      g.achievements.note('bench');
+      bench.open();
+    },
+  });
+  // Her asking for a hand at the bench (npc/girlBench.js): the spanner, or the torch.
+  g.interaction.add({
+    target: bench.proxy,
+    priority: 2,
+    isAvailable: () => !!girlBench.asking && g.nearBench(girlBench.p.helpRange),
+    prompt: () => {
+      const ask = girlBench.asking;
+      return ask ? ASK_PROMPT[ask.type].replace('{name}', g.companions.find((c) => c.character.id === ask.girl)?.name ?? 'her') : '';
+    },
+    feedback: 'own',
+    interact: () => girlBench.help(),
+  });
+  g.interaction.add({
+    target: notebook.proxy,
+    priority: 1, // it lies on the bench, whose box would otherwise be hit first
+    isAvailable: () => !g.handsFull,
+    prompt: () => notebook.prompt(),
+    feedback: 'paper',
+    interact: () => notebook.open(),
+  });
+}

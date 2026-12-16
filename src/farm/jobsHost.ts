@@ -1,0 +1,221 @@
+// The day's jobs and the boards in the barn (#1890, from Game.load): the muck job, the tractor's bale spike and log splitter, the bonfire, the
+// field work, the chalkboard and the jobs dealt onto it, the lawns to mow, then the pay for a job done, the neighbours' ads, the money tin, the
+// catalogue, the rosettes, the wall calendar and the cork board, and E at each board. Two calls, each where its block was in the load, in the
+// order they always ran; what they build goes on the game, where the frame, the save, the chooser and the panel read it. Tested on a
+// stand-in game in tests/jobsLoadParts.test.js.
+
+import { createRandom } from '../core/random.ts';
+import { registerTuning, TUNE } from '../core/tuning.ts';
+import { jobsFor, MuckLoad, DEFAULT_MUCK_PARAMS, MUCK_PARAM_RANGES, JobBoard, DEFAULT_JOB_BOARD_PARAMS, JOB_BOARD_PARAM_RANGES, availableJobs, feedWanted } from '../world/farmJobs.js';
+import { JobBoardView } from '../world/jobBoard.js';
+import { FarmJobsHost } from '../world/farmJobsHost.js';
+import { FieldWorkHost } from '../world/fieldWorkHost.js';
+import { MuckView } from '../world/muckView.js';
+import { DEFAULT_HAY_PARAMS, STACK_CAPACITY } from '../world/haymaking.js';
+import { sprayWanted } from '../world/spraying.js';
+import { harrowWanted } from '../world/harrowing.js';
+import { MowHost } from '../world/mowHost.js';
+import { MowGrid, DEFAULT_MOW_PARAMS, MOW_PARAM_RANGES, lawnPlots } from '../world/mowing.js';
+import { MowView } from '../world/mowView.js';
+import { ClassifiedsView } from '../world/classifiedsView.js';
+import { MoneyTinView } from '../world/moneyTinView.js';
+import { TrophyShelf } from '../world/trophyShelf.js';
+import { WallCalendar } from '../world/wallCalendar.js';
+import { createSurfaceSampler } from '../audio/rideEvents.js';
+import { CoinAudio } from '../audio/coinAudio.js';
+import { TractorWorkHost } from '../items/tractorWorkHost.js';
+import { FEED_BUCKET_PARAM_RANGES } from '../items/feedBucket.js';
+import { FireHost } from '../npc/fireHost.ts';
+import { ShedView } from '../workshop/shedView.js';
+import { PhotoHost } from '../photos/photoHost.js';
+import { MarketTalk, DEFAULT_MARKET_TALK_PARAMS, MARKET_TALK_RANGES } from './marketTalk.js';
+import { dealAds, type DEFAULT_MARKET_PARAMS } from './classifieds.js';
+import { DayEndHost } from './endOfDayHost.ts';
+
+/** A board you look at and press E on. */
+interface Board { proxy: object; prompt(): unknown; open(): void }
+
+interface Jobs {
+  jobs: Record<string, { chalk?: string } | undefined>;
+  onComplete?: (id: string) => void;
+  has(id: string): boolean;
+  add(id: string, job: unknown): void;
+}
+
+/** The game, as the jobs and the boards read it. The fields they make are optional, as they are not there until they have made them. */
+interface JobsGame {
+  scene: object;
+  world: { layout: object, heightAt(x: number, z: number): number };
+  seed: number;
+  farmSeed: number;
+  farm: { day: number, save?: { hay?: { stacked?: number }, spray?: unknown, harrow?: unknown, mowing?: unknown } | null };
+  tipTrailer: { tub: unknown };
+  bigs: { unitOf(kind: string): unknown };
+  siloRect?: unknown;
+  baleRig?: { yard: { countIn(rect: unknown): number } }; // made by the tractor's bale spike, below
+  spikeParams?: { balesNeeded: number };
+  logStack?: { roomForJob(): boolean, startJob(): void } | null;
+  records: unknown;
+  challenges: unknown;
+  market: { ads?: unknown, bought: object[], purse: number, earn(n: number): void };
+  marketParams: typeof DEFAULT_MARKET_PARAMS;
+  specsById: object;
+  shed: unknown;
+  date: Date;
+  audioHub: object;
+  hud: { toast(text: string, seconds?: number): void };
+  feedBucket: { params: object };
+  interaction: { add(o: object): void };
+  handsFull: boolean;
+  player: { isRiding: boolean };
+  refreshMarketViews(): void;
+  saySomethingAboutMoney(situation: string, o?: { chance?: number }): unknown;
+  muckParams?: object;
+  muck?: object;
+  muckView?: object;
+  tractorWork?: { setUpBaleSpike(): void, setUpLogSplitter(): void };
+  fireHost?: FireHost;
+  fieldWork?: { setUpHay(): void, setUpSpraying(): void, setUpHarrowing(): void };
+  farmJobs?: { setUpServiceJob(): void, setUpSnowJob(): void };
+  jobBoardParams?: { feedChance: number };
+  jobBoard?: Jobs;
+  jobDefs?: object;
+  jobBoardView?: Board;
+  mowParams?: object;
+  mowGrid?: object;
+  mowView?: object;
+  mow?: object;
+  classifiedsView?: Board;
+  moneyTin?: Board & { position: unknown };
+  coinAudio?: { chink(volume: number): void };
+  shedView?: Board;
+  marketTalkParams?: { jobPaidChance: number };
+  marketTalk?: object;
+  trophyShelf?: object;
+  wallCalendar?: object;
+  photos?: object;
+  dayEnd?: DayEndHost;
+}
+const ASKS = [
+  'scene', 'world', 'seed', 'farmSeed', 'farm', 'tipTrailer', 'bigs', 'records', 'challenges', 'market', 'marketParams',
+  'specsById', 'shed', 'date', 'audioHub', 'hud', 'feedBucket', 'interaction', 'handsFull', 'player', 'refreshMarketViews', 'saySomethingAboutMoney',
+];
+const isJobsGame = (g: object): g is JobsGame => ASKS.every((n) => n in g);
+function assertJobsGame(game: object): asserts game is JobsGame {
+  if (!isJobsGame(game)) throw new Error('the farm jobs need the farm, the tractor, the market and the interaction');
+}
+/** What the boards read that the jobs made: there, or the load is out of order. */
+const made = <T>(x: T | undefined, what: string): T => {
+  if (x === undefined) throw new Error(`the boards need ${what} made first`);
+  return x;
+};
+
+/** The farm jobs: the chalkboard on the barn door lists today's, and the muck job is forked into the tipping trailer (world/farmJobs.js). */
+export function setUpFarmJobs(game: object): void {
+  assertJobsGame(game);
+  const g = game;
+  const muckParams = { ...DEFAULT_MUCK_PARAMS };
+  g.muckParams = muckParams;
+  g.muck = new MuckLoad(muckParams);
+  g.muckView = new MuckView({ scene: g.scene, tub: g.tipTrailer.tub, heightAt: (x: number, z: number) => g.world.heightAt(x, z), random: createRandom(g.seed ^ 0x3a9c) });
+  const tractorWork: { setUpBaleSpike(): void, setUpLogSplitter(): void } = new TractorWorkHost(g); // the bale spike and the log splitter on the tractor
+  g.tractorWork = tractorWork;
+  tractorWork.setUpBaleSpike();
+  tractorWork.setUpLogSplitter();
+  g.fireHost = new FireHost(g); // the bonfire, the brushwood and the girls' sit by it
+  const fieldWork: { setUpHay(): void, setUpSpraying(): void, setUpHarrowing(): void } = new FieldWorkHost(g); // spraying, harrowing and making hay
+  g.fieldWork = fieldWork;
+  const farmJobs: { setUpServiceJob(): void, setUpSnowJob(): void } = new FarmJobsHost(g); // ticking jobs off the board, the muck, logs, silage and service jobs
+  g.farmJobs = farmJobs;
+  const params = { ...DEFAULT_JOB_BOARD_PARAMS };
+  g.jobBoardParams = params;
+  // The silage job needs the tractor, and enough bales still out of the barn for it to be worth asking.
+  const save = g.farm.save;
+  const hayStacked = Math.max(0, save?.hay?.stacked ?? 0);
+  const jobIds: string[] = availableJobs(g.world.layout)
+    .filter((id: string) => id !== 'feed') // not drawn from the pool: it is dealt on its own chance below, and goes on top of the day's two
+    .filter((id: string) => id !== 'clearSnow') // nor this: it goes on top on a morning under snow (farmJobsHost.setUpSnowJob)
+    .filter((id: string) => id !== 'silage' || (!!g.bigs.unitOf('tractor') && !!g.siloRect && made(g.baleRig, 'the bale spike').yard.countIn(g.siloRect) < made(g.spikeParams, 'the bale spike').balesNeeded))
+    .filter((id: string) => id !== 'logs' || (!!g.logStack && g.logStack.roomForJob())) // the log job needs the tractor and room on the stack
+    .filter((id: string) => id !== 'spray' || sprayWanted(save?.spray, g.farm.day)) // a sprayed field stays off the board for a few days
+    .filter((id: string) => id !== 'harrow' || harrowWanted(save?.harrow, g.farm.day)) // and a harrowed one
+    .filter((id: string) => id !== 'hay' || (!!g.bigs.unitOf('tractor') && !!g.siloRect && hayStacked + DEFAULT_HAY_PARAMS.balesNeeded <= STACK_CAPACITY)); // the hay needs the tractor and room in the barn
+  const defs = jobsFor(g.world.layout); // the chalkboard's words name each job's field on the new farm
+  g.jobDefs = defs;
+  const board: Jobs = new JobBoard({ ids: jobIds, random: createRandom(g.seed ^ 0x7ab0), params, jobs: defs });
+  g.jobBoard = board;
+  if (board.has('logs')) g.logStack?.startJob();
+  if (feedWanted(createRandom((g.farmSeed ^ Math.imul(g.farm.day + 1, 0x85ebca6b)) >>> 0), params.feedChance)) board.add('feed', defs.feed);
+  farmJobs.setUpServiceJob();
+  farmJobs.setUpSnowJob();
+  g.jobBoardView = new JobBoardView({ game: g, board, records: g.records, challenges: g.challenges });
+  fieldWork.setUpHay();
+  setUpMowing(g);
+  fieldWork.setUpSpraying();
+  fieldWork.setUpHarrowing();
+}
+
+/** The lawns the ride-on mower cuts and the stripes it leaves (world/mowing.js, world/mowView.js), if this farm has lawns. */
+function setUpMowing(g: JobsGame): void {
+  const plots = lawnPlots(g.world.layout);
+  if (!plots.length) return;
+  const params = { ...DEFAULT_MOW_PARAMS };
+  g.mowParams = params;
+  const grid = new MowGrid(plots, params);
+  g.mowGrid = grid;
+  grid.restore(g.farm.save?.mowing, g.farm.day);
+  const view = new MowView({ scene: g.scene, grid, heightAt: (x: number, z: number) => g.world.heightAt(x, z), params });
+  g.mowView = view;
+  view.refresh(g.farm.day);
+  g.mow = new MowHost(g, { grid, params, surfaceAt: createSurfaceSampler(g.world), view });
+  registerTuning(TUNE.world, 'Mowing', params, MOW_PARAM_RANGES);
+}
+
+/** Pay for each job ticked off, the neighbours' ads, the money tin, the catalogue, the rosettes, the calendar and the cork board, and E at each board. */
+export function setUpPayAndNotices(game: object): void {
+  assertJobsGame(game);
+  const g = game;
+  const board = made(g.jobBoard, 'the job board');
+  const jobBoardView = made(g.jobBoardView, "the job board's view");
+  // Each farm job ticked off pays (farm/classifieds.js); the neighbours' ads for vehicles are pinned up on the odd day, on the board beside the chalkboards.
+  board.onComplete = (id: string) => {
+    g.market.earn(g.marketParams.jobPay);
+    g.hud.toast(`+£${g.marketParams.jobPay} for the job: ${(board.jobs[id]?.chalk ?? 'done').replace(/\.$/, '')}. £${g.market.purse.toLocaleString('en-GB')} in the tin`, 4);
+    g.refreshMarketViews();
+    g.coinAudio?.chink(0.35);
+    g.saySomethingAboutMoney('moneyIn', { chance: g.marketTalkParams?.jobPaidChance });
+  };
+  g.market.ads = dealAds(createRandom((g.farmSeed ^ Math.imul(g.farm.day, 0x9e3779b1)) >>> 0), { specs: g.specsById, owned: g.market.bought, P: g.marketParams });
+  const classifieds: Board = new ClassifiedsView({ game: g, market: g.market });
+  g.classifiedsView = classifieds;
+  // The money tin on its shelf in the barn's corner, its coin chink, and when the girls remark on the money (farm/marketTalk.js).
+  const tin: Board & { position: unknown } = new MoneyTinView({ game: g, market: g.market });
+  g.moneyTin = tin;
+  g.coinAudio = new CoinAudio(g.audioHub, tin.position);
+  const shedView: Board = new ShedView({ game: g, shed: g.shed, market: g.market }); // the catalogue under the board, and what it has bought
+  g.shedView = shedView;
+  const talkParams = { ...DEFAULT_MARKET_TALK_PARAMS };
+  g.marketTalkParams = talkParams;
+  registerTuning(TUNE.items, 'Money talk', talkParams, MARKET_TALK_RANGES);
+  g.marketTalk = new MarketTalk(talkParams);
+  g.trophyShelf = new TrophyShelf({ game: g }); // under it: a rosette for each show placed at (farm/showDay.js)
+  g.wallCalendar = new WallCalendar({ game: g, date: g.date }); // between the two boards: the days crossed off
+  g.photos = new PhotoHost(g); // the camera key and the cork board beside the chalkboards (photos/)
+  g.dayEnd = new DayEndHost(g); // calling it a day at the wall calendar, the show, the card and the fade
+  registerTuning(TUNE.items, 'Muck job', made(g.muckParams, 'the muck job'), MUCK_PARAM_RANGES);
+  registerTuning(TUNE.items, 'Job board', made(g.jobBoardParams, "the job board's tuning"), JOB_BOARD_PARAM_RANGES);
+  registerTuning(TUNE.items, 'Feed bucket', g.feedBucket.params, FEED_BUCKET_PARAM_RANGES);
+  const paper = (target: object, item: { prompt(): unknown, open(): void }, priority?: number): void =>
+    g.interaction.add({
+      target,
+      ...(priority === undefined ? {} : { priority }),
+      isAvailable: () => !g.handsFull && !g.player.isRiding,
+      prompt: () => item.prompt(),
+      feedback: 'paper',
+      interact: () => item.open(),
+    });
+  paper(jobBoardView.proxy, jobBoardView);
+  paper(tin.proxy, tin);
+  paper(shedView.proxy, shedView, 1); // it lies on the bench, whose box would otherwise be hit first
+  paper(classifieds.proxy, classifieds);
+}

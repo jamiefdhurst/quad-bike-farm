@@ -491,7 +491,7 @@ export function createHost(g, { copy = () => {} } = {}) {
     farmJson: () => JSON.stringify(g.farmKeeper.captureFarm(), null, 2),
     farmWipe: () => g.farmKeeper.wipe(),
     farmEndDay: () => {
-      g.callItADay({ force: true });
+      g.dayEnd.callItADay({ force: true });
       return g.farm.seeded ? 'a seeded game does not carry on to another day' : `fading to black: day ${g.farm.day + 1} loads next`;
     },
     farmSendHome: () => {

@@ -5,7 +5,6 @@ import { createRandom, startSeed } from './core/random.ts';
 import { prepareGameShaders } from './core/gameShaders.ts';
 import { laps } from './core/loadSteps.ts';
 import { sampleGroundInWorkers } from './world/groundSampler.js';
-import { randomJerryCanSpots } from './world/spawns.js';
 import { registerTuning, TUNE } from './core/tuning.ts';
 import { FeatureList } from './core/feature.ts';
 import { FEATURES, FRAME_POINTS } from './features.js';
@@ -15,12 +14,8 @@ import { Player } from './player/player.js';
 import { DEFAULT_PLAYER_PARAMS, PLAYER_PARAM_RANGES } from './player/playerParams.js';
 import { QuadUnit } from './vehicle/quadUnit.js';
 import { QUAD_SPECS, PLOVER_SPEC } from './vehicle/quadSpecs.js';
-import { endOfDay, DayFade } from './farm/endOfDay.js';
-import { dayRecap, todaysLog, DayRecap } from './farm/dayRecap.js';
-import { DayEvents, writeStory, keepStory, validStories } from './farm/dayStory.js';
-import { StoriesView } from './farm/storiesView.js';
-import { DEFAULT_SHOW_PARAMS, SHOW_PARAM_RANGES, ShowKeeper, isShowDay, isShowEve, runShow, showCard, showSpeech, judgeQuad, previewText, rosetteSvg } from './farm/showDay.js';
-import { formatEntry, shortName } from './workshop/logbook.js';
+import { DEFAULT_SHOW_PARAMS, SHOW_PARAM_RANGES, ShowKeeper, judgeQuad, previewText } from './farm/showDay.js';
+import { shortName } from './workshop/logbook.js';
 import { DEFAULT_FARM_PARAMS, FARM_PARAM_RANGES, browserStorage, openFarm, describeFarm } from './farm/farmSave.js';
 import { DEFAULT_BODY_AGE_PARAMS, BODY_AGE_PARAM_RANGES, bodyWearOf } from './vehicle/bodyAge.js';
 import { applyIdle, applyTopRpm, applyVariation, pickIdle } from './vehicle/quadVariation.js';
@@ -66,12 +61,11 @@ import { QuirkSet, featuresOf, pickQuirks } from './vehicle/quirks.js';
 import { Pranks, PRANK_PARAM_RANGES } from './npc/pranks.js';
 import { RevOff, REVOFF_PARAM_RANGES } from './npc/revOff.js';
 import { Horns, HORN_PARAM_RANGES } from './npc/horns.js';
-import { farmRestSpots, seatFor, viewpointSpot } from './npc/sitSpots.js';
+import { farmRestSpots, viewpointSpot } from './npc/sitSpots.js';
 import { DEFAULT_MIRROR_PARAMS, MIRROR_PARAM_RANGES, MirrorView } from './vehicle/mirrorView.js';
 import { DEFAULT_LOOSE_PARAMS, LOOSE_PARAM_RANGES } from './vehicle/looseThings.js';
 import { TOR_END, TOR_GATE } from './vehicle/torBody.js';
 import { RackHost } from './items/rackHost.js';
-import { TowHost } from './items/towHost.js';
 import { StartCardHost } from './start/startCardHost.js';
 import { DEFAULT_CREEP_PARAMS, CREEP_PARAM_RANGES } from './vehicle/creep.js';
 import { DEFAULT_BRAKE_KEY_PARAMS, DEFAULT_THROTTLE_KEY_PARAMS, PEDAL_KEY_PARAM_RANGES } from './vehicle/pedalKeys.js';
@@ -137,8 +131,8 @@ import { TidyUp, TIDY_UP_PARAM_RANGES } from './npc/tidyUp.js';
 import { LostThings, LOST_PARAM_RANGES } from './items/lostThings.js';
 import { finishJob } from './workshop/benchJobs.js';
 import { Dares, DARE_PARAM_RANGES, DARE_KINDS, steepestBank } from './npc/dares.js';
-import { GirlBench, GIRL_BENCH_PARAM_RANGES, ASK_PROMPT, FINDER_JOBS, pickJob, workSpot } from './npc/girlBench.js';
-import { PhoneCalls, PHONE_PARAM_RANGES, callSpot } from './npc/phoneCalls.js';
+import { FINDER_JOBS, pickJob, workSpot } from './npc/girlBench.js';
+import { callSpot } from './npc/phoneCalls.js';
 import { DEFAULT_HOME_PARAMS, HOME_PARAM_RANGES } from './npc/homeParking.js';
 import { Tea } from './npc/tea.js';
 import { Flask } from './npc/flask.js';
@@ -174,9 +168,9 @@ import { BANTER } from './npc/banterLines.js';
 import { PubVisit, DEFAULT_PUB_PARAMS, PUB_PARAM_RANGES } from './npc/pubVisit.js';
 import { Earlier, DEFAULT_EARLIER_PARAMS, EARLIER_PARAM_RANGES } from './npc/earlier.js';
 
-import { JerryCan, DEFAULT_JERRY_CAN_PARAMS, JERRY_CAN_PARAM_RANGES, PREMIX_CAN_COLOURS, DIESEL_CAN_COLOURS } from './items/jerryCan.js';
+import { JERRY_CAN_PARAM_RANGES, PREMIX_CAN_COLOURS, DIESEL_CAN_COLOURS } from './items/jerryCan.js';
 import { OIL_BOTTLE_PARAM_RANGES } from './items/oilBottle.js';
-import { BottlesHost } from './items/bottlesHost.js';
+import { setUpFuel } from './items/fuelHost.ts';
 import { CarriedBottle, BOTTLE_NAMES } from './items/bottle.js';
 import { COOLANT_BOTTLE_PARAM_RANGES } from './items/coolantBottle.js';
 import { ANTI_GEL_BOTTLE_PARAM_RANGES } from './items/antiGelBottle.js';
@@ -188,30 +182,24 @@ import { DEFAULT_MOTO_PARAMS, MOTO_PARAM_RANGES } from './npc/motoGo.js';
 import { DEFAULT_THROWN_PARAMS, THROWN_PARAM_RANGES } from './npc/companionThrown.js';
 import { FaultKnowledge, DEFAULT_WONT_PARAMS, WONT_PARAM_RANGES } from './npc/wontRide.js';
 import { Sump, startLevel } from './vehicle/sump.js';
-import { fuelText } from './engine/diesel.js';
-import { FuelTank } from './items/fuelTank.js';
 import { setUpAnimals, setUpFence } from './world/animalsHost.ts';
 import { setUpFarmAnimals } from './items/feedingHost.ts';
-import { FEED_BUCKET_PARAM_RANGES } from './items/feedBucket.js';
 import { setUpRadios } from './vehicle/radiosHost.ts';
 import { loadSounds } from './audio/loadSounds.ts';
 import { logStart } from './debug/startLog.ts';
 import { debugJackknife as jackknifeTrailer } from './debug/loadDebug.ts';
 import { BELL_PARAM_RANGES } from './world/bell.js';
-import { Toolbox } from './items/toolbox.js';
-import { JumpLeads, JUMP_LEAD_PARAM_RANGES } from './items/jumpLeads.js';
-import { Hose, HOSE_PARAM_RANGES } from './items/hose.js';
-import { Winch, WINCH_PARAM_RANGES } from './items/winch.js';
-import { WinchAudio } from './audio/winchAudio.js';
-import { Chain, CHAIN_PARAM_RANGES, DEFAULT_CHAIN_PARAMS } from './items/chain.js';
-import { TowRope, TOW_ROPE_PARAM_RANGES } from './items/towRope.js';
+import { JUMP_LEAD_PARAM_RANGES } from './items/jumpLeads.js';
+import { HOSE_PARAM_RANGES } from './items/hose.js';
+import { WINCH_PARAM_RANGES } from './items/winch.js';
+import { CHAIN_PARAM_RANGES } from './items/chain.js';
+import { TOW_ROPE_PARAM_RANGES } from './items/towRope.js';
+import { setUpTowKit } from './items/towKitHost.ts';
+import { setUpToolbox, setUpBench, setUpBenchKit, addBenchPrompts } from './workshop/benchHost.ts';
 import { DEFAULT_TOW_STEER_PARAMS, TOW_STEER_RANGES } from './npc/towSteer.js';
 import { DEFAULT_STRANDED_PARAMS, STRANDED_RANGES } from './npc/stranded.js';
 import { nearestNamedSpot } from './npc/spotNames.js';
-import { TRACTOR_GROUND_OFFSET } from './vehicle/tractorModel.js';
 import { SplitAudio } from './audio/splitAudio.js';
-import { PowerHost } from './items/powerHost.js';
-import { ToolsHost } from './items/toolsHost.js';
 import { setUpDate, setUpTimeOfDay, dealWeather, setUpSky, setUpWeatherHost } from './world/dayHost.ts';
 import { sunWarmth, updateLeafFall } from './world/dayReads.ts';
 import { setUpGlass } from './effects/glassHost.ts';
@@ -230,45 +218,16 @@ import { isOpenVehicle } from './effects/lensMud.js';
 import { DEFAULT_SOAK_PARAMS, SOAK_PARAM_RANGES } from './npc/soaking.js';
 import { DEFAULT_MUDDY_PARAMS, MUDDY_PARAM_RANGES } from './npc/muddiness.js';
 import { DEFAULT_COMPLEXION_PARAMS, COMPLEXION_PARAM_RANGES } from './npc/complexion.js';
-import { Workshop } from './workshop/workshop.js';
 import { setDashClockToDay, pickReading } from './vehicle/dashState.js';
-import { Bench } from './workshop/bench.js';
 import { pickClassicFind, BarnFind } from './vehicle/barnFind.js';
 import { weatherModel, buildTarp } from './vehicle/rustyLook.js';
 import { planDamage, applyDamage } from './vehicle/rustyDamage.js';
-import { Notebook } from './workshop/notebook.js';
-import { SparesShelf } from './workshop/sparesShelf.js';
 import { canPull, fitIndex } from './vehicle/engineSwap.js';
-import { jobsFor, MuckLoad, DEFAULT_MUCK_PARAMS, MUCK_PARAM_RANGES, JobBoard, DEFAULT_JOB_BOARD_PARAMS, JOB_BOARD_PARAM_RANGES, availableJobs, feedWanted } from './world/farmJobs.js';
-import { JobBoardView } from './world/jobBoard.js';
-import { FarmJobsHost } from './world/farmJobsHost.js';
-import { ClassifiedsView } from './world/classifiedsView.js';
-import { MoneyTinView } from './world/moneyTinView.js';
-import { ShedView } from './workshop/shedView.js';
-import { CoinAudio } from './audio/coinAudio.js';
-import { MarketTalk, DEFAULT_MARKET_TALK_PARAMS, MARKET_TALK_RANGES } from './farm/marketTalk.js';
-import { dealAds, moneyFacts } from './farm/classifieds.js';
 import { unitStream } from './farm/secondBigs.js';
 import { VehicleDeal } from './farm/vehicleDeal.ts';
 import { FarmKeeper } from './farm/farmKeeper.ts';
 import { FarmMarket } from './farm/farmMarket.ts';
-import { Bonfire, DEFAULT_BONFIRE_PARAMS, BONFIRE_PARAM_RANGES, logSeats } from './world/bonfire.js';
-import { BonfireView } from './world/bonfireView.js';
-import { BrushwoodHeap } from './items/brushwood.js';
-import { FireSit, FIRE_SIT_PARAM_RANGES } from './npc/fireSit.js';
-import { PhotoHost } from './photos/photoHost.js';
-import { WallCalendar } from './world/wallCalendar.js';
-import { TrophyShelf } from './world/trophyShelf.js';
-import { MuckView } from './world/muckView.js';
-import { createSurfaceSampler } from './audio/rideEvents.js';
-import { DEFAULT_HAY_PARAMS, STACK_CAPACITY } from './world/haymaking.js';
-import { MowHost } from './world/mowHost.js';
-import { MowGrid, DEFAULT_MOW_PARAMS, MOW_PARAM_RANGES, lawnPlots } from './world/mowing.js';
-import { MowView } from './world/mowView.js';
-import { sprayWanted } from './world/spraying.js';
-import { harrowWanted } from './world/harrowing.js';
-import { FieldWorkHost } from './world/fieldWorkHost.js';
-import { TractorWorkHost } from './items/tractorWorkHost.js';
+import { setUpFarmJobs, setUpPayAndNotices } from './farm/jobsHost.ts';
 import { Interaction } from './interaction/interaction.js';
 import { cueFor } from './interaction/feedback.js';
 import { normalisePrompt } from './interaction/prompt.js';
@@ -277,8 +236,6 @@ import * as wheel from './interaction/girlWheel.ts';
 import * as asking from './npc/askingHer.ts';
 import * as calling from './npc/callingBack.ts';
 import { Hud } from './hud/hud.js';
-import { MapView } from './hud/mapView.js';
-import { farmMapFeatures, DEFAULT_MAP_PARAMS, MAP_PARAM_RANGES } from './hud/farmMap.js';
 import { DebugGui } from './debug/debugGui.js';
 import { GameConsole } from './console/gameConsole.js';
 
@@ -733,81 +690,8 @@ export class Game {
 
     for (const unit of this.units) this.addUnitPrompt(unit); // riding, hooking on, filling, washing: E on the vehicle
 
-    // Refuelling: a jerry can and the petrol tank by the barn.
     const L = this.world.layout;
-    this.fuelTank = new FuelTank({
-      scene: this.scene,
-      physics: this.physics,
-      RAPIER: this.RAPIER,
-      world: this.world,
-      position: L.fuelTank,
-      yaw: L.fuelTank.yaw,
-    });
-    const [canSpot, premixSpot, dieselSpot] = randomJerryCanSpots(L, random, 3); // the three cans start in different places
-    this.canHomes = { petrolCan: canSpot, premixCan: premixSpot, dieselCan: dieselSpot }; // where each lives, for putting it back (npc/tidyUp.js)
-    this.petrolCan = new JerryCan({
-      scene: this.scene,
-      world: this.world,
-      position: canSpot,
-      yaw: canSpot.yaw,
-      params: { ...DEFAULT_JERRY_CAN_PARAMS },
-    });
-    // The yellow can of pre-mix for the two-strokes, with a bottle of oil to top it up with.
-    this.premixCan = new JerryCan({
-      scene: this.scene,
-      world: this.world,
-      position: premixSpot,
-      yaw: premixSpot.yaw,
-      params: { ...DEFAULT_JERRY_CAN_PARAMS, startLitres: 12, startOil: 0.02 },
-      colours: PREMIX_CAN_COLOURS,
-      name: 'premixCan',
-    });
-    // Red diesel for the tractor: a bowser south of the petrol tank, and a dark green can beside it. Petrol engines hate it.
-    this.dieselBowser = new FuelTank({
-      scene: this.scene,
-      physics: this.physics,
-      RAPIER: this.RAPIER,
-      world: this.world,
-      position: L.dieselBowser,
-      yaw: L.dieselBowser.yaw,
-      text: 'RED DIESEL',
-      colour: 0x2d5a38,
-      paper: '#b3261e',
-      ink: '#f4efe0',
-      scale: 0.8,
-    });
-    this.dieselCan = new JerryCan({
-      scene: this.scene,
-      world: this.world,
-      position: dieselSpot,
-      yaw: dieselSpot.yaw,
-      params: { ...DEFAULT_JERRY_CAN_PARAMS, startLitres: 10, startDiesel: 1 },
-      colours: DIESEL_CAN_COLOURS,
-      name: 'dieselCan',
-    });
-    this.bottlesHost = new BottlesHost(this); // the four bottles, the cans' prompts and the bottle shelf (#246)
-    this.interaction.add({
-      target: this.fuelTank.proxy,
-      prompt: () => {
-        if (!this.can.held) return { text: 'Petrol tank: bring the jerry can to fill it' };
-        if (this.can.space < 0.01) return { text: 'The jerry can is full' };
-        return { text: `Hold E to fill the jerry can (${this.can.litres.toFixed(1)} / ${this.can.params.capacity} L, ${fuelText(this.can.oil, this.can.diesel, this.can.water, this.can.additive)})` };
-      },
-      feedback: 'hold',
-      interact: () => {},
-      hold: (dt) => this.can.held && this.can.fill(this.can.params.fillRate * dt) > 0,
-    });
-    this.interaction.add({
-      target: this.dieselBowser.proxy,
-      prompt: () => {
-        if (!this.can.held) return { text: 'Red diesel, for the tractor: bring a jerry can to fill it' };
-        if (this.can.space < 0.01) return { text: 'The jerry can is full' };
-        return { text: `Hold E to fill the jerry can with red diesel (${this.can.litres.toFixed(1)} / ${this.can.params.capacity} L, ${fuelText(this.can.oil, this.can.diesel, this.can.water, this.can.additive)})` };
-      },
-      feedback: 'hold',
-      interact: () => {},
-      hold: (dt) => this.can.held && this.can.fill(this.can.params.fillRate * dt, 0, 1) > 0,
-    });
+    setUpFuel(this, random); // the petrol tank, the red diesel bowser and the three cans, whose spots draw on this stream here (items/fuelHost.ts)
 
     setUpAnimals(this); // the flocks, the rabbits and pheasants, the cat and the dog (world/animalsHost.ts)
     setUpFarmAnimals(this);
@@ -817,196 +701,23 @@ export class Game {
 
     this.bell = calling.setUpBell(this, L.bell); // ring it and the girls come back to the barn (npc/callingBack.ts)
 
-    // A toolbox by the petrol tank, for tinkering with the quads (see workshop.js).
-    this.toolbox = new Toolbox({ scene: this.scene, world: this.world, position: L.toolbox, yaw: L.toolbox.yaw });
-    this.toolbox.model.position.y += L.toolbox.lift ?? 0; // up on the barn workbench
-    this.workshop = new Workshop(this);
-    for (const unit of this.units) {
-      unit.quad.tyres.tune = this.workshop.params; // the psi effects stay tunable under Toolbox in the Tune tab
-      unit.quad.physics.tyres = unit.quad.tyres;
-      unit.quad.physics.applyParams();
-    }
+    setUpToolbox(this); // the toolbox up on the workbench, and the workshop (workshop/benchHost.ts)
     this.dares = new Dares(steepestBank(this.world.layout.hill), undefined, createRandom(this.seed ^ 0x6d17)); // Jess's dares (npc/dares.js)
     registerTuning(TUNE.girlsDo, 'Dares', this.dares.p, DARE_PARAM_RANGES);
     // The features on the list (src/features.js, #1885), each set up in turn with its tuning: here, where all they read is built and before
     // anything that reads them while loading (the parts rack reads the lane's parcel spot).
     this.features.setUp(this, registerTuning);
-    this.bench = new Bench(this);
-    this.notebook = new Notebook(this); // Amy's logbook, on the bench
-    this.sparesShelf = new SparesShelf(this); // the parts rack on the barn wall: plugs, tubes, belts, jets and pistons, which run out (workshop/spares.js)
-    this.spares = this.sparesShelf.spares;
-    this.girlBench = new GirlBench(undefined, this.bench.params, createRandom(this.seed ^ 0x2b3c)); // a girl working on a quad at the bench (npc/girlBench.js)
-    registerTuning(TUNE.items, 'Girl at the bench', this.girlBench.p, GIRL_BENCH_PARAM_RANGES);
-    this.girlBench.spares = this.spares;
-    this.phoneCalls = new PhoneCalls(undefined, createRandom(this.seed ^ 0x7e1f)); // a girl's phone ringing (npc/phoneCalls.js)
-    registerTuning(TUNE.items, 'Phone calls', this.phoneCalls.p, PHONE_PARAM_RANGES);
-    // A hosepipe for washing the mud off.
-    this.hose = new Hose({ scene: this.scene, world: this.world, position: L.hose, yaw: L.hose.yaw });
-    this.towing = new TowHost(this); // the winch, the tow rope and the chain (items/towHost.js)
-    // The green quad's winch, for pulling a stuck quad out of a bog.
-    const winchUnit = this.units.find((u) => u.spec.winch);
-    this.winch = winchUnit ? new Winch({ scene: this.scene, unit: winchUnit }) : null;
-    this.winchReel = false;
-    if (this.winch) {
-      this.winch.anchors = this.world.props.anchors ?? [];
-      this.winchAudio = new WinchAudio(this.audioHub);
-      this.winch.onCreak = (strength) => this.winchAudio.creak(strength, this.winch.leadPosition(new THREE.Vector3()));
-    }
-    // The tractor's tow chain (items/chain.js), for a quad sunk too deep for the winch or a dead one to tow home.
-    // Each tractor has its own, sharing one set of tunings; no tractor, no chain.
-    this.chainParams = { ...DEFAULT_CHAIN_PARAMS };
-    for (const b of this.bigs.all('tractor')) b.chain = new Chain({ scene: this.scene, tractor: b.unit.quad, anchor: (q) => q.localToWorld(0, TRACTOR_GROUND_OFFSET + 0.52, -1.5), params: this.chainParams });
-    // The tow rope on the red and blue quads' racks (items/towRope.js): a quad towing a quad, with a girl steering the dead one.
-    this.towRope = new TowRope({ scene: this.scene });
-    this.setUpKitSpots();
+    setUpBench(this); // the bench, the logbook, the parts rack, a girl at the bench and the phones (workshop/benchHost.ts)
+    setUpTowKit(this); // the hose, the winch, the chains and the tow rope, and where each is kept (items/towKitHost.ts)
     setUpDrawbars(this);
-    this.interaction.add({
-      target: this.hose.proxy,
-      isAvailable: () => !this.handsFull,
-      prompt: () => 'Pick up the hose',
-      feedback: 'pickUp',
-      interact: () => this.hose.pickUp(this.camera),
-    });
-    // Jump leads, for a flat battery: a running quad charges it.
-    this.leads = new JumpLeads({ scene: this.scene, world: this.world, position: L.benchLeads, yaw: L.benchLeads.yaw });
-    this.leads.model.position.y += L.bench.height; // they start on the workbench
-    this.tools = new ToolsHost(this); // putting the bottles and tools down, the dipstick, the bench's places (items/toolsHost.js)
-    this.power = new PowerHost(this); // the batteries, the charger, the booster pack and the generator (items/powerHost.js)
-    this.power.setUpBatteries();
-    this.power.setUpGenerator();
-    // The farm map on M (hud/farmMap.js, mapView.js).
-    this.mapParams = { ...DEFAULT_MAP_PARAMS };
-    registerTuning(TUNE.world, 'Map', this.mapParams, MAP_PARAM_RANGES);
-    this.farmMap = new MapView(document.getElementById('hud'), farmMapFeatures(L, this.world.fields, this.world.track), this.mapParams, { woodpile: () => this.logStack?.count });
-    this.interaction.add({
-      target: this.leads.proxy,
-      priority: 1, // they lie on the bench, whose box would otherwise be hit first
-      isAvailable: () => !this.handsFull && !this.leads.held,
-      prompt: () => 'Pick up the jump leads',
-      feedback: 'pickUp',
-      interact: () => this.leads.pickUp(this.camera),
-    });
-    this.interaction.add({
-      target: this.toolbox.proxy,
-      priority: 1, // it sits on the bench, whose box would otherwise be hit first
-      isAvailable: () => !this.handsFull && !this.toolbox.carried && !this.rackLoads.onRack(this.toolbox),
-      prompt: () => 'Pick up the toolbox',
-      feedback: 'pickUp',
-      interact: () => this.toolbox.pickUp(this.camera),
-    });
+    setUpBenchKit(this); // the jump leads, the tools, the power and the map, and E at the hose, the leads and the toolbox
     this.rackLoads = new RackHost(this); // the cans and toolbox on the rear racks (items/rackHost.js)
     this.rackLoads.setUpRackLoads();
     restoreCabCargo(this);
-    // The workbench: jobs on a quad parked in the painted bay (workshop/bench.js).
-    this.interaction.add({
-      target: this.bench.proxy,
-      isAvailable: () => !this.handsFull || !!this.tools.benchItem() || !!this.power.heldBattery(), // a battery in your hands is fitted from the bench's job list
-      prompt: () => (this.tools.benchItem() ? `Put the ${this.tools.benchItem().name} back on the bench` : this.bench.prompt()),
-      feedback: () => (this.tools.benchItem() ? 'putDown' : 'paper'),
-      interact: () => (this.tools.benchItem() ? this.tools.putOnBench(this.tools.benchItem()) : (this.achievements.note('bench'), this.bench.open())),
-    });
-    // Her asking for a hand at the bench (npc/girlBench.js): the spanner, or the torch.
-    this.interaction.add({
-      target: this.bench.proxy,
-      priority: 2,
-      isAvailable: () => !!this.girlBench.asking && this.nearBench(this.girlBench.p.helpRange),
-      prompt: () => ASK_PROMPT[this.girlBench.asking.type].replace('{name}', this.companions.find((c) => c.character.id === this.girlBench.asking.girl)?.name ?? 'her'),
-      feedback: 'own',
-      interact: () => this.girlBench.help(),
-    });
-    this.interaction.add({
-      target: this.notebook.proxy,
-      priority: 1, // it lies on the bench, whose box would otherwise be hit first
-      isAvailable: () => !this.handsFull,
-      prompt: () => this.notebook.prompt(),
-      feedback: 'paper',
-      interact: () => this.notebook.open(),
-    });
+    addBenchPrompts(this); // E at the workbench, at her asking for a hand there, and at the logbook
 
-    // The farm jobs: the chalkboard on the barn door lists today's, and the muck job is forked into the tipping trailer (world/farmJobs.js).
-    this.muckParams = { ...DEFAULT_MUCK_PARAMS };
-    this.muck = new MuckLoad(this.muckParams);
-    this.muckView = new MuckView({ scene: this.scene, tub: this.tipTrailer.tub, heightAt: (x, z) => this.world.heightAt(x, z), random: createRandom(this.seed ^ 0x3a9c) });
-    this.tractorWork = new TractorWorkHost(this); // the bale spike and the log splitter on the tractor (items/tractorWorkHost.js)
-    this.tractorWork.setUpBaleSpike();
-    this.tractorWork.setUpLogSplitter();
-    this.setUpBonfire();
-    this.fieldWork = new FieldWorkHost(this); // spraying, harrowing and making hay (world/fieldWorkHost.js)
-    this.farmJobs = new FarmJobsHost(this); // ticking jobs off the board, the muck, logs, silage and service jobs (world/farmJobsHost.js)
-    this.jobBoardParams = { ...DEFAULT_JOB_BOARD_PARAMS };
-    // The silage job needs the tractor, and enough bales still out of the barn for it to be worth asking.
-    const hayStacked = Math.max(0, this.farm.save?.hay?.stacked ?? 0);
-    const jobIds = availableJobs(this.world.layout)
-      .filter((id) => id !== 'feed') // not drawn from the pool: it is dealt on its own chance below, and goes on top of the day's two
-      .filter((id) => id !== 'clearSnow') // nor this: it goes on top on a morning under snow (farmJobsHost.setUpSnowJob)
-      .filter((id) => id !== 'silage' || (!!this.bigs.unitOf('tractor') && !!this.siloRect && this.baleRig.yard.countIn(this.siloRect) < this.spikeParams.balesNeeded))
-      .filter((id) => id !== 'logs' || (!!this.logStack && this.logStack.roomForJob())) // the log job needs the tractor and room on the stack
-      .filter((id) => id !== 'spray' || sprayWanted(this.farm.save?.spray, this.farm.day)) // a sprayed field stays off the board for a few days
-      .filter((id) => id !== 'harrow' || harrowWanted(this.farm.save?.harrow, this.farm.day)) // and a harrowed one
-      .filter((id) => id !== 'hay' || (!!this.bigs.unitOf('tractor') && !!this.siloRect && hayStacked + DEFAULT_HAY_PARAMS.balesNeeded <= STACK_CAPACITY)); // the hay needs the tractor and room in the barn
-    this.jobBoard = new JobBoard({ ids: jobIds, random: createRandom(this.seed ^ 0x7ab0), params: this.jobBoardParams, jobs: (this.jobDefs = jobsFor(this.world.layout)) }); // the chalkboard's words name each job's field on the new farm
-    if (this.jobBoard.has('logs')) this.logStack.startJob();
-    if (feedWanted(createRandom((this.farmSeed ^ Math.imul(this.farm.day + 1, 0x85ebca6b)) >>> 0), this.jobBoardParams.feedChance)) this.jobBoard.add('feed', this.jobDefs.feed);
-    this.farmJobs.setUpServiceJob();
-    this.farmJobs.setUpSnowJob();
-    this.jobBoardView = new JobBoardView({ game: this, board: this.jobBoard, records: this.records, challenges: this.challenges });
-    this.fieldWork.setUpHay();
-    this.setUpMowing();
-    this.fieldWork.setUpSpraying();
-    this.fieldWork.setUpHarrowing();
-    // Each farm job ticked off pays (farm/classifieds.js); the neighbours' ads for vehicles are pinned up on the odd day, on the board beside the chalkboards.
-    this.jobBoard.onComplete = (id) => {
-      this.market.earn(this.marketParams.jobPay);
-      this.hud.toast(`+£${this.marketParams.jobPay} for the job: ${(this.jobBoard.jobs[id]?.chalk ?? 'done').replace(/\.$/, '')}. £${this.market.purse.toLocaleString('en-GB')} in the tin`, 4);
-      this.refreshMarketViews();
-      this.coinAudio.chink(0.35);
-      this.saySomethingAboutMoney('moneyIn', { chance: this.marketTalkParams.jobPaidChance });
-    };
-    this.market.ads = dealAds(createRandom((this.farmSeed ^ Math.imul(this.farm.day, 0x9e3779b1)) >>> 0), { specs: this.specsById, owned: this.market.bought, P: this.marketParams });
-    this.classifiedsView = new ClassifiedsView({ game: this, market: this.market });
-    // The money tin on its shelf in the barn's corner, its coin chink, and when the girls remark on the money (farm/marketTalk.js).
-    this.moneyTin = new MoneyTinView({ game: this, market: this.market });
-    this.coinAudio = new CoinAudio(this.audioHub, this.moneyTin.position);
-    this.shedView = new ShedView({ game: this, shed: this.shed, market: this.market }); // the catalogue under the board, and what it has bought
-    this.marketTalkParams = { ...DEFAULT_MARKET_TALK_PARAMS };
-    registerTuning(TUNE.items, 'Money talk', this.marketTalkParams, MARKET_TALK_RANGES);
-    this.marketTalk = new MarketTalk(this.marketTalkParams);
-    this.trophyShelf = new TrophyShelf({ game: this }); // under it: a rosette for each show placed at (farm/showDay.js)
-    this.wallCalendar = new WallCalendar({ game: this, date: this.date }); // between the two boards: the days crossed off
-    this.photos = new PhotoHost(this); // the camera key and the cork board beside the chalkboards (photos/)
-    this.setUpEndOfDay();
-    registerTuning(TUNE.items, 'Muck job', this.muckParams, MUCK_PARAM_RANGES);
-    registerTuning(TUNE.items, 'Job board', this.jobBoardParams, JOB_BOARD_PARAM_RANGES);
-    registerTuning(TUNE.items, 'Feed bucket', this.feedBucket.params, FEED_BUCKET_PARAM_RANGES);
-    this.interaction.add({
-      target: this.jobBoardView.proxy,
-      isAvailable: () => !this.handsFull && !this.player.isRiding,
-      prompt: () => this.jobBoardView.prompt(),
-      feedback: 'paper',
-      interact: () => this.jobBoardView.open(),
-    });
-    this.interaction.add({
-      target: this.moneyTin.proxy,
-      isAvailable: () => !this.handsFull && !this.player.isRiding,
-      prompt: () => this.moneyTin.prompt(),
-      feedback: 'paper',
-      interact: () => this.moneyTin.open(),
-    });
-    this.interaction.add({
-      target: this.shedView.proxy,
-      priority: 1, // it lies on the bench, whose box would otherwise be hit first
-      isAvailable: () => !this.handsFull && !this.player.isRiding,
-      prompt: () => this.shedView.prompt(),
-      feedback: 'paper',
-      interact: () => this.shedView.open(),
-    });
-    this.interaction.add({
-      target: this.classifiedsView.proxy,
-      isAvailable: () => !this.handsFull && !this.player.isRiding,
-      prompt: () => this.classifiedsView.prompt(),
-      feedback: 'paper',
-      interact: () => this.classifiedsView.open(),
-    });
+    setUpFarmJobs(this); // the muck, the tractor's tools, the bonfire, the field work, the board and its jobs, and the lawns (farm/jobsHost.ts)
+    setUpPayAndNotices(this); // the pay, the ads, the money tin, the catalogue, the rosettes, the calendar and the cork board, and E at each
     addRecordsReading(this); // the records on the chalkboard, read up close (npc/contestsHost.ts)
 
     for (const what of ['you', 'goggles']) {
@@ -1402,165 +1113,17 @@ export class Game {
   addCabCargo(l) { addCabCargo(this, l); }
   cabCargoSave(unit) { return cabCargoSave(this, unit); }
 
-  // The bonfire ---------------------------------------------------------------------
-
-  /** The bonfire site in Home Ground's south-east corner, the hedge cuttings to carry to it, and the girls' sit by it (world/bonfire.js, npc/fireSit.js). */
-  setUpBonfire() {
-    const L = this.world.layout;
-    this.bonfireParams = { ...DEFAULT_BONFIRE_PARAMS };
-    this.bonfire = new Bonfire(this.bonfireParams);
-    this.fireSit = new FireSit();
-    registerTuning(TUNE.world, 'Bonfire', this.bonfireParams, BONFIRE_PARAM_RANGES);
-    registerTuning(TUNE.girlsMoving, 'Sitting by the bonfire', this.fireSit.p, FIRE_SIT_PARAM_RANGES);
-    const site = L.bonfire;
-    const seats = logSeats(site);
-    this.bonfireView = new BonfireView({ scene: this.scene, site, seats, heightAt: (x, z) => this.world.heightAt(x, z), groundAt: (x, z) => this.world.groundHeightAt(x, z), params: this.bonfireParams });
-    // Rest spots for the logs: stable objects, since a girl's restSpot is compared by identity.
-    this.fireSpots = seats.map((s, i) => ({ id: `fire${i}`, kind: 'log', x: s.x, z: s.z, yaw: s.yaw, seat: seatFor('log'), surface: 'log' }));
-    this.brushwood = L.brushwood.map(([x, z, yaw], i) => new BrushwoodHeap({ scene: this.scene, world: this.world, x, z, yaw, random: createRandom(this.seed ^ (0xb0f0 + i)) }));
-    for (const h of this.brushwood) {
-      this.interaction.add({
-        target: h.proxy,
-        isAvailable: () => !h.held && !h.used && !this.handsFull && !this.player.isRiding,
-        prompt: () => `Pick up the brushwood (${this.bonfire.piled} of ${this.bonfireParams.heapsNeeded} on the pile)`,
-        feedback: 'pickUp',
-        interact: () => {
-          h.pickUp(this.camera);
-          if (!this.fireHinted) {
-            this.fireHinted = true;
-            this.hud.toast('Carry it to the ring of stones on the south side of the field: three bundles make a fire', 4);
-          }
-        },
-      });
-    }
-    const proxy = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.4, 2.6), new THREE.MeshBasicMaterial({ visible: false }));
-    proxy.position.set(site.x, this.world.heightAt(site.x, site.z) + 0.5, site.z);
-    this.scene.add(proxy);
-    this.interaction.add({
-      target: proxy,
-      isAvailable: () => !this.player.isRiding && !!this.bonfireAction(),
-      prompt: () => this.bonfireAction().prompt,
-      feedback: () => (this.heldBrushwood ? 'putDown' : 'latch'),
-      interact: () => this.bonfireAction().run(),
-    });
-  }
-
+  // The bonfire (npc/fireHost.ts): the chooser, the fire's feature and the HUD reach it here.
   get heldBrushwood() {
-    return this.brushwood?.find((h) => h.held) ?? null;
+    return this.fireHost?.held() ?? null;
   }
 
-  /** What E does at the fire right now: { prompt, run }, or null for nothing. */
-  bonfireAction() {
-    const f = this.bonfire;
-    const heap = this.heldBrushwood;
-    if (heap) {
-      if (!f.canAdd()) return null;
-      return { prompt: `Put the brushwood on the pile (${f.piled + 1} of ${this.bonfireParams.heapsNeeded})`, run: () => this.putBrushwoodOn(heap) };
-    }
-    if (this.handsFull) return null;
-    if (f.state === 'built' && f.built) {
-      if (!f.canLight(this.weather.rain)) return { prompt: { text: 'Too wet to light the fire' }, run: () => {} };
-      return { prompt: 'Light the bonfire', run: () => this.lightBonfire() };
-    }
-    const girl = this.fireGirl();
-    if (girl) return { prompt: `Sit down by the fire with ${girl.name}`, run: () => this.askForFire(girl) };
-    return null;
-  }
-
-  putBrushwoodOn(heap) {
-    if (!this.bonfire.addHeap()) return;
-    heap.burn();
-    const f = this.bonfire;
-    this.hud.toast(f.built ? 'The pile is made: E to light it' : `${f.piled} of ${this.bonfireParams.heapsNeeded} on the pile`, 2.4);
-  }
-
-  putBrushwoodDown() {
-    const h = this.heldBrushwood;
-    if (!h) return;
-    const p = this.player.position;
-    const yaw = this.player.yaw;
-    h.putDown(new THREE.Vector3(p.x - Math.sin(yaw) * 0.9, 0, p.z - Math.cos(yaw) * 0.9), yaw + Math.PI / 2);
-  }
-
-  lightBonfire() {
-    if (!this.bonfire.light(this.weather.rain)) return false;
-    this.achievements.note('bonfireLit');
-    this.hud.toast('The fire catches', 2.4);
-    this.saySomethingAboutFire('fireLit');
-    return true;
-  }
-
-  /** One of the girls nearest the fire says something about it (npc/fireLines.js). */
-  saySomethingAboutFire(key) {
-    const s = this.world.layout.bonfire;
-    const c = this.companions
-      .filter((g) => g.availability().canRemark && Math.hypot(g.root.position.x - s.x, g.root.position.z - s.z) < 40)
-      .sort((a, b) => Math.hypot(a.root.position.x - s.x, a.root.position.z - s.z) - Math.hypot(b.root.position.x - s.x, b.root.position.z - s.z))[0];
-    c?.voice.say(key);
-  }
-
-  /** The girl you'd sit by the fire with: the nearest free one close enough, with the fire blazing and a log free. */
-  fireGirl() {
-    if (!this.bonfire.blazing || !this.fireSit.seatsLeft(this.fireSpots.length).length) return null;
-    const near = this.companions
-      .filter((c) => !this.fireSit.sessions.has(c.character.id) && c.root.position.distanceTo(this.player.position) <= this.fireSit.p.askRange)
-      .filter((c) => c.availability({ asked: true }).free)
-      .sort((a, b) => a.root.position.distanceTo(this.player.position) - b.root.position.distanceTo(this.player.position));
-    return near[0] ?? null;
-  }
-
-  askForFire(girl = this.fireGirl()) {
-    if (!girl || !this.bonfire.blazing) return false;
-    const e = this.fireSit.begin(girl.character.id, 'asked', this.fireSit.seatsLeft(this.fireSpots.length));
-    if (!e) return false;
-    this.handleFireEvent(e);
-    return true;
-  }
-
-  /** What the fire sit needs to know to suggest it: the fire, the weather and how far each girl is from the fire. */
   fireSitContext() {
-    const s = this.world.layout.bonfire;
-    return {
-      blazing: this.bonfire.blazing,
-      seats: this.fireSit.seatsLeft(this.fireSpots.length).length,
-      rain: this.weather.rain,
-      darkness: this.daylight?.darkness ?? 0,
-      girls: this.companions.map((c) => ({ id: c.character.id, free: c.availability().free, distance: Math.hypot(c.root.position.x - s.x, c.root.position.z - s.z) })),
-    };
+    return this.fireHost.context();
   }
 
-  /** Acts on the fire sit: she goes to her log, speaks, gets up. */
   handleFireEvent(e) {
-    const c = this.companions.find((o) => o.character.id === e.girl);
-    if (!c) return this.fireSit.cancel(e.girl);
-    if (e.type === 'go') {
-      c.hold('fire', 'sitting by the bonfire');
-      c.voice.say(e.how === 'offer' ? 'fireOffer' : 'fireYes', { force: true });
-      if (!c.goRest(this.fireSpots[e.seat], { stay: Infinity })) {
-        c.release('fire');
-        this.fireSit.cancel(e.girl);
-      }
-    } else if (e.type === 'say') {
-      c.voice.say(e.line, { force: true });
-    } else if (e.type === 'end') {
-      c.release('fire');
-      if (c.isResting) c.leaveRest();
-      if (e.why === 'done') {
-        const p = this.fireSit.p;
-        this.favour.add(e.girl, p.favour + (this.favour.mood(e.girl) === 'favoured' ? p.romanceFavour : 0));
-        this.achievements.note('fireSat');
-      }
-    }
-  }
-
-  debugLightFire() {
-    this.bonfire.buildAll();
-    this.bonfire.light();
-  }
-
-  debugResetFire() {
-    this.bonfire.reset();
-    for (const h of this.brushwood) h.reset();
+    this.fireHost.handle(e);
   }
 
   /** The log or round in your hands (items/woodPieces.js), if any. */
@@ -1722,51 +1285,9 @@ export class Game {
   }
 
 
-  /** The wall calendar is how you call it a day (farm/endOfDay.js): E on it in the evening, with the girls in the barn, fades to black and loads the next day. */
-  setUpEndOfDay() {
-    this.dayFade = new DayFade();
-    this.dayRecap = new DayRecap();
-    this.dayEvents = new DayEvents(); // what happened today, for the story on the card (farm/dayStory.js)
-    this.stories = validStories(this.farm.save?.stories); // the last few days' stories, read on the calendar
-    this.storiesView = new StoriesView({ game: this });
-    this.dayRecapEl = document.createElement('div');
-    this.dayRecapEl.id = 'day-recap';
-    this.dayRecapEl.addEventListener('click', () => this.dismissRecap());
-    document.body.appendChild(this.dayRecapEl);
-    this.dayFadeEl = document.createElement('div');
-    this.dayFadeEl.id = 'day-fade';
-    this.dayFadeEl.innerHTML = '<p></p>';
-    document.body.appendChild(this.dayFadeEl);
-    this.interaction.add({
-      target: this.wallCalendar.group,
-      isAvailable: () => !this.dayFade.active && !this.dayRecap.active && !this.goingHome.active,
-      prompt: () => {
-        const now = this.endOfDayNow();
-        return { text: this.stories.length && !now.ok ? `${now.text}. Press E to read the last few days` : now.text };
-      },
-      feedback: 'own',
-      interact: () => (this.stories.length && !this.endOfDayNow().ok ? this.storiesView.open() : this.callItADay()),
-    });
-  }
-
-  /** Whether you could call it a day now, and what the calendar says about it. */
-  endOfDayNow() {
-    const b = this.world.layout.barn;
-    const girls = this.companions.map((c) => ({
-      name: c.character.name,
-      home: (c.character.id === 'amy' && this.drivingTest.away) || Math.hypot(c.root.position.x - b.x, c.root.position.z - b.z) < this.farmParams.endDayHomeRadius,
-    }));
-    const now = endOfDay(
-      { hour: this.daylight.hour, seeded: this.farm.seeded, canSave: !!this.farmStorage, girls, day: this.farm.day },
-      { ...this.farmParams, endDayHour: Math.min(this.farmParams.endDayHour, this.daylight.p.sunset - 0.25) }, // a winter evening comes sooner
-    );
-    if (this.isShowToday()) now.text = now.ok ? `Press E to take your quad to the show (${this.showPreview()})` : `${now.text}. The show is today: ${this.showPreview()}`;
-    return now;
-  }
-
-  /** The last Sunday of the month (farm/showDay.js), or made so from the debug panel. */
+  /** The last Sunday of the month, or made so from the debug panel (farm/endOfDayHost.ts; the show's feature and the console ask). */
   isShowToday() {
-    return this.showForced || isShowDay(this.date);
+    return this.dayEnd.isShowToday();
   }
 
   /** What the judge would read off a unit now (farm/showDay.js `judgeQuad` takes it): its mud, wear, damage and faults. */
@@ -1791,44 +1312,10 @@ export class Game {
     return u && QUAD_SPECS.some((s) => s.id === u.model) ? u : null;
   }
 
-  /** The farm's entries: yours first, then each girl's own quad (if it is not yours): [{ id, name, label, quad }]. */
-  showEntries() {
-    const mine = this.showEntry();
-    const out = [];
-    if (mine) out.push({ id: 'you', name: 'You', label: `the ${mine.label}`, quad: this.showCondition(mine) });
-    for (const c of this.companions) {
-      const own = c.homeQuad ?? c.quad;
-      const unit = own && this.units.find((u) => u.quad === own);
-      if (unit && unit !== mine && QUAD_SPECS.some((s) => s.id === unit.model)) out.push({ id: c.character.id, name: c.character.name, label: `the ${unit.label}`, quad: this.showCondition(unit) });
-    }
-    return out;
-  }
-
   /** What the entry would score if the show were now, as a line for the calendar. */
   showPreview() {
     const u = this.showEntry();
     return u ? previewText(`the ${u.label}`, judgeQuad(this.showCondition(u), this.showParams)) : 'Nothing entered: ride a quad last and it is the entry';
-  }
-
-  /** The show: your quad and each girl's are judged against the others, the girls ride the slow race, and the result is kept (rosette, favour, bucket list). */
-  judgeShow() {
-    const show = runShow({ entries: this.showEntries(), farmSeed: this.farmSeed, date: this.date, rnd: createRandom((this.farmSeed ^ (this.farm.day * 7919)) >>> 0)(), p: this.showParams });
-    if (show.place) {
-      this.showKeeper.add(this.farm.day, this.date, show);
-      this.trophyShelf.show(this.showKeeper.shelf());
-      this.records.extra = [this.showKeeper.recordLine()];
-      this.jobBoardView.refresh();
-      for (const c of this.companions) this.favour.add(c.character.id, this.showParams.favourEntered + (show.place <= 2 ? this.showParams.favourWon : 0));
-      if (show.place === 1) this.achievements.note('showFirst');
-    }
-    return show;
-  }
-
-  /** One line about the show, for the debug panel and the console. */
-  describeShow() {
-    const d = this.date;
-    const k = this.showKeeper;
-    return `${isShowDay(d) ? 'the show is today' : isShowEve(d) ? 'the show is tomorrow' : this.showForced ? 'made show day' : 'no show today'}; ${k.results.length} rosette${k.results.length === 1 ? '' : 's'}, ${k.wins()} first${k.wins() === 1 ? '' : 's'}${k.results.length ? `; latest: ${k.results[k.results.length - 1].month} ${['', '1st', '2nd', '3rd', '4th'][k.results[k.results.length - 1].place] ?? 'commended'}` : ''}`;
   }
 
   /** The day as the briefing will read it (npc/briefing.js): the weather and board, the quad most playing up, what each girl has in mind. */
@@ -1843,22 +1330,9 @@ export class Game {
     this.briefing.begin(this.briefingPlan());
   }
 
-  /** Crosses the day off: the recap card comes up over the dark while the farm saves, and a press on it starts the fade (updateEndOfDay). */
-  callItADay({ force = false } = {}) {
-    if (this.dayFade.active || this.dayRecap.active) return;
-    const now = this.endOfDayNow();
-    if (!now.ok && !(force && !this.farm.seeded)) return this.hud.toast(now.text);
-    if (this.goingHome.active) return;
-    if (!force && this.sendGirlsHome()) return; // the recap comes when they have gone (npc/goingHomeFeature.ts)
-    this.finishCallingIt();
-  }
-
-  /** The rest of calling it a day, once the girls are off home: the show judged, the day's story written, the farm saved, and the card up. */
+  /** The rest of calling it a day, once the girls are off home (farm/endOfDayHost.ts; going home's feature calls it). */
   finishCallingIt() {
-    this.lastShow = this.isShowToday() ? this.judgeShow() : null;
-    this.writeDayStory();
-    this.saveFarm();
-    this.showRecap();
+    this.dayEnd.finish();
   }
 
   sendGirlsHome() { return calling.sendGirlsHome(this); }
@@ -1866,90 +1340,6 @@ export class Game {
   sendHome(ev) { calling.sendHome(this, ev); }
 
   girlGone(id, o) { calling.girlGone(this, id, o); }
-
-  /** The day's story, written from what happened and kept with the last few: it goes on the card and into the save (farm/dayStory.js). */
-  writeDayStory() {
-    if (this.lastShow) this.dayEvents.add('show', { place: this.lastShow.place });
-    this.story = this.storyNow();
-    this.stories = keepStory(this.stories, this.farm.day, this.story, this.farmParams);
-  }
-
-  /** The story as it would read now, as sentences (the console and the panel show it; nothing is kept). */
-  storyNow() {
-    const a = this.achievements;
-    const lines = this.jobBoard.lines();
-    const totals = { metres: a.n('metres'), bogs: a.n('bogged'), jobs: lines.filter((l) => l.done).length, jobsCleared: this.jobBoard.cleared };
-    return writeStory(this.dayEvents.list, totals, this.farmParams, createRandom((this.farmSeed ^ (this.farm.day * 104729)) >>> 0));
-  }
-
-  /** The card over the dark: Amy's logbook for today, what was ticked off, and each girl's sign-off. */
-  showRecap() {
-    const a = this.achievements;
-    const ticked = a.entries().filter((e) => e.done && a.unlocked.get(e.id) >= 0).map((e) => e.name);
-    const r = dayRecap(
-      {
-        day: this.farm.day,
-        entries: todaysLog(this.notebook.book.entries, formatEntry, this.notebook.book.day),
-        ticked,
-        score: a.score(),
-        metres: a.n('metres'),
-        bogs: a.n('bogged'),
-        money: moneyFacts(this.market.today, this.market.purse),
-        story: this.story,
-      },
-      this.farmParams,
-    );
-    const esc = (t) => String(t).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
-    const list = (items, more, none) =>
-      items.length ? `<ul>${items.map((t) => `<li>${esc(t)}</li>`).join('')}${more ? `<li>and ${more} more</li>` : ''}</ul>` : `<p class="none">${none}</p>`;
-    const show = this.lastShow && showCard(this.lastShow);
-    const showHtml = show
-      ? `<h3>${esc(show.title)}</h3>${show.rosette !== null ? rosetteSvg(show.rosette) : ''}<p class="total">${esc(show.headline)}</p>${show.lines.length ? `<ul>${show.lines.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}` +
-        `${show.ranking.length ? `<ul class="ranking">${show.ranking.map((r) => `<li>${r.you ? '<b>' : ''}${esc(r.text)}${r.you ? '</b>' : ''}</li>`).join('')}</ul>` : ''}<p class="facts">${esc(show.race)}</p>`
-      : '';
-    this.dayRecapEl.innerHTML =
-      `<h2>${esc(r.title)}</h2>${r.story ? `<p class="story">${esc(r.story)}</p>` : ''}${showHtml}<h3>Amy's logbook</h3>${list(r.log, r.logMore, 'Nothing written down today.')}` +
-      `<h3>Bucket list</h3>${list(r.ticked, r.tickedMore, 'Nothing new ticked off.')}<p class="total">${esc(r.total)}</p>` +
-      `${r.facts.length ? `<p class="facts">${esc(r.facts.join(', '))}</p>` : ''}${r.money ? `<p class="facts">${esc(r.money)}</p>` : ''}<p class="go">Press E to carry on</p>`;
-    this.dayRecapEl.classList.add('shown');
-    this.dayRecap.open();
-    this.later.clear(); // the day is over: nothing still to come from it
-    this.recapSpeech = (this.lastShow ? showSpeech(this.lastShow, this.farmParams.recapJessDelay) : [{ girl: 'amy', situation: 'dayDone', at: 0 }, { girl: 'jess', situation: 'dayDone', at: this.farmParams.recapJessDelay }]).map((x) => ({ ...x }));
-    this.recapClock = 0;
-  }
-
-  /** E, Enter or a click on the card: the fade to black begins. */
-  dismissRecap() {
-    if (!this.dayRecap.dismiss(this.farmParams)) return;
-    this.dayRecapEl.classList.remove('shown');
-    this.dayFade.start();
-    this.dayFadeEl.querySelector('p').textContent = `Day ${this.farm.day} done`;
-  }
-
-  updateEndOfDay(dt) {
-    if (this.dayRecap.active) {
-      this.dayRecap.update(dt);
-      this.recapClock += dt;
-      for (const x of this.recapSpeech ?? []) {
-        if (x.done || this.recapClock < x.at) continue;
-        x.done = true;
-        this.companions.find((c) => c.character.id === x.girl)?.voice.say(x.situation, { force: true });
-      }
-      if (this.input.wasPressed('KeyE') || this.input.wasPressed('Enter')) this.dismissRecap();
-    }
-    if (!this.dayFade.active) return;
-    const f = this.dayFade.update(dt, this.farmParams);
-    this.dayFadeEl.style.opacity = String(f.alpha);
-    this.dayFadeEl.classList.toggle('words', f.alpha >= 1);
-    if (!f.done) return;
-    this.saveFarm();
-    try {
-      sessionStorage.setItem('quadBikeFarmNextDay', '1'); // the start screen fades in from black (startScreen.js)
-    } catch {
-      // it just comes up without the fade
-    }
-    location.reload();
-  }
 
   /** Saves the farm, once you've started playing and unless it's a seeded game (farm/farmKeeper.ts). Returns whether it saved. */
   saveFarm() { return this.farmKeeper.save(); }
@@ -2118,54 +1508,6 @@ export class Game {
   /** The companion on this quad in any seat (or getting on or off it), if any. */
   herOn(quad) {
     return this.companions.find((c) => c.quad === quad && c.fsm.is('mounting', 'seated', 'dismounting', 'driving', 'shuffling')) ?? null;
-  }
-
-  /**
-   * Where the winch hook, the tow chain and the tow rope are kept, each a small box to look at: E takes it, G puts it back
-   * (the hook worked from the seat stays X, a vehicle control). The rope is on every red and blue quad's rack.
-   */
-  setUpKitSpots() {
-    const spot = (parent, at, size, item) => {
-      const proxy = new THREE.Mesh(new THREE.BoxGeometry(...size), new THREE.MeshBasicMaterial({ visible: false }));
-      proxy.position.set(...at);
-      parent.add(proxy);
-      this.interaction.add({ target: proxy, priority: 1, ...item });
-    };
-    const w = this.winch;
-    if (w) {
-      const model = w.unit.quad.model;
-      model.updateMatrixWorld(true);
-      spot(model, model.worldToLocal((w.hookMesh ?? w.fairlead).getWorldPosition(new THREE.Vector3())).toArray(), [0.5, 0.4, 0.4], {
-        isAvailable: () => w.state === 'stowed' && !this.handsFull && !this.player.isRiding,
-        prompt: () => 'Take the winch hook',
-        feedback: 'pickUp',
-        interact: () => w.take(this.camera),
-      });
-    }
-    for (const c of this.bigs.chains()) {
-      const onBar = () => this.trailer.hitched && this.trailer.tractor === c.tractor; // the bale trailer is on this tractor's drawbar
-      spot(c.tractor.model, [0, TRACTOR_GROUND_OFFSET + 0.52, -1.5], [0.6, 0.4, 0.5], {
-        isAvailable: () => c.state === 'stowed' && !this.handsFull && !this.player.isRiding,
-        prompt: () => (onBar() ? { info: 'The trailer is on the drawbar: unhitch it before taking the chain' } : 'Take the tow chain'),
-        feedback: 'pickUp',
-        interact: () => {
-          if (!onBar()) c.take(this.camera);
-        },
-      });
-    }
-    const r = this.towRope;
-    for (const unit of this.units.filter((u) => this.towing.ropeQuadFor(u))) {
-      const quad = unit.quad;
-      const p = r.params;
-      spot(quad.model, [0, p.hitchHeight, -p.hitchBack], [0.4, 0.3, 0.3], {
-        isAvailable: () => r.state === 'stowed' && !this.handsFull && !this.player.isRiding,
-        prompt: () => (this.tipTrailer.hitched && this.tipTrailer.puller === quad ? { info: `The trailer is on the ${unit.label}'s hitch: unhitch it before taking the rope` } : 'Take the tow rope'),
-        feedback: 'pickUp',
-        interact: () => {
-          if (!(this.tipTrailer.hitched && this.tipTrailer.puller === quad)) r.take(this.camera, quad);
-        },
-      });
-    }
   }
 
   // The glass (vehicle/glass.ts): the cabs' and screens' features, the start and the panel ask the game for these.
@@ -2700,20 +2042,7 @@ export class Game {
     }
   }
 
-  // Mowing -----------------------------------------------------------------------------
-
-  /** The lawns the ride-on mower cuts and the stripes it leaves (world/mowing.js, world/mowView.js). */
-  setUpMowing() {
-    const plots = lawnPlots(this.world.layout);
-    if (!plots.length) return;
-    this.mowParams = { ...DEFAULT_MOW_PARAMS };
-    this.mowGrid = new MowGrid(plots, this.mowParams);
-    this.mowGrid.restore(this.farm.save?.mowing, this.farm.day);
-    this.mowView = new MowView({ scene: this.scene, grid: this.mowGrid, heightAt: (x, z) => this.world.heightAt(x, z), params: this.mowParams });
-    this.mowView.refresh(this.farm.day);
-    this.mow = new MowHost(this, { grid: this.mowGrid, params: this.mowParams, surfaceAt: createSurfaceSampler(this.world), view: this.mowView });
-    registerTuning(TUNE.world, 'Mowing', this.mowParams, MOW_PARAM_RANGES);
-  }
+  // Mowing (set up in farm/jobsHost.ts) -----------------------------------------------
 
   /** The ride-on mower (a spec with `mower: true`), if this farm has one. */
   get mowerUnit() {
@@ -2726,18 +2055,6 @@ export class Game {
 
   toggleBlade(unit) {
     return this.mow.toggleBlade(unit);
-  }
-
-  debugCutLawns() {
-    this.mow.cutAll();
-  }
-
-  debugGrowLawns() {
-    this.mow.growBack();
-  }
-
-  debugFinishMowing() {
-    this.mow.finishNow();
   }
 
   // Loading a Tor or Crag's back ------------------------------------------------
@@ -4275,7 +3592,7 @@ export class Game {
     fb.lap('building ahead', performance.now());
     if (this.paused && this.firstFrameDone) {
       this.guard.dropFrame(); // a paused frame is not timed, so its stocking is not added to the next one's
-      this.updateEndOfDay(dt); // a fade to the next day carries on if the pointer lock is let go of
+      this.dayEnd.update(dt); // a fade to the next day carries on if the pointer lock is let go of
       if (this.redraw || started - (this.pausedDrawAt ?? 0) > 500) {
         this.renderer.render(this.scene, this.camera);
         this.redraw = false;
@@ -4295,7 +3612,7 @@ export class Game {
       return;
     }
     this.farmKeeper.update(dt);
-    this.updateEndOfDay(dt);
+    this.dayEnd.update(dt);
     this.features.run('input and prompts: later', fs, this.guard, this);
 
     if (input.wasPressed('KeyH')) this.hud.toggleHelp();
@@ -4416,7 +3733,7 @@ export class Game {
       this.wrongMix = null;
       if (!input.isDown('KeyE')) this.eHeld = 0;
       if (focused?.hold && input.isDown('KeyE') && focused.hold(dt)) pouring = true;
-      // The winch hook, tow chain and tow rope are taken with E at where they are kept (setUpKitSpots) and put back with G.
+      // The winch hook, tow chain and tow rope are taken with E at where they are kept (items/towKitHost.ts) and put back with G.
       // Putting something down makes its small sound: whatever G did, if your hands are empty of what they held.
       const putting = input.wasPressed('KeyG') && this.handsFull;
       if (input.wasPressed('KeyG')) {
@@ -4430,7 +3747,7 @@ export class Game {
       else if (this.leads.held && input.wasPressed('KeyG')) this.tools.putLeadsDown();
       else if (this.bottles.some((b) => b.held) && input.wasPressed('KeyG')) this.tools.putInFront(this.bottles.find((b) => b.held));
       else if (this.feedBucket.held && input.wasPressed('KeyG')) this.tools.putFeedBucketDown();
-      else if (this.heldBrushwood && input.wasPressed('KeyG')) this.putBrushwoodDown();
+      else if (this.heldBrushwood && input.wasPressed('KeyG')) this.fireHost.putDown();
       else if (this.heldWood && input.wasPressed('KeyG')) this.tractorWork.putWoodDown();
       else if (this.power.heldBattery() && input.wasPressed('KeyG')) this.power.putBatteryDown();
       else if (this.toolBoard.held && input.wasPressed('KeyG')) this.toolBoard.putDown();

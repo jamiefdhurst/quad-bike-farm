@@ -4,6 +4,8 @@
 /**
  * What the card says. `entries` are the logbook's lines for today, `ticked` the names of the bucket list items done today, `score` the
  * list's { count, totalCount }, `metres` how far you rode, `bogs` how many times a quad stuck.
+ * @param {{ day: number, entries?: string[], ticked?: string[], score?: { count: number, totalCount: number }, metres?: number, bogs?: number, money?: string, story?: string[] | null }} facts
+ * @param {{ recapLogLines: number, recapTickLines: number }} p
  */
 export function dayRecap({ day, entries = [], ticked = [], score = { count: 0, totalCount: 0 }, metres = 0, bogs = 0, money = '', story = [] }, p) {
   const log = entries.slice(-p.recapLogLines);
