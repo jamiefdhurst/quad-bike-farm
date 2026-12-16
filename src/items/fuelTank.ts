@@ -4,7 +4,7 @@ import { canvasTexture, worldBox } from '../world/outbuildingProps.js';
 import { rubberTexture } from '../world/yardKit.js';
 import { concreteTexture } from '../world/kits/concrete.js';
 import { galvanisedTexture } from '../world/kits/metal.js';
-import { hoseGeometry } from '../vehicle/detail/cables.js';
+import { hoseGeometry } from '../vehicle/detail/cables.ts';
 import type { ItemWorld, ItemPhysics, ItemRapier } from './itemShapes.ts';
 
 function label(text: string, paper = '#e8e2c8', ink = '#1e1e1e'): THREE.CanvasTexture {

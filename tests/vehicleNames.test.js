@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import * as specModule from '../src/vehicle/quadSpecs.ts';
 import { VEHICLE_NAMES, MAKER_NAMES, fullName, sayName, thePhrase, modelOnly } from '../src/vehicle/names.ts';
-import { MAKER_FOR } from '../src/vehicle/detail/decals.js';
+import { MAKER_FOR } from '../src/vehicle/detail/decals.ts';
 import { CHARACTERS } from '../src/npc/characters.js';
 import { BANTER } from '../src/npc/banterLines.js';
 import { FAQ_SECTIONS, VEHICLE_NOTES } from '../src/faq/faqContent.ts';

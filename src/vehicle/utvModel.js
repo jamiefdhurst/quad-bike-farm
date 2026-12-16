@@ -2,16 +2,16 @@ import { part } from './part.ts';
 import * as THREE from 'three';
 import { markBattery, partMark } from './partMarks.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { buildDash } from './dash.js';
+import { buildDash } from './dash.ts';
 import { addHeadlightBeams, addTailLights, addSignalLamps, addSignalStalk, addHazardSwitch } from './quadModel.js';
 import { bentTube, loftGeometry, mergeStatic, rod, springGeometry } from './quadGeometry.js';
-import { beltShown, buildBuckledBelt, webbingMaterial } from './detail/belts.js';
-import { decalMesh, MAKER_FOR } from './detail/decals.js';
+import { beltShown, buildBuckledBelt, webbingMaterial } from './detail/belts.ts';
+import { decalMesh, MAKER_FOR } from './detail/decals.ts';
 import { buildBedBay, buildBedPivots, poseBedStrut, yakBayCleanMaterials } from './yakBay.js';
-import { bayMaterials } from './engineBay.js';
+import { bayMaterials } from './engineBay.ts';
 import { buildYakSpin, addYakFront, addYakCab, addYakDoors, addYakBed, addYakGate, addYakHitch, addYakSplashes } from './yakDetail.js';
 import { YAK_WHEELS, YAK_BED, YAK_DOOR, YAK_DASH, loftTop } from './yakBody.ts';
-import { buildHandbrake } from './detail/cabControls.js';
+import { buildHandbrake } from './detail/cabControls.ts';
 
 // The farm UTV (TODO 99): the Ridgeback Yak 4010, a side-by-side (yakBody.js has the numbers, yakDetail.js the parts),
 // procedural like the quads and the tractor. A diesel, with a bench seat for
@@ -353,7 +353,7 @@ export function buildUtvModel({ bodyColor = 0x367c2b, dashStyle = 'utv' } = {}) 
     const seam = rbox(0.012, 0.56, 0.02, 0.004, MAT.plastic, x, 1.06, -0.43, root);
     seam.rotation.x = -0.12;
   }
-  // The seat belts (detail/belts.js buildBuckledBelt): each seat's D-loop hangs from the rear cage's bar, the reel sits in the seat back's crease
+  // The seat belts (detail/belts.ts buildBuckledBelt): each seat's D-loop hangs from the rear cage's bar, the reel sits in the seat back's crease
   // and the buckle on its strap in the crease on the other side of the seat. Stowed they hang down the backrest, worn they run across whoever
   // sits there to the tongue clicked into the buckle (poseUtvBelts).
   for (const [seat, belt] of Object.entries(BELTS)) {

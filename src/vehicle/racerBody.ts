@@ -5,7 +5,7 @@
 // stands high behind the bars, the seat dips low in front of the tail and the tail's wings kick up behind it; the flanks are big flat
 // triangles; the front fenders are flat blades over the tyres. Pure numbers, no materials, so a test can check them.
 
-import { REAL_SIZES, realWheels } from './detail/realSizes.js';
+import { REAL_SIZES, realWheels } from './detail/realSizes.ts';
 
 /** Its wheels, as the yellow's (hornetBody.js `HORNET_WHEELS`) but its own real one's track and tyres (#235). */
 export const RACER_WHEELS = { ...realWheels(REAL_SIZES.adder), zFront: 0.62, zRear: -0.62, front: 0.22, rear: 0.29, y: 0.3 };

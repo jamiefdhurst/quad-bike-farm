@@ -21,7 +21,7 @@ const along = (c: number, a: number, b: number): number => clamp01((c - a) / Mat
  * too hot and 1 at the top. The needle rests at C with the ignition off. `overheat` (0..1)
  * pushes it on up; the game no longer passes it, as a two-stroke short of oil now heats its metal (thermal.js), which the reading shows.
  */
-export function tempGaugeFraction(g: GaugeReading | null | undefined, ignition = true, overheat = 0): number {
+export function tempGaugeFraction(g: GaugeReading | null | undefined, ignition: unknown = true, overheat = 0): number {
   if (!ignition || !g) return 0;
   const { c, air, warm, hot, top } = g;
   const f = c <= warm ? along(c, air, warm) * WARM_AT

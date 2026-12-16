@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { MAT, addHeadlightBeams, addTailLights } from './quadModel.js';
 import { mergeStatic } from './quadGeometry.js';
-import { buildDash, DASH_PLACE } from './dash.js';
+import { buildDash, DASH_PLACE } from './dash.ts';
 import { PLOVER_WHEELS, PLOVER_BARS_AT, PLOVER_RIDER } from './ploverBody.ts';
 import { buildPloverSpin, buildPloverFork, buildPloverRearBrake, addPloverFrame, addPloverBody, addPloverEngine, addPloverPegs, addPloverBars, addPloverDecals } from './ploverDetail.js';
 

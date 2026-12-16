@@ -18,7 +18,7 @@ import { DEFAULT_GOING_HOME_PARAMS, goneBeyond } from '../src/npc/goingHome.js';
 import { LAYOUT } from '../src/world/layout.js';
 
 // The plate is drawn on a canvas, which these tests haven't got: where it is shown is what is checked.
-vi.mock('../src/vehicle/lPlateModel.js', () => ({ LPlateSet: class { showOn = vi.fn(); } }));
+vi.mock('../src/vehicle/lPlateModel.ts', () => ({ LPlateSet: class { showOn = vi.fn(); } }));
 
 // Coming, going, the cars and riding with the girls as features on the list (#1890), each on a stand-in game that holds it to its needs. The
 // logic each drives (when a girl gets out, how a lesson is judged) has its own tests; these check what the feature does with what it says.

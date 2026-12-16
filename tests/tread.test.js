@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { TREAD_KINDS, carcassProfile, treadBlocks, treadTyre, outerRadius } from '../src/vehicle/detail/tread.js';
+import { TREAD_KINDS, carcassProfile, treadBlocks, treadTyre, outerRadius } from '../src/vehicle/detail/tread.ts';
 
 const size = { radius: 0.3, width: 0.2, rimR: 0.15 };
 

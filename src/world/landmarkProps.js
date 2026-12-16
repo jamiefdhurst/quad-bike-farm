@@ -20,7 +20,7 @@ import { stoneTexture } from './kits/stone.js';
 import { gatePost, GRITSTONE_POST } from './kits/gates.js';
 import { barkTexture } from './neighbourTextures.js';
 import { rustTexture } from './quarryTextures.js';
-import { boltsMesh, boltCircle } from '../vehicle/detail/fixings.js';
+import { boltsMesh, boltCircle } from '../vehicle/detail/fixings.ts';
 import { POND } from './fieldLandmarks.js';
 
 const UP = new THREE.Vector3(0, 1, 0);

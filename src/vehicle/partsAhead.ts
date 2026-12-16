@@ -6,7 +6,7 @@
 import type { BufferGeometry, Mesh, Object3D } from 'three';
 import { buildUnderSeat } from './underSeat.js';
 import { buildBedBay } from './yakBay.js';
-import { wearLook, wornTyre } from './detail/tread.js';
+import { wearLook, wornTyre } from './detail/tread.ts';
 
 /** A mesh, told by Three.js's own flag (`isMesh`), as the JavaScript tested it. */
 const isMesh = (o: Object3D): o is Mesh => 'isMesh' in o && o.isMesh === true;
@@ -24,7 +24,7 @@ export function tyresOf(model: Object3D): BufferGeometry[] {
 interface PreparesSteps { prepareSteps(): Iterable<unknown> }
 
 /**
- * The steps that make `model`'s parts ahead, one a step. `looks(geometry)` is the worn looks to make for each tyre (detail/tread.js `WEAR_LOOKS`'s
+ * The steps that make `model`'s parts ahead, one a step. `looks(geometry)` is the worn looks to make for each tyre (detail/tread.ts `WEAR_LOOKS`'s
  * index): every one for a vehicle whose tread is not dealt yet, the next one for one whose is. `plasticMarks` is the vehicle's (plasticMarks.js),
  * or null. `tyres` is its tyres' new geometries if they are known (a tyre swapped for a worn look carries the same looks).
  */

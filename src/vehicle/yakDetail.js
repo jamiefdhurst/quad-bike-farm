@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import { loftGeometry, shellGeometry, sweepGeometry } from './quadGeometry.js';
-import { treadTyre } from './detail/tread.js';
-import { decalMesh, MAKER_FOR } from './detail/decals.js';
-import { buildGrille } from './detail/fittings.js';
-import { buildBonnet } from './engineBay.js';
+import { treadTyre } from './detail/tread.ts';
+import { decalMesh, MAKER_FOR } from './detail/decals.ts';
+import { buildGrille } from './detail/fittings.ts';
+import { buildBonnet } from './engineBay.ts';
 import { buildBonnetBay } from './yakBay.js';
-import { buildMirror } from './detail/mirrors.js';
-import { merge } from './detail/parts.js';
+import { buildMirror } from './detail/mirrors.ts';
+import { merge } from './detail/parts.ts';
 import { markWiper, addRainGlassBetween } from './wiperModel.js';
 import { mesh, rbox, tube } from './tz65Detail.js';
 import {

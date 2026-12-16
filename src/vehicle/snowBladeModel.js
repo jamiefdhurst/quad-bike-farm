@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { boltsMesh, boltRow } from './detail/fixings.js';
+import { boltsMesh, boltRow } from './detail/fixings.ts';
 
 // The snow blade's look (#141), after a front-mounted ATV snow blade: a curved steel moldboard 1.3 m wide on a push frame that runs back
 // under the quad to a mount plate bolted between the front wheels, lifted by a strap from the front winch, and swung left or right on an angle

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { rackDetailPoints } from '../src/vehicle/farm300Detail.js';
+import { rackDetailPoints } from '../src/vehicle/farm300Detail.ts';
 
 // The red quad's finer detail (TODO 88): where the rack's welds and hooks go, which is the part that is pure.
 describe('the Farm300’s rack detail', () => {

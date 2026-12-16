@@ -1,15 +1,16 @@
 // The L plates (#1890, from game.js's updateLPlates): Jess tapes them to Amy's quad, Amy peels them off, and once she's confident she tapes them
-// to the tractor (lPlates.js); the plate itself shown on whichever has them (vehicle/lPlateModel.js). What the plates need to know and what
+// to the tractor (lPlates.js); the plate itself shown on whichever has them (vehicle/lPlateModel.ts). What the plates need to know and what
 // each event means stay on the game (lPlatesContext, handleLPlateEvent), as the girls' chooser asks them too. Tested on a stand-in game in
 // tests/carFeatures.test.js.
 
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { TUNE } from '../core/tuning.ts';
 import { LPlates, LPLATE_PARAM_RANGES } from './lPlates.js';
-import { LPlateSet } from '../vehicle/lPlateModel.js';
+import { LPlateSet } from '../vehicle/lPlateModel.ts';
+import type { Object3D } from 'three';
 import type { CarGirl, CarUnit } from './carGame.ts';
 
-interface Plated { bodyRoot: object }
+interface Plated { bodyRoot: Object3D }
 interface PlateGirl extends CarGirl { claimedSpec?: string | null }
 interface LPlatesGame {
   lPlates: LPlates;

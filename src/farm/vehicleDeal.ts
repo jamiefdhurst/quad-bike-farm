@@ -19,7 +19,7 @@ import { pickIdle, applyIdle, applyVariation, applyTopRpm } from '../vehicle/qua
 import { pickReading, pickRelatedReading, DEFAULT_BULB_CHECK_PARAMS, BULB_CHECK_PARAM_RANGES } from '../vehicle/dashState.ts';
 import { pickHistory, pickFaultChance, DEFAULT_PROJECT_PARAMS, PROJECT_PARAM_RANGES } from '../vehicle/history.ts';
 import { PodRack } from '../vehicle/pods.ts';
-import { buildPod } from '../vehicle/dashPod.js';
+import { buildPod } from '../vehicle/dashPod.ts';
 import { DEFAULT_TYRE_PARAMS, TYRE_PARAM_RANGES, dealTyres, TyreSet } from '../vehicle/tyres.ts';
 import { DEFAULT_FUEL_WATER_PARAMS, FUEL_WATER_RANGES } from '../vehicle/fuelWater.ts';
 import { DEFAULT_BRAKE_PARAMS, BRAKE_PARAM_RANGES, BrakeState } from '../vehicle/brakeState.ts';

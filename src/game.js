@@ -54,7 +54,7 @@ import { BrakeState } from './vehicle/brakeState.ts';
 import { FrozenCable } from './vehicle/frozenCable.ts';
 import { QuirkSet, featuresOf, pickQuirks } from './vehicle/quirks.ts';
 import { viewpointSpot } from './npc/sitSpots.js';
-import { DEFAULT_MIRROR_PARAMS, MIRROR_PARAM_RANGES, MirrorView } from './vehicle/mirrorView.js';
+import { DEFAULT_MIRROR_PARAMS, MIRROR_PARAM_RANGES, MirrorView } from './vehicle/mirrorView.ts';
 import { DEFAULT_LOOSE_PARAMS } from './vehicle/looseThings.ts';
 import { TOR_END, TOR_GATE } from './vehicle/torBody.ts';
 import { RackHost } from './items/rackHost.ts';
@@ -2434,7 +2434,7 @@ export class Game {
   // Loop -----------------------------------------------------------------
 
   /**
-   * The vehicles' wear (vehicle/detail/wear.js) is baked a piece at a time after loading rather than during it (about 150 ms a
+   * The vehicles' wear (vehicle/detail/wear.ts) is baked a piece at a time after loading rather than during it (about 150 ms a
    * vehicle): `budgetMs` of it a frame, more behind the start card where nothing moves. Until a vehicle is baked it shows no edges. Returns whether
    * every vehicle is baked.
    */

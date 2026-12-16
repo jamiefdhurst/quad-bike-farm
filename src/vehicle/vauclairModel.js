@@ -1,18 +1,18 @@
-import { addScreenAndRoof, leaner, doorGroup, doorPanelShape, doorWindow, hatchWithGlass, addCarAnchors, addGrips, addStandIns, addSteeringColumn, carShell, finishCar, carWheels, extrudeZY, poseCarHatch, rbox, wheelBack } from './carShell.js';
+import { addScreenAndRoof, leaner, doorGroup, doorPanelShape, doorWindow, hatchWithGlass, addCarAnchors, addGrips, addStandIns, addSteeringColumn, carShell, finishCar, carWheels, extrudeZY, poseCarHatch, rbox, wheelBack } from './carShell.ts';
 import * as THREE from 'three';
 import { partMark } from './partMarks.js';
-import { PEDAL_REACH, CAR_FLOOR_TOP } from './footMarks.js';
-import { buildDash } from './dash.js';
+import { PEDAL_REACH, CAR_FLOOR_TOP } from './footMarks.ts';
+import { buildDash } from './dash.ts';
 import { addHazardSwitch } from './quadModel.js';
 import { mergeStatic } from './quadGeometry.js';
-import { add, label, plate, fitText, canvasTexture, seeded, tube, axleCyl, addPedals } from './cabModel.js';
-import { treadTyre } from './detail/tread.js';
-import { buildRoadWheel } from './detail/roadWheels.js';
-import { buildSeatBelt, webbingMaterial } from './detail/belts.js';
-import { buildWiper } from './detail/fittings.js';
+import { add, label, plate, fitText, canvasTexture, seeded, tube, axleCyl, addPedals } from './cabModel.ts';
+import { treadTyre } from './detail/tread.ts';
+import { buildRoadWheel } from './detail/roadWheels.ts';
+import { buildSeatBelt, webbingMaterial } from './detail/belts.ts';
+import { buildWiper } from './detail/fittings.ts';
 import { markWiper, addRainGlassBetween, markGlass } from './wiperModel.js';
-import { buildRadio } from './detail/radios.js';
-import { BAY, buildCarBonnet, buildCarBay, bayMaterials } from './engineBay.js';
+import { buildRadio } from './detail/radios.ts';
+import { BAY, buildCarBonnet, buildCarBay, bayMaterials } from './engineBay.ts';
 import { VAUCLAIR_BODY, VAUCLAIR_DOOR, VAUCLAIR_HATCH, VAUCLAIR_TAIL_LAMP, VAUCLAIR_BOOT, VAUCLAIR_TYRE_W, VAUCLAIR_RIDE_LIFT, VAUCLAIR_ARCH, VAUCLAIR_RUB, VAUCLAIR_DENTS, VAUCLAIR_SHELF, VAUCLAIR_STRUT } from './vauclairBody.ts';
 
 // Your car (#229): a 1987-style three-door diesel at its real size, the Vauclair 39D, built from vauclairBody.js's numbers after the photos. Built as the
@@ -180,6 +180,7 @@ function buildWheel(w) {
 
 // The car -------------------------------------------------------------------------------
 
+/** @param {{ bodyColor?: import('three').ColorRepresentation, reg?: string | null }} [opts] */
 export function build309Model({ bodyColor = 0x8f9396, reg = null } = {}) {
   const paint = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.4, metalness: 0.35, side: THREE.DoubleSide }); // metallic silver-grey
   const lensMat = new THREE.MeshStandardMaterial({ color: 0x2c302c, roughness: 0.08, metalness: 0.2, emissive: 0x000000 });

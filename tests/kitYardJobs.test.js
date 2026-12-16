@@ -213,7 +213,7 @@ describe('what each job leaves (#1615)', () => {
 
 describe("a bodged can comes off with the silencer it is clamped over (#1615)", () => {
   it('is hidden while the silencer is off, and back once it is on', async () => {
-    const { setBodges } = await import('../src/vehicle/bodgeModel.js');
+    const { setBodges } = await import('../src/vehicle/bodgeModel.ts');
     const lens = { emissive: { setHex: () => {} } };
     const model = { userData: { bodges: { can: { visible: false }, bar: { visible: false, userData: { lensMaterial: lens, haloMaterial: {} } }, box: { visible: false, userData: {} } } } };
     const bodges = { has: (k) => k === 'exhaust', barOn: false, barLevel: 0 };

@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
 import { fakeCanvas } from './helpers/vehicleModels.js';
-import { REAL_NAMES } from '../src/vehicle/detail/decals.js';
+import { REAL_NAMES } from '../src/vehicle/detail/decals.ts';
 
 // The post's made-up logo on Bev's Crag (#1505): on both front doors, facing out, swinging with them, only on the post's Crag, and nobody's real name.
 

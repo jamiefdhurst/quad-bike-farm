@@ -1,14 +1,14 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
-import { buildGriffinModel, poseGriffinHatch } from '../src/vehicle/griffinModel.js';
+import { buildGriffinModel, poseGriffinHatch } from '../src/vehicle/griffinModel.ts';
 import { poseTorDoors } from '../src/vehicle/torModel.js';
-import { poseCarControls } from '../src/vehicle/carModel.js';
+import { poseCarControls } from '../src/vehicle/carModel.ts';
 import { GRIFFIN_BODY, GRIFFIN_RIDE_LIFT, GRIFFIN_DOOR, GRIFFIN_HATCH } from '../src/vehicle/griffinBody.ts';
 
 const LIFT = GRIFFIN_RIDE_LIFT; // the body stands this far up on its wheels: world y is the numbers' y plus this
-import { carLayout } from '../src/vehicle/carModel.js';
-import { MAKERS } from '../src/vehicle/detail/decals.js';
-import { RADIO_STYLES } from '../src/vehicle/detail/radios.js';
+import { carLayout } from '../src/vehicle/carModel.ts';
+import { MAKERS } from '../src/vehicle/detail/decals.ts';
+import { RADIO_STYLES } from '../src/vehicle/detail/radios.ts';
 import { buildAllModels } from './helpers/vehicleModels.js';
 import { coplanarOverlaps } from './helpers/coplanar.js';
 import { quickRays } from './helpers/rays.js';

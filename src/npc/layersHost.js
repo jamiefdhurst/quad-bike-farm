@@ -54,7 +54,7 @@ export class LayersHost {
     return this.partsOf(unit).top;
   }
 
-  /** Whether a bodged light bar is on the quad's front rail (vehicle/bodgeModel.js), where a coat would lie. */
+  /** Whether a bodged light bar is on the quad's front rail (vehicle/bodgeModel.ts), where a coat would lie. */
   lightBar(unit) {
     return !!this.partsOf(unit).bar?.visible;
   }

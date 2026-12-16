@@ -1,10 +1,10 @@
 // Somewhere to stand what you carry on a vehicle (#1890, from game.js): the Yak's bed, the Tor's tub and the Crag's load space, each a row of
-// spots you look into with a can, the toolbox, the leads or a bottle in your hands (vehicle/cargoHold.js), and what the save keeps of the
+// spots you look into with a can, the toolbox, the leads or a bottle in your hands (vehicle/cargoHold.ts), and what the save keeps of the
 // tub and load space. Tested on a stand-in game in tests/ridingLoadParts.test.js.
 
 import type * as THREE from 'three';
 import { registerTuning, TUNE } from '../core/tuning.ts';
-import { CargoHold, CARGO_PARAM_RANGES } from './cargoHold.js';
+import { CargoHold, CARGO_PARAM_RANGES } from './cargoHold.ts';
 import { DEF_LOAD_ROOM, DEF_LOAD_YAWS, DEF_LOAD_YAW } from './cragBody.ts';
 import { TOR_TUB_ROOM } from './torBody.ts';
 import { Tailgate, TAILGATE_PARAM_RANGES } from './tailgate.ts';
@@ -17,7 +17,7 @@ type CabLoad = typeof CAB_LOADS[number];
 /** Something you carry that can stand in a bed. */
 export interface Carried { held?: boolean; model: THREE.Object3D }
 
-/** A bed's row of spots, as these read it (vehicle/cargoHold.js), with what a tub or load space adds. */
+/** A bed's row of spots, as these read it (vehicle/cargoHold.ts), with what a tub or load space adds. */
 export interface Hold {
   p: object;
   items: Carried[];
@@ -82,7 +82,7 @@ export function addBedCargo(
   return hold;
 }
 
-/** The UTV's bed as somewhere to stand a can, the toolbox, the leads or a bottle (vehicle/cargoHold.js). They tip out with the bed. */
+/** The UTV's bed as somewhere to stand a can, the toolbox, the leads or a bottle (vehicle/cargoHold.ts). They tip out with the bed. */
 export function addUtvCargo(game: CargoGame, b: CargoEntry): void {
   if (!b.unit) return;
   const yaws: Record<string, number | undefined> = BED_CARGO_YAWS;

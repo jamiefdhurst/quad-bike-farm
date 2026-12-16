@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { labelMaterial, put, POD } from './farm300Controls.js';
+import { labelMaterial, put, POD } from './farm300Controls.ts';
 
 // The green quad's bar controls (TODO 90), after a photo of the left switch housing of a 1990s farm quad: a black housing with a
 // wide black lights rocker on top, a red OFF / RUN rocker, a big red ENGINE STOP paddle standing out below, and on a foot under it a

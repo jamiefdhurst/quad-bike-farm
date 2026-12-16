@@ -3,11 +3,11 @@ import { squareBaleGeometry, squareBaleMaterials } from '../world/squareBale.js'
 import { createRandom } from '../core/random.ts';
 import { PART_MAT, box, buildWheel, addMudguard, addRearLights, addJockeyWheel, addChain, addCable, addLeafSpring, addUBolts, beam, addGusset, addEye, chequerPlate, walkingFace } from './trailerParts.js';
 import { galvanised } from '../world/kits/metal.js';
-import { boltsMesh } from './detail/fixings.js';
-import { decalMesh } from './detail/decals.js';
+import { boltsMesh } from './detail/fixings.ts';
+import { decalMesh } from './detail/decals.ts';
 import { mergeStatic, rod } from './quadGeometry.js';
-import { buildWinchUnit, addWinchHook } from './detail/winches.js';
-import { addFootPair } from './footMarks.js';
+import { buildWinchUnit, addWinchHook } from './detail/winches.ts';
+import { addFootPair } from './footMarks.ts';
 
 const RAMP_TOP = 0.06; // a stowed ramp's top above the bed it lies on
 const SEAT_LIFT = 0.155; // metres higher than the hay seat's own raise a girl's hips sit on the bales
@@ -280,7 +280,7 @@ function buildRamps(body) {
   }
 }
 
-// The winch: the shared piece (detail/winches.js) bolted to a base plate on the deck against the back of the bales, drum across the trailer, its rope
+// The winch: the shared piece (detail/winches.ts) bolted to a base plate on the deck against the back of the bales, drum across the trailer, its rope
 // leaving the front of the drum under a hawse plate to a hook stop and hook hung from the headboard side, cable end point `winchEye` where the game draws
 // the rope from. Then the two ratchet straps for the load.
 function buildWinch(body) {

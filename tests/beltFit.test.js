@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { soup, firstHit, acrossLine, fitPath, denser, BELT_FIT } from '../src/vehicle/detail/beltFit.js';
+import { soup, firstHit, acrossLine, fitPath, denser, BELT_FIT } from '../src/vehicle/detail/beltFit.ts';
 
 // Laying a worn belt over whoever sits (#305): the pure part, on shapes simple enough to say where the webbing should go.
 

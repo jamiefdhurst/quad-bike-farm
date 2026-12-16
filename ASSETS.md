@@ -185,8 +185,8 @@ These have no external source:
 - **Round bales** (straw and black-wrapped silage) and the **five-bar field gate**: primitives in `src/world/props.js`, with canvas-drawn straw textures.
 - **Jerry can** and **petrol tank**: primitives in `src/items/`.
 - **Quad body styles** (utility, utility with brush guard, two-stroke sport): all primitives in `src/vehicle/quadModel.js`.
-- **The Land Rover**: primitives in `src/vehicle/landRoverModel.js`, with its Series dash drawn on canvas in `src/vehicle/dash.js`.
-- **Dashes**: drawn on canvas in `src/vehicle/dash.js`.
+- **The Land Rover**: primitives in `src/vehicle/landRoverModel.js`, with its Series dash drawn on canvas in `src/vehicle/dash.ts`.
+- **Dashes**: drawn on canvas in `src/vehicle/dash.ts`.
 - **Terrain, track, grass tufts, distant trees and sky**: generated in `src/world/`.
 - **Synthesised engine sound** (selectable in the tuning panel), relay clicks, fuel pump, pouring and wind: synthesised at runtime in `src/audio/`.
 - **Hollow Wood's sound** (the canopy, the autumn leaves, a wren, a chiffchaff, a wood pigeon, a woodpecker's drum, the pond's drips and frogs, a tawny owl): synthesised at runtime in `src/audio/woodsAudio.ts`.

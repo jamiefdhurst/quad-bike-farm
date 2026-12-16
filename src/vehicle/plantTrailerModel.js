@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { mergeStatic, sweepGeometry } from './quadGeometry.js';
-import { treadTyre } from './detail/tread.js';
-import { buildRoadWheel } from './detail/roadWheels.js';
-import { buildWinchUnit } from './detail/winches.js';
-import { boltsMesh, boltRow } from './detail/fixings.js';
-import { decalMesh } from './detail/decals.js';
+import { treadTyre } from './detail/tread.ts';
+import { buildRoadWheel } from './detail/roadWheels.ts';
+import { buildWinchUnit } from './detail/winches.ts';
+import { boltsMesh, boltRow } from './detail/fixings.ts';
+import { decalMesh } from './detail/decals.ts';
 import { chequerPlate, addRearLights, addJockeyWheel, beam, PART_MAT } from './trailerParts.js';
 import { galvanised } from '../world/kits/metal.js';
-import { plate } from './cabModel.js';
+import { plate } from './cabModel.ts';
 
 // After a 14 ft by 6 ft 6 in twin-axle tilt-bed plant trailer (no real make: the TB3 is Fenwick's, the farm's trailer maker).
 // The vehicle mover's trailer (#1345), towed by its pickup (pickupModel.js; transporterModel.js hitches the two and straps a vehicle on). Galvanised all over: an

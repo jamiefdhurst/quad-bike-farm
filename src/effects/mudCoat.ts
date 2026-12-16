@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { cabinBox } from './cabinMud.ts';
-import { bakeModelSteps } from '../vehicle/detail/wear.js';
-import { findTouchPoints, packTouch, MAX_TOUCH } from '../vehicle/detail/touchWear.js';
+import { bakeModelSteps } from '../vehicle/detail/wear.ts';
+import { findTouchPoints, packTouch, MAX_TOUCH } from '../vehicle/detail/touchWear.ts';
 import { wearKind, wearColourGlsl, WEAR_VERTEX_DECL, WEAR_VERTEX, WEAR_FRAGMENT_DECL, WEAR_ROUGHNESS, WEAR_METALNESS } from './wearLayer.ts';
 import type { MudState } from './mudBuildUp.ts';
 
@@ -169,7 +169,7 @@ function restOf(o: THREE.Object3D, frame: THREE.Object3D): number[] {
 /** What the coat needs of a vehicle: its model and its wheel groups, as a Quad has them. */
 export interface CoatedVehicle { model: THREE.Object3D; wheels: { object: THREE.Object3D }[] }
 
-/** A touch point of hands or feet (vehicle/detail/touchWear.js). */
+/** A touch point of hands or feet (vehicle/detail/touchWear.ts). */
 interface TouchPoint { at: number[]; r: number; amount: number }
 
 /** The coat's shader uniforms. */
@@ -268,14 +268,14 @@ export class MudCoat {
     this.materialCount = bodyCopies.size + wheelCopies.size;
     this.frame = model.getObjectByName('bodyRoot') ?? model; // (a trailer has no bodyRoot: its own origin on the ground is the frame)
     this.setTouch(findTouchPoints(model, this.frame));
-    // The meshes the wear bake (vehicle/detail/wear.js) works through, in the background: everything this coat patched.
+    // The meshes the wear bake (vehicle/detail/wear.ts) works through, in the background: everything this coat patched.
     const patched = new Set<THREE.Material>([...bodyCopies.values(), ...wheelCopies.values()]);
-    // (not the tyres: they swap their geometry as the tread wears, detail/tread.js, and rubber has no edges to rub through)
+    // (not the tyres: they swap their geometry as the tread wears, detail/tread.ts, and rubber has no edges to rub through)
     this.wearBake = bakeModelSteps(model, (o: THREE.Mesh) => !(o.material instanceof THREE.Material && patched.has(o.material)) || !!o.geometry.userData.tyre);
     this.wearBaked = false;
   }
 
-  /** Where hands and feet wear it: [{ at: [x, y, z] in the body's frame, r, amount }] (vehicle/detail/touchWear.js). */
+  /** Where hands and feet wear it: [{ at: [x, y, z] in the body's frame, r, amount }] (vehicle/detail/touchWear.ts). */
   setTouch(points: TouchPoint[]): void {
     const { centres, amounts, count } = packTouch(points);
     this.touchPoints = points.slice(0, MAX_TOUCH);

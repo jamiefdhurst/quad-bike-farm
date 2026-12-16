@@ -6,8 +6,8 @@ import { shellGeometry } from '../src/vehicle/quadGeometry.js';
 import { QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { BODY_STYLES } from '../src/vehicle/quadModel.js';
 import { CHOKE_STYLES, TAP_STYLES, chokeReach } from '../src/vehicle/controls.ts';
-import { MAKER_FOR } from '../src/vehicle/detail/decals.js';
-import { measureModel, proportionErrors, REAL_SIZES, realWheels } from '../src/vehicle/detail/realSizes.js';
+import { MAKER_FOR } from '../src/vehicle/detail/decals.ts';
+import { measureModel, proportionErrors, REAL_SIZES, realWheels } from '../src/vehicle/detail/realSizes.ts';
 import { buildAllModels } from './helpers/vehicleModels.js';
 
 // The yellow quad as a Hornet-style sport quad (TODO 91): small plastics inside the tyres' edges, an open engine bay with the choke
@@ -228,7 +228,7 @@ describe('the yellow quad’s model', () => {
     const rocker = yellow.model.getObjectByName('lightsRocker');
     expect(rocker).toBeTruthy();
     expect(yellow.model.getObjectByName('stopRocker')).toBeFalsy();
-    const { poseBarPod, POD } = await import('../src/vehicle/farm300Controls.js');
+    const { poseBarPod, POD } = await import('../src/vehicle/farm300Controls.ts');
     poseBarPod(yellow.model, { lights: 'off' });
     expect(rocker.rotation.x).toBeCloseTo(-POD.rock, 6);
     poseBarPod(yellow.model, { lights: 'low' });
@@ -241,7 +241,7 @@ describe('the yellow quad’s model', () => {
     const paddle = yellow.model.getObjectByName('thumbThrottle');
     expect(paddle).toBeTruthy();
     expect(yellow.model.getObjectByName('thumbHousing').position.x).toBeLessThan(0);
-    const { poseThumbThrottle } = await import('../src/vehicle/farm300Controls.js');
+    const { poseThumbThrottle } = await import('../src/vehicle/farm300Controls.ts');
     poseThumbThrottle(yellow.model, 0);
     const rest = paddle.rotation.x;
     poseThumbThrottle(yellow.model, 1);

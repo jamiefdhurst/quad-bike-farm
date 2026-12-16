@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { GALVANISED_FALLBACK } from '../world/kits/metal.js';
-import { treadTyre } from './detail/tread.js';
-import { boltsMesh, boltCircle } from './detail/fixings.js';
-import { cableGeometry } from './detail/cables.js';
-import { buildLamp } from './detail/lamps.js';
+import { treadTyre } from './detail/tread.ts';
+import { boltsMesh, boltCircle } from './detail/fixings.ts';
+import { cableGeometry } from './detail/cables.ts';
+import { buildLamp } from './detail/lamps.ts';
 import { bentTube, rod } from './quadGeometry.js';
 
 // Bits both trailers share, so the big and the small one are dressed alike: a wheel with a treaded tyre and nuts, a curved mudguard
@@ -40,9 +40,9 @@ export function box(w, h, d, mat, x, y, z, parent) {
 }
 
 /**
- * A wheel group named `name` at (x, radius, 0) with a child group `spin` that the game turns. The tyre is the kit's (detail/tread.js: `kind`,
+ * A wheel group named `name` at (x, radius, 0) with a child group `spin` that the game turns. The tyre is the kit's (detail/tread.ts: `kind`,
  * 'farm' for the bale trailer's implement tyre, 'atv' for the little one's), the rim a pressed steel dish with its lip, a hub with its grease cap
- * and a ring of wheel nuts (detail/fixings.js), and a valve. `width` is the tyre's.
+ * and a ring of wheel nuts (detail/fixings.ts), and a valve. `width` is the tyre's.
  */
 export function buildWheel(name, x, radius, width, kind = 'farm') {
   const w = new THREE.Group();

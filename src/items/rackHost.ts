@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { registerTuning, TUNE } from '../core/tuning.ts';
-import { CargoHold } from '../vehicle/cargoHold.js';
+import { CargoHold } from '../vehicle/cargoHold.ts';
 import { DEFAULT_RACK_PARAMS, RACK_PARAM_RANGES, RackLoad, rackEffect, slidePush } from '../vehicle/rackLoad.ts';
 import { looseDrive, type DEFAULT_LOOSE_PARAMS } from '../vehicle/looseThings.ts';
 import { buildRackStrap, prepareRackStraps } from './rackStrap.ts';

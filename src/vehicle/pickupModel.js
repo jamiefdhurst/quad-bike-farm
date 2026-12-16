@@ -1,16 +1,16 @@
 import * as THREE from 'three';
 import { loftGeometry, mergeStatic, sweepGeometry } from './quadGeometry.js';
-import { treadTyre } from './detail/tread.js';
-import { buildRoadWheel } from './detail/roadWheels.js';
-import { decalMesh } from './detail/decals.js';
-import { buildLamp } from './detail/lamps.js';
-import { buildMirror } from './detail/mirrors.js';
-import { buildGrille, buildWiper, buildDoorHandle } from './detail/fittings.js';
-import { boltsMesh, boltRow } from './detail/fixings.js';
-import { rounded } from './detail/parts.js';
-import { paintSurface } from './detail/paintSurface.js';
+import { treadTyre } from './detail/tread.ts';
+import { buildRoadWheel } from './detail/roadWheels.ts';
+import { decalMesh } from './detail/decals.ts';
+import { buildLamp } from './detail/lamps.ts';
+import { buildMirror } from './detail/mirrors.ts';
+import { buildGrille, buildWiper, buildDoorHandle } from './detail/fittings.ts';
+import { boltsMesh, boltRow } from './detail/fixings.ts';
+import { rounded } from './detail/parts.ts';
+import { paintSurface } from './detail/paintSurface.ts';
 import { chequerPlate } from './trailerParts.js';
-import { plate } from './cabModel.js';
+import { plate } from './cabModel.ts';
 
 // After a double-cab four-wheel-drive pickup of the 2010s (no real make: the Drover is Thorne's).
 // The vehicle mover's pickup (#1345): it brings a bought vehicle to the farm and takes a sold one away on a tilt-bed trailer (plantTrailerModel.js), the two

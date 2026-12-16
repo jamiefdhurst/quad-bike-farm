@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { UTV_STAND, UTV_SEATS } from '../src/vehicle/utvModel.js';
-import { CAB_STAND, CAB_SEATS } from '../src/vehicle/cabModel.js';
+import { CAB_STAND, CAB_SEATS } from '../src/vehicle/cabModel.ts';
 
 // A girl driving climbs in from the driver's door, on the right: the stand point is beyond the seat on that side.
 describe('the driver\'s door', () => {

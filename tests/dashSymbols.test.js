@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { warnSymbol, glyphLetter } from '../src/vehicle/dashParts.js';
+import { warnSymbol, glyphLetter } from '../src/vehicle/dashParts.ts';
 
 // A canvas context that accepts any call, and records the drawing calls made.
 function stubContext() {

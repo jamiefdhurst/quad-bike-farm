@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { solveTwoBone, rotateBoneWorld } from './armIK.js';
-import { footMarkName } from '../vehicle/footMarks.js';
+import { footMarkName } from '../vehicle/footMarks.ts';
 
 // Her feet in a car (#610). The sitting clip hangs her shins straight down, which on a quad's seat or a cab's bench finds the footrest or the
 // floor, but a car's seat is only about 22 cm above its floor, and her feet went 20 cm through it. In a seat whose car has foot marks
-// (vehicle/footMarks.js) each leg is reached to its mark with the arms' two-bone IK, the knee kept as near where the clip has it as the
+// (vehicle/footMarks.ts) each leg is reached to its mark with the arms' two-bone IK, the knee kept as near where the clip has it as the
 // reach allows (her thighs stay on the seat, where her worn belt is laid over them), and the foot turned so it lies as it does stood on
 // the ground: flat on the floor in front of the passenger's seat, and on the pads of the clutch and the accelerator at the wheel, its heel
 // down on the floor; in a car's back seats on the floor behind the front seats, her knees up (#1608). Nothing changes in a seat without marks.

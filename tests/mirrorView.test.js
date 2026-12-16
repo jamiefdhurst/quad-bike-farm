@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { buildAllModels } from './helpers/vehicleModels.js';
 import { mirrorLift } from '../src/effects/mirrorLift.ts';
-import { DEFAULT_MIRROR_PARAMS, MIRROR_PARAM_RANGES, MirrorView, Stillness, leftOutOfMirror, picturePixelsPerRadian, pictureTarget, insideFootprint, lookingForward, mirrorKind, mirrorPictureSize, mirrorYaw, MirrorPace, BUDGET_SAVED, mirrorHidden, keepCounts, putCountsBack } from '../src/vehicle/mirrorView.js';
+import { DEFAULT_MIRROR_PARAMS, MIRROR_PARAM_RANGES, MirrorView, Stillness, leftOutOfMirror, picturePixelsPerRadian, pictureTarget, insideFootprint, lookingForward, mirrorKind, mirrorPictureSize, mirrorYaw, MirrorPace, BUDGET_SAVED, mirrorHidden, keepCounts, putCountsBack } from '../src/vehicle/mirrorView.ts';
 
 describe('mirror maths', () => {
   it('reads a glass in the middle as the rear-view mirror and the others by their side', () => {

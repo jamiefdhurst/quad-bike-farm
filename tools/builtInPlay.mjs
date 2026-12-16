@@ -25,8 +25,8 @@ export const KNOWN_MAKERS = {
   'src/npc/headwear.js': { issue: 1642, makes: 'up to 7 geometries in a smoke run' }, // her hat fitted again when the console, the panel or a scene changes her style or her hair (the hairwind scene); never in an ordinary game, where the day's is fitted at load and kept
   'src/npc/characterRig.js': { issue: 867, makes: 'up to 18 geometries, 18 materials, 7 textures in a smoke run' }, // the wardrobe scene's line-up of everyone else, built when that debug scene is first run; every rig play uses is built behind the card
   // To be taken off by their issues.
-  'src/vehicle/detail/belts.js': { issue: 1781, makes: 'up to 360 geometries, 3 materials in a smoke run' },
-  'src/vehicle/mirrorView.js': { issue: 1784, makes: 'up to 38 programs, 23 textures, 11 render targets, 11 geometries, 11 materials in a smoke run' },
+  'src/vehicle/detail/belts.ts': { issue: 1781, makes: 'up to 360 geometries, 3 materials in a smoke run' },
+  'src/vehicle/mirrorView.ts': { issue: 1784, makes: 'up to 38 programs, 23 textures, 11 render targets, 11 geometries, 11 materials in a smoke run' },
 };
 
 /** The kinds counted, by the flag three.js sets in each constructor. */

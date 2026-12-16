@@ -13,7 +13,7 @@ import { headlightLook, taillightLevel } from './headlight.ts';
 import { Spotlamps } from './spotlamps.ts';
 import { addSpotlamps, setSpotlamps } from './spotlampModel.js';
 import { Bodges, canBodge } from './bodges.ts';
-import { addBodges, setBodges } from './bodgeModel.js';
+import { addBodges, setBodges } from './bodgeModel.ts';
 import { Snorkel } from './snorkel.ts';
 import { addSnorkel, setSnorkel } from './snorkelModel.js';
 import { SnowBlade } from './snowBlade.ts';
@@ -21,33 +21,33 @@ import { addSnowBlade, setSnowBlade } from './snowBladeModel.js';
 import { SnowChains } from './snowChains.ts';
 import { addSnowChains, setSnowChains } from './snowChainsModel.js';
 import { LightSwitch, LIGHT_MODES, SIMPLE_LIGHT_MODES, lightLook, lightLamps } from './lightSwitch.ts';
-import { poseBarPod, poseThumbThrottle, POD } from './farm300Controls.js';
+import { poseBarPod, poseThumbThrottle, POD } from './farm300Controls.ts';
 import { Indicators, INDICATOR_PARAMS } from './indicators.ts';
 import { Wipers } from './wipers.ts';
 import { poseWipers, poseWiperStalk } from './wiperModel.js';
 import { SeatBelts, BELT_SEATS, beltLampMode, beltLampLit } from './seatBelts.ts';
 import { TyreSet } from './tyres.ts';
-import { wearLook, wornTyre } from './detail/tread.js';
-import { frostTexture } from './frostTexture.js';
+import { wearLook, wornTyre } from './detail/tread.ts';
+import { frostTexture } from './frostTexture.ts';
 import { frostAfter, frostedColour, DEFAULT_FROST_PARAMS } from './seatFrost.ts';
 import { ManualDrivetrain, gearLabel } from './manualDrivetrain.ts';
 import { AutoShifter, grindsGear } from './autoShifter.ts';
 import { poseTractorControls } from './tractorModel.js';
-import { poseCabControls, poseSeatTips, CRAG_REAR_SEATS } from './cabModel.js';
+import { poseCabControls, poseSeatTips, CRAG_REAR_SEATS } from './cabModel.ts';
 import { poseTorDoors, poseTorTailgate } from './torModel.js';
-import { poseCragBackDoor } from './cragModel.js';
-import { poseFinchHatch } from './finchModel.js';
+import { poseCragBackDoor } from './cragModel.ts';
+import { poseFinchHatch } from './finchModel.ts';
 import { pose309Hatch } from './vauclairModel.js';
-import { poseGriffinHatch } from './griffinModel.js';
+import { poseGriffinHatch } from './griffinModel.ts';
 import { Tailgate } from './tailgate.ts';
 import { Bonnet, hasBonnet, bonnetActs, Seat } from './bonnet.ts';
 import { poseSeat } from './underSeat.js';
-import { poseBonnet } from './engineBay.js';
+import { poseBonnet } from './engineBay.ts';
 import { DoorSounds } from './doorSounds.ts';
-import { poseCarControls, poseCarSeats } from './carModel.js';
+import { poseCarControls, poseCarSeats } from './carModel.ts';
 
 import { poseUtvControls, poseUtvBelts, poseUtvDoors } from './utvModel.js';
-import { poseRangeLever } from './bruinControls.js';
+import { poseRangeLever } from './bruinControls.ts';
 import { DoorSwing } from './doorSwing.ts';
 import { EngineLoad } from './engineLoad.ts';
 import { waterGulp, deepWaterGulp } from '../engine/water.ts';
@@ -137,7 +137,7 @@ export function buildQuadLook({ build, dashStyle, bodyColor, style, solo, plateN
     snowBlade: style === 'rb300' && !!addSnowBlade(model), // the RB300 only, on a push frame under its nose with the lift strap up to its winch (snowBlade.js)
     snowChains: landRover && !!addSnowChains(model), // for each wheel of the Tor and the Crag, the spare sets in a bag in the back (snowChains.js)
   };
-  const chainDrive = model.getObjectByName('chainDrive')?.userData.drive; // the chain and sprockets of a chain-driven model (detail/chainDrive.js)
+  const chainDrive = model.getObjectByName('chainDrive')?.userData.drive; // the chain and sprockets of a chain-driven model (detail/chainDrive.ts)
   if (chainDrive) (model.userData.liveMaterials ??= []).push(...chainDrive.materials);
   // A previous owner's bodges (bodges.js): only a four-wheeled quad with a front rack can have them; the game deals them to one.
   fits.bodges = canBodge({ tractor, utv, landRover, car }, { rack: !!model.getObjectByName('rackAnchor'), wheels: layout.wheels.length }) && addBodges(model);
@@ -216,7 +216,7 @@ export class Quad {
 
     this.layout = layout;
     this.groundOffset = groundOffset; // chassis origin to ground, at rest
-    // Its model with what is fitted to it, built here or ahead of time (vehicle/looksAhead.js: one that arrives in play is never built in a frame of it, #1801).
+    // Its model with what is fitted to it, built here or ahead of time (vehicle/looksAhead.ts: one that arrives in play is never built in a frame of it, #1801).
     look ??= buildQuadLook({ build, dashStyle, bodyColor, style, solo, plateNumber, chokeStyle, tapStyle, drive, decay, layout, scale, tractor, utv, car, noHeadlight, landRover, proxy, groundOffset });
     this.model = look.model;
     this.dash = this.model.userData.dash;
@@ -271,7 +271,7 @@ export class Quad {
     scene.add(this.model);
     const part = (name) => this.model.getObjectByName(name);
     this.body = part('body');
-    this.chainDrive = part('chainDrive')?.userData.drive ?? null; // the chain and sprockets of a chain-driven model (detail/chainDrive.js)
+    this.chainDrive = part('chainDrive')?.userData.drive ?? null; // the chain and sprockets of a chain-driven model (detail/chainDrive.ts)
     this.bodyRoot = part('bodyRoot');
     this.bodyRoot.position.y = this.groundOffset;
     this.handlebars = part('handlebars');
@@ -902,7 +902,7 @@ export class Quad {
   }
 
   fixedUpdate(dt) {
-    // On the bale trailer's ramps or bed: its body is held where the trailer puts it (vehicle/hayTrailer.js), nothing else about it runs.
+    // On the bale trailer's ramps or bed: its body is held where the trailer puts it (vehicle/hayTrailer.ts), nothing else about it runs.
     if (this.pinned) {
       this.physics.pin(this.pinned.pos, this.pinned.quat);
       return;
@@ -1404,7 +1404,7 @@ export class Quad {
     };
   }
 
-  /** A worn tyre shows it: its mesh swaps to a copy with the tread worn down (detail/tread.js), by looks so it only changes now and then. */
+  /** A worn tyre shows it: its mesh swaps to a copy with the tread worn down (detail/tread.ts), by looks so it only changes now and then. */
   showTread(w) {
     const look = wearLook(this.tyres.tread[w.front ? 'front' : 'rear']);
     if (look === w.tyreLook) return;

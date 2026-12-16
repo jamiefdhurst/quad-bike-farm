@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { buildAllModels } from './helpers/vehicleModels.js';
-import { poseBarPod, POD } from '../src/vehicle/farm300Controls.js';
+import { poseBarPod, POD } from '../src/vehicle/farm300Controls.ts';
 import { LightSwitch, LIGHT_MODES } from '../src/vehicle/lightSwitch.ts';
 import { CHOKE_STYLES, chokeReach } from '../src/vehicle/controls.ts';
 import { poseParkBrake } from '../src/vehicle/quadModel.js';
@@ -70,7 +70,7 @@ describe('the red quad’s light switch', () => {
 
 describe('the red quad’s thumb throttle', () => {
   it('has a paddle that the throttle pushes forward, and lets back at zero', async () => {
-    const { poseThumbThrottle } = await import('../src/vehicle/farm300Controls.js');
+    const { poseThumbThrottle } = await import('../src/vehicle/farm300Controls.ts');
     const lever = red.model.getObjectByName('thumbThrottle');
     expect(lever).toBeTruthy();
     poseThumbThrottle(red.model, 0);

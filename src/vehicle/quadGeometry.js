@@ -112,6 +112,8 @@ export function rod(a, b, r, radial = 8) {
  * { z, w, y0, y1, x = 0, e = exponent, eb = bottom exponent }; a higher
  * exponent is squarer. `bottom` sets the lower half's exponent for every
  * station. The ends are capped.
+ * @param {{ z: number, w: number, y0: number, y1: number, x?: number, e?: number, eb?: number }[]} stations
+ * @param {{ segments?: number, exponent?: number, bottom?: number }} [opts]
  */
 export function loftGeometry(stations, { segments = 24, exponent = 4, bottom } = {}) {
   const pos = [];

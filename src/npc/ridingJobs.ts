@@ -30,7 +30,7 @@ interface JobQuad {
 interface JobUnit { id: string; quad: JobQuad }
 interface JobMount { slots: Record<string, Slot | undefined>; bedBusy?: boolean; freeSlot(from: THREE.Vector3): Slot | null }
 interface JobRide { ask(id: string): void; dismiss(id: string): void }
-/** A tub or load space (vehicle/cargoHold.js), as loading it reads it. */
+/** A tub or load space (vehicle/cargoHold.ts), as loading it reads it. */
 interface JobHold { items: Carried[]; anchors: unknown[]; room: { z0: number }; freeSpot(): number | null; load(item: Carried): boolean; dropOut(item: Carried, back: THREE.Vector3, distance?: number): void }
 /** One of the big vehicles' entries. */
 interface JobEntry { kind: string; unit?: JobUnit | null; mount?: JobMount | null; bed?: { tip: number }; cargo?: JobHold }

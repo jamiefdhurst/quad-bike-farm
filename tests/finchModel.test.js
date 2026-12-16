@@ -1,14 +1,14 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
-import { buildFinchModel, poseFinchHatch } from '../src/vehicle/finchModel.js';
+import { buildFinchModel, poseFinchHatch } from '../src/vehicle/finchModel.ts';
 import { poseTorDoors } from '../src/vehicle/torModel.js';
-import { poseCarControls } from '../src/vehicle/carModel.js';
+import { poseCarControls } from '../src/vehicle/carModel.ts';
 import { FINCH_BODY, FINCH_RIDE_LIFT, FINCH_DOOR, FINCH_HATCH } from '../src/vehicle/finchBody.ts';
 
 const LIFT = FINCH_RIDE_LIFT; // the body stands this far up on its wheels: world y is the numbers' y plus this
-import { carLayout } from '../src/vehicle/carModel.js';
-import { MAKERS } from '../src/vehicle/detail/decals.js';
-import { RADIO_STYLES } from '../src/vehicle/detail/radios.js';
+import { carLayout } from '../src/vehicle/carModel.ts';
+import { MAKERS } from '../src/vehicle/detail/decals.ts';
+import { RADIO_STYLES } from '../src/vehicle/detail/radios.ts';
 import { buildAllModels } from './helpers/vehicleModels.js';
 import { coplanarOverlaps } from './helpers/coplanar.js';
 

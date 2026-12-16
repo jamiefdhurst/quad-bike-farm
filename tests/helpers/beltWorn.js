@@ -4,7 +4,7 @@ import { buildAllModels } from './vehicleModels.js';
 import { buildAllGirls } from './girlModels.js';
 import { quickRays } from './rays.js';
 import { dress, clothOn, GROUPS } from './clothesThrough.js';
-import * as FIT from '../../src/vehicle/detail/beltFit.js';
+import * as FIT from '../../src/vehicle/detail/beltFit.ts';
 import { footMarksFor, placeFeet } from '../../src/npc/carFeet.js';
 
 // The girls' worn seat belts in the cars (#305): each girl, dressed in each of the clothes test's outfits, sat in each belted seat of the
@@ -220,7 +220,7 @@ export async function moveOn(rig, model, belt, { seconds, pose = null, drive = f
 /** Sits her in every seat of both cars in turn, lays her belt and measures it: what breaks, as strings. */
 export async function measureBelts(rig, outfit) {
   const { fitBeltTo, hipsIn, beltShape } = await import('../../src/npc/beltSurface.js');
-  const { fitWornBelt } = await import('../../src/vehicle/detail/beltFit.js');
+  const { fitWornBelt } = await import('../../src/vehicle/detail/beltFit.ts');
   const fails = [];
   for (const { id, model } of await cars()) {
     for (const seat of Object.keys(SEATS)) {

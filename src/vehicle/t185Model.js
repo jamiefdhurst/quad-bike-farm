@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { MAT, addHeadlightBeams, addTailLights } from './quadModel.js';
 import { mergeStatic } from './quadGeometry.js';
-import { buildDash, DASH_PLACE } from './dash.js';
+import { buildDash, DASH_PLACE } from './dash.ts';
 import { T185_WHEELS, T185_BARS_AT } from './t185Body.ts';
 import { buildAtcSpin, buildAtcFork, addAtcFrame, addAtcBody, addAtcPegs, addAtcEngine, addAtcExhaust, addAtcBars, addAtcDecals } from './t185Detail.js';
 

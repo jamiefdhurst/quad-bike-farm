@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { findCreases, bakeWear, bakeNooks, bakeNooksSteps, pieces, hash01 } from '../src/vehicle/detail/wear.js';
+import { findCreases, bakeWear, bakeNooks, bakeNooksSteps, pieces, hash01 } from '../src/vehicle/detail/wear.ts';
 
 const L = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(0.2, 0), new THREE.Vector2(0.2, 0.05), new THREE.Vector2(0.05, 0.05), new THREE.Vector2(0.05, 0.2), new THREE.Vector2(0, 0.2)]);
 

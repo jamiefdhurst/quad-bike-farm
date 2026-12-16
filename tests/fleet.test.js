@@ -3,7 +3,7 @@ import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
 import { pickFleet, DEFAULT_FLEET_PARAMS } from '../src/vehicle/fleet.ts';
 import { QUAD_SPECS, EXTRA_SPECS, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC } from '../src/vehicle/quadSpecs.ts';
 import { BODY_STYLES } from '../src/vehicle/quadModel.js';
-import { DASH_STYLES } from '../src/vehicle/dash.js';
+import { DASH_STYLES } from '../src/vehicle/dash.ts';
 import { createRandom } from '../src/core/random.ts';
 import { randomiseQuadSpawns, spawnKeepOut, spawnBlocked } from '../src/world/spawns.js';
 import { LAYOUT } from '../src/world/layout.js';
@@ -102,7 +102,7 @@ describe('extra vehicles', () => {
     expect(moto.engine.noStarter).toBe(true);
     expect(moto.vehicle.fourWheelDrive).toBe(0);
     for (const s of QUAD_SPECS) expect(moto.vehicle.maxSpeed).toBeLessThan(s.vehicle.maxSpeed ?? 17);
-    const { MOTO_LAYOUT } = await import('../src/vehicle/miniMotoModel.js');
+    const { MOTO_LAYOUT } = await import('../src/vehicle/miniMotoModel.ts');
     expect(MOTO_LAYOUT.wheels).toHaveLength(2);
     for (const w of MOTO_LAYOUT.wheels) expect(w.x).toBe(0);
   });

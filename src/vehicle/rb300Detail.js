@@ -2,10 +2,10 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { bentTube, rod } from './quadGeometry.js';
-import { boltsMesh } from './detail/fixings.js';
-import { cableGeometry } from './detail/cables.js';
-import { cableTies } from './detail/cableTies.js';
-import { decalMesh, MAKER_FOR } from './detail/decals.js';
+import { boltsMesh } from './detail/fixings.ts';
+import { cableGeometry } from './detail/cables.ts';
+import { cableTies } from './detail/cableTies.ts';
+import { decalMesh, MAKER_FOR } from './detail/decals.ts';
 import { RB300_DECK, RB300_FACE, RB300_CAGE, RB300_RACKS, RB300_TAIL_X, cagePieces, rearFaceAt } from './rb300Body.ts';
 
 // The green quad's finer detail (TODO 90), from the shared kit and the photos in `.scratch/quads/ridgeback-quad/`: the grey nose cage

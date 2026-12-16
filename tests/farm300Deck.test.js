@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { DECK, deckRows, deckY, deckGeometry, flareGeometry, skirtBottom, bulkheadGeometry, topCoverGeometry, bodyTopY, coverY } from '../src/vehicle/farm300Deck.js';
+import { DECK, deckRows, deckY, deckGeometry, flareGeometry, skirtBottom, bulkheadGeometry, topCoverGeometry, bodyTopY, coverY } from '../src/vehicle/farm300Deck.ts';
 
 // The red quad's decks and flares (TODO 88): sculpted, so no straight edges, and kept inside the width and short of the tyres.
 describe('the Farm300’s decks', () => {

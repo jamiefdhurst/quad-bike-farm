@@ -1,5 +1,5 @@
 // After a Yamaha YFM660F Grizzly.
-import { DECK } from './farm300Deck.js';
+import { DECK } from './farm300Deck.ts';
 
 // The blue quad's body (TODO 89), after photos in `.scratch/quads/tamura-660/`. It reuses the red's deck
 // machinery (farm300Deck.js: crowned decks, rolled edges, rounded corners, skirts to the wheel arches, walls at the decks' ends) with

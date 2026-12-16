@@ -477,7 +477,7 @@ describe('ignition by hand on every vehicle (#1458)', () => {
 
   it("every vehicle's plug is changed on its own model, each of a car's four in turn, and everything is put back after", async () => {
     const { JOB_SPECS } = await import('../src/workshop/handJob.ts');
-    const { poseBonnet } = await import('../src/vehicle/engineBay.js');
+    const { poseBonnet } = await import('../src/vehicle/engineBay.ts');
     for (const id of Object.keys(JOB_SPECS).filter((k) => JOB_SPECS[k].jobs.plug)) {
       const model = models[id];
       poseBonnet(model, 1); // a car's plugs are under its bonnet
@@ -516,7 +516,7 @@ describe('ignition by hand on every vehicle (#1458)', () => {
   });
 
   it("a car's plugs can't be got at with its bonnet shut, and the cap swings off about its lead's joint", async () => {
-    const { poseBonnet } = await import('../src/vehicle/engineBay.js');
+    const { poseBonnet } = await import('../src/vehicle/engineBay.ts');
     const model = models.finch;
     poseBonnet(model, 0);
     const t = setup('finch', model);
@@ -534,7 +534,7 @@ describe('ignition by hand on every vehicle (#1458)', () => {
   });
 
   it("the Griffin's engine cover is lifted off while its plugs are changed, and goes back after", async () => {
-    const { poseBonnet } = await import('../src/vehicle/engineBay.js');
+    const { poseBonnet } = await import('../src/vehicle/engineBay.ts');
     const model = models.griffin;
     poseBonnet(model, 1);
     const cover = model.getObjectByName('engineCover');
@@ -1310,7 +1310,7 @@ describe('the electrics by hand at the bench (#1468)', () => {
     const { buildAllModels } = await import('./helpers/vehicleModels.js');
     built = await buildAllModels();
     ({ Seat, Bonnet } = await import('../src/vehicle/bonnet.ts'));
-    ({ poseBonnet } = await import('../src/vehicle/engineBay.js'));
+    ({ poseBonnet } = await import('../src/vehicle/engineBay.ts'));
     spot = await import('../src/vehicle/spotlampModel.js');
     vi.stubGlobal('document', { createElement: () => fakeCanvas(), getElementById: () => null, body: { classList: { add() {}, remove() {} } } });
   }, 120000);

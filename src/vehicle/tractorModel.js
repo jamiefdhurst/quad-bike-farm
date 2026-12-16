@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { markBattery, partMark } from './partMarks.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { buildDash } from './dash.js';
+import { buildDash } from './dash.ts';
 import { loftGeometry, mergeStatic, rod, springGeometry, sweepGeometry } from './quadGeometry.js';
-import { treadTyre } from './detail/tread.js';
-import { decalMesh, MAKER_FOR } from './detail/decals.js';
+import { treadTyre } from './detail/tread.ts';
+import { decalMesh, MAKER_FOR } from './detail/decals.ts';
 import { MF_WHEELS, MF_BONNET, MF_NOSE, MF_GRILLE, MF_NOSE_FACE, MF_LAMP, MF_PANEL, MF_COWL, MF_STEERING, MF_SEAT, MF_GUARD, MF_FOOT, MF_PEDALS, MF_LEVERS, MF_EXHAUST, MF_AIR, MF_ACCEL, MF_HANDBRAKE, cowlTop } from './hartleyBody.ts';
 import { addHeadlightBeams, addTailLights } from './quadModel.js';
 

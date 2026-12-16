@@ -16,7 +16,7 @@ import { MoverRig } from './moverRig.js';
 import { SHARED_WHEELS } from '../vehicle/quadPhysics.ts';
 import { colourName, boughtLabel } from '../farm/classifieds.ts';
 import { buildDelivery, joinDelivered } from '../farm/deliveryJoin.ts';
-import { boughtLookKey } from '../vehicle/looksAhead.js';
+import { boughtLookKey } from '../vehicle/looksAhead.ts';
 import { DEFAULT_DELIVERY_PARAMS, DELIVERY_PARAM_RANGES, dealDelivery, dueText, towTrailer, bedSurface, tiltToGround, standOn, Unloading, deckPlace } from '../farm/delivery.ts';
 
 export const LOOP_RADIUS = 8; // m: the circle she drives round inside the 25 m one kept clear, the pickup's front corner sweeping about 9.4 m from its middle
@@ -113,7 +113,7 @@ export class DeliveryHost {
   }
 
   /**
-   * Whether what she brings is built: its look is made behind a card (vehicle/looksAhead.js, #1801), never in a frame of play, so one bought where no
+   * Whether what she brings is built: its look is made behind a card (vehicle/looksAhead.ts, #1801), never in a frame of play, so one bought where no
    * card has been up since (the console's buy) waits for one. A game without the store (a test's stand-in) is always ready.
    */
   loaded(record) {

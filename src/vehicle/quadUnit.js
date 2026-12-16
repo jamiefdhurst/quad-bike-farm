@@ -26,14 +26,14 @@ import { DEFAULT_CONTROLS_PARAMS, CONTROLS_PARAM_RANGES } from './controls.ts';
 import { DEFAULT_GEARBOX_PARAMS, GEARBOX_PARAM_RANGES } from './manualDrivetrain.ts';
 import { SHIFTER_PARAM_RANGES } from './autoShifter.ts';
 import { buildAtcModel, T185_LAYOUT, T185_GROUND_OFFSET, T185_PROXY } from './t185Model.js';
-import { buildMiniMotoModel, MOTO_LAYOUT, MOTO_GROUND_OFFSET, MOTO_PROXY } from './miniMotoModel.js';
+import { buildMiniMotoModel, MOTO_LAYOUT, MOTO_GROUND_OFFSET, MOTO_PROXY } from './miniMotoModel.ts';
 import { buildPloverModel, PLOVER_LAYOUT, PLOVER_GROUND_OFFSET, PLOVER_PROXY } from './ploverModel.js';
 import { buildAgModel, AG_LAYOUT, AG_GROUND_OFFSET, AG_PROXY } from './shepherdModel.js';
-import { buildMowerModel, MOWER_LAYOUT, MOWER_GROUND_OFFSET, MOWER_PROXY } from './mowerModel.js';
+import { buildMowerModel, MOWER_LAYOUT, MOWER_GROUND_OFFSET, MOWER_PROXY } from './mowerModel.ts';
 import { buildTractorModel, TRACTOR_LAYOUT, TRACTOR_GROUND_OFFSET, TRACTOR_PROXY } from './tractorModel.js';
 import { buildUtvModel, UTV_LAYOUT, UTV_GROUND_OFFSET, UTV_PROXY, UTV_STAND } from './utvModel.js';
-import { buildCabModel, TOR_LAYOUT, CRAG_LAYOUT, CAB_GROUND_OFFSET, CAB_PROXY, CAB_STAND } from './cabModel.js';
-import { buildCarModel, carModelOptions, carLayout, carProxy, CAR_GROUND_OFFSET, CAR_STAND } from './carModel.js';
+import { buildCabModel, TOR_LAYOUT, CRAG_LAYOUT, CAB_GROUND_OFFSET, CAB_PROXY, CAB_STAND } from './cabModel.ts';
+import { buildCarModel, carModelOptions, carLayout, carProxy, CAR_GROUND_OFFSET, CAR_STAND } from './carModel.ts';
 import { CrankHandle, DEFAULT_CRANK_PARAMS, CRANK_PARAM_RANGES } from './crankHandle.ts';
 
 import { hotSteam } from '../engine/heat.ts';
@@ -69,7 +69,7 @@ export function unitSmokes(spec, scene, world) {
 
 /**
  * What `Quad` is built with for `spec`, but the scene, the physics, the engine and where it stands: its model's options, layout and controls. The same
- * options build its look ahead of time (`buildQuadLook`, vehicle/looksAhead.js) for a vehicle that arrives in play (#1801).
+ * options build its look ahead of time (`buildQuadLook`, vehicle/looksAhead.ts) for a vehicle that arrives in play (#1801).
  */
 export function quadOptions(spec) {
   return {

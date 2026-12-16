@@ -34,7 +34,7 @@ const isCarsGame = (g: object): g is CarsGame => ['seed', 'world', 'bigs', 'addC
 
 /**
  * How you arrive this morning (farm/arrival.ts): which girls you gave a lift, dealt from today's stream. A girl who came with you left her car
- * at home. The girls' own cars (vehicle/carModel.js) are by the Dutch barn unless she came with you: built and ridden like the Tor and the
+ * at home. The girls' own cars (vehicle/carModel.ts) are by the Dutch barn unless she came with you: built and ridden like the Tor and the
  * Crag, so they are in `bigs` too (`car` set, no unit while at home), but each is driven only by its owner (spec.owner) and minds if you take
  * it. Your own car (#229) is always here, pulled up on the pad.
  */

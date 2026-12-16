@@ -10,10 +10,10 @@ import { MUD_STATE_RANGES } from '../effects/quadMud.ts';
 import { WEAR_LOOK_RANGES } from '../effects/mudCoat.ts';
 import { DEFAULT_WOOD_LOAD_PARAMS, WOOD_LOAD_PARAM_RANGES } from '../items/woodLoad.ts';
 import { addCabCargo, addUtvCargo, type CargoEntry, type CargoGame, type Carried } from '../vehicle/bedCargo.ts';
-import { CAB_STAND, CRAG_REAR_STAND, CRAG_REAR_SEATS } from '../vehicle/cabModel.js';
-import { CARS, CAR_STAND } from '../vehicle/carModel.js';
+import { CAB_STAND, CRAG_REAR_STAND, CRAG_REAR_SEATS } from '../vehicle/cabModel.ts';
+import { CARS, CAR_STAND } from '../vehicle/carModel.ts';
 import { HarrowTrailer, DEFAULT_HARROW_TRAILER_PARAMS, HARROW_TRAILER_PARAM_RANGES } from '../vehicle/harrowTrailer.js';
-import { HayTrailer } from '../vehicle/hayTrailer.js';
+import { HayTrailer } from '../vehicle/hayTrailer.ts';
 import { DEFAULT_REAR_ACCESS_PARAMS, REAR_ACCESS_PARAM_RANGES } from '../vehicle/rearAccess.ts';
 import { SprayerTrailer, SPRAYER_PARAM_RANGES } from '../vehicle/sprayerTrailer.js';
 import { Tailgate, TAILGATE_PARAM_RANGES } from '../vehicle/tailgate.ts';
@@ -52,7 +52,7 @@ export interface RidingKitGame extends CargoGame {
   seed: number;
   physics: unknown;
   RAPIER: unknown;
-  world: CargoGame['world'] & { layout: { trailer: Spot, tipTrailer: Spot, sprayer: Spot, harrows: Spot } };
+  world: CargoGame['world'] & { groundHeightAt(x: number, z: number): number; layout: { trailer: Spot, tipTrailer: Spot, sprayer: Spot, harrows: Spot } };
   companions: object[];
   bigs: { list: KitEntry[], all(kind: string): KitEntry[], cabs(): KitEntry[], first(kind: string): KitEntry | null | undefined };
 }
@@ -115,7 +115,7 @@ function buildBenches(game: RidingKitGame): void {
  */
 export function buildRides(game: RidingKitGame): Rides {
   const ground = (x: number, z: number) => game.world.heightAt(x, z);
-  // The bale trailer in the yard, and the girls riding on it (vehicle/hayTrailer.js, npc/hayRide.js, npc/companionHayRide.js).
+  // The bale trailer in the yard, and the girls riding on it (vehicle/hayTrailer.ts, npc/hayRide.js, npc/companionHayRide.js).
   const trailer: Trailer = new HayTrailer({ scene: game.scene, world: game.world });
   set(trailer, game, game.world.layout.trailer);
   const haySeat = { ...DEFAULT_HAYSEAT_PARAMS };

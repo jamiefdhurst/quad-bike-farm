@@ -123,7 +123,7 @@ export class QuadMud {
     const ground = (x: number, z: number): number => world.groundHeightAt(x, z);
     this.spray = spray ?? new MudSpray(scene, ground, params); // made with the vehicle's look, for one that arrives in play (quadUnit.js unitEffects)
     this.ruts = ruts ?? new MudRuts(scene, ground, params);
-    this.coat = coat ?? new MudCoat(quad); // one made ahead, its wear baked, for a vehicle that arrives in play (vehicle/looksAhead.js)
+    this.coat = coat ?? new MudCoat(quad); // one made ahead, its wear baked, for a vehicle that arrives in play (vehicle/looksAhead.ts)
     this.coat.quad = quad;
     this.rutWheels = quad.wheels.map((w) => ({ x: 0, z: 0, contact: false, mud: 0, chain: 0, width: w.front ? 0.22 : sport ? 0.29 : 0.25 }));
   }

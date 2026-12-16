@@ -6,7 +6,7 @@ import { shellGeometry } from '../src/vehicle/quadGeometry.js';
 import { QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { BODY_STYLES } from '../src/vehicle/quadModel.js';
 import { CHOKE_STYLES, TAP_STYLES } from '../src/vehicle/controls.ts';
-import { MAKER_FOR } from '../src/vehicle/detail/decals.js';
+import { MAKER_FOR } from '../src/vehicle/detail/decals.ts';
 import { buildAllModels } from './helpers/vehicleModels.js';
 
 // The orange quad as the Viper Adder (TODO 92): a triangle wedge, flat wings, a shroud with louvres, big flank triangles, a pod
@@ -177,7 +177,7 @@ describe('the orange quad’s model', () => {
     const paddle = orange.model.getObjectByName('thumbThrottle');
     expect(paddle).toBeTruthy();
     expect(orange.model.getObjectByName('thumbHousing')).toBeTruthy();
-    const { poseThumbThrottle } = await import('../src/vehicle/farm300Controls.js');
+    const { poseThumbThrottle } = await import('../src/vehicle/farm300Controls.ts');
     poseThumbThrottle(orange.model, 0);
     const rest = paddle.rotation.x;
     poseThumbThrottle(orange.model, 1);

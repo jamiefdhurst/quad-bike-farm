@@ -4,7 +4,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { prepareSeat } from './underSeat.js';
 import { WHEELS, quadLayout } from './quadPhysics.ts';
-import { buildDash, DASH_PLACE } from './dash.js';
+import { buildDash, DASH_PLACE } from './dash.ts';
 import {
   bentTube,
   bootGeometry,
@@ -18,27 +18,27 @@ import {
   springGeometry,
   sweepGeometry,
 } from './quadGeometry.js';
-import { treadTyre } from './detail/tread.js';
-import { buildWinchUnit, addWinchHook } from './detail/winches.js';
-import { buildLeftPod, buildBrakeLever, buildDriveSwitch, buildThumbThrottle } from './farm300Controls.js';
-import { addRackDetail, addGrille, addTreadPlates, addShiftLever, addBarCables, addDrumBrake, seatTape, addDecals } from './farm300Detail.js';
-import { DECK, deckGeometry, flareGeometry, bulkheadGeometry, topCoverGeometry, bodyTopY } from './farm300Deck.js';
+import { treadTyre } from './detail/tread.ts';
+import { buildWinchUnit, addWinchHook } from './detail/winches.ts';
+import { buildLeftPod, buildBrakeLever, buildDriveSwitch, buildThumbThrottle } from './farm300Controls.ts';
+import { addRackDetail, addGrille, addTreadPlates, addShiftLever, addBarCables, addDrumBrake, seatTape, addDecals } from './farm300Detail.ts';
+import { DECK, deckGeometry, flareGeometry, bulkheadGeometry, topCoverGeometry, bodyTopY } from './farm300Deck.ts';
 import { BRUIN_DECK, BRUIN_RACKS, bruinLampOutline } from './bruinBody.ts';
 import { URSA_DECK, URSA_LAMP, URSA_FACE, ursaLampOutline } from './ursaBody.ts';
 import { addUrsaDecals } from './ursaDetail.ts';
-import { buildBruinPod, buildRangeLever } from './bruinControls.js';
+import { buildBruinPod, buildRangeLever } from './bruinControls.ts';
 import { RB300_DECK, RB300_RACKS } from './rb300Body.ts';
 import { buildRb300Pod } from './rb300Controls.js';
 import { addRb300Front, addRb300Rear, addRb300Decals, addRb300Wear, addRb300RackBlocks, addRb300BarParts, addWinchHousing, cageMaterial } from './rb300Detail.js';
 import { HORNET_FENDERS, HORNET_SECTION, HORNET_CARB, HORNET_TAP, HORNET_VBARS, HORNET_EXHAUST, barAt, hornetBarHalf, hornetCross } from './hornetBody.ts';
-import { addHornetNose, addHornetTail, addHornetFootrests, addHornetBumper, addHornetEngine, addHornetBars, addHornetDecals, chokeSymbol, silverMaterial } from './hornetDetail.js';
+import { addHornetNose, addHornetTail, addHornetFootrests, addHornetBumper, addHornetEngine, addHornetBars, addHornetDecals, chokeSymbol, silverMaterial } from './hornetDetail.ts';
 import { RACER_FENDERS, RACER_SECTION, RACER_SEAT, RACER_EXHAUST, RACER_BUMPER_BACK, shroudTop } from './racerBody.ts';
 import { addRacerBody, addRacerBars, addRacerDecals, racerChokeAt, racerBlue, racerSeatBlue } from './racerDetail.js';
 import { JUNIOR_FENDERS, JUNIOR_SECTION, JUNIOR_SEAT, JUNIOR_EXHAUST, JUNIOR_TYRES, juniorTop } from './juniorBody.ts';
-import { addJuniorBody, addJuniorDecals, juniorSeatMaterial } from './juniorDetail.js';
-import { buildChainDrive } from './detail/chainDrive.js';
-import { addBruinFront, addBruinRear, addBruinDecals, addFrontBrake, addBruinRackBlocks, BRUIN_FACE } from './bruinDetail.js';
-import { addQuadPillionMarks, addQuadRackMarks } from './footMarks.js';
+import { addJuniorBody, addJuniorDecals, juniorSeatMaterial } from './juniorDetail.ts';
+import { buildChainDrive } from './detail/chainDrive.ts';
+import { addBruinFront, addBruinRear, addBruinDecals, addFrontBrake, addBruinRackBlocks, BRUIN_FACE } from './bruinDetail.ts';
+import { addQuadPillionMarks, addQuadRackMarks } from './footMarks.ts';
 
 // Farm quad built from procedural parts. One group with named parts so it can
 // be replaced by a real model later without touching the code that drives it:
@@ -254,7 +254,7 @@ function buildWheel(w, width, style, cfg, radius = WHEEL_RADIUS) {
   spin.userData.keep = true;
   wheel.add(spin);
   const t = cfg.tyre ?? {};
-  // The kit's tread (detail/tread.js): an ATV chevron, or square farm blocks on the older ones; a spec's style may name its own kind.
+  // The kit's tread (detail/tread.ts): an ATV chevron, or square farm blocks on the older ones; a spec's style may name its own kind.
   const kind = t.kind ?? (t.square ? 'farm' : 'atv');
   const tyre = cached(`tyre${width}|${radius}|${cfg.rimR}|${kind}|${t.lugs}`, () => treadTyre(kind, { radius, width, rimR: cfg.rimR, count: t.lugs }));
   add(tyre, MAT.rubber, spin);
@@ -356,7 +356,7 @@ function buildSwingarm(root, cfg, sport, rig) {
   const disc = add(new THREE.CylinderGeometry(0.09, 0.09, 0.008, 20).rotateZ(Math.PI / 2), MAT.alloy, g);
   disc.position.set(-0.22, axle[1], axle[2]);
   if (sport) {
-    // Chain drive on the left: a toothed sprocket each end and a chain that hangs as it stretches (detail/chainDrive.js).
+    // Chain drive on the left: a toothed sprocket each end and a chain that hangs as it stretches (detail/chainDrive.ts).
     buildChainDrive(g, { x: 0.21, front: { y: 0, z: 0.06, r: 0.035 }, rear: { y: axle[1], z: axle[2], r: 0.09 } });
     // (its chainguard, rear axle nuts and chain adjuster are marked by the chain drive, for the jobs by hand: #222, #1466)
   } else {
@@ -958,7 +958,7 @@ function flatRack(root, z0, z1, y, legY) {
 }
 
 /**
- * Front winch (the shared piece in detail/winches.js): the drum wound with rope between flanges, the gearbox and its lever, the motor with its terminals,
+ * Front winch (the shared piece in detail/winches.ts): the drum wound with rope between flanges, the gearbox and its lever, the motor with its terminals,
  * the solenoid, the rope out through the fairlead to a hook stop and a hook. The hook and the fairlead keep their fixed points.
  */
 function winch(root, x, y, z, fairleadZ) {
@@ -2327,6 +2327,9 @@ export function addTailLights(quad, tailMaterial = MAT.tail) {
  * Gives the quad its own indicator lenses (left and right, front and back together) and a reverse lens, in place of the shared ones, so
  * each can be lit alone. A lens on the driver's left (positive x) is the left indicator. Call before the model is merged.
  * `indicatorMat` is the material the model's indicator lenses use and `reverseMat` the one its reverse lenses use (or null: none).
+ * @param {import('three').Object3D} quad
+ * @param {import('three').Material} indicatorMat
+ * @param {import('three').Material | null} [reverseMat]
  */
 export function addSignalLamps(quad, indicatorMat, reverseMat = null) {
   const make = (hex) => new THREE.MeshStandardMaterial({ color: hex, roughness: 0.3, emissive: 0x000000 });

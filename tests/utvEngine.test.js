@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { contaminant, stepDieselSoak } from '../src/engine/diesel.ts';
 import { reverseAllowed, REVERSE_STYLES } from '../src/vehicle/controls.ts';
 import { YAK_SPEC, HARTLEY_SPEC, QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';
-import { DASH_STYLES } from '../src/vehicle/dash.js';
+import { DASH_STYLES } from '../src/vehicle/dash.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
 import { EngineModel } from '../src/engine/engineModel.ts';
 import { FuelSystem, DEFAULT_FUEL_PARAMS } from '../src/vehicle/fuelSystem.ts';

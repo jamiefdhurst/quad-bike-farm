@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { loftGeometry, rod, sweepGeometry, springGeometry, gripGeometry, mergeStatic } from './quadGeometry.js';
-import { cableGeometry, hoseGeometry } from './detail/cables.js';
+import { cableGeometry, hoseGeometry } from './detail/cables.ts';
 import { markBelow, markBattery, partMark } from './partMarks.js';
-import { drumGeometry } from './detail/brakes.js';
-import { treadTyre } from './detail/tread.js';
-import { buildChainDrive } from './detail/chainDrive.js';
-import { decalMesh, MAKER_FOR } from './detail/decals.js';
-import { chokeSymbol } from './hornetDetail.js';
+import { drumGeometry } from './detail/brakes.ts';
+import { treadTyre } from './detail/tread.ts';
+import { buildChainDrive } from './detail/chainDrive.ts';
+import { decalMesh, MAKER_FOR } from './detail/decals.ts';
+import { chokeSymbol } from './hornetDetail.ts';
 import { mesh, rbox, tube, pipe, CHOKE_KNOB, CHOKE_MARK } from './tz65Detail.js';
 import { fenderGeometry } from './ploverDetail.js';
 import {

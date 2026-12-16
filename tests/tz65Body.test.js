@@ -3,9 +3,9 @@ import * as THREE from 'three';
 import { TZ_WHEELS, TZ_RAKE, forkZ, TZ_BARS_AT, TZ_FORK, TZ_FRONT_FENDER, TZ_FRAME, TZ_SIDE_BOARD, TZ_CARB, TZ_EXHAUST, TZ_ENGINE, TZ_SEAT, TZ_BARS } from '../src/vehicle/tz65Body.ts';
 import { EXTRA_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { CHOKE_STYLES, TAP_STYLES } from '../src/vehicle/controls.ts';
-import { DASH_STYLES } from '../src/vehicle/dash.js';
-import { MAKER_FOR } from '../src/vehicle/detail/decals.js';
-import { MOTO_LAYOUT } from '../src/vehicle/miniMotoModel.js';
+import { DASH_STYLES } from '../src/vehicle/dash.ts';
+import { MAKER_FOR } from '../src/vehicle/detail/decals.ts';
+import { MOTO_LAYOUT } from '../src/vehicle/miniMotoModel.ts';
 import { buildAllModels } from './helpers/vehicleModels.js';
 
 // The mini moto as a Tamura TZ 65 (TODO 94): the numbers read off the photos, the parts it must have by name, the

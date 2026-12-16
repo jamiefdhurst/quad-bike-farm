@@ -16,8 +16,8 @@ import { kindOf, type BigFleet } from '../vehicle/bigFleet.ts';
 import { TractorMount } from '../vehicle/tractorMount.js';
 import { UtvBed, type DEFAULT_UTV_BED_PARAMS } from '../vehicle/utvBed.ts';
 import { UtvMount } from '../vehicle/utvMount.js';
-import { CARS, CAR_STAND } from '../vehicle/carModel.js';
-import { CAB_STAND, CRAG_REAR_STAND, CRAG_REAR_SEATS } from '../vehicle/cabModel.js';
+import { CARS, CAR_STAND } from '../vehicle/carModel.ts';
+import { CAB_STAND, CRAG_REAR_STAND, CRAG_REAR_SEATS } from '../vehicle/cabModel.ts';
 import { Tailgate } from '../vehicle/tailgate.ts';
 import { TRACTOR_GROUND_OFFSET } from '../vehicle/tractorModel.js';
 import { snowChainTarget } from '../vehicle/snowChainsModel.js';
@@ -27,7 +27,7 @@ import type { TowedQuad } from '../items/towShapes.ts';
 import type { Object3D } from 'three';
 import { createRandom } from '../core/random.ts';
 import { usedSpec, type Bought } from './classifieds.ts';
-import { boughtLookKey } from '../vehicle/looksAhead.js';
+import { boughtLookKey } from '../vehicle/looksAhead.ts';
 import { dealBoughtCondition } from './boughtCondition.ts';
 import { unitStream } from './secondBigs.ts';
 import { VehicleDeal, type DealGame, type DealUnit, type DealSpec, type DealSpawn, type DealBig } from './vehicleDeal.ts';
@@ -77,7 +77,7 @@ export interface DeliveryGame extends DealGame {
   refreshMarketViews(): unknown;
 }
 
-/** The cars' rear seats, by kind (vehicle/carModel.js). */
+/** The cars' rear seats, by kind (vehicle/carModel.ts). */
 const CAR_REARS: Record<string, { rear: object }> = CARS;
 /** Each cab's own stream for its riders. */
 const CAB_SEEDS: Record<string, number> = { tor: 0x1a4d, crag: 0x1a5d, finch: 0x1a6d, griffin: 0x1a7d, vauclair: 0x1a8d };
@@ -93,7 +93,7 @@ export function buildDelivery(game: DeliveryGame, record: Bought, spawn: DealSpa
   const spec = usedSpec(base, record);
   const id = spec.unitId;
   const kind = kindOf(spec);
-  const look = game.looksAhead?.take(boughtLookKey(record)) ?? null; // its model, coat and smoke, built behind a card (vehicle/looksAhead.js, #1801)
+  const look = game.looksAhead?.take(boughtLookKey(record)) ?? null; // its model, coat and smoke, built behind a card (vehicle/looksAhead.ts, #1801)
   const deal = new VehicleDeal(game);
   const unit = kind === 'tractor' ? deal.addTractor(spawn, spec, id, look) : kind === 'utv' ? deal.addUtv(spawn, spec, id, look) : kind ? game.addCab(spawn, spec, id, look) : addLateQuad(game, spawn, spec, id, look);
   unit.delivering = true;

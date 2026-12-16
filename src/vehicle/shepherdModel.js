@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { MAT, addHeadlightBeams, addTailLights } from './quadModel.js';
 import { mergeStatic } from './quadGeometry.js';
-import { buildDash, DASH_PLACE } from './dash.js';
+import { buildDash, DASH_PLACE } from './dash.ts';
 import { AG_WHEELS, AG_BARS_AT, AG_RIDER, AG_PILLION, AG_PILLION_PEGS } from './shepherdBody.ts';
-import { addPillionFootMarks } from './footMarks.js';
+import { addPillionFootMarks } from './footMarks.ts';
 import { buildAgSpin, buildAgFork, buildAgRearBrake, addAgFrame, addAgBody, addAgEngine, addAgPegs, addAgBars, addAgDecals, rackMaterial } from './shepherdDetail.js';
 
 // The farm bike (#75): the Ridgeback Shepherd 200, a shepherd's trail bike (shepherdBody.js has the numbers, shepherdDetail.js the

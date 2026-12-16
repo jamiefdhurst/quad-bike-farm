@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { pullCordAt, lowEdge, controlHandsMethods } from '../src/npc/companionControlHands.js';
 import { ridesAstride } from '../src/npc/ridingPose.js';
-import { footMarkName } from '../src/vehicle/footMarks.js';
+import { footMarkName } from '../src/vehicle/footMarks.ts';
 import * as MOWER from '../src/vehicle/mowerBody.ts';
 import { Companion } from '../src/npc/companion.js';
 

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { BRUIN_DECK, BRUIN_RACKS, BRUIN_BUMPER, bumperPoints, bruinLampOutline } from '../src/vehicle/bruinBody.ts';
-import { deckRows, deckY } from '../src/vehicle/farm300Deck.js';
+import { deckRows, deckY } from '../src/vehicle/farm300Deck.ts';
 import { WHEELS } from '../src/vehicle/quadPhysics.ts';
 
 describe('the Bruin body', () => {
@@ -43,7 +43,7 @@ describe('the Bruin body', () => {
 describe('the Bruin pod’s lights rocker', () => {
   it('goes top in for HI, level for LO and bottom in for OFF when there is no separate HI / LO rocker', async () => {
     const THREE = await import('three');
-    const { poseBarPod, POD } = await import('../src/vehicle/farm300Controls.js');
+    const { poseBarPod, POD } = await import('../src/vehicle/farm300Controls.ts');
     const model = new THREE.Group();
     for (const name of ['lightsRocker', 'stopRocker', 'startButton']) {
       const o = new THREE.Object3D();

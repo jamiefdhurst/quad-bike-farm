@@ -12,7 +12,7 @@ import { PlugAdditive, treatPrompt, treatStep, treatRefusal } from '../src/items
 import { BOTTLE_LOOKS, buildBottleModel } from '../src/items/bottleModels.ts';
 import { BOTTLE_NAMES } from '../src/items/bottle.ts';
 import { JerryCan } from '../src/items/jerryCan.ts';
-import { CargoHold } from '../src/vehicle/cargoHold.js';
+import { CargoHold } from '../src/vehicle/cargoHold.ts';
 import { CARGO_FOOTPRINTS } from '../src/vehicle/tipTrailerModel.js';
 import { ToolsHost } from '../src/items/toolsHost.ts';
 
@@ -34,7 +34,7 @@ describe('the four bottles', () => {
       expect(b.held).toBe(false);
       expect(b.model.parent).toBe(b.scene);
       expect([b.model.position.x, b.model.position.z, b.model.rotation.y]).toEqual([4, 5, 1]);
-      // Into a bed's row of spots, as the cans and the toolbox go (vehicle/cargoHold.js), and it has a footprint there.
+      // Into a bed's row of spots, as the cans and the toolbox go (vehicle/cargoHold.ts), and it has a footprint there.
       const scene = new THREE.Scene();
       const anchor = new THREE.Object3D();
       scene.add(anchor);

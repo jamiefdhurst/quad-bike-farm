@@ -1,8 +1,8 @@
-import { WEAR_DIST_RANGE } from '../vehicle/detail/wear.js';
-import { MAX_TOUCH } from '../vehicle/detail/touchWear.js';
+import { WEAR_DIST_RANGE } from '../vehicle/detail/wear.ts';
+import { MAX_TOUCH } from '../vehicle/detail/touchWear.ts';
 
 // The wear layer (TODO 87): scuffed paint and whitened plastic along a vehicle's sharp edges, sun-faded colour, rust in the folds
-// of its metal and dried mud and grime in its nooks. It reads the attributes `vehicle/detail/wear.js` bakes and the vehicle's
+// of its metal and dried mud and grime in its nooks. It reads the attributes `vehicle/detail/wear.ts` bakes and the vehicle's
 // `uWear` (0 new, 1 derelict), and is spliced into the mud coat's shader (mudCoat.js) so the mud can sit deeper in the same nooks.
 // Until a mesh is baked its attributes read as zero and it shows only the fading.
 

@@ -10,7 +10,7 @@ const ctx = new Proxy({}, {
   set: (t, k, v) => ((k === 'strokeStyle' ? (stroke = String(v)) : 0), true),
 });
 vi.stubGlobal('document', { createElement: () => ({ width: 1, height: 1, getContext: () => ctx }) });
-vi.mock('../src/vehicle/dashParts.js', async (importOriginal) => {
+vi.mock('../src/vehicle/dashParts.ts', async (importOriginal) => {
   const real = await importOriginal();
   return {
     ...real,
@@ -21,8 +21,8 @@ vi.mock('../src/vehicle/dashParts.js', async (importOriginal) => {
   };
 });
 
-const { buildDash } = await import('../src/vehicle/dash.js');
-const { buildPod } = await import('../src/vehicle/dashPod.js');
+const { buildDash } = await import('../src/vehicle/dash.ts');
+const { buildPod } = await import('../src/vehicle/dashPod.ts');
 
 // The key on, the engine running, past the bulb check and in the on half of a flash. Cold and half full, or hot and on reserve.
 const state = (warn, seconds = 0) => ({

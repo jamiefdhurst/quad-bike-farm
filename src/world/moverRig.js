@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { buildPlantTrailerModel, PLANT_TRAILER, tieDownPoints } from '../vehicle/plantTrailerModel.js';
 import { STRAP, strapPath, ribbonGeometry, writeRibbon, ratchetModel, hookModel, placeFacing, ratchetAt, strapMat, ratchetMat, pickupPlace } from '../vehicle/transporterModel.js';
 import { addCable, PART_MAT } from '../vehicle/trailerParts.js';
-import { addWinchHook } from '../vehicle/detail/winches.js';
+import { addWinchHook } from '../vehicle/detail/winches.ts';
 
 const STRAP_SETS = 6; // straps it carries: one over each tyre, and no vehicle the mover brings stands on more than six
 const STRAP_POINTS = 13; // the points of a strap's path (strapPath's ring, eleven over the tyre, ring)

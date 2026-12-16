@@ -5,7 +5,7 @@ import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.ts';
 import { QUAD_SPECS, EXTRA_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { HORNET_WHEELS } from '../src/vehicle/hornetBody.ts';
 import { RACER_WHEELS } from '../src/vehicle/racerBody.ts';
-import { REAL_SIZES, realWheels } from '../src/vehicle/detail/realSizes.js';
+import { REAL_SIZES, realWheels } from '../src/vehicle/detail/realSizes.ts';
 
 // A quad's own wheel layout (#235): the Hornet and the Adder on their real ones' track and tyres, every other quad on the shared layout.
 

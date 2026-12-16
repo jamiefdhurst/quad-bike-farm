@@ -1,16 +1,16 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import * as THREE from 'three';
-import { buildSteeringWheel, spokeAngles, rimArcs, wheelGrips, WHEEL_STYLES } from '../src/vehicle/detail/steeringWheel.js';
-import { buildSeat, seatDims, SEAT_KINDS } from '../src/vehicle/detail/seats.js';
-import { beltRun, ribbonGeometry, buildSeatBelt } from '../src/vehicle/detail/belts.js';
-import { knobGeometry, KNOB_KINDS, buildLever, buildHandbrake, buildPedal, pedalLayout } from '../src/vehicle/detail/cabControls.js';
-import { switchRow, buildToggle, buildRocker, buildPullKnob, buildRotaryKnob, buildLampLens, buildGaugeBezel, buildVent, buildGlovebox } from '../src/vehicle/detail/switchgear.js';
-import { buildMirror, mirrorOffset, MIRROR_KINDS } from '../src/vehicle/detail/mirrors.js';
-import { reflectorProfile, lensFlutes, LAMP_KINDS, buildLamp } from '../src/vehicle/detail/lamps.js';
-import { buildDoorHandle, HANDLE_KINDS, buildGrabHandle, buildBonnetCatch, buildHinge, grilleBars, buildGrille, buildWiper, sealPath, buildWindowSeal } from '../src/vehicle/detail/fittings.js';
-import { TRIM_KINDS, trimPattern, trimMaterial } from '../src/vehicle/detail/trim.js';
-import { buildRoadWheel, ROAD_WHEEL_KINDS, faceOpenings, alloySpokes } from '../src/vehicle/detail/roadWheels.js';
-import { touchPoints, packTouch, findTouchPoints, MAX_TOUCH, TOUCH_ROLES } from '../src/vehicle/detail/touchWear.js';
+import { buildSteeringWheel, spokeAngles, rimArcs, wheelGrips, WHEEL_STYLES } from '../src/vehicle/detail/steeringWheel.ts';
+import { buildSeat, seatDims, SEAT_KINDS } from '../src/vehicle/detail/seats.ts';
+import { beltRun, ribbonGeometry, buildSeatBelt } from '../src/vehicle/detail/belts.ts';
+import { knobGeometry, KNOB_KINDS, buildLever, buildHandbrake, buildPedal, pedalLayout } from '../src/vehicle/detail/cabControls.ts';
+import { switchRow, buildToggle, buildRocker, buildPullKnob, buildRotaryKnob, buildLampLens, buildGaugeBezel, buildVent, buildGlovebox } from '../src/vehicle/detail/switchgear.ts';
+import { buildMirror, mirrorOffset, MIRROR_KINDS } from '../src/vehicle/detail/mirrors.ts';
+import { reflectorProfile, lensFlutes, LAMP_KINDS, buildLamp } from '../src/vehicle/detail/lamps.ts';
+import { buildDoorHandle, HANDLE_KINDS, buildGrabHandle, buildBonnetCatch, buildHinge, grilleBars, buildGrille, buildWiper, sealPath, buildWindowSeal } from '../src/vehicle/detail/fittings.ts';
+import { TRIM_KINDS, trimPattern, trimMaterial } from '../src/vehicle/detail/trim.ts';
+import { buildRoadWheel, ROAD_WHEEL_KINDS, faceOpenings, alloySpokes } from '../src/vehicle/detail/roadWheels.ts';
+import { touchPoints, packTouch, findTouchPoints, MAX_TOUCH, TOUCH_ROLES } from '../src/vehicle/detail/touchWear.ts';
 
 // The cab and interior kit (TODO 340). Builders are checked for their named parts and their size; layouts for their numbers.
 

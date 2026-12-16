@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { QuadPhysics } from '../src/vehicle/quadPhysics.ts';
-import { MOTO_LAYOUT } from '../src/vehicle/miniMotoModel.js';
+import { MOTO_LAYOUT } from '../src/vehicle/miniMotoModel.ts';
 import { BikeLean, DEFAULT_BIKE_PARAMS } from '../src/vehicle/bikeLean.ts';
 import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.ts';
 import { EXTRA_SPECS } from '../src/vehicle/quadSpecs.ts';
