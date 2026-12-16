@@ -8,6 +8,7 @@ import { setAllRadios, describeRadioStation, addRadioMusic } from '../src/vehicl
 import { loadSounds } from '../src/audio/loadSounds.ts';
 import { logStart } from '../src/debug/startLog.ts';
 import { debugLoad, debugUnload, debugJackknife, debugBack, backSummary } from '../src/debug/loadDebug.ts';
+import { sourceFiles, readSource } from '../tools/sourceFiles.mjs';
 
 // What moved out of Game.load and the game for the animals, the radios, the sounds and the start (#1890), each on a stand-in game. The
 // dealing is held to what main's game.js dealt for the same seeds before it moved: the numbers below came from running that code.
@@ -242,6 +243,16 @@ describe('the start\'s report (debug/startLog.ts)', () => {
     expect(info).toHaveBeenCalledTimes(2);
     expect(info.mock.calls[0][0]).toContain('Red quad');
     info.mockRestore();
+  });
+});
+
+describe('what left the game', () => {
+  it('is called from its module everywhere, never as a method of the game', () => {
+    const gone = ['debugCat', 'debugDog', 'debugAnimals', 'debugZapFence', 'shooCat', 'feedPrompt', 'feedAnimals', 'setAllRadios', 'describeRadioStation',
+      'addRadioMusic', 'debugLoad', 'debugUnload', 'debugBack', 'backSummary', 'inspectedUnit', 'focusedUnit', 'logStart', 'loadSounds', 'setUpFarmAnimals'];
+    const called = new RegExp(`\\b(?:g|game|this\\.game|this)\\.(${gone.join('|')})\\b`);
+    const found = sourceFiles('src').filter((f) => called.test(readSource(f)));
+    expect(found).toEqual([]);
   });
 });
 
