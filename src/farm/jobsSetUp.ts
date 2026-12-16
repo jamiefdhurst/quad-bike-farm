@@ -52,8 +52,8 @@ interface JobsGame {
   tipTrailer: { tub: unknown };
   bigs: { unitOf(kind: string): unknown };
   siloRect?: unknown;
-  baleRig: { yard: { countIn(rect: unknown): number } };
-  spikeParams: { balesNeeded: number };
+  baleRig?: { yard: { countIn(rect: unknown): number } }; // made by the tractor's bale spike, below
+  spikeParams?: { balesNeeded: number };
   logStack?: { roomForJob(): boolean, startJob(): void } | null;
   records: unknown;
   challenges: unknown;
@@ -97,7 +97,7 @@ interface JobsGame {
   dayEnd?: DayEndHost;
 }
 const ASKS = [
-  'scene', 'world', 'seed', 'farmSeed', 'farm', 'tipTrailer', 'bigs', 'baleRig', 'spikeParams', 'records', 'challenges', 'market', 'marketParams',
+  'scene', 'world', 'seed', 'farmSeed', 'farm', 'tipTrailer', 'bigs', 'records', 'challenges', 'market', 'marketParams',
   'specsById', 'shed', 'date', 'audioHub', 'hud', 'feedBucket', 'interaction', 'handsFull', 'player', 'refreshMarketViews', 'saySomethingAboutMoney',
 ];
 const isJobsGame = (g: object): g is JobsGame => ASKS.every((n) => n in g);
@@ -135,7 +135,7 @@ export function setUpFarmJobs(target: object): void {
   const jobIds: string[] = availableJobs(g.world.layout)
     .filter((id: string) => id !== 'feed') // not drawn from the pool: it is dealt on its own chance below, and goes on top of the day's two
     .filter((id: string) => id !== 'clearSnow') // nor this: it goes on top on a morning under snow (farmJobsHost.setUpSnowJob)
-    .filter((id: string) => id !== 'silage' || (!!g.bigs.unitOf('tractor') && !!g.siloRect && g.baleRig.yard.countIn(g.siloRect) < g.spikeParams.balesNeeded))
+    .filter((id: string) => id !== 'silage' || (!!g.bigs.unitOf('tractor') && !!g.siloRect && made(g.baleRig, 'the bale spike').yard.countIn(g.siloRect) < made(g.spikeParams, 'the bale spike').balesNeeded))
     .filter((id: string) => id !== 'logs' || (!!g.logStack && g.logStack.roomForJob())) // the log job needs the tractor and room on the stack
     .filter((id: string) => id !== 'spray' || sprayWanted(save?.spray, g.farm.day)) // a sprayed field stays off the board for a few days
     .filter((id: string) => id !== 'harrow' || harrowWanted(save?.harrow, g.farm.day)) // and a harrowed one

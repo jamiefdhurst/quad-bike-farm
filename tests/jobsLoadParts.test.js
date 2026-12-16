@@ -370,7 +370,8 @@ describe('the farm jobs and the boards (jobsSetUp.ts)', () => {
 
   const jobsGame = () => ({
     scene: new THREE.Scene(), world: { layout: LAYOUT, heightAt: () => 0 }, seed: 1234, farmSeed: 99, farm: { day: 1, save: null }, tipTrailer: { tub: {} },
-    bigs: { unitOf: () => null }, baleRig: { yard: { countIn: () => 0 } }, spikeParams: { balesNeeded: 4 }, logStack: null, records: {}, challenges: {},
+    // no baleRig or spikeParams: the tractor's tools make them inside, as in the load
+    bigs: { unitOf: () => null }, logStack: null, records: {}, challenges: {},
     market: { bought: [], purse: 100, earn: vi.fn() }, marketParams: { ...DEFAULT_MARKET_PARAMS }, specsById: Object.fromEntries(QUAD_SPECS.map((s) => [s.id, s])),
     shed: {}, date: new Date(2026, 6, 1), audioHub: {}, hud: hud(), feedBucket: { params: {} }, interaction: interaction(), handsFull: false,
     player: { isRiding: false }, refreshMarketViews: vi.fn(), saySomethingAboutMoney: vi.fn(),

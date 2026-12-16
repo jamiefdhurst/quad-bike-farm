@@ -84,7 +84,7 @@ interface FireGame {
   brushwood?: Heap[];
 }
 const isFireGame = (g: object): g is FireGame =>
-  hasAll(g, ['world', 'scene', 'seed', 'interaction', 'player', 'camera', 'hud', 'weather', 'companions', 'achievements', 'favour']);
+  hasAll(g, ['world', 'scene', 'seed', 'interaction', 'player', 'camera', 'hud', 'handsFull', 'weather', 'companions', 'achievements', 'favour']);
 
 /** What E does at the ring of stones. */
 export interface FireAction { prompt: string | { text: string }; run: () => void }
